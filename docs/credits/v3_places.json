@@ -1,0 +1,11 @@
+{
+ "retrieved": "2026-12-23",
+ "used": [
+  { "what": "Outlines, names and positions of the named places, walls, fences, taxiways, cemetery and square", "author": "OpenStreetMap contributors", "licence": "ODbL 1.0", "licenceUrl": "https://opendatacommons.org/licenses/odbl/1-0/", "source": "https://www.openstreetmap.org/copyright" }
+ ],
+ "looked_at_only": [
+  { "what": "Bamyan Cultural Centre: published photos and plans, looked at for shape and materials, nothing copied into the game", "author": "M2R Arquitectos", "source": "https://www.archdaily.com" },
+  { "what": "Bamyan airport: project photos of the terminal, hall and fire station, looked at for shape and materials, nothing copied into the game", "author": "JICA / UNOPS", "source": "https://www.jica.go.jp/oda/project/1161430/index.html" }
+ ],
+ "own_work": "All shapes, furniture and signs of src/world/town/places are written in code for this game."
+}

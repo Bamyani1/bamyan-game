@@ -10,7 +10,7 @@ import { Hands } from './hands';
 export interface Info { id: string; title: string; dari: string; icon: string; /** one line for the journal */ note: string; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
 /** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
 export abstract class Act {
-  abstract info: Info; spot!: Spot; root: THREE.Group | null = null; people: Person[] = []; r = 2.2; /** the player is held in place */ locks = true; protected cols: RAPIER.Collider[] = [];
+  abstract info: Info; spot!: Spot; root: THREE.Group | null = null; people: Person[] = []; r = 2.2; /** the player is held in place */ locks = true; /** a small thing along the way, not in the journal */ small = false; protected cols: RAPIER.Collider[] = [];
   constructor(public L: Life) {}
   get g() { return this.L.g; } get on() { return this.L.cur === this; }
   abstract find(): Spot;
@@ -31,6 +31,7 @@ export abstract class Act {
   idle(_dt: number, _d: number) {}
   /** Something of it is still close to the player, so it must not vanish yet. */
   keep(_p: V3) { return false; }
+  /** Goes on while the player drives. */ rides = false;
   begin() {} tick(_dt: number) {} end() {}
   pose(_r: Rig, _h: Hands, _dt: number) {} posed(_r: Rig) {}
   show() { const root = (this.root = new THREE.Group()); root.position.set(this.spot.x, this.spot.y, this.spot.z); root.rotation.y = this.spot.yaw; root.name = 'life:' + this.info.id; this.g.scene.add(root); root.updateMatrixWorld(true); this.clear(true); void Promise.resolve(this.build(root)).then(() => { if (this.root) { this.g.engine.adopt(this.root); this.ready = true; } }); }
@@ -42,6 +43,8 @@ export abstract class Act {
   protected hum(name: string, vol: number, pos?: V3, rate = 1, ref = 3) { const h = this.hums.get(name); if (vol < 0.01) { h?.stop(0.25); this.hums.delete(name); return; } if (h) h.set({ vol, rate, pos }); else this.hums.set(name, this.g.audio.loop(name, { vol, rate, pos, ref })); }
   protected hush() { for (const h of this.hums.values()) h.stop(0.3); this.hums.clear(); }
   hide() { this.hush(); this.clear(false); for (const p of this.people) p.remove(); this.people = []; for (const c of this.cols) this.g.physics.world.removeCollider(c, false); this.cols = []; this.root?.removeFromParent(); this.root = null; this.cast = null; this.ready = false; }
+  /** The first of these camera places, stage space, that no wall hides from the work. */
+  look(from: [number, number, number][], to: [number, number, number], fov = 48) { const T = this.w(...to), P = this.g.physics; let F = this.w(...from[0]); for (const q of from) { const p = this.w(...q), d = p.clone().sub(T), l = d.length(); if (!P.raycast(T, d.normalize(), l + 0.4)) { F = p; break; } } this.L.view(F, T, fov); }
   /** Stage to world. */
   w(x: number, y: number, z: number, out = new THREE.Vector3()): V3 { const s = Math.sin(this.spot.yaw), c = Math.cos(this.spot.yaw); return out.set(this.spot.x + x * c + z * s, this.spot.y + y, this.spot.z - x * s + z * c); }
   person(model: NpcModel, name: string, x: number, z: number, yaw = Math.PI, anim?: string) { const p = this.w(x, 0, z); const n = this.g.npcs.spawn({ model, name, x: p.x, z: p.z, yaw: this.spot.yaw + yaw, story: true, anim }) as unknown as Person; this.people.push(n); return n; }

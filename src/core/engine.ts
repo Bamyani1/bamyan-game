@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { shadePass } from './shade';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
-import { EffectComposer, RenderPass, EffectPass, ShaderPass, BloomEffect, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, Effect, BlendFunction, SMAAPreset } from 'postprocessing';
+import { EffectComposer, RenderPass, EffectPass, ShaderPass, BloomEffect, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, Effect, Pass, BlendFunction, SMAAPreset } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus';
 import type { Settings } from './types';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
 C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogView;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogView = mvPosition.xyz;\n#endif';
@@ -14,34 +15,66 @@ C.fog_fragment = /* glsl */ `#ifdef USE_FOG
 /** Shared light code: cloud shadows, light thrown back by sunlit ground, and a fixed 5-tap shadow filter that has no grain. Lit materials get it through the CSM chunk. */
 function patchLight() {
   const cut = (k: string, a: string, b: string) => { if (!C[k].includes(a)) console.error('light patch missed', k, a.slice(0, 40)); C[k] = C[k].replaceAll(a, b); };
-  cut('lights_pars_begin', 'uniform vec2 CSM_cascades[CSM_CASCADES];', 'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat3 gShadowM[3];');
+  cut('lights_pars_begin', 'uniform vec2 CSM_cascades[CSM_CASCADES];', 'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat3 gShadowM[3]; uniform float uGWet, uGRain, gEnvFix, uGTime;' + PROBE_GLSL);
   cut('lights_fragment_begin', 'IncidentLight directLight;', `IncidentLight directLight; float gCS = 1.0;
 #ifdef USE_CSM
  vec3 gWp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz; vec3 gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; gCS = texture2D(tCloudSh, (gWp.xz - gCloudSun.xy * gWp.y - gCloudSun.zw) / 20000.0 + 0.5).r;
+ #ifdef NO_PROBE
+ float gF = 1.0;
+ #else
+ float gF = uGOpen(gWp, gWn);
+ #endif
+ #ifdef STANDARD
+ if (uGWet > 0.01) { /* rain: bare stuff soaks and darkens, flat ground holds puddles in its hollows; under a roof it stays dry */
+   vec3 gFl = normalize((vec4(cross(dFdx(vViewPosition), dFdy(vViewPosition)), 0.0) * viewMatrix).xyz); if (gFl.y < 0.0) gFl = -gFl; float wIn = uGOpen(gWp + vec3(0.0, 0.6, 0.0), vec3(0.0)); float wA = uGWet * smoothstep(0.22, 0.5, wIn) * mix(0.3, 1.0, smoothstep(-0.1, 0.7, gWn.y)); float soak = smoothstep(0.35, 0.85, material.roughness) * (1.0 - material.metalness);
+   float hG = abs(gWp.y - texture2D(tGroundH, gWp.xz / max(gGround.x, 1.0) + 0.5).r); vec2 pq = gWp.xz * 0.31; vec2 pi = floor(pq), pf = fract(pq); pf = pf * pf * (3.0 - 2.0 * pf); vec4 ph = fract(sin(vec4(dot(pi, vec2(127.1, 311.7)), dot(pi + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(pi + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(pi + 1.0, vec2(127.1, 311.7)))) * 43758.5453); float pn = mix(mix(ph.x, ph.y, pf.x), mix(ph.z, ph.w, pf.x), pf.y);
+   float pud = smoothstep(0.66, 0.74, pn - (1.0 - uGWet) * 0.5 + 0.035 * sin(gWp.x * 2.3 + sin(gWp.z * 3.1)) + 0.02 * sin(gWp.z * 7.7 + gWp.x * 5.0)) * smoothstep(0.982, 0.995, gFl.y) * smoothstep(0.22, 0.5, wIn) * smoothstep(0.5, 0.2, hG) * smoothstep(90.0, 45.0, vViewPosition.z) * step(0.5, soak + 0.2);
+   float dk = mix(1.0, mix(0.8, 0.52, soak), wA) * mix(1.0, 0.5, pud); material.diffuseColor *= dk; material.diffuseContribution *= dk; material.roughness = mix(mix(material.roughness, min(material.roughness, 0.5), wA * 0.8 * smoothstep(0.2, 0.8, gWn.y)), 0.05, pud); material.specularColor = mix(material.specularColor, vec3(0.04), pud); material.specularF90 = mix(material.specularF90, 1.0, pud);
+   if (pud > 0.0) { vec3 pN = vec3(0.0, 1.0, 0.0); if (uGRain > 0.02) { vec2 rp = gWp.xz * 5.0; float rt = uGTime * 1.7; vec2 rc = floor(rp), rf = fract(rp) - 0.5; float rh = fract(sin(dot(rc, vec2(12.9, 78.2))) * 43758.5), ra = fract(rt + rh), rl = length(rf); pN.xz += rf / max(rl, 0.05) * sin((rl - ra * 0.6) * 38.0) * exp(-abs(rl - ra * 0.6) * 12.0) * (1.0 - ra) * 0.16 * uGRain * smoothstep(22.0, 8.0, vViewPosition.z); } geometryNormal = normalize(mix(geometryNormal, normalize((viewMatrix * vec4(pN, 0.0)).xyz), pud)); gWn = mix(gWn, vec3(0.0, 1.0, 0.0), pud); }
+ }
+ #endif
 #endif`);
   cut('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gCS;');
   // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work
   cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (directLight.color != vec3(0.0)) RE_Direct( directLight,');
   C.lights_fragment_begin += /* glsl */ `
 #if defined(USE_CSM) && defined(USE_SHADOWMAP) && defined(RE_IndirectDiffuse) && NUM_DIR_LIGHT_SHADOWS > 2 && defined(BOUNCE)
- if (receiveShadow && gGround.x > 0.0 && vViewPosition.z < 260.0) {
+ if (receiveShadow && gGround.x > 0.0 && vViewPosition.z < 150.0) {
    // two spots in the open beside this surface: if sun passes there, it lands on ground nearby
    vec3 gL = normalize(vec3(gCloudSun.x, 1.0, gCloudSun.y)); vec2 lh = normalize(gL.xz + 1e-4); float dn = max(-gWn.y, 0.0), upf = max(gWn.y, 0.0); vec3 o1 = gWn * 1.3 * (1.0 - upf) - vec3(lh.x, 0.0, lh.y) * (0.6 + 1.8 * max(upf, dn)), o2 = gWn * 2.6 * (1.0 - upf) + vec3(lh.x, 0.0, lh.y) * 2.6 * dn - vec3(lh.x, 0.0, lh.y) * 6.0 * upf; o1.y += 0.5 * upf; o2.y += 0.5 * upf; float ld = vViewPosition.z / (shadowFar - cameraNear); float s1, s2;
    #define TAP(i) { vec3 c0 = vDirectionalShadowCoord[i].xyz / vDirectionalShadowCoord[i].w; c0.z -= 0.0002; s1 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o1); s2 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o2); }
    if (ld < CSM_cascades[0].y) TAP(0) else if (ld < CSM_cascades[1].y) TAP(1) else TAP(2)
    vec2 gu = (gWp.xz + gWn.xz * 1.2) / gGround.x + 0.5; float hg = max(gWp.y - texture2D(tGroundH, gu).r, 0.0); float see = mix(0.5 - 0.5 * gWn.y, 0.44, upf); float near = mix(0.3, 1.0, exp(-hg * 0.36));
-   irradiance += gBounce * gCS * see * near * mix(0.45 * s1 + 0.55 * s2, 1.0, 0.45 * upf) * (1.0 - smoothstep(180.0, 260.0, vViewPosition.z));
+   irradiance += gBounce * gCS * see * near * mix(0.45 * s1 + 0.55 * s2, 1.0, 0.45 * upf) * (0.3 + 0.7 * gF) * (1.0 - smoothstep(100.0, 150.0, vViewPosition.z));
  }
- if (gGround.x > 0.0) irradiance += gBounce * gCS * (0.5 - 0.5 * gWn.y) * 0.5 * smoothstep(180.0, 260.0, vViewPosition.z); // far away: open ground is assumed sunlit
+ if (gGround.x > 0.0) irradiance += gBounce * gCS * (0.5 - 0.5 * gWn.y) * 0.5 * smoothstep(100.0, 150.0, vViewPosition.z); // far away: open ground is assumed sunlit
+#endif
+#if defined(USE_CSM) && defined(PLANT) && defined(RE_IndirectDiffuse)
+ irradiance += gBounce * gCS * (0.5 - 0.5 * gWn.y) * 0.4;
+#endif
+`;
+  // sky light by how open the spot is; what is left deep inside has bounced off mud and is warm
+  C.lights_fragment_maps += /* glsl */ `
+#ifdef USE_CSM
+ { vec3 gDim = mix(vec3(0.085, 0.064, 0.046), vec3(1.0), gF * (0.55 + 0.45 * gF)) * mix(1.0, gEnvFix, step(gF, 0.999));
+ #ifdef RE_IndirectDiffuse
+  iblIrradiance *= gDim;
+ #endif
+ #ifdef RE_IndirectSpecular
+  radiance *= gDim;
+ #endif
+ }
 #endif
 `;
   const a = C.shadowmap_pars_fragment.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), b = C.shadowmap_pars_fragment.indexOf(') * 0.2;', a); if (a < 0 || b < 0) console.error('shadow patch missed');
   else C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.slice(0, a) + /* glsl */ `vec2 px = shadowRadius / shadowMapSize; shadow = 0.0;
     #define ST(x, y, w) shadow += w * texture(shadowMap, vec3(shadowCoord.xy + vec2(x, y) * px, shadowCoord.z));
+    ST(-.4, -.75, .25) ST(.75, -.4, .25) ST(-.75, .4, .25) ST(.4, .75, .25)
     #ifdef SOFT_SHADOW
-      ST(0., 0., .24) ST(.5, 1.05, .19) ST(-1.05, .5, .19) ST(-.5, -1.05, .19) ST(1.05, -.5, .19)
-    #else
-      ST(-.5, -.5, .25) ST(.5, -.5, .25) ST(-.5, .5, .25) ST(.5, .5, .25)
+      if (shadowRadius > 1.45) { /* nearest map: what throws the shadow from more than 3 m away gets a wide edge, what stands on the ground a sharp one */
+        #define SW(x, y) texture(shadowMap, vec3(shadowCoord.xy + vec2(x, y) * px, wz))
+        float wz = shadowCoord.z - 0.002, c0 = SW(0., 0.); if (c0 < 0.5) wz = shadowCoord.z; /* already behind something far: a roof close by must keep it dark */
+        float wd = c0 * .2 + (SW(1.1, 2.2) + SW(-2.2, 1.1) + SW(-1.1, -2.2) + SW(2.2, -1.1)) * .2; shadow = c0 < 0.5 ? wd : min(shadow, wd); }
     #endif` + C.shadowmap_pars_fragment.slice(b + 8);
 }
 class Grade extends Effect {
@@ -58,47 +91,55 @@ export class Engine {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(60, 1, 0.2, 26000); csm: CSM; composer!: EffectComposer; grade = new Grade(); bloom!: BloomEffect; ao: any;
   /** Shared by every adopted material; declare the ones you need in your onBeforeCompile code. gSunDir and gFogSun are already declared when fog is on. */
   uniforms = { gTime: { value: 0 }, gWind: { value: new THREE.Vector2(0.8, 0.35) }, gSunDir: { value: new THREE.Vector3(0, 1, 0) }, gFogSun: { value: new THREE.Color() }, gNight: { value: 0 },
-    /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 }, gBounce: { value: new THREE.Color() }, tCloudSh: { value: white(1) as THREE.Texture }, gCloudSun: { value: new THREE.Vector4() }, tGroundH: { value: white(0) as THREE.Texture }, /** side of the height map in metres, 0 until it is set */ gGround: { value: new THREE.Vector2() }, gShadowM: { value: [0, 1, 2].map(() => new THREE.Matrix3()) } };
+    /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 }, gBounce: { value: new THREE.Color() }, tCloudSh: { value: white(1) as THREE.Texture }, gCloudSun: { value: new THREE.Vector4() }, tGroundH: { value: white(0) as THREE.Texture }, /** side of the height map in metres, 0 until it is set */ gGround: { value: new THREE.Vector2() }, /** rain on the ground and in the air; own shaders may declare gWet and gRain */ gWet: { value: 0 }, gRain: { value: 0 }, tProbe: { value: null as THREE.Texture | null }, gProbe: { value: new THREE.Vector4() }, gEnvFix: { value: 1 }, gShadowM: { value: [0, 1, 2].map(() => new THREE.Matrix3()) } };
+  /** how much the eye has opened in a dark place: 1 in the open */ adapt = 1; private adaptTo = 1; private expo = 1; focus!: Focus; private was = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: 0 }));
   fps = 60; scale = 1; private n = 0; private slow = 0; private fast = 0; /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99; private hold = 12; dynamic = true; private tone!: ToneMappingEffect;
   constructor(public canvas: HTMLCanvasElement, public settings: Settings) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.renderer;
-    r.shadowMap.enabled = true; shadePass(r); r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
+    r.shadowMap.enabled = true; shadePass(r); r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.debug.checkShaderErrors = new URLSearchParams(location.search).has('qa'); // reading compile logs halts the game while new places appear
     this.scene.fog = new THREE.FogExp2(0xffffff, 0.000062); const q = Q[settings.quality];
     this.csm = new CSM({ camera: this.camera, parent: this.scene, cascades: 3, maxFar: q.far, mode: 'custom', customSplitsCallback: (n: number, _near: number, far: number, t: number[]) => { [0.07, 0.28, 1].slice(-n).forEach((v) => t.push(v)); void far; }, shadowMapSize: q.sm, shadowBias: -0.00012, lightIntensity: 7, lightNear: 1, lightFar: 1600, lightMargin: 420, lightDirection: new THREE.Vector3(-0.5, -0.7, -0.4).normalize() } as any);
+    const u = this.uniforms as Record<string, unknown>; u.uGTime = this.uniforms.gTime; u.uGWet = this.uniforms.gWet; u.uGRain = this.uniforms.gRain; // the shared light code uses its own names, so a material may declare the public ones
     patchLight(); this.csm.fade = true; this.csm.lights.forEach((l, i) => { l.shadow.normalBias = [0.03, 0.09, 0.3][i]; l.shadow.radius = [1.5, 1.35, 1.1][i]; });
     this.build(); this.resize(); addEventListener('resize', () => this.resize());
   }
   private build() {
     const q = Q[this.settings.quality]; this.composer?.dispose(); this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: q.msaa, stencilBuffer: false }); const c = this.composer; c.addPass(new RenderPass(this.scene, this.camera));
-    if (q.ao) { this.ao = new N8AOPostPass(this.scene, this.camera, innerWidth, innerHeight); Object.assign(this.ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.0, intensity: 2.1, color: new THREE.Color(0.6, 0.47, 0.37), colorMultiply: true, halfRes: q.ao < 2, gammaCorrection: false, aoSamples: 12, denoiseSamples: 4, denoiseRadius: 10, depthAwareUpsampling: true }); /* or it draws the whole scene twice more for smoke and water, and leaves cars without contact shade on the road */ this.ao.autoDetectTransparency = false; this.ao.configuration.transparencyAware = false; c.addPass(this.ao); }
-    // Bloom would spread one invalid pixel over the whole screen, so drop those first.
-    c.addPass(new ShaderPass(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { inputBuffer: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }',
-      fragmentShader: 'varying vec2 v; uniform sampler2D inputBuffer; void main(){ vec4 c = texture2D(inputBuffer, v); float s = c.r + c.g + c.b; bool ok = s >= 0. && s < 60000.; gl_FragColor = ok ? c : vec4(0., 0., 0., 1.); }' }), 'inputBuffer'));
-    this.bloom = new BloomEffect({ intensity: 0.55, luminanceThreshold: 1.6, luminanceSmoothing: 0.6, mipmapBlur: true, radius: 0.78 }); this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX }); const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
-    c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)); c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: q.msaa ? SMAAPreset.MEDIUM : SMAAPreset.HIGH })));
+    if (q.ao) { this.ao = new N8AOPostPass(this.scene, this.camera, innerWidth, innerHeight); Object.assign(this.ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.0, intensity: 2.1, color: new THREE.Color(0.6, 0.47, 0.37), colorMultiply: true, halfRes: q.ao < 2, gammaCorrection: false, aoSamples: 9, denoiseSamples: 4, denoiseRadius: 10, depthAwareUpsampling: true }); /* or it draws the whole scene twice more for smoke and water, and leaves cars without contact shade on the road */ this.ao.autoDetectTransparency = false; this.ao.configuration.transparencyAware = false; c.addPass(this.ao); }
+    // Bloom would spread one invalid pixel over the whole screen, so drop those first: in the last step of the contact shade, or alone where there is none.
+    const ok = 'float gs = c.r + c.g + c.b; if (!(gs >= 0. && gs < 60000.)) c = vec4(0., 0., 0., 1.);', am = (this.ao as any)?.standardCompositerMaterial as THREE.ShaderMaterial | undefined, end = '#include <dithering_fragment>';
+    if (q.ao && am?.fragmentShader.includes(end)) { am.fragmentShader = am.fragmentShader.replace(end, `{ vec4 c = gl_FragColor; ${ok} gl_FragColor = c; }`); am.needsUpdate = true; }
+    else c.addPass(new ShaderPass(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { inputBuffer: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: `varying vec2 v; uniform sampler2D inputBuffer; void main(){ vec4 c = texture2D(inputBuffer, v); ${ok} gl_FragColor = c; }` }), 'inputBuffer'));
+    this.focus = new Focus(c, this.camera, (c as unknown as { passes: Pass[] }).passes.length);
+    this.bloom = new BloomEffect({ intensity: 0.55, luminanceThreshold: 1.6, luminanceSmoothing: 0.6, mipmapBlur: true, radius: 0.78, levels: 7, resolutionScale: 0.5 }); this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX }); const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
+    c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)); c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
   }
   /** Ground heights (square, res x res, metres), used to know how high above the ground a wall point is. */
   setGround(h: Float32Array, res: number, half: number) { const n = 1024, k = (res - 1) / n, d = new Uint16Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = THREE.DataUtils.toHalfFloat(h[Math.round((y + 0.5) * k) * res + Math.round((x + 0.5) * k)]); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.uniforms.tGroundH.value = t; this.uniforms.gGround.value.set(2 * half, 1); }
-  set exposure(v: number) { this.renderer.toneMappingExposure = v; }
+  set exposure(v: number) { this.expo = v; }
+  /** open: how much sky the camera sees, 0..1. The eye needs about a second to get used to it, a little longer into the dark. */
+  setOpen(open: number) { this.adaptTo = 1 + 0.25 * (1 - open) ** 1.5 * (0.35 + 0.65 * this.uniforms.gDay.value); }
   setQuality(k: Settings['quality']) { this.settings.quality = k; const q = Q[k]; this.csm.maxFar = q.far; this.csm.shadowMapSize = q.sm; for (const l of this.csm.lights) { l.shadow.mapSize.set(q.sm, q.sm); l.shadow.map?.dispose(); (l.shadow as any).map = null; } this.scale = 1; this.build(); this.resize(); this.csm.updateFrustums();
-    this.scene.traverse((o) => { const mt = (o as THREE.Mesh).material; if (mt) for (const m of Array.isArray(mt) ? mt : [mt]) if (m.userData.adopted && m.defines && 'USE_CSM' in m.defines) { delete m.defines.BOUNCE; delete m.defines.SOFT_SHADOW; Object.assign(m.defines, this.defs(m)); m.needsUpdate = true; } }); }
+    this.scene.traverse((o) => { const mt = (o as THREE.Mesh).material; if (mt) for (const m of Array.isArray(mt) ? mt : [mt]) if (m.userData.adopted && m.defines && 'USE_CSM' in m.defines) { delete m.defines.BOUNCE; delete m.defines.PLANT; delete m.defines.SOFT_SHADOW; Object.assign(m.defines, this.defs(m)); m.needsUpdate = true; } }); }
   resize() { const w = innerWidth, h = innerHeight; const pr = Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].px / (w * h))) * this.scale; this.renderer.setPixelRatio(Math.max(0.5, pr)); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.composer.setSize(w, h); this.csm.updateFrustums(); }
   setSun(dir: THREE.Vector3, col: THREE.Color, I: number) { this.csm.lightDirection.copy(dir).negate(); for (const l of this.csm.lights) { l.color.copy(col); l.intensity = I; } }
   /** Gives a material shadows, fog light and shared uniforms. Runs automatically on everything in the scene; call it early to avoid a recompile. */
   adoptMaterial(m: THREE.Material) {
-    if (m.userData.adopted) return; m.userData.adopted = true; if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; /* two passes rebuild the material on every draw */ if ((m as any).isShaderMaterial || (m as any).isRawShaderMaterial) return; const user = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), src = user.toString();
+    if (m.userData.adopted) return; m.userData.adopted = true; if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; /* two passes rebuild the material on every draw */ if ((m as any).isShaderMaterial || (m as any).isRawShaderMaterial) return; const user = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), src = user.toString(); if (!m.userData.part && /gWind|uWind/.test(src)) m.userData.plant = true; /* people have wind in their clothes, but are no plants */
     const lit = (m as any).isMeshStandardMaterial || (m as any).isMeshLambertMaterial || (m as any).isMeshPhongMaterial; let cs: any = null; if (lit) { this.csm.setupMaterial(m); cs = m.onBeforeCompile; Object.assign((m.defines ??= {}), this.defs(m)); }
     m.onBeforeCompile = (s, r) => { cs?.call(m, s, r); Object.assign(s.uniforms, this.uniforms); user.call(m, s, r); }; m.customProgramCacheKey = () => key + src; m.needsUpdate = true;
   }
-  private defs(m: THREE.Material) { const k = this.settings.quality, d: Record<string, string> = {}; if (k !== 'low') d.BOUNCE = ''; if ((k === 'high' && !m.userData.leaves) || k === 'ultra') d.SOFT_SHADOW = ''; /* leaves overlap many times over */ return d; }
+  private defs(m: THREE.Material) { const k = this.settings.quality, d: Record<string, string> = {}; const plant = m.userData.plant || m.userData.leaves; /* overlap many times and stand in the open: the short way */ if (plant) d.PLANT = ''; else if (k !== 'low') d.BOUNCE = ''; if (plant || m.userData.noProbe || /^(heritage|rock)/.test(m.name)) d.NO_PROBE = ''; /* the cliff works out its own darkness inside */ if ((k === 'high' && !plant) || k === 'ultra') d.SOFT_SHADOW = ''; /* leaves overlap many times over */ return d; }
   /** Parts that never move: their place is worked out once, not on every frame. */
   still(root?: THREE.Object3D) { root?.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; }); root?.updateMatrixWorld(true); }
-  adopt(root: THREE.Object3D) { root.traverse((o) => { const mt = (o as THREE.Mesh).material; if (mt) for (const m of Array.isArray(mt) ? mt : [mt]) if (!m.userData.adopted) this.adoptMaterial(m); }); }
+  adopt(root: THREE.Object3D) { root.traverse((o) => { if (o.renderOrder === 0 && (o.name === 'terrain' || o.name === 'far')) o.renderOrder = o.name === 'far' ? 3 : 2; /* drawn after what stands in front of them */ const mt = (o as THREE.Mesh).material; if (mt) for (const m of Array.isArray(mt) ? mt : [mt]) if (!m.userData.adopted) this.adoptMaterial(m); }); }
   render(dt: number) {
     this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
-    this.camera.updateMatrixWorld(); const pos = L.map((l) => l.position.clone()), tg = L.map((l) => l.target.position.clone()); this.csm.update();
-    L.forEach((l, i) => { const on = this.n < 8 || i === 0 || this.n % (i === 1 ? 2 : 4) === i - 1; l.shadow.autoUpdate = false; l.shadow.needsUpdate = on; if (!on) { l.position.copy(pos[i]); l.target.position.copy(tg[i]); } this.uniforms.gShadowM.value[i].setFromMatrix4(l.shadow.matrix); });
+    this.camera.updateMatrixWorld(); this.csm.update();
+    // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.
+    let one = false; /* never both far maps in one frame */ for (let i = 0; i < L.length; i++) { const l = L[i], w = this.was[i], c = l.shadow.camera, far = w.p.distanceToSquared(l.position) > ((c.right - c.left) * 0.012) ** 2; w.n++; const on: boolean = this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one)); if (i === 1) one = on; l.shadow.autoUpdate = false; l.shadow.needsUpdate = on; if (on) { w.p.copy(l.position); w.t.copy(l.target.position); w.n = 0; } else { l.position.copy(w.p); l.target.position.copy(w.t); } this.uniforms.gShadowM.value[i].setFromMatrix4(l.shadow.matrix); }
+    if (dt > 0) this.adapt += (this.adaptTo - this.adapt) * (1 - Math.exp(-dt * (this.adaptTo > this.adapt ? 1.1 : 2.2))); this.renderer.toneMappingExposure = this.expo * this.adapt; this.uniforms.gEnvFix.value = 1 / Math.max(0.2, this.scene.environmentIntensity); this.focus.update(dt);
     this.renderer.info.reset(); this.composer.render(dt); if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     if (this.dynamic && this.n > 240) { // A little below 60 the picture gets slightly softer (never under 85 %); only a really slow computer goes further down.
       this.calm += dt; const low = this.fps < 46 ? 0.6 : this.fps < 57 ? 0.85 : 1; if (this.scale > low + 0.001) { this.slow += dt; this.fast = 0; } else if (this.fps > 58.5) { this.fast += dt; this.slow = 0; } else this.slow = this.fast = 0;

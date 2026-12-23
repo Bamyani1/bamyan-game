@@ -97,14 +97,14 @@ export interface NpcApi {
 }
 
 export type VehicleKind = 'corolla' | 'taxi' | 'hilux' | 'police' | 'van' | 'truck' | 'motorbike' | 'zarang';
-export interface VehicleSpawn { x: number; z: number; y?: number; yaw?: number; color?: number; id?: string; locked?: boolean; health?: number; story?: boolean }
+export interface VehicleSpawn { x: number; z: number; y?: number; yaw?: number; color?: number; id?: string; locked?: boolean; health?: number; story?: boolean; /** body on the same base: wagon, jeep, minibus, jingle, tanker, cargo, tractor, bicycle */ look?: string }
 export interface VehicleAi {
   /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. */
   mode: 'path' | 'flee' | 'chase' | 'park';
   points?: [number, number][]; loop?: boolean; speed?: number; target?: () => V3;
 }
 export interface Vehicle {
-  id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody;
+  id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody; /** the body it wears, see VehicleSpawn.look */ look?: string; /** no engine: bicycles */ mute?: boolean;
   position: V3; yaw: number; /** signed m/s along the nose */ speed: number; rpm: number; throttle: number; skid: number; surface: Surface;
   health: number; maxHealth: number; dead: boolean; locked: boolean; driver: 'player' | 'ai' | null; story: boolean;
   /** Bed or seat anchor for cargo, local space. */
@@ -190,6 +190,10 @@ export interface Events {
 }
 export type EventKey = keyof Events;
 
+export type WeatherKind = 'clear' | 'fair' | 'windy' | 'shower' | 'fresh';
+/** On `g.sky`. Changes by itself in free roam only; missions always get dry, calm weather. All numbers run smoothly from 0 to 1. */
+export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
+
 export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; sfx: number; dari: boolean }
 
 export interface Game {
@@ -205,4 +209,18 @@ export interface Game {
   on<K extends EventKey>(k: K, f: (e: Events[K]) => void): () => void;
   emit<K extends EventKey>(k: K, e: Events[K]): void;
   setPaused(on: boolean): void;
+}
+
+/** Mapped things beside roads and houses, optional parts of world.json (tools/geo/roads3.py). p = x,z pairs; d = Dari name, may be ''. */
+export interface MapWall { k: 'wall' | 'fence'; h: number; p: number[] }
+export interface MapArea { k: 'cemetery' | 'park' | 'school' | 'hospital' | 'university' | 'parking' | 'pitch' | 'grass' | 'fuel' | 'airport' | 'ruins' | 'yard'; n: string; d: string; p: number[] }
+/** k: tower, mast, gate, crossing, roundabout, tree, fuel, parking, bus_station, sign, tomb, shrine, viewpoint */
+export interface MapPoint { k: string; x: number; z: number; n: string }
+export interface MapStream { w: number; p: number[] }
+declare module '../world/world' {
+  interface WorldJson { walls?: MapWall[]; areas?: MapArea[]; points?: MapPoint[]; streams?: MapStream[] }
+  /** s: mapped surface ('asphalt', 'concrete', 'dirt', 'gravel'); en, d: English and Dari name */
+  interface Road { s?: string; en?: string; d?: string }
+  /** c: finer class than k (see tools/geo/buildings3.py) */
+  interface Building { c?: string }
 }

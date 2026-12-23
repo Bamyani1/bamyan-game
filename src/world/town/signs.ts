@@ -4,52 +4,64 @@ import { SIGN_V, TRADES } from './layout';
 import { SIGN_COLS, SIGN_ROWS } from './shop';
 import { rng } from './mb';
 import { NAME0, NAMES } from './sites';
+import { goodsAtlas, T0 } from './rooms/atlas';
+import { EXTRA, EXTRA0, EXTRA_V } from './rooms/plan';
 const W = 512, H = 128;
 /** [headline, small line] versions per trade. Names are invented; phone numbers are plain dots. */
 const TXT: Record<string, [string, string][]> = {
   bakery: [['نانوایی گندم', 'نان گرم هر وقت'], ['نانوایی بامیان', 'نان تنوری و خاصه'], ['نانوایی صبحدم', 'فرمایش پذیرفته می‌شود'], ['نانوایی بابا', 'نان گرم']],
   grocer: [['خوراکه‌فروشی امید', 'برنج، روغن، بوره، چای'], ['مواد خوراکی دره', 'عمده و پرچون'], ['فروشگاه بند امیر', 'خوراکه و لوازم منزل'], ['دکان همسایه', 'چای، بوره، صابون']],
   tailor: [['خیاطی نقش', 'دوخت لباس وطنی و دریشی'], ['خیاطی سوزن طلایی', 'مردانه و پسرانه'], ['خیاطی پامیر', 'دوخت در یک روز'], ['خیاطی هنر', 'واسکت و پیراهن تنبان']],
-  mobile: [['موبایل فروشی ستاره', 'فروش و ترمیم مبایل'], ['مرکز مبایل کوهستان', 'سیم‌کارت و کریدت کارت'], ['مبایل سنتر بامیان', 'ترمیم، چارجر، گوشکی'], ['دنیای مبایل', 'خرید و فروش']],
-  carpet: [['قالین فروشی لاله', 'قالین و گلیم دستباف'], ['صنایع دستی بامیان', 'گلیم، نمد، برک دست‌باف'], ['گلیم و قالین شهمامه', 'کار دست زنان بامیان'], ['فرش ابریشم', 'قالین افغانی']],
+  mobile: [['مبایل‌فروشی ستاره', 'فروش و ترمیم مبایل'], ['مرکز مبایل کوهستان', 'سیم‌کارت و کریدت کارت'], ['مبایل سنتر بامیان', 'ترمیم، چارجر، گوشکی'], ['دنیای مبایل', 'خرید و فروش']],
+  carpet: [['قالین‌فروشی لاله', 'قالین و گلیم دست‌باف'], ['صنایع دستی بامیان', 'گلیم، نمد، برک دست‌باف'], ['گلیم و قالین شهمامه', 'کار دست زنان بامیان'], ['فرش ابریشم', 'قالین افغانی']],
   butcher: [['قصابی تازه', 'گوشت گوسفند و گاو'], ['قصابی کوه بابا', 'گوشت تازه هر روز'], ['گوشت‌فروشی چمن', 'گوسفند وطنی'], ['قصابی انصاف', 'گوشت تازه']],
   tea: [['چایخانه صلصال', 'چای سبز، چای سیاه، قابلی'], ['چایخانه مسافر', 'چای و نان گرم'], ['سماوار دره', 'چای سبز با هیل'], ['چایخانه لب سرک', 'خوش آمدید']],
   pharmacy: [['دواخانه شفا', 'ادویه و لوازم صحی'], ['دواخانه بامیان', 'شب و روز باز است'], ['دواخانه صحت', 'فروش ادویه'], ['دواخانه مرهم', 'لوازم طبی']],
   hardware: [['فروشگاه سامان‌آلات', 'بیل، کلنگ، سیم، میخ'], ['آهن‌فروشی پولاد', 'لوازم ساختمانی'], ['سامان برق و نل', 'نل، سیم، گروپ'], ['سامان‌آلات کوهستان', 'لوازم زراعتی']],
-  moto: [['ترمیم موترسایکل', 'پرزه‌جات و روغنیات'], ['ورکشاپ شهباز', 'ترمیم موتر و موترسایکل'], ['پرزه فروشی سرعت', 'هوندا و زرنج'], ['ترمیم‌گاه رفیق', 'پنچری و مبلایل']],
-  driedfruit: [['میوه خشک بامیان', 'زردآلو، توت، چهارمغز'], ['خشکبار بابا', 'بادام، کشمش، پسته'], ['میوه خشک باغ', 'تحفه بامیان'], ['خسته و کشمش', 'عمده و پرچون']],
+  moto: [['ترمیم موترسایکل', 'پرزه‌جات و روغنیات'], ['ورکشاپ شهباز', 'ترمیم موتر و موترسایکل'], ['پرزه‌فروشی سرعت', 'هوندا و زرنج'], ['ترمیم‌گاه رفیق', 'پنچری و مبلایل']],
+  driedfruit: [['میوه خشک بامیان', 'زردآلو، توت، چهارمغز'], ['میوه خشک بابا', 'بادام، کشمش، پسته'], ['میوه خشک باغ', 'تحفه بامیان'], ['خسته و کشمش', 'عمده و پرچون']],
   greens: [['میوه و سبزیجات تازه', 'از باغ تا دکان'], ['سبزی‌فروشی بهار', 'کچالو، پیاز، بادرنگ'], ['میوه‌فروشی انار', 'سیب، زردآلو، خربوزه'], ['ترکاری تازه', 'هر روز']],
-  cloth: [['بزازی نوبهار', 'تکه‌های زنانه و مردانه'], ['لباس فروشی گلستان', 'لباس آماده'], ['تکه فروشی رنگین', 'چادر، شال، تکه'], ['فروشگاه لباس سحر', 'زنانه و طفلانه']],
-  shoes: [['بوت فروشی قدم', 'بوت، چپلک، کلوش'], ['بوت فروشی راهرو', 'مردانه و زنانه'], ['کفش پامیر', 'بوت زمستانی'], ['بوت و چپلی', 'قیمت مناسب']],
+  cloth: [['بزازی نوبهار', 'تکه‌های زنانه و مردانه'], ['لباس‌فروشی گلستان', 'لباس آماده'], ['تکه‌فروشی رنگین', 'چادر، شال، تکه'], ['فروشگاه لباس سحر', 'زنانه و طفلانه']],
+  shoes: [['بوت‌فروشی قدم', 'بوت، چپلک، کلوش'], ['بوت‌فروشی راهرو', 'مردانه و زنانه'], ['کفش پامیر', 'بوت زمستانی'], ['بوت و چپلی', 'قیمت مناسب']],
   barber: [['سلمانی دوستان', 'اصلاح سر و ریش'], ['آرایشگاه مردانه نو', 'خوش آمدید'], ['سلمانی آیینه', 'اصلاح سر'], ['سلمانی جوان', 'مردانه و پسرانه']],
-  books: [['کتاب‌فروشی دانش', 'کتاب، کتابچه، قلم'], ['قرطاسیه فروشی قلم', 'لوازم مکتب'], ['کتابخانه و قرطاسیه', 'کاپی و پرنت'], ['کتاب‌سرای بامیان', 'کتاب‌های درسی']],
+  books: [['کتاب‌فروشی دانش', 'کتاب، کتابچه، قلم'], ['قرطاسیه‌فروشی قلم', 'لوازم مکتب'], ['کتابخانه و قرطاسیه', 'کاپی و پرنت'], ['کتاب‌سرای بامیان', 'کتاب‌های درسی']],
   solar: [['سولر و برق آفتابی', 'سولر، بتری، انورتر'], ['برق آفتاب', 'نصب سولر'], ['سولر کوه بابا', 'بتری و چراغ'], ['الکترونیک نور', 'تلویزیون، دیش، ریسیور']],
-  kebab: [['کبابی ذغال', 'کباب گوسفندی، چپلی'], ['رستوران بند امیر', 'قابلی، کباب، منتو'], ['آشپزخانه بامیان', 'غذای وطنی'], ['کبابی سیخ', 'کباب داغ']],
-  stoves: [['بخاری سازی فولاد', 'بخاری، نل، دیگدان'], ['حلبی سازی', 'بخاری و دودکش'], ['بخاری فروشی زمستان', 'چوبی و ذغالی'], ['آهنگری دره', 'داس، بیل، بخاری']],
-  flour: [['آرد و برنج فروشی', 'آرد، برنج، بوره'], ['گدام کچالو بامیان', 'خرید و فروش کچالو'], ['آرد فروشی خوشه', 'عمده و پرچون'], ['غله فروشی', 'گندم، جو، آرد']],
+  kebab: [['کبابی ذغال', 'کباب گوسفندی، چپلی'], ['رستورانت بند امیر', 'قابلی، کباب، منتو'], ['آشپزخانه بامیان', 'غذای وطنی'], ['کبابی سیخ', 'کباب داغ']],
+  stoves: [['بخاری‌سازی فولاد', 'بخاری، نل، دیگدان'], ['حلبی‌سازی', 'بخاری و دودکش'], ['بخاری‌فروشی زمستان', 'چوبی و ذغالی'], ['آهنگری دره', 'داس، بیل، بخاری']],
+  flour: [['آرد و برنج‌فروشی', 'آرد، برنج، بوره'], ['گدام کچالو بامیان', 'خرید و فروش کچالو'], ['آرد‌فروشی خوشه', 'عمده و پرچون'], ['غله‌فروشی', 'گندم، جو، آرد']],
   photo: [['عکاسی یادگار', 'عکس فوری'], ['عکاسی و کمپیوتر', 'کاپی، پرنت، عکس'], ['استدیو نگاه', 'عکس و ویدیو'], ['عکاسی چشم‌انداز', 'عکس تذکره و پاسپورت']],
-  tyres: [['تایر فروشی راه', 'تایر، تیوب، پنچری'], ['پنچری شبانه‌روزی', 'هوا و پنچری'], ['تایر و رینگ', 'خرید و فروش'], ['مبلایل فروشی', 'روغنیات و تایر']],
+  tyres: [['تایر‌فروشی راه', 'تایر، تیوب، پنچری'], ['پنچری شبانه‌روزی', 'هوا و پنچری'], ['تایر و رینگ', 'خرید و فروش'], ['مبلایل‌فروشی', 'روغنیات و تایر']],
   hotel: [['هوتل و رستورانت', 'اتاق پاک، غذای گرم'], ['مهمان‌خانه نیلوفر', 'اتاق برای سیاحین'], ['هوتل دره بامیان', 'خوش آمدید'], ['مسافرخانه آرام', 'اتاق و چای']],
-  jewel: [['زرگری نگین', 'طلا، نقره، لاجورد'], ['جواهر فروشی لاجورد', 'انگشتر و گردنبند'], ['زرگری مروارید', 'نقره دست‌ساز'], ['ساعت و جواهرات', 'فروش و ترمیم ساعت']],
+  jewel: [['زرگری نگین', 'طلا، نقره، لاجورد'], ['جواهر‌فروشی لاجورد', 'انگشتر و گردنبند'], ['زرگری مروارید', 'نقره دست‌ساز'], ['ساعت و جواهرات', 'فروش و ترمیم ساعت']],
+};
+/** Trades added along the bazaar. */
+const MORE: Record<string, [string, string][]> = {
+  spice: [['مساله‌جات زعفران', 'زیره، هیل، مرچ، زردچوبه'], ['عطاری بهار', 'مساله، گیاه، چای کوهی']], pots: [['ظروف‌فروشی کوهستان', 'دیگ، چاینک، سماوار'], ['مسگری و ظروف', 'دیگ بخار، ترموز، پیاله']],
+  plastic: [['پلاستیک‌فروشی', 'سطل، تشت، آفتابه'], ['لوازم خانه نسیم', 'پلاستیک، جارو، ترموز']], carpenter: [['نجاری چنار', 'دروازه، کلکین، الماری'], ['نجاری بامیان', 'ساخت دروازه و چوکات']],
+  handicraft: [['صنایع دستی دره', 'نمد، گلیم، گلدوزی'], ['تحفه بامیان', 'نمد، برک، زیورات']], toys: [['بازیچه و قرطاسیه', 'توپ، گدی، بایسکل طفل'], ['فروشگاه اطفال', 'بازیچه و لباس طفل']],
+  gas: [['گاز مایع', 'فروش و پُرکاری بالون گاز'], ['گازفروشی کوه بابا', 'بالون، منقل، پیپ']], firewood: [['چوب‌فروشی', 'چوب سوخت و ذغال'], ['چوب و ذغال', 'فروش به سیر و خروار']],
 };
 /** English line for tourists on some signs. */
-const EN: Record<string, string> = { carpet: 'CARPETS & HANDICRAFTS', tea: 'TEA HOUSE', hotel: 'HOTEL & RESTAURANT', kebab: 'KEBAB', pharmacy: 'PHARMACY', mobile: 'MOBILE', solar: 'SOLAR', bakery: 'BAKERY' };
+const EN: Record<string, string> = { carpet: 'CARPETS & HANDICRAFTS', tea: 'TEA HOUSE', hotel: 'HOTEL & RESTAURANT', kebab: 'KEBAB', pharmacy: 'PHARMACY', mobile: 'MOBILE', solar: 'SOLAR', bakery: 'BAKERY', handicraft: 'HANDICRAFTS', spice: 'SPICES' };
 const STY = [['#1f4f86', '#fff', '#ffd84a'], ['#f3ecd8', '#a3211c', '#1c3f7a'], ['#1f6b43', '#fff', '#ffe27a'], ['#a5231d', '#fff', '#ffe27a'], ['#f2c02e', '#8c1714', '#1b1b1b'], ['#eef1ee', '#1d5a94', '#b3261e'], ['#2b8d8c', '#fff', '#fff3b0'], ['#e9e3d3', '#205b38', '#8c1714'], ['#22262c', '#f4d04a', '#fff'], ['#6b2a5a', '#fff', '#ffd84a']];
 const FONTS = ['"Noto Nastaliq Urdu"', '"Geeza Pro"', '"DecoType Naskh"', '"Geeza Pro"', '"Baghdad"', 'Tahoma', '"Noto Naskh Arabic"'];
 export function signAtlas() {
   const c = document.createElement('canvas'); c.width = W * SIGN_COLS; c.height = H * SIGN_ROWS; const x = c.getContext('2d')!; const r = rng(0.177); const has = (f: string) => { try { return document.fonts.check(`20px ${f}`, 'پچگ'); } catch { return false; } }; const fonts = FONTS.filter(has); if (!fonts.length) fonts.push('Tahoma');
   const fit = (t: string, f: string, size: number, max: number, wt = 'bold') => { let s = size; do { x.font = `${wt} ${s}px ${f}, "Geeza Pro", Tahoma, "Noto Sans Arabic", sans-serif`; s -= 2; } while (x.measureText(t).width > max && s > 12); };
-  for (let id = 0; id < SIGN_COLS * SIGN_ROWS; id++) {
-    const ti = (id / SIGN_V) | 0, v = id % SIGN_V, trade = TRADES[ti]; const X = (id % SIGN_COLS) * W, Y = ((id / SIGN_COLS) | 0) * H; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.translate(X, Y); const [bg, fg, ac] = STY[(ti * 3 + v * 7 + ((r() * 2) | 0)) % STY.length]; const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, bg); g.addColorStop(1, bg); x.fillStyle = g; x.fillRect(0, 0, W, H); x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let id = 0; id < SIGN_COLS * Math.min(SIGN_ROWS, T0); id++) {
+    const ti = (id / SIGN_V) | 0, more = id >= EXTRA0 && id < EXTRA0 + EXTRA.length * EXTRA_V ? EXTRA[((id - EXTRA0) / EXTRA_V) | 0] : '', v = more ? id % EXTRA_V : id % SIGN_V, trade = more || TRADES[ti]; const X = (id % SIGN_COLS) * W, Y = ((id / SIGN_COLS) | 0) * H; x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.translate(X, Y); const [bg, fg, ac] = STY[(ti * 3 + v * 7 + ((r() * 2) | 0)) % STY.length]; const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, bg); g.addColorStop(1, bg); x.fillStyle = g; x.fillRect(0, 0, W, H); x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const nm = NAMES[id - NAME0]; if (nm) { const [b, f] = [['#1f4f86', '#fff'], ['#eef1ee', '#1d4a84'], ['#1f6b43', '#fff']][id % 3]; x.fillStyle = b; x.fillRect(0, 0, W, H); x.strokeStyle = f; x.lineWidth = 3; x.strokeRect(7, 7, W - 14, H - 14); x.fillStyle = f; fit(nm.fa, '"Geeza Pro"', 60, W - 50); x.fillText(nm.fa, W / 2, 48); x.direction = 'ltr'; fit(nm.en, 'Arial', 30, W - 50); x.fillText(nm.en, W / 2, 102); }
     else if (!trade) { const pol = id === 126; x.fillStyle = pol ? '#1f3f70' : bg; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; fit(pol ? 'پوسته پولیس' : 'بازار بامیان', '"Geeza Pro"', 62, 420); x.fillText(pol ? 'پوسته پولیس' : 'بازار بامیان', W / 2, 50); x.direction = 'ltr'; x.font = 'bold 30px Arial, sans-serif'; x.fillText(pol ? 'POLICE POST' : 'BAMYAN BAZAAR', W / 2, 104); }
     else {
-      const [t, sub] = TXT[trade][v], k = r(); if (k < 0.35) { x.strokeStyle = ac; x.lineWidth = 5; x.strokeRect(9, 9, W - 18, H - 18); } else if (k < 0.6) { x.fillStyle = ac; x.fillRect(0, H - 32, W, 32); } const bar = k >= 0.35 && k < 0.6; const pic = r() < 0.45, side = r() < 0.5 ? 58 : W - 58; if (pic) icon(x, trade, side, bar ? 48 : 64, ac, fg); const cx = pic ? (side < 200 ? W / 2 + 46 : W / 2 - 46) : W / 2, mw = pic ? W - 150 : W - 56; const f = fonts[(ti + v * 3 + ((r() * 3) | 0)) % fonts.length], nast = f.includes('Nastaliq');
+      const [t, sub] = (TXT[trade] ?? MORE[trade])[v], k = r(); if (k < 0.35) { x.strokeStyle = ac; x.lineWidth = 5; x.strokeRect(9, 9, W - 18, H - 18); } else if (k < 0.6) { x.fillStyle = ac; x.fillRect(0, H - 32, W, 32); } const bar = k >= 0.35 && k < 0.6; const pic = r() < 0.45, side = r() < 0.5 ? 58 : W - 58; if (pic) icon(x, trade, side, bar ? 48 : 64, ac, fg); const cx = pic ? (side < 200 ? W / 2 + 46 : W / 2 - 46) : W / 2, mw = pic ? W - 150 : W - 56; const f = fonts[(ti + v * 3 + ((r() * 3) | 0)) % fonts.length], nast = f.includes('Nastaliq');
       const en = EN[trade] && v % 2 === 0; fit(t, f, nast ? 46 : 64, mw); x.lineJoin = 'round'; if (r() < 0.45) { x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 7; x.strokeText(t, cx + 2, (bar ? 44 : 50) + 2); } x.fillStyle = fg; x.fillText(t, cx, bar ? 44 : 50); fit(sub, '"Geeza Pro"', 25, mw, 'normal'); x.fillStyle = bar ? (ac === '#fff' || ac.startsWith('#ff') ? '#222' : '#fff') : ac; if (en) { x.direction = 'ltr'; x.font = 'bold 21px Arial, sans-serif'; x.fillText(EN[trade], cx, bar ? H - 15 : 104); } else x.fillText(sub, cx, bar ? H - 16 : 102);
     }
     // sun-bleached paint, dust, scratches, rust at the screws
     for (let i = 0; i < 34; i++) { x.fillStyle = `rgba(${190 + r() * 40},${170 + r() * 30},${130 + r() * 30},${r() * 0.12})`; x.beginPath(); x.ellipse(r() * W, r() * H, 10 + r() * 70, 4 + r() * 22, r() * 3, 0, 6.3); x.fill(); } const d = x.createLinearGradient(0, 0, 0, H); d.addColorStop(0, 'rgba(235,220,190,.2)'); d.addColorStop(0.5, 'rgba(200,180,150,.04)'); d.addColorStop(1, 'rgba(120,96,66,.34)'); x.fillStyle = d; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(215,205,185,.35)'; for (let i = 0; i < 16; i++) { x.lineWidth = 0.6 + r(); const a = r() * W, b = r() * H; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - 0.5) * 50, b + (r() - 0.5) * 26); x.stroke(); } x.fillStyle = 'rgba(105,58,28,.65)'; for (const [a, b] of [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]]) { x.beginPath(); x.arc(a, b, 2.5 + r() * 3, 0, 6.3); x.fill(); x.fillRect(a - 1, b, 2, r() * 26); } x.restore();
   }
+  // sun, dust and rust: every board is worn in its own way
+  const q = rng(0.613); for (let id = 0; id < SIGN_COLS * Math.min(SIGN_ROWS, T0); id++) { const X = (id % SIGN_COLS) * W, Y = ((id / SIGN_COLS) | 0) * H, old = q(); x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.fillStyle = `rgba(196,182,156,${0.08 + old * 0.24})`; x.fillRect(X, Y, W, H); const g = x.createLinearGradient(0, Y + H * 0.45, 0, Y + H); g.addColorStop(0, 'rgba(176,152,116,0)'); g.addColorStop(1, `rgba(176,152,116,${0.25 + old * 0.3})`); x.fillStyle = g; x.fillRect(X, Y, W, H); for (let i = 0; i < 4 + old * 14; i++) { const a = X + q() * W, l = 20 + q() * 70; x.fillStyle = q() < 0.5 ? `rgba(92,52,28,${0.1 + q() * 0.25})` : `rgba(226,214,190,${0.1 + q() * 0.2})`; x.fillRect(a, Y + q() * 24, 1 + q() * 3, l); } if (old > 0.55) for (let i = 0; i < 5; i++) { x.fillStyle = q() < 0.5 ? 'rgba(98,60,36,.75)' : 'rgba(168,162,150,.7)'; x.beginPath(); const a = X + (q() < 0.5 ? q() * 40 : W - q() * 40), b = Y + q() * H; x.ellipse(a, b, 3 + q() * 11, 2 + q() * 7, q() * 3, 0, 6.3); x.fill(); } x.restore(); }
+  if (SIGN_ROWS >= 64) goodsAtlas(x, H);
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 function icon(x: CanvasRenderingContext2D, k: string, cx: number, cy: number, c: string, d: string) { x.save(); x.translate(cx, cy); x.fillStyle = c; x.strokeStyle = c; x.lineWidth = 5; const el = (a: number, b: number, w: number, h: number, rot = 0) => { x.beginPath(); x.ellipse(a, b, w, h, rot, 0, 6.3); x.fill(); }; switch (k) {

@@ -1,0 +1,6 @@
+{
+ "retrieved": "2026-12-23",
+ "recorded": [],
+ "own": ["goods heaps and their skins (src/world/town/rooms/piles.ts)", "goods pictures and shop signs (rooms/atlas.ts, signs.ts)", "shop fronts and interiors (rooms/)"],
+ "data": [{ "title": "Shop positions and some trades", "author": "OpenStreetMap contributors", "licence": "ODbL 1.0", "source": "https://www.openstreetmap.org/copyright" }]
+}

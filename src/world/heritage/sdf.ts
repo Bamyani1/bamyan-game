@@ -1,6 +1,7 @@
 /** Hollow spaces cut in the rock, as distance fields (negative = air), the statue, and a surface-nets mesher. Local niche frame: x east, y up, z into the rock. */
 import { clamp, fb, lerp, n3, smax, smin, smooth } from './lib';
-import { DIG, FEET, HT, HW, PLAT, pads as allPads, pieces as allPieces, wins as allWins } from './route';
+import { BIG, cell, SMALL, type Cell } from './cells';
+import { DIG, HT, HW, PLAT, pads as allPads, pieces as allPieces, wins as allWins } from './route';
 let pads = allPads, pieces = allPieces, wins = allWins;
 /** Keep only the stairs parts that matter between two heights (speed). */
 export const range = (a: number, b: number) => { pads = allPads.filter((p) => p.y > a - 6 && p.y < b + 3); pieces = allPieces.filter((p) => p.y1 > a - 6 && p.y0 < b + 3); wins = allWins.filter((w) => w.y > a - 5 && w.y < b + 3); };
@@ -8,17 +9,19 @@ export type Sdf = (x: number, y: number, z: number) => number;
 const rbox = (x: number, y: number, hw: number, top: number, r: number) => { const a = Math.abs(x) - hw + r, b = y - top + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
 
 /* ---- big niche: wide body with rounded shoulders, narrower round head = trefoil ---- */
-export const outBig = (x: number, y: number) => smin(rbox(x, y, 11.9 - 0.035 * y, 45.6 - Math.max(0, Math.abs(x) - 6.8) * 0.55, 2.6), rbox(x, y, 7.1, 58.6, 6.9), 0.5);
-export const outSmall = (x: number, y: number) => { const w = 7.3 - 0.022 * y; return y > 33.2 ? Math.hypot(x, (y - 33.2) * 0.97) - 6.57 : Math.abs(x) - w; };
+export const outBig = (x: number, y: number) => smin(rbox(x, y, 11.3 - 0.026 * y, 45 - Math.max(0, Math.abs(x) - 6.8) * 0.75, 3), rbox(x, y, 7.1, 58.6, 6.9), 0.5);
+/** Measured (laser scan, ICOMOS 2009): 15.8 m wide at the foot, 14.6 at 26 m, a rough step in to 11.7 at the shoulders, about 10.4 under a flat arch at 40 m. */
+export const smallHalf = (y: number) => (y < 25 ? 7.9 - 0.022 * y : lerp(7.35, 5.85, smooth(25, 30, y)) - Math.max(0, y - 30) * 0.075);
+export const outSmall = (x: number, y: number) => { const w = smallHalf(y), t = 40.2 - x * x * 0.034; return smax(Math.abs(x) - w, y - t, 1.6); };
 /** Half width of the lost figure at a height, as a share of a 55 m statue. */
-const GH: [number, number][] = [[0, 5.6], [5, 6.4], [14, 6.6], [24, 6.9], [31, 7.2], [37, 7.7], [41, 7.5], [43.6, 5.6], [45.2, 3], [46.5, 3.1], [49, 3.7], [52, 3.4], [54, 2], [55.2, 0.1], [60, -4]];
+const GH: [number, number][] = [[0, 7.2], [5, 7.6], [14, 8], [24, 8.2], [31, 8.5], [37, 8.9], [41, 8.4], [43.4, 5.6], [45, 3.2], [47, 2], [48.5, -1], [60, -4]];
 const ghost = (y: number) => { let i = 1; while (i < GH.length - 1 && GH[i][0] < y) i++; const a = GH[i - 1], b = GH[i]; return lerp(a[1], b[1], smooth(a[0], b[0], y)); };
 /** How far the scar of the statue stands out from the back wall. */
 export function relief(x: number, y: number, k: number) {
-  const X = x / k, Y = y / k, w = ghost(Y) + fb(X * 0.35, Y * 0.35, 3, 3) * 2.4, e = w - Math.abs(X); const inside = smooth(-0.15, 0.55, e);
-  const rag = 0.75 + fb(X * 0.28, Y * 0.16, 11, 4) * 3.2 + Math.abs(fb(X * 0.9, Y * 0.45, 5, 2)) * 1.3; let r = inside * Math.max(0.15, rag);
+  const X = x / k, Y = y / k, w = ghost(Y) + fb(X * 0.3, Y * 0.22, 3, 3) * 4.4, e = w - Math.abs(X); const inside = smooth(-0.15, 0.55, e);
+  const rag = 0.75 + fb(X * 0.28, Y * 0.16, 11, 4) * 3.2 + Math.abs(fb(X * 0.9, Y * 0.45, 5, 2)) * 1.3; let r = inside * Math.max(0.1, rag) * 0.62;
   r += (1 - inside) * -0.25 * smooth(-1.6, -0.1, e); // groove round the outline
-  const s = X < 0 ? -1 : 1; r += 1.9 * smooth(26 + s * 5, 3, Y) * Math.exp(-(((Math.abs(X) - 6.5) / 1.25) ** 2)) * (0.6 + n3(X * 0.6, Y * 0.35, 2) * 0.9); // robe edges left standing at the sides
+  const s = X < 0 ? -1 : 1; r += 1.5 * smooth(26 + s * 5, 3, Y) * Math.exp(-(((Math.abs(X) - 6.5) / 1.25) ** 2)) * (0.6 + n3(X * 0.6, Y * 0.35, 2) * 0.9); // robe edges left standing at the sides
   r += 1.6 * smooth(36, 30, Y) * smooth(24, 29, Y) * Math.exp(-(((Math.abs(X) - 7.4) / 1.1) ** 2)); // stubs of the arms
   return r * k;
 }
@@ -32,15 +35,11 @@ export function nicheSmall(x: number, y: number, z: number) {
   const back = 11 - (y < 38 && z > 4 ? relief(x, y, 0.68) : 0); let d = smax(outSmall(x, y) + 0.04 * Math.max(z, 0), z - back, 2.6); if (Math.abs(d) < 2.5) d += fb(x * 0.45, y * 0.3, z * 0.45 + 40, 3) * 0.7 + (n3(9, y * 1.1, 8) - 0.5) * 0.25;
   if (y < 7) d = Math.max(d, -feet(x, y, z, 0.68, 11)); return Math.max(d, -0.9 - y);
 }
-const dome = (x: number, y: number, z: number, h: number, H: number) => smax(Math.max(Math.abs(x), Math.abs(z)) - h, Math.hypot(x * 0.8, Math.max(y - H * 0.42, 0) * 1.25, z * 0.8) - h * 0.98, 0.5);
-/** Doors and small rooms round the feet of a niche. */
-function feetRooms(x: number, y: number, z: number, k: number, list: typeof FEET, b: number) {
-  if (y > 6) return b; for (const r of list) { const X = x - r.x, Z = z - r.z; const q = Math.max(dome(X, y, Z, r.h, 4), -0.8 - y); if (q < b) b = q; const a = r.dx ? X * r.dx : Z * r.dz, o = r.dx ? Z : X; const s = Math.max(rbox(o, y, 0.72 * k, 2.35, 0.55), -0.8 - y, a - r.len, -a); if (s < b) b = s; } return b;
-}
-export const FEET_S: typeof FEET = [{ x: -4.6, z: 15.4, h: 1.8, dx: 0, dz: -1, len: 5.5 }, { x: 4.6, z: 15.4, h: 1.8, dx: 0, dz: -1, len: 5.5 }, { x: 11.6, z: 5, h: 1.9, dx: -1, dz: 0, len: 5 }];
+/** The chapels round the feet of a niche. */
+const chapels = (x: number, y: number, z: number, list: Cell[], b: number) => { if (y > 7) return b; for (const c of list) { const q = cell(c, x, y, z, true); if (q < b) b = q; } return b; };
 /** Everything cut at the big niche: niche, stairs, gallery, windows, platform, dig. */
 export function voidBig(x: number, y: number, z: number) {
-  let b = nicheBig(x, y, z); if (y > 60 || z > 24) return b; if (b < -2.5 && y < PLAT.y - 2) return b; b = feetRooms(x, y, z, 1, FEET, b); let t = 1e9;
+  let b = nicheBig(x, y, z); if (y > 60 || z > 24) return b; if (b < -2.5 && y < PLAT.y - 2) return b; b = chapels(x, y, z, BIG, b); let t = 1e9;
   for (const p of pieces) { const lo = p.y0 - 0.4 - y, hi = y - p.y1 - HT - 0.1, dy = Math.max(lo, hi); if (dy > t) continue; const al = p.x0 !== p.x1; const A = al ? p.x0 : p.z0, B = al ? p.x1 : p.z1, v = al ? x : z, o = al ? z - p.z0 : x - p.x0; const f = clamp((v - A) / (B - A)), c = y - (p.y0 + (p.y1 - p.y0) * f); const q = Math.max(rbox(o, c, HW + 0.08, HT, 0.75) * 0.93, -0.35 - c, Math.max(Math.min(A, B) - v, v - Math.max(A, B)) - 0.15); if (q < t) t = q; }
   for (const p of pads) { const c = y - p.y; if (Math.max(-0.35 - c, c - HT - 0.2) > t) continue; const q = Math.max(smax(Math.max(Math.abs(x - p.x), Math.abs(z - p.z)) - 1.3, c - HT - 0.1, 0.6), -0.35 - c); if (q < t) t = q; }
   for (const w of wins) { const c = y - w.y; if (Math.max(-c, c - w.h) > t) continue; const a = (x - w.x) * w.dx + (z - w.z) * w.dz, o = w.dx ? z - w.z : x - w.x; const q = Math.max(rbox(o, c, w.w / 2, w.h, 0.32), -c, a - w.len, -a - 0.4); if (q < t) t = q; }
@@ -50,7 +49,13 @@ export function voidBig(x: number, y: number, z: number) {
   if (t < 3) t += fb(x * 0.8, y * 0.8, z * 0.8, 2) * 0.18; b = Math.min(b, t);
   { const c = y - PLAT.y; if (c > -1 && c < 2.2 && z > 11 && z < 15) b = Math.max(b, -Math.max(Math.abs(x) - 7.5, Math.abs(z - PLAT.z0 - 0.28) - 0.33, c - 1.02 - fb(x, 1, 1, 2) * 0.12, -2 - c)); } return b;
 }
-export const voidSmall = (x: number, y: number, z: number) => { let b = feetRooms(x, y, z, 1, FEET_S, nicheSmall(x, y, z)); return b; };
+/** East niche: chapels, the windows of the two stairs in its side walls and the gallery with openings behind the crown (heights from the laser scan of 2007). */
+export function voidSmall(x: number, y: number, z: number) {
+  let b = chapels(x, y, z, SMALL, nicheSmall(x, y, z)); if (y < 11 || y > 40.5) return b;
+  const ax = Math.abs(x); for (const [h, q] of [[13, 5.4], [19, 4.2], [22, 5.8], [24.4, 4.4], [28, 5.2]]) { const v = y - h; if (v < -1 || v > 2.4) continue; b = Math.min(b, Math.max(rbox(z - q, v, 0.36, 1.15, 0.3), -v, 5 - ax, ax - smallHalf(y) - 1.6)); }
+  const v = y - 36.9; if (v > -1 && v < 3) { let t = Math.max(rbox(z - 12.6, v, 0.62, 1.95, 0.5), -v, ax - 5.4); for (const c of [-3.3, 0, 3.3]) t = Math.min(t, Math.max(rbox(x - c, v, 0.55, 1.75, 0.5), -v - (c ? 0 : 0.2), z - 12.6, 8 - z)); if (t < 2) t += fb(x * 0.8, y * 0.8, z * 0.8, 2) * 0.14; b = Math.min(b, t); }
+  return b;
+}
 
 /* ---- the standing Buddha, 55 m, f = towards the viewer ---- */
 const ell = (x: number, y: number, z: number, a: number, b: number, c: number) => { const k = Math.hypot(x / a, y / b, z / c); return (k - 1) * Math.min(a, b, c) * (k < 1 ? 1 : 0.5 + 0.5 / k) ; };

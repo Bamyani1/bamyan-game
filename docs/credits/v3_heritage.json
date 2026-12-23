@@ -1,0 +1,5 @@
+[
+  { "what": "Facts only (niche sizes, chapel plans, shelters, anchors, gauges); nothing copied into the game", "title": "The Giant Buddhas of Bamiyan. Safeguarding the Remains, Monuments and Sites XIX", "author": "ICOMOS, ed. Michael Petzet, 2009", "link": "https://www.icomos.de", "licence": "copyrighted, used as a source of facts, not shipped" },
+  { "what": "Shapes, textures, boards and furniture of the cliff, caves and Shahr-e Gholghola", "author": "made for this game in code (src/world/heritage)", "link": "", "licence": "own work" },
+  { "what": "Place, size and type (open roof) of the shelter on the cliff path; its height, posts, benches and materials are a guess, the map does not give them", "author": "OpenStreetMap contributors", "link": "https://www.openstreetmap.org/copyright", "licence": "ODbL" }
+]

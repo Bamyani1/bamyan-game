@@ -28,7 +28,10 @@ export function create(g: Game): System {
 
   // Events
   const at = (name: string, p: THREE.Vector3, vol = 1, rate = 1, up = 0) => m.shot(name, vol, rate, true, p.x, p.y + up, p.z); let hurtT = 0, stepN = 0, air = false, airY = 0;
-  g.on('footstep', ({ pos, surface, run, player }) => { const v = (run ? 1 : 0.62) * (player ? 0.8 : 0.65) * (0.85 + Math.random() * 0.3); at('step_' + surface, pos, v, run ? 1.06 : 0.97); if (player && run && ++stepN % 2 === 0) at('cloth', pos, 0.45, 1, 1); });
+  g.on('footstep', ({ pos, surface, run, player }) => { const v = (run ? 1 : 0.62) * (player ? 0.8 : 0.65) * (0.85 + Math.random() * 0.3);
+    // rooms are carpeted, and earth turns to mud after rain
+    const ground = player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3 ? 'carpet' : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass') ? 'mud' : surface;
+    at('step_' + ground, pos, v, run ? 1.06 : 0.97); if (!player) return; if (run && ++stepN % 2 === 0) at('cloth', pos, 0.45, 1, 1); else if (!run && ++stepN % 3 === 0) at('gear', pos, 0.5 + Math.random() * 0.4, 1, 0.9); });
   g.on('player:land', ({ speed }) => { const p = g.player.position; if (speed < 1.5) return; if (speed > 7) { at('land_hard', p, Math.min(1, speed / 11)); at('hurt', p, 0.7, 1, 1.5); } else at('land', p, 0.35 + speed / 11); });
   g.on('player:punch', ({ pos }) => { at('swing', pos, 0.9); if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3); });
   g.on('player:damage', ({ n }) => { if (g.time < hurtT) return; hurtT = g.time + 0.45; const p = g.player.position; at('hit', p, 0.5 + Math.min(0.5, n / 30), 0.95, 1.2); at('hurt', p, 1, 1, 1.5); });
@@ -37,15 +40,24 @@ export function create(g: Game): System {
   g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => m.shot('ui_fail', 1, 1, false));
   g.on('game:pause', (e) => m.pause(e.on)); g.on('game:start', () => { if (!music.want || music.want === 'title') music.set('explore'); });
 
+  // Walls and hills between the ear and a sound take its high tones; the great cliff throws loud sounds back.
+  const ear = new THREE.Vector3(), dir = new THREE.Vector3();
+  m.occluded = (x, y, z) => { ear.set(m.lx, m.ly, m.lz); dir.set(x, y + 0.6, z).sub(ear); const d = dir.length(); if (d < 4 || !g.physics) return false; return !!g.physics.raycast(ear, dir.divideScalar(d), d - 2.5); };
+  m.echo = (x, y, z) => {
+    const cl = g.world.j?.cliff; if (!cl || amb.indoor > 0.3) return null; let best = 1e9, bx = 0, bz = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - m.lx, cl.pts[i + 1] - m.lz); if (d < best) { best = d; bx = cl.pts[i]; bz = cl.pts[i + 1]; } } if (best > 260) return null;
+    const by = g.world.heightAt(bx, bz + 4) + 14, back = Math.hypot(bx - m.lx, by - m.ly, bz - m.lz), path = Math.hypot(x - bx, y - by, z - bz) + back, delay = (path - m.dist(x, y, z)) / 343; if (delay < 0.12) return null; return { x: bx, y: by, z: bz, delay, path, gain: 0.45 * Math.min(1, 160 / path) };
+  };
+
   const f = new THREE.Vector3(), u = new THREE.Vector3(), c = new THREE.Vector3(); let slow = 0, half = 0;
   if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, veh, amb, api } });
   return {
     name: 'audio',
     init() { // never blocks the start of the game: sounds appear as they arrive
       amb.init(); void (async () => {
-        await m.start(); if (music.want) void m.load('music_' + music.want); const all = [...new Set(Object.values(SOUNDS).map((s) => s.file))].filter((n) => m.has(n));
-        await m.loadAll(all.filter((n) => /^(ui_|step_)/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
-        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]); ready = true; for (const s of STATES) await m.stash('music_' + s);
+        await m.start(); ready = true; if (music.want) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
+        const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb').map((s) => s.file))].filter((n) => m.has(n));
+        await m.loadAll(all.filter((n) => /^(ui_|step_)/.test(n) && !/_(mud|carpet)$/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
+        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]); for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});
     },
     late(dt) { // also runs while paused, with dt = 0

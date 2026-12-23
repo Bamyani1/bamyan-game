@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
-import { Rig, character } from './rig';
+import { Rig, character, dyed } from './rig';
 import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
 
 const R = 0.28, HH = 0.58, GRAV = 13.5, WALK = 1.5, JOG = 3.6, SPRINT = 6.4, CROUCH = 1.25;
@@ -17,7 +17,7 @@ export class Hero implements PlayerApi {
   root = new THREE.Group(); position = new THREE.Vector3(); velocity = new THREE.Vector3(); yaw = 0; health = 100; maxHealth = 100; stamina = 100; state: PlayerApi['state'] = 'foot'; vehicle: Vehicle | null = null; camera: Camera; rig: Rig | null = null;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
   private p = new THREE.Vector3(); private pp = new THREE.Vector3(); private s = 0; private real = 0; private vy = 0; private kx = 0; private kz = 0; private mx = 0; private mz = 0; private strafe = false; private wish = { x: 0, z: 0, m: 0 }; private gait = JOG; private walking = false; crouching = false; private low = 0; private yawV = 0;
-  private ground = true; private air = 0; private fallV = 0; private jumpBuf = 0; private jumpT = -1; private tired = false; private rest = 0; private wade = false; private tick = 0; private slope = 0; private lost = 0;
+  private ground = true; private air = 0; private fallV = 0; private held = 0; private jumpBuf = 0; private jumpT = -1; private tired = false; private rest = 0; private wade = false; private tick = 0; private slope = 0; private lost = 0;
   private atk: Attack | null = null; private combo = 0; private comboT = 0; private buf: 'light' | 'heavy' | null = null; private bufT = 0; private lock: FighterNpc | null = null; private guardT = 0; private guarding = false; private dodge = 0; private dx = 0; private dz = 0; private stun = 0; private down = 0; private safe = 0; private hurtT = 9; private hits = 0;
   private vault: Vault | null = null; private load: THREE.Object3D | null = null; private busy = false; private was = false; private hidden = false; private subj: Subject; private times = { punch_l: 0.25, punch_r: 0.27, kick: 0.4 } as Record<string, number>; private lookY = 0; private lookP = 0; private hold = 0; private stance = false;
   constructor(private g: Game) {
@@ -30,7 +30,7 @@ export class Hero implements PlayerApi {
   async init() {
     const { def, lib } = await character(this.g, 'hero'); const r = (this.rig = new Rig(def, lib, this.root));
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
-    const own = new Map<THREE.Material, THREE.Material>(); r.setMaterial((m) => { let c = own.get(m); if (!c) { c = m.clone(); c.userData = {}; own.set(m, c); } return c; }); this.g.engine.adopt(this.root);
+    const own = new Map<THREE.Material, THREE.Material>(); r.setMaterial((m) => { let c = own.get(m); if (!c) { c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 }); own.set(m, c); } return c; }); this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k); r.onStep = () => this.g.emit('footstep', { pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), run: this.real > 2.4, player: true }); const h = this.g.world.anchors.get('home'); if (h) this.teleport(h.x, h.z, h.yaw, h.y); else this.teleport(this.p.x, this.p.z, this.yaw);
   }
   /** In a vehicle, also while a scene has taken the controls away. */
@@ -110,7 +110,9 @@ export class Hero implements PlayerApi {
     // on the ground, move along the slope: pushing straight down into a hill eats the forward speed
     let fall = this.vy; this.gn.set(0, 1, 0); if (this.ground && this.vy <= 0) { const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID); if (t && t.normal.y > 0.66) { this.gn.copy(t.normal); const run = Math.hypot(this.mx, this.mz); if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6; } }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt); this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE)); const o = this.kcc.computedMovement(); this.p.x += o.x; this.p.y += o.y; this.p.z += o.z; const wh = Math.hypot(v.x, v.z); if (this.ground && wh > 0.004 && this.tick !== this.stepped && o.x * v.x + o.z * v.z < wh * wh * 0.6) this.stepUp(v.x / wh, v.z / wh, wh);
-    const hit = this.kcc.computedGrounded(); if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0; if (!this.ground) this.fallV = Math.max(this.fallV, -this.vy); if (hit && this.vy <= 0) { if (!this.ground && this.air > 0.1) this.land(this.fallV); this.ground = true; this.air = 0; this.fallV = 0; } else { this.air += dt; if (this.air > 0.1) { if (this.ground) this.vy = Math.max(this.vy, -2.2); this.ground = false; } }
+    // held up by an edge without "ground" under the feet: no fall speed builds up, and after a moment it counts as standing
+    const down = -o.y / dt, block = fall < -0.5 && down < -fall * 0.3; if (block && this.vy < -3) { this.held += dt; this.vy = -3.1; } else this.held = 0;
+    const hit = this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block); if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0; if (!this.ground) this.fallV = Math.max(this.fallV, Math.min(-this.vy, down)); if (hit && this.vy <= 0) { if (!this.ground && this.air > 0.1) this.land(this.fallV); this.ground = true; this.air = 0; this.fallV = 0; } else { this.air += dt; if (this.air > 0.1) { if (this.ground) this.vy = Math.max(this.vy, -2.2); this.ground = false; } }
     // very deep fall outside any floor: put the hero back on the terrain
     const hy = w.heightAt(this.p.x, this.p.z); if (this.p.y < hy - 1.2 && !this.ground) { this.lost += dt; if (this.lost > 1.2) { this.lost = 0; this.p.y = hy + 0.05; this.pp.copy(this.p); this.vy = 0; } } else this.lost = 0;
     const moved = Math.hypot(this.p.x - px, this.p.z - pz) / dt; this.real += (moved - this.real) * 0.35; if (this.ground && !this.atk && !this.strafe && this.s > moved + 1.2) this.s = Math.max(moved + 0.6, this.s - 22 * dt); this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
@@ -204,7 +206,7 @@ export class Hero implements PlayerApi {
     }
     // eyes: opponent, the thing you can use, someone close, or where the camera points
     let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current && g.interact.current.id !== 'life-busy') { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
-    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY; r.lookPitch = this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); this.pose?.(r, dt); r.update(dt); this.posed?.(r);
+    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY; r.lookPitch = this.lookP; r.talk += ((shared.says === 'Nawroz' ? 1 : 0) - r.talk) * e(8); r.eyeYaw = Math.max(-0.4, Math.min(0.4, ty - this.lookY)); r.eyePitch = tp - this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); this.pose?.(r, dt); r.update(dt); this.posed?.(r);
   }
 }
 

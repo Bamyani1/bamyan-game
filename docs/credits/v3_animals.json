@@ -1,0 +1,8 @@
+{
+ "retrieved": "2026-12-23",
+ "own": [
+  { "file": "animals/{sheep,goat,donkey,cow,dog,horse,cat,fox}.bin and _a.webp, _b.webp", "title": "Animals of the valley: bodies, joints, coats", "author": "this project", "licence": "own work", "changes": "shapes built from our own measurement tables; photos were only looked at for proportions and colours, nothing was copied or traced" },
+  { "file": "src/world/animals/loads.ts, small.ts, poultry.ts, clips.ts", "title": "Loads, poultry, small birds, insects and all animal movements", "author": "this project", "licence": "own work" }
+ ],
+ "note": "The old dog, donkey, goat, sheep and chicken models are no longer used."
+}

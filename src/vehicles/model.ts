@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, VehicleKind } from '../core/types';
-import { SPECS, type Spec } from './specs';
+import { Riders } from './riders';
+import { SPECS, VARY, type Look, type Spec } from './specs';
 /** Each vehicle is drawn with a few merged meshes. Paint, dust, damage and lamps are per-instance attributes, so all vehicles of a kind share materials. */
 export interface WheelInfo { pos: THREE.Vector3; r: number; steer: boolean; left: boolean; front: boolean; group: number }
 interface Part { geo: THREE.BufferGeometry[]; /** grid size of each simplified version */ cells: number[]; mat: THREE.Material; glass: boolean }
@@ -11,67 +12,88 @@ export interface Model {
   fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null; wheel: { part: Part; pos: THREE.Vector3; axis: THREE.Vector3 } | null; heads: THREE.Vector3[]; tails: THREE.Vector3[]; tris: number; far: Far;
 }
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=aC; vM=aM; vA=iA; vB=iB; vL=position;');
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL; varying vec3 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=aC; vM=aM; vA=iA; vB=iB; vL=position; float lb=floor(iB.y+.5); vB.y=mod(lb,2.); vK=vec3(mod(floor(lb/2.),2.),mod(floor(lb/4.),2.),mod(floor(lb/8.),2.));');
   let f = s.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL; float vDust;
+    varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL; varying vec3 vK; float vDust;
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
     .replace('#include <map_fragment>', `
-    vec3 bc=vM.z>.5&&vM.z<1.5?(vA.a>1.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=vA.a>1.5?vA.a-2.:vA.a; /* taxi: +2, white wings */
+    float kept=step(3.5,vA.a); vec3 bc=vM.z>.5&&vM.z<1.5?(vA.a>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=vA.a-2.*floor(vA.a*.5); /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
-      vec4 tx=texture2D(map,vMapUv); bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
+      vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85); bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
     #else
-      if(vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a); /* baked paint shading */
+      if(vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* baked paint shading */
     #endif
+    float kd=floor(vM.z+.5);
+    if(kd==2.&&vC.a<.5){ float fl=.5+.5*sin(vL.x*330.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.16,.18,.2),vec3(.93,.95,.95),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
+    else if(kd==2.){ float fl=.5+.5*sin(vL.x*330.); bc*=.62+.42*fl; }
+    else if(kd==3.){ vec2 q=abs(fract(vL.xy*46.)-.5); bc*=.55+.75*smoothstep(.48,.1,max(q.x,q.y)); }
+    else if(kd==4.||kd==6.) bc*=.72+.4*(.5+.5*sin(vL.y*300.));
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
-    vDust=clamp(dst*(.25+.55*upk+.75*smoothstep(1.05,.15,vL.y))*(.45+1.1*nz),0.,.93);`);
+    float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
+    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;`);
   if (glass) f = f.replace('#include <color_fragment>', `
-    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w));
+    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w));
     float ck=smoothstep(.3,.8,vB.x); if(ck>0.){ vec3 cp=vL-vec3(.25*sign(vL.x),1.1,vL.z>0.?vL.z:vL.z); float an=atan(cp.y,cp.x+vL.z*.6)*6.; float rr=length(vec2(cp.x+vL.z*.35,cp.y))*9.; float w=vn(vL*14.); float c1=abs(fract(an+w*1.3)-.5), c2=abs(fract(rr+w*2.)-.5); float ln=max(smoothstep(.05,.0,c1),smoothstep(.06,.0,c2)*step(.45,vn(vL*5.))); ln*=ck; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),ln); diffuseColor.a=max(diffuseColor.a,ln*.75*(1.-vB.w)); }`);
   else f = f.replace('#include <color_fragment>', `
-    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz; }
+    if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz;
+      float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
+      float cp=vn(vL*42.)*vn(vL*6.+11.); bc=mix(bc,vec3(.16,.09,.05),smoothstep(.62,.68,cp+.1*lowk)*.85*(1.-kept)); /* stone chips */ }
+    if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
     bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`);
   f = f.replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.x;
     #ifdef USE_ROUGHNESSMAP
       roughnessFactor*=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vC.a);
     #endif
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.1; /* clear coat */
     roughnessFactor=mix(mix(roughnessFactor,1.,vDust),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`)
     .replace('#include <metalnessmap_fragment>', `float metalnessFactor=vM.y;
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.3;
     metalnessFactor*=1.-max(vDust,vB.w);`)
-    .replace('#include <emissivemap_fragment>', 'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*vB.y*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; }');
+    .replace('#include <emissivemap_fragment>', 'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*vB.y*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*(vL.x>0.?vK.x:vK.y)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*vK.z*3.5; }');
+  if (!glass) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */');
   s.fragmentShader = f;
 };
 const HB = HOOK(false), HG = HOOK(true);
 const bodyHook = function (s: THREE.WebGLProgramParametersWithUniforms) { /* body */ HB(s); }, glassHook = function (s: THREE.WebGLProgramParametersWithUniforms) { /* glass */ HG(s); };
 export class Models {
-  map = new Map<string, Model>(); private mats = new Map<string, THREE.MeshStandardMaterial>(); driver!: THREE.BufferGeometry; plain!: THREE.MeshStandardMaterial;
+  riders!: Riders;
+  map = new Map<string, Model>(); /** files that really loaded */ ok = new Set<string>(); private mats = new Map<string, THREE.MeshStandardMaterial>(); driver!: THREE.BufferGeometry; plain!: THREE.MeshStandardMaterial; /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
   constructor(private g: Game) {}
   async init() {
-    this.plain = this.material(null, null, null, false, false); this.driver = figure();
-    const files = [...new Set(Object.values(SPECS).map((s) => s.file))]; await Promise.all(files.map(async (f) => { const spec = Object.values(SPECS).find((s) => s.file === f)!; const m = await this.g.assets.model(`vehicles/${f}.glb`); try { this.map.set(f, this.build(m ? m.scene : standIn(spec), spec)); } catch (e) { console.error('vehicle model', f, e); this.map.set(f, this.build(standIn(spec), spec)); } }));
+    this.riders = new Riders(this.g); void this.riders.init(); this.plain = this.material(null, null, null, false, false); this.driver = figure();
+    this.kit = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp').then((q) => { q.flipY = false; q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
+    const files = [...new Set(Object.values(SPECS).map((s) => s.file))]; await Promise.all(files.map(async (f) => { const spec = Object.values(SPECS).find((s) => s.file === f)!; const m = await this.g.assets.model(`vehicles/${f}.glb`); try { this.map.set(f, this.build(m ? m.scene : standIn(spec), spec)); if (m) this.ok.add(f); } catch (e) { console.error('vehicle model', f, e); this.map.set(f, this.build(standIn(spec), spec)); } }));
   }
-  get(k: VehicleKind) { return this.map.get(SPECS[k].file)!; }
+  /** Another body for the same type now and then, only where its file is there. */
+  vary(k: VehicleKind, r = Math.random()): Look { let t = r; for (const [l, w] of VARY[k] ?? []) { if ((t -= w) < 0) return this.has(l) ? l : k; } return k; }
+  has(k: Look) { return this.ok.has(SPECS[k].file); }
+  get(k: Look) { return this.map.get(SPECS[k].file)!; }
   private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean) {
-    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: glass || blendMap ? THREE.DoubleSide : THREE.FrontSide });
-    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; if (glass || blendMap) m.shadowSide = THREE.FrontSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); return m;
+    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
+    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); return m;
   }
   /** Bakes meshes into merged geometries, one per texture set. */
+  /** The big trucks have a closed cab: seen from the seat its panels stay open. */
+  private single = false;
+  /** The Corolla: some triangles of the seal above its windscreen face the wrong way. */
+  private low = false;
   private merge(meshes: { m: THREE.Mesh; mat: THREE.Matrix4 }[], lods: number[]): Part[] {
     const sets = new Map<string, { map: THREE.Texture | null; rm: THREE.Texture | null; nm: THREE.Texture | null; glass: boolean; blend: boolean; list: { m: THREE.Mesh; mat: THREE.Matrix4 }[] }>();
-    for (const e of meshes) { const mt = e.m.material as THREE.MeshStandardMaterial; const glass = mt.transparent && !mt.map, blend = mt.transparent && !!mt.map; const k = glass ? 'glass' : mt.map ? `${mt.map.uuid}${blend}` : 'none'; let s = sets.get(k); if (!s) sets.set(k, (s = { map: mt.map, rm: mt.roughnessMap, nm: mt.normalMap, glass, blend, list: [] })); s.list.push(e); }
+    for (const e of meshes) { const mt = e.m.material as THREE.MeshStandardMaterial; if (mt.name === 'kit' && this.kit) mt.map = this.kit; const glass = mt.transparent && !mt.map, blend = mt.transparent && !!mt.map; const k = glass ? 'glass' : mt.map ? `${mt.map.uuid}${blend}` : 'none'; let s = sets.get(k); if (!s) sets.set(k, (s = { map: mt.map, rm: mt.roughnessMap, nm: mt.normalMap, glass, blend, list: [] })); s.list.push(e); }
     const none = sets.get('none'), host = [...sets.entries()].filter(([k, s]) => k !== 'none' && !s.glass && !s.blend).sort((a, b) => b[1].list.length - a[1].list.length)[0]; if (none && host) { host[1].list.push(...none.list); sets.delete('none'); }
     const out: Part[] = []; const p = new THREE.Vector3(), nMat = new THREE.Matrix3();
     for (const s of sets.values()) {
       let nv = 0, ni = 0; for (const { m } of s.list) { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; }
       const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = new Float32Array(nv * 4), M = new Float32Array(nv * 4), I = new Uint32Array(ni); let v = 0, q = 0;
       for (const { m, mat } of s.list) {
-        const g = m.geometry, mt = m.material as THREE.MeshStandardMaterial, a = g.attributes; nMat.getNormalMatrix(mat); const flip = mat.determinant() < 0; const nm = mt.name; const kind = nm === 'paint' ? 1 : nm === 'headlight' ? 2 : nm === 'taillight' ? 3 : nm === 'indicator' ? 4 : 0;
+        const g = m.geometry, mt = m.material as THREE.MeshStandardMaterial, a = g.attributes; nMat.getNormalMatrix(mat); const flip = mat.determinant() < 0; const nm = mt.name; const kind = nm === 'paint' ? 1 : nm === 'headlight' || nm === 'lens' ? 2 : nm === 'taillight' ? 3 : nm === 'indicator' ? 4 : /^(interior|lining|seat)/.test(nm) ? 5 : nm === 'reverse' ? 6 : nm === 'kit' ? 7 : 0;
         const rough = mt.roughness, metal = mt.metalness, c = mt.color, use = mt.map ? 1 : 0;
         for (let i = 0; i < a.position.count; i++) { const o = v + i; p.fromBufferAttribute(a.position, i).applyMatrix4(mat); P.set([p.x, p.y, p.z], o * 3); if (a.normal) { p.fromBufferAttribute(a.normal, i).applyMatrix3(nMat).normalize(); N.set([p.x, p.y, p.z], o * 3); } if (a.uv) { U[o * 2] = a.uv.getX(i); U[o * 2 + 1] = a.uv.getY(i); } C.set([c.r, c.g, c.b, use], o * 4); M.set([rough, metal, kind, s.glass ? mt.opacity : 1], o * 4); }
-        const n = g.index ? g.index.count : a.position.count; for (let i = 0; i < n; i += 3) { const t = (j: number) => v + (g.index ? g.index.getX(i + j) : i + j); I[q++] = t(0); I[q++] = t(flip ? 2 : 1); I[q++] = t(flip ? 1 : 2); } v += a.position.count;
+        const n = g.index ? g.index.count : a.position.count; for (let i = 0; i < n; i += 3) { const t = (j: number) => v + (g.index ? g.index.getX(i + j) : i + j); I[q++] = t(0); I[q++] = t(flip ? 2 : 1); I[q++] = t(flip ? 1 : 2); if (this.low && nm === 'rubber') { const [x, y, z] = [I[q - 3] * 3, I[q - 2] * 3, I[q - 1] * 3]; if (Math.min(P[x + 1], P[y + 1], P[z + 1]) > 1.1 && (P[y + 2] - P[x + 2]) * (P[z] - P[x]) - (P[y] - P[x]) * (P[z + 2] - P[x + 2]) < 0) { const k = I[q - 1]; I[q - 1] = I[q - 2]; I[q - 2] = k; for (const e of [x, y, z]) if (N[e + 1] < 0) { N[e] *= -1; N[e + 1] *= -1; N[e + 2] *= -1; } } } } v += a.position.count;
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
       out.push({ cells: lods, geo: [g, ...lods.map((c) => cluster(g, c))], mat: this.material(s.map, s.rm, s.nm, s.glass, s.blend), glass: s.glass });
@@ -103,7 +125,7 @@ export class Models {
   }
   private build(src: THREE.Object3D, spec: Spec): Model {
     src.updateMatrixWorld(true); const inv = src.matrixWorld.clone().invert(); const rel = (o: THREE.Object3D) => inv.clone().multiply(o.matrixWorld); const meshes = (o: THREE.Object3D, base: THREE.Matrix4, skip?: (o: THREE.Object3D) => boolean) => { const r: { m: THREE.Mesh; mat: THREE.Matrix4 }[] = []; const walk = (x: THREE.Object3D) => { if (skip?.(x)) return; if ((x as THREE.Mesh).isMesh) r.push({ m: x as THREE.Mesh, mat: base.clone().multiply(rel(x)) }); x.children.forEach(walk); }; walk(o); return r; };
-    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel)/.test(o.name); const I = new THREE.Matrix4(); const L = [0.055, 0.13];
+    this.single = /^(truck|jingle|tanker)/.test(spec.file); this.low = spec.file === 'corolla'; const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel)/.test(o.name); const I = new THREE.Matrix4(); const L = [0.055, 0.13];
     const body = this.merge(meshes(src, I, special), L); const wn: THREE.Object3D[] = []; src.traverse((o) => { if (/^wheel_/.test(o.name) && !/^wheel_/.test(o.parent?.name ?? '')) wn.push(o); });
     const wheels: WheelInfo[] = [], wheelParts: Model['wheelParts'] = [], known: { w: number; r: number; tri: number }[] = []; const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     wn.sort((a, b) => a.name.localeCompare(b.name)); for (const o of wn) { rel(o).decompose(pos, q, sc); const list = meshes(o, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)); const bb = new THREE.Box3(), v = new THREE.Vector3(); let tri = 0; for (const { m, mat } of list) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) bb.expandByPoint(v.fromBufferAttribute(a, i).applyMatrix4(mat)); tri += (m.geometry.index?.count ?? a.count) / 3; }
@@ -158,11 +180,12 @@ export class Visual {
     this.driver = new THREE.Mesh(inst(ms.driver, new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, 0.1]), 4), new THREE.InstancedBufferAttribute(new Float32Array(4), 4)), ms.plain); this.driver.castShadow = true; this.driver.position.set(...model.spec.seat); this.driver.visible = false; this.root.add(this.driver);
     this.cargo.name = 'cargo'; this.cargo.position.set(...model.spec.cargo); this.seat.name = 'seat'; this.seat.position.set(...model.spec.seat); this.root.add(this.cargo, this.seat); this.spinA = model.wheels.map(() => 0); this.drop = model.wheels.map(() => 0);
   }
+  rider(g: THREE.BufferGeometry) { this.driver.geometry = g; }
   taxi = false; private extra: THREE.Mesh | null = null; top = new THREE.Vector3();
   /** Roof sign for taxis, light bar for the police. */
   dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
   paint(c: number) { const k = new THREE.Color(c); this.a.setXYZ(0, k.r, k.g, k.b); this.a4.setXYZ(0, k.r, k.g, k.b); this.a.needsUpdate = this.a4.needsUpdate = true; }
-  state(dust: number, damage: number, head: number, tail: number, burnt: number) { if (this.taxi) dust += 2; const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
+  state(dust: number, damage: number, head: number, tail: number, burnt: number) { if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
   /** Near: textured parts. From LOD1 on: one baked mesh, glass and wheels; from LOD2 on the wheels are in the baked mesh too. Shadows: all of it up to 24 m, the body alone up to 70 m. */
   setLod(l: number, d: number) {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;

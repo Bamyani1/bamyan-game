@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { NpcModel, VehicleKind } from '../core/types';
+import type { Npc, NpcModel, VehicleKind } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { Brain } from './ai';
 import { Car, type Ctx } from './car';
@@ -7,10 +7,20 @@ import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
 const MIX: [VehicleKind, number][] = [['taxi', 0.26], ['corolla', 0.27], ['van', 0.12], ['motorbike', 0.15], ['zarang', 0.1], ['hilux', 0.06], ['truck', 0.04]];
 const pick = () => { let t = Math.random() * MIX.reduce((s, m) => s + m[1], 0); for (const [k, w] of MIX) if ((t -= w) <= 0) return k; return 'corolla' as VehicleKind; };
+/** Share of the full traffic through the day: the bazaar is thick about ten, the night is nearly empty. */
+const DAY: [number, number][] = [[0, 0.12], [4.5, 0.12], [7, 0.7], [9, 1.05], [10, 1.2], [11.5, 1.1], [13, 0.8], [16, 1], [18, 0.75], [20, 0.35], [22, 0.16], [24, 0.12]];
+export const busy = (h: number) => { for (let i = 1; i < DAY.length; i++) if (h <= DAY[i][0]) { const [a, x] = DAY[i - 1], [b, y] = DAY[i]; return x + ((y - x) * (h - a)) / (b - a); } return DAY[0][1]; };
 const v = new THREE.Vector3(), f = new THREE.Frustum(), m = new THREE.Matrix4(), sp = new THREE.Sphere();
 export class Traffic {
   density = 1; rows: ParkedRows; private rowsOn = false; get shown() { return this.rowsOn || this.density > 0; } private t = 0; private started = false; removedStuck = 0;
   constructor(private x: Ctx) { this.rows = new ParkedRows(x); }
+  /** Passengers who got out; they go once nobody sees them. */ private out: { n: Npc; t: number }[] = [];
+  /** Someone gets out on the kerb side and walks off. Only far enough away that he is not seen to come from nowhere. */
+  drop(c: Car) {
+    if (!Array.isArray((this.x.g.npcs as unknown as { ambient?: { animals?: unknown } }).ambient?.animals)) return; // no people loaded
+    if (!c.pass || this.out.length > 2 || (c.camD < 26 && this.inView(c.position.x, c.position.z))) return; const g = this.x.g, k = -(c.model.hw + 0.45), x = c.position.x + c.left.x * k, z = c.position.z + c.left.z * k; if (this.x.roads.inBuilding(x, z)) return;
+    try { const n = g.npcs.spawn({ model: DRIVERS[(Math.random() * DRIVERS.length) | 0], x, z, yaw: c.yaw - Math.PI / 2 }); this.out.push({ n, t: g.time + 25 }); c.pass = 0; void n.walkTo(x - c.left.x * 3 - c.fwd.x * 14, z - c.left.z * 3 - c.fwd.z * 14).catch(() => false); } catch (e) { console.warn('passenger', e); }
+  }
   look() { const c = this.x.g.camera; c.updateMatrixWorld(); f.setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix, m.copy(c.matrixWorld).invert())); }
   inView(x: number, z: number, r = 4) { sp.center.set(x, this.x.g.world.heightAt(x, z) + 1, z); sp.radius = r; return f.intersectsSphere(sp); }
   /** Out of sight: behind the camera, far away, or behind a hill. */
@@ -18,19 +28,25 @@ export class Traffic {
   /** Puts an AI vehicle on a live road between two distances from the player. */
   spawnRoad(kind: VehicleKind, near: number, far: number, needHidden: boolean, towards?: THREE.Vector3): Car | null {
     const p = this.x.me(), S = this.x.roads.samples, W = this.x.g.world; for (let t = 0; t < 60; t++) { const s = S[(Math.random() * S.length) | 0]; void t; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < near || d > far) { const j = this.ring(near, far); if (!j) return null; Object.assign(tmp, j); } else Object.assign(tmp, s); const q = tmp, dd = Math.hypot(q.x - p.x, q.z - p.z); const r = W.j.roads[q.i]; if (kind === 'truck' && r.w < 5) continue; if (Math.random() > ({ primary: 1, secondary: 0.9, tertiary: 0.6, unclassified: 0.35 } as Record<string, number>)[r.cls] && Math.random() > 0.12) continue; if (needHidden && !this.hidden(q.x, q.z, dd)) continue; if (!W.isClear(q.x, q.z, 6) || this.x.list.some((c) => Math.hypot(c.position.x - q.x, c.position.z - q.z) < 16)) continue;
-      let fwd = r.oneway || Math.random() < 0.5; const dx = r.p[q.k + 3] - r.p[q.k], dz = r.p[q.k + 5] - r.p[q.k + 2]; if (towards && !r.oneway) fwd = dx * (towards.x - q.x) + dz * (towards.z - q.z) > 0; const k = fwd ? 1 : -1, l = Math.hypot(dx, dz) || 1, off = Math.min(1.9, r.oneway ? 0 : r.w * 0.24); const x = q.x - (dz / l) * k * off, z = q.z + (dx / l) * k * off; const c = new Car(this.x, kind, { x, z, yaw: Math.atan2(dx * k, dz * k) }); c.driver = 'ai'; c.brain = new Brain(c, null, this.x, { i: q.i, fwd }); c.brain.v = 6; return c; }
+      let fwd = r.oneway || Math.random() < 0.5; const dx = r.p[q.k + 3] - r.p[q.k], dz = r.p[q.k + 5] - r.p[q.k + 2]; if (towards && !r.oneway) fwd = dx * (towards.x - q.x) + dz * (towards.z - q.z) > 0; const k = fwd ? 1 : -1, l = Math.hypot(dx, dz) || 1, off = Math.min(1.9, r.oneway ? 0 : r.w * 0.24); const x = q.x - (dz / l) * k * off, z = q.z + (dx / l) * k * off; const c = new Car(this.x, kind, { x, z, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) }); c.driver = 'ai'; if (!c.spec.bike && kind !== 'zarang' && c.look !== 'tractor') c.pass = kind === 'police' ? 1 : kind === 'truck' || kind === 'hilux' ? (Math.random() < 0.6 ? 1 : 0) : (Math.random() < 0.6 ? 1 : 0) | (Math.random() < 0.4 ? 2 : 0) | (Math.random() < 0.45 ? 4 : 0); c.brain = new Brain(c, null, this.x, { i: q.i, fwd }); c.brain.v = 6; return c; }
     return null;
   }
   private ring(near: number, far: number) { const p = this.x.me(), S = this.x.roads.samples; const n0 = (Math.random() * S.length) | 0; for (let n = 0; n < S.length; n++) { const s = S[(n0 + n * 7) % S.length], d = Math.hypot(s.x - p.x, s.z - p.z); if (d >= near && d <= far) return s; } return null; }
+  /** While a mission runs: places where the story loads, starts or stops cars, or people wait. Nothing big may stand there. */
+  private spots: [number, number][] = []; private spotsFor: string | null = null;
+  missionSpot(x: number, z: number, r: number) { for (const s of this.spots) if ((s[0] - x) ** 2 + (s[1] - z) ** 2 < r * r) return true; return false; }
+  private findSpots() { const g = this.x.g, a = g.missions?.active ?? null; if (a === this.spotsFor) return; this.spotsFor = a; this.spots = []; if (!a || a === 'free') return; for (const n of SPOTS) { const q = g.world.anchors.get(n); if (q) this.spots.push([q.x, q.z]); } if (a === 'dust') this.spots.push([-905, -590], [-346, -672], [-317, -368], [86, -216], [604, -270], [502, 199]); /* start and way of the chase */ }
   update(dt: number) {
-    if ((this.t -= dt) > 0) return; this.t = 0.25; const x = this.x, p = x.me(), g = x.g; if (!Number.isFinite(p.x)) return; this.look(); const cars = x.list.filter((c) => c.traffic); const want = Math.round(18 * this.density);
-    for (const c of cars) { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); c.seen = !this.hidden(c.position.x, c.position.z, d); if (d > 420 || ((d > 285 || cars.length > want + 2) && !c.seen && d > 60) || (!c.seen && d > 45 && (c.dead || c.brain?.done || !c.brain))) c.remove(); }
-    if (this.density > 0) { let n = x.list.filter((c) => c.traffic).length; const bulk = !this.started || n < want * 0.4; for (let i = 0; i < (bulk ? want : 1) && n < want; i++) { const c = this.spawnRoad(pick(), this.started ? 85 : 30, 270, this.started); if (!c) break; c.traffic = true; n++; } if (n) this.started = true; }
+    if ((this.t -= dt) > 0) return; this.t = 0.25; this.findSpots(); const x = this.x, p = x.me(), g = x.g; if (!Number.isFinite(p.x)) return; this.look(); const cars = x.list.filter((c) => c.traffic); const want = Math.round(18 * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)));
+    for (const c of cars) { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); c.seen = !this.hidden(c.position.x, c.position.z, d); if (d > 420 || ((d > 285 || cars.length > want + 2) && !c.seen && d > 60) || (!c.seen && d > 45 && (c.dead || c.brain?.done || !c.brain)) || (c.kind === 'truck' && !c.seen && this.missionSpot(c.position.x, c.position.z, 160))) c.remove(); }
+    if (this.density > 0) { let n = x.list.filter((c) => c.traffic).length; const bulk = !this.started || n < want * 0.4; for (let i = 0; i < (bulk ? want : 1) && n < want; i++) { const k = pick(), c = this.spawnRoad(k === 'truck' && this.missionSpot(p.x, p.z, 430) ? 'corolla' : k, this.started ? 85 : 30, 270, this.started); if (!c) break; c.traffic = true; n++; } if (n) this.started = true; }
     if (this.density > 0 || this.rowsOn) { const c = x.player; this.rows.tick(p, c ? Math.abs(c.speed) : 0, !this.rowsOn); this.rowsOn = true; }
+    for (let i = this.out.length - 1; i >= 0; i--) { const o = this.out[i]; if (g.time < o.t || !this.hidden(o.n.position.x, o.n.position.z, 30)) continue; o.n.remove(); this.out.splice(i, 1); }
     // left behind by the player
     const old = x.list.filter((c) => !c.traffic && !c.parked && !c.story && !c.police && !c.driver && c.touched > -1e8).sort((a, b) => a.touched - b.touched); old.forEach((c, i) => { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); if (d > 500 || (old.length - i > 4 && d > 120) || (c.dead && d > 150)) c.remove(); });
   }
 }
+const SPOTS = ['home', 'home_bike', 'teahouse_door', 'tea_seat_player', 'potato_field', 'hilux_spot', 'big_base', 'big_stairs', 'big_head', 'dig_site', 'ghol_parking', 'ghol_top', 'crowd_centre'];
 const tmp = { x: 0, z: 0, i: 0, k: 0 };
 /** Wanted level, police pickups and arrest. */
 export class Police {

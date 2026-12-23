@@ -2,13 +2,28 @@
 import { K, L, TILE, hex, mound, noise3, pick, rng, type MB, type Prop, type RGB, type Rnd } from './mb';
 import { METALS, PIPE, fill, item, openSack, sack, wallGrid, reveal, type Op } from './house';
 import { barrel, bench, bulb, crate, cup, cylinder, samovar, signBoard, takht, teapot, tyre } from './shop';
-import type { Misc, Pole, Town } from './layout';
-import { SIGN_V, TRADES } from './layout';
+import type { Misc, Pole } from './layout';
+import { SIGN_V, TRADES, Town } from './layout';
+import { parasol, street } from './street/draw';
+import { layStreet } from './street/lay';
 import { SITES } from './sites_build';
+{ // the street is laid out last, on top of the finished town
+  const run = Town.prototype.run; Town.prototype.run = function (this: Town) { const o = run.call(this); try { layStreet(this); } catch (e) { console.error('street', e); } return o; };
+}
 export function pole(m: MB, p: Pole, lod: number) { m.cast = 2;
   const f: [number, number] = [Math.sin(p.yaw), Math.cos(p.yaw)]; m.frame(p.x, p.y, p.z, -f[1], f[0]); m.seed = 40; const s = lod ? 4 : 8; if (p.k) { m.mat(L.CONCRETE, [235, 232, 225]).lathe(0, -0.6, 0, [0.17, 0, 0.1, p.h + 0.6], s); } else { m.mat(L.WOOD, [225, 215, 200]).rod(0, -0.6, 0, 0.03, p.h, 0.02, 0.13, s, 0.085, true); }
-  if (lod > 1) return; if (lod) m.cast = 0; m.mat(L.WOOD, [190, 178, 160]).box(-0.85, p.h - 0.45, -0.05, 0.85, p.h - 0.37, 0.05); if (!lod) { for (const x of [-0.7, -0.25, 0.25, 0.7]) m.mat(L.PLAIN, [232, 228, 220]).lathe(x, p.h - 0.37, 0, [0.03, 0, 0.05, 0.02, 0.025, 0.05, 0.045, 0.08, 0, 0.1], 7); m.mat(L.METAL, [140, 142, 145]).box(-0.17, 2.6, 0.12, 0.17, 3.05, 0.3); }
+  if (lod > 1) return; if (lod) m.cast = 0; m.mat(L.WOOD, [190, 178, 160]).box(-0.85, p.h - 0.45, -0.05, 0.85, p.h - 0.37, 0.05); if (!lod) { for (const x of [-0.7, -0.25, 0.25, 0.7]) m.mat(L.PLAIN, [232, 228, 220]).lathe(x, p.h - 0.37, 0, [0.03, 0, 0.05, 0.02, 0.025, 0.05, 0.045, 0.08, 0, 0.1], 7); m.mat(L.METAL, [140, 142, 145]).box(-0.17, 2.6, 0.12, 0.17, 3.05, 0.3); poleLoad(m, p); }
   if (p.lamp) { for (const q of [1]) { m.mat(L.METAL, [150, 150, 150]).rod(0, p.h - 1.35, 0, q * 1.05, p.h - 1.15, 0, 0.022, 5); m.lathe(q * 1.1, p.h - 1.28, 0, [0.17, 0, 0.07, 0.11, 0.03, 0.13], 9); m.mat(L.EMIT).glow = 255; m.lathe(q * 1.1, p.h - 1.36, 0, [0, 0, 0.06, 0.03, 0.06, 0.1], 7); m.glow = 0; } }
+}
+/** What hangs on a pole close by: coils, junction box, loose ends, a stay wire, stones at the foot. */
+function poleLoad(m: MB, p: Pole) {
+  const r = rng(((p.x * 0.7131 + p.z * 0.337) % 1 + 1) % 1), h = p.h, c = m.cast; m.cast = 1; const BLACK: RGB = [27, 26, 26];
+  if (r() < 0.75) { const y = h - 1.15 - r() * 0.5; for (let k = 0; k < 2; k++) { const R = 0.17 + r() * 0.08, q = 0.13 + k * 0.03, x = (r() - 0.5) * 0.08; let a0 = 0; for (let i = 1; i <= 10; i++) { const a = (i / 10) * 6.283; m.mat(L.PLAIN, BLACK).rod(x + Math.cos(a0) * R, y + Math.sin(a0) * R * 1.25, q, x + Math.cos(a) * R, y + Math.sin(a) * R * 1.25, q, 0.011, 3); a0 = a; } } }
+  if (r() < 0.6) { const y = h - 1.9; m.mat(L.PLAIN, [196, 194, 186]).box(-0.12, y, -0.24, 0.12, y + 0.34, -0.1); for (let i = 0; i < 4; i++) { const x = -0.09 + i * 0.06; m.mat(L.PLAIN, BLACK).rod(x, y, -0.18, x + (r() - 0.5) * 0.12, y - 0.25 - r() * 0.3, -0.16, 0.007, 3); m.rod(x, y + 0.34, -0.18, x * 0.6, h - 0.5, -0.09, 0.007, 3); } }
+  for (let i = 0; i < 3; i++) { const x = (r() - 0.5) * 1.3, l = 0.3 + r() * 0.6; m.mat(L.PLAIN, BLACK).rod(x, h - 0.42, 0.04, x + (r() - 0.5) * 0.2, h - 0.42 - l, 0.06, 0.006, 3); }
+  for (const q of [-1, 1]) m.mat(L.WOOD, [178, 166, 150]).rod(q * 0.62, h - 0.44, 0, 0, h - 1.05, 0.02, 0.022, 5); m.mat(L.METAL, [118, 116, 112]).lathe(0, 2.2, 0, [0.135, 0, 0.135, 0.05], 8);
+  if (!p.k) for (let i = 0; i < 6; i++) { const a = i * 1.05 + r() * 0.5, s = 0.09 + r() * 0.07, d = 0.2 + r() * 0.05; m.mat(L.STONE, [244, 234, 218], 0.86 + r() * 0.2).push().move(Math.cos(a) * d, -0.05, Math.sin(a) * d).ry(r() * 3).box(-s, -0.1, -s * 0.8, s, s * 0.8, s * 0.8, 55); m.pop(); } else m.mat(L.CONCRETE).lathe(0, -0.3, 0, [0.34, 0, 0.32, 0.36, 0.16, 0.42], 10);
+  m.cast = c;
 }
 const wheel = (m: MB, x: number, y: number, z: number, R: number, spokes = 10, tyreR = 0.022) => { // axle along local x
   m.push().move(x, y, z).rz(1.5708); m.mat(L.PLAIN, [34, 33, 32]).lathe(0, -tyreR, 0, [R - 0.03, 0, R, 0, R, tyreR * 2, R - 0.03, tyreR * 2, R - 0.03, 0], 16); m.mat(L.METAL, [175, 175, 172]).lathe(0, -0.04, 0, [0.03, 0, 0.03, 0.08], 6); for (let i = 0; i < spokes; i++) { const a = (i / spokes) * 6.283; m.rod(0, 0, 0, Math.cos(a) * (R - 0.02), 0, Math.sin(a) * (R - 0.02), 0.004, 3); } m.pop(); };
@@ -16,9 +31,10 @@ export function bicycle(m: MB, r: Rnd) { const c = pick(r, [[30, 32, 36], [36, 7
 function cart(m: MB, r: Rnd, stall: boolean) { // karachi: flat cart on four bicycle wheels
   const body = () => { m.mat(L.PLANKS, pick(r, [[120, 160, 190], [215, 195, 165], [140, 175, 140], [200, 120, 90]] as RGB[])); m.box(-0.95, 0.72, -0.55, 0.95, 0.78, 0.55); for (const z of [-0.55, 0.55]) m.box(-0.95, 0.78, z - 0.02, 0.95, 0.9, z + 0.02); for (const x of [-0.95, 0.95]) m.box(x - 0.02, 0.78, -0.55, x + 0.02, 0.9, 0.55); m.mat(L.WOOD).box(-0.9, 0.62, -0.45, 0.9, 0.72, -0.38); m.box(-0.9, 0.62, 0.38, 0.9, 0.72, 0.45); if (!stall) for (const x of [-0.6, 0.6]) for (const z of [-0.6, 0.6]) { m.push().move(x, 0.32, z).ry(1.5708); wheel(m, 0, 0, 0, 0.32, 10); m.pop(); m.mat(L.METAL, [90, 88, 86]).rod(x, 0.32, z * 0.75, x, 0.66, z * 0.7, 0.02, 5); } else for (const x of [-0.85, 0.85]) for (const z of [-0.45, 0.45]) m.mat(L.WOOD).rod(x, 0, z, x, 0.72, z, 0.035, 6); }; if (stall) body(); else m.swap([[K.CART, -0.27, 0, 0, 1.5708, 1.08, 1.03, 1.08]], body);
   const g = pick(r, [L.REDFRUIT, L.APRICOT, L.GREENS, L.NUTS, L.POTATO, L.REDFRUIT]); if (r() < 0.55) { const G = [[L.REDFRUIT, [255, 255, 255]], [L.POTATO, [255, 255, 255]], [L.POTATO, [205, 120, 92]]] as [number, RGB][]; for (let i = 0; i < 6; i++) { const q = pick(r, G); crate(m, -0.6 + (i % 3) * 0.58, 0.785, i > 2 ? 0.25 : -0.25, 0.52, 0.42, 0.2, q[0], 0, q[1]); } } else { const ts: RGB[] = [[255, 255, 255], [255, 225, 120], [200, 235, 110]]; if (r() < 0.7) for (let i = 0; i < 6; i++) { m.mat(r() < 0.7 ? g : pick(r, [L.REDFRUIT, L.APRICOT, L.GREENS]), g === L.REDFRUIT ? pick(r, ts) : undefined); m.heap(-0.62 + (i % 3) * 0.62, 0.78, i > 2 ? 0.26 : -0.26, 0.29, 0.25, 0.2 + r() * 0.12, 10); } else for (let i = 0; i < 5; i++) openSack(m, -0.7 + i * 0.35, 0.74, (i % 2) * 0.4 - 0.2, r, pick(r, [L.NUTS, L.APRICOT]), undefined, 0.24); }
-  m.mat(L.METAL, [170, 172, 175]).box(0.55, 0.9, 0.38, 0.8, 1.04, 0.52); if (r() < 0.6) { const c = pick(r, [[230, 226, 215], [190, 70, 60], [80, 130, 170], [230, 190, 90]] as RGB[]); m.mat(L.WOOD).rod(-0.2, 0.78, 0, -0.2, 2.35, 0, 0.02, 5); m.mat(L.CLOTH, c); const pr = [1.25, 0, 0.6, 0.2, 0, 0.33]; m.lathe(-0.2, 2.02, 0, pr, 8); m.r *= 0.6; m.g *= 0.6; m.b *= 0.6; m.lathe(-0.2, 2.005, 0, [0, 0.33, 0.6, 0.2, 1.25, 0], 8); }
+  m.mat(L.METAL, [170, 172, 175]).box(0.55, 0.9, 0.38, 0.8, 1.04, 0.52); if (r() < 0.6) { const c = pick(r, [[230, 226, 215], [190, 70, 60], [80, 130, 170], [230, 190, 90]] as RGB[]); parasol(m, -0.2, 0.76, 0, 1.15 + r() * 0.2, c, r() < 0.6 ? [230, 226, 215] : c, (r() - 0.5) * 0.14); }
 }
 export function misc(m: MB, o: Misc, T: Town, lod: number, parked: number[]) {
+  if (street(m, o, T, lod)) return;
   const hp = lod ? null : hearth(o); if (hp) item(m, 'pipe', hp[0], hp[1], hp[2], 0, rng(o.s));
   if (SITES[o.t]) { m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) | 0; m.glow = 0; return SITES[o.t](m, o, T, lod); }
   const r = rng(o.s * 0.97 + 0.011); m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) | 0; m.glow = 0; const small = lod > 0;

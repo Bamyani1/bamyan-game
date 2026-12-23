@@ -1,12 +1,14 @@
 /** Keyboard, mouse and gamepad, polled once per frame. */
-const PAD: Record<number, string> = { 0: 'Space', 1: 'KeyC', 2: 'KeyF', 3: 'KeyE', 4: 'KeyQ', 5: 'KeyH', 8: 'KeyM', 9: 'Escape', 10: 'ShiftLeft', 11: 'KeyV' };
+const PAD: Record<number, string> = { 0: 'Space', 1: 'KeyC', 2: 'KeyF', 3: 'KeyE', 4: 'KeyQ', 5: 'KeyH', 8: 'KeyM', 9: 'Escape', 10: 'ShiftLeft', 11: 'KeyV', 13: 'KeyZ', 14: 'KeyT', 15: 'KeyP' };
+/** Extra keys: B leaves work with the hands, D-pad up turns the hours in the free camera, the left stick chooses and aims. */
+const PADX: [string, (p: Gamepad, use: string) => boolean][] = [['KeyX', (p, use) => (use === 'hands' && !!p.buttons[1]?.pressed) || (use === 'photo' && !!p.buttons[12]?.pressed)], ['KeyW', (p) => p.axes[1] < -0.55], ['KeyS', (p) => p.axes[1] > 0.55], ['KeyA', (p) => p.axes[0] < -0.55], ['KeyD', (p) => p.axes[0] > 0.55]];
 export class Input {
   private keys = new Set<string>(); private hit = new Set<string>(); private up = new Set<string>(); private padKeys = new Set<string>();
   mouse = { dx: 0, dy: 0, wheel: 0, left: false, right: false, leftHit: false, rightHit: false };
   /** Left stick / WASD, y forward. */
-  move = { x: 0, y: 0 }; trigger = { gas: 0, brake: 0 }; locked = false; usingPad = false;
+  move = { x: 0, y: 0 }; trigger = { gas: 0, brake: 0 }; locked = false; usingPad = false; /** what the extra pad keys are for now */ use: '' | 'hands' | 'photo' = '';
   constructor(public el: HTMLElement) {
-    addEventListener('keydown', (e) => { if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); if (!e.repeat) this.hit.add(e.code); this.keys.add(e.code); this.usingPad = false; });
+    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'text') return; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); if (!e.repeat) this.hit.add(e.code); this.keys.add(e.code); this.usingPad = false; });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); this.up.add(e.code); });
     addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; });
     el.addEventListener('mousedown', (e) => { if (e.button === 0) { this.mouse.left = true; this.mouse.leftHit = true; } if (e.button === 2) { this.mouse.right = true; this.mouse.rightHit = true; } });
@@ -37,7 +39,7 @@ export class Input {
         if (lx || ly) { this.move.x = lx; this.move.y = -ly; }
         this.mouse.dx += rx * 16; this.mouse.dy += ry * 12;
         this.trigger.gas = Math.max(this.trigger.gas, p.buttons[7]?.value ?? 0); this.trigger.brake = Math.max(this.trigger.brake, p.buttons[6]?.value ?? 0);
-        for (const [i, c] of Object.entries(PAD)) { const on = !!p.buttons[+i]?.pressed; if (on && !this.padKeys.has(c)) { this.hit.add(c); this.padKeys.add(c); } else if (!on && this.padKeys.delete(c)) this.up.add(c); }
+        const key = (c: string, on: boolean) => { if (on && !this.padKeys.has(c)) { this.hit.add(c); this.padKeys.add(c); } else if (!on && this.padKeys.delete(c)) this.up.add(c); }; for (const [i, c] of Object.entries(PAD)) key(c, !!p.buttons[+i]?.pressed); for (const [c, f] of PADX) key(c, f(p, this.use));
       }
     }
     const l = Math.hypot(this.move.x, this.move.y); if (l > 1) { this.move.x /= l; this.move.y /= l; }

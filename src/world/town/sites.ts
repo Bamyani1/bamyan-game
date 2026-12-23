@@ -1,6 +1,8 @@
 /** Named places, yards, ruins and walk-in shops: where they stand and what is solid. The shapes are in sites_build.ts. */
 import type { House, Town } from './layout';
 import { pick, rng } from './mb';
+import { SIGNS } from './places/list';
+import { buildGrounds, buildPlace, keepFronts, placeSites } from './places';
 /** Frame of a site: origin at the left end of the front, x along it, z outward. */
 export interface Frame { x: number; z: number; ax: number; az: number; w: number }
 /** n name, t type, f frame, d depth behind the front, front kept free before it, a b c go to the builder. */
@@ -10,14 +12,15 @@ export const NAME0 = 128;
 /** x, z of the real building; g: 1 gate and yard wall in front; k and h change the building. */
 export interface Name { fa: string; en: string; x?: number; z?: number; g?: number; k?: string; h?: number }
 export const NAMES: Name[] = [
-  { fa: 'شفاخانه مهدی', en: 'MAHDI HOSPITAL', x: 866, z: -270, g: 1, k: 'modern', h: 6.6 }, { fa: 'شفاخانه بامیان', en: 'BAMYAN HOSPITAL', x: 520, z: -729, g: 1, k: 'modern', h: 6.8 }, { fa: 'پوهنتون بامیان', en: 'BAMYAN UNIVERSITY', x: 646, z: -692, g: 1, k: 'modern', h: 7 },
-  { fa: 'لیسه نسوان مرکز بامیان', en: "GIRLS' HIGH SCHOOL", x: -791, z: -381, g: 1, k: 'school', h: 3.8 }, { fa: 'مکتب بامیکا', en: 'BAMICA SCHOOL', x: 1386, z: -106, g: 1, k: 'school', h: 3.8 }, { fa: 'لیسه نسوان سیدآباد', en: "SAYED ABAD GIRLS' SCHOOL", x: 571, z: 1322, g: 1, k: 'school', h: 3.8 }, { fa: 'مکتب آینده', en: 'AAYENDA SCHOOL', x: -106, z: 1755, g: 1, k: 'school', h: 4 },
-  { fa: 'شاروالی بامیان', en: 'MUNICIPALITY', x: -650, z: -573 + 40, k: 'modern' }, { fa: 'ریاست معارف', en: 'EDUCATION OFFICE', x: -343, z: -617, k: 'modern', h: 6.4 }, { fa: 'ریاست اطلاعات و فرهنگ', en: 'CULTURE OFFICE', x: -311, z: 143, k: 'modern', h: 3.5 }, { fa: 'مستوفیت بامیان', en: 'TAX OFFICE', x: -25, z: 229, k: 'modern' }, { fa: 'مخابرات', en: 'COMMUNICATIONS', x: -34, z: 256, k: 'modern', h: 6.6 },
-  { fa: 'عزیزی بانک', en: 'AZIZI BANK', x: 652, z: -297, k: 'modern', h: 6.4 }, { fa: 'کابل بانک', en: 'KABUL BANK', x: 868, z: -311, k: 'modern', h: 6.4 }, { fa: 'افغان یونایتد بانک', en: 'AFGHAN UNITED BANK', x: 100, z: 1637, k: 'modern' },
-  { fa: 'هوتل نگین', en: 'NEGIN HOTEL', x: 950, z: -272, k: 'modern', h: 6.6 }, { fa: 'هوتل زهاک', en: 'ZUHAK HOTEL', x: 893, z: -250, k: 'modern', h: 6.4 }, { fa: 'هوتل نوربند قلعه', en: 'NOORBAND QALA HOTEL', x: 116, z: -332, h: 6.2 }, { fa: 'هوتل بامیان', en: 'BAMYAN HOTEL', x: -320, z: 343, h: 6.4 }, { fa: 'هوتل راه ابریشم', en: 'SILK ROAD HOTEL', x: -525, z: 102, h: 6.4 }, { fa: 'هوتل رویال', en: 'ROYAL HOTEL', x: 336, z: 190, k: 'modern', h: 6.6 }, { fa: 'مهمان‌خانه هایلند', en: 'HIGHLAND GUEST HOUSE', x: -59, z: -181 }, { fa: 'مهمان‌خانه گرزندوی', en: 'GARZANDOI GUEST HOUSE', x: -314, z: 281 }, { fa: 'مهمان‌خانه کوه بابا', en: 'KOH-E-BABA GUEST HOUSE', x: -210, z: 935 }, { fa: 'مهمان‌خانه شهر', en: 'CITY GUEST HOUSE', x: -200, z: 779 },
-  { fa: 'رستورانت صفا', en: 'SAFA RESTAURANT', x: 499, z: -231, h: 6.2 }, { fa: 'نانوایی فرهاد', en: 'FARHAD BAKERY', x: -374, z: 223 }, { fa: 'کتابخانه عامه', en: 'PUBLIC LIBRARY', x: -365, z: 962, k: 'modern' }, { fa: 'رادیو بامیان', en: 'RADIO BAMYAN', x: 94, z: 1734, k: 'modern' }, { fa: 'اطفائیه', en: 'FIRE STATION', x: -53, z: 1898, k: 'modern' }, { fa: 'کلینیک صحی', en: 'HEALTH CLINIC', x: -327, z: -154, k: 'modern' },
+  { fa: 'شفاخانه بیست بستر مهدی', en: 'MAHDI HOSPITAL' }, { fa: 'شفاخانه بامیان', en: 'BAMYAN HOSPITAL' }, { fa: 'پوهنتون بامیان', en: 'BAMYAN UNIVERSITY' },
+  { fa: 'لیسه نسوان مرکز بامیان', en: "GIRLS' HIGH SCHOOL" }, { fa: 'مؤسسه تحصیلات عالی خصوصی بامیکا', en: 'BAMICA INSTITUTE' }, { fa: 'لیسه نسوان سیدآباد', en: "SAYED ABAD GIRLS' SCHOOL" }, { fa: 'مکتب آینده', en: 'AAYENDA SCHOOL' },
+  { fa: 'شاروالی بامیان', en: 'MUNICIPALITY', x: -650, z: -573 + 40, k: 'modern' }, { fa: 'ریاست معارف', en: 'EDUCATION OFFICE' }, { fa: 'ریاست اطلاعات و فرهنگ', en: 'CULTURE OFFICE' }, { fa: 'مستوفیت بامیان', en: 'TAX OFFICE' }, { fa: 'مخابرات', en: 'COMMUNICATIONS' },
+  { fa: 'عزیزی بانک', en: 'AZIZI BANK', x: 652, z: -297, k: 'modern', h: 6.4 }, { fa: 'کابل بانک', en: 'KABUL BANK' }, { fa: 'افغان یونایتد بانک', en: 'AFGHAN UNITED BANK' },
+  { fa: 'هوتل نگین', en: 'NEGIN HOTEL' }, { fa: 'هوتل زهاک', en: 'ZUHAK HOTEL', x: 893, z: -250, k: 'modern', h: 6.4 }, { fa: 'هوتل نوربند قلعه', en: 'NOORBAND QALA HOTEL', x: 116, z: -332, h: 6.2 }, { fa: 'هوتل بامیان', en: 'BAMYAN HOTEL' }, { fa: 'هوتل راه ابریشم', en: 'SILK ROAD HOTEL' }, { fa: 'هتل شاهی بامیان', en: 'ROYAL HOTEL' }, { fa: 'مهمان‌خانه هایلند', en: 'HIGHLAND GUEST HOUSE' }, { fa: 'مهمان‌خانه گرزندوی', en: 'GARZANDOI GUEST HOUSE' }, { fa: 'مهمان‌خانه کوه بابا', en: 'KOH-E-BABA GUEST HOUSE' }, { fa: 'مهمان‌خانه شهر', en: 'CITY GUEST HOUSE' },
+  { fa: 'رستورانت صفا', en: 'SAFA RESTAURANT', x: 499, z: -231, h: 6.2 }, { fa: 'نانوایی فرهاد', en: 'FARHAD BAKERY', x: -374, z: 223 }, { fa: 'کتابخانه عامه', en: 'PUBLIC LIBRARY' }, { fa: 'رادیو بامیان', en: 'RADIO BAMYAN' }, { fa: 'اطفائیه', en: 'FIRE STATION' }, { fa: 'کلینیک صحی', en: 'HEALTH CLINIC', x: -327, z: -154, k: 'modern' },
   // signs used by sites, not by real footprints
   { fa: 'میدان هوایی بامیان', en: 'BAMYAN AIRPORT' }, { fa: 'تانک تیل', en: 'FUEL' }, { fa: 'زیارت میر سید علی یخسوز', en: 'SHRINE' }, { fa: 'پارک بامیان', en: 'PARK' }, { fa: 'نانوایی تنوری', en: 'BAKERY' }, { fa: 'خوراکه‌فروشی', en: 'GENERAL STORE' }, { fa: 'حلبی‌سازی', en: 'TINSMITH' }, { fa: 'چایخانه کاروان', en: 'TEA HOUSE' }, { fa: 'بولانی گرم', en: 'BOLANI' }, { fa: 'گدام و سرای تجارتی', en: 'TRADING YARD' }, { fa: 'میدان فوتبال', en: 'FOOTBALL' }, { fa: 'بازار سرپوشیده', en: 'COVERED MARKET' },
+  ...SIGNS.map(([fa, en]) => ({ fa, en })),
 ];
 export const nameId = (en: string) => NAME0 + NAMES.findIndex((n) => n.en === en);
 /** Frame with its front centred on x, z and looking along yaw (0 = south). */
@@ -50,7 +53,7 @@ export function sites(T: Town): Site[] {
   for (const [x, z, yaw] of [[1608, -250.5, N], [-823, 266, 0], [-699, 192, 0], [1425, -400, 0]] as number[][]) add('fuel', 'fuel', fr(x, z, yaw, 13), 12, 5);
   // airport
   for (let i = 0, dx = RUNWAY.x1 - RUNWAY.x0, dz = RUNWAY.z1 - RUNWAY.z0, L = Math.hypot(dx, dz), n = Math.ceil(L / 60); i < n; i++) { const t = (i + 0.5) / n; add('runway', 'runway', fr(RUNWAY.x0 + dx * t - (dz / L) * 15, RUNWAY.z0 + dz * t + (dx / L) * 15, Math.atan2(-dz, dx), L / n + 0.02), 30, 0, { a: i, b: n }); }
-  add('apron', 'apron', fr(-108, 1168, -0.35 + N, 90), 0.1, 34); add('gate', 'gate2', fr(-172, 1056, N, 9), 1.2, 15, { a: nameId('BAMYAN AIRPORT') }); add('terminal', 'terminal', fr(-126, 1091, 0, 30), 11, 3);
+  add('apron', 'apron', fr(-117.5, 1104.5, 0.337, 120), 0.1, 58); add('gate', 'gate2', fr(-47.3, 1058.6, N, 9), 1.2, 4, { a: nameId('BAMYAN AIRPORT') }); o.push(...placeSites());
   // old farmsteads and ruins
   for (const [x, z, yaw, w, s] of [[-711, -166, 0.4, 26, 0.2], [1596, -1206, 0.4, 27, 0.6], [-1208, 500, -0.4, 26, 0.4]]) add('qala', 'qala', fr(x + Math.sin(yaw) * w / 2, z + Math.cos(yaw) * w / 2, yaw, w), w, 1.5, { a: s });
   for (const [x, z, yaw, w, s] of [[-388, -178, 0.4, 24, 0.3], [170, -395, -0.2, 24, 0.5], [-820, -520, 0.5, 28, 0.7], [980, -385, 0.1, 22, 0.9], [-540, -330, 1.2, 24, 0.15], [-60, -430, -0.5, 22, 0.42]]) add('ruin', 'ruin', fr(x, z, yaw, w), 9, 2, { a: s, soft: true });
@@ -66,6 +69,7 @@ export function buildSites(T: Town) {
     const room = (y: number, h: number, holes: [number, number][], t = 0.4) => { T.fbox(f, 0, y - 2, -d, w, y, 0.05); T.fbox(f, 0, y, -d, w, y + h, -d + t); T.fbox(f, 0, y, -d, t, y + h, 0); T.fbox(f, w - t, y, -d, w, y + h, 0); T.fbox(f, 0, y + h - 0.1, -d, w, y + h + 0.3, 0.1); let x = 0; for (const [a, b] of [...holes, [w, w]]) { if (a - x > 0.05) T.fbox(f, x, y, -t, a, y + h, 0); x = b; } const [fx, fz] = at(f, w / 2, -d / 2); T.floor(fx, fz, f.ax, f.az, w / 2, d / 2 + 0.05, y); };
     const walk = (y: number, z: number) => { T.fbox(f, 0, y - 2, 0, w, y, z); const [fx, fz] = at(f, w / 2, z / 2); T.floor(fx, fz, f.ax, f.az, w / 2, z / 2, y); }, lamp = (x: number, y: number, z: number) => { const [a, b] = at(f, x, z); T.out.lamps.push(a, y, b); if (z < -2) T.out.rooms.push(a, y, b); };
     switch (s.t) {
+      case 'pl_civ': case 'pl_culture': buildPlace(T, s); break;
       case 'bakery': case 'grocer': case 'tinsmith': { const y = top(f, 2, -d * 0.6) + 0.12; put(y); room(y, 3.2, [[0.5, w - 0.5]]); walk(y, 2.05); { const [a, b] = at(f, w / 2, 2.5); for (const [z, h] of stepsOf(y - T.height(a, b))) T.fbox(f, w * 0.25, y - 2, z, w * 0.75, y + h, z + 0.36); } lamp(w / 2, y + 2.5, -2.4); lamp(w / 2, y + 2.4, 1);
         if (s.t === 'bakery') { anchor('bakery_oven', f, w / 2, -2.6, N, y); T.fbox(f, 0.4, y, -d + 0.4, 1.5, y + 0.95, -3); T.fbox(f, w - 1.4, y, -d + 0.4, w - 0.4, y + 0.9, -4); T.fbox(f, 1.9, y, -d + 0.4, w - 1.2, y + 1, -d + 1); }
         else if (s.t === 'grocer') { anchor('grocer_counter', f, w / 2, -1.2, N, y); T.fbox(f, 0.4, y, -d + 0.4, w - 0.4, y + 2.2, -d + 0.95); T.fbox(f, 0.4, y, -d + 0.9, 0.95, y + 2.2, -1); T.fbox(f, w - 0.95, y, -d + 0.9, w - 0.4, y + 2.2, -1); }
@@ -89,7 +93,7 @@ export function buildSites(T: Town) {
     }
   }
   for (const H of T.houses) if (H.gate) yard(T, H);
-  T.anchor('viewpoint_town', 0, 116, 3); dress(T);
+  buildGrounds(T); keepFronts(T); T.anchor('viewpoint_town', 0, 116, 3); dress(T);
 }
 /** Loose things where people leave them: in front of sheds, against back walls, by gates and along yard walls. */
 function dress(T: Town) {

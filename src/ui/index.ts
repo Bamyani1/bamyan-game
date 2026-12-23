@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game, MarkerOpts, System, UiApi, V3 } from '../core/types';
+import type { Game, MarkerOpts, System, UiApi, V3, Settings } from '../core/types';
 import { C, canvas, rug, strip, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, M, MapArt } from './mapdraw';
 import { CSS } from './style';
@@ -7,9 +7,13 @@ import { Menus } from './menus';
 import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
+import { here } from './places';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
-export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+declare module '../core/types' { interface Settings { /** text size, 1 is normal */ text?: number; /** the small map */ map?: 'turn' | 'north' | 'off'; /** place names over the small map */ names?: boolean; /** less movement in the menus */ still?: boolean } }
+let still = false;
+export const calm = () => still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const looks = (S: Settings) => { still = !!S.still; document.documentElement.style.fontSize = (S.text ?? 1) === 1 ? '' : `clamp(${14.5 * S.text!}px,min(${S.text}vw,${1.7778 * S.text!}vh),${48 * S.text!}px)`; };
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const dpr = () => Math.min(2, devicePixelRatio || 1);
 export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);
@@ -25,17 +29,17 @@ export class Hud implements UiApi {
   private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
   private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage);
   private ban = el('div', 'b-banner', this.stage); private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top);
-  private q: Line[] = []; private own: { t: string; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private card = false; private banQ: [string, string | undefined, string][] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private places: { n: string; x: number; z: number }[] = []; private placeT = 0; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [string, string | undefined][] = [];
+  private q: Line[] = []; private own: { t: string; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private card = false; private banQ: [string, string | undefined, string][] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private placeT = 0; private placeAge = 0; private placeN = ''; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [string, string | undefined][] = [];
 
   constructor(private g: Game) {
     const st = document.createElement('style'); st.textContent = CSS + ACT_CSS; this.act = new ActPanel(this.hudEl); document.head.appendChild(st); this.beams = new Beams(g);
     const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
-    for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.');
+    for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'); el('b', '', this.ph);
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat]) e.hidden = true;
     this.menus = new Menus(g, this);
   }
   init() {
-    this.art = new MapArt(this.g.world); this.places = PLACES.map(([n, , x, z]) => ({ n, x, z })); const g = this.g;
+    looks(this.g.settings); this.art = new MapArt(this.g.world); const g = this.g;
     g.on('player:damage', ({ n }) => { this.hurt = Math.min(1, this.hurt + 0.25 + n / 60); });
     g.on('player:dead', () => { this.hurt = 1; });
     addEventListener('resize', () => { this.lastBars = ''; this.cc.x = 1e9; this.strip(); }); this.strip(); document.fonts?.load('500 20px Kufi'); document.fonts?.load('500 20px Kufi', 'بامیان');
@@ -84,9 +88,11 @@ export class Hud implements UiApi {
     this.speech(dt); if (this.banT > 0) { this.banT -= dt; if (this.banT <= 0.5) this.ban.style.opacity = '0'; if (this.banT <= 0) this.ban.hidden = true; } else if (this.banQ.length && dt > 0) this.showBanner(this.banQ.shift()!);
     this.stage.hidden = this.menus.open; if (!g.started || !ok) return;
     if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
-    const ph = p.camera?.mode === 'photo'; this.ph.hidden = !ph; if (show) { this.markers(ph); if (!ph) this.minimap(dt); this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : '';
+    const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; this.ph.lastElementChild!.previousElementSibling!.textContent = 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'; } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : '';
   }
   /** The mission sets this when the view would make a good photograph. */
+  /** Focal length, hour and blur under the frame of the free camera. */
+  photoInfo(t: string, time: boolean) { const [p, b] = [...this.ph.children].slice(-2); b.textContent = t; p.textContent = `Click or E takes the picture. Scroll zooms. ${time ? 'Z and X turn the hours. ' : ''}T changes the blur. P lowers the camera.`; }
   photoGood(on: boolean) { this.ph.classList.toggle('good', on); }
   private speech(dt: number) {
     const l = this.q[0], g = this.g, card = this.banT > 0 && this.card; if (card && l) { this.sub.hidden = true; if (l.t > 0 && l.t < 1) l.t = 0; if (!this.menus.open && this.stage.classList.contains('b-lb') && this.banT < 3.6 && g.input.pressed('Enter')) this.banT = Math.min(this.banT, 0.5); return; } this.skip.hidden = !(l && this.stage.classList.contains('b-lb')); if (!l) return;
@@ -125,7 +131,7 @@ export class Hud implements UiApi {
   private minimap(dt: number) {
     const g = this.g, p = g.player.position, D = dpr(), W = Math.round(14.5 * rem() * D), c = this.mini; if (c.width !== W) c.width = c.height = W; const drive = g.player.vehicle; const span = drive ? 190 + Math.min(110, Math.abs(drive.speed) * 6) : 120; const s = W / 2 / span; this.zoom += (s - this.zoom) * (this.zoom ? Math.min(1, dt * 2.5) : 1); const S = this.zoom;
     const px = 1.7 * (W / 460), half = 440, cs = Math.round(half * 2 * px); if (Math.abs(p.x - this.cc.x) > 70 || Math.abs(p.z - this.cc.z) > 70 || this.cc.s !== px) { this.cc = { x: p.x, z: p.z, s: px }; if (this.cache.width !== cs) this.cache = canvas(cs, cs); this.art.draw(this.cache.getContext('2d')!, { cx: p.x, cz: p.z, s: px, w: cs, h: cs }); this.cache.getContext('2d')!.restore(); }
-    this.guide(dt); const x = c.getContext('2d')!, b = Math.round(0.72 * rem() * D); const e = g.camera.matrixWorld.elements; const a = Math.atan2(-e[10], -e[8]) + Math.PI / 2; const R = W / 2;
+    const x = c.getContext('2d')!, b = Math.round(0.72 * rem() * D); const e = g.camera.matrixWorld.elements; const a = g.settings.map === 'north' ? 0 : Math.atan2(-e[10], -e[8]) + Math.PI / 2; const R = W / 2;
     x.save(); x.fillStyle = '#c9b18c'; x.fillRect(0, 0, W, W); x.translate(R, R); x.rotate(-a); x.scale(S, S); x.translate(-p.x, -p.z); x.drawImage(this.cache, this.cc.x - half, this.cc.z - half, half * 2, half * 2); line(x, this.route, S, 4 * D);
     for (const m of this.marks.values()) if (m.facing) { const q = at(m.pos), f = Math.PI / 2 - m.facing(); x.beginPath(); x.moveTo(q.x, q.z); x.arc(q.x, q.z, m.sight ?? 14, f - 0.6, f + 0.6); x.closePath(); x.fillStyle = 'rgba(168,52,39,.35)'; x.fill(); } x.restore();
     const put = (wx: number, wz: number, f: () => void, clamp: boolean) => { const dx = (wx - p.x) * S, dz = (wz - p.z) * S; let u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a); const lim = R - b - 9 * D, o = Math.max(Math.abs(u), Math.abs(v)); if (o > lim) { if (!clamp) return; u *= lim / o; v *= lim / o; } x.save(); x.translate(R + u, R + v); f(); x.restore(); };
@@ -134,14 +140,12 @@ export class Hud implements UiApi {
     x.save(); x.translate(R, R); const head = (drive ? drive.yaw : g.player.yaw) || 0; x.rotate(Math.PI - head - a); arrow(x, 8.5 * D); x.restore();
     if (this.frame.width !== W) { this.frame = canvas(W, W); const f = this.frame.getContext('2d')!, k = b / 4, n = Math.floor(W / k); weave(f, W / n, n, 0, n, (i, j) => { const u = Math.min(i, n - 1 - i), v = Math.min(j, n - 1 - j), m = Math.min(u, v); if (m > 3) return null; if (m === 3) return 'walnut'; return teeth((u <= v ? j : i) - (n >> 1), m, 'night', 'wool'); }); } x.drawImage(this.frame, 0, 0);
     put(p.x, p.z - 1e5, () => { x.fillStyle = C.night; x.beginPath(); x.arc(0, 0, 8.5 * D, 0, 7); x.fill(); x.fillStyle = C.plaster; x.font = `600 ${11 * D}px Kufi`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', 0, D); }, true);
-    this.placeT -= dt; if (this.placeT <= 0) { this.placeT = 1.5; let n = '', bd = 170; for (const q of this.places) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; n = q.n; } } if (n && n !== this.placeEl.textContent) this.placeEl.textContent = n; this.placeEl.classList.toggle('on', !!n); }
+  }
+  /** The name of the quarter, road or place, with or without the small map. */
+  private where(dt: number) {
+    const g = this.g, p = g.player.position; this.placeT -= dt; this.placeAge += dt; if (this.placeT <= 0) { this.placeT = 0.8; const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? ''); const L = lifeOf(g), nw = L?.on && q.place && L.guide?.fresh === q.place.id ? 'New page in the guide book' : ''; const n = q.name + q.sub + nw; if (n !== this.placeN) { this.placeN = n; this.placeAge = 0; this.placeEl.textContent = ''; el('b', '', this.placeEl, q.name); el('span', 'fa', this.placeEl, q.fa); if (nw || q.sub) el('small', nw ? 'nw' : '', this.placeEl, nw || q.sub); } this.placeEl.classList.toggle('on', !!q.name); } this.placeEl.classList.toggle('old', this.placeAge > 7);
   }
   private zoom = 0; private frame = canvas(4, 4);
 }
-/** Places written on the map: English, Dari, x, z, importance. */
-export const PLACES: [string, string, number, number, number][] = [
-  ['Salsal, the great niche', 'صلصال', -1004, -718, 2], ['Shahmama, the smaller niche', 'شهمامه', -217, -955, 2], ['Shahr-e Gholghola', 'شهر غلغله', 886, 560, 2], ['Bamyan bazaar', 'بازار بامیان', 330, -238, 2], ['Kakrak', 'ککرک', 1651, 1386, 1], ['Sayedabad', 'سیدآباد', 1088, 1071, 1], ['Jangalak', 'جنگلک', 372, 1797, 1],
-  ['Tolwara', 'تولواره', -671, -182, 1], ['Mir Hashem', 'میرهاشم', -1010, 210, 1], ['Siah Lak', 'سیاه لک', 1490, 10, 1], ['Joy-e Shahr', 'جوی شهر', 845, 301, 1], ['Dawudi', 'داوودی', 252, -1041, 1], ['Qala-ye Taleb', 'قلعه طالب', 1066, 1755, 1], ['Folady valley', 'دره فولادی', -237, -61, 0], ['North bridge', 'پل شمالی', 663, -473, 0], ['West bridge', 'پل غربی', -267, -82, 0], ['Hashem Aqa square', 'میدان هاشم آقا', -1056, 401, 0], ['Bamyan University', 'دانشگاه بامیان', 311, 1564, 0], ['Yakhsoz shrine', 'زیارت یخسوز', -569, -591, 0],
-];
 export function create(g: Game): System { const h = new Hud(g); g.ui = h; return { name: 'ui', init: () => h.init(), late: (dt) => h.late(dt) }; }
 export { M, rug };

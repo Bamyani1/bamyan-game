@@ -20,16 +20,20 @@ class Voice {
     for (let i = 0; i < 6; i++) { const g = c.createGain(); g.gain.value = 0; g.connect(this.bus); this.g.push(g); this.gk.push(new Knob(c, g.gain, 0)); }
     for (let i = 0; i < 2; i++) { const g = c.createGain(); g.gain.value = 0; g.connect(this.lp); this.rollG.push(g); this.rollK.push(new Knob(c, g.gain, 0)); }
   }
+  /** A wall or a hill between this car and the ear. */ wall = false;
   get rate() { return this.r; }
+  /** Clips that were not decoded yet when the voice was attached. */ private need: string[] = [];
+  /** True once they have arrived, so that attaching again will give the car its sound. */
+  get late() { const n = this.need; return n.length > 0 && n.every((c) => this.m.clip(c) || this.m.failed(c)) && n.some((c) => this.m.clip(c)); }
   attach(v: Vehicle, delay = 0) {
-    this.detach(); const e = KIND[v.kind]?.e ?? 'petrol', now = this.m.ctx.currentTime + 0.05; this.v = v; this.r = KIND[v.kind]?.lo ?? 800; this.d0 = -1; this.y0 = v.position.y; this.vy0 = 0; this.live = now + delay; this.rpm.length = this.load.length = 0;
-    const add = (i: number, on: boolean) => { const c = this.m.clip(`eng_${e}_${i}${on ? 'on' : 'off'}`); if (!c) return; const n = this.src.length, s = this.m.source(c, true, 1); this.rk[n] = new Knob(this.m.ctx, s.playbackRate, 1); s.connect(this.g[n]); s.start(now, c.from); this.src.push(s); this.rpm.push(c.meta.rpm ?? 2000); this.load.push(on ? 1 : 0); };
-    if (this.own) for (let i = 0; i < 3; i++) { add(i, false); add(i, true); } else { add(0, false); add(1, true); add(2, true); for (let i = 0; i < 3; i++) this.load[i] = -1; }
-    const roll = (i: number, name: string) => { const c: Clip | undefined = this.m.clip(name); if (!c) return; const s = this.m.source(c, true, 1); s.connect(this.rollG[i]); s.start(now, c.from + Math.random() * c.len * 0.9); this.roll[i] = s; this.rollR[i] = new Knob(this.m.ctx, s.playbackRate, 1); };
+    this.detach(); const e = KIND[v.kind]?.e ?? 'petrol', now = this.m.ctx.currentTime + 0.05; this.v = v; this.r = KIND[v.kind]?.lo ?? 800; this.d0 = -1; this.y0 = v.position.y; this.vy0 = 0; this.live = now + delay; this.rpm.length = this.load.length = this.need.length = 0;
+    const add = (i: number, on: boolean) => { const name = `eng_${e}_${i}${on ? 'on' : 'off'}`, c = this.m.clip(name); if (!c) { this.need.push(name); return; } const n = this.src.length, s = this.m.source(c, true, 1); this.rk[n] = new Knob(this.m.ctx, s.playbackRate, 1); s.connect(this.g[n]); s.start(now, c.from); this.src.push(s); this.rpm.push(c.meta.rpm ?? 2000); this.load.push(on ? 1 : 0); };
+    if (v.mute) { /* a bicycle: only its tyres */ } else if (this.own) for (let i = 0; i < 3; i++) { add(i, false); add(i, true); } else { add(0, false); add(1, true); add(2, true); for (let i = 0; i < 3; i++) this.load[i] = -1; }
+    const roll = (i: number, name: string) => { const c: Clip | undefined = this.m.clip(name); if (!c) { this.need.push(name); return; } const s = this.m.source(c, true, 1); s.connect(this.rollG[i]); s.start(now, c.from + Math.random() * c.len * 0.9); this.roll[i] = s; this.rollR[i] = new Knob(this.m.ctx, s.playbackRate, 1); };
     if (this.own || loose(v.surface)) roll(0, 'roll_dirt'); if (this.own || !loose(v.surface)) roll(1, 'roll_asphalt');
   }
   detach() {
-    const t = this.m.ctx.currentTime; for (const s of this.src) s.stop(t + 0.35); for (const s of this.roll) s?.stop(t + 0.35); this.src.length = 0; this.roll[0] = this.roll[1] = null; for (const k of this.gk) k.to(0, 0.06); for (const k of this.rollK) k.to(0, 0.06); this.busK.to(0, 0.06);
+    const t = this.m.ctx.currentTime; for (const s of this.src) s.stop(t + 0.35); for (const s of this.roll) s?.stop(t + 0.35); this.src.length = 0; this.roll[0] = this.roll[1] = null; for (const k of this.gk) k.to(0, 0.06); for (const k of this.rollK) k.to(0, 0.06); this.busK.to(0, 0.06); this.need.length = 0;
     this.skid?.stop(0.1); this.skid = null; this.siren?.stop(0.5); this.siren = null; this.v = null;
   }
   update(dt: number, wanted: number) {
@@ -41,7 +45,7 @@ class Voice {
       const j = Math.floor(i / per) * per, a = this.rpm[i], lo = this.rpm[j - per], hi = this.rpm[j + per]; let w = 1; if (f < a) w = lo === undefined ? 1 : Math.max(0, (f - lo) / (a - lo)); else if (hi !== undefined) w = Math.max(0, 1 - (f - a) / (hi - a));
       const l = this.load[i]; w *= l < 0 ? 0.55 + 0.45 * t : l > 0 ? t : 1 - 0.85 * t; this.gk[i].to(w, 0.03); this.rk[i].to(Math.max(0.3, Math.min(3, (f / a) * this.dop)), 0.03);
     }
-    this.busK.to(on && now > this.live ? k.vol * (0.6 + 0.3 * t + 0.25 * Math.min(1, f / 5000)) * (this.own ? 0.85 : 0.9) : 0, 0.09); this.lpK.to(Math.max(700, 11000 * Math.exp(-d / 95)), 0.1);
+    this.busK.to(on && now > this.live ? k.vol * (0.6 + 0.3 * t + 0.25 * Math.min(1, f / 5000)) * (this.own ? 0.85 : 0.9) : 0, 0.09); this.lpK.to(this.wall ? 600 : Math.max(700, 11000 * Math.exp(-d / 95)), 0.12);
     const sp = Math.abs(v.speed), ground = loose(v.surface), rv = Math.min(1, sp / 24); if (this.rollR[0]) { this.rollK[0].to(ground || !this.own ? 0.75 * Math.pow(rv, 0.8) : 0, 0.08); this.rollR[0].to((0.65 + 0.6 * rv) * this.dop, 0.1); } if (this.rollR[1]) { this.rollK[1].to(!ground || !this.own ? 0.6 * Math.pow(rv, 0.9) : 0, 0.08); this.rollR[1].to((0.7 + 0.55 * rv) * this.dop, 0.1); }
     const s = Math.min(1, v.skid), name = ground ? 'skid_dirt' : 'skid_asphalt', want = s > 0.12 && sp > 1.2; if (this.skid && (!want || name !== this.skidOn)) { this.skid.stop(0.18); this.skid = null; } if (want && !this.skid && (this.own || d < 70)) { this.skidOn = name; this.skid = m.loop(name, { pos: p, vol: 0, ref: 6 }); } if (this.skid) { this.sk.vol = Math.pow(s, 0.8) * (ground ? 0.8 : 0.6); this.sk.rate = 0.85 + 0.25 * rv; this.sk.pos = p; this.skid.set(this.sk); }
     const w = v.kind === 'police' && v.driver === 'ai' && wanted > 0 && !v.dead; if (w && !this.siren) this.siren = m.loop('siren', { pos: p, vol: 0.8, rate: 0.98 + 0.04 * hash(v.id) }); else if (!w && this.siren) { this.siren.stop(0.6); this.siren = null; } if (this.siren) { this.sk.vol = 0.8; this.sk.rate = this.dop; this.sk.pos = p; this.siren.set(this.sk); }
@@ -53,17 +57,17 @@ export class VehicleSounds {
   private own: Voice; private others: Voice[] = []; private t = 0; private near: Vehicle[] = []; private nd: number[] = []; private last = -1;
   constructor(private g: Game, private m: Mixer) {
     this.own = new Voice(m, true); for (let i = 0; i < 5; i++) this.others.push(new Voice(m, false));
-    g.on('vehicle:enter', ({ v }) => { const p = v.position, b = KIND[v.kind]?.bike; for (const o of this.others) if (o.v === v) o.detach(); if (!v.dead) m.shot(b ? 'kick' : 'starter', 1, v.kind === 'truck' ? 0.8 : 1, true, p.x, p.y, p.z, undefined, b ? 0.1 : 0.4); this.own.attach(v, b ? 0.45 : 1.05); });
-    g.on('vehicle:exit', ({ v }) => { const p = v.position; this.own.detach(); if (!v.dead) m.shot('engine_off', 1, 1, true, p.x, p.y, p.z); });
+    g.on('vehicle:enter', ({ v }) => { const p = v.position, b = KIND[v.kind]?.bike; for (const o of this.others) if (o.v === v) o.detach(); if (v.mute) m.shot('gear', 1, 1, true, p.x, p.y, p.z); else if (!v.dead) m.shot(b ? 'kick' : 'starter', 1, v.kind === 'truck' ? 0.8 : 1, true, p.x, p.y, p.z, undefined, b ? 0.1 : 0.4); this.own.attach(v, b ? 0.45 : 1.05); });
+    g.on('vehicle:exit', ({ v }) => { const p = v.position; this.own.detach(); if (!v.dead && !v.mute) m.shot('engine_off', 1, 1, true, p.x, p.y, p.z); });
     g.on('vehicle:crash', ({ v, power, pos }) => this.crash(power, pos.x, pos.y, pos.z, v.kind === 'truck' ? 0.85 : KIND[v.kind]?.bike ? 1.25 : 1));
     g.on('vehicle:hit', ({ a, b, power }) => this.crash(power, (a.position.x + b.position.x) / 2, a.position.y + 0.6, (a.position.z + b.position.z) / 2, 0.95));
-    g.on('vehicle:dead', ({ v }) => { m.shot('engine_off', 1, 0.8, true, v.position.x, v.position.y, v.position.z); const h = m.loop('steam', { pos: v.position, vol: 1 }); setTimeout(() => h.stop(4), 14000); });
+    g.on('vehicle:dead', ({ v }) => { if (v.mute) return; m.shot('engine_off', 1, 0.8, true, v.position.x, v.position.y, v.position.z); const h = m.loop('steam', { pos: v.position, vol: 1 }); setTimeout(() => h.stop(4), 14000); });
   }
   /** Power is the change of speed in m/s: about 1 is a scrape, 10 a wreck. */
   private crash(power: number, x: number, y: number, z: number, rate: number) { const f = Math.min(1, power / 10), now = this.m.ctx.currentTime; if (f < 0.04 || now - this.last < 0.09) return; this.last = now; /* one contact raises both a crash and a hit */ this.m.shot(f < 0.25 ? 'crash_light' : f < 0.65 ? 'crash_mid' : 'crash_heavy', f < 0.25 ? 0.35 + f * 2.4 : f < 0.65 ? 0.6 + f * 0.6 : 1, rate, true, x, y, z); }
   /** The vehicle that owns this position vector. */
   private at(pos: unknown) { const l = this.g.vehicles.list; if (Array.isArray(l)) for (const v of l) if (v.position === pos) return v; return null; }
-  horn(pos: Vehicle['position'], vol: number) { const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla; this.m.shot(k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
+  horn(pos: Vehicle['position'], vol: number) { const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla; this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
   hasDoor(pos: unknown) { const v = this.at(pos); return !v || !KIND[v.kind]?.bike; }
   debug() { return { own: this.own.v?.id ?? null, rpm: this.own.rate, others: this.others.filter((o) => o.v).length }; }
   update(dt: number) {
@@ -73,6 +77,9 @@ export class VehicleSounds {
       if (Array.isArray(list)) for (const v of list) { if (v === mine || v.dead || v.driver === null) continue; let d = this.m.dist(v.position.x, v.position.y, v.position.z); if (d > 150) continue; for (const o of this.others) if (o.v === v) d *= 0.8; let i = nd.length; while (i > 0 && nd[i - 1] > d) i--; if (i < 5) { nd.splice(i, 0, d); near.splice(i, 0, v); if (nd.length > 5) nd.length = near.length = 5; } }
       for (const o of this.others) if (o.v && !near.includes(o.v)) o.detach();
       for (const v of near) { let has = false, free: Voice | null = null; for (const o of this.others) { if (o.v === v) has = true; else if (!o.v && !free) free = o; } if (!has && free) free.attach(v); }
+      // a car that came before its clips were decoded is attached again
+      for (const o of [this.own, ...this.others]) if (o.v && o.late) o.attach(o.v);
+      for (const o of this.others) if (o.v) { const p = o.v.position; o.wall = this.m.dist(p.x, p.y, p.z) > 8 && (this.m.occluded?.(p.x, p.y, p.z) ?? false); }
     }
     const w = +g.vehicles.wanted || 0; this.own.update(dt, w); for (const o of this.others) o.update(dt, w);
   }

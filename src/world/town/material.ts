@@ -30,19 +30,20 @@ export function townMaterial(t: TownTex, lv: number) {
       float cd=length(cameraPosition-vWp),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 
       if(vD.y<251.){ float hb=vD.y/40.; float nz=tns(vec2(along*1.7,vWp.y*2.)); float spl=smoothstep(.95,.05,hb+(nz-.5)*.7); vec3 dirt=vec3(.30,.225,.145); tcol=mix(tcol,tcol*.55+dirt*.32,spl*.75); tcol*=.84+.3*mac; }
       if(vD.z<251.){ float ht=vD.z/40.; float st=tns(vec2(along*5.,vWp.y*.25+7.))*tns(vec2(along*1.3,3.)); float run=smoothstep(.22,.62,st)*smoothstep(2.3,.0,ht); tcol*=1.-.42*run*fr; tcol*=mix(.86,1.,smoothstep(0.,.35,ht)); }
-      if(tL==${L.MUD}.||tL==${L.BRICKMUD}.){ // fresh or worn plaster, rain runnels, cracks
-        float wo=fract(vD.w*.618); float ru=smoothstep(.5,.78,tns(vec2(along*3.4,vWp.y*.16+vD.w)))*(.35+.65*tns(vec2(along*.6,vWp.y*.5))); tcol*=1.-(.16+.24*wo)*ru*fr; float pa=smoothstep(.55,.72,tns(vWp.xz*.31+vWp.y*.42+vD.w)); tcol=mix(tcol,tcol*vec3(.80,.78,.77),pa*wo); tcol=mix(tcol,tcol*vec3(1.13,1.1,1.04),(1.-wo)*.6*(1.-pa));
+      bool mudw=tL<1.5||tL==${L.PAKHSA}.||tL==${L.DAUB}.;
+      if(mudw){ // fresh or worn plaster, rain runnels, cracks
+        float wo=fract(vD.w*.618); float ru=smoothstep(.5,.78,tns(vec2(along*3.4,vWp.y*.16+vD.w)))*(.35+.65*tns(vec2(along*.6,vWp.y*.5))); tcol*=1.-(.16+.24*wo)*ru*fr; float pa=smoothstep(.55,.72,tns(vWp.xz*.31+vWp.y*.42+vD.w)); tcol=mix(tcol,tcol*vec3(.80,.78,.77),pa*wo); tcol=mix(tcol,tcol*vec3(1.13,1.1,1.04),(1.-wo)*.6*(1.-pa)); { vec2 rp=vec2(vWp.x+vWp.y*.9,vWp.z-vWp.y*1.1)*.55+vD.w*3.1; float re=tns(rp)+.16*tns(rp*5.)+.05*tns(rp*19.); re=smoothstep(.86,.93,re)*step(.45,fract(vD.w*.377)); tcol=mix(tcol,vec3(dot(tcol,vec3(.333)))*vec3(1.2,1.09,.93),re*.45); } /* later repairs in another mud */
         if(cd<34.){ vec2 cp=vec2(along*1.1+tns(vec2(along,vWp.y)*2.7)*.5,vWp.y*.55+tns(vec2(vWp.y,along)*3.1)*.35)+vD.w; float ck=1.-smoothstep(.002,.013,abs(tns(cp)-.5)); tcol*=1.-.3*ck*smoothstep(.45,.65,tns(cp*.6+9.))*smoothstep(34.,18.,cd); } }
-      if(tL==${L.MUD}.||tL==${L.BRICKMUD}.||tL==${L.MUDFAC}.||tL==${L.ROOF}.){ float lu=dot(tcol,vec3(.2126,.7152,.0722)); tcol=mix(vec3(lu),tcol,tL==${L.BRICKMUD}.?.88:.75)*1.06; } // Bamyan mud is a pale grey beige
-      if(tL<1.5) tcol=mix(vec3(dot(tcol,vec3(.4,.4,.2))),tcol,.68)*vec3(1.2,1.24,1.06); /* mud in the real light is paler and greyer than its texture */
+      if(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.){ float lu=dot(tcol,vec3(.2126,.7152,.0722)); tcol=mix(vec3(lu),tcol,tL==${L.BRICKMUD}.?.88:.75)*1.06; } // Bamyan mud is a pale grey beige
+      if(mudw) tcol=mix(vec3(dot(tcol,vec3(.4,.4,.2))),tcol,.68)*vec3(1.1,1.09,.89); /* mud in the real light is a little paler and greyer than its texture */
       diffuseColor.rgb*=tcol;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);').replace('#include <metalnessmap_fragment>', `float metalnessFactor=(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `if(tL<99.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(tn.xy*2.-1.)*1.15; float nzz=sqrt(max(.15,1.-dot(nn,nn))); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*nzz); }`)
       .replace('#include <emissivemap_fragment>', /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight);
-        if(tL==${L.WINWOOD}.||tL==${L.WINALU}.){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*.6; }
+        if(tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*.6; }
         else if(tL==${L.EMIT}.) totalEmissiveRadiance+=pow(vC.rgb,vec3(2.2))*mix(vec3(1.),vec3(1.,.74,.44),step(.95,g))*g*(.12+5.5*nt);
         else totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=tn.w; reflectedLight.indirectSpecular*=tn.w;');
+      .replace('#include <aomap_fragment>', '{ float ind=(vD.z>251.5&&vD.z<253.5)?.34:1.; reflectedLight.indirectDiffuse*=tn.w*ind; reflectedLight.indirectSpecular*=tn.w*ind; }');
   }; return m;
 }
 export function townDepth(t: TownTex, lv: number) { const m = new THREE.MeshDepthMaterial(); m.customProgramCacheKey = () => 'towndepth' + lv; m.onBeforeCompile = (s) => { s.uniforms.tMask = { value: t.mask }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aE; uniform sampler2D tMask;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${COLLAPSE(lv)}`); }; return m; }

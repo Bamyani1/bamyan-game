@@ -2,7 +2,8 @@
 import { Buf, buffers, clamp, fb, Field, lerp, n3, pack, Path, smooth, toLocal, toWorld, type FieldData, type Frame, type MeshData, type PathData } from './lib';
 import { openDist, radius, rough, type Cave } from './caves';
 import { grad, nets, range, nicheBig, nicheSmall, relief, statue, voidBig, voidSmall, type Sdf } from './sdf';
-import { DIG, FEET, GAL, HW, LAMPS, PLAT, pads, pieces } from './route';
+import { BIG, cell, inZone, SMALL, smoke, T as DOOR, WALK, walkCell, zone, type Cell } from './cells';
+import { DIG, GAL, HW, LAMPS, PLAT, pads, pieces } from './route';
 import { citadel, type CitadelIn } from './citadel';
 export interface Init { path: PathData; field: FieldData; caves: Cave[]; big: Frame; small: Frame }
 export const CW = 40; let S: Init, path: Path, F: Field;
@@ -34,7 +35,7 @@ function loft(b: Buf, c: Cave, n: number, rings?: Ring[], back = true) {
   const s = b.count, st = b.i.length; const all = [{ ...R[0], d: -1 }, ...R]; // the first ring is a flange behind the face that seals small cracks
   all.forEach((g, j) => { for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n) * 6.2831853, co = Math.cos(t), si = Math.sin(t); let r = radius(co, si, g.a, si < 0 ? g.lo : g.hi, g.e, c.s, rough(c)); if (j === 0) r += 0.22; const x = co * r, y = cy + si * r, u = c.u + x, h = c.h + y, dv = F.at(u, h); const w = smooth(0, 1.2, g.d);
     let o = j === 0 ? dv - 0.25 : lerp(dv + (j === 1 ? 0.03 : 0), Dc, w) - g.d; if (j > 1) o += fb(u * 0.9, h * 0.9, g.d, 2) * (c.room === undefined ? 0.3 : 0.12); if (c.seat && j >= 4) o += seat(x / a, y / c.H) * (0.6 + n3(u, h, 3) * 0.9);
-    const [X, Z] = path.at(u, o); const sky = c.seat ? 1 - 0.13 * j : Math.exp(-g.d / (c.room === undefined ? 2.2 : 3)); const soot = (1 - c.soot * (c.room === undefined ? 0.95 : 0.5) * smooth(0.2, 1.4, g.d + (si > 0 ? 0.5 : 0)) * (si > -0.3 ? 1 : 0.35)) * 0.5; b.v(X, foot + lerp(path.a('foot', u) - foot, 0, w) + h, Z, 0, 0, 0, u, h, 1, Math.min(c.seat ? 0.97 : 1, sky * (0.55 + 0.45 * (1 - Math.max(0, si))) + 0.02), c.room !== undefined && c.room % 5 !== 4 ? 0.62 * smooth(1.8, 3.4, g.d) : 0, c.seat ? 0.5 + 0.28 * smooth(3, 5, j) : soot); } });
+    const [X, Z] = path.at(u, o); const sky = c.seat ? 1 - 0.13 * j : Math.exp(-g.d / (c.room === undefined ? 2.2 : 3)); const soot = (1 - c.soot * (c.room === undefined ? 0.95 : 0.5) * smooth(0.2, 1.4, g.d + (si > 0 ? 0.5 : 0)) * (si > -0.3 ? 1 : 0.35)) * 0.5; b.v(X, foot + lerp(path.a('foot', u) - foot, 0, w) + h, Z, 0, 0, 0, u, h, 1, Math.min(c.seat ? 0.97 : 1, sky * (0.55 + 0.45 * (1 - Math.max(0, si))) + 0.02), c.room !== undefined && WALK[c.room % WALK.length].use === 'home' ? 0.62 * smooth(1.8, 3.4, g.d) : 0, c.seat ? 0.5 + 0.28 * smooth(3, 5, j) : soot); } });
   for (let j = 0; j < all.length - 1; j++) for (let i = 0; i < n; i++) { const p = s + j * n + i, q = s + j * n + ((i + 1) % n); b.quad(p, q, q + n, p + n); }
   if (back) { const l = s + (all.length - 1) * n; let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { x += b.p[(l + i) * 3]; y += b.p[(l + i) * 3 + 1]; z += b.p[(l + i) * 3 + 2]; } const q = b.v(x / n, y / n, z / n, 0, 0, 0, c.u, c.h + cy, 1, b.k[l * 4 + 1] / 255, 0, b.k[l * 4 + 3] / 255); for (let i = 0; i < n; i++) b.tri(l + i, l + ((i + 1) % n), q); }
   b.smooth(s, st);
@@ -42,9 +43,22 @@ function loft(b: Buf, c: Cave, n: number, rings?: Ring[], back = true) {
 /** Worn seated figure, as a bulge on the back wall. */
 const seat = (x: number, y: number) => Math.max(smooth(1.0, 0.55, Math.hypot(x / 0.8, (y - 0.2) / 0.16)), smooth(1, 0.6, Math.hypot(x / 0.42, (y - 0.42) / 0.24)), smooth(1, 0.6, Math.hypot(x / 0.2, (y - 0.73) / 0.11)));
 
-/** Walk-in rooms at the foot: door tunnel, then a square or round chamber under a dome. Floor is the ground itself. */
-function rooms(): MeshData { const b = new Buf(); for (const c of S.caves) if (c.room !== undefined) { const cy = c.H / 2, a = c.w / 2, W = 2.1 + (c.room % 3) * 0.3, T = 2.2, e = c.room % 2 ? 2.3 : 6, da = 0.82, dh = 2.75 - cy, R: Ring[] = [{ d: 0, a, lo: cy, hi: cy, e: c.e }, { d: 0.9, a: a * 0.93, lo: cy, hi: cy * 0.95, e: c.e }, { d: 1.05, a: a * 0.9, lo: cy, hi: cy * 0.92, e: c.e }, { d: 1.07, a: da + 0.16, lo: cy, hi: dh + 0.14, e: 5 }, { d: 1.12, a: da, lo: cy, hi: dh, e: 6 }, { d: T, a: da, lo: cy, hi: dh, e: 6 }, { d: T + 0.02, a: da * 1.6, lo: cy, hi: dh + 0.3, e: 5 }]; for (let i = 0; i <= 10; i++) { const t = i / 10, q = 2 * t - 1; R.push({ d: T + 0.04 + t * W * 2, a: e < 3 ? W * Math.max(0.55, Math.sqrt(1 - q * q * 0.8)) : W, lo: cy, hi: dh + 0.3 + 0.95 * Math.sqrt(Math.max(0, 1 - q * q * 0.94)), e: 3.2 }); } loft(b, c, 48, R); } return b.data(); }
-
+/** Walk-in caves at the foot: an arched recess with a door, then a room cut after one of the real plans. Floor is the ground itself. */
+const mouths = (): MeshData => { const b = new Buf(); for (const c of S.caves) if (c.room !== undefined) { const cy = c.H / 2, a = c.w / 2, da = 0.82, dh = 2.75 - cy; loft(b, c, 48, [{ d: 0, a, lo: cy, hi: cy, e: c.e }, { d: 0.9, a: a * 0.93, lo: cy, hi: cy * 0.95, e: c.e }, { d: 1.05, a: a * 0.9, lo: cy, hi: cy * 0.92, e: c.e }, { d: 1.07, a: da + 0.16, lo: cy, hi: dh + 0.14, e: 5 }, { d: 1.12, a: da, lo: cy, hi: dh, e: 6 }, { d: 1.3, a: da + 0.07, lo: cy, hi: dh + 0.06, e: 6 }, { d: DOOR - 0.42, a: da + 0.07, lo: cy, hi: dh + 0.06, e: 6 }], false); } return b.data(); };
+/** Frame of a walk-in cave: its door is at x 0, z 0 is the face. */
+const walkFrame = (c: Cave): Frame => { const n = 48; let Dc = 1e9; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2831853, r = radius(Math.cos(t), Math.sin(t), c.w / 2, c.H / 2, c.e, c.s, rough(c)); Dc = Math.min(Dc, F.at(c.u + Math.cos(t) * r, c.h + c.H / 2 + Math.sin(t) * r)); } const [ox, oz] = path.at(c.u, Dc), nx = path.a('nx', c.u), nz = path.a('nz', c.u); return { ox, oz, tx: nz, tz: -nx, nx, nz, y0: path.a('foot', c.u) + c.h + 0.45, u: c.u }; };
+interface CellJob { at: 'big' | 'small' | 'walk'; i: number; h: number; col?: boolean }
+/** One room at fine detail. uv holds the place on the plan, so the shader can paint the ceiling. */
+function cellMesh(j: CellJob): MeshData {
+  const cv = j.at === 'walk' ? S.caves.find((c) => c.room === j.i)! : null, fr = cv ? walkFrame(cv) : j.at === 'big' ? S.big : S.small, c: Cell = cv ? walkCell(j.i) : (j.at === 'big' ? BIG : SMALL)[j.i], sdf: Sdf = (x, y, z) => cell(c, x, y, z, j.col); const [lo, hi] = zone(c), h = j.h;
+  const N = nets(sdf, h, lo.map((v) => Math.floor(v / h)), hi.map((v) => Math.floor(v / h))), P = N.pos, b = new Buf(); const whole: Sdf = cv ? sdf : j.at === 'big' ? voidBig : voidSmall; const vis = cv || j.col ? null : light(whole, fr, lo.map((v, k) => (k === 1 ? -1 : v - 5)), hi.map((v, k) => (k === 1 ? 6 : v + 5)), []); const lived = cv && WALK[j.i % WALK.length].use === 'home';
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2], w = toWorld(fr, x, y, z); if (j.col) { b.v(w[0], w[1], w[2], 0, 1, 0); continue; }
+    const g = grad(sdf, x, y, z, 0.05), nx = -g[0], ny = -g[1], nz = -g[2]; let ao = 0; for (const t of [0.12, 0.35, 0.8, 1.6]) ao += clamp(-sdf(x + nx * t, y + ny * t, z + nz * t) / t); ao /= 4; let s: number, l = 0;
+    if (vis) s = look(vis, x + nx * 0.6, y + ny * 0.6, z + nz * 0.6)[0] * 1.9 + 0.15; else { const dx = -x, dy = 1.2 - y, dz = DOOR - z, q = Math.hypot(dx, dy, dz); s = 0.2 + 3.6 * (0.25 + 0.75 * clamp((nx * dx + ny * dy + nz * dz) / q)) / (1 + q * q * 0.55); if (lived) l = 0.62 * (0.4 + 0.6 * ao); }
+    const black = smoke(c, x, y, z), plaster = smooth(0.02, 0.1, fb(x * 0.9 + 4, y * 0.9, z * 0.9 + j.i * 7, 3)); const tone = clamp((0.56 + 0.12 * plaster) * (1 - black) + 0.1 * black);
+    b.v(w[0], w[1], w[2], fr.tx * nx - fr.nx * nz, ny, fr.tz * nx - fr.nz * nz, (c.paint ? 6000 : 5000) + x - c.x, z - c.z, 1, Math.min(0.97, s * (0.3 + 0.7 * ao)), l, tone); }
+  b.i = Array.from(N.idx); return b.data();
+}
 /* ---- light that reaches the hollow spaces ---- */
 const VH = 0.9, DIRS: number[][] = []; for (let i = 0; i < 28; i++) { const y = 1 - (2 * i + 1) / 28, r = Math.sqrt(1 - y * y), a = i * 2.39996; DIRS.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
 interface Vis { lo: number[]; n: number[]; sky: Float32Array; lamp: Float32Array; air: Uint8Array }
@@ -66,11 +80,11 @@ function voidMesh(j: VoidJob): MeshData {
   const fr = j.which === 'big' ? S.big : S.small, sdf: Sdf = j.which === 'big' ? (j.far ? nicheBig : voidBig) : voidSmall; const h = j.h; const i0 = j.lo.map((v) => Math.floor(v / h)), i1 = j.hi.map((v) => Math.floor(v / h)); const N = nets(sdf, h, i0, i1), P = N.pos, n = P.length / 3; const keep = new Float32Array(n);
   let U = fr.u; for (let i = 0; i < n; i++) { const [x, , z] = toWorld(fr, P[i * 3], 0, P[i * 3 + 2]); if (P[i * 3 + 2] > 6) { keep[i] = 1; continue; } const [u, o] = path.proj(x, z, clamp(fr.u + P[i * 3], 0, path.U)); U = u; keep[i] = F.at(U, P[i * 3 + 1] + fr.y0 - path.a('foot', U)) - o + 0.05; }
   const idx: number[] = [], pos = Array.from(P); const cutE = (a: number, b: number) => { const t = keep[a] / (keep[a] - keep[b]); for (let c = 0; c < 3; c++) pos.push(lerp(P[a * 3 + c], P[b * 3 + c], t)); return pos.length / 3 - 1; };
-  for (let i = 0; i < N.idx.length; i += 3) { let a = N.idx[i], b = N.idx[i + 1], c = N.idx[i + 2]; if (j.col) { const x = P[a * 3], y = P[a * 3 + 1], z = P[a * 3 + 2]; if (y > 6.5 && y < PLAT.y - 0.5 && Math.abs(x) < 12.6 && z < 14.8) { if (!(y > GAL - 0.5 && y < GAL + 3.5 && z > 12)) continue; } } const m = (keep[a] < 0 ? 1 : 0) + (keep[b] < 0 ? 1 : 0) + (keep[c] < 0 ? 1 : 0); if (m === 3) continue; if (m === 0) { idx.push(a, b, c); continue; } while (!(m === 1 ? keep[a] < 0 : keep[a] >= 0)) [a, b, c] = [b, c, a]; const p = cutE(a, b), q = cutE(a, c); if (m === 1) idx.push(p, b, c, p, c, q); else idx.push(a, p, q); }
+  const list = j.which === 'big' ? BIG : SMALL; for (let i = 0; i < N.idx.length; i += 3) { let a = N.idx[i], b = N.idx[i + 1], c = N.idx[i + 2]; if (!j.col && !j.far && P[a * 3 + 1] < 8 && list.some((q) => [a, b, c].every((v) => inZone(q, P[v * 3], P[v * 3 + 1], P[v * 3 + 2], 0.12)))) continue; if (j.col) { const x = P[a * 3], y = P[a * 3 + 1], z = P[a * 3 + 2]; if (y > 6.5 && y < PLAT.y - 0.5 && Math.abs(x) < 12.6 && z < 14.8) { if (!(y > GAL - 0.5 && y < GAL + 3.5 && z > 12)) continue; } } const m = (keep[a] < 0 ? 1 : 0) + (keep[b] < 0 ? 1 : 0) + (keep[c] < 0 ? 1 : 0); if (m === 3) continue; if (m === 0) { idx.push(a, b, c); continue; } while (!(m === 1 ? keep[a] < 0 : keep[a] >= 0)) [a, b, c] = [b, c, a]; const p = cutE(a, b), q = cutE(a, c); if (m === 1) idx.push(p, b, c, p, c, q); else idx.push(a, p, q); }
   const map = new Int32Array(pos.length / 3).fill(-1); const b = new Buf(); const vis = j.col ? null : j.which === 'big' ? light(sdf, fr, j.lo.map((v, c) => (c === 1 ? Math.max(-1, v - 3) : c === 2 ? -4 : v - 3)), j.hi.map((v, c) => v + 3), LAMPS) : light(sdf, fr, j.lo, j.hi, []);
   for (const q of idx) if (map[q] < 0) { const x = pos[q * 3], y = pos[q * 3 + 1], z = pos[q * 3 + 2], w = toWorld(fr, x, y, z); if (j.col) { map[q] = b.v(w[0], w[1], w[2], 0, 1, 0); continue; }
     const g = grad(sdf, x, y, z, j.far ? 0.4 : 0.16), nx = -g[0], ny = -g[1], nz = -g[2]; let [s, l] = look(vis!, x + nx * 0.7, y + ny * 0.7, z + nz * 0.7); let ao = 0; for (const t of [0.35, 0.9, 1.9]) ao += clamp(-sdf(x + nx * t, y + ny * t, z + nz * t) / t); s *= 0.35 + 0.65 * (ao / 3); let tone = 0.5;
-    const big = j.which === 'big', k = big ? 1 : 0.69, B = big ? 15 : 11; if (z > B - 6 && y < 56 * k && Math.abs(x) < 9 * k) { const r = relief(x, y, k); tone += 0.4 * smooth(0.2, 0.9, r) * smooth(0.6 * k, 1.6 * k, z - B + 5.4); } if (y < 7 && Math.min(outside(x, y, z), 1) > 0.4) tone -= 0.33 * smooth(1, 3, y); if (big && Math.hypot(x - DIG.x, z - DIG.z) < 4.5 && y > DIG.y - 1) tone = 0.5 + 0.35 * smooth(1.2, 0.1, y - DIG.y); if (big && y > 2 && (x > 13 || z > 15 || x < -11.5) && tone === 0.5) tone = 0.74 - 0.08 * smooth(0.2, 0.8, -ny);
+    const big = j.which === 'big', k = big ? 1 : 0.69, B = big ? 15 : 11; if (z > B - 6 && y < 56 * k && Math.abs(x) < 9 * k) { const r = relief(x, y, k); tone += 0.2 * smooth(0.2, 0.9, r) * smooth(0.6 * k, 1.6 * k, z - B + 5.4); } for (const c of j.which === 'big' ? BIG : SMALL) if (y < 7 && inZone(c, x, y, z, -0.4)) tone -= 0.36 * smoke(c, x, y, z); if (big && Math.hypot(x - DIG.x, z - DIG.z) < 4.5 && y > DIG.y - 1) tone = 0.5 + 0.35 * smooth(1.2, 0.1, y - DIG.y); if (big && y > 2 && (x > 13 || z > 15 || x < -11.5) && tone === 0.5) tone = 0.74 - 0.08 * smooth(0.2, 0.8, -ny);
     map[q] = b.v(w[0], w[1], w[2], g[0] === 0 && g[1] === 0 ? 0 : -(fr.tx * g[0] - fr.nx * g[2]), ny, -(fr.tz * g[0] - fr.nz * g[2]), fr.u + x, y, 1, s, l, tone); }
   b.i = idx.map((q) => map[q]); if (j.which === 'big' && !j.col && !j.far) treads(b, vis!, j.lo[1], j.hi[1]); return b.data();
 }
@@ -92,19 +106,17 @@ function treads(b: Buf, vis: Vis, y0: number, y1: number) {
   }
   if (has(DIG.y)) slab(DIG.x - 3.4, DIG.x + 3.4, DIG.z - 3.4, DIG.z + 3.4, DIG.y); if (has(PLAT.y)) slab(-PLAT.hw - 0.4, PLAT.hw + 0.4, PLAT.z0 + 0.25, PLAT.z1 + 0.4, PLAT.y);
 }
-const outside = (x: number, y: number, z: number) => { let d = 9; for (const r of FEET) d = Math.min(d, Math.max(Math.abs(x - r.x), Math.abs(z - r.z)) - r.h - 0.6); return y < 6 ? 1 - smooth(0, 0.5, d) : 0; };
-
 function figure(h: number, lo: number[], hi: number[]): MeshData { const f: Frame = { ...S.big }; const N = nets(statue, h, lo.map((v) => Math.floor(v / h)), hi.map((v) => Math.floor(v / h))); const b = new Buf(); for (let i = 0; i < N.pos.length; i += 3) { const x = N.pos[i], y = N.pos[i + 1], z = N.pos[i + 2], g = grad(statue, x, y, z, h * 0.35), w = toWorld(f, x, y, 9.3 - z); b.v(w[0], w[1], w[2], f.tx * g[0] + f.nx * g[2], g[1], f.tz * g[0] + f.nz * g[2], x, y, 1, 1, 0, 0.5); } b.i = Array.from(N.idx); return b.data(); }
 
 /** Top of the rock from the rim back to the plateau. `line` rows: u of the rim point, then x, y, z of the points behind it. */
 const RL = [{ du: 0.4, r: (h: number) => (h < 9 ? 0.32 : h < 24 ? 0.45 : 0.65) }, { du: 1, r: (h: number) => (h < 12 ? 0.8 : 1.15) }, { du: 2.2, r: () => 2.4 }, { du: 5, r: () => 5 }];
 const rowsFor = (r: (h: number) => number, H: number) => { const o: number[] = []; for (let h = -5; h < H; h += r(h)) o.push(h); o.push(H + 1); return o; };
 const colRows = (H: number) => { const o: number[] = []; for (let h = -4; h < H; h += h < 10 ? 0.7 : 5) o.push(h); o.push(H + 1); return o; };
-export type Job = { t: 'face'; c: number; lod: number } | ({ t: 'void' } & VoidJob) | { t: 'rooms' } | { t: 'col' } | { t: 'figure'; head: boolean } | ({ t: 'citadel' } & CitadelIn);
+export type Job = { t: 'face'; c: number; lod: number } | ({ t: 'void' } & VoidJob) | { t: 'rooms' } | ({ t: 'cell' } & CellJob) | { t: 'col' } | { t: 'figure'; head: boolean } | ({ t: 'citadel' } & CitadelIn);
 function run(j: Job): unknown {
   range(-9, 99); switch (j.t) {
     case 'face': { let l = j.lod; const u0 = j.c * CW, u1 = Math.min(path.U, u0 + CW); const special = (u0 < S.big.u + 34 && u1 > S.big.u - 34) || (u0 < S.small.u + 16 && u1 > S.small.u - 16); const R = RL[l]; const du = special ? [0.33, 0.5, 1.25, 1.25][l] : R.du; const rr = special && l ? (l === 1 ? (h: number) => (h < 62 ? 0.55 : 1.1) : () => 1.4) : R.r; return faceMesh({ u0, u1, du, rows: (H) => rowsFor(rr, H), lod: l }); }
-    case 'void': return voidMesh(j); case 'rooms': return rooms(); case 'figure': return j.head ? figure(0.17, [-5, 43.4, -5], [5, 56.5, 6]) : figure(0.34, [-12, -0.7, -5], [12, 43.9, 9]);
+    case 'void': return voidMesh(j); case 'rooms': return mouths(); case 'cell': return cellMesh(j); case 'figure': return j.head ? figure(0.17, [-5, 43.4, -5], [5, 56.5, 6]) : figure(0.34, [-12, -0.7, -5], [12, 43.9, 9]);
     case 'col': { const out: MeshData[] = []; for (let u = 0; u < path.U; u += 100) { const u1 = Math.min(path.U, u + 100); out.push(faceMesh({ u0: u, u1, du: 0.9, rows: colRows, lod: 0, col: true })); } return out; }
     case 'citadel': return citadel(j);
   }

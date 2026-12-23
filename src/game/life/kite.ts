@@ -30,7 +30,13 @@ class Kite {
 /** Fly a paper kite with the children on the open plateau. No cutting of strings here, only height. */
 export class KiteFly extends Act { sight = 999;
   info: Info = { id: 'kite', title: 'Fly a kite', dari: 'گدی‌پران', icon: 'kite', note: 'Best with the afternoon wind on the plateau. How high can you get?', hours: [8, 19] }; r = 2.6; room: [number, number] = [7, 0]; private mine: Kite | null = null; private other: Kite | null = null; private boy = new THREE.Vector3(); private phase: 'ready' | 'throw' | 'fly' = 'ready'; private t = 0; private best = 0; private reel: THREE.Object3D | null = null; private hand = new THREE.Vector3(); private pull = 0; private stroke = 0; private spin = 0; private air = 0; private praised = 0;
-  find(): Spot { const x = 148, z = 388; return { x, z, y: this.g.world.heightAt(x, z), yaw: DOWN }; }
+  private open: Spot | null = null;
+  /** The nearest bare ground to the old plateau: no crops, water, houses or trees in a few metres. */
+  find(): Spot {
+    if (this.open) return this.open; const w = this.g.world, X0 = 148, Z0 = 388, near = w.buildings.filter((b) => Math.hypot(b.p[0] - X0, b.p[1] - Z0) < 190), trees: number[] = []; for (let k = 0; k < w.trees.length; k += 6) if (Math.hypot(w.trees[k] - X0, w.trees[k + 2] - Z0) < 180) trees.push(w.trees[k], w.trees[k + 2]); const y0 = (x: number, z: number) => w.heightAt(x, z);
+    const good = (x: number, z: number) => { const r = w.nearestRoad(x, z, 14); if (r && r.dist < r.road.w / 2 + 3) return false; for (let i = 0; i < 9; i++) { const q = i ? 6 : 0, X = x + Math.sin(i * 0.785) * q, Z = z + Math.cos(i * 0.785) * q; if (w.fieldAt(X, Z) > 0.3 || w.wetAt(X, Z) > 0.2 || Math.abs(y0(X, Z) - y0(x, z)) > 1.2) return false; } for (const b of near) for (let i = 0; i < b.p.length; i += 2) if (Math.hypot(b.p[i] - x, b.p[i + 1] - z) < 13) return false; for (let i = 0; i < trees.length; i += 2) if (Math.hypot(trees[i] - x, trees[i + 1] - z) < 8) return false; return true; };
+    let x = X0, z = Z0; search: for (let r = 0; r < 160; r += 5) for (let i = 0; i < 20; i++) { const a = i * 0.314 + r; if (good(X0 + Math.sin(a) * r, Z0 + Math.cos(a) * r)) { x = X0 + Math.sin(a) * r; z = Z0 + Math.cos(a) * r; break search; } } return (this.open = { x, z, y: y0(x, z), yaw: DOWN });
+  }
   label() { return 'Fly a kite'; }
   build(root: THREE.Group) {
     root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.updateMatrixWorld(true); this.mine = new Kite(root, ['#f3ead2', '#1f8a8c', '#e07a1f'], 0); this.other = new Kite(root, ['#d9472b', '#f1c24a', '#f7f0de'], 2.1); this.other.up = true; this.other.len = 42; this.other.el = 0.8; this.other.az = 0.45;

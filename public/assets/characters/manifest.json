@@ -26,92 +26,92 @@
  "characters": {
   "hero": {
    "file": "hero.glb",
-   "triangles": 28898,
+   "triangles": 28900,
    "height": 1.764,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 2785,
+   "sizeKB": 2789,
    "lod1": {
     "file": "hero_lod1.glb",
-    "triangles": 2449,
+    "triangles": 2450,
     "sizeKB": 102
    }
   },
   "man_a": {
    "file": "man_a.glb",
-   "triangles": 10458,
+   "triangles": 17500,
    "height": 1.769,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 562,
+   "sizeKB": 628,
    "lod1": {
     "file": "man_a_lod1.glb",
     "triangles": 2449,
-    "sizeKB": 94
+    "sizeKB": 87
    }
   },
   "elder_man": {
    "file": "elder_man.glb",
-   "triangles": 10072,
+   "triangles": 17500,
    "height": 1.768,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 668,
+   "sizeKB": 738,
    "lod1": {
     "file": "elder_man_lod1.glb",
-    "triangles": 2448,
+    "triangles": 2450,
     "sizeKB": 104
    }
   },
   "woman_a": {
    "file": "woman_a.glb",
-   "triangles": 6992,
+   "triangles": 17500,
    "height": 1.623,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 377,
+   "sizeKB": 474,
    "lod1": {
     "file": "woman_a_lod1.glb",
-    "triangles": 2449,
+    "triangles": 2450,
     "sizeKB": 91
    }
   },
   "looter_a": {
    "file": "looter_a.glb",
-   "triangles": 11900,
+   "triangles": 17499,
    "height": 1.757,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 646,
+   "sizeKB": 699,
    "lod1": {
     "file": "looter_a_lod1.glb",
-    "triangles": 2449,
+    "triangles": 2450,
     "sizeKB": 98
    }
   },
   "boy": {
    "file": "boy.glb",
-   "triangles": 8028,
+   "triangles": 17499,
    "height": 1.432,
    "rigScale": 0.8,
    "materials": 4,
-   "sizeKB": 488,
+   "sizeKB": 576,
    "lod1": {
     "file": "boy_lod1.glb",
-    "triangles": 2449,
+    "triangles": 2450,
     "sizeKB": 95
    }
   },
   "man_c": {
    "file": "man_c.glb",
-   "triangles": 11662,
+   "triangles": 17500,
    "height": 1.769,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 636,
+   "sizeKB": 691,
    "lod1": {
     "file": "man_c_lod1.glb",
-    "triangles": 2450,
+    "triangles": 2449,
     "sizeKB": 118
    }
   },
@@ -143,27 +143,27 @@
   },
   "man_b": {
    "file": "man_b.glb",
-   "triangles": 8106,
+   "triangles": 17500,
    "height": 1.754,
    "rigScale": 1,
    "materials": 4,
-   "sizeKB": 591,
+   "sizeKB": 678,
    "lod1": {
     "file": "man_b_lod1.glb",
-    "triangles": 2449,
+    "triangles": 2450,
     "sizeKB": 107
    }
   },
   "woman_b": {
    "file": "woman_b.glb",
-   "triangles": 6992,
+   "triangles": 17500,
    "height": 1.623,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 421,
+   "sizeKB": 519,
    "lod1": {
     "file": "woman_b_lod1.glb",
-    "triangles": 2450,
+    "triangles": 2449,
     "sizeKB": 110
    }
   },
@@ -178,6 +178,214 @@
     "file": "woman_c_lod1.glb",
     "triangles": 2450,
     "sizeKB": 107
+   }
+  },
+  "c_chapan": {
+   "file": "c_chapan.glb",
+   "triangles": 17000,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 560,
+   "lod1": {
+    "file": "c_chapan_lod1.glb",
+    "triangles": 1500,
+    "sizeKB": 69
+   }
+  },
+  "c_coat": {
+   "file": "c_coat.glb",
+   "triangles": 16000,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 542,
+   "lod1": {
+    "file": "c_coat_lod1.glb",
+    "triangles": 1499,
+    "sizeKB": 68
+   }
+  },
+  "c_plain": {
+   "file": "c_plain.glb",
+   "triangles": 16600,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 371,
+   "lod1": {
+    "file": "c_plain_lod1.glb",
+    "triangles": 1499,
+    "sizeKB": 63
+   }
+  },
+  "h_beard": {
+   "file": "h_beard.glb",
+   "triangles": 6313,
+   "height": 1.769,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 398,
+   "lod1": {
+    "file": "h_beard_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "h_goatee": {
+   "file": "h_goatee.glb",
+   "triangles": 3246,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 298,
+   "lod1": {
+    "file": "h_goatee_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 46
+   }
+  },
+  "h_turban": {
+   "file": "h_turban.glb",
+   "triangles": 5014,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 280,
+   "lod1": {
+    "file": "h_turban_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 44
+   }
+  },
+  "h_curly": {
+   "file": "h_curly.glb",
+   "triangles": 3752,
+   "height": 1.758,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 280,
+   "lod1": {
+    "file": "h_curly_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 39
+   }
+  },
+  "h_old": {
+   "file": "h_old.glb",
+   "triangles": 3293,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 305,
+   "lod1": {
+    "file": "h_old_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 59
+   }
+  },
+  "h_short": {
+   "file": "h_short.glb",
+   "triangles": 3212,
+   "height": 1.758,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 269,
+   "lod1": {
+    "file": "h_short_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 38
+   }
+  },
+  "c_dress": {
+   "file": "c_dress.glb",
+   "triangles": 14536,
+   "height": 1.284,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 344,
+   "lod1": {
+    "file": "c_dress_lod1.glb",
+    "triangles": 1500,
+    "sizeKB": 60
+   }
+  },
+  "girl": {
+   "file": "girl.glb",
+   "triangles": 17500,
+   "height": 1.349,
+   "rigScale": 0.82,
+   "materials": 2,
+   "sizeKB": 573,
+   "lod1": {
+    "file": "girl_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 83
+   }
+  },
+  "w_mother": {
+   "file": "w_mother.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 220,
+   "lod1": {
+    "file": "w_mother_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 42
+   }
+  },
+  "w_young": {
+   "file": "w_young.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 220,
+   "lod1": {
+    "file": "w_young_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "c_dress2": {
+   "file": "c_dress2.glb",
+   "triangles": 14536,
+   "height": 1.284,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 286,
+   "lod1": {
+    "file": "c_dress2_lod1.glb",
+    "triangles": 1500,
+    "sizeKB": 52
+   }
+  },
+  "h_dark": {
+   "file": "h_dark.glb",
+   "triangles": 5464,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 331,
+   "lod1": {
+    "file": "h_dark_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 44
+   }
+  },
+  "h_wool": {
+   "file": "h_wool.glb",
+   "triangles": 2986,
+   "height": 1.751,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 250,
+   "lod1": {
+    "file": "h_wool_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 55
    }
   }
  },

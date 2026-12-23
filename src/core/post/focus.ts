@@ -1,0 +1,13 @@
+import type * as THREE from 'three';
+import { DepthOfFieldEffect, EffectPass } from 'postprocessing';
+import type { EffectComposer } from 'postprocessing';
+/** Depth of field for photo mode and talks. Built the first time it is needed; costs nothing while off. */
+export class Focus {
+  private fx: DepthOfFieldEffect | null = null; private pass: EffectPass | null = null; private k = 0; private d = 6; /** wanted: 0 off, 1 full */ want = 0; /** metres to what should be sharp */ dist = 6;
+  constructor(private c: EffectComposer, private cam: THREE.Camera, private at: number) {}
+  update(dt: number) {
+    this.k += (this.want - this.k) * Math.min(1, dt * 4); const on = this.k > 0.03; if (!on) { if (this.pass) this.pass.enabled = false; return; }
+    if (!this.pass) { this.fx = new DepthOfFieldEffect(this.cam as THREE.PerspectiveCamera, { focusDistance: 6, focusRange: 8, bokehScale: 2, resolutionScale: 0.5 }); this.pass = new EffectPass(this.cam as THREE.PerspectiveCamera, this.fx); this.c.addPass(this.pass, this.at); }
+    this.pass.enabled = true; this.d += (this.dist - this.d) * Math.min(1, dt * 5); const m = this.fx!.cocMaterial; m.focusDistance = this.d; m.focusRange = 1.2 + this.d * 1.6; this.fx!.bokehScale = 2.6 * this.k * Math.max(0, 1 - this.d / 45);
+  }
+}

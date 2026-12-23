@@ -1,0 +1,14 @@
+node_modules
+dist
+.DS_Store
+*.log
+.env*
+
+# only on this computer
+refs/photos
+.v3-backup
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude
+.mcp.json

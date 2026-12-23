@@ -1,11 +1,11 @@
 /** Short street talk: English, Dari. Phrases from docs/research.md section 7; the ones marked C there still need a native check. */
 type L = [string, string];
 export const LINES: Record<string, L[]> = {
-  any: [['Peace be upon you.', 'سلام علیکم.'], ['Hello. How are you?', 'سلام! چطور استین؟'], ['Are you well? In good health?', 'خوب استی؟ جور استی؟'], ['May you never be tired.', 'مانده نباشی.'], ['Where are you going?', 'کجا موری؟'], ['No worries? Then buy a goat!', 'غم نداری، بز بخر!'], ['May you live long.', 'زنده باشی.'], ['Go well. Goodbye.', 'خدا حافظ.']],
-  shop: [['Come, it is cheap.', 'بیا که ارزان است.'], ['Please, come in.', 'بفرمایین.'], ['Have a look.', 'سیل کو.'], ['Bamyan potatoes!', 'کچالوی بامیان!'], ['Fresh tea!', 'چای تازه دم!']],
+  any: [['Peace be upon you.', 'سلام علیکم.'], ['Hello. How are you?', 'سلام! چطور استین؟'], ['Are you well? In good health?', 'خوب استی؟ جور استی؟'], ['May you never be tired.', 'مانده نباشی.'], ['Where are you going?', 'کجا موری؟'], ['No worries? Then buy a goat!', 'غم نداری، بز بخر!'], ['May you live long.', 'زنده باشی.'], ['Go well. Goodbye.', 'خداحافظ.']],
+  shop: [['Come, it is cheap.', 'بیا که ارزان است.'], ['Please, come in.', 'بفرمایین.'], ['Have a look.', 'سیل کو.'], ['Bamyan potatoes!', 'کچالوی بامیان!'], ['Fresh tea!', 'چای تازه‌دم!']],
   farm: [['I am worn out.', 'مندخسو استم.'], ['Brother, give me a hand.', 'بیرار، کمک کو.'], ['Bring some water.', 'آو بیار.'], ['I am fine, thank you.', 'خوب استم، تشکر.']],
-  boy: [['Look!', 'توخ کو!'], ['Really?', 'قه ره؟'], ['Well done!', 'شباش!'], ['What is your name?', 'نامت چیه؟']],
-  woman: [['Hello.', 'سلام.'], ['I am fine, thank you.', 'خوب استم، تشکر.'], ['Hot bread!', 'نان گرم!'], ['Goodbye.', 'خدا حافظ.']],
+  boy: [['Look!', 'توخ کو!'], ['Really?', 'قه ره؟'], ['Well done!', 'شاباش!'], ['What is your name?', 'نامت چیه؟']],
+  woman: [['Hello.', 'سلام.'], ['I am fine, thank you.', 'خوب استم، تشکر.'], ['Hot bread!', 'نان گرم!'], ['Goodbye.', 'خداحافظ.']],
   herd: [['Watch out for the sheep!', 'مواظب باش!'], ['I am worn out.', 'مندخسو استم.'], ['Where are you going?', 'کجا موری؟']],
 };
 const last = new Map<string, number>(); let lastText = '';

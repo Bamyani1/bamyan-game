@@ -27,9 +27,6 @@ export const PLAT = { hw: 5.6, z0: 12.6, z1: 20.4, y: TOP, h: 3.3 }; line.push([
 /** Lanterns: x, y, z. */
 export const LAMPS: [number, number, number][] = [[16, 2.35, 5.4], [29.2, 0, 12.9], [16.4, 0, 13.4], [15.6, GAL + 2.3, 17.2], [-18.5, DIGY + 2.35, 19.9], [-26.3, DIGY + 1.0, 20.6]];
 { const c = pads.filter((p) => p.x === 30 && p.z === 12.6), d = pads.filter((p) => p.x === 16 && p.z === 12.6); LAMPS[1][1] = c[1].y + 2.3; LAMPS[2][1] = d[0].y + 2.3; }
-/** Small rooms round the feet: centre, half size, door side (dx, dz) and door length. Floor is the ground. */
-export const FEET: { x: number; z: number; h: number; dx: number; dz: number; len: number }[] = [
-  { x: -8, z: 20, h: 2.1, dx: 0, dz: -1, len: 6 }, { x: 0, z: 20.5, h: 2.3, dx: 0, dz: -1, len: 6 }, { x: 8, z: 20, h: 2.1, dx: 0, dz: -1, len: 6 }, { x: -17.5, z: 5, h: 2, dx: 1, dz: 0, len: 7 }, { x: -17.8, z: 11.5, h: 2.1, dx: 1, dz: 0, len: 7 }];
 /** Highest walkable floor at a local x, z not above `top`. */
 export function floorY(x: number, z: number, top: number) {
   let b: number | null = null; const put = (q: number) => { if (q <= top && (b === null || q > b)) b = q; };

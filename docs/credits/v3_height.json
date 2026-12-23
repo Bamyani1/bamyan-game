@@ -1,0 +1,4 @@
+[
+  { "what": "Heights of the valley and the far mountains", "source": "Copernicus DEM GLO-30, tiles N34E067, N34E068, N35E067, N35E068", "author": "European Space Agency, produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved", "link": "https://registry.opendata.aws/copernicus-dem/", "licence": "Copernicus DEM licence, free use with credit" },
+  { "what": "Small relief of the bare hills, colour of the far mountains", "source": "Sentinel-2 L2A, tiles 42SUD and 42SVD, July and November 2020", "author": "Contains modified Copernicus Sentinel data 2020", "link": "https://registry.opendata.aws/sentinel-2-l2a-cogs/", "licence": "Copernicus Sentinel data, free use with credit" }
+]

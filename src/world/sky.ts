@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine';
+import type { Weather, WeatherKind } from '../core/types';
+import { WeatherClock } from '../core/post/weather';
 /** Single-scattering atmosphere for 2,500 m altitude. The same maths runs in GLSL (sky table) and JS (fog and light colours). */
 const RP = 6371e3, RA = 6471e3, ALT = 2550, KR = [5.5e-6, 13e-6, 22.4e-6], KO = [6.5e-7, 1.88e-6, 8.5e-8], KM = 4.2e-6, HR = 8e3, HM = 1.25e3, GM = 0.78, SUN = 20;
 const v3 = (a: number[]) => `vec3(${a.map((k) => k.toExponential()).join(',')})`;
@@ -100,70 +102,85 @@ class Clouds {
   private turn() { const [a, b, c] = this.rt; this.rt = [b, c, a]; this.born = [this.born[1], this.start, 0]; this.u.tOld.value = b.texture; this.u.tNew.value = c.texture; this.tile = 0; this.fade = 0; }
   private shadow(L: THREE.Vector3, k: number, dt: number) { const [a, b] = this.sh, u = this.shade.uniforms; this.feed(this.shade, L, this.t); u.tPrev.value = a.texture; u.move.value.copy(this.wind).multiplyScalar(dt); u.mixN.value = k; this.quad.material = this.shade; this.e.renderer.setRenderTarget(b); this.e.renderer.render(this.scene, this.cam); this.sh = [b, a]; this.e.uniforms.tCloudSh.value = b.texture; this.shT = 0; }
   /** Redraw everything at once: only after a jump in time, behind a fade. */
-  reset(L: THREE.Vector3) { this.size(); this.pass(() => { this.start = this.t; this.tile = 0; this.feed(this.march, L, this.t); this.tiles(999); this.turn(); this.born[0] = this.start; this.u.tOld.value = this.u.tNew.value; this.fade = 1; this.shadow(L, 1, 0); }); this.first = false; this.tile = -1; this.sync(L); }
+  reset(L: THREE.Vector3) { this.size(); this.pass(() => { this.start = this.t; this.tile = 0; this.feed(this.march, L, this.t); this.tiles(999); this.turn(); this.born[0] = this.start; this.u.tOld.value = this.u.tNew.value; this.fade = 1; this.shadow(L, 1, 0); }); this.first = this.rush = this.fast = false; this.tile = -1; this.sync(L); }
+  /** the light has moved faster than the clock: draw the clouds again soon, a few tiles per frame */ rush = false; private fast = false;
   update(dt: number, speed: number, L: THREE.Vector3) {
-    this.size(); if (this.first) return this.reset(L); if (dt <= 0) return; this.t += dt; this.shT += dt; const per = Math.min(16, Math.ceil(speed)); this.fade = Math.min(1, this.fade + dt / 2.4 * per); this.wait += dt;
-    this.pass(() => { if (this.fade >= 1 && this.tile < 0 && this.wait * per > 3) { this.tile = 0; this.wait = 0; } if (this.fade >= 1 && this.tile >= 0) { if (this.tile === 0) { this.start = this.t; this.feed(this.march, L, this.t); } if (this.tiles(per)) { this.turn(); this.tile = -1; } } else if (this.shT > 0.3 / per) this.shadow(L, 0.16, this.shT); }); this.sync(L);
+    if (this.rush) this.fast = true;
+    this.size(); if (this.first) return this.reset(L); if (dt <= 0) return; this.t += dt; this.shT += dt; const per = this.fast ? 3 : Math.min(16, Math.ceil(speed)); this.fade = Math.min(1, this.fade + dt / 2.4 * per); this.wait += dt;
+    this.pass(() => { if (this.fade >= 1 && this.tile < 0 && (this.rush || this.wait * per > 3)) { this.tile = 0; this.wait = 0; } if (this.fade >= 1 && this.tile >= 0) { if (this.tile === 0) { this.fast = this.rush; this.rush = false; this.start = this.t; this.feed(this.march, L, this.t); } if (this.tiles(per)) { this.turn(); this.tile = -1; } } else if (this.shT > 0.3 / per) this.shadow(L, 0.16, this.shT); }); this.sync(L);
   }
   private sync(L: THREE.Vector3) { const u = this.u; u.dOld.value.set(this.wind.x, this.wind.y, 0).multiplyScalar(this.t - this.born[0]); u.dNew.value.set(this.wind.x, this.wind.y, 0).multiplyScalar(this.t - this.born[1]); u.fadeP.value = this.fade * this.fade * (3 - 2 * this.fade); u.cirrus.value = this.cirrus; const y = Math.max(L.y, 0.12); this.e.uniforms.gCloudSun.value.set(L.x / y, L.z / y, this.wind.x * this.shT, this.wind.y * this.shT); }
 }
 
-export class Sky {
+export class Sky implements Weather {
   /** Hours, 0..24. */
   time = 16.2; /** in-game minutes per real second */ rate = 0.5; frozen = false;
   sunDir = new THREE.Vector3(); lightDir = new THREE.Vector3(); sunColor = new THREE.Color(); /** 0 day .. 1 night */ night = 0;
   private lut: THREE.WebGLRenderTarget; private lutScene = new THREE.Scene(); private lutCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private lutMat: THREE.ShaderMaterial;
-  dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); private day = 0; private now = [0.36, 0.5, 0.5];
+  dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; /** pole of the Milky Way */ private mline = new THREE.Vector3(0.5, 0.25, -0.8); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); private day = 0; private now = [0.36, 0.5, 0.5];
   /** Overall amount of cloud; the mood is scaled by it. */ cloud = 0.36; /** 'auto' follows the hour and changes a little from day to day. */ mood: Mood = 'auto';
+  /** Weather that runs by itself in free roam; see Weather in core/types. */ readonly air = new WeatherClock(); private seen = -1; private envAt = -1e9; private envDue = false; private fogBase = 0.000062; private aim = -99;
+  get kind() { return this.air.kind; } get rain() { return this.air.now.rain; } get wind() { return this.air.now.wind; } get dust() { return this.air.now.dust; } get wet() { return this.air.wet; }
+  setWeather(k: WeatherKind | null, secs = 30) { this.air.set(k, secs); if (secs <= 0) { this.air.finish(); this.apply(true); } }
   constructor(private e: Engine) {
     this.lut = new THREE.WebGLRenderTarget(LUT_W, LUT_H, { type: THREE.FloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false });
     this.lutMat = new THREE.ShaderMaterial({ uniforms: { s: { value: this.sunDir } }, vertexShader: QUAD,
       fragmentShader: `varying vec2 v; uniform vec3 s; ${GLSL} void main(){ float t=v.y*2.-1.; float y=sign(t)*t*t; float a=(v.x-.5)*6.2831853; float r=sqrt(max(0.,1.-y*y)); gl_FragColor=vec4(scatter(vec3(cos(a)*r,y,sin(a)*r),s),1.); }` });
     this.lutScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.lutMat)); this.clouds = new Clouds(e); const moon = { value: new THREE.Vector3() };
     const mk = (env: boolean) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: !env, fog: false, toneMapped: false,
-      uniforms: { ...this.clouds.u, tint: { value: this.tint }, tintH: { value: this.tintH }, tLut: { value: this.lut.texture }, sun: { value: this.sunDir }, moon, lit: { value: this.lit }, sunCol: { value: this.sunColor }, time: e.uniforms.gTime, night: { value: 0 }, glow: { value: 0 }, ground: { value: new THREE.Color() }, gain: { value: 1 } },
+      uniforms: { ...this.clouds.u, tint: { value: this.tint }, tintH: { value: this.tintH }, tLut: { value: this.lut.texture }, sun: { value: this.sunDir }, moon, lit: { value: this.lit }, sunCol: { value: this.sunColor }, time: e.uniforms.gTime, night: { value: 0 }, glow: { value: 0 }, storm: { value: 0 }, bow: { value: 0 }, dusty: { value: 0 }, dim: { value: 0 }, mline: { value: this.mline }, ground: { value: new THREE.Color() }, gain: { value: 1 } },
       vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=${env ? 'p' : 'p.xyww'}; }`,
-      fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow; ${LOOKUP}
+      fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim; uniform vec3 mline; ${LOOKUP}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
       uniform sampler2D tFbm; float fbm(vec2 p){ return texture2D(tFbm,p/8.).r; }
       uniform vec3 tint,tintH; uniform float gain; vec3 tab(float a,float y){ return texture2D(tLut,vec2(a,.5+.5*sign(y)*sqrt(abs(y)))).rgb*mix(tintH,tint,clamp(y*1.7,0.,1.)); }
       /* light left in the high air after sunset: blue above, a warm band where the sun went down */
-      vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)); return mix(vec3(.03,.05,.1),mix(vec3(.085,.075,.115),vec3(.44,.2,.075),s*s*s),exp(-max(r.y,0.)*(5.5-2.*s)))*glow; }
-      void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)+after(r);
+      vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)); return mix(vec3(.03,.05,.1),mix(vec3(.075,.075,.115),vec3(.46,.215,.075),s*s*s),exp(-max(r.y,0.)*(5.5-2.*s)))*glow; }
+      void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)*mix(vec3(1.),vec3(.74,.98,1.12),dim*smoothstep(-.05,.45,r.y))+after(r);
         c+=vec3(.0075,.0115,.022)*night*(1.+.6*(1.-abs(r.y)));
         if(r.y>0.){
           vec3 stars=vec3(0.); if(night>.01){ vec3 sq=r*230., sg=floor(sq), sf=fract(sq)-.5; float st=h2(sg.xy+sg.z*17.3); sf-=(vec3(h2(sg.yz+3.1),h2(sg.zx+5.7),h2(sg.xy+7.9))-.5)*.5; float tw=.75+.25*sin(time*2.+st*900.); float mag=fract(st*571.); stars+=step(.982,st)*exp(-dot(sf,sf)*34.)*(.25+2.2*mag*mag*mag)*tw*night*mix(vec3(1.,.86,.7),vec3(.72,.84,1.),fract(st*133.))*smoothstep(0.,.2,r.y);
-            float mw=fbm(r.xz*3.+r.y); stars+=vec3(.012,.013,.02)*night*smoothstep(.45,.8,mw)*smoothstep(.55,.0,abs(dot(r,normalize(vec3(.5,.25,-.8))))); }
-          vec3 lc=sunCol*1.45+vec3(.0035,.0045,.0065)*night; vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.0055,.008,.0145)*night+vec3(.05,.05,.075)*glow;
+            /* finer stars that crowd towards the Milky Way, and its cloudy band with dark lanes */
+            vec3 mp=normalize(mline); float mb=dot(r,mp); vec3 mu=normalize(cross(mp,vec3(0.,1.,.01))), mv=cross(mp,mu); float ml=atan(dot(r,mv),dot(r,mu)); vec2 mc=vec2(ml*1.9,mb*4.2); float w0=fbm(mc*1.3), w1=fbm(mc*3.1+4.), core=.55+.45*cos(ml-1.2); float band=exp(-mb*mb*mix(34.,17.,core)); float lane=smoothstep(.36,.62,w1*.6+w0*.4+.1*(1.-exp(-mb*mb*260.))); float mw=band*(.35+.9*w0)*mix(.25,1.,lane)*(.45+.8*core);
+            stars+=mix(vec3(.0125,.0135,.0175),vec3(.0175,.0145,.0125),core)*mw*1.9*night*smoothstep(.0,.3,r.y);
+            vec3 tq=r*520., tg=floor(tq), tf=fract(tq)-.5; float t1=h2(tg.xy*1.7+tg.z*9.1); stars+=step(.975-.05*band,t1)*exp(-dot(tf,tf)*26.)*(.12+.5*fract(t1*377.))*night*smoothstep(.02,.25,r.y); }
+          vec3 lc=sunCol*1.45+vec3(.012,.0145,.019)*night; vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.013,.0165,.025)*night+vec3(.05,.05,.075)*glow;
           // thin ice cloud, far above the rest
-          vec2 p=r.xz/(r.y+.09)+time*.0009; vec2 cp=vec2(dot(p,vec2(.86,.5)),dot(p,vec2(-.5,.86))); float big=fbm(cp*vec2(.22,.8)); float ci=(.62*smoothstep(.56,.9,big*.84+.3*fbm(cp*vec2(.8,3.4)+big*1.5))+.4*smoothstep(.45,.9,fbm(p*vec2(.35,1.5)+7.)))*cirrus*smoothstep(.015,.2,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.42+.8*cm*cm*cm*cm)+am*.35,min(ci,.8)*(1.-.75*night));
+          vec2 p=r.xz/(r.y+.16)+time*.0009; p+=(vec2(fbm(p*.45+3.),fbm(p*.45+9.))-.5)*1.7; vec2 cp=vec2(dot(p,vec2(.86,.5)),dot(p,vec2(-.5,.86))); float big=fbm(cp*vec2(.5,.8)); float where_=smoothstep(.47,.66,fbm(p*.16+vec2(5.3,1.7))); float ci=(.5*smoothstep(.5,.86,big*.7+.44*fbm(cp*vec2(1.1,3.2)+big*1.5))+.22*smoothstep(.5,.9,fbm(p*vec2(.9,1.6)+7.)))*where_*cirrus*smoothstep(.03,.3,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.42+.8*cm*cm*cm*cm)+am*.35,min(ci,.8)*(1.-.75*night));
           vec4 k=clouds(r,lit,lc,am); c+=stars*max(0.,1.-k.a*6.);
-          ${env ? '' : 'float sm=max(dot(r,sun),0.); float sd=smoothstep(.99993,.99998,sm); c+=sunCol*(40.*sd+5.*pow(sm,5000.)+.9*pow(sm,350.)+.12*pow(sm,30.))*(1.-k.a); float md=dot(r,moon); c+=vec3(.8,.86,1.)*(smoothstep(.99994,.99997,md)*1.3+pow(max(md,0.),900.)*.05)*night;'}
-          c=mix(c,k.rgb,k.a);
+          ${env ? '' : 'float sm=max(dot(r,sun),0.); float sd=smoothstep(.99993,.99998,sm); c+=sunCol*(40.*sd+5.*pow(sm,5000.)+.9*pow(sm,350.)+.12*pow(sm,30.))*(1.-k.a); float md=dot(r,moon); c+=vec3(.8,.86,1.)*(smoothstep(.999955,.999972,md)*(.9+.5*fbm(r.xy*90.))*1.6+pow(max(md,0.),1400.)*.05+pow(max(md,0.),60.)*.006)*night*(1.-k.a)*(1.-storm);'}
+          c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.1)*.8+time*.004; float n=fbm(q)*.6+fbm(q*2.7+3.)*.4; vec3 dk=dot(am,vec3(.3,.59,.11))*vec3(.3,.315,.335)*(.6+.8*n)*mix(1.5,.75,smoothstep(0.,.45,r.y))+lc*.01; c=mix(c,dk,storm*(.9+.1*smoothstep(.35,.55,n))*smoothstep(-.02,.05,r.y)); }
         } ${env ? 'c*=vec3(.99,1.03,.85); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)); c*=gain;' : ''}
+        if(dusty>.01){ vec3 dc=dot(tab(a,.05),vec3(.3,.59,.11))*vec3(1.2,.98,.7); c=mix(c,dc,min(1.,dusty*1.25)*exp(-max(r.y,0.)*3.)); }
+        ${env ? '' : 'if(bow>.01&&r.y>-.05){ float an=acos(clamp(dot(r,-sun),-1.,1.))*57.2958; vec3 bw=exp(-pow((vec3(an)-vec3(42.1,41.2,40.3))/vec3(.55,.55,.6),vec3(2.))); vec3 b2=exp(-pow((vec3(an)-vec3(50.4,51.8,53.2))/vec3(.9),vec3(2.)))*.22; float in_=smoothstep(42.5,38.,an)*.035; c+=(bw+b2+in_)*bow*(sunCol+.1)*.36*smoothstep(-.02,.05,r.y)*(.6+.4*exp(-r.y*3.)); }'}
         gl_FragColor=vec4(max(c,0.),1.); }` });
     this.mat = mk(false); this.envMat = mk(true);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -1000; this.dome.castShadow = this.dome.receiveShadow = false; e.scene.add(this.dome);
     this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), this.envMat)); this.pmrem = new THREE.PMREMGenerator(e.renderer);
     this.apply(true);
   }
-  set(hours: number) { this.time = ((hours % 24) + 24) % 24; this.apply(true); }
+  /** A jump of more than half an hour redraws everything at once (one long frame, meant for behind a fade). Small steps, as when the hours are turned in photo mode, blend in over about a second. */
+  set(hours: number) { const t = ((hours % 24) + 24) % 24, d = Math.abs(t - this.time), jump = Math.min(d, 24 - d) > 0.5 || this.last < 0; this.time = t; if (!jump) this.clouds.rush = true; this.apply(jump); }
   update(dt: number) { if (!this.frozen) { const t = this.time + (dt * this.rate) / 60; if (t >= 24) this.day++; this.time = t % 24; } this.weather(dt); this.clouds.update(dt, this.frozen ? 1 : this.rate, this.lit); this.apply(false); }
   /** What the sky should hold now: clear mornings, cumulus that grows after noon, broken cloud with high ice at dusk. */
   private weather(dt: number) {
     const S = THREE.MathUtils.smoothstep, h = this.time, w = [0, 0, 0]; const add = (m: Exclude<Mood, 'auto'>, k: number) => MOODS[m].forEach((x, i) => (w[i] += x * k));
-    if (this.mood !== 'auto') add(this.mood, 1); else { const noon = S(h, 9, 11.5), aft = S(h, 13, 15.5), dusk = S(h, 17, 18.4), late = S(h, 20, 21.5); add('clear', 1 - noon + late * 0.8); add('scattered', noon * (1 - aft) + late * 0.2); add('building', aft * (1 - dusk)); add('dramatic', dusk * (1 - late)); w[0] *= [1, 0.72, 1.1, 0.5, 0.92][this.day % 5]; }
-    w[0] *= this.cloud / 0.36; const k = dt < 0 ? 1 : Math.min(1, dt * 0.05 * Math.max(1, this.rate)); this.now = this.now.map((x, i) => x + (w[i] - x) * k); [this.clouds.cover, this.clouds.tall, this.clouds.cirrus] = this.now;
+    const A = this.air; if (dt >= 0) A.update(dt, h); const a = A.now;
+    if (this.mood !== 'auto') add(this.mood, 1); else { // the weather sets the amount, the hour the shape
+      const noon = 0.3 + 0.7 * S(h, 8.5, 11.5), dusk = S(h, 17, 18.4), late = S(h, 20, 21.5); w[0] = a.cover * (1 - a.storm) * noon * (1 - 0.7 * late) * [1, 0.72, 1.1, 0.6, 0.92][this.day % 5] + a.cover * a.storm; w[1] = a.tall * (1 + 0.45 * S(h, 13, 15.5)); w[2] = Math.min(1, a.cirrus * (1 + 0.8 * dusk * (1 - late))); }
+    w[0] *= this.cloud / 0.36; const k = dt < 0 ? 1 : Math.min(1, dt * (this.clouds.rush ? 2 : 0.05 * Math.max(1, this.rate))); this.now = this.now.map((x, i) => x + (w[i] - x) * k); [this.clouds.cover, this.clouds.tall, this.clouds.cirrus] = this.now;
+    const U = this.e.uniforms, g = 0.34 + 1.9 * a.wind, n = 1 + 0.22 * a.wind * (Math.sin(this.clouds.t * 0.9) * 0.6 + Math.sin(this.clouds.t * 0.37 + 1) * 0.8); (U.gWind.value as THREE.Vector2).set(0.92 * g * n, 0.4 * g * n); U.gWet.value = A.wet; U.gRain.value = a.rain;
   }
   private apply(force: boolean) {
-    const ha = ((this.time - 12.3) / 24) * Math.PI * 2, dec = 0.36, lat = 0.6077;
+    const ha = ((this.time - 12.08) / 24) * Math.PI * 2, dec = 0.3745, lat = 0.6077; /* 34.8 N, 67.8 E, clock UTC+4:30, 15 July: noon at 12:05, sun 76.7 degrees high, up from 5:01 to 19:08 */
     const sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), east = -Math.cos(dec) * Math.sin(ha), north = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(ha);
-    this.sunDir.set(east, sy, -north).normalize(); if (!force && Math.abs(this.time - this.last) < 0.035) return; this.last = this.time;
+    this.sunDir.set(east, sy, -north).normalize(); const a = this.air.now, now = a.storm * 3 + a.dust * 2 + a.haze + this.air.after;
+    if (!force && Math.abs(this.time - this.last) < 0.035 && Math.abs(now - this.seen) < 0.04 && !(this.envDue && performance.now() - this.envAt > 130)) { if (sy > 0.05 && Math.abs(this.time - this.aim) > 0.006) { this.aim = this.time; this.lightDir.copy(this.sunDir); this.e.csm.lightDirection.copy(this.sunDir).negate(); } return; } this.last = this.aim = this.time; this.seen = now;
     const E = this.e, U = E.uniforms, S = THREE.MathUtils.smoothstep; const el = this.sunDir.y, hi = S(el, 0.02, 0.5); this.night = S(-el, 0.005, 0.17); const glow = S(0.05 - el, 0, 0.09) * (1 - S(-el, 0.05, 0.22));
-    const tr = trans(Math.max(el, -0.005)); const fade = S(el, -0.03, 0.035); this.sunColor.setRGB(tr[0] * fade, tr[1] * fade, tr[2] * fade);
-    const moon = this.mat.uniforms.moon.value.set(-0.45, 0.62, 0.55).normalize(); const useMoon = el < -0.03; this.lightDir.copy(useMoon ? moon : this.sunDir); if (!useMoon && this.lightDir.y < 0.045) { this.lightDir.y = 0.045; this.lightDir.normalize(); }
-    const gold = 1 - S(el, 0.1, 0.75), c = useMoon ? new THREE.Color(0.55, 0.68, 1) : this.sunColor.clone().multiply(new THREE.Color(1 + 0.03 * gold, 1.02 + 0.045 * gold, 1 - 0.17 * gold)), low = S(0.13 - el, 0, 0.13), gy = c.r * 0.35 + c.g * 0.5 + c.b * 0.15; if (!useMoon) c.lerp(new THREE.Color(gy * 1.12, gy, gy * 0.82), 0.45 * low); const I = useMoon ? 0.8 * S(-el, 0.03, 0.14) : 7.2; E.setSun(this.lightDir, c, I);
+    const tr = trans(Math.max(el, -0.005)); const fade = S(el, -0.075, 0.02); /* clouds keep the sun some minutes longer than the ground */ this.sunColor.setRGB(tr[0] * fade, tr[1] * fade, tr[2] * fade);
+    const mh = ((this.time - 23.4 + (this.time < 12 ? 24 : 0)) / 24.8) * Math.PI * 2, md = -0.2, moon = (this.mat.uniforms.moon.value as THREE.Vector3).set(-Math.cos(md) * Math.sin(mh), Math.sin(lat) * Math.sin(md) + Math.cos(lat) * Math.cos(md) * Math.cos(mh), Math.sin(lat) * Math.cos(md) * Math.cos(mh) - Math.cos(lat) * Math.sin(md)).normalize(); /* a bit past full: up in the south-east at dusk, highest before midnight */ const useMoon = el < -0.03; this.lightDir.copy(useMoon ? moon : this.sunDir); if (!useMoon && this.lightDir.y < 0.045) { this.lightDir.y = 0.045; this.lightDir.normalize(); }
+    const gold = 1 - S(el, 0.1, 0.75), c = useMoon ? new THREE.Color(0.55, 0.68, 1) : this.sunColor.clone().multiplyScalar(S(el, -0.03, 0.035) / Math.max(fade, 1e-3)).multiply(new THREE.Color(1 + 0.05 * gold, 1.02 + 0.03 * gold, 1 - 0.16 * gold)), low = S(0.13 - el, 0, 0.13), gy = c.r * 0.35 + c.g * 0.5 + c.b * 0.15; if (!useMoon) c.lerp(new THREE.Color(gy * 1.12, gy, gy * 0.82), 0.3 * low); const I = (useMoon ? 0.8 * S(-el, 0.03, 0.14) * S(moon.y, 0.03, 0.2) : 7.2) * (1 - 0.86 * a.storm) * (1 - 0.3 * a.dust); if (a.dust > 0.05 && !useMoon) c.lerp(new THREE.Color(gy * 1.12, gy * 0.98, gy * 0.76), 0.4 * a.dust); E.setSun(this.lightDir, c, I);
     this.lit.copy(el < -0.12 ? moon : this.sunDir); if (el >= -0.12) { this.lit.y = Math.max(this.lit.y, 0.02); this.lit.normalize(); }
     this.tint.setRGB(1 + 0.36 * hi, 1 + 0.02 * hi, 1 + 0.36 * hi); this.tintH.setRGB(1 + 0.05 * hi, 1 + 0.12 * hi, 1 + 0.55 * hi);
     if (force) { this.weather(-1); this.clouds.reset(this.lit); }
@@ -172,11 +189,15 @@ export class Sky {
     const sa = Math.atan2(this.sunDir.z, this.sunDir.x); const side = read(sa + 1.7, 0.06).lerp(read(sa + 3.1, 0.06), 0.5), to = read(sa, 0.07), up = read(sa + 2, 0.7);
     side.r += 0.075 * glow; side.g += 0.066 * glow; side.b += 0.1 * glow; to.r += 0.3 * glow; to.g += 0.145 * glow; to.b += 0.07 * glow; up.r += 0.035 * glow; up.g += 0.052 * glow; up.b += 0.095 * glow;
     side.r += 0.004 * this.night; side.g += 0.006 * this.night; side.b += 0.012 * this.night;
-    (E.scene.fog as THREE.FogExp2).color.copy(side); U.gFogSun.value.copy(to).sub(side).multiplyScalar(0.75); U.gSunDir.value.copy(this.sunDir); U.gNight.value = Math.max(this.night, S(0.045 - el, 0, 0.1)); /* lamps: on from sunset, before it is really dark */ const dusk = S(0.1 - el, 0, 0.13) * (1 - 0.6 * this.night); this.envMat.uniforms.gain.value = 1 + 0.6 * dusk + 0.6 * glow * (1 - this.night) + 1.05 * this.night; /* in the map, because heritage sets environmentIntensity */ E.exposure = 1 - 0.07 * hi + 0.3 * dusk;
+    const eve = this.time > 12 ? S(0.42 - el, 0, 0.3) * S(el, -0.03, 0.05) : 0; // the day's dust hangs gold in the evening air
+    // rain greys the far hills, dust turns them the colour of the ground
+    const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11, st = a.storm; side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st); to.lerp(side, 0.9 * st); side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust)); (E.scene.fog as THREE.FogExp2).density = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain);
+    (E.scene.fog as THREE.FogExp2).color.copy(side); U.gFogSun.value.copy(to).sub(side).multiplyScalar(0.75 + 0.35 * eve); U.gSunDir.value.copy(this.sunDir); U.gNight.value = Math.max(this.night, S(0.045 - el, 0, 0.1)); /* lamps: on from sunset, before it is really dark */ const dusk = S(0.1 - el, 0, 0.13) * (1 - 0.6 * this.night); this.envMat.uniforms.gain.value = 1 + 0.6 * dusk + 0.6 * glow * (1 - this.night) + 1.05 * this.night; /* in the map, because heritage sets environmentIntensity */ E.exposure = (1 - 0.07 * hi + 0.3 * dusk) * (1 + 0.75 * a.storm);
     const sun = c.clone().multiplyScalar(I * Math.max(this.lightDir.y, 0.05)); U.gDay.value = Math.min(1, (sun.g * 0.6 + up.g * 9) / 4.6); U.gBounce.value.setRGB(0.4, 0.315, 0.225).multiply(sun);
-    for (const m of [this.mat, this.envMat]) { m.uniforms.night.value = this.night; m.uniforms.glow.value = glow; }
+    for (const m of [this.mat, this.envMat]) { m.uniforms.night.value = this.night; m.uniforms.glow.value = glow; m.uniforms.storm.value = st; m.uniforms.dim.value = S(0.1 - el, 0, 0.12); /* the high sky stays blue after sunset */ m.uniforms.dusty.value = a.dust; m.uniforms.bow.value = this.air.after * S(el, 0.03, 0.12) * (1 - S(el, 0.55, 0.67)); }
     // the part of the ground light that depends on the place is added in the shared material code
-    this.envMat.uniforms.ground.value.setRGB(0.4, 0.31, 0.22).multiply(sun.multiplyScalar(0.62 / Math.PI).add(up.multiplyScalar(1.4)));
+    this.envMat.uniforms.ground.value.setRGB(0.4, 0.31, 0.22).multiply(sun.multiplyScalar(0.62 / Math.PI).add(up.multiplyScalar(1.4 * (1 - 0.6 * st))));
+    if (!force && performance.now() - this.envAt < 130) { this.envDue = true; return; } /* the light map of the sky is the dear part: at most 8 times a second while the hours turn */ this.envDue = false; this.envAt = performance.now();
     this.env?.dispose(); this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 100); E.scene.environment = this.env.texture;
   }
 }

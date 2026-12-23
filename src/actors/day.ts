@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Game, NpcModel } from '../core/types';
-import { NAMES } from '../world/town/sites';
 import type { Ambient, Soul } from './ambient';
 import type { Person } from './person';
 import { pickLine, WHO } from './lines';
@@ -15,6 +14,8 @@ const LAND: [number, number][] = [[0, 0.04], [5, 0.35], [7, 0.75], [12, 0.5], [1
 const MEN = ['Karim', 'Nabi', 'Hamid', 'Yasin', 'Latif', 'Rahim', 'Anwar', 'Sabir', 'Jawad', 'Zaman', 'Esmat', 'Qasim', 'Habib', 'Naim', 'Daud', 'Baba Sher', 'Baba Gul', 'Baba Ewaz', 'Baba Juma', 'Baba Nur'], BOYS = ['Omid', 'Farid', 'Samim', 'Navid', 'Belal'];
 /** Two people talking to each other, overheard in passing. */
 const OVERHEARD: [string, string][] = [['Did it rain on your side?', 'Three drops. I counted.'], ['How much for the potatoes?', 'For you, the same as for everyone.'], ['My cousin is in Kabul now.', 'Everyone\'s cousin is in Kabul now.'], ['The bus was late.', 'The bus is always late. You were early.'], ['Is the tea ready?', 'The tea has been ready since my father\'s time.'], ['Your donkey was in my clover.', 'He says the same about yours.'], ['Shall we go to the river on Friday?', 'I have to ask at home what I want.'], ['How is your back?', 'Better than your wall.'], ['Is the road over the pass open?', 'Open, yes. Pleasant, no.']];
+/** Gates of the real schools (src/ui/places.ts, world/town/places/list.ts). */
+const SCHOOLS = [{ x: -787.5, z: -359.5, girls: true }, { x: 571, z: 1322, girls: true }, { x: 1364, z: -48, girls: false }, { x: 617, z: -648, girls: false }, { x: -106, z: 1755, girls: false }];
 /** Families sit here in the evening: centre and spread. */
 const PARKS: [number, number, number][] = [[-289, 1438, 11], [-280, 400, 6], [122, 374, 12]];
 
@@ -29,7 +30,7 @@ export class Day {
   }
   get hour() { return this.g.sky.time; }
   /** People wanted, from the shops near by. */
-  want(shop: number, urb: number) { const h = this.hour; return Math.max(3, 41 * Math.min(1, shop / 14) * curve(TOWN, h) + (6 + 4 * urb) * curve(LAND, h) - this.others); }
+  want(shop: number, urb: number) { const h = this.hour; return Math.max(3, 110 * Math.min(1, shop / 14) * curve(TOWN, h) + (6 + 4 * urb) * curve(LAND, h) - this.others); }
   start(mem: Record<string, number>) { this.mem = mem; this.on = true; }
   end() { this.on = false; this.met = []; this.clearFamilies(); for (const j of this.jobs) j.o.removeFromParent(); this.jobs = []; }
 
@@ -55,8 +56,8 @@ export class Day {
   birth(x: number, z: number, dx: number, dz: number, off: number, road: number, k: number, w: number, town: boolean): boolean {
     const h = this.hour, A = this.amb, along = Math.atan2(dx, dz), inward = Math.atan2(dz * Math.sign(off), -dx * Math.sign(off)), roll = R(), n = (f: (s: Soul) => boolean) => A.souls.filter(f).length;
     const school = (h > 6.6 && h < 8.3) || (h > 11.7 && h < 13.1); if (school && roll < 0.42 && n((s) => !!s.goal) < 10) {
-      const girls = R() < 0.4, to = NAMES.filter((q) => q.k === 'school' && /GIRLS/.test(q.en) === girls).sort((a, b) => Math.hypot(a.x! - x, a.z! - z) - Math.hypot(b.x! - x, b.z! - z))[0]; if (!to) return false; const s0 = Math.sign((to.x! - x) * dx + (to.z! - z) * dz) || 1, dir = (h > 10 ? -s0 : s0) as 1 | -1, goal = h > 10 ? { x: x - (to.x! - x) * 9, z: z - (to.z! - z) * 9 } : { x: to.x!, z: to.z! }, c = girls ? 2 : 2 + (R() < 0.4 ? 1 : 0), sp = 1.25 + R() * 0.2;
-      for (let i = 0; i < c; i++) { if (A.parked(x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir)) continue; const s = A.add('walk', girls ? pick(['woman_a', 'woman_b', 'woman_c'] as NpcModel[]) : 'boy', x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir, 0, { road, k, dir, off: off + (i % 2) * 0.55 * Math.sign(off), t: 200, goal, sp }); s.p.yaw = along + (dir < 0 ? Math.PI : 0); this.satchel(s.p); } return true;
+      const girls = R() < 0.4, to = SCHOOLS.filter((q) => q.girls === girls).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!to) return false; const s0 = Math.sign((to.x - x) * dx + (to.z - z) * dz) || 1, dir = (h > 10 ? -s0 : s0) as 1 | -1, goal = h > 10 ? { x: x - (to.x - x) * 9, z: z - (to.z - z) * 9 } : { x: to.x, z: to.z }, c = girls ? 2 : 2 + (R() < 0.4 ? 1 : 0), sp = 1.25 + R() * 0.2;
+      for (let i = 0; i < c; i++) { if (A.parked(x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir)) continue; const s = A.add('walk', girls ? 'woman_c' : 'boy', x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir, 0, { road, k, dir, off: off + (i % 2) * 0.55 * Math.sign(off), t: 200, goal, sp }); s.p.yaw = along + (dir < 0 ? Math.PI : 0); this.satchel(s.p); } return true;
     }
     if (town && h > 5.3 && h < 9.6 && roll < 0.55 && [-1.5, -0.5, 0.5, 1.5].every((i) => A.offRoad(x + dx * i * 0.95, z + dz * i * 0.95)) && !n((s) => s.job === 'wait')) { for (let i = 0; i < 4; i++) { if (A.parked(x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95)) continue; const s = A.add('wait', A.model(['man_a', 'man_b', 'man_c', 'elder_man']), x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95, inward + (R() - 0.5) * 0.5, { t: 400 }); if (i % 3) void s.p.play('sit_ground', { loop: true }); if (i < 3) { const o = new THREE.Mesh(A.props.spade, A.props.wood); o.rotation.set(0, 0.4 * (i - 1), Math.PI / 2); o.position.set(0.5, 0.035, 0.75); s.p.root.add(o); } } return true; }
     if (h > 20.5 || h < 5) { if (roll < 0.7) return true; }
@@ -82,8 +83,8 @@ export class Day {
     if (this.met.length < 2) for (const a of near) { if (a.job !== 'walk' || a.rest > 0 || a.goal || (this.cool.get('w' + a.p.id) ?? 0) > g.time) continue; const b = near.find((q) => q !== a && q.job === 'walk' && q.rest <= 0 && !q.goal && q.dir !== a.dir && q.p.position.distanceTo(a.p.position) < 2.3 && q.p.position.distanceTo(a.p.position) > 0.8); if (!b) continue; const t = 4 + R() * 5; this.met.push({ a, b, t }); for (const [s, o, c] of [[a, b, 'talk_a'], [b, a, 'talk_b']] as [Soul, Soul, string][]) { this.cool.set('w' + s.p.id, g.time + 90); s.rest = t; s.p.faceTo(o.p.position); s.p.look = o.p.position; void s.p.play(c, { upper: true }); } break; }
     if (shared.engaged || this.quiet() || P.state !== 'foot' || g.ui.blocking) return;
     // somebody the player passes speaks first
-    if (this.said <= 0) for (const s of near) { const q = s.p, d = q.position.distanceTo(p); if (d > 3.3 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue; this.cool.set('g' + this.key(q), g.time + 120); const f = this.feel(q); if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.3) continue; this.said = 16 + R() * 12; const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.model.startsWith('woman') ? 'woman' : 'any'; if (f < 0) { q.look = p; if (s.job === 'walk') s.dir *= -1; void g.ui.say(this.name(q, s), 'You. I will take the other side of the road.', undefined, 2.2); break; } q.look = p; if (s.job !== 'sit' && s.job !== 'wait') { s.rest = Math.max(s.rest, 2.4); q.faceTo(p); if (s.job !== 'carry') void q.play('wave', { upper: true }); } setTimeout(() => { if (!q.gone) { q.look = null; q.faceTo(null); } }, 2600); const [en, fa] = pickLine(role); void g.ui.say(this.name(q, s), f > 1 ? 'There he is! Come by for tea.' : en, f > 1 || !g.settings.dari ? undefined : fa, 2.4); break; }
-    if (this.heard <= 0 && this.said < 12) { const s = near.find((q) => q.job === 'chat' && q.mate && q.p.position.distanceTo(p) < 6 && q.p.position.distanceTo(p) > 2); if (s) { this.heard = 40 + R() * 30; this.said = 9; const m = this.amb.souls.find((q) => q.p === s.mate), [a, b] = pick(OVERHEARD); void g.ui.say(this.name(s.p, s), a, undefined, 2.4); void g.ui.say(this.name(s.mate!, m), b, undefined, 2.6); } }
+    if (this.said <= 0) for (const s of near) { const q = s.p, d = q.position.distanceTo(p); if (d > 3.3 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue; this.cool.set('g' + this.key(q), g.time + 120); const f = this.feel(q); if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.3) continue; this.said = 16 + R() * 12; q.said = this.name(q, s); const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.model.startsWith('woman') ? 'woman' : 'any'; if (f < 0) { q.look = p; if (s.job === 'walk') s.dir *= -1; void g.ui.say(this.name(q, s), 'You. I will take the other side of the road.', undefined, 2.2); break; } q.look = p; if (s.job !== 'sit' && s.job !== 'wait') { s.rest = Math.max(s.rest, 2.4); q.faceTo(p); if (s.job !== 'carry') q.greet(); } setTimeout(() => { if (!q.gone) { q.look = null; q.faceTo(null); } }, 2600); const [en, fa] = pickLine(role); void g.ui.say(this.name(q, s), f > 1 ? 'There he is! Come by for tea.' : en, f > 1 || !g.settings.dari ? undefined : fa, 2.4); break; }
+    if (this.heard <= 0 && this.said < 12) { const s = near.find((q) => q.job === 'chat' && q.mate && q.p.position.distanceTo(p) < 6 && q.p.position.distanceTo(p) > 2); if (s) { this.heard = 40 + R() * 30; this.said = 9; const m = this.amb.souls.find((q) => q.p === s.mate), [a, b] = pick(OVERHEARD); s.p.said = this.name(s.p, s); s.mate!.said = this.name(s.mate!, m); void g.ui.say(s.p.said, a, undefined, 2.4); void g.ui.say(s.mate!.said, b, undefined, 2.6); } }
   }
   /** Families on their rugs from late afternoon until dark. */
   private families(p: THREE.Vector3) {

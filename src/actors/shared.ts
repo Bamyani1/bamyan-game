@@ -10,7 +10,9 @@ export const shared: {
   nudge: ((n: Npc, dx: number, dz: number) => void) | null;
   /** The player is busy with an activity: no street greetings. */
   engaged: boolean;
-} = { receive: null, nudge: null, engaged: false };
+  /** Name on the line now being spoken. */
+  says: string;
+} = { receive: null, nudge: null, engaged: false, says: '' };
 
 const HALF: Record<VehicleKind, [number, number]> = { corolla: [2.25, 0.88], taxi: [2.25, 0.88], hilux: [2.6, 0.95], police: [2.6, 0.95], van: [2.4, 0.92], truck: [4, 1.25], motorbike: [1, 0.36], zarang: [1.6, 0.62] };
 export const vehicles = (g: Game): Vehicle[] => (Array.isArray(g.vehicles?.list) ? g.vehicles.list : []);

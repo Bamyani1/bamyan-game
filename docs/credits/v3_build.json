@@ -1,0 +1,6 @@
+[
+  { "what": "Roads, bridges, rivers, buildings, walls, areas, points and place names (state of 2026-12-23 and of 2021-06-01)", "author": "OpenStreetMap contributors", "link": "https://www.openstreetmap.org/copyright", "licence": "ODbL 1.0" },
+  { "what": "Outlines of houses that OpenStreetMap lacks", "author": "Microsoft, Global ML Building Footprints", "link": "https://github.com/microsoft/GlobalMLBuildingFootprints", "licence": "ODbL 1.0" },
+  { "what": "Sentinel-2 L2A picture of 5 July 2020, used to tell tin roofs from mud roofs", "author": "Contains modified Copernicus Sentinel data 2020", "link": "https://dataspace.copernicus.eu", "licence": "Copernicus Sentinel data terms (free use with this notice)" },
+  { "what": "Positions of the Roof of Bamyan Hotel and the Silk Road Hotel (plain facts, no text taken)", "author": "Wikivoyage contributors, article Bamiyan", "link": "https://en.wikivoyage.org/wiki/Bamiyan", "licence": "facts only; the article is CC BY-SA 4.0" }
+]

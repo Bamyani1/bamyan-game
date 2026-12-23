@@ -241,3 +241,187 @@ Real places, name from the open map; the English is shown under it.
 - برادر، نان من از همین است! پس بیارش!: Brother, that is my bread! Bring it back!
 - شرم نداری؟ ایستاد شو!: Have you no shame? Stop!
 - به خدا، یک خط هم نیفتد!: By God, not a scratch on it!
+
+## New in version 3
+
+Two proofreading passes (by AI, not by a native speaker) corrected 24 plain spelling mistakes. They were not sure about these:
+
+| Now in the game | Maybe better | Why | Where |
+|---|---|---|---|
+| کفش پامیر | بوت پامیر | کفش sounds Iranian on a shop sign; the everyday Afghan word is بوت, used on the other shoe signs. | src/world/town/signs.ts, trade shoes: ['کفش پامیر', 'بوت زمستانی'] |
+| بوت فروشی راهرو | بوت‌فروشی رهرو | راهرو is read first as 'corridor', an odd name for a shoe shop. The intended meaning is probably 'walker, traveller'. | src/world/town/signs.ts, trade shoes: ['بوت فروشی راهرو', 'مردانه و زنانه'] |
+| ذغال / ذغالی | زغال / زغالی (کبابی زغال، چوبی و زغالی، چوب سوخت و زغال، چوب و زغال) | The standard spelling is with ز. ذغال is a common misspelling and does appear on real signs, so it could stay on purpose. | src/world/town/signs.ts: 'کبابی ذغال'; 'چوبی و ذغالی'; 'چوب سوخت و ذغال'; 'چوب و ذغال' |
+| مساله‌جات / مساله | مصاله‌جات زعفران / مصاله، گیاه، چای کوهی | In this spelling it looks like مسأله, 'problem'. Afghan spice shops commonly write it with ص. | src/world/town/signs.ts, trade spice: ['مساله‌جات زعفران', ...] and ['عطاری بهار', 'مساله، |
+| هتل شاهی بامیان | هوتل شاهی بامیان | هتل is the Iranian spelling; all other hotels in the game are هوتل. The notes say the hotel's own website writes it this way, so the owner should choose between the real name and one spelling. | src/ui/places.ts, id 'royal', and src/world/town/sites.ts: 'هتل شاهی بامیان' |
+| خط رانوی | خط رنوی میدان هوایی | Unusual spelling of 'runway'; Afghan news usually writes رنوی. | src/ui/places.ts, id 'runway': fa: 'خط رانوی' |
+| ساحه ادارات | ساحه ادارات دولتی | Sounds unfinished; one expects to hear which offices. | src/ui/places.ts, QUARTERS: ['Government quarter', 'ساحه ادارات', ...] |
+| پذیرش مسافران | راجستر مسافرین (or ثبت مسافرین) | پذیرش for a check-in desk is Iranian usage. Afghan offices and airports say ثبت or راجستر, and usually مسافرین. | src/world/town/places/list.ts, SIGNS: ['پذیرش مسافران', 'CHECK-IN'] |
+| تندیس / تندیس‌ها | بلندی مجسمه: حدود ۵۵ متر / بلندی مجسمه: حدود ۳۸ متر / پارچه‌های مجسمه‌ها | Correct but literary, closer to Iranian writing. مجسمه is the common word in Afghanistan for the Buddhas. | src/world/heritage/site.ts, boards: 'بلندی تندیس: حدود ۵۵ متر', 'بلندی تندیس: حدود ۳۸ متر' |
+| مغاره‌های بامیان | سموچ‌های بامیان / راهبان بودایی این سموچ‌ها را در سنگ کنده‌اند. | The board says مغاره and the map says سموچ for the same caves. Both words are right; سموچ is the local one. | src/world/heritage/site.ts, board: 'مغاره‌های بامیان' and 'راهبان بودایی این مغاره‌ها را د |
+| شباش! | شاباش! | Same spelling slip as above. The owner decides, as it may be meant as spoken style. | src/game/story.ts (spelling only): Haji Murad 'شباش!' in the potato mission, and the Dubai |
+| مندخسو استم. | مانده شدیم. (or: بسیار مانده استم.) | I do not recognise this form of 'worn out', and other Dari readers may not either. A Hazaragi speaker from Bamyan should confirm it. | src/actors/lines.ts, farm and herd: ['I am worn out.', 'مندخسو استم.'] |
+| قه ره؟ | راستی؟ | Not understandable to me as 'Really?'. It may be Hazaragi in an unclear spelling, so a local speaker should confirm it. | src/actors/lines.ts, boy: ['Really?', 'قه ره؟'] |
+| کتابخانه و قرطاسیه | کتاب‌فروشی و قرطاسیه | کتابخانه normally means library, and the game uses it so for the public library (کتابخانه عامه). This board hangs on a shop. | src/world/town/signs.ts, TXT.books[2]: ['کتابخانه و قرطاسیه', 'کاپی و پرنت'] |
+| مساله‌جات زعفران / مساله | مصاله‌جات زعفران / مصاله، گیاه، چای کوهی | In Dari the kitchen spice is usually spelled مصاله. مساله also reads as 'problem, question'. | src/world/town/signs.ts, MORE.spice: 'مساله‌جات زعفران', and small line 'مساله، گیاه، چای  |
+| ذغال | زغال (کبابی زغال، چوبی و زغالی، چوب سوخت و زغال، چوب و زغال) | The dictionary spelling is زغال with ز. ذغال is common on hand-painted boards, so it may be left on purpose. Change all four or none. | src/world/town/signs.ts: kebab[0] 'کبابی ذغال', stoves[2] 'چوبی و ذغالی', MORE.firewood 'چ |
+| ترمینل / ایستگاه بس | ترمینل بس‌ها | Map and sign name the bus station differently. ایستگاه بس also suggests a single bus stop. One name should serve both. | src/ui/places.ts: ['Bus station', 'ترمینل'], against src/world/town/places/list.ts, SIGNS: |
+| مکتب آینده | مرکز آموزشی آینده | The building's sign says school, the player's map and the open map say learning centre. | src/world/town/sites.ts: { fa: 'مکتب آینده', en: 'AAYENDA SCHOOL' }, against src/ui/places |
+| هوتل زهاک | هوتل ضحاک | The name of the king and of the nearby Shahr-e Zuhak is spelled ضحاک. Keep زهاک only if the real hotel writes it so. Already in the player's version. | src/world/town/sites.ts: { fa: 'هوتل زهاک', en: 'ZUHAK HOTEL' } |
+| حمال | جوالی | Correct word, but bookish and slightly rude. In Afghan bazaars the porter is called جوالی. | src/game/life/porter.ts: { id: 'porter', title: 'Porter in the yard', dari: 'حمال' } |
+| تاق خالی | طاق خالی | Spelling only: the usual spelling of niche or arch is طاق. تاق is also accepted, so the owner decides. | src/game/story.ts, mission 'niche': title: 'The Empty Niche', dari: 'تاق خالی' |
+| بز را بخار | بز را بخاران | Grammatically possible, but a reader sees بخار, 'steam'. Matters only if this prompt is shown in Dari later. | notes/dari_animals.md: 'Scratch the goat / بز را بخار' (this text is not in game/src as Da |
+| خاک باد | خاک‌باد | Half-space, title of mission 4; left as it is because it belongs to the story | game/story.ts |
+
+## New texts by part of the game
+
+### animals
+
+New text from `animals` (src/world/animals/index.ts), needs a Dari check:
+- Stroke the dog / سگ را نوازش کن
+- Stroke the cat / پشک را نوازش کن
+- Stroke the cow / گاو را نوازش کن
+- Stroke the donkey / خر را نوازش کن
+- Scratch the goat / بز را بخار
+
+### bazaar
+
+مساله‌جات زعفران / زیره، هیل، مرچ، زردچوبه | Saffron spice shop / cumin, cardamom, pepper, turmeric | shop sign
+عطاری بهار / مساله، گیاه، چای کوهی | Spring herbalist / spices, herbs, mountain tea | shop sign
+ظروف‌فروشی کوهستان / دیگ، چاینک، سماوار | Mountain crockery shop / pots, teapots, samovars | shop sign
+مس‌گری و ظروف / دیگ بخار، ترموز، پیاله | Coppersmith and pots / pressure cooker, thermos, cups | shop sign
+پلاستیک‌فروشی / سطل، تشت، آفتابه | Plastic ware / bucket, basin, ewer | shop sign
+لوازم خانه نسیم / پلاستیک، جارو، ترموز | Nasim household goods / plastic, brooms, thermos | shop sign
+نجاری چنار / دروازه، کلکین، الماری | Plane-tree carpentry / doors, windows, cupboards | shop sign
+نجاری بامیان / ساخت دروازه و چوکات | Bamyan carpentry / doors and frames made | shop sign
+صنایع دستی دره / نمد، گلیم، گلدوزی | Valley handicrafts / felt, kilim, embroidery | shop sign
+تحفه بامیان / نمد، برک، زیورات | Gifts of Bamyan / felt, barak cloth, jewellery | shop sign
+بازیچه و قرطاسیه / توپ، گدی، بایسکل طفل | Toys and stationery / balls, dolls, children's bikes | shop sign
+فروشگاه اطفال / بازیچه و لباس طفل | Children's shop / toys and clothes | shop sign
+گاز مایع / فروش و پُرکاری بالون گاز | Liquid gas / gas bottles sold and filled | shop sign
+گازفروشی کوه بابا / بالون، منقل، پیپ | Koh-e Baba gas / bottle, burner, pipe | shop sign
+چوب‌فروشی / چوب سوخت و ذغال | Firewood seller / firewood and charcoal | shop sign
+چوب و ذغال / فروش به سیر و خروار | Wood and charcoal / sold by ser and kharwar | shop sign
+نرخ امروز، کچالو ۲۵، پیاز ۳۰، سیب ۶۰، انگور ۷۰ | Today's price: potato 25, onion 30, apple 60, grape 70 | card in shops
+لطفاً قرض نخواهید | Please do not ask for credit | card in shops
+جنتری ۱۳۹۹ | Calendar 1399 | wall calendar
+Labels on packets: چای tea, بوره sugar, صابون soap, روغن oil, برنج rice, نمک salt, هیل cardamom, بسکیت biscuits, پودر powder, شیر milk, رب paste, لوبیا beans, نخود chickpeas, آب water, شربت syrup, شامپو shampoo, سرکه vinegar, ادویه medicine, تابلیت tablets, مرهم ointment, ادبیات literature, فزیک physics, تاریخ history, ریاضی maths, پرزه parts, فلتر filter, بیرنگ bearing, برک brake, بازیچه toy, توپ ball, رنگ colours
+On oil and grease tins: مبلایل motor oil, گریس grease, رنگ paint
+
+### build
+
+From the map where it has a Dari or Persian name; the ones below are mine, plain translations.
+
+| text | meaning | where |
+|---|---|---|
+| عزیزی بانک | Azizi Bank | place or area name |
+| کابل بانک | Kabul Bank | place or area name |
+| ترمیم موتر | Car Repair | place or area name |
+| زرگری | Jewlery Store | place or area name |
+| وسایل سولر | Solar Gear | place or area name |
+| کاکا باغچه گل | kaka Baghcha Gul | place or area name |
+| شهر غلغله | Shahr-i-Ghulghulah | place or area name |
+| کمپ جدید پوهنتون بامیان | bamyan University campe | place or area name |
+| رادیو بامیان | Radio Bamyan | place or area name |
+| پوهنتون بامیان | Bamyan University | place or area name |
+| شفاخانه سابق بامیان | Old Bamyan Hospital | place or area name |
+| لیسه نسوان سیدآباد | Sayed Abad Girls High School (Shuhada.Org) | place or area name |
+| بامیان | Bamian | place or area name |
+| نانوایی فرهاد | Farhad Bakery | place or area name |
+| لباس‌فروشی | Clothing Store | place or area name |
+| دفتر یوناما | UNAMA Office | place or area name |
+| بنیاد آغاخان | Agha Khan Foundation | place or area name |
+| مهمان‌خانه آغاخان | Agha Khan Guest House | place or area name |
+| شورای ولایتی بامیان | Bamyan Provincial Assembly | place or area name |
+| ریاست اطلاعات و فرهنگ | Dept of Culture and Information | place or area name |
+| مهمان‌خانه گرزندوی | Garzandoi Guest House | place or area name |
+| مهمان‌خانه ولایت | Governor's Guest House | place or area name |
+| کتابخانه امام حسن مجتبی | Imam Hassan Mujtaba Library | place or area name |
+| ریاست مهاجرین | Immigration Office | place or area name |
+| دره فولادی | Folady Valley | place or area name |
+| مهمان‌خانه کوه بابا | Koh-e-Baba Guest House | place or area name |
+| راه شهر غلغله | Way to Ghughula City | place or area name |
+| مستوفیت بامیان | Tax Office | place or area name |
+| هوتل بامیان | Government hotel | place or area name |
+| مهمان‌خانه شهر | City Guest House | place or area name |
+| تکت‌فروشی | Ticket office | place or area name |
+| سموچ‌های دره ککرک | Kakrak Valley caves including the niche of the standing Buddha | place or area name |
+| زیارت میر سید علی یخسوز | Mir Sayed Ali Yakhsoz Shrine | place or area name |
+| کتاب‌فروشی | Book Store | place or area name |
+| لباس و لوازم آرایش | Clothes and Cosmetics | place or area name |
+| میوه‌فروشی | fruit | place or area name |
+| ریاست معارف | Education Department | place or area name |
+| شاروالی بامیان | Municipality of Bamyan | place or area name |
+| ریاست سوادآموزی | literacy Department | place or area name |
+| مکتب بامیکا | Bamica High school | place or area name |
+| لیسه نسوان مرکز بامیان | Girls' High School | place or area name |
+| مرکز آموزشی آینده | Aayenda Learning Center | place or area name |
+| د افغانستان بانک | Afghanistan Bank | place or area name |
+| هوتل رویال | Bamyan Royal Hotel | place or area name |
+| افغان یونایتد بانک | Afghan united bank | place or area name |
+| هوتل نوربند قلعه | Noorband Qala | place or area name |
+| سموچ‌های قدیمی | Cave monastery 6 AD | place or area name |
+| مخابرات | Communications Office | place or area name |
+| سرک بازار بامیان | Bamyan Bazaar Road | road name |
+| خیابان بازار | Bazaar Street | road name |
+| خیابان فرودگاه | Airport Avenue | road name |
+| میدان شهدا | Shuhada Square | road name |
+| میدان قرآن کریم | Holy Quran Square | road name |
+| فرودگاه بامیان | Bamyan Airport | road name |
+| سرک سیدآباد | SayedAbad Street | road name |
+| سرک میدان هوایی | Airport Street | road name |
+| سرک همبستگی | Solidarity Street | road name |
+| سرک یوناما | UNAMA Street | road name |
+| چونی | Chawni | road name |
+| سرک بازار – کارته صلح | Bazaar to Kart-e-Sulh | road name |
+| سرک شیبر – بامیان – یکاولنگ | Shibar - Bamyan - Yakawlang Road | road name |
+
+### heritage
+
+Dari text on the information boards (src/world/heritage/site.ts), not yet read by a native speaker
+- جایگاه بودای بزرگ (صلصال) | place of the great Buddha (Salsal) | board, west niche
+- بلندی تندیس: حدود ۵۵ متر / حدود ۳۸ متر | height of the statue: about 55 m / 38 m | both niches
+- ساخته‌شده در سدهٔ ششم میلادی | made in the 6th century CE | both niches
+- ویران‌شده در سال ۱۳۷۹ خورشیدی | destroyed in the solar year 1379 (March 2001) | both niches
+- جایگاه بودای کوچک (شهمامه) | place of the small Buddha (Shahmama) | board, east niche
+- مغاره‌های بامیان | caves of Bamyan | board, walk-in caves
+- راهبان بودایی این مغاره‌ها را در سنگ کنده‌اند. | Buddhist monks cut these caves into the rock | same
+- لطفاً روی دیوارها ننویسید. | please do not write on the walls | same
+- پارچه‌های تندیس‌ها | pieces of the statues | board, shelter
+- هر پارچه شماره دارد. لطفاً دست نزنید. | every piece has a number; please do not touch | same
+- شهر غلغله | Shahr-e Gholghola | board, start of the path
+- ویران‌شده در سال ۱۲۲۱ میلادی | destroyed in 1221 CE | same
+- راه با سنگ‌های سفید نشانی شده است. | the path is marked with white stones | same
+
+### places
+
+New Dari sign texts (text | meaning | where)
+- پذیرش مسافران | passenger check-in | airport hall, over the desks
+- ثبت نام مریضان | patient registration | old hospital, waiting hall
+- شورای ولایتی بامیان | Bamyan provincial council | council building
+- مهمان‌خانه ولایت | provincial (governor's) guest house | guest house on the plateau
+- نوی کابل بانک | New Kabul Bank | bank in the bazaar
+- مرکز فرهنگی بامیان | Bamyan Cultural Centre | sign on the plateau
+- پولیس | police | police station south
+- چوک میر سید هاشم آقا | Mir Sayed Hashem Aqa Square | square in the west
+- ایستگاه بس | bus station | bus station
+Already in the game and used again: میدان هوایی بامیان, شفاخانه بامیان, پوهنتون بامیان and the other names in sites.ts
+- هتل شاهی بامیان | Bamyan Royal Hotel, as on its own website | Royal Hotel (was هوتل رویال)
+- مؤسسه تحصیلات عالی خصوصی بامیکا | Bamica private institute of higher education | Bamica (was مکتب بامیکا)
+- شفاخانه بیست بستر مهدی | Mahdi 20-bed hospital | Mahdi hospital
+- هوتل بام بامیان | Roof of Bamyan Hotel | hotel on the plateau
+
+### play
+
+Map and guide book (src/ui/places.ts), my own wording, not found on the open map:
+سموچ‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; خط رانوی = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
+Things to do (journal titles):
+رهنمای مهمانان = guide of the guests; سفال‌های کهنه = old pottery; توشله‌بازی = marble game; قالین‌بافی = carpet weaving; دیوار پخسه = mud wall; پنچری = puncture; رساندن بسته‌ها = delivering parcels
+Small things: بمبه آب = hand pump; دوربین = viewer; کیست؟ = who is it? (behind a door)
+Speech: خسته نباشی. = may you not be tired (builder); سلام، زنده باشی. = hello, live long (visitor)
+Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخابرات = communications office (both from build, map names)
+
+### vehicles
+
+- سفر بخیر : "good journey" : tailgates of the painted truck, cargo three-wheeler and farm trailer
+- کابل — بامیان : "Kabul — Bamyan" : route board over the minibus windscreen
+- بامیان / BMN 07352 : "Bamyan" and an invented number : number plates on the new vehicles

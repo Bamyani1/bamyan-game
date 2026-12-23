@@ -35,6 +35,12 @@ export class Physics {
   }
   /** Static collider that exists only while the focus is within about 110 m. Use for the thousands of buildings, walls, trees. */
   stream(x: number, z: number, r: number, make: () => RAPIER.ColliderDesc) { const k = `${Math.floor(x / 64)},${Math.floor(z / 64)}`; let a = this.cells.get(k); if (!a) this.cells.set(k, (a = [])); a.push({ make, x, z, r, col: null }); }
+  /** Does a shape touch a streamed solid thing, also one that is far from the player and has no collider yet? */
+  planned(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: RAPIER.Shape, r: number, mask: number) {
+    const cx = Math.floor(p.x / 64), cz = Math.floor(p.z / 64);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of this.cells.get(`${cx + i},${cz + j}`) ?? []) { if (Math.hypot(s.x - p.x, s.z - p.z) > r + s.r) continue; const d = s.make(); if ((d.collisionGroups >>> 16) & mask && d.shape.intersectsShape(d.translation, d.rotation, shape, p, q)) return true; }
+    return false;
+  }
   private restream(x: number, z: number) {
     if (Math.hypot(x - this.lx, z - this.lz) < 12) return; this.lx = x; this.lz = z;
     for (const s of this.live) if (Math.hypot(s.x - x, s.z - z) > 135 + s.r) { this.world.removeCollider(s.col!, false); s.col = null; this.live.delete(s); }

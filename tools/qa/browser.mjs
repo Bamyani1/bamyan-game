@@ -1,15 +1,17 @@
-// Shared by every QA script: at most 3 browsers and 3 heavy jobs on this machine at a time, first come first served.
-import { chromium } from 'playwright-core'; import { homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path';
-const ROOT = '/private/tmp/claude-501/s/074594854802/scratchpad/locks'; const SLOTS = { browser: 3, heavy: 3 };
+// Shared by every QA script: at most 3 browsers and 2 heavy jobs on this machine at a time, first come first served.
+import { chromium } from 'playwright-core'; import { homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
+const ROOT = '/private/tmp/claude-501/s/074594854802/scratchpad/locks'; const SLOTS = { browser: 3, heavy: 2 };
 // Quiet time for speed measurements: locks/quiet holds the end time in ms. Others wait; the measuring script runs with QUIET_OK=1 and goes ahead of the queue.
 const quiet = () => { if (process.env.QUIET_OK) return false; try { return +fs.readFileSync(ROOT + '/quiet', 'utf8') > Date.now(); } catch { return false; } };
+// Memory guard: macOS says 1 = fine, 2 = tight, 4 = critical. When tight, nothing new starts while another job of ours runs.
+const tight = () => { try { return +execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'], { stdio: ['ignore', 'pipe', 'ignore'] }) > 1 && fs.readdirSync(ROOT).some((f) => /^(browser|heavy)\d$/.test(f)); } catch { return false; } };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-export async function slot(kind = 'browser', maxWaitMs = 420000) {
+export async function slot(kind = 'browser', maxWaitMs = 1800000) {
   fs.mkdirSync(ROOT + '/wait', { recursive: true }); let t0 = Date.now(); let told = false; const mine = `${kind}-${t0}-${process.pid}`, tk = path.join(ROOT, 'wait', mine); fs.writeFileSync(tk, ''); const leave = () => { try { fs.unlinkSync(tk); } catch {} }; process.on('exit', leave);
   const turn = () => { const q = fs.readdirSync(ROOT + '/wait').filter((f) => f.startsWith(kind + '-') && (alive(+f.split('-')[2]) || (fs.rmSync(path.join(ROOT, 'wait', f), { force: true }), false))).sort(); return q.indexOf(mine) < SLOTS[kind]; };
   for (;;) {
     if (quiet()) { if (!told) { console.log('waiting: quiet time for speed measurements'); told = true; } await new Promise((r) => setTimeout(r, 1000)); t0 += 1000; continue; }
-    if (process.env.QUIET_OK || turn()) for (let i = 0; i < SLOTS[kind]; i++) { const f = path.join(ROOT, `${kind}${i}`);
+    if (process.env.QUIET_OK || (turn() && !tight())) for (let i = 0; i < SLOTS[kind]; i++) { const f = path.join(ROOT, `${kind}${i}`);
       try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); leave(); const free = () => { try { if (fs.readFileSync(f, 'utf8') === String(process.pid)) fs.unlinkSync(f); } catch {} }; process.on('exit', free); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { free(); process.exit(1); }); return free; }
       catch { try { const pid = +fs.readFileSync(f, 'utf8'); if (pid && !alive(pid)) fs.unlinkSync(f); } catch {} } }
     if (Date.now() - t0 > maxWaitMs) throw new Error(`no free ${kind} slot after ${maxWaitMs / 1000} s`); if (!told) { console.log(`waiting for a free ${kind} slot`); told = true; } await new Promise((r) => setTimeout(r, 500 + Math.random() * 500));

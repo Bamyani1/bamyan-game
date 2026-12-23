@@ -24,7 +24,7 @@ export class Sit extends Pause {
   info: Info = { id: 'sit', title: 'Sit down', dari: '', icon: 'seat', note: 'Z sits down anywhere.' };
   constructor(L: Life) { super(L); this.root = new THREE.Group(); }
   find(): Spot { const p = this.g.player.position; return { x: p.x, y: p.y, z: p.z, yaw: (this.g.player as unknown as { yaw: number }).yaw }; }
-  label() { return 'Sit'; } build() {}
+  label() { return 'Sit'; } build(_root: THREE.Group): void | Promise<void> {}
   tick(dt: number) { const busy = this.flow(); if (!busy) { this.L.rest(dt * 0.35); this.g.player.heal(dt * 2); if (this.g.input.pressed('KeyE')) this.pass(1, 20); } this.L.ui.panel({ title: 'Resting', note: `${hour(this.g.sky.time)}, energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : ['E', 'Rest for an hour'], keys: [['X', 'Get up']] }); }
 }
 /** A mattress for the night. */

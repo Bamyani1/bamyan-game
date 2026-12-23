@@ -12,17 +12,26 @@ export class Knob {
   to(v: number, tc = 0.05) { if (!Number.isFinite(v) || Math.abs(v - this.last) < 0.0008 * (1 + Math.abs(this.last))) return; this.last = v; this.p.setTargetAtTime(v, this.c.currentTime, tc); }
 }
 
-interface Channel { gain: GainNode; pan: PannerNode | null; src: AudioBufferSourceNode | null; prio: number; end: number; bus: GainNode }
-const CAP = 40, SPATIAL = 18, FLAT = 7;
+interface Channel { gain: GainNode; air: BiquadFilterNode | null; airK: number; pan: PannerNode | null; src: AudioBufferSourceNode | null; prio: number; end: number; bus: GainNode }
+export const CAP = 40; const SPATIAL = 18, FLAT = 7, OPEN = 18000;
+/** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
+const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
+/** Loud enough to come back off the great cliff. */
+const LOUD = /^(crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
+interface Placed { p: PannerNode; lp: BiquadFilterNode; k: Knob; ref: number }
 
 export class Mixer {
   ctx: AudioContext; out: GainNode; world: GainNode; bus: Record<Bus | 'music', GainNode>; ambTone: BiquadFilterNode; reverbIn: GainNode; meter: AnalyserNode;
   /** Sources sounding now. */ live = 0;
   private clips = new Map<string, Clip>(); private raw = new Map<string, ArrayBuffer>(); private index: Record<string, Meta> = {}; private base: string; private missing = new Set<string>();
-  private ch: Channel[] = []; private flat: Channel[] = []; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
-  private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; tone: Knob };
+  private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
+  private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; room: Knob; tone: Knob };
   private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false;
   lx = 0; ly = 0; lz = 0;
+  /** Set by the game side: is there a wall or hill between the ear and this point; where does the cliff throw a loud sound back from. */
+  occluded: ((x: number, y: number, z: number) => boolean) | null = null;
+  echo: ((x: number, y: number, z: number) => { x: number; y: number; z: number; delay: number; gain: number; path: number } | null) | null = null;
+  /** The last few one-shots and their level, for tests. */ heard: [string, number][] = [];
 
   constructor(base: string) {
     this.base = base; const c = (this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 44100 })); const G = (to: AudioNode, v = 1) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
@@ -33,9 +42,10 @@ export class Mixer {
     this.out = G(lim, 0.0001); this.world = G(this.out); this.ambTone = c.createBiquadFilter(); this.ambTone.type = 'lowpass'; this.ambTone.frequency.value = 18000; this.ambTone.Q.value = 0.3; this.ambTone.connect(this.world);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), ui: G(this.out) };
     this.reverbIn = G(this.world, 0); this.reverbIn.disconnect(); this.reverbIn.gain.value = 1; const cave = c.createConvolver(), niche = c.createConvolver(); cave.buffer = this.ir(1.3, 1.0, 1700, 0.004, [0.011, 0.019, 0.031]); niche.buffer = this.ir(2.4, 1.9, 3200, 0.03, [0.06, 0.11, 0.17]);
+    const room = c.createConvolver(); room.buffer = this.ir(0.6, 0.38, 2300, 0.004, [0.007, 0.012, 0.018]); const rg = G(this.world, 0); this.reverbIn.connect(room); room.connect(rg);
     const cg = G(this.world, 0), ng = G(this.world, 0); this.reverbIn.connect(cave); this.reverbIn.connect(niche); cave.connect(cg); niche.connect(ng); this.bus.sfx.connect(this.reverbIn);
-    const K = (n: GainNode, v: number) => new Knob(c, n.gain, v); this.k = { master: K(this.out, 0), pause: K(this.world, 1), music: K(this.bus.music, 0.6), sfx: K(this.bus.sfx, 0.9), amb: K(this.bus.amb, 0.9), ui: K(this.bus.ui, 0.9), cave: K(cg, 0), niche: K(ng, 0), tone: new Knob(c, this.ambTone.frequency, 18000) };
-    for (let i = 0; i < SPATIAL + FLAT; i++) { const g = c.createGain(); let p: PannerNode | null = null; if (i < SPATIAL) { p = this.panner(4); g.connect(p); p.connect(this.bus.sfx); } else g.connect(this.bus.sfx); (p ? this.ch : this.flat).push({ gain: g, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx }); }
+    const K = (n: GainNode, v: number) => new Knob(c, n.gain, v); this.k = { master: K(this.out, 0), pause: K(this.world, 1), music: K(this.bus.music, 0.6), sfx: K(this.bus.sfx, 0.9), amb: K(this.bus.amb, 0.9), ui: K(this.bus.ui, 0.9), cave: K(cg, 0), niche: K(ng, 0), room: K(rg, 0), tone: new Knob(c, this.ambTone.frequency, 18000) };
+    for (let i = 0; i < SPATIAL + FLAT; i++) { const g = c.createGain(); let p: PannerNode | null = null, air: BiquadFilterNode | null = null; if (i < SPATIAL) { p = this.panner(4); air = this.lowpass(); g.connect(air); air.connect(p); p.connect(this.bus.sfx); } else g.connect(this.bus.sfx); (p ? this.ch : this.flat).push({ gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx }); }
     this.mix();
   }
   /** Noise tail with a few early reflections. */
@@ -44,11 +54,13 @@ export class Mixer {
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let y = 0; for (let i = Math.floor(pre * r); i < n; i++) { y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.pow(10, (-3 * i) / (t60 * r)); } early.forEach((e, k) => { d[Math.floor((e + ch * 0.0013) * r)] += 0.5 / (k + 1); }); }
     return b;
   }
+  private lowpass() { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = OPEN; f.Q.value = 0.3; return f; }
   panner(ref: number) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.15; return p; }
 
   // ---- files ----
   async start() { try { const r = await fetch(this.base + 'manifest.json'); if (r.ok) this.index = (await r.json()) as Record<string, Meta>; } catch { /* no manifest: stay silent */ } }
   has(name: string) { return name in this.index; }
+  failed(name: string) { return this.missing.has(name); }
   meta(name: string) { return this.index[name]; }
   clip(name: string) { return this.clips.get(name); }
   private async bytes(name: string) { let b = this.raw.get(name); if (!b) { const r = await fetch(`${this.base}${name}.m4a`); if (!r.ok) throw new Error(String(r.status)); b = await r.arrayBuffer(); } return b; }
@@ -70,8 +82,8 @@ export class Mixer {
   duck(on: boolean) { this.ducked = on; this.mix(); }
   private mix() { const v = this.vol, d = this.ducked, q = (x: number) => x * x; this.k.master.to(q(v.master) * 2.1, 0.05); this.k.music.to(q(v.music) * 1.7 * (d ? 0.42 : 1), 0.18); this.k.sfx.to(q(v.sfx) * (d ? 0.6 : 1), 0.18); this.k.amb.to(q(v.sfx) * (d ? 0.5 : 1), 0.18); this.k.ui.to(q(v.sfx) * 0.42, 0.05); }
   pause(on: boolean) { this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2); }
-  /** cave, niche: 0..1 reverb; indoor muffles the outside. */
-  space(cave: number, niche: number, indoor: number) { this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
+  /** cave, niche, room: 0..1 reverb; indoor muffles the outside. */
+  space(cave: number, niche: number, indoor: number, room = 0) { this.k.room.to(room * 0.5, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
   resume() { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
 
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
@@ -85,28 +97,36 @@ export class Mixer {
 
   play(name0: string, o?: SoundOpts) { const p = o?.pos; this.shot(name0, o?.vol ?? 1, o?.rate ?? 1, !!p, p?.x ?? 0, p?.y ?? 0, p?.z ?? 0, o?.ref); }
   /** One-shot. Returns false if it was skipped (not loaded, too far, no free voice). */
-  shot(name0: string, vol: number, rate: number, spatial: boolean, x = 0, y = 0, z = 0, ref?: number, delay = 0): boolean {
-    const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], c = this.clips.get(S?.file ?? name); if (!c || this.ctx.state !== 'running' || vol <= 0.002) return false;
-    const now = this.ctx.currentTime, prev = this.lastAt.get(name) ?? -1; if (now + delay - prev < (S?.bus === 'ui' ? 0.06 : 0.012)) return false;
-    const r = ref ?? (S?.ref || 4), prio = S?.prio ?? 4; if (spatial && this.dist(x, y, z) > r * 45) return false;
+  shot(name0: string, vol: number, rate: number, spatial: boolean, x = 0, y = 0, z = 0, ref?: number, delay = 0, cut = 0): boolean {
+    const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], c = this.clips.get(S?.file ?? name); if (!c) { this.want(S?.file ?? name); return false; } if (this.ctx.state !== 'running' || vol <= 0.002) return false;
+    const now = this.ctx.currentTime, prev = this.lastAt.get(name) ?? -1; if (!this.echoing && Math.abs(now + delay - prev) < (S?.bus === 'ui' ? 0.06 : 0.012)) return false;
+    const r = ref ?? (S?.ref || 4), prio = S?.prio ?? 4; const d0 = spatial ? this.dist(x, y, z) : 0; if (d0 > r * 45) return false;
     const list = spatial ? this.ch : this.flat; let h: Channel | null = null, worst: Channel | null = null;
     for (const q of list) { if (!q.src || q.end <= now) { h = q; break; } if (!worst || q.prio < worst.prio || (q.prio === worst.prio && q.end < worst.end)) worst = q; }
     if (!h || this.live >= CAP) { if (!worst) for (const q of list) if (q.src && q.end > now && (!worst || q.prio < worst.prio)) worst = q; if (!worst || worst.prio > prio) return false; h = worst; }
     let t = now + delay; if (h.src && h.end > now) { h.gain.gain.cancelScheduledValues(now); h.gain.gain.setTargetAtTime(0, now, 0.003); h.src.stop(now + 0.02); t = Math.max(t, now + 0.021); }
-    let k = 0; if (c.at.length > 1) { k = Math.floor(Math.random() * c.at.length); if (k === this.lastTake.get(name)) k = (k + 1) % c.at.length; this.lastTake.set(name, k); }
+    let k = 0; if (c.at.length > 1) { if (this.echoing) k = this.lastTake.get(name) ?? 0; else { k = Math.floor(Math.random() * c.at.length); if (k === this.lastTake.get(name)) k = (k + 1) % c.at.length; this.lastTake.set(name, k); } }
     const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)), s = this.source(c, false, pr), d = c.dur / pr, bus = this.bus[S?.bus ?? 'sfx'];
     if (h.pan) { h.pan.refDistance = r; this.place(h.pan, x, y, z); } if (h.bus !== bus) { const n = h.pan ?? h.gain; n.disconnect(); n.connect(bus); h.bus = bus; }
-    h.gain.gain.setValueAtTime(vol * (S?.vol ?? 1), t); s.connect(h.gain); s.start(t, c.at[k] ?? 0, c.dur); h.src = s; h.prio = prio; h.end = t + d; this.lastAt.set(name, now + delay); return true;
+    const wall = !this.echoing && d0 > 7 && d0 < 90 && (this.occluded?.(x, y, z) ?? false); if (h.air) { h.airK = cut || (wall ? 700 : airCut(d0, r)); h.air.frequency.cancelScheduledValues(now); h.air.frequency.setValueAtTime(h.airK, t); }
+    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1); h.gain.gain.setValueAtTime(level, t); s.connect(h.gain); s.start(t, c.at[k] ?? 0, c.dur); h.src = s; h.prio = prio; h.end = t + d; this.heard.push([name, +(level * Math.min(1, r / Math.max(r, d0))).toFixed(3)]); if (this.heard.length > 60) this.heard.shift();
+    if (this.echoing) return true; this.lastAt.set(name, now + delay);
+    if (spatial && !delay && LOUD.test(name)) { const e = this.echo?.(x, y, z); if (e) { this.echoing = true; this.shot(name, vol * e.gain, rate, true, e.x, e.y, e.z, this.dist(e.x, e.y, e.z) + 1, e.delay, airCut(e.path, r)); this.echoing = false; } }
+    return true;
   }
+  /** Fetches a sound the first time something asks for it: that first call stays silent. */
+  want(file: string) { if (!this.has(file) || this.missing.has(file) || this.loading.has(file)) return; this.loading.add(file); void this.load(file).finally(() => this.loading.delete(file)); }
+  /** A few times a second: one placed loop gets the dulling its distance and the walls ask for. */
+  dull() { const n = this.placed.length; for (let i = 0; i < Math.min(3, n); i++) { const q = this.placed[(this.turn = (this.turn + 1) % n)], pos = q.p; const x = pos.positionX?.value ?? 0, y = pos.positionY?.value ?? 0, z = pos.positionZ?.value ?? 0, d = this.dist(x, y, z); q.k.to(d > 7 && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2); } }
 
   /** Endless loop with its own nodes. Starts as soon as the file is there. */
   loop(name0: string, o?: SoundOpts): LoopHandle {
-    const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], base = S?.vol ?? 1; const g = this.ctx.createGain(); g.gain.value = 0; let p: PannerNode | null = null; const bus = this.bus[S?.bus ?? 'sfx']; if (o?.pos) { p = this.panner(o.ref ?? (S?.ref || 4)); g.connect(p); p.connect(bus); this.place(p, o.pos.x, o.pos.y, o.pos.z); } else g.connect(bus);
+    const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], base = S?.vol ?? 1; const g = this.ctx.createGain(); g.gain.value = 0; let p: PannerNode | null = null, q0: Placed | null = null; const bus = this.bus[S?.bus ?? 'sfx']; if (o?.pos) { const ref = o.ref ?? (S?.ref || 4), lp = this.lowpass(); p = this.panner(ref); g.connect(lp); lp.connect(p); p.connect(bus); this.place(p, o.pos.x, o.pos.y, o.pos.z); lp.frequency.value = airCut(this.dist(o.pos.x, o.pos.y, o.pos.z), ref); this.placed.push((q0 = { p, lp, ref, k: new Knob(this.ctx, lp.frequency, lp.frequency.value) })); } else g.connect(bus);
     let vol = o?.vol ?? 1, rate = o?.rate ?? 1, dead = false, src: AudioBufferSourceNode | null = null; const gk = new Knob(this.ctx, g.gain, 0); let rk: Knob | null = null;
     void this.load(S?.file ?? name).then((c) => { if (!c || dead) return; src = this.source(c, true, rate); if (!c.meta.loop) src.loopEnd = c.buf.duration; rk = new Knob(this.ctx, src.playbackRate, rate); src.connect(g); src.start(0, c.from + Math.random() * c.len * 0.9); gk.to(vol * base, 0.05); });
     return {
       set: (q) => { if (dead) return; if (q.vol !== undefined) { vol = q.vol; if (src) gk.to(vol * base, 0.06); } if (q.rate !== undefined) { rate = q.rate; rk?.to(rate, 0.06); } if (q.pos && p) this.place(p, q.pos.x, q.pos.y, q.pos.z); },
-      stop: (f = 0.2) => { if (dead) return; dead = true; gk.to(0, Math.max(0.01, f / 4)); src?.stop(this.ctx.currentTime + f + 0.1); setTimeout(() => { g.disconnect(); p?.disconnect(); }, (f + 0.3) * 1000); },
+      stop: (f = 0.2) => { if (dead) return; dead = true; gk.to(0, Math.max(0.01, f / 4)); src?.stop(this.ctx.currentTime + f + 0.1); if (q0) { const i = this.placed.indexOf(q0); if (i >= 0) this.placed.splice(i, 1); } setTimeout(() => { g.disconnect(); q0?.lp.disconnect(); p?.disconnect(); }, (f + 0.3) * 1000); },
     };
   }
 }

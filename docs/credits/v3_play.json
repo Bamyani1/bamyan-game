@@ -1,0 +1,16 @@
+{
+ "retrieved": "2026-12-23",
+ "recorded": [],
+ "own": [
+  "new activities, small things, map icons: models and textures made in code (src/game/life/craft.ts, town.ts, small.ts, src/ui/mapdraw.ts)",
+  "guide book texts: own wording, facts from: https://adventuresoflilnicki.com/bamyan-travel-guide/; https://agustinuswibowo.com/?p=3055; https://alive-in.org/blacksmithing-an-ancient-profession-still-alive-in-afghanistan-one-day-in-afghanistan; https://alive-in.org/namad-bafi-a-handicraft-for-the-mountains-one-day-in-afghanistan; https://amu.tv/?p=17985; https://artsandculture.google.com/story/fAXBUyulvJH3Kw; https://bamyanroyalhotel.com/; https://bayatfoundation.org/?p=572; https://en.unesco.org/silkroad/silk-road-themes/world-heritage-sites/archaeological-remains-bamiyan-valley; https://en.wikipedia.org/wiki/Afghan_afghani; https://en.wikipedia.org/wiki/Bamyan_River; https://en.wikipedia.org/wiki/Bamyan_University; https://en.wikipedia.org/wiki/Buddhas_of_Bamiyan; https://en.wikipedia.org/wiki/Hazara_clothing; https://en.wikipedia.org/wiki/Kabul_Bank; https://en.wikipedia.org/wiki/Koh-i-Baba; https://en.wikipedia.org/wiki/Luqman; https://en.wikipedia.org/wiki/Shahr-e_Gholghola; https://en.wikivoyage.org/wiki/Bamiyan; https://globalvoices.org/2015/12/04/saber-hussains-pedal-powered-library-a-story-of-hope-from-afghanistan/; https://journals.ub.uni-heidelberg.de/index.php/monsites/article/view/; https://ourairports.com/airports/OABN/runways.html; https://pajhwok.com/2024/09/14/bamyan-women-entrepreneurs-seek-market-for-their-products/; https://qcat.wocat.net/en/summary/4344/?as=html; https://sailingstonetravel.com/bamyan-buddhas-shahr-e-gholghola/; https://shuhada.org.af/about/; https://studyabroad.state.gov/node/2899; https://the.akdn/en/resources-media/whats-new/news-release/new-hospital-facility-brings-world-class-healthcare-afghanistans-bamyan-province; https://visit-bamyan.com/cafes_restaurants; https://visit-bamyan.com/city-of-screams-gholghola/; https://whc.unesco.org/en/list/208/; https://wocat.net/en/database/technologies/1603/pdf/; https://www.afghancultureunveiled.com/humaira-ghilzai/afghancooking/2013/10/tea-and-hospitality-in-afghanistan.html; https://www.afghanistan-analysts.org/en/reports/economy-development-environment/power-to-the-people-3-perspectives-from-bamyan/; https://www.akfc.ca/news/bamyan-provincial-hospital-receives-prestigious-architectural-award/; https://www.freshplaza.com/north-america/article/9336068/chapa-namak-a-niche-afghan-product-finds-a-global-following; https://www.iranicaonline.org/articles/kakrak-site; https://www.jica.go.jp/oda/project/1161430/index.html; https://www.lonelyplanet.com/points-of-interest/buddha-niches/485186; https://www.openstreetmap.org; https://www.openstreetmap.org/node/1472171941; https://www.openstreetmap.org/way/827886374; https://www.smithsonianmag.com/travel/a-short-walk-in-the-afghan-countryside-76451430/; https://www.thenewhumanitarian.org/report/84876/afghanistan-uphill-struggle-potato-farmers-bamyan-province; https://www.worldbank.org/en/news/feature/2016/05/17/horticulture-provides-alternative-livelihood-to-farmers-in-bamyan-province"
+ ],
+ "data": [
+  {
+   "title": "Town map, place names and positions",
+   "author": "OpenStreetMap contributors",
+   "licence": "ODbL 1.0",
+   "source": "https://www.openstreetmap.org/copyright"
+  }
+ ]
+}

@@ -5,7 +5,9 @@ import type { RoomSpot } from './caves';
 /** BACK: how deep the end walls run into the rock. EXT: reach past the surveyed ends. CR: corner radius. */
 const BACK = 50, EXT = 7, CR = 12, SIDE = BACK - 4;
 export interface Layout { data: PathData; rooms: RoomSpot[]; L: number; /** Point at s metres along the surveyed line, d metres into the rock. */ E: (s: number, d: number) => [number, number] }
-export const SEATED = [0.36, 0.52, 0.73];
+export const SEATED = [0.5, 0.72, 0.86];
+/** Fans of fallen earth against the wall: metres from the big (0) or small (1) niche, half width, height. The first is the large one east of the big niche. */
+const FANS: [number, number, number, number][] = [[0, 92, 50, 27], [0, 215, 34, 14], [0, 335, 60, 19], [0, 520, 48, 15], [1, -86, 34, 10], [1, 74, 44, 13], [0, -104, 30, 9]];
 
 export function layout(w: World): Layout {
   const c = w.j.cliff, n = c.foot.length, s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + Math.hypot(c.pts[i * 2] - c.pts[i * 2 - 2], c.pts[i * 2 + 1] - c.pts[i * 2 - 1])); const L = s[n - 1];
@@ -28,13 +30,13 @@ export function layout(w: World): Layout {
   for (let i = 0; i < N; i++) {
     const we = i < SIDE, ea = i > N - 1 - SIDE, end = Math.min(i, N - 1 - i); let y = w.heightAt(...p.at(i, -BACK));
     if (we || ea) y = lerp(w.heightAt(...p.at(we ? 0 : N - 1)) + 0.1, w.heightAt(...p.at(we ? SIDE : N - 1 - SIDE, -BACK)), smooth(0, 1, end / SIDE));
-    const gully = (smooth(0.35, 0.9, n3(i / 11, 2, 1)) * 7.5 + n3(i / 4.5, 5, 1) * 3) * Math.min(1, (end / SIDE) * 0.9); const run = i < N / 2 ? 50 : 30, worn = end < SIDE - 6 ? 1 : smooth(SIDE - 6, SIDE + run, end + (n3(i / 5, 9, 3) - 0.5) * 9 * smooth(0, 12, end - SIDE + 6) * smooth(0, 10, SIDE + run - end)); // both ends wear down into the slope
+    const gully = (smooth(0.35, 0.9, n3(i / 11, 2, 1)) * 4.2 + n3(i / 4.5, 5, 1) * 1.3) * Math.min(1, (end / SIDE) * 0.9); const run = i < N / 2 ? 50 : 30, worn = end < SIDE - 6 ? 1 : smooth(SIDE - 6, SIDE + run, end + (n3(i / 5, 9, 3) - 0.5) * 9 * smooth(0, 12, end - SIDE + 6) * smooth(0, 10, SIDE + run - end)); // both ends wear down into the slope
     d.H[i] = Math.max(0.3, (y - gully - d.foot[i]) * worn);
   }
   // walk-in rooms: where the ground in front is level with the floor behind the face
   const cand: { u: number; y: number; s: number }[] = [];
   for (let u = SIDE + 16; u < N - SIDE - 16; u += 2) {
-    const b = Math.abs(u - d.ub), q = Math.abs(u - d.us); if (b < 38 || q < 22 || p.a('H', u) < 24) continue; const y = w.heightAt(...p.at(u, -3)); let sc = 0.006 * Math.min(b, q);
+    const b = Math.abs(u - d.ub), q = Math.abs(u - d.us); if (b < 38 || q < 22 || FANS.some((f) => f[3] > 12 && Math.abs(u - (f[0] ? d.us : d.ub) - f[1]) < f[2] * 0.8) || p.a('H', u) < 24) continue; const y = w.heightAt(...p.at(u, -3)); let sc = 0.006 * Math.min(b, q);
     for (const o of [2, 5, 8, 12, 18]) for (const k of [-2, 0, 2]) sc += Math.max(0, Math.abs(w.heightAt(...p.at(u + k, o)) - y) - 0.25) * (o < 9 ? 1.5 : 0.7); for (const o of [-1.5, -5]) sc += Math.abs(w.heightAt(...p.at(u, o)) - y) * 4; cand.push({ u, y, s: sc });
   }
   cand.sort((a, b) => a.s - b.s); const rooms: RoomSpot[] = []; for (const k of cand) if (rooms.length < 10 && rooms.every((r) => Math.abs(r.u - k.u) > 13)) rooms.push(k);
@@ -43,6 +45,10 @@ export function layout(w: World): Layout {
     for (const r of rooms) { const e = Math.abs(i - r.u); k = Math.min(k, smooth(3.5, 9, e)); cm = Math.max(cm, (1 - smooth(4, 12, e)) * 0.8); } for (const f of SEATED) cm = Math.max(cm, (1 - smooth(6, 20, Math.abs(i - lerp(d.ub, d.us, f)))) * 0.85);
     d.talus[i] = (2.2 + 6.5 * n3(i / 38, 7, 7)) * k * smooth(23, 40, b) * smooth(13, 24, q) * smooth(0, 30, Math.min(i, N - 1 - i)); d.calm[i] = cm;
   }
+  // the great fans, only as high as the ground in front can carry them
+  const fan = A(); for (let i = 0; i < N; i++) { for (const f of FANS) { const e = Math.abs(i + (n3(i / 9, 4, 6) - 0.5) * 9 - (f[0] ? d.us : d.ub) - f[1]) / f[2]; if (e < 1) fan[i] = Math.max(fan[i], f[3] * Math.pow(1 - e, 0.8) * (0.9 + 0.2 * n3(i / 14, 2, 8))); }
+    for (const r of rooms) fan[i] *= smooth(8, 26, Math.abs(i - r.u)); for (const f of SEATED) fan[i] *= smooth(7, 20, Math.abs(i - lerp(d.ub, d.us, f))); while (fan[i] > 0.5 && w.heightAt(...p.at(i, (fan[i] + 4.2) * 1.35)) < d.foot[i] - 3.4) fan[i] -= 0.5; }
+  for (let q = 0; q < 40; q++) { let a = fan[0]; for (let i = 1; i < N - 1; i++) { const b = fan[i]; fan[i] = Math.min(b + 0.3, (a + b * 2 + fan[i + 1]) / 4); a = b; } } for (let i = 0; i < N; i++) d.talus[i] = Math.max(d.talus[i], fan[i]);
   return { data: d, rooms, L, E };
 }
 /** Frame of a niche. Floor level clears the ground inside. */

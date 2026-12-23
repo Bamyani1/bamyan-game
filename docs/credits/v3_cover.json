@@ -1,0 +1,4 @@
+[
+ { "title": "Global canopy height map at 1 m (position and height of the trees)", "author": "Meta and World Resources Institute", "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/123102022.tif", "licence": "CC BY 4.0" },
+ { "title": "Sentinel-2 L2A scenes of 2019 and 2020, tile 42SUD (fields, crops, ground colour)", "author": "contains modified Copernicus Sentinel data 2019-2020, ESA", "url": "https://earth-search.aws.element84.com/v1", "licence": "Copernicus Sentinel data terms, free use with credit" }
+]

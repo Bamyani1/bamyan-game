@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GOODS } from './goods';
 import { V } from './hands';
 /** Small shared models made in code: bread, bolani, fruit, coins, dough. */
@@ -51,6 +52,11 @@ export const rugMat = once(() => { const t = canvasTex(512, 256, (x) => {
   x.clearRect(0, 0, 22, 256); x.clearRect(490, 0, 22, 256); x.fillStyle = '#cbb88e'; for (let j = 2; j < 256; j += 8) { const l = 17 + 5 * Math.sin(j * 3.1); x.fillRect(22 - l, j, l, 4); x.fillRect(490, j, l, 4); } }); return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.8, roughness: 1, side: THREE.DoubleSide, alphaTest: 0.5 }); });
 /** Loading deck of rough planks in one draw call; `w` along x, `d` along z. */
 export function planks(w: number, d: number) { const n = Math.round(w / 0.17), t = canvasTex(64, 256, (x) => { x.fillStyle = '#8d7355'; x.fillRect(0, 0, 64, 256); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${i % 3 ? '50,34,20' : '190,165,130'},${0.08 + 0.14 * Math.abs(Math.sin(i * 5.3))})`; x.fillRect((i * 23.7) % 64, 0, 1 + (i % 3), 256); } x.fillStyle = '#2b241d'; for (const y of [22, 128, 234]) for (const a of [18, 46]) x.fillRect(a, y, 3, 3); }); const m = new THREE.InstancedMesh(box(1, 1, 1), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }), n + 3), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < n + 3; i++) { const b = i - n; o.rotation.set(0, b < 0 ? Math.sin(i * 7.1) * 0.012 : 0, 0); if (b < 0) { o.position.set(-w / 2 + (i + 0.5) * (w / n), 0.082 + Math.sin(i * 3.7) * 0.003, Math.sin(i * 5.9) * 0.025); o.scale.set(w / n - 0.014, 0.026, d); } else { o.position.set(0, 0.034, (b - 1) * (d / 2 - 0.12)); o.scale.set(w - 0.06, 0.068, 0.09); } o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setScalar(0.72 + 0.28 * Math.abs(Math.sin(i * 11.3)))); } m.castShadow = m.receiveShadow = true; return m; }
+/** Joins the still parts of a place that share a material, to save draw calls. `keep` stays as it is. */
+export function fuse(root: THREE.Object3D, ...keep: (THREE.Object3D | null | undefined)[]) {
+  const by = new Map<string, THREE.Mesh[]>(); for (const o of root.children) { const m = o as THREE.Mesh; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || m.children.length || keep.includes(m) || !m.visible || !m.geometry.index) continue; const k = `${(m.material as THREE.Material).uuid},${m.castShadow},${Object.keys(m.geometry.attributes).sort()}`; by.set(k, [...(by.get(k) ?? []), m]); }
+  for (const l of by.values()) { if (l.length < 2) continue; const g = mergeGeometries(l.map((m) => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); })); if (!g) continue; const o = new THREE.Mesh(g, l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = l[0].receiveShadow; for (const m of l) m.removeFromParent(); root.add(o); }
+}
 export const box = (a: number, b: number, c: number) => new THREE.BoxGeometry(a, b, c);
 export const rod = (r: number, l: number, seg = 10) => new THREE.CylinderGeometry(r, r, l, seg);
 export const lathe = (pts: number[][], seg = 32) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), seg);

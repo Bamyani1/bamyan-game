@@ -26,6 +26,16 @@ Run one browser at a time, use `only=` to keep it light, write files whole (othe
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
 
 ## Map data
+`tools/geo/all3.sh <geo dir> [public/data]` builds the whole map in this order, each step from the same fixed inputs, so a second run gives the same files:
+1. `height3.py`: heights (Copernicus DEM), gullies, terraces, river banks, far mountains and their colour. The cliff and Gholghola zones keep their older, finer heights.
+2. `roads3.py`: roads, bridges, rivers, walls, areas and named places from the open map.
+3. `buildings3.py`: houses from the open map, then Microsoft outlines where the map has none; outlines on ground that was green in summer 2020 are left out.
+4. `cover3.py`: fields, crops and ground colour from Sentinel-2.
+5. `trees3.py`: trees where the 1 m canopy height map has them.
+The inputs (`cop/`, `s2/`, `fixed/`, `build/osm`, `chm/`, about 870 MB) are not part of the project.
+The town then fits its shop rows and hand-built places (`world/town/places`) into that map: `fitHouses` in `world/town/layout.ts` decides what happens to a mapped house that touches one.
+
+### The older steps, kept because `fixed/` came from them
 `tools/geo` in this order: `build_world.py` (everything from the open data), then small tools that run once each and stop if already done: `add_buildings.py` (houses missing from the open map), `clear_fields.py`, `level_pitch.py`, `level_runway.py`, `deepen_rivers.py`, `grade_roads.py` (lumps out of the paved roads), `step_houses.py` (natural slope under houses, long houses on slopes split into steps), `clear_places.py` (no crops under the fuel stations), `plant_park.py` (lawns and trees of the park), `tree_belts.py` (poplar blocks and belts along plot edges, fewer loose trees). A new `build_world.py` run needs all of them again.
 
 ## Who draws what

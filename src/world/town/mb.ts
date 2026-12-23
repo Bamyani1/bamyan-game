@@ -1,14 +1,15 @@
 /** Mesh builder shared by every town generator. No three.js here: it runs in the worker. */
 export const L = {
   MUD: 0, BRICKMUD: 1, PLASTER: 2, PLANKS: 3, SHUTTER: 4, CORR: 5, CONCRETE: 6, BRICK: 7, STONE: 8, ROOF: 9, CARPET: 10, WINWOOD: 11, WINALU: 12, DOORWOOD: 13, DOORMETAL: 14, CLOTH: 15,
-  PACKS: 16, BOTTLES: 17, BOXES: 18, FABRIC: 19, PHONES: 20, APRICOT: 21, GREENS: 22, SACK: 23, STRAW: 24, BREAD: 25, METAL: 26, SOLAR: 27, WOOD: 28, MEAT: 29, EMIT: 30, PLAIN: 31, MUDFAC: 32, NUTS: 33, POTATO: 34, REDFRUIT: 35, SIGN: 100,
+  PACKS: 16, BOTTLES: 17, BOXES: 18, FABRIC: 19, PHONES: 20, APRICOT: 21, GREENS: 22, SACK: 23, STRAW: 24, BREAD: 25, METAL: 26, SOLAR: 27, WOOD: 28, MEAT: 29, EMIT: 30, PLAIN: 31, MUDFAC: 32, NUTS: 33, POTATO: 34, REDFRUIT: 35,
+  PAKHSA: 36, DAUB: 37, BRUSH: 38, DUNG: 39, WINCASE: 40, WINPLAST: 41, DOORPLANK: 42, GATE: 43, KILIM: 44, LEAVES: 45, QUILT: 46, CHEST: 47, SIGN: 100,
 } as const;
 /** Prop models that can stand in for generated goods close by. */
 export const K = { TEASET: 0, TEAPOT: 1, BREAD: 2, POTATO: 3, TOMATO: 4, ONION: 5, CRATE: 6, GAS: 7, BUCKET: 8, TYRES: 9, RUG: 10, RUGHUNG: 11, RUGROLL: 12, CART: 13 } as const;
 /** kind, x, y, z, turn, scale x y z, tilt */
 export type Prop = [number, number, number, number, number?, number?, number?, number?, number?];
 /** Metres covered by one repeat of each layer. */
-export const TILE: number[] = [2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8];
+export const TILE: number[] = [2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8, 2.4, 1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1];
 export type RGB = readonly [number, number, number];
 export const hex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 export function rng(seed: number) { let a = (seed * 4294967296) >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -23,10 +24,10 @@ export interface Geo { p: Float32Array; n: Int8Array; uv: Float32Array; c: Uint8
 type F = [number, number, number, number, number, number, number, number, number, number, number, number];
 export class MB {
   p = new Float32Array(3 << 15); n = new Int8Array(4 << 15); uvs = new Float32Array(2 << 15); c = new Uint8Array(4 << 15); d = new Uint8Array(4 << 15); e = new Uint8Array(4 << 15); ix = new Uint32Array(3 << 16); ix1 = new Uint32Array(3 << 15); ix2 = new Uint32Array(3 << 15); vn = 0; tn = 0; tn1 = 0; tn2 = 0; /** shadow: 2 always, 1 only near the camera, 0 never */ cast = 2;
-  layer = 0; r = 255; g = 255; b = 255; glow = 0; /** weathering range in world y; hb < -1e8 turns it off */ hb = -1e9; ht = 1e9; cx = 0; cz = 0; seed = 0;
+  layer = 0; r = 255; g = 255; b = 255; glow = 0; /** inside a room: less light from the sky */ indoor = false; /** weathering range in world y; hb < -1e8 turns it off */ hb = -1e9; ht = 1e9; cx = 0; cz = 0; seed = 0;
   /** frame: origin, right, up, forward */ f: F = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]; private st: F[] = []; /** record prop swaps (full detail only) */ rec = false; private sw: number[] = [];
   lo = [1e9, 1e9, 1e9]; hi = [-1e9, -1e9, -1e9];
-  reset() { this.vn = this.tn = this.tn1 = this.tn2 = 0; this.cast = 2; this.st.length = 0; this.sw.length = 0; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; this.world(); this.weather(); this.glow = 0; }
+  reset() { this.vn = this.tn = this.tn1 = this.tn2 = 0; this.cast = 2; this.st.length = 0; this.sw.length = 0; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; this.world(); this.weather(); this.glow = 0; this.indoor = false; }
   world() { this.f = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]; return this; }
   /** Local x along (ax, az), y up, z = outward. */
   frame(x: number, y: number, z: number, ax: number, az: number) { this.f = [x, y, z, ax, 0, az, 0, 1, 0, -az, 0, ax]; return this; }
@@ -47,7 +48,7 @@ export class MB {
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number) {
     const f = this.f, i = this.vn++; if (i * 3 + 3 > this.p.length) this.grow(); const X = f[0] + f[3] * x + f[6] * y + f[9] * z, Y = f[1] + f[4] * x + f[7] * y + f[10] * z, Z = f[2] + f[5] * x + f[8] * y + f[11] * z; const p = this.p, n = this.n, o = i * 4;
     p[i * 3] = X; p[i * 3 + 1] = Y; p[i * 3 + 2] = Z; n[o] = (f[3] * nx + f[6] * ny + f[9] * nz) * 127; n[o + 1] = (f[4] * nx + f[7] * ny + f[10] * nz) * 127; n[o + 2] = (f[5] * nx + f[8] * ny + f[11] * nz) * 127; this.uvs[i * 2] = u; this.uvs[i * 2 + 1] = w;
-    const c = this.c, d = this.d, e = this.e; c[o] = this.r; c[o + 1] = this.g; c[o + 2] = this.b; c[o + 3] = this.glow; d[o] = this.layer; d[o + 1] = this.hb < -1e8 ? 255 : Math.max(0, Math.min(250, (Y - this.hb) * 40)); d[o + 2] = this.ht > 1e8 ? 255 : Math.max(0, Math.min(250, (this.ht - Y) * 40)); d[o + 3] = this.seed; e[o] = this.cx; e[o + 1] = this.cz;
+    const c = this.c, d = this.d, e = this.e; c[o] = this.r; c[o + 1] = this.g; c[o + 2] = this.b; c[o + 3] = this.glow; d[o] = this.layer; d[o + 1] = this.hb < -1e8 ? 255 : Math.max(0, Math.min(250, (Y - this.hb) * 40)); d[o + 2] = this.indoor ? 252 : this.ht > 1e8 ? 255 : Math.max(0, Math.min(250, (this.ht - Y) * 40)); d[o + 3] = this.seed; e[o] = this.cx; e[o + 1] = this.cz;
     const l = this.lo, h = this.hi; if (X < l[0]) l[0] = X; if (Y < l[1]) l[1] = Y; if (Z < l[2]) l[2] = Z; if (X > h[0]) h[0] = X; if (Y > h[1]) h[1] = Y; if (Z > h[2]) h[2] = Z; return i;
   }
   t(a: number, b: number, c: number) { if (this.cast === 1) { if (this.tn1 + 3 > this.ix1.length) { const q = new Uint32Array(this.ix1.length * 2); q.set(this.ix1); this.ix1 = q; } this.ix1[this.tn1++] = a; this.ix1[this.tn1++] = b; this.ix1[this.tn1++] = c; return; } if (!this.cast) { if (this.tn2 + 3 > this.ix2.length) { const q = new Uint32Array(this.ix2.length * 2); q.set(this.ix2); this.ix2 = q; } this.ix2[this.tn2++] = a; this.ix2[this.tn2++] = b; this.ix2[this.tn2++] = c; return; } if (this.tn + 3 > this.ix.length) { const q = new Uint32Array(this.ix.length * 2); q.set(this.ix); this.ix = q; } this.ix[this.tn++] = a; this.ix[this.tn++] = b; this.ix[this.tn++] = c; }
@@ -98,7 +99,7 @@ export function clip(p: number[]) {
   if (id.length === 3) out.push(id[0], id[1], id[2]); return out;
 }
 /** Signs in the atlas: columns and rows. */
-export const SIGN_COLS = 4, SIGN_ROWS = 48;
+export const SIGN_COLS = 4, SIGN_ROWS = 64;
 /** Sign board facing +z. */
 export function signBoard(m: MB, id: number, x0: number, y0: number, x1: number, y1: number, z: number, frame: RGB, glow = 0) { const g = m.glow; const c = id % SIGN_COLS, r = (id / SIGN_COLS) | 0; m.mat(L.SIGN).glow = glow; m.face(x0, y0, x1, y1, z, c / SIGN_COLS + 0.002, (r + 1) / SIGN_ROWS - 0.0006, (c + 1) / SIGN_COLS - 0.002, r / SIGN_ROWS + 0.0006); m.glow = g; m.mat(L.METAL, frame); const t = 0.035; m.box(x0 - t, y0 - t, z - 0.06, x1 + t, y0, z + 0.015); m.box(x0 - t, y1, z - 0.06, x1 + t, y1 + t, z + 0.015); m.box(x0 - t, y0, z - 0.06, x0, y1, z + 0.015); m.box(x1, y0, z - 0.06, x1 + t, y1, z + 0.015); }
 /** Uneven heap. pow 1 is a cone, 3 a dome; rough bends its outline and top. Gives back a point on it for turn a and distance q (0 to 1). */
