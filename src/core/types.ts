@@ -1,0 +1,204 @@
+/** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
+import type * as THREE from 'three';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Engine } from './engine';
+import type { Physics } from './physics';
+import type { Input } from './input';
+import type { Assets } from './assets';
+import type { World } from '../world/world';
+import type { Sky } from '../world/sky';
+
+export type V3 = THREE.Vector3;
+export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water' | 'wood';
+
+/** Lifecycle: init once (await assets here), then fixed(1/60) before physics, update(dt) after it, late(dt) last (camera, UI). */
+export interface System {
+  name: string;
+  init?(): Promise<void> | void;
+  fixed?(dt: number): void;
+  update?(dt: number): void;
+  late?(dt: number): void;
+}
+
+export interface Interactable {
+  id: string;
+  pos: V3 | (() => V3);
+  r: number;
+  label: string;
+  /** Higher wins when several are in range. */
+  priority?: number;
+  enabled?: () => boolean;
+  run: () => void;
+}
+export interface InteractApi {
+  add(i: Interactable): void;
+  remove(id: string): void;
+  readonly current: Interactable | null;
+}
+
+export interface CameraShot {
+  from: [number, number, number]; to?: [number, number, number];
+  look: [number, number, number]; lookTo?: [number, number, number];
+  fov?: number; fovTo?: number; dur: number; ease?: 'linear' | 'inout';
+}
+export interface CameraRig {
+  yaw: number; pitch: number;
+  mode: 'follow' | 'cinematic' | 'photo' | 'free';
+  shake(amp: number, secs: number): void;
+  /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. */
+  cinematic(shots: CameraShot[], opts?: { hold?: boolean }): Promise<void>;
+  release(): void;
+  /** Handheld camera (first person, zoomable). `onShot` fires on left click. */
+  photo(on: boolean, onShot?: () => void): void;
+}
+
+export interface PlayerApi {
+  root: THREE.Object3D;
+  /** Feet position. */
+  position: V3; velocity: V3; yaw: number;
+  health: number; maxHealth: number; stamina: number;
+  state: 'foot' | 'vehicle' | 'scripted' | 'dead';
+  vehicle: Vehicle | null;
+  camera: CameraRig;
+  teleport(x: number, z: number, yaw?: number, y?: number): void;
+  /** Moving low and quietly. */
+  readonly crouching: boolean;
+  setControl(on: boolean): void;
+  /** Plays a clip from anims.glb. Resolves at the end of a one-shot, at once for loops. null returns to locomotion. */
+  play(clip: string | null, opts?: { loop?: boolean; upper?: boolean; speed?: number }): Promise<void>;
+  damage(n: number, from?: V3): void;
+  heal(n: number): void;
+  /** Object held in both hands (switches to carry clips); null drops the reference. */
+  carry(obj: THREE.Object3D | null): void;
+  respawn(x: number, z: number, yaw?: number): void;
+}
+
+export type NpcModel = 'elder_man' | 'man_a' | 'man_b' | 'man_c' | 'woman_a' | 'woman_b' | 'woman_c' | 'boy' | 'looter_a' | 'looter_b' | 'police' | 'hero';
+export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean }
+export interface Npc {
+  id: string; name: string; model: NpcModel; root: THREE.Object3D;
+  position: V3; yaw: number; health: number; down: boolean; hostile: boolean;
+  play(clip: string | null, opts?: { loop?: boolean; speed?: number }): Promise<void>;
+  /** Walks there on the ground, avoiding walls. false if it was interrupted. */
+  walkTo(x: number, z: number, opts?: { run?: boolean; stop?: number }): Promise<boolean>;
+  follow(target: V3 | null, dist?: number): void;
+  faceTo(p: V3 | null): void;
+  setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
+  flee(from: V3): void;
+  hit(dmg: number, from: V3): void;
+  remove(): void;
+}
+export interface NpcApi {
+  list: Npc[];
+  spawn(o: NpcSpawn): Npc;
+  get(id: string): Npc | undefined;
+  /** 0..1 street life density. */
+  setAmbient(d: number): void;
+}
+
+export type VehicleKind = 'corolla' | 'taxi' | 'hilux' | 'police' | 'van' | 'truck' | 'motorbike' | 'zarang';
+export interface VehicleSpawn { x: number; z: number; y?: number; yaw?: number; color?: number; id?: string; locked?: boolean; health?: number; story?: boolean }
+export interface VehicleAi {
+  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. */
+  mode: 'path' | 'flee' | 'chase' | 'park';
+  points?: [number, number][]; loop?: boolean; speed?: number; target?: () => V3;
+}
+export interface Vehicle {
+  id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody;
+  position: V3; yaw: number; /** signed m/s along the nose */ speed: number; rpm: number; throttle: number; skid: number; surface: Surface;
+  health: number; maxHealth: number; dead: boolean; locked: boolean; driver: 'player' | 'ai' | null; story: boolean;
+  /** Bed or seat anchor for cargo, local space. */
+  cargo: THREE.Object3D;
+  setAi(ai: VehicleAi | null): void;
+  damage(n: number): void;
+  repair(): void;
+  horn(): void;
+  remove(): void;
+}
+export interface VehiclesApi {
+  list: Vehicle[];
+  spawn(kind: VehicleKind, o: VehicleSpawn): Vehicle;
+  get(id: string): Vehicle | undefined;
+  nearest(p: V3, r: number): Vehicle | null;
+  enter(v: Vehicle): void; exit(): void;
+  setTraffic(d: number): void;
+  /** Police heat, 0..3. */
+  wanted: number; addHeat(n: number): void; clearHeat(): void; heatEnabled: boolean;
+  /** Shortest road route between two points as x,z waypoints. */
+  route(from: V3, to: V3): [number, number][];
+}
+
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface UiApi {
+  prompt(text: string | null, key?: string): void;
+  objective(text: string | null, detail?: string): void;
+  /** One spoken line; resolves when done or skipped. dari is Persian script. */
+  say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
+  toast(title: string, body?: string): void;
+  banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
+  mark(m: MarkerOpts): void; unmark(id: string): void;
+  timer(secs: number | null): void;
+  meter(label: string | null, v?: number, max?: number): void;
+  fade(to: 0 | 1, secs?: number): Promise<void>;
+  letterbox(on: boolean): void;
+  hud(on: boolean): void;
+  readonly blocking: boolean;
+  /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
+  reset(): void;
+  /** Empties the subtitle queue; pending lines resolve. */
+  hush(): void;
+  /** Shutter flash and a print of the current frame. */
+  snap(caption: string): void;
+  /** Full credits roll; resolves at the end or when skipped. */
+  credits(): Promise<void>;
+}
+export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void;
+  /** Story missions in order, for the map and the title screen. */
+  readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
+export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
+
+export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number }
+export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
+export interface AudioApi {
+  play(name: string, o?: SoundOpts): void;
+  loop(name: string, o?: SoundOpts): LoopHandle;
+  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  duck(on: boolean): void;
+  setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+}
+
+export interface HeritageApi {
+  /** 0 off .. 1 full: the light projection of Salsal in the big niche (finale). */
+  setProjection(v: number): void;
+}
+
+export interface Events {
+  'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
+  'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
+  'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc };
+  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; 'player:land': { speed: number };
+  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
+  'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };
+  'game:start': Record<string, never>; 'game:pause': { on: boolean }; 'game:end': Record<string, never>;
+  wanted: { level: number }; photo: { pos: V3; dir: V3 }; crime: { kind: string; heat: number }; /** caught by the police */ busted: Record<string, never>;
+  /** The player held Enter to skip a whole cutscene. */
+  'scene:skip': Record<string, never>;
+}
+export type EventKey = keyof Events;
+
+export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; sfx: number; dari: boolean }
+
+export interface Game {
+  engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
+  physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
+  interact: InteractApi;
+  player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
+  settings: Settings; saveSettings(): void;
+  /** Seconds of unpaused play. */
+  time: number; paused: boolean; started: boolean;
+  /** URL parameters, used by the QA tools. */
+  q: URLSearchParams;
+  on<K extends EventKey>(k: K, f: (e: Events[K]) => void): () => void;
+  emit<K extends EventKey>(k: K, e: Events[K]): void;
+  setPaused(on: boolean): void;
+}

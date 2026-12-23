@@ -1,0 +1,66 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import * as THREE from 'three';
+export { RAPIER };
+/** Collision groups. */
+export const G = { TERRAIN: 1, STATIC: 2, PLAYER: 4, NPC: 8, VEHICLE: 16, PROP: 32, SENSOR: 64 } as const;
+export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
+export const SOLID = G.TERRAIN | G.STATIC;
+export interface RayHit { dist: number; point: THREE.Vector3; normal: THREE.Vector3; collider: RAPIER.Collider }
+interface Streamed { make: () => RAPIER.ColliderDesc; x: number; z: number; r: number; col: RAPIER.Collider | null }
+
+export class Physics {
+  world!: RAPIER.World; static readonly STEP = 1 / 60;
+  /** collider.handle -> whatever owns it (Vehicle, Npc, player, prop). */
+  owners = new Map<number, unknown>();
+  events!: RAPIER.EventQueue; private acc = 0; private cells = new Map<string, Streamed[]>(); private live = new Set<Streamed>(); private lx = 1e9; private lz = 1e9;
+  private contactCbs: ((a: number, b: number, force: number) => void)[] = [];
+  async init() { await RAPIER.init(); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = Physics.STEP; this.events = new RAPIER.EventQueue(true); }
+  /** Row = z, column = x, `n` samples per side over a square of `size` metres centred on the origin. */
+  heightfield(h: Float32Array, n: number, size: number) {
+    const m = new Float32Array(n * n); // column-major: rows run along z
+    for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) m[x * n + z] = h[z * n + x];
+    this.world.createCollider(RAPIER.ColliderDesc.heightfield(n - 1, n - 1, m, { x: size, y: 1, z: size }).setFriction(1).setCollisionGroups(groups(G.TERRAIN, 0xffff)));
+  }
+  /** Static triangle mesh in world space (matrixWorld applied). */
+  trimesh(mesh: THREE.Mesh | THREE.BufferGeometry, matrix?: THREE.Matrix4) {
+    const geo = mesh instanceof THREE.Mesh ? mesh.geometry : mesh; if (mesh instanceof THREE.Mesh) mesh.updateWorldMatrix(true, false);
+    const mat = matrix ?? (mesh instanceof THREE.Mesh ? mesh.matrixWorld : new THREE.Matrix4()); const p = geo.attributes.position; const v = new Float32Array(p.count * 3); const t = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { t.fromBufferAttribute(p, i).applyMatrix4(mat); v[i * 3] = t.x; v[i * 3 + 1] = t.y; v[i * 3 + 2] = t.z; }
+    const idx = geo.index ? new Uint32Array(geo.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
+    return this.world.createCollider(RAPIER.ColliderDesc.trimesh(v, idx, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)));
+  }
+  staticBox(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw = 0) { return this.world.createCollider(this.boxDesc(x, y, z, hx, hy, hz, yaw)); }
+  boxDesc(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw = 0) {
+    return RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setFriction(0.8).setCollisionGroups(groups(G.STATIC, 0xffff));
+  }
+  /** Static collider that exists only while the focus is within about 110 m. Use for the thousands of buildings, walls, trees. */
+  stream(x: number, z: number, r: number, make: () => RAPIER.ColliderDesc) { const k = `${Math.floor(x / 64)},${Math.floor(z / 64)}`; let a = this.cells.get(k); if (!a) this.cells.set(k, (a = [])); a.push({ make, x, z, r, col: null }); }
+  private restream(x: number, z: number) {
+    if (Math.hypot(x - this.lx, z - this.lz) < 12) return; this.lx = x; this.lz = z;
+    for (const s of this.live) if (Math.hypot(s.x - x, s.z - z) > 135 + s.r) { this.world.removeCollider(s.col!, false); s.col = null; this.live.delete(s); }
+    const cx = Math.floor(x / 64), cz = Math.floor(z / 64);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const s of this.cells.get(`${cx + i},${cz + j}`) ?? []) if (!s.col && Math.hypot(s.x - x, s.z - z) < 110 + s.r) { s.col = this.world.createCollider(s.make()); this.live.add(s); }
+  }
+  private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+  /** `mask`: groups to hit. dir must be normalised. */
+  raycast(o: THREE.Vector3, dir: THREE.Vector3, max: number, mask: number = SOLID, exclude?: RAPIER.RigidBody): RayHit | null {
+    this.ray.origin = { x: o.x, y: o.y, z: o.z }; this.ray.dir = { x: dir.x, y: dir.y, z: dir.z };
+    const h = this.world.castRayAndGetNormal(this.ray, max, true, undefined, groups(0xffff, mask), undefined, exclude); if (!h) return null;
+    return { dist: h.timeOfImpact, point: o.clone().addScaledVector(dir, h.timeOfImpact), normal: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z), collider: h.collider };
+  }
+  /** First solid surface under a point (terrain, floors, bridges). */
+  groundY(x: number, y: number, z: number, max = 60) { const h = this.raycast(_a.set(x, y, z), _d, max); return h ? y - h.dist : null; }
+  /** Fires for colliders with ActiveEvents.CONTACT_FORCE_EVENTS. */
+  onContact(f: (a: number, b: number, force: number) => void) { this.contactCbs.push(f); }
+  /** Interpolation factor between the last two fixed steps. */
+  alpha = 0;
+  step(dt: number, focus: THREE.Vector3, fixed: (dt: number) => void) {
+    this.restream(focus.x, focus.z); this.acc = Math.min(this.acc + dt, Physics.STEP * 4);
+    while (this.acc >= Physics.STEP) {
+      this.acc -= Physics.STEP; fixed(Physics.STEP); this.world.step(this.events);
+      this.events.drainContactForceEvents((e) => { const f = e.totalForceMagnitude(); for (const c of this.contactCbs) c(e.collider1(), e.collider2(), f); });
+    }
+    this.alpha = this.acc / Physics.STEP;
+  }
+}
+const _a = new THREE.Vector3(), _d = new THREE.Vector3(0, -1, 0);

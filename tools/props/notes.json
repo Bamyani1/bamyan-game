@@ -1,0 +1,719 @@
+{
+ "vehicles": {
+  "corolla": {
+   "src": [
+    "6699e40b",
+    "bb0b9197"
+   ],
+   "note": "steering_wheel node, left-hand drive",
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)"
+  },
+  "hilux": {
+   "src": [
+    "ca196284"
+   ],
+   "note": "steering_wheel node",
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)"
+  },
+  "van": {
+   "src": [
+    "bb0b9197"
+   ],
+   "note": "Hiace type; steering_wheel node, right-hand drive",
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)"
+  },
+  "truck": {
+   "src": [
+    "e86a62f4",
+    "own"
+   ],
+   "note": "6 wheels (extra wheel_ml, wheel_mr); extra paint material bed_paint; painted side boards",
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)"
+  },
+  "motorbike": {
+   "src": [
+    "c8c2a4c0"
+   ],
+   "note": "wheel_f is a child of fork; steer by rotating fork about its local Y",
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)"
+  },
+  "zarang": {
+   "src": [
+    "22f4f16b",
+    "own"
+   ],
+   "note": "passenger three-wheeler with canopy",
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)"
+  }
+ },
+ "nature": {
+  "poplar": {
+   "src": [
+    "own",
+    "sakura_bark"
+   ],
+   "note": "clump of 5 white stems; LOD2 is a crossed billboard; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_single": {
+   "src": [
+    "own",
+    "sakura_bark"
+   ],
+   "note": "single slim stem, for lanes and windbreaks; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "willow": {
+   "src": [
+    "own",
+    "bark_willow"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "apricot": {
+   "src": [
+    "own",
+    "sakura_bark"
+   ],
+   "note": "with fruit; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "shrub_1": {
+   "src": [
+    "wild_rooibos_bush"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "shrub_2": {
+   "src": [
+    "othonna_cerarioides"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "shrub_3": {
+   "src": [
+    "shrub_02"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "grass_1": {
+   "src": [
+    "grass_medium_01"
+   ],
+   "note": "green; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "grass_2": {
+   "src": [
+    "grass_medium_02"
+   ],
+   "note": "dry; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "wheat": {
+   "src": [
+    "own"
+   ],
+   "note": "ripe clump, about 0.5 m wide; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "potato_plant": {
+   "src": [
+    "own"
+   ],
+   "note": "in flower; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "rock_1": {
+   "src": [
+    "namaqualand_boulder_03"
+   ],
+   "origin": "ground centre, base sunk 5 percent below y=0"
+  },
+  "rock_2": {
+   "src": [
+    "namaqualand_boulder_04"
+   ],
+   "origin": "ground centre, base sunk 5 percent below y=0"
+  },
+  "rock_3": {
+   "src": [
+    "namaqualand_boulder_05"
+   ],
+   "origin": "ground centre, base sunk 5 percent below y=0"
+  },
+  "rock_4": {
+   "src": [
+    "namaqualand_boulder_06"
+   ],
+   "origin": "ground centre, base sunk 5 percent below y=0"
+  },
+  "rock_5": {
+   "src": [
+    "namaqualand_boulder_02"
+   ],
+   "origin": "ground centre, base sunk 5 percent below y=0"
+  }
+ },
+ "animals": {
+  "donkey": {
+   "src": [
+    "bcd3e5f5"
+   ],
+   "note": "reshaped and repainted from a horse; clips walk, idle, graze; own rig and in-place loops; walk matches 0.77 m/s at speed 1",
+   "origin": "ground, between the feet"
+  },
+  "goat": {
+   "src": [
+    "2624ac2c"
+   ],
+   "note": "clips walk, idle, graze; own rig and in-place loops; walk matches 0.4 m/s at speed 1",
+   "origin": "ground, between the feet"
+  },
+  "sheep": {
+   "src": [
+    "67abff74"
+   ],
+   "note": "clips walk, idle, graze; own rig and in-place loops; walk matches 0.38 m/s at speed 1",
+   "origin": "ground, between the feet"
+  },
+  "dog": {
+   "src": [
+    "c421cc55"
+   ],
+   "note": "clips walk, idle; own rig and in-place loops; walk matches 0.47 m/s at speed 1",
+   "origin": "ground, between the feet"
+  },
+  "chicken": {
+   "src": [
+    "e8b022be"
+   ],
+   "note": "clips walk, idle, peck; own rig and in-place loops; walk matches 0.28 m/s at speed 1",
+   "origin": "ground, between the feet"
+  }
+ },
+ "props": {
+  "relic": {
+   "src": [
+    "6d4c0725"
+   ],
+   "note": "Gandharan style head (mission object)"
+  },
+  "relief": {
+   "src": [
+    "583c2055"
+   ],
+   "note": "Gandharan style seated Buddha (mission object)"
+  },
+  "sack": {
+   "src": [
+    "74f60f70"
+   ]
+  },
+  "sack_potatoes_open": {
+   "src": [
+    "aac1d31b"
+   ]
+  },
+  "samovar": {
+   "src": [
+    "f428aa16"
+   ]
+  },
+  "kettle": {
+   "src": [
+    "4076e37c"
+   ]
+  },
+  "thermos": {
+   "src": [
+    "plastic_thermos"
+   ]
+  },
+  "charpai": {
+   "src": [
+    "5dba679f"
+   ]
+  },
+  "plastic_chair": {
+   "src": [
+    "plastic_monobloc_chair_01"
+   ]
+  },
+  "water_jug": {
+   "src": [
+    "metal_jug"
+   ]
+  },
+  "jerrycan": {
+   "src": [
+    "metal_jerrycan"
+   ]
+  },
+  "cooking_pot": {
+   "src": [
+    "brass_pot_01"
+   ]
+  },
+  "barrel_blue": {
+   "src": [
+    "Barrel_02"
+   ]
+  },
+  "barrel_metal": {
+   "src": [
+    "barrel_03"
+   ]
+  },
+  "bucket_wood": {
+   "src": [
+    "wooden_bucket_01"
+   ]
+  },
+  "tyre": {
+   "src": [
+    "old_tyre"
+   ]
+  },
+  "shovel": {
+   "src": [
+    "rusted_spade_01"
+   ]
+  },
+  "pickaxe": {
+   "src": [
+    "picke_dirty_01"
+   ]
+  },
+  "plastic_crate": {
+   "src": [
+    "plastic_crate_02"
+   ]
+  },
+  "chest_wood": {
+   "src": [
+    "wooden_crate_01"
+   ]
+  },
+  "step_ladder": {
+   "src": [
+    "wooden_ladder"
+   ]
+  },
+  "camera": {
+   "src": [
+    "Camera_01"
+   ]
+  },
+  "lantern": {
+   "src": [
+    "Lantern_01"
+   ]
+  },
+  "wicker_basket": {
+   "src": [
+    "wicker_basket_02"
+   ]
+  },
+  "door_wood": {
+   "src": [
+    "22c55dcf"
+   ]
+  },
+  "door_green": {
+   "src": [
+    "9bf4a9a2"
+   ]
+  },
+  "satellite_dish": {
+   "src": [
+    "929f056a"
+   ]
+  },
+  "bicycle": {
+   "src": [
+    "08d23d38"
+   ]
+  },
+  "water_tank_black": {
+   "src": [
+    "11b6ea9c"
+   ]
+  },
+  "wheelbarrow": {
+   "src": [
+    "2be2971d"
+   ]
+  },
+  "cart_wood": {
+   "src": [
+    "07a97f4e"
+   ]
+  },
+  "takht": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "rough_linen"
+   ]
+  },
+  "sack_pile": {
+   "src": [
+    "74f60f70"
+   ]
+  },
+  "crate_wood": {
+   "src": [
+    "own",
+    "weathered_planks"
+   ]
+  },
+  "crate_potatoes": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "e5184bb3"
+   ]
+  },
+  "crate_tomatoes": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "a64e1ac7"
+   ]
+  },
+  "crate_onions": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "yellow_onion"
+   ]
+  },
+  "market_stall": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "rough_linen"
+   ]
+  },
+  "market_stall_goods": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "rough_linen",
+    "e5184bb3",
+    "a64e1ac7",
+    "yellow_onion"
+   ]
+  },
+  "carpet_flat": {
+   "src": [
+    "own"
+   ]
+  },
+  "carpet_rolled": {
+   "src": [
+    "own"
+   ]
+  },
+  "carpet_hung": {
+   "src": [
+    "own",
+    "weathered_planks"
+   ],
+   "origin": "bottom centre"
+  },
+  "tea_glass": {
+   "src": [
+    "own"
+   ]
+  },
+  "teapot": {
+   "src": [
+    "own"
+   ]
+  },
+  "tea_set": {
+   "src": [
+    "own"
+   ]
+  },
+  "bread_stack": {
+   "src": [
+    "own",
+    "rough_linen"
+   ]
+  },
+  "hand_cart": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "rusty_metal_02"
+   ]
+  },
+  "power_pole": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "rusty_metal_02",
+    "green_metal_rust"
+   ],
+   "note": "8.5 m, insulators at 7.25 and 7.95 m"
+  },
+  "street_lamp": {
+   "src": [
+    "own",
+    "rusty_metal_02",
+    "green_metal_rust"
+   ],
+   "note": "6.6 m, arm points to +Z; material lamp_glass can be made emissive"
+  },
+  "gate_blue": {
+   "src": [
+    "own",
+    "green_metal_rust",
+    "rusty_metal_02"
+   ],
+   "note": "nodes frame, leaf_l, leaf_r; leaves swing about local Y",
+   "origin": "ground centre; leaf origins at the hinges"
+  },
+  "gate_green": {
+   "src": [
+    "own",
+    "green_metal_rust",
+    "rusty_metal_02"
+   ],
+   "note": "nodes frame, leaf_l, leaf_r; leaves swing about local Y",
+   "origin": "ground centre; leaf origins at the hinges"
+  },
+  "window_frame": {
+   "src": [
+    "own",
+    "weathered_planks"
+   ],
+   "origin": "bottom centre"
+  },
+  "window_frame_wood": {
+   "src": [
+    "own",
+    "weathered_planks"
+   ],
+   "origin": "bottom centre"
+  },
+  "scaffolding": {
+   "src": [
+    "own",
+    "rusty_metal_02",
+    "weathered_planks"
+   ]
+  },
+  "ladder": {
+   "src": [
+    "own",
+    "weathered_planks"
+   ],
+   "note": "upright, lean it yourself"
+  },
+  "tent": {
+   "src": [
+    "own",
+    "weathered_planks",
+    "rough_linen"
+   ]
+  },
+  "tarp": {
+   "src": [
+    "own"
+   ]
+  },
+  "solar_panel": {
+   "src": [
+    "own",
+    "rusty_metal_02"
+   ]
+  },
+  "water_tank": {
+   "src": [
+    "own",
+    "rusty_metal_02"
+   ]
+  },
+  "gas_bottle": {
+   "src": [
+    "own",
+    "green_metal_rust",
+    "rusty_metal_02"
+   ]
+  },
+  "bucket": {
+   "src": [
+    "own"
+   ]
+  },
+  "dambura": {
+   "src": [
+    "own",
+    "weathered_planks"
+   ],
+   "note": "stands upright on its bowl, strings face +Z",
+   "origin": "bottom centre"
+  },
+  "tyre_stack": {
+   "src": [
+    "old_tyre"
+   ]
+  }
+ },
+ "hdri": {
+  "day_clear_2k": {
+   "src": "kloofendal_43d_clear_puresky",
+   "note": "clear day"
+  },
+  "dusk_2k": {
+   "src": "qwantani_dusk_2_puresky",
+   "note": "dusk"
+  }
+ },
+ "textures": {
+  "green_grass": {
+   "tile_m": 1.5,
+   "sources": [
+    "acg:Grass004"
+   ],
+   "note": ""
+  },
+  "ploughed_field": {
+   "tile_m": 2.0,
+   "sources": [
+    "farm_soil"
+   ],
+   "note": "furrows run along V, 0.4 m apart"
+  },
+  "crop_field": {
+   "tile_m": 2.0,
+   "sources": [
+    "farm_soil",
+    "acg:Grass004"
+   ],
+   "note": "planted rows along V, 0.4 m apart"
+  },
+  "river_pebbles": {
+   "tile_m": 2.2,
+   "sources": [
+    "ganges_river_pebbles"
+   ],
+   "note": ""
+  },
+  "concrete": {
+   "tile_m": 2.7,
+   "sources": [
+    "concrete_wall_008"
+   ],
+   "note": ""
+  },
+  "painted_shutter": {
+   "tile_m": 2.0,
+   "sources": [
+    "painted_metal_shutter"
+   ],
+   "note": "neutral paint: tint with material colour (blue, green...)"
+  },
+  "corrugated_metal": {
+   "tile_m": 1.8,
+   "sources": [
+    "worn_corrugated_iron"
+   ],
+   "note": "ridges run along V"
+  },
+  "wood_planks": {
+   "tile_m": 2.0,
+   "sources": [
+    "weathered_planks"
+   ],
+   "note": "planks run along V"
+  },
+  "fabric": {
+   "tile_m": 0.3,
+   "sources": [
+    "rough_linen"
+   ],
+   "note": "neutral: tint with material colour"
+  },
+  "roof_mud": {
+   "tile_m": 3.0,
+   "sources": [
+    "dry_mud_field_001",
+    "dirt_floor"
+   ],
+   "note": "flat mud roof"
+  },
+  "carpet": {
+   "tile_m": 1.6,
+   "sources": [
+    "own"
+   ],
+   "note": "tileable field without border; whole rugs are in props/"
+  },
+  "cliff_rock": {
+   "tile_m": 1.8,
+   "sources": [
+    "cliff_side"
+   ],
+   "note": "scan is 1.8 m; on big cliffs use 6-10 m plus a second scale"
+  },
+  "cliff_rock_b": {
+   "tile_m": 2.7,
+   "sources": [
+    "rock_face_03",
+    "rocky_trail"
+   ],
+   "note": "conglomerate"
+  },
+  "mudbrick": {
+   "tile_m": 2.0,
+   "sources": [
+    "clay_block_wall"
+   ],
+   "note": "16 courses, 8 bricks per tile"
+  },
+  "mud_plaster": {
+   "tile_m": 2.0,
+   "sources": [
+    "clay_plaster",
+    "dirt_floor"
+   ],
+   "note": "mud with chopped straw"
+  },
+  "dry_dirt": {
+   "tile_m": 4.0,
+   "sources": [
+    "dry_ground_rocks"
+   ],
+   "note": ""
+  },
+  "gravel": {
+   "tile_m": 2.0,
+   "sources": [
+    "rocky_trail"
+   ],
+   "note": ""
+  },
+  "dirt_road": {
+   "tile_m": 4.0,
+   "sources": [
+    "dry_ground_rocks",
+    "dirt_floor",
+    "rocky_trail"
+   ],
+   "note": "wheel tracks run along V, at U=0.30 and 0.70"
+  },
+  "cracked_asphalt": {
+   "tile_m": 3.0,
+   "sources": [
+    "acg:Asphalt015",
+    "cracked_concrete"
+   ],
+   "note": ""
+  },
+  "dry_grass": {
+   "tile_m": 2.0,
+   "sources": [
+    "withered_grass"
+   ],
+   "note": ""
+  }
+ }
+}

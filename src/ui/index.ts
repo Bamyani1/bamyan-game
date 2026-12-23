@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+import type { Game, MarkerOpts, System, UiApi, V3 } from '../core/types';
+import { C, canvas, rug, strip, teeth, weave } from './kilim';
+import { arrow, glyph, line, M, MapArt } from './mapdraw';
+import { CSS } from './style';
+import { Menus } from './menus';
+import { Beams } from './beams';
+
+export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+const dpr = () => Math.min(2, devicePixelRatio || 1);
+export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);
+interface Line { who: string; text: string; dari?: string; secs: number; t: number; done: () => void }
+export interface Mark extends MarkerOpts { el: HTMLElement; box: HTMLElement; d: HTMLElement; ar: HTMLElement }
+
+export class Hud implements UiApi {
+  root = document.getElementById('ui')!; art!: MapArt; marks = new Map<string, Mark>(); waypoint: THREE.Vector3 | null = null; route: [number, number][] = []; menus!: Menus; beams: Beams;
+  private hudEl = el('div', 'b-hud', this.root); private stage = el('div', '', this.root); private top = el('div', '', this.root);
+  private mk = el('div', '', this.hudEl); private corner = el('div', 'b-corner', this.hudEl); private placeEl = el('div', 'b-place', this.corner); private mini = el('canvas', 'b-mini', this.corner); private bars = el('canvas', 'b-bars', this.corner); private heat = el('div', 'b-heat', this.corner);
+  private obj = el('div', 'b-obj', this.hudEl); private objC = el('canvas', '', this.obj); private objT = el('b', '', this.obj); private objD = el('span', '', this.obj); private met = el('div', 'b-meter', this.obj); private metL = el('span', '', this.met); private metB = el('i', '', el('div', '', this.met));
+  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
+  private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
+  private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage);
+  private ban = el('div', 'b-banner', this.stage); private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top);
+  private q: Line[] = []; private own: { t: string; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private card = false; private banQ: [string, string | undefined, string][] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private places: { n: string; x: number; z: number }[] = []; private placeT = 0; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [string, string | undefined][] = [];
+
+  constructor(private g: Game) {
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); this.beams = new Beams(g);
+    const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
+    for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.');
+    el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat]) e.hidden = true;
+    this.menus = new Menus(g, this);
+  }
+  init() {
+    this.art = new MapArt(this.g.world); this.places = PLACES.map(([n, , x, z]) => ({ n, x, z })); const g = this.g;
+    g.on('player:damage', ({ n }) => { this.hurt = Math.min(1, this.hurt + 0.25 + n / 60); });
+    g.on('player:dead', () => { this.hurt = 1; });
+    addEventListener('resize', () => { this.lastBars = ''; this.cc.x = 1e9; this.strip(); }); this.strip(); document.fonts?.load('500 20px Kufi'); document.fonts?.load('500 20px Kufi', 'بامیان');
+    this.menus.init();
+  }
+  private strip() { const h = Math.max(8, Math.round((this.obj.clientHeight || 60) * dpr())), k = 0.55 * rem() * dpr() / 4; this.objC.width = k * 4; this.objC.height = h; weave(this.objC.getContext('2d')!, k, 4, 0, Math.ceil(h / k), (c, r) => (c === 3 ? 'walnut' : teeth(r, c, 'ochre', 'madder'))); }
+
+  get blocking() { return this.menus.open; }
+  prompt(text: string | null, key = 'E') { this.own = text ? { t: text, k: key } : null; }
+  objective(text: string | null, detail?: string) { this.obj.hidden = !text && this.met.hidden; this.objT.textContent = text ?? ''; this.objD.textContent = detail ?? ''; this.objD.hidden = !detail; if (text) requestAnimationFrame(() => this.strip()); }
+  say(who: string, text: string, dari?: string, secs?: number) { return new Promise<void>((done) => { this.q.push({ who, text, dari, secs: secs ?? Math.max(1.9, 1 + text.split(' ').length * 0.34), t: 0, done }); }); }
+  hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
+  toast(title: string, body?: string) { this.toastQ.push([title, body]); this.pump(); }
+  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); el('b', '', t, n[0]); if (n[1]) el('span', '', t, n[1]); setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
+  banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') { this.banQ = []; this.banT = 0; } this.banQ.push([title, sub, kind]); }
+  private showBanner([title, sub, kind]: [string, string | undefined, string]) {
+    const b = this.ban; b.textContent = ''; b.classList.remove('in'); const k = Math.round((2.1 * rem() * dpr()) / 7), n = 72; const c = el('canvas', '', b); c.width = k * n; c.height = k * 7; weave(c.getContext('2d')!, k, n, 0, 7, kind === 'pass' ? strip(n, 'ochre', 'night') : kind === 'fail' ? strip(n, 'madder', 'soot') : strip(n, 'lapis', 'ochre'));
+    const [en, fa] = title.split('|'); el('h2', '', b, en); if (fa) el('div', 'fa', b, fa); if (sub) el('p', '', b, sub); b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.card = kind === 'start'; this.banT = kind === 'fail' ? 3.4 : 4.4;
+  }
+  mark(m: MarkerOpts) {
+    this.unmark(m.id); const e = el('div', 'b-mk', this.mk), box = el('div', '', e), c = el('canvas', '', box); c.width = c.height = 64; const x = c.getContext('2d')!; x.translate(32, 32); glyph(x, m.kind ?? 'objective', 22); const ar = el('span', 'ar', e); const d = el('span', '', box); if (m.label) el('span', '', box, m.label); this.marks.set(m.id, { ...m, el: e, box, d, ar }); if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');
+  }
+  unmark(id: string) { const m = this.marks.get(id); if (m) { m.el.remove(); this.marks.delete(id); this.beams.remove(id); } }
+  timer(s: number | null) { this.timeLeft = s; this.tim.hidden = s === null; }
+  meter(label: string | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; this.metL.textContent = label; this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
+  fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
+  letterbox(on: boolean) { this.stage.classList.toggle('b-lb', on); }
+  hud(on: boolean) { this.hudOn = on; }
+  reset() { this.hush(); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
+  credits() { return this.menus.credits(); }
+  /** Black dip between title camera shots. */
+  dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
+  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
+  snap(caption: string) {
+    if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
+    requestAnimationFrame(() => { const s = this.g.engine.canvas, p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
+  }
+
+  late(dt: number) {
+    const g = this.g, real = 1 / 60; this.menus.late(dt || real); const show = this.hudOn && g.started && !this.menus.open; this.hudEl.classList.toggle('off', !show); this.beams.update(dt, show);
+    this.hurt = Math.max(0, this.hurt - dt * 0.9); const p = g.player, ok = typeof p.position?.x === 'number'; const low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 : 0; const hu = g.engine.grade.uniforms.get('hurt'); if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
+    this.speech(dt); if (this.banT > 0) { this.banT -= dt; if (this.banT <= 0.5) this.ban.style.opacity = '0'; if (this.banT <= 0) this.ban.hidden = true; } else if (this.banQ.length && dt > 0) this.showBanner(this.banQ.shift()!);
+    this.stage.hidden = this.menus.open; if (!g.started || !ok) return;
+    if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
+    const ph = p.camera?.mode === 'photo'; this.ph.hidden = !ph; if (show) { this.markers(ph); if (!ph) this.minimap(dt); this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : '';
+  }
+  /** The mission sets this when the view would make a good photograph. */
+  photoGood(on: boolean) { this.ph.classList.toggle('good', on); }
+  private speech(dt: number) {
+    const l = this.q[0], g = this.g, card = this.banT > 0 && this.card; if (card && l) { this.sub.hidden = true; if (l.t > 0 && l.t < 1) l.t = 0; if (!this.menus.open && this.stage.classList.contains('b-lb') && this.banT < 3.6 && g.input.pressed('Enter')) this.banT = Math.min(this.banT, 0.5); return; } this.skip.hidden = !(l && this.stage.classList.contains('b-lb')); if (!l) return;
+    if (l.t === 0) { this.sub.hidden = false; this.subW.textContent = l.who; this.subW.hidden = !l.who; this.subT.textContent = l.text; this.subD.textContent = l.dari ?? ''; this.subD.hidden = !l.dari || !g.settings.dari; g.audio.duck(true); l.t = 1e-4; return; }
+    l.t += dt; const hit = !this.menus.open && l.t > 0.15 && (g.input.pressed('Enter') || (this.stage.classList.contains('b-lb') && g.input.pressed('Space'))); this.hold = g.input.down('Enter') ? this.hold + dt : 0;
+    if (this.hold > 0.7) { this.hold = 0; g.emit('scene:skip', {}); this.hush(); return; }
+    if (l.t > l.secs || hit) { this.q.shift(); if (!this.q.length) { this.sub.hidden = true; g.audio.duck(false); } l.done(); }
+  }
+  private info(ph: boolean) {
+    const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; }
+    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted'; if (t) { const k = g.input.usingPad ? (({ E: 'Y', F: 'X', C: 'B', Space: 'A', H: 'RB', V: 'R3' }) as Record<string, string>)[t.k] ?? t.k : t.k; if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
+    if (this.timeLeft !== null) { const s = Math.max(0, Math.ceil(this.timeLeft)); const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (this.tim.textContent !== q) { this.tim.textContent = q; this.tim.classList.toggle('low', s <= 15); } }
+    const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
+    this.look.hidden = g.input.locked || g.input.usingPad || g.q.has('qa');
+    const a = Math.round((p.health / (p.maxHealth || 100)) * 24), b = Math.round(Math.min(1, p.stamina > 1.01 ? p.stamina / 100 : p.stamina) * 48), key = a + ',' + b; if (key !== this.lastBars) { this.lastBars = key; this.drawBars(a, b); }
+  }
+  private drawBars(a: number, b: number) {
+    const D = dpr(), W = 14.5 * rem() * D, H = 1.7 * rem() * D, c = this.bars; if (c.width !== Math.round(W)) { c.width = W; c.height = H; } const x = c.getContext('2d')!; x.clearRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(26,20,17,.78)'; x.fillRect(0, 0, c.width, c.height); const k = W / 24, m = H * 0.36;
+    for (let i = 0; i < 24; i++) { x.save(); x.translate((i + 0.5) * k, m); x.rotate(Math.PI / 4); const s = k * 0.34; x.fillStyle = i < a ? (a < 8 ? '#d8452f' : '#c4483a') : 'rgba(234,223,201,.2)'; x.fillRect(-s, -s, 2 * s, 2 * s); if (i < a) { x.fillStyle = C.plaster; x.fillRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6); } x.restore(); }
+    x.fillStyle = 'rgba(234,223,201,.16)'; x.fillRect(k * 0.2, H * 0.76, W - k * 0.4, H * 0.12); x.fillStyle = C.ochre; x.fillRect(k * 0.2, H * 0.76, ((W - k * 0.4) * b) / 48, H * 0.12);
+  }
+  private markers(ph: boolean) {
+    const g = this.g, w = innerWidth, h = innerHeight, pad = 3 * rem(), v = this.v; g.camera.updateMatrixWorld();
+    for (const m of this.marks.values()) {
+      const p = at(m.pos), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
+      const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = (ph && !enemy) || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off); m.el.hidden = hide; if (hide) continue;
+      if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.remove('up');
+      m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
+    }
+  }
+  target(): V3 | null { if (this.waypoint) return this.waypoint; for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return at(m.pos); return null; }
+  private guide(dt: number) {
+    this.routeT -= dt; const p = this.g.player.position, t = this.target(); if (!t || t.distanceTo(p) < 45) { this.route = []; return; } while (this.route.length > 2 && Math.hypot(this.route[1][0] - p.x, this.route[1][1] - p.z) < 14) this.route.shift();
+    if (this.routeT > 0) return; this.routeT = 1.6; const r = this.g.vehicles.route(p, t) as unknown; this.route = Array.isArray(r) ? r : [];
+  }
+  private minimap(dt: number) {
+    const g = this.g, p = g.player.position, D = dpr(), W = Math.round(14.5 * rem() * D), c = this.mini; if (c.width !== W) c.width = c.height = W; const drive = g.player.vehicle; const span = drive ? 190 + Math.min(110, Math.abs(drive.speed) * 6) : 120; const s = W / 2 / span; this.zoom += (s - this.zoom) * (this.zoom ? Math.min(1, dt * 2.5) : 1); const S = this.zoom;
+    const px = 1.7 * (W / 460), half = 440, cs = Math.round(half * 2 * px); if (Math.abs(p.x - this.cc.x) > 70 || Math.abs(p.z - this.cc.z) > 70 || this.cc.s !== px) { this.cc = { x: p.x, z: p.z, s: px }; if (this.cache.width !== cs) this.cache = canvas(cs, cs); this.art.draw(this.cache.getContext('2d')!, { cx: p.x, cz: p.z, s: px, w: cs, h: cs }); this.cache.getContext('2d')!.restore(); }
+    this.guide(dt); const x = c.getContext('2d')!, b = Math.round(0.72 * rem() * D); const e = g.camera.matrixWorld.elements; const a = Math.atan2(-e[10], -e[8]) + Math.PI / 2; const R = W / 2;
+    x.save(); x.fillStyle = '#c9b18c'; x.fillRect(0, 0, W, W); x.translate(R, R); x.rotate(-a); x.scale(S, S); x.translate(-p.x, -p.z); x.drawImage(this.cache, this.cc.x - half, this.cc.z - half, half * 2, half * 2); line(x, this.route, S, 4 * D);
+    for (const m of this.marks.values()) if (m.facing) { const q = at(m.pos), f = Math.PI / 2 - m.facing(); x.beginPath(); x.moveTo(q.x, q.z); x.arc(q.x, q.z, m.sight ?? 14, f - 0.6, f + 0.6); x.closePath(); x.fillStyle = 'rgba(168,52,39,.35)'; x.fill(); } x.restore();
+    const put = (wx: number, wz: number, f: () => void, clamp: boolean) => { const dx = (wx - p.x) * S, dz = (wz - p.z) * S; let u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a); const lim = R - b - 9 * D, o = Math.max(Math.abs(u), Math.abs(v)); if (o > lim) { if (!clamp) return; u *= lim / o; v *= lim / o; } x.save(); x.translate(R + u, R + v); f(); x.restore(); };
+    for (const m of this.marks.values()) { const q = at(m.pos); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'place' || m.kind === 'enemy' ? 5 : 7) * D), m.kind !== 'place' && m.kind !== 'enemy'); }
+    x.save(); x.translate(R, R); const head = (drive ? drive.yaw : g.player.yaw) || 0; x.rotate(Math.PI - head - a); arrow(x, 8.5 * D); x.restore();
+    if (this.frame.width !== W) { this.frame = canvas(W, W); const f = this.frame.getContext('2d')!, k = b / 4, n = Math.floor(W / k); weave(f, W / n, n, 0, n, (i, j) => { const u = Math.min(i, n - 1 - i), v = Math.min(j, n - 1 - j), m = Math.min(u, v); if (m > 3) return null; if (m === 3) return 'walnut'; return teeth((u <= v ? j : i) - (n >> 1), m, 'night', 'wool'); }); } x.drawImage(this.frame, 0, 0);
+    put(p.x, p.z - 1e5, () => { x.fillStyle = C.night; x.beginPath(); x.arc(0, 0, 8.5 * D, 0, 7); x.fill(); x.fillStyle = C.plaster; x.font = `600 ${11 * D}px Kufi`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', 0, D); }, true);
+    this.placeT -= dt; if (this.placeT <= 0) { this.placeT = 1.5; let n = '', bd = 170; for (const q of this.places) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; n = q.n; } } if (n && n !== this.placeEl.textContent) this.placeEl.textContent = n; this.placeEl.classList.toggle('on', !!n); }
+  }
+  private zoom = 0; private frame = canvas(4, 4);
+}
+/** Places written on the map: English, Dari, x, z, importance. */
+export const PLACES: [string, string, number, number, number][] = [
+  ['Salsal, the great niche', 'صلصال', -1004, -718, 2], ['Shahmama, the smaller niche', 'شهمامه', -217, -955, 2], ['Shahr-e Gholghola', 'شهر غلغله', 886, 560, 2], ['Bamyan bazaar', 'بازار بامیان', 330, -238, 2], ['Kakrak', 'ککرک', 1651, 1386, 1], ['Sayedabad', 'سیدآباد', 1088, 1071, 1], ['Jangalak', 'جنگلک', 372, 1797, 1],
+  ['Tolwara', 'تولواره', -671, -182, 1], ['Mir Hashem', 'میرهاشم', -1010, 210, 1], ['Siah Lak', 'سیاه لک', 1490, 10, 1], ['Joy-e Shahr', 'جوی شهر', 845, 301, 1], ['Dawudi', 'داوودی', 252, -1041, 1], ['Qala-ye Taleb', 'قلعه طالب', 1066, 1755, 1], ['Folady valley', 'دره فولادی', -237, -61, 0], ['North bridge', 'پل شمالی', 663, -473, 0], ['West bridge', 'پل غربی', -267, -82, 0], ['Hashem Aqa square', 'میدان هاشم آقا', -1056, 401, 0], ['Bamyan University', 'دانشگاه بامیان', 311, 1564, 0], ['Yakhsoz shrine', 'زیارت یخسوز', -569, -591, 0],
+];
+export function create(g: Game): System { const h = new Hud(g); g.ui = h; return { name: 'ui', init: () => h.init(), late: (dt) => h.late(dt) }; }
+export { M, rug };

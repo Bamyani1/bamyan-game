@@ -1,0 +1,890 @@
+{
+ "note": "CC BY 4.0 entries must be credited in the game. Changes were made to every model.",
+ "sources": [
+  {
+   "name": "TOYOTA COROLLA 90",
+   "author": "kmbawuazo",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/6699e40b2cab442f9557e19c7d2ea5f6",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "vehicles/corolla.glb"
+   ]
+  },
+  {
+   "name": "Toyota Hiace 1982",
+   "author": "Raed Almaharmah",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/bb0b919780374dc2b190af711e3201d7",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "vehicles/corolla.glb",
+    "vehicles/van.glb"
+   ]
+  },
+  {
+   "name": "Generic Japan pickup - Low poly model",
+   "author": "Daniel Zhabotinsky",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "vehicles/hilux.glb"
+   ]
+  },
+  {
+   "name": "125cc Naked Motorcycle",
+   "author": "drydoctoregg",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/c8c2a4c00c464c99969b1fc7503b14d2",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "vehicles/motorbike.glb"
+   ]
+  },
+  {
+   "name": "Kamaz 5330",
+   "author": "Brout",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/e86a62f4b8c84e03b2c6e32c51474bc7",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "vehicles/truck.glb"
+   ]
+  },
+  {
+   "name": "Modelled in Blender for this project",
+   "author": "project",
+   "licence": "own work",
+   "url": "",
+   "used_in": [
+    "vehicles/truck.glb",
+    "vehicles/zarang.glb",
+    "nature/apricot_lod0.glb",
+    "nature/apricot_lod1.glb",
+    "nature/apricot_lod2.glb",
+    "nature/poplar_lod0.glb",
+    "nature/poplar_lod1.glb",
+    "nature/poplar_lod2.glb",
+    "nature/poplar_single_lod0.glb",
+    "nature/poplar_single_lod1.glb",
+    "nature/poplar_single_lod2.glb",
+    "nature/potato_plant.glb",
+    "nature/wheat.glb",
+    "nature/willow_lod0.glb",
+    "nature/willow_lod1.glb",
+    "nature/willow_lod2.glb",
+    "props/bread_stack.glb",
+    "props/bucket.glb",
+    "props/carpet_flat.glb",
+    "props/carpet_hung.glb",
+    "props/carpet_rolled.glb",
+    "props/crate_onions.glb",
+    "props/crate_potatoes.glb",
+    "props/crate_tomatoes.glb",
+    "props/crate_wood.glb",
+    "props/dambura.glb",
+    "props/gas_bottle.glb",
+    "props/gate_blue.glb",
+    "props/gate_green.glb",
+    "props/hand_cart.glb",
+    "props/ladder.glb",
+    "props/market_stall.glb",
+    "props/market_stall_goods.glb",
+    "props/power_pole.glb",
+    "props/scaffolding.glb",
+    "props/solar_panel.glb",
+    "props/street_lamp.glb",
+    "props/takht.glb",
+    "props/tarp.glb",
+    "props/tea_glass.glb",
+    "props/tea_set.glb",
+    "props/teapot.glb",
+    "props/tent.glb",
+    "props/water_tank.glb",
+    "props/window_frame.glb",
+    "props/window_frame_wood.glb",
+    "textures/carpet"
+   ]
+  },
+  {
+   "name": "Tuk Tuk",
+   "author": "Hariharan",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/22f4f16b3d30497b827b74c5a2931099",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "vehicles/zarang.glb"
+   ]
+  },
+  {
+   "name": "Chicken",
+   "author": "AIUM2",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/e8b022bed8d9416496512cd2f9d65a28",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "animals/chicken.glb"
+   ]
+  },
+  {
+   "name": "Dog rigged",
+   "author": "Nyilonelycompany",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/c421cc55801544d1b40d30478fb9d88f",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "animals/dog.glb"
+   ]
+  },
+  {
+   "name": "Horse",
+   "author": "Mohammed.Dael.Alshogaa",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/bcd3e5f5458c4c47a7cb27d0e2b86462",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "animals/donkey.glb"
+   ]
+  },
+  {
+   "name": "Goat",
+   "author": "hendrikReyneke",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/2624ac2ce2364930ba2d5f70eb7aa1ea",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "animals/goat.glb"
+   ]
+  },
+  {
+   "name": "Sheep",
+   "author": "hendrikReyneke",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/67abff7459f34afca11e3effab62c761",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "animals/sheep.glb"
+   ]
+  },
+  {
+   "name": "Sakura Bark",
+   "author": "Charlotte Baglioni",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/sakura_bark",
+   "used_in": [
+    "nature/apricot_lod0.glb",
+    "nature/apricot_lod1.glb",
+    "nature/apricot_lod2.glb",
+    "nature/poplar_lod0.glb",
+    "nature/poplar_lod1.glb",
+    "nature/poplar_lod2.glb",
+    "nature/poplar_single_lod0.glb",
+    "nature/poplar_single_lod1.glb",
+    "nature/poplar_single_lod2.glb"
+   ]
+  },
+  {
+   "name": "Grass Medium 01",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/grass_medium_01",
+   "used_in": [
+    "nature/grass_1.glb"
+   ]
+  },
+  {
+   "name": "Grass Medium 02",
+   "author": "Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/grass_medium_02",
+   "used_in": [
+    "nature/grass_2.glb"
+   ]
+  },
+  {
+   "name": "Namaqualand Boulder 03",
+   "author": "Jenelle van Heerden, Dario Barresi",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/namaqualand_boulder_03",
+   "used_in": [
+    "nature/rock_1.glb"
+   ]
+  },
+  {
+   "name": "Namaqualand Boulder 04",
+   "author": "Jenelle van Heerden",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/namaqualand_boulder_04",
+   "used_in": [
+    "nature/rock_2.glb"
+   ]
+  },
+  {
+   "name": "Namaqualand Boulder 05",
+   "author": "Jenelle van Heerden, Dario Barresi",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/namaqualand_boulder_05",
+   "used_in": [
+    "nature/rock_3.glb"
+   ]
+  },
+  {
+   "name": "Namaqualand Boulder 06",
+   "author": "Greg Zaal, Jenelle van Heerden",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/namaqualand_boulder_06",
+   "used_in": [
+    "nature/rock_4.glb"
+   ]
+  },
+  {
+   "name": "Namaqualand Boulder 02",
+   "author": "Greg Zaal, Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/namaqualand_boulder_02",
+   "used_in": [
+    "nature/rock_5.glb"
+   ]
+  },
+  {
+   "name": "Wild Rooibos Bush",
+   "author": "James Ray Cock, Jenelle van Heerden",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/wild_rooibos_bush",
+   "used_in": [
+    "nature/shrub_1.glb"
+   ]
+  },
+  {
+   "name": "Othonna Cerarioides",
+   "author": "James Ray Cock, Jenelle van Heerden",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/othonna_cerarioides",
+   "used_in": [
+    "nature/shrub_2.glb"
+   ]
+  },
+  {
+   "name": "Shrub 02",
+   "author": "Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/shrub_02",
+   "used_in": [
+    "nature/shrub_3.glb"
+   ]
+  },
+  {
+   "name": "Bark Willow",
+   "author": "Dario Barresi, Dimitrios Savva",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/bark_willow",
+   "used_in": [
+    "nature/willow_lod0.glb",
+    "nature/willow_lod1.glb",
+    "nature/willow_lod2.glb"
+   ]
+  },
+  {
+   "name": "Barrel 02",
+   "author": "Jorge Camacho",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/Barrel_02",
+   "used_in": [
+    "props/barrel_blue.glb"
+   ]
+  },
+  {
+   "name": "Barrel 03",
+   "author": "Serhii Khromov",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/barrel_03",
+   "used_in": [
+    "props/barrel_metal.glb"
+   ]
+  },
+  {
+   "name": "Rusty Bicycle",
+   "author": "Piotr \"Pjot\" Dyderski",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/08d23d386ea54399bf56e5f01a392674",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/bicycle.glb"
+   ]
+  },
+  {
+   "name": "Rough Linen",
+   "author": "colormass, Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/rough_linen",
+   "used_in": [
+    "props/bread_stack.glb",
+    "props/market_stall.glb",
+    "props/market_stall_goods.glb",
+    "props/takht.glb",
+    "props/tent.glb",
+    "textures/fabric"
+   ]
+  },
+  {
+   "name": "Wooden Bucket 01",
+   "author": "James Ray Cock",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/wooden_bucket_01",
+   "used_in": [
+    "props/bucket_wood.glb"
+   ]
+  },
+  {
+   "name": "Camera 01",
+   "author": "Rajil Jose Macatangay",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/Camera_01",
+   "used_in": [
+    "props/camera.glb"
+   ]
+  },
+  {
+   "name": "Weathered Planks",
+   "author": "Dario Barresi, Dimitrios Savva",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/weathered_planks",
+   "used_in": [
+    "props/carpet_hung.glb",
+    "props/crate_onions.glb",
+    "props/crate_potatoes.glb",
+    "props/crate_tomatoes.glb",
+    "props/crate_wood.glb",
+    "props/dambura.glb",
+    "props/hand_cart.glb",
+    "props/ladder.glb",
+    "props/market_stall.glb",
+    "props/market_stall_goods.glb",
+    "props/power_pole.glb",
+    "props/scaffolding.glb",
+    "props/takht.glb",
+    "props/tent.glb",
+    "props/window_frame.glb",
+    "props/window_frame_wood.glb",
+    "textures/wood_planks"
+   ]
+  },
+  {
+   "name": "Wooden Cart 01",
+   "author": "Nichgon",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/07a97f4ecf994f579ac4ec70d74c561c",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/cart_wood.glb"
+   ]
+  },
+  {
+   "name": "Indian Bed (Charpayi)",
+   "author": "Prem Rastogi",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/5dba679f351f47de9304ad5fdcd46116",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/charpai.glb"
+   ]
+  },
+  {
+   "name": "Wooden Crate 01",
+   "author": "James Ray Cock",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/wooden_crate_01",
+   "used_in": [
+    "props/chest_wood.glb"
+   ]
+  },
+  {
+   "name": "Brass Pot 01",
+   "author": "Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/brass_pot_01",
+   "used_in": [
+    "props/cooking_pot.glb"
+   ]
+  },
+  {
+   "name": "Yellow Onion",
+   "author": "Kuutti Siitonen",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/yellow_onion",
+   "used_in": [
+    "props/crate_onions.glb",
+    "props/market_stall_goods.glb"
+   ]
+  },
+  {
+   "name": "Low Poly Potato Game Ready",
+   "author": "Arthur.Zim",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/e5184bb3bf2a455c8872e759bb97e13b",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/crate_potatoes.glb",
+    "props/market_stall_goods.glb"
+   ]
+  },
+  {
+   "name": "Tomato",
+   "author": "rhcreations",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/a64e1ac7f8c44821bbc365f0581d95b2",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/crate_tomatoes.glb",
+    "props/market_stall_goods.glb"
+   ]
+  },
+  {
+   "name": "Old Door low-poly",
+   "author": "romullus",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/9bf4a9a2dedd46af98e310a4b5951e23",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/door_green.glb"
+   ]
+  },
+  {
+   "name": "Old Wooden Door - Photoscanned",
+   "author": "Lazanja",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/22c55dcf1eb349e19e5848f0df6f713f",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/door_wood.glb"
+   ]
+  },
+  {
+   "name": "Green Metal Rust",
+   "author": "Rob Tuytel",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/green_metal_rust",
+   "used_in": [
+    "props/gas_bottle.glb",
+    "props/gate_blue.glb",
+    "props/gate_green.glb",
+    "props/power_pole.glb",
+    "props/street_lamp.glb"
+   ]
+  },
+  {
+   "name": "Rusty Metal 02",
+   "author": "Rob Tuytel",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/rusty_metal_02",
+   "used_in": [
+    "props/gas_bottle.glb",
+    "props/gate_blue.glb",
+    "props/gate_green.glb",
+    "props/hand_cart.glb",
+    "props/power_pole.glb",
+    "props/scaffolding.glb",
+    "props/solar_panel.glb",
+    "props/street_lamp.glb",
+    "props/water_tank.glb"
+   ]
+  },
+  {
+   "name": "Metal Jerrycan",
+   "author": "Sean Buckley",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/metal_jerrycan",
+   "used_in": [
+    "props/jerrycan.glb"
+   ]
+  },
+  {
+   "name": "Soviet Teapot",
+   "author": "tinderboxh",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/4076e37cc5ee48c2a7c021d03544060d",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/kettle.glb"
+   ]
+  },
+  {
+   "name": "Lantern 01",
+   "author": "Rajil Jose Macatangay",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/Lantern_01",
+   "used_in": [
+    "props/lantern.glb"
+   ]
+  },
+  {
+   "name": "Picke Dirty 01",
+   "author": "Dennis Halbeck",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/picke_dirty_01",
+   "used_in": [
+    "props/pickaxe.glb"
+   ]
+  },
+  {
+   "name": "Plastic Monobloc Chair 01",
+   "author": "Kuutti Siitonen",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+   "used_in": [
+    "props/plastic_chair.glb"
+   ]
+  },
+  {
+   "name": "Plastic Crate 02",
+   "author": "Fabi_G",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/plastic_crate_02",
+   "used_in": [
+    "props/plastic_crate.glb"
+   ]
+  },
+  {
+   "name": "Gandharan sculpture fragments: Head of Buddha",
+   "author": "The University of Edinburgh Open.Ed",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/6d4c0725748b48049e9e6e6b665bae23",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/relic.glb"
+   ]
+  },
+  {
+   "name": "Gandharan sculpture fragments: Seated Buddha",
+   "author": "The University of Edinburgh Open.Ed",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/583c20553cc242c690ba31ef0dc47d46",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/relief.glb"
+   ]
+  },
+  {
+   "name": "Sack_v2",
+   "author": "TheDrone",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/74f60f70effb486faf645519b3dae1a9",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/sack.glb",
+    "props/sack_pile.glb"
+   ]
+  },
+  {
+   "name": "Bag of Potato",
+   "author": "heleka.k",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/aac1d31bc7da4cc891ce4cdd4ddeab3e",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/sack_potatoes_open.glb"
+   ]
+  },
+  {
+   "name": "Samovar",
+   "author": "hellotaia",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/f428aa1644724b61895f1287b5a8db93",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/samovar.glb"
+   ]
+  },
+  {
+   "name": "Rusty House Satellite Dish",
+   "author": "TomasKiniulis",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/929f056abe02416da19d7b1aa805d235",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/satellite_dish.glb"
+   ]
+  },
+  {
+   "name": "Rusted Spade 01",
+   "author": "Blemonade",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/rusted_spade_01",
+   "used_in": [
+    "props/shovel.glb"
+   ]
+  },
+  {
+   "name": "Wooden Ladder",
+   "author": "Miroslav Turura",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/wooden_ladder",
+   "used_in": [
+    "props/step_ladder.glb"
+   ]
+  },
+  {
+   "name": "Plastic Thermos",
+   "author": "PierreB3D",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/plastic_thermos",
+   "used_in": [
+    "props/thermos.glb"
+   ]
+  },
+  {
+   "name": "Old Tyre",
+   "author": "MP",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/old_tyre",
+   "used_in": [
+    "props/tyre.glb",
+    "props/tyre_stack.glb"
+   ]
+  },
+  {
+   "name": "Metal Jug",
+   "author": "Anzor Lezhava",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/metal_jug",
+   "used_in": [
+    "props/water_jug.glb"
+   ]
+  },
+  {
+   "name": "Water Tank",
+   "author": "Baidhar Hembram",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/11b6ea9cf9c44875a47a034182d5ff31",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/water_tank_black.glb"
+   ]
+  },
+  {
+   "name": "Rusty Wheelbarrow",
+   "author": "MrM0lten",
+   "licence": "CC BY 4.0",
+   "url": "https://sketchfab.com/3d-models/2be2971dbfa742c292bfff11451d5bb8",
+   "via": "Objaverse",
+   "changes": "cleaned, reduced, rescaled, recompressed",
+   "used_in": [
+    "props/wheelbarrow.glb"
+   ]
+  },
+  {
+   "name": "Wicker Basket 02",
+   "author": "Kuutti Siitonen",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/wicker_basket_02",
+   "used_in": [
+    "props/wicker_basket.glb"
+   ]
+  },
+  {
+   "name": "Grass004",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=Grass004",
+   "used_in": [
+    "textures/green_grass",
+    "textures/crop_field"
+   ]
+  },
+  {
+   "name": "Farm Soil",
+   "author": "Amal Kumar",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/farm_soil",
+   "used_in": [
+    "textures/ploughed_field",
+    "textures/crop_field"
+   ]
+  },
+  {
+   "name": "Ganges River Pebbles",
+   "author": "Amal Kumar",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/ganges_river_pebbles",
+   "used_in": [
+    "textures/river_pebbles"
+   ]
+  },
+  {
+   "name": "Concrete Wall 008",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/concrete_wall_008",
+   "used_in": [
+    "textures/concrete"
+   ]
+  },
+  {
+   "name": "Painted Metal Shutter",
+   "author": "Dario Barresi, Rico Cilliers, Charlotte Baglioni",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/painted_metal_shutter",
+   "used_in": [
+    "textures/painted_shutter"
+   ]
+  },
+  {
+   "name": "Worn Corrugated Iron",
+   "author": "Jenelle van Heerden, Dimitrios Savva",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/worn_corrugated_iron",
+   "used_in": [
+    "textures/corrugated_metal"
+   ]
+  },
+  {
+   "name": "Dry Mud Field 001",
+   "author": "Rob Tuytel, Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/dry_mud_field_001",
+   "used_in": [
+    "textures/roof_mud"
+   ]
+  },
+  {
+   "name": "Dirt Floor",
+   "author": "eye-candy.xyz",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/dirt_floor",
+   "used_in": [
+    "textures/roof_mud",
+    "textures/mud_plaster",
+    "textures/dirt_road"
+   ]
+  },
+  {
+   "name": "Cliff Side",
+   "author": "James Ray Cock, Jenelle van Heerden, Dario Barresi",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/cliff_side",
+   "used_in": [
+    "textures/cliff_rock"
+   ]
+  },
+  {
+   "name": "Rock Face 03",
+   "author": "Dario Barresi, Rico Cilliers",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/rock_face_03",
+   "used_in": [
+    "textures/cliff_rock_b"
+   ]
+  },
+  {
+   "name": "Rocky Trail",
+   "author": "Amal Kumar",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/rocky_trail",
+   "used_in": [
+    "textures/cliff_rock_b",
+    "textures/gravel",
+    "textures/dirt_road"
+   ]
+  },
+  {
+   "name": "Clay Block Wall",
+   "author": "Amal Kumar",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/clay_block_wall",
+   "used_in": [
+    "textures/mudbrick"
+   ]
+  },
+  {
+   "name": "Clay Plaster",
+   "author": "Amal Kumar",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/clay_plaster",
+   "used_in": [
+    "textures/mud_plaster"
+   ]
+  },
+  {
+   "name": "Dry Ground Rocks",
+   "author": "Rob Tuytel",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/dry_ground_rocks",
+   "used_in": [
+    "textures/dry_dirt",
+    "textures/dirt_road"
+   ]
+  },
+  {
+   "name": "Asphalt015",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=Asphalt015",
+   "used_in": [
+    "textures/cracked_asphalt"
+   ]
+  },
+  {
+   "name": "Cracked Concrete",
+   "author": "Dimitrios Savva",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/cracked_concrete",
+   "used_in": [
+    "textures/cracked_asphalt"
+   ]
+  },
+  {
+   "name": "Withered Grass",
+   "author": "Charlotte Baglioni",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/withered_grass",
+   "used_in": [
+    "textures/dry_grass"
+   ]
+  },
+  {
+   "name": "Kloofendal 43d Clear (Pure Sky)",
+   "author": "Greg Zaal",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+   "used_in": [
+    "hdri/day_clear_2k.hdr"
+   ]
+  },
+  {
+   "name": "Qwantani Dusk 2 (Pure Sky)",
+   "author": "Greg Zaal, Jarod Guest",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+   "used_in": [
+    "hdri/dusk_2k.hdr"
+   ]
+  }
+ ]
+}

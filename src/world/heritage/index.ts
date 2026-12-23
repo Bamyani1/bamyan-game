@@ -1,0 +1,167 @@
+/** The Buddha cliff with its niches, caves and stairs, the finale in light, and Shahr-e Gholghola. */
+import * as THREE from 'three';
+import type { Game, HeritageApi, System } from '../../core/types';
+import { G, groups, RAPIER } from '../../core/physics';
+import { bake, stone, type Maps } from './bake';
+import { makeCaves, type Cave } from './caves';
+import type { CitadelOut } from './citadel';
+import { basis, dig, fragments, lantern, projector, room, scaffold, shores, windowBars } from './furnish';
+import { cap, frame, layout, type Layout } from './layout';
+import { Buf, clamp, Field, lerp, Path, rng, smooth, toLocal, toWorld, type Frame, type MeshData } from './lib';
+import { Projection } from './projection';
+import { Props, propMaterial, stoneMaterial, stones } from './props';
+import { rockMaterial, shared, type RockShared, type TexSet } from './rock';
+import { DIG, DIGY, floorY, HALF, HW, LAMPS, pads, pieces, PLAT, TOP, wins } from './route';
+import type { Job } from './work';
+const CW = 40;
+
+class Pool {
+  private idle: Worker[] = []; private q: { id: number; job: Job; pr: number }[] = []; private cb = new Map<number, [(v: never) => void, (e: Error) => void]>(); private n = 0; ms: [string, number][] = [];
+  constructor(k: number, init: unknown) {
+    for (let i = 0; i < k; i++) { const w = new Worker(new URL('./work.ts', import.meta.url), { type: 'module' }); w.postMessage({ id: 0, init }); w.onerror = (e) => console.error('heritage worker', e.message); this.idle.push(w);
+      w.onmessage = (e) => { const { id, r, err, ms, t } = e.data; const c = this.cb.get(id)!; this.cb.delete(id); this.idle.push(w); this.pump(); if (err) c[1](new Error(err)); else { this.ms.push([t, Math.round(ms)]); c[0](r as never); } }; }
+  }
+  run<T>(job: Job, pr = 0): Promise<T> { return new Promise((a, b) => { const id = ++this.n; this.cb.set(id, [a as never, b]); this.q.push({ id, job, pr }); this.q.sort((x, y) => y.pr - x.pr); this.pump(); }); }
+  private pump() { while (this.idle.length && this.q.length) { const w = this.idle.pop()!, j = this.q.shift()!; w.postMessage({ id: j.id, job: j.job }); } }
+}
+const geometry = (m: MeshData) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2)); g.setAttribute('k', new THREE.BufferAttribute(m.k, 4, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); const b = m.box; g.boundingBox = new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return g; };
+interface Chunk { m: THREE.Mesh; c: number; x: number; z: number; geo: (THREE.BufferGeometry | undefined)[]; busy: boolean }
+
+class Heritage implements System, HeritageApi {
+  name = 'heritage'; path: Path; big: Frame; small: Frame; caves: Cave[]; field: Field; pool: Pool; group = new THREE.Group(); proj!: Projection; stats: Record<string, number> = {}; /** Path to the top of Gholghola: x, y, z, yaw every 1.5 m. */ line!: Float32Array;
+  private maps: Maps; private lay: Layout; private sh: RockShared = shared(); private rock!: THREE.MeshStandardMaterial; private mud!: THREE.MeshStandardMaterial; private way!: THREE.MeshStandardMaterial; private grey: THREE.MeshStandardMaterial; private prop: THREE.MeshStandardMaterial;
+  private chunks: Chunk[] = []; private near: { m: THREE.Object3D; x: number; z: number; r0: number; r: number }[] = []; private lights: THREE.PointLight[] = []; private lamps: THREE.Vector3[] = []; private spots: { x: number; z: number; y: number }[] = []; private jobs: Promise<unknown>[]; private fine: Promise<MeshData>[] = []; private inner: THREE.Mesh[] = []; private fig: Promise<void> | null = null; private t = 1; private env = 1; private inside = 0; /** a lamp for faces while the projection is on */ faceLamp: THREE.Vector3 | null = null;
+  constructor(private g: Game) {
+    const t0 = performance.now(), w = g.world; this.lay = layout(w); const data = this.lay.data, P = (this.path = new Path(data)); this.big = frame(P, data.ub, w, [12, 18], [0, 6]); this.small = frame(P, data.us, w, [-6, 6], [1, 9]); this.caves = makeCaves(P, this.lay.rooms); this.prop = propMaterial(this.sh); this.grey = stoneMaterial(this.sh, 0xa8845c);
+    const b = bake(g.engine.renderer, P, this.caves); this.maps = b.maps; this.field = new Field(b.field); g.heritage = this; this.group.name = 'heritage';
+    this.pool = new Pool(clamp((navigator.hardwareConcurrency || 4) - 3, 2, 6), { path: data, field: b.field, caves: this.caves, big: this.big, small: this.small });
+    for (const [f, z, r] of [[this.big, -22, 34], [this.small, -14, 24], [this.big, -90, 7]] as [Frame, number, number][]) { const q = toWorld(f, 0, 0, z); w.clear.push([q[0], q[2], r]); } for (const c of this.caves) if (c.room !== undefined) w.clear.push([...P.at(c.u, 3), 5]); w.clear.push([886, 565, 45], [800, 700, 20], [742, 742, 9]);
+    const V = (o: Omit<Extract<Job, { t: 'void' }>, 't'>, pr = 5) => this.pool.run<MeshData>({ t: 'void', ...o }, pr), slab = (a: number, z: number) => V({ which: 'big', h: 0.3, lo: [-31, a, -3], hi: [33, z, 24] }, 1);
+    this.fine = [slab(-1.2, 18), slab(18, 39), slab(39, 62.4), V({ which: 'small', h: 0.3, lo: [-9.6, -1.2, -3], hi: [14.4, 42, 18.6] }, 1)];
+    this.jobs = [V({ which: 'big', h: 0.95, lo: [-15.2, -1.9, -2.85], hi: [15.2, 62.7, 18], far: true }), V({ which: 'small', h: 0.95, lo: [-9.5, -1.9, -2.85], hi: [14.25, 41.8, 18], far: true }),
+      V({ which: 'big', h: 0.45, lo: [-31.05, -1.35, -3.15], hi: [33.3, 62.1, 24.3], col: true }), V({ which: 'small', h: 0.45, lo: [-9.9, -1.35, -3.15], hi: [14.4, 7.2, 18.9], col: true }), this.pool.run({ t: 'col' }, 5), this.pool.run({ t: 'rooms' }, 5), this.citadelJob()];
+    for (let c = 0; c < Math.ceil(P.U / CW); c++) this.jobs.push(this.pool.run<MeshData>({ t: 'face', c, lod: 3 }, 2)); this.stats.create = Math.round(performance.now() - t0);
+  }
+  private citadelJob() {
+    const w = this.g.world, X0 = 660, Z0 = 400, n = 232, m = 212, h = new Float32Array(n * m); for (let k = 0; k < m; k++) for (let i = 0; i < n; i++) h[k * n + i] = w.heightAt(X0 + i * 2, Z0 + k * 2);
+    const avoid: number[] = []; for (const b of w.buildings) { let x = 0, z = 0, r = 0; const q = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / q; z += b.p[i + 1] / q; } if (x < X0 || z < Z0 || x > X0 + n * 2 || z > Z0 + m * 2) continue; for (let i = 0; i < b.p.length; i += 2) r = Math.max(r, Math.hypot(b.p[i] - x, b.p[i + 1] - z)); avoid.push(x, z, r); }
+    let best = 1e9, start: [number, number] = [742, 742]; for (let x = 716; x <= 776; x += 3) for (let z = 716; z <= 766; z += 3) { let s = Math.hypot(x - 742, z - 740) * 0.02 + w.slopeAt(x, z) * 3; for (let i = 0; i < avoid.length; i += 3) s += Math.max(0, avoid[i + 2] + 5 - Math.hypot(x - avoid[i], z - avoid[i + 1])) * 2; if (s < best) { best = s; start = [x, z]; } }
+    let ty = -1e9, top: [number, number] = [886, 560]; for (let x = 868; x <= 905; x += 3) for (let z = 545; z <= 580; z += 3) { const y = w.heightAt(x, z) - w.slopeAt(x, z) * 14; if (y > ty) { ty = y; top = [x, z]; } } return this.pool.run<CitadelOut>({ t: 'citadel', x0: X0, z0: Z0, n, m, h, start, avoid, top }, 4);
+  }
+
+  async init() {
+    const t0 = performance.now(), g = this.g; g.scene.add(this.group); const tex = await this.textures(), M = (m: Maps | null, k: 'rock' | 'mud' | 'way', a: TexSet, b: TexSet) => rockMaterial(this.sh, m, this.big, this.small, k, a, b); this.rock = M(this.maps, 'rock', tex[0], tex[1]); this.mud = M(null, 'mud', tex[2], tex[3]); this.way = M(null, 'way', tex[2], tex[0]);
+    for (const m of [this.rock, this.mud, this.way, this.prop, this.grey]) g.engine.adoptMaterial(m); this.stats.tex = Math.round(performance.now() - t0);
+    const [vf, sf, vc, sc, fc, rm, ct, ...far] = (await Promise.all(this.jobs)) as [MeshData, MeshData, MeshData, MeshData, MeshData[], MeshData, CitadelOut, ...MeshData[]]; this.stats.wait = Math.round(performance.now() - t0);
+    far.forEach((d, c) => { const m = this.add(d, this.rock, 'cliff' + c), [x, z] = this.path.at((c + 0.5) * CW); this.chunks.push({ m, c, x, z, geo: [undefined, undefined, undefined, m.geometry], busy: false }); });
+    const B = this.big, S = this.small, bf = this.add(vf, this.rock, 'nicheFar'), nf = this.add(sf, this.rock, 'smallFar');
+    // the fine meshes come a moment later; the coarse ones stand in until then
+    Promise.all(this.fine).then(([v0, v1, v2, s0]) => { const all = new THREE.Group(); this.group.add(all); for (const v of [v0, v1, v2]) { const m = this.add(v, this.rock, 'niche'); all.add(m); this.inner.push(m); } this.pair(all, bf, B.ox, B.oz, 170); this.pair(this.add(s0, this.rock, 'small'), nf, S.ox, S.oz, 150); this.t = 1; this.stats.late = Math.round(performance.now() - t0); }, (e) => console.error('niche detail', e));
+    this.add(rm, this.rock, 'rooms');
+    this.top(); for (const d of [vc, sc, ...fc, rm]) this.collide(d); this.floors(); this.anchors(); this.furnish(); this.scree(); this.citadel(ct); this.finale(); this.lod(); this.stats.build = Math.round(performance.now() - t0) - this.stats.wait; if (g.q.has('qa')) (window as unknown as { __heritage: Heritage }).__heritage = this;
+  }
+  private add(d: MeshData, mat: THREE.Material, name: string) { const o = new THREE.Mesh(geometry(d), mat); o.name = name; o.castShadow = o.receiveShadow = true; this.group.add(o); return o; }
+  private put(o: THREE.Object3D, x: number, z: number, r: number) { this.group.add(o); this.near.push({ m: o, x, z, r0: 0, r }); }
+  /** Detailed object up to r metres, simple one beyond. */
+  private pair(hi: THREE.Object3D, lo: THREE.Object3D, x: number, z: number, r: number) { this.near.push({ m: hi, x, z, r0: 0, r }, { m: lo, x, z, r0: r, r: 1e9 }); }
+  /** Scanned sets when they are there, else the drawn conglomerate. */
+  private textures(): Promise<TexSet[]> {
+    const a = this.g.assets; let own: ReturnType<typeof stone> | null = null;
+    const load = async (n: string, avg: number[]): Promise<TexSet> => {
+      for (const x of new Set([await a.ext(n), 'webp', 'jpg'])) { const ok = await fetch(`${a.base}textures/${n}_col.${x}`, { method: 'HEAD' }).then((r) => r.ok && !!r.headers.get('content-type')?.startsWith('image'), () => false); if (!ok) continue; const [col, nor, arm] = await Promise.all([a.texture(`textures/${n}_col.${x}`, true), a.texture(`textures/${n}_nor.${x}`), a.texture(`textures/${n}_arm.${x}`)]); if (col && nor && arm) return { col, nor, arm, avg: new THREE.Vector3(...avg.map((v) => Math.pow(v / 255, 2.2))) }; }
+      own ??= stone(this.g.engine.renderer); return { ...own, avg: new THREE.Vector3(0.4, 0.3, 0.2) };
+    };
+    return Promise.all([load('cliff_rock_b', [180, 146, 108]), load('cliff_rock', [186, 152, 112]), load('mud_plaster', [187, 154, 114]), load('mudbrick', [162, 133, 98])]);
+  }
+  /** Static collider. Edge repair is slow, only the floors need it. */
+  private collide(d: { pos: Float32Array; idx: Uint32Array }, fix = false) { if (!d.idx.length) return; const c = RAPIER.ColliderDesc.trimesh(d.pos, d.idx, fix ? RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES : undefined).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)); this.g.physics.world.createCollider(c); }
+  private top() {
+    const c = cap(this.lay, this.path, this.field, this.g.world), all = new THREE.BufferGeometry(); all.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); all.setIndex(c.parts.flat()); all.computeVertexNormals(); const v = new THREE.Vector3();
+    for (const q of c.parts) { const g = new THREE.BufferGeometry(); g.setAttribute('position', all.attributes.position); g.setAttribute('normal', all.attributes.normal); g.setAttribute('uv', new THREE.BufferAttribute(c.uv, 2)); g.setAttribute('k', new THREE.BufferAttribute(c.k, 4, true)); g.setIndex(q); const b = (g.boundingBox = new THREE.Box3()); for (const o of q) b.expandByPoint(v.fromArray(c.pos, o * 3)); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, this.rock); m.name = 'cap'; m.receiveShadow = true; this.group.add(m); }
+    this.collide({ pos: c.pos, idx: new Uint32Array(c.parts.flat()) });
+  }
+  /** Flat quads under the steps: what feet really stand on. */
+  private floors() {
+    const f = this.big, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), TH = 0.3;
+    /** Solid slab whose top runs from a to b (local), half width hw. Boxes, because thin triangles make the feet lose the ground. */
+    const slab = (a: number[], b: number[], hw: number) => { const p = new THREE.Vector3(...toWorld(f, a[0], a[1], a[2])), q = new THREE.Vector3(...toWorld(f, b[0], b[1], b[2])); X.subVectors(q, p); const len = X.length(); X.divideScalar(len); Z.crossVectors(X, Y.set(0, 1, 0)).normalize(); Y.crossVectors(Z, X); Q.setFromRotationMatrix(M4.makeBasis(X, Y, Z)); p.add(q).multiplyScalar(0.5).addScaledVector(Y, -TH / 2); this.g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(len / 2, TH / 2, hw).setTranslation(p.x, p.y, p.z).setRotation({ x: Q.x, y: Q.y, z: Q.z, w: Q.w }).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff))); };
+    for (const p of pads) slab([p.x - HALF, p.y, p.z], [p.x + HALF, p.y, p.z], HALF); for (const p of pieces) slab([p.x0, p.y0, p.z0], [p.x1, p.y1, p.z1], HW + 0.12);
+    slab([DIG.x - 3.3, DIG.y - 0.005, DIG.z], [DIG.x + 3.3, DIG.y - 0.005, DIG.z], 3.3); slab([-PLAT.hw - 0.3, PLAT.y - 0.005, (PLAT.z0 + PLAT.z1) / 2 + 0.3], [PLAT.hw + 0.3, PLAT.y - 0.005, (PLAT.z0 + PLAT.z1) / 2 + 0.3], (PLAT.z1 - PLAT.z0) / 2);
+    // sloped aprons that bring the ground outside up to the first landing
+    const apron = (at: (t: number, o: number) => [number, number]) => { const b = new Buf(), n = 14, m = 6; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n, [x, z] = at(t, (j / m) * 2 - 1), q = toWorld(f, x, 0, z), gy = this.g.world.heightAt(q[0], q[2]) - f.y0, y = lerp(gy - 0.03, Math.max(0.01, gy + 0.02), smooth(0, 0.7, t)); b.v(q[0], f.y0 + y, q[2], 0, 1, 0, x, y, 1, lerp(1, 0.45, t), 0.3 * t, 0.5); if (i && j) { const o = b.count - 1; b.quad(o - m - 2, o - 1, o, o - m - 1); } } b.smooth(); if (b.n[1] < 0) { for (let i = 0; i < b.i.length; i += 3) [b.i[i], b.i[i + 1]] = [b.i[i + 1], b.i[i]]; b.smooth(); } const d = b.data(); this.add(d, this.rock, 'apron').castShadow = false; this.collide(d); };
+    apron((t, o) => [16 + o * 1.35, lerp(-1.4, 5.9, t)]); apron((t, o) => [lerp(8.8, 14.9, t), 4.6 + o * 1.1]);
+    const yaw = Math.atan2(f.nx, f.nz), bar = (x: number, y: number, z: number, hx: number, hy: number, hz: number) => { const [a, b, c] = toWorld(f, x, y, z); this.g.physics.staticBox(a, b, c, hx, hy, hz, yaw); }; for (const w of wins) bar(w.x + w.dx * 0.9, w.y + w.h / 2, w.z + w.dz * 0.9, w.dx ? 0.08 : w.w, w.h, w.dx ? w.w : 0.08); bar(0, PLAT.y + 0.5, PLAT.z0 + 0.28, 7, 0.55, 0.26);
+    this.g.world.floors.push((x, z, y) => { const dx = x - f.ox, dz = z - f.oz; if (dx * dx + dz * dz > 1600) return null; const l = toLocal(f, x, 0, z), r = floorY(l[0], l[2], y + 1 - f.y0); return r === null || r < 0.05 ? null : r + f.y0; });
+  }
+  private anchors() {
+    const w = this.g.world, B = this.big, S = this.small, out = Math.atan2(B.nx, B.nz), inn = out + Math.PI, set = (n: string, f: Frame, x: number, z: number, yaw: number, y?: number) => { const q = toWorld(f, x, y ?? 0, z); w.setAnchor(n, q[0], q[2], yaw, y === undefined ? undefined : q[1]); };
+    set('big_base', B, 0, -6, inn); set('big_stairs', B, 16, -2.2, inn); set('big_head', B, 0, 16.2, out, TOP); set('dig_site', B, -24.2, 19, out - Math.PI / 2, DIGY); set('evidence_1', B, -27.05, 17.1, out, DIGY); set('evidence_2', B, -27.9, 20.4, out, DIGY); set('evidence_3', B, -24.75, 20.75, out, DIGY); set('projector', B, 0, -90, inn); set('crowd_centre', B, 0, -26, inn); set('small_base', S, 0, -6, Math.atan2(-S.nx, -S.nz));
+  }
+  private furnish() {
+    const w = this.g.world, B = this.big, S = this.small, R = rng(77), bB = basis(B, B.ox, B.y0, B.oz), bS = basis(S, S.ox, S.y0, S.oz); const gy = (f: Frame) => (x: number, z: number) => { const q = toWorld(f, x, 0, z); return w.heightAt(q[0], q[2]) - f.y0; }, solid = (f: Frame, x: number, y: number, z: number, hx: number, hy: number, hz: number) => { const q = toWorld(f, x, y, z); this.g.physics.staticBox(q[0], q[1], q[2], hx, hy, hz, Math.atan2(f.nx, f.nz)); };
+    { const P = new Props(); P.sky = 0.75; scaffold(P, bS, gy(S), -5, 5, 5.2, 7.1, 26, R); scaffold(P, bS, gy(S), -5, 5, 3.2, 5.2, 8, R); this.put(P.mesh(this.prop, 'scaffold-small'), S.ox, S.oz, 420); solid(S, 0, 1.1, 5.15, 5, 1.1, 1.95); }
+    { const P = new Props(); P.sky = 0.7; scaffold(P, bB, gy(B), 5.4, 3, 8.2, 10, 18, R); shores(P, bB, gy(B)); P.sky = 1; fragments(P, bB, gy(B), R, (x, y, z) => solid(B, x, y, z, 0.6, 0.55, 0.55)); this.put(P.mesh(this.prop, 'scaffold-big'), B.ox, B.oz, 420); solid(B, 8.4, 1.1, 9.1, 3, 1.1, 0.9); }
+    { const P = new Props(); P.sky = 0.2; P.lamp = 1; LAMPS.forEach(([x, y, z], i) => { const v = new THREE.Vector3(...toWorld(B, x, y, z)); this.lamps.push(v); lantern(P, v.x, v.y, v.z, i < 5); }); P.lamp = 0.1; P.sky = 0.5; windowBars(P, bB); P.sky = 0.12; P.lamp = 0.55; dig(P, bB, R); this.put(P.mesh(this.prop, 'stairs-props'), B.ox, B.oz, 130); }
+    for (const c of this.caves) if (c.room !== undefined) { const P = new Props(), s = room(P, c, this.path, this.field, w, R); this.spots.push(s); if (P.p.length) this.put(P.mesh(this.prop, 'room'), s.ox, s.oz, 60); }
+  }
+  /** Fallen blocks under the face, rubble in the niches. */
+  private scree() {
+    const w = this.g.world, P = this.path, R = rng(31), L: number[] = [], put = (x: number, y: number, z: number, s: number) => L.push(x, y, z, s, R() * 6.28);
+    for (let i = 0; i < 2300; i++) {
+      const u = 46 + R() * (P.U - 92), ta = P.a('talus', u); if (Math.abs(u - this.big.u) < 24 || Math.abs(u - this.small.u) < 11 || R() > 0.25 + ta / 7 || this.caves.some((c) => c.room !== undefined && Math.abs(c.u - u) < 4)) continue;
+      const h = R() * ta * 0.8, on = R() < 0.5, [x, z] = P.at(u, on ? this.field.at(u, h) : 1.5 + ta * 0.8 + R() * R() * 14), y = Math.max(w.heightAt(x, z), on ? P.a('foot', u) + h : -1e9), s = 0.14 + Math.pow(R(), 5) * 1.5; put(x, y, z, s); if (s > 0.6) this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0));
+    }
+    // big fallen blocks close the back corners, where the plateau was cut
+    for (const e of [-9.5, this.lay.L + 9.5]) for (let i = 0; i < 26; i++) { const [x, z] = this.lay.E(e + (R() - 0.5) * 5, 34 + R() * 18), y = w.heightAt(x, z), s = 2 + R() * 3.2; put(x, y, z, s); this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0)); }
+    for (const west of [true, false]) for (let i = 0; i < 9; i++) { const u = 40 + i * 1.9, U = west ? u : P.U - u, h = P.a('H', U), [x, z] = P.at(U, this.field.at(U, h) - 1.2); put(x, P.a('foot', U) + h - 1.4, z, 1.9 + R() * 1.3); }
+    for (const [f, hw, z0, z1, n, door] of [[this.big, 11, 7, 14.6, 260, 8], [this.small, 6.4, 6, 10.6, 120, 4.6]] as [Frame, number, number, number, number, number][]) for (let i = 0; i < n; i++) { const x = (R() * 2 - 1) * hw, z = lerp(z0, z1, Math.sqrt(R())); if (Math.abs(x) < 1.2 || Math.abs(Math.abs(x) - door) < 1.2) continue; const q = toWorld(f, x, 0, z); put(q[0], w.heightAt(q[0], q[2]), q[2], 0.1 + R() * R() * 0.75); }
+    for (const o of stones(new Float32Array(L), this.grey, 128, 0.3)) { const c = o.boundingSphere!.center; this.put(o, c.x, c.z, o.name === 'pebbles' ? 130 : 260); }
+  }
+  private citadel(c: CitadelOut) {
+    const w = this.g.world, L = (this.line = c.line), n = L.length / 4; c.near.forEach((d, i) => { if (!d.idx.length) return; const b = d.box; this.pair(this.add(d, this.mud, 'ruin'), this.add(c.far[i], this.mud, 'ruinFar'), (b[0] + b[3]) / 2, (b[2] + b[5]) / 2, 75); this.collide(c.far[i]); }); this.add(c.way, this.way, 'way').castShadow = false; this.collide(c.way, true); this.stats.way = n * 1.5;
+    w.floors.push((x, z, y) => { if (x < 680 || x > 960 || z < 520 || z > 780) return null; let b = 1.5, r: number | null = null; for (let i = 0; i < n; i++) { const d = Math.hypot(L[i * 4] - x, L[i * 4 + 2] - z); if (d < b && L[i * 4 + 1] <= y + 1) { b = d; r = L[i * 4 + 1]; } } return r; });
+    const far = c.stones.slice(); for (let i = 3; i < far.length; i += 5) far[i] *= 0.5; const plain = stones(far, stoneMaterial(this.sh, 0xd9d3c6), 40, 0.2).map((o) => { const q = o.boundingSphere!.center, e = { m: o as THREE.Object3D, x: q.x, z: q.z, r0: 0, r: 190 }; this.group.add(o); this.near.push(e); return e; });
+    this.markers(c.stones, () => plain.forEach((e) => (e.r0 = 70))).catch((e) => console.error('marker stones', e));
+    for (let i = 0; i < c.rubble.length; i += 5) { const r = c.rubble[i + 3]; if (r > 0.7) { const [x, y, z] = c.rubble.subarray(i, i + 3); this.g.physics.stream(x, z, r, () => this.g.physics.boxDesc(x, y, z, r * 0.68, r * 0.6, r * 0.68, 0)); } } for (const o of stones(c.rubble, this.grey, 90, 0.35)) { const q = o.boundingSphere!.center; this.put(o, q.x, q.z, o.name === 'pebbles' ? 110 : 330); }
+    const at = (name: string, i: number) => { i = clamp(i, 0, n - 1); w.setAnchor(name, L[i * 4], L[i * 4 + 2], L[i * 4 + 3], L[i * 4 + 1] + 0.03); }; at('ghol_parking', 0); at('ghol_gate', c.gate); at('ghol_yard', c.yardI); at('ghol_top', n - 1);
+    c.guards.forEach((p, i) => { let b = 1e9, s = 0; for (let k = 0; k < n; k++) { const d = Math.hypot(L[k * 4] - p[0], L[k * 4 + 2] - p[2]); if (d < b) { b = d; s = L[k * 4 + 3]; } } w.setAnchor(`ghol_guard_${i + 1}`, p[0], p[2], s + Math.PI, p[1] + 0.03); });
+    for (let i = 0; i < n; i += 3) w.clear.push([L[i * 4], L[i * 4 + 2], 3]); w.clear.push([c.yard[0], c.yard[2], 13]);
+    // low plinth where the relic is set down
+    const x = c.top[0] + 3.2, z = c.top[2] - 2.2, y = w.heightAt(x, z), P = new Props(); P.box([x, y + 0.2, z], [1.3, 0.8, 0.8], 'stone', 0xb08a5c, [0.03, 0.4, 0.02]); P.box([x, y + 0.63, z], [0.8, 0.03, 0.55], 'cloth', 0x6b5637, [0, 0.35, 0]); this.put(P.mesh(this.prop, 'plinth'), x, z, 160); this.g.physics.staticBox(x, y + 0.2, z, 0.65, 0.42, 0.4, 0.4); w.setAnchor('relic_spot', x, z, Math.PI, y + 0.65);
+  }
+  /** Scanned rocks along the path, whitewashed on top. Near ones only; small plain stones stand in beyond 70 m or when a model is missing. */
+  private async markers(L: Float32Array, done: () => void) {
+    const files = await Promise.all(['nature/rock_3.glb', 'nature/rock_4.glb'].map((f) => this.g.assets.model(f))), kinds: THREE.Mesh[] = []; for (const f of files) f?.scene.traverse((o) => { if (o instanceof THREE.Mesh) kinds.push(o as THREE.Mesh); }); if (!kinds.length) return;
+    const mats = kinds.map((k) => { const m = (k.material as THREE.MeshStandardMaterial).clone(); m.customProgramCacheKey = () => 'heritage-marker'; m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position; vS=0.;\n#ifdef USE_INSTANCING\nvS=fract(instanceMatrix[3].x*7.3);\n#endif'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying float vS;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rag=sin(vL.x*17.+vS*40.)*.035+sin(vL.z*23.+vS*90.)*.03; float wl=dot(diffuseColor.rgb,vec3(.333)); float wash=smoothstep(.13,.2,vL.y+rag-vS*.05)*(.72+.28*smoothstep(.05,.3,wl)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.72,.66)*(.72+.6*min(wl,.5)),wash);'); }; this.g.engine.adoptMaterial(m); return m; });
+    const by = new Map<string, number[]>(); for (let i = 0; i < L.length; i += 5) { const k = `${Math.floor(L[i] / 40)},${Math.floor(L[i + 2] / 40)},${(i / 5) % kinds.length}`; let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(i); }
+    const R = rng(8), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    for (const [key, a] of by) { const n = +key.split(',')[2], o = new THREE.InstancedMesh(kinds[n].geometry, mats[n], a.length); a.forEach((i, j) => { const z = L[i + 3] * 0.95; q.setFromEuler(e.set((R() - 0.5) * 0.35, L[i + 4], (R() - 0.5) * 0.35)); s.set(z * (0.8 + R() * 0.4), z * (0.85 + R() * 0.5), z * (0.8 + R() * 0.5)); o.setMatrixAt(j, m.compose(p.set(L[i], L[i + 1] - z * 0.1, L[i + 2]), q, s)); }); o.castShadow = o.receiveShadow = true; o.name = 'marker'; o.computeBoundingSphere(); const c = o.boundingSphere!.center; this.put(o, c.x, c.z, 70); } done(); this.t = 1;
+  }
+  private finale() {
+    for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffa85a, 0, 13, 2); l.castShadow = false; this.lights.push(l); this.g.scene.add(l); }
+    const p = this.g.world.anchor('projector'); this.proj = new Projection(this.big, this.g.engine.uniforms.gTime, new THREE.Vector3(p.x, p.y + 1.45, p.z)); const P = new Props(); projector(P, basis(this.big, p.x, p.y, p.z)); this.proj.group.add(P.mesh(this.prop, 'projector')); this.g.scene.add(this.proj.group);
+  }
+  setProjection(v: number) {
+    v = clamp(v); if (v > 0) this.fig ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.forEach((d) => this.proj.figure(geometry(d))));
+    this.proj.v.value = v; this.sh.proj.value = v * v * (3 - 2 * v); this.proj.group.visible = v > 0.001;
+  }
+
+  private lod() {
+    const c = this.g.camera.position; let load = 0; for (const k of this.chunks) if (k.busy) load++;
+    const L = this.chunks.map((k) => { const d = Math.max(0, Math.hypot(k.x - c.x, k.z - c.z) - CW / 2); return { k, d, l: d < 38 ? 0 : d < 190 ? 1 : d < 560 ? 2 : 3 }; }).sort((a, b) => a.d - b.d);
+    for (const { k, l, d } of L) {
+      if (!k.geo[l] && !k.busy && load < 5) { k.busy = true; load++; void this.pool.run<MeshData>({ t: 'face', c: k.c, lod: l }, 3 - l).then((m) => { k.geo[l] = geometry(m); k.busy = false; this.t = 1; }, (e) => console.error('cliff chunk', e)); }
+      let use = l; while (use < 3 && !k.geo[use]) use++; const g = k.geo[use]!; if (k.m.geometry !== g) k.m.geometry = g; k.m.castShadow = d < (this.inside > 0.5 ? 45 : 150); if (d > 400 && k.geo[0]) { k.geo[0].dispose(); k.geo[0] = undefined; }
+    }
+    for (const n of this.near) { const d = Math.hypot(n.x - c.x, n.z - c.z); n.m.visible = d >= n.r0 && d < n.r; } for (const m of this.inner) m.castShadow = this.inside < 0.5;
+  }
+  update(dt: number) {
+    this.t += dt; const g = this.g, c = g.camera.position; if (this.t > 0.15) { this.t = 0; this.lod(); } this.sh.sun.value.copy(g.sky.lightDir); const time = g.engine.uniforms.gTime.value, fl = (this.sh.lamp.value = 0.92 + 0.08 * Math.sin(time * 9.3) * Math.sin(time * 5.1));
+    // less sky light on people and props while the camera is deep in the rock
+    const l = toLocal(this.big, c.x, c.y, c.z); let inside = Math.abs(l[0]) < 34 && l[2] > 2.6 && l[2] < 25 && l[1] < 62 && (l[0] > 13.5 || l[0] < -11.5 || l[2] > 15.4) && !(l[1] > TOP && l[2] < 17.5 && Math.abs(l[0]) < 6) ? 1 : 0; for (const s of this.spots) if (Math.hypot(s.x - c.x, s.z - c.z) < 3 && Math.abs(c.y - s.y) < 4) inside = 0.8; this.inside = inside;
+    this.env += (1 - inside * 0.72 - this.env) * (1 - Math.exp(-dt * 3)); if (this.env > 0.999) this.env = 1; g.scene.environmentIntensity = this.env; this.sh.env.value = 1 / this.env;
+    const v = this.proj.v.value, [a, b] = this.lights; if (v > 0) this.proj.view(c, inside > 0.5); if (v > 0.001 && !inside) { a.position.set(...toWorld(this.big, 0, 26, -16)); a.intensity = 150 * v; a.distance = 150; b.position.set(...toWorld(this.big, 0, 7, -5)); b.intensity = 45 * v; b.distance = 70; if (this.faceLamp) { b.position.copy(this.faceLamp); b.intensity = 5; b.distance = 12; } for (const q of this.lights) q.color.setRGB(1, 0.76, 0.45); return; }
+    const near = this.lamps.map((p) => ({ p, d: p.distanceTo(c) })).sort((p, q) => p.d - q.d); this.lights.forEach((q, i) => { const { p, d } = near[i]; q.position.copy(p); q.position.y -= 0.05; q.distance = 12; q.color.setRGB(1, 0.74, 0.48); q.intensity = 5 * smooth(24, 14, d) * fl; });
+  }
+}
+export function create(g: Game): System { return new Heritage(g); }

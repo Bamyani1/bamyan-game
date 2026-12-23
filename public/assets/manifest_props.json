@@ -1,0 +1,2892 @@
+{
+ "units": "metres, +Y up, front +Z, ground at y=0",
+ "loader": "GLBs need MeshoptDecoder (EXT_meshopt_compression) and webp",
+ "vehicles": {
+  "corolla": {
+   "path": "assets/vehicles/corolla.glb",
+   "triangles": 26164,
+   "size": [
+    1.821,
+    1.323,
+    4.199
+   ],
+   "min": [
+    -0.904,
+    0,
+    -2.1
+   ],
+   "max": [
+    0.917,
+    1.323,
+    2.1
+   ],
+   "mb": 0.553,
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)",
+   "clips": [],
+   "nodes": [
+    "body",
+    "steering_wheel",
+    "wheel_fl",
+    "wheel_rl",
+    "wheel_fr",
+    "wheel_rr"
+   ],
+   "materials": [
+    "rubber",
+    "void",
+    "paint",
+    "taillight",
+    "chrome",
+    "plate",
+    "headlight",
+    "glass",
+    "indicator",
+    "interior",
+    "tyre",
+    "rim"
+   ],
+   "note": "steering_wheel node, left-hand drive"
+  },
+  "hilux": {
+   "path": "assets/vehicles/hilux.glb",
+   "triangles": 20762,
+   "size": [
+    1.942,
+    1.599,
+    4.95
+   ],
+   "min": [
+    -0.971,
+    0,
+    -2.475
+   ],
+   "max": [
+    0.971,
+    1.599,
+    2.475
+   ],
+   "mb": 1.065,
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)",
+   "clips": [],
+   "nodes": [
+    "body",
+    "wheel_fl",
+    "wheel_rl",
+    "wheel_rr",
+    "wheel_fr",
+    "steering_wheel"
+   ],
+   "materials": [
+    "plastic",
+    "trim",
+    "paint",
+    "chrome",
+    "glass",
+    "interior",
+    "void",
+    "taillight",
+    "tailglass",
+    "lampglass",
+    "headlight",
+    "under2",
+    "grille",
+    "under",
+    "rims",
+    "tiers",
+    "steer"
+   ],
+   "note": "steering_wheel node"
+  },
+  "motorbike": {
+   "path": "assets/vehicles/motorbike.glb",
+   "triangles": 44685,
+   "size": [
+    0.711,
+    1.199,
+    1.982
+   ],
+   "min": [
+    -0.356,
+    -0.001,
+    -1.047
+   ],
+   "max": [
+    0.356,
+    1.198,
+    0.935
+   ],
+   "mb": 1.471,
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)",
+   "clips": [],
+   "nodes": [
+    "wheel_f",
+    "fork",
+    "body",
+    "wheel_r"
+   ],
+   "materials": [
+    "moto",
+    "headlight",
+    "paint",
+    "taillight"
+   ],
+   "note": "wheel_f is a child of fork; steer by rotating fork about its local Y"
+  },
+  "truck": {
+   "path": "assets/vehicles/truck.glb",
+   "triangles": 19762,
+   "size": [
+    3.021,
+    3.455,
+    7.3
+   ],
+   "min": [
+    -1.51,
+    0,
+    -3.65
+   ],
+   "max": [
+    1.511,
+    3.455,
+    3.65
+   ],
+   "mb": 1.285,
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)",
+   "clips": [],
+   "nodes": [
+    "wheel_fl",
+    "body",
+    "wheel_ml",
+    "wheel_rl",
+    "wheel_fr",
+    "wheel_mr",
+    "wheel_rr"
+   ],
+   "materials": [
+    "wheel",
+    "hull",
+    "paint",
+    "glass",
+    "headlight",
+    "bed_paint",
+    "tarp",
+    "taillight",
+    "ornament"
+   ],
+   "note": "6 wheels (extra wheel_ml, wheel_mr); extra paint material bed_paint; painted side boards"
+  },
+  "van": {
+   "path": "assets/vehicles/van.glb",
+   "triangles": 43459,
+   "size": [
+    1.677,
+    1.865,
+    4.482
+   ],
+   "min": [
+    -0.832,
+    0,
+    -2.241
+   ],
+   "max": [
+    0.845,
+    1.865,
+    2.241
+   ],
+   "mb": 0.773,
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)",
+   "clips": [],
+   "nodes": [
+    "body",
+    "steering_wheel",
+    "wheel_fl",
+    "wheel_rl",
+    "wheel_fr",
+    "wheel_rr"
+   ],
+   "materials": [
+    "glass",
+    "paint",
+    "bumper",
+    "plastic",
+    "plate",
+    "chrome",
+    "rubber",
+    "taillight",
+    "indicator",
+    "interior",
+    "headlight",
+    "void",
+    "tyre",
+    "rim"
+   ],
+   "note": "Hiace type; steering_wheel node, right-hand drive"
+  },
+  "zarang": {
+   "path": "assets/vehicles/zarang.glb",
+   "triangles": 42793,
+   "size": [
+    1.381,
+    1.754,
+    2.647
+   ],
+   "min": [
+    -0.691,
+    0,
+    -1.323
+   ],
+   "max": [
+    0.691,
+    1.754,
+    1.323
+   ],
+   "mb": 1.613,
+   "origin": "ground centre; wheel nodes have their origin at the hub (spin about local X)",
+   "clips": [],
+   "nodes": [
+    "body",
+    "wheel_rl",
+    "wheel_f",
+    "wheel_rr"
+   ],
+   "materials": [
+    "tuk_body",
+    "paint",
+    "Body_Metal_03",
+    "TireandSeats",
+    "LighTex_And_number",
+    "taillight",
+    "headlight",
+    "glass",
+    "Interior_Set2",
+    "canopy",
+    "rod"
+   ],
+   "note": "passenger three-wheeler with canopy"
+  }
+ },
+ "animals": {
+  "chicken": {
+   "path": "assets/animals/chicken.glb",
+   "triangles": 6499,
+   "size": [
+    0.178,
+    0.397,
+    0.4
+   ],
+   "min": [
+    -0.089,
+    0,
+    -0.2
+   ],
+   "max": [
+    0.089,
+    0.397,
+    0.2
+   ],
+   "mb": 0.969,
+   "origin": "ground, between the feet",
+   "clips": [
+    "walk",
+    "idle",
+    "peck"
+   ],
+   "materials": [
+    "material_0"
+   ],
+   "note": "clips walk, idle, peck; own rig and in-place loops; walk matches 0.28 m/s at speed 1"
+  },
+  "dog": {
+   "path": "assets/animals/dog.glb",
+   "triangles": 7599,
+   "size": [
+    0.311,
+    0.693,
+    1.048
+   ],
+   "min": [
+    -0.123,
+    0,
+    -0.525
+   ],
+   "max": [
+    0.187,
+    0.693,
+    0.524
+   ],
+   "mb": 0.38,
+   "origin": "ground, between the feet",
+   "clips": [
+    "walk",
+    "idle"
+   ],
+   "materials": [
+    "TextureAtlas_0"
+   ],
+   "note": "clips walk, idle; own rig and in-place loops; walk matches 0.47 m/s at speed 1"
+  },
+  "donkey": {
+   "path": "assets/animals/donkey.glb",
+   "triangles": 4196,
+   "size": [
+    0.395,
+    1.424,
+    1.743
+   ],
+   "min": [
+    -0.187,
+    0,
+    -0.82
+   ],
+   "max": [
+    0.208,
+    1.424,
+    0.923
+   ],
+   "mb": 0.48,
+   "origin": "ground, between the feet",
+   "clips": [
+    "walk",
+    "idle",
+    "graze"
+   ],
+   "materials": [
+    "Tail",
+    "Horse_Skin"
+   ],
+   "note": "reshaped and repainted from a horse; clips walk, idle, graze; own rig and in-place loops; walk matches 0.77 m/s at speed 1"
+  },
+  "goat": {
+   "path": "assets/animals/goat.glb",
+   "triangles": 5278,
+   "size": [
+    0.252,
+    0.79,
+    1.15
+   ],
+   "min": [
+    -0.126,
+    0,
+    -0.575
+   ],
+   "max": [
+    0.126,
+    0.79,
+    0.575
+   ],
+   "mb": 0.646,
+   "origin": "ground, between the feet",
+   "clips": [
+    "walk",
+    "idle",
+    "graze"
+   ],
+   "materials": [
+    "M_Goat"
+   ],
+   "note": "clips walk, idle, graze; own rig and in-place loops; walk matches 0.4 m/s at speed 1"
+  },
+  "sheep": {
+   "path": "assets/animals/sheep.glb",
+   "triangles": 4372,
+   "size": [
+    0.373,
+    0.75,
+    1.18
+   ],
+   "min": [
+    -0.186,
+    0,
+    -0.59
+   ],
+   "max": [
+    0.186,
+    0.75,
+    0.59
+   ],
+   "mb": 0.455,
+   "origin": "ground, between the feet",
+   "clips": [
+    "walk",
+    "idle",
+    "graze"
+   ],
+   "materials": [
+    "M_Sheep"
+   ],
+   "note": "clips walk, idle, graze; own rig and in-place loops; walk matches 0.38 m/s at speed 1"
+  }
+ },
+ "nature": {
+  "apricot_lod0": {
+   "path": "assets/nature/apricot_lod0.glb",
+   "triangles": 8382,
+   "size": [
+    5.77,
+    5.682,
+    5.589
+   ],
+   "min": [
+    -2.819,
+    -0.019,
+    -2.992
+   ],
+   "max": [
+    2.951,
+    5.664,
+    2.597
+   ],
+   "mb": 0.542,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "apricot_wood",
+    "apricot_leaves"
+   ],
+   "materials": [
+    "apricot_bark",
+    "apricot_leaf"
+   ],
+   "note": "with fruit; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "apricot_lod1": {
+   "path": "assets/nature/apricot_lod1.glb",
+   "triangles": 1424,
+   "size": [
+    6.151,
+    6.005,
+    6.163
+   ],
+   "min": [
+    -3.171,
+    -0.007,
+    -3.186
+   ],
+   "max": [
+    2.98,
+    5.998,
+    2.978
+   ],
+   "mb": 0.3,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "apricot_wood",
+    "apricot_leaves"
+   ],
+   "materials": [
+    "apricot_bark",
+    "apricot_leaf"
+   ],
+   "note": "with fruit; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "apricot_lod2": {
+   "path": "assets/nature/apricot_lod2.glb",
+   "triangles": 8,
+   "size": [
+    6.044,
+    5.72,
+    6.044
+   ],
+   "min": [
+    -3.022,
+    0,
+    -3.022
+   ],
+   "max": [
+    3.022,
+    5.72,
+    3.022
+   ],
+   "mb": 0.063,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "apricot_billboard"
+   ],
+   "note": "with fruit; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "grass_1": {
+   "path": "assets/nature/grass_1.glb",
+   "triangles": 16,
+   "size": [
+    0.442,
+    0.415,
+    0.502
+   ],
+   "min": [
+    -0.259,
+    -0.044,
+    -0.211
+   ],
+   "max": [
+    0.182,
+    0.371,
+    0.29
+   ],
+   "mb": 0.177,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "grass_1"
+   ],
+   "note": "green; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "grass_2": {
+   "path": "assets/nature/grass_2.glb",
+   "triangles": 16,
+   "size": [
+    0.568,
+    0.47,
+    0.572
+   ],
+   "min": [
+    -0.236,
+    -0.034,
+    -0.267
+   ],
+   "max": [
+    0.331,
+    0.436,
+    0.305
+   ],
+   "mb": 0.21,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "grass_2"
+   ],
+   "note": "dry; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_lod0": {
+   "path": "assets/nature/poplar_lod0.glb",
+   "triangles": 8654,
+   "size": [
+    5.782,
+    16.982,
+    6.114
+   ],
+   "min": [
+    -2.439,
+    -0.015,
+    -3.227
+   ],
+   "max": [
+    3.343,
+    16.968,
+    2.887
+   ],
+   "mb": 0.531,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "poplar_wood",
+    "poplar_leaves"
+   ],
+   "materials": [
+    "poplar_bark",
+    "poplar_leaf"
+   ],
+   "note": "clump of 5 white stems; LOD2 is a crossed billboard; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_lod1": {
+   "path": "assets/nature/poplar_lod1.glb",
+   "triangles": 1358,
+   "size": [
+    6.417,
+    17.121,
+    7.058
+   ],
+   "min": [
+    -2.798,
+    -0.013,
+    -3.396
+   ],
+   "max": [
+    3.619,
+    17.108,
+    3.662
+   ],
+   "mb": 0.281,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "poplar_wood",
+    "poplar_leaves"
+   ],
+   "materials": [
+    "poplar_bark",
+    "poplar_leaf"
+   ],
+   "note": "clump of 5 white stems; LOD2 is a crossed billboard; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_lod2": {
+   "path": "assets/nature/poplar_lod2.glb",
+   "triangles": 8,
+   "size": [
+    6.752,
+    17.137,
+    6.752
+   ],
+   "min": [
+    -3.376,
+    0,
+    -3.376
+   ],
+   "max": [
+    3.376,
+    17.137,
+    3.376
+   ],
+   "mb": 0.106,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "poplar_billboard"
+   ],
+   "note": "clump of 5 white stems; LOD2 is a crossed billboard; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_single_lod0": {
+   "path": "assets/nature/poplar_single_lod0.glb",
+   "triangles": 7032,
+   "size": [
+    3.855,
+    18.069,
+    4.782
+   ],
+   "min": [
+    -2.266,
+    -0.007,
+    -2.508
+   ],
+   "max": [
+    1.589,
+    18.062,
+    2.274
+   ],
+   "mb": 0.485,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "poplar_single_wood",
+    "poplar_single_leaves"
+   ],
+   "materials": [
+    "poplar_single_bark",
+    "poplar_single_leaf"
+   ],
+   "note": "single slim stem, for lanes and windbreaks; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_single_lod1": {
+   "path": "assets/nature/poplar_single_lod1.glb",
+   "triangles": 1152,
+   "size": [
+    5.069,
+    18.756,
+    5.576
+   ],
+   "min": [
+    -2.872,
+    -0.008,
+    -3.11
+   ],
+   "max": [
+    2.197,
+    18.748,
+    2.467
+   ],
+   "mb": 0.266,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "poplar_single_wood",
+    "poplar_single_leaves"
+   ],
+   "materials": [
+    "poplar_single_bark",
+    "poplar_single_leaf"
+   ],
+   "note": "single slim stem, for lanes and windbreaks; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "poplar_single_lod2": {
+   "path": "assets/nature/poplar_single_lod2.glb",
+   "triangles": 8,
+   "size": [
+    5.066,
+    18.242,
+    5.066
+   ],
+   "min": [
+    -2.533,
+    0,
+    -2.533
+   ],
+   "max": [
+    2.533,
+    18.242,
+    2.533
+   ],
+   "mb": 0.059,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "poplar_single_billboard"
+   ],
+   "note": "single slim stem, for lanes and windbreaks; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "potato_plant": {
+   "path": "assets/nature/potato_plant.glb",
+   "triangles": 92,
+   "size": [
+    0.987,
+    0.537,
+    0.892
+   ],
+   "min": [
+    -0.48,
+    -0.087,
+    -0.458
+   ],
+   "max": [
+    0.507,
+    0.45,
+    0.435
+   ],
+   "mb": 0.083,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "potato_plant"
+   ],
+   "note": "in flower; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "rock_1": {
+   "path": "assets/nature/rock_1.glb",
+   "triangles": 1499,
+   "size": [
+    2.406,
+    1.466,
+    3.095
+   ],
+   "min": [
+    -1.202,
+    -0.088,
+    -1.546
+   ],
+   "max": [
+    1.203,
+    1.378,
+    1.549
+   ],
+   "mb": 0.574,
+   "origin": "ground centre, base sunk 5 percent below y=0",
+   "clips": [],
+   "materials": [
+    "boulder_03"
+   ]
+  },
+  "rock_2": {
+   "path": "assets/nature/rock_2.glb",
+   "triangles": 1500,
+   "size": [
+    2.521,
+    1.879,
+    2.481
+   ],
+   "min": [
+    -1.256,
+    -0.103,
+    -1.242
+   ],
+   "max": [
+    1.265,
+    1.776,
+    1.239
+   ],
+   "mb": 0.623,
+   "origin": "ground centre, base sunk 5 percent below y=0",
+   "clips": [],
+   "materials": [
+    "boulder_04"
+   ]
+  },
+  "rock_3": {
+   "path": "assets/nature/rock_3.glb",
+   "triangles": 900,
+   "size": [
+    1.365,
+    0.527,
+    0.737
+   ],
+   "min": [
+    -0.683,
+    -0.119,
+    -0.368
+   ],
+   "max": [
+    0.682,
+    0.408,
+    0.37
+   ],
+   "mb": 0.753,
+   "origin": "ground centre, base sunk 5 percent below y=0",
+   "clips": [],
+   "materials": [
+    "namaqualand_boulder_05"
+   ]
+  },
+  "rock_4": {
+   "path": "assets/nature/rock_4.glb",
+   "triangles": 1091,
+   "size": [
+    0.67,
+    0.643,
+    1.199
+   ],
+   "min": [
+    -0.334,
+    -0.036,
+    -0.599
+   ],
+   "max": [
+    0.337,
+    0.607,
+    0.6
+   ],
+   "mb": 0.783,
+   "origin": "ground centre, base sunk 5 percent below y=0",
+   "clips": [],
+   "materials": [
+    "namaqualand_boulder_06"
+   ]
+  },
+  "rock_5": {
+   "path": "assets/nature/rock_5.glb",
+   "triangles": 2599,
+   "size": [
+    2.517,
+    0.877,
+    1.23
+   ],
+   "min": [
+    -1.253,
+    -0.051,
+    -0.616
+   ],
+   "max": [
+    1.263,
+    0.826,
+    0.614
+   ],
+   "mb": 0.825,
+   "origin": "ground centre, base sunk 5 percent below y=0",
+   "clips": [],
+   "materials": [
+    "boulder_02"
+   ]
+  },
+  "shrub_1": {
+   "path": "assets/nature/shrub_1.glb",
+   "triangles": 18,
+   "size": [
+    0.994,
+    0.937,
+    0.931
+   ],
+   "min": [
+    -0.439,
+    -0.093,
+    -0.541
+   ],
+   "max": [
+    0.555,
+    0.843,
+    0.39
+   ],
+   "mb": 0.227,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "shrub_1"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "shrub_2": {
+   "path": "assets/nature/shrub_2.glb",
+   "triangles": 18,
+   "size": [
+    0.841,
+    0.688,
+    0.673
+   ],
+   "min": [
+    -0.355,
+    -0.079,
+    -0.4
+   ],
+   "max": [
+    0.486,
+    0.609,
+    0.273
+   ],
+   "mb": 0.144,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "shrub_2"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "shrub_3": {
+   "path": "assets/nature/shrub_3.glb",
+   "triangles": 18,
+   "size": [
+    0.886,
+    0.841,
+    0.757
+   ],
+   "min": [
+    -0.454,
+    -0.106,
+    -0.391
+   ],
+   "max": [
+    0.432,
+    0.735,
+    0.366
+   ],
+   "mb": 0.123,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "shrub_3"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "wheat": {
+   "path": "assets/nature/wheat.glb",
+   "triangles": 20,
+   "size": [
+    0.795,
+    0.979,
+    0.996
+   ],
+   "min": [
+    -0.44,
+    -0.029,
+    -0.473
+   ],
+   "max": [
+    0.355,
+    0.95,
+    0.523
+   ],
+   "mb": 0.197,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wheat"
+   ],
+   "note": "ripe clump, about 0.5 m wide; alpha-tested cards, vertex colour holds occlusion"
+  },
+  "willow_lod0": {
+   "path": "assets/nature/willow_lod0.glb",
+   "triangles": 8952,
+   "size": [
+    10.046,
+    11.234,
+    11.36
+   ],
+   "min": [
+    -5.226,
+    -0.065,
+    -6.333
+   ],
+   "max": [
+    4.819,
+    11.17,
+    5.027
+   ],
+   "mb": 0.708,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "willow_wood",
+    "willow_leaves"
+   ],
+   "materials": [
+    "willow_bark",
+    "willow_leaf"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "willow_lod1": {
+   "path": "assets/nature/willow_lod1.glb",
+   "triangles": 1480,
+   "size": [
+    10.95,
+    11.067,
+    10.726
+   ],
+   "min": [
+    -5.485,
+    -0.074,
+    -5.362
+   ],
+   "max": [
+    5.465,
+    10.993,
+    5.363
+   ],
+   "mb": 0.457,
+   "origin": "ground centre",
+   "clips": [],
+   "nodes": [
+    "willow_wood",
+    "willow_leaves"
+   ],
+   "materials": [
+    "willow_bark",
+    "willow_leaf"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  },
+  "willow_lod2": {
+   "path": "assets/nature/willow_lod2.glb",
+   "triangles": 8,
+   "size": [
+    12.792,
+    11.281,
+    12.792
+   ],
+   "min": [
+    -6.396,
+    0,
+    -6.396
+   ],
+   "max": [
+    6.396,
+    11.281,
+    6.396
+   ],
+   "mb": 0.052,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "willow_billboard"
+   ],
+   "note": "alpha-tested cards, vertex colour holds occlusion"
+  }
+ },
+ "props": {
+  "barrel_blue": {
+   "path": "assets/props/barrel_blue.glb",
+   "triangles": 2688,
+   "size": [
+    0.488,
+    0.88,
+    0.485
+   ],
+   "min": [
+    -0.244,
+    0,
+    -0.242
+   ],
+   "max": [
+    0.244,
+    0.88,
+    0.242
+   ],
+   "mb": 0.107,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Barrel_02"
+   ]
+  },
+  "barrel_metal": {
+   "path": "assets/props/barrel_metal.glb",
+   "triangles": 1473,
+   "size": [
+    0.634,
+    0.93,
+    0.639
+   ],
+   "min": [
+    -0.317,
+    0,
+    -0.319
+   ],
+   "max": [
+    0.317,
+    0.93,
+    0.319
+   ],
+   "mb": 0.125,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "barrel_03"
+   ]
+  },
+  "bicycle": {
+   "path": "assets/props/bicycle.glb",
+   "triangles": 4970,
+   "size": [
+    0.497,
+    0.932,
+    1.8
+   ],
+   "min": [
+    -0.249,
+    0,
+    -0.9
+   ],
+   "max": [
+    0.249,
+    0.932,
+    0.9
+   ],
+   "mb": 0.69,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "initialShadingGroup"
+   ]
+  },
+  "bread_stack": {
+   "path": "assets/props/bread_stack.glb",
+   "triangles": 2468,
+   "size": [
+    0.78,
+    0.17,
+    0.52
+   ],
+   "min": [
+    -0.39,
+    0,
+    -0.26
+   ],
+   "max": [
+    0.39,
+    0.17,
+    0.26
+   ],
+   "mb": 0.174,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "cloth",
+    "bread"
+   ]
+  },
+  "bucket": {
+   "path": "assets/props/bucket.glb",
+   "triangles": 748,
+   "size": [
+    0.312,
+    0.365,
+    0.312
+   ],
+   "min": [
+    -0.156,
+    0,
+    -0.156
+   ],
+   "max": [
+    0.156,
+    0.365,
+    0.156
+   ],
+   "mb": 0.028,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "zinc"
+   ]
+  },
+  "bucket_wood": {
+   "path": "assets/props/bucket_wood.glb",
+   "triangles": 3000,
+   "size": [
+    0.367,
+    0.55,
+    0.342
+   ],
+   "min": [
+    -0.183,
+    0,
+    -0.171
+   ],
+   "max": [
+    0.184,
+    0.55,
+    0.171
+   ],
+   "mb": 0.172,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wooden_bucket_01"
+   ]
+  },
+  "camera": {
+   "path": "assets/props/camera.glb",
+   "triangles": 6000,
+   "size": [
+    0.214,
+    0.078,
+    0.263
+   ],
+   "min": [
+    -0.107,
+    0,
+    -0.131
+   ],
+   "max": [
+    0.107,
+    0.078,
+    0.132
+   ],
+   "mb": 0.982,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Camera_01_lens_body",
+    "Camera_01_lens",
+    "Camera_01_body",
+    "Camera_01_strap"
+   ]
+  },
+  "carpet_flat": {
+   "path": "assets/props/carpet_flat.glb",
+   "triangles": 320,
+   "size": [
+    1.412,
+    0.02,
+    2.24
+   ],
+   "min": [
+    -0.706,
+    0,
+    -1.12
+   ],
+   "max": [
+    0.706,
+    0.02,
+    1.12
+   ],
+   "mb": 0.276,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "carpet",
+    "fringe"
+   ]
+  },
+  "carpet_hung": {
+   "path": "assets/props/carpet_hung.glb",
+   "triangles": 1468,
+   "size": [
+    1.9,
+    1.762,
+    0.128
+   ],
+   "min": [
+    -0.95,
+    0,
+    -0.064
+   ],
+   "max": [
+    0.95,
+    1.762,
+    0.064
+   ],
+   "mb": 0.289,
+   "origin": "bottom centre",
+   "clips": [],
+   "materials": [
+    "pole",
+    "carpet"
+   ]
+  },
+  "carpet_rolled": {
+   "path": "assets/props/carpet_rolled.glb",
+   "triangles": 1228,
+   "size": [
+    1.424,
+    0.214,
+    0.226
+   ],
+   "min": [
+    -0.712,
+    0,
+    -0.113
+   ],
+   "max": [
+    0.712,
+    0.214,
+    0.113
+   ],
+   "mb": 0.293,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "carpet",
+    "rope"
+   ]
+  },
+  "cart_wood": {
+   "path": "assets/props/cart_wood.glb",
+   "triangles": 1808,
+   "size": [
+    1.643,
+    1.254,
+    2.35
+   ],
+   "min": [
+    -0.821,
+    0,
+    -1.175
+   ],
+   "max": [
+    0.821,
+    1.254,
+    1.175
+   ],
+   "mb": 0.179,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "OPM0021"
+   ]
+  },
+  "charpai": {
+   "path": "assets/props/charpai.glb",
+   "triangles": 5900,
+   "size": [
+    1.95,
+    0.854,
+    1.002
+   ],
+   "min": [
+    -0.975,
+    0,
+    -0.501
+   ],
+   "max": [
+    0.975,
+    0.854,
+    0.501
+   ],
+   "mb": 0.293,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Bed_MAT"
+   ]
+  },
+  "chest_wood": {
+   "path": "assets/props/chest_wood.glb",
+   "triangles": 3600,
+   "size": [
+    0.824,
+    0.35,
+    0.409
+   ],
+   "min": [
+    -0.412,
+    0,
+    -0.204
+   ],
+   "max": [
+    0.412,
+    0.35,
+    0.205
+   ],
+   "mb": 0.168,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wooden_crate_01"
+   ]
+  },
+  "cooking_pot": {
+   "path": "assets/props/cooking_pot.glb",
+   "triangles": 2399,
+   "size": [
+    0.302,
+    0.291,
+    0.302
+   ],
+   "min": [
+    -0.151,
+    0,
+    -0.151
+   ],
+   "max": [
+    0.151,
+    0.291,
+    0.151
+   ],
+   "mb": 0.093,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "brass_pot_01"
+   ]
+  },
+  "crate_onions": {
+   "path": "assets/props/crate_onions.glb",
+   "triangles": 5154,
+   "size": [
+    0.534,
+    0.329,
+    0.354
+   ],
+   "min": [
+    -0.267,
+    0,
+    -0.177
+   ],
+   "max": [
+    0.267,
+    0.329,
+    0.177
+   ],
+   "mb": 0.362,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wood",
+    "dark",
+    "crate_onions_skin"
+   ]
+  },
+  "crate_potatoes": {
+   "path": "assets/props/crate_potatoes.glb",
+   "triangles": 3586,
+   "size": [
+    0.534,
+    0.34,
+    0.354
+   ],
+   "min": [
+    -0.267,
+    0,
+    -0.177
+   ],
+   "max": [
+    0.267,
+    0.34,
+    0.177
+   ],
+   "mb": 0.211,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wood",
+    "dark",
+    "crate_potatoes_skin"
+   ]
+  },
+  "crate_tomatoes": {
+   "path": "assets/props/crate_tomatoes.glb",
+   "triangles": 5114,
+   "size": [
+    0.534,
+    0.319,
+    0.354
+   ],
+   "min": [
+    -0.267,
+    0,
+    -0.177
+   ],
+   "max": [
+    0.267,
+    0.319,
+    0.177
+   ],
+   "mb": 0.264,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wood",
+    "dark",
+    "crate_tomatoes_skin",
+    "crate_tomatoes_skin.002"
+   ]
+  },
+  "crate_wood": {
+   "path": "assets/props/crate_wood.glb",
+   "triangles": 880,
+   "size": [
+    0.534,
+    0.243,
+    0.354
+   ],
+   "min": [
+    -0.267,
+    0,
+    -0.177
+   ],
+   "max": [
+    0.267,
+    0.243,
+    0.177
+   ],
+   "mb": 0.074,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wood"
+   ]
+  },
+  "dambura": {
+   "path": "assets/props/dambura.glb",
+   "triangles": 1956,
+   "size": [
+    0.2,
+    1.13,
+    0.119
+   ],
+   "min": [
+    -0.1,
+    0,
+    -0.102
+   ],
+   "max": [
+    0.1,
+    1.13,
+    0.017
+   ],
+   "mb": 0.06,
+   "origin": "bottom centre",
+   "clips": [],
+   "materials": [
+    "lute_wood",
+    "lute_top",
+    "lute_neck",
+    "ebony",
+    "bone",
+    "string"
+   ],
+   "note": "stands upright on its bowl, strings face +Z"
+  },
+  "door_green": {
+   "path": "assets/props/door_green.glb",
+   "triangles": 1424,
+   "size": [
+    1.496,
+    2.25,
+    0.195
+   ],
+   "min": [
+    -0.748,
+    0,
+    -0.097
+   ],
+   "max": [
+    0.748,
+    2.25,
+    0.097
+   ],
+   "mb": 0.447,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "modeling_mat_01"
+   ]
+  },
+  "door_wood": {
+   "path": "assets/props/door_wood.glb",
+   "triangles": 3500,
+   "size": [
+    1.286,
+    1.98,
+    0.1
+   ],
+   "min": [
+    -0.643,
+    0,
+    -0.05
+   ],
+   "max": [
+    0.643,
+    1.98,
+    0.05
+   ],
+   "mb": 0.238,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "OldWoodenDoor"
+   ]
+  },
+  "gas_bottle": {
+   "path": "assets/props/gas_bottle.glb",
+   "triangles": 820,
+   "size": [
+    0.3,
+    0.564,
+    0.298
+   ],
+   "min": [
+    -0.15,
+    0,
+    -0.149
+   ],
+   "max": [
+    0.15,
+    0.564,
+    0.149
+   ],
+   "mb": 0.042,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "gas_paint",
+    "brass_v",
+    "rubber"
+   ]
+  },
+  "gate_blue": {
+   "path": "assets/props/gate_blue.glb",
+   "triangles": 2404,
+   "size": [
+    3.25,
+    2.55,
+    0.111
+   ],
+   "min": [
+    -1.625,
+    0,
+    -0.05
+   ],
+   "max": [
+    1.625,
+    2.55,
+    0.061
+   ],
+   "mb": 0.147,
+   "origin": "ground centre; leaf origins at the hinges",
+   "clips": [],
+   "nodes": [
+    "leaf_r",
+    "leaf_l",
+    "frame"
+   ],
+   "materials": [
+    "gate_paint",
+    "steel"
+   ],
+   "note": "nodes frame, leaf_l, leaf_r; leaves swing about local Y"
+  },
+  "gate_green": {
+   "path": "assets/props/gate_green.glb",
+   "triangles": 2404,
+   "size": [
+    3.25,
+    2.55,
+    0.111
+   ],
+   "min": [
+    -1.625,
+    0,
+    -0.05
+   ],
+   "max": [
+    1.625,
+    2.55,
+    0.061
+   ],
+   "mb": 0.146,
+   "origin": "ground centre; leaf origins at the hinges",
+   "clips": [],
+   "nodes": [
+    "leaf_r",
+    "leaf_l",
+    "frame"
+   ],
+   "materials": [
+    "gate_paint",
+    "steel"
+   ],
+   "note": "nodes frame, leaf_l, leaf_r; leaves swing about local Y"
+  },
+  "hand_cart": {
+   "path": "assets/props/hand_cart.glb",
+   "triangles": 4112,
+   "size": [
+    1.002,
+    0.875,
+    2.275
+   ],
+   "min": [
+    -0.501,
+    0,
+    -1.137
+   ],
+   "max": [
+    0.501,
+    0.875,
+    1.137
+   ],
+   "mb": 0.198,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wood",
+    "cart_steel",
+    "rubber"
+   ]
+  },
+  "jerrycan": {
+   "path": "assets/props/jerrycan.glb",
+   "triangles": 4000,
+   "size": [
+    0.35,
+    0.455,
+    0.172
+   ],
+   "min": [
+    -0.175,
+    0,
+    -0.086
+   ],
+   "max": [
+    0.175,
+    0.455,
+    0.086
+   ],
+   "mb": 0.214,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "metal_jerrycan"
+   ]
+  },
+  "kettle": {
+   "path": "assets/props/kettle.glb",
+   "triangles": 1971,
+   "size": [
+    0.222,
+    0.27,
+    0.159
+   ],
+   "min": [
+    -0.111,
+    0,
+    -0.079
+   ],
+   "max": [
+    0.111,
+    0.27,
+    0.079
+   ],
+   "mb": 0.091,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "DefaultMaterial"
+   ]
+  },
+  "ladder": {
+   "path": "assets/props/ladder.glb",
+   "triangles": 400,
+   "size": [
+    0.562,
+    3.601,
+    0.06
+   ],
+   "min": [
+    -0.281,
+    0,
+    -0.03
+   ],
+   "max": [
+    0.281,
+    3.601,
+    0.03
+   ],
+   "mb": 0.053,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "pole"
+   ],
+   "note": "upright, lean it yourself"
+  },
+  "lantern": {
+   "path": "assets/props/lantern.glb",
+   "triangles": 6000,
+   "size": [
+    0.122,
+    0.294,
+    0.097
+   ],
+   "min": [
+    -0.061,
+    0,
+    -0.049
+   ],
+   "max": [
+    0.061,
+    0.294,
+    0.048
+   ],
+   "mb": 0.499,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Lantern_01_brass",
+    "Lantern_01_glass"
+   ]
+  },
+  "market_stall": {
+   "path": "assets/props/market_stall.glb",
+   "triangles": 1736,
+   "size": [
+    2.9,
+    2.469,
+    1.686
+   ],
+   "min": [
+    -1.45,
+    0,
+    -0.843
+   ],
+   "max": [
+    1.45,
+    2.469,
+    0.843
+   ],
+   "mb": 0.1,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "pole",
+    "wood",
+    "awning"
+   ]
+  },
+  "market_stall_goods": {
+   "path": "assets/props/market_stall_goods.glb",
+   "triangles": 5616,
+   "size": [
+    2.9,
+    2.469,
+    1.686
+   ],
+   "min": [
+    -1.45,
+    0,
+    -0.725
+   ],
+   "max": [
+    1.45,
+    2.468,
+    0.961
+   ],
+   "mb": 0.487,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "pole",
+    "wood",
+    "awning_b",
+    "wood.001",
+    "dark",
+    "crate_potatoes_skin",
+    "wood.002",
+    "dark.001",
+    "crate_tomatoes_skin",
+    "crate_tomatoes_skin.002",
+    "wood.003",
+    "dark.002",
+    "crate_onions_skin",
+    "wood.004"
+   ]
+  },
+  "pickaxe": {
+   "path": "assets/props/pickaxe.glb",
+   "triangles": 2200,
+   "size": [
+    0.468,
+    0.95,
+    0.059
+   ],
+   "min": [
+    -0.234,
+    0,
+    -0.029
+   ],
+   "max": [
+    0.234,
+    0.95,
+    0.03
+   ],
+   "mb": 0.162,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "picke_dirty_01"
+   ]
+  },
+  "plastic_chair": {
+   "path": "assets/props/plastic_chair.glb",
+   "triangles": 3356,
+   "size": [
+    0.642,
+    0.88,
+    0.628
+   ],
+   "min": [
+    -0.321,
+    0,
+    -0.314
+   ],
+   "max": [
+    0.321,
+    0.88,
+    0.314
+   ],
+   "mb": 0.18,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "plastic_monobloc_chair_01"
+   ]
+  },
+  "plastic_crate": {
+   "path": "assets/props/plastic_crate.glb",
+   "triangles": 4000,
+   "size": [
+    0.506,
+    0.254,
+    0.406
+   ],
+   "min": [
+    -0.253,
+    0,
+    -0.203
+   ],
+   "max": [
+    0.253,
+    0.254,
+    0.203
+   ],
+   "mb": 0.161,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "plastic_crate_02"
+   ]
+  },
+  "power_pole": {
+   "path": "assets/props/power_pole.glb",
+   "triangles": 1600,
+   "size": [
+    2,
+    8.46,
+    0.45
+   ],
+   "min": [
+    -1,
+    0,
+    -0.155
+   ],
+   "max": [
+    1,
+    8.46,
+    0.295
+   ],
+   "mb": 0.134,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "pole_wood",
+    "galv",
+    "ceramic",
+    "meterbox",
+    "rubber"
+   ],
+   "note": "8.5 m, insulators at 7.25 and 7.95 m"
+  },
+  "relic": {
+   "path": "assets/props/relic.glb",
+   "triangles": 6000,
+   "size": [
+    0.209,
+    0.34,
+    0.207
+   ],
+   "min": [
+    -0.105,
+    0,
+    -0.103
+   ],
+   "max": [
+    0.105,
+    0.34,
+    0.104
+   ],
+   "mb": 0.591,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "relic_stone"
+   ],
+   "note": "Gandharan style head (mission object)"
+  },
+  "relief": {
+   "path": "assets/props/relief.glb",
+   "triangles": 5900,
+   "size": [
+    0.427,
+    0.619,
+    0.211
+   ],
+   "min": [
+    -0.213,
+    0,
+    -0.105
+   ],
+   "max": [
+    0.213,
+    0.619,
+    0.106
+   ],
+   "mb": 0.659,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "relief_stone"
+   ],
+   "note": "Gandharan style seated Buddha (mission object)"
+  },
+  "sack": {
+   "path": "assets/props/sack.glb",
+   "triangles": 2599,
+   "size": [
+    0.63,
+    0.72,
+    0.469
+   ],
+   "min": [
+    -0.316,
+    0,
+    -0.235
+   ],
+   "max": [
+    0.315,
+    0.72,
+    0.234
+   ],
+   "mb": 0.517,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Material"
+   ]
+  },
+  "sack_pile": {
+   "path": "assets/props/sack_pile.glb",
+   "triangles": 5400,
+   "size": [
+    2.541,
+    0.706,
+    0.795
+   ],
+   "min": [
+    -1.27,
+    0,
+    -0.398
+   ],
+   "max": [
+    1.27,
+    0.706,
+    0.398
+   ],
+   "mb": 0.561,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Material"
+   ]
+  },
+  "sack_potatoes_open": {
+   "path": "assets/props/sack_potatoes_open.glb",
+   "triangles": 4199,
+   "size": [
+    0.511,
+    0.62,
+    0.491
+   ],
+   "min": [
+    -0.255,
+    0,
+    -0.246
+   ],
+   "max": [
+    0.256,
+    0.62,
+    0.246
+   ],
+   "mb": 0.488,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Material"
+   ]
+  },
+  "samovar": {
+   "path": "assets/props/samovar.glb",
+   "triangles": 5200,
+   "size": [
+    0.309,
+    0.52,
+    0.295
+   ],
+   "min": [
+    -0.155,
+    0,
+    -0.147
+   ],
+   "max": [
+    0.155,
+    0.52,
+    0.147
+   ],
+   "mb": 0.371,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "initialShadingGroup"
+   ]
+  },
+  "satellite_dish": {
+   "path": "assets/props/satellite_dish.glb",
+   "triangles": 3174,
+   "size": [
+    1.15,
+    1.116,
+    1.182
+   ],
+   "min": [
+    -0.575,
+    0,
+    -0.591
+   ],
+   "max": [
+    0.575,
+    1.116,
+    0.591
+   ],
+   "mb": 0.188,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Checker"
+   ]
+  },
+  "scaffolding": {
+   "path": "assets/props/scaffolding.glb",
+   "triangles": 1760,
+   "size": [
+    3.029,
+    4.2,
+    1.3
+   ],
+   "min": [
+    -1.515,
+    0,
+    -0.65
+   ],
+   "max": [
+    1.515,
+    4.2,
+    0.65
+   ],
+   "mb": 0.151,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "scaf",
+    "wood"
+   ]
+  },
+  "shovel": {
+   "path": "assets/props/shovel.glb",
+   "triangles": 2200,
+   "size": [
+    0.176,
+    1.15,
+    0.048
+   ],
+   "min": [
+    -0.088,
+    0,
+    -0.024
+   ],
+   "max": [
+    0.088,
+    1.15,
+    0.024
+   ],
+   "mb": 0.155,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "rusted_spade_01"
+   ]
+  },
+  "solar_panel": {
+   "path": "assets/props/solar_panel.glb",
+   "triangles": 412,
+   "size": [
+    1,
+    1.266,
+    1.37
+   ],
+   "min": [
+    -0.5,
+    0,
+    -0.685
+   ],
+   "max": [
+    0.5,
+    1.266,
+    0.685
+   ],
+   "mb": 0.124,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "alu",
+    "solar_cells",
+    "backsheet",
+    "rubber",
+    "galv"
+   ]
+  },
+  "step_ladder": {
+   "path": "assets/props/step_ladder.glb",
+   "triangles": 3800,
+   "size": [
+    0.959,
+    1.335,
+    0.5
+   ],
+   "min": [
+    -0.48,
+    0,
+    -0.25
+   ],
+   "max": [
+    0.48,
+    1.335,
+    0.25
+   ],
+   "mb": 0.204,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wooden_ladder"
+   ]
+  },
+  "street_lamp": {
+   "path": "assets/props/street_lamp.glb",
+   "triangles": 750,
+   "size": [
+    0.98,
+    6.775,
+    1.981
+   ],
+   "min": [
+    -0.49,
+    0,
+    -0.221
+   ],
+   "max": [
+    0.49,
+    6.775,
+    1.76
+   ],
+   "mb": 0.138,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "galv",
+    "lamp_body",
+    "lamp_glass",
+    "alu",
+    "solar_cells"
+   ],
+   "note": "6.6 m, arm points to +Z; material lamp_glass can be made emissive"
+  },
+  "takht": {
+   "path": "assets/props/takht.glb",
+   "triangles": 3548,
+   "size": [
+    2.3,
+    0.939,
+    1.75
+   ],
+   "min": [
+    -1.15,
+    0,
+    -0.875
+   ],
+   "max": [
+    1.15,
+    0.939,
+    0.875
+   ],
+   "mb": 0.432,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wood",
+    "carpet",
+    "toshak"
+   ]
+  },
+  "tarp": {
+   "path": "assets/props/tarp.glb",
+   "triangles": 3050,
+   "size": [
+    3,
+    0.782,
+    2.6
+   ],
+   "min": [
+    -1.5,
+    0,
+    -1.3
+   ],
+   "max": [
+    1.5,
+    0.782,
+    1.3
+   ],
+   "mb": 0.135,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "tarp",
+    "rope",
+    "stone"
+   ]
+  },
+  "tea_glass": {
+   "path": "assets/props/tea_glass.glb",
+   "triangles": 372,
+   "size": [
+    0.061,
+    0.086,
+    0.061
+   ],
+   "min": [
+    -0.031,
+    0,
+    -0.031
+   ],
+   "max": [
+    0.031,
+    0.086,
+    0.031
+   ],
+   "mb": 0.008,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "glass_clear",
+    "tea"
+   ]
+  },
+  "tea_set": {
+   "path": "assets/props/tea_set.glb",
+   "triangles": 3412,
+   "size": [
+    0.458,
+    0.18,
+    0.458
+   ],
+   "min": [
+    -0.229,
+    0,
+    -0.229
+   ],
+   "max": [
+    0.229,
+    0.18,
+    0.229
+   ],
+   "mb": 0.084,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "tray",
+    "enamel",
+    "glass_clear",
+    "tea",
+    "sugar"
+   ]
+  },
+  "teapot": {
+   "path": "assets/props/teapot.glb",
+   "triangles": 916,
+   "size": [
+    0.305,
+    0.175,
+    0.184
+   ],
+   "min": [
+    -0.152,
+    0,
+    -0.092
+   ],
+   "max": [
+    0.152,
+    0.175,
+    0.092
+   ],
+   "mb": 0.022,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "enamel"
+   ]
+  },
+  "tent": {
+   "path": "assets/props/tent.glb",
+   "triangles": 2040,
+   "size": [
+    5.282,
+    2.394,
+    7.008
+   ],
+   "min": [
+    -2.641,
+    -0.004,
+    -3.504
+   ],
+   "max": [
+    2.641,
+    2.39,
+    3.504
+   ],
+   "mb": 0.119,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "canvas",
+    "pole",
+    "rope"
+   ]
+  },
+  "thermos": {
+   "path": "assets/props/thermos.glb",
+   "triangles": 3000,
+   "size": [
+    0.141,
+    0.32,
+    0.109
+   ],
+   "min": [
+    -0.07,
+    0,
+    -0.055
+   ],
+   "max": [
+    0.07,
+    0.32,
+    0.055
+   ],
+   "mb": 0.103,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "plastic_thermos"
+   ]
+  },
+  "tyre": {
+   "path": "assets/props/tyre.glb",
+   "triangles": 2880,
+   "size": [
+    0.6,
+    0.6,
+    0.165
+   ],
+   "min": [
+    -0.3,
+    0,
+    -0.082
+   ],
+   "max": [
+    0.3,
+    0.6,
+    0.082
+   ],
+   "mb": 0.167,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "old_tyre"
+   ]
+  },
+  "tyre_stack": {
+   "path": "assets/props/tyre_stack.glb",
+   "triangles": 5600,
+   "size": [
+    0.627,
+    0.59,
+    0.964
+   ],
+   "min": [
+    -0.313,
+    0,
+    -0.482
+   ],
+   "max": [
+    0.313,
+    0.59,
+    0.482
+   ],
+   "mb": 0.405,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "old_tyre"
+   ]
+  },
+  "water_jug": {
+   "path": "assets/props/water_jug.glb",
+   "triangles": 2600,
+   "size": [
+    0.288,
+    0.42,
+    0.286
+   ],
+   "min": [
+    -0.144,
+    0,
+    -0.143
+   ],
+   "max": [
+    0.144,
+    0.42,
+    0.143
+   ],
+   "mb": 0.099,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "metal_jug"
+   ]
+  },
+  "water_tank": {
+   "path": "assets/props/water_tank.glb",
+   "triangles": 2632,
+   "size": [
+    1.179,
+    1.54,
+    1.185
+   ],
+   "min": [
+    -0.545,
+    0,
+    -0.545
+   ],
+   "max": [
+    0.634,
+    1.54,
+    0.64
+   ],
+   "mb": 0.09,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "tank",
+    "galv",
+    "redpaint"
+   ]
+  },
+  "water_tank_black": {
+   "path": "assets/props/water_tank_black.glb",
+   "triangles": 3134,
+   "size": [
+    1.238,
+    1.45,
+    1.217
+   ],
+   "min": [
+    -0.619,
+    0,
+    -0.608
+   ],
+   "max": [
+    0.619,
+    1.45,
+    0.608
+   ],
+   "mb": 0.102,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "Material.002"
+   ]
+  },
+  "wheelbarrow": {
+   "path": "assets/props/wheelbarrow.glb",
+   "triangles": 4628,
+   "size": [
+    0.618,
+    0.713,
+    1.45
+   ],
+   "min": [
+    -0.309,
+    0,
+    -0.725
+   ],
+   "max": [
+    0.309,
+    0.713,
+    0.725
+   ],
+   "mb": 0.252,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "lambert2SG"
+   ]
+  },
+  "wicker_basket": {
+   "path": "assets/props/wicker_basket.glb",
+   "triangles": 4499,
+   "size": [
+    0.346,
+    0.2,
+    0.255
+   ],
+   "min": [
+    -0.173,
+    0,
+    -0.127
+   ],
+   "max": [
+    0.173,
+    0.2,
+    0.127
+   ],
+   "mb": 0.263,
+   "origin": "ground centre",
+   "clips": [],
+   "materials": [
+    "wicker_basket_02"
+   ]
+  },
+  "window_frame": {
+   "path": "assets/props/window_frame.glb",
+   "triangles": 904,
+   "size": [
+    1.22,
+    1.28,
+    0.19
+   ],
+   "min": [
+    -0.61,
+    0,
+    -0.095
+   ],
+   "max": [
+    0.61,
+    1.28,
+    0.095
+   ],
+   "mb": 0.134,
+   "origin": "bottom centre",
+   "clips": [],
+   "materials": [
+    "frame_window_frame",
+    "glass",
+    "steel"
+   ]
+  },
+  "window_frame_wood": {
+   "path": "assets/props/window_frame_wood.glb",
+   "triangles": 904,
+   "size": [
+    1.22,
+    1.28,
+    0.19
+   ],
+   "min": [
+    -0.61,
+    0,
+    -0.095
+   ],
+   "max": [
+    0.61,
+    1.28,
+    0.095
+   ],
+   "mb": 0.122,
+   "origin": "bottom centre",
+   "clips": [],
+   "materials": [
+    "frame_window_frame_wood",
+    "glass",
+    "steel"
+   ]
+  }
+ },
+ "textures": {
+  "green_grass": {
+   "col": "assets/textures/green_grass_col.webp",
+   "nor": "assets/textures/green_grass_nor.webp",
+   "arm": "assets/textures/green_grass_arm.webp",
+   "tile_m": 1.5
+  },
+  "ploughed_field": {
+   "col": "assets/textures/ploughed_field_col.webp",
+   "nor": "assets/textures/ploughed_field_nor.webp",
+   "arm": "assets/textures/ploughed_field_arm.webp",
+   "tile_m": 2,
+   "note": "furrows run along V, 0.4 m apart"
+  },
+  "crop_field": {
+   "col": "assets/textures/crop_field_col.webp",
+   "nor": "assets/textures/crop_field_nor.webp",
+   "arm": "assets/textures/crop_field_arm.webp",
+   "tile_m": 2,
+   "note": "planted rows along V, 0.4 m apart"
+  },
+  "river_pebbles": {
+   "col": "assets/textures/river_pebbles_col.webp",
+   "nor": "assets/textures/river_pebbles_nor.webp",
+   "arm": "assets/textures/river_pebbles_arm.webp",
+   "tile_m": 2.2
+  },
+  "concrete": {
+   "col": "assets/textures/concrete_col.webp",
+   "nor": "assets/textures/concrete_nor.webp",
+   "arm": "assets/textures/concrete_arm.webp",
+   "tile_m": 2.7
+  },
+  "painted_shutter": {
+   "col": "assets/textures/painted_shutter_col.webp",
+   "nor": "assets/textures/painted_shutter_nor.webp",
+   "arm": "assets/textures/painted_shutter_arm.webp",
+   "tile_m": 2,
+   "note": "neutral paint: tint with material colour (blue, green...)"
+  },
+  "corrugated_metal": {
+   "col": "assets/textures/corrugated_metal_col.webp",
+   "nor": "assets/textures/corrugated_metal_nor.webp",
+   "arm": "assets/textures/corrugated_metal_arm.webp",
+   "tile_m": 1.8,
+   "note": "ridges run along V"
+  },
+  "wood_planks": {
+   "col": "assets/textures/wood_planks_col.webp",
+   "nor": "assets/textures/wood_planks_nor.webp",
+   "arm": "assets/textures/wood_planks_arm.webp",
+   "tile_m": 2,
+   "note": "planks run along V"
+  },
+  "fabric": {
+   "col": "assets/textures/fabric_col.webp",
+   "nor": "assets/textures/fabric_nor.webp",
+   "arm": "assets/textures/fabric_arm.webp",
+   "tile_m": 0.3,
+   "note": "neutral: tint with material colour"
+  },
+  "roof_mud": {
+   "col": "assets/textures/roof_mud_col.webp",
+   "nor": "assets/textures/roof_mud_nor.webp",
+   "arm": "assets/textures/roof_mud_arm.webp",
+   "tile_m": 3,
+   "note": "flat mud roof"
+  },
+  "carpet": {
+   "col": "assets/textures/carpet_col.webp",
+   "nor": "assets/textures/carpet_nor.webp",
+   "arm": "assets/textures/carpet_arm.webp",
+   "tile_m": 1.6,
+   "note": "tileable field without border; whole rugs are in props/"
+  },
+  "cliff_rock": {
+   "col": "assets/textures/cliff_rock_col.webp",
+   "nor": "assets/textures/cliff_rock_nor.webp",
+   "arm": "assets/textures/cliff_rock_arm.webp",
+   "tile_m": 1.8,
+   "note": "scan is 1.8 m; on big cliffs use 6-10 m plus a second scale"
+  },
+  "cliff_rock_b": {
+   "col": "assets/textures/cliff_rock_b_col.webp",
+   "nor": "assets/textures/cliff_rock_b_nor.webp",
+   "arm": "assets/textures/cliff_rock_b_arm.webp",
+   "tile_m": 2.7,
+   "note": "conglomerate"
+  },
+  "mudbrick": {
+   "col": "assets/textures/mudbrick_col.webp",
+   "nor": "assets/textures/mudbrick_nor.webp",
+   "arm": "assets/textures/mudbrick_arm.webp",
+   "tile_m": 2,
+   "note": "16 courses, 8 bricks per tile"
+  },
+  "mud_plaster": {
+   "col": "assets/textures/mud_plaster_col.webp",
+   "nor": "assets/textures/mud_plaster_nor.webp",
+   "arm": "assets/textures/mud_plaster_arm.webp",
+   "tile_m": 2,
+   "note": "mud with chopped straw"
+  },
+  "dry_dirt": {
+   "col": "assets/textures/dry_dirt_col.webp",
+   "nor": "assets/textures/dry_dirt_nor.webp",
+   "arm": "assets/textures/dry_dirt_arm.webp",
+   "tile_m": 4
+  },
+  "gravel": {
+   "col": "assets/textures/gravel_col.webp",
+   "nor": "assets/textures/gravel_nor.webp",
+   "arm": "assets/textures/gravel_arm.webp",
+   "tile_m": 2
+  },
+  "dirt_road": {
+   "col": "assets/textures/dirt_road_col.webp",
+   "nor": "assets/textures/dirt_road_nor.webp",
+   "arm": "assets/textures/dirt_road_arm.webp",
+   "tile_m": 4,
+   "note": "wheel tracks run along V, at U=0.30 and 0.70"
+  },
+  "cracked_asphalt": {
+   "col": "assets/textures/cracked_asphalt_col.webp",
+   "nor": "assets/textures/cracked_asphalt_nor.webp",
+   "arm": "assets/textures/cracked_asphalt_arm.webp",
+   "tile_m": 3
+  },
+  "dry_grass": {
+   "col": "assets/textures/dry_grass_col.webp",
+   "nor": "assets/textures/dry_grass_nor.webp",
+   "arm": "assets/textures/dry_grass_arm.webp",
+   "tile_m": 2
+  }
+ },
+ "hdri": {
+  "day_clear_2k": {
+   "path": "assets/hdri/day_clear_2k.hdr",
+   "note": "clear day"
+  },
+  "dusk_2k": {
+   "path": "assets/hdri/dusk_2k.hdr",
+   "note": "dusk"
+  }
+ }
+}

@@ -1,0 +1,15 @@
+/** Reads docs/credits/*.json whatever their exact shape: arrays or maps of entries with some of name, author, licence, source. */
+const files = import.meta.glob('../../docs/credits/*.json', { eager: true, import: 'default' }) as Record<string, unknown>;
+const pick = (o: Record<string, unknown>, ...k: string[]) => { for (const q of k) for (const [n, v] of Object.entries(o)) if (n.toLowerCase() === q && (typeof v === 'string' || Array.isArray(v)) && v.length) return Array.isArray(v) ? v.filter((x) => typeof x === 'string').join(', ') : v; return ''; };
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+function walk(v: unknown, out: Set<string>, key = '') {
+  if (Array.isArray(v)) return v.forEach((x) => walk(x, out)); if (!v || typeof v !== 'object') return; const o = v as Record<string, unknown>; const lic = pick(o, 'license', 'licence', 'lic'), name = pick(o, 'title', 'name', 'asset', 'what') || (host(pick(o, 'source')) ? '' : pick(o, 'source')) || pick(o, 'id', 'file') || key, by = pick(o, 'author', 'authors', 'by', 'creator', 'artist', 'credit'), url = pick(o, 'url', 'src', 'link', 'page'), raw = pick(o, 'source'), src = host(raw) ? raw : url || raw;
+  if (/same as the project/i.test(lic)) return; if (lic && (name || by)) { const s = host(src) || (src.length < 60 ? src : ''); out.add([name, by && `by ${by}`].filter(Boolean).join(' ') + ` (${[s, lic].filter(Boolean).join(', ')})`); return; } for (const [k, x] of Object.entries(o)) walk(x, out, k);
+}
+const LABEL: Record<string, string> = { characters: 'People', props: 'Things and textures', vehicles: 'Vehicles', nature: 'Trees, plants and animals', audio: 'Sound', sounds: 'Sound', world: 'The valley', geo: 'The valley' };
+export function creditLines(): [string, string[]][] {
+  const out: [string, string[]][] = [['The valley', ['Map data from OpenStreetMap contributors, under the Open Database License (ODbL)', 'Sentinel-2 cloudless by EOX IT Services GmbH, contains modified Copernicus Sentinel data, CC BY 4.0', 'Elevation from Mapzen and Tilezen terrain tiles']]];
+  for (const [p, v] of Object.entries(files)) { const n = p.split('/').pop()!.replace('.json', ''), s = new Set<string>(); walk(v, s); if (s.size) out.push([LABEL[n] ?? n[0].toUpperCase() + n.slice(1).replace(/[_-]/g, ' '), [...s]]); }
+  out.push(['Lettering', ['Reem Kufi by The Reem Kufi Project Authors (SIL Open Font License 1.1)', 'Alegreya Sans by Huerta Tipografica (SIL Open Font License 1.1)', 'Vazirmatn by Saber Rastikerdar and contributors (SIL Open Font License 1.1)']], ['Built with', ['three.js, postprocessing, three-mesh-bvh, Vite (MIT)', 'Rapier (Apache 2.0)', 'N8AO (CC0)']]);
+  out.push(['Changes', ['Recordings, models and textures were cut, edited, combined or converted for this game. The music and many effects were made for it.']], ['For Bamyan', ['The niches stood full for fourteen centuries and have been empty since 2001.', 'The story and the people in this game are invented. The valley is real.']]); return out;
+}

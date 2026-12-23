@@ -1,0 +1,101 @@
+{
+ "retrieved": "2026-12-22",
+ "recorded": [
+  {
+   "file": "audio/rooster.m4a",
+   "title": "Austin, TX, USA - Rooster",
+   "author": "Conor Q. Walker",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by/3.0/",
+   "source": "https://archive.org/details/aporee_28619_32972",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/dog.m4a",
+   "title": "Brhlovce 201, 935 02 Brhlovce, Slovensko - Village at night: Insects, dogs and TVs",
+   "author": "David Petráš",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_51373_58626",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sheep.m4a",
+   "title": "Corner of a sheep field in summer.ogg",
+   "author": "earthcalling (pdsounds.org)",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Corner_of_a_sheep_field_in_summer.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/donkey.m4a",
+   "title": "157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+   "author": "Felix Blume",
+   "licence": "CC0",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/hammer.m4a",
+   "title": "Souk Haddadine, Marrakesch, Marokko - metal workers, ambience",
+   "author": "udo noll",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by/3.0/",
+   "source": "https://archive.org/details/aporee_22317_25900",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/river.m4a",
+   "title": "Ardeshir Palace, Fars Province, Iran. - Stream by the Ardeshir Palace",
+   "author": "jamiemccarthy72",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_49157_56020",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/birds.m4a",
+   "title": "Birdsong mild sunny day.ogg",
+   "author": "stephan (pdsounds.org)",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "source": "https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/crickets.m4a",
+   "title": "Dekerta 2, Kraków, Poland - (834 AB) Night crickets only",
+   "author": "Piotrek Zyla",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_51783_62256",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/bazaar.m4a",
+   "title": "Tehran Province, Tehran, Sayyed Vali, Iran - Grand Bazaar Wagons",
+   "author": "carsten stabenow",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_42907_48916",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/bazaar.m4a",
+   "title": "Empress Market, Karachi, Pakistan - Walkthrough of Empress Market",
+   "author": "Chris Weaver",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_33725_38795",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  }
+ ],
+ "synthetic": {
+  "files": "every other file in public/assets/audio, including all music",
+  "by": "rendered by tools/audio/*.py for this game",
+  "music": "original compositions",
+  "licence": "same as the project"
+ }
+}

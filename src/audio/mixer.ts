@@ -1,0 +1,112 @@
+import type { LoopHandle, SoundOpts } from '../core/types';
+import { ALIAS, SOUNDS, type Bus } from './sounds';
+
+export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number }
+/** Decoded file. Loops run from `from` for `len` seconds; packed variations start at `at[i]`. */
+export interface Clip { buf: AudioBuffer; meta: Meta; from: number; len: number; at: number[]; dur: number }
+
+/** Audio parameter that skips changes too small to hear. */
+export class Knob {
+  private last = NaN;
+  constructor(private c: BaseAudioContext, private p: AudioParam, v: number) { p.value = v; this.last = v; }
+  to(v: number, tc = 0.05) { if (!Number.isFinite(v) || Math.abs(v - this.last) < 0.0008 * (1 + Math.abs(this.last))) return; this.last = v; this.p.setTargetAtTime(v, this.c.currentTime, tc); }
+}
+
+interface Channel { gain: GainNode; pan: PannerNode | null; src: AudioBufferSourceNode | null; prio: number; end: number; bus: GainNode }
+const CAP = 40, SPATIAL = 18, FLAT = 7;
+
+export class Mixer {
+  ctx: AudioContext; out: GainNode; world: GainNode; bus: Record<Bus | 'music', GainNode>; ambTone: BiquadFilterNode; reverbIn: GainNode; meter: AnalyserNode;
+  /** Sources sounding now. */ live = 0;
+  private clips = new Map<string, Clip>(); private raw = new Map<string, ArrayBuffer>(); private index: Record<string, Meta> = {}; private base: string; private missing = new Set<string>();
+  private ch: Channel[] = []; private flat: Channel[] = []; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
+  private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; tone: Knob };
+  private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false;
+  lx = 0; ly = 0; lz = 0;
+
+  constructor(base: string) {
+    this.base = base; const c = (this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 44100 })); const G = (to: AudioNode, v = 1) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
+    // The compressor adds make-up gain of its own, so `trim` takes it back out. The shaper is the last guard against clipping.
+    this.meter = c.createAnalyser(); this.meter.fftSize = 2048; this.meter.connect(c.destination);
+    const clip = c.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < curve.length; i++) { const x = (i / 2048 - 1), a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.17 * Math.tanh((a - 0.8) / 0.17)); } clip.curve = curve; clip.connect(this.meter);
+    const trim = G(clip, 0.8), lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 18; lim.attack.value = 0.002; lim.release.value = 0.18; lim.connect(trim);
+    this.out = G(lim, 0.0001); this.world = G(this.out); this.ambTone = c.createBiquadFilter(); this.ambTone.type = 'lowpass'; this.ambTone.frequency.value = 18000; this.ambTone.Q.value = 0.3; this.ambTone.connect(this.world);
+    this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), ui: G(this.out) };
+    this.reverbIn = G(this.world, 0); this.reverbIn.disconnect(); this.reverbIn.gain.value = 1; const cave = c.createConvolver(), niche = c.createConvolver(); cave.buffer = this.ir(1.3, 1.0, 1700, 0.004, [0.011, 0.019, 0.031]); niche.buffer = this.ir(2.4, 1.9, 3200, 0.03, [0.06, 0.11, 0.17]);
+    const cg = G(this.world, 0), ng = G(this.world, 0); this.reverbIn.connect(cave); this.reverbIn.connect(niche); cave.connect(cg); niche.connect(ng); this.bus.sfx.connect(this.reverbIn);
+    const K = (n: GainNode, v: number) => new Knob(c, n.gain, v); this.k = { master: K(this.out, 0), pause: K(this.world, 1), music: K(this.bus.music, 0.6), sfx: K(this.bus.sfx, 0.9), amb: K(this.bus.amb, 0.9), ui: K(this.bus.ui, 0.9), cave: K(cg, 0), niche: K(ng, 0), tone: new Knob(c, this.ambTone.frequency, 18000) };
+    for (let i = 0; i < SPATIAL + FLAT; i++) { const g = c.createGain(); let p: PannerNode | null = null; if (i < SPATIAL) { p = this.panner(4); g.connect(p); p.connect(this.bus.sfx); } else g.connect(this.bus.sfx); (p ? this.ch : this.flat).push({ gain: g, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx }); }
+    this.mix();
+  }
+  /** Noise tail with a few early reflections. */
+  private ir(sec: number, t60: number, hi: number, pre: number, early: number[]) {
+    const c = this.ctx, r = c.sampleRate, n = Math.floor(sec * r), b = c.createBuffer(2, n, r), a = 1 - Math.exp((-2 * Math.PI * hi) / r);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let y = 0; for (let i = Math.floor(pre * r); i < n; i++) { y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.pow(10, (-3 * i) / (t60 * r)); } early.forEach((e, k) => { d[Math.floor((e + ch * 0.0013) * r)] += 0.5 / (k + 1); }); }
+    return b;
+  }
+  panner(ref: number) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.15; return p; }
+
+  // ---- files ----
+  async start() { try { const r = await fetch(this.base + 'manifest.json'); if (r.ok) this.index = (await r.json()) as Record<string, Meta>; } catch { /* no manifest: stay silent */ } }
+  has(name: string) { return name in this.index; }
+  meta(name: string) { return this.index[name]; }
+  clip(name: string) { return this.clips.get(name); }
+  private async bytes(name: string) { let b = this.raw.get(name); if (!b) { const r = await fetch(`${this.base}${name}.m4a`); if (!r.ok) throw new Error(String(r.status)); b = await r.arrayBuffer(); } return b; }
+  /** Fetches without decoding (music is large once decoded). */
+  async stash(name: string) { if (!this.has(name) || this.raw.has(name)) return; try { this.raw.set(name, await this.bytes(name)); } catch { this.missing.add(name); } }
+  drop(name: string) { this.clips.delete(name); }
+  async load(name: string): Promise<Clip | null> {
+    const had = this.clips.get(name); if (had) return had; const m = this.index[name]; if (!m || this.missing.has(name)) return null;
+    try {
+      const b = await this.bytes(name), buf = await this.ctx.decodeAudioData(b.slice(0)), clip: Clip = { buf, meta: m, from: m.loop?.[0] ?? 0, len: m.loop?.[1] ?? buf.duration, at: [], dur: m.slot ?? buf.duration };
+      if (m.slot && m.takes) { const d = buf.getChannelData(0), r = buf.sampleRate; for (let i = 0; i < m.takes; i++) { const a = Math.floor(i * m.slot * r), z = Math.min(d.length, a + Math.floor(m.slot * r * 0.5)); let k = a; while (k < z && Math.abs(d[k]) < 0.004) k++; clip.at.push(Math.max(0, (k >= z ? a : k) / r - 0.002)); } clip.dur = m.slot - 0.05; }
+      this.clips.set(name, clip); return clip;
+    } catch { this.missing.add(name); return null; }
+  }
+  async loadAll(names: string[], lanes = 6) { let i = 0; const run = async () => { while (i < names.length) await this.load(names[i++]); }; await Promise.all(Array.from({ length: lanes }, run)); }
+
+  // ---- levels ----
+  volume(kind: 'master' | 'music' | 'sfx', v: number) { this.vol[kind] = Math.min(1, Math.max(0, v)); this.mix(); }
+  duck(on: boolean) { this.ducked = on; this.mix(); }
+  private mix() { const v = this.vol, d = this.ducked, q = (x: number) => x * x; this.k.master.to(q(v.master) * 2.1, 0.05); this.k.music.to(q(v.music) * 1.7 * (d ? 0.42 : 1), 0.18); this.k.sfx.to(q(v.sfx) * (d ? 0.6 : 1), 0.18); this.k.amb.to(q(v.sfx) * (d ? 0.5 : 1), 0.18); this.k.ui.to(q(v.sfx) * 0.42, 0.05); }
+  pause(on: boolean) { this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2); }
+  /** cave, niche: 0..1 reverb; indoor muffles the outside. */
+  space(cave: number, niche: number, indoor: number) { this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
+  resume() { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
+
+  listener(x: number, y: number, z: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
+    this.lx = x; this.ly = y; this.lz = z; const l = this.ctx.listener;
+    if (l.positionX) { l.positionX.value = x; l.positionY.value = y; l.positionZ.value = z; l.forwardX.value = fx; l.forwardY.value = fy; l.forwardZ.value = fz; l.upX.value = ux; l.upY.value = uy; l.upZ.value = uz; } else { l.setPosition(x, y, z); l.setOrientation(fx, fy, fz, ux, uy, uz); }
+  }
+  place(p: PannerNode, x: number, y: number, z: number) { if (!Number.isFinite(x + y + z)) return; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); }
+  dist(x: number, y: number, z: number) { return Math.hypot(x - this.lx, y - this.ly, z - this.lz); }
+  /** Source node that keeps the live count right. */
+  source(c: Clip, loop: boolean, rate = 1) { const s = this.ctx.createBufferSource(); s.buffer = c.buf; s.playbackRate.value = rate; if (loop) { s.loop = true; s.loopStart = c.from; s.loopEnd = c.from + c.len; } this.live++; s.onended = () => { s.onended = null; this.live--; s.disconnect(); }; return s; }
+
+  play(name0: string, o?: SoundOpts) { const p = o?.pos; this.shot(name0, o?.vol ?? 1, o?.rate ?? 1, !!p, p?.x ?? 0, p?.y ?? 0, p?.z ?? 0, o?.ref); }
+  /** One-shot. Returns false if it was skipped (not loaded, too far, no free voice). */
+  shot(name0: string, vol: number, rate: number, spatial: boolean, x = 0, y = 0, z = 0, ref?: number, delay = 0): boolean {
+    const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], c = this.clips.get(S?.file ?? name); if (!c || this.ctx.state !== 'running' || vol <= 0.002) return false;
+    const now = this.ctx.currentTime, prev = this.lastAt.get(name) ?? -1; if (now + delay - prev < (S?.bus === 'ui' ? 0.06 : 0.012)) return false;
+    const r = ref ?? (S?.ref || 4), prio = S?.prio ?? 4; if (spatial && this.dist(x, y, z) > r * 45) return false;
+    const list = spatial ? this.ch : this.flat; let h: Channel | null = null, worst: Channel | null = null;
+    for (const q of list) { if (!q.src || q.end <= now) { h = q; break; } if (!worst || q.prio < worst.prio || (q.prio === worst.prio && q.end < worst.end)) worst = q; }
+    if (!h || this.live >= CAP) { if (!worst) for (const q of list) if (q.src && q.end > now && (!worst || q.prio < worst.prio)) worst = q; if (!worst || worst.prio > prio) return false; h = worst; }
+    let t = now + delay; if (h.src && h.end > now) { h.gain.gain.cancelScheduledValues(now); h.gain.gain.setTargetAtTime(0, now, 0.003); h.src.stop(now + 0.02); t = Math.max(t, now + 0.021); }
+    let k = 0; if (c.at.length > 1) { k = Math.floor(Math.random() * c.at.length); if (k === this.lastTake.get(name)) k = (k + 1) % c.at.length; this.lastTake.set(name, k); }
+    const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)), s = this.source(c, false, pr), d = c.dur / pr, bus = this.bus[S?.bus ?? 'sfx'];
+    if (h.pan) { h.pan.refDistance = r; this.place(h.pan, x, y, z); } if (h.bus !== bus) { const n = h.pan ?? h.gain; n.disconnect(); n.connect(bus); h.bus = bus; }
+    h.gain.gain.setValueAtTime(vol * (S?.vol ?? 1), t); s.connect(h.gain); s.start(t, c.at[k] ?? 0, c.dur); h.src = s; h.prio = prio; h.end = t + d; this.lastAt.set(name, now + delay); return true;
+  }
+
+  /** Endless loop with its own nodes. Starts as soon as the file is there. */
+  loop(name0: string, o?: SoundOpts): LoopHandle {
+    const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], base = S?.vol ?? 1; const g = this.ctx.createGain(); g.gain.value = 0; let p: PannerNode | null = null; const bus = this.bus[S?.bus ?? 'sfx']; if (o?.pos) { p = this.panner(o.ref ?? (S?.ref || 4)); g.connect(p); p.connect(bus); this.place(p, o.pos.x, o.pos.y, o.pos.z); } else g.connect(bus);
+    let vol = o?.vol ?? 1, rate = o?.rate ?? 1, dead = false, src: AudioBufferSourceNode | null = null; const gk = new Knob(this.ctx, g.gain, 0); let rk: Knob | null = null;
+    void this.load(S?.file ?? name).then((c) => { if (!c || dead) return; src = this.source(c, true, rate); if (!c.meta.loop) src.loopEnd = c.buf.duration; rk = new Knob(this.ctx, src.playbackRate, rate); src.connect(g); src.start(0, c.from + Math.random() * c.len * 0.9); gk.to(vol * base, 0.05); });
+    return {
+      set: (q) => { if (dead) return; if (q.vol !== undefined) { vol = q.vol; if (src) gk.to(vol * base, 0.06); } if (q.rate !== undefined) { rate = q.rate; rk?.to(rate, 0.06); } if (q.pos && p) this.place(p, q.pos.x, q.pos.y, q.pos.z); },
+      stop: (f = 0.2) => { if (dead) return; dead = true; gk.to(0, Math.max(0.01, f / 4)); src?.stop(this.ctx.currentTime + f + 0.1); setTimeout(() => { g.disconnect(); p?.disconnect(); }, (f + 0.3) * 1000); },
+    };
+  }
+}

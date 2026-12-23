@@ -1,0 +1,17 @@
+/** Builds the layout once, then geometry for one cell at a time. */
+import { MB, type Geo } from './mb';
+import { CS, HALF, NC, Town, type InitMsg } from './layout';
+import { gate, house, wall } from './house';
+import { unit } from './shop';
+import { misc, pole } from './extras';
+let T: Town; const m = new MB(); const BIG = new Set(['teahouse', 'depot', 'garage', 'police', 'bridge']);
+/** span: cells per side merged into one mesh (1 for full detail). */
+function build(lod: number, cx: number, cz: number, span: number) {
+  m.reset(); m.rec = !lod; const parked: number[] = []; const t = performance.now(); for (let k = cz; k < cz + span; k++) for (let i = cx; i < cx + span; i++) { const c = T.out.cells.get(k * NC + i); if (!c) continue; m.cx = i; m.cz = k; const safe = (f: () => void) => { try { f(); } catch (e) { console.error('town build', i, k, e); } m.weather(); m.glow = 0; m.cast = 2; m.world(); };
+    for (const h of c.houses) safe(() => house(m, h, T, lod)); for (const w of c.walls) if (lod < 2 || w.k !== 4) safe(() => wall(m, w, T, lod)); for (const g of c.gates) if (lod < 2) safe(() => gate(m, g, lod)); for (const u of c.units) safe(() => unit(m, u, T, lod)); for (const o of c.misc) { m.cast = BIG.has(o.t) ? 2 : 1; if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge') safe(() => misc(m, o, T, Math.min(1, lod), parked)); m.cast = 2; } for (const p of c.poles) if (lod < 2) safe(() => pole(m, p, lod)); }
+  const g = m.take(); return { g, parked, ms: performance.now() - t };
+}
+const post = (d: unknown, tr: Transferable[] = []) => (self as unknown as Worker).postMessage(d, tr);
+self.onmessage = (e: MessageEvent) => { const d = e.data; if (d.t === 'init') { const t = performance.now(); T = new Town(d.m as InitMsg); const o = T.run(); const occ = new Uint8Array(NC * NC); for (const k of o.cells.keys()) occ[k] = 1; const pack = (a: number[]) => new Float32Array(a); post({ t: 'layout', boxes: pack(o.boxes), hulls: o.hulls, ramps: o.ramps, floors: pack(o.floors), wires: pack(o.wires), night: pack(o.night), lamps: pack(o.lamps), street: pack(o.street), anchors: o.anchors, stats: { ...o.stats, ms: Math.round(performance.now() - t) }, occ }); }
+  else if (d.t === 'cell') { const { g, parked, ms } = build(d.lod, d.cx, d.cz, d.span); const tr = g ? Object.values(g as Omit<Geo, 'box'>).filter((a) => ArrayBuffer.isView(a)).map((a) => (a as Uint8Array).buffer as ArrayBuffer) : []; post({ t: 'cell', key: d.key, g, parked, ms }, tr); } };
+void CS; void HALF;

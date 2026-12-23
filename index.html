@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Bamyan: The Light of Salsal</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <style>
+      @font-face { font-family: 'Load Kufi'; src: url('./assets/fonts/reem-kufi-latin-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+      @font-face { font-family: 'Load Kufi'; src: url('./assets/fonts/reem-kufi-arabic-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFF; }
+      html, body { margin: 0; height: 100%; background: #14100c; overflow: hidden; font-family: system-ui, sans-serif; }
+      #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+      #load { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: 1fr auto; padding: 9vh 8vw 8vh; background: #14100c; color: #e9d9bd; transition: opacity .9s; font-family: 'Load Kufi', system-ui, sans-serif; }
+      #load.done { opacity: 0; pointer-events: none; }
+      #load::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 22px; background: repeating-conic-gradient(from 45deg at 50% 50%, #8f2b22 0 90deg, #e6dcc6 0 180deg) 0 0 / 22px 22px; opacity: .85; }
+      #load h1 { margin: 0; align-self: center; font-weight: 500; font-size: clamp(40px, 7vw, 104px); line-height: 1; letter-spacing: .02em; } #load h1 span { display: block; margin-top: .5em; font-size: .28em; font-weight: 400; color: #d99a4e; letter-spacing: 0; word-spacing: .1em; } #load h1 bdi { margin-left: .8em; }
+      #load-keys { margin: 0 0 22px; color: #a9977b; font-size: 17px; line-height: 1.7; word-spacing: .16em; } #load-keys b { color: #e9d9bd; font-weight: 500; }
+      #load-track { width: min(420px, 70vw); height: 2px; background: #3a2f22; margin-top: 14px; } #load-bar { height: 100%; background: #d99a4e; transform: scaleX(0); transform-origin: left; transition: transform .4s; }
+    </style>
+  </head>
+  <body><canvas id="game" tabindex="0"></canvas><div id="ui"></div><div id="load"><h1>Bamyan<span>The Light of Salsal<bdi lang="fa">بامیان</bdi></span></h1><div><p id="load-keys"><b>W A S D</b> walk or drive, <b>Shift</b> run, <b>E</b> talk and take<br><b>F</b> get in or out of a vehicle, <b>M</b> map, <b>Esc</b> pause</p><div id="load-msg">Loading</div><div id="load-track"><div id="load-bar"></div></div></div></div><script type="module" src="/src/main.ts"></script></body>
+</html>

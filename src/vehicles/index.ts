@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import type { Game, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
+import { G, SOLID, groups, RAPIER } from '../core/physics';
+import { Brain } from './ai';
+import { Car, type Ctx } from './car';
+import { Fx } from './fx';
+import { Models } from './model';
+import { Roads } from './roads';
+import { DRIVERS, Police, Traffic } from './traffic';
+import { clamp } from './specs';
+const NAMES: Record<VehicleKind, string> = { corolla: 'Corolla', taxi: 'taxi', hilux: 'Hilux', police: 'patrol pickup', van: 'van', truck: 'truck', motorbike: 'motorbike', zarang: 'zarang' };
+const GRUMBLES: [string, string][] = [['Hey! Where are you going with my car?', 'او بچه! موتر مرا کجا می‌بری؟'], ['Brother, that is my bread! Bring it back!', 'برادر، نان من از همین است! پس بیارش!'], ['Have you no shame? Stop!', 'شرم نداری؟ ایستاد شو!'], ['By God, not a scratch on it!', 'به خدا، یک خط هم نیفتد!']];
+export function create(g: Game): System {
+  const list: Car[] = []; const v = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); const camP = new THREE.Vector3(); let ready = false;
+  const me = () => { const p = g.player?.position as THREE.Vector3 | undefined; if (x.player) return x.player.position; return typeof p?.x === 'number' && Number.isFinite(p.x) ? p : g.camera.position; };
+  const x: Ctx = { g, roads: null as unknown as Roads, models: new Models(g), fx: null as unknown as Fx, list, player: null, me, pool: new Map(), makeBrain: (c, ai) => new Brain(c, ai, x), removed: (c) => { if (x.player === c) leave(null); }, blast };
+  let traffic: Traffic, police: Police; let exitWait = false, lock = 0, bridgeT = 0, jam = 0; const decks = new Set<object>(), hitAt = new WeakMap<object, number>();
+  function blast(c: Car) {
+    const p = c.position; for (let i = 0; i < 26; i++) x.fx.puff(i % 3 ? 'fire' : 'smoke', p.x + rnd(1), p.y + 0.8, p.z + rnd(1), rnd(6), 1 + Math.random() * 5, rnd(6), 1.2 + Math.random(), 1); for (let i = 0; i < 18; i++) x.fx.puff('dust', p.x, p.y + 0.3, p.z, rnd(9), 0.6, rnd(9), 1.4, 1, 1, p.y); for (let i = 0; i < 24; i++) x.fx.puff('spark', p.x, p.y + 1, p.z, rnd(9), 3 + Math.random() * 7, rnd(9), 0.06); g.audio.play('explosion', { pos: p, vol: 1 }); c.body.applyImpulse({ x: rnd(1) * c.spec.mass, y: 3.2 * c.spec.mass, z: rnd(1) * c.spec.mass }, true); c.body.applyTorqueImpulse({ x: rnd(0.7) * c.spec.mass, y: 0, z: rnd(0.7) * c.spec.mass }, true);
+    for (const o of [...list]) if (o !== c) { const d = o.position.distanceTo(p); if (d < 7) { o.damage((7 - d) * 7); if (!o.kin) { v.subVectors(o.position, p).normalize().multiplyScalar((7 - d) * 0.6 * o.spec.mass); o.body.applyImpulse(v, true); } } } for (const n of g.npcs.list) { const d = n.position.distanceTo(p); if (d < 6) n.hit((6 - d) * 14, p); } const pd = me().distanceTo(p); if (x.player === c) { api.exit(); g.player.damage(45, p); } else if (pd < 7) g.player.damage((7 - pd) * 9, p); if (pd < 60) g.player.camera.shake(clamp(1 - pd / 60, 0, 1) * 0.6, 0.6);
+  }
+  const boxDist = (c: Car, p: THREE.Vector3, out?: THREE.Vector3) => { w.copy(p).sub(c.position); const q = w.dot(c.fwd), l = w.dot(c.left); const cz = clamp(q, -c.model.hl, c.model.hl), cx = clamp(l, -c.model.hw, c.model.hw); if (out) out.copy(c.position).addScaledVector(c.fwd, cz).addScaledVector(c.left, cx); return Math.hypot(q - cz, l - cx, Math.abs(w.y) > 2.5 ? w.y : 0); };
+  const free = (p: THREE.Vector3, r: number) => { let b = r, f: Car | null = null; for (const c of list) { if (c.dead || c.burn >= 0 || c === x.player || Math.abs(c.position.x - p.x) > r + 5 || Math.abs(c.position.z - p.z) > r + 5) continue; if (c.driver === 'ai' && (c.story || c.police || Math.abs(c.speed) > 3)) continue; const d = boxDist(c, p); if (d < b) { b = d; f = c; } } return f; };
+  function leave(at: THREE.Vector3 | null) { const c = x.player; if (!c) return; x.player = null; c.driver = null; c.ctl = { gas: 0, brake: 1, steer: 0, hand: false }; c.touched = g.time; exitWait = false; lock = g.time + 0.35; g.player.vehicle = null; if (g.player.state === 'vehicle') g.player.state = 'foot'; if (at) g.player.teleport(at.x, at.z, c.yaw, at.y); g.emit('vehicle:exit', { v: c }); }
+  const capsule = () => new RAPIER.Capsule(0.45, 0.32);
+  /** A standing place next to the car: driver's door first, then the other side, behind, in front, on the roof. */
+  function door(c: Car) {
+    const s = c.spec.seat, M = c.model, sd = s[0] >= -0.05 ? 1 : -1, o = M.hw + 0.55, W = g.physics.world; const tries: [number, number][] = [[sd * o, s[2]], [-sd * o, s[2]], [sd * o, s[2] - 1.2], [-sd * o, s[2] - 1.2], [0, -M.hl - 0.7], [0, M.hl + 0.7], [sd * (o + 0.8), 0], [-sd * (o + 0.8), 0]]; const flat = new THREE.Vector3(c.fwd.x, 0, c.fwd.z).normalize(), left = new THREE.Vector3().crossVectors(up, flat); const from = new THREE.Vector3(c.position.x, c.position.y + 1.1, c.position.z);
+    for (const [l, z] of tries) { const p = c.position.clone().addScaledVector(left, l).addScaledVector(flat, z); const gy = g.physics.groundY(p.x, c.position.y + 1.6, p.z, 5); if (gy === null || Math.abs(gy - c.position.y) > 1.3) continue; p.y = gy; const dir = p.clone().setY(gy + 1).sub(from), len = dir.length(); if (g.physics.raycast(from, dir.normalize(), len + 0.25, SOLID)) continue; if (W.intersectionWithShape({ x: p.x, y: gy + 0.95, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, capsule(), undefined, groups(0xffff, G.STATIC | G.VEHICLE | G.PROP), undefined, c.body)) continue; return p; }
+    return c.position.clone().add(new THREE.Vector3(0, M.box.max.y + 0.1, 0));
+  }
+  const api: VehiclesApi = {
+    list, spawn: (kind: VehicleKind, o: VehicleSpawn) => { if (o.id) api.get(o.id)?.remove(); const c = new Car(x, kind, o); c.touched = g.time; return c; }, get: (id) => list.find((c) => c.id === id), nearest: (p, r) => { let b = r, f: Car | null = null; for (const c of list) { const d = boxDist(c, p); if (!c.dead && d < b) { b = d; f = c; } } return f; },
+    enter(q: Vehicle) {
+      const c = q as Car; if (x.player === c || c.dead) return; if (x.player) leave(null); if (c.driver === 'ai') { const at = door(c); c.brain?.stop(); c.brain = null; c.setKin(false, c.speed); c.driver = null; if (!c.story) complain(at); if (!c.story) g.emit('crime', { kind: 'theft', heat: 0.6 }); } c.traffic = c.parked = false; c.touched = g.time; c.driver = 'player'; c.ctl = { gas: 0, brake: 0, steer: 0, hand: false }; x.player = c; c.wake(); g.player.vehicle = c; if (g.player.state !== 'scripted') g.player.state = 'vehicle'; lock = g.time + 0.35; exitWait = false; g.audio.play('door', { pos: c.position }); g.emit('vehicle:enter', { v: c });
+    },
+    exit() { const c = x.player; if (!c) return; const p = door(c); leave(p); g.audio.play('door', { pos: c.position }); },
+    setTraffic(d) { if (traffic) { traffic.density = clamp(d, 0, 1.2); if (d <= 0) for (const c of [...list]) if (c.traffic && !c.seen) c.remove(); } else pendingDensity = d; },
+    get wanted() { return police?.level ?? 0; }, set wanted(n: number) { if (police) { police.heat = 0; police.add(n); if (!n) police.clear(); } }, addHeat: (n) => police?.add(n), clearHeat: () => police?.clear(), get heatEnabled() { return police?.enabled ?? true; }, set heatEnabled(on: boolean) { if (police) { police.enabled = on; if (!on) police.clear(); } },
+    route: (a, b) => (x.roads ? x.roads.route(a.x, a.z, b.x, b.z) : [[a.x, a.z], [b.x, b.z]]),
+  };
+  let pendingDensity = 1; g.vehicles = api;
+  function complain(p: THREE.Vector3) { const t = GRUMBLES[(Math.random() * GRUMBLES.length) | 0]; try { const n = g.npcs.spawn({ model: DRIVERS[(Math.random() * DRIVERS.length) | 0], x: p.x, z: p.z, y: p.y }); n?.faceTo?.(me()); void g.ui.say('Driver', t[0], t[1], 2.6); setTimeout(() => { try { n?.faceTo?.(null); n?.flee?.(me()); } catch { /* gone */ } }, 5000); } catch (e) { console.warn('driver', e); } }
+  // ---- people in the way
+  function people() {
+    for (const c of list) { const V = Math.abs(c.speed); if (V < 2.4) continue; const isMe = c === x.player; if (!isMe && c.camD > 150) continue; for (const n of g.npcs.list) { if (n.down) continue; const p = n.position; if (Math.abs(p.x - c.position.x) > 6 || Math.abs(p.z - c.position.z) > 6) continue; if (boxDist(c, p) > 0.32 || (hitAt.get(n) ?? -9) > g.time - 1.2) continue; w.subVectors(p, c.position); if (w.dot(c.fwd) * c.speed < 0) continue; hitAt.set(n, g.time); n.hit(V * 6.5, c.position); if (isMe) { g.emit('crime', { kind: 'hit', heat: clamp(V / 14, 0.4, 1) }); g.player.camera.shake(0.12, 0.2); } c.body.applyImpulse({ x: -c.vel.x * 0.07 * c.spec.mass, y: 0, z: -c.vel.z * 0.07 * c.spec.mass }, true); }
+      if (!isMe && !x.player && g.player.state === 'foot' && boxDist(c, me()) < 0.3 && V > 3 && (hitAt.get(api) ?? -9) < g.time - 1.2) { w.subVectors(me(), c.position); if (w.dot(c.fwd) * c.speed > 0) { hitAt.set(api, g.time); g.player.damage(V * 3.2, c.position); } } }
+  }
+  function drive() {
+    const c = x.player; if (!c) return; const I = g.input, C = c.ctl; if (g.player.state === 'scripted' || g.ui.blocking === true) { C.gas = 0; C.steer = 0; C.brake = 0.6; C.hand = false; return; } const gas = I.trigger.gas, br = I.trigger.brake, v = c.speed; C.steer = -clamp(I.move.x * (Math.abs(I.move.y) > 0.1 && Math.abs(I.move.x) > 0.1 && !I.usingPad ? 1.4142 : 1), -1, 1); C.hand = I.down('Space'); const g1 = gas > 0.05 ? Math.min(1, gas * (I.usingPad ? 1 : 1.42)) : 0, b1 = br > 0.05 ? Math.min(1, br * (I.usingPad ? 1 : 1.42)) : 0; if (v > 0.8) { C.gas = b1 ? 0 : g1; C.brake = b1; } else if (v < -0.8) { C.gas = g1 ? 0 : -b1; C.brake = g1; } else { C.gas = g1 - b1; C.brake = 0; } if (exitWait) { C.gas = 0; C.brake = 1; }
+  }
+  /** If no module built a deck on a bridge, lay a plain one so that nobody drops into the river. */
+  function deckCheck() {
+    const p = me(); for (const { b } of x.roads.bridges) { if (decks.has(b) || Math.hypot(p.x - b.x, p.z - b.z) > 95) continue; decks.add(b); const y = x.roads.deck(b.x, b.z) ?? b.y; const h = g.physics.groundY(b.x, y + 2.5, b.z, 12); if ((h !== null && h > y - 0.8) || g.world.floorAt(b.x, b.z, y + 0.5) > y - 0.8) continue; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), P: number[] = [], I: number[] = [], n = 24, L = b.len / 2 + 5; for (let i = 0; i <= n; i++) { const l = -L + (2 * L * i) / n, cx = b.x + s * l, cz = b.z + c * l, e = clamp((L - Math.abs(l)) / 5, 0, 1); const yy = Math.max(g.world.heightAt(cx, cz) * (1 - e) + (x.roads.deck(cx, cz, 6) ?? y) * e, g.world.heightAt(cx, cz) + 0.02); for (const k of [1, -1]) P.push(cx + (c * b.w * k) / 2, yy, cz - (s * b.w * k) / 2, cx + (c * b.w * k) / 2, yy - 0.7, cz - (s * b.w * k) / 2); if (i < n) { const o = i * 4; I.push(o, o + 4, o + 2, o + 2, o + 4, o + 6, o + 1, o + 5, o, o, o + 5, o + 4, o + 2, o + 6, o + 3, o + 3, o + 6, o + 7); } }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); const flat = geo.toNonIndexed(); flat.computeVertexNormals(); const m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color: 0x8d8477, roughness: 0.95, side: THREE.DoubleSide })); m.receiveShadow = m.castShadow = true; m.name = 'fallback_deck'; g.scene.add(m); g.physics.trimesh(geo, new THREE.Matrix4()); }
+  }
+  return {
+    name: 'vehicles',
+    async init() {
+      await x.models.init(); x.roads = new Roads(g); x.fx = new Fx(g); traffic = new Traffic(x); police = new Police(x, traffic); traffic.density = pendingDensity; if (g.q.has('notraffic')) traffic.density = 0;
+      g.physics.onContact((h1, h2, f) => { const a = g.physics.owners.get(h1), b = g.physics.owners.get(h2); const ca = a instanceof Car ? a : null, cb = b instanceof Car ? b : null; if (!ca && !cb) return; let p: THREE.Vector3 | null = null; const W = g.physics.world, k1 = W.getCollider(h1), k2 = W.getCollider(h2); if (k1 && k2) W.contactPair(k1, k2, (mf) => { if (!p && mf.numSolverContacts() > 0) { const q = mf.solverContactPoint(0); if (q) p = v.set(q.x, q.y, q.z).clone(); } }); for (const [c, o] of [[ca, b], [cb, a]] as const) if (c) { const dv = f / 60 / c.spec.mass - 0.2; if (dv > 0.12) c.contact(dv, o, p); } });
+      g.on('crime', (e) => police.add(e.heat)); g.on('vehicle:hit', (e) => { const p = x.player; if (!p || e.a !== p || e.power < 2.5) return; const o = e.b as Car; if (o.story && !o.police) return; if (o.traffic || o.police) police.add(o.police ? 0.5 : clamp(e.power / 16, 0.12, 0.5)); }); g.on('player:dead', () => { police.clear(); if (x.player) leave(null); });
+      g.on('vehicle:crash', (e) => { if (e.v === x.player) g.player.camera.shake(clamp(e.power * 0.03, 0.04, 0.45), 0.35); });
+      let tgt: Car | null = null; const at = new THREE.Vector3(); g.interact.add({ id: 'vehicle', r: 1.9, priority: 0, get label() { return tgt ? (tgt.locked ? `${cap(NAMES[tgt.kind])} (locked)` : tgt.driver === 'ai' ? `Take the ${NAMES[tgt.kind]}` : `Get in the ${NAMES[tgt.kind]}`) : ''; }, pos: () => { const p = me(); if (tgt) { boxDist(tgt, p, at); at.y = p.y; } return at; }, enabled: () => { tgt = !x.player && g.time > lock ? free(me(), 1.9) : null; return !!tgt; }, run: () => { if (tgt) tryEnter(tgt); } });
+      ready = true;
+    },
+    fixed(dt) { if (!ready) return; drive(); for (const c of list) c.capture(); for (let i = list.length - 1; i >= 0; i--) { const c = list[i]; if (!c) continue; c.settleContacts(); c.brain?.update(dt); c.fixed(dt); } people(); },
+    update(dt) {
+      if (!ready) return; if (x.player && g.player.vehicle === null) leave(null); /* the player module put him elsewhere */ const I = g.input, c = x.player, blocked = g.ui.blocking === true;
+      if (c && !blocked && g.player.state !== 'scripted') { if (I.pressed('KeyH')) c.horn(); if (I.pressed('KeyR')) { if (c.flipped) c.recover(); else if (Math.abs(c.speed) < 2) c.recover(true); } if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current)) && g.time > lock) exitWait = !exitWait; if (exitWait && Math.abs(c.speed) < 2.2) api.exit(); } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && g.player.state === 'foot') { const n = free(me(), 1.9); if (n) tryEnter(n); }
+      if (c && !blocked && Math.abs(c.ctl.gas) > 0.4 && Math.abs(c.speed) < 0.7) { if ((jam += dt) > 3.5) { jam = -25; g.ui.toast('Stuck?', 'Press R to get back on the road'); } } else if (jam > 0) jam = 0; else if (jam < 0) jam = Math.min(0, jam + dt);
+      if (g.started) { traffic.update(dt); police.update(dt); } if ((bridgeT -= dt) < 0) { bridgeT = 0.7; deckCheck(); }
+      g.camera.getWorldPosition(camP); const night = g.engine.uniforms.gNight.value; x.fx.begin(); for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
+      const s = x.fx.spot, p = x.player; if (p?.lights) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(up, -1.6); s.target.updateMatrixWorld(); s.intensity = 420 * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
+    },
+  };
+  function tryEnter(c: Car) { if (c.locked) { g.ui.toast('Locked'); lock = g.time + 0.3; return; } api.enter(c); }
+}
+const rnd = (s: number) => (Math.random() * 2 - 1) * s; const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

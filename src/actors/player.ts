@@ -1,0 +1,203 @@
+import * as THREE from 'three';
+import { G, RAPIER, SOLID, groups } from '../core/physics';
+import type { Game, PlayerApi, System, Vehicle } from '../core/types';
+import { Camera, wrap, type Subject } from './camera';
+import { Rig, character } from './rig';
+import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
+
+const R = 0.28, HH = 0.58, GRAV = 13.5, WALK = 1.5, JOG = 3.6, SPRINT = 6.4, CROUCH = 1.25;
+interface Attack { clip: string; t: number; hit: number; end: number; rate: number; dmg: number; heavy: boolean; reach: number; done: boolean; target: FighterNpc | null }
+interface Vault { t: number; dur: number; a: THREE.Vector3; b: THREE.Vector3; top: number; hand: THREE.Vector3; speed: number }
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
+const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
+const ease = (x: number) => x * x * (3 - 2 * x);
+
+class Hero implements PlayerApi {
+  root = new THREE.Group(); position = new THREE.Vector3(); velocity = new THREE.Vector3(); yaw = 0; health = 100; maxHealth = 100; stamina = 100; state: PlayerApi['state'] = 'foot'; vehicle: Vehicle | null = null; camera: Camera; rig: Rig | null = null;
+  private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
+  private p = new THREE.Vector3(); private pp = new THREE.Vector3(); private s = 0; private real = 0; private vy = 0; private kx = 0; private kz = 0; private mx = 0; private mz = 0; private strafe = false; private wish = { x: 0, z: 0, m: 0 }; private gait = JOG; private walking = false; crouching = false; private low = 0; private yawV = 0;
+  private ground = true; private air = 0; private fallV = 0; private jumpBuf = 0; private jumpT = -1; private tired = false; private rest = 0; private wade = false; private tick = 0; private slope = 0; private lost = 0;
+  private atk: Attack | null = null; private combo = 0; private comboT = 0; private buf: 'light' | 'heavy' | null = null; private bufT = 0; private lock: FighterNpc | null = null; private guardT = 0; private guarding = false; private dodge = 0; private dx = 0; private dz = 0; private stun = 0; private down = 0; private safe = 0; private hurtT = 9; private hits = 0;
+  private vault: Vault | null = null; private load: THREE.Object3D | null = null; private busy = false; private was = false; private hidden = false; private subj: Subject; private times = { punch_l: 0.25, punch_r: 0.27, kick: 0.4 } as Record<string, number>; private lookY = 0; private lookP = 0; private hold = 0; private stance = false;
+  constructor(private g: Game) {
+    this.camera = new Camera(g); this.root.name = 'player'; g.scene.add(this.root); const h = g.world.anchor('home', 60, -232); this.position.set(h.x, g.world.floorAt(h.x, h.z), h.z); this.p.copy(this.position); this.pp.copy(this.position); this.subj = { pos: this.position, yaw: 0, speed: 0, crouch: 0, aim: 0, vehicle: false, bike: false, big: false, head: new THREE.Vector3(), eyeYaw: 0 };
+    const w = g.physics.world; this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.p.x, this.p.y + HH + R, this.p.z)); this.col = w.createCollider(RAPIER.ColliderDesc.capsule(HH, R).setFriction(0).setCollisionGroups(groups(G.PLAYER, SOLID | G.PROP | G.NPC | G.SENSOR)), this.body); g.physics.owners.set(this.col.handle, this);
+    const k = (this.kcc = w.createCharacterController(0.02)); k.enableSnapToGround(0.34); k.setMaxSlopeClimbAngle(0.87); k.setMinSlopeSlideAngle(0.92); k.setApplyImpulsesToDynamicBodies(true); k.setCharacterMass(75); k.setSlideEnabled(true);
+    shared.receive = (n, f, heavy) => this.receive(n, f, heavy);
+    g.engine.canvas.addEventListener('mousedown', () => { if (g.started && !g.paused && g.ui.blocking !== true && !g.q.get('cam')) g.input.lock(); });
+  }
+  async init() {
+    const { def, lib } = await character(this.g, 'hero'); const r = (this.rig = new Rig(def, lib, this.root));
+    // own materials, so that the hero can be hidden from the camera while still casting a shadow
+    const own = new Map<THREE.Material, THREE.Material>(); r.setMaterial((m) => { let c = own.get(m); if (!c) { c = m.clone(); c.userData = {}; own.set(m, c); } return c; }); this.g.engine.adopt(this.root);
+    for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k); r.onStep = () => this.g.emit('footstep', { pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), run: this.real > 2.4, player: true }); const h = this.g.world.anchors.get('home'); if (h) this.teleport(h.x, h.z, h.yaw, h.y); else this.teleport(this.p.x, this.p.z, this.yaw);
+  }
+  /** In a vehicle, also while a scene has taken the controls away. */
+  private get riding() { return !!this.vehicle && this.state !== 'dead'; }
+  private surface() { const w = this.g.world; return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z); }
+
+  // ---- contract ----
+  teleport(x: number, z: number, yaw?: number, y?: number) {
+    const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
+    this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
+  }
+  setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
+  private locked = false;
+  play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { this.rig.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; const mine = (this.token = {}); return this.rig.play(clip, { ...o, fade: 0.25 }).then(() => { if (this.token === mine && !(o.loop ?? this.rig!.lib.get(clip).loop)) this.busy = false; }); }
+  private token = {};
+  damage(n: number, from?: THREE.Vector3) {
+    if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return; this.health = Math.max(0, this.health - n); this.hurtT = 0; this.g.emit('player:damage', { n }); this.camera.shake(Math.min(0.9, 0.25 + n * 0.02), 0.3); if (this.health <= 0) { this.die(from); return; }
+    const car = from && this.state === 'foot' ? carAt(this.g, from) : null; if (car) { const l = velOf(car), x = l.x, z = l.z; _w.set(this.p.x - x, 0, this.p.z - z); this.knock(_w, 0.1); this.kx = x * 0.75; this.kz = z * 0.75; this.vy = Math.min(4, Math.hypot(x, z) * 0.25); this.ground = false; return; }
+    if (this.state === 'foot' && n >= 5 && !this.busy) { this.endAttack(); this.stun = 0.32; this.rig?.play('hit', { speed: 1.35, fade: 0.06, fadeOut: 0.18 }); if (from) this.push(from, 2.2); }
+  }
+  heal(n: number) { if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n); }
+  carry(o: THREE.Object3D | null) { if (this.load && !o && this.load.parent === this.root) this.g.scene.attach(this.load); this.load = o; if (o) { o.removeFromParent(); o.position.set(0, 1.05, 0.4); o.rotation.set(0, 0, 0); this.root.add(o); this.endAttack(); this.crouching = false; } }
+  respawn(x: number, z: number, yaw = 0) { this.rig?.stop(undefined, 0.01); this.health = this.maxHealth; this.stamina = 100; this.state = 'foot'; this.locked = false; this.vehicle = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.atk = null; this.stance = false; this.camera.release(); this.teleport(x, z, yaw); }
+
+  // ---- damage and combat ----
+  private push(from: THREE.Vector3, v: number) { const dx = this.p.x - from.x, dz = this.p.z - from.z, l = Math.hypot(dx, dz) || 1; this.kx += (dx / l) * v; this.kz += (dz / l) * v; }
+  private die(from?: THREE.Vector3) { const was = this.riding ? 'vehicle' : 'foot'; this.state = 'dead'; this.endAttack(); this.s = 0; if (was !== 'vehicle') { this.rig?.play('knockdown', { hold: true, fade: 0.1 }); if (from) this.push(from, 3); } this.g.emit('player:dead', {}); }
+  private receive(n: number, from: THREE.Vector3, heavy: boolean): 'hit' | 'block' | 'parry' | 'miss' {
+    if (this.state !== 'foot' || this.down > 0 || this.safe > 0 || this.vault) return 'miss'; if (this.dodge > 0) return 'miss'; const a = Math.abs(wrap(Math.atan2(from.x - this.p.x, from.z - this.p.z) - this.yaw));
+    if (this.guarding && a < 1.3) { this.push(from, heavy ? 2.4 : 1.1); if (this.g.time - this.guardT < 0.24) { this.camera.shake(0.3, 0.15); return 'parry'; } this.stamina = Math.max(0, this.stamina - n * 1.2); this.health = Math.max(1, this.health - n * 0.12); this.hurtT = 0; this.camera.shake(0.22, 0.15); return 'block'; }
+    this.hits++; this.damage(n, from); if (this.rig) this.rig.freeze = 0.06; if ((this.state as string) === 'dead') return 'hit'; if ((heavy && this.hits > 1) || this.hits >= 5) { this.knock(from, 3.2); } return 'hit';
+  }
+  /** Thrown off the feet. */
+  private knock(from: THREE.Vector3, v: number) { this.endAttack(); this.hits = 0; this.push(from, v); this.yaw = Math.atan2(from.x - this.p.x, from.z - this.p.z); const c = this.rig?.lib.get('knockdown'); this.down = (c?.dur ?? 1.4) + 0.5; this.busy = true; this.rig?.play('knockdown', { hold: true, fade: 0.07 }); }
+  private endAttack() { if (this.atk) { this.atk = null; this.rig?.stop(false, 0.15); this.rig?.stop(true, 0.15); this.stance = false; } this.buf = null; }
+  private foes() { const l = this.g.npcs?.list; return (Array.isArray(l) ? l : []) as FighterNpc[]; }
+  private pick(hostileOnly: boolean, max: number) {
+    let b: FighterNpc | null = null, bs = 1e9; const want = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw; for (const n of this.foes()) { if (n.down || (hostileOnly && !n.hostile)) continue; const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, d = Math.hypot(dx, dz); if (d > max || Math.abs(n.position.y - this.p.y) > 1.6) continue; const a = Math.abs(wrap(Math.atan2(dx, dz) - want)); if (!n.hostile && a > 0.9) continue; const sc = d + a * 1.3; if (sc < bs) { bs = sc; b = n; } } return b;
+  }
+  private attack(heavy: boolean) {
+    const r = this.rig; if (!r || this.load) return; const third = this.combo === 2 && !heavy, kick = heavy && this.combo % 2 === 0; const clip = kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l'; const big = heavy || third; const c = r.lib.get(clip), hit = this.times[clip] ?? c.dur * 0.4; const rate = heavy ? (kick ? 1.15 : 0.95) : 1.35;
+    const target = this.pick(true, 4.5) ?? this.pick(false, 1.7); this.atk = { clip, t: 0, hit, end: Math.min(c.dur, hit + 0.3), rate, dmg: heavy ? 26 : third ? 20 : 13, heavy: big, reach: kick ? 1.65 : 1.4, done: false, target }; const from = Math.max(0, hit - (heavy ? 0.42 : 0.24)); this.atk.t = from; r.play(clip, { speed: rate, from, fade: 0.07, fadeOut: 0.2, upper: this.s > 3.2 && !kick }); this.combo = (this.combo + 1) % 3; this.comboT = 0.85; this.crouching = false;
+  }
+  private stepAttack(dt: number) {
+    const a = this.atk; if (!a) return; if (this.rig && this.rig.freeze > 0) return; a.t += dt * a.rate; const t = a.target; if (t && !t.down && !a.done) { const dx = t.position.x - this.p.x, dz = t.position.z - this.p.z, d = Math.hypot(dx, dz), y = Math.atan2(dx, dz); this.yaw += wrap(y - this.yaw) * (1 - Math.exp(-16 * dt)); const gap = d - 0.92; const left = Math.max(0.05, (a.hit - a.t) / a.rate); const v = Math.max(-1.5, Math.min(6.5, gap / left)); this.mx = (dx / d) * v; this.mz = (dz / d) * v; } else if (!t && !a.done) { this.mx = Math.sin(this.yaw) * 1.2; this.mz = Math.cos(this.yaw) * 1.2; } else this.mx = this.mz = 0;
+    if (!a.done && a.t >= a.hit) {
+      a.done = true; let h: FighterNpc | null = null, bd = a.reach; for (const n of this.foes()) { if (n.down) continue; const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(n.position.y - this.p.y) < 1.3 && Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) < 1) { bd = d; h = n; } }
+      const pos = this.rig!.bone(a.clip === 'kick' ? 'R_Foot' : a.clip === 'punch_l' ? 'L_Hand' : 'R_Hand', new THREE.Vector3()); if (h) { h.struck(a.dmg, this.position, a.heavy, !h.hostile); const f = a.heavy ? 0.11 : 0.065; this.rig!.freeze = f; if (h.rig) h.rig.freeze = f; this.camera.shake(a.heavy ? 0.55 : 0.3, a.heavy ? 0.28 : 0.18); } this.g.emit('player:punch', { pos, hit: !!h });
+    }
+    if (a.t >= a.hit + 0.1 && this.buf) { const b = this.buf; this.buf = null; this.attack(b === 'heavy'); } else if (a.t >= a.end) this.atk = null;
+  }
+
+  // ---- fixed step motion ----
+  fixed(dt: number) {
+    this.pp.copy(this.p); if (this.riding) return; this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
+    if (this.tick % 6 === 0) { this.wade = w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
+    const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
+    const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
+    if (this.dodge > 0) { this.dodge -= dt; const v = 6.6 * Math.max(0, this.dodge / 0.34); this.mx = this.dx * v; this.mz = this.dz * v; this.s = v * 0.5; }
+    else if (this.atk) this.s = approach(this.s, 0, 12 * dt);
+    else if (this.strafe) { // facing the opponent while the feet go anywhere
+      const k = 11 * dt, wx = this.wish.x * ts * 0.62, wz = this.wish.z * ts * 0.62; this.mx = approach(this.mx, wx, k); this.mz = approach(this.mz, wz, k); this.s = Math.hypot(this.mx, this.mz); if (this.lock) this.yaw += wrap(Math.atan2(this.lock.position.x - this.p.x, this.lock.position.z - this.p.z) - this.yaw) * (1 - Math.exp(-12 * dt)); else this.yaw += wrap(this.camera.yaw - this.yaw) * (1 - Math.exp(-10 * dt));
+    } else {
+      if (m > 0.05) { const df = wrap(want - this.yaw), fast = this.s / SPRINT; if (Math.abs(df) > 2.1 && this.s > 2.6) { ts = 0.4; this.s = approach(this.s, 0.4, 19 * dt); } const rate = (this.ground ? 11.5 - 6 * fast : 2.2) * (1 + Math.max(0, 0.6 - this.s) * 0.9); const st = df * (1 - Math.exp(-rate * dt)), cap = (this.ground ? 11 - 5.4 * fast : 3) * dt; this.yaw += Math.max(-cap, Math.min(cap, st)); ts *= Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(df)))); }
+      const up = this.s < 1.2 ? 13 : this.s < JOG ? 9.5 : 4.6; if (this.ground) this.s = approach(this.s, ts, (ts > this.s ? up : m > 0.05 ? 8 : 12.5) * dt); else this.s = approach(this.s, Math.max(ts * 0.9, this.s * (m > 0.05 ? 1 : 0.7)), 3 * dt); this.mx = Math.sin(this.yaw) * this.s; this.mz = Math.cos(this.yaw) * this.s;
+    }
+    this.yawV += (wrap(this.yaw - y0) / dt - this.yawV) * 0.18; const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt); this.kx *= kd; this.kz *= kd;
+    if (this.jumpT >= 0) { this.jumpT -= dt; if (this.jumpT < 0) { this.vy = 4.75; this.ground = false; this.air = 0.12; this.fallV = 0; } }
+    this.vy = this.ground && this.vy <= 0 ? -2.2 : this.vy - GRAV * dt; if (this.vy > 0) this.kcc.disableSnapToGround(); else this.kcc.enableSnapToGround(this.ground ? 0.34 : 0.06);
+    const px = this.p.x, pz = this.p.z, py = this.p.y; for (const n of this.foes()) { if (n.down) continue; const dx = px - n.position.x, dz = pz - n.position.z, d2 = dx * dx + dz * dz; if (d2 < 0.34 && d2 > 1e-5 && Math.abs(n.position.y - py) < 1.4) { const d = Math.sqrt(d2), o = (0.583 - d) / dt; const k = n.hostile ? 0.5 : 0.35; this.mx += (dx / d) * o * k * 0.35; this.mz += (dz / d) * o * k * 0.35; shared.nudge?.(n, (-dx / d) * o * dt * 0.4, (-dz / d) * o * dt * 0.4); } }
+    // on the ground, move along the slope: pushing straight down into a hill eats the forward speed
+    let fall = this.vy; this.gn.set(0, 1, 0); if (this.ground && this.vy <= 0) { const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID); if (t && t.normal.y > 0.66) { this.gn.copy(t.normal); const run = Math.hypot(this.mx, this.mz); if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6; } }
+    const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt); this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE)); const o = this.kcc.computedMovement(); this.p.x += o.x; this.p.y += o.y; this.p.z += o.z; const wh = Math.hypot(v.x, v.z); if (this.ground && wh > 0.004 && this.tick !== this.stepped && o.x * v.x + o.z * v.z < wh * wh * 0.6) this.stepUp(v.x / wh, v.z / wh, wh);
+    const hit = this.kcc.computedGrounded(); if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0; if (!this.ground) this.fallV = Math.max(this.fallV, -this.vy); if (hit && this.vy <= 0) { if (!this.ground && this.air > 0.1) this.land(this.fallV); this.ground = true; this.air = 0; this.fallV = 0; } else { this.air += dt; if (this.air > 0.1) { if (this.ground) this.vy = Math.max(this.vy, -2.2); this.ground = false; } }
+    // very deep fall outside any floor: put the hero back on the terrain
+    const hy = w.heightAt(this.p.x, this.p.z); if (this.p.y < hy - 1.2 && !this.ground) { this.lost += dt; if (this.lost > 1.2) { this.lost = 0; this.p.y = hy + 0.05; this.pp.copy(this.p); this.vy = 0; } } else this.lost = 0;
+    const moved = Math.hypot(this.p.x - px, this.p.z - pz) / dt; this.real += (moved - this.real) * 0.35; if (this.ground && !this.atk && !this.strafe && this.s > moved + 1.2) this.s = Math.max(moved + 0.6, this.s - 22 * dt); this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
+    this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
+  }
+  private gn = new THREE.Vector3(0, 1, 0); private hh = HH; private stepped = 0; private rise = 0; private cap = new RAPIER.Capsule(HH, R - 0.01);
+  /** Kerbs and stairs up to 0.32 m: lift, move forward, settle on the tread. */
+  private stepUp(dx: number, dz: number, len: number) {
+    const P = this.g.physics, up = 0.34, f = R + 0.07; const t = P.raycast(_w.set(this.p.x + dx * f, this.p.y + up + 0.02, this.p.z + dz * f), DOWN, up + 0.02, SOLID); if (!t || t.normal.y < 0.75 || t.dist < 0.01) return; const h = t.point.y - this.p.y; if (h < 0.03) return;
+    const go = Math.max(len, 0.035), x = this.p.x + dx * go, z = this.p.z + dz * go; const gr = groups(0xffff, SOLID); this.cap.halfHeight = this.hh; const c = P.world.castShape({ x, y: this.p.y + up + 0.03 + this.hh + R, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -1, z: 0 }, this.cap, 0, up + 0.03, true, undefined, gr); if (!c || c.time_of_impact <= 0.001) return;
+    const y = this.p.y + up + 0.03 - c.time_of_impact + 0.015, d = y - this.p.y; if (d < 0.005) return; this.p.set(x, y, z); this.rise += d; this.stepped = this.tick;
+  }
+  private land(v: number) {
+    this.g.emit('player:land', { speed: v }); const r = this.rig; if (v > 9.4) this.damage((v - 9.4) * 11); if (this.state === 'dead') return; if (v > 10.5) { this.stun = 0; this.down = 0; this.knock(_w.copy(this.p).add(_d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw))), 0.5); this.camera.shake(0.8, 0.4); return; }
+    if (v > 6.6) { this.stun = 0.38; this.s *= 0.3; r?.play('land', { fade: 0.05, speed: 1.15 }); this.camera.shake(0.4, 0.25); } else if (this.s < 1) r?.play('land', { fade: 0.06, speed: 1.6, from: 0.05, fadeOut: 0.3 }); else { r?.stop(false, 0.16); this.dip = 0.12; } if (this.s >= 1 || v > 6.6) this.dip = Math.min(0.2, v * 0.022);
+  }
+  private dip = 0;
+  private tryVault() {
+    const P = this.g.physics, yaw = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw; const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw)); const range = R + 0.45 + this.s * 0.17; let h = null; for (const y of [0.42, 0.8]) { h = P.raycast(_v.set(this.p.x, this.p.y + y, this.p.z), d, range); if (h && Math.abs(h.normal.y) < 0.5 && -(h.normal.x * d.x + h.normal.z * d.z) > 0.55) break; h = null; } if (!h) return false;
+    const hx = h.point.x, hz = h.point.z; const down = (k: number) => P.raycast(_v.set(hx + d.x * k, this.p.y + 1.7, hz + d.z * k), DOWN, 4.5); const t = down(0.16); if (!t) return false; const top = this.p.y + 1.7 - t.dist, ht = top - this.p.y; if (ht < 0.36 || ht > 1.15 || t.dist < 0.02) return false; if (P.raycast(_v.set(this.p.x, top + 0.45, this.p.z), d, h.dist + 1.1)) return false; if (P.raycast(_v.set(this.p.x, this.p.y + 1, this.p.z), _w.set(0, 1, 0), 1.25)) return false;
+    const f = down(1); const over = !!f && this.p.y + 1.7 - f.dist < top - 0.3 && this.p.y + 1.7 - f.dist > this.p.y - 1.6; const b = over ? new THREE.Vector3(hx + d.x * 1, this.p.y + 1.7 - f!.dist, hz + d.z * 1) : new THREE.Vector3(hx + d.x * 0.42, top, hz + d.z * 0.42);
+    if (this.g.physics.world.intersectionWithShape({ x: b.x, y: b.y + HH + R + 0.1, z: b.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(HH * 0.9, R * 0.85), undefined, groups(0xffff, SOLID))) return false;
+    this.vault = { t: 0, dur: (over ? 0.5 : 0.52) + ht * 0.14 - Math.min(0.1, this.s * 0.016), a: this.p.clone(), b, top, hand: new THREE.Vector3(hx + d.x * 0.12, top + 0.03, hz + d.z * 0.12), speed: over ? Math.max(2, this.s * 0.85) : Math.min(this.s, 1.5) }; this.yaw = yaw; this.endAttack(); this.rig?.play('crouch_walk', { fade: 0.1, fadeOut: 0.18, speed: 0.6 }); return true;
+  }
+  private stepVault(dt: number) {
+    const v = this.vault!; v.t += dt / v.dur; const u = Math.min(1, v.t), h = u * 0.75 + ease(u) * 0.25, up = Math.max(v.top + 0.04, v.b.y); this.p.set(v.a.x + (v.b.x - v.a.x) * h, u < 0.48 ? v.a.y + (up - v.a.y) * ease(u / 0.48) : up + (v.b.y - up) * Math.pow((u - 0.48) / 0.52, 1.7), v.a.z + (v.b.z - v.a.z) * h); this.real = v.speed;
+    this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + HH + R, z: this.p.z }); if (u >= 1) { this.s = v.speed; this.vy = -1; this.ground = true; this.air = 0; this.vault = null; this.rig?.stop(false, 0.2); this.dip = 0.08; this.g.emit('player:land', { speed: 2.5 }); }
+  }
+
+  // ---- per frame ----
+  update(dt: number) {
+    const g = this.g, inp = g.input, cam = this.camera; if (this.riding !== this.was) this.change(); this.hurtT += dt; if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.hurtT > 3) this.hits = 0; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
+    if (this.riding) return; const free = this.state === 'foot' && !this.locked && (cam.mode === 'follow' || cam.mode === 'photo') && g.ui.blocking !== true && g.started, photo = cam.mode === 'photo';
+    if (this.down > 0) { const o = this.down; this.down -= dt; if (this.down <= 0) { this.safe = 1; const c = this.rig?.lib.get('getup'); const me = (this.token = {}); this.stun = (c?.dur ?? 1.5) / 1.3; void this.rig?.play('getup', { speed: 1.3, fade: 0.2 }).then(() => { if (this.token === me) this.busy = false; }); } void o; }
+    const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, m = Math.min(1, Math.hypot(mx, my)); const cy = cam.yaw, s = Math.sin(cy), c = Math.cos(cy); if (m > 0.05) { this.wish.x = (s * my - c * mx) / m; this.wish.z = (c * my + s * mx) / m; } this.wish.m = m;
+    // gait and stamina
+    if (free) { if (inp.pressed('AltLeft') || inp.pressed('AltRight')) this.walking = !this.walking; if (inp.pressed('KeyC') && !this.load) this.crouching = !this.crouching || !this.headroom(); }
+    const run = free && !photo && inp.down('ShiftLeft') && m > 0.4 && !this.tired && !this.load && !this.wade; if (run && this.crouching && this.headroom()) this.crouching = false; const sprint = run && this.s > 2 && !this.strafe; if (sprint) { this.stamina -= 9 * dt; this.rest = 0; if (this.stamina <= 0) { this.stamina = 0; this.tired = true; } } else { this.rest += dt; if (this.rest > 0.7) this.stamina = Math.min(100, this.stamina + 17 * dt); if (this.stamina > 25) this.tired = false; }
+    this.gait = photo ? 1.1 : this.crouching ? CROUCH : this.load ? 1.45 : run ? SPRINT : this.walking || inp.usingPad && m < 0.55 ? WALK / (inp.usingPad ? Math.max(0.35, m) : 1) : this.tired ? JOG * 0.9 : JOG;
+    this.setHeight(this.crouching);
+    // jump and vault
+    this.jumpBuf -= dt; if (free && !photo && inp.pressed('Space')) this.jumpBuf = 0.14; if (this.jumpBuf > 0 && !this.vault && !this.busy && this.stun <= 0 && this.jumpT < 0 && this.dodge <= 0 && this.ground && !this.load) { this.jumpBuf = 0; if (!this.tryVault() && !(this.crouching && !this.headroom())) { this.crouching = false; this.endAttack(); this.jumpT = this.s > 2 ? 0.05 : 0.11; const js = this.rig?.lib.get('jump_start'); this.rig?.play('jump_start', { fade: 0.07, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 }); this.stamina = Math.max(0, this.stamina - 5); this.rest = 0; } }
+    if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 }); if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
+    // fighting
+    this.fight(dt, free && !photo); this.stepAttack(dt);
+    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise;
+  }
+  private headroom() { return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2); }
+  private setHeight(low: boolean) { const h = low ? 0.3 : HH; if (h === this.hh) return; this.hh = h; this.col.setHalfHeight(h); this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false); }
+  private fight(dt: number, on: boolean) {
+    const inp = this.g.input, m = inp.mouse, armed = inp.locked || inp.usingPad || this.g.q.has('qa'); this.bufT -= dt; if (this.bufT < 0) this.buf = null; const can = on && armed && !this.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.load;
+    this.lock = this.pick(true, this.lock ? 7 : 5.5); if (m.left) this.hold += dt; else this.hold = 0; const q = on && inp.down('KeyQ') && !this.load; let want: 'light' | 'heavy' | null = m.leftHit ? 'light' : m.rightHit ? 'heavy' : this.hold > 0.32 && this.hold < 5 ? 'heavy' : null; if (want === 'heavy' && !m.rightHit) this.hold = 9; if (!on || !armed) want = null;
+    if (want) { if (can && !this.atk) this.attack(want === 'heavy'); else { this.buf = want; this.bufT = 0.35; } } else if (can && this.buf && !this.atk) { const b = this.buf; this.buf = null; this.attack(b === 'heavy'); }
+    if (on && inp.pressed('KeyQ') && !this.load && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) { this.guardT = this.g.time; if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) { this.endAttack(); this.dodge = 0.34; this.dx = this.wish.x; this.dz = this.wish.z; this.stamina -= 8; this.rest = 0; } }
+    const g0 = this.guarding; this.guarding = q && !this.atk && this.stun <= 0 && this.down <= 0 && !this.vault; if (this.guarding && !g0) { this.rig?.play('block', { upper: true, fade: 0.09 }); this.stance = false; } else if (!this.guarding && g0) this.rig?.stop(true, 0.18);
+    const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > JOG); this.strafe = (this.guarding || (near && !!this.lock)) && !this.load && !this.crouching; const st = near && !this.guarding && !this.atk && !this.busy && this.stun <= 0 && this.ground && !this.crouching; if (st && !this.stance) { this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.25 }); this.stance = true; } else if (!st && this.stance) { if (!this.guarding) this.rig?.stop(true, 0.25); this.stance = false; }
+  }
+  private change() {
+    this.was = this.riding; const r = this.rig;
+    if (this.was) { this.endAttack(); r?.stop(undefined, 0.05); this.col.setEnabled(false); this.vault = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.guarding = false; this.stance = false; if (this.load) this.carry(null); const k = this.vehicle!.kind; r?.play(k === 'motorbike' || k === 'zarang' ? 'ride' : 'drive', { fade: 0.02, loop: true }); this.s = this.real = 0; this.seat = this.vehicle!.root.getObjectByName('seat') ?? null; }
+    else { this.col.setEnabled(true); r?.stop(undefined, 0.2); if (r) r.handW[0] = r.handW[1] = 0; if (this.state === 'dead') { this.teleportSoft(_w.copy(this.position).add(_d.set(Math.cos(this.yaw) * 1.7, 0.3, -Math.sin(this.yaw) * 1.7)), this.yaw); r?.play('knockdown', { hold: true }); } }
+  }
+  private seat: THREE.Object3D | null = null;
+  /** Puts the hips on the seat and the hands on the wheel. */
+  private sit(v: Vehicle) {
+    const r = this.rig, o = this.seat ?? v.root; o.getWorldPosition(this.root.position); v.root.getWorldQuaternion(this.root.quaternion); if (!r) return; const hip = r.local('Pelvis', _v); const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5); /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low; this.root.position.sub(_w.set(hip.x, y - 0.1 + (this.seat ? 0 : -0.55), hip.z).applyQuaternion(this.root.quaternion)); this.root.updateMatrixWorld();
+    const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel, bike = v.kind === 'motorbike' || v.kind === 'zarang'; if (w && !bike) { const st = (v as unknown as { steer?: number }).steer ?? 0; const turn = Math.max(-0.9, Math.min(0.9, st * 2.2)); for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1; _d.set(sg * 0.17, 0.02, -0.03).applyAxisAngle(w.axis, turn).add(w.pos); v.root.localToWorld(_d); this.root.worldToLocal(r.handT[i].copy(_d)); r.handW[i] = 0.9; } } else r.handW[0] = r.handW[1] = 0;
+  }
+  private teleportSoft(w: THREE.Vector3, yaw: number) { const y = this.g.physics.groundY(w.x, w.y + 1, w.z, 4) ?? this.g.world.floorAt(w.x, w.z, w.y); const cy = this.camera.yaw; this.teleport(w.x, w.z, yaw, y); this.camera.reset(); this.camera.yaw = cy; }
+
+  late(dt: number) {
+    const r = this.rig, g = this.g; const v = this.riding ? this.vehicle : null, sb = this.subj; if (this.riding !== this.was) this.change();
+    if (v) { this.position.copy(v.position); this.p.copy(v.position); this.pp.copy(v.position); this.yaw = v.yaw; this.velocity.copy(velOf(v)); this.sit(v); }
+    else { if (this.root.parent !== g.scene) g.scene.add(this.root); this.dip = Math.max(0, this.dip - dt * 0.55); this.root.position.copy(this.position); this.root.position.y -= 0.02; this.root.rotation.set(0, this.yaw, 0); }
+    if (r && dt > 0) this.animate(dt, r);
+    if (r && this.load) { r.hold(this.load, 0.02, 0.06); }
+    sb.yaw = v ? v.yaw : this.yaw; sb.speed = v ? v.speed : this.real; sb.crouch = this.low; sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt)); sb.vehicle = !!v; sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang'; sb.big = v?.kind === 'truck'; sb.pos = v ? v.position : this.position; if (r) { r.bone('Head', sb.head); } sb.eyeYaw = this.camera.yaw;
+    if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const hide = this.camera.first || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
+  }
+  private animate(dt: number, r: Rig) {
+    const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = this.low; r.carry += ((this.load ? 1 : 0) - r.carry) * e(9);
+    if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
+    else {
+      const v = this.vault ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
+      const f = Math.min(1, this.real / SPRINT); r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) - r.roll) * e(7); const acc = this.wish.m * this.gait - this.s; r.pitch += ((this.strafe || this.atk ? 0 : Math.max(-0.09, Math.min(0.1, acc * 0.022)) + Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) - r.pitch) * e(6);
+      const seatish = this.busy || r.playing('fall') || r.playing('jump_start') || !!this.vault; const ik = this.ground && !seatish ? 1 - 0.35 * f : 0; r.ikOn += (ik - r.ikOn) * e(12); if (r.ikOn > 0.02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.root.position.y + 0.65; const h = g.physics.raycast(_v, DOWN, 1.25, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = Math.max(-0.4, Math.min(0.4, h.point.y - this.root.position.y)) - this.dip; r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } else { r.footY[i] = -this.dip; r.footN[i].set(0, 1, 0); } } }
+      const hv = this.vault && this.vault.t < 0.75 ? Math.min(1, this.vault.t * 6) * Math.min(1, (0.75 - this.vault.t) * 6) : 0; r.handW[0] = hv; if (hv && this.vault) this.root.worldToLocal(r.handT[0].copy(this.vault.hand).add(_w.set(Math.cos(this.yaw) * 0.16, 0.06, -Math.sin(this.yaw) * 0.16)));
+    }
+    // eyes: opponent, the thing you can use, someone close, or where the camera points
+    let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current) { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
+    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY; r.lookPitch = this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); r.update(dt);
+  }
+}
+
+export function create(g: Game): System {
+  const h = new Hero(g); g.player = h; return { name: 'player', init: () => h.init(), fixed: (dt) => h.fixed(dt), update: (dt) => h.update(dt), late: (dt) => h.late(dt) };
+}
