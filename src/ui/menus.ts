@@ -5,6 +5,7 @@ import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdr
 import { PLACES, QUARTERS, STREETS, type Place } from './places';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
+import { button } from './keys';
 import { book, lifeOf, type Tab } from './book';
 type Sheet = 'settings' | 'controls' | 'credits' | null;
 const KEYS: [string, [string[], string][]][] = [
@@ -14,7 +15,7 @@ const KEYS: [string, [string[], string][]][] = [
   ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['Anywhere', [[['Mouse'], 'Look around'], [['V'], 'Change the view'], [['M'], 'Map'], [['B'], 'Bag: food, drink and money'], [['J'], 'Journal: things to do'], [['G'], 'Guide book of real places'], [['Enter'], 'Next line of dialogue'], [['Esc'], 'Pause']]],
   ['On the map', [[['Drag'], 'Move'], [['Wheel', '+', '-'], 'Zoom'], [['Click'], 'Set a marker and a route'], [['Right click'], 'Clear the marker']]],
-  ['Gamepad', [[['Left stick'], 'Walk, steer, choose'], [['Right stick'], 'Look around'], [['RT', 'LT'], 'Accelerate, brake'], [['Y'], 'Talk, take, use'], [['X'], 'Get in or out'], [['A'], 'Jump, handbrake'], [['B'], 'Crouch, leave a task'], [['LB', 'RB'], 'Guard, horn'], [['L3', 'R3'], 'Run, change the view'], [['Pad up'], 'Journal, hours on'], [['Pad down'], 'Sit down, hours back'], [['Pad left'], 'Taxi, blur'], [['Pad right'], 'Camera'], [['View', 'Menu'], 'Map, pause']]],
+  ['Controller', [[['Left stick'], 'Walk, steer, choose'], [['Right stick'], 'Look around'], [['RT', 'LT'], 'Accelerate, brake. On foot: punch, hit hard'], [['Y'], 'Talk, take, use'], [['X'], 'Get in or out'], [['A'], 'Jump, handbrake'], [['B'], 'Crouch, leave a task, look back in a car'], [['LB'], 'Guard. In a car: free a stuck car'], [['RB'], 'Horn'], [['L3', 'R3'], 'Run, change the view'], [['D-pad up'], 'Journal. In a car: radio'], [['D-pad down'], 'Sit down'], [['D-pad left'], 'Taxi work'], [['D-pad right'], 'Camera. Then RT takes the picture, LB and RB zoom'], [['View', 'Menu'], 'Map, pause']]],
 ];
 export class Menus {
   root: HTMLElement; mode: 'none' | 'title' | 'pause' | 'map' | 'credits' | 'book' = 'none'; private sheet: Sheet = null; private opener: HTMLElement | null = null; private padPrev = { u: false, d: false, l: false, r: false, a: false, b: false }; private view: View = { cx: 0, cz: 0, s: 0.25, w: 1, h: 1 }; private mapC: HTMLCanvasElement | null = null; private dirty = false; private fly = 0; private roll: { e: HTMLElement; y: number; h: number; done: () => void; fast: boolean } | null = null; private wanted = false; private keepRoute: [number, number][] = [];
@@ -51,7 +52,7 @@ export class Menus {
     if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${c.width / D}px - 1px)`; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true });
   }
   private woven = false;
-  private controls(s: HTMLElement) { el('h2', '', s, 'Controls'); const w = el('div', 'b-ctl', s); for (const [h, rows] of KEYS) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, t] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, q); el('dd', '', l, t); } } }
+  private controls(s: HTMLElement) { el('h2', '', s, 'Controls'); const w = el('div', 'b-ctl', s); for (const [h, rows] of KEYS) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, t] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, h === 'Controller' ? button(q) : q); el('dd', '', l, h === 'Controller' ? t.replace(/\b[LR][BT]\b/g, button) : t); } } }
   private settings(s: HTMLElement) {
     const g = this.g, S = g.settings; el('h2', '', s, 'Settings');
     const row = (t: string, sub?: string) => { const r = el('div', 'b-row', s), a = el('div', '', r, t); if (sub) el('small', '', a, sub); return r; };
@@ -166,7 +167,7 @@ export class Menus {
   }
   private padX = false; private padHit = false; private padUp = false;
   late(dt: number) {
-    const g = this.g; this.pad(dt); if (g.input.usingPad) { const p = navigator.getGamepads?.().find((q) => q?.connected), esc = !!p?.buttons[9]?.pressed, mp = !!p?.buttons[8]?.pressed; if ((esc || mp) && !this.padHit) { if (this.mode === 'none') esc ? this.pause() : this.map(); else if (this.mode === 'pause' || this.mode === 'map' || this.mode === 'book') this.close(); } this.padHit = esc || mp; const up = !!p?.buttons[12]?.pressed; if (up && !this.padUp && this.mode === 'none' && g.started && lifeOf(g)?.on && !lifeOf(g)?.cur && g.player.camera?.mode !== 'photo') this.book('journal'); this.padUp = up; }
+    const g = this.g; this.pad(dt); if (g.input.usingPad) { const p = navigator.getGamepads?.().find((q) => q?.connected), esc = !!p?.buttons[9]?.pressed, mp = !!p?.buttons[8]?.pressed; if ((esc || mp) && !this.padHit) { if (this.mode === 'none') esc ? this.pause() : this.map(); else if (this.mode === 'pause' || this.mode === 'map' || this.mode === 'book') this.close(); } this.padHit = esc || mp; const up = !!p?.buttons[12]?.pressed; if (up && !this.padUp && this.mode === 'none' && g.started && !g.player.vehicle && lifeOf(g)?.on && !lifeOf(g)?.cur && g.player.camera?.mode !== 'photo') this.book('journal'); this.padUp = up; }
     (g.missions as unknown as { free?: { shots?: { late(): void } } }).free?.shots?.late();
     if (this.mode === 'title') this.flight(dt); if (this.mode === 'map' && this.mapC && this.dirty) { this.dirty = false; this.paint(); }
     if (this.roll) { const r = this.roll; r.y -= dt * (g.input.down('Enter') || g.input.down('Space') ? 9 : 1) * 4.2 * this.R; r.e.style.transform = `translateY(${r.y}px)`; if (r.y < -r.h + innerHeight * 0.45) this.endCredits(); }

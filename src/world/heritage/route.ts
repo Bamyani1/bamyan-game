@@ -25,8 +25,8 @@ line.push([-26, y, 19], [-23, y, 19]); cur = west; line.push([-18.5, y, 19]); go
 /** Head platform: x half width, z range. */
 export const PLAT = { hw: 5.6, z0: 12.6, z1: 20.4, y: TOP, h: 3.3 }; line.push([0, TOP, 18], [0, TOP, 15.2]);
 /** Lanterns: x, y, z. */
-export const LAMPS: [number, number, number][] = [[16, 2.35, 5.4], [29.2, 0, 12.9], [16.4, 0, 13.4], [15.6, GAL + 2.3, 17.2], [-18.5, DIGY + 2.35, 19.9], [-26.3, DIGY + 1.0, 20.6]];
-{ const c = pads.filter((p) => p.x === 30 && p.z === 12.6), d = pads.filter((p) => p.x === 16 && p.z === 12.6); LAMPS[1][1] = c[1].y + 2.3; LAMPS[2][1] = d[0].y + 2.3; }
+export const LAMPS: [number, number, number][] = [[16, 2.35, 5.4], [29.2, 0, 12.9], [16.4, 0, 13.4], [15.6, GAL + 2.3, 17.2], [-18.5, DIGY + 2.35, 19.9], [29.2, 0, 12.9], [29.2, 0, 12.9], [16.4, 0, 13.4], [16.4, 0, 13.4], /* the dig, on the floor */ [-26.3, DIGY + 1.0, 20.6]];
+{ const c = pads.filter((p) => p.x === 30 && p.z === 12.6), d = pads.filter((p) => p.x === 16 && p.z === 12.6); [[1, c[1]], [2, d[0]], [5, c[0]], [6, c[2]], [7, d[1]], [8, d[2]]].forEach(([i, p]) => { LAMPS[i as number][1] = (p as Pad).y + 2.3; }); }
 /** Highest walkable floor at a local x, z not above `top`. */
 export function floorY(x: number, z: number, top: number) {
   let b: number | null = null; const put = (q: number) => { if (q <= top && (b === null || q > b)) b = q; };

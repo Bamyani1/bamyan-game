@@ -1,0 +1,15 @@
+/** Key names on screen: the keyboard, or the buttons of the controller in hand. */
+const KEY: Record<string, string> = { E: 'Y', F: 'X', C: 'B', X: 'B', Space: 'A', Enter: 'A', Q: 'LB', H: 'RB', R: 'RT', V: 'R3', Shift: 'L3', M: 'View', Esc: 'Menu', J: 'D-pad up', Z: 'D-pad down', T: 'D-pad left', P: 'D-pad right', W: 'Stick up', S: 'Stick down', A: 'Stick left', D: 'Stick right' };
+const SONY: Record<string, string> = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Create', Menu: 'Options' };
+export const sony = () => /054c|\b54c-|dualsense|dualshock|playstation/i.test(navigator.getGamepads?.().find((g) => g?.connected)?.id ?? '');
+/** An Xbox name in the style of the controller that is connected. */
+export const button = (b: string) => (sony() ? (SONY[b] ?? b) : b);
+export const key = (k: string, pad: boolean) => (pad && KEY[k] ? button(KEY[k]) : k);
+const LINES: [RegExp, string][] = [
+  [/\bPress R\b/, 'Press {LB}'], [/W A S D to walk, mouse to look, Shift to run/, 'Left stick to walk, right stick to look, {L3} to run'], [/W to go, S to brake, Space for the handbrake/, '{RT} to go, {LT} to brake, {A} for the handbrake'],
+  [/Left click to punch, right click to hit hard, Q to guard/, '{RT} to punch, {LT} to hit hard, {LB} to guard'], [/P raises and lowers it\. Scroll to zoom, click to take a picture/, 'D-pad right raises and lowers it. {RB} and {LB} zoom, {RT} takes a picture'],
+  [/P for the camera, click to take a picture/, 'D-pad right for the camera, {RT} to take a picture'], [/Click or E to take the picture\. Scroll to zoom\. P to lower the camera/, '{RT} to take the picture. {RB} and {LB} to zoom. D-pad right to lower the camera'],
+  [/Click or E takes the picture\. Scroll zooms\./, '{RT} takes the picture. {RB} and {LB} zoom.'], [/Z and X turn the hours\./, 'D-pad down and up turn the hours.'], [/T changes the blur\. P lowers the camera/, 'D-pad left changes the blur. D-pad right lowers the camera'], [/\bC to crouch/, '{B} to crouch'],
+];
+/** A hint that names keys, rewritten for the controller. */
+export function hint(t: string, pad: boolean) { if (!pad) return t; for (const [r, s] of LINES) t = t.replace(r, s); return t.replace(/\b([Pp]ress) ([A-Z])\b/g, (m, p, k) => (KEY[k] ? `${p} {${KEY[k]}}` : m)).replace(/\{([^}]+)\}/g, (_, b) => button(b)); }

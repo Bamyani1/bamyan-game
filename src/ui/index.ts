@@ -8,6 +8,7 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { here } from './places';
+import { hint, key as keyName } from './keys';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
 declare module '../core/types' { interface Settings { /** text size, 1 is normal */ text?: number; /** the small map */ map?: 'turn' | 'north' | 'off'; /** place names over the small map */ names?: boolean; /** less movement in the menus */ still?: boolean } }
@@ -49,11 +50,11 @@ export class Hud implements UiApi {
 
   get blocking() { return this.menus.open; }
   prompt(text: string | null, key = 'E') { this.own = text ? { t: text, k: key } : null; }
-  objective(text: string | null, detail?: string) { this.obj.hidden = !text && this.met.hidden; this.objT.textContent = text ?? ''; this.objD.textContent = detail ?? ''; this.objD.hidden = !detail; if (text) requestAnimationFrame(() => this.strip()); }
+  objective(text: string | null, detail?: string) { this.obj.hidden = !text && this.met.hidden; this.objT.textContent = text ?? ''; this.det = detail ?? ''; this.objD.textContent = hint(this.det, this.g.input.usingPad); this.objD.hidden = !detail; if (text) requestAnimationFrame(() => this.strip()); }
   say(who: string, text: string, dari?: string, secs?: number) { return new Promise<void>((done) => { this.q.push({ who, text, dari, secs: secs ?? Math.max(1.9, 1 + text.split(' ').length * 0.34), t: 0, done }); }); }
   hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
   toast(title: string, body?: string) { this.toastQ.push([title, body]); this.pump(); }
-  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); el('b', '', t, n[0]); if (n[1]) el('span', '', t, n[1]); setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
+  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); el('b', '', t, n[0]); if (n[1]) el('span', '', t, hint(n[1], this.g.input.usingPad)).dataset.t = n[1]; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
   banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') { this.banQ = []; this.banT = 0; } this.banQ.push([title, sub, kind]); }
   private showBanner([title, sub, kind]: [string, string | undefined, string]) {
     const b = this.ban; b.textContent = ''; b.classList.remove('in'); const k = Math.round((2.1 * rem() * dpr()) / 7), n = 72; const c = el('canvas', '', b); c.width = k * n; c.height = k * 7; weave(c.getContext('2d')!, k, n, 0, 7, kind === 'pass' ? strip(n, 'ochre', 'night') : kind === 'fail' ? strip(n, 'madder', 'soot') : strip(n, 'lapis', 'ochre'));
@@ -66,7 +67,7 @@ export class Hud implements UiApi {
   private act: ActPanel;
   /** Keys, prices and gauges of the activity in hand. */
   /** An activity is open: the mission title and its marker step aside. */ private busy = false;
-  panel(p: Panel | null, v = 0) { this.act.set(p, v); if (this.busy !== !!p) { this.busy = !!p; this.root.classList.toggle('busy', this.busy); } }
+  panel(p: Panel | null, v = 0) { this.act.set(p, v, this.g.input.usingPad); if (this.busy !== !!p) { this.busy = !!p; this.root.classList.toggle('busy', this.busy); } }
   timer(s: number | null) { this.timeLeft = s; this.tim.hidden = s === null; }
   meter(label: string | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; this.metL.textContent = label; this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
   fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
@@ -77,22 +78,23 @@ export class Hud implements UiApi {
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
   setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
+  private det = ''; private padWas = false;
   snap(caption: string) {
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
     requestAnimationFrame(() => { const s = this.g.engine.canvas, p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
   }
 
   late(dt: number) {
-    const g = this.g, real = 1 / 60; this.menus.late(dt || real); const show = this.hudOn && g.started && !this.menus.open; this.hudEl.classList.toggle('off', !show); this.beams.update(dt, show);
+    const g = this.g, real = 1 / 60; if (this.padWas !== g.input.usingPad) { /* hints follow the keyboard or the controller */ this.padWas = g.input.usingPad; this.objD.textContent = hint(this.det, this.padWas); this.toasts.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => (e.textContent = hint(e.dataset.t!, this.padWas))); this.skip.firstElementChild!.textContent = keyName('Enter', this.padWas); } this.menus.late(dt || real); const show = this.hudOn && g.started && !this.menus.open; this.hudEl.classList.toggle('off', !show); this.beams.update(dt, show);
     this.hurt = Math.max(0, this.hurt - dt * 0.9); const p = g.player, ok = typeof p.position?.x === 'number'; const low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 : 0; const hu = g.engine.grade.uniforms.get('hurt'); if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
     this.speech(dt); if (this.banT > 0) { this.banT -= dt; if (this.banT <= 0.5) this.ban.style.opacity = '0'; if (this.banT <= 0) this.ban.hidden = true; } else if (this.banQ.length && dt > 0) this.showBanner(this.banQ.shift()!);
     this.stage.hidden = this.menus.open; if (!g.started || !ok) return;
     if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
-    const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; this.ph.lastElementChild!.previousElementSibling!.textContent = 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'; } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : '';
+    const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; this.ph.lastElementChild!.previousElementSibling!.textContent = hint('Click or E to take the picture. Scroll to zoom. P to lower the camera.', g.input.usingPad); } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : '';
   }
   /** The mission sets this when the view would make a good photograph. */
   /** Focal length, hour and blur under the frame of the free camera. */
-  photoInfo(t: string, time: boolean) { const [p, b] = [...this.ph.children].slice(-2); b.textContent = t; p.textContent = `Click or E takes the picture. Scroll zooms. ${time ? 'Z and X turn the hours. ' : ''}T changes the blur. P lowers the camera.`; }
+  photoInfo(t: string, time: boolean) { const [p, b] = [...this.ph.children].slice(-2); b.textContent = t; p.textContent = hint(`Click or E takes the picture. Scroll zooms. ${time ? 'Z and X turn the hours. ' : ''}T changes the blur. P lowers the camera.`, this.g.input.usingPad); }
   photoGood(on: boolean) { this.ph.classList.toggle('good', on); }
   private speech(dt: number) {
     const l = this.q[0], g = this.g, card = this.banT > 0 && this.card; if (card && l) { this.sub.hidden = true; if (l.t > 0 && l.t < 1) l.t = 0; if (!this.menus.open && this.stage.classList.contains('b-lb') && this.banT < 3.6 && g.input.pressed('Enter')) this.banT = Math.min(this.banT, 0.5); return; } this.skip.hidden = !(l && this.stage.classList.contains('b-lb')); if (!l) return;
@@ -103,7 +105,7 @@ export class Hud implements UiApi {
   }
   private info(ph: boolean) {
     const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; }
-    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = g.input.usingPad ? (({ E: 'Y', F: 'X', C: 'B', Space: 'A', H: 'RB', V: 'R3' }) as Record<string, string>)[t.k] ?? t.k : t.k; if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
+    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = keyName(t.k, g.input.usingPad); if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
     if (this.timeLeft !== null) { const s = Math.max(0, Math.ceil(this.timeLeft)); const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (this.tim.textContent !== q) { this.tim.textContent = q; this.tim.classList.toggle('low', s <= 15); } }
     const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
     this.look.hidden = g.input.locked || g.input.usingPad || g.q.has('qa');

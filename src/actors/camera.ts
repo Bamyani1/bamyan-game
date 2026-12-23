@@ -44,7 +44,7 @@ export class Camera implements CameraRig {
     let b = now + 0.4; for (const [t, l] of AROUND) { const d = this.room(yaw, t, l, need); if (d > b) { b = d; this.turnTo = t; this.liftTo = l; if (d >= need - 0.05) return; b += 0.1; } }
   }
   update(dt: number, s: Subject) {
-    const g = this.g, inp = g.input, cam = g.camera; if (this.mode === 'free') return; this.age += dt;
+    const g = this.g, inp = g.input, cam = g.camera; inp.photo = this.mode === 'photo'; if (this.mode === 'free') return; this.age += dt;
     if (this.mode === 'cinematic') { this.cine(dt); this.applyShake(dt); return; }
     const m = inp.mouse, blocked = g.ui.blocking === true || !g.started, k = 0.0021 * (g.settings.sens || 1) * (this.mode === 'photo' ? 1 / this.zoom : 1);
     if (!blocked) { if (m.dx || m.dy) this.idle = 0; else this.idle += dt; this.yaw -= m.dx * k; this.pitch -= m.dy * k * (g.settings.invertY ? -1 : 1); if (inp.pressed('KeyV') && this.mode === 'follow') { this.view = (this.view + 1) % 3; this.snap = this.view !== 1; } }
@@ -65,7 +65,7 @@ export class Camera implements CameraRig {
     if (this.snap) { this.turn = this.turnTo; this.lift = this.liftTo; } else { this.turn = damp(this.turn, this.turnTo, pinch ? 11 : 4, dt); this.lift = damp(this.lift, this.liftTo, pinch ? 11 : 4, dt); } const vy = yaw + this.turn, vp = Math.max(-1.2, this.sp - this.lift);
     _f.set(Math.sin(vy) * Math.cos(vp), Math.sin(vp), Math.cos(vy) * Math.cos(vp)); _r.set(-Math.cos(vy), 0, Math.sin(vy));
     const base = s.vehicle ? (s.bike ? 4.3 : s.big ? 9.2 : 6.3) * (near ? 0.8 : 1.08) + Math.min(1.6, v * 0.055) + this.lag : (near ? 2.05 : 3.5) + Math.min(0.45, v * 0.07) + s.aim * 0.55;
-    const want = base * (this.sp > 0.1 ? 1 - Math.min(0.45, (this.sp - 0.1) * 0.7) : 1); this.side = damp(this.side, s.vehicle ? 0 : (near ? 0.52 : 0.42 + s.aim * 0.12) + this.beside, 5, dt);
+    const want = base * (this.sp > 0.1 ? 1 - Math.min(0.45, (this.sp - 0.1) * 0.7) : 1); this.side = damp(this.side, s.vehicle ? 0 : ((near ? 0.52 : 0.42 + s.aim * 0.12) + this.beside) * Math.min(1, Math.max(0.15, (this.dist - 0.5) / 1.5)), 5, dt);
     // shoulder point first, then the boom
     let sd = this.sweep(this.pivot, _r, this.side); _b.copy(this.pivot).addScaledVector(_r, sd); _l.copy(_f).negate(); const free = this.sweep(_b, _l, want);
     // feelers beside the boom ease the camera in before the wall arrives
