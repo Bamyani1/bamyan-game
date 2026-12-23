@@ -65,20 +65,6 @@
    "used_in": [
     "vehicles/truck.glb",
     "vehicles/zarang.glb",
-    "nature/apricot_lod0.glb",
-    "nature/apricot_lod1.glb",
-    "nature/apricot_lod2.glb",
-    "nature/poplar_lod0.glb",
-    "nature/poplar_lod1.glb",
-    "nature/poplar_lod2.glb",
-    "nature/poplar_single_lod0.glb",
-    "nature/poplar_single_lod1.glb",
-    "nature/poplar_single_lod2.glb",
-    "nature/potato_plant.glb",
-    "nature/wheat.glb",
-    "nature/willow_lod0.glb",
-    "nature/willow_lod1.glb",
-    "nature/willow_lod2.glb",
     "props/bread_stack.glb",
     "props/bucket.glb",
     "props/carpet_flat.glb",
@@ -179,41 +165,6 @@
    ]
   },
   {
-   "name": "Sakura Bark",
-   "author": "Charlotte Baglioni",
-   "licence": "CC0 1.0",
-   "url": "https://polyhaven.com/a/sakura_bark",
-   "used_in": [
-    "nature/apricot_lod0.glb",
-    "nature/apricot_lod1.glb",
-    "nature/apricot_lod2.glb",
-    "nature/poplar_lod0.glb",
-    "nature/poplar_lod1.glb",
-    "nature/poplar_lod2.glb",
-    "nature/poplar_single_lod0.glb",
-    "nature/poplar_single_lod1.glb",
-    "nature/poplar_single_lod2.glb"
-   ]
-  },
-  {
-   "name": "Grass Medium 01",
-   "author": "Rob Tuytel, Rico Cilliers",
-   "licence": "CC0 1.0",
-   "url": "https://polyhaven.com/a/grass_medium_01",
-   "used_in": [
-    "nature/grass_1.glb"
-   ]
-  },
-  {
-   "name": "Grass Medium 02",
-   "author": "Rico Cilliers",
-   "licence": "CC0 1.0",
-   "url": "https://polyhaven.com/a/grass_medium_02",
-   "used_in": [
-    "nature/grass_2.glb"
-   ]
-  },
-  {
    "name": "Namaqualand Boulder 03",
    "author": "Jenelle van Heerden, Dario Barresi",
    "licence": "CC0 1.0",
@@ -259,15 +210,6 @@
    ]
   },
   {
-   "name": "Wild Rooibos Bush",
-   "author": "James Ray Cock, Jenelle van Heerden",
-   "licence": "CC0 1.0",
-   "url": "https://polyhaven.com/a/wild_rooibos_bush",
-   "used_in": [
-    "nature/shrub_1.glb"
-   ]
-  },
-  {
    "name": "Othonna Cerarioides",
    "author": "James Ray Cock, Jenelle van Heerden",
    "licence": "CC0 1.0",
@@ -283,17 +225,6 @@
    "url": "https://polyhaven.com/a/shrub_02",
    "used_in": [
     "nature/shrub_3.glb"
-   ]
-  },
-  {
-   "name": "Bark Willow",
-   "author": "Dario Barresi, Dimitrios Savva",
-   "licence": "CC0 1.0",
-   "url": "https://polyhaven.com/a/bark_willow",
-   "used_in": [
-    "nature/willow_lod0.glb",
-    "nature/willow_lod1.glb",
-    "nature/willow_lod2.glb"
    ]
   },
   {
@@ -884,6 +815,17 @@
    "url": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
    "used_in": [
     "hdri/dusk_2k.hdr"
+   ]
+  },
+  {
+   "name": "Trees, leaves and bark of the valley",
+   "author": "this project",
+   "licence": "same as the project",
+   "url": "",
+   "changes": "grown and painted by our own scripts",
+   "used_in": [
+    "nature/trees/trees.glb",
+    "nature/trees/atlases"
    ]
   }
  ]

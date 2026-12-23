@@ -43,4 +43,28 @@ export function glyph(x: CanvasRenderingContext2D, kind: string, r: number) {
   if (kind === 'vehicle' || kind === 'place') { x.fillRect(-r * 0.8 - 2, -r * 0.8 - 2, r * 1.6 + 4, r * 1.6 + 4); x.fillStyle = KIND[kind]; x.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); return; }
   step(1.6); x.fillStyle = KIND[kind] ?? KIND.objective; step(0); x.fillStyle = M.ink; x.fillRect(-u / 2, -u / 2, u, u);
 }
+/** Small round sign with a white picture, for things to do. */
+export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim = false) {
+  x.save(); x.globalAlpha *= dim ? 0.55 : 1; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fillStyle = '#fff6e2'; x.fill(); x.beginPath(); x.arc(0, 0, r * 0.88, 0, 7); x.fillStyle = '#24528f'; x.fill(); const u = r / 10; x.scale(u, u); x.fillStyle = x.strokeStyle = '#fff6e2'; x.lineWidth = 1.5; x.lineCap = x.lineJoin = 'round';
+  const L = (...p: number[]) => { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }, F = (...p: number[]) => { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.fill(); }, O = (a: number, b: number, c: number, d = c, q = 0) => { x.beginPath(); x.ellipse(a, b, c, d, q, 0, 7); x.fill(); }, blue = () => { x.strokeStyle = '#24528f'; x.lineWidth = 1; };
+  switch (kind) {
+    case 'naan': O(0, 0, 3.4, 6.2, 0.6); blue(); L(-1.8, -3.6, 2.4, 3.9); L(0.2, -4, 3, 1.6); L(-3, -1.6, 0.2, 4); break;
+    case 'bolani': x.beginPath(); x.arc(0, 2, 6, Math.PI, 0); x.fill(); L(-6, 3.4, 6, 3.4); break;
+    case 'fruit': O(-2, 1.4, 3.6); O(3, 2.4, 2.8); L(-2, -2, -0.6, -5); break;
+    case 'glass': case 'tea': F(-3.4, -5, 3.4, -5, 2.4, 5, -2.4, 5); if (kind === 'tea') { L(4.6, -3, 6, -3, 5.4, 2, 3.8, 2); } break;
+    case 'water': F(-1.2, -6, 1.2, -6, 1.2, -3.6, 2.8, -2, 2.8, 6, -2.8, 6, -2.8, -2, -1.2, -3.6); break;
+    case 'ball': O(0, 0, 5.4); x.fillStyle = '#24528f'; F(0, -2.2, 2.1, -0.7, 1.3, 1.8, -1.3, 1.8, -2.1, -0.7); blue(); L(0, -2.2, 0, -5); L(2.1, -0.7, 4.8, -1.6); L(1.3, 1.8, 3, 4.2); L(-1.3, 1.8, -3, 4.2); L(-2.1, -0.7, -4.8, -1.6); break;
+    case 'oven': x.beginPath(); x.arc(0, 1, 5.6, Math.PI, 0); x.lineTo(5.6, 5); x.lineTo(-5.6, 5); x.fill(); x.fillStyle = '#24528f'; x.beginPath(); x.arc(0, 3, 2.6, Math.PI, 0); x.lineTo(2.6, 5); x.lineTo(-2.6, 5); x.fill(); break;
+    case 'hoe': L(-4.5, 5.5, 3, -4); L(3, -4, 5.6, -1); L(3, -4, 0.6, -5.4); break;
+    case 'wheat': L(0, 6, 0, -5); for (const y of [-4, -1.4, 1.2]) { L(0, y + 1.6, -3.2, y - 0.6); L(0, y + 1.6, 3.2, y - 0.6); } break;
+    case 'donkey': F(-5, -1, 2.6, -1, 3.8, -5.6, 4.8, -3.4, 6.2, -1.6, 4.4, -0.4, 3.4, 2, -4.4, 2); L(-4, 2, -4, 5.6); L(2.4, 2, 2.4, 5.6); L(3.6, -5, 3, -6.4); break;
+    case 'kite': F(0.8, -6, 4.8, -1.6, 0.4, 3.2, -3.4, -2); L(0.4, 3.2, -1.4, 4.6, -0.4, 6.4); break;
+    case 'sack': x.beginPath(); x.moveTo(-1.8, -4.4); x.bezierCurveTo(-7, 1, -5, 5.6, 0, 5.6); x.bezierCurveTo(5, 5.6, 7, 1, 1.8, -4.4); x.fill(); L(-2.4, -5.8, 2.4, -5.8); break;
+    case 'seat': O(-1, -4.4, 1.8); L(-1, -2, -1.4, 3, 3.6, 3, 3.6, 6); L(-4.6, 5.8, -4.6, -1); break;
+    case 'dambura': O(-2.6, 3, 3, 2.4, -0.8); L(-1, 1.4, 5, -5.4); L(3.8, -5.8, 5.8, -4.2); break;
+    case 'sheep': O(-0.6, 0, 4.4, 3.2); O(4.4, -1.6, 1.7); L(-2.6, 3, -2.6, 5.4); L(1.6, 3, 1.6, 5.4); break;
+    case 'camera': F(-5.6, -2.8, -2, -2.8, -1.2, -4.6, 1.6, -4.6, 2.4, -2.8, 5.6, -2.8, 5.6, 4.4, -5.6, 4.4); x.fillStyle = '#24528f'; O(0, 0.8, 2.4); break;
+    default: O(0, 0, 3);
+  } x.restore();
+}
 export function arrow(x: CanvasRenderingContext2D, r: number) { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * 0.72, r * 0.8); x.lineTo(0, r * 0.42); x.lineTo(-r * 0.72, r * 0.8); x.closePath(); x.lineWidth = 4; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = M.you; x.fill(); }

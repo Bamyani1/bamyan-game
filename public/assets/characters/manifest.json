@@ -39,15 +39,15 @@
   },
   "man_a": {
    "file": "man_a.glb",
-   "triangles": 8712,
+   "triangles": 10458,
    "height": 1.769,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 549,
+   "sizeKB": 562,
    "lod1": {
     "file": "man_a_lod1.glb",
     "triangles": 2449,
-    "sizeKB": 93
+    "sizeKB": 94
    }
   },
   "elder_man": {
@@ -104,15 +104,15 @@
   },
   "man_c": {
    "file": "man_c.glb",
-   "triangles": 9916,
+   "triangles": 11662,
    "height": 1.769,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 631,
+   "sizeKB": 636,
    "lod1": {
     "file": "man_c_lod1.glb",
-    "triangles": 2449,
-    "sizeKB": 117
+    "triangles": 2450,
+    "sizeKB": 118
    }
   },
   "looter_b": {

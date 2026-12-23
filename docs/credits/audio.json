@@ -90,6 +90,537 @@
    "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
    "source": "https://archive.org/details/aporee_33725_38795",
    "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/bite.m4a",
+   "title": "Eating snacks.ogg",
+   "author": "earthcalling",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Eating_snacks.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Eating_snacks.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/bite.m4a",
+   "title": "R15-28-Chewing Sounds",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Voices_Mixed",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sip.m4a",
+   "title": "Swallowing gulp.ogg",
+   "author": "gregoryweir",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Swallowing_gulp.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Swallowing_gulp.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sip.m4a",
+   "title": "Drinking a glass of wat.ogg",
+   "author": "ezwa",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Drinking_a_glass_of_wat.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Drinking_a_glass_of_wat.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/glass_down.m4a",
+   "title": "R19-11-Set Cup Down on Table",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/pour.m4a",
+   "title": "Boiling water being poured into a mug for tea.ogg",
+   "author": "cori",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Boiling_water_being_poured_into_a_mug_for_tea.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Boiling_water_being_poured_into_a_mug_for_tea.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/pour.m4a",
+   "title": "Pouring wine.ogg",
+   "author": "cori",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Pouring_wine.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Pouring_wine.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sizzle.m4a",
+   "title": "Sauteing leeks.ogg",
+   "author": "hugh",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Sauteing_leeks.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Sauteing_leeks.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sizzle.m4a",
+   "title": "Frying fries going in and out of oil.ogg",
+   "author": "ezwa",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Frying_fries_going_in_and_out_of_oil.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Frying_fries_going_in_and_out_of_oil.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/coals.m4a",
+   "title": "28130 Maintenon, France - Barbecue",
+   "author": "Vincent Duseigne",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://archive.org/details/aporee_32907_37810",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/dough_pat.m4a",
+   "title": "R15-21-Soft Slaps",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Fights",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/dough_slap.m4a",
+   "title": "Young Rui Zhen 舊永瑞珍 - Kneading the dough",
+   "author": "justending8@gma...",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_26764_30871",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/tandoor.m4a",
+   "title": "R09-66-Close Up Burning Fire",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Fire",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/tandoor.m4a",
+   "title": "FIREBurn_Fire burning with rumble; without crackle",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_FIRE",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/bread_stack.m4a",
+   "title": "R15-21-Soft Slaps",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Fights",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/bread_stack.m4a",
+   "title": "R04-38-Crackling and Crunching",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_4",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ball_kick.m4a",
+   "title": "SPRTMisc_Bouncing a big red rubber ball",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_SPORTS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ball_kick.m4a",
+   "title": "R15-21-Soft Slaps",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Fights",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ball_shot.m4a",
+   "title": "SPRTMisc_Bouncing a big red rubber ball",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_SPORTS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ball_shot.m4a",
+   "title": "R15-17-Series of Slaps",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Fights",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ball_bounce.m4a",
+   "title": "SPRTMisc_Bouncing a big red rubber ball",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_SPORTS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ball_wall.m4a",
+   "title": "SPRTCourt_Basketball hard against backboard",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_SPORTS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/cheer.m4a",
+   "title": "CRWDCheer_Small group men cheering; encouraging",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_CROWDS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/cheer.m4a",
+   "title": "G29-61-Children Cheering",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/cheer.m4a",
+   "title": "R04-57-Men Cheering",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Crowds_Men",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/whistle.m4a",
+   "title": "218318 splicesound referee-whistle-blow-gymnasium.wav",
+   "author": "SpliceSound",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/spade.m4a",
+   "title": "R08-57-Digging with Shovel",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Tools",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/spade.m4a",
+   "title": "DIRTMisc_Digging with shovel; poking ground",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_DIRT_SAND",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ditch.m4a",
+   "title": "R13-57-Heavy Water Gurgles",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Water_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/ditch.m4a",
+   "title": "WATRFlow_Mountain stream gurgling and splashing",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_WATER",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sluice.m4a",
+   "title": "R18-37-Sliding Metal Door Closes",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Doors",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sluice.m4a",
+   "title": "R13-57-Heavy Water Gurgles",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Water_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sickle.m4a",
+   "title": "R18-06-Straw or Brush Rattles and Crackles",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sheaf.m4a",
+   "title": "R18-06-Straw or Brush Rattles and Crackles",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sheaf.m4a",
+   "title": "R22-38-Crush Leaves and Twigs",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_3",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/potatoes.m4a",
+   "title": "R17-26-Canvas Bag",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/hoof.m4a",
+   "title": "R13-16-Soft Hoof Sounds",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/saddle.m4a",
+   "title": "R26-20-Foley Saddle Leather and Chains",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_4",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/snort.m4a",
+   "title": "G38-16-Four Horse Snorts",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/GOLD_TAPE_38_Horses",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/kite.m4a",
+   "title": "R17-42-Paper Rattling",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/reel.m4a",
+   "title": "R18-19-Fishing Reel Spins",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Machines_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/string_snap.m4a",
+   "title": "R25-13-Pluck Rubber Band",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_3",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/load_up.m4a",
+   "title": "R17-26-Canvas Bag",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/load_up.m4a",
+   "title": "R28-56-Sand Bags Dropped onto Wood Floor",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Impacts",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/load_down.m4a",
+   "title": "R28-56-Sand Bags Dropped onto Wood Floor",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Impacts",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/load_down.m4a",
+   "title": "R17-26-Canvas Bag",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/van_open.m4a",
+   "title": "DOORSlid_Sliding boxcar door; could be any sliding_CHS_USC",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_DOORS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/van_open.m4a",
+   "title": "R18-37-Sliding Metal Door Closes",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Doors",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/van_close.m4a",
+   "title": "R18-37-Sliding Metal Door Closes",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Doors",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/van_close.m4a",
+   "title": "DOORSlid_Sliding boxcar door; could be any sliding_CHS_USC",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_DOORS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/handcart.m4a",
+   "title": "R29-18-Cart or Ore Car Roll By",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Carts",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sewing.m4a",
+   "title": "Oomichi street, Manazuru, Kanagawa, Japan - Old sewing machine",
+   "author": "Satoshi Sugiyama",
+   "licence": "Public Domain Mark 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://archive.org/details/aporee_59840_68703",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/generator.m4a",
+   "title": "R16-55-Outdoor Small Gas Engine",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Machines_1",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/broom.m4a",
+   "title": "R18-41-Push Broom, Dirty Floor",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Foley_Props_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/clap.m4a",
+   "title": "R02-14-One or Two People Clapping",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Crowds_Indoor_2",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/snips.m4a",
+   "title": "Rejection letter cut into pieces.ogg",
+   "author": "hugh",
+   "licence": "Public domain",
+   "licenceUrl": "https://commons.wikimedia.org/wiki/File:Rejection_letter_cut_into_pieces.ogg",
+   "source": "https://commons.wikimedia.org/wiki/File:Rejection_letter_cut_into_pieces.ogg",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sheet.m4a",
+   "title": "R27-37-Metal Clanks and Hits",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Metal",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/sheet.m4a",
+   "title": "METLFric_Sliding metal scrapes",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_METAL",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/pigeons_up.m4a",
+   "title": "BIRDMisc-WINGS_Bird wings flapping quickly; medium size",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/SSE_Library_BELLS",
+   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
   }
  ],
  "synthetic": {

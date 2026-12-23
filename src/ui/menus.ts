@@ -1,18 +1,19 @@
 import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 import { C, canvas, rug, teeth, weave } from './kilim';
-import { arrow, glyph, line, type View } from './mapdraw';
+import { arrow, badge, glyph, line, type View } from './mapdraw';
 import { at, calm, el, type Hud, PLACES } from './index';
 import { creditLines } from './credits';
+import { book, lifeOf, type Tab } from './book';
 type Sheet = 'settings' | 'controls' | 'credits' | null;
 const KEYS: [string, [string[], string][]][] = [
   ['On foot', [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run'], [['Space'], 'Jump'], [['C'], 'Crouch and walk quietly'], [['Left click'], 'Punch'], [['Right click'], 'Heavy punch'], [['Q'], 'Guard, or dodge while moving'], [['E'], 'Talk, take, use'], [['F'], 'Get in or out of a vehicle']]],
   ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back'], [['T'], 'Taxi work, in any car']]],
-  ['Anywhere', [[['Mouse'], 'Look around'], [['V'], 'Change the view'], [['P'], 'Raise or lower the camera'], [['M'], 'Map'], [['Enter'], 'Next line of dialogue'], [['Esc'], 'Pause']]],
+  ['Anywhere', [[['Mouse'], 'Look around'], [['V'], 'Change the view'], [['P'], 'Raise or lower the camera'], [['M'], 'Map'], [['B'], 'Bag: food, drink and money'], [['J'], 'Journal: things to do'], [['Z'], 'Sit down and rest'], [['X'], 'Stop an activity'], [['Enter'], 'Next line of dialogue'], [['Esc'], 'Pause']]],
   ['Gamepad', [[['Left stick'], 'Walk, steer'], [['Right stick'], 'Look around'], [['RT', 'LT'], 'Accelerate, brake'], [['Y'], 'Talk, take, use'], [['X'], 'Get in or out'], [['A', 'B'], 'Jump or handbrake, crouch'], [['View', 'Menu'], 'Map, pause']]],
 ];
 export class Menus {
-  root: HTMLElement; mode: 'none' | 'title' | 'pause' | 'map' | 'credits' = 'none'; private sheet: Sheet = null; private opener: HTMLElement | null = null; private padPrev = { u: false, d: false, l: false, r: false, a: false, b: false }; private view: View = { cx: 0, cz: 0, s: 0.25, w: 1, h: 1 }; private mapC: HTMLCanvasElement | null = null; private dirty = false; private fly = 0; private roll: { e: HTMLElement; y: number; h: number; done: () => void; fast: boolean } | null = null; private wanted = false; private keepRoute: [number, number][] = [];
+  root: HTMLElement; mode: 'none' | 'title' | 'pause' | 'map' | 'credits' | 'book' = 'none'; private sheet: Sheet = null; private opener: HTMLElement | null = null; private padPrev = { u: false, d: false, l: false, r: false, a: false, b: false }; private view: View = { cx: 0, cz: 0, s: 0.25, w: 1, h: 1 }; private mapC: HTMLCanvasElement | null = null; private dirty = false; private fly = 0; private roll: { e: HTMLElement; y: number; h: number; done: () => void; fast: boolean } | null = null; private wanted = false; private keepRoute: [number, number][] = [];
   constructor(private g: Game, private hud: Hud) { this.root = el('div', '', hud.root); }
   get open() { return this.mode !== 'none' && this.mode !== 'credits'; }
   init() {
@@ -63,10 +64,16 @@ export class Menus {
     for (const q of g.missions.list) { const b = el('button', 'b-ms', ms); el('span', '', b, q.title); el('em', '', b, g.missions.active === q.id ? 'Playing' : q.done ? 'Play again' : q.open ? 'Next' : 'Later'); b.disabled = !q.open || g.missions.active === q.id; b.onclick = () => { if (q.done && free) { this.close(); g.missions.start(q.id); } else { this.hud.setWaypoint(q.x, q.z); this.view.cx = q.x; this.view.cz = q.z; this.dirty = true; } }; if (!b.disabled && !first) first = b; }
     const inf = el('div', '', side); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const le = el('div', '', side); el('h3', '', le, 'Key'); const lg = el('div', 'b-leg', le);
     const gl = (t: string, kind: string) => { const d = el('div', '', lg), q = el('canvas', '', d); q.width = q.height = 48; const x = q.getContext('2d')!; x.translate(24, 24); if (kind === 'you') arrow(x, 17); else glyph(x, kind, 17); d.append(t); }; const sw = (t: string, col: string) => { const d = el('div', '', lg); el('i', '', d).style.cssText = `background:${col};height:.55rem`; d.append(t); };
-    gl('You', 'you'); gl('Goal', 'objective'); gl('Story', 'story'); gl('Rival', 'enemy'); gl('Your vehicle', 'vehicle'); gl('Waypoint', 'waypoint'); sw('River', '#2c5f96'); sw('Fields', '#8ea060'); sw('Route', '#b8301f'); sw('Mosque', '#2f8f84'); el('div', 'b-tip', side, 'Click to set a waypoint, right-click to clear it. Drag to move, scroll to zoom. M closes the map.');
+    gl('You', 'you'); gl('Goal', 'objective'); gl('Story', 'story'); gl('Rival', 'enemy'); gl('Your vehicle', 'vehicle'); gl('Waypoint', 'waypoint'); { const d = el('div', '', lg), q = el('canvas', '', d); q.width = q.height = 48; const x = q.getContext('2d')!; x.translate(24, 24); badge(x, 'ball', 21); d.append('Things to do'); } sw('River', '#2c5f96'); sw('Fields', '#8ea060'); sw('Route', '#b8301f'); sw('Mosque', '#2f8f84'); el('div', 'b-tip', side, 'Click to set a waypoint, right-click to clear it. Drag to move, scroll to zoom. M closes the map.');
     let drag: { x: number; y: number; moved: boolean } | null = null; const sc = () => c.width / c.clientWidth;
     c.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; c.setPointerCapture(e.pointerId); }; c.onpointermove = (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; this.pan((-dx * sc()) / this.view.s, (-dy * sc()) / this.view.s); };
     c.onpointerup = (e) => { if (drag && !drag.moved) { if (e.button === 2) this.point(null); else { const v = this.view; this.point(v.cx + (e.clientX * sc() - v.w / 2) / v.s, v.cz + (e.clientY * sc() - v.h / 2) / v.s); } } drag = null; }; c.oncontextmenu = (e) => e.preventDefault(); c.onwheel = (e) => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * 0.0016), e.clientX * sc(), e.clientY * sc()); }; (first as HTMLButtonElement | null)?.focus({ preventScroll: true }); this.dirty = true;
+  }
+  private tab: Tab = 'bag';
+  /** Bag and journal. */
+  book(t: Tab) {
+    const g = this.g; if ((this.mode !== 'none' && this.mode !== 'book') || !g.started) return; this.mode = 'book'; this.tab = t; g.setPaused(true); g.input.unlock(); this.root.textContent = ''; const m = el('div', 'b-menu', this.root); el('div', 'b-dim', m);
+    book(m, g, t, { tab: (q) => this.book(q), go: (x, z) => { this.hud.setWaypoint(x, z); this.close(); }, eat: (id) => { this.close(); lifeOf(g)?.eat(id); } });
   }
   private get R() { return parseFloat(getComputedStyle(document.documentElement).fontSize); }
   private point(x: number | null, z = 0) { this.hud.setWaypoint(x, z); const t = this.hud.target(); const r = t ? (this.g.vehicles.route(this.g.player.position, t) as unknown) : []; this.keepRoute = Array.isArray(r) ? r : []; this.dirty = true; }
@@ -76,7 +83,7 @@ export class Menus {
   private paint() {
     const v = this.view, c = this.mapC!; if (c.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1))) this.fit(); const x = c.getContext('2d')!, D = v.w / innerWidth, R = this.R * D; this.hud.art.draw(x, v); line(x, this.keepRoute, v.s, 5 * D); x.restore(); const X = (a: number) => v.w / 2 + (a - v.cx) * v.s, Y = (b: number) => v.h / 2 + (b - v.cz) * v.s; x.textAlign = 'center'; x.wordSpacing = `${2.5 * D}px`; const boxes: [number, number, number, number][] = [];
     for (const [n, fa, a, b, imp] of PLACES) { if (imp < 2 && v.s / D < (imp ? 0.24 : 0.42)) continue; const px = X(a), py = Y(b), fs = R * (imp === 2 ? 1.12 : 0.98); x.font = `${imp === 2 ? 600 : 500} ${fs}px Kufi`; const w = x.measureText(n).width / 2 + 6, bx: [number, number, number, number] = [px - w, py - fs, px + w, py + fs * 1.4]; if (boxes.some((q) => q[0] < bx[2] && q[2] > bx[0] && q[1] < bx[3] && q[3] > bx[1])) continue; boxes.push(bx); x.lineJoin = 'round'; x.strokeStyle = 'rgba(250,240,218,.88)'; x.lineWidth = 4.5 * D; x.fillStyle = '#2c1d14'; x.strokeText(n, px, py); x.fillText(n, px, py); x.font = `500 ${fs * 0.92}px Vazirmatn`; x.fillStyle = '#5a3420'; x.strokeText(fa, px, py + fs * 1.18); x.fillText(fa, px, py + fs * 1.18); }
-    const put = (a: number, b: number, f: () => void) => { x.save(); x.translate(X(a), Y(b)); f(); x.restore(); }; if (this.g.missions.list.length && !this.g.missions.active) for (const q of this.g.missions.list) if (q.done) put(q.x, q.z, () => glyph(x, 'story', 7 * D)); for (const m of this.hud.marks.values()) { const q = at(m.pos); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'enemy' ? 7 : 10) * D)); }
+    const put = (a: number, b: number, f: () => void) => { x.save(); x.translate(X(a), Y(b)); f(); x.restore(); }; if (this.g.missions.list.length && !this.g.missions.active) for (const q of this.g.missions.list) if (q.done) put(q.x, q.z, () => glyph(x, 'story', 7 * D)); const life = lifeOf(this.g); if (life?.on) for (const a of life.list) put(a.x, a.z, () => badge(x, a.icon, 11 * D, !a.open)); for (const m of this.hud.marks.values()) { const q = at(m.pos); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'enemy' ? 7 : 10) * D)); }
     const p = this.g.player; put(p.position.x, p.position.z, () => { x.rotate(Math.PI - (p.vehicle ? p.vehicle.yaw : p.yaw)); arrow(x, 13 * D); });
   }
 
@@ -93,9 +100,10 @@ export class Menus {
     if (side) { const g = a?.closest('.b-seg'); if (g) { const n = f[i + side]; if (n?.closest('.b-seg') === g) n.focus(); } else if (side > 0) f.find((e) => e.closest('.b-sheet'))?.focus(); else f.find((e) => e.closest('.b-items'))?.focus(); return; }
     let j = i; const g = a?.closest('.b-seg'), items = !!a?.closest('.b-items'); do j = (j + d + f.length) % f.length; while (j !== i && ((g && f[j].closest('.b-seg') === g) || (items && this.sheet && !f[j].closest('.b-items')))); f[i < 0 ? 0 : j]?.focus();
   }
-  back() { if (this.mode === 'credits') this.endCredits(); else if (this.sheet) { const s = this.sheet; this.sheet = null; this.draw(s); } else if (this.mode === 'pause' || this.mode === 'map') this.close(); }
+  back() { if (this.mode === 'credits') this.endCredits(); else if (this.sheet) { const s = this.sheet; this.sheet = null; this.draw(s); } else if (this.mode === 'pause' || this.mode === 'map' || this.mode === 'book') this.close(); }
   private key(e: KeyboardEvent) {
-    if (this.mode === 'none') { if (!this.g.started) return; if (e.code === 'Escape') { if (!e.repeat) this.pause(); } else if (e.code === 'KeyM' && !e.repeat) this.map(); return; }
+    if (this.mode === 'none') { if (!this.g.started) return; if (e.code === 'Escape') { if (!e.repeat) this.pause(); } else if (e.code === 'KeyM' && !e.repeat) this.map(); else if ((e.code === 'KeyB' || e.code === 'KeyJ') && !e.repeat && lifeOf(this.g)?.on && !lifeOf(this.g)?.cur) this.book(e.code === 'KeyB' ? 'bag' : 'journal'); return; }
+    if (this.mode === 'book' && (e.code === 'KeyB' || e.code === 'KeyJ')) { const t = e.code === 'KeyB' ? 'bag' : 'journal'; if (e.repeat) return; if (t === this.tab) this.close(); else this.book(t); return; }
     if (this.mode === 'credits') { if (e.code === 'Escape') this.back(); return; }
     const c = e.code; if (c === 'Escape' && !e.repeat) { e.preventDefault(); this.back(); } else if (c === 'KeyM' && this.mode === 'map' && !e.repeat) this.close(); else if (c === 'ArrowDown') { e.preventDefault(); this.move(1); } else if (c === 'ArrowUp') { e.preventDefault(); this.move(-1); } else if ((c === 'ArrowLeft' || c === 'ArrowRight') && !(document.activeElement instanceof HTMLInputElement)) { e.preventDefault(); this.move(0, c === 'ArrowLeft' ? -1 : 1); } else if (this.mode === 'map' && (c === 'Equal' || c === 'NumpadAdd')) this.zoom(1.25); else if (this.mode === 'map' && (c === 'Minus' || c === 'NumpadSubtract')) this.zoom(0.8);
   }
@@ -106,7 +114,7 @@ export class Menus {
   }
   private padX = false; private padHit = false;
   late(dt: number) {
-    const g = this.g; this.pad(dt); if (g.input.usingPad) { const p = navigator.getGamepads?.().find((q) => q?.connected), esc = !!p?.buttons[9]?.pressed, mp = !!p?.buttons[8]?.pressed; if ((esc || mp) && !this.padHit) { if (this.mode === 'none') esc ? this.pause() : this.map(); else if (this.mode === 'pause' || this.mode === 'map') this.close(); } this.padHit = esc || mp; }
+    const g = this.g; this.pad(dt); if (g.input.usingPad) { const p = navigator.getGamepads?.().find((q) => q?.connected), esc = !!p?.buttons[9]?.pressed, mp = !!p?.buttons[8]?.pressed; if ((esc || mp) && !this.padHit) { if (this.mode === 'none') esc ? this.pause() : this.map(); else if (this.mode === 'pause' || this.mode === 'map' || this.mode === 'book') this.close(); } this.padHit = esc || mp; }
     if (this.mode === 'title') this.flight(dt); if (this.mode === 'map' && this.mapC && this.dirty) { this.dirty = false; this.paint(); }
     if (this.roll) { const r = this.roll; r.y -= dt * (g.input.down('Enter') || g.input.down('Space') ? 9 : 1) * 4.2 * this.R; r.e.style.transform = `translateY(${r.y}px)`; if (r.y < -r.h + innerHeight * 0.45) this.endCredits(); }
   }

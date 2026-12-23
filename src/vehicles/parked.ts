@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import type { VehicleKind } from '../core/types';
+import { G, RAPIER, groups } from '../core/physics';
+import { Car, type Ctx } from './car';
+import { SIGN, cluster, signTop } from './model';
+import { SPECS } from './specs';
+/** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
+interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; color: THREE.Color; hex: number; dust: number; m: THREE.Matrix4; car: Car | null; /** 0 not checked yet, 1 free, 2 blocked by a wall or stall */ ok: 0 | 1 | 2; /** driven away or wrecked */ gone: boolean; hide: boolean; /** times moved along the row to find room */ tries: number }
+interface List { mesh: THREE.InstancedMesh; a: THREE.InstancedBufferAttribute; b: THREE.InstancedBufferAttribute; n: number; cap: number }
+const REAL = 27, L1 = 46, L2 = 115, SHOW = 420;
+const BAZAAR = (x: number, z: number) => x > -60 && x < 1290 && z > -310 && z < -100;
+/** Middle of each trading yard: x, z, half width, half depth, vehicles. */
+const YARDS = [[343, -180, 22, 16, 7], [402, -178, 18, 14, 5], [664, -214, 20, 13, 6], [214, -170, 20, 12, 5], [925, -168, 24, 12, 6]];
+/** Places that need more free space than the usual 5.5 m. */
+const ROOM: Record<string, number> = { bakery_oven: 8 };
+/** Places kept free on request: x, z, radius. */
+export const KEEP: [number, number, number][] = [];
+export class ParkedRows {
+  spots: Spot[] = []; private grid = new Map<string, Spot[]>(); private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>(); private sign!: List; private box = new THREE.Vector3(); private f = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere();
+  private seed = 11; private rnd = () => (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; private mouths: [number, number, number][] = [];
+  constructor(private x: Ctx) { this.find(); this.build(); }
+  private find() {
+    const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
+    for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
+    const put = (x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5) => !!this.put(x, z, yaw, kind, onRoad, gap);
+    for (const r of W.j.roads) {
+      if (!r.paved || r.w < 7) continue; for (const side of [1, -1]) {
+        if (r.oneway && side < 0) continue; let next = rnd() * 7, s = 0; for (let k = 3; k < r.p.length; k += 3) { const x0 = r.p[k - 3], z0 = r.p[k - 1], dx = r.p[k] - x0, dz = r.p[k + 2] - z0, l = Math.hypot(dx, dz); if (l < 0.01) continue; while (next < s + l) { const t = (next - s) / l, x = x0 + dx * t, z = z0 + dz * t, tx = dx / l, tz = dz / l, bz = BAZAAR(x, z), busy = bz && x > 60 && x < 820;
+              const kind = pick([['corolla', 0.34], ['taxi', 0.2], ['van', 0.2], ['hilux', 0.1], ['zarang', 0.08], ['truck', bz ? 0.05 : 0.02], ['motorbike', 0.09]]), S = SPECS[kind], off = r.w / 2 + 0.3 + (kind === 'truck' ? 0.5 : S.size[0] * 0.1), dir = rnd() < 0.86 ? side : -side, yaw = Math.atan2(tx * dir, tz * dir);
+              // Room to walk between the car and the shops.
+              const at = (o: number, a = 0): [number, number] => [x - tz * side * o + tx * a, z + tx * side * o + tz * a]; const tight = [-1.5, 1.5].some((a) => R.inBuilding(...at(off + S.size[0] / 2 + 0.9, a)));
+              if (!tight) { if (kind === 'motorbike') { const n = 2 + ((rnd() * 4) | 0); for (let i = 0; i < n; i++) put(...at(r.w / 2 + 1.1, i * 0.85), yaw + Math.PI / 2 + (rnd() - 0.5) * 0.25, 'motorbike', 0.4, 0); } else put(...at(off + (rnd() - 0.5) * 0.3), yaw + (rnd() - 0.5) * 0.07, kind, 0.7); }
+              next += kind === 'motorbike' ? 5 : S.size[2] + (rnd() < (busy ? 0.72 : bz ? 0.45 : 0) ? 0.9 + rnd() * 1.6 : bz ? 7 + rnd() * 16 : 60 + rnd() * 150); } s += l; }
+      }
+    }
+    for (const [cx, cz, w, d, n] of YARDS) for (let i = 0, t = 0; i < n && t < 120; t++) { const x = cx + (rnd() * 2 - 1) * w, z = cz + (rnd() * 2 - 1) * d; if (put(x, z, rnd() < 0.7 ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.3 : rnd() * 6.28, pick([['truck', 0.5], ['van', 0.25], ['hilux', 0.15], ['zarang', 0.1]]), 0, 1.4)) i++; }
+  }
+  private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5): Spot | null {
+    const W = this.x.g.world, R = this.x.roads;
+    const S = SPECS[kind], hw = S.size[0] / 2, hl = S.size[2] / 2, s = Math.sin(yaw), c = Math.cos(yaw); if (!W.isClear(x, z, 3) || W.slopeAt(x, z) > 0.2 || W.wetAt(x, z) > 0.4) return null;
+    for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const px = x + s * (hl + 0.35) * a + c * (hw + 0.2) * b, pz = z + c * (hl + 0.35) * a - s * (hw + 0.2) * b; if (R.inBuilding(px, pz)) return null; }
+    const own = W.nearestRoad(x, z, 12, 3); if (own && own.dist < own.road.w / 2 - onRoad) return null; for (const m of this.mouths) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.6) return null; for (const m of KEEP) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.4) return null; for (const [n, a] of W.anchors) if (Math.hypot(a.x - x, a.z - z) < (ROOM[n] ?? 5.5) + hl * 0.4) return null;
+    const box = (k: Spot) => { if (k.ok === 2) return false; const T = SPECS[k.kind], dx = k.x - x, dz = k.z - z, d = k.yaw - yaw, l = Math.abs(dx * s + dz * c), w = Math.abs(dx * c - dz * s), cs = Math.abs(Math.cos(d)), sn = Math.abs(Math.sin(d)); return l < hl + (cs * T.size[2] + sn * T.size[0]) / 2 + gap && w < hw + (cs * T.size[0] + sn * T.size[2]) / 2 + 0.3; }; if (this.near(x, z).some(box)) return null;
+    const rnd = this.rnd, q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), grid = this.grid, hex = S.colors[(rnd() * S.colors.length) | 0], e: Spot = { x, z, yaw, kind, hex, color: new THREE.Color(hex), dust: 0.15 + rnd() * 0.35, m: new THREE.Matrix4(), car: null, ok: 0, gone: false, hide: false, tries: 0 }; Car.rest(this.x, S, x, z, yaw, p, q); e.m.compose(p, q, one); this.spots.push(e); const k = `${Math.floor(x / 10)},${Math.floor(z / 10)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k)!.push(e); return e;
+  }
+  private near(x: number, z: number) { const o: Spot[] = [], a = Math.floor(x / 10), b = Math.floor(z / 10); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) o.push(...(this.grid.get(`${a + i},${b + j}`) ?? [])); return o; }
+  /** Takes away the parked vehicles around a place, unless one is already a real car. */
+  free(x: number, z: number, r: number) { this.spots = this.spots.filter((s) => { if (s.car || Math.hypot(s.x - x, s.z - z) > r + SPECS[s.kind].size[2] * 0.2) return true; const k = `${Math.floor(s.x / 10)},${Math.floor(s.z / 10)}`; this.grid.set(k, this.grid.get(k)!.filter((o) => o !== s)); return false; }); }
+  /** The parked vehicle covering this point, with some space around it. */
+  at(x: number, z: number, pad = 0.3) { for (const s of this.near(x, z)) { if (s.gone || s.ok === 2 || s.hide) continue; const S = SPECS[s.kind].size, dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), n = Math.sin(s.yaw); if (Math.abs(dx * c - dz * n) < S[0] / 2 + pad && Math.abs(dx * n + dz * c) < S[2] / 2 + pad) return s; } return null; }
+  private build() {
+    const M = this.x.models, root = new THREE.Group(); root.name = 'parked_rows'; this.x.g.scene.add(root); const count = new Map<string, number>(); for (const s of this.spots) count.set(SPECS[s.kind].file, (count.get(SPECS[s.kind].file) ?? 0) + 1);
+    const list = (g: THREE.BufferGeometry, mat: THREE.Material, cap: number, glass = false): List => { const r = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.setIndex(g.index); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); for (const e of [a, b]) e.setUsage(THREE.DynamicDrawUsage); r.setAttribute('iA', a); r.setAttribute('iB', b); const mesh = new THREE.InstancedMesh(r, mat, cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.renderOrder = glass ? 2 : 0; mesh.count = 0; mesh.visible = false; root.add(mesh); return { mesh, a, b, n: 0, cap }; };
+    for (const [file, n] of count) { const kind = (Object.keys(SPECS) as VehicleKind[]).find((k) => SPECS[k].file === file)!, m = M.get(kind), body = m.far.body, cap = Math.min(n, 160); const shade = list(cluster(body[1], 0.2), M.plain, cap); const sm = shade.mesh; sm.castShadow = true; sm.receiveShadow = false; sm.onBeforeShadow = () => { sm.count = shade.n; }; sm.onBeforeRender = () => { sm.count = 0; };
+      this.lists.set(file, { near: list(body[2], M.plain, cap), mid: list(body[1], M.plain, cap), far: list(cluster(body[1], 0.3), M.plain, cap), glass: m.body.filter((p) => p.glass).map((p) => list(p.geo[Math.min(1, p.geo.length - 1)], p.mat, cap, true)), shade }); }
+    this.sign = list(SIGN.g, SIGN.mat(), 80); this.box.copy(signTop(M.get('taxi'), 'taxi'));
+  }
+  /** Same test as for a real car: does a wall, stall or prop stand here? */
+  private blocked(s: Spot) { const M = this.x.models.get(s.kind), S = SPECS[s.kind]; s.m.decompose(_p, _q, _s); const h = (M.box.max.y - S.clear) / 2; _p.add(_v.set(0, S.clear + h + 0.12, 0).applyQuaternion(_q)); return !!this.x.g.physics.world.intersectionWithShape(_p, _q, new RAPIER.Cuboid(M.hw * 0.95, h - 0.1, M.hl * 0.97), undefined, groups(0xffff, G.STATIC | G.PROP)); }
+  /** Four times a second: swaps copies for real cars near the player and back. */
+  tick(p: THREE.Vector3, speed: number, first: boolean) {
+    const x = this.x, W = x.g.world, reach = REAL + Math.min(40, speed * 1.3); let made = 0, tests = 0;
+    for (const s of this.spots) {
+      const d = Math.hypot(s.x - p.x, s.z - p.z); if (s.gone) { if (!s.car && d > 700) s.gone = false; else if (!s.car) continue; } if (d > SHOW + 40 && !s.car) continue; s.hide = !W.isClear(s.x, s.z, 3);
+      if (s.car) { const c = s.car; if (c.gone) { s.car = null; s.gone = true; } else if (!c.parked) { s.car = null; s.gone = true; } else { const moved = Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.35 || c.health < c.maxHealth; if (moved) { s.gone = true; if (d > 290) { c.remove(); s.car = null; } } else if (d > reach + 9) { c.remove(); s.car = null; } } continue; }
+      if (s.ok === 0 && d < 92 && (first || tests < 6)) {
+        tests++; s.ok = this.blocked(s) ? 2 : 1;
+        // Something stands there: try a little further along the row, both ways.
+        if (s.ok === 2 && s.tries < 4) { const f = (s.tries % 2 ? -1 : 1) * (1.1 + s.tries * 1.1), i = this.spots.indexOf(s); s.gone = true; const e = this.put(s.x + Math.sin(s.yaw) * f, s.z + Math.cos(s.yaw) * f, s.yaw, s.kind, 1.2, 0.4) ?? s; e.tries = s.tries + 1; if (e !== s) { this.spots.pop(); this.spots[i] = e; } else { s.gone = false; s.ok = s.tries < 4 ? 0 : 2; } }
+      } if (s.ok === 2 || s.hide) continue;
+      if (d < reach && s.ok === 1 && (first || made < 3) && x.list.length < 70) { made++; const c = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.hex }); c.parked = true; c.checked = true; c.dust = s.dust; s.car = c; }
+    }
+  }
+  /** Every frame: fills the lists with what the camera sees. */
+  draw() {
+    const cam = this.x.g.camera, c = cam.position; cam.updateMatrixWorld(); this.f.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const all: List[] = [this.sign]; for (const l of this.lists.values()) all.push(l.near, l.mid, l.far, l.shade, ...l.glass); for (const l of all) l.n = 0;
+    const add = (l: List, s: Spot, m: THREE.Matrix4, sign = false) => { if (l.n >= l.cap) return; m.toArray(l.mesh.instanceMatrix.array, l.n * 16); if (!sign) { const a = l.a.array, o = l.n * 4; a[o] = s.color.r; a[o + 1] = s.color.g; a[o + 2] = s.color.b; a[o + 3] = s.dust + (s.kind === 'taxi' ? 2 : 0); } l.n++; };
+    for (const s of this.spots) { if (s.car || s.gone || s.ok === 2 || s.hide) continue; const d = Math.hypot(s.x - c.x, s.z - c.z); if (d > SHOW) continue; const l = this.lists.get(SPECS[s.kind].file)!; if (d < 90) add(l.shade, s, s.m); this.ball.center.setFromMatrixPosition(s.m); this.ball.center.y += 1; this.ball.radius = 4.5; if (!this.f.intersectsSphere(this.ball)) continue; add(d < L1 ? l.near : d < L2 ? l.mid : l.far, s, s.m); if (d < 160) for (const g of l.glass) add(g, s, s.m); if (s.kind === 'taxi' && d < 130) add(this.sign, s, _m.copy(s.m).multiply(_m2.makeTranslation(this.box.x, this.box.y, this.box.z)), true); }
+    for (const l of all) { l.mesh.count = l.n; l.mesh.visible = l.n > 0; if (l.n) for (const a of [l.mesh.instanceMatrix, l.a]) { a.clearUpdateRanges(); a.addUpdateRange(0, l.n * a.itemSize); a.needsUpdate = true; } }
+  }
+}
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();

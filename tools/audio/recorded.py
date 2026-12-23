@@ -49,4 +49,5 @@ for f, ks in USED.items():
     for k in ks:
         i = INFO[k]; l = i['licence'] or ''; l = LIC.get(l, 'Public Domain Mark 1.0' if 'publicdomain/mark' in l else l); assert l in ('CC BY 3.0', 'Public Domain Mark 1.0', 'CC0', 'Public domain'), (k, l); rec.append(dict(file=f'audio/{f}.m4a', title=i['title'], author=AUTH.get(k) or i.get('author'), licence=l, licenceUrl=i['licence'] if str(i['licence']).startswith('http') else None, source=i['page'], changes='cut, filtered, denoised, looped or mixed, loudness matched'))
 os.makedirs(ROOT + '/docs/credits', exist_ok=True)
+old = json.load(open(ROOT + '/docs/credits/audio.json'))['recorded'] if os.path.exists(ROOT + '/docs/credits/audio.json') else []; rec += [q for q in old if q['file'][6:-4] not in USED]  # those of life.py stay
 json.dump(dict(retrieved=str(datetime.date.today()), recorded=rec, synthetic=dict(files='every other file in public/assets/audio, including all music', by='rendered by tools/audio/*.py for this game', music='original compositions', licence='same as the project')), open(ROOT + '/docs/credits/audio.json', 'w'), indent=1, ensure_ascii=False)

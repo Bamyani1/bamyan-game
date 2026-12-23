@@ -124,6 +124,10 @@ export interface VehiclesApi {
   setTraffic(d: number): void;
   /** Police heat, 0..3. */
   wanted: number; addHeat(n: number): void; clearHeat(): void; heatEnabled: boolean;
+  /** The parked vehicle in a street row that covers this point, if any. pad: extra space in metres. */
+  parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
+  /** Keeps a place free of parked rows. r: metres. */
+  keepClear(x: number, z: number, r: number): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }

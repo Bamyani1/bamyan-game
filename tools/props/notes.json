@@ -715,5 +715,18 @@
    ],
    "note": ""
   }
- }
+ },
+ "own": [
+  {
+   "name": "Trees, leaves and bark of the valley",
+   "author": "this project",
+   "licence": "same as the project",
+   "url": "",
+   "changes": "grown and painted by our own scripts",
+   "used_in": [
+    "nature/trees/trees.glb",
+    "nature/trees/atlases"
+   ]
+  }
+ ]
 }

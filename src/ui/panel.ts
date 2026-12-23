@@ -1,0 +1,36 @@
+import { el } from './index';
+/** What an activity shows: one main key, a row of other keys, a gauge, a price list or a score. */
+export interface Panel { title: string; main?: [string, string]; keys: [string, string][]; note?: string; rows?: { t: string; fa?: string; r: string; off?: boolean }[]; sel?: number; gauge?: { t: string; lo: number; hi: number }; score?: [string, number, number, string] }
+/** The shape is redrawn only when it changes; `v` moves the gauge every frame. */
+export class ActPanel {
+  private side: HTMLElement; private top: HTMLElement; private mid: HTMLElement; private last = ''; private pin: HTMLElement | null = null;
+  constructor(root: HTMLElement) { this.side = el('div', 'b-act', root); this.mid = el('div', 'b-main', root); this.top = el('div', 'b-score', root); this.side.hidden = this.mid.hidden = this.top.hidden = true; }
+  set(p: Panel | null, v = 0) {
+    const k = p ? JSON.stringify(p) : ''; if (k !== this.last) { this.last = k; this.side.textContent = this.mid.textContent = ''; this.pin = null; this.side.hidden = !p; this.top.hidden = !p?.score; this.top.textContent = ''; this.mid.hidden = !p || !(p.main || p.gauge); if (p) this.draw(p); } if (this.pin) this.pin.style.left = `${Math.max(0, Math.min(1, v)) * 100}%`;
+  }
+  private draw(p: Panel) {
+    const s = this.side; el('h4', '', s, p.title); if (p.note) el('p', '', s, p.note); if (p.rows) { const l = el('div', 'rows', s); p.rows.forEach((r, i) => { const d = el('div', (i === p.sel ? 'on' : '') + (r.off ? ' off' : ''), l); const n = el('span', '', d, r.t); if (r.fa) el('span', 'fa', n, r.fa); el('b', '', d, r.r); }); }
+    const ks = el('div', 'keys', s); for (const [k, t] of p.keys) { const d = el('div', '', ks); for (const q of k.split(' ')) el('span', 'b-key', d, q); el('span', '', d, t); }
+    if (p.score) { const d = this.top; el('span', '', d, p.score[0]); el('b', '', d, `${p.score[1]} : ${p.score[2]}`); el('span', '', d, p.score[3]); }
+    if (p.gauge) { const g = el('div', 'b-gauge', this.mid); el('span', '', g, p.gauge.t); const b = el('div', '', g), z = el('u', '', b); z.style.left = p.gauge.lo * 100 + '%'; z.style.width = (p.gauge.hi - p.gauge.lo) * 100 + '%'; this.pin = el('i', '', b); }
+    if (p.main) { const m = el('div', 'go', this.mid); el('span', 'b-key', m, p.main[0]); el('span', '', m, p.main[1]); }
+  }
+}
+export const ACT_CSS = /* css */ `
+.b-act{position:absolute;right:2.2rem;bottom:1.9rem;width:21rem;background:rgba(18,34,63,.9);border-left:.4rem solid #3fa396;padding:.9rem 1.1rem 1rem 1.2rem}
+.b-act h4{font:500 1.3rem/1.2 Kufi;margin:0;word-spacing:.14em}.b-act p{margin:.3rem 0 0;font-size:1.06rem;line-height:1.3;color:#d8cdb5}
+.b-act .rows{margin:.7rem -.45rem 0;display:grid;gap:.1rem}.b-act .rows div{display:flex;justify-content:space-between;align-items:baseline;padding:.3rem .45rem;font-size:1.14rem}.b-act .rows .fa{color:#c5b999;font-size:.98rem;margin-left:.6rem}.b-act .rows .on{background:#eadfc9;color:#1a1411}.b-act .rows .on .fa{color:#5a3420}.b-act .rows .off{opacity:.55}.b-act .rows b{white-space:nowrap}
+.b-act .keys{display:grid;gap:.42rem;margin-top:.8rem;font-size:1.06rem}.b-act .keys div{display:flex;align-items:center;gap:.35rem}.b-act .keys div>span:last-child{margin-left:.35rem}.b-act .b-key{height:1.65rem;min-width:1.65rem;font-size:.92rem;box-shadow:0 .14rem 0 #8d7650}
+.b-main{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);display:grid;justify-items:center;gap:.8rem;text-shadow:var(--sh)}.b-main::before{content:'';position:absolute;inset:-1.6rem -5rem;z-index:-1;background:radial-gradient(closest-side,rgba(20,13,8,.6),rgba(20,13,8,.42) 50%,rgba(20,13,8,0))}.b-main .go{display:flex;align-items:center;gap:.7rem;font:500 1.25rem Kufi;word-spacing:.14em;white-space:nowrap}
+.b-gauge{display:grid;justify-items:center;gap:.4rem;font-weight:700}.b-gauge>div{position:relative;width:19rem;height:.85rem;background:rgba(26,20,17,.78);outline:.12rem solid rgba(234,223,201,.8)}.b-gauge u{position:absolute;top:0;bottom:0;background:#3fa396}.b-gauge i{position:absolute;top:-.4rem;bottom:-.4rem;width:.3rem;margin-left:-.15rem;background:#f2bd6b;box-shadow:0 0 0 .08rem #1a1411}
+.b-score[hidden]{display:none}.b-score{text-shadow:var(--sh);position:absolute;left:50%;top:1.6rem;transform:translateX(-50%);display:flex;gap:1.2rem;align-items:baseline;font:500 1.15rem Kufi;white-space:nowrap}.b-score b{font:500 2.4rem/1 Kufi;font-variant-numeric:tabular-nums}
+/* bag and journal */
+.b-book{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(76rem,92vw);height:min(47rem,88vh);background:#12223f;border-left:1.1rem solid #a83427;padding:2.1rem 2.6rem 1.6rem 2.6rem;display:flex;flex-direction:column;gap:1.3rem}
+.b-book .top{display:flex;gap:2rem;align-items:baseline}#ui .b-book .tab{font:500 1.9rem/1.1 Kufi;opacity:.55;padding-bottom:.25rem;border-bottom:.2rem solid transparent}#ui .b-book .tab[aria-selected=true]{opacity:1;border-color:#dc9a35}.b-book .top .r{margin-left:auto;font-size:1.15rem;color:#d8cdb5}
+.b-book .body{overflow:auto;flex:1;scrollbar-color:#dc9a35 transparent;padding-right:.6rem}
+.b-book .things{display:grid;grid-template-columns:1fr 1fr;gap:.15rem 2.4rem}#ui .b-book .act{display:grid;grid-template-columns:3rem 1fr auto;gap:0 .9rem;align-items:center;width:100%;padding:.55rem .5rem;border-bottom:.08rem solid rgba(234,223,201,.16)}#ui .b-book .act:hover,#ui .b-book .act:focus-visible{background:rgba(234,223,201,.1);outline:none}
+.b-book .act canvas{width:3rem;height:3rem}.b-book .act b{font:500 1.18rem/1.25 Kufi;word-spacing:.14em}.b-book .act b .fa{color:#c5b999;font-size:1.02rem;margin-left:.6rem;font-weight:400}.b-book .act small{display:block;font-size:1.02rem;line-height:1.3;color:#d8cdb5}.b-book .act em{font-style:normal;text-align:right;color:#f2bd6b;font-size:1.02rem;line-height:1.3}
+.b-book h3{font:500 1.3rem Kufi;color:#f2bd6b;margin:1.5rem 0 .5rem}.b-book p{margin:.3rem 0;font-size:1.12rem}
+.b-book .en{display:flex;align-items:center;gap:1rem;font-size:1.12rem;margin-bottom:1rem}.b-book .en div{height:.6rem;width:16rem;background:rgba(26,20,17,.7);outline:.1rem solid rgba(234,223,201,.6)}.b-book .en i{display:block;height:100%;background:#dc9a35}
+.b-book .foot{color:#d8cdb5;font-size:1.05rem}
+`;

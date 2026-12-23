@@ -59,10 +59,10 @@ function propMaterial(col: THREE.Texture, nor: THREE.Texture) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { pCol: { value: col }, pNor: { value: nor } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT,aM; varying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=uv; vT=aT; vM=aM; vB=getBatchingColor(getIndirectIndex(gl_DrawID));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM; uniform mediump sampler2DArray pCol,pNor; uniform float gNight;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM; uniform mediump sampler2DArray pCol,pNor; uniform float gNight,gDay;')
       .replace('#include <map_fragment>', 'vec3 pc=texture(pCol,vec3(vU,min(vM.x,99.))).rgb; if(vM.x>254.) pc=vec3(1.); diffuseColor.rgb*=pc*vT.rgb*vT.rgb*mix(vec3(1.),vB.rgb,vT.a);').replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.z/255.;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.w/255.;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec3 mn=texture(pNor,vec3(vU,min(vM.y,99.))).xyz*2.-1.; if(vM.y<254.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 a=cross(q1,normal),b=cross(normal,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float dt=max(dot(T,T),dot(B,B)),sc=dt==0.?0.:inversesqrt(dt); normal=normalize(T*(mn.x*sc)-B*(mn.y*sc)+normal*max(mn.z,.3)); } }`)
-      .replace('#include <emissivemap_fragment>', '{ float nt=smoothstep(.05,.7,gNight); totalEmissiveRadiance+=diffuseColor.rgb*vB.a*(vec3(1.,.72,.44)*nt*1.15+vec3(.8,.75,.66)*(1.-nt)*1.5*step(.58,vB.a)); }');
+      .replace('#include <emissivemap_fragment>', '{ float nt=smoothstep(.05,.7,gNight); totalEmissiveRadiance+=diffuseColor.rgb*vB.a*(vec3(1.,.72,.44)*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,vB.a)); }');
   }; return m;
 }

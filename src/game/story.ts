@@ -35,7 +35,7 @@ const chai: Mission = {
     { id: 'tea', back: (m) => { if (!m.cars.has('bike')) { const t = spot(m.g, 'teahouse_door'); m.put(t); m.car('bike', 'motorbike', { ...onRoad(m.g, t.x, t.z, 4) }, { keep: true }); } }, enter: async (m) => {
       const s = spot(m.g, 'tea_seat_uncle'); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); await m.leave('Get off the motorbike'); await m.use('Sit down with Kaka Qurban', 'Walk to him and press E', 'tea_seat_player', 'Sit down for tea', 3);
       const me = spot(m.g, 'tea_seat_player'), P = m.g.player; await m.guard(m.g.ui.fade(1, 0.35)); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); void k.play('sit_ground', { loop: true }); k.faceTo(P.position); void m.g.ui.fade(0, 0.5);
-      const c = two(m, () => vec(me), () => vec(s), true); const sip = () => m.g.audio.play('tea');
+      const c = two(m, () => vec(me), () => vec(s), true); const sip = () => m.g.audio.play('sip', { vol: 0.9 });
       await m.scene([
         { cam: c.both, who: K, text: 'Sit, sit. Green, with cardamom. Your grandmother would have added sugar until the spoon stood up.', dari: 'بشین، بشین. چای سبز با هیل.', do: sip },
         { cam: c.a, who: N, text: 'Tashakor, Kaka jan. So. What do you need?', dari: 'تشکر، کاکا جان. خو، چی کار داری؟' },
@@ -61,7 +61,7 @@ const aim = (p: [number, number][], yaw: number) => { const q = p.find((o) => Ma
 class Load {
   on: THREE.Object3D[] = []; loose: { o: THREE.Object3D; v: V3; spin: V3 }[] = []; cool = 0; lost = 0; onLose = () => {};
   constructor(private m: Run, public car: Vehicle) { m.after(() => { for (const o of this.on) o.removeFromParent(); for (const l of this.loose) l.o.removeFromParent(); }); m.each((dt) => this.tick(dt), true); }
-  add(o: THREE.Object3D) { const i = this.on.length, r = i % 2, k = i >> 1; o.removeFromParent(); this.car.cargo.add(o); o.position.set(r ? 0.3 : -0.3, k > 1 ? 0.27 : 0.02, k > 1 ? -0.1 : 0.32 - k * 0.78); o.rotation.set(0, (i * 1.7) % 0.35, 0); this.on.push(o); this.m.g.audio.play('sack', { pos: this.car.position }); }
+  add(o: THREE.Object3D) { const i = this.on.length, r = i % 2, k = i >> 1; o.removeFromParent(); this.car.cargo.add(o); o.position.set(r ? 0.3 : -0.3, k > 1 ? 0.27 : 0.02, k > 1 ? -0.1 : 0.32 - k * 0.78); o.rotation.set(0, (i * 1.7) % 0.35, 0); this.on.push(o); this.m.g.audio.play('potatoes', { pos: this.car.position, vol: 0.8 }); }
   drop(power: number) {
     if (this.cool > 0 || !this.on.length) return; this.cool = 2.2; const o = this.on.pop()!; const g = this.m.g, w = o.getWorldPosition(new THREE.Vector3()), q = o.getWorldQuaternion(new THREE.Quaternion()); o.removeFromParent(); g.scene.add(o); o.position.copy(w); o.quaternion.copy(q); const s = this.car.speed, y = this.car.yaw, k = Math.random() < 0.5 ? 1 : -1; this.loose.push({ o, v: new THREE.Vector3(Math.sin(y) * s * 0.55 + Math.cos(y) * 2.4 * k, 3 + Math.min(2, power), Math.cos(y) * s * 0.55 - Math.sin(y) * 2.4 * k), spin: new THREE.Vector3(3 * k, 1, 4) }); this.lost++; g.audio.play('sack', { pos: w }); this.onLose();
   }

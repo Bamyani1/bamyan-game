@@ -28,7 +28,8 @@ export function layout(w: World): Layout {
   for (let i = 0; i < N; i++) {
     const we = i < SIDE, ea = i > N - 1 - SIDE, end = Math.min(i, N - 1 - i); let y = w.heightAt(...p.at(i, -BACK));
     if (we || ea) y = lerp(w.heightAt(...p.at(we ? 0 : N - 1)) + 0.1, w.heightAt(...p.at(we ? SIDE : N - 1 - SIDE, -BACK)), smooth(0, 1, end / SIDE));
-    const gully = (smooth(0.35, 0.9, n3(i / 11, 2, 1)) * 7.5 + n3(i / 4.5, 5, 1) * 3) * Math.min(1, (end / SIDE) * 0.9); d.H[i] = Math.max(0.3, y - gully - d.foot[i]);
+    const gully = (smooth(0.35, 0.9, n3(i / 11, 2, 1)) * 7.5 + n3(i / 4.5, 5, 1) * 3) * Math.min(1, (end / SIDE) * 0.9); const run = i < N / 2 ? 50 : 30, worn = end < SIDE - 6 ? 1 : smooth(SIDE - 6, SIDE + run, end + (n3(i / 5, 9, 3) - 0.5) * 9 * smooth(0, 12, end - SIDE + 6) * smooth(0, 10, SIDE + run - end)); // both ends wear down into the slope
+    d.H[i] = Math.max(0.3, (y - gully - d.foot[i]) * worn);
   }
   // walk-in rooms: where the ground in front is level with the floor behind the face
   const cand: { u: number; y: number; s: number }[] = [];

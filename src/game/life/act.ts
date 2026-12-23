@@ -1,0 +1,51 @@
+import * as THREE from 'three';
+import type { LoopHandle, NpcModel, V3 } from '../../core/types';
+import { G, RAPIER, groups } from '../../core/physics';
+import type { Ambient } from '../../actors/ambient';
+import type { Person } from '../../actors/person';
+import type { Rig } from '../../actors/rig';
+import type { Spot } from '../kit';
+import type { Life } from './index';
+import { Hands } from './hands';
+export interface Info { id: string; title: string; dari: string; icon: string; /** one line for the journal */ note: string; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
+/** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
+export abstract class Act {
+  abstract info: Info; spot!: Spot; root: THREE.Group | null = null; people: Person[] = []; r = 2.2; /** the player is held in place */ locks = true; protected cols: RAPIER.Collider[] = [];
+  constructor(public L: Life) {}
+  get g() { return this.L.g; } get on() { return this.L.cur === this; }
+  abstract find(): Spot;
+  abstract build(root: THREE.Group): void | Promise<void>;
+  abstract label(): string;
+  /** Where the player's feet go. */
+  get stand(): Spot { return this.spot; }
+  can() { const h = this.info.hours, t = this.g.sky.time; return !h || (h[0] <= t && t < h[1]); }
+  /** Small steps and turns during the work, from the spot: x left, z forward. */ at: { x: number; z: number; yaw: number } | null = null;
+  /** Seen from this far; small places need not be drawn across the town. */ sight = 60; private cast: THREE.Mesh[] | null = null; private lit = true;
+  /** Hides the place far off, and lets only its larger parts throw a shadow, and only near by. */
+  detail(d: number) {
+    const r = this.root; if (!r) return; r.visible = d < this.sight || this.on; const near = d < 20 || this.on; if (!this.cast) { if (!this.ready) return; const b = new THREE.Box3(), s = new THREE.Vector3(); this.cast = []; r.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.castShadow) return; m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld).getSize(s); if (!(m as unknown as THREE.InstancedMesh).isInstancedMesh && Math.max(s.x, s.y, s.z) < 0.3) m.castShadow = false; else this.cast!.push(m); }); this.lit = true; }
+    if (near !== this.lit) { this.lit = near; for (const m of this.cast) m.castShadow = near; }
+  }
+  private ready = false;
+  /** Runs while the place is shown and the player is not taking part. */
+  idle(_dt: number, _d: number) {}
+  /** Something of it is still close to the player, so it must not vanish yet. */
+  keep(_p: V3) { return false; }
+  begin() {} tick(_dt: number) {} end() {}
+  pose(_r: Rig, _h: Hands, _dt: number) {} posed(_r: Rig) {}
+  show() { const root = (this.root = new THREE.Group()); root.position.set(this.spot.x, this.spot.y, this.spot.z); root.rotation.y = this.spot.yaw; root.name = 'life:' + this.info.id; this.g.scene.add(root); root.updateMatrixWorld(true); this.clear(true); void Promise.resolve(this.build(root)).then(() => { if (this.root) { this.g.engine.adopt(this.root); this.ready = true; } }); }
+  /** Keeps passers-by off this place. */
+  clear(on: boolean) { const a = (this.g.npcs as unknown as { ambient?: Ambient }).ambient; if (!a) return; if (on) { const c = this.w(0, 0, this.room[1]); a.keepOff(this.info.id, { x: c.x, z: c.z, r: this.room[0] }); } else a.keepOff(this.info.id, null); }
+  /** Radius kept free, and how far in front of the spot its centre is. */ room: [number, number] = [2.4, 0.8];
+  private hums = new Map<string, LoopHandle>();
+  /** A sound that keeps going while this place needs it. Volume 0 ends it. */
+  protected hum(name: string, vol: number, pos?: V3, rate = 1, ref = 3) { const h = this.hums.get(name); if (vol < 0.01) { h?.stop(0.25); this.hums.delete(name); return; } if (h) h.set({ vol, rate, pos }); else this.hums.set(name, this.g.audio.loop(name, { vol, rate, pos, ref })); }
+  protected hush() { for (const h of this.hums.values()) h.stop(0.3); this.hums.clear(); }
+  hide() { this.hush(); this.clear(false); for (const p of this.people) p.remove(); this.people = []; for (const c of this.cols) this.g.physics.world.removeCollider(c, false); this.cols = []; this.root?.removeFromParent(); this.root = null; this.cast = null; this.ready = false; }
+  /** Stage to world. */
+  w(x: number, y: number, z: number, out = new THREE.Vector3()): V3 { const s = Math.sin(this.spot.yaw), c = Math.cos(this.spot.yaw); return out.set(this.spot.x + x * c + z * s, this.spot.y + y, this.spot.z - x * s + z * c); }
+  person(model: NpcModel, name: string, x: number, z: number, yaw = Math.PI, anim?: string) { const p = this.w(x, 0, z); const n = this.g.npcs.spawn({ model, name, x: p.x, z: p.z, yaw: this.spot.yaw + yaw, story: true, anim }) as unknown as Person; this.people.push(n); return n; }
+  /** Solid box, centre and half sizes in stage space. */
+  solid(x: number, y: number, z: number, a: number, b: number, c: number) { const p = this.w(x, y, z), h = this.spot.yaw / 2; this.cols.push(this.g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(p.x, p.y, p.z).setRotation({ x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) }).setCollisionGroups(groups(G.PROP, 0xffff)))); }
+  async prop(path: string, x: number, y: number, z: number, yaw = 0, scale = 1) { const o = await this.g.assets.instance(`props/${path}.glb`); if (!o || !this.root) return null; o.position.set(x, y, z); o.rotation.y = yaw; o.scale.setScalar(scale); this.root.add(o); return o; }
+}

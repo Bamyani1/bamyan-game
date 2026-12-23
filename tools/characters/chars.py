@@ -154,19 +154,28 @@ def cowl(under, front_tails=True):
             parts.append(grid(Q, (.42, 1.2), 'cowl'))
     return join(*parts)
 def shawl(under):
-    """Patu blanket folded over the left shoulder."""
-    b = under.bvh(); n, m = 34, 10; Q = np.zeros((n, m, 3))
+    """Patu: a thick wool blanket folded in pleats, hanging from the left shoulder front and back. One closed tube, so it has real edges."""
+    b = under.bvh(); n, m, back = 38, 23, 7; Q = np.zeros((n, m, 3)); zc = 1.33
     for q in range(m):
-        u = q / (m - 1); x = .045 + .135 * u; zc = 1.33; pts = []
-        for z in np.linspace(.98 + .02 * u, zc, 13, endpoint=False): h = ray(b, (x, -.6, z), (0, 1, 0), 1); pts.append(h if h is not None else np.array([x, -.12, z]))
-        for a in np.linspace(0, np.pi, 10): d = np.array([0, -np.cos(a), np.sin(a)]); o = np.array([x, .015, zc]); h = ray(b, o + d * .5, -d, .5); pts.append(h if h is not None else o + d * .12)
-        for z in np.linspace(zc, .92, 12)[1:]: h = ray(b, (x, .6, z), (0, -1, 0), 1); pts.append(h if h is not None else np.array([x, .12, z]))
+        u = q / (m - 1); X = lambda w: .108 + (u - .5) * w; pts = []; lo, hi = 1.03 + .035 * u + .008 * np.sin(7 * u), .95 - .03 * u + .008 * np.sin(6 * u + 1)
+        for k in np.linspace(0, 1, 15, endpoint=False): z = lo + (zc - lo) * k; x = X(.165 - .030 * k); h = ray(b, (x, -.6, z), (0, 1, 0), 1); pts.append(h if h is not None else np.array([x, -.12, z]))
+        for a in np.linspace(0, np.pi, 11): x = X(.135 - .018 * np.sin(a)); d = np.array([0, -np.cos(a), np.sin(a)]); o = np.array([x, .015, zc]); h = ray(b, o + d * .5, -d, .5); pts.append(h if h is not None else o + d * .12)
+        for k in np.linspace(0, 1, 13)[1:]: z = zc + (hi - zc) * k; x = X(.135 + .035 * k); h = ray(b, (x, .6, z), (0, -1, 0), 1); pts.append(h if h is not None else np.array([x, .12, z]))
         Q[:, q] = np.array(pts)
-    for i in range(12, 0, -1): Q[i - 1, :, 1] = np.minimum(Q[i - 1, :, 1], Q[i, :, 1] + .010)
-    for i in range(23, n): Q[i, :, 1] = np.maximum(Q[i, :, 1], Q[i - 1, :, 1] - .008)
-    p = grid(Q, (.8, 3.0), 'shawl'); p.co = p.smooth(2, .5); k = np.tile(np.arange(m) / (m - 1), n); s = np.repeat(np.arange(n) / (n - 1), m); off = .010 + .013 * (.5 + .5 * np.cos(k * 2 * np.pi * 2.6 + 1.2 * np.sin(5 * s)))
-    N = p.normals(); cen = np.array([.1, .015, 1.2]); sg = np.sign((N * (p.co - cen)).sum()); N *= sg; p.co = p.co + N * off[:, None]; p.co = push_out(p.co, b, .015)
-    if sg < 0: p.tri = p.tri[:, ::-1]; p.uv = p.uv[:, ::-1]
+    for i in range(14, 0, -1): Q[i - 1, :, 1] = np.minimum(Q[i - 1, :, 1], Q[i, :, 1] + .006)      # hangs, does not hug
+    for i in range(27, n): Q[i, :, 1] = np.maximum(Q[i, :, 1], Q[i - 1, :, 1] - .005)
+    g = grid(Q, (1, 1), 'shawl'); g.co = g.smooth(5, .5); g.co = push_out(g.co, b, .010); N = g.normals(); N *= np.sign((N * (g.co - np.array([.1, .015, 1.2]))).sum()); Q = g.co.reshape(n, m, 3); N = N.reshape(n, m, 3)
+    u = np.arange(m) / (m - 1); H = np.zeros((n, m))
+    for i in range(n):
+        s = i / (n - 1); hem = min(1, min(s, 1 - s) * 9); f = (u * 3.1 + .16 * np.sin(5.2 * s + 1) + .10 * np.sin(11 * s)) % 1; pleat = np.where(f < .82, 1 - f / .82, (f - .82) / .18); pleat = pleat * pleat * (3 - 2 * pleat)
+        H[i] = .011 + .017 * pleat + .004 * np.sin(9 * s + 5 * u) + .006 * (1 - hem)
+    H[:, 0] *= .8; H[:, -1] *= .8; top = Q + N * H[..., None]; under_ = (Q + N * .002)[:, np.linspace(m - 1, 0, back).round().astype(int)]; P = np.concatenate([top, under_], 1)
+    end = lambda r: np.repeat(P[r].mean(0)[None], P.shape[1], 0) * .06 + (P[r] * .5 + np.concatenate([Q[r], Q[r][np.linspace(m - 1, 0, back).round().astype(int)]]) * .5) * .94
+    P = np.concatenate([end(0)[None], P, end(-1)[None]]); p = flip_tube(grid(P, (.62, 1.0), 'shawl', True), Q, N, m); return p
+def flip_tube(p, Q, N, m):
+    """Faces outwards on the pleated side."""
+    n = np.cross(p.co[p.tri[:, 1]] - p.co[p.tri[:, 0]], p.co[p.tri[:, 2]] - p.co[p.tri[:, 0]]); c = p.co[p.tri].mean(1); f = Q.reshape(-1, 3); M = N.reshape(-1, 3); near = np.array([((f - x) ** 2).sum(1).argmin() for x in c]); d = ((c - f[near]) * M[near]).sum(1); k = d > .008
+    if (n[k] * M[near][k]).sum() < 0: p.tri = p.tri[:, ::-1]; p.uv = p.uv[:, ::-1]
     return p
 def facecloth(head, body):
     cols, rows = 48, 12; h2 = head.keep(~islands(head.uv)); b = h2.bvh(); Rr = np.zeros((rows, cols)); Z = Rr.copy(); D = np.zeros((cols, 3)); y0 = -.012

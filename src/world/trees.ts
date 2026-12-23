@@ -1,0 +1,206 @@
+/** The valley's trees: near and middle meshes, far pictures, whole rows and groves past 900 m, and light shapes for shadows. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { Game } from '../core/types';
+type Shader = THREE.WebGLProgramParametersWithUniforms; type Shared = Record<string, THREE.IUniform>; type Mats = { material: THREE.Material; depth: THREE.Material };
+interface Table { name: string; colour: string; normalDepth: string; columns: number; picture: [number, number]; trees: { radius: number; height: number; block: [number, number] }[] }
+interface Manifest { meshes: string; atlases: Table[]; kinds: Record<string, { name: string; mid: string | null; atlas: string; index: number }[]> }
+interface Group { type: string; x: number; y: number; z: number; yaw: number; sx: number; sy: number; n: number; dense: number }
+
+const AZ = 12; // pictures around the tree
+const EL = [0, 18, 45].map((d) => (d * Math.PI) / 180); // camera heights the pictures were taken from
+const MAXV = 18;
+/** The far pictures get no shadow from their own leaves, so sunlight is scaled by the side we look from: first number facing the sun, second with the sun behind us; the third number scales sky light. Fitted to the middle mesh, see NOTES.md. */
+const SELF_SHADE = [0.24, 0.33, 0.4];
+
+/** Light through thin leaves, added after the normal lights. Same in all three versions so the swaps do not flash. */
+const GLOW = (mask: string) => /* glsl */ `#include <lights_fragment_end>
+  #if NUM_DIR_LIGHTS > 0
+  { vec3 sL = directionalLights[0].direction; float thru = max(dot(-normal, sL), 0.) * .22 + pow(max(dot(-normalize(vViewPosition), sL), 0.), 4.) * .30;
+    reflectedLight.directDiffuse += ${mask} * thru * directionalLights[0].color * RECIPROCAL_PI * diffuseColor.rgb * vec3(1.1, 1.1, .6); }
+  #endif
+  reflectedLight.indirectDiffuse *= mix(1., 1.35, ${mask}); /* sky light that finds its way between the leaves */`;
+const LOWSPEC = '#include <lights_physical_fragment>\n material.specularColor *= .45; material.specularF90 = .2;';
+/** Screen noise used to mix frames and to cross-fade the versions without real transparency. */
+const IGN = 'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }';
+const WIND = /* glsl */ `uniform float uTime; uniform vec2 uWind;
+  vec2 sway(vec3 root, float y){ float ph = root.x * .13 + root.z * .17, gust = sin(uTime * .7 + root.x * .021 + root.z * .017) * .5 + .5; float h = max(0., y - 1.); return uWind * (.35 + .9 * gust) * (.4 + sin(uTime * 1.1 + ph) * .6) * h * h * .0042; }`;
+
+/** One material for the near and middle meshes. fade = Vector4(in start, in end, out start, out end), metres. */
+/** The scans are birch white; poplars here are grey with some green. */
+const BARK = (on: string) => `#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .6, .1)) * vec3(.78, .8, .7), ${on});`;
+function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THREE.Vector4, coverage: boolean): Mats {
+  const m = new THREE.MeshStandardMaterial({ name: 'tree_leaf_bark', map: src.map, normalMap: src.normalMap ?? null, vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, metalness: 0, alphaTest: 0.45, envMapIntensity: 0.9 });
+  m.userData.leaves = true; m.color.setScalar(1.25); // COLOR_0 is stored divided by 1.25
+  m.normalScale.setScalar(0.7); m.alphaToCoverage = coverage;
+  const patch = (lit: boolean) => (s: Shader) => {
+    Object.assign(s.uniforms, shared, { uFade: { value: fade } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${WIND}\nvarying float vDist;`).replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      { vec3 root = (modelMatrix * instanceMatrix[3]).xyz; vDist = distance(uEye.xz, root.xz); mat3 iM = mat3(instanceMatrix); vec2 w = sway(root, position.y); w += sin(uTime * 6. + position.x * 5. + position.y * 4. + root.x) * .012 * min(1., length(position.xz)); transformed += vec3(w.x, 0., w.y) * iM / dot(iM[0], iM[0]); }
+      #else
+      vDist = 0.;
+      #endif`).replace('uniform float uTime;', 'uniform float uTime; uniform vec3 uEye;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${IGN}\nvarying float vDist; uniform vec4 uFade;`)
+      // Small mips turn a twig into a solid blob. Read a sharper mip, and past it let noise decide, so leaves stay leaves and sky shows through.
+      .replace('#include <map_fragment>', /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.);
+        { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
+          #ifdef ALPHA_TO_COVERAGE
+          if (diffuseColor.a < .05) discard;
+          #else
+          if (diffuseColor.a < .5) discard; diffuseColor.a = 1.;
+          #endif
+        }
+        { float n = ign(gl_FragCoord.xy); if (n >= smoothstep(uFade.x, uFade.y, vDist) || n < smoothstep(uFade.z, uFade.w, vDist)) discard; }`);
+    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - step(.25, vMapUv.x)') + '\n if (ign(gl_FragCoord.xy + 5.) >= smoothstep(.3, .75, length(vViewPosition))) discard; /* only the middle stem is solid: the camera may pass through the others */').replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')).replace('#include <alphatest_fragment>', '').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', GLOW('step(.25, vMapUv.x)'));
+  };
+  m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => 'treeMesh';
+  const depth = new THREE.MeshDepthMaterial({ map: src.map, alphaTest: 0.45, side: THREE.DoubleSide }); depth.onBeforeCompile = (s) => { patch(false)(s); s.uniforms.uFade = { value: new THREE.Vector4(-2, -1, 1e8, 1e9) }; }; depth.customProgramCacheKey = () => 'treeMeshDepth';
+  return { material: m, depth };
+}
+
+const SELF = /* glsl */ `
+  #if NUM_DIR_LIGHTS > 0
+  reflectedLight.directDiffuse *= mix(.7, mix(uSun.x, uSun.y, .5 + .5 * dot(normalize(vViewPosition), directionalLights[0].direction)), cardLeaf);
+  #endif
+  reflectedLight.indirectDiffuse *= uSun.z * mix(vec3(1.), vec3(1.05, 1., .55), cardLeaf); /* light passed between leaves turns greener */ reflectedLight.indirectSpecular *= uSun.z;`;
+/** Two triangles, x and y from -1 to 1. The shader turns them to the camera. */
+function cardGeometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }
+
+const CARD_VERT_PARS = /* glsl */ `
+  #define AZ ${AZ}.
+  uniform vec4 uTree[${MAXV}]; // radius, height, picture columns, unused
+  uniform vec4 uCell[${MAXV}]; // block corner u, v; one picture's width, height (all in 0..1 of the atlas)
+  uniform vec3 uEye, uSunDir; uniform vec4 uFade; ${WIND}
+  attribute float aKind;
+  varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist;
+  flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot;
+  const float ELV[3] = float[3](${EL.map((e) => e.toFixed(6)).join(',')});
+  // One stored picture: where this corner lands in it (s), how far to slide per metre of stored depth (p), its corner in the atlas (c).
+  void frameOf(float ia, int ie, vec3 q, vec3 v, vec4 tr, vec4 ce, out vec2 s, out vec2 p, out vec2 c){
+    float a = ia * 6.2831853 / AZ, e = ELV[ie], ca = cos(a), sa = sin(a), cl = cos(e), sl = sin(e);
+    vec3 f = vec3(sa * cl, sl, ca * cl), r = vec3(ca, 0., -sa), u = cross(f, r); vec2 hs = vec2(tr.x, .5 * tr.y * cl + tr.x * sl); float dep = tr.x * cl + .5 * tr.y * sl;
+    float vf = dot(v, f); vec3 h = q - v * (dot(q, f) / vf); s = vec2(dot(h, r), dot(h, u)) / hs; p = vec2(dot(v, r), dot(v, u)) / vf / hs * dep;
+    float id = float(ie) * AZ + ia; c = ce.xy + vec2(mod(id, tr.z), floor(id / tr.z)) * ce.zw; }`;
+const CARD_VERT = /* glsl */ `
+  int kd = int(aKind + .5); vec4 tr = uTree[kd], ce = uCell[kd]; mat4 iW = modelMatrix * instanceMatrix; mat3 M = mat3(iW); vec3 sc2 = vec3(dot(M[0], M[0]), dot(M[1], M[1]), dot(M[2], M[2]));
+  vec3 mid = vec3(0., tr.y * .5, 0.), wMid = (iW * vec4(mid, 1.)).xyz; vRot = mat3(M[0] / sc2.x, M[1] / sc2.y, M[2] / sc2.z); // inverse-transpose, for normals
+  vec3 toEye = projectionMatrix[2][3] == 0. ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : cameraPosition - wMid; // shadow pass: look along the light
+  vec3 v = normalize((toEye * M) / sc2); // direction to the eye, in the tree's own space
+  float el = asin(clamp(v.y, -1., 1.)); vec3 r = normalize(vec3(v.z, 0., -v.x) + vec3(1e-5, 0., 0.)), u = cross(v, r); float ce0 = abs(cos(el)), se0 = abs(sin(el));
+  vec3 q = r * position.x * tr.x + u * position.y * (.5 * tr.y * ce0 + tr.x * se0); vCard = vec2(position.x * tr.x, position.y * (.5 * tr.y * ce0 + tr.x * se0));
+  float fa = fract(atan(v.x, v.z) / 6.2831853) * AZ, ia = floor(fa); float ec = clamp(el, ELV[0], ELV[2]); int ie = ec < ELV[1] ? 0 : 1; float fe = (ec - ELV[ie]) / (ELV[ie + 1] - ELV[ie]);
+  vMix = vec4(fa - ia, fe, tr.x, tr.y); float ib = mod(ia + 1., AZ);
+  frameOf(ia, ie, q, v, tr, ce, vS0.xy, vP0.xy, vC0.xy); frameOf(ib, ie, q, v, tr, ce, vS0.zw, vP0.zw, vC0.zw); frameOf(ia, ie + 1, q, v, tr, ce, vS1.xy, vP1.xy, vC1.xy); frameOf(ib, ie + 1, q, v, tr, ce, vS1.zw, vP1.zw, vC1.zw);
+  vDist = distance(uEye.xz, wMid.xz); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
+  if (projectionMatrix[2][3] == 0.) transformed -= v * tr.x; // shadow card sits behind the crown, so a tree never shades its own picture
+  if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels`;
+const CARD_FRAG_PARS = /* glsl */ `
+  ${IGN}
+  uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSun; // uPic: one picture's size in the atlas (0..1)
+  varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist; flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; vec3 cardN; float cardLeaf; // 1 on leaves, 0 on pale bark (told apart by blue against green)
+  vec2 inPic(vec2 s){ return vec2(s.x, -s.y) * .5 + .5; }`;
+/** Pick one of the four nearest pictures per pixel with noise, slide by stored depth, read colour and normal: 4 texture reads. */
+const CARD_FRAG = /* glsl */ `
+  { float n = ign(gl_FragCoord.xy);
+    #ifdef STANDARD
+    if (n >= smoothstep(uFade.x, uFade.y, vDist) || n < smoothstep(uFade.z, uFade.w, vDist)) discard;
+    #endif
+    n = fract(n * 5.7 + .37);
+    vec2 n2 = fract(vec2(n, n * 1.618 + .5 * fract(gl_FragCoord.y * .5))); bool B = n2.x < smoothstep(.15, .85, vMix.x), T = n2.y < smoothstep(.15, .85, vMix.y);
+    vec4 S = T ? vS1 : vS0, P = T ? vP1 : vP0, C = T ? vC1 : vC0; vec2 s = B ? S.zw : S.xy, p = B ? P.zw : P.xy, c = B ? C.zw : C.xy; vec2 size = vec2(textureSize(tCol, 0)) * uPic;
+    vec2 g = vCard / vec2(2. * vMix.z, vMix.w) * size, gx = dFdx(g), gy = dFdy(g); float lod = clamp(.5 * log2(max(dot(gx, gx), dot(gy, gy))) - .6, 0., 4.); vec2 e = 1.5 / size;
+    vec2 t = s; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; }
+    vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
+    float mag = max(1., 1. / max(1e-3, sqrt(max(dot(gx, gx), dot(gy, gy))))); float a = clamp((tx.a - .5) * mag + .5, 0., 1.);
+    #ifdef ALPHA_TO_COVERAGE
+    a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (a < .08) discard;
+    #else
+    if (a * (1. + .25 * lod) < mix(.5, n2.y, .5)) discard; a = 1.;
+    #endif
+    cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); diffuseColor = vec4(tx.rgb * diffuseColor.rgb, a); }`;
+
+/** Far pictures for one atlas. table = manifest.atlases[i]; one InstancedMesh with attribute aKind draws every tree in it in one call. */
+function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, shared: Shared, fade: THREE.Vector4, coverage: boolean): Mats {
+  const pad = (a: THREE.Vector4[], n: number) => { while (a.length < n) a.push(new THREE.Vector4(1, 1, 1, 1)); return a; };
+  const own = { tCol: { value: tCol }, tNrm: { value: tNrm }, uFade: { value: fade }, uPic: { value: new THREE.Vector2(...table.picture) }, uSun: { value: new THREE.Vector3(SELF_SHADE[0], SELF_SHADE[1], SELF_SHADE[2]) },
+    uTree: { value: pad(table.trees.map((t) => new THREE.Vector4(t.radius, t.height, table.columns, 0)), MAXV) }, uCell: { value: pad(table.trees.map((t) => new THREE.Vector4(t.block[0], t.block[1], table.picture[0], table.picture[1])), MAXV) } };
+  const patch = (lit: boolean) => (s: Shader) => {
+    Object.assign(s.uniforms, shared, own);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${CARD_VERT_PARS}`).replace('#include <begin_vertex>', CARD_VERT)
+      // Ask for shadow from a point on the sunny side of the crown, so the tree's own shadow does not darken its picture but a hill or house still does.
+      .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uSunDir * length(M[0]) * tr.x * 1.5 / max(.35, length(uSunDir.xz));\n #endif\n #include <shadowmap_vertex>');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CARD_FRAG_PARS}`).replace('#include <map_fragment>', CARD_FRAG);
+    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - cardLeaf')).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vRot * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', GLOW('cardLeaf') + SELF);
+  };
+  const m = new THREE.MeshStandardMaterial({ name: 'tree_far', roughness: 0.85, metalness: 0, envMapIntensity: 0.9 }); m.userData.leaves = true; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = coverage; m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => 'treeCard';
+  const depth = new THREE.MeshDepthMaterial(); depth.onBeforeCompile = patch(false); depth.customProgramCacheKey = () => 'treeCardDepth';
+  return { material: m, depth };
+}
+
+function dataTexture(tex: THREE.Texture, colour: boolean) { tex.flipY = false; tex.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.premultiplyAlpha = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex; }
+
+/** Loads everything. base = folder of manifest.json, with a slash at the end. */
+async function loadTrees(base: string) {
+  const manifest: Manifest = await (await fetch(base + 'manifest.json')).json(); const gl = await new GLTFLoader().loadAsync(base + manifest.meshes); const geo: Record<string, THREE.BufferGeometry> = {}, found: THREE.MeshStandardMaterial[] = [];
+  gl.scene.traverse((x) => { const o = x as THREE.Mesh; if (o.isMesh) { geo[o.name] = o.geometry; found.push(o.material as THREE.MeshStandardMaterial); } }); const src = found[0]; if (src.map) src.map.anisotropy = 8;
+  const tl = new THREE.TextureLoader(); const atlases = await Promise.all(manifest.atlases.map(async (a) => ({ table: a, col: dataTexture(await tl.loadAsync(base + a.colour), true), nrm: dataTexture(await tl.loadAsync(base + a.normalDepth), false) })));
+  return { manifest, geo, src, atlases };
+}
+
+/** Joins poplars into whole rows and groves for the view from 700 m and more. trees: flat [x, y, z, kind, scale, rotation]. Returns { groups: [{ type, x, y, z, yaw, sx, sy, n, dense }] (dense 0..2 picks variant a, b or c), single: tree numbers }. */
+function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } {
+  const CE = 24, cells = new Map<number, number[]>(), used = new Uint8Array(trees.length / 6), groups: Group[] = []; const key = (a: number, b: number) => a * 4096 + b; const ids: number[] = [];
+  for (let i = 0; i < used.length; i++) { const q = i * 6; if (trees[q + 1] < -400 || trees[q + 3] !== 0) continue; ids.push(i); const k = key(Math.floor(trees[q] / CE) + 2048, Math.floor(trees[q + 2] / CE) + 2048); if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push(i); }
+  const near = (x: number, z: number, r: number) => { const o: number[] = [], a = Math.floor(x / CE) + 2048, b = Math.floor(z / CE) + 2048; for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const t of cells.get(key(a + i, b + k)) ?? []) if (!used[t] && Math.hypot(trees[t * 6] - x, trees[t * 6 + 2] - z) < r) o.push(t); return o; };
+  const shape = (l: number[]) => { let x = 0, y = 0, z = 0, s = 0; for (const t of l) { x += trees[t * 6]; y += trees[t * 6 + 1]; z += trees[t * 6 + 2]; s += trees[t * 6 + 4]; } const n = l.length; x /= n; y /= n; z /= n; s /= n; let a = 0, b = 0, c = 0, lo = 1e9, hi = -1e9; for (const t of l) { const p = trees[t * 6] - x, q = trees[t * 6 + 2] - z; a += p * p; b += p * q; c += q * q; lo = Math.min(lo, trees[t * 6 + 1]); hi = Math.max(hi, trees[t * 6 + 1]); } const th = 0.5 * Math.atan2(2 * b, a - c), m = (a + c) / 2, d = Math.hypot((a - c) / 2, b); return { x, y, z, s, th, long: Math.sqrt((m + d) / n), thin: Math.sqrt(Math.max(0, m - d) / n), fall: hi - lo }; };
+  for (const i of ids) { if (used[i]) continue; let l = near(trees[i * 6], trees[i * 6 + 2], 13); if (l.length < 5) continue; let g = shape(l); l = near(g.x, g.z, 13); if (l.length < 5) continue; g = shape(l); if (g.fall > 5) continue;
+    const row = g.thin < 2.6 && g.long > 4; if (!row && l.length < 6) continue; for (const t of l) used[t] = 1; groups.push({ type: row ? 'poplar_row' : 'poplar_grove', x: g.x, y: g.y, z: g.z, yaw: -g.th, sx: (row ? g.long / 6.9 : (g.long + g.thin) / 11.5), sy: g.s, n: l.length, dense: l.length < (row ? 7 : 14) ? 0 : l.length < (row ? 10 : 25) ? 1 : 2 }); }
+  const single: number[] = []; for (let i = 0; i < used.length; i++) if (!used[i] && trees[i * 6 + 1] > -400) single.push(i); return { groups, single };
+}
+
+const rnd = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+/** Call after trees on roads and in houses are marked with a height below -400. */
+export async function createTrees(g: Game) {
+  const T = g.world.trees, Q = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 }[g.settings.quality], D = { near: 30 * Q, mid: 85 * Q, group: 900 }, coverage = g.settings.quality === 'ultra';
+  const shared = { uTime: g.engine.uniforms.gTime, uWind: g.engine.uniforms.gWind, uEye: { value: new THREE.Vector3() }, uSunDir: g.engine.uniforms.gSunDir }; const root = new THREE.Group(); root.name = 'trees'; const CELL = 64;
+  type Slot = { mesh: THREE.InstancedMesh; n: number; /** how many of them can reach the sharpest shadow map */ close?: number }; const slots: { near: Slot; mid: Slot; shade: Slot }[] = []; const farCast: { s: Slot; kind: THREE.InstancedBufferAttribute; list: Set<number> }[] = []; const cells = new Map<string, number[]>(); let M = new Float32Array(0), C = new Float32Array(0), V = new Uint8Array(0); const last = new THREE.Vector3(1e9, 0, 0);
+  const where: { atlas: number; index: number }[] = [], cast: [number, number][] = [];
+  const inst = (geo: THREE.BufferGeometry, mt: { material: THREE.Material; depth: THREE.Material }, n: number): Slot => { const m = new THREE.InstancedMesh(geo, mt.material, n); m.customDepthMaterial = mt.depth; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; root.add(m); return { mesh: m, n: 0 }; };
+  const put = (s: Slot, i: number) => { if (s.n >= s.mesh.instanceMatrix.count) return; s.mesh.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), s.n * 16); (s.mesh.instanceColor!.array as Float32Array).set(C.subarray(i * 3, i * 3 + 3), s.n * 3); s.n++; };
+  const flush = (s: Slot) => { s.mesh.count = s.n; s.mesh.visible = s.n > 0; for (const a of [s.mesh.instanceMatrix, s.mesh.instanceColor!]) { a.clearUpdateRanges(); a.addUpdateRange(0, s.n * a.itemSize); a.needsUpdate = true; } };
+  /** Drawn in the shadow maps only: no instances in the picture pass. */
+  const shadowOnly = (s: Slot) => { const m = s.mesh; m.castShadow = true; m.receiveShadow = false; m.onBeforeShadow = (_r, _o, _c, cam) => { m.count = cam === g.engine.csm.lights[0].shadow.camera ? (s.close ?? s.n) : s.n; }; m.onBeforeRender = () => { m.count = 0; }; return s; };
+  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dir = new THREE.Vector3(), lastDir = new THREE.Vector3(), lastFar = new THREE.Vector3(1e9, 0, 0); let lastFov = 0;
+  const around = (r: number, f: (i: number, d: number) => void) => { const p = g.camera.position, c = Math.ceil(r / CELL), cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL); for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) for (const i of cells.get(`${cx + a},${cz + b}`) ?? []) { const d = Math.hypot(T[i * 6] - p.x, T[i * 6 + 2] - p.z); if (d < r) f(i, d); } };
+  /** How far full and middle detail reach. Shorter in dense stands: about 20 full and 130 middle trees at most. `now` glides to `want`. */
+  const now = { near: D.near, mid: D.mid }, want = { near: D.near, mid: D.mid, cast: D.mid }, V4 = () => new THREE.Vector4(), fade = { near: V4(), mid: V4(), card: V4(), lone: V4() };
+  const glide = (jump: boolean) => { for (const k of ['near', 'mid'] as const) now[k] += jump ? want[k] - now[k] : THREE.MathUtils.clamp(want[k] - now[k], -0.08, 0.08); fade.near.set(-2, -1, now.near * 0.95, now.near); fade.mid.set(now.near * 0.95, now.near, now.mid * 0.96, now.mid); fade.card.set(now.mid * 0.96, now.mid, D.group * 0.96, D.group); fade.lone.set(now.mid * 0.96, now.mid, 9e5, 1e6); }; glide(true);
+  /** Meshes only for trees in view (with room for 3 m of walking and 6 degrees of turning); shadows for all trees around. */
+  const place = () => { const cam = g.camera, p = cam.position; cam.getWorldDirection(dir); if (p.distanceTo(last) < 3 && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return; const jump = p.distanceTo(last) > 30; last.copy(p); lastDir.copy(dir); lastFov = cam.fov; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const s of slots) s.near.n = s.mid.n = s.shade.n = s.shade.close = 0; cast.length = 0;
+    around(D.mid + 4, (i, d) => { cast.push([d, i]); }); cast.sort((a, b) => a[0] - b[0]);
+    want.near = THREE.MathUtils.clamp(cast[18]?.[0] ?? 1e9, Math.min(10, D.near), D.near); want.mid = THREE.MathUtils.clamp(cast[130]?.[0] ?? 1e9, Math.min(24, D.mid), D.mid); const cr = THREE.MathUtils.clamp(Math.ceil((cast[36]?.[0] ?? 1e9) / 6) * 6, 12, want.mid); /* leaf shadows beyond the first trees come from flat pictures */ if (cr !== want.cast) { want.cast = cr; lastFar.set(1e9, 0, 0); } if (jump) glide(true);
+    const n1 = Math.max(now.near, want.near) + 3.2, m0 = Math.min(now.near, want.near) * 0.95 - 3.2, m1 = Math.max(now.mid, want.mid) + 3.2;
+    for (const [d, i] of cast) { if (d > m1) break; const s = slots[V[i]], h = M[i * 16 + 5] * 9; ball.center.set(T[i * 6], T[i * 6 + 1] + h, T[i * 6 + 2]); ball.radius = h + 4 + d * 0.12; if (!fr.intersectsSphere(ball)) continue; if (d < n1) put(s.near, i); if (d > m0) put(s.mid, i); }
+    const sun = Math.max(0.1, g.engine.uniforms.gSunDir.value.y), reach = g.engine.csm.maxFar * 0.07 + 8 + (20 * Math.sqrt(1 - sun * sun)) / sun; for (const [d, i] of cast) { if (d >= want.cast) break; const s = slots[V[i]].shade; put(s, i); if (d < reach) s.close = s.n; }
+    for (const s of slots) { flush(s.near); flush(s.mid); flush(s.shade); }
+    if (p.distanceTo(lastFar) < 12 && farCast.length) return; lastFar.copy(p); for (const f of farCast) f.s.n = f.s.close = 0; const L: [number, number][] = []; around(g.engine.csm.maxFar + 12, (i, d) => { if (d >= want.cast) L.push([d, i]); }); L.sort((a, b) => a[0] - b[0]); for (const [d, i] of L) for (const f of farCast) if (f.list.has(i) && f.s.n < f.kind.count) { f.kind.array[f.s.n] = where[V[i]].index; put(f.s, i); if (d < reach + 12) f.s.close = f.s.n; } for (const f of farCast) { flush(f.s); f.kind.needsUpdate = true; } };
+  const pack = await loadTrees(`${g.assets.base}nature/trees/`); const names: string[] = []; const pick: Record<string, number[]> = {};
+    for (const [k, l] of Object.entries(pack.manifest.kinds)) for (const t of l) if (t.mid) { (pick[k] ??= []).push(names.length); names.push(t.name); where.push({ atlas: pack.manifest.atlases.findIndex((a) => a.name === t.atlas), index: t.index }); }
+  const F = (a: number, b: number, c: number, d: number) => new THREE.Vector4(a, b, c, d); const nm = meshMaterial(pack.src, shared, fade.near, coverage), mm = meshMaterial(pack.src, shared, fade.mid, coverage);
+  for (const n of names) slots.push({ near: inst(pack.geo[n + '_near'], nm, 160), mid: inst(pack.geo[n + '_mid'], mm, 700), shade: shadowOnly(inst(pack.geo[n + '_shade'], nm, 700)) });
+  const n = T.length / 6; M = new Float32Array(n * 16); C = new Float32Array(n * 3); V = new Uint8Array(n); const o = new THREE.Object3D(), c = new THREE.Color(); const lists: number[][] = pack.atlases.map(() => []);
+    for (let i = 0; i < n; i++) { const e = i * 6; if (T[e + 1] < -400) continue; const x = T[e], y = T[e + 1], z = T[e + 2], s = T[e + 4];
+      const r = rnd(i, 7), k = T[e + 3] === 0 ? (r < 0.3 ? 'poplar' : r < 0.9 ? 'poplar_clump' : 'poplar_young') : T[e + 3] === 1 ? (r < 0.82 ? 'willow' : 'thicket') : 'apricot'; V[i] = pick[k][Math.floor(rnd(i, 11) * 2.999)];
+      o.position.set(x, y - 0.06, z); o.rotation.set((rnd(i, 1) - 0.5) * 0.05, T[e + 5], (rnd(i, 2) - 0.5) * 0.05); const f = s * (0.9 + rnd(i, 3) * 0.2); o.scale.set(f, f * (0.86 + rnd(i, 4) * 0.28), f); o.updateMatrix(); o.matrix.toArray(M, i * 16);
+      const v = 0.82 + rnd(i, 5) * 0.34, warm = Math.pow(rnd(i, 6), 4); c.setRGB(v * (0.97 + 0.55 * warm), v * (1 + 0.28 * warm), v * (0.95 - 0.1 * warm)).toArray(C, i * 3); const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(i); lists[where[V[i]].atlas].push(i); }
+  const gr = groupTrees(T), solo = new Set<number>(gr.single);
+  // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.
+  const cards = (l: number[], a: number, out: number) => { const mt = cardMaterial(pack.atlases[a].table, pack.atlases[a].col, pack.atlases[a].nrm, shared, out > 1e5 ? fade.lone : fade.card, coverage); const geo = cardGeometry(); geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(Float32Array.from(l, (i) => where[V[i]].index), 1)); const s = inst(geo, mt, Math.max(1, l.length)); for (const i of l) put(s, i); flush(s); s.mesh.name = 'far_' + pack.atlases[a].table.name; };
+  cards(lists[0].filter((i) => !solo.has(i)), 0, D.group); cards(lists[0].filter((i) => solo.has(i)), 0, 1e6); cards(lists[1], 1, 1e6);
+    for (const a of [0, 1]) { const at = pack.atlases[a], geo = cardGeometry(), cap = Math.min(4000, Math.max(1, lists[a].length)), kind = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); geo.setAttribute('aKind', kind); farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, list: new Set(lists[a]) }); }
+    { const at = pack.atlases[2], G = gr.groups, geo = cardGeometry(), kind: number[] = []; const mt = cardMaterial(at.table, at.col, at.nrm, shared, F(D.group * 0.96, D.group, 1e6, 2e6), coverage); const s = inst(geo, mt, Math.max(1, G.length)); G.forEach((e, i) => { kind.push((e.type === 'poplar_row' ? 0 : 3) + e.dense); o.position.set(e.x, e.y - 0.1, e.z); o.rotation.set(0, e.yaw + (rnd(i, 9) < 0.5 ? Math.PI : 0), 0); o.scale.set(e.sx, e.sy, e.type === 'poplar_row' ? 1 : e.sx); o.updateMatrix(); s.mesh.setMatrixAt(i, o.matrix); const v = 0.9 + rnd(i, 5) * 0.2; s.mesh.setColorAt(i, c.setRGB(v, v, v * 0.95)); }); geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(Float32Array.from(kind), 1)); s.n = G.length; flush(s); s.mesh.name = 'far_group'; }
+  g.scene.add(root); g.engine.adopt(root);
+  return () => { shared.uEye.value.copy(g.camera.position); place(); glide(false); };
+}

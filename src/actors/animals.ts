@@ -6,7 +6,7 @@ import { wrap } from './camera';
 import { rel, runOver, vehicles } from './shared';
 export type Kind = 'donkey' | 'sheep' | 'goat' | 'dog' | 'chicken';
 const SIZE: Record<Kind, { h: number; l: number; w: number; leg: number; col: number; walk: number; run: number }> = { donkey: { h: 1.15, l: 1.15, w: 0.4, leg: 0.62, col: 0x7d7168, walk: 1.1, run: 4 }, sheep: { h: 0.72, l: 0.8, w: 0.4, leg: 0.32, col: 0xc9bea6, walk: 0.8, run: 3.4 }, goat: { h: 0.7, l: 0.75, w: 0.28, leg: 0.38, col: 0x4a3c30, walk: 0.9, run: 3.8 }, dog: { h: 0.6, l: 0.7, w: 0.22, leg: 0.34, col: 0xb08d5e, walk: 1.2, run: 5 }, chicken: { h: 0.32, l: 0.22, w: 0.15, leg: 0.1, col: 0x8a4a26, walk: 0.45, run: 2.4 } };
-interface Shape { root: THREE.Object3D; legs: THREE.Object3D[]; mixer: THREE.AnimationMixer | null; acts: Partial<Record<'idle' | 'walk' | 'run', THREE.AnimationAction>>; head: THREE.Object3D | null }
+export interface Shape { root: THREE.Object3D; legs: THREE.Object3D[]; mixer: THREE.AnimationMixer | null; acts: Partial<Record<'idle' | 'walk' | 'run', THREE.AnimationAction>>; head: THREE.Object3D | null }
 const mats = new Map<string, THREE.MeshStandardMaterial>(), geos = new Map<string, THREE.BufferGeometry>();
 const geo = (k: string, f: () => THREE.BufferGeometry) => { let g = geos.get(k); if (!g) geos.set(k, (g = f())); return g; };
 /** Simple body with swinging legs, for when the model is missing. */
@@ -16,7 +16,8 @@ function plain(k: Kind): Shape {
   const hg = geo(k + 'h', () => { const h = new THREE.CapsuleGeometry(r * 0.38, s.l * 0.17, 5, 10).rotateX(1.2); const e = [1, -1].map((q) => new THREE.ConeGeometry(r * 0.14, k === 'donkey' ? 0.26 : r * 0.55, 6).rotateZ(-q * (k === 'sheep' ? 1.7 : 0.5)).translate(q * r * 0.36, r * 0.42, -r * 0.3)); return mergeGeometries([h, ...e])!; }); const head = new THREE.Mesh(hg, m); head.position.set(0, y + r * 0.95 + s.h * 0.1, s.l * 0.68); const b = new THREE.Mesh(body, m); root.add(b, head);
   const lg = geo(k + 'l', () => new THREE.CapsuleGeometry(s.w * 0.1, s.leg, 3, 7).translate(0, -s.leg * 0.5, 0)); const legs: THREE.Object3D[] = []; for (const [x, z] of k === 'chicken' ? [[1, 0], [-1, 0]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = new THREE.Mesh(lg, m); l.position.set(x * s.w * 0.3, s.leg + 0.03, z * s.l * 0.33); legs.push(l); root.add(l); } root.traverse((o) => { o.castShadow = o.receiveShadow = true; }); return { root, legs, mixer: null, acts: {}, head };
 }
-async function shape(g: Game, k: Kind): Promise<Shape> {
+/** Model with its walk and idle clips. */
+export async function shape(g: Game, k: Kind): Promise<Shape> {
   const list = await names(g); const file = list.find((n) => n.includes(k)); const gl = file ? await g.assets.model('animals/' + file) : null; if (!gl) return plain(k); const root = clone(gl.scene); const legs: THREE.Object3D[] = []; let head: THREE.Object3D | null = null; root.traverse((o) => { if (/leg/i.test(o.name) && !legs.some((l) => l.getObjectById(o.id))) legs.push(o); else if (/head/i.test(o.name) && !head) head = o; });
   if (!gl.animations.length) return { root, legs, mixer: null, acts: {}, head }; const mixer = new THREE.AnimationMixer(root), f = (r: RegExp) => { const c = gl.animations.find((a) => r.test(a.name)); return c ? mixer.clipAction(c) : undefined; }; const acts = { idle: f(/graz|eat|idle|stand/i) ?? f(/./), walk: f(/walk/i), run: f(/run|gallop|trot/i) }; return { root, legs: [], mixer, acts, head: null };
 }

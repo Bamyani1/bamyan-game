@@ -18,13 +18,14 @@ export class World {
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
+  /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
   setAnchor(name: string, x: number, z: number, yaw = 0, y?: number) { this.anchors.set(name, { x, z, yaw, y: y ?? this.heightAt(x, z) }); }
   /** Anchor by name, or a fallback on the ground at fx, fz. */
   anchor(name: string, fx = 0, fz = 0) { return this.anchors.get(name) ?? { x: fx, z: fz, y: this.heightAt(fx, fz), yaw: 0 }; }
   /** Circles kept free of props, trees, walls and parked cars: x, z, radius. */
-  clear: [number, number, number][] = [];
+  clear: [number, number, number][] = [[22, -345, 18], [35, -345, 18], [48, -345, 18]];
   isClear(x: number, z: number, pad = 0) { return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad); }
   async load() {
     const [j, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
@@ -42,6 +43,7 @@ export class World {
   floorAt(x: number, z: number, y = 1e9) { let b = this.heightAt(x, z); for (const f of this.floors) { const q = f(x, z, y); if (q !== null && q > b && q <= y + 1) b = q; } return b; }
   slopeAt(x: number, z: number) { const e = 1.5; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
   private px(im: ImageData, x: number, z: number, c: number) { const i = Math.min(im.width - 1, Math.max(0, Math.round((x + this.half) / this.cell))), k = Math.min(im.height - 1, Math.max(0, Math.round((z + this.half) / this.cell))); return im.data[(k * im.width + i) * 4 + c] / 255; }
+  /** 0..1 road surface. */ roadAt(x: number, z: number) { return this.px(this.splatA, x, z, 1); }
   /** 0..1 irrigated field cover. */ fieldAt(x: number, z: number) { return this.px(this.splatA, x, z, 0); }
   /** 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard (only meaningful where fieldAt > 0.5). */ cropAt(x: number, z: number) { return Math.round((this.px(this.splatB, x, z, 0) * 255) / 40); }
   /** Metres to the plot edge, up to 6. */ plotEdgeAt(x: number, z: number) { return this.px(this.splatB, x, z, 1) * 6; }

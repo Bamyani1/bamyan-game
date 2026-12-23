@@ -12,7 +12,8 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3
 const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 const ease = (x: number) => x * x * (3 - 2 * x);
 
-class Hero implements PlayerApi {
+const _box = new THREE.Box3();
+export class Hero implements PlayerApi {
   root = new THREE.Group(); position = new THREE.Vector3(); velocity = new THREE.Vector3(); yaw = 0; health = 100; maxHealth = 100; stamina = 100; state: PlayerApi['state'] = 'foot'; vehicle: Vehicle | null = null; camera: Camera; rig: Rig | null = null;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
   private p = new THREE.Vector3(); private pp = new THREE.Vector3(); private s = 0; private real = 0; private vy = 0; private kx = 0; private kz = 0; private mx = 0; private mz = 0; private strafe = false; private wish = { x: 0, z: 0, m: 0 }; private gait = JOG; private walking = false; crouching = false; private low = 0; private yawV = 0;
@@ -41,6 +42,11 @@ class Hero implements PlayerApi {
     const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
+  /** Glides the body to a spot without touching the camera; for the start of an activity. */
+  place(x: number, y: number, z: number, yaw: number) { this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
+  /** No punches while a ball or a tool is in play. */
+  peaceful = false;
+  /** On an animal's back: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
   play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { this.rig.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; const mine = (this.token = {}); return this.rig.play(clip, { ...o, fade: 0.25 }).then(() => { if (this.token === mine && !(o.loop ?? this.rig!.lib.get(clip).loop)) this.busy = false; }); }
@@ -51,7 +57,8 @@ class Hero implements PlayerApi {
     if (this.state === 'foot' && n >= 5 && !this.busy) { this.endAttack(); this.stun = 0.32; this.rig?.play('hit', { speed: 1.35, fade: 0.06, fadeOut: 0.18 }); if (from) this.push(from, 2.2); }
   }
   heal(n: number) { if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n); }
-  carry(o: THREE.Object3D | null) { if (this.load && !o && this.load.parent === this.root) this.g.scene.attach(this.load); this.load = o; if (o) { o.removeFromParent(); o.position.set(0, 1.05, 0.4); o.rotation.set(0, 0, 0); this.root.add(o); this.endAttack(); this.crouching = false; } }
+  /** A long load lies across both forearms. */ private across = false;
+  carry(o: THREE.Object3D | null) { if (this.load && !o && this.load.parent === this.root) this.g.scene.attach(this.load); this.load = o; if (o) { o.removeFromParent(); o.position.set(0, 1.05, 0.4); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true); _box.setFromObject(o).getSize(_v); this.across = _v.z > _v.x * 1.3; if (this.across) o.rotation.y = Math.PI / 2; this.root.add(o); this.endAttack(); this.crouching = false; } }
   respawn(x: number, z: number, yaw = 0) { this.rig?.stop(undefined, 0.01); this.health = this.maxHealth; this.stamina = 100; this.state = 'foot'; this.locked = false; this.vehicle = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.atk = null; this.stance = false; this.camera.release(); this.teleport(x, z, yaw); }
 
   // ---- damage and combat ----
@@ -93,7 +100,7 @@ class Hero implements PlayerApi {
     else if (this.strafe) { // facing the opponent while the feet go anywhere
       const k = 11 * dt, wx = this.wish.x * ts * 0.62, wz = this.wish.z * ts * 0.62; this.mx = approach(this.mx, wx, k); this.mz = approach(this.mz, wz, k); this.s = Math.hypot(this.mx, this.mz); if (this.lock) this.yaw += wrap(Math.atan2(this.lock.position.x - this.p.x, this.lock.position.z - this.p.z) - this.yaw) * (1 - Math.exp(-12 * dt)); else this.yaw += wrap(this.camera.yaw - this.yaw) * (1 - Math.exp(-10 * dt));
     } else {
-      if (m > 0.05) { const df = wrap(want - this.yaw), fast = this.s / SPRINT; if (Math.abs(df) > 2.1 && this.s > 2.6) { ts = 0.4; this.s = approach(this.s, 0.4, 19 * dt); } const rate = (this.ground ? 11.5 - 6 * fast : 2.2) * (1 + Math.max(0, 0.6 - this.s) * 0.9); const st = df * (1 - Math.exp(-rate * dt)), cap = (this.ground ? 11 - 5.4 * fast : 3) * dt; this.yaw += Math.max(-cap, Math.min(cap, st)); ts *= Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(df)))); }
+      if (m > 0.05) { const df = wrap(want - this.yaw), fast = this.s / SPRINT; if (Math.abs(df) > 2.1 && this.s > 2.6) { ts = 0.4; this.s = approach(this.s, 0.4, 19 * dt); } const rate = (this.ground ? 11.5 - 6 * fast : 2.2) * (1 + Math.max(0, 0.6 - this.s) * 0.9); const st = df * (1 - Math.exp(-rate * dt)), cap = (this.mount ? 1.9 : this.ground ? 11 - 5.4 * fast : 3) * dt; this.yaw += Math.max(-cap, Math.min(cap, st)); ts *= Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(df)))); }
       const up = this.s < 1.2 ? 13 : this.s < JOG ? 9.5 : 4.6; if (this.ground) this.s = approach(this.s, ts, (ts > this.s ? up : m > 0.05 ? 8 : 12.5) * dt); else this.s = approach(this.s, Math.max(ts * 0.9, this.s * (m > 0.05 ? 1 : 0.7)), 3 * dt); this.mx = Math.sin(this.yaw) * this.s; this.mz = Math.cos(this.yaw) * this.s;
     }
     this.yawV += (wrap(this.yaw - y0) / dt - this.yawV) * 0.18; const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt); this.kx *= kd; this.kz *= kd;
@@ -143,9 +150,10 @@ class Hero implements PlayerApi {
     if (free) { if (inp.pressed('AltLeft') || inp.pressed('AltRight')) this.walking = !this.walking; if (inp.pressed('KeyC') && !this.load) this.crouching = !this.crouching || !this.headroom(); }
     const run = free && !photo && inp.down('ShiftLeft') && m > 0.4 && !this.tired && !this.load && !this.wade; if (run && this.crouching && this.headroom()) this.crouching = false; const sprint = run && this.s > 2 && !this.strafe; if (sprint) { this.stamina -= 9 * dt; this.rest = 0; if (this.stamina <= 0) { this.stamina = 0; this.tired = true; } } else { this.rest += dt; if (this.rest > 0.7) this.stamina = Math.min(100, this.stamina + 17 * dt); if (this.stamina > 25) this.tired = false; }
     this.gait = photo ? 1.1 : this.crouching ? CROUCH : this.load ? 1.45 : run ? SPRINT : this.walking || inp.usingPad && m < 0.55 ? WALK / (inp.usingPad ? Math.max(0.35, m) : 1) : this.tired ? JOG * 0.9 : JOG;
+    if (this.mount) { this.crouching = false; this.gait = run ? this.mount.run : this.mount.walk; }
     this.setHeight(this.crouching);
     // jump and vault
-    this.jumpBuf -= dt; if (free && !photo && inp.pressed('Space')) this.jumpBuf = 0.14; if (this.jumpBuf > 0 && !this.vault && !this.busy && this.stun <= 0 && this.jumpT < 0 && this.dodge <= 0 && this.ground && !this.load) { this.jumpBuf = 0; if (!this.tryVault() && !(this.crouching && !this.headroom())) { this.crouching = false; this.endAttack(); this.jumpT = this.s > 2 ? 0.05 : 0.11; const js = this.rig?.lib.get('jump_start'); this.rig?.play('jump_start', { fade: 0.07, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 }); this.stamina = Math.max(0, this.stamina - 5); this.rest = 0; } }
+    this.jumpBuf -= dt; if (free && !photo && inp.pressed('Space')) this.jumpBuf = 0.14; if (this.mount) this.jumpBuf = 0; if (this.jumpBuf > 0 && !this.vault && !this.busy && this.stun <= 0 && this.jumpT < 0 && this.dodge <= 0 && this.ground && !this.load) { this.jumpBuf = 0; if (!this.tryVault() && !(this.crouching && !this.headroom())) { this.crouching = false; this.endAttack(); this.jumpT = this.s > 2 ? 0.05 : 0.11; const js = this.rig?.lib.get('jump_start'); this.rig?.play('jump_start', { fade: 0.07, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 }); this.stamina = Math.max(0, this.stamina - 5); this.rest = 0; } }
     if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 }); if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
     // fighting
     this.fight(dt, free && !photo); this.stepAttack(dt);
@@ -155,9 +163,9 @@ class Hero implements PlayerApi {
   private setHeight(low: boolean) { const h = low ? 0.3 : HH; if (h === this.hh) return; this.hh = h; this.col.setHalfHeight(h); this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false); }
   private fight(dt: number, on: boolean) {
     const inp = this.g.input, m = inp.mouse, armed = inp.locked || inp.usingPad || this.g.q.has('qa'); this.bufT -= dt; if (this.bufT < 0) this.buf = null; const can = on && armed && !this.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.load;
-    this.lock = this.pick(true, this.lock ? 7 : 5.5); if (m.left) this.hold += dt; else this.hold = 0; const q = on && inp.down('KeyQ') && !this.load; let want: 'light' | 'heavy' | null = m.leftHit ? 'light' : m.rightHit ? 'heavy' : this.hold > 0.32 && this.hold < 5 ? 'heavy' : null; if (want === 'heavy' && !m.rightHit) this.hold = 9; if (!on || !armed) want = null;
+    this.lock = this.pick(true, this.lock ? 7 : 5.5); if (m.left) this.hold += dt; else this.hold = 0; const q = on && inp.down('KeyQ') && !this.load && !this.peaceful; if (this.peaceful) { this.hold = 0; this.lock = null; } let want: 'light' | 'heavy' | null = this.peaceful ? null : m.leftHit ? 'light' : m.rightHit ? 'heavy' : this.hold > 0.32 && this.hold < 5 ? 'heavy' : null; if (want === 'heavy' && !m.rightHit) this.hold = 9; if (!on || !armed) want = null;
     if (want) { if (can && !this.atk) this.attack(want === 'heavy'); else { this.buf = want; this.bufT = 0.35; } } else if (can && this.buf && !this.atk) { const b = this.buf; this.buf = null; this.attack(b === 'heavy'); }
-    if (on && inp.pressed('KeyQ') && !this.load && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) { this.guardT = this.g.time; if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) { this.endAttack(); this.dodge = 0.34; this.dx = this.wish.x; this.dz = this.wish.z; this.stamina -= 8; this.rest = 0; } }
+    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.load && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) { this.guardT = this.g.time; if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) { this.endAttack(); this.dodge = 0.34; this.dx = this.wish.x; this.dz = this.wish.z; this.stamina -= 8; this.rest = 0; } }
     const g0 = this.guarding; this.guarding = q && !this.atk && this.stun <= 0 && this.down <= 0 && !this.vault; if (this.guarding && !g0) { this.rig?.play('block', { upper: true, fade: 0.09 }); this.stance = false; } else if (!this.guarding && g0) this.rig?.stop(true, 0.18);
     const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > JOG); this.strafe = (this.guarding || (near && !!this.lock)) && !this.load && !this.crouching; const st = near && !this.guarding && !this.atk && !this.busy && this.stun <= 0 && this.ground && !this.crouching; if (st && !this.stance) { this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.25 }); this.stance = true; } else if (!st && this.stance) { if (!this.guarding) this.rig?.stop(true, 0.25); this.stance = false; }
   }
@@ -179,10 +187,12 @@ class Hero implements PlayerApi {
     if (v) { this.position.copy(v.position); this.p.copy(v.position); this.pp.copy(v.position); this.yaw = v.yaw; this.velocity.copy(velOf(v)); this.sit(v); }
     else { if (this.root.parent !== g.scene) g.scene.add(this.root); this.dip = Math.max(0, this.dip - dt * 0.55); this.root.position.copy(this.position); this.root.position.y -= 0.02; this.root.rotation.set(0, this.yaw, 0); }
     if (r && dt > 0) this.animate(dt, r);
-    if (r && this.load) { r.hold(this.load, 0.02, 0.06); }
+    if (r && this.load) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw; sb.speed = v ? v.speed : this.real; sb.crouch = this.low; sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt)); sb.vehicle = !!v; sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang'; sb.big = v?.kind === 'truck'; sb.pos = v ? v.position : this.position; if (r) { r.bone('Head', sb.head); } sb.eyeYaw = this.camera.yaw;
     if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const hide = this.camera.first || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
   }
+  /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
+  pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = this.low; r.carry += ((this.load ? 1 : 0) - r.carry) * e(9);
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
@@ -193,8 +203,8 @@ class Hero implements PlayerApi {
       const hv = this.vault && this.vault.t < 0.75 ? Math.min(1, this.vault.t * 6) * Math.min(1, (0.75 - this.vault.t) * 6) : 0; r.handW[0] = hv; if (hv && this.vault) this.root.worldToLocal(r.handT[0].copy(this.vault.hand).add(_w.set(Math.cos(this.yaw) * 0.16, 0.06, -Math.sin(this.yaw) * 0.16)));
     }
     // eyes: opponent, the thing you can use, someone close, or where the camera points
-    let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current) { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
-    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY; r.lookPitch = this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); r.update(dt);
+    let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current && g.interact.current.id !== 'life-busy') { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
+    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY; r.lookPitch = this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); this.pose?.(r, dt); r.update(dt); this.posed?.(r);
   }
 }
 

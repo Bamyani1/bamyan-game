@@ -478,5 +478,195 @@
 "music_finale": {
 "bar": 1.706161,
 "bars": 36
+},
+"dambura": {
+"loop": [
+0.12,
+29.76
+]
+},
+"shutter_roll": {
+"slot": 3.5,
+"takes": 1
+},
+"bite": {
+"slot": 1.09,
+"takes": 5
+},
+"sip": {
+"slot": 1.09,
+"takes": 3
+},
+"glass_down": {
+"slot": 0.45,
+"takes": 4
+},
+"pour": {
+"slot": 2.74,
+"takes": 2
+},
+"sizzle": {
+"loop": [
+0.12,
+6.2
+]
+},
+"coals": {
+"loop": [
+0.12,
+11.0
+]
+},
+"dough_pat": {
+"slot": 0.59,
+"takes": 4
+},
+"dough_slap": {
+"slot": 0.49,
+"takes": 4
+},
+"tandoor": {
+"loop": [
+0.12,
+10.0
+]
+},
+"bread_stack": {
+"slot": 0.51,
+"takes": 4
+},
+"ball_bounce": {
+"slot": 0.39,
+"takes": 4
+},
+"ball_wall": {
+"slot": 0.52,
+"takes": 4
+},
+"cheer": {
+"slot": 2.69,
+"takes": 3
+},
+"whistle": {
+"slot": 1.41,
+"takes": 2
+},
+"spade": {
+"slot": 1.24,
+"takes": 4
+},
+"ditch": {
+"loop": [
+0.12,
+8.4
+]
+},
+"ball_kick": {
+"slot": 0.39,
+"takes": 4
+},
+"ball_shot": {
+"slot": 0.44,
+"takes": 4
+},
+"sluice": {
+"slot": 1.99,
+"takes": 2
+},
+"sickle": {
+"slot": 0.59,
+"takes": 4
+},
+"sheaf": {
+"slot": 0.84,
+"takes": 3
+},
+"potatoes": {
+"slot": 1.39,
+"takes": 4
+},
+"hoof": {
+"slot": 0.35,
+"takes": 6
+},
+"saddle": {
+"slot": 1.29,
+"takes": 4
+},
+"snort": {
+"slot": 0.61,
+"takes": 4
+},
+"kite": {
+"loop": [
+0.12,
+4.0
+]
+},
+"reel": {
+"loop": [
+0.12,
+2.4
+]
+},
+"string_snap": {
+"slot": 0.49,
+"takes": 3
+},
+"load_up": {
+"slot": 1.09,
+"takes": 4
+},
+"load_down": {
+"slot": 0.89,
+"takes": 4
+},
+"van_open": {
+"slot": 1.59,
+"takes": 2
+},
+"van_close": {
+"slot": 1.79,
+"takes": 2
+},
+"handcart": {
+"loop": [
+0.12,
+5.0
+]
+},
+"sewing": {
+"loop": [
+0.12,
+13.439819
+]
+},
+"generator": {
+"loop": [
+0.12,
+8.089297
+]
+},
+"broom": {
+"loop": [
+0.12,
+10.25
+]
+},
+"clap": {
+"slot": 0.49,
+"takes": 5
+},
+"snips": {
+"slot": 0.84,
+"takes": 4
+},
+"sheet": {
+"slot": 1.14,
+"takes": 3
+},
+"pigeons_up": {
+"slot": 2.49,
+"takes": 3
 }
 }

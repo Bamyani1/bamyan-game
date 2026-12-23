@@ -42,7 +42,7 @@ export class Fx {
   addFlare(p: THREE.Vector3, size: number, r: number, g: number, b: number) { if (this.fn >= 160) return; const c = this.g.camera; this.fm.makeRotationFromQuaternion(c.quaternion).scale(_s.set(size, size, size)).setPosition(p); this.flare.setMatrixAt(this.fn, this.fm); this.flare.setColorAt(this.fn++, this.fc.setRGB(r, g, b)); }
   begin() { this.fn = 0; }
   end(dt: number) {
-    this.t += dt; const u = this.mat.uniforms; u.now.value = this.t; const l = this.g.engine.csm.lights[0]; u.sun.value.copy(l.color).multiplyScalar(l.intensity); const n = this.g.engine.uniforms.gNight.value; this.amb.setRGB(0.5, 0.56, 0.66).multiplyScalar(Math.max(0.03, (1 - n) * Math.min(1, 0.25 + this.g.engine.uniforms.gSunDir.value.y * 2)));
+    this.t += dt; const u = this.mat.uniforms; u.now.value = this.t; const l = this.g.engine.csm.lights[0]; u.sun.value.copy(l.color).multiplyScalar(l.intensity); const sy = this.g.engine.uniforms.gSunDir.value.y; this.amb.setRGB(0.5, 0.56, 0.66).multiplyScalar(Math.max(0.03, Math.min(1, 0.25 + sy * 2) * THREE.MathUtils.smoothstep(sy, -0.1, 0.06)));
     if (this.hi >= 0) { for (const a of [this.p0, this.v0, this.c0, this.q0, this.r0]) { a.clearUpdateRanges(); a.addUpdateRange(this.lo * 4, (this.hi - this.lo + 1) * 4); a.needsUpdate = true; } this.lo = MAX; this.hi = -1; }
     if (this.sdirty) { this.sp.needsUpdate = this.sc.needsUpdate = true; this.sdirty = false; } else { this.sp.clearUpdateRanges(); this.sc.clearUpdateRanges(); }
     this.flare.count = this.fn; if (this.fn) { this.flare.instanceMatrix.needsUpdate = true; this.flare.instanceColor!.needsUpdate = true; }

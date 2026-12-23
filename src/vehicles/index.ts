@@ -6,6 +6,7 @@ import { Car, type Ctx } from './car';
 import { Fx } from './fx';
 import { Models } from './model';
 import { Roads } from './roads';
+import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
 import { clamp } from './specs';
 const NAMES: Record<VehicleKind, string> = { corolla: 'Corolla', taxi: 'taxi', hilux: 'Hilux', police: 'patrol pickup', van: 'van', truck: 'truck', motorbike: 'motorbike', zarang: 'zarang' };
@@ -37,6 +38,8 @@ export function create(g: Game): System {
     exit() { const c = x.player; if (!c) return; const p = door(c); leave(p); g.audio.play('door', { pos: c.position }); },
     setTraffic(d) { if (traffic) { traffic.density = clamp(d, 0, 1.2); if (d <= 0) for (const c of [...list]) if (c.traffic && !c.seen) c.remove(); } else pendingDensity = d; },
     get wanted() { return police?.level ?? 0; }, set wanted(n: number) { if (police) { police.heat = 0; police.add(n); if (!n) police.clear(); } }, addHeat: (n) => police?.add(n), clearHeat: () => police?.clear(), get heatEnabled() { return police?.enabled ?? true; }, set heatEnabled(on: boolean) { if (police) { police.enabled = on; if (!on) police.clear(); } },
+    parkedAt: (px, pz, pad) => { const s = traffic?.shown ? traffic.rows.at(px, pz, pad) : null; return s && { x: s.x, z: s.z, yaw: s.yaw, kind: s.kind }; },
+    keepClear(px, pz, r) { KEEP.push([px, pz, r]); traffic?.rows.free(px, pz, r); },
     route: (a, b) => (x.roads ? x.roads.route(a.x, a.z, b.x, b.z) : [[a.x, a.z], [b.x, b.z]]),
   };
   let pendingDensity = 1; g.vehicles = api;
@@ -69,7 +72,7 @@ export function create(g: Game): System {
       if (!ready) return; if (x.player && g.player.vehicle === null) leave(null); /* the player module put him elsewhere */ const I = g.input, c = x.player, blocked = g.ui.blocking === true;
       if (c && !blocked && g.player.state !== 'scripted') { if (I.pressed('KeyH')) c.horn(); if (I.pressed('KeyR')) { if (c.flipped) c.recover(); else if (Math.abs(c.speed) < 2) c.recover(true); } if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current)) && g.time > lock) exitWait = !exitWait; if (exitWait && Math.abs(c.speed) < 2.2) api.exit(); } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && g.player.state === 'foot') { const n = free(me(), 1.9); if (n) tryEnter(n); }
       if (c && !blocked && Math.abs(c.ctl.gas) > 0.4 && Math.abs(c.speed) < 0.7) { if ((jam += dt) > 3.5) { jam = -25; g.ui.toast('Stuck?', 'Press R to get back on the road'); } } else if (jam > 0) jam = 0; else if (jam < 0) jam = Math.min(0, jam + dt);
-      if (g.started) { traffic.update(dt); police.update(dt); } if ((bridgeT -= dt) < 0) { bridgeT = 0.7; deckCheck(); }
+      if (g.started) { traffic.update(dt); police.update(dt); } if (traffic.shown) traffic.rows.draw(); if ((bridgeT -= dt) < 0) { bridgeT = 0.7; deckCheck(); }
       g.camera.getWorldPosition(camP); const night = g.engine.uniforms.gNight.value; x.fx.begin(); for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
       const s = x.fx.spot, p = x.player; if (p?.lights) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(up, -1.6); s.target.updateMatrixWorld(); s.intensity = 420 * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
     },

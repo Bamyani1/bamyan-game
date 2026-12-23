@@ -5,9 +5,9 @@ F06, F10, F03, SF2 = 'Female_Adult_06', 'Female_Adult_10', 'Female_Adult_03', 'S
 CAST = {
     'hero': dict(body=M15, cloth=(150, 141, 120), shoes=M05, shoe_tint=(.62, .55, .50), head=M10, skin=(186, 138, 106), vest=(62, 54, 47), cowl='check', tex=2048),
     'elder_man': dict(body=M15, cloth=(196, 189, 174), head=M05, face=(M09, .75, 1.0), skin=(172, 124, 95), vest=(84, 80, 76), hat='turban', hat_col=(196, 190, 176), beard=True),
-    'man_a': dict(body=M15, cloth=(158, 166, 172), shoes=B04, head=B02, skin=(184, 136, 104), hat='pakol', hat_col=(128, 100, 74), shawl='wool'),
+    'man_a': dict(body=M15, cloth=(158, 166, 172), shoes=B04, head=B02, skin=(184, 136, 104), hat='pakol', hat_col=(128, 100, 74), shawl='patu', shawl_col=(126, 100, 74)),
     'man_b': dict(body=M15, cloth=(121, 96, 74), head=M15, face=(M09, .60, .80), skin=(176, 128, 97), vest=(40, 41, 46), hat='cap'),
-    'man_c': dict(body=M15, cloth=(186, 180, 166), shoes=B04, head=M15, face=(M09, .60, .80), skin=(178, 131, 100), vest=(38, 37, 40), hat='pakol', hat_col=(92, 90, 88), shawl='cream', grey=.8, ring=True),      # Dalal, the broker
+    'man_c': dict(body=M15, cloth=(186, 180, 166), shoes=B04, head=M15, face=(M09, .60, .80), skin=(178, 131, 100), vest=(38, 37, 40), hat='pakol', hat_col=(92, 90, 88), shawl='patu', shawl_col=(112, 104, 92), grey=.8, ring=True),      # Dalal, the broker
     'woman_a': dict(body=F06, cloth=(92, 106, 112), head=F06, face=(SF2, .75, 1.0), skin=(202, 156, 126), scarf=(205, 190, 160), trouser=(70, 66, 62)),
     'woman_b': dict(body=F06, cloth=(140, 38, 52), head=F06, face=(SF2, .62, .9), skin=(192, 144, 113), scarf=(46, 110, 84), pattern='embroidery', trouser=(226, 216, 198)),
     'woman_c': dict(body=F10, cloth=(62, 78, 122), head=F10, face=(SF2, .55, .9), skin=(188, 140, 108), pattern='floral'),

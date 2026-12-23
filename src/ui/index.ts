@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { Game, MarkerOpts, System, UiApi, V3 } from '../core/types';
 import { C, canvas, rug, strip, teeth, weave } from './kilim';
-import { arrow, glyph, line, M, MapArt } from './mapdraw';
+import { arrow, badge, glyph, line, M, MapArt } from './mapdraw';
 import { CSS } from './style';
 import { Menus } from './menus';
 import { Beams } from './beams';
+import { ACT_CSS, ActPanel, type Panel } from './panel';
+import { lifeOf } from './book';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,7 +28,7 @@ export class Hud implements UiApi {
   private q: Line[] = []; private own: { t: string; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private card = false; private banQ: [string, string | undefined, string][] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private places: { n: string; x: number; z: number }[] = []; private placeT = 0; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [string, string | undefined][] = [];
 
   constructor(private g: Game) {
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); this.beams = new Beams(g);
+    const st = document.createElement('style'); st.textContent = CSS + ACT_CSS; this.act = new ActPanel(this.hudEl); document.head.appendChild(st); this.beams = new Beams(g);
     const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
     for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.');
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat]) e.hidden = true;
@@ -57,12 +59,16 @@ export class Hud implements UiApi {
     this.unmark(m.id); const e = el('div', 'b-mk', this.mk), box = el('div', '', e), c = el('canvas', '', box); c.width = c.height = 64; const x = c.getContext('2d')!; x.translate(32, 32); glyph(x, m.kind ?? 'objective', 22); const ar = el('span', 'ar', e); const d = el('span', '', box); if (m.label) el('span', '', box, m.label); this.marks.set(m.id, { ...m, el: e, box, d, ar }); if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');
   }
   unmark(id: string) { const m = this.marks.get(id); if (m) { m.el.remove(); this.marks.delete(id); this.beams.remove(id); } }
+  private act: ActPanel;
+  /** Keys, prices and gauges of the activity in hand. */
+  /** An activity is open: the mission title and its marker step aside. */ private busy = false;
+  panel(p: Panel | null, v = 0) { this.act.set(p, v); if (this.busy !== !!p) { this.busy = !!p; this.root.classList.toggle('busy', this.busy); } }
   timer(s: number | null) { this.timeLeft = s; this.tim.hidden = s === null; }
   meter(label: string | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; this.metL.textContent = label; this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
   fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
   letterbox(on: boolean) { this.stage.classList.toggle('b-lb', on); }
   hud(on: boolean) { this.hudOn = on; }
-  reset() { this.hush(); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
+  reset() { this.hush(); this.panel(null); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
   credits() { return this.menus.credits(); }
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
@@ -91,7 +97,7 @@ export class Hud implements UiApi {
   }
   private info(ph: boolean) {
     const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; }
-    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted'; if (t) { const k = g.input.usingPad ? (({ E: 'Y', F: 'X', C: 'B', Space: 'A', H: 'RB', V: 'R3' }) as Record<string, string>)[t.k] ?? t.k : t.k; if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
+    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = g.input.usingPad ? (({ E: 'Y', F: 'X', C: 'B', Space: 'A', H: 'RB', V: 'R3' }) as Record<string, string>)[t.k] ?? t.k : t.k; if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
     if (this.timeLeft !== null) { const s = Math.max(0, Math.ceil(this.timeLeft)); const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (this.tim.textContent !== q) { this.tim.textContent = q; this.tim.classList.toggle('low', s <= 15); } }
     const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
     this.look.hidden = g.input.locked || g.input.usingPad || g.q.has('qa');
@@ -106,7 +112,7 @@ export class Hud implements UiApi {
     const g = this.g, w = innerWidth, h = innerHeight, pad = 3 * rem(), v = this.v; g.camera.updateMatrixWorld();
     for (const m of this.marks.values()) {
       const p = at(m.pos), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
-      const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = (ph && !enemy) || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off); m.el.hidden = hide; if (hide) continue;
+      const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off); m.el.hidden = hide; if (hide) continue;
       if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.remove('up');
       m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
     }
@@ -123,6 +129,7 @@ export class Hud implements UiApi {
     x.save(); x.fillStyle = '#c9b18c'; x.fillRect(0, 0, W, W); x.translate(R, R); x.rotate(-a); x.scale(S, S); x.translate(-p.x, -p.z); x.drawImage(this.cache, this.cc.x - half, this.cc.z - half, half * 2, half * 2); line(x, this.route, S, 4 * D);
     for (const m of this.marks.values()) if (m.facing) { const q = at(m.pos), f = Math.PI / 2 - m.facing(); x.beginPath(); x.moveTo(q.x, q.z); x.arc(q.x, q.z, m.sight ?? 14, f - 0.6, f + 0.6); x.closePath(); x.fillStyle = 'rgba(168,52,39,.35)'; x.fill(); } x.restore();
     const put = (wx: number, wz: number, f: () => void, clamp: boolean) => { const dx = (wx - p.x) * S, dz = (wz - p.z) * S; let u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a); const lim = R - b - 9 * D, o = Math.max(Math.abs(u), Math.abs(v)); if (o > lim) { if (!clamp) return; u *= lim / o; v *= lim / o; } x.save(); x.translate(R + u, R + v); f(); x.restore(); };
+    const L = lifeOf(g); if (L?.on) for (const a of L.list) put(a.x, a.z, () => badge(x, a.icon, 7.5 * D, !a.open), false);
     for (const m of this.marks.values()) { const q = at(m.pos); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'place' || m.kind === 'enemy' ? 5 : 7) * D), m.kind !== 'place' && m.kind !== 'enemy'); }
     x.save(); x.translate(R, R); const head = (drive ? drive.yaw : g.player.yaw) || 0; x.rotate(Math.PI - head - a); arrow(x, 8.5 * D); x.restore();
     if (this.frame.width !== W) { this.frame = canvas(W, W); const f = this.frame.getContext('2d')!, k = b / 4, n = Math.floor(W / k); weave(f, W / n, n, 0, n, (i, j) => { const u = Math.min(i, n - 1 - i), v = Math.min(j, n - 1 - j), m = Math.min(u, v); if (m > 3) return null; if (m === 3) return 'walnut'; return teeth((u <= v ? j : i) - (n >> 1), m, 'night', 'wool'); }); } x.drawImage(this.frame, 0, 0);

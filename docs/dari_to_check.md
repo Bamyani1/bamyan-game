@@ -67,6 +67,51 @@ These lines were written for the game and have no source. The English is the sub
 | حالا؟ مه بزنم؟ | Now? Can I press it now? | The Light of Salsal |
 | حالا. | Now. | The Light of Salsal |
 
+## Activities between missions and street life
+
+Not sourced; everyday words, please check spelling and tone.
+
+| Dari | English in the game | Where |
+|---|---|---|
+| نانوایی | Bakery (Bake naan) | activity name |
+| بفرمایین. | Please, go ahead. | baker, tea, food |
+| هنوز خام است. | Raw. Give it time. | bakery |
+| سوخت! | Charcoal. (It burned!) | bakery |
+| یک نان گرم، لطفا. | One hot bread, please. | bakery customer |
+| میوه | Fruit and water | stall name |
+| بولانی | Hot bolani | stall name |
+| کمتر نمی‌شود، بیرار. | Less? My children eat too. | bargaining |
+| برای تو، کمی ارزان. | For you, a little less. | bargaining |
+| خوب، کمی کم می‌کنم. | Good, good. A little less. | bargaining |
+| بیا که ارزان است. | Come, it is cheap. | bargaining |
+| خیر است، باز بیا. | Come back when your pocket is heavier. | no money |
+| بس است! | Enough! Now it is the full price. | bargaining |
+| قیمت آخر همین است. | That is my last price. | bargaining |
+| مهمان استی. | No money? Then today you are my guest. | tea |
+| نان | Naan | goods |
+| بولانی کچالو | Potato bolani | goods |
+| بولانی گندنه | Leek bolani | goods |
+| زردآلو | Apricots | goods |
+| سیب | Apple | goods |
+| آب | Water | goods |
+| فوتبال | Football with the boys | activity name |
+| بیا، بازی کنیم! | Come, let us play! | football |
+| گل! | Goal! | football |
+| خیشاوه | Hoe the potatoes | activity name |
+| خسته نباشی. | May you not be tired. | farm greeting |
+| درو گندم | Cut the wheat | activity name |
+| نوبت آب | Turn the water | activity name |
+| خر | Donkey | activity name |
+| گدی‌پران | Fly a kite | activity name |
+| حمال | Porter in the yard | activity name |
+| موتر کابل | The Kabul minivan | activity name |
+| شب دمبوره | Dambura evening | activity name |
+| رمه | Bring the sheep home (the flock) | activity name |
+| خانه | Sleep at home | activity name |
+| مهمان‌خانه | The guest room | activity name |
+| صبح بخیر. | Good morning. | street greeting |
+| شام بخیر. | Good evening. | street greeting |
+
 ## Place names on the map
 
 Checked against nothing except the map data; see `PLACES` in `src/ui/index.ts`.
@@ -90,3 +135,109 @@ Checked against nothing except the map data; see `PLACES` in `src/ui/index.ts`.
 - میدان هاشم آقا: Hashem Aqa square
 - دانشگاه بامیان: Bamyan University
 - زیارت یخسوز: Yakhsoz shrine
+
+## Shop signs
+
+Invented shop names, so no real shop is shown. First the name, then the small line under it.
+
+- bakery: نانوایی گندم / نان گرم هر وقت ؛ نانوایی بامیان / نان تنوری و خاصه ؛ نانوایی صبحدم / فرمایش پذیرفته می‌شود ؛ نانوایی بابا / نان گرم
+- grocer: خوراکه‌فروشی امید / برنج، روغن، بوره، چای ؛ مواد خوراکی دره / عمده و پرچون ؛ فروشگاه بند امیر / خوراکه و لوازم منزل ؛ دکان همسایه / چای، بوره، صابون
+- tailor: خیاطی نقش / دوخت لباس وطنی و دریشی ؛ خیاطی سوزن طلایی / مردانه و پسرانه ؛ خیاطی پامیر / دوخت در یک روز ؛ خیاطی هنر / واسکت و پیراهن تنبان
+- mobile: موبایل فروشی ستاره / فروش و ترمیم مبایل ؛ مرکز مبایل کوهستان / سیم‌کارت و کریدت کارت ؛ مبایل سنتر بامیان / ترمیم، چارجر، گوشکی ؛ دنیای مبایل / خرید و فروش
+- carpet: قالین فروشی لاله / قالین و گلیم دستباف ؛ صنایع دستی بامیان / گلیم، نمد، برک دست‌باف ؛ گلیم و قالین شهمامه / کار دست زنان بامیان ؛ فرش ابریشم / قالین افغانی
+- butcher: قصابی تازه / گوشت گوسفند و گاو ؛ قصابی کوه بابا / گوشت تازه هر روز ؛ گوشت‌فروشی چمن / گوسفند وطنی ؛ قصابی انصاف / گوشت تازه
+- tea: چایخانه صلصال / چای سبز، چای سیاه، قابلی ؛ چایخانه مسافر / چای و نان گرم ؛ سماوار دره / چای سبز با هیل ؛ چایخانه لب سرک / خوش آمدید
+- pharmacy: دواخانه شفا / ادویه و لوازم صحی ؛ دواخانه بامیان / شب و روز باز است ؛ دواخانه صحت / فروش ادویه ؛ دواخانه مرهم / لوازم طبی
+- hardware: فروشگاه سامان‌آلات / بیل، کلنگ، سیم، میخ ؛ آهن‌فروشی پولاد / لوازم ساختمانی ؛ سامان برق و نل / نل، سیم، گروپ ؛ سامان‌آلات کوهستان / لوازم زراعتی
+- moto: ترمیم موترسایکل / پرزه‌جات و روغنیات ؛ ورکشاپ شهباز / ترمیم موتر و موترسایکل ؛ پرزه فروشی سرعت / هوندا و زرنج ؛ ترمیم‌گاه رفیق / پنچری و مبلایل
+- driedfruit: میوه خشک بامیان / زردآلو، توت، چهارمغز ؛ خشکبار بابا / بادام، کشمش، پسته ؛ میوه خشک باغ / تحفه بامیان ؛ خسته و کشمش / عمده و پرچون
+- greens: میوه و سبزیجات تازه / از باغ تا دکان ؛ سبزی‌فروشی بهار / کچالو، پیاز، بادرنگ ؛ میوه‌فروشی انار / سیب، زردآلو، خربوزه ؛ ترکاری تازه / هر روز
+- cloth: بزازی نوبهار / تکه‌های زنانه و مردانه ؛ لباس فروشی گلستان / لباس آماده ؛ تکه فروشی رنگین / چادر، شال، تکه ؛ فروشگاه لباس سحر / زنانه و طفلانه
+- shoes: بوت فروشی قدم / بوت، چپلک، کلوش ؛ بوت فروشی راهرو / مردانه و زنانه ؛ کفش پامیر / بوت زمستانی ؛ بوت و چپلی / قیمت مناسب
+- barber: سلمانی دوستان / اصلاح سر و ریش ؛ آرایشگاه مردانه نو / خوش آمدید ؛ سلمانی آیینه / اصلاح سر ؛ سلمانی جوان / مردانه و پسرانه
+- books: کتاب‌فروشی دانش / کتاب، کتابچه، قلم ؛ قرطاسیه فروشی قلم / لوازم مکتب ؛ کتابخانه و قرطاسیه / کاپی و پرنت ؛ کتاب‌سرای بامیان / کتاب‌های درسی
+- solar: سولر و برق آفتابی / سولر، بتری، انورتر ؛ برق آفتاب / نصب سولر ؛ سولر کوه بابا / بتری و چراغ ؛ الکترونیک نور / تلویزیون، دیش، ریسیور
+- kebab: کبابی ذغال / کباب گوسفندی، چپلی ؛ رستوران بند امیر / قابلی، کباب، منتو ؛ آشپزخانه بامیان / غذای وطنی ؛ کبابی سیخ / کباب داغ
+- stoves: بخاری سازی فولاد / بخاری، نل، دیگدان ؛ حلبی سازی / بخاری و دودکش ؛ بخاری فروشی زمستان / چوبی و ذغالی ؛ آهنگری دره / داس، بیل، بخاری
+- flour: آرد و برنج فروشی / آرد، برنج، بوره ؛ گدام کچالو بامیان / خرید و فروش کچالو ؛ آرد فروشی خوشه / عمده و پرچون ؛ غله فروشی / گندم، جو، آرد
+- photo: عکاسی یادگار / عکس فوری ؛ عکاسی و کمپیوتر / کاپی، پرنت، عکس ؛ استدیو نگاه / عکس و ویدیو ؛ عکاسی چشم‌انداز / عکس تذکره و پاسپورت
+- tyres: تایر فروشی راه / تایر، تیوب، پنچری ؛ پنچری شبانه‌روزی / هوا و پنچری ؛ تایر و رینگ / خرید و فروش ؛ مبلایل فروشی / روغنیات و تایر
+- hotel: هوتل و رستورانت / اتاق پاک، غذای گرم ؛ مهمان‌خانه نیلوفر / اتاق برای سیاحین ؛ هوتل دره بامیان / خوش آمدید ؛ مسافرخانه آرام / اتاق و چای
+- jewel: زرگری نگین / طلا، نقره، لاجورد ؛ جواهر فروشی لاجورد / انگشتر و گردنبند ؛ زرگری مروارید / نقره دست‌ساز ؛ ساعت و جواهرات / فروش و ترمیم ساعت
+- other: پچگ ؛ پوسته پولیس ؛ بازار بامیان
+
+## Signs on named buildings
+
+Real places, name from the open map; the English is shown under it.
+
+- شفاخانه مهدی: MAHDI HOSPITAL
+- شفاخانه بامیان: BAMYAN HOSPITAL
+- پوهنتون بامیان: BAMYAN UNIVERSITY
+- لیسه نسوان مرکز بامیان: GIRLS' HIGH SCHOOL
+- مکتب بامیکا: BAMICA SCHOOL
+- لیسه نسوان سیدآباد: SAYED ABAD GIRLS' SCHOOL
+- مکتب آینده: AAYENDA SCHOOL
+- شاروالی بامیان: MUNICIPALITY
+- ریاست معارف: EDUCATION OFFICE
+- ریاست اطلاعات و فرهنگ: CULTURE OFFICE
+- مستوفیت بامیان: TAX OFFICE
+- مخابرات: COMMUNICATIONS
+- عزیزی بانک: AZIZI BANK
+- کابل بانک: KABUL BANK
+- افغان یونایتد بانک: AFGHAN UNITED BANK
+- هوتل نگین: NEGIN HOTEL
+- هوتل زهاک: ZUHAK HOTEL
+- هوتل نوربند قلعه: NOORBAND QALA HOTEL
+- هوتل بامیان: BAMYAN HOTEL
+- هوتل راه ابریشم: SILK ROAD HOTEL
+- هوتل رویال: ROYAL HOTEL
+- مهمان‌خانه هایلند: HIGHLAND GUEST HOUSE
+- مهمان‌خانه گرزندوی: GARZANDOI GUEST HOUSE
+- مهمان‌خانه کوه بابا: KOH-E-BABA GUEST HOUSE
+- مهمان‌خانه شهر: CITY GUEST HOUSE
+- رستورانت صفا: SAFA RESTAURANT
+- نانوایی فرهاد: FARHAD BAKERY
+- کتابخانه عامه: PUBLIC LIBRARY
+- رادیو بامیان: RADIO BAMYAN
+- اطفائیه: FIRE STATION
+- کلینیک صحی: HEALTH CLINIC
+- میدان هوایی بامیان: BAMYAN AIRPORT
+- تانک تیل: FUEL
+- زیارت میر سید علی یخسوز: SHRINE
+- پارک بامیان: PARK
+- نانوایی تنوری: BAKERY
+- خوراکه‌فروشی: GENERAL STORE
+- حلبی‌سازی: TINSMITH
+- چایخانه کاروان: TEA HOUSE
+- بولانی گرم: BOLANI
+- گدام و سرای تجارتی: TRADING YARD
+- میدان فوتبال: FOOTBALL
+- بازار سرپوشیده: COVERED MARKET
+
+## People in the street
+
+- سلام علیکم.: Peace be upon you.
+- سلام! چطور استین؟: Hello. How are you?
+- خوب استی؟ جور استی؟: Are you well? In good health?
+- مانده نباشی.: May you never be tired.
+- کجا موری؟: Where are you going?
+- غم نداری، بز بخر!: No worries? Then buy a goat!
+- زنده باشی.: May you live long.
+- خدا حافظ.: Go well. Goodbye.
+- سیل کو.: Have a look.
+- کچالوی بامیان!: Bamyan potatoes!
+- چای تازه دم!: Fresh tea!
+- مندخسو استم.: I am worn out.
+- بیرار، کمک کو.: Brother, give me a hand.
+- آو بیار.: Bring some water.
+- خوب استم، تشکر.: I am fine, thank you.
+- توخ کو!: Look!
+- قه ره؟: Really?
+- نامت چیه؟: What is your name?
+- سلام.: Hello.
+- نان گرم!: Hot bread!
+- مواظب باش!: Watch out for the sheep!
+- او بچه! موتر مرا کجا می‌بری؟: Hey! Where are you going with my car?
+- برادر، نان من از همین است! پس بیارش!: Brother, that is my bread! Bring it back!
+- شرم نداری؟ ایستاد شو!: Have you no shame? Stop!
+- به خدا، یک خط هم نیفتد!: By God, not a scratch on it!

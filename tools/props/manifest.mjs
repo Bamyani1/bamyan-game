@@ -20,5 +20,6 @@ for(const k of ['vehicles','animals','nature','props'])for(const f of fs.readdir
  if(o.size)e.size=o.size;const nd=R.listNodes().filter(x=>x.getMesh()).map(x=>x.getName());if(nd.length>1&&nd.length<14)e.nodes=nd;e.materials=R.listMaterials().map(m=>m.getName());if(o.note)e.note=o.note;M[k][n]=e;for(const s of o.src)cite(s,`${k}/${f}`);}
 for(const [n,t] of Object.entries(NOTE.textures)){const F=['col','nor','arm'].map(x=>`assets/textures/${n}_${x}.webp`);for(const f of F)if(!fs.existsSync(`${ROOT}/public/${f}`))console.log('MISSING',f);M.textures[n]={col:F[0],nor:F[1],arm:F[2],tile_m:t.tile_m,...(t.note?{note:t.note}:{})};for(const s of t.sources)cite(s,'textures/'+n);}
 for(const [n,h] of Object.entries(NOTE.hdri)){M.hdri[n]={path:`assets/hdri/${n}.hdr`,note:h.note};cite(h.src,`hdri/${n}.hdr`);}
+C.push(...(NOTE.own||[])); // made by our own scripts
 fs.writeFileSync(A+'/manifest_props.json',JSON.stringify(M,null,1));fs.writeFileSync(ROOT+'/docs/credits/props.json',JSON.stringify({note:'CC BY 4.0 entries must be credited in the game. Changes were made to every model.',sources:C},null,1));
 for(const k of ['vehicles','animals','nature','props','textures'])console.log(k,Object.keys(M[k]).length);console.log('sources',C.length);

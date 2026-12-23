@@ -3,19 +3,14 @@ import type { NpcModel, VehicleKind } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { Brain } from './ai';
 import { Car, type Ctx } from './car';
+import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
 const MIX: [VehicleKind, number][] = [['taxi', 0.26], ['corolla', 0.27], ['van', 0.12], ['motorbike', 0.15], ['zarang', 0.1], ['hilux', 0.06], ['truck', 0.04]];
 const pick = () => { let t = Math.random() * MIX.reduce((s, m) => s + m[1], 0); for (const [k, w] of MIX) if ((t -= w) <= 0) return k; return 'corolla' as VehicleKind; };
 const v = new THREE.Vector3(), f = new THREE.Frustum(), m = new THREE.Matrix4(), sp = new THREE.Sphere();
-interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; color: number; car: Car | null; taken: boolean }
 export class Traffic {
-  density = 1; spots: Spot[] = []; private t = 0; private started = false; removedStuck = 0;
-  constructor(private x: Ctx) { this.findSpots(); }
-  /** Parked cars along the bazaar and the other paved streets. */
-  private findSpots() {
-    const W = this.x.g.world; let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); W.j.roads.forEach((r) => { if (!r.paved || r.w < 7) return; let next = 10 + rnd() * 25, s = 0; for (let k = 3; k < r.p.length - 3; k += 3) { const dx = r.p[k] - r.p[k - 3], dz = r.p[k + 2] - r.p[k - 1], l = Math.hypot(dx, dz); s += l; if (s < next) continue; const px = r.p[k], pz = r.p[k + 2]; const bazaar = px > -60 && px < 1290 && pz > -310 && pz < -100; next = s + (bazaar ? 11 + rnd() * 38 : 70 + rnd() * 160); if (l < 0.5) continue; const side = r.oneway || rnd() < 0.5 ? 1 : -1; const tx = (dx / l) * side, tz = (dz / l) * side; const kind = (['corolla', 'taxi', 'corolla', 'van', 'hilux', 'motorbike', 'zarang', 'taxi'] as VehicleKind[])[(rnd() * 8) | 0], S = SPECS[kind]; const off = r.w / 2 + 0.25 + S.size[0] * 0.1; const x = px - tz * off, z = pz + tx * off; if (this.fits(x, z, Math.atan2(tx, tz), kind)) this.spots.push({ x, z, yaw: Math.atan2(tx, tz) + (rnd() - 0.5) * 0.09, kind, color: S.colors[(rnd() * S.colors.length) | 0], car: null, taken: false }); } });
-  }
-  private fits(x: number, z: number, yaw: number, kind: VehicleKind) { const W = this.x.g.world, S = SPECS[kind], s = Math.sin(yaw), c = Math.cos(yaw), w = S.size[0] / 2 + 0.25, l = S.size[2] / 2 + 0.4; if (!W.isClear(x, z, 3) || W.slopeAt(x, z) > 0.2 || W.wetAt(x, z) > 0.4) return false; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (this.x.roads.inBuilding(x + s * l * a + c * w * b, z + c * l * a - s * w * b)) return false; const own = W.nearestRoad(x, z, 12, 3); if (own && own.dist < own.road.w / 2 - 0.6) return false; return !this.spots.some((q) => Math.hypot(q.x - x, q.z - z) < (S.size[2] + SPECS[q.kind].size[2]) / 2 + 1); }
+  density = 1; rows: ParkedRows; private rowsOn = false; get shown() { return this.rowsOn || this.density > 0; } private t = 0; private started = false; removedStuck = 0;
+  constructor(private x: Ctx) { this.rows = new ParkedRows(x); }
   look() { const c = this.x.g.camera; c.updateMatrixWorld(); f.setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix, m.copy(c.matrixWorld).invert())); }
   inView(x: number, z: number, r = 4) { sp.center.set(x, this.x.g.world.heightAt(x, z) + 1, z); sp.radius = r; return f.intersectsSphere(sp); }
   /** Out of sight: behind the camera, far away, or behind a hill. */
@@ -31,13 +26,10 @@ export class Traffic {
     if ((this.t -= dt) > 0) return; this.t = 0.25; const x = this.x, p = x.me(), g = x.g; if (!Number.isFinite(p.x)) return; this.look(); const cars = x.list.filter((c) => c.traffic); const want = Math.round(18 * this.density);
     for (const c of cars) { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); c.seen = !this.hidden(c.position.x, c.position.z, d); if (d > 420 || ((d > 285 || cars.length > want + 2) && !c.seen && d > 60) || (!c.seen && d > 45 && (c.dead || c.brain?.done || !c.brain))) c.remove(); }
     if (this.density > 0) { let n = x.list.filter((c) => c.traffic).length; const bulk = !this.started || n < want * 0.4; for (let i = 0; i < (bulk ? want : 1) && n < want; i++) { const c = this.spawnRoad(pick(), this.started ? 85 : 30, 270, this.started); if (!c) break; c.traffic = true; n++; } if (n) this.started = true; }
-    // parked cars come and go with distance
-    for (const s of this.spots) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (s.car) { if (s.car.gone) { s.car = null; s.taken = true; } else if (!s.car.parked) { s.car = null; s.taken = true; } else if (d > 290) { s.car.remove(); s.car = null; } else if (d < 95 && !s.car.checked) { s.car.checked = true; if (this.overlaps(s.car)) { s.car.remove(); s.car = null; s.taken = true; } } } else if (s.taken) { if (d > 600) s.taken = false; } else if (d < 250 && this.density > 0 && (d > 70 || g.time < 2 || !this.inView(s.x, s.z)) && g.world.isClear(s.x, s.z, 3) && x.list.length < 60) { s.car = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.color }); s.car.parked = true; } }
+    if (this.density > 0 || this.rowsOn) { const c = x.player; this.rows.tick(p, c ? Math.abs(c.speed) : 0, !this.rowsOn); this.rowsOn = true; }
     // left behind by the player
     const old = x.list.filter((c) => !c.traffic && !c.parked && !c.story && !c.police && !c.driver && c.touched > -1e8).sort((a, b) => a.touched - b.touched); old.forEach((c, i) => { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); if (d > 500 || (old.length - i > 4 && d > 120) || (c.dead && d > 150)) c.remove(); });
   }
-  /** True if the parked car stands in a wall or stall that another module placed there. */
-  overlaps(c: Car) { const M = c.model, b = c.root.localToWorld(v.set(0, (c.spec.clear + M.box.max.y) / 2 + 0.12, 0)); const q = c.root.quaternion; const h = this.x.g.physics.world.intersectionWithShape(b, q, new RAPIER.Cuboid(M.hw * 0.9, (M.box.max.y - c.spec.clear) / 2 - 0.1, M.hl * 0.95), undefined, groups(0xffff, G.STATIC | G.PROP)); return !!h; }
 }
 const tmp = { x: 0, z: 0, i: 0, k: 0 };
 /** Wanted level, police pickups and arrest. */

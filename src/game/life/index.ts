@@ -1,0 +1,102 @@
+import * as THREE from 'three';
+import type { Game, V3 } from '../../core/types';
+import type { Hero } from '../../actors/player';
+import type { Rig } from '../../actors/rig';
+import { shared } from '../../actors/shared';
+import type { Hud } from '../../ui/index';
+import { RAPIER, SOLID, groups } from '../../core/physics';
+import type { Save } from '../free';
+import type { Day } from '../../actors/day';
+import type { Spot } from '../kit';
+import type { Act } from './act';
+import { Hands, V, clamp, ease, palmAt } from './hands';
+import { GOODS } from './goods';
+import { item, mesh, naanGeo, naanMat } from './things';
+import { BolaniStall, FruitCart, Tea } from './food';
+import { Bakery } from './bakery';
+import { Football } from './football';
+import { Gate, Hoe, Reap } from './farm';
+import { Donkey } from './donkey';
+import { KiteFly } from './kite';
+import { Minivan, Porter } from './porter';
+import { Bed, Herd, Listen, Sit } from './quiet';
+import { Views } from './views';
+const NEAR = 105, FAR = 130;
+interface Meal { id: string; o: THREE.Object3D; bit: THREE.Object3D | null; t: number; n: number; of: number; lift?: number; bitten?: boolean }
+/** Things to do between missions: which exist, which one is being done, the bag, energy and friends. */
+export class Life {
+  on = false; cur: Act | null = null; acts: Act[] = []; hands = new Hands(); private meal: Meal | null = null; private from: { x: number; y: number; z: number; yaw: number; t: number } | null = null; private t = 0; private low = false; private off: boolean; private sit!: Sit; views: Views | null = null;
+  constructor(public g: Game, public save: Save, public store: () => void) { this.off = g.q.get('life') === '0'; }
+  get hero() { return this.g.player as unknown as Hero; } get ui() { return this.g.ui as unknown as Hud; }
+  get bag() { return (this.save.bag ??= {}); } get log() { return (this.save.log ??= {}); } get friends() { return (this.save.friends ??= {}); } get energy() { return this.save.energy ?? 80; }
+  /** Taxi work and other jobs of free roam come first. */ blocked = () => false;
+  init() {
+    if (this.off) return; const g = this.g; this.acts = [new FruitCart(this), new BolaniStall(this), new Tea(this), new Bakery(this), new Football(this), new Hoe(this), new Gate(this), new Reap(this), new Donkey(this), new KiteFly(this), new Porter(this), new Minivan(this), new Bed(this, { id: 'home', title: 'Sleep at home', dari: 'خانه', icon: 'seat', note: 'Rest an hour or sleep until morning.' }, 'home', [60, -232], 0), new Bed(this, { id: 'guest', title: 'The guest room', dari: 'مهمان‌خانه', icon: 'seat', note: 'A mattress and a quiet night for 100 afghani.' }, 'house_guest_seat', [260, -189], 100), new Listen(this), new Herd(this)]; this.sit = new Sit(this); this.views = new Views(this);
+    for (const a of this.acts) g.interact.add({ id: 'life-' + a.info.id, pos: () => a.w(0, 0, 0, _i), r: a.r, get label() { return a.label(); }, priority: 2, enabled: () => this.on && !!a.root && !this.cur && !this.meal && !g.player.vehicle && !this.blocked() && a.can(), run: () => this.start(a) } as never);
+    // While an activity runs, E belongs to it: no car door, no other prompt. F still gets into a car.
+    g.interact.add({ id: 'life-busy', pos: () => { const p = g.player.position, y = g.player.yaw; return _i.set(p.x + Math.sin(y), p.y + 1, p.z + Math.cos(y)); }, r: 3, label: '', priority: 9, enabled: () => !!this.cur, run: () => {} });
+    g.on('player:damage', () => this.stop()); g.on('player:dead', () => this.stop()); g.on('vehicle:enter', () => this.stop());
+  }
+  enter() { if (this.off) return; this.on = true; for (const a of this.acts) a.spot ??= a.find(); const d = this.day; d.start((this.save.faces ??= {})); d.changed = this.store; d.quiet = () => !!this.cur || !!this.meal || this.blocked(); d.gift = () => { this.put('naan'); this.g.ui.toast('A gift', 'Fresh naan, in your bag.'); }; }
+  private get day() { return (this.g.npcs as unknown as { ambient: { day: Day } }).ambient.day; }
+  leave() { if (!this.off) this.day.end(); this.stop(); this.endMeal(); this.on = false; for (const a of this.acts) if (a.root) a.hide(); }
+  /** Places for the map and the journal. */
+  get list() { return this.acts.filter((a) => a.spot).map((a) => ({ ...a.info, x: a.spot.x, z: a.spot.z, open: a.can(), n: this.log[a.info.id]?.n ?? 0, best: this.log[a.info.id]?.best })).concat((this.views?.list ?? []) as never[]); }
+
+  start(a: Act) {
+    if (this.cur || !this.on || !a.root) return; const P = this.hero, p = P.position; this.endMeal(); this.cur = a; shared.engaged = true; P.peaceful = true; this.from = null; if (a.locks) { P.setControl(false); this.from = { x: p.x, y: p.y, z: p.z, yaw: P.yaw, t: 0 }; } a.begin();
+  }
+  stop() {
+    const a = this.cur; if (!a) return; const P = this.hero; this.cur = null; shared.engaged = false; P.peaceful = false; this.from = null; try { a.end(); } catch (e) { console.warn('activity', e); } this.ui.panel(null); if (P.camera.mode === 'cinematic') P.camera.release(); void P.play(null); if (a.locks) P.setControl(true); this.store();
+  }
+  /** Glides the camera to a fixed view and keeps it there until the activity ends or asks for another. */
+  view(from: V3, look: V3, fov = 46, dur = 1) { const c = this.g.camera, d = c.getWorldDirection(new THREE.Vector3()).multiplyScalar(from.distanceTo(look)).add(c.position); const a = (v: V3): [number, number, number] => [v.x, v.y, v.z]; void this.g.player.camera.cinematic([{ from: a(c.position), to: a(from), look: a(d), lookTo: a(look), fov: c.fov, fovTo: fov, dur, ease: 'inout' }], { hold: true }); }
+  pay(n: number, why?: string) { if (n <= 0) return; this.save.money += Math.round(n); this.store(); this.g.audio.play('ui_pay'); if (why) this.g.ui.toast(`${Math.round(n)} afghani`, why); }
+  spend(n: number) { if (this.save.money < n) return false; this.save.money -= n; this.store(); return true; }
+  put(id: string, n = 1) { this.bag[id] = Math.max(0, (this.bag[id] ?? 0) + n); if (!this.bag[id]) delete this.bag[id]; this.store(); }
+  rest(n: number) { this.save.energy = clamp(this.energy + n, 0, 100); }
+  friend(name: string, n = 1) { this.friends[name] = Math.max(-3, Math.min(10, (this.friends[name] ?? 0) + n)); this.store(); }
+  done(id: string, best?: number) { const l = (this.log[id] ??= { n: 0 }); l.n++; if (best !== undefined) l.best = Math.max(l.best ?? 0, best); this.store(); }
+
+  /** Eats or drinks something from the bag, standing or walking. */
+  eat(id: string) {
+    const q = GOODS[id]; if (!q?.food || !this.bag[id] || this.meal || this.g.player.vehicle || this.cur || this.g.player.state !== 'foot') return false; this.put(id, -1); const o = item(id); this.g.scene.add(o); this.g.engine.adopt(o); let bit: THREE.Object3D | null = null; if (q.shape === 'naan') { bit = mesh(naanGeo(), naanMat()); bit.scale.set(0.24, 0.8, 0.13); bit.visible = false; this.g.scene.add(bit); this.g.engine.adopt(bit); } this.meal = { id, o, bit, t: 0, n: 0, of: q.shape === 'fruit' ? 3 : q.drink ? 3 : 5 }; shared.engaged = true; this.hero.peaceful = true; return true;
+  }
+  get eating() { return this.meal?.id ?? null; }
+  private endMeal() { const m = this.meal; if (!m) return; m.o.removeFromParent(); m.bit?.removeFromParent(); this.meal = null; if (!this.cur) { shared.engaged = false; this.hero.peaceful = false; } this.store(); }
+  private poseMeal(r: Rig, dt: number) {
+    const m = this.meal!, q = GOODS[m.id], T = 1.7, h = this.hands; m.t += dt; const u = m.t / T, k = ease(u < 0.4 ? u / 0.4 : u < 0.62 ? 1 : 1 - (u - 0.62) / 0.38); const head = r.local('Head', _a); const mouth = _b.set(head.x - 0.035, head.y - 0.01, head.z + (q.drink ? 0.15 : 0.17));
+    if (q.shape === 'naan') { h.body(0, V(0.13, 1.1, 0.27), { f: V(-0.6, 0.1, 0.8), n: V(0, 1, 0), grip: 0.25 }); const tear = V(0.02, 1.13, 0.33); h.body(1, tear.lerp(mouth, k), { f: V(0.6, 0.45 * k, 0.5 - k), n: V(0, -1 + k * 0.7, -k), grip: 0.55 }); m.bit!.visible = u > 0.1 && u < 0.55; }
+    else h.body(1, V(-0.17, 1.1, 0.27).lerp(mouth, k), q.drink ? { f: V(0.75, 0, 0.55 - k * 0.3), n: V(0.55, 0, -0.75), grip: 0.55 } : { f: V(0.7, 0.35, 0.3 - k * 0.6), n: V(0.1, 0.55, -0.85), grip: q.shape === 'fruit' ? 0.6 : 0.3 });
+    m.lift = k; if (u >= 0.5 && !m.bitten) { m.bitten = true; m.n++; this.rest(q.food! / m.of); this.g.audio.play(q.drink ? 'sip' : 'bite', { pos: this.g.player.position }); if (q.drink) { /* the level is not shown */ } else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62); }
+    if (u >= 1) { m.t = 0; m.bitten = false; if (m.n >= m.of) { const id = m.id; this.endMeal(); this.g.ui.toast(GOODS[id].name, this.energy > 95 ? 'Full of energy.' : `Energy ${Math.round(this.energy)} of 100`); } }
+  }
+  private placeMeal(r: Rig) {
+    const m = this.meal; if (!m) return; const q = GOODS[m.id], yaw = this.hero.yaw; if (q.shape === 'naan') { m.o.position.copy(palmAt(r, 0, _a)); m.o.rotation.set(0, yaw + 0.35, 0); m.o.position.y += 0.012; m.bit!.position.copy(palmAt(r, 1, _a)); m.bit!.rotation.set(0.6, yaw, 0); return; }
+    m.o.position.copy(palmAt(r, 1, _a)); _q.setFromAxisAngle(_u, yaw); if (q.drink) m.o.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(_x, -(m.lift ?? 0) * 0.75)); else if (q.shape === 'bolani') { m.o.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(0.5, Math.PI, 0))); m.o.position.y += 0.02; } else { m.o.quaternion.copy(_q); m.o.position.y += 0.02; }
+  }
+
+  update(dt: number) {
+    if (!this.on) return; const g = this.g, P = this.hero, p = P.position; if (P.pose !== this.hook) { P.pose = this.hook; P.posed = this.after; }
+    this.save.energy = clamp(this.energy - dt * 0.045 * (P.stamina < 90 ? 1.8 : 1), 0, 100); const cap = 45 + this.energy * 0.9; if (P.stamina > cap) P.stamina = cap; if (this.energy < 20 !== this.low) { this.low = this.energy < 20; if (this.low) g.ui.toast('Tired and hungry', 'Eat, drink tea or rest. B opens your bag.'); }
+    if ((this.t -= dt) <= 0) { this.t = 0.4; for (const a of this.acts) { const d = Math.hypot(a.spot.x - p.x, a.spot.z - p.z), h = a.info.hours, t = g.sky.time, open = !h || (t > h[0] - 0.6 && t < h[1] + 0.6); if (a.root && !open && d > 30 && a !== this.cur && !a.keep(p)) { a.hide(); continue; } if (!a.root && d < NEAR && open) { a.spot = a.find(); a.show(); } else if (a.root && d > FAR && a !== this.cur && !a.keep(p)) a.hide(); a.detail(d); } if (!this.off) this.day.others = this.acts.reduce((n, a) => n + a.people.length, 0); }
+    for (const a of this.acts) if (a.root && a !== this.cur) a.idle(dt, Math.hypot(a.spot.x - p.x, a.spot.z - p.z)); if (!this.cur && !this.meal && !this.blocked() && !g.player.vehicle && P.state === 'foot' && !g.ui.blocking && P.camera.mode === 'follow' && g.input.pressed('KeyZ') && Math.hypot(P.velocity.x, P.velocity.z) < 1 && g.world.slopeAt(p.x, p.z) < 0.3) { this.sit.spot = this.sit.find(); this.start(this.sit); } const c = this.cur; if (!c) return;
+    if (this.from) { const f = this.from, s = c.stand; f.t = Math.min(1, f.t + dt / 0.5); const k = ease(f.t); let dy = s.yaw - f.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.place(f.x + (s.x - f.x) * k, f.y + (s.y - f.y) * k, f.z + (s.z - f.z) * k, f.yaw + dy * k); if (f.t >= 1) this.from = null; } else if (c.locks && c.at) { const q = c.w(c.at.x, 0, c.at.z, _i), e = 1 - Math.exp(-6 * dt), yaw = c.spot.yaw + c.at.yaw - P.yaw; P.place(p.x + (q.x - p.x) * e, c.spot.y, p.z + (q.z - p.z) * e, P.yaw + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * e); }
+    if (g.input.pressed('KeyX') && !g.ui.blocking) { this.stop(); return; } c.tick(dt);
+  }
+  private hook = (r: Rig, dt: number) => { if (this.cur) this.cur.pose(r, this.hands, dt); else if (this.meal) this.poseMeal(r, dt); this.hands.apply(r, dt); };
+  private after = (r: Rig) => { if (this.cur) this.cur.posed(r); else this.placeMeal(r); };
+
+  private near: { p: number[] }[] = []; private taken: Spot[] = [];
+  /** Uses the town's anchor when there is one, else a clear place beside the street. The player stands at the spot and faces the stall. */
+  stand(name: string, x: number, z: number): Spot {
+    const g = this.g, w = g.world, a = w.anchors.get(name); if (a) return a; const old = this.taken.find((s) => (s as { n?: string }).n === name); if (old) return old; this.near = w.buildings.filter((b) => Math.hypot(b.p[0] - x, b.p[1] - z) < 110); const rd = w.nearestRoad(x, z, 120, 6); if (!rd) return { x, z, y: w.heightAt(x, z), yaw: 0 }; const p = rd.road.p; let best: Spot | null = null, bs = 1e9;
+    for (let k = 3; k < p.length - 3; k += 3) { const d = Math.hypot(p[k] - x, p[k + 2] - z); if (d > 90) continue; let dx = p[k + 3] - p[k - 3], dz = p[k + 5] - p[k - 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; for (const s of [1, -1]) for (const o of [0.7, 1.4, 2.2]) { const nx = -dz * s, nz = dx * s, e = rd.road.w / 2 + o, X = p[k] + nx * e, Z = p[k + 2] + nz * e; const sc = d + o * 4; if (sc >= bs || this.taken.some((t) => Math.hypot(t.x - X, t.z - Z) < 9) || !this.free(X, Z, nx, nz)) continue; bs = sc; best = { x: X, z: Z, y: w.heightAt(X, Z), yaw: Math.atan2(nx, nz) }; } }
+    const r = best ?? { x, z, y: w.heightAt(x, z), yaw: 0 }; (r as { n?: string }).n = name; this.taken.push(r); g.vehicles.keepClear?.(r.x, r.z, ({ donkey_drop: 7, donkey_home: 6, bakery_oven: 8 } as Record<string, number>)[name] ?? 5.5); return r;
+  }
+  private free(x: number, z: number, nx: number, nz: number) {
+    const w = this.g.world, y = w.heightAt(x, z); for (const a of [-1.5, -0.7, 0, 0.7, 1.5]) for (const b of [-0.3, 0.6, 1.4, 2.4]) { const X = x + nz * a + nx * b, Z = z - nx * a + nz * b; if (w.wetAt(X, Z) > 0.2 || Math.abs(w.heightAt(X, Z) - y) > 0.3) return false; for (const q of this.near) { const p = q.p; let inn = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > Z !== p[j + 1] > Z && X < ((p[j] - p[i]) * (Z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) inn = !inn; if (inn) return false; } if (b > 1.5) { const r = w.nearestRoad(X, Z, 12); if (r && r.dist < r.road.w / 2) return false; } }
+    const h = Math.atan2(nx, nz) / 2; return !this.g.physics.world.intersectionWithShape({ x: x + nx * 1.1, y: y + 1.1, z: z + nz * 1.1 }, { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) }, new RAPIER.Cuboid(1.3, 0.75, 1.1), undefined, groups(0xffff, SOLID & ~1));
+  }
+}
+const _i = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _u = V(0, 1, 0), _x = V(1, 0, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();

@@ -72,6 +72,8 @@ def cloth(kind, col=(200, 200, 200), n=1024):
         for p in (.06, .10, .90, .94): stripe |= abs(y - p) < .012
         m = (hound | stripe)[..., None]; m = np.asarray(Image.fromarray((m[..., 0] * 255).astype('u1')).filter(ImageFilter.GaussianBlur(1.0)), float)[..., None] / 255; c = np.array(a) * (1 - m) + np.array(b) * m
     elif kind == 'wool': c = np.array((150, 126, 98)) * (.86 + .3 * f[..., None]); st = np.exp(-((abs(y - .5) - .43) / .02) ** 2)[..., None]; c = c * (1 - .55 * st)
+    elif kind == 'patu':      # undyed wool; dark bands only near the two hems
+        c = np.array(col) * (.80 + .30 * f[..., None]) * (.94 + .12 * noise(n, 7, 11)[..., None]); e = np.minimum(y, 1 - y); st = sum(np.exp(-((e - q) / w) ** 2) for q, w in ((.055, .006), (.075, .003), (.012, .010)))[..., None]; c = c * (1 - .5 * np.clip(st, 0, 1))
     elif kind == 'cream': c = np.array((214, 204, 182)) * (.90 + .18 * f[..., None]); st = np.exp(-((abs(y - .5) - .43) / .012) ** 2)[..., None]; c = c * (1 - .45 * st)
     elif kind == 'black': c = np.array((46, 44, 46)) * (.8 + .4 * f[..., None])
     else: c = np.array(col) * (.88 + .22 * f[..., None])
@@ -171,7 +173,7 @@ def build(name):
         if name == 'hero': R = R * 1.5
         save(np.dstack([np.clip(R, 0, 255), al]), f'{out}/opacity_c.png', 1024 if name == 'hero' else 512)
     # accessories
-    for key, kind, col in (('cowl', c.get('cowl'), None), ('shawl', c.get('shawl'), None), ('mask', c.get('mask'), None), ('hat', c.get('hat') if c.get('hat') in ('turban', 'pakol', 'woolcap') else None, c.get('hat_col'))):
+    for key, kind, col in (('cowl', c.get('cowl'), None), ('shawl', c.get('shawl'), c.get('shawl_col')), ('mask', c.get('mask'), None), ('hat', c.get('hat') if c.get('hat') in ('turban', 'pakol', 'woolcap') else None, c.get('hat_col'))):
         if kind == 'turban':
             n = 1024; y, x = np.mgrid[0:n, 0:n] / n; v = np.clip(((1 - y) * 15 - 1) / 14, 0, 1) if False else np.clip((y * 15 - 1) / 14, 0, 1); ph = fm.turban_phase(2 * np.pi * x, v) % 1; r = 1 - abs(ph * 2 - 1) ** 2.2; k = np.asarray(Image.fromarray((noise(n, 6, 9) * 255).astype('u1')).resize((n * 5, n), Image.BICUBIC).crop((0, 0, n, n)), float) / 255
             fine = np.sin(2 * np.pi * (ph * 5 + 2.2 * k)); cc = np.array(col, float) * (.34 + .58 * r ** .6 + .05 * fine + .12 * (k - .5))[..., None]; hh = r * 9 + fine * 2.2; s = 512; f = lambda a: np.flipud(a); save(cc, f'{out}/hat_c.png', s); save(h2n(hh, 1.0), f'{out}/hat_n.png', s); continue

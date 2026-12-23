@@ -30,6 +30,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-heat i.on{background:${C.madder}}
 /* objective */
 .b-obj{position:absolute;left:2rem;top:1.8rem;max-width:25rem;padding-left:1.15rem;text-shadow:var(--sh)}.b-obj::before{content:'';position:absolute;inset:-2rem -4rem -1.4rem -3rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.4),rgba(18,12,6,.22) 55%,rgba(18,12,6,0))}
+#ui.busy .b-obj{visibility:hidden}
 .b-obj canvas{position:absolute;left:0;top:.25rem;width:.55rem;height:calc(100% - .4rem)}
 .b-obj b{display:block;font:500 1.32rem/1.25 Kufi}
 .b-obj span{display:block;font-size:1.1rem;margin-top:.15rem}

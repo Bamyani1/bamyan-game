@@ -3,18 +3,20 @@ import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import type { Geo } from './mb';
-import { CS, HALF, NC, type Ramp } from './layout';
+import { CS, HALF, NC, Town, type Ramp } from './layout';
 import { arrayTex, nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
+import { airfield, nets } from './airfield';
 import { Parked } from './parked';
 import { Props, readItems, type Item } from './props';
 import { signAtlas } from './signs';
-const SPAN = [1, 4, 16], NEAR = 92, DROP0 = 215, MID = 640, DROP1 = 900;
+const SPAN = [1, 4, 16], NEAR = 40, DROP0 = 170, MID = 640, DROP1 = 900;
 interface Slot { lod: number; cx: number; cz: number; state: 0 | 1 | 2; mesh: THREE.Mesh | null; parked: number[]; items: Item[] }
-interface LayoutMsg { t: 'layout'; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
+interface LayoutMsg { t: 'layout'; flues: number[]; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; rooms: Float32Array; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
 export function create(g: Game): System {
   const w = g.world, root = new THREE.Group(); root.name = 'town'; g.scene.add(root);
   // kept free of trees and parked cars; the story places are fixed in layout.ts
   for (const c of [[-642, -569.5, 15], [-647, -583, 4], [-37, -194, 12], [421, -266, 13], [421, -257, 7], [752, -276, 9], [256, -243, 11], [612, 518, 11], [618, 516, 6]] as [number, number, number][]) w.clear.push(c);
+  const early = new Town({ h: w.h, res: w.res, half: w.half, cell: w.cell, j: { roads: w.j.roads, rivers: w.j.rivers, bridges: w.j.bridges }, buildings: [], field: new Uint8Array(0), cliff: [] }); w.clear.push(...early.clearings());
   const W = new Worker(new URL('./town.worker.ts', import.meta.url), { type: 'module' }), X = new Worker(new URL('./textures.worker.ts', import.meta.url), { type: 'module' });
   const roads = w.j.roads.filter((r) => r.name === 'خیابان بازار'); for (const r of roads) for (let k = 0; k < r.p.length - 3; k += 6) { const dx = r.p[k + 3] - r.p[k], dz = r.p[k + 5] - r.p[k + 2], l = Math.hypot(dx, dz) || 1; for (const s of [-1, 1]) { const o = s * (dx > 0 ? 1 : -1) > 0 ? 12.5 : 16; w.clear.push([r.p[k] - (dz / l) * s * o, r.p[k + 2] + (dx / l) * s * o, 7.5]); } }
   const field = new Uint8Array(w.res * w.res); for (let i = 0; i < field.length; i++) field[i] = w.splatA.data[i * 4];
@@ -29,7 +31,7 @@ export function create(g: Game): System {
   const drop = (s: Slot) => { if (s.mesh) { root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; } if (s.parked.length) parkedDirty = true; s.parked = []; s.items = []; s.state = 0; };
   let acc = 1; const cam = g.camera.position;
   const plan = (max: number) => { const x = cam.x, z = cam.z, hy = Math.max(0, cam.y - w.heightAt(x, z) - 40); let ch = false; const want: { s: Slot; p: number }[] = [];
-    for (const s of slots[0].values()) { const d = Math.hypot(dist(s, x, z), hy); if (s.state === 0 && d < NEAR) want.push({ s, p: d }); else if (s.state === 2) { if (d > DROP0) { drop(s); ch = true; } else { const v = d < NEAR + 22; if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } }
+    for (const s of slots[0].values()) { const d = Math.hypot(dist(s, x, z), hy); if (s.state === 0 && d < NEAR) want.push({ s, p: d }); else if (s.state === 2) { if (d > DROP0) { drop(s); ch = true; } else { const v = d < NEAR + 4; if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } }
     for (const s of slots[1].values()) { const d = dist(s, x, z); if (s.state === 0 && d < MID) want.push({ s, p: d * 0.4 + 15 }); else if (s.state === 2) { if (d > DROP1) { drop(s); ch = true; } else { const v = d < MID + 40; if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } }
     if (ch) refresh(); want.sort((a, b) => a.p - b.p); const out: Promise<void>[] = []; for (const q of want) { if (busy >= max) break; out.push(request(q.s)); } return out; };
   const flush = () => { const f = ready.shift(); if (f) { const t = performance.now(); f(); stats.maxAdd = Math.max(stats.maxAdd, performance.now() - t); } };
@@ -37,7 +39,7 @@ export function create(g: Game): System {
   return {
     name: 'town',
     async init() {
-      const [lay, tx] = await Promise.all([layout, tex]); L = lay; stats.tex = tx.ms; const mt = new THREE.DataTexture(mask, NC, NC, THREE.RedFormat); mt.minFilter = mt.magFilter = THREE.NearestFilter; mt.needsUpdate = true; T = { col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: signAtlas(), mask: mt }; mats = [0, 1, 2].map((l) => townMaterial(T, l)); deps = [0, 1, 2].map((l) => townDepth(T, l)); mats.forEach((m) => g.engine.adoptMaterial(m));
+      const [lay, tx] = await Promise.all([layout, tex]); L = lay; w.flues.set(-1, lay.flues); stats.tex = tx.ms; const mt = new THREE.DataTexture(mask, NC, NC, THREE.RedFormat); mt.minFilter = mt.magFilter = THREE.NearestFilter; mt.needsUpdate = true; T = { col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: signAtlas(), mask: mt }; mats = [0, 1, 2].map((l) => townMaterial(T, l)); deps = [0, 1, 2].map((l) => townDepth(T, l)); mats.forEach((m) => g.engine.adoptMaterial(m));
       W.onmessage = (e) => { const d = e.data; if (d.t === 'cell') { const f = pending.get(d.key); pending.delete(d.key); f?.(d); } };
       for (let l = 0; l < 3; l++) for (let k = 0; k < NC; k += SPAN[l]) for (let i = 0; i < NC; i += SPAN[l]) { let any = false; for (let a = 0; a < SPAN[l] && !any; a++) for (let b = 0; b < SPAN[l]; b++) if (L.occ[(k + a) * NC + i + b]) { any = true; break; } if (any) slots[l].set(k * NC + i, { lod: l, cx: i, cz: k, state: 0, mesh: null, parked: [], items: [] }); }
       // colliders and floors
@@ -53,20 +55,24 @@ export function create(g: Game): System {
       // wires by 512 m chunk
       wires = new THREE.Group(); wireMat = wireMaterial(); g.engine.adoptMaterial(wireMat); const wc = new Map<number, number[]>(); for (let i = 0; i < L.wires.length; i += 7) { const k = Math.floor((L.wires[i] + HALF) / 512) * 16 + Math.floor((L.wires[i + 2] + HALF) / 512); let q = wc.get(k); if (!q) wc.set(k, (q = [])); q.push(...L.wires.subarray(i, i + 7)); } for (const q of wc.values()) { const m = new THREE.Mesh(wireMesh(q), wireMat); m.renderOrder = 2; m.matrixAutoUpdate = false; wires.add(m); } root.add(wires);
       pts = nightPoints(L.night); pts.renderOrder = 3; g.engine.adoptMaterial(pts.material as THREE.Material); root.add(pts); for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffc68a, 0, i < 4 ? 13 : 40, i < 4 ? 1.7 : 1.5); l.position.set(0, -500, 0); lights.push(l); lightAt.push(-1); root.add(l); }
+      nets(g, early.sites, root); const strip = airfield(g, early.sites, root).catch((e) => console.warn('airfield', e));
       const park = (async () => { for (const [i, f] of ['vehicles/zarang.glb', 'vehicles/motorbike.glb'].entries()) { const s = await g.assets.model(f); if (s?.scene) parkedKinds[i] = new Parked(s.scene, root, i ? 0.045 : 0.085, (m) => g.engine.adoptMaterial(m)); } parkedDirty = true; })().catch((e) => console.warn('parked vehicles', e));
       // far town first, then the cells around the start
-      const far = [...slots[2].values()].map((s) => request(s)); const near = plan(40); const all = Promise.all([...far, ...near]); let done = false; void all.then(() => (done = true)); while (!done) { while (ready.length) flush(); await new Promise((r) => setTimeout(r, 4)); } const goods = props.load(g, root).catch((e) => console.warn('town props', e)); await Promise.race([Promise.all([park, goods]), new Promise((r) => setTimeout(r, 1500))]);
+      const far = [...slots[2].values()].map((s) => request(s)); const near = plan(40); const all = Promise.all([...far, ...near]); let done = false; void all.then(() => (done = true)); while (!done) { while (ready.length) flush(); await new Promise((r) => setTimeout(r, 4)); } const goods = props.load(g, root).catch((e) => console.warn('town props', e)); await Promise.race([Promise.all([park, goods, strip]), new Promise((r) => setTimeout(r, 1500))]);
       (root.userData as Record<string, unknown>).stats = { ...L.stats, ...stats, textures: tx.got }; if (g.q.has('qa')) console.info('init town detail ' + JSON.stringify(root.userData.stats));
     },
     update(dt) {
       if (!T) return; acc += dt; flush(); if (acc > 0.15) { acc = 0; plan(3); }
       parkT += dt; if (parkedDirty) { parkedDirty = false; parkT = 1; parkedKinds.forEach((k, i) => { k.spots = []; for (const s of slots[0].values()) for (let q = 0; q < s.parked.length; q += 6) if (s.parked[q] === i) k.spots.push({ x: s.parked[q + 1], y: s.parked[q + 2], z: s.parked[q + 3], yaw: s.parked[q + 4] }); }); } if (parkT > 0.25) { parkT = 0; for (const k of parkedKinds) k?.update(cam.x, cam.z); }
       propT += dt; if (propT > 0.2) { propT = 0; const near: Item[] = []; for (const s of slots[0].values()) if (s.items.length && dist(s, cam.x, cam.z) < 60) near.push(...s.items); props.update(near, cam.x, cam.y, cam.z); }
+      if (acc === 0) for (const m of wires.children) { const b = (m as THREE.Mesh).geometry.boundingBox!; m.visible = b.distanceToPoint(cam) < 425; } // the shader has faded them out by then
       const px = wireMat.userData.px as { value: number } | undefined; if (px) px.value = (2 * Math.tan((g.camera.fov * Math.PI) / 360)) / Math.max(1, g.engine.renderer.domElement.height);
       // real lights at the nearest lamps, only after dusk
       // 0-3: shop lamps around the player, 4-7: street lamps, biased along the view so the road ahead can be read
       const nt = g.engine.uniforms.gNight.value; pts.visible = nt > 0.05; if (nt > 0.05) { lt += dt; if (lt > 0.4) { lt = 0; const f = typeof g.player?.position?.x === 'number' ? g.player.position : cam; g.camera.getWorldDirection(_d); assign(L.lamps, 0, f.x, f.z, 45); assign(L.street, 4, f.x + _d.x * 32, f.z + _d.z * 32, 95); } }
-      for (let k = 0; k < 8; k++) { const want = lightAt[k] >= 0 && nt > 0.05 ? (k < 4 ? 20 : 95) * nt : 0; lights[k].intensity += (want - lights[k].intensity) * Math.min(1, dt * 3); }
+      // inside a walk-in room its lamps burn by day too
+      const f = cam; let room = 0; if (nt <= 0.05) for (let i = 0; i < L.rooms.length && room < 2; i += 3) if (Math.abs(L.rooms[i] - f.x) < 7 && Math.abs(L.rooms[i + 2] - f.z) < 7 && Math.abs(L.rooms[i + 1] - f.y) < 4) { const l = lights[room]; lightAt[room++] = -1; l.position.set(L.rooms[i], L.rooms[i + 1] - 0.25, L.rooms[i + 2]); l.intensity += (9 - l.intensity) * Math.min(1, dt * 3); }
+      for (let k = room; k < 8; k++) { const want = lightAt[k] >= 0 && nt > 0.05 ? (k < 4 ? 20 : 95) * nt : 0; lights[k].intensity += (want - lights[k].intensity) * Math.min(1, dt * 3); }
     },
   };
 }

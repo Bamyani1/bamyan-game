@@ -1,0 +1,773 @@
+{
+ "version": 2,
+ "units": "metres",
+ "up": "+y",
+ "pivot": "centre of the trunk at ground level (0, 0, 0)",
+ "meshes": "trees.glb",
+ "distances": {
+  "near": [
+   0,
+   30
+  ],
+  "mid": [
+   30,
+   85
+  ],
+  "far": [
+   85,
+   900
+  ],
+  "group": [
+   900,
+   6000
+  ],
+  "crossfade": 0.12
+ },
+ "shadowDistances": {
+  "shade": [
+   0,
+   85
+  ],
+  "far": [
+   85,
+   380
+  ]
+ },
+ "drawnPerTree": "near, mid and far: once, and only when in view (near, mid). shade: shadow maps only, 3 times",
+ "views": {
+  "around": 12,
+  "elevationsDegrees": [
+   0,
+   18,
+   45
+  ]
+ },
+ "kinds": {
+  "poplar": [
+   {
+    "name": "poplar_a",
+    "near": "poplar_a_near",
+    "mid": "poplar_a_mid",
+    "shade": "poplar_a_shade",
+    "atlas": "poplar",
+    "index": 0,
+    "height": 16.488,
+    "radius": 3.002,
+    "triangles": {
+     "near": 11136,
+     "mid": 2470,
+     "far": 2,
+     "shadow_to_85m": 266,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "poplar_b",
+    "near": "poplar_b_near",
+    "mid": "poplar_b_mid",
+    "shade": "poplar_b_shade",
+    "atlas": "poplar",
+    "index": 1,
+    "height": 15.453,
+    "radius": 3.047,
+    "triangles": {
+     "near": 11072,
+     "mid": 2470,
+     "far": 2,
+     "shadow_to_85m": 266,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "poplar_c",
+    "near": "poplar_c_near",
+    "mid": "poplar_c_mid",
+    "shade": "poplar_c_shade",
+    "atlas": "poplar",
+    "index": 2,
+    "height": 18.317,
+    "radius": 2.988,
+    "triangles": {
+     "near": 11144,
+     "mid": 2470,
+     "far": 2,
+     "shadow_to_85m": 266,
+     "shadow_85_to_380m": 2
+    }
+   }
+  ],
+  "poplar_clump": [
+   {
+    "name": "poplar_clump_a",
+    "near": "poplar_clump_a_near",
+    "mid": "poplar_clump_a_mid",
+    "shade": "poplar_clump_a_shade",
+    "atlas": "poplar",
+    "index": 3,
+    "height": 15.424,
+    "radius": 3.402,
+    "triangles": {
+     "near": 11114,
+     "mid": 2520,
+     "far": 2,
+     "shadow_to_85m": 296,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "poplar_clump_b",
+    "near": "poplar_clump_b_near",
+    "mid": "poplar_clump_b_mid",
+    "shade": "poplar_clump_b_shade",
+    "atlas": "poplar",
+    "index": 4,
+    "height": 13.953,
+    "radius": 3.176,
+    "triangles": {
+     "near": 10916,
+     "mid": 2460,
+     "far": 2,
+     "shadow_to_85m": 284,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "poplar_clump_c",
+    "near": "poplar_clump_c_near",
+    "mid": "poplar_clump_c_mid",
+    "shade": "poplar_clump_c_shade",
+    "atlas": "poplar",
+    "index": 5,
+    "height": 16.117,
+    "radius": 3.129,
+    "triangles": {
+     "near": 11384,
+     "mid": 2536,
+     "far": 2,
+     "shadow_to_85m": 286,
+     "shadow_85_to_380m": 2
+    }
+   }
+  ],
+  "poplar_young": [
+   {
+    "name": "poplar_young_a",
+    "near": "poplar_young_a_near",
+    "mid": "poplar_young_a_mid",
+    "shade": "poplar_young_a_shade",
+    "atlas": "poplar",
+    "index": 6,
+    "height": 7.32,
+    "radius": 1.466,
+    "triangles": {
+     "near": 5394,
+     "mid": 1024,
+     "far": 2,
+     "shadow_to_85m": 116,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "poplar_young_b",
+    "near": "poplar_young_b_near",
+    "mid": "poplar_young_b_mid",
+    "shade": "poplar_young_b_shade",
+    "atlas": "poplar",
+    "index": 7,
+    "height": 6.177,
+    "radius": 2.272,
+    "triangles": {
+     "near": 4684,
+     "mid": 1268,
+     "far": 2,
+     "shadow_to_85m": 132,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "poplar_young_c",
+    "near": "poplar_young_c_near",
+    "mid": "poplar_young_c_mid",
+    "shade": "poplar_young_c_shade",
+    "atlas": "poplar",
+    "index": 8,
+    "height": 8.256,
+    "radius": 1.698,
+    "triangles": {
+     "near": 6310,
+     "mid": 1168,
+     "far": 2,
+     "shadow_to_85m": 138,
+     "shadow_85_to_380m": 2
+    }
+   }
+  ],
+  "willow": [
+   {
+    "name": "willow_a",
+    "near": "willow_a_near",
+    "mid": "willow_a_mid",
+    "shade": "willow_a_shade",
+    "atlas": "round",
+    "index": 0,
+    "height": 8.268,
+    "radius": 4.564,
+    "triangles": {
+     "near": 11520,
+     "mid": 2326,
+     "far": 2,
+     "shadow_to_85m": 262,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "willow_b",
+    "near": "willow_b_near",
+    "mid": "willow_b_mid",
+    "shade": "willow_b_shade",
+    "atlas": "round",
+    "index": 1,
+    "height": 6.91,
+    "radius": 3.841,
+    "triangles": {
+     "near": 11088,
+     "mid": 2274,
+     "far": 2,
+     "shadow_to_85m": 262,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "willow_c",
+    "near": "willow_c_near",
+    "mid": "willow_c_mid",
+    "shade": "willow_c_shade",
+    "atlas": "round",
+    "index": 2,
+    "height": 9.644,
+    "radius": 3.883,
+    "triangles": {
+     "near": 11476,
+     "mid": 2338,
+     "far": 2,
+     "shadow_to_85m": 262,
+     "shadow_85_to_380m": 2
+    }
+   }
+  ],
+  "apricot": [
+   {
+    "name": "apricot_a",
+    "near": "apricot_a_near",
+    "mid": "apricot_a_mid",
+    "shade": "apricot_a_shade",
+    "atlas": "round",
+    "index": 3,
+    "height": 5.05,
+    "radius": 2.837,
+    "triangles": {
+     "near": 9956,
+     "mid": 2062,
+     "far": 2,
+     "shadow_to_85m": 236,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "apricot_b",
+    "near": "apricot_b_near",
+    "mid": "apricot_b_mid",
+    "shade": "apricot_b_shade",
+    "atlas": "round",
+    "index": 4,
+    "height": 4.499,
+    "radius": 2.447,
+    "triangles": {
+     "near": 8952,
+     "mid": 1922,
+     "far": 2,
+     "shadow_to_85m": 224,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "apricot_c",
+    "near": "apricot_c_near",
+    "mid": "apricot_c_mid",
+    "shade": "apricot_c_shade",
+    "atlas": "round",
+    "index": 5,
+    "height": 5.775,
+    "radius": 2.628,
+    "triangles": {
+     "near": 9788,
+     "mid": 2062,
+     "far": 2,
+     "shadow_to_85m": 236,
+     "shadow_85_to_380m": 2
+    }
+   }
+  ],
+  "thicket": [
+   {
+    "name": "thicket_a",
+    "near": "thicket_a_near",
+    "mid": "thicket_a_mid",
+    "shade": "thicket_a_shade",
+    "atlas": "round",
+    "index": 6,
+    "height": 2.952,
+    "radius": 2.852,
+    "triangles": {
+     "near": 5680,
+     "mid": 1312,
+     "far": 2,
+     "shadow_to_85m": 236,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "thicket_b",
+    "near": "thicket_b_near",
+    "mid": "thicket_b_mid",
+    "shade": "thicket_b_shade",
+    "atlas": "round",
+    "index": 7,
+    "height": 2.563,
+    "radius": 2.217,
+    "triangles": {
+     "near": 4440,
+     "mid": 1056,
+     "far": 2,
+     "shadow_to_85m": 190,
+     "shadow_85_to_380m": 2
+    }
+   },
+   {
+    "name": "thicket_c",
+    "near": "thicket_c_near",
+    "mid": "thicket_c_mid",
+    "shade": "thicket_c_shade",
+    "atlas": "round",
+    "index": 8,
+    "height": 3.405,
+    "radius": 3.958,
+    "triangles": {
+     "near": 6800,
+     "mid": 1480,
+     "far": 2,
+     "shadow_to_85m": 274,
+     "shadow_85_to_380m": 2
+    }
+   }
+  ],
+  "poplar_row": [
+   {
+    "name": "poplar_row_a",
+    "near": null,
+    "mid": null,
+    "shade": null,
+    "atlas": "group",
+    "index": 0,
+    "height": 16.89,
+    "radius": 14.2,
+    "triangles": {
+     "near": null,
+     "mid": null,
+     "far": 2,
+     "shadow_to_85m": 0,
+     "shadow_85_to_380m": 0
+    }
+   },
+   {
+    "name": "poplar_row_b",
+    "near": null,
+    "mid": null,
+    "shade": null,
+    "atlas": "group",
+    "index": 1,
+    "height": 17.699,
+    "radius": 14.2,
+    "triangles": {
+     "near": null,
+     "mid": null,
+     "far": 2,
+     "shadow_to_85m": 0,
+     "shadow_85_to_380m": 0
+    }
+   },
+   {
+    "name": "poplar_row_c",
+    "near": null,
+    "mid": null,
+    "shade": null,
+    "atlas": "group",
+    "index": 2,
+    "height": 19.892,
+    "radius": 14.2,
+    "triangles": {
+     "near": null,
+     "mid": null,
+     "far": 2,
+     "shadow_to_85m": 0,
+     "shadow_85_to_380m": 0
+    }
+   }
+  ],
+  "poplar_grove": [
+   {
+    "name": "poplar_grove_a",
+    "near": null,
+    "mid": null,
+    "shade": null,
+    "atlas": "group",
+    "index": 3,
+    "height": 14.971,
+    "radius": 14.2,
+    "triangles": {
+     "near": null,
+     "mid": null,
+     "far": 2,
+     "shadow_to_85m": 0,
+     "shadow_85_to_380m": 0
+    }
+   },
+   {
+    "name": "poplar_grove_b",
+    "near": null,
+    "mid": null,
+    "shade": null,
+    "atlas": "group",
+    "index": 4,
+    "height": 17.191,
+    "radius": 14.2,
+    "triangles": {
+     "near": null,
+     "mid": null,
+     "far": 2,
+     "shadow_to_85m": 0,
+     "shadow_85_to_380m": 0
+    }
+   },
+   {
+    "name": "poplar_grove_c",
+    "near": null,
+    "mid": null,
+    "shade": null,
+    "atlas": "group",
+    "index": 5,
+    "height": 17.628,
+    "radius": 14.2,
+    "triangles": {
+     "near": null,
+     "mid": null,
+     "far": 2,
+     "shadow_to_85m": 0,
+     "shadow_85_to_380m": 0
+    }
+   }
+  ]
+ },
+ "atlases": [
+  {
+   "name": "poplar",
+   "colour": "atlases/far_poplar_colour.webp",
+   "normalDepth": "atlases/far_poplar_normal_depth.webp",
+   "size": [
+    2048,
+    2048
+   ],
+   "pictureSize": [
+    56,
+    226
+   ],
+   "picture": [
+    0.02734375,
+    0.1103515625
+   ],
+   "columns": 12,
+   "trees": [
+    {
+     "name": "poplar_a",
+     "kind": "poplar",
+     "radius": 3.122,
+     "height": 16.588,
+     "block": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "poplar_b",
+     "kind": "poplar",
+     "radius": 3.167,
+     "height": 15.553,
+     "block": [
+      0.328125,
+      0.0
+     ]
+    },
+    {
+     "name": "poplar_c",
+     "kind": "poplar",
+     "radius": 3.108,
+     "height": 18.417,
+     "block": [
+      0.65625,
+      0.0
+     ]
+    },
+    {
+     "name": "poplar_clump_a",
+     "kind": "poplar_clump",
+     "radius": 3.522,
+     "height": 15.524,
+     "block": [
+      0.0,
+      0.3310546875
+     ]
+    },
+    {
+     "name": "poplar_clump_b",
+     "kind": "poplar_clump",
+     "radius": 3.296,
+     "height": 14.053,
+     "block": [
+      0.328125,
+      0.3310546875
+     ]
+    },
+    {
+     "name": "poplar_clump_c",
+     "kind": "poplar_clump",
+     "radius": 3.249,
+     "height": 16.217,
+     "block": [
+      0.65625,
+      0.3310546875
+     ]
+    },
+    {
+     "name": "poplar_young_a",
+     "kind": "poplar_young",
+     "radius": 1.586,
+     "height": 7.42,
+     "block": [
+      0.0,
+      0.662109375
+     ]
+    },
+    {
+     "name": "poplar_young_b",
+     "kind": "poplar_young",
+     "radius": 2.392,
+     "height": 6.277,
+     "block": [
+      0.328125,
+      0.662109375
+     ]
+    },
+    {
+     "name": "poplar_young_c",
+     "kind": "poplar_young",
+     "radius": 1.818,
+     "height": 8.356,
+     "block": [
+      0.65625,
+      0.662109375
+     ]
+    }
+   ]
+  },
+  {
+   "name": "round",
+   "colour": "atlases/far_round_colour.webp",
+   "normalDepth": "atlases/far_round_normal_depth.webp",
+   "size": [
+    2048,
+    2048
+   ],
+   "pictureSize": [
+    113,
+    113
+   ],
+   "picture": [
+    0.05517578125,
+    0.05517578125
+   ],
+   "columns": 6,
+   "trees": [
+    {
+     "name": "willow_a",
+     "kind": "willow",
+     "radius": 4.684,
+     "height": 8.368,
+     "block": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "willow_b",
+     "kind": "willow",
+     "radius": 3.961,
+     "height": 7.01,
+     "block": [
+      0.3310546875,
+      0.0
+     ]
+    },
+    {
+     "name": "willow_c",
+     "kind": "willow",
+     "radius": 4.003,
+     "height": 9.744,
+     "block": [
+      0.662109375,
+      0.0
+     ]
+    },
+    {
+     "name": "apricot_a",
+     "kind": "apricot",
+     "radius": 2.957,
+     "height": 5.15,
+     "block": [
+      0.0,
+      0.3310546875
+     ]
+    },
+    {
+     "name": "apricot_b",
+     "kind": "apricot",
+     "radius": 2.567,
+     "height": 4.599,
+     "block": [
+      0.3310546875,
+      0.3310546875
+     ]
+    },
+    {
+     "name": "apricot_c",
+     "kind": "apricot",
+     "radius": 2.748,
+     "height": 5.875,
+     "block": [
+      0.662109375,
+      0.3310546875
+     ]
+    },
+    {
+     "name": "thicket_a",
+     "kind": "thicket",
+     "radius": 2.972,
+     "height": 3.052,
+     "block": [
+      0.0,
+      0.662109375
+     ]
+    },
+    {
+     "name": "thicket_b",
+     "kind": "thicket",
+     "radius": 2.337,
+     "height": 2.663,
+     "block": [
+      0.3310546875,
+      0.662109375
+     ]
+    },
+    {
+     "name": "thicket_c",
+     "kind": "thicket",
+     "radius": 4.078,
+     "height": 3.505,
+     "block": [
+      0.662109375,
+      0.662109375
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group",
+   "colour": "atlases/far_group_colour.webp",
+   "normalDepth": "atlases/far_group_normal_depth.webp",
+   "size": [
+    2048,
+    1024
+   ],
+   "pictureSize": [
+    113,
+    80
+   ],
+   "picture": [
+    0.05517578125,
+    0.078125
+   ],
+   "columns": 6,
+   "trees": [
+    {
+     "name": "poplar_row_a",
+     "kind": "poplar_row",
+     "radius": 14.2,
+     "height": 16.89,
+     "block": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "poplar_row_b",
+     "kind": "poplar_row",
+     "radius": 14.2,
+     "height": 17.699,
+     "block": [
+      0.3310546875,
+      0.0
+     ]
+    },
+    {
+     "name": "poplar_row_c",
+     "kind": "poplar_row",
+     "radius": 14.2,
+     "height": 19.892,
+     "block": [
+      0.662109375,
+      0.0
+     ]
+    },
+    {
+     "name": "poplar_grove_a",
+     "kind": "poplar_grove",
+     "radius": 14.2,
+     "height": 14.971,
+     "block": [
+      0.0,
+      0.46875
+     ]
+    },
+    {
+     "name": "poplar_grove_b",
+     "kind": "poplar_grove",
+     "radius": 14.2,
+     "height": 17.191,
+     "block": [
+      0.3310546875,
+      0.46875
+     ]
+    },
+    {
+     "name": "poplar_grove_c",
+     "kind": "poplar_grove",
+     "radius": 14.2,
+     "height": 17.628,
+     "block": [
+      0.662109375,
+      0.46875
+     ]
+    }
+   ]
+  }
+ ]
+}

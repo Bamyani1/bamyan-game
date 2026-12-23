@@ -6,11 +6,17 @@ export const SOUNDS: Record<string, Sound> = {
   ui_hover: s('ui_hover', 0.7, 0, 3, 0.02, 'ui'), ui_click: s('ui_click', 0.8, 0, 6, 0.02, 'ui'), ui_objective: s('ui_objective', 0.8, 0, 8, 0, 'ui'), ui_toast: s('ui_toast', 0.7, 0, 5, 0, 'ui'), ui_start: s('ui_start', 0.8, 0, 9, 0, 'ui'), ui_pass: s('ui_pass', 0.9, 0, 9, 0, 'ui'), ui_fail: s('ui_fail', 0.9, 0, 9, 0, 'ui'), ui_pay: s('ui_pay', 0.9, 0, 7, 0.03, 'ui'),
   step_dirt: s('step_dirt', 0.55, 3, 2, 0.08), step_grass: s('step_grass', 0.45, 3, 2, 0.08), step_gravel: s('step_gravel', 0.5, 3, 2, 0.08), step_asphalt: s('step_asphalt', 0.5, 3, 2, 0.08), step_rock: s('step_rock', 0.5, 3, 2, 0.08), step_wood: s('step_wood', 0.6, 3, 2, 0.08), step_water: s('step_water', 0.7, 4, 3, 0.1),
   cloth: s('cloth', 0.6, 3, 1, 0.12), swing: s('swing', 0.7, 3, 4, 0.1), hit: s('hit', 0.95, 4, 7, 0.08), grunt: s('grunt', 0.6, 4, 5, 0.06), hurt: s('hurt', 0.75, 4, 7, 0.05), land: s('land', 0.7, 4, 5, 0.06), land_hard: s('land_hard', 0.9, 4, 7, 0.05), sack: s('sack', 0.8, 4, 6, 0.06),
-  shutter: s('shutter', 0.35, 0, 7, 0.02), pickup: s('pickup', 0.8, 0, 6, 0.05), sherd: s('sherd', 0.7, 0, 6, 0.04), tea: s('tea', 0.7, 0, 5, 0.04),
+  shutter: s('shutter', 0.35, 0, 7, 0.02), shutter_roll: s('shutter_roll', 0.7, 6, 3, 0.05), pickup: s('pickup', 0.8, 0, 6, 0.05), sherd: s('sherd', 0.7, 0, 6, 0.04), tea: s('tea', 0.7, 0, 5, 0.04),
   suspension: s('suspension', 0.8, 5, 4, 0.1), crash_light: s('crash_light', 0.8, 7, 6, 0.1), crash_mid: s('crash_mid', 0.95, 10, 8, 0.08), crash_heavy: s('crash_heavy', 1, 14, 9, 0.06), wreck: s('wreck', 1, 16, 9, 0.05), steam: s('steam', 0.7, 4, 3, 0),
   horn_car: s('horn_car', 0.8, 9, 6, 0), horn_truck: s('horn_truck', 0.9, 13, 6, 0), horn_moto: s('horn_moto', 0.7, 7, 6, 0), siren: s('siren', 0.8, 14, 7, 0),
   door_open: s('door_open', 0.7, 4, 5, 0.05), door_close: s('door_close', 0.8, 4, 5, 0.05), starter: s('starter', 0.8, 4, 6, 0.03), kick: s('kick', 0.8, 4, 6, 0.04), engine_off: s('engine_off', 0.7, 4, 5, 0.04),
   hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'), bird_lark: s('bird_lark', 0.5, 14, 1, 0.06, 'amb'), bird_sparrow: s('bird_sparrow', 0.45, 9, 1, 0.08, 'amb'), bird_magpie: s('bird_magpie', 0.45, 12, 1, 0.06, 'amb'),
+  bite: s('bite', 0.6, 2.5, 4, 0.08), sip: s('sip', 0.6, 2.5, 4, 0.06), glass_down: s('glass_down', 0.65, 3, 4, 0.05), pour: s('pour', 0.7, 3, 4, 0.03),
+  dough_pat: s('dough_pat', 0.7, 3, 4, 0.08), dough_slap: s('dough_slap', 0.75, 4, 5, 0.06), bread_stack: s('bread_stack', 0.7, 3, 4, 0.07),
+  ball_kick: s('ball_kick', 0.75, 6, 5, 0.06), ball_shot: s('ball_shot', 0.85, 9, 6, 0.05), ball_bounce: s('ball_bounce', 0.6, 6, 3, 0.06), ball_wall: s('ball_wall', 0.75, 9, 5, 0.06), cheer: s('cheer', 0.75, 10, 7, 0.03), whistle: s('whistle', 0.55, 12, 7, 0.01),
+  spade: s('spade', 0.75, 4, 5, 0.06), sluice: s('sluice', 0.75, 5, 5, 0.04), sickle: s('sickle', 0.65, 3, 4, 0.08), sheaf: s('sheaf', 0.7, 4, 5, 0.06), potatoes: s('potatoes', 0.75, 4, 5, 0.05),
+  hoof: s('hoof', 0.6, 4, 2, 0.07), saddle: s('saddle', 0.7, 3, 4, 0.05), snort: s('snort', 0.7, 5, 4, 0.05), string_snap: s('string_snap', 0.75, 4, 6, 0.04),
+  load_up: s('load_up', 0.75, 4, 5, 0.05), load_down: s('load_down', 0.8, 5, 6, 0.05), van_open: s('van_open', 0.8, 5, 5, 0.03), van_close: s('van_close', 0.85, 6, 6, 0.03), clap: s('clap', 0.6, 4, 4, 0.05), snips: s('snips', 0.6, 4, 3, 0.05), sheet: s('sheet', 0.65, 6, 3, 0.05), pigeons_up: s('pigeons_up', 0.8, 7, 6, 0.04),
   rooster: s('rooster', 0.8, 26, 2, 0.06, 'amb'), dog: s('dog', 0.8, 26, 2, 0.08, 'amb'), sheep: s('sheep', 0.7, 14, 2, 0.08, 'amb'), donkey: s('donkey', 0.8, 26, 2, 0.05, 'amb'),
 };
 /** Short names other modules may use. */

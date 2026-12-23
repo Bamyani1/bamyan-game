@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
 import { standinDef, standinClips } from './standin';
 
@@ -7,7 +8,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[] }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; base: THREE.Matrix4; height: number }
+export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -29,6 +30,45 @@ export class Library {
 }
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+/** Draws the shirt near the armholes a few centimetres further away, so it cannot show through the waistcoat over it. Clones need this again. */
+export function under(m: THREE.Material) {
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBack;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }'); }; return m;
+}
+/** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
+function tuck(meshes: MeshDef[]) {
+  const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
+  const bp = body.geo.attributes.position, vp = vest.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764;
+  const ni = new Uint16Array(bi.count * 4), nw = new Float32Array(bi.count * 4), mix = new Map<number, number>(); let v0 = 1e9, v1 = -1e9; for (let i = 0; i < vp.count; i++) { v0 = Math.min(v0, vp.getY(i)); v1 = Math.max(v1, vp.getY(i)); }
+  // Weld the seams, then find how firmly each point follows the waistcoat and smooth that over the cloth, so no single point is left behind as a spike.
+  const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
+  const bn = body.geo.attributes.normal, back = new Float32Array(n), np = new Float32Array(n * 3); for (let i = 0; i < n; i++) { np[i * 3] = bp.getX(i); np[i * 3 + 1] = bp.getY(i); np[i * 3 + 2] = bp.getZ(i); }
+  let K = new Float32Array(n); const ix = body.geo.index, links: number[] = []; if (ix) for (let i = 0; i < ix.count; i += 3) for (let c = 0; c < 3; c++) links.push(id[ix.getX(i + c)], id[ix.getX(i + ((c + 1) % 3))]);
+  for (let i = 0; i < n; i++) {
+    const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i); let b = -1, bd = (0.14 * u) ** 2; if (y > v0 - 0.02 * u && y < v1 + 0.02 * u) for (let k = 0; k < vp.count; k++) { const d = (vp.getX(k) - x) ** 2 + (vp.getY(k) - y) ** 2 + (vp.getZ(k) - z) ** 2; if (d < bd) { bd = d; b = k; } }
+    let k = 0; if (b >= 0) { const d = Math.sqrt(bd) / u, out = ((vp.getX(b) - x) * vn.getX(b) + (vp.getY(b) - y) * vn.getY(b) + (vp.getZ(b) - z) * vn.getZ(b)) / u, inside = out > -0.002, f = inside ? 1 - (d - 0.045) / 0.03 : 1 - d / 0.03; k = Math.min(1, Math.max(0, f)); }
+    near[i] = b; const hem = Math.min(1, Math.max(0, ((y - v0) / (v1 - v0) - 0.4) / 0.2)); /* only chest and shoulders */ K[i] = k * hem; if (b >= 0) back[i] = hem * Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) * Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04));
+  }
+  for (let t = 0; t < 5; t++) { const a = new Float32Array(n), c = new Float32Array(n); for (let e = 0; e < links.length; e += 2) { const p = links[e], q = links[e + 1]; a[p] += K[q]; c[p]++; a[q] += K[p]; c[q]++; } const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = c[id[i]] ? 0.4 * K[id[i]] + (0.6 * a[id[i]]) / c[id[i]] : K[id[i]]; K = o; }
+  for (let i = 0; i < n; i++) {
+    const b = near[i], k = b < 0 ? 0 : K[i];
+    mix.clear(); for (let c = 0; c < 4; c++) { const q = bw.getComponent(i, c) * (1 - k); if (q > 0) mix.set(bi.getComponent(i, c), (mix.get(bi.getComponent(i, c)) ?? 0) + q); if (k > 0) { const w = vw.getComponent(b, c) * k; if (w > 0) mix.set(vi.getComponent(b, c), (mix.get(vi.getComponent(b, c)) ?? 0) + w); } }
+    const top = [...mix].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top.reduce((p, q) => p + q[1], 0) || 1; top.forEach(([j, w], c) => { ni[i * 4 + c] = j; nw[i * 4 + c] = w / sum; }); if (k > 0.2 && bn) { const d = 0.012 * u * Math.min(1, (k - 0.2) / 0.5); np[i * 3] -= bn.getX(i) * d; np[i * 3 + 1] -= bn.getY(i) * d; np[i * 3 + 2] -= bn.getZ(i) * d; }
+  }
+  // Trousers under the tunic: the inner of two layers of cloth at the hips is drawn a little further away too.
+  if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } for (const i of sel) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), a = bn.getX(i), b = bn.getY(i), c = bn.getZ(i); for (const j of sel) { const dx = bp.getX(j) - x, dy = bp.getY(j) - y, dz = bp.getZ(j) - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * bn.getX(j) + b * bn.getY(j) + c * bn.getZ(j) > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
+  for (const m of [body.mat].flat() as THREE.Material[]) under(m); body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1)); body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3)); body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4)); body.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
+}
+const cutout = (m: MeshDef) => [m.mat].flat().some((t) => t.alphaTest > 0);
+/** Joins the solid parts, in the space of the first one. Null when they do not share one skin. */
+function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
+  const L = d.filter((m) => !cutout(m)); if (L.length < 2 || L[0] !== d[0]) return null; const at = new Map(L[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(); const P: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
+  for (const m of L) {
+    if (m.joints.some((j) => !at.has(j))) return null; const rel = (k: number, o: THREE.Matrix4) => o.copy(L[0].inv[at.get(m.joints[k])!]).invert().multiply(m.inv[k]); rel(0, M); for (const k of [m.joints.length >> 1, m.joints.length - 1]) { rel(k, T); if (T.elements.some((e, i) => Math.abs(e - M.elements[i]) > 1e-3 * (1 + Math.abs(e)))) return null; }
+    const g = m.geo.attributes, p = g.position, si = g.skinIndex, sw = g.skinWeight, o = P.length / 3; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); P.push(v.x, v.y, v.z); for (let c = 0; c < 4; c++) { J.push(at.get(m.joints[si.getComponent(i, c)]) ?? 0); W.push(sw.getComponent(i, c)); } }
+    const x = m.geo.index, n = x ? x.count : p.count; for (let i = 0; i < n; i++) I.push(o + (x ? x.getX(i) : i));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
+}
 /** Reads bones and meshes out of a loaded glb. */
 function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | null {
   // a file with clips only has no skin, so its joints load as plain nodes
@@ -43,7 +83,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     let p: THREE.Object3D | null = m.parent; while (p && !by.has(p.name)) p = p.parent; if (!p) return; const n = m.geometry.attributes.position.count, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
     const geo = m.geometry.clone(); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); r.push({ geo, mat: m.material, joints: [by.get(p.name)!], inv: [p.matrixWorld.clone().invert().multiply(m.matrixWorld)] });
   }); return r; };
-  const meshes = read(scene); const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: low ? read(low) : [], base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)) };
+  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)) };
 }
 
 function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Library {
@@ -97,7 +137,15 @@ const K = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Clavicle', 
 export type KeyBone = (typeof K)[number];
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), vd = new THREE.Vector3(), ve = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), I4 = new THREE.Matrix4();
 const sA = new THREE.Vector3(), sB = new THREE.Vector3(), sC = new THREE.Vector3(), sD = new THREE.Vector3(), sP = new THREE.Vector3(), sN = new THREE.Vector3(), sM = new THREE.Vector3(), sT = [new THREE.Vector3(), new THREE.Vector3()];
+/** Back swing until 0.35, through the ball at about 0.55, then home. */
+const swing = (t: number, back: number, front: number) => (t < 0.35 ? back * smooth(t / 0.35) : t < 0.65 ? back + (front - back) * smooth((t - 0.35) / 0.3) : front * (1 - smooth((t - 0.65) / 0.35)));
 const smooth = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+/** Where a palm should be: point, finger direction and palm normal in model space. `miss` is how far off it ended. */
+export interface Palm { p: THREE.Vector3; f: THREE.Vector3; n: THREE.Vector3; w: number; dir: number; grip: number; miss: number; /** how far a target is cut back while the body still turns to it */ held: number }
+const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
+interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion }[] }
+const tQ = new THREE.Quaternion(), tR = new THREE.Quaternion(), tM = new THREE.Matrix4(), tN = new THREE.Vector3(), tC = new THREE.Vector3();
 
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
@@ -111,6 +159,7 @@ export class Rig {
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0; footY = [0, 0]; footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)]; private fy = [0, 0]; private drop = 0;
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0];
+  /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
   onStep: ((left: boolean) => void) | null = null; freeze = 0;
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
     const n = def.bones.length; this.mp = new Float32Array(n * 3); this.mq = new Float32Array(n * 4); this.lq = new Float32Array(n * 4); this.li = Int16Array.from(def.bones, (b) => lib.idx.get(b.name) ?? -1); this.pose = new Float32Array(lib.names.length * 4);
@@ -119,10 +168,17 @@ export class Rig {
     for (let i = 0; i < n; i++) { const r: number[] = []; for (let j = i + 1; j < n; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
     this.skip = Uint8Array.from(lib.names, (x) => (/Finger|Eye|Jaw|Lip|lip|Tongue|Mouth|Masseter|Caninus|Cheek|Nose|Toe/.test(x) ? 1 : 0));
     const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; const sk = new THREE.Skeleton(m.joints.map((j) => this.bones[j]), m.inv), i = this.sk.length; this.sk.push(sk); this.dirty.push(true); const up = sk.update.bind(sk); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; up(); } }; me.bind(sk, I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
-    mk(def.meshes, this.full); mk(def.low, this.low); this.setLod(0);
+    mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
+    def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
+    this.setLod(0);
   }
+  private shade: (THREE.SkinnedMesh | null)[] = [null, null];
+  /** Hair made of cards is cut out by its picture, so it casts its own shadow. */
+  private hair(m: THREE.SkinnedMesh) { return [m.material].flat().some((t) => t.alphaTest > 0) && (m.geometry.index?.count ?? 0) > 3000; }
+  /** Shadow on or off. */
+  cast(on: boolean) { [this.full, this.low].forEach((L, i) => { const s = this.shade[i]; for (const m of L) m.castShadow = on && (!s || this.hair(m)); if (s) s.visible = on && !!L[0]?.visible; }); }
   /** 0 full, 1 reduced, 2 hidden. */
-  setLod(l: number, shadow = true) { if (l === this.lod) { return; } this.lod = l; const low = l === 1 && this.low.length > 0; for (const m of this.full) { m.visible = l < 2 && !low; m.castShadow = shadow; } for (const m of this.low) { m.visible = low; m.castShadow = shadow; } this.root.visible = l < 2; }
+  setLod(l: number, shadow = true) { if (l === this.lod) { return; } this.lod = l; const low = l === 1 && this.low.length > 0; for (const m of this.full) m.visible = l < 2 && !low; for (const m of this.low) m.visible = low; this.cast(shadow); this.root.visible = l < 2; }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
   dispose() { for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
 
@@ -169,16 +225,17 @@ export class Rig {
       this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (this.ikOn > 0.01) this.feet(dt); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); this.write();
+    this.fk(); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); this.write();
   }
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; let m = this.mods.get(i); if (!m) this.mods.set(i, (m = new THREE.Quaternion())); m.copy(q); }
   private fk() {
     const { mp, mq, lq, li, pose } = this, bn = this.def.bones;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w); const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw));
-    this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1)); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12).premultiply(qb.setFromAxisAngle(X, this.aimPitch)));
+    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2)));
     this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.35))); this.mod('Head', yaw(0.45).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.65)));
+    for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     // whole body: walking direction, then lean about the feet
-    qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch)).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
+    qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
     for (let i = 0; i < bn.length; i++) {
       const b = bn[i], o = i * 4, l = li[i]; if (l >= 0) { const k = l * 4; lq[o] = pose[k]; lq[o + 1] = pose[k + 1]; lq[o + 2] = pose[k + 2]; lq[o + 3] = pose[k + 3]; }
       const p = b.parent; if (p < 0) { qa.copy(bq); vc.copy(bp); } else { qa.fromArray(mq, p * 4); vc.fromArray(mp, p * 3); }
@@ -190,9 +247,9 @@ export class Rig {
     const { mp, mq, lq } = this, bn = this.def.bones; for (const j of this.kids[i]) { const p = bn[j].parent; qa.fromArray(mq, p * 4); va.copy(bn[j].pos).multiplyScalar(this.bs).applyQuaternion(qa); va.x += mp[p * 3]; va.y += mp[p * 3 + 1]; va.z += mp[p * 3 + 2]; va.toArray(mp, j * 3); if (j !== keep) qa.multiply(qb.fromArray(lq, j * 4)).toArray(mq, j * 4); }
   }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation. */
-  private solve(a: number, b: number, c: number, t: THREE.Vector3) {
+  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false) {
     const { mp, mq, lq } = this; const A = sA.fromArray(mp, a * 3), Bm = sB.fromArray(mp, b * 3), C = sC.fromArray(mp, c * 3); const l1 = A.distanceTo(Bm), l2 = Bm.distanceTo(C); const d = sD.copy(t).sub(A); const dl = Math.min(d.length(), (l1 + l2) * 0.998); if (dl < 0.05) return; d.normalize();
-    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
+    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, 0, 1); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
     const nb = sN.copy(A).addScaledVector(d, l1 * ca).addScaledVector(pole, l1 * Math.sqrt(1 - ca * ca)), nc = sM.copy(A).addScaledVector(d, dl);
     qc.setFromUnitVectors(vd.copy(Bm).sub(A).normalize(), ve.copy(nb).sub(A).normalize()); const e = C.sub(Bm).applyQuaternion(qc).normalize(); const pa = this.def.bones[a].parent;
     qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c);
@@ -204,7 +261,35 @@ export class Rig {
     const mp = this.mp; const T = sT; T[0].fromArray(mp, F[0] * 3); T[1].fromArray(mp, F[1] * 3); for (let i = 1; i < mp.length; i += 3) mp[i] += this.drop;
     for (let i = 0; i < 2; i++) { const t = T[i], low = 1 - smooth((t.y - 0.12) / 0.25); t.y += this.fy[i]; const s = i ? 'R' : 'L'; this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t); qc.setFromUnitVectors(UP, vd.copy(UP).lerp(this.footN[i], 0.85 * low * w).normalize()); qa.fromArray(this.mq, F[i] * 4).premultiply(qc).toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
   }
+  private brace() {
+    const k = this.key, F = [k.L_Foot, k.R_Foot], w = this.step, s = this.bs, mp = this.mp; if (F[0] < 0 || k.L_Thigh < 0) return; const y = Math.min(mp[F[0] * 3 + 1], mp[F[1] * 3 + 1]), hip = this.hip * 3, hx = mp[hip], hz = mp[hip + 2]; for (let i = 0; i < 2; i++) sT[i].fromArray(mp, F[i] * 3).lerp(ve.set(hx + (i ? -0.14 : 0.13) * s, y + (i ? 0.02 : 0) * s, hz + (i ? -0.2 : 0.36) * s), w);
+    for (let i = 1; i < mp.length; i += 3) mp[i] -= 0.12 * s * w; for (let i = 0; i < 2; i++) { const n = i ? 'R' : 'L'; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], sT[i].clone(), true);
+      // Sole flat on the ground: the foot turns back to how it stands in the bind pose.
+      qb.identity(); for (let b = F[i]; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat); qa.fromArray(this.mq, F[i] * 4).slerp(qb, w).normalize().toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
+  }
   private limb(s: 'L' | 'R', t: THREE.Vector3, w: number) { const k = this.key, h = k[`${s}_Hand`]; if (h < 0) return; this.solve(k[`${s}_UpperArm`], k[`${s}_Forearm`], h, sT[0].fromArray(this.mp, h * 3).lerp(t, w)); this.refk(h, -1); }
+  /** Finger direction, palm normal and finger joints of a hand, from the bind pose. */
+  private frameOf(i: number): HandFrame | null {
+    if (this.hf[i]) return this.hf[i]; const s = i ? 'R' : 'L', bn = this.def.bones, at = (n: string) => bn.findIndex((b) => b.name === `Bip01_${s}_${n}` || b.name === `${s}_${n}`); const h = this.key[`${s}_Hand`], f1 = at('Finger1'), f2 = at('Finger2'), f4 = at('Finger4'); if (h < 0 || f1 < 0 || f2 < 0 || f4 < 0) return null;
+    const f = bn[f2].pos.clone().normalize(), a = bn[f1].pos.clone().sub(bn[f4].pos); a.addScaledVector(f, -a.dot(f)).normalize(); const n = i ? a.clone().cross(f) : f.clone().cross(a); const inv = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n))).invert(); const joints: HandFrame['joints'] = []; const curl = f.clone().cross(n);
+    for (const k of [1, 2, 3, 4]) { const ax = curl.clone(); for (const t of ['', '1', '2']) { const j = at('Finger' + k + t); if (j < 0) break; joints.push({ j, ax: ax.clone(), bind: bn[j].quat.clone() }); ax.applyQuaternion(qa.copy(bn[j].quat).invert()); } }
+    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), joints });
+  }
+  /** How far the collar bone follows a reach; without it the sleeve is pulled out of the waistcoat. */ shrug = 1; private clav = [-2, -2];
+  private collar(i: number, t: THREE.Vector3, w: number) {
+    if (this.clav[i] === -2) this.clav[i] = this.def.bones.findIndex((b) => b.name.endsWith(i ? 'R_Clavicle' : 'L_Clavicle')); const c = this.clav[i], a = this.key[i ? 'R_UpperArm' : 'L_UpperArm']; if (c < 0 || a < 0 || !this.shrug) return; const { mp, mq } = this;
+    const C = sA.fromArray(mp, c * 3), u = sB.fromArray(mp, a * 3).sub(C).normalize(), d = sC.copy(t).sub(C).normalize(), an = u.angleTo(d); if (an < 0.35) return; qc.setFromUnitVectors(u, d); qb.identity().slerp(qc, (Math.min(0.5, (an - 0.35) * 0.45) / an) * w * this.shrug); qa.fromArray(mq, c * 4).premultiply(qb).normalize().toArray(mq, c * 4); this.refk(c, -1);
+  }
+  /** Puts a palm on its target, turns it and curls the fingers. */
+  private touch(i: number) {
+    const F = this.frameOf(i), o = this.palms[i]; if (!F) return; this.collar(i, o.p, o.w); const { mq, mp, lq } = this, s = i ? 'R' : 'L', q = tQ.fromArray(mq, F.h * 4); if (o.dir > 0.01) { tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize(); tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv); q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4); }
+    for (const k of F.joints) { tR.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind); qb.fromArray(lq, k.j * 4).slerp(tR, o.w).toArray(lq, k.j * 4); }
+    // A hand close to the belly: the elbow goes out to the side, not into the ribs.
+    const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h); }
+    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w)); this.refk(F.h, -1); o.miss = tC.add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p);
+  }
+  /** Model-space centre of a palm. */
+  palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
   private write() { _s.setScalar(this.bs); for (let i = 0; i < this.bones.length; i++) this.bones[i].matrixWorld.compose(_v.fromArray(this.mp, i * 3), _q.fromArray(this.mq, i * 4), _s); this.dirty.fill(true); }
   /** World position of a bone. */
   bone(k: KeyBone, out: THREE.Vector3) { const i = this.key[k]; if (i < 0) return this.root.localToWorld(out.set(0, 1.4, 0)); return out.fromArray(this.mp, i * 3).applyQuaternion(this.root.quaternion).multiplyScalar(this.root.scale.y).add(this.root.position); }

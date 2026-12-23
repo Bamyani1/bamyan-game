@@ -10,6 +10,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Colliders: `g.physics.stream(...)` for anything numerous, `trimesh`/`staticBox` for large unique pieces. Use the groups in `src/core/physics.ts`.
 - Materials: normal `MeshStandardMaterial`; the engine adds cascaded shadows, fog and shared uniforms by itself. In a custom `onBeforeCompile`, `gTime`, `gWind`, `gNight` are available if you declare them; `gSunDir` and `gFogSun` are already declared. If two materials share onBeforeCompile source but differ in behaviour, give each a `customProgramCacheKey`.
 - Performance budget at 1600x900 high on an M4, whole game at 60 fps: 700 draw calls, 3.5 M triangles. Merge or instance by 128-256 m cell, cull by distance, no per-frame allocation in hot paths, no `new Material` per object.
+- What keeps it fast: people cast one joined shadow (`core/shade.ts`; call `rig.cast(on)`, never set `castShadow` on their pieces); far ground is drawn four pieces at a time (`world/terrain.ts`); `engine.still(root)` fixes the place of things that never move; see-through double-sided materials are drawn once; trees show about 20 in full and 130 in middle detail at most, so that reach shrinks in dense groves; High smooths edges with SMAA only, Ultra adds MSAA 4. When frames get slow the engine lowers the picture size by itself.
 - A missing asset must degrade to something plausible, never crash. Assets: `public/assets/**/manifest*.json` (still being delivered; check what exists, use the names in the briefs).
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
 - Setting: read `docs/research.md` (arrives early). No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
@@ -23,6 +24,15 @@ Run one browser at a time, use `only=` to keep it light, write files whole (othe
 
 ## Places (x, z)
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
+
+## Map data
+`tools/geo` in this order: `build_world.py` (everything from the open data), then small tools that run once each and stop if already done: `add_buildings.py` (houses missing from the open map), `clear_fields.py`, `level_pitch.py`, `level_runway.py`, `deepen_rivers.py`, `grade_roads.py` (lumps out of the paved roads), `step_houses.py` (natural slope under houses, long houses on slopes split into steps), `clear_places.py` (no crops under the fuel stations), `plant_park.py` (lawns and trees of the park), `tree_belts.py` (poplar blocks and belts along plot edges, fewer loose trees). A new `build_world.py` run needs all of them again.
+
+## Who draws what
+- `world/ground.ts` roads and rivers, `world/nature.ts` plants and stones, `world/trees.ts` trees, `world/air.ts` smoke, dust, doves and raptors (smoke stands on `g.world.flues`, which the town fills).
+- `vehicles/parked.ts` rows of parked cars: copies far away, real cars within about 27 m. `g.vehicles.parkedAt(x, z, pad)` tells whether a spot is taken; `g.vehicles.keepClear(x, z, r)` keeps a circle free of them for good.
+- `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
+- `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery); the missions run with `story` or one mission id.
 
 ## Anchors (`g.world.setAnchor`, set in `init`; read with `g.world.anchor(name, fallbackX, fallbackZ)`)
 - heritage: big_base, big_stairs (entry at the foot), big_head (gallery above the head), dig_site, evidence_1..3, projector, crowd_centre, small_base, ghol_parking, ghol_gate, ghol_yard, ghol_top, ghol_guard_1..6, relic_spot
