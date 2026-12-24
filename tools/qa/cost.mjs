@@ -3,7 +3,7 @@
 import path from 'path'; import { build, preview } from 'vite'; process.env.QUIET_OK = '1';
 const { launch, alone } = await import('./browser.mjs'), ROOT = path.resolve(import.meta.dirname, '../..'), dist = path.join(ROOT, 'work/cost-dist');
 // name: hour:camera x,y,z, looks at x,y,z (y above the ground)
-const PLACES = { bazaar: '10:180,2.2,-226,60,1.5,-212', grove: '10:-300,2.6,-110,-306,2,-220', cliffroad: '10:-350,2.6,-668,-560,8,-640', niche: '15:-985,2.2,-650,-1004,22,-718', gholghola: '17:740,2.4,690,886,30,560' };
+const PLACES = { bazaar: '10:180,2.2,-226,60,1.5,-212', grove: '10:-300,2.6,-110,-306,2,-220', cliffroad: '10:-350,2.6,-668,-560,8,-640', niche: '15:-985,2.2,-650,-1004,22,-718', gholghola: '17:740,2.4,690,886,30,560', fields: '10:560,2.2,300,700,1,480' };
 const pick = process.argv.slice(2).filter((a) => PLACES[a]), places = pick.length ? pick : Object.keys(PLACES);
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } }); const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5311, host: 'localhost' } }), url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const free = await alone('cost.mjs'); let b; try {
