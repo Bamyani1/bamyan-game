@@ -45,7 +45,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `tree_belts.py`, `trees3.py` (capped at 31,000 trees), `trees.ts`. Needs cheap far clumps or shrubs, not just more trees (estimate).
 
 ### 3. Fields are round blobs with no banks or paths
-- **Done:** about 4,600 plots, strips and oblongs side by side with thin shared banks and footpaths (`tools/geo/plots4.py`). The cuts between plots are made up, the crops follow the satellite picture.
+- **Done:** about 5,200 plots, strips and oblongs side by side with thin shared banks and footpaths (`tools/geo/plots4.py`). The cuts between plots are made up, the crops follow the satellite picture.
 - **Where:** all fields; top-down views.
 - **Game:** soft-edged rounded cells with wide grey-green borders, slate-blue plots, and pale ovals that look painted on.
 - **Real:** small straight-sided plots and strips with thin crisp earth or stone banks, visible rows, and paths or channels along the edges. No blue crop.
@@ -398,7 +398,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `nature.ts` (`potato`, `vegetable`, `cut()`), `game/life/farm.ts`.
 
 ### 48. No channels between plots, and the cliff ditch is a mountain river
-- **Done:** the two channels below the cliff are narrow and calm between grassy banks (`tools/geo/jui4.py`); 80 small channels, 17 km in all, leave the mapped streams and run downhill along plot borders (`tools/geo/channels5.py`, drawn in the ground shader). OpenStreetMap has none of them and the free satellite pictures are too coarse, so their course is worked out, not mapped.
+- **Done:** the two channels below the cliff are narrow and calm between grassy banks (`tools/geo/jui4.py`); 86 small channels, 18 km in all, leave the mapped streams and run downhill along plot borders (`tools/geo/channels5.py`, drawn in the ground shader). OpenStreetMap has none of them and the free satellite pictures are too coarse, so their course is worked out, not mapped.
 - **Where:** all fields; the ditch below the cliff (-262,-580) to (-190,-540); `47_jui_below_cliff`.
 - **Game:** no water between plots (ditches beside lanes exist). The ditch below the cliff is a foaming stream 5 m wide in cobbles.
 - **Real:** many small earth channels with grassy banks; the cliff ditch is 1 to 2 m of calm clear water under poplars.

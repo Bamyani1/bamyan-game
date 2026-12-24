@@ -7,7 +7,7 @@ import json, sys
 import numpy as np
 from PIL import Image, ImageDraw, PngImagePlugin
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf, label
-SIZE = 1900.   # square metres of one plot
+SIZE = 1500.   # square metres of one plot
 STRIP = 2.1    # how much longer than wide a plot is
 def cut_plots(land, gap, crop, red, H, seed=5, size=SIZE):
     """Cuts open farmland into straight-sided plots. All arguments are square pictures with 2 m cells: land (bool, what may be cut), gap (bool: roads, water, yards), crop (0..5), red (crop * 40 + tone), H (metres).
