@@ -104,6 +104,7 @@ export class Person implements FighterNpc {
   /** One small sign of having heard. */
   /** A child, not a woman. */
   get girl() { return this.model === 'woman_c' && +(this.who.split(':')[1] ?? 0) > 4; }
+  smile(s = 2.5) { this.smiles = s; }
   agree(laugh = false) { const m = this.manner; if (!m || !this.rig || this.act || this.carry || this.down || this.camD > 40) return; void this.rig.play(laugh && !this.sat ? m.laugh : pickOne(m.nod), { upper: true, loop: false, fade: 0.35, fadeOut: 0.45, ...(laugh ? { from: 0.4, to: 4 } : {}) }); }
   listening(dt: number) { if ((this.nodT -= dt) < 0) { this.nodT = 3 + Math.random() * 6; this.agree(); } }
   /** Hands behind the back or folded in front; small habits while waiting. */

@@ -11,7 +11,7 @@ import { solids, type ShopAt } from '../world/town/rooms/plan';
 
 type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'herd' | 'stand' | 'wait';
 /** People standing together: one has the word, the others listen. */
-interface Talk { all: Person[]; who: Person | null; t: number; gap: number }
+interface Talk { all: Person[]; who: Person | null; t: number; gap: number; /** a joke went round: who laughs, and when */ fun?: [Person, number, boolean][] }
 export interface Soul { talk?: Talk; /** time to the next check for solid things */ look2?: number; goal?: { x: number; z: number }; p: Person; job: Job; t: number; road: number; k: number; dir: number; off: number; sp: number; mate: Person | null; hx: number; hz: number; b: number; rest: number }
 const MEN: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man'], WOMEN: NpcModel[] = ['woman_a', 'woman_b', 'woman_c']; const R = Math.random, pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
 /** An irrigation ditch or its bank within r metres. */
@@ -155,7 +155,8 @@ export class Ambient {
   private converse(s: Soul, dt: number) {
     const p = s.p, m = this.souls.find((q) => q.p === s.mate), T = (s.talk ??= m?.talk ?? { all: [], who: null, t: 0, gap: 0 }); if (m && !m.talk) m.talk = T; if (!T.all.includes(p)) T.all.push(p); if (p.camD > 60) return; const g = this.g;
     if (T.all[0] === p || !this.c.people.includes(T.all[0])) { if (T.all[0] !== p) T.all = T.all.filter((q) => this.c.people.includes(q)); T.t -= dt;
-      if (T.t < 0 && T.all.length > 1) { if (T.who && R() < 0.12) for (const q of T.all) if (R() < 0.75) q.agree(true); const o = T.all.filter((q) => q !== T.who); T.who = pick(o); T.t = 2.5 + R() * 6; T.gap = g.time + 0.25 + R() * 0.7; T.all.forEach((q) => q.speak(q === T.who)); } }
+      if (T.t < 0 && T.all.length > 1) { if (T.who && R() < 0.12) T.fun = T.all.filter(() => R() < 0.75).map((q, i) => [q, g.time + (i ? 0.35 + R() * 1.1 : 0.05), i === 0 || R() < 0.25]); const o = T.all.filter((q) => q !== T.who); T.who = pick(o); T.t = 2.5 + R() * 6; T.gap = g.time + 0.25 + R() * 0.7; T.all.forEach((q) => q.speak(q === T.who)); }
+      if (T.fun) { for (const f of T.fun) if (g.time > f[1]) { f[0].smile(4); f[0].agree(f[2]); } T.fun = T.fun.filter((f) => g.time <= f[1]); if (!T.fun.length) T.fun = undefined; } }
     if (T.who === p) { if (g.time > T.gap && T.t > 0.3) p.talkT = Math.max(p.talkT, g.time + 0.1); const o = T.all.filter((q) => q !== p); if (o.length) p.look = o[Math.floor(g.time / 2.7) % o.length].position; } else if (T.who) { p.look = T.who.position; p.listening(dt); }
   }
   /** Per-person behaviour; sets the steering target. */
