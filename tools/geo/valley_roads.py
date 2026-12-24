@@ -169,11 +169,81 @@ def network(g: Grid, now: Osm, town: Town) -> tuple[list[dict], list[list[float]
     left = [n for i, n in border if i not in used and g.area.distance(Point(n[0], n[2])) < 3 and i in old_ends and max(abs(n[0]), abs(n[2])) > EDGE - .2]
     say("roads", len(out), "new nodes", len(nodes), "| nodes of the town in use", len(used), "| town roads that end at a tile", [(n[0], n[2]) for n in left], "| starts without a node", lost); return out, nodes
 
-def bridges(roads: list[dict], riv: list[dict]) -> list[dict]:
-    """bridges as roads3.py finds them, over the new rivers"""
-    B = crossings(dict(bridges=[], rivers=[dict(w=r["w"], p=r["p"]) for r in riv]), roads)
-    for b in B: b.pop("v3")
+def onward(roads: list[dict], n0: int) -> dict[tuple[int, int], tuple[int, int]]:
+    """road ends that meet nothing but one other road end: (road, 0 or 1) -> (that road, its end)"""
+    at: dict[int, list[tuple[int, int]]] = {}
+    for i, r in enumerate(roads): at.setdefault(r["a"], []).append((i, 0)); at.setdefault(r["b"], []).append((i, 1))
+    out = {}
+    for k, v in at.items():
+        if k >= n0 and len(v) == 2 and v[0][0] != v[1][0]: out[v[0]] = v[1]; out[v[1]] = v[0]
+    return out
+def bend(roads: list[dict], nodes: list[list[float]], n0: int) -> None:
+    """two ways of the map that go on as one road meet in a curve, not in a corner: smoothed as the ways themselves are"""
+    nxt = onward(roads, n0); done = set(); most = 0.
+    for i, r in enumerate(roads):
+        if i in done or ((i, 0) in nxt and (i, 1) in nxt): continue
+        chain = [(i, 0 if (i, 1) in nxt or (i, 0) not in nxt else 1)]         # (road, the end it is entered at)
+        while (e := nxt.get((chain[-1][0], 1 - chain[-1][1]))) and e[0] not in {c for c, _ in chain}: chain.append(e)
+        done |= {c for c, _ in chain}
+        if len(chain) < 2: continue
+        P, cut = [], [0]
+        for c, e in chain: q = roads[c]["q"]; P.append((q if e == 0 else q[::-1])[1 if P else 0:]); cut.append(cut[-1] + len(P[-1]))
+        P = np.concatenate(P); s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; J = [c - 1 for c in cut[1:-1]]; w = ss(1.4 - np.abs(s[:, None] - s[J]).min(1) / 18)[:, None]; m = np.c_[gaussian_filter1d(P[:, 0], 1.3, mode="nearest"), gaussian_filter1d(P[:, 1], 1.3, mode="nearest")]; m[0], m[-1] = P[0], P[-1]; new = P + (m - P) * w
+        most = max(most, float(np.hypot(*(new - P).T).max()))
+        for j, (c, e) in enumerate(chain): q = new[max(0, cut[j] - 1):cut[j + 1]]; roads[c]["q"] = q if e == 0 else q[::-1]
+        for j, (c, e) in zip(J, chain): k = roads[c]["b" if e == 0 else "a"] - n0; nodes[k] = [round(float(v), 1) for v in new[j]]
+    say("ways joined in a curve", len(nxt) // 2, "largest move", round(most, 1), "m")
+
+def turns(roads: list[dict], tight: float = 5.5, most: float = 5.) -> None:
+    """no bend of a road for cars is tighter than a car can turn: its tip is drawn in, at most 5 m, which is about how exact the map is"""
+    done = []
+    for i, r in enumerate(roads):
+        if r["w"] < 3 or len(r["q"]) < 7: continue
+        o = r["q"]; q = o.copy()
+        for _ in range(60):
+            a, b, c = q[:-2], q[1:-1], q[2:]; u, v = b - a, c - b; bow = 2 * np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / np.maximum(np.hypot(*u.T) * np.hypot(*v.T) * np.hypot(*(c - a).T), 1e-6); hot = np.r_[0, (bow > 1 / tight) & (np.hypot(*(q - o)[1:-1].T) < most), 0]
+            if not hot.any(): break
+            w = np.convolve(hot, [.4, .8, 1, .8, .4], "same").clip(0, 1); w[[0, -1]] = 0; q[1:-1] += (w[1:-1, None] * .5) * ((a + c) / 2 - b)
+        if (d := float(np.hypot(*(q - o).T).max())) > .05: r["q"] = q; done.append((i, round(d, 1)))
+    say("tight bends drawn in: road, metres", done)
+
+def bridges(roads: list[dict], riv: list[dict], n0: int) -> list[dict]:
+    """bridges as roads3.py finds them, over the new rivers; each lies along its road and is only as long as the road stays straight"""
+    B = crossings(dict(bridges=[], rivers=[dict(w=r["w"], p=r["p"]) for r in riv]), roads); nxt = onward(roads, n0); water = [(LineString(np.array(r["p"]).reshape(-1, 2)), r["w"]) for r in riv]
+    for b in B:
+        b.pop("v3"); o = Point(b["x"], b["z"]); i = min((i for i, r in enumerate(roads) if r["w"] + (.8 if r["w"] < 3 else 1.4) >= b["w"] - .06), key=lambda i: LineString(roads[i]["q"]).distance(o)); P = roads[i]["q"]
+        for e in (1, 0):                              # the road and what it goes on as
+            f = nxt.get((i, e))
+            if f: q = roads[f[0]]["q"]; q = q if f[1] == 0 else q[::-1]; P = np.vstack([P, q[1:]]) if e else np.vstack([q[:0:-1], P])
+        G = LineString(P); s = G.project(o); f = [math.sin(b["yaw"]), math.cos(b["yaw"])]; L, w = min(water, key=lambda v: v[0].distance(o)); far = L.distance(o) > w / 2 + 3; least = b["len"] if far else b["len"] - (6 if w > 8 else 1); best = None
+        for h in np.arange(b["len"] / 2, least / 2 - .3, -.5):
+            q = np.array([G.interpolate(max(0, s + t)).coords[0] for t in np.linspace(-h, h, 25)]); m = q.mean(0); d = np.linalg.svd(q - m)[2][0]; off = float(np.abs((q - m) @ [-d[1], d[0]]).max())
+            if best is None or off < best[0] - .02: best = (off, h, m, d)
+            if off < .4: break
+        off, h, m, d = best; d = d if d @ f > 0 else -d; c = m + d * ((np.array([b["x"], b["z"]]) - m) @ d); turn = math.degrees(math.acos(min(1, float(d @ f))))
+        if turn > 3 or h < b["len"] / 2: say("bridge", b["x"], b["z"], f"turned by {turn:.0f} degrees, {b['len']} -> {2 * h:.1f} m, road off its middle by {off:.1f} m")
+        b.update(x=round(float(c[0]), 1), z=round(float(c[1]), 1), yaw=round(math.atan2(d[0], d[1]), 3), len=round(2 * float(h), 1), w=round(b["w"] + 2 * max(0., off - .4), 1))
+        own = {i} | {nxt[i, e][0] for e in (0, 1) if (i, e) in nxt}; R = [(LineString(r["q"]), r["w"], j in own) for j, r in enumerate(roads)]; clear(b, [(q, v / 2 + (1. if v >= 3 else .5)) for q, v, mine in R if not mine], [(q, v / 2 + .3) for q, v, mine in R if mine], L, w, far)
     return B
+
+def clear(b: dict, others: list[tuple], own: list[tuple], river: LineString, w: float, far: bool) -> None:
+    """where another road (line, metres to keep from it) meets the end of a bridge the deck ends 1 m before that road's edge; where the water needs the deck longer, only its railing stops there
+    (b["cut"]: metres without railing at the corners - side - end, - side + end, + side - end, + side + end)"""
+    o, f = np.array([b["x"], b["z"]]), np.array([math.sin(b["yaw"]), math.cos(b["yaw"])]); n = np.array([f[1], -f[0]]); h = b["len"] / 2; others = [(q, v) for q, v in others if q.distance(Point(o)) < h + 20]
+    def free(s: int, t: float, R: list[tuple] = others) -> bool: c = Point(o + f * t + n * s * b["w"] / 2); return all(q.distance(c) >= v for q, v in R)
+    wet = [t for t in np.arange(-h, h + .01, .25) for s in (-1, 0, 1) if river.distance(Point(o + f * t + n * s * b["w"] / 2)) < w / 2]; bank = 2. if w > 8 else .7; ends = []
+    for e in (-1, 1):
+        least = h if far or not wet else min(h, max(1.5, max(e * t for t in wet) + bank)); t = h
+        while t - .25 >= least and not (free(-1, e * t) and free(1, e * t)): t -= .25
+        ends.append(t)
+    cut = []
+    for s in (-1, 1):
+        for e, t in zip((-1, 1), ends): cut.append(next((round(float(k), 1) for k in np.arange(0, h, .25) if all(free(s, e * v, others + own) for v in np.arange(t - k, max(0, t - k - 3), -.5))), round(h, 1)))
+    if sum(ends) < 2 * h - .1: say("bridge", b["x"], b["z"], f"{b['len']} -> {sum(ends):.1f} m, clear of the road at its end")
+    for k, (s, e) in enumerate((s, e) for s in (-1, 1) for e in (0, 1)):   # a wing wall reaches 4 m out from its corner; one that would stand in a road is left out
+        if not cut[k] and not all(q.distance(Point(o + f * (2 * e - 1) * (ends[e] + v * .88) + n * s * (b["w"] / 2 + v * .48))) >= g - .7 for q, g in others for v in (2, 4)): cut[k] = .1
+    c = o + f * (ends[1] - ends[0]) / 2; b.update(x=round(float(c[0]), 1), z=round(float(c[1]), 1), len=round(float(sum(ends)), 1))
+    if any(cut): b["cut"] = cut; say("bridge", b["x"], b["z"], "len", b["len"], "without railing at its corners", cut)
 
 # ---- walls, points, places
 PLACES = {  # what the map names in one script only
@@ -221,7 +291,7 @@ def place(t: dict, x: float, z: float, src: str) -> dict:
     return dict(n=n, d=d or (n if arabic(n) else ""), x=round(x), z=round(z), t={k: v for k, v in t.items() if k in ("amenity", "shop", "tourism", "historic", "place")}, src=src)
 
 def lines(g: Grid, work: Path, town: Town) -> dict:
-    now = osm(str(work / "osm/now.json")); riv = rivers(g, now, town); R, nodes = network(g, now, town); B = bridges(R, riv); walls, points, places, areas = extras(g, now)
+    now = osm(str(work / "osm/now.json")); riv = rivers(g, now, town); R, nodes = network(g, now, town); n0 = len(town.J["nodes"]); bend(R, nodes, n0); turns(R); B = bridges(R, riv, n0); walls, points, places, areas = extras(g, now)
     seen = {}; places = [seen.setdefault(p["n"], p) for p in places + more_places(g, work) if p["n"] not in seen]
     for r in R: r["q"] = r["q"].round(3).tolist()
     say("rivers", [(r["w"], round(LineString(np.array(r["p"]).reshape(-1, 2)).length)) for r in riv]); say("bridges", len(B), "walls", len(walls), "points", len(points), "places", [(p["n"], p["d"]) for p in places])

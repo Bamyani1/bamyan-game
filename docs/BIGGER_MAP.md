@@ -26,7 +26,7 @@ Tile `(i, k)` covers `x0 = -2048 + 1024 i â€¦ x0 + 1024`, `z0 = -2048 + 1024 k â
 | `tiles` | `[i, k, base, lo, hi]`: base = whole metres added to the heights, lo and hi = lowest and highest metre |
 | `nodes` | road nodes `[x, y, z]`. Their numbers go on after those of `world.json`: node `n` of this list is number `world.nodes.length + n` |
 | `roads` | same fields as in `world.json`; `a`, `b` are these numbers. A road that goes on from the town uses the town's node at the edge (within 4 m) and starts at that very point and height |
-| `rivers`, `bridges`, `points`, `walls` | same fields as in `world.json` |
+| `rivers`, `bridges`, `points`, `walls` | same fields as in `world.json`; a bridge may have `cut`: metres without railing at its four corners, where another road meets it |
 | `places` | `{ n, d, x, z, t, src }`: name, name in Dari, spot, tags, and where the name comes from (`osm:node/123`) |
 
 ### `<i>_<k>.bin`
