@@ -3,7 +3,7 @@
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
 const at = process.argv.indexOf('--out'), jobs = process.argv.slice(2, at > 0 ? at : undefined);
-let job = jobs[0] ??= 'line'; const out = at > 0 ? process.argv[at + 1] : process.env.TMPDIR ?? '.', t0 = Date.now(); mkdirSync(out, { recursive: true });
+let job = (jobs[0] ??= 'line') === 'views' ? 'line' : jobs[0]; const out = at > 0 ? process.argv[at + 1] : process.env.TMPDIR ?? '.', t0 = Date.now(); mkdirSync(out, { recursive: true });
 let bad = 0; const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a), ok = (n, v, d = '') => { if (!v) bad++; log(v ? 'PASS' : 'FAIL', n, d); };
 const b = await launch(), p = await b.newPage({ viewport: { width: 1200, height: 750 } }), errs = new Set();
 p.on('pageerror', (e) => errs.add('PAGEERROR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' || /^(activity|valley tile)/.test(m.text())) errs.add(m.text().slice(0, 300)); }); await p.routeWebSocket(/.*/, () => {});
@@ -92,10 +92,27 @@ const JOBS = {
     for (let n = 0; n < 14 && (await act('(c) => c.on')); n++) { const had = await act('(c) => c.n'); await act('async (c, g) => { for (let k = 0; k < 4 && c.on; k++) { const q = c.near(g.player.position); if (!q || q.d < 1.3) return; await __far.walk(q.b.p.x, q.b.p.z, 1.1, true); } }'); if (!(await act('(c) => c.on'))) break; await press('KeyE'); if (!n) { await nap(0.35); await shot('shore-pick'); } await until('in the sack', '(c, g, h) => !c.on || (c.n > h && c.grab < 0) || !c.near(g.player.position) || c.near(g.player.position).d > 1.6', 5, had); }
     await until('the shore is clean', '(c) => !c.on', 6); ok('most of it is in the sack', (await act('(c) => c.n')) >= 8, `${await act('(c) => c.n')} pieces`); ok('paid', (await money()) - m0 >= 40, `${(await money()) - m0} afghani`); ok('counted in the journal', (await act('(c) => c.L.log.shore?.n')) === 1); ok('free to walk', await p.evaluate(() => __game.player.state === 'foot')); await shot('shore-end');
   },
+  async roadtea() {
+    const m0 = await money(); await press('KeyE'); await until('it starts', '(c) => c.on', 5); await nap(5); await shot('roadtea-hear');
+    for (let k = 0; k < 9; k++) {
+      await until('time to pour', '(c) => c.mode === "make" && !c.mix.tea', 25); const o = await act('(c) => c.orders[c.turn[c.i]]'), wrong = k === 1; await press(o.green ? 'KeyA' : 'KeyD'); if (!k) { await nap(0.75); await shot('roadtea-pour'); } await until('poured', '(c) => c.mode === "make" && c.mix.tea', 6);
+      for (let s = 0; s < o.sugar + (wrong ? 1 : 0); s++) { await press('KeyW'); await nap(0.5); } if (o.cardamom) { await press('KeyS'); await nap(0.5); } if (k === 2) await shot('roadtea-made'); await press('KeyE'); if (k === 4) { await nap(0.9); await shot("roadtea-serve"); const d = await act("(c, g) => Math.hypot(g.player.position.x - c.spot.x, g.player.position.z - c.spot.z)"); ok("he stands behind the table", d < 0.15, `${d.toFixed(2)} m off his place`); } await until('served', '(c) => !c.on || c.mode !== "serve"', 5);
+    }
+    await until('the work ends', '(c) => !c.on', 5); ok('one glass was wrong', (await act('(c) => c.good')) === 8, `${await act('(c) => c.good')} of 9`); ok('paid', (await money()) - m0 === 125, `${(await money()) - m0} afghani`); ok('counted in the journal', (await act('(c) => c.L.log.roadtea?.n')) === 1); ok('free to walk', await p.evaluate(() => __game.player.state === 'foot'));
+  },
   async family() {
     const m0 = await money(); await press('KeyE'); await until('it starts', '(c) => c.on', 5); await nap(2); await shot('family-start');
     for (let k = 0; k < 3; k++) { if (!k) { await act('(c, g) => new Promise((done) => { const t = setInterval(() => { const on = Math.abs(c.cx) > 0.1; g.input.sim("KeyD", on && c.cx > 0); g.input.sim("KeyA", on && c.cx < 0); const w = c.seen.size < 0.4 && c.seen.inn >= 5; g.input.sim("KeyW", !on && w); if (!on && !w) { clearInterval(t); done(true); } }, 20); setTimeout(() => { clearInterval(t); for (const q of ["KeyA", "KeyD", "KeyW"]) g.input.sim(q, false); done(false); }, 15000); })'); } await until('they can be called', '(c) => c.call <= 0', 9); await press('KeyQ'); await until('all five look', '(c) => c.seen.inn === 5 && c.seen.eyes === 5', 12); if (!k) await shot('family-frame'); await press('KeyE'); await nap(1.9); }
     await until('the work ends', '(c) => !c.on', 5); ok('three good pictures', (await money()) - m0 >= 60, `${(await money()) - m0} afghani`); ok('counted in the journal', (await act('(c) => c.L.log.family?.n')) === 1); ok('free to walk', await p.evaluate(() => __game.player.state === 'foot')); await shot('family-end');
+  },
+  /** The places to photograph out here: raises the camera, looks where a visitor would and takes the picture. */
+  async views() {
+    for (const [id, x, z, tx, tz, trip] of [['foladi', -3750, 2194, -3900, 2100], ['zuhak', 14360, -388, 14014, -306], ['haibat', 601, 18636, 0, 0, true]]) {
+      if (trip) { await p.evaluate(() => void __amir.trip.go(true)); await nap(0.5); await p.waitForFunction(() => !__amir.trip.busy, null, { timeout: 150000, polling: 200 }); }
+      const go = () => p.evaluate(([x, z]) => __game.player.teleport(x, z, 0), [x, z]); await go(); await p.waitForFunction(([x, z]) => __game.world.known(x, z), [x, z], { timeout: 60000, polling: 200 }); await nap(4); await go(); await nap(1); const m0 = await money();
+      await p.evaluate(([id, tx, tz]) => { const g = __game, P = g.player.position, V = g.missions.life.views, l = id === 'haibat' ? g.world.amir.lakes.find((q) => q.n.endsWith('Haibat')).p : null; if (l) { tx = tz = 0; for (let i = 0; i < l.length; i += 2) { tx += (2 * l[i]) / l.length; tz += (2 * l[i + 1]) / l.length; } } g.player.camera.yaw = Math.atan2(tx - P.x, tz - P.z); g.player.camera.pitch = 0; void V; }, [id, tx, tz]);
+      await press('KeyP'); await nap(1.2); await shot('view-' + id); await p.mouse.click(600, 375); await nap(1); ok(`${id}: the picture counts`, (await money()) - m0 === 40, `${(await money()) - m0} afghani`); await press('KeyP'); await nap(0.6);
+    }
   },
   async adrift() {
     ok('three boats are out', (await act('(c, g) => [1, 2, 3].filter((k) => { const b = g.world.swans.at(k); return Math.hypot(b.x - b.home[0], b.z - b.home[1]) > 20; }).length')) === 3); await shot('adrift-shore'); const m0 = await money(); await press('KeyE'); await until('in the boat', '(c, g) => c.on && !c.going && g.world.swans.riding', 12); await nap(1); await shot('adrift-boat');
@@ -103,5 +120,5 @@ const JOBS = {
     for (let k = 0; k < 3; k++) { { const at = await pedal(false); ok(`reaches boat ${k + 1}`, at, at ? '' : JSON.stringify(await p.evaluate(() => ({ ...window.__pedal, trail: window.__trail.filter((_, i) => i % 90 === 0).map((q) => q.map((v) => +v.toFixed(1)).join(' ')) })))); } await press('KeyQ'); await until('it is on the rope', '(c, g, k) => c.tied.length > k', 3, k); if (k === 1) await shot('adrift-two'); } ok('comes home with all of them', await pedal(true)); await shot('adrift-home'); await press('KeyQ'); await until('the work ends', '(c) => !c.on', 4); ok('paid', (await money()) - m0 === 110, `${(await money()) - m0} afghani`); await nap(1.5); ok('stands on land', await p.evaluate(() => __game.player.state === 'foot' && !__game.world.swans.riding)); ok('counted in the journal', (await act('(c) => c.L.log.adrift?.n')) === 1); await shot('adrift-end');
   },
 };
-try { const no = jobs.find((j) => !JOBS[j]); if (no) throw new Error('unknown job ' + no); await open(); for (const j of jobs) { if (j !== jobs[0]) { job = j; await visit(); } log('--', j); try { await JOBS[j](); } catch (e) { ok(j + ' ran to the end', false, e.message.slice(0, 400)); } } } catch (e) { ok('ran to the end', false, e.message.slice(0, 400)); }
+try { const no = jobs.find((j) => !JOBS[j]); if (no) throw new Error('unknown job ' + no); await open(); for (const j of jobs) { if (j !== jobs[0] && j !== 'views') { job = j; await visit(); } log('--', j); try { await JOBS[j](); } catch (e) { ok(j + ' ran to the end', false, e.message.slice(0, 400)); } } } catch (e) { ok('ran to the end', false, e.message.slice(0, 400)); }
 finally { for (const e of [...errs].slice(0, 8)) { console.log(e); if (/PAGEERROR|^activity/.test(e)) bad++; } console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); } process.exit(bad ? 1 : 0);

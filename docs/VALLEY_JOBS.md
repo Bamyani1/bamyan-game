@@ -20,16 +20,17 @@ Place names come from `tools/geo/valley_names.json`, each with its source. The p
 | # | Job | Where | What the player does | State |
 |---|---|---|---|---|
 | 1 | The valley minivan (`line`) | east end of the bazaar, then the main road to Shahr-e Zuhak | drives passengers to seven real villages; a soft ride pays more; people for the way back | built |
-| 2 | Water for the house (`cans`) | Foladi, Qal'ah-ye Ghamay | fills two cans at the stream, walks home without spilling | next |
-| 3 | Potato harvest (`dig`) | Kakrak | digs rows with a fork, keeps the cut ones apart, carries sacks to the cool store | |
-| 4 | The clean shore (`shore`) | Band-e Haibat | with a park warden, finds and picks up what visitors left | |
-| 5 | Boats adrift (`adrift`) | Band-e Haibat | pedals out and tows loose swan boats back before evening | |
-| 6 | Tea at the foot of the Red City (`tea2`) | road below Shahr-e Zuhak | remembers what each guest ordered and pours it | |
-| 7 | Stuck on the road (`stuck`) | main road and Foladi road | small encounters: push a car, water for a boiling engine | |
-| 8 | The flock at the river (`flock`) | Foladi | takes a flock to drink and keeps it out of the wheat | |
-| 9 | Firewood (`wood`) | Foladi, Du Abi | turns the crack of a poplar log to the axe, swings as high as its thickness needs; ten logs | built |
-| 10 | Pictures for families (`family`) | Band-e Amir view point | gets everybody and the lake into one picture | |
-| 11 | More views for the hotel | Kakrak, Zuhak, lakes | new places for the photo list | |
+| 2 | Water for the house (`cans`) | Foladi, Qal'ah-ye Ghamay | fills two cans at the stream, walks home without spilling | built |
+| 3 | Potato harvest (`dig`), autumn only | Kakrak | puts the shovel in beside each plant, not into it, then gathers the row | built |
+| 4 | The clean shore (`shore`) | Band-e Haibat | with a park warden, picks up what visitors left before the wind blows it into the lake | built |
+| 5 | Boats adrift (`adrift`) | Band-e Haibat | pedals out, ties three loose swan boats on and tows them home | built |
+| 6 | Tea at the Red City (`roadtea`) | road below Shahr-e Zuhak | remembers what three guests ordered and pours it, three rounds | built |
+| 7 | A push for the car (`stuck`) | three places on the main road, another one each day | pushes in the rhythm of his breath until the engine catches; not in the journal, met by chance | built |
+| 8 | Firewood (`wood`) | Foladi, Du Abi | turns the crack of a poplar log to the axe, swings as high as its thickness needs; ten logs | built |
+| 9 | Pictures for families (`family`) | view point of Band-e Haibat | gets all five into one picture while they look at him | built |
+| 10 | More views for the hotel | the Red City, Foladi, Band-e Haibat | three more places for the photo list | built |
+
+Left out: a flock at the river. The town already has "Bring the sheep home", and it would have been the same work again.
 
 ## Test
 

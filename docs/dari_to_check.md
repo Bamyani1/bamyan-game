@@ -550,6 +550,13 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - موتر دره : "Valley vehicle" : journal, name of the job "Drive the valley minivan"
 - بامیان, قریه ملایان, قریه فاطمستی, قریه سوماره, قریه دهن آهنگران, قریه توپچی, قریه جرستوقی, شهر ضحاک : stops of the valley minivan, spelled as in the table of the valleys
 - هیزم‌شکنی : "splitting wood" : journal, name of the job "Split firewood"
+- آب برای خانه : "water for the house" : journal, name of the job
+- مانده نباشی. : "may you not be tired" : the woman of the house greets
+- کچالو کشیدن : "pulling out potatoes" : journal, name of the job "Dig out the potatoes"
+- ساحل پاک : "a clean shore" : journal, name of the job
+- سماوار : "samovar, tea stop" : journal, name of the job "Serve tea at the Red City"
+- عکس خانوادگی : "family picture"; لطفاً یک عکس. : "a picture, please" : journal and what the father says
+- قایق‌های گم‌شده : "the lost boats" : journal, name of the job "Three swans adrift"
 
 ### shops, vehicles and house (src/game/own)
 
