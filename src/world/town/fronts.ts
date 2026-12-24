@@ -46,6 +46,8 @@ export class Fronts {
   }
   /** Out of sight, or too far to notice. */
   private unseen(f: Front) { const c = this.g.camera, x = f.u.x + (f.u.ax * f.u.w) / 2 - c.position.x, z = f.u.z + (f.u.az * f.u.w) / 2 - c.position.z, d = Math.hypot(x, z); if (d > 70) return true; if (d < 9) return false; const e = c.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; return (-e[8] * x - e[10] * z) / (l * d) < 0.2; }
+  /** The clock was turned on: every front is where it belongs, at once. */
+  now() { this.t = 0; this.hour = -1; }
   update(dt: number) {
     for (const f of this.moving) { const a = f.k, s = dt * SPEED; f.k += Math.max(-s, Math.min(s, f.to - f.k)); f.c += Math.max(-dt, Math.min(dt, f.cto - f.c)); if (f.k !== a) { this.place(f); this.solid(f); } this.dirty = true; if (f.k === f.to && f.c === f.cto) this.moving.delete(f); } if (this.dirty) { this.dirty = false; this.drape(); }
     if ((this.t -= dt) > 0) return; const step = 0.4 - this.t; this.t = 0.4; const h = this.g.sky.time, jump = this.hour < 0 || Math.abs(h - this.hour) > 0.2; this.hour = h; let any = false;
