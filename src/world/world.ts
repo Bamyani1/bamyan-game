@@ -27,7 +27,7 @@ export class World {
   /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null; light: Light | null = null; /** Band-e Amir (world/amir): its lakes and dams */ amir: AmirJson | null = null; /** the player is there and not in the valley of Bamyan */ atLakes = false; /** metres of lake water over the ground there, 0 on land (filled by world/amir) */ lakeDepth: ((x: number, z: number) => number) | null = null; /** what is to be heard at the lakes (filled by world/amir) */ lakeSound: LakeSound | null = null; beyond: Beyond | null = null; /** of town and valleys together; `j` has only those of the town */ roads: Road[] = []; nodes: WorldJson['nodes'] = []; rivers: WorldJson['rivers'] = []; bridges: WorldJson['bridges'] = []; places: WorldJson['places'] = [];
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
-  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** Do the shops follow the clock? In missions they stay open. */ shopsFree?: boolean;
+  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
