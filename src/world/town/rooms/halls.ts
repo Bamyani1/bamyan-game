@@ -21,7 +21,7 @@ export function teaSeats(T: Town, f: Frame, group: string, w: number, d: number,
   hallOf(T, f, 'teahouse', group, y, h, 0.4, B, w - 0.4, 0, w / 2, 0, [P.pipe, 0.45, -2.9]);
 }
 export function shopSeats(T: Town, f: Frame, t: string, w: number, d: number, y: number) {
-  const S = seats(T, f, t, y); if (t === 'bakery') { S('knead', 1.86, -4.35, -Math.PI / 2); S('sacks', w - 1.9, -4.3, -0.5); } else if (t === 'grocer') S('keeper', w / 2 - 0.5, -3.6, 0); else S('tin', w / 2, -2.28, 0, 0.23);
+  const S = seats(T, f, t, y); if (t === 'bakery') { S('knead', 1.86, -4.35, -Math.PI / 2); S('sacks', w - 1.9, -4.3, -0.5); } else if (t === 'grocer') S('keeper', w / 2 - 0.5, -4.2, 0); else S('tin', w / 2, -1.98, 0, 0.23);
   hallOf(T, f, t === 'bakery' ? 'bakery' : 'shop', t, y, 3, 0.4, -d + 0.4, w - 0.4, 0, w / 2, 0, t === 'bakery' ? [w / 2, 0.6, -1] : null);
 }
 export function guestSeats(T: Town, f: Frame, w: number, d: number, y: number) {
