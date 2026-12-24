@@ -222,7 +222,7 @@ export class Engine {
   }
   render(dt: number) {
     if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.gate.spare.step(dt, this.tight); this.uniforms.gTime.value += dt; const L = this.csm.lights;
-    if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
+    if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; const c = this.csm as unknown as { _initCascades(): void; _updateShadowBounds(): void }; c._initCascades(); c._updateShadowBounds(); } /* it widens in every picture of a drive: only what depends on it, not the numbers of every material as updateFrustums() does */
     this.camera.updateMatrixWorld(); this.aim();
     // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.
     let one = false; /* never both far maps in one frame */ for (let i = 0; i < L.length; i++) { const l = L[i], w = this.was[i], c = l.shadow.camera, far = w.p.distanceToSquared(l.position) > ((c.right - c.left) * 0.012) ** 2; w.n++; const on: boolean = this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one)); if (i === 1) one = on; l.shadow.autoUpdate = false; l.shadow.needsUpdate = on; if (on) { w.p.copy(l.position); w.t.copy(l.target.position); w.n = 0; } else { l.position.copy(w.p); l.target.position.copy(w.t); } this.uniforms.gShadowM.value[i].setFromMatrix4(l.shadow.matrix); }
