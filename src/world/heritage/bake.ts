@@ -24,7 +24,7 @@ void main(){ float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+${HLO}.; vec4 c=te
   vec2 q=vor((p+vec2(fbm(p*.2),fbm(p*.2+9.))*3.)/vec2(6.5,3.4)); float slab=((q.x-.5)*.95-.22*smoothstep(.06,.0,q.y))*mix(1.,.3,hi); vec2 q2=vor((p+fbm(p*.6)*1.4)/vec2(2.1,1.3)); slab+=(q2.x-.5)*.26*mix(1.,.5,hi);
   float rill=(fbm(vec2(u*1.5,h*.09))-.5)*mix(.35,1.1,hi); float rg=(fbm(p*vec2(.16,.24))-.5)*2.2+(fbm(p*.8+4.)-.5)*.6+(fbm(p*2.6)-.5)*.24+rill; float D=(butt+ribs)*mix(1.,.2,calm)+beds*mix(1.,.8,calm)+slab*mix(1.,.45,calm)+rg*mix(1.,.6,calm);
   { /* the wall as photographs show it: plain slabs behind each other, split by narrow black joints; torn gullies between them; scars where blocks fell; a knobbly foot */
-    float xw=u+(fbm(vec2(u*.02,h*.009))-.5)*8.+(vn(p*vec2(.5,.22))-.5)*.35; vec4 g=texture2D(tG,vec2((xw+.5)/(U+1.),.5)), g0=texture2D(tG,vec2((u+.5)/(U+1.),.5)); float wild=g0.y, up=mix(.25,1.,hi);
+    float xw=u+(fbm(vec2(u*.02,h*.009))-.5)*8.+(vn(p*vec2(.5,.22))-.5)*.35; vec4 g=texture2D(tG,vec2((xw+.5)/(U+1.),.5)), g0=texture2D(tG,vec2((u+.5)/(U+1.),.5)); float wild=g0.y; float hi=smoothstep(Zb-9.,Zb+6.,h+(vn(p*vec2(.09,.14))-.5)*16.), up=mix(.25,1.,hi);
     vec4 s1=slabs(xw,19.,0.), s2=slabs(xw+(vn(p*vec2(.1,.02))-.5)*2.,6.4,200.); float n=step2(s1,.9)*mix(3.4,7.,wild)*up+step2(s2,.6)*mix(.7,2.,wild)*up;
     float reach=smoothstep(0.,6.,h-H*mix(-.1,.62,fract(s1.w*7.3))); float jw=mix(.12,.6,s1.w*s1.w*s1.w)*(.4+.9*t)*(.6+.8*vn(vec2(u*.05,h*.09))); n-=step(.3,s1.w)*reach*mix(1.6,5.5,s1.w)*smoothstep(jw*1.7,jw*.35,s1.z)*up;
     float r2=smoothstep(0.,3.,h-H*fract(s2.w*5.1)*.8)*smoothstep(0.,4.,H*(.45+.75*fract(s2.w*11.7))-h); n-=step(.62,s2.w)*r2*1.5*smoothstep(.5,.12,s2.z)*up;
@@ -32,7 +32,7 @@ void main(){ float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+${HLO}.; vec4 c=te
     vec2 qs=p+vec2(vn(p*.07),vn(p*.07+9.))*9.; vec2 c1=vor(qs/vec2(13.,27.)); n-=step(.74,c1.x)*(.4+1.7*fract(c1.x*17.))*smoothstep(.0,.42,c1.y)*smoothstep(1.,.86,t)*mix(.5,1.,hi); vec2 c2=vor((p+fbm(p*.4)*2.2)/vec2(4.2,3.1)); n-=step(.78,c2.x)*.6*smoothstep(.0,.34,c2.y)*mix(1.,.45,hi);
     vec2 l1=ledge(Y,11.3), l2=ledge(Y+.8*w,3.9); float brk=smoothstep(.42,.62,fbm(p*vec2(.045,.11)+15.)); n+=(l1.x-.5)*mix(1.5,.5,hi)+(l2.x-.5)*mix(.9,.3,hi)*brk+(b.x-.5)*.45*brk*(1.-.6*hi);
     float crown=smoothstep(.8,.9,t+(vn(p*vec2(.12,.3))-.5)*.08); n+=crown*((a.x-.5)*1.6+(b.x-.5)*1.1); /* broken beds under the rim */
-    float knob=abs(vn(p*vec2(.16,.2)+31.)*2.-1.)*1.9+abs(vn(p*vec2(.42,.5)+3.)*2.-1.)*.8; n+=(knob-1.2)*mix(1.25,.12,hi); float rills=(fbm(vec2(u*1.1+w*3.,h*.05))-.5); n+=rills*mix(.9,.7,hi)+(fbm(p*vec2(.5,.62)+4.)-.5)*.8+(fbm(p*2.4)-.5)*.3;
+    float knob=abs(vn(p*vec2(.16,.2)+31.)*2.-1.)*1.9+abs(vn(p*vec2(.42,.5)+3.)*2.-1.)*.8; n+=(knob-1.2)*mix(1.25,.12,hi); float rills=(fbm(vec2(u*1.1+w*3.,h*.05))-.5); n+=rills*mix(.9,.7,hi)+(fbm(p*vec2(.5,.62)+4.)-.5)*.8+(fbm(p*2.4)-.5)*.5-.22*smoothstep(.62,.8,vn(p*1.7+60.));
     D=mix(n*mix(1.,.3,calm),D,g0.z); }
   D-=h*mix(.07,.012,calm); D-=hi*(1.+2.6*vn(vec2(u/24.,8.)))*mix(1.,.35,calm); /* the upper wall stands back behind a ledge */ D-=pow(top,1.8)*mix(1.5,4.5,1.-f1)*min(1.,H/40.); D+=.6*smoothstep(3.,-1.,h);
   float ends=smoothstep(0.,44.,min(u,U-u)); D*=mix(.25,1.,ends);

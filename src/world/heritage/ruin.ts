@@ -29,6 +29,26 @@ export const summit: Piece['f'] = () => (x, y, z) => { let s = 9; for (const [ax
 export const tower = (r: number, h: number, open: number, sd: number): Piece['f'] => (g) => (x, y, z) => { const q = Math.hypot(x, z), a = Math.atan2(z, x), c = smooth(0.1, 0.9, Math.cos(a - open)), gr = g(0, 0), top = gr + h * (1 - c * 0.75) + fb(Math.cos(a) * 1.6 + sd * 7, Math.sin(a) * 1.6, 1, 3) * h * 0.35; let d = smax(Math.max(q - r - clamp((h - y + gr) * 0.07, 0, 0.7), r - 0.95 - q), y - top, 0.35); const n = Math.max(5, Math.round(r * 2.2)), s = 6.2831853 / n, t = a - Math.round(a / s) * s, v = y - gr - h * 0.42; const niche = Math.max(v < 1.3 ? Math.abs(t * r) - 0.42 : Math.hypot(t * r, v - 1.3) - 0.42, -v, r - 0.42 - q); d = Math.max(d, -niche); if (Math.abs(y - gr - h * 0.36) < 0.14) d -= 0.08; return d + fb(x * 0.8 + sd * 9, y * 0.8, z * 0.8, 3) * 0.3; };
 /** Low box-shaped ruin 13 x 4 m. */
 export const boxRuin: Piece['f'] = (g) => (x, y, z) => { const b = g(0, -2); let s = 9; for (const [ax, az, bx, bz, h, k] of [[-6.5, -2, 6.5, -2, 3.2, 31], [-6.5, 2, 6.5, 2, 3.4, 32], [-6.5, -2, -6.5, 2, 3.4, 33], [6.5, -2, 6.5, 2, 2.6, 34], [0, -2, 0, 2, 2.5, 35]]) s = Math.min(s, wall(x, y - b, z, ax, az, bx, bz, 0.9, h, k)); s = Math.max(s, -door(x, y, z, 3.2, -2, 0.6, 2, false, b + 0.1), -door(x, y, z, -3.2, -2, 0.6, 2, false, b + 0.1)); return s + fb(x * 0.9, y * 0.9, z * 0.9, 3) * 0.2; };
+/** Shops of the old bazaar: mud walls without a roof, open pointed arches towards the lane, blind ones at the back, tops broken at different heights. */
+export const arcade = (hx: number, hz: number, sd: number): Piece['f'] => (g) => {
+  const n = Math.max(1, Math.round((hx * 2) / 4)), w = (hx * 2) / n, fall = (i: number) => 0.45 + 0.75 * n3(i * 1.7 + sd * 3.1, sd, 2.5);
+  const arch = (o: number, v: number, r: number, up: number) => (v < up ? Math.abs(o) - r : Math.hypot(Math.abs(o) + r * 0.7, v - up) - r * 1.7);
+  return (x, y, z) => {
+    const b = g(clamp(x, -hx, hx), clamp(z, -hz, hz)), v = y - b, i = clamp(Math.floor((x + hx) / w), 0, n - 1), o = x + hx - (i + 0.5) * w; let s = 9;
+    const top = (k: number, u: number) => 3.5 * fall(k) + (n3(Math.floor(u / 0.42) + 0.5, sd + k, 1.5) - 0.5) * 0.7 + fb(u * 0.5, sd, k, 2) * 1.2, th = 0.36 + clamp((2.6 - v) * 0.05, 0, 0.16);
+    const front = Math.max(Math.abs(z - hz + 0.4) - th, Math.abs(x) - hx, v - top(i, x), -arch(o, v, w * 0.31, 1.25)); s = Math.min(s, front);
+    const back = Math.max(Math.abs(z + hz - 0.4) - th, Math.abs(x) - hx, v - top(i + 20, x) * 1.1, -Math.max(arch(o, v - 0.5, w * 0.24, 0.8), -(z + hz - 0.4) + 0.05)); s = Math.min(s, back);
+    for (const k of [i, i + 1]) { const c = -hx + k * w, q = clamp(c, -hx + 0.4, hx - 0.4); s = Math.min(s, Math.max(Math.abs(x - q) - th, Math.abs(z) - hz, v - top(k + 40, z) * (0.75 + 0.3 * smooth(-hz, hz, -z)))); }
+    s = Math.min(s, Math.max(Math.abs(x) - hx - 0.7, Math.abs(z) - hz - 0.7, v - 0.05 - 0.75 * smooth(0.45, 0.8, n3(x * 0.55 + sd, 2, z * 0.55)) * smooth(1.4, 0.2, Math.min(Math.abs(Math.abs(z) - hz + 0.4), Math.abs(o) > w / 2 - 1 ? 0.6 : 9))));
+    return s + fb(x * 1.3, y * 1.3, z * 1.3, 3) * 0.13;
+  };
+};
+export interface RuinJob { x0: number; z0: number; n: number; m: number; h: Float32Array; at: { x: number; z: number; yaw: number; hx: number; hz: number }[] }
+/** The old bazaar at two levels of detail. */
+export function bazaar(o: RuinJob, step: number) {
+  const H = (x: number, z: number) => { const a = clamp((x - o.x0) / 2, 0, o.n - 1.001), b = clamp((z - o.z0) / 2, 0, o.m - 1.001), i = a | 0, k = b | 0, u = a - i, v = b - k, q = k * o.n + i; return (o.h[q] * (1 - u) + o.h[q + 1] * u) * (1 - v) + (o.h[q + o.n] * (1 - u) + o.h[q + o.n + 1] * u) * v; };
+  return o.at.map((r, i) => { const b = new Buf(); piece({ ...r, hx: r.hx + 1, hz: r.hz + 1, y0: H(r.x, r.z), top: 6.5, f: arcade(r.hx, r.hz, i + 1) }, H, step, b); return b.data(); });
+}
 export function piece(p: Piece, H: HF, h: number, b: Buf) {
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw), W = (x: number, z: number): [number, number] => [p.x + c * x - s * z, p.z + s * x + c * z], g = (x: number, z: number) => { const [X, Z] = W(x, z); return H(X, Z) - p.y0; }, f = p.f(g); let lo = 1e9; for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) lo = Math.min(lo, g((i / 4) * p.hx, (k / 4) * p.hz)); lo = Math.max(lo, -9) - 0.6;
   const N = nets(f, h, [-p.hx, lo, -p.hz].map((v) => Math.floor(v / h)), [p.hx, p.top, p.hz].map((v) => Math.floor(v / h))), P = N.pos, map = new Int32Array(P.length / 3).fill(-1), G = new Float32Array(P.length / 3); for (let i = 0; i < G.length; i++) G[i] = P[i * 3 + 1] - g(P[i * 3], P[i * 3 + 2]);
