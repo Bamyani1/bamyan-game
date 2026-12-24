@@ -23,6 +23,8 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 - Height profile of the dams, the number of their waterfalls and the willow bushes on them, which stand in belts with gaps to walk through. They follow photos of the Haibat dam.
 - Look of the yurts, the boat man, the price of a boat ride and the road signs. The boats lie at the bank nearest to the mapped rental, 11 m from it.
 - The level terrace of lime along the water (2 to 11 m wide, up to 20 m at the boats): the photos show it, the 30 m heights do not. `amir.py` lowers the ground there, never raises it.
+- Houses on ground that drops 2 m or more under them stand on a level shelf in the slope, up to 13 m wide around them. The 30 m heights show no such shelves.
+- Bright water counts as a shoal only 45 m or more from the shore: nearer than that, the lake outline and the satellite picture do not lie exactly on each other.
 - The bare lime, the shallow streams and the islands of grass below the dams (`flats.ts`), and where reeds stand in the meadows. They follow photos.
 - Grey-green and rust slopes and the red-brown wall under the ridges: colours and place on the slope follow photos, the hills themselves are data.
 - The Dari spelling of Pudina, Panir, Haibat and Qanbar (see `dari_to_check.md`).
