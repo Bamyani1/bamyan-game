@@ -193,7 +193,7 @@ export class Engine {
     else if (this.good > this.hold && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.06); this.good = this.calm = 0; this.rest = 8; this.fit(); }
   }
   render(dt: number) {
-    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.uniforms.gTime.value += dt; const L = this.csm.lights;
+    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.gate.spare.step(dt, this.tight); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
     this.camera.updateMatrixWorld(); this.aim();
     // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.

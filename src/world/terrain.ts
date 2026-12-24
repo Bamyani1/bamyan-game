@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game } from '../core/types'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
+import type { Game } from '../core/types'; import { once } from '../core/spare'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [['dry_dirt', 3.2, 0xa98a64], ['gravel', 2.6, 0x9c8a72], ['cliff_rock', 9, 0xb58e62], ['green_grass', 2.4, 0x5d7a35], ['dry_grass', 2.8, 0x9b8a52], ['ploughed_field', 3.4, 0x75563a], ['crop_field', 3, 0x54702f], ['river_pebbles', 2.4, 0x8a8478], ['dirt_road', 4.2, 0x9d8262]];
 /** What grows on one plot. The map gives 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard; the finer kinds are picked per plot. */
@@ -167,7 +167,7 @@ export class Terrain {
       for (let i = 0; i < S * S * 4; i += 4) { const nz = c ? 0 : (Math.random() - 0.5) * 26; cd[o + i] = c ? c[i] : f[0] + nz; cd[o + i + 1] = c ? c[i + 1] : f[1] + nz; cd[o + i + 2] = c ? c[i + 2] : f[2] + nz; cd[o + i + 3] = a ? a[i + 1] : 235; nd[o + i] = m ? m[i] : 128; nd[o + i + 1] = m ? m[i + 1] : 128; nd[o + i + 2] = m ? m[i + 2] : 255; nd[o + i + 3] = a ? a[i] : 255; if (!(i & 255)) { r += cd[o + i]; g += cd[o + i + 1]; b += cd[o + i + 2]; } }
       const k = 255 * ((S * S * 4) / 256); avg.push(new THREE.Vector3((r / k) ** 2.2, (g / k) ** 2.2, (b / k) ** 2.2));
     }
-    const t = (d: Uint8Array, srgb: boolean) => { const x = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, n); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x; };
+    const t = (d: Uint8Array, srgb: boolean) => { const x = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, n); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return once(x); };
     return { col: t(cd, true), nor: t(nd, false), avg };
   }
   private geo(ci: number, ck: number, lod: number, n = 1) {
