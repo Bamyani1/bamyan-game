@@ -39,7 +39,7 @@ export function layStreet(T: Town) {
   for (const u of T.shops) { const [x, z] = pt(u, u.w / 2, 0), s = T.sAt(x), m = T.at(s), dx = x - m.x, dz = z - m.z, D = Math.hypot(dx, dz); if (D > 6.4 && D < 13.6 && Math.abs(u.ax * m.tx + u.az * m.tz) > 0.985 && u.lo < 1e6) { const out = -u.az * dx + u.ax * dz; if (out < 0) front.push({ u, D, s, side: u.ax < 0 ? 1 : -1 }); } }
   front.sort((a, b) => a.s - b.s);
   { const main = new Set(front.map((f) => f.u)); for (const c of O.cells.values()) for (const u of c.units) if (!main.has(u)) for (let a = 0.5; a < u.w; a += 1.2) { const [x, z] = pt(u, a, 1.1); take(x, z, 1.1); } } // side street shops: their walks stay free
-  const BIG: [string, number, number, number, number][] = [['s_fruit', 6, 1, 0.95, 0.6], ['s_bolani', 2, 1.1, 0.95, 0.6], ['s_juice', 2, 1.1, 0.95, 0.6], ['s_cobbler', 2, 1, 0.5, 0.35], ['s_phone', 2, 0.7, 0.45, 0.3], ['s_scale', 1, 0.5, 0, 0], ['s_cans', 2, 1, 0.8, 0.45], ['shade', 3, 1.6, 0, 0], ['s_shoes', 3, 1, 0, 0], ['s_tools', 3, 1, 0, 0], ['s_motos', 2, 1.3, 0, 0], ['s_pile', 3, 0.8, 0.5, 0.4], ['s_carts', 1, 1.5, 1.3, 0.6]];
+  const BIG: [string, number, number, number, number][] = [['s_fruit', 6, 1, 0.95, 0.6], ['s_bolani', 2, 1.1, 0.95, 0.6], ['s_juice', 2, 1.1, 0.95, 0.6], ['s_cobbler', 2, 1, 0.5, 0.35], ['s_phone', 2, 0.7, 0.45, 0.3], ['s_scale', 1, 0.5, 0, 0], ['s_cans', 2, 1, 0.8, 0.45], ['shade', 3, 1.6, 0, 0], ['s_shoes', 9, 1.25, 0, 0], ['s_tools', 3, 1, 0, 0], ['s_motos', 2, 1.3, 0, 0], ['s_pile', 3, 0.8, 0.5, 0.4], ['s_carts', 1, 1.5, 1.3, 0.6]];
   const bag = BIG.flatMap((b) => Array.from({ length: b[1] }, () => b)); let last = '', lampS = 24;
   for (const { u, side, D, s } of front) {
     const yaw = yawOf(u), at = (x: number, z: number) => pt(u, x, z);
