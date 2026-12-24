@@ -44,7 +44,7 @@ export class Terrain {
   /** Asks for the long sums at once, before the town takes the green away where people walk. maps knows the map, pics unpacks pictures meanwhile. */
   constructor(private g: Game, maps: Beside, pics: Beside) {
     this.gullies = new Gullies(g.engine.renderer); for (const [i, k] of g.world.valley?.tiles ?? []) this.tiles.add(tileKey(i, k)); { const w = g.world; pave(w.splatA.data, w.splatA.width, (2 * w.half) / (w.splatA.width - 1), -w.half, -w.half, w.j.roads); }
-    const { h, far, res, half, cell, splatA, splatB, trees, j } = g.world; void maps.ask('map', { h, far, res, half, cell, splatA, splatB, trees }); this.slopes = maps.ask('near', null); this.fields = maps.ask('plots', null); this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
+    const { h, far, res, half, cell, splatA, splatB, trees, j } = g.world; void maps.ask('map', { h, far, res, half, cell, splatA, splatB, trees }); this.slopes = maps.ask('near', null); this.fields = maps.ask('plots', this.g.world.j.channels ?? []); this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
     this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) => pics.ask('layers', { base: new URL(g.assets.base, location.href).href, list, S }));
   }
   private open(i: number, k: number) { return inCore(i, k) || this.tiles.has(tileKey(i, k)); }
@@ -102,8 +102,8 @@ export class Terrain {
           if(ridged) dd.xy-=rn*sin(ph)*(kd==4?.62:.5)*vis*f1*(1.-bank)*(1.-smoothstep(60.,140.,dist));
           if(kd==4){ vec4 cl=pebble(vWp.xz*4.3,.9*(1.-smoothstep(12.,45.,dist))); dd.xy+=cl.xy*.55*cl.z*(1.-bank); } /* clods */
           if(kd==10){ vec2 bq=vec2(rc/2.6,rl/7.); vec2 bf=abs(fract(bq)-.5); float ln=max(smoothstep(.40,.48,bf.x)*(1.-smoothstep(.2,.7,fw/2.6)),smoothstep(.455,.49,bf.y)*(1.-smoothstep(.2,.7,fw/3.))); ridge=ln; float bs=smoothstep(.34,.41,bf.x)*(1.-smoothstep(.45,.5,bf.x)); dd.xy-=rn*sign(fract(bq.x)-.5)*bs*.5*(1.-smoothstep(.2,.7,fw/2.6))*(1.-bank); vec4 cl=pebble(vWp.xz*5.3,.55*(1.-smoothstep(12.,45.,dist))); dd.xy+=cl.xy*.45*cl.z*(1.-bank); }
-          { /* a small channel along some of the borders: which ones carry water is a guess */ float run=smoothstep(.6,.64,ns(vWp.xz*.0105+31.))*(1.-smoothstep(150.,320.,dist)); gJu=run*f1; }
-          float ju=gJu; jd=jd/(1.+dist*.0035)+(n3-.5)*.07; float bh=exp(-edge*edge/(bw*bw*.45))*(1.-ju); if(ju>.01) dd.xy-=eg/max(el,1e-4)*smoothstep(.13,.24,jd)*(1.-smoothstep(.4,.65,jd))*.7*ju*(1.-smoothstep(40.,120.,dist)); if(el>.002) dd.xy+=eg/el*edge/(bw*bw*.45)*2.*bh*.26*f1*(1.-smoothstep(120.,260.,dist)); }
+          { /* a small channel along the borders that carry water, see plots.ts */ float run=(1.-step(.5,texture2D(tP,uvt).a))*(1.-smoothstep(150.,320.,dist)); gJu=run*f1; }
+          float ju=gJu; jd=jd*1.35/(1.+dist*.0035)+(n3-.5)*.05; float bh=exp(-edge*edge/(bw*bw*.45))*(1.-ju); if(ju>.01) dd.xy-=eg/max(el,1e-4)*smoothstep(.13,.24,jd)*(1.-smoothstep(.4,.65,jd))*.7*ju*(1.-smoothstep(40.,120.,dist)); if(el>.002) dd.xy+=eg/el*edge/(bw*bw*.45)*2.*bh*.26*f1*(1.-smoothstep(120.,260.,dist)); }
         c/=max(tw,1e-4); nn/=max(tw,1e-4); vec3 al=c.rgb; vec3 mac=texture2D(tM,mix(uvw,uvt,uTiled)).rgb; float lum=dot(al,vec3(.33));
         vec3 bare=mac*(lum/ .27)*1.0; al=mix(al,mix(al*(mac/dot(mac,vec3(.333))) ,bare,.6),(1.-f1)*(1.-peb*.7)*(1.-road*.45));
         if(f1>.02){ float r2=fract(pr*13.7), r3=fract(pr*31.3); vec3 soil=vec3(.2,.145,.095)*(.85+.4*r2); vec3 cc;
