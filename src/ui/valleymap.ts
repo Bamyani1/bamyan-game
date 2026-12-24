@@ -1,0 +1,55 @@
+/** The valleys on the survey map: one picture of the whole land around the town, sharper ones of the loaded tiles, and houses, trees and height lines from the light layer. */
+import type { World } from '../world/world'; import { edgeOf, middleOf, TILE, tileAt, tileKey } from '../world/valley/format';
+import { PLACES, type Place } from './places';
+/** What public/data/valley/map.webp shows (tools/geo/valley_map.py), in metres. */
+export const LAND = { x0: -10240, z0: -4096, x1: 16384, z1: 8192 };
+interface Shapes { house: Path2D; tree: Path2D; thin: Path2D; thick: Path2D }
+export class ValleyMap {
+  private pic: ImageBitmap | null = null; private asked = false; private lined = new Set<number>();
+  /** Called when the picture is there. */ ready: (() => void) | null = null;
+  constructor(private w: World) {}
+  get on() { return !!this.w.light; }
+  /** Fetches the picture of the land. It is wanted when the map is opened or the town is left. */
+  want() {
+    if (this.asked || !this.on) return; this.asked = true;
+    fetch(`${import.meta.env.BASE_URL}data/valley/map.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { this.pic = b; this.ready?.(); }).catch((e: unknown) => { console.warn('picture of the valleys', e); });
+  }
+  /** Paints the ground of everything outside the town that lies in the given box (metres). */
+  ground(x: CanvasRenderingContext2D, x0: number, z0: number, x1: number, z1: number) {
+    if (!this.on) return; const H = this.w.half; if (x0 > -H && x1 < H && z0 > -H && z1 < H) return; this.want();
+    if (this.pic) x.drawImage(this.pic, LAND.x0, LAND.z0, LAND.x1 - LAND.x0, LAND.z1 - LAND.z0);
+    for (let k = tileAt(z0); k <= tileAt(z1); k++) for (let i = tileAt(x0); i <= tileAt(x1); i++) { const p = this.w.beyond?.picture(i, k); if (p) x.drawImage(p, edgeOf(i), edgeOf(k), TILE, TILE); }
+  }
+  /** Adds the houses and trees of one map cell (its west and north edge and its size). */
+  fill(c: Shapes, x0: number, z0: number, size: number) {
+    const L = this.w.light, i = tileAt(x0), k = tileAt(z0), t = L?.tiles.get(tileKey(i, k)); if (!L || !t) return; const X = middleOf(i), Z = middleOf(k), H = t.houses, T = L.trees;
+    for (let e = 0; e < H.length; e += 7) { const x = X + H[e] / 16, z = Z + H[e + 1] / 16; if (x < x0 || z < z0 || x >= x0 + size || z >= z0 + size) continue; const a = H[e + 2] / 16, b = H[e + 3] / 16, th = (H[e + 4] / 1e4) * Math.PI * 2, C = Math.cos(th), S = Math.sin(th); for (const [n, u, v] of [[0, -a, -b], [1, a, -b], [1, a, b], [1, -a, b]]) c.house[n ? 'lineTo' : 'moveTo'](x + u * C - v * S, z + u * S + v * C); c.house.closePath(); }
+    for (let q = t.from; q < t.from + t.n; q++) { const x = T[q * 6], z = T[q * 6 + 2]; if (x < x0 || z < z0 || x >= x0 + size || z >= z0 + size) continue; const r = T[q * 6 + 3] > 0.5 ? 2.4 : 1.5; c.tree.moveTo(x + r, z); c.tree.arc(x, z, r, 0, 6.3); }
+  }
+  /** Height lines of the tiles in the given box, every 10 m, handed over in short pieces. */
+  lines(x0: number, z0: number, x1: number, z1: number, piece: (level: number, ax: number, az: number, bx: number, bz: number) => void) {
+    const L = this.w.light; if (!L) return;
+    for (const t of L.tiles.values()) {
+      const key = tileKey(t.i, t.k), X = edgeOf(t.i), Z = edgeOf(t.k); if (this.lined.has(key) || X > x1 || X + TILE < x0 || Z > z1 || Z + TILE < z0) continue; this.lined.add(key); const n = 33, s = TILE / 32, h = t.h;
+      for (let k = 0; k < 32; k++) for (let i = 0; i < 32; i++) {
+        const o = k * n + i, a = 2490 + h[o], b = 2490 + h[o + 1], c = 2490 + h[o + n + 1], d = 2490 + h[o + n], hi = Math.max(a, b, c, d), x = X + i * s, z = Z + k * s;
+        for (let l = Math.ceil(Math.min(a, b, c, d) / 10) * 10; l <= hi; l += 10) { const e: number[] = []; if (a > l !== b > l) e.push(x + ((l - a) / (b - a)) * s, z); if (b > l !== c > l) e.push(x + s, z + ((l - b) / (c - b)) * s); if (d > l !== c > l) e.push(x + ((l - d) / (c - d)) * s, z + s); if (a > l !== d > l) e.push(x, z + ((l - a) / (d - a)) * s); for (let m = 0; m + 3 < e.length; m += 4) piece(l, e[m], e[m + 1], e[m + 2], e[m + 3]); }
+      }
+    }
+  }
+}
+/** Labels that say little or lie: a building project, and a river that the town map names already. */
+const NOT = new Set(['14.59 km Road Bamyan-Kabul Highway to Amirdad', 'Bamian River', 'Bamyan Road from Sar Kotal Shibar to Bazar Wales Wali Yakawlang', 'Bamiyan Airport']);
+/** The open lists put a valley's name at its mouth. On the map it stands inside the valley. */
+const INSIDE: Record<string, [number, number]> = { 'Foladi Valley': [-3350, 1750], 'Kakrak Valley': [2350, 2650] };
+const MAIN = new Set(['Shahr-e Zuhak']);
+/** The real names of the valleys, from valley.json: each one there has its source. */
+export function valleyPlaces(w: World): Place[] {
+  const v = w.valley; if (!v) return []; const out: Place[] = [];
+  v.places.forEach((p, i) => {
+    const t = p.t as Record<string, string>; if (NOT.has(p.n) || p.x < LAND.x0 || p.x > LAND.x1 || p.z < LAND.z0 || p.z > LAND.z1 || t.highway) return; if (PLACES.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 250 && (q.fa === p.d || q.en === p.n))) return;
+    const osm = p.src.startsWith('osm'), [k, imp, r] = t.place === 'village' ? ['house', osm ? 2 : 1, 280] : t.historic === 'ruins' ? ['fort', 3, 260] : t.historic ? ['cave', 2, 120] : t.natural === 'valley' ? ['valley', INSIDE[p.n] ? 3 : 0, 260] : t.natural === 'peak' || t.natural === 'hill' || t.natural === 'slope' ? ['cliff', 1, 200] : t.amenity ? ['school', 1, 120] : ['', 1, 200], at = INSIDE[p.n] ?? [p.x, p.z];
+    out.push({ id: 'v' + i, en: p.n, fa: p.d ?? '', x: at[0], z: at[1], k: k as string, imp: MAIN.has(p.n) ? 3 : (imp as number), r: r as number });
+  });
+  return out;
+}

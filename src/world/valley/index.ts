@@ -17,7 +17,7 @@ export function create(g: Game): System {
   const tileOf = (x: number, z: number) => spots.get(tileKey(tileAt(x), tileAt(z)))?.tile ?? null;
   if (J) {
     for (const [i, k] of J.tiles) { const s: Spot = { i, k, key: tileKey(i, k), state: 'none', tile: null, tries: 0, at: 0 }; spots.set(s.key, s); list.push(s); }
-    w.beyond = { has: (x, z) => !!tileOf(x, z)?.shown, heightAt: (x, z) => tileOf(x, z)?.heightAt(x, z) ?? null, cover: (set, x, z, c) => { const t = tileOf(x, z); return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0; } };
+    w.beyond = { has: (x, z) => !!tileOf(x, z)?.shown, picture: (i, k) => spots.get(tileKey(i, k))?.tile?.d.map ?? null, heightAt: (x, z) => tileOf(x, z)?.heightAt(x, z) ?? null, cover: (set, x, z, c) => { const t = tileOf(x, z); return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0; } };
     plots.beyond = (x, z, p) => { const t = tileOf(x, z); if (!t) return false; const o = t.at(x, z) * 4, P = t.d.P; p.kind = P[o] >> 4; p.dir = P[o + 1]; p.rnd = P[o + 2]; p.wood = t.d.wood[Math.floor((z - t.z0 + PAD) / 4) * WOOD + Math.floor((x - t.x0 + PAD) / 4)]; return true; };
   }
   /** Trunks that nobody can walk through. */
@@ -25,7 +25,7 @@ export function create(g: Game): System {
   /** Which ground heights the light code sees: the picture repeats every 4 km, so each of its 16 squares shows the tile nearest to the camera. */
   const core = g.engine.uniforms.tGroundH.value as THREE.DataTexture, low = J ? squares(core) : [], shown = Array.from({ length: 16 }, (_, q) => tileKey(q & 3, q >> 2)), one = new THREE.DataTexture(new Uint16Array(256 * 256), 256, 256, THREE.RedFormat, THREE.HalfFloatType), to = new THREE.Vector2();
   const heights = () => { const a = tileAt(cam.x), b = tileAt(cam.z), near = (v: number, m: number) => v + ((((m - v) % 4) + 6) % 4) - 2; for (let q = 0; q < 16; q++) { const i = near(a, q & 3), k = near(b, q >> 2), key = tileKey(i, k); if (shown[q] === key) continue; const d = inCore(i, k) ? low[k * 4 + i] : spots.get(key)?.tile?.d.low; if (!d) continue; one.image = { data: d as Uint16Array<ArrayBuffer>, width: 256, height: 256 }; one.needsUpdate = true; g.engine.renderer.copyTextureToTexture(one, core, null, to.set((q & 3) * 256, (q >> 2) * 256)); shown[q] = key; return; } };
-  const leave = (s: Spot) => { if (s.tile!.shown) g.emit('valley:leave', { i: s.i, k: s.k }); s.tile!.drop(); g.physics.unstream(s); village?.leave(s.i, s.k); ground.delete(s.key); houses.delete(s.key); if (next === s) next = null; s.tile = null; s.state = 'none'; shown.forEach((q, n) => { if (q === s.key) shown[n] = -1; }); };
+  const leave = (s: Spot) => { if (s.tile!.shown) g.emit('valley:leave', { i: s.i, k: s.k }); s.tile!.drop(); s.tile!.d.map.close(); g.physics.unstream(s); village?.leave(s.i, s.k); ground.delete(s.key); houses.delete(s.key); if (next === s) next = null; s.tile = null; s.state = 'none'; shown.forEach((q, n) => { if (q === s.key) shown[n] = -1; }); };
   /** Asks for tiles by where the camera will be, and lets go of those far behind. */
   const plan = (dt: number) => {
     const x = cam.x, z = cam.z; { const ux = (x - ox) / dt, uz = (z - oz) / dt, q = Math.hypot(ux, uz) > 60 ? 0 : 1; /* a jump is not a drive */ vx += (ux * q - vx) * 0.3; vz += (uz * q - vz) * 0.3; ox = x; oz = z; }

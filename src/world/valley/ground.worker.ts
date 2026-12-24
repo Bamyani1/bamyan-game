@@ -1,11 +1,11 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
 import { joinRivers, riverStrip, roadStrips, type Strip } from '../strips';
-import { World, type Road } from '../world';
+import { World, type Road } from '../world'; import { survey } from '../../ui/survey';
 import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 /** A finished strip of road or water, places counted from the middle of its tile. */
 export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
-/** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code. */
-export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; strips: StripGeo[]; ms: number }
+/** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map. */
+export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; map: ImageBitmap; strips: StripGeo[]; ms: number }
 export type GroundOut = TileMsg | { t: 'fail'; i: number; k: number; why: string };
 export type GroundIn = { t: 'init'; base: string; j: ValleyJson; port: MessagePort | null } | { t: 'load' | 'drop'; i: number; k: number };
 export const WOOD = 288;
@@ -37,6 +37,11 @@ async function picture(webp: Uint8Array<ArrayBuffer>) { const b = await createIm
 /** Metres as a half float, for the picture of the ground heights. */
 function half(v: number) { const s = v < 0 ? 0x8000 : 0, a = Math.abs(v); if (a < 6.2e-5) return s; const e = Math.floor(Math.log2(a)); return s | ((e + 15) << 10) | Math.min(1023, Math.round((a / 2 ** e - 1) * 1024)); }
 
+/** The tile in the colours of the survey map, 2 m for each dot. */
+function mapOf(d: TileData) {
+  const n = TILE / STEP, im = new ImageData(n, n), o = PAD / STEP, h = d.h; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + o) * N + i + o; survey(im.data, (k * n + i) * 4, h[q + 1] - h[q - 1], h[q + N] - h[q - N], STEP, d.A[q * 4] > 127 ? Math.round(d.E[q * 4] / 40) : -1, (d.E[q * 4 + 1] / 255) * 6, 0); }
+  return im;
+}
 async function load(i: number, k: number) {
   const r = await fetch(`${base}data/valley/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k);
   if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
@@ -48,8 +53,8 @@ async function load(i: number, k: number) {
   const draw = d.h.slice(); for (let q = 0; q < S; q++) if (d.A[q * 4 + 1] > 76) { const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3); if (n && n.dist < n.road.w / 2 - 0.2) draw[q] -= 0.06; }
   const wood = new Uint8Array(WOOD * WOOD), T = d.trees, x0 = edgeOf(i) - PAD, z0 = edgeOf(k) - PAD; for (let q = 0; q < T.length; q += 6) { const a = Math.floor((T[q] - x0) / 4), b = Math.floor((T[q + 2] - z0) / 4); for (let e = -1; e <= 1; e++) for (let f = -1; f <= 1; f++) { const o = (b + f) * WOOD + a + e; wood[o] = Math.min(255, wood[o] + (e || f ? 38 : 95)); } }
   const low = new Uint16Array(256 * 256); for (let b = 0; b < 256; b++) for (let a = 0; a < 256; a++) low[b * 256 + a] = half(d.h[(b * 2 + 33) * N + a * 2 + 33]);
-  const normal = normals(d.h), mac = await picture(d.macro), { macro: _m, own: _o, near: _n, ...rest } = d, out: TileMsg = { t: 'tile', ...rest, normal, mac, draw, wood, low, strips, ms: Math.round(performance.now() - t0) };
-  post(out, [d.h, d.A, d.E, d.P, d.trees, normal, mac, draw, wood, low, ...strips.flatMap((s) => [s.p, s.n, s.uv, s.a, s.ix])].map((a) => a.buffer as ArrayBuffer));
+  const normal = normals(d.h), mac = await picture(d.macro), map = await createImageBitmap(mapOf(d)), { macro: _m, own: _o, near: _n, ...rest } = d, out: TileMsg = { t: 'tile', ...rest, normal, mac, draw, wood, low, map, strips, ms: Math.round(performance.now() - t0) };
+  post(out, [map, ...[d.h, d.A, d.E, d.P, d.trees, normal, mac, draw, wood, low, ...strips.flatMap((s) => [s.p, s.n, s.uv, s.a, s.ix])].map((a) => a.buffer as ArrayBuffer)]);
 }
 async function run() { if (busy) return; busy = true; for (let q = queue.shift(); q; q = queue.shift()) { const [i, k] = q; try { await load(i, k); } catch (e) { post({ t: 'fail', i, k, why: String(e) }); } } busy = false; }
 self.onmessage = (e: MessageEvent<GroundIn>) => {
