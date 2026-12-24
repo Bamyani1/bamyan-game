@@ -1,14 +1,19 @@
-// Shared by every QA script: at most 3 browsers and 2 heavy jobs on this machine at a time, first come first served.
-import { chromium } from 'playwright-core'; import { homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
-export const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 3, heavy: 2 };
+// Shared by every QA script: at most 2 browsers and 2 heavy jobs on this machine at a time, first come first served.
+import { chromium } from 'playwright-core'; import { cpus, homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
+export const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 2, heavy: 2 }; // one browser with the game takes 6 to 7 GB
 // Quiet time for speed measurements: locks/quiet holds the end time in ms. Others wait; the measuring script runs with QUIET_OK=1 and goes ahead of the queue.
 // One marker for everybody on this computer: while /tmp/bamyan-measuring exists, somebody measures speed and nothing heavy starts.
 const MARK = '/tmp/bamyan-measuring', marked = () => { try { const pid = +(fs.readFileSync(MARK, 'utf8').match(/pid (\d+)/)?.[1] ?? 0); return !pid || alive(pid); } catch { return false; } };
-/** Waits until no other test browser or heavy job runs, then keeps the computer free for this script. Returns the way to end it. */
-export async function alone(title) {
+/** Part of the processor that is in use, 0 to 1, over one second: map builds and the like take no slot, but they spoil a speed measurement all the same. */
+export async function load() { const sum = () => cpus().reduce((a, c) => { for (const [k, v] of Object.entries(c.times)) { a.all += v; if (k === 'idle') a.idle += v; } return a; }, { all: 0, idle: 0 }), a = sum(); await new Promise((r) => setTimeout(r, 1000)); const b = sum(); return 1 - (b.idle - a.idle) / Math.max(1, b.all - a.all); }
+/** Puts the marker up, so that nothing new starts, then waits until the browsers and heavy jobs that still run have ended and the processor is nearly idle. Returns the way to end it. After 5 minutes without quiet it gives up, or everybody else would wait with it. */
+export async function alone(title, most = 0.13) {
+  const till = Date.now() + 300000, late = () => { if (Date.now() > till) { console.log('GAVE UP: no quiet within 5 minutes, nothing was measured'); process.exit(1); } };
   const busy = () => { try { return fs.readdirSync(ROOT).some((f) => { if (!/^(browser|heavy)\d$/.test(f)) return false; const pid = +fs.readFileSync(path.join(ROOT, f), 'utf8'); return pid !== process.pid && alive(pid); }); } catch { return false; } };
-  for (let told = false; ; ) { if (!busy() && !marked()) { fs.rmSync(MARK, { force: true }); try { fs.writeFileSync(MARK, `${title} (pid ${process.pid})\n`, { flag: 'wx' }); break; } catch { /* somebody was faster */ } } if (!told) { console.log('waiting: other heavy jobs or another measurement'); told = true; } await new Promise((r) => setTimeout(r, 2000)); }
-  const end = () => { try { if (fs.readFileSync(MARK, 'utf8').includes(`pid ${process.pid})`)) fs.unlinkSync(MARK); } catch { /* gone already */ } }; process.on('exit', end); return end;
+  for (let told = false; ; late()) { if (!marked()) { fs.rmSync(MARK, { force: true }); try { fs.writeFileSync(MARK, `${title} (pid ${process.pid})\n`, { flag: 'wx' }); break; } catch { /* somebody was faster */ } } if (!told) { console.log('waiting: another measurement runs'); told = true; } await new Promise((r) => setTimeout(r, 300)); }
+  const end = () => { try { if (fs.readFileSync(MARK, 'utf8').includes(`pid ${process.pid})`)) fs.unlinkSync(MARK); } catch { /* gone already */ } }; process.on('exit', end); for (const s of ['SIGINT', 'SIGTERM']) process.once(s, () => process.exit(1));
+  for (let told = false; busy() || (await load()) >= most; late()) { if (!told) { console.log('waiting: other heavy jobs come to their end'); told = true; } await new Promise((r) => setTimeout(r, 300)); }
+  return end;
 }
 const quiet = () => { if (process.env.QUIET_OK) return false; if (marked()) return true; try { return +fs.readFileSync(ROOT + '/quiet', 'utf8') > Date.now(); } catch { return false; } };
 // Memory guard: macOS says 1 = fine, 2 = tight, 4 = critical. When tight, nothing new starts while another job of ours runs.
