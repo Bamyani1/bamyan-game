@@ -5,7 +5,7 @@ import type { Nav } from './nav';
 import { coats, Rig, character, library, type PlayOpts, dyed, seated } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
-import { wool } from './winter';
+import { wool } from './winter'; import { even } from './even';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 /** One person of the street: whose head on whose clothes, and the colours (they multiply pale cloth). Same `model:k`, same person, always. */
@@ -91,7 +91,7 @@ export function boyFace(r: Rig, k: number) {
           o[i * 3] = x + nx; o[i * 3 + 1] = y; o[i * 3 + 2] = z; }
         g.setAttribute('position', new THREE.BufferAttribute(o, 3)); g.computeBoundingSphere(); faces.set(id, g); }
       m.geometry = g; const q = mat.uuid + k; let v = looks.get(q); if (!v) { v = dyed(mat, 'b' + k, { skin: k === 1 ? 0xffeadb : 0xd9c0aa, age: 0 }); looks.set(q, v); } m.material = v;
-    } else if (k === 2 && /_cap/.test(nm)) { let v = looks.get('hair'); if (!v) { v = new THREE.MeshStandardMaterial({ name: 'boy_crop', color: 0x2a211b, map: hairMap(), bumpMap: hairMap(), bumpScale: 1.2, roughness: 0.72 }); looks.set('hair', v); } m.material = v; const id = m.geometry.uuid + 'h'; let g = faces.get(id); if (!g) { g = m.geometry.clone(); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()), h = g.boundingBox!.max.y - g.boundingBox!.min.y, p = g.attributes.position, o = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, (p.getY(i) - c.y + h * 0.5) / (h * 0.55))), s = 0.9 + 0.075 * t; o[i * 3] = c.x + (p.getX(i) - c.x) * s; o[i * 3 + 1] = p.getY(i) - 0.006; o[i * 3 + 2] = c.z + (p.getZ(i) - c.z) * s; } g.setAttribute('position', new THREE.BufferAttribute(o, 3)); g.computeVertexNormals(); faces.set(id, g); } m.geometry = g; }
+    } else if (k === 2 && /_cap/.test(nm)) { let v = looks.get('hair'); if (!v) { v = new THREE.MeshStandardMaterial({ name: 'boy_crop', color: 0x2a211b, map: hairMap(), bumpMap: hairMap(), bumpScale: 1.2, roughness: 0.72 }); looks.set('hair', v); } m.material = v; const id = m.geometry.uuid + 'h'; let g = faces.get(id); if (!g) { g = m.geometry.clone(); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()), h = g.boundingBox!.max.y - g.boundingBox!.min.y, p = g.attributes.position, o = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, (p.getY(i) - c.y + h * 0.5) / (h * 0.55))), s = 0.9 + 0.075 * t; o[i * 3] = c.x + (p.getX(i) - c.x) * s; o[i * 3 + 1] = p.getY(i) - 0.006; o[i * 3 + 2] = c.z + (p.getZ(i) - c.z) * s; } g.setAttribute('position', new THREE.BufferAttribute(o, 3)); g.deleteAttribute('normal'); g.computeVertexNormals(); faces.set(id, even(g)); } m.geometry = g; }
   }
 }
 /** How somebody moves and stands. `hands`: 0 loose, 1 behind the back, 2 folded in front. */
