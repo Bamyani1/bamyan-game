@@ -12,10 +12,12 @@ export class Knob {
   to(v: number, tc = 0.05) { if (!Number.isFinite(v) || Math.abs(v - this.last) < 0.0008 * (1 + Math.abs(this.last))) return; this.last = v; this.p.setTargetAtTime(v, this.c.currentTime, tc); }
 }
 
-interface Channel { gain: GainNode; air: BiquadFilterNode | null; airK: number; pan: PannerNode | null; src: AudioBufferSourceNode | null; prio: number; end: number; bus: GainNode }
+interface Channel { gain: GainNode; air: BiquadFilterNode | null; airK: number; pan: PannerNode | null; src: AudioBufferSourceNode | null; prio: number; end: number; bus: GainNode; /** its share of the valley's tail */ far: GainNode | null }
 export const CAP = 40; const SPATIAL = 18, FLAT = 7, OPEN = 18000;
 /** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
+/** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
+const tail = (d: number, ref: number) => { const k = Math.min(1, Math.max(0, (d - 12) / 90)); return 1.1 * k * Math.pow(ref / Math.max(ref, d), 0.8); };
 /** Loud enough to come back off the great cliff. */
 const LOUD = /^(crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
 /** A single toot held on: two places in its middle where the wave looks the same. */
@@ -27,11 +29,11 @@ interface Drift { c: Clip; g: GainNode; src: AudioBufferSourceNode; fade: GainNo
 interface Placed { p: PannerNode; lp: BiquadFilterNode; k: Knob; ref: number }
 
 export class Mixer {
-  ctx: AudioContext; out: GainNode; world: GainNode; bus: Record<Bus | 'music', GainNode>; ambTone: BiquadFilterNode; reverbIn: GainNode; meter: AnalyserNode;
+  ctx: AudioContext; out: GainNode; world: GainNode; bus: Record<Bus | 'music', GainNode>; ambTone: BiquadFilterNode; reverbIn: GainNode; farIn: GainNode; meter: AnalyserNode;
   /** Sources sounding now. */ live = 0;
   private clips = new Map<string, Clip>(); private raw = new Map<string, ArrayBuffer>(); private index: Record<string, Meta> = {}; private base: string; private missing = new Set<string>();
   private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private drifts: Drift[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number[]>(); private lastAt = new Map<string, number>();
-  private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; room: Knob; tone: Knob };
+  private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; room: Knob; tone: Knob; valley: Knob };
   private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false; private aside = false; /** the list of files is here */ ready = false;
   lx = 0; ly = 0; lz = 0;
   /** Set by the game side: is there a wall or hill between the ear and this point; where does the cliff throw a loud sound back from. */
@@ -50,8 +52,10 @@ export class Mixer {
     this.reverbIn = G(this.world, 0); this.reverbIn.disconnect(); this.reverbIn.gain.value = 1; const cave = c.createConvolver(), niche = c.createConvolver(); cave.buffer = this.ir(1.3, 1.0, 1700, 0.004, [0.011, 0.019, 0.031]); niche.buffer = this.ir(2.4, 1.9, 3200, 0.03, [0.06, 0.11, 0.17]);
     const room = c.createConvolver(); room.buffer = this.ir(0.6, 0.38, 2300, 0.004, [0.007, 0.012, 0.018]); const rg = G(this.world, 0); this.reverbIn.connect(room); room.connect(rg);
     const cg = G(this.world, 0), ng = G(this.world, 0); this.reverbIn.connect(cave); this.reverbIn.connect(niche); cave.connect(cg); niche.connect(ng); this.bus.sfx.connect(this.reverbIn);
-    const K = (n: GainNode, v: number) => new Knob(c, n.gain, v); this.k = { master: K(this.out, 0), pause: K(this.world, 1), music: K(this.bus.music, 0.6), sfx: K(this.bus.sfx, 0.9), amb: K(this.bus.amb, 0.9), ui: K(this.bus.ui, 0.9), cave: K(cg, 0), niche: K(ng, 0), room: K(rg, 0), tone: new Knob(c, this.ambTone.frequency, 18000) };
-    for (let i = 0; i < SPATIAL + FLAT; i++) { const g = c.createGain(); let p: PannerNode | null = null, air: BiquadFilterNode | null = null; if (i < SPATIAL) { p = this.panner(4); air = this.lowpass(); g.connect(air); air.connect(p); p.connect(this.bus.sfx); } else g.connect(this.bus.sfx); (p ? this.ch : this.flat).push({ gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx }); }
+    // The open valley: slopes on both sides give a far call a soft, late tail. Placed sounds send more of themselves here the farther off they are.
+    const vy = c.createConvolver(); vy.buffer = this.ir(2.6, 2.1, 1500, 0.045, [0.17, 0.31, 0.52]); const vg = G(this.world, 0); this.farIn = G(vy, 1); vy.connect(vg); this.farIn.connect(this.reverbIn);
+    const K = (n: GainNode, v: number) => new Knob(c, n.gain, v); this.k = { master: K(this.out, 0), pause: K(this.world, 1), music: K(this.bus.music, 0.6), sfx: K(this.bus.sfx, 0.9), amb: K(this.bus.amb, 0.9), ui: K(this.bus.ui, 0.9), cave: K(cg, 0), niche: K(ng, 0), room: K(rg, 0), tone: new Knob(c, this.ambTone.frequency, 18000), valley: K(vg, 0) };
+    for (let i = 0; i < SPATIAL + FLAT; i++) { const g = c.createGain(); let p: PannerNode | null = null, air: BiquadFilterNode | null = null, far: GainNode | null = null; if (i < SPATIAL) { p = this.panner(4); air = this.lowpass(); far = G(this.farIn, 0); g.connect(air); air.connect(p); air.connect(far); p.connect(this.bus.sfx); } else g.connect(this.bus.sfx); (p ? this.ch : this.flat).push({ gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx, far }); }
     this.mix();
   }
   /** Noise tail with a few early reflections. */
@@ -90,9 +94,11 @@ export class Mixer {
   radio(on: boolean) { this.aside = on; this.mix(); }
   // nobody speaks aloud, so a line of text only takes the music back a little
   private mix() { const v = this.vol, q = (x: number) => x * x; this.k.master.to(q(v.master) * 2.1, 0.05); this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.ducked ? 0.74 : 1), 0.3); this.k.sfx.to(q(v.sfx), 0.18); this.k.amb.to(q(v.sfx), 0.18); this.k.ui.to(q(v.sfx) * 0.42, 0.05); }
+  private busVol(b?: Bus) { return b === 'ui' ? 0 : this.vol.sfx * this.vol.sfx; }
   pause(on: boolean) { this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2); }
+  /** 0..1: snow on the ground swallows the tail. */ soft = 0; /** 0..1: how much the place rings by itself (cave, niche): then near sounds ring too */ private ring = 0;
   /** cave, niche, room: 0..1 reverb; indoor muffles the outside. */
-  space(cave: number, niche: number, indoor: number, room = 0) { this.k.room.to(room * 0.5, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
+  space(cave: number, niche: number, indoor: number, room = 0) { this.ring = Math.max(niche, cave); this.k.room.to(room * 0.5, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.valley.to(0.5 * (1 - indoor) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
   resume() { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
 
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
@@ -118,7 +124,7 @@ export class Mixer {
     const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)), s = this.source(c, false, pr), d = c.dur / pr, bus = this.bus[S?.bus ?? 'sfx'];
     if (h.pan) { h.pan.refDistance = r; this.place(h.pan, x, y, z); } if (h.bus !== bus) { const n = h.pan ?? h.gain; n.disconnect(); n.connect(bus); h.bus = bus; }
     const wall = !this.echoing && d0 > 7 && d0 < 90 && (this.occluded?.(x, y, z) ?? false); if (h.air) { h.airK = cut || (wall ? 700 : airCut(d0, r)); h.air.frequency.cancelScheduledValues(now); h.air.frequency.setValueAtTime(h.airK, t); }
-    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1); h.gain.gain.setValueAtTime(level, t); s.connect(h.gain); s.start(t, c.at[k] ?? 0, c.dur); h.src = s; h.prio = prio; h.end = t + d; this.heard.push([name, +(level * Math.min(1, r / Math.max(r, d0))).toFixed(3)]); if (this.heard.length > 60) this.heard.shift();
+    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1); if (h.far) h.far.gain.setValueAtTime(this.echoing ? 0 : Math.max(tail(d0, r), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus), t); h.gain.gain.setValueAtTime(level, t); s.connect(h.gain); s.start(t, c.at[k] ?? 0, c.dur); h.src = s; h.prio = prio; h.end = t + d; this.heard.push([name, +(level * Math.min(1, r / Math.max(r, d0))).toFixed(3)]); if (this.heard.length > 60) this.heard.shift();
     if (this.echoing) return true; this.lastAt.set(name, now + delay);
     if (spatial && !delay && LOUD.test(name)) { const e = this.echo?.(x, y, z); if (e) { this.echoing = true; this.shot(name, vol * e.gain, rate, true, e.x, e.y, e.z, this.dist(e.x, e.y, e.z) + 1, e.delay, airCut(e.path, r)); this.echoing = false; } }
     return true;
