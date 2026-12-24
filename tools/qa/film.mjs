@@ -4,15 +4,8 @@
 //   --every n     one picture every n frames (default 10), --cols n pictures in a row (default 6), --size 320x180 of one picture
 //   --url http..  a running game instead of building this one
 // Numbers for every scene: how fast the hero or the car answers a key, jumps of the camera or the body, and how far a foot slides while it stands.
-import fs from 'fs'; import path from 'path'; import { build, preview } from 'vite'; import { launch } from './browser.mjs';
+import fs from 'fs'; import path from 'path'; import { build, preview } from 'vite'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf(k); return i < 0 ? d : av[i + 1]; }, OUT = path.resolve(opt('--out', path.join(ROOT, 'work/film'))), [PW, PH] = opt('--size', '320x180').split('x').map(Number), EVERY = +opt('--every', 10), COLS = +opt('--cols', 6);
-
-/** In the page before the game: after `take()` nothing moves by itself any more, only `step()` moves the clock. */
-function clock() {
-  const real = { raf: window.requestAnimationFrame.bind(window), now: performance.now.bind(performance), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) }; let on = false, t = 0, q = [], id = 1e6; const wait = new Map(), ch = new MessageChannel(); let go = null; ch.port1.onmessage = () => { const f = go; go = null; f?.(); }; const breathe = () => new Promise((r) => { go = r; ch.port2.postMessage(0); });
-  performance.now = () => (on ? t : real.now()); window.requestAnimationFrame = (f) => (on ? q.push(f) : real.raf((x) => (on ? q.push(f) : f(x)))); window.setTimeout = (f, ms = 0, ...a) => { if (!on || typeof f !== 'function') return real.st(f, ms, ...a); wait.set(++id, { at: t + ms, f: () => f(...a) }); return id; }; window.clearTimeout = (i) => (wait.delete(i) ? undefined : real.ct(i));
-  window.__clock = { real, async take() { t = real.now(); on = true; for (let i = 0; i < 200 && !q.length; i++) await new Promise((r) => real.st(r, 10)); }, async step(before, after) { before?.(); t += 1000 / 60; for (const [k, w] of [...wait]) if (w.at <= t) { wait.delete(k); w.f(); } const a = q; q = []; for (const f of a) f(t); after?.(); await breathe(); } };
-}
 
 /** In the page: the scenes. Each one sets the stage and gives back what the hands do at every frame. */
 function stage({ PW, PH, EVERY, COLS }) {
