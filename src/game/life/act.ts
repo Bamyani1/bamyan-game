@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { LoopHandle, NpcModel, V3 } from '../../core/types';
+import type { Game, LoopHandle, NpcModel, V3 } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import type { Ambient } from '../../actors/ambient';
 import type { Person } from '../../actors/person';
@@ -20,10 +20,11 @@ export abstract class Act {
   abstract label(): string;
   /** Where the player's feet go. */
   get stand(): Spot { return this.spot; }
+  /** Months for this work, from the look of the year; null: any time. */ season: { when: (y: Game['sky']['look']) => boolean; not: string } | null = null; get inSeason() { return !this.season || this.season.when(this.g.sky.look); }
   get inHours() { const h = this.info.hours, t = this.g.sky.time; return !h || (h[0] <= t && t < h[1]); }
-  can() { return this.inHours; }
+  can() { return this.inHours && this.inSeason; }
   /** Why it cannot start now, or null. A place that is still being built says nothing. */
-  why() { const h = this.info.hours; return h && !this.inHours ? `Closed, open ${hour(h[0])} to ${hour(h[1])}` : this.root && this.ready && !this.can() ? this.spent : null; }
+  why() { const h = this.info.hours; return !this.inSeason ? this.season!.not : h && !this.inHours ? `Closed, open ${hour(h[0])} to ${hour(h[1])}` : this.root && this.ready && !this.can() ? this.spent : null; }
   /** Said when there is nothing left to do here. */ protected spent = 'Finished for now, come back later';
   /** Left half way and the player is gone: the place is cleared and set up again. */
   stale(_p: V3) { return false; }
