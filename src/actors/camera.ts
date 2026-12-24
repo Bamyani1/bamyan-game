@@ -67,7 +67,7 @@ export class Camera implements CameraRig {
     if (s.vehicle && this.idle > 2 && v > 1.5) { const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0); this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt); }
     // light smoothing: enough to hide mouse steps, not enough to feel late
     this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-(this.view === 2 ? 60 : 32) * dt)); this.sp = damp(this.sp, this.pitch, this.view === 2 ? 60 : 32, dt); if (this.snap) { this.sy = this.yaw; this.sp = this.pitch; }
-    if (this.view === 2) { const yaw = this.sy + back; cam.position.copy(s.head); cam.position.x += Math.sin(s.eyeYaw) * 0.12; cam.position.z += Math.cos(s.eyeYaw) * 0.12; cam.position.y += 0.07; this.look(yaw, this.sp); this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) : 68, 6, dt)); this.snap = false; this.applyShake(dt); return; }
+    if (this.view === 2) { const yaw = this.sy + back; cam.position.copy(s.head); cam.position.x += Math.sin(s.eyeYaw) * 0.12; cam.position.z += Math.cos(s.eyeYaw) * 0.12; cam.position.y += 0.07; this.dry(); this.look(yaw, this.sp); this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) : 68, 6, dt)); this.snap = false; this.applyShake(dt); return; }
     const yaw = this.sy + back, near = this.view === 0;
     // pivot: follows closely sideways, softly in height so that stairs and kerbs do not shake the view
     const h = s.aim * 0.14 + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42); const acc = dt > 0 ? (v - this.lastSpeed) / dt : 0; this.lastSpeed = v; this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * 0.07 + v * 0.012)) : 0, 3, dt);
@@ -86,16 +86,18 @@ export class Camera implements CameraRig {
     const spin = dt > 0 && !this.snap ? wrap(vy - this.lastYaw) / dt : 0; this.lastYaw = vy; this.spin = damp(this.spin, spin, 20, dt); let ahead = want; if (!this.snap && !car && (Math.abs(this.spin) > 0.15 || _b.lengthSq() > 0.01)) { _a.copy(_r).applyAxisAngle(_u, Math.max(-0.6, Math.min(0.6, this.spin * 0.16))); _b.add(this.pivot); const L = want * K, d = this.sweep(_b, _a, L, this.feeler) / K; if (d < want - 0.05) ahead = Math.max(d - 0.1, 0.9); }
     const goal = Math.min(free, soft, want, ahead); if (this.snap) this.dist = goal; else if (free < this.dist - 0.01 && car) this.dist = ease(this.dist, this.vd, Math.min(free, want), 0.14 + Math.min(0.4, (this.dist - free) * 0.06), dt); else if (free < this.dist - 0.01) this.dist = Math.max(free < 0.5 ? free : 0.35, Math.min(this.dist, damp(this.dist, free, 45, dt), free + 0.12)), this.vd.v = 0; else this.dist = ease(this.dist, this.vd, goal, goal < this.dist || this.dist < 1.3 ? (ahead < want ? 0.1 : 0.2) : 0.5, dt); this.clear = free;
     /* a wall in between: at once. A car: a moment later, and never into the hero's head. */ if (this.dist > free && !car) { this.dist = free; this.vd.v = Math.min(0, this.vd.v); } if (car) this.dist = Math.max(this.dist, 0.95); cam.position.copy(this.pivot).addScaledVector(_r, this.dist * K);
-    const w = g.world; if (s.pos.y > w.heightAt(s.pos.x, s.pos.z) - 0.4) { const gy = w.heightAt(cam.position.x, cam.position.z) + 0.28; if (cam.position.y < gy) cam.position.y = gy; }
+    const w = g.world; if (s.pos.y > w.heightAt(s.pos.x, s.pos.z) - 0.4) { const gy = w.heightAt(cam.position.x, cam.position.z) + 0.28; if (cam.position.y < gy) cam.position.y = gy; } this.dry();
     this.tilt = this.snap ? (s.vehicle ? 0.03 : 0) : damp(this.tilt, s.vehicle ? 0.03 : s.aim * 0.05, 6, dt); this.look(vy, vp - this.tilt); this.setFov(damp(this.fov, s.vehicle ? 60 + Math.min(20, Math.max(0, v - 5) * 0.72) : 58 + Math.max(0, v - 3.8) * 2.4 - s.aim * 3, 4, dt)); this.snap = false; this.applyShake(dt);
   }
+  /** Never below a lake: its surface can only be seen from above. */
+  private dry() { const w = this.g.world; if (!w.atLakes) return; const c = this.g.camera.position, y = w.lakeLevel?.(c.x, c.z); if (y != null && c.y < y + 0.25) c.y = y + 0.25; }
   /** True when the camera sits so close that the hero would fill the screen. */
   get tight() { return this.mode === 'follow' && this.view !== 2 && this.dist < 0.75; }
   private look(yaw: number, pitch: number) { const c = this.g.camera; c.up.set(0, 1, 0); _l.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).add(c.position); c.lookAt(_l); }
   private setFov(f: number) { this.fov = f; if (this.mode === 'follow') f += this.g.settings.fov ?? 0; const c = this.g.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = f; c.updateProjectionMatrix(); } }
   private photoCam(dt: number, s: Subject, blocked: boolean) {
     const m = this.g.input.mouse, c = this.g.camera; this.ph += dt; if (!blocked) { this.zoomT = Math.max(1, Math.min(6, this.zoomT * Math.exp(-m.wheel * 0.16))); if (m.right) this.zoomT = Math.min(6, this.zoomT * Math.exp(dt * 1.4)); } this.zoom = damp(this.zoom, this.zoomT, 8, dt);
-    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-14 * dt)); this.sp = damp(this.sp, this.pitch, 14, dt); c.position.copy(s.pos); c.position.y += 1.62 - s.crouch * 0.45 + Math.sin(this.ph * 1.3) * 0.006; const sw = 0.0035;
+    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-14 * dt)); this.sp = damp(this.sp, this.pitch, 14, dt); c.position.copy(s.pos); c.position.y += 1.62 - s.crouch * 0.45 + Math.sin(this.ph * 1.3) * 0.006; this.dry(); const sw = 0.0035;
     this.look(this.sy + Math.sin(this.ph * 0.9) * sw + Math.sin(this.ph * 2.3) * sw * 0.4, this.sp + Math.cos(this.ph * 1.1) * sw); this.setFov(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(29)) / this.zoom) * THREE.MathUtils.RAD2DEG);
     if (m.leftHit && !blocked && this.age > 0.3) { this.age = 0; const dir = c.getWorldDirection(new THREE.Vector3()); this.g.emit('photo', { pos: c.position.clone(), dir }); this.onShot?.(); this.shake(0.05, 0.12); }
   }
