@@ -14,7 +14,7 @@ def dense(r):
 others = cKDTree(np.concatenate([dense(r)[:, :2] for r in J["rivers"] if r not in R])).query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=14)[0].reshape(N, N)
 P = np.concatenate([dense(r) for r in R]); d, i = cKDTree(P[:, :2]).query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=7.5); d = d.reshape(N, N); near = np.isfinite(d) & (others > 12) & (A[..., 1] < 25); y = np.where(near, P[np.where(np.isfinite(d.ravel()), i, 0), 2].reshape(N, N), 0)
 bank = np.clip((d - .55) / 1.35, 0, 1); bank = bank * bank * (3 - 2 * bank); want = y - .38 + .62 * bank; new = np.where(near & (d < 6), np.maximum(H, want), H); new = np.where(near & (d < .8), np.minimum(new, y - .3), new); print("cells raised", int((new > H + .02).sum()), "mean %.2f m" % (new - H)[new > H + .02].mean())
-wet = np.where(near, np.clip(1 - d / 2.3, 0, 1), A[..., 2] / 255.); green = near & (d > 1.5) & (d < 7) & (A[..., 2] > 0); A[..., 2] = (wet * 255).astype(np.uint8); A[..., 0] = np.where(green, np.maximum(A[..., 0], 200), A[..., 0])
+wet = np.where(near, np.clip(1.5 - d / 1.5, 0, 1), A[..., 2] / 255.); green = near & (d > 1.5) & (d < 7) & (A[..., 2] > 0); A[..., 2] = (wet * 255).astype(np.uint8); A[..., 0] = np.where(green, np.maximum(A[..., 0], 200), A[..., 0])
 B = B.copy(); B[..., 0] = np.where(green & (A[..., 0] == 200), 200, B[..., 0])   # grass, as under trees
 np.clip(np.round((new - q["min"]) / k), 0, 65535).astype("<u2").tofile(D + "/height.bin"); Image.fromarray(A).save(D + "/splat_a.png", optimize=True)
 from PIL import PngImagePlugin
