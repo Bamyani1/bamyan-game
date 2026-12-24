@@ -59,7 +59,7 @@ const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani for the house, and the part he can pay at a time. */ export const HOUSE = 18000, PART = 1000;
 /** What can be added to the house. */
 export const EXTRAS: { id: Extra; name: string; dari: string; price: number; note: string }[] = [
-  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: 'Room for 40 bags. Potatoes are cheap in autumn and dear in winter.' },
+  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: 'Room for 40 bags. Potatoes are cheap in autumn and expensive in winter.' },
   { id: 'hens', name: 'Five hens', dari: 'مرغ', price: 400, note: 'Fresh eggs while you are out.' },
   { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: 'Travellers sleep in the store room and pay you.' },
 ];

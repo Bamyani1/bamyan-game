@@ -22,7 +22,7 @@ export function book(root: HTMLElement, g: Game, tab: Tab, act: { id?: string; t
     journal(body, g, L, act.go);
     const fr = Object.entries(L.friends).filter(([, n]) => n); if (fr.length) { el('h3', '', body, 'People who know you'); for (const [n, k] of fr) el('p', '', body, `${n}: ${k >= 5 ? 'a good friend' : k >= 2 ? 'a friend' : k > 0 ? 'greets you by name' : 'has not forgiven you'}`); }
   }
-  keyed(el('div', 'foot', b), tab === 'bag' ? 'Pick something to eat or drink it. B closes the bag.' : tab === 'guide' ? 'Visit a place to open its page. G closes the book.' : tab === 'album' ? 'The last 60 pictures stay in this browser. Esc closes the album.' : 'Pick a line to be shown the way. J closes the journal.', g.input.usingPad);
+  keyed(el('div', 'foot', b), tab === 'bag' ? 'Choose something to eat or drink. B closes the bag.' : tab === 'guide' ? 'Visit a place to open its page. G closes the book.' : tab === 'album' ? 'The last 60 pictures stay in this browser. Esc closes the album.' : 'Choose a line and the map shows you the way. J closes the journal.', g.input.usingPad);
   (body.querySelector<HTMLElement>('[aria-current=true],button') ?? top.querySelector<HTMLElement>('[aria-selected=true]'))?.focus({ preventScroll: true });
 }
 /** Which part of the journal a thing to do stands in, by its sign. Signs that are not named here are work. */

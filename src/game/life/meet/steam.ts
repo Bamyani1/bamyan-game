@@ -11,7 +11,7 @@ const AT: [number, number][] = [[9420, 1040], [6830, 560]], COOL = 0.3;
 type Car = Vehicle & { model: { box: THREE.Box3 } };
 /** A minivan whose engine boils on the way up the valley. Who opens it too early gets a shower; who waits gets a lift. The driver remembers: the next time he stops by himself. */
 export class Steam extends Meet {
-  info: Info = { id: 'steam', title: 'The engine boils', dari: '', icon: 'van', note: 'A minivan stands in its own cloud.', hours: [7, 18.5] };
+  info: Info = { id: 'steam', title: 'The engine boils', dari: '', icon: 'van', note: 'Steam comes out of a minivan beside the road.', hours: [7, 18.5] };
   r = 2.6; room: [number, number] = [2, 1]; sight = 150; within = 170; mode: 'wait' | 'open' | 'pour' | 'lift' = 'wait'; heat = 1; water = 0; private t = 0; private burst = 0; private car: Car | null = null; private jug: THREE.Object3D | null = null; private puffs: Puffs | null = null; private jet: Puffs | null = null; private going = false; private friend_ = false; private burned = 0;
   /** He stands at the nose of the van and looks at it. */
   find(): Spot { const n = this.mem.n % 2, w = this.g.world, [x0, z0] = AT[n], r = w.known(x0, z0) ? w.nearestRoad(x0, z0, 300, 6) : null, x = r ? r.road.p[r.k] : x0, z = r ? r.road.p[r.k + 2] : z0, s = this.L.stand('steam' + n, x, z); this.friend_ = n === 1; if (!w.known(x, z)) return s; const a = s.yaw + Math.PI / 2, X = s.x + Math.sin(s.yaw) * 0.5 + Math.sin(a) * 3.1, Z = s.z + Math.cos(s.yaw) * 0.5 + Math.cos(a) * 3.1; w.clear.push([X, Z, 2.2], [X - Math.sin(a) * 3.1, Z - Math.cos(a) * 3.1, 2.6]); return { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI }; }

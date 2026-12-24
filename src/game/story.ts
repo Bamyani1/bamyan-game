@@ -215,7 +215,7 @@ function guards(m: Run) {
   }); return crew;
 }
 const ghol: Mission = {
-  id: 'gholghola', title: 'City of Screams', dari: 'شهر غلغله', sub: 'Quietly, or not.', at: 'ghol_parking', hour: 18.55, traffic: 0.2, ambient: 0.1, heat: false, next: 'light', pay: 1500,
+  id: 'gholghola', title: 'City of Screams', dari: 'شهر غلغله', sub: 'The thieves are hiding in the ruined city. Get the relic back.', at: 'ghol_parking', hour: 18.55, traffic: 0.2, ambient: 0.1, heat: false, next: 'light', pay: 1500,
   steps: [
     { id: 'sneak', back: (m) => { m.put('ghol_parking'); const p = spot(m.g, 'ghol_parking'), r = onRoad(m.g, p.x, p.z, 3, 60); m.car('hilux', 'hilux', { ...r, x: r.x - 6 }, { keep: true, color: PAINT }); m.g.audio.music('tense'); }, enter: async (m) => {
       const g = m.g; guards(m); m.person('basir', 'boy', B, 'ghol_parking', { dx: 2 }); m.chat([[B, 'There are six of them up there, waiting for the dark. And Dalal is at the top. He even brought a chair.', 'شش نفر بالا استند، منتظر تاریکی. دلال هم سر قله است. چوکی هم همراه خود آورده.'], [N, 'Of course he did.', 'معلومدار.']]);
