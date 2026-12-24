@@ -18,7 +18,7 @@ import { Rifle, type Target } from './rifle';
 type V3 = THREE.Vector3;
 /** Which roof Roya sits on. */
 export type Roof = 'low' | 'tall';
-export interface Keep { roof?: Roof; cut?: string[]; down?: number[]; shots?: number; hidden?: number; t?: number }
+export interface Keep { roof?: Roof; cut?: string[]; down?: number[]; shots?: number; hidden?: number; t?: number; /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean }
 /** How far she sees from up there. */
 export const SEES = 110;
 export const HORNS: Post[] = [

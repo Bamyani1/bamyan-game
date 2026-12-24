@@ -16,7 +16,7 @@ const WARN = 1.7, SHOTS = 12, GAP = 0.095, HURT = 6, RANGE = 75, BARREL = new TH
 const a = V(), b = V(), c = V(), d = V(), q0 = new THREE.Quaternion();
 export type Fate = 'burnt' | 'gunner';
 /** Where on the road it stops when he is at `k`. */
-export const stopFor = (g: Game, k: { x: number; z: number }) => { const r = onRoad(g, k.x + 24, k.z, 5, 70); return { x: r.x, z: r.z }; };
+export const stopFor = (g: Game, k: { x: number; z: number }, dx = 24) => { const r = onRoad(g, k.x + dx, k.z, 5, 70); return { x: r.x, z: r.z }; };
 /** The gun truck: it drives to where they heard him, stops, and rakes the place. Behind a wall one is safe; between two bursts one can move. */
 export class GunTruck implements Target {
   car: Vehicle; private gun = mount(); private head: THREE.Object3D; gunner: Person; private yaw = 0; private pitch = 0; mode: 'come' | 'hold' | 'done' = 'come'; private t = 0; /** 0..1 before a burst */ warn = -1; private left = 0; private next = 0; private rest = 2.2; private aim = V(); sees = false; private eyeT = 0; private flashT = 0; private moveT = 0; private trails: { a: V3; b: V3; t: number }[] = []; fate: Fate | null = null; private stop: { x: number; z: number } | null = null; onDone: (f: Fate) => void = () => {};
@@ -25,7 +25,7 @@ export class GunTruck implements Target {
     const n = (this.gunner = m.person('gunner', 'looter_a', 'Listener', r, { look: 52, health: 150 }) as unknown as Person); n.foe = true; const ear = cups(true); n.root.add(ear); g.engine.adopt(ear); n.held = { o: ear, k: 'Head', off: EARS }; n.aboard = (p) => { p.set(0, 0.03, -0.62).applyQuaternion(this.head.getWorldQuaternion(q0)).setY(0); this.gun.getWorldPosition(c); p.add(c); return this.yaw; };
     n.act = (r: Rig) => { if (n.down) { letGo(r); return; } this.grip(r); }; g.ui.mark({ id: 'guntruck', pos: () => this.car.position, kind: 'enemy', label: 'Gun truck', high: true } as never); m.after(() => { g.ui.unmark('guntruck'); this.gun.removeFromParent(); }); this.drive(to, 12.5);
   }
-  private place() { return stopFor(this.q.m.g, this.q.known); }
+  /** Each time it does not see him it tries another side. */ private tries = 0; private place() { return stopFor(this.q.m.g, this.q.known, [9, -13, 24, -24][this.tries++ % 4]); }
   private way(s: { x: number; z: number }, e: { x: number; z: number }) { const g = this.q.m.g, H = g.world, p = g.vehicles.route(V(s.x, H.heightAt(s.x, s.z), s.z), V(e.x, H.heightAt(e.x, e.z), e.z)); return p?.length > 1 ? p : ([[s.x, s.z], [e.x, e.z]] as [number, number][]); }
   private drive(to: { x: number; z: number }, speed: number) { this.stop = to; this.mode = 'come'; this.t = 0; this.car.setAi({ mode: 'path', points: this.way(this.car.position, to), speed }); }
   /** Both hands on the grips behind the gun. */
