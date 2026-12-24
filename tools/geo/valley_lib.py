@@ -15,6 +15,7 @@ LAT0, LON0, Y0 = 34.8230, 67.8290, 2490.0
 MX, MZ = 111320 * math.cos(math.radians(LAT0)), 110940
 HALF, T, C, M = 2048.0, 1024.0, 2.0, 577   # half of the town, tile size, cell, samples along a tile picture
 PAD = 384.0                                # ground worked out around the outermost tiles
+STAY = 350.0                               # so far from the end of the last tile the game holds the player back (src/world/end.ts)
 FR, FH, FLO, FHI = 2049, 40960.0, -1100.0, 2600.0   # far_height.bin
 CURVE = 0.87 / (2 * 6371000)
 F32 = np.float32
@@ -29,6 +30,19 @@ def quiet() -> None:
 def say(*a: object) -> None: print(f"[{time.time() - _t0:6.1f}s]", *a, flush=True); quiet()
 def ss(t: np.ndarray) -> np.ndarray: t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def blur(a: np.ndarray, s: float) -> np.ndarray: return gaussian_filter(a, s, output=F32)
+
+Tiles = list[tuple[int, int]]
+TOWN: Tiles = [(i, k) for i in range(4) for k in range(4)]
+def ring(heart: Tiles) -> Tiles:
+    """the tiles players come for, and all their neighbours: scenery, so that nobody sees the map end"""
+    on = {*map(tuple, heart), *TOWN}; return sorted({(i + a, k + b) for i, k in on for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))} - set(TOWN))
+def room(tiles: Tiles, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """metres from each spot to the nearest ground without a tile, counted up to one tile (0: there is none right here)"""
+    x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); on = {*map(tuple, tiles), *TOWN}; i, k = (np.floor((v + HALF) / T).astype(int) for v in (x, z)); d = np.full(len(x), T)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            off = np.array([(p, q) not in on for p, q in zip((i + a).tolist(), (k + b).tolist())]); x0, z0 = -HALF + T * (i + a), -HALF + T * (k + b); far = np.hypot(np.maximum(np.maximum(x0 - x, x - x0 - T), 0), np.maximum(np.maximum(z0 - z, z - z0 - T), 0)); d = np.where(off, np.minimum(d, far), d)
+    return d
 
 class Grid:
     """The mosaic: all tiles and PAD metres around them, 2 m cells, row = z, column = x."""
@@ -147,7 +161,7 @@ class Far:
     def __init__(self, q: np.ndarray, town: Town) -> None:
         """q: the u16 values of far_height.bin, with the marks in the lowest bit, as the game reads them"""
         self.f = FLO + (FHI - FLO) / 65535 * q.reshape(FR, FR).astype(np.float64); self.town = town
-        half = np.r_[np.arange(0, 2048, 128), 2048 + np.arange(56) * 1024 / 11, 7168 + np.arange(1, 49) * 1024 / 6, 15360 + np.arange(1, 161) * 160.0]; self.lines = np.r_[-half[:0:-1], half]
+        half = np.r_[np.arange(0, 2048, 128), 2048 + np.arange(56) * 1024 / 11, 7168 + np.arange(1, 55) * 1024 / 6, 16384 + np.arange(1, 155) * (FH - 16384) / 154]; self.lines = np.r_[-half[:0:-1], half]
     def raw(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         n, c = FR, 2 * FH / (FR - 1); a, b = np.clip((np.asarray(x, float) + FH) / c, 0, n - 1.001), np.clip((np.asarray(z, float) + FH) / c, 0, n - 1.001); i, k = a.astype(int), b.astype(int); u, v = a - i, b - k; f = self.f
         return (f[k, i] * (1 - u) + f[k, i + 1] * u) * (1 - v) + (f[k + 1, i] * (1 - u) + f[k + 1, i + 1] * u) * v
