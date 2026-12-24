@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { RAPIER } from '../../../core/physics';
 import type { Spot } from '../../kit';
 import type { Info } from '../act';
 import { housesBy, middle, treesBy } from '../far/land';
@@ -14,7 +15,7 @@ const TALES: string[][] = [
 /** The old man opposite the empty niche of Kakrak: sit down beside him and look where he looks. */
 export class Niche extends Meet {
   info: Info = { id: 'niche', title: 'The man opposite the niche', dari: '', icon: 'view', note: 'An old man in Kakrak looks at an empty niche.', hours: [7, 18.5] };
-  r = 2.4; room: [number, number] = [2, 0.4]; i = 0; private t = 0; private to = V(2035, 0, 650); sight = 460; within = 460; private cliff: Cliff | null = null; private rock: THREE.Mesh | null = null; private col: unknown = null; private place: Spot | null = null; private end_ = false;
+  r = 2.4; room: [number, number] = [2, 0.4]; i = 0; private t = 0; private to = V(2035, 0, 650); sight = 460; within = 460; private cliff: Cliff | null = null; private rock: THREE.Mesh | null = null; private col: RAPIER.Collider[] = []; private place: Spot | null = null; private end_ = false;
   /** A level place in front of the cliff that sees the niche between the trees. */
   find(): Spot {
     const w = this.g.world, x = 2010, z = 666, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; if (!w.known(x, z)) return here; const c = (this.cliff = cliffAt(w)); if (!c) return here; this.to.set(c.x, w.heightAt(c.x, c.z) + 5.5, c.z); const T = treesBy(w, c.x, c.z, 120), H = housesBy(w, c.x, c.z, 140).map((b) => middle(b.p)), a0 = Math.atan2(c.nx, c.nz); let best = here, bs = 1e9;
@@ -24,9 +25,9 @@ export class Niche extends Meet {
   label() { return this.mem.n ? 'Sit down with him again' : 'Sit down beside the old man'; }
   build() {
     const m = this.person('elder_man', 'The old man of Kakrak', 1.15, 0.05, 0, 'sit_ground', 105); m.brain = () => { m.ts = 0; }; void this.prop('carpet_flat', 0.55, 0.014, 0.05, 1.57, 1.25);
-    if (this.cliff) void cliff(this.g, this.cliff).then(({ o, col }) => { if (!this.root || this.rock) { o.geometry.dispose(); this.g.physics.world.removeCollider(col as never, false); return; } this.rock = o; this.col = col; this.g.scene.add(o); this.g.engine.adopt(o); });
+    const at = this.root; if (this.cliff) void cliff(this.g, this.cliff, () => this.root !== at).then((c) => { if (!c) return; this.rock = c.o; this.col = c.col; this.g.scene.add(c.o); this.g.engine.adopt(c.o); });
   }
-  hide() { if (this.rock) { this.rock.removeFromParent(); this.rock.geometry.dispose(); this.g.physics.world.removeCollider(this.col as never, false); } this.rock = null; super.hide(); }
+  hide() { if (this.rock) { this.rock.removeFromParent(); this.rock.geometry.dispose(); for (const c of this.col) this.g.physics.world.removeCollider(c, false); this.col = []; } this.rock = null; super.hide(); }
   private get tale() { return TALES[Math.min(this.mem.n, TALES.length - 1)]; }
   begin() { this.i = 0; this.end_ = false; this.at = { x: 0, z: 0, yaw: 0 }; void this.g.player.play('sit_ground', { loop: true }); this.g.audio.music(null); this.tell(); }
   private tell() {
