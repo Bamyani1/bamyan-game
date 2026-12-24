@@ -207,6 +207,31 @@ def turns(roads: list[dict], tight: float = 5.5, most: float = 5.) -> None:
         if (d := float(np.hypot(*(q - o).T).max())) > .05: r["q"] = q; done.append((i, round(d, 1)))
     say("tight bends drawn in: road, metres", done)
 
+def apart(riv: list[dict], roads: list[dict], room: float = 2.5, most: float = 5.) -> None:
+    """a river beside a road leaves room for a bank: moved away from it, at most 5 m, which is about how exact the map is. Where the two cross, and where the town's river goes on, it stays"""
+    A = [(LineString(r["q"]), r["w"]) for r in roads if r["w"] >= 3]; tree = STRtree([a for a, _ in A]); done = []; old = [np.array(r["p"], float).reshape(-1, 2) for r in riv]
+    for r, o in zip(riv, old):
+        q = o.copy(); L = LineString(o); u = np.r_[0, np.cumsum(np.hypot(*np.diff(o, axis=0).T))]; X = [L.project(Point(c)) for i in tree.query(L) for g in [L.intersection(A[i][0])] for c in ([g.coords[0]] if g.geom_type == "Point" else [e.coords[0] for e in getattr(g, "geoms", [])])]
+        free = ss((np.abs(u[:, None] - np.array(X)).min(1) - 10) / 25) if X else np.ones(len(u))
+        for e, d in ((r["n0"], u - u[max(r["n0"] - 1, 0)]), (r["n1"], u[-max(r["n1"], 1)] - u)):
+            if e: free = np.minimum(free, ss(d / 30))
+        for _ in range(12):
+            push = np.zeros_like(q)
+            for k in np.flatnonzero(free > 0):
+                P = Point(q[k])
+                for i in tree.query(P.buffer(r["w"] / 2 + 8)):
+                    a, w = A[i]; need = w / 2 + r["w"] / 2 + room - a.distance(P)
+                    if need > 0: c = a.interpolate(a.project(P)); v = q[k] - (c.x, c.y); push[k] += v / max(math.hypot(*v), .1) * need * free[k]
+            if np.hypot(*push.T).max() < .1: break
+            q += np.c_[gaussian_filter1d(push[:, 0], 2), gaussian_filter1d(push[:, 1], 2)]; d = q - o; q = o + d * np.minimum(1, most / np.maximum(np.hypot(*d.T), 1e-6))[:, None]
+        r["p"] = q.round(2).ravel().tolist(); done.append((r["w"], round(float(np.hypot(*(q - o).T).max()), 1), int((np.hypot(*(q - o).T) > .5).sum() * 6)))
+    for r, o in zip(riv, old):                   # a stream still ends in the river it ran into
+        for e in (0, -1):
+            j = [k for k, l in enumerate(old) if riv[k] is not r and riv[k]["w"] >= r["w"] and LineString(l).distance(Point(o[e])) < 6]
+            if not j: continue
+            q = np.array(r["p"], float).reshape(-1, 2); L = LineString(np.array(riv[j[0]]["p"], float).reshape(-1, 2)); c = L.interpolate(L.project(Point(q[e]))); r["p"] = (q + (np.array([c.x, c.y]) - q[e]) * (1 - ss(np.hypot(*(q - q[e]).T) / 40))[:, None]).round(2).ravel().tolist()
+    say("rivers moved away from roads: width, at most, metres of river", done)
+
 def bridges(roads: list[dict], riv: list[dict], n0: int) -> list[dict]:
     """bridges as roads3.py finds them, over the new rivers; each lies along its road and is only as long as the road stays straight"""
     B = crossings(dict(bridges=[], rivers=[dict(w=r["w"], p=r["p"]) for r in riv]), roads); nxt = onward(roads, n0); water = [(LineString(np.array(r["p"]).reshape(-1, 2)), r["w"]) for r in riv]
@@ -291,7 +316,7 @@ def place(t: dict, x: float, z: float, src: str) -> dict:
     return dict(n=n, d=d or (n if arabic(n) else ""), x=round(x), z=round(z), t={k: v for k, v in t.items() if k in ("amenity", "shop", "tourism", "historic", "place")}, src=src)
 
 def lines(g: Grid, work: Path, town: Town) -> dict:
-    now = osm(str(work / "osm/now.json")); riv = rivers(g, now, town); R, nodes = network(g, now, town); n0 = len(town.J["nodes"]); bend(R, nodes, n0); turns(R); B = bridges(R, riv, n0); walls, points, places, areas = extras(g, now)
+    now = osm(str(work / "osm/now.json")); riv = rivers(g, now, town); R, nodes = network(g, now, town); n0 = len(town.J["nodes"]); bend(R, nodes, n0); turns(R); apart(riv, R); B = bridges(R, riv, n0); walls, points, places, areas = extras(g, now)
     seen = {}; places = [seen.setdefault(p["n"], p) for p in places + more_places(g, work) if p["n"] not in seen]
     for r in R: r["q"] = r["q"].round(3).tolist()
     say("rivers", [(r["w"], round(LineString(np.array(r["p"]).reshape(-1, 2)).length)) for r in riv]); say("bridges", len(B), "walls", len(walls), "points", len(points), "places", [(p["n"], p["d"]) for p in places])
