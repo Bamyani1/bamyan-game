@@ -73,7 +73,7 @@ def main() -> None:
         """where the hills may be carved: not beside roads, brooks and houses, and not where the fortress of Shahr-e Zuhak brings its own rock (AREA in heritage/zohak.plan.ts)"""
         on = g.near(300); far = lambda l, a, b: ss((g.reach(np.concatenate(l), b + 2, on, False)[0] - a) / (b - a)); c = far([dense(np.array(q["q"], float), 3)[0] for q in L["roads"]], 8, 34) * far([dense(np.array(q["p"], float).reshape(-1, 2), 3)[0] for q in L["rivers"]], 14, 44)
         x, z = g.xs[None], g.zs[:, None]; c *= ss(np.hypot(np.maximum(np.abs(x - 14090) - 235, 0), np.maximum(np.abs(z + 402) - 275, 0)) / 50); return (c * (1 - ss((urban() - .03) / .25))).astype(F32)
-    kb = code("valley_lib", "valley_base") + tj + now_ + K.sum["lines"]; S = K.get("base", kb, lambda keep: base.ground(a.raw, a.work, g, urban(), calm()))
+    kb = code("valley_lib", "valley_base", "valley_rock") + tj + now_ + K.sum["lines"]; S = K.get("base", kb, lambda keep: base.ground(a.raw, a.work, g, urban(), calm()))
     # marks first: the outer edge of the tiles lies on the far ground with its marks
     far0 = np.fromfile(a.out / "far_height.bin", "<u2"); fk = ct + code("valley_base") + K.sum["lines"] + K.sum["base"] + str(zlib.crc32((far0 & 0xFFFE).tobytes())); f2 = (K.get("far", fk, lambda keep: dict(q=base.mark_far(far0, eyes(g, L, S["H"], base.heights_far(far0)), g.tiles)))["q"].ravel() | far0).astype("<u2"); say("far ground seen from the play area", (far0 & 1).mean().round(4), "->", (f2 & 1).mean().round(4), "triangles", *(base.far_triangles(v, g.tiles, Far(v, town).lines) for v in (far0, f2)))
     kg = ct + code("valley_ground") + K.sum["lines"] + K.sum["base"] + str(zlib.crc32(f2.tobytes()))

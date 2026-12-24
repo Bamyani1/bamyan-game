@@ -41,7 +41,7 @@ Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritag
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
 
 ## Map data
-`tools/geo/valley.py <raw/geo> <work> <public/data>` builds the valley tiles, then `valley_map.py <raw/geo> <work>` the picture for the map screen; `valley_check.py` tests the files. Extra inputs (buildings of Overture, more of the open map, more Sentinel-2 squares) lie in the work folder `work/geo2`, not in git. The town:
+`tools/geo/valley.py <raw/geo> <work> <public/data>` builds the valley tiles, then `valley_map.py <raw/geo> <work>` the picture for the map screen; `valley_check.py` tests the files. `valley_rock.py` holds what the 30 m heights cannot show: walls, gullies, rills and outcrops on the bare hills. Extra inputs (buildings of Overture, more of the open map, more Sentinel-2 squares) lie in the work folder `work/geo2`, not in git. The town:
 
 `tools/geo/all3.sh <geo dir> [public/data]` builds the whole map in this order, each step from the same fixed inputs, so a second run gives the same files:
 1. `height3.py`: heights (Copernicus DEM), gullies, terraces, river banks, far mountains and their colour. The cliff and Gholghola zones keep their older, finer heights.
