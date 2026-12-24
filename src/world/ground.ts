@@ -4,7 +4,7 @@ import type { Game, System } from '../core/types'; import { joinRivers, riverStr
 const NOISE = `float gh(vec2 p){p=fract(p*vec2(.3183099,.3678794));p+=dot(p,p+45.32);return fract(p.x*p.y);} float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}`;
 const shape = (s: Strip) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(s.a, 2)); g.setIndex(s.ix); g.computeVertexNormals(); return g; };
 /** Metre cells beside a ditch (nature.ts grows weeds there): 1 bank, 2 water. */
-export const ditchCells = new Map<number, number>(); export const ditchKey = (x: number, z: number) => Math.floor(x + 4096) * 8192 + Math.floor(z + 4096);
+export const ditchCells = new Map<number, number>(); export const ditchKey = (x: number, z: number) => Math.floor(x + 8192) * 65536 + Math.floor(z + 8192);
 const BUMP = `vec3 bump(vec3 n,float h){ vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition); vec3 r1=cross(sy,n),r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n+sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
 /** What roads and rivers are made of, once the module is ready: the valley tiles use the same. */
 export const surfaces: { asphalt?: THREE.Material; dirt?: THREE.Material; river?: THREE.Material } = {};
