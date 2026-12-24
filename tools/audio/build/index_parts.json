@@ -752,7 +752,15 @@
 "takes": 5
 },
 "knock": {
-"slot": 1.165011,
-"takes": 5
+"slot": 0.335011,
+"takes": 8
+},
+"paddle": {
+"slot": 0.561995,
+"takes": 8
+},
+"boat_bump": {
+"slot": 0.465011,
+"takes": 4
 }
 }

@@ -129,11 +129,13 @@ def auto(name, key, count, lu, sec, lo, hi, a=0., b=None, apart=1.0, k=1.2):
 
 def flock_bells(): bed('flock_bells', 'sheepbells', 2, 24, -26, 200, 9000, kbps=56, flat=.5)
 def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
-def knock(): auto('knock', 'knock4', 5, -23, 1.1, 80, 7000, apart=1.6)
+def knock(): auto('knock', 'knock4', 8, -23, .27, 80, 7000, apart=.18)
+def paddle(): steps('paddle', [('water1', .5, 28.5, 120, 4200)], 8, -27, .5, .32, soft=2600)
+def boat_bump(): auto('boat_bump', 'knock3', 4, -23, .4, 60, 900, apart=.25)
 def fight_hit(): auto('hit', 'punchhits', 8, -18.5, .34, 60, 8000, apart=.4)
 
 
-ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock)}
+ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump)}
 bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
 for q, f in ALL.items():
     if not ONLY or q in ONLY: f()
