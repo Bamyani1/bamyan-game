@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game, Npc } from '../../core/types';
 import type { Hero } from '../../actors/player'; import type { Rig } from '../../actors/rig';
-import { lifeOf } from '../../ui/book';
+import { lifeOf } from '../../ui/book'; import type { Hud } from '../../ui';
 import type { AmirJson } from './data'; import { ice } from './water';
 /** What a ride costs, in afghani. */
 const FARE = 100, COUNT = 7;
@@ -73,7 +73,7 @@ export class Boats {
     this.busy = true; if (!free) g.audio.play('ui_pay'); b.v = b.turn = 0; this.turnTo(b, q, 2); P.guide = { x: q.sx, z: q.sz, yaw: q.to, hand: null, side: 0 }; const near = () => Math.hypot(P.position.x - q.sx, P.position.z - q.sz);
     await this.until(() => near() < 0.09 && !this.sail, 9); P.guide = null; if (g.missions.active || g.player.vehicle || near() > 1.2) { this.busy = false; return; }
     P.setControl(false); this.out = b; this.crank.visible = true; this.step = this.across(q, 1); P.pose = (r, dt) => this.pose(r, dt); this.place(0, g.time); P.aboard = this.feet; await this.until(() => !this.step, 5); if (this.out !== b) { this.busy = false; return; }
-    this.cam = 1; /* out past the other boats, bow first */ const [hx, hz, hy] = b.home, X = hx + Math.sin(hy) * 2, Z = hz + Math.cos(hy) * 2; if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true); g.ui.toast('Swan boat', 'Pedal with W and S, steer with A and D. Come back to a shore and press E to get off.'); this.busy = false;
+    this.cam = 1; /* out past the other boats, bow first */ const [hx, hz, hy] = b.home, X = hx + Math.sin(hy) * 2, Z = hz + Math.cos(hy) * 2; if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true); (g.ui as unknown as Hud).panel({ title: 'Swan boat', keys: [['W', 'Pedal'], ['S', 'Back'], ['A', 'Left'], ['D', 'Right'], ['E', 'Get off at a shore']] }); this.busy = false;
   }
   private async stop() {
     const b = this.out!, g = this.g, d = this.bank(b.x, b.z).d; if (d > 9) return void g.ui.toast('Too far from the shore', 'Pedal closer to the edge of the lake first.');
@@ -97,7 +97,7 @@ export class Boats {
     const w = this.wait; if (w && ((w.max -= dt) <= 0 || this.g.missions.active || w.f())) { this.wait = null; w.r(); }
   }
   /** Ends a ride at once: also when something else has moved the player away. */
-  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; this.step = null; this.cam = 0; if (this.sail?.b === b) this.sail = null;  P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); if (b) b.v = b.turn = 0; }
+  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; this.step = null; this.cam = 0; if (this.sail?.b === b) this.sail = null;  P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); (this.g.ui as unknown as Hud).panel(null); if (b) b.v = b.turn = 0; }
   private pose(r: Rig, _dt: number) {
     const A = this.step, u = A ? A.u : 1, B = (x: number, y: number, z: number) => _v.set(x, y, z).applyMatrix4(_m); if (A && !A.foot) A.foot = [0, 1].map((i) => A.way > 0 ? r.bone(i ? 'R_Foot' : 'L_Foot', new THREE.Vector3()) : new THREE.Vector3(A.q.sx + Math.cos(A.q.to) * (i ? -0.1 : 0.1), A.q.sy + 0.1, A.q.sz - Math.sin(A.q.to) * (i ? -0.1 : 0.1)));
     for (let i = 0; i < 2; i++) {
