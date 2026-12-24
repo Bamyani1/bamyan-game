@@ -35,10 +35,17 @@ export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, TH
   for (let e = 0; e < 3; e++) { O.set(P); for (let k = e ? M : 1; k <= M; k++) for (let i = 0; i < N; i++) { const o = id(i, k), a = id(i - 1, k), b = id(i + 1, k), u = id(i, k - 1), d = k < M ? id(i, k + 1) : -1; for (let x = 0; x < 3; x++) P[o + x] = O[o + x] * 0.5 + (d < 0 ? (O[a + x] + O[b + x]) * 0.25 : (O[a + x] + O[b + x] + O[u + x] + O[d + x]) * 0.125); } touch(); }
   /* one thread more than N, so that the picture and the print close at the back */
   const pos: number[] = [], uv: number[] = [], bd: number[] = [], I: number[] = [], W = N + 1, half = N / 2;
-  for (let k = 0; k <= M; k++) for (let j = 0; j <= N; j++) { const i = (j + half) % N, o = id(i, k), t = ((j - half) / N) * Math.PI * 2, s = k / M; pos.push(P[o], P[o + 1], P[o + 2]); const w = Math.abs((((t / 1.8 + 1) / 2) % 1 + 1) % 1 - 0.5) * 2; uv.push(0.39 + 0.22 * w, 0.79 + 0.16 * s); bd.push(Math.sin(t) * 0.19, WAIST - s * 0.74, Math.cos(t) * 0.19, 0); }
+  for (let k = 0; k <= M; k++) for (let j = 0; j <= N; j++) { const i = (j + half) % N, o = id(i, k), t = ((j - half) / N) * Math.PI * 2, s = k / M; pos.push(P[o], P[o + 1], P[o + 2]); const w = Math.abs((((t / 1.8 + 1) / 2) % 1 + 1) % 1 - 0.5) * 2; uv.push(0.39 + 0.22 * w, 0.79 + 0.16 * s); bd.push(Math.sin(t) * 0.19, WAIST - s * 0.74, Math.cos(t) * 0.19, -0.3); /* cloth, but not of the skirt that the shader lays on the ground */ }
   for (let k = 0; k < M; k++) for (let j = 0; j < N; j++) { const a = k * W + j, b = a + 1, d = a + W, e = d + 1; I.push(a, d, b, b, d, e); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aBd', new THREE.Float32BufferAttribute(bd, 4)); g.setIndex(I); g.computeVertexNormals();
   const nn = g.attributes.normal; for (let k = 0; k <= M; k++) { q.fromBufferAttribute(nn, k * W).add(c.fromBufferAttribute(nn, k * W + N)).normalize(); nn.setXYZ(k * W, q.x, q.y, q.z); nn.setXYZ(k * W + N, q.x, q.y, q.z); } return g;
+}
+/** The cloth as a part of the body: the same fields in each point, so that the graphics chip draws both by one recipe, and hung on the hip bone `j`. `back`: from the pose to the rest of that bone. */
+export function worn(c: THREE.BufferGeometry, body: THREE.BufferGeometry['attributes'], j: number, back: THREE.Matrix4): THREE.BufferGeometry {
+  c.applyMatrix4(back); const g = new THREE.BufferGeometry(), n = c.attributes.position.count;
+  const sets = new Map<THREE.InterleavedBuffer, THREE.InterleavedBuffer>(), make = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const T = a.array.constructor as Float32ArrayConstructor; if (!(a instanceof THREE.InterleavedBufferAttribute)) return new THREE.BufferAttribute(new T(n * a.itemSize), a.itemSize, a.normalized); let d = sets.get(a.data); if (!d) sets.set(a.data, (d = new THREE.InterleavedBuffer(new T(n * a.data.stride), a.data.stride))); return new THREE.InterleavedBufferAttribute(d, a.itemSize, a.offset, a.normalized); };
+  for (const [k, a] of Object.entries(body)) { const A = make(a as THREE.BufferAttribute), f = c.attributes[k]; for (let i = 0; i < n; i++) { if (k === 'skinIndex') A.setX(i, j); else if (k === 'skinWeight') A.setX(i, 1); else if (f) for (let q = 0; q < a.itemSize; q++) A.setComponent(i, q, f.getComponent(i, q)); } g.setAttribute(k, A); }
+  g.setIndex(c.index); return g;
 }
 /** The waist, read from a body that already sits: `at(i)` gives point i in the pose. */
 export function waist(bd: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, at: (i: number, out: THREE.Vector3) => void): THREE.Vector3[] {
