@@ -356,5 +356,101 @@
   "link": "https://www.inaturalist.org/observations/288437146",
   "licence": "CC0 1.0",
   "url": "https://static.inaturalist.org/sounds/1516339.wav?1749554918"
+ },
+ "car30": {
+  "title": "G13-19-Car Steady 30 MPH",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-19-Car Steady 30 MPH.flac"
+ },
+ "caridle": {
+  "title": "G13-16-Low Engine Idling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-16-Low Engine Idling.flac"
+ },
+ "crashgate": {
+  "title": "DESTRCrsh_Car crashes into big metal gate; moves away",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_DESTRUCTION",
+  "file": "CRASH & DEBRIS/DESTRCrsh_Car crashes into big metal gate; moves away_CS_USC.flac"
+ },
+ "crashrail": {
+  "title": "DESTRCrsh_Car dirt skid; hits metal rail; glass",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_DESTRUCTION",
+  "file": "CRASH & DEBRIS/DESTRCrsh_Car dirt skid; hits metal rail; glass_CS_USC.flac"
+ },
+ "crashtruck": {
+  "title": "G26-16-Truck Crash into Car",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_26_Crashes",
+  "file": "G26-16-Truck Crash into Car.flac"
+ },
+ "diesel2": {
+  "title": "G40-14-Diesel Engine",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_40_Motors",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_40_Motors",
+  "file": "G40-14-Diesel Engine.flac"
+ },
+ "dirtskids": {
+  "title": "VEHSkid_Car skids; dirt",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "SKID/VEHSkid_Car skids; dirt_CS_USC.flac"
+ },
+ "landrover": {
+  "title": "VEHTruck_Land Rover starts drives 35 mph over grassy",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "TRUCK VAN & SUV/VEHTruck_Land Rover starts drives 35 mph over grassy_CS_USC.flac"
+ },
+ "smallmoto": {
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-20-Small Motorcycle.flac"
+ },
+ "starter": {
+  "title": "G13-01-Car Starter",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-01-Car Starter.flac"
+ },
+ "truckidle": {
+  "title": "G14-25-Truck Idling and Stop",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_14_Trucks",
+  "file": "G14-25-Truck Idling and Stop.flac"
+ },
+ "trucklow": {
+  "title": "R20-30-Truck Drives in Low Gear",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Trucks",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Trucks",
+  "file": "R20-30-Truck Drives in Low Gear.flac"
  }
 }
