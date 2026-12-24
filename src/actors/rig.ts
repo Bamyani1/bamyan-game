@@ -200,9 +200,9 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
 /** One clip resampled to 30 fps. q: frames x bones x 4 (local), p: frames x 3 (offset of the hip bone from rest). */
 export interface Clip { name: string; dur: number; n: number; loop: boolean; q: Float32Array; p: Float32Array; /** natural ground speed, m/s */ speed: number; /** gait cycles in the clip */ cycles: number; /** cycle phase where the left foot is furthest forward */ phase: number }
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
-export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[] }
+export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef }
+export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -256,6 +256,7 @@ function thin(m: MeshDef, keep = 0) {
   const head = /_head/.test(([m.mat].flat()[0] as THREE.Material).name), [I] = MeshoptSimplifier.simplify(Uint32Array.from(ix.array as ArrayLike<number>), P, 3, Math.floor((ix.count * (keep || (head ? 0.5 : 0.27))) / 3) * 3, keep ? 0.05 : 0.02);
   const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(new THREE.BufferAttribute(p.count > 65535 ? I : Uint16Array.from(I), 1)); if (keep) m.geo = q; else m.mid = q;
 }
+const sameSkin = (a: MeshDef, b: MeshDef) => a.joints.length === b.joints.length && a.joints.every((j, i) => j === b.joints[i] && (a.inv[i] === b.inv[i] || a.inv[i].elements.every((e, k) => Math.abs(e - b.inv[i].elements[k]) <= 1e-6 * (1 + Math.abs(e)))));
 function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
   const L = d.filter((m) => !cutout(m)); if (L.length < 2 || L[0] !== d[0]) return null; const at = new Map(L[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(); const P: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
   for (const m of L) {
@@ -334,7 +335,7 @@ const TOP = /_(head|hat|cap|opacity|hair|beard)/;
 /** The head of one file on the clothes of another. Both must stand on the same bones. */
 function join(h: CharDef, w: CharDef): CharDef {
   const at = new Map(w.bones.map((b, i) => [b.name, i])); for (const b of h.bones) { const i = at.get(b.name), c = i === undefined ? null : w.bones[i]; if (!c || (!/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name) && c.pos.distanceTo(b.pos) > 0.012)) { console.info('people: skeletons differ, kept whole', b.name); return h; } }
-  const name = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name, go = (m: MeshDef): MeshDef => ({ ...m, joints: m.joints.map((j) => at.get(h.bones[j].name)!) }); const mix = (a: MeshDef[], b: MeshDef[]) => [...b.filter((m) => !TOP.test(name(m))), ...a.filter((m) => TOP.test(name(m))).map(go)];
+  const name = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name, go = (m: MeshDef): MeshDef => ({ ...m, joints: m.joints.map((j) => at.get(h.bones[j].name)!), skin: undefined, flat: undefined }); const mix = (a: MeshDef[], b: MeshDef[]) => [...b.filter((m) => !TOP.test(name(m))), ...a.filter((m) => TOP.test(name(m))).map(go)];
   // the face keeps the bones of its own head
   const bones = w.bones.map((b) => ({ ...b })); for (const b of h.bones) if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name)) { const c = bones[at.get(b.name)!]; c.pos = b.pos; c.quat = b.quat; }
   const f = h.face, k = (i: number) => (i < 0 ? i : at.get(h.bones[i].name)!); const face = f && { ...f, head: k(f.head), eyes: f.eyes.map(k), top: f.top.map(k), low: f.low.map(k), jaw: k(f.jaw), lip: k(f.lip), corner: f.corner.map(k), cheek: f.cheek.map(k), brow: f.brow.map(k), nose: k(f.nose), all: f.all.map(k) };
@@ -381,7 +382,7 @@ export class Rig {
   full: THREE.SkinnedMesh[] = []; low: THREE.SkinnedMesh[] = []; key = {} as Record<KeyBone, number>;
   /** model-space positions and rotations after the last pose */ mp: Float32Array; mq: Float32Array;
   private lq: Float32Array; private pose: Float32Array; private px = 0; private py = 0; private pz = 0; private li: Int16Array; private hip: number; private bones: THREE.Bone[]; private sk: THREE.Skeleton[] = []; private dirty: boolean[] = []; private kids: Int16Array[] = []; private skip: Uint8Array;
-  private bp = new THREE.Vector3(); private bq = new THREE.Quaternion(); private bs = 1; private mods = new Map<number, THREE.Quaternion>(); private over: Over[] = [];
+  private bp = new THREE.Vector3(); private bq = new THREE.Quaternion(); private bs = 1; private mods: (THREE.Quaternion | undefined)[] = []; private over: Over[] = [];
   // locomotion inputs
   speed = 0; crouch = 0; carry = 0; scared = 0; back = false; idle = 'idle'; phase = Math.random(); private idleT = Math.random() * 5; lod = -1;
   /** radians: roll into turns, forward lean, walking direction relative to the facing */ roll = 0; pitch = 0; legYaw = 0; lookYaw = 0; lookPitch = 0; aimPitch = 0;
@@ -392,11 +393,13 @@ export class Rig {
   onStep: ((left: boolean) => void) | null = null; freeze = 0;
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
     const n = def.bones.length; this.mp = new Float32Array(n * 3); this.mq = new Float32Array(n * 4); this.lq = new Float32Array(n * 4); this.li = Int16Array.from(def.bones, (b) => lib.idx.get(b.name) ?? -1); this.pose = new Float32Array(lib.names.length * 4);
-    def.bones.forEach((b, i) => b.quat.toArray(this.lq, i * 4)); this.hip = Math.max(0, def.bones.findIndex((b) => b.name === lib.names[lib.hip])); this.bones = def.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; });
+    def.bones.forEach((b, i) => b.quat.toArray(this.lq, i * 4)); this.hip = Math.max(0, def.bones.findIndex((b) => b.name === lib.names[lib.hip])); this.bones = def.bones.map(() => new THREE.Bone()); /* only to count them: matrices() works them out */ def.flat ??= { parent: Int16Array.from(def.bones, (b) => b.parent), pos: Float32Array.from(def.bones.flatMap((b) => b.pos.toArray())) };
     for (const k of K) this.key[k] = def.bones.findIndex((b) => b.name === 'Bip01_' + k || b.name === k); const s = new THREE.Vector3(); def.base.decompose(this.bp, this.bq, s); this.bs = s.y || 1;
     for (let i = 0; i < n; i++) { const r: number[] = []; for (let j = i + 1; j < n; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
     this.skip = Uint8Array.from(lib.names, (x) => (/Finger|Eye|Jaw|Lip|lip|Tongue|Mouth|Masseter|Caninus|Cheek|Nose|Toe/.test(x) ? 1 : 0));
-    const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; const sk = new THREE.Skeleton(m.joints.map((j) => this.bones[j]), m.inv), i = this.sk.length; this.sk.push(sk); this.dirty.push(true); const up = sk.update.bind(sk); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; up(); } }; me.bind(sk, I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
+    // one skeleton for all parts with the same joints, else every garment would send the same bones to the graphics chip again
+    const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; this.matrices(one, d); } }; return sk; };
+    const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; me.bind(skeleton(m), I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
     mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
     def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
     this.setLod(0);
@@ -493,19 +496,24 @@ export class Rig {
     }
     this.fk(); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
   }
-  private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; let m = this.mods.get(i); if (!m) this.mods.set(i, (m = new THREE.Quaternion())); m.copy(q); }
+  private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
   private fk() {
-    const { mp, mq, lq, li, pose } = this, bn = this.def.bones;
+    const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w); const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw));
     this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2)));
     this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.35))); this.mod('Head', yaw(0.45).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.65)));
     for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
-    for (let i = 0; i < bn.length; i++) {
-      const b = bn[i], o = i * 4, l = li[i]; if (l >= 0) { const k = l * 4; lq[o] = pose[k]; lq[o + 1] = pose[k + 1]; lq[o + 2] = pose[k + 2]; lq[o + 3] = pose[k + 3]; }
-      const p = b.parent; if (p < 0) { qa.copy(bq); vc.copy(bp); } else { qa.fromArray(mq, p * 4); vc.fromArray(mp, p * 3); }
-      va.copy(b.pos); if (i === this.hip) { va.x += this.px; va.y += this.py; va.z += this.pz; } vc.add(va.multiplyScalar(s).applyQuaternion(qa)); vc.toArray(mp, i * 3); qa.multiply(qb.fromArray(lq, o)); const m = this.mods.get(i); if (m) qa.premultiply(m); qa.normalize().toArray(mq, o);
+    // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
+    const { parent, pos } = this.def.flat!, hip = this.hip, mods = this.mods, n = parent.length;
+    for (let i = 0, o = 0, h = 0; i < n; i++, o += 4, h += 3) {
+      const l = li[i] * 4; if (l >= 0) { lq[o] = pose[l]; lq[o + 1] = pose[l + 1]; lq[o + 2] = pose[l + 2]; lq[o + 3] = pose[l + 3]; }
+      const p = parent[i], k = p * 4, r = p * 3, top = p < 0, ax = top ? bq.x : mq[k], ay = top ? bq.y : mq[k + 1], az = top ? bq.z : mq[k + 2], aw = top ? bq.w : mq[k + 3]; let x = pos[h], y = pos[h + 1], z = pos[h + 2]; if (i === hip) { x += this.px; y += this.py; z += this.pz; } x *= s; y *= s; z *= s;
+      const tx = 2 * (ay * z - az * y), ty = 2 * (az * x - ax * z), tz = 2 * (ax * y - ay * x); mp[h] = (top ? bp.x : mp[r]) + x + aw * tx + ay * tz - az * ty; mp[h + 1] = (top ? bp.y : mp[r + 1]) + y + aw * ty + az * tx - ax * tz; mp[h + 2] = (top ? bp.z : mp[r + 2]) + z + aw * tz + ax * ty - ay * tx;
+      const bx = lq[o], by = lq[o + 1], bz = lq[o + 2], bw = lq[o + 3], m = mods[i]; let u = ax * bw + aw * bx + ay * bz - az * by, v = ay * bw + aw * by + az * bx - ax * bz, w = az * bw + aw * bz + ax * by - ay * bx, e = aw * bw - ax * bx - ay * by - az * bz;
+      if (m) { const a = m.x, b = m.y, c = m.z, d = m.w, u0 = u, v0 = v, w0 = w; u = a * e + d * u0 + b * w0 - c * v0; v = b * e + d * v0 + c * u0 - a * w0; w = c * e + d * w0 + a * v0 - b * u0; e = d * e - a * u0 - b * v0 - c * w0; }
+      const f = 1 / Math.sqrt(u * u + v * v + w * w + e * e || 1); mq[o] = u * f; mq[o + 1] = v * f; mq[o + 2] = w * f; mq[o + 3] = e * f;
     }
   }
   /** Re-runs the chain below a bone; `keep` holds its own rotation. */
@@ -563,7 +571,18 @@ export class Rig {
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
-  private write() { _s.setScalar(this.bs); const g = this.girth, b = this.bs; for (let i = 0; i < this.bones.length; i++) { if (g) _s.set(g[i * 3] * b, g[i * 3 + 1] * b, g[i * 3 + 2] * b); this.bones[i].matrixWorld.compose(_v.fromArray(this.mp, i * 3), _q.fromArray(this.mq, i * 4), _s); } this.dirty.fill(true); }
+  private write() { this.dirty.fill(true); }
+  /** The matrices of one skeleton, only when a part of it is drawn: turn, width and place of each bone times the way back from the bind pose. */
+  private matrices(sk: THREE.Skeleton, d: MeshDef) {
+    const { mp, mq, girth: g, bs } = this, J = d.joints, I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3)))), O = sk.boneMatrices!;
+    for (let j = 0, i = 0, o = 0; j < J.length; j++, i += 12, o += 16) {
+      const b = J[j] * 3, q = J[j] * 4, x = mq[q], y = mq[q + 1], z = mq[q + 2], w = mq[q + 3], sx = g ? g[b] * bs : bs, sy = g ? g[b + 1] * bs : bs, sz = g ? g[b + 2] * bs : bs;
+      const a = (1 - 2 * (y * y + z * z)) * sx, e = 2 * (x * y + z * w) * sx, c = 2 * (x * z - y * w) * sx, l = 2 * (x * y - z * w) * sy, m = (1 - 2 * (x * x + z * z)) * sy, n = 2 * (y * z + x * w) * sy, r = 2 * (x * z + y * w) * sz, s = 2 * (y * z - x * w) * sz, t = (1 - 2 * (x * x + y * y)) * sz;
+      for (let k = 0; k < 4; k++) { const u = I[i + k * 3], v = I[i + k * 3 + 1], f = I[i + k * 3 + 2], p = o + k * 4; O[p] = a * u + l * v + r * f; O[p + 1] = e * u + m * v + s * f; O[p + 2] = c * u + n * v + t * f; }
+      O[o + 12] += mp[b]; O[o + 13] += mp[b + 1]; O[o + 14] += mp[b + 2]; O[o + 15] = 1;
+    }
+    if (sk.boneTexture) sk.boneTexture.needsUpdate = true;
+  }
   /** World position of a bone. */
   bone(k: KeyBone, out: THREE.Vector3) { const i = this.key[k]; if (i < 0) return this.root.localToWorld(out.set(0, 1.4, 0)); return out.fromArray(this.mp, i * 3).applyQuaternion(this.root.quaternion).multiplyScalar(this.root.scale.y).add(this.root.position); }
   /** Model-space bone position. */

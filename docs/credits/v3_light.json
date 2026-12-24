@@ -1,1 +1,4 @@
-[{ "what": "Light, sky, weather, rain and sky-light probes", "author": "own code for this game", "link": "", "licence": "own work; no outside files used" }]
+[
+ { "what": "Light, sky, weather, rain and sky-light probes", "author": "own code for this game", "link": "", "licence": "own work; no outside files used" },
+ { "what": "Upscaling and sharpening of the finished picture (EASU and RCAS), rewritten in GLSL for this game after FidelityFX Super Resolution 1.0", "author": "Advanced Micro Devices, Inc.", "link": "https://github.com/GPUOpen-Effects/FidelityFX-FSR", "licence": "MIT" }
+]
