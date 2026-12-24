@@ -94,6 +94,8 @@ export function interior(m: MB, H: House, T: Town) {
     }
   });
   m.indoor = false; m.day = null; m.cast = 2;
+  // over the ceiling, along the walls: closes the joint between wall and roof, where the sun drew a thin line on the wall below
+  if (H.walk !== 4 && H.h - h > 0.12) { const y0 = h + 0.03, y1 = H.h - 0.05, e = 0.07, t = TO + 0.45; m.mat(L.MUD, [200, 180, 150]); m.box(e, y0, -t, I.w - e, y1, -e, 63); m.box(e, y0, -I.d + e, I.w - e, y1, -I.d + t, 63); m.box(e, y0, -I.d + t, t, y1, -t, 63); m.box(I.w - t, y0, -I.d + t, I.w - e, y1, -t, 63); }
 }
 const k4 = (H: House) => H.walk === 4;
 /** The stove stands on the side away from the front door. */
