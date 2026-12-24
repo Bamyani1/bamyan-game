@@ -165,6 +165,8 @@ export interface UiApi {
   hush(): void;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
+  /** The map in the corner; off where nobody could read one. A new mission has it back. */
+  chart(on: boolean): void;
   /** The frame of the raised camera turns gold when the picture would be right. */
   photoGood(good: boolean): void;
   /** Shutter flash and a print of the current frame. */

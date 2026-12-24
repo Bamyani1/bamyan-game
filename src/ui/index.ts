@@ -77,7 +77,8 @@ export class Hud implements UiApi {
   fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
   letterbox(on: boolean) { this.stage.classList.toggle('b-lb', on); }
   hud(on: boolean) { this.hudOn = on; }
-  reset() { this.hush(); this.count(''); this.over(null); this.panel(null); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
+  chart(on: boolean) { this.mini.style.visibility = on ? '' : 'hidden'; }
+  reset() { this.hush(); this.count(''); this.over(null); this.panel(null); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); this.chart(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
   credits() { return this.menus.credits(); }
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
