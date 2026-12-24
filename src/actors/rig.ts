@@ -263,7 +263,7 @@ export function dyed(m: THREE.Material, key: string, d: Dye) {
 export interface FaceDef { head: number; inv: THREE.Quaternion; size: number; /** how much an eyelid bone must move for one metre of lid */ lid: number; eyes: number[]; top: number[]; low: number[]; jaw: number; lip: number; corner: number[]; cheek: number[]; brow: number[]; nose: number; all: number[]; mid: THREE.Vector3 }
 
 /** Hats that stand too high on their heads: metres down, and radians to the front. */
-const LOW: [RegExp, number, number][] = [[/^h_goatee_cap/, 0.024, 0.1], [/^h_old_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04]];
+const LOW: [RegExp, number, number][] = [[/^h_goatee_cap/, 0.024, 0.1], [/^h_old_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04], [/^h_beard_hat/, 0.022, 0.05]];
 function lower(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, down: number, tip: number) {
   const I = M.clone().invert(), n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tip); for (let i = 0; i < n; i++) c.add(v.fromArray(bind, i * 4)); c.divideScalar(n);
   for (let i = 0; i < n; i++) { v.fromArray(bind, i * 4).sub(c).applyQuaternion(q).add(c); v.y -= down; v.toArray(bind, i * 4); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
