@@ -4,6 +4,7 @@ import { nameId } from '../world/town/sites';
 import { PLACES } from '../world/town/places/list';
 import { ditchCells } from '../world/ground';
 import { Lakes } from './lakes';
+import { Stirring } from './stirring';
 import { Rooms } from './rooms';
 import { CAP, type Mixer } from './mixer';
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -46,8 +47,8 @@ export class Ambience {
   private t = 0; private rayT = 0; private ray = 0; private hit = new Float32Array(RAYS.length).fill(99); private o = new THREE.Vector3(); private lastH = -1;
   private next = { bird: 2, dog: 8, rooster: 5, herd: 12, donkey: 40, hammer: 3, hoopoe: 20, swift: 3, owl: 15, cow: 30, horse: 60, hen: 4, cat: 40, frog: 3, turkey: 45, door: 9, shutter: 4, cart: 14, broom: 6, spade: 8, plane: 70, thunder: 25, flap: 3, chough: 9, crow: 12, pigeon: 5, chukar: 30, goat: 6 };
   indoor = 0; cave = 0; niche = 0; wet = 0; rain = 0; /** snow on the ground */ snow = 0; info: Record<string, number> = {};
-  private lakes: Lakes; private rooms: Rooms; private bells: LoopHandle | null = null; private bellP = new THREE.Vector3(); private bellQ = { vol: 0, pos: this.bellP };
-  constructor(private g: Game, private m: Mixer) { this.lakes = new Lakes(g, m); this.rooms = new Rooms(g, m); }
+  private lakes: Lakes; private stir: Stirring; private rooms: Rooms; private bells: LoopHandle | null = null; private bellP = new THREE.Vector3(); private bellQ = { vol: 0, pos: this.bellP };
+  constructor(private g: Game, private m: Mixer) { this.lakes = new Lakes(g, m); this.stir = new Stirring(g, m); this.rooms = new Rooms(g, m); }
   init() {
     const w = this.g.world, t = w.trees; if (t) for (let i = 0; i + 5 < t.length; i += 6) { const k = key(t[i], t[i + 2]); this.trees.set(k, (this.trees.get(k) ?? 0) + (t[i + 3] === 0 ? 1 : 0.6)); if (t[i + 3] === 0) this.poplars.set(k, (this.poplars.get(k) ?? 0) + 1); }
     // water: x, y, z, width and how fast it runs (from the fall of its bed)
@@ -117,6 +118,8 @@ export class Ambience {
     // Water in the field ditches.
     if (inMap && (field > 0.15 || this.streams.length > 0) && bd > 30) this.seekDitch(x, z); else this.ditch.on = false;
     const q = this.ditch; if (q.on && Math.hypot(q.x - x, q.z - z) < 34) { if (!this.dv) { this.dp.set(q.x, w.heightAt(q.x, q.z), q.z); this.dv = m.loop('ditch', { pos: this.dp, vol: 0, ref: 3 }); } const k = Math.min(1, e * 2); this.dp.x += (q.x - this.dp.x) * k; this.dp.z += (q.z - this.dp.z) * k; this.dp.y = w.heightAt(this.dp.x, this.dp.z); this.ds.vol = 0.5 * (1 - step(22, 33, Math.hypot(q.x - x, q.z - z))); this.dv.set(this.ds); } else if (this.dv) { this.dv.stop(1); this.dv = null; }
+    // Cloth in the wind, the channels from the map, kites in the air.
+    this.stir.update(e, x, o.y, z, blow, out, !!this.dv);
     // Band-e Amir has its own water and no town.
     const lake = !!(w as unknown as { atLakes?: boolean }).atLakes; if (lake) this.lakes.update(e, x, z, blow, out); else if (this.wasLake) this.lakes.stop(); this.wasLake = lake; this.flock(e, x, z, out, hush);
     // Loops at fixed places.

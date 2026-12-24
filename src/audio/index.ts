@@ -56,6 +56,7 @@ export function create(g: Game): System {
 
   const f = new THREE.Vector3(), u = new THREE.Vector3(), c = new THREE.Vector3(); let slow = 0, half = 0;
   if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, veh, amb, api } });
+  if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
     init() { // never blocks the start of the game: sounds appear as they arrive
