@@ -23,10 +23,11 @@ export class Input {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.locked) { this.mouse.dx += Math.max(-200, Math.min(200, e.movementX)); this.mouse.dy += Math.max(-200, Math.min(200, e.movementY)); } });
     addEventListener('wheel', (e) => { this.mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (this.locked && !this.want) document.exitPointerLock(); /* a map or a menu opened while the browser was still answering */ });
   }
-  lock() { if (!this.locked) (this.el.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); }
-  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  private want = false;
+  lock() { this.want = true; if (!this.locked) (this.el.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); }
+  unlock() { this.want = false; if (document.pointerLockElement) document.exitPointerLock(); }
   /** Key held. Codes are KeyboardEvent.code values. */
   down(code: string) { return this.keys.has(code) || this.padKeys.has(code); }
   /** Key went down this frame. */
