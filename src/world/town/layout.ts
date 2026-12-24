@@ -21,7 +21,7 @@ export interface Unit { /** which open shop this is, counted from 0 */ no?: numb
 export interface Wall { x0: number; z0: number; x1: number; z1: number; h: number; t: number; k: number; s: number }
 export interface Gate { x: number; z: number; ax: number; az: number; w: number; h: number; s: number; y: number }
 export interface Pole { x: number; z: number; y: number; h: number; k: number; yaw: number; lamp: boolean }
-export interface Misc { t: string; x: number; y: number; z: number; yaw: number; s: number; a?: number; b?: number; c?: number }
+export interface Misc { t: string; x: number; y: number; z: number; yaw: number; s: number; a?: number; b?: number; c?: number; /** its number when it goes home at night, see street/goes.ts */ no?: number }
 export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Gate[]; poles: Pole[]; misc: Misc[] }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp { p: number[]; nu: number; nv: number }
@@ -296,7 +296,7 @@ export class Town {
   /** Enclosure walls drawn on the open map. */
   private mapWalls() { for (const w of this.m.walls ?? []) for (let k = 0; k < w.p.length - 2; k += 2) { const x0 = w.p[k], z0 = w.p[k + 1], x1 = w.p[k + 2], z1 = w.p[k + 3], l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 6)); let a = -1; for (let i = 0; i <= n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, ok = i < n && Math.abs(x) < 2040 && Math.abs(z) < 2040 && this.edge(x, z).d > 2.2 && this.river(x, z) > 1 && !this.solidAt(x, z, 0.3); if (ok && a < 0) a = i; else if (!ok && a >= 0) { this.wall(x0 + ((x1 - x0) * a) / n, z0 + ((z1 - z0) * a) / n, x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, w.h, 0.44, w.k === 'fence' ? 3 : 0, 0.5); a = -1; } } } }
   /** Ground kept open in front of named buildings. */
-  fronts: Rect[] = [];
+  fronts: Rect[] = []; /** open door leaves of shops: middle of the box, numbers of the one or two shops (-1: none) */ leaves: number[][] = [];
   yards: { R: Rect; ax: number; az: number; s: number; /** its colliders */ b: [number, number]; H: House }[] = [];
   /** How far a mud wall has fallen here, 0 to 0.8. */
   dip(x: number, z: number, k: number) { return k < 2 || k > 4 ? Math.min(0.8, Math.max(0, noise3((x + this.ox) * 0.12, 9, (z + this.oz) * 0.12) - 0.66) * 4.5) : 0; }

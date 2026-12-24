@@ -6,11 +6,12 @@ const b = await launch(); let bad = 0;
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => { bad++; console.log('PAGEERROR', e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|404/.test(m.text())) { bad++; console.log('ERROR', m.text().slice(0, 300)); } }); await p.routeWebSocket(/.*/, () => {});
   await p.addInitScript(() => {
+    /* the same chances every time, so that two versions show the same poses */ let sd = 7; Math.random = () => { sd = (sd + 0x6d2b79f5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     let now = 1000, q = [], id = 0; const real = performance.now.bind(performance); window.__real = real; window.__own = false; performance.now = () => (window.__own ? now : real()); const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (f) => { if (!window.__own) return raf((t) => (window.__own ? q.push(f) : f(t))); q.push(f); return ++id; };
     /** Moves the game on by `s` seconds at 60 frames a second; only the last frame is drawn. */
     window.__step = (s, draw = true) => { const e = __game.engine, r = (window.__render ??= e.render.bind(e)), n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { e.render = draw && i === n - 1 ? r : () => {}; now += 1000 / 60; const l = q; q = []; for (const f of l) f(now); } };
-    window.__take = () => { now = real(); window.__own = true; };
+    window.__take = () => { sd = 7; now = real(); window.__own = true; };
   });
   await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&t=${process.env.T ?? 10}&quality=${process.env.Q ?? 'medium'}&only=${process.env.ONLY ?? 'npcs'}&crowd=0&cam=300,1.6,300,300,1.4,296`); await p.waitForFunction('window.__ready', null, { timeout: 240000 }); if (process.env.SEASON) await p.evaluate((s) => { __game.sky.force = s; __game.sky.setWeather('clear', 0); return new Promise((r) => setTimeout(r, 2500)); }, process.env.SEASON); await p.evaluate(() => __take()); await p.waitForTimeout(1500);
   const ev = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 });
