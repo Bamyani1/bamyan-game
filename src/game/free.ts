@@ -9,6 +9,7 @@ import { PhotoMode } from './photo';
 import { FIRST } from '../actors/outfits';
 import type { Hero } from '../actors/player';
 import { CLEAN, type Own } from './own/list';
+import { count } from './own/market';
 export interface Save { v: 1; done: string[]; money: number; sherds: number[]; fares: number; bag?: Record<string, number>; energy?: number; friends?: Record<string, number>; log?: Record<string, { n: number; best?: number }>; views?: string[]; /** guide book: places visited, places photographed */ places?: string[]; shots?: string[]; /** hints already shown: 1 the journal, 2 taxi work */ told?: number; faces?: Record<string, number>; /** clothes, vehicles and a house */ own?: Own; /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean } }
 /** Hiding places: anchor or x,z, an offset, and a hint for the toast. */
 const HIDE: [string | [number, number], number, number, string][] = [['big_base', 9, 5, 'below the great niche'], ['small_base', 5, 4, 'below Shahmama'], ['ghol_yard', 4, -3, 'in the yard of Gholghola'], ['ghol_top', -3, 3, 'on the summit of Gholghola'], [[-262, -98], 0, 0, 'by the west bridge'], [[676, -488], 0, 0, 'by the north bridge'], [[330, -300], 0, 0, 'behind the bazaar'], ['potato_field', 14, 9, 'at the edge of the potato field'], [[-569, -583], 0, 0, 'at the Yakhsoz shrine'], [[-1010, 214], 0, 0, 'in Mir Hashem'], [[1486, 14], 0, 0, 'in Siah Lak'], [[845, 306], 0, 0, 'in Joy-e Shahr']];
@@ -75,7 +76,7 @@ export class Free {
   update(dt: number) {
     if (!this.active) return; const g = this.g, P = g.player; this.fare?.tick(dt); this.life.update(dt); const t = g.time; for (const o of this.things.values()) o.rotation.z = 0.3 + Math.sin(t * 0.8 + o.position.x) * 0.06;
     for (const o of [...this.out]) if (g.time > o.t && o.p.position.distanceTo(P.position) > 30) { o.p.remove(); this.out.splice(this.out.indexOf(o), 1); }
-    if (g.ui.blocking) return; this.hints(dt); if (this.photo && P.camera.mode !== 'photo') this.photo = false; this.shots.update(dt, this.photo); if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) { if (this.fare) this.endFare('You are off duty.'); else if (taxiable(P.vehicle)) void this.taxi(); else g.ui.toast('Taxi work', 'Sit in a car first, then press T.'); }
+    if (g.ui.blocking) return; this.hints(dt); if (this.photo && P.camera.mode !== 'photo') this.photo = false; this.shots.update(dt, this.photo); if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) { if (this.fare) this.endFare('You are off duty.'); else if (P.vehicle?.look === 'zarang' && count(this.life.wheels.driven?.load)) g.ui.toast('Taxi work', 'The bags lie where the passenger sits. Unload first.'); else if (taxiable(P.vehicle)) void this.taxi(); else g.ui.toast('Taxi work', 'Sit in a car first, then press T.'); }
   }
   private async taxi() {
     const g = this.g; g.ui.reset(); const run = new Run(g, { id: 'fare', title: 'Fare', dari: '', sub: '', at: '', hour: 0, traffic: 0, ambient: 0, heat: true, steps: [] } as Mission, () => {}); this.fare = run; const car = g.player.vehicle!; g.ui.toast('On duty', 'Press T again to stop.'); const carName = CAR[car.look ?? car.kind] ?? CAR[car.kind]; run.each(() => { if (car.dead) this.endFare('The car is wrecked. Walk it off.'); }, true);
