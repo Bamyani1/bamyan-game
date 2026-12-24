@@ -37,7 +37,7 @@ function swan() {
 }
 interface Boat { x: number; z: number; yaw: number; v: number; turn: number; home: [number, number, number]; seed: number }
 export class Boats {
-  root = new THREE.Group(); private boats: Boat[] = []; private mesh: THREE.InstancedMesh; private y: number; private out: Boat | null = null; private crank = new THREE.Group(); private turn = 0; private man: Npc | null = null; private desk = { x: 0, z: 0, yaw: 0 }; private feet = { p: new THREE.Vector3(), yaw: 0 }; private rock = 0; private splash = 0; private ring: Float32Array | number[]; private busy = false;
+  root = new THREE.Group(); private boats: Boat[] = []; private mesh: THREE.InstancedMesh; private y: number; private out: Boat | null = null; private crank = new THREE.Group(); private turn = 0; private man: Npc | null = null; private desk = { x: 0, z: 0, yaw: 0 }; private feet = { p: new THREE.Vector3(), yaw: 0 }; private rock = 0; private ring: Float32Array | number[]; private busy = false;
   constructor(private g: Game, J: AmirJson, private deep: (x: number, z: number) => number) {
     let at: { x: number; z: number } = J.points.find((p) => p.k === 'boat_rental')!; const L = J.lakes.find((l) => l.n.endsWith('Haibat'))!; this.y = L.y; this.ring = L.p; this.root.name = 'boats';
     // the bank nearest to the rental, and the way out over the water
@@ -76,10 +76,11 @@ export class Boats {
       if (g.player.state !== 'scripted' || g.missions.active || Math.hypot(p.x - b.x, p.z - b.z) > 6) { this.leave(); }
       else {
         const i = g.input, on = g.ui.blocking !== true, w = on ? i.move.y : 0, s = on ? i.move.x : 0; b.v += (w * (w > 0 ? 2.1 : 1.1) - b.v) * (1 - Math.exp(-dt * (Math.abs(w) > 0.05 ? 0.7 : 0.35))); b.turn += (-s * (0.16 + 0.2 * Math.min(1, Math.abs(b.v))) * (b.v < -0.1 ? -1 : 1) - b.turn) * (1 - Math.exp(-dt * 1.8)); b.yaw = wrap(b.yaw + b.turn * dt);
-        const sx = Math.sin(b.yaw), sz = Math.cos(b.yaw), x = b.x + sx * b.v * dt, z = b.z + sz * b.v * dt, nose = b.v >= 0 ? 1.45 : -1.45, ok = this.deep(x + sx * nose, z + sz * nose) > 0.34 && !this.boats.some((o) => o !== b && Math.hypot(o.x - x, o.z - z) < 1.9 && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - b.x, o.z - b.z)); if (ok) { b.x = x; b.z = z; } else { if (Math.abs(b.v) > 0.5) g.audio.play('thud', { vol: 0.25 }); b.v *= -0.25; const q = this.bank(b.x, b.z); if (q.d < 3) { b.x += q.nx * dt * 0.3; b.z += q.nz * dt * 0.3; } }
-        this.turn += (Math.abs(w) > 0.05 ? w * 5.2 : b.v * 0.6) * dt; this.splash -= dt * Math.abs(b.v); if (this.splash < 0 && Math.abs(b.v) > 0.3) { this.splash = 1.5; g.audio.play('splash', { vol: 0.35, pos: p }); } const q = this.bank(b.x, b.z); g.ui.prompt(q.d < 9 ? 'Get off' : null); if (on && i.pressed('KeyE')) void this.stop();
+        const sx = Math.sin(b.yaw), sz = Math.cos(b.yaw), x = b.x + sx * b.v * dt, z = b.z + sz * b.v * dt, nose = b.v >= 0 ? 1.45 : -1.45, ok = this.deep(x + sx * nose, z + sz * nose) > 0.34 && !this.boats.some((o) => o !== b && Math.hypot(o.x - x, o.z - z) < 1.9 && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - b.x, o.z - b.z)); if (ok) { b.x = x; b.z = z; } else { if (Math.abs(b.v) > 0.5) g.audio.play('boat_bump', { pos: p, vol: Math.min(1, Math.abs(b.v) / 2) }); b.v *= -0.25; const q = this.bank(b.x, b.z); if (q.d < 3) { b.x += q.nx * dt * 0.3; b.z += q.nz * dt * 0.3; } }
+        this.turn += (Math.abs(w) > 0.05 ? w * 5.2 : b.v * 0.6) * dt; const q = this.bank(b.x, b.z); g.ui.prompt(q.d < 9 ? 'Get off' : null); if (on && i.pressed('KeyE')) void this.stop();
       }
     } else if (!b) { const h = this.boats[0]; if (h && (h.x !== h.home[0] || h.z !== h.home[1]) && Math.hypot(p.x - h.x, p.z - h.z) > 60 && Math.hypot(p.x - h.home[0], p.z - h.home[1]) > 60) [h.x, h.z, h.yaw] = h.home; }
+    const S = g.world.lakeSound?.boat; if (S) { const o = this.out; S.on = !!o; S.speed = o?.v ?? 0; if (o) { S.x = o.x; S.y = this.y; S.z = o.z; } }
     if (d < 700 || b) this.place(dt, g.time);
   }
   /** Boats on the waves; the rider goes with his. */
