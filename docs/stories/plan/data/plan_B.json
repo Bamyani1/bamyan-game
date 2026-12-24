@@ -1,0 +1,488 @@
+{
+ "id": "B",
+ "title": "Door to Door",
+ "tagline": "A winter road war: stop a town on wheels, and take everybody home, door to door.",
+ "pitch": "An armed column of clay-smeared trucks circles the country each year and takes each town's skilled people. Winter drives it west: snow shuts every pass behind it, and it must reach Herat before the thaw. Jan Mohsen follows in a painted truck, stops it truck by truck, and takes each worker home. Every freed town sends a truck and crew, until the convoy is an army.",
+ "feeling": "Cold road, warm cab, goodbyes",
+ "handsDo": "Hook a moving truck, brake it to a stop, wedge it, and fight round it.",
+ "season": "Winter: from the first snow at Shibar to the first rain at Herat",
+ "hero": {
+  "abroad": "Carried furniture for a removal firm for five years.",
+  "gift": "He can lift, load and tie anything, and he is on nobody's list.",
+  "weakness": "He leaves without saying goodbye. He did it to Shir Agha, in Herat, at 17.",
+  "look": "Removal firm's jacket, thin city shoes, a rolled lifting strap over one shoulder."
+ },
+ "friends": [
+  {
+   "name": "Shir Agha",
+   "age": 58,
+   "from": "Bamyan",
+   "role": "Truck owner, your driver",
+   "wants": "An apology for the truck you left in Herat.",
+   "inPlay": "Key 1: he takes the wheel, and you lean out and shoot.",
+   "look": "Sheepskin coat, arm in plaster, bells from his truck."
+  },
+  {
+   "name": "Nilofar",
+   "age": 22,
+   "from": "Bamyan",
+   "role": "Mechanic, built the hook",
+   "wants": "To leave the valley, and to be paid for five years' parking.",
+   "inPlay": "Key 2: cools hot brakes. From her door, Bamyan's truck repairs any stuck truck.",
+   "look": "Oil-black overalls, wool hat, a spanner and an unpaid bill."
+  },
+  {
+   "name": "Marzia",
+   "age": 31,
+   "from": "Yakawlang",
+   "role": "Ranger of the Band-e Amir lakes",
+   "wants": "No truck on her lakes, ever, from either side.",
+   "inPlay": "Key 3: draws the safe line on ice. Later, Yakawlang's truck opens a way round.",
+   "look": "Green ranger's coat, snow goggles, a long ice pole."
+  },
+  {
+   "name": "Sima",
+   "age": 27,
+   "from": "Chaghcharan",
+   "role": "Tailor with a hunter's eye",
+   "wants": "Her own shop, with her name over the door.",
+   "inPlay": "Key 4: shoots what you mark. Later, Chaghcharan's truck brings four rifles.",
+   "look": "Quilted coat she cut herself, tape measure, old hunting rifle."
+  },
+  {
+   "name": "Laila",
+   "age": 36,
+   "from": "Herat",
+   "role": "Surgeon in the Column's hospital truck",
+   "wants": "To choose where her hands work, and to treat both sides.",
+   "inPlay": "Blue lamp on the strip: hurt friends return sooner. At Herat she blocks the gate.",
+   "look": "White coat under a winter coat, doctor's bag, blue lamp."
+  }
+ ],
+ "enemy": {
+  "name": "The Column",
+  "look": "Painted trucks smeared with pale clay, gun pickups, guards in quilted road-crew jackets.",
+  "rule": "In the Column nobody has a name or a town, only a trade and a number.",
+  "wants": "Every skilled person in the country, riding and working in one town on wheels.",
+  "holdsBy": "An armed Yard stays behind. The town's own craftsmen ride in her trucks. No listed driver may drive.",
+  "menace": "On a closing pass at dusk Homa takes Nilofar and the snow chains, and leaves nine adults to the cold."
+ },
+ "villain": {
+  "name": "Homa, called Builder One",
+  "was": "Built winter camps for road crews",
+  "idea": "The best people leave every town anyway. So she takes them first, and keeps them moving.",
+  "speaks": "Short and polite, like a site report.",
+  "line": "Towns die. Hands travel.",
+  "look": "Short grey hair, long work coat, folding rule, a reading lantern.",
+  "moves": [
+   "She stamps your chit 'Driver'. Now every post stops you and gun pickups hunt you.",
+   "She copies your hook. Her recovery truck catches your truck, and Shir Agha is hurt.",
+   "She takes Chaghcharan's winter diesel, so every stopped engine dies, yours too."
+  ]
+ },
+ "loop": {
+  "s30": "Drive close behind a clay truck, hook it, brake in short pushes, jump down and wedge its wheel.",
+  "m10": "Scout the Column, choose the place, stop one truck, and fight round it without firing into it.",
+  "evening": "Take the truck to its town, say goodbye at a door, tow back any truck cut off."
+ },
+ "screen": [
+  "Strip of truck icons: fine, hot, stuck, cut off",
+  "Two clocks: her days to Herat, days to thaw",
+  "Brake heat bar that glows red",
+  "Sights turn red over trucks with people",
+  "Your chit, top left: Soft. No trade."
+ ],
+ "orders": [
+  {
+   "key": "H",
+   "name": "Block",
+   "does": "One long: trucks stop across the road you aim at."
+  },
+  {
+   "key": "H H",
+   "name": "Go round",
+   "does": "Two short: trucks take the side line you aim at."
+  },
+  {
+   "key": "H H H",
+   "name": "All in",
+   "does": "Three long: every truck closes, hooks and brakes."
+  },
+  {
+   "key": "1 to 4",
+   "name": "Friend",
+   "does": "Her trick from your cab, or her town's truck."
+  }
+ ],
+ "army": {
+  "is": "A convoy of washed, painted trucks with town crews, led by horn from one cab.",
+  "grows": "Each stopped truck is washed. Its paint names a town, and that town crews it.",
+  "canLose": "Snow or gun pickups cut a truck off. Tow it back that night or lose it.",
+  "hourOne": "One borrowed truck, a shovel, a wedge, and a chit that says Soft. No trade.",
+  "hourTen": "Twelve trucks from four towns and four friends' keys, against twenty clay trucks and six gun pickups."
+ },
+ "route": [
+  {
+   "place": "Bamyan",
+   "km": 0,
+   "real": "Two great empty niches, a 1.3 km bazaar, an airport with a 2.2 km runway.",
+   "why": "Home. The Column's Yard stands on the runway, and Nilofar is in it.",
+   "newRule": "Hot brakes, the hook, and a chit that passes every post."
+  },
+  {
+   "place": "Band-e Amir",
+   "km": 82,
+   "real": "Six lakes at about 2,900 m behind natural stone dams. They freeze in winter.",
+   "why": "Marzia knows the ice. Here a pickup can get beside the Column.",
+   "newRule": "Ice carries a pickup, not a truck."
+  },
+  {
+   "place": "Yakawlang",
+   "km": 117,
+   "real": "Town west of Band-e Amir. Chehel Burj fort, forty towers, is near (site not checked).",
+   "why": "The first washed truck says Yakawlang. It is Marzia's door.",
+   "newRule": "A friend at her door keeps her key: her town's truck."
+  },
+  {
+   "place": "Chaghcharan",
+   "km": 312,
+   "real": "Town at 2,230 m on the Hari river. January nights average minus 16. Airport.",
+   "why": "Sima's door, and the winter diesel the Column needs to keep engines running.",
+   "newRule": "At minus 16 a stopped engine stays dead until noon."
+  },
+  {
+   "place": "Herat",
+   "km": 680,
+   "real": "Large old city, 68,000 mapped houses. Its citadel was restored from 2006 to 2011.",
+   "why": "The Winter Yard, where hands are sorted by trade for good. Laila's home.",
+   "newRule": "Rain and mud: clay washes off, heavy trucks sink, braking is long."
+  }
+ ],
+ "missions": [
+  {
+   "n": 1,
+   "city": "Bamyan",
+   "title": "The Drift",
+   "place": "Shibar pass road, down toward Shahr-e Zohak",
+   "pin": "Shahr-e Zohak",
+   "time": "dusk",
+   "kind": "drive",
+   "does": "Dig Shir Agha's truck out and wedge it. Homa takes Nilofar and the chains. Then drive everybody down on hot brakes.",
+   "newThing": "Dig, wedge a wheel, brake in short pushes",
+   "after": "Nilofar is taken. Your chit says: Soft. No trade.",
+   "cost": "reuse",
+   "optional": false
+  },
+  {
+   "n": 2,
+   "city": "Bamyan",
+   "title": "No Trade",
+   "place": "The Column's Yard at Bamyan airport",
+   "pin": "Bamyan airport",
+   "time": "night",
+   "kind": "sneak",
+   "does": "Carry a flour sack into the Yard. Guards read your chit and step aside. Count thirty trucks. Find Nilofar at a window.",
+   "newThing": "Show your chit and walk past guards",
+   "after": "The last truck's number, her hook, a crate of rifles.",
+   "cost": "reuse",
+   "optional": false
+  },
+  {
+   "n": 3,
+   "city": "Bamyan",
+   "title": "The Hook",
+   "place": "Fuel station and the loop road, Bamyan",
+   "pin": "Fuel station",
+   "time": "day",
+   "kind": "chase",
+   "does": "Catch the Column's fuel trailer on the loop road. Hook it, brake it to a stop, wedge it. Hold it with your first rifle.",
+   "newThing": "The hook: catch a moving trailer",
+   "after": "Diesel for the town's trucks. The hook works.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 4,
+   "city": "Bamyan",
+   "title": "Soft Hands",
+   "place": "The runway at Bamyan airport",
+   "pin": "The runway",
+   "time": "dawn",
+   "kind": "gunfight",
+   "does": "Shir Agha steers. Lean out, shoot the gun pickup's radiator, hook the last truck and fight round it. The town takes the Yard.",
+   "newThing": "Key 1: lean out and shoot while he drives",
+   "after": "Bamyan free. Nilofar home. Marzia and Sima join. Column 29.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 5,
+   "city": "Band-e Amir",
+   "title": "Driver",
+   "place": "Column post on the road west to Band-e Amir",
+   "pin": "",
+   "time": "day",
+   "kind": "gunfight",
+   "does": "The post that always waved you on stamps your chit Driver. Sound one long. Your second truck blocks. Shoot your way through.",
+   "newThing": "First horn order: block where you aim",
+   "after": "Your free road is over. Gun pickups hunt you.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 6,
+   "city": "Band-e Amir",
+   "title": "No Trucks on My Ice",
+   "place": "Band-e Amir lakes",
+   "pin": "",
+   "time": "day",
+   "kind": "gunfight",
+   "does": "In a whiteout, move the road poles so three trucks turn to the shore and stick. Fight her pickups on Marzia's ice.",
+   "newThing": "Key 3: drive and shoot on marked ice",
+   "after": "Three trucks won. Homa loses a day.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 7,
+   "city": "Yakawlang",
+   "title": "Marzia's Door",
+   "place": "A street in Yakawlang",
+   "pin": "",
+   "time": "dusk",
+   "kind": "choice",
+   "does": "Drive Yakawlang's truck home. The street washes it. At Marzia's door say goodbye, or ask her for one more road.",
+   "newThing": "Hold a key to say goodbye",
+   "after": "Key 3 now calls Yakawlang's truck and crew.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 8,
+   "city": "Chaghcharan",
+   "title": "Her Hook",
+   "place": "High passes between Yakawlang and Chaghcharan",
+   "pin": "",
+   "time": "day",
+   "kind": "defend",
+   "does": "Her recovery truck hooks you from behind. Shir Agha keeps the rope tight. Climb back along your load and shoot the rope.",
+   "newThing": "Climb along your own moving truck",
+   "after": "Shir Agha is hurt. Key 1 is dark.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 9,
+   "city": "Chaghcharan",
+   "title": "Dead Diesel",
+   "place": "Hari river road near Chaghcharan",
+   "pin": "",
+   "time": "dusk",
+   "kind": "chase",
+   "does": "You must drive, so mark lamps and tyres for Sima. Sound two short: your trucks go round and box the tanker.",
+   "newThing": "Two short: trucks go round and box",
+   "after": "The town's diesel is back. Your engines stay alive.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 10,
+   "city": "Chaghcharan",
+   "title": "Sima's Door",
+   "place": "The river bank at Chaghcharan",
+   "pin": "",
+   "time": "night",
+   "kind": "sneak",
+   "does": "The Column idles all night. Go from cab to cab and switch off the gun pickups. Then fight their crews on foot.",
+   "newThing": "Switch off engines that cannot restart",
+   "after": "Four trucks won. Sima is home. Homa loses a day.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 11,
+   "city": "Herat",
+   "title": "Surgeon One",
+   "place": "Hari river road into Herat's old city",
+   "pin": "",
+   "time": "night",
+   "kind": "rescue",
+   "does": "Drive Laila's hospital truck out of the Column to her door. No patients aboard, only glass: brake softly. Horn your trucks to block behind.",
+   "newThing": "Drive so smoothly that nothing swings",
+   "after": "Laila is home. Herat's street joins you.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 12,
+   "city": "Herat",
+   "title": "The Rain",
+   "place": "Hari river road east of Herat",
+   "pin": "",
+   "time": "dawn",
+   "kind": "gunfight",
+   "does": "Place twelve trucks. Fight by horn and gun. In the rain, hook Homa's truck, cross the rope and pull her brake.",
+   "newThing": "Cross a tight rope between moving trucks",
+   "after": "The Column stands still. Everybody goes home by a door.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 13,
+   "city": "Chaghcharan",
+   "title": "Cut Off",
+   "place": "Any snowed-in pass on the road back east",
+   "pin": "",
+   "time": "night",
+   "kind": "rescue",
+   "does": "A truck is cut off behind you. Go back at night, fight off the pickups, and tow it out before snow fills the track.",
+   "newThing": "Tow a loaded truck under fire",
+   "after": "The truck and its crew are back on the strip.",
+   "cost": "reuse",
+   "optional": true
+  }
+ ],
+ "storyboard": [
+  {
+   "n": 1,
+   "mission": 1,
+   "title": "Home, with a shovel",
+   "place": "Shibar pass road",
+   "time": "dusk",
+   "weather": "snow",
+   "shot": "wide",
+   "sees": "Front: Jan Mohsen in thin city shoes digs at a truck wheel. A wooden wedge lies in the snow. Middle: the painted truck leans in a drift, Nilofar at the wheel, Shir Agha pointing with his plaster arm. Back: seven adults at a small fire.",
+   "moves": "Snow falls. Jan throws snow aside. The truck rocks forward a hand's width.",
+   "screen": "Dig. Wedge the wheel. Cold: minus 9.",
+   "caption": "Five years away, and his first job at home is a shovel."
+  },
+  {
+   "n": 2,
+   "mission": 1,
+   "title": "Soft. No trade",
+   "place": "Shibar pass road",
+   "time": "dusk",
+   "weather": "snow",
+   "shot": "close",
+   "sees": "Front: Homa's gloved hands hold Jan's open palms under a lantern. A paper chit: Soft. No trade. Middle: Nilofar climbs into an open workshop truck with windows, smeared with pale clay. A guard carries the snow chains. Back: a gun pickup, lamps, snow.",
+   "moves": "The clay trucks pull away down the valley. Their lamps grow small in the snow.",
+   "screen": "New chit: Soft. No trade. Night: minus 12.",
+   "caption": "No shot is fired. She takes the mechanic and the chains, and leaves the rest to the cold."
+  },
+  {
+   "n": 3,
+   "mission": 3,
+   "title": "The hook bites",
+   "place": "The loop road by the fuel station, Bamyan",
+   "time": "day",
+   "weather": "clear",
+   "shot": "over the shoulder",
+   "sees": "Front: Jan's hands on a big wheel, and a steel hook lever. Through the windscreen: a clay-smeared fuel trailer three metres ahead, a tow rope pulled tight to its bar. Smoke rises from your front wheels. Back: bare poplars, snow fields.",
+   "moves": "The rope goes tight. The trailer slows. Your truck noses down as you brake.",
+   "screen": "Hook locked. Brake heat bar near red.",
+   "caption": "You win by stopping. Brake in short pushes, or the drums burn."
+  },
+  {
+   "n": 4,
+   "mission": 4,
+   "title": "Bamyan gets down",
+   "place": "The runway, Bamyan airport",
+   "time": "dawn",
+   "weather": "snow",
+   "shot": "wide",
+   "sees": "Front: the last truck stands wedged on the runway. Nilofar and the baker climb down. Jan lies under it with a rifle. Middle: a gun pickup steams beside a snapped rope. Back: townspeople on the Yard fence, clay trucks leaving west.",
+   "moves": "Steam rises. People climb down. The Column's line grows small to the west.",
+   "screen": "Strip: three trucks. Column: 29. Bamyan free.",
+   "caption": "The town takes the Yard. You stop one truck. Washed, its door says Yakawlang."
+  },
+  {
+   "n": 5,
+   "mission": 7,
+   "title": "Yakawlang washes its truck",
+   "place": "A street in Yakawlang",
+   "time": "dusk",
+   "weather": "clear",
+   "shot": "medium",
+   "sees": "Front: hands with rags and steaming buckets wash pale clay off a truck door. Painted birds and the word Yakawlang show. Middle: Marzia steps down with her ice pole. An old woman stands at an open door. Back: mud-brick houses, snow on roofs, lamps.",
+   "moves": "Grey water runs down the door. Marzia walks to her mother.",
+   "screen": "Hold E: say goodbye. Key 3: Yakawlang's truck.",
+   "caption": "Only a homecoming. The whole street washes its own truck in hot water."
+  },
+  {
+   "n": 6,
+   "mission": 12,
+   "title": "One will not stop",
+   "place": "Hari river road east of Herat",
+   "time": "dawn",
+   "weather": "rain",
+   "shot": "from above",
+   "sees": "Front: Jan hangs from a tight tow rope between Shir Agha's painted truck and Homa's truck. Middle: a mud road, trucks hooked in pairs, clay running off, bright paint under it. Back: the Yard gate, a hospital truck with a blue lamp across it.",
+   "moves": "Every truck brakes but one. Jan crosses the rope hand over hand.",
+   "screen": "Strip: twelve trucks hooked. Column still moving: 1.",
+   "caption": "The rain washes every truck. Each is some town's. One will not stop."
+  }
+ ],
+ "moment": "The rain. The clay runs off twenty trucks, and each one is some town's painted truck. You washed the first by hand in Bamyan.",
+ "ending": "Homa says they will all leave again. Jan answers: yes, by the door. Shir Agha drives him to his own door and gets his apology. Nilofar leaves the valley with a goodbye. Jan keeps her workshop. His last chit has a name and a town.",
+ "special": "You win by stopping, never by blowing up: your own people are inside. And the army is made of goodbyes: each door you reach sends a truck.",
+ "reuse": [
+  "Trucks, pickup, tanker, painted truck",
+  "Tow rope that snaps",
+  "Brakes that overheat",
+  "Snow chains and snow",
+  "Band-e Amir with frozen lakes",
+  "Digging a vehicle out",
+  "Sneaking with sight cones",
+  "Lift and carry",
+  "Rope climbing",
+  "AI drivers on routes",
+  "Fists and knock out"
+ ],
+ "newWork": [
+  {
+   "what": "Guns: aim, rifle, crouch cover",
+   "size": "medium"
+  },
+  {
+   "what": "Enemies who shoot and see friends",
+   "size": "large"
+  },
+  {
+   "what": "Friends who fight beside you",
+   "size": "large"
+  },
+  {
+   "what": "Horn orders given where you aim",
+   "size": "small"
+  },
+  {
+   "what": "One more city, with unload",
+   "size": "large"
+  },
+  {
+   "what": "Hook that stops a moving truck",
+   "size": "large"
+  },
+  {
+   "what": "Convoy strip, cut-off trucks, towing back",
+   "size": "medium"
+  },
+  {
+   "what": "Yakawlang, Chaghcharan and Herat road pieces",
+   "size": "large"
+  }
+ ],
+ "firstPiece": "Three clay trucks drive the loop road past the fuel station. Hook the last one, brake before your drums glow, jump down and wedge its wheel. No guns needed.",
+ "risks": [
+  "The hook on a moving truck is the hardest part to build and must feel good.",
+  "Taking people is near real wounds. Keep it by trade, in open trucks, with no cruelty shown.",
+  "Three more towns and long roads are much map work for a very small team."
+ ],
+ "askOwner": [
+  "Which pass does the winter road from Bamyan to Yakawlang cross, and who keeps it open when it snows?",
+  "What do Bamyan's truck drivers call a truck boy, and what are his jobs on the road?",
+  "What is painted on trucks from Bamyan? What would Shir Agha have written on the back of his?",
+  "Is a homecoming in Yakawlang, a street washing its truck, right to show? Or should that town be left out?",
+  "Can trucks really drive from Yakawlang to Chaghcharan and Herat in winter, or is that road shut for months?"
+ ]
+}

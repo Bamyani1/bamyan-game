@@ -1,0 +1,494 @@
+{
+ "id": "C",
+ "title": "Tak Tak (Knock, Knock)",
+ "tagline": "The enemy hears every shot. So the town fights inside noise, under ground, and by arm signs.",
+ "pitch": "The Listeners hear every shot and every engine after dark, and a gun truck answers in three minutes. Jan Mohsen comes home half deaf and loud, and learns to shoot inside hammer blows, thunder and factory roar. Under his feet Bamyan has dug a second town. From there a secret army goes north, town by town, to the woman who listens to the whole country.",
+ "feeling": "Held breath, then uproar",
+ "handsDo": "Move and shoot inside borrowed noise, and lead squads by arm signs.",
+ "season": "Potato harvest into first snow, long nights",
+ "hero": {
+  "abroad": "Waved aircraft into place at a foreign airport, with two lit wands.",
+  "gift": "Arm signs. He can move twenty people in any noise without a word.",
+  "weakness": "Half deaf in the left ear. He shouts, cannot whisper, and cannot tell where a sound comes from.",
+  "look": "Orange airport vest under a brown coat, two wands in his belt."
+ },
+ "friends": [
+  {
+   "name": "Roya",
+   "age": 23,
+   "from": "Mazar-e Sharif",
+   "role": "Radio news reader, your ears",
+   "wants": "To tell the truth on air, tonight, town by town.",
+   "inPlay": "On a roof she doubles your rings. Later she answers 'All quiet' for free towns.",
+   "look": "Blue coat, headphones round her neck, field telephone on a strap."
+  },
+  {
+   "name": "Kaka Qurban",
+   "age": 58,
+   "from": "Bamyan",
+   "role": "Uncle, tea house keeper",
+   "wants": "His generator running after dark, and his night customers back.",
+   "inPlay": "His tea house is your base: the floor opens and the telephone rings.",
+   "look": "Grey waistcoat, tea towel on his shoulder, black telephone in hand."
+  },
+  {
+   "name": "Bibi Gul",
+   "age": 70,
+   "from": "Bamyan",
+   "role": "Leads the dig under Bamyan",
+   "wants": "The plan kept under ground until every engine is ready.",
+   "inPlay": "Her two knocks mark floors where your squads can come up.",
+   "look": "Black shawl, short spade, earth on both sleeves."
+  },
+  {
+   "name": "Haji Murad",
+   "age": 62,
+   "from": "Bamyan",
+   "role": "Depot keeper, keeps the book",
+   "wants": "Every sack, engine and town written down, and correct.",
+   "inPlay": "His potato book is your map: towns, squads, and who answers tonight.",
+   "look": "Long grey coat, pencil behind the ear, thick ledger."
+  },
+  {
+   "name": "Latif",
+   "age": 45,
+   "from": "Pul-e Khumri",
+   "role": "Shot-firer at the coal mine",
+   "wants": "The cement works running day and night, and never quiet again.",
+   "inPlay": "His Miners fire one quarry blast on order, far from houses. Every squad fires inside it.",
+   "look": "Coal-black jacket, cap lamp, a roll of fuse wire."
+  }
+ ],
+ "enemy": {
+  "name": "The Listeners",
+  "look": "Grey felt coats and soles, ear cups, door-sized tin horns on trucks.",
+  "rule": "They forbid nothing, but every shot and every engine after dark is answered within three minutes.",
+  "wants": "A country where no shot is ever fired, because they hear every plan first.",
+  "holdsBy": "Horn trucks at the crossings, a listening room on the telephone lines, and an evening call the town must answer.",
+  "menace": "A gun truck shoots your engine dead. Then the telephone rings, and she says your name and which ear is deaf."
+ },
+ "villain": {
+  "name": "Nasrin, the Operator",
+  "was": "Night telephone operator for forty years",
+  "idea": "Every war began as a whisper on her line. If she hears it first, it never starts.",
+  "speaks": "Softly and politely, like a telephone exchange.",
+  "line": "Number, please. I know it already, but it is polite to ask.",
+  "look": "Grey hair, grey cardigan, old headset, a switchboard cord in each hand.",
+  "moves": [
+   "She rings the tea house and tells you your own plan. Her men already wait there.",
+   "After Bamyan's engine night she ignores many noises at once. Her gun trucks stay at home.",
+   "She listens to every freed town at dusk. A thin evening brings six men."
+  ]
+ },
+ "loop": {
+  "s30": "Watch your ring. Wait for the hammer. Fire as the blow lands, then move before a horn turns.",
+  "m10": "Find or make a noise. Fight inside it. Lure the gun truck away. Sign your squads through. Guard whoever made the noise.",
+  "evening": "Choose which towns lend squads tonight. Then each town must answer 'All quiet'. A thin answer brings her men."
+ },
+ "screen": [
+  "Your sound ring, green when a noise covers it",
+  "Red wedges where each horn is listening",
+  "The 3:00 clock when two horns hear you",
+  "Squad lamps: first tap picks, second tap signs",
+  "Each freed town's evening bar: full or thin"
+ ],
+ "orders": [
+  {
+   "key": "1",
+   "name": "Come",
+   "does": "The squad runs low to where you aim."
+  },
+  {
+   "key": "2",
+   "name": "Hold",
+   "does": "The squad stays, and shoots only inside cover."
+  },
+  {
+   "key": "3",
+   "name": "Noise",
+   "does": "The squad makes its noise there: cover, or a lure."
+  },
+  {
+   "key": "4",
+   "name": "Dark",
+   "does": "Lamps out, engines off, flat on the ground."
+  }
+ ],
+ "army": {
+  "is": "A secret army: towns she still counts as hers, and squads that come up through floors.",
+  "grows": "Each freed town adds a squad of five, a truck, and a page in the book.",
+  "canLose": "A town whose evening sounds thin. Its squad goes home and its bell stays silent.",
+  "hourOne": "You, Roya on a roof, one bolt rifle, and a tinsmith who hammers at midnight.",
+  "hourTen": "Four squads, a captured gun truck, four towns answering 'All quiet', and a hundred engines."
+ },
+ "route": [
+  {
+   "place": "Bamyan",
+   "km": 0,
+   "real": "Two great empty niches, 1.3 km of bazaar, a 2.2 km runway, over 500 potato stores.",
+   "why": "Home. The harvest is in, and Kaka asked for the loudest driver he knew.",
+   "newRule": "Beat: fire on the hammer blow. One late shot turns a horn."
+  },
+  {
+   "place": "Shibar district",
+   "km": 45,
+   "real": "The road north to Doshi turns off here, before the pass. Unpaved, and fails in rain.",
+   "why": "A free town must still sell its harvest. The potato trucks go north by night.",
+   "newRule": "Burst: engines off, roll on brakes, fire only inside thunder.",
+   "lat": 35.021,
+   "lon": 68.014
+  },
+  {
+   "place": "Doshi",
+   "km": 181,
+   "real": "Town on the road north, where the Bamyan road reaches the Salang road (not checked).",
+   "why": "Her gun trucks from the north must pass here. Hold it, and Bamyan is safe.",
+   "newRule": "She has learned. Floods fail. Lure one gun truck at a time."
+  },
+  {
+   "place": "Pul-e Khumri",
+   "km": 230,
+   "real": "Two power dams, a coal mine at Karkar, a cement factory of 1954.",
+   "why": "The knock on the open line came from its coal miners.",
+   "newRule": "Roar: free fire, no rings. Orders by arm signs only."
+  },
+  {
+   "place": "Aybak",
+   "km": 311,
+   "real": "Town at 959 m on the Khulm river. Rock-cut stupa Takht-e Rostam 2 km south.",
+   "why": "All southern telephone lines pass through one room here. Take it, and towns can ring her.",
+   "newRule": "Only noises that belong to the hour cover you."
+  },
+  {
+   "place": "Mazar-e Sharif",
+   "km": 429,
+   "real": "A 75 km railway to the river port Hairatan ends 18 km east of the city.",
+   "why": "Roya's home. Every line in the country ends in the Operator's felt hall.",
+   "newRule": "She ignores floods. Your cover is the bells of the towns you kept."
+  }
+ ],
+ "missions": [
+  {
+   "n": 1,
+   "city": "Bamyan",
+   "title": "Mountain Potatoes",
+   "place": "Bazaar, then Haji Murad's depot",
+   "pin": "Bamyan bazaar",
+   "time": "dusk",
+   "kind": "drive",
+   "does": "Drive Kaka's pickup down the loud bazaar. Load six sacks. It backfires at the depot: hide the sacks, then yourself, in three minutes.",
+   "newThing": "Sound rings on the ground. Hold your breath.",
+   "after": "Engine shot dead. She knows your name and your deaf ear.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 2,
+   "city": "Bamyan",
+   "title": "Roya's Roof",
+   "place": "Bazaar roofs to the police post",
+   "pin": "Police station",
+   "time": "night",
+   "kind": "sneak",
+   "does": "Take Roya up to a roof. Cross 400 m of night bazaar on borrowed noise. Cut the horn wire. Take Kaka's hidden rifle.",
+   "newThing": "Place Roya: her roof doubles your rings.",
+   "after": "A bolt rifle. But her men take Haji Murad for questions.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 3,
+   "city": "Bamyan",
+   "title": "The Wrong Beat",
+   "place": "Bus station",
+   "pin": "Bus station",
+   "time": "night",
+   "kind": "gunfight",
+   "does": "Free Haji Murad from a guarded bus. Fire only on the tinsmith's hammer blows. Send the gun truck to the wrong gate.",
+   "newThing": "Fire on the beat. Lure the gun truck.",
+   "after": "Haji Murad and his book. A hand from a potato pit.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 4,
+   "city": "Bamyan",
+   "title": "Number, Please",
+   "place": "Tea house, then the tinsmith's lane",
+   "pin": "Kaka Qurban's tea house",
+   "time": "dusk",
+   "kind": "defend",
+   "does": "The telephone rings. She tells you your plan. Run to the tinsmith's door, hold it against six men, then follow the knocking down.",
+   "newThing": "A one-horn fight: six men walk your line.",
+   "after": "Your plan is dead. You find the town under the town.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 5,
+   "city": "Bamyan",
+   "title": "Every Engine",
+   "place": "Tea house, the tunnels, the airport",
+   "pin": "Bamyan airport",
+   "time": "night",
+   "kind": "gunfight",
+   "does": "Start the first engine at the tea house. A hundred answer. Lead five Diggers by arm signs up into her listening room.",
+   "newThing": "Lead one squad with four arm signs.",
+   "after": "Bamyan is free and still answers 'All quiet'. Diggers squad.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 6,
+   "city": "Shibar district",
+   "title": "Engines Off",
+   "place": "The road north to Doshi, Shibar district",
+   "pin": "",
+   "time": "night",
+   "kind": "drive",
+   "does": "Roll four potato trucks down past the horn post with engines off. Brake before the drums glow. Shoot only inside the thunder.",
+   "newThing": "Count from lightning, fire inside the thunder.",
+   "after": "The road north is open. Drivers squad and four trucks.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 7,
+   "city": "Doshi",
+   "title": "The Junction",
+   "place": "Doshi",
+   "pin": "",
+   "time": "night",
+   "kind": "chase",
+   "does": "A flood moves no truck: she has learned. Ride a loud motorbike past two horns and pull the gun truck into a trap.",
+   "newThing": "Be the lure: a gun truck chases you.",
+   "after": "A gun truck of your own. Doshi answers 'All quiet'.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 8,
+   "city": "Pul-e Khumri",
+   "title": "Found Nowhere",
+   "place": "Coal mine at Karkar",
+   "pin": "",
+   "time": "day",
+   "kind": "rescue",
+   "does": "Go down to the miners who knocked. Under ground a shot is found nowhere. Fight by cap lamp: on to see, off to hide.",
+   "newThing": "No rings. Your lamp is your ring.",
+   "after": "The miners come up. Latif joins with fuse wire.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 9,
+   "city": "Pul-e Khumri",
+   "title": "Start the Mill",
+   "place": "Cement factory, Pul-e Khumri",
+   "pin": "",
+   "time": "dusk",
+   "kind": "gunfight",
+   "does": "Switch the cement works on. In its roar, fire freely with no rings. Lead two squads down the quarry hill by arm signs alone.",
+   "newThing": "Free fire in a roar. Two squads.",
+   "after": "Pul-e Khumri is free. Miners squad. She has heard the mill.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 10,
+   "city": "Bamyan",
+   "title": "Thin Answer",
+   "place": "Bamyan bazaar",
+   "pin": "Bamyan bazaar",
+   "time": "dusk",
+   "kind": "show",
+   "does": "Bamyan lent too many people. Six Listeners come to listen. With Roya, play a full evening on time: shutters, bakery, generator, last bus.",
+   "newThing": "Play a town's evening sounds on time.",
+   "after": "Bamyan kept. Or lost, with its squad and its bell.",
+   "cost": "reuse",
+   "optional": false
+  },
+  {
+   "n": 11,
+   "city": "Aybak",
+   "title": "Aybak at Five",
+   "place": "Aybak, the telephone room",
+   "pin": "",
+   "time": "dawn",
+   "kind": "sneak",
+   "does": "She knows Aybak's sound at every hour. Reach the telephone room striking only on noises that belong: bakery shutters, the first bus.",
+   "newThing": "Only noises that belong to the hour.",
+   "after": "The southern lines are yours. Early Shift squad. Roya at the board.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 12,
+   "city": "Mazar-e Sharif",
+   "title": "Every Line Rings",
+   "place": "Rail yard at the end of the Hairatan line, east of the city",
+   "pin": "",
+   "time": "night",
+   "kind": "gunfight",
+   "does": "Ride her own freight train into the yard. Place four squads. Cross to the felt hall while every free town rings her telephones.",
+   "newThing": "Cover made of the towns you kept.",
+   "after": "The lines are open. Roya reads the towns' names on air.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 13,
+   "city": "Bamyan",
+   "title": "The Tinsmith's Engine",
+   "place": "Tunnels under the bazaar",
+   "pin": "Bamyan bazaar",
+   "time": "day",
+   "kind": "sneak",
+   "does": "Carry the shot engine through the tunnels to the tinsmith, part by part, while felt soles walk over your head.",
+   "newThing": "Carry heavy loads silently under ground.",
+   "after": "The pickup that starts first on the engine night.",
+   "cost": "reuse",
+   "optional": true
+  }
+ ],
+ "storyboard": [
+  {
+   "n": 1,
+   "mission": 1,
+   "title": "The loud bazaar",
+   "place": "Bamyan bazaar",
+   "time": "dusk",
+   "weather": "clear",
+   "shot": "over the shoulder",
+   "sees": "Front: Jan at the wheel of an old pickup, six potato sacks behind him, one leaking earth. Middle: the crowded bazaar, a tinsmith hammering, a generator, shouting sellers, white rings on the ground round each noise. Back: the cliff and the two empty niches.",
+   "moves": "The pickup rolls slowly through the crowd. Rings spread from every noise.",
+   "screen": "White sound rings. Prompt: press H to greet.",
+   "caption": "By day Bamyan is the loudest town in the country. Nobody tells you why."
+  },
+  {
+   "n": 2,
+   "mission": 1,
+   "title": "Three minutes",
+   "place": "Haji Murad's depot, Bamyan",
+   "time": "dusk",
+   "weather": "clear",
+   "shot": "close",
+   "sees": "Front: Jan crouched behind potato sacks, hand over his mouth. Middle: the pickup, bonnet shot through, steam rising. A Listener in felt soles and ear cups stands one metre away. Back: a gun truck with a door-sized tin horn, and a black wall telephone.",
+   "moves": "The horn turns slowly towards the sacks. Then the telephone starts to ring.",
+   "screen": "Clock at 0:00. Breath bar. Your ring, small and red.",
+   "caption": "A soft voice says your name, and which ear is the deaf one."
+  },
+  {
+   "n": 3,
+   "mission": 3,
+   "title": "Fire on the blow",
+   "place": "Bus station, Bamyan",
+   "time": "night",
+   "weather": "clear",
+   "shot": "over the shoulder",
+   "sees": "Front: Jan's shoulder and bolt rifle on a low wall. Middle: a guard beside a horn truck, a lit bus with Haji Murad at the window. Back: the tinsmith's door, hammer raised, sparks. On the ground a wide green ring covers Jan's small ring.",
+   "moves": "The hammer comes down. The rifle fires in the same moment. The guard falls.",
+   "screen": "Your ring turns green inside the hammer's ring.",
+   "caption": "A shot inside a hammer blow is only a hammer blow."
+  },
+  {
+   "n": 4,
+   "mission": 5,
+   "title": "Every engine",
+   "place": "Kaka Qurban's tea house, Bamyan",
+   "time": "night",
+   "weather": "clear",
+   "shot": "wide",
+   "sees": "Front: Jan in the patched pickup outside the tea house, Kaka with a lamp. Middle: the dark valley, headlights coming on one by one: tractors, motorbikes, trucks, generators. Back: the airport, and gun trucks driving out in five directions. Over each engine a small clock.",
+   "moves": "Lights come on across the valley. Gun trucks leave the airport in five directions.",
+   "screen": "One 3:00 clock becomes a hundred clocks.",
+   "caption": "One engine after dark is answered in three minutes. Nobody can answer a hundred."
+  },
+  {
+   "n": 5,
+   "mission": 9,
+   "title": "Start the Mill",
+   "place": "Cement factory, Pul-e Khumri",
+   "time": "dusk",
+   "weather": "dust",
+   "shot": "medium",
+   "sees": "Front: Jan from behind, orange vest, both arms raised, a lit wand in each hand. Middle: five miners with cap lamps running low across a yard white with cement dust. Back: a tall chimney smoking, and Listeners pressing their hands on their ear cups.",
+   "moves": "Jan swings both arms forward: Come. The squad runs for the kiln hall.",
+   "screen": "No rings at all. Squad lamp 3 lit. Sign: Come.",
+   "caption": "In the roar nobody hears an order. He gives it the way he did at the airport."
+  },
+  {
+   "n": 6,
+   "mission": 12,
+   "title": "Every line rings",
+   "place": "Rail yard, end of the Hairatan line, east of Mazar-e Sharif",
+   "time": "night",
+   "weather": "clear",
+   "shot": "wide",
+   "sees": "Front: Jan and five fighters between two freight wagons. Middle: a stopped train under yard lamps, gun trucks in a ring, horns still. Back: a long shed with felt over its windows and telephone wires running in. Roya on a wagon roof with a telephone.",
+   "moves": "Squads run from wagon to wagon towards the shed while every bell inside rings.",
+   "screen": "A row of town bells. One is dark.",
+   "caption": "She ignores a hundred engines now. She cannot ignore her own telephones."
+  }
+ ],
+ "moment": "Kaka rolls back the tea house carpet: a second town. Your 'potatoes' were the earth from the dig. Bibi Gul: 'We asked for a noise. We got a nephew.'",
+ "ending": "In the Mazar rail yard every free town rings her hall at once. Roya sits at her board and reads the towns' names on air. Then you press the horn at night. The clock runs from 3:00. Nothing comes. Then car horns answer.",
+ "special": "You play a war by ear: rings on the ground, shots hidden in hammer blows. A town digs under itself. An airport man leads an army by arm signs.",
+ "reuse": [
+  "Sack loading and carrying",
+  "Sight cones, as horn wedges",
+  "Footstep sound events",
+  "Night search by sound",
+  "Townspeople with jobs and hours",
+  "Storm, rain, hot brakes",
+  "Tea house, bakery, tinsmith interiors",
+  "Pickup, trucks, tractor, motorbike"
+ ],
+ "newWork": [
+  {
+   "what": "Guns: aim, bolt rifle, crouch cover",
+   "size": "medium"
+  },
+  {
+   "what": "Enemies who shoot and see friends",
+   "size": "large"
+  },
+  {
+   "what": "Friends who fight in squads",
+   "size": "large"
+  },
+  {
+   "what": "Orders: pick squad, aim, one sign",
+   "size": "small"
+  },
+  {
+   "what": "One more city, with unload",
+   "size": "large"
+  },
+  {
+   "what": "Sound rings, horn wedges, three covers",
+   "size": "medium"
+  },
+  {
+   "what": "Tunnels under Bamyan, exits through floors",
+   "size": "medium"
+  },
+  {
+   "what": "Evening call; five new places north",
+   "size": "large"
+  }
+ ],
+ "firstPiece": "Night bazaar, three horn trucks, six guards. Cross 400 m on borrowed noise: hammer, shutters, generator. Cut the horn wire at the police post. Fists only, no guns yet.",
+ "risks": [
+  "Rings must be readable at fight speed. Test that before anything else.",
+  "A dig under a town may recall real tunnel wars. The owner should judge.",
+  "The road line shows the north road turning off before the Shibar pass. A driver should confirm."
+ ],
+ "askOwner": [
+  "Is 'tak tak' what people in Bamyan say for a knock on the door? What does the person inside answer?",
+  "Do families really keep potato pits under or beside the house? How deep are they, and could neighbours join two?",
+  "Does the road north to Doshi cross the Shibar pass, or turn north before it? Is there thunder at harvest time?",
+  "What does the Bamyan bazaar sound like hour by hour, from the first bakery shutter to the last bus?",
+  "Is a wire telephone in a tea house still believable, or should the Operator listen to radios and mobile phones?"
+ ]
+}

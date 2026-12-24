@@ -1,0 +1,510 @@
+{
+ "id": "A",
+ "title": "The Nineteen",
+ "tagline": "An endless army holds the country. Nineteen friends look, and see the same few men drive past again.",
+ "pitch": "The Countless seem to be ninety thousand, but they are 312 paid gunmen who drive past again and again. Jan Mohsen looks, and with his friends he answers with a false army of coats, lamps and dust. Their chief is never fooled, but he cannot explain the trick to his men without explaining his own. Town by town the coats fill with real people, until the false army is true.",
+ "feeling": "Sly, bold, then serious",
+ "handsDo": "Stage a false army, shoot and move inside it, and know each enemy by one thing.",
+ "season": "Late summer to the first snow",
+ "hero": {
+  "abroad": "Checked tickets on the night trams of Gothenburg for five years.",
+  "gift": "He never forgets a face, or the one odd thing about a person.",
+  "weakness": "He cannot lie about a number, so he cannot bluff. Soft hands, old prices.",
+  "look": "Tram jacket with the badge cut off, a ticket punch, Kaka's old camera."
+ },
+ "friends": [
+  {
+   "name": "Kaka Qurban",
+   "age": 58,
+   "from": "Bamyan",
+   "role": "Tea house owner, counted first",
+   "wants": "His forty teas paid for, and the town told the true number.",
+   "inPlay": "Keeps the wall of 312 squares. His tea house is your base and your count.",
+   "look": "Apron, striped turban, a tray of forty tea glasses."
+  },
+  {
+   "name": "Nilofar",
+   "age": 22,
+   "from": "Bamyan",
+   "role": "Mechanic, leads the amber squad",
+   "wants": "Every recruit told the true number before they join.",
+   "inPlay": "Her squad's Show counts double: two engines sound like twenty.",
+   "look": "Oil-stained overalls, headscarf, a truck horn on a battery."
+  },
+  {
+   "name": "Sergeant Sakina",
+   "age": 34,
+   "from": "Bamyan",
+   "role": "Traffic police, leads the white squad",
+   "wants": "It written down that 312 men beat her bridge, not ninety thousand.",
+   "inPlay": "Her squad's Hold shuts a road. Hurt at Shibar, she is out for two missions.",
+   "look": "Traffic police jacket, white gloves, a red stop sign on a stick."
+  },
+  {
+   "name": "Shah Gul",
+   "age": 44,
+   "from": "Bamyan",
+   "role": "Baker, leads the blue squad",
+   "wants": "Bread on her counter again, and nobody facing her wall.",
+   "inPlay": "The first coat that answers a scout. Her squad's Strike hits the men you tagged.",
+   "look": "Sleeves white with flour, rolled up, a long bread paddle."
+  },
+  {
+   "name": "Rahim",
+   "age": 51,
+   "from": "Bamyan",
+   "role": "Bus driver, voice on the radio",
+   "wants": "A new bus, and the last word.",
+   "inPlay": "Answers the evening call from the book. A late or wrong answer brings the Fist.",
+   "look": "Wool waistcoat, flat cap, the fare tin of his dead bus."
+  }
+ ],
+ "enemy": {
+  "name": "The Countless",
+  "look": "Road-coloured coats, goggles, changing tin numbers. Each man keeps one thing: a patched boot.",
+  "rule": "When the column passes, everybody must face the wall, and whoever looks makes the whole street pay.",
+  "wants": "Pay from every town for three thousand guards who do not exist.",
+  "holdsBy": "Forty men, lit empty tents, the same trucks passing all night, and the Fist one day away.",
+  "menace": "Twelve men reach your roof in seconds, crush the camera, and shoot Rahim's bus and a week's flour to pieces."
+ },
+ "villain": {
+  "name": "Tamasha",
+  "was": "Pavement photographer in Kabul: identity photos from a box camera for thirty years.",
+  "idea": "Nobody looks at a face, only at its number. So a big number can hold a country.",
+  "speaks": "Softly, like a photographer posing you.",
+  "line": "Chin up. Hold still. How many are you?",
+  "look": "Small neat man, grey waistcoat, black camera cloth on one shoulder.",
+  "moves": [
+   "His men photograph you in minute ten. Soon every camp knows your face.",
+   "He brings all 312, the Fist, over the Shibar pass, and rides with them.",
+   "He sends a counting patrol to Bamyan behind your back, after you emptied it."
+  ]
+ },
+ "loop": {
+  "s30": "Look at a man, tag his one thing, shoot, move, and give a squad an order where you aim.",
+  "m10": "Stage a show, watch 'They believe' climb, strike behind it, and cross beaten men off the wall of 312.",
+  "evening": "Rahim answers 'How many are you?' Then you check each freed town's belief and send people home or restage."
+ },
+ "screen": [
+  "We are: the true count of your people",
+  "They believe: the bar of every fight",
+  "Three squads by lamp colour, six names each",
+  "The wall: 312 squares, one thing per man",
+  "A clock to the evening radio call"
+ ],
+ "orders": [
+  {
+   "key": "1 2 3",
+   "name": "Pick squad",
+   "does": "Choose the amber, white or blue squad."
+  },
+  {
+   "key": "Q",
+   "name": "Show",
+   "does": "Squad lights lamps and runs engines where you aim."
+  },
+  {
+   "key": "F",
+   "name": "Hold",
+   "does": "Squad shuts the road or door you aim at."
+  },
+  {
+   "key": "G",
+   "name": "Strike",
+   "does": "Squad attacks the men you have tagged."
+  }
+ ],
+ "army": {
+  "is": "A false army of coats, lamps and dust, led by nineteen, that fills with real named people.",
+  "grows": "Recruits step from Coat to Lamp to Gun. Freed towns lend people. Captured trucks carry lamps.",
+  "canLose": "A freed town whose belief falls: restage its show within a day or its prisoners rejoin him.",
+  "hourOne": "You carry every pole yourself and lead nobody. We are 19.",
+  "hourTen": "One key lights a ridge. Three named squads obey. About 400 people in five places."
+ },
+ "route": [
+  {
+   "place": "Bamyan",
+   "km": 0,
+   "real": "Cliff with two empty niches, 1.3 km bazaar, two bridges, airport with a 2.2 km runway.",
+   "why": "Home. Forty men hold it, and eighteen friends already have a plan.",
+   "newRule": "Night shows: coats and lamps on poles. Answer the evening call."
+  },
+  {
+   "place": "Shahr-e Zohak",
+   "km": 16,
+   "real": "Ruined red fort on a cliff above the meeting of two rivers, with watchtowers.",
+   "why": "A lookout post on the road below the fort would count nineteen.",
+   "newRule": "Daylight: dust is the lamp, and the wind can take it away."
+  },
+  {
+   "place": "Shibar pass",
+   "km": 47,
+   "real": "Pass at 3,000 m on the road east, built 1933 to 1938.",
+   "why": "The Fist must climb here in one line to reach Bamyan.",
+   "newRule": "Snow: tracks are counted, and only chained trucks move."
+  },
+  {
+   "place": "Ghorband valley",
+   "km": 116,
+   "real": "The valley road from Shibar down to Charikar. Its shape is not checked.",
+   "why": "After Shibar the Fist stays together and hunts anything that looks big.",
+   "newRule": "Look fewer: keep 'They believe' low and the guns hidden.",
+   "lat": 34.997,
+   "lon": 68.857
+  },
+  {
+   "place": "Charikar",
+   "km": 164,
+   "real": "Large town where the Ghorband road meets the Salang road. 17,000 houses mapped.",
+   "why": "The Fist and its pay sleep here. The pay book lists all 312.",
+   "newRule": "No slopes: the show is boots at doors, bread and rumour."
+  },
+  {
+   "place": "Kabul",
+   "km": 230,
+   "real": "Old lanes of Murad Khani, 5 km of ridge walls, the TV mast hill Koh-e Asmai.",
+   "why": "His mast sends the evening call, and his last ninety guard it.",
+   "newRule": "He hangs empty coats too: fight only men you recognise."
+  }
+ ],
+ "missions": [
+  {
+   "n": 1,
+   "city": "Bamyan",
+   "title": "Face the Wall",
+   "place": "Bamyan bazaar",
+   "pin": "Bamyan bazaar",
+   "time": "dusk",
+   "kind": "sneak",
+   "does": "Collect fares on Rahim's minibus. Face the wall, but look. From the tea house roof, photograph three passes and find the same men.",
+   "newThing": "Look while it is forbidden; tag a man's one thing.",
+   "after": "You know they are few. Bus and a week's flour lost.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 2,
+   "city": "Bamyan",
+   "title": "Good Evening",
+   "place": "Slope above Sayedabad",
+   "pin": "Sayedabad",
+   "time": "night",
+   "kind": "show",
+   "does": "Carry forty coats on poles up the slope, light the lamps, drag dust with the pickup. A scout comes to touch one.",
+   "newThing": "Plant false soldiers and raise 'They believe'.",
+   "after": "The bazaar joins as coats. First square crossed off.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 3,
+   "city": "Bamyan",
+   "title": "Sakina's Bridge",
+   "place": "North bridge",
+   "pin": "North bridge",
+   "time": "dusk",
+   "kind": "gunfight",
+   "does": "Hold the bridge against one patrol truck. Fire from a row of coats, crawl, fire again, so one rifle sounds like forty.",
+   "newThing": "First rifle: shoot, move, shoot.",
+   "after": "Eight men beaten. One gun truck is yours.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 4,
+   "city": "Bamyan",
+   "title": "The Terminal",
+   "place": "Bamyan airport",
+   "pin": "Bamyan airport",
+   "time": "night",
+   "kind": "gunfight",
+   "does": "The show draws the column out. Cross the lit empty tents with three squads and take the radio hut before the evening call.",
+   "newThing": "Three squads and three orders: Show, Hold, Strike.",
+   "after": "Bamyan is free. You hold the book. Rahim answers the call.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 5,
+   "city": "Shahr-e Zohak",
+   "title": "Dust",
+   "place": "Road below Shahr-e Zohak",
+   "pin": "Shahr-e Zohak",
+   "time": "day",
+   "kind": "chase",
+   "does": "Drag chains behind three trucks so the lookout counts three thousand. The wind turns. Chase the one rider who saw nineteen.",
+   "newThing": "Raise dust by day and read the wind.",
+   "after": "The lookout flees east and carries your false number.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 6,
+   "city": "Shibar pass",
+   "title": "Tracks",
+   "place": "Shibar pass",
+   "pin": "",
+   "time": "night",
+   "kind": "drive",
+   "does": "First snow. Drive one chained truck round the bends all night, never in your own tracks, until the snow says forty trucks.",
+   "newThing": "Lay fresh tracks: each lap needs a new line.",
+   "after": "Sixty named recruits arrive. The Fist is one night away.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 7,
+   "city": "Shibar pass",
+   "title": "The Fist",
+   "place": "Shibar pass",
+   "pin": "",
+   "time": "dawn",
+   "kind": "defend",
+   "does": "All 312 climb the pass. Hold three bends with three squads: Show when Tamasha speaks on the radio, Strike each truck that sticks.",
+   "newThing": "Hold ground while belief rises and falls.",
+   "after": "The Fist turns back. Forty squares crossed. Sakina is hurt.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 8,
+   "city": "Ghorband valley",
+   "title": "Market Day",
+   "place": "Ghorband valley road",
+   "pin": "",
+   "time": "day",
+   "kind": "sneak",
+   "does": "Lead a market-day convoy of adults past three checkpoints, rifles hidden under the potato sacks. At the last one, a guard knows your photograph.",
+   "newThing": "Lower belief: make an army look small.",
+   "after": "The army is below the pass, unseen. Your face is known.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 9,
+   "city": "Charikar",
+   "title": "Boots at the Door",
+   "place": "Charikar",
+   "pin": "",
+   "time": "night",
+   "kind": "show",
+   "does": "Put 300 pairs of boots at doors and order bread for three thousand. When the Fist drives north, raid the pay office.",
+   "newThing": "A show in a flat town: boots, bread, rumour.",
+   "after": "The pay book: 312 names. Unpaid men start to leave him.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 10,
+   "city": "Bamyan",
+   "title": "Come Back",
+   "place": "The runway, Bamyan airport",
+   "pin": "The runway",
+   "time": "night",
+   "kind": "choice",
+   "does": "A counting patrol nears Bamyan, now half empty. Drive back overnight, light the whole runway with one order, and choose six who stay.",
+   "newThing": "Lend people between towns; a town can fall.",
+   "after": "Bamyan holds. Six named friends leave your squads.",
+   "cost": "reuse",
+   "optional": false
+  },
+  {
+   "n": 11,
+   "city": "Kabul",
+   "title": "Ninety",
+   "place": "Ridge beside the old city wall, Kabul",
+   "pin": "",
+   "time": "dusk",
+   "kind": "climb",
+   "does": "Climb the ridge beside the old wall and photograph his posts on the mast hill. Tag ninety real men among hundreds of empty coats.",
+   "newThing": "Tell real men from empty coats by lens.",
+   "after": "Every real man is marked for the battle.",
+   "cost": "medium",
+   "optional": false
+  },
+  {
+   "n": 12,
+   "city": "Kabul",
+   "title": "Good Evening Again",
+   "place": "Mast road, Koh-e Asmai, Kabul",
+   "pin": "",
+   "time": "night",
+   "kind": "gunfight",
+   "does": "Sit in a coat until a scout pulls it. Then lead three squads up three bends to the mast and say the true number.",
+   "newThing": "Be the coat. The city's belief is the bar.",
+   "after": "Kabul counts the last squares aloud. Square 312 is his.",
+   "cost": "expensive",
+   "optional": false
+  },
+  {
+   "n": 13,
+   "city": "Bamyan",
+   "title": "Forty Teas",
+   "place": "Kaka Qurban's tea house and the airport gate",
+   "pin": "Kaka Qurban's tea house",
+   "time": "day",
+   "kind": "sneak",
+   "does": "Carry trays of tea to the garrison for Kaka. Each glass you hand over shows you one man's thing.",
+   "newThing": "Fill squares on the wall by serving tea.",
+   "after": "Twenty squares drawn. Kaka is paid for none.",
+   "cost": "reuse",
+   "optional": true
+  },
+  {
+   "n": 14,
+   "city": "Shibar pass",
+   "title": "Chains",
+   "place": "Road below the Shibar pass",
+   "pin": "",
+   "time": "night",
+   "kind": "drive",
+   "does": "Tow the Fist's chain truck away in the dark, with a rope that can snap.",
+   "newThing": "Steal a truck by tow rope.",
+   "after": "More of his trucks stick in The Fist.",
+   "cost": "reuse",
+   "optional": true
+  }
+ ],
+ "storyboard": [
+  {
+   "n": 1,
+   "mission": 1,
+   "title": "Face the wall",
+   "place": "Bamyan bazaar",
+   "time": "dusk",
+   "weather": "dust",
+   "shot": "over the shoulder",
+   "sees": "Jan's shoulder, a ticket punch in his hand. A row of backs facing a mud wall. Rahim's minibus, flour sacks on the roof. Road-coloured gun trucks pass. Men in goggles and tin numbers, one with a patched boot. Far off, the cliff and great niche.",
+   "moves": "The trucks drive left to right. Jan's head turns slowly to follow them.",
+   "screen": "A bar fills while you look.",
+   "caption": "Everybody faces the wall. Jan has been away too long to have learned it."
+  },
+  {
+   "n": 2,
+   "mission": 1,
+   "title": "One looked",
+   "place": "Tea house roof, Bamyan bazaar",
+   "time": "dusk",
+   "weather": "dust",
+   "shot": "from above",
+   "sees": "On the flat roof, twelve coated men in a half ring around Jan. A boot on a broken camera. In the street below, the minibus with shot windows and flat tyres. A gun truck's wheels on burst flour sacks. Rahim standing silent.",
+   "moves": "Flour drifts across the road. The gun truck rolls slowly over the last sacks.",
+   "screen": "Passed: 72. Different: 24.",
+   "caption": "Nobody is taken. The bus is dead, and the flour is gone. Shah Gul bakes anyway."
+  },
+  {
+   "n": 3,
+   "mission": 2,
+   "title": "Good evening",
+   "place": "Slope above Sayedabad",
+   "time": "night",
+   "weather": "clear",
+   "shot": "medium",
+   "sees": "A scout in goggles holds a pulled coat. Behind it, a potato sack on a pole. Beside it, a second coat with a face inside: Shah Gul, lifting a tea glass under a lamp. Lamps run up the slope. Below, the dark bazaar.",
+   "moves": "The scout steps back. Along the slope, coat after coat turns its head.",
+   "screen": "They believe: 340. We are: 19, and rising.",
+   "caption": "He pulls one coat: potatoes. The next one says good evening."
+  },
+  {
+   "n": 4,
+   "mission": 4,
+   "title": "The empty tents",
+   "place": "Bamyan airport",
+   "time": "night",
+   "weather": "clear",
+   "shot": "wide",
+   "sees": "Jan and six friends with white lamp marks crouch between rows of glowing empty tents. Ahead, the radio hut with one lit window and a mast. A gun truck beside it. Far behind, a ridge covered in lamps and lit dust.",
+   "moves": "The white squad runs left to the gate. On the ridge, more lamps come on.",
+   "screen": "Evening call in 2:40. They believe: 900. White squad: Hold.",
+   "caption": "The show has drawn the column out. Three squads cross its camp to reach the radio."
+  },
+  {
+   "n": 5,
+   "mission": 7,
+   "title": "The Fist",
+   "place": "Shibar pass",
+   "time": "dawn",
+   "weather": "snow",
+   "shot": "from above",
+   "sees": "A chained pickup and many tyre tracks in fresh snow. Three groups of six people with amber, white and blue lamps behind rocks. Below them, the road in bends. A gun truck stuck sideways. Behind it, a long line of headlights climbing.",
+   "moves": "The headlights climb. The stuck truck's wheels spin. Lamps flare along both slopes.",
+   "screen": "They believe: 2,100, falling. Radio: 'They are nineteen. Go.'",
+   "caption": "The Fist really comes. All 312 climb in one line, and their chief rides with them."
+  },
+  {
+   "n": 6,
+   "mission": 12,
+   "title": "Good evening again",
+   "place": "Mast road, Koh-e Asmai, Kabul",
+   "time": "night",
+   "weather": "clear",
+   "shot": "close",
+   "sees": "A scout's gloved hand pulls a road-coloured coat away. Under it sits Jan beneath a lamp, ticket punch in hand. Behind him the whole slope of coats is standing up: people with lamps. At the top, the mast with a red light. Below, lit windows.",
+   "moves": "The coat falls. Hundreds of people stand up, row after row, up the slope.",
+   "screen": "Press E: Good evening. Kabul believes: 90,000.",
+   "caption": "He comes to pull down potatoes. Every coat on the hill is a person now."
+  }
+ ],
+ "moment": "A scout pulls a coat off a pole and finds potatoes. He pulls the next one. It lifts a tea glass and says good evening.",
+ "ending": "You sit in a coat on the mast road. A scout pulls it. 'Good evening.' The whole slope stands up, real. You tell every camp the true number on his radio. He asks how many you are. Nobody knows any more.",
+ "special": "The enemy is a number, and you beat it by looking. Your false army fills with real people until the trick is true.",
+ "reuse": [
+  "Photo camera with zoom",
+  "Sneaking, sight cones, suspicion",
+  "Day, night, dust and snow",
+  "Snow chains and tow ropes",
+  "Lanterns, lifting and carrying",
+  "Tailing a car",
+  "Townspeople with jobs and hours",
+  "Pickup, minibus, motorbike, trucks",
+  "Tea house, bakery, airport, bridges",
+  "Zohak valley, already on a branch"
+ ],
+ "newWork": [
+  {
+   "what": "Guns: aim, rifle, crouch cover",
+   "size": "medium"
+  },
+  {
+   "what": "Enemies who shoot and see friends",
+   "size": "large"
+  },
+  {
+   "what": "Friends who fight in squads",
+   "size": "large"
+  },
+  {
+   "what": "Orders: pick squad, aim, one key",
+   "size": "small"
+  },
+  {
+   "what": "One more city, with unload",
+   "size": "large"
+  },
+  {
+   "what": "False soldiers, lamps and the belief number",
+   "size": "medium"
+  },
+  {
+   "what": "Wall of 312 men, one thing each",
+   "size": "medium"
+  },
+  {
+   "what": "Shibar pass, Charikar and Kabul mast hill",
+   "size": "large"
+  }
+ ],
+ "firstPiece": "Night, airport gate, fists only. Plant ten coats and lamps above Sayedabad and drag dust. Guards leave to look. One scout pulls a coat. A townsman in the next coat says good evening.",
+ "risks": [
+  "The belief number must be readable in one second, or the main idea fails.",
+  "Three squads of named friends who shoot well are the largest new work.",
+  "Punishing a look by destroying food may sit near a real memory. The owner should judge."
+ ],
+ "askOwner": [
+  "Does 'face the wall when the column passes' echo anything real and painful? If yes, we change the rule.",
+  "Do the names Tamasha and 'the Countless' sound right to you, or does either carry a meaning we cannot see?",
+  "What would Bamyan really put on a hill to look like soldiers: coats on poles, lamps, or something better?",
+  "The road line gives these distances from Bamyan: Zohak 16 km, Shibar pass 47, Charikar 164, Kabul 230. Do they feel right?",
+  "Is a fight on the Shibar pass, and a night raid in Charikar, acceptable, given what those places have seen?"
+ ]
+}

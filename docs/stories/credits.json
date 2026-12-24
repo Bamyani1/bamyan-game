@@ -1,0 +1,4 @@
+[
+  { "what": "Road lines and distances of the east, west, north and south roads out of Bamyan, in docs/stories/plan/data", "source": "OSRM routes on OpenStreetMap data", "author": "OpenStreetMap contributors", "link": "https://www.openstreetmap.org/copyright", "licence": "ODbL 1.0" },
+  { "what": "Outline of the country on the road map, in docs/stories/plan/tools/raw_outline", "source": "OpenStreetMap relation 303427, through Nominatim", "author": "OpenStreetMap contributors", "link": "https://www.openstreetmap.org/relation/303427", "licence": "ODbL 1.0" }
+]
