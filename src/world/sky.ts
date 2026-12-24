@@ -178,7 +178,7 @@ export class Sky implements Weather {
     this.apply(true);
   }
   /** A jump of more than half an hour redraws everything at once (one long frame, meant for behind a fade). Small steps, as when the hours are turned in photo mode, blend in over about a second. */
-  set(hours: number) { const t = ((hours % 24) + 24) % 24, d = Math.abs(t - this.time), jump = Math.min(d, 24 - d) > 0.5 || this.last < 0; this.time = t; if (!jump) this.clouds.rush = true; this.apply(jump); }
+  set(hours: number) { const t = ((hours % 24) + 24) % 24, d = Math.abs(t - this.time), jump = Math.min(d, 24 - d) > 0.5 || this.last < 0; if (!jump) this.clouds.rush = true; else if (this.last >= 0) this.clouds.t += ((t - this.time + 24) % 24) * 120; /* the clouds have drifted on meanwhile */ this.time = t; this.apply(jump); }
   update(dt: number) { if (this.turn(this.frozen ? 0 : (dt * this.rate) / 60)) { this.air.finish(this.look.snow); this.apply(true); }
     if (!this.frozen) { const t = this.time + (dt * this.rate) / 60; if (t >= 24) this.day++; this.time = t % 24; } this.weather(dt); this.clouds.update(dt, this.frozen ? 1 : this.rate, this.lit); this.apply(false, dt); }
   /** What the sky should hold now: clear mornings, cumulus that grows after noon, broken cloud with high ice at dusk. */
