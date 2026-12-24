@@ -437,3 +437,12 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 ### number plates
 
 - بامیان : "Bamyan" : on the number plates of cars, above BMN, with an invented number in Dari digits (۰۱۲۳۴۵۶۷۸۹)
+
+### shops, vehicles and house (src/game/own)
+
+- لباس‌فروشی : "clothes shop" : name of the shop in the journal
+- واسکت : "waistcoat"; بالاپوش : "coat"; چپن : "chapan"; پکول : "pakol"; دستمال : "scarf" : list of clothes
+- بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
+- موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
+- ورکشاپ موتر : "car workshop" : journal
+- خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy

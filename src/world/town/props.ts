@@ -63,7 +63,7 @@ export class Props {
 }
 const _w = new THREE.Color(1, 1, 1), _m = new THREE.Matrix4();
 function propMaterial(col: THREE.Texture, nor: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'townprops'; m.customProgramCacheKey = () => 'townprops';
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'townprops'; m.userData.snow = true; m.customProgramCacheKey = () => 'townprops';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { pCol: { value: col }, pNor: { value: nor } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT,aM; varying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=uv; vT=aT; vM=aM; vB=getBatchingColor(getIndirectIndex(gl_DrawID));');

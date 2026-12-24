@@ -590,8 +590,178 @@
     "loop": true,
     "hipHeight": 0.618,
     "source": "mesh2motion shovel-dig"
+   },
+   "dust_off": {
+    "duration": 5.5,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_idle_dust_01"
+   },
+   "idle_b": {
+    "duration": 8,
+    "loop": true,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_idle_neutral_03"
+   },
+   "idle_c": {
+    "duration": 11.933,
+    "loop": true,
+    "hipHeight": 0.86,
+    "source": "Rocketbox m_idle_neutral_06"
+   },
+   "idle_f": {
+    "duration": 8.733,
+    "loop": true,
+    "hipHeight": 0.861,
+    "source": "Rocketbox f_idle_neutral_01"
+   },
+   "idle_f2": {
+    "duration": 8.6,
+    "loop": true,
+    "hipHeight": 0.861,
+    "source": "Rocketbox f_idle_neutral_04"
+   },
+   "idle_wait": {
+    "duration": 11.2,
+    "loop": true,
+    "hipHeight": 0.86,
+    "source": "Rocketbox m_idle_waiting_01"
+   },
+   "laugh": {
+    "duration": 5.5,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_laugh_low"
+   },
+   "laugh_f": {
+    "duration": 5.5,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox f_gestic_laugh_low"
+   },
+   "listen_a": {
+    "duration": 7.6,
+    "loop": true,
+    "hipHeight": 0.857,
+    "source": "Rocketbox m_gestic_listen_neutral_01"
+   },
+   "listen_b": {
+    "duration": 10.2,
+    "loop": true,
+    "hipHeight": 0.859,
+    "source": "Rocketbox m_gestic_listen_relaxed_01"
+   },
+   "listen_f": {
+    "duration": 7,
+    "loop": true,
+    "hipHeight": 0.858,
+    "source": "Rocketbox f_gestic_listen_neutral_01"
+   },
+   "nod": {
+    "duration": 3.7,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_listen_accept_01"
+   },
+   "nod_b": {
+    "duration": 3.267,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_listen_accept_03"
+   },
+   "scratch": {
+    "duration": 4.967,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_idle_scratch_head_01"
+   },
+   "shrug": {
+    "duration": 1.833,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_shrug_01"
+   },
+   "talk_c": {
+    "duration": 8.267,
+    "loop": true,
+    "hipHeight": 0.866,
+    "source": "Rocketbox m_gestic_talk_neutral_02"
+   },
+   "talk_d": {
+    "duration": 7,
+    "loop": true,
+    "hipHeight": 0.863,
+    "source": "Rocketbox m_gestic_talk_neutral_03"
+   },
+   "talk_e": {
+    "duration": 6,
+    "loop": true,
+    "hipHeight": 0.862,
+    "source": "Rocketbox m_gestic_talk_relaxed_02"
+   },
+   "talk_f": {
+    "duration": 8.8,
+    "loop": true,
+    "hipHeight": 0.859,
+    "source": "Rocketbox f_gestic_talk_neutral_01"
+   },
+   "talk_f2": {
+    "duration": 9.733,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox f_gestic_talk_relaxed_01"
+   },
+   "walk_b": {
+    "duration": 1.067,
+    "loop": true,
+    "speed": 1.35,
+    "hipHeight": 0.868,
+    "source": "Rocketbox m_walk_neutral_03"
+   },
+   "walk_f": {
+    "duration": 1.233,
+    "loop": true,
+    "speed": 1.28,
+    "hipHeight": 0.868,
+    "source": "Rocketbox f_walk_neutral_02"
+   },
+   "walk_f2": {
+    "duration": 1.5,
+    "loop": true,
+    "speed": 0.86,
+    "hipHeight": 0.868,
+    "source": "Rocketbox f_walk_slow_01"
+   },
+   "walk_fast": {
+    "duration": 1.067,
+    "loop": true,
+    "speed": 1.44,
+    "hipHeight": 0.868,
+    "source": "Rocketbox m_walk_fast_01"
+   },
+   "walk_old": {
+    "duration": 1.467,
+    "loop": true,
+    "speed": 0.79,
+    "hipHeight": 0.863,
+    "source": "Rocketbox m_walk_slow_01"
+   },
+   "squat": {
+    "duration": 6.6,
+    "loop": true,
+    "hipHeight": 0.418,
+    "source": "Rocketbox m_crouch_idle"
+   },
+   "squat_talk": {
+    "duration": 10.6,
+    "loop": true,
+    "hipHeight": 0.401,
+    "source": "Rocketbox m_crouch_gestic"
    }
   },
-  "sizeKB": 1103
+  "sizeKB": 1103,
+  "extra": [
+   "anims2.glb"
+  ]
  }
 }

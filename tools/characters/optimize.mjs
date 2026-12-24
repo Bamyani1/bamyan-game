@@ -11,7 +11,7 @@ const manifest = { units: 'metres', up: '+Y', facing: '+Z', skeleton: { root: 'R
 if (fs.existsSync(`${dest}/manifest.json`)) { const old = JSON.parse(fs.readFileSync(`${dest}/manifest.json`)); Object.assign(manifest.characters, old.characters); manifest.animations = old.animations; manifest.skeleton.jointCount = old.skeleton.jointCount; }
 for (const f of fs.readdirSync(`${out}/glb`).filter(f => f.endsWith('.glb') && (!only.length || only.includes(f.slice(0, -4).replace('_lod1', '')))).sort()) {
   const name = f.slice(0, -4), doc = await io.read(`${out}/glb/${f}`), root = doc.getRoot(); doc.setLogger(new Logger(Logger.Verbosity.WARN));
-  if (name === 'anims') {
+  if (name.startsWith('anims')) {
     for (const a of root.listAnimations()) for (const c of a.listChannels()) {
       const n = c.getTargetNode()?.getName() ?? '', p = c.getTargetPath(); let keep = p === 'rotation' && n.startsWith('Bip01') || p === 'translation' && n === 'Bip01_Pelvis';
       const v = c.getSampler().getOutput(), s = v.getElementSize(), arr = v.getArray(); 
@@ -34,7 +34,7 @@ for (const f of fs.readdirSync(`${out}/glb`).filter(f => f.endsWith('.glb') && (
     const e = manifest.characters[name.replace('_lod1', '')] ??= {}; if (lod) e.lod1 = { file: f, triangles: tri }; else Object.assign(e, { file: f, triangles: tri, height: info.height, rigScale: info.scale ?? 1, materials: root.listMaterials().length });
   }
   await io.write(`${dest}/${f}`, doc); const kb = Math.round(fs.statSync(`${dest}/${f}`).size / 1024);
-  if (name === 'anims') manifest.animations.sizeKB = kb; else if (name.endsWith('_lod1')) manifest.characters[name.slice(0, -5)].lod1.sizeKB = kb; else manifest.characters[name].sizeKB = kb;
+  if (name.startsWith('anims')) manifest.animations.sizeKB = kb; else if (name.endsWith('_lod1')) manifest.characters[name.slice(0, -5)].lod1.sizeKB = kb; else manifest.characters[name].sizeKB = kb;
   console.log(f, kb + ' KB');
 }
 fs.writeFileSync(`${dest}/manifest.json`, JSON.stringify(manifest, null, 1));
