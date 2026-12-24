@@ -200,6 +200,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. Mark paved roads in the ground colour map; fade and cull are in `ground.ts`.
 
 ### 23. Roads have no edges or wear, and bridge decks are blank slabs
+- **Done:** wheel paths and weedy verges on dirt roads, worn dusty bridge decks, and earth over the tar where it ends or meets a bridge. Seen in cloud pictures, not yet on the Mac.
 - **Where:** country roads; west bridge (-285,-95); `15_west_bridge`, `46_river_close`.
 - **Game:** dirt roads melt into the dust with no ruts or verges. The bridge deck is flat grey with a hard diagonal seam, and tar starts with a knife edge in sand.
 - **Real:** pale wheel tracks, loose stones, verges, puddles. Tar fading into dust at the edge, gravel shoulders and dusty textured decks are (estimate).
@@ -232,6 +233,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. Reuse the lanes' litter and rubble in `town/street/lay.ts`; `s_drain` in `draw.ts`.
 
 ### 27. No dust film on the road
+- **Done:** a film of earth on the tar, thinner in the wheel paths, wide soft shoulders and curved tyre marks (`ground.ts`).
 - **Where:** all roads.
 - **Game:** cool grey asphalt with a crisp edge and clear air.
 - **Real:** a pale grey-brown film on the tar, earth shoulders merging in, curved tyre tracks.
