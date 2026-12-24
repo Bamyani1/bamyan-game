@@ -1,9 +1,7 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { joinRivers, layRoads, pave, riverStrip, roadStrips, type Strip } from '../strips';
+import { joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
 import { sheaves, type Harvest } from '../sheaves'; import { World, type Road } from '../world'; import { folder } from '../amir/data'; import { survey } from '../../ui/survey';
 import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
-/** A finished strip of road or water, places counted from the middle of its tile. */
-export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river' | 'calm'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
 export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; map: ImageBitmap; harvest: Harvest; strips: StripGeo[]; ms: number }
 export type GroundOut = TileMsg | { t: 'fail'; i: number; k: number; why: string };
@@ -26,12 +24,6 @@ function roadsIn(cx: number, cz: number) {
     for (let i = 0; i < n; i++) { if (!inside(i)) continue; const a = i, p: number[] = []; for (; i < n && inside(i); i++) p.push(r.p[i * 3] - cx, r.p[i * 3 + 1], r.p[i * 3 + 2] - cz); if (p.length > 3) out.push({ ...r, p, from: len[a] }); }
   }
   return out;
-}
-function pack(s: Strip, kind: StripGeo['kind']): StripGeo {
-  const p = new Float32Array(s.p), n = new Float32Array(p.length), I = s.ix; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
-  for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2], vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { n[q] += x; n[q + 1] += y; n[q + 2] += z; } }
-  for (let i = 0; i < p.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
-  return { kind, p, n, uv: new Float32Array(s.uv), a: new Float32Array(s.a), ix: p.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), ball: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2] };
 }
 async function picture(webp: Uint8Array<ArrayBuffer>) { const b = await createImageBitmap(new Blob([webp], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0, N, N); b.close(); return new Uint8Array(x.getImageData(0, 0, N, N).data.buffer); }
 /** Metres as a half float, for the picture of the ground heights. */

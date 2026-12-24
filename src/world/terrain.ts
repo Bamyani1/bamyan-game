@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game } from '../core/types'; import { once } from '../core/spare'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format'; import { covered, pave } from './strips'; import { picture } from '../core/picture'; import type { Asked, Beside } from '../core/beside'; import { plots } from './plots'; import { laid } from './ground'; import { NS, corners, noise } from '../core/noise';
+import type { Game } from '../core/types'; import { once } from '../core/spare'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format'; import { pave } from './strips'; import { picture } from '../core/picture'; import type { Asked, Beside } from '../core/beside'; import { plots } from './plots'; import { NS, corners, noise } from '../core/noise';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [['dry_dirt', 3.2, 0xa98a64], ['gravel', 2.6, 0x9c8a72], ['cliff_rock', 9, 0xb58e62], ['green_grass', 2.4, 0x5d7a35], ['dry_grass', 2.8, 0x9b8a52], ['ploughed_field', 3.4, 0x75563a], ['crop_field', 3, 0x54702f], ['river_pebbles', 2.4, 0x8a8478], ['dirt_road', 4.2, 0x9d8262]];
 /** Gullies that run down the slopes, worked out on the graphics card. Own method: patchy noise is smeared along the fall of the ground, which draws it out into runnels; each finer layer follows the ground as the coarser runnels have already bent it, so side gullies turn into the main ones. xy = bend of the ground, z = height (0 in the runnel), a = trees. */
@@ -40,11 +40,11 @@ export type GroundMaps = Record<'tN' | 'tA' | 'tP' | 'tG' | 'tE' | 'tM', THREE.T
 export class Terrain {
   group = new THREE.Group(); mat!: THREE.MeshStandardMaterial; private shared!: Record<string, THREE.IUniform>; private geos = new Map<string, THREE.BufferGeometry>(); private chunks: { m: THREE.Mesh; i: number; k: number; lod: number; steep: boolean }[] = []; /** four far chunks drawn as one */ private blocks: { m: THREE.Mesh; i: number; k: number; lod: number; of: number[] }[] = []; private t = 0;
   /** squares of ground outside the town, see world/valley */ /** the material of the mountains */ far!: THREE.Material; private tiles = new Set<number>(); gullies: Gullies;
-  private slopes: Promise<Asked['near'][1]>; private around: Promise<Asked['far'][1]>; private fields: Promise<Asked['plots'][1]>; private pictures: Promise<Asked['layers'][1]>;
+  private slopes: Promise<Asked['near'][1]>; private around: Promise<Asked['far'][1]>; private fields: Promise<Asked['plots'][1]>; /** laid by the helper; ground.ts makes meshes of them */ roads: Promise<Asked['roads'][1]>; private pictures: Promise<Asked['layers'][1]>;
   /** Asks for the long sums at once, before the town takes the green away where people walk. maps knows the map, pics unpacks pictures meanwhile. */
   constructor(private g: Game, maps: Beside, pics: Beside) {
     this.gullies = new Gullies(g.engine.renderer); for (const [i, k] of g.world.valley?.tiles ?? []) this.tiles.add(tileKey(i, k)); { const w = g.world; pave(w.splatA.data, w.splatA.width, (2 * w.half) / (w.splatA.width - 1), -w.half, -w.half, w.j.roads); }
-    const { h, far, res, half, cell, splatA, splatB, trees, j } = g.world; void maps.ask('map', { h, far, res, half, cell, splatA, splatB, trees }); this.slopes = maps.ask('near', null); this.fields = maps.ask('plots', null); this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
+    const { h, far, res, half, cell, splatA, splatB, trees, j } = g.world; void maps.ask('map', { h, far, res, half, cell, splatA, splatB, trees }); this.slopes = maps.ask('near', null); this.fields = maps.ask('plots', null); this.roads = maps.ask('roads', { roads: j.roads, bridges: j.bridges }); this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
     this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) => pics.ask('layers', { base: new URL(g.assets.base, location.href).href, list, S }));
   }
   private open(i: number, k: number) { return inCore(i, k) || this.tiles.has(tileKey(i, k)); }
@@ -148,9 +148,9 @@ export class Terrain {
     m.userData.maps = u; this.g.engine.adoptMaterial(m); return m;
   }
   private async arrays() {
-    const { cd, nd, avg } = await this.pictures, n = LAYERS.length;
+    const [{ cd, nd, avg }, { under }] = await Promise.all([this.pictures, this.roads]), n = LAYERS.length;
     /* a last layer of the second picture holds notes, because a shader can use no more than 16 pictures: at the left the ground under roads, beside it the noise */
-    { const at = S * S * 4 * n, put = (b: Uint8Array, x: number, w: number) => { for (let y = 0; y * w * 4 < b.length; y++) nd.set(b.subarray(y * w * 4, (y + 1) * w * 4), at + (y * S + x) * 4); }; put(covered(laid(this.g.world)), 0, 512); put(corners(), 512, NS); }
+    { const at = S * S * 4 * n, put = (b: Uint8Array, x: number, w: number) => { for (let y = 0; y * w * 4 < b.length; y++) nd.set(b.subarray(y * w * 4, (y + 1) * w * 4), at + (y * S + x) * 4); }; put(under, 0, 512); put(corners(), 512, NS); }
     const t = (d: Uint8Array, srgb: boolean) => { const x = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, srgb ? n : n + 1); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return once(x); };
     return { col: t(cd, true), nor: t(nd, false), avg: avg.map((c) => new THREE.Vector3(...c)) };
   }
