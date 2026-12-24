@@ -59,6 +59,12 @@ const build = (model: string, k: number): [number, number] => { const R = roll(`
 const lookOf = (model: string, k: number, has: Record<string, unknown>): Look => { const l = variant(model, k), c = TINT[k % 5]; return l && l.m.replace('~', '').split('+').every((f) => has[f]) ? l : { m: model, shirt: c, legs: c, over: c, hat: c, wrap: c }; };
 /** Whose head somebody wears: two people with the same one should not stand side by side. */
 export const headOf = (model: string, k: number) => variant(model, k)?.m.replace('~', '').split('+')[0] ?? model + (k % 3);
+/** Few people who together wear every head and all clothes there are: what they need is ready before the first of them walks by. */
+export function everyPart(): { model: NpcModel; look: number; story?: boolean }[] {
+  const seen = new Set<string>(), out: { model: NpcModel; look: number; story?: boolean }[] = []; for (const model of Object.keys(LOOKS) as NpcModel[]) LOOKS[model].forEach((l, look) => { const f = l.m.split('+'); if (f.some((k) => !seen.has(k))) { f.forEach((k) => seen.add(k)); out.push({ model, look }); } });
+  for (const model of ['looter_a', 'looter_b', 'police'] as const) out.push({ model, look: 0 });
+  /* boys have three faces; people of the story wear their clothes undyed */ for (const look of [1, 2]) out.push({ model: 'boy', look }); for (const model of Object.keys(LOOKS) as NpcModel[]) out.push({ model, look: 0, story: true }); return out;
+}
 /** The files somebody is made of; ~ marks straight trousers. */
 export const lookName = (model: string, k: number) => variant(model, k)?.m ?? model;
 /** Dresses a rig in the colours of its look. Materials are shared by everyone with the same look. */
@@ -229,7 +235,7 @@ export class Person implements FighterNpc {
   }
   /** The hero comes straight at him: a step to the side before they touch. Who walks bends his way, who stands goes back to his place afterwards. */
   private makeWay() {
-    const P = this.c.g.player, p = this.position, v = P.velocity, dx = p.x - P.position.x, dz = p.z - P.position.z, d = Math.hypot(dx, dz), sp = Math.hypot(v.x, v.z); if (d > 5 || d < 0.3 || sp < 0.8 || P.state !== 'foot' || !this.ambient || this.rooted || this.err?.go || Math.abs(P.position.y - p.y) > 1.2) return;
+    const P = this.c.g.player, p = this.position, v = P.velocity, dx = p.x - P.position.x, dz = p.z - P.position.z, d = Math.hypot(dx, dz), sp = Math.hypot(v.x, v.z); if (d > 5 || d < 0.3 || sp < 0.8 || P.state !== 'foot' || !this.ambient || this.hostile || this.rooted || this.err?.go || Math.abs(P.position.y - p.y) > 1.2) return;
     const fx = v.x / sp, fz = v.z / sp, l = dx * fz - dz * fx, walks = this.ts > 0.2; if (dx * fx + dz * fz < 0 || Math.abs(l) > 0.62 || d > (walks ? 1.4 : 0.8) + 0.5 * sp) return;
     const s = Math.abs(l) > 0.12 ? Math.sign(l) : this.side; for (const k of [s, -s]) { const w = 0.85 - k * l, x = p.x + fz * k * w, z = p.z - fx * k * w; if (!this.c.free(p, x, z) || this.ray(Math.atan2(x - p.x, z - p.z), w + 0.3)) continue; this.side = k; if (walks) { const n = Math.hypot(this.tx - p.x, this.tz - p.z) || 1; this.tx = x + ((this.tx - p.x) / n) * 0.9; this.tz = z + ((this.tz - p.z) / n) * 0.9; this.ts = Math.max(this.ts, 1.35); } else { this.heed(P.position, 1.6); this.aside2(x, z, 1.7, this.stays ? 1.6 : 0.5, null); } return; }
   }

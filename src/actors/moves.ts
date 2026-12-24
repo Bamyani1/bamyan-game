@@ -65,10 +65,15 @@ export class Lift {
 }
 /** A palm against the side of a thing, a little under it. */
 function hold(r: Rig, i: number, p: THREE.Vector3, half: number, mid: number, w: number) { const o = r.palms[i], s = i ? -1 : 1; o.p.set(p.x + s * half, p.y + mid, p.z - 0.02); o.f.set(-s * 0.25, -0.35, 1).normalize(); o.n.set(-s, 0.25, 0.1).normalize(); o.dir = 1; o.grip = 0.2; o.w = w; }
-/** The hands stay with a thing that is set down, for as long as it is in reach. */
+/** The hands stay with a thing that is set down until it lies still, and he goes down with it. */
 export class Release {
-  private t = 0; private from = 1; constructor(private o: THREE.Object3D, private half: number) {}
-  before(r: Rig, root: THREE.Object3D, dt: number) { this.t += dt; root.updateMatrixWorld(); root.worldToLocal(this.o.getWorldPosition(_a)); if (this.t <= dt && _a.distanceTo(r.local('L_Hand', _b).add(r.local('R_Hand', _c)).multiplyScalar(0.5)) > 0.45) return false; /* it is somewhere else at once */ const far = Math.hypot(_a.x, _a.y - 1.25, _a.z); if (far > 1.25 || !this.o.parent) this.from = Math.max(0, this.from - dt * 7); const w = this.from * (1 - part(this.t, 0.22, 0.5)); r.bend = Math.max(r.bend, 0.5 * w * clamp((1 - _a.y) / 0.9)); if (_a.z < 0.1) this.from = 0; for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.1, w); return this.t < 0.5 && this.from > 0; }
+  private t = 0; private from = 1; private rest = 0; private last = V(); constructor(private o: THREE.Object3D, private half: number) {}
+  before(r: Rig, root: THREE.Object3D, dt: number) {
+    this.t += dt; root.updateMatrixWorld(); this.o.getWorldPosition(_a); const still = this.t > dt && _a.distanceTo(this.last) < 0.06 * dt; this.last.copy(_a); this.rest = still ? this.rest + dt : 0; root.worldToLocal(_a);
+    if (this.t <= dt && _a.distanceTo(r.local('L_Hand', _b).add(r.local('R_Hand', _c)).multiplyScalar(0.5)) > 0.45) return false; /* it is somewhere else at once */
+    const low = clamp((1 - _a.y) / 0.9), far = Math.hypot(_a.x, _a.y - 1.25 + 0.55 * low, _a.z); if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.3) this.from = Math.max(0, this.from - dt / 0.3);
+    const w = ease(this.from) * ease(this.t / 0.16); r.crouch = Math.max(r.crouch, w * low); r.bend = Math.max(r.bend, 0.55 * w * low); for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.1, w); return this.from > 0;
+  }
 }
 /** What a door tells about the leaf in front of somebody: where a hand belongs, the way it is pushed and how far it stands open. */
 export interface Leaf { hx: number; hy: number; hz: number; nx: number; nz: number; k: number }
@@ -76,9 +81,9 @@ export interface Leaf { hx: number; hy: number; hz: number; nx: number; nz: numb
 export class Push {
   private w = 0; private side = 0; private g = V();
   pose(r: Rig, root: THREE.Object3D, d: Leaf | null, vx: number, vz: number, dt: number) {
-    let on = false; const p = this.g; if (d) { root.updateMatrixWorld(); root.worldToLocal(_a.set(d.hx, d.hy, d.hz)); const far = Math.hypot(_a.x, _a.z); on = d.k < 0.985 && _a.z > 0.1 && far < 1 && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3); if (on && this.w <= 0) { this.side = _a.x > 0 ? 0 : 1; if (r.palms[this.side].w > 0.05) on = false; else r.palm(this.side, p); } }
-    if (!on && this.w <= 0) return; this.w = clamp(this.w + (on ? dt / 0.2 : -dt / 0.28)); const o = r.palms[this.side], s = this.side ? -1 : 1;
-    if (on) { const n = _b.set(d!.nx, 0, d!.nz).applyQuaternion(_q.copy(root.quaternion).invert()); _a.addScaledVector(n, -0.035); p.lerp(_a, 1 - Math.exp(-22 * dt)); o.n.copy(n); o.f.set(-s * 0.15, 0.9, 0.35).normalize(); } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
+    let on = false; const p = this.g, v = Math.hypot(vx, vz); /* a runner has less time: the arm shoots out */ if (d) { root.updateMatrixWorld(); root.worldToLocal(_a.set(d.hx, d.hy, d.hz)); const far = Math.hypot(_a.x, _a.z); on = d.k < 0.985 && _a.z > 0.1 && far < 1 + 0.1 * v && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3); if (on && this.w <= 0) { this.side = _a.x > 0 ? 0 : 1; if (r.palms[this.side].w > 0.05) on = false; else r.palm(this.side, p); } }
+    if (!on && this.w <= 0) return; this.w = clamp(this.w + (on ? dt / Math.max(0.09, 0.22 - 0.03 * v) : -dt / 0.28)); const o = r.palms[this.side], s = this.side ? -1 : 1;
+    if (on) { const n = _b.set(d!.nx, 0, d!.nz).applyQuaternion(_q.copy(root.quaternion).invert()); _a.addScaledVector(n, -0.035); p.lerp(_a, 1 - Math.exp(-(22 + 6 * v) * dt)); o.n.copy(n); o.f.set(-s * 0.15, 0.9, 0.35).normalize(); } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
     o.p.copy(p); o.dir = 1; o.grip = 0.08; o.w = ease(this.w); if (on) r.bend = Math.max(r.bend, 0.1 * o.w);
   }
 }
