@@ -1,6 +1,7 @@
 /** The five lakes: white travertine shows through at the shore, then turquoise, then a deep blue. In deep winter they freeze. */
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
+import { G, groups } from '../../core/physics';
 import type { AmirJson } from './data';
 const NOISE = `float gh(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float gn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y); }`;
 export const ice = { value: 0 };
@@ -52,7 +53,7 @@ export function shores(g: Game, J: AmirJson, tag: string) {
     const s = L.shore, n = s.length / 2;
     for (let i = 0; i < n; i++) {
       const ax = s[i * 2], az = s[i * 2 + 1], j = (i + 1) % n, dx = s[j * 2] - ax, dz = s[j * 2 + 1] - az, l = Math.hypot(dx, dz), m = Math.ceil(l / 24), yaw = Math.atan2(-dz, dx); if (l < 0.05) continue;
-      for (let k = 0; k < m; k++) { const x = ax + (dx * (k + 0.5)) / m, z = az + (dz * (k + 0.5)) / m; g.physics.stream(x, z, l / m / 2, () => g.physics.boxDesc(x, L.y + 1.5, z, l / m / 2 + 0.2, 4, 0.25, yaw), tag); }
+      for (let k = 0; k < m; k++) { const x = ax + (dx * (k + 0.5)) / m, z = az + (dz * (k + 0.5)) / m; g.physics.stream(x, z, l / m / 2, () => g.physics.boxDesc(x, L.y + 1.5, z, l / m / 2 + 0.2, 4, 0.25, yaw).setCollisionGroups(groups(G.PROP, 0xffff)) /* holds people and cars, but not the view: from a boat it looks right through */, tag); }
     }
   }
 }
