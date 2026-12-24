@@ -19,6 +19,8 @@ export class Field {
     if (shadow) { const V = this.g.engine.view, c = (K.cast = make()); c.castShadow = true; (c as unknown as { intersectsFrustum(f: THREE.Frustum): boolean }).intersectsFrustum = (f) => { const i = V.pass(f); c.count = i < 0 ? 0 : i === 0 ? K.close : i === 2 && !this.map2 ? 0 : K.m; return c.count > 0; }; }
     return this.kinds.push(K) - 1;
   }
+  /** Kind b is the plain shape of kind a. It also throws the shadow of a: nobody can tell, and it has a fraction of the triangles. */
+  pair(a: number, b: number) { const A = this.kinds[a], g = this.kinds[b].mesh.geometry; A.low = b; if (A.cast) A.cast.geometry = g; }
   clear() { this.cells.length = this.dist.length = 0; this.fresh = this.dark = true; }
   /** The season has changed what stands: fill all lists again. */
   touch() { this.fresh = this.dark = true; }
@@ -27,10 +29,10 @@ export class Field {
   private shape(c: Cell, i: number, d: number, thin: number) { const t = c.k[i], { low, share } = this.kinds[t]; if (share < 1 && (i * 0.754878) % 1 >= share) return -1; if (low < 0) return t; if (this.L.keep < 1 && (i * 0.618034) % 1 >= this.L.keep) return -1; if (d <= (9 + ((i * 37) % 16) * 0.45) * this.L.near) return t; return (i * 7) % 4 >= thin ? -1 : low; }
   private static thin(d: number) { return d > 34 ? 2 : d > 25 ? 3 : 4; }
   private static send(a: THREE.InstancedBufferAttribute, n: number) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
-  /** The list for the shadows, after the cells have changed. */
+  /** The list for the shadows, after the cells have changed. Low plants throw none beyond about 25 m: it would be smaller than a pixel of the shadow map. */
   private shade() {
     const K = this.kinds; for (const k of K) k.m = 0;
-    this.cells.forEach((c, j) => { const d = this.dist[j], thin = Field.thin(d), m = c.m; for (let i = 0; i < c.k.length; i++) { if (!K[c.k[i]].cast) continue; const t = this.shape(c, i, d, thin); if (t < 0) continue; const k = K[t]; if (!k.cast || k.m >= k.cast.instanceMatrix.count) continue; const A = k.cast.instanceMatrix.array; for (let e = 0, f = i * 16, h = k.m * 16; e < 16; e++) A[h++] = m[f++]; k.m++; } });
+    this.cells.forEach((c, j) => { const d = this.dist[j], thin = Field.thin(d), m = c.m; for (let i = 0; i < c.k.length; i++) { if (!K[c.k[i]].cast) continue; const t = this.shape(c, i, d, thin); if (t < 0) continue; const k = K[t]; if (k.size < 0.8 && d > 20 + ((i * 37) % 16) * 0.6) continue; if (!k.cast || k.m >= k.cast.instanceMatrix.count) continue; const A = k.cast.instanceMatrix.array; for (let e = 0, f = i * 16, h = k.m * 16; e < 16; e++) A[h++] = m[f++]; k.m++; } });
     for (const k of K) if (k.cast) k.cast.visible = k.m > 0;
   }
   /** Every frame: fills the lists again if the view has changed enough to need it. The lists for the shadows follow one frame later, so that one frame does not carry both. */
