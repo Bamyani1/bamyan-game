@@ -6,12 +6,13 @@ const COST: Record<string, number> = { primary: 1, secondary: 1, tertiary: 1.1, 
 export const LIMIT: Record<string, number> = { primary: 13, secondary: 12.5, tertiary: 10.5, unclassified: 9.5, residential: 6.5, service: 5.5, track: 5 };
 export interface Edge { i: number; fwd: boolean }
 export class Roads {
-  /** edge index lists per node */ adj: number[][]; len: number[]; /** edges traffic may use */ live: boolean[]; drivable: boolean[];
+  /** edge index lists per node */ adj: number[][]; len: number[]; /** edges traffic may use */ live: boolean[]; drivable: boolean[]; /** runs past the end of the map, where the player cannot follow */ private past: boolean[];
   samples: { x: number; z: number; i: number; k: number }[] = []; private bridgeRoad: { b: Game['world']['j']['bridges'][number]; pts: number[] }[] = [];
   /** Tiny roundabouts: one car crosses at a time, or they lock each other in. */ rings: { x: number; z: number; r: number; who: object | null; /** the one crossing has reached the ring */ in: boolean; t: number }[] = [];
   private bcells = new Map<number, number[]>();
   constructor(private g: Game) {
     const { roads, nodes, bridges } = g.world, land = new Set(g.world.valley?.tiles.map(([i, k]) => tileKey(i, k))); this.adj = nodes.map(() => []); this.len = roads.map((r) => { let l = 0; for (let k = 3; k < r.p.length; k += 3) l += Math.hypot(r.p[k] - r.p[k - 3], r.p[k + 2] - r.p[k - 1]); return l; });
+    const end = g.world.end; this.past = roads.map((r) => { if (end) for (let k = 0; k < r.p.length; k += 3) if (end.room(r.p[k], r.p[k + 2]) < 0) return true; return false; });
     this.drivable = roads.map((r) => r.cls in COST && r.w >= 3); roads.forEach((r, i) => { if (this.drivable[i]) { this.adj[r.a].push(i); if (r.b !== r.a) this.adj[r.b].push(i); } });
     { const used = new Set<number>(); const loop = (n: number, goal: number, len: number, way: number[]): number[] | null => { if (n === goal) return way; if (way.length > 9) return null; for (const i of this.adj[n]) { const r = roads[i]; if (!r.oneway || r.a !== n || way.includes(i) || len + this.len[i] > 75) continue; const q = loop(r.b, goal, len + this.len[i], [...way, i]); if (q) return q; } return null; };
       roads.forEach((r, i) => { if (!r.oneway || used.has(i) || !this.drivable[i]) return; const w = loop(r.b, r.a, this.len[i], [i]); if (!w) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const j of w) { used.add(j); const p = roads[j].p; for (let k = 0; k < p.length; k += 3) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 2]); z1 = Math.max(z1, p[k + 2]); } } const s = Math.max(x1 - x0, z1 - z0) / 2; if (s < 12) this.rings.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: s, who: null, in: false, t: 0 }); }); }
@@ -46,7 +47,7 @@ export class Roads {
     const W = this.g.world, R = W.roads; const near = (x: number, z: number) => { for (const m of [40, 160, 600]) { const n = W.nearestRoad(x, z, m, 3); if (n) return n; } return null; }; const s = near(ax, az), t = near(bx, bz); if (!s || !t) return [[ax, az], [bx, bz]];
     const sk = s.k / 3, tk = t.k / 3; const seg = (r: Road, a: number, b: number) => { const o: P2[] = []; if (a <= b) for (let k = a; k <= b; k++) o.push([r.p[k * 3], r.p[k * 3 + 2]]); else for (let k = a; k >= b; k--) o.push([r.p[k * 3], r.p[k * 3 + 2]]); return o; };
     if (s.index === t.index) return seg(s.road, sk, tk);
-    const N = this.adj.length, dist = new Float64Array(N).fill(1e12), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N); const c = (i: number, fwd: boolean) => (COST[R[i].cls] ?? 4) * (R[i].oneway && !fwd ? 3 : 1); const sf = sk / Math.max(1, s.road.p.length / 3 - 1), tf = tk / Math.max(1, t.road.p.length / 3 - 1);
+    const N = this.adj.length, dist = new Float64Array(N).fill(1e12), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N); const c = (i: number, fwd: boolean) => (COST[R[i].cls] ?? 4) * (R[i].oneway && !fwd ? 3 : 1) * (this.past[i] ? 30 : 1); const sf = sk / Math.max(1, s.road.p.length / 3 - 1), tf = tk / Math.max(1, t.road.p.length / 3 - 1);
     dist[s.road.b] = this.len[s.index] * (1 - sf) * c(s.index, true); const da = this.len[s.index] * sf * c(s.index, false); if (da < dist[s.road.a]) dist[s.road.a] = da;
     const ea = this.len[t.index] * tf * c(t.index, true), eb = this.len[t.index] * (1 - tf) * c(t.index, false); let best = 1e12, end = -1; const heap: [number, number][] = [[dist[s.road.a], s.road.a], [dist[s.road.b], s.road.b]];
     const push = (d: number, n: number) => { let i = heap.push([d, n]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
