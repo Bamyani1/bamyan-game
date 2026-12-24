@@ -5,9 +5,15 @@ const LAYERS: [string, number, number][] = [['dry_dirt', 3.2, 0xa98a64], ['grave
 /** What grows on one plot. The map gives 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard; the finer kinds are picked per plot. */
 export const KIND = { potato: 1, wheat: 2, clover: 3, ploughed: 4, orchard: 5, alfalfa: 6, vegetables: 7, stubble: 8, sunflower: 9, beds: 10 } as const;
 /** Fields cut into plots: kind, row direction (half circle in 255 steps) and a steady random number for each 2 m cell. */
+/** rnd: a steady random number of the plot; wood: how thick the trees stand (both 0 to 255). */
+export interface Plot { kind: number; dir: number; rnd: number; wood: number }
 export const plots = { n: 0, half: 0, kind: new Uint8Array(0), dir: new Uint8Array(0), rnd: new Uint8Array(0), /** how thick the trees stand, one byte for each 4 m */ trees: new Uint8Array(1024 * 1024),
-  wood(x: number, z: number) { const i = Math.floor((x + this.half) / 4), k = Math.floor((z + this.half) / 4); return i < 0 || k < 0 || i > 1023 || k > 1023 ? 0 : this.trees[k * 1024 + i] / 255; },
-  at(x: number, z: number) { const n = this.n, i = Math.min(n - 1, Math.max(0, Math.round((x + this.half) / 2))), k = Math.min(n - 1, Math.max(0, Math.round((z + this.half) / 2))); return k * n + i; } };
+  /** what lies outside the town, from the loaded valley tiles */ beyond: null as ((x: number, z: number, p: Plot) => boolean) | null, here: { kind: 0, dir: 0, rnd: 0, wood: 0 } as Plot,
+  /** The plot at a spot. The answer is used again by the next call. */
+  at(x: number, z: number) {
+    const p = this.here, H = this.half; if (x > H || x < -H || z > H || z < -H) { if (!this.beyond?.(x, z, p)) p.kind = p.dir = p.rnd = p.wood = 0; return p; }
+    const n = this.n, i = Math.min(n - 1, Math.max(0, Math.round((x + H) / 2))), k = Math.min(n - 1, Math.max(0, Math.round((z + H) / 2))), o = k * n + i; p.kind = this.kind[o]; p.dir = this.dir[o]; p.rnd = this.rnd[o]; p.wood = this.trees[Math.min(1023, Math.floor((z + H) / 4)) * 1024 + Math.min(1023, Math.floor((x + H) / 4))]; return p;
+  } };
 function findPlots(w: Game['world']) {
   const n = w.splatA.width, A = w.splatA.data, B = w.splatB.data, N = n * n, id = new Uint16Array(N), q = new Int32Array(N); let ids = 0, tail = 0; const kind = [0], dir = [0], rnd = [0]; const hash = (a: number) => { const s = Math.sin(a * 12.9898 + 4.1) * 43758.5453; return s - Math.floor(s); };
   for (let s = 0; s < N; s++) { if (id[s] || A[s * 4] < 90 || B[s * 4 + 1] < 45 || ids > 65000) continue; const c = B[s * 4], me = ++ids, from = tail; let head = tail; id[s] = me; q[tail++] = s; let X = 0, Z = 0, XX = 0, XZ = 0, ZZ = 0, town = 0;
@@ -57,7 +63,7 @@ const S = 1024, CH = 256, SEG = [128, 64, 32, 16];
 export type GroundMaps = Record<'tN' | 'tA' | 'tP' | 'tG' | 'tE' | 'tM', THREE.Texture>;
 export class Terrain {
   group = new THREE.Group(); mat!: THREE.MeshStandardMaterial; private shared!: Record<string, THREE.IUniform>; private geos = new Map<string, THREE.BufferGeometry>(); private chunks: { m: THREE.Mesh; i: number; k: number; lod: number; steep: boolean }[] = []; /** four far chunks drawn as one */ private blocks: { m: THREE.Mesh; i: number; k: number; lod: number; of: number[] }[] = []; private t = 0;
-  /** squares of ground outside the town, see world/valley */ private tiles = new Set<number>(); gullies: Gullies;
+  /** squares of ground outside the town, see world/valley */ /** the material of the mountains */ far!: THREE.Material; private tiles = new Set<number>(); gullies: Gullies;
   constructor(private g: Game) { this.gullies = new Gullies(g.engine.renderer); for (const [i, k] of g.world.valley?.tiles ?? []) this.tiles.add(tileKey(i, k)); }
   private open(i: number, k: number) { return inCore(i, k) || this.tiles.has(tileKey(i, k)); }
   async init() {
@@ -191,6 +197,6 @@ export class Terrain {
     const fg = { value: this.gullies.run({ normals: nt, size: 2 * F.half, cell: 300, layers: 4, blur: 0, out: this.gullies.picture() }) }; /* once: every quality level compiles its own shader */ const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { tFN: { value: nt }, tFC: { value: ct }, tFG: fg }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform sampler2D tFN,tFC,tFG; float h3(vec2 p){p=fract(p*vec2(.3183099,.3678794));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h3(i),h3(i+vec2(1,0)),f.x),mix(h3(i+vec2(0,1)),h3(i+1.),f.x),f.y);} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;}`)
         .replace('#include <map_fragment>', `vec2 fu=(vWp.xz+${F.half.toFixed(1)})/${(2 * F.half).toFixed(1)}; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012), b0=fb(vWp.xz*.045+vWp.y*.03); vec3 fcx=texture2D(tFC,fu).rgb*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.))-a0,fb(vWp.xz*.011+vec2(0.,.4))-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85); } vec3 raw=texture2D(tFC,fu).rgb; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn);`).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);'); };
-    const me = new THREE.Mesh(g, m); me.name = 'far'; me.frustumCulled = false; this.g.engine.view.divide(me); return me;
+    this.far = m; const me = new THREE.Mesh(g, m); me.name = 'far'; me.frustumCulled = false; this.g.engine.view.divide(me); return me;
   }
 }
