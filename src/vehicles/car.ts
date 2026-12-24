@@ -105,6 +105,7 @@ export class Car implements Vehicle {
       B.setAngvel({ x: w.x + this.fwd.x * e + L.x * p + U.x * y, y: w.y + this.fwd.y * e + L.y * p + U.y * y, z: w.z + this.fwd.z * e + L.z * p + U.z * y }, true); }
     this.skid += ((g > 0 ? T.skid : 0) - this.skid) * Math.min(1, dt * 14); if (this.skid < 0.01) this.skid = 0; if (g > 0.5) this.maxRoll = Math.max(this.maxRoll, Math.abs(Math.asin(clamp(this.left.y, -1, 1))));
     this.engine(dt); this.bikeLean(dt); this.brakeOn = brake > 0.1 && this.driver ? 1 : C.hand ? 1 : 0;
+    const E = this.x.g.world.end; if (E && this.driver === 'player') { const l = B.linvel(); a.set(l.x, 0, l.z); if (E.hold(this.x.g, t.x, t.z, a, 4)) { B.setLinvel({ x: a.x, y: l.y, z: a.z }, true); this.brakeOn = 1; } }
     if (this.driver !== 'ai' && sp > 0.15) this.verge();
     // rest
     if (idle && !C.hand && sp < 0.12 && Math.abs(av.x) + Math.abs(av.y) + Math.abs(av.z) < 0.12 && g >= 0.5) { if (++this.still > 24) { this.rest = true; B.setGravityScale(0, true); B.setLinvel(ZERO, true); B.setAngvel(ZERO, true); this.speed = 0; this.skid = 0; } } else this.still = 0;
