@@ -544,3 +544,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - بند هیبت : "Band-e Haibat" : lake name, no written Dari source found
 - بند قنبر : "Band-e Qanbar" : lake name, no written Dari source found
 - بند غلامان : "Band-e Ghulaman" : lake name
+
+### Work in the valleys and at the lakes
+
+- موتر دره : "Valley vehicle" : journal, name of the job "Drive the valley minivan"
+- بامیان, قریه ملایان, قریه فاطمستی, قریه سوماره, قریه دهن آهنگران, قریه توپچی, قریه جرستوقی, شهر ضحاک : stops of the valley minivan, spelled as in the table of the valleys

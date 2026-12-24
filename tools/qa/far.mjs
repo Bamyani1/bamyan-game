@@ -1,0 +1,56 @@
+// Plays the work in the valleys and at the lakes with real key presses: node tools/qa/far.mjs <job> [--out dir]   Needs a server (URL_BASE, default http://localhost:5199).
+// BLIND=1 works without a graphics chip; SHOTS=1 then still takes pictures. Long ways are shortened: the bot is put down a few hundred metres before each goal and goes the rest itself.
+import { mkdirSync } from 'fs';
+import { launch } from './browser.mjs';
+const job = process.argv[2] ?? 'line', at = process.argv.indexOf('--out'), out = at > 0 ? process.argv[at + 1] : process.env.TMPDIR ?? '.', t0 = Date.now(); mkdirSync(out, { recursive: true });
+let bad = 0; const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a), ok = (n, v, d = '') => { if (!v) bad++; log(v ? 'PASS' : 'FAIL', n, d); };
+const b = await launch(), p = await b.newPage({ viewport: { width: 1200, height: 750 } }), errs = new Set();
+p.on('pageerror', (e) => errs.add('PAGEERROR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' || /^(activity|valley tile)/.test(m.text())) errs.add(m.text().slice(0, 300)); }); await p.routeWebSocket(/.*/, () => {});
+const nap = (s) => p.waitForTimeout(s * 1000), press = (k) => p.keyboard.press(k, { delay: 70 });
+/** f gets the job, the game and an argument. */
+const act = (f, a) => p.evaluate(`(${f})(__game.missions.life.acts.find((q) => q.info.id === ${JSON.stringify(job)}), __game, ${JSON.stringify(a ?? null)})`);
+const until = async (n, f, s = 20, a) => { const end = Date.now() + s * 1000; while (Date.now() < end) { const v = await act(f, a).catch(() => null); if (v) return v; await nap(0.1); } ok(n, false, `not within ${s} s; ${await act('(c, g) => JSON.stringify({ mode: c.mode, p: g.player.position, said: document.querySelector(".b-act")?.innerText })')}`); return null; };
+const shot = async (n) => { if (process.env.BLIND) { if (!process.env.SHOTS) return; await p.evaluate(() => window.__look()); } await p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 }).then(() => log('shot', n), (e) => log('no picture', n, e.message.slice(0, 80))); };
+const money = () => p.evaluate(() => __game.missions.money), said = () => p.evaluate(() => document.querySelector('.b-act:not([hidden])')?.innerText.replace(/\n/g, ' / ') ?? '');
+/** Loads the game in free roam and stands the player at the job. */
+async function open(hour = 10) {
+  await p.addInitScript(() => localStorage.setItem('bamyan.save', JSON.stringify({ v: 1, done: ['chai'], money: 300, sherds: [], fares: 0 }))); await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&t=${hour}`); await p.waitForFunction('window.__ready', null, { timeout: 170000 }); if (process.env.BLIND) await p.evaluate(() => { __game.engine.gate.on = false; });
+  await p.evaluate(tools); await nap(1); await visit(); log('ready');
+}
+async function visit(off = 0.5) {
+  if (await act('(c) => c.spot.z > 12000')) { await p.evaluate(() => void __amir.trip.go(true)); await nap(0.5); await p.waitForFunction(() => !__amir.trip.busy, null, { timeout: 150000, polling: 200 }); }
+  const go = '(c, g, off) => { const s = c.spot; g.player.teleport(s.x - Math.sin(s.yaw) * off, s.z - Math.cos(s.yaw) * off, s.yaw); }'; await act(go, off); await until('the ground is there', '(c, g) => g.world.known(c.spot.x, c.spot.z)', 60); await until('the place is built', '(c) => c.root && c.people.every((q) => q.rig)', 60); await nap(1); await act(go, off); await nap(0.8);
+}
+/** In the page: walking and driving with keys only. */
+function tools() {
+  const g = window.__game, I = g.input, held = new Set(), hold = (...k) => { for (const q of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ShiftLeft']) { const on = k.includes(q); if (on !== held.has(q)) { I.sim(q, on); on ? held.add(q) : held.delete(q); } } }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const B = (window.__far = { hold, goal: null, run: null });
+  /** Walks to x, z; steps aside when something is in the way. */
+  B.walk = (x, z, stop = 1, run = false) => new Promise((done) => { let best = 1e9, t = g.time, side = 1, till = 0; const t0 = g.time, step = () => { const P = g.player.position, d = Math.hypot(x - P.x, z - P.z); if (d < stop || g.time - t0 > 60) { hold(); done(d < stop); return; } if (d < best - 0.15) { best = d; t = g.time; } else if (g.time - t > 0.8 && g.time > till) { side = -side; till = g.time + 1.1; t = g.time + 1; best = 1e9; } g.player.camera.yaw = Math.atan2(x - P.x, z - P.z) + (g.time < till ? side * 1.2 : 0); hold('KeyW', run && d > 4 ? 'ShiftLeft' : ''); setTimeout(step, 30); }; step(); });
+  B.car = (x, z, yaw) => g.player.vehicle.place(x, z, yaw);
+  /** Follows the road to x, z and stops there. */
+  B.drive = (x, z, stop = 10, max = 14) => new Promise((done) => {
+    const v = g.player.vehicle, V = v.position.constructor, r = g.vehicles.route(v.position, new V(x, 0, z)), t0 = g.time; const step = () => {
+      const p = v.position, d = Math.hypot(x - p.x, z - p.z), s = v.speed; if ((d < stop && Math.abs(s) < 0.5) || g.time - t0 > 150) { hold(); done(d < stop); return; }
+      let bi = 0, bd = 1e9; r.forEach(([a, c], i) => { const q = Math.hypot(a - p.x, c - p.z); if (q < bd) { bd = q; bi = i; } }); let k = bi; while (k < r.length - 1 && Math.hypot(r[k][0] - p.x, r[k][1] - p.z) < 6 + Math.abs(s) * 0.7) k++; const [a, c] = d < 14 ? [x, z] : r[k], e = wrap(Math.atan2(a - p.x, c - p.z) - v.yaw), want = d < stop ? 0 : Math.min(max * (1.1 - Math.min(0.8, Math.abs(e))), Math.sqrt(2 * 2.5 * Math.max(0.5, d - stop + 2)));
+      hold(s < want ? 'KeyW' : s > want + 1.2 || want === 0 ? 'KeyS' : '', Math.random() < Math.min(1, Math.abs(e) * 2.4) ? (e > 0 ? 'KeyA' : 'KeyD') : ''); setTimeout(step, 30);
+    }; step();
+  });
+}
+const JOBS = {
+  async line() {
+    const m0 = await money(); await press('KeyE'); await until('it starts', '(c) => c.on && c.mode === "pick"', 5); await shot('line-pick'); await nap(0.6); await press('KeyS'); await press('KeyW'); await press('KeyE'); await until('they come', '(c) => c.mode === "board"', 5);
+    await act('(c) => { const v = c.van.position; return __far.walk(v.x, v.z, 1.6); }'); await press('KeyF'); await until('at the wheel', '(c, g) => g.player.vehicle === c.van', 10); await until('all aboard', '(c) => c.mode === "drive"', 60); ok('four passengers sit', (await act('(c) => c.inside.length')) === 4); await shot('line-aboard');
+    ok('it drives out of its place', await act('async (c) => { const v = c.van.position.clone(), q = c.spotOf(1), r = __game.vehicles.route(v, q), e = r.find(([x, z]) => Math.hypot(x - v.x, z - v.z) > 90) ?? r[r.length - 1]; return __far.drive(e[0], e[1], 14); }'));
+    for (let n = 0; n < 2; n++) {
+      await act('(c, g) => { const q = c.spotOf(c.next).clone(), r = g.vehicles.route(c.van.position, q); let k = r.length - 1; while (k > 1 && Math.hypot(r[k][0] - q.x, r[k][1] - q.z) < 160) k--; __far.car(r[k][0], r[k][1], Math.atan2(r[k + 1][0] - r[k][0], r[k + 1][1] - r[k][1])); }'); await until('the ground is there', '(c, g) => g.world.known(g.player.position.x, g.player.position.z)', 60); await nap(1.5);
+      const h = await act('(c) => c.next'); ok('drives to halt ' + h, await act('async (c) => { const q = c.spotOf(c.next).clone(); return __far.drive(q.x, q.z, 14); }'), await said()); await until('they get out at ' + h, `(c) => c.mode !== 'halt' && c.next !== ${h}`, 25); if (!n) await shot('line-halt');
+    }
+    await until('end of the line', '(c) => c.mode === "end"', 5); const pay = (await money()) - m0; ok('paid by the kilometre', pay > 60, `${pay} afghani, soft ${await act('(c) => c.soft.toFixed(0)')}`); await shot('line-end');
+    await nap(1); await press('KeyH'); await until('people for the way back', '(c) => c.mode === "drive" && c.back', 60); ok('three on the way back', (await act('(c) => c.inside.length')) === 3);
+    await act('(c, g) => { const q = c.spotOf(0).clone(), r = g.vehicles.route(c.van.position, q); let k = r.length - 1; while (k > 1 && Math.hypot(r[k][0] - q.x, r[k][1] - q.z) < 120) k--; __far.car(r[k][0], r[k][1], Math.atan2(r[k + 1][0] - r[k][0], r[k + 1][1] - r[k][1])); }'); await nap(2); ok('drives back to Bamyan', await act('async (c) => { const q = c.spotOf(0).clone(); return __far.drive(q.x, q.z, 18); }')); await until('the work ends', '(c) => !c.on', 25); ok('counted in the journal', (await act('(c) => c.L.log.line?.n')) === 1);
+    await p.evaluate(() => __game.vehicles.exit()); await nap(1); ok('free to walk', await p.evaluate(() => __game.player.state === 'foot')); await p.evaluate(() => __game.player.teleport(300, -240)); await nap(3); ok('nothing is left behind', await act('(c, g) => !c.root && !g.vehicles.get("line-van")'));
+  },
+};
+try { if (!JOBS[job]) throw new Error('unknown job ' + job); await open(); await JOBS[job](); } catch (e) { ok('ran to the end', false, e.message.slice(0, 400)); }
+finally { for (const e of [...errs].slice(0, 8)) { console.log(e); if (/PAGEERROR|^activity/.test(e)) bad++; } console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); } process.exit(bad ? 1 : 0);

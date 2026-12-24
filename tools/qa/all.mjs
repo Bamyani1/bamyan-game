@@ -1,5 +1,5 @@
 // Plays everything again with bots: npm run replay            all six missions, the failure cases, a fight, the controller
-//                                 npm run replay -- dust pad:car   only these
+//                                 npm run replay -- dust pad:car far:line   only these (far: work in the valleys and at the lakes)
 // Starts its own dev server and runs two games at a time (more makes the bots miss their time limits). Needs a graphics chip.
 // Pictures and logs: work/replay
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { createServer } from 'vite';
@@ -9,8 +9,8 @@ const pick = process.argv.slice(2), jobs = pick.length ? [...pick] : [...ALL], b
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const run = (job) => new Promise((done) => {
-  const pad = job.startsWith('pad:'), name = job.replace(':', '-'), log = path.join(OUT, name + '.txt'), t0 = Date.now();
-  const args = pad ? ['tools/qa/pad.mjs', job.slice(4)] : ['tools/qa/missions.mjs', job, '--size', '1200x750', '--out', path.join(OUT, name)];
+  const pad = job.startsWith('pad:'), far = job.startsWith('far:'), name = job.replace(':', '-'), log = path.join(OUT, name + '.txt'), t0 = Date.now();
+  const args = pad ? ['tools/qa/pad.mjs', job.slice(4)] : far ? ['tools/qa/far.mjs', job.slice(4), '--out', path.join(OUT, name)] : ['tools/qa/missions.mjs', job, '--size', '1200x750', '--out', path.join(OUT, name)];
   const c = spawn('node', args, { cwd: ROOT, env: { ...process.env, URL_BASE: url }, stdio: ['ignore', fs.openSync(log, 'w'), fs.openSync(log, 'a')] });
   c.on('exit', () => { const s = fs.readFileSync(log, 'utf8'), ok = /ALL PASS/.test(s); if (!ok) bad.push(job); console.log(ok ? 'PASS  ' : 'FAILED', job, Math.round((Date.now() - t0) / 1000) + ' s'); if (!ok) console.log(s.split('\n').filter((l) => /FAIL|Error|STOPPED/.test(l)).slice(0, 4).map((l) => '         ' + l.slice(0, 200)).join('\n')); done(); });
 });
