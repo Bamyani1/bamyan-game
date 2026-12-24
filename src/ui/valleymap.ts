@@ -1,6 +1,6 @@
 /** The valleys on the survey map: one picture of the whole land around the town, sharper ones of the loaded tiles, and houses, trees and height lines from the light layer. */
 import type { World } from '../world/world'; import { edgeOf, middleOf, TILE, tileAt, tileKey } from '../world/valley/format';
-import { PLACES, type Place } from './places';
+import { PLACES, type Place } from './places'; import { atLakes } from '../world/amir/data';
 /** What public/data/valley/map.webp shows (tools/geo/valley_map.py), in metres. */
 export const LAND = { x0: -10240, z0: -4096, x1: 16384, z1: 8192 };
 /** The same for public/data/amir/map.webp (tools/geo/amir_map.py). */
@@ -14,16 +14,16 @@ export class ValleyMap {
   constructor(private w: World) {}
   get on() { return !!this.w.light; }
   /** Fetches the picture of the land. It is wanted when the map is opened or the town is left. */
-  want() {
-    const n = this.w.atLakes ? 1 : 0; if (this.asked[n] || !this.on) return; this.asked[n] = true;
+  want(n = this.w.atLakes ? 1 : 0) {
+    if (this.asked[n] || !this.on) return; this.asked[n] = true;
     fetch(`${import.meta.env.BASE_URL}data/${n ? 'amir' : 'valley'}/map.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { this.pics[n] = b; this.ready?.(); }).catch((e: unknown) => { console.warn('picture of the valleys', e); });
   }
   /** Paints the ground of everything outside the town that lies in the given box (metres). */
   ground(x: CanvasRenderingContext2D, x0: number, z0: number, x1: number, z1: number) {
-    if (!this.on) return; const H = this.w.half; if (x0 > -H && x1 < H && z0 > -H && z1 < H) return; this.want();
-    const A = landOf(this.w), pic = this.pics[this.w.atLakes ? 1 : 0]; if (pic) x.drawImage(pic, A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0);
+    if (!this.on) return; const H = this.w.half; if (x0 > -H && x1 < H && z0 > -H && z1 < H) return; 
+    /* the guide book shows either place from anywhere */ const n = this.w.amir && atLakes((z0 + z1) / 2) ? 1 : 0; this.want(n); const A = n ? AMIR : LAND, pic = this.pics[n]; if (pic) x.drawImage(pic, A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0);
     for (let k = tileAt(z0); k <= tileAt(z1); k++) for (let i = tileAt(x0); i <= tileAt(x1); i++) { const p = this.w.beyond?.picture(i, k); if (p) x.drawImage(p, edgeOf(i), edgeOf(k), TILE, TILE); }
-    if (this.w.atLakes && this.w.amir) { if (!this.water) { this.water = new Path2D(); for (const l of this.w.amir.lakes) { for (let i = 0; i < l.p.length; i += 2) this.water[i ? 'lineTo' : 'moveTo'](l.p[i], l.p[i + 1]); this.water.closePath(); } } x.fillStyle = '#5f9fd4'; x.fill(this.water); x.strokeStyle = '#2f6397'; x.lineWidth = 3; x.stroke(this.water); }
+    if (n && this.w.amir) { if (!this.water) { this.water = new Path2D(); for (const l of this.w.amir.lakes) { for (let i = 0; i < l.p.length; i += 2) this.water[i ? 'lineTo' : 'moveTo'](l.p[i], l.p[i + 1]); this.water.closePath(); } } x.fillStyle = '#5f9fd4'; x.fill(this.water); x.strokeStyle = '#2f6397'; x.lineWidth = 3; x.stroke(this.water); }
   }
   /** Adds the houses and trees of one map cell (its west and north edge and its size). */
   fill(c: Shapes, x0: number, z0: number, size: number) {

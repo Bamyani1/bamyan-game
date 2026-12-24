@@ -1,5 +1,8 @@
+import type { World } from '../world/world'; import { atLakes } from '../world/amir/data';
 /** Places of Bamyan: names for the map and the corner sign, and the guide book. Positions from OpenStreetMap (ODbL); every guide text has its source. */
 export interface Place { id: string; en: string; fa: string; x: number; z: number; /** badge */ k: string; /** 3 landmark, 2 important, 1 shown when closer, 0 only close up */ imp: number; /** entered within this many metres */ r: number; /** guide text */ t?: string; src?: string[]; /** where to stand and what to look at for a picture */ v?: [number, number, number, number]; tip?: string }
+/** The two sources of what is told about the lakes: the national park, and the entry of the Encyclopaedia Iranica. */
+const AMIR = ['https://en.wikipedia.org/wiki/Band-e_Amir_National_Park', 'https://www.iranicaonline.org/?p=6662'];
 const W = 'https://en.wikipedia.org/wiki/', WV = 'https://en.wikivoyage.org/wiki/Bamiyan', UN = 'https://whc.unesco.org/en/list/208/', MS = 'https://journals.ub.uni-heidelberg.de/index.php/monsites/article/view/';
 export const GUIDE: Place[] = [
   { id: 'salsal', en: 'Salsal, the great niche', fa: 'صلصال', x: -1004, z: -718, k: 'niche', imp: 3, r: 120, t: 'This niche is 58 metres high. The standing Buddha carved in it measured 55 metres and was one of the tallest in the world until it was destroyed in 2001. Look for the holes in the back wall: wooden pegs once held the mud and straw plaster that shaped the folds of the robe.', src: [W + 'Buddhas_of_Bamiyan'], v: [-985, -600, -1004, -718], tip: 'Stand back on the open ground so the whole arch fits.' },
@@ -47,6 +50,15 @@ export const GUIDE: Place[] = [
   { id: 'qala', en: 'An old farm fort', fa: 'قلعه کهنه', x: -711, z: -153, k: 'fort', imp: 0, r: 45, t: 'Many farm families lived inside a qala, a square fort of mud about thirty steps or more on each side. Some had a tower at the corners. The walls kept out cold wind, wolves and thieves.', src: [MS + '22944/16705'] },
   { id: 'sayedabad', en: 'Sayedabad', fa: 'سیدآباد', x: 1088, z: 1071, k: 'house', imp: 2, r: 160, t: 'The houses are built from the earth they stand on. Walls rise in layers of wet mud, one layer a day, and flat roofs of mud lie on poplar poles. Roofs need new mud every year, in the dry months.', src: ['https://artsandculture.google.com/story/fAXBUyulvJH3Kw'] },
   { id: 'baba', en: 'View of the Koh-e Baba', fa: 'کوه بابا', x: 0, z: 120, k: 'view', imp: 0, r: 45, t: 'The long range in the south is the Koh-e Baba. Its highest top, Shah Fuladi, is a little over 5,000 metres. Snow stays in its gullies into summer and feeds the streams of the valley.', src: [W + 'Koh-i-Baba'], v: [0, 120, -300, 1400] },
+  { id: 'toamir', en: 'Road to Band-e Amir', fa: 'راه بند امیر', x: -1950, z: -634, k: 'bus', imp: 2, r: 60, t: 'The road west leads to the blue lakes of Band-e Amir, about 75 km away and almost 400 metres higher than the town. Go by car, or ask for a seat in a minivan. In winter the lakes freeze over.', src: [AMIR[0]] },
+  { id: 'park', en: 'Band-e Amir National Park', fa: 'پارک ملی بند امیر', x: 5960, z: 20090, k: 'ticket', imp: 1, r: 120, t: 'In May 2009 Band-e Amir became the first national park of Afghanistan. It covers about 600 square kilometres of high, dry mountains around the lakes. Rangers look after it, and more than 170 kinds of birds have been reported here.', src: [AMIR[0]] },
+  { id: 'haibat', en: 'Band-e Haibat', fa: 'بند هیبت', x: 838, z: 18738, k: 'lake', imp: 3, r: 150, t: 'The deepest of the lakes: a depth of about 150 metres has been reported. The village and the boats are on its shore. Seen from the cliffs, the deep blue ends in a thin turquoise rim where the water is shallow.', src: AMIR, v: [601, 18636, 760, 18900], tip: 'The view point on the cliff looks over the whole lake.' },
+  { id: 'haibatdam', en: 'The dam of Haibat', fa: 'بند هیبت', x: 480, z: 18930, k: 'water', imp: 2, r: 70, t: 'No people built this wall. The water carries dissolved minerals out of cracks in the rock. Where it begins to rush, small water plants help to turn them to stone, called travertine. Layer by layer the stone grew into a dam. Its waterfalls used to turn water mills.', src: AMIR, v: [400, 18990, 478, 18940], tip: 'Stand below the wall, where the water comes down.' },
+  { id: 'zulfiqar', en: 'Band-e Zulfiqar', fa: 'بند ذوالفقار', x: 1940, z: 17112, k: 'lake', imp: 3, r: 150, t: 'The uppermost lake and by far the largest, almost five square kilometres of water and 28 metres deep. It is long and winding and follows the bends of the valley. From here the water runs from lake to lake over one stone dam after the other.', src: AMIR },
+  { id: 'panir', en: 'Band-e Panir', fa: 'بند پنیر', x: 1960, z: 17630, k: 'lake', imp: 2, r: 110, t: 'Panir means cheese. It is a small lake between Pudina and the great lake Haibat. Each lake has a name out of an old story about how the dams were made.', src: AMIR },
+  { id: 'pudina', en: 'Band-e Pudina', fa: 'بند پودینه', x: 2120, z: 17375, k: 'lake', imp: 2, r: 90, t: 'Pudina is wild mint. The water comes down from Zulfiqar, rests in this lake, the smallest of all, and falls over a low stone dam towards Panir.', src: AMIR },
+  { id: 'ghulaman', en: 'Band-e Ghulaman', fa: 'بند غلامان', x: -742, z: 19188, k: 'lake', imp: 2, r: 150, t: 'The lowest lake, wide and quiet, with bare pale mountains around it. The water that leaves it becomes the Balkh River and flows north to the plains of Balkh.', src: AMIR },
+  { id: 'qanbar', en: 'Band-e Qanbar', fa: 'بند قنبر', x: -313, z: 18818, k: 'lake', imp: 1, r: 130, t: 'The open map shows no lake here today, only wet ground. Older descriptions already call one of the basins a dry lake bed.', src: AMIR },
 ];
 /** Names that are only written on the map. */
 const PLAIN: [string, string, number, number, string, number, number][] = [
@@ -64,6 +76,8 @@ export const STREETS: Record<string, [string, string]> = { 'خیابان باز�
 /** Places in the valleys around the town (valleymap.ts), known once the world is loaded. */
 export const FAR: Place[] = [];
 /** Every place the map knows. */ export const everywhere = () => [...PLACES, ...FAR];
+/** Where the way to a place begins: a place at the lakes, seen from Bamyan, or the other way round, is reached by the road trip. */
+export function wayTo(p: Place, w: World): Place { return w.amir && atLakes(p.z) !== w.atLakes ? GUIDE.find((q) => q.id === (w.atLakes ? 'park' : 'toamir')) ?? p : p; }
 export interface Here { name: string; fa: string; sub: string; place: Place | null }
 /** Where the player is: a place, else the street, and the quarter. */
 export function here(x: number, z: number, street: (x: number, z: number) => string): Here {

@@ -92,6 +92,7 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
     case 'fruit': O(-2, 1.4, 3.6); O(3, 2.4, 2.8); L(-2, -2, -0.6, -5); break;
     case 'glass': case 'tea': F(-3.4, -5, 3.4, -5, 2.4, 5, -2.4, 5); if (kind === 'tea') { L(4.6, -3, 6, -3, 5.4, 2, 3.8, 2); } break;
     case 'water': F(-1.2, -6, 1.2, -6, 1.2, -3.6, 2.8, -2, 2.8, 6, -2.8, 6, -2.8, -2, -1.2, -3.6); break;
+    case 'lake': for (const y of [-3.4, 0.2, 3.8]) { x.beginPath(); x.moveTo(-5.6, y); x.quadraticCurveTo(-2.8, y - 2.8, 0, y); x.quadraticCurveTo(2.8, y + 2.8, 5.6, y); x.stroke(); } break;
     case 'ball': O(0, 0, 5.4); x.fillStyle = B; F(0, -2.2, 2.1, -0.7, 1.3, 1.8, -1.3, 1.8, -2.1, -0.7); blue(); L(0, -2.2, 0, -5); L(2.1, -0.7, 4.8, -1.6); L(1.3, 1.8, 3, 4.2); L(-1.3, 1.8, -3, 4.2); L(-2.1, -0.7, -4.8, -1.6); break;
     case 'oven': x.beginPath(); x.arc(0, 1, 5.6, Math.PI, 0); x.lineTo(5.6, 5); x.lineTo(-5.6, 5); x.fill(); x.fillStyle = B; x.beginPath(); x.arc(0, 3, 2.6, Math.PI, 0); x.lineTo(2.6, 5); x.lineTo(-2.6, 5); x.fill(); break;
     case 'hoe': L(-4.5, 5.5, 3, -4); L(3, -4, 5.6, -1); L(3, -4, 0.6, -5.4); break;
@@ -140,5 +141,5 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
   } x.restore();
 }
 /** Badge colour by what a place is. */
-export const TINT = (k: string) => (['niche', 'cave', 'cliff', 'fort', 'museum', 'ticket', 'shrine', 'camera'].includes(k) ? '#8a3f22' : ['view', 'valley', 'water', 'hoe', 'tree'].includes(k) ? '#3f6d36' : k === 'care' ? '#b03a30' : ['shop', 'tea', 'naan', 'fruit', 'sack', 'book', 'cloth', 'bowl', 'sun', 'wrench', 'bed'].includes(k) ? '#a3552a' : k === 'house' ? '#7a5a38' : '#5a5560');
+export const TINT = (k: string) => (['niche', 'cave', 'cliff', 'fort', 'museum', 'ticket', 'shrine', 'camera'].includes(k) ? '#8a3f22' : ['view', 'valley', 'water', 'hoe', 'tree'].includes(k) ? '#3f6d36' : k === 'lake' ? '#1f5f96' : k === 'care' ? '#b03a30' : ['shop', 'tea', 'naan', 'fruit', 'sack', 'book', 'cloth', 'bowl', 'sun', 'wrench', 'bed'].includes(k) ? '#a3552a' : k === 'house' ? '#7a5a38' : '#5a5560');
 export function arrow(x: CanvasRenderingContext2D, r: number) { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * 0.72, r * 0.8); x.lineTo(0, r * 0.42); x.lineTo(-r * 0.72, r * 0.8); x.closePath(); x.lineWidth = 4; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = M.you; x.fill(); }

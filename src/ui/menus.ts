@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
-import { everywhere, PLACES, QUARTERS, STREETS, type Place } from './places'; import { landOf } from './valleymap';
+import { everywhere, PLACES, wayTo, QUARTERS, STREETS, type Place } from './places'; import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { button, hint, key as keyName } from './keys';
@@ -95,7 +95,8 @@ export class Menus {
   }
   private center(x: number, z: number) { const v = this.view; v.cx = x - (12.5 * this.R * v.d!) / v.s; v.cz = z; this.pan(0, 0); }
   private hit(x: number, y: number) { let b = 13 * this.view.d!, r: Place | null = null; for (const h of this.hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < b) { b = d; r = h.p; } } return r; }
-  private pick(p: Place, go = true) { this.point(p.x, p.z); this.picked = p; if (go) { this.view.s = Math.max(this.view.s, 0.95 * this.view.d!); this.center(p.x, p.z); } this.cardText(); this.dirty = true; }
+  private way(p: Place) { return wayTo(p, this.g.world); }
+  private pick(to: Place, go = true) { const p = this.way(to); this.point(p.x, p.z); this.picked = p; if (go) { this.view.s = Math.max(this.view.s, 0.95 * this.view.d!); this.center(p.x, p.z); } this.cardText(); this.dirty = true; }
   private cardText() {
     const c = this.card; if (!c) return; c.textContent = ''; const t = this.hud.target(), p = this.picked; c.hidden = !t && !p; if (c.hidden) return; const g = this.g.player.position, r = this.keepRoute; let L = 0; for (let i = 1; i < r.length; i++) L += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); if (r.length < 2 && t) L = Math.hypot(t.x - g.x, t.z - g.z); const wp = this.hud.waypoint;
     el('b', '', c, p?.en ?? (wp ? 'Your marker' : 'Your goal')); if (p?.fa) el('span', 'fa', c, p.fa); const min = (v: number) => { const q = L / v / 60; return q < 1 ? 'under 1 min' : `${Math.round(q)} min`; }; el('p', '', c, `${L > 995 ? (L / 1000).toFixed(1) + ' km' : Math.round(L / 10) * 10 + ' m'} by road. On foot ${min(3.6)}, by car ${min(11)}.`); if (p?.t) { const b = el('button', '', c, 'Read in the guide book'); b.onclick = () => { this.mode = 'none'; this.mapC = null; this.book('guide', p.id); }; } if (wp) { const b = el('button', '', c, 'Clear marker'); b.onclick = () => this.point(null); }
@@ -106,8 +107,8 @@ export class Menus {
     const inf = el('div', 'b-inf', w); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const L = lifeOf(g); if (L) el('div', '', inf, `${L.book.size} of ${PLACES.filter((p) => p.t).length} guide book places visited`); el('div', 'b-tip', w, hint('Click the map to set a marker, right-click to clear it. Drag to move, scroll to zoom. M closes the map.', this.g.input.usingPad));
   }
   private places(w: HTMLElement, find: string) {
-    const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u200c' -]/g, ''), f = n(find.trim()), me = this.g.player.position, L = lifeOf(this.g); const all = everywhere().filter((p) => !f || n(p.en).includes(f) || n(p.fa).includes(f)).map((p) => ({ p, d: Math.hypot(p.x - me.x, p.z - me.z) })).sort((a, b) => a.d - b.d); if (!all.length) el('div', 'b-inf', w, 'No place has that name.');
-    for (const { p, d } of all) { const b = el('button', 'b-pl', w), i = el('canvas', '', b); i.width = i.height = 56; const x = i.getContext('2d')!; x.translate(28, 28); badge(x, p.k, 26, false, TINT(p.k)); const t = el('span', '', b, p.en); el('span', 'fa', t, p.fa); el('em', '', b, (d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m') + (p.t && L?.book.has(p.id) ? ', visited' : '')); b.onclick = () => this.pick(p); }
+    const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u200c' -]/g, ''), f = n(find.trim()), me = this.g.player.position, L = lifeOf(this.g); const all = everywhere().filter((p) => !f || n(p.en).includes(f) || n(p.fa).includes(f)).map((p) => ({ p, d: Math.hypot(p.x - me.x, p.z - me.z) })).sort((a, b) => +(this.way(a.p) !== a.p) - +(this.way(b.p) !== b.p) || a.d - b.d); if (!all.length) el('div', 'b-inf', w, 'No place has that name.');
+    for (const { p, d } of all) { const b = el('button', 'b-pl', w), i = el('canvas', '', b); i.width = i.height = 56; const x = i.getContext('2d')!; x.translate(28, 28); badge(x, p.k, 26, false, TINT(p.k)); const t = el('span', '', b, p.en); el('span', 'fa', t, p.fa); el('em', '', b, (this.way(p) !== p ? '75 km, by the road trip' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m') + (p.t && L?.book.has(p.id) ? ', visited' : '')); b.onclick = () => this.pick(p); }
   }
   private legend(w: HTMLElement) {
     const A = this.hud.art, S = el('div', 'b-lay', w); for (const [k, t] of [['relief', 'Hills and heights'], ['houses', 'Buildings'], ['trees', 'Trees'], ['names', 'Names'], ['life', 'Things to do']] as [keyof Layers, string][]) { const b = el('button', '', S, t); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(A.layers[k])); b.onclick = () => { A.layers[k] = !A.layers[k]; b.setAttribute('aria-checked', String(A.layers[k])); this.dirty = true; }; }
