@@ -10,8 +10,8 @@ import { readShops } from './rooms/plan';
 const S = 512, MAX = 384, SHOW = 24.5, HIDE = 27, CLOSE = 7, STRIDE = 20;
 export interface Item { kind: number; m: THREE.Matrix4; x: number; z: number; col: THREE.Vector4; geo: THREE.BufferGeometry; start: number; n: number; saved: Uint16Array | Uint32Array | null; on: boolean; d: number }
 /** Model file per kind; the second entry is a lighter copy (mesh range of the market stall) for a few metres away. */
-const FILES: [number, string][] = [[K.TEASET, 'tea_set'], [K.TEAPOT, 'teapot'], [K.BREAD, 'bread_stack'], [K.POTATO, 'crate_potatoes'], [K.TOMATO, 'crate_tomatoes'], [K.ONION, 'crate_onions'], [K.CRATE, 'crate_wood'], [K.GAS, 'gas_bottle'], [K.BUCKET, 'bucket'], [K.TYRES, 'tyre_stack'], [K.RUG, 'carpet_flat'], [K.RUGHUNG, 'carpet_hung'], [K.RUGROLL, 'carpet_rolled'], [K.CART, 'hand_cart']];
-const LIGHT: [number, number, number][] = [[K.POTATO, 3, 6], [K.TOMATO, 6, 10], [K.ONION, 10, 13]], NOCAST = new Set<number>([K.TEASET, K.TEAPOT, K.RUG, K.BREAD]), TINT = /gas_paint|enamel/;
+const FILES: [number, string][] = [[K.TEASET, 'tea_set'], [K.TEAPOT, 'teapot'], [K.BREAD, 'bread_stack'], [K.POTATO, 'crate_potatoes'], [K.TOMATO, 'crate_tomatoes'], [K.ONION, 'crate_onions'], [K.CRATE, 'crate_wood'], [K.GAS, 'gas_bottle'], [K.BUCKET, 'bucket'], [K.TYRES, 'tyre_stack'], [K.RUG, 'carpet_flat'], [K.RUGHUNG, 'carpet_hung'], [K.RUGROLL, 'carpet_rolled'], [K.CART, 'hand_cart'], [K.KETTLE, 'kettle'], [K.SAMOVAR, 'samovar'], [K.THERMOS, 'thermos'], [K.POT, 'cooking_pot'], [K.DAMBURA, 'dambura'], [K.JUG, 'water_jug']];
+const LIGHT: [number, number, number][] = [[K.POTATO, 3, 6], [K.TOMATO, 6, 10], [K.ONION, 10, 13]], NOCAST = new Set<number>([K.TEASET, K.TEAPOT, K.RUG, K.BREAD, K.KETTLE, K.SAMOVAR, K.THERMOS, K.POT, K.DAMBURA, K.JUG]), TINT = /gas_paint|enamel/;
 /** Heaps of single pieces: shown only this close. */
 const PILE = 14, isPile = (k: number) => k >= P.POTATO;
 interface Tex { key: string; img: CanvasImageSource; grey: boolean }
@@ -52,6 +52,8 @@ export class Props {
     m.visible = false; root.add(m); this.mesh = m; this.warm = 3;
   }
   private swap(it: Item, on: boolean) { it.on = on; if (!it.n) return; const ix = it.geo.index!, a = ix.array as Uint16Array | Uint32Array; if (on) { it.saved = a.slice(it.start, it.start + it.n); a.fill(0, it.start, it.start + it.n); } else if (it.saved) { a.set(it.saved, it.start); it.saved = null; } ix.addUpdateRange(it.start, it.n); ix.needsUpdate = true; }
+  /** Gives the place back to the drawn version, which goes away with its stall. */
+  off(it: Item) { this.swap(it, false); }
   /** items: everything in the cells around the camera. */
   update(items: Item[], x: number, y: number, z: number) {
     const m = this.mesh; if (!m) return; const l: Item[] = []; for (const it of items) { it.d = Math.hypot(it.x - x, it.m.elements[13] - y, it.z - z); if (this.near[it.kind] !== undefined && it.d < (isPile(it.kind) ? PILE : it.on ? HIDE : SHOW)) l.push(it); } if (l.length > MAX) { l.sort((a, b) => a.d - b.d); l.length = MAX; }

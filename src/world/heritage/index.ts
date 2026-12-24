@@ -190,7 +190,7 @@ class Heritage implements System, HeritageApi {
     }
     for (const n of this.near) { const d = Math.hypot(Math.max(0, Math.abs(n.x - c.x) - (n.hx ?? 0)), Math.max(0, Math.abs(n.z - c.z) - (n.hz ?? 0))); n.m.visible = d >= n.r0 && d < n.r; }
   }
-  warm() { return this.zohak.warm(); }
+  warm() { const one = geometry({ pos: new Float32Array(9), nor: new Float32Array(9), uv: new Float32Array(6), k: new Uint8Array(12), idx: new Uint32Array([0, 1, 2]), box: [0, 0, 0, 1, 1, 1] }); return [...this.zohak.warm(), this.proj.figure(one, new THREE.Group())]; }
   update(dt: number) {
     this.zohak.update(dt); this.t += dt; const g = this.g, c = g.camera.position; if (this.t > 0.15) { this.t = 0; this.lod(); } this.sh.sun.value.copy(g.sky.lightDir); const time = g.engine.uniforms.gTime.value, fl = (this.sh.lamp.value = 0.92 + 0.08 * Math.sin(time * 9.3) * Math.sin(time * 5.1));
     // less sky light on people and props while the camera is deep in the rock

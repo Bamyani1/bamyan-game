@@ -39,6 +39,11 @@ class Look {
   }
 }
 const looks: Look[] = [];
+/** One piece of bare ground to prepare under the loading screen. `back`: the first tile gets its pictures and its shape. */
+export function groundSample(t: Terrain) {
+  const L = new Look(t), pic = new Uint8Array(N * N * 4); for (const q of Object.values(L.maps)) { q.image = { data: pic, width: N, height: N }; q.needsUpdate = true; } L.wood.image = { data: new Uint8Array(WOOD * WOOD), width: WOOD, height: WOOD }; L.wood.needsUpdate = true;
+  const g = shape(3, 1), m = new THREE.Mesh(g, L.mat); m.name = 'terrain'; m.castShadow = m.receiveShadow = true; return { m, back: () => { looks.push(L); giveBack(g); } };
+}
 interface Chunk { m: THREE.Mesh | null; lod: number; want: number; x0: number; z0: number; steep: boolean }
 export class Tile {
   readonly i: number; readonly k: number; readonly x0: number; readonly z0: number; d: TileMsg; group = new THREE.Group(); /** ground, roads and water are ready to be shown */ ready = false; shown = false;
