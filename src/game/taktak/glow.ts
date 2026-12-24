@@ -21,10 +21,10 @@ export class Glow {
     for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); for (const [q, b] of [[Math.max(0, r - wide), 0], [r - wide * 0.18, 1], [r, 0.25]]) { const X = x + s * q, Z = z + c * q; this.v(X, (h !== null && h > W.heightAt(X, Z) + 0.5 ? h : W.heightAt(X, Z)) + UP, Z, t, k * b); } }
     for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = o + i * 3 + j; this.tri(a, a + 1, a + 3); this.tri(a + 1, a + 4, a + 3); }
   }
-  /** The field in front of a horn: brightest along its edges. */
-  field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number) {
+  /** The field in front of a horn: brightest along its edges. `lamp`: a pool of light instead, soft all round. */
+  field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false) {
     const A = 14, R = 9, W = this.g.world; if (k <= 0.004 || this.full((A + 1) * (R + 1), A * R * 2)) return; const o = this.n;
-    for (let i = 0; i <= A; i++) { const u = (i / A) * 2 - 1, a = yaw + u * half, s = Math.sin(a), c = Math.cos(a), e = Math.abs(u) > 0.99 ? 1.7 : 0.55; for (let j = 0; j <= R; j++) { const v = j / R, q = 1.2 + v * (r - 1.2), X = x + s * q, Z = z + c * q; this.v(X, W.heightAt(X, Z) + UP, Z, t, k * e * (j === R ? 0.15 : 1 - v * 0.45)); } }
+    for (let i = 0; i <= A; i++) { const u = (i / A) * 2 - 1, a = yaw + u * half, s = Math.sin(a), c = Math.cos(a), e = lamp ? (1 - u * u) ** 1.5 : Math.abs(u) > 0.99 ? 1.7 : 0.55; for (let j = 0; j <= R; j++) { const v = j / R, q = 1.2 + v * (r - 1.2), X = x + s * q, Z = z + c * q; this.v(X, W.heightAt(X, Z) + UP, Z, t, k * e * (lamp ? Math.min(1, v * 4) * (1 - v) ** 1.3 : j === R ? 0.15 : 1 - v * 0.45)); } }
     for (let i = 0; i < A; i++) for (let j = 0; j < R; j++) { const a = o + i * (R + 1) + j, b = a + R + 1; this.tri(a, b, a + 1); this.tri(a + 1, b, b + 1); }
   }
   private right = new THREE.Vector3(); private up = new THREE.Vector3(); private a = new THREE.Vector3();

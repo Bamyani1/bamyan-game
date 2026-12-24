@@ -91,7 +91,7 @@ export class Night {
     this.squad.raise(p, null, false, 70); this.horns.turn(p, 170, 9); this.noise.knock(30); if (this.clock !== null) this.clock = Math.max(4, this.clock - 10); this.once('loud', () => g.ui.toast('They heard that shot', this.clock !== null ? 'They know where you are, and the gun truck comes ten seconds sooner.' : 'They know where you are.'));
   }
   /** The bazaar wakes: four men, and two more for every horn that still listens. */
-  wake(p: V3) { this.fight = true; const S = this.squad; S.hot = true; const all = 4 + 2 * this.horns.live.length, more = Math.max(0, all - S.alive.length), free = DOORS.map((d) => ({ x: d[0], z: d[1] })).filter((d) => flat(d, this.m.g.player.position) > 30); for (let i = 0; i < more; i++) { const d = free[i % free.length], late = i < Math.ceil(more / 2) ? 0 : 1; this.later.push({ t: late * 16 + i * 0.7, d }); } S.saw(p); for (const q of S.alive) q.set('hunt'); this.total = S.alive.length + more; }
+  wake(p: V3) { this.fight = true; const S = this.squad; S.hot = true; const all = 4 + 2 * this.horns.live.length, more = Math.max(0, all - S.alive.length), free = DOORS.map((d) => ({ x: d[0], z: d[1] })).filter((d) => flat(d, this.m.g.player.position) > 30); for (let i = 0; i < more; i++) { const d = free[i % free.length], late = i < Math.ceil(more / 2) ? 0 : 1; this.later.push({ t: late * 16 + i * 0.7, d }); } S.saw(p); for (const q of S.alive) { q.mark(); q.set('hunt'); } this.total = S.alive.length + more; }
   total = 0; private later: { t: number; d: { x: number; z: number } }[] = []; get left() { return this.squad.alive.length + this.later.length; }
   /** The gun truck starts from the east end of the bazaar. */
   roll(from: [number, number] = [436, -262]) { if (this.truck) return this.truck; this.clock = null; const g = this.m.g; g.ui.timer(null); if (this.squad.knownT < 0) this.squad.saw(g.player.position); const t = (this.truck = new GunTruck(this.squad, from, this.trap)); g.audio.play('horn_truck', { pos: t.car.position }); this.onTruck(); return t; }
@@ -116,7 +116,7 @@ export class Night {
   private draw() {
     const l = this.glow, g = this.m.g, P = g.player; l.begin(); if (P.state !== 'scripted' && !this.busy) {
       const n = this.noise, r = n.ring, near = this.horns.list.some((h) => h.inside); if (r > 0.3 && P.state === 'foot') l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : near && r > 4.6 ? TONES.heard : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y); for (const s of n.sources) { const d = flat(s.plan.at, P.position); if (d > s.plan.r + 45) continue; const on = s.sounding, b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4; l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 1.3, TONES.noise, on ? 0.5 + b * 0.7 : 0.12); }
-      this.horns.draw(l); this.orders.draw(l); if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
+      this.horns.draw(l, this.fight ? 0.4 : 1); this.orders.draw(l); if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
     } this.rifle.draw(l); this.squad.draw(l); this.truck?.draw(l); l.end();
   }
 }
