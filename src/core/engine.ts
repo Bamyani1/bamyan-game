@@ -140,6 +140,7 @@ export class Engine {
   resize() { if (this.busy) return; const w = innerWidth, h = innerHeight, R = this.renderer, pr = Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].out / (w * h))), s = R.getSize(aS); if (R.getPixelRatio() !== pr) R.setPixelRatio(pr); if (s.x !== w || s.y !== h) R.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.fit(); this.csm.updateFrustums(); }
   /** Number of pixels the world is drawn with. */
   private fit() { const w = innerWidth, h = innerHeight, c = this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget; outputBuffer: THREE.WebGLRenderTarget; passes: Pass[] }, k = Math.max(0.5, Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].px / (w * h))) * this.scale), W = Math.round(w * k), H = Math.round(h * k); if (c.inputBuffer.width === W && c.inputBuffer.height === H) return; c.inputBuffer.setSize(W, H); c.outputBuffer.setSize(W, H); for (const p of c.passes) p.setSize(W, H); }
+  /** the script needs most of the time between two pictures: work that can wait should take less of it */ get tight() { return this.mean[1] > 0.0095; }
   /** rows of pixels the world is drawn with */ get rows() { return this.target.height; }
   /** where the world is drawn before it goes to the screen */ get target() { return (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer; }
   setSun(dir: THREE.Vector3, col: THREE.Color, I: number) { this.csm.lightDirection.copy(dir).negate(); for (const l of this.csm.lights) { l.color.copy(col); l.intensity = I; } }
@@ -167,7 +168,7 @@ export class Engine {
     else if (this.good > this.hold && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.06); this.good = this.calm = 0; this.rest = 8; this.fit(); }
   }
   render(dt: number) {
-    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(); this.uniforms.gTime.value += dt; const L = this.csm.lights;
+    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
     this.camera.updateMatrixWorld(); this.aim();
     // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.
