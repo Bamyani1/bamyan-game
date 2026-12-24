@@ -3,6 +3,7 @@ import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
+import { POWER } from './beam';
 import { Car, type Ctx } from './car';
 import { DOORS } from './doors';
 import { Fx } from './fx';
@@ -111,7 +112,7 @@ export function create(g: Game): System {
       if (radio && (!c || c.dead)) radioOff(); if (toot) { if (!c || c.dead || (!I.down('KeyH') && g.time > tootT)) { toot.stop(0.1); toot = null; } else toot.set({ pos: c.position }); }
       if (g.started) { traffic.update(dt); police.update(dt); } if (traffic.shown) traffic.rows.draw(); if ((bridgeT -= dt) < 0) { bridgeT = 0.7; deckCheck(); }
       g.camera.getWorldPosition(camP); const night = g.engine.uniforms.gNight.value; x.fx.begin(); for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
-      const s = x.fx.spot, p = x.player; if (p?.lights && !p.mute) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(up, -1.6); s.target.updateMatrixWorld(); s.intensity = 420 * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
+      const s = x.fx.spot, p = x.player; if (p?.lights && !p.mute) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(p.up, -0.1); s.target.updateMatrixWorld(); s.intensity = POWER * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
     },
   };
   /** Something in his arms, or still on the ground after a fall: no getting in. */
