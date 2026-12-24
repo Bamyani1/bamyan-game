@@ -69,7 +69,7 @@ function mannerOf(model: string, s: number): Manner {
 }
 export interface Ctx { g: Game; nav: Nav; movers: Vehicle[]; frame: number; people: Person[]; turn: Person | null; turnT: number; panic(p: THREE.Vector3, r: number, from?: Person): void; /** nothing solid here, and no road unless he is on one already */ free(p: THREE.Vector3, x: number, z: number, edge?: boolean): boolean }
 type Fight = 'idle' | 'chase' | 'circle' | 'close' | 'windup' | 'recover';
-let serial = 0; const pickOne = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+const ELBOW = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.85, -0.45, -0.25), new THREE.Vector3(-0.85, -0.45, -0.25)]; let serial = 0; const pickOne = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export class Person implements FighterNpc {
   id: string; name: string; model: NpcModel; root = new THREE.Group(); position = new THREE.Vector3(); yaw = 0; health: number; max: number; down = false; hostile = false; rig: Rig | null = null; story: boolean; ambient = false; gone = false;
@@ -107,8 +107,8 @@ export class Person implements FighterNpc {
   private habits(r: Rig, dt: number, scared: boolean) {
     const m = this.manner!; const free = !this.busy && !this.act && !this.carry && !this.held && !this.hostile && !scared && !this.sat && this.downT <= 0 && this.stun <= 0 && this.heart <= 0 && this.hw <= 0 && !r.playing();
     if (free && this.ambient && this.speed < 0.2 && this.camD < 30 && (this.idleT -= dt) < 0) { this.idleT = 18 + Math.random() * 40; if (!m.hands) void r.play(pickOne(['scratch', 'dust_off', 'shrug']), { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); }
-    if (!m.hands || (this.story && !this.ambient)) return; const on = free && (m.hands === 1 ? this.speed < 1.6 : this.speed < 0.25); this.holdW = Math.max(0, Math.min(1, this.holdW + (on ? dt * 1.4 : -dt * 2.6))); if (this.holdW <= 0) { if (this.held2) { r.palms[0].w = r.palms[1].w = 0; this.held2 = false; } return; } if (this.act || this.hw > 0) return;
-    this.held2 = true; const w = this.holdW * this.holdW * (3 - 2 * this.holdW); r.local('Pelvis', _v); for (let i = 0; i < 2; i++) { const o = r.palms[i], x = i ? -1 : 1; if (m.hands === 1) { o.p.set(_v.x + x * 0.025, _v.y + 0.06 + (i ? 0.03 : 0), _v.z - 0.17 - (i ? 0.03 : 0)); o.f.set(-x * 0.86, -0.5, 0).normalize(); o.n.set(0, 0, i ? 1 : -1); } else { o.p.set(_v.x + x * 0.03, _v.y + 0.07 + (i ? 0.012 : 0), _v.z + 0.19 + (i ? 0.03 : 0)); o.f.set(-x * 0.88, -0.45, 0.1).normalize(); o.n.set(0, 0, -1); } o.dir = 1; o.grip = 0.35; o.w = w; }
+    if (!m.hands || (this.story && !this.ambient)) return; const on = free && (m.hands === 1 ? this.speed < 1.6 : this.speed < 0.25); this.holdW = Math.max(0, Math.min(1, this.holdW + (on ? dt * 1.4 : -dt * 2.6))); if (this.holdW <= 0) { if (this.held2) { r.palms[0].w = r.palms[1].w = 0; r.palms[0].elbow = r.palms[1].elbow = undefined; this.held2 = false; } return; } if (this.act || this.hw > 0) return;
+    this.held2 = true; const w = this.holdW * this.holdW * (3 - 2 * this.holdW); r.local('Pelvis', _v); for (let i = 0; i < 2; i++) { const o = r.palms[i], x = i ? -1 : 1; if (m.hands === 1) { o.p.set(_v.x + x * 0.025, _v.y + 0.0 + (i ? 0.03 : 0), _v.z - 0.17 - (i ? 0.03 : 0)); o.f.set(-x * 0.86, -0.5, 0).normalize(); o.n.set(0, 0, i ? 1 : -1); } else { o.p.set(_v.x + x * 0.03, _v.y + 0.07 + (i ? 0.012 : 0), _v.z + 0.19 + (i ? 0.03 : 0)); o.f.set(-x * 0.88, -0.45, 0.1).normalize(); o.n.set(0, 0, -1); } o.dir = 1; o.grip = 0.35; o.w = w; o.elbow = ELBOW[m.hands === 1 ? i : i + 2]; }
   }
   private held2 = false; private heart = 0; private hw = 0;
   // Where he looks: a stranger gets a glance, not a stare.
