@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import { FPS, Skel, type BoneDef, type Build, type Clip, type Pose } from './clips';
-export type Beastly = 'sheep' | 'goat' | 'donkey' | 'cow' | 'dog' | 'horse' | 'cat' | 'fox';
+export type Beastly = 'sheep' | 'goat' | 'donkey' | 'cow' | 'dog' | 'horse' | 'cat' | 'fox' | 'pika' | 'ibex';
 /** Colours are linear. base coat, light patches, dark patches; grow moves the edge of the light patches (-1 none .. 1 all). */
 export interface Coat { base: [number, number, number]; light: [number, number, number]; dark: [number, number, number]; grow: number; dirt: number }
 const c = (h: number) => { const k = new THREE.Color(h); return [k.r, k.g, k.b] as [number, number, number]; }, coat = (b: number, l: number, d: number, grow = 0, dirt = 0.5): Coat => ({ base: c(b), light: c(l), dark: c(d), grow, dirt });
@@ -13,11 +13,12 @@ export const COATS: Record<Beastly, Coat[]> = {
   cow: [coat(0x2c1f18, 0x7d6a55, 0x0f0a08, -0.35), coat(0x1d1816, 0x8f8372, 0x0b0908, -0.4), coat(0x8b7558, 0xb7a68a, 0x2a1e17, -0.35), coat(0x40302a, 0xa08c72, 0x1a0f0a, -0.35), coat(0x211b19, 0xcfc5b2, 0x0c0a09, 0), coat(0x5e4636, 0xb39e82, 0x28170e, -0.4)],
   dog: [coat(0xb39a74, 0xd9ccb0, 0x33271e, -0.2), coat(0xcbbb9c, 0xe0d6bf, 0x5a4836, 0.1), coat(0x2f2825, 0xb8a284, 0x15100e, -0.15), coat(0x8a6c48, 0xcdb892, 0x231913, -0.25), coat(0x6f6860, 0xc4bbab, 0x241f1c, 0)],
   horse: [coat(0x5c3420, 0x6d4028, 0x140d0a, -1), coat(0x8b8178, 0xb5aca2, 0x2e2926), coat(0x2d1d15, 0x3a271c, 0x0c0807, -1)],
-  cat: [coat(0x8a7252, 0xcdbd9e, 0x3a2c1f), coat(0xb07038, 0xdcc6a0, 0x7a4319), coat(0x201c1a, 0xcfc6b8, 0x100d0c)], fox: [coat(0x9a5a2c, 0xcfc0a8, 0x241812)],
+  cat: [coat(0x8a7252, 0xcdbd9e, 0x3a2c1f), coat(0xb07038, 0xdcc6a0, 0x7a4319), coat(0x201c1a, 0xcfc6b8, 0x100d0c)], fox: [coat(0x8f6440, 0xd2c6b0, 0x241812, 0, 0.7), coat(0x9c6a42, 0xd6cab4, 0x2c1c14, 0, 0.7)],
+  pika: [coat(0x7a5f45, 0xbfa784, 0x4a3626, 0, 0.8), coat(0x8a7258, 0xc9b594, 0x55402e, 0, 0.8)], ibex: [coat(0x7b6a55, 0xb8a88e, 0x2f251d, 0, 0.8), coat(0x66574a, 0xa89a84, 0x241c17, 0, 0.8), coat(0x8d7b62, 0xc4b498, 0x3a2d22, 0, 0.8)],
 };
-export const BUILD: Record<Beastly, Build> = { sheep: { graze: [0.88, 0.62, -0.30] }, goat: { graze: [0.95, 0.68, -0.30] }, donkey: { graze: [0.86, 0.60, -0.32] }, cow: { graze: [0.72, 0.50, -0.16] }, horse: { graze: [0.95, 0.62, -0.34] }, dog: { graze: [0.6, 0.45, 0.1], paw: true, tailUp: 0.1 }, cat: { graze: [0.4, 0.3, 0.1], paw: true, tailUp: 0.2 }, fox: { graze: [0.4, 0.3, 0.1], paw: true } };
+export const BUILD: Record<Beastly, Build> = { sheep: { graze: [0.88, 0.62, -0.30] }, goat: { graze: [0.95, 0.68, -0.30] }, donkey: { graze: [0.86, 0.60, -0.32] }, cow: { graze: [0.72, 0.50, -0.16] }, horse: { graze: [0.95, 0.62, -0.34] }, dog: { graze: [0.6, 0.45, 0.1], paw: true, tailUp: 0.1 }, cat: { graze: [0.4, 0.3, 0.1], paw: true, tailUp: 0.2 }, fox: { graze: [0.4, 0.3, 0.1], paw: true, tailUp: 0.05 }, pika: { graze: [0.3, 0.2, 0.1], paw: true }, ibex: { graze: [0.95, 0.68, -0.30] } };
 /** Coats whose colours run into each other. */
-const SOFT = new Set<Beastly>(['donkey', 'goat', 'dog', 'horse', 'fox', 'cat']);
+const SOFT = new Set<Beastly>(['donkey', 'goat', 'dog', 'horse', 'fox', 'cat', 'pika', 'ibex']);
 /** Hair: length in metres, layers, strand width in metres, how much it hangs. */
 const HAIR: Partial<Record<Beastly, { len: number; n: number; w: number; droop: number; curl: number }>> = { sheep: { len: 0.034, n: 5, w: 0.0075, droop: 0.5, curl: 1 }, goat: { len: 0.055, n: 5, w: 0.0048, droop: 1.15, curl: 0 }, dog: { len: 0.026, n: 5, w: 0.0036, droop: 0.9, curl: 0 } };
 /** Coat of the light meshes: how fine across and along the body, how strong. */
