@@ -1,7 +1,9 @@
 /** Mix table: how each file in public/assets/audio is played. */
 export type Bus = 'sfx' | 'amb' | 'ui';
-export interface Sound { file: string; bus: Bus; vol: number; /** full level within this many metres; 0 = not positional by default */ ref: number; /** higher survives when voices run out */ prio: number; /** random pitch spread */ jit: number }
+export interface Sound { file: string; bus: Bus; vol: number; /** full level within this many metres; 0 = not positional by default */ ref: number; /** higher survives when voices run out */ prio: number; /** random pitch spread */ jit: number; /** fetched only when a scene asks for it, see Mixer.prepare */ set?: 'guns' }
 const s = (file: string, vol: number, ref: number, prio: number, jit = 0.05, bus: Bus = 'sfx'): Sound => ({ file, bus, vol, ref, prio, jit });
+const guns = (l: Record<string, Sound>) => { for (const q of Object.values(l)) q.set = 'guns'; return l; };
+const gun = (n: string, near: number, prio: number, vol = 1): Record<string, Sound> => ({ [n]: s(n, vol, near, prio, 0.015), [n + '_far']: s(n + '_far', 0.6 * vol, near * 7, prio - 1, 0.02), [n + '_tail']: s(n + '_tail', 0.7 * vol, near * 4, 3, 0.03) });
 export const SOUNDS: Record<string, Sound> = {
   ui_hover: s('ui_hover', 0.7, 0, 3, 0.02, 'ui'), ui_click: s('ui_click', 0.8, 0, 6, 0.02, 'ui'), ui_objective: s('ui_objective', 0.8, 0, 8, 0, 'ui'), ui_toast: s('ui_toast', 0.7, 0, 5, 0, 'ui'), ui_start: s('ui_start', 0.8, 0, 9, 0, 'ui'), ui_pass: s('ui_pass', 0.9, 0, 9, 0, 'ui'), ui_fail: s('ui_fail', 0.9, 0, 9, 0, 'ui'), ui_pay: s('ui_pay', 0.9, 0, 7, 0.03, 'ui'),
   step_dirt: s('step_dirt', 0.55, 3, 2, 0.08), step_grass: s('step_grass', 0.45, 3, 2, 0.08), step_gravel: s('step_gravel', 0.5, 3, 2, 0.08), step_asphalt: s('step_asphalt', 0.5, 3, 2, 0.08), step_rock: s('step_rock', 0.5, 3, 2, 0.08), step_wood: s('step_wood', 0.6, 3, 2, 0.08), step_water: s('step_water', 0.7, 4, 3, 0.1),
@@ -27,6 +29,13 @@ export const SOUNDS: Record<string, Sound> = {
   cow: s('cow', 0.8, 18, 2, 0.05, 'amb'), horse: s('horse', 0.8, 18, 3, 0.05, 'amb'), cat: s('cat', 0.6, 6, 2, 0.08, 'amb'), frog: s('frog', 0.55, 6, 1, 0.08, 'amb'), hen: s('hen', 0.6, 5, 1, 0.08, 'amb'),
   turkey: s('turkey', 0.7, 9, 2, 0.06, 'amb'), hoopoe: s('hoopoe', 0.6, 16, 1, 0.02, 'amb'), swifts: s('swifts', 0.55, 20, 1, 0.08, 'amb'), owl: s('owl', 0.7, 24, 2, 0.02, 'amb'),
   rooster: s('rooster', 0.8, 26, 2, 0.06, 'amb'), dog: s('dog', 0.8, 26, 2, 0.08, 'amb'), sheep: s('sheep', 0.7, 14, 2, 0.08, 'amb'), donkey: s('donkey', 0.8, 26, 2, 0.05, 'amb'),
+  // Sangar: guns, where bullets land, blasts
+  ...guns({
+    ...gun('gun_auto', 9, 9), ...gun('gun_rifle', 11, 9), ...gun('gun_long', 12, 9), ...gun('gun_pistol', 7, 9), ...gun('gun_shotgun', 10, 9), ...gun('gun_machine', 11, 9), ...gun('gun_heavy', 15, 9),
+    ...Object.fromEntries(['gun_dry', 'mag_out', 'mag_in', 'slide_back', 'slide_fwd', 'pistol_mag_out', 'pistol_mag_in', 'pistol_slide', 'bolt_back', 'bolt_fwd', 'clip_in', 'break_open', 'break_shut', 'belt_in', 'switch', 'pin'].map((n) => [n, s(n, 0.45, 2.5, 6, 0.03)])), ...Object.fromEntries(['gun_up', 'gun_down', 'gun_aim'].map((n) => [n, s(n, 0.6, 2, 3, 0.06)])), shell: s('shell', 0.55, 2, 1, 0.08),
+    ...Object.fromEntries(['stone', 'mudbrick', 'earth', 'wood', 'metal', 'water', 'cloth', 'glass', 'leaves', 'body'].map((n) => ['bullet_' + n, s('bullet_' + n, 0.85, 6, 5, 0.1)])), bullet_by: s('bullet_by', 1, 3, 8, 0.08), glass_break: s('glass_break', 0.8, 7, 6, 0.06), tyre_burst: s('tyre_burst', 1, 10, 8, 0.04), grenade_bounce: s('grenade_bounce', 0.7, 4, 6, 0.06),
+    blast: s('blast', 1.25, 26, 10, 0.05), blast_small: s('blast_small', 1.15, 18, 10, 0.05), blast_far: s('blast_far', 0.7, 160, 8, 0.06),
+  }),
 };
 /** Short names other modules may use. */
 export const ALIAS: Record<string, string> = {

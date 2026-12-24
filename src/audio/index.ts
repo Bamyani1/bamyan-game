@@ -15,7 +15,7 @@ export function create(g: Game): System {
   const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
   const api: AudioApi = {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
-    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => m.duck(d), radio: (on) => m.radio(on), setVolume: (k, v) => m.volume(k, v),
+    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => m.duck(d), radio: (on) => m.radio(on), setVolume: (k, v) => m.volume(k, v), prepare: (what) => m.prepare(what),
   };
   // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
   music.suits = (last, first) => {
@@ -62,7 +62,7 @@ export function create(g: Game): System {
     init() { // never blocks the start of the game: sounds appear as they arrive
       amb.init(); void (async () => {
         await m.start(); ready = true; if (music.want) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
-        const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb').map((s) => s.file))].filter((n) => m.has(n));
+        const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb' && !s.set).map((s) => s.file))].filter((n) => m.has(n));
         await m.loadAll(all.filter((n) => /^(ui_|step_)/.test(n) && !/_(mud|carpet|snow)$/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
         await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]); for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});
