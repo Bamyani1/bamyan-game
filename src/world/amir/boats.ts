@@ -61,11 +61,11 @@ export class Boats {
   private async stop() {
     const b = this.out!, g = this.g, P = g.player as unknown as Hero, q = this.bank(b.x, b.z); if (q.d > 9) return void g.ui.toast('Too far from the shore', 'Pedal closer to the edge of the lake first.');
     // the first dry place behind the edge that is not a cliff
-    let spot: [number, number] | null = null; for (let d = 1.2; d < 5 && !spot; d += 0.6) for (const s of [0, 2, -2, 4, -4]) { const x = q.x - q.nx * d - q.nz * s, z = q.z - q.nz * d + q.nx * s, y = g.world.heightAt(x, z); if (y > this.y - 0.1 && y < this.y + 1.3 && g.world.known(x, z)) { spot = [x, z]; break; } } if (!spot) return void g.ui.toast('The bank is too steep here', 'Look for a flat shore.');
+    let spot: [number, number] | null = null; for (let d = 1.2; d < 5 && !spot; d += 0.6) for (const s of [0, 2, -2, 4, -4]) { const x = q.x - q.nx * d - q.nz * s, z = q.z - q.nz * d + q.nx * s, y = g.world.heightAt(x, z); if (y > this.y - 0.1 && y < this.y + 1.3) { spot = [x, z]; break; } } if (!spot) return void g.ui.toast('The bank is too steep here', 'Look for a flat shore.');
     this.busy = true; g.ui.prompt(null); await g.ui.fade(1, 0.35); this.leave(); P.teleport(spot[0], spot[1], Math.atan2(-q.nx, -q.nz)); await g.ui.fade(0, 0.5); this.busy = false;
   }
   /** Ends a ride at once: also when something else has moved the player away. */
-  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.handW[0] = P.rig.handW[1] = 0; void P.play(null); P.setControl(true); this.crank.visible = false; this.g.ui.prompt(null); if (b) b.v = b.turn = 0; }
+  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.handW[0] = P.rig.handW[1] = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); if (b) b.v = b.turn = 0; }
   private pose(r: Rig, _dt: number) { for (let i = 0; i < 2; i++) { const a = this.turn + (i ? Math.PI : 0); _v.set((i ? -1 : 1) * 0.11 + PEDAL.x, PEDAL.y + 0.02 + 0.09 * Math.sin(a), PEDAL.z + 0.09 * Math.cos(a)); this.toHero(_v, r.footT[i]); r.footW[i] = 1; } this.toHero(_v.set(0, 0.64, 0.215), r.handT[1]); r.handW[1] = 0.9; }
   private toHero(v: THREE.Vector3, out: THREE.Vector3) { return (this.g.player.root as THREE.Object3D).worldToLocal(out.copy(v).applyMatrix4(_m)); }
   update(dt: number) {
