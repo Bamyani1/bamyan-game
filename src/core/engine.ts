@@ -4,7 +4,7 @@ import { CSM } from 'three/examples/jsm/csm/CSM.js';
 import { EffectComposer, RenderPass, EffectPass, ShaderPass, BloomEffect, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, Effect, Pass, BlendFunction, SMAAPreset } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus';
-import type { Settings } from './types'; import { View } from './view';
+import type { Settings } from './types'; import { View } from './view'; import { Gate } from './gate';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
 C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogView;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogView = mvPosition.xyz;\n#endif';
 C.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogView; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
@@ -103,7 +103,7 @@ export class Engine {
   uniforms = { gTime: { value: 0 }, gWind: { value: new THREE.Vector2(0.8, 0.35) }, gSunDir: { value: new THREE.Vector3(0, 1, 0) }, /** where the light comes from: the sun, at night the moon */ gLightDir: { value: new THREE.Vector3(0, 1, 0) }, gFogSun: { value: new THREE.Color() }, gNight: { value: 0 },
     /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 }, gBounce: { value: new THREE.Color() }, tCloudSh: { value: white(1) as THREE.Texture }, gCloudSun: { value: new THREE.Vector4() }, tGroundH: { value: white(0) as THREE.Texture }, /** side of the height map in metres, 0 until it is set */ gGround: { value: new THREE.Vector2() }, /** rain on the ground and in the air; own shaders may declare gWet and gRain */ gWet: { value: 0 }, gRain: { value: 0 }, tProbe: { value: null as THREE.Texture | null }, gProbe: { value: new THREE.Vector4() }, gEnvFix: { value: 1 }, /** brightness of the sky since its light map was made */ gSkyK: { value: 1 }, gShadowM: { value: [0, 1, 2].map(() => new THREE.Matrix3()) } };
   /** how much the eye has opened in a dark place: 1 in the open */ adapt = 1; private adaptTo = 1; private expo = 1; focus!: Focus; private was = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: 0 }));
-  /** what can be seen this frame, and who wants to know it: called when camera and shadows have their place, just before drawing */ view: View; before: (() => void)[] = []; /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality']; private turn = 0; private busy = false;
+  /** what can be seen this frame, and who wants to know it: called when camera and shadows have their place, just before drawing */ view: View; /** lets new things into the picture when they can be drawn without a halt */ gate: Gate; before: (() => void)[] = []; /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality']; private turn = 0; private busy = false;
   fps = 60; scale = 1; private n = 0; private slow = 0; private fast = 0; /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99; private hold = 12; dynamic = true; private tone!: ToneMappingEffect;
   constructor(public canvas: HTMLCanvasElement, public settings: Settings) {
     this.level = settings.quality; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.renderer;
@@ -111,7 +111,7 @@ export class Engine {
     this.scene.fog = new THREE.FogExp2(0xffffff, 0.000062); const q = Q[settings.quality];
     this.csm = new CSM({ camera: this.camera, parent: this.scene, cascades: 3, maxFar: q.far, mode: 'custom', customSplitsCallback: (n: number, _near: number, far: number, t: number[]) => { [0.07, 0.28, 1].slice(-n).forEach((v) => t.push(v)); void far; }, shadowMapSize: q.sm, shadowBias: -0.00012, lightIntensity: 7, lightNear: 1, lightFar: 1600, lightMargin: 420, lightDirection: new THREE.Vector3(-0.5, -0.7, -0.4).normalize() } as any);
     const u = this.uniforms as Record<string, unknown>; u.uGTime = this.uniforms.gTime; u.uGWet = this.uniforms.gWet; u.uGRain = this.uniforms.gRain; // the shared light code uses its own names, so a material may declare the public ones
-    this.view = new View(this.csm, this.camera, r); patchLight(); this.csm.fade = true; this.csm.lights.forEach((l, i) => { l.shadow.normalBias = [0.03, 0.09, 0.3][i]; l.shadow.radius = [1.5, 1.35, 1.1][i]; });
+    this.view = new View(this.csm, this.camera, r); this.gate = new Gate(r, this.scene, this.camera, () => this.target, (m) => this.adoptMaterial(m)); patchLight(); this.csm.fade = true; this.csm.lights.forEach((l, i) => { l.shadow.normalBias = [0.03, 0.09, 0.3][i]; l.shadow.radius = [1.5, 1.35, 1.1][i]; });
     this.build(); this.resize(); addEventListener('resize', () => this.resize());
   }
   private build() {
@@ -155,7 +155,7 @@ export class Engine {
       aB.getCenter(aV); aV.set(Math.floor((aV.x - aP.x) / w) * w + aP.x, Math.floor((aV.y - aP.y) / h) * h + aP.y, aB.max.z + c.lightMargin).applyMatrix4(aM); l.position.copy(aV); l.target.position.copy(aV).add(c.lightDirection); }
   }
   render(dt: number) {
-    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.uniforms.gTime.value += dt; const L = this.csm.lights;
+    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
     this.camera.updateMatrixWorld(); this.aim();
     // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.
