@@ -629,10 +629,10 @@ export class Rig {
   }
   private lap: THREE.SkinnedMesh | null = null; private lapBody = -1;
   /** The body without its standing skirt, while the lap is covered by its own cloth. */
-  private bareLap() { const m = this.full[this.lapBody]; if (this.lap && m) m.geometry = unskirted(m.geometry); }
+  private bareLap() { const m = this.full[this.lapBody]; if (!this.lap || !m) return; m.geometry = unskirted(m.geometry); for (const w of this.worn) if (w.m !== m) w.m.geometry = unskirted(w.m.geometry); /* the skirt of her coat came through too */ }
   /** Lays the skirt over crossed legs (1) or the knees of somebody on her heels (2), or takes it away (0). After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
   cover(on: 0 | 1 | 2): boolean {
-    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; } return true; }
+    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }
     if (this.lap) return true; const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))), m = this.full[i], d = this.def; if (!m) return true;
     const g = d.laps?.[on]; if (!g) return false;
     const me = (this.lap = new THREE.SkinnedMesh(g, m.material)); me.name = 'lap'; me.bindMode = 'detached'; me.bind(m.skeleton, I4); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
