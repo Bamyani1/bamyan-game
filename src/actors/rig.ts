@@ -4,7 +4,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
 import { HEM, LONG, jacket } from './winter';
-import { drape, unskirted, waist, worn, type Limb } from './skirt';
+import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
 
 // ---- skin and cloth ----
@@ -629,7 +629,7 @@ export class Rig {
   }
   private lap: THREE.SkinnedMesh | null = null; private lapBody = -1;
   /** The body without its standing skirt, while the lap is covered by its own cloth. */
-  private bareLap() { const m = this.full[this.lapBody]; if (!this.lap || !m) return; m.geometry = unskirted(m.geometry); for (const w of this.worn) if (w.m !== m) w.m.geometry = unskirted(w.m.geometry); /* the skirt of her coat came through too */ }
+  private bareLap() { const m = this.full[this.lapBody]; if (!this.lap || !m) return; m.geometry = unskirted(m.geometry); for (const w of this.worn) if (w.m !== m) w.m.geometry = unskirted(w.m.geometry, WAIST - 0.12); /* the skirt of her coat came through too */ }
   /** Lays the skirt over crossed legs (1) or the knees of somebody on her heels (2), or takes it away (0). After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
   cover(on: 0 | 1 | 2): boolean {
     if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }

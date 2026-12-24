@@ -66,8 +66,8 @@ export function waist(bd: THREE.BufferAttribute | THREE.InterleavedBufferAttribu
 }
 const bare = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 /** The same body without its skirt and what is hidden under the cloth. */
-export function unskirted(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  let r = bare.get(g); if (r) return r; const bd = g.attributes.aBd, x = g.index!, K: number[] = [], low = (i: number) => { const w = bd.getW(i), y = bd.getY(i); return w < 0.5 ? y < WAIST - 0.04 && Math.abs(bd.getX(i)) < (y < 0.7 ? 9 : 0.36) : w > 2.5 && w < 3.5; /* trousers too: wide ones came out at the sides */ };
+export function unskirted(g: THREE.BufferGeometry, top = WAIST - 0.04): THREE.BufferGeometry {
+  let r = bare.get(g); if (r) return r; const bd = g.attributes.aBd, x = g.index!, K: number[] = [], low = (i: number) => { const w = bd.getW(i), y = bd.getY(i); return w < 0.5 ? y < top && Math.abs(bd.getX(i)) < (y < 0.7 ? 9 : 0.36) : w > 2.5 && w < 3.5; /* trousers too: wide ones came out at the sides */ };
   for (let i = 0; i < x.count; i += 3) { const a = x.getX(i), b = x.getX(i + 1), c = x.getX(i + 2); if (!(low(a) && low(b) && low(c))) K.push(a, b, c); }
   r = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) r.setAttribute(k, a); r.setIndex(new THREE.BufferAttribute(bd.count > 65535 ? new Uint32Array(K) : new Uint16Array(K), 1)); bare.set(g, r); return r;
 }
