@@ -7,9 +7,9 @@ import { Menus } from './menus';
 import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
-import { FAR, GUIDE, here, wayTo, type Place } from './places'; import { atLakes } from '../world/amir/data'; import { valleyPlaces } from './valleymap';
-import { textSize } from './loom'; import { keep } from './album';
-import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { away, FAR, GUIDE, here, wayTo } from './places'; import { valleyPlaces } from './valleymap';
+import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { keep } from './album';
 import { key as keyName, keyed } from './keys';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
@@ -29,7 +29,7 @@ const woven = () => { const e = (n: string, a: Dye, b: Dye) => { const c = canva
 export class Hud implements UiApi {
   root = document.getElementById('ui')!; art!: MapArt; marks = new Map<string, Mark>(); waypoint: THREE.Vector3 | null = null; route: [number, number][] = []; menus!: Menus; beams: Beams;
   private hudEl = el('div', 'b-hud', this.root); private stage = el('div', '', this.root); private top = el('div', '', this.root);
-  private mk = el('div', '', this.hudEl); private corner = el('div', 'b-corner', this.hudEl); private placeEl = el('div', 'b-place', this.corner); private mini = el('canvas', 'b-mini', this.corner); private bars = el('canvas', 'b-bars', this.corner); private heat = el('div', 'b-heat', this.corner);
+  private mk = el('div', '', this.hudEl); private corner = el('div', 'b-corner', this.hudEl); private placeEl = el('div', 'b-place', this.corner); private mini = el('canvas', 'b-mini', this.corner); private bars = el('canvas', 'b-bars', this.corner); private barH = el('span', 'b-vital h', this.corner, 'Health'); private barS = el('span', 'b-vital s', this.corner, 'Breath'); private heat = el('div', 'b-heat', this.corner);
   private obj = el('div', 'b-obj', this.hudEl); private objC = el('canvas', '', this.obj); private objT = el('b', '', this.obj); private objD = el('span', '', this.obj); private met = el('div', 'b-meter', this.obj); private metL = el('span', '', this.met); private metB = el('i', '', el('div', '', this.met));
   private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private spdF: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
   private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
@@ -65,6 +65,13 @@ export class Hud implements UiApi {
   hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
   /** The same message is not shown twice at a time. */
   toast(title: string, body?: string) { const k = title + '|' + (body ?? ''); if (this.toastQ.some((q) => q[0] === title && q[1] === body) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
+  /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
+  later(title: string, body: string) { if (!this.laterQ.some((q) => q[0] === title)) this.laterQ.push([title, body]); }
+  private laterQ: [string, string][] = []; /** seconds without a title, a notice, speech or a new page */ private calmT = 0;
+  private rest(dt: number) {
+    const L = lifeOf(this.g), loud = this.g.paused || this.banT > 0 || !!this.banQ.length || !!this.q.length || !!this.toasts.childElementCount || !!L?.guide?.fresh || !!this.newsN; this.calmT = loud ? 0 : this.calmT + dt;
+    if (this.calmT < 7 || !this.laterQ.length || this.g.missions.active || L?.cur) return; const [t, b] = this.laterQ.shift()!; this.toast(t, b); this.calmT = 0;
+  }
   private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); el('b', '', t, n[0]); if (n[1]) keyed(el('span', '', t), n[1], this.g.input.usingPad).dataset.t = n[1]; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
   banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
   card(title: string, sub: string, kind: 'pass' | 'fail', o: { facts?: [string, string][]; key?: string; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
@@ -98,19 +105,20 @@ export class Hud implements UiApi {
   credits() { return this.menus.credits(); }
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
-  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
+  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); const w = this.g.world, far = (this.trip = away({ z }, w)); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never, label: far ? `Road trip to ${w.atLakes ? 'Bamyan' : 'Band-e Amir'}` : undefined }); } }
+  /** The marker stands in the other land. After the trip it is set again, on the ground that is loaded now. */ private trip = false;
   private det = ''; private padWas = false;
   snap(caption: string, place?: string) {
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
-    requestAnimationFrame(() => { const s = this.g.engine.canvas; keep(s, caption, place); const p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); el('small', '', p, 'Kept in the journal, under Pictures'); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
+    requestAnimationFrame(() => { const s = this.g.engine.canvas; keep(s, caption, place); const p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); el('small', '', p, 'Kept in your book, under Pictures'); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
   }
 
   late(dt: number) {
     const g = this.g, real = 1 / 60; if (this.padWas !== g.input.usingPad) { /* hints follow the keyboard or the controller */ this.padWas = g.input.usingPad; this.root.classList.toggle('pad', this.padWas); keyed(this.objD, this.det, this.padWas); this.toasts.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => keyed(e, e.dataset.t!, this.padWas)); this.skip.firstElementChild!.textContent = keyName('Enter', this.padWas); } this.menus.late(dt || real); const show = this.hudOn && g.started && !this.menus.open; this.hudEl.classList.toggle('off', !show); this.beams.update(dt, show);
     this.hurt = Math.max(0, this.hurt - dt * 0.9); const p = g.player, ok = typeof p.position?.x === 'number'; const low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 : 0; const hu = g.engine.grade.uniforms.get('hurt'); if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
-    this.speech(dt); this.title(dt);
+    this.speech(dt); this.title(dt); if (g.started) this.rest(dt); else this.laterQ = [];
     this.stage.hidden = this.menus.open; if (!g.started) this.had = null; if (!g.started || !ok) return;
-    if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
+    if (this.waypoint && this.trip !== away(this.waypoint, this.g.world)) this.setWaypoint(this.waypoint.x, this.waypoint.z); if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
     const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; keyed(this.ph.lastElementChild!.previousElementSibling as HTMLElement, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.', g.input.usingPad); } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : ''; this.hudEl.classList.toggle('shoot', ph && !g.missions.active);
   }
   /** The mission sets this when the view would make a good photograph. */
@@ -131,7 +139,7 @@ export class Hud implements UiApi {
     const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
     this.purse();
     this.look.hidden = g.input.locked || g.input.usingPad || g.q.has('qa');
-    const a = Math.round((p.health / (p.maxHealth || 100)) * 24), b = Math.round(Math.min(1, p.stamina > 1.01 ? p.stamina / 100 : p.stamina) * 48), key = a + ',' + b; if (key !== this.lastBars) { this.lastBars = key; this.drawBars(a, b); }
+    const a = Math.round((p.health / (p.maxHealth || 100)) * 24), b = Math.round(Math.min(1, p.stamina > 1.01 ? p.stamina / 100 : p.stamina) * 48), key = a + ',' + b; if (key !== this.lastBars) { this.lastBars = key; this.drawBars(a, b); /* named while they are not full */ this.barH.classList.toggle('on', a < 24); this.barS.classList.toggle('on', b < 48); }
   }
   /** What came in or went out, for a few seconds, beside the small map. */
   private purse() {
@@ -150,12 +158,12 @@ export class Hud implements UiApi {
     for (const m of this.marks.values()) {
       const p = this.goal(at(m.pos)), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off) || d > (m.near ?? 1e9); m.el.hidden = hide; if (hide) continue;
-      if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
+      if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } /* nor on the speed */ if (!this.spd.hidden && sx > w - 15 * rem() && sy > h - 9 * rem()) { if (dx * dx > dy * dy) sy = h - 9 * rem(); else sx = w - 15 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
       m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
     }
   }
   /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
-  private goal(p: V3): V3 { const w = this.g.world; if (!w.amir || atLakes(p.z) === w.atLakes) return p; const q = wayTo({ z: p.z } as Place, w); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
+  goal(p: V3): V3 { const w = this.g.world; if (!away(p, w)) return p; const q = wayTo(p, w, this.g.player.position); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
   private gate = new THREE.Vector3();
   target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
@@ -179,10 +187,10 @@ export class Hud implements UiApi {
   /** Something to do that the player has not met yet, said once in the line under the place, one at a time. */
   private newsT = 0; private newsN = ''; private news(L: ReturnType<typeof lifeOf>) {
     const p = this.g.player; if (!L?.on || L.cur || p.vehicle || L.blocked()) return (this.newsN = ''); if (this.g.time < this.newsT) return this.newsN; this.newsN = '';
-    if (this.g.time < this.newsT + 40 && this.newsT) return ''; const shown = (L.save.shown ??= []), a = L.list.filter((q) => q.open && !q.n && !shown.includes(q.id) && Math.hypot(q.x - p.position.x, q.z - p.position.z) < 45)[0]; if (!a) return ''; shown.push(a.id); L.store(); this.newsT = this.g.time + 9; return (this.newsN = `Close by: ${a.title}`);
+    if (this.calmT < 3 || (this.g.time < this.newsT + 40 && this.newsT)) return ''; const shown = (L.save.shown ??= []), a = L.list.filter((q) => q.open && !q.n && !shown.includes(q.id) && Math.hypot(q.x - p.position.x, q.z - p.position.z) < 45)[0]; if (!a) return ''; shown.push(a.id); L.store(); this.newsT = this.g.time + 9; return (this.newsN = `Close by: ${a.title}`);
   }
   private where(dt: number) {
-    const g = this.g, p = g.player.position; this.placeT -= dt; this.placeAge += dt; if (this.placeT <= 0) { this.placeT = 0.8; const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? ''); const L = lifeOf(g), by = L?.on ? L.list.find((a) => a.icon !== 'camera' && Math.hypot(a.x - p.x, a.z - p.z) < 6) : null; /* at a counter its own name, not that of the shop next door */ if (by) { q.name = by.title; q.fa = by.dari; } const nw = L?.on && q.place && L.guide?.fresh === q.place.id ? 'New page in the guide book' : this.news(L); const n = q.name + q.sub + nw; if (n !== this.placeN) { this.placeN = n; this.placeAge = 0; this.placeEl.textContent = ''; el('b', '', this.placeEl, q.name); el('span', 'fa', this.placeEl, q.fa); if (nw || q.sub) el('small', nw ? 'nw' : '', this.placeEl, nw || q.sub); } this.placeEl.classList.toggle('on', !!q.name); } this.placeEl.classList.toggle('old', this.placeAge > 7);
+    const g = this.g, p = g.player.position; this.placeT -= dt; this.placeAge += dt; if (this.placeT <= 0) { this.placeT = 0.8; const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? ''); const L = lifeOf(g), by = L?.on ? L.list.find((a) => a.icon !== 'camera' && Math.hypot(a.x - p.x, a.z - p.z) < 6) : null; /* at a counter its own name, not that of the shop next door */ if (by && !(by.icon === 'seat' && q.place)) { q.name = by.title; q.fa = by.dari; } const nw = L?.on && q.place && L.guide?.fresh === q.place.id ? 'New page in the guide book' : this.news(L); const n = q.name + q.sub + nw; if (n !== this.placeN) { this.placeN = n; this.placeAge = 0; this.placeEl.textContent = ''; el('b', '', this.placeEl, q.name); el('span', 'fa', this.placeEl, q.fa); if (nw || q.sub) el('small', nw ? 'nw' : '', this.placeEl, nw || q.sub); } this.placeEl.classList.toggle('on', !!q.name); } this.placeEl.classList.toggle('old', this.placeAge > 7);
   }
   private zoom = 0; private frame = canvas(4, 4);
 }
