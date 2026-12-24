@@ -609,3 +609,93 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | می‌فهمم چرا. مه دیوار می‌خوانم. راستی مرا بخشیده؟ | I know why you ask. I read walls. Is it true that he has forgiven me? | The Lost Lamb |
 | کاکا قربان همه را می‌بخشه. فقط شصت سال کار داره. | forgives everybody. It only takes him sixty years. | The Lost Lamb |
 | هوم. وقتی کچالو جمع شد، باز پرسان کو. | Hm. Ask me again when the potatoes are in. | The Lost Lamb |
+| گیر سه نگاهش می‌کنه. در گیر چهار می‌افته، ما هم همرایش. | Third gear holds her on this hill. In fourth she falls, and we fall with her. | Hot Brakes |
+| گولایی! دست راست. پیش از گولایی آهسته، نی در گولایی! | Bend! It goes right. Slow down before it, not in it! | Hot Brakes |
+| وقتی خرد بودم، اینجه راه خر بود. در زمستان‌های سخت هر کس یک چیز پت می‌کد. | When I was small, this was a donkey path. And in the hard winters everybody hid something. | Hot Brakes |
+| پدرم آرد پت کد، مادرم کتاب‌هایش را. | My father hid flour. My mother hid her books. | Hot Brakes |
+| تو چی، خاله؟ | And you, Khala? | Hot Brakes |
+| مه طفل بودم. همو یک چیز را گرفتم که خرد بود. | I was a child. I took the one thing that was small enough. | Hot Brakes |
+| در سایه یخ است. پیش از یخ برک بگیر، سر یخ هیچ کار نکو. | There is ice in the shade. Brake before it. On it, do nothing at all. | Hot Brakes |
+| حالی کجاست، خاله؟ | Where is it now, Khala? | Hot Brakes |
+| اول کچالو. | First the potatoes. | Hot Brakes |
+| اینجه سرک یادش رفت کجا می‌رفت. سر چهارراهی دست چپ، آهسته! | Here the road forgot where it was going. Left at the crossing, and slowly! | Hot Brakes |
+| حالی سرپایان می‌شه. | Now it gets steep. | Hot Brakes |
+| پیشتر چی بود؟ | And before, what was that? | Hot Brakes |
+| گیر را پرتاب کد! آهسته‌اش کو، باز بینداز! | She threw the gear out! Slow her down, then push it in again! | Hot Brakes |
+| او از مه بود. | That was one of mine. | Hot Brakes |
+| کوه هم نان می‌خوایه. | The hill also wants to eat. | Hot Brakes |
+| مه حساب می‌کنم، بچیم. | I count, boy. I count. | Hot Brakes |
+| تیز است! اول برک، باز گیر! | Too fast for second gear! First the pedal, then the stick! | Hot Brakes |
+| گوسفند! هارن کو! پیسهٔ هارن را برای چی دادم؟ | Sheep on the road! The horn, H! What did I pay for that horn? | Hot Brakes |
+| شنیدی؟ از قندهار تا اینجه ای هارن را می‌شناسن. | You hear that? From Kandahar to here they know this horn. | Hot Brakes |
+| برک گوسفندها از تو بهتر است. | The sheep have better brakes than you. | Hot Brakes |
+| پیدل برک به زمین رسید. | The pedal is on the floor. | Hot Brakes |
+| پیپ برک است. می‌خواستم یک پیپ بخرم. | That is the hose. I wanted to buy a hose. | Hot Brakes |
+| خی ماشین نگاهش کنه. خر مه هم برک نداره. | Then let the engine do it. My donkey has no brakes either. | Hot Brakes |
+| گولایی نی! راست برو، در ریگ! | Not the bend! Straight on, into the sand! | Hot Brakes |
+| برک داغ | Hot Brakes | Hot Brakes, mission title |
+| رنگش نو است، هارنش نو است. برک از خود موتر است. | The paint is new. The horn is new. The brakes came with the truck. | Hot Brakes |
+| دستت چی شده؟ | And your hand? | Hot Brakes |
+| هارن را پاک می‌کدم، افتادم. چهل خانه، یک‌صد و چهل بوجی. امشب یخ می‌زنه، کچالوی یخ‌زده سیاه می‌شه. | I polished the horn and fell off. Forty families, a hundred and forty sacks. Tonight comes the first frost, and a frozen potato is a black potato. | Hot Brakes |
+| یازده‌تایش از مه است. مه پیش می‌شینم. | Eleven of them are mine. I sit in front. | Hot Brakes |
+| خاله گل، گفته بودی وقتی کچالو جمع شد پرسان کنم. | Khala Gul. You said I should ask again when the potatoes are in. | Hot Brakes |
+| جمع شده؟ | Are they in? | Hot Brakes |
+| گوش کو. هر قدر برک بگیری داغ می‌شه، داغ که شد نمی‌گیره. برک کوتاه، گیر پایان. بان که ماشین نگاهش کنه. | Listen. The more you brake, the hotter they get. The hotter they get, the less they brake. Short on the pedal. A low gear. Let the engine hold her. | Hot Brakes |
+| اگر بسیار داغ شد؟ | And when they are too hot? | Hot Brakes |
+| باز هارن کو. هارنش بسیار خوب است. | Then sound the horn. It is a very good horn. | Hot Brakes |
+| حالی نفس بکش، شیرآغا. | You may breathe now, Shir Agha. | Hot Brakes |
+| یک بوجی هم سیاه نشد. باقی از کوه است. | 136 sacks, and not one of them black. The other 4 belong to the hill. (the numbers change) | Hot Brakes |
+| یک‌صد و چهل بوجی، یکیش هم سیاه نشد. تمام کوچه بار کشید. | A hundred and forty sacks, and not one of them black. The whole street carried. | Hot Brakes |
+| کچالو جمع شد. حالی پرسان کو. | The potatoes are in. Now you may ask. | Hot Brakes |
+| کجاست، خاله؟ | Where is it, Khala? | Hot Brakes |
+| تو می‌گویی کجاست. نفر موترپاک می‌گویه چند است. | You ask where. The man with the clean car asks how much. | Hot Brakes |
+| او زمستان مردم می‌شکستند و توته‌هایش را می‌فروختند. یک دست در خاک افتاده بود، کلانی دست خودم. در دستمالم پیچاندم. | That winter people broke things and sold the pieces. A hand lay in the dust, no bigger than mine. I wrapped it in my scarf. | Hot Brakes |
+| باز؟ | And then? | Hot Brakes |
+| باز بالا شدم. هنوز در کوه است، پهلوی شهمامه. جایی که یک دختر بالا شده می‌تانه، یک پیرزن نی. | Then I climbed. It is still in the cliff, beside Shahmama. Where a girl could climb, and an old woman cannot. | Hot Brakes |
+| صبا یک پیپ برک می‌خرم. | Tomorrow I buy a hose. | Hot Brakes |
+| ای گپ را در بهار هم زده بود. | He said that in spring. | Hot Brakes |
+| سنگ سیاه را نی! هزار سال منتظر تو بوده! | Not the dark rock! It has waited a thousand years for you! | The Ledge |
+| گره‌ام محکم است! | The knot holds! My knots always hold! | The Ledge |
+| باز هم محکم است. عادت نکو! | It still holds. Do not make a habit of it! | The Ledge |
+| لب صخره | The Ledge | The Ledge, mission title |
+| نامش فرید است. کوه را برای دیپلوم اندازه می‌گیره. امروز صبح با پای اندازه گرفت. | His name is Farid. He measures the cliff for his diploma. This morning he measured it with his foot. | The Ledge |
+| تنها رفته؟ با چی؟ | He went down there alone? With what? | The Ledge |
+| با ریسمان. مادرم کالای تر را هم سر ریسمان بهتر می‌اندازه. | With a rope. My mother hangs wet shirts on better ones. | The Ledge |
+| مه موتروان استم! صدا کدی، کش می‌کنم. کاکا گفته: فقط پیش. | And I drive! When you shout, I pull. Kaka says I may. Only forwards. | The Ledge |
+| اگر پس رفتن لازم شد؟ | And if you have to go backwards? | The Ledge |
+| باز کاکا را صدا می‌کنم. | Then I call Kaka. | The Ledge |
+| فیته‌های سرخ از فرید است. آنجا پای جای داره. سنگ سیاه را دست نزن. | The red ribbons are his. Where one hangs, a foot finds a hold. Where the rock is dark, do not touch it. | The Ledge |
+| ریسمان پنجاه متر است، کوه هشتاد. از پیشش تیر نشو. | The rope is fifty metres long. The cliff is eighty. So do not walk past him. | The Ledge |
+| بلند است؟ | Is it high? | The Ledge |
+| سیل نمی‌کنم. | I am not looking. | The Ledge |
+| صبح بخیر! از پوهنتون استین؟ | Good morning! Are you from the university? | The Ledge |
+| مه موتروان استم! | I am a driver! | The Ledge |
+| پس کی موتروانی می‌کنه؟ | Then who is driving? | The Ledge |
+| یک بچه. فقط پیش. | A boy. Only forwards. | The Ledge |
+| کلاه خوب دارم. در خانه است. | I have a very good helmet. It is at home. | The Ledge |
+| سنگ! یک طرف شو! | Stone! Get away! | The Ledge |
+| پایم خوب نیست. مگر سیل کو، پشت سنگ چی بود! از اندازه‌ها فهمیدم: یک سانتی زیاد بود. | My foot is not good. But look what was behind the stone! I knew it from my measurements. There was one centimetre too much. | The Ledge |
+| بازش کدی؟ | Did you open it? | The Ledge |
+| از مه نیست. هر دو دستم هم بند افتادن بود. | It is not mine. And I had both hands full with falling. | The Ledge |
+| تو قطی را بگیر، مه ترا. | You hold the box. I hold you. | The Ledge |
+| ترا کی می‌گیره؟ | And who holds you? | The Ledge |
+| یک بچه با موتر. | A boy with a pickup. | The Ledge |
+| کش کو، بصیر! | Pull, Basir! | The Ledge |
+| پیش! | Forwards! | The Ledge |
+| می‌ترسی؟ | Are you afraid? | The Ledge |
+| دستم بند است، وقت ترس ندارم. | I have no hand free for that. | The Ledge |
+| از اینجه هفتادونه متر و چهل سانتی است. | From here it is seventy-nine metres and forty. | The Ledge |
+| فرید. | Farid. | The Ledge |
+| فقط چون درست است. | I only say it because it is correct. | The Ledge |
+| ای خو پایان بود. | That was downwards. | The Ledge |
+| ببخشی! گیرش یک چوب است! | Sorry! It is the same stick! | The Ledge |
+| به هیچ چیز دست نزدم. فقط سرش افتادم. | I touched nothing. I only fell on it. | The Ledge |
+| ای قطی کلچه است. | This is a biscuit tin. | The Ledge |
+| بینش یک دستمال است. دستمال یک طفل. | With a scarf in it. A child's scarf. | The Ledge |
+| ای دستمال را می‌شناسم. در عکس است. | I know this scarf. It is in the photograph. | The Ledge |
+| استاد؟ هیچ نمی‌گویه! همیشه یک چیز می‌گویه! | Ustad? She says nothing. She always says something! | The Ledge |
+| لبه‌ها جور می‌آیند. چراغ را به دست یک دیگر می‌تن. | The edges fit. He gives her the lamp. Or she gives it to him. After fifteen hundred years one could ask them both. | The Ledge |
+| «جایی که یک دختر بالا شده می‌تانه، یک پیرزن نی.» هشت‌ساله بود. | "Where a girl could climb, and an old woman cannot." She was eight. | The Ledge |
+| در دیپلومم حساب می‌شه؟ | Will it count for my diploma? | The Ledge |
+| اول عصا می‌گیری. | First you get a crutch. | The Ledge |
+| کلچه | Biscuits (painted on the tin) | The Ledge |

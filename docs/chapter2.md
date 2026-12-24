@@ -35,8 +35,8 @@ No two ask for the same thing, and none repeats the first six (ride, haul, climb
 | 8 | **The Old Photograph** عکس کهنه | early autumn, day | finds the exact spot, height and angle of three old pictures; the print lies over the view and has to match | no fail, only time |
 | 9 | **The Clean Car** موتر پاک | autumn, afternoon | follows a car through town: close enough not to lose it, far enough not to be seen; stops when it stops; listens on foot | seen, or lost |
 | 10 | **The Lost Lamb** بره گم‌شده | late autumn, windy night | searches the hills behind the cliff with a lantern and his ears: call, stand still, listen, walk; carries the boy home | the boy gets too cold |
-| 11 | **Hot Brakes** برک داغ | first frost, dusk | brings a loaded truck down from the plateau; the brakes heat up and fade, the engine has to do the work | brakes gone, truck wrecked |
-| 12 | **The Ledge** لب صخره | clear cold morning | goes down the cliff on a rope: lets it out, swings past the rotten rock, reaches the ledge, brings a student up | rope or strength runs out |
+| 11 | **Hot Brakes** برک داغ | first frost, dusk | brings a loaded truck down a steep village street; the brakes heat up and fade, the engine has to do the work | truck wrecked, or the frost is faster |
+| 12 | **The Ledge** لب صخره | clear cold morning | goes down the cliff on a rope: lets it out, swings past the rotten rock, rests on the footholds, brings a student up on his back | the hands give up three times |
 | 13 | **White Road** سرک سفید | first big snow | drives out into drifting snow, digs a minibus free, pulls it with a rope without snapping it | engine freezes, rope snaps |
 | 14 | **The Light of Shahmama** روشنایی شهمامه | longest night of the year | carries a flame from one niche to the other, shields it from the gusts, lights the lamps of those he helped | the flame goes out (back to the last lamp) |
 
@@ -71,15 +71,19 @@ He will not leave the lamb. Jan Mohsen carries the boy, the boy carries the lamb
 End: the grandmother is Bibi Gul. She gives tea, looks at his shoes and says: "You came on foot. Good." She reads walls, too. "Is it true that he has forgiven me?" And no more than that. "Ask me again when the potatoes are in."
 
 ### 11. Hot Brakes
-Start: the new town on the plateau. Frost tonight, and the potatoes of forty families stand on Shir Agha's truck. His wrist is bandaged. Bibi Gul sits in the cab already, because eleven of the sacks are hers.
-Downhill with seven tons. Short, hard braking heats the drums; hot drums do not brake. Keep it slow in time, let the engine hold it, let the brakes cool on the flat, sound the horn.
-On the way she talks. The hard years, the winter, what people hid and where. "I took the one thing that was small enough." It is still in the cliff, "where a girl could climb and an old woman cannot".
+Start: the upper village in the west, on the real street that falls 148 metres in 1.4 kilometres. Frost tonight, and the potatoes of forty families stand on Shir Agha's truck, a hundred and forty sacks. He polished the horn and fell off, so his hand is no good. "The paint is new. The horn is new. The brakes came with the truck." Bibi Gul sits in front, because eleven of the sacks are hers.
+Seven tons want to go down. Q shifts down, E shifts up; down only works when she is slow enough. Every bit of braking heats the drums, and hot drums do not brake: smoke, then a red glow, then nothing. A low gear lets the engine hold her, but second gear all the way is slower than the frost. Third where it is gentle, second where it is steep, short on the pedal before a bend.
+On the way: a flock on the road (the horn, H, or they jump aside at the last moment and a sack is gone), ice in the shade, the crossing where the road turns back on itself. In every hard bend and with every knock a sack falls off. "That was one of mine."
+Below the second half the hose bursts and the pedal is dead. Only the engine and a weak hand brake are left. At the last house the street turns, and Shir Agha shouts: "Not the bend! Straight on, into the sand!"
+In the cab she talks. In the hard winters everybody hid something. "I took the one thing that was small enough." Where? "First the potatoes."
+End: night, the sacks are stacked, the whole street carried. "The potatoes are in. Now you may ask." It is still in the cliff beside Shahmama, "where a girl could climb, and an old woman cannot".
 
 ### 12. The Ledge
-Start: the top of the cliff, near Shahmama. Farid knew the place from his measurements and did not wait. His rope was a clothes line. He sits on a ledge with a bad ankle and a tin box.
-Nilofar's rope, Kaka's pickup as the anchor, Basir at the wheel. "Only forwards," he promises.
-Go down: let the rope out, push off, swing past the loose rock, rest on the holds before the hands give up. Bring Farid up in short pulls, when the wind drops.
-End: in the tin, in a child's scarf, lies the second hand. The two edges fit. Zahra says nothing for the first time in thirty years.
+Start: the top of the cliff beside Shahmama. Farid measures the cliff for his diploma. "This morning he measured it with his foot." He sits on a shelf forty-six metres down, with a rope on which nobody would dry a shirt.
+Nilofar's rope, Kaka's pickup as the anchor, Basir at the wheel. "Only forwards," he says.
+Down: S lets rope out, W climbs, A and D walk sideways on the wall, Space pushes off and swings. The hands get tired, faster the farther he hangs beside the edge and most of all in a gust. Farid's red ribbons mark the footholds, there the hands rest. The dark rock breaks when a foot touches it. Twice a stone comes from above. If the hands give up, the knot holds and he slides a few metres; the third time he is pulled up.
+On the shelf: Farid's ankle, and a biscuit tin behind a stone that was "one centimetre too much". Up again with Farid on the back: W, and Basir pulls. Let go when the wind comes, go round the dark rock. Once Basir takes the wrong gear.
+End: in the tin, in the scarf from the photograph, lies the second hand. The two edges fit. Zahra says nothing for the first time in thirty years.
 
 ### 13. White Road
 Start: the telephone, before dawn. The minibus to Kabul left in the evening and has not passed the last village. Nobody on it answers. In the night the tin box disappeared from Zahra's office as well.
