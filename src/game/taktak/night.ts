@@ -28,7 +28,7 @@ export const HORNS: Post[] = [
 ];
 type Way = { x: number; z: number; wait?: number; yaw?: number }[];
 const ROUNDS: Way[] = [
-  [{ x: 62, z: -211 }, { x: 100, z: -214, wait: 4 }],
+  [{ x: 102, z: -214, wait: 4 }, { x: 72, z: -211.6 }],
   [{ x: 185, z: -224 }, { x: 140, z: -219, wait: 4 }],
   [{ x: 122, z: -251 }, { x: 180, z: -255, wait: 5 }],
   [{ x: 246, z: -233.5 }, { x: 277, z: -236.5, wait: 4 }],
