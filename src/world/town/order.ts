@@ -4,13 +4,13 @@ import type { Geo } from './mb';
 import { CS, HALF, NC } from './layout';
 export type Cut = Geo & { parts: Parts };
 /** Parts: 16 m squares close by, 32 m squares in the middle town, whole 64 m cells far away. Their key holds the cell, for the detail mask: key = cell * 16 + square. */
-function sort(g: Geo, lod: number, cx: number, cz: number, span: number) {
+export function sort(g: Geo, lod: number, cx: number, cz: number, span: number, /** the same cell as the mesh carries it, and cells in a row of the mask */ ex = cx, ez = cz, row = NC) {
   const n = g.i.length / 3, m = lod ? (lod === 1 ? 2 : 1) : 4, w = CS / m, key = new Uint16Array(n), P = g.p, I = g.i, x0 = cx * CS - HALF, z0 = cz * CS - HALF, one = (v: number) => (v < 0 ? 0 : v >= m ? m - 1 : v);
-  for (let t = 0; t < n; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2], i = g.e[a * 4] - cx, k = g.e[a * 4 + 1] - cz, x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3 - x0 - i * CS, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3 - z0 - k * CS; key[t] = (k * span + i) * 16 + one(Math.floor(z / w)) * m + one(Math.floor(x / w)); }
+  for (let t = 0; t < n; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2], i = g.e[a * 4] - ex, k = g.e[a * 4 + 1] - ez, x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3 - x0 - i * CS, z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3 - z0 - k * CS; key[t] = (k * span + i) * 16 + one(Math.floor(z / w)) * m + one(Math.floor(x / w)); }
   // goods that a model replaces close by stay together
   const s = g.sw; for (let q = 0; q < s.length; q += 20) { const a = s[q + 18] / 3, k = s[q + 19] / 3; if (k > 0) key.fill(key[a], a, a + k); }
   const r = divide(P, I, [g.cast, g.cast + g.small, I.length], key, span * span * 16); for (let q = 0; q < s.length; q += 20) if (s[q + 19] > 0) s[q + 18] = r.to[s[q + 18] / 3] * 3;
-  for (let q = 0; q < r.parts.key.length; q++) { const c = r.parts.key[q] >> 4; r.parts.key[q] = (cz + Math.floor(c / span)) * NC + cx + (c % span); } g.i = r.i; g.cast = r.ends[0]; g.small = r.ends[1] - r.ends[0]; (g as Cut).parts = r.parts;
+  for (let q = 0; q < r.parts.key.length; q++) { const c = r.parts.key[q] >> 4; r.parts.key[q] = (ez + Math.floor(c / span)) * row + ex + (c % span); } g.i = r.i; g.cast = r.ends[0]; g.small = r.ends[1] - r.ends[0]; (g as Cut).parts = r.parts;
 }
 const out = self as unknown as { postMessage(d: unknown, t?: Transferable[]): void }, post = out.postMessage.bind(self);
-out.postMessage = (d, t = []) => { const c = d as { t: string; g: Geo | null; key: string }; if (c.t === 'cell' && c.g) { const [lod, cx, cz] = c.key.split(',').map(Number), was = c.g.i.buffer as ArrayBuffer; sort(c.g, lod, cx, cz, [1, 4, 16][lod]); t = [...t.filter((b) => b !== was), c.g.i.buffer as ArrayBuffer]; } post(d, t); };
+out.postMessage = (d, t = []) => { const c = d as { t: string; g: Geo | null; key: string }; if (c.t === 'cell' && c.g && !('parts' in c.g)) { const [lod, cx, cz] = c.key.split(',').map(Number), was = c.g.i.buffer as ArrayBuffer; sort(c.g, lod, cx, cz, [1, 4, 16][lod]); t = [...t.filter((b) => b !== was), c.g.i.buffer as ArrayBuffer]; } post(d, t); };
