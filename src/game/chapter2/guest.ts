@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SOLID } from '../../core/physics';
+import { RAPIER, SOLID } from '../../core/physics';
 import type { Npc, NpcModel, Vehicle } from '../../core/types';
 import { onRoad, phone, raise, vec } from '../kit';
 import type { Mission, Run } from '../run';
@@ -29,7 +29,7 @@ const bike = (m: Run) => m.cars.get('bike')!, man = (m: Run) => m.people.get('gu
 const walkway = (m: Run, x: number, side = 5.6) => { const g = m.g, r = onRoad(g, x, -210, 6, 60), z = r.z + side; return { x, z, y: g.world.floorAt(x, z), yaw: Math.PI / 2 }; };
 /** The first stretch of roadside near `x0` where a car fits between the stalls, poles and parked cars, and gets out again: `out` metres free to the west. */
 function gap(m: Run, x0: number, side: number, out: number) {
-  const g = m.g, D = new THREE.Vector3(1, 0, 0), L = 6.2 + out; for (let i = 0; i < 40; i++) for (const s of [side, side * 0.88, side * 0.76, side * 1.12]) { const x = x0 + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 1.5, p = walkway(m, x, s); let free = true; for (let d = -2.6 - out; d <= 2.6 && free; d += 2.6) free = !g.vehicles.parkedAt(p.x + d, p.z, 1.3); if (!free || [-1.05, -0.5, 0, 0.5, 1.05].some((d) => [0.35, 1.3].some((h) => g.physics.raycast(new THREE.Vector3(p.x + 3.1 - L, p.y + h, p.z + d), D, L, SOLID) || g.physics.raycast(new THREE.Vector3(p.x + 3.1, p.y + h, p.z + d), D.clone().negate(), L, SOLID)))) continue; return p; }
+  const g = m.g, D = new THREE.Vector3(1, 0, 0), L = 6.2 + out; for (let i = 0; i < 40; i++) for (const s of [side, side * 0.88, side * 0.76, side * 1.12]) { const x = x0 + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 1.5, p = walkway(m, x, s); let free = true; for (let d = -2.6 - out; d <= 2.6 && free; d += 2.6) free = !g.vehicles.parkedAt(p.x + d, p.z, 1.3); if (!free || [-1.05, -0.5, 0, 0.5, 1.05].some((d) => [0.35, 1.3].some((h) => g.physics.raycast(new THREE.Vector3(p.x + 3.1 - L, p.y + h, p.z + d), D, L, SOLID) || g.physics.raycast(new THREE.Vector3(p.x + 3.1, p.y + h, p.z + d), D.clone().negate(), L, SOLID)))) continue; /* and nothing that has no collider yet, because the player comes from the other end of the valley */ if (g.physics.planned({ x: p.x + 3.1 - L / 2, y: p.y + 0.85, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Cuboid(L / 2, 0.5, 1.05), L / 2 + 1, SOLID & ~1)) continue; return p; }
   return walkway(m, x0, side * 0.76);
 }
 /** Sees him, if nothing stands between and he is in front of his eyes. */
