@@ -133,7 +133,13 @@ export class Hero implements PlayerApi {
     this.yawV += (wrap(this.yaw - y0) / dt - this.yawV) * 0.18; const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt); this.kx *= kd; this.kz *= kd;
     if (this.jumpT >= 0) { this.jumpT -= dt; if (this.jumpT < 0) { this.vy = 4.75; this.ground = false; this.air = 0.12; this.fallV = 0; } }
     this.vy = this.ground && this.vy <= 0 ? -2.2 : this.vy - GRAV * dt; if (this.vy > 0) this.kcc.disableSnapToGround(); else this.kcc.enableSnapToGround(this.ground ? 0.34 : 0.06);
-    const px = this.p.x, pz = this.p.z, py = this.p.y; for (const n of this.foes()) { if (n.down) continue; const dx = px - n.position.x, dz = pz - n.position.z, d2 = dx * dx + dz * dz; if (d2 < 0.34 && d2 > 1e-5 && Math.abs(n.position.y - py) < 1.4) { const d = Math.sqrt(d2), o = (0.583 - d) / dt; if (!n.hostile && !this.atk) { /* a body in the way stops him; past its middle he slides by */ const c = -(this.mx * dx + this.mz * dz) / d; if (c > 0) { this.mx += (dx / d) * c; this.mz += (dz / d) * c; } } const k = n.hostile ? 0.5 : 0.35; this.mx += (dx / d) * o * k * 0.35; this.mz += (dz / d) * o * k * 0.35; shared.nudge?.(n, (-dx / d) * o * dt * 0.4, (-dz / d) * o * dt * 0.4); } }
+    const px = this.p.x, pz = this.p.z, py = this.p.y, by = this.by; by.length = 0; for (const n of this.foes()) { const dx = px - n.position.x, dz = pz - n.position.z, d2 = dx * dx + dz * dz; if (!n.down && d2 < 0.34 && d2 > 1e-5 && Math.abs(n.position.y - py) < 1.4) by.push(n); }
+    for (const n of by) {
+      const dx = px - n.position.x, dz = pz - n.position.z, d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, o = (0.583 - d) / dt;
+      // a body in the way: he goes round it on the side where he already is; between two he squeezes through
+      if (!n.hostile && !this.atk) { const c = -(this.mx * ux + this.mz * uz); if (c > 0) { const w = Math.min(1, (0.583 - d) / (by.length > 1 ? 0.17 : 0.08)), t = this.mz * ux - this.mx * uz, turn = (Math.abs(t) > 0.04 * c ? Math.sign(t) : this.round) * c * w * 0.6; if (Math.abs(t) > 0.04 * c) this.round = Math.sign(t); this.mx += ux * c * w - uz * turn; this.mz += uz * c * w + ux * turn; } }
+      const k = n.hostile ? 0.5 : 0.35; this.mx += ux * o * k * 0.35; this.mz += uz * o * k * 0.35; shared.nudge?.(n, -ux * o * dt * 0.4, -uz * o * dt * 0.4);
+    }
     const tie = this.mount?.rope; if (tie) { const dx = px - tie.x, dz = pz - tie.z, d = Math.hypot(dx, dz), out = (this.mx * dx + this.mz * dz) / (d || 1); if (d > tie.r && out > 0) { this.mx -= (dx / d) * out; this.mz -= (dz / d) * out; } }
     // on the ground, move along the slope: pushing straight down into a hill eats the forward speed
     let fall = this.vy; this.gn.set(0, 1, 0); if (this.ground && this.vy <= 0) { const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID); if (t && t.normal.y > 0.66) { this.gn.copy(t.normal); const run = Math.hypot(this.mx, this.mz); if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6; } }
@@ -146,6 +152,7 @@ export class Hero implements PlayerApi {
     const moved = Math.hypot(this.p.x - px, this.p.z - pz) / dt; this.real += (moved - this.real) * 0.35; if (this.ground && !this.atk && !this.strafe && this.s > moved + 1.2) this.s = Math.max(moved + 0.6, this.s - 22 * dt); this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
     this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
   }
+  /** people he touches now, and the side on which he goes round somebody right in front of him */ private by: FighterNpc[] = []; private round = 1;
   private gn = new THREE.Vector3(0, 1, 0); private hh = HH; private stepped = 0; private rise = 0; private cap = new RAPIER.Capsule(HH, R - 0.01);
   /** Kerbs and stairs up to 0.32 m: lift, move forward, settle on the tread. */
   private stepUp(dx: number, dz: number, len: number) {
@@ -237,6 +244,7 @@ export class Hero implements PlayerApi {
   pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = this.low; r.carry += ((this.load ? 1 : 0) - r.carry) * e(9);
+    r.heading = this.riding || this.mount ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.vault || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {
       const v = this.vault ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
