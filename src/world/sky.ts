@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine';
 import type { SeasonName, Surface, Weather, WeatherKind } from '../core/types';
 import { WeatherClock } from '../core/post/weather';
-import { Calendar, seasonOf } from './season';
+import { Calendar, PHASE, lookAt, seasonOf, type Look } from './season';
 /** Single-scattering atmosphere for 2,500 m altitude. The same maths runs in GLSL (sky table) and JS (fog and light colours). */
 const RP = 6371e3, RA = 6471e3, ALT = 2550, KR = [5.5e-6, 13e-6, 22.4e-6], KO = [6.5e-7, 1.88e-6, 8.5e-8], KM = 4.2e-6, HR = 8e3, HM = 1.25e3, GM = 0.78, SUN = 20;
 const v3 = (a: number[]) => `vec3(${a.map((k) => k.toExponential()).join(',')})`;
@@ -134,6 +134,8 @@ export class Sky implements Weather {
   /** Where the next flash stands: angle on the ground, 1 when the bolt itself is seen. */
   strike(a: number, seen: number, seed: number) { this.bolt.set(Math.cos(a), Math.sin(a), seen, seed); }
   /** for tests and the photo mode */ force: SeasonName | null = null;
+  /** Bare trees take a while to make. cap: how bare they may look already; ready: they are made; rush: nobody sees the screen, so make them fast. */ leaves = { cap: 0, ready: false, rush: false };
+  /** The look of the year that comes with the next step. */ soon() { const w = this.want(); return lookAt(w ? PHASE[w] : this.cal.stored, {} as Look); }
   private turn(hours = 0) { return this.cal.step(hours, this.want()); }
   constructor(private e: Engine) {
     this.lut = new THREE.WebGLRenderTarget(LUT_W, LUT_H, { type: THREE.FloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false });
@@ -186,7 +188,7 @@ export class Sky implements Weather {
     if (this.mood !== 'auto') add(this.mood, 1); else { // the weather sets the amount, the hour the shape
       const noon = 0.3 + 0.7 * S(h, 8.5, 11.5), dusk = S(h, 17, 18.4), late = S(h, 20, 21.5); w[0] = a.cover * (1 - a.storm) * noon * (1 - 0.7 * late) * [1, 0.72, 1.1, 0.6, 0.92][this.day % 5] + a.cover * a.storm; w[1] = a.tall * (1 + 0.45 * S(h, 13, 15.5)); w[2] = Math.min(1, a.cirrus * (1 + 0.8 * dusk * (1 - late))); }
     w[0] *= this.cloud / 0.36; const k = dt < 0 ? 1 : Math.min(1, dt * (this.clouds.rush ? 2 : 0.05 * Math.max(1, this.rate))); this.now = this.now.map((x, i) => x + (w[i] - x) * k); [this.clouds.cover, this.clouds.tall, this.clouds.cirrus] = this.now;
-    const U = this.e.uniforms, g = 0.34 + 1.9 * a.wind, n = 1 + 0.22 * a.wind * (Math.sin(this.clouds.t * 0.9) * 0.6 + Math.sin(this.clouds.t * 0.37 + 1) * 0.8); (U.gWind.value as THREE.Vector2).set(0.92 * g * n, 0.4 * g * n); U.gWet.value = A.wet * (1 - 0.8 * S(A.lie, 0.3, 0.7)); U.gRain.value = a.rain; (U.gSnow.value as THREE.Vector4).set(A.lie, this.look.line, a.snow, 0.75 * (1 - S(A.lie, 0.7, 0.95))); const l = this.look; (U.gSeason.value as THREE.Vector4).set(l.turn, l.bare, l.fresh, l.blossom); U.gCrop.value.set(l.crop, l.cold);
+    const U = this.e.uniforms, g = 0.34 + 1.9 * a.wind, n = 1 + 0.22 * a.wind * (Math.sin(this.clouds.t * 0.9) * 0.6 + Math.sin(this.clouds.t * 0.37 + 1) * 0.8); (U.gWind.value as THREE.Vector2).set(0.92 * g * n, 0.4 * g * n); U.gWet.value = A.wet * (1 - 0.8 * S(A.lie, 0.3, 0.7)); U.gRain.value = a.rain; (U.gSnow.value as THREE.Vector4).set(A.lie, this.look.line, a.snow, 0.75 * (1 - S(A.lie, 0.7, 0.95))); const l = this.look; (U.gSeason.value as THREE.Vector4).set(l.turn, Math.min(l.bare, this.leaves.cap), l.fresh, l.blossom); U.gCrop.value.set(l.crop, l.cold);
   }
   /** What changes with the hour. The light itself follows every frame. The dear parts (sky table, fog colours, light map) are made again now and then, more often while the sun is low, and what they set glides. */
   private apply(force: boolean, dt = 0) {
