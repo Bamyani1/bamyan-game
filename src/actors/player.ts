@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
-import { Climb, Knees, Lift, Release } from './moves';
+import { Climb, Knees, Lift, Release, type Edge } from './moves'; import { ShutIn } from './shut';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { Rig, character, dyed } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
@@ -51,7 +51,7 @@ export class Hero implements PlayerApi {
   private surface() { const w = this.g.world; return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z); }
 
   // ---- contract ----
-  teleport(x: number, z: number, yaw?: number, y?: number) {
+  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null;
     const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
@@ -161,7 +161,7 @@ export class Hero implements PlayerApi {
 
   // ---- fixed step motion ----
   fixed(dt: number) {
-    this.pp.copy(this.p); if (this.riding) return; this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
+    this.pp.copy(this.p); if (this.riding) return; this.tick++; this.track(); if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
     if (this.tick % 6 === 0) { this.wade = w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
     const up = this.lift; const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0 && !up; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
     const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
@@ -188,6 +188,7 @@ export class Hero implements PlayerApi {
     }
     // on the ground, move along the slope: pushing straight down into a hill eats the forward speed
     let fall = this.vy; this.gn.set(0, 1, 0); if (this.ground && this.vy <= 0) { const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID); if (t && t.normal.y > 0.66) { this.gn.copy(t.normal); const run = Math.hypot(this.mx, this.mz); if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6; } }
+    { /* the ground ends here: the edge of the map stops him like a wall */ const l = Math.hypot(this.mx, this.mz); if (l > 0.1 && this.ground && !this.g.physics.raycast(_w.set(this.p.x + (this.mx / l) * 0.8, this.p.y + 1.5, this.p.z + (this.mz / l) * 0.8), DOWN, 600)) this.mx = this.mz = this.kx = this.kz = 0; }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt); this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE)); const o = this.kcc.computedMovement(); this.p.x += o.x; this.p.y += o.y; this.p.z += o.z; const wh = Math.hypot(v.x, v.z); if (this.ground && wh > 0.004 && this.tick !== this.stepped && o.x * v.x + o.z * v.z < wh * wh * 0.6) this.stepUp(v.x / wh, v.z / wh, wh);
     // held up by an edge without "ground" under the feet: no fall speed builds up, and after a moment it counts as standing
     const down = -o.y / dt, block = fall < -0.5 && down < -fall * 0.3; if (block && this.vy < -3) { this.held += dt; this.vy = -3.1; } else this.held = 0;
@@ -210,15 +211,28 @@ export class Hero implements PlayerApi {
     if (v > 6.6) { this.stun = 0.38; this.s *= 0.3; r?.play('land', { fade: 0.05, speed: 1.15 }); this.camera.shake(0.4, 0.25); } else if (this.s < 1) r?.play('land', { fade: 0.06, speed: 1.6, from: 0.05, fadeOut: 0.3 }); else r?.stop(false, 0.16);
   }
   /** Something in front of him that he can get over or onto. */
-  private tryVault() {
-    const P = this.g.physics, yaw = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw; const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw)); const range = R + 0.45 + this.s * 0.17; let h = null; for (const y of [0.42, 0.8]) { h = P.raycast(_v.set(this.p.x, this.p.y + y, this.p.z), d, range); if (h && Math.abs(h.normal.y) < 0.5 && -(h.normal.x * d.x + h.normal.z * d.z) > 0.55) break; h = null; } if (!h) return false;
+  /** What he can climb or step over from p, looking that way, at the speed s. */
+  private wall(p: THREE.Vector3, yaw: number, s: number): Edge | null {
+    const P = this.g.physics; const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw)); const range = R + 0.45 + s * 0.17; let h = null; for (const y of [0.42, 0.8]) { h = P.raycast(_v.set(p.x, p.y + y, p.z), d, range); if (h && Math.abs(h.normal.y) < 0.5 && -(h.normal.x * d.x + h.normal.z * d.z) > 0.55) break; h = null; } if (!h) return null;
     // the top: looked for from just above a low wall first, so that a roof does not hide it; then as high as his hands reach
-    const hx = h.point.x, hz = h.point.z; const down = (k: number, y = 1.7) => P.raycast(_v.set(hx + d.x * k, this.p.y + y, hz + d.z * k), DOWN, y + 2.8); let from = 1.7, t = down(0.16); if (!t || t.dist < 0.02 || from - t.dist > 1.15) { from = REACH + 0.25; t = down(0.16, from); if (!t || t.dist < 0.2 || t.normal.y < 0.75) return false; } const ht = from - t.dist, top = this.p.y + ht; if (ht < 0.36 || ht > REACH || (from === 1.7 && t.dist < 0.02)) return false;
-    if (P.raycast(_v.set(this.p.x, top + 0.45, this.p.z), d, h.dist + 1.1)) return false; if (P.raycast(_v.set(this.p.x, this.p.y + 1, this.p.z), _w.set(0, 1, 0), Math.max(1.25, ht + 0.7))) return false;
-    let thick = 0.16; while (thick < 1) { const q = down(thick + 0.1, from); if (!q || this.p.y + from - q.dist < top - 0.2) break; thick += 0.1; } const beyond = Math.max(1, thick + 0.5), f = down(beyond, from), fy = f ? this.p.y + from - f.dist : -1e9; const over = ht <= 1.15 ? !!f && fy < top - 0.3 && fy > this.p.y - 1.6 : thick < 0.45;
+    const hx = h.point.x, hz = h.point.z; const down = (k: number, y = 1.7) => P.raycast(_v.set(hx + d.x * k, p.y + y, hz + d.z * k), DOWN, y + 2.8); let from = 1.7, t = down(0.16); if (!t || t.dist < 0.02 || from - t.dist > 1.15) { from = REACH + 0.25; t = down(0.16, from); if (!t || t.dist < 0.2 || t.normal.y < 0.75) return null; } const ht = from - t.dist, top = p.y + ht; if (ht < 0.36 || ht > REACH || (from === 1.7 && t.dist < 0.02)) return null;
+    if (P.raycast(_v.set(p.x, top + 0.45, p.z), d, h.dist + 1.1)) return null; if (P.raycast(_v.set(p.x, p.y + 1, p.z), _w.set(0, 1, 0), Math.max(1.25, ht + 0.7))) return null;
+    let thick = 0.16; while (thick < 1) { const q = down(thick + 0.1, from); if (!q || p.y + from - q.dist < top - 0.2) break; thick += 0.1; } const beyond = Math.max(1, thick + 0.5), f = down(beyond, from), fy = f ? p.y + from - f.dist : -1e9; const over = ht <= 1.15 ? !!f && fy < top - 0.3 && fy > p.y - 1.6 : thick < 0.45;
     const b = !over ? new THREE.Vector3(hx + d.x * 0.42, top, hz + d.z * 0.42) : ht <= 1.15 ? new THREE.Vector3(hx + d.x * beyond, fy, hz + d.z * beyond) : new THREE.Vector3(hx + d.x * (thick + 0.36), Math.max(fy, top - 0.75), hz + d.z * (thick + 0.36));
-    if (this.g.physics.world.intersectionWithShape({ x: b.x, y: b.y + HH + R + 0.1, z: b.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(HH * 0.9, R * 0.85), undefined, groups(0xffff, SOLID))) return false;
-    if (this.hang && this.rig) this.hang.free(this.rig); this.endAttack(); this.vault = this.hang = new Climb({ from: this.p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: this.s }); this.after = this.vault.high ? 0 : over ? Math.max(this.s > 1 ? 2 : 0, this.s * 0.9) : Math.min(this.s, 1.5); this.yaw = yaw; return true;
+    if (this.g.physics.world.intersectionWithShape({ x: b.x, y: b.y + HH + R + 0.1, z: b.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(HH * 0.9, R * 0.85), undefined, groups(0xffff, SOLID))) return null;
+    return { from: p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: s };
+  }
+  private tryVault() {
+    const yaw = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw, e = this.wall(this.p, yaw, this.s); if (!e) return false;
+    if (this.hang && this.rig) this.hang.free(this.rig); this.endAttack(); this.vault = this.hang = new Climb(e); this.after = this.vault.high ? 0 : e.over ? Math.max(this.s > 1 ? 2 : 0, this.s * 0.9) : Math.min(this.s, 1.5); this.yaw = yaw; return true;
+  }
+  /** Four jumps at the same place, one soon after the other: perhaps he is shut in, in a yard without a gate or a gap between houses. Then he goes back to where he walked before. */
+  private vain = { n: 0, t: 0, p: new THREE.Vector3() }; private shut: ShutIn | null = null; private walked: THREE.Vector3[] = [];
+  private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || !this.walked.length) return; o.n = 0; this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
+  private track() {
+    const W = this.walked, l = W[W.length - 1]; if (this.ground && this.tick % 15 === 0 && (!l || l.distanceTo(this.p) > 1.5)) { W.push(this.p.clone()); if (W.length > 60) W.shift(); }
+    const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!r || !S.has(this.p, 2)) return; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i])) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
+    void ui.fade(1, 0.3).then(() => { if (this.state === 'foot' && S.has(this.p, 2)) this.teleport(to.x, to.z, this.yaw, to.y); return ui.fade(0, 0.4); });
   }
   /** how fast he goes on after a wall, m/s */ private after = 0;
   private stepVault(dt: number) {
@@ -244,7 +258,7 @@ export class Hero implements PlayerApi {
     if (go) this.gait = Math.max(1.2, Math.min(JOG, Math.hypot(go.x - this.p.x, go.z - this.p.z) * 5)); if (this.mount) { this.crouching = false; this.gait = run ? this.mount.run : this.mount.walk; }
     this.setHeight(this.crouching);
     // jump and vault
-    this.jumpBuf -= dt; if (free && !photo && inp.pressed('Space')) this.jumpBuf = 0.14; if (this.mount) this.jumpBuf = 0; if (this.jumpBuf > 0 && !this.vault && !this.busy && this.stun <= 0 && this.jumpT < 0 && this.dodge <= 0 && this.ground && !this.load) { this.jumpBuf = 0; if (!this.tryVault() && !(this.crouching && !this.headroom())) { this.crouching = false; this.endAttack(); this.jumpT = this.s > 2 ? 0.05 : 0.11; this.knees.gather(this.s > 2 ? 1.1 : 2); const js = this.rig?.lib.get('jump_start'); this.rig?.play('jump_start', { fade: 0.11, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 }); this.stamina = Math.max(0, this.stamina - 5); this.rest = 0; } }
+    this.jumpBuf -= dt; if (free && !photo && inp.pressed('Space')) this.jumpBuf = 0.14; if (this.mount) this.jumpBuf = 0; if (this.jumpBuf > 0 && !this.vault && !this.busy && this.stun <= 0 && this.jumpT < 0 && this.dodge <= 0 && this.ground && !this.load) { this.jumpBuf = 0; this.inVain(); if (!this.tryVault() && !(this.crouching && !this.headroom())) { this.crouching = false; this.endAttack(); this.jumpT = this.s > 2 ? 0.05 : 0.11; this.knees.gather(this.s > 2 ? 1.1 : 2); const js = this.rig?.lib.get('jump_start'); this.rig?.play('jump_start', { fade: 0.11, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 }); this.stamina = Math.max(0, this.stamina - 5); this.rest = 0; } }
     if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 }); if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
     // fighting
     this.fight(dt, free && !photo); this.stepAttack(dt);
