@@ -3,7 +3,10 @@ import type { Game, System } from '../core/types';
 import { Probes } from '../core/post/probes';
 import { Rain } from '../core/post/rain';
 import { Snowfall } from '../core/post/snowfall';
+import type { ShopAt } from './town/rooms/plan';
 /** What moves in the air: hearth smoke over the houses, doves and raptors, dust blown off bare ground. Three draw calls, all motion on the GPU. */
+/** Colour and strength of the sun and of the sky on thin things in the air; also used by loose.ts. */
+export const light = { sun: { value: new THREE.Color() }, amb: { value: new THREE.Color() } };
 const PLUMES = 150, GUSTS = 46, FLOCKS = 12;
 const NOISE = /* glsl */ `float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }`;
 const LIT = /* glsl */ `uniform vec3 sun,amb,gSunDir; vec3 lit(vec3 c,vec3 w,float up){ vec3 v=normalize(w-cameraPosition); float f=pow(max(dot(v,gSunDir),0.),5.); return c*(sun*(.2+.25*up+.7*f)*.3183+amb*.85); }`;
@@ -15,7 +18,7 @@ class Air implements System {
   private birds!: THREE.InstancedMesh; private bR!: THREE.InstancedBufferAttribute; private bF!: THREE.InstancedBufferAttribute; private rest!: Float32Array; private shown = -1; private flocks: Flock[] = []; private first: number[] = []; private scan = 0; private t = 0; private devil = { x: 0, z: 0, y: 0, t: -1, life: 0 };
   private probes: Probes; private rain: Rain; private flakes: Snowfall; private look = new THREE.Vector3(); private wet = new THREE.Color(); private near = 0; private eye = new THREE.Vector3();
   constructor(private g: Game) {
-    const e = g.engine.uniforms; this.U = { gTime: e.gTime, gWind: e.gWind, gSunDir: e.gSunDir, sun: { value: new THREE.Color() }, amb: { value: new THREE.Color() }, fl: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, fp: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, awake: { value: 1 } };
+    const e = g.engine.uniforms; this.U = { gTime: e.gTime, gWind: e.gWind, gSunDir: e.gSunDir, sun: light.sun, amb: light.amb, fl: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, fp: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, awake: { value: 1 } };
     this.probes = new Probes(g.physics, (x, z) => g.world.heightAt(x, z)); e.tProbe.value = this.probes.tex; e.gProbe.value = this.probes.centre; this.rain = new Rain(e as never); g.scene.add(this.rain.mesh); this.flakes = new Snowfall(e as never); g.scene.add(this.flakes.mesh);
     /* the year stands still in summer until the first story is told */ g.on('game:start', () => { if (g.missions?.index === 0) g.sky.cal.reset(); });
   }
@@ -23,15 +26,15 @@ class Air implements System {
   private mat(vs: string, fs: string, o: Partial<THREE.ShaderMaterialParameters> = {}) { return new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide, ...o }); }
   private mesh(geo: THREE.BufferGeometry, m: THREE.Material, n: number, name: string) { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.renderOrder = 4; o.name = name; const I = new THREE.Matrix4(); for (let i = 0; i < n; i++) o.setMatrixAt(i, I); this.g.scene.add(o); return o; }
 
-  /** Ribbons that rise, bend with the wind and widen. a: base + seed; b: strength, height, width, dust (1) or smoke (0). */
+  /** Ribbons that rise, bend with the wind and widen. a: base + seed; b: strength, height, width, dust (1), smoke of a pipe (0), smoke of an open fire (-.5) or steam (-1). */
   private makeSmoke() {
     const geo = new THREE.PlaneGeometry(1, 1, 1, 14); this.sA = new THREE.InstancedBufferAttribute(new Float32Array(PLUMES * 4), 4); this.sB = new THREE.InstancedBufferAttribute(new Float32Array(PLUMES * 4), 4); geo.setAttribute('a', this.sA); geo.setAttribute('b', this.sB);
     this.smoke = this.mesh(geo, this.mat(/* glsl */ `attribute vec4 a,b; uniform float gTime; uniform vec2 gWind; varying vec2 vU; varying vec3 vW; varying vec4 vB; varying float vS,vF;
-      vec3 way(float t){ float s=a.w*40.; vec2 w=gWind*b.y*mix(.75*pow(t,1.5),.12*t,b.w); float k=mix(.06,.05,b.w)*b.y*t; return a.xyz+vec3(w.x,0.,w.y)+vec3(sin(gTime*.33+s+t*4.)*k,b.y*t*mix(1.-.25*t,1.,b.w),cos(gTime*.27+s*1.7+t*3.4)*k); }
-      void main(){ float t=uv.y; vec3 p=way(t), d=normalize(way(t+.03)-p), v=normalize(p-cameraPosition); vec3 s=normalize(cross(d,v)); float w=b.z*mix(mix(.1,1.,pow(t,.8)),.22+.8*t*t+.5*exp(-t*14.),b.w); p+=s*position.x*w*2.; vU=vec2(position.x*2.,t); vW=p; vB=b; vS=a.w; vF=1.-smoothstep(520.,900.,distance(p,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      float du=0.,st=0.,fi=0.; vec3 way(float t){ float s=a.w*40.; vec2 w=(1.-.85*st)*gWind*b.y*mix(.75*pow(t,1.5),.12*t,du); float k=mix(.06,.05,du)*b.y*t; return a.xyz+vec3(w.x,0.,w.y)+vec3(sin(gTime*.33+s+t*4.)*k,b.y*t*mix(1.-.25*t,1.,du),cos(gTime*.27+s*1.7+t*3.4)*k); }
+      void main(){ du=max(b.w,0.); st=step(.75,-b.w); fi=step(.25,-b.w)-st; float t=uv.y; vec3 p=way(t), d=normalize(way(t+.03)-p), v=normalize(p-cameraPosition); vec3 s=normalize(cross(d,v)); float w=b.z*mix(mix(mix(.1,.4,fi),1.,pow(t,.8)),.22+.8*t*t+.5*exp(-t*14.),du); p+=s*position.x*w*2.; vU=vec2(position.x*2.,t); vW=p; vB=b; vS=a.w; vF=1.-smoothstep(520.,900.,distance(p,cameraPosition)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       /* glsl */ `varying vec2 vU; varying vec3 vW; varying vec4 vB; varying float vS,vF; uniform float gTime; ${NOISE} ${LIT}
-      void main(){ float t=vU.y, s=vS*37.; float y=t*vB.y*.28-gTime*mix(.42,1.1,vB.w); float q=n1(vec2(vU.x*(1.2+t*1.6)+s+vB.w*gTime*1.6,y))*.62+n1(vec2(vU.x*3.4-s+vB.w*gTime*2.4,y*2.7))*.38; float e=1.-vU.x*vU.x; float a=vB.x*vF*smoothstep(0.,.02,t)*pow(max(1.-t,0.),mix(1.5,.8,vB.w))*max(e,0.)*smoothstep(.16+.22*t,.86,q+.3*e)*mix(.62-.3*t,.95*smoothstep(0.,.08,t),vB.w); if(a<.003) discard;
-        vec3 c=lit(mix(vec3(.42,.44,.48),vec3(.68,.54,.38),vB.w),vW,q); gl_FragColor=vec4(c*a,a); }`), PLUMES, 'air_smoke'); this.smoke.count = 0;
+      void main(){ float t=vU.y, s=vS*37., du=max(vB.w,0.), st=step(.75,-vB.w), fi=step(.25,-vB.w)-st; float y=t*mix(vB.y*mix(.28,.62,fi),2.2,st)-gTime*mix(.42,1.1,max(du,st*.7)); float q=n1(vec2(vU.x*(1.2+t*1.6)+s+du*gTime*1.6,y))*.62+n1(vec2(vU.x*3.4-s+du*gTime*2.4,y*2.7))*.38; float e=1.-vU.x*vU.x; float a=vB.x*vF*smoothstep(0.,.02,t)*pow(max(1.-t,0.),mix(1.5,.8,du))*max(e,0.)*smoothstep(.16+.22*t+.16*fi,.86-.06*fi,q+.3*e)*(1.+.35*fi)*mix(.62-.3*t,.95*smoothstep(0.,.08,t),du); if(a<.003) discard;
+        vec3 c=lit(mix(vec3(.42,.44,.48),vec3(.68,.54,.38),du)+st*.42,vW,q); c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(1.03,1.,.95),.85*max(fi,st)); gl_FragColor=vec4(c*a,a); }`), PLUMES, 'air_smoke'); this.smoke.count = 0;
   }
   /** Soft puffs that run with the wind over bare ground. a: place + start time; b: life, size, seed, strength; gr: how the ground rises along x and z, and how much it bulges on the way. */
   private makeDust() {
@@ -77,11 +80,19 @@ class Air implements System {
 
   /** How many hearths are lit, by the hour. */
   private lit(h: number) { const b = (a: number, c: number) => THREE.MathUtils.smoothstep(h, a, a + 0.8) * (1 - THREE.MathUtils.smoothstep(h, c - 1, c)); return Math.min(1, 0.05 + 0.42 * b(4.8, 9) + 0.18 * b(11, 13.5) + 0.5 * b(16.2, 21)); }
+  private span(h: number, a: number, b: number) { return THREE.MathUtils.smoothstep(h, a, a + 0.7) * (1 - THREE.MathUtils.smoothstep(h, b - 0.7, b)); }
+  /** How many yard ovens burn: before breakfast, before noon, before the evening meal. */
+  private baking(h: number) { return 0.6 * Math.max(this.span(h, 4.8, 7.6), this.span(h, 10.3, 12.2), this.span(h, 16.3, 18.7)); }
   private hearths() {
     const g = this.g, P = g.camera.position, h = g.sky.time, on = this.lit(h), A = this.sA, B = this.sB; let n = 0; const put = (x: number, y: number, z: number, s: number, st: number, H: number, w: number, d: number) => { if (n >= PLUMES) return; A.setXYZW(n, x, y, z, s); B.setXYZW(n++, st, H, w, d); };
     const D = this.devil; if (D.t >= 0) put(D.x, D.y, D.z, 0.37, Math.sin((D.t / D.life) * Math.PI) * 0.85, 24, 2.6, 1);
     const near: { d: number; x: number; y: number; z: number; s: number }[] = []; for (const f of g.world.flues.values()) for (let i = 0; i < f.length; i += 3) { const s = Math.abs(Math.sin(f[i] * 12.9898 + f[i + 2] * 78.233) * 43758.5453) % 1; if (s > on) continue; const d = Math.hypot(f[i] - P.x, f[i + 2] - P.z); if (d < 880) near.push({ d, x: f[i], y: f[i + 1], z: f[i + 2], s: (s * 7919) % 1 }); }
-    near.sort((a, b) => a.d - b.d); for (const q of near) put(q.x, q.y, q.z, q.s, 0.26 + 0.44 * q.s * q.s, 6 + 15 * q.s, 0.8 + 1.4 * q.s, 0);
+    /* bread is baked in the yard ovens three times a day, meat is grilled in front of the kebab shops, and the samovar of a tea house steams, most in the cold */
+    const bake = this.baking(h), grill = 0.35 + 0.65 * Math.max(this.span(h, 11, 14.2), this.span(h, 16.8, 20.6)), cold = Math.max(g.sky.look.cold, 0.5 * (1 - THREE.MathUtils.smoothstep(h, 6.5, 9))), low: { d: number; x: number; y: number; z: number; s: number; b: [number, number, number, number] }[] = [], add = (x: number, y: number, z: number, far: number, b: (s: number) => [number, number, number, number] | null) => { const d = Math.hypot(x - P.x, z - P.z); if (d > far) return; const s = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l = b(s); if (l) low.push({ d, x, y, z, s: (s * 7919) % 1, b: l }); };
+    const steam = (): [number, number, number, number] => [0.25 + 0.55 * cold, 0.7 + 0.5 * cold, 0.13 + 0.09 * cold, -1];
+    for (const f of g.world.fires.values()) for (let i = 0; i < f.length; i += 4) add(f[i], f[i + 1], f[i + 2], f[i + 3] ? 32 : 420, f[i + 3] ? () => (h > 5.4 && h < 21.4 ? steam() : null) : (s) => (s < bake ? [0.7 + 0.3 * s, 8 + 5 * s, 0.9 + 0.5 * s, -0.5] : null));
+    for (const u of (g.world as unknown as { shops?: ShopAt[] }).shops ?? []) { const t = u.trade, on = t === 'kebab' ? h > 10 && h < 20.9 : (t === 'tea' || t === 'hotel') && h > 5.8 && h < 21.2; if (!on || Math.hypot(u.x - P.x, u.z - P.z) > 170) continue; const w = (x: number, z: number): [number, number] => [u.x + u.ax * x - u.az * z, u.z + u.az * x + u.ax * z], y = u.fy; if (t === 'kebab') { const [x, z] = w(1.05, 0.5); add(x, y + 0.93, z, 160, () => [0.55 * grill, 2.6 + 1.2 * grill, 0.95, -0.5]); } else { const [x, z] = w(u.w - 0.7, -0.7); add(x, y + 1.57, z, 32, steam); } }
+    near.sort((a, b) => a.d - b.d); low.sort((a, b) => a.d - b.d); for (const q of low.slice(0, 40)) put(q.x, q.y, q.z, q.s, ...q.b); for (const q of near) put(q.x, q.y, q.z, q.s, 0.26 + 0.44 * q.s * q.s, 6 + 15 * q.s, 0.8 + 1.4 * q.s, 0);
     this.smoke.count = n; A.needsUpdate = B.needsUpdate = true;
   }
   /** The slope a gust runs over, from where it starts to where it ends. */

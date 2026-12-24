@@ -47,7 +47,7 @@ export class Cellar extends Bagging {
   info: Info = { id: 'cellar', title: 'Your potato cellar', dari: 'زیرزمینی کچالو', icon: 'sack', note: 'Bags keep here until the price is better.' }; r = 2.4; room: [number, number] = [2.6, 1.6]; sight = 130; private bags: THREE.Object3D[] = []; private heapOf: THREE.Mesh | null = null;
   get absent() { return !has(this.L, 'cellar'); }
   get news() { const n = count(this.L.save.own?.store); return n ? `${n} of ${CELLAR} bags in it. ` : ''; }
-  find(): Spot { const d = front(this.L, -3.4, 3.4); return this.L.clearing('my_cellar', d.x, d.z, 6, 30) ?? front(this.L, 8.5, 7.5, Math.PI / 2 - 0.35); }
+  find(): Spot { const d = front(this.L, -3.4, 3.4); return this.L.ground('my_cellar', d.x, d.z, 6, 30) ?? front(this.L, 8.5, 7.5, Math.PI / 2 - 0.35); }
   label() { return 'Open the cellar'; }
   private get store() { return (this.L.save.own!.store ??= {}); }
   build(root: THREE.Group) {

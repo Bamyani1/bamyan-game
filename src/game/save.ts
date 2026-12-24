@@ -19,10 +19,10 @@ export function mendSave(raw: unknown): Save {
   s.done = words(raw.done) ?? []; s.money = num(raw.money) ? Math.max(0, Math.round(raw.money)) : o.money; s.fares = num(raw.fares) ? raw.fares : 0;
   s.sherds = Array.isArray(raw.sherds) ? [...new Set(raw.sherds)].filter((i) => Number.isInteger(i) && i >= 0 && i < 12) : [];
   for (const k of ['bag', 'friends', 'faces'] as const) s[k] = counts(raw[k]);
-  for (const k of ['views', 'places', 'shots', 'met'] as const) s[k] = words(raw[k]);
+  for (const k of ['views', 'places', 'shots', 'shown'] as const) s[k] = words(raw[k]);
   s.deeds = isBag(raw.deeds) ? (Object.fromEntries(Object.entries(raw.deeds).filter(([, t]) => typeof t === 'string')) as Record<string, string>) : undefined;
   for (const k of ['energy', 'told'] as const) if (!num(raw[k])) delete s[k];
-  s.log = isBag(raw.log) ? (Object.fromEntries(Object.entries(raw.log).filter(([, l]) => isBag(l) && num(l.n))) as Save['log']) : undefined;
+  for (const k of ['log', 'met'] as const) { const q = raw[k]; s[k] = isBag(q) ? (Object.fromEntries(Object.entries(q).filter(([, l]) => isBag(l) && num(l.n))) as Save['log']) : undefined; }
   if (!isBag(raw.at) || typeof raw.at.id !== 'string' || typeof raw.at.step !== 'string') delete s.at; else if (!num(raw.at.from)) s.at = { ...s.at!, from: undefined };
   if (!isBag(raw.own)) delete s.own;
   else {

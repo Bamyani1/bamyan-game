@@ -1,0 +1,15 @@
+[
+  {"t":"MeshBasicMaterial","o":"mesh","a":{"color":["Float32Array",3,0,0,0,0],"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"vertexColors":true,"side":2}},
+  {"t":"MeshBasicMaterial","o":"mesh","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"transparent":true,"depthWrite":false}},
+  {"t":"MeshBasicMaterial","o":"mesh","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]}},
+  {"t":"MeshPhysicalMaterial","o":"rowsC","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"clearcoat":1}},
+  {"t":"MeshStandardMaterial","o":"bones","a":{"aBd":["Float32Array",4,0,0,0,0],"normal":["Int16Array",3,1,4,0,0],"position":["Float32Array",3,0,0,0,0],"skinIndex":["Uint8Array",4,0,0,0,0],"skinWeight":["Uint8Array",4,1,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"p":{"map":0,"bumpMap":0}},
+  {"t":"MeshStandardMaterial","o":"mesh","a":{"color":["Uint8Array",3,1,4,0,0],"normal":["Int16Array",3,1,4,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Uint16Array",2,1,0,0,0]},"f":{"vertexColors":true,"side":2},"p":{"map":0,"aoMap":0,"normalMap":0,"roughnessMap":0,"metalnessMap":0},"s":1},
+  {"t":"MeshStandardMaterial","o":"mesh","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"side":2,"alphaTest":0.45},"p":{"map":0}},
+  {"t":"MeshStandardMaterial","o":"mesh","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"side":2},"p":{"map":0,"bumpMap":0},"s":1},
+  {"t":"MeshStandardMaterial","o":"mesh","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"side":2},"p":{"map":0},"s":1},
+  {"t":"MeshStandardMaterial","o":"rowsC","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"f":{"side":2},"p":{"map":0,"bumpMap":0},"s":1},
+  {"t":"MeshStandardMaterial","o":"rowsC","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"p":{"map":0},"s":1},
+  {"t":"MeshStandardMaterial","o":"rowsC","a":{"normal":["Float32Array",3,0,0,0,0],"position":["Float32Array",3,0,0,0,0],"uv":["Float32Array",2,0,0,0,0]},"s":1},
+  {"t":"SpriteMaterial","o":"sprite","a":{"position":["Float32Array",3,0,5,0,0],"uv":["Float32Array",2,0,5,3,0]},"f":{"depthWrite":false},"p":{"map":0}}
+]

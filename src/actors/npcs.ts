@@ -1,7 +1,7 @@
 import type { Game, Npc, NpcModel, NpcApi, NpcSpawn, System } from '../core/types';
 import { Ambient } from './ambient';
 import { Nav } from './nav';
-import { Person, headOf, type Ctx } from './person';
+import { Person, everyPart, headOf, type Ctx } from './person';
 import { WHO } from './lines';
 import { COLD, coatSamples, character } from './rig';
 import { shared, vehicles } from './shared';
@@ -24,12 +24,14 @@ export function create(g: Game): System {
   g.npcs = api; let word = 0; const OOPS = ['Careful, brother.', 'Watch your step.', 'Easy, there is room for both of us.', 'Slowly, slowly.'];
   shared.nudge = (n, x, z) => { const p = n as Person; if (!p.nudge(x, z) || g.time < word || shared.engaged || shared.says || typeof g.missions?.active === 'string') return; word = g.time + 7; const w = p.model.startsWith('woman'), who = (p.said = WHO[p.girl ? 'girl' : w ? 'woman' : p.model === 'boy' ? 'boy' : 'any']); void Promise.resolve(g.ui.say(who, p.model === 'boy' || p.girl ? 'Hey!' : w ? 'Careful, please.' : OOPS[Math.floor(Math.random() * OOPS.length)], undefined, 1.8)).catch(() => {}); };
   shared.horn = (v) => { for (const p of people) p.hear(v); };
-  const brains = new Map<Person, (dt: number) => void>();
+  const trial: Person[] = [], brains = new Map<Person, (dt: number) => void>();
   g.on('vehicle:crash', (e) => { if (e.power > 8 && e.pos.distanceTo(g.player.position) < 60) c.panic(e.pos, 14); });
   return {
     name: 'npcs',
     async init() { openThrong(g.engine); if (g.q.get('crowd')) api.setAmbient(+g.q.get('crowd')!); await Promise.all((['man_a', 'man_b', 'man_c', 'elder_man', 'woman_a', 'woman_b', 'woman_c', 'boy', 'looter_a', 'looter_b'] as const).map((m) => character(g, m))); },
-    async warm() { return [...((await amb.kit()) ?? []), ...(await coatSamples((await character(g, 'man_a')).def))]; },
+    /** people in all clothes, for as long as the preparation takes */
+    async warm() { const p = g.camera.position; everyPart().forEach(({ model, look, story }, i) => trial.push(api.spawn({ model, look, story, x: p.x + i, z: p.z + 30, id: `warm_${model}_${look}${story ? 's' : ''}` } as NpcSpawn) as Person)); for (let t = 0; t < 100 && trial.some((n) => !n.rig); t++) await new Promise((r) => setTimeout(r, 50)); return [...((await amb.kit()) ?? []), ...(await coatSamples((await character(g, 'man_a')).def))]; },
+    warmed() { for (const n of trial.splice(0)) n.remove(); },
     update(dt) { COLD.value = g.sky.look.cold > 0.45 ? 1 : 0;
       const t = performance.now(); c.frame++; nav.step(); c.turnT -= dt; if (c.turn && (c.turn.gone || c.turn.down)) c.turn = null; c.movers = vehicles(g).filter((v) => Math.abs(v.speed) > 1.5); if (g.started) amb.update(dt); /* whoever has the line on screen moves the mouth */ const line = (g.ui as unknown as { q?: { who: string; t: number; secs: number }[] }).q?.[0]; shared.says = line && line.t > 0 && line.t < line.secs - 0.3 ? line.who : ''; if (shared.says) { let b: Person | null = null, bd = 900; for (const p of people) if (p.name === shared.says || p.said === shared.says) { const d = p.position.distanceToSquared(g.player.position); if (d < bd) { bd = d; b = p; } } if (b) b.talkT = g.time + 0.12; }
       for (const s of amb.souls) if (!brains.has(s.p)) brains.set(s.p, (d) => amb.think(s, d)); for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (p) p.update(dt, p.brain ?? brains.get(p)); } if (c.frame % 120 === 0) for (const p of brains.keys()) if (p.gone) brains.delete(p); cost += (performance.now() - t - cost) * 0.05;

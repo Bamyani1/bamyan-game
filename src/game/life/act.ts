@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game, LoopHandle, NpcModel, V3 } from '../../core/types';
+import type { Game, LoopHandle, NpcModel, NpcSpawn, V3 } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import type { Ambient } from '../../actors/ambient';
 import type { Person } from '../../actors/person';
@@ -45,6 +45,8 @@ export abstract class Act {
   idle(_dt: number, _d: number) {}
   /** Something of it is still close to the player, so it must not vanish yet. */
   keep(_p: V3) { return false; }
+  /** A car or a stumble has knocked him over. True: he gets up and goes on. */
+  knocked() { return false; }
   /** Goes on while the player drives. */ rides = false;
   begin() {} tick(_dt: number) {} end() {}
   pose(_r: Rig, _h: Hands, _dt: number) {} posed(_r: Rig) {}
@@ -61,7 +63,7 @@ export abstract class Act {
   look(from: [number, number, number][], to: [number, number, number], fov = 48) { const T = this.w(...to), P = this.g.physics; let F = this.w(...from[0]); for (const q of from) { const p = this.w(...q), d = p.clone().sub(T), l = d.length(); if (!P.raycast(T, d.normalize(), l + 0.4)) { F = p; break; } } this.L.view(F, T, fov); }
   /** Stage to world. */
   w(x: number, y: number, z: number, out = new THREE.Vector3()): V3 { const s = Math.sin(this.spot.yaw), c = Math.cos(this.spot.yaw); return out.set(this.spot.x + x * c + z * s, this.spot.y + y, this.spot.z - x * s + z * c); }
-  person(model: NpcModel, name: string, x: number, z: number, yaw = Math.PI, anim?: string) { const p = this.w(x, 0, z); const n = this.g.npcs.spawn({ model, name, x: p.x, z: p.z, yaw: this.spot.yaw + yaw, story: true, anim }) as unknown as Person; this.people.push(n); return n; }
+  person(model: NpcModel, name: string, x: number, z: number, yaw = Math.PI, anim?: string, /** which of his looks: another face and other clothes */ look = 0) { const p = this.w(x, 0, z); const n = this.g.npcs.spawn({ model, name, x: p.x, z: p.z, yaw: this.spot.yaw + yaw, story: true, anim, look } as NpcSpawn) as unknown as Person; this.people.push(n); return n; }
   /** Solid box, centre and half sizes in stage space. */
   solid(x: number, y: number, z: number, a: number, b: number, c: number) { const p = this.w(x, y, z), h = this.spot.yaw / 2; this.cols.push(this.g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(p.x, p.y, p.z).setRotation({ x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) }).setCollisionGroups(groups(G.PROP, 0xffff)))); }
   async prop(path: string, x: number, y: number, z: number, yaw = 0, scale = 1) { const o = share(await this.g.assets.instance(`props/${path}.glb`)); if (!o || !this.root) return null; o.position.set(x, y, z); o.rotation.y = yaw; o.scale.setScalar(scale); this.root.add(o); return o; }
