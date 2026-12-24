@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rig } from '../actors/rig';
 import type { Car } from './car';
 import type { Wheel } from './model';
@@ -50,10 +51,10 @@ export class Dash {
   root = new THREE.Group(); private face: THREE.Mesh; private mat: THREE.MeshStandardMaterial; private needle: THREE.MeshBasicMaterial; private speed: THREE.Object3D; private fuel: THREE.Object3D; private arrows: THREE.Mesh[]; private low: THREE.Mesh; private tex = new Map<number, THREE.CanvasTexture>(); private car: Car | null = null; private top = 100; private a = 0; private f = 0; private spots = new Map<string, { p: THREE.Vector3; q: THREE.Quaternion } | null>();
   constructor(adopt: (m: THREE.Material) => void) {
     this.root.name = 'veh_dash'; this.root.scale.setScalar(0.86); const box = new THREE.MeshStandardMaterial({ color: 0x0e0d0c, roughness: 0.85 }); adopt(box);
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.012, 0.075).translate(0, 0.068, 0.012), box), back = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.13, 0.05).translate(0, 0, -0.028), box); this.root.add(hood, back);
+    const dark: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.29, 0.012, 0.075).translate(0, 0.068, 0.012), new THREE.BoxGeometry(0.285, 0.13, 0.05).translate(0, 0, -0.028)]; /* hood, back and the caps of the needles: drawn as one */
     this.mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0 }); adopt(this.mat); this.face = new THREE.Mesh(new THREE.PlaneGeometry(0.264, 0.112), this.mat); this.root.add(this.face); this.needle = new THREE.MeshBasicMaterial({ color: NEED });
-    const pin = (l: number, w: number, x: number, y: number) => { const o = new THREE.Object3D(); o.position.set(x, y, 0.004); o.add(new THREE.Mesh(new THREE.PlaneGeometry(w, l * 1.2).translate(0, l * 0.4, 0), this.needle), new THREE.Mesh(new THREE.CircleGeometry(w * 2.4, 12).translate(0, 0, 0.001), box)); this.root.add(o); return o; };
-    this.speed = pin(0.04, 0.0026, -0.044, -0.003); this.fuel = pin(0.026, 0.0022, 0.076, -0.018); const tri = (s: number) => { const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([s * 0.007, 0, 0, 0, s * 0.006, 0, 0, -s * 0.006, 0], 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x27d04a })); m.position.set(0.045 + s * 0.012 + 0.018, 0.043, 0.003); this.root.add(m); return m; }; this.arrows = [tri(-1), tri(1)];
+    const pin = (l: number, w: number, x: number, y: number) => { const o = new THREE.Object3D(); o.position.set(x, y, 0.004); o.add(new THREE.Mesh(new THREE.PlaneGeometry(w, l * 1.2).translate(0, l * 0.4, 0), this.needle)); dark.push(new THREE.CircleGeometry(w * 2.4, 12).translate(x, y, 0.005)); this.root.add(o); return o; };
+    this.speed = pin(0.04, 0.0026, -0.044, -0.003); this.fuel = pin(0.026, 0.0022, 0.076, -0.018); this.root.add(new THREE.Mesh(mergeGeometries(dark), box)); const tri = (s: number) => { const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([s * 0.007, 0, 0, 0, s * 0.006, 0, 0, -s * 0.006, 0], 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x27d04a })); m.position.set(0.045 + s * 0.012 + 0.018, 0.043, 0.003); this.root.add(m); return m; }; this.arrows = [tri(-1), tri(1)];
     this.low = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 12), new THREE.MeshBasicMaterial({ color: 0xffa21a })); this.low.position.set(0.103, -0.04, 0.003); this.root.add(this.low); this.root.visible = false;
   }
   /** As it looks in a car, to be prepared while the game loads; `put` takes it away again. */
@@ -74,7 +75,7 @@ export class Dash {
   }
   update(dt: number, c: Car | null, night: number, near: boolean) {
     if (c !== this.car) { this.root.removeFromParent(); this.car = c; const s = c && this.spot(c); if (s) { this.root.position.copy(s.p); this.root.quaternion.copy(s.q); c!.root.add(this.root); this.top = TOPS.find((t) => t[0] >= c!.spec.top * 3.0)?.[0] ?? 180; this.mat.map = this.mat.emissiveMap = this.picture(this.top); this.mat.needsUpdate = true; this.a = 0; this.f = 0; } }
-    if (!c || !this.root.parent) return; this.root.visible = near; if (!near) return; const on = !c.dead; this.a += ((on ? Math.abs(c.speed) * 3.6 : 0) - this.a) * Math.min(1, dt * 9); this.f += ((on ? c.fuel : 0) - this.f) * Math.min(1, dt * 1.6); /* a float in a tank is slow */
+    if (!c || !this.root.parent) return; this.root.visible = near; if (!near) return; this.speed.visible = this.fuel.visible = c.camD < 4; /* 2 mm wide: from behind the car nobody sees them */ const on = !c.dead; this.a += ((on ? Math.abs(c.speed) * 3.6 : 0) - this.a) * Math.min(1, dt * 9); this.f += ((on ? c.fuel : 0) - this.f) * Math.min(1, dt * 1.6); /* a float in a tank is slow */
     this.speed.rotation.z = -(S0 + (S1 - S0) * Math.min(1.03, this.a / this.top)); this.fuel.rotation.z = -(F0 + (F1 - F0) * clamp(this.f, 0, 1)); this.mat.emissiveIntensity = c.lights ? 0.75 : 0.02; this.needle.color.setHex(NEED).multiplyScalar(c.lights ? 1 : 0.35 + 0.65 * (1 - night)); const b = c.blinking; this.arrows[0].visible = (b & 2) > 0; this.arrows[1].visible = (b & 4) > 0; this.low.visible = on && c.fuel < 0.12;
   }
 }
