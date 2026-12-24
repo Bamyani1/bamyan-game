@@ -42,7 +42,9 @@ export class Folk {
   /** Where he stands in his shop. */
   private post(f: Front): [number, number] { const u = f.u, t = u.trade, [x, z] = u.lite ? [u.w / 2, -0.9] : /mobile|photo|jewel|pharmacy/.test(t) ? [1.1, -1.9] : /books|toys/.test(t) ? [1.1, -1.8] : t === 'tailor' ? [1.05, -1.9] : /grocer|spice/.test(t) ? [1.7, -2.1] : t === 'barber' ? [u.w / 2 - 0.75, -1.85] : [u.w / 2, -2.1]; return this.fronts!.at(u, ...this.amb.stand(u, x, z)); }
   /** Puts the keeper of a shop into it. */
-  private put(f: Front) { const [x, z] = this.post(f), s = this.amb.add('shop', this.who(f)[0], x, z, f.yaw, { b: BASE + f.i }, '#' + this.who(f)[1]); s.p.position.y = s.p.floor = f.u.fy; return s; }
+  private put(f: Front) { const [x, z] = this.post(f), s = this.amb.add('shop', this.who(f)[0], x, z, f.yaw, { b: BASE + f.i }, '#' + this.who(f)[1]); s.p.position.y = s.p.floor = f.u.fy; this.rest(s, f); return s; }
+  /** Some keepers sit on the carpet of their shop: where no counter would hide them. */
+  private rest(s: Soul, f: Front) { if (!f.u.lite && roll(f.u, 353) < 0.45 && /shoes|cloth|plastic|pots|carpet|handicraft|hardware|driedfruit|flour|tyres|solar/.test(f.u.trade)) void s.p.play('sit_ground', { loop: true }); }
   /** The nearest open shop without its keeper gets him, out of sight. */
   keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front } | null {
     if (!this.fronts) return null; let b: Front | null = null, bd = 28; for (const f of this.fronts.list) { const d = Math.hypot(f.u.x - x, f.u.z - z); if (d < bd && f.k < 0.05 && !f.held && f.to === 0 && this.fronts.open(f) && !this.amb.taken(BASE + f.i) && !this.amb.kept(...this.mid(f, 0.6))) { bd = d; b = f; } }
@@ -86,7 +88,7 @@ export class Folk {
   private unlock(s: Soul, f: Front): Step[] {
     const F = this.fronts!, [ix, iz] = this.mid(f, 0.52, f.way ?? undefined), [px, pz] = this.post(f); return [this.turn(s, f.yaw + Math.PI), this.run(() => { F.cover(f, false); this.g.audio.play('cloth', { pos: s.p.position, vol: 0.5 }); if (f.goods.length) this.stoop(s, 1.5); }), this.wait(f.goods.length ? 1.6 : 0.2), this.run(() => { s.p.act = null; }), this.walk(s, ix, iz, 0.2), this.turn(s, f.yaw + Math.PI), ...this.roller(s, f, false), this.walk(s, px, pz, 0.3), this.turn(s, f.yaw), this.run(() => this.settle(s, f))];
   }
-  private settle(s: Soul, f: Front) { f.held = false; s.job = 'shop'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; s.p.floor = f.u.fy; }
+  private settle(s: Soul, f: Front) { f.held = false; s.job = 'shop'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; s.p.floor = f.u.fy; this.rest(s, f); }
   /** He comes along the street, or is let in by the back when the shop is shallow. */
   private arrive(f: Front) {
     const A = this.amb, [m, k] = this.who(f); if (f.way === null) { const s = this.put(f); f.held = true; this.plan(s, [...this.roller(s, f, false), this.run(() => this.fronts!.cover(f, false)), this.wait(1), this.run(() => this.settle(s, f))]); return true; }
@@ -94,7 +96,7 @@ export class Folk {
     if (!s) return false; f.held = true; const me = s; s.dest = { x: ox, z: oz, r: 13, go: () => this.plan(me, [this.walk(me, ox, oz, 0.3), ...this.unlock(me, f)]), lost: () => { f.held = false; me.b = -1; A.leaveShop(BASE + f.i); me.key = this.key(f); me.title = this.trade(f); } }; return true;
   }
   /** Naan and a glass of tea at his counter. */
-  private lunch(s: Soul) { const h = new Hands(), o = mesh(naanGeo(), naanMat()); o.scale.set(0.7, 0.9, 0.6); o.castShadow = false; s.p.root.add(o); this.g.engine.adopt(o); let t = 0; s.ate = true; s.p.act = (r, dt) => { t += dt; if (t > 40 || s.job !== 'shop') { o.removeFromParent(); s.p.act = null; return; } bite(r, h, t, o); h.apply(r, dt); }; }
+  private lunch(s: Soul) { const h = new Hands(), o = mesh(naanGeo(), naanMat()); o.scale.set(0.7, 0.9, 0.6); o.castShadow = false; s.p.root.add(o); this.g.engine.adopt(o); let t = 0; s.ate = true; s.p.act = (r, dt) => { t += dt; if (t > 40 || s.job !== 'shop') { o.removeFromParent(); s.p.act = null; return; } bite(r, h, t, o, s.p.sat); h.apply(r, dt); }; }
 
   // ---- the player lends a hand ----
   /** The hero bends to it for a moment. */
@@ -119,7 +121,7 @@ export class Folk {
   /** The clock was turned on (a night's sleep, an hour of rest): whoever is at the wrong place now is simply not there any more. */
   private leap() { this.meals.clear(); for (const f of this.wary) f.held = false; this.wary.clear(); for (const s of [...this.amb.souls]) { const f = this.front(s); if (s.steps || s.dest || (f && !this.fronts!.open(f))) this.amb.drop(s); } this.doors.clear(); this.fronts?.now(); }
   update(dt: number) {
-    const now = this.g.sky.time, by = Math.abs(now - this.hour), leap = this.g.sky.rate > 10 || (this.hour >= 0 && Math.min(by, 24 - by) > 0.2); this.hour = now; if (leap && this.free) this.leap();
+    const now = this.g.sky.time, by = Math.abs(now - this.hour), leap = this.g.sky.rate > 10 || (this.hour >= 0 && Math.min(by, 24 - by) > 0.2); this.hour = now; if (leap && this.free) { this.leap(); this.amb.refill(); }
     this.fronts?.update(dt); this.doors.update(dt); this.meals.update(dt); if (!this.free) { if (this.ending > 0 && (this.ending -= dt) <= 0) this.sweep(); return; } this.cool -= dt; const g = this.g, P = g.player.position, n = this.need;
     if (n) { n.t -= dt; if (n.t <= 0 || n.s.p.gone || n.s.p.fleeing || n.s.p.down || g.player.state === 'dead' || g.player.vehicle) { this.need = null; n.over(); } }
     if ((this.t -= dt) > 0) return; this.t = 0.5; const F = this.fronts, h = g.sky.time; if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !g.ui.blocking && R() < 0.05) this.spill();
