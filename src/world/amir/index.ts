@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { lightMeshes } from '../valley/light';
-import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes, shores } from './water'; import { falls, flats, mist, walls, type Flow } from './dam'; import { Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp'; import { lakeSound } from './sound';
+import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes, shores } from './water'; import { falls, flats, mist, walls, type Flow } from './dam'; import { roams, Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp'; import { lakeSound } from './sound';
 export function create(g: Game): System {
   const w = g.world, J = w.amir, root = new THREE.Group(); root.name = 'amir'; root.visible = false;
   const own: THREE.Texture[] = []; let loading: Promise<void> | null = null, marked = false, flows: Flow[] | null = null, trip: Trip | null = null, swans: Boats | null = null, tents = false;
@@ -21,6 +21,12 @@ export function create(g: Game): System {
   };
   /** The lakes freeze in deep winter: slowly while the player looks on, at once on arrival. */
   const winter = (k = 0.05) => { ice.value += (THREE.MathUtils.smoothstep(g.sky.look.cold, 0.72, 0.95) - ice.value) * k; };
+  /** The unseen wall at the shore keeps people out of the deep. Whoever gets past it all the same, out of a car that stands against it or off a cliff, is brought to the nearest bank. */
+  let wet = 0, saving = false; const ashore = (x: number, z: number, top: number) => { for (let r = 3; r < 240; r += 3) for (let i = 0, n = Math.min(40, 8 + r); i < n; i++) { const a = (i / n) * 6.2832, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = w.known(X, Z) ? w.heightAt(X, Z) : -1e9; if (y > top - 0.05 && y < top + 2 && w.lakeDepth!(X, Z) < 0.03 && w.slopeAt(X, Z) < 0.45) return { x: X, z: Z, yaw: a }; } return null; };
+  const rescue = async (dt: number) => {
+    const P = g.player, p = P.position, floor = w.heightAt(p.x, p.z), d = w.lakeDepth?.(p.x, p.z) ?? 0; if (saving || d < 1.5 || p.y > floor + d - 1.3 || ice.value > 0.3 || !(P.state === 'foot' || P.state === 'vehicle')) return void (wet = 0); if ((wet += dt) < 0.8) return; const to = ashore(p.x, p.z, floor + d); if (!to) return;
+    saving = true; wet = 0; const all = !P.vehicle; await g.ui.fade(1, 0.35); if (roams(g) && P.health > 0) { if (P.vehicle) g.vehicles.exit(); P.teleport(to.x, to.z, to.yaw); P.camera.yaw = to.yaw; g.ui.toast('Out of the lake', all ? 'Cold, and deeper than it looks.' : 'The vehicle stays in the water. The workshop can fetch one that is yours.'); await g.ui.fade(0, 0.5); } saving = false;
+  };
   return {
     name: 'amir',
     init() { if (!J || !w.light) return; g.scene.add(root); trip = new Trip(g, load, show); const near = signs(g, true); g.scene.add(near); g.engine.adopt(near); g.engine.still(near); (window as unknown as { __amir?: unknown }).__amir = { trip, load, show, root, ice, get swans() { return swans; } }; },
@@ -28,7 +34,7 @@ export function create(g: Game): System {
       if (!J || !trip) return; trip.update(); const p = typeof g.player?.position?.x === 'number' ? g.player.position : g.camera.position, lake = atLakes(p.z);
       // whoever moved the player (a mission from the map, the way home after a fall): the right place is shown
       if (lake !== w.atLakes && !trip.busy) { if (lake) void load().then(() => { if (atLakes(p.z)) show(true); }); else show(false); } if (!w.atLakes) return;
-      winter(); swans?.update(dt); if (!tents && w.known(152, 18618) && w.known(447, 18587) && w.known(55, 18558)) { tents = true; add(camp(g, J, { x: 300, z: 18700 })); } if (!marked && w.known(5880, 20040) && w.known(5930, 20080)) { marked = true; add(signs(g)); } if (flows && flows.every((f) => { const r = f.rims[Math.min(f.rims.length - 1, Math.round((f.at * 2) / 0.5))]; return !w.known(r.x, r.z) && Math.hypot(r.x - p.x, r.z - p.z) > 900 ? true : w.known(r.x, r.z); }) && flows.some((f) => w.known(f.rims[0].x, f.rims[0].z))) pour(p);
+      winter(); swans?.update(dt); if (!trip.busy) void rescue(dt); if (!tents && w.known(152, 18618) && w.known(447, 18587) && w.known(55, 18558)) { tents = true; add(camp(g, J, { x: 300, z: 18700 })); } if (!marked && w.known(5880, 20040) && w.known(5930, 20080)) { marked = true; add(signs(g)); } if (flows && flows.every((f) => { const r = f.rims[Math.min(f.rims.length - 1, Math.round((f.at * 2) / 0.5))]; return !w.known(r.x, r.z) && Math.hypot(r.x - p.x, r.z - p.z) > 900 ? true : w.known(r.x, r.z); }) && flows.some((f) => w.known(f.rims[0].x, f.rims[0].z))) pour(p);
     },
   };
   /** Falls and flats of a dam whose ground has just been loaded. */
