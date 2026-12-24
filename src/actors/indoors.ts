@@ -15,8 +15,8 @@ const curve = (c: [number, number][], h: number) => { for (let i = 1; i < c.leng
 /** Share of the places taken in a tea house. */
 const TEA: [number, number][] = [[5.5, 0], [6.5, 0.25], [8, 0.5], [10, 0.35], [12, 0.8], [13.5, 0.75], [15, 0.4], [17.5, 0.65], [20, 0.7], [21.3, 0.25], [21.8, 0], [24, 0]];
 const hash = (s: string, k: number) => { let h = 7 + k * 131; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return ((h * 0.6180339887) % 1 + 1) % 1; };
-type Way = 'sleep' | 'tea' | 'cook' | 'knead' | 'tin' | 'stand';
-interface Place { s: Seat; model: NpcModel | 'girl'; look: string; way: Way; /** is he here at this hour */ here: (h: number) => boolean; soul: Soul | null; wait: number }
+type Way = 'sleep' | 'weave' | 'sew' | 'tea' | 'cook' | 'knead' | 'tin' | 'stand';
+export interface Place { s: Seat; model: NpcModel | 'girl'; look: string; way: Way; /** is he here at this hour */ here: (h: number) => boolean; soul: Soul | null; wait: number; /** kept for somebody on his way, see free() */ held: boolean; /** puts away what he holds */ off: (() => void) | null }
 interface Group { name: string; x: number; z: number; see: number; list: Place[] }
 const inn = (h: number, a: number, b: number) => h >= a && h < b;
 export class Indoors {
@@ -37,8 +37,8 @@ export class Indoors {
   private make() {
     this.made = true; const by = new Map<string, Seat[]>(); for (const s of this.g.world.seats ?? []) { let l = by.get(s[0]); if (!l) by.set(s[0], (l = [])); l.push(s); }
     for (const [name, l] of by) {
-      if (EMPTY.test(name)) { const s = l.find((v) => v[1] === 'living'); if (s) this.chairs.set(name, s); continue; } const G: Group = { name, x: 0, z: 0, see: name.startsWith('walk') ? 24 : 62, list: [] }; for (const s of l) { G.x += s[2] / l.length; G.z += s[4] / l.length; }
-      const worn = new Set<string>(), dress = (model: string, k: number) => { let n = Math.floor(hash(name, k + 40) * 5); for (let i = 0; i < 4 && worn.has(model + n); i++) n = (n + 1) % 5; worn.add(model + n); return '#' + n; }; /* nobody meets his double in one room */ const put = (s: Seat | undefined, model: Place['model'], way: Way, here: Place['here'], k: number) => { if (s) G.list.push({ s, model, look: dress(model, k), way, here, soul: null, wait: 0 }); };
+      if (EMPTY.test(name)) { const s = l.find((v) => v[1] === 'living'); if (s) this.chairs.set(name, s); continue; } const G: Group = { name, x: 0, z: 0, see: /^(walk|back)/.test(name) ? 24 : 62, list: [] }; for (const s of l) { G.x += s[2] / l.length; G.z += s[4] / l.length; }
+      const worn = new Set<string>(), dress = (model: string, k: number) => { let n = Math.floor(hash(name, k + 40) * 5); for (let i = 0; i < 4 && worn.has(model + n); i++) n = (n + 1) % 5; worn.add(model + n); return '#' + n; }; /* nobody meets his double in one room */ const put = (s: Seat | undefined, model: Place['model'], way: Way, here: Place['here'], k: number) => { if (s) G.list.push({ s, model, look: dress(model, k), way, here, soul: null, wait: 0, held: false, off: null }); };
       if (name.startsWith('walk')) {
         // seats a metre apart, nearest to each other first, so that a family sits together
         const free = l.filter((s) => s[1] === 'living'), take: Seat[] = []; for (const s of free) if (!take.some((q) => Math.hypot(q[2] - s[2], q[4] - s[4]) < 0.85)) take.push(s); const o = Math.floor(hash(name, 1) * take.length), at = (i: number) => (i < take.length - 1 ? take[(i + o) % take.length] : undefined), cook = l.find((s) => s[1] === 'cook'); if (take.length > 1) this.chairs.set(name, take[(take.length - 1 + o) % take.length]); const r = (k: number) => hash(name, k), cooks = (h: number) => inn(h, 10.6, 12) || inn(h, 16.6, 18.1);
@@ -47,6 +47,9 @@ export class Indoors {
         // at night everybody has a mattress, the parents by the stove, the children further along
         const beds = l.filter((s) => s[1] === 'bed'), who: Place['model'][] = []; for (const p of G.list) if (p.way === 'tea') who.push(p.model); const n0 = G.list.length; who.slice(0, beds.length).forEach((m, i) => { put(beds[i], m, 'sleep', m === 'boy' || m === 'girl' ? (h) => h >= 21 || h < 6.3 : (h) => h >= 22 || h < 5.4, i); const at = G.list[n0 + i]; at.look = G.list.filter((p) => p.way === 'tea')[i].look; });
       } else l.forEach((s, i) => {
+        if (name.startsWith('back_')) { // behind a shop: at work until the shops close, a rest at noon
+          const work = (h: number) => inn(h, 8, 12.1 + (i % 3) * 0.2) || inn(h, 13.2, 17.2); if (s[1] === 'weave') put(s, i % 2 ? 'woman_b' : 'woman_a', 'weave', work, i); else if (s[1] === 'sew') put(s, i ? 'elder_man' : 'man_a', 'sew', work, i); else if (s[1] === 'tin') put(s, 'man_c', 'tin', work, i); else put(s, (['man_a', 'man_b', 'man_c', 'elder_man'] as NpcModel[])[Math.floor(hash(name, i + 3) * 4)], 'tea', (h) => inn(h, 12, 13.6) || (!i && inn(h, 15, 16.4)), i); return;
+        }
         if (s[1] === 'bed') { put(s, (['man_a', 'man_c', 'elder_man'] as NpcModel[])[i % 3], 'sleep', (h) => hash(name, i + 90) < 0.75 && (h >= 22.3 || h < 5.6), i); return; }
         if (s[1] === 'guest' && i === 2) { this.chairs.set(name, s); return; }
         const k = hash(name, i * 7 + 3), M = (['man_a', 'man_b', 'man_c', 'elder_man', 'man_a', 'man_c', 'elder_man'] as NpcModel[])[Math.floor(hash(name, i * 5 + 1) * 7)];
@@ -72,19 +75,32 @@ export class Indoors {
     for (const G of this.groups) {
       const d = Math.hypot(G.x - P.x, G.z - P.z); for (const p of G.list) {
         const s = p.soul; if (s && (s.p.gone || !this.amb.souls.includes(s))) { p.soul = null; p.wait = 20; continue; } if (s) { if (d > G.see + 14 || (!p.here(h) && this.amb.unseen(p.s[2], p.s[3], p.s[4]))) { this.amb.drop(s); p.soul = null; } continue; }
-        if (d > G.see || born || !p.here(h) || (p.wait -= 0.2) > 0 || g.player.state === 'dead') continue; if (d < 40 && this.fill <= 0 && !this.amb.unseen(p.s[2], p.s[3], p.s[4])) continue; if (this.taken(p.s)) { p.wait = 3; continue; } this.put(p); born++;
+        if (d > G.see || born || !p.here(h) || p.held || (p.wait -= 0.2) > 0 || g.player.state === 'dead') continue; if (d < 40 && this.fill <= 0 && !this.amb.unseen(p.s[2], p.s[3], p.s[4])) continue; if (this.taken(p.s)) { p.wait = 3; continue; } this.put(p); born++;
       }
     }
   }
   private put(p: Place) {
-    if (p.way === 'sleep') { this.lay(p); return; }
-    const [, kind, x, y, z, yaw] = p.s, s = this.amb.add('inside', p.model, x, z, yaw, { hx: x, hz: z }, p.model === 'girl' ? '' : p.look), q = s.p; p.soul = s; const easy = (kind === 'guest' || kind === 'sleeper') && hash(p.s[0], Math.round(x * 7)) < 0.28; /* one knee up */ q.position.y = q.floor = y; q.root.position.y = y;
-    void q.play(p.way === 'tea' ? (kind === 'bench' ? 'sit_chair' : easy ? 'squat_talk' : 'sit_ground') : p.way === 'cook' ? 'squat' : p.way === 'tin' ? 'sit_ground' : 'idle', { loop: true, from: Math.random() * 3 });
-    if (kind === 'bench') { q.position.y = q.floor = y - 0.45; } const near = () => q.camD < 26, H = new Hands(); H.upright = p.way === 'tea' || p.way === 'tin'; let t = Math.random() * 9, o: THREE.Mesh | null = null; const hold = (m: THREE.Mesh) => { if (!o) { o = m.clone(); q.root.add(o); } return o; };
+    if (p.way === 'sleep') { this.lay(p); return; } const [, , x, , z, yaw] = p.s; this.take(p, this.amb.add('inside', p.model, x, z, yaw, { hx: x, hz: z }, p.model === 'girl' ? '' : p.look));
+  }
+  /** An empty place in this room that is due at this hour, kept for somebody who comes in from the street. */
+  free(group: string): Place | null { if (!this.made && this.g.world.seats) this.make(); const h = this.g.sky.time, p = this.groups.find((G) => G.name === group)?.list.find((v) => !v.soul && !v.held && v.way !== 'sleep' && v.here(h) && !this.taken(v.s)); if (p) p.held = true; return p ?? null; }
+  /** Nobody comes after all. */
+  release(p: Place) { p.held = false; }
+  /** He gets up: his work and his glass are gone and he stands where he sat. The place stays empty for a while. */
+  leave(p: Place): Soul | null { const s = p.soul; if (!s) return null; p.soul = null; p.held = false; p.wait = 60; p.off?.(); p.off = null; s.p.act = null; void s.p.play(null); return s; }
+  /** Somebody who stands at this place sits down or starts to work. */
+  take(p: Place, s: Soul) {
+    const [, kind, x, y, z, yaw] = p.s, q = s.p; p.soul = s; p.held = false; s.job = 'inside'; q.yaw = yaw; q.position.x = x; q.position.z = z; const easy = (kind === 'guest' || kind === 'sleeper') && hash(p.s[0], Math.round(x * 7)) < 0.28; /* one knee up */ q.position.y = q.floor = y; q.root.position.y = y;
+    const low = kind === 'bench' ? 0.45 : p.way === 'weave' ? 0.42 : p.way === 'sew' ? 0.45 : 0; void q.play(p.way === 'tea' || low ? (low > 0 ? 'sit_chair' : easy ? 'squat_talk' : 'sit_ground') : p.way === 'cook' ? 'squat' : p.way === 'tin' ? 'sit_ground' : 'idle', { loop: true, from: Math.random() * 3 });
+    if (low) { q.position.y = q.floor = y - low; } const near = () => q.camD < 26, H = new Hands(); H.upright = p.way === 'tea' || p.way === 'tin' || p.way === 'weave'; let t = Math.random() * 9, o: THREE.Mesh | null = null; const hold = (m: THREE.Mesh) => { if (!o) { o = m.clone(); q.root.add(o); } return o; }; p.off = () => o?.removeFromParent();
     const talk = () => { const l = this.amb.souls.filter((v) => v.job === 'inside' && !v.p.rig?.asleep && v.p.position.distanceToSquared(q.position) < 7); if (l.length < 2 || q.camD > 16) return; const now = this.g.time, who = l[Math.floor(now / 4.3) % l.length]; if (who === s) { if (now % 4.3 > 0.5 && now % 4.3 < 3.6 && Math.floor(now / 4.3) % 3) q.talkT = Math.max(q.talkT, now + 0.1); q.look = l[(l.indexOf(s) + 1) % l.length].p.position; } else q.look = who.p.position; };
     if (p.way === 'tea') { const sips = p.model !== 'boy' && p.model !== 'girl' && kind !== 'bench' && !easy; q.act = (r, d) => { t += d; if (!near()) return; const h = this.g.sky.time; if (kind !== 'bench' && !easy && (inn(h, 12.2, 13.1) || inn(h, 18.6, 19.5)) && t % 19 < 13) { if (o) o.visible = false; bite(r, H, t, null, true); } else if (sips) sip(r, H, t, hold(this.glass)); H.apply(r, d); if (Math.random() < d * 3) talk(); }; }
     else if (p.way === 'cook') q.act = (r, d) => { t += d; if (!near()) return; const a = t * 2.6, e = r.local('Pelvis', _v), y0 = 0.52; H.body(1, V(-0.08 + 0.06 * Math.cos(a), y0, e.z + 0.52 + 0.05 * Math.sin(a)), { f: V(0.2, -0.75, 0.6), n: V(0.6, -0.2, 0.3), grip: 0.8 }); H.body(0, V(0.2, y0 - 0.02, e.z + 0.44), { f: V(-0.1, -0.3, 1), n: V(0, -1, 0), grip: 0.4 }); H.apply(r, d); };
     else if (p.way === 'knead') q.act = (r, d) => { t += d; if (!near()) return; const u = Math.sin(t * 3.1), k = t % 26 > 20 ? 0 : 1, y0 = 1.0 + 0.03 * Math.max(0, u) * k; H.bend(0.24 + 0.1 * u * k); for (const i of [0, 1]) H.body(i, V((i ? -1 : 1) * 0.09, y0, 0.44 + 0.07 * u * k), { f: V((i ? 1 : -1) * 0.25, -0.3, 1), n: V(0, -1, 0.15), grip: 0.35 }); H.look = -0.45; H.apply(r, d); };
+    else if (p.way === 'weave') { // knots along the edge of the carpet, a pull down with the knife hand after each, now and then a few blows with the comb
+      const off = Math.random() * 0.3; q.act = (r, d) => { t += d; if (!near()) return; const comb = t % 23 > 19, k = (t % 1.7) / 1.7, x = 0.26 * Math.sin(t * 0.23 + off * 9), pull = ease(Math.max(0, (k - 0.55) / 0.45)) * (k < 0.98 ? 1 : 0), y = 1.0, z = 0.56; if (comb) H.body(1, V(x - 0.05, y + 0.1 * Math.max(0, Math.sin(t * 11)), z - 0.02), { f: V(0.1, 0.15, 1), n: V(0.9, 0, 0), grip: 0.9, quick: 30 }); else H.body(1, V(x - 0.045 - 0.02 * pull, y + 0.05 - 0.17 * pull, z - 0.09 * pull), { f: V(0.25, 0.35 - 0.6 * pull, 1), n: V(0.75, -0.2, 0.2), grip: 0.75 }); H.body(0, V(x + 0.055, y + 0.05 + 0.015 * Math.sin(k * 12), z), { f: V(-0.25, 0.35, 1), n: V(-0.75, -0.2, 0.2), grip: 0.7 }); H.look = -0.2; H.apply(r, d); if (Math.random() < d * 2) talk(); }; }
+    else if (p.way === 'sew') q.act = (r, d) => { // the right hand turns the wheel, the left one guides the cloth
+      t += d; if (!near()) return; const run = t % 13 < 9, a = -t * (run ? 9 : 0), c = Math.cos(a), s0 = Math.sin(a); H.bend(0.2); if (run) H.body(1, V(-0.285, 0.97 + 0.055 * s0, 0.555 + 0.055 * c), { f: V(0.3, -0.1, 1), n: V(0.4, -0.8, 0), grip: 0.85, quick: 26 }); else H.body(1, V(-0.05, 0.85, 0.5), { f: V(0.35, -0.2, 1), n: V(0, -1, 0.1), grip: 0.3 }); H.body(0, V(0.17, 0.85, 0.5 + 0.03 * Math.sin(t * 1.3)), { f: V(-0.3, -0.2, 1), n: V(0, -1, 0.1), grip: 0.25 }); H.look = -0.5; H.apply(r, d); };
     else if (p.way === 'tin') q.act = (r, d) => { t += d; if (!near()) return; const e = r.local('Pelvis', _v), rest = t % 15 > 9, u = rest ? 0.25 : Math.max(0, Math.sin(t * 7)) ** 0.7, a = V(-0.06, e.y + 0.36 + 0.24 * u, e.z + 0.36 - 0.05 * u); H.bend(0.16); H.body(1, a, { f: V(0.15, 0.1 + 0.5 * u, 1), n: V(1, 0, 0), grip: 0.95, quick: 34 }); H.body(0, V(0.17, e.y + 0.33, e.z + 0.54), { f: V(-0.5, -0.2, 0.8), n: V(0, -1, 0), grip: 0.6 }); r.palms[0].elbow = LEFT; r.palms[1].elbow = RIGHT; H.look = -0.45; H.apply(r, d); const m = hold(this.tool); m.position.set(a.x + 0.01, a.y + 0.06, a.z + 0.06); m.rotation.set(1.25 - 0.9 * u, 0, 0); };
     else q.act = null; this.g.engine.adopt(q.root);
   }
