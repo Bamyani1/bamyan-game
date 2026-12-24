@@ -7,6 +7,7 @@ import { COLD, coatSamples, character } from './rig';
 import { shared, vehicles } from './shared';
 import { frames } from './frames';
 import { openThrong } from './throng';
+import type { Pair } from '../core/read';
 
 export function create(g: Game): System {
   const nav = new Nav(g), people: Person[] = []; let cost = 0; const next: Record<string, number> = {};
@@ -22,8 +23,8 @@ export function create(g: Game): System {
     get: (id) => people.find((p) => p.id === id),
     setAmbient(d) { amb.density = Math.max(0, Math.min(1, d)); if (d <= 0) amb.clear(); },
   };
-  g.npcs = api; let word = 0; const OOPS = ['Careful, brother.', 'Watch your step.', 'Easy, there is room for both of us.', 'Slowly, slowly.'];
-  shared.nudge = (n, x, z) => { const p = n as Person; if (!p.nudge(x, z) || g.time < word || shared.engaged || shared.says || typeof g.missions?.active === 'string') return; word = g.time + 7; const w = p.model.startsWith('woman'), who = (p.said = WHO[p.girl ? 'girl' : w ? 'woman' : p.model === 'boy' ? 'boy' : 'any']); void Promise.resolve(g.ui.say(who, p.model === 'boy' || p.girl ? 'Hey!' : w ? 'Careful, please.' : OOPS[Math.floor(Math.random() * OOPS.length)], undefined, 1.8)).catch(() => {}); };
+  g.npcs = api; let word = 0; const OOPS: Pair[] = [['Careful, brother.', 'احتیاط کن، برادر.'], ['Watch where you are going.', 'پیش پایت را ببین.'], ['Easy, there is room for both of us.', 'آرام، جای برای هر دوی ما است.'], ['Slowly, slowly.', 'آهسته، آهسته.']];
+  shared.nudge = (n, x, z) => { const p = n as Person; if (!p.nudge(x, z) || g.time < word || shared.engaged || shared.says || typeof g.missions?.active === 'string') return; word = g.time + 7; const w = p.model.startsWith('woman'), who = (p.said = WHO[p.girl ? 'girl' : w ? 'woman' : p.model === 'boy' ? 'boy' : 'any']); g.ui.remark(who, p.model === 'boy' || p.girl ? ['Hey!', 'او!'] : w ? ['Careful, please.', 'احتیاط کنین، لطفاً.'] : OOPS[Math.floor(Math.random() * OOPS.length)]); };
   shared.horn = (v) => { for (const p of people) p.hear(v); };
   const trial: Person[] = [], brains = new Map<Person, (dt: number) => void>();
   g.on('vehicle:crash', (e) => { if (e.power > 8 && e.pos.distanceTo(g.player.position) < 60) c.panic(e.pos, 14); });

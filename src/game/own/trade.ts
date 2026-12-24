@@ -48,10 +48,10 @@ export class Trade extends Bagging {
   }
   begin() {
     super.begin(); this.made = 0; this.best = this.mk.tip(this.post); const b = this.best, r = this.ride; this.sel = Math.max(0, FREIGHT.findIndex((f) => (r?.load?.[f.id] ? true : false))); if (b && !count(r?.load)) this.sel = FREIGHT.findIndex((f) => f.id === b.id); if (!this.g.player.vehicle) this.look([[-3.1, 1.75, -0.9], [-2.6, 1.9, -1.5], [2.8, 1.9, -1.2], [0, 2.1, -1.6]], [0.75, 0.72, 1.35], 50);
-    this.g.ui.hush(); void this.g.ui.say(this.post.who, !r ? 'And how do you carry it? In your sleeves? Bring a vehicle of your own.' : b && this.L.log[this.post.id] ? `They pay more for ${freight(b.id).name.toLowerCase()} in ${b.to.place}.` : this.post.hello, 'بفرمایین.', 4.5);
+    this.g.ui.hush(); void this.g.ui.say(this.post.who, !r ? ['How will you carry the bags? Come back with a vehicle of your own.', 'بوجی‌ها را چطور می‌بری؟ با موتر خودت بیا.'] : b && this.L.log[this.post.id] ? [`They pay more for ${freight(b.id).name.toLowerCase()} in ${b.to.place}.`, `${freight(b.id).dari} را در ${b.to.fa} قیمت‌تر می‌خرند.`] : this.post.hello, undefined, 4.5);
   }
   protected into(id: string, first: boolean) {
-    const r = this.ride; if (!r) return; if (this.full(r)) { if (first) this.g.ui.toast('Full', this.loadText(r) + '.'); return; } const a = this.mk.ask(this.post, id, this.friend); if (!this.L.spend(a)) { if (first) { this.g.ui.hush(); void this.g.ui.say(this.post.who, 'Credit I give only to my brother, and I regret it.', 'خیر است، باز بیا.', 2.8); } return; }
+    const r = this.ride; if (!r) return; if (this.full(r)) { if (first) this.g.ui.toast('Full', this.loadText(r) + '.'); return; } const a = this.mk.ask(this.post, id, this.friend); if (!this.L.spend(a)) { if (first) { this.g.ui.hush(); void this.g.ui.say(this.post.who, ['You do not have enough money. I do not sell on credit.', 'پیسه‌ات کم است. قرض نمی‌دهم.'], undefined, 2.8); } return; }
     put((r.load ??= {}), id, 1, a); this.mk.moved(this.post, id, 1); this.changed('load_up'); this.L.store();
   }
   protected out(id: string, first: boolean) {
