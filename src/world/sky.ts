@@ -153,7 +153,7 @@ export class Sky implements Weather {
       /* light left in the high air after sunset: blue above, then pale, and a low yellow band where the sun went down */
       vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)), y=max(r.y,0.); return (mix(vec3(.03,.082,.135),vec3(.13,.2,.2),exp(-y*4.)*(.35+.65*s))+vec3(1.35,.76,.12)*s*s*s*exp(-y*9.))*glow; }
       void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)*mix(vec3(1.),vec3(.74,.98,1.12),dim*smoothstep(-.05,.45,r.y))+after(r);
-        c+=vec3(.013,.024,.044)*(1.+1.8*pow(1.-abs(r.y),3.))*(.4+.6*stary.y)*night; /* moonlit air, thicker low down */
+        c+=vec3(.0085,.0155,.0285)*(1.+1.5*pow(1.-abs(r.y),3.))*(.4+.6*stary.y)*night; /* moonlit air, thicker low down */
         if(r.y>0.){
           vec3 stars=vec3(0.); if(stary.x>.003){ vec3 q=cel*r; vec3 sq=q*230., sg=floor(sq), sf=fract(sq)-.5; float st=h2(sg.xy+sg.z*17.3); sf-=(vec3(h2(sg.yz+3.1),h2(sg.zx+5.7),h2(sg.xy+7.9))-.5)*.5; float tw=.75+.25*sin(time*2.+st*900.); float mag=fract(st*571.); stars+=step(.982,st)*exp(-dot(sf,sf)*34.)*(.1+2.6*pow(mag,7.))*tw*stary.x*(1.-.45*stary.y)*mix(vec3(1.,.86,.7),vec3(.72,.84,1.),fract(st*133.))*smoothstep(0.,.2,r.y);
             /* finer stars that crowd towards the Milky Way, and its cloudy band with dark lanes */
@@ -229,7 +229,7 @@ export class Sky implements Weather {
     const read = (a: number, y: number) => { const q = Math.sqrt(1 - y * y); return scatter(new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q), this.sunDir).multiply(this.tintH.clone().lerp(this.tint, Math.min(1, y * 1.7))); };
     const sa = Math.atan2(this.sunDir.z, this.sunDir.x); const side = read(sa + 1.7, 0.06).lerp(read(sa + 3.1, 0.06), 0.5), to = read(sa, 0.07), up = read(sa + 2, 0.7);
     side.r += 0.07 * glow; side.g += 0.129 * glow; side.b += 0.161 * glow; to.r += 0.8 * glow; to.g += 0.57 * glow; to.b += 0.25 * glow; up.r += 0.036 * glow; up.g += 0.08 * glow; up.b += 0.138 * glow;
-    { const k = this.night * (0.4 + 0.6 * (this.mat.uniforms.stary.value as THREE.Vector2).y); side.r += 0.028 * k; side.g += 0.052 * k; side.b += 0.095 * k; }
+    { const k = this.night * (0.4 + 0.6 * (this.mat.uniforms.stary.value as THREE.Vector2).y); side.r += 0.017 * k; side.g += 0.032 * k; side.b += 0.058 * k; }
     const lowSun = S(0.42 - el, 0, 0.32) * S(el, -0.05, 0.03); /* smoke and dust of the valley, seen against the sun */ const eve = this.time > 12 ? S(0.42 - el, 0, 0.3) * S(el, -0.03, 0.05) : 0; // the day's dust hangs gold in the evening air
     // rain greys the far hills, dust turns them the colour of the ground
     const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11, st = a.storm; side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st); to.lerp(side, 0.9 * st); side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust)); G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve + 1.3 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
