@@ -1,0 +1,175 @@
+{
+ "when": "2026-12-24T07:13",
+ "power": "Battery Power",
+ "others": 2.5,
+ "commit": "b9f5cd7",
+ "size": "1440x812@2x, high",
+ "scenes": {
+  "load": {
+   "ready": 12.7,
+   "newGame": 0.9,
+   "MB": 128,
+   "first6s": {
+    "secs": 6.9,
+    "fps": 65.8,
+    "low1": 24.9,
+    "frame": {"mid":16.7,"p95":17.6,"p99":33.3,"max":51},
+    "late": 5,
+    "over50": 1,
+    "over100": 0,
+    "cpu": {"mid":4.2,"p95":6.4,"p99":15.7,"max":59.2},
+    "gpu": {"mid":29,"p95":32.9,"p99":39.9,"max":54.7},
+    "calls": {"mid":164,"p95":213,"p99":265,"max":274},
+    "tris": 0.6,
+    "scale": 100,
+    "minScale": 100,
+    "longTasks": 0,
+    "slow": [
+     {"ms":51,"at":[-644,-568],"s":0.9,"why":"2 shaders, 4.5 MB of shapes, 15.3 ms of script, 44.6 ms on the chip"},
+     {"ms":49.1,"at":[-644,-568],"s":0.8,"why":"7 texture uploads, 3 MB of shapes, 38.1 ms of script, 30 ms on the chip"},
+     {
+      "ms": 33.8,
+      "at": [-644,-568],
+      "s": 1,
+      "why": "11 texture uploads, 1 shaders just before, 10 texture uploads just before, 1.8 MB of shapes just before, 26.1 ms on the chip"
+     },
+     {"ms":33.3,"at":[-644,-568],"s":1.7,"why":"30.9 ms of script, 30 ms on the chip"},
+     {"ms":33.3,"at":[-644,-568],"s":0.9,"why":"54.7 ms on the chip"}
+    ]
+   }
+  },
+  "walk": {
+   "secs": 24,
+   "fps": 60,
+   "low1": 56.7,
+   "frame": {"mid":16.7,"p95":17.4,"p99":17.6,"max":17.7},
+   "late": 0,
+   "over50": 0,
+   "over100": 0,
+   "cpu": {"mid":9.5,"p95":12.3,"p99":14,"max":28.8},
+   "gpu": {"mid":26.3,"p95":30.9,"p99":33.8,"max":39.8},
+   "calls": {"mid":422,"p95":570,"p99":594,"max":604},
+   "tris": 1.8,
+   "scale": 100,
+   "minScale": 100,
+   "longTasks": 0,
+   "slow": []
+  },
+  "drive": {
+   "secs": 28,
+   "fps": 60,
+   "low1": 53.9,
+   "frame": {"mid":16.7,"p95":17.4,"p99":17.6,"max":33.4},
+   "late": 1,
+   "over50": 0,
+   "over100": 0,
+   "cpu": {"mid":7.1,"p95":11.5,"p99":14.5,"max":33.7},
+   "gpu": {"mid":26,"p95":30.6,"p99":33.6,"max":43},
+   "calls": {"mid":340,"p95":495,"p99":556,"max":578},
+   "tris": 1.9,
+   "scale": 100,
+   "minScale": 100,
+   "longTasks": 0,
+   "slow": [
+    {
+     "ms": 33.4,
+     "at": [179,-225],
+     "s": 12,
+     "why": "11 texture uploads, 2 MB of shapes, 2 shaders just before, 20 texture uploads just before, 33.7 ms of script, 34.1 ms on the chip"
+    }
+   ]
+  },
+  "area": {
+   "secs": 36,
+   "fps": 60,
+   "low1": 56.5,
+   "frame": {"mid":16.7,"p95":17.4,"p99":17.7,"max":17.8},
+   "late": 0,
+   "over50": 0,
+   "over100": 0,
+   "cpu": {"mid":6.3,"p95":10.4,"p99":11.6,"max":14.5},
+   "gpu": {"mid":32.2,"p95":50.7,"p99":55.2,"max":59.7},
+   "calls": {"mid":323,"p95":485,"p99":536,"max":569},
+   "tris": 1.4,
+   "scale": 100,
+   "minScale": 100,
+   "longTasks": 0,
+   "slow": [],
+   "ready": 12.9,
+   "end": [-306,13,-228]
+  },
+  "fight": {
+   "secs": 9.3,
+   "fps": 59.8,
+   "low1": 43.7,
+   "frame": {"mid":16.7,"p95":17.6,"p99":17.7,"max":33.3},
+   "late": 2,
+   "over50": 0,
+   "over100": 0,
+   "cpu": {"mid":9,"p95":11.7,"p99":13.7,"max":43.4},
+   "gpu": {"mid":27.6,"p95":30.8,"p99":32.9,"max":49},
+   "calls": {"mid":405,"p95":518,"p99":559,"max":571},
+   "tris": 1.8,
+   "scale": 100,
+   "minScale": 100,
+   "longTasks": 0,
+   "slow": [
+    {
+     "ms": 33.3,
+     "at": [300,-240],
+     "s": 0.1,
+     "why": "1 shaders, 118 texture uploads, 2.2 MB of shapes, 1 shaders just before, 133 texture uploads just before, 43.4 ms of script, 31.3 ms on the chip"
+    },
+    {
+     "ms": 33.3,
+     "at": [300,-240],
+     "s": 0.1,
+     "why": "106 texture uploads, 1 shaders just before, 118 texture uploads just before, 2.2 MB of shapes just before, 32.6 ms of script, 26.8 ms on the chip"
+    }
+   ],
+   "ready": 13.7,
+   "end": [302,6,-240]
+  },
+  "areaWarm": {
+   "secs": 70,
+   "fps": 57.9,
+   "low1": 28.4,
+   "frame": {"mid":16.7,"p95":18.7,"p99":33.3,"max":66.6},
+   "late": 143,
+   "over50": 1,
+   "over100": 0,
+   "cpu": {"mid":6.5,"p95":11.5,"p99":16.3,"max":63.3},
+   "gpu": {"mid":37.4,"p95":63.1,"p99":79.6,"max":113.8},
+   "calls": {"mid":303,"p95":381,"p99":398,"max":412},
+   "tris": 1.4,
+   "scale": 94.3,
+   "minScale": 90,
+   "longTasks": 0,
+   "slow": [
+    {"ms":66.6,"at":[-306,-233],"s":29.8,"why":"34 texture uploads, 5.7 MB of shapes, 63.3 ms of script, 113.8 ms on the chip"},
+    {
+     "ms": 48,
+     "at": [-309,-263],
+     "s": 31.3,
+     "why": "34 texture uploads, 9.7 MB of shapes, 7 texture uploads just before, 62.2 ms of script, 111.6 ms on the chip"
+    },
+    {"ms":35.3,"at":[-351,-671],"s":54.9,"why":"76.6 ms on the chip"},
+    {
+     "ms": 35.3,
+     "at": [-495,-632],
+     "s": 67.7,
+     "why": "8 MB of shapes, 7 texture uploads just before, 7.5 MB of shapes just before, 81.3 ms on the chip"
+    },
+    {"ms":35.2,"at":[-500,-632],"s":67.9,"why":"7.6 MB of shapes, 7.9 MB of shapes just before, 81.1 ms on the chip"},
+    {"ms":35.1,"at":[-322,-425],"s":39.4,"why":"8.1 MB of shapes just before, 72.6 ms on the chip"},
+    {"ms":34.8,"at":[-304,-200],"s":28.1,"why":"6.8 MB of shapes, 57.3 ms on the chip"},
+    {"ms":34.8,"at":[-497,-632],"s":67.8,"why":"8 MB of shapes, 7.7 MB of shapes just before, 86.7 ms on the chip"},
+    {"ms":34.6,"at":[-503,-632],"s":68,"why":"7.9 MB of shapes, 6.5 MB of shapes just before, 75.6 ms on the chip"},
+    {"ms":34.6,"at":[-294,-99],"s":15.8,"why":"4.8 MB of shapes, 70.7 ms on the chip"},
+    {"ms":34.5,"at":[-321,-418],"s":39.1,"why":"7.2 MB of shapes, 91.4 ms on the chip"},
+    {"ms":34.5,"at":[-351,-671],"s":54.8,"why":"7 texture uploads just before, 80.6 ms on the chip"}
+   ]
+  }
+ },
+ "note": "the game on main, 24 December 2026, before any change; walk and drive are the first 24 and 28 s of a longer run; area and fight from a cool computer, areaWarm from one that had run for five minutes"
+}
