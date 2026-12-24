@@ -7,9 +7,9 @@ import { K, N, Z, face, turn } from '../story';
 import type { Truck } from './brakes';
 import { Line } from './line';
 import { Ear, lantern, where } from './night';
-import { SIT, biscuits } from './props';
+import { SIT, biscuits, meal } from './props';
 import { Cord } from './rope';
-import { Drifts, Poles, Tow, blanket, blow, digs, pile, slack, type Drift } from './snow';
+import { Drifts, Poles, Tow, blanket, blow, digs, pile, roofed, slack, type Drift } from './snow';
 const L2 = 'Nilofar', R = 'Rahim', W = 'The Guest', E = 'Old man', A = 'Woman', PAINT = 0xd8d3c6, UP = new THREE.Vector3(0, 1, 0);
 type Body = Truck & { beam: boolean; dust: number; pose(x: number, z: number, yaw: number, p: V3, q: THREE.Quaternion, y?: number): void; setKin(on: boolean): void; prev(): void; kinMove(p: V3, q: THREE.Quaternion, v: number, steer: number): void };
 type Talk = [string, string, string?][];
@@ -51,9 +51,9 @@ function pickup(m: Run, s: number) { const a = lane(m).at(s, 1.6), v = m.car('hi
 /** The bus, held by the snow. */
 function bus(m: Run, at = 0) {
   const old = m.cars.get('bus') as Body | undefined; const v = old ?? (m.car('bus', 'van', berth(m), { look: 'minibus', color: 0xe9e4d6, locked: true }) as Body); v.dust = 0.5; v.setAi(null); v.setKin(true); const p = new THREE.Vector3(), q = new THREE.Quaternion(), tip = new THREE.Quaternion(), T = track(m); m.data.along = at;
-  const put = (s: number, speed: number, deep: number) => { const a = T.at(s); v.prev(); v.pose(a.x, a.z, a.yaw, p, q); p.y -= 0.22 * deep; q.multiply(tip.setFromAxisAngle(UP.clone().set(0, 0, 1), -0.09 * deep)); v.kinMove(p, q, speed, 0); }; m.data.move = put; put(at, 0, 1); v.place(T.at(at).x, T.at(at).z, T.at(at).yaw); put(at, 0, 1); return v;
+  const put = (s: number, speed: number, deep: number) => { const a = T.at(s); v.prev(); v.pose(a.x, a.z, a.yaw, p, q); p.y -= 0.22 * deep; q.multiply(tip.setFromAxisAngle(UP.clone().set(0, 0, 1), -0.09 * deep)); v.kinMove(p, q, speed, 0); }; m.data.move = put; put(at, 0, 1); v.place(T.at(at).x, T.at(at).z, T.at(at).yaw); put(at, 0, 1); if (!old) roofed(m, v, 1.96, 6.2, 1.95); return v;
 }
-const FOLK: [string, NpcModel, string, number, number, number, number][] = [['rahim', 'man_c', R, 3, -1.6, 0.1, 0.85], ['elder', 'elder_man', E, 4, -1.0, -0.95, 0.25], ['aunt', 'woman_c', A, 6, -0.25, -1.0, 0.1], ['kid', 'boy', 'Boy', 3, 0.4, -1.0, 0], ['aunt2', 'woman_c', A, 3, 1.35, -0.05, -0.7], ['guest', 'man_b', W, 5, 2.55, -0.85, -0.45]];
+const FOLK: [string, NpcModel, string, number, number, number, number][] = [['rahim', 'man_c', R, 3, -1.75, 0.35, 0.95], ['elder', 'elder_man', E, 4, -1.35, -0.55, 0.5], ['aunt', 'woman_c', A, 6, -0.55, -1.0, 0.15], ['kid', 'boy', 'Boy', 3, 0.1, -1.05, 0], ['aunt2', 'woman_c', A, 3, 0.75, -0.9, -0.25], ['guest', 'man_b', W, 5, 2.55, -0.85, -0.45]];
 /** They sit where the wind does not come, round the one lamp. */
 function folk(m: Run) { for (const [id, mo, name, look, r, f, y] of FOLK) m.person(id, mo, name, lee(m, r, f, y), { anim: SIT, look }); }
 const wheel = (m: Run, i: number) => { const v = m.cars.get('bus') as Body, w = v.wheelsLocal[i], c = Math.cos(v.yaw), s = Math.sin(v.yaw), k = Math.sign(w.x) || 1, o = (d: number) => { const x = w.x + k * d; return { x: v.position.x + x * c + w.z * s, z: v.position.z - x * s + w.z * c }; }; const a = o(0.35), b = o(1.55); return { at: ground(m, a.x, a.z), stand: ground(m, b.x, b.z, Math.atan2(a.x - b.x, a.z - b.z)) }; };
@@ -143,7 +143,8 @@ export const road: Mission = {
     { id: 'tea', back: (m) => { m.put('teahouse_door'); }, enter: async (m) => {
       const g = m.g, P = g.player; await m.guard(g.ui.fade(1, 0.8)); g.ui.hush(); g.ui.objective(null); if (P.vehicle) g.vehicles.exit(); for (const k of [...m.people.keys()]) { m.people.get(k)!.remove(); m.people.delete(k); } g.sky.dense = 0; g.sky.scene({ season: 'winter', weather: 'snow' }); g.sky.set(9.2); m.data.loop?.set({ vol: 0 }); const me = inn(m, -1.15, 10.4, -Math.PI / 2 - 0.45), gs = inn(m, 0, 10.75, Math.PI), cloth = inn(m, 0, 9.95, Math.PI); m.put('teahouse_door'); const k = m.person('kaka', 'elder_man', K, inn(m, 1.15, 10.4, Math.PI / 2 + 0.45), { anim: 'sit_ground' }), w = m.person('guest', 'man_b', W, gs, { anim: 'sit_ground', look: 5 }), r = m.person('rahim', 'man_c', R, inn(m, 3.3, 10.7, Math.PI), { anim: 'sit_ground', look: 3 }), e = m.person('elder', 'elder_man', E, inn(m, 4.3, 10.6, Math.PI - 0.3), { anim: 'sit_ground', look: 4 }); r.faceTo(e.position); e.faceTo(r.position); P.teleport(me.x, me.z, me.yaw, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null)); blanket(m, w, 1);
       /* a grey morning does not reach the back of the room: the lamp under the ceiling is still on */ const lamp0 = g.heritage.lantern(true), up = inn(m, 0, 6.4); if (lamp0) { lamp0.pos.set(up.x, up.y + 2.1, up.z); lamp0.k = 5; } m.after(() => { g.heritage.lantern(false); });
-      const tin = biscuits(); w.root.add(tin); tin.position.set(0, 0.17, 0.3); m.after(() => tin.removeFromParent()); const his = raise(w, item('tea'), true), mine = raise(P, item('tea'), true), old = raise(k, item('tea'), true); m.after(() => { his.end(); mine.end(); old.end(); }); const him = sat(m, P, -0.62), uncle = sat(m, k, 0.5), on = (az: number, d = 1.6) => sat(m, w, az, d); k.faceTo(w.position); w.faceTo(k.position); g.audio.music('explore'); await m.wait(0.7); void g.ui.fade(0, 0.8); const wide = () => m.shot(() => vec(gs), gs.yaw, { az: 0.16, d: 3.7, h: 1.4, look: 0.68, fov: 44, push: 0.4 });
+      const food = meal(); food.position.set(cloth.x, cloth.y + 0.004, cloth.z); food.rotation.y = cloth.yaw; g.scene.add(food); g.engine.adopt(food); m.after(() => food.removeFromParent());
+      const tin = biscuits(); w.root.add(tin); tin.position.set(0, 0.17, 0.3); m.after(() => tin.removeFromParent()); const his = raise(w, item('tea'), true), mine = raise(P, item('tea'), true), old = raise(k, item('tea'), true); m.after(() => { his.end(); mine.end(); old.end(); }); const him = sat(m, P, -0.62), uncle = sat(m, k, 0.5), on = (az: number, d = 1.6) => sat(m, w, az, d); k.faceTo(w.position); w.faceTo(k.position); g.audio.music('explore'); await m.wait(0.7); void g.ui.fade(0, 0.8); const wide = () => m.shot(() => vec(gs), gs.yaw, { az: 0.16, d: 3.8, h: 1.55, look: 0.44, fov: 44, push: 0.4 });
       await m.scene([
         { cam: wide, who: K, text: 'Eleven went out and twelve came in. Good. I cooked for thirteen.', dari: 'یازده نفر رفت، دوازده نفر آمد. خوب است، مه برای سیزده نفر پخته بودم.', secs: 5.4 },
         { cam: on(-0.35), secs: 3.2, do: () => { w.faceTo(null); his.up(1.3); g.audio.play('sip', { pos: w.position }); } },
