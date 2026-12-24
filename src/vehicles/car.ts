@@ -109,6 +109,8 @@ export class Car implements Vehicle {
   private fresh = true;
   /** At rest: no gravity and no wheel forces, so that nothing creeps or jitters; any push ends it. */
   rest = false;
+  /** Stands still at once, also where the ground is not solid yet because the player is far. */
+  settle() { const q = this.cq; this.fwd.set(0, 0, 1).applyQuaternion(q); this.left.set(1, 0, 0).applyQuaternion(q); this.up.set(0, 1, 0).applyQuaternion(q); this.yaw = Math.atan2(this.fwd.x, this.fwd.z); this.rest = true; this.body.setGravityScale(0, false); this.body.setLinvel(ZERO, false); this.body.setAngvel(ZERO, false); }
   wake() { this.still = 0; if (!this.rest) { this.body.wakeUp(); return; } this.rest = false; this.body.setGravityScale(1, true); }
   get flipped() { return this.flip > 0.4 || this.up.y < 0.35; }
   private bikeLean(dt: number) { if (!this.spec.bike) return; const m = this.mute ? 0.36 : 0.6, w = clamp(Math.atan((this.speed * this.yawRate) / 9.81) * (this.mute ? 0.65 : 0.9), -m, m); /* a tight slow turn is mostly steered, not leaned */ this.lean += (w - this.lean) * Math.min(1, dt * 7); }
