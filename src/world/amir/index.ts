@@ -14,10 +14,11 @@ export function create(g: Game): System {
   })().catch((e) => { loading = null; throw e; }));
   /** Shows one of the two places and hides the other. They lie on one plane, but the 75 km between them are not real there. */
   const show = (lake: boolean) => {
-    w.atLakes = lake; root.visible = lake; g.terrain.group.visible = !lake; for (const o of g.scene.children) if (o.name === 'light') o.visible = !lake;
+    w.atLakes = lake; root.visible = lake; if (lake) winter(1); g.terrain.group.visible = !lake; for (const o of g.scene.children) if (o.name === 'light') o.visible = !lake;
     /* far trees of the town have no reach of their own */ g.scene.getObjectByName('trees')?.traverse((o) => { if (/^far_/.test(o.name) && !o.frustumCulled) o.visible = !lake; });
   };
-  const winter = () => { const s = g.sky as unknown as { weather?: { look?: { cold: number; snow: number } } }, L = s.weather?.look, t = L ? THREE.MathUtils.smoothstep(L.cold, 0.72, 0.95) : 0; ice.value += (t - ice.value) * 0.05; };
+  /** The lakes freeze in deep winter: slowly while the player looks on, at once on arrival. */
+  const winter = (k = 0.05) => { ice.value += (THREE.MathUtils.smoothstep(g.sky.look.cold, 0.72, 0.95) - ice.value) * k; };
   return {
     name: 'amir',
     init() { if (!J || !w.light) return; g.scene.add(root); trip = new Trip(g, load, show); const near = signs(g, true); g.scene.add(near); g.engine.adopt(near); g.engine.still(near); (window as unknown as { __amir?: unknown }).__amir = { trip, load, show, root, ice, get swans() { return swans; } }; },

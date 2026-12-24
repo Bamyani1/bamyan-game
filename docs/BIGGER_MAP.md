@@ -7,7 +7,7 @@ The 4 x 4 km around the town stays exactly as it is: all missions depend on it. 
 
 ## Tiles
 
-Tile `(i, k)` covers `x0 = -2048 + 1024 i … x0 + 1024`, `z0 = -2048 + 1024 k … z0 + 1024` (metres, x east, z south). The town is tiles 0–3 in both directions and is not in the list. `valley.json` lists the 67 tiles: Foladi, the villages south of the town, Kakrak, and the Bamyan valley east to Shahr-e Zohak.
+Tile `(i, k)` covers `x0 = -2048 + 1024 i … x0 + 1024`, `z0 = -2048 + 1024 k … z0 + 1024` (metres, x east, z south). The town is tiles 0–3 in both directions and is not in the list. `valley.json` lists the 69 tiles: Foladi, the villages south of the town, Kakrak, and the Bamyan valley east to Shahr-e Zohak.
 
 **Grid of a tile:** 577 x 577 samples, 2 m apart. Sample `(a, b)` is at `x0 - 64 + 2a`, `z0 - 64 + 2b`; so 64 m of the neighbours lie around every tile. All pictures of a tile use this grid. Samples are written row by row (z), x fastest.
 
