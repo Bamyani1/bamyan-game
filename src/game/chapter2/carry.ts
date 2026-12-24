@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Rig } from '../../actors/rig';
 import type { Game, Npc } from '../../core/types';
-export type Posed = { root: THREE.Object3D; pose: ((r: Rig, dt: number) => void) | null; posed: ((r: Rig) => void) | null; rig: Rig | null; hang: { p: THREE.Vector3; yaw: number; lean: number } | null };
+export type Posed = { root: THREE.Object3D; pose: ((r: Rig, dt: number) => void) | null; posed: ((r: Rig) => void) | null; rig: Rig | null; roped: { p: THREE.Vector3; yaw: number; lean: number } | null };
 /** Somebody sits on somebody else's back, once and for all in this pose. The hips are the origin of `pack`; the left hand is free and held out, for a lamp. */
 export function pickaback(g: Game, who: Npc, wide = 0.27, legs = 0.34) {
   const n = who as unknown as Npc & { rig: Rig | null }, r = n.rig!, pack = new THREE.Group(), list = g.npcs.list as Npc[], k = list.indexOf(who); if (k >= 0) list.splice(k, 1); n.faceTo(null); void n.play('sit_chair', { loop: true }); r.ikOn = 0; r.lookYaw = 0.25; r.lookPitch = r.speed = 0; r.setLod(0); const hip = new THREE.Vector3();

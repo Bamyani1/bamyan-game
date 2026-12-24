@@ -8,7 +8,7 @@ const clock = (h: number) => `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)
 export function now(root: HTMLElement, g: Game, goal: string, how: string) {
   const M = g.missions, list = M.list, cur = list.find((m) => m.id === M.active), next = cur ?? list.find((m) => !m.done), done = list.filter((m) => m.done).length, L = lifeOf(g), s = el('div', 'b-now', root);
   el('small', 'up', s, cur ? 'Mission' : next ? 'Next in the story' : 'The story is told'); const h = el('h2', '', s, next?.title ?? 'The valley is yours'); if (next) el('span', 'fa', h, next.dari);
-  if (goal && goal !== next?.title) el('b', '', s, goal); if (how) keyed(el('p', '', s), how, g.input.usingPad); else if (!cur && !next) el('p', '', s, 'Work, drive, take pictures, or play a mission again from the map.');
+  if (goal && goal !== next?.title) el('b', '', s, goal); if (how) keyed(el('p', '', s), how, g.input.usingPad); else if (!cur && !next) el('p', '', s, 'Work, drive, take pictures, travel to the lakes of Band-e Amir, or play a mission again from the map. The journal knows what there is.');
   const d = el('div', 'dots', s); d.setAttribute('aria-label', `${done} of ${list.length} missions done`); for (const m of list) el('i', m.done ? 'on' : m.id === cur?.id ? 'me' : '', d);
   const f = el('dl', '', s), row = (t: string, v: string) => { const r = el('div', '', f); el('dt', '', r, t); el('dd', '', r, v); }; row('Time of day', clock(g.sky.time)); row('In your pocket', `${M.money} afghani`); row('Pottery sherds', `${M.sherds} of 12`); if (L) row('Guide book places', `${L.book.size} of ${PLACES.filter((p) => p.t).length}`);
 }

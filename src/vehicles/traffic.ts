@@ -54,7 +54,7 @@ export class Police {
   heat = 0; level = 0; enabled = true; private t = 0; private hold = 0; private busy = false; units: Car[] = []; private unseen = 0; private last = new THREE.Vector3(); private spawnT = 0;
   constructor(private x: Ctx, private tr: Traffic) {}
   add(n: number) { if (!this.enabled || this.busy || n <= 0) return; this.heat = clamp(this.heat + n, 0, 3); this.unseen = 0; this.emit(); }
-  clear() { this.heat = 0; this.emit(); this.standDown(); }
+  clear() { this.off++; this.heat = 0; this.emit(); this.standDown(); } /** how often they were called off */ private off = 0;
   private emit() { const l = Math.min(3, Math.floor(this.heat + 1e-3)); if (l !== this.level) { this.level = l; this.x.g.emit('wanted', { level: l }); if (l === 0) this.standDown(); } }
   private standDown() { for (const u of this.units) { if (u.gone || u.dead) continue; const n = this.x.g.world.nearestRoad(u.position.x, u.position.z, 60, 4.4); u.police = false; if (n && this.x.roads.live[n.index]) { const p = n.road.p, k = Math.min(n.k, p.length - 6), f = n.road.oneway || (p[k + 3] - p[k]) * u.fwd.x + (p[k + 5] - p[k + 2]) * u.fwd.z > 0; u.brain?.stop(); u.brain = new Brain(u, null, this.x, { i: n.index, fwd: f }); u.traffic = true; } else { u.setAi({ mode: 'park' }); u.touched = this.x.g.time; u.traffic = true; } } this.units = []; }
   target = () => { const p = this.x.me(); return this.last.copy(p); };
@@ -69,7 +69,7 @@ export class Police {
     const S: [number, number][] = [[0, 5.5], [2.6, 1.5], [-2.6, 1.5]]; live.sort((a, b) => (a.id < b.id ? -1 : 1)).forEach((u, i) => { if (u.brain) u.brain.slot = this.x.player && Math.hypot(u.position.x - p.x, u.position.z - p.z) < 30 ? S[i % 3] : null; });
   }
   private async bust() {
-    const g = this.x.g; this.busy = true; this.hold = 0; g.emit('busted', {}); g.ui.banner('Busted', 'The police take you to the post', 'fail'); await g.ui.fade(1, 0.8); const post = g.world.anchor('police_post', 620, -255); if (this.x.player) { this.x.player.body.setLinvel({ x: 0, y: 0, z: 0 }, true); g.vehicles.exit(); } for (const u of this.units) if (!u.gone) u.remove(); this.units = []; this.heat = 0; this.level = 0; g.emit('wanted', { level: 0 }); g.player.respawn(post.x + Math.sin(post.yaw) * 3, post.z + Math.cos(post.yaw) * 3, post.yaw); await g.ui.fade(0, 0.8); this.busy = false;
+    const g = this.x.g, off = this.off; this.busy = true; this.hold = 0; g.emit('busted', {}); g.ui.banner('Busted', 'The police take you to the post', 'fail'); await g.ui.fade(1, 0.8); if (off !== this.off) { /* a mission has begun meanwhile, or he went down: that takes him elsewhere */ this.busy = false; if (g.player.state === 'dead') void g.ui.fade(0, 0.4); return; } const post = g.world.anchor('police_post', 620, -255); if (this.x.player) { this.x.player.body.setLinvel({ x: 0, y: 0, z: 0 }, true); g.vehicles.exit(); } for (const u of this.units) if (!u.gone) u.remove(); this.units = []; this.heat = 0; this.level = 0; g.emit('wanted', { level: 0 }); g.player.respawn(post.x + Math.sin(post.yaw) * 3, post.z + Math.cos(post.yaw) * 3, post.yaw); await g.ui.fade(0, 0.8); this.busy = false;
   }
 }
 export const DRIVERS: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man'];

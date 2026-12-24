@@ -1,0 +1,23 @@
+import type { Folk } from './folk';
+/** Who belongs to whom in the bazaar. The same in every game: it follows from the places of the shops and stalls. */
+interface One { key: string; name: string; x: number; z: number; s: number; trade: string }
+/** `they` is what somebody calls the other one: "my brother Daud". */
+export interface Tie { to: One; they: string }
+const old = (n: string) => n.startsWith('Baba');
+export class Kin {
+  private ties: Map<string, Tie[]> | null = null;
+  constructor(private folk: Folk, private nameOf: (m: number, k: number) => string) {}
+  /** Everybody with a shop or a stall. */
+  private all(): One[] {
+    const F = this.folk, out: One[] = []; for (const f of F.fronts?.list ?? []) { const [m, k] = F.who(f); out.push({ key: F.key(f), name: this.nameOf(ORDER.indexOf(m), k), x: f.u.x, z: f.u.z, s: f.u.s, trade: F.trade(f) }); }
+    for (const q of F.stalls?.list ?? []) { const [m, k] = F.whoSells(q); out.push({ key: F.stallKey(q), name: this.nameOf(ORDER.indexOf(m), k), x: q.x, z: q.z, s: q.s, trade: q.trade }); } return out;
+  }
+  /** Pairs: about half of the bazaar has a relative in it, and every keeper knows the man next door. */
+  private build() {
+    const L = this.all(), T = new Map<string, Tie[]>(), done = new Set<One>(), tie = (a: One, b: One, ab: string, ba: string) => { for (const [p, q, w] of [[a, b, ab], [b, a, ba]] as [One, One, string][]) { const l = T.get(p.key) ?? []; if (l.some((t) => t.to === q)) continue; l.push({ to: q, they: w }); T.set(p.key, l); } };
+    for (const a of L) { if (done.has(a) || (a.s * 271) % 1 > 0.55) continue; let b: One | null = null, bd = 240; for (const q of L) { const d = Math.hypot(q.x - a.x, q.z - a.z); if (q !== a && !done.has(q) && d > 14 && d < bd && q.name !== a.name) { bd = d; b = q; } } if (!b) continue; done.add(a); done.add(b); const A = old(a.name), B = old(b.name); if (A && B) tie(a, b, 'old friend', 'old friend'); else if (A) tie(a, b, 'son', 'father'); else if (B) tie(a, b, 'father', 'son'); else { const w = (a.s * 97) % 1 < 0.6 ? 'brother' : 'cousin'; tie(a, b, w, w); } }
+    for (const a of L) { let b: One | null = null, bd = 9; for (const q of L) { const d = Math.hypot(q.x - a.x, q.z - a.z); if (q !== a && d < bd && q.name !== a.name) { bd = d; b = q; } } if (b) tie(a, b, 'neighbour', 'neighbour'); } return T;
+  }
+  of(key: string) { return (this.ties ??= this.build()).get(key) ?? []; }
+}
+const ORDER = ['man_a', 'man_b', 'man_c', 'elder_man'];

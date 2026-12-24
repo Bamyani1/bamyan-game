@@ -12,7 +12,7 @@ function cavern() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom=aRoom; vec3 cR=normalize(vec3(-aIn.z,0.,aIn.x)); vP=aAt; vec3 cD=position-cameraPosition; vD=vec3(dot(cD,cR),cD.y,dot(cD,aIn));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP,vD; varying vec4 vRoom;')
       .replace('#include <map_fragment>', `{ /* room: half width, height, depth, soot; vP: x across, y above the sill, z inwards */ vec3 d=normalize(vD); d.z=max(d.z,.02); vec3 a=vec3(vRoom.x*sign(d.x),d.y>0.?vRoom.y:0.,vRoom.z), t=(a-vP)/(abs(d)+1e-4)*sign(d); t=max(t,0.); float h=min(t.x,min(t.y,t.z)); vec3 q=vP+d*h; float in1=clamp((q.z-vP.z)/3.,0.,1.), up=clamp(q.y/vRoom.y,0.,1.);
-        float lit=mix(.62,.1,smoothstep(0.,.8,in1)); if(h==t.y&&d.y<0.) lit*=1.35; diffuseColor.rgb*=lit*mix(1.,.45,vRoom.w*smoothstep(.35,1.,up)); }`);
+        float lit=mix(.42,.03,smoothstep(0.,.45,in1)); /* no sun gets in: black a step behind the sill, as in the photos */ if(h==t.y&&d.y<0.) lit*=1.35; diffuseColor.rgb*=lit*mix(1.,.45,vRoom.w*smoothstep(.35,1.,up)); }`);
   };
   m.customProgramCacheKey = () => 'valley-caves'; return m;
 }
@@ -35,7 +35,8 @@ function mouths(g: Game, S: (typeof SITES)[0]): THREE.BufferGeometry | null {
 }
 /** The mouths come and go with the tile they are in. */
 export function caveMouths(g: Game) {
-  let mat: THREE.Material | null = null; const live = new Map<number, THREE.Mesh>();
-  g.on('valley:enter', ({ i, k }) => { for (const S of SITES) { const key = tileKey(i, k); if (tileKey(tileAt(S.x), tileAt(S.z)) !== key) continue; const G = mouths(g, S); if (!G) { console.warn('caves: no steep slope at', S.x, S.z); continue; } const m = new THREE.Mesh(G, (mat ??= cavern())); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); } });
+  const mat = cavern(), live = new Map<number, THREE.Mesh>();
+  g.on('valley:enter', ({ i, k }) => { for (const S of SITES) { const key = tileKey(i, k); if (tileKey(tileAt(S.x), tileAt(S.z)) !== key) continue; const G = mouths(g, S); if (!G) { console.warn('caves: no steep slope at', S.x, S.z); continue; } const m = new THREE.Mesh(G, mat); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); } });
   g.on('valley:leave', ({ i, k }) => { const m = live.get(tileKey(i, k)); if (!m) return; m.removeFromParent(); m.geometry.dispose(); live.delete(tileKey(i, k)); });
+  /** one empty mouth, to prepare under the loading screen */ return () => { const G = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aAt', 3], ['aRoom', 4], ['aIn', 3]] as const) G.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * c), c)); G.setIndex([0, 1, 2]); const m = new THREE.Mesh(G, mat); m.name = 'caves'; m.receiveShadow = true; return m; };
 }

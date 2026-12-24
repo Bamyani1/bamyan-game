@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
+import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
@@ -103,7 +104,7 @@ export class Models {
       for (const { m, mat } of s.list) {
         const g = m.geometry, mt = m.material as THREE.MeshStandardMaterial, a = g.attributes; nMat.getNormalMatrix(mat); const flip = mat.determinant() < 0; const nm = mt.name; const kind = nm === 'paint' ? 1 : nm === 'headlight' || nm === 'lens' ? 2 : nm === 'taillight' ? 3 : nm === 'indicator' ? 4 : /^(interior|lining|seat)/.test(nm) ? 5 : nm === 'reverse' ? 6 : nm === 'kit' ? 7 : 0;
         const rough = mt.roughness, metal = mt.metalness, c = mt.color, use = mt.map ? 1 : 0;
-        for (let i = 0; i < a.position.count; i++) { const o = v + i; p.fromBufferAttribute(a.position, i).applyMatrix4(mat); P.set([p.x, p.y, p.z], o * 3); if (a.normal) { p.fromBufferAttribute(a.normal, i).applyMatrix3(nMat).normalize(); N.set([p.x, p.y, p.z], o * 3); } if (a.uv) { U[o * 2] = a.uv.getX(i); U[o * 2 + 1] = a.uv.getY(i); } C.set([c.r, c.g, c.b, use], o * 4); M.set([rough, metal, kind, s.glass ? mt.opacity : 1], o * 4); }
+        for (let i = 0; i < a.position.count; i++) { const o = v + i; p.fromBufferAttribute(a.position, i).applyMatrix4(mat); p.toArray(P, o * 3); if (a.normal) p.fromBufferAttribute(a.normal, i).applyMatrix3(nMat).normalize().toArray(N, o * 3); if (a.uv) { U[o * 2] = a.uv.getX(i); U[o * 2 + 1] = a.uv.getY(i); } put(C, o * 4, c.r, c.g, c.b, use); put(M, o * 4, rough, metal, kind, s.glass ? mt.opacity : 1); }
         const n = g.index ? g.index.count : a.position.count; for (let i = 0; i < n; i += 3) { const t = (j: number) => v + (g.index ? g.index.getX(i + j) : i + j); I[q++] = t(0); I[q++] = t(flip ? 2 : 1); I[q++] = t(flip ? 1 : 2); if (this.low && nm === 'rubber') { const [x, y, z] = [I[q - 3] * 3, I[q - 2] * 3, I[q - 1] * 3]; if (Math.min(P[x + 1], P[y + 1], P[z + 1]) > 1.1 && (P[y + 2] - P[x + 2]) * (P[z] - P[x]) - (P[y] - P[x]) * (P[z + 2] - P[x + 2]) < 0) { const k = I[q - 1]; I[q - 1] = I[q - 2]; I[q - 2] = k; for (const e of [x, y, z]) if (N[e + 1] < 0) { N[e] *= -1; N[e + 1] *= -1; N[e + 2] *= -1; } } } } v += a.position.count;
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
@@ -120,7 +121,7 @@ export class Models {
     for (const { part, mat, from } of src) {
       const a = part.geo[0].attributes, m = part.mat as THREE.MeshStandardMaterial, k = a.position.count, tx = this.pixels(m.map), rt = this.pixels(m.roughnessMap), clear = new Uint8Array(k); if (mat) nm.getNormalMatrix(mat); if (m.map) m.map.updateMatrix();
       const at = (i: number) => { uv.set(a.uv.getX(i), a.uv.getY(i)); if (m.map) uv.applyMatrix3(m.map.matrix); const w = (t: number) => Math.min(255, Math.floor((t - Math.floor(t)) * 256)); return (w(uv.y) * 256 + w(uv.x)) * 4; };
-      for (let i = 0; i < k; i++) { const j = o + i; v3.fromBufferAttribute(a.position, i); if (mat) v3.applyMatrix4(mat); v3.toArray(P, j * 3); v3.fromBufferAttribute(a.normal, i); if (mat) v3.applyMatrix3(nm).normalize(); v3.toArray(N, j * 3); const use = a.aC.getW(i) > 0.5 && !!tx, kind = a.aM.getZ(i), paint = kind > 0.5 && kind < 1.5; let R = a.aC.getX(i), G = a.aC.getY(i), B = a.aC.getZ(i), ro = a.aM.getX(i), me = a.aM.getY(i); if (use) { const q = at(i); col.setRGB(tx[q] / 255, tx[q + 1] / 255, tx[q + 2] / 255, THREE.SRGBColorSpace); if (paint) { R = col.r; G = col.g; B = col.b; } else { R *= col.r; G *= col.g; B *= col.b; } if (m.transparent && tx[q + 3] < 128) clear[i] = 1; if (rt) { ro *= rt[q + 1] / 255; me *= rt[q + 2] / 255; } } C.set([R, G, B, use ? 1 : 0], j * 4); M.set([ro, me, kind, 1], j * 4); }
+      for (let i = 0; i < k; i++) { const j = o + i; v3.fromBufferAttribute(a.position, i); if (mat) v3.applyMatrix4(mat); v3.toArray(P, j * 3); v3.fromBufferAttribute(a.normal, i); if (mat) v3.applyMatrix3(nm).normalize(); v3.toArray(N, j * 3); const use = a.aC.getW(i) > 0.5 && !!tx, kind = a.aM.getZ(i), paint = kind > 0.5 && kind < 1.5; let R = a.aC.getX(i), G = a.aC.getY(i), B = a.aC.getZ(i), ro = a.aM.getX(i), me = a.aM.getY(i); if (use) { const q = at(i); col.setRGB(tx[q] / 255, tx[q + 1] / 255, tx[q + 2] / 255, THREE.SRGBColorSpace); if (paint) { R = col.r; G = col.g; B = col.b; } else { R *= col.r; G *= col.g; B *= col.b; } if (m.transparent && tx[q + 3] < 128) clear[i] = 1; if (rt) { ro *= rt[q + 1] / 255; me *= rt[q + 2] / 255; } } put(C, j * 4, R, G, B, use ? 1 : 0); put(M, j * 4, ro, me, kind, 1); }
       lods.forEach((l, z) => { if (l < from && z < 2) return; const ix = part.geo[Math.min(l, part.geo.length - 1)].index!; for (let i = 0; i < ix.count; i += 3) { const x = ix.getX(i), y = ix.getX(i + 1), w = ix.getX(i + 2); if (clear[x] + clear[y] + clear[w] < 2) idx[z].push(o + x, o + y, o + w); } }); o += k;
     }
     // Simplified versions: all corners in one grid cell move to its outermost corner, so no seams open between panels.
@@ -152,6 +153,8 @@ export class Models {
     return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, heads, tails, tris };
   }
 }
+/** Four numbers into a list. `set([...])` makes and throws away a list each time, half a million times for all vehicles. */
+const put = (l: Float32Array, i: number, x: number, y: number, z: number, w: number) => { l[i] = x; l[i + 1] = y; l[i + 2] = z; l[i + 3] = w; };
 /** Which way a steering wheel faces, from the points of its rim: the column behind it does not count. */
 function tilt(g: THREE.BufferGeometry) {
   const P = g.attributes.position, R = g.boundingBox!.max.x; let yy = 0, yz = 0, zz = 0; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), d = Math.hypot(x, y, z) / R; if (d < 0.86 || d > 1.1) continue; yy += y * y; yz += y * z; zz += z * z; }
@@ -207,9 +210,9 @@ export class Visual {
   }
   rider(g: THREE.BufferGeometry) { this.driver.geometry = g; }
   lean(s: Sway) { const D = this.driver; D.matrixAutoUpdate = false; s.lean(D.matrix, this.model.spec.seat); D.matrixWorldNeedsUpdate = true; }
-  taxi = false; private extra: THREE.Mesh | null = null; top = new THREE.Vector3();
-  /** Roof sign for taxis, light bar for the police. */
-  dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
+  taxi = false; private extra: THREE.Mesh | null = null; private plate: THREE.Mesh | null = null; top = new THREE.Vector3();
+  /** Number plates, a roof sign for taxis, a light bar for the police. */
+  dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.plate) this.root.remove(this.plate); this.plate = plates(this.model.spec.file, this.taxi); if (this.plate) { this.plate.visible = this.lod <= 0; this.root.add(this.plate); } if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
   paint(c: number) { const k = new THREE.Color(c); this.a.setXYZ(0, k.r, k.g, k.b); this.a4.setXYZ(0, k.r, k.g, k.b); this.a.needsUpdate = this.a4.needsUpdate = true; }
   /** the front doors, left and right: 0 shut, 1 wide open */ open = [0, 0];
   /** mud: 0 to 1. bare: how much of the snow that lies everywhere is off this vehicle. */
@@ -219,7 +222,7 @@ export class Visual {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;
     for (const p of this.parts) { if (p.part.glass) { p.mesh.geometry = p.lods[Math.min(l, p.lods.length - 1)]; continue; } p.mesh.visible = near; p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main); }
     for (const w of this.wm) { w.mesh.visible = near; w.mesh.castShadow = sh === 2; } for (const m of this.farWheels) { m.visible = l === 1; m.castShadow = sh === 2; }
-    this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.driver.castShadow = sh === 2; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
+    this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.driver.castShadow = sh === 2; if (this.plate) this.plate.visible = near; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
   }
   /** drop: suspension offset from rest per wheel, positive = wheel lower. */
   wheels(steer: number) {

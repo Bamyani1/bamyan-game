@@ -1,9 +1,9 @@
 /** The valleys around the town: tiles of 1 x 1 km that are loaded ahead of the player and dropped behind (docs/BIGGER_MAP.md). */
 import * as THREE from 'three';
-import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { plots } from '../plots';
+import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../plots';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
 import { feet } from '../amir/flats'; import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
-import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
+import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
 const NEAR = 1400, DROP = 2200;
 /** Seconds the loader looks ahead. */
@@ -17,11 +17,11 @@ export function create(g: Game): System {
   const tileOf = (x: number, z: number) => spots.get(tileKey(tileAt(x), tileAt(z)))?.tile ?? null;
   if (J) {
     for (const [i, k] of J.tiles) { const s: Spot = { i, k, key: tileKey(i, k), state: 'none', tile: null, tries: 0, at: 0 }; spots.set(s.key, s); list.push(s); }
-    w.beyond = { has: (x, z) => !!tileOf(x, z)?.shown, picture: (i, k) => spots.get(tileKey(i, k))?.tile?.d.map ?? null, heightAt: (x, z) => tileOf(x, z)?.heightAt(x, z) ?? null, cover: (set, x, z, c) => { const t = tileOf(x, z); return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0; } };
+    w.beyond = { has: (x, z) => !!tileOf(x, z)?.shown, picture: (i, k) => spots.get(tileKey(i, k))?.tile?.d.map ?? null, harvest: (i, k) => spots.get(tileKey(i, k))?.tile?.d.harvest ?? null, heightAt: (x, z) => tileOf(x, z)?.heightAt(x, z) ?? null, cover: (set, x, z, c) => { const t = tileOf(x, z); return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0; } };
     plots.beyond = (x, z, p) => { const t = tileOf(x, z); if (!t) return false; const o = t.at(x, z) * 4, P = t.d.P; p.kind = P[o] >> 4; p.dir = P[o + 1]; p.rnd = P[o + 2]; p.wood = t.d.wood[Math.floor((z - t.z0 + PAD) / 4) * WOOD + Math.floor((x - t.x0 + PAD) / 4)]; return true; };
   }
-  /** Trunks that nobody can walk through. */
-  const trunks = (s: Spot) => { const T = s.tile!.d.trees; for (let q = 0; q < T.length; q += 6) { const x = T[q], y = T[q + 1], z = T[q + 2], r = 0.22 * T[q + 4]; g.physics.stream(x, z, 1, () => RAPIER.ColliderDesc.cylinder(2, r).setTranslation(x, y + 1.9, z).setCollisionGroups(groups(G.STATIC, 0xffff)), s); } };
+  /** Trunks that nobody can walk through; low growth (kind 3) gives way. */
+  const trunks = (s: Spot) => { const T = s.tile!.d.trees; for (let q = 0; q < T.length; q += 6) { if (T[q + 3] === 3) continue; const x = T[q], y = T[q + 1], z = T[q + 2], r = 0.22 * T[q + 4]; g.physics.stream(x, z, 1, () => RAPIER.ColliderDesc.cylinder(2, r).setTranslation(x, y + 1.9, z).setCollisionGroups(groups(G.STATIC, 0xffff)), s); } };
   /** Which ground heights the light code sees: the picture repeats every 4 km, so each of its 16 squares shows the tile nearest to the camera. */
   const core = g.engine.uniforms.tGroundH.value as THREE.DataTexture, low = J ? squares(core) : [], shown = Array.from({ length: 16 }, (_, q) => tileKey(q & 3, q >> 2)), one = new THREE.DataTexture(new Uint16Array(256 * 256), 256, 256, THREE.RedFormat, THREE.HalfFloatType), to = new THREE.Vector2();
   const heights = () => { const a = tileAt(cam.x), b = tileAt(cam.z), near = (v: number, m: number) => v + ((((m - v) % 4) + 6) % 4) - 2; for (let q = 0; q < 16; q++) { const i = near(a, q & 3), k = near(b, q >> 2), key = tileKey(i, k); if (shown[q] === key) continue; const d = inCore(i, k) ? low[k * 4 + i] : spots.get(key)?.tile?.d.low; if (!d) continue; one.image = { data: d as Uint16Array<ArrayBuffer>, width: 256, height: 256 }; one.needsUpdate = true; g.engine.renderer.copyTextureToTexture(one, core, null, to.set((q & 3) * 256, (q >> 2) * 256)); shown[q] = key; return; } };
@@ -40,7 +40,7 @@ export function create(g: Game): System {
   /** One small step for the nearest tile that is not finished. */
   const work = () => {
     if (inbox.length) { take(inbox.shift()!); return; } if (!next) { let bd = 1e9; for (const s of list) if (s.tile && !s.tile.shown) { const d = away(s, cam.x, cam.z); if (d < bd) { bd = d; next = s; } } }
-    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
+    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); solid(g, s.tile.d.harvest, s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
   };
   /** Ground from the light layer for a tile that is late (slow network): rough, but nobody falls through the world. */
   const rough = new Map<number, RAPIER.Collider>(), late = (s: Spot, x: number, z: number) => {
@@ -50,14 +50,17 @@ export function create(g: Game): System {
   /** Frames left in which the ground under the player is new: whoever stood on the rough ground, or fell while there was none, is put on top. */
   let fresh = 0; const lift = (x: number, z: number) => { fresh--; const P = g.player, y = w.heightAt(x, z); if (!P.position) return; const c = P.vehicle as { place?(x: number, z: number, yaw: number): void; yaw: number } | null; if (P.position.y < y - (c ? 0.2 : 0.04)) { if (c?.place) c.place(x, z, c.yaw); else P.teleport(x, z); } };
   const p = () => (typeof g.player?.position?.x === 'number' ? g.player.position : cam);
+  let mouth: (() => THREE.Mesh) | null = null, bare: ReturnType<typeof groundSample> | null = null;
   return {
     name: 'valley',
     init() {
       if (!J || !w.light) return; W = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }); W.onmessage = (e: MessageEvent<GroundOut>) => inbox.push(e.data); W.onerror = (e) => console.error('valley worker', e.message);
       village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null }, [village.port]);
-      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
+      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); mouth = caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
       (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, ground, houses, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },
+    warm() { if (!mouth) return []; bare = groundSample(g.terrain); return [bare.m, mouth()]; },
+    warmed() { bare?.back(); bare = null; },
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it

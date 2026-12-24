@@ -1,14 +1,14 @@
 /** Where the lakes hold a man and where not: an unseen wall in open water, a floor of ice in deep winter, and the way out for somebody who still got into the deep. */
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
-import type { AmirJson, Lake } from './data'; import { ice, shores } from './water';
+import type { AmirJson, Lake } from './data'; import { roams } from './trip'; import { ice, shores } from './water';
 type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
 /** Water up to the chest, metres over the feet or the wheels, and how long until somebody pulls him out. */
 const CHEST = 1.4, SOON = 0.45; const WALL = 'lake-edge';
 export class Edge {
   /** the lakes carry a man and a car */ solid = false; private floor: ReturnType<Game['physics']['trimesh']>[] = []; private t = 0; private n = 0; private in: Lake | null = null; private busy = false; private dry: { x: number; z: number; yaw: number } | null = null; private box: number[][];
   constructor(private g: Game, private J: AmirJson, private water: THREE.Object3D) {
-    this.box = J.lakes.map((L) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < L.p.length; i += 2) { a = Math.min(a, L.p[i]); b = Math.max(b, L.p[i]); c = Math.min(c, L.p[i + 1]); d = Math.max(d, L.p[i + 1]); } return [a, b, c, d]; }); shores(g, J, WALL);
+    this.box = J.lakes.map((L) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < L.p.length; i += 2) { a = Math.min(a, L.p[i]); b = Math.max(b, L.p[i]); c = Math.min(c, L.p[i + 1]); d = Math.max(d, L.p[i + 1]); } return [a, b, c, d]; }); shores(g, J, WALL); g.world.lakeLevel = (x, z) => this.at(x, z)?.y ?? null;
   }
   /** The lake over or around this point. */
   private at(x: number, z: number) { for (let k = 0; k < this.box.length; k++) { const [a, b, c, d] = this.box[k]; if (x < a || x > b || z < c || z > d) continue; const p = this.J.lakes[k].p, n = p.length; let on = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) on = !on; if (on) return this.J.lakes[k]; } return null; }
@@ -27,9 +27,9 @@ export class Edge {
   private async out(L: Lake, car: Car | null) {
     const g = this.g, P = g.player; this.busy = true; this.t = 0; P.setControl(false); g.audio.play('splash', { pos: P.position });
     try {
-      await g.ui.fade(1, 0.3); let q = this.dry; const at = P.position; if (!q || Math.hypot(q.x - at.x, q.z - at.z) > 120) q = this.bank(L, at.x, at.z);
+      await g.ui.fade(1, 0.3); if (!roams(g)) return; /* a mission has begun or he quit: that takes him elsewhere */ let q = this.dry; const at = P.position; if (!q || Math.hypot(q.x - at.x, q.z - at.z) > 120) q = this.bank(L, at.x, at.z);
       if (car && P.vehicle === car) { car.place(q.x, q.z, q.yaw); car.damage(Math.min(20, car.health - 1)); } else P.teleport(q.x, q.z, q.yaw); P.damage(Math.max(0, Math.min(20, P.health - 5))); await new Promise((r) => setTimeout(r, 350));
-    } finally { P.setControl(true); await g.ui.fade(0, 0.6); this.busy = false; } g.ui.toast('Out of the water', 'The lake is deep and very cold. Stay near the edge.');
+    } finally { if (roams(g)) { P.setControl(true); await g.ui.fade(0, 0.6); } this.busy = false; } g.ui.toast('Out of the water', 'The lake is deep and very cold. Stay near the edge.');
   }
   /** The nearest place on the shore, with his back to the water. */
   private bank(L: Lake, x: number, z: number) {

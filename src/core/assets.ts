@@ -2,15 +2,15 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { picture } from './picture';
+import { inside, picture } from './picture';
 /** Paths are relative to public/assets. Everything is cached; a missing file resolves to null and is reported once. */
 export class Assets {
-  manager = new THREE.LoadingManager(); private gltf = new GLTFLoader(this.manager).setMeshoptDecoder(MeshoptDecoder);
-  private models = new Map<string, Promise<GLTF | null>>(); private texs = new Map<string, Promise<THREE.Texture | null>>(); missing: string[] = []; anisotropy = 8;
+  manager = new THREE.LoadingManager(); private gltf = new GLTFLoader(this.manager).setMeshoptDecoder(MeshoptDecoder).register(inside);
+  private models = new Map<string, Promise<GLTF | null>>(); private texs = new Map<string, Promise<THREE.Texture | null>>(); missing: string[] = []; anisotropy = 8; /** called with each model that has loaded */ ready?: (root: THREE.Object3D) => void;
   base = `${import.meta.env.BASE_URL}assets/`;
   model(path: string) {
     let p = this.models.get(path);
-    if (!p) { p = this.gltf.loadAsync(this.base + path).then((g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; for (const k of [m.material].flat() as THREE.MeshStandardMaterial[]) if (k.map) k.map.anisotropy = this.anisotropy; } }); return g; }).catch(() => { this.missing.push(path); console.warn('missing model', path); return null; }); this.models.set(path, p); }
+    if (!p) { p = this.gltf.loadAsync(this.base + path).then((g) => { g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.receiveShadow = true; for (const k of [m.material].flat() as THREE.MeshStandardMaterial[]) if (k.map) k.map.anisotropy = this.anisotropy; } }); if (!path.startsWith('props/')) /* most of their pictures go into one sheet, never to the chip themselves */ this.ready?.(g.scene); return g; }).catch(() => { this.missing.push(path); console.warn('missing model', path); return null; }); this.models.set(path, p); }
     return p;
   }
   /** Independent copy that shares geometry and materials; works for skinned meshes. */

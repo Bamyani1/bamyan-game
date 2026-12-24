@@ -14,7 +14,7 @@ from scipy.ndimage import distance_transform_edt as edt, gaussian_filter, gaussi
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
-from shapely import STRtree
+from shapely import STRtree, contains_xy
 import valley
 from valley_base import erode, seed
 from valley_ground import fall as valley_fall, smooth, spread
@@ -85,7 +85,8 @@ def raster(g: Grid, polys: list, up: int = 1) -> np.ndarray:
     return np.asarray(im) > 0
 def signed(g: Grid, P: Polygon) -> np.ndarray:
     """metres to the outline of P, below zero inside"""
-    m = raster(g, [P]); return (edt(~m) - edt(m)).astype(F32) * C - np.where(m, -1, 1).astype(F32)
+    m = raster(g, [P]); d = (edt(~m) - edt(m)).astype(F32) * C - np.where(m, -1, 1).astype(F32); q = np.flatnonzero(np.abs(d) < 80); X, Z = g.xs[q % g.w], g.zs[q // g.w]          # near the outline exact, so that the shore does not run in steps from cell to cell
+    e = cKDTree(dense(np.array(P.exterior.coords), .5)[0]).query(np.c_[X, Z], workers=4)[0]; k = 1 - ss((e - 60) / 16); d.ravel()[q] = d.ravel()[q] * (1 - k) + np.where(contains_xy(P, X, Z), -e, e) * k; return d
 def noise(g: Grid, s: float, n: int) -> np.ndarray:
     """even noise, s metres wide, spread 1"""
     k = max(1, int(s / C / 3)); q = gaussian_filter(np.random.default_rng(n).standard_normal((g.h // k + 3, g.w // k + 3)), s / C / k / 2); return stretch(q / q.std(), np.arange(g.h) / k, np.arange(g.w) / k)
@@ -105,7 +106,7 @@ def cliffs(g: Grid, H: np.ndarray, wet: np.ndarray) -> np.ndarray:
     rib = 1 - np.abs(noise(g, 13, 3)).clip(0, 1.6) / .8; at = .60 + .035 * rib + .03 * noise(g, 34, 4) + .05 * noise(g, 160, 5); wide = .085      # where the wall stands, in parts of the step
     up = ss((f - at) / wide + .5); new = np.where(f < at, f * .93, 1 - (1 - f) * .55); new = f * .86 * (1 - up) + (1 - (1 - f) * .4) * up; return ((new - f) * rel * k).astype(F32), (k * up * (1 - up) * 4).astype(F32)
 
-def shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2) -> tuple[np.ndarray, np.ndarray, list[dict]]:
+def shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2, boats) -> tuple[np.ndarray, np.ndarray, list[dict]]:
     """hills, lake beds and natural dams"""
     det = relief(g, S, top, H, green); dry = ss((near - 6) / 30) * (1 - green); gz, gx = np.gradient(blur(H, 5), C); hill = ss((np.hypot(gx, gz) - .10) / .12) * dry; H += det * hill * .8
     add, wall = cliffs(g, H, 1 - ss((near + 2) / 14)); H += add; say("cliffs: share", round(float((wall > .5).mean()), 4), "largest change", round(float(np.abs(add).max()), 1)); del add
@@ -116,7 +117,8 @@ def shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2) -> tuple[np.ndar
     shallow = up(np.clip((s3 - 60) / 420, 0, 1) + np.clip((s4 - 30) / 300, 0, 1) * .6); bed = np.zeros(g.shape, F32); dams = []; low0 = H.copy()
     for n, (l, p, sd) in enumerate(zip(LAKES, P, SD)):
         ins = sd < 0; d = -sd[ins]; edge = np.clip(5 + 2.2 * w1[ins] + 3 * w2[ins], 1.5, 14); big = l["deep"] > 6                                                                  # a white ledge just under the water, then the drop
-        y = .12 + .07 * np.minimum(d, edge) + np.maximum(0, d - edge) * (.85 if big else .22); y = np.minimum(y, l["deep"] * (.9 + .06 * w2[ins])); sh = blur(shallow * ins, 2)[ins] / np.maximum(blur(ins.astype(F32), 2)[ins], .05); wide = ss((d - 20) / 16); y = np.where(d > 20, y * (1 - wide) + np.minimum(y, .5 + l["deep"] * (1 - ss(sh / .5))**2) * wide, y) if big else y;     # the first 20 m of water share their dots in the picture with the shore
+        y = .12 + .07 * np.minimum(d, edge) + (fall_ := np.maximum(0, d - edge)) * (1.35 * ss(fall_ / 7 + .08) if big else .22); y = np.minimum(y, l["deep"] * (.9 + .06 * w2[ins])); sh = ss((blur(shallow * ins, 2)[ins] / np.maximum(blur(ins.astype(F32), 2)[ins], .05) - .3) / .5) * .5; wide = ss((d - 20) / 16); y = np.where(d > 20, y * (1 - wide) + np.minimum(y, .5 + l["deep"] * (1 - ss(sh / .5))**2) * wide, y) if big else y;     # the first 20 m of water share their dots in the picture with the shore
+        full_ = np.zeros(g.shape, F32); full_[ins] = y; y = np.where(d > 1.5, blur(full_, 1.6)[ins] / np.maximum(blur(ins.astype(F32), 1.6)[ins], .05), y)          # no teeth where the ledge breaks off, the water is clear there
         H[ins] = l["y"] - np.maximum(y, .1); bed[ins] = np.maximum(y, .1)
         # where the ground outside falls away the lake is held by a dam it has built itself: a crest just above the water, then an upright wall
         crest = p.buffer(9, join_style="round"); c = np.array(crest.exterior.coords); q, _, _ = dense(c, 2.); tn = np.gradient(q, axis=0); tn /= np.maximum(np.hypot(*tn.T), 1e-6)[:, None]; nr = np.c_[tn[:, 1], -tn[:, 0]]; nr *= np.sign(((q + nr * 3) * nr).sum(1) - (q * nr).sum(1))[:, None]; out_ = np.array([not crest.contains(Point(a)) for a in q + nr * 2]); nr[~out_] *= -1
@@ -134,6 +136,9 @@ def shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2) -> tuple[np.ndar
         if len(parts) > 1 and parts[0][0] == 0 and parts[-1][-1] == len(q) - 1: parts[0] = np.r_[parts.pop(), parts[0]]
         for a in parts:
             if len(a) > 8: dams.append(dict(lake=n, y=l["y"], p=np.round(q[a], 1).ravel().tolist(), t=np.round(toe[a], 1).tolist())); say("dam of", l["n"], len(a) * 2, "m long, wall m", np.percentile(l["y"] - toe[a], [10, 50, 90]).round(1), "middle", q[a].mean(0).round())
+    # along the water runs a level terrace of lime, wide where the boats lie, and only behind it the slope begins
+    near = np.min(SD, 0); m = (near >= 0) & (near < 60); d = near[m]; X, Z = np.meshgrid(g.xs, g.zs); at = np.min([np.hypot(X[m] - x, Z[m] - z) for x, z in boats] or [d * 0 + 999], 0); at = 1 - ss((at - 25) / 60); lv = np.array([l["y"] for l in LAKES], F32)[np.argmin(SD, 0)[m]]
+    wide = np.clip(4.5 + 2 * w1[m] + 2.5 * w2[m], 2, 11) + at * 11; cap = lv + .16 + .1 * np.clip(w1[m], -1, 1) + .04 * np.minimum(d, wide) + np.maximum(0, d - wide) * (2.3 - 1.2 * at); say("terrace: lowered cells", int((H[m] > cap + .1).sum()), "most m", round(float((H[m] - cap).max()), 1)); H[m] = np.minimum(H[m], cap)
     return H, bed, dams
 
 def main() -> None:
@@ -148,7 +153,7 @@ def main() -> None:
 
     kept = Path("/tmp/amir_ground.npz"); w1, w2 = noise(g, 9, 11), noise(g, 40, 12)          # --kept: take hills, lake beds and dams of the last run
     if "--kept" in sys.argv and kept.exists(): z = np.load(kept); H, bed = z["H"], z["bed"]; dams = json.loads(str(z["dams"]))
-    else: H, bed, dams = shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2); np.savez(kept, H=H, bed=bed, dams=json.dumps(dams))
+    else: H, bed, dams = shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2, [O.at[n] for n, t in O.nodes.items() if t.get("amenity") == "boat_rental"]); np.savez(kept, H=H, bed=bed, dams=json.dumps(dams))
     full = unary_union([p.buffer(26) for p in P]); dam_zone = unary_union([LineString(np.array(d["p"]).reshape(-1, 2)).buffer(20) for d in dams])
 
     # ---- the outer edge ends on straight lines between the knots of the far ground
@@ -243,7 +248,7 @@ def main() -> None:
     T_ = np.concatenate(T_); x, z = T_[:, 0], T_[:, 1]; got = lambda a: g.at(a.astype(F32), x, z); ok = (got(near) > .8) & (got(redge) > 1.) & (got(hd) > 1.6) & (got(rv) > 1.6) & (got(blur(green, 3)) > .12) & np.array([inside.contains(Point(p)) for p in T_[:, :2]]); T_ = T_[ok]; o = np.argsort(-T_[:, 2], kind="stable"); T_ = T_[o]; tr_, keep = cKDTree(T_[:, :2]), np.ones(len(T_), bool)
     for n, near_ in enumerate(tr_.query_ball_point(T_[:, :2], 2.4)):
         if keep[n]: keep[[q for q in near_ if q > n]] = False
-    T_ = T_[keep]; h = T_[:, 2] * 1.12 + .6; kd = np.where((h > 7) & (chance(T_[:, 0], T_[:, 1], 12) < .7), 0, 1); tr = np.c_[T_[:, :2], kd, np.where(kd == 0, np.clip(h / 15.3, .42, 1.45), np.clip(h / 7.4, .28, 1.5)), chance(T_[:, 0], T_[:, 1], 11), h]; say("trees", len(tr), "poplars", int((kd == 0).sum()))
+    T_ = T_[keep]; h = T_[:, 2] * 1.12 + .6; kd = np.where((h > 7) & (chance(T_[:, 0], T_[:, 1], 12) < .7), 0, np.where(h < 5.5, 3, 1)); tr = np.c_[T_[:, :2], kd, np.where(kd == 0, np.clip(h / 15.3, .42, 1.45), np.where(kd == 3, np.clip(h / 3.1, .5, 1.75), np.clip(h / 7.4, .28, 1.5))), chance(T_[:, 0], T_[:, 1], 11), h]; say("trees", len(tr), "poplars", int((kd == 0).sum()))
 
     # ---- waterfalls: where the map has them, over the nearest dam
     falls = []; W0 = [np.array(O.at[n]) for n, t in O.nodes.items() if t.get("waterway") == "waterfall"] + [O.line(w_).mean(0) for w_, (nd_, t) in O.ways.items() if t.get("waterway") == "waterfall"]; names_ = {n: t.get("name") for n, t in O.nodes.items() if t.get("waterway") == "waterfall"}
@@ -255,7 +260,8 @@ def main() -> None:
     bush = []
     for j, e in enumerate(dams):
         q = np.array(e["p"]).reshape(-1, 2); t = np.gradient(q, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; nr = np.c_[t[:, 1], -t[:, 0]]; m = np.arange(len(q)); rnd = lambda k: chance(q[:, 0], q[:, 1], k); nr *= np.where(g.at(near, *(q + nr * 4).T) < g.at(near, *(q - nr * 4).T), 1, -1)[:, None]
-        on = (np.sin(m * .21 + j) + np.sin(m * .083 + 2 * j) + 2.4 * (rnd(41) - .5) > .25) & (rnd(42) < .9); off = (1.4 + 3.6 * rnd(43))[:, None]; free = np.min([np.abs(m - f["at"]) for f in falls if f["dam"] == j] or [m + 99], 0) > 5; v = (q + nr * off)[on & free]; h = (1.7 + 1.9 * rnd(44)**1.5)[on & free]; bush.append(np.c_[v, np.ones(len(v)), h / 7.4, rnd(45)[on & free], h])
+        free = np.min([np.abs(m - f["at"]) for f in falls if f["dam"] == j] or [m + 99], 0) > 5; clump = np.sin(m * .21 + j) + np.sin(m * .083 + 2 * j)          # belts two or three bushes deep, with gaps to walk through
+        for row in range(3): on = (clump + 1.6 * (rnd(41 + 10 * row) - .5) > (-.75, -.35, .35)[row]) & (rnd(42 + 10 * row) < .8) & free; v = (q + nr * (1.2 + 2.1 * row + 1.6 * rnd(43 + 10 * row))[:, None])[on]; h = (1.8 + 2.9 * rnd(44 + 10 * row)**1.6)[on]; bush.append(np.c_[v, np.full(len(v), 3.), h / 3.1, rnd(45 + 10 * row)[on], h])
     bush = np.concatenate(bush); tr = np.concatenate([tr, bush]); say("willow bushes on the dams", len(bush))
 
     # how far the ground stands out in front of a dam at a tenth, three, five, seven and nine tenths of its height, in decimetres: the wall in the game has to cover that
@@ -273,6 +279,8 @@ def main() -> None:
     valley.put(out / "light.bin", valley.light(g, done, cm, B, where)); say("tiles MB", round(sum(f.stat().st_size for f in out.glob("*.bin")) / 1e6, 1))
     # depth of the water every 4 m, as the square root, and the ring where wading ends
     dp = np.sqrt(np.clip(bed / 36, 0, 1))[int(PADC):-int(PADC) or None:2, int(PADC):-int(PADC) or None:2]; Image.fromarray(q8(dp)).save(out / "depth.png", optimize=True); lakes = []
+    # what the water mirrors: heights from 370 m up in steps of 1.6 m, and colours, both every 12 m over the same square
+    s = tuple(slice(int(PADC) + 3, int(PADC) + int(T * n / C), 6) for n in (6, 9)); Image.fromarray(np.clip(np.rint((blur(H, 2)[s] - 370) / 1.6), 0, 255).astype(np.uint8)).save(out / "mirror_h.png", optimize=True); Image.fromarray(q8(np.stack([blur(col[..., c], 2)[s] for c in range(3)], -1))).save(out / "mirror.webp", quality=80)
     for l, p in zip(LAKES, P): lakes.append(dict(n=l["n"], d=l["d"], y=l["y"], p=np.round(np.array(p.buffer(2.5).simplify(.4).exterior.coords)[:-1], 1).ravel().tolist(), shore=np.round(np.array(max(getattr(q := p.buffer(-4.5 if p.area > 1e5 else -6.5), "geoms", [q]), key=lambda v: v.area).simplify(.3).exterior.coords)[:-1], 1).ravel().tolist()))
     pt = lambda n: O.at[n]; places = [dict(n=l["n"], d=l["d"], x=round(p.representative_point().x), z=round(p.representative_point().y), t={"natural": "water"}, src="osm:way/" + l["way"] + "; iranicaonline.org Band-e Amir") for l, p in zip(LAKES, P)] + [dict(n="Band-e Qanbar", d="بند قنبر", x=round(marsh.representative_point().x), z=round(marsh.representative_point().y), t={"natural": "wetland"}, src="osm:way/" + QANBAR + "; iranicaonline.org Band-e Amir")]
     points = yurts + [dict(k=t.get("tourism") or t.get("amenity") or t.get("natural"), x=round(O.at[n][0], 1), z=round(O.at[n][1], 1), n=t.get("name:en") or t.get("name") or "") for n, t in O.nodes.items() if (t.get("tourism") == "viewpoint" or t.get("amenity") in ("boat_rental", "bus_station") or t.get("natural") in ("spring", "stone") or t.get("tourism") == "camp_site") and area.contains(Point(O.at[n]))]
