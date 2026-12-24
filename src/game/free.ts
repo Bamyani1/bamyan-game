@@ -70,7 +70,7 @@ export class Free {
   update(dt: number) {
     if (!this.active) return; const g = this.g, P = g.player; this.fare?.tick(dt); this.life.update(dt); const t = g.time; for (const o of this.things.values()) o.rotation.z = 0.3 + Math.sin(t * 0.8 + o.position.x) * 0.06;
     for (const o of [...this.out]) if (g.time > o.t && o.p.position.distanceTo(P.position) > 30) { o.p.remove(); this.out.splice(this.out.indexOf(o), 1); }
-    if (g.ui.blocking) return; this.hints(dt); if (this.photo && P.camera.mode !== 'photo') this.photo = false; this.shots.update(dt, this.photo); if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) { if (this.fare) this.endFare('You are off duty.'); else if (taxiable(P.vehicle)) void this.taxi(); else g.ui.toast('Taxi work', 'Sit in a car first, then press T.'); }
+    if (g.ui.blocking) return; this.hints(dt); if (this.photo && P.camera.mode !== 'photo') this.photo = false; this.shots.update(dt, this.photo); if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) { if (this.fare) this.endFare('You are off duty.'); else if (g.world.atLakes) g.ui.toast('Taxi work', 'Passengers wait in Bamyan, not here at the lakes.'); else if (taxiable(P.vehicle)) void this.taxi(); else g.ui.toast('Taxi work', 'Sit in a car first, then press T.'); }
   }
   private async taxi() {
     const g = this.g; g.ui.reset(); const run = new Run(g, { id: 'fare', title: 'Fare', dari: '', sub: '', at: '', hour: 0, traffic: 0, ambient: 0, heat: true, steps: [] } as Mission, () => {}); this.fare = run; const car = g.player.vehicle!; g.ui.toast('On duty', 'Press T again to stop.'); const carName = CAR[car.look ?? car.kind] ?? CAR[car.kind]; run.each(() => { if (car.dead) this.endFare('The car is wrecked. Walk it off.'); }, true);
