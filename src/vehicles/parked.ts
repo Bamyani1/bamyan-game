@@ -24,8 +24,10 @@ const ROOM: Record<string, number> = { bakery_oven: 8 };
 const HOME_SURF: [number, number, number] = [-661, -583.6, 1.61];
 /** Places kept free on request: x, z, radius. */
 export const KEEP: [number, number, number][] = [];
+/** The square of 10 m a place lies in, as one number: this is asked for every person at every step. */
+const WIDE = 1 << 16, cell = (x: number, z: number) => (Math.floor(x / 10) + 0x8000) * WIDE + Math.floor(z / 10) + 0x8000;
 export class ParkedRows {
-  spots: Spot[] = []; private grid = new Map<string, Spot[]>(); private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>(); private sign!: List; private f = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere();
+  spots: Spot[] = []; private grid = new Map<number, Spot[]>(); private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>(); private sign!: List; private f = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere();
   private seed = 11; private rnd = () => (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; private mouths: [number, number, number][] = [];
   private early = true;
   constructor(private x: Ctx) { this.find(); this.early = false; this.build(); x.g.on('valley:enter', ({ i, k }) => this.village(i, k)); x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k))); }
@@ -43,7 +45,7 @@ export class ParkedRows {
   }
   /** The minivan of the road trip to Band-e Amir. The other rows keep their places. */
   private waiting(v: { x: number; z: number; yaw: number }) { const s = this.seed; this.seed = 23; const e = this.put(v.x, v.z, v.yaw, 'van', 0, 0.5, this.x.models.has('minibus') ? 'minibus' : 'van'); this.seed = s; return e; }
-  private leave(key: number) { this.spots = this.spots.filter((s) => { if (s.tile !== key) return true; if (s.car?.parked) s.car.remove(); const g = `${Math.floor(s.x / 10)},${Math.floor(s.z / 10)}`, l = this.grid.get(g)?.filter((q) => q !== s); if (l?.length) this.grid.set(g, l); else this.grid.delete(g); return false; }); }
+  private leave(key: number) { this.spots = this.spots.filter((s) => { if (s.tile !== key) return true; if (s.car?.parked) s.car.remove(); const g = cell(s.x, s.z), l = this.grid.get(g)?.filter((q) => q !== s); if (l?.length) this.grid.set(g, l); else this.grid.delete(g); return false; }); }
   private find() {
     const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
     for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
@@ -79,12 +81,12 @@ export class ParkedRows {
     const box = (k: Spot) => { if (k.ok === 2) return false; const T = SPECS[k.look], dx = k.x - x, dz = k.z - z, d = k.yaw - yaw, l = Math.abs(dx * s + dz * c), w = Math.abs(dx * c - dz * s), cs = Math.abs(Math.cos(d)), sn = Math.abs(Math.sin(d)); return l < hl + (cs * T.size[2] + sn * T.size[0]) / 2 + gap && w < hw + (cs * T.size[0] + sn * T.size[2]) / 2 + 0.3; }; if (this.near(x, z).some(box)) return null;
     // Not beside a bridge, nor where the ground drops away under a wheel or right next to the car. At the start such a place still counts as taken, so the rest of the rows stay the same.
     let bad = W.bridges.some((b) => { const dx = x - b.x, dz = z - b.z, bs = Math.sin(b.yaw), bc = Math.cos(b.yaw); return Math.abs(dx * bs + dz * bc) < b.len / 2 + 10 && Math.abs(dx * bc - dz * bs) < b.w / 2 + 4; }); { const y0 = W.heightAt(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) for (const [o, lim] of [[0, 0.42], [0.9, 0.75]]) { const u = (hl * 0.75 + o) * a, v = (hw * 0.85 + o) * b; if (Math.abs(W.heightAt(x + s * u + c * v, z + c * u - s * v) - y0) > lim) bad = true; } } if (bad && !this.early) return null;
-    const rnd = this.rnd, q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), grid = this.grid, hex = S.colors[(rnd() * S.colors.length) | 0], e: Spot = { x, z, yaw, kind, look, hex, color: new THREE.Color(hex), dust: 0.15 + rnd() * 0.35, m: new THREE.Matrix4(), car: null, ok: 0, gone: false, hide: false, tries: 0 }; Car.rest(this.x, S, x, z, yaw, p, q); e.m.compose(p, q, one); if (bad) e.gone = true; else this.spots.push(e); const k = `${Math.floor(x / 10)},${Math.floor(z / 10)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k)!.push(e); return e;
+    const rnd = this.rnd, q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), grid = this.grid, hex = S.colors[(rnd() * S.colors.length) | 0], e: Spot = { x, z, yaw, kind, look, hex, color: new THREE.Color(hex), dust: 0.15 + rnd() * 0.35, m: new THREE.Matrix4(), car: null, ok: 0, gone: false, hide: false, tries: 0 }; Car.rest(this.x, S, x, z, yaw, p, q); e.m.compose(p, q, one); if (bad) e.gone = true; else this.spots.push(e); const k = cell(x, z); if (!grid.has(k)) grid.set(k, []); grid.get(k)!.push(e); return e;
   }
   private tops = new Map<Look, [number, number, number]>(); private top(l: Look) { let t = this.tops.get(l); if (!t) this.tops.set(l, (t = signTop(this.x.models.get(l), 'taxi').toArray())); return t; }
-  private near(x: number, z: number) { const o: Spot[] = [], a = Math.floor(x / 10), b = Math.floor(z / 10); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) o.push(...(this.grid.get(`${a + i},${b + j}`) ?? [])); return o; }
+  private near(x: number, z: number) { const o: Spot[] = [], c = cell(x, z); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = this.grid.get(c + i * WIDE + j); if (l) for (const s of l) o.push(s); } return o; }
   /** Takes away the parked vehicles around a place, unless one is already a real car. */
-  free(x: number, z: number, r: number) { this.spots = this.spots.filter((s) => { if (s.car || Math.hypot(s.x - x, s.z - z) > r + SPECS[s.look].size[2] * 0.2) return true; const k = `${Math.floor(s.x / 10)},${Math.floor(s.z / 10)}`; this.grid.set(k, this.grid.get(k)!.filter((o) => o !== s)); return false; }); }
+  free(x: number, z: number, r: number) { this.spots = this.spots.filter((s) => { if (s.car || Math.hypot(s.x - x, s.z - z) > r + SPECS[s.look].size[2] * 0.2) return true; const k = cell(s.x, s.z); this.grid.set(k, this.grid.get(k)!.filter((o) => o !== s)); return false; }); }
   /** The parked vehicle covering this point, with some space around it. */
   at(x: number, z: number, pad = 0.3) { for (const s of this.near(x, z)) { if (s.gone || s.ok === 2 || s.hide) continue; const S = SPECS[s.look].size, dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), n = Math.sin(s.yaw); if (Math.abs(dx * c - dz * n) < S[0] / 2 + pad && Math.abs(dx * n + dz * c) < S[2] / 2 + pad) return s; } return null; }
   private build() {
