@@ -26,7 +26,7 @@ const LAST: Record<WeatherKind, [number, number]> = { clear: [200, 200], fair: [
 /** Picks the weather in free roam and moves every number smoothly. Real seconds, so a fast clock does not make it jump. */
 export class WeatherClock {
   kind: WeatherKind = 'fair'; now: Air = { ...T.fair }; wet = 0; /** 1 just after rain, for the rainbow */ after = 0; /** false in missions: dry and calm */ roam = false; /** snow on the ground, 0..1 */ lie = 0; private left = 200; private pace = 40; private forced = false; private last: WeatherKind = 'fair';
-  set(k: WeatherKind | null, secs = 30) { this.forced = !!k; if (k) this.go(k, secs, 1e9); else this.left = 60; }
+  set(k: WeatherKind | null, secs = 30) { this.forced = !!k; if (k) this.go(k, secs, 1e9); else { this.left = 60; if (secs <= 0) this.go('fair', 8, 60); } }
   private go(k: WeatherKind, pace: number, left: number) { this.last = this.kind; this.kind = k; this.pace = Math.max(0.2, pace); this.left = left; }
   /** Jumps to the end of the change, for pictures and behind a black screen. base: snow that stays in this season. */
   finish(base = 0) { this.now = { ...T[this.kind] }; this.wet = this.kind === 'shower' || this.kind === 'storm' ? 1 : this.kind === 'fresh' ? 0.8 : 0; this.after = this.kind === 'fresh' ? 1 : 0; this.lie = this.now.snow > 0 ? Math.max(base, 0.85) : base; }
