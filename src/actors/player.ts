@@ -51,7 +51,7 @@ export class Hero implements PlayerApi {
   private surface() { const w = this.g.world; return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z); }
 
   // ---- contract ----
-  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null;
+  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null; this.vain.again = false;
     const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
@@ -228,12 +228,13 @@ export class Hero implements PlayerApi {
     if (this.hang && this.rig) this.hang.free(this.rig); this.endAttack(); this.vault = this.hang = new Climb(e); this.after = this.vault.high ? 0 : e.over ? Math.max(this.s > 1 ? 2 : 0, this.s * 0.9) : Math.min(this.s, 1.5); this.yaw = yaw; return true;
   }
   /** Four jumps at the same place, one soon after the other: perhaps he is shut in, in a yard without a gate or a gap between houses. Then he goes back to where he walked before. */
-  private vain = { n: 0, t: 0, p: new THREE.Vector3() }; private shut: ShutIn | null = null; private walked: THREE.Vector3[] = [];
+  private vain = { n: 0, t: 0, p: new THREE.Vector3(), /** what the searches from here said: shut in, or a way out. One search alone sees a narrow passage or misses it, as its grid happens to lie. */ shut: 0, open: 0, again: false }; private shut: ShutIn | null = null; private walked: THREE.Vector3[] = [];
   /** the hand on a door */ private atDoor = new Push();
-  private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || !this.walked.length) return; o.n = 0; this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
+  private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = o.shut = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || o.again || !this.walked.length) return; o.n = o.open = 0; this.search(); }
+  private search() { this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
   private track() {
     const W = this.walked, l = W[W.length - 1]; if (this.ground && this.tick % 15 === 0 && (!l || l.distanceTo(this.p) > 1.5)) { W.push(this.p.clone()); if (W.length > 60) W.shift(); }
-    const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!r || !S.has(this.p, 2)) return; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i], 2)) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
+    if (this.vain.again && this.ground && !this.vault) { this.vain.again = false; this.search(); } const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!S.has(this.p, 2)) return; const o = this.vain; if (r) o.shut++; else o.open++; if (o.shut < 2) { /* two of up to five searches must agree */ o.again = o.open < 4; return; } if (!r) return; o.shut = 0; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i], 2)) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
     void ui.fade(1, 0.3).then(() => { if (this.state === 'foot' && S.has(this.p, 2)) this.teleport(to.x, to.z, this.yaw, to.y); return ui.fade(0, 0.4); });
   }
   /** how fast he goes on after a wall, m/s */ private after = 0;
