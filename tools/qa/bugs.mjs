@@ -4,7 +4,7 @@ import { launch } from './browser.mjs';
 const part = process.argv[2] ?? 'play', only = process.argv[3] ?? '', base = process.env.URL_BASE ?? 'http://localhost:5199';
 const DONE = ['chai', 'kachalu', 'niche', 'dust', 'gholghola', 'light'], SAVE = { v: 1, done: DONE, money: 900, sherds: [], fares: 0 };
 /** An old save with holes and unknown things in it. */
-const BAD = { v: 1, done: ['chai', 'kachalu'], money: null, sherds: null, bag: null, friends: null, log: { tea: null }, faces: null, own: { home: true, wear: { suit: 'gold', over: 'black' }, closet: null, cars: [null, { id: 'own-1', look: 'spaceship', hp: 1, x: 60, y: 0, z: -224 }, { id: 'own-2', look: 'wagon', color: 1, hp: null, x: -320, y: 13, z: -290, yaw: null }] }, at: { id: 'gone', step: 'x' } };
+const BAD = { v: 1, done: ['chai', 'kachalu'], money: null, sherds: null, bag: null, friends: null, log: { tea: null }, faces: null, own: { home: true, wear: { suit: 'gold', over: 'black' }, closet: null, cars: [null, { id: 'own-1', look: 'spaceship', hp: 1, x: 60, y: 0, z: -224 }, { id: 'own-2', look: 'wagon', color: 1, hp: null, x: -320, y: 13, z: -290, yaw: null, load: { potato: [3, 300], gold: [9, 1], onion: 'two' }, kit: ['bar', 'wings'], run: null, dust: 7 }], store: { potato: [30, 2700], flour: null }, yard: ['cellar', 'tower', 'cellar'], due: [1, null, 2], press: { a: [1, 2], b: 'x' }, played: 'long', clock: 4 }, at: { id: 'gone', step: 'x' } };
 const OPEN = { play: ['/?qa', JSON.stringify(SAVE), null], leave: ['/?qa', JSON.stringify(SAVE), null], more: ['/?qa', JSON.stringify(SAVE), null], lakes: ['/?qa', JSON.stringify(SAVE), null], saves: ['/?qa', JSON.stringify(BAD), '{"quality":"huge"'], title: ['/', JSON.stringify(SAVE), null] }[part];
 /** Helpers in the page. */
 const HELP = () => {
@@ -49,6 +49,7 @@ const LAKES = [
 ];
 const SAVES = [
   ['a damaged save keeps what can be read', async () => { const s = Q.M.saveData; return [Q.M.money === 100 && Q.M.index === 2 && !Q.M.middle && s.own.home && s.own.wear.over === 'black' && !s.own.wear.suit && s.own.cars.length === 1, s]; }],
+  ['a damaged save keeps the goods, the cellar and the workshop\'s work', async () => { const o = Q.M.saveData.own, c = o.cars[0], is = (a, q) => JSON.stringify(a) === JSON.stringify(q); return [is(c.load, { potato: [3, 300] }) && is(c.kit, ['bar']) && c.dust === 1 && is(o.store, { potato: [30, 2700] }) && is(o.yard, ['cellar']) && is(Object.keys(o.press), ['a']) && o.clock >= 4 && o.clock < 5 && !(o.played < 0) && !Number.isNaN(o.played ?? 0), o]; }],
   ['the game goes on from a damaged save', async () => { Q.M.resume(); await Q.nap(3); const v = Q.W.car(Q.W.rides[0]); return [Q.step() === 'free' && Q.P.state === 'foot' && !!v && Q.M.free.things.size === 12, [Q.step(), Q.P.state, !!v]]; }],
   ['damaged settings fall back to the standard ones', async () => [Q.g.settings.quality === 'high' && Q.g.settings.sens === 1, Q.g.settings.quality]],
 ];

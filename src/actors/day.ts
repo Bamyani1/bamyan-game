@@ -8,6 +8,7 @@ import { Kin } from './kin';
 import { about, remark } from './remarks';
 import { rugs } from '../world/nature';
 import { Hands, V } from '../game/life/hands';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const R = Math.random, pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
 const curve = (c: [number, number][], h: number) => { for (let i = 1; i < c.length; i++) if (h <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return x + ((y - x) * (h - a)) / (b - a); } return c[0][1]; };
@@ -24,12 +25,22 @@ const PARKS: [number, number, number][] = [[-289, 1438, 11], [122, 374, 12]];
 
 /** Said to somebody who has helped. */
 const THANKS: Record<string, string[]> = { lift: ['You helped me with the shutter. I have not forgotten.', 'The shutter still sticks. I think it misses you.'], load: ['You picked up my load that day. My back thanks you.', 'Look, today I hold it with both hands.'] };
+/** A school satchel: a soft sack with a pocket, a flap, a grip and two straps over the shoulders. Its back lies at +z against the child, whose chest is `deep` metres before it. */
+function satchel(deep: number) {
+  const P: number[] = [], C: number[] = [], add = (g: THREE.BufferGeometry, t: number) => { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); /* worn and dusty towards the bottom */ const d = t * (0.82 + 0.18 * THREE.MathUtils.clamp((p.getY(i) + 0.17) / 0.12, 0, 1)); C.push(d, d, d); } };
+  const pad = (w: number, h: number, d: number, sag: number) => { const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position, f = (v: number, k: number) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < p.count; i++) { const x = f(p.getX(i), 0.42), y = f(p.getY(i), 0.42), z = f(p.getZ(i), 0.6); p.setXYZ(i, (x * w * (1 - 0.07 * y)) / 2, (y * h) / 2, (z * d * (1 - sag * y)) / 2); } return g; };
+  add(pad(0.25, 0.33, 0.13, 0.22), 1); add(pad(0.19, 0.14, 0.05, 0.1).translate(0, -0.07, -0.068), 0.86); add(pad(0.255, 0.1, 0.125, 0).translate(0, 0.12, -0.006), 0.74);
+  const tube = (l: [number, number, number][], r: number, t: number) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map((v) => new THREE.Vector3(...v))), 16, r, 5); add(g, t); };
+  tube([[-0.035, 0.155, 0.02], [-0.02, 0.195, 0.02], [0.02, 0.195, 0.02], [0.035, 0.155, 0.02]], 0.006, 0.5);
+  for (const s of [-1, 1]) tube([[s * 0.07, 0.14, 0.05], [s * 0.085, 0.195, deep * 0.4], [s * 0.095, 0.175, deep * 0.77], [s * 0.105, 0.08, deep], [s * 0.125, -0.03, deep * 0.9], [s * 0.145, -0.09, deep * 0.56], [s * 0.1, -0.13, 0.05]], 0.009, 0.55);
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = mergeVertices(b); m.computeVertexNormals(); return m;
+}
 /** What the hour does to the street, and what people remember about the player. */
 export class Day {
   /** People already here for the activities. */ others = 0; on = false; mem: Record<string, number> = {}; quiet = () => false; gift: ((name: string) => void) | null = null; changed: () => void = () => {};
-  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; private bag: THREE.BufferGeometry; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1; kin: Kin; /** when he last sat on something, what it was, and when he drove fast past people */ rode = -1e9; ridden = ''; raced = -1e9; /** how many people think well of him */ good = 0;
+  private t = 1; private rung = 0; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; /** for boys and for girls */ private bag: THREE.BufferGeometry[]; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, vertexColors: true })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1; kin: Kin; /** when he last sat on something, what it was, and when he drove fast past people */ rode = -1e9; ridden = ''; raced = -1e9; /** how many people think well of him */ good = 0;
   constructor(private g: Game, readonly amb: Ambient, private spawn: (m: NpcModel, x: number, z: number, yaw: number) => Person) {
-    const b = new THREE.BoxGeometry(0.25, 0.32, 0.12, 4, 4, 3), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.125, y = p.getY(i) / 0.16, z = p.getZ(i) / 0.06; const k = 1 - 0.1 * (x * x * y * y); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * (1 + 0.35 * (1 - x * x) * (1 - y * y) * (z < 0 ? 1 : 0))); } b.computeVertexNormals(); this.bag = b;
+    this.bag = [satchel(0.285), satchel(0.245)];
     this.kin = new Kin(amb.folk, (m, k) => MEN[m * 5 + k]); g.on('npc:hit', (e) => { if (this.on) this.wrong(e.npc as Person); });
   }
   get hour() { return this.g.sky.time; }
@@ -84,9 +95,9 @@ export class Day {
   birth(x: number, z: number, dx: number, dz: number, off: number, road: number, k: number, w: number, town: boolean): boolean {
     const h = this.hour, A = this.amb, along = Math.atan2(dx, dz), inward = Math.atan2(dz * Math.sign(off), -dx * Math.sign(off)), roll = R(), n = (f: (s: Soul) => boolean) => A.souls.filter(f).length;
     const school = this.amb.folk.week.school && ((h > 6.6 && h < 8.3) || (h > 11.7 && h < 13.1)); if (school && h < 8.1 && roll > 0.6 && this.leaves(x, z)) return true;
-    if (school && roll < 0.42 && n((s) => !!s.goal) < 10) {
-      const girls = R() < 0.4, to = SCHOOLS.filter((q) => q.girls === girls).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!to) return false; const s0 = Math.sign((to.x - x) * dx + (to.z - z) * dz) || 1, dir = (h > 10 ? -s0 : s0) as 1 | -1, goal = h > 10 ? { x: x - (to.x - x) * 9, z: z - (to.z - z) * 9 } : { x: to.x, z: to.z }, c = girls ? 2 : 2 + (R() < 0.4 ? 1 : 0), sp = 1.25 + R() * 0.2;
-      for (let i = 0; i < c; i++) { if (A.parked(x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir)) continue; const s = A.add('walk', girls ? 'woman_c' : 'boy', x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir, 0, { road, k, dir, off: off + (i % 2) * 0.55 * Math.sign(off), t: 200, goal, sp }); s.p.yaw = along + (dir < 0 ? Math.PI : 0); this.satchel(s); } return true;
+    if (school && roll < 0.42 && n((s) => !!s.goal) < 14) {
+      const girls = R() < 0.4, to = SCHOOLS.filter((q) => q.girls === girls).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!to) return false; const s0 = Math.sign((to.x - x) * dx + (to.z - z) * dz) || 1, dir = (h > 10 ? -s0 : s0) as 1 | -1, goal = h > 10 ? { x: x - (to.x - x) * 9, z: z - (to.z - z) * 9 } : { x: to.x, z: to.z }, c = 2 + Math.floor(R() * 3), sp = 1.25 + R() * 0.2, /* two and two, never quite in line */ row = (i: number) => (i >> 1) * 1.25 + (i % 2) * (0.15 + R() * 0.3);
+      for (let i = 0; i < c; i++) { const b = row(i) * dir, o = (i % 2) * 0.62 * Math.sign(off), X = x - dx * b - dz * o, Z = z - dz * b + dx * o; if (A.parked(X, Z) || A.nav.inBuilding(X, Z, 0.3)) continue; const s = A.add('walk', girls ? 'woman_c' : 'boy', X, Z, 0, { road, k, dir, off: off + o, t: 200, goal, sp }); s.p.yaw = along + (dir < 0 ? Math.PI : 0); this.satchel(s); } return true;
     }
     if (town && h > 5.3 && h < 9.6 && roll < 0.55 && [-1.5, -0.5, 0.5, 1.5].every((i) => A.offRoad(x + dx * i * 0.95, z + dz * i * 0.95)) && !n((s) => s.job === 'wait')) { for (let i = 0; i < 4; i++) { if (A.parked(x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95)) continue; const s = A.add('wait', A.model(['man_a', 'man_b', 'man_c', 'elder_man']), x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95, inward + (R() - 0.5) * 0.5, { t: 400 }); if (i % 3) void s.p.play(low(), { loop: true }); if (i < 3) { const o = new THREE.Mesh(A.props.spade, A.props.wood); o.rotation.set(0, 0.4 * (i - 1), Math.PI / 2); o.position.set(0.5, 0.035, 0.75); s.p.root.add(o); } } return true; }
     const F = A.folk, M = F.meals; if (R() < F.doors.out(h)) { const q = F.doors.near(x, z, 0, 45), P = this.g.player.position; if (q && Math.hypot(q.x - P.x, q.z - P.z) > 5) { const men = h < 7 || R() < 0.6, s = F.doors.exit(q, men ? A.model(['man_a', 'man_b', 'man_c', 'elder_man']) : A.model(['woman_a', 'woman_b', 'woman_c'])); if (s) return true; } }
@@ -100,21 +111,30 @@ export class Day {
     const A = this.amb, D = A.folk.doors, q = D.near(x, z, 0, 45), P = this.g.player.position; if (!q || Math.hypot(q.x - P.x, q.z - P.z) < 5 || A.souls.filter((s) => s.goal).length > 11) return false; const girl = R() < 0.4, to = SCHOOLS.filter((c) => c.girls === girl).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; if (!to) return false;
     const s = D.exit(q, girl ? 'woman_c' : 'boy', '', { goal: { x: to.x, z: to.z }, sp: 1.25 + R() * 0.25 }); if (!s) return false; this.satchel(s); return true;
   }
+  /** How far a school is from its road. */
+  private offs(q: { x: number; z: number }) { return this.g.world.nearestRoad(q.x, q.z, 60)?.dist; }
+  /** Near a school: groups of pupils on all roads to it in the morning, and out of the gate at noon. */
+  private bell(P: THREE.Vector3) {
+    const A = this.amb, h = this.hour, come = h > 6.7 && h < 7.95, go = h > 11.9 && h < 12.7; if (!A.folk.week.school || (!come && !go)) return; if ((this.rung -= 0.4) > 0 && !A.fresh) return; this.rung = 1 + R() * 2.5;
+    const q = SCHOOLS.find((c) => Math.hypot(c.x - P.x, c.z - P.z) < 95); if (!q || A.souls.filter((s) => s.bag).length > 15) return; const r = this.g.world.nearestRoad(q.x, q.z, 60); if (!r) return; const rx = r.road.p[r.k], rz = r.road.p[r.k + 2], f = 0.15 + R() * 0.75, mx = rx + (q.x - rx) * f, mz = rz + (q.z - rz) * f; /* the player has just come here: some are already between road and gate */ const o = A.fresh && come && r.dist > 20 && Math.hypot(mx - P.x, mz - P.z) > 6 && A.nav.open(mx, mz, q.x, q.z, P.y) ? { x: mx, z: mz, yaw: Math.atan2(q.x - rx, q.z - rz), road: r.index, k: r.k, dir: 1 as const, off: this.amb.lane(r.road) } : A.wayside(rx, rz, come ? 16 : 4, come ? 92 : 14, A.fresh); if (!o) { this.rung = 0.4; return; }
+    const n = 2 + Math.floor(R() * 3), sp = 1.2 + R() * 0.25, dir = (come ? o.dir : -o.dir) as 1 | -1, yaw = come ? o.yaw : o.yaw + Math.PI, fx = Math.sin(yaw), fz = Math.cos(yaw), goal = come ? { x: q.x, z: q.z } : { x: o.x + fx * 400, z: o.z + fz * 400 };
+    for (let i = 0; i < n; i++) { const b = (i >> 1) * 1.25 + (i % 2) * (0.15 + R() * 0.3), u = (i % 2) * 0.65, X = o.x - fx * b + fz * u, Z = o.z - fz * b - fx * u; if (A.parked(X, Z) || A.nav.inBuilding(X, Z, 0.3) || A.souls.some((s) => Math.hypot(s.p.position.x - X, s.p.position.z - Z) < 0.55)) continue; const s = A.add('walk', q.girls ? 'woman_c' : 'boy', X, Z, yaw, { road: o.road, k: o.k, dir, off: o.off + Math.sign(o.off) * u, t: 200, goal, sp }); this.satchel(s); }
+  }
   /** At the gate: in to the others, and into class as soon as nobody looks. */
   private gate() {
     const A = this.amb, C = this.g.camera.position; for (const s of [...A.souls]) { if (!s.bag || s.steps || s.dest) continue; const p = s.p.position; if (!s.goal) { if (s.job === 'stand' && A.hidden(p.x, p.y, p.z, Math.hypot(p.x - C.x, p.z - C.z))) A.drop(s); continue; }
-      const q = SCHOOLS.find((c) => c.x === s.goal!.x && c.z === s.goal!.z); if (!q || Math.hypot(p.x - q.x, p.z - q.z) > 16) continue; s.goal = undefined; const F = A.folk, [x, z] = q.to ?? [q.x, q.z], a = R() * 6.283, r = 1 + R() * 2.2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, in_ = q.to ? [F.walk(s, q.x + (R() - 0.5) * 1.6, q.z, 0.6)] : []; F.plan(s, [...in_, F.walk(s, X, Z, 0.5), F.turn(s, a + Math.PI), F.run(() => { s.job = 'stand'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; })]); }
+      const q = SCHOOLS.find((c) => c.x === s.goal!.x && c.z === s.goal!.z); if (!q) continue; const far = Math.hypot(p.x - q.x, p.z - q.z); /* some schools lie well off the road */ if (far > 16 && (far > 46 || far > (this.offs(q) ?? 0) + 7)) continue; s.goal = undefined; const F = A.folk, [x, z] = q.to ?? [q.x, q.z], a = R() * 6.283, r = 1 + R() * 2.2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, in_ = q.to ? [F.walk(s, q.x + (R() - 0.5) * 1.6, q.z, 0.6)] : []; F.plan(s, [...in_, F.walk(s, X, Z, 0.5), F.turn(s, a + Math.PI), F.run(() => { s.job = 'stand'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; })]); }
   }
   /** Children and women are at home late in the evening; children are at school in the morning. */
   kids() { const h = this.hour; return h > (this.amb.folk.week.school ? 13 : 8.8) && h < 19.6; }
   late() { const h = this.hour; return h > 20 || h < 5.2; }
-  private satchel(s: Soul) { const p = s.p, o = new THREE.Mesh(this.bag, pick(this.bagMat)); o.visible = false; p.root.add(o); p.act = s.bag = (r) => { r.local('Spine2', _a); o.visible = true; o.position.set(_a.x, _a.y - 0.05, _a.z - 0.2); o.rotation.x = 0.08; }; }
+  private satchel(s: Soul) { const p = s.p, o = new THREE.Mesh(this.bag[p.model === 'boy' ? 0 : 1], pick(this.bagMat)); o.visible = false; p.root.add(o); p.act = s.bag = (r) => { r.local('Spine2', _a); o.visible = true; o.position.set(_a.x, _a.y - 0.05, _a.z - 0.19); o.rotation.x = 0.08; }; }
 
   // ---- every frame ----
   update(dt: number) {
     if (!this.on) return; const g = this.g, P = g.player, p = P.position;
     for (const m of [...this.met]) if ((m.t -= dt) <= 0 || m.a.p.gone || m.b.p.gone) { this.met.splice(this.met.indexOf(m), 1); for (const s of [m.a, m.b]) if (!s.p.gone) { s.p.faceTo(null); s.p.look = null; } }
-    this.said -= dt; this.heard -= dt; if ((this.t -= dt) > 0) return; this.t = 0.4; this.night(); this.families(p); this.gate(); this.riding(p); const near = this.amb.souls.filter((s) => s.p.position.distanceToSquared(p) < 900 && !s.p.down && !s.p.fleeing);
+    this.said -= dt; this.heard -= dt; if ((this.t -= dt) > 0) return; this.t = 0.4; this.night(); this.families(p); this.gate(); this.bell(p); this.riding(p); const near = this.amb.souls.filter((s) => s.p.position.distanceToSquared(p) < 900 && !s.p.down && !s.p.fleeing);
     // two walkers meet and stop for a word
     if (this.met.length < 2) for (const a of near) { if (a.job !== 'walk' || a.rest > 0 || a.goal || (this.cool.get('w' + a.p.id) ?? 0) > g.time) continue; const b = near.find((q) => q !== a && q.job === 'walk' && q.rest <= 0 && !q.goal && q.dir !== a.dir && q.p.position.distanceTo(a.p.position) < 2.3 && q.p.position.distanceTo(a.p.position) > 0.8); if (!b) continue; const t = 4 + R() * 5; this.met.push({ a, b, t }); for (const [s, o, c] of [[a, b, 'talk_a'], [b, a, 'talk_b']] as [Soul, Soul, string][]) { this.cool.set('w' + s.p.id, g.time + 90); s.rest = t; s.p.faceTo(o.p.position); s.p.look = o.p.position; void s.p.play(c, { upper: true }); } break; }
     if (shared.engaged || this.quiet() || P.state !== 'foot' || g.ui.blocking) return;
