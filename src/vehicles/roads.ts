@@ -37,7 +37,7 @@ export class Roads {
   ground(x: number, z: number) { const h = this.g.world.heightAt(x, z), d = this.deck(x, z); return d !== null && d > h ? d : h; }
   other(e: Edge) { const r = this.g.world.j.roads[e.i]; return e.fwd ? r.b : r.a; }
   /** Points of an edge in travel direction: x, z, width, limit. */
-  points(e: Edge, from = 0, to = 1e9): number[][] { const r = this.g.world.j.roads[e.i], n = r.p.length / 3, o: number[][] = []; const lim = LIMIT[r.cls] ?? 6; for (let q = 0; q < n; q++) { const k = e.fwd ? q : n - 1 - q; if (k < from || k > to) continue; o.push([r.p[k * 3], r.p[k * 3 + 2], r.w, lim, r.oneway ? 1 : 0]); } return o; }
+  points(e: Edge, from = 0, to = 1e9): number[][] { const r = this.g.world.j.roads[e.i], n = r.p.length / 3, o: number[][] = []; const lim = LIMIT[r.cls] ?? 6; for (let q = 0; q < n; q++) { const k = e.fwd ? q : n - 1 - q; if (k < from || k > to) continue; o.push([r.p[k * 3], r.p[k * 3 + 2], r.w, lim, r.oneway || r.w < 5 ? 1 : 0 /* a lane for one car: drive in its middle */]); } return o; }
   route(ax: number, az: number, bx: number, bz: number): P2[] {
     const W = this.g.world, R = W.j.roads; const near = (x: number, z: number) => { for (const m of [40, 160, 600]) { const n = W.nearestRoad(x, z, m, 3); if (n) return n; } return null; }; const s = near(ax, az), t = near(bx, bz); if (!s || !t) return [[ax, az], [bx, bz]];
     const sk = s.k / 3, tk = t.k / 3; const seg = (r: Road, a: number, b: number) => { const o: P2[] = []; if (a <= b) for (let k = a; k <= b; k++) o.push([r.p[k * 3], r.p[k * 3 + 2]]); else for (let k = a; k >= b; k--) o.push([r.p[k * 3], r.p[k * 3 + 2]]); return o; };
