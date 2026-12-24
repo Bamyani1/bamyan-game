@@ -1,4 +1,5 @@
 /** Heavy geometry, off the main thread. Each job returns plain buffers in world space. */
+import { zohak, type ZohakIn } from './zohak.shape';
 import { Buf, buffers, clamp, fb, Field, lerp, n3, pack, Path, smooth, toLocal, toWorld, type FieldData, type Frame, type MeshData, type PathData } from './lib';
 import { openDist, radius, rough, type Cave } from './caves';
 import { grad, nets, range, nicheBig, nicheSmall, relief, statue, voidBig, voidSmall, type Sdf } from './sdf';
@@ -112,14 +113,14 @@ function figure(h: number, lo: number[], hi: number[]): MeshData { const f: Fram
 const RL = [{ du: 0.4, r: (h: number) => (h < 9 ? 0.32 : h < 24 ? 0.45 : 0.65) }, { du: 1, r: (h: number) => (h < 12 ? 0.8 : 1.15) }, { du: 2.2, r: () => 2.4 }, { du: 5, r: () => 5 }];
 const rowsFor = (r: (h: number) => number, H: number) => { const o: number[] = []; for (let h = -5; h < H; h += r(h)) o.push(h); o.push(H + 1); return o; };
 const colRows = (H: number) => { const o: number[] = []; for (let h = -4; h < H; h += h < 10 ? 0.7 : 5) o.push(h); o.push(H + 1); return o; };
-export type Job = { t: 'face'; c: number; lod: number } | ({ t: 'void' } & VoidJob) | { t: 'rooms' } | ({ t: 'cell' } & CellJob) | { t: 'col' } | { t: 'figure'; head: boolean } | ({ t: 'citadel' } & CitadelIn);
+export type Job = { t: 'face'; c: number; lod: number } | ({ t: 'void' } & VoidJob) | { t: 'rooms' } | ({ t: 'cell' } & CellJob) | { t: 'col' } | { t: 'figure'; head: boolean } | ({ t: 'citadel' } & CitadelIn) | ({ t: 'zohak' } & ZohakIn);
 function run(j: Job): unknown {
   range(-9, 99); switch (j.t) {
     case 'face': { let l = j.lod; const u0 = j.c * CW, u1 = Math.min(path.U, u0 + CW); const special = (u0 < S.big.u + 34 && u1 > S.big.u - 34) || (u0 < S.small.u + 16 && u1 > S.small.u - 16); const R = RL[l]; const du = special ? [0.33, 0.5, 1.25, 1.25][l] : R.du; const rr = special && l ? (l === 1 ? (h: number) => (h < 62 ? 0.55 : 1.1) : () => 1.4) : R.r; return faceMesh({ u0, u1, du, rows: (H) => rowsFor(rr, H), lod: l }); }
     case 'void': return voidMesh(j); case 'rooms': return mouths(); case 'cell': return cellMesh(j); case 'figure': return j.head ? figure(0.17, [-5, 43.4, -5], [5, 56.5, 6]) : figure(0.34, [-12, -0.7, -5], [12, 43.9, 9]);
     case 'col': { const out: MeshData[] = []; for (let u = 0; u < path.U; u += 100) { const u1 = Math.min(path.U, u + 100); out.push(faceMesh({ u0: u, u1, du: 0.9, rows: colRows, lod: 0, col: true })); } return out; }
-    case 'citadel': return citadel(j);
+    case 'citadel': return citadel(j); case 'zohak': return zohak(j);
   }
 }
-self.onmessage = (e: MessageEvent) => { const { id, init, job } = e.data as { id: number; init?: Init; job?: Job }; if (init) { S = init; path = new Path(S.path); F = new Field(S.field); return; } try { const t = performance.now(), r = run(job!); (self as unknown as Worker).postMessage({ id, r, ms: performance.now() - t, t: job!.t }, buffers(r)); } catch (x) { (self as unknown as Worker).postMessage({ id, err: String((x as Error).stack ?? x) }); } };
+self.onmessage = async (e: MessageEvent) => { const { id, init, job } = e.data as { id: number; init?: Init; job?: Job }; if (init) { S = init; path = new Path(S.path); F = new Field(S.field); return; } try { const t = performance.now(), r = await run(job!); (self as unknown as Worker).postMessage({ id, r, ms: performance.now() - t, t: job!.t }, buffers(r)); } catch (x) { (self as unknown as Worker).postMessage({ id, err: String((x as Error).stack ?? x) }); } };
 export { pack };
