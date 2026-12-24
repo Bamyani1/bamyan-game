@@ -1,6 +1,6 @@
 /** Scanned prop models close by: one batched draw for all of them. The generated version is hidden while the model shows. */
 import * as THREE from 'three';
-import type { Game } from '../../core/types';
+import type { Game } from '../../core/types'; import { once } from '../../core/spare';
 import { K } from './mb';
 import { P } from './rooms/kinds';
 import { piles } from './rooms/piles';
@@ -40,7 +40,7 @@ export class Props {
     const got = await Promise.all([...FILES.map((f) => f[1]), 'market_stall_goods'].map((n) => g.assets.model(`props/${n}.glb`).catch(() => null)));
     FILES.forEach(([k], i) => { if (got[i]?.scene) take(k, got[i]!.scene, 0, 99, false); }); const st = got[FILES.length]; if (st?.scene) for (const [k, a, b] of LIGHT) take(k, st.scene, a, b, true); for (const p of piles0.geo) { const n = p.p.length / 3, b = new THREE.BufferGeometry(), M = new Uint8Array(n * 4), l = col.findIndex((t) => t.key === p.key); for (let i = 0; i < n; i++) M.set([l, 255, p.rough * 255, 0], i * 4); b.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.p), 3)); b.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.n), 3)); b.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.uv), 2)); b.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(p.t), 4, true)); b.setAttribute('aM', new THREE.BufferAttribute(M, 4)); b.setIndex(new THREE.BufferAttribute(new Uint32Array(p.ix), 1)); parts.push({ kind: p.kind, lite: p.lite, g: b }); }
     if (!parts.length) return;
-    const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d', { willReadFrequently: true })!; const pack = async (l: Tex[], srgb: boolean) => { const d = new Uint8Array(S * S * 4 * Math.max(1, l.length)); for (const [i, t] of l.entries()) { x.drawImage(t.img, 0, 0, S, S); const p = x.getImageData(0, 0, S, S).data; if (t.grey) for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = Math.min(255, Math.max(p[k], p[k + 1], p[k + 2]) * 1.25); d.set(p, i * S * S * 4); await new Promise((r) => setTimeout(r)); } const q = new THREE.DataArrayTexture(d, S, S, Math.max(1, l.length)); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.minFilter = THREE.LinearMipmapLinearFilter; q.magFilter = THREE.LinearFilter; q.generateMipmaps = true; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.needsUpdate = true; return q; };
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d', { willReadFrequently: true })!; const pack = async (l: Tex[], srgb: boolean) => { const d = new Uint8Array(S * S * 4 * Math.max(1, l.length)); for (const [i, t] of l.entries()) { x.drawImage(t.img, 0, 0, S, S); const p = x.getImageData(0, 0, S, S).data; if (t.grey) for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = Math.min(255, Math.max(p[k], p[k + 1], p[k + 2]) * 1.25); d.set(p, i * S * S * 4); await new Promise((r) => setTimeout(r)); } const q = new THREE.DataArrayTexture(d, S, S, Math.max(1, l.length)); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.minFilter = THREE.LinearMipmapLinearFilter; q.magFilter = THREE.LinearFilter; q.generateMipmaps = true; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.needsUpdate = true; return once(q); };
     const mat = propMaterial(await pack(col, true), await pack(nor, false)); g.engine.adoptMaterial(mat); let nv = 0, ni = 0; for (const p of parts) { nv += p.g.attributes.position.count; ni += p.g.index!.count; }
     const m = new THREE.BatchedMesh(MAX, nv, ni, mat); m.name = 'townprops'; m.sortObjects = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; for (const p of parts) { const k = m.addGeometry(p.g); (p.lite ? this.far : this.near)[p.kind] = k; } for (let i = 0; i < MAX; i++) { m.addInstance(0); m.setColorAt(i, new THREE.Vector4(1, 1, 1, 0) as never); m.setVisibleAt(i, false); }
     // shadows: light crates, and nothing for flat rugs or small tableware
@@ -63,7 +63,7 @@ export class Props {
 }
 const _w = new THREE.Color(1, 1, 1), _m = new THREE.Matrix4();
 function propMaterial(col: THREE.Texture, nor: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'townprops'; m.customProgramCacheKey = () => 'townprops';
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'townprops'; m.userData.snow = true; m.customProgramCacheKey = () => 'townprops';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { pCol: { value: col }, pNor: { value: nor } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT,aM; varying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=uv; vT=aT; vM=aM; vB=getBatchingColor(getIndirectIndex(gl_DrawID));');

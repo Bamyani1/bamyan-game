@@ -32,5 +32,5 @@ export async function farHills(g: Game) {
   const nd = new Uint8Array(N * N * 4); for (let k = 0, o = 0; k < N; k++) for (let i = 0; i < N; i++, o++) { const x = (h[i ? o - 1 : o] - h[i < N - 1 ? o + 1 : o]) / (2 * GAP), z = (h[k ? o - N : o] - h[k < N - 1 ? o + N : o]) / (2 * GAP), q = 1 / Math.hypot(x, 1, z); nd[o * 4] = x * q * 127.5 + 127.5; nd[o * 4 + 1] = q * 255; nd[o * 4 + 2] = z * q * 127.5 + 127.5; nd[o * 4 + 3] = 255; }
   const nt = new THREE.DataTexture(nd, N, N); nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; ct.colorSpace = THREE.SRGBColorSpace; ct.flipY = false; ct.anisotropy = 8; ct.needsUpdate = true;
   /* the card that works out the gullies does one picture at a time */ while (g.terrain.gullies.busy) await new Promise((r) => setTimeout(r, 30));
-  const mat = g.terrain.farLook(nt, ct, HALF, [X0, Z0], 0.25), m = new THREE.Mesh(geo, mat); m.name = 'far'; m.frustumCulled = false; g.engine.view.divide(m); return { mesh: m, mat };
+  const mat = g.terrain.farLook(nt, ct, HALF, [X0, Z0], 0.25), m = new THREE.Mesh(geo, mat); m.name = 'far'; m.frustumCulled = false; g.engine.view.divide(m); return { mesh: m, mat, own: [nt, ct] };
 }

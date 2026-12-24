@@ -6,7 +6,10 @@ import { freeSpot, onRoad, outside, sherd, spot, vec } from './kit';
 import { Run, Stop, type Mission } from './run';
 import { Life } from './life';
 import { PhotoMode } from './photo';
-export interface Save { v: 1; done: string[]; money: number; sherds: number[]; fares: number; bag?: Record<string, number>; energy?: number; friends?: Record<string, number>; log?: Record<string, { n: number; best?: number }>; views?: string[]; /** guide book: places visited, places photographed */ places?: string[]; shots?: string[]; /** hints already shown: 1 the journal, 2 taxi work */ told?: number; faces?: Record<string, number>; /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean } }
+import { FIRST } from '../actors/outfits';
+import type { Hero } from '../actors/player';
+import type { Own } from './own/list';
+export interface Save { v: 1; done: string[]; money: number; sherds: number[]; fares: number; bag?: Record<string, number>; energy?: number; friends?: Record<string, number>; log?: Record<string, { n: number; best?: number }>; views?: string[]; /** guide book: places visited, places photographed */ places?: string[]; shots?: string[]; /** hints already shown: 1 the journal, 2 taxi work */ told?: number; faces?: Record<string, number>; /** clothes, vehicles and a house */ own?: Own; /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean } }
 /** Hiding places: anchor or x,z, an offset, and a hint for the toast. */
 const HIDE: [string | [number, number], number, number, string][] = [['big_base', 9, 5, 'below the great niche'], ['small_base', 5, 4, 'below Shahmama'], ['ghol_yard', 4, -3, 'in the yard of Gholghola'], ['ghol_top', -3, 3, 'on the summit of Gholghola'], [[-262, -98], 0, 0, 'by the west bridge'], [[676, -488], 0, 0, 'by the north bridge'], [[330, -300], 0, 0, 'behind the bazaar'], ['potato_field', 14, 9, 'at the edge of the potato field'], [[-569, -583], 0, 0, 'at the Yakhsoz shrine'], [[-1010, 214], 0, 0, 'in Mir Hashem'], [[1486, 14], 0, 0, 'in Siah Lak'], [[845, 306], 0, 0, 'in Joy-e Shahr']];
 const LORE = ['Turquoise glaze, twelfth century. The potter left a thumbprint.', 'A rim. Somebody drank from this.', 'Blue-green, the colour of the lakes at Band-e Amir.', 'The curve of a bowl, broken once and mended once.'];
@@ -33,10 +36,12 @@ export class Free {
     const g = this.g; this.life.init(); HIDE.forEach(([w, dx, dz], i) => { const a = typeof w === 'string' ? spot(g, w) : { x: w[0], z: w[1], y: g.world.heightAt(w[0], w[1]), yaw: 0 }; const f = typeof w === 'string' && w.startsWith('ghol') ? { x: a.x + dx, z: a.z + dz } : freeSpot(g, a.x + dx, a.z + dz); const p = new THREE.Vector3(f.x, g.world.floorAt(f.x, f.z, a.y + 1.5) + 0.07, f.z); this.spots[i] = p; this.hide(i); });
     g.on('player:dead', () => { if (this.active) void this.hospital(); });
   }
+  /** The clothes of this save. */
+  async dress() { await (this.g.player as unknown as Hero).wear({ ...FIRST, ...this.save.own?.wear }).catch((e) => console.warn('clothes', e)); }
   /** Puts a sherd in its place, unless this save has it already. */
   private hide(i: number) { if (this.save.sherds.includes(i) || this.things.has(i)) return; const g = this.g, p = this.spots[i], o = sherd(); o.position.copy(p); g.scene.add(o); g.engine.adopt(o); this.things.set(i, o); g.interact.add({ id: 'sherd' + i, pos: p, r: 2, label: 'Pick up the sherd', priority: 1, enabled: () => this.active && this.things.has(i), run: () => this.found(i) }); }
-  /** A new game: an empty guide book, and all twelve sherds back. */
-  reset() { this.life.guide?.reload(); this.spots.forEach((_, i) => this.hide(i)); }
+  /** A new game: an empty guide book, all twelve sherds back, the clothes of the story, no vehicles. */
+  reset() { this.life.guide?.reload(); void this.dress(); this.life.wheels.clear(); this.spots.forEach((_, i) => this.hide(i)); }
   enter() { const g = this.g; this.active = true; this.down = false; this.told = 0; g.vehicles.setTraffic(0.6); g.npcs.setAmbient(0.8); g.vehicles.heatEnabled = true; g.audio.music('explore'); this.life.enter(); }
   leave() { this.life.leave(); this.active = false; this.endFare(); for (const o of this.out) o.p.remove(); this.out = []; if (this.photo) { this.g.player.camera.photo(false); this.photo = false; } this.shots.update(0, false); this.g.vehicles.clearHeat(); this.g.vehicles.heatEnabled = false; }
   private found(i: number) { const g = this.g; this.things.get(i)?.removeFromParent(); this.things.delete(i); g.interact.remove('sherd' + i); this.save.sherds.push(i); this.save.money += 50; this.store(); g.audio.play('chime'); const n = this.save.sherds.length; g.ui.toast(`Pottery sherd, ${n} of 12`, n === 12 ? 'All twelve. Ustad Zahra is going to need a bigger table.' : LORE[i % LORE.length]); if (n === 12) { this.save.money += 2000; this.store(); void g.ui.say('Ustad Zahra (phone)', 'Twelve! From one bowl! Jan Mohsen, I take back what I said about drivers.', 'شباش!'); } else if (n % 3 === 0) { const h = HIDE.findIndex((_, k) => this.things.has(k)); if (h >= 0) g.ui.toast('Word gets around', `Somebody saw something shiny ${HIDE[h][3]}.`); } }

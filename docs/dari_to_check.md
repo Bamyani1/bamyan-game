@@ -549,3 +549,12 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 
 - موتر دره : "Valley vehicle" : journal, name of the job "Drive the valley minivan"
 - بامیان, قریه ملایان, قریه فاطمستی, قریه سوماره, قریه دهن آهنگران, قریه توپچی, قریه جرستوقی, شهر ضحاک : stops of the valley minivan, spelled as in the table of the valleys
+
+### shops, vehicles and house (src/game/own)
+
+- لباس‌فروشی : "clothes shop" : name of the shop in the journal
+- واسکت : "waistcoat"; بالاپوش : "coat"; چپن : "chapan"; پکول : "pakol"; دستمال : "scarf" : list of clothes
+- بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
+- موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
+- ورکشاپ موتر : "car workshop" : journal
+- خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
