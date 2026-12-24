@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { FIRST, type Wear } from '../../actors/outfits';
 import type { Spot } from '../kit';
 import { Act, type Info } from '../life/act';
-import { CLOTHES, hasCloth, type Cloth, type Own } from './list';
+import { CLOTHES, clothOffer, clothPrice, hasCloth, warmth, type Cloth, type Own } from './list';
 interface Shop { x: number; z: number; ax: number; az: number; w: number; fy: number; trade: string; lite?: boolean }
 /** Trying on clothes: W and S choose, Q goes to the next part of the body, A and D turn. The body shows what is chosen, and goes back to its own clothes at the end. */
 export abstract class Dress extends Act {
@@ -13,6 +13,7 @@ export abstract class Dress extends Act {
   /** The chosen thing over the clothes he has on. */
   private get trial(): Wear { return { ...this.worn, [CLOTHES[this.part].slot]: this.list()[this.sel].id }; }
   begin() { this.part = 0; this.turn = 0; this.at = { x: 0, z: 0, yaw: 0 }; this.look(this.eye, this.aim, 56); this.g.engine.lift = this.light; this.first(); }
+  /** Today's price. */ protected price(c: Cloth) { return c.price; } protected offer(_c: Cloth) { return false; } protected get slot() { return CLOTHES[this.part].slot; }
   /** Starts a list at the thing he is wearing. */
   private first() { this.sel = Math.max(0, this.list().findIndex((c) => c.id === this.worn[CLOTHES[this.part].slot])); this.wait = 0.01; this.panel(); }
   tick(dt: number) {
@@ -21,18 +22,22 @@ export abstract class Dress extends Act {
     this.turn += ((i.down('KeyD') || i.down('ArrowRight') ? 1 : 0) - (i.down('KeyA') || i.down('ArrowLeft') ? 1 : 0)) * dt * 2.6; this.at!.yaw = this.turn; if (this.wait > 0 && (this.wait -= dt) <= 0) void this.L.hero.wear(this.trial); this.panel();
   }
   private take() {
-    const { slot } = CLOTHES[this.part], c = this.list()[this.sel], o = this.own; if (this.worn[slot] === c.id) return; const mine = hasCloth(o, slot, c); if (!mine && !this.L.spend(c.price)) return this.poor(); if (!mine) { (o.closet ??= []).push(`${slot}:${c.id}`); this.g.audio.play('ui_pay'); this.sold(c); } else this.g.audio.play('pickup'); o.wear = this.trial; this.wait = 0; void this.L.hero.wear(o.wear); this.L.store();
+    const { slot } = CLOTHES[this.part], c = this.list()[this.sel], o = this.own; if (this.worn[slot] === c.id) return; const mine = hasCloth(o, slot, c); if (!mine && !this.L.spend(this.price(c))) return this.poor(); if (!mine) { (o.closet ??= []).push(`${slot}:${c.id}`); this.g.audio.play('ui_pay'); this.sold(c); } else this.g.audio.play('pickup'); o.wear = this.trial; this.wait = 0; void this.L.hero.wear(o.wear); this.L.store();
   }
   protected poor() {} protected sold(_c: Cloth) {}
   private panel() {
     const { slot, title } = CLOTHES[this.part], m = this.g.missions.money, on = this.worn[slot], l = this.list(), c = l[this.sel], mine = hasCloth(this.own, slot, c), next = CLOTHES[(this.part + 1) % CLOTHES.length].title.toLowerCase();
-    this.L.ui.panel({ title, note: `You have ${m} afghani`, rows: l.map((q) => { const y = hasCloth(this.own, slot, q); return { t: q.name, fa: this.g.settings.dari ? q.dari : undefined, r: q.id === on ? 'On' : y ? 'Yours' : String(q.price), off: !y && q.price > m }; }), sel: this.sel, main: c.id === on ? undefined : ['E', mine ? 'Put it on' : c.price > m ? 'Not enough money' : `Buy for ${c.price} afghani`], keys: [['W S', 'Choose'], ['Q', `Next: ${next}`], ['A D', 'Turn round'], ['X', 'Leave']] });
+    this.L.ui.panel({ title, note: `You have ${m} afghani.${this.g.sky.look.cold > 0.3 ? ` Warmth with this on: ${Math.round(warmth(this.trial) * 100)} of 100` : ''}`, rows: l.map((q) => { const y = hasCloth(this.own, slot, q); return { t: q.name, fa: this.g.settings.dari ? q.dari : undefined, r: q.id === on ? 'On' : y ? 'Yours' : (this.offer(q) ? 'Today ' : '') + this.price(q), off: !y && this.price(q) > m }; }), sel: this.sel, main: c.id === on ? undefined : ['E', mine ? 'Put it on' : this.price(c) > m ? 'Not enough money' : `Buy for ${this.price(c)} afghani`], keys: [['W S', 'Choose'], ['Q', `Next: ${next}`], ['A D', 'Turn round'], ['X', 'Leave']] });
   }
   end() { this.g.engine.lift = 1; this.at = null; this.wait = 0; void this.L.hero.wear(this.worn); }
 }
 /** The clothes shop in the bazaar: a real one from the map, with its goods on the walls. */
 export class ClothesShop extends Dress {
   info: Info = { id: 'clothes', title: 'Clothes shop', dari: 'لباس‌فروشی', icon: 'cloth', note: 'Try on shirts, coats, hats and scarves. You keep what you buy.', hours: [8, 18.5] }; r = 2.6; room: [number, number] = [1.6, 1]; protected eye: [number, number, number][] = [[-0.5, 1.45, 2.15], [0.1, 1.4, 2.1]]; protected light = 1.75; private who = 'The tailor';
+  private get day() { return this.L.market.day; }
+  protected price(c: Cloth) { return clothPrice(this.slot, c, this.day, this.g.sky.look.cold, this.L.friends[this.who] ?? 0); }
+  protected offer(c: Cloth) { return clothOffer(this.day) === `${this.slot}:${c.id}`; }
+  get news() { const [s, id] = clothOffer(this.day).split(':'), c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id); return c && !hasCloth(this.own, s as 'suit', c) ? `Today cheaper: ${c.name.toLowerCase()}. ` : ''; }
   /** In the middle of the shop, facing the street. The frame of a shop starts at a corner of its front, with z towards the street. */
   find(): Spot { const X = 163, Z = -216; const s = [...((this.g.world as unknown as { shops?: Shop[] }).shops ?? [])].filter((q) => q.trade === 'cloth' && !q.lite).sort((a, b) => Math.hypot(a.x - X, a.z - Z) - Math.hypot(b.x - X, b.z - Z))[0]; if (!s) return this.L.stand('clothes_shop', X, Z); const u = s.w / 2, w = -2.75; return { x: s.x + s.ax * u - s.az * w, z: s.z + s.az * u + s.ax * w, y: s.fy, yaw: Math.atan2(-s.az, s.ax) }; }
   label() { return 'Try on clothes'; }

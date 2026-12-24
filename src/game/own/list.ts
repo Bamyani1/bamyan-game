@@ -1,6 +1,6 @@
 import type { Slot, Wear } from '../../actors/outfits';
 import type { Look } from '../../vehicles/specs';
-import type { Bags } from './market';
+import { lot, type Bags } from './market';
 /** What Jan Mohsen owns, as it stands in the save. */
 export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean; /** played days */ clock?: number; /** how far he has moved the price of a thing at a trader, and when */ press?: Record<string, [number, number]>; /** the best trip so far */ trip?: number }
 /** A vehicle of his: hp from 0 (a wreck) to 1, and where he left it. */
@@ -15,6 +15,14 @@ export const CLOTHES: { slot: Slot; title: string; list: Cloth[] }[] = [
   { slot: 'scarf', title: 'Scarf', list: [{ id: 'none', name: 'No scarf', price: 0 }, { id: 'check', name: 'Checked', dari: 'دستمال', price: 0 }, { id: 'wine', name: 'Wine red', dari: 'دستمال', price: 120 }, { id: 'green', name: 'Green', dari: 'دستمال', price: 120 }, { id: 'dark', name: 'Dark grey', dari: 'دستمال', price: 120 }] },
 ];
 export const hasCloth = (o: Own | undefined, slot: Slot, c: Cloth) => !c.price || !!o?.closet?.includes(`${slot}:${c.id}`);
+/** Friends pay a little less: 2 % for each step of friendship, 10 % at most. */
+export const forFriend = (n: number, friend = 0) => Math.round((n * (1 - 0.02 * Math.max(0, Math.min(5, friend)))) / 5) * 5;
+/** The offers begin on the second day. One thing in the clothes shop costs a quarter less, a new one each day. */
+export function clothOffer(day: number): string { if (day < 1) return ''; const l = CLOTHES.flatMap((c) => c.list.filter((q) => q.price).map((q) => `${c.slot}:${q.id}`)); return l[Math.floor(lot(day, 'cloth') * l.length)]; }
+/** Coats are cheap while nobody needs one. */
+export const clothPrice = (slot: Slot, c: Cloth, day: number, cold: number, friend: number) => forFriend(c.price * (clothOffer(day) === `${slot}:${c.id}` ? 0.75 : 1) * (slot === 'over' && c.price > 500 && cold < 0.1 && day > 0 ? 0.85 : 1), friend);
+/** How warm he is dressed, 0 to 1. */
+export const warmth = (w: Wear) => Math.min(1, ({ none: 0, brown: 0.2, black: 0.2, coat: 0.65, chapan: 0.75 } as Record<string, number>)[w.over] + (w.head === 'bare' ? 0 : 0.2) + (w.scarf === 'none' ? 0 : 0.1));
 export interface Model { look: Look; name: string; dari: string; price: number; colors: [string, number][] }
 /** What the vehicle seller has. */
 export const MODELS: Model[] = [
@@ -26,6 +34,9 @@ export const MODELS: Model[] = [
   { look: 'surf', name: 'Hilux Surf', dari: 'سرف', price: 14000, colors: [['Blue', 0x1a1f63], ['White', 0xe4e2da], ['Dark green', 0x1f3a2c], ['Silver', 0x9a9da0], ['Dark red', 0x5e1719]] },
 ];
 export const modelOf = (look: string) => MODELS.find((m) => m.look === look) ?? MODELS[0];
+/** A worn one that the seller lets go for less, another one each day. */
+export const USED = 0.45; export const usedOffer = (day: number) => (day < 1 ? -1 : Math.floor(lot(day, 'used') * MODELS.length));
+export const modelPrice = (i: number, day: number, friend: number) => forFriend(MODELS[i].price * (usedOffer(day) === i ? 0.62 : 1), friend);
 /** More than this he cannot keep. */ export const MOST = 6;
 /** Afghani for a full repair of a wreck, and for what is broken now. */
 export const repairCost = (r: Ride) => (r.hp > 0.985 ? 0 : Math.max(20, Math.round((modelOf(r.look).price * 0.12 * (1 - r.hp)) / 10) * 10));
