@@ -5,6 +5,7 @@ import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
 import { jacket } from './winter';
 import { standinDef, standinClips } from './standin';
+import { pack, throng, type Far } from './throng';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -320,8 +321,8 @@ function pixels(t: THREE.Texture | null) {
   if (!t?.image) return null; let v = pix.get(t.uuid); if (v !== undefined) return v; v = null;
   try { const c = document.createElement('canvas'); c.width = c.height = PX; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(t.image as CanvasImageSource, 0, 0, PX, PX); v = x.getImageData(0, 0, PX, PX).data; } catch { /* stays with the pictures */ } pix.set(t.uuid, v); return v;
 }
-const CROWD = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }); CROWD.name = 'crowd'; const crowds = new Map<string, THREE.BufferGeometry | null>();
-/** A person far away as one mesh: the colours of cloth and skin sit in its points, so it needs one draw call and no picture. */
+const crowds = new Map<string, THREE.BufferGeometry | null>();
+/** A person far away as one mesh: the colours of cloth and skin sit in its points, so it needs no picture and is drawn together with all the others. */
 function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: number | null): THREE.BufferGeometry | null {
   const L = low.map((d, i) => ({ d, m: mats[i] as THREE.MeshStandardMaterial })).filter((q) => !cutout(q.d)); if (!L.length || L[0].d !== low[0]) return null; const at = new Map(low[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), c = new THREE.Color(), t = new THREE.Color(); const P: number[] = [], Q: number[] = [], C: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
   for (const { d, m } of L) {
@@ -334,7 +335,7 @@ function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: number | null): 
     }
     const x = d.geo.index; for (let i = 0, k = x ? x.count : n; i < k; i++) I.push(o + (x ? x.getX(i) : i));
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
+  return pack(P, Q, C, J, W, I);
 }
 /** Reads bones and meshes out of a loaded glb. */
 function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | null {
@@ -453,7 +454,7 @@ export class Rig {
     for (let i = 0; i < n; i++) { const r: number[] = []; for (let j = i + 1; j < n; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
     this.skip = Uint8Array.from(lib.names, (x) => (/Finger|Eye|Jaw|Lip|lip|Tongue|Mouth|Masseter|Caninus|Cheek|Nose|Toe/.test(x) ? 1 : 0));
     // one skeleton for all parts with the same joints, else every garment would send the same bones to the graphics chip again
-    const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; this.matrices(one, d); } }; return sk; };
+    const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; this.matrices(d, one.boneMatrices!); if (one.boneTexture) one.boneTexture.needsUpdate = true; } }; return sk; };
     const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; me.bind(skeleton(m), I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
     mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
     def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
@@ -463,14 +464,14 @@ export class Rig {
   /** Hair made of cards is cut out by its picture, so it casts its own shadow. */
   private hair(m: THREE.SkinnedMesh) { return [m.material].flat().some((t) => t.alphaTest > 0) && (m.geometry.index?.count ?? 0) > 3000; }
   /** Shadow on or off. */
-  cast(on: boolean) { const [a, b] = this.shade, full = !!this.full[0]?.visible, light = !this.near && !!b; /* a few steps away the light body throws the shadow */ [this.full, this.low].forEach((L, i) => { const s = this.shade[i]; for (const m of L) m.castShadow = on && (!s || (this.hair(m) && this.near)); }); if (a) a.visible = on && full && !light; if (b) b.visible = on && (full ? light : !!this.low[0]?.visible); if (this.crowd) this.crowd.castShadow = on; }
+  cast(on: boolean) { const [a, b] = this.shade, full = !!this.full[0]?.visible, light = !this.near && !!b; /* a few steps away the light body throws the shadow */ [this.full, this.low].forEach((L, i) => { const s = this.shade[i]; for (const m of L) m.castShadow = on && (!s || (this.hair(m) && this.near)); }); if (a) a.visible = on && full && !light; const far = this.crowd; if (b) b.visible = !far && on && (full ? light : !!this.low[0]?.visible); if (far) far.cast = on && (!full || light); }
   /** 0 full, 1 reduced, 2 hidden. */
-  setLod(l: number, shadow = true) { if (l === this.lod) { return; } this.lod = l; const low = l === 1 && this.low.length > 0; for (const m of this.full) m.visible = l < 2 && !low; for (const m of this.low) m.visible = low && !this.crowd; if (this.crowd) this.crowd.visible = low; this.cast(shadow); this.root.visible = l < 2; }
-  private crowd: THREE.SkinnedMesh | null = null;
-  /** From now on one mesh far away. Call it when the clothes are on; `id` names file and colours. */
+  setLod(l: number, shadow = true) { if (l === this.lod) { return; } this.lod = l; const low = l === 1 && this.low.length > 0; for (const m of this.full) m.visible = l < 2 && !low; for (const m of this.low) m.visible = low && !this.crowd; if (this.crowd) this.crowd.on = low; this.cast(shadow); this.root.visible = l < 2; }
+  private crowd: Far | null = null;
+  /** From now on drawn with everybody else when far away. Call it when the clothes are on; `id` names file and colours. */
   asCrowd(id: string) {
     const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool !== null) id += ':' + this.wool; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
-    const me = new THREE.SkinnedMesh(g, CROWD); me.name = 'crowd'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.receiveShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; this.crowd = me; this.root.add(me); const l = this.lod; this.lod = -1; this.setLod(l);
+    const d = this.def.low[0].skin!; this.crowd = throng()?.join(id, g, this.root, (out, at) => this.matrices(d, out, at)) ?? null; if (!this.crowd) return; const l = this.lod; this.lod = -1; this.setLod(l);
   }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
@@ -485,7 +486,7 @@ export class Rig {
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
-  dispose() { for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
+  dispose() { this.crowd?.leave(); for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
 
   play(name: string, o: PlayOpts = {}): Promise<void> {
     const c = this.lib.get(name), loop = o.loop ?? c.loop, upper = !!o.upper; for (const x of this.over) if (x.upper === upper) { x.done?.(); x.done = null; }
@@ -637,17 +638,16 @@ export class Rig {
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
-  private write() { this.dirty.fill(true); }
+  private write() { this.dirty.fill(true); if (this.crowd) this.crowd.stale = true; }
   /** The matrices of one skeleton, only when a part of it is drawn: turn, width and place of each bone times the way back from the bind pose. */
-  private matrices(sk: THREE.Skeleton, d: MeshDef) {
-    const { mp, mq, girth: g, bs } = this, J = d.joints, I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3)))), O = sk.boneMatrices!;
-    for (let j = 0, i = 0, o = 0; j < J.length; j++, i += 12, o += 16) {
+  private matrices(d: MeshDef, O: Float32Array, o = 0) {
+    const { mp, mq, girth: g, bs } = this, J = d.joints, I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3))));
+    for (let j = 0, i = 0; j < J.length; j++, i += 12, o += 16) {
       const b = J[j] * 3, q = J[j] * 4, x = mq[q], y = mq[q + 1], z = mq[q + 2], w = mq[q + 3], sx = g ? g[b] * bs : bs, sy = g ? g[b + 1] * bs : bs, sz = g ? g[b + 2] * bs : bs;
       const a = (1 - 2 * (y * y + z * z)) * sx, e = 2 * (x * y + z * w) * sx, c = 2 * (x * z - y * w) * sx, l = 2 * (x * y - z * w) * sy, m = (1 - 2 * (x * x + z * z)) * sy, n = 2 * (y * z + x * w) * sy, r = 2 * (x * z + y * w) * sz, s = 2 * (y * z - x * w) * sz, t = (1 - 2 * (x * x + y * y)) * sz;
       for (let k = 0; k < 4; k++) { const u = I[i + k * 3], v = I[i + k * 3 + 1], f = I[i + k * 3 + 2], p = o + k * 4; O[p] = a * u + l * v + r * f; O[p + 1] = e * u + m * v + s * f; O[p + 2] = c * u + n * v + t * f; }
       O[o + 12] += mp[b]; O[o + 13] += mp[b + 1]; O[o + 14] += mp[b + 2]; O[o + 15] = 1;
     }
-    if (sk.boneTexture) sk.boneTexture.needsUpdate = true;
   }
   /** World position of a bone. */
   bone(k: KeyBone, out: THREE.Vector3) { const i = this.key[k]; if (i < 0) return this.root.localToWorld(out.set(0, 1.4, 0)); return out.fromArray(this.mp, i * 3).applyQuaternion(this.root.quaternion).multiplyScalar(this.root.scale.y).add(this.root.position); }
