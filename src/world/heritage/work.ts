@@ -90,7 +90,7 @@ function voidMesh(j: VoidJob): MeshData {
 }
 /** Rock-cut steps and floors, worn in the middle. */
 function treads(b: Buf, vis: Vis, y0: number, y1: number) {
-  const f = S.big; const put = (x: number, y: number, z: number, n: number[], o = 0.9) => { const w = toWorld(f, x, y, z), [s, l] = look(vis, x, y + 0.75, z); return b.v(w[0], w[1], w[2], f.tx * n[0] - f.nx * n[2], n[1], f.tz * n[0] - f.nz * n[2], f.u + x, y, 1, s * o, l * Math.min(1, o + 0.1), 0.86); };
+  const f = S.big; const put = (x: number, y: number, z: number, n: number[], o = 0.9) => { const w = toWorld(f, x, y, z), [s, l] = look(vis, x, y + 0.75, z); return b.v(w[0], w[1], w[2], f.tx * n[0] - f.nx * n[2], n[1], f.tz * n[0] - f.nz * n[2], f.u + x, y, 1, Math.max(s, 0.34) * o, Math.max(l, 0.3) * Math.min(1, o + 0.1), 0.95); }; // pale worn plaster, never quite dark: the climb must be readable
   const slab = (xa: number, xb: number, za: number, zb: number, y: number) => { const nx = Math.max(1, Math.round((xb - xa) / 0.4)), nz = Math.max(1, Math.round((zb - za) / 0.4)), s = b.count; for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) { const x = lerp(xa, xb, i / nx), z = lerp(za, zb, k / nz); put(x, y + fb(x * 1.7, y, z * 1.7, 2) * 0.05, z, [0, 1, 0]); } for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const p = s + i * (nz + 1) + k, q = p + nz + 1; b.quad(p, q, q + 1, p + 1); } };
   const has = (y: number) => y >= y0 && y < y1;
   for (const p of pads) if (has(p.y) && p.y > 0.1) slab(p.x - 1.45, p.x + 1.45, p.z - 1.45, p.z + 1.45, p.y);
