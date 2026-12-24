@@ -21,7 +21,7 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 
 - Depth between the shore and the middle: only the greatest depth is known.
 - Height profile of the dams, the number of their waterfalls and the 138 willow bushes on them. They follow photos of the Haibat dam.
-- Look of the yurts, the boat man, the price of a boat ride and the road signs.
+- Look of the yurts, the boat man, the price of a boat ride and the road signs. The boats lie at the flattest bank near the mapped rental, about 50 m from it.
 - The Dari spelling of Pudina, Panir, Haibat and Qanbar (see `dari_to_check.md`).
 
 ## How it is built
