@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game } from '../core/types'; import { once } from '../core/spare'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format'; import { pave } from './strips'; import { picture } from '../core/picture'; import type { Asked, Beside } from '../core/beside'; import { plots } from './plots'; import { NS, corners, noise } from '../core/noise';
+import type { Game } from '../core/types'; import { once } from '../core/spare'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format'; import { covered, pave } from './strips'; import { picture } from '../core/picture'; import type { Asked, Beside } from '../core/beside'; import { plots } from './plots'; import { laid } from './ground'; import { NS, corners, noise } from '../core/noise';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [['dry_dirt', 3.2, 0xa98a64], ['gravel', 2.6, 0x9c8a72], ['cliff_rock', 9, 0xb58e62], ['green_grass', 2.4, 0x5d7a35], ['dry_grass', 2.8, 0x9b8a52], ['ploughed_field', 3.4, 0x75563a], ['crop_field', 3, 0x54702f], ['river_pebbles', 2.4, 0x8a8478], ['dirt_road', 4.2, 0x9d8262]];
 /** Gullies that run down the slopes, worked out on the graphics card. Own method: patchy noise is smeared along the fall of the ground, which draws it out into runnels; each finer layer follows the ground as the coarser runnels have already bent it, so side gullies turn into the main ones. xy = bend of the ground, z = height (0 in the runnel), a = trees. */
@@ -84,6 +84,7 @@ export class Terrain {
         float crack(vec2 p){ vec2 c=floor(p),f=fract(p); float a=9.,b=9.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); float d=length(o+vec2(hs(c+o),hs(c+o+31.))*.9-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }
         void lay(int i, vec2 p, float far, float w, inout vec4 c, inout vec4 n, inout float tw){ if(w<.02) return; float t=uTile[i]; vec2 q=p*t; vec4 b=texture(tCol,vec3(q.yx*.137+.3,i)), a=vec4(uAvg[i],b.a), mb=texture(tNor,vec3(q*.137+.3,i)), ma=vec4(.5,.5,1.,mb.a); /* beyond 150 m the fine pattern is smaller than a pixel: its average will do */ if(far<.99){ float z=smoothstep(.85,.99,far); a=mix(texture(tCol,vec3(q,i)),a,z); ma=mix(texture(tNor,vec3(q,i)),ma,z); } vec4 k=mix(a,b,.28+.5*far); vec4 m=mix(ma,mb,.2+.5*far);
           float ww=w*(.35+dot(k.rgb,vec3(.33))*1.4); c+=vec4(k.rgb,k.a)*ww; n+=m*ww; tw+=ww; }`)
+        .replace('#include <clipping_planes_fragment>', /* glsl */ `{ /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if(c==(c&4095)&&d<90.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); if(((b>>(c.x&7))&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`)
         .replace('#include <map_fragment>', /* glsl */ `
         vec2 uvw=(vWp.xz-uAt.xy)/uAt.z; vec2 uvt=(uvw*(uAt.w-1.)+.5)/uAt.w; float dist=length(cameraPosition-vWp); float far=smoothstep(12.,160.,dist);
         vec4 nh=texture2D(tN,uvt); vec3 tn=normalize(nh.xyz*2.-1.); gSnowK.xyz=tn; vec4 A=texture2D(tA,uvt); vec2 jit=(vec2(ns(vWp.xz*.9),ns(vWp.xz*.9+40.))-.5)*.5/uAt.z; vec2 ue=uvt+jit, tx=vec2(1.5/uAt.z,0.);
@@ -148,8 +149,8 @@ export class Terrain {
   }
   private async arrays() {
     const { cd, nd, avg } = await this.pictures, n = LAYERS.length;
-    /* a last layer of the second picture holds the noise, because a shader can use no more than 16 pictures */
-    { const at = S * S * 4 * n, put = (b: Uint8Array, x: number, w: number) => { for (let y = 0; y * w * 4 < b.length; y++) nd.set(b.subarray(y * w * 4, (y + 1) * w * 4), at + (y * S + x) * 4); }; put(corners(), 512, NS); }
+    /* a last layer of the second picture holds notes, because a shader can use no more than 16 pictures: at the left the ground under roads, beside it the noise */
+    { const at = S * S * 4 * n, put = (b: Uint8Array, x: number, w: number) => { for (let y = 0; y * w * 4 < b.length; y++) nd.set(b.subarray(y * w * 4, (y + 1) * w * 4), at + (y * S + x) * 4); }; put(covered(laid(this.g.world)), 0, 512); put(corners(), 512, NS); }
     const t = (d: Uint8Array, srgb: boolean) => { const x = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, srgb ? n : n + 1); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return once(x); };
     return { col: t(cd, true), nor: t(nd, false), avg: avg.map((c) => new THREE.Vector3(...c)) };
   }
