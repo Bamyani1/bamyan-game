@@ -4,7 +4,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
 import { HEM, LONG, jacket } from './winter';
-import { drape, unskirted, waist, type Limb } from './skirt';
+import { drape, unskirted, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
 
 // ---- skin and cloth ----
@@ -93,7 +93,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         if ( aBd.z < 0.0 ) transformed += vec3( 0.0, - 0.5, 0.85 ) * ( pCold > 0.5 ? 0.015 : 0.04 ) * ( 1.0 - smoothstep( 0.98, 1.30, aBd.y ) ) * smoothstep( 0.15, 0.40, aBd.y - transformed.y ); /* on the ground or bent low: it lies on the back */
       #endif
       #if defined( P_DRESS ) && defined( USE_SKINNING )
-        if ( pSat > 0.5 && aBd.w < 0.5 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
+        if ( pSat > 0.5 && abs( aBd.w ) < 0.2 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
           bool heels = pSat > 1.5; float turn = atan( aBd.x, aBd.z + 0.02 ), edge = mix( 1.34, 1.57, clamp( ( aBd.y - 0.27 ) / 0.33, 0.0, 1.0 ) ); if ( abs( turn ) < edge + 0.05 ) turn *= 1.74 / edge; /* the slits at the sides close */
           float hang = 1.0 - smoothstep( heels ? 0.20 : 0.36, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.66, aBd.y ), own = fract( dot( modelMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) ) * 6.283, bend = turn * 9.0 + 1.6 * sin( turn * 2.0 + own ), fold = sin( bend + own ) * ( 0.75 + 0.45 * sin( turn * 3.0 + own * 2.0 ) ) + 0.35 * sin( turn * 19.0 + 1.3 ); /* no two folds are alike, no two women sit alike */
           vec2 dir = vec2( sin( turn ), cos( turn ) ), ring = heels ? vec2( 0.0, 0.08 ) + dir * vec2( 0.31, 0.37 ) : vec2( 0.0, 0.14 ) + dir * vec2( 0.52, 0.37 ); /* the hem lies around the feet in the order in which it hangs on somebody who stands */
@@ -627,7 +627,7 @@ export class Rig {
       const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; this.bareLap(); } });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
-  private lap: THREE.Mesh | null = null; private lapBody = -1;
+  private lap: THREE.SkinnedMesh | null = null; private lapBody = -1;
   /** The body without its standing skirt, while the lap is covered by its own cloth. */
   private bareLap() { const m = this.full[this.lapBody]; if (this.lap && m) m.geometry = unskirted(m.geometry); }
   /** Lays the skirt over crossed legs, or takes it away. After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
@@ -635,7 +635,7 @@ export class Rig {
     if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; } return true; }
     if (this.lap) return true; const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))), m = this.full[i], d = this.def; if (!m) return true;
     if (!d.lap) return false;
-    const me = (this.lap = new THREE.Mesh(d.lap, m.material)); me.name = 'lap'; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
+    const me = (this.lap = new THREE.SkinnedMesh(d.lap, m.material)); me.name = 'lap'; me.bindMode = 'detached'; me.bind(m.skeleton, I4); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
   }
   private static sewn = 0; /** by body: other heads on it change nothing */ private static laps = new Map<string, { g?: THREE.BufferGeometry; work: Generator<void, THREE.BufferGeometry> }>();
   /** Works on the cloth of this body, a little in each frame; true when it is ready. */
@@ -649,7 +649,8 @@ export class Rig {
     const r = new Rig(def, lib); void r.play('sit_ground', { loop: true, fade: 0 }); for (let i = 0; i < 8; i++) r.update(1 / 10); const me = r.full[body], g = def.meshes[body].geo.attributes; me.skeleton.update();
     const ring = waist(g.aBd as THREE.BufferAttribute, (i, v) => { v.fromBufferAttribute(g.position as THREE.BufferAttribute, i); me.applyBoneTransform(i, v); }), at = (k: KeyBone) => r.bone(k, new THREE.Vector3()), L: Limb[] = [];
     for (const s of ['L', 'R'] as const) { const a = at(`${s}_Thigh`), b = at(`${s}_Calf`), c = at(`${s}_Foot`); L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 }); }
-    r.dispose(); return yield* drape(ring, L);
+    const j = def.meshes[body].joints.findIndex((b) => def.bones[b].name === 'Bip01_Pelvis' || def.bones[b].name === 'Pelvis'), hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, Math.max(0, j) * 16).invert(); r.dispose();
+    return worn(yield* drape(ring, L), g, Math.max(0, j), hip);
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
   dispose() { for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
