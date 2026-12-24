@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game, VehicleKind } from '../core/types';
+import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
@@ -66,7 +66,7 @@ export class Models {
   constructor(private g: Game) {}
   async init() {
     this.riders = new Riders(this.g); void this.riders.init(); this.plain = this.material(null, null, null, false, false); this.driver = figure();
-    this.kit = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp').then((q) => { q.flipY = false; q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
+    this.kit = await picture(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp', false).then((q) => { q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
     const files = [...new Set(Object.values(SPECS).map((s) => s.file))]; await Promise.all(files.map(async (f) => { const spec = Object.values(SPECS).find((s) => s.file === f)!; const m = await this.g.assets.model(`vehicles/${f}.glb`); try { this.map.set(f, this.build(m ? m.scene : standIn(spec), spec)); if (m) this.ok.add(f); } catch (e) { console.error('vehicle model', f, e); this.map.set(f, this.build(standIn(spec), spec)); } }));
   }
   /** Another body for the same type now and then, only where its file is there. */
