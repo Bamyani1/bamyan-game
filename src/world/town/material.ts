@@ -13,7 +13,7 @@ const CLOTH = /* glsl */ `uniform float gTime; uniform vec2 gWind;
   float loose(vec3 n,float layer){ return abs(layer*255.-${L.CLOTH}.)<.5?clamp((.9-length(n))/.6,0.,1.):0.; }
   vec3 blow(vec3 p,float k,float flat_){ float w=length(gWind),t=gTime; vec2 d=gWind/max(w,.01); float g=w*(.35+.9*(sin(t*.7+p.x*.021+p.z*.017)*.5+.5)), a=min(g,2.4), al=dot(p.xz,d), ac=dot(p.xz,vec2(-d.y,d.x));
     float q=sin(t*2.3-al*2.1+p.y*1.7), r=sin(t*3.7-al*3.9+ac*2.6-p.y*3.1), f=sin(t*(9.+a*2.)-al*8.5-ac*5.3+p.y*5.)*smoothstep(.7,2.,a);
-    vec2 s=d*(.17*a+.085*a*q+.03*a*f)+vec2(-d.y,d.x)*(.06*a*r+.02*a*f); s*=k; return mix(vec3(s.x,.7*dot(s,s),s.y),vec3(0.,k*(.06*a*q+.035*a*r+.018*a*f+.05*a),0.),flat_); }`;
+    vec2 s=d*(.23*a+.14*a*q+.045*a*f)+vec2(-d.y,d.x)*(.085*a*r+.03*a*f); s*=k; return mix(vec3(s.x,.7*dot(s,s),s.y),vec3(0.,k*(.1*a*q+.055*a*r+.03*a*f+.06*a),0.),flat_); }`;
 const BLOW = 'float lo=loose(normal,aD.x); if(lo>0.) transformed+=blow(position,lo,smoothstep(.5,.8,abs(normal.y)/length(normal)));';
 /** level 0 full, 1 medium, 2 far. The mask holds 2 where full detail is shown, 1 where medium is. */
 export function townMaterial(t: TownTex, lv: number) {
