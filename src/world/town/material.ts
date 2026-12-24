@@ -27,7 +27,7 @@ export function townMaterial(t: TownTex, lv: number) {
           float ru=1.-texture(tCol,vec3(vU.yx*.41+vec2(vD.w*.37,vD.w*.11),tL)).a; ru*=smoothstep(.4,.75,tns(vec2(dot(vWp.xz,vec2(.31,.27)),vWp.y*.35)+vD.w)); tk=vec4(mix(vec3(.6),vec3(.2,.08,.035),ru),1.-ru); }
         if(tL==${L.CORR}.){ float big=tns(vec2(dot(vWp.xz,vec2(.31,.27)),vWp.y*.35)+vD.w); float keep=smoothstep(.45,.8,big); float ru=1.-tk.a; vec3 clean=vec3(.56)*mix(1.,.8,ru); tk=vec4(mix(clean,tk.rgb,max(keep,1.-smoothstep(.0,.25,ru))),1.-ru*keep); }
         tcol=tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
-      float cd=length(cameraPosition-vWp),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 
+      float cd=length(vViewPosition),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 
       if(vD.y<251.){ float hb=vD.y/40.; float nz=tns(vec2(along*1.7,vWp.y*2.)); float spl=smoothstep(.95,.05,hb+(nz-.5)*.7); vec3 dirt=vec3(.30,.225,.145); tcol=mix(tcol,tcol*.55+dirt*.32,spl*.75); tcol*=.84+.3*mac; }
       if(vD.z<251.){ float ht=vD.z/40.; float st=tns(vec2(along*5.,vWp.y*.25+7.))*tns(vec2(along*1.3,3.)); float run=smoothstep(.22,.62,st)*smoothstep(2.3,.0,ht); tcol*=1.-.42*run*fr; tcol*=mix(.86,1.,smoothstep(0.,.35,ht)); }
       bool mudw=tL<1.5||tL==${L.PAKHSA}.||tL==${L.DAUB}.;
