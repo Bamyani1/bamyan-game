@@ -3,7 +3,7 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
-import { Rig, character, dyed } from './rig';
+import { coats, Rig, character, dyed } from './rig';
 import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
 import { wool } from './winter';
 
@@ -179,7 +179,7 @@ export class Hero implements PlayerApi {
   // ---- per frame ----
   private cold = false;
   update(dt: number) {
-    { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; this.rig.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); } }
+    { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; const r = this.rig, on = () => { if (this.cold !== c || this.rig !== r) return; r.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); }; if (c) void coats(r.def).then(on); else on(); } }
     const g = this.g, inp = g.input, cam = this.camera; if (this.riding !== this.was) this.change(); this.hurtT += dt; if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.hurtT > 3) this.hits = 0; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
     if (this.riding) return; const free = this.state === 'foot' && !this.locked && (cam.mode === 'follow' || cam.mode === 'photo') && g.ui.blocking !== true && g.started, photo = cam.mode === 'photo';
     if (this.down > 0) { const o = this.down; this.down -= dt; if (this.down <= 0) { this.safe = 1; const c = this.rig?.lib.get('getup'); const me = (this.token = {}); this.stun = (c?.dur ?? 1.5) / 1.3; void this.rig?.play('getup', { speed: 1.3, fade: 0.2 }).then(() => { if (this.token === me) this.busy = false; }); } void o; }
