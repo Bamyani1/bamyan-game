@@ -1,14 +1,16 @@
-/** Winter jackets. One is cut from the cloth of the body it goes on: everything above the hips, a little further out and smoother than the shirt, with a straight hem. It moves with the same bones. */
+/** Winter jackets, and long coats for women. One is cut from the cloth of the body it goes on: everything above the hips, a little further out and smoother than the shirt, with a straight hem. It moves with the same bones. */
 import * as THREE from 'three';
 import type { MeshDef } from './rig';
-const HEM = 0.8, WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x373c46];
+/** Metres over the ground where a jacket and a woman's coat end, for somebody 1.7 m tall. */
+export const HEM = 0.8, LONG = 0.46;
+const WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x373c46];
 /** The colour of somebody's jacket. */
 export const wool = (n: number) => WOOL[Math.abs(Math.floor(n)) % WOOL.length];
 interface Pt { p: THREE.Vector3; w: Map<number, number>; uv: THREE.Vector2; bd: THREE.Vector3 }
-/** `cloth`: the mark of cloth in the fourth number of aBd (see prepare in rig.ts). */
-export function jacket(m: MeshDef, cloth: number): MeshDef | null {
+/** `cloth`: the mark of cloth in the fourth number of aBd (see prepare in rig.ts). shawl: one lies over it, so it has to be thin. */
+export function jacket(m: MeshDef, cloth: number, long = false, shawl = false): MeshDef | null {
   const A = m.geo.attributes, bd = A.aBd, si = A.skinIndex, sw = A.skinWeight, ix = m.geo.index; if (!bd || !si || !ix) return null;
-  let top = 0; for (let i = 0; i < bd.count; i++) top = Math.max(top, bd.getY(i)); const tall = top / 1.5; if (tall < 0.5) return null; const hem = HEM * tall;
+  let top = 0; for (let i = 0; i < bd.count; i++) top = Math.max(top, bd.getY(i)); const tall = top / 1.5; if (tall < 0.5) return null; const hem = (long ? LONG : HEM) * tall;
   const pts: Pt[] = [], seen = new Map<string, number>(), tri: number[] = [];
   const add = (q: Pt) => { const k = `${Math.round(q.bd.x * 2000)},${Math.round(q.bd.y * 2000)},${Math.round(q.bd.z * 2000)}`; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = pts.length)); pts.push(q); } return i; };
   const pt = (i: number): Pt => { const w = new Map<number, number>(); for (let c = 0; c < 4; c++) { const v = sw.getComponent(i, c), j = si.getComponent(i, c); if (v > 0) w.set(j, (w.get(j) ?? 0) + v); } return { p: new THREE.Vector3().fromBufferAttribute(A.position, i), w, uv: A.uv ? new THREE.Vector2(A.uv.getX(i), A.uv.getY(i)) : new THREE.Vector2(), bd: new THREE.Vector3(bd.getX(i), bd.getY(i), bd.getZ(i)) }; };
@@ -25,7 +27,7 @@ export function jacket(m: MeshDef, cloth: number): MeshDef | null {
   const norm = () => { const N = pts.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < tri.length; i += 3) { const [x, y, z] = [tri[i], tri[i + 1], tri[i + 2]]; a.subVectors(pts[y].p, pts[x].p); b.subVectors(pts[z].p, pts[x].p); a.cross(b); N[x].add(a); N[y].add(a); N[z].add(a); } N.forEach((v) => v.normalize()); return N; };
   const inner = pts.map((q) => q.p.clone()); /* thick cloth does not show the folds of the shirt */
   for (let t = 0; t < 6; t++) { const o = pts.map((q, i) => { if (rim.has(i)) return q.p; const s = new THREE.Vector3(); near[i].forEach((k) => s.add(pts[k].p)); return q.p.clone().lerp(s.divideScalar(near[i].size), 0.5); }); pts.forEach((q, i) => (q.p = o[i])); }
-  const N = norm(); pts.forEach((q, i) => { const arm = Math.min(1, Math.max(0, (Math.abs(q.bd.x) / tall - 0.2) / 0.12)), neck = Math.min(1, Math.max(0, (q.bd.y / tall - 1.33) / 0.09)) * (1 - arm); q.p.addScaledVector(N[i], unit * tall * (0.03 - 0.012 * arm - 0.017 * neck)); });
+  const N = norm(), dir = new THREE.Vector3(); pts.forEach((q, i) => { const arm = Math.min(1, Math.max(0, (Math.abs(q.bd.x) / tall - 0.2) / 0.12)), neck = Math.min(1, Math.max(0, (q.bd.y / tall - 1.33) / 0.09)) * (1 - arm); const out = unit * tall * (long ? 0.017 - 0.002 * arm - 0.011 * Math.min(1, Math.max(0, (q.bd.y / tall - 1.2) / 0.1)) * Math.min(1, Math.max(0, (0.25 - Math.abs(q.bd.x) / tall) / 0.05)) /* the head shawl lies over the shoulders */ + 0.02 * Math.min(1, Math.max(0, (1.05 - q.bd.y / tall) / 0.3)) : (shawl ? 0.01 : 0.03) - (shawl ? 0 : 0.012 * arm + 0.017 * neck)); if (!rim.has(i)) { /* smoothing never brings it inside a fold of the shirt */ const in_ = -dir.subVectors(q.p, inner[i]).dot(N[i]); if (in_ > 0) q.p.addScaledVector(N[i], in_); } q.p.addScaledVector(N[i], out); });
   const S = norm(), P: number[] = [], Q: number[] = [], U: number[] = [], B: number[] = [], J: number[] = [], W: number[] = [], put = (q: Pt, p: THREE.Vector3, nn: THREE.Vector3) => { P.push(p.x, p.y, p.z); Q.push(nn.x, nn.y, nn.z); U.push(q.uv.x, q.uv.y); B.push(q.bd.x, q.bd.y, q.bd.z, cloth); const t = [...q.w].sort((a, b) => b[1] - a[1]).slice(0, 4), s = t.reduce((x, y) => x + y[1], 0) || 1; for (let c = 0; c < 4; c++) { J.push(t[c]?.[0] ?? 0); W.push((t[c]?.[1] ?? 0) / s); } return P.length / 3 - 1; };
   pts.forEach((q, i) => put(q, q.p, S[i])); const I = tri.slice(), low = new Map<number, number>(); /* the hem, the cuffs and the collar are turned in */ rim.forEach((i) => low.set(i, put(pts[i], inner[i], S[i]))); for (const [a, b] of edge.values()) { const c = low.get(a)!, d = low.get(b)!; I.push(b, a, c, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aBd', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I);
