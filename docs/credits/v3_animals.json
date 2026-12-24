@@ -1,8 +1,52 @@
 {
  "retrieved": "2026-12-23",
  "own": [
-  { "file": "animals/{sheep,goat,donkey,cow,dog,horse,cat,fox}.bin and _a.webp, _b.webp", "title": "Animals of the valley: bodies, joints, coats", "made with": "tools/props/beasts.py (all but cat and fox)", "author": "this project", "licence": "own work", "changes": "shapes built from our own measurement tables; photos were only looked at for proportions and colours, nothing was copied or traced" },
-  { "file": "src/world/animals/loads.ts, small.ts, poultry.ts, clips.ts", "title": "Loads, poultry, small birds, insects and all animal movements", "author": "this project", "licence": "own work" }
+  {
+   "file": "animals/{sheep,goat,donkey,cow,dog,horse,cat,fox,pika,ibex}.bin and _a.webp, _b.webp",
+   "title": "Animals of the valley: bodies, joints, coats",
+   "made with": "tools/props/beasts.py",
+   "author": "this project",
+   "licence": "own work",
+   "changes": "shapes built from our own measurement tables; photos were only looked at for proportions and colours, nothing was copied or traced"
+  },
+  {
+   "file": "src/world/animals/loads.ts, small.ts, birds.ts, poultry.ts, clips.ts",
+   "title": "Loads, poultry, small birds, insects and all animal movements",
+   "author": "this project",
+   "licence": "own work"
+  }
  ],
- "note": "The old dog, donkey, goat, sheep and chicken models are no longer used."
+ "note": "The old dog, donkey, goat, sheep and chicken models are no longer used. Facts and photos under 'looked at' were only read or seen; nothing of them is in the game. How often each kind is met, the numbers in a band and how near one can come are our own choice. Sparrow, magpie, hoopoe, crow, wagtail, swift, fox and cat are common animals of the region taken from general knowledge, not from the survey.",
+ "looked at": [
+  {
+   "for": "which wild birds live at Band-e Amir and in the Ajar valley, and in what ground",
+   "source": "Busuttil and Aye, Sandgrouse 31 (2), 2009",
+   "url": "https://www.osme.org/wp-content/uploads/2019/10/10-Busuttil_C_pp146-159_31_2_Sandgrouse.pdf"
+  },
+  {
+   "for": "ibex on the Bamyan plateau",
+   "source": "Mongabay, March 2020",
+   "url": "https://news.mongabay.com/2020/03/in-afghanistan-a-new-national-park-carries-hopes-for-conservation-and-peace/"
+  },
+  {
+   "for": "Afghan pika: where it lives, size, ears, colour",
+   "source": "Wikipedia; Animal Diversity Web",
+   "url": "https://animaldiversity.org/accounts/Ochotona_rufescens/"
+  },
+  {
+   "for": "ibex: coat, tail, horns",
+   "source": "Animal Diversity Web",
+   "url": "https://animaldiversity.org/accounts/Capra_sibirica/"
+  },
+  {
+   "for": "proportions and plumage of birds",
+   "source": "Birdfact, All About Birds, BirdID, Animalia",
+   "url": "https://www.birdfact.com/birds/hoopoe"
+  },
+  {
+   "for": "fox and red-billed chough",
+   "source": "Wikipedia page pictures, looked at only",
+   "url": "https://en.wikipedia.org/wiki/Red_fox"
+  }
+ ]
 }
