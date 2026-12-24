@@ -447,7 +447,7 @@
 },
 "hammer": {
 "slot": 3.09,
-"takes": 4
+"takes": 3
 },
 "birds": {
 "loop": [
@@ -762,5 +762,95 @@
 "boat_bump": {
 "slot": 0.465011,
 "takes": 4
+},
+"bike_bell": {
+"slot": 0.99,
+"takes": 1
+},
+"cat": {
+"slot": 1.72,
+"takes": 4
+},
+"cow": {
+"slot": 2.89,
+"takes": 4
+},
+"door_creak": {
+"slot": 2.44,
+"takes": 2
+},
+"dust_hiss": {
+"loop": [
+0.12,
+8.0
+]
+},
+"frog": {
+"slot": 0.86,
+"takes": 5
+},
+"gear": {
+"slot": 0.43,
+"takes": 5
+},
+"gust": {
+"loop": [
+0.12,
+14.0
+]
+},
+"hen": {
+"slot": 1.52,
+"takes": 6
+},
+"horse": {
+"slot": 0.96,
+"takes": 3
+},
+"kids_far": {
+"loop": [
+0.12,
+14.0
+]
+},
+"plane": {
+"loop": [
+0.12,
+8.0
+]
+},
+"river_fast": {
+"loop": [
+0.12,
+12.0
+]
+},
+"school_bell": {
+"slot": 4.09,
+"takes": 1
+},
+"step_mud": {
+"slot": 0.45,
+"takes": 6
+},
+"thunder": {
+"slot": 9.09,
+"takes": 2
+},
+"turkey": {
+"slot": 1.59,
+"takes": 3
+},
+"wheat": {
+"loop": [
+0.12,
+11.0
+]
+},
+"wind_holes": {
+"loop": [
+0.12,
+14.0
+]
 }
 }

@@ -114,12 +114,12 @@ def level(x, target, ceil=-1.5):
 INDEX = {}
 
 
-def save(name, x, loop=False, rate=None, kbps=None, **meta):
+def save(name, x, loop=False, rate=None, kbps=None, coder='twoloop', **meta):
     """Encode to AAC. Loops get PAD seconds of wrapped audio on both ends."""
     os.makedirs(OUT, exist_ok=True); ch = 1 if x.ndim == 1 else 2; L = len(x)
     if loop: p = n(PAD); idx = np.arange(-p, L + p) % L; x = x[idx]; meta.update(loop=[PAD, round(L / SR, 6)])
     kbps = kbps or (56 if ch == 1 else 112); assert np.isfinite(x).all(), name; raw = np.clip(x, -1, 1).astype('<f4').tobytes(); f = f'{OUT}/{name}.m4a'
-    cmd = [FF, '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', f'{kbps}k', '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'ipod', f + '.tmp']
+    cmd = [FF, '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'aac', '-aac_coder', coder, '-b:a', f'{kbps}k', '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'ipod', f + '.tmp']
     subprocess.run(cmd, input=raw, check=True); os.replace(f + '.tmp', f); INDEX[name] = meta
     p = f'{WORK}/index_parts.json'; d = json.load(open(p)) if os.path.exists(p) else {}; d[name] = meta; json.dump(d, open(p, 'w'), indent=0)
     print(f'{name:22s} {L / SR:7.2f}s peak {20 * np.log10(np.abs(x).max() + 1e-9):6.1f} dB  {lufs(x):6.1f} LUFS  {os.path.getsize(f) / 1024:6.0f} kB', flush=True)
