@@ -23,7 +23,7 @@ export function create(g: Game): System {
   const winter = (k = 0.05) => { ice.value += (THREE.MathUtils.smoothstep(g.sky.look.cold, 0.72, 0.95) - ice.value) * k; };
   return {
     name: 'amir',
-    init() { if (!J || !w.light) return; g.scene.add(root); trip = new Trip(g, load, show); const near = signs(g, true); g.scene.add(near); g.engine.adopt(near); g.engine.still(near); (window as unknown as { __amir?: unknown }).__amir = { trip, load, show, root, ice, get swans() { return swans; } }; },
+    init() { if (!J || !w.light) return; g.scene.add(root); trip = new Trip(g, load, show); w.travel = (b) => trip!.go(atLakes(b.z), b); const near = signs(g, true); g.scene.add(near); g.engine.adopt(near); g.engine.still(near); (window as unknown as { __amir?: unknown }).__amir = { trip, load, show, root, ice, get swans() { return swans; } }; },
     update(dt) {
       if (!J || !trip) return; trip.update(dt); const p = typeof g.player?.position?.x === 'number' ? g.player.position : g.camera.position, lake = atLakes(p.z);
       // whoever moved the player (a mission from the map, the way home after a fall): the right place is shown
