@@ -231,7 +231,7 @@ export class Hero implements PlayerApi {
   private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || !this.walked.length) return; o.n = 0; this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
   private track() {
     const W = this.walked, l = W[W.length - 1]; if (this.ground && this.tick % 15 === 0 && (!l || l.distanceTo(this.p) > 1.5)) { W.push(this.p.clone()); if (W.length > 60) W.shift(); }
-    const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!r || !S.has(this.p, 2)) return; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i])) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
+    const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!r || !S.has(this.p, 2)) return; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i], 2)) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
     void ui.fade(1, 0.3).then(() => { if (this.state === 'foot' && S.has(this.p, 2)) this.teleport(to.x, to.z, this.yaw, to.y); return ui.fade(0, 0.4); });
   }
   /** how fast he goes on after a wall, m/s */ private after = 0;
