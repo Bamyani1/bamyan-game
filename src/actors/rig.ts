@@ -46,7 +46,7 @@ vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cr
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
   const u = { pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ? 1 : 0 } };
-  m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); if (p.back) D.P_BACK = '';
+  if (/_(hat|cap)/.test(m.name)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); if (p.back) D.P_BACK = '';
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -68,12 +68,13 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
           { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; diffuseColor.rgb *= mix( 1.0, 0.45 + 1.1 * texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a, hr ); }
+          { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.085, 0.05 ), br * ( 0.25 + 0.45 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = k1 * step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
           diffuseColor.rgb *= 1.0 - 0.45 * mouth;
         #endif
         diffuseColor.rgb *= mix( vec3( 1.0 ), pTone, pSkin ) * mix( vec3( 1.0 ), pCloth, ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 ) * ( 1.0 - pEyeK ) ) * mix( vec3( 1.0 ), pTrou, k3 );
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.16 * pSkin ); }
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.16 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.80, 0.735, 0.665 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
         #ifndef P_FAR
         #ifdef P_HEAD
         {
@@ -101,7 +102,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
       #ifdef P_HEAD
-        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin ); roughnessFactor = mix( roughnessFactor, 0.07, pEyeK );
+        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin ); roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
       #elif !defined( P_HAIR )
         roughnessFactor = mix( mix( roughnessFactor, 0.58, pSkin ), 0.9, pHairK );
       #endif`)
@@ -165,6 +166,13 @@ function lower(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, do
   const I = M.clone().invert(), n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tip); for (let i = 0; i < n; i++) c.add(v.fromArray(bind, i * 4)); c.divideScalar(n);
   for (let i = 0; i < n; i++) { v.fromArray(bind, i * 4).sub(c).applyQuaternion(q).add(c); v.y -= down; v.toArray(bind, i * 4); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
 }
+/** What a hat covers is pressed in under it: hair and skull came through the cloth of caps that sit low. */
+function press(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, hat: Float32Array, up: number) {
+  const B = 24, rim = new Float32Array(B).fill(1e9); let cx = 0, cz = 0; const n = hat.length / 4; for (let i = 0; i < n; i++) { cx += hat[i * 4] / n; cz += hat[i * 4 + 2] / n; } const at = (x: number, z: number) => Math.floor((Math.atan2(x - cx, z - cz) / 6.2832 + 0.5) * B) % B;
+  let top = -1e9; for (let i = 0; i < n; i++) { const k = at(hat[i * 4], hat[i * 4 + 2]); rim[k] = Math.min(rim[k], hat[i * 4 + 1]); top = Math.max(top, hat[i * 4 + 1]); } const mid = [...rim].filter((y) => y < 1e8).sort((a, b) => a - b), med = mid[mid.length >> 1] ?? top; /* the brim as one tilted ring; the loose tail of a turban does not count */ let m0 = 0, ms = 0, mc = 0, c = 0; rim.forEach((y, k) => { if (Math.abs(y - med) < 0.03) { m0 += y; c++; } }); m0 /= c || 1; rim.forEach((y, k) => { const a = ((k + 0.5) / B - 0.5) * 6.2832, d = Math.abs(y - med) < 0.03 ? y - m0 : 0; ms += (2 / B) * d * Math.sin(a); mc += (2 / B) * d * Math.cos(a); });
+  const p = (g.attributes.position as THREE.BufferAttribute), o = new Float32Array(p.count * 3), I = M.clone().invert(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromArray(bind, i * 4); const a = Math.atan2(v.x - cx, v.z - cz), y0 = m0 + ms * Math.sin(a) + mc * Math.cos(a) + up, t = Math.min(1, Math.max(0, (v.y - y0) / 0.014)); if (t <= 0) { v.fromBufferAttribute(p, i).toArray(o, i * 3); continue; } v.x = cx + (v.x - cx) * (1 - 0.13 * t); v.z = cz + (v.z - cz) * (1 - 0.13 * t); v.y = y0 + (v.y - y0) * (1 - 0.38 * t); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
+}
 /** Hair cards get the normals of a round head: with their own flat ones each card mirrored sky and sun as a grey flake. */
 function round(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, mid: THREE.Vector3, size: number) {
   const n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), N = new THREE.Matrix3().setFromMatrix4(M).transpose(), cx = mid.x, cy = mid.y + 0.015 * size, cz = mid.z - 0.085 * size;
@@ -175,7 +183,7 @@ function round(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, mi
 export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world: Map<string, THREE.Matrix4>): FaceDef | undefined {
   const at = (n: string) => bones.findIndex((b) => b.name === 'Bip01_' + n), W = (i: number) => new THREE.Vector3().setFromMatrixPosition(world.get(bones[i]?.name) ?? new THREE.Matrix4()); const head = at('Head'), le = at('LEye'), re = at('REye'); if (head < 0 || le < 0) return undefined;
   const mid = W(le).add(W(re)).multiplyScalar(0.5), size = W(le).distanceTo(W(re)) / 0.062; const inv = new THREE.Quaternion(); world.get(bones[head].name)!.decompose(new THREE.Vector3(), inv, new THREE.Vector3()); inv.invert(); let lid = 0; const tops = [at('LEyeBlinkTop'), at('REyeBlinkTop')];
-  for (const [L, far] of [[full, false], [low, true]] as [MeshDef[], boolean][]) for (const m of L) {
+  for (const [L, far] of [[full, false], [low, true]] as [MeshDef[], boolean][]) { let hat: Float32Array | null = null, band = 0.006; const heads: [THREE.BufferGeometry, Float32Array, THREE.Matrix4][] = []; for (const m of L) {
     const g = m.geo, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = p.count, name = ([m.mat].flat()[0] as THREE.Material).name; if (!si || !world.get(bones[m.joints[0]].name)) continue;
     const kind = /_head/.test(name) ? 'head' : /_body/.test(name) ? 'body' : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name) ? 'hair' : 'cloth'; const M = new THREE.Matrix4().multiplyMatrices(world.get(bones[m.joints[0]].name)!, m.inv[0]), v = new THREE.Vector3(), out = new Float32Array(n * 4);
     // charts of the texture: vertices joined by triangles
@@ -187,9 +195,9 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       v.fromBufferAttribute(p, i).applyMatrix4(M); const r = root(i), f = (k: number) => sum[r * 6 + k] / tot[r]; let k = CLOTH; if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH; else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
       out[i * 4] = v.x; out[i * 4 + 1] = v.y; out[i * 4 + 2] = v.z; out[i * 4 + 3] = k;
     }
-    if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]);
+    if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
     g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, back: !!g.attributes.aBack, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
-  }
+  } if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band); }
   const all: number[] = []; bones.forEach((b, i) => { if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose/.test(b.name)) all.push(i); });
   return { head, inv, size, lid: 1 / Math.max(0.3, lid), eyes: [le, re], top: tops, low: [at('LEyeBlinkBottom'), at('REyeBlinkBottom')], jaw: at('MJaw'), lip: at('MUpperLip'), corner: [at('LMouthCorner'), at('RMouthCorner')], cheek: [at('LCheek'), at('RCheek')], brow: ['LInnerEyebrow', 'RInnerEyebrow', 'MMiddleEyebrow', 'LOuterEyebrow', 'ROuterEyebrow'].map(at), nose: at('MNose'), all, mid };
 }
