@@ -4,10 +4,10 @@
  */
 /** The story as the title menu shows it. */
 export const STORY = { title: 'Sangar', dari: 'سنگر' };
-/** The four friends who fight back. Jan Mohsen leads them, Latif is with him from the first night; Roya joins in Kabul, Ali in Herat, and the wolf comes in a later mission. */
+/** The four friends who fight back. Jan Mohsen leads them, Latif is with him from the first night; Roya joins in Mazar-e Sharif, Ali in Herat. The wolf Gorgak has his place in another mission. */
 export const TEAM = { name: 'Gorg-e Khakestari', en: 'the Grey Wolf', dari: 'گرگ خاکستری' };
 /** The enemy: an invented movement that began as a small band in the civil war and wants one law and one voice. Its men come from every province. No flag, no sign, no people and no faith belongs to it. */
-export const THEM = { group: 'the Dark Army', dari: 'لشکر تاریک', one: 'Guard', count: 'Dark Army', /** its leader; every city has a commander of his own under him */ leader: 'Sardar', leaderDari: 'سردار', boss: 'The Commander', bossDari: 'قومندان' };
+export const THEM = { group: 'the Dark Army', dari: 'لشکر تاریک', one: 'Guard', count: 'Dark Army', /** its leader; every city has a commander of his own under him */ leader: 'Sardar', leaderDari: 'سردار', /** the commander of Bamyan, whom Jan Mohsen and Latif knew as boys */ boss: 'Commander Qader', bossDari: 'قومندان قادر' };
 /** Who the player is in this mission. Jan Mohsen leads a team of four; whoever may be chosen later speaks these lines under his or her own name. */
 export const HERO = 'Jan Mohsen';
 export const N = HERO, K = 'Kaka Qurban', B = THEM.boss;
@@ -26,7 +26,7 @@ export const TEA = {
   took: [L, `And they have my brother. ${TAKEN.name} built the telephones of this whole country. Now he must build theirs.`, `برادرم ${TAKEN.dari} پیش‌شان است. تیلفون‌های این وطن را او ساخته.`, 5.8],
   where: [N, 'Where is he?', 'کجاست؟', 2],
   book: [L, 'They held him at the police post. They write everything in a book there. And every rifle of this town is there too.', 'در پوسته بود. آنجا همه چیز را در کتاب می‌نویسند.', 6],
-  receipt: [K, 'Also mine. They gave me a receipt.', 'تفنگ مرا هم بردند. رسید دادند.', 3],
+  receipt: [K, 'Mine as well. They gave me a receipt.', 'تفنگ مرا هم بردند. رسید دادند.', 3],
   tonight: [N, 'Then we go tonight.', 'پس امشب می‌رویم.', 2.2],
   teapot: [K, 'Past a checkpoint and three searchlights. With what? My teapot?', 'از پیش این همه چراغ؟ با چی؟ با چاینک من؟', 4],
   roof: [L, 'With me. I know every roof in this bazaar. I look out, you walk, and I tell you when.', 'با من. من هر بام این بازار را می‌شناسم. تو برو، من می‌گویم چه وقت.', 5.4],
@@ -47,7 +47,7 @@ export const EAR = {
 // ---- at the post ----
 export const POST = {
   gun: [N, '"Qurban, tea house. One rifle, old. Receipt given." He was not joking.', 'رسید واقعاً است.', 4.6],
-  taken: [N, `"${TAKEN.name}, engineer. Will not build our telephones. Corrected my spelling. Moved at six, by order of ${THEM.leader}."`, `${TAKEN.dari}، انجنیر. املای مرا هم اصلاح کرد. ساعت شش برده شد.`, 6.4],
+  taken: [N, `"${TAKEN.name}, engineer. Will not build our telephones. Corrected my spelling. Moved north at six, by order of ${THEM.leader}."`, `${TAKEN.dari}، انجنیر. املای مرا هم اصلاح کرد. ساعت شش به شمال برده شد.`, 6.4],
   call: [B, 'Post two. You did not call at ten.', 'پوستهٔ دو. ساعت ده زنگ نزدی.', 3.2],
   asleep: [N, 'Everybody here is asleep.', 'اینجا همه خواب هستند.', 2.4],
   mine: [B, `You are not my guard. Listen well, boy. This country has one voice now, and it is ${THEM.leader}'s.`, `تو پهره‌دار من نیستی. گوش کن بچه. این وطن حالا یک صدا دارد، صدای ${THEM.leaderDari}.`, 5.6],

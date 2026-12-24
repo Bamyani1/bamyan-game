@@ -605,7 +605,7 @@ The Dari is shorter than the English on purpose. The Dark Army and Sardar are in
 | گرگ خاکستری | Gorg-e Khakestari, the grey wolf, the name of the four friends |
 | لشکر تاریک | Lashkar-e Tarik, the Dark Army, the enemy |
 | سردار | Sardar, the leader of the enemy |
-| قومندان | commander of a city |
+| قومندان قادر | Commander Qader, commander of Bamyan |
 | لطیف | Latif |
 | عنایت | Enayat |
 | بام لطیف | Latif's Roof, mission title |
@@ -614,7 +614,7 @@ The Dari is shorter than the English on purpose. The Dark Army and Sardar are in
 | برادرم عنایت پیش‌شان است. تیلفون‌های این وطن را او ساخته. | And they have my brother. Enayat built the telephones of this whole country. Now he must build theirs. |
 | کجاست؟ | Where is he? |
 | در پوسته بود. آنجا همه چیز را در کتاب می‌نویسند. | They held him at the police post. They write everything in a book there. And every rifle of this town is there too. |
-| تفنگ مرا هم بردند. رسید دادند. | Also mine. They gave me a receipt. |
+| تفنگ مرا هم بردند. رسید دادند. | Mine as well. They gave me a receipt. |
 | پس امشب می‌رویم. | Then we go tonight. |
 | از پیش این همه چراغ؟ با چی؟ با چاینک من؟ | Past a checkpoint and three searchlights. With what? My teapot? |
 | با من. من هر بام این بازار را می‌شناسم. تو برو، من می‌گویم چه وقت. | With me. I know every roof in this bazaar. I look out, you walk, and I tell you when. |
@@ -630,7 +630,7 @@ The Dari is shorter than the English on purpose. The Dark Army and Sardar are in
 | حالا. برو. | Now. Go. |
 | تیر شد. برو. | It has passed. Go. |
 | رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. |
-| عنایت، انجنیر. املای مرا هم اصلاح کرد. ساعت شش برده شد. | "Enayat, engineer. Will not build our telephones. Corrected my spelling. Moved at six, by order of Sardar." |
+| عنایت، انجنیر. املای مرا هم اصلاح کرد. ساعت شش به شمال برده شد. | "Enayat, engineer. Will not build our telephones. Corrected my spelling. Moved north at six, by order of Sardar." |
 | پوستهٔ دو. ساعت ده زنگ نزدی. | Post two. You did not call at ten. |
 | اینجا همه خواب هستند. | Everybody here is asleep. |
 | تو پهره‌دار من نیستی. گوش کن بچه. این وطن حالا یک صدا دارد، صدای سردار. | You are not my guard. Listen well, boy. This country has one voice now, and it is Sardar's. |
