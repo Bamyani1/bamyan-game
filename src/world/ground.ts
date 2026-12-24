@@ -1,33 +1,56 @@
 import * as THREE from 'three';
-import type { Game, System } from '../core/types';
+import type { Game, System } from '../core/types'; import type { World } from './world'; import { noise } from '../core/noise';
 /** Road surfaces and river water, draped over the terrain. */
-const NOISE = `float gh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}`;
+const NOISE = noise('gn');
 class Strip { p: number[] = []; uv: number[] = []; a: number[] = []; ix: number[] = []; geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(this.a, 2)); g.setIndex(this.ix); g.computeVertexNormals(); return g; } }
 /** Metre cells beside a ditch (nature.ts grows weeds there): 1 bank, 2 water. */
 export const ditchCells = new Map<number, number>(); export const ditchKey = (x: number, z: number) => Math.floor(x + 4096) * 8192 + Math.floor(z + 4096);
 const BUMP = `vec3 bump(vec3 n,float h){ vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition); vec3 r1=cross(sy,n),r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n+sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
+/** A road as rows of seven points across it, `off` metres from its middle, at height Y + up. */
+interface Laid { r: World['j']['roads'][number]; P: [number, number][]; off: number[]; side: number[][]; Y: number[][]; up: number[][]; /** how solid it is at each row, 1 = nothing shows through between its second and its sixth point */ a: number[] }
+let laidIn: World | null = null, laidL: Laid[] = [];
+function laid(w: World): Laid[] {
+  if (laidIn === w) return laidL; laidIn = w; laidL = [];
+  const near = (x: number, z: number) => { for (const b of w.j.bridges) { const d = Math.hypot(x - b.x, z - b.z); if (d < b.len / 2 + 14) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), u = (x - b.x) * c - (z - b.z) * s, v = (x - b.x) * s + (z - b.z) * c; if (Math.abs(u) < b.w / 2 && Math.abs(v) < b.len / 2 + ramp(b, v > 0 ? 1 : -1) - 0.3) return true; } } return false; };
+  // Same length as ramp() in town/layout.ts: the road stops under the outer end of the ramp, so the two never cut through each other.
+  const ramp = (b: (typeof w.j.bridges)[0], s: number) => { let drop = 0; const n = Math.ceil(b.w / 1.2), l = s * (b.len / 2 + 6); for (let i = 0; i <= n; i++) { const u = -b.w / 2 + (b.w * i) / n; drop = Math.max(drop, Math.abs(b.y - w.heightAt(b.x + Math.cos(b.yaw) * u + Math.sin(b.yaw) * l, b.z - Math.sin(b.yaw) * u + Math.cos(b.yaw) * l))); } return Math.min(9, Math.max(5, drop * 12)); };
+  for (const r of w.j.roads) {
+    if (r.w < 3) continue; const n = r.p.length / 3, hw = r.w / 2, P: [number, number][] = []; for (let i = 0; i < n; i++) { P.push([r.p[i * 3], r.p[i * 3 + 2]]); if (i < n - 1) P.push([(r.p[i * 3] + r.p[i * 3 + 3]) / 2, (r.p[i * 3 + 2] + r.p[i * 3 + 5]) / 2]); }
+    // Extra points where the road goes under a ramp, so it ends there and not half a piece further on.
+    for (let i = P.length - 1; i > 0; i--) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 0.25); if (n < 2 || !w.j.bridges.some((q) => Math.hypot(q.x - a[0], q.z - a[1]) < q.len / 2 + 14 + l)) continue; const at = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], add: [number, number][] = []; let was = near(...a); for (let k = 1; k <= n; k++) { const now = near(...at(k / n)); if (now !== was) { const o = now ? -1 : 1; for (const e of o < 0 ? [k - 9, k - 1, k] : [k - 1, k, k + 8]) if (e > 0 && e < n) add.push(at(e / n)); } was = now; } P.splice(i, 0, ...add); }
+    // Paved pieces overlap where they meet, so no gap shows, also at an angle.
+    if (r.paved && P.length > 1) { const past = (a: [number, number], b: [number, number]): [number, number] => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + ((a[0] - b[0]) / l) * hw * 0.7, a[1] + ((a[1] - b[1]) / l) * hw * 0.7]; }; P.unshift(past(P[0], P[1])); P.push(past(P[P.length - 1], P[P.length - 2])); }
+    const off = [-hw - 0.9, -hw + 0.15, -hw * 0.45, 0, hw * 0.45, hw - 0.15, hw + 0.9];
+    // Raise the road over bumps that lie between its points, by at most 30 cm.
+    const side = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+    const at = (i: number, d: number) => [P[i][0] + side[i][0] * d, P[i][1] + side[i][1] * d]; const Y = P.map((_, i) => off.map((d) => { const q = at(i, d); return w.heightAt(q[0], q[1]); })), up = P.map(() => off.map(() => 0));
+    for (let i = 0; i + 1 < P.length; i++) for (let c = 0; c < 7; c++) for (const f of [0, 0.5]) { if (f && c === 6) continue; const d = f ? (off[c] + off[c + 1]) / 2 : off[c], e = f ? c + 1 : c, A = at(i, d), B = at(i + 1, d), y0 = (Y[i][c] + Y[i][e]) / 2, y1 = (Y[i + 1][c] + Y[i + 1][e]) / 2;
+      for (let t = 0; t < 1; t += 0.1) { const over = Math.min(0.3, 0.012 + w.heightAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t) - y0 - (y1 - y0) * t); if (over > 0.014) for (const j of [i, i + 1]) for (const k of [c, e]) up[j][k] = Math.max(up[j][k], over); } }
+    const ends = P.map((p, i) => !near(...p) && [i - 1, i + 1].some((k) => P[k] && near(...P[k]))); ends.forEach((e, i) => { if (e) up[i] = up[i].map((v) => Math.min(v, 0.04)); }); // stay under the edge of the ramp
+    laidL.push({ r, P, off, side, Y, up, a: P.map((p, i) => (near(...p) ? 0 : Math.min(1, Math.min(i, P.length - 1 - i) / (r.paved ? 1 : 1.5) + (r.paved ? 0 : 0.4)))) });
+  }
+  return laidL;
+}
+/** Square metres that lie whole under the solid part of a road, one bit each, 32 to a texel of 512 x 1024 (8 across, 4 down). The ground there is never seen, so its shader stops at once. */
+export function covered(w: World) {
+  const bits = new Uint8Array(512 * 1024 * 4), H = 2048; if (w.half !== H) return bits;
+  for (const { r, P, side, a } of laid(w)) for (let i = 0; i + 1 < P.length; i++) {
+    if (a[i] < 1 || a[i + 1] < 1) continue; const [ax, az] = P[i], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, l = Math.hypot(dx, dz); if (l < 0.01) continue; const ux = dx / l, uz = dz / l;
+    // half a square and a little more stays free at the edges and where the road ends; in a bend the road is narrower
+    const bend = Math.min(Math.abs(side[i][1] * ux - side[i][0] * uz), Math.abs(side[i + 1][1] * ux - side[i + 1][0] * uz)), hw = (r.w / 2 - 0.15) * bend - 0.85, t0 = (a[i - 1] ?? 0) < 1 ? 0.85 : 0, t1 = l - ((a[i + 2] ?? 0) < 1 ? 0.85 : 0); if (hw <= 0) continue;
+    const x0 = Math.floor(Math.min(ax, ax + dx) - hw), x1 = Math.ceil(Math.max(ax, ax + dx) + hw), z0 = Math.floor(Math.min(az, az + dz) - hw), z1 = Math.ceil(Math.max(az, az + dz) + hw);
+    for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const px = x + 0.5 - ax, pz = z + 0.5 - az, t = px * ux + pz * uz, X = x + H, Z = z + H; if (t < t0 || t > t1 || Math.abs(px * uz - pz * ux) > hw || X < 0 || Z < 0 || X > 4095 || Z > 4095) continue; bits[((Z >> 2) * 512 + (X >> 3)) * 4 + (Z & 3)] |= 1 << (X & 7); }
+  }
+  return bits;
+}
 export function create(g: Game): System {
   const root = new THREE.Group(); root.name = 'ground'; const pieces: THREE.Mesh[] = [];
   const roads = async () => {
-    const w = g.world, cells = new Map<string, Strip>(); const near = (x: number, z: number) => { for (const b of w.j.bridges) { const d = Math.hypot(x - b.x, z - b.z); if (d < b.len / 2 + 14) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), u = (x - b.x) * c - (z - b.z) * s, v = (x - b.x) * s + (z - b.z) * c; if (Math.abs(u) < b.w / 2 && Math.abs(v) < b.len / 2 + ramp(b, v > 0 ? 1 : -1) - 0.3) return true; } } return false; };
-    // Same length as ramp() in town/layout.ts: the road stops under the outer end of the ramp, so the two never cut through each other.
-    const ramp = (b: (typeof w.j.bridges)[0], s: number) => { let drop = 0; const n = Math.ceil(b.w / 1.2), l = s * (b.len / 2 + 6); for (let i = 0; i <= n; i++) { const u = -b.w / 2 + (b.w * i) / n; drop = Math.max(drop, Math.abs(b.y - w.heightAt(b.x + Math.cos(b.yaw) * u + Math.sin(b.yaw) * l, b.z - Math.sin(b.yaw) * u + Math.cos(b.yaw) * l))); } return Math.min(9, Math.max(5, drop * 12)); };
-    for (const r of w.j.roads) {
-      if (r.w < 3) continue; const n = r.p.length / 3, hw = r.w / 2, P: [number, number][] = []; for (let i = 0; i < n; i++) { P.push([r.p[i * 3], r.p[i * 3 + 2]]); if (i < n - 1) P.push([(r.p[i * 3] + r.p[i * 3 + 3]) / 2, (r.p[i * 3 + 2] + r.p[i * 3 + 5]) / 2]); }
-      // Extra points where the road goes under a ramp, so it ends there and not half a piece further on.
-      for (let i = P.length - 1; i > 0; i--) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 0.25); if (n < 2 || !w.j.bridges.some((q) => Math.hypot(q.x - a[0], q.z - a[1]) < q.len / 2 + 14 + l)) continue; const at = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], add: [number, number][] = []; let was = near(...a); for (let k = 1; k <= n; k++) { const now = near(...at(k / n)); if (now !== was) { const o = now ? -1 : 1; for (const e of o < 0 ? [k - 9, k - 1, k] : [k - 1, k, k + 8]) if (e > 0 && e < n) add.push(at(e / n)); } was = now; } P.splice(i, 0, ...add); }
-      // Paved pieces overlap where they meet, so no gap shows, also at an angle.
-      if (r.paved && P.length > 1) { const past = (a: [number, number], b: [number, number]): [number, number] => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + ((a[0] - b[0]) / l) * hw * 0.7, a[1] + ((a[1] - b[1]) / l) * hw * 0.7]; }; P.unshift(past(P[0], P[1])); P.push(past(P[P.length - 1], P[P.length - 2])); }
-      const off = [-hw - 0.9, -hw + 0.15, -hw * 0.45, 0, hw * 0.45, hw - 0.15, hw + 0.9]; let L = 0, key = '', s!: Strip, prev = -1;
-      // Raise the road over bumps that lie between its points, by at most 30 cm.
-      const side = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
-      const at = (i: number, d: number) => [P[i][0] + side[i][0] * d, P[i][1] + side[i][1] * d]; const Y = P.map((_, i) => off.map((d) => { const q = at(i, d); return w.heightAt(q[0], q[1]); })), up = P.map(() => off.map(() => 0));
-      for (let i = 0; i + 1 < P.length; i++) for (let c = 0; c < 7; c++) for (const f of [0, 0.5]) { if (f && c === 6) continue; const d = f ? (off[c] + off[c + 1]) / 2 : off[c], e = f ? c + 1 : c, A = at(i, d), B = at(i + 1, d), y0 = (Y[i][c] + Y[i][e]) / 2, y1 = (Y[i + 1][c] + Y[i + 1][e]) / 2;
-        for (let t = 0; t < 1; t += 0.1) { const over = Math.min(0.3, 0.012 + w.heightAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t) - y0 - (y1 - y0) * t); if (over > 0.014) for (const j of [i, i + 1]) for (const k of [c, e]) up[j][k] = Math.max(up[j][k], over); } }
-      const ends = P.map((p, i) => !near(...p) && [i - 1, i + 1].some((k) => P[k] && near(...P[k]))); ends.forEach((e, i) => { if (e) up[i] = up[i].map((v) => Math.min(v, 0.04)); }); // stay under the edge of the ramp
+    const w = g.world, cells = new Map<string, Strip>();
+    for (const { r, P, off, side, Y, up, a: there } of laid(w)) { const hw = r.w / 2; let L = 0, key = '', s!: Strip, prev = -1;
       for (let i = 0; i < P.length; i++) {
         const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; if (i) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-        const ring = (q: Strip) => { const o = q.p.length / 3; const hide = near(P[i][0], P[i][1]) ? 0 : 1; const end = Math.min(1, Math.min(i, P.length - 1 - i) / (r.paved ? 1 : 1.5) + (r.paved ? 0 : 0.4)); off.forEach((d, k) => { const x = P[i][0] + nx * d, z = P[i][1] + nz * d; q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z); q.uv.push(d, L); q.a.push((k === 0 || k === 6 ? 0 : 1) * hide * end, Math.abs(d) / hw); }); return o; };
+        const ring = (q: Strip) => { const o = q.p.length / 3; off.forEach((d, k) => { const x = P[i][0] + nx * d, z = P[i][1] + nz * d; q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z); q.uv.push(d, L); q.a.push((k === 0 || k === 6 ? 0 : 1) * there[i], Math.abs(d) / hw); }); return o; };
         const k = `${Math.floor(P[i][0] / 256)},${Math.floor(P[i][1] / 256)},${r.paved ? 1 : 0}`; const link = (q: Strip, u: number, v: number) => { for (let c = 0; c < 6; c++) q.ix.push(u + c, u + c + 1, v + c, u + c + 1, v + c + 1, v + c); };
         if (prev >= 0) { const o = ring(s); link(s, prev, o); prev = o; } if (k !== key || prev < 0) { key = k; if (!cells.has(k)) cells.set(k, new Strip()); s = cells.get(k)!; prev = ring(s); }
       }
