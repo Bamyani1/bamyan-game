@@ -1,6 +1,6 @@
 /** The cliff line wrapped round both ends, its height, scree and quiet zones, the niche frames, and the cap that joins the plateau. */
 import type { World } from '../world';
-import { clamp, type Field, lerp, n3, Path, smooth, toWorld, type Frame, type PathData } from './lib';
+import { clamp, type Field, lerp, n3, Path, rng, smooth, toWorld, type Frame, type PathData } from './lib';
 import type { RoomSpot } from './caves';
 /** BACK: how deep the end walls run into the rock. EXT: reach past the surveyed ends. CR: corner radius. */
 const BACK = 50, EXT = 7, CR = 12, SIDE = BACK - 4;
@@ -20,18 +20,25 @@ export function layout(w: World): Layout {
   const arc = (f: (sn: number, cs: number) => [number, number]) => { for (let a = 0; a <= 12; a++) pts.push(f(Math.sin((a / 24) * Math.PI), Math.cos((a / 24) * Math.PI))); };
   arc((sn, cs) => E(-EXT + CR - CR * cs, CR - CR * sn)); for (let q = -EXT + CR + 1; q < L + EXT - CR; q++) pts.push(E(q, 0)); arc((sn, cs) => E(L + EXT - CR + CR * sn, CR - CR * cs)); for (let d = CR + 1; d <= BACK; d++) pts.push(E(L + EXT, d));
   const P: number[] = [...pts[0]]; { let left = 0; for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], l = Math.hypot(bx - ax, bz - az); let t = 1 - left; while (t <= l) { P.push(ax + ((bx - ax) * t) / l, az + ((bz - az) * t) / l); t++; } left = l - (t - 1); } }
-  const N = P.length / 2, A = () => new Float32Array(N), d: PathData = { n: N, px: A(), pz: A(), nx: A(), nz: A(), foot: A(), H: A(), talus: A(), calm: A(), u0: BACK - EXT, L, ub: 0, us: 0 };
+  const N = P.length / 2, A = () => new Float32Array(N), d: PathData = { n: N, px: A(), pz: A(), nx: A(), nz: A(), foot: A(), H: A(), talus: A(), calm: A(), gully: A(), wild: A(), keep: A(), u0: BACK - EXT, L, ub: 0, us: 0 };
   for (let i = 0; i < N; i++) { d.px[i] = P[i * 2]; d.pz[i] = P[i * 2 + 1]; }
   for (let i = 0; i < N; i++) { let x = 0, z = 0; for (let k = 1; k <= 5; k++) { const a = Math.max(0, i - k), b = Math.min(N - 1, i + k); x += d.px[b] - d.px[a]; z += d.pz[b] - d.pz[a]; } const l = Math.hypot(x, z); d.nx[i] = -z / l; d.nz[i] = x / l; }
   const find = (x: number, z: number) => { let b = 0, m = 1e9; for (let i = 0; i < N; i++) { const q = Math.hypot(d.px[i] - x, d.pz[i] - z); if (q < m) { m = q; b = i; } } return b; };
   d.ub = find(c.big.x, c.big.z); d.us = find(c.small.x, c.small.z); const p = new Path(d), raw = A();
   for (let i = 0; i < N; i++) { raw[i] = 1e9; for (const o of [0, 1.5, 4]) raw[i] = Math.min(raw[i], w.heightAt(...p.at(i, o))); }
   for (let i = 0; i < N; i++) { let a = 0, k = 0; for (let j = Math.max(0, i - 4); j <= Math.min(N - 1, i + 4); j++) { a += raw[j]; k++; } d.foot[i] = a / k; }
+  // The wall is torn in some stretches and plain in others. Gullies come at uneven distances, none where people walk or climb.
+  const seats = SEATED.map((f) => lerp(d.ub, d.us, f)), cuts: { u: number; w: number; n: number; fan: number }[] = [], R = rng(902);
+  for (let i = 0; i < N; i++) { d.keep[i] = smooth(18, 28, i - d.us) * smooth(104, 94, i - d.us); d.wild[i] = smooth(0.38, 0.72, n3(i / 63, 4, 9)) * smooth(48, 90, Math.abs(i - d.ub)) * smooth(26, 60, Math.abs(i - d.us)) * (1 - d.keep[i]); }
+  for (let u = SIDE + 18; u < N - SIDE - 18; u += 13 + R() * R() * 62 * (1.25 - d.wild[Math.min(N - 1, Math.round(u))])) { const big = R() * (0.45 + 0.55 * p.a('wild', u)), k = R(); if (Math.abs(u - d.ub) < 46 || Math.abs(u - d.us) < 28 || p.a('keep', u) > 0 || seats.some((s) => Math.abs(u - s) < 15)) continue; cuts.push({ u, w: 1.6 + big * 6.5, n: 0.25 + big * 0.95, fan: k < 0.45 ? 5 + big * 13 : 0 }); }
+  for (const c of cuts) for (let i = Math.floor(c.u - c.w - 1); i <= c.u + c.w + 1; i++) d.gully[i] = Math.max(d.gully[i], c.n * Math.pow(clamp(1 - Math.abs(i - c.u) / c.w), 0.8));
   for (let i = 0; i < N; i++) {
     const we = i < SIDE, ea = i > N - 1 - SIDE, end = Math.min(i, N - 1 - i); let y = w.heightAt(...p.at(i, -BACK));
     if (we || ea) y = lerp(w.heightAt(...p.at(we ? 0 : N - 1)) + 0.1, w.heightAt(...p.at(we ? SIDE : N - 1 - SIDE, -BACK)), smooth(0, 1, end / SIDE));
     const gully = (smooth(0.35, 0.9, n3(i / 11, 2, 1)) * 4.2 + n3(i / 4.5, 5, 1) * 1.3) * Math.min(1, (end / SIDE) * 0.9); const run = i < N / 2 ? 50 : 30, worn = end < SIDE - 6 ? 1 : smooth(SIDE - 6, SIDE + run, end + (n3(i / 5, 9, 3) - 0.5) * 9 * smooth(0, 12, end - SIDE + 6) * smooth(0, 10, SIDE + run - end)); // both ends wear down into the slope
-    d.H[i] = Math.max(0.3, (y - gully - d.foot[i]) * worn);
+    // skyline: broken blocks and notches where gullies reach the rim, not one even row of teeth
+    const block = (o: number) => { const q = i / o + n3(i / 23, o, 5) * 2.2, k = Math.floor(q); return lerp(n3(k + 0.5, o, 3.5), n3(k + 1.5, o, 3.5), smooth(0.8, 1, q - k)); }, torn = (d.gully[i] * (4 + 6 * d.wild[i]) + (block(17) - 0.35) * (3 + 5 * d.wild[i]) + (block(5.3) - 0.5) * 2.2 + (n3(i / 2.6, 5, 1) - 0.5) * 1.1) * Math.min(1, (end / SIDE) * 0.9);
+    d.H[i] = Math.max(0.3, (y - lerp(torn, gully, d.keep[i]) - d.foot[i]) * worn);
   }
   // walk-in rooms: where the ground in front is level with the floor behind the face
   const cand: { u: number; y: number; s: number }[] = [];
@@ -42,11 +49,12 @@ export function layout(w: World): Layout {
   cand.sort((a, b) => a.s - b.s); const rooms: RoomSpot[] = []; for (const k of cand) if (rooms.length < 10 && rooms.every((r) => Math.abs(r.u - k.u) > 13)) rooms.push(k);
   for (let i = 0; i < N; i++) {
     const b = Math.abs(i - d.ub), q = Math.abs(i - d.us); let k = 1, cm = Math.max(1 - smooth(34, 62, b), 1 - smooth(20, 42, q));
-    for (const r of rooms) { const e = Math.abs(i - r.u); k = Math.min(k, smooth(3.5, 9, e)); cm = Math.max(cm, (1 - smooth(4, 12, e)) * 0.8); } for (const f of SEATED) cm = Math.max(cm, (1 - smooth(6, 20, Math.abs(i - lerp(d.ub, d.us, f)))) * 0.85);
+    for (const r of rooms) { const e = Math.abs(i - r.u); k = Math.min(k, smooth(3.5, 9, e)); cm = Math.max(cm, (1 - smooth(4, 12, e)) * 0.8); } for (const f of SEATED) cm = Math.max(cm, 1 - smooth(8, 22, Math.abs(i - lerp(d.ub, d.us, f))));
     d.talus[i] = (2.2 + 6.5 * n3(i / 38, 7, 7)) * k * smooth(23, 40, b) * smooth(13, 24, q) * smooth(0, 30, Math.min(i, N - 1 - i)); d.calm[i] = cm;
   }
   // the great fans, only as high as the ground in front can carry them
   const fan = A(); for (let i = 0; i < N; i++) { for (const f of FANS) { const e = Math.abs(i + (n3(i / 9, 4, 6) - 0.5) * 9 - (f[0] ? d.us : d.ub) - f[1]) / f[2]; if (e < 1) fan[i] = Math.max(fan[i], f[3] * Math.pow(1 - e, 0.8) * (0.9 + 0.2 * n3(i / 14, 2, 8))); }
+    for (const c of cuts) if (c.fan) { const e = Math.abs(i + (n3(i / 5, 6, 6) - 0.5) * 6 - c.u) / (c.fan * 1.25); if (e < 1) fan[i] = Math.max(fan[i], c.fan * Math.pow(1 - e, 0.9)); }
     for (const r of rooms) fan[i] *= smooth(8, 26, Math.abs(i - r.u)); for (const f of SEATED) fan[i] *= smooth(7, 20, Math.abs(i - lerp(d.ub, d.us, f))); while (fan[i] > 0.5 && w.heightAt(...p.at(i, (fan[i] + 4.2) * 1.35)) < d.foot[i] - 3.4) fan[i] -= 0.5; }
   for (let q = 0; q < 40; q++) { let a = fan[0]; for (let i = 1; i < N - 1; i++) { const b = fan[i]; fan[i] = Math.min(b + 0.3, (a + b * 2 + fan[i + 1]) / 4); a = b; } } for (let i = 0; i < N; i++) d.talus[i] = Math.max(d.talus[i], fan[i]);
   return { data: d, rooms, L, E };
