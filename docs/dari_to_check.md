@@ -699,3 +699,106 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | در دیپلومم حساب می‌شه؟ | Will it count for my diploma? | The Ledge |
 | اول عصا می‌گیری. | First you get a crutch. | The Ledge |
 | کلچه | Biscuits (painted on the tin) | The Ledge |
+| چی می‌بینی؟ | What do you see? | White Road |
+| یک پایه. و یک چیز که می‌خواهد پایهٔ دوم شوه. | One pole. And something that wants to be a second pole. | White Road |
+| سر چهارراهی دست راست. دست چپ دریا است و امروز به دریا نمی‌مانه. | At the crossing turn right. Left is the river, and it does not look like a river today. | White Road |
+| دریور رحیم است. از اینجه تا کابل یک‌ریز گپ می‌زنه. اگر ایستادی و گپ نشنیدی، موتر او نیست. | The driver is Rahim. He talks from here to Kabul without a comma. If you stop and hear nobody talking, it is not his bus. | White Road |
+| حالی برف از پهلو میایه. | The snow comes from the side now. | White Road |
+| باز سرک تو همو پایه‌ها است. سرک را یادت بره. اگر تلفون قطع شد، تو … | Then the poles are your road. Forget the road. If the phone goes, you … | White Road |
+| اگر تلفون قطع شد، چی؟ | If the phone goes, what? | White Road |
+| سرک سفید | White Road | White Road, mission title |
+| بیدار استی؟ | Are you awake? | White Road |
+| موتر کابل دیشب ساعت نه حرکت کد. از قریهٔ آخر تیر نشده. یازده نفر، و هیچ‌کس گوشی را نمی‌گیره. | The bus to Kabul left last night at nine. It has not passed the last village. Eleven people, and nobody picks up. | White Road |
+| سرک بند است. | The road is closed. | White Road |
+| برای همی به تو زنگ زدم، نی به موتر. | That is why I am calling you, and not a bus. | White Road |
+| موتر را بگیر. ریسمان، دو بیل، هر چی کمپل در خانه است. و ترموز کلان. | Take the pickup. A rope, two shovels, every blanket in the house. And the big thermos. | White Road |
+| جان محسن؟ دیشب کسی در دفترم بود. قطی نیست. | Jan Mohsen? Somebody was in my office last night. The tin is gone. | White Road |
+| و مهمان؟ | And the Guest? | White Road |
+| ساعت هشت پیسهٔ اتاق را داد. در هوتل گفتند پشت موتر می‌گشت. | He paid for his room at eight. The hotel says he asked for a bus. | White Road |
+| اول آدم‌ها، باز قطی. | First the people. Then the tin. | White Road |
+| پایه‌های او سرک را مه زدیم. سرش سرخ، هر دو طرف. یک پایه پیش رویت بود، برو. نبود، ایستاد شو تا ببینی. | I put up the poles on that road. Red on top, both sides. One pole in front of you: drive. No pole: stop, and wait until you see one. | White Road |
+| اگر زیاد منتظر شوم؟ | And if I wait too long? | White Road |
+| باز ماشین یخ می‌زنه و مه باید بیایم. مه پیر استم. مرا نیار. | Then the engine freezes, and I have to come. I am old. Do not make me come. | White Road |
+| گفت پایه نبود، ایستاد شو. نگفت باز چی. | He said: no pole, stop. He did not say what comes after stop. | White Road |
+| اول بخاری رفت، باز بطری، باز فکاهی‌هایم. | The heater went first, then the battery, then my jokes. | White Road |
+| فکاهی‌ها پیش از بخاری رفته بود. | The jokes went before the heater. | White Road |
+| یکی شد! مه هم کنده می‌تانم، مگر کسی باید چراغ را بگیره. | One! I could dig too, but somebody must hold the lamp. | White Road |
+| او طرف کی کنده میره؟ | Who is digging over there? | White Road |
+| بانش. خوب می‌کنه. | Leave him. He does it well. | White Road |
+| چهار تایر. حالی می‌تانه بره، اگر یادش نرفته باشه. | Four wheels. Now it can roll, if it still remembers how. | White Road |
+| یک، دو، سه، سر چهار تیله می‌کنیم. حساب کدن را یاد دارم. | One, two, three, and on four we push. I count, that I can do. | White Road |
+| خوبش همو بود. | That was the good one. | White Road |
+| یک دانه دگه داریم. باز یک دستمال داریم. | We have one more. After that we have a scarf. | White Road |
+| سر سرک است! سرک را حس می‌کنم، مثل همیشه سخت! | It stands on the road! I can feel the road, it is as hard as ever! | White Road |
+| همه بالا شوین. بینی‌ها را حساب کنین. | Everybody in. Count the noses. | White Road |
+| دوازده. | Twelve. | White Road |
+| یازده بودیم. | We were eleven. | White Road |
+| همو که ریسمان داره حالی از ما است. | The one with the rope belongs to us now. | White Road |
+| یازده نفر رفت، دوازده نفر آمد. خوب است، مه برای سیزده نفر پخته بودم. | Eleven went out and twelve came in. Good. I cooked for thirteen. | White Road |
+| هیچ‌کس مرا پرسان نکد که در بکسم چی است. | Nobody asked me what was in my bag. | White Road |
+| ما دیدیم که خنک خورده بودی. | We could see that you were cold. | White Road |
+| چای چند است؟ | What does the tea cost? | White Road |
+| برای کسی که بیل می‌زنه؟ بنوش، سرد می‌شه. | For somebody who digs? Drink. It gets cold. | White Road |
+| جان محسن! پیدایش کدی؟ | Jan Mohsen! Did you find it? | White Road |
+| ها استاد. همرای ما چای می‌نوشه. | Yes, Ustad. It is drinking tea with us. | White Road |
+| تمام شب تق‌تق کدیم. تو اولین کسی استی که جواب دادی. | We knocked all night. You are the first one who knocks back. | White Road |
+| گفتند تو هیچ‌وقت از گپ نمی‌مانی. | They told me you never stop talking. | White Road |
+| ساعت دو دهنم یخ زد. | At two o'clock my mouth froze. | White Road |
+| بهترین ساعت سفر همو بود. | That was the best hour of the journey. | White Road |
+| کسی افگار شده؟ | Is anybody hurt? | White Road |
+| یازده نفر، یازده بینی. هر ساعت حساب می‌کنیم که کس خو نره. | Eleven people, eleven noses. We count them every hour, so that nobody falls asleep. | White Road |
+| بالاپوشش را به بچه داد. از او وقت یک گپ هم نزده. | He gave his coat to the boy. Since then he has not said a word. | White Road |
+| چای. احتیاط، گرم است. | Tea. Careful, it is hot. | White Road |
+| و موتر؟ | And the bus? | White Road |
+| موتر چای نداره. بیل دوم کجاست؟ | The bus gets no tea. Where is the second shovel? | White Road |
+| احتیاط با آتش! پیپم نو است. | Careful with the fire! I have a new hose. | The Light of Shahmama |
+| برک چطور؟ | And the brakes? | The Light of Shahmama |
+| برک هم نو. حالی همه چیز نو است، بی از خودم. | Also new. Now everything is new except me. | The Light of Shahmama |
+| گل شد؟ هارن بهتر کار داری. | Blown out? You need a better horn. | The Light of Shahmama |
+| روشنا خواست بیایه. دگه از تاریکی نمی‌ترسه. | Roshana wanted to come. She is not afraid of the dark any more. | The Light of Shahmama |
+| و تو؟ | And you? | The Light of Shahmama |
+| مه از او محکم می‌گیرم. | I hold on to her. | The Light of Shahmama |
+| روشنا میگه: آهسته. | Roshana says: slower. | The Light of Shahmama |
+| برای همی راه شصت افغانی می‌گیرم. | For this distance I take sixty afghani. | The Light of Shahmama |
+| مه پیاده استم. | I am on foot. | The Light of Shahmama |
+| می‌بینم. شعله نیم کرایه می‌ته. | I see it. The flame would pay half. | The Light of Shahmama |
+| مادرم در ای باد کالا خشک می‌کنه. تو شعله می‌بری. | My mother dries shirts in this wind. You carry a flame. | The Light of Shahmama |
+| دقیق در نیم راه استی. چهارصد و هشتاد و پنج متر از او، چهارصد و هشتاد و پنج تا او. | You stand exactly in the middle. Four hundred and eighty-five metres from him, four hundred and eighty-five to her. | The Light of Shahmama |
+| با پای اندازه گرفتی؟ | Did you measure it with your foot? | The Light of Shahmama |
+| با پای خوبش. | With the good one. | The Light of Shahmama |
+| شعله دقیق بعد از همی قدم‌ها گل شد. نوشته کدم. | The flame went out after exactly this many steps. I wrote it down. | The Light of Shahmama |
+| در موتر یازده نفر بودیم و یک چراغ. | In the bus we were eleven people and one lamp. | The Light of Shahmama |
+| امشب یازده چراغ آوردیم، گوگرد پیش هیچ‌کس نبود. | Tonight we brought eleven lamps, and nobody had a match. | The Light of Shahmama |
+| آهسته. ما از ای زیادتر انتظار کشیدیم. | Take your time. We have waited longer than this. | The Light of Shahmama |
+| مه چراغ نیاوردیم. | I did not bring a lamp. | The Light of Shahmama |
+| مه دو تا دارم. | I have two. | The Light of Shahmama |
+| راست بگیرش. | Hold it straight. | The Light of Shahmama |
+| از مه هنوز می‌سوزه. از همی بگیر. | Mine still burns. Take from it. | The Light of Shahmama |
+| منتظرت است. میگه منتظر نیستم. | She is waiting for you. She says she is not waiting. | The Light of Shahmama |
+| کی؟ | Who? | The Light of Shahmama |
+| هر دویش. | Both of them. | The Light of Shahmama |
+| ایقه نزدیک! بیا، یک بار دگه. | So near! Come, once more. | The Light of Shahmama |
+| روشنایی شهمامه | The Light of Shahmama | The Light of Shahmama, mission title |
+| برق نیست! تمام دره، از شام. دکمهٔ پروژکتور را چهل دفعه زدم. | No power! The whole valley, since sunset. I pressed the button of the projector forty times. | The Light of Shahmama |
+| بگذارش. درازترین شب سال است و او چراغ‌های خود را داره. | Leave it. It is the longest night of the year, and he has his lamps. | The Light of Shahmama |
+| و او؟ | And she? | The Light of Shahmama |
+| او هیچ نداره. یک کیلومتر، پیاده، پهلوی کوه. بی‌بی گل پیش از ما آنجاست. با دست دوم. | She has none. One kilometre, on foot, along the cliff. Bibi Gul is already there. With the second hand. | The Light of Shahmama |
+| شعله در دست؟ در ای باد؟ | A flame in my hand? In this wind? | The Light of Shahmama |
+| پشتت را به باد کو و دستت را پیش شعله بگیر. مادرکلانم هر زمستان همیطور تا طویله می‌رفت. | Turn your back to it and hold your hand in front of the flame. My grandmother went to the stable like that every winter. | The Light of Shahmama |
+| یک چراغ دگه هم بگیر. همیشه یکی از یادش می‌ره. | And take a second lamp. Somebody always forgets his. | The Light of Shahmama |
+| پس بیا. او زیاد داره. | Come back. He has more of it. | The Light of Shahmama |
+| نزدیک بیار. می‌خواهم ببینم ای دست از کیست. | Bring it nearer. I want to see whose hand this is. | The Light of Shahmama |
+| هشت ساله بودم. بالا بردمش که کس فروخته نتانه. | I was eight. I carried it up, so that nobody could sell it. | The Light of Shahmama |
+| و هیچ‌کس را نگفتی؟ | And you never told anybody? | The Light of Shahmama |
+| هیچ‌کس مرا پرسان نکد. همه پرسان کدند چند است. | Nobody asked me. They asked how much. | The Light of Shahmama |
+| او چراغ را به دست شهمامه می‌ته. | He gives her the lamp. | The Light of Shahmama |
+| یا شهمامه به دست او! | Or she gives it to him! | The Light of Shahmama |
+| گل. | Gul. | The Light of Shahmama |
+| قربان. پیر شدی. | Qurban. You got old. | The Light of Shahmama |
+| مرا سنگ زده بود. ای یکی سنگ نداره. | I was hit by a stone. This one has none. | The Light of Shahmama |
+| بته. | Give it here. | The Light of Shahmama |
+| حالی برابر شدیم. | Now we are even. | The Light of Shahmama |
+| خاله، چراغ را کجا بانم؟ | Khala, where should I put the lamp? | The Light of Shahmama |
+| پیش پایش. یکی هم برای او، و یکی برای کسی که ناوقت میایه. | At her feet. And one for him, and one for whoever comes late. | The Light of Shahmama |
+| مردم میگن معنای نامش ای است: روشنایی از کائنات می‌تابد. | People say his name means: the light shines through the universe. | The Light of Shahmama |
+| امشب تا دکان مه می‌رسه. بس است. | Tonight it goes as far as my shop. That is enough. | The Light of Shahmama |
