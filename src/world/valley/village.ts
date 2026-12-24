@@ -20,7 +20,7 @@ export class Village {
   private W = new Worker(new URL('./village.worker.ts', import.meta.url), { type: 'module' }); private root = new THREE.Group(); private tiles = new Map<number, Tile>(); private floors = new Map<number, { t: Tile; f: Floor }[]>();
   private mask = new Uint8Array(ROW * ROW); private maskTex = new THREE.DataTexture(this.mask, ROW, ROW, THREE.RedFormat); private mats: THREE.MeshStandardMaterial[] = []; private deps: THREE.MeshDepthMaterial[] = []; private wireMat = wireMaterial(); private lightMat: THREE.PointsMaterial | null = null;
   private pending = new Map<number, Slot>(); private inbox: { s: Slot; d: CellOut }[] = []; private solids: Tile[] = []; private want: Slot[] = []; private busy = 0; private n = 0; private broken = false;
-  private acc = 1; private lack = 0; /** where the camera is going, metres per second */ private vx = 0; private vz = 0; private ox = 1e9; private oz = 0;
+  private acc = 1; private lack = 0; /** where the camera is going, metres per second */ private vx = 0; private vz = 0; private ox = 1e9; private oz = 0; private fast = false; /** metres of the camera above the houses */ private hy = 0;
   constructor(private g: Game, j: ValleyJson) {
     const c = new MessageChannel(), w = g.world, M = this.maskTex; this.port = c.port1; M.minFilter = M.magFilter = THREE.NearestFilter; M.needsUpdate = true; this.root.name = 'villages'; g.scene.add(this.root); g.engine.adoptMaterial(this.wireMat);
     const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2 }; this.W.postMessage(hello, [c.port2]);
@@ -78,15 +78,17 @@ export class Village {
   private dist(s: Slot, x: number, z: number) { const n = SPAN[s.lod] * CS, a = Math.max(0, s.x0 - x, x - s.x0 - n), b = Math.max(0, s.z0 - z, z - s.z0 - n); return Math.sqrt(a * a + b * b); }
   /** Nearest that the camera comes to it within t seconds. */
   private ahead(s: Slot, x: number, z: number, t: number) { let d = 1e9; for (let i = 0; i <= 4; i++) d = Math.min(d, this.dist(s, x + (this.vx * t * i) / 4, z + (this.vz * t * i) / 4)); return d; }
+  /** Is this detail close enough to be shown? Full detail comes ahead of time and waits unseen. */
+  private due(s: Slot, x: number, z: number) { const [NEAR, MID] = REACH[this.g.engine.level]; return s.lod > 1 || (s.lod ? this.dist(s, x, z) < MID + 40 : Math.hypot(this.fast ? this.ahead(s, x, z, 1) : this.dist(s, x, z), this.hy) < NEAR + 4); }
   /** What should be here, by where the camera is and goes. Same distances as in the town. */
   private choose(dt: number) {
     const c = this.g.camera.position, x = c.x, z = c.z, [NEAR, MID] = REACH[this.g.engine.level], W = this.want; { const ux = (x - this.ox) / dt, uz = (z - this.oz) / dt, k = Math.hypot(ux, uz) > 45 ? 0 : 1; /* a jump is not a drive */ this.vx += (ux * k - this.vx) * 0.4; this.vz += (uz * k - this.vz) * 0.4; this.ox = x; this.oz = z; }
-    const fast = this.vx * this.vx + this.vz * this.vz > 16, hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40); let ch = false, lack = 0; W.length = 0;
+    const fast = (this.fast = this.vx * this.vx + this.vz * this.vz > 16), hy = (this.hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40)); let ch = false, lack = 0; W.length = 0;
     for (const t of this.tiles.values()) {
       const x0 = edgeOf(t.i), z0 = edgeOf(t.k), far = Math.hypot(Math.max(0, x0 - x, x - x0 - TILE), Math.max(0, z0 - z, z - z0 - TILE)); if (!t.L) { if (far < MID) lack++; continue; } for (const s of t.slots[2]) if (s.state !== 2) { lack++; if (!s.state) { s.p = 0; W.push(s); } }
       if (far > DROP1) { if (t.live) { t.live = false; for (let l = 0; l < 2; l++) for (const s of t.slots[l]) if (s.state === 2) { this.drop(s); ch = true; } else if (s.state) t.live = true; } continue; }
-      for (const s of t.slots[0]) { if (!s.state) { const d = this.dist(s, x, z); if (d > 400) continue; if (Math.hypot(fast ? this.ahead(s, x, z, 5) : d, hy) < NEAR) { s.p = d * 0.1; /* before any far cell */ W.push(s); if (d < NEAR) lack++; } } else if (s.state === 2) { const d = Math.hypot(this.dist(s, x, z), hy); if (d > DROP0) { this.drop(s); ch = true; } else { const v = (fast ? Math.hypot(this.ahead(s, x, z, 1), hy) : d) < NEAR + 4; if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
-      for (const s of t.slots[1]) { const d = this.dist(s, x, z); if (!s.state) { if (d < MID) { s.p = d * 0.4 + 15; W.push(s); lack++; } } else if (s.state === 2) { if (d > DROP1) { this.drop(s); ch = true; } else { const v = d < MID + 40; if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
+      for (const s of t.slots[0]) { if (!s.state) { const d = this.dist(s, x, z); if (d > 400) continue; if (Math.hypot(fast ? this.ahead(s, x, z, 5) : d, hy) < NEAR) { s.p = d * 0.1; /* before any far cell */ W.push(s); if (d < NEAR) lack++; } } else if (s.state === 2) { const d = Math.hypot(this.dist(s, x, z), hy); if (d > DROP0 && !(fast && Math.hypot(this.ahead(s, x, z, 5), hy) < NEAR + 16)) { this.drop(s); ch = true; } else { const v = this.due(s, x, z); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
+      for (const s of t.slots[1]) { const d = this.dist(s, x, z); if (!s.state) { if (d < MID) { s.p = d * 0.4 + 15; W.push(s); lack++; } } else if (s.state === 2) { if (d > DROP1) { this.drop(s); ch = true; } else { const v = this.due(s, x, z); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
     }
     this.lack = lack; if (ch) this.refresh(); if (W.length > 1) W.sort(first); for (const s of W) { if (this.busy >= 3) break; this.request(s); } W.length = 0;
   }
@@ -94,7 +96,7 @@ export class Village {
   private show(s: Slot, d: CellOut) {
     if (d.gone) { s.state = 0; return; } const c = d.g; s.state = 2; s.parked = d.parked; if (c) {
       const q = toGeometry(c, s.lod > 0), m = new THREE.Mesh(q, this.mats[s.lod]), V = this.g.engine.view, cam = this.g.camera.position, M = this.mask, over = s.lod ? 2.5 - s.lod : 9; m.name = `village${s.lod}`; m.castShadow = s.lod < 2; m.receiveShadow = true; m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k)); m.matrixAutoUpdate = false; m.updateMatrix();
-      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
+      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
     if (s.lod < 2) this.refresh();
   }
   private drop(s: Slot) { if (s.mesh) { this.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; } s.parked = []; s.state = 0; }
