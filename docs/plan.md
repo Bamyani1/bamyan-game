@@ -45,7 +45,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `tree_belts.py`, `trees3.py` (capped at 31,000 trees), `trees.ts`. Needs cheap far clumps or shrubs, not just more trees (estimate).
 
 ### 3. Fields are round blobs with no banks or paths
-- **Done:** about 5,200 plots, strips and oblongs side by side with thin shared banks and footpaths (`tools/geo/plots4.py`). The cuts between plots are made up, the crops follow the satellite picture.
+- **Done:** about 5,200 plots, strips and oblongs side by side with thin shared banks and footpaths (`tools/geo/plots4.py`). The cuts between plots are made up, the crops follow the satellite picture. The trees along them were checked against the open canopy map: 97.5 % of the real tall trees already have one in the game within 6 m, so none were added.
 - **Where:** all fields; top-down views.
 - **Game:** soft-edged rounded cells with wide grey-green borders, slate-blue plots, and pale ovals that look painted on.
 - **Real:** small straight-sided plots and strips with thin crisp earth or stone banks, visible rows, and paths or channels along the edges. No blue crop.
@@ -169,7 +169,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M-L. `cover3.py`, `terrain.ts`, `nature.ts`.
 
 ### 19. Beyond 50 m the fields turn into flat pastel paint
-- **Done:** field colours from afar match the plants close by.
+- **Done:** field colours from afar match the plants close by. Crops are uneven: strips of irrigation, thin yellow corners, pressed patches. Potato and vegetable fields stay green past the last single plant. Bare soil has clods and hollows, and most ploughed plots are dark in autumn.
 - **Where:** every open view; `13_fields_potato`.
 - **Game:** crop plants are drawn only close by (46 m at high). Past that the ground is smooth pale green or cream.
 - **Real:** strong contrast far away: deep green leaf cover, gold stubble, rows of cut straw, dark bank lines.
