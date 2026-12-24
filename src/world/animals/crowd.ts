@@ -14,7 +14,7 @@ class Herdset {
   list: Beast[] = []; near: Set1; far: Set1; low: Set1; fur: Set1 | null; shade: Set1;
   constructor(public m: Model, scene: THREE.Object3D) {
     const mk = (g: THREE.BufferGeometry, part: 'near' | 'far' | 'fur' | 'shade', cap: number): Set1 => { const q = new THREE.BufferGeometry(); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const a = INST.map((n) => { const f = new Float32Array(cap * 4), b = new THREE.InstancedBufferAttribute(f, 4); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(n, b); return f; }); const mesh = new THREE.InstancedMesh(q, part === 'shade' ? SHADE : material(m, part, true), cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.name = `beasts_${m.kind}_${part}`; mesh.castShadow = part === 'shade'; mesh.receiveShadow = part !== 'shade'; if (part === 'shade') mesh.customDepthMaterial = material(m, 'depth', true); mesh.visible = false; scene.add(mesh); return { mesh, a, n: 0 }; };
-    this.near = mk(m.near, 'near', 8); this.far = mk(m.far, 'far', 48); this.low = mk(m.low, 'far', CAP); this.fur = m.fur ? mk(m.fur, 'fur', 4) : null; this.shade = mk(m.low, 'shade', CAP);
+    this.near = mk(m.near, 'near', 8); this.far = mk(m.far, 'far', 48); this.low = mk(m.low, 'far', CAP); this.fur = m.fur ? mk(m.fur, 'fur', 4) : null; this.shade = mk(m.shade, 'shade', CAP);
   }
 }
 const _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _f = new THREE.Frustum(), _b = new THREE.Sphere();
