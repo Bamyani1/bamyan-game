@@ -3,7 +3,7 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { CameraRig, CameraShot, Game } from '../core/types';
 
 /** What the camera follows this frame. */
-export interface Subject { pos: THREE.Vector3; yaw: number; speed: number; crouch: number; aim: number; vehicle: boolean; bike: boolean; /** height of the roof and length of the vehicle */ top: number; len: number; head: THREE.Vector3; eyeYaw: number }
+export interface Subject { pos: THREE.Vector3; yaw: number; speed: number; crouch: number; aim: number; vehicle: boolean; bike: boolean; /** height of the roof and length of the vehicle */ top: number; len: number; head: THREE.Vector3; eyeYaw: number; /** metres farther back than usual */ far?: number }
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** Moves a number to `to` in about `time` seconds: it starts and ends softly, where damp() would start with a jerk. `v` keeps its speed. */
 const ease = (x: number, v: { v: number }, to: number, time: number, dt: number) => { const o = 2 / time, q = o * dt, e = 1 / (1 + q + 0.48 * q * q + 0.235 * q * q * q), c = x - to, m = (v.v + o * c) * dt; v.v = (v.v - o * m) * e; return to + (c + m) * e; };
@@ -78,7 +78,7 @@ export class Camera implements CameraRig {
     if (s.vehicle || s.aim > 0.3) { this.turnTo = this.liftTo = 0; this.hand = 1; } else if (--this.probe <= 0) { this.probe = pinch ? 2 : 6; const L = _b.length() * 1.6; this.soon.copy(this.pivot); if (L > 0.05) { _a.copy(_b).normalize(); this.soon.addScaledVector(_a, this.sweep(this.pivot, _a, L)); } this.avoid(yaw); }
     if (this.snap) { this.turn = this.turnTo; this.lift = this.liftTo; this.vd.v = this.vt.v = this.vl.v = 0; } else { const time = pinch ? 0.12 : 0.32; this.turn = ease(this.turn, this.vt, this.turnTo, time, dt); this.lift = ease(this.lift, this.vl, this.liftTo, time, dt); } const vy = yaw + this.turn, vp = Math.max(-1.2, this.sp - this.lift);
     _f.set(Math.sin(vy) * Math.cos(vp), Math.sin(vp), Math.cos(vy) * Math.cos(vp));
-    const base = s.vehicle ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) + Math.min(1.6, v * 0.055) + this.lag : (near ? 2.05 - 0.4 * this.inside : 3.5 - 1.55 * this.inside) + Math.min(0.45, v * 0.07) * (1 - this.inside) + s.aim * 0.55;
+    const base = s.vehicle ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) + Math.min(1.6, v * 0.055) + this.lag : (near ? 2.05 - 0.4 * this.inside : 3.5 - 1.55 * this.inside) + Math.min(0.45, v * 0.07) * (1 - this.inside) + s.aim * 0.55 + (s.far ?? 0);
     let want = base * (this.sp > 0.1 ? 1 - Math.min(0.45, (this.sp - 0.1) * 0.7) : 1); want = this.want = want + (this.want0 - want) * over; this.side = ease(this.side, this.vs, s.vehicle ? 0 : (near ? 0.52 : 0.42 + s.aim * 0.12) * this.hand + this.beside, 0.35, dt);
     /* also free behind the place it wants, while it is still further away: then it can glide in instead of jumping */ const far = Math.max(want, this.snap ? 0 : Math.min(this.dist, 14)), free = this.boom(vy, vp, (this.side * far) / want, far), car = this.car && free < far - 0.05, K = Math.hypot(this.side, want) / want; _r.copy(_l);
     // feelers beside the boom ease the camera in before the wall arrives
