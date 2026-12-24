@@ -30,7 +30,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-heat i{width:1.05rem;height:1.05rem;transform:rotate(45deg);background:rgba(26,20,17,.55);border:.12rem solid ${C.plaster};margin:0 .15rem}
 .b-heat i.on{background:${C.madder}}
 /* money that came in or went out */
-.b-cash{position:absolute;left:calc(100% + .9rem);bottom:2.3rem;white-space:nowrap;text-shadow:var(--sh);transition:opacity .45s}.b-cash b{font:500 1.3rem Kufi;word-spacing:.14em;font-variant-numeric:tabular-nums}.b-cash span{margin-left:.7rem;font-weight:800;font-size:1.2rem;color:#ffd98a}.b-cash span.less{color:#ffb39e}.b-cash.in{animation:b-in .3s cubic-bezier(.2,.8,.2,1)}.b-cash.out{opacity:0}
+.b-cash{position:absolute;left:calc(100% + .9rem);bottom:2.3rem;white-space:nowrap;text-shadow:var(--sh);transition:opacity .45s}.b-cash b{font:500 1.3rem Kufi;word-spacing:.14em;font-variant-numeric:tabular-nums}.b-cash span{margin-left:.7rem;font-weight:800;font-size:1.2rem;color:#ffd98a}.b-cash span.less{color:#ffb39e}.b-cash.in{animation:b-in .3s cubic-bezier(.2,.8,.2,1)}.b-cash.out{opacity:0}#ui:has(.b-sub:not([hidden])) .b-cash{bottom:7.2rem}
 @keyframes b-in{from{opacity:0;transform:translateY(.9rem)}}@keyframes b-side-in{from{opacity:0;transform:translateX(-1.4rem)}}@keyframes b-drop{from{transform:translateY(-3.2rem);opacity:0}}@keyframes b-show{from{opacity:0}}
 /* objective */
 .b-obj{position:absolute;left:2rem;top:1.8rem;max-width:25rem;padding-left:1.15rem;text-shadow:var(--sh)}.b-obj::before{content:'';position:absolute;inset:-2rem -4rem -1.4rem -3rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.4),rgba(18,12,6,.22) 55%,rgba(18,12,6,0))}
