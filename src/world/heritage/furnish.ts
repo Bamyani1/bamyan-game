@@ -5,7 +5,7 @@ import type { Cave } from './caves';
 import { walkCell } from './cells';
 import { type Field, type Frame, type Path } from './lib';
 import type { Props } from './props';
-import { DIGY, wins } from './route';
+import { DIGY, HW, pieces, wins } from './route';
 type V = [number, number, number]; type Rnd = () => number;
 /** Right-handed matrix of a niche frame: x east, y up, z out of the rock. */
 export const basis = (f: { tx: number; tz: number; nx: number; nz: number }, x: number, y: number, z: number) => new THREE.Matrix4().makeBasis(new THREE.Vector3(f.tx, 0, f.tz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.nx, 0, f.nz)).setPosition(x, y, z);
@@ -27,6 +27,12 @@ export function lantern(P: Props, x: number, y: number, z: number, hang: boolean
   if (hang) P.rod([0, 0.16, 0], [0, 0.45, 0], 0.006, 'metal', 0x333333, 4, m);
 }
 export function windowBars(P: Props, m: THREE.Matrix4) { for (const q of wins) if (q.out) for (const h of [0.35, 0.75]) P.rod([q.x - q.w * 0.62, q.y + h, -(q.z + q.dz * 0.5)], [q.x + q.w * 0.62, q.y + h, -(q.z + q.dz * 0.5)], 0.018, 'metal', 0x5a5550, 5, m); }
+/** Pipe handrail up every flight, on the side without windows, as the visitors' stairs have today. */
+export function handrails(P: Props, m: THREE.Matrix4) {
+  for (const p of pieces) { if (p.y0 === p.y1) continue; const al = p.x0 !== p.x1, o = (HW - 0.1) * (al ? Math.sign(8.6 - p.z0) || 1 : p.x0 > 0 ? Math.sign(23 - p.x0) : 1), n = Math.max(2, Math.round(Math.hypot(p.x1 - p.x0, p.z1 - p.z0) / 1.9));
+    const at = (t: number, h: number): V => [p.x0 + (p.x1 - p.x0) * t + (al ? 0 : o), p.y0 + (p.y1 - p.y0) * t + h, -(p.z0 + (p.z1 - p.z0) * t + (al ? o : 0))];
+    for (const h of [0.5, 0.95]) P.rod(at(0, h), at(1, h), h > 0.6 ? 0.024 : 0.017, 'metal', 0x7c8184, 7, m); for (let i = 0; i <= n; i++) P.rod(at(i / n, -0.05), at(i / n, 0.95), 0.02, 'metal', 0x7c8184, 6, m); }
+}
 /** The fresh dig in the side cave. Three things worth a photograph sit at evidence_1..3. */
 export function dig(P: Props, b: THREE.Matrix4, R: Rnd) {
   const X = (x: number, z: number, h = 0): V => [x, DIGY + h, -z], earth = 0x9a6f45, wood = 0x94713f, on = (x: number, z: number, h: number, r: V) => b.clone().multiply(P.mat(X(x, z, h), r));
