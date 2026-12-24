@@ -43,8 +43,8 @@ class Missions implements MissionsApi {
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
   private built(r: Run) { const town = this.g.scene.getObjectByName('town'); let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; return calm > 0.5 || all > 3; }); }
-  /** While the screen is black: no traffic against the player or his car. */
-  private sweep() { const g = this.g, p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
+  /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
+  private sweep() { const g = this.g; this.free.life.wheels.hide(); const p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
   private async passed(r: Run) {
     const g = this.g, m = r.mission, me = this.token; const pay = (r.data.pay ?? m.pay ?? 0) as number; r.stop(); const first = !this.saveData.done.includes(m.id); if (first) this.saveData.done.push(m.id); const next = STORY.find((q) => q.id === m.next); if (next && !this.saveData.done.includes(next.id)) this.saveData.at = { id: next.id, step: next.steps[0].id }; else delete this.saveData.at; this.saveData.money += pay; this.save(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); const last = m.id === STORY[STORY.length - 1].id;
     if (m.next) { r.still(); if (me === this.token) this.start(m.next); return; } /* the story runs on: no title, no gap */

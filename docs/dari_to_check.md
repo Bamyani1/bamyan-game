@@ -439,3 +439,5 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - لباس‌فروشی : "clothes shop" : name of the shop in the journal
 - واسکت : "waistcoat"; بالاپوش : "coat"; چپن : "chapan"; پکول : "pakol"; دستمال : "scarf" : list of clothes
 - بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
+- موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
+- ورکشاپ موتر : "car workshop" : journal

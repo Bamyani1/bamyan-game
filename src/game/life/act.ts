@@ -29,7 +29,7 @@ export abstract class Act {
   stale(_p: V3) { return false; }
   /** Runs now and then, also when the place is not built. */ onClock(_t: number) {}
   /** Small steps and turns during the work, from the spot: x left, z forward. */ at: { x: number; z: number; yaw: number } | null = null;
-  /** Seen from this far; small places need not be drawn across the town. */ sight = 60; private cast: THREE.Mesh[] | null = null; private lit = true;
+  /** Seen from this far; small places need not be drawn across the town. */ sight = 60; /** Built when the player is nearer than this. */ within = 105; private cast: THREE.Mesh[] | null = null; private lit = true;
   /** Hides the place far off, and lets only its larger parts throw a shadow, and only near by. */
   detail(d: number) {
     const r = this.root; if (!r) return; r.visible = d < this.sight || this.on; const near = d < 20 || this.on; if (!this.cast) { if (!this.ready) return; const b = new THREE.Box3(), s = new THREE.Vector3(); this.cast = []; r.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.castShadow) return; m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld).getSize(s); if (!(m as unknown as THREE.InstancedMesh).isInstancedMesh && Math.max(s.x, s.y, s.z) < 0.3) m.castShadow = false; else this.cast!.push(m); }); this.lit = true; }
