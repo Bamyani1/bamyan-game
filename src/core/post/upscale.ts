@@ -4,8 +4,9 @@ import { Pass } from 'postprocessing';
  *  After AMD FidelityFX Super Resolution 1.0 (MIT licence, see docs/credits): EASU for the size, RCAS for the sharpness.
  *  The world can be drawn with fewer pixels, and with a changing number of them, while the canvas always keeps its size: resizing a canvas halts the game for up to 60 ms when the graphics chip is busy. */
 const VERT = 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }', HEAD = /* glsl */ `uniform sampler2D inputBuffer; uniform vec2 from, to; uniform float sharp;
-vec3 at(ivec2 p) { return sqrt(clamp(texelFetch(inputBuffer, clamp(p, ivec2(0), ivec2(from) - 1), 0).rgb, 0., 1.)); }`;
-const EASU = /* glsl */ `${HEAD}
+#define spot(p) texelFetch(inputBuffer, clamp(p, ivec2(0), ivec2(from) - 1), 0).rgb
+`;
+const EASU = /* glsl */ `${HEAD}#define at(p) spot(p)
 void edge(inout vec2 dir, inout float len, float w, float a, float b, float c, float d, float e) {
   float dc = d - c, cb = c - b, x = d - b, l = clamp(abs(x) / max(max(abs(dc), abs(cb)), 1e-5), 0., 1.); dir.x += x * w; len += l * l * w;
   float ec = e - c, ca = c - a, y = e - a, m = clamp(abs(y) / max(max(abs(ec), abs(ca)), 1e-5), 0., 1.); dir.y += y * w; len += m * m * w; }
@@ -13,18 +14,22 @@ void tap(inout vec4 s, vec2 o, vec2 dir, vec2 len, float lob, float clp, vec3 c)
 float lu(vec3 c) { return c.g + .5 * (c.r + c.b); }
 void main() {
   vec2 pp = gl_FragCoord.xy * from / to - .5, f0 = floor(pp); pp -= f0; ivec2 p = ivec2(f0);
-  vec3 b = at(p + ivec2(0, -1)), c = at(p + ivec2(1, -1)), e = at(p + ivec2(-1, 0)), f = at(p), g = at(p + ivec2(1, 0)), h = at(p + ivec2(2, 0)), i = at(p + ivec2(-1, 1)), j = at(p + ivec2(0, 1)), k = at(p + ivec2(1, 1)), l = at(p + ivec2(2, 1)), n = at(p + ivec2(0, 2)), o = at(p + ivec2(1, 2));
+  vec3 f = at(p), g = at(p + ivec2(1, 0)), j = at(p + ivec2(0, 1)), k = at(p + ivec2(1, 1)), lo = min(min(f, g), min(j, k)), hi = max(max(f, g), max(j, k)), way = hi - lo;
+  if (max(way.r, max(way.g, way.b)) < .02) { /* no edge here: the mean of the four is the same */ vec3 q = mix(mix(f, g, pp.x), mix(j, k, pp.x), pp.y); gl_FragColor = vec4(q * q, 1.);
+  } else {
+  vec3 b = at(p + ivec2(0, -1)), c = at(p + ivec2(1, -1)), e = at(p + ivec2(-1, 0)), h = at(p + ivec2(2, 0)), i = at(p + ivec2(-1, 1)), l = at(p + ivec2(2, 1)), n = at(p + ivec2(0, 2)), o = at(p + ivec2(1, 2));
   float bL = lu(b), cL = lu(c), eL = lu(e), fL = lu(f), gL = lu(g), hL = lu(h), iL = lu(i), jL = lu(j), kL = lu(k), lL = lu(l), nL = lu(n), oL = lu(o); vec2 dir = vec2(0.); float len = 0.;
   edge(dir, len, (1. - pp.x) * (1. - pp.y), bL, eL, fL, gL, jL); edge(dir, len, pp.x * (1. - pp.y), cL, fL, gL, hL, kL); edge(dir, len, (1. - pp.x) * pp.y, fL, iL, jL, kL, nL); edge(dir, len, pp.x * pp.y, gL, jL, kL, lL, oL);
   float r = dot(dir, dir); dir = r < 1. / 32768. ? vec2(1., 0.) : dir * inversesqrt(r); len = len * .5; len *= len; float st = 1. / max(abs(dir.x), abs(dir.y)); vec2 l2 = vec2(1. + (st - 1.) * len, 1. - .5 * len); float lob = .5 - .29 * len, clp = 1. / lob; vec4 s = vec4(0.);
   tap(s, vec2(0., -1.) - pp, dir, l2, lob, clp, b); tap(s, vec2(1., -1.) - pp, dir, l2, lob, clp, c); tap(s, vec2(-1., 1.) - pp, dir, l2, lob, clp, i); tap(s, vec2(0., 1.) - pp, dir, l2, lob, clp, j); tap(s, -pp, dir, l2, lob, clp, f); tap(s, vec2(-1., 0.) - pp, dir, l2, lob, clp, e);
   tap(s, vec2(1., 1.) - pp, dir, l2, lob, clp, k); tap(s, vec2(2., 1.) - pp, dir, l2, lob, clp, l); tap(s, vec2(2., 0.) - pp, dir, l2, lob, clp, h); tap(s, vec2(1., 0.) - pp, dir, l2, lob, clp, g); tap(s, vec2(1., 2.) - pp, dir, l2, lob, clp, o); tap(s, vec2(0., 2.) - pp, dir, l2, lob, clp, n);
-  vec3 q = clamp(s.rgb / s.a, min(min(f, g), min(j, k)), max(max(f, g), max(j, k))); gl_FragColor = vec4(q * q, 1.);
+  vec3 q = clamp(s.rgb / s.a, lo, hi); gl_FragColor = vec4(q * q, 1.); }
   #include <colorspace_fragment>
 }`;
-const RCAS = /* glsl */ `${HEAD}
+/** Hands on square roots, which is what the next step works with: it reads twelve of them. */
+const RCAS = /* glsl */ `${HEAD}#define at(p) sqrt(clamp(spot(p), 0., 1.))
 void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec3 b = at(p + ivec2(0, -1)), d = at(p + ivec2(-1, 0)), e = at(p), f = at(p + ivec2(1, 0)), h = at(p + ivec2(0, 1)), lo = min(min(b, d), min(f, h)), hi = max(max(b, d), max(f, h));
-  vec3 a = -lo / (4. * hi + 1e-4), z = (1. - hi) / (4. * lo - 4. - 1e-4), m = max(a, z); float k = max(-.1875, min(max(m.r, max(m.g, m.b)), 0.)) * sharp; vec3 q = (k * (b + d + f + h) + e) / (4. * k + 1.); gl_FragColor = vec4(q * q, 1.); }`;
+  vec3 a = -lo / (4. * hi + 1e-4), z = (1. - hi) / (4. * lo - 4. - 1e-4), m = max(a, z); float k = max(-.1875, min(max(m.r, max(m.g, m.b)), 0.)) * sharp; vec3 q = (k * (b + d + f + h) + e) / (4. * k + 1.); gl_FragColor = vec4(q, 1.); }`;
 export class Upscale extends Pass {
   private mid: THREE.WebGLRenderTarget; private easu: THREE.ShaderMaterial; private rcas: THREE.ShaderMaterial;
   constructor(sharp = 0.4) {
@@ -33,8 +38,8 @@ export class Upscale extends Pass {
   }
   get sharp() { return this.rcas.uniforms.sharp.value as number; } set sharp(v: number) { this.rcas.uniforms.sharp.value = v; }
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, out: THREE.WebGLRenderTarget) {
-    let src = input; if (this.sharp > 0) { this.rcas.uniforms.inputBuffer.value = input.texture; this.fullscreenMaterial = this.rcas; r.setRenderTarget(this.mid); r.render(this.scene, this.camera); src = this.mid; }
-    const u = this.easu.uniforms; u.inputBuffer.value = src.texture; this.fullscreenMaterial = this.easu; r.setRenderTarget(this.renderToScreen ? null : out); if (this.renderToScreen) r.getDrawingBufferSize(u.to.value as THREE.Vector2); else (u.to.value as THREE.Vector2).set(out.width, out.height); r.render(this.scene, this.camera);
+    this.rcas.uniforms.inputBuffer.value = input.texture; this.fullscreenMaterial = this.rcas; r.setRenderTarget(this.mid); r.render(this.scene, this.camera);
+    const u = this.easu.uniforms; u.inputBuffer.value = this.mid.texture; this.fullscreenMaterial = this.easu; r.setRenderTarget(this.renderToScreen ? null : out); if (this.renderToScreen) r.getDrawingBufferSize(u.to.value as THREE.Vector2); else (u.to.value as THREE.Vector2).set(out.width, out.height); r.render(this.scene, this.camera);
   }
   override setSize(w: number, h: number) { this.mid.setSize(w, h); (this.easu.uniforms.from.value as THREE.Vector2).set(w, h); (this.rcas.uniforms.from.value as THREE.Vector2).set(w, h); }
 }
