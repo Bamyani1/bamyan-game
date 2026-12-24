@@ -29,11 +29,11 @@ class Zoo {
   private stroke() { const h = this.pet; if (!h) return; const g = this.g, b = h.b; this.petT = 3.2; h.still = b.kind === 'dog' || b.kind === 'cat' ? 'sit' : 'alert'; h.st = 5; g.audio.play(b.kind === 'dog' || b.kind === 'cat' ? 'cloth' : 'snort', { pos: new THREE.Vector3(b.x, b.y + 1, b.z), vol: 0.7 }); void g.player.play('pick_up', { upper: true, speed: 0.8 }); }
   // ---- flocks: real roads out of the village in the morning, a slope to graze on, and home before sunset
   private plan() {
-    const g = this.g, w = g.world, R = rnd(4711), homes = w.buildings.filter((b) => b.k === 'mud'), out: Flock[] = []; const free = (x: number, z: number) => w.fieldAt(x, z) < 0.35 && w.wetAt(x, z) < 0.15 && w.slopeAt(x, z) < 0.5;
+    const g = this.g, w = g.world, R = rnd(4711), homes = w.buildings.filter((b) => b.k === 'mud'), out: Flock[] = []; const free = (x: number, z: number) => w.fieldAt(x, z) < 0.35 && w.wetAt(x, z) < 0.15 && w.slopeAt(x, z) < 0.5 && w.roadAt(x, z) < 0.15;
     for (let i = 0; i < 900 && out.length < 6; i++) {
       const b = homes[Math.floor(R() * homes.length)]; if (!b) break; const hx = b.p[0], hz = b.p[1]; if (Math.abs(hx) > 1750 || Math.abs(hz) > 1750 || w.urbanAt(hx, hz) > 0.75 || out.some((f) => Math.hypot(f.path[0].x - hx, f.path[0].z - hz) < 420)) continue; const q = w.nearestRoad(hx, hz, 30); if (!q) continue; const h0 = { x: q.road.p[q.k], z: q.road.p[q.k + 2] };
       for (let j = 0; j < 14; j++) { const a = R() * TAU, r = 130 + R() * 150, x = hx + Math.cos(a) * r, z = hz + Math.sin(a) * r, sl = w.slopeAt(x, z); if (sl < 0.05 || sl > 0.34 || w.urbanAt(x, z) > 0.12 || !w.isClear(x, z, 40)) continue; let ok = true; for (let k = 0; k < 14 && ok; k++) { const e = (k / 14) * TAU, d = k % 2 ? 11 : 6; ok = free(x + Math.cos(e) * d, z + Math.sin(e) * d) && !this.busy(x + Math.cos(e) * d, z + Math.sin(e) * d, 1.5); } if (!ok) continue;
-        const n = w.nearestRoad(x, z, 90); if (!n) continue; const e0 = { x: n.road.p[n.k], z: n.road.p[n.k + 2] }; const L = Math.hypot(e0.x - x, e0.z - z); for (let t = 0; t <= L && ok; t += 3) { const X = e0.x + ((x - e0.x) * t) / L, Z = e0.z + ((z - e0.z) * t) / L; ok = w.wetAt(X, Z) < 0.5 && w.fieldAt(X, Z) < 0.6 && !this.busy(X, Z, 1.2) && w.slopeAt(X, Z) < 0.6; } if (!ok) continue; out.push(new Flock(this, [h0, e0, { x, z }], out.length === 0 ? 60 : 16 + Math.floor(R() * 14), Math.floor(R() * 1e6))); break; }
+        const n = w.nearestRoad(x, z, 90); if (!n || n.dist < 13 + n.road.w / 2) continue; /* they graze beside the road, never on it */ const e0 = { x: n.road.p[n.k], z: n.road.p[n.k + 2] }; const L = Math.hypot(e0.x - x, e0.z - z); for (let t = 0; t <= L && ok; t += 3) { const X = e0.x + ((x - e0.x) * t) / L, Z = e0.z + ((z - e0.z) * t) / L; ok = w.wetAt(X, Z) < 0.5 && w.fieldAt(X, Z) < 0.6 && !this.busy(X, Z, 1.2) && w.slopeAt(X, Z) < 0.6; } if (!ok) continue; out.push(new Flock(this, [h0, e0, { x, z }], out.length === 0 ? 60 : 16 + Math.floor(R() * 14), Math.floor(R() * 1e6))); break; }
     } this.flocks = out;
   }
   /** Seconds after a start, a teleport or a time skip in which animals may simply be there. */
@@ -146,13 +146,14 @@ class Train {
   }
   /** The man on the donkey's back goes where the back goes and rocks with its steps; he holds the rope in front of him. */
   private mounted(dt: number) {
-    const m = this.man, b = this.list[0].b; if (!m?.position) return; if (!m.sat) { void m.play('ride', { loop: true }); m.sat = true; m.brain = () => { m.ts = 0; }; m.act = (r) => { r.local('Pelvis', _a); this.hip = _a.y; for (let i = 0; i < 2; i++) { const o = r.palms[i], x = i ? -1 : 1; o.p.set(_a.x + x * 0.055, _a.y + 0.13 + 0.03 * i, _a.z + 0.33 - 0.05 * i); o.f.set(-x * 0.45, -0.25, 0.85).normalize(); o.n.set(-x * 0.6, -0.75, 0).normalize(); o.dir = 1; o.grip = 0.85; o.w = 1; } r.bend = 0.12; }; }
+    const m = this.man, b = this.list[0].b; if (!m?.position) return; if (!m.sat) { void m.play('ride', { loop: true }); m.sat = true; m.brain = () => { m.ts = 0; }; m.act = (r) => { r.local('Pelvis', _a); this.hip = _a.y; for (let i = 0; i < 2; i++) { const o = r.palms[i], x = i ? -1 : 1; o.p.set(_a.x + x * 0.06, _a.y + 0.045 + 0.03 * i, _a.z + 0.31 - 0.05 * i); o.elbow = ELBOWS[i]; o.f.set(-x * 0.45, -0.25, 0.85).normalize(); o.n.set(-x * 0.6, -0.75, 0).normalize(); o.dir = 1; o.grip = 0.85; o.w = 1; } r.bend = 0.12; }; }
     const go = b.clip === 'walk' ? 1 : 0, back = -0.06 * b.scale, y = b.y + 1.13 * b.scale - this.hip + go * 0.014 * Math.sin(b.t * TAU * 2 + 0.6) + back * Math.sin(b.pitch); m.position.set(b.x + Math.sin(b.yaw) * back, y, b.z + Math.cos(b.yaw) * back); m.floor = y; m.yaw = b.yaw; m.root.position.copy(m.position); m.root.rotation.set(-b.pitch * 0.5, b.yaw, go * 0.03 * Math.sin(b.t * TAU)); void dt;
   }
   private hip = 0.72;
   late(dt: number) { for (const h of this.list) carry(h); if (this.ride) this.mounted(dt); }
   end() { for (const h of this.list) { this.z.c.drop(h.b); h.o?.removeFromParent(); } this.man?.remove(); }
 }
+/** Elbows of a rider: down beside the ribs. */ const ELBOWS = [new THREE.Vector3(0.35, -0.85, -0.4), new THREE.Vector3(-0.35, -0.85, -0.4)];
 /** The load rocks with the back it lies on. */
 function carry({ b, o }: Head) { if (!o) return; o.visible = b.seen || b.dist < 50; const y = 0.012 * Math.sin(b.t * TAU * 2 + 0.6) * (b.clip === 'walk' ? 1 : 0); _m.compose(_p.set(b.x, b.y + y, b.z), _q.setFromEuler(_e.set(-b.pitch, b.yaw, b.clip === 'walk' ? 0.035 * Math.sin(b.t * TAU) : 0, 'YXZ')), _s.setScalar(b.scale)); o.matrix.copy(_m); o.matrixWorldNeedsUpdate = true; }
 /** Two oxen under one yoke tread the grain out on a straw floor, round and round, the farmer behind. */
