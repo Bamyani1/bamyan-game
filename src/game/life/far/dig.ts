@@ -74,7 +74,7 @@ export class Dig extends Rows {
   }
   protected rowDone() {
     this.full[this.row] = true; for (let k = 0; k < PLANTS; k++) this.lay(this.row, k); this.made += this.pay; this.L.pay(this.pay, this.unit); this.rest(); if (this.full.includes(false)) { this.next(); return; }
-    this.L.done('dig', Math.round((100 * this.whole) / (ROWS * PLANTS * UNDER))); this.L.friend('The potato farmer', 1); this.g.ui.toast(this.info.title, `${this.made} afghani for ${this.whole} good potatoes. ${this.cut ? 'The cut ones are supper.' : 'Not one of them is cut.'}`); this.L.stop();
+    this.L.done('dig', Math.round((100 * this.whole) / (ROWS * PLANTS * UNDER))); this.L.friend('The potato farmer', 1); this.g.ui.toast(this.info.title, `${this.made} afghani for ${this.whole} good potatoes. ${this.cut ? 'The cut ones are worth nothing.' : 'Not one of them is cut.'}`); this.L.stop();
   }
   end() { this.gather = false; this.rest(); this.at = null; }
   hide() { if (this.full.includes(true)) this.closed = true; this.soil = this.tops = this.roots = null; this.tool = this.pail = null; this.sacks = []; super.hide(); }

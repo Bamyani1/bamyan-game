@@ -30,7 +30,7 @@ export abstract class Bagging extends Act {
 /** A trader who buys and sells by the bag. His prices follow the season, the place and the day. */
 export class Trade extends Bagging {
   info: Info; r = 2.8; room: [number, number] = [3, 1.2]; sight = 90; within = 130; private made = 0; private best: ReturnType<Life['market']['tip']> = null;
-  constructor(L: Life, private post: Post) { super(L); this.info = { id: post.id, title: post.title, dari: post.dari, icon: 'sack', note: `Potatoes, onions, flour, firewood and dried apricots by the bag, in ${post.place}. Buy where it is cheap, sell where it is dear.`, hours: [7, 18.5] }; }
+  constructor(L: Life, private post: Post) { super(L); this.info = { id: post.id, title: post.title, dari: post.dari, icon: 'sack', note: `Potatoes, onions, flour, firewood and dried apricots by the bag, in ${post.place}. Buy where it is cheap, sell where it is expensive.`, hours: [7, 18.5] }; }
   find(): Spot { return this.L.stand(this.post.id, ...this.post.at, true, 3); }
   label() { return 'Buy and sell by the bag'; }
   private get friend() { return this.L.friends[this.post.who] ?? 0; }
@@ -63,6 +63,6 @@ export class Trade extends Bagging {
     this.L.ui.panel({ title: this.info.title, note: `You have ${m} afghani. ${r ? this.loadText(r) : 'No vehicle of yours here'}. Prices: he asks / he pays.`, rows: FREIGHT.map((q) => { const n = r?.load?.[q.id]?.[0]; return { t: q.name + (n ? ` × ${n}` : ''), fa: this.g.settings.dari ? q.dari : undefined, r: `${this.mk.ask(this.post, q.id, this.friend)} / ${this.mk.bid(this.post, q.id, this.friend)}`, off: !n && this.mk.ask(this.post, q.id, this.friend) > m }; }), sel: this.sel, main: !r ? undefined : ['E', this.full(r) ? 'No room for more' : a > m ? 'Not enough money' : `Buy a bag for ${a}`], keys: [['W S', 'Choose'], ...this.other, ...(have ? ([['Q', `Sell a bag for ${b}, you paid ${Math.round(have[1] / have[0])}`]] as [string, string][]) : []), ['X', 'Leave']] });
   }
   end() {
-    super.end(); if (!this.sold) return; const o = (this.L.save.own ??= {}), n = this.made; this.L.done(this.info.id); this.L.friend(this.post.who, 1); this.g.ui.toast(n >= 0 ? `${n} afghani earned` : `${-n} afghani lost`, n >= 0 ? (n > (o.trip ?? 0) ? 'Your best trade so far.' : 'A day well spent.') : 'Next time, ask first what it is worth there.'); if (n > (o.trip ?? 0)) o.trip = n; this.sold = 0; this.L.store();
+    super.end(); if (!this.sold) return; const o = (this.L.save.own ??= {}), n = this.made; this.L.done(this.info.id); this.L.friend(this.post.who, 1); this.g.ui.toast(n >= 0 ? `${n} afghani earned` : `${-n} afghani lost`, n >= 0 ? (n > (o.trip ?? 0) ? 'Your best trade so far.' : 'You made a profit.') : 'Next time, sell where they pay more.'); if (n > (o.trip ?? 0)) o.trip = n; this.sold = 0; this.L.store();
   }
 }

@@ -31,7 +31,7 @@ abstract class Haul extends Act { sight = 90;
 }
 /** Unload the traders' sacks and crates in the yard. */
 export class Porter extends Haul {
-  info: Info = { id: 'porter', title: 'Porter in the yard', dari: 'حمال', icon: 'sack', note: 'Carry sacks and crates from the truck to the store. 15 afghani each.', hours: [6.5, 18] }; protected each = 15; protected words = { lift: 'Lift it', put: 'Stack it here', goal: 'the stack' }; protected boss = 'The yard clerk'; private truck: Vehicle | null = null;
+  info: Info = { id: 'porter', title: 'Porter in the yard', dari: 'جوالی', icon: 'sack', note: 'Carry sacks and crates from the truck to the store. 15 afghani each.', hours: [6.5, 18] }; protected each = 15; protected words = { lift: 'Lift it', put: 'Stack it here', goal: 'the stack' }; protected boss = 'The yard clerk'; private truck: Vehicle | null = null;
   find(): Spot { return this.L.stand('yard_load', 343, -178); }
   label() { return 'Carry loads, 15 afghani each'; }
   async build(root: THREE.Group) {
@@ -40,7 +40,7 @@ export class Porter extends Haul {
     for (let i = 0; i < 4; i++) await this.put(sack(), g(0.9 + (i % 2) * 0.55, -2.6 - (i >> 1) * 0.95), g(-2.95 + (i % 3) * 0.52, -1.6, 0.11 + (i === 3 ? 0.27 : 0)), y, 0.22); for (const [i, n] of ['crate_potatoes', 'crate_onions', 'crate_wood'].entries()) await this.put(await crate(n), g(2.2, -2.5 - i * 0.8), g(-1.75, -1.95 + i * 0.44, 0.1), y + Math.PI / 2, 0.2);
   }
   begin() { super.begin(); void this.g.ui.say('The yard clerk', ['Carry the load from the truck to the boards. Lift with your legs, not with your back.', 'بار را از لاری تا سر تخته‌ها ببر. با پای زور بزن، نی با کمر.'], undefined, 4); }
-  protected doneAll() { this.g.ui.toast('Porter in the yard', 'The truck is empty. The clerk writes your name in his book.'); this.L.stop(); }
+  protected doneAll() { this.g.ui.toast('Porter in the yard', 'The truck is empty. Good work.'); this.L.stop(); }
   can() { return super.can() && (!this.root || this.left > 0); }
   hide() { this.truck?.remove(); this.truck = null; super.hide(); }
 }
@@ -69,7 +69,7 @@ export class Minivan extends Haul {
   /** A knotted cloth bundle. */
   private bundle(c: number) { const g = new THREE.SphereGeometry(0.25, 20, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 5 + y * 9) + 0.12 * Math.max(0, y / 0.25) ** 5; p.setXYZ(i, x * k * 1.05, Math.max(-0.17, y * 0.82 * k) + 0.17, z * k * 1.25); } g.computeVertexNormals(); const m = std(c, 1), o = new THREE.Group(); mesh(g, m, 0, 0, 0, o); for (const s of [-1, 1]) { const e = mesh(new THREE.ConeGeometry(0.05, 0.16, 8), m, s * 0.07, 0.42, 0, o); e.rotation.z = -s * 0.9; } return o; }
   begin() { super.begin(); void this.g.ui.say('The Kabul driver', ['Put the bags on the roof, please. We leave for Kabul soon.', 'بکس‌ها را سر بام موتر بمان. زود طرف کابل می‌رویم.'], undefined, 4); }
-  protected doneAll() { this.g.ui.toast('The Kabul minivan', 'All aboard. Kabul by noon.'); this.L.stop(); this.leave = 0; }
+  protected doneAll() { this.g.ui.toast('The Kabul minivan', 'All the bags are on the roof. The minivan leaves for Kabul.'); this.L.stop(); this.leave = 0; }
   idle(dt: number) {
     const v = this.van; if (!v || this.leave < 0) return; const o = this.leave; this.leave += dt; for (const i of this.items) if (i.at === 'done' && i.o.parent !== v.root) v.root.attach(i.o); if (o === 0) { this.g.audio.play('van_open', { pos: v.position }); this.riders.forEach((r, i) => { r.brain = null as never; const q = this.w(-0.35 + i * 0.1, 0, 1.0); void r.walkTo(q.x, q.z, { stop: 0.5 }); }); }
     this.riders.forEach((r, i) => { if (!r.gone && this.leave > 3.6 + i * 0.9) { r.remove(); this.g.audio.play(i === 3 ? 'van_close' : 'cloth', { pos: v.position }); } }); if (o < 8 && this.leave >= 8) { for (const n of this.people) if (!n.gone) n.remove(); this.people = []; v.horn(); const to = V(1500, 0, -230); const out = this.way(v.position.x, v.position.z, v.yaw)?.pts ?? [], end = out[out.length - 1]; v.setAi({ mode: 'path', points: [[v.position.x, v.position.z], ...out, ...this.g.vehicles.route(end ? V(end[0], 0, end[1]) : v.position, to)], speed: 9 }); } if (this.leave > 60) { v.remove(); this.van = null; this.gone = true; this.leave = -1; }
