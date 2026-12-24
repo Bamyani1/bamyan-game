@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, NpcModel } from '../core/types';
 import type { Ambient, Soul } from './ambient';
 /** A house door people use: the sill, the way out (n), its size. */
-export interface Home { i: number; x: number; y: number; z: number; yaw: number; w: number; h: number; /** nobody could get there */ bad: number; /** used until this moment */ busy: number }
+export interface Home { i: number; x: number; y: number; z: number; yaw: number; w: number; h: number; /** nobody could get there */ bad: number; /** used until this moment */ busy: number; road: number }
 interface Way { o: THREE.Mesh; home: Home | null; k: number; to: number; s: Soul | null; t: number }
 const REACH = 95, R = Math.random;
 /** Front doors that people of the street come out of and go home to. */
@@ -15,14 +15,14 @@ export class Doors {
   kit() { return [this.ways[0].o.clone()].map((o) => { o.visible = true; return o; }); }
   clear() { for (const w of this.ways) { w.home = w.s = null; w.k = w.to = 0; w.o.visible = false; } }
   private get D() { return this.g.world as unknown as { doors?: Float32Array; doorSize?: Float32Array }; }
-  /** The nearest usable door between two distances of a point. */
-  near(x: number, z: number, lo: number, hi: number, open = true): Home | null { let b: Home | null = null, bd = hi; for (const q of this.list) { const d = Math.hypot(q.x - x, q.z - z); if (d < lo || d > bd || (open && (q.busy > this.g.time || q.bad > 1))) continue; bd = d; b = q; } return b; }
+  /** The nearest usable door between two distances of a point, if asked only along one road. */
+  near(x: number, z: number, lo: number, hi: number, open = true, road?: number): Home | null { let b: Home | null = null, bd = hi; for (const q of this.list) { const d = Math.hypot(q.x - x, q.z - z); if (d < lo || d > bd || (open && (q.busy > this.g.time || q.bad > 1)) || (road !== undefined && q.road !== road)) continue; bd = d; b = q; } return b; }
   /** A point before the door (d > 0) or behind it. */
   private at(q: Home, d: number): [number, number] { return [q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d]; }
   /** Usable: on level ground beside a road, nothing between. */
   private test(i: number): Home | null {
-    const { doors: D, doorSize: S } = this.D, w = this.g.world; if (!D) return null; const k = i * 4, q: Home = { i, x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], w: S?.[i * 2] ?? 1.05, h: S?.[i * 2 + 1] ?? 1.95, bad: 0, busy: 0 }, [fx, fz] = this.at(q, 1.2); if (Math.abs(w.floorAt(fx, fz, q.y + 0.3) - q.y) > 0.55 || this.amb.nav.inBuilding(fx, fz, 0.3) || this.amb.kept(fx, fz)) return null;
-    const r = w.nearestRoad(fx, fz, 24); if (!r) return null; const p = r.road.p, tx = p[r.k], tz = p[r.k + 2], l = Math.hypot(tx - fx, tz - fz); for (let t = 0.6; t < l - r.road.w / 2; t += 0.6) if (this.amb.nav.inBuilding(fx + ((tx - fx) * t) / l, fz + ((tz - fz) * t) / l, 0.3)) return null; return q;
+    const { doors: D, doorSize: S } = this.D, w = this.g.world; if (!D) return null; const k = i * 4, q: Home = { i, x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], w: S?.[i * 2] ?? 1.05, h: S?.[i * 2 + 1] ?? 1.95, bad: 0, busy: 0, road: -1 }, [fx, fz] = this.at(q, 1.2); if (Math.abs(w.floorAt(fx, fz, q.y + 0.3) - q.y) > 0.55 || this.amb.nav.inBuilding(fx, fz, 0.3) || this.amb.kept(fx, fz)) return null;
+    const r = w.nearestRoad(fx, fz, 24); if (!r) return null; q.road = r.index; const p = r.road.p, tx = p[r.k], tz = p[r.k + 2], l = Math.hypot(tx - fx, tz - fz); for (let t = 0.6; t < l - r.road.w / 2; t += 0.6) if (this.amb.nav.inBuilding(fx + ((tx - fx) * t) / l, fz + ((tz - fz) * t) / l, 0.3)) return null; return q;
   }
   private way(q: Home, s: Soul) { const w = this.ways.find((v) => v.home === q) ?? this.ways.find((v) => !v.home); if (!w) return null; w.home = q; w.s = s; w.to = 1; w.t = 0; w.o.visible = true; w.o.rotation.y = q.yaw; this.g.audio.play('door_creak', { pos: w.o.position.set(q.x, q.y + 1, q.z), vol: 0.5 }); return w; }
   release(s: Soul) { for (const w of this.ways) if (w.s === s) { w.to = 0; w.s = null; } }
