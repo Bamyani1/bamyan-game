@@ -44,9 +44,9 @@ export class ValleyMap {
   }
 }
 /** Labels that say little or lie: a building project, and a river that the town map names already. */
-const NOT = new Set(['14.59 km Road Bamyan-Kabul Highway to Amirdad', 'Bamian River', 'Bamyan Road from Sar Kotal Shibar to Bazar Wales Wali Yakawlang', 'Bamiyan Airport']);
-/** The open lists put a valley's name at its mouth. On the map it stands inside the valley. */
-const INSIDE: Record<string, [number, number]> = { 'Foladi Valley': [-3350, 1750], 'Kakrak Valley': [2350, 2650] };
+const NOT = new Set(['14.59 km Road Bamyan-Kabul Highway to Amirdad', 'Bamian River', 'Bamyan Road from Sar Kotal Shibar to Bazar Wales Wali Yakawlang', 'Bamiyan Airport', /* in the guide book */ 'Foladi Valley']);
+/** The open lists put a valley's name at its mouth. On the map it stands inside the valley, on the road beside the stream. */
+const INSIDE: Record<string, [number, number]> = { 'Kakrak Valley': [1545, 2770] };
 const MAIN = new Set(['Shahr-e Zuhak']);
 /** The real names of the valleys, from valley.json: each one there has its source. */
 export function valleyPlaces(w: World): Place[] {
