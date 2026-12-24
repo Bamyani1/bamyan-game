@@ -107,10 +107,10 @@ const JOBS = {
   },
   /** The places to photograph out here: raises the camera, looks where a visitor would and takes the picture. */
   async views() {
-    for (const [id, x, z, tx, tz, trip] of [['foladi', -3750, 2194, -3900, 2100], ['zuhak', 14360, -388, 14014, -306], ['haibat', 601, 18636, 0, 0, true]]) {
+    for (const [id, x, z, tx, tz, trip] of [['foladi', -3667, 2231, -3736, 2244], ['zuhak', 14360, -388, 14014, -306], ['haibat', 884, 18718, 976, 18680, true]]) {
       if (trip) { await p.evaluate(() => void __amir.trip.go(true)); await nap(0.5); await p.waitForFunction(() => !__amir.trip.busy, null, { timeout: 150000, polling: 200 }); }
       const go = () => p.evaluate(([x, z]) => __game.player.teleport(x, z, 0), [x, z]); await go(); await p.waitForFunction(([x, z]) => __game.world.known(x, z), [x, z], { timeout: 60000, polling: 200 }); await nap(4); await go(); await nap(1); const m0 = await money();
-      await p.evaluate(([id, tx, tz]) => { const g = __game, P = g.player.position, V = g.missions.life.views, l = id === 'haibat' ? g.world.amir.lakes.find((q) => q.n.endsWith('Haibat')).p : null; if (l) { tx = tz = 0; for (let i = 0; i < l.length; i += 2) { tx += (2 * l[i]) / l.length; tz += (2 * l[i + 1]) / l.length; } } g.player.camera.yaw = Math.atan2(tx - P.x, tz - P.z); g.player.camera.pitch = 0; void V; }, [id, tx, tz]);
+      await p.evaluate(([id, tx, tz]) => { const g = __game, P = g.player.position; g.player.camera.yaw = Math.atan2(tx - P.x, tz - P.z); g.player.camera.pitch = 0; }, [id, tx, tz]);
       await press('KeyP'); await nap(1.2); await shot('view-' + id); await p.mouse.click(600, 375); await nap(1); ok(`${id}: the picture counts`, (await money()) - m0 === 40, `${(await money()) - m0} afghani`); await press('KeyP'); await nap(0.6);
     }
   },
