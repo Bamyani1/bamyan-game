@@ -28,6 +28,8 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Everything | `npm run replay` | about 12 min | too slow |
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Fights, 60 steps a second | `node tools/qa/fight.mjs [light kick hurt block parry fell ...]`: key to movement, blow to reaction, jumps of hands and feet; `--pics` for sheets of pictures | not measured | works, 1 to 2 min |
+| The hero's other movements, 60 steps a second | `node tools/qa/body.mjs [jump drop over onto climb lift sit bike eat ...]`: key to movement, jumps of hands and feet, feet under the ground or sliding; `--pics` for sheets of pictures | not measured | works, 1 to 3 min |
+| Where climbing leads | `node tools/qa/walls.mjs [place or x,z ...]`: searches the ground around each named place with the game's own climbing; finds spots he cannot leave, roofs and yards only a climb reaches, and holes at the edge of the map | not measured | works, about 3 min for all places |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
 | Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,wild,birds,steps_<kind>,rest_<kind>` | 10 s | works |
