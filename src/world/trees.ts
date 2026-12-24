@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { picture } from '../core/picture';
-import type { Game } from '../core/types'; import { plots } from './plots'; import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
+import type { Game } from '../core/types'; import type { Parts } from '../core/parts'; import { plots } from './plots'; import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 type Shader = THREE.WebGLProgramParametersWithUniforms; type Shared = Record<string, THREE.IUniform>; type Mats = { material: THREE.Material; depth: THREE.Material };
 interface Table { name: string; colour: string; normalDepth: string; columns: number; picture: [number, number]; trees: { radius: number; height: number; block: [number, number] }[] }
 interface Manifest { meshes: string; atlases: Table[]; kinds: Record<string, { name: string; mid: string | null; atlas: string; index: number }[]> }
@@ -92,7 +92,11 @@ const CARD_VERT_PARS = /* glsl */ `
   uniform vec4 uTree[${MAXV}]; // radius, height, picture columns, unused
   uniform vec4 uCell[${MAXV}]; // block corner u, v; one picture's width, height (all in 0..1 of the atlas)
   uniform vec3 uEye, uLight; uniform vec4 uFade; ${WIND}
+  #ifdef FAR_ROWS
+  uniform highp sampler2D tRows; flat varying vec3 vTint; // see farRows()
+  #else
   attribute float aKind;
+  #endif
   varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist;
   flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; flat varying vec3 vL; flat varying vec3 vPic; flat varying float vH0;
   const float ELV[3] = float[3](${EL.map((e) => e.toFixed(6)).join(',')});
@@ -103,7 +107,13 @@ const CARD_VERT_PARS = /* glsl */ `
     float vf = dot(v, f); vec3 h = q - v * (dot(q, f) / vf); s = vec2(dot(h, r), dot(h, u)) / hs; p = vec2(dot(v, r), dot(v, u)) / vf / hs * dep;
     float id = float(ie) * AZ + ia; c = ce.xy + vec2(mod(id, tr.z), floor(id / tr.z)) * ce.zw; }`;
 const CARD_VERT = /* glsl */ `
-  int kd = int(aKind + .5); vec4 tr = uTree[kd], ce = uCell[kd]; mat4 iW = modelMatrix * instanceMatrix; mat3 M = mat3(iW); vec3 sc2 = vec3(dot(M[0], M[0]), dot(M[1], M[1]), dot(M[2], M[2]));
+  #ifdef FAR_ROWS
+  ivec2 tAt = ivec2((gl_VertexID >> 2 & 255) << 2, gl_VertexID >> 10); vec4 tDye = texelFetch(tRows, tAt + ivec2(3, 0), 0); int kd = int(tDye.w + .5); vTint = tDye.rgb;
+  mat4 iW = transpose(mat4(texelFetch(tRows, tAt, 0), texelFetch(tRows, tAt + ivec2(1, 0), 0), texelFetch(tRows, tAt + ivec2(2, 0), 0), vec4(0., 0., 0., 1.)));
+  #else
+  int kd = int(aKind + .5); mat4 iW = modelMatrix * instanceMatrix;
+  #endif
+  vec4 tr = uTree[kd], ce = uCell[kd]; mat3 M = mat3(iW); vec3 sc2 = vec3(dot(M[0], M[0]), dot(M[1], M[1]), dot(M[2], M[2]));
   vec3 mid = vec3(0., tr.y * .5, 0.), wMid = (iW * vec4(mid, 1.)).xyz; vRot = mat3(M[0] / sc2.x, M[1] / sc2.y, M[2] / sc2.z); // inverse-transpose, for normals
   vec3 toEye = projectionMatrix[2][3] == 0. ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : cameraPosition - wMid; // shadow pass: look along the light
   vec3 v = normalize((toEye * M) / sc2); // direction to the eye, in the tree's own space
@@ -114,11 +124,17 @@ const CARD_VERT = /* glsl */ `
   frameOf(ia, ie, q, v, tr, ce, vS0.xy, vP0.xy, vC0.xy); frameOf(ib, ie, q, v, tr, ce, vS0.zw, vP0.zw, vC0.zw); frameOf(ia, ie + 1, q, v, tr, ce, vS1.xy, vP1.xy, vC1.xy); frameOf(ib, ie + 1, q, v, tr, ce, vS1.zw, vP1.zw, vC1.zw);
   vDist = distance(uEye.xz, wMid.xz); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
   if (projectionMatrix[2][3] == 0.) transformed -= v * tr.x; // shadow card sits behind the crown, so a tree never shades its own picture
-  if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels`;
+  if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels
+  #ifdef FAR_ROWS
+  transformed = (iW * vec4(transformed, 1.)).xyz;
+  #endif`;
 const CARD_FRAG_PARS = /* glsl */ `
   ${IGN}
   ${CROWN}
   ${SEASON}
+  #ifdef FAR_ROWS
+  flat varying vec3 vTint;
+  #endif
   flat varying float vH0; bool fruit; uniform sampler2D tBare;
   uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSelf; // uPic: one picture's size in the atlas (0..1)
   varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist; flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; flat varying vec3 vL; flat varying vec3 vPic; vec3 cardN; float cardLeaf, cardSun = 1.; // 1 on leaves, 0 on pale bark (told apart by blue against green)
@@ -156,23 +172,36 @@ const CARD_FRAG = /* glsl */ `
   }`;
 
 /** Far pictures are drawn after everything solid: bare crowns let through what stands behind them. */ const LAST = 40;
-/** Far pictures for one atlas. table = manifest.atlases[i]; one InstancedMesh with attribute aKind draws every tree in it in one call. */
-function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, bare: THREE.IUniform, shared: Shared, fade: THREE.Vector4, coverage: boolean): Mats {
+/** Far pictures for one atlas. table = manifest.atlases[i]; one mesh draws every tree in it in one call: an InstancedMesh with attribute aKind, or rows from farRows(). */
+function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, bare: THREE.IUniform, shared: Shared, fade: THREE.Vector4, coverage: boolean, rows?: THREE.Texture): Mats {
   const pad = (a: THREE.Vector4[], n: number) => { while (a.length < n) a.push(new THREE.Vector4(1, 1, 1, 1)); return a; };
   const own = { tCol: { value: tCol }, tNrm: { value: tNrm }, uFade: { value: fade }, uPic: { value: new THREE.Vector2(...table.picture) }, uSelf, tBare: bare,
     uTree: { value: pad(table.trees.map((t) => new THREE.Vector4(t.radius, t.height, table.columns, table.name === 'group' ? 1 : 0)), MAXV) }, uCell: { value: pad(table.trees.map((t) => new THREE.Vector4(t.block[0], t.block[1], table.picture[0], table.picture[1])), MAXV) } };
   const patch = (lit: boolean) => (s: Shader) => {
-    Object.assign(s.uniforms, shared, own);
+    Object.assign(s.uniforms, shared, own); if (rows) { s.uniforms.tRows = { value: rows }; s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);'); }
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${CARD_VERT_PARS}`).replace('#include <begin_vertex>', CARD_VERT)
       // Ask for shadow from a point on the sunny side of the crown, so the tree's own shadow does not darken its picture but a hill or house still does.
       .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uLight * length(M[0]) * tr.x * 1.5 / max(.35, length(uLight.xz));\n #endif\n #include <shadowmap_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CARD_FRAG_PARS}`).replace('#include <map_fragment>', CARD_FRAG);
-    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - cardLeaf', '.85') + '\n if (cardLeaf > .05) diffuseColor.rgb = mix(diffuseColor.rgb, tint(diffuseColor.rgb, vH0, fruit), smoothstep(.05, .4, cardLeaf)); gSnowK.w = .5;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vRot * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', SELF('', 'mix(.32, mix(uSelf.x, uSelf.y, cardSun), cardLeaf)', 'uSelf.z * mix(vec3(1.), vec3(1.03, 1., .62), cardLeaf)') + ' reflectedLight.indirectSpecular *= uSelf.z;' + GLOW('cardLeaf'));
+    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#ifdef FAR_ROWS\n diffuseColor.rgb *= vTint;\n#endif\n' + BARK('1. - cardLeaf', '.85') + '\n if (cardLeaf > .05) diffuseColor.rgb = mix(diffuseColor.rgb, tint(diffuseColor.rgb, vH0, fruit), smoothstep(.05, .4, cardLeaf)); gSnowK.w = .5;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vRot * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', SELF('', 'mix(.32, mix(uSelf.x, uSelf.y, cardSun), cardLeaf)', 'uSelf.z * mix(vec3(1.), vec3(1.03, 1., .62), cardLeaf)') + ' reflectedLight.indirectSpecular *= uSelf.z;' + GLOW('cardLeaf'));
   };
-  const m = new THREE.MeshStandardMaterial({ name: 'tree_far', roughness: 0.85, metalness: 0, envMapIntensity: 0.9 }); m.userData.leaves = m.userData.snow = true; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = coverage; m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => 'treeCard';
+  const m = new THREE.MeshStandardMaterial({ name: 'tree_far', roughness: 0.85, metalness: 0, envMapIntensity: 0.9 }); m.userData.leaves = m.userData.snow = true; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = coverage; m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => (rows ? 'treeCardRows' : 'treeCard'); if (rows) m.defines = { ...m.defines, FAR_ROWS: '' };
   /* bare crowns are laid over what is behind them; everything else in these pictures stays solid. They come last of all solid things, see LAST */ m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
   const depth = new THREE.MeshDepthMaterial(); depth.onBeforeCompile = patch(false); depth.customProgramCacheKey = () => 'treeCardDepth';
   return { material: m, depth };
+}
+
+/** One far tree. m: its matrix, sixteen numbers from `at` on; r, h: how far it reaches to the sides and up, in metres; from, to: the distances between which it is seen */
+interface FarTree { m: ArrayLike<number>; at: number; dye: ArrayLike<number>; dyeAt: number; kind: number; r: number; h: number; from: number; to: number }
+/** Far trees that are drawn in one call, and of them only those in view. Their places lie in a data picture, 256 trees in a row and four points for each: three rows of the matrix, then colour and kind. They are sorted by squares, and the view (core/view.ts) picks the squares. */
+function farRows(g: Game, n: number, get: (i: number) => FarTree) {
+  const S = 256, half = g.world.half, by = new Map<string, FarTree[]>(); for (let i = 0; i < n; i++) { const t = get(i), x = t.m[t.at + 12], z = t.m[t.at + 14], s = Math.max(Math.abs(x), Math.abs(z)) < half ? S : S * 2, k = `${s} ${Math.floor(x / s)} ${Math.floor(z / s)} ${t.to}`, l = by.get(k); if (l) l.push(t); else by.set(k, [t]); }
+  const N = Math.max(1, n), high = Math.ceil(N / 256), D = new Float32Array(1024 * high * 4), P = new Int8Array(N * 16), I = new Uint32Array(N * 6), q = by.size, parts: Parts = { start: new Uint32Array(q), count: new Uint32Array(q), box: new Float32Array(q * 6), key: new Uint16Array(q), group: new Uint8Array(q) }, reach: [number, number][] = []; let o = 0, c = 0;
+  for (const l of by.values()) { const B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; parts.start[c] = o * 6; parts.count[c] = l.length * 6; parts.key[c] = c; reach.push([l[0].from, l[0].to]);
+    for (const t of l) { const e = o * 16; for (let r = 0; r < 3; r++) { const v = t.m[t.at + 12 + r], [a, b] = r === 1 ? [2, t.h] : [t.r, t.r]; for (let k = 0; k < 4; k++) D[e + r * 4 + k] = t.m[t.at + k * 4 + r]; B[r] = Math.min(B[r], v - a); B[r + 3] = Math.max(B[r + 3], v + b); } for (let k = 0; k < 3; k++) D[e + 12 + k] = t.dye[t.dyeAt + k]; D[e + 15] = t.kind; P.set([-1, -1, 0, 1, 1, -1, 0, 1, 1, 1, 0, 1, -1, 1, 0, 1], e); I.set([0, 1, 2, 0, 2, 3].map((v) => o * 4 + v), o * 6); o++; } parts.box.set(B, c++ * 6); }
+  const rows = new THREE.DataTexture(D, 1024, high, THREE.RGBAFormat, THREE.FloatType); rows.needsUpdate = true; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 4)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.userData.parts = parts; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+  const cam = g.camera.position, box = parts.box, near = (k: number) => { const b = k * 6, x = Math.max(box[b] - cam.x, cam.x - box[b + 3]), z = Math.max(box[b + 2] - cam.z, cam.z - box[b + 5]), [from, to] = reach[k]; if (Math.max(x, 0) ** 2 + Math.max(z, 0) ** 2 > to * to) return false; return !from || Math.max(cam.x - box[b], box[b + 3] - cam.x) ** 2 + Math.max(cam.z - box[b + 2], box[b + 5] - cam.z) ** 2 > from * from; };
+  return { rows, mesh(mt: THREE.Material, name: string) { const m = new THREE.Mesh(geo, mt); m.name = name; m.renderOrder = LAST; m.receiveShadow = true; m.visible = n > 0; g.engine.view.divide(m, near, false); return m; } };
 }
 
 /** A normal map without any bumps. */ function flat() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.needsUpdate = true; return t; }
@@ -226,7 +255,7 @@ export async function createTrees(g: Game) {
   const now = { near: D.near, mid: D.mid, cast: D.mid }, want = { near: D.near, mid: D.mid, cast: D.mid }, V4 = () => new THREE.Vector4(), fade = { near: V4(), mid: V4(), card: V4(), lone: V4() };
   const glide = (jump: boolean) => { for (const k of ['near', 'mid', 'cast'] as const) now[k] += jump ? want[k] - now[k] : THREE.MathUtils.clamp(want[k] - now[k], -0.08, 0.08); fade.near.set(-2, -1, now.near * 0.95, now.near); fade.mid.set(now.near * 0.95, now.near, now.mid * 0.84, now.mid); fade.card.set(now.mid * 0.84, now.mid, D.group * 0.96, D.group); fade.lone.set(now.mid * 0.84, now.mid, 9e5, 1e6); shared.uCast.value.set(now.cast * 0.75, now.cast); }; glide(true);
   /** Meshes only for trees in view (with room for 3 m of walking and 6 degrees of turning); shadows for all trees around. */
-  const place = () => { const cam = g.camera, p = cam.position; cam.getWorldDirection(dir); if (p.distanceTo(last) < 3 && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return; const jump = p.distanceTo(last) > 30; last.copy(p); lastDir.copy(dir); lastFov = cam.fov; for (const { m, from, to } of regions) { const b = m.boundingSphere!, d = Math.hypot(b.center.x - p.x, b.center.z - p.z); m.visible = d - b.radius < to && d + b.radius > from; } cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  const place = () => { const cam = g.camera, p = cam.position; cam.getWorldDirection(dir); if (p.distanceTo(last) < 3 && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return; const jump = p.distanceTo(last) > 30; last.copy(p); lastDir.copy(dir); lastFov = cam.fov; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const s of slots) s.near.n = s.mid.n = s.shade.n = s.shade.close = 0; cast.length = 0;
     around(D.mid + 4, (i, d) => { cast.push([d, i]); }); cast.sort((a, b) => a[0] - b[0]);
     dense = cast.length > 40; want.near = THREE.MathUtils.clamp(cast[7]?.[0] ?? 1e9, Math.min(7, D.near), D.near); want.mid = THREE.MathUtils.clamp(cast[60]?.[0] ?? 1e9, Math.min(18, D.mid), D.mid); const cr = THREE.MathUtils.clamp(Math.ceil((cast[18]?.[0] ?? 1e9) / 6) * 6, 12, want.mid); /* leaf shadows beyond the first trees come from flat pictures */ if (cr !== want.cast) { want.cast = cr; lastFar.set(1e9, 0, 0); } if (jump) glide(true);
@@ -251,15 +280,12 @@ export async function createTrees(g: Game) {
       const v = 0.82 + rnd(i, 5) * 0.34, warm = Math.pow(rnd(i, 6), 4); c.setRGB(v * (0.97 + 0.55 * warm), v * (1 + 0.28 * warm), v * (0.95 - 0.1 * warm)); if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95)); else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62)); c.toArray(C, i * 3); const key = cellOf(Math.floor(x / CELL), Math.floor(z / CELL)), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]); lists[where[V[i]].atlas].push(i); }
   const gr = groupTrees(T), solo = new Set<number>(gr.single);
   // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.
-  // The town is one region; the valleys are cut into squares of 2 km, each drawn only when it is in view.
-  const LOW = 1100, /** low growth in the town, by squares of 512 m: from LOW on it is two points high and stands behind the crowns */ lowOf = (i: number) => 1e6 + Math.floor(T[i * 6] / 512 + 64) * 256 + Math.floor(T[i * 6 + 2] / 512 + 64), regionOf = (x: number, z: number) => (Math.abs(x) < g.world.half && Math.abs(z) < g.world.half ? 0 : Math.floor(x / 2048 + 32) * 64 + Math.floor(z / 2048 + 32)), split = (l: number[], at: (i: number) => [number, number]) => { const m = new Map<number, number[]>(); for (const i of l) { const k = regionOf(...at(i)), q = m.get(k); if (q) q.push(i); else m.set(k, [i]); } return m; };
-  /** far meshes of the valleys with the distances between which any of them can be seen */ const regions: { m: THREE.InstancedMesh; from: number; to: number }[] = [];
-  const region = (m: THREE.InstancedMesh, from: number, to: number) => { m.computeBoundingSphere(); m.boundingSphere!.radius += 12; m.frustumCulled = true; regions.push({ m, from, to }); };
-  const mats = new Map<number, Mats>(), low = (i: number) => T[i * 6 + 3] === 3 && !regionOf(T[i * 6], T[i * 6 + 2]), cards = (l: number[], a: number, out: number, k: number, seen = SEEN) => { const id = a * 2 + (out > 1e5 ? 1 : 0), mt = mats.get(id) ?? cardMaterial(pack.atlases[a].table, pack.atlases[a].col, pack.atlases[a].nrm, books[a], shared, out > 1e5 ? fade.lone : fade.card, coverage); mats.set(id, mt); const geo = cardGeometry(); geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(Float32Array.from(l, (i) => where[V[i]].index), 1)); const s = inst(geo, mt, Math.max(1, l.length)); for (const i of l) put(s, i); flush(s); s.mesh.renderOrder = LAST; s.mesh.name = 'far_' + pack.atlases[a].table.name; if (k) region(s.mesh, 0, Math.min(out, seen)); };
-  for (const [l, a, out] of [[lists[0].filter((i) => !solo.has(i)), 0, D.group], [lists[0].filter((i) => solo.has(i)), 0, 1e6], [lists[1].filter((i) => !low(i)), 1, 1e6]] as [number[], number, number][]) for (const [k, q] of split(l, (i) => [T[i * 6], T[i * 6 + 2]])) cards(q, a, out, k);
-  { const by = new Map<number, number[]>(); for (const i of lists[1]) if (low(i)) { const k = lowOf(i), q = by.get(k); if (q) q.push(i); else by.set(k, [i]); } for (const q of by.values()) cards(q, 1, 1e6, 1, LOW); }
+  // Low growth in the town: from LOW on it is two points high and stands behind the crowns.
+  const LOW = 1100, low = (i: number) => T[i * 6 + 3] === 3 && Math.max(Math.abs(T[i * 6]), Math.abs(T[i * 6 + 2])) < g.world.half;
+  const rows = (n: number, get: (i: number) => FarTree, a: number, fd: THREE.Vector4) => { const at = pack.atlases[a], far = farRows(g, n, get); root.add(far.mesh(cardMaterial(at.table, at.col, at.nrm, books[a], shared, fd, coverage, far.rows).material, 'far_' + at.table.name)); };
+  for (const [l, a, to] of [[lists[0].filter((i) => !solo.has(i)), 0, D.group], [lists[0].filter((i) => solo.has(i)), 0, SEEN], [lists[1], 1, SEEN]] as [number[], number, number][]) rows(l.length, (k) => { const i = l[k], e = i * 16, kind = where[V[i]].index, t = pack.atlases[a].table.trees[kind]; return { m: M, at: e, dye: C, dyeAt: i * 3, kind, r: t.radius * Math.max(M[e], Math.hypot(M[e], M[e + 2])) * 1.4 + 1, h: t.height * M[e + 5] * 1.15 + 1, from: 0, to: a && low(i) ? LOW : to }; }, a, to === D.group ? fade.card : fade.lone);
     for (const a of [0, 1]) { const at = pack.atlases[a], geo = cardGeometry(), cap = Math.min(4000, Math.max(1, lists[a].length)), kind = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); geo.setAttribute('aKind', kind); farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, atlas: a }); }
-    { const at = pack.atlases[2], mt = cardMaterial(at.table, at.col, at.nrm, books[2], shared, F(D.group * 0.96, D.group, 1e6, 2e6), coverage); for (const [k, l] of split(gr.groups.map((_, i) => i), (i) => [gr.groups[i].x, gr.groups[i].z])) { const G = l.map((i) => gr.groups[i]), geo = cardGeometry(), kind: number[] = []; const s = inst(geo, mt, Math.max(1, G.length)); G.forEach((e, i) => { kind.push((e.type === 'poplar_row' ? 0 : 3) + e.dense); o.position.set(e.x, e.y - 0.1, e.z); o.rotation.set(0, e.yaw + (rnd(i, 9) < 0.5 ? Math.PI : 0), 0); o.scale.set(e.sx, e.sy, e.type === 'poplar_row' ? 1 : e.sx); o.updateMatrix(); s.mesh.setMatrixAt(i, o.matrix); const v = 0.9 + rnd(i, 5) * 0.2; s.mesh.setColorAt(i, c.setRGB(v, v, v * 0.95)); }); geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(Float32Array.from(kind), 1)); s.n = G.length; flush(s); s.mesh.renderOrder = LAST; s.mesh.name = 'far_group'; if (k) region(s.mesh, D.group * 0.96, SEEN); } }
+    rows(gr.groups.length, (i) => { const e = gr.groups[i], kind = (e.type === 'poplar_row' ? 0 : 3) + e.dense, t = pack.atlases[2].table.trees[kind], v = 0.9 + rnd(i, 5) * 0.2; o.position.set(e.x, e.y - 0.1, e.z); o.rotation.set(0, e.yaw + (rnd(i, 9) < 0.5 ? Math.PI : 0), 0); o.scale.set(e.sx, e.sy, e.type === 'poplar_row' ? 1 : e.sx); o.updateMatrix(); return { m: o.matrix.toArray(), at: 0, dye: [v, v, v * 0.95], dyeAt: 0, kind, r: t.radius * Math.max(1, e.sx) * 1.4 + 1, h: t.height * e.sy * 1.15 + 1, from: D.group * 0.96, to: SEEN }; }, 2, F(D.group * 0.96, D.group, 1e6, 2e6));
   /* Bare trees: nothing of them is made before the first leaves turn. Then the twigs grow beside the game, the pictures are painted a few on every frame, and only when all is there the leaves fall. Under the loading screen or a black one it goes as fast as it can. */
   let atlases: BareAtlas[] | null = null, begun = false, loading = false; const L = g.sky.leaves, waiting: (() => void)[] = [], breath = () => new Promise<void>((r) => { if (loading) setTimeout(r, 0); else waiting.push(r); }); const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; for (const b of books) b.value = none;
   const grow = async () => { begun = true; const sit: Record<string, Sitter> = {}; for (const [i, nm_] of names.entries()) { const bark = pack.geo[nm_ + '_near'], twig = await twigs(bark, /apricot|willow|thicket/.test(nm_)); await breath(); sit[nm_] = { bark, twig }; for (const [s, geo, fd] of [[slots[i].near, twig, fade.near], [slots[i].mid, thinner(twig), fade.mid]] as const) { const m = new THREE.InstancedMesh(geo, twigMat(fd), 1); m.instanceMatrix = s.mesh.instanceMatrix; m.frustumCulled = false; m.receiveShadow = true; m.count = s.n; m.name = 'twigs'; m.visible = false; root.add(m); s.twig = m; } }
