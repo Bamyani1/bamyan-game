@@ -37,8 +37,8 @@ export class Man implements Target {
   }
   set(m: Mind) { if (this.mind === m) return; const was = this.mind; this.mind = m; this.t = 0; this.trip++; this.going = false; this.at = null; this.aimT = -1; this.low = false; this.n.faceTo(null); void this.n.play(null); if (m === 'fight' && was !== 'hunt') this.cool = 0.7 + Math.random() * 1.1; }
   /** Only the end of the last walk counts: a new one ends the one before. */
-  private trip = 0; private goT = 0; private out = V(); /** until then he knows that there is no way through */ private wall = 0;
-  private go(x: number, z: number, run: boolean) { const k = ++this.trip; this.going = true; this.goT = this.q.m.g.time; this.out.copy(this.n.position); this.low = false; void this.n.play(null); this.n.faceTo(null); void this.n.walkTo(x, z, { run, stop: 0.6 }).then(() => { if (k === this.trip) this.going = false; }); }
+  private trip = 0; private goT = 0; private out = V(); private outT = 0; private gate = -1; /** until then he knows that there is no way through */ private wall = 0;
+  private go(x: number, z: number, run: boolean) { const k = ++this.trip; this.going = true; this.goT = this.outT = this.q.m.g.time; this.out.copy(this.n.position); this.low = false; void this.n.play(null); this.n.faceTo(null); void this.n.walkTo(x, z, { run, stop: 0.6 }).then(() => { if (k === this.trip) this.going = false; }); }
   /** Something was heard there. */
   hear(p: V3) { if (this.down || this.mind === 'fight') return; const s = this.mind === 'hunt' ? 'hunt' : 'look'; this.mind = 'round'; this.set(s); this.at = p.clone(); this.t = 0.5 + Math.random() * 0.6; this.n.faceTo(p.clone()); this.sus = Math.max(this.sus, 0.4); }
   update(dt: number) {
@@ -60,13 +60,15 @@ export class Man implements Target {
   // ---- with the gun ----
   private battle(dt: number, far: number) {
     const q = this.q, g = q.m.g, P = g.player, p = this.n.position; this.cool -= dt; this.moveT -= dt; if (this.sees && P.state !== 'dead') { q.saw(P.position); if (this.mind === 'hunt') this.set('fight'); }
-    if (this.going && g.time - this.goT > 4 && flat(p, this.out) < 3) { this.wall = g.time + 12; this.go(p.x, p.z, false); }
+    if (this.going && g.time - this.outT > 4) { if (flat(p, this.out) < 3) this.way(); else { this.out.copy(p); this.outT = g.time; } }
     const lost = g.time - q.knownT; if (this.mind === 'fight' && lost > 6.5) this.set('hunt'); if (this.mind === 'hunt') return this.hunt();
     if (this.aimT >= 0) { /* he shows for a moment that he is about to shoot */ this.n.faceTo(q.known); if (!this.sees && lost > 0.5) { this.aimT = -1; this.cool = 0.5; q.free(this); return 1; } this.aimT += dt / (FIRE + (far > 30 ? 0.3 : 0)); if (this.aimT >= 1) { this.fire(far); this.aimT = -1; this.cool = 1.5 + Math.random() * 1.5; q.free(this); if (Math.random() < 0.4) this.moveT = 0; } return 1; }
     if (this.going) { /* he ran nearer to see him, and now he does */ if (this.sees && (this.near || g.time - this.goT > 3.5)) { this.near = false; this.go(p.x, p.z, false); } return 0.3; } if (!this.sees && !q.hot && g.time - this.seenT > 4 && g.time > this.wall && flat(p, q.known) > 9) { /* a wall between them: he comes nearer */ this.near = true; this.moveT = 5; const w = Math.random() * 6.28; this.go(q.known.x + Math.cos(w) * 6, q.known.z + Math.sin(w) * 6, true); return 0.3; } this.near = false; if (this.moveT <= 0 || (far > 42 && this.sees)) { this.moveT = 5 + Math.random() * 5; const s = q.shelter(this); if (s) { this.go(s.x, s.z, true); return 0.3; } }
     this.n.faceTo(q.known); if (this.cool <= 0 && this.sees && this.hitT <= 0 && q.ask(this)) { this.kneel(false); this.aimT = 0; g.audio.play('bolt', { pos: p, vol: 0.5 }); return 1; } this.kneel(this.cool > 0.4); return 0.75;
   }
   private near = false;
+  /** Houses in between and no way found: first to the opening between them that leads there, else he waits. */
+  private way() { const p = this.n.position, k = this.q.known; let b = -1, d = 1e9; this.q.gates.forEach(([x, z], i) => { const a = flat(p, { x, z }), l = a + flat(k, { x, z }); if (i !== this.gate && a > 3 && a < 60 && l < d) { d = l; b = i; } }); this.gate = b; if (b >= 0) return this.go(this.q.gates[b][0], this.q.gates[b][1], true); this.wall = this.q.m.g.time + 12; this.go(p.x, p.z, false); }
   private kneel(on: boolean) { if (on === this.low) return; this.low = on; void this.n.play(on ? 'crouch_idle' : null, { loop: true }); }
   /** He has lost him: slowly to the last place, then round about it. */
   private hunt() { const q = this.q, g = q.m.g; if (this.going) return 0.6; const p = q.known, l = flat(p, this.n.position); if (g.time - q.knownT > 17 && !q.hot) { this.set('round'); this.sus = 0.3; return 0; } if ((this.t -= 0.016) > 0) return 0.6; if (g.time < this.wall) { this.n.faceTo(p); return 0.6; } this.t = 0.6 + Math.random(); const r = l > 14 ? 5 : 11, w = Math.random() * 6.28; this.go(p.x + Math.cos(w) * Math.random() * r, p.z + Math.sin(w) * Math.random() * r, l > 30); return 0.6; }
@@ -86,6 +88,7 @@ export const ball = (o: V3, u: V3, m: V3, r: number) => { oc.subVectors(o, m); c
 export const rod = (o: V3, u: V3, m: V3, n: V3, r: number) => { ab.subVectors(n, m); const L = ab.length() || 1; ab.divideScalar(L); ao.subVectors(o, m); cr.crossVectors(u, ab); const s = cr.length(); if (s < 1e-4) return -1; const gap = Math.abs(ao.dot(cr)) / s; if (gap > r) return -1; const uu = u.dot(ab), t = (ao.dot(ab) * uu - ao.dot(u)) / (1 - uu * uu), w = t * uu + ao.dot(ab); pp.copy(o).addScaledVector(u, t); if (w < -0.05 || w > L + 0.05 || t < 0) return -1; return Math.max(0, t - Math.sqrt(r * r - gap * gap)); };
 /** All of them together: what one knows, the others know too. */
 export class Squad {
+  /** Where the lanes and yards behind the houses open on the road. */ gates: [number, number][] = [];
   men: Man[] = []; known = V(); knownT = -99; /** the fight is on: nobody goes home */ hot = false; quiet = 0; /** 1 with the lamps on, less in the dark */ gloom = 1; private turn: Man[] = []; most = 2; private trails: { a: V3; b: V3; t: number }[] = []; /** where the last bullet that hit came from */ from: V3 | null = null; fromT = 0; onFallen: (m: Man) => void = () => {}; onRaise: (p: V3, by: Man | null, seen: boolean) => void = () => {}; reach: (m: Man) => number = () => 60;
   constructor(public m: Run, public noise: Noise) {}
   add(round: { x: number; z: number; wait?: number; yaw?: number }[], y?: number) { const i = this.men.length, k = new Man(this, i % 2 ? 'looter_b' : 'looter_a', 50 + (i % 5), round, y); this.men.push(k); return k; }
