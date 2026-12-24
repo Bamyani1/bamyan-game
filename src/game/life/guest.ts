@@ -18,7 +18,7 @@ export class Cushion extends Sit {
   /** Tea is there when somebody is at home to pour it, or in his own house. */
   private get tea() { return this.own || this.rooms.home(this.group); }
   label() { return this.tea ? (this.public ? 'Sit down for tea, 10 afghani' : 'Sit down for tea') : 'Sit down'; }
-  build() {}
+  build() {} /** others may pass and sit close by */ clear() {}
   begin() { super.begin(); this.sip = -1; this.n = 0; this.left = false; if (this.public && this.tea && !this.L.spend(10)) void this.g.ui.say('The tea house man', 'Then pay next time. Sit.', 'خیر است، باز بیا.', 2.6); if (!this.cup) { this.cup = item('tea'); this.g.scene.add(this.cup); this.g.engine.adopt(this.cup); } this.cup.visible = this.tea; if (this.tea) this.g.audio.play('pour', { vol: 0.7 }); this.look([[1.7, 1.15, 1.6], [-1.7, 1.15, 1.6], [0.9, 1.3, 1.9], [-0.9, 1.3, 1.9], [0, 1.4, 1.7]], [0, 0.55, 0.15], 58); }
   tick(dt: number) {
     const busy = this.flow(), i = this.g.input; if (this.sip >= 0) { const o = this.sip; this.sip += dt / 3; if (o < 0.35 && this.sip >= 0.35) { this.g.audio.play('sip', { pos: this.g.player.position, vol: 0.8 }); this.L.rest(4); this.g.player.heal(6); this.n++; } if (this.sip >= 1) this.sip = -1; }
