@@ -2,6 +2,7 @@
 import type { Town, Unit } from '../layout';
 import { TRADES, SIGN_V } from '../layout';
 import { glassy } from './front';
+import { backRooms } from './back';
 import { shopSeed } from '../lamps';
 import { hoursOf } from '../hours';
 import { METALS } from '../yards/palette';
@@ -57,7 +58,7 @@ function doorBoxes(T: Town, L: Unit[]) { const at = new Map<string, Unit>(), key
   for (const u of L) { const l = paired.has(u) ? null : leafBox(u, false); if (l) put(u, l[0], l[1], l[2]); } }
 /** Solid furniture of a walk-in shop, in the frame of the shop: x0 y0 z0 x1 y1 z1. The shapes are in trades.ts. */
 export function solids(u: Unit): number[][] {
-  if (!u.open) return []; const w = u.w, D = -Math.min(u.d - 0.4, 4), W = w - 0.2, o: number[][] = [], back = (d = 0.42) => o.push([0.2, 0, D, W, 2.2, D + d]), cnt = (a: number, b: number, z0: number, z1: number, h = 0.95) => o.push([a, 0, z0, b, h, z1]), f = FRONT[u.trade];
+  if (!u.open) return []; const w = u.w, D = -Math.min(u.d - 0.4, 4), W = w - 0.2, o: number[][] = [], B = u.back, back = (d = 0.42) => void (B ? o.push([0.2, 0, D, B.x0, 2.2, D + (B.x0 > 0.7 ? d : 0.02)], [B.x1, 0, D, W, 2.2, D + (W - B.x1 > 0.5 ? d : 0.02)]) : o.push([0.2, 0, D, W, 2.2, D + d])), cnt = (a: number, b: number, z0: number, z1: number, h = 0.95) => o.push([a, 0, z0, b, h, z1]), f = FRONT[u.trade];
   if (f) o.push([0.2, 0, f[0], f[4] ? W - f[4] : (u.lite ? W : W - 0.95) - (f[3] ?? 0), f[2], f[1]]); if (u.trade === 'kebab') cnt(0.28, 1.82, 0.32, 0.68, 0.92);
   for (const [a, b, c, d, h] of [...(STEP[u.trade] ?? []), ...(u.lite && LITE[u.trade] ? [LITE[u.trade]] : [])]) cnt(a < 0 ? W + a : a, c < 0 ? W + c : Math.min(c, W), b, d, h); if (benched(u)) cnt(0.3, 1.5, 1.59, 1.91, 0.45); if (u.lite) return o;
   switch (u.trade) {
@@ -85,4 +86,4 @@ const TAG = 'shop|';
 /** The worker sends the open shops along with the named places; readShops takes them out again. */
 export function readShops(a: Map<string, { x: number; y: number; z: number }>): ShopAt[] { const o: ShopAt[] = []; for (const [n, p] of [...a]) if (n.startsWith(TAG)) { const [, , trade, lite, ax, az, w, d, s, oh, col, roof] = n.split('|'); o.push({ x: p.x, z: p.z, ax: +ax, az: +az, w: +w, d: +d, fy: p.y, trade, lite: lite === '1', s: +s, oh: +oh, col: +col, roof: +roof }); a.delete(n); } return o; }
 /** Call once after the town is laid out: trades and colliders of all shops. */
-export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); let no = 0; L.forEach((u, i) => { if (u.open) u.no = no++; if (u.open) T.out.shops.push(u.x, u.fy, u.z, u.ax, u.az, u.w, shopSeed(hoursOf(u)[1], u.s)); if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s, Math.min(2.55, u.h1 - 0.7), METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0), u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }
+export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); backRooms(T, L); let no = 0; L.forEach((u, i) => { if (u.open) u.no = no++; if (u.open) T.out.shops.push(u.x, u.fy, u.z, u.ax, u.az, u.w, shopSeed(hoursOf(u)[1], u.s)); if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s, Math.min(2.55, u.h1 - 0.7), METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0), u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }

@@ -78,9 +78,9 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 - `vehicles/parked.ts` rows of parked cars: copies far away, real cars within about 27 m. `g.vehicles.parkedAt(x, z, pad)` tells whether a spot is taken; `g.vehicles.keepClear(x, z, r)` keeps a circle free of them for good.
 - `vehicles/beam.ts` the dipped beam of the player's headlights. `vehicles/cabin.ts` hands on the wheel, gauges, how people lean. `vehicles/fuel.ts` the tank and the fuel stations (anchors `pump_0`, `pump_1` ...).
 - `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
-- `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, again); the missions run with `story` or one mission id.
+- `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, trade, shops, fare, yard, again); the missions run with `story` or one mission id.
 - `tools/qa/bugs.mjs` plays every fault that was found once more (`npm run replay -- bugs:play bugs:leave bugs:more bugs:lakes bugs:saves bugs:title`). A new fix adds its test there.
-- `game/own` what the hero owns, kept in the save under `own`: `list.ts` all goods and prices (the game's own, scaled to its wages, not real market prices), `clothes.ts` the shop and the chest, `wheels.ts` own vehicles, the seller and the workshop, `home.ts` the house. `actors/outfits.ts` puts the hero's head on the clothes of the other characters; `hero.wear(...)` swaps them. Own vehicles have the ids `own-1`…, are real only within 260 m, and are taken off the street while a mission runs.
+- `game/own` what the hero owns, kept in the save under `own`: `list.ts` all goods and prices (the game's own, scaled to its wages; only the bag prices follow real ones, sources in `market.ts`), `clothes.ts` the shop and the chest, `wheels.ts` own vehicles, the seller and the workshop, `home.ts` the house. `actors/outfits.ts` puts the hero's head on the clothes of the other characters; `hero.wear(...)` swaps them. `market.ts` prices of the bag trade by season, place, day and the player's own trade, `trade.ts` the four traders, `yard.ts` cellar, hens and travellers at the house. `own.clock` counts played days: offers and prices hang on it; eggs and rent come with played minutes, not with sleep. `Act.news` puts today's offer into the journal. Goods, extras and wear act on the vehicle itself: `wheels.fit` sets `Car.carry(kg, springs)`, `bar` (knocks at the nose) and `chains`; `dents` and `mud` go into the save. The travellers' bed stands in the store room of the house. `world.glow` holds a lamp up while clothes are tried on. Own vehicles have the ids `own-1`…, are real only within 260 m, and are taken off the street while a mission runs.
 
 ## Anchors (`g.world.setAnchor`, set in `init`; read with `g.world.anchor(name, fallbackX, fallbackZ)`)
 - heritage: big_base, big_stairs (entry at the foot), big_head (gallery above the head), dig_site, evidence_1..3, projector, crowd_centre, small_base, ghol_parking, ghol_gate, ghol_yard, ghol_top, ghol_guard_1..6, relic_spot
@@ -103,7 +103,7 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
-- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-street`.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-folk-guests`, `life-street`.
 
 ## Rooms one can walk into
 - `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
@@ -111,6 +111,20 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `rooms/halls.ts` tells the game about every room (`world.halls`: size, door, fire) and the places of people in it (`world.seats`). Change a room's furniture and its places together.
 - `world/town/leaves.ts`: front doors that swing open (`world.leaves`). `near(x, z)` says where a hand pushes.
 - `actors/indoors.ts`: who sits, cooks or works in which room at which hour, and `world.roomSound`, the room the player is in (for sound and camera). One cushion in each room stays free for the player: `game/life/guest.ts`.
+- For people who come in from the street: `indoors.free(group)` reserves an empty place, `take(place, soul)` starts the pose there, `leave(place)` ends it.
+- `layout.ts` `walkIns()` chooses the homes, `House.walk` is the plan (4 the hero's home, 5 one room for everything, 6 well-off). `rooms/means.ts` holds what tells them apart. At night the family sleeps under quilts (`way: 'sleep'`).
+- `rooms/back.ts` and `rooms/back_draw.ts`: rooms behind the shops of the bazaar (looms, sewing, tin workshop, store), groups `back_*`. `rooms/wear.ts` puts grime, fallen plaster and wires on walls.
+- `npm run replay -- life-rooms` walks into every home and every back room.
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
+
+## The week in the bazaar
+All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number there and shops, stalls, crowd and school follow.
+- **Known:** Friday is the day off in Afghanistan, and schools are shut on it.
+- **Assumed, no source for Bamyan found:** Thursday afternoon is the fullest time (a quarter more people, shops open half an hour longer); 60 % of the shops stay shut on Friday while bakers, butchers, tea houses, pharmacies and food stalls open; the others open 1.4 hours later and shut earlier; how empty Friday is around noon.
+- **Assumed:** the exact weeks of the winter break and of the potato harvest (`school`, `digging`).
+- **Open question:** does Bamyan have a weekly market day, and which day is it? None is built. To add one, give that day its own line in `DAYS`.
+
+## From the street to a cushion
+`actors/guests.ts` walks people between the street and their places in the tea houses and the bakery; `actors/indoors.ts` says who sits where and at which hour (`free`, `take`, `leave`, `release`). Only trips the player could see are walked; all other places fill and empty unseen.
