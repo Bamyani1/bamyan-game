@@ -10,7 +10,7 @@ import { Hands, V } from '../game/life/hands';
 const R = Math.random, pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
 const curve = (c: [number, number][], h: number) => { for (let i = 1; i < c.length; i++) if (h <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return x + ((y - x) * (h - a)) / (b - a); } return c[0][1]; };
 /** How busy the street is by the hour, in the bazaar and outside it. */
-const TOWN: [number, number][] = [[0, 0.05], [4, 0.08], [5.5, 0.35], [7, 0.8], [8.5, 1.25], [12, 1.2], [13, 0.9], [15, 0.95], [17, 1.15], [18.5, 0.85], [20, 0.35], [22, 0.1], [24, 0.05]];
+const TOWN: [number, number][] = [[0, 0.05], [4, 0.08], [5.5, 0.35], [7, 0.8], [8.5, 1.25], [12, 1.2], [13, 0.9], [15, 0.95], [17, 1.15], [18.5, 0.85], [20, 0.28], [21, 0.1], [22, 0.06], [24, 0.05]];
 const LAND: [number, number][] = [[0, 0.04], [5, 0.35], [7, 0.75], [12, 0.5], [14, 0.4], [17, 0.75], [19, 0.6], [21, 0.12], [24, 0.04]];
 const MEN = ['Karim', 'Nabi', 'Hamid', 'Yasin', 'Latif', 'Rahim', 'Anwar', 'Sabir', 'Jawad', 'Zaman', 'Esmat', 'Qasim', 'Habib', 'Naim', 'Daud', 'Baba Sher', 'Baba Gul', 'Baba Ewaz', 'Baba Juma', 'Baba Nur'], BOYS = ['Omid', 'Farid', 'Samim', 'Navid', 'Belal'];
 /** Two people talking to each other, overheard in passing. */
