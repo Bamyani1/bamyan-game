@@ -17,12 +17,12 @@ export function n3(x: number, y: number, z: number) {
 export const fb = (x: number, y: number, z: number, o = 3) => { let a = 0.5, s = 0, t = 0; for (let i = 0; i < o; i++) { s += a * n3(x, y, z); t += a; a *= 0.5; x = x * 2.03 + 17.1; y = y * 2.03 + 5.7; z = z * 2.03 + 9.2; } return s / t - 0.5; };
 
 export const HLO = -6, HHI = 126, DU = 0.25;
-export interface PathData { n: number; px: Float32Array; pz: Float32Array; nx: Float32Array; nz: Float32Array; foot: Float32Array; H: Float32Array; talus: Float32Array; calm: Float32Array; u0: number; L: number; ub: number; us: number }
+export interface PathData { n: number; px: Float32Array; pz: Float32Array; nx: Float32Array; nz: Float32Array; foot: Float32Array; H: Float32Array; talus: Float32Array; calm: Float32Array; /** gully cut into the wall 0..1, how torn the wall is, and where the older relief stays */ gully: Float32Array; wild: Float32Array; keep: Float32Array; u0: number; L: number; ub: number; us: number }
 /** The cliff line, 1 m apart, wrapped round both ends. Normal points out of the rock. */
 export class Path {
   constructor(public d: PathData) {}
   get U() { return this.d.n - 1; }
-  a(k: 'px' | 'pz' | 'nx' | 'nz' | 'foot' | 'H' | 'talus' | 'calm', u: number) { const q = this.d[k]; u = clamp(u, 0, this.d.n - 1.001); const i = u | 0; return q[i] + (q[i + 1] - q[i]) * (u - i); }
+  a(k: 'px' | 'pz' | 'nx' | 'nz' | 'foot' | 'H' | 'talus' | 'calm' | 'gully' | 'wild' | 'keep', u: number) { const q = this.d[k]; u = clamp(u, 0, this.d.n - 1.001); const i = u | 0; return q[i] + (q[i + 1] - q[i]) * (u - i); }
   /** World x, z of a point `out` metres in front of the line. */
   at(u: number, out = 0): [number, number] { return [this.a('px', u) + this.a('nx', u) * out, this.a('pz', u) + this.a('nz', u) * out]; }
   /** Line position and signed distance (out of the rock) of a world point, starting from a guess. */
