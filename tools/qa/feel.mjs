@@ -14,6 +14,7 @@ const OUT = path.resolve(opt('--out', path.join(ROOT, 'work/feel'))), PROFILE = 
 const ALL = ['load', 'walk', 'drive', 'area', 'fight'], pick = av.filter((a) => ALL.includes(a)), scenes = pick.length ? pick : ALL;
 fs.mkdirSync(OUT, { recursive: true });
 const dist = path.join(OUT, PROFILE ? 'dist-readable' : 'dist');
+const free = await alone('feel.mjs'); // other test browsers wait, and the build below doesn't spoil a measurement of theirs
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true, minify: PROFILE ? false : undefined } });
 const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5310, host: 'localhost' } }), url = server.resolvedUrls.local[0].replace(/\/$/, '');
 
@@ -81,7 +82,6 @@ function blame(prof, f) {
   const all = new Map(); for (const s of S) { const k = name(node.get(s.id)); all.set(k, (all.get(k) ?? 0) + s.d); } const span = (S[S.length - 1].t - S[0].t) / 1000; return { late: out, perFrame: [...all].sort((a, b) => b[1] - a[1]).slice(0, 45).map(([k, v]) => `${((v / 1000 / span) * 16.67).toFixed(2)} ms ${k}`) };
 }
 
-const free = await alone('feel.mjs'); // other test browsers wait
 const res = { when: new Date().toISOString().slice(0, 16), power: process.platform === 'darwin' ? (execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }).match(/'(.*)'/)?.[1] ?? '') : '', others: +os.loadavg()[0].toFixed(1), commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), size: `${W}x${H}@2x, high`, scenes: {} };
 let b; try {
   b = await launch(has('--headed') ? ['--window-size=1440,900'] : [], { headless: !has('--headed') });
