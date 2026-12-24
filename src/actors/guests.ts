@@ -36,6 +36,8 @@ export class Guests {
     out.push([gap, aisle], [gap, c + 0.75], [a, c + 0.5], [a, c]); return out;
   }
   private steps(H: Hall, s: Soul, l: [number, number][], stop = 0.45): Step[] { return l.map(([a, c]) => { const [x, z] = this.at(H, a, c); return this.amb.folk.walk(s, x, z, stop); }); }
+  /** Shoes stay on the floor before the platform. */
+  private feet(s: Soul, p: Place, off: boolean): Step[] { return p.s[1] === 'guest' ? [this.amb.folk.wait(0.7), this.amb.folk.run(() => s.p.socks(off))] : []; }
   /** From where he stands exactly onto his place, while he turns round. */
   private settle(s: Soul, p: Place): Step { let x = 0, z = 0, a = 0; return (_d, t) => { const q = s.p; if (!a) { a = 1; x = q.position.x; z = q.position.z; } const k = ease(Math.min(1, t / 0.5)); q.position.x = x + (p.s[2] - x) * k; q.position.z = z + (p.s[4] - z) * k; return k >= 1; }; }
   /** A place that somebody can walk to now. The man who works here comes before the guests. */
@@ -48,17 +50,17 @@ export class Guests {
     if (!s) { const m = p && p.model !== 'girl' ? p.model : A.model([...MEN]), D = A.folk.doors, door = work ? D.near(x, z, 12, 60, true, this.g.world.nearestRoad(x, z, 30)?.index) : null, q = door ? null : A.wayside(x, z, 18, 55); if (!door && !q) return null; s = door ? D.exit(door, m, p!.look) : A.add('walk', m, q!.x, q!.z, q!.yaw, { road: q!.road, k: q!.k, dir: q!.dir, off: q!.off }, p?.look ?? ''); if (!s) return null; }
     const m = s; m.rest = 0; m.road = -1; m.dest = { x, z, r: 9, go: () => go(m), lost: () => this.over(m) }; return m;
   }
-  private over(s: Soul) { const i = this.trips.findIndex((q) => q.s === s); if (i < 0) return; const { p } = this.trips[i]; this.trips.splice(i, 1); if (p && p.soul !== s) this.amb.indoors.release(p); }
+  private over(s: Soul) { const i = this.trips.findIndex((q) => q.s === s); if (i < 0) return; const { p } = this.trips[i]; this.trips.splice(i, 1); if (p && p.soul !== s) this.amb.indoors.release(p); if (!p || p.soul !== s) s.p.socks(false); }
   /** Comes in from the street and sits down, or starts to work. */
   arrive(H: Hall): boolean {
     const p = this.vacancy(H); if (!p) return false; const F = this.amb.folk, l = this.way(H, p)!;
-    const s = this.comer(H, p, (q) => F.plan(q, [...this.steps(H, q, l.slice(0, -1)), ...this.steps(H, q, l.slice(-1), 0.12), F.turn(q, p.s[5]), this.settle(q, p), F.run(() => { this.over(q); this.amb.indoors.take(p, q); })]));
+    const s = this.comer(H, p, (q) => F.plan(q, [...this.steps(H, q, l.slice(0, 3 - +(l.length < 4))), ...this.feet(q, p, true), ...this.steps(H, q, l.slice(3 - +(l.length < 4), -1)), ...this.steps(H, q, l.slice(-1), 0.12), F.turn(q, p.s[5]), this.settle(q, p), F.run(() => { this.over(q); this.amb.indoors.take(p, q); })]));
     if (!s) { this.amb.indoors.release(p); return false; } this.trips.push({ s, p, t: 0, hall: H }); return true;
   }
   /** Gets up, steps down and goes out by the door. */
   depart(H: Hall, p: Place): boolean {
     const l = this.way(H, p); if (!l) return false; const s = this.amb.indoors.leave(p); if (!s) return false; const F = this.amb.folk; this.trips.push({ s, p: null, t: 0, hall: H });
-    F.plan(s, [F.wait(1.1), F.run(() => { s.p.floor = null; }), ...this.steps(H, s, l.slice(0, -1).reverse()), F.run(() => { this.over(s); F.stroll(s); if (p.s[1] !== 'guest') F.doors.send(s); })]); return true;
+    F.plan(s, [F.wait(1.1), F.run(() => { s.p.floor = null; }), ...this.steps(H, s, l.slice(2, -1).reverse()), ...this.feet(s, p, false), ...this.steps(H, s, l.slice(0, 2).reverse()), F.run(() => { this.over(s); F.stroll(s); if (p.s[1] !== 'guest') F.doors.send(s); })]); return true;
   }
   /** Stops before the bakery, waits for two loaves and walks on with them. */
   buy(H: Hall): boolean {
