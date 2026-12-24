@@ -170,8 +170,15 @@ class Heritage implements System, HeritageApi {
     const p = this.g.world.anchor('projector'); this.proj = new Projection(this.big, this.g.engine.uniforms.gTime, new THREE.Vector3(p.x, p.y + 1.45, p.z)); const P = new Props(); projector(P, basis(this.big, p.x, p.y, p.z)); this.proj.group.add(P.mesh(this.prop, 'projector')); this.g.scene.add(this.proj.group);
   }
   setProjection(v: number) {
-    v = clamp(v); /* the first call builds the figure, which takes a while */ this.fig ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.forEach((d) => this.proj.figure(geometry(d))));
+    v = clamp(v); /* the first call builds the figure, which takes a while */ this.fig ??= this.figure().then((a) => a.forEach((o) => this.proj.figure(o)));
     this.proj.v.value = v; this.sh.proj.value = v * v * (3 - 2 * v); this.proj.group.visible = v > 0.001;
+  }
+
+  private shape: Promise<THREE.BufferGeometry[]> | null = null; private figure() { return (this.shape ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.map((d) => geometry(d)))); }
+  /** Both figures as they stood, in the rock of the cliff, and nothing that was built since. For old pictures only; resolves when they are there. */
+  private stood: THREE.Group | null = null; private past = false;
+  async old(on: boolean) {
+    this.past = on; this.t = 1; for (const o of this.group.children) if (/^board/.test(o.name)) o.visible = !on; if (!on) { if (this.stood) this.stood.visible = false; return; } if (!this.stood) { const G = await this.figure(); if (!this.stood) { const o = (this.stood = new THREE.Group()), B = this.big, S = this.small, k = 38 / 55, m = basis(S, S.ox, S.y0, S.oz).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(basis(B, B.ox, B.y0, B.oz).invert()); for (const g of G) for (const q of [g, g.clone().applyMatrix4(m)]) { const e = new THREE.Mesh(this.lined(q), this.rock); e.castShadow = e.receiveShadow = true; o.add(e); } this.g.scene.add(o); } } this.stood.visible = true;
   }
 
   private lod() {
@@ -181,7 +188,7 @@ class Heritage implements System, HeritageApi {
       if (!k.geo[l] && !k.busy && load < 5) { k.busy = true; load++; void this.pool.run<MeshData>({ t: 'face', c: k.c, lod: l }, 3 - l).then((m) => { k.geo[l] = this.lined(geometry(m)); k.busy = false; this.t = 1; }, (e) => console.error('cliff chunk', e)); }
       let use = l; while (use < 3 && !k.geo[use]) use++; const g = k.geo[use]!; if (k.m.geometry !== g) k.m.geometry = g; k.m.castShadow = d < (this.inside > 0.5 ? 45 : 150); if (d > 400 && k.geo[0]) { k.geo[0].dispose(); k.geo[0] = undefined; }
     }
-    for (const n of this.near) { const d = Math.hypot(n.x - c.x, n.z - c.z); n.m.visible = d >= n.r0 && d < n.r; }
+    for (const n of this.near) { const d = Math.hypot(n.x - c.x, n.z - c.z); n.m.visible = d >= n.r0 && d < n.r && !(this.past && /^(scaffold|shelters|anchors|path-shelter)/.test(n.m.name)); }
   }
   update(dt: number) {
     this.t += dt; const g = this.g, c = g.camera.position; if (this.t > 0.15) { this.t = 0; this.lod(); } this.sh.sun.value.copy(g.sky.lightDir); const time = g.engine.uniforms.gTime.value, fl = (this.sh.lamp.value = 0.92 + 0.08 * Math.sin(time * 9.3) * Math.sin(time * 5.1));

@@ -154,6 +154,8 @@ export class Engine {
     for (let i = 0; i < c.frustums.length; i++) { const l = this.csm.lights[i], s = l.shadow.camera, w = (s.right - s.left) / c.shadowMapSize, h = (s.top - s.bottom) / c.shadowMapSize; c.frustums[i].toSpace(aC, aF); aB.makeEmpty(); for (let k = 0; k < 4; k++) { aB.expandByPoint(aF.vertices.near[k]); aB.expandByPoint(aF.vertices.far[k]); }
       aB.getCenter(aV); aV.set(Math.floor((aV.x - aP.x) / w) * w + aP.x, Math.floor((aV.y - aP.y) / h) * h + aP.y, aB.max.z + c.lightMargin).applyMatrix4(aM); l.position.copy(aV); l.target.position.copy(aV).add(c.lightDirection); }
   }
+  /** Draws one picture from where the camera is now and gives a copy of it. */
+  picture() { this.render(0); const s = this.canvas, c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); return c; }
   render(dt: number) {
     if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
