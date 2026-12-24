@@ -1,6 +1,6 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
 import { joinRivers, riverStrip, roadStrips, type Strip } from '../strips';
-import { World, type Road } from '../world'; import { survey } from '../../ui/survey';
+import { World, type Road } from '../world'; import { folder } from '../amir/data'; import { survey } from '../../ui/survey';
 import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 /** A finished strip of road or water, places counted from the middle of its tile. */
 export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
@@ -43,7 +43,7 @@ function mapOf(d: TileData) {
   return im;
 }
 async function load(i: number, k: number) {
-  const r = await fetch(`${base}data/valley/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k);
+  const r = await fetch(`${base}data/${folder(k)}/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k);
   if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
   const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
   const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })), strips: StripGeo[] = [];
