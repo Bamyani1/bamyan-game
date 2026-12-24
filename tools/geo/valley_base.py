@@ -35,6 +35,7 @@ class Sentinel:
 TOE = .16, 1.15, 14.                          # floor(): steepest green ground, steepest foot of a hill, deepest change m
 STEPS, A0, KF, WIDE, SC = 6, 500., .15, 14., (.9, 1.35)   # gullies(): rounds of water, m2 of slope that make a gully, how hard it cuts, widest shape kept (4 m cells), steepest sides
 R0, R1, R2 = .3, .8, 2.                       # rough start, m, at three sizes
+CAVES = [(-2777., -91.), (-3808., 299.)]      # the cave monasteries of the Foladi valley (SITES in src/world/valley/caves.ts): dug into steep banks, which the 30 m heights smear
 BED, LEDGE, FLAT = 42., .34, .66              # crags(): height of one bed of rock, part of it that lies in the ledge, part of the slope the ledge takes
 def slope(a: np.ndarray, s: float, c: float = C) -> np.ndarray:
     q = blur(a, s) if s else a; gz, gx = np.gradient(q, c); return np.hypot(gx, gz, out=gz)
@@ -89,7 +90,8 @@ def floor(H: np.ndarray, green: np.ndarray, bare: np.ndarray, g: Grid) -> np.nda
 def crags(H: np.ndarray, bare: np.ndarray, hard: np.ndarray, g: Grid) -> np.ndarray:
     """the red rock south of the river stands in walls with ledges between them; height moves by a few metres only"""
     b = blur(H[::2, ::2], 2); rng = np.random.default_rng(35); N = lambda s: (lambda a: a / a.std())(blur(rng.standard_normal(b.shape), s)); sl = slope(b, 4, 4.)
-    k = blur(bare * hard, 4)[::2, ::2] * ss((sl - .32) / .25) * ss(.75 + N(28) * .5); t = b / BED + N(40) * .9 + N(10) * .16; f = t - np.floor(t); d = (LEDGE * np.clip(f / FLAT, 0, 1) + (1 - LEDGE) * np.clip((f - FLAT) / (1 - FLAT), 0, 1) - f) * BED * k
+    k = blur(bare * hard, 4)[::2, ::2] * ss((sl - .32) / .25) * ss(.75 + N(28) * .5); step = lambda t, le, fl: (lambda f: le * np.clip(f / fl, 0, 1) + (1 - le) * np.clip((f - fl) / (1 - fl), 0, 1) - f)(t - np.floor(t)); d = step(b / BED + N(40) * .9 + N(10) * .16, LEDGE, FLAT) * BED * k
+    at = ss((160 - np.min([np.hypot(g.xs[None, ::2] - x, g.zs[::2, None] - z) for x, z in CAVES], 0)) / 70) * ss((sl - .1) / .12) * np.clip(blur(bare, 4)[::2, ::2] * 1.5, 0, 1); d = d * (1 - at) + step(b / 26 + N(30) * .35 + N(8) * .06, .12, .7) * 26 * at; say('banks at the caves, steepest', slope(b + d.astype(F32), 0, 4.)[at > .5].max(initial=0).round(2))
     say("crags, std", d[k > .5].std().round(2) if (k > .5).any() else 0, "largest", np.abs(d).max().round(1)); return grow(d.astype(F32), 2, g, 3)
 def gullies(H: np.ndarray, bare: np.ndarray, hard: np.ndarray, g: Grid) -> np.ndarray:
     """gullies from the crest to the foot of the bare hills, with sharp ribs between them; only what is finer than about 60 m is added, the hills keep their measured height.
