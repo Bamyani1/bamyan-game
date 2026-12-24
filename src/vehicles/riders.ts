@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { Rig, character, type KeyBone } from '../actors/rig';
 import type { Look } from './specs';
+import { along, rim } from './cabin';
+import type { Wheel } from './model';
 /** People at the wheel, on the seat beside it and on two wheels: the street characters in a sitting pose, baked once into plain geometry. Origin at the hips' seat point, facing +z. */
 export type Pose = 'drive' | 'sit' | 'ride' | 'foot' | 'pedal';
 const WHO = ['man_a', 'man_b', 'man_c', 'elder_man', 'police', 'boy'] as const, POLICE = 4, BOY = 5;
+/** One step of the drivers' hands on the wheel, radians. */
+export const WIND = 0.24;
 /** Pictures of one turn of the pedals. */
 export const TURN = 10;
 /** Crank axle and saddle of the bicycle, vehicle space. */
@@ -28,8 +32,8 @@ export class Riders {
   get ready() { return this.rigs.length === WHO.length; }
   private pixels(t: THREE.Texture | null) { if (!t) return null; let d = this.px.get(t); if (d !== undefined) return d; d = null; try { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(t.image as CanvasImageSource, 0, 0, 256, 256); d = x.getImageData(0, 0, 256, 256).data; } catch { /* plain colour then */ } this.px.set(t, d); return d; }
   /** One crew: driver plus passengers (bits: 1 beside him, 2 and 4 behind). */
-  crew(look: Look, seat: [number, number, number], who: number, pose: Pose, step = 0, pass = 0): THREE.BufferGeometry | null {
-    if (!this.ready) return null; const w = who < 0 ? POLICE : who % POLICE, k = `${look}|${w}|${pose}|${step}|${pass}`; let g = this.made.get(k); if (g) return g; const parts: Bag[] = [this.bake(look, w, pose, seat, step, GRIPS[look])];
+  crew(look: Look, seat: [number, number, number], who: number, pose: Pose, step = 0, pass = 0, wheel: Wheel | null = null): THREE.BufferGeometry | null {
+    if (!this.ready) return null; const w = who < 0 ? POLICE : who % POLICE, k = `${look}|${w}|${pose}|${step}|${pass}`; let g = this.made.get(k); if (g) return g; const parts: Bag[] = [this.bake(look, w, pose, seat, step, GRIPS[look], wheel)];
     if (pass) { const at: [number, number, number][] = [[-2 * seat[0], 0, 0], [0.28 - seat[0], -0.02, -0.86], [-0.28 - seat[0], -0.02, -0.86]]; at.forEach((o, i) => { if (pass & (1 << i)) { const b = this.bake(look, (w + i + 1) % POLICE, 'sit', seat, 0); for (let q = 0; q < b.P.length; q += 3) { b.P[q] += o[0]; b.P[q + 1] += o[1]; b.P[q + 2] += o[2]; } parts.push(b); } }); }
     if ((pose === 'pedal' || pose === 'foot') && look === 'bicycle') parts.push(crank(step, seat)); g = this.pack(parts); this.made.set(k, g); return g;
   }
@@ -41,12 +45,13 @@ export class Riders {
     const g = new THREE.InstancedBufferGeometry(); const P: number[] = [], N: number[] = [], C: number[] = [], M: number[] = [], I: number[] = []; for (const b of parts) { const o = P.length / 3; for (const [to, from] of [[P, b.P], [N, b.N], [C, b.C], [M, b.M]] as const) for (let i = 0; i < from.length; i++) to.push(from[i]); for (const i of b.I) I.push(i + o); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aM', new THREE.Float32BufferAttribute(M, 4)); g.setAttribute('iA', this.iA); g.setAttribute('iB', this.iB); g.instanceCount = 1; g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.1, -0.2), 1.6); return g;
   }
-  private bake(look: Look, w: number, pose: Pose, seat: [number, number, number], step: number, grip?: [number, number, number]): Bag {
+  private bake(look: Look, w: number, pose: Pose, seat: [number, number, number], step: number, grip?: [number, number, number], wheel: Wheel | null = null): Bag {
     const r = this.rigs[w], s = r as unknown as Solver, clip = pose === 'drive' ? 'drive' : pose === 'sit' ? 'sit_chair' : 'ride'; r.play(clip, { loop: true, fade: 0.01 }); r.handW[0] = r.handW[1] = 0; r.bend = pose === 'pedal' ? 0.25 : 0; for (let i = 0; i < 4; i++) r.update(0.05);
     const hip = r.local('Pelvis', new THREE.Vector3()).clone(), base = new THREE.Vector3(hip.x, hip.y - 0.1, hip.z); const key = (n: KeyBone) => r.key[n], leg = (l: 'L' | 'R', t: THREE.Vector3) => s.solve(key(`${l}_Thigh`), key(`${l}_Calf`), key(`${l}_Foot`), t.add(base), true);
     if (pose === 'pedal') { for (const [i, l] of (['L', 'R'] as const).entries()) { const a = (step / TURN) * Math.PI * 2 + i * Math.PI, x = i ? -1 : 1; leg(l, new THREE.Vector3(x * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1 - seat[1], AXLE[1] + Math.sin(a) * CRANK - 0.07 - seat[2])); } }
     else if (pose === 'foot') { leg('L', new THREE.Vector3(0.33, 0.09 - seat[1], 0.12)); }
     if (grip) for (const [i, l] of (['L', 'R'] as const).entries()) s.solve(key(`${l}_UpperArm`), key(`${l}_Forearm`), key(`${l}_Hand`), new THREE.Vector3((i ? -1 : 1) * grip[0], grip[1] + 0.05 - seat[1], grip[2] - 0.05 - seat[2]).add(base));
+    else if (wheel && pose === 'drive') for (const [i, l] of (['L', 'R'] as const).entries()) { const t = rim(wheel, i, along(i, step * WIND), new THREE.Vector3()); t.lerp(wheel.pos, -0.12).addScaledVector(wheel.axis, 0.07); t.x -= seat[0]; t.y = (t.y - seat[1]) / (FIT[look]?.[0] ?? 1); t.z -= seat[2]; s.solve(key(`${l}_UpperArm`), key(`${l}_Forearm`), key(`${l}_Hand`), t.add(base)); }
     s.write(); const o = this.skin(r, base), fit = FIT[look]; if (fit && (pose === 'drive' || pose === 'sit')) for (let q = 1; q < o.P.length; q += 3) o.P[q] = Math.max(o.P[q] * fit[0], fit[1] - seat[1]); /* under a low roof, feet on the floor */ return o;
   }
   /** Low version of the character with its bones applied; picture colours go into the corners. */
