@@ -54,8 +54,15 @@ export class Physics {
     const h = this.world.castRayAndGetNormal(this.ray, max, true, undefined, groups(0xffff, mask), undefined, exclude); if (!h) return null;
     return { dist: h.timeOfImpact, point: o.clone().addScaledVector(dir, h.timeOfImpact), normal: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z), collider: h.collider };
   }
+  /** Rays by the hundred: the same as world.castRay, but the package makes and throws away several objects around each call, and that takes longer than the ray. Directions from `aim` are kept, the starting point is moved. Gives the distance, or -1. */
+  aim(x: number, y: number, z: number) { return RAPIER.VectorOps.intoRaw({ x, y, z }); }
+  private from: ReturnType<Physics['aim']> | null = null; private down: ReturnType<Physics['aim']> | null = null;
+  far(x: number, y: number, z: number, dir: ReturnType<Physics['aim']>, max: number, mask: number = SOLID) {
+    const f = (this.from ??= this.aim(0, 0, 0)), w = this.world; f.x = x; f.y = y; f.z = z; const h = w.broadPhase.raw.castRay(w.narrowPhase.raw, w.bodies.raw, w.colliders.raw, f, dir, max, true, 0, groups(0xffff, mask), undefined, undefined, undefined as never /* no filter, the types ask for one */); if (!h) return -1;
+    const d = h.timeOfImpact(); h.free(); return d;
+  }
   /** First solid surface under a point (terrain, floors, bridges). */
-  groundY(x: number, y: number, z: number, max = 60) { const h = this.raycast(_a.set(x, y, z), _d, max); return h ? y - h.dist : null; }
+  groundY(x: number, y: number, z: number, max = 60) { const d = this.far(x, y, z, (this.down ??= this.aim(0, -1, 0)), max); return d < 0 ? null : y - d; }
   /** Fires for colliders with ActiveEvents.CONTACT_FORCE_EVENTS. */
   onContact(f: (a: number, b: number, force: number) => void) { this.contactCbs.push(f); }
   /** Interpolation factor between the last two fixed steps. */
@@ -69,4 +76,3 @@ export class Physics {
     this.alpha = this.acc / Physics.STEP;
   }
 }
-const _a = new THREE.Vector3(), _d = new THREE.Vector3(0, -1, 0);
