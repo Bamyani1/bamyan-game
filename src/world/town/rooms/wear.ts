@@ -17,9 +17,9 @@ export function chips(m: MB, l: number, h: number, ops: Op[], r: Rnd, n: number,
   const cast = m.cast; m.cast = 0;
   for (let i = 0; i < n; i++) {
     const low = r() < 0.7, edge = r() < 0.5, x = edge ? (r() < 0.5 ? 0.12 + r() * 0.5 : l - 0.12 - r() * 0.5) : 0.3 + r() * (l - 0.6), a = 0.035 + r() ** 2 * 0.17, b = a * (0.5 + r() * 0.8), y = low ? 0.04 + r() * 0.6 : 0.9 + r() * (h - 1.3); if (x - a < 0.02 || x + a > l - 0.02 || !whole(ops, x, y, Math.max(a, b) + 0.05)) continue;
-    const s: number[] = []; for (let k = 0; k < 13; k++) s.push(0.62 + r() * 0.42); m.mat(L.PLASTER, [246, 240, 226], 0.92); patch(m, x + 0.004, y + 0.005, a + 0.013, b + 0.013, 0.0035, r, s); m.mat(L.MUD, mud, 0.7); patch(m, x, y, a, b, 0.006, r, s);
+    const s: number[] = []; for (let k = 0; k < 13; k++) s.push(0.62 + r() * 0.42); m.mat(L.PLASTER, [206, 194, 172], 0.86); patch(m, x + 0.004, y + 0.005, a + 0.007, b + 0.007, 0.0035, r, s); m.mat(L.MUD, mud, 0.7); patch(m, x, y, a, b, 0.006, r, s);
   }
-  m.mat(L.PLAIN, [96, 84, 70]); for (const o of ops) if (r() < 0.6 && o.y1 < h - 0.4) { let x = r() < 0.5 ? o.x0 - 0.07 : o.x1 + 0.07, y = o.y1 + 0.06; const d = x < (o.x0 + o.x1) / 2 ? -1 : 1; for (let k = 0; k < 5; k++) { const X = x + d * (0.03 + r() * 0.07), Y = y + 0.05 + r() * 0.07, w = 0.0028 * (1 - k / 6); if (Y > h - 0.05 || X < 0.02 || X > l - 0.02 || !whole(ops, X, Y, 0)) break; m.tq(x - w, y, 0.003, x + w, y, 0.003, X + w, Y, 0.003, X - w, Y, 0.003); x = X; y = Y; } }
+  m.mat(L.PLAIN, [96, 84, 70]); for (const o of ops) if (r() < 0.9 && o.y1 < h - 0.4) { let x = r() < 0.5 ? o.x0 - 0.07 : o.x1 + 0.07, y = o.y1 + 0.06; const d = x < (o.x0 + o.x1) / 2 ? -1 : 1; for (let k = 0; k < 5; k++) { const X = x + d * (0.03 + r() * 0.07), Y = y + 0.05 + r() * 0.07, w = 0.0028 * (1 - k / 6); if (Y > h - 0.05 || X < 0.02 || X > l - 0.02 || !whole(ops, X, Y, 0)) break; m.tq(x - w, y, 0.003, x + w, y, 0.003, X + w, Y, 0.003, X - w, Y, 0.003); x = X; y = Y; } }
   m.cast = cast;
 }
 /** Switch beside the door with its wire up the wall and along under the ceiling, held by clips. x: at the switch. */
