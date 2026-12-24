@@ -8,8 +8,9 @@ export const range = (a: number, b: number) => { pads = allPads.filter((p) => p.
 export type Sdf = (x: number, y: number, z: number) => number;
 const rbox = (x: number, y: number, hw: number, top: number, r: number) => { const a = Math.abs(x) - hw + r, b = y - top + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
 
-/* ---- big niche: wide body with rounded shoulders, narrower round head = trefoil ---- */
-export const outBig = (x: number, y: number) => smin(rbox(x, y, 11.3 - 0.026 * y, 45 - Math.max(0, Math.abs(x) - 6.8) * 0.75, 3), rbox(x, y, 7.1, 58.6, 6.9), 0.5);
+/* ---- big niche: straight sides that draw in above the arms to a round arch. Photographs from the front show no step at the shoulders ---- */
+export const bigHalf = (y: number) => lerp(11.3 - 0.026 * y, 7.1, smooth(31, 49, y));
+export const outBig = (x: number, y: number) => Math.max(rbox(x, y, bigHalf(y), 58.6, 6.9), 0.97 * (Math.abs(x) - bigHalf(y)));
 /** Measured (laser scan, ICOMOS 2009): 15.8 m wide at the foot, 14.6 at 26 m, a rough step in to 11.7 at the shoulders, about 10.4 under a flat arch at 40 m. */
 export const smallHalf = (y: number) => (y < 25 ? 7.9 - 0.022 * y : lerp(7.35, 5.85, smooth(25, 30, y)) - Math.max(0, y - 30) * 0.075);
 export const outSmall = (x: number, y: number) => { const w = smallHalf(y), t = 40.2 - x * x * 0.034; return smax(Math.abs(x) - w, y - t, 1.6); };
