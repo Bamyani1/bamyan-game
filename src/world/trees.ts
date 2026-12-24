@@ -86,44 +86,41 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
 /** Two triangles, x and y from -1 to 1. The shader turns them to the camera. */
 function cardGeometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }
 
+/** What a corner of a far tree hands on to its dots: the place on the card, the direction to the eye in the tree's own space, then which stored picture (round, up), kind and chance, then distance and row in the list. All else a dot works out itself. */
+const CARD_WAY = 'varying vec2 vCard; flat varying vec3 vV; flat varying vec4 vWay; flat varying vec2 vFar;';
 const CARD_VERT_PARS = /* glsl */ `
   #define AZ ${AZ}.
   uniform vec4 uTree[${MAXV}]; // radius, height, picture columns, unused
   uniform vec4 uCell[${MAXV}]; // block corner u, v; one picture's width, height (all in 0..1 of the atlas)
   uniform vec3 uEye, uLight; uniform vec4 uFade; ${WIND}
   #ifdef FAR_ROWS
-  uniform highp sampler2D tRows; flat varying vec3 vTint; // see farRows()
+  uniform highp sampler2D tRows; // see farRows()
   #else
-  attribute float aKind;
+  attribute float aKind; flat varying mat3 vRot;
   #endif
-  varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist;
-  flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; flat varying vec3 vL; flat varying vec3 vPic; flat varying float vH0;
-  const float ELV[3] = float[3](${EL.map((e) => e.toFixed(6)).join(',')});
-  // One stored picture: where this corner lands in it (s), how far to slide per metre of stored depth (p), its corner in the atlas (c).
-  void frameOf(float ia, int ie, vec3 q, vec3 v, vec4 tr, vec4 ce, out vec2 s, out vec2 p, out vec2 c){
-    float a = ia * 6.2831853 / AZ, e = ELV[ie], ca = cos(a), sa = sin(a), cl = cos(e), sl = sin(e);
-    vec3 f = vec3(sa * cl, sl, ca * cl), r = vec3(ca, 0., -sa), u = cross(f, r); vec2 hs = vec2(tr.x, .5 * tr.y * cl + tr.x * sl); float dep = tr.x * cl + .5 * tr.y * sl;
-    float vf = dot(v, f); vec3 h = q - v * (dot(q, f) / vf); s = vec2(dot(h, r), dot(h, u)) / hs; p = vec2(dot(v, r), dot(v, u)) / vf / hs * dep;
-    float id = float(ie) * AZ + ia; c = ce.xy + vec2(mod(id, tr.z), floor(id / tr.z)) * ce.zw; }`;
+  ${CARD_WAY}
+  const float ELV[3] = float[3](${EL.map((e) => e.toFixed(6)).join(',')});`;
 const CARD_VERT = /* glsl */ `
   #ifdef FAR_ROWS
-  ivec2 tAt = ivec2((gl_VertexID >> 2 & 255) << 2, gl_VertexID >> 10); vec4 tDye = texelFetch(tRows, tAt + ivec2(3, 0), 0); int kd = int(tDye.w + .5); vTint = tDye.rgb;
+  ivec2 tAt = ivec2((gl_VertexID >> 2 & 255) << 2, gl_VertexID >> 10); vec4 tDye = texelFetch(tRows, tAt + ivec2(3, 0), 0); int kd = int(tDye.w + .5);
   mat4 iW = transpose(mat4(texelFetch(tRows, tAt, 0), texelFetch(tRows, tAt + ivec2(1, 0), 0), texelFetch(tRows, tAt + ivec2(2, 0), 0), vec4(0., 0., 0., 1.)));
   #else
   int kd = int(aKind + .5); mat4 iW = modelMatrix * instanceMatrix;
   #endif
-  vec4 tr = uTree[kd], ce = uCell[kd]; mat3 M = mat3(iW); vec3 sc2 = vec3(dot(M[0], M[0]), dot(M[1], M[1]), dot(M[2], M[2]));
-  vec3 mid = vec3(0., tr.y * .5, 0.), wMid = (iW * vec4(mid, 1.)).xyz; vRot = mat3(M[0] / sc2.x, M[1] / sc2.y, M[2] / sc2.z); // inverse-transpose, for normals
+  vec4 tr = uTree[kd]; mat3 M = mat3(iW); vec3 sc2 = vec3(dot(M[0], M[0]), dot(M[1], M[1]), dot(M[2], M[2]));
+  #ifndef FAR_ROWS
+  vRot = mat3(M[0] / sc2.x, M[1] / sc2.y, M[2] / sc2.z); // inverse-transpose, for normals
+  #endif
+  vec3 mid = vec3(0., tr.y * .5, 0.), wMid = (iW * vec4(mid, 1.)).xyz;
   vec3 toEye = projectionMatrix[2][3] == 0. ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : cameraPosition - wMid; // shadow pass: look along the light
   vec3 v = normalize((toEye * M) / sc2); // direction to the eye, in the tree's own space
   float el = asin(clamp(v.y, -1., 1.)); vec3 r = normalize(vec3(v.z, 0., -v.x) + vec3(1e-5, 0., 0.)), u = cross(v, r); float ce0 = abs(cos(el)), se0 = abs(sin(el));
   vec3 q = r * position.x * tr.x + u * position.y * (.5 * tr.y * ce0 + tr.x * se0); vCard = vec2(position.x * tr.x, position.y * (.5 * tr.y * ce0 + tr.x * se0));
-  float fa = fract(atan(v.x, v.z) / 6.2831853) * AZ, ia = floor(fa); float ec = clamp(el, ELV[0], ELV[2]); int ie = ec < ELV[1] ? 0 : 1; float fe = (ec - ELV[ie]) / (ELV[ie + 1] - ELV[ie]);
-  vL = uLight * vRot; vPic = vec3(ia, float(ie), tr.w); vH0 = fract(sin(dot(floor(iW[3].xz * 4.), vec2(12.9898, 78.233))) * 43758.5453); vMix = vec4(fa - ia, fe, tr.x, tr.y); float ib = mod(ia + 1., AZ);
-  frameOf(ia, ie, q, v, tr, ce, vS0.xy, vP0.xy, vC0.xy); frameOf(ib, ie, q, v, tr, ce, vS0.zw, vP0.zw, vC0.zw); frameOf(ia, ie + 1, q, v, tr, ce, vS1.xy, vP1.xy, vC1.xy); frameOf(ib, ie + 1, q, v, tr, ce, vS1.zw, vP1.zw, vC1.zw);
-  vDist = distance(uEye.xz, wMid.xz); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
+  float fa = fract(atan(v.x, v.z) / 6.2831853) * AZ; float ec = clamp(el, ELV[0], ELV[2]); int ie = ec < ELV[1] ? 0 : 1; float fe = (ec - ELV[ie]) / (ELV[ie + 1] - ELV[ie]);
+  vV = v; vWay = vec4(fa, min(float(ie) + fe, 1.9999), float(kd), fract(sin(dot(floor(iW[3].xz * 4.), vec2(12.9898, 78.233))) * 43758.5453));
+  float dist = distance(uEye.xz, wMid.xz); vFar = vec2(dist, float(gl_VertexID >> 2)); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
   if (projectionMatrix[2][3] == 0.) transformed -= v * tr.x; // shadow card sits behind the crown, so a tree never shades its own picture
-  if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels
+  if (dist < uFade.x || dist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels
   #ifdef FAR_ROWS
   transformed = (iW * vec4(transformed, 1.)).xyz;
   #endif`;
@@ -132,30 +129,36 @@ const CARD_FRAG_PARS = /* glsl */ `
   ${CROWN}
   ${SEASON}
   #ifdef FAR_ROWS
-  flat varying vec3 vTint;
+  uniform highp sampler2D tRows;
+  #else
+  flat varying mat3 vRot;
   #endif
-  flat varying float vH0; bool fruit; uniform sampler2D tBare;
-  uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSelf; // uPic: one picture's size in the atlas (0..1)
-  varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist; flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; flat varying vec3 vL; flat varying vec3 vPic; vec3 cardN; float cardLeaf, cardSun = 1.; // 1 on leaves, 0 on pale bark (told apart by blue against green)
+  #define AZ ${AZ}.
+  ${CARD_WAY}
+  uniform vec4 uTree[${MAXV}]; uniform vec4 uCell[${MAXV}]; const float ECO[3] = float[3](${EL.map((e) => Math.cos(e).toFixed(7)).join(',')}), ESI[3] = float[3](${EL.map((e) => Math.sin(e).toFixed(7)).join(',')});
+  bool fruit; uniform sampler2D tBare; uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSelf, uLight; // uPic: one picture's size in the atlas (0..1)
+  mat3 cardR; /* the tree's turn and size, for normals */ vec3 cardL; /* the light, seen from the tree */ vec3 cardN, cardDye = vec3(1.); float cardWide, cardLeaf, cardSun = 1.; // 1 on leaves, 0 on pale bark (told apart by blue against green)
   vec2 inPic(vec2 s){ return vec2(s.x, -s.y) * .5 + .5; }`;
 /** Pick one of the four nearest pictures per pixel with noise, slide by stored depth, read colour and normal: 4 texture reads. */
 const CARD_FRAG = /* glsl */ `
   { float n = ign(gl_FragCoord.xy);
     #ifdef STANDARD
-    if (n >= smoothstep(uFade.x, uFade.y, vDist) || n < smoothstep(uFade.z, uFade.w, vDist)) discard;
+    if (n >= smoothstep(uFade.x, uFade.y, vFar.x) || n < smoothstep(uFade.z, uFade.w, vFar.x)) discard;
     #endif
     n = fract(n * 5.7 + .37);
-    vec2 n2 = fract(vec2(n, n * 1.618 + .5 * fract(gl_FragCoord.y * .5))); bool B = n2.x < smoothstep(.15, .85, vMix.x), T = n2.y < smoothstep(.15, .85, vMix.y);
-    vec4 S = T ? vS1 : vS0, P = T ? vP1 : vP0, C = T ? vC1 : vC0; vec2 s = B ? S.zw : S.xy, p = B ? P.zw : P.xy, c = B ? C.zw : C.xy; vec2 size = vec2(textureSize(tCol, 0)) * uPic;
-    vec2 g = vCard / vec2(2. * vMix.z, vMix.w) * size, gx = dFdx(g), gy = dFdy(g); float lod = clamp(.5 * log2(max(dot(gx, gx), dot(gy, gy))) - .6, 0., 4.); vec2 e = 1.5 / size;
+    vec2 n2 = fract(vec2(n, n * 1.618 + .5 * fract(gl_FragCoord.y * .5))); float ia = floor(vWay.x), ie = floor(vWay.y); if (n2.x < smoothstep(.15, .85, vWay.x - ia)) ia = mod(ia + 1., AZ); if (n2.y < smoothstep(.15, .85, vWay.y - ie)) ie += 1.;
+    // That stored picture: the way it was painted from (f, rr, up), where this dot lands in it (s), how far to slide per metre of stored depth (p), its corner in the atlas (c).
+    int kd = int(vWay.z + .5); vec4 tr = uTree[kd], ce = uCell[kd]; cardWide = tr.x; float az = ia * 6.2831853 / AZ, ca = cos(az), sa = sin(az), cl = ECO[int(ie)], sl = ESI[int(ie)]; vec3 f = vec3(sa * cl, sl, ca * cl), rr = vec3(ca, 0., -sa), up = cross(f, rr); vec2 hs = vec2(tr.x, .5 * tr.y * cl + tr.x * sl); float dep = tr.x * cl + .5 * tr.y * sl;
+    vec3 r = normalize(vec3(vV.z, 0., -vV.x) + vec3(1e-5, 0., 0.)), q = r * vCard.x + cross(vV, r) * vCard.y; float vf = dot(vV, f), id = ie * AZ + ia; q -= vV * (dot(q, f) / vf); vec2 s = vec2(dot(q, rr), dot(q, up)) / hs, p = vec2(dot(vV, rr), dot(vV, up)) / vf / hs * dep, c = ce.xy + vec2(mod(id, tr.z), floor(id / tr.z)) * ce.zw; vec2 size = vec2(textureSize(tCol, 0)) * uPic;
+    vec2 g = vCard / vec2(2. * tr.x, tr.y) * size, gx = dFdx(g), gy = dFdy(g); float lod = clamp(.5 * log2(max(dot(gx, gx), dot(gy, gy))) - .6, 0., 4.); vec2 e = 1.5 / size;
     vec2 t = s; float dp = 0.; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; dp = d; }
     vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
     cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
-    fruit = ${FRUIT('vMix.w')}; bool twig = false; float haze = 1.; { float b = bareOf(vH0, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vH0 * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(1.45, 1., solid); /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ float far = smoothstep(0., .5, lod); haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < mix(.3, .06, far)) discard; haze = mix(1., haze, far);
+    fruit = ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(1.45, 1., solid); /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ float far = smoothstep(0., .5, lod); haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < mix(.3, .06, far)) discard; haze = mix(1., haze, far);
       #ifndef STANDARD
       if (haze < ign(gl_FragCoord.xy + vec2(37., 11.))) discard;
       #endif
-      twig = true; cardLeaf = 0.; tx = vec4(bt.rgb / max(bt.a, .05), 1.); cardN = normalize(vL + vec3(0., .45, 0.)); /* a round twig always has a side in the sun */ } }
+      twig = true; cardLeaf = 0.; tx = vec4(bt.rgb / max(bt.a, .05), 1.); } }
     float mag = max(1., 1. / max(1e-3, sqrt(max(dot(gx, gx), dot(gy, gy))))); float a = clamp((tx.a - .5) * mag + .5, 0., 1.);
     #ifdef ALPHA_TO_COVERAGE
     a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (twig) a = haze; if (a < .08) discard;
@@ -164,9 +167,14 @@ const CARD_FRAG = /* glsl */ `
     #endif
     diffuseColor = vec4(tx.rgb * diffuseColor.rgb, a);
     #ifdef STANDARD
-    { /* back to the spot in the tree this pixel was painted from */ float ca = (vPic.x + (B ? 1. : 0.)) * 6.2831853 / ${AZ}., ce = T ? (vPic.y > .5 ? ${EL[2].toFixed(5)} : ${EL[1].toFixed(5)}) : (vPic.y > .5 ? ${EL[1].toFixed(5)} : 0.), cl = cos(ce), sl = sin(ce); vec3 f = vec3(sin(ca) * cl, sl, cos(ca) * cl), rr = vec3(cos(ca), 0., -sin(ca));
-      vec3 at3 = vec3(0., vMix.w * .5, 0.) + rr * t.x * vMix.z + cross(f, rr) * t.y * (.5 * vMix.w * cl + vMix.z * sl) + f * dp * (vMix.z * cl + .5 * vMix.w * sl);
-      cardSun = vPic.z > .5 ? smoothstep(-.35, .75, dot(cardN, normalize(vL)) + .3 * sin(at3.x * 1.7) * sin(at3.y * 1.9) * sin(at3.z * 1.7)) : sunIn(at3, vL, vMix.zw); /* rows and groves: many crowns in one picture */ }
+    #ifdef FAR_ROWS
+    { int row = int(vFar.y + .5); ivec2 at0 = ivec2((row & 255) << 2, row >> 8); mat3 m = transpose(mat3(texelFetch(tRows, at0, 0).xyz, texelFetch(tRows, at0 + ivec2(1, 0), 0).xyz, texelFetch(tRows, at0 + ivec2(2, 0), 0).xyz)); cardR = mat3(m[0] / dot(m[0], m[0]), m[1] / dot(m[1], m[1]), m[2] / dot(m[2], m[2])); cardDye = texelFetch(tRows, at0 + ivec2(3, 0), 0).rgb; }
+    #else
+    cardR = vRot;
+    #endif
+    cardL = uLight * cardR; if (twig) cardN = normalize(cardL + vec3(0., .45, 0.)); /* a round twig always has a side in the sun */
+    { /* back to the spot in the tree this pixel was painted from */ vec3 at3 = vec3(0., tr.y * .5, 0.) + rr * t.x * hs.x + up * t.y * hs.y + f * dp * dep;
+      cardSun = tr.w > .5 ? smoothstep(-.35, .75, dot(cardN, normalize(cardL)) + .3 * sin(at3.x * 1.7) * sin(at3.y * 1.9) * sin(at3.z * 1.7)) : sunIn(at3, cardL, tr.xy); /* rows and groves: many crowns in one picture */ }
     #endif
   }`;
 
@@ -177,11 +185,11 @@ function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, ba
   const own = { tCol: { value: tCol }, tNrm: { value: tNrm }, uFade: { value: fade }, uPic: { value: new THREE.Vector2(...table.picture) }, uSelf, tBare: bare,
     uTree: { value: pad(table.trees.map((t) => new THREE.Vector4(t.radius, t.height, table.columns, table.name === 'group' ? 1 : 0)), MAXV) }, uCell: { value: pad(table.trees.map((t) => new THREE.Vector4(t.block[0], t.block[1], table.picture[0], table.picture[1])), MAXV) } };
   const patch = (lit: boolean) => (s: Shader) => {
-    Object.assign(s.uniforms, shared, own); if (rows) { s.uniforms.tRows = { value: rows }; s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);'); }
+    Object.assign(s.uniforms, shared, own); if (rows) { s.uniforms.tRows = { value: rows }; s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <normal_pars_vertex>', '').replace('#include <normal_vertex>', ''); s.fragmentShader = s.fragmentShader.replace('#include <normal_pars_fragment>', '#define vNormal (viewMatrix * vec4(0., 1., 0., 0.)).xyz'); }
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${CARD_VERT_PARS}`).replace('#include <begin_vertex>', CARD_VERT);
     // Ask for shadow from a point on the sunny side of the crown, so the tree's own shadow does not darken its picture but a hill or house still does.
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define SHADOW_SHIFT (uLight * vMix.z * 1.5 / (length(vRot[0]) * max(.35, length(uLight.xz))))\nuniform vec3 uLight;\n${CARD_FRAG_PARS}`).replace('#include <map_fragment>', CARD_FRAG);
-    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#ifdef FAR_ROWS\n diffuseColor.rgb *= vTint;\n#endif\n' + BARK('1. - cardLeaf', '.85') + '\n if (cardLeaf > .05) diffuseColor.rgb = mix(diffuseColor.rgb, tint(diffuseColor.rgb, vH0, fruit), smoothstep(.05, .4, cardLeaf)); gSnowK.w = .5;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vRot * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', SELF('', 'mix(.32, mix(uSelf.x, uSelf.y, cardSun), cardLeaf)', 'uSelf.z * mix(vec3(1.), vec3(1.03, 1., .62), cardLeaf)') + ' reflectedLight.indirectSpecular *= uSelf.z;' + GLOW('cardLeaf'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define SHADOW_SHIFT (uLight * cardWide * 1.5 / (length(cardR[0]) * max(.35, length(uLight.xz))))\n${CARD_FRAG_PARS}`).replace('#include <map_fragment>', CARD_FRAG);
+    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= cardDye;\n' + BARK('1. - cardLeaf', '.85') + '\n if (cardLeaf > .05) diffuseColor.rgb = mix(diffuseColor.rgb, tint(diffuseColor.rgb, vWay.w, fruit), smoothstep(.05, .4, cardLeaf)); gSnowK.w = .5;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(cardR * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', SELF('', 'mix(.32, mix(uSelf.x, uSelf.y, cardSun), cardLeaf)', 'uSelf.z * mix(vec3(1.), vec3(1.03, 1., .62), cardLeaf)') + ' reflectedLight.indirectSpecular *= uSelf.z;' + GLOW('cardLeaf'));
   };
   const m = new THREE.MeshStandardMaterial({ name: 'tree_far', roughness: 0.85, metalness: 0, envMapIntensity: 0.9 }); m.userData.leaves = m.userData.snow = true; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = coverage; m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => (rows ? 'treeCardRows' : 'treeCard'); if (rows) m.defines = { ...m.defines, FAR_ROWS: '' };
   /* bare crowns are laid over what is behind them; everything else in these pictures stays solid. They come last of all solid things, see LAST */ m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
