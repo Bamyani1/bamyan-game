@@ -3,7 +3,7 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
-import { Rig, character, dyed } from './rig';
+import { coats, Rig, character, dyed } from './rig';
 import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
 import { wool } from './winter';
 
@@ -58,6 +58,7 @@ export class Hero implements PlayerApi {
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** On an animal's back: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number } | null = null;
+  /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it. */ aboard: { p: THREE.Vector3; yaw: number } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
   play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { this.rig.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; const mine = (this.token = {}); return this.rig.play(clip, { ...o, fade: 0.25 }).then(() => { if (this.token === mine && !(o.loop ?? this.rig!.lib.get(clip).loop)) this.busy = false; }); }
@@ -117,7 +118,7 @@ export class Hero implements PlayerApi {
 
   // ---- fixed step motion ----
   fixed(dt: number) {
-    this.pp.copy(this.p); if (this.riding) return; this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
+    this.pp.copy(this.p); if (this.riding) return; if (this.aboard) { this.ground = true; this.vy = 0; this.s = this.real = this.air = this.fallV = 0; this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }); return; } this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
     if (this.tick % 6 === 0) { this.wade = w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
     const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
     const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
@@ -179,7 +180,7 @@ export class Hero implements PlayerApi {
   // ---- per frame ----
   private cold = false;
   update(dt: number) {
-    { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; this.rig.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); } }
+    { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; const r = this.rig, on = () => { if (this.cold !== c || this.rig !== r) return; r.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); }; if (c) void coats(r.def).then(on); else on(); } }
     const g = this.g, inp = g.input, cam = this.camera; if (this.riding !== this.was) this.change(); this.hurtT += dt; if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.hurtT > 3) this.hits = 0; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
     if (this.riding) return; const free = this.state === 'foot' && !this.locked && (cam.mode === 'follow' || cam.mode === 'photo') && g.ui.blocking !== true && g.started, photo = cam.mode === 'photo';
     if (this.down > 0) { const o = this.down; this.down -= dt; if (this.down <= 0) { this.safe = 1; const c = this.rig?.lib.get('getup'); const me = (this.token = {}); this.stun = (c?.dur ?? 1.5) / 1.3; void this.rig?.play('getup', { speed: 1.3, fade: 0.2 }).then(() => { if (this.token === me) this.busy = false; }); } void o; }
@@ -196,7 +197,7 @@ export class Hero implements PlayerApi {
     if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 }); if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
     // fighting
     this.fight(dt, free && !photo); this.stepAttack(dt);
-    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise;
+    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise; if (this.aboard) { this.p.copy(this.aboard.p); this.pp.copy(this.p); this.position.copy(this.p); this.yaw = this.aboard.yaw; }
   }
   private headroom() { return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2); }
   private setHeight(low: boolean) { const h = low ? 0.3 : HH; if (h === this.hh) return; this.hh = h; this.col.setHalfHeight(h); this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false); }

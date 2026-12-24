@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { RAPIER, G, groups } from '../core/physics';
+import { hash, sheaves, type Harvest } from './sheaves';
 import { KIND, plots } from './plots';
+import { middleOf, TILE, tileKey } from './valley/format';
 /** The wheat harvest seen from far: sheaves leaning together in rows over the cut fields, and here and there a big straw stack. Plants near the camera (nature.ts) reach only 46 m. */
-const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const FAR = 420, NEAR = 45, MOVE = 20, MAX = 900;
 class Shape { p: number[] = []; c: number[] = [];
   /** Rings of a turned body: [height, radius, shade]. dx, dz lean its top. */
@@ -28,22 +29,23 @@ function stook() { const s = new Shape(); for (let i = 0; i < 5; i++) { const a 
 const stookFar = () => new Shape().turn(0, 0, [[0, 0.52, 0.62], [0.55, 0.3, 0.86], [0.95, 0.34, 1.1], [1.08, 0, 0.95]], 7, 0, 0, 0.5, straw).geo();
 /** A straw stack as high as a man can throw: steep sides, round top. */
 const rick = () => { const s = new Shape().turn(0, 0, [[0, 1.8, 0.55], [0.35, 1.66, 0.78], [0.8, 1.72, 0.9], [1.3, 1.55, 0.98], [1.75, 1.15, 1.06], [2.1, 0.6, 1.1], [2.25, 0, 1.1]], 16, 0, 0, 0.13, old); for (let i = 0; i < 260; i++) { const a = i * 2.4, q = hash(i, 51), y = 0.1 + q * 2, r = y < 1.3 ? 1.66 : 1.6 * Math.sqrt(Math.max(0, 1 - ((y - 1.2) / 1.05) ** 2)) + 0.02; s.wisp(Math.cos(a) * r, y, Math.sin(a) * r, a, i); } return s.geo(); };
+/** The harvest of one tile, or of the town: middle and radius say when it can be left out. */
+interface Part extends Harvest { x: number; z: number; r: number }
+/** Straw stacks that nobody can walk through. tag: what they leave with. */
+export function solid(g: Game, h: Harvest, tag?: unknown) { const a = h.stacks; for (let i = 0; i < a.length; i += 5) { const x = a[i], y = a[i + 1], z = a[i + 2], r = 1.55 * a[i + 3]; g.physics.stream(x, z, 2, () => RAPIER.ColliderDesc.cylinder(1, r).setTranslation(x, y + 1, z).setCollisionGroups(groups(G.STATIC, 0xffff)), tag); } }
 /** free: may something stand here (roads, water, bridges, story places)? */
 export function harvest(g: Game, root: THREE.Object3D, free: (x: number, z: number, side: number) => boolean) {
-  const w = g.world, n = plots.n, spots: number[] = [], stacks: number[] = [], seen = new Set<string>(), farms = new Set<number>();
-  for (let o = 0; o < plots.kind.length; o++) { if (plots.kind[o] !== KIND.stubble) continue; const x = (o % n) * 2 - plots.half, z = ((o / n) | 0) * 2 - plots.half, a = (plots.dir[o] / 255) * Math.PI, c = Math.cos(a), s = Math.sin(a), u = (z * c - x * s) / 9.2, v = (x * c + z * s) / 7, U = Math.round(u), V = Math.round(v);
-    if (Math.abs(u - U) * 9.2 > 1.45 || Math.abs(v - V) * 7 > 1.45) continue; const key = `${U},${V},${plots.dir[o]}`; if (seen.has(key)) continue; seen.add(key); const q = hash(U, V), across = U * 9.2 + (q - 0.5) * 1.2, along = V * 7 + (hash(V, U) - 0.5) * 2.6, X = along * c - across * s, Z = along * s + across * c;
-    if (q < 0.12 || plots.kind[plots.at(X, Z)] !== KIND.stubble || w.plotEdgeAt(X, Z) < 2.5 || w.urbanAt(X, Z) > 0.6 || Math.hypot(X + 1649, Z + 583) < 38) continue; const k = Math.floor(X / 90 + 64) * 128 + Math.floor(Z / 90 + 64);
-    if (!farms.has(k) && w.plotEdgeAt(X, Z) > 3.6 && free(X, Z, 5)) { farms.add(k); if (hash(k, 5) < 0.6) { stacks.push(X, Math.min(...[0, 1, 2, 3, 4, 5].map((i) => w.heightAt(X + Math.cos(i * 1.047) * 1.6, Z + Math.sin(i * 1.047) * 1.6))) - 0.06, Z, 0.8 + hash(k, 6) * 0.45, q * 6.28); const h = stacks[stacks.length - 4], r = 1.55 * stacks[stacks.length - 2]; g.physics.stream(X, Z, 2, () => RAPIER.ColliderDesc.cylinder(1, r).setTranslation(X, h + 1, Z).setCollisionGroups(groups(G.STATIC, 0xffff))); continue; } }
-    if (free(X, Z, 1.5)) spots.push(X, w.heightAt(X, Z) - 0.03, Z, 0.85 + hash(U + 7, V) * 0.35, q * 6.28); }
+  const w = g.world, town = sheaves({ n: plots.n, x0: -plots.half, z0: -plots.half, cut: (o) => plots.kind[o] === KIND.stubble, dir: (o) => plots.dir[o], cutAt: (x, z) => plots.at(x, z).kind === KIND.stubble && w.urbanAt(x, z) <= 0.6 && Math.hypot(x + 1649, z + 583) >= 38, edge: (x, z) => w.plotEdgeAt(x, z), height: (x, z) => w.heightAt(x, z), free }); solid(g, town);
+  /** the fields of the valleys come and go with their tiles */ const parts = new Map<number, Part>([[-1, { ...town, x: 0, z: 0, r: 1e9 }]]);
+  g.on('valley:enter', ({ i, k }) => { const h = w.beyond?.harvest(i, k); if (!h?.spots.length && !h?.stacks.length) return; parts.set(tileKey(i, k), { ...h, x: middleOf(i), z: middleOf(k), r: TILE * 0.71 }); last.x = 1e9; }); g.on('valley:leave', ({ i, k }) => { if (parts.delete(tileKey(i, k))) last.x = 1e9; });
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.8, side: THREE.DoubleSide }); mat.userData.snow = true;
   mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSt=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; float st(vec2 p){ return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453); }').replace('#include <color_fragment>', `#include <color_fragment>
     { /* stalks: fine streaks that run up the sheaf and lie crosswise on a stack; gone where they are thinner than a pixel */ float a=atan(vSt.z,vSt.x)*length(vSt.xz), f=1.-smoothstep(.006,.03,length(fwidth(vSt))); float k=st(vec2((a+vSt.y*.12)*70.,vSt.y*5.))*.6+st(vec2((a-vSt.y*.3)*31.+7.,vSt.y*3.))*.4; diffuseColor.rgb*=mix(1.,.5+k,f); float R=smoothstep(.9,1.3,length(vSt.xz)+vSt.y*.5), g=1.-smoothstep(.03,.14,length(fwidth(vSt))); float j=st(vec2(a*7.+st(vec2(floor(vSt.y*17.),3.))*5.,vSt.y*17.))*.55+st(vec2(a*16.+vSt.y*9.,vSt.y*34.+a*5.))*.45; diffuseColor.rgb*=mix(1.,.55+.85*j,g*R); }`); }; g.engine.adoptMaterial(mat);
   const mesh = (geo: THREE.BufferGeometry, max: number, shadow: boolean) => { const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.name = 'harvest'; root.add(m); return m; };
-  const close = mesh(stook(), 220, true), far = mesh(stookFar(), MAX, false), big = mesh(rick(), 160, true), o = new THREE.Object3D(), last = new THREE.Vector3(1e9, 0, 0); if (g.q.has('qa')) console.info(`harvest ${spots.length / 5} sheaves, ${stacks.length / 5} stacks, the first at ${stacks.slice(0, 3).map(Math.round)}`);
+  const close = mesh(stook(), 220, true), far = mesh(stookFar(), MAX, false), big = mesh(rick(), 160, true), o = new THREE.Object3D(), last = new THREE.Vector3(1e9, 0, 0); if (g.q.has('qa')) console.info(`harvest ${town.spots.length / 5} sheaves, ${town.stacks.length / 5} stacks, the first at ${town.stacks.slice(0, 3).map(Math.round)}`);
   const put = (m: THREE.InstancedMesh, a: number[], i: number) => { if (m.count >= m.instanceMatrix.count) return; o.position.set(a[i], a[i + 1], a[i + 2]); o.scale.setScalar(a[i + 3]); o.rotation.y = a[i + 4]; o.updateMatrix(); o.matrix.toArray(m.instanceMatrix.array, m.count * 16); m.count++; };
   return () => { const s = g.engine.uniforms.gSeason.value as THREE.Vector4, on = s.y < 0.35 && s.z < 0.5; close.visible = far.visible = big.visible = on; const P = g.camera.position; if (!on || Math.hypot(P.x - last.x, P.z - last.z) < MOVE) return; last.copy(P); close.count = far.count = big.count = 0;
-    for (let i = 0; i < spots.length; i += 5) { const d = Math.hypot(spots[i] - P.x, spots[i + 2] - P.z); if (d < FAR) put(d < NEAR ? close : far, spots, i); } for (let i = 0; i < stacks.length; i += 5) if (Math.hypot(stacks[i] - P.x, stacks[i + 2] - P.z) < FAR * 2) put(big, stacks, i);
+    for (const { spots, stacks, x, z, r } of parts.values()) { if (Math.hypot(x - P.x, z - P.z) > r + FAR * 2) continue; for (let i = 0; i < spots.length; i += 5) { const d = Math.hypot(spots[i] - P.x, spots[i + 2] - P.z); if (d < FAR) put(d < NEAR ? close : far, spots, i); } for (let i = 0; i < stacks.length; i += 5) if (Math.hypot(stacks[i] - P.x, stacks[i + 2] - P.z) < FAR * 2) put(big, stacks, i); }
     for (const m of [close, far, big]) m.instanceMatrix.needsUpdate = true; };
 }

@@ -1,0 +1,53 @@
+# Bigger map: the valleys, loaded while you drive
+
+The 4 x 4 km around the town stays exactly as it is: all missions depend on it. The valleys around it are **tiles** of 1 x 1 km that load when you come near and go away behind you.
+
+- Built by `tools/geo/valley.py` from the raw data into `public/data/valley/`.
+- Shown by `src/world/valley/`. Everything there is new code; the old modules only get small hooks.
+
+## Tiles
+
+Tile `(i, k)` covers `x0 = -2048 + 1024 i … x0 + 1024`, `z0 = -2048 + 1024 k … z0 + 1024` (metres, x east, z south). The town is tiles 0–3 in both directions and is not in the list. `valley.json` lists the 69 tiles: Foladi, the villages south of the town, Kakrak, and the Bamyan valley east to Shahr-e Zohak.
+
+**Grid of a tile:** 577 x 577 samples, 2 m apart. Sample `(a, b)` is at `x0 - 64 + 2a`, `z0 - 64 + 2b`; so 64 m of the neighbours lie around every tile. All pictures of a tile use this grid. Samples are written row by row (z), x fastest.
+
+- Where two tiles or a tile and the town share a sample, the values are the same (heights to the centimetre). In the margin that lies in the town, the values are those of the town.
+- Next to the town the tile starts at the exact height of `height.bin` and blends to its own height within about 120 m.
+- Heights are in metres above 2490 m, less the curve of the earth as in the far ground (`d² · 0.87 / (2 · 6371000)`, d from the middle of the town, counted from the edge of the town on so that the edge fits).
+
+**Outer edge.** Where a tile side touches neither a tile nor the town, the ground there must fit the far ground (`farMesh` in `terrain.ts`). Its lines are, on both axes and mirrored to the minus side: `0…2048` every 128 m, `2048…7168` every 1024/11 m, `7168…15360` every 1024/6 m, `15360…40960` every 160 m. Its height at a crossing is `y = f + (h(c) - f(c)) · exp(-|p - c| / 420)`: f = `far_height.bin` (bilinear), c = the nearest point of the town square, h = the town's height. On the outer side of a tile the height is the straight line between these crossings; it blends to the real ground within about 150 m inwards.
+
+## Files in `public/data/valley/`
+
+### `valley.json`
+
+| key | content |
+| --- | --- |
+| `tiles` | `[i, k, base, lo, hi]`: base = whole metres added to the heights, lo and hi = lowest and highest metre |
+| `nodes` | road nodes `[x, y, z]`. Their numbers go on after those of `world.json`: node `n` of this list is number `world.nodes.length + n` |
+| `roads` | same fields as in `world.json`; `a`, `b` are these numbers. A road that goes on from the town uses the town's node at the edge (within 4 m) and starts at that very point and height |
+| `rivers`, `bridges`, `points`, `walls` | same fields as in `world.json` |
+| `places` | `{ n, d, x, z, t, src }`: name, name in Dari, spot, tags, and where the name comes from (`osm:node/123`) |
+
+### `<i>_<k>.bin`
+
+One stream, packed with zlib (`zlib.compress`, read with `DecompressionStream('deflate')`):
+
+1. `u32` 0x31545642 (`BVT1`), `u32` length of the JSON, the JSON (UTF-8, filled up with spaces to a multiple of 4).
+2. Heights, two planes of 577² bytes: low bytes, then high bytes of `r = (h - left - up + upleft) mod 65536`, with `h` in centimetres above `base`; samples outside the grid count as 0.
+3. Nine planes of 577² bytes: field, road, wet (red, green, blue of `splat_a.png`), crop, edge, urban (`splat_b.png`), plot kind, plot direction, plot random number (`findPlots` in `terrain.ts`, worked out over all tiles at once so that a plot never changes at the edge of a tile).
+4. Trees: planes x `u16`, z `u16` (1/32 m from x0, z0), kind `u8` (0 poplar, 1 willow, 2 fruit, 3 low growth at the foot of the stands), scale `u8` (1/100), rotation `u8` (1/256 turn). Low growth has no trunk to bump into and does not count as wood.
+5. The colour picture (`macro.jpg` for this grid) as WebP, 577 x 577.
+
+JSON: `{ i, k, base, trees: n, webp: length, own: Building[], near: Building[] }`. Buildings have the fields of `buildings.json`. `own` have their middle in the tile; `near` reach into the 64 m around it and are only there so that walls and poles keep clear of them.
+
+### `light.bin`
+
+The whole valley in one small file, shown wherever a tile is not loaded. zlib of `u32` JSON length, the JSON `{ tiles: [{ i, k, houses: n, trees: m }] }`, then for each tile: 33 x 33 heights `u16` (32 m apart, centimetres above `base`), houses `n` x 7 `i16` (x, z in 1/16 m from the middle of the tile, half length and half width in 1/16 m, turn in 1/10000 turn, ground and height in 1/16 m, ground above `base`), and all trees of the tile in the order of its own file, as planes: x `u16`, z `u16` (1/32 m from x0, z0), y `i16` (1/16 m above `base`), kind, scale, rotation `u8` as there. The far trees are always drawn from this file, so nothing changes when a tile is loaded.
+
+## In the game
+
+- `world.ts`: `heightAt`, `fieldAt`, `roadAt` and the others look into the loaded tile outside the town square, and into the light layer where no tile is loaded.
+- A worker unpacks a tile and builds its ground; a second one plans its houses with the same code as the town (`town/layout.ts`) and builds their meshes. The main thread only hands finished arrays to the graphics card, a little in each frame.
+- The worker also places the sheaves and straw stacks of the cut fields (`world/sheaves.ts`, the same rule as in the town); `harvest.ts` draws them.
+- Tiles are asked for by where the player will be in some seconds, so a fast car finds them ready.
