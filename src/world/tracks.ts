@@ -22,8 +22,6 @@ class Tracks implements System {
   private rect(x0: number, y0: number, x1: number, y1: number, a: number) { this.wipe.visible = true; this.quads.visible = false; this.wipe.material.opacity = a; this.wipe.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); this.wipe.scale.set(x1 - x0, y1 - y0, 1); this.g.engine.renderer.render(this.scene, this.cam); }
   /** Clears what the player is about to walk into: the picture there still shows the far side. */
   private strip(axis: 0 | 1, from: number, to: number) { const m = (v: number) => ((v % SIDE) + SIDE) % SIDE; let a = Math.min(from, to), n = Math.min(SIDE, Math.abs(to - from)); while (n > 1e-4) { const s = m(a), l = Math.min(n, SIDE - s); if (axis) this.rect(0, s, SIDE, s + l, 1); else this.rect(s, 0, s + l, SIDE, 1); a += l; n -= l; if (l < 1e-4) break; } }
-  /** Its shaders are made under the loading screen. */
-  warm() { if (!this.rt) this.make(); this.draw(() => { this.rect(0, 0, SIDE, SIDE, 1); this.quads.count = 1; this.wipe.visible = false; this.quads.visible = true; this.g.engine.renderer.render(this.scene, this.cam); this.rect(0, 0, SIDE, SIDE, 1); }); return []; }
   update(dt: number) {
     const g = this.g, U = g.engine.uniforms, T = U.gTrack.value as THREE.Vector4, lie = g.sky.lie; if (lie < 0.1) { queue.length = 0; T.w = 0; return; } if (!this.rt) this.make();
     const P = g.player?.position ?? g.camera.position, x = Math.round(P.x), z = Math.round(P.z), jump = Math.abs(x - this.at.x) > 30 || Math.abs(z - this.at.y) > 30 || T.w === 0, moved = x !== this.at.x || z !== this.at.y; this.fill += dt * g.sky.snow * 0.012; const fill = this.fill > 0.02;
