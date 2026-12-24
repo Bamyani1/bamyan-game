@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { Spare } from './spare';
+import * as THREE from 'three'; import { Spare } from './spare'; import { Press } from './press';
 import { describe } from './kinds'; import { plain } from './plain';
 type Program = { id: number; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry; customDepthMaterial?: THREE.Material; instanceColor?: unknown; morphTexture?: unknown; isInstancedMesh?: boolean; isBatchedMesh?: boolean; isSkinnedMesh?: boolean; _colorsTexture?: unknown; intersectsFrustum(f: THREE.Frustum | THREE.FrustumArray): boolean; /** the material it may be drawn with */ gateOk?: unknown; gateAsked?: boolean };
@@ -9,11 +9,11 @@ const list = (m: Drawn['material']) => (Array.isArray(m) ? m : m ? [m] : []), fr
 const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { add.apply(this, a); if (noting) for (const o of a) if (o) fresh.push(o); return this; };
 /** Something new is drawn as soon as its shaders and pictures are on the graphics chip. Made at the first draw they would halt the game for 20 to 60 ms each; here they are made beside the game, and the thing shows a few frames later. */
 export class Gate {
-  /** what may be forgotten once it is on the chip */ spare = new Spare();
+  /** what may be forgotten once it is on the chip */ spare = new Spare(); /** hands pictures to the chip, packed where it can */ press: Press;
   private q: Item[] = []; private known = new WeakMap<THREE.Material, Map<number, Program[]>>(); private shade = new WeakMap<THREE.Material, THREE.Material>(); private plain = new THREE.MeshDepthMaterial(); private kept = new Set<Program>(); private isOn = false;
   /** longest wait of anything so far, ms, and how many had to wait: for tests */ stats = { wait: 0, held: 0 }; /** kinds of surface that first showed in play and were not prepared while loading: each one may halt the game on a computer that has not seen it. For tests; `kind`: see kinds.ts, null: it has to come from `warm()` of its system */ raw: { name: string; kind: string | null }[] = [];
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private cam: THREE.Camera, private target: () => THREE.WebGLRenderTarget, private adopt: (m: THREE.Material) => void) {
-    const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return gate.only ? gate.only.has(this) : (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
+    this.press = new Press(r); const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return gate.only ? gate.only.has(this) : (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
     // a shadow needs the picture of a thing only where it lets light through; without this, with and without picture would be two shaders
     // the colours of the things in a row are nothing to a shadow: without them all rows share one shader
     // people, rows of the same thing, batches and single things each keep their own shadow material: one for all of them would have its shader looked up again at every change from one to the next
@@ -48,22 +48,22 @@ export class Gate {
     const o = i.o, k = this.kind(o), need: Program[] = []; const R = this.r;
     for (const m of list(o.material)) { let by = this.known.get(m); if (!by) this.known.set(m, (by = new Map())); const key = k * 64 + (m.version % 64); let ps = by.get(key);
       if (!ps) { const was = R.getRenderTarget(), fog = this.scene.fog; R.setRenderTarget(this.target()); /* shaders differ between picture and screen */ ps = []; const p = this.make(o, m, this.scene); if (p) ps.push(p); if (o.castShadow && (o as unknown as THREE.Mesh).isMesh) { this.scene.fog = null; const q = this.make(o, this.depth(o, m), this.scene); this.scene.fog = fog; if (q) ps.push(q); } R.setRenderTarget(was); by.set(key, ps); }
-      need.push(...ps); for (const v of Object.values(m)) this.picture(v, i.tex); for (const u of Object.values(this.props(m).uniforms ?? {}) as THREE.IUniform[]) this.picture(u?.value, i.tex); }
+      need.push(...ps); const cut = m.alphaTest > 0 || m.transparent; for (const v of Object.values(m)) this.picture(v, i.tex, cut); for (const u of Object.values(this.props(m).uniforms ?? {}) as THREE.IUniform[]) this.picture(u?.value, i.tex, cut); }
     i.need = need; if (unpack) for (const t of i.tex) { const d = (t.image as HTMLImageElement).decode; if (d) { i.open++; d.call(t.image).catch(() => null).finally(() => i.open--); } }
   }
-  private picture(v: unknown, to: THREE.Texture[]) { const t = v as THREE.Texture & { isRenderTargetTexture?: boolean; isDepthTexture?: boolean }; if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && t.version > 0 && t.image && !to.includes(t) && !this.props(t).__webglTexture) to.push(t); }
+  private picture(v: unknown, to: THREE.Texture[], cut: boolean) { const t = v as THREE.Texture & { isRenderTargetTexture?: boolean; isDepthTexture?: boolean }; if (cut && t?.isTexture) this.press.whole.add(t.source); if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && t.version > 0 && t.image && !to.includes(t) && !this.props(t).__webglTexture) to.push(t); }
   private ahead: THREE.Texture[] = [];
   /** While the game loads: hands over the pictures of finished things whenever the page waits for a file or a helper anyway, so that the loading screen has less left to do at its end. */
   early(root: THREE.Object3D) {
-    const l = this.ahead, was = l.length, seen = new Set<THREE.Material>(); root.traverse((o) => { for (const m of list((o as Drawn).material)) if (!seen.has(m)) { seen.add(m); for (const v of Object.values(m)) if (!((v as THREE.Texture)?.image instanceof HTMLImageElement)) this.picture(v, l); } });
-    const turn = (d: IdleDeadline) => { while (l.length && d.timeRemaining() > 5) { const t = l.pop()!; if (!this.props(t).__webglTexture) try { this.r.initTexture(t); } catch (e) { console.warn('texture', t.name, e); } } if (l.length) requestIdleCallback(turn); }; if (!was && l.length) requestIdleCallback(turn);
+    const l = this.ahead, was = l.length, seen = new Set<THREE.Material>(); root.traverse((o) => { for (const m of list((o as Drawn).material)) if (!seen.has(m)) { seen.add(m); for (const v of Object.values(m)) if (!((v as THREE.Texture)?.image instanceof HTMLImageElement)) this.picture(v, l, m.alphaTest > 0 || m.transparent); } });
+    const turn = (d: IdleDeadline) => { while (l.length && d.timeRemaining() > 5) { const t = l.pop()!; if (!this.props(t).__webglTexture) try { this.press.send(t); } catch (e) { console.warn('texture', t.name, e); } } if (l.length) requestIdleCallback(turn); }; if (!was && l.length) requestIdleCallback(turn);
   }
   /** Before each picture. ms: how long this may take. */
   step(ms = 2.5) {
     if (!this.isOn) return; if (fresh.length) { for (const r of fresh) if (this.lives(r)) r.traverse((o) => this.enter(o as Drawn)); fresh.length = 0; }
-    if (this.swapped.length) { for (const o of this.swapped) this.note(o); this.swapped.length = 0; } const q = this.q; if (!q.length) return; const t0 = performance.now(), late = () => performance.now() - t0 > ms; let n = 0;
+    if (this.swapped.length) { for (const o of this.swapped) this.note(o); this.swapped.length = 0; } const q = this.q; if (!q.length) { this.press.tidy(); return; } const t0 = performance.now(), late = () => performance.now() - t0 > ms; let n = 0;
     for (let k = 0; k < q.length; k++) { const i = q[k], o = i.o; if (!this.lives(o)) { o.gateAsked = false; continue; } let go = false;
-      try { if (!i.need && !late()) this.compile(i); if (i.need && !i.open) { const all = i.need.every((p) => p.isReady()) || t0 - i.t > 6000; if (all) { for (const p of i.need) if (!late()) p.getAttributes(); while (i.tex.length && !late()) { const x = i.tex.pop()!; if (!this.props(x).__webglTexture) this.r.initTexture(x); this.spare.note(x); } go = !i.tex.length && !late(); } } } catch (e) { console.warn('gate', o.name, e); go = true; }
+      try { if (!i.need && !late()) this.compile(i); if (i.need && !i.open) { const all = i.need.every((p) => p.isReady()) || t0 - i.t > 6000; if (all) { for (const p of i.need) if (!late()) p.getAttributes(); while (i.tex.length && !late()) { const x = i.tex.pop()!; if (!this.props(x).__webglTexture) this.press.send(x); this.spare.note(x); } go = !i.tex.length && !late(); } } } catch (e) { console.warn('gate', o.name, e); go = true; }
       if (go) { if (!this.loading) this.note(o); o.gateOk = o.material; o.gateAsked = false; const w = performance.now() - i.t; if (w > 5) this.stats.held++; if (w > this.stats.wait) this.stats.wait = w; } else q[n++] = i; }
     q.length = n;
   }
@@ -105,7 +105,7 @@ export class Gate {
     for (let i = 0; i < q.length; i++) { try { this.compile(q[i], false); } catch (e) { console.warn('warm-up', q[i].o.name, e); q[i].need = []; } step((0.2 * i) / q.length); await slice(); }
     // pictures are unpacked beside each other, a few ahead of the one being handed over
     const tex = [...new Set(q.flatMap((i) => i.tex))], open = tex.map(() => null as Promise<unknown> | null), look = (i: number) => (open[i] ??= Promise.resolve((tex[i].image as HTMLImageElement | null)?.decode?.()).catch(() => null));
-    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.r.initTexture(tex[i]); this.spare.note(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
+    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.press.send(tex[i]); this.spare.note(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
     for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30); await this.first(all, (k) => step(0.7 + 0.3 * k)); this.lives = lives; this.isOn = on; this.stats = { wait: 0, held: 0 }; this.loading = this.spare.hurry = false;
   }
 }
