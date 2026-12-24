@@ -66,7 +66,7 @@ const LAYOUT = /* glsl */ `varying vec2 v; uniform vec2 off; uniform float cover
   void main(){ vec2 g=(v-.5)*${MAP}., w=g-off, c0=floor(w/3300.); float acc=0.,ht=0.,top=-1.;
     for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 c=c0+vec2(x,y); vec3 k=h3(c+7.); vec2 p=(c+.5+(k.xy-.5)*.7)*3300.; float mt=mix(.36,1.,smoothstep(1800.,6500.,abs(p.y+off.y)));
       float gw=0.; vec2 b0=floor(p/15000.); for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ vec2 b=b0+vec2(i,j); vec3 z=h3(b+91.); vec2 o=(b+.5+(z.xy-.5)*.6)*15000.; float on=smoothstep(z.z*.72,z.z*.72+.1,cover*1.45); vec2 dl=(p-o)*vec2(.75,1.25); gw=max(gw,on*(1.-length(dl)/mix(5200.,8200.,z.x))); }
-      vec3 u=h3(c+31.); float s=smoothstep(0.,.42,gw*mt+(cover-.45)*.5-.08-u.x*.22); if(s<.5) continue; float R=mix(1150.,2500.,u.y*.45+s*.55)*mix(.8,1.,s); vec2 d=g-off-p; float an=u.z*6.28; d=mat2(cos(an),-sin(an),sin(an),cos(an))*d; d.x*=.78; float e=1.-dot(d,d)/(R*R); if(e<-1.5) continue;
+      vec3 u=h3(c+31.); float s=smoothstep(0.,.42,gw*mt+(cover-.45)*.5-.08-u.x*.22); if(s<.5) continue; float R=mix(1150.,2500.,u.y*.45+s*.55)*mix(.8,1.,s)*mix(.52,1.,smoothstep(.45,.7,cover)); vec2 d=g-off-p; float an=u.z*6.28; d=mat2(cos(an),-sin(an),sin(an),cos(an))*d; d.x*=.78; float e=1.-dot(d,d)/(R*R); if(e<-1.5) continue;
       float t=clamp(R/2300.*mix(.6,1.1,k.z)*mix(.65,1.1,tall),.28,1.); float q=exp(5.*e); acc+=q; ht+=q*t; }
     gl_FragColor=acc>0.?vec4(max(log(acc)/5.,-1.),max(ht/acc,.2),0.,1.):vec4(-1.,.3,0.,1.); }`;
 
