@@ -34,7 +34,7 @@ export class Nav {
   /** A way in x,z points round everything solid, at most about 60 m; further goals are reached in stages. The straight way comes back at once. Any other is looked for in small pieces beside the game, up to a tenth of a second or so, and then put into the empty list that comes back now. A new question of the same person takes the place of the one before. */
   path(ax: number, az: number, bx: number, bz: number, y: number, who?: object): [number, number][] {
     const i = who ? this.queue.findIndex((q) => q.who === who) : -1, old = this.queue[i]; if (this.open(ax, az, bx, bz, y)) { if (old) this.queue.splice(i, 1); return [[bx, bz]]; }
-    if (old && old === this.on && Math.hypot(old.bx - bx, old.bz - bz) < 4) return old.out; /* nearly found, and still good */ const q: Search = { who, out: [], ax, az, bx, bz, y, n: 0, raw: null, at: 0 }; if (old) this.queue[i] = q; else this.queue.push(q); return q.out;
+    if (old && old === this.on && Math.hypot(old.bx - bx, old.bz - bz) < 12) return old.out; /* nearly found, and still good; from the start again each time it would never end behind somebody who runs */ const q: Search = { who, out: [], ax, az, bx, bz, y, n: 0, raw: null, at: 0 }; if (old) this.queue[i] = q; else this.queue.push(q); return q.out;
   }
   /** Looks on for ways, at most this many milliseconds. */
   step(ms = 1.5) {
@@ -50,9 +50,9 @@ export class Nav {
     if (!q.raw) {
       if (this.on !== q) { this.on = q; q.n = 0; cost.fill(1e9); from.fill(-1); state.fill(0); this.heap.length = this.keys.length = 0; const s = H * N + H; cost[s] = 0; ys[s] = q.y; this.best = s; this.bh = Math.hypot(gx, gz); this.push(this.bh, s); }
       for (let done = false; !done && this.heap.length && q.n++ < 4500; ) {
-        if ((q.n & 15) === 0 && performance.now() > end) return false; const c = this.pop(); if (state[c] === 2) continue; state[c] = 2; const ci = (c % N) - H, ck = ((c / N) | 0) - H, l = Math.hypot(ci - gx, ck - gz); if (l < this.bh) { this.bh = l; this.best = c; } if (l < 1.1) { this.best = c; done = true; break; }
+        if ((q.n & 15) === 0 && performance.now() > end) return false; const c = this.pop(); if (state[c] === 2) continue; state[c] = 2; const ci = (c % N) - H, ck = ((c / N) | 0) - H, l = Math.hypot(ci - gx, ck - gz); if (l < this.bh) { this.bh = l; this.best = c; } if (l < 1.1) { this.best = c; done = true; break; } const away = !!(ci || ck);
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-          if (!a && !b) continue; const i = ci + a, k = ck + b; if (Math.abs(i) >= H - 1 || Math.abs(k) >= H - 1) continue; const e = (k + H) * N + i + H; if (state[e] >= 2) continue;
+          if (!a && !b) continue; const i = ci + a, k = ck + b; if (Math.abs(i) >= H - 1 || Math.abs(k) >= H - 1) continue; const e = (k + H) * N + i + H; if (state[e] >= 2) continue; if (!away && !this.open(q.ax, q.az, (ox + i) * S, (oz + k) * S, q.y)) continue; /* he stands beside the grid, maybe with a thin wall between him and this place */
           if (state[e] === 0) { const y = this.cell(ox + i, oz + k, ys[c]); if (!(Math.abs(y - ys[c]) <= 0.85)) { state[e] = 3; continue; } ys[e] = y; state[e] = 1; } if (a && b && (state[(ck + H) * N + ci + a + H] === 3 || state[(ck + b + H) * N + ci + H] === 3)) continue;
           const w = cost[c] + (a && b ? 1.414 : 1) + Math.abs(ys[e] - ys[c]) * 1.5; if (w < cost[e]) { cost[e] = w; from[e] = c; this.push(w + Math.hypot(i - gx, k - gz) * 1.05, e); }
         }

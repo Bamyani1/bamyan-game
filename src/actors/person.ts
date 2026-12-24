@@ -187,7 +187,7 @@ export class Person implements FighterNpc {
   private sees(p: THREE.Vector3) { _v.set(this.position.x, this.position.y + 1.6, this.position.z); _w.set(p.x, p.y + 1.1, p.z).sub(_v); const l = _w.length(); return !this.c.g.physics.raycast(_v, _w.divideScalar(l || 1), l, SOLID); }
   /** Chases a moving point, planning a route only when the straight way is shut. */ private asked: [number, number][] = [];
   private hunt(p: THREE.Vector3, d: number, s: number, dt: number) {
-    this.leadT -= dt; if (this.leadT <= 0) { this.leadT = 0.9 + this.seed * 0.4; this.asked = d < 45 ? this.c.nav.path(this.position.x, this.position.z, p.x, p.z, this.position.y, this) : []; if (this.asked.length === 1 || d >= 45) this.leadPath = []; } if (this.asked.length) { /* until the new way is found he goes on along the old one */ if (this.asked.length > 1) this.leadPath = this.asked; this.asked = []; }
+    this.leadT -= dt; if (this.leadT <= 0) { this.leadT = 0.9 + this.seed * 0.4; this.asked = d < 45 ? this.c.nav.path(this.position.x, this.position.z, p.x, p.z, this.position.y, this) : []; if (this.asked.length === 1 || d >= 45) this.leadPath = []; } if (this.asked.length) { /* until the new way is found he goes on along the old one */ this.leadPath = this.asked.length > 1 ? this.asked : []; this.asked = []; }
     while (this.leadPath.length && Math.hypot(this.leadPath[0][0] - this.position.x, this.leadPath[0][1] - this.position.z) < 0.7) this.leadPath.shift(); const q = this.leadPath[0]; this.tx = q ? q[0] : p.x; this.tz = q ? q[1] : p.z; this.ts = s;
   }
 
