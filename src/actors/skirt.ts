@@ -6,17 +6,27 @@ const N = 40, M = 9, STEPS = 90;
 export const WAIST = 1.06;
 /** From the waist to the hem: over the knees it takes more cloth than behind her. */
 const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 0.65) / 0.6)); const side = (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / 0.5; return 0.56 + 0.48 * k * k * (3 - 2 * k) + 0.12 * Math.exp(-side * side); };
+/** The way from the waist to the ground, tight over all that lies under it in the direction `t`: the upper hull of the legs seen from the side. */
+function taut(p: THREE.Vector3, t: number, limbs: Limb[]): [number, number, number][] {
+  const pts: [number, number][] = [], v = new THREE.Vector3(), sx = Math.sin(t), sz = Math.cos(t);
+  for (const { a, b, r } of limbs) for (let k = 0; k <= 8; k++) { v.lerpVectors(a, b, k / 8).sub(p); const u = v.x * sx + v.z * sz, w = v.x * sz - v.z * sx; if (Math.abs(w) > r + 0.05) continue; for (let e = 0; e <= 4; e++) { const g = (e / 4) * Math.PI / 2; if (u + Math.cos(g) * r > 0) pts.push([u + Math.cos(g) * r, v.y + Math.sin(g) * r]); } }
+  const far = pts.reduce((m, q) => Math.max(m, q[0]), 0); let x = 0, y = 0, l = 0; const way: [number, number, number][] = [[0, 0, 0]]; const end: [number, number] = [far + 0.05, -p.y]; pts.push(end);
+  for (let e = 0; e < 40 && x < end[0]; e++) { let best = -1e9, n = end; for (const q of pts) if (q[0] > x + 1e-4) { const m = (q[1] - y) / (q[0] - x); if (m > best) { best = m; n = q; } } l += Math.hypot(n[0] - x, n[1] - y); [x, y] = n; way.push([x, y, l]); }
+  return way;
+}
 export interface Limb { a: THREE.Vector3; b: THREE.Vector3; r: number }
 /** `ring`: where the waist is in the sitting pose, one point for each thread, starting in front and going to her left. Works in small bites, so that no frame waits for it. */
-export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, THREE.BufferGeometry> {
+export function* drape(ring: THREE.Vector3[], limbs: Limb[], heels = false): Generator<void, THREE.BufferGeometry> {
   const n = N * (M + 1), P = new Float32Array(n * 3), O = new Float32Array(n * 3), links: number[] = [], rest: number[] = [], slack: boolean[] = []; const id = (i: number, k: number) => (k * N + ((i + N) % N)) * 3;
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * Math.PI * 2, long = reach(t);
-    for (let k = 0; k <= M; k++) { const s = (k / M) * long, o = id(i, k), p = ring[i]; P[o] = p.x + Math.sin(t) * s; P[o + 1] = p.y + Math.min(0.30, s * 1.5) + (k ? 0.03 * Math.sin(t * 10) : 0); P[o + 2] = p.z + Math.cos(t) * s; }
-  }
+  const ways = heels ? ring.map((p, i) => taut(p, (i / N) * Math.PI * 2, limbs)) : null; const cut = ring.map((_, i) => ways ? ways[i][ways[i].length - 1][2] * 0.95 : reach((i / N) * Math.PI * 2)), out = new Float32Array(n), up = new Float32Array(n);
+  /* cross-legged it falls like an open umbrella; on the heels it starts where it would hang tight, evened out between neighbours, with seven soft folds */
+  for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; for (let k = 0; k <= M; k++) { const s = (k / M) * cut[i]; let x = s, y = Math.min(0.3, s * 1.5) + (k ? 0.03 * Math.sin(t * 10) : 0); if (ways) { const w = ways[i]; let e = 1; while (e < w.length - 1 && w[e][2] < s) e++; const f = (s - w[e - 1][2]) / (w[e][2] - w[e - 1][2] || 1); x = w[e - 1][0] + (w[e][0] - w[e - 1][0]) * f; y = w[e - 1][1] + (w[e][1] - w[e - 1][1]) * f; } out[k * N + i] = x; up[k * N + i] = y; } }
+  if (ways) for (const f of [out, up]) for (let e = 0; e < 3; e++) for (let k = 1; k <= M; k++) { const r = f.slice(k * N, k * N + N); for (let i = 0; i < N; i++) f[k * N + i] = Math.max(r[i], (r[(i + 1) % N] + r[(i + N - 1) % N]) / 2); }
+  for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; for (let k = 0; k <= M; k++) { const o = id(i, k), p = ring[i], x = out[k * N + i] + (heels ? 0.03 * (k / M) * (1 + Math.sin(t * 7)) : 0); P[o] = p.x + Math.sin(t) * x; P[o + 1] = p.y + up[k * N + i]; P[o + 2] = p.z + Math.cos(t) * x; } }
+  const apart = (a: number, b: number) => Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]);
   O.set(P); const link = (a: number, b: number, l: number, only = false) => { links.push(a, b); rest.push(l); slack.push(only); };
-  for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, long = reach(t); for (let k = 0; k <= M; k++) {
-    const round = (0.17 + (k / M) * 0.46) * 2 * Math.PI / N; /* 4 m of hem */ if (k) link(id(i, k), id(i + 1, k), round); if (k < M) { link(id(i, k), id(i, k + 1), long / M); const d = Math.hypot(long / M, round); link(id(i, k), id(i + 1, k + 1), d * 1.12, true); link(id(i + 1, k), id(i, k + 1), d * 1.12, true); } if (k < M - 1) link(id(i, k), id(i, k + 2), -1.6 * long / M); /* does not fold flat */
+  for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, long = cut[i]; for (let k = 0; k <= M; k++) {
+    const round = heels ? apart(id(i, k), id(i + 1, k)) * 1.05 : (0.17 + (k / M) * 0.46) * 2 * Math.PI / N; /* 4 m of hem */ if (k) link(id(i, k), id(i + 1, k), round); if (k < M) { link(id(i, k), id(i, k + 1), long / M); const d = Math.hypot(long / M, round); link(id(i, k), id(i + 1, k + 1), d * 1.12, true); link(id(i + 1, k), id(i, k + 1), d * 1.12, true); } if (k < M - 1) link(id(i, k), id(i, k + 2), -1.6 * long / M); /* does not fold flat */
   } }
   const ab = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Vector3();
   const touch = () => { for (let o = N * 3; o < n * 3; o += 3) {
@@ -35,7 +45,7 @@ export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, TH
   for (let e = 0; e < 3; e++) { O.set(P); for (let k = e ? M : 1; k <= M; k++) for (let i = 0; i < N; i++) { const o = id(i, k), a = id(i - 1, k), b = id(i + 1, k), u = id(i, k - 1), d = k < M ? id(i, k + 1) : -1; for (let x = 0; x < 3; x++) P[o + x] = O[o + x] * 0.5 + (d < 0 ? (O[a + x] + O[b + x]) * 0.25 : (O[a + x] + O[b + x] + O[u + x] + O[d + x]) * 0.125); } touch(); }
   /* one thread more than N, so that the picture and the print close at the back */
   const pos: number[] = [], uv: number[] = [], bd: number[] = [], I: number[] = [], W = N + 1, half = N / 2;
-  for (let k = 0; k <= M; k++) for (let j = 0; j <= N; j++) { const i = (j + half) % N, o = id(i, k), t = ((j - half) / N) * Math.PI * 2, s = k / M; pos.push(P[o], P[o + 1], P[o + 2]); const w = Math.abs((((t / 1.8 + 1) / 2) % 1 + 1) % 1 - 0.5) * 2; uv.push(0.39 + 0.22 * w, 0.79 + 0.16 * s); bd.push(Math.sin(t) * 0.19, WAIST - s * 0.74, Math.cos(t) * 0.19, -0.3); /* cloth, but not of the skirt that the shader lays on the ground */ }
+  for (let k = 0; k <= M; k++) for (let j = 0; j <= N; j++) { const i = (j + half) % N, o = id(i, k), t = ((j - half) / N) * Math.PI * 2, s = k / M; pos.push(P[o], P[o + 1], P[o + 2]); const w = Math.abs((((t / 1.8 + (heels ? 0.5 : 1)) / 2) % 1 + 1) % 1 - 0.5) * 2; uv.push(0.39 + 0.22 * w, 0.79 + 0.16 * s); bd.push(Math.sin(t) * 0.19, WAIST - s * (heels ? 0.98 : 0.74), Math.cos(t) * 0.19, -0.3); /* cloth, but not of the skirt that the shader lays on the ground */ }
   for (let k = 0; k < M; k++) for (let j = 0; j < N; j++) { const a = k * W + j, b = a + 1, d = a + W, e = d + 1; I.push(a, d, b, b, d, e); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aBd', new THREE.Float32BufferAttribute(bd, 4)); g.setIndex(I); g.computeVertexNormals();
   const nn = g.attributes.normal; for (let k = 0; k <= M; k++) { q.fromBufferAttribute(nn, k * W).add(c.fromBufferAttribute(nn, k * W + N)).normalize(); nn.setXYZ(k * W, q.x, q.y, q.z); nn.setXYZ(k * W + N, q.x, q.y, q.z); } return g;
