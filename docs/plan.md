@@ -284,6 +284,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `sky.ts`, `heritage/rock.ts`, `core/post`.
 
 ### 36. Blotchy light spots on the slope below the cliff (check on the Mac)
+- **Done:** the shadow map cut slopes that hardly face a low sun into bright islands; the sun now fades out there (`terrain.ts`). Seen in cloud pictures, not yet on the Mac.
 - **Where:** `35_cliff_dusk`, and dark stripes in `11_home_road`.
 - **Game:** bright "leopard spot" islands on a dark hillside.
 - **Real:** smooth slope shading with long soft shadows.

@@ -129,7 +129,10 @@ export class Terrain {
         vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(max(gR,mix(.86,.2,smoothstep(.8,1.,texture2D(tA,(vWp.xz+2048.)/4096.).b))),.2,1.); /* dry grass and soil never mirror the sun */').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n float wt=smoothstep(.85,1.,texture2D(tA,(vWp.xz+2048.)/4096.).b); material.specularColor*=mix(.3,1.,wt); material.specularF90=mix(.15,1.,wt);')
-        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= mix(1.,gAO,.8);');
+        .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= mix(1.,gAO,.8);
+        #ifdef USE_FOG
+        { /* a slope that hardly faces a low sun: the shadow map, drawn from coarser ground, cuts it into bright islands. Let the sun fade out there instead; level ground keeps all of it. */ float low=(1.-smoothstep(.12,.32,gSunDir.y))*smoothstep(-.06,.0,gSunDir.y); reflectedLight.directDiffuse*=mix(1.,smoothstep(-.03,max(.05,gSunDir.y*.92),dot(tn,gSunDir)),low); }
+        #endif`);
     };
     this.g.engine.adoptMaterial(m); const c = (2 * w.half) / CH; for (let k = 0; k < c; k++) for (let i = 0; i < c; i++) { const me = new THREE.Mesh(this.geo(i, k, 3), m); me.receiveShadow = true; me.name = 'terrain'; me.onBeforeShadow = () => { const u = me.geometry.userData; if (u.coarse) me.geometry.setDrawRange(u.full, u.coarse); }; me.onAfterShadow = () => me.geometry.setDrawRange(0, me.geometry.userData.full); const steep = this.steep(i, k); me.castShadow = steep; this.g.engine.view.divide(me, undefined, false); this.chunks.push({ m: me, i, k, lod: 3, steep }); this.group.add(me); }
     for (let k = 0; k < c; k += 2) for (let i = 0; i < c; i += 2) { const me = new THREE.Mesh(this.geo(i, k, 3, 2), m); me.receiveShadow = true; me.name = 'terrain'; me.visible = false; this.g.engine.view.divide(me, undefined, false); this.blocks.push({ m: me, i, k, lod: 3, of: [k * c + i, k * c + i + 1, (k + 1) * c + i, (k + 1) * c + i + 1] }); this.group.add(me); }
