@@ -1,0 +1,21 @@
+{
+ "retrieved": "2026-12-24",
+ "own": [
+  {
+   "file": "src/world/loose.ts, src/world/air.ts, CLOTH in src/world/town/material.ts",
+   "title": "Leaves, butterflies, midges, kites, scraps, smoke, steam and cloth in the wind",
+   "author": "this project",
+   "licence": "own work"
+  }
+ ],
+ "note": "Photos and facts under 'looked at' were only seen or read; nothing of them is in the game. No usable photo of an Afghan clothes line, of smoke over a yard oven or kebab grill, or of samovar steam was found: those, the number of kites and the hours of baking are our own choice.",
+ "looked at": [
+  { "for": "leaves on channels and banks", "source": "Irrigation channel and cliffs in the Bamiyan Valley, Wikimedia Commons, CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Irrigation_channel_and_cliffs_in_the_Bamiyan_Valley.jpg" },
+  { "for": "autumn poplars", "source": "Autumn poplars in the Bamiyan Valley, Wikimedia Commons, CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Autumn_poplars_in_the_Bamiyan_Valley.jpg" },
+  { "for": "awnings", "source": "Bamyan, A province in the eye of a storm, Wikimedia Commons, public domain", "url": "https://commons.wikimedia.org/wiki/File:Bamyan,_A_province_in_the_eye_of_a_storm_130228-A-GH622-013.jpg" },
+  { "for": "kites", "source": "Afghan boy with kite, Wikimedia Commons, CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Afghan_boy_with_kite.jpg" },
+  { "for": "kites in the sky", "source": "Kite in Kabul sunset, Wikimedia Commons, CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Kite_in_Kabul_sunset.jpg" },
+  { "for": "samovars", "source": "Françoise Foliot, Afghanistan 038, Wikimedia Commons, CC BY-SA 4.0, looked at only", "url": "https://commons.wikimedia.org/wiki/File:Fran%C3%A7oise_Foliot_-_Afghanistan_038.jpg" },
+  { "for": "which butterfly families live in Afghanistan (search result only, not read in detail)", "source": "GBIF dataset", "url": "https://gbif.org/dataset/c821bd51-052e-4057-9c21-063c616208d0" }
+ ]
+}
