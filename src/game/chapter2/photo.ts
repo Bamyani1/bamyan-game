@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Npc, Vehicle } from '../../core/types';
-import { onRoad, phone, raise, spot, vec } from '../kit';
+import { onRoad, outside, phone, raise, spot, vec } from '../kit';
 import { item } from '../life/things';
 import type { Beat, Mission, Run } from '../run';
 import { B, K, N, Z, face, turn, two } from '../story';
@@ -119,7 +119,7 @@ export const photo: Mission = {
     } },
     { id: 'tea', back: (m) => { m.put(at(m, FOOT.x + 7, FOOT.z + 2, 0.6)); park(m, FOOT.x + 9, FOOT.z + 6, 1.2); }, enter: async (m) => {
       const g = m.g, P = g.player; m.chat([[Z + ' (phone)', 'Ask your uncle. He is old enough, and he forgets nothing that is not his business.', 'از کاکایت پرسان کو. او همه را می‌شناسد.']]);
-      const s = spot(g, 'tea_seat_uncle'); await m.reach('Show the picture to Kaka Qurban', 'He is at his tea house', 'teahouse_door', { r: 13, stop: true }); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); await m.leave('Get off'); await m.use('Sit down with Kaka Qurban', 'Walk to him and press E', 'tea_seat_player', 'Sit down for tea', 4.5);
+      /* two rides are enough: the third is a cut */ const s = spot(g, 'tea_seat_uncle'), o = outside(g), r = onRoad(g, o.x, o.z, 3.4, 80); await m.wait(4.6); await m.guard(g.ui.fade(1, 0.6)); park(m, r.x + Math.cos(r.yaw) * 3.2, r.z - Math.sin(r.yaw) * 3.2, r.yaw); m.put(o); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); await m.wait(0.5); void g.ui.fade(0, 0.6); await m.use('Sit down with Kaka Qurban', 'Walk to him and press E', 'tea_seat_player', 'Sit down for tea', 4.5);
       const me = spot(g, 'tea_seat_player'); await m.guard(g.ui.fade(1, 0.4)); const print = await m.guard(third(m)); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position); m.after(() => g.ui.over(null), true); await m.wait(0.5); void g.ui.fade(0, 0.5);
       const c = two(m, () => vec(me), () => vec(s), true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
       await m.scene([
