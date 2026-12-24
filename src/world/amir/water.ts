@@ -48,7 +48,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
       #if defined( RE_IndirectSpecular ) && NUM_DIR_LIGHTS > 0
       { /* cliffs and slopes in the water: the sky map knows only the sky */
         vec3 mr=reflect(-look,normalize(vec3(gWn.x*mix(.6,.16,lfar),1.,gWn.z*mix(.6,.16,lfar)))); mr.y=max(mr.y,.004); vec4 hit=meet(vW,mr);
-        if(hit.w>.01){ vec3 lc=texture2D(tLook,(hit.xz-uBox.xy)*uBox.zw).rgb*vec3(.62,.58,.56); vec3 hn=normalize(vec3(high(hit.xz-vec2(9.,0.))-high(hit.xz+vec2(9.,0.)),18.,high(hit.xz-vec2(0.,9.))-high(hit.xz+vec2(0.,9.)))); vec3 sd=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz; lc*=1.-.35*smoothstep(.75,.5,hn.y);
+        if(hit.w>.01){ vec3 lc=texture2D(tLook,(hit.xz-uBox.xy)*uBox.zw).rgb*vec3(.50,.43,.35); vec3 hn=normalize(vec3(high(hit.xz-vec2(9.,0.))-high(hit.xz+vec2(9.,0.)),18.,high(hit.xz-vec2(0.,9.))-high(hit.xz+vec2(0.,9.)))); vec3 sd=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz; lc*=1.-.35*smoothstep(.75,.5,hn.y);
           radiance=mix(radiance,lc*(directionalLights[0].color*max(dot(hn,sd),0.)+iblIrradiance)*RECIPROCAL_PI,hit.w*(1.-ic)*smoothstep(1900.,1100.,wd)); } }
       #endif
       #include <lights_fragment_end>`)
