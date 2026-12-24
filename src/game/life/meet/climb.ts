@@ -24,5 +24,5 @@ export class Climb extends Meet {
   begin() { this.k = -1; this.t = 0; this.at = null; this.step(); }
   private step() { const S = STOPS[this.n]; if (++this.k > 1) { this.done(); return; } this.t = 1.6 + S.say[this.k].length * 0.058; this.L.view(this.w(...S.eye[this.k]), this.w(...S.to[this.k]), 52 - this.k * 6, this.k ? this.t : 1.4); void this.g.ui.say('Jan Mohsen', S.say[this.k], undefined, this.t - 0.3); }
   tick(dt: number) { this.t -= dt; this.L.rest(dt * 0.8); if (this.t < 0) this.step(); if (this.on) this.L.ui.panel({ title: this.info.title, note: `${Math.max(1, this.seen + (this.mem.n ? 0 : 1))} of ${STOPS.length} places on the path`, keys: [['X', 'Go on']] }); }
-  private done() { const first = !this.mem.n; this.remember(); this.today = false; if (first && this.seen === STOPS.length) { this.L.pay(120, 'The whole old path, drawn into your guide book. The hotel buys a copy.'); } this.L.stop(); }
+  private done() { const first = !this.mem.n; this.remember(); this.closed = false; if (first && this.seen === STOPS.length) { this.L.pay(120, 'The whole old path, drawn into your guide book. The hotel buys a copy.'); } this.L.stop(); }
 }

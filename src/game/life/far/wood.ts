@@ -19,22 +19,19 @@ function log(r: number, seed: number, half = false) {
 }
 /** Poplar logs split for the winter of a house in the Foladi valley: turn the crack to the axe, and hit with the right swing. */
 export class Wood extends Act {
-  info: Info = { id: 'wood', title: 'Split firewood', dari: 'هیزم‌شکنی', icon: 'bricks', note: 'Turn the crack in the log towards you, lift the axe and let go in the green. Thick logs want a high swing. 6 afghani a log.', hours: [6, 18.5] };
-  r = 2.4; room: [number, number] = [3, 0.8]; mode: 'set' | 'aim' | 'hit' | 'stuck' | 'split' = 'set'; u = 0; n = 0; power = 0; turn = 0; clean = 0; private weak = 0; private up = false; private done = false; private clock = -1; private one: THREE.Mesh | null = null; private bits: THREE.Mesh[] = []; private crack: THREE.Mesh | null = null; private heap: THREE.Mesh[] = []; private tool: THREE.Group | null = null; private chips: Puffs | null = null;
+  info: Info = { id: 'wood', title: 'Split firewood', dari: 'هیزم‌شکنی', icon: 'bricks', note: 'Turn the crack in the log towards you, lift the axe and let go in the green. Thick logs want a high swing. 6 afghani a log when all ten are split, 20 more for clean work.', hours: [6, 18.5] };
+  r = 2.4; room: [number, number] = [3, 0.8]; mode: 'set' | 'aim' | 'hit' | 'stuck' | 'split' = 'set'; u = 0; n = 0; power = 0; turn = 0; clean = 0; private weak = 0; private up = false; private one: THREE.Mesh | null = null; private bits: THREE.Mesh[] = []; private crack: THREE.Mesh | null = null; private heap: THREE.Mesh[] = []; private tool: THREE.Group | null = null; private chips: Puffs | null = null;
   find(): Spot { const w = this.g.world, x = -4838, z = 5232; if (!w.known(x, z)) return { x, z, y: w.heightAt(x, z), yaw: 0 }; const h = housesBy(w, x, z, 200).map((b) => middle(b.p)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? { x, z }; return this.L.clearing('wood_house', h.x, h.z); }
-  label() { return 'Split firewood, 6 afghani a log'; }
-  can() { return super.can() && !this.done; }
+  label() { return 'Split ten logs, 60 afghani'; }
   protected spent = 'All the wood is split, come back tomorrow';
-  /** A new load comes over night. */
-  onClock(t: number) { if (t < this.clock - 1 && this.done) { this.done = false; if (this.root && !this.on) this.hide(); } this.clock = t; }
   /** Thickness of log i in metres. */ size(i: number) { return 0.085 + rnd(i, 41) * 0.06; }
   /** The green part of the swing for the log on the block. */
   get band(): [number, number] { const lo = 0.3 + ((this.size(this.n) - 0.085) / 0.06) * 0.42 - this.weak; return [Math.max(0.12, lo), Math.max(0.12, lo) + 0.19]; }
-  get off() { return Math.abs(Math.atan2(Math.sin(this.turn), Math.cos(this.turn))); }
+  get off() { /* the crack goes right across: half a turn is the same again */ return Math.abs(Math.atan2(Math.sin(2 * this.turn), Math.cos(2 * this.turn))) / 2; }
   build(root: THREE.Group) {
-    this.n = this.done ? LOGS : 0; this.clean = 0; this.heap = []; this.bits = []; const M = mats(), W = wood(); const b = mesh(log(0.25, 5), W, 0, 0, Z, root); b.scale.set(1, BLOCK / H, 1); this.solid(0, BLOCK / 2, Z, 0.24, BLOCK / 2, 0.24);
+    this.n = this.closed ? LOGS : 0; this.clean = 0; this.heap = []; this.bits = []; const M = mats(), W = wood(); const b = mesh(log(0.25, 5), W, 0, 0, Z, root); b.scale.set(1, BLOCK / H, 1); this.solid(0, BLOCK / 2, Z, 0.24, BLOCK / 2, 0.24);
     for (let i = 0; i < LOGS; i++) { const o = mesh(log(this.size(i), i), W, 0, 0, 0, root), row = i < 4 ? 0 : i < 7 ? 1 : i < 9 ? 2 : 3, k = i - [0, 4, 7, 9][row]; o.rotation.set(0, 0.2 + rnd(i) * 0.1, Math.PI / 2 + 0.02, 'YXZ'); o.position.set(-1.1 + rnd(i, 2) * 0.05, 0.12 + row * 0.21, 0.35 + k * 0.29 + row * 0.145); o.visible = i >= this.n; this.heap.push(o); } this.heap.reverse();
-    if (this.done) for (let i = 0; i < LOGS * 2; i++) this.stack(this.piece(i), i);
+    if (this.closed) for (let i = 0; i < LOGS * 2; i++) this.stack(this.piece(i), i);
     this.crack = mesh(box(0.007, 0.003, 0.17), std(0x33241a, 1), 0, 0, 0, root); this.crack.castShadow = false; this.crack.visible = false; const t = (this.tool = new THREE.Group()); mesh(rod(0.016, 0.78, 10).rotateX(Math.PI / 2), M.wood, 0, 0, 0.34, t); const s = new THREE.Shape(); s.moveTo(-0.035, 0.035); s.lineTo(0.03, 0.03); s.lineTo(0.045, -0.12); s.quadraticCurveTo(0, -0.145, -0.055, -0.13); s.lineTo(-0.035, 0.035); const e = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011).rotateY(-Math.PI / 2), M.iron, 0, 0, LONG, t); e.castShadow = true; root.add(t); this.rest(); this.chips = new Puffs(5, 0xd8c092, 0.05, -1.2, 0.5, 0.9); root.add(this.chips.o);
     const o = this.person('elder_man', 'The old man of the house', 1.9, 1.9, -2.4); o.brain = () => { o.ts = 0; };
   }
@@ -57,14 +54,15 @@ export class Wood extends Act {
   private strike(top: number) {
     const [lo, hi] = this.band, p = this.w(0, top, Z), ok = this.off < 0.22, g = this.g; this.L.rest(-0.45); this.u = 0; if (this.chips) { this.chips.o.position.set(0, top, Z); this.chips.update(1, true, 0.6); } g.audio.play('hammer', { pos: p, rate: 0.55, vol: 0.9 });
     if (!ok || this.power < lo) { this.mode = 'stuck'; this.weak = Math.min(0.3, this.weak + (ok ? 0.14 : 0.05)); g.ui.toast(ok ? 'It sticks' : 'Across the grain', ok ? 'The crack is wider now. Lift the axe a little higher.' : 'Turn the crack towards you with A and D.'); return; }
-    if (!this.weak && this.power <= hi) this.clean++; else if (this.power > hi) g.audio.play('load_down', { pos: p, vol: 0.8 }); this.mode = 'split'; this.one!.removeFromParent(); this.one!.geometry.dispose(); this.one = null; this.bits = [0, 1].map((k) => { const o = this.piece(this.n * 2 + k); o.position.set(0, BLOCK, Z); o.rotation.y = k ? Math.PI : 0; g.engine.adopt(o); return o; }); g.audio.play('load_down', { pos: p, vol: 0.6, rate: 1.4 });
+    if (!this.weak && this.power <= hi) this.clean++; else if (this.power > hi) { g.audio.play('load_down', { pos: p, vol: 0.8 }); g.ui.toast('Too hard', 'The halves fly off. A thinner log wants a lower swing.'); } this.mode = 'split'; this.one!.removeFromParent(); this.one!.geometry.dispose(); this.one = null; this.bits = [0, 1].map((k) => { const o = this.piece(this.n * 2 + k); o.position.set(0, BLOCK, Z); o.rotation.y = k ? Math.PI : 0; g.engine.adopt(o); return o; }); g.audio.play('load_down', { pos: p, vol: 0.6, rate: 1.4 });
   }
-  private finish() { this.done = true; const all = this.clean >= LOGS - 2, n = LOGS * EACH + (all ? 20 : 0); this.L.pay(n, all ? 'Split with a good eye' : 'Firewood for the winter'); this.L.done('wood', this.clean); this.L.friend('The old man of the house', 1); void this.g.ui.say('The old man of the house', 'Wood warms you twice. Once now, once in winter. I keep the second time.', undefined, 3.8); this.L.stop(); }
+  private finish() { this.reward(); this.L.stop(); }
+  private reward() { this.closed = true; const all = this.clean >= LOGS - 2, n = LOGS * EACH + (all ? 20 : 0); this.L.pay(n, all ? 'Split with a good eye' : 'Firewood for the winter'); this.L.done('wood', this.clean); this.L.friend('The old man of the house', 1); void this.g.ui.say('The old man of the house', 'Wood warms you twice. Once now, once in winter. I keep the second time.', undefined, 3.8); }
   /** Butt of the axe and its angle over the level, in the space of the body. */
   private swing(b: THREE.Vector3) { const k = this.mode === 'aim' ? ease(this.power * 1.05) : this.mode === 'hit' ? ease(this.power * 1.05) * (1 - this.u ** 2) : 0, j = this.mode === 'stuck' ? Math.sin(this.u * 25) * 0.05 * (1 - this.u) : 0; b.set(0, 0.86 + 0.66 * k + j, 0.17 + 0.12 * k); return this.mode === 'set' || this.mode === 'split' ? -0.5 : -0.02 + 2.1 * k + j; }
   pose(_r: Rig, h: Hands) { const t = this.swing(_b), k = clamp(t / 2.1), a = V(0, Math.sin(t), Math.cos(t)); h.look = -0.35 + 0.2 * k; h.bend(0.32 * (1 - k)); h.stance(1); h.body(0, _b.clone().addScaledVector(a, 0.02), { f: V(-0.25, -Math.cos(t), Math.sin(t)), n: V(-1, 0, 0), grip: 0.95, quick: 30 }); h.body(1, _b.clone().addScaledVector(a, 0.14 + 0.3 * k), { f: V(0.25, -Math.cos(t), Math.sin(t)), n: V(1, 0, 0), grip: 0.95, quick: 30 }); }
   posed(r: Rig) { const t = this.tool; if (!t || !this.root) return; const a = this.swing(_b); this.root.worldToLocal(palmAt(r, 0, _a)); this.root.worldToLocal(palmAt(r, 1, _b)); t.position.copy(_a).lerp(_b, 0.5); t.position.x = (_a.x + _b.x) / 2; t.rotation.set(-a, 0, 0); t.translateZ(-0.1 - 0.15 * clamp(a / 2.1)); }
-  end() { this.at = null; if (this.mode === 'split') { this.bits.forEach((o, k) => this.stack(o, this.n * 2 + k)); this.bits = []; this.n++; } else if (this.one) { this.one.removeFromParent(); this.one.geometry.dispose(); this.heap[this.n].visible = true; } this.one = null; if (this.crack) this.crack.visible = false; this.rest(); }
+  end() { this.at = null; if (this.mode === 'split') { this.bits.forEach((o, k) => this.stack(o, this.n * 2 + k)); this.bits = []; if (++this.n >= LOGS && !this.closed) this.reward(); } else if (this.one) { this.one.removeFromParent(); this.one.geometry.dispose(); this.heap[this.n].visible = true; } this.one = null; if (this.crack) this.crack.visible = false; this.rest(); }
   hide() { this.one = this.crack = null; this.tool = null; this.chips = null; this.heap = []; this.bits = []; super.hide(); }
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion();

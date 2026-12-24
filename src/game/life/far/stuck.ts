@@ -13,12 +13,12 @@ type Car = Vehicle & { place(x: number, z: number, yaw: number, y?: number, lift
 /** A car that will not start, beside the road: two people push until the engine catches. Another place every day. */
 export class Stuck extends Act {
   info: Info = { id: 'stuck', title: 'A push for the car', dari: '', icon: 'tyre', note: 'A car on the valley road does not start.', hours: [6, 19] };
-  small = true; sight = 140; within = 170; r = 3.6; car: Car | null = null; v = 0; breath = 1; private spentAt = -1; private s = 0; private weary = false; private path: { x: number; z: number; yaw: number }[] = []; private smoke: Puffs | null = null; private t = 0; private gone = 0; private back = 2.2; private hh = new Hands(); private lean = 0; private clock = -1; private said = false;
-  /** One car a day: the clock runs backwards over midnight. */
-  get absent() { const t = this.g.sky.time; if (t < this.clock - 1) this.spentAt = -1; this.clock = t; return this.spentAt >= 0 && !this.root; }
-  private get day() { return this.L.log.stuck?.n ?? 0; }
+  small = true; sight = 140; within = 170; r = 3.6; car: Car | null = null; v = 0; breath = 1; private spentAt = -1; private s = 0; private weary = false; private path: { x: number; z: number; yaw: number }[] = []; private smoke: Puffs | null = null; private t = 0; private gone = 0; private back = 2.2; private hh = new Hands(); private lean = 0; private said = false;
+  /** One car a day. */
+  get absent() { return this.spentAt === this.g.sky.day && !this.root; }
+  private get times() { return this.L.log.stuck?.n ?? 0; }
   find(): Spot {
-    const w = this.g.world, [x, z] = AT[this.day % AT.length], here = { x, z, y: w.heightAt(x, z), yaw: 0 }, n = w.nearestRoad(x, z, 120, 6); if (!n || !w.known(x, z)) return here; const p = n.road.p; let best = 1e9, at = here;
+    const w = this.g.world, [x, z] = AT[this.times % AT.length], here = { x, z, y: w.heightAt(x, z), yaw: 0 }, n = w.nearestRoad(x, z, 120, 6); if (!n || !w.known(x, z)) return here; const p = n.road.p; let best = 1e9, at = here;
     /* a straight and level piece: the right lane, looking down the road */
     for (let k = 3; k < p.length - 6; k += 3) { const d = Math.hypot(p[k] - x, p[k + 2] - z); if (d > 200) continue; const P = this.lane(p, k, n.road.w); if (P.length < FREE) continue; const y0 = w.heightAt(P[0].x, P[0].z), y1 = w.heightAt(P[FREE - 1].x, P[FREE - 1].z), turn = Math.abs(Math.atan2(Math.sin(P[FREE - 1].yaw - P[0].yaw), Math.cos(P[FREE - 1].yaw - P[0].yaw))), sc = d * 0.02 + Math.abs(y1 - y0) * 4 + turn * 8; if (sc < best) { best = sc; this.path = P; at = { x: P[0].x, z: P[0].z, y: y0, yaw: P[0].yaw }; } }
     return at;
@@ -48,15 +48,15 @@ export class Stuck extends Act {
   }
   tick(dt: number) {
     const c = this.car, g = this.g, P = this.L.hero; if (!c || c.dead) { this.L.stop(); return; } this.idle(dt); const hold = g.input.down('KeyE') && !this.weary && this.breath > 0; this.breath = clamp(this.breath + (hold ? -dt / 4.6 : dt / 2.6)); if (this.breath <= 0) this.weary = true; else if (this.breath > 0.45) this.weary = false;
-    this.lean += ((hold ? 1 : 0) - this.lean) * (1 - Math.exp(-7 * dt)); this.v = Math.max(0, this.v + ((hold ? 0.68 : 0) - (this.v > 0 ? 0.08 + 0.15 * this.v : 0)) * dt); this.s += this.v * dt; const q = this.on_(this.s); c.place(q.x, q.z, q.yaw, undefined, 0);
+    this.lean += ((hold ? 1 : 0) - this.lean) * (1 - Math.exp(-7 * dt)); this.v = Math.max(0, this.v + ((hold ? 0.6 : 0) - (this.v > 0 ? 0.08 + 0.15 * this.v : 0)) * dt); this.s += this.v * dt; const q = this.on_(this.s); c.place(q.x, q.z, q.yaw, undefined, 0);
     const a = this.behind(0.42), k = this.people[0], b = this.behind(-0.42, _w); P.place(a.x, g.world.heightAt(a.x, a.z), a.z, q.yaw); if (k) { k.position.set(b.x, g.world.heightAt(b.x, b.z), b.z); k.yaw = q.yaw; } if (hold) this.L.rest(-0.12 * dt * 4);
     if (this.v >= CATCH) { this.start(true); return; } if (this.s > FREE - 3) { this.start(false); return; }
-    this.L.ui.panel({ title: this.info.title, note: this.weary ? 'Catch your breath' : this.breath < 0.35 ? 'Let it roll and breathe, then push again' : this.v < 0.3 ? 'Together, now!' : 'It rolls. Faster!', main: ['E', 'Hold to push'], keys: [['X', 'Leave']], gauge: { t: 'Speed', lo: 0.88, hi: 1 } }, (this.v / CATCH) * 0.92);
+    this.L.ui.panel({ title: this.info.title, note: this.weary ? 'Catch your breath' : this.breath < 0.35 ? 'Let go of E and breathe, then push again' : this.v < 0.3 ? 'Together, now!' : 'It rolls. Faster!', main: ['E', 'Hold to push'], keys: [['X', 'Leave']], gauge: { t: 'Speed', lo: 0.88, hi: 1 } }, (this.v / CATCH) * 0.92);
   }
   /** The engine catches and the car drives off, or the road is at its end and it stands again. */
   private start(ok: boolean) {
     const c = this.car!, g = this.g; if (!ok) { g.ui.toast(this.info.title, 'Too slow, it stands again. They roll it back.'); this.s = this.v = 0; const q = this.on_(0); c.place(q.x, q.z, q.yaw); this.L.stop(); return; }
-    this.gone = 0.01; this.spentAt = this.clock; g.audio.play('starter', { pos: c.position }); const p = c.position, r = g.world.nearestRoad(p.x, p.z, 20, 6), pts: [number, number][] = this.path.slice(Math.floor(this.s) + 3).filter((_, i) => i % 6 === 0).map((o) => [o.x, o.z]); if (r) { const R = r.road.p, o = r.road.w / 2 - 1.3; let from = 0; const e = this.path[this.path.length - 1]; for (let i = 0, b = 1e9; i < R.length; i += 3) { const d = Math.hypot(R[i] - e.x, R[i + 2] - e.z); if (d < b) { b = d; from = i; } } for (let i = from + 3, l = 0; i < R.length - 3 && l < 420; i += 3) { const dx = R[i + 3] - R[i], dz = R[i + 5] - R[i + 2], m = Math.hypot(dx, dz) || 1; l += m; pts.push([R[i] - (dz / m) * o, R[i + 2] + (dx / m) * o]); } }
+    this.gone = 0.01; this.spentAt = g.sky.day; g.audio.play('starter', { pos: c.position }); const p = c.position, r = g.world.nearestRoad(p.x, p.z, 20, 6), pts: [number, number][] = this.path.slice(Math.floor(this.s) + 3).filter((_, i) => i % 6 === 0).map((o) => [o.x, o.z]); if (r) { const R = r.road.p, o = r.road.w / 2 - 1.3; let from = 0; const e = this.path[this.path.length - 1]; for (let i = 0, b = 1e9; i < R.length; i += 3) { const d = Math.hypot(R[i] - e.x, R[i + 2] - e.z); if (d < b) { b = d; from = i; } } for (let i = from + 3, l = 0; i < R.length - 3 && l < 420; i += 3) { const dx = R[i + 3] - R[i], dz = R[i + 5] - R[i + 2], m = Math.hypot(dx, dz) || 1; l += m; pts.push([R[i] - (dz / m) * o, R[i + 2] + (dx / m) * o]); } }
     c.setAi({ mode: 'path', points: pts, speed: 11 }); c.horn(); this.L.put('apple', 2); this.L.done('stuck'); void g.ui.say('The driver', 'It lives! I cannot stop now, or we begin again. Apples, on the wall, take them!', undefined, 4); g.ui.toast('Two apples', 'In your bag. The car is already far away.'); this.L.stop();
   }
   pose(r: Rig, h: Hands) { this.push(r, h, this.lean); }
