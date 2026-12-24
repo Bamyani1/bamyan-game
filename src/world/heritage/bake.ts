@@ -35,7 +35,8 @@ void main(){ float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+${HLO}.; vec4 c=te
     float knob=abs(vn(p*vec2(.16,.2)+31.)*2.-1.)*1.9+abs(vn(p*vec2(.42,.5)+3.)*2.-1.)*.8; n+=(knob-1.2)*mix(1.25,.12,hi); float rills=(fbm(vec2(u*1.1+w*3.,h*.05))-.5); n+=rills*mix(.9,.7,hi)+(fbm(p*vec2(.5,.62)+4.)-.5)*.8+(fbm(p*2.4)-.5)*.5-.22*smoothstep(.62,.8,vn(p*1.7+60.));
     D=mix(n*mix(1.,.3,calm),D,g0.z); }
   D-=h*mix(.07,.012,calm); D-=hi*(1.+2.6*vn(vec2(u/24.,8.)))*mix(1.,.35,calm); /* the upper wall stands back behind a ledge */ D-=pow(top,1.8)*mix(1.5,4.5,1.-f1)*min(1.,H/40.); D+=.6*smoothstep(3.,-1.,h);
-  float ends=smoothstep(0.,44.,min(u,U-u)); D*=mix(.25,1.,ends);
+  float ends=smoothstep(0.,24.,min(u,U-u)); D*=mix(.25,1.,ends);
+  { /* side ravines: open at the top, narrow at the foot, with torn sides */ float cut=texture2D(tG,vec2((u+(fbm(p*vec2(.05,.03)+21.)-.5)*13.+(vn(p*vec2(.4,.13))-.5)*2.4+.5)/(U+1.),.5)).w; D-=max(0.,cut-8.*(1.-t)); }
   float ht=c.y*mix((.72+.5*vn(vec2(u/15.,2.)))*(.86+.28*vn(vec2(u/4.,8.))),1.,smoothstep(7.,12.,c.y)); float tl=(ht-h)*1.35+(fbm(p*vec2(.12,.16))-.5)*3.2+(fbm(p*vec2(.5,.6))-.5)*.9; float base=D; float k=clamp(.5+.5*(tl-.4-(D-0.))/1.2,0.,1.); float T=ht<.05?0.:smoothstep(-.6,.5,tl-D); if(ht>.05) D=mix(D,max(tl,D),1.)+k*(1.-k)*.9;
   gl_FragColor=vec4(D,.62*hi+.26*b.y+.12*d.y,T,q.y); }`;
 const CAVE_V = 'attribute vec4 q; attribute vec4 r; varying vec2 p; varying vec4 vr; uniform vec2 ext; void main(){ p=position.xy; vr=r; vec2 half_=q.zw*vec2(.5,.5); vec2 c=q.xy+vec2(0.,q.w*.5)+p*(half_+vec2(1.2,3.5)); p=p*(half_+vec2(1.2,3.5))/half_; gl_Position=vec4(vec2(c.x,c.y-(' + HLO.toFixed(1) + '))/ext*2.-1.,0.,1.); }';
@@ -46,7 +47,7 @@ const TONE = /* glsl */ `${NOISE} varying vec2 v; uniform sampler2D tD,tC; unifo
 export interface Maps { a: THREE.Texture; b: THREE.Texture; w: number; h: number; U: number }
 export function bake(r: THREE.WebGLRenderer, path: Path, caves: Cave[]): { field: FieldData; maps: Maps } {
   const w = Math.min(r.capabilities.maxTextureSize, Math.ceil(path.U / DU)), h = (HHI - HLO) / DU, n = path.d.n; const L = new Float32Array(n * 4), P = new Float32Array(n * 4); for (let i = 0; i < n; i++) { L.set([path.d.H[i], path.d.talus[i], path.d.calm[i], path.d.foot[i]], i * 4); P.set([path.d.nx[i], path.d.nz[i], path.d.H[i], path.d.foot[i]], i * 4); }
-  const G = new Float32Array(n * 4); for (let i = 0; i < n; i++) G.set([path.d.gully[i], path.d.wild[i], path.d.keep[i], 0], i * 4);
+  const G = new Float32Array(n * 4); for (let i = 0; i < n; i++) G.set([path.d.gully[i], path.d.wild[i], path.d.keep[i], path.d.notch[i]], i * 4);
   const row = (d: Float32Array) => { const t = new THREE.DataTexture(d as Float32Array<ArrayBuffer>, n, 1, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; const tL = row(L), tG = row(G);
   const rt = (type: THREE.TextureDataType, mip: boolean) => { const t = new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, generateMipmaps: mip, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.anisotropy = 8; return t; };
   const D = rt(THREE.FloatType, false), C = rt(THREE.UnsignedByteType, false), A = rt(THREE.HalfFloatType, true), B = rt(THREE.UnsignedByteType, true); const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), dim = { value: new THREE.Vector2(w, h) }; const old = r.getRenderTarget(), ac = r.autoClear;
