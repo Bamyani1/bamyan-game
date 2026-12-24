@@ -19,6 +19,11 @@ export function treesBy(w: World, x: number, z: number, r: number): number[][] {
 }
 /** Is the point inside one of these footprints? */
 export const inside = (L: { p: number[] }[], { x, z }: XZ) => L.some(({ p }) => { let inn = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) inn = !inn; return inn; });
+/** Metres from the point to the nearest of these footprints, 0 inside one. */
+export function gap(L: { p: number[] }[], q: XZ) {
+  if (inside(L, q)) return 0; let m = 1e9; for (const { p } of L) for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const ux = p[i] - p[j], uz = p[i + 1] - p[j + 1], t = Math.max(0, Math.min(1, ((q.x - p[j]) * ux + (q.z - p[j + 1]) * uz) / (ux * ux + uz * uz || 1))); m = Math.min(m, Math.hypot(p[j] + ux * t - q.x, p[j + 1] + uz * t - q.z)); }
+  return m;
+}
 /** Middle of a footprint. */
 export const middle = (p: number[]): XZ => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return { x: (2 * x) / p.length, z: (2 * z) / p.length }; };
 /** Where the water of the nearest river ends, on the side of the point; null when no river is within r metres. */

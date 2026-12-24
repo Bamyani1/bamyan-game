@@ -93,7 +93,8 @@ export class Camera implements CameraRig {
   /** Never below a lake: its surface can only be seen from above. */
   private dry() { const w = this.g.world; if (!w.atLakes) return; const c = this.g.camera.position, y = w.lakeLevel?.(c.x, c.z); if (y != null && c.y < y + 0.25) c.y = y + 0.25; }
   /** True when the camera sits so close that the hero would fill the screen. */
-  get tight() { return this.mode === 'follow' && this.view !== 2 && this.dist < 0.75; }
+  /** Work looks out of his own eyes for a while. */ eyes = false;
+  get tight() { return this.eyes || (this.mode === 'follow' && this.view !== 2 && this.dist < 0.75); }
   private look(yaw: number, pitch: number) { const c = this.g.camera; c.up.set(0, 1, 0); _l.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).add(c.position); c.lookAt(_l); }
   private setFov(f: number) { this.fov = f; if (this.mode === 'follow') f += this.g.settings.fov ?? 0; const c = this.g.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = f; c.updateProjectionMatrix(); } }
   private photoCam(dt: number, s: Subject, blocked: boolean) {
