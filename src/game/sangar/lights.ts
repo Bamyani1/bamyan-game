@@ -27,7 +27,7 @@ export class Light implements Target {
   /** A bullet in the glass. */
   test(o: V3, u: V3, max: number) { if (this.cut) return -1; u0.subVectors(this.lens, o); const l = u0.dot(u); if (l < 0 || l > max + 0.4) return -1; return u1.copy(o).addScaledVector(u, l).distanceTo(this.lens) < 0.3 ? l : -1; }
   hit(at: V3) { this.s.m.g.audio.play('metal_hit', { pos: at }); this.s.m.g.audio.play('power_off', { pos: at, vol: 0.6 }); this.silence(); this.s.onCut(this, true); return 'hurt' as const; }
-  /** Seconds until the beam comes over him if he stays, or null when it does not within two. Roya tells him. */
+  /** Seconds until the beam comes over him if he stays, or null when it does not within two. His friend tells him. */
   get soon() { if (this.cut || this.inside || !this.clear || this.dist > REACH) return null; const w = this.off * Math.sign(this.last || 1); if (w <= 0) return null; const t = (w - HALF) / Math.max(0.02, Math.abs(this.last)); return t < 2 ? t : null; }
   private off = 0; private dist = 99;
   update(dt: number) {

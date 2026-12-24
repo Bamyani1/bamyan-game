@@ -28,7 +28,7 @@ export class Hud {
   }
   remove() { this.root.remove(); this.css.remove(); this.clearCorner([0, 0]); }
   private clearCorner(c: [number, number]) { (this.g.ui as unknown as { keptOff: [number, number] }).keptOff = c; }
-  /** `clear`: Roya sees and counts for him. */
+  /** `clear`: his friend sees this place and counts for him. */
   update(dt: number, s: { rifle: Rifle; orders: Orders; noise: Noise; lights: Lights; squad: Squad; clear: boolean; busy: boolean; fight: boolean; truck: { warn: number; pos: V3 } | null }) {
     const g = this.g; this.root.classList.toggle('off', s.busy); if (s.busy) return; const pad = g.input.usingPad; if (pad !== this.pad) { this.pad = pad; for (const d of Object.values(this.say)) { const k = d.firstElementChild as HTMLElement; k.textContent = pad ? k.dataset.p! : k.dataset.k!; } }
     this.scope(s); if ((this.t -= dt) > 0) return; this.t = 0.08; const R = s.rifle; this.clearCorner(this.orders ? [21, R.out ? 14 : 11] : [0, 0]); this.gun.hidden = !R.out; if (R.out) { const k = `${R.clip}|${R.spare}|${R.loading >= 0}`; if (k !== this.last) { this.last = k; this.shells.forEach((e, i) => e.classList.toggle('no', i >= R.clip)); this.spare.textContent = R.loading >= 0 ? 'loading' : R.clip ? `${R.spare}` : R.spare ? `${keyName('R', pad)} to load` : 'empty'; } }
