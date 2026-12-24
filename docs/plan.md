@@ -211,6 +211,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Real:** deeply gullied badlands with ochre, red-brown and grey outcrops, a large side ravine notching the cliff, raw steep bluff faces.
 - **Source:** [SAT] at (-850,-550) and (-600,-900), [town 2019](https://commons.wikimedia.org/wiki/File:Bamyan.jpg), [hills](https://www.flickr.com/photo.gne?id=43021238845).
 - **Fix:** L. `terrain.ts` (`gullies`), `height3.py`, `heritage/layout.ts`.
+- **Done (cliff part):** a side ravine with two arms opens between the niches near (-532,-925), and both ends break up into gorges and torn bluffs (`src/world/ravines.ts` lowers the ground at load, `RAVINES` in `heritage/layout.ts` opens the wall). The west gorge lies about 20 m west of its real place, so that the halls beside the great niche stay inside the rock. Hills and bluffs: see the ground thread.
 
 ### 26. The main bazaar street is too clean
 - **Done:** litter, rubble and goods on the street.
