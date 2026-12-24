@@ -114,6 +114,9 @@ Not sourced; everyday words, please check spelling and tone.
 | مهمان‌خانه | The guest room | activity name |
 | صبح بخیر. | Good morning. | street greeting |
 | شام بخیر. | Good evening. | street greeting |
+| بیرار، کمک کو. | Brother, give me a hand. | a shopkeeper whose shutter is stuck |
+| زنده باشی. | May you live. | thanks for help with the shutter |
+| تشکر، زنده باشی. | Thank you, may you live. | thanks for picking up a load |
 
 ## Place names on the map
 
@@ -437,6 +440,117 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 ### number plates
 
 - بامیان : "Bamyan" : on the number plates of cars, above BMN, with an invented number in Dari digits (۰۱۲۳۴۵۶۷۸۹)
+
+### valleys
+
+Names on the map, on the corner sign and on the blue boards at the villages (tools/geo/valley_names.json). They come from open lists, not from a Dari reader: spelling may be old or wrong.
+
+| Dari | English | what | source |
+| --- | --- | --- | --- |
+| رود سرخ‌آب | Surkhab river | river below Shahr-e Zuhak | OpenStreetMap way 337590889 |
+| کته سنگ | Katah Sang | village | geonames:1137675 |
+| ناو جوی | Naw Joy | village | geonames:1457525 |
+| دوست بیگ | Dost Beg | village | geonames:1457520 |
+| سیاه خر بولاق | Siyah Khar Bulaq | village | geonames:1457524 |
+| شینه | Shinah | village | geonames:1125164 |
+| قریه خرابه | Qaryah-ye Kharabah | village | geonames:1457519 |
+| دره سیاه لایک | Darah-ye Siyah Layak | valley | geonames:1124394 |
+| دره ذکریه | Darah-ye Zakriyah | valley | geonames:8235757 |
+| دره قازان | Darah-ye Qazan | valley | geonames:1457543 |
+| سیاه خاک | Siyah Khak | village | geonames:1124595 |
+| پوزه مناره | Pozah-ye Munarah | peak | geonames:1457340 |
+| بام سرای | Bam Saray | locality | geonames:1457351 |
+| چهار ده | Chahar Deh | village | geonames:1457262 |
+| قافله باشی | Qafilah Bashi | village | geonames:1130204 |
+| سه قلعه | Seh Qal'ah | village | geonames:1457350 |
+| منره | Munarah | village | geonames:1132837 |
+| کطوی | Katway | village | geonames:1137628 |
+| کوه برسنه | Koh-e Bursunah | peak | geonames:1457312 |
+| چپ دره | Chap Darah | valley | geonames:1457354 |
+| دو آبی | Du Abi | village | geonames:1142951 |
+| قلعه دادر | Qal'ah-ye Dadar | village | geonames:1130015 |
+| کوه شیخ | Koh-e Shekh | peak | geonames:1457349 |
+| برسنه | Bursunah | locality | geonames:1457342 |
+| کوه دوآبی برسنه | Koh-e Duabi Bursunah | peak | geonames:1457341 |
+| مغاره‌های قلعه غمی | Kalai Ghamai Caves | archaeological_site | osm:node/12136298871 |
+| قلعه غمی | Qal'ah-ye Ghamay | village | geonames:1457339 |
+| دشت بورسونه | Dasht-e Bursunah | village | geonames:1143835 |
+| پوزه خشکک | Pozah-ye Khushkak | peak | geonames:1457343 |
+| غارهای قول اکرم | Qoul-I Akram Caves | archaeological_site | osm:node/12136298872 |
+| جر سنگ چسپان | Jar-e Sang-e Chaspan | valley | geonames:1457287 |
+| بیدک | Baydak | village | geonames:1457292 |
+| جر ترناوه | Jar-e Tarnawah | valley | geonames:1457313 |
+| جر خشکک | Jar-e Khushkak | valley | geonames:1457344 |
+| ترناوه | Tarnawah | village | geonames:1457314 |
+| تیبتی | Taybuti | village | geonames:1122614 |
+| سرخ قول | Surkh Qol | valley | geonames:1457286 |
+| دشته عیسی خان | Dashtah ‘Isa Khan | plain | geonames:1457337 |
+| پوزه گنبدک | Pozah-ye Gonbadak | peak | geonames:1457345 |
+| شیری | Sheray | village | geonames:1457315 |
+| جر گنبدک | Jar-e Gonbadak | valley | geonames:1457346 |
+| میدان هوایی بامیان | Bamiyan Airport | aerodrome | osm:way/553063117 |
+| پوزه سر آسیاب | Pozah-ye Sar Asyab | peak | geonames:1457347 |
+| سر آسیاب | Sar Asyab | village | geonames:1457317 |
+| دانشگاه بامیان | Bamyan University | university | osm:way/641949293 |
+| پوزه حیدراباد | Pozah-ye Haidarabad | peak | geonames:1457335 |
+| شیخ رضا | Shekh Raza | village | geonames:1125216 |
+| دره فولادی | Foladi Valley | valley | geonames:1142134 |
+| حیدر آباد | Haidarabad | village | geonames:1139989 |
+| خوال | Khawal | village | geonames:1136825 |
+| قول جگره خیل | Qol-e Jugrah Khel | valley | geonames:1457284 |
+| دم دشت | Dum-e Dasht | village | geonames:1457333 |
+| قول چهل دختران | Qol-e Chihil Dukhtaran | valley | geonames:1457295 |
+| دره ککرک | Kakrak Valley | valley | geonames:1138676 |
+| کوه خوال | Koh-e Khawal | peak | geonames:1457332 |
+| قریه ملایان | Mollayan | village | osm:node/7730842497 |
+| دره ملایان | Darah-ye Mullayan | valley | geonames:1457331 |
+| لالا خیل | Lala Khel | village | geonames:1134940 |
+| کوه للا خیل | Koh-e Lala Khel | peak | geonames:1457330 |
+| سما قولی | Suma Qoli | village | geonames:1457308 |
+| قریه فاطمستی | Fatemasti | village | osm:way/339071510 |
+| جر فطمستی | Jar-e Fatmasti | valley | geonames:1457276 |
+| سیل کش | Sel Kash | village | geonames:1457320 |
+| جر سیل کش | Jar-e Sel Kash | valley | geonames:1457329 |
+| قریه سوماره | Sumara | village | geonames:1123968 |
+| زیرکی | Zeraki | village | geonames:1457307 |
+| دره سوماره | Darah-ye Sumarah | valley | geonames:1123968 |
+| جر خواجه چنارک | Jar-e Khwajah Chinarak | valley | geonames:1457297 |
+| قریه دهن آهنگران | Dahan Ahangaran | village | osm:way/390023299 |
+| دره آهنگران | Darah-ye Ahangaran | valley | geonames:1149294 |
+| کوه کفتر خانه | Koh-e Kaftar Khanah | peak | geonames:1457298 |
+| کوه بلندک | Koh-e Bilandak | peak | geonames:1457321 |
+| دریاچه بامیان | Bamian River | river | osm:way/444716537 |
+| جر شور آبک | Jar-e Shor Abak | valley | geonames:1457282 |
+| جر کورک | Jar-e Korak | valley | geonames:1457306 |
+| قریه توپچی | Toopchi | village | osm:way/337594542 |
+| دره پنج پلان | Darah-ye Panj Pilan | valley | geonames:1457305 |
+| کوه گزک | Koh-e Gazak | peak | geonames:1457299 |
+| ناو دراز | Naw Daraz | village | geonames:1457304 |
+| قش قول | Qush Qol | valley | geonames:1457303 |
+| جر خاک بادک | Jar-e Khak Badak | valley | geonames:1457280 |
+| قریه جرستوقی | Jarastooghi | village | osm:way/337593856 |
+| پشته ها چهار باغ | Pushtahha-ye Chahar Bagh | hill | geonames:1457279 |
+| جر زهاک | Jar-e Zuhak | valley | geonames:1457302 |
+| شهر ضحاک | Shahr-e Zuhak | ruins | osm:way/444689309 |
+| رود سرخ‌آب | Surkhab River | river | osm:way/337590889 |
+| پشته پایمری | Pushtah-ye Paymuri | peak | geonames:1457301 |
+| طوطی کشته | Tuti Kushtah | village | geonames:1122021 |
+| دهن خشکک | Dahan-e Khushkak | village | geonames:1144509 |
+| جر خشکک پایمری | Jar-e Khushkak-e Paymuri | valley | geonames:1457357 |
+| دره بند آبک | Darah-ye Band-e Abak | valley | geonames:1455946 |
+
+### Band-e Amir
+
+- راه بند امیر : "Road to Band-e Amir" : guide book, map
+- پارک ملی بند امیر : "Band-e Amir National Park" : guide book, map, road sign
+- بند امیر : "Band-e Amir" : road sign, card of the road trip
+- بامیان : "Bamyan" : road sign, card of the road trip
+- بند ذوالفقار : "Band-e Zulfiqar" : lake name
+- بند پودینه : "Band-e Pudina" : lake name, no written Dari source found
+- بند پنیر : "Band-e Panir" : lake name, no written Dari source found
+- بند هیبت : "Band-e Haibat" : lake name, no written Dari source found
+- بند قنبر : "Band-e Qanbar" : lake name, no written Dari source found
+- بند غلامان : "Band-e Ghulaman" : lake name
 
 ### shops, vehicles and house (src/game/own)
 

@@ -6,13 +6,13 @@ export const G = { TERRAIN: 1, STATIC: 2, PLAYER: 4, NPC: 8, VEHICLE: 16, PROP: 
 export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
 export const SOLID = G.TERRAIN | G.STATIC;
 export interface RayHit { dist: number; point: THREE.Vector3; normal: THREE.Vector3; collider: RAPIER.Collider }
-interface Streamed { make: () => RAPIER.ColliderDesc; x: number; z: number; r: number; col: RAPIER.Collider | null }
+interface Streamed { make: () => RAPIER.ColliderDesc; x: number; z: number; r: number; col: RAPIER.Collider | null; tag?: unknown }
 
 export class Physics {
   world!: RAPIER.World; static readonly STEP = 1 / 60;
   /** collider.handle -> whatever owns it (Vehicle, Npc, player, prop). */
   owners = new Map<number, unknown>();
-  events!: RAPIER.EventQueue; private acc = 0; private cells = new Map<string, Streamed[]>(); private live = new Set<Streamed>(); private lx = 1e9; private lz = 1e9;
+  events!: RAPIER.EventQueue; private acc = 0; private cells = new Map<string, Streamed[]>(); private tags = new Map<unknown, Set<string>>(); private live = new Set<Streamed>(); private lx = 1e9; private lz = 1e9;
   private contactCbs: ((a: number, b: number, force: number) => void)[] = [];
   async init() { await RAPIER.init(); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = Physics.STEP; this.world.mapNewSoftBodies = () => {}; /* after every step it walks through all bodies and colliders for what torn cloth may have added; there is no cloth here */ this.events = new RAPIER.EventQueue(true); }
   /** Row = z, column = x, `n` samples per side over a square of `size` metres centred on the origin. */
@@ -34,7 +34,9 @@ export class Physics {
     return RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setFriction(0.8).setCollisionGroups(groups(G.STATIC, 0xffff));
   }
   /** Static collider that exists only while the focus is within about 110 m. Use for the thousands of buildings, walls, trees. */
-  stream(x: number, z: number, r: number, make: () => RAPIER.ColliderDesc) { const k = `${Math.floor(x / 64)},${Math.floor(z / 64)}`; let a = this.cells.get(k); if (!a) this.cells.set(k, (a = [])); a.push({ make, x, z, r, col: null }); }
+  stream(x: number, z: number, r: number, make: () => RAPIER.ColliderDesc, tag?: unknown) { const k = `${Math.floor(x / 64)},${Math.floor(z / 64)}`; let a = this.cells.get(k); if (!a) this.cells.set(k, (a = [])); a.push({ make, x, z, r, col: null, tag }); if (tag !== undefined) { let t = this.tags.get(tag); if (!t) this.tags.set(tag, (t = new Set())); t.add(k); } this.lx = 1e9; }
+  /** Forgets everything that was streamed with this tag (a piece of map that is no longer there). */
+  unstream(tag: unknown) { for (const k of this.tags.get(tag) ?? []) { const a = this.cells.get(k)!.filter((s) => { if (s.tag !== tag) return true; if (s.col) { this.world.removeCollider(s.col, false); this.live.delete(s); } return false; }); if (a.length) this.cells.set(k, a); else this.cells.delete(k); } this.tags.delete(tag); }
   /** Does a shape touch a streamed solid thing, also one that is far from the player and has no collider yet? */
   planned(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: RAPIER.Shape, r: number, mask: number) {
     const cx = Math.floor(p.x / 64), cz = Math.floor(p.z / 64);
@@ -54,8 +56,15 @@ export class Physics {
     const h = this.world.castRayAndGetNormal(this.ray, max, true, undefined, groups(0xffff, mask), undefined, exclude); if (!h) return null;
     return { dist: h.timeOfImpact, point: o.clone().addScaledVector(dir, h.timeOfImpact), normal: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z), collider: h.collider };
   }
+  /** Rays by the hundred: the same as world.castRay, but the package makes and throws away several objects around each call, and that takes longer than the ray. Directions from `aim` are kept, the starting point is moved. Gives the distance, or -1. */
+  aim(x: number, y: number, z: number) { return RAPIER.VectorOps.intoRaw({ x, y, z }); }
+  private from: ReturnType<Physics['aim']> | null = null; private down: ReturnType<Physics['aim']> | null = null;
+  far(x: number, y: number, z: number, dir: ReturnType<Physics['aim']>, max: number, mask: number = SOLID) {
+    const f = (this.from ??= this.aim(0, 0, 0)), w = this.world; f.x = x; f.y = y; f.z = z; const h = w.broadPhase.raw.castRay(w.narrowPhase.raw, w.bodies.raw, w.colliders.raw, f, dir, max, true, 0, groups(0xffff, mask), undefined, undefined, undefined as never /* no filter, the types ask for one */); if (!h) return -1;
+    const d = h.timeOfImpact(); h.free(); return d;
+  }
   /** First solid surface under a point (terrain, floors, bridges). */
-  groundY(x: number, y: number, z: number, max = 60) { const h = this.raycast(_a.set(x, y, z), _d, max); return h ? y - h.dist : null; }
+  groundY(x: number, y: number, z: number, max = 60) { const d = this.far(x, y, z, (this.down ??= this.aim(0, -1, 0)), max); return d < 0 ? null : y - d; }
   /** Fires for colliders with ActiveEvents.CONTACT_FORCE_EVENTS. */
   onContact(f: (a: number, b: number, force: number) => void) { this.contactCbs.push(f); }
   /** Interpolation factor between the last two fixed steps. */
@@ -69,4 +78,3 @@ export class Physics {
     this.alpha = this.acc / Physics.STEP;
   }
 }
-const _a = new THREE.Vector3(), _d = new THREE.Vector3(0, -1, 0);

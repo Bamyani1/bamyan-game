@@ -48,11 +48,11 @@ export class Life {
     { const d = this.acts.find((a) => a instanceof Donkey) as Donkey; g.interact.add({ id: 'life-donkey-again', pos: () => d.pos, r: 2.2, label: 'Take the donkey again', priority: 2, enabled: () => this.on && !!d.root && d.left && !this.cur && !this.meal && !g.player.vehicle && !this.blocked() && d.can(), run: () => this.start(d) }); }
     // While an activity runs, E belongs to it: no car door, no other prompt. F still gets into a car.
     g.interact.add({ id: 'life-busy', pos: () => { const p = g.player.position, y = g.player.yaw; return _i.set(p.x + Math.sin(y), p.y + 1, p.z + Math.cos(y)); }, r: 3, label: '', priority: 9, enabled: () => !!this.cur && !g.player.vehicle, run: () => {} });
-    g.on('player:damage', () => { if (!this.riding) this.stop(); }); g.on('player:dead', () => this.stop()); g.on('vehicle:enter', () => { if (!this.cur?.rides) this.stop(); });
+    g.on('player:damage', () => { if (!this.riding) this.stop(); }); g.on('player:dead', () => { this.stop(); this.endMeal(); }); g.on('vehicle:enter', () => { if (!this.cur?.rides) this.stop(); this.endMeal(); });
   }
   /** At work and driving at the same time. */
   private get riding() { return !!this.cur?.rides && !!this.g.player.vehicle; }
-  enter() { if (this.off) return; this.on = true; for (const a of this.acts) a.spot ??= a.find(); this.wheels.enter(); const d = this.day; d.start((this.save.faces ??= {})); d.changed = this.store; d.quiet = () => !!this.cur || !!this.meal || this.blocked(); d.gift = () => { this.put('naan'); this.g.ui.toast('A gift', 'Fresh naan, in your bag.'); }; }
+  enter() { if (this.off) return; this.on = true; for (const a of this.acts) a.spot ??= a.find(); this.wheels.enter(); const d = this.day; d.start((this.save.faces ??= {}), (this.save.deeds ??= {})); d.changed = this.store; d.quiet = () => !!this.cur || !!this.meal || this.blocked(); d.gift = () => { this.put('naan'); this.g.ui.toast('A gift', 'Fresh naan, in your bag.'); }; }
   private get day() { return (this.g.npcs as unknown as { ambient: { day: Day } }).ambient.day; }
   leave() { if (!this.off) this.day.end(); this.stop(); this.endMeal(); if (this.on) this.wheels.leave(); this.on = false; for (const a of this.acts) if (a.root) a.hide(); }
   /** Places for the map and the journal. */

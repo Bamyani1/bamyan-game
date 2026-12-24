@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game, VehicleKind } from '../core/types';
+import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
 import { plates } from './plates';
 import { Riders } from './riders';
@@ -20,7 +20,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
     .replace('#include <map_fragment>', `
-    float kept=step(3.5,vA.a); vec3 bc=vM.z>.5&&vM.z<1.5?(vA.a>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=vA.a-2.*floor(vA.a*.5); /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
+    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=fa-2.*floor(fa*.5); /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
       vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85); bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
     #else
@@ -33,28 +33,30 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     else if(kd==4.||kd==6.) bc*=.72+.4*(.5+.5*sin(vL.y*300.));
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
     float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;`);
+    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;
+    float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
+    if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`);
   if (glass) f = f.replace('#include <color_fragment>', `
-    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w));
+    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
     float ck=smoothstep(.3,.8,vB.x); if(ck>0.){ vec3 cp=vL-vec3(.25*sign(vL.x),1.1,vL.z>0.?vL.z:vL.z); float an=atan(cp.y,cp.x+vL.z*.6)*6.; float rr=length(vec2(cp.x+vL.z*.35,cp.y))*9.; float w=vn(vL*14.); float c1=abs(fract(an+w*1.3)-.5), c2=abs(fract(rr+w*2.)-.5); float ln=max(smoothstep(.05,.0,c1),smoothstep(.06,.0,c2)*step(.45,vn(vL*5.))); ln*=ck; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),ln); diffuseColor.a=max(diffuseColor.a,ln*.75*(1.-vB.w)); }`);
   else f = f.replace('#include <color_fragment>', `
     if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz;
       float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*42.)*vn(vL*6.+11.); bc=mix(bc,vec3(.16,.09,.05),smoothstep(.62,.68,cp+.1*lowk)*.85*(1.-kept)); /* stone chips */ }
     if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
-    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`);
+    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`);
   f = f.replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.x;
     #ifdef USE_ROUGHNESSMAP
       roughnessFactor*=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vC.a);
     #endif
     if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.1; /* clear coat */
-    roughnessFactor=mix(mix(roughnessFactor,1.,vDust),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`)
+    roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`)
     .replace('#include <metalnessmap_fragment>', `float metalnessFactor=vM.y;
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
     if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.3;
-    metalnessFactor*=1.-max(vDust,vB.w);`)
+    metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`)
     .replace('#include <emissivemap_fragment>', 'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*vB.y*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*(vL.x>0.?vK.x:vK.y)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*vK.z*3.5; }');
   if (!glass) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */');
   s.fragmentShader = f;
@@ -67,17 +69,20 @@ export class Models {
   constructor(private g: Game) {}
   async init() {
     this.riders = new Riders(this.g); void this.riders.init(); this.plain = this.material(null, null, null, false, false); this.driver = figure();
-    this.kit = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp').then((q) => { q.flipY = false; q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
+    this.kit = await picture(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp', false).then((q) => { q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
     const files = [...new Set(Object.values(SPECS).map((s) => s.file))]; await Promise.all(files.map(async (f) => { const spec = Object.values(SPECS).find((s) => s.file === f)!; const m = await this.g.assets.model(`vehicles/${f}.glb`); try { this.map.set(f, this.build(m ? m.scene : standIn(spec), spec)); if (m) this.ok.add(f); } catch (e) { console.error('vehicle model', f, e); this.map.set(f, this.build(standIn(spec), spec)); } }));
   }
   /** Another body for the same type now and then, only where its file is there. */
   vary(k: VehicleKind, r = Math.random()): Look { let t = r; for (const [l, w] of VARY[k] ?? []) { if ((t -= w) < 0) return this.has(l) ? l : k; } return k; }
   has(k: Look) { return this.ok.has(SPECS[k].file); }
   get(k: Look) { return this.map.get(SPECS[k].file)!; }
-  private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean) {
-    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
-    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); return m;
+  private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean, rows = false) {
+    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single, rows].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
+    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); if (!rows) { const one = this.single; this.again.set(m, () => { const was = this.single; this.single = one; const q = this.material(map, rm, nm, glass, blendMap, true); this.single = was; return q; }); } return m;
   }
+  private again = new Map<THREE.Material, () => THREE.Material>();
+  /** The same material for a row of parked cars. One material for a row and for a single car would have its shader looked up again at every change between them, in every picture. */
+  rows(m: THREE.Material) { return this.again.get(m)?.() ?? m; }
   /** Bakes meshes into merged geometries, one per texture set. */
   /** The big trucks have a closed cab: seen from the seat its panels stay open. */
   private single = false;
@@ -116,7 +121,7 @@ export class Models {
     }
     // Simplified versions: all corners in one grid cell move to its outermost corner, so no seams open between panels.
     const R = [1, 2, 3].map(() => 1e-3); for (let i = 0; i < n; i++) { R[0] = Math.max(R[0], Math.abs(P[i * 3])); R[1] = Math.max(R[1], P[i * 3 + 1] / 2); R[2] = Math.max(R[2], Math.abs(P[i * 3 + 2])); } const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
-    const weld = (l: number) => { if (l < 1) return P; const Q = P.slice(), best = new Map<string, number>(), key = new Array<string>(n); let v = 0; src.forEach(({ part, mat }, e) => { const a = part.geo[0].attributes.position, c = part.cells[Math.min(l, part.cells.length) - 1]; for (let i = 0; i < a.count; i++) { const j = v + i, k = (key[j] = `${mat ? e : ''}|${Math.round(a.getX(i) / c)},${Math.round(a.getY(i) / c)},${Math.round(a.getZ(i) / c)}`), b = best.get(k); if (b === undefined || out(j) > out(b)) best.set(k, j); } v += a.count; }); for (let j = 0; j < n; j++) { const b = best.get(key[j])!; for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q]; } return Q; };
+    const weld = (l: number) => { if (l < 1) return P; const Q = P.slice(), best = new Map<number, number>(), key = new Float64Array(n); let v = 0; src.forEach(({ part, mat }, e) => { const a = part.geo[0].attributes.position, c = part.cells[Math.min(l, part.cells.length) - 1]; for (let i = 0; i < a.count; i++) { const j = v + i, k = (key[j] = (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)), b = best.get(k); if (b === undefined || out(j) > out(b)) best.set(k, j); } v += a.count; }); for (let j = 0; j < n; j++) { const b = best.get(key[j])!; for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q]; } return Q; };
     const at = { normal: new THREE.BufferAttribute(N, 3), aC: new THREE.BufferAttribute(C, 4), aM: new THREE.BufferAttribute(M, 4) }, pos = new Map(lods.map((l) => [l, new THREE.BufferAttribute(weld(l), 3)]));
     return idx.map((ix, z) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos.get(lods[z])!); for (const [k, v] of Object.entries(at)) g.setAttribute(k, v); g.setIndex(ix); g.computeBoundingSphere(); g.computeBoundingBox(); return g; });
   }
@@ -142,11 +147,13 @@ export class Models {
     return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, heads, tails, tris };
   }
 }
+/** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
+const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
 /** Vertex clustering for distant versions. */
 export function cluster(g: THREE.BufferGeometry, c: number) {
-  const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, m = g.attributes.aM as THREE.BufferAttribute, col = g.attributes.aC as THREE.BufferAttribute; const rep = new Uint32Array(p.count), map = new Map<string, number>();
-  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) / c)},${Math.round(p.getY(i) / c)},${Math.round(p.getZ(i) / c)},${Math.round(n.getX(i) * 1.2)},${Math.round(n.getY(i) * 1.2)},${Math.round(n.getZ(i) * 1.2)},${m.getZ(i)},${(col.getX(i) * 9) | 0}`; let r = map.get(k); if (r === undefined) map.set(k, (r = i)); rep[i] = r; }
-  const ix = g.index!, o: number[] = [], cell = (i: number) => `${Math.round(p.getX(i) / c)},${Math.round(p.getY(i) / c)},${Math.round(p.getZ(i) / c)}`; const cs = Array.from({ length: p.count }, (_, i) => cell(i));
+  const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, m = g.attributes.aM as THREE.BufferAttribute, col = g.attributes.aC as THREE.BufferAttribute, N = p.count; const rep = new Uint32Array(N), cs = new Float64Array(N), map = new Map<number, number>(), side = (v: number) => Math.round(v * 1.2) + 1;
+  for (let i = 0; i < N; i++) { cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c); const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0), r = map.get(k); if (r === undefined) map.set(k, i); rep[i] = r ?? i; }
+  const ix = g.index!, o: number[] = [];
   for (let i = 0; i < ix.count; i += 3) { const a = rep[ix.getX(i)], b = rep[ix.getX(i + 1)], d = rep[ix.getX(i + 2)]; if (cs[a] !== cs[b] && cs[b] !== cs[d] && cs[a] !== cs[d]) o.push(a, b, d); }
   const r = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.setIndex(o); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r;
 }
@@ -188,7 +195,8 @@ export class Visual {
   dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.plate) this.root.remove(this.plate); this.plate = plates(this.model.spec.file, this.taxi); if (this.plate) { this.plate.visible = this.lod <= 0; this.root.add(this.plate); } if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
   paint(c: number) { const k = new THREE.Color(c); this.a.setXYZ(0, k.r, k.g, k.b); this.a4.setXYZ(0, k.r, k.g, k.b); this.a.needsUpdate = this.a4.needsUpdate = true; }
   /** the front doors, left and right: 0 shut, 1 wide open */ open = [0, 0];
-  state(dust: number, damage: number, head: number, tail: number, burnt: number) { head += 16 * Math.round(this.open[0] * 31) + 512 * Math.round(this.open[1] * 31); if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
+  /** mud: 0 to 1. bare: how much of the snow that lies everywhere is off this vehicle. */
+  state(dust: number, damage: number, head: number, tail: number, burnt: number, mud = 0, bare = 0) { dust = Math.max(0.02, dust); head += 16 * Math.round(this.open[0] * 31) + 512 * Math.round(this.open[1] * 31); if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; dust += 8 * Math.round(bare * 15) + 128 * Math.round(mud * 15); const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
   /** Near: textured parts. From LOD1 on: one baked mesh, glass and wheels; from LOD2 on the wheels are in the baked mesh too. Shadows: all of it up to 24 m, the body alone up to 70 m. */
   setLod(l: number, d: number) {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;
@@ -206,7 +214,7 @@ export class Visual {
   bash(p: THREE.Vector3, dir: THREE.Vector3, depth: number, rad: number) {
     for (const e of this.parts) { if (e.mesh.parent !== this.root) continue; if (!this.dent) { const o = e.part.geo[0]; const np = (o.attributes.position as THREE.BufferAttribute).clone(), nn = (o.attributes.normal as THREE.BufferAttribute).clone(); for (const l of e.lods) { l.setAttribute('position', np); l.setAttribute('normal', nn); } }
       const P = e.lods[0].attributes.position as THREE.BufferAttribute, N = e.lods[0].attributes.normal as THREE.BufferAttribute, O = e.part.geo[0].attributes.position as THREE.BufferAttribute; const r2 = rad * rad; let hit = false;
-      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), dx = x - p.x, dy = (y - p.y) * 0.8, dz = z - p.z, d = dx * dx + dy * dy + dz * dz; if (d > r2) continue; hit = true; const n = Math.sin(x * 9.1 + z * 4.7) * Math.sin(y * 11.3 + x * 3.1), k = (1 - d / r2) ** 1.5 * depth * (0.75 + 0.5 * n); let nx = x + dir.x * k, ny = y + dir.y * k * 0.5 - k * 0.12, nz = z + dir.z * k; const ox = nx - O.getX(i), oy = ny - O.getY(i), oz = nz - O.getZ(i), l = Math.hypot(ox, oy, oz); if (l > 0.34) { const t = 0.34 / l; nx = O.getX(i) + ox * t; ny = O.getY(i) + oy * t; nz = O.getZ(i) + oz * t; } P.setXYZ(i, nx, ny, nz); const w = k * 2.2; const ax = N.getX(i) + n * w - dir.x * w * 0.4, ay = N.getY(i) + Math.sin(z * 13 + y * 7) * w, az = N.getZ(i) + Math.sin(x * 12 + y * 5) * w - dir.z * w * 0.4, q = 1 / (Math.hypot(ax, ay, az) || 1); N.setXYZ(i, ax * q, ay * q, az * q); }
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), dx = x - p.x, dy = (y - p.y) * 0.8, dz = z - p.z, d = dx * dx + dy * dy + dz * dz; if (d > r2) continue; hit = true; const n = Math.sin(x * 9.1 + z * 4.7) * Math.sin(y * 11.3 + x * 3.1), fold = Math.sin((dir.z ? z : x) * 21 + y * 6 + n * 2.5), k = (1 - d / r2) ** 1.2 * depth * (0.72 + 0.4 * n + 0.22 * fold); let nx = x + dir.x * k, ny = y + dir.y * k * 0.5 + k * (0.26 * fold - 0.06), nz = z + dir.z * k; const ox = nx - O.getX(i), oy = ny - O.getY(i), oz = nz - O.getZ(i), l = Math.hypot(ox, oy, oz); if (l > 0.45) { const t = 0.45 / l; nx = O.getX(i) + ox * t; ny = O.getY(i) + oy * t; nz = O.getZ(i) + oz * t; } P.setXYZ(i, nx, ny, nz); const w = k * 2.6; const ax = N.getX(i) + n * w - dir.x * w * 0.4, ay = N.getY(i) + (0.5 * Math.sin(z * 13 + y * 7) - 0.8 * fold) * w, az = N.getZ(i) + Math.sin(x * 12 + y * 5) * w - dir.z * w * 0.4, q = 1 / (Math.hypot(ax, ay, az) || 1); N.setXYZ(i, ax * q, ay * q, az * q); }
       if (hit) { P.needsUpdate = true; N.needsUpdate = true; } } const first = !this.dent; this.dent = true;
     if (first) { const f = this.farLods[0].attributes, np = f.position.clone(), nn = f.normal.clone(); for (const g of this.farLods) { g.setAttribute('position', np); g.setAttribute('normal', nn); } }
     const F = this.farLods[0].attributes; let o = 0; for (const e of this.parts) { if (e.part.glass || e.mesh.parent !== this.root) continue; const q = e.lods[0].attributes; const n = e.part.own ?? q.position.count; (F.position.array as Float32Array).set((q.position.array as Float32Array).subarray(0, n * 3), o * 3); (F.normal.array as Float32Array).set((q.normal.array as Float32Array).subarray(0, n * 3), o * 3); o += n; } F.position.needsUpdate = F.normal.needsUpdate = true;

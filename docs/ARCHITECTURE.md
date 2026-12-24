@@ -22,10 +22,15 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Types | `npm run typecheck` | seconds | works |
 | Build | `npm run build` | seconds | works |
 | One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
+| How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
+| Can every vehicle reach every place | `node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]` | 1 to 2 min | works |
+| Crashes, jams and people hit in traffic | `node tools/qa/drive-traffic.mjs [--seeds 1,2,3] [--minutes 10] [--snow] [--where]` | 25 s a run | works |
 | Everything | `npm run replay` | about 12 min | too slow |
-| Speed and slowest frames | `node tools/qa/feel.mjs [load walk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
+| Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
+| Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,wild,birds,steps_<kind>,rest_<kind>` | 10 s | works |
+| Herds, riders and dogs in the real game | `node tools/qa/herds.mjs <outdir> [graze,drive,rider,yard,chase]`, with `npm run dev` running | 1 min | works, slowly |
 
 - Always: types, and the replay of every mission the change touches. Before a release: everything.
 - Speed is measured alone: `feel.mjs` and `cost.mjs` hold `/tmp/bamyan-measuring`, and every other test browser waits while that file exists. A fanless computer gets slower as it warms up: compare two versions one right after the other, more than once.
@@ -35,17 +40,19 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Bots play well, people do not: a mission needs time and room to spare beyond what the bot needs.
 - Inside a command sandbox that blocks Chrome, the browser commands need permission to run outside it.
 
-Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`. `window.__game` is the Game.
+Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town valley player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`. `window.__game` is the Game.
 
 ## Places (x, z)
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
 
 ## Map data
+`tools/geo/valley.py <raw/geo> <work> <public/data>` builds the valley tiles, then `valley_map.py <raw/geo> <work>` the picture for the map screen; `valley_check.py` tests the files. Extra inputs (buildings of Overture, more of the open map, more Sentinel-2 squares) lie in the work folder `work/geo2`, not in git. The town:
+
 `tools/geo/all3.sh <geo dir> [public/data]` builds the whole map in this order, each step from the same fixed inputs, so a second run gives the same files:
 1. `height3.py`: heights (Copernicus DEM), gullies, terraces, river banks, far mountains and their colour. The cliff and Gholghola zones keep their older, finer heights.
 2. `roads3.py`: roads, bridges, rivers, walls, areas and named places from the open map.
 3. `buildings3.py`: houses from the open map, then Microsoft outlines where the map has none; outlines on ground that was green in summer 2020 are left out.
-4. `cover3.py`: fields, crops and ground colour from Sentinel-2.
+4. `cover3.py`: fields, crops and ground colour from Sentinel-2; then `plots4.py`: cuts the farmland into straight-sided plots, each with the crop the satellite saw there.
 5. `trees3.py`: trees where the 1 m canopy height map has them.
 The inputs (`cop/`, `s2/`, `fixed/`, `build/osm`, `chm/`, about 800 MB) are not in git. They are in `raw/geo` on the computer where the game was made: `tools/geo/all3.sh raw/geo`.
 The town then fits its shop rows and hand-built places (`world/town/places`) into that map: `fitHouses` in `world/town/layout.ts` decides what happens to a mapped house that touches one.
@@ -54,10 +61,16 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 `tools/geo` in this order: `build_world.py` (everything from the open data), then small tools that run once each and stop if already done: `add_buildings.py` (houses missing from the open map), `clear_fields.py`, `level_pitch.py`, `level_runway.py`, `deepen_rivers.py`, `grade_roads.py` (lumps out of the paved roads), `step_houses.py` (natural slope under houses, long houses on slopes split into steps), `clear_places.py` (no crops under the fuel stations), `plant_park.py` (lawns and trees of the park), `tree_belts.py` (poplar blocks and belts along plot edges, fewer loose trees). A new `build_world.py` run needs all of them again.
 
 ## Who draws what
-- `world/ground.ts` roads and rivers, `world/nature.ts` plants and stones, `world/trees.ts` trees, `world/air.ts` smoke, dust, doves and raptors (smoke stands on `g.world.flues`, which the town fills).
+- `world/valley` everything outside the 4 km square: tiles of 1 km that load ahead of the player (`docs/BIGGER_MAP.md`). `light.ts` shows the whole valley from the first picture on, `tile.ts` ground, roads and water of a loaded tile, `village.ts` its houses, `boards.ts` the name boards, `plots.ts` its houses as plots for the animals beside them.
+- `core/spare.ts` gives memory back: 20 s after a picture has reached the graphics chip, the full-size original leaves the page and a 256 px copy takes its place. So never read or draw from `texture.image` later, and set `needsUpdate` only on a texture that you fill yourself. After a lost graphics context the page must be loaded again.
+- `world/amir` the lakes of Band-e Amir, a second place reached by a road trip (`docs/BAND_E_AMIR.md`). `g.world.atLakes` tells which place is shown.
+- Lists for town and valleys together: `g.world.roads`, `nodes`, `rivers`, `bridges`, `places`. The lists in `g.world.j` are those of the town alone. `g.world.known(x, z)` tells whether the ground is there in full detail; `heightAt` always answers. Events `valley:enter` and `valley:leave` tell when a tile appears and goes. `window.__valley.busy` is 0 when all tiles near the camera are there. `tools/qa/valley.mjs` visits every tile and looks for holes and steps in the ground.
+- `world/ground.ts` roads and rivers, `world/nature.ts` plants and stones, `world/harvest.ts` sheaves and straw stacks seen from afar, `world/trees.ts` trees, `world/air.ts` smoke, dust, doves and raptors (smoke stands on `g.world.flues`, which the town fills).
+- `world/animals`: `index.ts` flocks, yards, donkey trains and riders; `crowd.ts` draws them; `clips.ts` their movements; `chase.ts` horns and dogs that run beside cars; `loads.ts` what donkeys carry; `wild.ts` fox, pikas and ibex, placed by the shape of the land; `small.ts` where small birds live and what they do, `birds.ts` their one body with a table of plumages (a new kind is a new row, no new material). Bodies and coats come from `python3 tools/props/beasts.py sheep goat donkey cow dog horse cat fox pika ibex`. Pictures in the game: `node tools/qa/herds.mjs <outdir> graze,drive,day,rider,yard,hens,oxen,stroke,wild,birds,cliff,winter,night` beside a dev server on port 5199.
 - `vehicles/parked.ts` rows of parked cars: copies far away, real cars within about 27 m. `g.vehicles.parkedAt(x, z, pad)` tells whether a spot is taken; `g.vehicles.keepClear(x, z, r)` keeps a circle free of them for good.
 - `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
 - `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, again); the missions run with `story` or one mission id.
+- `tools/qa/bugs.mjs` plays every fault that was found once more (`npm run replay -- bugs:play bugs:leave bugs:more bugs:saves bugs:title`). A new fix adds its test there.
 - `game/own` what the hero owns, kept in the save under `own`: `list.ts` all goods and prices (the game's own, scaled to its wages, not real market prices), `clothes.ts` the shop and the chest, `wheels.ts` own vehicles, the seller and the workshop, `home.ts` the house. `actors/outfits.ts` puts the hero's head on the clothes of the other characters; `hero.wear(...)` swaps them. Own vehicles have the ids `own-1`…, are real only within 260 m, and are taken off the street while a mission runs.
 
 ## Anchors (`g.world.setAnchor`, set in `init`; read with `g.world.anchor(name, fallbackX, fallbackZ)`)
@@ -73,6 +86,14 @@ Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and 
 5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat the Broker, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
+
+## Daily lives (free roam)
+`sky.time` is the only clock: 24 hours take 48 minutes. In a mission every shop stands open and nobody follows a day.
+- `world/town/hours.ts`: when each shop opens and closes, from its trade. `world/town/fronts.ts`: shutters and night covers of every shop (two draws), solid only near the player. The clothes shop is left out; it belongs to `game/wardrobe`.
+- `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
+- `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
+- `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-street`.
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.

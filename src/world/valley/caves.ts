@@ -1,0 +1,41 @@
+/** Mouths of the old cave monasteries of the Foladi valley, dug into the slopes in rows above each other: Qoul-i Akram and Kalai Ghamai, parts of the World Heritage site 208.
+ * Where the two places are is known (OpenStreetMap nodes 12136298871 and 12136298872), that they have rooms in up to five storeys too; how many rooms, and which slope holds which mouth, is a guess. */
+import * as THREE from 'three';
+import type { Game } from '../../core/types';
+import { tileAt, tileKey } from './format';
+const SITES = [{ x: -2777, z: -91, n: 26, seed: 11 }, { x: -3808, z: 299, n: 26, seed: 29 }], REACH = 190;
+/** Every mouth is one flat shape on the slope; what is seen inside is worked out for each point: a small room with a floor, a sooty ceiling and a dark back wall. */
+function cavern() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xa5876a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRoom; attribute vec3 aIn; attribute vec3 aAt; varying vec3 vP,vD; varying vec4 vRoom;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom=aRoom; vec3 cR=normalize(vec3(-aIn.z,0.,aIn.x)); vP=aAt; vec3 cD=position-cameraPosition; vD=vec3(dot(cD,cR),cD.y,dot(cD,aIn));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP,vD; varying vec4 vRoom;')
+      .replace('#include <map_fragment>', `{ /* room: half width, height, depth, soot; vP: x across, y above the sill, z inwards */ vec3 d=normalize(vD); d.z=max(d.z,.02); vec3 a=vec3(vRoom.x*sign(d.x),d.y>0.?vRoom.y:0.,vRoom.z), t=(a-vP)/(abs(d)+1e-4)*sign(d); t=max(t,0.); float h=min(t.x,min(t.y,t.z)); vec3 q=vP+d*h; float in1=clamp((q.z-vP.z)/3.,0.,1.), up=clamp(q.y/vRoom.y,0.,1.);
+        float lit=mix(.42,.03,smoothstep(0.,.45,in1)); /* no sun gets in: black a step behind the sill, as in the photos */ if(h==t.y&&d.y<0.) lit*=1.35; diffuseColor.rgb*=lit*mix(1.,.45,vRoom.w*smoothstep(.35,1.,up)); }`);
+  };
+  m.customProgramCacheKey = () => 'valley-caves'; return m;
+}
+const random = (s: number) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+/** The mouths of one place as a single shape, or nothing when its slopes are too gentle. */
+function mouths(g: Game, S: (typeof SITES)[0]): THREE.BufferGeometry | null {
+  const w = g.world, R = random(S.seed * 7919), spots: { x: number; y: number; z: number; nx: number; nz: number; sl: number; v: number }[] = [];
+  for (let x = S.x - REACH; x <= S.x + REACH; x += 3) for (let z = S.z - REACH; z <= S.z + REACH; z += 3) {
+    if (Math.hypot(x - S.x, z - S.z) > REACH || !w.known(x, z)) continue; const X = x + R() * 2, Z = z + R() * 2, gx = (w.heightAt(X + 1.5, Z) - w.heightAt(X - 1.5, Z)) / 3, gz = (w.heightAt(X, Z + 1.5) - w.heightAt(X, Z - 1.5)) / 3, sl = Math.hypot(gx, gz); if (sl < 0.7 || w.roadAt(X, Z) > 0.1) continue;
+    const y = w.heightAt(X, Z), row = Math.abs(((y / 4.4) % 1) - 0.5) * 2; /* storeys */ spots.push({ x: X, y, z: Z, nx: -gx / sl, nz: -gz / sl, sl, v: Math.min(sl, 1.6) + row * 0.7 + R() * 0.35 - Math.hypot(x - S.x, z - S.z) / 260 });
+  }
+  spots.sort((a, b) => b.v - a.v); const put: typeof spots = []; for (const s of spots) { if (put.length >= S.n) break; if (!put.some((o) => Math.hypot(o.x - s.x, (o.y - s.y) * 1.1, o.z - s.z) < 3.4)) put.push(s); } if (put.length < 6) return null;
+  const pos: number[] = [], nor: number[] = [], at: number[] = [], room: number[] = [], into: number[] = [], ix: number[] = [], N = 14;
+  for (const s of put) {
+    const big = R(), W = big > 0.8 ? 1.5 + R() * 0.9 : big > 0.25 ? 0.65 + R() * 0.35 : 0.4 + R() * 0.25, H = big > 0.25 ? 1.7 + R() * 0.7 : 0.9 + R() * 0.5, dep = 2 + R() * 2.5, soot = R() < 0.6 ? 0.6 + R() * 0.4 : 0.2, l = Math.hypot(1, s.sl), o = pos.length / 3, sq = R() < 0.5 ? 2.4 : 5;
+    // the frame of the slope: across it, and up along it
+    const ax = s.nz, az = -s.nx, k = 1 / s.sl; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), r = 1 / Math.pow(Math.pow(Math.abs(c), sq) + Math.pow(Math.abs(q), q < 0 ? 7 : sq), 1 / (q < 0 ? 6 : sq)), u = c * r * W * (0.94 + R() * 0.12), v = (q * r * 0.5 + 0.5) * H, back = v * k, y = s.y + v; const X = s.x + ax * u - s.nx * back, Z = s.z + az * u - s.nz * back; pos.push(X + (s.nx * s.sl * 0.1) / l, Math.max(y, w.heightAt(X, Z) + 0.03) + 0.1 / l, Z + (s.nz * s.sl * 0.1) / l); nor.push((s.nx * s.sl) / l, 1 / l, (s.nz * s.sl) / l); at.push(u, v, back); room.push(W * 1.06, H, dep + H * k, soot); into.push(-s.nx, 0, -s.nz); if (i > 1) ix.push(o, o + i - 1, o + i); }
+  }
+  const G = new THREE.BufferGeometry(), set = (n: string, a: number[], c: number) => G.setAttribute(n, new THREE.Float32BufferAttribute(a, c)); set('position', pos, 3); set('normal', nor, 3); set('aAt', at, 3); set('aRoom', room, 4); set('aIn', into, 3); G.setIndex(ix); G.computeBoundingSphere(); return G;
+}
+/** The mouths come and go with the tile they are in. */
+export function caveMouths(g: Game) {
+  let mat: THREE.Material | null = null; const live = new Map<number, THREE.Mesh>();
+  g.on('valley:enter', ({ i, k }) => { for (const S of SITES) { const key = tileKey(i, k); if (tileKey(tileAt(S.x), tileAt(S.z)) !== key) continue; const G = mouths(g, S); if (!G) { console.warn('caves: no steep slope at', S.x, S.z); continue; } const m = new THREE.Mesh(G, (mat ??= cavern())); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); } });
+  g.on('valley:leave', ({ i, k }) => { const m = live.get(tileKey(i, k)); if (!m) return; m.removeFromParent(); m.geometry.dispose(); live.delete(tileKey(i, k)); });
+}
