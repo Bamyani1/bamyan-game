@@ -45,6 +45,12 @@ export class Gate {
     i.need = need; if (unpack) for (const t of i.tex) { const d = (t.image as HTMLImageElement).decode; if (d) { i.open++; d.call(t.image).catch(() => null).finally(() => i.open--); } }
   }
   private picture(v: unknown, to: THREE.Texture[]) { const t = v as THREE.Texture & { isRenderTargetTexture?: boolean; isDepthTexture?: boolean }; if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && t.version > 0 && t.image && !to.includes(t) && !this.props(t).__webglTexture) to.push(t); }
+  private ahead: THREE.Texture[] = [];
+  /** While the game loads: hands over the pictures of finished things whenever the page waits for a file or a helper anyway, so that the loading screen has less left to do at its end. */
+  early(root: THREE.Object3D) {
+    const l = this.ahead, was = l.length, seen = new Set<THREE.Material>(); root.traverse((o) => { for (const m of list((o as Drawn).material)) if (!seen.has(m)) { seen.add(m); for (const v of Object.values(m)) if (!((v as THREE.Texture)?.image instanceof HTMLImageElement)) this.picture(v, l); } });
+    const turn = (d: IdleDeadline) => { while (l.length && d.timeRemaining() > 5) { const t = l.pop()!; if (!this.props(t).__webglTexture) try { this.r.initTexture(t); } catch (e) { console.warn('texture', t.name, e); } } if (l.length) requestIdleCallback(turn); }; if (!was && l.length) requestIdleCallback(turn);
+  }
   /** Before each picture. ms: how long this may take. */
   step(ms = 2.5) {
     if (!this.isOn) return; if (fresh.length) { for (const r of fresh) if (this.lives(r)) r.traverse((o) => this.enter(o as Drawn)); fresh.length = 0; }
@@ -56,7 +62,7 @@ export class Gate {
   }
   /** Under the loading screen: everything in these groups at once. */
   async all(roots: THREE.Object3D[], step: (k: number) => void) {
-    const on = this.isOn, lives = this.lives, mine = new Set(roots), nap = () => new Promise((r) => setTimeout(r, 0)); this.isOn = true; this.lives = (o) => { while (o && !mine.has(o)) o = o.parent; return !!o; }; for (const r of roots) r.traverse((o) => this.enter(o as Drawn));
+    this.ahead.length = 0; const on = this.isOn, lives = this.lives, mine = new Set(roots), nap = () => new Promise((r) => setTimeout(r, 0)); this.isOn = true; this.lives = (o) => { while (o && !mine.has(o)) o = o.parent; return !!o; }; for (const r of roots) r.traverse((o) => this.enter(o as Drawn));
     const q = this.q, slice = async () => { if (performance.now() - t > 30) { await nap(); t = performance.now(); } }; let t = performance.now();
     for (let i = 0; i < q.length; i++) { try { this.compile(q[i], false); } catch (e) { console.warn('warm-up', q[i].o.name, e); q[i].need = []; } step((0.3 * i) / q.length); await slice(); }
     // pictures are unpacked beside each other, a few ahead of the one being handed over
