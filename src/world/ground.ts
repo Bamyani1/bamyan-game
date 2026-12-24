@@ -7,7 +7,7 @@ const shape = (s: Strip) => { const g = new THREE.BufferGeometry(); g.setAttribu
 export const ditchCells = new Map<number, number>(); export const ditchKey = (x: number, z: number) => Math.floor(x + 8192) * 65536 + Math.floor(z + 8192); /** West and north edge of a ditch cell. */ export const ditchAt = (k: number): [number, number] => [Math.floor(k / 65536) - 8192, (k % 65536) - 8192];
 const BUMP = `vec3 bump(vec3 n,float h){ vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition); vec3 r1=cross(sy,n),r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n+sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
 /** What roads and rivers are made of, once the module is ready: the valley tiles use the same. */
-export const surfaces: { asphalt?: THREE.Material; dirt?: THREE.Material; river?: THREE.Material } = {};
+export const surfaces: { asphalt?: THREE.Material; dirt?: THREE.Material; river?: THREE.Material; /** in irrigation channels */ calm?: THREE.Material } = {};
 export function create(g: Game): System {
   const root = new THREE.Group(); root.name = 'ground'; const pieces: THREE.Mesh[] = [];
   const roads = async () => {
@@ -55,10 +55,10 @@ export function create(g: Game): System {
     return m;
   };
   const water = () => {
-    const w = g.world, m = (surfaces.river = waterMat(false));
+    const w = g.world, m = (surfaces.river = waterMat(false)), calm = (surfaces.calm = waterMat(true));
     // If the ground under a river was remade and its water line was not, set the water 35 cm over the bed, falling all the way.
     for (const r of w.j.rivers) { const n = r.y.length, bed = r.y.map((_, i) => w.heightAt(r.p[i * 2], r.p[i * 2 + 1])), off = r.y.filter((y, i) => y - bed[i] < 0.05 || y - bed[i] > 1.8).length; if (off < n * 0.15) continue; const smooth = bed.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 4); k <= Math.min(n - 1, i + 4); k++) { s += bed[k]; c++; } return s / c + 0.5; }); r.y = smooth; }
-    for (const r of joinRivers(w.j.rivers)) { const me = new THREE.Mesh(shape(riverStrip(w, r)), m); me.receiveShadow = true; me.renderOrder = 5; me.name = 'river'; root.add(me); }
+    for (const r of joinRivers(w.j.rivers)) { const me = new THREE.Mesh(shape(riverStrip(w, r)), r.jui ? calm : m); me.receiveShadow = true; me.renderOrder = 5; me.name = 'river'; root.add(me); }
   };
   /** Irrigation ditches beside the lanes, on the side of the fields: two low earth banks with running water, stone slabs to cross and small sluices. Their exact course is a guess; the map only has the big channels. */
   const ditches = async () => {

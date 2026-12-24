@@ -1,9 +1,9 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { joinRivers, riverStrip, roadStrips, type Strip } from '../strips';
+import { joinRivers, pave, riverStrip, roadStrips, type Strip } from '../strips';
 import { World, type Road } from '../world'; import { folder } from '../amir/data'; import { survey } from '../../ui/survey';
 import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 /** A finished strip of road or water, places counted from the middle of its tile. */
-export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
+export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river' | 'calm'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map. */
 export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; map: ImageBitmap; strips: StripGeo[]; ms: number }
 export type GroundOut = TileMsg | { t: 'fail'; i: number; k: number; why: string };
@@ -45,10 +45,10 @@ function mapOf(d: TileData) {
 async function load(i: number, k: number) {
   const r = await fetch(`${base}data/${folder(k)}/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k);
   if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
-  const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
+  const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); pave(d.A, N, STEP, -HALF, -HALF, mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
   const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })), strips: StripGeo[] = [];
   for (const [key, s] of roadStrips(w, mine, bridges, own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
-  for (const q of joined) { let near = false; for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF; if (!near) continue; const s = riverStrip(w, { ...q, p: q.p.map((v, a) => v - (a & 1 ? cz : cx)) }, own); if (s.ix.length) strips.push(pack(s, 'river')); }
+  for (const q of joined) { let near = false; for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF; if (!near) continue; const s = riverStrip(w, { ...q, p: q.p.map((v, a) => v - (a & 1 ? cz : cx)) }, own); if (s.ix.length) strips.push(pack(s, q.jui ? 'calm' : 'river')); }
   // the road surface lies at the true height, the ground under it a little lower
   const draw = d.h.slice(); for (let q = 0; q < S; q++) if (d.A[q * 4 + 1] > 76) { const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3); if (n && n.dist < n.road.w / 2 - 0.2) draw[q] -= 0.06; }
   const wood = new Uint8Array(WOOD * WOOD), T = d.trees, x0 = edgeOf(i) - PAD, z0 = edgeOf(k) - PAD; for (let q = 0; q < T.length; q += 6) { const a = Math.floor((T[q] - x0) / 4), b = Math.floor((T[q + 2] - z0) / 4); for (let e = -1; e <= 1; e++) for (let f = -1; f <= 1; f++) { const o = (b + f) * WOOD + a + e; wood[o] = Math.min(255, wood[o] + (e || f ? 38 : 95)); } }
