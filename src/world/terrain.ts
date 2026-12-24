@@ -121,7 +121,11 @@ export class Terrain {
         al*=mix(vec3(1.),vec3(.68,.63,.61),(1.-f1)*(1.-peb*.8)*(1.-road*.6)*(1.-urb*.3)); // the satellite colour already holds sunlight
         al=mix(al,mix(vec3(dot(al,vec3(.4,.4,.2))),al,.68)*vec3(.985,1.035,.9),(1.-f1)*(1.-peb*.8)); // texture and satellite both carry the brown: take the double part out
         al=mix(al,mix(vec3(.105,.098,.088),vec3(.2,.17,.13),.35*n1),smoothstep(.25,.7,1.-A.a)*smoothstep(260.,400.,dist)*.9); // tar from afar, as the road pieces fade
-        float mid=ns(vWp.xz*.33)*.55+ns(vWp.xz*.071+5.)*.45; al*=mix(1.,.7+.6*mid,(1.-f1)*(1.-road)*smoothstep(8.,60.,dist)); al*=mix(1.,.72+nh.a*.56,.8); al*=mix(1.,.5,smoothstep(.55,.95,wet+(n3-.5)*.15)); diffuseColor.rgb*=al; gR=mix(c.a,.35,smoothstep(.85,1.,wet)*.7); gAO=nn.a;
+        float mid=ns(vWp.xz*.33)*.55+ns(vWp.xz*.071+5.)*.45; al*=mix(1.,.7+.6*mid,(1.-f1)*(1.-road)*smoothstep(8.,60.,dist)); al*=mix(1.,.72+nh.a*.56,.8); al*=mix(1.,.5,smoothstep(.55,.95,wet+(n3-.5)*.15)); 
+        #ifdef USE_FOG
+        { float low=(1.-smoothstep(.08,.35,gSunDir.y))*smoothstep(-.12,.02,gSunDir.y); al*=1.+low*mix(.35,.8,f1); } /* a low sun lights upright plants, not flat ground: rough earth still catches some, so the two stay close */
+        #endif
+        diffuseColor.rgb*=al; gR=mix(c.a,.35,smoothstep(.85,1.,wet)*.7); gAO=nn.a;
         vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(max(gR,mix(.86,.2,smoothstep(.8,1.,texture2D(tA,(vWp.xz+2048.)/4096.).b))),.2,1.); /* dry grass and soil never mirror the sun */').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n float wt=smoothstep(.85,1.,texture2D(tA,(vWp.xz+2048.)/4096.).b); material.specularColor*=mix(.3,1.,wt); material.specularF90=mix(.15,1.,wt);')
