@@ -17,6 +17,11 @@ export function create(g: Game): System {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => m.duck(d), radio: (on) => m.radio(on), setVolume: (k, v) => m.volume(k, v),
   };
+  // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
+  music.suits = (last, first) => {
+    if (first && g.missions?.active) return 'music_explore'; const H = g.sky?.time ?? 12, i = amb.info, l: string[] = H < 4.3 || H >= 20 ? ['calm_night', 'calm_evening'] : H < 9.5 ? ['calm_morning', 'calm_noon'] : H < 16.2 ? ['calm_noon', 'music_explore', 'calm_morning'] : ['calm_evening', 'calm_noon'];
+    if ((g.world as unknown as { atLakes?: boolean }).atLakes) l.unshift('calm_lakes'); else if ((i.cliff ?? 1e9) < 150 && (i.market ?? 0) < 0.1) l.unshift('calm_cliff'); return l.find((f) => f !== last) ?? l[0];
+  };
   g.audio = api; m.volume('master', g.settings.master); m.volume('music', g.settings.music); m.volume('sfx', g.settings.sfx);
 
   // Browsers start audio only after a gesture; a hidden tab goes quiet.
@@ -35,15 +40,15 @@ export function create(g: Game): System {
   g.on('player:land', ({ speed }) => { const p = g.player.position; if (speed < 1.5) return; if (speed > 7) { at('land_hard', p, Math.min(1, speed / 11)); at('hurt', p, 0.7, 1, 1.5); } else at('land', p, 0.35 + speed / 11); });
   g.on('player:swing', ({ pos }) => { at('swing', pos, 0.9); if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3); });
   g.on('player:damage', ({ n }) => { if (g.time < hurtT) return; hurtT = g.time + 0.45; const p = g.player.position; at('hit', p, 0.5 + Math.min(0.5, n / 30), 0.95, 1.2); at('hurt', p, 1, 1, 1.5); });
-  g.on('player:dead', () => { const p = g.player.position; at('hurt', p, 1, 0.82, 1); if (g.player.vehicle) at('sack', p, 0.8, 0.9); });
-  g.on('npc:hit', ({ npc, pos, blocked }) => { if (blocked) { at('hit', pos, 0.45, 1.3, 1.3); at('cloth', pos, 0.9, 1.1, 1.3); return; } at('hit', pos, 1, 1, 1.2); if (npc.down || Math.random() < 0.4) at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('body:fall', ({ pos }) => { at('sack', pos, 0.85, 0.95); at('cloth', pos, 1, 0.9); });
-  g.on('npc:swing', ({ pos }) => { at('swing', pos, 0.7, 0.94); }); g.on('player:block', ({ pos, parry }) => { at('hit', pos, parry ? 0.7 : 0.5, parry ? 1.45 : 1.25, 1.3); at('cloth', pos, 1, 1.1, 1.3); });
+  g.on('player:dead', () => { const p = g.player.position; at('hurt', p, 1, 0.82, 1); if (g.player.vehicle) at('body_fall', p, 0.8, 0.9); });
+  g.on('npc:hit', ({ npc, pos, blocked }) => { if (blocked) { at('block', pos, 0.8, 1.05, 1.3); at('cloth', pos, 0.7, 1.1, 1.3); return; } at('hit', pos, 1, 1, 1.2); if (npc.down || Math.random() < 0.4) at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('body:fall', ({ pos }) => { at('body_fall', pos); });
+  g.on('npc:swing', ({ pos }) => { at('swing', pos, 0.7, 0.94); }); g.on('player:block', ({ pos, parry }) => { at(parry ? 'parry' : 'block', pos, 1, 1, 1.3); at('cloth', pos, 0.7, 1.1, 1.3); });
   g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => { m.shot('ui_fail', 1, 1, false); const w = music.want; queueMicrotask(() => { lost = w; lostT = g.time + 4.2; }); }); // the retry starts at a checkpoint and may not ask for its piece again
   g.on('game:pause', (e) => m.pause(e.on)); g.on('game:start', () => { if (!music.want || music.want === 'title') music.set('explore'); });
 
   // Walls and hills between the ear and a sound take its high tones; the great cliff throws loud sounds back.
   const ear = new THREE.Vector3(), dir = new THREE.Vector3();
-  m.occluded = (x, y, z) => { ear.set(m.lx, m.ly, m.lz); dir.set(x, y + 0.6, z).sub(ear); const d = dir.length(); if (d < 4 || !g.physics) return false; return !!g.physics.raycast(ear, dir.divideScalar(d), d - 2.5); };
+  m.occluded = (x, y, z) => { ear.set(m.lx, m.ly, m.lz); dir.set(x, y + 0.6, z).sub(ear); const d = dir.length(); if (d < 4 || !g.physics) return false; return !!g.physics.raycast(ear, dir.divideScalar(d), d - (amb.indoor > 0.5 ? 1.2 : 2.5)); };
   m.echo = (x, y, z) => {
     const cl = g.world.j?.cliff; if (!cl || amb.indoor > 0.3) return null; let best = 1e9, bx = 0, bz = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - m.lx, cl.pts[i + 1] - m.lz); if (d < best) { best = d; bx = cl.pts[i]; bz = cl.pts[i + 1]; } } if (best > 260) return null;
     const by = g.world.heightAt(bx, bz + 4) + 14, back = Math.hypot(bx - m.lx, by - m.ly, bz - m.lz), path = Math.hypot(x - bx, y - by, z - bz) + back, delay = (path - m.dist(x, y, z)) / 343; if (delay < 0.12) return null; return { x: bx, y: by, z: bz, delay, path, gain: 0.45 * Math.min(1, 160 / path) };
@@ -51,6 +56,7 @@ export function create(g: Game): System {
 
   const f = new THREE.Vector3(), u = new THREE.Vector3(), c = new THREE.Vector3(); let slow = 0, half = 0;
   if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, veh, amb, api } });
+  if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
     init() { // never blocks the start of the game: sounds appear as they arrive

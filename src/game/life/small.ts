@@ -15,7 +15,7 @@ export class Seat extends Sit {
   label() { return 'Sit down here'; }
   build(root: THREE.Group): Promise<void> { const p = this.prop('charpai', 0, 0, -0.38, Math.PI / 2); this.solid(0, 0.22, -0.42, 0.9, 0.2, 0.36); void root; return p.then(() => {}); }
   begin() { void this.g.player.play('sit_chair', { loop: true }); }
-  end() { super.end(); const q = this.w(0, 0, 0.35), P = this.g.player as unknown as { place(x: number, y: number, z: number, yaw: number): void }; P.place(q.x, this.g.world.floorAt(q.x, q.z, this.spot.y + 0.4), q.z, this.spot.yaw); }
+  end() { super.end(); const q = this.w(0, 0, 0.35), P = this.g.player as unknown as { place(x: number, y: number, z: number, yaw: number, soft?: boolean): void }; P.place(q.x, this.g.world.floorAt(q.x, q.z, this.spot.y + 0.4), q.z, this.spot.yaw, true); }
 }
 /** Hand pump: a few strokes, then drink from the hand. */
 export class Pump extends Act {
