@@ -421,10 +421,10 @@ export class Rig {
   /** Puts a thick jacket on over the shirt, or takes it off (null). Before asCrowd() it also shows far away. */
   warm(colour: number | null) {
     this.wool = colour;
-    for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const m of this.bare) m.scale.setScalar(1), m.updateMatrix(); this.bare.length = 0; if (colour === null) return;
+    for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
     [this.full, this.low].forEach((L, far) => { const D = far ? this.def.low : this.def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); if (i < 0) return; const d = ((D[i] as MeshDef & { coat?: MeshDef | null }).coat ??= jacket(D[i], CLOTH) ?? undefined); if (!d) return; const key = 'jacket' + colour + far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far: !!far, eye: this.def.face?.mid ?? new THREE.Vector3(0, 1.6, 0), sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); }
       const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); });
-    for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.scale.setScalar(0); this.bare.push(m); }
+    for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
   dispose() { for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }

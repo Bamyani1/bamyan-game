@@ -1,7 +1,7 @@
 /** Winter jackets. One is cut from the cloth of the body it goes on: everything above the hips, a little further out and smoother than the shirt, with a straight hem. It moves with the same bones. */
 import * as THREE from 'three';
 import type { MeshDef } from './rig';
-const HEM = 0.8, WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x39455a];
+const HEM = 0.8, WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x373c46];
 /** The colour of somebody's jacket. */
 export const wool = (n: number) => WOOL[Math.abs(Math.floor(n)) % WOOL.length];
 interface Pt { p: THREE.Vector3; w: Map<number, number>; uv: THREE.Vector2; bd: THREE.Vector3 }
@@ -25,7 +25,7 @@ export function jacket(m: MeshDef, cloth: number): MeshDef | null {
   const norm = () => { const N = pts.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < tri.length; i += 3) { const [x, y, z] = [tri[i], tri[i + 1], tri[i + 2]]; a.subVectors(pts[y].p, pts[x].p); b.subVectors(pts[z].p, pts[x].p); a.cross(b); N[x].add(a); N[y].add(a); N[z].add(a); } N.forEach((v) => v.normalize()); return N; };
   const inner = pts.map((q) => q.p.clone()); /* thick cloth does not show the folds of the shirt */
   for (let t = 0; t < 6; t++) { const o = pts.map((q, i) => { if (rim.has(i)) return q.p; const s = new THREE.Vector3(); near[i].forEach((k) => s.add(pts[k].p)); return q.p.clone().lerp(s.divideScalar(near[i].size), 0.5); }); pts.forEach((q, i) => (q.p = o[i])); }
-  const N = norm(); pts.forEach((q, i) => { const arm = Math.min(1, Math.max(0, (Math.abs(q.bd.x) / tall - 0.2) / 0.12)), neck = Math.min(1, Math.max(0, (q.bd.y / tall - 1.38) / 0.08)) * (1 - arm); q.p.addScaledVector(N[i], unit * tall * (0.03 - 0.012 * arm - 0.01 * neck)); });
+  const N = norm(); pts.forEach((q, i) => { const arm = Math.min(1, Math.max(0, (Math.abs(q.bd.x) / tall - 0.2) / 0.12)), neck = Math.min(1, Math.max(0, (q.bd.y / tall - 1.33) / 0.09)) * (1 - arm); q.p.addScaledVector(N[i], unit * tall * (0.03 - 0.012 * arm - 0.017 * neck)); });
   const S = norm(), P: number[] = [], Q: number[] = [], U: number[] = [], B: number[] = [], J: number[] = [], W: number[] = [], put = (q: Pt, p: THREE.Vector3, nn: THREE.Vector3) => { P.push(p.x, p.y, p.z); Q.push(nn.x, nn.y, nn.z); U.push(q.uv.x, q.uv.y); B.push(q.bd.x, q.bd.y, q.bd.z, cloth); const t = [...q.w].sort((a, b) => b[1] - a[1]).slice(0, 4), s = t.reduce((x, y) => x + y[1], 0) || 1; for (let c = 0; c < 4; c++) { J.push(t[c]?.[0] ?? 0); W.push((t[c]?.[1] ?? 0) / s); } return P.length / 3 - 1; };
   pts.forEach((q, i) => put(q, q.p, S[i])); const I = tri.slice(), low = new Map<number, number>(); /* the hem, the cuffs and the collar are turned in */ rim.forEach((i) => low.set(i, put(pts[i], inner[i], S[i]))); for (const [a, b] of edge.values()) { const c = low.get(a)!, d = low.get(b)!; I.push(b, a, c, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aBd', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I);
