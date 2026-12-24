@@ -3,7 +3,7 @@ import type { Game, System } from '../core/types';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RAPIER, G, groups } from '../core/physics';
 import { createTrees } from './trees';
-import { KIND, plots } from './terrain';
+import { KIND, plots } from './plots';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 /** Trees from the map data, plus crops, grass, shrubs and stones grown around the camera. */

@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type * as THREE from 'three';
+import type { Beside } from './beside'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -206,6 +206,7 @@ export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
+  /** Long sums about the whole map, only while the game loads. */ beside: Beside;
   interact: InteractApi;
   player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;
