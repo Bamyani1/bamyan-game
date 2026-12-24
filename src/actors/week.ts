@@ -1,7 +1,12 @@
 import type { Game } from '../core/types';
 /** The week in free roam. It begins on Saturday; Thursday afternoon everybody shops for the day off, and on Friday most of the bazaar stays shut. */
 const STORE = 'bamyan.week', NAMES = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-/** Trades people need every day. */
+/** Everything that is assumed about the week, in one place; docs/ARCHITECTURE.md says what is known and what is not. Days: 0 is Saturday.
+ * full: how full the street is, up to an hour of the day. late, early: hours a shop opens or shuts later or earlier. shut: share of the shops that stay shut. school: is there school. */
+interface Day { full: [until: number, k: number][]; late: number; early: number; shut: number; school: boolean }
+const USUAL: Day = { full: [[24, 1]], late: 0, early: 0, shut: 0, school: true };
+const DAYS: Record<number, Day> = { 5: { ...USUAL, full: [[13, 1.05], [24, 1.25]], early: -0.5 }, 6: { full: [[11.5, 0.6], [14, 0.45], [24, 0.8]], late: 1.4, early: 0.6, shut: 0.6, school: false } };
+/** Trades people need every day: on a day when others stay shut they only open half an hour later. */
 const DAILY = /bakery|tea|hotel|kebab|pharmacy|greens|butcher|bolani|juice/;
 export class Week {
   /** 0 is Saturday */ day = 0; /** for tests: the day that does not change */ hold: number | null = null; private last = -1;
@@ -10,11 +15,12 @@ export class Week {
   /** The clock has moved on. True when another day has begun. */
   step(h: number) { const next = this.hold !== null ? this.hold : this.last >= 0 && h < this.last - 6 ? (this.day + 1) % 7 : this.day; this.last = h; if (next === this.day) return false; this.day = next; try { localStorage.setItem(STORE, String(next)); } catch { /* no storage */ } return true; }
   /** The hours of a shop or a stall on this day. s: its own number, 0..1. A shop that stays shut opens at 25 o'clock. */
-  hours([a, b]: [number, number], trade: string, s: number): [number, number] { if (this.thursday) return [a, b + 0.5]; if (!this.friday) return [a, b]; return DAILY.test(trade) ? [a + 0.5, b] : (s * 59) % 1 < 0.6 ? [25, 25] : [a + 1.4, b - 0.6]; }
+  hours([a, b]: [number, number], trade: string, s: number): [number, number] { const d = this.plan; if (d.shut && DAILY.test(trade)) return [a + 0.5, b]; return d.shut && (s * 59) % 1 < d.shut ? [25, 25] : [a + d.late, b - d.early]; }
+  private get plan() { return DAYS[this.day] ?? USUAL; }
   /** How full the street is compared with other days. */
-  crowd(h: number) { return this.thursday ? (h > 13 ? 1.25 : 1.05) : this.friday ? (h < 11.5 ? 0.6 : h < 14 ? 0.45 : 0.8) : 1; }
+  crowd(h: number) { return this.plan.full.find(([until]) => h < until)?.[1] ?? 1; }
   /** School days: not on Friday, and not in the long winter break of the cold provinces, from December to March. */
-  get school() { const p = this.g.sky.cal.phase; return !this.friday && p < 2.87; }
+  get school() { const p = this.g.sky.cal.phase; return this.plan.school && p < 2.87; }
   /** Fruit trees are bare and the potatoes come out of the ground: mid September to the first hard frost. */
   get digging() { const p = this.g.sky.cal.phase; return p > 2 && p < 2.7; }
 }
