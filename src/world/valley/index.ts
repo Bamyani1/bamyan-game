@@ -5,7 +5,7 @@ import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
 import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
 import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
-const NEAR = 1400, DROP = 2200;
+const NEAR = 1400, DROP = 1800;
 /** Seconds the loader looks ahead. */
 const AHEAD = 12;
 interface Spot { i: number; k: number; key: number; state: 'none' | 'asked' | 'here'; tile: Tile | null; tries: number; at: number }

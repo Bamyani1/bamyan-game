@@ -1,4 +1,4 @@
-import type { Surface } from '../core/types'; import type { Harvest } from './sheaves'; import { inflate, type ValleyJson } from './valley/format'; import { lightHeight, readLight, type Light } from './valley/light';
+import type { Surface } from '../core/types'; import type { Harvest } from './sheaves'; import { inflate, type ValleyJson } from './valley/format'; import { lightHeight, readLight, type Light } from './valley/light'; import { End } from './end';
 export interface Road { cls: string; w: number; paved: boolean; oneway: boolean; name: string; a: number; b: number; /** x,y,z triples every ~5 m */ p: number[] }
 export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string }
 export interface WorldJson {
@@ -20,7 +20,7 @@ export interface Beyond { /** its tile is loaded */ has(x: number, z: number): b
 export class World {
   j!: WorldJson; buildings!: Building[]; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
-  /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null; light: Light | null = null; beyond: Beyond | null = null; /** of town and valleys together; `j` has only those of the town */ roads: Road[] = []; nodes: WorldJson['nodes'] = []; rivers: WorldJson['rivers'] = []; bridges: WorldJson['bridges'] = []; places: WorldJson['places'] = [];
+  /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null; light: Light | null = null; beyond: Beyond | null = null; /** holds the player back where the map ends */ end: End | null = null; /** of town and valleys together; `j` has only those of the town */ roads: Road[] = []; nodes: WorldJson['nodes'] = []; rivers: WorldJson['rivers'] = []; bridges: WorldJson['bridges'] = []; places: WorldJson['places'] = [];
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
@@ -36,7 +36,7 @@ export class World {
     const [j, v0, q, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('valley/valley.json').then((r) => r.json()).catch(() => null) as Promise<ValleyJson | null>, load('valley/light.bin').then(inflate).catch(() => null), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
     this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR }; this.res = this.j.height.res; this.half = this.j.half; this.cell = (2 * this.half) / (this.res - 1); this.h = un(h, this.j.height.min, this.j.height.max); this.far = un(f, this.j.far.min, this.j.far.max); if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
-    const v = q ? v0 : null; this.valley = v; this.light = v && q ? readLight(q, v) : null; const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K]; this.nodes = both('nodes'); this.rivers = both('rivers'); this.bridges = both('bridges'); this.places = both('places'); this.setRoads(both('roads'));
+    const v = q ? v0 : null; this.valley = v; this.light = v && q ? readLight(q, v) : null; this.end = v && new End(v.tiles); const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K]; this.nodes = both('nodes'); this.rivers = both('rivers'); this.bridges = both('bridges'); this.places = both('places'); this.setRoads(both('roads'));
   }
   setRoads(roads: Road[]) {
     this.roads = roads; this.rg.clear(); roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });
@@ -44,10 +44,12 @@ export class World {
   private key(x: number, z: number) { return Math.floor((x + 4096) / 32) * 1024 + Math.floor((z + 4096) / 32); }
   /** Terrain height (no buildings, bridges or cliff galleries). */
   heightAt(x: number, z: number) {
-    const H = this.half; if (this.beyond && (x > H || x < -H || z > H || z < -H)) { const y = this.beyond.heightAt(x, z); if (y !== null) return y; } if (this.light && (x > H || x < -H || z > H || z < -H)) { const y = lightHeight(this.light, x, z); if (y !== null) return y; }
+    const H = this.half; if (this.beyond && (x > H || x < -H || z > H || z < -H)) { const y = this.beyond.heightAt(x, z); if (y !== null) return y; } if (this.light && (x > H || x < -H || z > H || z < -H)) { const y = lightHeight(this.light, x, z); return y ?? this.farAt(x, z); }
     const n = this.res, fx = Math.min(n - 1.001, Math.max(0, (x + this.half) / this.cell)), fz = Math.min(n - 1.001, Math.max(0, (z + this.half) / this.cell)); const i = fx | 0, k = fz | 0, u = fx - i, v = fz - k, h = this.h, o = k * n + i;
     return (h[o] * (1 - u) + h[o + 1] * u) * (1 - v) + (h[o + n] * (1 - u) + h[o + n + 1] * u) * v;
   }
+  /** Height of the far ground, outside the town and the valleys. */
+  private farAt(x: number, z: number) { const { half: H, res: n } = this.j.far, c = (n - 1) / (2 * H), a = Math.min(n - 1.001, Math.max(0, (x + H) * c)), b = Math.min(n - 1.001, Math.max(0, (z + H) * c)), i = a | 0, k = b | 0, u = a - i, v = b - k, f = this.far, o = k * n + i; return (f[o] * (1 - u) + f[o + 1] * u) * (1 - v) + (f[o + n] * (1 - u) + f[o + n + 1] * u) * v; }
   /** True where no far ground within hx, hz metres of the spot can be seen from the play area (odd values in far_height.bin mark ground that can). */
   farHidden(x: number, z: number, hx = Math.abs(x) > 7168 ? 330 : 64, hz = Math.abs(z) > 7168 ? 330 : 64) { const s = this.farSeen; if (!s) return false; const n = this.j.far.res, H = this.j.far.half, c = (2 * H) / (n - 1), i0 = Math.max(0, Math.floor((x - hx + H) / c) - 1), i1 = Math.min(n - 1, Math.ceil((x + hx + H) / c) + 1), k0 = Math.max(0, Math.floor((z - hz + H) / c) - 1), k1 = Math.min(n - 1, Math.ceil((z + hz + H) / c) + 1); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (s[k * n + i] & 1) return false; return true; }
   /** Highest registered floor at or below y + 1, or the terrain. */
