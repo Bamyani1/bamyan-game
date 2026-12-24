@@ -13,7 +13,7 @@ export class Cushion extends Sit {
   constructor(L: Life, private group: string) { super(L); this.root = null; this.public = group.startsWith('teahouse'); this.info = { id: 'cushion_' + group, title: this.public ? 'The tea house' : 'A place on the cushions', dari: '', icon: 'tea', note: 'Sit down, drink tea, listen.' }; }
   private get rooms() { return (this.g.npcs as unknown as { ambient: { indoors: Indoors } }).ambient.indoors; }
   private get own() { return /^walk(4_|0_-329_-299)/.test(this.group); }
-  get absent() { return !this.rooms.chair(this.group) || (this.group === 'walk0_-329_-299' && !this.L.save.own?.home); }
+  get absent() { return this.rooms.abed(this.group) || !this.rooms.chair(this.group) || (this.group === 'walk0_-329_-299' && !this.L.save.own?.home); }
   find(): Spot { const s = this.rooms.chair(this.group); return s ? { x: s[2], y: s[3], z: s[4], yaw: s[5] } : { x: 0, y: 0, z: 0, yaw: 0 }; }
   /** Tea is there when somebody is at home to pour it, or in his own house. */
   private get tea() { return this.own || this.rooms.home(this.group); }

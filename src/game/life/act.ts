@@ -28,6 +28,7 @@ export abstract class Act {
   /** Said when there is nothing left to do here. */ protected spent = 'Finished for now, come back later';
   /** Left half way and the player is gone: the place is cleared and set up again. */
   stale(_p: V3) { return false; }
+  /** What is new here today, for the journal. */ get news() { return ''; }
   /** Not there at all: no place on the map, nothing to do. */ get absent() { return false; }
   /** Runs now and then, also when the place is not built. */ onClock(_t: number) { const d = this.g.sky.day; if (d === this.day) return; this.day = d; this.newDay(); }
   private day = -1; /** Done for today: a night has to go by first. */ closed = false;

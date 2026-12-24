@@ -8,5 +8,6 @@ export const GOODS: Record<string, Good> = {
   apple: { id: 'apple', name: 'Apple', dari: 'سیب', price: 15, food: 12, shape: 'fruit', color: 0xb8322a },
   qurut: { id: 'qurut', name: 'Qurut', dari: 'قروت', price: 20, food: 14, shape: 'fruit', color: 0xece4d2 },
   water: { id: 'water', name: 'Water', dari: 'آب', price: 20, food: 10, drink: true, shape: 'bottle' },
+  egg: { id: 'egg', name: 'Boiled eggs', dari: 'تخم مرغ', price: 15, food: 18, shape: 'fruit', color: 0xe9d9bd },
   tea: { id: 'tea', name: 'Green tea', dari: 'چای سبز', price: 20, food: 20, drink: true, shape: 'glass' },
 };
