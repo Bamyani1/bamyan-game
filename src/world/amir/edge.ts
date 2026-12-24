@@ -8,7 +8,7 @@ const CHEST = 1.4, SOON = 0.45; const WALL = 'lake-edge';
 export class Edge {
   /** the lakes carry a man and a car */ solid = false; private floor: ReturnType<Game['physics']['trimesh']>[] = []; private t = 0; private n = 0; private in: Lake | null = null; private busy = false; private dry: { x: number; z: number; yaw: number } | null = null; private box: number[][];
   constructor(private g: Game, private J: AmirJson, private water: THREE.Object3D) {
-    this.box = J.lakes.map((L) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < L.p.length; i += 2) { a = Math.min(a, L.p[i]); b = Math.max(b, L.p[i]); c = Math.min(c, L.p[i + 1]); d = Math.max(d, L.p[i + 1]); } return [a, b, c, d]; }); shores(g, J, WALL);
+    this.box = J.lakes.map((L) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < L.p.length; i += 2) { a = Math.min(a, L.p[i]); b = Math.max(b, L.p[i]); c = Math.min(c, L.p[i + 1]); d = Math.max(d, L.p[i + 1]); } return [a, b, c, d]; }); shores(g, J, WALL); g.world.lakeLevel = (x, z) => this.at(x, z)?.y ?? null;
   }
   /** The lake over or around this point. */
   private at(x: number, z: number) { for (let k = 0; k < this.box.length; k++) { const [a, b, c, d] = this.box[k]; if (x < a || x > b || z < c || z > d) continue; const p = this.J.lakes[k].p, n = p.length; let on = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) on = !on; if (on) return this.J.lakes[k]; } return null; }

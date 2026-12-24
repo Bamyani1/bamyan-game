@@ -7,9 +7,9 @@ export class Guide {
   constructor(private L: Life) { this.got = new Set(L.save.places ?? []); this.shots = new Set(L.save.shots ?? []); L.g.on('photo', (e: { pos: V3; dir: V3 }) => { if (L.on) this.shot(e.pos, e.dir); }); }
   /** A new game starts with an empty book. */
   reload() { this.got = new Set(this.L.save.places ?? []); this.shots = new Set(this.L.save.shots ?? []); this.fresh = ''; }
-  update(dt: number) { this.age += dt; if (this.age > 9) this.fresh = ''; if ((this.t -= dt) > 0) return; this.t = 0.7; const p = this.L.g.player.position; for (const q of GUIDE) if (!this.got.has(q.id) && Math.hypot(q.x - p.x, q.z - p.z) < q.r) { this.visit(q); break; } }
+  update(dt: number) { this.age += dt; if (this.age > 9) this.fresh = ''; if ((this.t -= dt) > 0) return; this.t = 0.7; const p = this.L.g.player.position, v = this.L.g.player.vehicle; /* riding past is not a visit */ if (v && Math.abs(v.speed) > 6) return; for (const q of GUIDE) if (!this.got.has(q.id) && Math.hypot(q.x - p.x, q.z - p.z) < q.r) { this.visit(q); break; } }
   private visit(q: Place) {
-    this.got.add(q.id); this.L.save.places = [...this.got]; this.fresh = q.id; this.age = 0; this.L.store(); this.L.g.audio.play('cloth'); const n = this.got.size; if (n === 1) this.L.g.ui.toast('Guide book', 'Every real place you visit opens a page. G opens the book.'); if (n === GUIDE.length) this.L.pay(1000, 'Every page of the guide book. The hotel wants a copy.'); else if (n % 10 === 0) this.L.pay(150, `${n} of ${GUIDE.length} pages. The hotel pays for your notes.`);
+    this.got.add(q.id); this.L.save.places = [...this.got]; this.fresh = q.id; this.age = 0; this.L.store(); this.L.g.audio.play('cloth'); const n = this.got.size; if (n === 1) this.L.g.ui.later('Guide book', 'Every real place you visit opens a page. G opens the book.'); if (n === GUIDE.length) this.L.pay(1000, 'Every page of the guide book. The hotel wants a copy.'); else if (n % 10 === 0) this.L.pay(150, `${n} of ${GUIDE.length} pages. The hotel pays for your notes.`);
   }
   /** Where to stand and what to look at. */
   view(q: Place): [number, number, number, number] { if (q.v) return q.v; const r = this.L.g.world.nearestRoad(q.x, q.z, 70, 3), p = r?.road.p; return p ? [p[r!.k], p[r!.k + 2], q.x, q.z] : [q.x, q.z + q.r * 0.7, q.x, q.z]; }
