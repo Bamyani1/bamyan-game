@@ -4,7 +4,7 @@ import { warm } from './core/warm'; import { watch } from './core/lost'; import 
 import { Beside } from './core/beside'; import { stuck, weaving, woven } from './ui/loom'; import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
 const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
-  ground: () => import('./world/ground'), valley: () => import('./world/valley/index'), amir: () => import('./world/amir/index'), nature: () => import('./world/nature'), air: () => import('./world/air'), tracks: () => import('./world/tracks'), animals: () => import('./world/animals/index'), heritage: () => import('./world/heritage/index'), town: () => import('./world/town/index'),
+  ground: () => import('./world/ground'), valley: () => import('./world/valley/index'), amir: () => import('./world/amir/index'), nature: () => import('./world/nature'), air: () => import('./world/air'), loose: () => import('./world/loose'), tracks: () => import('./world/tracks'), animals: () => import('./world/animals/index'), heritage: () => import('./world/heritage/index'), town: () => import('./world/town/index'),
   player: () => import('./actors/player'), npcs: () => import('./actors/npcs'), vehicles: () => import('./vehicles/index'), audio: () => import('./audio/index'), ui: () => import('./ui/index'), missions: () => import('./game/missions'),
 } as never;
 /** What a part needs from other parts before it can start. All others start side by side: while one waits for a file or a helper, the next one works. */

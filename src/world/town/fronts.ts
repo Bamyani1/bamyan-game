@@ -64,6 +64,7 @@ varying vec4 vSh; varying float vId; float hs(vec2 p){ p=fract(p*vec2(123.34,456
   /** The clock was turned on: every front is where it belongs, at once. */
   now() { this.t = 0; this.hour = -1; }
   update(dt: number) {
+    this.g.world.shopsFree = this.free;
     for (const f of this.moving) { const a = f.k, s = dt * SPEED, n = f.n; if (f.to < f.k || f.n >= 1) f.k += Math.max(-s, Math.min(s, f.to - f.k)); const m = f.to >= 1 || f.k > 0.02 ? 1 : 0; f.n += Math.max(-dt, Math.min(dt, m - f.n)); if (f.n !== n) this.hung(f); f.c += Math.max(-dt, Math.min(dt, f.cto - f.c)); if (f.k !== a) { this.place(f); this.solid(f); } this.dirty = true; if (f.k === f.to && f.c === f.cto && (f.n === f.to || (f.to > 0 && f.to < 1))) this.moving.delete(f); } if (this.dirty) { this.dirty = false; this.drape(); }
     if ((this.t -= dt) > 0) return; const step = 0.4 - this.t; this.t = 0.4; const h = this.g.sky.time, jump = this.hour < 0 || Math.abs(h - this.hour) > 0.2; this.hour = h; let any = false;
     for (const f of this.list) {
