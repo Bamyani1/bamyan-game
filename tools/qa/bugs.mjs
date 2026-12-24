@@ -28,6 +28,8 @@ const PLAY = [
   ['he gets up when the last blow comes with the last step of a mission', async () => { Q.M.start('kachalu', 1); await Q.until(() => Q.step() === 'kachalu/drive' && Q.P.vehicle); await Q.nap(0.5); void Q.M.passed(Q.M.run); await Q.nap(0.2); Q.P.damage(999); const down = Q.P.state; await Q.nap(4); return [down === 'dead' && Q.step() === 'free' && Q.P.state === 'foot' && Q.P.health > 90, [Q.step(), Q.P.state, Q.P.health]]; }],
 ];
 const SAVES = [
+  ['a damaged save keeps what can be read', async () => { const s = Q.M.saveData; return [Q.M.money === 100 && Q.M.index === 2 && !Q.M.middle && s.own.home && s.own.wear.over === 'black' && !s.own.wear.suit && s.own.cars.length === 1, s]; }],
+  ['the game goes on from a damaged save', async () => { Q.M.resume(); await Q.nap(3); const v = Q.W.car(Q.W.rides[0]); return [Q.step() === 'free' && Q.P.state === 'foot' && !!v && Q.M.free.things.size === 12, [Q.step(), Q.P.state, !!v]]; }],
 ];
 const TITLE = [
 ];
