@@ -3,6 +3,7 @@ import type { Rig } from '../../../actors/rig';
 import type { Spot } from '../../kit';
 import type { Info } from '../act';
 import { Hands, V, ease } from '../hands';
+import { fb } from '../../../world/heritage/lib';
 import type { Life } from '../index';
 import { mesh, std } from '../things';
 import { Meet } from './meet';
@@ -16,8 +17,8 @@ export class Spring extends Meet {
   label() { return 'Drink from the spring'; }
   build(root: THREE.Group) {
     const M = [0x8d8272, 0xa3988a, 0x776c5e].map((c) => std(c, 0.95)), y = (x: number, z: number) => { const p = this.w(x, 0, z); return this.g.world.heightAt(p.x, p.z) - this.spot.y; }; let low = 9; for (let i = 0; i < 12; i++) low = Math.min(low, y(Math.sin(i * 0.524) * 0.42, 0.95 + Math.cos(i * 0.524) * 0.42)); let high = y(0, 0.95); for (let i = 0; i < 12; i++) high = Math.max(high, y(Math.sin(i * 0.524) * 0.42, 0.95 + Math.cos(i * 0.524) * 0.42));
-    for (let i = 0; i < 26; i++) { const a = i * 0.2417 * 2, ring = i % 2, d = 0.52 + ring * 0.13 + rnd(i) * 0.05, g = new THREE.IcosahedronGeometry(0.11 + 0.05 * rnd(i, 2), 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const n = 0.86 + 0.28 * rnd(Math.round(p.getX(k) * 40) + i, Math.round(p.getZ(k) * 40) + Math.round(p.getY(k) * 40)); p.setXYZ(k, p.getX(k) * n * 1.2, p.getY(k) * n * 0.75, p.getZ(k) * n); } g.computeVertexNormals(); const x = Math.sin(a) * d, z = 0.95 + Math.cos(a) * d, o = mesh(g, M[i % 3], x, Math.max(y(x, z), high - 0.06) + (ring ? -0.01 : 0.05), z, root); o.rotation.y = rnd(i, 7) * 6; }
-    const m = std(0x35606a, 0.04, { transparent: true, opacity: 0.86, metalness: 0.1 }); this.water = mesh(new THREE.CircleGeometry(0.53, 40).rotateX(-Math.PI / 2), m, 0, high + 0.045, 0.95, root); this.water.castShadow = false; mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2), std(0x4d4a3e, 1), 0, high + 0.012, 0.95, root); void low;
+    for (let i = 0; i < 26; i++) { const a = i * 0.2417 * 2, ring = i % 2, d = 0.52 + ring * 0.13 + rnd(i) * 0.05, g = new THREE.SphereGeometry(0.095 + 0.05 * rnd(i, 2), 18, 12), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.42 * (fb(X * 9 + i * 3, Y * 9, Z * 9, 2) - 0.1); p.setXYZ(k, X * n * 1.25, Math.max(-0.07, Y * n * 0.72), Z * n); } g.computeVertexNormals(); const x = Math.sin(a) * d, z = 0.95 + Math.cos(a) * d, o = mesh(g, M[i % 3], x, Math.max(y(x, z), high - 0.06) + (ring ? -0.01 : 0.05), z, root); o.rotation.y = rnd(i, 7) * 6; }
+    const m = std(0x1f3436, 0.05, { transparent: true, opacity: 0.74 }); this.water = mesh(new THREE.CircleGeometry(0.53, 40).rotateX(-Math.PI / 2), m, 0, high + 0.045, 0.95, root); this.water.castShadow = false; mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2), std(0x4d4a3e, 1), 0, high + 0.012, 0.95, root); void low;
   }
   idle(_dt: number, d: number) { this.hum('ditch', d < 14 ? 0.35 : 0, this.w(0, 0.1, 0.95)); if (this.water) this.water.position.y += Math.sin(this.g.time * 2.4) * 0.00003; }
   begin() { this.u = 0; this.sips = 0; this.said = false; this.at = { x: 0, z: 0.1, yaw: 0 }; this.look([[1.5, 1.25, -0.7], [-1.5, 1.25, -0.7], [1.6, 1.4, 1.6]], [0, 0.45, 0.7], 46); }
