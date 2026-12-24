@@ -4,7 +4,7 @@ import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { Rig, character, dyed } from './rig';
-import { carAt, chin, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
+import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { wool } from './winter';
 
 const R = 0.28, HH = 0.58, GRAV = 13.5, WALK = 1.5, JOG = 3.6, SPRINT = 6.4, CROUCH = 1.25;
@@ -87,7 +87,7 @@ export class Hero implements PlayerApi {
 
   // ---- damage and combat ----
   private push(from: THREE.Vector3, v: number) { const dx = this.p.x - from.x, dz = this.p.z - from.z, l = Math.hypot(dx, dz) || 1; this.kx += (dx / l) * v; this.kz += (dz / l) * v; }
-  private die(from?: THREE.Vector3) { const was = this.riding ? 'vehicle' : 'foot'; this.state = 'dead'; this.endAttack(); this.s = 0; if (was !== 'vehicle') { this.drop(from ?? _w.set(this.p.x + Math.sin(this.yaw), 0, this.p.z + Math.cos(this.yaw)), 0.3); if (from) this.push(from, 3); } this.g.emit('player:dead', {}); }
+  private die(from?: THREE.Vector3) { const was = this.riding ? 'vehicle' : 'foot'; this.state = 'dead'; this.endAttack(); this.s = 0; if (was !== 'vehicle') { this.drop(from ?? _w.set(this.p.x + Math.sin(this.yaw), 0, this.p.z + Math.cos(this.yaw)), 0.42); if (from) this.push(from, 3); } this.g.emit('player:dead', {}); }
   private receive(n: number, from: THREE.Vector3, heavy: boolean): 'hit' | 'block' | 'parry' | 'miss' {
     if (this.state !== 'foot' || this.down > 0 || this.safe > 0 || this.vault) return 'miss'; if (this.dodge > 0) return 'miss'; const a = Math.abs(wrap(Math.atan2(from.x - this.p.x, from.z - this.p.z) - this.yaw));
     if (this.guarding && a < 1.3) {
@@ -213,7 +213,7 @@ export class Hero implements PlayerApi {
     { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; this.rig.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); } }
     const g = this.g, inp = g.input, cam = this.camera; if (this.riding !== this.was) this.change(); this.hurtT += dt; if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.hurtT > 3) this.hits = 0; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
     if (this.riding) return; const free = this.state === 'foot' && !this.locked && (cam.mode === 'follow' || cam.mode === 'photo') && g.ui.blocking !== true && g.started, photo = cam.mode === 'photo';
-    if (this.thud > 0 && !(this.rig && this.rig.freeze > 0) && (this.thud -= dt) <= 0) { this.g.emit('body:fall', { pos: this.position.clone() }); this.camera.shake(0.35, 0.2); }
+    if (this.thud > 0 && !(this.rig && this.rig.freeze > 0) && (this.thud -= dt) <= 0) { settle(this.rig); this.g.emit('body:fall', { pos: this.position.clone() }); this.camera.shake(0.35, 0.2); }
     if (this.down > 0) { const o = this.down; this.down -= dt; if (this.down <= 0) { this.safe = 1; const c = this.rig?.lib.get('getup'); const me = (this.token = {}); this.stun = (c?.dur ?? 1.5) / 1.3; void this.rig?.play('getup', { speed: 1.3, fade: 0.2 }).then(() => { if (this.token === me) this.busy = false; }); } void o; }
     const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, m = Math.min(1, Math.hypot(mx, my)); const cy = cam.yaw, s = Math.sin(cy), c = Math.cos(cy); if (m > 0.05) { this.wish.x = (s * my - c * mx) / m; this.wish.z = (c * my + s * mx) / m; } this.wish.m = m;
     const go = this.guide; if (go) { const dx = go.x - this.p.x, dz = go.z - this.p.z, d = Math.hypot(dx, dz); this.resist = m > 0.5 && d > 0.05 && (this.wish.x * dx + this.wish.z * dz) / d < -0.4 ? this.resist + dt : 0; if (d > 0.05) { this.wish.x = dx / d; this.wish.z = dz / d; } this.wish.m = d > 0.05 ? 1 : 0; if (this.crouching && this.headroom()) this.crouching = false; } else this.resist = 0;

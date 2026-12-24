@@ -39,3 +39,5 @@ export const standOff = (clip: string) => (clip === 'kick' ? 1.1 : 0.84);
 const _h = new THREE.Vector3();
 /** Where the wrist goes so that the knuckles touch the face of that man, in the world; (x, z) is the direction of the blow. */
 export function chin(r: Rig, x: number, z: number, out: THREE.Vector3) { r.bone('Head', _h); return out.set(_h.x - x * 0.2, _h.y + 0.035, _h.z - z * 0.2); }
+/** A body that has met the ground comes to rest: the legs do not bounce as in the clip. */
+export const settle = (r: Rig | null) => { if (r) void r.play('knockdown', { hold: true, from: r.lib.get('knockdown').dur - 0.02, speed: 1, fade: 0.22 }); };
