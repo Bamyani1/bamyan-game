@@ -92,7 +92,7 @@ export class Camera implements CameraRig {
   /** True when the camera sits so close that the hero would fill the screen. */
   get tight() { return this.mode === 'follow' && this.view !== 2 && this.dist < 0.75; }
   private look(yaw: number, pitch: number) { const c = this.g.camera; c.up.set(0, 1, 0); _l.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).add(c.position); c.lookAt(_l); }
-  private setFov(f: number) { this.fov = f; const c = this.g.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = f; c.updateProjectionMatrix(); } }
+  private setFov(f: number) { this.fov = f; if (this.mode === 'follow') f += this.g.settings.fov ?? 0; const c = this.g.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = f; c.updateProjectionMatrix(); } }
   private photoCam(dt: number, s: Subject, blocked: boolean) {
     const m = this.g.input.mouse, c = this.g.camera; this.ph += dt; if (!blocked) { this.zoomT = Math.max(1, Math.min(6, this.zoomT * Math.exp(-m.wheel * 0.16))); if (m.right) this.zoomT = Math.min(6, this.zoomT * Math.exp(dt * 1.4)); } this.zoom = damp(this.zoom, this.zoomT, 8, dt);
     this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-14 * dt)); this.sp = damp(this.sp, this.pitch, 14, dt); c.position.copy(s.pos); c.position.y += 1.62 - s.crouch * 0.45 + Math.sin(this.ph * 1.3) * 0.006; const sw = 0.0035;

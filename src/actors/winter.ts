@@ -6,8 +6,8 @@ const WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x373c
 /** The colour of somebody's jacket. */
 export const wool = (n: number) => WOOL[Math.abs(Math.floor(n)) % WOOL.length];
 const floats = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const k = a.itemSize, o = new Float32Array(a.count * k); for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) o[i * k + c] = a.getComponent(i, c); return o; };
-/** The coat for one body, sewn beside the game. */
-export async function jacket(m: MeshDef, cloth: number, long: boolean, shawl: boolean): Promise<MeshDef | null> {
+/** The jacket or long coat for one body, sewn beside the game. shawl: one lies over it, so it has to be thin. */
+export async function jacket(m: MeshDef, cloth: number, long = false, shawl = false): Promise<MeshDef | null> {
   const A = m.geo.attributes; if (!A.aBd || !A.skinIndex || !m.geo.index) return null;
   const c = await forge('coat', { at: { position: floats(A.position), uv: A.uv ? floats(A.uv) : null, aBd: floats(A.aBd), skinIndex: floats(A.skinIndex), skinWeight: floats(A.skinWeight), index: Uint32Array.from(m.geo.index.array) }, cloth, long, shawl }); if (!c) return null;
   const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['aBd', 4], ['skinIndex', 4], ['skinWeight', 4]] as const) g.setAttribute(k, new THREE.BufferAttribute(c[k], n)); g.setIndex(new THREE.BufferAttribute(c.index, 1)); return { geo: g, mat: m.mat, joints: m.joints, inv: m.inv };

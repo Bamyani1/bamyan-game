@@ -1,8 +1,8 @@
-/** How a winter coat is cut from a body: only numbers, so it runs beside the game (see core/forge.ts). */
+/** How a winter jacket is cut from a body: only numbers, so it runs beside the game (see core/forge.ts). */
 import * as THREE from 'three';
 /** Metres over the ground where a jacket and a woman's coat end, for somebody 1.7 m tall. */
 export const HEM = 0.8, LONG = 0.46;
-/** A body as plain numbers. cloth: the mark of cloth in the fourth number of aBd (see prepare in rig.ts). shawl: one lies over the coat, so it has to be thin. */
+/** A body as plain numbers. cloth: the mark of cloth in the fourth number of aBd (see prepare in rig.ts). long: a woman's coat. shawl: one lies over it, so it has to be thin. */
 export interface Body { at: { position: Float32Array; uv: Float32Array | null; aBd: Float32Array; skinIndex: Float32Array; skinWeight: Float32Array; index: Uint32Array }; cloth: number; long: boolean; shawl: boolean }
 export interface Coat { position: Float32Array; normal: Float32Array; uv: Float32Array; aBd: Float32Array; skinIndex: Uint16Array; skinWeight: Float32Array; index: Uint32Array }
 interface Pt { p: THREE.Vector3; w: Map<number, number>; uv: THREE.Vector2; bd: THREE.Vector3 }
