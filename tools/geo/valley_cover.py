@@ -220,7 +220,7 @@ def cover(raw: Path, work: Path, g: Grid, town: Town, L: dict, G: dict, houses: 
     u = np.flatnonzero(count(lab, int(lab.max()) + 1)); u = np.r_[np.arange(n0 + 1), u[u > n0]]; new = np.zeros(int(u[-1]) + 1, np.int32); new[u] = np.arange(len(u)); lab = new[lab]; n = len(u); size = count(lab, n); del gr; M_ = sums(lab); M_ = np.pad(M_, ((0, n - len(M_)), (0, 0))) / np.maximum(size, 1)[:, None]; col = {p: M_[:, j] for j, p in enumerate(no)}; say("plots", int((size[n0 + 1:] > 0).sum()), "median m2", np.median(size[n0 + 1:]) * 4)
     a, ju, c, d, e = col[11], np.maximum(col[12], col[13]), col[14], col[15], col[16]; hi = np.max([col[p] for p in range(11, 18)], 0); crop = np.full(n, 3, np.uint8); crop[(a < .5) & (d > .5) & (d > a + .2)] = 1; crop[(ju > .4) & (e < ju - .22) & (e < .55)] = 2; crop[hi < .36] = 4
     i = np.flatnonzero(lab); f = lab.ravel()[i]; mean = lambda k: np.bincount(f, k, n) / np.maximum(size, 1); crop[(mean(K["low"].ravel()[i].astype(F32)) > .16) & (mean(K["tall"].ravel()[i].astype(F32)) < .08) & (size * 4 > 500)] = 5; crop[0] = 5
-    july = mean(up_at(Cj.mean(0), rc, i, 1)); del i, f; tone = np.zeros(n); own = (np.arange(n) > n0) & (sum((np.bincount(lab[g.tile(*t, 0)].ravel(), minlength=n) for t in g.tiles if t not in g.first), np.zeros(n)) * 2 <= size)
+    july = mean(up_at(Cj.mean(0), rc, i, 1)); del i, f; tone = np.zeros(n); own = np.arange(n) > n0
     for k in range(1, 6): j = np.nonzero((crop == k) & (size > 60) & own)[0]; tone[j] = np.clip((july[j] - np.median(july[j])) / max(july[j].std(), 1), -1.5, 1.5) * 8 if len(j) > 3 else 0
     red = np.round(crop * 40. + tone).astype(np.uint8); first = np.zeros(n0 + 1, np.uint8); o = ids > 0; first[ids[o]] = 0; o = (ids > 0) & (town.A[..., 0] >= 90) & (town.B[..., 1] >= 45); first[ids[o]] = town.B[..., 0][o]; red[1:n0 + 1] = first[1:]
     share = np.bincount(crop[lab[land & ~inside]], minlength=6) / max(1, (land & ~inside).sum()); say("share of plots: potato %.2f wheat %.2f clover %.2f fallow %.2f orchard %.2f" % tuple(share[1:]))
@@ -268,7 +268,7 @@ def colour(g: Grid, town: Town, H: np.ndarray, July: Callable[[int], np.ndarray]
     open_ = (maximum_filter(top, 9) < .2) & (rd > 5) & (hd > 7) & (rv > 9) & act; Cc = [keep(f"_c{j}", July(j)) for j in range(3)]; mean = np.empty(g.shape, F32); sel = np.empty(g.shape, bool)
     for r in all_: mean[r] = (Cc[0][r] + Cc[1][r] + Cc[2][r]) / F32(3); sel[r] = open_[r] & (lit(r)[0] > .75)
     s1, s2 = Soft(lambda r: mean[r] * sel[r], g.shape, 90), Soft(lambda r: sel[r].astype(F32), g.shape, 90); ys, rs = [], []
-    core = g.core(); old = g.near(70, g.first); old[core] |= g.near(BAND, g.first)[core]; old &= act
+    core = g.core(); old = g.near(70); old[core] |= g.near(BAND)[core]; old &= act
     for r in all_: q = sel[r] & old[r]; ys.append(lit(r)[1][q]); rs.append((mean[r] / np.maximum(s1(r) / np.maximum(s2(r), 1e-3), 1))[q])
     ys, rs = np.concatenate(ys), np.concatenate(rs); b = max(0., float((ys * (rs - 1)).sum() / (ys**2).sum())); say("light slope", round(b, 2)); del ys, rs, mean, sel; light = lambda r: np.clip(1 + b * lit(r)[1], .55, 1.4)
     wt = keep("_wt", blur(open_.astype(F32), 1.5) * open_ + 1e-5); m = keep("_m", each(lambda a: np.clip(a * 2 - 1, 0, 1), blur(open_.astype(F32), 2))); del open_; out = np.empty((*g.shape, 3), F32); RR = (4, 14, 50, 160); den = [Soft(lambda r: wt[r], g.shape, q) for q in RR]
