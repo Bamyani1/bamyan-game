@@ -30,6 +30,7 @@ export class Brain {
     const me = this.x.me(), far = Math.hypot(me.x - c.position.x, me.z - c.position.z); if ((this.think -= dt) <= 0) { this.think = 0.09 + Math.random() * 0.03; this.plan(me, far); }
     if (this.mode === 'chase' && this.direct) { if (c.kin) c.setKin(false, this.v); this.driveDirect(dt); return; } if (!this.path || this.done) { this.brakeOnly(); return; }
     this.ghost -= dt; const near = far < (c.kin ? 56 : 66) || (this.mode === 'flee' && far < 85) || (this.x.g.time - c.lastHit < 6 && far < 130); const wantKin = this.ghost > 0 || !near;
+    if (this.mode === 'traffic') c.ghostly(this.ghost > 0 && c.kin);
     if (wantKin && !c.kin) this.toKin(); else if (!wantKin && c.kin && Math.abs(this.lat) < 6) { c.setKin(false, this.v); c.prev(); } if (c.kin) this.slide(dt); else this.pedals(dt);
   }
   private toKin() { const c = this.c, p = this.path!; this.s = p.project(c.position.x, c.position.z, this.s, 40, pr); if (pr[1] > (this.mode === 'flee' ? 30 : 14) && !(c.camD > 60 || !c.seen)) return; if (c.flipped) c.recover(); this.lat = pr[0]; this.v = Math.max(0, c.speed); this.poseAt(this.s, this.lat, P, Q); this.yOff = clamp(c.position.y - P.y, -1, 1.5); const y0 = c.yaw; dv.set(0, 0, 1).applyQuaternion(Q); this.yawOff = wrap(y0 - Math.atan2(dv.x, dv.z)); c.setKin(true); }
