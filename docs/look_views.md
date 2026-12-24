@@ -72,7 +72,7 @@ Each view is `name:hour:camX,camY,camZ,targetX,targetY,targetZ`. Heights are met
 44_shrine:11:-560,2,-566,-570,2,-590
 45_football:17:5,3,-300,45,1,-345
 46_river_close:11:-300,4,-110,-265,0,-70
-47_jui_below_cliff:10:-240,1.7,-640,-180,3,-700
+47_jui_below_cliff:10:-258,2,-578,-215,0.3,-553
 48_garage_east:15:736,1.8,-276,790,2,-290
 ```
 
