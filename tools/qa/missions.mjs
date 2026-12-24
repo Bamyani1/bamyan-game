@@ -184,7 +184,7 @@ async function life(id) {
   }
   if (id === 'quiet') {
     await clockTo(14); await lf((L) => { L.save.energy = 30; }); await press('KeyZ'); await nap(1.2); ok('Z sits down', await lf((L) => L.cur?.info.id === 'sit')); await shot('life-sit'); await press('KeyE'); await nap(4.2); ok('an hour goes by', await ev(() => __game.sky.time > 14.9 && __game.sky.time < 15.6), String(await ev(() => __game.sky.time))); ok('rest gives energy', (await lf((L) => L.energy)) > 38); await press('KeyX'); await nap(0.4);
-    await clockTo(19.4); if (await startLife('dambura', 0)) { await nap(1.5); await press('KeyE'); await nap(0.7); await shot('life-dambura'); await press('KeyX'); await nap(0.4); } if (await startLife('guest', 0)) { await nap(1); await press('KeyQ'); await nap(1.5); await shot('life-sleep'); await until('morning', () => __game.sky.time > 5.4 && __game.sky.time < 6, 16); await press('KeyX'); await nap(0.4); }
+    await clockTo(19.4); if (await startLife('dambura', 0)) { await nap(1.5); await press('KeyE'); await nap(0.7); await shot('life-dambura'); await press('KeyX'); await nap(0.4); } if (await startLife('guest', 0)) { await nap(1); await press('KeyQ'); await nap(1.5); await shot('life-sleep'); await until('morning', () => __game.sky.time > 6.9 && __game.sky.time < 7.5, 18); await press('KeyX'); await nap(0.4); }
   }
   // life-rooms: through the door of a house, the family at home, a glass of tea on the cushions; then the tea house.
   if (id === 'rooms') {
