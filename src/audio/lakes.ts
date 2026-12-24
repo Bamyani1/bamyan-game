@@ -22,10 +22,10 @@ export class Lakes {
   private get it() { return (this.g.world as unknown as { lakeSound?: LakeSound | null }).lakeSound ?? null; }
   /** Five times a second. */
   update(e: number, x: number, z: number, wind: number, out: number) {
-    const L = this.it, m = this.m; if (!L) return; const F = L.falls; let d1 = 1e9, d2 = 1e9, i1 = -1, i2 = -1, sx = 0, sy = 0, sz = 0, sw = 0;
+    const L = this.it, m = this.m; if (!L) return; const F = L.falls; const run = 1 - (this.s?.frozen ?? 0); /* in deep winter the falls are ice */ let d1 = 1e9, d2 = 1e9, i1 = -1, i2 = -1, sx = 0, sy = 0, sz = 0, sw = 0;
     for (let i = 0; i < F.length; i++) { const f = F[i], d = Math.hypot(f[0] - x, f[2] - z); if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; } else if (d < d2) { d2 = d; i2 = i; } if (d < 700) { const w = f[3] / (900 + d * d); sx += f[0] * w; sy += f[1] * w; sz += f[2] * w; sw += w; } }
-    const fall = (q: Spot, i: number, d: number) => { const f = F[i]; if (f) q.set(e, f[0], f[1], f[2], d < 120 ? (0.85 + 0.6 * clamp(f[3] / 10)) * out * (1 - clamp((d - 80) / 40)) : 0); else q.stop(); };
-    fall(this.a, i1, d1); fall(this.b, i2, d2); if (sw > 0) this.roar.set(e, sx / sw, sy / sw, sz / sw, 0.75 * out); else this.roar.stop();
+    const fall = (q: Spot, i: number, d: number) => { const f = F[i]; if (f) q.set(e, f[0], f[1], f[2], d < 120 ? (0.85 + 0.6 * clamp(f[3] / 10)) * out * run * (1 - clamp((d - 80) / 40)) : 0); else q.stop(); };
+    fall(this.a, i1, d1); fall(this.b, i2, d2); if (sw > 0) this.roar.set(e, sx / sw, sy / sw, sz / sw, 0.75 * out * run); else this.roar.stop();
     if ((this.turn ^= 1)) this.s = L.shore(x, z); const s = this.s, open = s ? 1 - s.frozen : 0, near = s ? Math.hypot(s.x - x, s.z - z) : 1e9; if (s) this.wave.set(e, s.x, s.y, s.z, near < 60 ? (0.5 + 0.7 * wind) * open * out : 0, 0.95 + 0.15 * wind); else this.wave.stop();
     const b = L.boat, v = Math.abs(b.speed); this.hull.set(e, b.x, b.y, b.z, b.on ? clamp(0.12 + 0.45 * v) * open : 0, 1 + 0.12 * v);
     // the wheel slaps the water about twice for each metre
