@@ -86,7 +86,7 @@ def main() -> None:
         for d in ("2020-07-05", "2020-08-24"): x, y = (s.read(s.band(d, n), rc) for n in ("red", "nir")); nd.append((y - x) / np.maximum(y + x, 1))
         up = lambda n, v: keep(n, base.grow(v, 5, g)); return dict(j_all=houses.houses(g, town, L, H, raw(), (up("_b", b), up("_r", b / np.maximum(r, 1))), up("_n", np.minimum(*nd))))
     level = K.sum["lines"] + K.sum["ground"]; B = K.get("houses", ct + now_ + level + code("valley_houses"), house)["j_all"]; raw.cache_clear(); can = cover.Canopy(a.raw / "chm/chm.tif"); R = K.get("crowns", code("valley_lib") + tj, lambda keep: cover.crowns(g, can))
-    kc = ct + level + K.sum["houses"] + K.sum["crowns"] + code("valley_cover", "valley_houses", "cover3") + stamp(a.out / "macro.jpg"); W = K.get("cover", kc, lambda keep: cover.cover(a.raw, a.work, g, town, L, dict(H=H, ter=Gd["ter"]), B, R, keep)); del H
+    kc = ct + level + K.sum["houses"] + K.sum["crowns"] + code("valley_cover", "valley_houses", "cover3", "plots4") + stamp(a.out / "macro.jpg"); W = K.get("cover", kc, lambda keep: cover.cover(a.raw, a.work, g, town, L, dict(H=H, ter=Gd["ter"]), B, R, keep)); del H
     tr = K.get("trees", ct + K.sum["cover"] + code("valley_trees") + stamp(a.out / "trees.bin"), lambda keep: dict(t=trees.trees(g, town, can, W, Gd["H"])))["t"]; cm = np.empty(g.shape, np.int32)
     for s in strips(g.h): cm[s] = cm_(s)
     cm[core] = np.rint(town.h[part] * 100)
