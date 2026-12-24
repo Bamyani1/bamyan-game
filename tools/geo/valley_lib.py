@@ -16,7 +16,6 @@ MX, MZ = 111320 * math.cos(math.radians(LAT0)), 110940
 HALF, T, C, M = 2048.0, 1024.0, 2.0, 577   # half of the town, tile size, cell, samples along a tile picture
 PAD = 384.0                                # ground worked out around the outermost tiles
 FR, FH, FLO, FHI = 2049, 40960.0, -1100.0, 2600.0   # far_height.bin
-ADDED = {(-1, 1), (-2, 2)}                   # tiles that came later: gullies there are cut after the others and averages leave them out, so that the first tiles stay as they are
 CURVE = 0.87 / (2 * 6371000)
 F32 = np.float32
 _t0 = time.time()
@@ -34,7 +33,7 @@ def blur(a: np.ndarray, s: float) -> np.ndarray: return gaussian_filter(a, s, ou
 class Grid:
     """The mosaic: all tiles and PAD metres around them, 2 m cells, row = z, column = x."""
     def __init__(self, tiles: Iterable[tuple[int, int]]) -> None:
-        self.tiles = sorted(map(tuple, tiles)); self.first = [t for t in self.tiles if t not in ADDED]; i, k = np.array(self.tiles).T
+        self.tiles = sorted(map(tuple, tiles)); i, k = np.array(self.tiles).T
         self.x0, self.z0 = -HALF + T * i.min() - PAD, -HALF + T * k.min() - PAD
         self.w, self.h = int((i.max() - i.min() + 1) * T / C + 2 * PAD / C) + 1, int((k.max() - k.min() + 1) * T / C + 2 * PAD / C) + 1
         self.shape = (self.h, self.w); self.xs = self.x0 + C * np.arange(self.w); self.zs = self.z0 + C * np.arange(self.h)

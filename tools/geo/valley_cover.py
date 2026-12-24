@@ -8,6 +8,7 @@ from numba import njit
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, label, find_objects, maximum_filter, minimum_filter
 from cover3 import GAIN, PERIODS, SAT
+from plots4 import cut_plots
 from valley_base import Sentinel
 from valley_ground import dense, rims, spread
 from valley_houses import raster
@@ -184,6 +185,19 @@ def straighten(lab: np.ndarray, g: Grid, fixed: np.ndarray, near: int = 9) -> np
         t = todo[s:s + 400000]; j = ok[kd.query(np.c_[x[t], z[t]], k=near, workers=4)[1]]; u, v = x[t][:, None] - mx[j], z[t][:, None] - mz[j]; out[t] = j[np.arange(len(j)), ((d[j] * u * u - 2 * b[j] * u * v + a[j] * v * v) / det[j] + np.log(det[j])).argmin(1)]
     r = np.zeros_like(lab); r.ravel()[i] = out; return r
 
+def recut(lab: np.ndarray, crop: np.ndarray, red: np.ndarray, own: np.ndarray, H: np.ndarray, g: Grid) -> tuple[np.ndarray, np.ndarray]:
+    """the seasons tell which crop grows where; the borders become the nearly straight lines of real plots (cut_plots in plots4.py). own: cells that may be cut again.
+    Worked out in squares of about 2 km with bent sides, so no straight line runs through the fields"""
+    rng = np.random.default_rng(8); bend = lambda: stretch((lambda a: a / a.std() * 14)(blur(rng.standard_normal((g.h // 16 + 2, g.w // 16 + 2)), 3)), np.arange(g.h) / 16, np.arange(g.w) / 16)
+    N = 1024; sq = np.clip((np.arange(g.h)[:, None] + bend()) // N, 0, g.h // N).astype(np.int32) * 64 + np.clip((np.arange(g.w)[None] + bend()) // N, 0, g.w // N).astype(np.int32); out = lab.copy(); reds = [red]; n = len(red); sq[~own] = -1; made = []
+    for q, s in enumerate(find_objects(sq + 1)):
+        if s is None: continue
+        quiet(); me = sq[s] == q; a, b = me.shape; m = max(a, b) + 48
+        if me.sum() < 60: continue
+        pad = lambda v, fill: np.pad(v, ((24, m - a - 24), (24, m - b - 24)), constant_values=fill); l, k, t = cut_plots(pad(me, False), pad(lab[s] == 0, True), pad(crop[lab[s]], 0).astype(int), pad(red[lab[s]], 0).astype(int), pad(H[s], float(H[s].mean())), seed=5 + q); l = l[24:24 + a, 24:24 + b]; hit = me & (l > 0)
+        o = out[s]; o[hit] = l[hit] + n - 1; reds.append(np.clip(k * 40 + np.clip(np.nan_to_num(t), -12, 12), 0, 255).round().astype(np.uint8)[1:]); n += len(k) - 1; made.append(np.bincount(l[hit])[1:])
+    made = np.concatenate(made) * 4; say("straight plots", len(made), "m2 p10 p50 p90", np.percentile(made[made > 0], [10, 50, 90]).round()); return out, np.concatenate(reds)
+
 class Soft:
     """wide blur, done on a small copy; f(rows) gives the picture, call it with rows to read the blurred one"""
     def __init__(self, f: Callable[[slice], np.ndarray], shape: tuple[int, int], s: float) -> None:
@@ -220,11 +234,11 @@ def cover(raw: Path, work: Path, g: Grid, town: Town, L: dict, G: dict, houses: 
     u = np.flatnonzero(count(lab, int(lab.max()) + 1)); u = np.r_[np.arange(n0 + 1), u[u > n0]]; new = np.zeros(int(u[-1]) + 1, np.int32); new[u] = np.arange(len(u)); lab = new[lab]; n = len(u); size = count(lab, n); del gr; M_ = sums(lab); M_ = np.pad(M_, ((0, n - len(M_)), (0, 0))) / np.maximum(size, 1)[:, None]; col = {p: M_[:, j] for j, p in enumerate(no)}; say("plots", int((size[n0 + 1:] > 0).sum()), "median m2", np.median(size[n0 + 1:]) * 4)
     a, ju, c, d, e = col[11], np.maximum(col[12], col[13]), col[14], col[15], col[16]; hi = np.max([col[p] for p in range(11, 18)], 0); crop = np.full(n, 3, np.uint8); crop[(a < .5) & (d > .5) & (d > a + .2)] = 1; crop[(ju > .4) & (e < ju - .22) & (e < .55)] = 2; crop[hi < .36] = 4
     i = np.flatnonzero(lab); f = lab.ravel()[i]; mean = lambda k: np.bincount(f, k, n) / np.maximum(size, 1); crop[(mean(K["low"].ravel()[i].astype(F32)) > .16) & (mean(K["tall"].ravel()[i].astype(F32)) < .08) & (size * 4 > 500)] = 5; crop[0] = 5
-    july = mean(up_at(Cj.mean(0), rc, i, 1)); del i, f; tone = np.zeros(n); own = (np.arange(n) > n0) & (sum((np.bincount(lab[g.tile(*t, 0)].ravel(), minlength=n) for t in g.tiles if t not in g.first), np.zeros(n)) * 2 <= size)
+    july = mean(up_at(Cj.mean(0), rc, i, 1)); del i, f; tone = np.zeros(n); own = np.arange(n) > n0
     for k in range(1, 6): j = np.nonzero((crop == k) & (size > 60) & own)[0]; tone[j] = np.clip((july[j] - np.median(july[j])) / max(july[j].std(), 1), -1.5, 1.5) * 8 if len(j) > 3 else 0
     red = np.round(crop * 40. + tone).astype(np.uint8); first = np.zeros(n0 + 1, np.uint8); o = ids > 0; first[ids[o]] = 0; o = (ids > 0) & (town.A[..., 0] >= 90) & (town.B[..., 1] >= 45); first[ids[o]] = town.B[..., 0][o]; red[1:n0 + 1] = first[1:]
     share = np.bincount(crop[lab[land & ~inside]], minlength=6) / max(1, (land & ~inside).sum()); say("share of plots: potato %.2f wheat %.2f clover %.2f fallow %.2f orchard %.2f" % tuple(share[1:]))
-    cr = red[lab]; cr[can & wood & ~inside] = 200; allf = can | inside & (tid > 0)
+    lab, red = recut(lab, crop, red, land & ~inside & (lab > n0) & (crop[lab] != 5), H, g); n = len(red); cr = red[lab]; cr[can & wood & ~inside] = 200; allf = can | inside & (tid > 0)
     # metres to the plot edge
     edge = np.empty(g.shape, np.uint8)
     for a_, b_, c_ in chunks(g.h, 200, 24):
@@ -268,7 +282,7 @@ def colour(g: Grid, town: Town, H: np.ndarray, July: Callable[[int], np.ndarray]
     open_ = (maximum_filter(top, 9) < .2) & (rd > 5) & (hd > 7) & (rv > 9) & act; Cc = [keep(f"_c{j}", July(j)) for j in range(3)]; mean = np.empty(g.shape, F32); sel = np.empty(g.shape, bool)
     for r in all_: mean[r] = (Cc[0][r] + Cc[1][r] + Cc[2][r]) / F32(3); sel[r] = open_[r] & (lit(r)[0] > .75)
     s1, s2 = Soft(lambda r: mean[r] * sel[r], g.shape, 90), Soft(lambda r: sel[r].astype(F32), g.shape, 90); ys, rs = [], []
-    core = g.core(); old = g.near(70, g.first); old[core] |= g.near(BAND, g.first)[core]; old &= act
+    core = g.core(); old = g.near(70); old[core] |= g.near(BAND)[core]; old &= act
     for r in all_: q = sel[r] & old[r]; ys.append(lit(r)[1][q]); rs.append((mean[r] / np.maximum(s1(r) / np.maximum(s2(r), 1e-3), 1))[q])
     ys, rs = np.concatenate(ys), np.concatenate(rs); b = max(0., float((ys * (rs - 1)).sum() / (ys**2).sum())); say("light slope", round(b, 2)); del ys, rs, mean, sel; light = lambda r: np.clip(1 + b * lit(r)[1], .55, 1.4)
     wt = keep("_wt", blur(open_.astype(F32), 1.5) * open_ + 1e-5); m = keep("_m", each(lambda a: np.clip(a * 2 - 1, 0, 1), blur(open_.astype(F32), 2))); del open_; out = np.empty((*g.shape, 3), F32); RR = (4, 14, 50, 160); den = [Soft(lambda r: wt[r], g.shape, q) for q in RR]
