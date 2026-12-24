@@ -8,13 +8,14 @@ import { HEM, LONG, jacket } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
 import { pack, throng, type Far } from './throng';
+import { even } from './even'; import { blank, level } from '../core/plain';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
 export const CLOTH = 0, SKIN = 1, SHOE = 2, TROUSER = 3, EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
 export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; /** printed cloth: 1 small flowers, 2 stripes, 3 large flowers, 4 checks */ pattern?: number; /** colour of a knitted sweater over the shirt */ knit?: number; /** the shirt ends at the hip */ short?: boolean; /** a woman's hair shows under the front of the scarf */ fringe?: boolean; /** in a long dress, 1 cross-legged or 2 on the heels: the trousers lie behind the cloth */ sat?: 1 | 2; /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean }
-interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number; /** has aBack: the inner of two layers of cloth is drawn a little further away */ back?: boolean }
+interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number }
 
 let detail: THREE.DataTexture | null = null;
 /** One tiling picture: r weave, g pores, b soft folds, a grain. */
@@ -34,7 +35,7 @@ const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irrad
 if (!PHYS.includes('pWrap')) console.warn('skin light not patched');
 const VERT = /* glsl */`
 attribute vec4 aBd; varying vec4 vBd;
-#ifdef P_BACK
+#ifdef P_BODY
 attribute float aBack;
 #endif
 `;
@@ -42,7 +43,7 @@ const FRAG = /* glsl */`
 #ifndef USE_MAP
 #define vMapUv vec2( 0.0 )
 #endif
-varying vec4 vBd; uniform sampler2D pMap; uniform float pCold; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe; uniform vec3 pKnit; /* age, stubble, dust, seed */
+varying vec4 vBd; uniform sampler2D pMap; uniform float pCold; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
 float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
@@ -67,7 +68,7 @@ vec2 pMotif( vec2 q, float kind ) {
   float d = length( r ), t = atan( r.y, r.x ), R = 0.21 + 0.035 * cos( 5.0 * t ), fl = 1.0 - smoothstep( R - 0.03 - fw, R + fw, d ), eye = 1.0 - smoothstep( 0.06, 0.09 + fw, d ); vec2 lf = ( r - vec2( 0.34, 0.12 ) ) * vec2( 1.0, 2.4 ); float leaf = 1.0 - smoothstep( 0.11, 0.14 + fw, length( lf ) );
   return vec2( max( fl, leaf ) * 0.85 * far + 0.2 * ( 1.0 - far ), clamp( leaf - fl + eye, 0.0, 1.0 ) * far );
 }
-#ifdef P_COAT
+#ifdef P_CLOTH
 /* how a coat is sewn. x: 1 on the cloth, 0 in a seam (front edge, two pockets, shoulder and cuff); y: a button */
 vec2 pSew( vec3 B ) { float w = max( 0.0016, fwidth( vBd.x ) ), fr = step( 0.0, B.z ) * step( abs( B.x ), 0.2 ), top = step( B.y, 1.36 );
   float k = smoothstep( w * 0.4, w * 1.6, abs( B.x - 0.035 ) ); vec2 q = abs( vec2( abs( B.x ) - 0.115, B.y - 0.93 ) ); float po = 1.0 - ( 1.0 - smoothstep( w * 0.4, w * 1.6, q.y ) ) * step( q.x, 0.055 );
@@ -78,24 +79,28 @@ vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cr
 `;
 /** 1 in the cold months, for everybody at once. */
 export const COLD = { value: 0 };
+/** In a long dress (body) or a scarf (head). */
+const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
+/** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
+const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
-  const u = { pCold: COLD, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pFringe: { value: dye.fringe ? 1 : 0 }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
-  if (/_(hat|cap)/.test(m.name)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); if (p.back) D.P_BACK = ''; if (m.name === 'winter_jacket') D.P_COAT = ''; if (/_hat/.test(m.name)) D.P_TAIL = ''; if (/_shawl$/.test(m.name)) D.P_SHAWL = ''; if (p.kind === 'head' && /^(woman|w_|girl)/.test(m.name)) D.P_SCARF = ''; if (/^(woman|w_).*_opacity/.test(m.name)) D.P_HEM = ''; if (p.kind === 'body' && /^(woman_[ab]|w_|c_dress|girl)/.test(m.name)) D.P_DRESS = '0.11 * smoothstep( 0.20, 0.34, aBd.y )';
+  const u = { pCold: COLD, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pFringe: { value: dye.fringe ? 1 : 0 }, pLady: { value: lady(m.name, p.kind) ? 1 : 0 }, pWear: { value: wear(m.name) }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
+  if (/_(hat|cap)/.test(m.name) || (p.kind === 'cloth' && !p.far)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ if (p.kind === 'cloth' && !p.far && !m.alphaTest) { m.map ??= blank(); m.normalMap ??= level(); } m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); /* everything else that differs is a number, not another program: see even() */
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat, pCold; attribute vec3 aShoe, aShoeN;' : p.kind === 'cloth' ? 'uniform float pCold;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat, pCold, pLady; attribute vec3 aShoe, aShoeN;' : p.kind === 'cloth' ? 'uniform float pCold, pWear;' : p.kind === 'head' ? 'uniform float pLady;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
       vBd = aBd;
       #if defined( P_BODY ) && defined( USE_SKINNING )
         if ( pCold > 0.5 && aBd.w > 1.5 && aBd.w < 2.5 ) transformed += aShoe; /* closed shoes over the toes */
       #endif
-      #if defined( P_SHAWL ) && defined( USE_SKINNING )
-        if ( aBd.z < 0.0 ) transformed += vec3( 0.0, - 0.5, 0.85 ) * ( pCold > 0.5 ? 0.015 : 0.04 ) * ( 1.0 - smoothstep( 0.98, 1.30, aBd.y ) ) * smoothstep( 0.15, 0.40, aBd.y - transformed.y ); /* on the ground or bent low: it lies on the back */
+      #if defined( P_CLOTH ) && defined( USE_SKINNING )
+        if ( pWear == 3.0 && aBd.z < 0.0 ) transformed += vec3( 0.0, - 0.5, 0.85 ) * ( pCold > 0.5 ? 0.015 : 0.04 ) * ( 1.0 - smoothstep( 0.98, 1.30, aBd.y ) ) * smoothstep( 0.15, 0.40, aBd.y - transformed.y ); /* on the ground or bent low: it lies on the back */
       #endif
-      #if defined( P_DRESS ) && defined( USE_SKINNING )
-        if ( pSat > 0.5 && abs( aBd.w ) < 0.2 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
+      #if defined( P_BODY ) && defined( USE_SKINNING )
+        if ( pLady > 0.5 && pSat > 0.5 && abs( aBd.w ) < 0.2 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
           bool heels = pSat > 1.5; float turn = atan( aBd.x, aBd.z + 0.02 ), edge = mix( 1.34, 1.57, clamp( ( aBd.y - 0.27 ) / 0.33, 0.0, 1.0 ) ); if ( abs( turn ) < edge + 0.05 ) turn *= 1.74 / edge; /* the slits at the sides close */
           float hang = 1.0 - smoothstep( heels ? 0.20 : 0.36, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.66, aBd.y ), own = fract( dot( modelMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) ) * 6.283, bend = turn * 9.0 + 1.6 * sin( turn * 2.0 + own ), fold = sin( bend + own ) * ( 0.75 + 0.45 * sin( turn * 3.0 + own * 2.0 ) ) + 0.35 * sin( turn * 19.0 + 1.3 ); /* no two folds are alike, no two women sit alike */
           vec2 dir = vec2( sin( turn ), cos( turn ) ), ring = heels ? vec2( 0.0, 0.08 ) + dir * vec2( 0.31, 0.37 ) : vec2( 0.0, 0.14 ) + dir * vec2( 0.52, 0.37 ); /* the hem lies around the feet in the order in which it hangs on somebody who stands */
@@ -110,10 +115,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #if defined( P_SWAY ) && defined( USE_SKINNING )
         { float hem = P_SWAY < 0.5 ? ( 1.0 - smoothstep( 0.5, 0.95, aBd.y ) ) * step( 0.42, aBd.y ) * step( aBd.w, 0.5 ) * step( abs( aBd.x ), 0.3 ) : 0.0; vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float t = gTime * 2.3 + at.x * 1.7 + at.z * 2.1; vec2 w = vec2( sin( t + aBd.y * 9.0 + aBd.x * 6.0 ), cos( t * 0.83 + aBd.y * 7.0 + aBd.z * 5.0 ) ) * ( 0.003 + 0.0035 * min( 2.5, length( gWind ) ) ); transformed.xz += w * hem; }
       #endif`);
-    if (p.kind === 'head') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_SCARF\n/* the hem of the scarf lies on the sleeves, it does not sink into them */\n{ vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.08 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif');
-    if (p.kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_TAIL\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n#endif\n#ifdef P_HEM\n/* the sewn hem goes with its scarf */\n{ vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif\n#ifdef P_SHAWL\n{ vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n#endif\n#ifdef P_COAT\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\n{ vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif');
-    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#if defined( P_DRESS ) && defined( USE_SHADOWMAP )\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\nfloat pLift = pSat > 0.5 && aBd.w < 0.5 ? 0.42 * (1.0 - smoothstep(0.62, 0.80, aBd.y)) : 0.0; worldPosition.y += pLift;\n#endif\n#include <shadowmap_vertex>\n#if defined( P_DRESS ) && defined( USE_SHADOWMAP )\nworldPosition.y -= pLift;\n#endif');
-    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (pCold > 0.5 && dot(aShoeN, aShoeN) > 0.5) objectNormal = aShoeN;').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* in the cold a jacket lies over the shirt: what is under it stays behind the wool, also when the back bends */\nif (pCold > 0.5 && (aBd.w < 0.5 || aBd.w > 2.5 && aBd.w < 3.5) && aBd.y > 0.75) { float mid = 1.0 - smoothstep(0.13, 0.20, abs(aBd.x)); vec4 bj = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.05 * (1.0 - mid * (1.0 - smoothstep(0.82, 0.90, aBd.y) * (1.0 - smoothstep(1.30, 1.36, aBd.y)))) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bj.z / bj.w * gl_Position.w; }\n#endif\n#ifdef P_DRESS\n#define PSATD min(0.34, 1.6 * max(0.0, transformed.y)) /* never behind the ground */\n#else\n#define PSATD 0.16\n#endif\n#ifdef P_DRESS\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + P_DRESS / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n#endif\n#ifdef P_DRESS\n#define PSATK (aBd.w > 1.5 || (aBd.w > 0.5 && aBd.y < 0.4)) /* shoes and ankles too */\n#else\n#define PSATK (aBd.w > 2.5)\n#endif\nif (pSat > 0.5 && PSATK && aBd.w < 3.5) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + PSATD / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
+    if (p.kind === 'head') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the hem of the scarf lies on the sleeves, it does not sink into them */\nif (pLady > 0.5) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.08 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif');
+    if (p.kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif');
+    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\nfloat pLift = pLady > 0.5 && pSat > 0.5 && aBd.w < 0.5 ? 0.42 * (1.0 - smoothstep(0.62, 0.80, aBd.y)) : 0.0; worldPosition.y += pLift;\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition.y -= pLift;\n#endif');
+    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (pCold > 0.5 && dot(aShoeN, aShoeN) > 0.5) objectNormal = aShoeN;').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* in the cold a jacket lies over the shirt: what is under it stays behind the wool, also when the back bends */\nif (pCold > 0.5 && (aBd.w < 0.5 || aBd.w > 2.5 && aBd.w < 3.5) && aBd.y > 0.75) { float mid = 1.0 - smoothstep(0.13, 0.20, abs(aBd.x)); vec4 bj = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.05 * (1.0 - mid * (1.0 - smoothstep(0.82, 0.90, aBd.y) * (1.0 - smoothstep(1.30, 1.36, aBd.y)))) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bj.z / bj.w * gl_Position.w; }\n#endif\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pLady > 0.5 && pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.11 * smoothstep(0.20, 0.34, aBd.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* on the ground: of a woman shoes and ankles too, but never behind the ground */\nif (pSat > 0.5 && aBd.w < 3.5 && (aBd.w > 2.5 || pLady > 0.5 && (aBd.w > 1.5 || (aBd.w > 0.5 && aBd.y < 0.4)))) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + (pLady > 0.5 ? min(0.34, 1.6 * max(0.0, transformed.y)) : 0.16) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (p.kind === 'body' ? 'uniform float pSat;\n' : '') + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS)
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
@@ -134,7 +139,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           pSkin = k1 * ( 1.0 - mouth );
           diffuseColor.rgb *= 1.0 - 0.45 * mouth;
         #endif
-        #ifdef P_SCARF
+        #ifdef P_HEAD
           if ( pFringe > 0.5 && k1 > 0.5 ) { /* parted hair under the edge of the scarf */
             float line = fp.y - ( 0.047 - 0.42 * abs( fp.x ) + 5.0 * fp.x * fp.x + 0.004 * ( texture2D( pMap, vMapUv * 31.0 ).g - 0.5 ) ), hr = smoothstep( 0.0, 0.005, line ) * step( 0.028, fp.y ); float lock = texture2D( pMap, vec2( ( abs( fp.x ) + 0.35 * fp.y ) * 42.0, fp.y * 3.0 ) ).a, part = 1.0 - smoothstep( 0.0006, 0.0018, abs( fp.x + 0.002 ) );
             diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.020, 0.014, 0.011 ) * ( 0.5 + 1.6 * lock ) + 0.035 * part, hr ); pSkin *= 1.0 - hr; pHairK = max( pHairK, hr );
@@ -148,27 +153,23 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           if ( pCut > 0.0 && cl > 0.5 ) { if ( vBd.y < pCut ) discard; diffuseColor.rgb *= 1.0 - 0.35 * exp( - pow( ( vBd.y - pCut - 0.02 ) / 0.0018, 2.0 ) ); }
           if ( pCut > 0.0 && k3 > 0.5 ) { diffuseColor.rgb *= 0.92 + 0.16 * step( 0.5, fract( ( vMapUv.x + vMapUv.y ) * 420.0 ) ) * ( 1.0 - smoothstep( 1.0, 3.0, vViewPosition.z ) ); diffuseColor.rgb *= 1.0 + 0.22 * exp( - pow( ( vBd.y - pCut * 0.62 ) / 0.13, 2.0 ) ) * smoothstep( 0.0, 0.06, vBd.z ); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep( pCut - 0.045, pCut, vBd.y ); } /* twill, worn thighs, shade under the shirt */
           if ( pPrint > 0.5 && cl > 0.5 ) { vec2 pq = vMapUv * ( pPrint > 3.5 ? 26.0 : pPrint > 2.5 ? 23.0 : pPrint > 1.5 ? 34.0 : 46.0 );
-          #ifdef P_DRESS
-          float pn = pPrint > 3.5 ? 20.0 : pPrint > 2.5 ? 17.0 : pPrint > 1.5 ? 40.0 : 28.0; pq = mix( pq, vec2( atan( vBd.z, vBd.x ) * pn / 6.28318, vBd.y * pn / 1.2 ), step( vBd.y, 1.02 ) * step( abs( vBd.x ), 0.34 ) ); /* round the skirt the print is measured in metres, joined at the side slit: the painted layout is stretched there */
-          #endif
+          if ( pLady > 0.5 ) { float pn = pPrint > 3.5 ? 20.0 : pPrint > 2.5 ? 17.0 : pPrint > 1.5 ? 40.0 : 28.0; pq = mix( pq, vec2( atan( vBd.z, vBd.x ) * pn / 6.28318, vBd.y * pn / 1.2 ), step( vBd.y, 1.02 ) * step( abs( vBd.x ), 0.34 ) ); /* round the skirt the print is measured in metres, joined at the side slit: the painted layout is stretched there */ }
           vec2 m = pMotif( pq, pPrint );
           if ( vViewPosition.z < 9.0 && ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) ) { vec2 sp = pMotif( pq * 2.0 + 0.37, pPrint ); m = mix( vec2( mix( sp.x * 0.5, 0.1, smoothstep( 7.0, 9.0, vViewPosition.z ) ), 1.0 - sp.y ), m, step( 0.3, m.x ) ); } else if ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) m.x = max( m.x, 0.1 ); /* small sprigs between the flowers; from 9 m on only their mean colour */ float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
-          #ifdef P_DRESS
-            if ( pSat > 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, pTrou * 0.6, 0.75 * k3 * step( min( pTrou.r, min( pTrou.g, pTrou.b ) ), 0.98 ) ); /* what shows between the folds has the colour of the skirt, without the black cuffs */
-          #endif
+            if ( pLady > 0.5 && pSat > 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, pTrou * 0.6, 0.75 * k3 * step( min( pTrou.r, min( pTrou.g, pTrou.b ) ), 0.98 ) ); /* what shows between the folds has the colour of the skirt, without the black cuffs */
           float up = ( pHem < 0.0 ? max( cl, k3 ) : cl ) * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ); if ( pHem < 0.0 ) g = 0.65 + 0.5 * g; float rib = vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
           diffuseColor.rgb *= 1.0 - 0.45 * cl * smoothstep( pHem - 0.035, pHem - 0.002, vBd.y ) * ( 1.0 - smoothstep( pHem - 0.002, pHem + 0.002, vBd.y ) ); /* the shirt lies in the shade of the hem */
         }
         #endif
-        #ifdef P_SCARF
-        {
+        #ifdef P_HEAD
+        if ( pLady > 0.5 ) {
           float cl = ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 ) * ( 1.0 - pEyeK );
           if ( pPrint > 0.5 && cl > 0.5 ) { vec2 m = pMotif( vMapUv * 1.7 * ( pPrint > 3.5 ? 26.0 : pPrint > 2.5 ? 23.0 : pPrint > 1.5 ? 34.0 : 46.0 ), pPrint ); float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
           { float near = 1.0 - smoothstep( 3.0, 9.0, vViewPosition.z ), c1 = texture2D( pMap, vMapUv * vec2( 21.0, 6.0 ) ).b, c2 = texture2D( pMap, vMapUv * vec2( 9.0, 33.0 ) ).g; diffuseColor.rgb *= 1.0 + cl * near * ( 0.34 * ( c1 - 0.5 ) + 0.22 * ( c2 - 0.5 ) ); } /* thin crinkled cotton */
         }
         #endif
-        #ifdef P_HEM
-          diffuseColor.rgb *= vec3( 1.20, 1.17, 1.13 ); /* the same cloth as the scarf, painted greyer */
+        #ifdef P_CLOTH
+          if ( pWear == 2.0 ) diffuseColor.rgb *= vec3( 1.20, 1.17, 1.13 ); /* the same cloth as the scarf, painted greyer */
         #endif
         #ifndef P_FAR
         #ifdef P_HEAD
@@ -195,8 +196,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         {
           float c = 1.0 - pSkin, f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, hem = ( 1.0 - smoothstep( 0.05, 0.62, vBd.y ) ), kn = exp( -pow( ( vBd.y - 0.50 ) / 0.09, 2.0 ) ) * 0.5;
           float dust = clamp( ( hem + kn * k3 + 0.12 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * c * ( 1.0 - 0.75 * pCold * k2 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.75 );
-          #ifdef P_COAT
-          { vec2 s = pSew( vBd.xyz ); diffuseColor.rgb *= ( 0.68 + 0.32 * s.x ) * ( 0.85 + 0.3 * f ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.025, 0.02 ), s.y ); }
+          #ifdef P_CLOTH
+          if ( pWear == 4.0 ) { vec2 s = pSew( vBd.xyz ); diffuseColor.rgb *= ( 0.68 + 0.32 * s.x ) * ( 0.85 + 0.3 * f ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.025, 0.02 ), s.y ); }
           #endif
           diffuseColor.rgb *= mix( 1.0, 0.86 + 0.24 * texture2D( pMap, vMapUv * 40.0 ).r, c * ( 1.0 - k2 ) );
         }
@@ -213,8 +214,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #ifdef P_HAIR
         normal = nonPerturbedNormal = normalize( vNormal ); /* cards are lit like the round head, front and back alike */
       #endif
-      #ifdef P_DRESS
-        if ( pSat > 0.5 && vBd.w < 0.5 && vBd.y < 0.80 ) { normal = normalize( vNormal ); vec3 see = normalize( vViewPosition ); normal = normalize( ( dot( normal, see ) < 0.0 ? - normal : normal ) + see * 0.5 ); nonPerturbedNormal = normal;
+      #ifdef P_BODY
+        if ( pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 && vBd.y < 0.80 ) { normal = normalize( vNormal ); vec3 see = normalize( vViewPosition ); normal = normalize( ( dot( normal, see ) < 0.0 ? - normal : normal ) + see * 0.5 ); nonPerturbedNormal = normal;
           #if defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )
             tbn[ 2 ] = normal;
           #endif
@@ -224,8 +225,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #if !defined( P_FAR ) && !defined( P_HAIR )
       {
         vec2 q = vMapUv, qx = dFdx( q ), qy = dFdy( q ); vec2 b = vec2( 0.0 ); float near = ( 1.0 - smoothstep( 1.5, 7.0, vViewPosition.z ) );
-        #ifdef P_SCARF
-          if ( vBd.w < 0.5 ) { /* the painted folds do not meet at the seams of the texture and broke the cloth into plates: soft folds of our own */
+        #ifdef P_HEAD
+          if ( pLady > 0.5 && vBd.w < 0.5 ) { /* the painted folds do not meet at the seams of the texture and broke the cloth into plates: soft folds of our own */
             normal = nonPerturbedNormal; vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k = vec2( 0.55, 0.30 ); float r = textureLod( pMap, vec2( B.x + 0.5 * B.z + 0.35 * B.y, B.y - 0.45 * B.x ) * k, 2.0 ).b;
             b += ( vec2( textureLod( pMap, vec2( B.x + Bx.x + 0.5 * ( B.z + Bx.z ) + 0.35 * ( B.y + Bx.y ), B.y + Bx.y - 0.45 * ( B.x + Bx.x ) ) * k, 2.0 ).b, textureLod( pMap, vec2( B.x + By.x + 0.5 * ( B.z + By.z ) + 0.35 * ( B.y + By.y ), B.y + By.y - 0.45 * ( B.x + By.x ) ) * k, 2.0 ).b ) - r ) * 0.02;
           }
@@ -242,8 +243,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
             vec2 w0 = vec2( B.x * 1.3 + B.z * 0.7, B.y * 2.1 - B.x * 0.8 ), wx = vec2( ( B.x + Bx.x ) * 1.3 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 2.1 - ( B.x + Bx.x ) * 0.8 ), wy = vec2( ( B.x + By.x ) * 1.3 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 2.1 - ( B.x + By.x ) * 0.8 ); float r = textureLod( pMap, w0, 3.0 ).b; b += ( vec2( textureLod( pMap, wx, 3.0 ).b, textureLod( pMap, wy, 3.0 ).b ) - r ) * 0.010 * c * ( 1.0 - k2 ); }
           #endif
         #endif
-        #ifdef P_COAT
-          { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = textureLod( pMap, vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3.0 ).b; b += ( vec2( textureLod( pMap, vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3.0 ).b, textureLod( pMap, vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3.0 ).b ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
+        #ifdef P_CLOTH
+          if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = textureLod( pMap, vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3.0 ).b; b += ( vec2( textureLod( pMap, vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3.0 ).b, textureLod( pMap, vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3.0 ).b ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
         normal = pBump( normal, - vViewPosition, b );
@@ -344,7 +345,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
   const mid = W(le).add(W(re)).multiplyScalar(0.5), size = W(le).distanceTo(W(re)) / 0.062; const inv = new THREE.Quaternion(); world.get(bones[head].name)!.decompose(new THREE.Vector3(), inv, new THREE.Vector3()); inv.invert(); let lid = 0; const tops = [at('LEyeBlinkTop'), at('REyeBlinkTop')];
   for (const [L, far] of [[full, false], [low, true]] as [MeshDef[], boolean][]) { let hat: Float32Array | null = null, band = 0.006; const heads: [THREE.BufferGeometry, Float32Array, THREE.Matrix4][] = []; for (const m of L) {
     const g = m.geo, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = p.count, name = ([m.mat].flat()[0] as THREE.Material).name; if (!si || !world.get(bones[m.joints[0]].name)) continue;
-    const kind = /_head/.test(name) ? 'head' : /_body/.test(name) ? 'body' : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name) ? 'hair' : 'cloth'; const M = new THREE.Matrix4().multiplyMatrices(world.get(bones[m.joints[0]].name)!, m.inv[0]), v = new THREE.Vector3(), out = new Float32Array(n * 4);
+    const kind = /_head/.test(name) ? 'head' : /_body/.test(name) ? 'body' : /_(hat|cap)/.test(name) ? 'cloth' : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name) ? 'hair' : 'cloth'; const M = new THREE.Matrix4().multiplyMatrices(world.get(bones[m.joints[0]].name)!, m.inv[0]), v = new THREE.Vector3(), out = new Float32Array(n * 4);
     // charts of the texture: vertices joined by triangles
     const up = Int32Array.from({ length: n }, (_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, ix = g.index; if (ix) for (let i = 0; i < ix.count; i += 3) { const a = root(ix.getX(i)); up[root(ix.getX(i + 1))] = a; up[root(ix.getX(i + 2))] = root(a); }
     const cls = m.joints.map((j) => { const b = bones[j].name; return /_[LR]Eye$/.test(b) ? 1 : /MJaw|MNose|Tongue|Cheek/.test(b) ? 2 : /Hand|Finger/.test(b) ? 3 : /Foot|Toe/.test(b) ? 4 : /Thigh|Calf/.test(b) ? 5 : 0; }); const sum = new Float32Array(n * 6), tot = new Float32Array(n), tongue = m.joints.findIndex((j) => /Tongue/.test(bones[j].name)); void tongue;
@@ -355,7 +356,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       out[i * 4] = v.x; out[i * 4 + 1] = v.y; out[i * 4 + 2] = v.z; out[i * 4 + 3] = k;
     }
     if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out); if (kind === 'body' && !far) shoes(g, out, M); if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name)) scraps(g, out); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
-    g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, back: !!g.attributes.aBack, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
+    g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
   } if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band); }
   const all: number[] = []; bones.forEach((b, i) => { if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose/.test(b.name)) all.push(i); });
   return { head, inv, size, lid: 1 / Math.max(0.3, lid), eyes: [le, re], top: tops, low: [at('LEyeBlinkBottom'), at('REyeBlinkBottom')], jaw: at('MJaw'), lip: at('MUpperLip'), corner: [at('LMouthCorner'), at('RMouthCorner')], cheek: [at('LCheek'), at('RCheek')], brow: ['LInnerEyebrow', 'RInnerEyebrow', 'MMiddleEyebrow', 'LOuterEyebrow', 'ROuterEyebrow'].map(at), nose: at('MNose'), all, mid };
@@ -451,7 +452,7 @@ function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
     const g = m.geo.attributes, p = g.position, si = g.skinIndex, sw = g.skinWeight, o = P.length / 3; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); P.push(v.x, v.y, v.z); for (let c = 0; c < 4; c++) { J.push(at.get(m.joints[si.getComponent(i, c)]) ?? 0); W.push(sw.getComponent(i, c)); } }
     const x = (m.mid ?? m.geo).index, n = x ? x.count : p.count; for (let i = 0; i < n; i++) I.push(o + (x ? x.getX(i) : i));
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return even(g);
 }
 /** A small readable copy of a picture, linear colours. */
 const pix = new Map<string, Uint8ClampedArray | null>(), PX = 128;
@@ -468,7 +469,7 @@ function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour: number
     M.copy(low[0].inv[at.get(d.joints[0])!]).invert().multiply(d.inv[0]); N.getNormalMatrix(M); const o = P.length / 3, n = g.position.count;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(g.position, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(g.normal, i).applyMatrix3(N).normalize(); Q.push(v.x, v.y, v.z); for (let k = 0; k < 4; k++) { J.push(at.get(d.joints[g.skinIndex.getComponent(i, k)]) ?? 0); W.push(g.skinWeight.getComponent(i, k)); }
-      const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat && kind === CLOTH && bd.getY(i) > coat.hem && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat.colour); else if (h !== undefined) c.multiply(t.set(h));
+      const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat && kind === CLOTH && bd.getY(i) > coat.hem && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat.colour); else if (h !== undefined) c.multiply(t.set(h)); if (kind === SKIN) { /* as close by, see dress() */ const g = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; c.lerp(t.setRGB(g * 1.06, g * 0.99, g * 0.93), 0.24); c.r *= 0.92; c.g *= 0.87; c.b *= 0.82; }
       if (kind !== SKIN && kind !== EYE) c.lerp(t.setRGB(0.34, 0.26, 0.18), 0.5 * (dye.dust ?? 0.35) * (1 - Math.min(1, Math.max(0, bd.getY(i) / 0.62)))); C.push(c.r, c.g, c.b);
     }
     const x = d.geo.index, cut = dye.short && /_body/.test(m.name) ? (eye > 0.5 ? eye : 1.64) * 0.525 : -1, below = (i: number) => bd.getW(i) === CLOTH && bd.getY(i) < cut, edge = new Map<string, number>();
@@ -496,7 +497,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     let p: THREE.Object3D | null = m.parent; while (p && !by.has(p.name)) p = p.parent; if (!p) return; const n = m.geometry.attributes.position.count, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
     const geo = m.geometry.clone(); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); r.push({ geo, mat: m.material, joints: [by.get(p.name)!], inv: [p.matrixWorld.clone().invert().multiply(m.matrixWorld)] });
   }); return r; };
-  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world); if (skinned) { meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ } const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
+  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world); if (skinned) { meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ for (const m of [...meshes, ...far]) for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name)); } const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
 
 function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Library {
@@ -561,6 +562,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
   })())); return p;
 }
 
+const LEAPS = new Set(['jump_start', 'fall']);
 interface Over { c: Clip; t: number; w: number; out: boolean; fin: number; fout: number; loop: boolean; rate: number; upper: boolean; hold: boolean; end: number; done: (() => void) | null }
 export interface PlayOpts { loop?: boolean; speed?: number; upper?: boolean; fade?: number; fadeOut?: number; from?: number; to?: number; hold?: boolean }
 const K = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_UpperArm', 'L_Forearm', 'L_Hand', 'R_UpperArm', 'R_Forearm', 'R_Hand', 'L_Thigh', 'L_Calf', 'L_Foot', 'L_Toe0', 'R_Thigh', 'R_Calf', 'R_Foot', 'R_Toe0'] as const;
@@ -628,6 +630,8 @@ export class Rig {
     const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool) id += ':' + this.wool.colour; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
     const d = this.def.low[0].skin!; this.crowd = throng()?.join(id, g, this.root, (out, at) => this.matrices(d, out, at)) ?? null; if (!this.crowd) return; const l = this.lod; this.lod = -1; this.setLod(l);
   }
+  /** Drawn on his own again when far away: for clothes that nobody else wears. */
+  apart() { if (!this.crowd) return; this.crowd.leave(); this.crowd = null; const l = this.lod; this.lod = -1; this.setLod(l); }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
   setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && (m.geometry === (on ? d.mid : d.geo) || (this.lap && i === this.lapBody))) m.geometry = on ? d.geo : d.mid; }); for (const w of this.worn) w.m.geometry = on ? w.geo : w.mid ?? w.geo; this.bareLap(); }
@@ -720,7 +724,7 @@ export class Rig {
     const walk = this.scared > 0.5 ? L.get('scared_run') : L.get(this.walk), run = this.scared > 0.5 ? walk : L.get('run'), spr = this.scared > 0.5 ? walk : L.get('sprint'), cr = L.get('crouch_walk');
     const st = (c: Clip) => (c.speed * c.dur) / c.cycles; const mv = smooth(v / (walk.speed * 0.5)); let lo = walk, hi = walk, h = 0;
     const top = walk.speed * this.pace, brisk = L.get('walk'); if (top < 1.3 && v > top && brisk !== walk && this.scared <= 0.5) { /* a slow walker in a hurry walks briskly before he runs */ lo = walk; hi = brisk; h = smooth((v - top) / 0.4); if (v > brisk.speed * 1.25) { lo = brisk; hi = run; h = smooth((v - brisk.speed * 1.25) / (run.speed - brisk.speed * 1.25)); } } else if (v > top && run !== walk) { if (v < run.speed) { hi = run; h = smooth((v - top) / (run.speed - top)); } else { lo = run; hi = spr; h = Math.min(1, (v - run.speed) / Math.max(0.1, spr.speed - run.speed)); } }
-    const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase; this.phase += (v * dt / len) * (this.back ? -1 : 1);
+    const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase, leap = this.over.some((x) => !x.out && LEAPS.has(x.c.name)), p1 = v * dt / len; this.phase += this.back ? (leap ? -0.35 : -1) * p1 : leap ? Math.min(p1 * 1.2, (Math.ceil(this.phase * 2 - 0.1) / 2 - this.phase) * dt * 8) : p1; /* in the air he takes one long step: the legs open and stay open until he lands on the front foot */
     if (this.onStep && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
     if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } }
@@ -732,6 +736,7 @@ export class Rig {
       const x = this.over[i]; if (x.upper !== (pass === 1)) continue; x.t += dt * x.rate; if (!x.loop && x.t >= x.end - (x.hold ? 0 : x.fout) && !x.out) { if (x.t >= x.end) x.t = x.end; if (!x.hold) { x.out = true; } if (x.done && (x.t >= x.end || !x.hold)) { const d = x.done; x.done = null; d(); } }
       if (x.hold && x.t > x.end) x.t = x.end; x.w = x.out ? x.w - dt / Math.max(0.01, x.fout) : Math.min(1, x.w + dt / Math.max(0.01, x.fin)); if (x.w <= 0 && x.out) { this.over.splice(i--, 1); continue; }
       this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
+      if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
     this.fk(); if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
