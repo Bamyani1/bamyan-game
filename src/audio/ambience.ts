@@ -101,7 +101,7 @@ export class Ambience {
     this.set('wind', (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e); this.set('wind_high', 0.95 * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e); this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force); this.set('wheat', 1.5 * wheat * step(0.4, 0.8, g.sky.look.crop) * (0.35 + 1.1 * force) * (1 - clamp(rain * 2)), e, 0.95 + 0.1 * force);
-    this.set('crickets', 1.05 * night * (1 - step(0.08, 0.3, cold)) * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); this.set('bazaar', (1.1 * market * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward) * out, e); this.set('birds', 0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
+    this.set('crickets', 1.05 * night * (1 - step(0.08, 0.3, cold)) * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); const din = hours(H, 7.3, 18.8) * (1 - 0.5 * clamp(rain + dust)), amid = 1 - step(8, 60, bz); this.set('bazaar', (1.1 * market * amid * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward) * out, e); this.murmur(e, clamp(x, -46, 1274), zr, bz, din * (1 - amid) * out); this.set('birds', 0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
     this.set('kids_far', 0.3 * lanes * hours(H, 13.3, 18.6) * calm * out, e);
     const sheltered = ind > 0.35; this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e); this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e); this.set('rain_leaves', 1.2 * rain * tree * (1 - ind), e); this.set('dust_hiss', 0.8 * dust * (1 - 0.8 * ind), e);
     // River: one place at the nearest point of the water, a slow and a fast voice mixed by how the water runs there.
@@ -119,6 +119,13 @@ export class Ambience {
     for (let i = this.movers.length - 1; i >= 0; i--) { const v = this.movers[i]; v.t -= e; v.pos.x += v.vx * e; v.pos.z += v.vz * e; v.h.set({ vol: v.vol * clamp(v.t / 3), pos: v.pos }); if (Math.hypot(v.pos.x - x, v.pos.z - z) > 600) v.t = 0; if (v.t <= 0) { v.h.stop(1); this.movers.splice(i, 1); } }
     this.events(e, H, { day, night, field, tree, urban, market, lanes, high, nearCliff, cd, ci, bd, airport, air, calm, out, rain, blow, cold });
     const n = this.info; n.high = high; n.tree = tree; n.poplar = pop; n.field = field; n.wheat = wheat; n.urban = urban; n.market = market; n.lanes = lanes; n.river = bd; n.fast = bi >= 0 ? R[bi + 4] : 0; n.cliff = cd; n.airport = airport; n.hospital = ward; n.ditch = q.on ? 1 : 0; n.indoor = ind; n.cave = this.cave; n.niche = this.niche; n.rain = rain; n.wind = blow; n.dust = dust; for (const b of BEDS) n[b] = this.lev[b];
+  }
+  /** From outside, the bazaar is heard from where it lies. */
+  private bm: LoopHandle | null = null; private bp = new THREE.Vector3(); private bq = { vol: 0, pos: this.bp };
+  private murmur(e: number, x: number, z: number, d: number, v: number) {
+    if (d > 330 || v < 0.02) { this.bm?.stop(1.5); this.bm = null; return; } const y = this.g.world.heightAt(x, z) + 2;
+    if (!this.bm) { if (this.m.live > CAP - 6) return; this.bp.set(x, y, z); this.bq.vol = 0; this.bm = this.m.loop('bazaar', { pos: this.bp, vol: 0, ref: 30 }); }
+    const k = Math.min(1, e * 2); this.bp.x += (x - this.bp.x) * k; this.bp.y += (y - this.bp.y) * k; this.bp.z += (z - this.bp.z) * k; this.bq.vol += (0.9 * v * (1 - step(220, 320, d)) - this.bq.vol) * k; this.bm.set(this.bq);
   }
   private want(...names: string[]) { for (const n of names) if (!this.m.clip(n)) this.m.want(n); }
   /** Single sounds by place and hour. */
