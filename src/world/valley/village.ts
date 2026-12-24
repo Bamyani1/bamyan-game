@@ -5,6 +5,7 @@ import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
+import { through } from './through';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
 const CS = 64, ROW = WRAP * CELLS, /** colliders for one frame */ SOLIDS = 160;
@@ -36,7 +37,7 @@ export class Village {
     for (const [key, L] of this.floors) { const r = L.filter((f) => f.t !== t); if (r.length) this.floors.set(key, r); else this.floors.delete(key); } for (const o of [t.wires, t.lights]) if (o) { this.root.remove(o); o.geometry.dispose(); } this.g.physics.unstream(t); this.g.world.flues.delete(-2 - q); this.refresh();
   }
   /** The far houses of the tile are in the scene: the light layer may go. True as well for a tile without houses. */
-  shown(i: number, k: number) { const t = this.tiles.get(tileKey(i, k)); return !!t?.L && t.slots[2].every((s) => s.state === 2); }
+  shown(i: number, k: number) { const t = this.tiles.get(tileKey(i, k)); return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || through(this.g, s.mesh))); }
   /** Its colliders are all known to the physics. */
   solid(i: number, k: number) { const t = this.tiles.get(tileKey(i, k)); return !!t?.L && t.solid >= t.L.boxes.length / 7 + t.L.hulls.length + t.L.ramps.length; }
   /** Doors, lamps and what else the plan of a tile holds: for people, lights and props to come. */
@@ -87,8 +88,8 @@ export class Village {
     for (const t of this.tiles.values()) {
       const x0 = edgeOf(t.i), z0 = edgeOf(t.k), far = Math.hypot(Math.max(0, x0 - x, x - x0 - TILE), Math.max(0, z0 - z, z - z0 - TILE)); if (!t.L) { if (far < MID) lack++; continue; } for (const s of t.slots[2]) if (s.state !== 2) { lack++; if (!s.state) { s.p = 0; W.push(s); } }
       if (far > DROP1) { if (t.live) { t.live = false; for (let l = 0; l < 2; l++) for (const s of t.slots[l]) if (s.state === 2) { this.drop(s); ch = true; } else if (s.state) t.live = true; } continue; }
-      for (const s of t.slots[0]) { if (!s.state) { const d = this.dist(s, x, z); if (d > 400) continue; if (Math.hypot(fast ? this.ahead(s, x, z, 5) : d, hy) < NEAR) { s.p = d * 0.1; /* before any far cell */ W.push(s); if (d < NEAR) lack++; } } else if (s.state === 2) { const d = Math.hypot(this.dist(s, x, z), hy); if (d > DROP0 && !(fast && Math.hypot(this.ahead(s, x, z, 5), hy) < NEAR + 16)) { this.drop(s); ch = true; } else { const v = this.due(s, x, z); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
-      for (const s of t.slots[1]) { const d = this.dist(s, x, z); if (!s.state) { if (d < MID) { s.p = d * 0.4 + 15; W.push(s); lack++; } } else if (s.state === 2) { if (d > DROP1) { this.drop(s); ch = true; } else { const v = this.due(s, x, z); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
+      for (const s of t.slots[0]) { if (!s.state) { const d = this.dist(s, x, z); if (d > 400) continue; if (Math.hypot(fast ? this.ahead(s, x, z, 5) : d, hy) < NEAR) { s.p = d * 0.1; /* before any far cell */ W.push(s); if (d < NEAR) lack++; } } else if (s.state === 2) { const d = Math.hypot(this.dist(s, x, z), hy); if (d > DROP0 && !(fast && Math.hypot(this.ahead(s, x, z, 5), hy) < NEAR + 16)) { this.drop(s); ch = true; } else { const v = this.due(s, x, z) && (!s.mesh || s.mesh.visible || through(this.g, s.mesh)); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
+      for (const s of t.slots[1]) { const d = this.dist(s, x, z); if (!s.state) { if (d < MID) { s.p = d * 0.4 + 15; W.push(s); lack++; } } else if (s.state === 2) { if (d > DROP1) { this.drop(s); ch = true; } else { const v = this.due(s, x, z) && (!s.mesh || s.mesh.visible || through(this.g, s.mesh)); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
     }
     this.lack = lack; if (ch) this.refresh(); if (W.length > 1) W.sort(first); for (const s of W) { if (this.busy >= 3) break; this.request(s); } W.length = 0;
   }
@@ -96,7 +97,7 @@ export class Village {
   private show(s: Slot, d: CellOut) {
     if (d.gone) { s.state = 0; return; } const c = d.g; s.state = 2; s.parked = d.parked; if (c) {
       const q = toGeometry(c, s.lod > 0), m = new THREE.Mesh(q, this.mats[s.lod]), V = this.g.engine.view, cam = this.g.camera.position, M = this.mask, over = s.lod ? 2.5 - s.lod : 9; m.name = `village${s.lod}`; m.castShadow = s.lod < 2; m.receiveShadow = true; m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k)); m.matrixAutoUpdate = false; m.updateMatrix();
-      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
+      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z) && through(this.g, m); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
     if (s.lod < 2) this.refresh();
   }
   private drop(s: Slot) { if (s.mesh) { this.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; } s.parked = []; s.state = 0; }

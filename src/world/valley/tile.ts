@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/types'; import type { Parts } from '../../core/parts'; import { G, groups, RAPIER } from '../../core/physics';
 import type { GroundMaps, Terrain } from '../terrain'; import { surfaces } from '../ground';
-import { edgeOf, middleOf, N, PAD, sample, STEP, TILE } from './format'; import { WOOD, type TileMsg } from './ground.worker';
+import { through } from './through'; import { edgeOf, middleOf, N, PAD, sample, STEP, TILE } from './format'; import { WOOD, type TileMsg } from './ground.worker';
 /** Pieces of 256 m close by, of 512 m further out, as in terrain.ts. */
 const CH = 256, SEG = [128, 64, 32, 16], REACH = [180, 520, 1200], FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
 type Piece = THREE.BufferGeometry;
@@ -75,7 +75,7 @@ export class Tile {
     for (let b = 0; b < 4; b++) {
       const B = this.blocks[b], q = [0, 1, 4, 5].map((o) => this.chunks[(b >> 1) * 8 + (b & 1) * 2 + o]), l = Math.min(q[0].want, q[1].want, q[2].want, q[3].want);
       if (l >= 2) { if (B.lod !== l && n < room) { this.build(B, l, 2); n++; } B.m!.visible = true; for (const c of q) if (c.m) { giveBack(c.m.geometry); this.group.remove(c.m); c.m = null; c.lod = -1; } }
-      else { for (const c of q) if (c.lod !== c.want && n < room) { this.build(c, c.want, 1); n++; } const all = q.every((c) => c.m); B.m!.visible = !all; for (const c of q) if (c.m) c.m.visible = all; }
+      else { for (const c of q) if (c.lod !== c.want && n < room) { this.build(c, c.want, 1); n++; } const all = q.every((c) => c.m && (c.m.visible || through(this.g, c.m))); B.m!.visible = !all; for (const c of q) if (c.m) c.m.visible = all; }
     }
     return n;
   }
@@ -92,6 +92,8 @@ export class Tile {
     const a = (q & 3) * CH, b = (q >> 2) * CH, n = 129, m = new Float32Array(n * n), h = this.d.h; for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) m[i * n + k] = h[(k + (b + PAD) / STEP) * N + i + (a + PAD) / STEP];
     this.cols[q] = this.g.physics.world.createCollider(RAPIER.ColliderDesc.heightfield(n - 1, n - 1, m, { x: CH, y: 1, z: CH }).setTranslation(this.x0 + a + CH / 2, 0, this.z0 + b + CH / 2).setFriction(1).setCollisionGroups(groups(G.TERRAIN, 0xffff)));
   }
+  /** Everything of the ground may be drawn now. */
+  through() { return this.blocks.every((b) => !b.m || through(this.g, b.m)) && this.strips.every((s) => through(this.g, s.m)); }
   show(on: boolean) { this.shown = this.group.visible = on; }
   drop() {
     for (const c of this.cols) if (c) this.g.physics.world.removeCollider(c, false); this.cols.fill(null); for (const c of [...this.chunks, ...this.blocks]) if (c.m) { giveBack(c.m.geometry); c.m = null; } for (const { m } of this.strips) m.geometry.dispose(); this.strips = []; this.g.scene.remove(this.group);

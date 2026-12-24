@@ -40,7 +40,7 @@ export function create(g: Game): System {
   /** One small step for the nearest tile that is not finished. */
   const work = () => {
     if (inbox.length) { take(inbox.shift()!); return; } if (!next) { let bd = 1e9; for (const s of list) if (s.tile && !s.tile.shown) { const d = away(s, cam.x, cam.z); if (d < bd) { bd = d; next = s; } } }
-    const s = next; if (s?.tile?.prepare()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
+    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
   };
   /** Ground from the light layer for a tile that is late (slow network): rough, but nobody falls through the world. */
   const rough = new Map<number, RAPIER.Collider>(), late = (s: Spot, x: number, z: number) => {
