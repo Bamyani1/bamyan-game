@@ -3,7 +3,7 @@ import type { Rig } from '../../../actors/rig';
 import type { Spot } from '../../kit';
 import type { Info } from '../act';
 import { Hands, V, clamp, ease, palmAt } from '../hands';
-import { mesh, std } from '../things';
+import { Puffs, mesh, std } from '../things';
 import { Meet } from './meet';
 /** What the boy claims to have done, stones for one visit, and the green part of the swing. */
 const BOY = 6, STONES = 3, LO = 0.7, HI = 0.86;
@@ -11,7 +11,7 @@ interface Hop { x: number; z: number; t: number; far: number; high: number }
 /** A boy at Band-e Panir lets flat stones jump over the water. He remembers every number. */
 export class Skip extends Meet {
   info: Info = { id: 'skip', title: 'Flat stones', dari: '', icon: 'water', note: 'A boy at Band-e Panir lets stones jump over the water.', hours: [7, 19] };
-  r = 2.6; room: [number, number] = [2.2, 0]; mode: 'flat' | 'hard' | 'throw' | 'fly' = 'flat'; left = 0; best = 0; jumps = 0; private t = 0; private flat = 0; private hard = 0; private stone: THREE.Mesh | null = null; private rings: { m: THREE.Mesh; t: number }[] = []; private hops: Hop[] = []; private k = 0; private p = V(0, 0, 0); private level = 0; private place: Spot | null = null;
+  r = 2.6; room: [number, number] = [2.2, 0]; mode: 'flat' | 'hard' | 'throw' | 'fly' = 'flat'; left = 0; best = 0; jumps = 0; private t = 0; private flat = 0; private hard = 0; private stone: THREE.Mesh | null = null; private spray: Puffs | null = null; private rings: { m: THREE.Mesh; t: number }[] = []; private hops: Hop[] = []; private k = 0; private p = V(0, 0, 0); private level = 0; private place: Spot | null = null;
   /** A level bank with open water in front. */
   find(): Spot {
     const w = this.g.world, x = 1960, z = 17630, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; const deep = w.lakeDepth; if (!w.known(x, z) || !deep) return here; let best: Spot | null = null, bs = 1e9;
@@ -21,8 +21,9 @@ export class Skip extends Meet {
   can() { return super.can() && !this.g.world.swans?.frozen; }
   label() { return this.mem.n ? 'Skip stones again' : 'Skip a stone'; }
   build() {
-    const b = this.person('boy', 'The boy with the stones', 1.5, 0.1, 0, undefined, 104); b.brain = () => { b.ts = 0; }; const g = new THREE.SphereGeometry(0.045, 14, 8).scale(1, 0.24, 0.82); this.stone = mesh(g, std(0x8b8378, 0.8)); this.stone.visible = false; this.g.scene.add(this.stone); this.g.engine.adopt(this.stone);
-    for (let i = 0; i < 14; i++) { const m = mesh(new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe6f6fa, transparent: true, opacity: 0, depthWrite: false })); m.castShadow = m.receiveShadow = false; this.g.scene.add(m); this.g.engine.adopt(m); this.rings.push({ m, t: 9 }); }
+    const b = this.person('boy', 'The boy with the stones', -2.3, 0.8, 0.35, undefined, 104); b.brain = () => { b.ts = 0; }; const g = new THREE.SphereGeometry(0.045, 14, 8).scale(1, 0.24, 0.82); this.stone = mesh(g, std(0x8b8378, 0.8)); this.stone.visible = false; this.g.scene.add(this.stone); this.g.engine.adopt(this.stone);
+    this.spray = new Puffs(6, 0xffffff, 0.5, 0.55, 0.4, 0.95); this.spray.o.renderOrder = 7; this.g.scene.add(this.spray.o);
+    for (let i = 0; i < 14; i++) { const m = mesh(new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe6f6fa, transparent: true, opacity: 0, depthWrite: false })); m.castShadow = m.receiveShadow = false; m.renderOrder = 6; this.g.scene.add(m); this.g.engine.adopt(m); this.rings.push({ m, t: 9 }); }
   }
   begin() {
     this.at = { x: 0, z: 0, yaw: 0 }; this.left = STONES; this.best = 0; this.next(); const w = this.g.world, q = this.w(0, 0, 6); this.level = w.heightAt(q.x, q.z) + (w.lakeDepth?.(q.x, q.z) ?? 0); this.look([[-1.9, 1.9, -2.5], [1.9, 1.9, -2.5], [0, 2.2, -3]], [-0.3, 0.7, 7], 50); const m = this.mem;
@@ -48,8 +49,8 @@ export class Skip extends Meet {
     const o = this.stone!, h = this.hops[this.k]; if (!h) { o.position.y -= dt * 0.8; if (o.position.y < this.level - 0.5) o.visible = false; return; } this.u += dt / h.t; const b = this.w(h.x, 0, h.z, _v).setY(this.level + 0.02), k = Math.min(1, this.u); o.position.lerpVectors(this.p, b, k); o.position.y += Math.sin(k * Math.PI) * h.high; o.rotation.y += dt * 24; if (this.u < 1) return; this.u = 0; this.p.copy(b); this.k++; this.t = 0; const last = this.k >= this.hops.length; if (!last) this.jumps = this.k; this.ring(b, last ? 1.5 : 0.8); this.g.audio.play('step_water', { pos: b, vol: last ? 0.9 : 0.6, rate: 1.5 - this.k * 0.03 }); if (last) this.word();
   }
   private word() { const n = this.jumps; this.best = Math.max(this.best, n); if (this.left > 1) void this.g.ui.say('The boy', n <= 1 ? 'That was a fish. You frightened a fish.' : n <= 3 ? `${n}. My sister has ${n + 1}, and she is four.` : n < BOY ? `${n}! That one wanted to live.` : n === BOY ? `${n}, the same as me. We stop here, yes?` : `${n}? Do it again. I was looking at a bird.`, undefined, 2); }
-  private ring(p: THREE.Vector3, size: number) { const r = this.rings.reduce((a, b) => (b.t > a.t ? b : a)); r.t = 0; r.m.position.copy(p).setY(this.level + 0.03); r.m.userData.size = size; }
-  private ripple(dt: number) { for (const r of this.rings) { r.t += dt; const k = r.t / 1.5; r.m.scale.setScalar(0.1 + k * (r.m.userData.size ?? 1)); (r.m.material as THREE.MeshBasicMaterial).opacity = k < 1 ? 0.75 * (1 - k) : 0; } }
+  private ring(p: THREE.Vector3, size: number) { const r = this.rings.reduce((a, b) => (b.t > a.t ? b : a)); r.t = 0; r.m.position.copy(p).setY(this.level + 0.03); r.m.userData.size = size; /* a small fountain where it touches */ if (this.spray) { this.spray.o.position.copy(p).setY(this.level + 0.05); this.spray.update(1, true, 0.2 * size); } }
+  private ripple(dt: number) { this.spray?.update(dt, false); for (const r of this.rings) { r.t += dt; const k = r.t / 1.5; r.m.scale.setScalar(0.18 + k * 1.7 * (r.m.userData.size ?? 1)); (r.m.material as THREE.MeshBasicMaterial).opacity = k < 1 ? 0.9 * (1 - k) : 0; } }
   idle(dt: number) { this.ripple(dt); }
   private finish() {
     const old = this.mem.best ?? 0, n = this.best, first = !this.mem.n; this.remember(n); this.L.friend('The boy with the stones', 1); if (n > BOY && old <= BOY) { this.L.put('apricot', 1); this.g.ui.toast('Apricots', `${n} jumps. The boy pays his debts.`); void this.g.ui.say('The boy', `${n}. All right. Here, my apricots. Do not tell my sister.`, undefined, 3.4); }
@@ -63,6 +64,6 @@ export class Skip extends Meet {
   }
   posed(r: Rig) { const o = this.stone; if (!o || this.mode === 'fly') return; o.visible = true; palmAt(r, 1, o.position); o.position.y += 0.025; o.rotation.set(this.mode === 'flat' ? (0.78 - this.swing(2.1)) * 0.9 : 0, this.L.hero.yaw, 0); }
   end() { if (this.stone) this.stone.visible = false; }
-  hide() { for (const o of [this.stone, ...this.rings.map((q) => q.m)]) if (o) { o.removeFromParent(); o.geometry.dispose(); } this.stone = null; this.rings = []; super.hide(); }
+  hide() { this.spray?.o.removeFromParent(); this.spray = null; for (const o of [this.stone, ...this.rings.map((q) => q.m)]) if (o) { o.removeFromParent(); o.geometry.dispose(); } this.stone = null; this.rings = []; super.hide(); }
 }
 const _v = new THREE.Vector3();
