@@ -50,6 +50,8 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 
 The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (colours), one dot every 12 m: the shader follows the mirrored ray over them in 15 steps. Whoever dies at the lakes wakes at the minivan stop there.
 
+The mapped minivan stop (174, 18755) lies in a gap between two walled yards. So the parked minivan, its prompt and the place of arrival are at the road beside it, 18 m away; `src/world/amir/stops.ts` holds both stops, and that the vans stand exactly there is a guess. The camera never goes below a lake (`lakeLevel` in `world.ts`), because the surface can only be seen from above.
+
 In winter the lakes freeze as soon as the weather gives the cold (`g.sky.look.cold`). Snow lies on the ice, the walls, the tents and the boats, no boats are rented out, and the boat man stays at home.
 
 For tests: `__amir.trip.go(true)` drives there, `go(false)` back.

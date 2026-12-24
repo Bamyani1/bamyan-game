@@ -6,7 +6,7 @@ export interface WorldJson {
   half: number; height: { res: number; min: number; max: number }; far: { res: number; half: number; min: number; max: number };
   /** pts: x,z every 4 m along the face from west to east. normal points out of the rock (south). foot/top: ground height at the face and plateau height at `depth` metres into the rock. */
   cliff: { pts: number[]; normal: number[]; foot: number[]; top: number[]; depth: number; big: { s: number; x: number; z: number }; small: { s: number; x: number; z: number } };
-  gholghola: number[]; rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[]; bridges: { x: number; z: number; y: number; yaw: number; w: number; len: number }[];
+  gholghola: number[]; rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[]; /** small channels between the plots, x, z, x, z in the direction of the water: worked out from the mapped streams and the fall of the ground (tools/geo/channels5.py), not mapped */ channels?: number[][]; bridges: { x: number; z: number; y: number; yaw: number; w: number; len: number }[];
   nodes: [number, number, number][]; roads: Road[]; places: { n: string; /** name in Dari */ d?: string; x: number; z: number; t: Record<string, string> }[];
 }
 const load = async (u: string) => { const r = await fetch(import.meta.env.BASE_URL + 'data/' + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
@@ -81,6 +81,7 @@ export class World {
   /** 0..1 irrigated field cover. */ fieldAt(x: number, z: number) { return this.px(this.splatA, x, z, 0); }
   /** 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard (only meaningful where fieldAt > 0.5). */ cropAt(x: number, z: number) { return Math.round((this.px(this.splatB, x, z, 0) * 255) / 40); }
   /** Metres to the plot edge, up to 6. */ plotEdgeAt(x: number, z: number) { return this.px(this.splatB, x, z, 1) * 6; }
+  /** Level of the lake over this point, set by world/amir. */ lakeLevel: ((x: number, z: number) => number | null) | null = null;
   wetAt(x: number, z: number) { if (this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.04) return 1; return this.px(this.splatA, x, z, 2); }
   urbanAt(x: number, z: number) { return this.px(this.splatB, x, z, 2); }
   nearestRoad(x: number, z: number, max = 40, minW = 0): { road: Road; index: number; k: number; dist: number } | null {
