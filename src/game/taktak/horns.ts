@@ -6,7 +6,7 @@ import { flat, V, wrap, type Noise } from './noise';
 import { horn, wirebox } from './props';
 type V3 = THREE.Vector3;
 /** Half the width of the field where a horn hears well, and how far it reaches. */
-export const HALF = 0.34, REACH = 42; const NEAR = 12, GREY = 0x6b7075;
+export const HALF = 0.34, REACH = 42; const NEAR = 11, GREY = 0x6b7075;
 export interface Post { id: string; name: string; x: number; z: number; /** the truck stands like this */ yaw: number; /** where the horn listens, how far it swings to each side, and for how long */ base: number; swing: number; round: number }
 /** A truck with a tin horn as big as a door. It swings to and fro; whoever walks in front of it is heard, whoever creeps is not, if he keeps his distance. */
 export class Horn {
