@@ -2,7 +2,6 @@
  * Every name of this story and all that is spoken in it. A name that changes is changed here and nowhere else.
  * The Dari lines are listed in docs/dari_to_check.md.
  */
-/** The story as the title menu shows it. */
 export const STORY = { title: 'Sangar', dari: 'سنگر' };
 /** The four friends who fight back. Jan Mohsen leads them, Latif is with him from the first night; Roya joins in Mazar-e Sharif, Ali in Herat. The wolf Gorgak has his place in another mission. */
 export const TEAM = { name: 'Gorg-e Khakestari', en: 'the Grey Wolf', dari: 'گرگ خاکستری' };
@@ -19,7 +18,6 @@ export const TAKEN = { name: 'Enayat', dari: 'عنایت' };
 /** Who, what, in Dari, and how many seconds it stands. */
 export type Line = [who: string, text: string, dari: string, secs: number];
 export const MISSION = { title: `${MATE.name}'s Roof`, dari: `بام ${MATE.dari}`, sub: 'The first night. Past the checkpoint and the searchlights, to the police post.' };
-// ---- in the tea house ----
 export const TEA = {
   came: [K, `Eleven nights since ${THEM.group} came over the pass. A checkpoint on every road, and at the end of the bazaar they sit in our police post.`, `یازده شب شد که ${THEM.dari} از پشت کوه آمد. سر هر راه ایستاده‌اند.`, 7],
   tax: [K, 'No music, no school, and a tax on everything. Yesterday they taxed me for an empty teapot.', 'نه موسیقی، نه مکتب، و از هر چیز پیسه می‌گیرند. دیروز از من هم گرفتند.', 5.6],
@@ -31,7 +29,6 @@ export const TEA = {
   teapot: [K, 'Past a checkpoint and three searchlights. With what? My teapot?', 'از پیش این همه چراغ؟ با چی؟ با چاینک من؟', 4],
   roof: [L, 'With me. I know every roof in this bazaar. I look out, you walk, and I tell you when.', 'با من. من هر بام این بازار را می‌شناسم. تو برو، من می‌گویم چه وقت.', 5.4],
 } satisfies Record<string, Line>;
-// ---- on the road ----
 export const ROAD = {
   radio: ["Keep my radio in your ear and do not answer. They know a strange voice. Show me with your arm.", 'رادیو در گوشت باشد. گپ نزن. با دست نشان بده.'],
   see: [L, 'I see the whole road. When a light comes your way, you hear it from me.', 'تمام راه را می‌بینم. چراغ که آمد، برایت می‌گویم.', 4.8],
@@ -44,7 +41,6 @@ export const EAR = {
   turns: [['He looks your way.', 'طرف تو می‌بیند.'], ['Careful, he turns round.', 'احتیاط، روی گرداند.']],
   now: [['Now. Go.', 'حالا. برو.'], ['It has passed. Go.', 'تیر شد. برو.']],
 } as const;
-// ---- at the post ----
 export const POST = {
   gun: [N, '"Qurban, tea house. One rifle, old. Receipt given." He was not joking.', 'رسید واقعاً است.', 4.6],
   taken: [N, `"${TAKEN.name}, engineer. Will not build our telephones. Corrected my spelling. Moved north at six, by order of ${THEM.leader}."`, `${TAKEN.dari}، انجنیر. املای مرا هم اصلاح کرد. ساعت شش به شمال برده شد.`, 6.4],
@@ -62,7 +58,6 @@ export const FIGHT = {
   alone: [N, 'Behind the sangar. Breathe. Then shoot.', 'پشت سنگر. نفس بگیر.', 3],
   heavy: [L, 'All of them are down. But I hear an engine. A heavy one.', 'یک موتر سنگین می‌آید.', 4.4],
 } satisfies Record<string, Line>;
-// ---- afterwards ----
 export const AFTER = {
   bamyan: ['A voice on the line', 'Evening call. Bamyan?', 'بامیان؟', 2.6],
   quiet: [K, 'All quiet.', 'همه جا آرام است.', 2.2],
@@ -76,7 +71,6 @@ export const AFTER = {
   who: [K, 'And when they ask me who is calling?', 'اگر پرسیدند کی است، چی بگویم؟', 3.2],
   wolf: [N, `${TEAM.name}. ${TEAM.en[0].toUpperCase()}${TEAM.en.slice(1)}.`, `${TEAM.dari}.`, 4],
 } satisfies Record<string, Line>;
-// ---- what the screen says about them ----
 export const LIGHTS = { light1: 'Checkpoint', light2: 'Lane light', light3: 'Post light' };
 const men = (n: number) => (n === 1 ? 'One man comes' : 'Two men come');
 export const NOTE = {

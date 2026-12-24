@@ -12,7 +12,6 @@ export class Tale {
   data: TaleSave = { v: 1, done: [] };
   constructor() { try { const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<TaleSave> | null; if (s && s.v === 1) { this.data.done = Array.isArray(s.done) ? s.done.filter((d) => SANGAR.some((m) => m.id === d)) : []; const m = SANGAR.find((q) => q.id === s.at?.id); if (m && s.at && m.steps.some((q) => q.id === s.at!.step && q.back)) this.data.at = { id: m.id, step: s.at.step, keep: s.at.keep && typeof s.at.keep === 'object' ? s.at.keep : undefined }; } } catch { /* unreadable: it begins anew */ } }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* no room in this browser */ } }
-  /** What the title menu says under its name. */
   get line() { const m = this.next; return this.data.at && this.data.at.step !== m.steps[0].id ? `In the middle of ${m.title}` : this.data.done.includes(m.id) ? `${m.title}, once more` : `A new story: ${m.title}`; }
   get next(): Mission { return SANGAR.find((m) => m.id === this.data.at?.id) ?? SANGAR.find((m) => !this.data.done.includes(m.id)) ?? SANGAR[0]; }
   /** The step where it goes on, and what was kept there. */
