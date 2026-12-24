@@ -14,7 +14,7 @@ class Herdset {
   list: Beast[] = []; near: Set1; far: Set1; low: Set1; fur: Set1 | null; shade: Set1;
   constructor(public m: Model, scene: THREE.Object3D) {
     const mk = (g: THREE.BufferGeometry, part: 'near' | 'far' | 'fur' | 'shade', cap: number): Set1 => { const q = new THREE.BufferGeometry(); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); const a = INST.map((n) => { const f = new Float32Array(cap * 4), b = new THREE.InstancedBufferAttribute(f, 4); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(n, b); return f; }); const mesh = new THREE.InstancedMesh(q, part === 'shade' ? SHADE : material(m, part, true), cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.name = `beasts_${m.kind}_${part}`; mesh.castShadow = part === 'shade'; mesh.receiveShadow = part !== 'shade'; if (part === 'shade') mesh.customDepthMaterial = material(m, 'depth', true); mesh.visible = false; scene.add(mesh); return { mesh, a, n: 0 }; };
-    this.near = mk(m.near, 'near', 8); this.far = mk(m.far, 'far', 48); this.low = mk(m.low, 'far', CAP); this.fur = m.fur ? mk(m.fur, 'fur', 4) : null; this.shade = mk(m.low, 'shade', CAP);
+    this.near = mk(m.near, 'near', 8); this.far = mk(m.far, 'far', 48); this.low = mk(m.low, 'far', CAP); this.fur = m.fur ? mk(m.fur, 'fur', 4) : null; this.shade = mk(m.shade, 'shade', CAP);
   }
 }
 const _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _f = new THREE.Frustum(), _b = new THREE.Sphere();
@@ -31,7 +31,7 @@ export class Crowd {
   all() { return Promise.all((Object.keys(COATS) as Beastly[]).map((k) => this.bring(k))); }
   drop(b: Beast) { const s = this.sets.get(b.kind)?.list ?? this.wait.get(b.kind); const i = s?.indexOf(b) ?? -1; if (i >= 0) s!.splice(i, 1); }
   info(k: Beastly) { return this.sets.get(k)?.m ?? null; }
-  private put(s: Set1, b: Beast, ra: number, rb: number) { if (s.n * 4 >= s.a[0].length) return; const i = s.n++, o = i * 4, c = b.coat, [A, B, C, D] = s.a; _m.toArray(s.mesh.instanceMatrix.array, i * 16); A[o] = ra; A[o + 1] = rb; A[o + 2] = b.mix; A[o + 3] = b.look; const v = 0.86 + b.seed * 0.3; B[o] = c.base[0] * v; B[o + 1] = c.base[1] * v; B[o + 2] = c.base[2] * v; B[o + 3] = b.seed; C[o] = c.light[0]; C[o + 1] = c.light[1]; C[o + 2] = c.light[2]; C[o + 3] = c.grow <= -1 ? -1 : c.grow + (b.seed - 0.5) * 0.35; D[o] = c.dark[0]; D[o + 1] = c.dark[1]; D[o + 2] = c.dark[2]; D[o + 3] = c.dirt; }
+  private put(s: Set1, b: Beast, ra: number, rb: number) { if (s.n * 4 >= s.a[0].length) return; const i = s.n++, o = i * 4, c = b.coat, [A, B, C, D] = s.a; _m.toArray(s.mesh.instanceMatrix.array, i * 16); A[o] = ra; A[o + 1] = rb; A[o + 2] = b.mix; A[o + 3] = b.look; const v = 0.86 + b.seed * 0.3; B[o] = c.base[0] * v; B[o + 1] = c.base[1] * v; B[o + 2] = c.base[2] * v; B[o + 3] = b.seed; C[o] = c.light[0]; C[o + 1] = c.light[1]; C[o + 2] = c.light[2]; C[o + 3] = c.grow <= -1 ? -1 : c.grow + (b.seed - 0.5) * 0.2; D[o] = c.dark[0]; D[o + 1] = c.dark[1]; D[o + 2] = c.dark[2]; D[o + 3] = c.dirt; }
   /** After everybody has moved: writes who is drawn, and how. */
   draw(dt: number) {
     const cam = this.g.camera, P = cam.position, T = this.top; T.fill(null); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zoom = Math.tan((cam.fov * Math.PI) / 360) / 0.577;

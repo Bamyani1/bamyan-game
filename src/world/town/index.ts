@@ -11,10 +11,11 @@ import { Props, readItems, type Item } from './props';
 import { signAtlas } from './signs';
 import type { Hall, Seat } from './rooms/halls';
 import { Leaves } from './leaves';
-const SPAN = [1, 4, 16], DROP0 = 170, DROP1 = 900;
-/** How far full and middle detail reach, metres. */ const REACH = { low: [14, 380], medium: [22, 500], high: [32, 640], ultra: [32, 640] };
+export const SPAN = [1, 4, 16], DROP0 = 170, DROP1 = 900;
+/** How far full and middle detail reach, metres. */ export const REACH = { low: [14, 380], medium: [22, 500], high: [32, 640], ultra: [32, 640] };
 interface Slot { lod: number; cx: number; cz: number; state: 0 | 1 | 2; mesh: THREE.Mesh | null; parked: number[]; items: Item[] }
 interface LayoutMsg { t: 'layout'; /** front doors: x, y, z, yaw outwards */ doors: Float32Array; /** their width and height */ doorSize: Float32Array; /** front doors that open, see leaves.ts */ leaves: Float32Array; flues: number[]; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; rooms: Float32Array; soft: number[]; halls: Hall[]; seats: Seat[]; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
+let give: (t: TownTex) => void; /** The pictures of the town, for the villages too: they are big. */ export const townTex = new Promise<TownTex>((ok) => (give = ok));
 export function create(g: Game): System {
   const w = g.world, root = new THREE.Group(); root.name = 'town'; g.scene.add(root);
   // kept free of trees and parked cars; the story places are fixed in layout.ts
@@ -49,7 +50,7 @@ export function create(g: Game): System {
   return {
     name: 'town',
     async init() {
-      const [lay, tx] = await Promise.all([layout, tex]); L = lay; w.flues.set(-1, lay.flues); Object.assign(w, { doors: lay.doors, doorSize: lay.doorSize }); stats.tex = tx.ms; const mt = new THREE.DataTexture(mask, NC, NC, THREE.RedFormat); mt.minFilter = mt.magFilter = THREE.NearestFilter; mt.needsUpdate = true; T = { col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: signAtlas(), mask: mt }; mats = [0, 1, 2].map((l) => townMaterial(T, l)); deps = [0, 1, 2].map((l) => townDepth(T, l)); mats.forEach((m) => g.engine.adoptMaterial(m)); leaves = new Leaves(g, root, lay.leaves, mats[0], deps[0]); w.leaves = leaves; soft = new Set(lay.soft); { const at = new Set<string>(); for (const i of lay.soft) at.add(lay.rooms[i].toFixed(1) + lay.rooms[i + 2].toFixed(1)); for (let i = 0; i < lay.lamps.length; i += 3) if (at.has(lay.lamps[i].toFixed(1) + lay.lamps[i + 2].toFixed(1))) inside.add(i); } w.halls = lay.halls; w.seats = lay.seats;
+      const [lay, tx] = await Promise.all([layout, tex]); L = lay; w.flues.set(-1, lay.flues); Object.assign(w, { doors: lay.doors, doorSize: lay.doorSize }); stats.tex = tx.ms; const mt = new THREE.DataTexture(mask, NC, NC, THREE.RedFormat); mt.minFilter = mt.magFilter = THREE.NearestFilter; mt.needsUpdate = true; T = { col: arrayTex(tx.col, tx.S, tx.NL, true), nor: arrayTex(tx.nor, tx.S, tx.NL, false), sign: signAtlas(), mask: mt }; give(T); mats = [0, 1, 2].map((l) => townMaterial(T, l)); deps = [0, 1, 2].map((l) => townDepth(T, l)); mats.forEach((m) => g.engine.adoptMaterial(m)); leaves = new Leaves(g, root, lay.leaves, mats[0], deps[0]); w.leaves = leaves; soft = new Set(lay.soft); { const at = new Set<string>(); for (const i of lay.soft) at.add(lay.rooms[i].toFixed(1) + lay.rooms[i + 2].toFixed(1)); for (let i = 0; i < lay.lamps.length; i += 3) if (at.has(lay.lamps[i].toFixed(1) + lay.lamps[i + 2].toFixed(1))) inside.add(i); } w.halls = lay.halls; w.seats = lay.seats;
       W.onmessage = (e) => { const d = e.data; if (d.t === 'cell') { const f = pending.get(d.key); pending.delete(d.key); f?.(d); } };
       for (let l = 0; l < 3; l++) for (let k = 0; k < NC; k += SPAN[l]) for (let i = 0; i < NC; i += SPAN[l]) { let any = false; for (let a = 0; a < SPAN[l] && !any; a++) for (let b = 0; b < SPAN[l]; b++) if (L.occ[(k + a) * NC + i + b]) { any = true; break; } if (any) slots[l].set(k * NC + i, { lod: l, cx: i, cz: k, state: 0, mesh: null, parked: [], items: [] }); }
       // colliders and floors
