@@ -39,7 +39,7 @@ export class Zohak {
   private material(i: number) {
     const { d } = this, r: Range = { lo: { value: 0 }, hi: { value: 1e9 } }, m = rockMaterial(d.sh, null, d.big, d.small, 'mud', d.rock, d.brick), make = m.onBeforeCompile; this.ranges[i] = r; m.name = 'heritage-zohak';
     m.onBeforeCompile = (s, gl) => { make.call(m, s, gl); s.uniforms.zLo = r.lo; s.uniforms.zHi = r.hi; const put = (a: string, b: string) => { if (!s.fragmentShader.includes(a)) console.error('zohak shader: missing', a); s.fragmentShader = s.fragmentShader.replace(a, () => b); };
-      put('vec3 tri(sampler2D t', HEAD + '\n      vec3 tri(sampler2D t'); put('vec3 P=vWp;', 'vec3 P=vWp; { float zd=length(cameraPosition-P), zn=zN(); if(zd<zLo*(.88+.12*zn)||zd>=zHi*(.88+.12*zn)) discard; }'); put('tq=P*.45;', 'tq=P*.72;'); put('mw=smoothstep(.54,.7,f3(P*.33+20.))*.85;', 'mw=smoothstep(1.4,1.6,vK.z*4.);'); put('gLamp=vK.z;', 'gLamp=0.;'); put('vec3(1.12,1.,.84),.42);', 'vec3(1.12,1.,.84),.42); ' + PAINT); };
+      put('vec3 tri(sampler2D t', HEAD + '\n      vec3 tri(sampler2D t'); put('vec3 P=vWp;', 'vec3 P=vWp; { /* one model gives way to the next in patches a few metres wide, not in dots; for a short way both are there, so no hole opens */ float zd=length(cameraPosition-P), zn=.88+.12*smoothstep(.15,.85,v3(P*.35)*.7+v3(P*1.9)*.3); if(zd<zLo*(zn-.015)||zd>=zHi*zn) discard; }'); put('tq=P*.45;', 'tq=P*.72;'); put('mw=smoothstep(.54,.7,f3(P*.33+20.))*.85;', 'mw=smoothstep(1.4,1.6,vK.z*4.);'); put('gLamp=vK.z;', 'gLamp=0.;'); put('vec3(1.12,1.,.84),.42);', 'vec3(1.12,1.,.84),.42); ' + PAINT); };
     m.customProgramCacheKey = () => 'heritage-zohak'; this.g.engine.adoptMaterial(m); return m;
   }
   /** Something small with the same shader, for the loading screen. */
