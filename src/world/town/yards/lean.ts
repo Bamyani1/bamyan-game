@@ -1,6 +1,5 @@
 /** What people lean on or stack against a wall beside a lane: poles, brushwood, bricks, an old door. Nothing stands out more than 60 cm, so nothing needs a collider. */
-import { L, mound, pick, type MB, type RGB, type Rnd } from '../mb';
-import { tyre } from '../shop';
+import { L, mound, pick, tyre, type MB, type RGB, type Rnd } from '../mb';
 
 /** Local frame: x along the wall, z away from it. wall(x, y) is how far its face stands out at that height, g the ground, top the highest point to lean on. */
 export function lean(m: MB, r: Rnd, x: number, wall: (x: number, y: number) => number, g: (x: number, z: number) => number, top: number) {

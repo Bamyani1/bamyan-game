@@ -114,3 +114,5 @@ export function cushion(m: MB, x0: number, y0: number, z0: number, x1: number, y
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const v = (j / rings - 0.5) * Math.PI, u = (i / seg + 0.5 / seg) * 6.2832, cv = Math.cos(v), sv = Math.sin(v), x = S(cv, 0.6) * S(Math.cos(u), e), yy = S(sv, 0.8), z = S(cv, 0.6) * S(Math.sin(u), e); let nx = (S(cv, 1.4) * S(Math.cos(u), 2 - e)) / a, ny = S(sv, 1.2) / b, nz = (S(cv, 1.4) * S(Math.sin(u), 2 - e)) / c; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; m.v(cx + x * a, cy + yy * b, cz + z * c, nx, ny, nz, (cx + x * a) * k, (cz + z * c + yy * b) * k); }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const q = o + j * n + i; m.t(q, q + n, q + n + 1); m.t(q, q + n + 1, q + 1); }
 }
+/** Tyre lying flat or standing. */
+export const tyre = (m: MB, x: number, y: number, z: number, R: number, flat: boolean) => { m.push().move(x, y, z); if (!flat) m.rx(1.5708); m.mat(L.PLAIN, [38, 36, 35]); const w = R * 0.32; m.lathe(0, flat ? 0 : -w / 2, 0, [R * 0.6, 0, R * 0.94, 0, R, w * 0.25, R, w * 0.75, R * 0.94, w, R * 0.6, w, R * 0.57, w * 0.5, R * 0.6, 0], 12); m.pop(); };
