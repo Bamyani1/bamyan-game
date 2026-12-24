@@ -57,7 +57,7 @@ export class Hero implements PlayerApi {
   }
   /** Glides the body to a spot without touching the camera; for the start of an activity. */
   place(x: number, y: number, z: number, yaw: number, /** the body follows over a moment */ soft = false) { if (soft) this.trail.add(_v.copy(this.p).sub(_w.set(x, y + 0.02, z))); this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
-  private trail = new THREE.Vector3();
+  private trail = new THREE.Vector3(); private feel = 0; private felt = false;
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** On an animal's back: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number } | null = null;
@@ -302,6 +302,9 @@ export class Hero implements PlayerApi {
       const seatish = this.busy || r.playing('fall') || r.playing('jump_start') || !!this.hang || !!this.slide; const ik = this.ground && !seatish ? 1 - 0.35 * f : 0; r.ikOn += (ik - r.ikOn) * e(12); if (r.ikOn > 0.02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.root.position.y + 0.65; const h = g.physics.raycast(_v, DOWN, 1.25, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = Math.max(-0.4, Math.min(0.4, h.point.y - this.root.position.y)); r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } else { r.footY[i] = 0; r.footN[i].set(0, 1, 0); } } }
       const h = this.guide?.hand; if (h) { this.gripAt.copy(h); this.gripI = this.guide!.side; } this.grip += ((h ? 1 : 0) - this.grip) * e(16); if (this.grip > 0.03) { r.handW[this.gripI] = this.grip * 0.9; this.root.worldToLocal(r.handT[this.gripI].copy(this.gripAt)); } else { if (this.gripI) { r.handW[1] = 0; this.gripI = 0; } this.fist(r); }
       r.fight += ((this.strafe || this.atk || (this.stun > 0 && !!this.lock) ? 1 : 0) - r.fight) * e(9); this.hopStep(r, dt);
+      // coming down from a jump, both feet reach for the ground before it is there
+      let near = 0; if (!this.ground && this.vy < 0 && this.s < 2 && !this.hang && !this.busy) { const h = g.physics.raycast(_v.copy(this.root.position).setY(this.root.position.y + 0.3), DOWN, 1.1, SOLID); if (h) near = 1 - Math.min(1, Math.max(0, (h.dist - 0.35) / 0.6)); }
+      this.feel += (near - this.feel) * e(near > this.feel ? 14 : 9); if (this.feel > 0.01 && !this.hop && !this.hang) { this.felt = true; for (let i = 0; i < 2; i++) { r.footT[i].set(i ? -0.1 : 0.1, r.lib.ankle * r.bs + 0.02, i ? -0.03 : 0.07); r.footW[i] = this.feel; } } else if (this.felt) { this.felt = false; if (!this.hop && !this.hang) r.footW[0] = r.footW[1] = 0; }
     }
     // eyes: opponent, the thing you can use, someone close, or where the camera points
     let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current && g.interact.current.id !== 'life-busy') { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
