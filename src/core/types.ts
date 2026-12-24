@@ -78,7 +78,7 @@ export interface PlayerApi {
 }
 
 export type NpcModel = 'elder_man' | 'man_a' | 'man_b' | 'man_c' | 'woman_a' | 'woman_b' | 'woman_c' | 'boy' | 'looter_a' | 'looter_b' | 'police' | 'hero';
-export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean }
+export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean; /** which of the clothes and faces of this model, see LOOKS in person.ts; 0 is the plain one */ look?: number }
 export interface Npc {
   id: string; name: string; model: NpcModel; root: THREE.Object3D;
   position: V3; yaw: number; health: number; down: boolean; hostile: boolean;
