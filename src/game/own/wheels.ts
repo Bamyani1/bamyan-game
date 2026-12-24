@@ -48,6 +48,8 @@ export class Wheels {
   /** A new game. */
   clear() { for (const v of [...this.g.vehicles.list]) if (v.id.startsWith('own-')) { if (this.g.player.vehicle === v) this.g.vehicles.exit(); v.remove(); } }
 }
+/** The player stands between the camera and the vehicle. */
+const inView = (g: Game, at: THREE.Vector3, d: THREE.Vector3, far: number) => { if (g.player.vehicle) return false; const p = g.player.position, x = p.x - at.x, z = p.z - at.z, l = x * d.x + z * d.z; return l > 1 && l < far + 0.6 && Math.abs(x * d.z - z * d.x) < 0.9 + l * 0.14; };
 /** Looking at vehicles, one after the other: the camera goes round to each. The player stands still, or sits in his own. */
 abstract class Lot extends Act {
   protected sel = 0; private seen: Vehicle | null | undefined; protected busy = false;
@@ -61,7 +63,7 @@ abstract class Lot extends Act {
   /** From in front and a little to one side, where no wall is in the way; `turn` prefers a direction, seen from the nose. */
   protected frame(v: Vehicle | null, turn = 0.65) {
     if (v === this.seen) return; this.seen = v; if (!v) return; const m = (v as unknown as { model: { hl: number; box: THREE.Box3 } }).model, h = m.box.max.y, far = 2.1 + m.hl * 1.65, at = v.position.clone().setY(v.position.y + h * 0.42), P = this.g.physics; let from = at;
-    for (const a of [turn, -turn, 0.15, turn + 1, -turn - 1, Math.PI - turn]) { const d = new THREE.Vector3(Math.sin(v.yaw + a), 0.17, Math.cos(v.yaw + a)).normalize(); from = at.clone().addScaledVector(d, far); if (!P.raycast(at, d, far + 0.3, G.STATIC, v.body)) break; }
+    for (const a of [turn, -turn, 0.15, turn + 1, -turn - 1, Math.PI - turn]) { const d = new THREE.Vector3(Math.sin(v.yaw + a), 0.17, Math.cos(v.yaw + a)).normalize(); from = at.clone().addScaledVector(d, far); if (!P.raycast(at, d, far + 0.3, G.STATIC, v.body) && !inView(this.g, at, d, far)) break; }
     /* the panel covers the right side of the picture */ const r = new THREE.Vector3(at.x - from.x, 0, at.z - from.z).normalize(); this.L.view(from, at.clone().add(new THREE.Vector3(-r.z, 0, r.x).multiplyScalar(far * 0.13)), 48);
   }
   protected again() { this.seen = undefined; }
