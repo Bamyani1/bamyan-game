@@ -35,7 +35,7 @@ export function trades(L: Unit[]) {
   main.forEach(({ u, x, s }, i) => {
     let z = 0; while (z < ZONES.length - 1 && ZONES[z + 1][0] <= x) z++; const l = ZONES[z][1]; let t = l[(Math.round(x / 3.95) + (s > 0 ? 4 : 0)) % l.length]; if (t === last) t = l[(l.indexOf(t) + 3) % l.length]; let v = Math.floor(u.s * 64);
     for (const [rx, rs, rt, rv] of REAL) if (rs === s && Math.abs(rx - x) < 5 && Math.abs(rx - x) <= Math.min(...main.filter((q) => q.s === s).map((q) => Math.abs(q.x - rx))) + 0.01) { t = rt; v = rv; u.open = true; u.lite = false; }
-    last = t; u.trade = t; u.sign = signOf(t, v); if (t === 'flour' || t === 'firewood' || t === 'carpenter') u.lite = false; if (u.upSign >= 0 && i % 3) u.upSign = -1; done.add(u);
+    last = t; u.trade = t; u.sign = signOf(t, v); if (t === 'flour' || t === 'firewood' || t === 'carpenter') u.lite = false; if (u.upSign >= 0 && i % 5 > 2) u.upSign = -1; done.add(u);
   });
 }
 /** Tables, boxes and sacks on the step: z from, z to, height, less at the right end, or the free width at the right end. */
