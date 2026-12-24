@@ -144,6 +144,7 @@ export interface UiApi {
   say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
   toast(title: string, body?: string): void;
   banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: string, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; key?: string; secs?: number }): Promise<void>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   meter(label: string | null, v?: number, max?: number): void;
