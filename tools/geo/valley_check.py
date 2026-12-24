@@ -53,6 +53,8 @@ def main() -> None:
     for name, R in (("town", town.J["roads"]), ("valley", V["roads"])):
         for kind, f in (("wide", lambda r: r["w"] >= 5), ("lanes", lambda r: 3 <= r["w"] < 5)): a = np.concatenate([grade(p) for r, p in lines(R) if f(r) and len(p) > 2] or [np.zeros(1)]); ref[name, kind] = np.percentile(a, [50, 95, 99, 100]).round(3)
     for kind in ("wide", "lanes"): a, b = ref["valley", kind], ref["town", kind]; test(f"steepness of {kind}", a[1] <= max(b[1] * 1.6, .16) and a[3] <= max(b[3] * 1.35, .5), "p50 p95 p99 max", a, "in the town", b)
+    steep = {k: [(round(float(v), 2), round(float(q[0])), round(float(q[2]))) for r, p in lines(V["roads"]) if f(r) and len(p) > 2 for v, q in zip(grade(p), p) if v > c] for k, f, c in (("wide", lambda r: r["w"] >= 5, .23), ("lanes", lambda r: 3 <= r["w"] < 5, .26))}
+    test("a car gets up every road", len(steep["wide"]) < 5 and max(steep["wide"], default=(0,))[0] < .27, "spots over 0.23:", len(steep["wide"]), sorted(steep["wide"])[-4:], "| lanes over 0.26:", len(steep["lanes"]), sorted(steep["lanes"])[-4:])
     side, up, spots = [], [], []; B = [(b, np.array([math.sin(b["yaw"]), math.cos(b["yaw"])])) for b in V["bridges"]]
     for r, p in lines(V["roads"]):
         if len(p) < 3 or r["w"] < 3: continue
@@ -63,6 +65,18 @@ def main() -> None:
     for b, f in B:
         if not area.contains(Point(b["x"], b["z"])): continue
         s = np.linspace(-b["len"] / 2 + .5, b["len"] / 2 - .5, 15); w = np.linspace(-b["w"] / 2, b["w"] / 2, 5); X, W = np.meshgrid(s, w); v = at(b["x"] + X.ravel() * f[0] + W.ravel() * f[1], b["z"] + X.ravel() * f[1] - W.ravel() * f[0]); ov.append((round(float(v.max() - b["y"]), 2), b["x"], b["z"]))
+    past = []
+    for b, f in B:                                   # the whole width of the road stays on its bridge, all along it
+        for r, p in lines(V["roads"]):
+            d = dense(p[:, ::2], .5)[0] - [b["x"], b["z"]]; k = (np.abs(d @ f) < b["len"] / 2) & (np.abs(d @ [f[1], -f[0]]) < 4)
+            if k.any(): past.append((round(float(np.abs(d[k] @ [f[1], -f[0]]).max()) + r["w"] / 2 - b["w"] / 2, 2), b["x"], b["z"]))
+    test("roads stay on their bridges", max(past)[0] < .1, "road beyond the side of the bridge, m", sorted(past)[-3:])
+    close = []
+    for b, f in B:                                   # railings end before the roads that meet at the end of a bridge
+        near = [(LineString(p[:, ::2]), r["w"] / 2) for r, p in lines(V["roads"]) if r["w"] >= 3 and len(p) > 1 and np.hypot(*(p[:, ::2] - [b["x"], b["z"]]).T).min() < 30]; c = b.get("cut", [0] * 4)
+        for i, s in enumerate((-1, 1)):
+            for t in np.arange(-b["len"] / 2 + c[2 * i], b["len"] / 2 - c[2 * i + 1] + .01, .5): q = Point(np.array([b["x"], b["z"]]) + f * t + np.array([f[1], -f[0]]) * s * b["w"] / 2); close.append((round(min((g.distance(q) - w for g, w in near), default=9.), 2), b["x"], b["z"]))
+    test("no railing stands in a road", min(close)[0] > .2, "from the edge of the nearest road, m", sorted(close)[:3])
     test("ground does not stick through bridges", all(v[0] < .06 for v in ov), sorted(ov)[-3:])
     # ---- water
     rise, dry, low = 0., [], []
