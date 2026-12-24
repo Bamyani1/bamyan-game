@@ -14,7 +14,7 @@ export class Physics {
   owners = new Map<number, unknown>();
   events!: RAPIER.EventQueue; private acc = 0; private cells = new Map<string, Streamed[]>(); private tags = new Map<unknown, Set<string>>(); private live = new Set<Streamed>(); private lx = 1e9; private lz = 1e9;
   private contactCbs: ((a: number, b: number, force: number) => void)[] = [];
-  async init() { await RAPIER.init(); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = Physics.STEP; this.events = new RAPIER.EventQueue(true); }
+  async init() { await RAPIER.init(); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = Physics.STEP; this.world.mapNewSoftBodies = () => {}; /* after every step it walks through all bodies and colliders for what torn cloth may have added; there is no cloth here */ this.events = new RAPIER.EventQueue(true); }
   /** Row = z, column = x, `n` samples per side over a square of `size` metres centred on the origin. */
   heightfield(h: Float32Array, n: number, size: number) {
     const m = new Float32Array(n * n); // column-major: rows run along z
