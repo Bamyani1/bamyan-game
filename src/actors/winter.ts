@@ -20,8 +20,16 @@ export function jacket(m: MeshDef, cloth: number, long = false, shawl = false): 
     for (let k = 0; k < 3; k++) { const a = P[k], b = P[(k + 1) % 3], da = a.bd.y - hem, db = b.bd.y - hem; if (da >= 0) out.push(a); if (da >= 0 !== db >= 0) out.push(mix(a, b, da / (da - db))); }
     const id = out.map(add); for (let k = 2; k < id.length; k++) if (id[0] !== id[k - 1] && id[k] !== id[k - 1] && id[0] !== id[k]) tri.push(id[0], id[k - 1], id[k]);
   }
-  const n = pts.length; if (n < 60) return null; const edge = new Map<string, [number, number]>(), near: Set<number>[] = pts.map(() => new Set());
+  if (pts.length < 60) return null; const edge = new Map<string, [number, number]>(), near: Set<number>[] = pts.map(() => new Set());
   for (let i = 0; i < tri.length; i += 3) for (let c = 0; c < 3; c++) { const a = tri[i + c], b = tri[i + ((c + 1) % 3)]; near[a].add(b); near[b].add(a); if (edge.has(b + ',' + a)) edge.delete(b + ',' + a); else edge.set(a + ',' + b, [a, b]); }
+  /* the dress is open under the hanging end of the head scarf; a coat is not: an opening in the middle of the chest is sewn shut */
+  if (long) { const next = new Map<number, number>(), done = new Set<number>(); for (const [a, b] of edge.values()) next.set(a, b);
+    const low = (k: number) => { const q = pts[k].bd; return q.z > 0 && q.y > hem + 0.1 * tall && q.y < 1.30 * tall && Math.abs(q.x) < 0.26 * tall; };
+    for (const s0 of [...next.keys()]) { if (done.has(s0)) continue; const loop: number[] = []; let i: number | undefined = s0; while (i !== undefined && !done.has(i)) { done.add(i); loop.push(i); i = next.get(i); }
+      let from = loop.findIndex((k) => !low(k)); if (from < 0) from = 0; const turn = [...loop.slice(from), ...loop.slice(0, from)]; /* starts at the neck, if it goes there */ let run: number[] = [], best: number[] = []; for (const k of turn) { if (low(k)) run.push(k); else run = []; if (run.length > best.length) best = run.slice(); } if (best.length < 4) continue;
+      let c = pts[best[0]]; for (let k = 1; k < best.length; k++) c = mix(c, pts[best[k]], 1 / (k + 1)); const o = pts.push(c) - 1; near.push(new Set());
+      const join = (a: number, b: number) => { tri.push(b, a, o); near[a].add(o).add(b); near[b].add(o).add(a); near[o].add(a).add(b); }; for (let k = 0; k + 1 < best.length; k++) { const a = best[k], b = best[k + 1]; if (edge.delete(a + ',' + b)) join(a, b); }
+      const a = best[best.length - 1], b = best[0]; join(a, b); edge.set(b + ',' + a, [b, a]); /* its upper edge, under the scarf */ } }
   const rim = new Set<number>(); for (const [a, b] of edge.values()) { rim.add(a); rim.add(b); }
   let unit = 0, un = 0; for (let i = 0; i < tri.length; i += 3) { unit += pts[tri[i]].p.distanceTo(pts[tri[i + 1]].p); un += pts[tri[i]].bd.distanceTo(pts[tri[i + 1]].bd); } unit /= un || 1;
   const norm = () => { const N = pts.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < tri.length; i += 3) { const [x, y, z] = [tri[i], tri[i + 1], tri[i + 2]]; a.subVectors(pts[y].p, pts[x].p); b.subVectors(pts[z].p, pts[x].p); a.cross(b); N[x].add(a); N[y].add(a); N[z].add(a); } N.forEach((v) => v.normalize()); return N; };
