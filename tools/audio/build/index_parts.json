@@ -56,32 +56,32 @@
 "takes": 1
 },
 "step_dirt": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 14
 },
 "step_grass": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 14
 },
 "step_gravel": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 14
 },
 "step_asphalt": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.361995,
+"takes": 12
 },
 "step_rock": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.381995,
+"takes": 12
 },
 "step_wood": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 12
 },
 "step_water": {
-"slot": 0.59,
-"takes": 6
+"slot": 0.541995,
+"takes": 12
 },
 "cloth": {
 "slot": 0.31,
@@ -402,7 +402,7 @@
 "leaves": {
 "loop": [
 0.12,
-16.0
+28.0
 ]
 },
 "river": {
@@ -412,16 +412,16 @@
 ]
 },
 "bird_lark": {
-"slot": 2.49,
+"slot": 3.45712,
 "takes": 5
 },
 "bird_sparrow": {
-"slot": 1.59,
-"takes": 5
+"slot": 2.943946,
+"takes": 6
 },
 "bird_magpie": {
-"slot": 1.39,
-"takes": 3
+"slot": 3.030091,
+"takes": 5
 },
 "radio": {
 "loop": [
@@ -668,5 +668,91 @@
 "pigeons_up": {
 "slot": 2.49,
 "takes": 3
+},
+"step_snow": {
+"slot": 0.481995,
+"takes": 12
+},
+"step_carpet": {
+"slot": 0.321995,
+"takes": 12
+},
+"hoopoe": {
+"slot": 2.390794,
+"takes": 4
+},
+"swifts": {
+"slot": 3.281655,
+"takes": 5
+},
+"owl": {
+"slot": 3.571134,
+"takes": 4
+},
+"chough": {
+"slot": 3.38127,
+"takes": 4
+},
+"crow": {
+"slot": 3.145941,
+"takes": 3
+},
+"pigeon": {
+"slot": 3.845601,
+"takes": 5
+},
+"chukar": {
+"slot": 3.048912,
+"takes": 3
+},
+"rain_ground": {
+"loop": [
+0.12,
+11.5
+]
+},
+"rain_leaves": {
+"loop": [
+0.12,
+20.0
+]
+},
+"rain_roof": {
+"loop": [
+0.12,
+18.0
+]
+},
+"fall_near": {
+"loop": [
+0.12,
+18.0
+]
+},
+"fall_far": {
+"loop": [
+0.12,
+18.0
+]
+},
+"lap": {
+"loop": [
+0.12,
+24.0
+]
+},
+"flock_bells": {
+"loop": [
+0.12,
+24.0
+]
+},
+"goat": {
+"slot": 1.665011,
+"takes": 5
+},
+"knock": {
+"slot": 1.165011,
+"takes": 5
 }
 }
