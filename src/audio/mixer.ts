@@ -23,7 +23,7 @@ const LOUD = /^(crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|
 /** A single toot held on: two places in its middle where the wave looks the same. */
 function seam(b: AudioBuffer): [number, number] { const d = b.getChannelData(0), r = b.sampleRate, n = d.length, a = Math.floor(n * 0.3), W = 900; let best = -1e9, z = Math.floor(n * 0.6); for (let i = Math.floor(n * 0.5); i < n * 0.72; i++) { let s = 0; for (let k = 0; k < W; k += 6) { const e = d[a + k] - d[i + k]; s -= e * e; } if (s > best) { best = s; z = i; } } return [a / r, z / r]; }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
-const DRIFT = new Set(['wind', 'wind_high', 'gust', 'wind_holes', 'leaves', 'wheat', 'crickets', 'bazaar', 'birds', 'kids_far', 'rain_ground', 'rain_roof', 'rain_leaves', 'dust_hiss', 'river', 'river_fast', 'ditch', 'fall_near', 'fall_far', 'lap', 'flock_bells', 'coals', 'tandoor', 'sizzle']);
+const DRIFT = new Set(['wind', 'wind_high', 'gust', 'wind_holes', 'leaves', 'wheat', 'crickets', 'bazaar', 'birds', 'kids_far', 'rain_ground', 'rain_roof', 'rain_leaves', 'dust_hiss', 'river', 'river_fast', 'ditch', 'fall_near', 'fall_far', 'lap', 'flock_bells', 'coals', 'tandoor', 'sizzle', 'stove', 'samovar', 'guests']);
 const RISE = Float32Array.from({ length: 33 }, (_, i) => Math.sin((i / 32) * Math.PI / 2)), FALL = RISE.slice().reverse();
 interface Drift { c: Clip; g: GainNode; src: AudioBufferSourceNode; fade: GainNode; at: number; t0: number; next: number; rate: number }
 interface Placed { p: PannerNode; lp: BiquadFilterNode; k: Knob; ref: number }
@@ -37,6 +37,7 @@ export class Mixer {
   private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false; private aside = false; /** the list of files is here */ ready = false;
   lx = 0; ly = 0; lz = 0;
   /** Set by the game side: is there a wall or hill between the ear and this point; where does the cliff throw a loud sound back from. */
+  /** Nearer than this nothing is behind a wall; less inside a room, where the street is close. */ close = 7;
   occluded: ((x: number, y: number, z: number) => boolean) | null = null;
   echo: ((x: number, y: number, z: number) => { x: number; y: number; z: number; delay: number; gain: number; path: number } | null) | null = null;
   /** The last few one-shots and their level, for tests. */ heard: [string, number][] = [];
@@ -97,8 +98,8 @@ export class Mixer {
   private busVol(b?: Bus) { return b === 'ui' ? 0 : this.vol.sfx * this.vol.sfx; }
   pause(on: boolean) { this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2); }
   /** 0..1: snow on the ground swallows the tail. */ soft = 0; /** 0..1: how much the place rings by itself (cave, niche): then near sounds ring too */ private ring = 0;
-  /** cave, niche, room: 0..1 reverb; indoor muffles the outside. */
-  space(cave: number, niche: number, indoor: number, room = 0) { this.ring = Math.max(niche, cave); this.k.room.to(room * 0.5, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.valley.to(0.5 * (1 - indoor) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
+  /** cave, niche, room: 0..1 reverb; indoor muffles the outside, as far as no door stands open. */
+  space(cave: number, niche: number, indoor: number, room = 0, shut = indoor) { this.ring = Math.max(niche, cave); this.k.room.to(room * 0.8, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.valley.to(0.5 * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5); this.k.tone.to(18000 * Math.pow(0.05, shut), 0.35); }
   resume() { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
 
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
@@ -123,7 +124,7 @@ export class Mixer {
     let k = 0; if (c.at.length > 1) { let l = this.lastTake.get(name); if (!l) this.lastTake.set(name, (l = [])); if (this.echoing) k = l[l.length - 1] ?? 0; else { const n = c.at.length; k = Math.floor(Math.random() * n); while (l.includes(k)) k = (k + 1) % n; l.push(k); if (l.length > Math.floor(n * 0.6)) l.shift(); } }
     const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)), s = this.source(c, false, pr), d = c.dur / pr, bus = this.bus[S?.bus ?? 'sfx'];
     if (h.pan) { h.pan.refDistance = r; this.place(h.pan, x, y, z); } if (h.bus !== bus) { const n = h.pan ?? h.gain; n.disconnect(); n.connect(bus); h.bus = bus; }
-    const wall = !this.echoing && d0 > 7 && d0 < 90 && (this.occluded?.(x, y, z) ?? false); if (h.air) { h.airK = cut || (wall ? 700 : airCut(d0, r)); h.air.frequency.cancelScheduledValues(now); h.air.frequency.setValueAtTime(h.airK, t); }
+    const wall = !this.echoing && d0 > this.close && d0 < 90 && (this.occluded?.(x, y, z) ?? false); if (h.air) { h.airK = cut || (wall ? 700 : airCut(d0, r)); h.air.frequency.cancelScheduledValues(now); h.air.frequency.setValueAtTime(h.airK, t); }
     const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1); if (h.far) h.far.gain.setValueAtTime(this.echoing ? 0 : Math.max(tail(d0, r), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus), t); h.gain.gain.setValueAtTime(level, t); s.connect(h.gain); s.start(t, c.at[k] ?? 0, c.dur); h.src = s; h.prio = prio; h.end = t + d; this.heard.push([name, +(level * Math.min(1, r / Math.max(r, d0))).toFixed(3)]); if (this.heard.length > 60) this.heard.shift();
     if (this.echoing) return true; this.lastAt.set(name, now + delay);
     if (spatial && !delay && LOUD.test(name)) { const e = this.echo?.(x, y, z); if (e) { this.echoing = true; this.shot(name, vol * e.gain, rate, true, e.x, e.y, e.z, this.dist(e.x, e.y, e.z) + 1, e.delay, airCut(e.path, r)); this.echoing = false; } }
@@ -132,7 +133,7 @@ export class Mixer {
   /** Fetches a sound the first time something asks for it: that first call stays silent. */
   want(file: string) { if (this.ready && !this.has(file) && !this.missing.has(file) && /[?&]qa/.test(location.search)) console.warn('no such sound: ' + file); if (!this.has(file) || this.missing.has(file) || this.loading.has(file)) return; this.loading.add(file); void this.load(file).finally(() => this.loading.delete(file)); }
   /** A few times a second: one placed loop gets the dulling its distance and the walls ask for. */
-  dull() { const n = this.placed.length; for (let i = 0; i < Math.min(3, n); i++) { const q = this.placed[(this.turn = (this.turn + 1) % n)], pos = q.p; const x = pos.positionX?.value ?? 0, y = pos.positionY?.value ?? 0, z = pos.positionZ?.value ?? 0, d = this.dist(x, y, z); q.k.to(d > 7 && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2); } }
+  dull() { const n = this.placed.length; for (let i = 0; i < Math.min(3, n); i++) { const q = this.placed[(this.turn = (this.turn + 1) % n)], pos = q.p; const x = pos.positionX?.value ?? 0, y = pos.positionY?.value ?? 0, z = pos.positionZ?.value ?? 0, d = this.dist(x, y, z); q.k.to(d > this.close && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2); } }
 
   /** A part of a long loop, faded in at equal power. */
   private part(d: Drift, first: boolean) {
