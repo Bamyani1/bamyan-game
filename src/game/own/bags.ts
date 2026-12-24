@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mesh, share, std } from '../life/things';
+import { keep, mesh, share, std } from '../life/things';
 /** Sacks as the traders of Bamyan use them: white woven plastic with a coloured stripe, 0.95 m long, potatoes or onions under a net at the open end.
  *  Seen in potatopro.com, "Afghan Bamiyan people turn to potato growing" (2018). */
 export type Fill = 'potato' | 'onion' | 'flour';
@@ -18,8 +18,9 @@ function shell(v: number, stand: boolean) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const r = Math.hypot(x, y) || 1e-6, a = Math.atan2(y, x), end = Math.pow(Math.min(1, r), 0.34), l = z * 0.47, fat = 0.19 * (1 + 0.1 * Math.sin(z * 4 + v * 2) + (stand ? -0.1 * z : 0.03)); const fold = 1 + 0.03 * Math.sin(a * 7 + z * 5 + v) + 0.02 * Math.sin(a * 13 - z * 9); x = (x / r) * fat * end * fold * (stand ? 1.05 : 1.2); y = (y / r) * fat * end * fold * (stand ? 0.95 : 0.86); if (!stand && y < -0.115) y = -0.115 + (y + 0.115) * 0.15; p.setXYZ(i, x, y, l);
   } g.computeVertexNormals(); return stand ? g.rotateX(-Math.PI / 2).translate(0, 0.46, 0) : g.translate(0, 0.13, 0);
 }
-/** Round things piled in a dome. */
-export function dome(n: number, r: number, h: number, size: number, k: 'potato' | 'onion') {
+/** Round things piled in a dome; every size is made once and kept. */
+export function dome(n: number, r: number, h: number, size: number, k: 'potato' | 'onion') { const id = `${n},${r},${h},${size},${k}`; let g = made.get(id); if (!g) { made.set(id, (g = pile(n, r, h, size, k))); keep(g); } return g; }
+function pile(n: number, r: number, h: number, size: number, k: 'potato' | 'onion') {
   const l: THREE.BufferGeometry[] = [], c = new THREE.Color(); for (let i = 0; i < n; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.4) / n) * r, s = size * (0.8 + 0.45 * rnd(i)), g = new THREE.IcosahedronGeometry(s, 1); if (k === 'potato') g.scale(1.3, 0.85, 1); g.rotateY(rnd(i + 9) * 6).translate(Math.cos(a) * q, h * (1 - (q / r) ** 2) + s * 0.2, Math.sin(a) * q); c.setHex(k === 'potato' ? 0xb08a58 : 0x8a3d45).multiplyScalar(0.75 + 0.4 * rnd(i + 21)); const m = g.attributes.position.count, b = new Float32Array(m * 3); for (let j = 0; j < m; j++) c.toArray(b, j * 3); g.setAttribute('color', new THREE.BufferAttribute(b, 3)); l.push(g); }
   // a dark core, so that nobody looks through the pile
   { const g = mergeVertices(new THREE.IcosahedronGeometry(1, 2)).toNonIndexed().scale(r * 0.96, h * 0.97, r * 0.96), m = g.attributes.position.count, b = new Float32Array(m * 3); c.setHex(k === 'potato' ? 0x6b5236 : 0x4a2228); for (let j = 0; j < m; j++) c.toArray(b, j * 3); g.setAttribute('color', new THREE.BufferAttribute(b, 3)); l.push(g); }
@@ -35,5 +36,7 @@ export const foodMat = () => (food ??= std(0xffffff, 0.9, { vertexColors: true }
 /** One sack; `v` 0 to 2 gives it another shape. */
 export function bag(k: Fill, v = 0, stand = false): THREE.Object3D {
   mats ??= { potato: cloth('potato'), onion: cloth('onion'), flour: cloth('flour') }; const id = `${v % 3}${stand}`; let g = made.get(id); if (!g) made.set(id, (g = shell(v % 3, stand))); const o = new THREE.Group(); mesh(g, mats[k], 0, 0, 0, o);
-  if (k !== 'flour') { const f = 'top' + k; let t = made.get(f); if (!t) made.set(f, (t = dome(16, 0.14, 0.07, 0.042, k))); const m = mesh(t, foodMat(), 0, 0, 0, o); if (stand) m.position.y = 0.88; else { m.rotation.x = Math.PI / 2; m.position.set(0, 0.13, 0.42); m.scale.z = 0.85; } } return share(o);
+  if (k !== 'flour') { const m = mesh(dome(16, 0.14, 0.07, 0.042, k), foodMat(), 0, 0, 0, o); if (stand) m.position.y = 0.88; else { m.rotation.x = Math.PI / 2; m.position.set(0, 0.13, 0.42); m.scale.z = 0.85; } } return share(o);
 }
+/** One of everything the traders have, made and painted while the game loads: all of it at once would hold up a car that drives by. */
+export function wares(): THREE.Object3D[] { const l: THREE.Object3D[] = []; for (const k of ['potato', 'onion', 'flour'] as const) for (let v = 0; v < 3; v++) l.push(bag(k, v), bag(k, v, true)); for (const [n, r, h, s] of [[12, 0.13, 0.06, 0.04], [46, 0.42, 0.16, 0.044], [60, 0.42, 0.3, 0.05]]) l.push(mesh(dome(n, r, h, s, 'potato'), foodMat())); l.push(mesh(dome(12, 0.13, 0.06, 0.04, 'potato'), std(0xffffff, 1, { map: mudSkin(), bumpMap: mudSkin(), bumpScale: 2 }))); return l; }
