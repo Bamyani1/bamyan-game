@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Game, Npc } from '../../core/types';
-import { canvasTex, fuse, mats, mesh, once, std } from '../life/things';
+import { appleGeo, apricotGeo, canvasTex, fruitMat, fuse, heap, item, mats, mesh, naanGeo, naanMat, once, std } from '../life/things';
 /** Things made in code for chapter two. */
 export const FARSI = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const bark = once(() => std(0x9a9482, 0.95)), rope = once(() => std(0x9c8560, 1));
@@ -74,3 +74,17 @@ const enamel = once(() => std(0x2f5f86, 0.32));
 export function pot() {
   const o = new THREE.Group(); mesh(new THREE.LatheGeometry([[0, 0], [0.062, 0], [0.082, 0.02], [0.09, 0.055], [0.078, 0.1], [0.048, 0.125], [0.044, 0.13], [0.03, 0.142], [0.008, 0.147], [0.012, 0.16], [0, 0.166]].map(([a, b]) => new THREE.Vector2(a, b)), 24), enamel(), 0, 0, 0, o); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.07, 0.045, 0), new THREE.Vector3(0.115, 0.07, 0), new THREE.Vector3(0.128, 0.115, 0), new THREE.Vector3(0.152, 0.13, 0)]), 12, 0.011, 8), enamel(), 0, 0, 0, o); const h = mesh(new THREE.TorusGeometry(0.046, 0.006, 7, 16, Math.PI * 1.15), enamel(), -0.082, 0.075, 0, o); h.rotation.z = Math.PI * 0.42; return o;
 }
+/** The printed cloth for the floor that food stands on, `w` by `l`, with a border and folds that never went out. */
+const linen = once(() => new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 256, (x) => { x.fillStyle = '#d9cba6'; x.fillRect(0, 0, 512, 256); x.strokeStyle = '#8c2f22'; x.lineWidth = 12; x.strokeRect(14, 14, 484, 228); x.lineWidth = 2.5; x.strokeRect(27, 27, 458, 202); x.fillStyle = '#2f5a4c'; for (let i = 0; i < 30; i++) for (const y of [38, 218]) { x.beginPath(); x.arc(41 + i * 14.8, y, 3.6, 0, 7); x.fill(); } x.fillStyle = '#a5503a'; for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { x.beginPath(); x.ellipse(72 + i * 46, 84 + j * 44, 9, 4.5, (i + j) % 2 ? 0.8 : -0.8, 0, 7); x.fill(); } x.fillStyle = 'rgba(60,40,20,.09)'; for (const a of [128, 256, 384]) x.fillRect(a, 0, 3, 256); x.fillRect(0, 128, 512, 3); }) }));
+/** Bread and tea on the cloth, long side on x. */
+export function meal() {
+  const o = new THREE.Group(), q = new THREE.PlaneGeometry(1.36, 0.56, 24, 10).rotateX(-Math.PI / 2), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.004 + 0.003 * Math.sin(p.getX(i) * 21) * Math.sin(p.getZ(i) * 17 + 1)); q.computeVertexNormals(); mesh(q, linen(), 0, 0, 0, o).castShadow = false;
+  for (const [x, y, z, r] of [[-0.45, 0.018, 0.02, 1.4], [-0.43, 0.038, -0.01, 1.75], [-0.46, 0.058, 0.03, 1.2]]) mesh(naanGeo(), naanMat(), x, y, z, o).rotation.y = r; const t = pot(); t.position.set(0.42, 0.008, -0.06); t.rotation.y = 2.5; o.add(t); for (const [x, z] of [[0.56, 0.12], [0.3, 0.14]]) { const c = item('tea'); c.position.set(x, 0.048, z); o.add(c); } return o;
+}
+/** What stands in the middle on the longest night: pomegranates, apples, walnuts and dried apricots on a round tray. */
+export function chella() {
+  const o = new THREE.Group(); mesh(new THREE.LatheGeometry([[0, 0.004], [0.2, 0.004], [0.222, 0.022], [0.23, 0.022], [0.206, 0], [0, 0]].map(([a, b]) => new THREE.Vector2(a, b)), 36), tinned(), 0, 0, 0, o); const put = (h: THREE.Object3D, x: number, z: number) => { h.position.set(x, 0.005, z); o.add(h); };
+  put(heap(appleGeo(), fruitMat(0xffffff), 0.06, 0.036, 1, [0xa8322a, 0xc9803a]), 0.1, -0.075); put(heap(apricotGeo(), fruitMat(0xffffff), 0.062, 0.017, 2, [0x8a6238, 0x6b4a2a]), 0.075, 0.105); put(heap(apricotGeo(), fruitMat(0xffffff), 0.058, 0.015, 2, [0xb8662a, 0x8f4a1f]), -0.075, 0.115);
+  for (const [x, y, z, a] of [[-0.12, 0.05, -0.02, 0.5], [-0.035, 0.05, -0.115, -0.4], [-0.045, 0.106, -0.06, 0.2]]) { const f = new THREE.Group(); mesh(new THREE.SphereGeometry(0.046, 18, 14), rind(), 0, 0, 0, f); mesh(new THREE.CylinderGeometry(0.015, 0.009, 0.018, 6, 1, true), rind(), 0, 0.052, 0, f); f.position.set(x, y, z); f.rotation.set(a, 0, a * 0.7); o.add(f); } return o;
+}
+const rind = once(() => { const k = std(0x9c2a2c, 0.42); k.side = THREE.DoubleSide; return k; }), tinned = once(() => std(0xb9b2a4, 0.34, { metalness: 0.8 }));
