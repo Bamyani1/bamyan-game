@@ -17,6 +17,19 @@ def slope(a: np.ndarray, s: float, c: float = C) -> np.ndarray:
 def grow(a: np.ndarray, k: int, g: Grid, order: int = 1) -> np.ndarray:
     """an array with one value every k cells, back on the full grid"""
     return stretch(a, np.arange(g.h) / k, np.arange(g.w) / k, order)
+def ease(H: np.ndarray, top: float) -> None:
+    """no wall rises more than top metres from one cell to the next: what is too much moves half up, half down, a few times over"""
+    most = 0.
+    for n in range(40):
+        big = 0.
+        for a, w in ((0, H.shape[1]), (1, 1)):
+            f, e = [], []
+            for s in strips(len(H) - (a == 0)):
+                d = H[s.start + 1:s.stop + 1] - H[s] if a == 0 else np.diff(H[s], axis=1); r, c = np.nonzero(np.abs(d) > top); v = d[r, c]; f.append((r + s.start) * H.shape[1] + c); e.append((v - np.copysign(top * .98, v)) / 2); big = max(big, float(np.abs(v).max(initial=0)))
+            i, v = np.concatenate(f), np.concatenate(e); np.add.at(H.reshape(-1), i, v); np.add.at(H.reshape(-1), i + w, -v)
+        most = max(most, big)
+        if not big: break
+    say("steepest wall, m over one cell", round(most, 1), "eased to", top, "rounds", n)
 def at_caves(g: Grid) -> np.ndarray:
     """1 at the cave monasteries, 0 from 160 m on (4 m grid): their banks have to stay steep and whole, or the mouths have no wall to open in"""
     return ss((160 - np.min([np.hypot(g.xs[None, ::2] - x, g.zs[::2, None] - z) for x, z in CAVES], 0)) / 70).astype(F32)

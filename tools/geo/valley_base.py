@@ -7,7 +7,7 @@ from numba import njit
 from rasterio.warp import transform
 from scipy.ndimage import map_coordinates, maximum_filter, median_filter, minimum_filter
 from valley_lib import C, F32, FHI, FH, FLO, FR, HALF, LAT0, LON0, MX, MZ, T, Y0, Grid, blur, curve, say, ss, stretch
-from valley_rock import crags, grain, grow, gullies, slope
+from valley_rock import crags, ease, grain, grow, gullies, slope
 
 class Copernicus:
     def __init__(self, d: Path) -> None:
@@ -76,7 +76,7 @@ def ground(raw: Path, work: Path, g: Grid, urban: np.ndarray, calm: np.ndarray) 
     H += up(blur(det.astype(F32), .7) * along) * bare * .7; say("relief, agreement with the radar", round(float(cc), 2), "gain", round(float(gain), 2), "size m", np.std(det[m]).round(2))
     gn = s2("2020-07-05", "green"); hard = up(blur((ss((red / np.maximum(gn, 1) - 1.27) / .12) * (nir < red * 1.4)).astype(F32), 2), 1); say("red rock", (hard > .5).mean().round(3))
     H += floor(H, green, bare, g)
-    b2 = bare * calm; H += crags(H, b2, hard, g); H += gullies(H, b2, hard, g); H += grain(H, b2, hard, g); del b2
+    b2 = bare * calm; H += crags(H, b2, hard, g); H += gullies(H, b2, hard, g); H += grain(H, b2, hard, g); del b2; ease(H, 10.)
     return dict(H=H.astype(F32), green=green.astype(np.float16), bare=bare.astype(np.float16))
 
 @njit(cache=False)
