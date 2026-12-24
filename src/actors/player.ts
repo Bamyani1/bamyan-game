@@ -49,7 +49,7 @@ export class Hero implements PlayerApi {
   place(x: number, y: number, z: number, yaw: number) { this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
-  /** On an animal's back: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number } | null = null;
+  /** On an animal's back, or with something in the hands that wants care: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number; /** rad/s */ turn?: number } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
   play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { this.rig.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; const mine = (this.token = {}); return this.rig.play(clip, { ...o, fade: 0.25 }).then(() => { if (this.token === mine && !(o.loop ?? this.rig!.lib.get(clip).loop)) this.busy = false; }); }
@@ -106,7 +106,7 @@ export class Hero implements PlayerApi {
     else if (this.strafe) { // facing the opponent while the feet go anywhere
       const k = 11 * dt, wx = this.wish.x * ts * 0.62, wz = this.wish.z * ts * 0.62; this.mx = approach(this.mx, wx, k); this.mz = approach(this.mz, wz, k); this.s = Math.hypot(this.mx, this.mz); if (this.lock) this.yaw += wrap(Math.atan2(this.lock.position.x - this.p.x, this.lock.position.z - this.p.z) - this.yaw) * (1 - Math.exp(-12 * dt)); else this.yaw += wrap(this.camera.yaw - this.yaw) * (1 - Math.exp(-10 * dt));
     } else {
-      if (m > 0.05) { const df = wrap(want - this.yaw), fast = this.s / SPRINT; if (Math.abs(df) > 2.1 && this.s > 2.6) { ts = 0.4; this.s = approach(this.s, 0.4, 19 * dt); } const rate = (this.ground ? 11.5 - 6 * fast : 2.2) * (1 + Math.max(0, 0.6 - this.s) * 0.9); const st = df * (1 - Math.exp(-rate * dt)), cap = (this.mount ? 1.9 : this.ground ? 11 - 5.4 * fast : 3) * dt; this.yaw += Math.max(-cap, Math.min(cap, st)); ts *= Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(df)))); }
+      if (m > 0.05) { const df = wrap(want - this.yaw), fast = this.s / SPRINT; if (Math.abs(df) > 2.1 && this.s > 2.6) { ts = 0.4; this.s = approach(this.s, 0.4, 19 * dt); } const rate = (this.ground ? 11.5 - 6 * fast : 2.2) * (1 + Math.max(0, 0.6 - this.s) * 0.9); const st = df * (1 - Math.exp(-rate * dt)), cap = (this.mount ? (this.mount.turn ?? 1.9) : this.ground ? 11 - 5.4 * fast : 3) * dt; this.yaw += Math.max(-cap, Math.min(cap, st)); ts *= Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(df)))); }
       const up = this.s < 1.2 ? 13 : this.s < JOG ? 9.5 : 4.6; if (this.ground) this.s = approach(this.s, ts, (ts > this.s ? up : m > 0.05 ? 8 : 12.5) * dt); else this.s = approach(this.s, Math.max(ts * 0.9, this.s * (m > 0.05 ? 1 : 0.7)), 3 * dt); this.mx = Math.sin(this.yaw) * this.s; this.mz = Math.cos(this.yaw) * this.s;
     }
     this.yawV += (wrap(this.yaw - y0) / dt - this.yawV) * 0.18; const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt); this.kx *= kd; this.kz *= kd;

@@ -28,14 +28,14 @@ export const lantern = (m: Run, who: PlayerApi | Npc, high = 0) => { const l = n
 const puffs = once(() => canvasTex(128, 32, (x) => { for (let i = 0; i < 26; i++) { const a = 8 + Math.random() * 112, b = 8 + Math.random() * 16, r = 5 + Math.random() * 13, q = x.createRadialGradient(a, b, 0, a, b, r); q.addColorStop(0, 'rgba(255,255,255,.13)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 128, 32); } }));
 /** Wind that comes and goes. `s` 0 calm .. 1 full; you hear it coming before it is there. */
 export class Gusts {
-  s = 0; private want = 0; private t: number; private loop; private bits: { o: THREE.Sprite; f: number; side: number; h: number; v: number }[] = []; /** how much light falls on the dust */ lit = 1; private dir = new THREE.Vector2(0.8, 0.6);
-  constructor(private m: Run, private calm: [number, number], private blow: [number, number] = [3.8, 5.6]) {
+  s = 0; private want = 0; private t: number; private loop; private bits: { o: THREE.Sprite; f: number; side: number; h: number; v: number }[] = []; /** how much light falls on the dust */ lit = 1; /** where it blows to */ dir = new THREE.Vector2(0.8, 0.6); /** asked before every gust: the heading it takes this time */ turns: (() => number) | null = null;
+  constructor(private m: Run, public calm: [number, number], public blow: [number, number] = [3.8, 5.6]) {
     const g = m.g; this.t = calm[0]; this.loop = g.audio.loop('gust', { vol: 0 }); const w = (g.engine.uniforms.gWind.value as THREE.Vector2); if (w.length() > 0.05) this.dir.copy(w).normalize();
     for (let i = 0; i < 12; i++) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffs(), color: 0xa9875f, transparent: true, depthWrite: false, opacity: 0 })); o.scale.set(3.2 + (i % 3) * 0.9, 0.34 + (i % 4) * 0.12, 1); o.visible = false; g.scene.add(o); this.bits.push({ o, f: i / 12, side: (((i * 7) % 12) - 5.5) * 0.8, h: 0.08 + ((i * 5) % 12) ** 1.4 * 0.045, v: 9 + (i % 4) * 1.6 }); } m.each((dt) => this.tick(dt), true); m.after(() => this.end());
   }
   get blowing() { return this.want > 0; }
   private tick(dt: number) {
-    this.t -= dt; if (this.t <= 0) { const [a, b] = this.want ? this.calm : this.blow; this.want = this.want ? 0 : 1; this.t = a + Math.random() * (b - a) + (this.want ? 1.2 : 0); } this.s = Math.max(0, Math.min(1, this.s + (this.want ? dt / 1.5 : -dt / 1.1))); this.loop.set({ vol: this.s ** 1.5 * 1.5, rate: 0.9 + 0.2 * this.s }); const P = this.m.g.player.position;
+    this.t -= dt; if (this.t <= 0) { const [a, b] = this.want ? this.calm : this.blow; this.want = this.want ? 0 : 1; this.t = a + Math.random() * (b - a) + (this.want ? 1.2 : 0); if (this.want && this.turns) { const y = this.turns(); this.dir.set(Math.sin(y), Math.cos(y)); } } this.s = Math.max(0, Math.min(1, this.s + (this.want ? dt / 1.5 : -dt / 1.1))); this.loop.set({ vol: this.s ** 1.5 * 1.5, rate: 0.9 + 0.2 * this.s }); const P = this.m.g.player.position;
     for (const b of this.bits) { b.o.visible = this.s > 0.03; b.f += (dt * b.v) / 16; if (b.f > 1) { b.f -= 1; b.side = (Math.random() - 0.5) * 9; } const d = (b.f - 0.5) * 16, x = P.x + this.dir.x * d - this.dir.y * b.side, z = P.z + this.dir.y * d + this.dir.x * b.side; b.o.position.set(x, this.m.g.world.heightAt(x, z) + b.h + 0.12, z); /* only what the lantern reaches */ b.o.material.opacity = 0.3 * this.s * this.lit * Math.max(0.12, 1 - Math.hypot(d, b.side) / 7); }
   }
   private end() { this.loop.stop(0.6); for (const b of this.bits) { b.o.removeFromParent(); b.o.material.dispose(); } }

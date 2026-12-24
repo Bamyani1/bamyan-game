@@ -66,6 +66,8 @@ export interface PlayerApi {
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
   readonly crouching: boolean;
+  /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
+  mount: { walk: number; run: number; turn?: number } | null;
   setControl(on: boolean): void;
   /** Plays a clip from anims.glb. Resolves at the end of a one-shot, at once for loops. null returns to locomotion. */
   play(clip: string | null, opts?: { loop?: boolean; upper?: boolean; speed?: number }): Promise<void>;
