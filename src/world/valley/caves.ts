@@ -35,11 +35,15 @@ function* mouths(g: Game, S: Site): Generator<void, THREE.BufferGeometry | null>
   }
   const G = new THREE.BufferGeometry(), set = (n: string, a: number[], c: number) => G.setAttribute(n, new THREE.Float32BufferAttribute(a, c)); set('position', pos, 3); set('normal', nor, 3); set('aAt', at, 3); set('aRoom', room, 4); set('aIn', into, 3); G.setIndex(ix); G.computeBoundingSphere(); return G;
 }
-/** The mouths come and go with the tile they are in. Gives back the work for one frame: true while there is some left. */
-export function caveMouths(g: Game): () => boolean {
-  let mat: THREE.Material | null = null; const live = new Map<number, THREE.Mesh>(), todo: { S: Site; key: number; job: ReturnType<typeof mouths> }[] = [];
-  const show = (S: Site, key: number, G: THREE.BufferGeometry | null) => { if (!G) { console.warn('caves: no steep slope at', S.x, S.z); return; } const m = new THREE.Mesh(G, (mat ??= cavern())); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); };
+/** The mouths come and go with the tile they are in. step: the work for one frame, true while there is some left. */
+export function caveMouths(g: Game): { step: () => boolean; warm: () => THREE.Mesh } {
+  const mat = cavern(), live = new Map<number, THREE.Mesh>(), todo: { S: Site; key: number; job: ReturnType<typeof mouths> }[] = [];
+  const mesh = (G: THREE.BufferGeometry) => { const m = new THREE.Mesh(G, mat); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; return m; };
+  const show = (S: Site, key: number, G: THREE.BufferGeometry | null) => { if (!G) { console.warn('caves: no steep slope at', S.x, S.z); return; } const m = mesh(G); m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); };
   g.on('valley:enter', ({ i, k }) => { const key = tileKey(i, k); for (const S of SITES) if (tileKey(tileAt(S.x), tileAt(S.z)) === key) todo.push({ S, key, job: mouths(g, S) }); });
   g.on('valley:leave', ({ i, k }) => { const key = tileKey(i, k), at = todo.findIndex((q) => q.key === key), m = live.get(key); if (at >= 0) todo.splice(at, 1); if (!m) return; m.removeFromParent(); m.geometry.dispose(); live.delete(key); });
-  return () => { const q = todo[0]; if (!q) return false; for (const t = performance.now(); performance.now() - t < 0.6; ) { const r = q.job.next(); if (r.done) { todo.shift(); show(q.S, q.key, r.value); break; } } return true; };
+  return {
+    step() { const q = todo[0]; if (!q) return false; for (const t = performance.now(); performance.now() - t < 0.6; ) { const r = q.job.next(); if (r.done) { todo.shift(); show(q.S, q.key, r.value); break; } } return true; },
+    /** one empty mouth, to prepare under the loading screen */ warm() { const G = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aAt', 3], ['aRoom', 4], ['aIn', 3]] as const) G.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * c), c)); G.setIndex([0, 1, 2]); return mesh(G); },
+  };
 }

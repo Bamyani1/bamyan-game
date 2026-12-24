@@ -114,6 +114,9 @@ Not sourced; everyday words, please check spelling and tone.
 | مهمان‌خانه | The guest room | activity name |
 | صبح بخیر. | Good morning. | street greeting |
 | شام بخیر. | Good evening. | street greeting |
+| بیرار، کمک کو. | Brother, give me a hand. | a shopkeeper whose shutter is stuck |
+| زنده باشی. | May you live. | thanks for help with the shutter |
+| تشکر، زنده باشی. | Thank you, may you live. | thanks for picking up a load |
 
 ## Place names on the map
 
@@ -306,7 +309,7 @@ New text from `animals` (src/world/animals/index.ts), needs a Dari check:
 چوب و ذغال / فروش به سیر و خروار | Wood and charcoal / sold by ser and kharwar | shop sign
 نرخ امروز، کچالو ۲۵، پیاز ۳۰، سیب ۶۰، انگور ۷۰ | Today's price: potato 25, onion 30, apple 60, grape 70 | card in shops
 لطفاً قرض نخواهید | Please do not ask for credit | card in shops
-جنتری ۱۳۹۹ | Calendar 1399 | wall calendar
+جنتری ۱۴۰۵ | Calendar 1405 | wall calendar
 Labels on packets: چای tea, بوره sugar, صابون soap, روغن oil, برنج rice, نمک salt, هیل cardamom, بسکیت biscuits, پودر powder, شیر milk, رب paste, لوبیا beans, نخود chickpeas, آب water, شربت syrup, شامپو shampoo, سرکه vinegar, ادویه medicine, تابلیت tablets, مرهم ointment, ادبیات literature, فزیک physics, تاریخ history, ریاضی maths, پرزه parts, فلتر filter, بیرنگ bearing, برک brake, بازیچه toy, توپ ball, رنگ colours
 On oil and grease tins: مبلایل motor oil, گریس grease, رنگ paint
 
@@ -434,6 +437,10 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - خانه : "Home" : the place name over the small map at the hero's house
 - چایخانه کاکا قربان : "Kaka Qurban's tea house" : the place name at the tea house
 
+### number plates
+
+- بامیان : "Bamyan" : on the number plates of cars, above BMN, with an invented number in Dari digits (۰۱۲۳۴۵۶۷۸۹)
+
 ### valleys
 
 Names on the map, on the corner sign and on the blue boards at the villages (tools/geo/valley_names.json). They come from open lists, not from a Dari reader: spelling may be old or wrong.
@@ -532,6 +539,36 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | جر خشکک پایمری | Jar-e Khushkak-e Paymuri | valley | geonames:1457357 |
 | دره بند آبک | Darah-ye Band-e Abak | valley | geonames:1455946 |
 
+### Band-e Amir
+
+- راه بند امیر : "Road to Band-e Amir" : guide book, map
+- پارک ملی بند امیر : "Band-e Amir National Park" : guide book, map, road sign
+- بند امیر : "Band-e Amir" : road sign, card of the road trip
+- بامیان : "Bamyan" : road sign, card of the road trip
+- بند ذوالفقار : "Band-e Zulfiqar" : lake name
+- بند پودینه : "Band-e Pudina" : lake name, no written Dari source found
+- بند پنیر : "Band-e Panir" : lake name, no written Dari source found
+- بند هیبت : "Band-e Haibat" : lake name, no written Dari source found
+- بند قنبر : "Band-e Qanbar" : lake name, no written Dari source found
+- بند غلامان : "Band-e Ghulaman" : lake name
+
+### Work in the valleys and at the lakes
+
+- موتر دره : "Valley vehicle" : journal, name of the job "Drive the valley minivan"
+- بامیان, قریه ملایان, قریه فاطمستی, قریه سوماره, قریه دهن آهنگران, قریه توپچی, قریه جرستوقی, شهر ضحاک : stops of the valley minivan, spelled as in the table of the valleys
+- هیزم‌شکنی : "splitting wood" : journal, name of the job "Split firewood"
+- آب برای خانه : "water for the house" : journal, name of the job
+- مانده نباشی. : "may you not be tired" : the woman of the house greets
+- کچالو کشیدن : "pulling out potatoes" : journal, name of the job "Dig out the potatoes"
+- ساحل پاک : "a clean shore" : journal, name of the job
+- سماوار : "samovar, tea stop" : journal, name of the job "Serve tea at the Red City"
+- عکس خانوادگی : "family picture"; لطفاً یک عکس. : "a picture, please" : journal and what the father says
+- قایق‌های گم‌شده : "the lost boats" : journal, name of the job "Three swans adrift"
+- خدا نگهدار. : "God keep you (goodbye)" : the old man of Kakrak
+- خیر ببینی. : "may good come to you (thank you)" : the woman with the bundle, the shepherd, the minivan driver
+- بفرما. : "please, come in and take" : the woman with the bundle offers food
+- قروت : "qurut (dried yogurt)" : food in the bag
+
 ### shops, vehicles and house (src/game/own)
 
 - لباس‌فروشی : "clothes shop" : name of the shop in the journal
@@ -540,3 +577,20 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
 - ورکشاپ موتر : "car workshop" : journal
 - خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
+
+### trade by the bag (src/game/own/market.ts)
+
+- کچالو : "potatoes"; پیاز : "onions"; آرد : "flour"; چوب سوخت : "firewood"; کشته زردآلو : "dried apricots" : price list of the traders
+- عمده‌فروشی : "wholesale"; گدام کچالو : "potato store"; دکان قریه : "village shop" : journal
+
+### house and yard (src/game/own/yard.ts)
+
+- حویلی : "house and yard" : journal
+- زیرزمینی کچالو : "potato cellar"; مرغ : "hens"; اتاق مسافر : "room for travellers" : what can be added to the house
+- تخم مرغ : "eggs" : in the bag
+
+### map and journal: lakes and valleys (src/ui/places.ts)
+
+- ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
+- قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
+- بند امیر : "Band-e Amir" : name of the trip in the journal

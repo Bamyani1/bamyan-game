@@ -9,7 +9,7 @@ export type In = { t: 'init'; j: ValleyJson; edge: Edge; port: MessagePort } | {
 /** What the ground worker sends: buildings in world coordinates, one byte of field for each sample. */
 export interface TileIn { t: 'tile'; i: number; k: number; h: Float32Array; field: Uint8Array; own: Building[]; near: Building[] }
 /** Everything in world coordinates; see Layout in town/layout.ts. */
-export interface LayoutOut { t: 'layout'; i: number; k: number; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; doors: Float32Array; flues: number[]; /** 16 x 16 cells with something in them */ occ: Uint8Array; stats: Record<string, number> }
+export interface LayoutOut { t: 'layout'; i: number; k: number; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; doors: Float32Array; flues: number[]; fires: number[]; /** 16 x 16 cells with something in them */ occ: Uint8Array; stats: Record<string, number> }
 /** gone: the tile is not here (any more), ask again later. Geometry counts from the middle of the tile, the boxes of its parts are in the world. */
 export interface CellOut { t: 'cell'; key: number; g: Cut | null; parked: number[]; ms: number; gone: boolean }
 /** Cells of a tile, its first cell in the grid of the town code, tiles that share one mask without meeting. */

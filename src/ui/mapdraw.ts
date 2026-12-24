@@ -1,5 +1,5 @@
 /** The survey map: relief painted once from the real terrain, everything else as lines and shapes that stay sharp at any zoom. */
-import type { World } from '../world/world'; import { survey } from './survey'; import { ValleyMap } from './valleymap';
+import type { World } from '../world/world'; import { ValleyMap } from './valleymap';
 export const M = { water: '#3a78b4', road: '#fffaf0', casing: '#a08a6a', paved: '#ffffff', house: '#b9966f', civic: '#8a5b3c', mosque: '#2f8f84', route: '#b8301f', you: '#1f4480', ink: '#2c1d14' };
 export interface View { cx: number; cz: number; /** px per metre */ s: number; w: number; h: number; rot?: number; /** screen px per css px */ d?: number }
 /** What the map shows; the player switches these on the map screen. */
@@ -14,16 +14,8 @@ export const RUNWAY: [number, number, number, number] = [-2040, 1893, -21, 1162]
 const poly = (p: Path2D, a: number[]) => { p.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) p.lineTo(a[i], a[i + 1]); };
 export class MapArt {
   base!: HTMLCanvasElement; private cells = new Map<number, Cell>(); private roads: Way[] = []; private rivers: { p: Path2D; w: number; pts: number[]; x0: number; x1: number; z0: number; z1: number }[] = []; /** the land around the town */ valley: ValleyMap; private ghol = new Path2D(); private cliff = new Path2D(); private teeth = new Path2D(); private areas: { k: string; p: Path2D }[] = []; private walls = new Path2D(); private runway = new Path2D(); private tags: [number, number, number, string][] = []; private lined = false; layers: Layers = { relief: true, trees: true, houses: true, names: true, life: true };
-  constructor(private w: World) { this.valley = new ValleyMap(w); this.paint(); this.paths(); }
-  private paint() {
-    const w = this.w, n = 2048, st = (2 * w.half) / n, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d')!, im = x.createImageData(n, n), d = im.data;
-    const wood = new Uint8Array(n * n); for (let t = 0; t < w.trees.length; t += 6) { const i = Math.round((w.trees[t] + w.half) / st), k = Math.round((w.trees[t + 2] + w.half) / st); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const o = (k + a) * n + i + b; if (a * a + b * b < 6 && o >= 0 && o < n * n && wood[o] < 200) wood[o] += 50; } }
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
-      const X = -w.half + (i + 0.5) * st, Z = -w.half + (k + 0.5) * st, dx = w.heightAt(X + st, Z) - w.heightAt(X - st, Z), dz = w.heightAt(X, Z + st) - w.heightAt(X, Z - st), o = k * n + i;
-      survey(d, o * 4, dx, dz, st, w.fieldAt(X, Z) > 0.5 ? w.cropAt(X, Z) : -1, w.plotEdgeAt(X, Z), wood[o] / 420);
-    }
-    x.putImageData(im, 0, 0); this.base = c;
-  }
+  /** ground: from relief.ts */
+  constructor(private w: World, ground: Uint8ClampedArray<ArrayBuffer>) { const n = Math.sqrt(ground.length / 4), c = (this.base = document.createElement('canvas')); c.width = c.height = n; c.getContext('2d')!.putImageData(new ImageData(ground, n, n), 0, 0); this.valley = new ValleyMap(w); this.paths(); }
   private cell(x: number, z: number) { const k = cellAt(x) * 1000 + cellAt(z); let c = this.cells.get(k); if (!c) { const p = () => new Path2D(); this.cells.set(k, (c = { house: p(), shop: p(), civic: p(), care: p(), learn: p(), mosque: p(), tree: p(), thin: p(), thick: p(), plot: p() })); this.valley.fill(c, cellAt(x) * CELL - 16384, cellAt(z) * CELL - 16384, CELL); } return c; }
   private paths() {
     const j = this.w.j; for (const r of [...this.w.rivers, ...(j.streams ?? [])]) { const p = new Path2D(), b = [1e9, -1e9, 1e9, -1e9]; poly(p, r.p); r.p.forEach((v, i) => { const o = i & 1 ? 2 : 0; b[o] = Math.min(b[o], v); b[o + 1] = Math.max(b[o + 1], v); }); this.rivers.push({ p, w: r.w, pts: r.p, x0: b[0], x1: b[1], z0: b[2], z1: b[3] }); } this.rivers.sort((a, b) => a.w - b.w);
@@ -79,7 +71,8 @@ export const KIND: Record<string, string> = { objective: '#dc9a35', story: '#3fa
 export function glyph(x: CanvasRenderingContext2D, kind: string, r: number) {
   const u = r / 3; x.fillStyle = M.ink; const step = (g: number) => { x.beginPath(); for (let i = -3; i <= 3; i++) { const w = (3.5 - Math.abs(i)) * u + g; x.rect(-w, i * u - u / 2 - g, 2 * w, u + 2 * g); } x.fill(); };
   if (kind === 'enemy') { const t = (g: number) => { x.beginPath(); x.moveTo(0, -r - g * 1.5); x.lineTo(r + g * 1.4, r * 0.8 + g); x.lineTo(-r - g * 1.4, r * 0.8 + g); x.fill(); }; t(2); x.fillStyle = KIND.enemy; t(0); return; }
-  if (kind === 'vehicle' || kind === 'place') { x.fillRect(-r * 0.8 - 2, -r * 0.8 - 2, r * 1.6 + 4, r * 1.6 + 4); x.fillStyle = KIND[kind]; x.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); return; }
+  if (kind === 'vehicle') { /* a car from the side on a round sign */ x.beginPath(); x.arc(0, 0, r + 2, 0, 7); x.fill(); x.beginPath(); x.arc(0, 0, r, 0, 7); x.fillStyle = KIND.vehicle; x.fill(); const k = r / 10; x.save(); x.scale(k, k); x.fillStyle = M.ink; x.beginPath(); for (const [a, b] of [[-7, 2.4], [-7, -0.6], [-4.6, -1.2], [-2.6, -4.4], [2.6, -4.4], [4.8, -1.2], [7, -0.4], [7, 2.4]]) x.lineTo(a, b); x.fill(); for (const s of [-3.7, 3.7]) { x.fillStyle = KIND.vehicle; x.beginPath(); x.arc(s, 2.6, 2.7, 0, 7); x.fill(); x.fillStyle = M.ink; x.beginPath(); x.arc(s, 2.6, 1.8, 0, 7); x.fill(); } x.restore(); return; }
+  if (kind === 'place') { x.fillRect(-r * 0.8 - 2, -r * 0.8 - 2, r * 1.6 + 4, r * 1.6 + 4); x.fillStyle = KIND[kind]; x.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); return; }
   step(1.6); x.fillStyle = KIND[kind] ?? KIND.objective; step(0); x.fillStyle = M.ink; x.fillRect(-u / 2, -u / 2, u, u);
 }
 /** Small round sign with a white picture, for things to do. */
@@ -92,6 +85,7 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
     case 'fruit': O(-2, 1.4, 3.6); O(3, 2.4, 2.8); L(-2, -2, -0.6, -5); break;
     case 'glass': case 'tea': F(-3.4, -5, 3.4, -5, 2.4, 5, -2.4, 5); if (kind === 'tea') { L(4.6, -3, 6, -3, 5.4, 2, 3.8, 2); } break;
     case 'water': F(-1.2, -6, 1.2, -6, 1.2, -3.6, 2.8, -2, 2.8, 6, -2.8, 6, -2.8, -2, -1.2, -3.6); break;
+    case 'lake': for (const y of [-3.4, 0.2, 3.8]) { x.beginPath(); x.moveTo(-5.6, y); x.quadraticCurveTo(-2.8, y - 2.8, 0, y); x.quadraticCurveTo(2.8, y + 2.8, 5.6, y); x.stroke(); } break;
     case 'ball': O(0, 0, 5.4); x.fillStyle = B; F(0, -2.2, 2.1, -0.7, 1.3, 1.8, -1.3, 1.8, -2.1, -0.7); blue(); L(0, -2.2, 0, -5); L(2.1, -0.7, 4.8, -1.6); L(1.3, 1.8, 3, 4.2); L(-1.3, 1.8, -3, 4.2); L(-2.1, -0.7, -4.8, -1.6); break;
     case 'oven': x.beginPath(); x.arc(0, 1, 5.6, Math.PI, 0); x.lineTo(5.6, 5); x.lineTo(-5.6, 5); x.fill(); x.fillStyle = B; x.beginPath(); x.arc(0, 3, 2.6, Math.PI, 0); x.lineTo(2.6, 5); x.lineTo(-2.6, 5); x.fill(); break;
     case 'hoe': L(-4.5, 5.5, 3, -4); L(3, -4, 5.6, -1); L(3, -4, 0.6, -5.4); break;
@@ -140,5 +134,5 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
   } x.restore();
 }
 /** Badge colour by what a place is. */
-export const TINT = (k: string) => (['niche', 'cave', 'cliff', 'fort', 'museum', 'ticket', 'shrine', 'camera'].includes(k) ? '#8a3f22' : ['view', 'valley', 'water', 'hoe', 'tree'].includes(k) ? '#3f6d36' : k === 'care' ? '#b03a30' : ['shop', 'tea', 'naan', 'fruit', 'sack', 'book', 'cloth', 'bowl', 'sun', 'wrench', 'bed'].includes(k) ? '#a3552a' : k === 'house' ? '#7a5a38' : '#5a5560');
+export const TINT = (k: string) => (['niche', 'cave', 'cliff', 'fort', 'museum', 'ticket', 'shrine', 'camera'].includes(k) ? '#8a3f22' : ['view', 'valley', 'water', 'hoe', 'tree'].includes(k) ? '#3f6d36' : k === 'lake' ? '#1f5f96' : k === 'care' ? '#b03a30' : ['shop', 'tea', 'naan', 'fruit', 'sack', 'book', 'cloth', 'bowl', 'sun', 'wrench', 'bed'].includes(k) ? '#a3552a' : k === 'house' ? '#7a5a38' : '#5a5560');
 export function arrow(x: CanvasRenderingContext2D, r: number) { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * 0.72, r * 0.8); x.lineTo(0, r * 0.42); x.lineTo(-r * 0.72, r * 0.8); x.closePath(); x.lineWidth = 4; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = M.you; x.fill(); }

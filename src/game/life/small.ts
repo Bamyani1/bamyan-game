@@ -15,7 +15,7 @@ export class Seat extends Sit {
   label() { return 'Sit down here'; }
   build(root: THREE.Group): Promise<void> { const p = this.prop('charpai', 0, 0, -0.38, Math.PI / 2); this.solid(0, 0.22, -0.42, 0.9, 0.2, 0.36); void root; return p.then(() => {}); }
   begin() { void this.g.player.play('sit_chair', { loop: true }); }
-  end() { super.end(); const q = this.w(0, 0, 0.35), P = this.g.player as unknown as { place(x: number, y: number, z: number, yaw: number): void }; P.place(q.x, this.g.world.floorAt(q.x, q.z, this.spot.y + 0.4), q.z, this.spot.yaw); }
+  end() { super.end(); const q = this.w(0, 0, 0.35), P = this.g.player as unknown as { place(x: number, y: number, z: number, yaw: number, soft?: boolean): void }; P.place(q.x, this.g.world.floorAt(q.x, q.z, this.spot.y + 0.4), q.z, this.spot.yaw, true); }
 }
 /** Hand pump: a few strokes, then drink from the hand. */
 export class Pump extends Act {
@@ -63,7 +63,7 @@ export class Knock {
   private get D() { return (this.L.g.world as unknown as { doors?: Float32Array }).doors; }
   update(dt: number) { this.busy -= dt; this.t -= dt; const D = this.D; if (!D || this.t > 0) return; this.t = 0.35; const p = this.L.g.player.position; let b = 1.6 * 1.6; this.i = -1; for (let k = 0; k < D.length; k += 4) { const d = (D[k] - p.x) ** 2 + (D[k + 2] - p.z) ** 2; if (d < b && Math.abs(D[k + 1] - p.y) < 1.6) { b = d; this.i = k; } } }
   private knock() {
-    const g = this.L.g, D = this.D!, k = this.i, h = g.sky.time, n = this.last.get(k) ?? 0, at = V(D[k], D[k + 1] + 1.3, D[k + 2]); this.busy = 4; this.last.set(k, n + 1); for (const s of [0, 280, 560]) setTimeout(() => g.audio.play('hammer', { pos: at, vol: 0.4, rate: 0.65 }), s); const pick = (a: string[]) => a[(k / 4 + n * 3) % a.length | 0];
+    const g = this.L.g, D = this.D!, k = this.i, h = g.sky.time, n = this.last.get(k) ?? 0, at = V(D[k], D[k + 1] + 1.3, D[k + 2]); this.busy = 4; this.last.set(k, n + 1); for (const s of [0, 280, 560]) setTimeout(() => g.audio.play('knock', { pos: at }), s); const pick = (a: string[]) => a[(k / 4 + n * 3) % a.length | 0];
     const said = n > 2 ? ['The door', 'Nobody answers any more.'] : h < 5 || h > 21.5 ? ['A voice inside', pick(['It is night. Go home.', 'Who is it? Come back when it is light.'])] : (k / 4) % 5 === 0 ? ['The door', 'Nobody is at home.'] : ['A voice inside', pick(h < 10 ? ['We are at breakfast. Peace to you.', 'He has gone to the field already.', 'The children are at school.'] : h < 16 ? ['He is in the bazaar until evening.', 'One moment. Oh, it is only you.', 'No potatoes today, thank you.'] : ['Come for tea another day, the bread is still in the oven.', 'We are all here. Is it something bad?', 'Peace to you too. Greet your aunt.'])];
     setTimeout(() => { if (this.L.on && !this.L.cur) void g.ui.say(said[0], said[1], said[1].startsWith('Who is it') ? 'کیست؟' : undefined, 3); }, 1100);
   }

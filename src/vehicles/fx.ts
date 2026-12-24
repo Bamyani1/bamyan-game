@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { press } from '../world/tracks';
+import { lamps } from './beam';
 import type { Game } from '../core/types';
 /** GPU particles in a ring buffer: position and size are functions of age, so the CPU only writes a particle once. */
 const MAX = 3600;
@@ -29,7 +30,7 @@ export class Fx {
     this.skid = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); this.skid.frustumCulled = false; this.skid.receiveShadow = true; this.skid.renderOrder = 1; this.skid.name = 'veh_skid'; g.scene.add(this.skid);
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d')!; const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); for (const [s, v] of [[0.1, 0.5], [0.25, 0.2], [0.45, 0.07], [0.7, 0.018]]) gr.addColorStop(s, `rgba(255,255,255,${v})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
     this.flare = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), 160); this.flare.frustumCulled = false; this.flare.count = 0; this.flare.renderOrder = 6; this.flare.castShadow = false; this.flare.setColorAt(0, new THREE.Color(1, 1, 1)); g.scene.add(this.flare);
-    this.spot = new THREE.SpotLight(0xffe2b4, 0, 60, 0.62, 0.65, 1.4); this.spot.castShadow = false; g.scene.add(this.spot, this.spot.target);
+    this.spot = lamps(); g.scene.add(this.spot, this.spot.target);
   }
   /** `sunny` 0..1: direct light at the source. */
   puff(k: Puff, x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, alpha = 1, sunny = 1, ground = -1e4, life = 1) {

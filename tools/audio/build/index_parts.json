@@ -56,40 +56,40 @@
 "takes": 1
 },
 "step_dirt": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 14
 },
 "step_grass": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 14
 },
 "step_gravel": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 14
 },
 "step_asphalt": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.361995,
+"takes": 12
 },
 "step_rock": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.381995,
+"takes": 12
 },
 "step_wood": {
-"slot": 0.43,
-"takes": 6
+"slot": 0.421995,
+"takes": 12
 },
 "step_water": {
-"slot": 0.59,
-"takes": 6
+"slot": 0.541995,
+"takes": 12
 },
 "cloth": {
 "slot": 0.31,
 "takes": 4
 },
 "swing": {
-"slot": 0.29,
-"takes": 3
+"slot": 0.4,
+"takes": 8
 },
 "land": {
 "slot": 0.59,
@@ -100,8 +100,8 @@
 "takes": 2
 },
 "hit": {
-"slot": 0.41,
-"takes": 4
+"slot": 0.405011,
+"takes": 8
 },
 "sack": {
 "slot": 0.59,
@@ -152,7 +152,7 @@
 "skid_dirt": {
 "loop": [
 0.12,
-3.0
+1.9
 ]
 },
 "suspension": {
@@ -168,8 +168,8 @@
 "takes": 3
 },
 "crash_heavy": {
-"slot": 2.29,
-"takes": 2
+"slot": 2.25,
+"takes": 3
 },
 "horn_car": {
 "slot": 0.64,
@@ -198,8 +198,8 @@
 "takes": 2
 },
 "starter": {
-"slot": 1.39,
-"takes": 1
+"slot": 1.33,
+"takes": 2
 },
 "kick": {
 "slot": 1.09,
@@ -220,87 +220,87 @@
 ]
 },
 "eng_petrol_0off": {
-"rpm": 850,
+"rpm": 870,
 "loop": [
 0.12,
-1.694127
+3.385556
 ]
 },
 "eng_petrol_0on": {
-"rpm": 850,
+"rpm": 870,
 "loop": [
 0.12,
-1.694127
+3.385556
 ]
 },
 "eng_petrol_1off": {
-"rpm": 2300,
+"rpm": 1812,
 "loop": [
 0.12,
-1.721746
+3.393492
 ]
 },
 "eng_petrol_1on": {
-"rpm": 2300,
+"rpm": 1812,
 "loop": [
 0.12,
-1.721746
+3.393492
 ]
 },
 "eng_petrol_2off": {
-"rpm": 4600,
+"rpm": 2580,
 "loop": [
 0.12,
-1.695646
+2.395238
 ]
 },
 "eng_petrol_2on": {
-"rpm": 4600,
+"rpm": 2580,
 "loop": [
 0.12,
-1.695646
+2.395238
 ]
 },
 "eng_diesel_0off": {
-"rpm": 700,
+"rpm": 654,
 "loop": [
 0.12,
-1.714286
+3.402222
 ]
 },
 "eng_diesel_0on": {
-"rpm": 700,
+"rpm": 654,
 "loop": [
 0.12,
-1.714286
+3.402222
 ]
 },
 "eng_diesel_1off": {
-"rpm": 1700,
+"rpm": 1512,
 "loop": [
 0.12,
-1.694127
+2.909751
 ]
 },
 "eng_diesel_1on": {
-"rpm": 1700,
+"rpm": 1512,
 "loop": [
 0.12,
-1.694127
+2.909751
 ]
 },
 "eng_diesel_2off": {
-"rpm": 3000,
+"rpm": 2520,
 "loop": [
 0.12,
-1.68
+3.001406
 ]
 },
 "eng_diesel_2on": {
-"rpm": 3000,
+"rpm": 2520,
 "loop": [
 0.12,
-1.68
+3.001406
 ]
 },
 "eng_single_0off": {
@@ -318,17 +318,17 @@
 ]
 },
 "eng_single_1off": {
-"rpm": 3600,
+"rpm": 4320,
 "loop": [
 0.12,
-1.7
+3.410317
 ]
 },
 "eng_single_1on": {
-"rpm": 3600,
+"rpm": 4320,
 "loop": [
 0.12,
-1.7
+3.410317
 ]
 },
 "eng_single_2off": {
@@ -402,7 +402,7 @@
 "leaves": {
 "loop": [
 0.12,
-16.0
+28.0
 ]
 },
 "river": {
@@ -412,16 +412,16 @@
 ]
 },
 "bird_lark": {
-"slot": 2.49,
+"slot": 3.45712,
 "takes": 5
 },
 "bird_sparrow": {
-"slot": 1.59,
-"takes": 5
+"slot": 2.943946,
+"takes": 6
 },
 "bird_magpie": {
-"slot": 1.39,
-"takes": 3
+"slot": 3.030091,
+"takes": 5
 },
 "radio": {
 "loop": [
@@ -447,7 +447,7 @@
 },
 "hammer": {
 "slot": 3.09,
-"takes": 4
+"takes": 3
 },
 "birds": {
 "loop": [
@@ -668,5 +668,229 @@
 "pigeons_up": {
 "slot": 2.49,
 "takes": 3
-}
+},
+"step_snow": {
+"slot": 0.481995,
+"takes": 12
+},
+"step_carpet": {
+"slot": 0.321995,
+"takes": 12
+},
+"hoopoe": {
+"slot": 2.390794,
+"takes": 4
+},
+"swifts": {
+"slot": 3.281655,
+"takes": 5
+},
+"owl": {
+"slot": 3.571134,
+"takes": 4
+},
+"chough": {
+"slot": 3.38127,
+"takes": 4
+},
+"crow": {
+"slot": 3.145941,
+"takes": 3
+},
+"pigeon": {
+"slot": 3.845601,
+"takes": 5
+},
+"chukar": {
+"slot": 3.048912,
+"takes": 3
+},
+"rain_ground": {
+"loop": [
+0.12,
+11.5
+]
+},
+"rain_leaves": {
+"loop": [
+0.12,
+20.0
+]
+},
+"rain_roof": {
+"loop": [
+0.12,
+18.0
+]
+},
+"fall_near": {
+"loop": [
+0.12,
+18.0
+]
+},
+"fall_far": {
+"loop": [
+0.12,
+18.0
+]
+},
+"lap": {
+"loop": [
+0.12,
+24.0
+]
+},
+"flock_bells": {
+"loop": [
+0.12,
+24.0
+]
+},
+"goat": {
+"slot": 1.665011,
+"takes": 5
+},
+"knock": {
+"slot": 0.335011,
+"takes": 8
+},
+"paddle": {
+"slot": 0.561995,
+"takes": 8
+},
+"boat_bump": {
+"slot": 0.465011,
+"takes": 4
+},
+"bike_bell": {
+"slot": 0.99,
+"takes": 1
+},
+"cat": {
+"slot": 1.72,
+"takes": 4
+},
+"cow": {
+"slot": 2.89,
+"takes": 4
+},
+"door_creak": {
+"slot": 2.44,
+"takes": 2
+},
+"dust_hiss": {
+"loop": [
+0.12,
+8.0
+]
+},
+"frog": {
+"slot": 0.86,
+"takes": 5
+},
+"gear": {
+"slot": 0.43,
+"takes": 5
+},
+"gust": {
+"loop": [
+0.12,
+14.0
+]
+},
+"hen": {
+"slot": 1.52,
+"takes": 6
+},
+"horse": {
+"slot": 0.96,
+"takes": 3
+},
+"kids_far": {
+"loop": [
+0.12,
+14.0
+]
+},
+"plane": {
+"loop": [
+0.12,
+8.0
+]
+},
+"river_fast": {
+"loop": [
+0.12,
+12.0
+]
+},
+"school_bell": {
+"slot": 4.09,
+"takes": 1
+},
+"step_mud": {
+"slot": 0.45,
+"takes": 6
+},
+"thunder": {
+"slot": 9.09,
+"takes": 2
+},
+"turkey": {
+"slot": 1.59,
+"takes": 3
+},
+"wheat": {
+"loop": [
+0.12,
+11.0
+]
+},
+"wind_holes": {
+"loop": [
+0.12,
+14.0
+]
+},
+"block": {
+"slot": 0.325011,
+"takes": 8
+},
+"parry": {
+"slot": 0.285011,
+"takes": 8
+},
+"body_fall": {
+"slot": 0.815011,
+"takes": 6
+},
+"stove": {
+"loop": [
+0.12,
+22.0
+]
+},
+"samovar": {
+"loop": [
+0.12,
+12.0
+]
+},
+"guests": {
+"loop": [
+0.12,
+30.0
+]
+},
+"dishes": {
+"slot": 0.565011,
+"takes": 8
+},
+"calm_morning": {},
+"calm_noon": {},
+"calm_evening": {},
+"calm_night": {},
+"calm_cliff": {},
+"calm_lakes": {}
 }

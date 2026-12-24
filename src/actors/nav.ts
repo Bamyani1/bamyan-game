@@ -20,7 +20,7 @@ export class Nav {
   solid(x: number, z: number, y: number) { if (!this.live(x, z)) return this.inBuilding(x, z); return !!this.g.physics.world.intersectionWithShape({ x, y: y + 1.05, z }, { x: 0, y: 0, z: 0, w: 1 }, this.ball, undefined, groups(0xffff, G.STATIC)); }
   /** Straight walk possible? */
   open(ax: number, az: number, bx: number, bz: number, y: number) {
-    const l = Math.hypot(bx - ax, bz - az); if (l < 0.1) return true; if (this.live(ax, az) && this.live(bx, bz)) { const nx = -(bz - az) / l, nz = (bx - ax) / l; for (const s of [-0.28, 0.28]) { this.o.set(ax + nx * s, y + 0.7, az + nz * s); const gy = this.g.world.floorAt(bx, bz, y + 1.5) + 0.7; this.d.set(bx - ax, gy - y - 0.7, bz - az); const L = this.d.length(); const h = this.g.physics.raycast(this.o, this.d.divideScalar(L), L, SOLID); if (h && h.normal.y < 0.65) return false; } return true; }
+    const l = Math.hypot(bx - ax, bz - az); if (l < 0.1) return true; if (this.live(ax, az) && this.live(bx, bz)) { const nx = -(bz - az) / l, nz = (bx - ax) / l; for (const s of [-0.28, 0.28]) { this.o.set(ax + nx * s, y + 0.6, az + nz * s); const gy = this.g.world.floorAt(bx, bz, y + 1.5) + 0.6; this.d.set(bx - ax, gy - y - 0.6, bz - az); const L = this.d.length(); const h = this.g.physics.raycast(this.o, this.d.divideScalar(L), L, SOLID); if (h && h.normal.y < 0.65) return false; } return true; }
     for (let t = 0; t <= l; t += 0.6) if (this.inBuilding(ax + ((bx - ax) * t) / l, az + ((bz - az) * t) / l, 0.3)) return false; return true;
   }
   /** What stands on one place of the grid, remembered: people ask about the same corners again and again. */

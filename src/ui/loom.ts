@@ -1,0 +1,41 @@
+/** The hanging rug of the menus, and the loading screen on which it is woven. */
+import { canvas, rug, weave } from './kilim'; import { dropped } from '../core/lost';
+import { cap, useKeys } from '../core/keymap';
+const dpr = () => Math.min(2, devicePixelRatio || 1), byId = (id: string) => document.getElementById(id);
+/** Size of the text on the whole screen; 1 is normal. */
+export const textSize = (t = 1) => { document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`; };
+/** One rug for the window as it is now; the niches at its foot stay away when the lines of the menu need their room. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels. */
+export function hang(title: boolean, lines = 5) {
+  const R = parseFloat(getComputedStyle(document.documentElement).fontSize), D = dpr(), cols = title ? 72 : 58, k = Math.max(3, Math.round(((title ? 30.5 : 25) * R * D) / cols)), rows = Math.floor((innerHeight * (title ? 0.93 : 0.86) * D) / k), fr = Math.round(2.6 * R * D);
+  const c = canvas(cols * k, rows * k + fr), x = c.getContext('2d')!, low = ((title ? 25 : 12) * k) / D + (6 + lines * 2.85) * R > ((rows - (title ? 34 : 28)) * k) / D, pat = rug(cols, rows, title, low); c.style.cssText = `display:block;width:${c.width / D}px;height:${c.height / D}px`;
+  weave(x, k, cols, 0, rows, pat);
+  for (let i = 0; i < cols; i += 2) { const X = (i + 0.5) * k, l = fr * (0.7 + 0.28 * Math.abs(Math.sin(i * 2.7))), b = Math.sin(i * 1.9) * k * 0.5; x.strokeStyle = i % 4 ? '#cdbb96' : '#e2d3b1'; x.lineWidth = k * 0.75; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, rows * k); x.quadraticCurveTo(X + b, rows * k + l * 0.6, X - b * 0.4, rows * k + l); x.stroke(); }
+  return { c, K: k / D, w: c.width / D, h: c.height / D };
+}
+let tips: ReturnType<typeof setInterval> | undefined, H = 0, over: HTMLElement | null = null, inner: HTMLElement | null = null;
+/** Hangs the rug on the loading screen, at the very place where the title has it. */
+export function loom() {
+  let t = 1; try { const s = JSON.parse(localStorage.getItem('bamyan.settings') ?? '{}'); t = s.text ?? 1; useKeys(s.keys); } catch { /* unreadable settings */ } textSize(t); try { const l = JSON.parse(localStorage.getItem('bamyan.load') ?? 'null'); if (l?.total > 0 && Array.isArray(l.at)) past = l; } catch { /* first time */ }
+  for (const k of document.querySelectorAll('#load kbd')) k.textContent = cap(k.textContent!);
+  over = byId('load-rug'); inner = byId('load-in'); if (!over || !inner) return; const r = hang(true); H = r.h; over.style.width = r.w + 'px'; over.style.height = H + 'px'; inner.prepend(r.c); const n = byId('load-name')!, w = byId('load-warp')!; n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${25 * r.K}px`; w.style.width = r.w + 'px'; w.style.backgroundSize = `${2 * r.K}px 100%`; byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`; weaving(0.02, 'Setting up the loom'); void over.offsetWidth; byId('load')!.classList.add('on');
+  let i = Math.floor(Math.random() * TIPS.length); const tip = byId('load-tip'), next = () => { if (tip) tip.textContent = TIPS[i++ % TIPS.length]; }; next(); tips = setInterval(next, 7000);
+}
+/** One at a time, while it takes long. */
+const TIPS = ['Shops close in the evening. Sleep at home to get to the morning.', 'The journal lists what there is to do, with the nearest first.', 'Walk up to a place and its page opens in the guide book.', 'Ask for a lower price at the food stalls before you buy.', 'Hard knocks throw sacks off, and passengers pay less for them.', 'The donkey can be ridden when its back is free.', 'Click anywhere on the big map to be shown the way.'];
+/** How long the loading took last time, in ms, and how far through that time each step came. */ let past: { total: number; at: [number, number][] } | null = null; const seen: [number, number][] = []; let far = 0;
+/** Reading the valley is short, the surfaces at the end are long. */ const FIRST: [number, number][] = [[0.2, 0.05], [0.7, 0.5]];
+/** The share of the time that is over at step p. The steps are not equally long, so last time tells; the first time a rough guess has to do. */
+const spent = (p: number) => { let a: [number, number] = [0, 0]; for (const b of [...(past?.at ?? FIRST), [1, 1] as [number, number]]) { if (p <= b[0]) return b[0] > a[0] ? a[1] + ((b[1] - a[1]) * (p - a[0])) / (b[0] - a[0]) : b[1]; a = b; } return 1; };
+/** How far the loading is, 0 to 1, and what is being made. Two moves that cancel each other uncover the rug: the browser runs them by itself, also while the game keeps the page busy. */
+export function weaving(p: number, t: string) {
+  const now = performance.now(); if (!seen.length || p >= seen[seen.length - 1][0] + 0.02) seen.push([p, now]); const f = Math.max(far, spent(Math.min(1, p))), m = byId('load-msg'); if (seen.length > 1 && f < far + 0.004 && f < 1 && m?.textContent === t) return; /* called many times a second */ far = f; const y = (1 - far) * H; if (over && inner) { over.style.transform = `translateY(${-y}px)`; inner.style.transform = `translateY(${y}px)`; }
+  if (m && m.textContent !== t) m.textContent = t; const l = byId('load'), n = byId('load-num'), q = Math.round(far * 100); l?.setAttribute('aria-valuenow', String(q)); if (!n || !l) return;
+  /* what is left: from last time at first, then more and more from how fast it goes now */ const left = past ? ((1 - far) * (past.total * (1 - far) + (far > 0.05 ? now / far : past.total) * far)) / 1000 : 0; n.textContent = `${q}%` + (!past ? '. The first time takes longest.' : left > 4 ? `, about ${left < 12 ? Math.ceil(left) : Math.ceil(left / 5) * 5} seconds left` : '');
+}
+/** The picture of the game is there. */
+export function woven() { clearInterval(tips); const l = byId('load'), T = performance.now(); try { localStorage.setItem('bamyan.load', JSON.stringify({ total: Math.round(T), at: seen.filter(([p]) => p > 0 && p < 1).map(([p, t]) => [+p.toFixed(3), +(t / T).toFixed(3)]) })); } catch { /* no room to store */ } if (!l) return; l.classList.add('done'); setTimeout(() => { l.textContent = ''; over = inner = null; }, 1500); }
+/** It cannot start: says why, and what helps. */
+export function stuck(e: unknown) {
+  console.error('boot failed', e); const l = byId('load'), m = byId('load-msg'); if (!l || !m) return; l.classList.add('bad'); const gl = !!document.createElement('canvas').getContext('webgl2');
+  m.textContent = gl ? 'The game could not start.' : dropped() ? 'The graphics chip is not back yet.' : 'This browser cannot draw the game.'; const p = document.createElement('p'); p.textContent = gl ? `Load the page again. If it stops here a second time, close other tabs first. (${(e as Error)?.message ?? e})` : dropped() ? 'Your progress is saved. Close other tabs and load again. If that does not help, restart the browser.' : 'It needs WebGL 2. Use a current version of Chrome, Edge, Firefox or Safari, and turn on hardware acceleration in its settings.'; const b = document.createElement('button'); b.textContent = 'Load again'; b.onclick = () => location.reload(); m.after(p, b); b.focus();
+}
