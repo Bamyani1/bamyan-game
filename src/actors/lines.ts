@@ -10,5 +10,5 @@ export const LINES: Record<string, L[]> = {
 };
 const last = new Map<string, number>(); let lastText = '';
 /** A line for a role; never the one that was just spoken. */
-export function pickLine(role: string): L { const own = LINES[role] ?? []; const pool = role === 'any' || !own.length || Math.random() < 0.25 && role !== 'boy' ? LINES.any : own; for (let t = 0; t < 12; t++) { const i = Math.floor(Math.random() * pool.length); if (pool[i][0] !== lastText && last.get(role) !== i) { last.set(role, i); lastText = pool[i][0]; return pool[i]; } } return pool.find((l) => l[0] !== lastText)!; }
-export const WHO: Record<string, string> = { any: 'Passer-by', shop: 'Shopkeeper', farm: 'Farmer', boy: 'Boy', woman: 'Woman', herd: 'Shepherd' };
+export function pickLine(role: string): L { const child = role === 'boy' || role === 'girl', own = LINES[child ? 'boy' : role] ?? []; const pool = role === 'any' || !own.length || Math.random() < 0.25 && !child ? LINES.any : own; for (let t = 0; t < 12; t++) { const i = Math.floor(Math.random() * pool.length); if (pool[i][0] !== lastText && last.get(role) !== i) { last.set(role, i); lastText = pool[i][0]; return pool[i]; } } return pool.find((l) => l[0] !== lastText)!; }
+export const WHO: Record<string, string> = { any: 'Passer-by', shop: 'Shopkeeper', farm: 'Farmer', boy: 'Boy', girl: 'Girl', woman: 'Woman', herd: 'Shepherd' };
