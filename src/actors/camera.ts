@@ -3,7 +3,7 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { CameraRig, CameraShot, Game } from '../core/types';
 
 /** What the camera follows this frame. */
-export interface Subject { pos: THREE.Vector3; yaw: number; speed: number; crouch: number; aim: number; vehicle: boolean; bike: boolean; /** height of the roof and length of the vehicle */ top: number; len: number; head: THREE.Vector3; eyeYaw: number }
+export interface Subject { pos: THREE.Vector3; yaw: number; speed: number; crouch: number; aim: number; vehicle: boolean; bike: boolean; /** height of the roof and length of the vehicle */ top: number; len: number; head: THREE.Vector3; eyeYaw: number; /** metres farther back than usual */ far?: number }
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _l = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0);
@@ -73,7 +73,7 @@ export class Camera implements CameraRig {
     if (s.vehicle || s.aim > 0.3) { this.turnTo = this.liftTo = 0; this.hand = 1; } else if (--this.probe <= 0) { this.probe = pinch ? 2 : 8; this.avoid(yaw); }
     if (this.snap) { this.turn = this.turnTo; this.lift = this.liftTo; } else { this.turn = damp(this.turn, this.turnTo, pinch ? 11 : 4, dt); this.lift = damp(this.lift, this.liftTo, pinch ? 11 : 4, dt); } const vy = yaw + this.turn, vp = Math.max(-1.2, this.sp - this.lift);
     _f.set(Math.sin(vy) * Math.cos(vp), Math.sin(vp), Math.cos(vy) * Math.cos(vp));
-    const base = s.vehicle ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) + Math.min(1.6, v * 0.055) + this.lag : (near ? 2.05 : 3.5) + Math.min(0.45, v * 0.07) + s.aim * 0.55;
+    const base = s.vehicle ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) + Math.min(1.6, v * 0.055) + this.lag : (near ? 2.05 : 3.5) + Math.min(0.45, v * 0.07) + s.aim * 0.55 + (s.far ?? 0);
     const want = base * (this.sp > 0.1 ? 1 - Math.min(0.45, (this.sp - 0.1) * 0.7) : 1); this.side = damp(this.side, s.vehicle ? 0 : (near ? 0.52 : 0.42 + s.aim * 0.12) * this.hand + this.beside, 5, dt);
     const free = this.boom(vy, vp, this.side, want), car = this.car, K = Math.hypot(this.side, want) / want; _r.copy(_l);
     // feelers beside the boom ease the camera in before the wall arrives

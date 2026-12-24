@@ -14,7 +14,7 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 
 /** What a two-wheeler tells its rider, vehicle space. */
 interface Bike { look?: string; foot?: number; steer?: number; handAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; footAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; barTurn?(d: THREE.Vector3): THREE.Vector3 }
-const _box = new THREE.Box3();
+const _box = new THREE.Box3(), _hang = new THREE.Euler(), _back = new THREE.Vector3();
 export class Hero implements PlayerApi {
   root = new THREE.Group(); position = new THREE.Vector3(); velocity = new THREE.Vector3(); yaw = 0; health = 100; maxHealth = 100; stamina = 100; state: PlayerApi['state'] = 'foot'; vehicle: Vehicle | null = null; camera: Camera; rig: Rig | null = null;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
@@ -96,7 +96,7 @@ export class Hero implements PlayerApi {
 
   // ---- fixed step motion ----
   fixed(dt: number) {
-    this.pp.copy(this.p); if (this.riding) return; this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
+    this.pp.copy(this.p); if (this.riding) return; if (this.hang) { this.vy = -1; this.s = this.real = this.air = 0; this.ground = true; this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + HH + R, z: this.p.z }); return; } this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
     if (this.tick % 6 === 0) { this.wade = w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
     const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
     const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
@@ -199,12 +199,13 @@ export class Hero implements PlayerApi {
   late(dt: number) {
     const r = this.rig, g = this.g; const v = this.riding ? this.vehicle : null, sb = this.subj; if (this.riding !== this.was) this.change();
     if (v) { this.position.copy(v.position); this.p.copy(v.position); this.pp.copy(v.position); this.yaw = v.yaw; this.velocity.copy(velOf(v)); this.sit(v, dt); }
-    else { if (this.root.parent !== g.scene) g.scene.add(this.root); this.dip = Math.max(0, this.dip - dt * 0.55); this.root.position.copy(this.position); this.root.position.y -= 0.02; this.root.rotation.set(0, this.yaw, 0); }
+    else { if (this.root.parent !== g.scene) g.scene.add(this.root); this.dip = Math.max(0, this.dip - dt * 0.55); this.root.position.copy(this.position); this.root.position.y -= 0.02; this.root.rotation.set(0, this.yaw, 0); if (this.hang) { this.p.copy(this.hang.p); this.pp.copy(this.p); this.position.copy(this.p); this.yaw = this.hang.yaw; this.root.position.copy(this.p); this.root.quaternion.setFromEuler(_hang.set(-this.hang.lean, this.yaw, 0, 'YXZ')); } }
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.load) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
-    sb.yaw = v ? v.yaw : this.yaw; sb.speed = v ? v.speed : this.real; sb.crouch = this.low; sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt)); sb.vehicle = !!v; sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang'; { const b = (v as unknown as { model?: { box: THREE.Box3 } } | null)?.model?.box; sb.top = b ? b.max.y : 0; sb.len = b ? b.max.z - b.min.z : 0; } sb.pos = v ? v.position : this.position; if (r) { r.bone('Head', sb.head); } sb.eyeYaw = this.camera.yaw;
+    sb.yaw = v ? v.yaw : this.yaw; sb.speed = v ? v.speed : this.real; sb.crouch = this.low; sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt)); sb.vehicle = !!v; sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang'; { const b = (v as unknown as { model?: { box: THREE.Box3 } } | null)?.model?.box; sb.top = b ? b.max.y : 0; sb.len = b ? b.max.z - b.min.z : 0; } sb.pos = v ? v.position : this.position; sb.far = 0; if (this.hang) { /* his middle is out from the wall */ sb.pos = _back.set(-Math.sin(this.yaw) * 0.7, -0.6, -Math.cos(this.yaw) * 0.7).add(this.position); sb.far = 1.9; } if (r) { r.bone('Head', sb.head); } sb.eyeYaw = this.camera.yaw;
     if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const hide = this.camera.first || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
   }
+  /** On a rope or a wall: something else moves him. `lean` is how far he lies back from his feet. */ hang: { p: THREE.Vector3; yaw: number; lean: number } | null = null;
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;
   private animate(dt: number, r: Rig) {
@@ -213,7 +214,7 @@ export class Hero implements PlayerApi {
     else {
       const v = this.vault ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
       const f = Math.min(1, this.real / SPRINT); r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) - r.roll) * e(7); const acc = this.wish.m * this.gait - this.s; r.pitch += ((this.strafe || this.atk ? 0 : Math.max(-0.09, Math.min(0.1, acc * 0.022)) + Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) - r.pitch) * e(6);
-      const seatish = this.busy || r.playing('fall') || r.playing('jump_start') || !!this.vault; const ik = this.ground && !seatish ? 1 - 0.35 * f : 0; r.ikOn += (ik - r.ikOn) * e(12); if (r.ikOn > 0.02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.root.position.y + 0.65; const h = g.physics.raycast(_v, DOWN, 1.25, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = Math.max(-0.4, Math.min(0.4, h.point.y - this.root.position.y)) - this.dip; r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } else { r.footY[i] = -this.dip; r.footN[i].set(0, 1, 0); } } }
+      const seatish = this.busy || r.playing('fall') || r.playing('jump_start') || !!this.vault; const ik = this.ground && !seatish && !this.hang ? 1 - 0.35 * f : 0; r.ikOn += (ik - r.ikOn) * e(12); if (r.ikOn > 0.02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.root.position.y + 0.65; const h = g.physics.raycast(_v, DOWN, 1.25, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = Math.max(-0.4, Math.min(0.4, h.point.y - this.root.position.y)) - this.dip; r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } else { r.footY[i] = -this.dip; r.footN[i].set(0, 1, 0); } } }
       const hv = this.vault && this.vault.t < 0.75 ? Math.min(1, this.vault.t * 6) * Math.min(1, (0.75 - this.vault.t) * 6) : 0; r.handW[0] = hv; if (hv && this.vault) this.root.worldToLocal(r.handT[0].copy(this.vault.hand).add(_w.set(Math.cos(this.yaw) * 0.16, 0.06, -Math.sin(this.yaw) * 0.16)));
     }
     // eyes: opponent, the thing you can use, someone close, or where the camera points
