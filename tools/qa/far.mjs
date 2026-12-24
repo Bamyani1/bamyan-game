@@ -151,7 +151,7 @@ const JOBS = {
   },
   async climb() {
     await p.evaluate(() => __game.player.teleport(14173, -662, 0)); await p.waitForFunction(() => __game.world.anchors.get('zohak_rooms'), null, { timeout: 120000, polling: 300 }); await nap(3); const m0 = await money();
-    for (const id of ['tower', 'gate', 'rooms', 'top']) { job = 'climb_' + id; await act('(c) => (c.spot = c.find())'); await visit(0.2); ok(`${id}: stands on the path`, await act('(c, g) => Math.abs(g.player.position.y - c.spot.y) < 1.2'), await act('(c, g) => `${g.player.position.y.toFixed(1)} on ${c.spot.y.toFixed(1)}`')); await press('KeyE'); await until('he looks', '(c) => c.on', 5); await nap(2.2); await shot('climb-' + id + '-1'); await until('second look', '(c) => c.k === 1', 15); await nap(3.5); await shot('climb-' + id + '-2'); await over(); }
+    for (const id of ['tower', 'door', 'rooms', 'top']) { job = 'climb_' + id; await act('(c) => (c.spot = c.find())'); await visit(0.2); ok(`${id}: stands on the path`, await act('(c, g) => Math.abs(g.player.position.y - c.spot.y) < 1.2'), await act('(c, g) => `${g.player.position.y.toFixed(1)} on ${c.spot.y.toFixed(1)}`')); await press('KeyE'); await until('he looks', '(c) => c.on', 5); await nap(2.2); await shot('climb-' + id + '-1'); await until('second look', '(c) => c.k === 1', 15); await nap(3.5); await shot('climb-' + id + '-2'); await over(); }
     ok('paid once for the whole path', (await money()) - m0 === 120, `${(await money()) - m0} afghani`);
   },
 };
