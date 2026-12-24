@@ -47,7 +47,7 @@ export function create(g: Game): System {
     if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
   }
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
-  const H0 = (c: Car) => hero().glide(c, 0.4, !c.spec.bike);
+  const H0 = (c: Car) => hero().glide(c, c.spec.bike ? 0.68 : 0.4, !c.spec.bike);
   function steps(dt: number) {
     const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if (c.dead || !list.includes(c)) return drop();
     if (q.step === 'shut') { if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
@@ -57,7 +57,7 @@ export function create(g: Game): System {
     const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = c.spec.bike ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
     if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
     if (D && q.t < 0.24) { gd.hand = c.root.localToWorld(_h.set(q.side * c.model.hw, D.y[1] - 0.1, D.z[0] + 0.14)); return; }
-    H.guide = null; H.glide(c, c.spec.bike ? 0.42 : D ? 0.5 : 0.55, !c.spec.bike); api.enter(c); q.step = 'shut'; q.t = 0;
+    H.guide = null; H.glide(c, c.spec.bike ? 0.72 : D ? 0.5 : 0.55, !c.spec.bike); api.enter(c); q.step = 'shut'; q.t = 0;
   }
   /** A hard crash: hurts, and throws him off a motorbike. */
   let blow: { n: number; from: THREE.Vector3 } | null = null; const hurt = () => { const b = blow, c = x.player; blow = null; if (!b || !c || g.player.state !== 'vehicle') return; if (c.spec.bike) { leave(door(c)); g.player.tumble(b.n, b.from); } else g.player.damage(Math.min(35, b.n)); };
