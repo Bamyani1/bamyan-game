@@ -7,10 +7,9 @@ import { Menus } from './menus';
 import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
-import { here } from './places';
-import { textSize } from './loom';
+import { FAR, GUIDE, here, wayTo, type Place } from './places'; import { atLakes } from '../world/amir/data'; import { valleyPlaces } from './valleymap';
+import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
-import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { key as keyName, keyed } from './keys';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
@@ -47,6 +46,7 @@ export class Hud implements UiApi {
   }
   async init() {
     const g = this.g; looks(g.settings); rumble(g); this.art = new MapArt(g.world, await g.beside.ask('relief', { splatA: g.world.splatA }));
+    FAR.push(...valleyPlaces(g.world).filter((p) => !GUIDE.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60))); this.art.valley.ready = () => { this.cc.s = 0; this.menus.dirty = true; };
     g.on('player:damage', ({ n }) => { this.hurt = Math.min(1, this.hurt + 0.25 + n / 60); });
     g.on('player:dead', () => { this.hurt = 1; });
     addEventListener('resize', () => { this.lastBars = ''; this.cc.x = 1e9; this.strip(); }); this.strip(); document.fonts?.load('500 20px Kufi'); document.fonts?.load('500 20px Kufi', 'بامیان');
@@ -148,13 +148,16 @@ export class Hud implements UiApi {
   private markers(ph: boolean) {
     const g = this.g, w = innerWidth, h = innerHeight, pad = 3 * rem(), v = this.v; g.camera.updateMatrixWorld();
     for (const m of this.marks.values()) {
-      const p = at(m.pos), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
+      const p = this.goal(at(m.pos)), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off) || d > (m.near ?? 1e9); m.el.hidden = hide; if (hide) continue;
       if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
       m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
     }
   }
-  target(): V3 | null { if (this.waypoint) return this.waypoint; for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return at(m.pos); return null; }
+  /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
+  private goal(p: V3): V3 { const w = this.g.world; if (!w.amir || atLakes(p.z) === w.atLakes) return p; const q = wayTo({ z: p.z } as Place, w); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
+  private gate = new THREE.Vector3();
+  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
     this.routeT -= dt; const p = this.g.player.position, t = this.target(); if (!t || t.distanceTo(p) < 45) { this.route = []; return; } while (this.route.length > 2 && Math.hypot(this.route[1][0] - p.x, this.route[1][1] - p.z) < 14) this.route.shift();
     if (this.routeT > 0) return; this.routeT = 1.6; const r = this.g.vehicles.route(p, t) as unknown; this.route = Array.isArray(r) ? r : [];
@@ -167,7 +170,7 @@ export class Hud implements UiApi {
     for (const m of this.marks.values()) if (m.facing) { const q = at(m.pos), f = Math.PI / 2 - m.facing(); x.beginPath(); x.moveTo(q.x, q.z); x.arc(q.x, q.z, (m.sight ?? 14) * ((g.player as unknown as { crouching?: boolean }).crouching ? 0.63 : 1), f - 0.64, f + 0.64); x.closePath(); x.fillStyle = 'rgba(200,40,28,.5)'; x.fill(); x.strokeStyle = '#8e1f14'; x.lineWidth = (1.6 * D) / S; x.stroke(); } x.restore();
     const put = (wx: number, wz: number, f: () => void, clamp: boolean) => { const dx = (wx - p.x) * S, dz = (wz - p.z) * S; let u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a); const lim = R - b - 9 * D, o = Math.max(Math.abs(u), Math.abs(v)); if (o > lim) { if (!clamp) return; u *= lim / o; v *= lim / o; } x.save(); x.translate(R + u, R + v); f(); x.restore(); };
     const L = lifeOf(g); if (L?.on) for (const a of L.list) put(a.x, a.z, () => badge(x, a.icon, 7.5 * D, !a.open), false);
-    for (const m of this.marks.values()) { const q = at(m.pos); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'place' || m.kind === 'enemy' ? 5 : 7) * D), m.kind !== 'place' && m.kind !== 'enemy'); }
+    for (const m of this.marks.values()) { const q = this.goal(at(m.pos)); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'place' || m.kind === 'enemy' ? 5 : 7) * D), m.kind !== 'place' && m.kind !== 'enemy'); }
     x.save(); x.translate(R, R); const head = (drive ? drive.yaw : g.player.yaw) || 0; x.rotate(Math.PI - head - a); arrow(x, 8.5 * D); x.restore();
     if (this.frame.width !== W) { this.frame = canvas(W, W); const f = this.frame.getContext('2d')!, k = b / 4, n = Math.floor(W / k); weave(f, W / n, n, 0, n, (i, j) => { const u = Math.min(i, n - 1 - i), v = Math.min(j, n - 1 - j), m = Math.min(u, v); if (m > 3) return null; if (m === 3) return 'walnut'; return teeth((u <= v ? j : i) - (n >> 1), m, 'night', 'wool'); }); } x.drawImage(this.frame, 0, 0);
     put(p.x, p.z - 1e5, () => { x.fillStyle = C.night; x.beginPath(); x.arc(0, 0, 8.5 * D, 0, 7); x.fill(); x.fillStyle = C.plaster; x.font = `600 ${11 * D}px Kufi`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', 0, D); }, true);

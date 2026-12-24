@@ -10,5 +10,8 @@ step height3 $GEO $OUT
 step roads3 $GEO/build/osm $OUT
 step buildings3 $GEO/build/osm $OUT
 step cover3 $GEO $OUT
+step plots4 $OUT
 step trees3 $GEO $OUT
+step jui4 $OUT
+step riverbed4 $OUT
 (cd $OUT && shasum height.bin far_height.bin far_color.jpg world.json buildings.json splat_a.png splat_b.png macro.jpg trees.bin)

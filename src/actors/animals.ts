@@ -3,6 +3,7 @@ import { ditchCells, ditchKey } from '../world/ground';
 import type { Game } from '../core/types';
 import { SHADE } from '../core/shade';
 import type { Clip } from '../world/animals/clips';
+import { Chase, alarm, heard } from '../world/animals/chase';
 import { crowd, pace, type Beast } from '../world/animals/crowd';
 import { COATS, bones, material, model, type Beastly, type Coat } from '../world/animals/model';
 import { fowlMesh, poultry, type One } from '../world/animals/poultry';
@@ -26,10 +27,11 @@ export async function shape(g: Game, k: Kind, coat?: Coat): Promise<Shape> {
 }
 function bird(): Shape { const root = new THREE.Group(), m = fowlMesh('hen'); m.castShadow = m.receiveShadow = true; root.add(m); return { root, legs: [], mixer: null, acts: {}, head: null }; }
 
+const _v = new THREE.Vector3();
 const ditch = (x: number, z: number, r: number) => { for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) if (ditchCells.has(ditchKey(x + a, z + b))) return true; return false; };
 /** An animal that wanders round a place, shies from cars and hurried people, and never gets hurt. */
 export class Animal {
-  pos = new THREE.Vector3(); yaw = Math.random() * 6; private b: Beast | null = null; private f: One | null = null; private v = 0; private t = Math.random() * 4; private tx: number; private tz: number; private want = 0; private fear = 0; private n = Math.floor(Math.random() * 30); private still: Clip = 'graze'; gone = false; scale = 0.92 + Math.random() * 0.16;
+  pos = new THREE.Vector3(); yaw = Math.random() * 6; private b: Beast | null = null; private f: One | null = null; private v = 0; private t = Math.random() * 4; private tx: number; private tz: number; private want = 0; private fear = 0; private n = Math.floor(Math.random() * 30); private still: Clip = 'graze'; private watch = 0; private run: Chase | null = null; gone = false; scale = 0.92 + Math.random() * 0.16;
   constructor(private g: Game, public kind: Kind, x: number, z: number, /** wander centre */ public home: { x: number; z: number; r: number }) {
     this.pos.set(x, g.world.floorAt(x, z), z); this.tx = x; this.tz = z; if (kind !== 'chicken') { this.b = crowd(g).add(kind); this.b.scale = this.scale; this.rest(); this.place(0); return; }
     this.f = poultry(g).led(Math.random() < 0.2 ? 'rooster' : 'hen'); this.f.s = this.scale; this.place(0);
@@ -41,10 +43,16 @@ export class Animal {
   update(dt: number, flock: Animal[] | null) {
     const g = this.g, z = SIZE[this.kind], p = this.pos, d = p.distanceTo(g.camera.position), far = d > 260; this.n++; if (this.b) this.b.show = !far; if (far || dt <= 0) return; this.t -= dt; this.fear -= dt;
     if (this.t <= 0 && this.fear <= 0) { this.t = 5 + Math.random() * 12; this.rest(); if (Math.random() < 0.6) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * this.home.r; this.tx = this.home.x + Math.cos(a) * r; this.tz = this.home.z + Math.sin(a) * r; if (this.b && ditch(this.tx, this.tz, 1)) { this.tx = p.x; this.tz = p.z; } } } if (flock && this.fear <= 0 && Math.hypot(p.x - this.home.x, p.z - this.home.z) > this.home.r * 1.15) { this.tx = this.home.x + Math.sin(this.scale * 90) * this.home.r * 0.6; this.tz = this.home.z + Math.cos(this.scale * 153) * this.home.r * 0.6; }
+    if (this.kind === 'dog' && d < 90) { this.run ??= new Chase(); if (this.run.step(g, dt, p.x, p.z, this.home)) { this.tx = this.run.x; this.tz = this.run.z; this.go(this.run.speed, this.tx - p.x, this.tz - p.z, dt, 6); this.watch = 1; return; } }
+    // One that runs takes its neighbours along; a horn makes them all look up, and those close by jump aside.
+    this.watch -= dt; if (this.fear <= 0 && this.kind !== 'chicken') { const h = heard(g, p.x, p.z, 40); if (h < 0.3 && this.kind !== 'donkey' && Math.hypot(alarm.x - p.x, alarm.z - p.z) < 11) this.scare(_v.set(alarm.x, 0, alarm.z)); else if (h < 2 && Math.random() < dt * 4) this.watch = 2 + Math.random() * 3; } if (flock && this.fear < 0.5) for (const o of flock) if (o.fear > 1.3 && o !== this && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 2.4) { this.tx = p.x + o.tx - o.pos.x; this.tz = p.z + o.tz - o.pos.z; this.fear = o.fear - 0.35; break; }
     const P = g.player.position; let q = 1e9; if (typeof P?.x === 'number') { q = Math.hypot(P.x - p.x, P.z - p.z); const sp = Math.hypot(g.player.velocity?.x ?? 0, g.player.velocity?.z ?? 0); if (this.fear < 1 && this.kind !== 'donkey' && q < (sp > 2.5 ? 3.6 : this.kind === 'dog' ? 0.6 : 1.3)) this.scare(P); if (this.b) { const a = wrap(Math.atan2(P.x - p.x, P.z - p.z) - this.yaw); this.b.lookTo = q < 6 && Math.abs(a) < 1.9 && this.still !== 'graze' && this.still !== 'sleep' ? Math.max(-1, Math.min(1, a)) : 0; } }
     if (this.n % 3 === 0) for (const v of vehicles(g)) if (Math.abs(v.speed) > 1) { const r = rel(v, p.x, p.z), f = r.f * Math.sign(v.speed); if (f > -r.hl && f < 14 + r.hl && Math.abs(r.l) < r.hw + 1.4) { this.fear = 2; const s = Math.sign(r.l) || 1; this.tx = p.x + Math.cos(v.yaw) * s * 7; this.tz = p.z - Math.sin(v.yaw) * s * 7; if (f < r.hl + 0.5) { const k = r.hw + 0.7 - Math.abs(r.l); if (k > 0) { p.x += Math.cos(v.yaw) * s * Math.min(k, 0.4); p.z -= Math.sin(v.yaw) * s * Math.min(k, 0.4); } } } }
     let dx = this.tx - p.x, dz = this.tz - p.z; const l = Math.hypot(dx, dz); this.want = l < 0.5 ? 0 : this.fear > 0 ? z.run : flock && l > 6 ? z.walk * 1.8 : z.walk; if (flock) for (const o of flock) if (o !== this) { const ax = p.x - o.pos.x, az = p.z - o.pos.z, r = ax * ax + az * az; if (r < 1.1 && r > 1e-5) { dx += (ax * 2) / r; dz += (az * 2) / r; if (this.want === 0 && r < 0.4) this.want = 0.4; } }
-    this.v += (this.want - this.v) * (1 - Math.exp(-4 * dt)); if (this.v < 0.05 && !this.want) this.v = 0; if (this.v > 0.05) { this.yaw += wrap(Math.atan2(dx, dz) - this.yaw) * (1 - Math.exp(-(this.fear > 0 ? 7 : 3) * dt)); p.x += Math.sin(this.yaw) * this.v * dt; p.z += Math.cos(this.yaw) * this.v * dt; } this.place(dt);
-    if (this.b) pace(this.b, crowd(g).info(this.b.kind), this.v, this.still);
+    this.go(this.want, dx, dz, dt, this.fear > 0 ? 7 : 3);
+  }
+  private go(want: number, dx: number, dz: number, dt: number, quick: number) {
+    const p = this.pos; this.want = want; this.v += (this.want - this.v) * (1 - Math.exp(-4 * dt)); if (this.v < 0.05 && !this.want) this.v = 0; if (this.v > 0.05) { this.yaw += wrap(Math.atan2(dx, dz) - this.yaw) * (1 - Math.exp(-quick * dt)); p.x += Math.sin(this.yaw) * this.v * dt; p.z += Math.cos(this.yaw) * this.v * dt; } this.place(dt);
+    if (this.b) pace(this.b, crowd(this.g).info(this.b.kind), this.v, this.watch > 0 && this.still !== 'lie' && this.still !== 'sleep' ? 'alert' : this.still);
   }
 }
