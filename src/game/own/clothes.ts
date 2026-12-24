@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { FIRST, type Wear } from '../../actors/outfits';
 import type { Spot } from '../kit';
 import { Act, type Info } from '../life/act';
@@ -6,13 +6,13 @@ import { CLOTHES, clothOffer, clothPrice, hasCloth, warmth, type Cloth, type Own
 interface Shop { x: number; z: number; ax: number; az: number; w: number; fy: number; trade: string; lite?: boolean }
 /** Trying on clothes: W and S choose, Q goes to the next part of the body, A and D turn. The body shows what is chosen, and goes back to its own clothes at the end. */
 export abstract class Dress extends Act {
-  private part = 0; private sel = 0; private wait = 0; private turn = 0;
+  private lamp = new THREE.Vector3(); private part = 0; private sel = 0; private wait = 0; private turn = 0;
   protected get own(): Own { return (this.L.save.own ??= {}); } protected get worn(): Wear { return { ...FIRST, ...this.own.wear }; }
   /** What lies here. */ protected list(): Cloth[] { return CLOTHES[this.part].list; }
   /** Where the camera stands and looks, stage space. */ protected abstract eye: [number, number, number][]; /** how much brighter the picture is made */ protected light = 1; protected aim: [number, number, number] = [0.35, 0.93, 0];
   /** The chosen thing over the clothes he has on. */
   private get trial(): Wear { return { ...this.worn, [CLOTHES[this.part].slot]: this.list()[this.sel].id }; }
-  begin() { this.part = 0; this.turn = 0; this.at = { x: 0, z: 0, yaw: 0 }; this.look(this.eye, this.aim, 56); this.g.engine.lift = this.light; this.first(); }
+  begin() { this.part = 0; this.turn = 0; this.at = { x: 0, z: 0, yaw: 0 }; this.look(this.eye, this.aim, 56); this.g.engine.lift = this.light; this.g.world.glow = this.w(this.eye[0][0] * 0.5 + 0.75, 2.15, this.eye[0][2] * 0.75, this.lamp); this.first(); }
   /** Today's price. */ protected price(c: Cloth) { return c.price; } protected offer(_c: Cloth) { return false; } protected get slot() { return CLOTHES[this.part].slot; }
   /** Starts a list at the thing he is wearing. */
   private first() { this.sel = Math.max(0, this.list().findIndex((c) => c.id === this.worn[CLOTHES[this.part].slot])); this.wait = 0.01; this.panel(); }
@@ -29,7 +29,7 @@ export abstract class Dress extends Act {
     const { slot, title } = CLOTHES[this.part], m = this.g.missions.money, on = this.worn[slot], l = this.list(), c = l[this.sel], mine = hasCloth(this.own, slot, c), next = CLOTHES[(this.part + 1) % CLOTHES.length].title.toLowerCase();
     this.L.ui.panel({ title, note: `You have ${m} afghani.${this.g.sky.look.cold > 0.3 ? ` Warmth with this on: ${Math.round(warmth(this.trial) * 100)} of 100` : ''}`, rows: l.map((q) => { const y = hasCloth(this.own, slot, q); return { t: q.name, fa: this.g.settings.dari ? q.dari : undefined, r: q.id === on ? 'On' : y ? 'Yours' : (this.offer(q) ? 'Today ' : '') + this.price(q), off: !y && this.price(q) > m }; }), sel: this.sel, main: c.id === on ? undefined : ['E', mine ? 'Put it on' : this.price(c) > m ? 'Not enough money' : `Buy for ${this.price(c)} afghani`], keys: [['W S', 'Choose'], ['Q', `Next: ${next}`], ['A D', 'Turn round'], ['X', 'Leave']] });
   }
-  end() { this.g.engine.lift = 1; this.at = null; this.wait = 0; void this.L.hero.wear(this.worn); }
+  end() { this.g.engine.lift = 1; this.g.world.glow = null; this.at = null; this.wait = 0; void this.L.hero.wear(this.worn); }
 }
 /** The clothes shop in the bazaar: a real one from the map, with its goods on the walls. */
 export class ClothesShop extends Dress {
