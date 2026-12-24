@@ -1,9 +1,10 @@
 import type { Slot, Wear } from '../../actors/outfits';
 import type { Look } from '../../vehicles/specs';
+import type { Bags } from './market';
 /** What Jan Mohsen owns, as it stands in the save. */
-export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean }
+export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean; /** played days */ clock?: number; /** how far he has moved the price of a thing at a trader, and when */ press?: Record<string, [number, number]>; /** the best trip so far */ trip?: number }
 /** A vehicle of his: hp from 0 (a wreck) to 1, and where he left it. */
-export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number }
+export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number; /** bags on it */ load?: Bags }
 export interface Cloth { id: string; name: string; dari?: string; /** afghani; 0: his from the start */ price: number }
 /** Clothes, by the part of the body. Prices are the game's own, like the wages in it. The ids are those of actors/outfits.ts. */
 export const CLOTHES: { slot: Slot; title: string; list: Cloth[] }[] = [
