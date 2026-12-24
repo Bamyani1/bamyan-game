@@ -7,8 +7,9 @@ import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus'
 import type { Settings } from './types'; import { View } from './view'; import { Gate } from './gate';
 import { place } from './place'; import { noisePicture } from './noise';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
-C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogView;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogView = mvPosition.xyz;\n#endif';
-C.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogView; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
+/* Every number a corner hands on to the dots takes room in the graphics chip for each corner of each picture: what a dot can work out itself is not handed on. Lit materials know the way to the eye already. */ const LIT = 'defined(STANDARD) || defined(LAMBERT) || defined(PHONG) || defined(TOON)';
+C.fog_pars_vertex = `#if defined(USE_FOG) && !(${LIT})\n varying vec3 vFogView;\n#endif`; C.fog_vertex = `#if defined(USE_FOG) && !(${LIT})\n vFogView = mvPosition.xyz;\n#endif`;
+C.fog_pars_fragment = `#if ${LIT}\n #define vFogView (-vViewPosition)\n#elif defined(USE_FOG)\n varying vec3 vFogView;\n#endif\n` + '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
 C.fog_fragment = /* glsl */ `#ifdef USE_FOG
  { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
    vec3 ff = 1.0 - exp(-fogDensity * fd * hf * mix(vec3(0.8, 1.18, 1.36), vec3(1.1), smoothstep(0.0013, 0.0024, fogDensity))); /* thick air is drops and flakes: it takes every colour alike */ float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
@@ -17,7 +18,25 @@ C.fog_fragment = /* glsl */ `#ifdef USE_FOG
 function patchLight() {
   const cut = (k: string, a: string, b: string) => { if (!C[k].includes(a)) console.error('light patch missed', k, a.slice(0, 40)); C[k] = C[k].replaceAll(a, b); };
   cut('lights_pars_begin', 'uniform vec2 CSM_cascades[CSM_CASCADES];', 'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat3 gShadowM[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow;\n#ifdef TRACKS\n uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' + PROBE_GLSL);
+  // Pictures of one thing lie the same way on it: one place for all instead of one for each. adoptMaterial() marks the materials where that is not so.
+  for (const k of ['Normal', 'Metalness', 'Roughness']) { const v = `v${k}MapUv`, own = `varying vec2 ${v};`, one = `#if defined(USE_MAP) && !defined(OWN_UV)\n #define ${v} vMapUv\n#else\n ${own}\n#endif`; cut('uv_pars_vertex', own, one); cut('uv_pars_fragment', own, one); const set = `${v} = ( ${k.toLowerCase()}MapTransform * vec3( ${k.toUpperCase()}MAP_UV, 1 ) ).xy;`; cut('uv_vertex', set, `#ifndef ${v}\n ${set}\n#endif`); }
+  // Where a dot lies in the three shadow maps is worked out from its place, not handed on from the corners: twelve numbers less for each. SHADOW_SHIFT: a material may ask for the shadow of a spot beside it, in metres of the world.
+  cut('shadowmap_pars_vertex', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', ''); cut('shadowmap_pars_vertex', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', '');
+  cut('shadowmap_vertex', 'shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );', ''); cut('shadowmap_vertex', 'vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;', '');
+  cut('shadowmap_pars_fragment', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ]; vec3 gSp, gSn;\n#define SHADOW_AT(i) (directionalShadowMatrix[i] * vec4(gSp + gSn * directionalLightShadows[i].shadowNormalBias, 1.0))');
+  cut('lights_fragment_begin', 'vDirectionalShadowCoord[ i ]', 'SHADOW_AT( UNROLLED_LOOP_INDEX )');
   cut('lights_fragment_begin', 'IncidentLight directLight;', `IncidentLight directLight; float gCS = 1.0;
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ gSp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz;
+ #ifdef SHADOW_SHIFT
+ gSp += SHADOW_SHIFT;
+ #endif
+ #ifdef FLAT_SHADED
+ gSn = normalize((vec4(cross(dFdx(vViewPosition), dFdy(vViewPosition)), 0.0) * viewMatrix).xyz);
+ #else
+ gSn = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
+ #endif
+#endif
 #ifdef USE_CSM
  vec3 gWp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz; vec3 gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; gCS = texture2D(tCloudSh, (gWp.xz - gCloudSun.xy * gWp.y - gCloudSun.zw) / 20000.0 + 0.5).r;
  #ifdef SUN_CUT
@@ -72,11 +91,11 @@ uniform sampler2D dfgLUT;
    #ifdef PERSON
    // Four spots round the person, the same for the whole body and weighed by the side a pixel faces: skin and cloth are too bumpy for a test of their own.
    vec3 gL = vec3(0.0), pO = modelMatrix[3].xyz + vec3(0.0, 0.7, 0.0) - gWp; vec4 pw = 0.25 + 0.25 * vec4(gWn.x, -gWn.x, gWn.z, -gWn.z); float upf = max(gWn.y, 0.0), ld = vViewPosition.z / (shadowFar - cameraNear), s1, s2;
-   #define TAP(i) { vec3 c0 = vDirectionalShadowCoord[i].xyz / vDirectionalShadowCoord[i].w + gShadowM[i] * pO; c0.z -= 0.0002; vec3 ax = gShadowM[i][0] * 1.6, az = gShadowM[i][2] * 1.6; s1 = s2 = dot(pw, vec4(texture(directionalShadowMap[i], c0 + ax), texture(directionalShadowMap[i], c0 - ax), texture(directionalShadowMap[i], c0 + az), texture(directionalShadowMap[i], c0 - az))); }
+   #define TAP(i) { vec3 c0 = SHADOW_AT(i).xyz + gShadowM[i] * pO; c0.z -= 0.0002; vec3 ax = gShadowM[i][0] * 1.6, az = gShadowM[i][2] * 1.6; s1 = s2 = dot(pw, vec4(texture(directionalShadowMap[i], c0 + ax), texture(directionalShadowMap[i], c0 - ax), texture(directionalShadowMap[i], c0 + az), texture(directionalShadowMap[i], c0 - az))); }
    #else
    // two spots in the open beside this surface: if sun passes there, it lands on ground nearby
    vec3 gL = normalize(vec3(gCloudSun.x, 1.0, gCloudSun.y)); vec2 lh = normalize(gL.xz + 1e-4); float dn = max(-gWn.y, 0.0), upf = max(gWn.y, 0.0); vec3 o1 = gWn * 1.3 * (1.0 - upf) - vec3(lh.x, 0.0, lh.y) * (0.6 + 1.8 * max(upf, dn)), o2 = gWn * 2.6 * (1.0 - upf) + vec3(lh.x, 0.0, lh.y) * 2.6 * dn - vec3(lh.x, 0.0, lh.y) * 6.0 * upf; o1.y += 0.5 * upf; o2.y += 0.5 * upf; float ld = vViewPosition.z / (shadowFar - cameraNear); float s1, s2;
-   #define TAP(i) { vec3 c0 = vDirectionalShadowCoord[i].xyz / vDirectionalShadowCoord[i].w; c0.z -= 0.0002; s1 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o1); s2 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o2); }
+   #define TAP(i) { vec3 c0 = SHADOW_AT(i).xyz; c0.z -= 0.0002; s1 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o1); s2 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o2); }
    #endif
    if (ld < CSM_cascades[0].y) TAP(0) else if (ld < CSM_cascades[1].y) TAP(1) else TAP(2)
    vec2 gu = (gWp.xz + gWn.xz * 1.2) / gGround.x + 0.5; float hg = max(gWp.y - texture2D(tGroundH, gu).r, 0.0); float see = mix(0.5 - 0.5 * gWn.y, 0.44, upf); float near = mix(0.3, 1.0, exp(-hg * 0.36));
@@ -137,6 +156,7 @@ export class Engine {
   fps = 60; /** part of the full number of pixels, each way */ scale = 1; private n = 0; private late = 0; private good = 0; private rest = 0; private script = 0; /** when the script of this frame began, ms */ began = 0; /** seconds from picture to picture and of script in each, over the last second or so */ private mean = [0.0167, 0.01]; /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99; private hold = 10; dynamic = true; private tone!: ToneMappingEffect;
   constructor(public canvas: HTMLCanvasElement, public settings: Settings) {
     this.level = settings.quality; this.scene.matrixWorldAutoUpdate = false; /* place() does it */ this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.renderer;
+    /* numbers handed on `flat` are taken from the last corner of a triangle. Metal knows only the first one, so on a Mac the driver wrote a new list of corners for every piece of every draw, and kept the lists. All flat numbers here are alike at the three corners */ { const x = r.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null; x?.provokingVertexWEBGL(x.FIRST_VERTEX_CONVENTION_WEBGL); }
     r.shadowMap.enabled = true; shadePass(r); r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.debug.checkShaderErrors = new URLSearchParams(location.search).has('qa'); // reading compile logs halts the game while new places appear
     this.scene.fog = new THREE.FogExp2(0xffffff, 0.000062); const q = Q[settings.quality];
     this.csm = new CSM({ camera: this.camera, parent: this.scene, cascades: 3, maxFar: q.far, mode: 'custom', customSplitsCallback: (n: number, _near: number, far: number, t: number[]) => { [0.07, 0.28, 1].slice(-n).forEach((v) => t.push(v)); void far; }, shadowMapSize: q.sm, shadowBias: -0.00012, lightIntensity: 7, lightNear: 1, lightFar: 1600, lightMargin: 420, lightDirection: new THREE.Vector3(-0.5, -0.7, -0.4).normalize() } as any);
@@ -178,12 +198,15 @@ export class Engine {
   adoptMaterial(m: THREE.Material) {
     if (m.userData.adopted) return; m.userData.adopted = true; if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; /* two passes rebuild the material on every draw */ if ((m as any).isShaderMaterial || (m as any).isRawShaderMaterial) return; const user = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), src = user.toString(); if (!m.userData.part && /gWind|uWind/.test(src)) m.userData.plant = true; /* people have wind in their clothes, but are no plants */
     const lit = (m as any).isMeshStandardMaterial || (m as any).isMeshLambertMaterial || (m as any).isMeshPhongMaterial; let cs: any = null; if (lit) { this.csm.setupMaterial(m); cs = m.onBeforeCompile; Object.assign((m.defines ??= {}), this.defs(m)); }
+    { const q = m as THREE.MeshStandardMaterial, map = q.map; if (map) for (const t of [q.normalMap, q.metalnessMap, q.roughnessMap]) if (t && (t.channel !== map.channel || !t.repeat.equals(map.repeat) || !t.offset.equals(map.offset) || t.rotation !== map.rotation)) (m.defines ??= {}).OWN_UV = ''; }
     m.onBeforeCompile = (s, r) => { cs?.call(m, s, r); Object.assign(s.uniforms, this.uniforms); user.call(m, s, r); }; m.customProgramCacheKey = () => key + src; m.needsUpdate = true;
   }
   private defs(m: THREE.Material) { const k = this.settings.quality, d: Record<string, string> = {}; const plant = m.userData.plant || m.userData.leaves; /* overlap many times and stand in the open: the short way */ if (plant) d.PLANT = ''; else if (k !== 'low') d.BOUNCE = ''; if (plant || m.userData.noProbe || /^(heritage|rock)/.test(m.name)) d.NO_PROBE = ''; /* the cliff works out its own darkness inside */ if ((k === 'high' && !plant) || k === 'ultra') d.SOFT_SHADOW = ''; /* leaves overlap many times over */ if (m.userData.part) d.PERSON = ''; if (m.userData.snow) d.SNOW = ''; if (m.userData.tracks) d.TRACKS = ''; return d; }
   /** Parts that never move: their place is worked out once, not on every frame. */
   still(root?: THREE.Object3D) { root?.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; }); root?.updateMatrixWorld(true); }
   adopt(root: THREE.Object3D) { root.traverse((o) => { if (o.renderOrder === 0 && (o.name === 'terrain' || o.name === 'far')) o.renderOrder = o.name === 'far' ? 3 : 2; /* drawn after what stands in front of them */ const mt = (o as THREE.Mesh).material; if (mt) for (const m of Array.isArray(mt) ? mt : [mt]) if (!m.userData.adopted) this.adoptMaterial(m); }); }
+  /** A row of things that only throw shadows: the picture leaves it out altogether. count: how many of them reach shadow map 0 (the nearest), 1 or 2. */
+  shade(m: THREE.InstancedMesh, count: (map: number) => number) { m.castShadow = m.frustumCulled = true; m.receiveShadow = false; (m as unknown as { intersectsFrustum(f: THREE.Frustum): boolean }).intersectsFrustum = (f) => { const k = this.view.pass(f), n = k < 0 ? 0 : count(k); if (!n || !this.gate.may(m)) return false; m.count = n; return true; }; }
   /** Places the shadow cameras, as CSM.update does, but the pixel grid is fixed to a spot near the camera and not to the middle of the world. There the grid would slide by whole pixels when the sun turns a little, and shadow edges would shimmer. */
   private aim() {
     const c = this.csm as unknown as { frustums: { toSpace(m: THREE.Matrix4, o: unknown): void }[]; lightDirection: THREE.Vector3; shadowMapSize: number; lightMargin: number }, p = this.camera.position; aM.lookAt(aO, c.lightDirection, aU); aI.copy(aM).invert(); aC.multiplyMatrices(aI, this.camera.matrixWorld); aP.set(Math.round(p.x / 32) * 32, Math.round(p.y / 32) * 32, Math.round(p.z / 32) * 32).applyMatrix4(aI);
