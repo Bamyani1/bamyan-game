@@ -133,14 +133,17 @@ def carve(base: dict, L: dict, s: Shape, town: Town, far: Far, urban: np.ndarray
         y = smooth(y, sg / 2); w0, w1 = 1 - ss(u / min(30, l)), 1 - ss((l - u) / min(30, l)); y = y + (y0 - y[0]) * w0 + (y1 - y[-1]) * w1; z = pull(q[:, 0], q[:, 1], y); z[0], z[-1] = y0, y1; pts.append(np.c_[q, z, np.full(len(q), r["w"] / 2)])
     for r, p in tr: q, u, v = dense(p[:, ::2], 2.0); m = np.abs(q).max(1) > HALF - 60; pts.append(np.c_[q, np.interp(u, v, p[:, 1]), np.full(len(q), r["w"] / 2)][m])
     R = np.concatenate(pts); near = np.flatnonzero((dw < 34) & s.tiles); P = np.c_[g.xs[near % g.w], g.zs[near // g.w]]; D, I = cKDTree(R[:, :2]).query(P, k=12, distance_upper_bound=34, workers=4); ok = np.isfinite(D); I = np.where(ok, I, 0)
-    hw = R[I, 3]; ed = np.where(ok, D - hw, 99); wg = np.where(ok, 1 / (np.maximum(ed, 0) + .35)**3 * hw, 0); yy = (wg * R[I, 2]).sum(1) / np.maximum(wg.sum(1), 1e-9); e = ed.min(1); nar = np.where(hw[np.arange(len(near)), ed.argmin(1)] < 1.4, .6, 1); del D, wg
+    hw = R[I, 3]; ed = np.where(ok, D - hw, 99); wg = np.where(ok, 1 / (np.maximum(ed, 0) + .35)**3 * hw, 0); yy = (wg * R[I, 2]).sum(1) / np.maximum(wg.sum(1), 1e-9); e = ed.min(1); wall = np.zeros(g.shape, bool); wall.ravel()[near[np.where(hw >= 2.25, ed, 99).min(1) < 1.2]] = True; nar = np.where(hw[np.arange(len(near)), ed.argmin(1)] < 1.4, .6, 1); del D, wg
     del HR, H5, Hs; dif = np.zeros(g.shape, F32); dif.ravel()[near] = np.abs(yy - H.ravel()[near]); soft = np.clip(3 + blur(dif, 3).ravel()[near] * 2.2, 3, 22); w = (1 - ss((e - 1.2) / soft)) * nar * ss(do.ravel()[near] / 8); H0 = H.ravel()[near].copy(); H.ravel()[near] = H0 * (1 - w) + yy * w
     on = e < 0; say("roads", len(RD), "largest cut or fill on a road", np.abs(H.ravel()[near] - H0)[on].max().round(1), "p95", np.percentile(np.abs(H.ravel()[near] - H0)[on], 95).round(2)); del dif, ed, I, hw, ok
-    # ---- cut the rivers last, tracks keep their fords
+    # ---- cut the rivers last, tracks keep their fords; beside a wider road the bank is a wall, only under its bridge the river goes through
+    for b in BR:
+        c, r = round((b["x"] - g.x0) / C), round((b["z"] - g.z0) / C); n = int(b["len"] / 2 / C) + 6; q = np.s_[max(r - n, 0):r + n + 1, max(c - n, 0):c + n + 1]; dz, dx = np.meshgrid(g.zs[q[0]] - b["z"], g.xs[q[1]] - b["x"], indexing="ij"); sn, cs = math.sin(b["yaw"]), math.cos(b["yaw"])
+        wall[q] &= ~((np.abs(dx * sn + dz * cs) < b["len"] / 2 + 1) & (np.abs(dx * cs - dz * sn) < b["w"] / 2 + 5))
     m = np.flatnonzero((d < 20) & ~s.fix); X, Z = g.xs[m % g.w], g.zs[m // g.w]; q = Q[i.ravel()[m]]; dd, lv, hw = d.ravel()[m], q[:, 2], q[:, 3]; side = np.sign((X - q[:, 0]) * -q[:, 5] + (Z - q[:, 1]) * q[:, 4]) * q[:, 6]; h = H.ravel()[m].astype(float); near_out = ss(do.ravel()[m] / 24)
     deep = np.where(hw > 4, .95, .6); off = dd / hw; bed = lv - deep * (1 - ss((off - .3 + np.clip(side, 0, .6) * .5) / .75)); outb = np.maximum(dd - hw - .3, 0); rise = np.where(side > .12, .10, np.where(side < -.12, .75, .38)); aim = np.where(dd <= hw + .3, bed, lv + .05 + outb * rise)
-    cut = dd < hw + np.where(side > .12, 9, 6); fl = [dense(p, 1.5)[0] for r, p in zip(RD, wide) if r["w"] < 4.5]; ford = g.reach(np.concatenate(fl), 8, act, False)[0].ravel()[m] < 2.2
-    n = np.where(cut, np.where(ford, np.minimum(h, np.maximum(aim, lv - .25)), np.minimum(h, aim)), h); low = cut & (dd < hw + 5) & (n < lv + .15) & (dd > hw + .3); n = np.where(low, np.minimum(lv + .15 + outb * .08, np.maximum(n, lv + .15)), n); H.ravel()[m] = h * (1 - near_out) + n * near_out
+    lim = np.where(side > .12, 9, 6); cut = dd < hw + lim; aim += np.maximum(outb - lim, 0) * 1.3; fl = [dense(p, 1.5)[0] for r, p in zip(RD, wide) if r["w"] < 4.5]; ford = g.reach(np.concatenate(fl), 8, act, False)[0].ravel()[m] < 2.2
+    n = np.where(cut, np.where(ford, np.minimum(h, np.maximum(aim, lv - .25)), np.minimum(h, aim)), np.minimum(h, aim)); low = cut & (dd < hw + 5) & (n < lv + .15) & (dd > hw + .3); n = np.where(low, np.minimum(lv + .15 + outb * .08, np.maximum(n, lv + .15)), n); n = np.where(wall.ravel()[m], h, n); H.ravel()[m] = h * (1 - near_out) + n * near_out
     s.hold(H); say("rivers cut")
     return dict(H=H.astype(F32), ter=ter, j_y=[[round(float(v), 2) for v in y] for y in wat], j_deck=[round(v, 2) for v in deck], j_ny={str(k): round(v, 2) for k, v in ny.items()})
 
