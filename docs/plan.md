@@ -371,7 +371,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `nature.ts` (`potato`, `vegetable`, `cut()`), `game/life/farm.ts`.
 
 ### 48. No channels between plots, and the cliff ditch is a mountain river
-- **Partly done:** the two channels below the cliff are narrow and calm between grassy banks (`tools/geo/jui4.py`). Channels between plots are open.
+- **Done:** the two channels below the cliff are narrow and calm between grassy banks (`tools/geo/jui4.py`); small channels run along about a quarter of the plot borders, drawn in the ground shader. Which borders carry water is made up.
 - **Where:** all fields; the ditch below the cliff (-262,-580) to (-190,-540); `47_jui_below_cliff`.
 - **Game:** no water between plots (ditches beside lanes exist). The ditch below the cliff is a foaming stream 5 m wide in cobbles.
 - **Real:** many small earth channels with grassy banks; the cliff ditch is 1 to 2 m of calm clear water under poplars.
