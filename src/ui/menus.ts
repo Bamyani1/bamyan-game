@@ -9,6 +9,8 @@ import { hang } from './loom';
 import { legend, now } from './now';
 import { settings, type SetTab } from './settings';
 import { shake } from '../core/rumble';
+import { cap, standard } from '../core/keymap';
+import { choosing, ownKeys } from './ownkeys';
 import { button, key as keyName, keyed } from './keys';
 import { book, lifeOf, type Tab } from './book';
 type Sheet = 'settings' | 'controls' | 'credits' | null;
@@ -64,7 +66,7 @@ export class Menus {
   }
   private draw(focus?: string) {
     const r = this.root; r.textContent = ''; const m = el('div', 'b-menu', r); const title = this.mode === 'title'; /* only what is new comes in with a movement */ if (this.drawn !== this.mode) m.classList.add('come'); this.drawn = this.mode; const turned = this.sheetWas !== this.sheet; this.sheetWas = this.sheet; if (!title && !this.sheet && !this.asking) now(m, this.g, ...this.hud.aim); if (!title) el('div', 'b-dim', m); m.style.pointerEvents = 'auto';
-    const { c, K, w } = hang(title), box = el('div', 'b-rug', m); box.appendChild(c);
+    const { c, K, w } = hang(title, this.items().length + (this.asking ? 3 : 0)), box = el('div', 'b-rug', m); box.appendChild(c);
     const inn = el('div', 'b-in', box); inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${(title ? 25 : 12) * K}px`;
     if (title) { const t = el('div', '', inn); t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem;margin-bottom:1.9rem'; el('div', 'b-title-fa', t, 'The Light of Salsal'); const f = el('div', 'b-title-fa fa', t, 'بامیان'); f.style.fontFamily = 'Kufi'; } else { const t = el('div', 'b-title-fa', inn, 'Paused'); t.style.cssText = 'font-size:2.1rem;margin:0 0 1.1rem .35rem'; }
     if (this.asking) { const q = el('div', 'b-ask', inn); el('b', '', q, this.asking.t); q.append(this.asking.s); }
@@ -74,10 +76,11 @@ export class Menus {
   private drawn = ''; private sheetWas: Sheet = null;
   /** The keys that work in the menu, at the lower edge. */
   private keys(m: HTMLElement) { const p = this.g.input.usingPad, tabs = !!m.querySelector('[role=tablist]'), a: [string, string][] = p ? [['{A}', 'Select']] : [['{↑}{↓}', 'Choose'], ['{Enter}', 'Select']]; if (tabs) a.push([p ? '{LB}{RB}' : '{Page Up}{Page Down}', 'Next page']); if (this.mode !== 'title' || this.sheet || this.asking) a.push([p ? '{B}' : '{Esc}', this.sheet || this.asking ? 'Back' : 'Resume']); legend(m, p, a); }
-  private hand: 'keys' | 'pad' | null = null;
+  private hand: 'keys' | 'pad' | 'own' | null = null;
   private controls(s: HTMLElement) {
-    el('h2', '', s, 'Controls'); const pad = (this.hand ??= this.g.input.usingPad ? 'pad' : 'keys') === 'pad', t = el('div', 'b-tabs', s); t.setAttribute('role', 'tablist'); for (const [k, n] of [['keys', 'Keyboard and mouse'], ['pad', 'Controller']] as ['keys' | 'pad', string][]) { const b = el('button', '', t, n); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === this.hand)); b.onclick = () => { this.hand = k; this.draw('controls'); }; }
-    const w = el('div', 'b-ctl' + (pad ? ' pad' : ''), s); for (const [h, rows] of pad ? PADS : KEYS) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, x] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, pad ? button(q) : q); el('dd', '', l, x); } }
+    el('h2', '', s, 'Controls'); const pad = (this.hand ??= this.g.input.usingPad ? 'pad' : 'keys') === 'pad', t = el('div', 'b-tabs', s); t.setAttribute('role', 'tablist'); for (const [k, n] of [['keys', 'Keyboard and mouse'], ['pad', 'Controller'], ['own', 'Your own keys']] as ['keys' | 'pad' | 'own', string][]) { const b = el('button', '', t, n); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === this.hand)); b.onclick = () => { this.hand = k; this.draw('controls'); }; }
+    if (this.hand === 'own') return ownKeys(s, this.g, () => this.draw('controls'));
+    const w = el('div', 'b-ctl' + (pad ? ' pad' : ''), s); for (const [h, rows] of pad ? PADS : KEYS) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, x] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, pad ? button(q) : cap(q)); el('dd', '', l, x); } }
   }
   /** The change stops the picture for a moment, so the message is drawn first and stays until the new picture is there. */
   private quality(v: Settings['quality']) {
@@ -191,11 +194,12 @@ export class Menus {
   /** Escape at a counter walks away from it, as X does. Elsewhere, or when the window lost the keyboard, it pauses. */
   private leaveShop() { const L = lifeOf(this.g); if (!L?.cur || !SHOPS.includes(L.cur.info.id) || !document.hasFocus() || this.g.player.vehicle) return false; L.stop(); return true; }
   private key(e: KeyboardEvent) {
+    if (choosing()) return;
     const typing = e.target instanceof HTMLInputElement && e.target.type === 'text'; if (typing && this.mode === 'map' && e.code !== 'Escape' && !e.code.startsWith('Arrow')) return;
-    if (this.mode === 'none') { if (!this.g.started) return; if (e.code === 'Escape') { if (!e.repeat && !this.leaveShop()) this.pause(); return; } if (!e.repeat && !document.pointerLockElement) this.g.input.lock(); /* the browser keeps the mouse free for a second after Escape: the next key takes it back */ if (e.code === 'KeyM' && !e.repeat) this.map(); else if (BOOK[e.code] && !e.repeat) this.tryBook(BOOK[e.code]); return; }
-    if (this.mode === 'book' && BOOK[e.code]) { const t = BOOK[e.code]; if (e.repeat) return; if (t === this.tab) this.close(); else this.book(t); return; }
+    const own = standard(e.code); if (this.mode === 'none') { if (!this.g.started) return; if (e.code === 'Escape') { if (!e.repeat && !this.leaveShop()) this.pause(); return; } if (!e.repeat && !document.pointerLockElement) this.g.input.lock(); /* the browser keeps the mouse free for a second after Escape: the next key takes it back */ if (own === 'KeyM' && !e.repeat) this.map(); else if (BOOK[own] && !e.repeat) this.tryBook(BOOK[own]); return; }
+    if (this.mode === 'book' && BOOK[own]) { const t = BOOK[own]; if (e.repeat) return; if (t === this.tab) this.close(); else this.book(t); return; }
     if (this.mode === 'credits') { if (e.code === 'Escape') this.back(); return; }
-    const c = e.code; if (c === 'Escape' && !e.repeat) { e.preventDefault(); this.back(); } else if (c === 'KeyM' && this.mode === 'map' && !e.repeat) this.close(); else if (c === 'PageDown' || c === 'PageUp') { e.preventDefault(); this.page(c === 'PageDown' ? 1 : -1); } else if (c === 'ArrowDown') { e.preventDefault(); this.move(1); } else if (c === 'ArrowUp') { e.preventDefault(); this.move(-1); } else if ((c === 'ArrowLeft' || c === 'ArrowRight') && !(document.activeElement instanceof HTMLInputElement)) { e.preventDefault(); this.move(0, c === 'ArrowLeft' ? -1 : 1); } else if (this.mode === 'map' && (c === 'Equal' || c === 'NumpadAdd')) this.zoom(1.25); else if (this.mode === 'map' && (c === 'Minus' || c === 'NumpadSubtract')) this.zoom(0.8);
+    const c = e.code; if (c === 'Escape' && !e.repeat) { e.preventDefault(); this.back(); } else if (own === 'KeyM' && this.mode === 'map' && !e.repeat) this.close(); else if (c === 'PageDown' || c === 'PageUp') { e.preventDefault(); this.page(c === 'PageDown' ? 1 : -1); } else if (c === 'ArrowDown') { e.preventDefault(); this.move(1); } else if (c === 'ArrowUp') { e.preventDefault(); this.move(-1); } else if ((c === 'ArrowLeft' || c === 'ArrowRight') && !(document.activeElement instanceof HTMLInputElement)) { e.preventDefault(); this.move(0, c === 'ArrowLeft' ? -1 : 1); } else if (this.mode === 'map' && (c === 'Equal' || c === 'NumpadAdd')) this.zoom(1.25); else if (this.mode === 'map' && (c === 'Minus' || c === 'NumpadSubtract')) this.zoom(0.8);
   }
   /** The tab before or after this one, wherever there are tabs. */
   private page(d: number) { const t = [...this.root.querySelectorAll<HTMLElement>('[role=tab]')]; if (!t.length) return; const i = t.findIndex((e) => e.getAttribute('aria-selected') === 'true'); t[(i + d + t.length) % t.length].click(); }
