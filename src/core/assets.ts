@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { picture } from './picture';
+import { inside, picture } from './picture';
 /** Paths are relative to public/assets. Everything is cached; a missing file resolves to null and is reported once. */
 export class Assets {
-  manager = new THREE.LoadingManager(); private gltf = new GLTFLoader(this.manager).setMeshoptDecoder(MeshoptDecoder);
+  manager = new THREE.LoadingManager(); private gltf = new GLTFLoader(this.manager).setMeshoptDecoder(MeshoptDecoder).register(inside);
   private models = new Map<string, Promise<GLTF | null>>(); private texs = new Map<string, Promise<THREE.Texture | null>>(); missing: string[] = []; anisotropy = 8;
   base = `${import.meta.env.BASE_URL}assets/`;
   model(path: string) {
