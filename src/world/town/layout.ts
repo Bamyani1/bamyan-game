@@ -22,7 +22,7 @@ export interface Misc { t: string; x: number; y: number; z: number; yaw: number;
 export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Gate[]; poles: Pole[]; misc: Misc[] }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp { p: number[]; nu: number; nv: number }
-export interface Layout { cells: Map<number, Cell>; boxes: number[]; hulls: number[][]; /** bridge ramps: see Ramp */ ramps: Ramp[]; floors: number[]; wires: number[]; night: number[]; lamps: number[]; /** lamps inside walk-in rooms, lit by day too */ rooms: number[]; street: number[]; anchors: [string, number, number, number, number][]; stats: Record<string, number> }
+export interface Layout { cells: Map<number, Cell>; boxes: number[]; hulls: number[][]; /** bridge ramps: see Ramp */ ramps: Ramp[]; floors: number[]; wires: number[]; night: number[]; lamps: number[]; /** open shops with a lamp: x, floor, z, ax, az, width, seed */ shops: number[]; /** lamps inside walk-in rooms, lit by day too */ rooms: number[]; street: number[]; anchors: [string, number, number, number, number][]; stats: Record<string, number> }
 export const CS = 64, NC = 64, HALF = 2048;
 export const cellId = (x: number, z: number) => Math.min(NC - 1, Math.max(0, Math.floor((z + HALF) / CS))) * NC + Math.min(NC - 1, Math.max(0, Math.floor((x + HALF) / CS)));
 export const inPoly = (x: number, z: number, p: number[]) => { let c = false; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if (zi > z !== zj > z && x < ((p[j] - p[i]) * (z - zi)) / (zj - zi) + p[i]) c = !c; } return c; };
@@ -36,7 +36,7 @@ export const TRADES = ['bakery', 'grocer', 'tailor', 'mobile', 'carpet', 'butche
 export const SIGN_V = 4;
 
 export class Town {
-  segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], ramps: [], floors: [], wires: [], night: [], lamps: [], rooms: [], street: [], anchors: [], stats: {} };
+  segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], ramps: [], floors: [], wires: [], night: [], lamps: [], shops: [], rooms: [], street: [], anchors: [], stats: {} };
   houses: House[] = []; private hg = new Map<number, number[]>(); private rects: Rect[] = []; private cg = new Map<number, number[]>(); private rowRects: Rect[] = []; private res: Rect[] = [];
   bz: { x: number; z: number; s: number }[] = [];
   constructor(public m: InitMsg) {}
@@ -149,7 +149,7 @@ export class Town {
     if (!wide && room < 0.4) return; if (this.edge(px, pz).d < 1 && wide) return; const c = this.add(t, px, pz, yaw + (t === 'cart' || t === 'stall' ? (r() - 0.5) * 0.5 : (r() - 0.5) * 1 + (t === 'zarang' ? 0.3 : 0)), r()); if (t === 'cart' || t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw); if (t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw); if (t === 'barrels') this.box(px, c.y + 0.45, pz, 0.6, 0.45, 0.35, c.yaw);
   }
   private unitCol(u: Unit) {
-    const w = u.w; this.fbox(u, 0, u.lo, -u.d, w, u.fy, 2.05); { const [sx, sz] = Town.pt(u, w * 0.5, 2.3); if (u.fy - this.height(sx, sz) > 0.32) this.fbox(u, w * 0.3, u.lo, 2.05, w * 0.75, u.fy - 0.17, 2.4); } const [lx, lz] = Town.pt(u, w / 2, 1.1); this.out.lamps.push(lx, u.fy + 2.45, lz);
+    const w = u.w; this.fbox(u, 0, u.lo, -u.d, w, u.fy, 2.05); { const [sx, sz] = Town.pt(u, w * 0.5, 2.3); if (u.fy - this.height(sx, sz) > 0.32) this.fbox(u, w * 0.3, u.lo, 2.05, w * 0.75, u.fy - 0.17, 2.4); } 
   }
   /** A shop with a building or another shop across the free end of its front gets a closed shutter: nobody is invited to a door that cannot be reached. */
   private shutBarred() {

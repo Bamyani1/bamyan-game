@@ -184,5 +184,5 @@ function blanket(m: MB, w: number, d: number, c: RGB, low: (x: number, z: number
 /** Draws a street thing; false when the kind is not one of these. */
 export function street(m: MB, o: Misc, T: Town, lod: number) {
   onRoad = (x, z) => T.edge(x, z).d < 0.35;
-  const f = STREET[o.t]; if (!f) return false; m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) | 0; m.glow = 0; const c = Math.cos(o.yaw), s = Math.sin(o.yaw); f(m, o, rng(o.s * 0.91 + 0.023), lod, (x, z) => T.height(o.x + c * x + s * z, o.z - s * x + c * z) - o.y); return true;
+  const f = STREET[o.t]; if (!f) return false; m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) & 254; m.glow = 0; const c = Math.cos(o.yaw), s = Math.sin(o.yaw); f(m, o, rng(o.s * 0.91 + 0.023), lod, (x, z) => T.height(o.x + c * x + s * z, o.z - s * x + c * z) - o.y); return true;
 }

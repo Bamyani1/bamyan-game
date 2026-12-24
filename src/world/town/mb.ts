@@ -39,7 +39,7 @@ export class MB {
   /** Draws the generated goods with fn and notes which models replace them near the camera. */
   swap(list: Prop[], fn: () => void, c: RGB = [255, 255, 255]) {
     const g = this.cast === 2 ? 0 : this.cast === 1 ? 1 : 2, at = () => (g === 0 ? this.tn : g === 1 ? this.tn1 : this.tn2), a = at(); fn(); if (!this.rec) return; const n = at() - a;
-    list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow, g, a, i ? 0 : n); this.pop(); });
+    list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow + 256 * this.seed, g, a, i ? 0 : n); this.pop(); });
   }
   mat(layer: number, c: RGB = [255, 255, 255], k = 1) { this.layer = layer; this.r = Math.min(255, c[0] * k); this.g = Math.min(255, c[1] * k); this.b = Math.min(255, c[2] * k); return this; }
   weather(hb = -1e9, ht = 1e9) { this.hb = hb; this.ht = ht; return this; }
