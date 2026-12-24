@@ -3,6 +3,8 @@ import type { Town, Unit } from '../layout';
 import { TRADES, SIGN_V } from '../layout';
 import { glassy } from './front';
 import { backRooms } from './back';
+import { shopSeed } from '../lamps';
+import { hoursOf } from '../hours';
 import { METALS } from '../yards/palette';
 /** Main street, z at every 50 m of x (from the mapped road). */
 const ROAD = [-207.2, -212.4, -217.7, -222.1, -226.4, -231, -237.3, -243.6, -249.2, -254.5, -259.7, -265, -270.2, -275.9, -281.7, -287.4, -293, -287.9, -275.5, -255.2, -234.8, -214.4, -194.1, -173.7, -153.3, -133];
@@ -36,7 +38,7 @@ export function trades(L: Unit[]) {
   main.forEach(({ u, x, s }, i) => {
     let z = 0; while (z < ZONES.length - 1 && ZONES[z + 1][0] <= x) z++; const l = ZONES[z][1]; let t = l[(Math.round(x / 3.95) + (s > 0 ? 4 : 0)) % l.length]; if (t === last) t = l[(l.indexOf(t) + 3) % l.length]; let v = Math.floor(u.s * 64);
     for (const [rx, rs, rt, rv] of REAL) if (rs === s && Math.abs(rx - x) < 5 && Math.abs(rx - x) <= Math.min(...main.filter((q) => q.s === s).map((q) => Math.abs(q.x - rx))) + 0.01) { t = rt; v = rv; u.open = true; u.lite = false; }
-    last = t; u.trade = t; u.sign = signOf(t, v); if (t === 'flour' || t === 'firewood' || t === 'carpenter') u.lite = false; if (u.upSign >= 0 && i % 3) u.upSign = -1; done.add(u);
+    last = t; u.trade = t; u.sign = signOf(t, v); if (t === 'flour' || t === 'firewood' || t === 'carpenter') u.lite = false; if (u.upSign >= 0 && i % 5 > 2) u.upSign = -1; done.add(u);
   });
 }
 /** Tables, boxes and sacks on the step: z from, z to, height, less at the right end, or the free width at the right end. */
@@ -84,4 +86,4 @@ const TAG = 'shop|';
 /** The worker sends the open shops along with the named places; readShops takes them out again. */
 export function readShops(a: Map<string, { x: number; y: number; z: number }>): ShopAt[] { const o: ShopAt[] = []; for (const [n, p] of [...a]) if (n.startsWith(TAG)) { const [, , trade, lite, ax, az, w, d, s, oh, col, roof] = n.split('|'); o.push({ x: p.x, z: p.z, ax: +ax, az: +az, w: +w, d: +d, fy: p.y, trade, lite: lite === '1', s: +s, oh: +oh, col: +col, roof: +roof }); a.delete(n); } return o; }
 /** Call once after the town is laid out: trades and colliders of all shops. */
-export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); backRooms(T, L); let no = 0; L.forEach((u, i) => { if (u.open) u.no = no++; if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s, Math.min(2.55, u.h1 - 0.7), METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0), u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }
+export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); backRooms(T, L); let no = 0; L.forEach((u, i) => { if (u.open) u.no = no++; if (u.open) T.out.shops.push(u.x, u.fy, u.z, u.ax, u.az, u.w, shopSeed(hoursOf(u)[1], u.s)); if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s, Math.min(2.55, u.h1 - 0.7), METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0), u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }

@@ -35,13 +35,15 @@ export function layout(w: World): Layout {
   for (let u = SIDE + 18; u < N - SIDE - 18; u += 13 + R() * R() * 62 * (1.25 - d.wild[Math.min(N - 1, Math.round(u))])) { const big = R() * (0.45 + 0.55 * p.a('wild', u)), k = R(); if (Math.abs(u - d.ub) < 46 || Math.abs(u - d.us) < 28 || p.a('keep', u) > 0 || seats.some((s) => Math.abs(u - s) < 15)) continue; cuts.push({ u, w: 1.6 + big * 6.5, n: 0.25 + big * 0.95, fan: k < 0.45 ? 5 + big * 13 : 0 }); }
   for (const c of cuts) for (let i = Math.floor(c.u - c.w - 1); i <= c.u + c.w + 1; i++) d.gully[i] = Math.max(d.gully[i], c.n * Math.pow(clamp(1 - Math.abs(i - c.u) / c.w), 0.8));
   const low = A(); for (const [x, z, hw, dp, lo] of RAVINES) { const c = find(x, z); for (let i = Math.max(0, Math.floor(c - hw)); i <= Math.min(N - 1, c + hw); i++) { const k = clamp(1 - Math.abs(i - c) / hw); d.notch[i] = Math.max(d.notch[i], dp * Math.pow(k, 0.85)); d.gully[i] = Math.max(d.gully[i], 0.5 * smooth(0, 0.2, k)); low[i] = Math.max(low[i], (1 - lo) * smooth(0, 1, k)); } }
+  /** Where the wall runs out into the slope, stumps and small crags still stand up out of it. */
+  const crag = (i: number, end: number, worn: number) => { const z = smooth(SIDE - 16, SIDE + 4, end) * smooth(SIDE + 74, SIDE + 34, end), q = i / 8.5 + n3(i / 19, 6, 2) * 1.8, k = Math.floor(q), a = n3(k + 0.5, 21, 3.5), b = n3(k + 1.5, 21, 3.5); return z * (Math.max(0, lerp(a, b, smooth(0.72, 1, q - k)) - 0.3) * 13 * (0.35 + 0.65 * worn) + n3(i / 2.3, 8, 4) * 1.3); };
   for (let i = 0; i < N; i++) {
     const we = i < SIDE, ea = i > N - 1 - SIDE, end = Math.min(i, N - 1 - i); let y = w.heightAt(...p.at(i, -BACK));
     if (we || ea) y = lerp(w.heightAt(...p.at(we ? 0 : N - 1)) + 0.1, w.heightAt(...p.at(we ? SIDE : N - 1 - SIDE, -BACK)), smooth(0, 1, end / SIDE));
     const gully = (smooth(0.35, 0.9, n3(i / 11, 2, 1)) * 4.2 + n3(i / 4.5, 5, 1) * 1.3) * Math.min(1, (end / SIDE) * 0.9); const run = i < N / 2 ? 50 : 30, worn = end < SIDE - 6 ? 1 : smooth(SIDE - 6, SIDE + run, end + (n3(i / 5, 9, 3) - 0.5) * 9 * smooth(0, 12, end - SIDE + 6) * smooth(0, 10, SIDE + run - end)); // both ends wear down into the slope
     // skyline: broken blocks and notches where gullies reach the rim, not one even row of teeth
     const block = (o: number) => { const q = i / o + n3(i / 23, o, 5) * 2.2, k = Math.floor(q); return lerp(n3(k + 0.5, o, 3.5), n3(k + 1.5, o, 3.5), smooth(0.8, 1, q - k)); }, torn = (d.gully[i] * (4 + 6 * d.wild[i]) + (block(17) - 0.35) * (3 + 5 * d.wild[i]) + (block(5.3) - 0.5) * 2.2 + (n3(i / 2.6, 5, 1) - 0.5) * 1.1) * Math.min(1, (end / SIDE) * 0.9);
-    d.H[i] = Math.max(0.3, (y - lerp(torn, gully, d.keep[i]) - d.foot[i]) * worn * (1 - low[i]));
+    d.H[i] = Math.max(0.3, (y - lerp(torn, gully, d.keep[i]) - d.foot[i]) * worn * (1 - low[i])) + crag(i, end, worn);
   }
   // walk-in rooms: where the ground in front is level with the floor behind the face
   const cand: { u: number; y: number; s: number }[] = [];
