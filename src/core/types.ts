@@ -106,6 +106,8 @@ export interface VehicleAi {
   /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. */
   mode: 'path' | 'flee' | 'chase' | 'park';
   points?: [number, number][]; loop?: boolean; speed?: number; target?: () => V3;
+  /** flee only: a race rider. Never waits for the player, rides round people and slower riders. grip: 1 = brakes as late as a careful thief, lane: metres right of the middle. `speed` and these may change while he rides. */
+  race?: { grip: number; lane: number };
 }
 export interface Vehicle {
   id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody; /** the body it wears, see VehicleSpawn.look */ look?: string; /** no engine: bicycles */ mute?: boolean;
