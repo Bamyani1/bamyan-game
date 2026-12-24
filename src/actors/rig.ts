@@ -83,16 +83,16 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat, pCold;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat, pCold; attribute vec3 aShoe, aShoeN;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
       vBd = aBd;
       #if defined( P_BODY ) && defined( USE_SKINNING )
-        if ( pCold > 0.5 && aBd.w > 1.5 && aBd.w < 2.5 ) transformed += objectNormal * 0.007; /* winter shoes are thicker: the toes close up */
+        if ( pCold > 0.5 && aBd.w > 1.5 && aBd.w < 2.5 ) transformed += aShoe; /* closed shoes over the toes */
       #endif
       #if defined( P_SWAY ) && defined( USE_SKINNING )
         { float hem = P_SWAY < 0.5 ? ( 1.0 - smoothstep( 0.5, 0.95, aBd.y ) ) * step( 0.42, aBd.y ) * step( aBd.w, 0.5 ) * step( abs( aBd.x ), 0.3 ) : 0.0; vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float t = gTime * 2.3 + at.x * 1.7 + at.z * 2.1; vec2 w = vec2( sin( t + aBd.y * 9.0 + aBd.x * 6.0 ), cos( t * 0.83 + aBd.y * 7.0 + aBd.z * 5.0 ) ) * ( 0.003 + 0.0035 * min( 2.5, length( gWind ) ) ); transformed.xz += w * hem; }
       #endif`);
     if (p.kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_COAT\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\n{ vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif');
-    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef P_DRESS\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + P_DRESS / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n#endif\nif (pSat > 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.16 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
+    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (pCold > 0.5 && dot(aShoeN, aShoeN) > 0.5) objectNormal = aShoeN;').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef P_DRESS\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + P_DRESS / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n#endif\nif (pSat > 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.16 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS)
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
@@ -238,6 +238,23 @@ function round(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, mi
   for (let i = 0; i < n; i++) v.set(bind[i * 4] - cx, bind[i * 4 + 1] - cy, bind[i * 4 + 2] - cz).normalize().applyMatrix3(N).normalize().toArray(o, i * 3); g.setAttribute('normal', new THREE.BufferAttribute(o, 3));
 }
 
+/** Winter shoes: where each point of the front of a foot goes when a closed shoe (the smooth hull around all toes) is drawn over it, and which way it faces there. */
+function shoes(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4) {
+  const n = bind.length / 4, to = new Float32Array(n * 3), face = new Float32Array(n * 3), I = new THREE.Matrix3().setFromMatrix4(M).invert(), N = new THREE.Matrix3().setFromMatrix4(M).transpose(), old = g.attributes.normal, NM = new THREE.Matrix3().getNormalMatrix(M), v = new THREE.Vector3(), q = new THREE.Vector3(), a = new THREE.Vector3(); let any = false;
+  const dirs = Array.from({ length: 260 }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / 260, r = Math.sqrt(1 - y * y), t = i * 2.39996; return new THREE.Vector3(Math.cos(t) * r, y, Math.sin(t) * r); });
+  for (const s of [-1, 1]) {
+    const ids: number[] = []; let y0 = 1e9; for (let i = 0; i < n; i++) if (bind[i * 4 + 3] === SHOE && bind[i * 4] * s > 0) { ids.push(i); y0 = Math.min(y0, bind[i * 4 + 1]); } const foot = ids.filter((i) => bind[i * 4 + 1] < y0 + 0.1); if (foot.length < 20) continue;
+    let z0 = 1e9, z1 = -1e9; for (const i of foot) { z0 = Math.min(z0, bind[i * 4 + 2]); z1 = Math.max(z1, bind[i * 4 + 2]); } const L = z1 - z0, front = foot.filter((i) => bind[i * 4 + 2] > z0 + L * 0.5), box = new THREE.Box3(); for (const i of front) box.expandByPoint(v.set(bind[i * 4], bind[i * 4 + 1], bind[i * 4 + 2])); const c = box.getCenter(new THREE.Vector3());
+    const h = dirs.map((d) => { let m = 0; for (const i of front) m = Math.max(m, v.set(bind[i * 4], bind[i * 4 + 1], bind[i * 4 + 2]).sub(c).dot(d)); return m + 0.004; }); any = true;
+    for (const i of front) {
+      const z = (bind[i * 4 + 2] - z0) / L, k0 = Math.min(1, Math.max(0, (z - 0.52) / 0.16)), k = k0 * k0 * (3 - 2 * k0); v.set(bind[i * 4], bind[i * 4 + 1], bind[i * 4 + 2]).sub(c); const l = v.length(); if (l < 1e-4) continue; q.copy(v).divideScalar(l);
+      let t = 1e9; dirs.forEach((d, j) => { const e = d.dot(q); if (e > 0.1) t = Math.min(t, h[j] / e); }); a.set(0, 0, 0); dirs.forEach((d, j) => { const e = d.dot(q); if (e > 0.1) a.addScaledVector(d, Math.exp(-(h[j] / e - t) / 0.004)); });
+      q.multiplyScalar(t).sub(v).multiplyScalar(k).applyMatrix3(I).toArray(to, i * 3); v.fromBufferAttribute(old, i).applyMatrix3(NM).normalize().lerp(a.normalize(), k).applyMatrix3(N).normalize().toArray(face, i * 3);
+    }
+  }
+  if (any) { g.setAttribute('aShoe', new THREE.BufferAttribute(to, 3)); g.setAttribute('aShoeN', new THREE.BufferAttribute(face, 3)); }
+}
+
 /** Works out for every vertex where it sits on the body and what it is, and dresses the materials. */
 export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world: Map<string, THREE.Matrix4>): FaceDef | undefined {
   const at = (n: string) => bones.findIndex((b) => b.name === 'Bip01_' + n), W = (i: number) => new THREE.Vector3().setFromMatrixPosition(world.get(bones[i]?.name) ?? new THREE.Matrix4()); const head = at('Head'), le = at('LEye'), re = at('REye'); if (head < 0 || le < 0) return undefined;
@@ -254,7 +271,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       v.fromBufferAttribute(p, i).applyMatrix4(M); const r = root(i), f = (k: number) => sum[r * 6 + k] / tot[r]; let k = CLOTH; if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH; else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
       out[i * 4] = v.x; out[i * 4 + 1] = v.y; out[i * 4 + 2] = v.z; out[i * 4 + 3] = k;
     }
-    if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
+    if (kind === 'body' && !far) shoes(g, out, M); if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
     g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, back: !!g.attributes.aBack, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
   } if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band); }
   const all: number[] = []; bones.forEach((b, i) => { if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose/.test(b.name)) all.push(i); });
