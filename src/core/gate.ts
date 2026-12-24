@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { describe } from './kinds';
 type Program = { id: number; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry; customDepthMaterial?: THREE.Material; instanceColor?: unknown; morphTexture?: unknown; isInstancedMesh?: boolean; isBatchedMesh?: boolean; isSkinnedMesh?: boolean; _colorsTexture?: unknown; intersectsFrustum(f: THREE.Frustum | THREE.FrustumArray): boolean; /** the material it may be drawn with */ gateOk?: unknown; gateAsked?: boolean };
 interface Item { o: Drawn; need: Program[] | null; tex: THREE.Texture[]; t: number; /** pictures still being unpacked */ open: number }
@@ -9,7 +10,7 @@ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = functio
 /** Something new is drawn as soon as its shaders and pictures are on the graphics chip. Made at the first draw they would halt the game for 20 to 60 ms each; here they are made beside the game, and the thing shows a few frames later. */
 export class Gate {
   private q: Item[] = []; private known = new WeakMap<THREE.Material, Map<number, Program[]>>(); private shade = new WeakMap<THREE.Material, THREE.Material>(); private plain = new THREE.MeshDepthMaterial(); private kept = new Set<Program>(); private isOn = false;
-  /** longest wait of anything so far, ms, and how many had to wait: for tests */ stats = { wait: 0, held: 0 }; /** kinds of surface that first showed in play and were not prepared while loading: each one may halt the game on a computer that has not seen it. For tests */ raw: string[] = [];
+  /** longest wait of anything so far, ms, and how many had to wait: for tests */ stats = { wait: 0, held: 0 }; /** kinds of surface that first showed in play and were not prepared while loading: each one may halt the game on a computer that has not seen it. For tests; `kind`: see kinds.ts, null: it has to come from `warm()` of its system */ raw: { name: string; kind: string | null }[] = [];
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private cam: THREE.Camera, private target: () => THREE.WebGLRenderTarget, private adopt: (m: THREE.Material) => void) {
     const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return gate.only ? gate.only.has(this) : (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
     // a shadow needs the picture of a thing only where it lets light through; without this, with and without picture would be two shaders
@@ -63,14 +64,14 @@ export class Gate {
     q.length = n;
   }
   private loading = false; /** nothing but these is drawn */ private only: Set<Drawn> | null = null; private shown = new Set<string>();
-  /** How the corners of a shape lie in memory: a part of what the graphics chip prepares for. */
-  private layout(g: THREE.BufferGeometry) { let s = ''; for (const [k, v] of Object.entries(g.attributes)) { const a = v as THREE.InterleavedBufferAttribute, d = a.isInterleavedBufferAttribute ? a.data : null, e = v as unknown as THREE.InstancedBufferAttribute; s += `${k}${(d ?? a).array.constructor.name[0] + (d ?? a).array.BYTES_PER_ELEMENT}${a.itemSize}${a.normalized ? 'n' : ''}${d ? `+${a.offset}/${d.stride}` : ''}${e.isInstancedBufferAttribute ? 'i' : ''} `; } return s; }
+  /** How the corners of a shape lie in memory, as far as the shader reads them: a part of what the graphics chip prepares for. */
+  private layout(g: THREE.BufferGeometry, p: Program) { let s = ''; for (const k of Object.keys(p.getAttributes() as object)) { const v = g.attributes[k]; if (!v) continue; const a = v as THREE.InterleavedBufferAttribute, d = a.isInterleavedBufferAttribute ? a.data : null, e = v as unknown as THREE.InstancedBufferAttribute; s += `${k}${(d ?? a).array.constructor.name[0] + (d ?? a).array.BYTES_PER_ELEMENT}${a.itemSize}${a.normalized ? 'n' : ''}${d ? `+${a.offset}/${d.stride}` : ''}${e.isInstancedBufferAttribute ? 'i' : ''} `; } return s; }
   /** The kinds of surface in a thing that the chip has not drawn yet. */
   private kinds(o: Drawn) {
-    const r: Kind[] = [], l = this.layout(o.geometry); for (const m of list(o.material)) { const [p = this.props(m).currentProgram as Program | undefined, q] = this.known.get(m)?.get(this.kind(o) * 64 + (m.version % 64)) ?? []; for (const [x, shadow] of [[p, false], [q, true]] as const) { const k = x && `${x.id} ${shadow ? '' : m.blending + (m.transparent ? 't' : '')} ${l}`; if (k && !this.shown.has(k)) { this.shown.add(k); r.push({ o, m, shadow }); } } } return r;
+    const r: Kind[] = []; for (const m of list(o.material)) { const [p = this.props(m).currentProgram as Program | undefined, q] = this.known.get(m)?.get(this.kind(o) * 64 + (m.version % 64)) ?? []; for (const [x, shadow] of [[p, false], [q, true]] as const) { const k = x && `${x.id} ${shadow ? '' : m.blending + (m.transparent ? 't' : '')} ${this.layout(o.geometry, x)}`; if (k && !this.shown.has(k)) { this.shown.add(k); r.push({ o, m, shadow }); } } } return r;
   }
   private swapped: Drawn[] = [];
-  private note(o: Drawn) { for (const { m, shadow } of this.kinds(o)) this.raw.push(`${shadow ? 'shadow of ' : ''}${o.name || o.parent?.name || o.parent?.parent?.name || o.type}: ${m.name || m.type}`); }
+  private note(o: Drawn) { for (const { m, shadow } of this.kinds(o)) this.raw.push({ name: `${shadow ? 'shadow of ' : ''}${o.name || o.parent?.name || o.parent?.parent?.name || o.type}: ${m.name || m.type}`, kind: describe(o, m) }); }
   /** The browser makes the final program for the chip only when a kind of surface is drawn for the first time. On a computer that has not seen the game before, that halts it for 0.1 to 0.24 s each time. So one triangle of each kind is drawn under the loading screen, into the picture and into the shadow maps, by three.js itself: drawn by hand, a shape whose corners are not on the chip yet stays empty for good. */
   private async first(items: Item[], step: (k: number) => void) {
     const R = this.r, S = this.scene, gl = R.getContext() as WebGL2RenderingContext, todo = [...new Set(items.flatMap((i) => this.kinds(i.o)).map((k) => k.o))], suns: THREE.DirectionalLight[] = []; S.traverse((o) => { if ((o as THREE.Light).isLight && o.castShadow) suns.push(o as THREE.DirectionalLight); });
