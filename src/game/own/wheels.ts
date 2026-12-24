@@ -7,12 +7,13 @@ import { FETCH, KITS, modelPrice, USED, usedOffer, MODELS, MOST, modelOf, paintC
 import { box, mats, mesh, rod } from '../life/things';
 import { sack, type Spot } from '../kit';
 import { count, ROOM } from './market';
+import { bag, type Fill } from './bags';
 import { Act, type Info } from '../life/act';
 type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; frail: number; spec: { bike?: boolean }; model: { box: THREE.Box3 }; flipped: boolean; settle(): void; wake(): void; hung?: boolean; recover(road?: boolean): void };
 /** Placed at rest while the player was far; once he is near, the ground is solid and the springs take the weight. */
 const sit = (v: Body, d: number) => { if (v.hung && d < 80) { v.hung = false; v.wake(); } };
 /** Where sacks lie, from the cargo point of the vehicle: x, y, z, turn, size. */
-const STOW: Partial<Record<Look, [number, number, number, number, number][]>> = { bicycle: [[0, 0, 0, 1.57, 0.6]], motorbike: [[0, -0.09, -0.06, 1.57, 0.75], [0, 0.1, -0.05, 1.5, 0.7]], zarang: [[0.24, 0, 0.12, 0, 0.72], [-0.24, 0, 0.12, 0.1, 0.72], [0.22, 0.17, 0.1, 0.1, 0.7], [-0.23, 0.17, 0.12, 0, 0.7]], wagon: [[0.3, 0, 0, 0, 0.9], [-0.3, 0, 0, 0.1, 0.9], [0, 0.2, 0, 0, 0.9]], jeep: [[0.3, 0, 0, 0, 0.9], [-0.3, 0, 0, 0.1, 0.9], [0, 0.2, 0, 0, 0.9]], surf: [[0.3, 0, 0, 0, 0.9], [-0.3, 0, 0, 0.1, 0.9], [0, 0.2, 0, 0, 0.9]] };
+const STOW: Partial<Record<Look, [number, number, number, number, number][]>> = { bicycle: [[0, -0.03, 0, 1.57, 0.62]], motorbike: [[0, -0.1, -0.06, 1.57, 0.75], [0, 0.07, -0.05, 1.5, 0.7]], zarang: [[0.23, -0.02, 0.14, 0, 0.62], [-0.23, -0.02, 0.14, 0.1, 0.62], [0.21, 0.13, 0.12, 0.1, 0.6], [-0.22, 0.13, 0.14, 0, 0.6]], wagon: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]], jeep: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]], surf: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]] };
 /** Seen from farther away than this, his vehicles are only notes in the save. */ const SHOW = 260, DROP = 320;
 const _p = new THREE.Vector3();
 /** His own vehicles: they stand where he left them, with their colour and their dents, in this game and the next. */
@@ -36,13 +37,14 @@ export class Wheels {
   /** Shows the bags that are on it: as many sacks as there is room to see. */
   stow(r: Ride) {
     const v = this.car(r); if (!v) return; const c = v.cargo, P = STOW[r.look] ?? [], n = r.load ? Math.min(P.length, Math.ceil((count(r.load) / Math.max(1, this.room(r))) * P.length)) : 0, old = c.children.filter((o) => o.name === 'bag');
-    for (let i = old.length; i-- > n; ) old[i].removeFromParent(); for (let i = old.length; i < n; i++) { const o = sack(), [x, y, z, a, s] = P[i]; o.name = 'bag'; o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); c.add(o); this.g.engine.adopt(o); }
+    const kinds: Fill[] = []; for (const k in r.load) for (let i = 0; i < r.load[k][0]; i++) kinds.push(k === 'potato' || k === 'onion' ? k : 'flour'); const see = (i: number) => kinds[Math.floor(((i + 0.5) / Math.max(1, n)) * kinds.length)] ?? 'potato';
+    for (let i = old.length; i-- > 0; ) if (i >= n || old[i].userData.kind !== see(i)) old[i].removeFromParent(); for (let i = 0; i < n; i++) { if (old[i]?.parent) continue; const k = see(i), o = bag(k, i), [x, y, z, a, s] = P[i]; o.name = 'bag'; o.userData.kind = k; o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); c.add(o); this.g.engine.adopt(o); }
   }
   /** The saddlebags and the front bar, on the real vehicle. */
   fit(r: Ride) {
     const v = this.car(r); if (!v) return; const c = v.cargo, has = (n: string) => c.children.some((o) => o.name === n), M = mats(), S = v.spec, m = v.model; v.frail = r.kit?.includes('bar') ? 0.6 : 1;
     const put = (n: string, make: () => THREE.Group) => { if (has(n)) return; let o = this.made.get(n + r.look); if (!o) { o = make(); this.made.set(n + r.look, o); } o = o.clone(); o.name = n; c.add(o); this.g.engine.adopt(o); };
-    if (r.kit?.includes('bags') && S.bike) put('kit-bags', () => { const o = new THREE.Group(); /* woven bags, joined by a cloth over the seat */ const G = sack().geometry; for (const s of [-1, 1]) { mesh(G, M.weave, s * 0.18, -0.27, 0.02, o).scale.set(0.3, 0.95, 0.46); mesh(box(0.012, 0.2, 0.2), M.weave, s * 0.165, -0.17, 0.02, o).rotation.z = s * 0.12; } mesh(box(0.32, 0.012, 0.2), M.weave, 0, -0.075, 0.02, o); return o; });
+    if (r.kit?.includes('bags') && S.bike) put('kit-bags', () => { const o = new THREE.Group(); /* woven bags, joined by a cloth over the seat */ const G = sack().geometry; for (const s of [-1, 1]) { mesh(G, M.weave, s * 0.18, -0.27, 0.02, o).scale.set(0.22, 1.2, 0.44); mesh(box(0.012, 0.2, 0.2), M.weave, s * 0.165, -0.17, 0.02, o).rotation.z = s * 0.12; } mesh(box(0.32, 0.012, 0.2), M.weave, 0, -0.075, 0.02, o); return o; });
     if (r.kit?.includes('bar')) put('kit-bar', () => { const o = new THREE.Group(), w = m.box.max.x * 1.3, y = 0.46, z = m.box.max.z + 0.02; for (const h of [0, 0.24]) mesh(rod(0.026, w).rotateZ(Math.PI / 2), M.steel, 0, y + h, z, o); for (const s of [-1, -0.36, 0.36, 1]) mesh(rod(0.026, 0.3), M.steel, (s * w) / 2, y + 0.11, z, o); for (const s of [-1, 1]) mesh(rod(0.02, 0.2).rotateX(Math.PI / 2), M.steel, s * w * 0.3, y, z - 0.09, o); o.position.set(-c.position.x, -c.position.y, -c.position.z); return o; });
   }
   /** One of each addition for each vehicle; the copies share its shapes. */ private made = new Map<string, THREE.Group>();
