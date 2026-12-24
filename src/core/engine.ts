@@ -44,9 +44,13 @@ function patchLight() {
    #ifdef TRACKS
    if (uGTrack.w > 0.5 && sd < 60.0) { /* trodden and driven snow: pressed down, darker, worn through where it is thin */ vec2 to = abs(gWp.xz - uGTrack.xy); float te = (1.0 - smoothstep(27.0, 30.5, max(to.x, to.y))) * (1.0 - smoothstep(35.0, 60.0, sd)); if (te > 0.0) { float tl = max(0.0, log2(sd * 0.022)); vec2 tu = sq * uGTrack.z, e = vec2(exp2(tl) / 1024.0, 0.0); pr = textureLod(tTrack, tu, tl).r * te; pg = vec2(textureLod(tTrack, tu + e.xy, tl).r - textureLod(tTrack, tu - e.xy, tl).r, textureLod(tTrack, tu + e.yx, tl).r - textureLod(tTrack, tu - e.yx, tl).r) * te; } }
    #endif
+   float slush = 0.0;
+   #ifdef TRACKS
+   slush = step(gSnowK.w, 0.985) * mix(0.45, 1.0, smoothstep(0.05, 0.35, 1.0 - gSnowK.w)) * (1.0 - smoothstep(60.0, 140.0, sd)); if (slush > 0.0) sv += ((uGVn(sq * 9.0) - 0.5) * 0.34 + (uGVn(sq * 27.0) - 0.5) * 0.2) * slush; /* by the wheel paths it is broken and dirty */
+   #endif
    sv -= pr * 0.42; float ss = smoothstep(-0.02, 0.15, sv);
    if (ss > 0.0) { ss *= smoothstep(0.14, 0.42, uGOpen(gWp + vec3(0.0, 0.6, 0.0), vec3(0.0))); float sf = 1.0 - smoothstep(18.0, 60.0, sd); vec3 sw = normalize(sN + sf * 0.05 * vec3(sin(sq.x * 1.9 + 2.0 * sin(sq.y * 0.7)), 0.0, sin(sq.y * 2.3 + 1.7 * sin(sq.x * 0.9))) + vec3(pg.x, 0.0, pg.y) * 0.8); geometryNormal = normalize(mix(geometryNormal, (viewMatrix * vec4(sw, 0.0)).xyz, ss * mix(0.55, 0.92, smoothstep(0.1, 0.5, sv)))); gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz;
-     vec3 sc = vec3(0.77, 0.81, 0.865) * (0.93 + 0.14 * sn) * mix(0.86, 1.0, smoothstep(0.0, 0.4, sv)) * (1.0 - 0.17 * pr); material.diffuseColor = mix(material.diffuseColor, sc, ss); material.diffuseContribution = mix(material.diffuseContribution, sc, ss); float gl = sf * step(0.9965, uGHs(floor(sq * 70.0) + floor(cameraPosition.xz * 6.0) * 0.37)); /* here and there a crystal catches the light */ material.roughness = mix(material.roughness, mix(0.72, 0.22, gl), ss); material.specularColor = mix(material.specularColor, vec3(0.028 + 0.3 * gl), ss); material.specularF90 = mix(material.specularF90, 0.5, ss); }
+     vec3 sc = vec3(0.77, 0.81, 0.865) * (0.93 + 0.14 * sn) * mix(0.86, 1.0, smoothstep(0.0, 0.4, sv)) * (1.0 - 0.17 * pr); sc *= mix(vec3(1.0), mix(vec3(0.44, 0.40, 0.36), vec3(0.86, 0.84, 0.81), smoothstep(0.0, 0.5, sv)), slush); material.diffuseColor = mix(material.diffuseColor, sc, ss); material.diffuseContribution = mix(material.diffuseContribution, sc, ss); float gl = sf * step(0.9965, uGHs(floor(sq * 70.0) + floor(cameraPosition.xz * 6.0) * 0.37)); /* here and there a crystal catches the light */ material.roughness = mix(material.roughness, mix(0.72, 0.22, gl), ss); material.specularColor = mix(material.specularColor, vec3(0.028 + 0.3 * gl), ss); material.specularF90 = mix(material.specularF90, 0.5, ss); }
  }
  #endif
 #endif`);
