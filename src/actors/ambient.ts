@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { give, samples } from './loads';
 import type { Game, NpcModel } from '../core/types';
 import type { Nav } from './nav';
-import { Person, type Ctx } from './person';
+import { Person, low, type Ctx } from './person';
 import { Animal, type Kind } from './animals';
 import { WHO, pickLine } from './lines';
 import { shared } from './shared';
@@ -95,7 +95,7 @@ export class Ambient {
     const along = Math.atan2(dx, dz); const inward = Math.atan2(dz * Math.sign(off), -dx * Math.sign(off)); const town = bz > 0.3; const urb = w.urbanAt(X, Z); const day = this.day.on ? this.day : null; if (day?.birth(X, Z, dx, dz, off, q.index, k, rd.w, town)) return;
     const opening = !!day && day.hour > 6.2 && day.hour < 8.6 && R() < 0.5; /* in the morning some still lift their shutters */
     if (town && roll < 0.24 && !opening && !(day && day.late()) && this.keeper(X, Z, see)) return;
-    if (town && roll < 0.24) { const c = this.shopFront(X, Z); if (c) { const s = this.add('shop', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), c.x, c.z, c.yaw, { b: c.b }); if (day) day.trader(s); if (!s.p.act && R() < 0.5 && this.offRoad(c.x, c.z)) void s.p.play('sit_ground', { loop: true }); return; } }
+    if (town && roll < 0.24) { const c = this.shopFront(X, Z); if (c) { const s = this.add('shop', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), c.x, c.z, c.yaw, { b: c.b }); if (day) day.trader(s); if (!s.p.act && R() < 0.5 && this.offRoad(c.x, c.z)) void s.p.play(low(), { loop: true }); return; } }
     if (roll < (town ? 0.5 : 0.12)) { const ms = R() < 0.72 ? MEN : WOMEN, d = 0.62 + R() * 0.15; if (this.solid(X - dx * d, Z - dz * d) || this.solid(X + dx * d, Z + dz * d) || this.parked(X - dx * d, Z - dz * d) || this.parked(X + dx * d, Z + dz * d)) return; const A = this.add('chat', this.model(ms), X - dx * d, Z - dz * d, along), B = this.add('chat', this.model(ms), X + dx * d, Z + dz * d, along + Math.PI); for (const [s, o, c] of [[A, B, 'talk_a'], [B, A, 'talk_b']] as [Soul, Soul, string][]) { s.mate = o.p; s.t = 40 + R() * 60; s.p.look = o.p.position; void s.p.play(c, { loop: true, speed: 0.9 + R() * 0.2 }); }
       // a third one listens
       const sg = Math.sign(off) || 1, tx = X - dz * sg * 0.85, tz = Z + dx * sg * 0.85; if (town && R() < 0.45 && !this.solid(tx, tz) && !this.parked(tx, tz) && !this.nav.inBuilding(tx, tz, 0.4)) { const T = this.add('chat', this.model(ms), tx, tz, inward); T.mate = A.p; T.t = A.t + 5; T.p.look = A.p.position;
@@ -103,7 +103,7 @@ export class Ambient {
     if (roll < (town ? 0.55 : 0.2)) {
       // With the back to a wall when there is one, never on the road.
       const sd = Math.sign(off), at = (e: number) => [bx - dz * sd * e, bz0 + dx * sd * e] as const; let spot: readonly [number, number] | null = null; for (let e = rd.w / 2 + 1.6; e < rd.w / 2 + 8 && !spot; e += 0.35) { const a = at(e), b = at(e + 0.4); if (this.nav.inBuilding(a[0], a[1], 0.3)) break; if (this.nav.inBuilding(b[0], b[1], 0.3) && this.offRoad(...a)) spot = a; } if (!spot) { const a = at(Math.max(Math.abs(off), rd.w / 2 + 2)); if (!this.nav.inBuilding(a[0], a[1], 0.4) && this.offRoad(...a)) spot = a; } if (!spot || this.kept(...spot) || !see(...spot) || this.heap(...spot) || ditch(...spot)) return;
-      const s = this.add('sit', this.model(['elder_man', 'man_a', 'man_c']), spot[0], spot[1], inward); void s.p.play('sit_ground', { loop: true }); return; }
+      const s = this.add('sit', this.model(['elder_man', 'man_a', 'man_c']), spot[0], spot[1], inward); void s.p.play(low(), { loop: true }); return; }
     if (roll < (urb > 0.25 ? 0.62 : 0.24)) { if ((day && !day.kids()) || this.parked(X + dx * 1.2, Z + dz * 1.2)) return; const n = R() < 0.35 ? 3 : 2, girls = R() < 0.4; let first: Person | null = null; for (let i = 0; i < n; i++) { const s = this.add('kid', girls ? 'girl' : 'boy', X + dx * i * 1.2, Z + dz * i * 1.2, along, { mate: first, sp: 3 + R() * 0.5, t: 60 }); first ??= s.p; } return; }
     const fem = R() < (day?.late() ? 0 : 0.34), load = R(), carry = load < (fem ? 0.16 : town ? 0.12 : 0.08); const s = this.add(carry ? 'carry' : 'walk', this.model(fem ? WOMEN : R() < 0.08 ? ['boy'] : MEN), X, Z, 0, { road: q.index, k, dir: R() < 0.5 ? 1 : -1, off, t: 90 + R() * 120 }); s.p.yaw = along + (s.dir < 0 ? Math.PI : 0); if (carry) { s.p.carry = 1; const fruit = !fem && R() < 0.5, o = new THREE.Mesh(fruit ? this.props.melon : this.props.bundle, fruit ? this.props.rind : pick(this.props.cloth)); o.castShadow = true; s.p.root.add(o); s.p.held = { o, k: 'both', off: new THREE.Matrix4() }; } else if (load < 0.42 && s.p.model !== 'boy') give(s.p, fem ? (load < 0.26 ? 'basin' : 'bag') : load < 0.2 && s.p.model !== 'elder_man' ? 'sack' : 'bag');
     if (slot && !s.p.carry && R() < 0.12) s.off *= -1; // some are just crossing

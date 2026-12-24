@@ -6,7 +6,8 @@ from retarget import *
 WALK = dict(walk_b='m_walk_neutral_03', walk_old='m_walk_slow_01', walk_f='f_walk_neutral_02', walk_f2='f_walk_slow_01', walk_fast='m_walk_fast_01')
 LOOP = dict(idle_b=('m_idle_neutral_03', 300, 60), idle_c=('m_idle_neutral_06', 300, 60), idle_wait=('m_idle_waiting_01', 330, 60), idle_f=('f_idle_neutral_01', 270, 60), idle_f2=('f_idle_neutral_04', 300, 60),
             talk_c=('m_gestic_talk_neutral_02', 270, 60), talk_d=('m_gestic_talk_neutral_03', 270, 60), talk_e=('m_gestic_talk_relaxed_02', 240, 60), talk_f=('f_gestic_talk_neutral_01', 270, 60), talk_f2=('f_gestic_talk_relaxed_01', 270, 60),
-            listen_a=('m_gestic_listen_neutral_01', 270, 60), listen_b=('m_gestic_listen_relaxed_01', 270, 60), listen_f=('f_gestic_listen_neutral_01', 270, 60))
+            listen_a=('m_gestic_listen_neutral_01', 270, 60), listen_b=('m_gestic_listen_relaxed_01', 270, 60), listen_f=('f_gestic_listen_neutral_01', 270, 60),
+            squat=('m_crouch_idle', 180, 20), squat_talk=('m_crouch_gestic', 270, 50))
 ONCE = dict(nod='m_gestic_listen_accept_01', nod_b='m_gestic_listen_accept_03', laugh='m_gestic_laugh_low', laugh_f='f_gestic_laugh_low', shrug='m_gestic_shrug_01', dust_off='m_idle_dust_01', scratch='m_idle_scratch_head_01')
 s = reset(); mesh, arm = load(MALE); bind(mesh, arm); sk = Skel(arm); clips, meta = {}, {}
 sm = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))

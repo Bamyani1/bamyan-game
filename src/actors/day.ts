@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game, NpcModel } from '../core/types';
 import type { Ambient, Soul } from './ambient';
-import type { Person } from './person';
+import { low, type Person } from './person';
 import { pickLine, WHO } from './lines';
 import { shared } from './shared';
 import { rugs } from '../world/nature';
@@ -60,7 +60,7 @@ export class Day {
       const girls = R() < 0.4, to = SCHOOLS.filter((q) => q.girls === girls).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!to) return false; const s0 = Math.sign((to.x - x) * dx + (to.z - z) * dz) || 1, dir = (h > 10 ? -s0 : s0) as 1 | -1, goal = h > 10 ? { x: x - (to.x - x) * 9, z: z - (to.z - z) * 9 } : { x: to.x, z: to.z }, c = girls ? 2 : 2 + (R() < 0.4 ? 1 : 0), sp = 1.25 + R() * 0.2;
       for (let i = 0; i < c; i++) { if (A.parked(x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir)) continue; const s = A.add('walk', girls ? 'woman_c' : 'boy', x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir, 0, { road, k, dir, off: off + (i % 2) * 0.55 * Math.sign(off), t: 200, goal, sp }); s.p.yaw = along + (dir < 0 ? Math.PI : 0); this.satchel(s.p); } return true;
     }
-    if (town && h > 5.3 && h < 9.6 && roll < 0.55 && [-1.5, -0.5, 0.5, 1.5].every((i) => A.offRoad(x + dx * i * 0.95, z + dz * i * 0.95)) && !n((s) => s.job === 'wait')) { for (let i = 0; i < 4; i++) { if (A.parked(x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95)) continue; const s = A.add('wait', A.model(['man_a', 'man_b', 'man_c', 'elder_man']), x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95, inward + (R() - 0.5) * 0.5, { t: 400 }); if (i % 3) void s.p.play('sit_ground', { loop: true }); if (i < 3) { const o = new THREE.Mesh(A.props.spade, A.props.wood); o.rotation.set(0, 0.4 * (i - 1), Math.PI / 2); o.position.set(0.5, 0.035, 0.75); s.p.root.add(o); } } return true; }
+    if (town && h > 5.3 && h < 9.6 && roll < 0.55 && [-1.5, -0.5, 0.5, 1.5].every((i) => A.offRoad(x + dx * i * 0.95, z + dz * i * 0.95)) && !n((s) => s.job === 'wait')) { for (let i = 0; i < 4; i++) { if (A.parked(x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95)) continue; const s = A.add('wait', A.model(['man_a', 'man_b', 'man_c', 'elder_man']), x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95, inward + (R() - 0.5) * 0.5, { t: 400 }); if (i % 3) void s.p.play(low(), { loop: true }); if (i < 3) { const o = new THREE.Mesh(A.props.spade, A.props.wood); o.rotation.set(0, 0.4 * (i - 1), Math.PI / 2); o.position.set(0.5, 0.035, 0.75); s.p.root.add(o); } } return true; }
     if (h > 20.5 || h < 5) { if (roll < 0.7) return true; }
     return false;
   }
