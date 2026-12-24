@@ -20,7 +20,7 @@ export class Gullies {
     this.none.needsUpdate = true; this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.carve); this.q.frustumCulled = false; this.sc.add(this.q);
   }
   /** a picture is in the making, one layer in each frame */ get busy() { return !!this.job; }
-  private target(px: number, last: boolean) { return new THREE.WebGLRenderTarget(px, px, { depthBuffer: false, type: last ? THREE.UnsignedByteType : THREE.HalfFloatType, generateMipmaps: last, minFilter: last ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
+  private target(px: number, last: boolean) { return new THREE.WebGLRenderTarget(px, px, { depthBuffer: false, format: last ? THREE.RGBAFormat : THREE.RedFormat, type: last ? THREE.UnsignedByteType : THREE.HalfFloatType, generateMipmaps: last, minFilter: last ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
   /** An empty picture for a job. */
   picture(px = 2048) { const t = this.target(px, true); t.texture.anisotropy = 4; return t; }
   start(j: GullyJob) { const px = j.out.width, u = this.u; if (this.a?.width !== px) { this.a?.dispose(); this.b?.dispose(); this.a = this.target(px, false); this.b = this.target(px, false); } this.job = j; this.n = 0; u.tN.value = j.normals; u.tW.value = j.wood ?? this.none; u.SZ.value = j.size; u.D.value = j.size / px; u.blur.value = j.blur; u.deep.value = j.cell * 0.22; u.at.value.set(...(j.at ?? [0, 0])); }
@@ -29,7 +29,7 @@ export class Gullies {
     const j = this.job; if (!j) return true; const r = this.r, u = this.u, was = r.getRenderTarget(), i = this.n++, px = j.out.width;
     if (!i) { const col = new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(col); r.setClearColor(0, 0); r.setRenderTarget(this.a); r.clear(); r.setClearColor(col, al); } u.tH.value = this.a!.texture;
     if (i < j.layers) { u.gap.value = Math.max(j.cell / 2.1 ** i, (j.size / px) * 2.5); u.amp.value = (j.cell / 2.1 ** i) * 0.22; u.layer.value = i + 1; this.q.material = this.carve; r.setRenderTarget(this.b); [this.a, this.b] = [this.b, this.a]; }
-    else { this.q.material = this.pack; r.setRenderTarget(j.out); this.job = null; } r.render(this.sc, this.cam); r.setRenderTarget(was); return !this.job;
+    else { this.q.material = this.pack; r.setRenderTarget(j.out); this.job = null; } r.render(this.sc, this.cam); r.setRenderTarget(was); if (!this.job && px > 1024) { /* the big work pictures are needed once; three makes them again if it must */ this.a!.dispose(); this.b!.dispose(); } return !this.job;
   }
   run(j: GullyJob) { this.start(j); while (!this.step()); return j.out.texture; }
 }
