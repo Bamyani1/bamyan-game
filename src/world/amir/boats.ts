@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game, Npc } from '../../core/types';
 import type { Hero } from '../../actors/player'; import type { Rig } from '../../actors/rig';
-import { lifeOf } from '../../ui/book';
+import { lifeOf } from '../../ui/book'; import type { Hud } from '../../ui';
 import type { AmirJson } from './data'; import { ice } from './water';
 /** What a ride costs, in afghani. */
 const FARE = 100, COUNT = 7;
@@ -56,7 +56,7 @@ export class Boats {
   private async start() {
     const g = this.g, L = lifeOf(g), P = g.player as unknown as Hero; if (ice.value > 0.3 || this.busy) return; if (L && !L.spend(FARE)) return void g.ui.toast('Not enough money', `A ride costs ${FARE} afghani.`);
     this.busy = true; g.audio.play('ui_pay'); P.setControl(false); await g.ui.fade(1, 0.35); const b = (this.out = this.boats[0]); [b.x, b.z, b.yaw] = b.home; b.v = b.turn = 0; void P.play('sit_chair', { loop: true }); P.aboard = this.feet; P.pose = (r, dt) => this.pose(r, dt); this.crank.visible = true; this.place(0, g.time); P.camera.yaw = b.yaw; P.camera.pitch = 0.16;
-    await g.ui.fade(0, 0.5); g.ui.toast('Swan boat', 'Pedal with W and S, steer with A and D. Come back to a shore and press E to get off.'); this.busy = false;
+    await g.ui.fade(0, 0.5); (g.ui as unknown as Hud).panel({ title: 'Swan boat', keys: [['W', 'Pedal'], ['S', 'Back'], ['A', 'Left'], ['D', 'Right'], ['E', 'Get off at a shore']] }); this.busy = false;
   }
   private async stop() {
     const b = this.out!, g = this.g, P = g.player as unknown as Hero, q = this.bank(b.x, b.z); if (q.d > 9) return void g.ui.toast('Too far from the shore', 'Pedal closer to the edge of the lake first.');
@@ -65,7 +65,7 @@ export class Boats {
     this.busy = true; g.ui.prompt(null); await g.ui.fade(1, 0.35); this.leave(); P.teleport(spot[0], spot[1], Math.atan2(-q.nx, -q.nz)); await g.ui.fade(0, 0.5); this.busy = false;
   }
   /** Ends a ride at once: also when something else has moved the player away. */
-  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.handW[0] = P.rig.handW[1] = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); if (b) b.v = b.turn = 0; }
+  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.handW[0] = P.rig.handW[1] = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); (this.g.ui as unknown as Hud).panel(null); if (b) b.v = b.turn = 0; }
   private pose(r: Rig, _dt: number) { for (let i = 0; i < 2; i++) { const a = this.turn + (i ? Math.PI : 0); _v.set((i ? -1 : 1) * 0.11 + PEDAL.x, PEDAL.y + 0.02 + 0.09 * Math.sin(a), PEDAL.z + 0.09 * Math.cos(a)); this.toHero(_v, r.footT[i]); r.footW[i] = 1; } this.toHero(_v.set(0, 0.64, 0.215), r.handT[1]); r.handW[1] = 0.9; }
   private toHero(v: THREE.Vector3, out: THREE.Vector3) { return (this.g.player.root as THREE.Object3D).worldToLocal(out.copy(v).applyMatrix4(_m)); }
   update(dt: number) {
