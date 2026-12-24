@@ -1,9 +1,9 @@
 /** One material for the whole town: texture arrays, per-vertex layer, tint, weathering and night glow. */
 import * as THREE from 'three';
-import type { Geo } from './mb';
+import type { Geo } from './mb'; import { once } from '../../core/spare';
 import { L } from './mb';
 export interface TownTex { col: THREE.DataArrayTexture; nor: THREE.DataArrayTexture; sign: THREE.Texture; mask: THREE.DataTexture }
-export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
+export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return once(t); }
 const COLLAPSE = (lv: number) => (lv ? /* glsl */ `if(texelFetch(tMask,ivec2(aE.xy*255.+.5),0).r*255.>${(3 - lv - 0.5).toFixed(1)}) transformed=vec3(0.,-9000.,0.);` : '');
 /** level 0 full, 1 medium, 2 far. The mask holds 2 where full detail is shown, 1 where medium is. */
 export function townMaterial(t: TownTex, lv: number) {
