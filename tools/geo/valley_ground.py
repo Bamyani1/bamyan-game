@@ -39,6 +39,13 @@ def rims(g: Grid) -> tuple[np.ndarray, np.ndarray]:
     u = lambda l: np.unique(np.concatenate(l), axis=0); o, c = u(o), u(c); both = {tuple(v) for v in c.tolist()}; return o[[tuple(v) not in both for v in o.tolist()]], c
 
 def smooth(y: np.ndarray, s: float) -> np.ndarray: n = len(y); return gaussian_filter1d(np.r_[2 * y[0] - y[::-1], y, 2 * y[-1] - y[::-1]], s)[n:2 * n]
+def ease(y: np.ndarray, u: np.ndarray, cap: float) -> np.ndarray:
+    """a profile near y that keeps its ends and is nowhere steeper than cap; the cap grows until no cut or fill is deeper than 6 m"""
+    l = u[-1]; mn, mx = np.minimum.accumulate, np.maximum.accumulate
+    for c in (cap, cap * 1.25, cap * 1.6, cap * 2.):
+        c = max(c, 1.02 * abs(y[-1] - y[0]) / max(l, .1)); v = np.clip(y, np.maximum(y[0] - c * u, y[-1] - c * (l - u)), np.minimum(y[0] + c * u, y[-1] + c * (l - u))); top = np.minimum(mn(v - c * u) + c * u, mn((v + c * u)[::-1])[::-1] - c * u); low = np.maximum(mx(v + c * u) - c * u, mx((v - c * u)[::-1])[::-1] + c * u); v = .5 * (top + low)
+        if np.abs(v - y).max() <= 6: return v
+    return y
 def fall(y: np.ndarray, w: np.ndarray) -> np.ndarray:
     """the line nearest to y that never rises (pool adjacent violators)"""
     v, k, n = [], [], []
@@ -130,7 +137,7 @@ def carve(base: dict, L: dict, s: Shape, town: Town, far: Far, urban: np.ndarray
     pts = []
     for r, p in zip(RD, wide):
         q, u, _ = dense(p, 2.0); y = at(HR, *q.T); sg = 12 if r["paved"] or r["w"] >= 7 else 7 if r["w"] >= 4 else 3; l = u[-1]; y0, y1 = ny[r["a"]], ny[r["b"]]
-        y = smooth(y, sg / 2); w0, w1 = 1 - ss(u / min(30, l)), 1 - ss((l - u) / min(30, l)); y = y + (y0 - y[0]) * w0 + (y1 - y[-1]) * w1; z = pull(q[:, 0], q[:, 1], y); z[0], z[-1] = y0, y1; pts.append(np.c_[q, z, np.full(len(q), r["w"] / 2)])
+        y = smooth(y, sg / 2); w0, w1 = 1 - ss(u / min(30, l)), 1 - ss((l - u) / min(30, l)); y = y + (y0 - y[0]) * w0 + (y1 - y[-1]) * w1; y = ease(y, u, .24 if r["w"] >= 5 else .34) if r["w"] >= 3 else y; z = pull(q[:, 0], q[:, 1], y); z[0], z[-1] = y0, y1; pts.append(np.c_[q, z, np.full(len(q), r["w"] / 2)])
     for r, p in tr: q, u, v = dense(p[:, ::2], 2.0); m = np.abs(q).max(1) > HALF - 60; pts.append(np.c_[q, np.interp(u, v, p[:, 1]), np.full(len(q), r["w"] / 2)][m])
     R = np.concatenate(pts); near = np.flatnonzero((dw < 34) & s.tiles); P = np.c_[g.xs[near % g.w], g.zs[near // g.w]]; D, I = cKDTree(R[:, :2]).query(P, k=12, distance_upper_bound=34, workers=4); ok = np.isfinite(D); I = np.where(ok, I, 0)
     hw = R[I, 3]; ed = np.where(ok, D - hw, 99); wg = np.where(ok, 1 / (np.maximum(ed, 0) + .35)**3 * hw, 0); yy = (wg * R[I, 2]).sum(1) / np.maximum(wg.sum(1), 1e-9); e = ed.min(1); wall = np.zeros(g.shape, bool); wall.ravel()[near[np.where(hw >= 2.25, ed, 99).min(1) < 1.2]] = True; lane = np.zeros(g.shape, bool); lane.ravel()[near[e < 1.5]] = True; nar = np.where(hw[np.arange(len(near)), ed.argmin(1)] < 1.4, .6, 1); del D, wg
