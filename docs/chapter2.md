@@ -86,15 +86,19 @@ On the shelf: Farid's ankle, and a biscuit tin behind a stone that was "one cent
 End: in the tin, in the scarf from the photograph, lies the second hand. The two edges fit. Zahra says nothing for the first time in thirty years.
 
 ### 13. White Road
-Start: the telephone, before dawn. The minibus to Kabul left in the evening and has not passed the last village. Nobody on it answers. In the night the tin box disappeared from Zahra's office as well.
-Snow across the road, poles as the only edge. Find the bus by its lamp, dig the wheels free, tie the rope, pull gently: a jerk snaps it. Eleven people sit inside. The Guest is one of them, with the tin on his knees.
-Nobody says a word about it. He gets a blanket and a glass of tea like everybody else.
-End: at the tea house he puts the tin on the table. "Nobody asked me what was in my bag." Kaka: "We could see that you were cold."
+Start: the tea house, half past five in the morning, snow and wind. Nilofar on the telephone: the bus to Kabul left at nine and has not passed the last village. Eleven people, and nobody picks up. Then Zahra: the tin is gone from her office, and the Guest asked for a bus. Kaka: "First the people. Then the tin."
+1. Between the poles: 850 m of the real road east, past the crossing and on towards Shibar. Red and white poles on both edges are all one can see, and in a gust not even those. Drifts lie across the road: a low one needs speed, a high one has a lower side. Stuck: back a little, and again, every try presses the rut deeper. Off the road the snow holds the wheels. The engine warms up while the car moves and freezes when it stands. The map in the corner is gone.
+2. On the rope: the last drift is higher than the bonnet. He ties fifty metres of rope to the pickup, walks out until it is tight and then round in a circle, the way people really search in a whiteout. Somebody knocks on metal; the ring on the ground shows the side it comes from. The hands get cold, at the bonnet they get warm again.
+3. The scene at the bus: the driver Rahim, who never stops talking until his mouth froze at two o'clock. Eleven noses, counted every hour. The Guest sits a little to the side with the tin on his knees. He gave his coat to the boy. Nobody says a word about the tin. He gets a blanket and a glass of tea like everybody else.
+4. The wheels: a needle swings, the shovel is full at its right end. After the first wheel somebody else begins to dig on the other side, without being asked.
+5. The pull: "One, two, three, push!" On four everybody pushes, and then the bus moves with little force. In between it needs almost more than the rope can hold. A jerk snaps it. Three ropes.
+End: at the tea house he puts the tin on the cloth. "Nobody asked me what was in my bag." Kaka: "We could see that you were cold." Zahra calls: "Did you find it?" "Yes, Ustad. It is drinking tea with us."
 
 ### 14. The Light of Shahmama
-Start: the great niche, the longest night of the year (shab-e chella). The projector has no power tonight, and nobody misses it.
-Jan Mohsen takes a flame from Salsal's lamp and carries it along the foot of the cliff, some 800 metres, to Shahmama. The wind comes in gusts: stop, turn your back, put a hand in front of it. On the way people wait with lamps that are not lit: Shir Agha, Omid with the lamb, Farid on a crutch, Nilofar, the passengers, the Guest a little to the side. Each lamp he lights keeps the way behind him, and the row of lights grows across the valley.
-At the end Bibi Gul puts the second hand beside the first. Kaka Qurban brings a snowball. Without a stone.
+Start: the great niche, the longest night of the year (shab-e chella). No power in the whole valley, and nobody misses the projector.
+Jan Mohsen takes a flame from Salsal's lamps and carries it along the foot of the cliff to Shahmama, 970 metres on the real path. The left hand holds the clay lamp, the right hand can shield it (Space). The wind comes in gusts, a ring shows from where: turn the back to it. In the second half some gusts turn while they blow. Running makes the flame thin.
+On the way seven people wait with lamps that do not burn: Shir Agha, Omid with the lamb, Nilofar, Farid on a crutch, the people from the bus, the Guest a little to the side and without a lamp (he gets the second one), a neighbour. Every lamp he lights keeps the way: when the flame goes out, he goes back only to the last one. Nobody can lose this mission. Behind him the row of lights grows across the valley.
+At Shahmama's feet Bibi Gul puts the second hand beside the first. Kaka Qurban brings a snowball. Without a stone. The last pictures show both niches and the lights between them.
 
 ## What is real
 - Both niches, the cliff, the cave rooms, the roads, bridges, the hotel hill, the Department of Culture, the plateau and the villages stand where the map has them.
