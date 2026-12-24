@@ -1,11 +1,13 @@
 import type { Game, V3 } from '../../core/types';
 import { C } from '../../ui/kilim';
 import { key as keyName } from '../../ui/keys';
-import type { Man, Squad } from './listeners';
-import { WINDOW, type Noise, type Source } from './noise';
+import type { Man, Squad } from './guards';
+import type { Lights } from './lights';
+import type { Noise, Source } from './noise';
 import type { Order, Orders } from './orders';
 import type { Rifle } from './rifle';
-/** What stands on the screen in Tak Tak besides the usual: the cross hair with the hammer's ring, cartridges, the three arm signs, the noises to come, and where shots come from. */
+import { NOTE } from './words';
+/** What stands on the screen in Sangar besides the usual: the cross hair, cartridges, the three arm signs, the noises to come, whether a light is on him, and where shots come from. */
 const CSS = `
 .t-hud{position:absolute;inset:0;transition:opacity .3s}.t-hud.off{opacity:0}
 .t-eye{position:absolute;left:50%;top:50%;width:15rem;height:15rem;transform:translate(-50%,-50%)}
@@ -27,18 +29,17 @@ export class Hud {
   remove() { this.root.remove(); this.css.remove(); this.clearCorner([0, 0]); }
   private clearCorner(c: [number, number]) { (this.g.ui as unknown as { keptOff: [number, number] }).keptOff = c; }
   /** `clear`: Roya sees and counts for him. */
-  update(dt: number, s: { rifle: Rifle; orders: Orders; noise: Noise; squad: Squad; clear: boolean; busy: boolean; truck: { warn: number; pos: V3 } | null }) {
+  update(dt: number, s: { rifle: Rifle; orders: Orders; noise: Noise; lights: Lights; squad: Squad; clear: boolean; busy: boolean; fight: boolean; truck: { warn: number; pos: V3 } | null }) {
     const g = this.g; this.root.classList.toggle('off', s.busy); if (s.busy) return; const pad = g.input.usingPad; if (pad !== this.pad) { this.pad = pad; for (const d of Object.values(this.say)) { const k = d.firstElementChild as HTMLElement; k.textContent = pad ? k.dataset.p! : k.dataset.k!; } }
     this.scope(s); if ((this.t -= dt) > 0) return; this.t = 0.08; const R = s.rifle; this.clearCorner(this.orders ? [21, R.out ? 14 : 11] : [0, 0]); this.gun.hidden = !R.out; if (R.out) { const k = `${R.clip}|${R.spare}|${R.loading >= 0}`; if (k !== this.last) { this.last = k; this.shells.forEach((e, i) => e.classList.toggle('no', i >= R.clip)); this.spare.textContent = R.loading >= 0 ? 'loading' : R.clip ? `${R.spare}` : R.spare ? `${keyName('R', pad)} to load` : 'empty'; } }
-    for (const [id] of SIGN) { const e = this.say[id]; e.hidden = !this.orders; const no = s.orders.no(id); e.classList.toggle('no', !!no); e.classList.toggle('on', id === 'dark' && s.orders.darkT > 0); e.style.setProperty('--k', String(id === 'dark' && s.orders.darkT > 0 ? s.orders.darkT / 14 : 1 - s.orders.rest(id))); }
-    /* the noises whose reach he stands in, the nearest in time first */ const P = g.player.position, l: Source[] = s.clear ? s.noise.sources.filter((q) => Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) < q.plan.r + 14 && !q.quiet).sort((a, b) => a.wait - b.wait).slice(0, 3) : []; this.rows.forEach((e, i) => { const q = l[i]; e.hidden = !q; if (!q) return; const on = q.sounding, far = Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) > q.plan.r; e.classList.toggle('on', on && !far); e.classList.toggle('soon', !on && q.wait < 3 && !far); (e.firstElementChild as HTMLElement).textContent = q.plan.name + (far ? ' (come nearer)' : ''); (e.lastElementChild as HTMLElement).textContent = on ? `now, ${Math.ceil(q.left)} s` : `in ${Math.ceil(q.wait)} s`; });
-    const c = s.noise.cover, move = s.noise.ring > 1; this.cover.classList.toggle('on', !!c && move); if (c) this.cover.textContent = `Unheard: ${c.plan.name.toLowerCase()}`;
+    for (const [id] of SIGN) { const e = this.say[id]; /* in the fight only the lamps matter */ e.hidden = !this.orders || (s.fight && id !== 'dark'); const no = s.orders.no(id); e.classList.toggle('no', !!no); e.classList.toggle('on', id === 'dark' && s.orders.darkT > 0); e.style.setProperty('--k', String(id === 'dark' && s.orders.darkT > 0 ? s.orders.darkT / 14 : 1 - s.orders.rest(id))); }
+    /* the noises whose reach he stands in, the nearest in time first */ const P = g.player.position, l: Source[] = s.clear && !s.fight ? s.noise.sources.filter((q) => Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) < q.plan.r + 14 && !q.quiet).sort((a, b) => a.wait - b.wait).slice(0, 3) : []; this.rows.forEach((e, i) => { const q = l[i]; e.hidden = !q; if (!q) return; const on = q.sounding, far = Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) > q.plan.r; e.classList.toggle('on', on && !far); e.classList.toggle('soon', !on && q.wait < 3 && !far); (e.firstElementChild as HTMLElement).textContent = q.plan.name + (far ? ' (come nearer)' : ''); (e.lastElementChild as HTMLElement).textContent = on ? `now, ${Math.ceil(q.left)} s` : `in ${Math.ceil(q.wait)} s`; });
+    const c = s.fight ? null : s.noise.cover, move = s.noise.ring > 1, lit = s.lights.lit; this.cover.classList.toggle('on', lit || s.lights.covered || (!!c && move)); this.cover.classList.toggle('bad', lit); const say = lit ? NOTE.onYou : s.lights.covered ? NOTE.behind : c ? `Unheard: ${c.plan.name.toLowerCase()}` : ''; if (say && say !== this.cover.textContent) this.cover.textContent = say;
   }
-  private scope(s: { rifle: Rifle; noise: Noise; squad: Squad; clear: boolean; truck: { warn: number; pos: V3 } | null }) {
+  private scope(s: { rifle: Rifle; squad: Squad; truck: { warn: number; pos: V3 } | null }) {
     const g = this.g, x = this.x, r = Math.min(2, devicePixelRatio || 1) * parseFloat(getComputedStyle(document.documentElement).fontSize); if (r !== this.px) { this.px = r; this.eye.width = this.eye.height = Math.round(r * 15); } const W = this.eye.width, m = W / 2; x.clearRect(0, 0, W, W); const R = s.rifle; x.lineCap = 'round';
     if (R.out && !g.player.vehicle) {
       const gap = r * (0.32 + R.spread * 1.1), c = R.on ? '#ff8f73' : '#f3e9d4'; x.globalAlpha = R.aiming ? 0.95 : 0.4; const tick = (a: number) => { x.beginPath(); x.moveTo(m + Math.cos(a) * gap, m + Math.sin(a) * gap); x.lineTo(m + Math.cos(a) * (gap + r * 0.55), m + Math.sin(a) * (gap + r * 0.55)); x.stroke(); }; for (const [w, k] of [[r * 0.3, 'rgba(18,12,6,.75)'], [r * 0.15, c]] as const) { x.lineWidth = w; x.strokeStyle = k; for (let i = 0; i < 4; i++) tick((i * Math.PI) / 2); } x.beginPath(); x.arc(m, m, r * 0.09, 0, 7); x.fillStyle = c; x.fill();
-      /* the ring closes until the hammer falls: shoot when it meets the inner one */ const h = R.aiming && s.clear ? s.noise.hammer(g.player.position) : null; if (h) { const b = h.beat, n = h.next, on = Math.abs(b) < WINDOW, base = r * 1.25; x.globalAlpha = 0.85; x.lineWidth = r * (on ? 0.2 : 0.09); x.strokeStyle = on ? '#7fe0bd' : 'rgba(243,233,212,.65)'; x.beginPath(); x.arc(m, m, base, 0, 7); x.stroke(); if (n < 1.7 && !on) { x.globalAlpha = 0.25 + 0.7 * (1 - n / 1.7); x.lineWidth = r * 0.12; x.strokeStyle = '#7fe0bd'; x.beginPath(); x.arc(m, m, base + (n / 1.7) * r * 3.4, 0, 7); x.stroke(); } }
       if (R.loading >= 0) { x.globalAlpha = 0.9; x.lineWidth = r * 0.16; x.strokeStyle = C.ochre; x.beginPath(); x.arc(m, m, r * 1.25, -Math.PI / 2, -Math.PI / 2 + R.loading * Math.PI * 2); x.stroke(); }
       if (R.hitT < 0.28) { x.globalAlpha = 1 - R.hitT / 0.28; x.lineWidth = r * 0.14; x.strokeStyle = R.downed ? '#ff6a4d' : '#fff'; for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2, u = r * (0.5 + R.hitT * 1.6); x.beginPath(); x.moveTo(m + Math.cos(a) * u, m + Math.sin(a) * u); x.lineTo(m + Math.cos(a) * (u + r * 0.45), m + Math.sin(a) * (u + r * 0.45)); x.stroke(); } }
     }

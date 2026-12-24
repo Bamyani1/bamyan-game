@@ -61,7 +61,7 @@ export class Hero implements PlayerApi {
   private trail = new THREE.Vector3(); private feel = 0; private felt = false;
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
-  /** He carries a rifle: no fists. While he aims he walks slowly and faces where the view looks. The rifle itself is in game/taktak. */ gun: { aim: boolean } | null = null;
+  /** He carries a rifle: no fists. While he aims he walks slowly and faces where the view looks. The rifle itself is in game/sangar. */ gun: { aim: boolean } | null = null;
   /** On an animal's back: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number } | null = null;
   /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it, and is told by `off` when he is put somewhere else, by a mission for example. */ aboard: { p: THREE.Vector3; yaw: number; off?: () => void } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }

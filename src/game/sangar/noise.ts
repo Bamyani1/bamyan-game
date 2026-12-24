@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import type { Game, V3 } from '../../core/types';
-/** Something loud to hide behind. It goes round and round in the same order, so that a patient ear can learn it. */
-export interface Plan { id: string; name: string; at: V3; /** how far it covers, m */ r: number; /** length of one round, s */ round: number; /** when it sounds: from, to */ spans: [number, number][]; /** single blows, each loud enough to hide a shot */ blows?: number[]; /** called when a span or a blow begins */ on?: (k: 'begin' | 'end' | 'blow', s: Source) => void }
-export const WINDOW = 0.24;
+/** Something loud to walk behind. It goes round and round in the same order, so that a patient ear can learn it. */
+export interface Plan { id: string; name: string; at: V3; /** how far it covers, m */ r: number; /** length of one round, s */ round: number; /** when it sounds: from, to */ spans: [number, number][]; /** single blows of a hammer */ blows?: number[]; /** called when a span or a blow begins */ on?: (k: 'begin' | 'end' | 'blow', s: Source) => void }
 export class Source {
   t = 0; private was = false; quiet = false; constructor(public plan: Plan, start = 0) { this.t = start; }
   private in(t: number) { const u = ((t % this.plan.round) + this.plan.round) % this.plan.round; return this.plan.spans.some(([a, b]) => u >= a && u < b); }
@@ -30,10 +29,8 @@ export class Noise {
   get(id: string) { return this.sources.find((s) => s.plan.id === id); }
   /** A short noise of his own: a landing, a blow. */
   knock(r: number) { this.pulse = Math.max(this.pulse, r); }
-  /** What sounds loud enough here just now. A shot is only hidden on the blow itself. */
-  covers(p: V3, shot = false): Source | null { for (const s of this.sources) if (Math.hypot(p.x - s.plan.at.x, p.z - s.plan.at.z) < s.plan.r && (shot ? Math.abs(s.beat) < WINDOW : s.sounding)) return s; return null; }
-  /** The hammer that could hide a shot from here, whether it strikes now or not. */
-  hammer(p: V3) { return this.sources.find((s) => s.plan.blows && !s.quiet && Math.hypot(p.x - s.plan.at.x, p.z - s.plan.at.z) < s.plan.r) ?? null; }
+  /** What sounds loud enough here just now. */
+  covers(p: V3): Source | null { for (const s of this.sources) if (Math.hypot(p.x - s.plan.at.x, p.z - s.plan.at.z) < s.plan.r && s.sounding) return s; return null; }
   update(dt: number) {
     for (const s of this.sources) s.update(dt); const P = this.g.player, v = Math.hypot(P.velocity.x, P.velocity.z), foot = P.state === 'foot'; const want = !foot || v < 0.35 ? 0 : P.crouching ? 2.6 : v < 1.9 ? 6 : v < 4.4 ? 12 : 21;
     this.ring += (want - this.ring) * (1 - Math.exp(-(want > this.ring ? 9 : 5) * dt)); if (this.pulse > this.ring) this.ring = this.pulse; this.pulse = Math.max(0, this.pulse - 26 * dt); if (this.ring < 0.05) this.ring = 0; this.cover = this.covers(P.position);

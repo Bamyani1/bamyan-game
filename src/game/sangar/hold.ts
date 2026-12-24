@@ -18,7 +18,8 @@ export function hold(r: Rig, o: THREE.Object3D, s: Aim) {
 /** A thing worn on the head or across the back: `m` is where it sits on an upright body, measured from the bone. The bones themselves lie on their side. */
 const LIE = { Head: new THREE.Quaternion(-0.537, -0.46, -0.537, 0.46).normalize(), Spine2: new THREE.Quaternion(-0.49, -0.51, -0.49, 0.51).normalize() };
 export const worn = (k: 'Head' | 'Spine2', m: THREE.Matrix4) => new THREE.Matrix4().makeRotationFromQuaternion(LIE[k]).multiply(m);
-export const EARS = worn('Head', new THREE.Matrix4().makeTranslation(0, 0.075, 0.025));
+/** Clipped to the breast of a coat. */
+export const CHEST = worn('Spine2', new THREE.Matrix4().makeRotationX(-0.12).setPosition(0.085, 0.03, 0.135));
 /** Empty hands again. */
 export function letGo(r: Rig | null) { if (!r) return; for (const q of r.palms) { q.w = 0; q.elbow = undefined; } r.bend = r.twist = 0; }
 /** The end of the barrel in the world. */

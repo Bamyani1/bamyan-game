@@ -25,7 +25,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
 | Can every vehicle reach every place | `node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]` | 1 to 2 min | works |
 | Crashes, jams and people hit in traffic | `node tools/qa/drive-traffic.mjs [--seeds 1,2,3] [--minutes 10] [--snow] [--where]` | 25 s a run | works |
-| Tak Tak | `npm run replay -- taktak:play taktak:fight taktak:loud taktak:title` (`tools/qa/taktak.mjs`): creeps to the police post with its ear on the noises, the fight alone, a player who runs and is caught, the entry in the title menu | not measured | works with `BLIND=1` |
+| Sangar | `npm run replay -- sangar:play sangar:fight sangar:loud sangar:title` (`tools/qa/sangar.mjs`): creeps to the police post with its ear on the noises, the fight alone, a player who runs and is caught, the entry in the title menu | not measured | works with `BLIND=1` |
 | Everything | `npm run replay` | about 12 min | too slow |
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Fights, 60 steps a second | `node tools/qa/fight.mjs [light kick hurt block parry fell ...]`: key to movement, blow to reaction, jumps of hands and feet; `--pics` for sheets of pictures | not measured | works, 1 to 2 min |
@@ -97,8 +97,8 @@ Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and 
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
 
-## Tak Tak (the second story)
-A story of its own beside the first one, with its own entry in the title menu and its own save (`bamyan.taktak`); it never touches `bamyan.save`. Story: a radio reader, a half-deaf man and his uncle against the Listeners, who hear everything. Everything about it is in `game/taktak`; a mission that has `tale: 'taktak'` belongs to it.
+## Sangar (the second story)
+A story of its own beside the first one, with its own entry in the title menu and its own save (`bamyan.sangar`); it never touches `bamyan.save`. Story: a radio reader, a half-deaf man and his uncle against the Listeners, who hear everything. Everything about it is in `game/sangar`; a mission that has `tale: 'sangar'` belongs to it.
 - `index.ts` the list of its missions and the save (`Tale`: step and what was done on the way, so a checkpoint keeps cut wires and men who are down). `roof.ts` the first mission, Roya's Roof, seven steps, each with a `back` that sets the night up again.
 - `night.ts` holds one night together: noises, horns, guards, the fight, the gun truck, what Roya sees. `noise.ts` how far the hero is heard and what covers him: a source has a round, spans in which it sounds, and blows; a shot on a blow (`WINDOW` seconds) is heard by nobody.
 - `horns.ts` the listening trucks. One hearing sends two men, a second one within 22 s starts the clock of the gun truck. Closer than `NEAR` a horn hears even creeping, so its wire can only be cut under a noise: keep every wire within reach of one.

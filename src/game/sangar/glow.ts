@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import type { Game, V3 } from '../../core/types';
-/** Everything that is drawn as light in Tak Tak: the rings of sound on the ground, the fields where a horn listens, shots and sparks. One mesh and one material for all of it, filled again each frame. */
+/** Everything that is drawn as light in Sangar: the rings of sound on the ground, the beams of the searchlights, shots and sparks. One mesh and one material for all of it, filled again each frame. */
 const MOST = 9000, UP = 0.07;
 export type Tone = [number, number, number];
-export const TONES = { mine: [0.62, 0.5, 0.3] as Tone, safe: [0.12, 0.62, 0.3] as Tone, heard: [0.95, 0.12, 0.05] as Tone, noise: [0.1, 0.42, 0.36] as Tone, horn: [0.52, 0.06, 0.03] as Tone, fire: [2.6, 1.5, 0.6] as Tone, spark: [1.1, 0.85, 0.5] as Tone, lamp: [1, 0.8, 0.46] as Tone };
+export const TONES = { mine: [0.62, 0.5, 0.3] as Tone, safe: [0.12, 0.62, 0.3] as Tone, heard: [0.95, 0.12, 0.05] as Tone, noise: [0.1, 0.42, 0.36] as Tone, beam: [1, 0.95, 0.82] as Tone, found: [1.1, 0.34, 0.16] as Tone, fire: [2.6, 1.5, 0.6] as Tone, spark: [1.1, 0.85, 0.5] as Tone, lamp: [1, 0.8, 0.46] as Tone };
 export class Glow {
   mesh: THREE.Mesh; private p = new Float32Array(MOST * 3); private c = new Float32Array(MOST * 3); private n = 0; private i = 0; private ix = new Uint16Array(MOST * 3); private pa: THREE.BufferAttribute; private ca: THREE.BufferAttribute; private xa: THREE.BufferAttribute;
   constructor(private g: Game) {
     const q = new THREE.BufferGeometry(); this.pa = new THREE.BufferAttribute(this.p, 3); this.ca = new THREE.BufferAttribute(this.c, 3); this.xa = new THREE.BufferAttribute(this.ix, 1); for (const a of [this.pa, this.ca, this.xa]) a.setUsage(THREE.DynamicDrawUsage); q.setAttribute('position', this.pa); q.setAttribute('color', this.ca); q.setIndex(this.xa); q.setDrawRange(0, 0);
-    this.mesh = new THREE.Mesh(q, glowMat()); this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.name = 'taktak-glow'; this.mesh.matrixAutoUpdate = false;
+    this.mesh = new THREE.Mesh(q, glowMat()); this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.name = 'sangar-glow'; this.mesh.matrixAutoUpdate = false;
   }
   begin() { this.n = this.i = 0; }
   end() { const q = this.mesh.geometry; q.setDrawRange(0, this.i); this.mesh.visible = this.i > 0; if (!this.i) return; for (const [a, k] of [[this.pa, this.n * 3], [this.ca, this.n * 3], [this.xa, this.i]] as const) { a.clearUpdateRanges(); a.addUpdateRange(0, k); a.needsUpdate = true; } }
@@ -21,11 +21,17 @@ export class Glow {
     for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); for (const [q, b] of [[Math.max(0, r - wide), 0], [r - wide * 0.18, 1], [r, 0.25]]) { const X = x + s * q, Z = z + c * q; this.v(X, (h !== null && h > W.heightAt(X, Z) + 0.5 ? h : W.heightAt(X, Z)) + UP, Z, t, k * b); } }
     for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = o + i * 3 + j; this.tri(a, a + 1, a + 3); this.tri(a + 1, a + 4, a + 3); }
   }
-  /** The field in front of a horn: brightest along its edges. `lamp`: a pool of light instead, soft all round. */
+  /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. */
   field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false) {
     const A = 14, R = 9, W = this.g.world; if (k <= 0.004 || this.full((A + 1) * (R + 1), A * R * 2)) return; const o = this.n;
     for (let i = 0; i <= A; i++) { const u = (i / A) * 2 - 1, a = yaw + u * half, s = Math.sin(a), c = Math.cos(a), e = lamp ? (1 - u * u) ** 1.5 : Math.abs(u) > 0.99 ? 1.7 : 0.55; for (let j = 0; j <= R; j++) { const v = j / R, q = 1.2 + v * (r - 1.2), X = x + s * q, Z = z + c * q; this.v(X, W.heightAt(X, Z) + UP, Z, t, k * e * (lamp ? Math.min(1, v * 4) * (1 - v) ** 1.3 : j === R ? 0.15 : 1 - v * 0.45)); } }
     for (let i = 0; i < A; i++) for (let j = 0; j < R; j++) { const a = o + i * (R + 1) + j, b = a + R + 1; this.tri(a, b, a + 1); this.tri(a + 1, b, b + 1); }
+  }
+  /** Dust in a beam: from its lamp along `yaw`, sinking by `dip`, seen from any side. */
+  cone(p: V3, yaw: number, dip: number, len: number, half: number, t: Tone, k: number) {
+    const S = 6; if (k <= 0.004 || this.full((S + 1) * 3, S * 4)) return; const c = this.g.camera.position, x = Math.sin(yaw) * Math.cos(dip), y = -Math.sin(dip), z = Math.cos(yaw) * Math.cos(dip); this.a.set(p.x - c.x, p.y - c.y, p.z - c.z); this.right.set(x, y, z).cross(this.a).normalize(); const r = this.right, o = this.n;
+    for (let i = 0; i <= S; i++) { const u = i / S, q = u * len, w = 0.16 + q * Math.tan(half) * 0.8, f = k * (1 - u) ** 1.4, X = p.x + x * q, Y = p.y + y * q, Z = p.z + z * q; this.v(X + r.x * w, Y + r.y * w, Z + r.z * w, t, 0); this.v(X, Y, Z, t, f); this.v(X - r.x * w, Y - r.y * w, Z - r.z * w, t, 0); }
+    for (let i = 0; i < S; i++) for (let j = 0; j < 2; j++) { const a = o + i * 3 + j; this.tri(a, a + 1, a + 3); this.tri(a + 1, a + 4, a + 3); }
   }
   private right = new THREE.Vector3(); private up = new THREE.Vector3(); private a = new THREE.Vector3();
   /** A flash that faces the eye, with points when `spikes`. */

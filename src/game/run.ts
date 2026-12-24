@@ -5,7 +5,7 @@ import { spot, vec, type Spot } from './kit';
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
 export interface Step { id: string; back?(m: Run): void | Promise<void>; enter?(m: Run): void | Promise<void>; update?(m: Run, dt: number): boolean | void; exit?(m: Run): void }
-export interface Mission { id: string; title: string; dari: string; sub: string; at: string; hour: number; traffic: number; ambient: number; heat: boolean; next?: string; pay?: number; /** a story of its own beside chapter one, with its own save */ tale?: 'taktak'; steps: Step[] }
+export interface Mission { id: string; title: string; dari: string; sub: string; at: string; hour: number; traffic: number; ambient: number; heat: boolean; next?: string; pay?: number; /** a story of its own beside chapter one, with its own save */ tale?: 'sangar'; steps: Step[] }
 export interface Beat { who?: string; text?: string; dari?: string; secs?: number; cam?: CameraShot | (() => CameraShot); do?: () => void }
 /** Jan Mohsen's motorbike, the same red one in every mission. */
 export const BIKE = 0x7a1512;

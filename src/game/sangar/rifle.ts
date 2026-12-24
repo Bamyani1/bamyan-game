@@ -5,20 +5,19 @@ import type { Rig } from '../../actors/rig';
 import type { Camera } from '../../actors/camera';
 import { TONES, type Glow } from './glow';
 import { aim0, hold, letGo, muzzle, worn } from './hold';
-import type { Noise, Source } from './noise';
 import { rifle } from './props';
 import { V, wrap } from './noise';
 /** Something a bullet can meet. `test` gives the distance along the ray, or -1. */
-export interface Target { test(o: V3, d: V3, max: number): number; hit(at: V3, d: V3, hidden: boolean): 'down' | 'hurt' | null }
+export interface Target { test(o: V3, d: V3, max: number): number; hit(at: V3, d: V3): 'down' | 'hurt' | null }
 /** What the hero offers to who carries a rifle, see actors/player.ts. */
 type Armed = { gun: { aim: boolean } | null; pose: ((r: Rig, dt: number) => void) | null; posed: ((r: Rig) => void) | null; rig: Rig | null; root: THREE.Object3D; ground: boolean; stun: number };
 const CLIP = 5, BOLT = 0.92, LOAD = 2.3, FAR = 260;
 const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
 interface Trail { a: V3; b: V3; t: number }
-/** Kaka's rifle in the hands of Jan Mohsen: five shots, a bolt that wants its time, and a sharp report that everybody hears unless a hammer falls at the same moment. */
+/** Kaka's rifle in the hands of Jan Mohsen: five shots, a bolt that wants its time, and a sharp report that everybody hears. */
 export class Rifle {
-  o = rifle(); clip = CLIP; spare = 20; s = aim0(); private cool = 0; private load = -1; private flashT = 0; private trails: Trail[] = []; private sparks: { p: V3; t: number; r: number }[] = []; private dir = V(); private from = V(); private m = V(); private drawn = false; aiming = false; /** 0..1 grows with movement and shots, shown by the crosshair */ spread = 0; /** seconds since the last hit, for the sign on the crosshair */ hitT = 9; downed = false; shots = 0; hidden = 0;
-  constructor(private g: Game, private noise: Noise, private targets: () => Target[], private report: (from: V3, hiddenBy: Source | null) => void) {}
+  o = rifle(); clip = CLIP; spare = 20; s = aim0(); private cool = 0; private load = -1; private flashT = 0; private trails: Trail[] = []; private sparks: { p: V3; t: number; r: number }[] = []; private dir = V(); private from = V(); private m = V(); private drawn = false; aiming = false; /** 0..1 grows with movement and shots, shown by the crosshair */ spread = 0; /** seconds since the last hit, for the sign on the crosshair */ hitT = 9; downed = false; shots = 0; hits = 0;
+  constructor(private g: Game, private targets: () => Target[], private report: (from: V3) => void) {}
   private get P() { return this.g.player as unknown as Armed & Game['player']; } private get cam() { return this.g.player.camera as unknown as Camera; }
   get out() { return this.drawn; }
   /** In his hands from now on. */
@@ -44,10 +43,9 @@ export class Rifle {
     if (can && m.leftHit && this.cool <= 0 && this.load < 0 && this.clip > 0 && P.stun <= 0) this.fire();
   }
   private fire() {
-    const g = this.g, P = this.P, cover = this.noise.covers(g.player.position, true); this.clip--; this.cool = BOLT; this.shots++; if (cover) this.hidden++; const { d, t, w } = this.ray(FAR); const wide = this.aiming ? this.spread * 0.006 : 0.012 + this.spread * 0.02; if (!t && wide > 0) { const a = Math.random() * 6.28, r = Math.random() * wide; this.dir.x += Math.cos(a) * r; this.dir.y += Math.sin(a) * r; this.dir.normalize(); }
-    const end = this.from.clone().addScaledVector(this.dir, d); muzzle(this.o, this.m); this.trails.push({ a: this.m.clone(), b: end, t: 0.09 }); this.flashT = 0.07; g.audio.play('rifle', { vol: cover ? 0.55 : 1, rate: 0.98 + Math.random() * 0.04 }); if (!cover) g.audio.play('rifle_far', { pos: P.position, vol: 0.9 });
-    this.s.kick = 1; this.spread = Math.min(1.2, this.spread + 0.55); this.cam.pitch += 0.018; this.cam.yaw += (Math.random() - 0.5) * 0.012; this.cam.shake(0.32, 0.18); this.report(g.player.position.clone(), cover);
-    if (t) { const k = t.hit(end, this.dir, !!cover); if (k) { this.hitT = 0; this.downed = k === 'down'; g.audio.play(k === 'down' ? 'ui_objective' : 'thud', { vol: 0.35 }); } else this.spark(end); } else if (w) { this.spark(end, w.collider && (w.collider.collisionGroups() >>> 16) & G.VEHICLE ? 0.5 : 0.3); g.audio.play('ricochet', { pos: end, vol: 0.6 }); }
+    const g = this.g, P = this.P; this.clip--; this.cool = BOLT; this.shots++; const { d, t, w } = this.ray(FAR); const wide = this.aiming ? this.spread * 0.006 : 0.012 + this.spread * 0.02; if (!t && wide > 0) { const a = Math.random() * 6.28, r = Math.random() * wide; this.dir.x += Math.cos(a) * r; this.dir.y += Math.sin(a) * r; this.dir.normalize(); }
+    const end = this.from.clone().addScaledVector(this.dir, d); muzzle(this.o, this.m); this.trails.push({ a: this.m.clone(), b: end, t: 0.09 }); this.flashT = 0.07; g.audio.play('rifle', { rate: 0.98 + Math.random() * 0.04 }); g.audio.play('rifle_far', { pos: P.position, vol: 0.9 });
+    this.s.kick = 1; this.spread = Math.min(1.2, this.spread + 0.55); this.cam.pitch += 0.018; this.cam.yaw += (Math.random() - 0.5) * 0.012; this.cam.shake(0.32, 0.18); if (t) { const k = t.hit(end, this.dir); if (k) { this.hits++; this.hitT = 0; this.downed = k === 'down'; g.audio.play(k === 'down' ? 'ui_objective' : 'thud', { vol: 0.35 }); } else this.spark(end); } else if (w) { this.spark(end, w.collider && (w.collider.collisionGroups() >>> 16) & G.VEHICLE ? 0.5 : 0.3); g.audio.play('ricochet', { pos: end, vol: 0.6 }); } this.report(g.player.position.clone());
   }
   spark(p: V3, r = 0.35) { this.sparks.push({ p: p.clone(), t: 0.16, r }); }
   draw(l: Glow) { for (const t of this.trails) l.streak(t.a, t.b, 0.022, TONES.fire, (t.t / 0.09) * 0.55); for (const s of this.sparks) l.flash(s.p, s.r * (1.3 - s.t * 3), TONES.spark, s.t * 7, 5, s.p.x * 9); if (this.flashT > 0 && this.drawn) { muzzle(this.o, this.m); l.flash(this.m, 0.42, TONES.fire, this.flashT * 15, 5, this.shots); l.flash(this.m, 1.3, TONES.fire, this.flashT * 2.2); } }
