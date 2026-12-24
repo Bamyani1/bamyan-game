@@ -3,11 +3,17 @@ import type { Road, WorldJson } from './world';
 type Bridge = WorldJson['bridges'][0]; type River = WorldJson['rivers'][0]; type Ground = { heightAt(x: number, z: number): number };
 /** Only pieces that start here are built: the rest belongs to the neighbour. */ type Own = (x: number, z: number) => boolean;
 export class Strip { p: number[] = []; uv: number[] = []; a: number[] = []; ix: number[] = []; }
+/** How far the ramp at one end of a bridge reaches (s: -1 or 1). `short`: no further than to where the ground lies level with the deck over its whole width, as at most bridges of the valleys, so it stays out of the road that passes there. */
+export function rampLength(height: (x: number, z: number) => number, b: { x: number; z: number; y: number; yaw: number; w: number; len: number }, s: number, short: boolean): number {
+  const n = Math.ceil(b.w / 1.2), sn = Math.sin(b.yaw), c = Math.cos(b.yaw), under = (i: number, d: number) => { const u = -b.w / 2 + (b.w * i) / n, l = s * (b.len / 2 + d); return b.y - height(b.x + c * u + sn * l, b.z - sn * u + c * l); };
+  if (short) for (let l = 1.5; l <= 4.5; l += 0.5) { let level = true; for (let i = 0; i <= n && level; i++) for (const d of [l, l + 0.7, l + 1.4]) { const v = under(i, d); if (v > 0.13 || v < -0.03) level = false; } if (level) return l; }
+  let drop = 0; for (let i = 0; i <= n; i++) drop = Math.max(drop, Math.abs(under(i, 6))); return Math.min(9, Math.max(5, drop * 12));
+}
 /** One strip for each 256 m square and kind of surface; the key ends with 1 for asphalt. from: metres of this road that lie before its first point. */
 export function roadStrips(w: Ground, roads: (Road & { from?: number })[], bridges: Bridge[], own?: Own) {
   const cells = new Map<string, Strip>(); const near = (x: number, z: number) => { for (const b of bridges) { const d = Math.hypot(x - b.x, z - b.z); if (d < b.len / 2 + 14) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), u = (x - b.x) * c - (z - b.z) * s, v = (x - b.x) * s + (z - b.z) * c; if (Math.abs(u) < b.w / 2 && Math.abs(v) < b.len / 2 + ramp(b, v > 0 ? 1 : -1) - 0.3) return true; } } return false; };
-  // Same length as ramp() in town/layout.ts: the road stops under the outer end of the ramp, so the two never cut through each other.
-  const ramp = (b: Bridge, s: number) => { let drop = 0; const n = Math.ceil(b.w / 1.2), l = s * (b.len / 2 + 6); for (let i = 0; i <= n; i++) { const u = -b.w / 2 + (b.w * i) / n; drop = Math.max(drop, Math.abs(b.y - w.heightAt(b.x + Math.cos(b.yaw) * u + Math.sin(b.yaw) * l, b.z - Math.sin(b.yaw) * u + Math.cos(b.yaw) * l))); } return Math.min(9, Math.max(5, drop * 12)); };
+  // The road stops under the outer end of the ramp (ramp() in town/layout.ts), so the two never cut through each other.
+  const reach = new Map<Bridge, number[]>(), ramp = (b: Bridge, s: number) => { let r = reach.get(b); if (!r) reach.set(b, (r = [-1, 1].map((e) => rampLength((x, z) => w.heightAt(x, z), b, e, !!own)))); return r[s < 0 ? 0 : 1]; };
   for (const r of roads) {
     if (r.w < 3) continue; const n = r.p.length / 3, hw = r.w / 2, P: [number, number][] = []; for (let i = 0; i < n; i++) { P.push([r.p[i * 3], r.p[i * 3 + 2]]); if (i < n - 1) P.push([(r.p[i * 3] + r.p[i * 3 + 3]) / 2, (r.p[i * 3 + 2] + r.p[i * 3 + 5]) / 2]); }
     // Extra points where the road goes under a ramp, so it ends there and not half a piece further on.
