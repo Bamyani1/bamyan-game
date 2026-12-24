@@ -42,7 +42,7 @@ export function bots() {
       const a = B.run().data.ab, f = B.run().data.face; if (!a || document.querySelector('.b-lb') || !g.ui.marks.get('goal')) return hold(); const M = (a.bot ??= { i: 0 }), t = f.pegs[M.i] ?? [-149.5, 66]; const dx = t[0] - a.x, dy = a.y - t[1]; if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { if (a.grip > 0.93) M.i++; return hold(); } if (a.wind && Math.abs(a.wind) > 1.5 && Math.abs(dx) < 1) return hold(a.wind > 0 ? 'KeyA' : 'KeyD'); const k = []; if (dy > 0.35) k.push('KeyS'); else if (dy < -0.5) k.push('KeyW'); if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
     },
     'ledge/pull': ({ g, B, hold }) => {
-      const a = B.run().data.ab, f = B.run().data.face, w = B.run().data.wind; if (!a?.heavy || document.querySelector('.b-lb')) return false; const M = (a.bot ??= { i: f.pegs.length - 1 }), t = f.pegs[M.i] ?? [-155, 120]; const dx = t[0] - a.x, dy = t[1] - a.y; if (dy < 0.3) { if (a.grip > 0.8 || M.i < 0) M.i--; return hold(); } if (w.s > 0.3) return hold(); const k = ['KeyW']; if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
+      const a = B.run().data.ab, f = B.run().data.face, w = B.run().data.wind; if (!a?.heavy || document.querySelector('.b-lb')) return false; const M = (a.bot ??= { i: f.pegs.length - 1 }), t = f.pegs[M.i] ?? [-155, 120]; const dx = t[0] - a.x, dy = t[1] - a.y; if (dy < 0.3) { if (a.grip > 0.8 || M.i < 0) M.i--; return Math.abs(dx) > 0.3 ? hold(dx > 0 ? 'KeyD' : 'KeyA') : hold(); } if (w.s > 0.3) return hold(); const k = ['KeyW']; if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
     },
     'hot/upper': (t) => truck(t), 'hot/lower': (t) => truck(t),
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
