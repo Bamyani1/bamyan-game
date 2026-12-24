@@ -27,7 +27,7 @@ function stage({ PW, PH, EVERY, COLS, PICS }) {
     onto: { n: 100, key: 10, boxes: [[1.7, 1, 1]], hands: both(tap('Space', 10)) },
     climb: { n: 150, key: 10, boxes: [[1.7, 1, 1.75]], hands: both(tap('Space', 10)) },
     high: { n: 170, key: 10, boxes: [[1.7, 1, 2.3]], hands: both(tap('Space', 10)) },
-    lift: { n: 200, key: 10, thing: 0.75, hands: (i, s) => { if (i === 10) P.carry(s.o); if (i === 120) { P.carry(null); s.o.position.set(X + 0.75, g.world.floorAt(X + 0.75, Z), Z); } } },
+    lift: { n: 200, key: 10, thing: 0.75, hands: (i, s) => { if (i === 10) P.carry(s.o); if (i === 120) { P.carry(null); s.from = s.o.position.clone(); } /* set down as the porter does it */ if (i >= 120) { const k = Math.min(1, (i - 119) / 50), q = k * k * (3 - 2 * k), y = g.world.floorAt(X + 0.6, Z); s.o.position.set(X + 0.6, y, Z).lerp(s.from, 1 - q); s.o.position.y += Math.sin(q * Math.PI) * 0.06; } } },
     carry: { n: 200, key: 10, thing: 0.6, hands: (i, s) => { if (i === 10) P.carry(s.o); keys(i > 80 && i < 170 ? ['KeyW'] : []); } },
     sit: { n: 240, key: 10, hands: both(tap('KeyZ', 10), tap('KeyX', 140)) },
     chair: { n: 200, key: 10, hands: (i) => { if (i === 10) void P.play('sit_chair', { loop: true }); if (i === 120) void P.play(null); } },
