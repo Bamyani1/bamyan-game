@@ -7,7 +7,7 @@ export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) { c
 const COLLAPSE = (lv: number) => (lv ? /* glsl */ `if(texelFetch(tMask,ivec2(aE.xy*255.+.5),0).r*255.>${(3 - lv - 0.5).toFixed(1)}) transformed=vec3(0.,-9000.,0.);` : '');
 /** level 0 full, 1 medium, 2 far. The mask holds 2 where full detail is shown, 1 where medium is. */
 export function townMaterial(t: TownTex, lv: number) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town' + lv;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.userData.snow = true; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town' + lv;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD; ${lv ? 'attribute vec4 aE; uniform sampler2D tMask;' : ''} varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvU=aUv; vC=aC; vD=aD*255.; vWp=position; ${COLLAPSE(lv)}`);
@@ -16,7 +16,7 @@ export function townMaterial(t: TownTex, lv: number) {
       float th(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float tns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`)
       .replace('#include <map_fragment>', /* glsl */ `
-      tL=floor(vD.x+.5); vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
+      tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU);
         // sheets: shift every panel by whole ridges so rust never repeats side by side

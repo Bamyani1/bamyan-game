@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { Probes } from '../core/post/probes';
 import { Rain } from '../core/post/rain';
+import { Snowfall } from '../core/post/snowfall';
 /** What moves in the air: hearth smoke over the houses, doves and raptors, dust blown off bare ground. Three draw calls, all motion on the GPU. */
 const PLUMES = 150, GUSTS = 46, FLOCKS = 12;
 const NOISE = /* glsl */ `float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }`;
@@ -12,10 +13,10 @@ class Air implements System {
   name = 'air'; private U: Record<string, THREE.IUniform>; private smoke!: THREE.InstancedMesh; private sA!: THREE.InstancedBufferAttribute; private sB!: THREE.InstancedBufferAttribute;
   private dust!: THREE.InstancedMesh; private dA!: THREE.InstancedBufferAttribute; private dB!: THREE.InstancedBufferAttribute; private dG!: THREE.InstancedBufferAttribute; private di = 0; private dT = 0;
   private birds!: THREE.InstancedMesh; private bR!: THREE.InstancedBufferAttribute; private bF!: THREE.InstancedBufferAttribute; private rest!: Float32Array; private shown = -1; private flocks: Flock[] = []; private first: number[] = []; private scan = 0; private t = 0; private devil = { x: 0, z: 0, y: 0, t: -1, life: 0 };
-  private probes: Probes; private rain: Rain; private look = new THREE.Vector3(); private wet = new THREE.Color(); private near = 0; private eye = new THREE.Vector3();
+  private probes: Probes; private rain: Rain; private flakes: Snowfall; private look = new THREE.Vector3(); private wet = new THREE.Color(); private near = 0; private eye = new THREE.Vector3();
   constructor(private g: Game) {
     const e = g.engine.uniforms; this.U = { gTime: e.gTime, gWind: e.gWind, gSunDir: e.gSunDir, sun: { value: new THREE.Color() }, amb: { value: new THREE.Color() }, fl: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, fp: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, awake: { value: 1 } };
-    this.probes = new Probes(g.physics, (x, z) => g.world.heightAt(x, z)); e.tProbe.value = this.probes.tex; e.gProbe.value = this.probes.centre; this.rain = new Rain(e as never); g.scene.add(this.rain.mesh);
+    this.probes = new Probes(g.physics, (x, z) => g.world.heightAt(x, z)); e.tProbe.value = this.probes.tex; e.gProbe.value = this.probes.centre; this.rain = new Rain(e as never); g.scene.add(this.rain.mesh); this.flakes = new Snowfall(e as never); g.scene.add(this.flakes.mesh);
   }
   init() { this.makeSmoke(); this.makeDust(); this.makeBirds(); }
   private mat(vs: string, fs: string, o: Partial<THREE.ShaderMaterialParameters> = {}) { return new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, side: THREE.DoubleSide, ...o }); }
@@ -89,7 +90,7 @@ class Air implements System {
   private bare(x: number, z: number) { const w = this.g.world; return w.fieldAt(x, z) < 0.25 && w.wetAt(x, z) < 0.1 && w.slopeAt(x, z) < 0.5; }
   /** After the camera has its place: what it sees of the sky, the rain round it, what it looks at. */
   late(dt: number) {
-    const g = this.g, e = g.engine, c = g.camera, m = g.player?.camera?.mode; c.getWorldDirection(this.look); this.probes.update(c.position, 0.7, dt); e.setOpen(this.probes.see(c.position, this.look)); this.rain.update(g.sky.rain, this.wet.copy((g.scene.fog as THREE.FogExp2).color)); g.sky.air.roam = g.started && g.missions?.active === null && (!g.q.has('qa') || g.q.has('weather')); /* tests keep still weather unless they ask for it */
+    const g = this.g, e = g.engine, c = g.camera, m = g.player?.camera?.mode; c.getWorldDirection(this.look); this.probes.update(c.position, 0.7, dt); e.setOpen(this.probes.see(c.position, this.look)); this.rain.update(g.sky.rain, this.wet.copy((g.scene.fog as THREE.FogExp2).color)); this.flakes.update(g.sky.snow, dt, this.wet, c.fov, innerHeight); g.sky.air.roam = g.started && g.missions?.active === null && (!g.q.has('qa') || g.q.has('weather')); /* tests keep still weather unless they ask for it */
     e.focus.want = m === 'photo' || m === 'cinematic' ? 1 : 0; if (this.eye.distanceToSquared(c.position) > 2) { this.near = 0; e.focus.cut = true; } this.eye.copy(c.position); if (e.focus.want && (this.near -= dt) <= 0) { this.near = 0.15; let d = g.physics.raycast(c.position, this.look, 60)?.dist ?? 60; const list = g.npcs?.list ?? []; for (let i = -1; i < list.length; i++) { const p = i < 0 ? g.player /* the hero too */ : list[i]; const x = p.position.x - c.position.x, y = p.position.y + 1.45 - c.position.y, z = p.position.z - c.position.z, l = x * this.look.x + y * this.look.y + z * this.look.z; if (l > 0.5 && l < d && Math.hypot(x - this.look.x * l, z - this.look.z * l) < 0.35 + l * 0.05 && Math.abs(y - this.look.y * l) < 1.5) d = l; } e.focus.dist = d; }
   }
   update(dt: number) {
