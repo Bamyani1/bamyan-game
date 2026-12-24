@@ -48,6 +48,14 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/boat_bump.m4a",
+  "title": "R09-26-Various Knocks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Doors",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/chough.m4a",
   "title": "Red-billed Chough, recorded by an iNaturalist observer",
   "author": "iNaturalist observer, name not given",
@@ -172,6 +180,14 @@
   "title": "Little Owl, recorded by an iNaturalist observer",
   "author": "iNaturalist observer, name not given",
   "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/paddle.m4a",
+  "title": "R10-31-Walking in Water",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
