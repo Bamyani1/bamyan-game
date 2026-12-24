@@ -23,7 +23,7 @@ function patchLight() {
   // Where a dot lies in the three shadow maps is worked out from its place, not handed on from the corners: twelve numbers less for each. SHADOW_SHIFT: a material may ask for the shadow of a spot beside it, in metres of the world.
   cut('shadowmap_pars_vertex', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', ''); cut('shadowmap_pars_vertex', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', '');
   cut('shadowmap_vertex', 'shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );', ''); cut('shadowmap_vertex', 'vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;', '');
-  cut('shadowmap_pars_fragment', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'vec3 gSp, gSn;\n#define SHADOW_AT(i) (gShadowAt[i] * vec4(gSp + gSn * directionalLightShadows[i].shadowNormalBias, 1.0))');
+  cut('shadowmap_pars_fragment', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'vec3 gSp, gSn;\n#ifndef USE_CSM\n uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n #define gShadowAt directionalShadowMatrix\n#endif\n#define SHADOW_AT(i) (gShadowAt[i] * vec4(gSp + gSn * directionalLightShadows[i].shadowNormalBias, 1.0))');
   cut('lights_fragment_begin', 'vDirectionalShadowCoord[ i ]', 'SHADOW_AT( UNROLLED_LOOP_INDEX )');
   cut('lights_fragment_begin', 'IncidentLight directLight;', `IncidentLight directLight; float gCS = 1.0;
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
