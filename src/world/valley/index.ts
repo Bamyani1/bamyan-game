@@ -45,7 +45,7 @@ export function create(g: Game): System {
   /** Ground from the light layer for a tile that is late (slow network): rough, but nobody falls through the world. */
   const rough = new Map<number, RAPIER.Collider>(), late = (s: Spot, x: number, z: number) => {
     const had = rough.get(s.key); if (!s.tile && !had && away(s, x, z) < 120) { const t = w.light!.tiles.get(s.key); if (!t) return; const n = 33, m = new Float32Array(n * n); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) m[i * n + k] = t.h[k * n + i]; rough.set(s.key, g.physics.world.createCollider(RAPIER.ColliderDesc.heightfield(n - 1, n - 1, m, { x: TILE, y: 1, z: TILE }).setTranslation(edgeOf(s.i) + TILE / 2, 0, edgeOf(s.k) + TILE / 2).setFriction(1).setCollisionGroups(groups(G.TERRAIN, 0xffff)))); }
-    else if (had && s.tile) { if (away(s, x, z) < 450 && !s.tile.solid(x, z, 450)) return; g.physics.world.removeCollider(had, false); rough.delete(s.key); if (away(s, x, z) === 0) fresh = 20; } else if (had && away(s, x, z) > 400) { g.physics.world.removeCollider(had, false); rough.delete(s.key); }
+    else if (had && s.tile) { if (away(s, x, z) < 450 && s.tile.need(x, z, 450) < 1e9) return; g.physics.world.removeCollider(had, false); rough.delete(s.key); if (away(s, x, z) === 0) fresh = 20; } else if (had && away(s, x, z) > 400) { g.physics.world.removeCollider(had, false); rough.delete(s.key); }
   };
   /** Frames left in which the ground under the player is new: whoever stood on the rough ground, or fell while there was none, is put on top. */
   let fresh = 0; const lift = (x: number, z: number) => { fresh--; const P = g.player, y = w.heightAt(x, z); if (!P.position) return; const c = P.vehicle as { place?(x: number, z: number, yaw: number): void; yaw: number } | null; if (P.position.y < y - (c ? 0.2 : 0.04)) { if (c?.place) c.place(x, z, c.yaw); else P.teleport(x, z); } };
@@ -61,8 +61,8 @@ export function create(g: Game): System {
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it
-      if (tileOf(at.x, at.z)?.under(at.x, at.z) === false) fresh = 20; for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z); if (fresh > 0) lift(at.x, at.z); let free = ms < 1; for (const s of list) if (s.tile && away(s, at.x, at.z) < 500 && !s.tile.solid(at.x, at.z, 450)) { free = false; break; }
-      let room = free ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
+      if (tileOf(at.x, at.z)?.under(at.x, at.z) === false) fresh = 20; for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z); if (fresh > 0) lift(at.x, at.z); let first: Tile | null = null, bd = 1e9; for (const s of list) if (s.tile && away(s, at.x, at.z) < 700) { const d = s.tile.need(at.x, at.z, 450); if (d < bd) { bd = d; first = s.tile; } } first?.patch(first.missing);
+      let room = ms < 1 && !first ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
     },
   };
 }

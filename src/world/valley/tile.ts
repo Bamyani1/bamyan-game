@@ -81,14 +81,14 @@ export class Tile {
   }
   /** Roads fade out at 430 m, so those further off are not drawn. */
   cull() { const c = this.g.camera.position, p = this.group.position; for (const { m, far } of this.strips) { const s = m.geometry.boundingSphere!; m.visible = Math.hypot(s.center.x + p.x - c.x, s.center.y - c.y, s.center.z + p.z - c.z) - s.radius < far; } }
-  /** Solid ground within `r` metres of a spot, one piece of 256 m for each call; true when nothing is missing. */
-  solid(x: number, z: number, r: number) {
-    for (let q = 0; q < 16; q++) { const a = (q & 3) * CH, b = (q >> 2) * CH, d = Math.hypot(Math.max(0, this.x0 + a - x, x - this.x0 - a - CH), Math.max(0, this.z0 + b - z, z - this.z0 - b - CH)); if (this.cols[q]) { if (d > r + 200) { this.g.physics.world.removeCollider(this.cols[q]!, false); this.cols[q] = null; } continue; } if (d > r) continue; this.patch(q); return false; }
-    return true;
+  /** How far the nearest missing piece of solid ground (256 m) within `r` metres of a spot is, `missing` names it; 1e9 when nothing is missing. */
+  missing = 0; need(x: number, z: number, r: number) {
+    let best = 1e9; for (let q = 0; q < 16; q++) { const a = (q & 3) * CH, b = (q >> 2) * CH, d = Math.hypot(Math.max(0, this.x0 + a - x, x - this.x0 - a - CH), Math.max(0, this.z0 + b - z, z - this.z0 - b - CH)); if (this.cols[q]) { if (d > r + 200) { this.g.physics.world.removeCollider(this.cols[q]!, false); this.cols[q] = null; } continue; } if (d <= r && d < best) { best = d; this.missing = q; } }
+    return best;
   }
   /** The piece of solid ground right under a point, at once. False when it had to be made. */
   under(x: number, z: number) { const q = Math.min(3, Math.floor((x - this.x0) / CH)) + 4 * Math.min(3, Math.floor((z - this.z0) / CH)); if (this.cols[q]) return true; this.patch(q); return false; }
-  private patch(q: number) {
+  patch(q: number) {
     const a = (q & 3) * CH, b = (q >> 2) * CH, n = 129, m = new Float32Array(n * n), h = this.d.h; for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) m[i * n + k] = h[(k + (b + PAD) / STEP) * N + i + (a + PAD) / STEP];
     this.cols[q] = this.g.physics.world.createCollider(RAPIER.ColliderDesc.heightfield(n - 1, n - 1, m, { x: CH, y: 1, z: CH }).setTranslation(this.x0 + a + CH / 2, 0, this.z0 + b + CH / 2).setFriction(1).setCollisionGroups(groups(G.TERRAIN, 0xffff)));
   }
