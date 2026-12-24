@@ -7,7 +7,7 @@ export interface TexSet { col: THREE.Texture | null; nor: THREE.Texture | null; 
 export interface RockShared { proj: { value: number }; sun: { value: THREE.Vector3 }; env: { value: number }; lamp: { value: number } }
 export const shared = (): RockShared => ({ proj: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, env: { value: 1 }, lamp: { value: 1 } });
 export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: Frame, kind: 'rock' | 'mud' | 'way', t1: TexSet, t2: TexSet): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); mat.shadowSide = THREE.DoubleSide; mat.name = 'heritage-' + kind; const fr = (f: Frame) => [new THREE.Vector4(f.ox, f.y0, f.oz, 0), new THREE.Vector4(f.tx, f.tz, f.nx, f.nz)]; const B = fr(big), S = fr(small);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); mat.shadowSide = THREE.DoubleSide; mat.name = 'heritage-' + kind; mat.userData.snow = true; const fr = (f: Frame) => [new THREE.Vector4(f.ox, f.y0, f.oz, 0), new THREE.Vector4(f.tx, f.tz, f.nx, f.nz)]; const B = fr(big), S = fr(small);
   const U: Record<string, THREE.IUniform> = { rCol: { value: t1.col }, rNor: { value: t1.nor }, rArm: { value: t1.arm }, rAvg: { value: t1.avg }, sCol: { value: t2.col }, sNor: { value: t2.nor }, sArm: { value: t2.arm }, sAvg: { value: t2.avg }, uProj: s.proj, uSun: s.sun, uEnv: s.env, uLamp: s.lamp, bO: { value: B[0] }, bA: { value: B[1] }, sO: { value: S[0] }, sA: { value: S[1] } }; if (m) Object.assign(U, { tFa: { value: m.a }, tFb: { value: m.b }, uExt: { value: new THREE.Vector3(m.w * DU, HHI - HLO, m.U + 1) } });
   mat.defines = { FLAT: m ? '.3*smoothstep(.3,.6,tone)*(1.-inn)' : '0.', TONE: 'vec3(.96,.905,.815)', ...(mat.defines ?? {}), ...(m ? { FACE: 1 } : {}), ...(kind === 'mud' ? { MUD: 1 } : kind === 'way' ? { WAY: 1 } : {}) }; mat.customProgramCacheKey = () => 'heritage-' + kind;
   mat.onBeforeCompile = (sh) => {
@@ -26,7 +26,7 @@ export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: F
       vec3 tri(sampler2D t,vec3 p,vec3 w){ vec3 c=vec3(0.); if(w.x>.02)c+=w.x*texture2D(t,p.zy).rgb; if(w.y>.02)c+=w.y*texture2D(t,p.xz).rgb; if(w.z>.02)c+=w.z*texture2D(t,p.xy).rgb; return c; }
       vec3 trin(sampler2D t,vec3 p,vec3 w,float s){ vec3 r=vec3(0.); vec3 q; if(w.x>.02){ q=texture2D(t,p.zy).xyz*2.-1.; r+=w.x*vec3(0.,q.y,q.x)*s; } if(w.y>.02){ q=texture2D(t,p.xz).xyz*2.-1.; r+=w.y*vec3(q.x,0.,q.y)*s; } if(w.z>.02){ q=texture2D(t,p.xy).xyz*2.-1.; r+=w.z*vec3(q.x,q.y,0.)*s; } return r; }`)
       .replace('#include <map_fragment>', /* glsl */ `
-      vec3 P=vWp; float dist=length(cameraPosition-P), far=smoothstep(20.,220.,dist); vec3 n=normalize(vGn+vec3(0.,1e-5,0.)); float occ=vK.y, inn=vK.x; float cav=1., talus=0., soot=0., varn=.5, tone=.5, open=0.; gSh=1.; float gv=0.;
+      vec3 P=vWp; float dist=length(cameraPosition-P), far=smoothstep(20.,220.,dist); vec3 n=normalize(vGn+vec3(0.,1e-5,0.)); float occ=vK.y, inn=vK.x; gSnowK=vec4(n,1.-step(.5,inn)); float cav=1., talus=0., soot=0., varn=.5, tone=.5, open=0.; gSh=1.; float gv=0.;
       #ifdef FACE
       if(inn<.5){ vec2 q=vec2(vUh.x,vUh.y-(${HLO}.))/uExt.xy; vec4 a=texture2D(tFa,q), b=texture2D(tFb,q); vec3 pn=normalize(vec3(vPn.x,0.,vPn.y)), T=vec3(pn.z,0.,-pn.x); vec3 bn=normalize(pn-T*a.x-vec3(0.,a.y,0.)); n=normalize(mix(bn,n,.15)); cav=a.z; tone=b.x; talus=b.y; soot=b.z; varn=b.w; open=a.w*vK.w; }
       #endif

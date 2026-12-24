@@ -38,6 +38,7 @@ abstract class Rows extends Act { sight = 130;
 /** Hoe the earth up round the potato plants, row by row. */
 export class Hoe extends Rows {
   info: Info = { id: 'hoe', title: 'Hoe the potatoes', dari: 'خیشاوه', icon: 'hoe', note: 'Pull the earth up round the plants. 25 afghani for each row.', hours: [6, 18.5] }; protected steps = 12; protected pay = 25; protected unit = 'One row of potatoes'; protected time = 1.05; private soil: THREE.Mesh | null = null; private weeds: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private dust: Puffs | null = null; private done: number[] = []; private struck = false; private good = 0;
+  season = { when: (y: { crop: number; turn: number }) => y.crop > 0.55 && y.turn < 0.3, not: 'Nothing grows now, come back in late spring' };
   find() { return at(this.L, 0, 0); }
   label() { return 'Hoe the potato rows, 25 afghani a row'; }
   build(root: THREE.Group) {
@@ -68,6 +69,7 @@ export class Hoe extends Rows {
 /** Cut the wheat with a sickle and tie it into sheaves. */
 export class Reap extends Rows {
   info: Info = { id: 'wheat', title: 'Cut the wheat', dari: 'درو گندم', icon: 'wheat', note: 'Cut with the sickle, tie the sheaves. 35 afghani for each row.', hours: [6, 18.5] }; protected steps = 12; protected pay = 35; protected unit = 'One row of wheat'; protected time = 1.1; private crop: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private bunch: THREE.Mesh | null = null; private sheaves: THREE.InstancedMesh | null = null; private bands: THREE.InstancedMesh | null = null; private tie = -1; private loose = 0; private n = 0; private cutAt = false; static PER = 52;
+  season = { when: (y: { crop: number; fresh: number }) => y.crop > 0.95 && y.fresh < 0.2, not: 'Wheat is cut in summer' };
   find() { return at(this.L, 0, 7.6); }
   label() { return 'Cut the wheat, 35 afghani a row'; }
   build(root: THREE.Group) {
@@ -100,6 +102,7 @@ export class Reap extends Rows {
 /** Lift the board, let the water reach the last furrow, drop it in time. */
 export class Gate extends Act { sight = 130;
   info: Info = { id: 'water', title: 'Turn the water', dari: 'نوبت آب', icon: 'water', note: 'Open the ditch, fill the furrows and close it in time. 20 afghani.', hours: [5, 19] }; r = 2; room: [number, number] = [2, 0.4]; private water: THREE.Mesh | null = null; private pool: THREE.Mesh | null = null; private board: THREE.Object3D | null = null; private wave: THREE.Texture | null = null; private fill = 0; private open = 0; private want = 0; private phase: 'wait' | 'lift' | 'run' | 'drop' | 'end' = 'wait'; private t = 0; private total = 1; private soak = false; protected spent = 'The water is still soaking in, come back in a minute';
+  season = { when: (y: { crop: number }) => y.crop > 0.3, not: 'The fields need no water now' };
   /** The ditch runs along the row ends; stage x of this place is along the ditch. */
   find() { const s = at(this.L, LEN + 0.55, -2.15); return { ...s, yaw: 0 }; }
   label() { return 'Open the water, 20 afghani'; }

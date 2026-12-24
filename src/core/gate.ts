@@ -20,7 +20,7 @@ export class Gate {
   private props(o: object) { return (this.r as unknown as { properties: { get(o: object): Record<string, any> } }).properties.get(o); }
   /** Asked while drawing, about a thing whose material was not let through yet. */
   private ask(o: Drawn) {
-    if (!this.isOn || !o.material) return true; if (o.gateAsked) return false;
+    if (!this.isOn || !o.material) return true; if (o.gateAsked) return false; if (!this.lives(o)) return true; /* a picture made from a scene of its own, such as the light of the sky */
     if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); o.gateOk = o.material; return true; }
     this.enter(o); return false;
   }

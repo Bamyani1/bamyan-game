@@ -29,6 +29,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 ## The list
 
 ### 1. The valley floor is pale and washed out
+- **Done:** deep green crops, darker leaf crops, clearer summer air. The green is still lighter than in the satellite picture.
 - **Where:** the whole valley, seen from every road, the cliff and Gholghola.
 - **Game:** mint and khaki fields under thick haze. Green covers about 21 to 32% of the top-down views (median about #8b9c7a).
 - **Real:** deep saturated green, about 41 to 56% of the satellite views even with town and cliff counted (median about #35482a). Rough pixel counts that include trees.
@@ -36,6 +37,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. Crop colours in `terrain.ts`, haze in `sky.ts`, `cover3.py`.
 
 ### 2. Far too few trees, and no solid belts
+- **Done:** low growth closes the belts at the foot, wider crowns, darker trunks. The mapped trees are the same; none were invented.
 - **Where:** river, roads, ditches, field edges; `13_fields_potato`, `22_south_mountains`.
 - **Game:** a few solid groves by the river; elsewhere single poplars or thin, evenly spaced rows that visibly repeat.
 - **Real:** near-continuous belts and blocks of poplar and willow with young stems and scrub below. From the cliff the valley reads as wooded. A thick grove runs along Gholghola's east foot (x 1080..1170, z 510..740).
@@ -43,6 +45,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `tree_belts.py`, `trees3.py` (capped at 31,000 trees), `trees.ts`. Needs cheap far clumps or shrubs, not just more trees (estimate).
 
 ### 3. Fields are round blobs with no banks or paths
+- **Done:** 5,104 straight-sided plots with thin shared banks and footpaths (`tools/geo/plots4.py`). The cuts between plots are made up, the crops follow the satellite picture.
 - **Where:** all fields; top-down views.
 - **Game:** soft-edged rounded cells with wide grey-green borders, slate-blue plots, and pale ovals that look painted on.
 - **Real:** small straight-sided plots and strips with thin crisp earth or stone banks, visible rows, and paths or channels along the edges. No blue crop.
@@ -148,6 +151,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. Generate walls in `town/layout.ts`, `house.ts` (the map holds only 19).
 
 ### 18. The plots south of home are pale and bare
+- **Done:** the plots carry crops and banks like the rest of the valley.
 - **Where:** around home and south of the cliff road, (-644,-568); `11_home_road`, `37_home_yard`.
 - **Game:** the plots south of home are pale, with no big trees or walls. The bare ground north of the road is right.
 - **Real:** south of the road, dense dark plots run up to the compound walls, with big tree clumps just east of home. North of the road is bare in reality too: keep it that way.
@@ -155,6 +159,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M-L. `cover3.py`, `terrain.ts`, `nature.ts`.
 
 ### 19. Beyond 50 m the fields turn into flat pastel paint
+- **Done:** field colours from afar match the plants close by.
 - **Where:** every open view; `13_fields_potato`.
 - **Game:** crop plants are drawn only close by (46 m at high). Past that the ground is smooth pale green or cream.
 - **Real:** strong contrast far away: deep green leaf cover, gold stubble, rows of cut straw, dark bank lines.
@@ -169,6 +174,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `actors/person.ts` (LOOKS, scale, `boyFace`), `npcs.ts` (`choose`).
 
 ### 21. Clouds are too big, heavy and frequent
+- **Done:** fewer and smaller fair-weather clouds with soft edges.
 - **Where:** the sky by day; `14_north_bridge`, `15_west_bridge`.
 - **Game:** huge dense cumulus with grey flat bases, often a third of the sky, much alike.
 - **Real:** summer is mostly clear deep blue with haze. Cumulus is smaller, broken and scattered; July has about 3 mm of rain (`docs/research.md`). The right amount is an estimate.
@@ -176,6 +182,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. `sky.ts` (`MOODS`, cloud size in `LAYOUT`, default cover).
 
 ### 22. Paved roads vanish beyond about 430 m
+- **Done:** tar stays visible from afar.
 - **Where:** every view from the cliff or Gholghola.
 - **Game:** asphalt fades at 300 to 430 m into the same tan as dirt tracks.
 - **Real:** the tarred, tree-lined roads draw clear lines across the valley.
@@ -191,6 +198,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M (deck alone S). `ground.ts`, `bridge()` in `town/extras.ts`.
 
 ### 24. The river is an even canal
+- **Done:** a gravel bed 15 to 23 m wide behind the bazaar, with a stream that winds and parts round islands (`tools/geo/riverbed4.py`). The bends are made up, they change every year.
 - **Where:** beside the bazaar (250,-320) and at both bridges; `22_south_mountains`.
 - **Game:** one water ribbon of constant width with neat edges and grass tufts spaced like a planted row.
 - **Real:** by the bazaar a gravel bed about 25 m wide between retaining walls, with a winding 4 to 8 m stream and gravel bars. Elsewhere cobble bars, split channels, riffles, scrub.
@@ -198,6 +206,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `water()` in `ground.ts`, `terrain.ts`, `deepen_rivers.py`.
 
 ### 25. Hills and bluffs are smooth sand, and the cliff stops like a slab
+- **Partly done:** gullies and coloured bands on the hills. The end of the cliff is open.
 - **Where:** behind the cliff (x -1200..100, z -700..-1100), bluffs south of the river, cliff ends near (-1167,-700) and (50,-983).
 - **Game:** featureless tan mounds and a flat shelf behind the crest.
 - **Real:** deeply gullied badlands with ochre, red-brown and grey outcrops, a large side ravine notching the cliff, raw steep bluff faces.
@@ -269,6 +278,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. `actors/ambient.ts`, `rig.ts` (`hold`).
 
 ### 35. Low sun looks dull (evening part is an estimate)
+- **Done:** shaded ground stays readable at low sun, crops and earth equally bright.
 - **Where:** dawn and dusk; `33_bazaar_dusk`, `35_cliff_dusk`.
 - **Game:** at 18:18 the cliff is muddy grey-brown; at 18:36 the road is navy-black under a bright sky.
 - **Real:** at sunrise the cliff turns orange-gold against deep blue (both cliff photos are sunrise). That evening looks as warm, and that shaded ground stays readable, is an estimate.
@@ -276,6 +286,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `sky.ts`, `heritage/rock.ts`, `core/post`.
 
 ### 36. Blotchy light spots on the slope below the cliff (check on the Mac)
+- **Done:** the shadow map cut slopes that hardly face a low sun into bright islands; the sun now fades out there (`terrain.ts`). Seen in cloud pictures, not yet on the Mac.
 - **Where:** `35_cliff_dusk`, and dark stripes in `11_home_road`.
 - **Game:** bright "leopard spot" islands on a dark hillside.
 - **Real:** smooth slope shading with long soft shadows.
@@ -354,6 +365,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/airfield.ts`, `sites.ts`, `places/civ.ts`. Plain plane, no logos; keep the game's airport name.
 
 ### 47. Crops look thin and the harvest barely shows
+- **Done:** bigger potato plants; sheaves in rows and straw stacks on the cut wheat fields, seen up to 400 m away (`harvest.ts`). Where the stacks stand is made up.
 - **Where:** potato and vegetable plots, wheat fields; `05_caves_close`, `13_fields_potato`.
 - **Game:** separate small plants on bare soil, identical low-polygon cabbages. Sheaves, a threshing floor and a wheat-cutting job exist, but from any distance there are only a few small heaps.
 - **Real:** a closed dark green potato canopy with white flowers; long rows of cut wheat, big straw stacks, threshing floors, people carrying sheaves. Rounder cabbages are an estimate.
@@ -361,6 +373,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `nature.ts` (`potato`, `vegetable`, `cut()`), `game/life/farm.ts`.
 
 ### 48. No channels between plots, and the cliff ditch is a mountain river
+- **Done:** the two channels below the cliff are narrow and calm between grassy banks (`tools/geo/jui4.py`); small channels run along about a quarter of the plot borders, drawn in the ground shader. Which borders carry water is made up.
 - **Where:** all fields; the ditch below the cliff (-262,-580) to (-190,-540); `47_jui_below_cliff`.
 - **Game:** no water between plots (ditches beside lanes exist). The ditch below the cliff is a foaming stream 5 m wide in cobbles.
 - **Real:** many small earth channels with grassy banks; the cliff ditch is 1 to 2 m of calm clear water under poplars.

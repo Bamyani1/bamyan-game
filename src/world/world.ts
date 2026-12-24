@@ -5,7 +5,7 @@ export interface WorldJson {
   half: number; height: { res: number; min: number; max: number }; far: { res: number; half: number; min: number; max: number };
   /** pts: x,z every 4 m along the face from west to east. normal points out of the rock (south). foot/top: ground height at the face and plateau height at `depth` metres into the rock. */
   cliff: { pts: number[]; normal: number[]; foot: number[]; top: number[]; depth: number; big: { s: number; x: number; z: number }; small: { s: number; x: number; z: number } };
-  gholghola: number[]; rivers: { w: number; p: number[]; y: number[] }[]; bridges: { x: number; z: number; y: number; yaw: number; w: number; len: number }[];
+  gholghola: number[]; rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[]; bridges: { x: number; z: number; y: number; yaw: number; w: number; len: number }[];
   nodes: [number, number, number][]; roads: Road[]; places: { n: string; /** name in Dari */ d?: string; x: number; z: number; t: Record<string, string> }[];
 }
 const load = async (u: string) => { const r = await fetch(import.meta.env.BASE_URL + 'data/' + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };

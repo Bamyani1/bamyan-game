@@ -17,7 +17,7 @@ STUB = 30                                   # shorter road ends at the outer edg
 MAIN = {565058362, 444716537, 337593838, 337592901, 337590889}       # the Bamyan river and the Surkhab below Shahr-e Zohak
 SIDE = {388321434, 553071492, 765205999, 390329950, 390329955, 388591607}   # Foladi, Kakrak, Ahangaran, Somara, its mouth, Kalu
 DRAWN_UP = {390329937}                      # drawn against the stream
-BROOK = {390329937: 3.0, 339072112: 2.4, 1057488424: 2.4}
+BROOK = {390329937: 3.0, 339072112: 2.4}   # not 1057488424: a small canal along the slope at Qoul-i Akram, the 30 m heights would put it on a dam 13 m high
 NAMES = {  # way name on the map -> name, English, Dari
     "Kabul-Hajigak-Bamyan Highway": ("Kabul-Hajigak-Bamyan Highway", "Kabul - Hajigak - Bamyan Highway", "سرک کابل – حاجی‌گک – بامیان"),
     "از شش پل الی زیر کوتل": ("از شش پل الی زیر کوتل", "Shash Pul - Zir-e Kotal Road", "سرک شش پل – زیر کوتل"),
