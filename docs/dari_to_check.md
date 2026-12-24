@@ -441,3 +441,4 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
 - موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
 - ورکشاپ موتر : "car workshop" : journal
+- خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy

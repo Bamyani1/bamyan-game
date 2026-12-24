@@ -1,7 +1,7 @@
 import type { Slot, Wear } from '../../actors/outfits';
 import type { Look } from '../../vehicles/specs';
 /** What Jan Mohsen owns, as it stands in the save. */
-export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[] }
+export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean }
 /** A vehicle of his: hp from 0 (a wreck) to 1, and where he left it. */
 export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number }
 export interface Cloth { id: string; name: string; dari?: string; /** afghani; 0: his from the start */ price: number }
@@ -32,3 +32,4 @@ export const worth = (r: Ride) => Math.round((modelOf(r.look).price * (0.2 + 0.3
 /** Afghani for a new coat of paint. */
 export const paintCost = (look: string) => Math.max(50, Math.round((modelOf(look).price * 0.04) / 10) * 10);
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
+/** Afghani for the house. */ export const HOUSE = 18000;

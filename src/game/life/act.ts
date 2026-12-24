@@ -27,6 +27,7 @@ export abstract class Act {
   /** Said when there is nothing left to do here. */ protected spent = 'Finished for now, come back later';
   /** Left half way and the player is gone: the place is cleared and set up again. */
   stale(_p: V3) { return false; }
+  /** Not there at all: no place on the map, nothing to do. */ get absent() { return false; }
   /** Runs now and then, also when the place is not built. */ onClock(_t: number) {}
   /** Small steps and turns during the work, from the spot: x left, z forward. */ at: { x: number; z: number; yaw: number } | null = null;
   /** Seen from this far; small places need not be drawn across the town. */ sight = 60; /** Built when the player is nearer than this. */ within = 105; private cast: THREE.Mesh[] | null = null; private lit = true;

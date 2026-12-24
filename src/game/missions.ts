@@ -3,6 +3,7 @@ import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/ty
 import { Free, type Save } from './free';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
+import { HOME, homeDoor } from './own/home';
 import { STORY } from './story';
 import { item, mats, mesh, naanGeo, naanMat, note, rugGeo, rugMat } from './life/things';
 /** what the activities bring out when somebody comes near */
@@ -18,7 +19,7 @@ class Missions implements MissionsApi {
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
   save() { localStorage.setItem(KEY, JSON.stringify(this.saveData)); }
   newGame() { for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
-  resume() { this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(); }
+  resume() { this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(true); }
   /** The mission that Continue goes back into. */
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }
   /** Writes down the checkpoint. A mission played again is not kept: Continue then leads to free roam. */
@@ -26,8 +27,8 @@ class Missions implements MissionsApi {
   /** Out of the mission, back to free roam. */
   get canLeave() { return !!this.active && this.index > 0; }
   async leave() { const old = this.run, g = this.g, P = g.player; if (!old) return; const me = ++this.token; this.busy = true; delete this.saveData.at; this.save(); old.stop(); await g.ui.fade(1, 0.6); if (me !== this.token) return; old.clean(); this.run = null; g.ui.hush(); if (P.vehicle) g.vehicles.exit(); if (P.state === 'dead') P.respawn(P.position.x, P.position.z, P.yaw); P.carry(null); void P.play(null); P.setControl(true); P.camera.release(); this.town(); }
-  /** Free roam, in front of the tea house. */
-  private town() { const g = this.g, s = outside(g); g.player.teleport(s.x, s.z, s.yaw, s.y); g.player.camera.yaw = s.yaw; if (!g.q.get('t')) g.sky.set(STORY[this.index]?.hour ?? 10); this.bike('teahouse_door'); this.roam(true); }
+  /** Free roam, in front of the tea house, or of his own house after Continue. */
+  private town(home = false) { const g = this.g, own = home && !!this.saveData.own?.home, s = own ? homeDoor(this.free.life) : outside(g); g.player.teleport(s.x, s.z, s.yaw, s.y); g.player.camera.yaw = s.yaw; if (!g.q.get('t')) g.sky.set(STORY[this.index]?.hour ?? 10); this.bike(own ? HOME : 'teahouse_door'); this.roam(true); }
   /** The motorbike always waits near where Jan Mohsen comes back to the world. */
   private bike(at: string) { const g = this.g, old = g.vehicles.get('bike'); if (old && typeof old.position?.x === 'number' && old.position.distanceTo(g.player.position) < 60 && !old.dead) return; old?.remove?.(); const s = spot(g, at), r = onRoad(g, s.x, s.z, 3.4, 80), f = freeSpot(g, r.x + Math.cos(r.yaw) * 3.2, r.z - Math.sin(r.yaw) * 3.2); g.vehicles.spawn('motorbike', { id: 'bike', x: f.x, z: f.z, yaw: r.yaw, story: true, color: BIKE }); }
 
