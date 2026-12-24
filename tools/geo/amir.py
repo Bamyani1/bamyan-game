@@ -14,9 +14,9 @@ from scipy.ndimage import distance_transform_edt as edt, gaussian_filter, gaussi
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
-from shapely import STRtree, contains_xy
+from shapely import STRtree, contains_xy, distance as away, points as dots
 import valley
-from valley_base import erode, seed
+from amir_gully import erode, seed
 from valley_ground import fall as valley_fall, smooth, spread
 from valley_houses import solid, square
 from valley_roads import segs as valley_segs
@@ -117,7 +117,7 @@ def shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2, boats) -> tuple[
     shallow = up(np.clip((s3 - 60) / 420, 0, 1) + np.clip((s4 - 30) / 300, 0, 1) * .6); bed = np.zeros(g.shape, F32); dams = []; low0 = H.copy()
     for n, (l, p, sd) in enumerate(zip(LAKES, P, SD)):
         ins = sd < 0; d = -sd[ins]; edge = np.clip(5 + 2.2 * w1[ins] + 3 * w2[ins], 1.5, 14); big = l["deep"] > 6                                                                  # a white ledge just under the water, then the drop
-        y = .12 + .07 * np.minimum(d, edge) + (fall_ := np.maximum(0, d - edge)) * (1.35 * ss(fall_ / 7 + .08) if big else .22); y = np.minimum(y, l["deep"] * (.9 + .06 * w2[ins])); sh = ss((blur(shallow * ins, 2)[ins] / np.maximum(blur(ins.astype(F32), 2)[ins], .05) - .3) / .5) * .5; wide = ss((d - 20) / 16); y = np.where(d > 20, y * (1 - wide) + np.minimum(y, .5 + l["deep"] * (1 - ss(sh / .5))**2) * wide, y) if big else y;     # the first 20 m of water share their dots in the picture with the shore
+        y = .12 + .07 * np.minimum(d, edge) + (fall_ := np.maximum(0, d - edge)) * (1.35 * ss(fall_ / 7 + .08) if big else .22); y = np.minimum(y, l["deep"] * (.9 + .06 * w2[ins])); sh = ss((blur(shallow * ins, 2)[ins] / np.maximum(blur(ins.astype(F32), 2)[ins], .05) - .3) / .5) * .5; wide = ss((d - 45) / 16); y = np.where(d > 45, y * (1 - wide) + np.minimum(y, .5 + l["deep"] * (1 - ss(sh / .5))**2) * wide, y) if big else y;     # the outline and the picture lie up to 40 m apart: what is bright nearer than that is the shore itself
         full_ = np.zeros(g.shape, F32); full_[ins] = y; y = np.where(d > 1.5, blur(full_, 1.6)[ins] / np.maximum(blur(ins.astype(F32), 1.6)[ins], .05), y)          # no teeth where the ledge breaks off, the water is clear there
         H[ins] = l["y"] - np.maximum(y, .1); bed[ins] = np.maximum(y, .1)
         # where the ground outside falls away the lake is held by a dam it has built itself: a crest just above the water, then an upright wall
@@ -198,7 +198,7 @@ def main() -> None:
     h0 = H.ravel()[m]; soft = np.clip(3 + np.abs(yy - h0) * 2.2, 3, 20); w = (1 - ss((e - 1.2) / soft)) * np.where(hw[:, 0] < 1.4, .6, 1); H.ravel()[m] = h0 * (1 - w) + yy * w; road = np.zeros(g.shape, F32); road.ravel()[m] = np.clip(.5 - e, 0, 1) if False else 1 - ss((e + .6) / 1.8); redge = np.full(g.shape, 99., F32); redge.ravel()[m] = e
 
     # ---- houses
-    RB = unary_union([LineString(r["q"]).buffer(r["w"] / 2 + .8) for r in R] + [LineString(np.array(r["p"]).reshape(-1, 2)).buffer(r["w"] / 2 + 2) for r in rivers] + [p.buffer(3) for p in P] + [LineString(np.array(d["p"]).reshape(-1, 2)).buffer(6) for d in dams]); B, yurts, taken = [], [], []
+    RB = unary_union([LineString(r["q"]).buffer(r["w"] / 2 + .8) for r in R] + [LineString(np.array(r["p"]).reshape(-1, 2)).buffer(r["w"] / 2 + 2) for r in rivers] + [p.buffer(3) for p in P] + [LineString(np.array(d["p"]).reshape(-1, 2)).buffer(6) for d in dams]); B, yurts, taken, lots = [], [], [], []
     for w_, (nd_, t) in sorted(O.ways.items()):
         b = t.get("building")
         if not b or len(nd_) < 4 or nd_[0] != nd_[-1]: continue
@@ -212,7 +212,15 @@ def main() -> None:
         s = zlib.crc32(w_.encode()) / 2**32; k, kc, h = ("mosque", "mosque", 5.) if t.get("amenity") == "place_of_worship" else ("civic", "school", 3.8) if b == "school" or t.get("amenity") == "school" else ("mud", "ruin", 1.6 + s) if b == "ruins" else ("civic", "hotel", 3.8) if t.get("tourism") else ("mud", "shed", 2.3 + s * .4) if p.area < 20 else ("mud", "compound", 3.3 + s * .8) if p.area > 170 else ("mud", "house", 3. + s * .8)
         v = np.array((p if not p.exterior.is_ccw else Polygon(p.exterior.coords[::-1])).exterior.coords)[:-1]; y = g.at(H, *v.T)
         if np.ptp(y) > 6: continue
-        taken.append(p); B.append(dict(k=k, h=round(h, 1), y=round(max(float(y.mean()), float(y.max()) - h * .5), 2), lo=round(float(y.min()), 2), p=np.round(v, 2).ravel().tolist(), s=round(s, 4), n="", c=kc))
+        taken.append(p); lots.append((p, v, y, dict(k=k, h=round(h, 1), p=np.round(v, 2).ravel().tolist(), s=round(s, 4), n="", c=kc)))
+    # a house on a steep slope stands on a shelf dug into it, not on a wall: level under the house, then slopes as steep as loose ground holds
+    cut = 0
+    for p, v, y, b in lots:
+        if np.ptp(y) < 2: continue
+        x0, z0, x1, z1 = p.buffer(16).bounds; i0, i1, j0, j1 = (int(np.clip(q, 0, n)) for q, n in (((z0 - g.zs[0]) / C, g.h), ((z1 - g.zs[0]) / C + 1, g.h), ((x0 - g.xs[0]) / C, g.w), ((x1 - g.xs[0]) / C + 1, g.w))); s = (slice(i0, i1), slice(j0, j1)); X, Z = np.meshgrid(g.xs[s[1]], g.zs[s[0]])
+        e = np.maximum(0, away(p, dots(X, Z)) - 2.4); lv = float(y.min()) + .25 * float(np.ptp(y)); ok = (near[s] > 6) & (redge[s] > .5) & (e < 13); H[s] = np.where(ok, np.clip(H[s], lv - .75 * e, lv + 1.5 * e), H[s]); cut += 1
+    for p, v, _, b in lots: y = g.at(H, *v.T); B.append(dict(b, y=round(max(float(y.mean()), float(y.max()) - b["h"] * .5), 2), lo=round(float(y.min()), 2)))
+    say("shelves for houses on slopes", cut)
     say("houses", len(B), "yurts", len(yurts)); hs = raster(g, taken); hd = edt(~hs).astype(F32) * C; urban = np.clip(blur(hs.astype(F32), 9) * 3.2, 0, 1)
 
     # ---- fields, meadows and their plots
@@ -220,7 +228,7 @@ def main() -> None:
     land = farm & ~wild; ns = up((s8 - s4) / np.maximum(s8 + s4, 1)); late, early = blur(ns, 3), blur(up(nd), 3)
     crop = np.where(late > .34, 1, np.where(early - late > .16, 2, 3)); lab = np.zeros(g.shape, np.int64); n0 = 0; new_ = [0]
     held = Path("/tmp/amir_plots.npz")
-    if "--kept" in sys.argv and held.exists(): z = np.load(held); lab, new_ = z["lab"] * land, z["new"].tolist(); n0 = len(new_) - 1
+    if ("--kept" in sys.argv or "--plots" in sys.argv) and held.exists(): z = np.load(held); lab, new_ = z["lab"] * land, z["new"].tolist(); n0 = len(new_) - 1
     else:
         N = 1024
         for r0 in range(0, g.h, N):                      # plots are cut in squares of 2 km
