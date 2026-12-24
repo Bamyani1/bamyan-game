@@ -1,4 +1,5 @@
 # Trees of the valleys from the Meta/WRI 1 m canopy height map. Same rules and numbers as trees3.py; all chance comes from the place, so tiles fit together.
+from collections.abc import Callable
 import numpy as np
 from numba import njit
 from scipy.ndimage import maximum_filter
@@ -30,7 +31,7 @@ def thin(x, z, d, order, x0, z0, nx, nz, fixed):
         if ok: keep[a] = True; c = k * nx + i; nxt[a] = head[c]; head[c] = a
     return keep
 
-def trees(g: Grid, town: Town, can: Canopy, W: dict) -> np.ndarray:
+def trees(g: Grid, town: Town, can: Canopy, W: dict, H: np.ndarray) -> np.ndarray:
     """rows x, z, kind (0 poplar, 1 willow, 2 fruit), scale, turn 0-1, height"""
     P = []; dens = np.zeros(g.shape, F32)
     for i, k in g.tiles:
@@ -43,13 +44,22 @@ def trees(g: Grid, town: Town, can: Canopy, W: dict) -> np.ndarray:
         if len(got): got[:, :2] += np.c_[n(5), n(6)]
         q = np.concatenate([got, fill]); P.append(q[(q[:, 0] >= x0) & (q[:, 0] < x0 + T) & (q[:, 1] >= z0) & (q[:, 1] < z0 + T)])
     P = np.concatenate(P); say("crowns", len(P)); at = lambda M, p=P, o=1: g.at(M.astype(F32), p[:, 0], p[:, 1], o)
-    ok = (at(W["top"]) > .2) & (at(W["rd"]) > 1.4) & (at(W["rv"]) > .6) & (at(W["hd"]) * 1. > .8 + .8) & (np.abs(P[:, :2]).max(1) > HALF + 1.5) & contains_xy(g.area.union(g.town).buffer(-6), P[:, 0], P[:, 1]); P = P[ok]; dn = at(dens, P)
+    ok = (at(W["top"]) > .2) & (at(W["rd"]) > 1.4) & (at(W["rv"]) > .6) & (at(W["hd"]) * 1. > .8 + .8) & (np.abs(P[:, :2]).max(1) > HALF + 1.5) & contains_xy(g.area.union(g.town).buffer(-6), P[:, 0], P[:, 1]); ok &= ~((np.abs(P[:, 0] - 14050) < 170) & (np.abs(P[:, 1] + 425) < 235) & (g.at(H, P[:, 0], P[:, 1]) > -115)); P = P[ok]; dn = at(dens, P)   # none on the bare rock of Shahr-e Zuhak
     old = np.fromfile(town.d / "trees.bin", "<f4").reshape(-1, 6); old = old[np.abs(old[:, [0, 2]]).max(1) > HALF - 12][:, [0, 2]].astype(float); Q = np.vstack([np.c_[old, np.full(len(old), 99.)], P]); d = np.r_[np.zeros(len(old)), np.where(P[:, 2] > 5, DIST, DIST * .92) * (1 + .22 * np.clip(dn / .8, 0, 1))]
     o = np.lexsort((chance(Q[:, 0], Q[:, 1], 9), -Q[:, 2])); keep = thin(Q[:, 0], Q[:, 1], d, o, g.x0, g.z0, g.w // 3 + 2, g.h // 3 + 2, len(old))[len(old):]; P, dn = P[keep], dn[keep]
     rng = np.random.default_rng(21); patch = blur(rng.standard_normal((g.h // 8 + 2, g.w // 8 + 2)), 1.3); from scipy.ndimage import map_coordinates
     pt = map_coordinates(patch, [(P[:, 1] - g.z0) / 16, (P[:, 0] - g.x0) / 16], order=1, mode="nearest") * 6; h, wet, orch = P[:, 2], at(W["rv"], P), at(W["orch"], P, 0) > .5; yard = at(blur((W["hd"] < 1).astype(F32), 5), P)
     k = np.zeros(len(P)); k[(h < 11) & (wet < 9) & (pt > -.3)] = 1; k[(h < 9) & (dn < .12) & (pt > .5)] = 1; k[(h < 6) & (dn > .1) & (dn < .45) & orch & (wet > 12) & (pt > -.2)] = 2; k[(h < 4.5) & (yard > .1) & (pt > 0)] = 2
-    t = h * 1.12 + .6; sc = np.where(k == 0, np.clip(t / 15.3, .42, 1.45), np.where(k == 1, np.clip(t / 7.4, .5, 1.5), np.clip(t / 4.4, .6, 1.35))); say("trees", len(P), "poplar %d willow %d fruit %d" % tuple((k == a).sum() for a in range(3))); return np.c_[P[:, :2], k, sc, chance(P[:, 0], P[:, 1], 11), t]
+    t = h * 1.12 + .6; sc = np.where(k == 0, np.clip(t / 15.3, .42, 1.45), np.where(k == 1, np.clip(t / 7.4, .5, 1.5), np.clip(t / 4.4, .6, 1.35))); say("trees", len(P), "poplar %d willow %d fruit %d" % tuple((k == a).sum() for a in range(3))); 
+    free = lambda p: (at(W["rd"], p) > 2) & (at(W["rv"], p) > 1.6) & (at(W["hd"], p) > 1.2) & (np.abs(p).max(1) > HALF + 1.5) & contains_xy(g.area.union(g.town).buffer(-6), p[:, 0], p[:, 1]); q = low(P[:, :2], k, free); say("low growth", len(q))
+    return np.vstack([np.c_[P[:, :2], k, sc, chance(P[:, 0], P[:, 1], 11), t], np.c_[q[:, :2], np.full(len(q), 3), q[:, 2], chance(q[:, 0], q[:, 1], 11), np.full(len(q), 2.)]])
+
+def low(P: np.ndarray, k: np.ndarray, free: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+    """young stems and suckers under and along the stands, by the rules of undergrowth() in src/world/trees.ts; rows x, z, scale. No new wood, only what grows round the mapped trees"""
+    T_ = cKDTree(P); src = np.flatnonzero((k < 2) & (T_.query_ball_point(P, 8, return_length=True, workers=4) > 4)); out = []
+    for q, share in ((0, .85), (1, .3)):
+        p = P[src]; c = lambda j: chance(p[:, 0], p[:, 1], 40 + j + 10 * q); m = c(0) < share; a, d = c(1) * 2 * np.pi, 1.3 + c(2) * 2.1; out.append(np.c_[p + np.c_[np.cos(a), np.sin(a)] * d[:, None], .62 + c(3) * .7][m])
+    q = np.concatenate(out); q = q[free(q[:, :2])]; cell = np.floor(q[:, :2] / 2.8).astype(np.int64); return q[np.unique(cell[:, 0] * 100000 + cell[:, 1], return_index=True)[1]]
 
 def rows(t: np.ndarray) -> np.ndarray:
     """order of the trees of one tile: trees.ts draws a poplar by its row number, so rows that give a young one (7 m) get the lowest poplars"""

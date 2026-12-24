@@ -42,7 +42,8 @@ def main() -> None:
     if full == set(tiles): far_seen(D, tiles, g, H)
     m = H > -10**9; h = np.where(m, H / 100., np.nan); ground_m = np.where(m, H / 100., -500.).astype(np.float32); at = lambda x, z: g.at(ground_m, x, z); inner = np.zeros(g.shape, bool)
     for t in tiles: inner[g.tile(*t, 0)] = True
-    jump = max(np.nanmax(np.abs(np.diff(np.where(inner, h, np.nan), axis=a))) for a in (0, 1)); second = [np.nanmax(np.abs(np.diff(np.where(inner, h, np.nan), 2, axis=a))) for a in (0, 1)]; test("no steps in the ground", jump < 9, "largest step over 2 m", round(float(jump), 2), "largest kink", np.round(second, 2)); gz, gx = np.gradient(h, 2.); sl = np.hypot(gx, gz)
+    # walls of red rock (Kalu gorge) rise up to 11 m over 2 m
+    jump = max(np.nanmax(np.abs(np.diff(np.where(inner, h, np.nan), axis=a))) for a in (0, 1)); second = [np.nanmax(np.abs(np.diff(np.where(inner, h, np.nan), 2, axis=a))) for a in (0, 1)]; test("no steps in the ground", jump < 12, "largest step over 2 m", round(float(jump), 2), "largest kink", np.round(second, 2)); gz, gx = np.gradient(h, 2.); sl = np.hypot(gx, gz)
     # ---- roads
     n0 = len(town.J["nodes"]); N = [n for n in town.J["nodes"]] + V["nodes"]; gap = [max(math.dist(r["p"][:3], N[r["a"]]), math.dist(r["p"][-3:], N[r["b"]])) for r in V["roads"]]; test("roads start and end at their nodes", max(gap) < .15, "largest gap m", round(max(gap), 3)); test("town nodes in use", True, len({v for r in V["roads"] for v in (r["a"], r["b"]) if v < n0}))
     area, rimline = g.area, g.area.union(g.town).boundary; far_in = [p for r in V["roads"] for p in np.array(r["p"]).reshape(-1, 3) if not area.buffer(2.1, join_style="mitre").covers(Point(p[0], p[2]))]
@@ -83,7 +84,7 @@ def main() -> None:
     f = np.array([[b["y"], b["lo"], at(b["p"][0::2], b["p"][1::2]).min(), at(b["p"][0::2], b["p"][1::2]).max(), b["h"]] for b in own]); test("houses stand on the ground", (np.abs(np.minimum(f[:, 2] - f[:, 1], 0)) < .05).all() and (f[:, 3] - f[:, 0] < f[:, 4] * .5 + .05).all(), "lowest ground under the floor p95 max", np.percentile(f[:, 0] - f[:, 1], [95, 100]).round(2), "town", np.percentile([b["y"] - b["lo"] for b in town.houses], [95, 100]).round(2))
     # ---- trees
     n = {t: len(q["x"]) for t, q in Q.items()}; X = np.concatenate([np.c_[q["x"] / 32 - HALF + T * t[0], q["z"] / 32 - HALF + T * t[1]] for t, q in Q.items()]); pic = lambda k: P[k][np.rint((X[:, 1] - g.z0) / C).astype(int), np.rint((X[:, 0] - g.x0) / C).astype(int)]
-    kd = STRtree([Point(p) for p in X]); a = sum(len(kd.query(s, predicate="intersects")) for s in RL); b = sum(len(kd.query(s, predicate="intersects")) for s in WL); c_ = sum(len(kd.query(s, predicate="intersects")) for s in poly); test("no tree on a road", a == 0, a); test("no tree in the water", b == 0, b); test("no tree in a house", c_ == 0, c_); test("number of trees", sum(n.values()) < 110000, sum(n.values()), "most in a tile", max(n.values()))
+    kd = STRtree([Point(p) for p in X]); a = sum(len(kd.query(s, predicate="intersects")) for s in RL); b = sum(len(kd.query(s, predicate="intersects")) for s in WL); c_ = sum(len(kd.query(s, predicate="intersects")) for s in poly); test("no tree on a road", a == 0, a); test("no tree in the water", b == 0, b); test("no tree in a house", c_ == 0, c_); low = sum(int((q["q"][0] == 3).sum()) for q in Q.values()); test("number of trees", sum(n.values()) - low < 110000 and low < 45000, sum(n.values()) - low, "low growth", low, "most in a tile", max(n.values()))
     # ---- light.bin
     b = zlib.decompress((D / "valley/light.bin").read_bytes()); l = struct.unpack("<I", b[:4])[0]; j = json.loads(b[4:4 + l]); o = 4 + l; same = [(t["i"], t["k"]) for t in j["tiles"]] == sorted(tiles); dy = 0.
     for t in j["tiles"]:

@@ -12,7 +12,7 @@ from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, Polygon
 import valley_base as base, valley_cover as cover, valley_ground as ground, valley_houses as houses, valley_roads as roads, valley_trees as trees
 from roads3 import osm
-from valley_lib import C, F32, FH, FR, HALF, M, T, Cache, Far, Grid, Keep, Town, code, each, quiet, say, strips
+from valley_lib import C, F32, FH, FR, HALF, M, T, Cache, Far, Grid, Keep, Town, code, dense, each, quiet, say, ss, strips
 
 MAGIC = 0x31545642
 def put(f: Path, b: bytes) -> None: t = f.with_name(f.name + ".new"); t.write_bytes(b); t.replace(f)
@@ -69,7 +69,11 @@ def main() -> None:
     def raw() -> list: return houses.outlines(g, osm(str(a.work / "osm/now.json")), a.work)
     @functools.cache
     def urban() -> np.ndarray: near = [np.array(p.exterior.coords) for p, *_ in raw()] + [np.array(b["p"]).reshape(-1, 2) for b in town.houses]; return each(lambda v: np.clip(v * 3.2, 0, 1), ground.blur(houses.raster(g, near).astype(F32), 5))
-    kb = code("valley_lib", "valley_base") + tj + now_; S = K.get("base", kb, lambda keep: base.ground(a.raw, a.work, g, urban()))
+    def calm() -> np.ndarray:
+        """where the hills may be carved: not beside roads, brooks and houses, and not where the fortress of Shahr-e Zuhak brings its own rock (AREA in heritage/zohak.plan.ts)"""
+        on = g.near(300); far = lambda l, a, b: ss((g.reach(np.concatenate(l), b + 2, on, False)[0] - a) / (b - a)); c = far([dense(np.array(q["q"], float), 3)[0] for q in L["roads"]], 8, 34) * far([dense(np.array(q["p"], float).reshape(-1, 2), 3)[0] for q in L["rivers"]], 14, 44)
+        x, z = g.xs[None], g.zs[:, None]; c *= ss(np.hypot(np.maximum(np.abs(x - 14090) - 235, 0), np.maximum(np.abs(z + 402) - 275, 0)) / 50); return (c * (1 - ss((urban() - .03) / .25))).astype(F32)
+    kb = code("valley_lib", "valley_base") + tj + now_ + K.sum["lines"]; S = K.get("base", kb, lambda keep: base.ground(a.raw, a.work, g, urban(), calm()))
     # marks first: the outer edge of the tiles lies on the far ground with its marks
     far0 = np.fromfile(a.out / "far_height.bin", "<u2"); fk = ct + code("valley_base") + K.sum["lines"] + K.sum["base"] + str(zlib.crc32((far0 & 0xFFFE).tobytes())); f2 = (K.get("far", fk, lambda keep: dict(q=base.mark_far(far0, eyes(g, L, S["H"], base.heights_far(far0)), g.tiles)))["q"].ravel() | far0).astype("<u2"); say("far ground seen from the play area", (far0 & 1).mean().round(4), "->", (f2 & 1).mean().round(4), "triangles", *(base.far_triangles(v, g.tiles, Far(v, town).lines) for v in (far0, f2)))
     kg = ct + code("valley_ground") + K.sum["lines"] + K.sum["base"] + str(zlib.crc32(f2.tobytes()))
@@ -82,8 +86,8 @@ def main() -> None:
         for d in ("2020-07-05", "2020-08-24"): x, y = (s.read(s.band(d, n), rc) for n in ("red", "nir")); nd.append((y - x) / np.maximum(y + x, 1))
         up = lambda n, v: keep(n, base.grow(v, 5, g)); return dict(j_all=houses.houses(g, town, L, H, raw(), (up("_b", b), up("_r", b / np.maximum(r, 1))), up("_n", np.minimum(*nd))))
     level = K.sum["lines"] + K.sum["ground"]; B = K.get("houses", ct + now_ + level + code("valley_houses"), house)["j_all"]; raw.cache_clear(); can = cover.Canopy(a.raw / "chm/chm.tif"); R = K.get("crowns", code("valley_lib") + tj, lambda keep: cover.crowns(g, can))
-    kc = ct + level + K.sum["houses"] + K.sum["crowns"] + code("valley_cover", "valley_houses", "cover3") + stamp(a.out / "macro.jpg"); W = K.get("cover", kc, lambda keep: cover.cover(a.raw, a.work, g, town, L, dict(H=H, ter=Gd["ter"]), B, R, keep)); del H
-    tr = K.get("trees", ct + K.sum["cover"] + code("valley_trees") + stamp(a.out / "trees.bin"), lambda keep: dict(t=trees.trees(g, town, can, W)))["t"]; cm = np.empty(g.shape, np.int32)
+    kc = ct + level + K.sum["houses"] + K.sum["crowns"] + code("valley_cover", "valley_houses", "cover3", "plots4") + stamp(a.out / "macro.jpg"); W = K.get("cover", kc, lambda keep: cover.cover(a.raw, a.work, g, town, L, dict(H=H, ter=Gd["ter"]), B, R, keep)); del H
+    tr = K.get("trees", ct + K.sum["cover"] + code("valley_trees") + stamp(a.out / "trees.bin"), lambda keep: dict(t=trees.trees(g, town, can, W, Gd["H"])))["t"]; cm = np.empty(g.shape, np.int32)
     for s in strips(g.h): cm[s] = cm_(s)
     cm[core] = np.rint(town.h[part] * 100)
     # ---- cut into tiles

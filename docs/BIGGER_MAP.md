@@ -36,7 +36,7 @@ One stream, packed with zlib (`zlib.compress`, read with `DecompressionStream('d
 1. `u32` 0x31545642 (`BVT1`), `u32` length of the JSON, the JSON (UTF-8, filled up with spaces to a multiple of 4).
 2. Heights, two planes of 577² bytes: low bytes, then high bytes of `r = (h - left - up + upleft) mod 65536`, with `h` in centimetres above `base`; samples outside the grid count as 0.
 3. Nine planes of 577² bytes: field, road, wet (red, green, blue of `splat_a.png`), crop, edge, urban (`splat_b.png`), plot kind, plot direction, plot random number (`findPlots` in `terrain.ts`, worked out over all tiles at once so that a plot never changes at the edge of a tile).
-4. Trees: planes x `u16`, z `u16` (1/32 m from x0, z0), kind `u8`, scale `u8` (1/100), rotation `u8` (1/256 turn).
+4. Trees: planes x `u16`, z `u16` (1/32 m from x0, z0), kind `u8` (0 poplar, 1 willow, 2 fruit, 3 low growth at the foot of the stands), scale `u8` (1/100), rotation `u8` (1/256 turn). Low growth has no trunk to bump into and does not count as wood.
 5. The colour picture (`macro.jpg` for this grid) as WebP, 577 x 577.
 
 JSON: `{ i, k, base, trees: n, webp: length, own: Building[], near: Building[] }`. Buildings have the fields of `buildings.json`. `own` have their middle in the tile; `near` reach into the 64 m around it and are only there so that walls and poles keep clear of them.
@@ -49,4 +49,5 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 
 - `world.ts`: `heightAt`, `fieldAt`, `roadAt` and the others look into the loaded tile outside the town square, and into the light layer where no tile is loaded.
 - A worker unpacks a tile and builds its ground; a second one plans its houses with the same code as the town (`town/layout.ts`) and builds their meshes. The main thread only hands finished arrays to the graphics card, a little in each frame.
+- The worker also places the sheaves and straw stacks of the cut fields (`world/sheaves.ts`, the same rule as in the town); `harvest.ts` draws them.
 - Tiles are asked for by where the player will be in some seconds, so a fast car finds them ready.

@@ -32,6 +32,19 @@ function beds(m: MB, l: number, d: number, r: Rnd, lod: number, low: (x: number,
   }
   if (r() < 0.5) for (let i = 0; i < 6; i++) { const x = (r() - 0.5) * l * 0.9, z = 0.2 + r() * 0.2, y = low(x, z), h = 1.2 + r() * 0.7; m.mat(L.PLAIN, [120, 140, 74]).rod(x, y, z, x + 0.05, y + h, z + 0.04, 0.014, 4, 0.008); m.mat(L.LEAVES, [214, 230, 180]); for (let k = 0; k < 6; k++) { const a = k * 2.4 + r(), q = y + h * (0.2 + k * 0.13), X = Math.cos(a) * 0.34, Z = Math.sin(a) * 0.34, u = -Math.sin(a) * 0.05, v = Math.cos(a) * 0.05; for (const s of [1, -1]) m.quad(x - u * s, q, z - v * s, x + u * s, q, z + v * s, x + X + u * s * 0.3, q + 0.08, z + Z + v * s * 0.3, x + X - u * s * 0.3, q + 0.08, z + Z - v * s * 0.3); } if (i & 1) { m.push().move(x + 0.05, y + h, z + 0.06).rx(1.1); m.mat(L.PLAIN, [222, 168, 40]).lathe(0, 0, 0, [0.13, 0, 0.06, 0.02], 10); m.mat(L.NUTS, [150, 110, 70]).lathe(0, 0.015, 0, [0.075, 0, 0, 0.02], 8); m.pop(); } }
 }
+/** Planted plot in the middle of a yard: dark watered earth in low ridges, rows of green, seen from the hills as a dark square. */
+function garden(m: MB, l: number, d: number, r: Rnd, lod: number, low: (x: number, z: number) => number) {
+  const nx = lod > 1 ? 2 : Math.max(2, Math.round(l / 1.4)), nz = lod > 1 ? 2 : Math.max(2, Math.round(d / 1.1)), X = (i: number) => -l / 2 + (l * i) / nx, Z = (j: number) => -d / 2 + (d * j) / nz; m.cast = 0; const kind: number[] = []; for (let j = 0; j < nz; j++) kind.push(r());
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = 0.85 + r() * 0.25; if (lod) m.mat(L.LEAVES, [118 * k, 120 * k, 96 * k]); else m.mat(L.ROOF, [118 * k, 96 * k, 74 * k]); const a = X(i), b = X(i + 1), c = Z(j), e = Z(j + 1), o = (c + e) / 2, h = lod ? 0.14 : 0.03, t = lod ? 0.14 : 0.15; m.tq(a, low(a, e) + h, e, b, low(b, e) + h, e, b, low(b, o) + t, o, a, low(a, o) + t, o); m.tq(a, low(a, o) + t, o, b, low(b, o) + t, o, b, low(b, c) + h, c, a, low(a, c) + h, c); }
+  if (lod) return; m.cast = 1; for (let j = 0; j < nz; j++) { const q = kind[j], c: RGB = q < 0.3 ? [196, 220, 168] : q < 0.6 ? [160, 190, 140] : [210, 216, 160]; if (q > 0.9) continue; for (let x = -l / 2 + 0.3; x < l / 2 - 0.2; x += 0.42 + r() * 0.2) { if (r() < 0.12) continue; const z = (Z(j) + Z(j + 1)) / 2 + (r() - 0.5) * 0.16, R = 0.17 + r() * 0.13, h = 0.16 + r() * (q < 0.3 ? 0.4 : 0.18); m.mat(L.LEAVES, c, 0.72 + r() * 0.3); m.push().move(x, low(x, z) + 0.08, z).ry(r() * 6); m.heap(0, 0, 0, R, R * 0.85, h, 6); m.pop(); } }
+}
+/** Greenhouse of bent pipes under a plastic sheet that has gone pale and greenish, closed with mud at both ends. */
+function tunnel(m: MB, l: number, d: number, lod: number, low: (x: number, z: number) => number) {
+  const n = lod > 1 ? 4 : lod ? 6 : 12, seg = lod ? 1 : Math.round(l / 1.2), H = 1.75, P = (i: number, k = 1): [number, number] => { const a = (i / n) * Math.PI; return [Math.cos(a) * (d / 2) * k, Math.sin(a) ** 0.8 * H * k]; }, k0 = Math.min(low(-l / 2, 0), low(l / 2, 0)) - 0.15;
+  for (let s = 0; s < seg; s++) for (let i = 0; i < n; i++) { const a = -l / 2 + (l * s) / seg, b = a + l / seg, [z0, y0] = P(i), [z1, y1] = P(i + 1), sag = lod ? 0 : 0.03; m.mat(L.PLAIN, [150, 176, 170], 0.92 + noise3(s * 1.7, i * 0.6, l) * 0.16); m.tq(a, k0 + y0, z0, b, k0 + y0, z0, b, k0 + y1 - sag * (i % 2), z1, a, k0 + y1 - sag * (i % 2), z1); }
+  m.mat(L.MUD); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const [z0, y0] = P(i, 0.98), [z1, y1] = P(i + 1, 0.98), x = (s * l) / 2; s > 0 ? m.tq(x, k0 - 0.2, z0, x, k0 - 0.2, z1, x, k0 + y1, z1, x, k0 + y0, z0) : m.tq(x, k0 - 0.2, z1, x, k0 - 0.2, z0, x, k0 + y0, z0, x, k0 + y1, z1); }
+  if (lod) return; m.mat(L.METAL, [176, 184, 182]); for (let s = 0; s <= seg; s++) for (let i = 0; i < n; i++) { const [z0, y0] = P(i, 1.008), [z1, y1] = P(i + 1, 1.008), x = -l / 2 + (l * s) / seg; m.rod(x, k0 + y0, z0, x, k0 + y1, z1, 0.018, 4); } m.mat(L.DOORPLANK, [176, 158, 132]).box(l / 2 + 0.01, k0, -0.45, l / 2 + 0.06, k0 + 1.35, 0.45); m.mat(L.MUD); for (const s of [-1, 1]) mound(m, 0, k0 - 0.1, (s * d) / 2, l / 2, 0.2, 0.28, 6, 0.4, l * 7 + s, 14, 2);
+}
 /** Vine or rose on poles over a sitting place. */
 function trellis(m: MB, l: number, r: Rnd, lod: number, s: number) {
   const d = 2.3, h = 2.25; m.mat(L.WOOD, [220, 205, 180]); if (!lod) { for (const x of [-l / 2, 0, l / 2]) for (const z of [0.25, d]) m.rod(x, -0.4, z, x + (r() - 0.5) * 0.1, h, z, 0.045, 6, 0.036); for (const z of [0.25, d]) m.rod(-l / 2 - 0.2, h, z, l / 2 + 0.2, h + 0.04, z, 0.035, 5); for (let x = -l / 2; x <= l / 2; x += 0.45) m.rod(x, h + 0.05, 0.05, x + (r() - 0.5) * 0.1, h + 0.05, d + 0.25, 0.02, 4); m.rod(l / 2 - 0.1, -0.1, 0.2, l / 2 - 0.25, h, 0.4, 0.05, 6, 0.03); }
@@ -59,6 +72,8 @@ export function yardThing(m: MB, o: Misc, T: Town, lod: number): boolean {
     case 'laundry': go(); washing(m, l || 4 + r() * 1.5, r, lod, low); return true;
     case 'tandoor': go(); tandoor(m, r, lod); return true;
     case 'beds': go(); beds(m, l, d, r, lod, low); return true;
+    case 'garden': go(); garden(m, l, d, r, lod, low); return true;
+    case 'tunnel': go(); tunnel(m, l, d, lod, low); return true;
     case 'trellis': go(); trellis(m, l, r, lod, o.s); return true;
     case 'pen': go(); pen(m, l, d, r, lod, low); return true;
     case 'lean': go(); lean(m, l, r, lod, low, o.s); return true;

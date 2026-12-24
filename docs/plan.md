@@ -53,6 +53,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `cover3.py` (`merge`, `split`, `straighten`), `terrain.ts` (`findPlots`). The slate-blue is a deliberate alfalfa flower tint (`kd==6`): tone it down.
 
 ### 4. The cliff is a row of equal, round ribs
+- **Done:** uneven buttresses, gullies and a broken crest. Still softer than the photos.
 - **Where:** the whole cliff; `01_cliff_wide`, `05_caves_close`.
 - **Game:** evenly spaced smooth organ pipes and a soft, level crest. From far it reads as a retaining wall.
 - **Real:** ragged: deep irregular gullies with black shadow, free pillars, bulging buttresses, collapse scars, rubble fans, a jagged skyline.
@@ -60,6 +61,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** L. `heritage/layout.ts`, `sdf.ts`, `bake.ts`.
 
 ### 5. Caves look like black tiles in ruled rows
+- **Done:** more caves, in groups of mixed size and shape, with broken rooms and ledges. Some lips show thin white lines close up.
 - **Where:** the whole face; `05_caves_close`, `11_home_road`.
 - **Game:** from a distance, flat dark rounded tiles of nearly one size in ruled lines. Close up they are holes with real depth, but plain, alike and widely spaced.
 - **Real:** an irregular honeycomb, densest round the niches: arches, framed windows, broken-open rooms, ledges, shadowed edges.
@@ -88,6 +90,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M-L. Skin shader in `actors/rig.ts`, `tools/characters/{textures,mats}.py`.
 
 ### 9. Stalls and awnings are one straight line
+- **Done:** roofs, cloths, brushwood and posts of uneven depth and height; cloth lies on its beams.
 - **Where:** about 1.3 km of bazaar; `06_bazaar_west` to `08_bazaar_east`.
 - **Game:** flat awnings at one height on straight posts, with wide bare pavement, over and over.
 - **Real:** ragged pole stalls with sagging tarps (orange, tan, green, blue, white) at different heights and depths, brush and bundles on top, stalls standing out from the buildings.
@@ -95,6 +98,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** L. `town/shop.ts` (`awning`), `town/street/lay.ts`.
 
 ### 10. Too few goods, and many fronts are flat green panels
+- **Done:** piled and hanging goods, no flat green panels. Some buckets and red motorbikes still repeat.
 - **Where:** all shopfronts; `09_bazaar_front`, `33_bazaar_dusk`.
 - **Game:** neat shelves set back, pavements mostly empty, large plain green door leaves, a nearly empty tinsmith.
 - **Real:** goods spill into the road: fruit pyramids, stacked cartons and bottles, sacks, things hung from awnings, clothes rails, solar panels, plastic chairs, snack carts. Inside, shelves are full to the ceiling.
@@ -102,6 +106,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** L. `town/shop.ts`, `town/rooms/trades.ts`, `rooms/piles.ts`.
 
 ### 11. The lower cliff is zebra-striped
+- **Done:** faint, broken beds in an even tan.
 - **Where:** the whole cliff base; `03_bigniche_foot`, `05_caves_close`.
 - **Game:** high-contrast, evenly spaced brown and cream bands, like layer cake.
 - **Real:** faint broken beds cut by rain rills and pebbly bulges, in a more even warm tan.
@@ -109,6 +114,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `heritage/rock.ts`, `bake.ts`.
 
 ### 12. The big niche reads as a hooded figure, not a hollow
+- **Done in part:** a plain round arch. Inside it is still dim, without a crisp bright rim.
 - **Where:** (-1004,-718); `02_bigniche_road`, `03_bigniche_foot`, `30_niche_inside_up`.
 - **Game:** dim and even inside. At 11:00 the head alcove looks like a helmet with a slot, bulging towards the viewer.
 - **Real:** an empty round-headed vault cut into the face, with a hard diagonal sun shadow, a bright sharp rim and a clearly receding head arch.
@@ -123,6 +129,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `terrain.ts`, `ground.ts`, rubble in `heritage/index.ts`.
 
 ### 14. Hardly any motorbikes or bicycles, and nobody rides a donkey
+- **Done for the donkey:** a man rides through town on one, sometimes with a loaded one behind him.
 - **Where:** all streets and roads.
 - **Game:** one or two parked bikes in a view. Traffic has no bicycle, and no townsperson rides a donkey.
 - **Real:** rows of bicycles and mostly red 125 cc motorbikes by the stalls, repair shops with bikes outside, boys riding loaded bicycles, men riding donkeys.
@@ -130,6 +137,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `vehicles/{parked,traffic,riders}.ts`, `s_motos` in `street/lay.ts`, `animals/index.ts`. A pedal rider pose already exists.
 
 ### 15. Signs all look like one template
+- **Done:** boards of different sizes with pictures of the goods. No new Dari text.
 - **Where:** all shopfronts.
 - **Game:** one layout: Dari headline, small line, tiny generic icon, short English on some, light wear. No pictures of goods and little variety of size.
 - **Real:** painted and printed boards of very different sizes, pictures of the goods, some English with spelling slips, phone numbers, rust and fading.
@@ -137,6 +145,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/signs.ts`. Keep names invented or already sourced. New Dari goes into `docs/dari_to_check.md`.
 
 ### 16. Village houses are blank brown boxes
+- **Done:** windows and doors show from far, walls are closer to the tan of the ground. Few trees.
 - **Where:** villages across the floor, for example (-640,-160); `14_north_bridge`.
 - **Game:** identical flat blocks, many with no door or window, empty roofs, few trees. From far they are darker and redder than the ground.
 - **Real:** courtyards, rows of windows, roof timbers, straw on roofs, trees inside, and mud close to the ground's tan.
@@ -144,6 +153,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/house.ts` (far detail), `town/yards/`.
 
 ### 17. No mud walls around plots and yards
+- **Done:** nearly every plot is closed with a mud wall and a gate, and holds yard things.
 - **Where:** villages; clearest south of the airport (x 0..300, z 850..1060).
 - **Game:** open L and U shaped houses on bare ground, hardly any enclosed yard or field wall.
 - **Real:** every plot in that grid is walled, with a garden and trees inside, some roofs blue-grey metal. Long walls also enclose orchards.
@@ -190,6 +200,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. Mark paved roads in the ground colour map; fade and cull are in `ground.ts`.
 
 ### 23. Roads have no edges or wear, and bridge decks are blank slabs
+- **Done:** wheel paths and weedy verges on dirt roads, worn dusty bridge decks, and earth over the tar where it ends or meets a bridge. Seen in cloud pictures, not yet on the Mac.
 - **Where:** country roads; west bridge (-285,-95); `15_west_bridge`, `46_river_close`.
 - **Game:** dirt roads melt into the dust with no ruts or verges. The bridge deck is flat grey with a hard diagonal seam, and tar starts with a knife edge in sand.
 - **Real:** pale wheel tracks, loose stones, verges, puddles. Tar fading into dust at the edge, gravel shoulders and dusty textured decks are (estimate).
@@ -211,8 +222,10 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Real:** deeply gullied badlands with ochre, red-brown and grey outcrops, a large side ravine notching the cliff, raw steep bluff faces.
 - **Source:** [SAT] at (-850,-550) and (-600,-900), [town 2019](https://commons.wikimedia.org/wiki/File:Bamyan.jpg), [hills](https://www.flickr.com/photo.gne?id=43021238845).
 - **Fix:** L. `terrain.ts` (`gullies`), `height3.py`, `heritage/layout.ts`.
+- **Done (cliff part):** a side ravine with two arms opens between the niches near (-532,-925), and both ends break up into gorges and torn bluffs (`src/world/ravines.ts` lowers the ground at load, `RAVINES` in `heritage/layout.ts` opens the wall). The west gorge lies about 20 m west of its real place, so that the halls beside the great niche stay inside the rock. Hills and bluffs: see the ground thread.
 
 ### 26. The main bazaar street is too clean
+- **Done:** litter, rubble and goods on the street.
 - **Where:** bazaar; `06_bazaar_west`, `48_garage_east`.
 - **Game:** no litter or rubble on the main street (the side lanes already have some), and the drain barely reads.
 - **Real:** paper and plastic litter, brick and rubble heaps, broken concrete, an open drain with slab crossings, wet patches.
@@ -220,6 +233,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. Reuse the lanes' litter and rubble in `town/street/lay.ts`; `s_drain` in `draw.ts`.
 
 ### 27. No dust film on the road
+- **Done:** a film of earth on the tar, thinner in the wheel paths, wide soft shoulders and curved tyre marks (`ground.ts`).
 - **Where:** all roads.
 - **Game:** cool grey asphalt with a crisp edge and clear air.
 - **Real:** a pale grey-brown film on the tar, earth shoulders merging in, curved tyre tracks.
@@ -227,6 +241,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `ground.ts`. Wheel dust already exists in `vehicles/car.ts`; how it looks in motion was not checked.
 
 ### 28. The same bunting strung again and again (estimate)
+- **Done:** one short run of bunting is left.
 - **Where:** bazaar; `32_bazaar_dawn` to `34_bazaar_night`.
 - **Game:** about 24 strings of identical small flags.
 - **Real:** none in about 30 Bamyan street photos, only wires.
@@ -234,6 +249,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. Remove, or keep one short run. `bunting` in `street/lay.ts`.
 
 ### 29. Gholghola is a smooth sand dome
+- **Done:** rock ledges and crags, and many more tiers of walls.
 - **Where:** (886,560); `16_gholghola_far`, `17_gholghola_foot`.
 - **Game:** a rounded mound with soft gullies; the sparse low ruins vanish at distance.
 - **Real:** a broken, jagged pale cone: rock ledges and crags (strongest north-west), cave holes, towers and tiers of walls over almost the whole face, a gravel parking patch at the south-west foot.
@@ -241,6 +257,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** L. `heritage/citadel.ts`, `rock.ts`. Leave the height: it already stands about 60 m above the ground to the south and 80 to 115 m on the other sides.
 
 ### 30. The ruins look like pillows and sausages
+- **Done:** stepped, broken brick walls and domes. Not looked at by a second reviewer since the last changes.
 - **Where:** all over the hill; `18_gholghola_path`, `20_gholghola_ruins_close`.
 - **Game:** the same rounded boulders and round-topped logs, spread evenly. Walls look like melted putty.
 - **Real:** thick mud-brick and rammed-earth walls with sharp broken tops, brick courses, square corners, arched doorways, hollow round towers, rubble in clumps.
@@ -248,6 +265,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** L. `citadel.ts`, `ruin.ts`.
 
 ### 31. The thin summit tower is missing
+- **Done:** a tall, slim, tapering tower on the summit.
 - **Where:** the summit; `16_gholghola_far`, `20_gholghola_ruins_close`.
 - **Game:** a low wall and a short thick stump.
 - **Real:** a tall, slim, tapering tower on rocks above the crown wall, the hill's signature in nearly every photo.
@@ -255,6 +273,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. Summit block in `citadel.ts`, `ruin.ts`.
 
 ### 32. Walls and yards are too clean and empty
+- **Done:** rows of dung cakes, and washed-down mud, straw and stones at the foot of walls.
 - **Where:** `37_home_yard`, `40_village_lane`, `44_shrine`.
 - **Game:** smooth straight walls, the same cobble footing everywhere, bare ground at the base, a few identical dung cakes like stickers.
 - **Real:** uneven tops, courses and patches, dense rows of dung cakes on ledges, heaps, straw and brush on walls and roofs.
@@ -292,6 +311,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. `terrain.ts`, shadow settings.
 
 ### 37. The teahouse repeats itself and is nearly empty
+- **Done:** rugs, pictures, flowers and varied cushions. Sitting guests are left to the people work.
 - **Where:** (-36,-196), a story place; `12_teahouse`.
 - **Game:** one carpet tile in a perfect grid, also copied on the wall, identical cushions, none or one person sitting. Sitting is rare in town. Cloths, tea sets and samovars are already there.
 - **Real:** mixed rugs, pictures, plants, many men sitting (chai shop, 1970s); old men sit against walls with knees up.
@@ -307,6 +327,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S for the winding, in `treads()` in `heritage/work.ts`. M with handrails (`furnish.ts`) and plaster (`rock.ts`). Windows already exist.
 
 ### 39. The niche foot has no rubble heap, and the stores turn their backs
+- **Done:** fallen blocks and fragment stores that face the visitor. From the road the dune still hides most of the stores.
 - **Where:** foot of the big niche; `03_bigniche_foot`.
 - **Game:** two short rows of round boulders. The two fragment stores are open with racks and a rope fence, but only their blank backs show from the road.
 - **Real:** a large heap of broken rock under white tarps, a blue sign; long low buildings with windows, stone footing, red-brown trim or blue-grey roofs.
@@ -314,6 +335,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. `heritage/furnish.ts`, `site.ts` (`shed`).
 
 ### 40. The smaller seated-Buddha niches are pale stickers
+- **Done:** deeper, shaded niches cut into the rock.
 - **Where:** between the two big niches; `05_caves_close`.
 - **Game:** a flat beige arch, paler than the rock, with no depth.
 - **Real:** a deep shadowed recess with a stepped three-lobed outline and remains of the figure.
@@ -321,6 +343,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. `heritage/work.ts`, `caves.ts`, `rock.ts`.
 
 ### 41. The old bazaar ruins are missing
+- **Done:** broken walls and arcades of the old bazaar that run out into the ground.
 - **Where:** between road and cliff, in front of the big niche; `02_bigniche_road`.
 - **Game:** bare ground and a few whole box houses.
 - **Real:** long stretches of broken roofless mud walls with pointed arches.
@@ -328,6 +351,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/places/list.ts`. Take positions from the map or the satellite, not by eye.
 
 ### 42. Donkey loads look like giant striped nuts
+- **Done:** rolled rugs, woven saddlebags, jerrycans, brushwood and sheaves, each roped over a pad that follows the back.
 - **Where:** yards and roads, for example (161,-200).
 - **Game:** one striped capsule on the back.
 - **Real:** woven saddlebags and rolled rugs down both flanks, roped over cloth pads, or paired jerrycans.
@@ -335,6 +359,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. `world/animals/loads.ts` (`bale`).
 
 ### 43. Sheep, goats, cows and dogs look like moulded clay
+- **Done:** all rebuilt by `tools/props/beasts.py` with wool, hair and coats as in the photos; cattle go with the village flocks; heads go up for horns and cars; dogs run beside passing cars.
 - **Where:** yards and pastures.
 - **Game:** one flat tone each with a flaky surface; a stick-like goat horn, a flap beard, a smooth orange humped cow, a small tan dog.
 - **Real:** shaggy reddish-brown fat-tailed sheep without horns, mixed black, white and grey flocks, small dark cattle, big shaggy dogs.
@@ -349,6 +374,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `vehicles/riders.ts`.
 
 ### 45. The football ground is bare dirt and turned the wrong way
+- **Done:** green pitch at the mapped place and angle, with lines, four goals, stands and a low wall. The boys play across its middle. It is 4 m short at the south end, where the bazaar shops stand.
 - **Where:** (38,-327), pitch corners (21,-290), (80,-311), (49,-401), (-11,-380); `45_football`.
 - **Game:** open dirt with goals at the east and west ends, no boundary.
 - **Real:** a walled dark green pitch about 63 x 95 m, long axis about 18 degrees west of north, pale strips with stands at the sides. Green turf is in imagery taken 2018-10-21 (Wayback release 2021-07-21).
@@ -356,6 +382,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. `case 'football'` in `town/sites.ts`, `airfield.ts` (`nets`).
 
 ### 46. The airport is broken-looking, small and empty
+- **Done:** one pale apron with five pads as on the satellite picture, plot walls, a windsock and a plain parked plane. The road side has windows and a door.
 - **Where:** apron (-117,1104); `23_airport`.
 - **Game:** asphalt strips with sand holes (piece 120 x 36 m), no fence or windsock, no aircraft, a 50 m blank brick wall facing the road.
 - **Real:** one pale concrete apron about 215 x 85 m with five parking pads (estimate), fence and compound walls, a windsock, a small white twin turboprop.
@@ -379,6 +406,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. Width in `world.json` and its tool, `ditches()` and `water()` in `ground.ts`, `channels()` in `town/layout.ts`.
 
 ### 49. Vehicles have no number plates
+- **Done:** on cars, vans, trucks and bikes, with invented numbers. Trucks have none at the back.
 - **Where:** all vehicles.
 - **Game:** blank or unreadable plates.
 - **Real:** 420 x 175 mm plates in Dari and English with بامیان / BMN, white for private, yellow for taxi.
@@ -386,6 +414,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. `vehicles/model.ts`, `tools/props/v_*.py`. Invented numbers only.
 
 ### 50. The yurt hotel has the wrong yurts and no roof sign
+- **Done:** mud round rooms and the iron letter sign. The map card says so too.
 - **Where:** (-555,312); `43_yurts_hill`.
 - **Game:** white felt domes with a red band and blue doors; a small flat board.
 - **Real:** tan mud-plastered round rooms with low cone roofs and framed double doors, and a large "Roof of Bamiyan Hotel" sign of metal letters against the sky.
@@ -394,12 +423,12 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 
 ## Also found, below the 50
 
-- Bakery bread looks like wooden tiles; real naan is long and grooved ([Afghan bread, photographed in Delhi](https://www.flickr.com/photos/mayankaustensoofi/36757651444/)). `naan()` in `town/sites_build.ts`.
+- **Done.** Bakery bread looked like wooden tiles; real naan is long and grooved ([Afghan bread, photographed in Delhi](https://www.flickr.com/photos/mayankaustensoofi/36757651444/)). `naan()` in `town/sites_build.ts`.
 - Gholghola has only white stones, though its ticket card says red stones mean stay out ([Wikivoyage](https://en.wikivoyage.org/wiki/Bamiyan)).
 - Passenger tuk-tuks drive in town; photos show only the open cargo zarang (estimate).
 - Two-storey buildings lack glazed upper bays, outside stairs and grilles ([street](https://www.flickr.com/photos/undpafghanistan/24474892375/)).
 - No cave looks lived in: no tarps, washing, stove pipes or jerrycans ([cave home](https://www.flickr.com/photo.gne?id=9112543277), place and date not confirmed).
-- The walled vehicle yard east of the bazaar (930,-170) is nearly empty; [SAT] shows dozens of vehicles.
+- **Done.** The walled vehicle yard east of the bazaar (930,-170) was nearly empty; [SAT] shows dozens of vehicles.
 - The pakol is a stack of smooth discs, and hair pokes through a skullcap.
 - Gholghola's restored terrace domes barely show from below ([wall 13](https://commons.wikimedia.org/wiki/File:13-_Ghoghola_Wall.jpg)).
 - "Bamyan Park" was bare ground in 2018 imagery; today it holds young trees, not tall poplars.

@@ -5,5 +5,6 @@
   { "what": "Fields, crops, ground colour and small relief of the valleys (Sentinel-2 L2A, 2019 and 2020)", "author": "contains modified Copernicus Sentinel data 2019-2020, ESA", "licence": "Copernicus Sentinel data terms, free use with credit", "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/" },
   { "what": "Trees of the valleys (1 m canopy height map)", "author": "Meta and World Resources Institute", "licence": "CC BY 4.0", "url": "https://registry.opendata.aws/dataforgood-fb-forests/" },
   { "what": "Names of villages, side valleys and peaks in Dari and English", "author": "GeoNames", "licence": "CC BY 4.0", "url": "https://www.geonames.org/" },
-  { "what": "Names of the two main valleys, compared", "author": "Wikidata", "licence": "CC0", "url": "https://www.wikidata.org/" }
+  { "what": "Names of the two main valleys, compared", "author": "Wikidata", "licence": "CC0", "url": "https://www.wikidata.org/" },
+  { "what": "Towers, walls, path and outline of the fortress Shahr-e Zuhak, December 2026", "author": "OpenStreetMap contributors", "licence": "ODbL 1.0", "url": "https://www.openstreetmap.org/way/444689309" }
 ]

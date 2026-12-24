@@ -8,7 +8,7 @@ const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
   player: () => import('./actors/player'), npcs: () => import('./actors/npcs'), vehicles: () => import('./vehicles/index'), audio: () => import('./audio/index'), ui: () => import('./ui/index'), missions: () => import('./game/missions'),
 } as never;
 /** What a part needs from other parts before it can start. All others start side by side: while one waits for a file or a helper, the next one works. */
-const NEEDS: Record<string, string[]> = { valley: ['terrain'], amir: ['valley'], player: ['heritage', 'town'], audio: ['heritage', 'town'], missions: ['ground', 'valley', 'amir', 'nature', 'animals', 'heritage', 'town', 'player', 'npcs', 'vehicles', 'ui'] };
+const NEEDS: Record<string, string[]> = { nature: ['terrain'] /* tree widths and sheaves ask for the plots */, valley: ['terrain'], amir: ['valley'], player: ['heritage', 'town'], audio: ['heritage', 'town'], missions: ['ground', 'valley', 'amir', 'nature', 'animals', 'heritage', 'town', 'player', 'npcs', 'vehicles', 'ui'] };
 /** The parts with the longest work beside the game ask for it first. */
 const FIRST = ['heritage', 'town'];
 const q = new URLSearchParams(location.search); const step = weaving;
