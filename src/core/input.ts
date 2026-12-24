@@ -1,4 +1,5 @@
 /** Keyboard, mouse and gamepad, polled once per frame. */
+import { standard } from './keymap';
 const PAD: Record<number, string> = { 0: 'Space', 1: 'KeyC', 2: 'KeyF', 3: 'KeyE', 4: 'KeyQ', 5: 'KeyH', 8: 'KeyM', 9: 'Escape', 10: 'ShiftLeft', 11: 'KeyV', 13: 'KeyZ', 14: 'KeyT', 15: 'KeyP' };
 /** Extra keys: B leaves work with the hands or looks back in a car, D-pad up turns the hours in the free camera or the radio, LB and RT do what R does, the left stick chooses and aims. */
 const PADX: [string, (p: Gamepad, use: string, b: (i: number) => boolean) => boolean][] = [['KeyX', (_p, use, b) => ((use === 'hands' || use === 'car') && b(1)) || (use === 'photo' && b(12))], ['KeyR', (_p, use, b) => (use === 'hands' && b(7)) || (use === 'car' && b(4))], ['KeyN', (_p, use, b) => use === 'car' && b(12)], ['KeyW', (p) => p.axes[1] < -0.55], ['KeyS', (p) => p.axes[1] > 0.55], ['KeyA', (p) => p.axes[0] < -0.55], ['KeyD', (p) => p.axes[0] > 0.55]];
@@ -7,7 +8,7 @@ export class Input {
   private keys = new Set<string>(); private hit = new Set<string>(); private up = new Set<string>(); private padKeys = new Set<string>();
   mouse = { dx: 0, dy: 0, wheel: 0, left: false, right: false, leftHit: false, rightHit: false };
   /** Left stick / WASD, y forward. */
-  move = { x: 0, y: 0 }; trigger = { gas: 0, brake: 0 }; locked = false; usingPad = false; /** what the extra pad keys are for now */ use: '' | 'hands' | 'photo' = ''; driving = false; /** the camera is raised, in a mission or not */ photo = false; private padL = false; private padR = false; private at = 0;
+  move = { x: 0, y: 0 }; trigger = { gas: 0, brake: 0 }; locked = false; usingPad = false; /** what the extra pad keys are for now */ use: '' | 'hands' | 'photo' = ''; driving = false; /** the camera is raised, in a mission or not */ photo = false; private padL = false; private padR = false; /** B has left some work with this press: it does not make him crouch as well */ private left = false; private at = 0;
   /** Buttons seen down since the last frame: a short press between two slow frames still counts. */
   private quick = new Set<number>(); private get gp() { return navigator.getGamepads?.().find((g) => g?.connected); }
   private hard(p: Gamepad | null | undefined, i: number) { const b = p?.buttons[i]; return !!b && (i === 6 || i === 7 ? b.value > 0.5 : b.pressed); }
@@ -15,8 +16,8 @@ export class Input {
   button = (i: number) => this.quick.has(i) || this.hard(this.gp, i);
   constructor(public el: HTMLElement) {
     setInterval(() => { const p = this.gp; if (p) for (let i = 0; i < p.buttons.length; i++) if (this.hard(p, i)) this.quick.add(i); }, 20);
-    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'text') return; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); if (!e.repeat) this.hit.add(e.code); this.keys.add(e.code); this.usingPad = false; });
-    addEventListener('keyup', (e) => { this.keys.delete(e.code); this.up.add(e.code); });
+    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'text') return; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); const c = standard(e.code); if (c) { if (!e.repeat) this.hit.add(c); this.keys.add(c); } this.usingPad = false; });
+    addEventListener('keyup', (e) => { const c = standard(e.code); if (c) { this.keys.delete(c); this.up.add(c); } });
     addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; });
     el.addEventListener('mousedown', (e) => { if (e.button === 0) { this.mouse.left = true; this.mouse.leftHit = true; } if (e.button === 2) { this.mouse.right = true; this.mouse.rightHit = true; } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.left = false; if (e.button === 2) this.mouse.right = false; });
@@ -51,10 +52,13 @@ export class Input {
         const R = use !== 'car' && use !== 'hands' && this.button(7), L = use !== 'car' && use !== 'hands' && this.button(6); if (R !== this.padR) { this.padR = m.left = R; if (R) m.leftHit = true; } if (L !== this.padL) { this.padL = m.right = L; if (L) m.rightHit = true; }
         if (use === 'photo') m.wheel += ((p.buttons[4]?.pressed ? 1 : 0) - (p.buttons[5]?.pressed ? 1 : 0)) * dt * 7;
         this.trigger.gas = Math.max(this.trigger.gas, p.buttons[7]?.value ?? 0); this.trigger.brake = Math.max(this.trigger.brake, p.buttons[6]?.value ?? 0);
-        const key = (c: string, on: boolean) => { if (on && !this.padKeys.has(c)) { this.hit.add(c); this.padKeys.add(c); } else if (!on && this.padKeys.delete(c)) this.up.add(c); }; for (const [i, c] of Object.entries(PAD)) key(c, this.button(+i)); for (const [c, f] of PADX) key(c, f(p, use, this.button));
+        const key = (c: string, on: boolean) => { if (on && !this.padKeys.has(c)) { this.hit.add(c); this.padKeys.add(c); } else if (!on && this.padKeys.delete(c)) this.up.add(c); }; if (!this.button(1)) this.left = false; else if (use === 'hands') this.left = true; for (const [i, c] of Object.entries(PAD)) key(c, this.button(+i) && !(c === 'KeyC' && this.left)); for (const [c, f] of PADX) key(c, f(p, use, this.button));
       }
     }
+    if (!p || !this.usingPad) this.letGo();
     const l = Math.hypot(this.move.x, this.move.y); if (l > 1) { this.move.x /= l; this.move.y /= l; }
   }
+  /** The controller is unplugged or put aside: nothing it held stays down. */
+  private letGo() { for (const c of this.padKeys) this.up.add(c); this.padKeys.clear(); if (this.padL) this.padL = this.mouse.right = false; if (this.padR) this.padR = this.mouse.left = false; }
   flush() { this.hit.clear(); this.up.clear(); this.quick.clear(); const m = this.mouse; m.dx = m.dy = m.wheel = 0; m.leftHit = m.rightHit = false; }
 }

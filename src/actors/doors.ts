@@ -21,7 +21,7 @@ export class Doors {
   private at(q: Home, d: number): [number, number] { return [q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d]; }
   /** Usable: on level ground beside a road, nothing between. */
   private test(i: number): Home | null {
-    const { doors: D, doorSize: S } = this.D, w = this.g.world; if (!D) return null; const k = i * 4, q: Home = { i, x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], w: S?.[i * 2] ?? 1.05, h: S?.[i * 2 + 1] ?? 1.95, bad: 0, busy: 0, road: -1 }, [fx, fz] = this.at(q, 1.2); if (Math.abs(w.floorAt(fx, fz, q.y + 0.3) - q.y) > 0.55 || this.amb.nav.inBuilding(fx, fz, 0.3) || this.amb.kept(fx, fz)) return null;
+    const { doors: D, doorSize: S } = this.D, w = this.g.world; if (!D || w.leaves?.at(D[i * 4], D[i * 4 + 2])) return null; /* the hero can walk in there and would see them vanish */ const k = i * 4, q: Home = { i, x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], w: S?.[i * 2] ?? 1.05, h: S?.[i * 2 + 1] ?? 1.95, bad: 0, busy: 0, road: -1 }, [fx, fz] = this.at(q, 1.2); if (Math.abs(w.floorAt(fx, fz, q.y + 0.3) - q.y) > 0.55 || this.amb.nav.inBuilding(fx, fz, 0.3) || this.amb.kept(fx, fz)) return null;
     const r = w.nearestRoad(fx, fz, 24); if (!r) return null; q.road = r.index; const p = r.road.p, tx = p[r.k], tz = p[r.k + 2], l = Math.hypot(tx - fx, tz - fz); for (let t = 0.6; t < l - r.road.w / 2; t += 0.6) if (this.amb.nav.inBuilding(fx + ((tx - fx) * t) / l, fz + ((tz - fz) * t) / l, 0.3)) return null; return q;
   }
   private way(q: Home, s: Soul) { const w = this.ways.find((v) => v.home === q) ?? this.ways.find((v) => !v.home); if (!w) return null; w.home = q; w.s = s; w.to = 1; w.t = 0; w.o.visible = true; w.o.rotation.y = q.yaw; this.g.audio.play('door_creak', { pos: w.o.position.set(q.x, q.y + 1, q.z), vol: 0.5 }); return w; }
@@ -44,6 +44,7 @@ export class Doors {
   tick(h: number, P: THREE.Vector3) {
     const D = this.D.doors; if (!D) return; if (Math.hypot(P.x - this.lx, P.z - this.lz) > 25) { this.lx = P.x; this.lz = P.z; this.todo = []; this.list = []; for (let k = 0; k < D.length; k += 4) if (Math.abs(D[k] - P.x) < REACH && Math.abs(D[k + 2] - P.z) < REACH && Math.hypot(D[k] - P.x, D[k + 2] - P.z) < REACH) { const q = this.known.get(k / 4); if (q === undefined) this.todo.push(k / 4); else if (q) this.list.push(q); } }
     for (let n = 0; n < 5 && this.todo.length; n++) { const i = this.todo.pop()!, q = this.test(i); this.known.set(i, q); if (q) this.list.push(q); }
+    /* pupils on their way home */ if (h > 11.6 && h < 14) for (const s of this.amb.souls) if (s.goal && s.bag && !s.dest && !s.steps && s.p.camD < 85 && R() < 0.05 && this.send(s, 6, 60)) break;
     if (!this.list.length) return; const late = h < 4.5 || h > 20.4 ? 0.05 : h > 18.6 ? 0.03 : h > 17 ? 0.012 : h > 11.4 && h < 12.6 ? 0.008 : 0.002; let n = 0; for (const s of this.amb.souls) if (s.dest) n++;
     for (const s of this.amb.souls) { if (n > 7) break; if (s.job !== 'walk' || s.dest || s.steps || s.goal || s.b >= 0 || s.p.fleeing || s.p.down || s.p.camD > 85) continue; const child = s.p.model === 'boy' || s.p.girl; if (R() < late * (child && h > 18.3 ? 3 : 1) && this.send(s, 8, 60)) n++; }
   }

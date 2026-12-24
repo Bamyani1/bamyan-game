@@ -8,14 +8,15 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { FAR, GUIDE, here, wayTo, type Place } from './places'; import { atLakes } from '../world/amir/data'; import { valleyPlaces } from './valleymap';
-import { textSize } from './loom'; import { Input } from '../core/input'; import { rumble } from '../core/rumble';
+import { textSize } from './loom'; import { keep } from './album';
+import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { key as keyName, keyed } from './keys';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
 declare module '../core/types' { interface Settings { /** text size, 1 is normal */ text?: number; /** the small map */ map?: 'turn' | 'north' | 'off'; /** place names over the small map */ names?: boolean; /** less movement in the menus */ still?: boolean } interface MarkerOpts { /** follows a car: well above the roof, distance on top, so that the car stays in view */ high?: boolean } }
 let still = false;
 export const calm = () => still || matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); const r = document.documentElement; r.classList.toggle('calm', still); r.classList.toggle('subbox', !!S.subsBox); r.style.setProperty('--subs', String(S.subs ?? 1)); Input.pad = (S.pad ?? 1) / (S.sens || 1); };
+export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); const r = document.documentElement; r.classList.toggle('calm', still); r.classList.toggle('subbox', !!S.subsBox); r.style.setProperty('--subs', String(S.subs ?? 1)); Input.pad = (S.pad ?? 1) / (S.sens || 1); useKeys(S.keys); };
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const dpr = () => Math.min(2, devicePixelRatio || 1);
 export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);
@@ -30,7 +31,7 @@ export class Hud implements UiApi {
   private hudEl = el('div', 'b-hud', this.root); private stage = el('div', '', this.root); private top = el('div', '', this.root);
   private mk = el('div', '', this.hudEl); private corner = el('div', 'b-corner', this.hudEl); private placeEl = el('div', 'b-place', this.corner); private mini = el('canvas', 'b-mini', this.corner); private bars = el('canvas', 'b-bars', this.corner); private heat = el('div', 'b-heat', this.corner);
   private obj = el('div', 'b-obj', this.hudEl); private objC = el('canvas', '', this.obj); private objT = el('b', '', this.obj); private objD = el('span', '', this.obj); private met = el('div', 'b-meter', this.obj); private metL = el('span', '', this.met); private metB = el('i', '', el('div', '', this.met));
-  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
+  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private spdF: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
   private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
   private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage);
   private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top); private veil = el('div', 'b-veil', this.top); /** above the black, so that a mission can begin and end on it */ private ban = el('div', 'b-banner', this.top); private cash = el('div', 'b-cash', this.corner); private cashN = el('b', '', this.cash); private cashD = el('span', '', this.cash);
@@ -38,7 +39,7 @@ export class Hud implements UiApi {
 
   constructor(private g: Game) {
     const st = document.createElement('style'); st.textContent = (woven() + CSS + ACT_CSS).replaceAll(':focus-visible', ':is(:focus-visible,.pad :focus)'); /* after a mouse click the browser hides the focus ring, and a controller needs it */ this.act = new ActPanel(this.hudEl); document.head.appendChild(st); this.beams = new Beams(g);
-    const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
+    const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); this.spdF = el('i', '', el('div', 'fuel', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
     for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'); el('b', '', this.ph);
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat, this.veil, this.cash]) e.hidden = true;
     this.menus = new Menus(g, this);
@@ -99,9 +100,9 @@ export class Hud implements UiApi {
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
   setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
   private det = ''; private padWas = false;
-  snap(caption: string) {
+  snap(caption: string, place?: string) {
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
-    requestAnimationFrame(() => { const s = this.g.engine.canvas, p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
+    requestAnimationFrame(() => { const s = this.g.engine.canvas; keep(s, caption, place); const p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); el('small', '', p, 'Kept in the journal, under Pictures'); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
   }
 
   late(dt: number) {
@@ -110,7 +111,7 @@ export class Hud implements UiApi {
     this.speech(dt); this.title(dt);
     this.stage.hidden = this.menus.open; if (!g.started) this.had = null; if (!g.started || !ok) return;
     if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
-    const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; keyed(this.ph.lastElementChild!.previousElementSibling as HTMLElement, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.', g.input.usingPad); } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : '';
+    const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; keyed(this.ph.lastElementChild!.previousElementSibling as HTMLElement, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.', g.input.usingPad); } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : ''; this.hudEl.classList.toggle('shoot', ph && !g.missions.active);
   }
   /** The mission sets this when the view would make a good photograph. */
   /** Focal length, hour and blur under the frame of the free camera. */
@@ -124,7 +125,7 @@ export class Hud implements UiApi {
     if (l.t > l.secs || hit) { this.q.shift(); if (!this.q.length) { this.sub.hidden = true; g.audio.duck(false); } l.done(); }
   }
   private info(ph: boolean) {
-    const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; }
+    const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; const f = (v as unknown as { fuel?: number }).fuel ?? 1; this.spdF.parentElement!.hidden = !!v.mute; this.spdF.style.transform = `scaleX(${f})`; this.spdF.style.background = f < 0.12 ? C.madder : ''; }
     const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = keyName(t.k, g.input.usingPad); if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
     if (this.timeLeft !== null) { const s = Math.max(0, Math.ceil(this.timeLeft)); const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (this.tim.textContent !== q) { this.tim.textContent = q; this.tim.classList.toggle('low', s <= 15); } }
     const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
@@ -175,10 +176,15 @@ export class Hud implements UiApi {
     put(p.x, p.z - 1e5, () => { x.fillStyle = C.night; x.beginPath(); x.arc(0, 0, 8.5 * D, 0, 7); x.fill(); x.fillStyle = C.plaster; x.font = `600 ${11 * D}px Kufi`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', 0, D); }, true);
   }
   /** The name of the quarter, road or place, with or without the small map. */
+  /** Something to do that the player has not met yet, said once in the line under the place, one at a time. */
+  private newsT = 0; private newsN = ''; private news(L: ReturnType<typeof lifeOf>) {
+    const p = this.g.player; if (!L?.on || L.cur || p.vehicle || L.blocked()) return (this.newsN = ''); if (this.g.time < this.newsT) return this.newsN; this.newsN = '';
+    if (this.g.time < this.newsT + 40 && this.newsT) return ''; const shown = (L.save.shown ??= []), a = L.list.filter((q) => q.open && !q.n && !shown.includes(q.id) && Math.hypot(q.x - p.position.x, q.z - p.position.z) < 45)[0]; if (!a) return ''; shown.push(a.id); L.store(); this.newsT = this.g.time + 9; return (this.newsN = `Close by: ${a.title}`);
+  }
   private where(dt: number) {
-    const g = this.g, p = g.player.position; this.placeT -= dt; this.placeAge += dt; if (this.placeT <= 0) { this.placeT = 0.8; const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? ''); const L = lifeOf(g), nw = L?.on && q.place && L.guide?.fresh === q.place.id ? 'New page in the guide book' : ''; const n = q.name + q.sub + nw; if (n !== this.placeN) { this.placeN = n; this.placeAge = 0; this.placeEl.textContent = ''; el('b', '', this.placeEl, q.name); el('span', 'fa', this.placeEl, q.fa); if (nw || q.sub) el('small', nw ? 'nw' : '', this.placeEl, nw || q.sub); } this.placeEl.classList.toggle('on', !!q.name); } this.placeEl.classList.toggle('old', this.placeAge > 7);
+    const g = this.g, p = g.player.position; this.placeT -= dt; this.placeAge += dt; if (this.placeT <= 0) { this.placeT = 0.8; const q = here(p.x, p.z, (a, b) => g.world.nearestRoad(a, b, 9)?.road.name ?? ''); const L = lifeOf(g), by = L?.on ? L.list.find((a) => a.icon !== 'camera' && Math.hypot(a.x - p.x, a.z - p.z) < 6) : null; /* at a counter its own name, not that of the shop next door */ if (by) { q.name = by.title; q.fa = by.dari; } const nw = L?.on && q.place && L.guide?.fresh === q.place.id ? 'New page in the guide book' : this.news(L); const n = q.name + q.sub + nw; if (n !== this.placeN) { this.placeN = n; this.placeAge = 0; this.placeEl.textContent = ''; el('b', '', this.placeEl, q.name); el('span', 'fa', this.placeEl, q.fa); if (nw || q.sub) el('small', nw ? 'nw' : '', this.placeEl, nw || q.sub); } this.placeEl.classList.toggle('on', !!q.name); } this.placeEl.classList.toggle('old', this.placeAge > 7);
   }
   private zoom = 0; private frame = canvas(4, 4);
 }
-export function create(g: Game): System { const h = new Hud(g); g.ui = h; return { name: 'ui', init: () => h.init(), late: (dt) => h.late(dt) }; }
+export function create(g: Game): System { const h = new Hud(g); g.ui = h; return { name: 'ui', init: () => h.init(), warm: () => [h.beams.sample()], late: (dt) => h.late(dt) }; }
 export { M, rug };
