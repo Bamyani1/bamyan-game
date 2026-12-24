@@ -1,5 +1,5 @@
 import * as THREE from 'three'; import { Spare } from './spare';
-import { describe } from './kinds';
+import { describe } from './kinds'; import { plain } from './plain';
 type Program = { id: number; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry; customDepthMaterial?: THREE.Material; instanceColor?: unknown; morphTexture?: unknown; isInstancedMesh?: boolean; isBatchedMesh?: boolean; isSkinnedMesh?: boolean; _colorsTexture?: unknown; intersectsFrustum(f: THREE.Frustum | THREE.FrustumArray): boolean; /** the material it may be drawn with */ gateOk?: unknown; gateAsked?: boolean };
 interface Item { o: Drawn; need: Program[] | null; tex: THREE.Texture[]; t: number; /** pictures still being unpacked */ open: number }
@@ -27,10 +27,10 @@ export class Gate {
   /** Asked while drawing, about a thing whose material was not let through yet. */
   private ask(o: Drawn) {
     if (!this.isOn || !o.material) return true; if (o.gateAsked) return false; if (!this.lives(o)) return true; /* not part of the game's picture: the little sky that lights the shadows, drawn anew when the hour changes, must never be missing */
-    if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); o.gateOk = o.material; this.swapped.push(o); return true; }
+    if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); plain(o); o.gateOk = o.material; this.swapped.push(o); return true; }
     this.enter(o); return false;
   }
-  private enter(o: Drawn) { if (o.gateAsked || !o.material || o.gateOk === o.material) return; for (const m of list(o.material)) this.adopt(m); o.gateAsked = true; this.q.push({ o, need: null, tex: [], t: performance.now(), open: 0 });
+  private enter(o: Drawn) { if (o.gateAsked || !o.material || o.gateOk === o.material) return; for (const m of list(o.material)) this.adopt(m); plain(o); o.gateAsked = true; this.q.push({ o, need: null, tex: [], t: performance.now(), open: 0 });
     if (!o.frustumCulled && !Object.hasOwn(o, 'intersectsFrustum')) { o.frustumCulled = true; o.intersectsFrustum = () => (this.only ? this.only.has(o) : o.gateOk === o.material || this.ask(o)); } /* drawn wherever it is, but it waits like the rest */ }
   private lives(o: THREE.Object3D | null) { while (o && o !== this.scene) o = o.parent; return !!o; }
   /** What else decides which shader a material gets, as one number. */
