@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
+import type { Sway } from './cabin';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
 /** Each vehicle is drawn with a few merged meshes. Paint, dust, damage and lamps are per-instance attributes, so all vehicles of a kind share materials. */
@@ -10,7 +11,7 @@ interface Part { geo: THREE.BufferGeometry[]; /** grid size of each simplified v
 interface Far { body: THREE.BufferGeometry[]; wheels: { group: number; geo: THREE.BufferGeometry }[] }
 export interface Model {
   spec: Spec; box: THREE.Box3; hw: number; hl: number; body: Part[]; wheels: WheelInfo[]; wheelParts: { group: number; part: Part }[];
-  fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null; wheel: { part: Part; pos: THREE.Vector3; axis: THREE.Vector3 } | null; heads: THREE.Vector3[]; tails: THREE.Vector3[]; tris: number; far: Far;
+  fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null; wheel: Wheel | null; heads: THREE.Vector3[]; tails: THREE.Vector3[]; tris: number; far: Far;
 }
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL; varying vec3 vK;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + TURN_NORMAL).replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN_PLACE + '\nvC=aC; vM=aM; vM.z=dk; vA=iA; vB=iB; vL=position; float lb=floor(iB.y+.5); vB.y=mod(lb,2.); vK=vec3(mod(floor(lb/2.),2.),mod(floor(lb/4.),2.),mod(floor(lb/8.),2.));');
@@ -62,6 +63,10 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
 };
 const HB = HOOK(false), HG = HOOK(true);
 const bodyHook = function (s: THREE.WebGLProgramParametersWithUniforms) { /* body */ HB(s); }, glassHook = function (s: THREE.WebGLProgramParametersWithUniforms) { /* glass */ HG(s); };
+/** Turn of the steering wheel for each radian of the front wheels. */
+export const TURNS = 5;
+/** The steering wheel: `axis` points at the driver, `up` to the top of the rim, `r` is the radius of the rim. */
+export interface Wheel { part: Part; pos: THREE.Vector3; axis: THREE.Vector3; up: THREE.Vector3; r: number }
 export class Models {
   riders!: Riders;
   map = new Map<string, Model>(); /** files that really loaded */ ok = new Set<string>(); private mats = new Map<string, THREE.MeshStandardMaterial>(); driver!: THREE.BufferGeometry; plain!: THREE.MeshStandardMaterial; /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
@@ -130,6 +135,7 @@ export class Models {
     const groups = [...new Set(wheelParts.map((e) => e.group))]; return { body: this.bake(src, [1, 2, 1]), wheels: groups.map((group) => ({ group, geo: this.bake(wheelParts.filter((e) => e.group === group).map((e) => ({ part: e.part, from: 0 })), [1])[0] })) };
   }
   private build(src: THREE.Object3D, spec: Spec): Model {
+    if (/^(truck|jingle|tanker)$/.test(spec.file) && !src.getObjectByName('steering_wheel')) { src.add(cab(spec)); }
     src.updateMatrixWorld(true); const inv = src.matrixWorld.clone().invert(); const rel = (o: THREE.Object3D) => inv.clone().multiply(o.matrixWorld); const meshes = (o: THREE.Object3D, base: THREE.Matrix4, skip?: (o: THREE.Object3D) => boolean) => { const r: { m: THREE.Mesh; mat: THREE.Matrix4 }[] = []; const walk = (x: THREE.Object3D) => { if (skip?.(x)) return; if ((x as THREE.Mesh).isMesh) r.push({ m: x as THREE.Mesh, mat: base.clone().multiply(rel(x)) }); x.children.forEach(walk); }; walk(o); return r; };
     this.single = /^(truck|jingle|tanker)/.test(spec.file); this.low = spec.file === 'corolla'; const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel)/.test(o.name); const I = new THREE.Matrix4(); const L = [0.055, 0.13];
     const body = this.merge(meshes(src, I, special), L); const wn: THREE.Object3D[] = []; src.traverse((o) => { if (/^wheel_/.test(o.name) && !/^wheel_/.test(o.parent?.name ?? '')) wn.push(o); });
@@ -138,13 +144,24 @@ export class Models {
       const r = (bb.max.y - bb.min.y) / 2, w = bb.max.x - bb.min.x; const front = /_f/.test(o.name), left = pos.x >= -0.05; let gi = known.findIndex((k) => Math.abs(k.w - w) < 0.03 * k.w && Math.abs(k.r - r) < 0.02 && Math.abs(k.tri - tri) < 0.1 * tri); if (gi < 0) { gi = known.push({ w, r, tri }) - 1; const flip = new THREE.Matrix4().makeRotationY(left ? 0 : Math.PI); for (const part of this.merge(list.map((e) => ({ m: e.m, mat: flip.clone().multiply(e.mat) })), [0.03, 0.09])) wheelParts.push({ group: gi, part }); }
       wheels.push({ pos: pos.clone(), r: Math.min(r, pos.y + 0.03), steer: front, left, front, group: gi }); }
     let fork: Model['fork'] = null; const fo = src.getObjectByName('fork'); if (fo) { rel(fo).decompose(pos, q, sc); fork = { pos: pos.clone(), axis: new THREE.Vector3(0, 1, 0).applyQuaternion(q), parts: this.merge(meshes(fo, I, (o) => /^wheel_/.test(o.name)), L) }; }
-    let wheel: Model['wheel'] = null; const so = src.getObjectByName('steering_wheel'); if (so) { rel(so).decompose(pos, q, sc); const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []); if (ps[0]) { const b = ps[0].geo[0].boundingBox!, e = b.getSize(new THREE.Vector3()); const m = Math.max(e.x, e.y, e.z); wheel = { part: ps[0], pos: pos.clone(), axis: new THREE.Vector3(0, Math.sqrt(Math.max(0, 1 - (e.y / m) ** 2)), -Math.sqrt(Math.max(0, 1 - (e.z / m) ** 2))).normalize() }; } }
+    let wheel: Model['wheel'] = null; const so = src.getObjectByName('steering_wheel'); if (so) { rel(so).decompose(pos, q, sc); const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []); if (ps[0]) { wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]) }; } }
     const box = new THREE.Box3(); for (const p of body) box.union(p.geo[0].boundingBox!); const lamps = (k: number) => { const s = [new THREE.Vector3(), new THREE.Vector3()], n = [0, 0]; for (const p of [...body, ...(fork?.parts ?? [])]) { const a = p.geo[0].attributes; for (let i = 0; i < a.position.count; i++) if (Math.abs(a.aM.getZ(i) - k) < 0.1) { const z = a.position.getZ(i); if ((k === 2) !== z > 0) continue; const j = a.position.getX(i) > 0 ? 0 : 1; s[j].x += a.position.getX(i); s[j].y += a.position.getY(i); s[j].z += z; n[j]++; } } const r = s.filter((_, i) => n[i]).map((v, i) => v.divideScalar(n.filter((x) => x)[i])); if (r.length === 2 && Math.abs(r[0].x - r[1].x) < 0.25) return [r[0].add(r[1]).multiplyScalar(0.5)]; return r; };
     let heads = lamps(2), tails = lamps(3); const hx = (box.max.x - box.min.x) / 2; if (!heads.length) heads = spec.bike ? [new THREE.Vector3(0, 0.85, box.max.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.65, box.max.z)); if (!tails.length) tails = spec.bike ? [new THREE.Vector3(0, 0.7, box.min.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.7, box.min.z)); heads.forEach((h) => (h.z += 0.08)); tails.forEach((h) => (h.z -= 0.08));
     let tris = 0; for (const p of body) tris += p.geo[0].index!.count / 3;
     const far = this.far(body, fork?.parts ?? [], wheels, wheelParts), hw = Math.min(hx, spec.size[0] / 2 + 0.05), door = DOORS[spec.file]; if (door) for (const p of body) { const { geo, mark } = cutDoors(p.geo[0], door, hw); if (!mark) continue; hinge(geo, mark, door, hw); p.own = p.geo[0].attributes.position.count; p.geo[0] = geo; for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]); }
     return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, heads, tails, tris };
   }
+}
+/** Which way a steering wheel faces, from the points of its rim: the column behind it does not count. */
+function tilt(g: THREE.BufferGeometry) {
+  const P = g.attributes.position, R = g.boundingBox!.max.x; let yy = 0, yz = 0, zz = 0; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), d = Math.hypot(x, y, z) / R; if (d < 0.86 || d > 1.1) continue; yy += y * y; yz += y * z; zz += z * z; }
+  let a = 0.5 * Math.atan2(2 * yz, yy - zz); if (Math.cos(a) < 0) a += Math.PI; const up = new THREE.Vector3(0, Math.cos(a), Math.sin(a)); return { up, axis: new THREE.Vector3(0, up.z, -up.y), r: R * 0.95 };
+}
+/** The big trucks came without anything in front of the driver: a wheel on its column, a dashboard and a shelf under the windscreen. */
+function cab(s: Spec) {
+  const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: 0x191715, roughness: 0.8, metalness: 0 }), lid = new THREE.MeshStandardMaterial({ color: 0x3a332b, roughness: 0.9, metalness: 0 }); dark.name = lid.name = 'interior'; const [x, y, z] = s.seat, half = s.size[0] * 0.4; const add = (o: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material) => o.add(new THREE.Mesh(geo, m));
+  add(g, new THREE.BoxGeometry(half * 2, 0.36, 0.2).translate(0, y + 0.2, z + 0.6), dark); add(g, new THREE.BoxGeometry(half * 2, 0.03, 0.3).translate(0, y + 0.39, z + 0.63), lid); add(g, new THREE.BoxGeometry(0.42, 0.14, 0.03).translate(-x, y + 0.24, z + 0.49), lid);
+  const w = new THREE.Group(); w.name = 'steering_wheel'; w.position.set(x, y + 0.4, z + 0.36); const t = new THREE.Matrix4().makeRotationX(0.95); /* flat, as in a lorry */ add(w, new THREE.TorusGeometry(0.23, 0.014, 8, 28).applyMatrix4(t), dark); for (const a of [0.5, Math.PI - 0.5, -Math.PI / 2]) add(w, new THREE.BoxGeometry(0.22, 0.022, 0.012).translate(0.11, 0, 0).rotateZ(a).applyMatrix4(t), dark); add(w, new THREE.CylinderGeometry(0.045, 0.05, 0.05, 12).rotateX(Math.PI / 2).applyMatrix4(t), dark); g.add(w); return g;
 }
 /** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
 const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
@@ -189,6 +206,7 @@ export class Visual {
     this.cargo.name = 'cargo'; this.cargo.position.set(...model.spec.cargo); this.seat.name = 'seat'; this.seat.position.set(...model.spec.seat); this.root.add(this.cargo, this.seat); this.spinA = model.wheels.map(() => 0); this.drop = model.wheels.map(() => 0);
   }
   rider(g: THREE.BufferGeometry) { this.driver.geometry = g; }
+  lean(s: Sway) { const D = this.driver; D.matrixAutoUpdate = false; s.lean(D.matrix, this.model.spec.seat); D.matrixWorldNeedsUpdate = true; }
   taxi = false; private extra: THREE.Mesh | null = null; top = new THREE.Vector3();
   /** Roof sign for taxis, light bar for the police. */
   dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
@@ -207,7 +225,7 @@ export class Visual {
   wheels(steer: number) {
     const m = this.model; const f = m.fork; if (f && this.fork) { _q2.setFromAxisAngle(f.axis, steer); this.fork.quaternion.copy(_q2); this.fork.position.copy(f.pos).sub(_v.copy(f.pos).applyQuaternion(_q2)); }
     for (const w of this.wm) { w.idx.forEach((i, j) => { const h = m.wheels[i]; _v.copy(h.pos); _q.identity(); if (h.steer) { if (f) { _v.sub(f.pos).applyQuaternion(_q2).add(f.pos); _q.copy(_q2); } else _q.setFromAxisAngle(_y, steer); } _v.y -= this.drop[i]; _q.multiply(_qa.setFromAxisAngle(_x, this.spinA[i])); if (!h.left) _q.multiply(_flip); w.mesh.setMatrixAt(j, _m.compose(_v, _q, _one)); }); w.mesh.instanceMatrix.needsUpdate = true; }
-    if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * 5);
+    if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * TURNS);
   }
   /** Pushes body vertices near p (root space) along dir. */
   bash(p: THREE.Vector3, dir: THREE.Vector3, depth: number, rad: number) {

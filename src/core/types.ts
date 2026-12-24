@@ -7,6 +7,7 @@ import type { Input } from './input';
 import type { Assets } from './assets';
 import type { World } from '../world/world';
 import type { Sky } from '../world/sky';
+import type { Terrain } from '../world/terrain';
 
 export type V3 = THREE.Vector3;
 export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water' | 'wood';
@@ -213,6 +214,8 @@ export interface Events {
   wanted: { level: number }; photo: { pos: V3; dir: V3 }; crime: { kind: string; heat: number }; /** caught by the police */ busted: Record<string, never>;
   /** The player held Enter to skip a whole cutscene. */
   'scene:skip': Record<string, never>;
+  /** A tile of the valleys outside the town (world/valley) was loaded or dropped. */
+  'valley:enter': { i: number; k: number }; 'valley:leave': { i: number; k: number };
 }
 export type EventKey = keyof Events;
 
@@ -227,7 +230,7 @@ export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
-  /** Long sums about the whole map, only while the game loads. */ beside: Beside;
+  /** Long sums about the whole map, only while the game loads. */ beside: Beside; terrain: Terrain;
   interact: InteractApi;
   player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
+import { headless } from '../vehicles/cabin';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
@@ -58,6 +59,7 @@ export class Hero implements PlayerApi {
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** On an animal's back, or with something in the hands that wants care: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number; /** rad/s */ turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null = null;
+  /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it. */ aboard: { p: THREE.Vector3; yaw: number } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
   play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { this.rig.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; const mine = (this.token = {}); return this.rig.play(clip, { ...o, fade: 0.25 }).then(() => { if (this.token === mine && !(o.loop ?? this.rig!.lib.get(clip).loop)) this.busy = false; }); }
@@ -117,8 +119,8 @@ export class Hero implements PlayerApi {
 
   // ---- fixed step motion ----
   fixed(dt: number) {
-    this.pp.copy(this.p); if (this.riding) return; if (this.hang) { this.vy = -1; this.s = this.real = this.air = 0; this.ground = true; this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + HH + R, z: this.p.z }); return; } this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
-    if (this.tick % 6 === 0) { this.wade = w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
+    this.pp.copy(this.p); if (this.riding) return; if (this.aboard) { this.ground = true; this.vy = 0; this.s = this.real = this.air = this.fallV = 0; this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }); return; } if (this.hang) { this.vy = -1; this.s = this.real = this.air = 0; this.ground = true; this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + HH + R, z: this.p.z }); return; } this.tick++; if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
+    if (this.tick % 6 === 0) { this.wade = !(w.frozen && w.atLakes) && w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
     const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
     const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
     if (this.dodge > 0) { this.dodge -= dt; const v = 6.6 * Math.max(0, this.dodge / 0.34); this.mx = this.dx * v; this.mz = this.dz * v; this.s = v * 0.5; }
@@ -197,7 +199,7 @@ export class Hero implements PlayerApi {
     if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 }); if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
     // fighting
     this.fight(dt, free && !photo); this.stepAttack(dt);
-    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise;
+    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise; if (this.aboard) { this.p.copy(this.aboard.p); this.pp.copy(this.p); this.position.copy(this.p); this.yaw = this.aboard.yaw; }
   }
   private headroom() { return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2); }
   private setHeight(low: boolean) { const h = low ? 0.3 : HH; if (h === this.hh) return; this.hh = h; this.col.setHalfHeight(h); this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false); }
@@ -218,10 +220,10 @@ export class Hero implements PlayerApi {
   /** Puts the hips on the seat and the hands on the wheel. */
   private sit(v: Vehicle, dt: number) {
     const r = this.rig, o = this.seat ?? v.root; o.getWorldPosition(this.root.position); v.root.getWorldQuaternion(this.root.quaternion); if (!r) return; const hip = r.local('Pelvis', _v); const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5); /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low, B = v as unknown as Bike; if (v.kind === 'motorbike') { /* a foot on the ground: the hips slide off to that side */ const f = B.foot ?? 0; this.root.position.add(_d.set(0.05 * f, -0.035 * f, 0).applyQuaternion(this.root.quaternion)); } this.root.position.sub(_w.set(hip.x, y - 0.1 + (this.seat ? 0 : -0.55), hip.z).applyQuaternion(this.root.quaternion)); this.root.updateMatrixWorld();
-    const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel, bike = v.kind === 'motorbike' || v.kind === 'zarang'; if (w && !bike) { const st = (v as unknown as { steer?: number }).steer ?? 0; const turn = Math.max(-0.9, Math.min(0.9, st * 2.2)); for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1; _d.set(sg * 0.17, 0.02, -0.03).applyAxisAngle(w.axis, turn).add(w.pos); v.root.localToWorld(_d); this.root.worldToLocal(r.handT[i].copy(_d)); r.handW[i] = 0.9; } } else { r.handW[0] = r.handW[1] = 0; if (bike) this.astride(v, B, r, dt); }
+    const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel, bike = v.kind === 'motorbike' || v.kind === 'zarang'; if (w && !bike) (v as unknown as { hold(r: Rig, root: THREE.Object3D, dt: number): void }).hold(r, this.root, dt); /* hands on the wheel: vehicles/cabin.ts */ else { r.handW[0] = r.handW[1] = 0; if (bike) this.astride(v, B, r, dt); }
   }
   /** Hands round the grips, feet on the pedals or pegs. */
-  private reach = 0;
+  private reach = 0; private lap = false;
   private astride(v: Vehicle, B: Bike, r: Rig, dt: number) {
     const push = B.look === 'bicycle'; const far = Math.max(r.palms[0].miss, r.palms[1].miss); this.reach = Math.max(0, Math.min(0.35, this.reach + (far > 0.02 ? Math.min(2.5, far * 25) : -0.3) * dt)); /* full lock: he leans after the grip */ r.elbows = push ? 0.75 : 0.9; r.twist = (B.steer ?? 0) * (push ? 0.7 : 0.4); r.bend = (push ? 0.3 : 0.12) + this.reach; for (let i = 0; i < 2; i++) {
       const o = r.palms[i], x = i ? -1 : 1; if (B.handAt?.(i, _d)) { v.root.localToWorld(_d); this.root.worldToLocal(o.p.copy(_d)); if (push) { o.f.set(x * 0.3, -0.5, 0.8); o.n.set(-x * 0.55, -0.8, -0.3); } else { o.f.set(x * 0.12, -0.3, 0.94); o.n.set(0, -0.95, -0.3); } B.barTurn?.(o.f); B.barTurn?.(o.n); o.f.normalize(); o.w = o.dir = o.grip = 1; } else o.w = 0;
@@ -237,7 +239,7 @@ export class Hero implements PlayerApi {
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.load) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw; sb.speed = v ? v.speed : this.real; sb.crouch = this.low; sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt)); sb.vehicle = !!v; sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang'; { const b = (v as unknown as { model?: { box: THREE.Box3 } } | null)?.model?.box; sb.top = b ? b.max.y : 0; sb.len = b ? b.max.z - b.min.z : 0; } sb.pos = v ? v.position : this.position; sb.far = 0; if (this.hang) { /* his middle is out from the wall */ sb.pos = _back.set(-Math.sin(this.yaw) * 0.7, -0.6, -Math.cos(this.yaw) * 0.7).add(this.position); sb.far = 1.9; } if (r) { r.bone('Head', sb.head); } sb.eyeYaw = this.camera.yaw;
-    if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const hide = this.camera.first || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
+    if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const lap = !!v && !sb.bike && this.camera.view === 2 && this.camera.mode === 'follow'; if (r && lap !== this.lap) headless(r, (this.lap = lap)); /* at the wheel he sees his own arms */ const hide = (this.camera.first && !lap) || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
   }
   /** On a rope or a wall: something else moves him. `lean` is how far he lies back from his feet. */ hang: { p: THREE.Vector3; yaw: number; lean: number } | null = null;
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
