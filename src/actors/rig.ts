@@ -10,7 +10,7 @@ import { standinDef, standinClips } from './standin';
 /** Kinds of surface on one person, stored per vertex. */
 export const CLOTH = 0, SKIN = 1, SHOE = 2, TROUSER = 3, EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
-export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; /** printed cloth: 1 small flowers, 2 stripes, 3 large flowers, 4 checks */ pattern?: number; /** colour of a knitted sweater over the shirt */ knit?: number; /** the shirt ends at the hip */ short?: boolean; /** sits in a long dress: the trousers lie behind the cloth */ sat?: boolean; /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean }
+export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; /** printed cloth: 1 small flowers, 2 stripes, 3 large flowers, 4 checks */ pattern?: number; /** colour of a knitted sweater over the shirt */ knit?: number; /** the shirt ends at the hip */ short?: boolean; /** in a long dress, 1 cross-legged or 2 on the heels: the trousers lie behind the cloth */ sat?: 1 | 2; /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean }
 interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number; /** has aBack: the inner of two layers of cloth is drawn a little further away */ back?: boolean }
 
 let detail: THREE.DataTexture | null = null;
@@ -78,7 +78,7 @@ export const COLD = { value: 0 };
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
-  const u = { pCold: COLD, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ? 1 : 0 }, pPrint: { value: dye.pattern ?? 0 }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
+  const u = { pCold: COLD, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
   if (/_(hat|cap)/.test(m.name)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); if (p.back) D.P_BACK = ''; if (m.name === 'winter_jacket') D.P_COAT = ''; if (/_shawl$/.test(m.name)) D.P_SHAWL = ''; if (p.kind === 'head' && /^(woman|w_|girl)/.test(m.name)) D.P_SCARF = ''; if (p.kind === 'body' && /^(woman_[ab]|w_|c_dress|girl)/.test(m.name)) D.P_DRESS = '0.11 * smoothstep( 0.20, 0.34, aBd.y )';
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
@@ -93,9 +93,12 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif
       #if defined( P_DRESS ) && defined( USE_SKINNING )
         if ( pSat > 0.5 && aBd.w < 0.5 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
-          float hang = 1.0 - smoothstep( 0.20, mix( 0.62, 0.40, smoothstep( 0.34, 0.50, transformed.y ) ), aBd.y ); /* what lies on a raised knee stays there */ vec2 away = transformed.xz - vec2( 0.0, 0.10 ); float far = max( 0.02, length( away ) ), turn = atan( away.x, away.y ), fold = sin( turn * 11.0 + aBd.y * 5.0 ) + 0.5 * sin( turn * 19.0 + 1.3 ); away /= far;
-          transformed.xz += away * hang * ( 0.055 + 0.014 * fold ); transformed.y = mix( transformed.y, min( transformed.y, 0.025 + 0.012 * fold ), hang );
-          vec2 side = vec2( away.y, - away.x ) * ( cos( turn * 11.0 + aBd.y * 5.0 ) * 0.45 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( away.x - side.x, 0.55, away.y - side.y ) ), hang * 0.85 ) );
+          bool heels = pSat > 1.5; float turn = atan( aBd.x, aBd.z + 0.02 ), edge = mix( 1.34, 1.57, clamp( ( aBd.y - 0.27 ) / 0.33, 0.0, 1.0 ) ); if ( abs( turn ) < edge + 0.05 ) turn *= 1.74 / edge; /* the slits at the sides close */
+          float hang = 1.0 - smoothstep( 0.20, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.62, aBd.y ), fold = sin( turn * 11.0 ) + 0.5 * sin( turn * 19.0 + 1.3 );
+          vec2 dir = vec2( sin( turn ), cos( turn ) ), ring = heels ? vec2( 0.0, 0.08 ) + dir * vec2( 0.37, 0.41 ) : vec2( 0.0, 0.14 ) + dir * vec2( 0.52, 0.37 ); /* the hem lies around the feet in the order in which it hangs on somebody who stands */
+          float up = max( 0.0, aBd.y - 0.20 ); vec3 lay = vec3( ring + dir * ( 0.022 * fold - up * ( heels ? 0.03 : 0.10 ) ), 0.0 ).xzy; lay.y = min( max( transformed.y, 0.02 ), 0.02 + 0.010 * fold + up * 0.9 );
+          transformed = mix( transformed, lay, hang );
+          vec2 side = vec2( dir.y, - dir.x ) * ( cos( turn * 11.0 ) * 0.45 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( dir.x - side.x, 0.45, dir.y - side.y ) ), hang * 0.85 ) );
         }
       #endif
       #if defined( P_SWAY ) && defined( USE_SKINNING )
@@ -228,8 +231,8 @@ const parts = new Map<string, Part>();
 export function under(m: THREE.Material) { const p = parts.get(m.name); return p ? dress(m as THREE.MeshStandardMaterial, p) : m; }
 const made = new Map<string, THREE.Material>();
 /** The same clothes for sitting in a long dress, and back. */
-export function seated(m: THREE.Material, on: boolean, coat: number | null = null) {
-  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const wool = coat === null ? {} : { knit: coat, pattern: 0, lap: true }; /* the coat lies over the lap */ const v = dyed(m, ':sat' + (coat ?? ''), { ...u.dye, trouser: coat ?? u.dye?.cloth, ...wool, dust: 0.12, sat: true }); v.userData.up = m; return v;
+export function seated(m: THREE.Material, on: 0 | 1 | 2, coat: number | null = null) {
+  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const wool = coat === null ? {} : { knit: coat, pattern: 0, lap: true }; /* the coat lies over the lap */ const v = dyed(m, ':sat' + on + (coat ?? ''), { ...u.dye, trouser: coat ?? u.dye?.cloth, ...wool, dust: 0.12, sat: on }); v.userData.up = m; return v;
 }
 /** The same material in other colours; shared by everybody who wears them. */
 export function dyed(m: THREE.Material, key: string, d: Dye) {
