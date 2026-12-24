@@ -7,7 +7,7 @@ import { Jolt } from './jolt';
 import { HEM, LONG, jacket } from './winter';
 import { standinDef, standinClips } from './standin';
 import { pack, throng, type Far } from './throng';
-import { blank, even, level } from './even';
+import { even } from './even'; import { blank, level } from '../core/plain';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */

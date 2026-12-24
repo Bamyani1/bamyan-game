@@ -16,8 +16,3 @@ export function even(g: THREE.BufferGeometry, body = false) {
   if (body) for (const k of ['aBack', 'aShoe', 'aShoeN']) if (!g.attributes[k]) g.setAttribute(k, new THREE.BufferAttribute(new FORM[k][0](g.attributes.position.count * FORM[k][1]), FORM[k][1]));
   return g;
 }
-
-const dot = (r: number, g: number, b: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
-let white: THREE.DataTexture | null = null, flat: THREE.DataTexture | null = null;
-/** Pictures of one dot for parts that have none of their own, so that they are drawn by the same program as the others. */
-export const blank = () => (white ??= dot(255, 255, 255)), level = () => (flat ??= dot(128, 128, 255));
