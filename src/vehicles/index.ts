@@ -49,7 +49,7 @@ export function create(g: Game): System {
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
   const H0 = (c: Car) => hero().glide(c, 0.4, !c.spec.bike);
   function steps(dt: number) {
-    const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if (c.dead || !list.includes(c)) return drop();
+    const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if ((c.dead && !q.out) /* he can always leave a wreck */ || !list.includes(c)) return drop();
     if (q.step === 'shut') { if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
     if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.17) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz) ?? door(c); H0(c); leave(p); if (!DOORS[c.spec.file]) g.audio.play('door', { pos: c.position }); q.step = 'shut'; q.t = 0; return; }
     if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
