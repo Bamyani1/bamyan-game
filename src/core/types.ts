@@ -191,6 +191,8 @@ export interface HeritageApi {
   setProjection(v: number): void;
   /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
   old(on: boolean): Promise<void>;
+  /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
+  lantern(on: boolean): { pos: V3; k: number } | null;
 }
 
 export interface Events {
