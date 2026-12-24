@@ -57,7 +57,7 @@ Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; 
 1. `height3.py`: heights (Copernicus DEM), gullies, terraces, river banks, far mountains and their colour. The cliff and Gholghola zones keep their older, finer heights.
 2. `roads3.py`: roads, bridges, rivers, walls, areas and named places from the open map.
 3. `buildings3.py`: houses from the open map, then Microsoft outlines where the map has none; outlines on ground that was green in summer 2020 are left out.
-4. `cover3.py`: fields, crops and ground colour from Sentinel-2; then `plots4.py`: cuts the farmland into straight-sided plots, each with the crop the satellite saw there.
+4. `cover3.py`: fields, crops and ground colour from Sentinel-2; then `plots4.py`: cuts the farmland into strips and oblongs, each with the crop the satellite saw there. `channels5.py` runs last: small channels from the mapped streams downhill along the plot borders (`channels` in `world.json`; worked out, not mapped).
 5. `trees3.py`: trees where the 1 m canopy height map has them.
 The inputs (`cop/`, `s2/`, `fixed/`, `build/osm`, `chm/`, about 800 MB) are not in git. They are in `raw/geo` on the computer where the game was made: `tools/geo/all3.sh raw/geo`.
 The town then fits its shop rows and hand-built places (`world/town/places`) into that map: `fitHouses` in `world/town/layout.ts` decides what happens to a mapped house that touches one.
@@ -78,7 +78,7 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 - `vehicles/beam.ts` the dipped beam of the player's headlights. `vehicles/cabin.ts` hands on the wheel, gauges, how people lean. `vehicles/fuel.ts` the tank and the fuel stations (anchors `pump_0`, `pump_1` ...).
 - `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
 - `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, again); the missions run with `story` or one mission id.
-- `tools/qa/bugs.mjs` plays every fault that was found once more (`npm run replay -- bugs:play bugs:leave bugs:more bugs:saves bugs:title`). A new fix adds its test there.
+- `tools/qa/bugs.mjs` plays every fault that was found once more (`npm run replay -- bugs:play bugs:leave bugs:more bugs:lakes bugs:saves bugs:title`). A new fix adds its test there.
 - `game/own` what the hero owns, kept in the save under `own`: `list.ts` all goods and prices (the game's own, scaled to its wages, not real market prices), `clothes.ts` the shop and the chest, `wheels.ts` own vehicles, the seller and the workshop, `home.ts` the house. `actors/outfits.ts` puts the hero's head on the clothes of the other characters; `hero.wear(...)` swaps them. Own vehicles have the ids `own-1`…, are real only within 260 m, and are taken off the street while a mission runs.
 
 ## Anchors (`g.world.setAnchor`, set in `init`; read with `g.world.anchor(name, fallbackX, fallbackZ)`)
