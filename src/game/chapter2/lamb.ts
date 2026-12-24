@@ -7,6 +7,7 @@ import { lamp, outside, phone, raise, vec } from '../kit';
 import type { Mission, Run } from '../run';
 import { K, N, face, turn, two } from '../story';
 import { item } from '../life/things';
+import { pickaback, under, type Posed } from './carry';
 import { Ear, Gusts, boulder, hoofs, lantern, scarf, stick, where, type Lantern } from './night';
 import { gelim, pot } from './props';
 const G = 'Bibi Gul', O = 'Omid', H = 'Neighbour';
@@ -35,14 +36,11 @@ async function hidden(m: Run, i: number) {
 }
 /** The boy on Jan Mohsen's back with the lantern in his hand, the lamb over the shoulder. */
 function aback(m: Run) {
-  const g = m.g, P = g.player as Game['player'] & Posed, boy = m.people.get('omid')! as unknown as Npc & { rig: Rig | null }, s = m.data.lamb as Shape, r = boy.rig!, pack = new THREE.Group(), list = g.npcs.list as Npc[], k = list.indexOf(boy); if (k >= 0) list.splice(k, 1); boy.faceTo(null); void boy.play('sit_chair', { loop: true }); const feet = [new THREE.Vector3(), new THREE.Vector3()];
-  r.ikOn = 0; r.lookYaw = 0.25; r.lookPitch = r.speed = 0; r.setLod(0); for (let n = 0; n < 14; n++) { const hip = r.local('Pelvis', new THREE.Vector3()); for (const i of [0, 1]) { const x = i ? -1 : 1; feet[i].set(hip.x + x * 0.27, hip.y - 0.34, hip.z + 0.2); r.footT[i].copy(feet[i]); r.footW[i] = 1; const q = r.palms[i]; q.w = q.dir = q.grip = 1; if (i) { q.p.set(hip.x - 0.1, hip.y + 0.27, hip.z + 0.36); q.f.set(0.9, -0.2, 0.3).normalize(); q.n.set(0, -0.3, -1).normalize(); } else { q.p.set(hip.x + 0.3, hip.y + 0.42, hip.z + 0.46); q.f.set(-0.3, -0.45, 0.85).normalize(); q.n.set(-0.9, -0.3, -0.3).normalize(); } } r.update(0.05); }
-  const hip = r.local('Pelvis', new THREE.Vector3()).clone(), hand = r.palm(0, new THREE.Vector3()).clone(), l = lamp(true); (l.children.at(-1) as THREE.Sprite).scale.setScalar(1.15); boy.root.position.set(-hip.x, -hip.y, -hip.z); boy.root.rotation.set(0, 0, 0); pack.add(boy.root); l.position.copy(hand).sub(hip).add(new THREE.Vector3(0, -0.33, 0)); pack.add(l); does(s, 'lie'); s.root.position.set(-0.23, 0.2, 0.2); s.root.rotation.set(-0.12, -0.35, 0.1); pack.add(s.root);
-  const load = new THREE.Group(); P.carry(load); /* walks as with a load; the load itself sits higher */ g.player.root.add(pack); const beam = g.heritage.lantern(true), v = new THREE.Vector3(); let sway = 0; const pose = (q: Rig) => { q.bend = 0.24; for (const i of [0, 1]) { const x = i ? -1 : 1, p = q.palms[i]; q.local('Pelvis', v); p.w = p.dir = 1; p.grip = 0.4; p.p.set(v.x + x * 0.2, v.y - 0.02, v.z + 0.12); p.f.set(-x * 0.35, 0.25, -0.9).normalize(); p.n.set(-x * 0.55, 0.8, 0).normalize(); } };
+  const g = m.g, P = g.player as typeof g.player & Posed, s = m.data.lamb as Shape, { pack, hand } = pickaback(g, m.people.get('omid')!), l = lamp(true); (l.children.at(-1) as THREE.Sprite).scale.setScalar(1.15); l.position.copy(hand).add(new THREE.Vector3(0, -0.33, 0)); pack.add(l); does(s, 'lie'); s.root.position.set(-0.23, 0.2, 0.2); s.root.rotation.set(-0.12, -0.35, 0.1); pack.add(s.root);
+  P.carry(new THREE.Group()); /* walks as with a load; the load itself sits higher */ g.player.root.add(pack); const beam = g.heritage.lantern(true), v = new THREE.Vector3(); let sway = 0; const pose = (q: Rig) => under(q, v);
   const posed = (q: Rig) => { q.local('Spine2', v); sway += ((m.data.tilt ?? 0) - sway) * 0.1; pack.position.set(v.x, v.y - 0.24, v.z - 0.23); pack.rotation.set(0.2, 0, sway * 0.3 * Math.sin(g.time * 3.1)); if (beam) g.player.root.localToWorld(beam.pos.copy(l.position).add(new THREE.Vector3(0.12, 0.2, 0.3)).applyEuler(pack.rotation).add(pack.position)); };
   P.pose = pose; P.posed = posed; let on = true; return () => { if (!on) return; on = false; g.heritage.lantern(false); if (P.pose === pose) { P.pose = P.posed = null; const q = P.rig; if (q) { q.palms[0].w = q.palms[1].w = 0; q.bend = 0; } } P.carry(null); pack.removeFromParent(); s.root.removeFromParent(); };
 }
-type Game = Run['g']; type Posed = { pose: ((r: Rig, dt: number) => void) | null; posed: ((r: Rig) => void) | null; rig: Rig | null };
 export const lamb: Mission = {
   id: 'lamb', title: 'The Lost Lamb', dari: 'برهٔ گم‌شده', sub: 'Call. Then be quiet.', at: 'teahouse_door', hour: 20.6, traffic: 0.1, ambient: 0.2, heat: false, pay: 300,
   steps: [
