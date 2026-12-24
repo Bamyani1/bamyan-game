@@ -93,7 +93,7 @@ export function buildSites(T: Town) {
       case 'gate2': { const y = g(f, w / 2, 0); put(y); for (const x of [0, w]) T.fbox(f, x - 0.6, y - 1, -1, x + 0.6, y + 4, 0); break; }
       case 'qala': { const y = top(f, 0, -d) - 0.6; s.y = y; put(y); const h = 5.2, q = [[0, 0, w * 0.4, 0], [w * 0.55, 0, w, 0], [w, 0, w, -d], [w, -d, 0, -d], [0, -d, 0, 0]]; for (const [a, b, c, e] of q) T.fbox(f, Math.min(a, c) - 0.45, y - 4, Math.min(b, e) - 0.45, Math.max(a, c) + 0.45, y + h * 0.8, Math.max(b, e) + 0.45); for (const [a, b] of [[0, 0], [w, 0], [w, -d], [0, -d]]) T.fbox(f, a - 1.6, y - 4, b - 1.6, a + 1.6, y + 6, b + 1.6); break; }
       case 'ruin': { const y = g(f, w / 2, 0); put(y); for (let i = 0; i < 6; i++) { const a = (w * i) / 6, yy = g(f, a + w / 12, 0); T.fbox(f, a, yy - 1, -0.9, a + w / 6, yy + 1.8, 0); } break; }
-      case 'yurts': { put(g(f, w / 2, -4)); for (const x of [3.5, 11, 18.5]) { const [a, b] = at(f, x, -4.5), y = T.height(a, b); T.box(a, y + 1.2, b, 2.2, 1.4, 2.2); } break; }
+      case 'yurts': { put(g(f, w / 2, -4)); for (const x of [3.5, 11, 18.5]) { const [a, b] = at(f, x, -4.5), y = T.height(a, b); T.box(a, y + 1.2, b, 2.2, 1.4, 2.2); } for (const x of [24.85, 27.15]) { const [a, b] = at(f, x, -21); T.box(a, T.height(a, b) + 2.5, b, 0.06, 2.8, 0.06); } break; }
       case 'park': case 'round': put(g(f, w / 2, -d / 2)); break;
     }
   }
