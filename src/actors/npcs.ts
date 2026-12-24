@@ -5,6 +5,7 @@ import { Person, everyPart, headOf, type Ctx } from './person';
 import { WHO } from './lines';
 import { COLD, coatSamples, character } from './rig';
 import { shared, vehicles } from './shared';
+import { frames } from './frames';
 import { openThrong } from './throng';
 
 export function create(g: Game): System {
@@ -28,7 +29,7 @@ export function create(g: Game): System {
   g.on('vehicle:crash', (e) => { if (e.power > 8 && e.pos.distanceTo(g.player.position) < 60) c.panic(e.pos, 14); });
   return {
     name: 'npcs',
-    async init() { openThrong(g.engine); if (g.q.get('crowd')) api.setAmbient(+g.q.get('crowd')!); await Promise.all((['man_a', 'man_b', 'man_c', 'elder_man', 'woman_a', 'woman_b', 'woman_c', 'boy', 'looter_a', 'looter_b'] as const).map((m) => character(g, m))); },
+    async init() { openThrong(g.engine); frames.open(g.engine); if (g.q.get('crowd')) api.setAmbient(+g.q.get('crowd')!); await Promise.all((['man_a', 'man_b', 'man_c', 'elder_man', 'woman_a', 'woman_b', 'woman_c', 'boy', 'looter_a', 'looter_b'] as const).map((m) => character(g, m))); },
     /** people in all clothes, for as long as the preparation takes */
     async warm() { const p = g.camera.position; everyPart().forEach(({ model, look, story }, i) => trial.push(api.spawn({ model, look, story, x: p.x + i, z: p.z + 30, id: `warm_${model}_${look}${story ? 's' : ''}` } as NpcSpawn) as Person)); for (let t = 0; t < 100 && trial.some((n) => !n.rig); t++) await new Promise((r) => setTimeout(r, 50)); return [...((await amb.kit()) ?? []), ...(await coatSamples((await character(g, 'man_a')).def))]; },
     warmed() { for (const n of trial.splice(0)) n.remove(); },
