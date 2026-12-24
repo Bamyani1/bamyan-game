@@ -50,7 +50,7 @@ float dens(vec2 q,float hn,bool fine){
   if(hn<=0.||hn>=1.) return 0.; vec2 m=texture(tMap,(q-mv)/${MAP}.+.5).rg; if(m.r<=-.45) return 0.; float h=hn/m.g; float f=m.r*(m.r<0.?1.6:1.)-h*h*.95; if(f<=-.5) return 0.;
   vec2 w=q-off; float y=hn*${TOP - BASE}.; f+=(texture(tVol,vec3(w/5200.,y/5200.+age)).g-.52)*1.35; if(!fine) return clamp(f*3.,0.,1.); if(f<=-.3) return 0.;
   vec3 e=texture(tVol,vec3(w/1700.,y/1700.-age*2.)).rgb; f+=(e.g-.52)*.62; float e2=texture(tVol,vec3(w/560.+.3,y/560.-age*4.)).g; f+=(e2-.52)*.3; f-=smoothstep(.09,0.,hn+(e.b-.5)*.03)*.12;
-  return smoothstep(0.,.3,f)*smoothstep(0.,.022,hn+(e2-.5)*.012); }
+  return smoothstep(0.,.42,f)*smoothstep(0.,.022,hn+(e2-.5)*.012); }
 float ht(float t,float dy){ return t*dy+t*t*(1.-dy*dy)/${(2 * RP).toFixed(1)}; }
 float dist(float h,float dy){ float b=${RP.toFixed(1)}*dy, c=${(2 * RP).toFixed(1)}*h+h*h; return c/(sqrt(b*b+c)+b); }`;
 /** Finds the panorama texel for a view ray, moved with the wind since it was drawn, and lights it with today's sun. */
