@@ -25,7 +25,7 @@ export class Hud {
     this.gun.hidden = true; for (let i = 0; i < 3; i++) { const p = el('p', '', this.near); el('span', '', p); el('b', '', p); p.hidden = true; this.rows.push(p); }
   }
   remove() { this.root.remove(); this.css.remove(); this.clearCorner([0, 0]); }
-  private clearCorner(c: [number, number]) { (this.g.ui as unknown as { corner: [number, number] }).corner = c; }
+  private clearCorner(c: [number, number]) { (this.g.ui as unknown as { keptOff: [number, number] }).keptOff = c; }
   /** `clear`: Roya sees and counts for him. */
   update(dt: number, s: { rifle: Rifle; orders: Orders; noise: Noise; squad: Squad; clear: boolean; busy: boolean; truck: { warn: number; pos: V3 } | null }) {
     const g = this.g; this.root.classList.toggle('off', s.busy); if (s.busy) return; const pad = g.input.usingPad; if (pad !== this.pad) { this.pad = pad; for (const d of Object.values(this.say)) { const k = d.firstElementChild as HTMLElement; k.textContent = pad ? k.dataset.p! : k.dataset.k!; } }
