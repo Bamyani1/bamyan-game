@@ -33,6 +33,7 @@ const SAVES = [
   ['damaged settings fall back to the standard ones', async () => [Q.g.settings.quality === 'high' && Q.g.settings.sens === 1, Q.g.settings.quality]],
 ];
 const TITLE = [
+  ['a double click on Continue starts the game once', async () => { const c = document.querySelector('[data-id=continue]'); c.click(); c.click(); await Q.nap(0.2); c.click(); await Q.until(() => Q.step() === 'free'); await Q.nap(1.5); return [Q.starts === 1 && Q.step() === 'free', Q.starts]; }],
 ];
 const b = await launch(); let bad = 0; const errors = [];
 try {

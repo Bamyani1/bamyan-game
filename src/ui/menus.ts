@@ -33,7 +33,7 @@ export class Menus {
   title() { const g = this.g; this.mode = 'title'; g.audio.music('title'); if (!g.q.get('t')) { g.sky.set(14.8); g.sky.frozen = true; } g.input.unlock(); this.draw(); }
   pause() { if (this.mode !== 'none' || !this.g.started) return; this.mode = 'pause'; this.g.setPaused(true); this.g.input.unlock(); this.draw(); }
   close() { this.mode = 'none'; this.sheet = null; this.mapC = null; this.root.textContent = ''; this.g.setPaused(!!this.job); this.g.input.lock(); this.g.input.el.focus({ preventScroll: true }); this.g.input.flush(); }
-  private begin(fresh: boolean) { const g = this.g; this.leaving = true; const go = async () => { await this.hud.fade(1, 0.7); await this.job; this.mode = 'none'; this.root.textContent = ''; if (!g.q.get('t')) g.sky.frozen = false; g.input.el.focus({ preventScroll: true }); if (fresh) g.missions.newGame(); else g.missions.resume(); }; g.input.lock(); void go(); }
+  private begin(fresh: boolean) { const g = this.g; if (this.leaving) return; /* a second click while the screen goes dark */ this.leaving = true; const go = async () => { await this.hud.fade(1, 0.7); await this.job; this.mode = 'none'; this.root.textContent = ''; if (!g.q.get('t')) g.sky.frozen = false; g.input.el.focus({ preventScroll: true }); if (fresh) g.missions.newGame(); else g.missions.resume(); }; g.input.lock(); void go(); }
 
   private asking = false; private get story() { return this.g.missions as unknown as { middle: { title: string } | null; canLeave: boolean; leave(): Promise<void> }; }
   private items(): { t: string; s?: string; f: () => void; off?: boolean; id: string }[] {
