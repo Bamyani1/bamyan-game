@@ -24,7 +24,7 @@ export class Climb {
   constructor(public e: Edge) { this.h = e.top - e.from.y; this.high = this.h > 1.15; this.dur = this.high ? 0.76 + 0.38 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022); this.side.set(e.dir.z, 0, -e.dir.x); }
   /** Where he is, at the time u from 0 to 1. */
   at(u: number, out: THREE.Vector3) {
-    const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * part(u, 0.1 * Math.max(0, 1 - this.h), up) : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
+    const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * part(u, 0.18 * Math.max(0, 1.2 - this.h), up) : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
     _a.copy(edge).addScaledVector(dir, -0.36); const near = part(u, 0, 0.16), on = part(u, 0.44, 0.94); out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near); out.x += (to.x - out.x) * on; out.z += (to.z - out.z) * on; const press = top - 0.6; out.y = from.y + Math.max(0, press - from.y) * part(u, 0.1, 0.6); out.y += (to.y - out.y) * part(u, 0.56, 0.94); return out;
   }
   private spot(ahead: number, side: number, y: number, out: THREE.Vector3) { const { edge, dir } = this.e; return out.copy(edge).addScaledVector(dir, ahead).addScaledVector(this.side, side).setY(y + this.ankle); }
@@ -38,12 +38,12 @@ export class Climb {
         const F = first ? [0.1, 0.3, 0.5, 0.78, 0.36] : [0.2, 0.44, 0.66, 0.96, 0.58]; this.spot(-0.17, s, e.from.y + h * F[4] - 0.12, _a); if (u < F[2]) arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P); else { if (first) this.spot(on, s, e.top, _c); else this.land(s, 0, _c); arc(_a, _c, e.top + this.ankle + 0.1, part(u, F[2], F[3]), P); }
         if (first && e.over && u > 0.84) { this.land(s, 0.1, _a); arc(_c, _a, _c.y, part(u, 0.84, 1), P); }
       } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.42), P); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
-      else { this.land(s, e.over ? -0.02 : 0, _c); arc(A, _c, e.top + this.ankle + 0.16, part(u, 0.27, 0.9), P); }
+      else { this.land(s, e.over ? -0.02 : 0, _c); arc(A, _c, e.top + this.ankle + 0.16, part(u, 0.33, 0.92), P); }
       const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it */ if (Math.abs(z) < near) f.y = Math.min(f.y, _c.y - near + (z * z) / near); r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
       // hands on the edge: one for a low wall, both for a high one
-      const both = h > 0.78, w = h < 0.5 ? 0 : this.high ? part(u, 0, 0.14) * (1 - part(u, 0.72, 0.84)) : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2) * (1 - part(u, 0.5, 0.68)); this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a); root.worldToLocal(r.handT[i].copy(_a)); r.handW[i] = w;
+      const both = h > 0.6, w = h < 0.5 ? 0 : this.high ? part(u, 0, 0.14) * (1 - part(u, 0.82, 0.94)) : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2) * (1 - part(u, 0.5, 0.68)); this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a); root.worldToLocal(r.handT[i].copy(_a)); r.handW[i] = w;
     }
-    r.bend = Math.max(r.bend, (this.high ? 0.95 * part(u, 0.3, 0.6) * (1 - part(u, 0.74, 1)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)))); return true;
+    r.bend = Math.max(r.bend, (this.high ? 1.15 * part(u, 0.24, 0.5) * (1 - part(u, 0.78, 1)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)))); return true;
   }
   /** where a foot comes down in the end */ private land(side: number, ahead: number, out: THREE.Vector3) { return out.copy(this.e.to).addScaledVector(this.side, side).addScaledVector(this.e.dir, ahead).setY(this.e.to.y + this.ankle); }
   free(r: Rig) { r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = 0; }
@@ -58,7 +58,7 @@ export class Lift {
   get done() { return this.t >= UPRIGHT; } /** he may still step up to it */ get reaching() { return this.t < GRAB; } get place() { return this.p0; }
   /** 0 to 1, for the arms of the carrying clip */ get held() { return part(this.t, GRAB, UPRIGHT); }
   before(r: Rig, root: THREE.Object3D, dt: number) {
-    this.t += dt; root.updateMatrixWorld(); const t = this.t, k = part(t, GRAB, UPRIGHT), n = this.now; root.worldToLocal(_a.copy(this.p0)); const low = clamp((1 - _a.y) / 0.9), c = part(t, 0, GRAB) * (1 - part(t, GRAB + 0.06, UPRIGHT)) * low; r.crouch = Math.max(r.crouch, c); r.bend = Math.max(r.bend, 0.62 * c);
+    this.t += dt; root.updateMatrixWorld(); const t = this.t, k = part(t, GRAB + 0.05, UPRIGHT), n = this.now; root.worldToLocal(_a.copy(this.p0)); const low = clamp((1 - _a.y) / 0.9), c = part(t, 0, GRAB) * (1 - part(t, GRAB, UPRIGHT - 0.1)) * low; r.crouch = Math.max(r.crouch, c); r.bend = Math.max(r.bend, 0.62 * c);
     /* first straight up and to the body, then forward into the arms */ n.set(_a.x + (this.p1.x - _a.x) * k, _a.y + (this.p1.y - _a.y) * k, _a.z + (this.p1.z - _a.z) * k - Math.sin(Math.PI * k) * 0.06); const w = part(t, 0.02, GRAB) * (1 - part(t, 0.74, UPRIGHT)); for (let i = 0; i < 2; i++) hold(r, i, n, this.half, this.mid, w);
   }
   after(r: Rig, root: THREE.Object3D, dy: number, dz: number) { const o = this.o; if (this.t < GRAB) { root.worldToLocal(o.position.copy(this.p0)); } else { r.hold(o, dy, dz); o.position.lerpVectors(this.now, _a.copy(o.position), part(this.t, 0.72, UPRIGHT)); } root.getWorldQuaternion(_q).invert().multiply(this.q0); o.quaternion.copy(_q).slerp(_q1.setFromAxisAngle(UP, this.turn), part(this.t, GRAB, UPRIGHT)); }
@@ -76,7 +76,7 @@ export interface Leaf { hx: number; hy: number; hz: number; nx: number; nz: numb
 export class Push {
   private w = 0; private side = 0; private g = V();
   pose(r: Rig, root: THREE.Object3D, d: Leaf | null, vx: number, vz: number, dt: number) {
-    let on = false; const p = this.g; if (d) { root.updateMatrixWorld(); root.worldToLocal(_a.set(d.hx, d.hy, d.hz)); const far = Math.hypot(_a.x, _a.z); on = d.k < 0.93 && _a.z > 0.12 && far < 0.95 && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3); if (on && this.w <= 0) { this.side = _a.x > 0 ? 0 : 1; if (r.palms[this.side].w > 0.05) on = false; else r.palm(this.side, p); } }
+    let on = false; const p = this.g; if (d) { root.updateMatrixWorld(); root.worldToLocal(_a.set(d.hx, d.hy, d.hz)); const far = Math.hypot(_a.x, _a.z); on = d.k < 0.985 && _a.z > 0.1 && far < 1 && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3); if (on && this.w <= 0) { this.side = _a.x > 0 ? 0 : 1; if (r.palms[this.side].w > 0.05) on = false; else r.palm(this.side, p); } }
     if (!on && this.w <= 0) return; this.w = clamp(this.w + (on ? dt / 0.2 : -dt / 0.28)); const o = r.palms[this.side], s = this.side ? -1 : 1;
     if (on) { const n = _b.set(d!.nx, 0, d!.nz).applyQuaternion(_q.copy(root.quaternion).invert()); _a.addScaledVector(n, -0.035); p.lerp(_a, 1 - Math.exp(-22 * dt)); o.n.copy(n); o.f.set(-s * 0.15, 0.9, 0.35).normalize(); } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
     o.p.copy(p); o.dir = 1; o.grip = 0.08; o.w = ease(this.w); if (on) r.bend = Math.max(r.bend, 0.1 * o.w);
