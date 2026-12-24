@@ -5,6 +5,8 @@ import { POINTS } from './points';
 import { actSpots } from './spots';
 import { Town, type House, type Misc, type Unit } from '../layout';
 import { pick, rng } from '../mb';
+import { roofline } from '../rooms/awning';
+import { spills } from '../rooms/spill';
 
 type F = { x: number; z: number; ax: number; az: number };
 /** Places the activities use (see game/life): no stall or heap within this many metres. */
@@ -37,7 +39,7 @@ export function layStreet(T: Town) {
   for (const u of T.shops) { const [x, z] = pt(u, u.w / 2, 0), s = T.sAt(x), m = T.at(s), dx = x - m.x, dz = z - m.z, D = Math.hypot(dx, dz); if (D > 6.4 && D < 13.6 && Math.abs(u.ax * m.tx + u.az * m.tz) > 0.985 && u.lo < 1e6) { const out = -u.az * dx + u.ax * dz; if (out < 0) front.push({ u, D, s, side: u.ax < 0 ? 1 : -1 }); } }
   front.sort((a, b) => a.s - b.s);
   { const main = new Set(front.map((f) => f.u)); for (const c of O.cells.values()) for (const u of c.units) if (!main.has(u)) for (let a = 0.5; a < u.w; a += 1.2) { const [x, z] = pt(u, a, 1.1); take(x, z, 1.1); } } // side street shops: their walks stay free
-  const BIG: [string, number, number, number, number][] = [['s_fruit', 6, 1, 0.95, 0.6], ['s_bolani', 2, 1.1, 0.95, 0.6], ['s_juice', 2, 1.1, 0.95, 0.6], ['s_cobbler', 2, 1, 0.5, 0.35], ['s_phone', 2, 0.7, 0.45, 0.3], ['s_scale', 1, 0.5, 0, 0], ['s_cans', 2, 1, 0.8, 0.45], ['shade', 3, 1.6, 0, 0], ['s_shoes', 3, 1, 0, 0], ['s_tools', 3, 1, 0, 0], ['s_motos', 2, 1.3, 0, 0], ['s_pile', 3, 0.8, 0.5, 0.4], ['s_carts', 1, 1.5, 1.3, 0.6]];
+  const BIG: [string, number, number, number, number][] = [['s_fruit', 6, 1, 0.95, 0.6], ['s_bolani', 2, 1.1, 0.95, 0.6], ['s_juice', 2, 1.1, 0.95, 0.6], ['s_cobbler', 2, 1, 0.5, 0.35], ['s_phone', 2, 0.7, 0.45, 0.3], ['s_scale', 1, 0.5, 0, 0], ['s_cans', 2, 1, 0.8, 0.45], ['shade', 3, 1.6, 0, 0], ['s_shoes', 9, 1.25, 0, 0], ['s_tools', 3, 1, 0, 0], ['s_motos', 2, 1.3, 0, 0], ['s_pile', 3, 0.8, 0.5, 0.4], ['s_carts', 1, 1.5, 1.3, 0.6]];
   const bag = BIG.flatMap((b) => Array.from({ length: b[1] }, () => b)); let last = '', lampS = 24;
   for (const { u, side, D, s } of front) {
     const yaw = yawOf(u), at = (x: number, z: number) => pt(u, x, z);
@@ -46,7 +48,7 @@ export function layStreet(T: Town) {
       for (const k of [0.25, 0.75]) { const [cx, cz] = at(u.w * k, 2.38), y = T.height(cx, cz); T.box(cx, y - 0.1, cz, u.w / 4, 0.21, 0.34, yaw); T.floor(cx, cz, u.ax, u.az, u.w / 4, 0.34, y + 0.11); }
     }
     // small things by the posts, on the raised walk
-    if (r() < 0.72) { const e = r() < 0.5 ? 0.42 : u.w - 0.42, [x, z] = at(e, 1.72); if (!quiet(x, z, -5)) { const o = T.add('s_door', x, z, yaw, r(), u.fy); n.s_door = (n.s_door ?? 0) + 1; void o; } }
+    if (r() < 0.72) { const e = r() < 0.5 ? 0.42 : u.w - 0.42, [x, z] = at(e, 1.72); if (!quiet(x, z, -5)) { const v = r(); if (!spills(u)) { T.add('s_door', x, z, yaw, v, u.fy); n.s_door = (n.s_door ?? 0) + 1; } } }
     if (side < 0) { // the wide side has room for stalls between the shops and the parked cars
       const zs = Math.min(3.95, D - 6.95); if (zs > 3.15 && r() < 0.78) { let b = pick(r, bag); if (b[0] === last) b = pick(r, bag); const [x, z] = at(r() < 0.7 ? 0.1 : u.w * 0.5, zs + r() * Math.max(0, D - 7.1 - zs) * 0.7); if (open(x, z, b[2]) && !quiet(x, z, b[2]) && T.edge(x, z).d > 0.9 && T.river(x, z) > 3 && flat(x, z, 1, 0.5) && !T.solidAt(x, z, 0.5)) { last = b[0];
         if (b[0] === 's_motos') { const m = 3 + ((r() * 3) | 0); for (let i = 0; i < m; i++) { const [a, c] = at(0.1 + (i - m / 2) * 0.82, zs + 0.2 + r() * 0.15); T.add('motorbike', a, c, yaw + Math.PI + (r() - 0.5) * 0.22, r()); } const [bx, bz] = at(0.1 - 0.41, zs + 0.27); T.box(bx, T.height(bx, bz) + 0.5, bz, m * 0.41, 0.5, 0.9, yaw); take(x, z, 1.9); }
@@ -58,13 +60,16 @@ export function layStreet(T: Town) {
     }
     // wires from roof to roof, a rope from an awning to a stone
     if (!u.last && r() < 0.8) { const [x0, z0] = at(0, 0.08), [x1, z1] = at(u.w, 0.08), y = Math.min(u.top - 0.15, u.fy + u.h1 + 0.02); for (let k = 0; k < 2; k++) O.wires.push(x0, y - k * 0.07, z0, x1, y - k * 0.05, z1, 0.06 + r() * 0.14); }
-    if (side < 0 && u.awn < 4 && r() < 0.14 && !quiet(...at(0, 2))) { const [x0, z0] = at(0.08, 1.88), [x1, z1] = at(-0.1, 2.72); O.wires.push(x0, u.fy + 2.05, z0, x1, T.height(x1, z1) + 0.12, z1, 0.01); }
+    if (side < 0 && u.awn < 4 && r() < 0.14 && !quiet(...at(0, 2))) { const R = roofline(u, Math.min(2.55, u.h1 - 0.7)), [x0, z0] = at(0.08, R.d), [x1, z1] = at(-0.1, 2.72); O.wires.push(x0, u.fy + R.l, z0, x1, T.height(x1, z1) + 0.12, z1, 0.01); }
   }
-  // ---- bunting across the road ----
+  // paper, broken bricks and small heaps along the shops, from seeds of their own so that nothing else moves
+  { const q = rng(0.3391); for (const { u, side, D } of front) for (let i = 0; i < 2; i++) { const a = q(), b = q(), c = q(), v = q(), [x, z] = pt(u, u.w * a, side < 0 ? 2.95 + b * Math.max(0.2, D - 7.6) : 2.95 + b * Math.max(0.2, D - 6.6)); if (quiet(x, z, 0.5) || Math.hypot(x + 16, z + 211) < 4.6 || T.solidAt(x, z, 0.2)) continue; if (c < 0.6) { T.add('litter', x, z, yawOf(u), v); n.litter = (n.litter ?? 0) + 1; } else if (c > 0.93 && T.edge(x, z).d > 1.3 && open(x, z, 1.1) && flat(x, z, 1, 0.5)) put(c > 0.965 ? 'rubble' : 's_rubbish', x, z, yawOf(u), 1.1); } }
+  // ---- one short run of bunting across the road; the other places only use up their share of the seeds ----
   const S = front.filter((f) => f.side > 0), N = front.filter((f) => f.side < 0);
   for (const s0 of [118, 205, 372, 470, 655, 880]) for (let k = 0; k < 4; k++) {
     const s = s0 + k * 6.5, near = (l: typeof front, q: number) => l.reduce<(typeof front)[0] | null>((b, f) => (Math.abs(f.s - q) < Math.abs((b?.s ?? 1e9) - q) ? f : b), null), a = near(S, s), b = near(N, s + (k & 1 ? 4 : -4)); if (!a || !b || Math.abs(a.s - s) > 9 || Math.abs(b.s - s) > 12) continue;
     const [x0, z0] = pt(a.u, a.u.w * 0.5, 0.1), [x1, z1] = pt(b.u, b.u.w * 0.5, 0.1), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, y = T.height(mx, mz), y0 = Math.max(a.u.top + 0.6, y + 5.9), y1 = Math.max(b.u.top + 0.6, y + 5.9), l = Math.hypot(x1 - x0, z1 - z0), drop = 0.45 + r() * 0.3;
+    if (s0 !== 470 || k > 1) { r(); r(); continue; }
     T.add('s_bunting', mx, mz, Math.atan2(-(z1 - z0), x1 - x0), /* how far it hangs through */ drop, y, l, y0 - y, y1 - y); O.wires.push(x0, y0, z0, x1, y1, z1, drop); for (const [u, x, z, h] of [[a.u, x0, z0, y0], [b.u, x1, z1, y1]] as [Unit, number, number, number][]) T.add('s_mast', x, z, 0, r(), u.top - 0.1, h - u.top + 0.15); n.bunting = (n.bunting ?? 0) + 1;
   }
   // ---- transformers on two poles ----

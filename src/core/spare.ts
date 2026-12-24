@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+/** Gives back the memory of pictures that the graphics chip holds already. three.js keeps every unpacked picture for good, in this game more than a gigabyte of them.
+ *  Pictures of models shrink to 256 pixels, because painted cars, clothes and riders are still read from them; layered pictures (`once`) keep nothing.
+ *  Afterwards such a picture cannot go to the chip a second time. So a clone of it with other settings, or `dispose` and then use again, has to come before it was first drawn. */
+type Src = THREE.Texture['source']; const SMALL = 256, WAIT = 20, GAP = 0.25, SLOW = 2;
+export class Spare {
+  private q: { s: Src; t: number }[] = []; private seen = new WeakSet<Src>(); private t = 0; private next = 0; private busy: Src | null = null; private worker: Worker | null = null; /** for tests: pictures done, megabytes given back, longest halt in ms */ stats = { n: 0, mb: 0, ms: 0 };
+  /** Under the loading screen nobody sees a short halt: one picture after the other, beside the loading. Otherwise a gigabyte of them stayed for the first minutes. */ hurry = false;
+  /** Has just gone to the chip. */
+  note(t: THREE.Texture) { const s = t.source, i = s.data as unknown; if (this.seen.has(s) || !(typeof ImageBitmap !== 'undefined' && i instanceof ImageBitmap) || Math.max(i.width, i.height) <= SMALL) return; this.seen.add(s); this.q.push({ s, t: this.hurry ? -WAIT : this.t }); if (this.hurry) this.shrink(); }
+  /** Once a frame: one picture at a time, a while after it was first drawn. */
+  step(dt: number, tight = false) {
+    this.t += dt; const e = this.q[0]; if (!e || this.busy || this.t < this.next || this.t < e.t + WAIT) return; this.next = this.t + (tight ? SLOW : GAP); this.shrink();
+  }
+  private shrink() {
+    const e = this.q[0]; if (!e || this.busy) return; this.q.shift(); const i = e.s.data as ImageBitmap, k = SMALL / Math.max(i.width, i.height), t0 = performance.now();
+    if (!this.worker) { this.worker = new Worker(new URL('./spare.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (m: MessageEvent<ImageBitmap | null>) => this.done(m.data); this.worker.onerror = () => { this.q.length = 0; }; }
+    const w = Math.max(1, Math.round(i.width * k)), h = Math.max(1, Math.round(i.height * k)), took = (t: number) => { this.stats.ms = Math.max(this.stats.ms, performance.now() - t); }; this.busy = e.s;
+    /* a rough copy costs half a millisecond and stands in while the worker makes the good one, which would halt the game for 3 to 6 */
+    createImageBitmap(i, { resizeWidth: w, resizeHeight: h, resizeQuality: 'pixelated' }).then((rough) => { const t = performance.now(); this.stats.n++; this.stats.mb += (i.width * i.height * 4) / 1048576; e.s.data = rough; this.worker!.postMessage({ i, w, h }, [i]); took(t); }).catch((x: unknown) => { console.warn('picture kept', x); this.busy = null; if (this.hurry) this.shrink(); }); took(t0);
+  }
+  private done(small: ImageBitmap | null) { const s = this.busy; this.busy = null; if (s && small) { (s.data as ImageBitmap).close(); s.data = small; } if (this.hurry) this.shrink(); }
+}
+/** The data of this picture is needed by the graphics chip alone: it is let go as soon as it has arrived there, whoever else still points to it. */
+export function once<T extends THREE.DataArrayTexture>(t: T): T {
+  t.onUpdate = () => { t.onUpdate = null; const b = (t.image.data as Uint8Array).buffer as ArrayBuffer & { transfer?(n: number): ArrayBuffer }; try { b.transfer?.(0); } catch (e) { console.warn('layers kept', e); } }; return t;
+}

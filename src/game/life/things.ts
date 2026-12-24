@@ -1,17 +1,21 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { white } from '../../core/plain';
 import { GOODS } from './goods';
 import { V } from './hands';
 /** Small shared models made in code: bread, bolani, fruit, coins, dough. */
 const rnd = (a: number, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 function canvasTex(w: number, h: number, f: (x: CanvasRenderingContext2D) => void) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 /** Shapes used by several places at once: they stay when one place is cleared. */ const shared = new WeakSet<THREE.BufferGeometry>();
+export const keep = (g: THREE.BufferGeometry) => void shared.add(g);
 export const share = <T extends THREE.Object3D | null>(o: T) => { o?.traverse((q) => { const g = (q as THREE.Mesh).geometry; if (g) shared.add(g); }); return o; };
 /** Gives back the graphics memory of the shapes and drawn pictures (userData.own) made for one place. */
 export const drop = (root: THREE.Object3D) => root.traverse((o) => { const m = o as THREE.InstancedMesh; if (!m.geometry) return; if ((o as THREE.SkinnedMesh).isSkinnedMesh) { (o as THREE.SkinnedMesh).skeleton.dispose(); return; } if (!shared.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); const q = m.material as THREE.MeshStandardMaterial; for (const t of [q.map, q.bumpMap]) if (t?.userData.own) t.dispose(); });
 const once = <T,>(f: () => T) => { let v: T | undefined; return () => { if (v === undefined) { v = f(); const g = (v as { geo?: unknown }).geo ?? v; if (g instanceof THREE.BufferGeometry) shared.add(g); } return v; }; };
-export const std = (color: number, roughness = 0.9, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o });
-export const mats = once(() => ({ plaster: std(0xb39670, 0.98), clay: std(0x8a5f41, 1, { side: THREE.DoubleSide }), wood: std(0x7a5a3a, 0.86), dark: std(0x2c2a28, 0.5, { metalness: 0.6 }), iron: std(0x4a4a4c, 0.45, { metalness: 0.8 }), steel: std(0xb8bcc0, 0.32, { metalness: 0.9 }), cloth: std(0xd8d0bc, 1), red: std(0x8c3b2e, 1), paper: std(0x6d8f72, 0.9, { side: THREE.DoubleSide }), stone: std(0x8d867a, 0.95), dough: std(0xe9dcc0, 0.75), cap: std(0x2f6fb0, 0.5) }));
+/** Always with a picture, if only a white dot: one drawing recipe for all of them. */ export const std = (color: number, roughness = 0.9, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, map: white(), ...o });
+/** Coarse woven cloth in red, dark blue and undyed stripes. */
+const weave = once(() => canvasTex(128, 128, (x) => { const C = ['#7a2c22', '#7a2c22', '#26304a', '#7a2c22', '#c9b48c', '#5e1f1a', '#26304a', '#7a2c22']; for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { x.fillStyle = C[(j >> 2) % 8]; x.fillRect(i * 4, j * 4, 4, 4); x.fillStyle = `rgba(0,0,0,${0.05 + 0.22 * ((i + j) & 1) + 0.08 * Math.abs(Math.sin(i * 7 + j * 13))})`; x.fillRect(i * 4, j * 4, 4, 4); } }));
+export const mats = once(() => ({ plaster: std(0xb39670, 0.98), clay: std(0x8a5f41, 1, { side: THREE.DoubleSide }), wood: std(0x7a5a3a, 0.86), dark: std(0x2c2a28, 0.5, { metalness: 0.6 }), iron: std(0x4a4a4c, 0.45, { metalness: 0.8 }), steel: std(0xb8bcc0, 0.32, { metalness: 0.9 }), cloth: std(0xd8d0bc, 1), red: std(0x8c3b2e, 1), weave: std(0xffffff, 1, { map: weave() }), paper: std(0x6d8f72, 0.9, { side: THREE.DoubleSide }), stone: std(0x8d867a, 0.95), dough: std(0xe9dcc0, 0.75), cap: std(0x2f6fb0, 0.5) }));
 /** Blisters and scorch marks, multiplied over the crust colour. */
 const crust = once(() => canvasTex(256, 512, (x) => {
   x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 512); for (let i = 0; i < 210; i++) { const a = rnd(i) * 256, b = rnd(i + 300) * 512, r = 3 + rnd(i + 600) ** 2 * 17, d = rnd(i + 900); const g = x.createRadialGradient(a, b, 0, a, b, r); const c = d > 0.72 ? '92,48,20' : d > 0.35 ? '170,104,48' : '255,250,236'; g.addColorStop(0, `rgba(${c},${d > 0.72 ? 0.75 : 0.6})`); g.addColorStop(0.55, `rgba(${c},.35)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(a - r, b - r, 2 * r, 2 * r); }

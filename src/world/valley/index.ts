@@ -1,16 +1,16 @@
 /** The valleys around the town: tiles of 1 x 1 km that are loaded ahead of the player and dropped behind (docs/BIGGER_MAP.md). */
 import * as THREE from 'three';
-import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../terrain';
+import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../plots';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
-import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
-import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
+import { feet } from '../amir/flats'; import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
+import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
 const NEAR = 1400, DROP = 1800;
 /** Seconds the loader looks ahead. */
 const AHEAD = 12;
 interface Spot { i: number; k: number; key: number; state: 'none' | 'asked' | 'here'; tile: Tile | null; tries: number; at: number }
 export function create(g: Game): System {
-  const w = g.world, J = w.valley, cam = g.camera.position, spots = new Map<number, Spot>(), list: Spot[] = []; let W: Worker | null = null, village: Village | null = null, caves = () => false, asked = 0, acc = 1, next: Spot | null = null, vx = 0, vz = 0, ox = 1e9, oz = 0, lowT = 1e9; const inbox: GroundOut[] = [];
+  const w = g.world, J = w.valley, cam = g.camera.position, spots = new Map<number, Spot>(), list: Spot[] = []; let W: Worker | null = null, village: Village | null = null, caves: ReturnType<typeof caveMouths> | null = null, asked = 0, acc = 1, next: Spot | null = null, vx = 0, vz = 0, ox = 1e9, oz = 0, lowT = 1e9; const inbox: GroundOut[] = [];
   /** Tiles whose own ground or own houses are in the picture: the light layer leaves them out. */ const ground = new Set<number>(), houses = new Set<number>();
   const stats = { shown: 0, maxStep: 0 }, send = (d: GroundIn, t: Transferable[] = []) => W?.postMessage(d, t);
   const away = (s: Spot, x: number, z: number) => { const x0 = edgeOf(s.i), z0 = edgeOf(s.k); return Math.hypot(Math.max(0, x0 - x, x - x0 - TILE), Math.max(0, z0 - z, z - z0 - TILE)); };
@@ -50,19 +50,22 @@ export function create(g: Game): System {
   /** Frames left in which the ground under the player is new: whoever stood on the rough ground, or fell while there was none, is put on top. */
   let fresh = 0; const lift = (x: number, z: number) => { fresh--; const P = g.player, y = w.heightAt(x, z); if (!P.position) return; const c = P.vehicle as { place?(x: number, z: number, yaw: number): void; yaw: number } | null; if (P.position.y < y - (c ? 0.2 : 0.04)) { if (c?.place) c.place(x, z, c.yaw); else P.teleport(x, z); } };
   const p = () => (typeof g.player?.position?.x === 'number' ? g.player.position : cam);
+  let bare: ReturnType<typeof groundSample> | null = null;
   return {
     name: 'valley',
     init() {
       if (!J || !w.light) return; W = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }); W.onmessage = (e: MessageEvent<GroundOut>) => inbox.push(e.data); W.onerror = (e) => console.error('valley worker', e.message);
-      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port }, [village.port]);
-      const root = lightMeshes(g, w.light, g.terrain.far, ground, houses); g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caves = caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
-      (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
+      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null }, [village.port]);
+      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caves = caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
+      (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, ground, houses, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },
+    warm() { if (!caves) return []; bare = groundSample(g.terrain); return [bare.m, caves.warm()]; },
+    warmed() { bare?.back(); bare = null; },
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it
       if (tileOf(at.x, at.z)?.under(at.x, at.z) === false) fresh = 20; for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z); if (fresh > 0) lift(at.x, at.z); let first: Tile | null = null, bd = 1e9; for (const s of list) if (s.tile && away(s, at.x, at.z) < 700) { const d = s.tile.need(at.x, at.z, 450); if (d < bd) { bd = d; first = s.tile; } } first?.patch(first.missing);
-      let room = ms < 1 && !first ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0 && !caves()) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
+      let room = ms < 1 && !first ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0 && !caves?.step()) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
     },
   };
 }

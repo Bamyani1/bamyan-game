@@ -3,19 +3,23 @@ import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
+import { POWER } from './beam';
 import { Car, type Ctx } from './car';
 import { DOORS } from './doors';
+import { Dash } from './cabin';
+import { Tank } from './fuel';
 import { Fx } from './fx';
 import { Models, Visual } from './model';
 import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
 import { clamp, type Look } from './specs';
-const LOOKS: Partial<Record<Look, string>> = { wagon: 'estate car', jeep: 'jeep', surf: 'Hilux Surf', minibus: 'minibus', jingle: 'painted truck', tanker: 'water tanker', tractor: 'tractor', bicycle: 'bicycle', roller: 'road roller' };
+const LOOKS: Partial<Record<Look, string>> = { wagon: 'Corolla estate', jeep: 'jeep', surf: 'Hilux Surf', minibus: 'minibus', jingle: 'painted truck', tanker: 'water tanker', tractor: 'tractor', bicycle: 'bicycle', roller: 'road roller' };
 const name = (c: Car) => (c.kind === 'taxi' ? NAMES.taxi : LOOKS[c.look] ?? NAMES[c.kind]);
 const NAMES: Record<VehicleKind, string> = { corolla: 'Corolla', taxi: 'taxi', hilux: 'pickup', police: 'patrol pickup', van: 'van', truck: 'truck', motorbike: 'motorbike', zarang: 'zarang' };
 const GRUMBLES: [string, string][] = [['Hey! Where are you going with my car?', 'او بچه! موتر مرا کجا می‌بری؟'], ['Brother, that is my bread! Bring it back!', 'برادر، نان من از همین است! پس بیارش!'], ['Have you no shame? Stop!', 'شرم نداری؟ ایستاد شو!'], ['By God, not a scratch on it!', 'به خدا، یک خط هم نیفتد!']];
 export function create(g: Game): System {
+  let dash!: Dash, tank!: Tank;
   const list: Car[] = []; const v = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); const camP = new THREE.Vector3(); let ready = false;
   const me = () => { const p = g.player?.position as THREE.Vector3 | undefined; if (x.player) return x.player.position; return typeof p?.x === 'number' && Number.isFinite(p.x) ? p : g.camera.position; };
   const x: Ctx = { g, roads: null as unknown as Roads, models: new Models(g), fx: null as unknown as Fx, list, player: null, me, pool: new Map(), makeBrain: (c, ai) => new Brain(c, ai, x), nearMission: (px, pz, r) => !!traffic && traffic.missionSpot(px, pz, r), removed: (c) => { if (x.player === c) leave(null); }, blast, dropOff: (c) => traffic.drop(c) };
@@ -47,9 +51,9 @@ export function create(g: Game): System {
     if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
   }
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
-  const H0 = (c: Car) => hero().glide(c, 0.4, !c.spec.bike);
+  const H0 = (c: Car) => hero().glide(c, c.spec.bike ? 0.68 : 0.4, !c.spec.bike);
   function steps(dt: number) {
-    const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if (c.dead || !list.includes(c)) return drop();
+    const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if ((c.dead && !q.out) /* he can always leave a wreck */ || !list.includes(c)) return drop();
     if (q.step === 'shut') { if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
     if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.17) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz) ?? door(c); H0(c); leave(p); if (!DOORS[c.spec.file]) g.audio.play('door', { pos: c.position }); q.step = 'shut'; q.t = 0; return; }
     if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
@@ -57,7 +61,7 @@ export function create(g: Game): System {
     const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = c.spec.bike ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
     if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
     if (D && q.t < 0.24) { gd.hand = c.root.localToWorld(_h.set(q.side * c.model.hw, D.y[1] - 0.1, D.z[0] + 0.14)); return; }
-    H.guide = null; H.glide(c, c.spec.bike ? 0.42 : D ? 0.5 : 0.55, !c.spec.bike); api.enter(c); q.step = 'shut'; q.t = 0;
+    H.guide = null; H.glide(c, c.spec.bike ? 0.86 : D ? 0.5 : 0.55, !c.spec.bike); api.enter(c); q.step = 'shut'; q.t = 0;
   }
   /** A hard crash: hurts, and throws him off a motorbike. */
   let blow: { n: number; from: THREE.Vector3 } | null = null; const hurt = () => { const b = blow, c = x.player; blow = null; if (!b || !c || g.player.state !== 'vehicle') return; if (c.spec.bike) { leave(door(c)); g.player.tumble(b.n, b.from); } else g.player.damage(Math.min(35, b.n)); };
@@ -93,16 +97,17 @@ export function create(g: Game): System {
   return {
     name: 'vehicles',
     async init() {
-      await x.models.init(); x.roads = new Roads(g); x.fx = new Fx(g); traffic = new Traffic(x); police = new Police(x, traffic); traffic.density = pendingDensity; if (g.q.has('notraffic')) traffic.density = 0;
+      await x.models.init(); await g.world.stands; x.roads = new Roads(g); x.fx = new Fx(g); traffic = new Traffic(x); police = new Police(x, traffic); traffic.density = pendingDensity; if (g.q.has('notraffic')) traffic.density = 0;
       g.physics.onContact((h1, h2, f) => { const a = g.physics.owners.get(h1), b = g.physics.owners.get(h2); const ca = a instanceof Car ? a : null, cb = b instanceof Car ? b : null; if (!ca && !cb) return; let p: THREE.Vector3 | null = null; const W = g.physics.world, k1 = W.getCollider(h1), k2 = W.getCollider(h2); if (k1 && k2) W.contactPair(k1, k2, (mf) => { if (!p && mf.numSolverContacts() > 0) { const q = mf.solverContactPoint(0); if (q) p = v.set(q.x, q.y, q.z).clone(); } }); for (const [c, o] of [[ca, b], [cb, a]] as const) if (c) { const dv = f / 60 / c.spec.mass - 0.2; if (dv > 0.12) c.contact(dv, o, p); } });
       g.on('crime', (e) => police.add(e.heat)); g.on('vehicle:hit', (e) => { const p = x.player; if (!p || e.a !== p || e.power < 2.5) return; const o = e.b as Car; if (o.story && !o.police) return; if (o.traffic || o.police) police.add(o.police ? 0.5 : clamp(e.power / 16, 0.12, 0.5)); }); g.on('player:dead', () => { police.clear(); if (x.player) leave(null); });
       g.on('vehicle:crash', (e) => { if (e.v === x.player) { g.player.camera.shake(clamp(e.power * 0.03, 0.04, 0.45), 0.35); if (g.player.state === 'vehicle' && e.power > (x.player!.spec.bike ? 7 : 11)) blow = { n: x.player!.spec.bike ? (e.power - 5) * 3 : (e.power - 9) * 2, from: e.pos.clone() }; } });
       let tgt: Car | null = null; const at = new THREE.Vector3(); g.interact.add({ id: 'vehicle', r: 1.9, priority: 0, get label() { return tgt ? (tgt.locked ? `${cap(name(tgt))} (locked)` : tgt.driver === 'ai' ? `Take the ${name(tgt)}` : `Get ${tgt.spec.bike || tgt.look === 'tractor' ? 'on' : 'in'} the ${name(tgt)}`) : ''; }, pos: () => { const p = me(); if (tgt) { boxDist(tgt, p, at); at.y = p.y; } return at; }, enabled: () => { tgt = !x.player && !way && !full() && g.time > lock ? free(me(), 1.9) : null; if (tgt?.driver === 'ai' && (g.ui as unknown as { marks?: Map<string, unknown> }).marks?.has('story-bike') && (g.vehicles.get('bike')?.position.distanceTo(me()) ?? 99) < 12) tgt = null; /* his own motorbike is the goal: no offer of the car that waits beside it */ return !!tgt; }, run: () => { if (tgt) tryEnter(tgt); } });
+      dash = new Dash((m) => g.engine.adoptMaterial(m)); tank = x.tank = new Tank(x);
       ready = true;
     },
     /** one of each kind, kept for the first car that needs it */
-    warm() { const out: THREE.Object3D[] = []; for (const m of x.models.map.values()) { if (!x.pool.get(m)?.length) x.pool.set(m, [new Visual(m, x.models)]); out.push(x.pool.get(m)![0].root); } return out; },
-    warmed() { for (const l of x.pool.values()) for (const v of l) v.root.removeFromParent(); },
+    warm() { const out: THREE.Object3D[] = []; for (const m of x.models.map.values()) { if (!x.pool.get(m)?.length) x.pool.set(m, [new Visual(m, x.models)]); out.push(x.pool.get(m)![0].root); } out.push(dash.early()); return out; },
+    warmed() { for (const l of x.pool.values()) for (const v of l) v.root.removeFromParent(); dash.put(); },
     fixed(dt) { if (!ready) return; drive(); for (const c of list) c.capture(); for (let i = list.length - 1; i >= 0; i--) { const c = list[i]; if (!c) continue; c.settleContacts(); c.brain?.update(dt); c.fixed(dt); } people(); },
     update(dt) {
       if (!ready) return; if (way) steps(dt); if (blow) hurt(); if (x.player && g.player.vehicle === null) leave(null); /* the player module put him elsewhere */ const I = g.input, c = x.player, blocked = g.ui.blocking === true;
@@ -111,7 +116,8 @@ export function create(g: Game): System {
       if (radio && (!c || c.dead)) radioOff(); if (toot) { if (!c || c.dead || (!I.down('KeyH') && g.time > tootT)) { toot.stop(0.1); toot = null; } else toot.set({ pos: c.position }); }
       if (g.started) { traffic.update(dt); police.update(dt); } if (traffic.shown) traffic.rows.draw(); if ((bridgeT -= dt) < 0) { bridgeT = 0.7; deckCheck(); }
       g.camera.getWorldPosition(camP); const night = g.engine.uniforms.gNight.value; x.fx.begin(); for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
-      const s = x.fx.spot, p = x.player; if (p?.lights && !p.mute) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(up, -1.6); s.target.updateMatrixWorld(); s.intensity = 420 * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
+      const s = x.fx.spot, p = x.player; if (p?.lights && !p.mute) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(p.up, -0.1); s.target.updateMatrixWorld(); s.intensity = POWER * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
+      tank.update(dt); dash.update(dt, p, night, !!p && p.camD < 14);
     },
   };
   /** Something in his arms, or still on the ground after a fall: no getting in. */
