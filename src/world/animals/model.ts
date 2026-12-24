@@ -89,7 +89,7 @@ attribute vec4 layer; varying float vL; varying vec2 vFu; uniform vec4 uHair; un
 export const WINTER = { uCold: { value: 0 }, uFlakes: { value: 0 } };
 /** Material for a herd (`crowd`) or for one animal with real joints. */
 export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
-  const H = HAIR[m.kind], nk = m.skel.bones[m.skel.idx.get('neck1')!][2]; const U: Record<string, THREE.IUniform> = { tBones: { value: m.boneTex }, uBones: { value: m.skel.bones.length }, uNeck: { value: new THREE.Vector4(nk[0], nk[1], nk[2], 0) }, tA: { value: m.mapA }, tB: { value: m.mapB }, tS: { value: strands() }, uHair: { value: new THREE.Vector4(H?.len ?? 0, H?.droop ?? 0, H?.curl ?? 0, 0) }, uTile: { value: H && part === 'fur' ? perUv(m.skin) / (32 * H.w) : 1 }, uH: { value: m.height }, uDet: { value: new THREE.Vector3(...(DETAIL[m.kind] ?? [0.9, 0.35, 0.22])) } };
+  const H = HAIR[m.kind], nk = m.skel.bones[m.skel.idx.get('neck1')!][2]; const U: Record<string, THREE.IUniform> = { tBones: { value: m.boneTex }, uBones: { value: m.skel.bones.length }, uNeck: { value: new THREE.Vector4(nk[0], nk[1], nk[2], 0) }, tA: { value: m.mapA }, tB: { value: m.mapB }, tS: { value: strands() }, uHair: { value: new THREE.Vector4(H?.len ?? 0, H?.droop ?? 0, H?.curl ?? 0, 0) }, uTile: { value: H && part === 'fur' ? perUv(m.skin) / (32 * H.w) : 1 }, uH: { value: m.height }, uSoft: { value: SOFT.has(m.kind) ? 1 : 0 }, uDet: { value: new THREE.Vector3(...(DETAIL[m.kind] ?? [0.9, 0.35, 0.22])) } };
   if (one) Object.assign(U, { iB: { value: new THREE.Vector4(...one.base, 0.37) }, iC: { value: new THREE.Vector4(...one.light, one.grow) }, iD: { value: new THREE.Vector4(...one.dark, one.dirt) } });
   const mat = part === 'depth' ? new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking }) : new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 }); const D = (mat.defines ??= {}) as Record<string, string>; if (crowd) D.CROWD = ''; if (part === 'far' || part === 'depth') D.FAR = ''; if (part === 'fur') D.FUR = ''; if (part === 'depth') D.DEPTH = '';
   mat.onBeforeCompile = (s) => {
@@ -118,7 +118,7 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
       { mat4 k = pose(iA.x); if (iA.z > .001) k = k * (1. - iA.z) + pose(iA.y) * iA.z; objectNormal = normalize(mat3(k) * objectNormal); float tw = turnOf(skinIndex.x) * skinWeight.x + turnOf(skinIndex.y) * skinWeight.y, ca = cos(iA.w * tw), sa = sin(iA.w * tw); objectNormal.xz = vec2(objectNormal.x * ca + objectNormal.z * sa, objectNormal.z * ca - objectNormal.x * sa); }`); s.vertexShader = 'attribute vec4 skinIndex, skinWeight;\n' + s.vertexShader; }
     if (part === 'depth') return;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec4 vPa, vB, vC, vD; varying vec3 vR; uniform sampler2D tA, tB, tS; uniform float uH, uFlakes; uniform vec3 uDet;
+      varying vec4 vPa, vB, vC, vD; varying vec3 vR; uniform sampler2D tA, tB, tS; uniform float uH, uFlakes, uSoft; uniform vec3 uDet;
       #ifdef FUR
         varying float vL; varying vec2 vFu; uniform vec4 uHair;
       #else
@@ -130,7 +130,7 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
       float gGloss;`).replace('#include <color_fragment>', /* glsl */ `
       vec3 A = vPa.rgb; vec4 B = vec4(0.); float edge = .16; gGloss = 0.;
       #if !defined(FAR) && !defined(FUR)
-        A = texture2D(tA, vU2).rgb; B = texture2D(tB, vU2); if (vU2.y > .97) { A = vPa.rgb; B = vec4(pow(vPb.rgb, vec3(2.2)), vPb.a); } /* ears, horns and locks of hair have no picture */ edge = ${SOFT.has(m.kind) ? '.34' : '.13'};
+        A = texture2D(tA, vU2).rgb; B = texture2D(tB, vU2); if (vU2.y > .97) { A = vPa.rgb; B = vec4(pow(vPb.rgb, vec3(2.2)), vPb.a); } /* ears, horns and locks of hair have no picture */ edge = mix(.13, .34, uSoft);
       #elif !defined(FUR)
         B = vec4(pow(vPb.rgb, vec3(2.2)), vPb.a);
       #endif
@@ -143,7 +143,7 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
       #ifdef FUR
         float st = texture2D(tS, vFu + uHair.z * vL * vL * .035 * vec2(sin(vFu.y * 2.1), cos(vFu.x * 1.9))).r, cut = vL * 1.02; if (vPa.w < .06 || st * mix(.75, 1., vPa.w) < cut * .82 + .06) discard; hairN = .5 + (st - .5) * .1;
       #endif
-      float li = clamp(A.g * (1. + min(vC.w, 0.)) + max(vC.w, 0.) * .5, 0., 1.); li = smoothstep(.5 - edge, .5 + edge, li + (hairN - .5) * ${SOFT.has(m.kind) ? '.18' : '.55'} * step(.02, li) * step(li, .98) + (n1 - .5) * (edge < .15 ? .06 : .2) * step(.03, li)); if (vC.w < -.99) li = 0.;
+      float li = clamp(A.g * (1. + min(vC.w, 0.)) + max(vC.w, 0.) * .5, 0., 1.); li = smoothstep(.5 - edge, .5 + edge, li + (hairN - .5) * mix(.55, .18, uSoft) * step(.02, li) * step(li, .98) + (n1 - .5) * (edge < .15 ? .06 : .2) * step(.03, li)); if (vC.w < -.99) li = 0.;
       vec3 co = mix(vB.rgb, vD.rgb, clamp(A.b, 0., 1.)); co = mix(co, vC.rgb, li);
       co *= .88 + .24 * n1; 
       #ifdef FUR
@@ -163,5 +163,5 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
       #endif`).replace('#include <opaque_fragment>', /* glsl */ `{ float rim = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.); outgoingLight *= 1. + .35 * rim * (1. - B.a); }
       #include <opaque_fragment>`);
     if (part === 'near') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vU2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU2 = uv;');
-  }; /* only what changes the shader text; coats and maps are uniforms */ const key = `beast${part}${crowd}${part !== 'depth' && SOFT.has(m.kind)}`; mat.customProgramCacheKey = () => key; return mat;
+  }; /* only what changes the shader text; coats and maps are uniforms */ const key = `beast${part}${crowd}`; mat.customProgramCacheKey = () => key; return mat;
 }
