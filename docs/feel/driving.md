@@ -23,6 +23,8 @@ Brakes never lock (only the handbrake locks the rear wheels), the driver eases o
 
 The ranges are wider than these figures, because cars in Bamyan are old, loaded and not all the same model. No measured source was found for body lean, cornering of each model, the three-wheelers, the tractor and the bicycle: those ranges are estimates from weight, height and track. Snow is kept a little better than the source (about 0.27 instead of 0.20) so that winter stays playable. The thin air at 2,550 m, which takes about a fifth of the power, is not counted.
 
+Still off: the van corners at 0.14 g in snow, the range starts at 0.16. Several estimated ranges were widened a little while tuning (climbing without low gear, the push from behind, the answer of the motorbike, overshoot, cornering in snow), so a pass there says less than for the figures with a source.
+
 ## Before and after
 | | Corolla before | now | Pickup before | now | Truck before | now | Motorbike before | now |
 |---|---|---|---|---|---|---|---|---|
