@@ -21,7 +21,7 @@ function park(m: Run, x: number, z: number, yaw: number) { const v = m.cars.get(
 /** The girl of the third picture, for as long as the picture is being made. */
 const GIRL = FOOT.yaw + 0.2, at3 = (m: Run) => { const x = FOOT.x + Math.sin(GIRL) * 5.9, z = FOOT.z + Math.cos(GIRL) * 5.9; return new THREE.Vector3(x, m.g.world.floorAt(x, z) + 0.72, z); };
 function girl(m: Run) {
-  const g = m.g, { x, z } = at3(m), a = GIRL, n = g.npcs.spawn({ id: 'then:gul', name: 'then:gul', model: 'woman_c', look: 8, x, z, y: g.world.floorAt(x, z), yaw: a + Math.PI + 0.18, story: true }), b = bundle(); b.position.set(0.02, 1.06, 0.3); b.rotation.x = -0.5; n.root.add(b); g.engine.adopt(b);
+  const g = m.g, { x, z } = at3(m), a = GIRL, n = g.npcs.spawn({ id: 'then:gul', name: 'then:gul', model: 'woman_c', look: 13, x, z, y: g.world.floorAt(x, z), yaw: a + Math.PI + 0.18, story: true }), b = bundle(); b.position.set(0.02, 1.06, 0.3); b.rotation.x = -0.5; n.root.add(b); g.engine.adopt(b);
   let on = true; m.each(() => { const r = (n as unknown as { rig?: { carry: number } | null }).rig; if (on && r) r.carry = 1; }); return () => { on = false; n.remove(); };
 }
 const third = (m: Run) => (m.data.foot ? Promise.resolve(m.data.foot as Print) : develop(m, FOOT, 'شهمامه، ۱۳۵۲', () => girl(m)).then((p) => (m.data.foot = p)));

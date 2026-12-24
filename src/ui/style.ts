@@ -104,6 +104,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 /* narrow window: speech between the small map and the speed */
 @media (max-width:1100px){.b-sub{left:17.5rem;right:12rem;width:fit-content;max-width:none;margin:0 auto;transform:none}}
 @media (max-width:960px){#ui.titled .b-toasts{top:17rem}}
+#ui:has(.b-act:not([hidden])) .b-sub{left:17.5rem;right:24.5rem;width:fit-content;max-width:none;margin:0 auto;transform:none}#ui:has(.b-act:not([hidden])):has(.b-sub:not([hidden])) .b-main{bottom:calc(7.5% + 9.4rem)}
 .b-lb .b-sub{left:50%;right:auto;width:max-content;max-width:min(46rem,80vw);margin:0;transform:translateX(-50%);bottom:12.5%}
 .b-fade{position:absolute;inset:0;background:#0d0906;opacity:0}
 .b-look{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:1.15rem;text-shadow:var(--sh)}
