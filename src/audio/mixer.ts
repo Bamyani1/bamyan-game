@@ -51,10 +51,10 @@ export class Mixer {
     this.out = G(lim, 0.0001); this.world = G(this.out); this.ambTone = c.createBiquadFilter(); this.ambTone.type = 'lowpass'; this.ambTone.frequency.value = 18000; this.ambTone.Q.value = 0.3; const hush = G(this.world); this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), ui: G(this.out) };
     this.reverbIn = G(this.world, 0); this.reverbIn.disconnect(); this.reverbIn.gain.value = 1; const cave = c.createConvolver(), niche = c.createConvolver(); cave.buffer = this.ir(1.3, 1.0, 1700, 0.004, [0.011, 0.019, 0.031]); niche.buffer = this.ir(2.4, 1.9, 3200, 0.03, [0.06, 0.11, 0.17]);
-    const room = c.createConvolver(); room.buffer = this.ir(0.6, 0.38, 2300, 0.004, [0.007, 0.012, 0.018]); const rg = G(this.world, 0); this.reverbIn.connect(room); room.connect(rg);
+    const room = c.createConvolver(); room.buffer = this.ir(0.6, 0.38, 2300, 0.004, [0.007, 0.012, 0.018]); const rg = G(this.world, 0); room.connect(rg);
     // A street answers at once: single throws from the house fronts, then a short rest.
-    const lane = c.createConvolver(); lane.buffer = this.ir(0.5, 0.34, 4200, 0.013, [0.014, 0.023, 0.037, 0.052, 0.071]); const sg = G(this.world, 0); this.reverbIn.connect(lane); lane.connect(sg);
-    const cg = G(this.world, 0), ng = G(this.world, 0); this.reverbIn.connect(cave); this.reverbIn.connect(niche); cave.connect(cg); niche.connect(ng); this.bus.sfx.connect(this.reverbIn);
+    const lane = c.createConvolver(); lane.buffer = this.ir(0.5, 0.34, 4200, 0.013, [0.014, 0.023, 0.037, 0.052, 0.071]); const sg = G(this.world, 0); lane.connect(sg);
+    const cg = G(this.world, 0), ng = G(this.world, 0); this.rings = { cave, niche, room, lane }; cave.connect(cg); niche.connect(ng); this.bus.sfx.connect(this.reverbIn);
     // The open valley: slopes on both sides give a far call a soft, late tail. Placed sounds send more of themselves here the farther off they are.
     const vy = c.createConvolver(); vy.buffer = this.ir(2.6, 2.1, 1500, 0.045, [0.17, 0.31, 0.52]); const vg = G(this.world, 0); this.farIn = G(vy, 1); vy.connect(vg); this.farIn.connect(this.reverbIn);
     const K = (n: GainNode, v: number) => new Knob(c, n.gain, v); this.k = { duck: K(hush, 1), master: K(this.out, 0), pause: K(this.world, 1), music: K(this.bus.music, 0.6), sfx: K(this.bus.sfx, 0.9), amb: K(this.bus.amb, 0.9), ui: K(this.bus.ui, 0.9), cave: K(cg, 0), niche: K(ng, 0), room: K(rg, 0), street: K(sg, 0), tone: new Knob(c, this.ambTone.frequency, 18000), valley: K(vg, 0) };
@@ -101,7 +101,10 @@ export class Mixer {
   pause(on: boolean) { this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2); }
   /** 0..1: snow on the ground swallows the tail. */ soft = 0; /** 0..1: how much the place rings by itself (cave, niche): then near sounds ring too */ private ring = 0;
   /** cave, niche, room: 0..1 reverb; indoor muffles the outside, as far as no door stands open; street: how much of the way round is house fronts. */
-  space(cave: number, niche: number, indoor: number, room = 0, shut = indoor, street = 0) { this.k.street.to(street * 0.5 * (1 - 0.5 * this.soft), 0.5); this.ring = Math.max(niche, cave); this.k.room.to(room * 0.8, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.valley.to(0.5 * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5); this.k.tone.to(18000 * Math.pow(0.05, shut), 0.35); }
+  space(cave: number, niche: number, indoor: number, room = 0, shut = indoor, street = 0) { this.ringing('cave', cave); this.ringing('niche', niche); this.ringing('room', room); this.ringing('lane', street); this.k.street.to(street * 1.7 * (1 - 0.5 * this.soft), 0.5); this.ring = Math.max(niche, cave); this.k.room.to(room * 0.8, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.valley.to(0.5 * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5); this.k.tone.to(18000 * Math.pow(0.05, shut), 0.35); }
+  private rings!: Record<'cave' | 'niche' | 'room' | 'lane', ConvolverNode>; private rung: Record<string, number> = {};
+  /** An echo costs work all the time, so it is joined on only where it is heard, and let go when it has died away. */
+  private ringing(n: keyof Mixer['rings'], v: number) { const now = this.ctx.currentTime, was = this.rung[n]; if (v > 0.01) { if (was === undefined) this.reverbIn.connect(this.rings[n]); this.rung[n] = now; } else if (was !== undefined && now - was > 4) { this.reverbIn.disconnect(this.rings[n]); delete this.rung[n]; } }
   resume() { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
 
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) {
