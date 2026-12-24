@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RAPIER, G, groups } from '../core/physics';
-import { createTrees } from './trees';
+import { createTrees, undergrowth } from './trees';
 import { KIND, plots } from './terrain';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
@@ -133,7 +133,9 @@ export function create(g: Game): System {
       rocks.forEach((r, i) => r?.[0].translate(0, -[0.06, 0.05, 0.22, 0.04][i], 0)); // sink the overhanging undersides
       for (const r of rocks) if (r) id.rock.push(add(r[0], r[1], R, 260, true)); for (const r of bushes) if (r) { r[1].side = THREE.DoubleSide; r[1].alphaTest = 0.4; r[1].transparent = false; const nr = r[0].attributes.normal, ps = r[0].attributes.position; for (let i = 0; i < nr.count; i++) { nv.set(ps.getX(i) * 0.7, 0.8, ps.getZ(i) * 0.7).normalize(); nr.setXYZ(i, nv.x, nv.y, nv.z); } nr.needsUpdate = true; const wn = WIND('.2', false); r[1].onBeforeCompile = (s) => { s.uniforms.uR = uR(R); wn(s); }; r[1].customProgramCacheKey = () => 'bush'; r[1].userData.adopted = false; r[1].userData.snow = true; id.bush.push(add(r[0], r[1], R, 900, true)); }
       const wet = new Set<string>(); for (const r of w().j.rivers) for (let k = 0; k + 3 < r.p.length; k += 2) for (let q = 0; q < 6; q++) { const x = r.p[k] + ((r.p[k + 2] - r.p[k]) * q) / 6, z = r.p[k + 1] + ((r.p[k + 3] - r.p[k + 1]) * q) / 6, e = r.w / 2 + 0.4; for (let a = -e; a <= e; a += 0.9) for (let b = -e; b <= e; b += 0.9) if (Math.hypot(a, b) <= e) wet.add(`${Math.round(x + a)},${Math.round(z + b)}`); } const inRiver = (x: number, z: number) => wet.has(`${Math.round(x)},${Math.round(z)}`);
-      const t = w().trees; for (let i = 0; i < t.length; i += 6) { const x = t[i], z = t[i + 2], y = (t[i + 1] = w().heightAt(x, z)); const rd = w().nearestRoad(x, z, 9, 4); if (!w().isClear(x, z, 1) || inRiver(x, z) || w().j.bridges.some((b) => onBridge(b, x, z, 1.4)) || (rd && rd.dist < rd.road.w / 2 + 1.2)) { t[i + 1] = -500; continue; } /* none on a road or in the water */ g.physics.stream(x, z, 1, () => RAPIER.ColliderDesc.cylinder(2, 0.22 * t[i + 4]).setTranslation(x, y + 1.9, z).setCollisionGroups(groups(G.STATIC, 0xffff))); }
+      const stands = (x: number, z: number, side: number) => { const rd = w().nearestRoad(x, z, 9, 4); return !(!w().isClear(x, z, 1) || inRiver(x, z) || w().j.bridges.some((b) => onBridge(b, x, z, 1.4)) || (rd && rd.dist < rd.road.w / 2 + side)); };
+      const t = w().trees; for (let i = 0; i < t.length; i += 6) { const x = t[i], z = t[i + 2], y = (t[i + 1] = w().heightAt(x, z)); if (!stands(x, z, 1.2)) { t[i + 1] = -500; continue; } /* none on a road or in the water */ g.physics.stream(x, z, 1, () => RAPIER.ColliderDesc.cylinder(2, 0.22 * t[i + 4]).setTranslation(x, y + 1.9, z).setCollisionGroups(groups(G.STATIC, 0xffff))); }
+      { const t = w().trees, low = undergrowth(t, (x, z) => stands(x, z, 2) && w().urbanAt(x, z) < 0.3 && Math.hypot(x + 1649, z + 583) > 36); for (let i = 0; i < low.length; i += 6) low[i + 1] = w().heightAt(low[i], low[i + 2]); const all = new Float32Array(t.length + low.length); all.set(t); all.set(low, t.length); w().trees = all; if (g.q.has('qa')) console.info(`undergrowth ${low.length / 6}`); }
       placeTrees = await createTrees(g); g.scene.add(root); g.engine.before.push(() => { plants(); placeTrees(); }); /* with the camera of this very frame */
     },
   };
