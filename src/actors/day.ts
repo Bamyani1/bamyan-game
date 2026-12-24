@@ -20,36 +20,55 @@ const SCHOOLS = [{ x: -787.5, z: -359.5, girls: true }, { x: 571, z: 1322, girls
 /** Families sit here in the evening: centre and spread. */
 const PARKS: [number, number, number][] = [[-289, 1438, 11], [122, 374, 12]];
 
+/** Said to somebody who has helped. */
+const THANKS: Record<string, string[]> = { lift: ['You helped me with the shutter. I have not forgotten.', 'The shutter still sticks. I think it misses you.'], load: ['You picked up my load that day. My back thanks you.', 'Look, today I hold it with both hands.'] };
 /** What the hour does to the street, and what people remember about the player. */
 export class Day {
   /** People already here for the activities. */ others = 0; on = false; mem: Record<string, number> = {}; quiet = () => false; gift: ((name: string) => void) | null = null; changed: () => void = () => {};
-  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; private bag: THREE.BufferGeometry; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); private plate: THREE.BufferGeometry; private steel = new THREE.MeshStandardMaterial({ color: 0x8fa3a6, roughness: 0.55, metalness: 0.5 }); private jobs: { s: Soul; o: THREE.Mesh; t: number }[] = [];
+  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; private bag: THREE.BufferGeometry; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1;
   constructor(private g: Game, private amb: Ambient, private spawn: (m: NpcModel, x: number, z: number, yaw: number) => Person) {
     const b = new THREE.BoxGeometry(0.25, 0.32, 0.12, 4, 4, 3), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.125, y = p.getY(i) / 0.16, z = p.getZ(i) / 0.06; const k = 1 - 0.1 * (x * x * y * y); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * (1 + 0.35 * (1 - x * x) * (1 - y * y) * (z < 0 ? 1 : 0))); } b.computeVertexNormals(); this.bag = b;
-    const s = new THREE.PlaneGeometry(2.3, 2.3, 1, 92).translate(0, -1.15, 0), q = s.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, 0.012 * Math.sin(q.getY(i) * 82)); s.computeVertexNormals(); this.plate = s;
     g.on('npc:hit', (e) => { if (this.on) this.wrong(e.npc as Person); });
   }
   get hour() { return this.g.sky.time; }
   /** People wanted, from the shops near by. */
   want(shop: number, urb: number) { const h = this.hour; return Math.max(3, 110 * Math.min(1, shop / 14) * curve(TOWN, h) + (6 + 4 * urb) * curve(LAND, h) - this.others); }
-  start(mem: Record<string, number>) { this.mem = mem; this.on = true; }
-  end() { this.on = false; this.met = []; this.clearFamilies(); for (const j of this.jobs) j.o.removeFromParent(); this.jobs = []; }
+  start(mem: Record<string, number>, deeds: Record<string, string> = {}) {
+    this.mem = mem; this.deeds = deeds; this.last = -1; this.on = true; this.amb.folk.start(); /* older saves know keepers by number */ const L = (this.g.world as unknown as { shops?: { x: number; z: number }[] }).shops ?? []; for (const k of Object.keys(mem)) { const m = /^shop1(\d{5})$/.exec(k), u = m && L[+m[1]]; if (!m) continue; if (u) mem[`k${Math.round(u.x)},${Math.round(u.z)}`] ??= mem[k]; delete mem[k]; }
+  }
+  end() { this.on = false; this.met = []; this.clearFamilies(); this.amb.folk.end(); }
 
   // ---- memory ----
-  key(p: Person) { const s = this.amb.souls.find((q) => q.p === p); return s && s.b >= 0 ? 'shop' + s.b : p.who; }
-  name(p: Person, s?: Soul) { if (p.model.startsWith('woman')) return p.girl ? (s?.goal ? 'Student' : 'Girl') : 'Neighbour'; if (s && s.b >= 0) return `${MEN[(s.b * 7) % 15]}, shopkeeper`; const [m, t] = p.who.split(':'), i = ['man_a', 'man_b', 'man_c', 'elder_man'].indexOf(m); return m === 'boy' ? BOYS[+t] : i < 0 ? 'Passer-by' : MEN[i * 5 + +t]; }
+  key(p: Person) { const s = this.amb.souls.find((q) => q.p === p), f = s && this.amb.folk.front(s); if (s?.key) return s.key; if (f) return this.amb.folk.key(f); return s && s.b >= 0 ? 'shop' + s.b : p.who; }
+  name(p: Person, s?: Soul) { if (p.model.startsWith('woman')) return p.girl ? (s?.goal ? 'Student' : 'Girl') : 'Neighbour'; const [m, t] = p.who.split(':'), i = ['man_a', 'man_b', 'man_c', 'elder_man'].indexOf(m), f = s && this.amb.folk.front(s); if (f || s?.title) return `${MEN[i * 5 + +t]}, ${f ? this.amb.folk.trade(f) : s!.title}`; if (s && s.b >= 0) return `${MEN[(s.b * 7) % 15]}, shopkeeper`; return m === 'boy' ? BOYS[+t] : i < 0 ? 'Passer-by' : MEN[i * 5 + +t]; }
   feel(p: Person) { return this.mem[this.key(p)] ?? 0; }
   turn(p: Person, n: number) { const k = this.key(p); if (!k) return; this.mem[k] = Math.max(-4, Math.min(6, (this.mem[k] ?? 0) + n)); if (!this.mem[k]) delete this.mem[k]; this.changed(); }
+  /** What somebody will speak of next time. */
+  note(p: Person, deed: string) { const k = this.key(p); if (k) { this.deeds[k] = deed; this.changed(); } }
   private wrong(p: Person) {
     const P = this.g.player; if (!p.ambient || p.hostile || p.position.distanceTo(P.position) > (P.state === 'vehicle' ? 7 : 3.2)) return; const k = 'hit' + this.key(p); if ((this.cool.get(k) ?? 0) > this.g.time) return; this.cool.set(k, this.g.time + 6);
-    this.turn(p, -2); for (const s of this.amb.souls) if (s.p !== p && s.b >= 0 && s.p.position.distanceTo(p.position) < 14) this.turn(s.p, -1);
+    this.turn(p, -2); this.note(p, P.state === 'vehicle' ? 'car' : 'hit'); for (const s of this.amb.souls) if (s.p !== p && s.b >= 0 && s.p.position.distanceTo(p.position) < 14) this.turn(s.p, -1);
   }
+  private forget(p: Person) { delete this.deeds[this.key(p)]; }
+  /** A night's sleep takes a little off every grudge; the last bit stays until he has said sorry. */
+  private night() { const h = this.hour; if (this.last >= 0 && (h < this.last - 6 || (this.last < 5 && h >= 5 && h < 12))) for (const k in this.mem) if (this.mem[k] < -1) this.mem[k]++; this.last = h; }
   label(p: Person | null) { return p && this.on && this.feel(p) < 0 ? 'Say sorry' : 'Greet'; }
   /** What somebody answers, by the hour and by what they remember. */
   answer(p: Person, role: string): [string, string, string | undefined] {
-    const s = this.amb.souls.find((q) => q.p === p), f = this.feel(p), h = this.hour, who = this.name(p, s) || WHO[role]; if (f < 0) { this.turn(p, 1); return [who, f <= -2 ? 'I remember you. Words are cheap.' : 'Good. It is forgotten.', undefined]; }
+    const s = this.amb.souls.find((q) => q.p === p), f = this.feel(p), h = this.hour, who = this.name(p, s) || WHO[role]; const deed = this.deeds[this.key(p)]; if (f < 0) { this.turn(p, 1); if (f === -1) this.forget(p); return [who, f <= -2 ? (deed === 'car' && R() < 0.5 ? 'You drove into me. I still walk crooked.' : 'I remember you. Words are cheap.') : 'Good. It is forgotten.', undefined]; }
     const k = 'day' + this.key(p); if ((this.cool.get(k) ?? 0) <= this.g.time) { this.cool.set(k, this.g.time + 240); this.turn(p, 1); if (f === 3 && s && s.b >= 0) { this.gift?.(who); return [who, 'For you. No, put your money away.', undefined]; } }
+    if (f > 0 && THANKS[deed] && R() < 0.6) return [who, pick(THANKS[deed]), undefined];
     if (R() < 0.35) return h < 10 ? [who, 'Good morning.', 'صبح بخیر.'] : h > 18.5 ? [who, 'Good evening.', 'شام بخیر.'] : [who, f > 1 ? 'My friend! Still walking?' : 'Peace be upon you.', f > 1 ? undefined : 'سلام علیکم.']; const [en, fa] = pickLine(role); return [who, en, fa];
+  }
+
+  // ---- work in the fields ----
+  /** Somebody is out in the fields at this hour and in this season. */
+  fields() { const h = this.hour, y = (this.g.sky as unknown as { look?: { crop?: number } }).look; return h > 5.4 && h < 18.2 && !(h > 11.9 && h < 13) && (y?.crop ?? 1) > 0.25; }
+  /** Noon: the spade lies beside him and he eats. Evening: home with the spade on his shoulder. True when that takes his time. */
+  farmer(s: Soul, dt: number) {
+    const h = this.hour, p = s.p, M = this.amb.folk.meals, noon = h > 12 + p.seed * 0.3 && h < 12.8 + p.seed * 0.3; if (noon) { if (!s.ate) { s.ate = true; p.stays = true; const o = p.held?.o; p.held = null; if (o) { o.rotation.set(0, 0.5, Math.PI / 2); o.position.set(0.5, 0.035, 0.75); } void p.play('sit_ground', { loop: true }); M.eat(s, null); } return true; }
+    if (s.ate && p.sat) { M.done(s); void p.play(null); const o = p.root.children.find((q) => q.userData.spade); if (o) p.held = { o, k: 'shaft', off: new THREE.Matrix4() }; s.t = 5; return true; }
+    if (h > 18.2 + p.seed * 0.6 || h < 5) { const o = p.held?.o ?? null; p.held = null; void p.play(null); this.amb.folk.stroll(s); if (o) shoulder(p, o); this.amb.folk.doors.send(s, 5, 90); return true; } void dt; return false;
   }
 
   // ---- who is born where ----
@@ -61,6 +80,9 @@ export class Day {
       for (let i = 0; i < c; i++) { if (A.parked(x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir)) continue; const s = A.add('walk', girls ? 'woman_c' : 'boy', x - dx * i * 0.95 * dir, z - dz * i * 0.95 * dir, 0, { road, k, dir, off: off + (i % 2) * 0.55 * Math.sign(off), t: 200, goal, sp }); s.p.yaw = along + (dir < 0 ? Math.PI : 0); this.satchel(s.p); } return true;
     }
     if (town && h > 5.3 && h < 9.6 && roll < 0.55 && [-1.5, -0.5, 0.5, 1.5].every((i) => A.offRoad(x + dx * i * 0.95, z + dz * i * 0.95)) && !n((s) => s.job === 'wait')) { for (let i = 0; i < 4; i++) { if (A.parked(x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95)) continue; const s = A.add('wait', A.model(['man_a', 'man_b', 'man_c', 'elder_man']), x + dx * (i - 1.5) * 0.95, z + dz * (i - 1.5) * 0.95, inward + (R() - 0.5) * 0.5, { t: 400 }); if (i % 3) void s.p.play(low(), { loop: true }); if (i < 3) { const o = new THREE.Mesh(A.props.spade, A.props.wood); o.rotation.set(0, 0.4 * (i - 1), Math.PI / 2); o.position.set(0.5, 0.035, 0.75); s.p.root.add(o); } } return true; }
+    const F = A.folk, M = F.meals; if (R() < F.doors.out(h)) { const q = F.doors.near(x, z, 0, 45), P = this.g.player.position; if (q && Math.hypot(q.x - P.x, q.z - P.z) > 5) { const men = h < 7 || R() < 0.6, s = F.doors.exit(q, men ? A.model(['man_a', 'man_b', 'man_c', 'elder_man']) : A.model(['woman_a', 'woman_b', 'woman_c'])); if (s) return true; } }
+    // noon: a cloth on the ground, bread and tea
+    if (town && h > 11.8 && h < 13.4 && roll < 0.5 && M.room) { const X = x - Math.sin(inward) * 0.9, Z = z - Math.cos(inward) * 0.9; if (A.offRoad(X, Z, 1.4) && [0, 1, 2, 3, 4, 5].every((i) => !A.busyAt(X + Math.cos(i * 1.047) * 1.15, Z + Math.sin(i * 1.047) * 1.15, 0.4)) && !A.solid(X, Z) && this.g.world.slopeAt(X, Z) < 0.12 && !A.souls.some((s) => Math.hypot(s.p.position.x - X, s.p.position.z - Z) < 1.9)) { const T = M.lay(X, Z, inward), c = 3 + (R() < 0.5 ? 1 : 0); for (let i = 0; i < c; i++) { const a = inward + 0.5 + (i * 6.283) / c, s = A.add('sit', A.model(['man_a', 'man_b', 'man_c', 'elder_man']), X + Math.sin(a) * 0.98, Z + Math.cos(a) * 0.98, a + Math.PI); void s.p.play('sit_ground', { loop: true }); M.sit(T, s); } return true; } }
     if (h > 20.5 || h < 5) { if (roll < 0.7) return true; }
     return false;
   }
@@ -68,18 +90,12 @@ export class Day {
   kids() { const h = this.hour; return h > 13 && h < 19.6; }
   late() { const h = this.hour; return h > 20 || h < 5.2; }
   private satchel(p: Person) { const o = new THREE.Mesh(this.bag, pick(this.bagMat)); o.visible = false; p.root.add(o); p.act = (r) => { r.local('Spine2', _a); o.visible = true; o.position.set(_a.x, _a.y - 0.05, _a.z - 0.2); o.rotation.x = 0.08; }; }
-  /** A trader lifts the shutter of his shop in the morning. */
-  trader(s: Soul) {
-    const h = this.hour, hs = new Hands(); if (h < 6.2 || h > 8.6 || this.jobs.length > 5) return; const p = s.p, o = new THREE.Mesh(this.plate, this.steel); o.receiveShadow = true; const f = p.yaw, x = p.position.x - Math.sin(f) * 0.62, z = p.position.z - Math.cos(f) * 0.62; o.position.set(x, p.position.y + 2.34, z); o.rotation.y = f; this.g.scene.add(o); this.g.engine.adopt(o); this.jobs.push({ s, o, t: -2 - R() * 14 }); p.yaw = f + Math.PI;
-    p.act = (r, dt) => { const j = this.jobs.find((q) => q.s === s); if (!j) return; const u = Math.max(0, Math.min(1, j.t / 3.2)), y = 0.35 + 1.62 * u; if (j.t > -0.5 && u < 1) for (const k of [0, 1]) hs.body(k, V(k ? -0.24 : 0.24, y, 0.52), { f: V(0, 1, 0.2), n: V(0, 0.2, 1), grip: 0.5 }); hs.apply(r, dt); };
-  }
 
   // ---- every frame ----
   update(dt: number) {
     if (!this.on) return; const g = this.g, P = g.player, p = P.position;
-    for (const j of [...this.jobs]) { const gone = j.s.p.gone; if (P.position.distanceTo(j.o.position) < 45) j.t += dt; const u = Math.max(0, Math.min(1, j.t / 3.2)), e = u * u * (3 - 2 * u); if (j.t > 0 && j.t - dt <= 0) g.audio.play('shutter_roll', { pos: j.o.position, vol: 0.5 }); j.o.scale.y = 1 - 0.95 * e; if (gone || j.t > 4) { j.o.removeFromParent(); this.jobs.splice(this.jobs.indexOf(j), 1); if (!gone) { j.s.p.act = null; j.s.p.yaw += Math.PI; } } }
     for (const m of [...this.met]) if ((m.t -= dt) <= 0 || m.a.p.gone || m.b.p.gone) { this.met.splice(this.met.indexOf(m), 1); for (const s of [m.a, m.b]) if (!s.p.gone) { s.p.faceTo(null); s.p.look = null; } }
-    this.said -= dt; this.heard -= dt; if ((this.t -= dt) > 0) return; this.t = 0.4; this.families(p); const near = this.amb.souls.filter((s) => s.p.position.distanceToSquared(p) < 900 && !s.p.down && !s.p.fleeing);
+    this.said -= dt; this.heard -= dt; if ((this.t -= dt) > 0) return; this.t = 0.4; this.night(); this.families(p); const near = this.amb.souls.filter((s) => s.p.position.distanceToSquared(p) < 900 && !s.p.down && !s.p.fleeing);
     // two walkers meet and stop for a word
     if (this.met.length < 2) for (const a of near) { if (a.job !== 'walk' || a.rest > 0 || a.goal || (this.cool.get('w' + a.p.id) ?? 0) > g.time) continue; const b = near.find((q) => q !== a && q.job === 'walk' && q.rest <= 0 && !q.goal && q.dir !== a.dir && q.p.position.distanceTo(a.p.position) < 2.3 && q.p.position.distanceTo(a.p.position) > 0.8); if (!b) continue; const t = 4 + R() * 5; this.met.push({ a, b, t }); for (const [s, o, c] of [[a, b, 'talk_a'], [b, a, 'talk_b']] as [Soul, Soul, string][]) { this.cool.set('w' + s.p.id, g.time + 90); s.rest = t; s.p.faceTo(o.p.position); s.p.look = o.p.position; void s.p.play(c, { upper: true }); } break; }
     if (shared.engaged || this.quiet() || P.state !== 'foot' || g.ui.blocking) return;
@@ -96,3 +112,5 @@ export class Day {
   private clearFamilies() { const f = this.fam; if (!f) return; this.fam = null; rugs.length = 0; for (const q of f.people) q.remove(); for (const o of f.mats) o.removeFromParent(); }
 }
 const _a = new THREE.Vector3();
+/** A spade carried home: over the right shoulder, the hand on the shaft. */
+function shoulder(p: Person, o: THREE.Object3D) { const h = new Hands(); o.scale.setScalar(1); p.act = (r, dt) => { r.local('Spine2', _a); o.position.set(_a.x - 0.17, _a.y + 0.24, _a.z - 0.2); o.rotation.set(1.95, 0, 0); h.body(1, V(_a.x - 0.18, _a.y + 0.06, _a.z + 0.27), { f: V(0.3, 0.9, 0.3), n: V(0.2, 0, -1), grip: 0.85 }); h.apply(r, dt); }; }
