@@ -30,6 +30,8 @@ import { ClothesShop } from '../own/clothes';
 import { Deed, HomeBed, Wardrobe } from '../own/home';
 import { Seller, Wheels, Workshop } from '../own/wheels';
 import { Market, POSTS } from '../own/market';
+import { warmth } from '../own/list';
+import { FIRST } from '../../actors/outfits';
 import { Trade } from '../own/trade';
 const NONE = new Set<string>();
 interface Meal { id: string; o: THREE.Object3D; bit: THREE.Object3D | null; t: number; n: number; of: number; lift?: number; bitten?: boolean }
@@ -56,10 +58,13 @@ export class Life {
   /** At work and driving at the same time. */
   private get riding() { return !!this.cur?.rides && !!this.g.player.vehicle; }
   enter() { if (this.off) return; this.on = true; for (const a of this.acts) a.spot ??= a.find(); this.wheels.enter(); const d = this.day; d.start((this.save.faces ??= {})); d.changed = this.store; d.quiet = () => !!this.cur || !!this.meal || this.blocked(); d.gift = () => { this.put('naan'); this.g.ui.toast('A gift', 'Fresh naan, in your bag.'); }; }
+  /** Cold uses up strength: nothing in summer, twice as fast on a winter day in thin clothes. */
+  get chill() { const c = this.g.sky.look.cold; return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - warmth({ ...FIRST, ...this.save.own?.wear })); }
+  private chilled = 0; private froze = -1;
   private get day() { return (this.g.npcs as unknown as { ambient: { day: Day } }).ambient.day; }
   leave() { if (!this.off) this.day.end(); this.stop(); this.endMeal(); if (this.on) this.wheels.leave(); this.on = false; for (const a of this.acts) if (a.root) a.hide(); }
   /** Places for the map and the journal. */
-  get list() { return this.acts.filter((a) => a.spot && !a.small && !a.absent).map((a) => ({ ...a.info, note: (a.why() ? a.why()!.split(',')[0] + '. ' : '') + a.info.note, x: a.spot.x, z: a.spot.z, open: !a.why(), n: this.log[a.info.id]?.n ?? 0, best: this.log[a.info.id]?.best })).concat((this.views?.list ?? []) as never[]); }
+  get list() { return this.acts.filter((a) => a.spot && !a.small && !a.absent).map((a) => ({ ...a.info, note: (a.why() ? a.why()!.split(',')[0] + '. ' : '') + a.news + a.info.note, x: a.spot.x, z: a.spot.z, open: !a.why(), n: this.log[a.info.id]?.n ?? 0, best: this.log[a.info.id]?.best })).concat((this.views?.list ?? []) as never[]); }
 
   start(a: Act) {
     if (this.cur || !this.on || !a.root) return; const P = this.hero, p = P.position; this.endMeal(); this.cur = a; shared.engaged = true; P.peaceful = true; this.from = null; if (a.locks) { P.setControl(false); this.from = { x: p.x, y: p.y, z: p.z, yaw: P.yaw, t: 0 }; } a.begin();
@@ -100,8 +105,8 @@ export class Life {
   private days(t: number) { let d = t - this.hour; this.hour = t; if (d < -12) d += 24; if (d > 0 && d < 1.5) { const o = (this.save.own ??= {}); o.clock = (o.clock ?? 0) + d / 24; } } private hour = 0;
   update(dt: number) {
     if (!this.on) return; const g = this.g, P = this.hero, p = P.position; if (P.pose !== this.hook) { P.pose = this.hook; P.posed = this.after; }
-    this.save.energy = clamp(this.energy - dt * 0.045 * (P.stamina < 90 ? 1.8 : 1), 0, 100); const cap = 45 + this.energy * 0.9; if (P.stamina > cap) P.stamina = cap; if (this.energy < 20 !== this.low) { this.low = this.energy < 20; if (this.low) g.ui.toast('Tired and hungry', 'Eat, drink tea or rest. B opens your bag.'); }
-    this.days(g.sky.time); this.guide?.update(dt); this.wheels.update(dt); this.knock?.update(dt); if ((this.t -= dt) <= 0) { this.t = 0.4; for (const a of this.acts) { if (a.absent) { if (a.root && a !== this.cur) a.hide(); continue; } a.onClock(g.sky.time); if (a.root && a !== this.cur && a.stale(p)) { a.hide(); continue; } const d = Math.hypot(a.spot.x - p.x, a.spot.z - p.z), h = a.info.hours, t = g.sky.time, open = a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6)); if (a.root && !open && d > 30 && a !== this.cur && !a.keep(p)) { a.hide(); continue; } if (!a.root && d < a.within && open) { a.spot = a.find(); a.show(); } else if (a.root && d > a.within + 25 && a !== this.cur && !a.keep(p)) a.hide(); a.detail(d); } if (!this.off) this.day.others = this.acts.reduce((n, a) => n + a.people.length, 0); }
+    this.save.energy = clamp(this.energy - dt * 0.045 * (P.stamina < 90 ? 1.8 : 1) * (1 + this.chilled), 0, 100); const cap = 45 + this.energy * 0.9; if (P.stamina > cap) P.stamina = cap; if (this.chilled > 0.35 && this.froze !== this.market.day) { this.froze = this.market.day; g.ui.toast('You are cold', 'Cold makes tired. A coat and a hat from the clothes shop help.'); } if (this.energy < 20 !== this.low) { this.low = this.energy < 20; if (this.low) g.ui.toast('Tired and hungry', 'Eat, drink tea or rest. B opens your bag.'); }
+    this.days(g.sky.time); this.guide?.update(dt); this.wheels.update(dt); this.knock?.update(dt); if ((this.t -= dt) <= 0) { this.t = 0.4; this.chilled = this.chill; for (const a of this.acts) { if (a.absent) { if (a.root && a !== this.cur) a.hide(); continue; } a.onClock(g.sky.time); if (a.root && a !== this.cur && a.stale(p)) { a.hide(); continue; } const d = Math.hypot(a.spot.x - p.x, a.spot.z - p.z), h = a.info.hours, t = g.sky.time, open = a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6)); if (a.root && !open && d > 30 && a !== this.cur && !a.keep(p)) { a.hide(); continue; } if (!a.root && d < a.within && open) { a.spot = a.find(); a.show(); } else if (a.root && d > a.within + 25 && a !== this.cur && !a.keep(p)) a.hide(); a.detail(d); } if (!this.off) this.day.others = this.acts.reduce((n, a) => n + a.people.length, 0); }
     for (const a of this.acts) if (a.root && a !== this.cur) a.idle(dt, Math.hypot(a.spot.x - p.x, a.spot.z - p.z)); if (!this.cur && !this.meal && !this.blocked() && !g.player.vehicle && P.state === 'foot' && !g.ui.blocking && P.camera.mode === 'follow' && g.input.pressed('KeyZ') && Math.hypot(P.velocity.x, P.velocity.z) < 1 && g.world.slopeAt(p.x, p.z) < 0.3) { this.sit.spot = this.sit.find(); this.start(this.sit); } const c = this.cur; if (!c) return; if (this.ending) return this.stop();
     if (this.from) { const f = this.from, s = c.stand; f.t = Math.min(1, f.t + dt / 0.5); const k = ease(f.t); let dy = s.yaw - f.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.place(f.x + (s.x - f.x) * k, f.y + (s.y - f.y) * k, f.z + (s.z - f.z) * k, f.yaw + dy * k); if (f.t >= 1) this.from = null; } else if (c.locks && c.at) { const q = c.w(c.at.x, 0, c.at.z, _i), e = 1 - Math.exp(-6 * dt), yaw = c.spot.yaw + c.at.yaw - P.yaw; P.place(p.x + (q.x - p.x) * e, c.spot.y, p.z + (q.z - p.z) * e, P.yaw + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * e); }
     const car = this.riding, photo = P.camera.mode === 'photo'; if (!photo) g.input.use = car ? '' : 'hands'; if (g.input.pressed('KeyX') && !car && !photo && !g.ui.blocking) { this.stop(); return; } c.tick(dt);

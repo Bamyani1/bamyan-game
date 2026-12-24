@@ -3,7 +3,7 @@ import type { Game, Vehicle } from '../../core/types';
 import { G } from '../../core/physics';
 import { BASE, type Look } from '../../vehicles/specs';
 import type { Save } from '../free';
-import { FETCH, KITS, MODELS, MOST, modelOf, paintCost, repairCost, SERVICE, serviceCost, WASH, WORN, worth, type Kit, type Ride } from './list';
+import { FETCH, KITS, modelPrice, USED, usedOffer, MODELS, MOST, modelOf, paintCost, repairCost, SERVICE, serviceCost, WASH, WORN, worth, type Kit, type Ride } from './list';
 import { box, mats, mesh, rod } from '../life/things';
 import { sack, type Spot } from '../kit';
 import { count, ROOM } from './market';
@@ -23,8 +23,8 @@ export class Wheels {
   car(r: Ride) { return this.g.vehicles.get(r.id) as Body | undefined; }
   /** The record of the vehicle he sits in, if it is his. */
   get driven() { const v = this.g.player.vehicle; return v ? this.rides.find((r) => r.id === v.id) : undefined; }
-  buy(look: Look, color: number, at: { x: number; y: number; z: number; yaw: number }): Ride {
-    const own = (this.save.own ??= {}), l = (own.cars ??= []); let n = 1; while (l.some((q) => q.id === `own-${n}`)) n++; const r: Ride = { id: `own-${n}`, look, color, hp: 1, x: at.x, y: at.y, z: at.z, yaw: at.yaw }; l.push(r); this.put(r); this.marks(); this.store(); return r;
+  buy(look: Look, color: number, at: { x: number; y: number; z: number; yaw: number }, hp = 1): Ride {
+    const own = (this.save.own ??= {}), l = (own.cars ??= []); let n = 1; while (l.some((q) => q.id === `own-${n}`)) n++; const r: Ride = { id: `own-${n}`, look, color, hp, x: at.x, y: at.y, z: at.z, yaw: at.yaw }; l.push(r); this.put(r); this.marks(); this.store(); return r;
   }
   sell(r: Ride) { const l = this.rides, i = l.indexOf(r); if (i < 0) return; l.splice(i, 1); this.g.ui.unmark(r.id); this.shown.delete(r.id); this.car(r)?.remove(); this.store(); }
   /** Moves it, there and in the save. */
@@ -100,9 +100,14 @@ export class Seller extends Lot {
   info: Info = { id: 'seller', title: 'Vehicle seller', dari: 'موترفروشی', icon: 'coin', note: 'Bicycles, a motorbike and cars. He buys yours back for half.', hours: [7, 19] }; r = 3.4; room: [number, number] = [11, 6]; sight = 130; within = 230; private who = 'The vehicle seller'; private stock: (Body | null)[] = []; private tint: number[] = []; private selling = false; static GAP = 3.9;
   find(): Spot { const x = 623.6, z = -173.5; this.g.vehicles.keepClear(x + 3, z, 14.5); return { x, z, y: this.g.world.heightAt(x, z), yaw: Math.PI / 2 }; }
   label() { return 'Look at the vehicles'; }
+  private day = 0; private get today() { return this.L.market.day; }
+  private price(i: number) { return modelPrice(i, this.day, this.L.friends[this.who] ?? 0); }
+  get news() { const u = usedOffer(this.today); return u < 0 ? '' : `Today a worn ${MODELS[u].name.toLowerCase()} for ${modelPrice(u, this.today, this.L.friends[this.who] ?? 0)} afghani. `; }
   /** Still in sight at closing time. */ keep(p: THREE.Vector3) { return Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < this.within + 25; }
   private place(i: number) { return this.w((i - (MODELS.length - 1) / 2) * -Seller.GAP, 0, 5.6); }
-  build(_root: THREE.Group) { const V = this.g.vehicles; this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9); this.stock = MODELS.map((m, i) => { const p = this.place(i), c = i % m.colors.length; this.tint[i] = c; for (const v of [...V.list]) if (Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3) { if (v.story || v === this.g.player.vehicle) return null; v.remove(); } const v = V.spawn(BASE[m.look], { id: `sale-${m.look}`, look: m.look, x: p.x, z: p.z, yaw: this.spot.yaw + Math.PI + (i % 2 ? 0.05 : -0.04), color: m.colors[c][1], locked: true, story: true }) as Body; v.dust = 0.25; v.settle(); v.hung = true; return v; }); }
+  build(_root: THREE.Group) { this.day = this.today; const V = this.g.vehicles; this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9); this.stock = MODELS.map((m, i) => { const p = this.place(i), c = (i + this.day) % m.colors.length; this.tint[i] = c; for (const v of [...V.list]) if (Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3) { if (v.story || v === this.g.player.vehicle) return null; v.remove(); } const v = V.spawn(BASE[m.look], { id: `sale-${m.look}`, look: m.look, x: p.x, z: p.z, yaw: this.spot.yaw + Math.PI + (i % 2 ? 0.05 : -0.04), color: m.colors[c][1], locked: true, story: true }) as Body; v.dust = 0.25; v.settle(); v.hung = true; if (usedOffer(this.day) === i) { v.health = USED * v.maxHealth; v.dust = 0.7; } return v; }); }
+  /** New vehicles stand there the next morning. */
+  stale(p: THREE.Vector3) { return this.day !== this.today && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 60; }
   idle(_dt: number, d: number) { for (const v of this.stock) if (v?.hung) sit(v, d); }
   hide() { for (const v of this.stock) if (v && this.g.vehicles.list.includes(v)) v.remove(); this.stock = []; super.hide(); }
   begin() { super.begin(); this.selling = false; this.sel = 1; this.g.ui.hush(); void this.g.ui.say(this.who, 'All of them run. Some of them even stop.', 'بفرمایین.', 3); }
@@ -113,11 +118,11 @@ export class Seller extends Lot {
       this.rows(mine.length); this.sel = Math.min(this.sel, mine.length - 1); const r = mine[this.sel], v = W.car(r); this.frame(v && v.position.distanceTo(g.player.position) < 60 ? v : this.stock.find((q) => q) ?? null); if (i.pressed('KeyQ')) { this.click(); this.selling = false; this.sel = 1; return; } if (i.pressed('KeyE')) return void this.sell(r);
       return void this.L.ui.panel({ title: 'Sell a vehicle', note: `You have ${m} afghani`, rows: mine.map((q) => ({ t: modelOf(q.look).name + (q.hp < 0.6 ? ', damaged' : ''), r: String(worth(q)) })), sel: this.sel, main: ['E', `Sell for ${worth(r)} afghani`], keys: [['W S', 'Choose'], ['Q', 'Back to his vehicles'], ['X', 'Leave']] });
     }
-    this.rows(MODELS.length); const k = this.sel, M = MODELS[k], v = this.live(k), full = W.rides.length >= MOST; this.frame(v); const s = this.side(); if (s && v) { this.tint[k] = (this.tint[k] + s + M.colors.length) % M.colors.length; v.vis.paint(M.colors[this.tint[k]][1]); this.click(); } const c = M.colors[this.tint[k] ?? 0]; if (i.pressed('KeyQ') && mine.length) { this.click(); this.selling = true; this.sel = 0; this.again(); return; }
-    if (i.pressed('KeyE') && v && !full) { if (this.L.spend(M.price)) return this.sold(k, c[1]); g.ui.hush(); void g.ui.say(this.who, 'With that money I can sell you the horn.', 'خیر است، باز بیا.', 2.8); }
-    this.L.ui.panel({ title: 'Vehicles', note: `You have ${m} afghani`, rows: MODELS.map((q, n) => ({ t: q.name, fa: g.settings.dari ? q.dari : undefined, r: this.live(n) ? String(q.price) : 'Sold', off: !this.live(n) || q.price > m })), sel: k, main: !v ? undefined : full ? ['E', `You have ${MOST} vehicles, sell one first`] : ['E', M.price > m ? 'Not enough money' : `Buy for ${M.price} afghani`], keys: [['W S', 'Choose'], ['A D', `Colour: ${c[0].toLowerCase()}`], ...(mine.length ? ([['Q', 'Sell one of yours']] as [string, string][]) : []), ['X', 'Leave']] });
+    this.rows(MODELS.length); const k = this.sel, M = MODELS[k], cost = this.price(k), used = usedOffer(this.day), v = this.live(k), full = W.rides.length >= MOST; this.frame(v); const s = this.side(); if (s && v) { this.tint[k] = (this.tint[k] + s + M.colors.length) % M.colors.length; v.vis.paint(M.colors[this.tint[k]][1]); this.click(); } const c = M.colors[this.tint[k] ?? 0]; if (i.pressed('KeyQ') && mine.length) { this.click(); this.selling = true; this.sel = 0; this.again(); return; }
+    if (i.pressed('KeyE') && v && !full) { if (this.L.spend(cost)) return this.sold(k, c[1]); g.ui.hush(); void g.ui.say(this.who, 'With that money I can sell you the horn.', 'خیر است، باز بیا.', 2.8); }
+    this.L.ui.panel({ title: 'Vehicles', note: `You have ${m} afghani`, rows: MODELS.map((q, n) => ({ t: q.name, fa: g.settings.dari ? q.dari : undefined, r: this.live(n) ? (n === used ? 'Worn, ' : '') + this.price(n) : 'Sold', off: !this.live(n) || this.price(n) > m })), sel: k, main: !v ? undefined : full ? ['E', `You have ${MOST} vehicles, sell one first`] : ['E', cost > m ? 'Not enough money' : `Buy for ${cost} afghani`], keys: [['W S', 'Choose'], ['A D', `Colour: ${c[0].toLowerCase()}`], ...(mine.length ? ([['Q', 'Sell one of yours']] as [string, string][]) : []), ['X', 'Leave']] });
   }
-  private sold(k: number, color: number) { const v = this.stock[k]!, M = MODELS[k], g = this.g, p = v.position; const at = { x: p.x, y: p.y, z: p.z, yaw: v.yaw }; v.remove(); this.stock[k] = null; this.wheels.buy(M.look, color, at); g.audio.play('ui_pay'); this.L.done('seller'); this.L.friend(this.who, 1); g.ui.hush(); void g.ui.say(this.who, 'God give you a long road and good tyres.', 'مبارک باشد.', 3); g.ui.toast(`${M.name}: yours now`, 'It stays where you leave it, and the map shows it.'); this.L.finish(); }
+  private sold(k: number, color: number) { const v = this.stock[k]!, M = MODELS[k], g = this.g, p = v.position; const at = { x: p.x, y: p.y, z: p.z, yaw: v.yaw }; v.remove(); this.stock[k] = null; const worn = usedOffer(this.day) === k; this.wheels.buy(M.look, color, at, worn ? USED : 1); g.audio.play('ui_pay'); this.L.done('seller'); this.L.friend(this.who, 1); g.ui.hush(); void g.ui.say(this.who, 'God give you a long road and good tyres.', 'مبارک باشد.', 3); g.ui.toast(`${M.name}: yours now`, worn ? 'It needs the workshop soon.' : 'It stays where you leave it, and the map shows it.'); this.L.finish(); }
   /** He drives it off while the screen is dark. */
   private async sell(r: Ride) { if (count(r.load)) { this.g.ui.hush(); return void this.g.ui.say(this.who, 'Unload it first. I buy vehicles, not breakfast.', undefined, 2.6); } const g = this.g, v = this.wheels.car(r), n = worth(r), near = !!v && v.position.distanceTo(g.player.position) < 90; this.busy = true; if (near) await g.ui.fade(1, 0.35); this.wheels.sell(r); this.L.pay(n, `${modelOf(r.look).name} sold.`); this.again(); if (near) await g.ui.fade(0, 0.5); this.busy = false; }
 }
