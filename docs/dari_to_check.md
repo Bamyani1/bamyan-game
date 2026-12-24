@@ -595,7 +595,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
 
-### Tak Tak, first mission: Roya's Roof (src/game/taktak/roof.ts)
+### Sangar, first mission: Roya's Roof (src/game/sangar/roof.ts)
 
 The Dari is shorter than the English on purpose. The Listeners, their horns and the Operator are invented.
 

@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { G, SOLID } from '../../core/physics';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
-import type { Horns } from './horns';
-import type { Squad } from './listeners';
+import type { Squad } from './guards';
+import type { Lights } from './lights';
 import { flat, V, type Noise } from './noise';
 import { pebble } from './props';
 type V3 = THREE.Vector3;
 export type Order = 'noise' | 'dark' | 'stone';
 const REST: Record<Order, number> = { noise: 24, dark: 55, stone: 2.2 }, DARK = 14, FAR = 24, LOUD = 15;
-/** Arm signs. She hears words, not arms: the tinsmith sees him from his door, and Roya passes a sign on from her roof. The stone he throws himself. */
+/** Arm signs, because a voice would be heard: the tinsmith sees him from his door, and Roya from her roof. The stone he throws himself. */
 export class Orders {
   cool: Record<Order, number> = { noise: 0, dark: 0, stone: 0 }; darkT = 0; aiming = false; used = 0; private stones: { o: THREE.Mesh; a: V3; b: V3; t: number; T: number }[] = []; private to = V(); private good = false; private rings: { x: number; z: number; y: number; t: number }[] = []; private dir = V();
-  constructor(private m: Run, private noise: Noise, private squad: Squad, private horns: Horns, /** where Roya sits */ private roya: () => V3 | null) { m.after(() => { (m.g.world as { blackout?: boolean }).blackout = false; for (const s of this.stones) s.o.removeFromParent(); }); }
+  constructor(private m: Run, private noise: Noise, private squad: Squad, private lights: Lights, /** where Roya sits */ private roya: () => V3 | null) { m.after(() => { (m.g.world as { blackout?: boolean }).blackout = false; for (const s of this.stones) s.o.removeFromParent(); }); }
   /** Why an order cannot be given just now, or nothing. */
   no(o: Order): string | null { const p = this.m.g.player.position; if (this.cool[o] > 0) return 'wait'; if (o === 'noise') { const s = this.noise.get('hammer'); return !s || flat(p, s.plan.at) > 95 ? 'too far' : null; } if (o === 'dark') { const r = this.roya(); return !r || flat(p, r) > 115 ? 'too far' : null; } return null; }
   rest(o: Order) { return this.cool[o] <= 0 ? 0 : this.cool[o] / REST[o]; }
@@ -29,8 +29,8 @@ export class Orders {
     for (const s of this.stones) { s.t += dt; const u = Math.min(1, s.t / s.T); s.o.position.lerpVectors(s.a, s.b, u); s.o.position.y += Math.sin(u * Math.PI) * (1 + flat(s.a, s.b) * 0.16); s.o.rotation.x += dt * 11; if (u >= 1 && s.o.parent && s.t - dt < s.T) this.fell(s.b); if (s.t > s.T + 6) s.o.removeFromParent(); } this.stones = this.stones.filter((s) => s.o.parent); for (const r of this.rings) r.t += dt; this.rings = this.rings.filter((r) => r.t < 1.1);
   }
   private toss() { const g = this.m.g, P = g.player, o = pebble(), a = P.position.clone(); a.y += 1.6; void P.play('punch_r', { upper: true, speed: 0.9 }); g.audio.play('swing', { vol: 0.5 }); g.scene.add(o); g.engine.adopt(o); o.position.copy(a); this.stones.push({ o, a, b: this.to.clone(), t: 0, T: 0.45 + flat(a, this.to) * 0.032 }); }
-  /** Where it falls something was heard: the men near it go there, and the horns turn away from him. */
-  private fell(p: V3) { this.m.g.audio.play('stone', { pos: p }); this.rings.push({ x: p.x, y: p.y, z: p.z, t: 0 }); this.squad.rouse(p, LOUD + 3); this.horns.turn(p, REACHED, 6); }
+  /** Where it falls something was heard: the men near it go there, and the searchlights turn away from him. */
+  private fell(p: V3) { this.m.g.audio.play('stone', { pos: p }); this.rings.push({ x: p.x, y: p.y, z: p.z, t: 0 }); this.squad.rouse(p, LOUD + 3); this.lights.turn(p, REACHED, 6); }
   draw(l: Glow) { if (this.aiming && this.good) { l.ring(this.to.x, this.to.z, LOUD, 0.5, TONES.mine, 0.5, this.to.y); l.ring(this.to.x, this.to.z, 0.35, 0.3, TONES.mine, 1.2, this.to.y); } for (const r of this.rings) { const u = r.t / 1.1; l.ring(r.x, r.z, LOUD * Math.sqrt(u), 1.1, TONES.heard, (1 - u) * 0.9, r.y); } }
 }
 const REACHED = 60;

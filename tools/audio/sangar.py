@@ -1,4 +1,4 @@
-"""The sounds of Tak Tak: a rifle, its echo in the valley, the enemy's guns, tin, wire and stone. All synthesised. Usage: python taktak.py [name ...]"""
+"""The sounds of Sangar: a rifle, its echo in the valley, the enemy's guns, tin, wire and stone. All synthesised. Usage: python sangar.py [name ...]"""
 import json, sys
 from dsp import *
 

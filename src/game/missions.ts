@@ -7,7 +7,7 @@ import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from '
 import { BIKE, Run, Stop, type Mission } from './run';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './story';
-import { kitOf, TAKTAK, Tale } from './taktak';
+import { kitOf, SANGAR, Tale } from './sangar';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -27,7 +27,7 @@ class Missions implements MissionsApi {
   resume() { const b = wayBack(); this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(true, !b); if (b) void this.g.world.travel?.(b); }
   /** The mission that Continue goes back into. */
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }
-  /** Tak Tak has its own list and its own save: nothing of it touches chapter one. */ tale = new Tale();
+  /** Sangar has its own list and its own save: nothing of it touches chapter one. */ tale = new Tale();
   playTale() { wayBack(); const { m, step, keep } = this.tale.from; this.g.started = true; this.g.emit('game:start', {}); void this.go(m, step, step ? { keep } : {}); }
   /** Writes down the checkpoint. A mission played again is not kept: Continue then leads to free roam. */
   private keepAt(r: Run) { const m = r.mission; if (m.tale) return this.tale.keepAt(m, r.check, r.check ? r.data.keep : undefined); if (this.saveData.done.includes(m.id)) return; const gone = r.data.gone as number | undefined; this.saveData.at = { id: m.id, step: m.steps[r.check].id, from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined }; this.save(); }
@@ -39,7 +39,7 @@ class Missions implements MissionsApi {
   /** The motorbike always waits near where Jan Mohsen comes back to the world. */
   private bike(at: string) { const g = this.g, old = g.vehicles.get('bike'); if (old && typeof old.position?.x === 'number' && old.position.distanceTo(g.player.position) < 60 && !old.dead) return; old?.remove?.(); const s = spot(g, at), r = onRoad(g, s.x, s.z, 3.4, 80), beside = (k: number) => freeSpot(g, r.x + Math.cos(r.yaw) * 3.2 + Math.sin(r.yaw) * k, r.z - Math.sin(r.yaw) * 3.2 + Math.cos(r.yaw) * k), /* not into a vehicle he has parked there */ f = [0, 4, -4, 8, -8, 12].map(beside).find((q) => !this.free.life.wheels.rides.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < 3.6)) ?? beside(16); g.vehicles.spawn('motorbike', { id: 'bike', x: f.x, z: f.z, yaw: r.yaw, story: true, color: BIKE }); }
 
-  start(id: string, from = 0) { const m = [...STORY, ...TAKTAK].find((q) => q.id === id); if (m) void this.go(m, from, {}); }
+  start(id: string, from = 0) { const m = [...STORY, ...SANGAR].find((q) => q.id === id); if (m) void this.go(m, from, {}); }
   /** The menu's restart goes back to the first step. */
   restart() { if (this.run) void this.go(this.run.mission, 0, {}); }
   /** Has the mission in hand come past a checkpoint? */
@@ -65,8 +65,8 @@ class Missions implements MissionsApi {
   private built(r: Run) { const town = this.g.scene.getObjectByName('town'), sky = this.g.sky; let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; const trees = sky.look.bare > 0.01 && !sky.leaves.ready; if (trees) sky.leaves.rush = true; return trees ? all > 8 : calm > 0.5 || all > 3; }); }
   /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
   private sweep() { const g = this.g; this.free.life.wheels.hide(); const p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
-  /** The end of a mission of Tak Tak: its facts, then the title. */
-  private async told(r: Run) { const g = this.g, m = r.mission, me = this.token; r.stop(); const first = !this.tale.data.done.includes(m.id); this.tale.pass(m); r.still(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); g.audio.music('title'); const read = g.ui.card(`${m.title}|${m.dari}`, first ? 'The first mission of Tak Tak is done' : 'Done once more', 'pass', { facts: r.data.facts, secs: 7 }); await g.ui.fade(1, 0.9); await read; if (me === this.token) (g.ui as unknown as { menus: { quit(): void } }).menus.quit(); }
+  /** The end of a mission of Sangar: its facts, then the title. */
+  private async told(r: Run) { const g = this.g, m = r.mission, me = this.token; r.stop(); const first = !this.tale.data.done.includes(m.id); this.tale.pass(m); r.still(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); g.audio.music('title'); const read = g.ui.card(`${m.title}|${m.dari}`, first ? 'The first mission of Sangar is done' : 'Done once more', 'pass', { facts: r.data.facts, secs: 7 }); await g.ui.fade(1, 0.9); await read; if (me === this.token) (g.ui as unknown as { menus: { quit(): void } }).menus.quit(); }
   private async passed(r: Run) {
     if (r.mission.tale) return this.told(r);
     const g = this.g, m = r.mission, me = this.token; const pay = (r.data.pay ?? m.pay ?? 0) as number; r.stop(); const first = !this.saveData.done.includes(m.id); if (first) this.saveData.done.push(m.id); const next = STORY.find((q) => q.id === m.next); if (next && !this.saveData.done.includes(next.id)) this.saveData.at = { id: next.id, step: next.steps[0].id }; else delete this.saveData.at; this.saveData.money += pay; this.save(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); const last = m.id === STORY[STORY.length - 1].id;

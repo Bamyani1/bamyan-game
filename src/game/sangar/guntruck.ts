@@ -6,23 +6,24 @@ import type { Game, Vehicle } from '../../core/types';
 import { onRoad } from '../kit';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
-import { EARS, letGo } from './hold';
-import { ball, rod, type Squad } from './listeners';
+import { letGo } from './hold';
+import { ball, rod, type Squad } from './guards';
 import { flat, V, wrap } from './noise';
-import { cups, mount } from './props';
+import { mount } from './props';
 import type { Target } from './rifle';
+import { THEM } from './words';
 type V3 = THREE.Vector3;
 const WARN = 1.7, SHOTS = 12, GAP = 0.095, HURT = 6, RANGE = 75, BARREL = new THREE.Vector3(0, 0.02, 1.24);
 const a = V(), b = V(), c = V(), d = V(), q0 = new THREE.Quaternion();
 export type Fate = 'burnt' | 'gunner';
 /** Where on the road it stops when he is at `k`. */
 export const stopFor = (g: Game, k: { x: number; z: number }, dx = 24) => { const r = onRoad(g, k.x + dx, k.z, 5, 70); return { x: r.x, z: r.z }; };
-/** The gun truck: it drives to where they heard him, stops, and rakes the place. Behind a wall one is safe; between two bursts one can move. */
+/** The gun truck: it drives to where they last saw him, stops, and rakes the place. Behind a wall one is safe; between two bursts one can move. */
 export class GunTruck implements Target {
   car: Vehicle; private gun = mount(); private head: THREE.Object3D; gunner: Person; private yaw = 0; private pitch = 0; mode: 'come' | 'hold' | 'done' = 'come'; private t = 0; /** 0..1 before a burst */ warn = -1; private left = 0; private next = 0; private rest = 2.2; private aim = V(); sees = false; private eyeT = 0; private flashT = 0; private moveT = 0; private trails: { a: V3; b: V3; t: number }[] = []; fate: Fate | null = null; private stop: { x: number; z: number } | null = null; onDone: (f: Fate) => void = () => {};
   constructor(private q: Squad, from: [number, number], /** drives there whatever it sees on the way */ private fixed: { x: number; z: number } | null = null, health = 240) {
-    const m = q.m, g = m.g, r = onRoad(g, from[0], from[1], 5, 120); const to = fixed ?? stopFor(g, q.known), pts = this.way(r, to); if (pts.length > 1) r.yaw = Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]); this.car = m.car('guntruck', 'hilux', r, { color: 0x53585c, locked: true, health }); this.car.cargo.add(this.gun); g.engine.adopt(this.gun); this.head = this.gun.getObjectByName('head')!; this.yaw = r.yaw; this.aim.copy(q.known);
-    const n = (this.gunner = m.person('gunner', 'looter_a', 'Listener', r, { look: 52, health: 150 }) as unknown as Person); n.foe = true; const ear = cups(true); n.root.add(ear); g.engine.adopt(ear); n.held = { o: ear, k: 'Head', off: EARS }; n.aboard = (p) => { p.set(0, 0.03, -0.62).applyQuaternion(this.head.getWorldQuaternion(q0)).setY(0); this.gun.getWorldPosition(c); p.add(c); return this.yaw; };
+    const m = q.m, g = m.g, r = onRoad(g, from[0], from[1], 5, 120); const to = fixed ?? stopFor(g, q.known), pts = this.way(r, to); if (pts.length > 1) r.yaw = Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]); this.car = m.car('guntruck', 'hilux', r, { color: 0x5d5646, locked: true, health }); this.car.cargo.add(this.gun); g.engine.adopt(this.gun); this.head = this.gun.getObjectByName('head')!; this.yaw = r.yaw; this.aim.copy(q.known);
+    const n = (this.gunner = m.person('gunner', 'looter_a', THEM.one, r, { look: 52, health: 150 }) as unknown as Person); n.foe = true; n.aboard = (p) => { p.set(0, 0.03, -0.62).applyQuaternion(this.head.getWorldQuaternion(q0)).setY(0); this.gun.getWorldPosition(c); p.add(c); return this.yaw; };
     n.act = (r: Rig) => { if (n.down) { letGo(r); return; } this.grip(r); }; g.ui.mark({ id: 'guntruck', pos: () => this.car.position, kind: 'enemy', label: 'Gun truck', high: true } as never); m.after(() => { g.ui.unmark('guntruck'); this.gun.removeFromParent(); }); this.drive(to, 12.5);
   }
   /** Each time it does not see him it tries another side. */ private tries = 0; private place() { return stopFor(this.q.m.g, this.q.known, [9, -13, 24, -24][this.tries++ % 4]); }
@@ -40,9 +41,9 @@ export class GunTruck implements Target {
     /* the plate before the gun stops what comes from the front; only while he loads his head stands above it */ if (best >= 0 && (this.part === 'body' || !this.open)) { b.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); if (u.x * b.x + u.z * b.z < -0.55) { this.part = 'car'; return best - 0.5; } } if (best >= 0) return best;
     /* bonnet, cab and bed as three balls along the car */ for (const [z, y, w] of [[1.75, 0.95, 0.78], [0.2, 1.2, 0.86], [-1.5, 0.95, 0.8]]) { b.set(0, y, z).applyQuaternion(this.car.root.quaternion).add(this.car.root.position); const k = ball(o, u, b, w); if (k >= 0 && k < max + 0.6 && (best < 0 || k < best)) { best = k; this.part = 'car'; } } return best < 0 ? -1 : Math.min(best, max);
   }
-  hit(at: V3, u: V3, hidden: boolean) {
-    const g = this.q.m.g; if (this.part === 'car') { g.audio.play('metal_hit', { pos: at }); this.car.damage(hidden ? 58 : 34); this.look(); if (this.car.health <= 0 || this.car.dead) { this.burn(); return 'down' as const; } return 'hurt' as const; }
-    a.copy(this.gunner.position).addScaledVector(u, -3); this.gunner.struck(this.part === 'head' ? (hidden ? 200 : 90) : hidden ? 110 : 62, a, false); if (this.gunner.down) { this.end('gunner'); return 'down' as const; } this.look(); return 'hurt' as const;
+  hit(at: V3, u: V3) {
+    const g = this.q.m.g; if (this.part === 'car') { g.audio.play('metal_hit', { pos: at }); this.car.damage(38); this.look(); if (this.car.health <= 0 || this.car.dead) { this.burn(); return 'down' as const; } return 'hurt' as const; }
+    a.copy(this.gunner.position).addScaledVector(u, -3); this.gunner.struck(this.part === 'head' ? 100 : 62, a, false); if (this.gunner.down) { this.end('gunner'); return 'down' as const; } this.look(); return 'hurt' as const;
   }
   private look() { const q = this.q; q.saw(q.m.g.player.position); }
   /** A bang beside it, `d` metres away. */
