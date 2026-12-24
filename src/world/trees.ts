@@ -1,7 +1,8 @@
 /** The valley's trees: near and middle meshes, far pictures, whole rows and groves past 900 m, and light shapes for shadows. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Game } from '../core/types'; import { plots } from './terrain'; import { BareAtlas, thinner, twigMaterial, twigs, type Sitter } from './bare';
+import { picture } from '../core/picture';
+import type { Game } from '../core/types'; import { plots } from './plots'; import { BareAtlas, thinner, twigMaterial, twigs, type Sitter } from './bare';
 type Shader = THREE.WebGLProgramParametersWithUniforms; type Shared = Record<string, THREE.IUniform>; type Mats = { material: THREE.Material; depth: THREE.Material };
 interface Table { name: string; colour: string; normalDepth: string; columns: number; picture: [number, number]; trees: { radius: number; height: number; block: [number, number] }[] }
 interface Manifest { meshes: string; atlases: Table[]; kinds: Record<string, { name: string; mid: string | null; atlas: string; index: number }[]> }
@@ -166,13 +167,13 @@ function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, ba
   return { material: m, depth };
 }
 
-function dataTexture(tex: THREE.Texture, colour: boolean) { tex.flipY = false; tex.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.premultiplyAlpha = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex; }
+function dataTexture(tex: THREE.Texture, colour: boolean) { tex.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.premultiplyAlpha = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex; }
 
 /** Loads everything. base = folder of manifest.json, with a slash at the end. */
 async function loadTrees(base: string) {
   const manifest: Manifest = await (await fetch(base + 'manifest.json')).json(); const gl = await new GLTFLoader().loadAsync(base + manifest.meshes); const geo: Record<string, THREE.BufferGeometry> = {}, found: THREE.MeshStandardMaterial[] = [];
   gl.scene.traverse((x) => { const o = x as THREE.Mesh; if (o.isMesh) { geo[o.name] = o.geometry; found.push(o.material as THREE.MeshStandardMaterial); } }); const src = found[0]; if (src.map) src.map.anisotropy = 8;
-  const tl = new THREE.TextureLoader(); const atlases = await Promise.all(manifest.atlases.map(async (a) => ({ table: a, col: dataTexture(await tl.loadAsync(base + a.colour), true), nrm: dataTexture(await tl.loadAsync(base + a.normalDepth), false) })));
+  const atlases = await Promise.all(manifest.atlases.map(async (a) => ({ table: a, col: dataTexture(await picture(base + a.colour, false), true), nrm: dataTexture(await picture(base + a.normalDepth, false), false) })));
   return { manifest, geo, src, atlases };
 }
 

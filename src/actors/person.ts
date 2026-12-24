@@ -219,6 +219,12 @@ export class Person implements FighterNpc {
     // One step sideways out of his way, a little back.
     const y = (P as unknown as { yaw: number }).yaw, lx = Math.cos(y), lz = -Math.sin(y), dx = p.x - P.position.x, dz = p.z - P.position.z, l = Math.hypot(dx, dz) || 1, s = Math.sign(dx * lx + dz * lz) || this.side; for (const [k, b] of [[s, 0.35], [-s, 0.35], [0, 0.7]]) { const x = p.x + lx * k * 0.7 + (dx / l) * b, z = p.z + lz * k * 0.7 + (dz / l) * b; if (!this.c.free(p, x, z) || this.ray(Math.atan2(x - p.x, z - p.z), 0.95)) continue; this.aside2(x, z, 1.7, this.stays ? 1.6 : 0.5, null); break; } return fresh;
   }
+  /** The hero comes straight at him: a step to the side before they touch. Who walks bends his way, who stands goes back to his place afterwards. */
+  private makeWay() {
+    const P = this.c.g.player, p = this.position, v = P.velocity, dx = p.x - P.position.x, dz = p.z - P.position.z, d = Math.hypot(dx, dz), sp = Math.hypot(v.x, v.z); if (d > 5 || d < 0.3 || sp < 0.8 || P.state !== 'foot' || !this.ambient || this.rooted || this.err?.go || Math.abs(P.position.y - p.y) > 1.2) return;
+    const fx = v.x / sp, fz = v.z / sp, l = dx * fz - dz * fx, walks = this.ts > 0.2; if (dx * fx + dz * fz < 0 || Math.abs(l) > 0.62 || d > (walks ? 1.4 : 0.8) + 0.5 * sp) return;
+    const s = Math.abs(l) > 0.12 ? Math.sign(l) : this.side; for (const k of [s, -s]) { const w = 0.85 - k * l, x = p.x + fz * k * w, z = p.z - fx * k * w; if (!this.c.free(p, x, z) || this.ray(Math.atan2(x - p.x, z - p.z), w + 0.3)) continue; this.side = k; if (walks) { const n = Math.hypot(this.tx - p.x, this.tz - p.z) || 1; this.tx = x + ((this.tx - p.x) / n) * 0.9; this.tz = z + ((this.tz - p.z) / n) * 0.9; this.ts = Math.max(this.ts, 1.35); } else { this.heed(P.position, 1.6); this.aside2(x, z, 1.7, this.stays ? 1.6 : 0.5, null); } return; }
+  }
   /** A horn: look round, and off the road when he stands before the car. */
   hear(v: Vehicle) {
     if (this.story || this.hostile || this.down || this.downT > 0 || this.fleeT > 0) return; const p = this.position, q = rel(v, p.x, p.z), d = Math.hypot(q.f, q.l); if (d > 16 || q.f < -1.5 || Math.abs(v.position.y - p.y) > 3) return; this.heed(v.position, 2.2 + this.seed * 1.4);
@@ -270,7 +276,7 @@ export class Person implements FighterNpc {
       else if (this.err && !this.lead) this.errand(dt);
       else if (this.lead) { const d = Math.hypot(this.lead.x - pos.x, this.lead.z - pos.z); if (d > this.leadD + (this.speed > 0.3 ? 0 : 0.8)) this.hunt(this.lead, d, d > this.leadD + 5 ? 4.4 : d > this.leadD + 1.8 ? 2.6 : 1.45, dt); }
       else if (!this.busy || this.carry) brain?.(dt); else brain?.(dt);
-      if (this.face && this.ts === 0) this.wantYaw = Math.atan2(this.face.x - pos.x, this.face.z - pos.z); if (near || this.camD < 90) this.traffic(dt);
+      if (this.face && this.ts === 0) this.wantYaw = Math.atan2(this.face.x - pos.x, this.face.z - pos.z); if (near || this.camD < 90) this.traffic(dt); if (near) this.makeWay();
     }
     this.move(dt, near, scared); this.pose(dt, scared);
   }
