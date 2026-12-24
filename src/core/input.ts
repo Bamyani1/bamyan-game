@@ -3,6 +3,7 @@ const PAD: Record<number, string> = { 0: 'Space', 1: 'KeyC', 2: 'KeyF', 3: 'KeyE
 /** Extra keys: B leaves work with the hands or looks back in a car, D-pad up turns the hours in the free camera or the radio, LB and RT do what R does, the left stick chooses and aims. */
 const PADX: [string, (p: Gamepad, use: string, b: (i: number) => boolean) => boolean][] = [['KeyX', (_p, use, b) => ((use === 'hands' || use === 'car') && b(1)) || (use === 'photo' && b(12))], ['KeyR', (_p, use, b) => (use === 'hands' && b(7)) || (use === 'car' && b(4))], ['KeyN', (_p, use, b) => use === 'car' && b(12)], ['KeyW', (p) => p.axes[1] < -0.55], ['KeyS', (p) => p.axes[1] > 0.55], ['KeyA', (p) => p.axes[0] < -0.55], ['KeyD', (p) => p.axes[0] > 0.55]];
 export class Input {
+  /** speed of the right stick from the settings; the mouse has its own */ static pad = 1;
   private keys = new Set<string>(); private hit = new Set<string>(); private up = new Set<string>(); private padKeys = new Set<string>();
   mouse = { dx: 0, dy: 0, wheel: 0, left: false, right: false, leftHit: false, rightHit: false };
   /** Left stick / WASD, y forward. */
@@ -44,7 +45,7 @@ export class Input {
       if (lx || ly || rx || ry || this.quick.size || p.buttons.some((b) => b.pressed)) this.usingPad = true;
       if (this.usingPad) {
         if (lx || ly) { this.move.x = lx; this.move.y = -ly; }
-        const m = this.mouse, use = this.photo ? 'photo' : this.use || (this.driving ? 'car' : ''); m.dx += look(rx) * 1000 * dt; m.dy += look(ry) * 700 * dt;
+        const m = this.mouse, use = this.photo ? 'photo' : this.use || (this.driving ? 'car' : ''); m.dx += look(rx) * 1000 * dt * Input.pad; m.dy += look(ry) * 700 * dt * Input.pad;
         // the triggers are the two mouse buttons on foot: punch, hit hard, take the picture
         const R = use !== 'car' && use !== 'hands' && this.button(7), L = use !== 'car' && use !== 'hands' && this.button(6); if (R !== this.padR) { this.padR = m.left = R; if (R) m.leftHit = true; } if (L !== this.padL) { this.padL = m.right = L; if (L) m.rightHit = true; }
         if (use === 'photo') m.wheel += ((p.buttons[4]?.pressed ? 1 : 0) - (p.buttons[5]?.pressed ? 1 : 0)) * dt * 7;
