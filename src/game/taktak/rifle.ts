@@ -13,6 +13,7 @@ export interface Target { test(o: V3, d: V3, max: number): number; hit(at: V3, d
 /** What the hero offers to who carries a rifle, see actors/player.ts. */
 type Armed = { gun: { aim: boolean } | null; pose: ((r: Rig, dt: number) => void) | null; posed: ((r: Rig) => void) | null; rig: Rig | null; root: THREE.Object3D; ground: boolean; stun: number };
 const CLIP = 5, BOLT = 0.92, LOAD = 2.3, FAR = 260;
+const BACK = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0.55, 0, 'ZYX')).setPosition(0.06, 0.02, -0.17);
 interface Trail { a: V3; b: V3; t: number }
 /** Kaka's rifle in the hands of Jan Mohsen: five shots, a bolt that wants its time, and a sharp report that everybody hears unless a hammer falls at the same moment. */
 export class Rifle {
@@ -23,17 +24,19 @@ export class Rifle {
   /** In his hands from now on. */
   take() {
     if (this.drawn) return; this.drawn = true; const P = this.P; P.root.add(this.o); this.g.engine.adopt(this.o); P.gun = { aim: false };
-    P.pose = (r) => { this.s.pitch = Math.max(-0.95, Math.min(0.95, this.cam.pitch + this.lift)); this.s.yaw = Math.max(-0.7, Math.min(0.7, wrap(this.cam.yaw - this.g.player.yaw))) * this.s.k; hold(r, this.o, this.s); }; P.posed = null;
+    P.posed = (r) => { if (this.slung) r.inHand(this.o, 'Spine2', BACK); };
+    P.pose = (r) => { if (this.slung) return; if (!this.o.matrixAutoUpdate) this.o.matrixAutoUpdate = true; this.s.pitch = Math.max(-0.95, Math.min(0.95, this.cam.pitch + this.lift)); this.s.yaw = Math.max(-0.7, Math.min(0.7, wrap(this.cam.yaw - this.g.player.yaw))) * this.s.k; hold(r, this.o, this.s); };
   }
   /** Away: it lies nowhere, and his hands are free. */
-  drop() { if (!this.drawn) return; this.drawn = this.aiming = false; const P = this.P; P.gun = null; P.pose = null; letGo(P.rig); this.o.removeFromParent(); this.cam.scope = 0; }
+  drop() { if (!this.drawn) return; this.drawn = this.aiming = false; const P = this.P; P.gun = null; P.pose = P.posed = null; this.slung = false; letGo(P.rig); this.o.removeFromParent(); this.cam.scope = 0; }
+  /** Across his back while he carries something. */ private slung = false; sling(on: boolean) { if (on === this.slung) return; this.slung = on; if (on) { this.load = -1; this.s.load = this.s.k = 0; letGo(this.P.rig); } }
   /** The barrel points from the shoulder to where the eye looks. */ private lift = 0;
   more(n: number) { this.spare += n; }
   private ray(max: number) { const c = this.g.camera; c.updateMatrixWorld(); c.getWorldDirection(this.dir); const back = Math.max(0.2, c.position.distanceTo(this.g.player.position) * 0.86); this.from.copy(c.position).addScaledVector(this.dir, back); let d = max, t: Target | null = null; const w = this.g.physics.raycast(this.from, this.dir, max, SOLID | G.PROP | G.VEHICLE); if (w) d = w.dist; for (const q of this.targets()) { const k = q.test(this.from, this.dir, d + 0.35); if (k >= 0 && k < d + 0.35) { d = k; t = q; } } return { d, t, w: t ? null : w }; }
   /** Is a man in the middle of the view? */ on = false; private look = 0;
   update(dt: number, free: boolean) {
     const g = this.g, P = this.P, inp = g.input, m = inp.mouse; this.hitT += dt; for (const t of this.trails) t.t -= dt; this.trails = this.trails.filter((t) => t.t > 0); for (const s of this.sparks) s.t -= dt; this.sparks = this.sparks.filter((s) => s.t > 0); this.flashT = Math.max(0, this.flashT - dt); if (!this.drawn) return;
-    const can = free && P.state === 'foot' && this.cam.mode === 'follow', want = can && m.right && this.load < 0; this.aiming = want; if (P.gun) P.gun.aim = want; this.s.k += ((want || (this.cool > 0.5 && can) ? 1 : 0) - this.s.k) * (1 - Math.exp(-(want ? 15 : 8) * dt)); this.cam.scope += ((want ? 1 : 0) - this.cam.scope) * (1 - Math.exp(-12 * dt)); this.s.kick *= Math.exp(-9 * dt); const v = Math.hypot(P.velocity.x, P.velocity.z), calm = (P.crouching ? 0.12 : 0.24) + Math.min(0.7, v * 0.16) + (want ? 0 : 0.55); this.spread += (calm - this.spread) * (1 - Math.exp(-(calm > this.spread ? 12 : 5) * dt));
+    const can = free && !this.slung && P.state === 'foot' && this.cam.mode === 'follow', want = can && m.right && this.load < 0; this.aiming = want; if (P.gun) P.gun.aim = want; this.s.k += ((want || (this.cool > 0.5 && can) ? 1 : 0) - this.s.k) * (1 - Math.exp(-(want ? 15 : 8) * dt)); this.cam.scope += ((want ? 1 : 0) - this.cam.scope) * (1 - Math.exp(-12 * dt)); this.s.kick *= Math.exp(-9 * dt); const v = Math.hypot(P.velocity.x, P.velocity.z), calm = (P.crouching ? 0.12 : 0.24) + Math.min(0.7, v * 0.16) + (want ? 0 : 0.55); this.spread += (calm - this.spread) * (1 - Math.exp(-(calm > this.spread ? 12 : 5) * dt));
     this.cool = Math.max(0, this.cool - dt); const u = this.cool > 0 && this.cool < BOLT - 0.16 ? 1 - this.cool / (BOLT - 0.16) : 0, was = this.s.bolt; this.s.bolt = u > 0 ? Math.sin(Math.PI * Math.min(1, u * 1.1)) : 0; if (was < 0.35 && this.s.bolt >= 0.35 && u < 0.5) g.audio.play('bolt', { pos: P.position, vol: 0.8 });
     if (this.load >= 0) { this.load += dt; this.s.load = Math.min(1, this.load / LOAD) * 0.999; if (this.load >= LOAD) { const n = Math.min(CLIP - this.clip, this.spare); this.clip += n; this.spare -= n; this.load = -1; this.s.load = 0; g.audio.play('bolt', { pos: P.position, vol: 0.9, rate: 1.06 }); } }
     if (can && (inp.pressed('KeyR') || (m.leftHit && !this.clip && this.cool <= 0)) && this.load < 0 && this.clip < CLIP) { if (this.spare > 0) { this.load = 0; g.audio.play('reload', { pos: P.position }); } else if (m.leftHit) g.audio.play('dry', { pos: P.position }); }
