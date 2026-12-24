@@ -25,5 +25,6 @@ export class Projection {
   }
   /** From inside the beam there is no front face to draw, so use the back ones. */
   view(cam: THREE.Vector3, hidden: boolean) { const q = this.q.copy(cam).applyMatrix4(this.inv), i = Math.abs(q.x) < 13.3 && Math.abs(q.y) < 30.3 && q.z > 9.2 && q.z < this.len + 0.3, m = this.beam.material; m.side = i ? THREE.BackSide : THREE.FrontSide; m.depthTest = !i; this.beam.visible = !hidden; }
-  figure(g: THREE.BufferGeometry) { const p = new THREE.Mesh(g, this.pre), f = new THREE.Mesh(g, this.fig); p.renderOrder = 4; f.renderOrder = 5; p.castShadow = f.castShadow = false; this.group.add(p, f); }
+  /** g: the figure as triangles. where: another group than the one in the niche, to prepare its surfaces while the game loads. */
+  figure(g: THREE.BufferGeometry, where = this.group) { const p = new THREE.Mesh(g, this.pre), f = new THREE.Mesh(g, this.fig); p.renderOrder = 4; f.renderOrder = 5; p.castShadow = f.castShadow = false; where.add(p, f); return where; }
 }

@@ -96,12 +96,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #if defined( P_DRESS ) && defined( USE_SKINNING )
         if ( pSat > 0.5 && aBd.w < 0.5 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
           bool heels = pSat > 1.5; float turn = atan( aBd.x, aBd.z + 0.02 ), edge = mix( 1.34, 1.57, clamp( ( aBd.y - 0.27 ) / 0.33, 0.0, 1.0 ) ); if ( abs( turn ) < edge + 0.05 ) turn *= 1.74 / edge; /* the slits at the sides close */
-          float hang = 1.0 - smoothstep( heels ? 0.20 : 0.36, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.66, aBd.y ), fold = sin( turn * 11.0 ) + 0.5 * sin( turn * 19.0 + 1.3 );
-          vec2 dir = vec2( sin( turn ), cos( turn ) ), ring = heels ? vec2( 0.0, 0.08 ) + dir * vec2( 0.37, 0.41 ) : vec2( 0.0, 0.14 ) + dir * vec2( 0.52, 0.37 ); /* the hem lies around the feet in the order in which it hangs on somebody who stands */
-          float up = max( 0.0, aBd.y - 0.20 ); vec3 lay = vec3( ring + dir * ( 0.022 * fold - up * ( heels ? 0.03 : 0.10 ) ), 0.0 ).xzy; lay.y = min( max( transformed.y, 0.02 ), 0.02 + 0.010 * fold + up * 0.9 );
-          if ( ! heels ) { float in1 = clamp( up / 0.42, 0.0, 1.0 ); lay.xz = vec2( 0.0, 0.14 ) + ( ring - vec2( 0.0, 0.14 ) ) * ( 1.0 - 0.62 * in1 ) + dir * 0.022 * fold * ( 1.0 - in1 ); lay.y = 0.02 + 0.010 * fold * ( 1.0 - in1 ) + 0.23 * sin( 1.5708 * in1 ); } /* over the knees and inwards across the lap, not up like a bowl */
+          float hang = 1.0 - smoothstep( heels ? 0.20 : 0.36, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.66, aBd.y ), own = fract( dot( modelMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) ) * 6.283, bend = turn * 9.0 + 1.6 * sin( turn * 2.0 + own ), fold = sin( bend + own ) * ( 0.75 + 0.45 * sin( turn * 3.0 + own * 2.0 ) ) + 0.35 * sin( turn * 19.0 + 1.3 ); /* no two folds are alike, no two women sit alike */
+          vec2 dir = vec2( sin( turn ), cos( turn ) ), ring = heels ? vec2( 0.0, 0.08 ) + dir * vec2( 0.31, 0.37 ) : vec2( 0.0, 0.14 ) + dir * vec2( 0.52, 0.37 ); /* the hem lies around the feet in the order in which it hangs on somebody who stands */
+          ring += dir * ( 0.020 * sin( turn * 2.0 + own ) + 0.018 * sin( turn * 5.0 - own ) ); /* the cloth stays close to the body */
+          float up = max( 0.0, aBd.y - 0.20 ); vec3 lay = vec3( ring + dir * ( 0.030 * fold - up * ( heels ? - 0.10 : 0.10 ) ), 0.0 ).xzy; lay.y = min( max( transformed.y, 0.02 ), 0.02 + 0.010 * fold + up * 0.9 );
+          float lap = exp( - turn * turn * 5.0 ); if ( heels ) lay.z -= 0.09 * lap * smoothstep( 0.05, 0.22, up ); /* it sags between the knees */
+          if ( ! heels ) { float in1 = clamp( up / 0.42, 0.0, 1.0 ); lay.xz = vec2( 0.0, 0.14 ) + ( ring - vec2( 0.0, 0.14 ) ) * ( 1.0 - 0.62 * in1 ) + dir * 0.022 * fold * ( 1.0 - in1 ); lay.y = 0.02 + 0.010 * fold * ( 1.0 - in1 ) + ( 0.23 - 0.02 * lap ) * sin( 1.5708 * in1 ); } /* over the knees and inwards across the lap, not up like a bowl */
           transformed = mix( transformed, lay, hang );
-          vec2 side = vec2( dir.y, - dir.x ) * ( cos( turn * 11.0 ) * 0.45 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( dir.x - side.x, 0.45, dir.y - side.y ) ), hang * 0.85 ) );
+          vec2 side = vec2( dir.y, - dir.x ) * ( cos( bend + own ) * 0.55 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( dir.x - side.x, 0.45, dir.y - side.y ) ), hang * 0.85 ) );
         }
       #endif
       #if defined( P_SWAY ) && defined( USE_SKINNING )
@@ -149,7 +151,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           float pn = pPrint > 3.5 ? 20.0 : pPrint > 2.5 ? 17.0 : pPrint > 1.5 ? 40.0 : 28.0; pq = mix( pq, vec2( atan( vBd.z, vBd.x ) * pn / 6.28318, vBd.y * pn / 1.2 ), step( vBd.y, 1.02 ) * step( abs( vBd.x ), 0.34 ) ); /* round the skirt the print is measured in metres, joined at the side slit: the painted layout is stretched there */
           #endif
           vec2 m = pMotif( pq, pPrint );
-          if ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) { vec2 sp = pMotif( pq * 2.0 + 0.37, pPrint ); m = mix( vec2( sp.x * 0.5, 1.0 - sp.y ), m, step( 0.3, m.x ) ); } /* small sprigs between the flowers */ float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
+          if ( vViewPosition.z < 9.0 && ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) ) { vec2 sp = pMotif( pq * 2.0 + 0.37, pPrint ); m = mix( vec2( mix( sp.x * 0.5, 0.1, smoothstep( 7.0, 9.0, vViewPosition.z ) ), 1.0 - sp.y ), m, step( 0.3, m.x ) ); } else if ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) m.x = max( m.x, 0.1 ); /* small sprigs between the flowers; from 9 m on only their mean colour */ float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
           #ifdef P_DRESS
             if ( pSat > 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, pTrou * 0.6, 0.75 * k3 * step( min( pTrou.r, min( pTrou.g, pTrou.b ) ), 0.98 ) ); /* what shows between the folds has the colour of the skirt, without the black cuffs */
           #endif
@@ -363,7 +365,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
 /** One clip resampled to 30 fps. q: frames x bones x 4 (local), p: frames x 3 (offset of the hip bone from rest). */
 export interface Clip { name: string; dur: number; n: number; loop: boolean; q: Float32Array; p: Float32Array; /** natural ground speed, m/s */ speed: number; /** gait cycles in the clip */ cycles: number; /** cycle phase where the left foot is furthest forward */ phase: number }
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
-export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
+export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
 export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
@@ -388,6 +390,8 @@ export class Library {
 }
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+/** Three numbers a corner, as they are read: many times faster to go through than the attribute itself, which is packed in the file. */
+const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const o = new Float64Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 function tuck(meshes: MeshDef[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
@@ -397,8 +401,9 @@ function tuck(meshes: MeshDef[]) {
   const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
   const bn = body.geo.attributes.normal, back = new Float32Array(n), np = new Float32Array(n * 3); for (let i = 0; i < n; i++) { np[i * 3] = bp.getX(i); np[i * 3 + 1] = bp.getY(i); np[i * 3 + 2] = bp.getZ(i); }
   let K = new Float32Array(n); const ix = body.geo.index, links: number[] = []; if (ix) for (let i = 0; i < ix.count; i += 3) for (let c = 0; c < 3; c++) links.push(id[ix.getX(i + c)], id[ix.getX(i + ((c + 1) % 3))]);
+  const VP = flat(vp), BP = flat(bp), V = VP.length;
   for (let i = 0; i < n; i++) {
-    const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i); let b = -1, bd = (0.14 * u) ** 2; if (y > v0 - 0.02 * u && y < v1 + 0.02 * u) for (let k = 0; k < vp.count; k++) { const d = (vp.getX(k) - x) ** 2 + (vp.getY(k) - y) ** 2 + (vp.getZ(k) - z) ** 2; if (d < bd) { bd = d; b = k; } }
+    const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2]; let b = -1, bd = (0.14 * u) ** 2; if (y > v0 - 0.02 * u && y < v1 + 0.02 * u) for (let k = 0; k < V; k += 3) { const a = VP[k] - x, e = VP[k + 1] - y, f = VP[k + 2] - z, d = a * a + e * e + f * f; if (d < bd) { bd = d; b = k / 3; } }
     let k = 0; if (b >= 0) { const d = Math.sqrt(bd) / u, out = ((vp.getX(b) - x) * vn.getX(b) + (vp.getY(b) - y) * vn.getY(b) + (vp.getZ(b) - z) * vn.getZ(b)) / u, inside = out > -0.002, f = inside ? 1 - (d - 0.045) / 0.03 : 1 - d / 0.03; k = Math.min(1, Math.max(0, f)); }
     near[i] = b; const hem = Math.min(1, Math.max(0, ((y - v0) / (v1 - v0) - 0.4) / 0.2)); /* only chest and shoulders */ K[i] = k * hem; if (b >= 0) back[i] = hem * Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) * Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04));
   }
@@ -409,7 +414,7 @@ function tuck(meshes: MeshDef[]) {
     const top = [...mix].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top.reduce((p, q) => p + q[1], 0) || 1; top.forEach(([j, w], c) => { ni[i * 4 + c] = j; nw[i * 4 + c] = w / sum; }); if (k > 0.2 && bn) { const byNeck = Math.min(1, Math.max(0, ((bp.getY(i) - v0) / (v1 - v0) - 0.72) / 0.1)) * Math.min(1, Math.max(0, (0.12 - Math.abs(bp.getX(i)) / u) / 0.04)); /* the skin of the neck lies right behind the shirt */ const d = 0.012 * u * Math.min(1, (k - 0.2) / 0.5) * (1 - byNeck); np[i * 3] -= bn.getX(i) * d; np[i * 3 + 1] -= bn.getY(i) * d; np[i * 3 + 2] -= bn.getZ(i) * d; }
   }
   // Trousers under the tunic: the inner of two layers of cloth at the hips is drawn a little further away too.
-  if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } for (const i of sel) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), a = bn.getX(i), b = bn.getY(i), c = bn.getZ(i); for (const j of sel) { const dx = bp.getX(j) - x, dy = bp.getY(j) - y, dz = bp.getZ(j) - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * bn.getX(j) + b * bn.getY(j) + c * bn.getZ(j) > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
+  if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } const BN = flat(bn); for (const i of sel) { const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2], a = BN[i * 3], b = BN[i * 3 + 1], c = BN[i * 3 + 2]; for (const j of sel) { const dx = BP[j * 3] - x, dy = BP[j * 3 + 1] - y, dz = BP[j * 3 + 2] - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * BN[j * 3] + b * BN[j * 3 + 1] + c * BN[j * 3 + 2] > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
   body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1)); body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3)); body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4)); body.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
 /** Sleeves of the shirt under a coat lie closer to the arm: at a bent elbow they came out through the coat. */
@@ -575,10 +580,10 @@ type Cut = 'long' | 'short'; const cutOf = (long: boolean): Cut => (long ? 'long
 type Dressed = MeshDef & { coats?: Partial<Record<Cut, MeshDef | null>>; sewing?: Partial<Record<Cut, Promise<void>>> };
 const bodyOf = (def: CharDef, far: boolean): [number, Dressed | undefined] => { const D = far ? def.low : def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); return [i, D[i]]; };
 /** Has the jacket for this body sewn, for a woman also the long coat (she wears the short one when she sits). Call it and wait before Rig.warm(). */
-export async function coats(def: CharDef, lady = false) { await Promise.all([false, true].flatMap((far) => { const own = bodyOf(def, far)[1], shawl = (far ? def.low : def.meshes).some((q) => /_shawl/.test(([q.mat].flat()[0] as THREE.Material).name)); return own ? (lady ? [true, false] : [false]).map((long) => ((own.sewing ??= {})[cutOf(long)] ??= jacket(own, CLOTH, long, shawl).then((d) => { (own.coats ??= {})[cutOf(long)] = d; }))) : []; })); }
+export async function coats(def: CharDef, lady = false) { await Promise.all([false, true].flatMap((far) => { const own = bodyOf(def, far)[1], shawl = (far ? def.low : def.meshes).some((q) => /_shawl/.test(([q.mat].flat()[0] as THREE.Material).name)); return own ? (lady ? [true, false] : [false]).map((long) => ((own.sewing ??= {})[cutOf(long)] ??= jacket(own, CLOTH, long, shawl).then((d) => { if (d && !far) thin(d); (own.coats ??= {})[cutOf(long)] = d; }))) : []; })); }
 function woolen(colour: number, far: boolean, eye = new THREE.Vector3(0, 1.6, 0)) { const key = 'jacket' + colour + +far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far, eye, sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); } return v; }
 /** A jacket near and far, to be prepared while loading. */
-export async function coatSamples(def: CharDef) { await coats(def); return [false, true].flatMap((far) => { const d = bodyOf(def, far)[1]?.coats?.short; if (!d) return []; const m = new THREE.SkinnedMesh(d.geo, woolen(0x3a3f49, far, def.face?.mid)); m.receiveShadow = true; return [m]; }); }
+export async function coatSamples(def: CharDef) { await coats(def); return [false, true].flatMap((far) => { const d = bodyOf(def, far)[1]?.coats?.short; if (!d) return []; const m = new THREE.SkinnedMesh(d.geo, woolen(0x3a3f49, far, def.face?.mid)); m.bind(new THREE.Skeleton([new THREE.Bone()]), I4); m.boundingSphere = new THREE.Sphere(); /* it cannot be drawn without bones, nor measured with one */ m.receiveShadow = true; return [m]; }); }
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
   full: THREE.SkinnedMesh[] = []; low: THREE.SkinnedMesh[] = []; key = {} as Record<KeyBone, number>;
@@ -624,14 +629,15 @@ export class Rig {
   }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
-  setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && m.geometry === (on ? d.mid : d.geo)) m.geometry = on ? d.geo : d.mid; }); }
+  setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && m.geometry === (on ? d.mid : d.geo)) m.geometry = on ? d.geo : d.mid; }); for (const w of this.worn) w.m.geometry = on ? w.geo : w.mid ?? w.geo; }
+  /** the jacket and the body under it, which has lost what nobody can see */ private worn: { m: THREE.SkinnedMesh; geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }[] = [];
   private wool: { colour: number; hem: number } | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
   /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. The jacket has to be there already: see coats(). */
   warm(colour: number | null, long = false) {
     this.wool = colour === null ? null : { colour, hem: long ? LONG : HEM };
-    for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
+    for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const { m } of this.worn) { const d = this.def.meshes[this.full.indexOf(m)]; if (d) m.geometry = this.near ? d.geo : d.mid ?? d.geo; } this.worn.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
     [this.full, this.low].forEach((L, far) => { const [i, own] = bodyOf(this.def, !!far), d = own?.coats?.[cutOf(long)]; if (!d) return; const v = woolen(colour, !!far, this.def.face?.mid);
-      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); });
+      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; } });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }

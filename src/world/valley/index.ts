@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../plots';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
-import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
-import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
+import { feet } from '../amir/flats'; import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
+import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
 const NEAR = 1400, DROP = 2200;
 /** Seconds the loader looks ahead. */
@@ -50,14 +50,17 @@ export function create(g: Game): System {
   /** Frames left in which the ground under the player is new: whoever stood on the rough ground, or fell while there was none, is put on top. */
   let fresh = 0; const lift = (x: number, z: number) => { fresh--; const P = g.player, y = w.heightAt(x, z); if (!P.position) return; const c = P.vehicle as { place?(x: number, z: number, yaw: number): void; yaw: number } | null; if (P.position.y < y - (c ? 0.2 : 0.04)) { if (c?.place) c.place(x, z, c.yaw); else P.teleport(x, z); } };
   const p = () => (typeof g.player?.position?.x === 'number' ? g.player.position : cam);
+  let mouth: (() => THREE.Mesh) | null = null, bare: ReturnType<typeof groundSample> | null = null;
   return {
     name: 'valley',
     init() {
       if (!J || !w.light) return; W = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }); W.onmessage = (e: MessageEvent<GroundOut>) => inbox.push(e.data); W.onerror = (e) => console.error('valley worker', e.message);
-      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port }, [village.port]);
-      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
+      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null }, [village.port]);
+      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); mouth = caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
       (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, ground, houses, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },
+    warm() { if (!mouth) return []; bare = groundSample(g.terrain); return [bare.m, mouth()]; },
+    warmed() { bare?.back(); bare = null; },
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it

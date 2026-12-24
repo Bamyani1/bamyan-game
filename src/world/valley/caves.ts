@@ -35,7 +35,8 @@ function mouths(g: Game, S: (typeof SITES)[0]): THREE.BufferGeometry | null {
 }
 /** The mouths come and go with the tile they are in. */
 export function caveMouths(g: Game) {
-  let mat: THREE.Material | null = null; const live = new Map<number, THREE.Mesh>();
-  g.on('valley:enter', ({ i, k }) => { for (const S of SITES) { const key = tileKey(i, k); if (tileKey(tileAt(S.x), tileAt(S.z)) !== key) continue; const G = mouths(g, S); if (!G) { console.warn('caves: no steep slope at', S.x, S.z); continue; } const m = new THREE.Mesh(G, (mat ??= cavern())); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); } });
+  const mat = cavern(), live = new Map<number, THREE.Mesh>();
+  g.on('valley:enter', ({ i, k }) => { for (const S of SITES) { const key = tileKey(i, k); if (tileKey(tileAt(S.x), tileAt(S.z)) !== key) continue; const G = mouths(g, S); if (!G) { console.warn('caves: no steep slope at', S.x, S.z); continue; } const m = new THREE.Mesh(G, mat); m.name = 'caves'; m.receiveShadow = true; m.renderOrder = 3; m.matrixAutoUpdate = false; g.scene.add(m); g.engine.adopt(m); live.set(key, m); } });
   g.on('valley:leave', ({ i, k }) => { const m = live.get(tileKey(i, k)); if (!m) return; m.removeFromParent(); m.geometry.dispose(); live.delete(tileKey(i, k)); });
+  /** one empty mouth, to prepare under the loading screen */ return () => { const G = new THREE.BufferGeometry(); for (const [n, c] of [['position', 3], ['normal', 3], ['aAt', 3], ['aRoom', 4], ['aIn', 3]] as const) G.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * c), c)); G.setIndex([0, 1, 2]); const m = new THREE.Mesh(G, mat); m.name = 'caves'; m.receiveShadow = true; return m; };
 }
