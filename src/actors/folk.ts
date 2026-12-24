@@ -148,6 +148,7 @@ export class Folk {
       if (!F.open(f, h) && !f.held && this.jobs < 7 && !(away < 9 && this.insideOf(f, P))) { this.close(s, f); continue; } if (!s.ate && !s.p.act && !f.held && h > 12.1 + roll(f.u, 47) * 1 && h < 13.6) this.lunch(s);
       // He has not forgiven the player: the shutter comes down when he is seen, and goes up again when he has left.
       const cross = this.amb.day.feel(s.p) <= -3 && !this.insideOf(f, P); if (cross && away < 9 && f.to === 0 && !f.held && !this.need) { f.held = true; this.wary.add(f); F.shut(f, true); this.say(s, 'Not you. We are closed.'); } }
+    /* down to his chest only: his goods stand outside, and others may still come */ for (const f of this.wary) if (f.to === 1 && f.k > 0.58) f.to = f.k;
     for (const f of this.wary) if (Math.hypot(P.x - f.u.x, P.z - f.u.z) > 26) { this.wary.delete(f); f.held = false; if (F.open(f, h)) F.shut(f, false); }
     if (this.jobs < 5) { const near: [number, Front][] = []; for (const f of F.list) { const d = Math.hypot(f.u.x - P.x, f.u.z - P.z), dh = f.hours[0] - h; if (d < NEAR && !f.held && f.k > 0.95 && dh < 0.35 && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]); }
       near.sort((a, b) => a[0] - b[0]); /* the nearest first */ for (const [, f] of near) if (!this.keeperAt(f) && this.arrive(f)) break; }
