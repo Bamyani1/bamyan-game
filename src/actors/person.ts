@@ -124,7 +124,7 @@ export class Person implements FighterNpc {
   }
   private lapOn: 0 | 1 | 2 = 0; private coat: number | null = null;
   /** A long dress on the ground: the trousers stay behind the cloth. */
-  private lap() { const on = !this.sat || !this.model.startsWith('woman') ? 0 : /squat/.test(this.loopC?.[0] ?? '') ? 2 : 1; if (!this.rig || on === this.lapOn) return; this.lapOn = on; this.rig.setMaterial((m) => seated(seated(m, 0), on, this.coat)); if (this.coat !== null) this.rig.warm(this.coat, !on); /* the skirt of the coat would stand open like a bowl */ this.c.g.engine.adopt(this.root); }
+  private lap() { const on = !this.sat || !this.model.startsWith('woman') ? 0 : /squat/.test(this.loopC?.[0] ?? '') ? 2 : 1; if (!this.rig || on === this.lapOn) return; this.lapOn = on; this.rig.cover(false); this.rig.setMaterial((m) => seated(seated(m, 0), on, this.coat)); if (this.coat !== null) this.rig.warm(this.coat, !on); this.rig.cover(on === 1 && this.loopC?.[0] === 'sit_ground'); /* the skirt of the coat would stand open like a bowl */ this.c.g.engine.adopt(this.root); }
   private manner: Manner | null = null; private holdW = 0; private idleT = 8 + Math.random() * 25; private nodT = 0;
   /** Takes the word in a talk: his own way of speaking, or listening with a nod now and then. */
   speak(on: boolean) { const m = this.manner; if (!m || this.sat || this.act || this.carry) return; void this.play(on ? pickOne(m.talk) : m.listen, { loop: true, speed: 0.92 + Math.random() * 0.16, from: on ? Math.random() * 2 : Math.random() * 5 }); this.nodT = 1.2 + Math.random() * 2; }

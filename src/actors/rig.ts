@@ -4,6 +4,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
 import { HEM, LONG, jacket } from './winter';
+import { drape, unskirted, waist, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
 
 // ---- skin and cloth ----
@@ -365,7 +366,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
+export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirt over crossed legs */ lap?: THREE.BufferGeometry; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -615,7 +616,7 @@ export class Rig {
   }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
-  setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && m.geometry === (on ? d.mid : d.geo)) m.geometry = on ? d.geo : d.mid; }); for (const w of this.worn) w.m.geometry = on ? w.geo : w.mid ?? w.geo; }
+  setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && (m.geometry === (on ? d.mid : d.geo) || (this.lap && i === this.lapBody))) m.geometry = on ? d.geo : d.mid; }); for (const w of this.worn) w.m.geometry = on ? w.geo : w.mid ?? w.geo; this.bareLap(); }
   /** the jacket and the body under it, which has lost what nobody can see */ private worn: { m: THREE.SkinnedMesh; geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }[] = [];
   private wool: { colour: number; hem: number } | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
   /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. */
@@ -623,8 +624,24 @@ export class Rig {
     this.wool = colour === null ? null : { colour, hem: long ? LONG : HEM };
     for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const { m } of this.worn) { const d = this.def.meshes[this.full.indexOf(m)]; if (d) m.geometry = this.near ? d.geo : d.mid ?? d.geo; } this.worn.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
     [this.full, this.low].forEach((L, far) => { const D = far ? this.def.low : this.def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); if (i < 0) return; const own = D[i] as MeshDef & { coats?: Record<string, MeshDef | null> }, d = ((own.coats ??= {})[long ? 'long' : 'short'] ??= jacket(D[i], CLOTH, long, D.some((q) => /_shawl/.test(([q.mat].flat()[0] as THREE.Material).name)))); if (!d) return; if (!far && !d.mid) thin(d); const key = 'jacket' + colour + far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far: !!far, eye: this.def.face?.mid ?? new THREE.Vector3(0, 1.6, 0), sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); }
-      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; } });
+      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; this.bareLap(); } });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
+  }
+  private lap: THREE.Mesh | null = null; private lapBody = -1;
+  /** The body without its standing skirt, while the lap is covered by its own cloth. */
+  private bareLap() { const m = this.full[this.lapBody]; if (this.lap && m) m.geometry = unskirted(m.geometry); }
+  /** Lays the skirt over crossed legs, or takes it away. After setMaterial(): it wears the cloth of the body. */
+  cover(on: boolean) {
+    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; } return; }
+    if (this.lap) return; const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))), m = this.full[i]; if (!m) return;
+    const g = (this.def.lap ??= Rig.sew(this.def, this.lib, i)), me = (this.lap = new THREE.Mesh(g, m.material)); me.name = 'lap'; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap();
+  }
+  /** The skirt of this body, dropped over its own legs. Once for each body. */
+  private static sew(def: CharDef, lib: Library, body: number): THREE.BufferGeometry {
+    const r = new Rig(def, lib); void r.play('sit_ground', { loop: true, fade: 0 }); for (let i = 0; i < 8; i++) r.update(1 / 10); const me = r.full[body], g = def.meshes[body].geo.attributes; me.skeleton.update();
+    const ring = waist(g.aBd as THREE.BufferAttribute, (i, v) => { v.fromBufferAttribute(g.position as THREE.BufferAttribute, i); me.applyBoneTransform(i, v); }), at = (k: KeyBone) => r.bone(k, new THREE.Vector3()), L: Limb[] = [];
+    for (const s of ['L', 'R'] as const) { const a = at(`${s}_Thigh`), b = at(`${s}_Calf`), c = at(`${s}_Foot`); L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 }); }
+    r.dispose(); return drape(ring, L);
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
   dispose() { for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
