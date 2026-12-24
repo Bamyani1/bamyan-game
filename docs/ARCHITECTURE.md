@@ -81,7 +81,7 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
-- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-street`.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-street`.
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
