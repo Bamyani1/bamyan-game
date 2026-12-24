@@ -7,12 +7,13 @@ import { CS, HALF, NC, Town, type Ramp } from './layout';
 import { arrayTex, nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
 import { airfield, nets } from './airfield';
 import { Parked } from './parked';
+import type { Streamed } from '../../core/physics';
 import { Props, readItems, type Item } from './props';
 import { signAtlas } from './signs';
 const SPAN = [1, 4, 16], DROP0 = 170, DROP1 = 900;
 /** How far full and middle detail reach, metres. */ const REACH = { low: [14, 380], medium: [22, 500], high: [32, 640], ultra: [32, 640] };
 interface Slot { lod: number; cx: number; cz: number; state: 0 | 1 | 2; mesh: THREE.Mesh | null; parked: number[]; items: Item[] }
-interface LayoutMsg { t: 'layout'; /** front doors: x, y, z, yaw outwards */ doors: Float32Array; /** their width and height */ doorSize: Float32Array; flues: number[]; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; rooms: Float32Array; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
+interface LayoutMsg { t: 'layout'; /** see street/goes.ts */ stalls: number[]; solid: number[]; leaves: number[]; /** front doors: x, y, z, yaw outwards */ doors: Float32Array; /** their width and height */ doorSize: Float32Array; flues: number[]; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; rooms: Float32Array; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
 export function create(g: Game): System {
   const w = g.world, root = new THREE.Group(); root.name = 'town'; g.scene.add(root);
   // kept free of trees and parked cars; the story places are fixed in layout.ts
@@ -51,7 +52,13 @@ export function create(g: Game): System {
       W.onmessage = (e) => { const d = e.data; if (d.t === 'cell') { const f = pending.get(d.key); pending.delete(d.key); f?.(d); } };
       for (let l = 0; l < 3; l++) for (let k = 0; k < NC; k += SPAN[l]) for (let i = 0; i < NC; i += SPAN[l]) { let any = false; for (let a = 0; a < SPAN[l] && !any; a++) for (let b = 0; b < SPAN[l]; b++) if (L.occ[(k + a) * NC + i + b]) { any = true; break; } if (any) slots[l].set(k * NC + i, { lod: l, cx: i, cz: k, state: 0, mesh: null, parked: [], items: [] }); }
       // colliders and floors
-      const B = L.boxes; for (let i = 0; i < B.length; i += 7) { const [x, y, z, a, b, c, q] = B.subarray(i, i + 7); g.physics.stream(x, z, Math.hypot(a, c), () => g.physics.boxDesc(x, y, z, a, b, c, q)); }
+      const B = L.boxes, solid: Streamed[] = []; for (let i = 0; i < B.length; i += 7) { const [x, y, z, a, b, c, q] = B.subarray(i, i + 7); solid[i / 7] = g.physics.stream(x, z, Math.hypot(a, c), () => g.physics.boxDesc(x, y, z, a, b, c, q)); }
+      { // what comes and goes with the hours: stalls, and the open door leaves of shops
+        const S = L.stalls, of = new Map<number, number[]>(), out = new Set<number>(), shutNow = new Set<number>(), by = new Map<number, number[]>(); for (let i = 0; i < L.leaves.length; i += 3) for (const no of [L.leaves[i + 1], L.leaves[i + 2]]) if (no >= 0) { const l = by.get(no); l ? l.push(i) : by.set(no, [i]); }
+        for (let i = 0; i < L.solid.length; i += 2) { const l = of.get(L.solid[i + 1]); l ? l.push(L.solid[i]) : of.set(L.solid[i + 1], [L.solid[i]]); }
+        w.stalls = { list: S, show: (no, on) => { on ? out.delete(no) : out.add(no); for (const b of of.get(no) ?? []) g.physics.away(solid[b], !on); }, away: (x, z) => { for (const no of out) { const o = (no - 1) * 5; if (Math.hypot(S[o] - x, S[o + 2] - z) < 1.35) return true; } return false; } };
+        w.leaf = (no, shut) => { if (shut) shutNow.add(no); else shutNow.delete(no); for (const i of by.get(no) ?? []) g.physics.away(solid[L.leaves[i]], [L.leaves[i + 1], L.leaves[i + 2]].every((q) => q < 0 || shutNow.has(q))); };
+      }
       const pris = (p: number[], y0: number, y1: number) => { const v = new Float32Array(p.length * 3); for (let i = 0; i < p.length / 2; i++) v.set([p[i * 2], y0, p[i * 2 + 1], p[i * 2], y1, p[i * 2 + 1]], i * 6); return v; }; const add = (v: Float32Array, x: number, z: number, r: number) => g.physics.stream(x, z, r, () => (RAPIER.ColliderDesc.convexHull(v) ?? RAPIER.ColliderDesc.ball(0.1)).setFriction(0.8).setCollisionGroups(groups(G.STATIC, 0xffff)));
       for (const h of L.hulls) { if (h.length === 25) { add(new Float32Array(h.slice(0, 24)), h[0], h[2], 14); continue; } const [y0, y1, ...p] = h; const sh: THREE.Vector2[] = []; for (let i = 0; i < p.length; i += 2) sh.push(new THREE.Vector2(p[i], p[i + 1])); for (const t of THREE.ShapeUtils.triangulateShape(sh, [])) { const q = t.flatMap((i) => [p[i * 2], p[i * 2 + 1]]), cx = (q[0] + q[2] + q[4]) / 3, cz = (q[1] + q[3] + q[5]) / 3; add(pris(q, y0, y1), cx, cz, Math.max(...[0, 2, 4].map((i) => Math.hypot(q[i] - cx, q[i + 1] - cz)))); } }
       for (const R of L.ramps) { const n = R.p.length / 3, W = R.nu + 1, v = new Float32Array(n * 3), ix: number[] = []; for (let i = 0; i < n; i++) v.set([R.p[i * 3], R.p[i * 3 + 2], R.p[i * 3 + 1]], i * 3); for (let k = 0; k <= R.nv; k++) for (let i = 0; i < R.nu; i++) { const a = k * W + i; ix.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
@@ -72,7 +79,7 @@ export function create(g: Game): System {
     update(dt) {
       if (!T) return; acc += dt; flush(); if (acc > 0.15) { plan(3, acc); acc = 0; }
       parkT += dt; if (parkedDirty) { parkedDirty = false; parkT = 1; parkedKinds.forEach((k, i) => { k.spots = []; for (const s of slots[0].values()) for (let q = 0; q < s.parked.length; q += 6) if (s.parked[q] === i) k.spots.push({ x: s.parked[q + 1], y: s.parked[q + 2], z: s.parked[q + 3], yaw: s.parked[q + 4] }); }); } if (parkT > 0.25) { parkT = 0; for (const k of parkedKinds) k?.update(cam.x, cam.z); }
-      propT += dt; if (propT > 0.2) { propT = 0; const near: Item[] = []; for (const s of slots[0].values()) if (s.items.length && dist(s, cam.x, cam.z) < 60) near.push(...s.items); props.update(near, cam.x, cam.y, cam.z); }
+      propT += dt; if (propT > 0.2) { propT = 0; const near: Item[] = []; for (const s of slots[0].values()) if (s.items.length && dist(s, cam.x, cam.z) < 60) for (const it of s.items) if (!w.stalls?.away(it.x, it.z)) near.push(it); else if (it.on) props.off(it); props.update(near, cam.x, cam.y, cam.z); }
       if (acc === 0) for (const m of wires.children) { const b = (m as THREE.Mesh).geometry.boundingBox!; m.visible = b.distanceToPoint(cam) < 425; } // the shader has faded them out by then
       const px = wireMat.userData.px as { value: number } | undefined; if (px) px.value = (2 * Math.tan((g.camera.fov * Math.PI) / 360)) / Math.max(1, g.engine.rows);
       // real lights at the nearest lamps, only after dusk
