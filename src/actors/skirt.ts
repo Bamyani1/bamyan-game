@@ -7,8 +7,8 @@ export const WAIST = 1.06;
 /** From the waist to the hem: over the knees it takes more cloth than behind her. */
 const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 0.65) / 0.6)); const side = (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / 0.5; return 0.46 + 0.34 * k * k * (3 - 2 * k) + 0.2 * Math.exp(-side * side); };
 export interface Limb { a: THREE.Vector3; b: THREE.Vector3; r: number }
-/** `ring`: where the waist is in the sitting pose, one point for each thread, starting in front and going to her left. */
-export function drape(ring: THREE.Vector3[], limbs: Limb[]): THREE.BufferGeometry {
+/** `ring`: where the waist is in the sitting pose, one point for each thread, starting in front and going to her left. Works in small bites, so that no frame waits for it. */
+export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, THREE.BufferGeometry> {
   const n = N * (M + 1), P = new Float32Array(n * 3), O = new Float32Array(n * 3), links: number[] = [], rest: number[] = [], slack: boolean[] = []; const id = (i: number, k: number) => (k * N + ((i + N) % N)) * 3;
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2, long = reach(t);
@@ -24,6 +24,7 @@ export function drape(ring: THREE.Vector3[], limbs: Limb[]): THREE.BufferGeometr
     if (q.y < 0.012) { q.y = 0.012; on = true; } q.toArray(P, o); if (on) for (let a = 0; a < 3; a++) O[o + a] += (P[o + a] - O[o + a]) * 0.9; /* cloth on cloth hardly slides */
   } };
   for (let s = 0; s < STEPS; s++) {
+    if (s % 2 === 0) yield;
     for (let o = N * 3; o < n * 3; o += 3) { for (let a = 0; a < 3; a++) { const v = (P[o + a] - O[o + a]) * 0.9; O[o + a] = P[o + a]; P[o + a] += v; } P[o + 1] -= 0.0022; }
     for (let e = 0; e < 4; e++) { for (let m = 0; m < rest.length; m++) {
       const l = (s + e) % 2 ? rest.length - 1 - m : m, /* there and back, or the cloth creeps round her */ a = links[l * 2], b = links[l * 2 + 1], x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], d = Math.hypot(x, y, z) || 1e-6, r = Math.abs(rest[l]); if ((rest[l] < 0 && d > r) || (slack[l] && d < r)) continue;
