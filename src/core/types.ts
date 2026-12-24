@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type * as THREE from 'three';
+import type { Beside } from './beside'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -144,6 +144,7 @@ export interface UiApi {
   say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
   toast(title: string, body?: string): void;
   banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: string, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; key?: string; secs?: number }): Promise<void>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   meter(label: string | null, v?: number, max?: number): void;
@@ -184,7 +185,7 @@ export interface HeritageApi {
 export interface Events {
   'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
   'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
-  'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc };
+  'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc }; /** the player lent somebody a hand */ 'folk:helped': { who: string };
   'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; 'player:land': { speed: number };
   footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
   'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };
@@ -206,6 +207,7 @@ export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
+  /** Long sums about the whole map, only while the game loads. */ beside: Beside;
   interact: InteractApi;
   player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;
