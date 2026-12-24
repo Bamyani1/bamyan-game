@@ -1,7 +1,8 @@
 /** The valley's trees: near and middle meshes, far pictures, whole rows and groves past 900 m, and light shapes for shadows. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Game } from '../core/types'; import { plots } from './terrain'; import { BareAtlas, thinner, twigMaterial, twigs, type Sitter } from './bare';
+import { picture } from '../core/picture';
+import type { Game } from '../core/types'; import { plots } from './plots'; import { BareAtlas, thinner, twigMaterial, twigs, type Sitter } from './bare';
 type Shader = THREE.WebGLProgramParametersWithUniforms; type Shared = Record<string, THREE.IUniform>; type Mats = { material: THREE.Material; depth: THREE.Material };
 interface Table { name: string; colour: string; normalDepth: string; columns: number; picture: [number, number]; trees: { radius: number; height: number; block: [number, number] }[] }
 interface Manifest { meshes: string; atlases: Table[]; kinds: Record<string, { name: string; mid: string | null; atlas: string; index: number }[]> }
@@ -168,13 +169,13 @@ function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, ba
   return { material: m, depth };
 }
 
-function dataTexture(tex: THREE.Texture, colour: boolean) { tex.flipY = false; tex.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.premultiplyAlpha = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex; }
+function dataTexture(tex: THREE.Texture, colour: boolean) { tex.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.premultiplyAlpha = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex; }
 
 /** Loads everything. base = folder of manifest.json, with a slash at the end. */
 async function loadTrees(base: string) {
   const manifest: Manifest = await (await fetch(base + 'manifest.json')).json(); const gl = await new GLTFLoader().loadAsync(base + manifest.meshes); const geo: Record<string, THREE.BufferGeometry> = {}, found: THREE.MeshStandardMaterial[] = [];
   gl.scene.traverse((x) => { const o = x as THREE.Mesh; if (o.isMesh) { geo[o.name] = o.geometry; found.push(o.material as THREE.MeshStandardMaterial); } }); const src = found[0]; if (src.map) src.map.anisotropy = 8;
-  const tl = new THREE.TextureLoader(); const atlases = await Promise.all(manifest.atlases.map(async (a) => ({ table: a, col: dataTexture(await tl.loadAsync(base + a.colour), true), nrm: dataTexture(await tl.loadAsync(base + a.normalDepth), false) })));
+  const atlases = await Promise.all(manifest.atlases.map(async (a) => { const [col, nrm] = await Promise.all([picture(base + a.colour, false), picture(base + a.normalDepth, false)]), im = col.image as ImageBitmap; return { table: a, /** pixels of the pictures; the pictures themselves are let go later (core/spare.ts) */ size: [im.width, im.height] as [number, number], col: dataTexture(col, true), nrm: dataTexture(nrm, false) }; }));
   return { manifest, geo, src, atlases };
 }
 
@@ -250,9 +251,9 @@ export async function createTrees(g: Game) {
   /* Bare trees: nothing of them is made before the first leaves fall. Then the meshes come at once and the pictures a few on every frame, or all together when the season jumps behind a black screen. */
   let atlases: BareAtlas[] | null = null; const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true; for (const b of books) b.value = none;
   const grow = () => { const sit: Record<string, Sitter> = {}; names.forEach((nm_, i) => { const bark = pack.geo[nm_ + '_near'], twig = twigs(bark, /apricot|willow|thicket/.test(nm_)); sit[nm_] = { bark, twig }; for (const [s, geo, fd] of [[slots[i].near, twig, fade.near], [slots[i].mid, thinner(twig), fade.mid]] as const) { const m = new THREE.InstancedMesh(geo, twigMat(fd), 1); m.instanceMatrix = s.mesh.instanceMatrix; m.frustumCulled = false; m.receiveShadow = true; m.count = s.n; m.name = 'twigs'; root.add(m); s.twig = m; } }); g.engine.adopt(root);
-    const I = new THREE.Matrix4(), pop = ['poplar_a', 'poplar_b', 'poplar_c', 'poplar_clump_a', 'poplar_clump_c']; atlases = pack.atlases.map((a, k) => { const im = a.col.image as { width: number; height: number }; const who = k < 2 ? a.table.trees.map((_, t) => { const q = names.find((_n, i) => where[i].atlas === k && where[i].index === t); return q ? [{ s: sit[q], m: I }] : []; })
+    const I = new THREE.Matrix4(), pop = ['poplar_a', 'poplar_b', 'poplar_c', 'poplar_clump_a', 'poplar_clump_c']; atlases = pack.atlases.map((a, k) => { const who = k < 2 ? a.table.trees.map((_, t) => { const q = names.find((_n, i) => where[i].atlas === k && where[i].index === t); return q ? [{ s: sit[q], m: I }] : []; })
       : a.table.trees.map((_, t) => Array.from({ length: t < 3 ? [6, 9, 13][t] : [10, 17, 26][t - 3] }, (_e, j, N = t < 3 ? [6, 9, 13][t] : [10, 17, 26][t - 3]) => { const r = Math.sqrt((j + 0.5) / N) * 11.5; o.position.set(t < 3 ? -11.8 + (23.6 * (j + 0.5)) / N + rnd(j, t) - 0.5 : Math.cos(j * 2.4) * r, 0, t < 3 ? (rnd(t, j) - 0.5) * 1.6 : Math.sin(j * 2.4) * r); o.rotation.set(0, rnd(j, 5) * 6.28, 0); o.scale.setScalar(0.9 + 0.15 * rnd(j, 6)); o.updateMatrix(); return { s: sit[pop[Math.floor(rnd(j, t + 3) * 4.99)]], m: o.matrix.clone() }; }));
-      return new BareAtlas(g.engine.renderer, a.table, [im.width, im.height], pack.src.map!, who, EL, AZ, { low: 0.75, medium: 1.5, high: 1.5, ultra: 2 }[g.engine.level]); }); atlases.forEach((a, i) => (books[i].value = a.rt.texture)); };
+      return new BareAtlas(g.engine.renderer, a.table, a.size, pack.src.map!, who, EL, AZ, { low: 0.75, medium: 1.5, high: 1.5, ultra: 2 }[g.engine.level]); }); atlases.forEach((a, i) => (books[i].value = a.rt.texture)); };
   const twigMats = new Map<THREE.Vector4, THREE.Material>(), twigMat = (f: THREE.Vector4) => { let m = twigMats.get(f); if (!m) twigMats.set(f, (m = twigMaterial(shared, f, WIND, SEASON, IGN))); return m; };
   const leaves = () => { const b = g.sky.look.bare; if (b > 0.01 !== bareNow > 0.01) last.set(1e9, 0, 0); const leap = Math.abs(b - bareNow) > 0.1; bareNow = b; if (b <= 0.01) return; if (!atlases) grow(); let n = leap ? 1e4 : 6; for (const a of atlases!) if (n > 0 && !a.done) { a.draw(n); if (!leap) n = 0; } };
   g.scene.add(root); g.engine.adopt(root);

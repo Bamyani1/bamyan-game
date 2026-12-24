@@ -1,6 +1,6 @@
 /** The valleys around the town: tiles of 1 x 1 km that are loaded ahead of the player and dropped behind (docs/BIGGER_MAP.md). */
 import * as THREE from 'three';
-import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { plots } from '../terrain';
+import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { plots } from '../plots';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
 import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
 import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';

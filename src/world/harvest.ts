@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { RAPIER, G, groups } from '../core/physics';
-import { KIND, plots } from './terrain';
+import { KIND, plots } from './plots';
 /** The wheat harvest seen from far: sheaves leaning together in rows over the cut fields, and here and there a big straw stack. Plants near the camera (nature.ts) reach only 46 m. */
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const FAR = 420, NEAR = 45, MOVE = 20, MAX = 900;
