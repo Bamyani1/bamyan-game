@@ -54,7 +54,7 @@ class Voice {
 }
 
 export class VehicleSounds {
-  private own: Voice; private others: Voice[] = []; private t = 0; private near: Vehicle[] = []; private nd: number[] = []; private last = -1;
+  private own: Voice; private others: Voice[] = []; private t = 0; private near: Vehicle[] = []; private nd: number[] = []; private last = -1; private air: LoopHandle | null = null; private airSet = { vol: 0, rate: 1 };
   constructor(private g: Game, private m: Mixer) {
     this.own = new Voice(m, true); for (let i = 0; i < 5; i++) this.others.push(new Voice(m, false));
     g.on('vehicle:enter', ({ v }) => { const p = v.position, b = KIND[v.kind]?.bike; for (const o of this.others) if (o.v === v) o.detach(); if (v.mute) m.shot('gear', 1, 1, true, p.x, p.y, p.z); else if (!v.dead) m.shot(b ? 'kick' : 'starter', 1, v.kind === 'truck' ? 0.8 : 1, true, p.x, p.y, p.z, undefined, b ? 0.1 : 0.4); this.own.attach(v, b ? 0.45 : 1.05); });
@@ -72,6 +72,12 @@ export class VehicleSounds {
   horn(pos: Vehicle['position'], vol: number) { if (pos === this.held) return; const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla; this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
   hasDoor(pos: unknown) { const v = this.at(pos); return !v || !KIND[v.kind]?.bike; }
   debug() { return { own: this.own.v?.id ?? null, rpm: this.own.rate, others: this.others.filter((o) => o.v).length }; }
+  /** The wind of driving, in the player's ears only: it grows with the square of the speed, open on a bike and dull behind glass. */
+  private rush(v: Vehicle | null) {
+    const k = v && !v.dead ? Math.min(1, Math.abs(v.speed) / 28) : 0, open = v ? v.mute || KIND[v.kind]?.bike : false, vol = k * k * (open ? 0.8 : 0.22);
+    if (vol < 0.012) { this.air?.stop(0.4); this.air = null; return; }
+    this.airSet.vol = vol; this.airSet.rate = (open ? 0.95 : 0.75) + 0.5 * k; if (!this.air) this.air = this.m.loop('wind_high', { vol: 0, rate: this.airSet.rate }); this.air.set(this.airSet);
+  }
   update(dt: number) {
     const g = this.g, mine = typeof g.player.vehicle?.speed === 'number' ? g.player.vehicle : null; if (this.own.v !== mine) { if (mine) this.own.attach(mine); else this.own.detach(); }
     if ((this.t -= dt) <= 0) {
@@ -83,6 +89,6 @@ export class VehicleSounds {
       for (const o of [this.own, ...this.others]) if (o.v && o.late) o.attach(o.v);
       for (const o of this.others) if (o.v) { const p = o.v.position; o.wall = this.m.dist(p.x, p.y, p.z) > 8 && (this.m.occluded?.(p.x, p.y, p.z) ?? false); }
     }
-    const w = +g.vehicles.wanted || 0; this.own.update(dt, w); for (const o of this.others) o.update(dt, w);
+    this.rush(mine); const w = +g.vehicles.wanted || 0; this.own.update(dt, w); for (const o of this.others) o.update(dt, w);
   }
 }
