@@ -161,6 +161,10 @@ export interface UiApi {
   hush(): void;
   /** Shutter flash and a print of the current frame. */
   snap(caption: string): void;
+  /** Something laid over the view, under everything else on the screen. null takes it away. */
+  over(e: HTMLElement | null): void;
+  /** The frame of the raised camera turns gold when the picture would be right. */
+  photoGood(good: boolean): void;
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }

@@ -80,6 +80,11 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-photo p:empty{display:none}
 #ui:has(.b-sub:not([hidden])) .b-photo p{visibility:hidden}
 .b-flash{position:absolute;inset:0;background:#fff;opacity:0}
+.b-old{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transition:opacity .25s;filter:drop-shadow(0 .5rem 1.4rem rgba(18,12,6,.55))}.b-old canvas{display:block;height:100%}
+.b-old.side{height:58%;left:23%;top:43%;transform:translate(-50%,-50%) rotate(-2deg);animation:b-side .5s cubic-bezier(.2,.8,.2,1)}@keyframes b-side{from{opacity:0;transform:translate(-50%,-38%) rotate(3deg)}}.b-old.gone{opacity:0}.b-old.thin{opacity:.28}.b-old.good{filter:drop-shadow(0 0 1.1rem rgba(220,154,53,.95))}
+.b-old p{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:max-content;margin:0;padding:.3rem 1rem .5rem;background:rgba(16,11,7,.82);font-weight:700;font-size:1.05rem;text-align:center}.b-old p i{display:block;height:.3rem;width:11rem;margin:.3rem auto 0;background:linear-gradient(90deg,${C.ochre} var(--k,0%),rgba(234,223,201,.25) 0)}
+.b-old:not(.gone)~.b-photo{inset:0}.b-old:not(.gone)~.b-photo :is(i,u,b){display:none}.b-old:not(.gone)~.b-photo p{bottom:.7rem}
+.b-was{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);opacity:0}.b-was canvas{display:block;height:100%}
 .b-print{position:absolute;right:3rem;bottom:8rem;width:19rem;padding:.7rem .7rem .6rem;background:#f4eedf;color:${C.soot};transform:rotate(-3deg);box-shadow:0 .8rem 2rem rgba(18,12,6,.55);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);font-size:1.05rem}
 .b-print canvas{width:100%;display:block;margin-bottom:.4rem}.b-print.pre{opacity:0;transform:translateY(5rem) rotate(4deg)}
 /* banner */

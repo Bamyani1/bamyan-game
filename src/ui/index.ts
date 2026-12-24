@@ -76,13 +76,14 @@ export class Hud implements UiApi {
   fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
   letterbox(on: boolean) { this.stage.classList.toggle('b-lb', on); }
   hud(on: boolean) { this.hudOn = on; }
-  reset() { this.hush(); this.panel(null); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
+  reset() { this.hush(); this.count(''); this.over(null); this.panel(null); this.prompt(null); this.meter(null); this.objective(null); this.timer(null); this.letterbox(false); this.hud(true); for (const id of [...this.marks.keys()]) if (id !== 'waypoint') this.unmark(id); }
   credits() { return this.menus.credits(); }
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
   setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
   private det = ''; private padWas = false;
   snap(caption: string) {
+  private laid: HTMLElement | null = null; over(e: HTMLElement | null) { if (this.laid && this.laid !== e) this.laid.remove(); this.laid = e; if (e && e.parentElement !== this.stage) this.stage.prepend(e); }
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
     requestAnimationFrame(() => { const s = this.g.engine.canvas, p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
   }
