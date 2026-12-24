@@ -88,11 +88,18 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #if defined( P_BODY ) && defined( USE_SKINNING )
         if ( pCold > 0.5 && aBd.w > 1.5 && aBd.w < 2.5 ) transformed += objectNormal * 0.007; /* winter shoes are thicker: the toes close up */
       #endif
+      #if defined( P_DRESS ) && defined( USE_SKINNING )
+        if ( pSat > 0.5 && aBd.w < 0.5 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
+          float hang = 1.0 - smoothstep( 0.20, mix( 0.62, 0.40, smoothstep( 0.34, 0.50, transformed.y ) ), aBd.y ); /* what lies on a raised knee stays there */ vec2 away = transformed.xz - vec2( 0.0, 0.10 ); float far = max( 0.02, length( away ) ), turn = atan( away.x, away.y ), fold = sin( turn * 11.0 + aBd.y * 5.0 ) + 0.5 * sin( turn * 19.0 + 1.3 ); away /= far;
+          transformed.xz += away * hang * ( 0.055 + 0.014 * fold ); transformed.y = mix( transformed.y, min( transformed.y, 0.025 + 0.012 * fold ), hang );
+          vec2 side = vec2( away.y, - away.x ) * ( cos( turn * 11.0 + aBd.y * 5.0 ) * 0.45 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( away.x - side.x, 0.55, away.y - side.y ) ), hang * 0.85 ) );
+        }
+      #endif
       #if defined( P_SWAY ) && defined( USE_SKINNING )
         { float hem = P_SWAY < 0.5 ? ( 1.0 - smoothstep( 0.5, 0.95, aBd.y ) ) * step( 0.42, aBd.y ) * step( aBd.w, 0.5 ) * step( abs( aBd.x ), 0.3 ) : 0.0; vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float t = gTime * 2.3 + at.x * 1.7 + at.z * 2.1; vec2 w = vec2( sin( t + aBd.y * 9.0 + aBd.x * 6.0 ), cos( t * 0.83 + aBd.y * 7.0 + aBd.z * 5.0 ) ) * ( 0.003 + 0.0035 * min( 2.5, length( gWind ) ) ); transformed.xz += w * hem; }
       #endif`);
     if (p.kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_COAT\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\n{ vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif');
-    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef P_DRESS\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + P_DRESS / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n#endif\nif (pSat > 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.16 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
+    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef P_DRESS\n#define PSATD 0.34\n#else\n#define PSATD 0.16\n#endif\n#ifdef P_DRESS\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + P_DRESS / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n#endif\nif (pSat > 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + PSATD / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS)
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
@@ -207,7 +214,7 @@ export function under(m: THREE.Material) { const p = parts.get(m.name); return p
 const made = new Map<string, THREE.Material>();
 /** The same clothes for sitting in a long dress, and back. */
 export function seated(m: THREE.Material, on: boolean, coat: number | null = null) {
-  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const wool = coat === null ? {} : { knit: coat, pattern: 0, lap: true }; /* the coat lies over the lap */ const v = dyed(m, ':sat' + (coat ?? ''), { ...u.dye, trouser: u.dye?.cloth, ...wool, sat: true }); v.userData.up = m; return v;
+  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const wool = coat === null ? {} : { knit: coat, pattern: 0, lap: true }; /* the coat lies over the lap */ const v = dyed(m, ':sat' + (coat ?? ''), { ...u.dye, trouser: u.dye?.cloth, ...wool, dust: 0.12, sat: true }); v.userData.up = m; return v;
 }
 /** The same material in other colours; shared by everybody who wears them. */
 export function dyed(m: THREE.Material, key: string, d: Dye) {
