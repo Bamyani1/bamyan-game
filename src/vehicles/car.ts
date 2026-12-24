@@ -105,10 +105,21 @@ export class Car implements Vehicle {
       B.setAngvel({ x: w.x + this.fwd.x * e + L.x * p + U.x * y, y: w.y + this.fwd.y * e + L.y * p + U.y * y, z: w.z + this.fwd.z * e + L.z * p + U.z * y }, true); }
     this.skid += ((g > 0 ? T.skid : 0) - this.skid) * Math.min(1, dt * 14); if (this.skid < 0.01) this.skid = 0; if (g > 0.5) this.maxRoll = Math.max(this.maxRoll, Math.abs(Math.asin(clamp(this.left.y, -1, 1))));
     this.engine(dt); this.bikeLean(dt); this.brakeOn = brake > 0.1 && this.driver ? 1 : C.hand ? 1 : 0;
+    if (this.driver !== 'ai' && sp > 0.15) this.verge();
     // rest
     if (idle && !C.hand && sp < 0.12 && Math.abs(av.x) + Math.abs(av.y) + Math.abs(av.z) < 0.12 && g >= 0.5) { if (++this.still > 24) { this.rest = true; B.setGravityScale(0, true); B.setLinvel(ZERO, true); B.setAngvel(ZERO, true); this.speed = 0; this.skid = 0; } } else this.still = 0;
     if (this.up.y < 0.35 && sp < 1.5) this.flip += dt; else this.flip = 0; if (this.flip > (this.camD > 40 ? 1.2 : 2.5) && this.driver === 'ai' && !this.dead) this.recover();
   }
+  /** Where the ground ends, at the edge of the map, a vehicle is braked in time and held, whatever its speed; along the edge it goes on. The same rule stops the hero on foot: no ground a little way ahead. */
+  private verge() {
+    const P = this.body.translation(), l = this.body.linvel(), hw = this.model.hw, hl = this.model.hl, ground = (x: number, z: number) => this.x.g.physics.groundY(x, P.y + 2, z, 600) !== null; let vx = l.x, vz = l.z;
+    for (const k of [0, 1]) {
+      const v = k ? vz : vx, s = Math.sign(v), half = Math.abs(k ? this.fwd.z : this.fwd.x) * hl + Math.abs(k ? this.left.z : this.left.x) * hw + 0.3, far = (v * v) / 14 + Math.abs(v) / 30; if (Math.abs(v) < 0.05) continue; const at = (d: number) => (k ? ground(P.x, P.z + s * d) : ground(P.x + s * d, P.z)); if (at(half + far)) continue;
+      let a = -half, b = half + far; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (at(m)) a = m; else b = m; } const most = Math.sqrt(14 * Math.max(0, a - half)); if (Math.abs(v) <= most) continue; if (k) vz = s * most; else vx = s * most; if (this.driver === 'player' && this.x.g.time > this.told) { this.told = this.x.g.time + 60; this.x.g.ui.toast('End of the map', 'No road leads further here'); }
+    }
+    if (vx !== l.x || vz !== l.z) this.body.setLinvel({ x: vx, y: l.y, z: vz }, true);
+  }
+  private told = -1;
   /** Holes and ruts: each spring is set a little longer or shorter by where its wheel stands. */
   private ruts() {
     const s = this.surface, V = Math.abs(this.speed), k = (s === 'asphalt' || s === 'wood' || s === 'water' ? 0 : s === 'gravel' || s === 'rock' ? 0.032 : 0.026) * clamp((V - 0.6) / 3, 0, 1) * (this.spec.bike ? 0.6 : 1) * (1 - 0.6 * clamp(this.x.g.sky.lie ?? 0, 0, 1)); /* snow fills them */ if (!k && !this.rough) return; this.rough = k > 0; const p = this.body.translation();
