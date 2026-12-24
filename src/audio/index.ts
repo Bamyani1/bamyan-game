@@ -30,7 +30,7 @@ export function create(g: Game): System {
   const at = (name: string, p: THREE.Vector3, vol = 1, rate = 1, up = 0) => m.shot(name, vol, rate, true, p.x, p.y + up, p.z); let hurtT = 0, stepN = 0, air = false, airY = 0;
   g.on('footstep', ({ pos, surface, run, player }) => { const v = (run ? 1 : 0.62) * (player ? 0.8 : 0.65) * (0.85 + Math.random() * 0.3);
     // rooms are carpeted, and earth turns to mud after rain
-    const ground = player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3 ? 'carpet' : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass') ? 'mud' : surface;
+    const ground = player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3 ? 'carpet' : amb.snow > 0.22 && amb.indoor < 0.3 && surface !== 'water' && surface !== 'wood' && (surface !== 'asphalt' || amb.snow > 0.6) ? 'snow' : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass') ? 'mud' : surface;
     at('step_' + ground, pos, v, run ? 1.06 : 0.97); if (!player) return; if (run && ++stepN % 2 === 0) at('cloth', pos, 0.45, 1, 1); else if (!run && ++stepN % 3 === 0) at('gear', pos, 0.5 + Math.random() * 0.4, 1, 0.9); });
   g.on('player:land', ({ speed }) => { const p = g.player.position; if (speed < 1.5) return; if (speed > 7) { at('land_hard', p, Math.min(1, speed / 11)); at('hurt', p, 0.7, 1, 1.5); } else at('land', p, 0.35 + speed / 11); });
   g.on('player:swing', ({ pos }) => { at('swing', pos, 0.9); if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3); });
@@ -56,7 +56,7 @@ export function create(g: Game): System {
       amb.init(); void (async () => {
         await m.start(); ready = true; if (music.want) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
         const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb').map((s) => s.file))].filter((n) => m.has(n));
-        await m.loadAll(all.filter((n) => /^(ui_|step_)/.test(n) && !/_(mud|carpet)$/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
+        await m.loadAll(all.filter((n) => /^(ui_|step_)/.test(n) && !/_(mud|carpet|snow)$/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
         await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]); for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});
     },
