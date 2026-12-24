@@ -3,7 +3,7 @@ import type { Spot } from '../kit';
 import { bag, dome, foodMat, type Fill } from './bags';
 import type { Life } from '../life';
 import { Act, type Info } from '../life/act';
-import { mats, mesh, planks, rod } from '../life/things';
+import { fuse, mats, mesh, planks, rod } from '../life/things';
 import type { Ride } from './list';
 import { modelOf } from './list';
 import { count, FREIGHT, freight, put, take, type Post } from './market';
@@ -44,7 +44,7 @@ export class Trade extends Bagging {
     const X = 1.95, Z = 1.95, top = new THREE.Vector3(X, 1.72, Z), up = new THREE.Vector3(0, 1, 0); const pole = (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => { const o = mesh(rod(r, a.distanceTo(b), r < 0.01 ? 4 : 8), m, 0, 0, 0, root); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); return o; }; for (const a of [0.5, 2.6, 4.7]) pole(new THREE.Vector3(X + Math.sin(a) * 0.55, 0, Z + Math.cos(a) * 0.55), top.clone().add(new THREE.Vector3(-Math.sin(a) * 0.05, 0.08, -Math.cos(a) * 0.05)), 0.026, M.wood); pole(top, new THREE.Vector3(X, 1.42, Z), 0.006, M.cloth);
     const dish = new THREE.LatheGeometry([[0, 0], [0.1, 0.012], [0.17, 0.05], [0.2, 0.1], [0.192, 0.1], [0.16, 0.055], [0.09, 0.02], [0, 0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 28), L0 = new THREE.Vector3(X - 0.46, 1.45, Z + 0.1), R0 = new THREE.Vector3(X + 0.46, 1.38, Z - 0.1); pole(L0, R0, 0.022, M.wood); for (const [e, y] of [[L0, 0.56], [R0, 0.49]] as [THREE.Vector3, number][]) { mesh(dish, M.iron, e.x, y, e.z, root); for (let i = 0; i < 3; i++) pole(e, new THREE.Vector3(e.x + Math.sin(i * 2.09) * 0.19, y + 0.095, e.z + Math.cos(i * 2.09) * 0.19), 0.004, M.cloth); }
     mesh(dome(12, 0.13, 0.06, 0.04, 'potato'), foodMat(), R0.x, 0.53, R0.z, root); for (let i = 0; i < 3; i++) { const o = mesh(new THREE.DodecahedronGeometry(0.07, 0), M.stone, L0.x + Math.sin(i * 2.1) * 0.065, 0.64, L0.z + Math.cos(i * 2.1) * 0.065, root); o.rotation.set(i, i * 2, 0); o.scale.set(1.1, 0.8, 0.95); } mesh(dome(46, 0.42, 0.16, 0.044, 'potato'), foodMat(), 1.55, 0.01, 1.05, root);
-    await this.prop('crate_onions', -1.5, 0, 1.55, 0.2);
+    /* 24 pieces, 8 materials: one draw for each of those */ root.updateMatrixWorld(true); for (const o of [...root.children]) if (!(o as THREE.Mesh).isMesh && o.children.every((c) => (c as THREE.Mesh).isMesh)) { for (const c of [...o.children]) root.attach(c); o.removeFromParent(); } fuse(root); await this.prop('crate_onions', -1.5, 0, 1.55, 0.2);
   }
   begin() {
     super.begin(); this.made = 0; this.best = this.mk.tip(this.post); const b = this.best, r = this.ride; this.sel = Math.max(0, FREIGHT.findIndex((f) => (r?.load?.[f.id] ? true : false))); if (b && !count(r?.load)) this.sel = FREIGHT.findIndex((f) => f.id === b.id); if (!this.g.player.vehicle) this.look([[-3.1, 1.75, -0.9], [-2.6, 1.9, -1.5], [2.8, 1.9, -1.2], [0, 2.1, -1.6]], [0.75, 0.72, 1.35], 50);
