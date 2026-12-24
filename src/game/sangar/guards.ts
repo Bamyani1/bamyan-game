@@ -23,11 +23,9 @@ export class Man implements Target {
   }
   mark: () => void;
   private behind() { a.copy(this.q.m.g.player.position).sub(this.n.position); return Math.cos(this.n.yaw) * a.z + Math.sin(this.n.yaw) * a.x < 0.15 && Math.abs(a.y) < 1.2; }
-  /** From behind, without a shot. */
   /** he went down without a sound */ mute = false;
   private felled() { const g = this.q.m.g, P = g.player; this.mute = true; void P.play('punch_r', { upper: true }); this.n.struck(999, P.position, true); g.audio.play('thud', { pos: this.n.position, vol: 0.7 }); this.q.noise.knock(4); this.q.quiet++; }
   get down() { return this.n.down; } get pos() { return this.n.position; }
-  // ---- a bullet ----
   /** Head, trunk and legs from where his bones are. */
   test(o: V3, u: V3, max: number) {
     if (this.n.down) return -1; const p = this.n.position; a.subVectors(p, o); const l = a.dot(u); if (l < -1 || l > max + 2) return -1; b.copy(o).addScaledVector(u, l); if (Math.hypot(b.x - p.x, b.z - p.z) > 1.3) return -1; const r = this.n.rig; this.zone = 0; if (!r) return -1; r.bone('Head', c); c.y += 0.07; let k = ball(o, u, c, 0.17); if (k >= 0 && k < max) { this.zone = 3; return k; } r.bone('Spine2', c); r.bone('Pelvis', d); d.y -= 0.05; c.y += 0.12; k = rod(o, u, d, c, 0.29); if (k >= 0 && k < max) { /* breast or belly */ this.zone = o.y + u.y * k > d.y + (c.y - d.y) * 0.45 ? 2 : 1; return k; } c.copy(d); d.set(p.x, p.y + 0.1, p.z); k = rod(o, u, d, c, 0.24); return k >= 0 && k < max ? k : -1;
@@ -40,7 +38,6 @@ export class Man implements Target {
   /** Only the end of the last walk counts: a new one ends the one before. */
   private trip = 0; private goT = 0; private out = V(); private outT = 0; private gate = -1; /** until then he knows that there is no way through */ private wall = 0;
   private go(x: number, z: number, run: boolean) { const k = ++this.trip; this.going = true; this.goT = this.outT = this.q.m.g.time; this.out.copy(this.n.position); this.low = false; void this.n.play(null); this.n.faceTo(null); void this.n.walkTo(x, z, { run, stop: 0.6 }).then(() => { if (k === this.trip) this.going = false; }); }
-  /** Something was heard there. */
   hear(p: V3) { if (this.down || this.mind === 'fight') return; const s = this.mind === 'hunt' ? 'hunt' : 'look'; this.mind = 'round'; this.set(s); this.at = p.clone(); this.t = 0.5 + Math.random() * 0.6; this.n.faceTo(p.clone()); this.sus = Math.max(this.sus, 0.4); }
   update(dt: number) {
     const q = this.q, g = q.m.g, P = g.player, n = this.n, p = n.position; this.flashT -= dt; this.s.kick *= Math.exp(-8 * dt); this.hitT -= dt; if (n.down) { if (!this.done) { this.done = true; this.off(); this.lay(); q.fallen(this); } return; }
@@ -55,10 +52,8 @@ export class Man implements Target {
     const g = this.q.m.g, P = g.player, n = this.n; const range = fight ? (this.q.hot ? 62 : 36) * this.q.gloom : SIGHT * (P.crouching ? 0.63 : 1) * this.q.gloom; if (far > range) return false; a.copy(n.position); a.y += this.low ? 1.1 : 1.6; b.copy(P.position); b.y += P.crouching ? 0.85 : 1.35; c.subVectors(b, a); const l = c.length(); c.divideScalar(l || 1); if (c.x * Math.sin(n.yaw) + c.z * Math.cos(n.yaw) < Math.cos(fight ? 1.35 : HALF) && far > (P.crouching ? 0.7 : 1.6)) return false; return !g.physics.raycast(a, c, l - 0.4, SOLID);
   }
   private walk() { if (this.t > 0 || this.going) return; const r = this.round; if (r.length < 2) { this.t = 3 + Math.random() * 3; const y = (r[0].yaw ?? 0) + (Math.random() - 0.5) * 1.5, p = this.n.position; if (flat(p, r[0]) > 1.2) return this.go(r[0].x, r[0].z, false); this.n.faceTo(V(p.x + Math.sin(y) * 5, p.y + 1.4, p.z + Math.cos(y) * 5)); return; } this.i = (this.i + 1) % r.length; const q = r[this.i]; this.t = q.wait ?? 2.5 + Math.random() * 2; this.go(q.x, q.z, false); }
-  /** Goes to where the noise was, looks round, and walks back. */
   private search() { if (this.t > 0 || this.going) return; if (this.at) { const p = this.at; this.at = null; const k = this.n.position, l = flat(p, k); this.t = 1.2; if (l > 2.5) this.go(k.x + ((p.x - k.x) * (l - 1.6)) / l, k.z + ((p.z - k.z) * (l - 1.6)) / l, false); this.left = 3; return; } if (this.left-- > 0) { const y = this.n.yaw + 1.7 + Math.random() * 1.6, p = this.n.position; this.n.faceTo(V(p.x + Math.sin(y) * 5, p.y + 1.4, p.z + Math.cos(y) * 5)); this.t = 1.3 + Math.random(); return; } this.sus = 0.1; this.set('round'); this.i = this.round.length - 1; }
   private left = 0;
-  // ---- with the gun ----
   private here = V(); private hereT = 0;
   private battle(dt: number, far: number) {
     const q = this.q, g = q.m.g, P = g.player, p = this.n.position; this.cool -= dt; this.moveT -= dt; if (this.sees || !q.hot || flat(p, this.here) > 9) { this.here.copy(p); this.hereT = g.time; } else if (g.time - this.hereT > 18 && far > 5) { /* he found no way out of a yard */ this.hereT = g.time - 14; const d = q.wayRound(this); if (d) { this.trip++; this.going = false; p.set(d[0], g.world.floorAt(d[0], d[1]), d[1]); this.here.copy(p); this.hereT = g.time; q.saw(P.position); this.set('hunt'); this.go(P.position.x + 4, P.position.z, true); return 0; } } if (this.sees && P.state !== 'dead') { q.saw(P.position); if (this.mind === 'hunt') this.set('fight'); }
@@ -78,7 +73,6 @@ export class Man implements Target {
     const q = this.q, g = q.m.g, P = g.player; muzzle(this.gun, a); this.flashT = 0.08; this.s.kick = 1; g.audio.play('shot_grey', { pos: a, vol: 1 }); b.copy(P.position); b.y += P.crouching ? 0.75 : 1.2; c.subVectors(b, a); const l = c.length(); c.divideScalar(l); const v = Math.hypot(P.velocity.x, P.velocity.z), wall = g.physics.raycast(a, c, l - 0.35, SOLID); const good = (0.86 - Math.min(0.45, far * 0.0105)) * (v > 3 ? 0.6 : v > 1.2 ? 0.75 : 1) * (P.crouching ? 0.72 : 1) * (0.55 + 0.45 * q.gloom) * (q.lit ? 1.25 : 0.85) * (g.time - this.seenT < 0.6 ? 1 : 0.4);
     if (!wall && Math.random() < good) { d.copy(P.position).addScaledVector(c.setY(0).normalize(), -3); P.damage(HURT + Math.random() * 5, d.clone()); q.hurt(this.n.position); q.trail(a, b); } else { const e = b.clone(); if (wall) e.copy(wall.point); else { e.x += (Math.random() - 0.5) * 1.6; e.z += (Math.random() - 0.5) * 1.6; e.y += (Math.random() - 0.3) * 0.9; g.audio.play('whizz', { pos: P.position, vol: 0.7 }); c.subVectors(e, a).normalize(); e.addScaledVector(c, 7); } q.trail(a, e); }
   }
-  /** The rifle lies beside him. */
   private lay() { const g = this.q.m.g, r = this.n.rig; letGo(r); this.gun.updateWorldMatrix(true, false); g.scene.attach(this.gun); const p = this.n.position, w = this.n.yaw + 1.2; this.gun.position.set(p.x + Math.sin(w) * 0.75, g.world.floorAt(p.x, p.z, p.y + 0.5) + 0.035, p.z + Math.cos(w) * 0.75); this.gun.rotation.set(0, w + 0.7, Math.PI / 2); this.q.m.after(() => this.gun.removeFromParent()); }
   /** A lamp on his chest: it shows where he looks. */
   draw(l: Glow) { const n = this.n, g = this.q.m.g; if (!n.down && n.rig && n.position.distanceToSquared(g.camera.position) < 8100) { const y = n.yaw, s = Math.sin(y), c = Math.cos(y); n.rig.bone('Spine2', a); a.x += s * 0.2; a.z += c * 0.2; a.y += 0.1; b.subVectors(g.camera.position, a); const f = Math.max(0, (b.x * s + b.z * c) / (b.length() || 1)); l.flash(a, 0.06 + f * 0.07, TONES.lamp, 0.3 + f * 1.1); l.flash(a, 0.8, TONES.lamp, 0.03 + f * 0.05); l.field(n.position.x, n.position.z, y, 0.42, 9, TONES.lamp, 0.2, true); } if (this.flashT > 0) { muzzle(this.gun, a); l.flash(a, 0.34, TONES.fire, this.flashT * 13, 5, serial); } }
@@ -99,7 +93,6 @@ export class Squad {
   saw(p: V3) { this.known.copy(p); this.knownT = this.m.g.time; }
   /** Everybody within call takes up the fight. */
   raise(p: V3, by: Man | null, seen = false, r = 48) { this.saw(p); const o = by?.pos ?? p; let any = false; for (const q of this.men) if (!q.down && q.mind !== 'fight' && (q === by || q.pos.distanceTo(o) < r)) { q.set('fight'); any = true; } if (any || seen) this.onRaise(p, by, seen); }
-  /** Those near come and look. */
   rouse(p: V3, r: number) { let n = 0; for (const q of [...this.men].sort((x, y) => x.pos.distanceToSquared(p) - y.pos.distanceToSquared(p))) if (!q.down && q.mind !== 'fight' && q.pos.distanceTo(p) < r && n++ < 2) q.hear(p); return n; }
   /** Two shoot at a time, the others keep their heads down. */
   ask(q: Man) { this.turn = this.turn.filter((o) => !o.down && o.aimT >= 0); if (this.turn.length >= this.most) return false; this.turn.push(q); return true; }

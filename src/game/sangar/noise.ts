@@ -6,9 +6,7 @@ export class Source {
   t = 0; private was = false; quiet = false; constructor(public plan: Plan, start = 0) { this.t = start; }
   private in(t: number) { const u = ((t % this.plan.round) + this.plan.round) % this.plan.round; return this.plan.spans.some(([a, b]) => u >= a && u < b); }
   get sounding() { return !this.quiet && this.in(this.t); }
-  /** Seconds until it starts, 0 while it sounds. */
   get wait() { if (this.quiet) return 1e9; const { round, spans } = this.plan, u = this.t % round; if (this.in(this.t)) return 0; let b = 1e9; for (const [a] of spans) b = Math.min(b, a >= u ? a - u : a + round - u); return b; }
-  /** Seconds it still goes on. */
   get left() { const { round, spans } = this.plan, u = this.t % round; for (const [a, b] of spans) if (u >= a && u < b) return b - u; return 0; }
   /** Seconds to the nearest blow, negative when it has just fallen. */
   get beat() { let b = 1e9; if (this.quiet) return b; const { round, blows } = this.plan, u = this.t % round; for (const q of blows ?? []) for (const o of [q - u, q + round - u, q - round - u]) if (Math.abs(o) < Math.abs(b)) b = o; return b; }
@@ -27,9 +25,7 @@ export class Noise {
   constructor(private g: Game) { this.off.push(g.on('player:land', ({ speed }) => { if (speed > 1.6) this.knock(Math.min(16, 5 + speed * 1.6)); })); }
   add(p: Plan, start = 0) { const s = new Source(p, start); this.sources.push(s); return s; }
   get(id: string) { return this.sources.find((s) => s.plan.id === id); }
-  /** A short noise of his own: a landing, a blow. */
   knock(r: number) { this.pulse = Math.max(this.pulse, r); }
-  /** What sounds loud enough here just now. */
   covers(p: V3): Source | null { for (const s of this.sources) if (Math.hypot(p.x - s.plan.at.x, p.z - s.plan.at.z) < s.plan.r && s.sounding) return s; return null; }
   update(dt: number) {
     for (const s of this.sources) s.update(dt); const P = this.g.player, v = Math.hypot(P.velocity.x, P.velocity.z), foot = P.state === 'foot'; const want = !foot || v < 0.35 ? 0 : P.crouching ? 2.6 : v < 1.9 ? 6 : v < 4.4 ? 12 : 21;
