@@ -4,7 +4,8 @@ import type { Bags } from './market';
 /** What Jan Mohsen owns, as it stands in the save. */
 export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean; /** played days */ clock?: number; /** how far he has moved the price of a thing at a trader, and when */ press?: Record<string, [number, number]>; /** the best trip so far */ trip?: number }
 /** A vehicle of his: hp from 0 (a wreck) to 1, and where he left it. */
-export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number; /** bags on it */ load?: Bags }
+export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number; /** bags on it */ load?: Bags; /** metres since the last service */ run?: number; /** dirt on the paint, 0 to 1 */ dust?: number; /** what the workshop has added */ kit?: Kit[] }
+export type Kit = 'bags' | 'bar';
 export interface Cloth { id: string; name: string; dari?: string; /** afghani; 0: his from the start */ price: number }
 /** Clothes, by the part of the body. Prices are the game's own, like the wages in it. The ids are those of actors/outfits.ts. */
 export const CLOTHES: { slot: Slot; title: string; list: Cloth[] }[] = [
@@ -32,5 +33,14 @@ export const repairCost = (r: Ride) => (r.hp > 0.985 ? 0 : Math.max(20, Math.rou
 export const worth = (r: Ride) => Math.round((modelOf(r.look).price * (0.2 + 0.3 * r.hp)) / 10) * 10;
 /** Afghani for a new coat of paint. */
 export const paintCost = (look: string) => Math.max(50, Math.round((modelOf(look).price * 0.04) / 10) * 10);
+/** After so many metres without a service driving wears the vehicle down, to WORN at worst. */ export const SERVICE = 25000, WORN = 0.55;
+export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(look).price * 0.015) / 10) * 10);
+/** Afghani for a wash. With less dirt than CLEAN passengers pay more. */ export const WASH = 20, CLEAN = 0.4;
+/** What can be added, and which vehicles it fits. The jeep has a bar from the factory. */
+export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => string; price: (l: string) => number; note: string }[] = [
+  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? 'Saddlebags' : 'Stronger springs'), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: 'It carries more bags now.' },
+  { id: 'bar', for: (l) => !twoWheels(l) && l !== 'jeep', t: () => 'Steel front bar', price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: 'Knocks do 40 % less damage.' },
+];
+const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
 /** Afghani for the house. */ export const HOUSE = 18000;
