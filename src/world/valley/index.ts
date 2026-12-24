@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { plots } from '../terrain';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
 import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
-import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
+import { nameBoards } from './boards'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
 const NEAR = 1400, DROP = 2200;
 /** Seconds the loader looks ahead. */
@@ -48,7 +48,7 @@ export function create(g: Game): System {
     init() {
       if (!J || !w.light) return; W = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }); W.onmessage = (e: MessageEvent<GroundOut>) => inbox.push(e.data); W.onerror = (e) => console.error('valley worker', e.message);
       village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port }, [village.port]);
-      const root = lightMeshes(g, w.light, g.terrain.far, ground, houses); g.scene.add(root); g.engine.adopt(root); g.engine.still(root);
+      const root = lightMeshes(g, w.light, g.terrain.far, ground, houses); g.scene.add(root); g.engine.adopt(root); g.engine.still(root); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
       (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },
     update(dt) {
