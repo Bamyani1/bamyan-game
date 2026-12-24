@@ -47,12 +47,12 @@ The other riders are people, not walls: they brake late, run wide, one gets a fl
 End: Zahra calls. The edge of the relic is not broken, it is cut to fit. There was a second hand.
 
 ### 8. The Old Photograph
-Start: the Department of Culture and Information. Zahra has three prints that her teacher took fifty years ago. On the back he wrote only: "Stand where I stood."
-1. The great niche from the road below, with Salsal still in it.
-2. The whole cliff from the hill of the yurts.
-3. Shahmama's niche from its foot. A girl stands beside the wall with something wrapped in a scarf.
+Start: the Cultural Centre on the hill. Zahra has three prints that her teacher took fifty years ago. On the back he wrote only: "Stand where I stood." At his place he left three stones, one on top of the other.
+1. The whole cliff, from the edge of the hill beside the centre. Here he meets Farid, a student with a measuring tape, who tells him how it works.
+2. The great niche from the road below, with a long lens. Salsal is still in it. Basir waits there.
+3. Shahmama from her foot. The goats knocked the three stones over, so this one takes a good eye. A girl stands in front of the niche with something wrapped in a scarf.
 
-Raise the camera, and the print lies over the view, half see-through. Walk, turn and zoom until the edges agree, then press the shutter. In the first picture the empty niche and the old print become one for a moment.
+P holds the print up in front of the view, Q looks through it. Walk, turn and zoom until the edges of the print run on in the world behind it, then press the shutter. One word on the edge of the print says what would help most. The old picture fills the screen in its own colours and fades into today.
 End: Kaka Qurban knows the girl. "That is Gul. She once hit me with a snowball. It had a stone in it." A man with a clean car has asked for copies of the same picture.
 
 ### 9. The Clean Car

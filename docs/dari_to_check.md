@@ -474,3 +474,49 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | همیطو یک چیز، استاد. | Something like that, Ustad. | The Valley Race |
 | لب این توته شکسته نیست. بریده شده. | I cleaned the edge of the relic today. It is not broken there. It is cut, very straight, so that something fits against it. | The Valley Race |
 | یک توته دیگر هم بوده. دفتر من بیا. | There was a second piece, Jan Mohsen. A second hand. Come to my office. Slowly, please. | The Valley Race |
+| شهمامه، ۱۳۵۲ | Shahmama, 1973 (pencil on the picture) | The Old Photograph |
+| عکس کهنه | The Old Photograph | The Old Photograph, mission title |
+| این سه عکس را استادم گرفته بود، پنجاه سال پیش. | My teacher took these three. Fifty years ago, with a camera as heavy as a goat. | The Old Photograph |
+| پشتش چیزی نوشته است؟ | Is something written on the back? | The Old Photograph |
+| «همانجا ایستاد شو که من ایستاده بودم.» | "Stand where I stood." That is all. He never wrote a page when he could make you walk. | The Old Photograph |
+| اگر دست دوم هنوز همانجا بود، یکی از این عکس‌ها آن را دیده. | A second hand was cut to fit ours. He knew that cliff better than anybody. If it was still there in those days, one of these pictures saw it. | The Old Photograph |
+| جایش را چطور پیدا کنم؟ | And how do I find where he stood? | The Old Photograph |
+| سه سنگ را سر به سر می‌ماند. | He left three stones, one on top of the other. So that he could find his own feet again. | The Old Photograph |
+| و شما، استاد؟ | And you, Ustad? | The Old Photograph |
+| مه زانو درد دارم، تو موترسایکل داری. اولش از همینجا است. | I have knees, Jan Mohsen. You have a motorbike. The first one he took right here, before breakfast. | The Old Photograph |
+| دره بامیان، ۱۳۵۲ | Bamyan valley, 1973 (pencil on the picture) | The Old Photograph |
+| لطفاً شور نخور! سر مترم ایستاده‌ای. | Please do not move! You are standing on the end of my tape. | The Old Photograph |
+| چیزی جور می‌کنی؟ | Are you building something? | The Old Photograph |
+| اندازه می‌گیرم. فرید، از پوهنتون. | Measuring. Farid, from the university. This hill is four metres shorter than my book says. | The Old Photograph |
+| یک کس پنجاه سال پیش اینجا ایستاده بود. | Then you can help me. Somebody stood here with a camera, fifty years ago. | The Old Photograph |
+| عکس را پیش رویت بگیر. وقتی کنارهایش با کوه یکی شد، جایت درست است. | Hold the picture up in front of you. When a wall in the picture runs on in the real one, on every side, your feet are where his feet were. | The Old Photograph |
+| هردو ایستاده! مه تنها جای خالی‌شان را اندازه کرده‌ام. | There they are, both of them. I have only ever measured the holes. | The Old Photograph |
+| همه چیز دور است. در این عکس دست معلوم نمی‌شود. | Everything in it is far away. If somebody is hiding a hand in this one, I cannot see it. | The Old Photograph |
+| دو تای دیگر از نزدیک است؟ مه هم میایم. | Where are the other two from? No, do not tell me. From closer. I will come and measure. | The Old Photograph |
+| جان محسن! سه سنگ؟ مه چارصد تا یافتم! | Jan Mohsen! Ustad Zahra says I must look for three stones. I have found four hundred. | The Old Photograph |
+| صلصال، ۱۳۵۲ | Salsal, 1973 (pencil on the picture) | The Old Photograph |
+| خودش در عکس است؟ راستی؟ نشان بته! | Is he in it? Really in it? Show me! | The Old Photograph |
+| اول جایش را پیدا می‌کنیم. | First we find the place. This one was taken with a long lens. | The Old Photograph |
+| لنز دراز چیست؟ | What is a long lens? | The Old Photograph |
+| اول پس می‌روی، باز نزدیک می‌آوری. | It makes you walk back first, and then it brings you closer. | The Old Photograph |
+| یک بار دیگر. | Do it again. | The Old Photograph |
+| مانده شده بود، بصیر. یک‌ونیم هزار سال ایستاد. | He was tired, Basir. He stood there for fifteen hundred years. | The Old Photograph |
+| بی‌بی‌ام هر صبح برایش سلام می‌داد. | My grandmother says she used to say salaam to him. Every morning. I thought she meant the postman. | The Old Photograph |
+| در این هم دست نیست. یک عکس دیگر: شهمامه. | No hand in this one. One more. Shahmama. | The Old Photograph |
+| استاد، پیش شهمامه استم. سه سنگ نیست. | Ustad, I am at Shahmama. I see many stones. No three of them are friends. | The Old Photograph |
+| بزها چپه کرده بودند. سی سال از بزها گله داشت. | The goats knocked them over in the first winter. He complained about those goats for thirty years. | The Old Photograph |
+| با چشم خود پیدا کن. یک قدم هم زیاد است. | You must do it with your own eyes. And exactly, please. One step is too much. | The Old Photograph |
+| استاد، یک دختر در عکس است. | Ustad. There is a girl in it. | The Old Photograph |
+| همیشه یک دختر بود، یا یک بز. چی شده؟ | There was always a girl. Or a goat. What about her? | The Old Photograph |
+| ده‌ساله است. یک چیز در چادرش پیچیده. مثل نان، مگر نان را کسی همیطو نمی‌گیرد. | She is ten, perhaps. She holds something in a scarf. Like bread. But nobody holds bread like that. | The Old Photograph |
+| چقدر کلان است؟ | How big is it? | The Old Photograph |
+| به اندازه یک دست. | As big as a hand. | The Old Photograph |
+| از کاکایت پرسان کو. او همه را می‌شناسد. | Ask your uncle. He is old enough, and he forgets nothing that is not his business. | The Old Photograph |
+| کاکا، این را سیل کو. می‌شناسی؟ | Kaka, look at this one. Do you know her? | The Old Photograph |
+| عینکم کجاست؟ عینک کار نیست. ای خو گل است! | Where are my glasses? I do not need my glasses. That is Gul! | The Old Photograph |
+| یک بار با برف زد مرا. در بینش سنگ بود! | She once hit me with a snowball. It had a stone in it. Here. You can still feel it when it rains. | The Old Photograph |
+| حالی کجاست؟ | Where is she now? | The Old Photograph |
+| در سال‌های سخت رفتند. هرکس پس آمد، چیزی نگفت. | They left in the hard years. Everybody left. Some came back and did not say so. | The Old Photograph |
+| امروز نفر دوم استی. صبح یک مهمان از شهر آمده بود، موترش پاک پاک! | You are the second one today who asks. A man was here this morning. A guest, from the city. Clean car. In this valley! He wants copies of the same picture, and he pays before he drinks. | The Old Photograph |
+| پنجاه سال این عکس را کسی ندیده. | Nobody has seen this picture for fifty years. | The Old Photograph |
+| همین را گفتم. خنده کرد. بوت‌هایش هیچ راه نرفته بود. | That is what I told him. He smiled. I did not like how his shoes looked. Like nobody had ever walked in them. | The Old Photograph |

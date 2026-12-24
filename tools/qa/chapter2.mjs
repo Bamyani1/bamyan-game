@@ -1,8 +1,15 @@
-// Chapter two for the test bot: how it plays each new mission. `bots` runs inside the page; every entry is one step of a mission.
+// Chapter two for the test bot: how it plays each new mission. `bots` runs inside the page; every entry is one step of a mission. An entry that returns false leaves the moment to the autopilot.
 // t: { g, B, T, hold(...keys), tap(key, every), walk(point, key), drive(point, stop, max), wrap(angle) } from the autopilot in missions.mjs
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  /** Finds the place of an old photograph with nothing but the hint on its edge, as a player does. */
+  const look = ({ g, T, hold, tap, out }) => {
+    const c = g.player.camera, e = document.querySelector('.b-old'), M = (look.m ??= { t: 0, x: 0, z: 0, side: 0 }); if (!e || e.classList.contains('side') || document.querySelector('.b-lb')) return false; if (g.player.vehicle) { out(); return; } if (c.mode !== 'photo') { hold(); tap('KeyP', 1.2); return; } const h = e.querySelector('p')?.textContent ?? '', p = g.player.position;
+    if (T() - M.t > 2) { if (/Closer|back|More/.test(h) && Math.hypot(p.x - M.x, p.z - M.z) < 0.4) M.side = T() + 1.5; M.t = T(); M.x = p.x; M.z = p.z; } const key = { Closer: 'KeyW', 'Further back': 'KeyS', 'More to the right': 'KeyD', 'More to the left': 'KeyA' }[h]; if (key && T() < M.side) hold('KeyW', 'KeyD'); else hold(...(key ? [key] : []));
+    if (/^Turn/.test(h)) c.yaw += /left/.test(h) ? 0.006 : -0.006; if (/^Look/.test(h)) c.pitch += /higher/.test(h) ? 0.004 : -0.004; if (/^Zoom/.test(h)) c.zoomT *= /in/.test(h.slice(5)) ? 1.006 : 1 / 1.006; if (/agree/.test(h)) tap('KeyE', 0.8);
+  };
   window.__ch2 = {
+    'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
     /** Rides the line of the race like a player who can drive: __pace is his top speed in m/s. */
     'race/race': ({ g, B, T, hold, tap, wrap }) => {
       const m = B.run(), R = m.data.race, v = g.player.vehicle, my = m.cars.get('bike'); if (!R) return; const M = (R.bot ??= { s: 0, stuck: 0, rev: 0, tries: 0 }); if (!v) { const p = my.position, y = my.yaw + Math.PI / 2; if (flat(g.player.position, p) < 2.4) { hold(); tap('KeyF', 1.2); } else { g.player.camera.yaw = Math.atan2(p.x + Math.sin(y) * 1.2 - g.player.position.x, p.z + Math.cos(y) * 1.2 - g.player.position.z); hold('KeyW', 'ShiftLeft'); } return; }
@@ -19,6 +26,8 @@ const run = (id, limit, look = async () => {}) => async (t) => { let n = 0; cons
 const back = (id, step, ready) => async (t) => { await t.open(`qa&mission=${id}&step=${step}`); const at = await t.until('in the middle', ready, 40); if (!at) return; await t.ev(() => { localStorage.setItem('qa.save', localStorage.getItem('bamyan.save')); }); await t.open(''); await t.nap(1); await t.p.click('[data-id=continue]'); const s = await t.until('continues', () => { const r = __bot.run(); return r && !r.over && __bot.step(); }, 40); t.ok('continues in ' + id, String(s).startsWith(id + '/'), s); };
 export const CHAPTER2 = {
   race: run('race', 560, async (t, s, seen) => { const g = /gate (\d+)/.exec(s.o)?.[1]; if (g && !seen.has(g)) { seen.add(g); if (['1', '3', '7', '9', '11', '14'].includes(g)) await t.shot('race-gate-' + g); } }),
+  photo: run('photo', 700, async (t, s, seen) => { for (const [k, re] of [['up', /Closer|More|back/], ['agree', /agree/]]) { const id = s.s.split('/')[1] + '-' + k; if (!seen.has(id) && re.test(await t.ev(() => document.querySelector('.b-old:not(.gone) p')?.textContent ?? ''))) { seen.add(id); await t.shot('photo-' + id); } } }),
+  'back-photo': back('photo', 2, () => __bot.obj().includes('great niche')),
   'back-race': back('race', 1, () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle'),
   /** Stands still at the start: three others come home first. */
   'fail-race': async (t) => { await t.open('qa&mission=race&step=1'); await t.until('off they go', () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle', 40); await t.ev(() => { const R = __bot.run().data.race; for (const r of R.riders.slice(0, 1).concat(R.riders.slice(2, 4))) { const p = R.line.at(R.end - 40); r.s = R.end - 40; r.v.body.setTranslation({ x: p.x, y: __game.world.heightAt(p.x, p.z) + 0.6, z: p.z }, true); } }); await t.failure('fail-race', 60); },
