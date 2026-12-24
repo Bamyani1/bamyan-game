@@ -442,3 +442,8 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
 - ورکشاپ موتر : "car workshop" : journal
 - خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
+
+### trade by the bag (src/game/own/market.ts)
+
+- کچالو : "potatoes"; پیاز : "onions"; آرد : "flour"; چوب سوخت : "firewood"; کشته زردآلو : "dried apricots" : price list of the traders
+- عمده‌فروشی : "wholesale"; گدام کچالو : "potato store"; دکان قریه : "village shop" : journal

@@ -4,11 +4,14 @@ import { G } from '../../core/physics';
 import { BASE, type Look } from '../../vehicles/specs';
 import type { Save } from '../free';
 import { FETCH, MODELS, MOST, modelOf, paintCost, repairCost, worth, type Ride } from './list';
-import type { Spot } from '../kit';
+import { sack, type Spot } from '../kit';
+import { count, ROOM } from './market';
 import { Act, type Info } from '../life/act';
 type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; flipped: boolean; settle(): void; wake(): void; hung?: boolean; recover(road?: boolean): void };
 /** Placed at rest while the player was far; once he is near, the ground is solid and the springs take the weight. */
 const sit = (v: Body, d: number) => { if (v.hung && d < 80) { v.hung = false; v.wake(); } };
+/** Where sacks lie, from the cargo point of the vehicle: x, y, z, turn, size. */
+const STOW: Partial<Record<Look, [number, number, number, number, number][]>> = { bicycle: [[0, 0, 0, 1.57, 0.6]], motorbike: [[0, -0.09, -0.06, 1.57, 0.75], [0, 0.1, -0.05, 1.5, 0.7]], zarang: [[0.24, 0, 0.12, 0, 0.72], [-0.24, 0, 0.12, 0.1, 0.72], [0.22, 0.17, 0.1, 0.1, 0.7], [-0.23, 0.17, 0.12, 0, 0.7]], wagon: [[0.3, 0, 0, 0, 0.9], [-0.3, 0, 0, 0.1, 0.9], [0, 0.2, 0, 0, 0.9]], jeep: [[0.3, 0, 0, 0, 0.9], [-0.3, 0, 0, 0.1, 0.9], [0, 0.2, 0, 0, 0.9]], surf: [[0.3, 0, 0, 0, 0.9], [-0.3, 0, 0, 0.1, 0.9], [0, 0.2, 0, 0, 0.9]] };
 /** Seen from farther away than this, his vehicles are only notes in the save. */ const SHOW = 260, DROP = 320;
 const _p = new THREE.Vector3();
 /** His own vehicles: they stand where he left them, with their colour and their dents, in this game and the next. */
@@ -25,15 +28,24 @@ export class Wheels {
   sell(r: Ride) { const l = this.rides, i = l.indexOf(r); if (i < 0) return; l.splice(i, 1); this.g.ui.unmark(r.id); this.shown.delete(r.id); this.car(r)?.remove(); this.store(); }
   /** Moves it, there and in the save. */
   bring(r: Ride, at: { x: number; y: number; z: number; yaw: number }) { r.x = at.x; r.y = at.y; r.z = at.z; r.yaw = at.yaw; this.put(r); this.store(); }
+  /** Bags it can take. */
+  room(r: Ride) { return ROOM[r.look]?.[0] ?? 0; }
+  /** The nearest of his vehicles that can be loaded here. */
+  near(x: number, z: number, d = 24) { let b: Ride | undefined; for (const r of this.rides) { if (r.hp <= 0) continue; const v = this.car(r), q = Math.hypot((v?.position.x ?? r.x) - x, (v?.position.z ?? r.z) - z); if (q < d) { d = q; b = r; } } return b; }
+  /** Shows the bags that are on it: as many sacks as there is room to see. */
+  stow(r: Ride) {
+    const v = this.car(r); if (!v) return; const c = v.cargo, P = STOW[r.look] ?? [], n = r.load ? Math.min(P.length, Math.ceil((count(r.load) / Math.max(1, this.room(r))) * P.length)) : 0, old = c.children.filter((o) => o.name === 'bag');
+    for (let i = old.length; i-- > n; ) old[i].removeFromParent(); for (let i = old.length; i < n; i++) { const o = sack(), [x, y, z, a, s] = P[i]; o.name = 'bag'; o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); c.add(o); this.g.engine.adopt(o); }
+  }
   mend(r: Ride) { r.hp = 1; this.car(r)?.repair(); this.store(); }
   paint(r: Ride, color: number, keep = true) { this.car(r)?.vis.paint(color); if (keep) { r.color = color; this.store(); } }
   /** Puts the real vehicle at its place in the save. Whatever stands there by chance makes room. */
   private put(r: Ride) {
     const V = this.g.vehicles; if (V.parkedAt(r.x, r.z, 0.6)) V.keepClear(r.x, r.z, 3); for (const v of [...V.list]) if (!v.story && v !== this.g.player.vehicle && Math.hypot(v.position.x - r.x, v.position.z - r.z) < 3.2) v.remove();
-    const v = V.spawn(BASE[r.look], { id: r.id, look: r.look, x: r.x, y: r.y, z: r.z, yaw: r.yaw, color: r.color, story: true }) as Body; v.dust = 0.12; v.settle(); v.hung = true; if (r.hp < 1) v.health = Math.max(1, r.hp * v.maxHealth);
+    const v = V.spawn(BASE[r.look], { id: r.id, look: r.look, x: r.x, y: r.y, z: r.z, yaw: r.yaw, color: r.color, story: true }) as Body; v.dust = 0.12; v.settle(); v.hung = true; if (r.hp < 1) v.health = Math.max(1, r.hp * v.maxHealth); this.stow(r);
   }
   /** Writes down where it stands and how it is. */
-  private note(r: Ride, v: Body) { if (v.flipped && v.driver !== 'player') return; r.x = Math.round(v.position.x * 100) / 100; r.y = Math.round(v.position.y * 100) / 100; r.z = Math.round(v.position.z * 100) / 100; r.yaw = Math.round(v.yaw * 1000) / 1000; r.hp = v.dead ? 0 : Math.round((v.health / v.maxHealth) * 100) / 100; }
+  private note(r: Ride, v: Body) { if (v.flipped && v.driver !== 'player') return; r.x = Math.round(v.position.x * 100) / 100; r.y = Math.round(v.position.y * 100) / 100; r.z = Math.round(v.position.z * 100) / 100; r.yaw = Math.round(v.yaw * 1000) / 1000; r.hp = v.dead ? 0 : Math.round((v.health / v.maxHealth) * 100) / 100; if (!r.hp && r.load) { delete r.load; this.stow(r); this.store(); this.g.ui.toast('The load is lost', 'Every bag burst. The birds are happy.'); } }
   update(dt: number, now = false) {
     if (!now && (this.t -= dt) > 0) return; this.t = 0.5; const p = this.g.player.position, seen = this.save.own?.cars; if (!seen?.length) return;
     for (const r of seen) { const v = this.car(r), d = v ? Math.hypot(v.position.x - p.x, v.position.z - p.z) : Math.hypot(r.x - p.x, r.z - p.z); if (v) { sit(v, d); this.note(r, v); if (d > DROP && this.g.player.vehicle !== v) v.remove(); } else if (r.hp > 0 && d < SHOW) this.put(r); }
@@ -92,7 +104,7 @@ export class Seller extends Lot {
   }
   private sold(k: number, color: number) { const v = this.stock[k]!, M = MODELS[k], g = this.g, p = v.position; const at = { x: p.x, y: p.y, z: p.z, yaw: v.yaw }; v.remove(); this.stock[k] = null; this.wheels.buy(M.look, color, at); g.audio.play('ui_pay'); this.L.done('seller'); this.L.friend(this.who, 1); g.ui.hush(); void g.ui.say(this.who, 'God give you a long road and good tyres.', 'مبارک باشد.', 3); g.ui.toast(`${M.name}: yours now`, 'It stays where you leave it, and the map shows it.'); this.L.finish(); }
   /** He drives it off while the screen is dark. */
-  private async sell(r: Ride) { const g = this.g, v = this.wheels.car(r), n = worth(r), near = !!v && v.position.distanceTo(g.player.position) < 90; this.busy = true; if (near) await g.ui.fade(1, 0.35); this.wheels.sell(r); this.L.pay(n, `${modelOf(r.look).name} sold.`); this.again(); if (near) await g.ui.fade(0, 0.5); this.busy = false; }
+  private async sell(r: Ride) { if (count(r.load)) { this.g.ui.hush(); return void this.g.ui.say(this.who, 'Unload it first. I buy vehicles, not breakfast.', undefined, 2.6); } const g = this.g, v = this.wheels.car(r), n = worth(r), near = !!v && v.position.distanceTo(g.player.position) < 90; this.busy = true; if (near) await g.ui.fade(1, 0.35); this.wheels.sell(r); this.L.pay(n, `${modelOf(r.look).name} sold.`); this.again(); if (near) await g.ui.fade(0, 0.5); this.busy = false; }
 }
 /** What the workshop can work on: one of his vehicles, or whatever he came in. */
 interface Job { name: string; r?: Ride; v?: Body }
