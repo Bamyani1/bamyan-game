@@ -193,6 +193,8 @@ export class Engine {
     for (let i = 0; i < c.frustums.length; i++) { const l = this.csm.lights[i], s = l.shadow.camera, w = (s.right - s.left) / c.shadowMapSize, h = (s.top - s.bottom) / c.shadowMapSize; c.frustums[i].toSpace(aC, aF); aB.makeEmpty(); for (let k = 0; k < 4; k++) { aB.expandByPoint(aF.vertices.near[k]); aB.expandByPoint(aF.vertices.far[k]); }
       aB.getCenter(aV); aV.set(Math.floor((aV.x - aP.x) / w) * w + aP.x, Math.floor((aV.y - aP.y) / h) * h + aP.y, aB.max.z + c.lightMargin).applyMatrix4(aM); l.position.copy(aV); l.target.position.copy(aV).add(c.lightDirection); }
   }
+  /** Draws one picture from where the camera is now and gives a copy of it. */
+  picture() { this.render(0); const s = this.canvas, c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); return c; }
   /** When the graphics chip gets hot or a place is too much for it, pictures come late: then the world is drawn with a few pixels less, at once, and with more again when all has gone well for a while. Late frames do not count when a long script caused them, or when the processor needs nearly all of the time anyway: fewer pixels would only blur the picture. */
   private pace(dt: number) {
     const m = this.mean, long = this.script > Math.max(0.02, m[1] * 1.5); m[0] += (dt - m[0]) * 0.02; m[1] += (this.script - m[1]) * 0.02; this.script = (performance.now() - this.began) / 1000; if (this.rest > 0) { this.rest--; return; }
