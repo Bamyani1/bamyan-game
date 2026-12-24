@@ -304,7 +304,12 @@ export class Person implements FighterNpc {
     if (this.vy > 0 || p.y > this.gy + 0.45) { this.vy -= 12 * dt; p.y += this.vy * dt; if (p.y <= this.gy) { p.y = this.gy; this.vy = 0; } } else { this.vy = 0; p.y += (this.gy - p.y) * (1 - Math.exp(-14 * dt)); }
     let yaw = this.wantYaw; if (yaw === null && v > 0.25 && !this.strafe) yaw = Math.atan2(this.vx, this.vz); if (yaw !== null && this.downT <= 0 && this.stun <= 0) { const turn = wrap(yaw - this.yaw) * (1 - Math.exp(-(this.hostile || scared ? 11 : this.ts ? 6 : 4) * dt)), max = this.hostile || scared || v > 1.8 ? 1e9 : (v > 0.4 ? 5 : 3) * dt; this.yaw += Math.max(-max, Math.min(max, turn)); }
   }
-  private ray(a: number, l: number) { _v.set(this.position.x, this.position.y + 0.75, this.position.z); _w.set(Math.sin(a), 0, Math.cos(a)); const h = this.c.g.physics.raycast(_v, _w, l, G.STATIC | G.PROP | G.TERRAIN | (this.downT > 0 ? 0 : G.VEHICLE) /* the car that hit him must not hold him: clearOf() */); return h && h.normal.y < 0.6 ? h : null; }
+  /** What stands in the way in this direction: at the height of the hips, and low things such as firewood, a bench or a crate. */
+  private ray(a: number, l: number) {
+    const h = this.feel(a, l, 0.75), q = this.feel(a, h ? h.dist : l, 0.4); if (!q) return h; const w = this.c.g.world, x = q.point.x + Math.sin(a) * 0.05, z = q.point.z + Math.cos(a) * 0.05;
+    return w.floorAt(x, z, this.position.y + 0.6) > this.position.y + 0.3 ? h : q; /* a step or a platform is there to be climbed */
+  }
+  private feel(a: number, l: number, up: number) { _v.set(this.position.x, this.position.y + up, this.position.z); _w.set(Math.sin(a), 0, Math.cos(a)); const h = this.c.g.physics.raycast(_v, _w, l, G.STATIC | G.PROP | G.TERRAIN | (this.downT > 0 ? 0 : G.VEHICLE) /* the car that hit him must not hold him: clearOf() */); return h && h.normal.y < 0.6 ? h : null; }
   /** Shoved by the hero: never while seated, never into something solid. True when somebody of the street notices it anew. */
   nudge(x: number, z: number) { if (this.busy && this.story) return false; const l = Math.hypot(x, z); if (!this.sat && this.floor === null && l > 1e-6 && !this.ray(Math.atan2(x, z), 0.35 + l)) { this.position.x += x; this.position.z += z; } return this.bumped(); }
   private pose(dt: number, scared: boolean) {
