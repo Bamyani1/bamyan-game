@@ -1,7 +1,7 @@
 /** Where the lakes hold a man and where not: an unseen wall in open water, a floor of ice in deep winter, and the way out for somebody who still got into the deep. */
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
-import type { AmirJson, Lake } from './data'; import { ice, shores } from './water';
+import type { AmirJson, Lake } from './data'; import { roams } from './trip'; import { ice, shores } from './water';
 type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
 /** Water up to the chest, metres over the feet or the wheels, and how long until somebody pulls him out. */
 const CHEST = 1.4, SOON = 0.45; const WALL = 'lake-edge';
@@ -27,9 +27,9 @@ export class Edge {
   private async out(L: Lake, car: Car | null) {
     const g = this.g, P = g.player; this.busy = true; this.t = 0; P.setControl(false); g.audio.play('splash', { pos: P.position });
     try {
-      await g.ui.fade(1, 0.3); let q = this.dry; const at = P.position; if (!q || Math.hypot(q.x - at.x, q.z - at.z) > 120) q = this.bank(L, at.x, at.z);
+      await g.ui.fade(1, 0.3); if (!roams(g)) return; /* a mission has begun or he quit: that takes him elsewhere */ let q = this.dry; const at = P.position; if (!q || Math.hypot(q.x - at.x, q.z - at.z) > 120) q = this.bank(L, at.x, at.z);
       if (car && P.vehicle === car) { car.place(q.x, q.z, q.yaw); car.damage(Math.min(20, car.health - 1)); } else P.teleport(q.x, q.z, q.yaw); P.damage(Math.max(0, Math.min(20, P.health - 5))); await new Promise((r) => setTimeout(r, 350));
-    } finally { P.setControl(true); await g.ui.fade(0, 0.6); this.busy = false; } g.ui.toast('Out of the water', 'The lake is deep and very cold. Stay near the edge.');
+    } finally { if (roams(g)) { P.setControl(true); await g.ui.fade(0, 0.6); } this.busy = false; } g.ui.toast('Out of the water', 'The lake is deep and very cold. Stay near the edge.');
   }
   /** The nearest place on the shore, with his back to the water. */
   private bank(L: Lake, x: number, z: number) {

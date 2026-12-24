@@ -121,7 +121,7 @@ export class Boats {
     // the man who rents them out sits by the water while somebody is near; in winter he stays at home
     if (!this.man && d < 90 && ice.value < 0.3 && g.world.known(this.desk.x, this.desk.z)) { const s = this.desk; this.man = g.npcs?.spawn?.({ model: 'man_b', name: 'The boat man', x: s.x + Math.cos(s.yaw) * 1.4, z: s.z - Math.sin(s.yaw) * 1.4, yaw: s.yaw, story: true, anim: 'sit_ground' }) ?? null; } else if (this.man && (d > 130 || (d > 40 && ice.value > 0.3)) && !b) { this.man.remove(); this.man = null; }
     this.moves(dt); if (b && this.busy && (g.missions.active || g.player.state === 'dead')) this.leave();
-    if (b && !this.busy && this.sail && g.player.state === 'scripted' && !g.missions.active) this.follow(b, dt);
+    if (b && !this.busy && this.sail && ice.value <= 0.3 && g.player.state === 'scripted' && !g.missions.active) this.follow(b, dt);
     else if (b && !this.busy) {
       if (g.player.state !== 'scripted' || g.missions.active || Math.hypot(p.x - b.x, p.z - b.z) > 6) { this.leave(); }
       else if (ice.value > 0.3) void this.iceIn(); else {
