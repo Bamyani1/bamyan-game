@@ -4,10 +4,10 @@ export interface Air { cover: number; tall: number; cirrus: number; rain: number
 const N = { snow: 0, fog: 0, sand: 0 };
 const T: Record<WeatherKind, Air> = {
   clear: { cover: 0.12, tall: 0.35, cirrus: 0.5, rain: 0, wind: 0.2, dust: 0.05, storm: 0, haze: 0.85, ...N },
-  fair: { cover: 0.42, tall: 0.6, cirrus: 0.45, rain: 0, wind: 0.28, dust: 0.08, storm: 0, haze: 1, ...N },
+  fair: { cover: 0.3, tall: 0.5, cirrus: 0.45, rain: 0, wind: 0.28, dust: 0.08, storm: 0, haze: 1, ...N },
   windy: { cover: 0.2, tall: 0.4, cirrus: 0.7, rain: 0, wind: 0.85, dust: 0.75, storm: 0, haze: 1.3, ...N },
   shower: { cover: 0.74, tall: 1, cirrus: 0.6, rain: 0.85, wind: 0.5, dust: 0, storm: 1, haze: 1.6, ...N },
-  fresh: { cover: 0.4, tall: 0.75, cirrus: 0.35, rain: 0, wind: 0.22, dust: 0, storm: 0, haze: 0.55, ...N },
+  fresh: { cover: 0.32, tall: 0.75, cirrus: 0.35, rain: 0, wind: 0.22, dust: 0, storm: 0, haze: 0.55, ...N },
   storm: { cover: 0.85, tall: 1, cirrus: 0.6, rain: 1, wind: 0.8, dust: 0, storm: 1, haze: 2.4, ...N },
   fog: { cover: 0.3, tall: 0.3, cirrus: 0.4, rain: 0, wind: 0.05, dust: 0, storm: 0.35, haze: 1.6, ...N, fog: 1 },
   dust: { cover: 0.1, tall: 0.3, cirrus: 0.4, rain: 0, wind: 1.1, dust: 1, storm: 0.25, haze: 2, ...N, sand: 1 },
