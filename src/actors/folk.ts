@@ -41,6 +41,9 @@ export class Folk {
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }
   /** The same man in the same shop, in every game. */
   who(f: Front): [NpcModel, number] { return [KEEPERS[Math.floor(roll(f.u, 619) * KEEPERS.length)], Math.floor(roll(f.u, 887) * 5)]; }
+  /** The man at a stall, the same way. */
+  whoSells(q: Stall): [NpcModel, number] { return [KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], Math.floor(((q.s * 887) % 1) * 5)]; }
+  stallKey(q: Stall) { return `s${Math.round(q.x)},${Math.round(q.z)}`; }
   key(f: Front) { return `k${Math.round(f.u.x)},${Math.round(f.u.z)}`; }
   trade(f: Front) { return TRADER[f.u.trade] ?? 'shopkeeper'; }
   private keeperAt(f: Front) { return this.amb.souls.find((s) => s.b === BASE + f.i); }
@@ -60,7 +63,7 @@ export class Folk {
   seller(x: number, z: number, see: (x: number, z: number) => boolean) {
     const L = this.stalls, A = this.amb; if (!L) return false; let b: Stall | null = null, bd = 26; for (const q of L.list) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd && !q.gone && L.open(q) && !A.taken(STREET + q.no) && !A.kept(q.x, q.z)) { bd = d; b = q; } } if (!b) return false; const q = b, low = /street|shoe|tool|cobbler|scale/.test(q.trade);
     const free = (X: number, Z: number) => !A.solid(X, Z) && !A.nav.inBuilding(X, Z, 0.25) && !A.parked(X, Z, 0.3) && A.offRoad(X, Z, 0.2) && !A.souls.some((s) => Math.hypot(s.p.position.x - X, s.p.position.z - Z) < 0.6), spots = low ? [[0.1, -1], [-0.6, -1], [1.3, 0], [-1.3, 0]] : [[0.15, -0.95], [-0.5, -0.95], [1.35, 0.1], [-1.35, 0.1]], at = spots.map(([a, c]) => L.at(q, a, c)).find((v) => free(v[0], v[1])); if (!at || !see(at[0], at[1])) return false;
-    const s = A.add('shop', KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], at[0], at[1], Math.atan2(q.x - at[0], q.z - at[1]), { b: STREET + q.no, key: `s${Math.round(q.x)},${Math.round(q.z)}`, title: q.trade, stall: q }, '#' + Math.floor(((q.s * 887) % 1) * 5)); if (low) void s.p.play('sit_ground', { loop: true });
+    const s = A.add('shop', this.whoSells(q)[0], at[0], at[1], Math.atan2(q.x - at[0], q.z - at[1]), { b: STREET + q.no, key: this.stallKey(q), title: q.trade, stall: q }, '#' + this.whoSells(q)[1]); if (low) void s.p.play('sit_ground', { loop: true });
     if (R() < 0.45) { const [cx, cz] = L.at(q, (R() - 0.5) * 0.8, 1.15); if (free(cx, cz)) { const c = A.add('stand', R() < 0.35 && !(A.day.on && A.day.late()) ? 'woman_a' : A.model(['man_a', 'man_b', 'man_c', 'elder_man']), cx, cz, q.yaw + Math.PI, { t: 60 }); if (R() < 0.5) void c.p.play('talk_a', { loop: true }); } } return true;
   }
   /** Evening: he gathers his things and goes home. The cart is gone as soon as nobody looks. */

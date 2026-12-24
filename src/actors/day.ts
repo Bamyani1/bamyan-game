@@ -4,6 +4,8 @@ import type { Ambient, Soul } from './ambient';
 import { low, type Person } from './person';
 import { pickLine, WHO } from './lines';
 import { shared } from './shared';
+import { Kin } from './kin';
+import { about, remark } from './remarks';
 import { rugs } from '../world/nature';
 import { Hands, V } from '../game/life/hands';
 
@@ -25,10 +27,10 @@ const THANKS: Record<string, string[]> = { lift: ['You helped me with the shutte
 /** What the hour does to the street, and what people remember about the player. */
 export class Day {
   /** People already here for the activities. */ others = 0; on = false; mem: Record<string, number> = {}; quiet = () => false; gift: ((name: string) => void) | null = null; changed: () => void = () => {};
-  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; private bag: THREE.BufferGeometry; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1;
-  constructor(private g: Game, private amb: Ambient, private spawn: (m: NpcModel, x: number, z: number, yaw: number) => Person) {
+  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; private bag: THREE.BufferGeometry; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1; kin: Kin; /** when he last sat on something, what it was, and when he drove fast past people */ rode = -1e9; ridden = ''; raced = -1e9; /** how many people think well of him */ good = 0;
+  constructor(private g: Game, readonly amb: Ambient, private spawn: (m: NpcModel, x: number, z: number, yaw: number) => Person) {
     const b = new THREE.BoxGeometry(0.25, 0.32, 0.12, 4, 4, 3), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.125, y = p.getY(i) / 0.16, z = p.getZ(i) / 0.06; const k = 1 - 0.1 * (x * x * y * y); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * (1 + 0.35 * (1 - x * x) * (1 - y * y) * (z < 0 ? 1 : 0))); } b.computeVertexNormals(); this.bag = b;
-    g.on('npc:hit', (e) => { if (this.on) this.wrong(e.npc as Person); });
+    this.kin = new Kin(amb.folk, (m, k) => MEN[m * 5 + k]); g.on('npc:hit', (e) => { if (this.on) this.wrong(e.npc as Person); });
   }
   get hour() { return this.g.sky.time; }
   /** People wanted, from the shops near by. */
@@ -44,7 +46,11 @@ export class Day {
   feel(p: Person) { return this.mem[this.key(p)] ?? 0; }
   turn(p: Person, n: number) { const k = this.key(p); if (!k) return; this.mem[k] = Math.max(-4, Math.min(6, (this.mem[k] ?? 0) + n)); if (!this.mem[k]) delete this.mem[k]; this.changed(); }
   /** What somebody will speak of next time. */
-  note(p: Person, deed: string) { const k = this.key(p); if (k) { this.deeds[k] = deed; this.changed(); } }
+  note(p: Person, deed: string) { const k = this.key(p); if (k) { this.deeds[k] = deed; this.spread(k, deed); this.changed(); } }
+  /** Word goes round: his people think a little better or worse of the player too, and know why. */
+  private spread(k: string, deed: string) { const bad = !THANKS[deed], me = this.kin.of(k); for (const t of me) { const back = this.kin.of(t.to.key).find((q) => q.to.key === k); if (!back) continue; const v = this.mem[t.to.key] ?? 0, n = Math.max(-2, Math.min(4, v + (bad ? -1 : 1))); if (bad ? n < v : n > v) this.mem[t.to.key] = n; if (!this.mem[t.to.key]) delete this.mem[t.to.key]; if (!this.deeds[t.to.key]) this.deeds[t.to.key] = `kin:${bad ? 0 : 1}:${deed}:${back.they} ${back.to.name}`; } }
+  /** What he has heard from his people about the player; said once. */
+  private heardOf(p: Person): string | null { const d = this.deeds[this.key(p)]; if (!d?.startsWith('kin:')) return null; const [, good, deed, who] = d.split(':'); this.forget(p); this.changed(); return good === '1' ? pick(deed === 'load' ? [`You picked up the load for my ${who}. Sit, the tea is on me.`] : [`You helped my ${who} with his shutter. In this house you are welcome.`]) : deed === 'car' ? `You drove into my ${who}. He told me everything.` : `You raised your hand against my ${who}. I know about it.`; }
   private wrong(p: Person) {
     const P = this.g.player; if (!p.ambient || p.hostile || p.position.distanceTo(P.position) > (P.state === 'vehicle' ? 7 : 3.2)) return; const k = 'hit' + this.key(p); if ((this.cool.get(k) ?? 0) > this.g.time) return; this.cool.set(k, this.g.time + 6);
     this.turn(p, -2); this.note(p, P.state === 'vehicle' ? 'car' : 'hit'); for (const s of this.amb.souls) if (s.p !== p && s.b >= 0 && s.p.position.distanceTo(p.position) < 14) this.turn(s.p, -1);
@@ -55,9 +61,10 @@ export class Day {
   label(p: Person | null) { return p && this.on && this.feel(p) < 0 ? 'Say sorry' : 'Greet'; }
   /** What somebody answers, by the hour and by what they remember. */
   answer(p: Person, role: string): [string, string, string | undefined] {
-    const s = this.amb.souls.find((q) => q.p === p), f = this.feel(p), h = this.hour, who = this.name(p, s) || WHO[role]; const deed = this.deeds[this.key(p)]; if (f < 0) { this.turn(p, 1); if (f === -1) this.forget(p); return [who, f <= -2 ? (deed === 'car' && R() < 0.5 ? 'You drove into me. I still walk crooked.' : 'I remember you. Words are cheap.') : 'Good. It is forgotten.', undefined]; }
+    const s = this.amb.souls.find((q) => q.p === p), f = this.feel(p), h = this.hour, who = this.name(p, s) || WHO[role]; const told = this.heardOf(p), deed = this.deeds[this.key(p)]; if (told && f >= 0) return [who, told, undefined]; if (f < 0) { this.turn(p, 1); if (f === -1) this.forget(p); return [who, told ?? (f <= -2 ? (deed === 'car' && R() < 0.5 ? 'You drove into me. I still walk crooked.' : 'I remember you. Words are cheap.') : 'Good. It is forgotten.'), undefined]; }
     const k = 'day' + this.key(p); if ((this.cool.get(k) ?? 0) <= this.g.time) { this.cool.set(k, this.g.time + 240); this.turn(p, 1); if (f === 3 && s && s.b >= 0) { this.gift?.(who); return [who, 'For you. No, put your money away.', undefined]; } }
     if (f > 0 && THANKS[deed] && R() < 0.6) return [who, pick(THANKS[deed]), undefined];
+    const kin = s && s.b >= 1e5 ? this.kin.of(this.key(p)) : []; if (kin.length && R() < 0.22) { const t = pick(kin); return [who, about(t.they, t.to.name), undefined]; } const seen = R() < 0.4 ? remark(this.g, s ?? ({ p, job: 'walk' } as Soul), this) : null; if (seen) return [who, seen, undefined];
     if (R() < 0.35) return h < 10 ? [who, 'Good morning.', 'صبح بخیر.'] : h > 18.5 ? [who, 'Good evening.', 'شام بخیر.'] : [who, f > 1 ? 'My friend! Still walking?' : 'Peace be upon you.', f > 1 ? undefined : 'سلام علیکم.']; const [en, fa] = pickLine(role); return [who, en, fa];
   }
 
@@ -107,13 +114,18 @@ export class Day {
   update(dt: number) {
     if (!this.on) return; const g = this.g, P = g.player, p = P.position;
     for (const m of [...this.met]) if ((m.t -= dt) <= 0 || m.a.p.gone || m.b.p.gone) { this.met.splice(this.met.indexOf(m), 1); for (const s of [m.a, m.b]) if (!s.p.gone) { s.p.faceTo(null); s.p.look = null; } }
-    this.said -= dt; this.heard -= dt; if ((this.t -= dt) > 0) return; this.t = 0.4; this.night(); this.families(p); this.gate(); const near = this.amb.souls.filter((s) => s.p.position.distanceToSquared(p) < 900 && !s.p.down && !s.p.fleeing);
+    this.said -= dt; this.heard -= dt; if ((this.t -= dt) > 0) return; this.t = 0.4; this.night(); this.families(p); this.gate(); this.riding(p); const near = this.amb.souls.filter((s) => s.p.position.distanceToSquared(p) < 900 && !s.p.down && !s.p.fleeing);
     // two walkers meet and stop for a word
     if (this.met.length < 2) for (const a of near) { if (a.job !== 'walk' || a.rest > 0 || a.goal || (this.cool.get('w' + a.p.id) ?? 0) > g.time) continue; const b = near.find((q) => q !== a && q.job === 'walk' && q.rest <= 0 && !q.goal && q.dir !== a.dir && q.p.position.distanceTo(a.p.position) < 2.3 && q.p.position.distanceTo(a.p.position) > 0.8); if (!b) continue; const t = 4 + R() * 5; this.met.push({ a, b, t }); for (const [s, o, c] of [[a, b, 'talk_a'], [b, a, 'talk_b']] as [Soul, Soul, string][]) { this.cool.set('w' + s.p.id, g.time + 90); s.rest = t; s.p.faceTo(o.p.position); s.p.look = o.p.position; void s.p.play(c, { upper: true }); } break; }
     if (shared.engaged || this.quiet() || P.state !== 'foot' || g.ui.blocking) return;
     // somebody the player passes speaks first
-    if (this.said <= 0) for (const s of near) { const q = s.p, d = q.position.distanceTo(p); if (d > 3.3 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue; this.cool.set('g' + this.key(q), g.time + 120); const f = this.feel(q); if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.3) continue; this.said = 16 + R() * 12; q.said = this.name(q, s); const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.girl ? 'girl' : q.model.startsWith('woman') ? 'woman' : 'any'; if (f < 0) { q.look = p; if (s.job === 'walk') s.dir *= -1; void g.ui.say(this.name(q, s), 'You. I will take the other side of the road.', undefined, 2.2); break; } q.look = p; if (s.job !== 'sit' && s.job !== 'wait') { s.rest = Math.max(s.rest, 2.4); q.faceTo(p); if (s.job !== 'carry') q.greet(); } setTimeout(() => { if (!q.gone) { q.look = null; q.faceTo(null); } }, 2600); const [en, fa] = pickLine(role); void g.ui.say(this.name(q, s), f > 1 ? 'There he is! Come by for tea.' : en, f > 1 || !g.settings.dari ? undefined : fa, 2.4); break; }
+    if (this.said <= 0) for (const s of near) { const q = s.p, d = q.position.distanceTo(p); if (d > 3.3 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue; this.cool.set('g' + this.key(q), g.time + 120); const f = this.feel(q); if (f < 0 ? R() > 0.6 : f < 1 && R() > 0.3) continue; this.said = 16 + R() * 12; q.said = this.name(q, s); const role = s.job === 'shop' ? 'shop' : q.model === 'boy' ? 'boy' : q.girl ? 'girl' : q.model.startsWith('woman') ? 'woman' : 'any'; if (f < 0) { q.look = p; if (s.job === 'walk') s.dir *= -1; void g.ui.say(this.name(q, s), 'You. I will take the other side of the road.', undefined, 2.2); break; } q.look = p; if (s.job !== 'sit' && s.job !== 'wait') { s.rest = Math.max(s.rest, 2.4); q.faceTo(p); if (s.job !== 'carry') q.greet(); } setTimeout(() => { if (!q.gone) { q.look = null; q.faceTo(null); } }, 2600); const seen = R() < 0.55 ? remark(g, s, this) : null, [en, fa] = pickLine(role); void g.ui.say(this.name(q, s), seen ?? (f > 1 ? 'There he is! Come by for tea.' : en), seen || f > 1 || !g.settings.dari ? undefined : fa, seen ? 3 : 2.4); break; }
     if (this.heard <= 0 && this.said < 12) { const s = near.find((q) => q.job === 'chat' && q.mate && q.p.position.distanceTo(p) < 6 && q.p.position.distanceTo(p) > 2); if (s) { this.heard = 40 + R() * 30; this.said = 9; const m = this.amb.souls.find((q) => q.p === s.mate), [a, b] = pick(OVERHEARD); s.p.said = this.name(s.p, s); s.mate!.said = this.name(s.mate!, m); void g.ui.say(s.p.said, a, undefined, 2.4); void g.ui.say(s.mate!.said, b, undefined, 2.6); } }
+  }
+  /** How he came here. Heads turn after a fast car in the bazaar. */
+  private riding(p: THREE.Vector3) {
+    const g = this.g, v = g.player.vehicle; this.good = 0; for (const k in this.mem) if (this.mem[k] > 1) this.good++; if (!v) return; this.rode = g.time; this.ridden = v.mute ? 'bicycle' : v.kind; if (Math.abs(v.speed) < 11) return;
+    for (const s of this.amb.souls) { const q = s.p; if (q.look || s.steps || s.job === 'chat' || q.position.distanceToSquared(p) > 100) continue; this.raced = g.time; q.look = p; setTimeout(() => { if (!q.gone && q.look === p) q.look = null; }, 2200); }
   }
   /** Families on their rugs from late afternoon until dark. */
   private families(p: THREE.Vector3) {
