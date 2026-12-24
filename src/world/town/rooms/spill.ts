@@ -4,10 +4,9 @@ import type { Unit } from '../layout';
 import { openSack, sack } from '../house';
 import { barrel, crate, cylinder, garment, shoe, tyre } from '../shop';
 import { PLASTIC, ball, basin, deg, strip, tin } from './kit';
-import { benched } from './plan';
+import { benched, spills, stepOf, type ShopAt } from './plan';
+export { spills };
 import { kindOf, roofline } from './awning';
-/** Shops with piles at the edge of the walk; the street leaves its own small things out there. */
-export const spills = (u: Unit) => u.open && (u.s * 149.3) % 1 < 0.72;
 const WEAR: RGB[] = [0x7a3a38, 0x3a5470, 0x9a7a48, 0x446650, 0xc8bda8, 0x5a4460, 0x456f74, 0x35383c, 0x93596c].map(hex);
 type Pile = (m: MB, r: Rnd) => void;
 const cartons: Pile = (m, r) => { let y = 0; for (let i = 0, n = 3 + r() * 3; i < n; i++) { const a = 0.18 + r() * 0.06, d = 0.14 + r() * 0.04, h = 0.19 + r() * 0.13, o = (r() - 0.5) * 0.08, k = 0.82 + r() * 0.18; m.mat(L.PLAIN, pick(r, [[178, 142, 98], [190, 156, 112], [166, 134, 98], [206, 200, 186]] as RGB[]), k).box(o - a, y, -d, o + a, y + h, d, 55); m.mat(L.PLAIN, [142, 112, 76], k).box(o - 0.022, y, -d - 0.002, o + 0.022, y + h + 0.002, d + 0.002, 52); if (r() < 0.6) m.mat(L.PLAIN, pick(r, [[150, 48, 40], [44, 84, 126], [58, 110, 72]] as RGB[]), k).box(o - a * 0.8, y + h * 0.3, d, o - 0.04, y + h * 0.7, d + 0.003, 16); y += h + 0.003; } };
@@ -27,6 +26,7 @@ const chairs: Pile = (m, r) => { const c = pick(r, PLASTIC); for (let i = 0; i <
 const rail: Pile = (m, r) => { m.mat(L.METAL, [128, 130, 132]); for (const x of [-0.42, 0.42]) { m.rod(x, 0, 0, x, 1.5, 0, 0.014, 5); m.rod(x, 0.02, -0.2, x, 0.02, 0.2, 0.014, 4); } m.rod(-0.44, 1.5, 0, 0.44, 1.5, 0, 0.014, 5); for (let x = -0.34; x < 0.38; x += 0.17) { m.push().move(x, 1.48, 0).ry(1.1 + r() * 0.5); m.mat(L.CLOTH, pick(r, WEAR), 0.92); m.slack = (_x, y) => Math.min(0.4, -y * 0.45); garment(m, 0, 0, 0, r); m.slack = null; m.pop(); } };
 const bolts: Pile = (m, r) => { for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 0.12; m.mat(L.FABRIC, pick(r, [[255, 255, 255], [235, 205, 185], [195, 212, 235]] as RGB[]), 0.92).rod(x, 0, 0.1, x * 0.9, 0.95 + r() * 0.2, -0.12, 0.058, 8, 0.058, true); } };
 const shoes: Pile = (m, r) => { cartons(m, r); for (let i = 0; i < 4; i++) { m.mat(L.PLAIN, pick(r, [0x1c1a1a, 0x4a3020, 0x7a5030, 0x2f4666].map(hex))); shoe(m, 0.3 + (i % 2) * 0.1, 0, i > 1 ? 0.18 : -0.12); } };
+/** The way in goes here. */ const none: Pile = () => {};
 const PILES: Record<string, Pile[]> = {
   grocer: [bottles, cartons, tins, bags(L.NUTS)], greens: [crates(L.POTATO, L.REDFRUIT, L.GREENS, L.APRICOT), bags(L.POTATO), crates(L.REDFRUIT, L.GREENS)], driedfruit: [bags(L.NUTS), cartons, crates(L.APRICOT, L.NUTS)], spice: [bags(L.NUTS, [230, 190, 130]), tins], flour: [bags(L.NUTS, [250, 235, 200]), bags(L.POTATO)], bakery: [bags(L.NUTS, [250, 240, 220]), logs],
   cloth: [rail, bolts], tailor: [rail, bolts], shoes: [shoes, cartons], hardware: [pipes, tins, tubs], pots: [pans, tubs], plastic: [tubs, chairs], stoves: [pipes, pans], moto: [wheels, tins, drums], tyres: [wheels, drums], solar: [panels, cartons], gas: [gas], firewood: [logs, bags(L.NUTS, [70, 62, 58])], toys: [chairs, cartons], books: [cartons], mobile: [cartons], photo: [cartons],
@@ -34,7 +34,7 @@ const PILES: Record<string, Pile[]> = {
 };
 export function spill(m: MB, u: Unit, oh: number) {
   if (!spills(u)) return; const w = u.w, r = rng((u.s * 211.7) % 1), P = PILES[u.trade] ?? [cartons], z = 1.55; m.glow = 60; m.cast = 1;
-  const at = (x: number, f: Pile) => { m.push().move(x, 0, z + (r() - 0.5) * 0.12).ry((r() - 0.5) * 0.3); f(m, r); m.pop(); }, o = (r() * P.length) | 0;
+  const way = stepOf(u as unknown as ShopAt).way, at = (x: number, f: Pile) => { if (way !== null && Math.abs(x - way) < 0.55) { f = none; } m.push().move(x, 0, z + (r() - 0.5) * 0.12).ry((r() - 0.5) * 0.3); f(m, r); m.pop(); }, o = (r() * P.length) | 0;
   at(w - 0.52, P[o]); if (w > 3.4 && r() < 0.6) at(w - 1.2, P[(o + 1) % P.length]); if (!benched(u) && r() < 0.75) at(0.5, P[(o + 1) % P.length]);
   // on strings under the front beam
   if (kindOf(u) === 5) return void (m.glow = 0); const R = roofline(u, oh), Z = R.d - 0.14, hang = (x: number, l: number) => { const y = R.at(x, Z) - 0.1; m.mat(L.PLAIN, [180, 170, 150]).rod(x, y - l, Z, x, y, Z, 0.003, 3); return y - l; };

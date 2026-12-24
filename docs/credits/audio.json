@@ -624,7 +624,7 @@
   }
  ],
  "synthetic": {
-  "files": "every other file in public/assets/audio, including all music",
+  "files": "every file in public/assets/audio that is not listed here, in real_sound.json or in another credits file, including all music (music_* and calm_*)",
   "by": "rendered by tools/audio/*.py for this game",
   "music": "original compositions",
   "licence": "same as the project"
