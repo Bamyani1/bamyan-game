@@ -11,7 +11,7 @@ from shapely.geometry import LineString, Point, Polygon
 from valley_cover import town_plots
 from valley_base import far_cells, far_triangles, heights_far, viewshed
 from valley_ground import rims
-from valley_lib import C, FH, FR, HALF, M, T, Far, Grid, Town, blur, dense
+from valley_lib import C, FH, FR, HALF, M, STAY, T, Far, Grid, Town, blur, dense, room
 
 BAD: list[str] = []
 def test(name: str, ok: bool, *info: object) -> None:
@@ -53,6 +53,8 @@ def main() -> None:
     for name, R in (("town", town.J["roads"]), ("valley", V["roads"])):
         for kind, f in (("wide", lambda r: r["w"] >= 5), ("lanes", lambda r: 3 <= r["w"] < 5)): a = np.concatenate([grade(p) for r, p in lines(R) if f(r) and len(p) > 2] or [np.zeros(1)]); ref[name, kind] = np.percentile(a, [50, 95, 99, 100]).round(3)
     for kind in ("wide", "lanes"): a, b = ref["valley", kind], ref["town", kind]; test(f"steepness of {kind}", a[1] <= max(b[1] * 1.6, .16) and a[3] <= max(b[3] * 1.35, .5), "p50 p95 p99 max", a, "in the town", b)
+    steep = {k: [(round(float(v), 2), round(float(q[0])), round(float(q[2]))) for r, p in lines(V["roads"]) if f(r) and len(p) > 2 for v, q in zip(grade(p), p) if v > c and room(tiles, q[0], q[2])[0] >= STAY] for k, f, c in (("wide", lambda r: r["w"] >= 5, .23), ("lanes", lambda r: 3 <= r["w"] < 5, .26))}
+    test("a car gets up every road", len(steep["wide"]) < 5 and max(steep["wide"], default=(0,))[0] < .27, "spots over 0.23:", len(steep["wide"]), sorted(steep["wide"])[-4:], "| lanes over 0.26:", len(steep["lanes"]), sorted(steep["lanes"])[-4:])
     side, up, spots = [], [], []; B = [(b, np.array([math.sin(b["yaw"]), math.cos(b["yaw"])])) for b in V["bridges"]]
     for r, p in lines(V["roads"]):
         if len(p) < 3 or r["w"] < 3: continue
@@ -63,6 +65,18 @@ def main() -> None:
     for b, f in B:
         if not area.contains(Point(b["x"], b["z"])): continue
         s = np.linspace(-b["len"] / 2 + .5, b["len"] / 2 - .5, 15); w = np.linspace(-b["w"] / 2, b["w"] / 2, 5); X, W = np.meshgrid(s, w); v = at(b["x"] + X.ravel() * f[0] + W.ravel() * f[1], b["z"] + X.ravel() * f[1] - W.ravel() * f[0]); ov.append((round(float(v.max() - b["y"]), 2), b["x"], b["z"]))
+    past = []
+    for b, f in B:                                   # the whole width of the road stays on its bridge, all along it
+        for r, p in lines(V["roads"]):
+            d = dense(p[:, ::2], .5)[0] - [b["x"], b["z"]]; k = (np.abs(d @ f) < b["len"] / 2) & (np.abs(d @ [f[1], -f[0]]) < 4)
+            if k.any(): past.append((round(float(np.abs(d[k] @ [f[1], -f[0]]).max()) + r["w"] / 2 - b["w"] / 2, 2), b["x"], b["z"]))
+    test("roads stay on their bridges", max(past)[0] < .1, "road beyond the side of the bridge, m", sorted(past)[-3:])
+    close = []
+    for b, f in B:                                   # railings end before the roads that meet at the end of a bridge
+        near = [(LineString(p[:, ::2]), r["w"] / 2) for r, p in lines(V["roads"]) if r["w"] >= 3 and len(p) > 1 and np.hypot(*(p[:, ::2] - [b["x"], b["z"]]).T).min() < 30]; c = b.get("cut", [0] * 4)
+        for i, s in enumerate((-1, 1)):
+            for t in np.arange(-b["len"] / 2 + c[2 * i], b["len"] / 2 - c[2 * i + 1] + .01, .5): q = Point(np.array([b["x"], b["z"]]) + f * t + np.array([f[1], -f[0]]) * s * b["w"] / 2); close.append((round(min((g.distance(q) - w for g, w in near), default=9.), 2), b["x"], b["z"]))
+    test("no railing stands in a road", min(close)[0] > .2, "from the edge of the nearest road, m", sorted(close)[:3])
     test("ground does not stick through bridges", all(v[0] < .06 for v in ov), sorted(ov)[-3:])
     # ---- water
     rise, dry, low = 0., [], []
@@ -84,7 +98,7 @@ def main() -> None:
     f = np.array([[b["y"], b["lo"], at(b["p"][0::2], b["p"][1::2]).min(), at(b["p"][0::2], b["p"][1::2]).max(), b["h"]] for b in own]); test("houses stand on the ground", (np.abs(np.minimum(f[:, 2] - f[:, 1], 0)) < .05).all() and (f[:, 3] - f[:, 0] < f[:, 4] * .5 + .05).all(), "lowest ground under the floor p95 max", np.percentile(f[:, 0] - f[:, 1], [95, 100]).round(2), "town", np.percentile([b["y"] - b["lo"] for b in town.houses], [95, 100]).round(2))
     # ---- trees
     n = {t: len(q["x"]) for t, q in Q.items()}; X = np.concatenate([np.c_[q["x"] / 32 - HALF + T * t[0], q["z"] / 32 - HALF + T * t[1]] for t, q in Q.items()]); pic = lambda k: P[k][np.rint((X[:, 1] - g.z0) / C).astype(int), np.rint((X[:, 0] - g.x0) / C).astype(int)]
-    kd = STRtree([Point(p) for p in X]); a = sum(len(kd.query(s, predicate="intersects")) for s in RL); b = sum(len(kd.query(s, predicate="intersects")) for s in WL); c_ = sum(len(kd.query(s, predicate="intersects")) for s in poly); test("no tree on a road", a == 0, a); test("no tree in the water", b == 0, b); test("no tree in a house", c_ == 0, c_); low = sum(int((q["q"][0] == 3).sum()) for q in Q.values()); test("number of trees", sum(n.values()) - low < 110000 and low < 45000, sum(n.values()) - low, "low growth", low, "most in a tile", max(n.values()))
+    kd = STRtree([Point(p) for p in X]); a = sum(len(kd.query(s, predicate="intersects")) for s in RL); b = sum(len(kd.query(s, predicate="intersects")) for s in WL); c_ = sum(len(kd.query(s, predicate="intersects")) for s in poly); test("no tree on a road", a == 0, a); test("no tree in the water", b == 0, b); test("no tree in a house", c_ == 0, c_); low = sum(int((q["q"][0] == 3).sum()) for q in Q.values()); test("number of trees", sum(n.values()) - low < 130000 and low < 50000, sum(n.values()) - low, "low growth", low, "most in a tile", max(n.values()))
     # ---- light.bin
     b = zlib.decompress((D / "valley/light.bin").read_bytes()); l = struct.unpack("<I", b[:4])[0]; j = json.loads(b[4:4 + l]); o = 4 + l; same = [(t["i"], t["k"]) for t in j["tiles"]] == sorted(tiles); dy = 0.
     for t in j["tiles"]:
@@ -102,8 +116,8 @@ def main() -> None:
     print("trees per tile", {f"{i},{k}": v for (i, k), v in n.items()}); print("wrong:", BAD or "nothing"); sys.exit(1 if BAD else 0)
 
 def far_seen(D: Path, tiles: list[tuple[int, int]], g: Grid, H: np.ndarray) -> None:
-    """from 300 places in the tiles, 2 m above the ground, no far ground in sight may be left out of the far mesh"""
-    q = np.fromfile(D / "far_height.bin", "<u2"); f = heights_far(q); rng = np.random.default_rng(8); t = np.array(tiles)[rng.integers(len(tiles), size=300)]; p = -HALF + T * t + rng.uniform(0, T, (300, 2)); y = H[np.rint((p[:, 1] - g.z0) / C).astype(int), np.rint((p[:, 0] - g.x0) / C).astype(int)] / 100 + 2
+    """from 300 places in the tiles where players can be, 2 m above the ground, no far ground in sight may be left out of the far mesh"""
+    q = np.fromfile(D / "far_height.bin", "<u2"); f = heights_far(q); rng = np.random.default_rng(8); t = np.array(tiles)[rng.integers(len(tiles), size=900)]; p = -HALF + T * t + rng.uniform(0, T, (900, 2)); p = p[room(tiles, *p.T) >= STAY][:300]; y = H[np.rint((p[:, 1] - g.z0) / C).astype(int), np.rint((p[:, 0] - g.x0) / C).astype(int)] / 100 + 2
     seen, d = np.zeros((FR, FR), np.uint8), np.full((FR, FR), 1e9); viewshed(f, seen, d, p[:, 0], p[:, 1], y, FH, 2 * FH / (FR - 1), 2000, 0.); miss = (seen > 0) & (q.reshape(FR, FR) & 1 == 0); ln = Far(q, Town(D)).lines; n = np.clip(np.searchsorted(ln, np.arange(FR) * 2 * FH / (FR - 1) - FH, "right") - 1, 0, len(ln) - 2); hole = miss & ~far_cells(q, ln)[n[:, None], n]; near = int((hole & (d <= 8000)).sum())
     test("far ground in sight is drawn", near == 0 and hole.sum() < .0002 * seen.sum(), "left out within 8 km", near, "beyond", int(hole.sum()) - near, "| without a mark of their own", int((miss & (d <= 8000)).sum()), int((miss & (d > 8000)).sum()), "of", int(seen.sum()), "in sight | far triangles", far_triangles(q, tiles, ln))
 

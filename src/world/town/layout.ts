@@ -4,6 +4,7 @@ import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { cornersOf, plan, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
+import { rampLength } from '../strips';
 import type { Building, Road, WorldJson } from '../world';
 import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roomColliders } from './yards/rooms';
@@ -23,7 +24,7 @@ export interface Unit { /** which open shop this is, counted from 0 */ no?: numb
 export interface Wall { x0: number; z0: number; x1: number; z1: number; h: number; t: number; k: number; s: number }
 export interface Gate { x: number; z: number; ax: number; az: number; w: number; h: number; s: number; y: number }
 export interface Pole { x: number; z: number; y: number; h: number; k: number; yaw: number; lamp: boolean }
-export interface Misc { t: string; x: number; y: number; z: number; yaw: number; s: number; a?: number; b?: number; c?: number; /** its number when it goes home at night, see street/goes.ts */ no?: number }
+export interface Misc { t: string; x: number; y: number; z: number; yaw: number; s: number; a?: number; b?: number; c?: number; /** of a bridge: see WorldJson */ cut?: number[]; /** a bridge that carries a dirt road */ dirt?: boolean; /** its number when it goes home at night, see street/goes.ts */ no?: number }
 export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Gate[]; poles: Pole[]; misc: Misc[] }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp { p: number[]; nu: number; nv: number }
@@ -329,9 +330,9 @@ export class Town {
   /** Every column across the width runs from the deck to its own ground height and leaves along the slope of the road. */
   ramp(bx: number, bz: number, by: number, yaw: number, w: number, len: number, s: number): Ramp {
     const ax = Math.cos(yaw), az = -Math.sin(yaw), fx = Math.sin(yaw) * s, fz = Math.cos(yaw) * s, nu = Math.ceil(w / 1.2), nv = 22; const at = (u: number, d: number): [number, number] => [bx + ax * u + fx * (len / 2 + d), bz + az * u + fz * (len / 2 + d)], g = (u: number, d: number) => this.height(...at(u, d));
-    const us = Array.from({ length: nu + 1 }, (_, i) => -w / 2 + (w * i) / nu); let drop = 0, over = 0; for (const u of us) { drop = Math.max(drop, Math.abs(by - g(u, 6))); for (let d = 0; d <= 3; d += 0.5) over = Math.max(over, g(u, d) - by); }
+    const us = Array.from({ length: nu + 1 }, (_, i) => -w / 2 + (w * i) / nu); let over = 0; for (const u of us) { for (let d = 0; d <= 3; d += 0.5) over = Math.max(over, g(u, d) - by); }
     // where the road is higher than the deck, the ramp starts further in, on the deck itself
-    const d0 = over > 0.03 ? -Math.min(7, 2 + over * 9) : 0, L = Math.min(9, Math.max(5, drop * 12)), D = (k: number) => (k > nv ? L + 0.35 : d0 + ((L - d0) * k) / nv), cols = us.map((u) => {
+    const d0 = over > 0.03 ? -Math.min(7, 2 + over * 9) : 0, L = rampLength((x, z) => this.height(x, z), { x: bx, z: bz, y: by, yaw, w, len }, s, !!this.m.tile), D = (k: number) => (k > nv ? L + 0.35 : d0 + ((L - d0) * k) / nv), cols = us.map((u) => {
       const e = g(u, L) + 0.02, H = L - d0, m = Math.max(-0.15, Math.min(0.15, (g(u, L + 1.5) - g(u, L)) / 1.5)) * H, low = (k: number) => (D(k) < -0.3 ? by : g(u, D(k)) + 0.02), y: number[] = []; for (let k = 0; k <= nv; k++) { const t = k / nv; y.push(by * (2 * t * t * t - 3 * t * t + 1) + e * (3 * t * t - 2 * t * t * t) + m * (t * t * t - t * t)); }
       for (let n = 0; n < 40; n++) for (let k = 1; k < nv; k++) y[k] = Math.max(low(k), n < 8 || y[k] < low(k) + 0.1 ? (y[k - 1] + 2 * y[k] + y[k + 1]) / 4 : y[k]); y.push(g(u, L + 0.35) - 0.06); return y; });
     const p: number[] = []; for (let k = 0; k <= nv + 1; k++) us.forEach((u, i) => { const [x, z] = at(u, D(k)); p.push(x, z, cols[i][k]); });
@@ -342,8 +343,8 @@ export class Town {
     for (const b of this.m.j.bridges) { const dx = x - b.x, dz = z - b.z, s = Math.sin(b.yaw), c = Math.cos(b.yaw); if (Math.abs(dx * s + dz * c) < b.len / 2 + 9 && Math.abs(dx * c - dz * s) < b.w / 2 + m) return true; }
     if (this.river(x, z) < m) return true; const y = this.height(x, z); for (const r of this.m.j.rivers) for (let k = 0; k < r.p.length; k += 2) if (Math.abs(r.p[k] - x) < 25 && Math.abs(r.p[k + 1] - z) < 25 && y < r.y[k / 2] + 0.35) return true; return false;
   }
-  private bridges() { for (const b of this.m.j.bridges) { const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len); const ax = Math.cos(b.yaw), az = -Math.sin(b.yaw), fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); this.floor(b.x, b.z, ax, az, b.w / 2, b.len / 2, b.y); this.box(b.x, b.y - 0.35, b.z, b.w / 2, 0.35, b.len / 2, b.yaw); for (const s of [-1, 1]) this.box(b.x + ax * s * (b.w / 2 - 0.15), b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15), 0.14, 0.55, b.len / 2, b.yaw);
-      for (const s of [-1, 1]) this.out.ramps.push(this.ramp(b.x, b.z, b.y, b.yaw, b.w, b.len, s)); void m; void fx; void fz; } }
+  private bridges() { for (const b of this.m.j.bridges) { const m = this.add('bridge', b.x, b.z, b.yaw, 0.5, b.y, b.w, b.len), cut = b.cut ?? [0, 0, 0, 0]; m.cut = b.cut; m.dirt = !!this.m.tile && !this.m.j.roads[this.edge(b.x, b.z).id]?.paved; const ax = Math.cos(b.yaw), az = -Math.sin(b.yaw), fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); this.floor(b.x, b.z, ax, az, b.w / 2, b.len / 2, b.y); this.box(b.x, b.y - 0.35, b.z, b.w / 2, 0.35, b.len / 2, b.yaw); for (const s of [-1, 1]) { const p = cut[s + 1], q = cut[s + 2], o = (p - q) / 2, l = (b.len - p - q) / 2; if (l > 0.3) this.box(b.x + ax * s * (b.w / 2 - 0.15) + fx * o, b.y + 0.5, b.z + az * s * (b.w / 2 - 0.15) + fz * o, 0.14, 0.55, l, b.yaw); }
+      for (const s of [-1, 1]) this.out.ramps.push(this.ramp(b.x, b.z, b.y, b.yaw, b.w, b.len, s)); } }
   // ---- rubble, stacks and wells along lanes ----
   private lane() { for (const H of this.houses) if (H.raw) { const q = rng(H.s * 0.71 + 0.2), yaw = Math.atan2(H.fx, H.fz); for (const [t, u, v, a, b] of [['adobe', -1.5, 2.2, 3.2, 1.9], ['poles', 3.4, 1.6, 0, 0]] as [string, number, number, number, number][]) { const x = H.cx + H.fx * (Math.sqrt(this.area(H)) / 2 + v) + H.fz * u, z = H.cz + H.fz * (Math.sqrt(this.area(H)) / 2 + v) - H.fx * u; if (this.edge(x, z).d > 2.5 && !named(x + this.ox, z + this.oz, 15) && !this.solidAt(x, z, 1.3) && this.river(x, z) > 3) this.add(t, x, z, yaw, q(), undefined, a, b); } } this.channels();
     let r = rng(0.271); const tile = !!this.m.tile, kinds = ['rubble', 'hay', 'woodpile', 'bricks', 'rubble', 'dung', 'cartold', 'barrel', 'sandpile']; let n = 0; this.m.j.roads.forEach((rd) => { if (rd.cls !== 'residential' && rd.cls !== 'unclassified') return; const p = rd.p; for (let k = 3; k < p.length - 3; k += 3) { if (tile) r = this.spot(p[k], p[k + 2]); if (r() > 0.11) continue; const dx = p[k + 3] - p[k], dz = p[k + 5] - p[k + 2], l = Math.hypot(dx, dz) || 1, s = r() < 0.5 ? 1 : -1, o = rd.w / 2 + 1.3 + r() * 0.6; const x = p[k] - (dz / l) * s * o, z = p[k + 2] + (dx / l) * s * o; if (Math.abs(x) > 2030 || Math.abs(z) > 2030 || this.edge(x, z).d < 0.9 || this.solidAt(x, z, 1) || this.river(x, z) < 3 || this.field(x, z) > 0.5 || (tile && !this.houseNear(x, z))) continue; this.add((tile ? r() < 0.045 : n++ % 23 === 5) ? 'well' : pick(r, kinds), x, z, Math.atan2(dx, dz), r()); } }); }

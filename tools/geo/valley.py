@@ -12,16 +12,16 @@ from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, Polygon
 import valley_base as base, valley_cover as cover, valley_ground as ground, valley_houses as houses, valley_roads as roads, valley_trees as trees
 from roads3 import osm
-from valley_lib import C, F32, FH, FR, HALF, M, T, Cache, Far, Grid, Keep, Town, code, dense, each, quiet, say, ss, strips
+from valley_lib import C, F32, FH, FR, HALF, M, STAY, T, Cache, Far, Grid, Keep, Tiles, Town, code, dense, each, quiet, ring, room, say, ss, strips
 
 MAGIC = 0x31545642
 def put(f: Path, b: bytes) -> None: t = f.with_name(f.name + ".new"); t.write_bytes(b); t.replace(f)
 def text(j: object) -> bytes: b = json.dumps(j, ensure_ascii=False, separators=(",", ":")).encode(); return b + b" " * (-len(b) % 4)
 
 def eyes(g: Grid, L: dict, H: np.ndarray, far: np.ndarray) -> np.ndarray:
-    """x, z, height of points to look from: 6 m above the roads and rivers of the valleys, one for each 350 m or so, and 5 x 5 in every tile 30 m above the ground"""
+    """x, z, height of points to look from, where players can be: 6 m above the roads and rivers of the valleys, one for each 350 m or so, and 5 x 5 in every tile 30 m above the ground"""
     q = np.concatenate([np.array(r["q"]) for r in L["roads"]] + [np.array(r["p"]).reshape(-1, 2) for r in L["rivers"]]); k = np.floor(q / 350).astype(int); _, i = np.unique(k, axis=0, return_index=True); q = q[np.sort(i)]; v = (np.arange(5) + .5) * T / 5 - HALF
-    p = np.array([(x + T * i, z + T * k) for i, k in g.tiles for z in v for x in v]); a = np.vstack([np.c_[q, np.full(len(q), 6.)], np.c_[p, np.full(len(p), 30.)]]); c = 2 * FH / (FR - 1); y = map_coordinates(far, [(a[:, 1] + FH) / c, (a[:, 0] + FH) / c], order=1); return np.c_[a[:, :2], np.maximum(y, g.at(H, a[:, 0], a[:, 1])) + a[:, 2]]
+    p = np.array([(x + T * i, z + T * k) for i, k in g.tiles for z in v for x in v]); a = np.vstack([np.c_[q, np.full(len(q), 6.)], np.c_[p, np.full(len(p), 30.)]]); a = a[room(g.tiles, a[:, 0], a[:, 1]) >= STAY - 5]; c = 2 * FH / (FR - 1); y = map_coordinates(far, [(a[:, 1] + FH) / c, (a[:, 0] + FH) / c], order=1); return np.c_[a[:, :2], np.maximum(y, g.at(H, a[:, 0], a[:, 1])) + a[:, 2]]
 
 def low(h: np.ndarray, q: list[bytes], b: int) -> bytes:
     """ground under each tree of a tile, for light.bin"""
@@ -52,17 +52,18 @@ def light(g: Grid, done: dict[tuple[int, int], tuple[list[int], list[bytes]]], c
         ht = np.rint(np.array(hs).reshape(-1, 7)).astype("<i2"); head.append(dict(i=i, k=k, houses=len(ht), trees=len(tr[-1]))); body += [h.astype("<u2").tobytes(), ht.tobytes(), *tr]
     j = text(dict(tiles=head)); return zlib.compress(b"".join([struct.pack("<I", len(j)), j, *body]), 9)
 
-def names(d: Path, P: list[dict]) -> list[dict]:
-    """names collected by hand go before the ones of the data at the same spot"""
+def names(d: Path, P: list[dict], tiles: Tiles) -> list[dict]:
+    """names collected by hand go before the ones of the data at the same spot; places that nobody can reach have no name on the map"""
     f = d / "valley_names.json"
-    if not f.exists(): return P
+    can = lambda l: [p for p in l if room(tiles, p["x"], p["z"])[0] > STAY + 30]
+    if not f.exists(): return can(P)
     new = json.loads(f.read_text()); new = new["places"] if isinstance(new, dict) else new; same = lambda a, b: math.dist((a["x"], a["z"]), (b["x"], b["z"])) < 150 or a["n"] == b["n"] and math.dist((a["x"], a["z"]), (b["x"], b["z"])) < 900
-    say("names from valley_names.json", len(new)); return [p for p in P if not any(same(p, q) for q in new)] + new
+    say("names from valley_names.json", len(new)); return can([p for p in P if not any(same(p, q) for q in new)] + new)
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("raw", type=Path); a.add_argument("work", type=Path); a.add_argument("out", type=Path); a.add_argument("--tiles", default=""); a.add_argument("--trust", default=""); a = a.parse_args()
-    g = Grid(json.loads((a.work / "tiles.json").read_text())); town = Town(a.out); K = Cache(a.work / "cache", filter(None, a.trust.split(","))); D = a.out / "valley"; D.mkdir(exist_ok=True); want = [tuple(map(int, v.split(","))) for v in a.tiles.split(";")] if a.tiles else g.tiles
-    if set(want) - set(g.tiles): sys.exit(f"not in tiles.json: {sorted(set(want) - set(g.tiles))}")
+    g = Grid(ring(json.loads((a.work / "tiles.json").read_text()))); town = Town(a.out); K = Cache(a.work / "cache", filter(None, a.trust.split(","))); D = a.out / "valley"; D.mkdir(exist_ok=True); want = [tuple(map(int, v.split(","))) for v in a.tiles.split(";")] if a.tiles else g.tiles
+    if set(want) - set(g.tiles): sys.exit(f"neither in tiles.json nor beside it: {sorted(set(want) - set(g.tiles))}")
     stamp = lambda *f: "".join(f"{p.name}{p.stat().st_size}{zlib.crc32(p.read_bytes())}" for p in f); tj = stamp(a.work / "tiles.json"); ct = code("valley_lib") + tj + stamp(*(a.out / n for n in ("world.json", "height.bin", "splat_a.png", "splat_b.png", "buildings.json"))); now_ = stamp(a.work / "osm/now.json", a.work / "overture/building.geojson")
     L = K.get("lines", ct + code("valley_roads", "roads3") + now_, lambda keep: dict(j_all=roads.lines(g, a.work, town)))["j_all"];
     @functools.cache
@@ -73,7 +74,7 @@ def main() -> None:
         """where the hills may be carved: not beside roads, brooks and houses, and not where the fortress of Shahr-e Zuhak brings its own rock (AREA in heritage/zohak.plan.ts)"""
         on = g.near(300); far = lambda l, a, b: ss((g.reach(np.concatenate(l), b + 2, on, False)[0] - a) / (b - a)); c = far([dense(np.array(q["q"], float), 3)[0] for q in L["roads"]], 8, 34) * far([dense(np.array(q["p"], float).reshape(-1, 2), 3)[0] for q in L["rivers"]], 14, 44)
         x, z = g.xs[None], g.zs[:, None]; c *= ss(np.hypot(np.maximum(np.abs(x - 14090) - 235, 0), np.maximum(np.abs(z + 402) - 275, 0)) / 50); return (c * (1 - ss((urban() - .03) / .25))).astype(F32)
-    kb = code("valley_lib", "valley_base") + tj + now_ + K.sum["lines"]; S = K.get("base", kb, lambda keep: base.ground(a.raw, a.work, g, urban(), calm()))
+    kb = code("valley_lib", "valley_base", "valley_rock") + tj + now_ + K.sum["lines"]; S = K.get("base", kb, lambda keep: base.ground(a.raw, a.work, g, urban(), calm()))
     # marks first: the outer edge of the tiles lies on the far ground with its marks
     far0 = np.fromfile(a.out / "far_height.bin", "<u2"); fk = ct + code("valley_base") + K.sum["lines"] + K.sum["base"] + str(zlib.crc32((far0 & 0xFFFE).tobytes())); f2 = (K.get("far", fk, lambda keep: dict(q=base.mark_far(far0, eyes(g, L, S["H"], base.heights_far(far0)), g.tiles)))["q"].ravel() | far0).astype("<u2"); say("far ground seen from the play area", (far0 & 1).mean().round(4), "->", (f2 & 1).mean().round(4), "triangles", *(base.far_triangles(v, g.tiles, Far(v, town).lines) for v in (far0, f2)))
     kg = ct + code("valley_ground") + K.sum["lines"] + K.sum["base"] + str(zlib.crc32(f2.tobytes()))
@@ -100,7 +101,7 @@ def main() -> None:
         if t not in done and (f := D / f"{t[0]}_{t[1]}.bin").exists(): done[t] = unpack(f, t)
     say("tiles written", len(size), "MB", round(sum(size) / 1e6, 2), "largest kB", max(size) // 1000)
     say("trees in all", sum(len(v[1][-1]) for v in done.values()), {f"{i},{k}": len(v[1][-1]) for (i, k), v in done.items()})
-    J = dict(tiles=[done[t][0] for t in sorted(done)], nodes=L["nodes"], roads=[{k: v for k, v in r.items() if k not in ("q", "bridge", "out")} for r in L["roads"]], rivers=[dict(w=r["w"], p=r["p"], y=r["y"]) for r in L["rivers"]], bridges=L["bridges"], points=L["points"], walls=L["walls"], places=names(Path(__file__).resolve().parent, L["places"]))
+    J = dict(tiles=[done[t][0] for t in sorted(done)], nodes=L["nodes"], roads=[{k: v for k, v in r.items() if k not in ("q", "bridge", "out")} for r in L["roads"]], rivers=[dict(w=r["w"], p=r["p"], y=r["y"]) for r in L["rivers"]], bridges=L["bridges"], points=L["points"], walls=L["walls"], places=names(Path(__file__).resolve().parent, L["places"], g.tiles))
     put(D / "light.bin", light(g, done, cm, A, where)); put(D / "valley.json", json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode())
     for f in D.glob("*_*.bin"):                  # tiles of an older run that valley.json does not list
         if tuple(map(int, f.stem.split("_"))) not in done: f.unlink()

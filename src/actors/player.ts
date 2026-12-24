@@ -189,6 +189,7 @@ export class Hero implements PlayerApi {
       if (!n.hostile && !this.atk) { const c = -(this.mx * ux + this.mz * uz); if (c > 0) { const w = Math.min(1, (0.583 - d) / (by.length > 1 ? 0.17 : 0.08)), t = this.mz * ux - this.mx * uz, turn = (Math.abs(t) > 0.04 * c ? Math.sign(t) : this.round) * c * w * 0.6; if (Math.abs(t) > 0.04 * c) this.round = Math.sign(t); this.mx += ux * c * w - uz * turn; this.mz += uz * c * w + ux * turn; } }
       const k = n.hostile ? 0.5 : 0.35; this.mx += ux * o * k * 0.35; this.mz += uz * o * k * 0.35; shared.nudge?.(n, -ux * o * dt * 0.4, -uz * o * dt * 0.4);
     }
+    if (w.end) { const o = _v.set(this.mx + this.kx, 0, this.mz + this.kz); if (w.end.hold(this.g, px, pz, o, 5)) { this.mx = o.x - this.kx; this.mz = o.z - this.kz; } }
     // on the ground, move along the slope: pushing straight down into a hill eats the forward speed
     let fall = this.vy; this.gn.set(0, 1, 0); if (this.ground && this.vy <= 0) { const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID); if (t && t.normal.y > 0.66) { this.gn.copy(t.normal); const run = Math.hypot(this.mx, this.mz); if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6; } }
     { /* the ground ends here: the edge of the map stops him like a wall */ const l = Math.hypot(this.mx, this.mz); if (l > 0.1 && this.ground && !this.g.physics.raycast(_w.set(this.p.x + (this.mx / l) * 0.8, this.p.y + 1.5, this.p.z + (this.mz / l) * 0.8), DOWN, 600)) this.mx = this.mz = this.kx = this.kz = 0; }
