@@ -134,12 +134,12 @@ export class Ambience {
   private wasLake = false; private herd: { x: number; y: number; z: number; d: number } | null = null; private herdT = 0;
   /** Bells and feet of the nearest flock that is really there. */
   private flock(e: number, x: number, z: number, out: number, hush: number) {
-    const F = (this.g as unknown as { zoo?: { flocks: { heads: { b: { x: number; y: number; z: number } }[] }[] } }).zoo?.flocks; let best = 170; this.herd = null;
-    if (F) for (const f of F) { const n = f.heads.length; if (!n) continue; let a = 0, b = 0, c = 0, k = 0; for (let i = 0; i < n; i += 3) { const q = f.heads[i].b; a += q.x; b += q.y; c += q.z; k++; } const d = Math.hypot(a / k - x, c / k - z); if (d < best) { best = d; this.herd = { x: a / k, y: b / k + 0.6, z: c / k, d }; } }
+    const F = (this.g as unknown as { zoo?: { flocks: { heads: { b: { x: number; y: number; z: number; kind?: string } }[] }[] } }).zoo?.flocks; let best = 170, near = -1; this.herd = null;
+    if (F) for (const [j, f] of F.entries()) { const n = f.heads.length; if (!n) continue; let a = 0, b = 0, c = 0, k = 0; for (let i = 0; i < n; i += 3) { const q = f.heads[i].b; a += q.x; b += q.y; c += q.z; k++; } const d = Math.hypot(a / k - x, c / k - z); if (d < best) { best = d; near = j; this.herd = { x: a / k, y: b / k + 0.6, z: c / k, d }; } }
     const h = this.herd; if (!h) { this.bells?.stop(1.5); this.bells = null; return; }
     if (!this.bells) { if (this.m.live > CAP - 6) return; this.bellP.set(h.x, h.y, h.z); this.bellQ.vol = 0; this.bells = this.m.loop('flock_bells', { pos: this.bellP, vol: 0, ref: 9 }); }
     this.bellP.set(h.x, h.y, h.z); this.bellQ.vol += (0.7 * out * hush * (1 - step(120, 165, h.d)) - this.bellQ.vol) * Math.min(1, e * 2); this.bells.set(this.bellQ);
-    this.want('goat'); if (h.d < 90 && (this.herdT -= e) < 0) { this.herdT = 5 + Math.random() * 11; this.m.shot('goat', 0.7 * out, 0.94 + Math.random() * 0.12, true, h.x + (Math.random() - 0.5) * 8, h.y, h.z + (Math.random() - 0.5) * 8); }
+    this.want('goat'); if (h.d < 90 && (this.herdT -= e) < 0) { this.herdT = 5 + Math.random() * 11; /* one of its goats calls, from where it stands */ const l = F![near].heads, at = Math.floor(Math.random() * l.length); for (let i = 0; i < l.length; i++) { const b = l[(at + i) % l.length].b; if (b.kind === 'goat') { this.m.shot('goat', 0.7 * out, 0.94 + Math.random() * 0.12, true, b.x, b.y + 0.6, b.z); break; } } }
   }
   private want(...names: string[]) { for (const n of names) if (!this.m.clip(n)) this.m.want(n); }
   /** Single sounds by place and hour. */
