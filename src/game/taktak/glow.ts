@@ -1,0 +1,45 @@
+import * as THREE from 'three';
+import type { Game, V3 } from '../../core/types';
+/** Everything that is drawn as light in Tak Tak: the rings of sound on the ground, the fields where a horn listens, shots and sparks. One mesh and one material for all of it, filled again each frame. */
+const MOST = 9000, UP = 0.07;
+export type Tone = [number, number, number];
+export const TONES = { mine: [0.62, 0.5, 0.3] as Tone, safe: [0.12, 0.62, 0.3] as Tone, heard: [0.95, 0.12, 0.05] as Tone, noise: [0.1, 0.42, 0.36] as Tone, horn: [0.52, 0.06, 0.03] as Tone, fire: [2.6, 1.5, 0.6] as Tone, spark: [1.1, 0.85, 0.5] as Tone };
+export class Glow {
+  mesh: THREE.Mesh; private p = new Float32Array(MOST * 3); private c = new Float32Array(MOST * 3); private n = 0; private i = 0; private ix = new Uint16Array(MOST * 3); private pa: THREE.BufferAttribute; private ca: THREE.BufferAttribute; private xa: THREE.BufferAttribute;
+  constructor(private g: Game) {
+    const q = new THREE.BufferGeometry(); this.pa = new THREE.BufferAttribute(this.p, 3); this.ca = new THREE.BufferAttribute(this.c, 3); this.xa = new THREE.BufferAttribute(this.ix, 1); for (const a of [this.pa, this.ca, this.xa]) a.setUsage(THREE.DynamicDrawUsage); q.setAttribute('position', this.pa); q.setAttribute('color', this.ca); q.setIndex(this.xa); q.setDrawRange(0, 0);
+    this.mesh = new THREE.Mesh(q, glowMat()); this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.name = 'taktak-glow'; this.mesh.matrixAutoUpdate = false;
+  }
+  begin() { this.n = this.i = 0; }
+  end() { const q = this.mesh.geometry; q.setDrawRange(0, this.i); this.mesh.visible = this.i > 0; if (!this.i) return; for (const [a, k] of [[this.pa, this.n * 3], [this.ca, this.n * 3], [this.xa, this.i]] as const) { a.clearUpdateRanges(); a.addUpdateRange(0, k); a.needsUpdate = true; } }
+  private v(x: number, y: number, z: number, t: Tone, k: number) { const o = this.n * 3; this.p[o] = x; this.p[o + 1] = y; this.p[o + 2] = z; this.c[o] = t[0] * k; this.c[o + 1] = t[1] * k; this.c[o + 2] = t[2] * k; return this.n++; }
+  private tri(a: number, b: number, c: number) { this.ix[this.i++] = a; this.ix[this.i++] = b; this.ix[this.i++] = c; }
+  private full(v: number, t: number) { return this.n + v > MOST || this.i + t * 3 > this.ix.length; }
+  /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. */
+  ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number) {
+    const N = Math.max(24, Math.min(72, Math.round(r * 7))), W = this.g.world; if (r < 0.05 || k <= 0.004 || this.full((N + 1) * 3, N * 4)) return; const o = this.n, h = y === undefined ? null : y;
+    for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); for (const [q, b] of [[Math.max(0, r - wide), 0], [r - wide * 0.18, 1], [r, 0.25]]) { const X = x + s * q, Z = z + c * q; this.v(X, (h !== null && h > W.heightAt(X, Z) + 0.5 ? h : W.heightAt(X, Z)) + UP, Z, t, k * b); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = o + i * 3 + j; this.tri(a, a + 1, a + 3); this.tri(a + 1, a + 4, a + 3); }
+  }
+  /** The field in front of a horn: brightest along its edges. */
+  field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number) {
+    const A = 14, R = 9, W = this.g.world; if (k <= 0.004 || this.full((A + 1) * (R + 1), A * R * 2)) return; const o = this.n;
+    for (let i = 0; i <= A; i++) { const u = (i / A) * 2 - 1, a = yaw + u * half, s = Math.sin(a), c = Math.cos(a), e = Math.abs(u) > 0.99 ? 1.7 : 0.55; for (let j = 0; j <= R; j++) { const v = j / R, q = 1.2 + v * (r - 1.2), X = x + s * q, Z = z + c * q; this.v(X, W.heightAt(X, Z) + UP, Z, t, k * e * (j === R ? 0.15 : 1 - v * 0.45)); } }
+    for (let i = 0; i < A; i++) for (let j = 0; j < R; j++) { const a = o + i * (R + 1) + j, b = a + R + 1; this.tri(a, b, a + 1); this.tri(a + 1, b, b + 1); }
+  }
+  private right = new THREE.Vector3(); private up = new THREE.Vector3(); private a = new THREE.Vector3();
+  /** A flash that faces the eye, with points when `spikes`. */
+  flash(p: V3, r: number, t: Tone, k: number, spikes = 0, turn = 0) {
+    const N = spikes ? spikes * 2 : 14; if (k <= 0.004 || this.full(N + 1, N)) return; const e = this.g.camera.matrixWorld.elements; this.right.set(e[0], e[1], e[2]); this.up.set(e[4], e[5], e[6]); const o = this.v(p.x, p.y, p.z, t, k);
+    for (let i = 0; i < N; i++) { const a = turn + (i / N) * Math.PI * 2, q = spikes && i % 2 ? r * 0.3 : r, c = Math.cos(a) * q, s = Math.sin(a) * q; this.v(p.x + this.right.x * c + this.up.x * s, p.y + this.right.y * c + this.up.y * s, p.z + this.right.z * c + this.up.z * s, t, 0); } for (let i = 0; i < N; i++) this.tri(o, o + 1 + i, o + 1 + ((i + 1) % N));
+  }
+  /** A thin line of light from a to b, seen from the side. */
+  streak(a: V3, b: V3, wide: number, t: Tone, k: number) {
+    if (k <= 0.004 || this.full(6, 4)) return; const c = this.g.camera.position; this.right.subVectors(b, a); this.a.subVectors(a, c); this.right.cross(this.a).normalize().multiplyScalar(wide); const o = this.n, r = this.right;
+    for (const [q, f] of [[a, 0.15], [b, 1]] as const) { this.v(q.x + r.x, q.y + r.y, q.z + r.z, t, 0); this.v(q.x, q.y, q.z, t, k * f); this.v(q.x - r.x, q.y - r.y, q.z - r.z, t, 0); } for (let j = 0; j < 2; j++) { this.tri(o + j, o + j + 1, o + j + 3); this.tri(o + j + 1, o + j + 4, o + j + 3); }
+  }
+}
+let mat: THREE.MeshBasicMaterial | undefined;
+const glowMat = () => (mat ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+/** One of each, to be prepared while the game loads. */
+export const glowSample = () => { const q = new THREE.PlaneGeometry(0.1, 0.1); q.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); q.deleteAttribute('normal'); q.deleteAttribute('uv'); return new THREE.Mesh(q, glowMat()); };

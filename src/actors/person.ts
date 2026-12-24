@@ -42,8 +42,11 @@ const TROUSERS = [0x3a4a68, 0x46587a, 0x2c3648, 0x33343a, 0x4a4438, 0x5a6a86];
 const DRESS = [0xc8486a, 0xa83244, 0x3f8f86, 0x5a7ab8, 0x7a52a0, 0x5a8a50, 0xd08a48, 0x8a4a3a, 0x4a4f68, 0x9a5f86, 0x2f6a6a, 0x6a3a44], WRAP = [0xe8dcc8, 0x9c4460, 0x3d4048, 0xd8694a, 0x6a4a78, 0xf2d8a0, 0x54684c, 0x5f7a94, 0xa84a40, 0xf0ead8, 0x7a6a5a, 0x2f7a6a], SKIN = [0xffffff, 0xf4e6da, 0xeedccc, 0xe6d0be, 0xfff2ea];
 /** Women who work in the fields at 2500 m. One row per face picture: the young one is pale and pink, the last two are brown and red already. */
 const TANNED: Record<string, number[]> = { w_mother: [0xe8dcd0, 0xdcd0c4, 0xd4c8bc, 0xccc0b4, 0xe4d6c8], w_young: [0xdecab4, 0xd4bea8, 0xccb6a0, 0xc4ae9a, 0xd8c4ae], woman_a: [0xe6e4e0, 0xdcdcd8, 0xd2d4d0, 0xc6c8c4, 0xe2e0da], woman_b: [0xe6e4e0, 0xdcdcd8, 0xd2d4d0, 0xc6c8c4, 0xe2e0da] };
+/** The Listeners of Tak Tak: grey felt from head to foot. */
+const GREY: Look[] = [{ m: 'h_wool+c_coat', shirt: 0x5b5e62, legs: 0x4a4d52, over: 0x7b7f84, hat: 0x6a6e73, stubble: 0.5, age: 0.3 }, { m: 'h_short+c_coat', shirt: 0x4f5256, legs: 0x44474c, over: 0x6d7176, stubble: 0.7, age: 0.35 }, { m: 'h_beard+c_coat', shirt: 0x63666a, legs: 0x505358, over: 0x868a8e, hat: 0x5e6267, age: 0.45 }, { m: 'h_goatee+c_coat', shirt: 0x55585c, legs: 0x474a4f, over: 0x74787d, stubble: 0.3, age: 0.3 }, { m: 'h_curly+c_coat', shirt: 0x5e6165, legs: 0x4c4f54, over: 0x7f8388, stubble: 0.6, age: 0.25 }];
 /** Looks above 100 are relatives of the first ones: another head on other clothes in other colours, always the same for the same number. */
 const variant = (model: string, k: number): Look | undefined => {
+  if (k >= 50 && k < 55 && model.startsWith('looter')) return GREY[k - 50];
   const base = LOOKS[model]?.[k % 100]; if (!base || k < 100) return base; const R = roll(model + k), of = <T>(a: T[]) => a[Math.floor(R() * a.length)], skin = of(SKIN), shirt = of(SHIRT), legs = R() < 0.7 ? shirt : of(SHIRT);
   if (model === 'boy' && R() < 0.45) return { m: 'boy~', skin, shirt: of([0x7a3430, 0x3f5a7a, 0x8a7448, 0x4e5a52, 0xb9b2a2, 0x46505e]), legs: of(TROUSERS), over: of([0x8a93a8, 0x5a6a88, 0x707078, 0xb0b8b0]), hat: of([0xd0c8c4, 0x90a0b8, 0xb0a48c]), pattern: R() < 0.4 ? 4 : 0 };
   if (model === 'boy') return { ...base, skin, shirt, legs, over: of([0xffffff, 0x8a93a8, 0x5a6a88, 0xb0b8b0, 0xd8c8b8, 0x707078]), hat: of([0xffffff, 0xd0c8c4, 0xffe8c0, 0x90a0b8, 0xb0a48c]), knit: R() < 0.55 ? of(KNIT) : undefined };
@@ -185,7 +188,8 @@ export class Person implements FighterNpc {
   get fleeing() { return this.fleeT > 0; }
   hit(dmg: number, from: THREE.Vector3) { const v = carAt(this.c.g, from); if (v) this.crushed(v, dmg); else this.struck(dmg, from, dmg >= 20); }
   /** Friends of the story can be shoved but not beaten. */
-  private get spared() { return this.story && !this.hostile && !this.model.startsWith('looter'); }
+  private get spared() { return this.story && !this.hostile && !this.foe && !this.model.startsWith('looter'); }
+  /** An enemy who thinks for himself instead of using his fists, see game/taktak. */ foe = false;
   remove() { if (this.gone) return; this.interrupt(); this.freeTurn(); this.gone = true; this.held?.o.removeFromParent(); this.rig?.dispose(); this.root.removeFromParent(); const l = this.c.people, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); }
 
   // ---- being hit ----
