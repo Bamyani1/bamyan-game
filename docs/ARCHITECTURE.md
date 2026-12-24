@@ -95,7 +95,7 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
-- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-street`.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-folk-guests`, `life-street`.
 
 ## Rooms one can walk into
 - `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
@@ -117,3 +117,6 @@ All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number
 - **Assumed, no source for Bamyan found:** Thursday afternoon is the fullest time (a quarter more people, shops open half an hour longer); 60 % of the shops stay shut on Friday while bakers, butchers, tea houses, pharmacies and food stalls open; the others open 1.4 hours later and shut earlier; how empty Friday is around noon.
 - **Assumed:** the exact weeks of the winter break and of the potato harvest (`school`, `digging`).
 - **Open question:** does Bamyan have a weekly market day, and which day is it? None is built. To add one, give that day its own line in `DAYS`.
+
+## From the street to a cushion
+`actors/guests.ts` walks people between the street and their places in the tea houses and the bakery; `actors/indoors.ts` says who sits where and at which hour (`free`, `take`, `leave`, `release`). Only trips the player could see are walked; all other places fill and empty unseen.
