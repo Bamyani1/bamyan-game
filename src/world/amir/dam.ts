@@ -42,13 +42,14 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
       varying vec3 vD; varying vec2 vS,vT; uniform float uIce,gTime; float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }
       /* relief finer than the mesh: hanging curtains, tubes and crust */
-      float wall(vec2 p){ float w=.7*tn(p*vec2(.5,.3)); float a=1.-abs(2.*tn(vec2((p.x+w)*1.7,p.y*.16))-1.), b=1.-abs(2.*tn(vec2((p.x+w*.6)*4.6,p.y*.4+5.))-1.); vec2 q=vec2(.8*p.x+.6*p.y,.8*p.y-.6*p.x); return a*.26+b*.17+tn(q*1.5+7.)*.26+tn(q*3.7)*.2+tn(vec2(q.y,-q.x)*7.9+3.)*.11; }`)
+      float wall(vec2 p){ float w=.7*tn(p*vec2(.5,.3)); float a=1.-abs(2.*tn(vec2((p.x+w)*1.7,p.y*.16))-1.), b=1.-abs(2.*tn(vec2((p.x+w*.6)*4.6,p.y*.4+5.))-1.); vec2 q=vec2(.8*p.x+.6*p.y,.8*p.y-.6*p.x); return a*.26+b*.17+tn(q*1.5+7.)*.26+tn(q*3.7)*.2+tn(vec2(q.y,-q.x)*7.9+3.)*.11; }
+      /* crust seen from a few steps away: pores and crumbs */ float crumb(vec2 p){ return tn(p*17.)*.5+tn(p*vec2(41.,33.)+5.)*.3+tn(p*83.)*.2; }`)
       .replace('#include <map_fragment>', /* glsl */ `
       float grit=.5;
       #ifdef USE_MAP
-      grit=dot(texture2D(map,vS/2.3).rgb,vec3(.33))*.45+dot(texture2D(map,vS.yx/.9+.3).rgb,vec3(.33))*.55;
+      { float av=max(dot(textureLod(map,vec2(.5),12.).rgb,vec3(.33)),.02); grit=clamp((dot(texture2D(map,vS/2.3).rgb,vec3(.33))*.5+dot(texture2D(map,vS.yx/.83+.3).rgb,vec3(.33))*.5)/av*.5,0.,1.); }
       #endif
-      float hgt=wall(vS), run=.34*tn(vec2((vS.x+.9*tn(vS*.6))*2.6,vS.y*.3))+.16*tn(vec2(vS.x*8.5,vS.y*.8))+.32*tn(vS*vec2(1.3,1.1)+9.)+.18*tn(vS*4.3), pit=1.-smoothstep(.18,.5,hgt); /* everything on this wall runs downwards; pit: the hollows between the curtains */
+      float near_=1.-smoothstep(5.,26.,length(vViewPosition)), cb=near_>.01?crumb(vS):.5; float hgt=wall(vS)+(cb-.5)*.34*near_, run=.34*tn(vec2((vS.x+.9*tn(vS*.6))*2.6,vS.y*.3))+.16*tn(vec2(vS.x*8.5,vS.y*.8))+.32*tn(vS*vec2(1.3,1.1)+9.)+.18*tn(vS*4.3)+(cb-.5)*.45*near_, pit=1.-smoothstep(.18,.5,hgt); /* everything on this wall runs downwards; pit: the hollows between the curtains */
       float seep=smoothstep(.46,.70,tn(vec2(vS.x*.23,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.8)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
       vec3 dry=mix(vec3(.225,.180,.122),vec3(.44,.365,.265),hgt*.6+run*.4), soak=mix(vec3(.026,.022,.017),vec3(.115,.092,.064),hgt*.5+run*.5), tc=mix(dry,soak,damp);
       float lime=smoothstep(.55,.76,run*.75+hgt*.35)*(.25+.75*(1.-vD.x)*(.4+.6*max(vD.y,seep))); tc=mix(tc,vec3(.60,.575,.50),lime*.8); /* fresh lime */
@@ -56,7 +57,7 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
       float foot=smoothstep(.2,.0,vD.x+.08*run); tc=mix(tc,vec3(.55,.52,.44),foot*(.35+.5*max(vD.y,seep)));
       tc*=(.55+.9*smoothstep(.18,.78,grit))*(1.-.55*pit); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.42,damp*(.4+.6*run)*(1.-uIce*.4));')
-      .replace('#include <normal_fragment_maps>', `{ float wd=length(vViewPosition), k=.5*(1.-smoothstep(40.,160.,wd)); if(k>.004){ float e=.05+wd*.0015; float hx=(wall(vS+vec2(e,0.))-hgt)/e, hy=(wall(vS+vec2(0.,e))-hgt)/e; vec3 T=normalize((viewMatrix*vec4(vT.x,0.,vT.y,0.)).xyz), B=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; T=normalize(T-normal*dot(T,normal)); B=normalize(B-normal*dot(B,normal)+1e-4); normal=normalize(normal-k*(hx*T+hy*B)); } }`);
+      .replace('#include <normal_fragment_maps>', `{ float wd=length(vViewPosition), k=.5*(1.-smoothstep(40.,160.,wd)); if(k>.004){ float e=.05+wd*.0015; float h0=wall(vS), hx=(wall(vS+vec2(e,0.))-h0)/e, hy=(wall(vS+vec2(0.,e))-h0)/e; if(near_>.01){ float d=.012; hx+=(crumb(vS+vec2(d,0.))-cb)/d*.045*near_; hy+=(crumb(vS+vec2(0.,d))-cb)/d*.045*near_; } vec3 T=normalize((viewMatrix*vec4(vT.x,0.,vT.y,0.)).xyz), B=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; T=normalize(T-normal*dot(T,normal)); B=normalize(B-normal*dot(B,normal)+1e-4); normal=normalize(normal-k*(hx*T+hy*B)); } }`);
   };
   const me = new THREE.Mesh(geo, m); me.name = 'travertine'; me.castShadow = me.receiveShadow = true; g.engine.view.divide(me); return { mesh: me, flows };
 }
