@@ -152,7 +152,7 @@ export class Engine {
     c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)); c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM }))); c.addPass((this.up = new Upscale()));
   }
   /** Ground heights (square, res x res, metres), used to know how high above the ground a wall point is. */
-  setGround(h: Float32Array, res: number, half: number) { const n = 1024, k = (res - 1) / n, d = new Uint16Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = THREE.DataUtils.toHalfFloat(h[Math.round((y + 0.5) * k) * res + Math.round((x + 0.5) * k)]); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.uniforms.tGroundH.value = t; this.uniforms.gGround.value.set(2 * half, 1); }
+  setGround(h: Float32Array, res: number, half: number) { const n = 1024, k = (res - 1) / n, d = new Uint16Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = THREE.DataUtils.toHalfFloat(h[Math.round((y + 0.5) * k) * res + Math.round((x + 0.5) * k)]); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; /* the valley loader changes squares of it */ t.needsUpdate = true; this.uniforms.tGroundH.value = t; this.uniforms.gGround.value.set(2 * half, 1); }
   set exposure(v: number) { this.expo = v; }
   /** open: how much sky the camera sees, 0..1. The eye needs about a second to get used to it, a little longer into the dark. */
   setOpen(open: number) { this.adaptTo = 1 + 0.25 * (1 - open) ** 1.5 * (0.35 + 0.65 * this.uniforms.gDay.value); }
@@ -194,13 +194,13 @@ export class Engine {
     else if (this.good > this.hold && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.06); this.good = this.calm = 0; this.rest = 8; this.fit(); }
   }
   render(dt: number) {
-    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.uniforms.gTime.value += dt; const L = this.csm.lights;
+    if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.gate.spare.step(dt, this.tight); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
     this.camera.updateMatrixWorld(); this.aim();
     // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.
     let one = false; /* never both far maps in one frame */ for (let i = 0; i < L.length; i++) { const l = L[i], w = this.was[i], c = l.shadow.camera, far = w.p.distanceToSquared(l.position) > ((c.right - c.left) * 0.012) ** 2; w.n++; const on: boolean = this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one)); if (i === 1) one = on; l.shadow.autoUpdate = false; l.shadow.needsUpdate = on; if (on) { w.p.copy(l.position); w.t.copy(l.target.position); w.n = 0; } else { l.position.copy(w.p); l.target.position.copy(w.t); } this.uniforms.gShadowM.value[i].setFromMatrix4(l.shadow.matrix); }
     this.view.frame(); for (const f of this.before) f(); place(this.scene); for (const f of this.placed) f();
-    if (dt > 0) this.adapt += (this.adaptTo - this.adapt) * (1 - Math.exp(-dt * (this.adaptTo > this.adapt ? 1.1 : 2.2))); if (dt > 0) this.lifted += (this.lift - this.lifted) * (1 - Math.exp(-dt * 3)); this.renderer.toneMappingExposure = this.expo * this.adapt * this.lifted; this.uniforms.gEnvFix.value = 1 / Math.max(0.2, this.scene.environmentIntensity); this.focus.update(dt);
+    if (dt > 0) this.adapt += (this.adaptTo - this.adapt) * (1 - Math.exp(-dt * (this.adaptTo > this.adapt ? 1.1 : 2.2))); if (dt > 0) this.lifted += (this.lift - this.lifted) * (1 - Math.exp(-dt * 3)); this.renderer.toneMappingExposure = this.expo * this.adapt * this.lifted * (this.settings.bright ?? 1); this.uniforms.gEnvFix.value = 1 / Math.max(0.2, this.scene.environmentIntensity); this.focus.update(dt);
     this.renderer.info.reset(); this.composer.render(dt); if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     if (this.dynamic && this.n > 240 && dt > 0) this.pace(dt);
   }

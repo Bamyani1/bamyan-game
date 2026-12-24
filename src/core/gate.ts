@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Spare } from './spare';
 import { describe } from './kinds';
 type Program = { id: number; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry; customDepthMaterial?: THREE.Material; instanceColor?: unknown; morphTexture?: unknown; isInstancedMesh?: boolean; isBatchedMesh?: boolean; isSkinnedMesh?: boolean; _colorsTexture?: unknown; intersectsFrustum(f: THREE.Frustum | THREE.FrustumArray): boolean; /** the material it may be drawn with */ gateOk?: unknown; gateAsked?: boolean };
@@ -9,6 +9,7 @@ const list = (m: Drawn['material']) => (Array.isArray(m) ? m : m ? [m] : []), fr
 const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { add.apply(this, a); if (noting) for (const o of a) if (o) fresh.push(o); return this; };
 /** Something new is drawn as soon as its shaders and pictures are on the graphics chip. Made at the first draw they would halt the game for 20 to 60 ms each; here they are made beside the game, and the thing shows a few frames later. */
 export class Gate {
+  /** what may be forgotten once it is on the chip */ spare = new Spare();
   private q: Item[] = []; private known = new WeakMap<THREE.Material, Map<number, Program[]>>(); private shade = new WeakMap<THREE.Material, THREE.Material>(); private plain = new THREE.MeshDepthMaterial(); private kept = new Set<Program>(); private isOn = false;
   /** longest wait of anything so far, ms, and how many had to wait: for tests */ stats = { wait: 0, held: 0 }; /** kinds of surface that first showed in play and were not prepared while loading: each one may halt the game on a computer that has not seen it. For tests; `kind`: see kinds.ts, null: it has to come from `warm()` of its system */ raw: { name: string; kind: string | null }[] = [];
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private cam: THREE.Camera, private target: () => THREE.WebGLRenderTarget, private adopt: (m: THREE.Material) => void) {
@@ -24,7 +25,7 @@ export class Gate {
   private props(o: object) { return (this.r as unknown as { properties: { get(o: object): Record<string, any> } }).properties.get(o); }
   /** Asked while drawing, about a thing whose material was not let through yet. */
   private ask(o: Drawn) {
-    if (!this.isOn || !o.material) return true; if (o.gateAsked) return false; if (!this.lives(o)) return true; /* a picture made from a scene of its own, such as the light of the sky */
+    if (!this.isOn || !o.material) return true; if (o.gateAsked) return false; if (!this.lives(o)) return true; /* not part of the game's picture: the little sky that lights the shadows, drawn anew when the hour changes, must never be missing */
     if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); o.gateOk = o.material; this.swapped.push(o); return true; }
     this.enter(o); return false;
   }
@@ -59,7 +60,7 @@ export class Gate {
     if (!this.isOn) return; if (fresh.length) { for (const r of fresh) if (this.lives(r)) r.traverse((o) => this.enter(o as Drawn)); fresh.length = 0; }
     if (this.swapped.length) { for (const o of this.swapped) this.note(o); this.swapped.length = 0; } const q = this.q; if (!q.length) return; const t0 = performance.now(), late = () => performance.now() - t0 > ms; let n = 0;
     for (let k = 0; k < q.length; k++) { const i = q[k], o = i.o; if (!this.lives(o)) { o.gateAsked = false; continue; } let go = false;
-      try { if (!i.need && !late()) this.compile(i); if (i.need && !i.open) { const all = i.need.every((p) => p.isReady()) || t0 - i.t > 6000; if (all) { for (const p of i.need) if (!late()) p.getAttributes(); while (i.tex.length && !late()) { const x = i.tex.pop()!; if (!this.props(x).__webglTexture) this.r.initTexture(x); } go = !i.tex.length && !late(); } } } catch (e) { console.warn('gate', o.name, e); go = true; }
+      try { if (!i.need && !late()) this.compile(i); if (i.need && !i.open) { const all = i.need.every((p) => p.isReady()) || t0 - i.t > 6000; if (all) { for (const p of i.need) if (!late()) p.getAttributes(); while (i.tex.length && !late()) { const x = i.tex.pop()!; if (!this.props(x).__webglTexture) this.r.initTexture(x); this.spare.note(x); } go = !i.tex.length && !late(); } } } catch (e) { console.warn('gate', o.name, e); go = true; }
       if (go) { if (!this.loading) this.note(o); o.gateOk = o.material; o.gateAsked = false; const w = performance.now() - i.t; if (w > 5) this.stats.held++; if (w > this.stats.wait) this.stats.wait = w; } else q[n++] = i; }
     q.length = n;
   }
@@ -101,7 +102,7 @@ export class Gate {
     for (let i = 0; i < q.length; i++) { try { this.compile(q[i], false); } catch (e) { console.warn('warm-up', q[i].o.name, e); q[i].need = []; } step((0.2 * i) / q.length); await slice(); }
     // pictures are unpacked beside each other, a few ahead of the one being handed over
     const tex = [...new Set(q.flatMap((i) => i.tex))], open = tex.map(() => null as Promise<unknown> | null), look = (i: number) => (open[i] ??= Promise.resolve((tex[i].image as HTMLImageElement | null)?.decode?.()).catch(() => null));
-    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.r.initTexture(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
+    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.r.initTexture(tex[i]); this.spare.note(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
     for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30); await this.first(all, (k) => step(0.7 + 0.3 * k)); this.lives = lives; this.isOn = on; this.stats = { wait: 0, held: 0 }; this.loading = false;
   }
 }

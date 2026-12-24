@@ -24,7 +24,7 @@ export class Assets {
   /** PBR set textures/<name>_{col,nor,arm}.{ext}. Extension comes from the manifest. */
   async pbr(name: string, opts: THREE.MeshStandardMaterialParameters & { tile?: number } = {}) {
     const ext = await this.ext(name); const { tile, ...o } = opts; const [c, n, a] = await Promise.all([this.texture(`textures/${name}_col.${ext}`, true), this.texture(`textures/${name}_nor.${ext}`), this.texture(`textures/${name}_arm.${ext}`)]);
-    const use = (t: THREE.Texture | null) => { if (!t || !tile) return t; const k = t.clone(); k.repeat.set(1 / tile, 1 / tile); return k; };
+    const use = (t: THREE.Texture | null) => { if (!t || !tile) return t; const s = t.source, v = s.version, k = t.clone(); s.version = v; /* it is the same picture: it does not go to the graphics chip again, where it may have been let go (spare.ts) */ k.repeat.set(1 / tile, 1 / tile); return k; };
     return new THREE.MeshStandardMaterial({ map: use(c), normalMap: use(n), roughnessMap: use(a), aoMap: null, roughness: a ? 1 : 0.95, metalness: 0, ...o });
   }
   private man?: Promise<Record<string, string>>;
