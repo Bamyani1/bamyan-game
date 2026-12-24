@@ -15,7 +15,7 @@ type Body = Truck & { beam: boolean; dust: number; pose(x: number, z: number, ya
 type Talk = [string, string, string?][];
 /** The real road east out of the town: past the crossing and on towards Shibar and Kabul. */
 const WAY: [number, number][] = [[1318, -240], [1600, -295], [1812, -136], [2045, -50]];
-/** Here the drift is higher than the bonnet. */ const WALL = { x: 1980, z: -70.5 };
+/** Here the drift is higher than the bonnet. Not further east: the map ends at x 2033, and the pickup pulls the bus fifty metres on from here. */ const WALL = { x: 1960, z: -77.4 };
 /** Drifts: metres along the road, from and to metres right of the middle, length, height. */
 const HEAPS: [number, number, number, number, number][] = [[62, -5.4, 0.8, 11, 0.62], [128, -1.4, 5.4, 12, 0.6], [292, -5.6, 5.6, 9, 0.42], [366, -5.4, 1.4, 14, 0.7], [438, -5.6, 5.6, 10, 0.5], [512, -1.6, 5.4, 15, 0.75], [590, -5.6, 5.6, 12, 0.56], [650, -5.4, 0.6, 12, 0.72], [706, -5.6, 5.6, 9, 0.52]];
 /** Said on the phone while he drives, until there is no phone any more. */
