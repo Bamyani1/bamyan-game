@@ -595,45 +595,60 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
 
-### Sangar, first mission: Roya's Roof (src/game/sangar/roof.ts)
+### Sangar, the names and the first mission: Latif's Roof (src/game/sangar/words.ts)
 
-The Dari is shorter than the English on purpose. The Listeners, their horns and the Operator are invented.
+The Dari is shorter than the English on purpose. The Dark Army and Sardar are invented.
 
 | Dari | English |
 |---|---|
-| بام رویا | Roya's Roof, mission title |
-| رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. |
-| نیلوفر، مستری. به مزار شریف فرستاده شد. | "Nilofar, mechanic. Sent north, to Mazar-e Sharif. Reason: builds engines that nobody can hear." |
-| یازده شب شد. شب، دیگ هم از دست کس بیفتد، می‌شنوند. | Eleven nights. After dark one may not start an engine. One may not drop a pot. They hear it. |
-| چی؟ | WHAT? |
-| همی گپ است، جان کاکا. تو فقط چیغ می‌زنی. | That. Exactly that, nephew. Five years beside aeroplanes, and now you can only shout. |
-| سه بلندگوی کلان دارند. هر صدا را می‌شنوند. | The Listeners have three horns in the bazaar, as big as doors. One horn knows the direction. Two know the place. Then a gun truck comes. |
-| امروز صبح نیلوفر را بردند. | And this morning they took Nilofar. The only mechanic in the valley. My generator has not spoken since. |
-| کجا بردند؟ | Where did they take her? |
-| همه چیز را در کتاب می‌نویسند. کتاب در پسته است. | They write everything in a book. The book is at the police post. So is every rifle in this town. |
-| تفنگ مرا هم بردند. رسید دادند. | Mine too. They gave me a receipt. |
-| امشب می‌روم. بسیار آرام. | Then I go tonight. Very quietly. |
-| تو؟ آرام؟ | You. Quietly. |
-| مرا به یک بام برسان. من برایت می‌گویم چه وقت. | He need not be quiet. He needs something louder. Put me on a roof, and I will tell you when. |
-| همه را می‌شنوم. برایت حساب می‌کنم. | I hear all of it. The shutter, the generator, the tinsmith. I will count for you. |
+| سنگر | the name of the story: Sangar, a wall one fights from |
+| گرگ خاکستری | Gorg-e Khakestari, the grey wolf, the name of the four friends |
+| لشکر تاریک | Lashkar-e Tarik, the Dark Army, the enemy |
+| سردار | Sardar, the leader of the enemy |
+| قومندان | commander of a city |
+| لطیف | Latif |
+| عنایت | Enayat |
+| بام لطیف | Latif's Roof, mission title |
+| یازده شب شد که لشکر تاریک از پشت کوه آمد. سر هر راه ایستاده‌اند. | Eleven nights since the Dark Army came over the pass. A checkpoint on every road, and at the end of the bazaar they sit in our police post. |
+| نه موسیقی، نه مکتب، و از هر چیز پیسه می‌گیرند. دیروز از من هم گرفتند. | No music, no school, and a tax on everything. Yesterday they taxed me for an empty teapot. |
+| برادرم عنایت پیش‌شان است. تیلفون‌های این وطن را او ساخته. | And they have my brother. Enayat built the telephones of this whole country. Now he must build theirs. |
+| کجاست؟ | Where is he? |
+| در پوسته بود. آنجا همه چیز را در کتاب می‌نویسند. | They held him at the police post. They write everything in a book there. And every rifle of this town is there too. |
+| تفنگ مرا هم بردند. رسید دادند. | Also mine. They gave me a receipt. |
+| پس امشب می‌رویم. | Then we go tonight. |
+| از پیش این همه چراغ؟ با چی؟ با چاینک من؟ | Past a checkpoint and three searchlights. With what? My teapot? |
+| با من. من هر بام این بازار را می‌شناسم. تو برو، من می‌گویم چه وقت. | With me. I know every roof in this bazaar. I look out, you walk, and I tell you when. |
+| رادیو در گوشت باشد. گپ نزن. با دست نشان بده. | Keep my radio in your ear and do not answer. They know a strange voice. Show me with your arm. |
+| تمام راه را می‌بینم. چراغ که آمد، برایت می‌گویم. | I see the whole road. When a light comes your way, you hear it from me. |
 | تا دکان بقالی تو را می‌بینم. | From here I see you as far as the grocer. After that you are alone. |
-| از اینجا پسته را می‌بینم. | From here I see the post. Nobody comes near you without my word. |
-| نمبر، لطفاً. می‌دانم، اما پرسیدن ادب است. | Number, please. I know it already, but it is polite to ask. |
-| کی است؟ | WHO IS THERE? |
-| من نسرین استم. به گوش راستت گپ می‌زنم. | Nasrin, the Operator. I will speak to your right ear, Jan Mohsen. The left one is no use to either of us. |
+| از اینجا پوسته را می‌بینم. | From here I see the post. Nobody comes near you without my word. |
+| چراغ! پایین شو. | Light. Get down. |
+| چراغ پس می‌آید. | The light comes back. |
+| پایین. شور نخور. | Down. Do not move. |
+| طرف تو می‌بیند. | He looks your way. |
+| احتیاط، روی گرداند. | Careful, he turns round. |
+| حالا. برو. | Now. Go. |
+| تیر شد. برو. | It has passed. Go. |
+| رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. |
+| عنایت، انجنیر. املای مرا هم اصلاح کرد. ساعت شش برده شد. | "Enayat, engineer. Will not build our telephones. Corrected my spelling. Moved at six, by order of Sardar." |
+| پوستهٔ دو. ساعت ده زنگ نزدی. | Post two. You did not call at ten. |
+| اینجا همه خواب هستند. | Everybody here is asleep. |
+| تو پهره‌دار من نیستی. گوش کن بچه. این وطن حالا یک صدا دارد، صدای سردار. | You are not my guard. Listen well, boy. This country has one voice now, and it is Sardar's. |
 | موتر من در راه است. سه دقیقه | My truck is on its way. It needs three minutes. You will need all of them to |
 | نمبر غلط است. | Wrong number. |
+| همه به پوسته بیایند. کسی پیش تفنگ‌های من است. | All men to the post. Somebody is at my rifles. |
+| موتر را هم روان کنید. | And send the truck. |
+| از دو طرف می‌آیند. پشت سنگر شو. | They come from both sides. Get behind the sangar. |
+| پشت سنگر. نفس بگیر. | Behind the sangar. Breathe. Then shoot. |
+| یک موتر سنگین می‌آید. | All of them are down. But I hear an engine. A heavy one. |
 | بامیان؟ | Evening call. Bamyan? |
 | همه جا آرام است. | All quiet. |
 | عین خودشان گپ می‌زنی. | You sound just like one of them. |
-| فردا باز می‌پرسند. | I read the news for two years. I can say anything in that voice. Tomorrow they will ask again. |
+| چهل سال مهمان بی‌پیسه. آدم صدا را یاد می‌گیرد. | Forty years of guests who do not pay. One learns the voice. |
 | این تفنگ من است؟ خط انداختی. | Is that my rifle? You scratched it. |
-| نیلوفر را به مزار بردند. | They took Nilofar to Mazar-e Sharif, Kaka. She builds engines that nobody can hear. |
-| مزار شهر من است. | Mazar is my city. Every town on the road there has a post like this one. |
-| پس هر دروازه را تک تک می‌زنیم. | Then we knock at every one of them. |
-| بوت‌های من از نمد است. از تو نیست. | My soles are felt. I took them from one of them. Yours are not. |
-| من نسرین استم. به گوش راستت گپ می‌زنم. | Nasrin, the Operator. I will speak to your right ear, Jan Mohsen. The left one is no use to either of us. |
-| موتر من در راه است. | My truck is on its way. |
-| صبر کن. با چکش یکجا بزن. | Wait for the hammer. When the ring closes, shoot. |
-| با صدای چکش. | Listen for the hammer. Shoot with it. |
-| یک موتر سنگین می‌آید. | All of them are down. But I hear an engine. A heavy one. |
+| عنایت را ساعت شش بردند. ما چهار ساعت ناوقت رسیدیم. | They moved Enayat at six. We came four hours late. |
+| زنده است، و املای‌شان را اصلاح می‌کند. برادرم است دیگر. | He is alive, and he corrects their spelling. That is my brother. |
+| فردا من موتر می‌رانم. سر راه، هر شهر یک قومندان دارد. | Tomorrow I drive. Every town on the road has a post like this one, and a commander like this one. |
+| پس پیش هر کدام می‌رویم. | Then we go to every one of them. |
+| اگر پرسیدند کی است، چی بگویم؟ | And when they ask me who is calling? |
+| گرگ خاکستری. | Gorg-e Khakestari. The Grey Wolf. |
