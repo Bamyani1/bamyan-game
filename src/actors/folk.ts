@@ -90,8 +90,8 @@ export class Folk {
   /** He comes along the street, or is let in by the back when the shop is shallow. */
   private arrive(f: Front) {
     const A = this.amb, [m, k] = this.who(f); if (f.way === null) { const s = this.put(f); f.held = true; this.plan(s, [...this.roller(s, f, false), this.run(() => this.fronts!.cover(f, false)), this.wait(1), this.run(() => this.settle(s, f))]); return true; }
-    const [ox, oz] = this.mid(f, 1.72, f.way), from = this.doors.near(ox, oz, 12, 60) ?? null; let s: Soul | null = null; if (from) s = this.doors.exit(from, m, '#' + k, { b: BASE + f.i }); else { const q = A.wayside(ox, oz, 22, 60); if (!q) return false; s = A.add('walk', m, q.x, q.z, q.yaw, { b: BASE + f.i, road: q.road, k: q.k, dir: q.dir, off: q.off }, '#' + k); }
-    if (!s) return false; f.held = true; const me = s; s.dest = { x: ox, z: oz, r: 13, go: () => this.plan(me, [this.walk(me, ox, oz, 0.3), ...this.unlock(me, f)]) }; return true;
+    const [ox, oz] = this.mid(f, 1.72, f.way), road = this.g.world.nearestRoad(ox, oz, 30)?.index, from = this.doors.near(ox, oz, 12, 60, true, road); let s: Soul | null = null; if (from) s = this.doors.exit(from, m, '#' + k, { b: BASE + f.i }); else { const q = A.wayside(ox, oz, 22, 60); if (!q) return false; s = A.add('walk', m, q.x, q.z, q.yaw, { b: BASE + f.i, road: q.road, k: q.k, dir: q.dir, off: q.off }, '#' + k); }
+    if (!s) return false; f.held = true; const me = s; s.dest = { x: ox, z: oz, r: 13, go: () => this.plan(me, [this.walk(me, ox, oz, 0.3), ...this.unlock(me, f)]), lost: () => { f.held = false; me.b = -1; A.leaveShop(BASE + f.i); me.key = this.key(f); me.title = this.trade(f); } }; return true;
   }
   /** Naan and a glass of tea at his counter. */
   private lunch(s: Soul) { const h = new Hands(), o = mesh(naanGeo(), naanMat()); o.scale.set(0.7, 0.9, 0.6); o.castShadow = false; s.p.root.add(o); this.g.engine.adopt(o); let t = 0; s.ate = true; s.p.act = (r, dt) => { t += dt; if (t > 40 || s.job !== 'shop') { o.removeFromParent(); s.p.act = null; return; } bite(r, h, t, o); h.apply(r, dt); }; }

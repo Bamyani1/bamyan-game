@@ -167,7 +167,7 @@ export class Ambient {
   private bound(s: Soul, dt: number) {
     const q = s.dest!, p = s.p, d = Math.hypot(q.x - p.position.x, q.z - p.position.z), w = this.g.world; q.t = (q.t ?? 0) + dt; if (d < q.r && (s.look2 = (s.look2 ?? 0) - dt) < 0) { s.look2 = 0.8; if (d < 3 || this.nav.open(p.position.x, p.position.z, q.x, q.z, p.position.y)) { s.dest = undefined; q.go(); return true; } }
     if (s.road < 0) { const a = w.nearestRoad(p.position.x, p.position.z, 60), b = w.nearestRoad(q.x, q.z, 30); if (a) { s.road = a.index; s.k = a.k; const r = a.road.p, e = Math.min(r.length - 3, a.k + 3), c = Math.max(0, a.k - 3), dx = r[e] - r[c], dz = r[e + 2] - r[c + 2]; s.dir = b && b.index === a.index && b.k !== a.k ? Math.sign(b.k - a.k) : (q.x - p.position.x) * dx + (q.z - p.position.z) * dz > 0 ? 1 : -1; s.off = (Math.sign((p.position.x - r[a.k]) * -dz + (p.position.z - r[a.k + 2]) * dx) || 1) * this.lane(a.road, 0.4); } }
-    q.best = Math.min(q.best ?? d, d); if (d > q.best + 14 || q.t > 150) { s.dest = undefined; if (d < 40 && s.b >= 0) { q.go(); return true; } q.lost?.(); } return false;
+    q.best = Math.min(q.best ?? d, d); if (d > q.best + 5 || q.t > 150) { s.dest = undefined; if (d < 40 && s.b >= 0) { q.go(); return true; } q.lost?.(); } return false;
   }
   /** Per-person behaviour; sets the steering target. */
   think(s: Soul, dt: number) {
