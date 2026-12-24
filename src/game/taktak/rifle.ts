@@ -4,7 +4,7 @@ import type { Game, V3, Vehicle } from '../../core/types';
 import type { Rig } from '../../actors/rig';
 import type { Camera } from '../../actors/camera';
 import { TONES, type Glow } from './glow';
-import { aim0, hold, letGo, muzzle } from './hold';
+import { aim0, hold, letGo, muzzle, worn } from './hold';
 import type { Noise, Source } from './noise';
 import { rifle } from './props';
 import { V, wrap } from './noise';
@@ -13,7 +13,7 @@ export interface Target { test(o: V3, d: V3, max: number): number; hit(at: V3, d
 /** What the hero offers to who carries a rifle, see actors/player.ts. */
 type Armed = { gun: { aim: boolean } | null; pose: ((r: Rig, dt: number) => void) | null; posed: ((r: Rig) => void) | null; rig: Rig | null; root: THREE.Object3D; ground: boolean; stun: number };
 const CLIP = 5, BOLT = 0.92, LOAD = 2.3, FAR = 260;
-const BACK = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0.55, 0, 'ZYX')).setPosition(0.06, 0.02, -0.17);
+const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
 interface Trail { a: V3; b: V3; t: number }
 /** Kaka's rifle in the hands of Jan Mohsen: five shots, a bolt that wants its time, and a sharp report that everybody hears unless a hammer falls at the same moment. */
 export class Rifle {
