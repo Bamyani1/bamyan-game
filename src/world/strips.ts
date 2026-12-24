@@ -30,9 +30,15 @@ export function roadStrips(w: Ground, roads: (Road & { from?: number })[], bridg
   }
   return cells;
 }
+/** Writes the tarred roads into the fourth channel of a cover picture (255 none, 0 tar), so that they still show from the cliff, where the road pieces themselves are no longer drawn. n: samples per side, st: metres between them, x0, z0: its corner. */
+export function pave(d: Uint8Array | Uint8ClampedArray, n: number, st: number, x0: number, z0: number, roads: Road[]) {
+  const a = (v: number) => Math.max(0, Math.min(n - 1, Math.round(v / st)));
+  for (const r of roads) { if (!r.paved) continue; const h = r.w / 2; for (let i = 0; i + 5 < r.p.length; i += 3) { const ax = r.p[i] - x0, az = r.p[i + 2] - z0, dx = r.p[i + 3] - r.p[i], dz = r.p[i + 5] - r.p[i + 2], L = dx * dx + dz * dz || 1;
+    for (let k = a(Math.min(az, az + dz) - h - 2); k <= a(Math.max(az, az + dz) + h + 2); k++) for (let q = a(Math.min(ax, ax + dx) - h - 2); q <= a(Math.max(ax, ax + dx) + h + 2); q++) { const x = q * st - ax, z = k * st - az, t = Math.max(0, Math.min(1, (x * dx + z * dz) / L)), e = Math.hypot(x - dx * t, z - dz * t) - h, o = (k * n + q) * 4 + 3; d[o] = Math.min(d[o], Math.max(0, Math.min(1, e / st + 0.5)) * 255); } } }
+}
 /** Mapped rivers stop a few metres short of the river they run into: carries each one on to it, at its water level and width. Wider gaps are culverts under a road. */
 export function joinRivers(rivers: River[]) {
-  return rivers.map((r) => { const p = r.p.slice(), y = r.y.slice(), n = y.length, ex = p[n * 2 - 2], ez = p[n * 2 - 1]; let d = 8, to: (typeof r) | null = null, at = 0; for (const q of rivers) if (q !== r) for (let k = 0; k < q.y.length; k++) { const l = Math.hypot(q.p[k * 2] - ex, q.p[k * 2 + 1] - ez); if (l < d) { d = l; to = q; at = k; } } const wide = y.map(() => r.w); if (to) { p.push(to.p[at * 2], to.p[at * 2 + 1]); y.push(to.y[at]); wide.push(at < 3 ? to.w : r.w); for (let i = 0; i < n; i++) { y[i] = Math.max(y[i], to.y[at]); if (at < 3) wide[i] = Math.max(r.w, to.w + ((r.w - to.w) * (n - i)) / 8); } } return { p, y, wide }; });
+  return rivers.map((r) => { const p = r.p.slice(), y = r.y.slice(), n = y.length, ex = p[n * 2 - 2], ez = p[n * 2 - 1]; let d = 8, to: (typeof r) | null = null, at = 0; for (const q of rivers) if (q !== r) for (let k = 0; k < q.y.length; k++) { const l = Math.hypot(q.p[k * 2] - ex, q.p[k * 2 + 1] - ez); if (l < d) { d = l; to = q; at = k; } } const wide = y.map(() => r.w); if (to) { p.push(to.p[at * 2], to.p[at * 2 + 1]); y.push(to.y[at]); wide.push(at < 3 ? to.w : r.w); for (let i = 0; i < n; i++) { y[i] = Math.max(y[i], to.y[at]); if (at < 3) wide[i] = Math.max(r.w, to.w + ((r.w - to.w) * (n - i)) / 8); } } return { p, y, wide, jui: r.jui }; });
 }
 /** own: only the pieces that start there; the strip stays whole where it is cut. */
 export function riverStrip(w: Ground, r: { p: number[]; y: number[]; wide: number[] }, own?: Own) {
