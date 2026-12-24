@@ -36,7 +36,7 @@ async function hang(m: Run, a: Abseil, o: { will: (dt: number) => Will; done: ()
   });
 }
 export const ledge: Mission = {
-  id: 'ledge', title: 'The Ledge', dari: 'لب صخره', sub: 'Only forwards.', at: 'small_base', hour: 9.2, traffic: 0.2, ambient: 0.4, heat: false, pay: 500,
+  id: 'ledge', title: 'The Ledge', dari: 'لب صخره', sub: 'Only forwards.', at: 'small_base', hour: 9.2, traffic: 0.2, ambient: 0.4, heat: false, sky: { season: 'winter', weather: 'clear' }, pay: 500,
   steps: [
     { id: 'top', back: (m) => top(m), enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const n = m.person('nilofar', 'woman_b', G, at(m, EDGE.x + 0.7, -967, -1.6)), b = m.person('basir', 'boy', B, at(m, EDGE.x + 0.4, -969.4, -0.8)); face(m, n); face(m, b); turn(m, n.position); const c = { a: () => m.shot(() => P.position, P.yaw, { az: 1.12, d: 1.75, h: 1.6, look: 1.46, fov: 37 }), b: two(m, () => P.position, () => n.position).b };
