@@ -118,5 +118,13 @@
   "link": null,
   "licence": "same as the project",
   "retrieved": "2026-12-23"
+ },
+ {
+  "what": "audio/step_snow.m4a",
+  "title": "synthesis",
+  "author": "tools/audio/snow.py, written for this game",
+  "link": null,
+  "licence": "same as the project",
+  "retrieved": "2026-12-24"
  }
 ]
