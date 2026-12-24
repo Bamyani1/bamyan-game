@@ -119,7 +119,7 @@ export class Sky implements Weather {
   time = 16.2; /** in-game minutes per real second */ rate = 0.5; frozen = false;
   sunDir = new THREE.Vector3(); lightDir = new THREE.Vector3(); sunColor = new THREE.Color(); /** 0 day .. 1 night */ night = 0;
   private lut: THREE.WebGLRenderTarget; private lutScene = new THREE.Scene(); private lutCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private lutMat: THREE.ShaderMaterial;
-  dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; /** pole of the Milky Way */ private mline = new THREE.Vector3(0.5, 0.25, -0.8); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); private day = 0; private now = [0.36, 0.5, 0.5];
+  dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; /** pole of the Milky Way */ private mline = new THREE.Vector3(0.5, 0.25, -0.8); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); /** nights gone by */ day = 0; private now = [0.36, 0.5, 0.5];
   /** Overall amount of cloud; the mood is scaled by it. */ cloud = 0.36; /** 'auto' follows the hour and changes a little from day to day. */ mood: Mood = 'auto';
   /** Weather that runs by itself in free roam; see Weather in core/types. */ readonly air = new WeatherClock(); private seen = -1; private envAt = -1e9; private envDue = false; private fogBase = 0.000044; 
   get kind() { return this.air.kind; } get rain() { return this.air.now.rain; } get wind() { return this.air.now.wind; } get dust() { return this.air.now.dust; } get wet() { return this.air.wet; } get snow() { return this.air.now.snow; } get lie() { return this.air.lie; }
@@ -178,7 +178,8 @@ export class Sky implements Weather {
     this.apply(true);
   }
   /** A jump of more than half an hour redraws everything at once (one long frame, meant for behind a fade). Small steps, as when the hours are turned in photo mode, blend in over about a second. */
-  set(hours: number) { const t = ((hours % 24) + 24) % 24, d = Math.abs(t - this.time), jump = Math.min(d, 24 - d) > 0.5 || this.last < 0; this.time = t; if (!jump) this.clouds.rush = true; this.apply(jump); }
+  /** peek: only another light for a picture, no night goes by. */
+  set(hours: number, peek = false) { const t = ((hours % 24) + 24) % 24, d = Math.abs(t - this.time), jump = Math.min(d, 24 - d) > 0.5 || this.last < 0; if (!peek && t < this.time - 1) this.day++; this.time = t; if (!jump) this.clouds.rush = true; this.apply(jump); }
   update(dt: number) { if (this.turn(this.frozen ? 0 : (dt * this.rate) / 60)) { this.air.finish(this.look.snow); this.apply(true); }
     if (!this.frozen) { const t = this.time + (dt * this.rate) / 60; if (t >= 24) this.day++; this.time = t % 24; } this.weather(dt); this.clouds.update(dt, this.frozen ? 1 : this.rate, this.lit); this.apply(false, dt); }
   /** What the sky should hold now: clear mornings, cumulus that grows after noon, broken cloud with high ice at dusk. */

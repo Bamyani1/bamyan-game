@@ -15,7 +15,7 @@ const HALTS: Halt[] = [
 /** Where a line ends, and who gets off where on the way (numbers of HALTS). */
 const LINES = [{ end: 2, off: [1, 1, 2, 2] }, { end: 4, off: [1, 2, 3, 4, 4] }, { end: 7, off: [3, 4, 5, 6, 7] }];
 /** Afghani for each passenger and kilometre. */
-const FARE = 9;
+const FARE = 15;
 /** Who rides: said on the way, and said at the door. */
 const FOLK: { m: NpcModel; n: string; way: string; bye: string }[] = [
   { m: 'elder_man', n: 'An old farmer', way: 'I walked this road with a donkey. Two days. Now I complain when it takes half an hour.', bye: 'Stop, stop. My tree. I know my tree.' },
@@ -55,6 +55,8 @@ export class Line extends Act {
     void this.g.ui.say('The owner of the van', 'Five seats, five people, no goats. The goat was a long day for everybody.', undefined, 3.6);
   }
   private jolt(n: number) { if (this.mode !== 'drive' || !this.inside.length) return; const a = this.soft; this.soft = Math.max(0, this.soft - n); if (a > 60 && this.soft <= 60) void this.g.ui.say(this.inside[0].who.n, 'Slowly! We are people, not potatoes.', undefined, 2.6); else if (a > 25 && this.soft <= 25) void this.g.ui.say(this.inside[0].who.n, 'I will tell my grandchildren that I lived through this.', undefined, 2.8); }
+  /** Pay for the way down when everybody sits softly. */
+  private worth(l: (typeof LINES)[number]) { return l.off.reduce((a, to) => a + Math.round((HALTS[to].km * FARE) / 5) * 5, 0); }
   private start(line: number) { this.line = line; const L = LINES[line]; this.way = [...new Set(L.off)].sort((a, b) => a - b); this.L.hero.setControl(true); this.call(L.off.map((to) => ({ from: 0, to }))); this.mode = 'board'; this.t = 0; this.told = false; this.g.ui.mark({ id: 'line', pos: () => _m.copy(this.van!.position).setY(this.van!.position.y + 2.4), kind: 'vehicle' }); }
   /** People for these rides, standing beside the van. */
   private call(want: { from: number; to: number }[]) {
@@ -78,7 +80,7 @@ export class Line extends Act {
     if (this.mode === 'pick') {
       if (i.pressed('KeyW') || i.pressed('ArrowUp')) this.sel = (this.sel + LINES.length - 1) % LINES.length; if (i.pressed('KeyS') || i.pressed('ArrowDown')) this.sel = (this.sel + 1) % LINES.length;
       if (i.pressed('KeyE') && this.t > 0.4) { this.start(this.sel); return; }
-      this.L.ui.panel({ title, note: 'How far down the valley?', rows: LINES.map((l) => ({ t: HALTS[l.end].en, fa: HALTS[l.end].fa, r: `${HALTS[l.end].km} km` })), sel: this.sel, main: ['E', 'Call the passengers'], keys: [['W S', 'Choose'], ['X', 'Leave']] }); return;
+      this.L.ui.panel({ title, note: 'How far down the valley?', rows: LINES.map((l) => ({ t: HALTS[l.end].en, fa: HALTS[l.end].fa, r: `${HALTS[l.end].km} km, up to ${this.worth(l)} afghani` })), sel: this.sel, main: ['E', 'Call the passengers'], keys: [['W S', 'Choose'], ['X', 'Leave']] }); return;
     }
     const all = this.mode === 'board' ? this.board(dt) : true, near = Math.hypot(H.position.x - v.position.x, H.position.z - v.position.z); this.far = driving || near < 90 ? 0 : this.far + dt; if (this.far > 3) { g.ui.toast(title, 'You left the van. The passengers find another one.'); this.L.stop(); return; }
     if (this.mode === 'board') {

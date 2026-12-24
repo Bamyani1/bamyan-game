@@ -14,10 +14,8 @@ interface Sitter { p: Person; f: (typeof FOLK)[0]; t: number; at: 'still' | 'awa
 /** A family on its day out at the lake wants to be in one picture, all five of them, with their eyes on the camera. */
 export class Family extends Act {
   info: Info = { id: 'family', title: 'A picture for the family', dari: 'عکس خانوادگی', icon: 'camera', note: 'A family at the view point of Band-e Amir wants one picture with everybody in it. Call them, wait for the boys, and press at the right moment. Up to 30 afghani a picture.', hours: [7, 18] };
-  r = 2.6; room: [number, number] = [3.5, 5]; sight = 130; folk: Sitter[] = []; n = 0; best = 0; private earned = 0; private cx = 0; private cz = 0; private fov = 44; private t = 0; private call = 0; private flash: HTMLDivElement | null = null; private wait = 0; private done = false; private clock = -1; /** what the last look through the camera showed */ seen = { inn: 0, eyes: 0, size: 0 };
+  r = 2.6; room: [number, number] = [3.5, 5]; sight = 130; folk: Sitter[] = []; n = 0; best = 0; private earned = 0; private cx = 0; private cz = 0; private fov = 44; private t = 0; private call = 0; private flash: HTMLDivElement | null = null; private wait = 0; /** what the last look through the camera showed */ seen = { inn: 0, eyes: 0, size: 0 };
   protected spent = 'The family has its pictures';
-  onClock(t: number) { if (t < this.clock - 1 && this.done) { this.done = false; if (this.root && !this.on) this.hide(); } this.clock = t; }
-  can() { return super.can() && !this.done; }
   label() { return 'Take a family picture'; }
   /** Near the view point of the open map, where the ground is even and most of the lake lies behind the family. */
   find(): Spot {
@@ -43,14 +41,14 @@ export class Family extends Act {
   private judge() { const c = this.g.camera; c.updateMatrixWorld(); let inn = 0, eyes = 0, lo = 9, hi = -9; for (const s of this.folk) { _v.copy(s.p.position).setY(s.p.position.y + s.f.tall).project(c); const f = _b.copy(s.p.position).setY(s.p.position.y + 0.1).project(c); if (Math.abs(_v.x) < 0.9 && Math.abs(_v.y) < 0.9 && f.y > -1.02 && _v.z < 1) { inn++; if (this.eyes(s)) eyes++; } lo = Math.min(lo, _v.x); hi = Math.max(hi, _v.x); } this.seen = { inn, eyes, size: (hi - lo) / 2 }; }
   tick(dt: number) {
     const i = this.g.input, g = this.g; this.t += dt; this.call -= dt; this.wait -= dt; const x = (i.down('KeyA') ? 1 : 0) - (i.down('KeyD') ? 1 : 0), z = (i.down('KeyW') ? 1 : 0) - (i.down('KeyS') ? 1 : 0); if (this.t > 0.95 && (x || z)) { this.cx = clamp(this.cx + x * dt * 1.1, -2.2, 2.2); this.cz = clamp(this.cz + z * dt * 1.1, -1.6, 2.4); this.frame(0.02); }
-    if (i.pressed('KeyQ') && this.call <= 0) { this.call = 6.5; void g.ui.say('Jan Mohsen', ['Everybody, look here!', 'One, two, and look at me!', 'Whoever looks away does the dishes!'][Math.floor(Math.random() * 3)], undefined, 1.8); for (const s of this.folk) { s.at = 'still'; s.t = 1.6 + this.hold(s) * 0.75; } }
+    if (i.pressed('KeyQ') && this.call <= 0) { this.call = 6.5; void g.ui.say('Jan Mohsen', ['Everybody, look here!', 'One, two, and look at me!', 'Whoever looks away does the dishes!'][Math.floor(Math.random() * 3)], undefined, 1.8); for (const s of this.folk) { s.at = 'still'; /* the boys come running, stand for a moment and are gone */ s.t = s.f.runs ? 1.7 + Math.random() * 0.9 : 1.6 + this.hold(s) * 0.75; } }
     this.judge(); const S = this.seen; if (i.pressed('KeyE') && this.t > 1 && this.wait <= 0) { this.shoot(); if (!this.on) return; }
     this.L.ui.panel({ title: this.info.title, note: `Picture ${Math.min(SHOTS, this.n + 1)} of ${SHOTS}. ${S.inn < 5 ? `${S.inn} of 5 are in it` : S.size < 0.36 ? 'All five, but small. Go closer' : `${S.eyes} of 5 look at you`}`, main: ['E', 'Take the picture'], keys: [['A D', 'Step aside'], ['W S', 'Closer, back'], ['Q', this.call > 0 ? 'They have just heard you' : 'Look here!'], ['X', 'Leave']] });
   }
   private shoot() {
-    const g = this.g, { inn, eyes, size } = this.seen, pay = inn < 5 ? 5 : 10 + eyes * 2 + (eyes === 5 ? 5 : 0) + (size >= 0.36 ? 5 : 0); this.wait = 1.6; this.n++; this.best = Math.max(this.best, pay); this.earned += pay; this.blink(); g.audio.play('ui_click', { vol: 1, rate: 0.7 }); this.L.pay(pay); this.L.rest(-0.3);
+    const g = this.g, { inn, eyes, size } = this.seen, pay = inn < 5 ? 5 : 10 + eyes * 2 + (eyes === 5 ? 5 : 0) + (size >= 0.36 ? 5 : 0); this.wait = 2.6; this.n++; this.best = Math.max(this.best, pay); this.earned += pay; this.blink(); g.audio.play('ui_click', { vol: 1, rate: 0.7 }); this.L.pay(pay); this.L.rest(-0.3);
     void g.ui.say(inn < 5 ? 'The mother' : eyes === 5 ? 'The grandmother' : 'The father', inn < 5 ? 'Where is the rest of us? This is a picture of a family with a hole in it.' : eyes === 5 ? 'Everybody looks! Even my son! This one goes on the wall.' : eyes > 2 ? 'Good, good. One of us looks at a bird. There is always a bird.' : 'We look as if we heard something.', undefined, 3);
-    if (this.n < SHOTS) return; this.done = true; this.L.done('family', this.best); this.L.friend('The father', 1); g.ui.toast(this.info.title, `${this.earned} afghani for ${SHOTS} pictures.`); this.L.stop();
+    if (this.n < SHOTS) return; this.closed = true; this.L.done('family', this.best); this.L.friend('The father', 1); g.ui.toast(this.info.title, `${this.earned} afghani for ${SHOTS} pictures.`); this.L.stop();
   }
   /** The shutter: the picture goes dark for a moment. */
   private blink() { const d = (this.flash ??= document.createElement('div')); d.style.cssText = 'position:fixed;inset:0;background:#000;pointer-events:none;z-index:5;opacity:.85;transition:opacity .35s'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => (d.style.opacity = '0'))); setTimeout(() => d.remove(), 450); }

@@ -22,14 +22,16 @@ export abstract class Act {
   get stand(): Spot { return this.spot; }
   /** Months for this work, from the look of the year; null: any time. */ season: { when: (y: Game['sky']['look']) => boolean; not: string } | null = null; get inSeason() { return !this.season || this.season.when(this.g.sky.look); }
   get inHours() { const h = this.info.hours, t = this.g.sky.time; return !h || (h[0] <= t && t < h[1]); }
-  can() { return this.inHours && this.inSeason; }
+  can() { return this.inHours && this.inSeason && !this.closed; }
   /** Why it cannot start now, or null. A place that is still being built says nothing. */
   why() { const h = this.info.hours; return !this.inSeason ? this.season!.not : h && !this.inHours ? `Closed, open ${hour(h[0])} to ${hour(h[1])}` : this.root && this.ready && !this.can() ? this.spent : null; }
   /** Said when there is nothing left to do here. */ protected spent = 'Finished for now, come back later';
   /** Left half way and the player is gone: the place is cleared and set up again. */
   stale(_p: V3) { return false; }
   /** Not there at all: no place on the map, nothing to do. */ get absent() { return false; }
-  /** Runs now and then, also when the place is not built. */ onClock(_t: number) {}
+  /** Runs now and then, also when the place is not built. */ onClock(_t: number) { const d = this.g.sky.day; if (d === this.day) return; this.day = d; this.newDay(); }
+  private day = -1; /** Done for today: a night has to go by first. */ closed = false;
+  protected newDay() { if (!this.closed) return; if (this.root && !this.on) this.hide(); this.closed = false; }
   /** Small steps and turns during the work, from the spot: x left, z forward. */ at: { x: number; z: number; yaw: number } | null = null;
   /** Seen from this far; small places need not be drawn across the town. */ sight = 60; /** Built when the player is nearer than this. */ within = 105; private cast: THREE.Mesh[] | null = null; private lit = true;
   /** Hides the place far off, and lets only its larger parts throw a shadow, and only near by. */

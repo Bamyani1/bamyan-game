@@ -5,19 +5,18 @@ import type { Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { mesh, std } from '../things';
 /** Loose boats, how far out they drift, metres of rope between two, afghani for each. */
-const LOOSE = 3, OUT = [34, 52, 74], ROPE = 3.5, EACH = 30;
+const LOOSE = 3, OUT = [34, 52, 74], ROPE = 3.5, EACH = 40;
 /** The wind has taken three swan boats out on Band-e Haibat: pedal out, tie them on one after the other and bring the whole row home. */
 export class Adrift extends Act {
   info: Info = { id: 'adrift', title: 'Three swans adrift', dari: 'قایق‌های گم‌شده', icon: 'water', note: 'The boat man of Band-e Haibat did not tie his swan boats well. Pedal out, tie them on and tow them home. 30 afghani a boat.', hours: [8, 18.5] };
-  locks = false; r = 2.6; room: [number, number] = [2, 0.6]; sight = 160; within = 140; /** boats on the rope, nearest first */ tied: number[] = []; back = 0; private ropes: THREE.Mesh[] = []; private done = false; private clock = -1; private going = false; private t = 0; private told = false;
+  locks = false; r = 2.6; room: [number, number] = [2, 0.6]; sight = 160; within = 140; /** boats on the rope, nearest first */ tied: number[] = []; back = 0; private ropes: THREE.Mesh[] = []; private going = false; private t = 0; private told = false; private home = 99;
   private get boats(): SwanBoats | null { return this.g.world.swans; }
   protected spent = 'All the boats are tied up';
-  onClock(t: number) { if (t < this.clock - 1 && this.done) { this.done = false; if (this.root && !this.on) this.hide(); } this.clock = t; }
-  can() { return super.can() && !this.done && !!this.boats && this.boats.count > LOOSE && !this.boats.frozen; }
-  why() { this.spent = this.done ? 'All the boats are tied up' : 'The lake is frozen, no boats today'; return super.why(); }
+  can() { return super.can() && !!this.boats && this.boats.count > LOOSE && !this.boats.frozen; }
+  why() { this.spent = this.closed ? 'All the boats are tied up' : 'The lake is frozen, no boats today'; return super.why(); }
   find(): Spot { const w = this.g.world, s = this.boats?.shore; if (!s) return { x: 838, z: 18733, y: w.heightAt(838, 18733), yaw: 0 }; /* beside the place where boats are rented */ const x = s.x - Math.cos(s.yaw) * 4.6, z = s.z + Math.sin(s.yaw) * 4.6; return { x, z, y: w.heightAt(x, z), yaw: s.yaw + Math.PI }; }
-  label() { return 'Bring the loose boats back, 30 afghani each'; }
-  build() { this.tied = []; this.back = 0; if (!this.done) this.scatter(); const p = this.person('boy', 'The boat man\'s son', 1.1, 0.9, Math.PI + 0.6, undefined, 103); p.brain = () => { p.ts = 0; }; }
+  label() { return 'Bring the loose boats back, 40 afghani each'; }
+  build() { this.tied = []; this.back = 0; if (!this.closed) this.scatter(); const p = this.person('boy', 'The boat man\'s son', 1.1, 0.9, Math.PI + 0.6, undefined, 103); p.brain = () => { p.ts = 0; }; }
   /** Boats 1 to 3 lie out on the deep water in front of the rental. */
   private scatter() { const B = this.boats; if (!B || B.count <= LOOSE) return; const s = B.shore, a0 = s.yaw + Math.PI; for (let i = 0; i < LOOSE; i++) { let hit = false; for (let k = 0; k < 90 && !hit; k++) { const a = a0 + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.05 + (i - 1) * 0.42), d = OUT[i] - (k % 5) * 4, x = s.x + Math.sin(a) * d, z = s.z + Math.cos(a) * d; if (B.deep(x, z) > 1 && B.deep((x + s.x) / 2, (z + s.z) / 2) > 0.4) { B.put(i + 1, x, z, a + 1.3 + i); hit = true; } } if (!hit) B.home(i + 1); } B.loose = true; }
   begin() { this.going = true; this.t = 0; this.told = false; const B = this.boats!; void this.g.ui.say('The boat man\'s son', 'My father said: tie them. I tied them. I tied them to each other.', undefined, 3.6); void B.ride().then(() => { this.going = false; if (!this.on) B.land(); else this.aim(); }); }
@@ -25,9 +24,9 @@ export class Adrift extends Act {
   /** The nearest boat that is still loose. */
   near() { const B = this.boats, r = B?.riding; if (!B || !r) return null; let d = 1e9, i = -1; for (let k = 1; k <= LOOSE; k++) if (!this.tied.includes(k)) { const b = B.at(k), q = Math.hypot(b.x - r.x, b.z - r.z); if (q < d) { d = q; i = k; } } return i < 0 ? null : { i, d }; }
   tick(dt: number) {
-    const B = this.boats, g = this.g; if (this.going || dt <= 0) { this.L.ui.panel({ title: this.info.title, note: 'Out to the boats', keys: [] }); return; } const r = B?.riding; if (!B || !r) { this.t += dt; if (this.t > 0.3) this.L.stop(); return; }
-    this.t = 0; const n = this.near(), home = Math.hypot(r.x - B.at(0).home[0], r.z - B.at(0).home[1]); let main: [string, string] | undefined; if (n && n.d < 4.4) { main = ['Q', 'Tie it on']; if (g.input.pressed('KeyQ')) { this.tied.push(n.i); g.audio.play('boat_bump', { pos: g.player.position, vol: 0.5 }); this.rope(); if (this.tied.length === LOOSE) void g.ui.say('Jan Mohsen', 'Three swans on a string. If anybody asks, I am a shepherd.', undefined, 3); } }
-    this.tow(dt); if (this.tied.length && home < 11) { main = ['Q', this.tied.length === 1 ? 'Hand over the boat' : 'Hand over the boats']; if (g.input.pressed('KeyQ')) { this.hand(); return; } }
+    const B = this.boats, g = this.g; if (this.going || dt <= 0) { this.L.ui.panel({ title: this.info.title, note: 'Out to the boats', keys: [] }); return; } const r = B?.riding; if (!B || !r) { this.t += dt; if (this.t > 0.3) { /* he got off with boats on the rope */ if (this.tied.length && this.home < 16) this.hand(); else { if (this.tied.length) g.ui.toast(this.info.title, 'The rope slips off. Bring the boats to the rental, there he counts them.'); this.L.stop(); } } return; }
+    this.t = 0; const n = this.near(), home = (this.home = Math.hypot(r.x - B.at(0).home[0], r.z - B.at(0).home[1])); let main: [string, string] | undefined; if (n && n.d < 4.4) { main = ['Q', 'Tie it on']; if (g.input.pressed('KeyQ')) { this.tied.push(n.i); g.audio.play('boat_bump', { pos: g.player.position, vol: 0.5 }); this.rope(); if (this.tied.length === LOOSE) void g.ui.say('Jan Mohsen', 'Three swans on a string. If anybody asks, I am a shepherd.', undefined, 3); } }
+    this.tow(dt); if (this.tied.length && home < 11) { main = ['Q', n ? 'Hand over and finish for today' : 'Hand over the boats']; if (g.input.pressed('KeyQ')) { this.hand(); return; } }
     this.L.ui.panel({ title: this.info.title, note: n ? `${this.tied.length} of ${LOOSE} on the rope. The next one is ${Math.round(n.d)} m away` : `All on the rope. ${Math.round(home)} m to the rental`, main, keys: [['W S', 'Pedal'], ['A D', 'Steer'], ['X', 'Give up']] });
   }
   /** Every boat follows the stern of the one before it. */
@@ -36,8 +35,8 @@ export class Adrift extends Act {
   }
   private rope() { const m = mesh(new THREE.BufferGeometry(), std(0xb9a684, 0.95)); m.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9 * 4 * 3), 3)); const ix: number[] = []; for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) { const a = i * 4 + k, b = i * 4 + ((k + 1) % 4); ix.push(a, b, a + 4, b, b + 4, a + 4); } m.geometry.setIndex(ix); m.frustumCulled = false; m.castShadow = false; this.g.scene.add(m); this.g.engine.adopt(m); this.ropes.push(m); }
   /** At the bank: what is on the rope goes back to its place, and he is paid. */
-  private hand() { const B = this.boats!, n = this.tied.length, all = n === LOOSE; for (const k of this.tied) B.home(k); this.back = n; this.L.pay(n * EACH + (all ? 20 : 0), all ? 'All the swans are home' : `${n} of ${LOOSE} boats are home`); this.L.done('adrift', n); this.L.friend('The boat man', 1); this.done = true; void this.g.ui.say('The boat man\'s son', all ? 'Do not tell my father how far out they were.' : 'And the others? They like it out there. Maybe tomorrow.', undefined, 3.6); this.L.stop(); }
-  end() { this.g.ui.unmark('adrift'); for (const m of this.ropes) { m.removeFromParent(); m.geometry.dispose(); } this.ropes = []; this.tied = []; const B = this.boats; if (!this.going) B?.land(); if (this.done && B) { for (let i = 1; i <= LOOSE; i++) B.home(i); B.loose = false; } }
+  private hand() { const B = this.boats!, n = this.tied.length, all = n === LOOSE; for (const k of this.tied) B.home(k); this.back = n; this.L.pay(n * EACH + (all ? 30 : 0), all ? 'All the swans are home' : `${n} of ${LOOSE} boats are home`); this.L.done('adrift', n); this.L.friend('The boat man', 1); this.closed = true; void this.g.ui.say('The boat man\'s son', all ? 'Do not tell my father how far out they were.' : 'And the others? They like it out there. Maybe tomorrow.', undefined, 3.6); this.L.stop(); }
+  end() { this.g.ui.unmark('adrift'); for (const m of this.ropes) { m.removeFromParent(); m.geometry.dispose(); } this.ropes = []; this.tied = []; const B = this.boats; if (!this.going) B?.land(); if (this.closed && B) { for (let i = 1; i <= LOOSE; i++) B.home(i); B.loose = false; } }
   keep(_p: V3) { return !!this.boats?.riding; }
   hide() { const B = this.boats; if (B) { for (let i = 1; i <= LOOSE && i < B.count; i++) B.home(i); B.loose = false; } super.hide(); }
 }
