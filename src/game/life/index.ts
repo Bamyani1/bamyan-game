@@ -48,7 +48,7 @@ export class Life {
     { const d = this.acts.find((a) => a instanceof Donkey) as Donkey; g.interact.add({ id: 'life-donkey-again', pos: () => d.pos, r: 2.2, label: 'Take the donkey again', priority: 2, enabled: () => this.on && !!d.root && d.left && !this.cur && !this.meal && !g.player.vehicle && !this.blocked() && d.can(), run: () => this.start(d) }); }
     // While an activity runs, E belongs to it: no car door, no other prompt. F still gets into a car.
     g.interact.add({ id: 'life-busy', pos: () => { const p = g.player.position, y = g.player.yaw; return _i.set(p.x + Math.sin(y), p.y + 1, p.z + Math.cos(y)); }, r: 3, label: '', priority: 9, enabled: () => !!this.cur && !g.player.vehicle, run: () => {} });
-    g.on('player:damage', () => { if (!this.riding) this.stop(); }); g.on('player:dead', () => this.stop()); g.on('vehicle:enter', () => { if (!this.cur?.rides) this.stop(); });
+    g.on('player:damage', () => { if (!this.riding) this.stop(); }); g.on('player:dead', () => { this.stop(); this.endMeal(); }); g.on('vehicle:enter', () => { if (!this.cur?.rides) this.stop(); });
   }
   /** At work and driving at the same time. */
   private get riding() { return !!this.cur?.rides && !!this.g.player.vehicle; }
