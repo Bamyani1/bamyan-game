@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownLists } from '../core/lists';
 import type { Engine } from '../core/engine';
 
 /** joints of a body, texels in a row of bones, people, and room for the points and triangle corners of one body */
@@ -32,7 +33,7 @@ export class Throng extends THREE.BatchedMesh {
     super(MEN, MEN * V, MEN * I, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })); this.tex = new THREE.DataTexture(this.bones, W, MEN, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; this.tex.onUpdate = () => { this.sent = true; };
     this.name = 'throng'; const m = this.material as THREE.MeshStandardMaterial; m.name = 'crowd'; skin(m, this.tex); this.customDepthMaterial = skin(new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking }), this.tex);
     const none = pack([0, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0])!; for (let i = 0; i < MEN; i++) { this.addGeometry(none, V, I); this.addInstance(i); this.setVisibleAt(i, false); this.free.push(i); }
-    this.perObjectFrustumCulled = this.sortObjects = this.frustumCulled = false; this.castShadow = this.receiveShadow = true; this.matrixAutoUpdate = false; this.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.raycast = () => {}; e.placed.push(() => this.step());
+    this.perObjectFrustumCulled = this.sortObjects = this.frustumCulled = false; this.castShadow = this.receiveShadow = true; this.matrixAutoUpdate = false; this.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.raycast = () => {}; ownLists(this); e.placed.push(() => this.step());
   }
   /** Takes a person in; null when there is no place left. `id` names file and colours: who comes back in the same clothes needs no new upload. */
   join(id: string, geo: THREE.BufferGeometry, root: THREE.Object3D, bones: Man['bones']): Far | null {
