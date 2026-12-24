@@ -31,10 +31,10 @@ export interface Geo { p: Float32Array; n: Int8Array; uv: Float32Array; c: Uint8
 type F = [number, number, number, number, number, number, number, number, number, number, number, number];
 export class MB {
   p = new Float32Array(3 << 15); n = new Int8Array(4 << 15); uvs = new Float32Array(2 << 15); c = new Uint8Array(4 << 15); d = new Uint8Array(4 << 15); e = new Uint8Array(4 << 15); ix = new Uint32Array(3 << 16); ix1 = new Uint32Array(3 << 15); ix2 = new Uint32Array(3 << 15); vn = 0; tn = 0; tn1 = 0; tn2 = 0; /** shadow: 2 always, 1 only near the camera, 0 never */ cast = 2;
-  layer = 0; r = 255; g = 255; b = 255; glow = 0; /** inside a room: less light from the sky */ indoor = false; /** openings that let daylight into the room being built, see rooms/daylight.ts */ day: Daylight | null = null; /** weathering range in world y; hb < -1e8 turns it off */ hb = -1e9; ht = 1e9; cx = 0; cz = 0; seed = 0;
+  layer = 0; r = 255; g = 255; b = 255; glow = 0; /** inside a room: less light from the sky */ indoor = false; /** how far cloth gives way to the wind at a point of the local frame: 0 where it is tied, 1 where it hangs free. Only the CLOTH layer moves (see CLOTH in material.ts). */ slack: ((x: number, y: number, z: number) => number) | null = null; /** openings that let daylight into the room being built, see rooms/daylight.ts */ day: Daylight | null = null; /** weathering range in world y; hb < -1e8 turns it off */ hb = -1e9; ht = 1e9; cx = 0; cz = 0; seed = 0;
   /** frame: origin, right, up, forward */ f: F = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]; private st: F[] = []; /** record prop swaps (full detail only) */ rec = false; private sw: number[] = [];
   lo = [1e9, 1e9, 1e9]; hi = [-1e9, -1e9, -1e9];
-  reset() { this.vn = this.tn = this.tn1 = this.tn2 = 0; this.cast = 2; this.st.length = 0; this.sw.length = 0; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; this.world(); this.weather(); this.glow = 0; this.indoor = false; this.day = null; }
+  reset() { this.vn = this.tn = this.tn1 = this.tn2 = 0; this.cast = 2; this.st.length = 0; this.sw.length = 0; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; this.world(); this.weather(); this.glow = 0; this.indoor = false; this.day = null; this.slack = null; }
   world() { this.f = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]; return this; }
   /** Local x along (ax, az), y up, z = outward. */
   frame(x: number, y: number, z: number, ax: number, az: number) { this.f = [x, y, z, ax, 0, az, 0, 1, 0, -az, 0, ax]; return this; }
@@ -46,7 +46,7 @@ export class MB {
   /** Draws the generated goods with fn and notes which models replace them near the camera. */
   swap(list: Prop[], fn: () => void, c: RGB = [255, 255, 255]) {
     const g = this.cast === 2 ? 0 : this.cast === 1 ? 1 : 2, at = () => (g === 0 ? this.tn : g === 1 ? this.tn1 : this.tn2), a = at(); fn(); if (!this.rec) return; const n = at() - a;
-    list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow, g, a, i ? 0 : n); this.pop(); });
+    list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow + 256 * this.seed, g, a, i ? 0 : n); this.pop(); });
   }
   /** Where the next vertex and the next triangles will be, for takeIn. */
   here() { return [this.vn, this.tn, this.tn1, this.tn2]; }
@@ -66,6 +66,7 @@ export class MB {
   /** Vertex in the local frame. */
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number) {
     const f = this.f, i = this.vn++; if (i * 3 + 3 > this.p.length) this.grow(); const X = f[0] + f[3] * x + f[6] * y + f[9] * z, Y = f[1] + f[4] * x + f[7] * y + f[10] * z, Z = f[2] + f[5] * x + f[8] * y + f[11] * z; const p = this.p, n = this.n, o = i * 4;
+    if (this.slack && !this.indoor) { const k = this.slack(x, y, z); if (k > 0) { /* told to the shader by a normal shorter than one */ const q = (0.9 - 0.6 * Math.min(1, k)) / (Math.hypot(nx, ny, nz) || 1); nx *= q; ny *= q; nz *= q; } }
     p[i * 3] = X; p[i * 3 + 1] = Y; p[i * 3 + 2] = Z; n[o] = (f[3] * nx + f[6] * ny + f[9] * nz) * 127; n[o + 1] = (f[4] * nx + f[7] * ny + f[10] * nz) * 127; n[o + 2] = (f[5] * nx + f[8] * ny + f[11] * nz) * 127; this.uvs[i * 2] = u; this.uvs[i * 2 + 1] = w;
     const c = this.c, d = this.d, e = this.e; c[o] = this.r; c[o + 1] = this.g; c[o + 2] = this.b; c[o + 3] = this.glow; d[o] = this.layer; d[o + 1] = this.day && this.indoor ? shine(this.day, X, Y, Z, n[o] / 127, n[o + 1] / 127, n[o + 2] / 127) * 250 : this.hb < -1e8 ? 255 : Math.max(0, Math.min(250, (Y - this.hb) * 40)); d[o + 2] = this.indoor ? 252 : this.ht > 1e8 ? 255 : Math.max(0, Math.min(250, (this.ht - Y) * 40)); d[o + 3] = this.seed; e[o] = this.cx; e[o + 1] = this.cz; e[o + 2] = e[o + 3] = 0;
     const l = this.lo, h = this.hi; if (X < l[0]) l[0] = X; if (Y < l[1]) l[1] = Y; if (Z < l[2]) l[2] = Z; if (X > h[0]) h[0] = X; if (Y > h[1]) h[1] = Y; if (Z > h[2]) h[2] = Z; return i;
@@ -133,3 +134,5 @@ export function cushion(m: MB, x0: number, y0: number, z0: number, x1: number, y
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const v = (j / rings - 0.5) * Math.PI, u = (i / seg + 0.5 / seg) * 6.2832, cv = Math.cos(v), sv = Math.sin(v), x = S(cv, 0.6) * S(Math.cos(u), e), yy = S(sv, 0.8), z = S(cv, 0.6) * S(Math.sin(u), e); let nx = (S(cv, 1.4) * S(Math.cos(u), 2 - e)) / a, ny = S(sv, 1.2) / b, nz = (S(cv, 1.4) * S(Math.sin(u), 2 - e)) / c; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; m.v(cx + x * a, cy + yy * b, cz + z * c, nx, ny, nz, (cx + x * a) * k, (cz + z * c + yy * b) * k); }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const q = o + j * n + i; m.t(q, q + n, q + n + 1); m.t(q, q + n + 1, q + 1); }
 }
+/** Tyre lying flat or standing. */
+export const tyre = (m: MB, x: number, y: number, z: number, R: number, flat: boolean) => { m.push().move(x, y, z); if (!flat) m.rx(1.5708); m.mat(L.PLAIN, [38, 36, 35]); const w = R * 0.32; m.lathe(0, flat ? 0 : -w / 2, 0, [R * 0.6, 0, R * 0.94, 0, R, w * 0.25, R, w * 0.75, R * 0.94, w, R * 0.6, w, R * 0.57, w * 0.5, R * 0.6, 0], 12); m.pop(); };

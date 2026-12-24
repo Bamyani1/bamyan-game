@@ -24,7 +24,7 @@ export function holes(c: Civ, s: number, l: number): Hole[] {
 /** Bays of a gallery: always odd, so no post stands before the door in the middle. */
 const bayCount = (w: number) => Math.max(1, Math.round(w / 3.6)) | 1;
 export function drawCiv(m: MB, o: Misc, T: Town, lod: number, c: Civ, nameId: (n: string) => number) {
-  const f = [...m.f] as MB['f'], { w, d, h } = c, r = rng((w * 0.137 + d * 0.31) % 1); m.seed = (w * 7 + d * 13) & 255;
+  const f = [...m.f] as MB['f'], { w, d, h } = c, r = rng((w * 0.137 + d * 0.31) % 1); m.seed = (w * 7 + d * 13) & 254;
   shell(m, o.y, w, d, -(c.deep ?? 2.6), h, c.skin, (s, l) => holes(c, s, l), lod); roofOn(m, w, d, h, c.roof, c.rc, lod, c.edge);
   if (c.band && lod < 2) { m.mat(L.PLAIN, c.band); for (let i = 1; i <= c.n; i++) { const y = (h / c.n) * i - (i === c.n ? 0.32 : 0.12); m.box(-0.05, y, -d - 0.05, w + 0.05, y + 0.2, 0.05, 1 | 2 | 4 | 8 | 16 | 32); } }
   if (c.pil && lod < 2) { m.mat(L.PLASTER, c.pil); const st = c.win[3], n = Math.floor((w - 0.8) / st), off = (w - n * st) / 2; for (const [z, s] of [[0, 1], [-d, -1]]) for (let i = 0; i <= n; i++) { const x = i === 0 ? 0.16 : i === n ? w - 0.16 : off + i * st; if (s > 0 && Math.abs(x - c.door[0]) < c.door[1] / 2 + 0.2) continue; m.box(x - 0.18, -(c.deep ?? 2.6), s > 0 ? z : z - 0.12, x + 0.18, h - 0.35, s > 0 ? z + 0.12 : z, 1 | 2 | 4 | 16 | 32); } }
