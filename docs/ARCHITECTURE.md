@@ -98,3 +98,10 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
+
+## The week in the bazaar
+All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number there and shops, stalls, crowd and school follow.
+- **Known:** Friday is the day off in Afghanistan, and schools are shut on it.
+- **Assumed, no source for Bamyan found:** Thursday afternoon is the fullest time (a quarter more people, shops open half an hour longer); 60 % of the shops stay shut on Friday while bakers, butchers, tea houses, pharmacies and food stalls open; the others open 1.4 hours later and shut earlier; how empty Friday is around noon.
+- **Assumed:** the exact weeks of the winter break and of the potato harvest (`school`, `digging`).
+- **Open question:** does Bamyan have a weekly market day, and which day is it? None is built. To add one, give that day its own line in `DAYS`.
