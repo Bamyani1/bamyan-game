@@ -6,10 +6,10 @@ import type { Save } from '../free';
 import { FETCH, KITS, modelPrice, USED, usedOffer, MODELS, MOST, modelOf, paintCost, repairCost, SERVICE, serviceCost, WASH, WORN, worth, type Kit, type Ride } from './list';
 import { box, mats, mesh, rod } from '../life/things';
 import { sack, type Spot } from '../kit';
-import { count, ROOM } from './market';
+import { count, KG, ROOM } from './market';
 import { bag, type Fill } from './bags';
 import { Act, type Info } from '../life/act';
-type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; frail: number; spec: { bike?: boolean }; model: { box: THREE.Box3 }; flipped: boolean; settle(): void; wake(): void; hung?: boolean; recover(road?: boolean): void };
+type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; mud: number; bare: number; bar: number; chains: number; dents: number[][]; dented(l: number[][]): void; carry(kg: number, springs?: number): void; spec: { bike?: boolean }; model: { box: THREE.Box3 }; flipped: boolean; settle(): void; wake(): void; hung?: boolean; recover(road?: boolean): void };
 /** Placed at rest while the player was far; once he is near, the ground is solid and the springs take the weight. */
 const sit = (v: Body, d: number) => { if (v.hung && d < 80) { v.hung = false; v.wake(); } };
 /** Where sacks lie, from the cargo point of the vehicle: x, y, z, turn, size. */
@@ -36,35 +36,36 @@ export class Wheels {
   near(x: number, z: number, d = 24): Ride[] { const far = (r: Ride) => { const v = this.car(r); return Math.hypot((v?.position.x ?? r.x) - x, (v?.position.z ?? r.z) - z); }; return this.rides.filter((r) => r.hp > 0 && far(r) < d).sort((a, b) => Number(!!count(b.load)) - Number(!!count(a.load)) || far(a) - far(b)); }
   /** Shows the bags that are on it: as many sacks as there is room to see. */
   stow(r: Ride) {
-    const v = this.car(r); if (!v) return; const c = v.cargo, P = STOW[r.look] ?? [], n = r.load ? Math.min(P.length, Math.ceil((count(r.load) / Math.max(1, this.room(r))) * P.length)) : 0, old = c.children.filter((o) => o.name === 'bag');
+    const v = this.car(r); if (!v) return; v.carry(count(r.load) * KG, r.kit?.includes('bags') && !v.spec.bike ? 1.3 : 1); const c = v.cargo, P = STOW[r.look] ?? [], n = r.load ? Math.min(P.length, Math.ceil((count(r.load) / Math.max(1, this.room(r))) * P.length)) : 0, old = c.children.filter((o) => o.name === 'bag');
     const kinds: Fill[] = []; for (const k in r.load) for (let i = 0; i < r.load[k][0]; i++) kinds.push(k === 'potato' || k === 'onion' ? k : 'flour'); const see = (i: number) => kinds[Math.floor(((i + 0.5) / Math.max(1, n)) * kinds.length)] ?? 'potato';
     for (let i = old.length; i-- > 0; ) if (i >= n || old[i].userData.kind !== see(i)) old[i].removeFromParent(); for (let i = 0; i < n; i++) { if (old[i]?.parent) continue; const k = see(i), o = bag(k, i), [x, y, z, a, s] = P[i]; o.name = 'bag'; o.userData.kind = k; o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); c.add(o); this.g.engine.adopt(o); }
   }
   /** The saddlebags and the front bar, on the real vehicle. */
   fit(r: Ride) {
-    const v = this.car(r); if (!v) return; const c = v.cargo, has = (n: string) => c.children.some((o) => o.name === n), M = mats(), S = v.spec, m = v.model; v.frail = r.kit?.includes('bar') ? 0.6 : 1;
+    const v = this.car(r); if (!v) return; const c = v.cargo, has = (n: string) => c.children.some((o) => o.name === n), M = mats(), S = v.spec, m = v.model; v.bar = r.kit?.includes('bar') ? 0.5 : 0; v.chains = (r.run ?? 0) < SERVICE ? 1.25 : 1;
     const put = (n: string, make: () => THREE.Group) => { if (has(n)) return; let o = this.made.get(n + r.look); if (!o) { o = make(); this.made.set(n + r.look, o); } o = o.clone(); o.name = n; c.add(o); this.g.engine.adopt(o); };
     if (r.kit?.includes('bags') && S.bike) put('kit-bags', () => { const o = new THREE.Group(); /* woven bags, joined by a cloth over the seat */ const G = sack().geometry; for (const s of [-1, 1]) { mesh(G, M.weave, s * 0.18, -0.27, 0.02, o).scale.set(0.22, 1.2, 0.44); mesh(box(0.012, 0.2, 0.2), M.weave, s * 0.165, -0.17, 0.02, o).rotation.z = s * 0.12; } mesh(box(0.32, 0.012, 0.2), M.weave, 0, -0.075, 0.02, o); return o; });
     if (r.kit?.includes('bar')) put('kit-bar', () => { const o = new THREE.Group(), w = m.box.max.x * 1.3, y = 0.46, z = m.box.max.z + 0.02; for (const h of [0, 0.24]) mesh(rod(0.026, w).rotateZ(Math.PI / 2), M.steel, 0, y + h, z, o); for (const s of [-1, -0.36, 0.36, 1]) mesh(rod(0.026, 0.3), M.steel, (s * w) / 2, y + 0.11, z, o); for (const s of [-1, 1]) mesh(rod(0.02, 0.2).rotateX(Math.PI / 2), M.steel, s * w * 0.3, y, z - 0.09, o); o.position.set(-c.position.x, -c.position.y, -c.position.z); return o; });
   }
   /** One of each addition for each vehicle; the copies share its shapes. */ private made = new Map<string, THREE.Group>();
-  add(r: Ride, k: Kit) { (r.kit ??= []).push(k); this.fit(r); this.store(); }
-  service(r: Ride) { r.run = 0; this.store(); }
-  wash(r: Ride) { r.dust = 0; const v = this.car(r); if (v) v.dust = 0; this.store(); }
+  add(r: Ride, k: Kit) { (r.kit ??= []).push(k); this.fit(r); this.stow(r); this.store(); }
+  service(r: Ride) { r.run = 0; this.fit(r); this.store(); }
+  /** Dust, mud and snow. */
+  wash(r: Ride) { r.dust = r.mud = 0; const v = this.car(r); if (v) { v.dust = v.mud = 0; v.bare = 1; } this.store(); }
   /** What driving does to it: metres since the service, and wear when that is too long ago. */
   private odo: { id: string; x: number; z: number } | null = null;
   private roll() {
-    const r = this.driven, v = r && this.car(r); if (!r || !v) { this.odo = null; return; } const p = v.position, o = this.odo; if (o?.id === r.id) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (d < 60) { const was = r.run ?? 0; r.run = Math.round((was + d) * 10) / 10; if (was < SERVICE && r.run >= SERVICE) this.g.ui.toast('Time for a service', r.look === 'bicycle' ? 'The workshop oils the chain. Without it, riding wears the bicycle down.' : 'The workshop changes the oil. Without it, driving wears the vehicle down.'); if (was >= SERVICE && v.health > v.maxHealth * WORN) v.health = Math.max(v.maxHealth * WORN, v.health - (d / 1000) * 0.01 * v.maxHealth); } } this.odo = { id: r.id, x: p.x, z: p.z };
+    const r = this.driven, v = r && this.car(r); if (!r || !v) { this.odo = null; return; } const p = v.position, o = this.odo; if (o?.id === r.id) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (d < 60) { const was = r.run ?? 0; r.run = Math.round((was + d) * 10) / 10; if (was < SERVICE && r.run >= SERVICE) this.fit(r), this.g.ui.toast('Time for a service', r.look === 'bicycle' ? 'The workshop oils the chain. Without it, riding wears the bicycle down.' : 'The workshop changes the oil. Without it, driving wears the vehicle down.'); if (was >= SERVICE && v.health > v.maxHealth * WORN) v.health = Math.max(v.maxHealth * WORN, v.health - (d / 1000) * 0.01 * v.maxHealth); } } this.odo = { id: r.id, x: p.x, z: p.z };
   }
-  mend(r: Ride) { r.hp = 1; this.car(r)?.repair(); this.store(); }
+  mend(r: Ride) { r.hp = 1; delete r.dents; this.car(r)?.repair(); this.store(); }
   paint(r: Ride, color: number, keep = true) { this.car(r)?.vis.paint(color); if (keep) { r.color = color; this.store(); } }
   /** Puts the real vehicle at its place in the save. Whatever stands there by chance makes room. */
   private put(r: Ride) {
     const V = this.g.vehicles; if (V.parkedAt(r.x, r.z, 0.6)) V.keepClear(r.x, r.z, 3); for (const v of [...V.list]) if (!v.story && v !== this.g.player.vehicle && Math.hypot(v.position.x - r.x, v.position.z - r.z) < 3.2) v.remove();
-    const v = V.spawn(BASE[r.look], { id: r.id, look: r.look, x: r.x, y: r.y, z: r.z, yaw: r.yaw, color: r.color, story: true }) as Body; v.dust = r.dust ?? 0.12; v.settle(); v.hung = true; if (r.hp < 1) v.health = Math.max(1, r.hp * v.maxHealth); this.stow(r); this.fit(r);
+    const v = V.spawn(BASE[r.look], { id: r.id, look: r.look, x: r.x, y: r.y, z: r.z, yaw: r.yaw, color: r.color, story: true }) as Body; v.dust = r.dust ?? 0.12; v.mud = r.mud ?? 0; if (r.dents?.length) v.dented(r.dents); v.settle(); v.hung = true; if (r.hp < 1) v.health = Math.max(1, r.hp * v.maxHealth); this.stow(r); this.fit(r);
   }
   /** Writes down where it stands and how it is. */
-  private note(r: Ride, v: Body) { if (v.flipped && v.driver !== 'player') return; r.x = Math.round(v.position.x * 100) / 100; r.y = Math.round(v.position.y * 100) / 100; r.z = Math.round(v.position.z * 100) / 100; r.yaw = Math.round(v.yaw * 1000) / 1000; r.hp = v.dead ? 0 : Math.max(0.01, Math.round((v.health / v.maxHealth) * 100) / 100); r.dust = Math.round(v.dust * 100) / 100; if (!r.hp && r.load) { delete r.load; this.stow(r); this.store(); this.g.ui.toast('The load is lost', 'Every bag burst. The birds are happy.'); } }
+  private note(r: Ride, v: Body) { if (v.flipped && v.driver !== 'player') return; r.x = Math.round(v.position.x * 100) / 100; r.y = Math.round(v.position.y * 100) / 100; r.z = Math.round(v.position.z * 100) / 100; r.yaw = Math.round(v.yaw * 1000) / 1000; r.hp = v.dead ? 0 : Math.max(0.01, Math.round((v.health / v.maxHealth) * 100) / 100); r.dust = Math.round(v.dust * 100) / 100; r.mud = Math.round(v.mud * 100) / 100 || undefined; r.dents = v.dents.length ? [...v.dents] : undefined; if (!r.hp && r.load) { delete r.load; this.stow(r); this.store(); this.g.ui.toast('The load is lost', 'Every bag burst. The birds are happy.'); } }
   update(dt: number, now = false) {
     if (!now && (this.t -= dt) > 0) return; this.t = 0.5; const p = this.g.player.position, seen = this.save.own?.cars; if (!seen?.length) return; this.roll();
     for (const r of seen) { const v = this.car(r), d = v ? Math.hypot(v.position.x - p.x, v.position.z - p.z) : Math.hypot(r.x - p.x, r.z - p.z); if (v) { sit(v, d); this.note(r, v); if (d > DROP && this.g.player.vehicle !== v) v.remove(); } else if (r.hp > 0 && d < SHOW) this.put(r); }
@@ -160,7 +161,7 @@ export class Workshop extends Lot {
   /** What can be done to it now, the most needed first. */
   private works(j: Job, fix: number, wreck: boolean) {
     const W = this.wheels, r = j.r, l: { t: string; price: number; run: () => void }[] = []; if (fix > 0) l.push({ t: wreck ? 'Rebuild it' : 'Repair', price: fix, run: () => this.fix(j) }); if (!r || wreck) return l; const say = (t: string, n: string) => { this.g.audio.play('ui_pay'); this.L.done('workshop'); this.g.ui.toast(t, n); }, bike = r.look === 'bicycle', oil = { t: bike ? 'Oil the chain' : 'Service with new oil', price: serviceCost(r.look), run: () => { W.service(r); this.g.audio.play('hammer', { pos: this.mid, vol: 0.5 }); say('Serviced', `Good for ${SERVICE / 1000} km.`); } }, due = (r.run ?? 0) >= SERVICE;
-    if (due) l.push(oil); if ((j.v?.dust ?? 0) > 0.05) l.push({ t: 'Wash it', price: WASH, run: () => { W.wash(r); this.g.audio.play('pour', { pos: this.mid }); say('Washed', 'You can see the colour again. Passengers pay more in a clean car.'); } }); for (const k of KITS) if (k.for(r.look) && !r.kit?.includes(k.id)) l.push({ t: k.t(r.look), price: k.price(r.look), run: () => { W.add(r, k.id); this.g.audio.play('hammer', { pos: this.mid }); say(k.t(r.look), k.note); } }); if (!due && (r.run ?? 0) > SERVICE * 0.3) l.push(oil); return l;
+    if (due) l.push(oil); if (Math.max(j.v?.dust ?? 0, j.v?.mud ?? 0) > 0.05) l.push({ t: 'Wash it', price: WASH, run: () => { W.wash(r); this.g.audio.play('pour', { pos: this.mid }); say('Washed', 'You can see the colour again. Passengers pay more in a clean car.'); } }); for (const k of KITS) if (k.for(r.look) && !r.kit?.includes(k.id)) l.push({ t: k.t(r.look), price: k.price(r.look), run: () => { W.add(r, k.id); this.g.audio.play('hammer', { pos: this.mid }); say(k.t(r.look), k.note); } }); if (!due && (r.run ?? 0) > SERVICE * 0.3) l.push(oil); return l;
   }
   private fix(j: Job) { if (j.r) this.wheels.mend(j.r); else j.v?.repair(); this.g.audio.play('hammer', { pos: this.mid }); this.g.audio.play('ui_pay'); this.L.done('workshop'); this.L.friend(this.who, 1); this.g.ui.toast('Repaired', 'Like new. Newer, even.'); }
   /** Into a free bay, nose to the street, while the screen is dark. */

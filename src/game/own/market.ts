@@ -19,6 +19,7 @@ export const POSTS: Post[] = [
   { id: 'trade_west', title: 'Village trader', dari: 'دکان قریه', place: 'Mir Hashem', who: 'The trader of Mir Hashem', at: [-1010, 214], hello: 'Everything here is fresh, except me.', rate: { potato: 1.0, onion: 1.08, flour: 1.16, wood: 0.78, dried: 0.86 } },
   { id: 'trade_east', title: 'Village trader', dari: 'دکان قریه', place: 'Siah Lak', who: 'The trader of Siah Lak', at: [1486, 14], hello: 'You came the whole way? Then we do business.', rate: { potato: 1.12, onion: 0.9, flour: 1.18, wood: 1.12, dried: 0.98 } },
 ];
+/** What a bag weighs: one ser. */ export const KG = 7;
 /** Bags of one ser that a vehicle takes, and what a rack adds. */
 export const ROOM: Partial<Record<Look, [number, number]>> = { bicycle: [2, 1], motorbike: [3, 2], zarang: [16, 4], wagon: [8, 4], jeep: [10, 4], surf: [10, 4] };
 /** Places in a cellar. */ export const CELLAR = 40;
