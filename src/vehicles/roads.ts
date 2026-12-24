@@ -5,6 +5,7 @@ type P2 = [number, number]; const cell = (x: number, z: number) => (Math.floor(x
 const COST: Record<string, number> = { primary: 1, secondary: 1, tertiary: 1.1, unclassified: 1.3, residential: 1.8, service: 1.7, track: 3 };
 export const LIMIT: Record<string, number> = { primary: 13, secondary: 12.5, tertiary: 10.5, unclassified: 9.5, residential: 6.5, service: 5.5, track: 5 };
 /** m/s where nobody lives beside the road. */ const OPEN: Record<string, number> = { primary: 20.5, secondary: 18, tertiary: 14, unclassified: 11.5 };
+/** How much of the traffic a metre of each kind of road carries. */ const LOAD: Record<string, number> = { primary: 1, secondary: 1, tertiary: 0.7, unclassified: 0.2 };
 export interface Edge { i: number; fwd: boolean }
 export class Roads {
   /** edge index lists per node */ adj: number[][]; len: number[]; /** edges traffic may use */ live: boolean[]; drivable: boolean[];
@@ -30,14 +31,16 @@ export class Roads {
   /** houses in each square of 64 m */ private homes = new Map<number, number>();
   /** 1 in open country, 0 between houses. */
   open(x: number, z: number) { let n = 0; for (let a = -64; a <= 64; a += 64) for (let b = -64; b <= 64; b += 64) n += this.homes.get(cell(x + a, z + b)) ?? 0; return Math.min(1, Math.max(0, (14 - n) / 11)); }
-  /** Metres of road for traffic around the last place asked for in `about`. */
+  /** Metres of main road around, or as much smaller road as carries the same traffic, at the last place asked for in `about`. */
   get metres() { return this.local.m; }
   /** The spots of `samples` within about 420 m, listed again after every 40 m. */
-  about(x: number, z: number) { const L = this.local; if (Math.hypot(x - L.x, z - L.z) > 40) { L.x = x; L.z = z; L.s = this.samples.filter((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 176400); L.m = L.s.reduce((t, s) => t + s.m, 0); } return L.s; }
+  about(x: number, z: number) { const L = this.local; if (Math.hypot(x - L.x, z - L.z) > 40) { L.x = x; L.z = z; L.s = this.samples.filter((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < 176400); L.m = L.s.reduce((t, s) => t + s.m * (LOAD[this.g.world.roads[s.i].cls] ?? 0.08), 0); } return L.s; }
   private local = { x: 1e9, z: 1e9, s: this.samples, m: 0 };
   /** Tiles of the valleys. */ private land = new Set<number>();
   /** Less than `m` metres of ground are left here. The unseen wall at the end of the map stands 14 m inside (world/terrain.ts, fence). */
-  beyond(x: number, z: number, m = 20) { const inside = (a: number, b: number) => inCore(tileAt(a), tileAt(b)) || this.land.has(tileKey(tileAt(a), tileAt(b))); return !(inside(x + m, z) && inside(x - m, z) && inside(x, z + m) && inside(x, z - m)); }
+  beyond(x: number, z: number, m = 20) { return !(this.has(x + m, z) && this.has(x - m, z) && this.has(x, z + m) && this.has(x, z - m)); }
+  /** The map has ground here. */
+  has(x: number, z: number) { const i = tileAt(x), k = tileAt(z); return inCore(i, k) || this.land.has(tileKey(i, k)); }
   private maxSlope(r: Road) { let m = 0; for (let k = 3; k < r.p.length; k += 3) m = Math.max(m, Math.abs(r.p[k + 1] - r.p[k - 2]) / Math.max(1.5, Math.hypot(r.p[k] - r.p[k - 3], r.p[k + 2] - r.p[k - 1]))); return m; }
   inBuilding(x: number, z: number) {
     for (const i of this.bcells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(z / 16) + 512) ?? []) { const p = this.g.world.buildings[i].p; let c = false; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) if (p[a + 1] > z !== p[b + 1] > z && x < ((p[b] - p[a]) * (z - p[a + 1])) / (p[b + 1] - p[a + 1]) + p[a]) c = !c; if (c) return true; }
