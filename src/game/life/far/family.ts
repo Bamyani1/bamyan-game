@@ -37,7 +37,7 @@ export class Family extends Act {
   private hold(s: Sitter) { const [a, b] = s.f.still; return a + Math.random() * (b - a); }
   /** Looks at the camera now. */ private eyes(s: Sitter) { const d = this.spot.yaw + Math.PI - s.p.yaw; return s.at === 'still' && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.35; }
   begin() { this.cx = 1.6; this.cz = -0.6; this.t = this.wait = this.call = 0; this.earned = 0; this.frame(0.9); void this.g.ui.say('The father', 'All five of us, please, and the falling water. My mother says the water can wait if there is no room.', 'لطفاً یک عکس.', 4.2); }
-  private frame(dur: number) { const e = this.w(this.cx, 1.56, 0.45 + this.cz, _a), t = this.w(this.cx * 0.55, 1.12, AWAY, _b); t.y = this.folk.reduce((a, s) => a + s.home.y, 0) / this.folk.length + 1.12; this.L.view(e.clone(), t.clone(), this.fov, dur); }
+  private frame(dur: number) { /* seen from his own place he is not in his own picture */ this.L.hero.camera.eyes = Math.hypot(this.cx, this.cz + 0.4) < 0.9; const e = this.w(this.cx, 1.56, 0.45 + this.cz, _a), t = this.w(this.cx * 0.55, 1.12, AWAY, _b); t.y = this.folk.reduce((a, s) => a + s.home.y, 0) / this.folk.length + 1.12; this.L.view(e.clone(), t.clone(), this.fov, dur); }
   /** How the picture would be now. */
   private judge() { const c = this.g.camera; c.updateMatrixWorld(); let inn = 0, eyes = 0, lo = 9, hi = -9; for (const s of this.folk) { _v.copy(s.p.position).setY(s.p.position.y + s.f.tall).project(c); const f = _b.copy(s.p.position).setY(s.p.position.y + 0.1).project(c); if (Math.abs(_v.x) < 0.9 && Math.abs(_v.y) < 0.9 && f.y > -1.02 && _v.z < 1) { inn++; if (this.eyes(s)) eyes++; } lo = Math.min(lo, _v.x); hi = Math.max(hi, _v.x); } this.seen = { inn, eyes, size: (hi - lo) / 2 }; }
   tick(dt: number) {
@@ -54,7 +54,7 @@ export class Family extends Act {
   /** The shutter: the picture goes dark for a moment. */
   private blink() { const d = (this.flash ??= document.createElement('div')); d.style.cssText = 'position:fixed;inset:0;background:#000;pointer-events:none;z-index:5;opacity:.85;transition:opacity .35s'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => (d.style.opacity = '0'))); setTimeout(() => d.remove(), 450); }
   pose(_r: Rig, h: Hands) { h.look = 0; for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * 0.09, 1.5, 0.34), { f: V(-q * 0.2, 0.9, 0.3), n: V(-q * 0.6, 0, -0.7), grip: 0.7 }); } }
-  end() { this.flash?.remove(); }
+  end() { this.flash?.remove(); this.L.hero.camera.eyes = false; }
   hide() { this.folk = []; super.hide(); }
 }
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
