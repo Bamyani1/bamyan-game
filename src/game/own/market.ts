@@ -32,18 +32,19 @@ export function take(b: Bags, id: string, n: number) { const q = b[id]; if (!q |
 const seasonal = (y: Freight['year'], p: number) => { p = ((p % 4) + 4) % 4; let i = 3; for (let k = 0; k < 4; k++) if (p >= MID[k]) i = k; const a = MID[i], b = i === 3 ? 4 + MID[0] : MID[i + 1], x = p < a ? p + 4 : p, t = (x - a) / (b - a); return y[i] + (y[(i + 1) % 4] - y[i]) * t; };
 /** A number from 0 to 1 that is the same for the same day and name. */
 export const lot = (day: number, name: string) => { let h = 2166136261 ^ Math.imul(day + 1, 374761393); for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-/** What one more bag moves the price there, and how far it goes. */ const STEP = 0.007, FAR = 0.3;
+/** What one more bag moves the price there, how far it goes, and in how many seconds of play it comes back. */ const STEP = 0.007, FAR = 0.4, BACK = 1700;
 /** Prices of the bag trade: season, place, day, and what the player himself bought and sold there. */
 export class Market {
   constructor(private own: () => Own, private phase: () => number) {}
   /** Played days, with a fraction. */ get now() { return this.own().clock ?? 0; } get day() { return Math.floor(this.now); }
-  private press(k: string) { const q = this.own().press?.[k]; return q ? q[0] * Math.exp(-Math.max(0, this.now - q[1]) / 0.6) : 0; }
+  /** Prices come back while he plays, not while he sleeps: otherwise the bed would be the best trader. */
+  private press(k: string) { const o = this.own(), q = o.press?.[k]; return q ? q[0] * Math.exp(-Math.max(0, (o.played ?? 0) - q[1]) / BACK) : 0; }
   /** Before the trader's own share. */
   private mid(p: Post, id: string) { return seasonal(freight(id).year, this.phase()) * p.rate[id] * (0.93 + 0.14 * lot(this.day, id)) * (0.96 + 0.08 * lot(this.day, p.id + id)) * (1 + this.press(p.id + ':' + id)); }
   /** To pay for one bag. */ ask(p: Post, id: string, friend = 0) { return Math.max(5, Math.round(this.mid(p, id) * (1.05 - 0.005 * Math.max(0, Math.min(6, friend))))); }
   /** To get for one bag; always below what he asks. */ bid(p: Post, id: string, friend = 0) { return Math.min(this.ask(p, id, friend) - 1, Math.round(this.mid(p, id) * (0.95 + 0.005 * Math.max(0, Math.min(6, friend))))); }
   /** A bag was bought there (1) or sold there (-1). */
-  moved(p: Post, id: string, d: number) { const l = (this.own().press ??= {}), k = p.id + ':' + id, v = Math.max(-FAR, Math.min(FAR, this.press(k) + d * STEP)); l[k] = [Math.round(v * 1e4) / 1e4, Math.round(this.now * 1e3) / 1e3]; }
+  moved(p: Post, id: string, d: number) { const l = (this.own().press ??= {}), k = p.id + ':' + id, v = Math.max(-FAR, Math.min(FAR, this.press(k) + d * STEP)); l[k] = [Math.round(v * 1e4) / 1e4, Math.round(this.own().played ?? 0)]; }
   /** The best thing to take from here, and where to. */
   tip(p: Post): { id: string; to: Post; gain: number } | null { let b: { id: string; to: Post; gain: number } | null = null, s = 0.03; for (const f of FREIGHT) for (const to of POSTS) { if (to === p) continue; const a = this.ask(p, f.id), gain = this.bid(to, f.id) - a; if (gain / a > s) { s = gain / a; b = { id: f.id, to, gain }; } } return b; }
 }
