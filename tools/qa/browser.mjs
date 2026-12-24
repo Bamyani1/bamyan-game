@@ -1,11 +1,19 @@
 // Shared by every QA script: at most 3 browsers and 2 heavy jobs on this machine at a time, first come first served.
 import { chromium } from 'playwright-core'; import { homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
-const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 3, heavy: 2 };
+export const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 3, heavy: 2 };
 // Quiet time for speed measurements: locks/quiet holds the end time in ms. Others wait; the measuring script runs with QUIET_OK=1 and goes ahead of the queue.
-const quiet = () => { if (process.env.QUIET_OK) return false; try { return +fs.readFileSync(ROOT + '/quiet', 'utf8') > Date.now(); } catch { return false; } };
+// One marker for everybody on this computer: while /tmp/bamyan-measuring exists, somebody measures speed and nothing heavy starts.
+const MARK = '/tmp/bamyan-measuring', marked = () => { try { const pid = +(fs.readFileSync(MARK, 'utf8').match(/pid (\d+)/)?.[1] ?? 0); return !pid || alive(pid); } catch { return false; } };
+/** Waits until no other test browser or heavy job runs, then keeps the computer free for this script. Returns the way to end it. */
+export async function alone(title) {
+  const busy = () => { try { return fs.readdirSync(ROOT).some((f) => { if (!/^(browser|heavy)\d$/.test(f)) return false; const pid = +fs.readFileSync(path.join(ROOT, f), 'utf8'); return pid !== process.pid && alive(pid); }); } catch { return false; } };
+  for (let told = false; ; ) { if (!busy() && !marked()) { fs.rmSync(MARK, { force: true }); try { fs.writeFileSync(MARK, `${title} (pid ${process.pid})\n`, { flag: 'wx' }); break; } catch { /* somebody was faster */ } } if (!told) { console.log('waiting: other heavy jobs or another measurement'); told = true; } await new Promise((r) => setTimeout(r, 2000)); }
+  const end = () => { try { if (fs.readFileSync(MARK, 'utf8').includes(`pid ${process.pid})`)) fs.unlinkSync(MARK); } catch { /* gone already */ } }; process.on('exit', end); return end;
+}
+const quiet = () => { if (process.env.QUIET_OK) return false; if (marked()) return true; try { return +fs.readFileSync(ROOT + '/quiet', 'utf8') > Date.now(); } catch { return false; } };
 // Memory guard: macOS says 1 = fine, 2 = tight, 4 = critical. When tight, nothing new starts while another job of ours runs.
 const tight = () => { try { return +execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'], { stdio: ['ignore', 'pipe', 'ignore'] }) > 1 && fs.readdirSync(ROOT).some((f) => /^(browser|heavy)\d$/.test(f)); } catch { return false; } };
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
 export async function slot(kind = 'browser', maxWaitMs = 1800000) {
   fs.mkdirSync(ROOT + '/wait', { recursive: true }); let t0 = Date.now(); let told = false; const mine = `${kind}-${t0}-${process.pid}`, tk = path.join(ROOT, 'wait', mine); fs.writeFileSync(tk, ''); const leave = () => { try { fs.unlinkSync(tk); } catch {} }; process.on('exit', leave);
   const turn = () => { const q = fs.readdirSync(ROOT + '/wait').filter((f) => f.startsWith(kind + '-') && (alive(+f.split('-')[2]) || (fs.rmSync(path.join(ROOT, 'wait', f), { force: true }), false))).sort(); return q.indexOf(mine) < SLOTS[kind]; };
@@ -23,8 +31,8 @@ const MAC = process.platform === 'darwin', CLOUD = '/opt/pw-browsers/chromium', 
 const BLINDFOLD = () => { let game; Object.defineProperty(window, '__game', { configurable: true, get: () => game, set: (g) => { game = g; const e = g.engine, draw = e.render.bind(e); let want = []; e.render = (dt) => { if (want.length) { draw(dt); draw(0); want.splice(0).forEach((f) => f()); } }; window.__look = () => new Promise((f) => want.push(f)); } }); };
 /** FAST=4 with BLIND=1: four game frames for each real one, all of exactly 1/60 s. Page timers and clocks run along, so the rules stay the same; only the waiting gets shorter. */
 const HURRY = (k) => { const raf = requestAnimationFrame.bind(window), wait = setTimeout.bind(window), t0 = performance.now(); let t = t0, q = [], n = 0; performance.now = () => t; window.requestAnimationFrame = (f) => { q.push(f); return ++n; }; window.__speed = k; /* a script may change it */ window.setTimeout = (f, ms = 0, ...a) => wait(f, ms / Math.max(1, window.__speed), ...a); const go = () => { const end = Date.now() + 60; for (let i = 0; i < window.__speed && Date.now() < end; i++) { t += 1000 / 60; for (const f of q.splice(0)) try { f(t); } catch (e) { console.error(e); } } raf(go); }; raf(go); };
-export async function launch(args = []) {
-  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--autoplay-policy=no-user-gesture-required', ...args] }).catch((e) => { free(); throw e; });
+export async function launch(args = [], more = {}) {
+  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--autoplay-policy=no-user-gesture-required', ...args], ...more }).catch((e) => { free(); throw e; });
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
   if (process.env.BLIND) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(BLINDFOLD); if (+process.env.FAST > 1) await p.addInitScript(HURRY, +process.env.FAST); return p; }; }
