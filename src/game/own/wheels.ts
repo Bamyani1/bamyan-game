@@ -6,7 +6,9 @@ import type { Save } from '../free';
 import { FETCH, MODELS, MOST, modelOf, paintCost, repairCost, worth, type Ride } from './list';
 import type { Spot } from '../kit';
 import { Act, type Info } from '../life/act';
-type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; flipped: boolean; settle(): void; recover(road?: boolean): void };
+type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; flipped: boolean; settle(): void; wake(): void; hung?: boolean; recover(road?: boolean): void };
+/** Placed at rest while the player was far; once he is near, the ground is solid and the springs take the weight. */
+const sit = (v: Body, d: number) => { if (v.hung && d < 80) { v.hung = false; v.wake(); } };
 /** Seen from farther away than this, his vehicles are only notes in the save. */ const SHOW = 260, DROP = 320;
 const _p = new THREE.Vector3();
 /** His own vehicles: they stand where he left them, with their colour and their dents, in this game and the next. */
@@ -28,13 +30,13 @@ export class Wheels {
   /** Puts the real vehicle at its place in the save. Whatever stands there by chance makes room. */
   private put(r: Ride) {
     const V = this.g.vehicles; if (V.parkedAt(r.x, r.z, 0.6)) V.keepClear(r.x, r.z, 3); for (const v of [...V.list]) if (!v.story && v !== this.g.player.vehicle && Math.hypot(v.position.x - r.x, v.position.z - r.z) < 3.2) v.remove();
-    const v = V.spawn(BASE[r.look], { id: r.id, look: r.look, x: r.x, y: r.y, z: r.z, yaw: r.yaw, color: r.color, story: true }) as Body; v.dust = 0.12; v.settle(); if (r.hp < 1) v.health = Math.max(1, r.hp * v.maxHealth);
+    const v = V.spawn(BASE[r.look], { id: r.id, look: r.look, x: r.x, y: r.y, z: r.z, yaw: r.yaw, color: r.color, story: true }) as Body; v.dust = 0.12; v.settle(); v.hung = true; if (r.hp < 1) v.health = Math.max(1, r.hp * v.maxHealth);
   }
   /** Writes down where it stands and how it is. */
   private note(r: Ride, v: Body) { if (v.flipped && v.driver !== 'player') return; r.x = Math.round(v.position.x * 100) / 100; r.y = Math.round(v.position.y * 100) / 100; r.z = Math.round(v.position.z * 100) / 100; r.yaw = Math.round(v.yaw * 1000) / 1000; r.hp = v.dead ? 0 : Math.round((v.health / v.maxHealth) * 100) / 100; }
   update(dt: number, now = false) {
     if (!now && (this.t -= dt) > 0) return; this.t = 0.5; const p = this.g.player.position, seen = this.save.own?.cars; if (!seen?.length) return;
-    for (const r of seen) { const v = this.car(r), d = v ? Math.hypot(v.position.x - p.x, v.position.z - p.z) : Math.hypot(r.x - p.x, r.z - p.z); if (v) { this.note(r, v); if (d > DROP && this.g.player.vehicle !== v) v.remove(); } else if (r.hp > 0 && d < SHOW) this.put(r); }
+    for (const r of seen) { const v = this.car(r), d = v ? Math.hypot(v.position.x - p.x, v.position.z - p.z) : Math.hypot(r.x - p.x, r.z - p.z); if (v) { sit(v, d); this.note(r, v); if (d > DROP && this.g.player.vehicle !== v) v.remove(); } else if (r.hp > 0 && d < SHOW) this.put(r); }
     this.marks(); if (this.g.time > this.kept + 12) { this.kept = this.g.time; this.store(); }
   }
   /** On the small map and the big one. Other parts of the game clear the marks, so they are looked after here. */
@@ -71,7 +73,8 @@ export class Seller extends Lot {
   label() { return 'Look at the vehicles'; }
   /** Still in sight at closing time. */ keep(p: THREE.Vector3) { return Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < this.within + 25; }
   private place(i: number) { return this.w((i - (MODELS.length - 1) / 2) * -Seller.GAP, 0, 5.6); }
-  build(_root: THREE.Group) { const V = this.g.vehicles; this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9); this.stock = MODELS.map((m, i) => { const p = this.place(i), c = i % m.colors.length; this.tint[i] = c; for (const v of [...V.list]) if (Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3) { if (v.story || v === this.g.player.vehicle) return null; v.remove(); } const v = V.spawn(BASE[m.look], { id: `sale-${m.look}`, look: m.look, x: p.x, z: p.z, yaw: this.spot.yaw + Math.PI + (i % 2 ? 0.05 : -0.04), color: m.colors[c][1], locked: true, story: true }) as Body; v.dust = 0.25; v.settle(); return v; }); }
+  build(_root: THREE.Group) { const V = this.g.vehicles; this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9); this.stock = MODELS.map((m, i) => { const p = this.place(i), c = i % m.colors.length; this.tint[i] = c; for (const v of [...V.list]) if (Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3) { if (v.story || v === this.g.player.vehicle) return null; v.remove(); } const v = V.spawn(BASE[m.look], { id: `sale-${m.look}`, look: m.look, x: p.x, z: p.z, yaw: this.spot.yaw + Math.PI + (i % 2 ? 0.05 : -0.04), color: m.colors[c][1], locked: true, story: true }) as Body; v.dust = 0.25; v.settle(); v.hung = true; return v; }); }
+  idle(_dt: number, d: number) { for (const v of this.stock) if (v?.hung) sit(v, d); }
   hide() { for (const v of this.stock) if (v && this.g.vehicles.list.includes(v)) v.remove(); this.stock = []; super.hide(); }
   begin() { super.begin(); this.selling = false; this.sel = 1; this.g.ui.hush(); void this.g.ui.say(this.who, 'All of them run. Some of them even stop.', 'بفرمایین.', 3); }
   private live(i: number) { const v = this.stock[i]; return v && !v.dead && this.g.vehicles.list.includes(v) ? v : null; }
@@ -97,7 +100,7 @@ export class Workshop extends Lot {
   find(): Spot { const a = this.L.stand('garage', 751, -276); this.w.call({ spot: a }, 0, 0.8, 3, this.mid); return a; }
   get middle() { return this.mid; }
   label() { return 'Talk to the mechanic'; }
-  build(_root: THREE.Group) { this.person('man_a', this.who, 1.15, 1.35, Math.PI + 0.7); }
+  build(_root: THREE.Group) { this.person('man_a', this.who, -0.95, 1.35, Math.PI - 0.6); }
   /** In the bay or on the ground before it. */
   private here(v?: Vehicle) { return !!v && Math.hypot(v.position.x - this.mid.x, v.position.z - this.mid.z) < 14; }
   private get jobs(): Job[] { const W = this.wheels, v = this.g.player.vehicle as Body | null, l: Job[] = W.rides.map((r) => ({ name: modelOf(r.look).name, r, v: W.car(r) })); if (v && !W.driven) l.unshift({ name: v.kind === 'police' ? 'Police pickup' : 'This vehicle', v }); return l; }
@@ -119,7 +122,7 @@ export class Workshop extends Lot {
   private fix(j: Job) { if (j.r) this.wheels.mend(j.r); else j.v?.repair(); this.g.audio.play('hammer', { pos: this.mid }); this.g.audio.play('ui_pay'); this.L.done('workshop'); this.L.friend(this.who, 1); this.g.ui.toast('Repaired', 'Like new. Newer, even.'); }
   /** Into a free bay, nose to the street, while the screen is dark. */
   private async fetch(j: Job, wreck: boolean) {
-    const g = this.g, bay = [2.6, -2.6].map((x) => this.w(x, 0, 4.7)).find((p) => !g.vehicles.list.some((v) => v !== j.v && (v.story || v === g.player.vehicle) && Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3.4)); if (!bay) { this.L.pay(FETCH + (wreck ? this.cost(j) : 0)); g.ui.toast('Workshop', 'Both places are taken. Drive one out first.'); return; }
+    const g = this.g, bay = [2.6, -2.6].map((x) => this.w(x, 0, 4.1)).find((p) => !g.vehicles.list.some((v) => v !== j.v && (v.story || v === g.player.vehicle) && Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3.4)); if (!bay) { this.L.pay(FETCH + (wreck ? this.cost(j) : 0)); g.ui.toast('Workshop', 'Both places are taken. Drive one out first.'); return; }
     this.busy = true; await g.ui.fade(1, 0.35); if (wreck) this.wheels.mend(j.r!); this.wheels.bring(j.r!, { x: bay.x, y: g.world.floorAt(bay.x, bay.z, this.spot.y + 0.6), z: bay.z, yaw: this.spot.yaw + Math.PI }); this.L.done('workshop'); this.again(); await g.ui.fade(0, 0.5); this.busy = false;
   }
   end() { if (this.paint >= 0) { const r = this.jobs[this.sel]?.r; if (r) this.wheels.paint(r, r.color, false); this.paint = -1; } super.end(); }
