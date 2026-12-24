@@ -4,7 +4,7 @@
 // Pictures and logs: work/replay
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = path.join(ROOT, 'work/replay');
-const ALL = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo', 'bugs:play', 'bugs:saves', 'bugs:title'];
+const ALL = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:saves', 'bugs:title'];
 const pick = process.argv.slice(2), jobs = pick.length ? [...pick] : [...ALL], bad = [];
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
