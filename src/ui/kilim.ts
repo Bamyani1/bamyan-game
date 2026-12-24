@@ -35,7 +35,7 @@ export const teeth = (a: number, d: number, up: Dye, down: Dye): Dye => (Math.ab
 const dia = (c: number, r: number, R: number) => { const v = Math.abs(c) + Math.abs(r); return v > R ? -1 : v; };
 
 /** The hanging rug behind the menus. field = columns inside the borders. */
-export function rug(cols: number, rows: number, title: boolean): Pattern {
+export function rug(cols: number, rows: number, title: boolean, plain = false): Pattern {
   const B = 7; const top = B + 5;
   return (c, r) => {
     const e = Math.min(c, cols - 1 - c), v = Math.min(r, rows - 1 - r), m = Math.min(e, v);
@@ -47,7 +47,7 @@ export function rug(cols: number, rows: number, title: boolean): Pattern {
     }
     // The two niches at the foot of the field: a lamp stands in the big one.
     const f = rows - B - 3 - r; const n = (cc: number, w: number, h: number) => { const x = Math.abs(c - cc); if (f < 0 || f > h) return 0; const sh = h * 0.72, lim = f < sh ? w : f < h * 0.8 ? w - 1 : f < h * 0.9 ? w - 2 : w - 4; return x > lim ? 0 : x > lim - 1.5 || f > h - 1 ? 1 : 2; };
-    const a = n(Math.round(cols * 0.3), 7, title ? 24 : 18), b = n(Math.round(cols * 0.72), 5, title ? 16 : 12);
+    const a = plain ? 0 : n(Math.round(cols * 0.3), 7, title ? 24 : 18), b = plain ? 0 : n(Math.round(cols * 0.72), 5, title ? 16 : 12);
     if (a === 1 || b === 1) return 'ochre'; if (a === 2) { const x = Math.abs(c - Math.round(cols * 0.3)); if (f < 2 && x < 3) return 'ochre'; if (f >= 2 && f < 7 && x <= (f < 5 ? 1 : 0)) return f < 3 ? 'madder' : 'plaster'; return 'soot'; } if (b === 2) return 'soot';
     if (f === -1) return 'ochre';
     // Sparse stars in the field.

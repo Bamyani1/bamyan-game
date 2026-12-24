@@ -13,7 +13,8 @@ export class Guide {
   }
   /** Where to stand and what to look at. */
   view(q: Place): [number, number, number, number] { if (q.v) return q.v; const r = this.L.g.world.nearestRoad(q.x, q.z, 70, 3), p = r?.road.p; return p ? [p[r!.k], p[r!.k + 2], q.x, q.z] : [q.x, q.z + q.r * 0.7, q.x, q.z]; }
+  /** The place in the last picture, if any. */ aimed: Place | null = null;
   private shot(p: V3, d: V3) {
-    for (const q of GUIDE) { if (this.shots.has(q.id)) continue; const v = this.view(q); if (Math.hypot(v[0] - p.x, v[1] - p.z) > 30 && Math.hypot(q.x - p.x, q.z - p.z) > q.r) continue; const a = Math.atan2(v[2] - p.x, v[3] - p.z) - Math.atan2(d.x, d.z); if (Math.hypot(v[2] - p.x, v[3] - p.z) > 8 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 0.55) continue; this.shots.add(q.id); this.L.save.shots = [...this.shots]; if (!this.got.has(q.id)) this.visit(q); this.L.store(); this.L.g.ui.toast(q.en, `Picture ${this.shots.size} of ${GUIDE.length} for the guide book.`); return; }
+    this.aimed = null; for (const q of GUIDE) { const v = this.view(q); if (Math.hypot(v[0] - p.x, v[1] - p.z) > 30 && Math.hypot(q.x - p.x, q.z - p.z) > q.r) continue; const a = Math.atan2(v[2] - p.x, v[3] - p.z) - Math.atan2(d.x, d.z); if (Math.hypot(v[2] - p.x, v[3] - p.z) > 8 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 0.55) continue; if (this.shots.has(q.id)) { this.aimed ??= q; continue; } this.aimed = q; this.shots.add(q.id); this.L.save.shots = [...this.shots]; if (!this.got.has(q.id)) this.visit(q); this.L.store(); this.L.g.ui.toast(q.en, `Picture ${this.shots.size} of ${GUIDE.length} for the guide book.`); return; }
   }
 }
