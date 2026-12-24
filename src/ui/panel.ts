@@ -14,7 +14,7 @@ export class ActPanel {
     const ks = el('div', 'keys', s); for (const [k, t] of p.keys) { const d = el('div', '', ks); for (const q of this.pad && /^(W S|A D|W A S D)$/.test(k) ? ['Stick'] : k.split(' ')) el('span', 'b-key', d, key(q, this.pad)); el('span', '', d, t); }
     if (p.score) { const d = this.top; el('span', '', d, p.score[0]); el('b', '', d, `${p.score[1]} : ${p.score[2]}`); el('span', '', d, p.score[3]); }
     if (p.gauge) { const g = el('div', 'b-gauge', this.mid); el('span', '', g, p.gauge.t); const b = el('div', '', g), z = el('u', '', b); z.style.left = p.gauge.lo * 100 + '%'; z.style.width = (p.gauge.hi - p.gauge.lo) * 100 + '%'; this.pin = el('i', '', b); }
-    if (p.main) { const no = /not enough money/.test(p.main[1]) /* no key is shown for what cannot be done */, m = el('div', no ? 'go no' : 'go', this.mid); if (!no) el('span', 'b-key', m, key(p.main[0], this.pad)); el('span', '', m, p.main[1]); }
+    if (p.main) { const no = /not enough money/i.test(p.main[1]) /* no key is shown for what cannot be done */, m = el('div', no ? 'go no' : 'go', this.mid); if (!no) el('span', 'b-key', m, key(p.main[0], this.pad)); el('span', '', m, p.main[1]); }
   }
 }
 export const ACT_CSS = /* css */ `
