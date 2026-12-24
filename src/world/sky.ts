@@ -150,8 +150,8 @@ export class Sky implements Weather {
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
       uniform sampler2D tFbm; float fbm(vec2 p){ return texture2D(tFbm,p/8.).r; }
       uniform vec3 tint,tintH; uniform float gain; vec3 tab(float a,float y){ return texture2D(tLut,vec2(a,.5+.5*sign(y)*sqrt(abs(y)))).rgb*mix(tintH,tint,clamp(y*1.7,0.,1.)); }
-      /* light left in the high air after sunset: blue above, a warm band where the sun went down */
-      vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)); return mix(vec3(.03,.05,.1),mix(vec3(.075,.075,.115),vec3(.46,.215,.075),s*s*s),exp(-max(r.y,0.)*(5.5-2.*s)))*glow; }
+      /* light left in the high air after sunset: blue above, then pale, and a low yellow band where the sun went down */
+      vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)), y=max(r.y,0.); return (mix(vec3(.045,.075,.135),vec3(.15,.175,.2),exp(-y*4.)*(.35+.65*s))+vec3(.75,.4,.11)*s*s*s*exp(-y*9.))*glow; }
       void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)*mix(vec3(1.),vec3(.74,.98,1.12),dim*smoothstep(-.05,.45,r.y))+after(r);
         c+=vec3(.0075,.0115,.022)*night*(1.+.6*(1.-abs(r.y)));
         if(r.y>0.){
@@ -220,14 +220,14 @@ export class Sky implements Weather {
   /** What fog, falling snow and a dust storm add to the thickness of the air: about 115 m to see in fog, 1 km in quiet snow, 130 m in a blizzard, 170 m in a dust storm. */
   private murk() { const a = this.air.now; return 420 * a.fog * a.fog + 55 * a.snow + 330 * a.snow * Math.max(0, Math.min(1, (a.wind - 0.4) / 0.6)) + 270 * a.sand * a.sand; }
   private shine(up: THREE.Color, side: THREE.Color) { return (up.g * 0.7 + side.g * 0.3 + 0.012 * this.night) * this.gain; }
-  /** Shade must stay readable while the sun is low, without the ground ever growing brighter as the sun goes down: more light from the sky (gain) and a wider eye (returned), from about 17 degrees on. */
-  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) + 1.05 * night; return 0.38 * up * (1 - 0.6 * night); }
+  /** Shade must stay readable while the sun is low, without the ground ever growing brighter as the sun goes down: more light from the sky (gain) and a wider eye (returned), from about 17 degrees on. Once the sun is down the land falls dark against the bright sky. */
+  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) * (1 - 0.65 * THREE.MathUtils.smoothstep(-el, 0, 0.06)) + 1.05 * night; return 0.38 * up * (1 - 0.6 * night); }
   /** Colours of the air at the horizon, towards the sun and high up. */
   private airColours(el: number, glow: number) {
     const S = THREE.MathUtils.smoothstep, a = this.air.now, G = this.goal;
     const read = (a: number, y: number) => { const q = Math.sqrt(1 - y * y); return scatter(new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q), this.sunDir).multiply(this.tintH.clone().lerp(this.tint, Math.min(1, y * 1.7))); };
     const sa = Math.atan2(this.sunDir.z, this.sunDir.x); const side = read(sa + 1.7, 0.06).lerp(read(sa + 3.1, 0.06), 0.5), to = read(sa, 0.07), up = read(sa + 2, 0.7);
-    side.r += 0.075 * glow; side.g += 0.066 * glow; side.b += 0.1 * glow; to.r += 0.3 * glow; to.g += 0.145 * glow; to.b += 0.07 * glow; up.r += 0.035 * glow; up.g += 0.052 * glow; up.b += 0.095 * glow;
+    side.r += 0.087 * glow; side.g += 0.115 * glow; side.b += 0.161 * glow; to.r += 0.52 * glow; to.g += 0.36 * glow; to.b += 0.24 * glow; up.r += 0.05 * glow; up.g += 0.08 * glow; up.b += 0.138 * glow;
     side.r += 0.004 * this.night; side.g += 0.006 * this.night; side.b += 0.012 * this.night;
     const eve = this.time > 12 ? S(0.42 - el, 0, 0.3) * S(el, -0.03, 0.05) : 0; // the day's dust hangs gold in the evening air
     // rain greys the far hills, dust turns them the colour of the ground
