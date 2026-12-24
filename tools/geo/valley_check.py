@@ -11,7 +11,7 @@ from shapely.geometry import LineString, Point, Polygon
 from valley_cover import town_plots
 from valley_base import far_cells, far_triangles, heights_far, viewshed
 from valley_ground import rims
-from valley_lib import C, FH, FR, HALF, M, STAY, T, Far, Grid, Town, blur, dense, room
+from valley_lib import C, FH, FR, HALF, M, STAY, T, Far, Grid, Town, blur, dense, pausable, room
 
 BAD: list[str] = []
 def test(name: str, ok: bool, *info: object) -> None:
@@ -25,7 +25,7 @@ def read(f: Path) -> dict:
     return dict(j=j, cm=u + 100 * j["base"], p=p, x=xz[:n], z=xz[n:], q=q, color=np.asarray(im.convert("RGB")), size=f.stat().st_size)
 
 def main() -> None:
-    D = Path(sys.argv[1]); V = json.loads((D / "valley/valley.json").read_text()); tiles = [tuple(t[:2]) for t in V["tiles"]]; g = Grid(tiles); town = Town(D); far = Far(np.fromfile(D / "far_height.bin", "<u2"), town); Q = {t: read(D / f"valley/{t[0]}_{t[1]}.bin") for t in tiles}; print(len(tiles), "tiles")
+    pausable(); D = Path(sys.argv[1]); V = json.loads((D / "valley/valley.json").read_text()); tiles = [tuple(t[:2]) for t in V["tiles"]]; g = Grid(tiles); town = Town(D); far = Far(np.fromfile(D / "far_height.bin", "<u2"), town); Q = {t: read(D / f"valley/{t[0]}_{t[1]}.bin") for t in tiles}; print(len(tiles), "tiles")
     test("tile list", all([q["j"]["base"], math.floor(q["cm"].min() / 100), math.ceil(q["cm"].max() / 100)] == list(v[2:]) and (q["j"]["i"], q["j"]["k"]) == tuple(v[:2]) for v, q in zip(V["tiles"], Q.values())) and len(list((D / "valley").glob("*_*.bin"))) == len(tiles))
     test("plot kinds 0 to 10", all(q["p"][6].max() <= 10 and (q["p"][6][q["p"][0] > 127] >= 1).all() for q in Q.values()))
     # ---- borders: put every tile with its rim on one big grid; what lies under two of them has to be the same
