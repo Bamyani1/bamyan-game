@@ -24,8 +24,8 @@ export class Climb {
   constructor(public e: Edge) { this.h = e.top - e.from.y; this.high = this.h > 1.15; this.dur = this.high ? 0.76 + 0.38 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022); this.side.set(e.dir.z, 0, -e.dir.x); }
   /** Where he is, at the time u from 0 to 1. */
   at(u: number, out: THREE.Vector3) {
-    const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * part(u, 0.18 * Math.max(0, 1.2 - this.h), up) : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
-    _a.copy(edge).addScaledVector(dir, -0.36); const near = part(u, 0, 0.16), on = part(u, 0.44, 0.94); out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near); out.x += (to.x - out.x) * on; out.z += (to.z - out.z) * on; const press = top - 0.6; out.y = from.y + Math.max(0, press - from.y) * part(u, 0.1, 0.6); out.y += (to.y - out.y) * part(u, 0.56, 0.94); return out;
+    const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * part(u, Math.max(0.2 * Math.min(1, this.h / 0.8), 0.18 * Math.max(0, 1.2 - this.h)), up) /* the foot is up there first, then it lifts him */ : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
+    _a.copy(edge).addScaledVector(dir, -0.36); const near = part(u, 0, 0.16), on = part(u, 0.44, 0.94); out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near); out.x += (to.x - out.x) * on; out.z += (to.z - out.z) * on; const press = top - 0.6; out.y = from.y + Math.max(0, press - from.y) * part(u, 0.1, 0.58); out.y += (to.y - out.y) * part(u, 0.4, 0.94) /* the pull goes over into the press without a stop */; return out;
   }
   private spot(ahead: number, side: number, y: number, out: THREE.Vector3) { const { edge, dir } = this.e; return out.copy(edge).addScaledVector(dir, ahead).addScaledVector(this.side, side).setY(y + this.ankle); }
   /** Feet and hands for this picture. Returns false when nothing is left to hold. */
@@ -37,9 +37,9 @@ export class Climb {
       if (this.high) {
         const F = first ? [0.1, 0.3, 0.5, 0.78, 0.36] : [0.2, 0.44, 0.66, 0.96, 0.58]; this.spot(-0.17, s, e.from.y + h * F[4] - 0.12, _a); if (u < F[2]) arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P); else { if (first) this.spot(on, s, e.top, _c); else this.land(s, 0, _c); arc(_a, _c, e.top + this.ankle + 0.1, part(u, F[2], F[3]), P); }
         if (first && e.over && u > 0.84) { this.land(s, 0.1, _a); arc(_c, _a, _c.y, part(u, 0.84, 1), P); }
-      } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.42), P); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
+      } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.34), P); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
       else { this.land(s, e.over ? -0.02 : 0, _c); arc(A, _c, e.top + this.ankle + 0.16, part(u, 0.33, 0.92), P); }
-      const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it */ if (Math.abs(z) < near) f.y = Math.min(f.y, _c.y - near + (z * z) / near); r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
+      const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it, and up in front of it */ f.y = Math.min(f.y, _c.y - near + (z * z) / near); r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
       // hands on the edge: one for a low wall, both for a high one
       const both = h > 0.6, w = h < 0.5 ? 0 : this.high ? part(u, 0, 0.14) * (1 - part(u, 0.82, 0.94)) : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2) * (1 - part(u, 0.5, 0.68)); this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a); root.worldToLocal(r.handT[i].copy(_a)); r.handW[i] = w;
     }
@@ -54,11 +54,11 @@ const GRAB = 0.36, UPRIGHT = 0.92;
 export class Lift {
   t = 0; private p0 = V(); private q0 = new THREE.Quaternion(); private p1 = new THREE.Vector3(0, 1.02, 0.42); private now = V(); private half: number; private mid: number;
   /** `turn`: how the thing lies in his arms */
-  constructor(private o: THREE.Object3D, size: THREE.Vector3, private turn: number) { o.getWorldPosition(this.p0); o.getWorldQuaternion(this.q0); this.half = clamp((turn ? size.z : size.x) / 2, 0.1, 0.32); this.mid = Math.min(0.16, size.y * 0.45); }
+  constructor(private o: THREE.Object3D, size: THREE.Vector3, private turn: number) { o.getWorldPosition(this.p0); o.getWorldQuaternion(this.q0); this.half = clamp((turn ? size.z : size.x) / 2, 0.1, 0.32); this.mid = Math.min(0.06, size.y * 0.25); /* low on its sides, where the hands carry it later */ }
   get done() { return this.t >= UPRIGHT; } /** he may still step up to it */ get reaching() { return this.t < GRAB; } get place() { return this.p0; }
   /** 0 to 1, for the arms of the carrying clip */ get held() { return part(this.t, GRAB, UPRIGHT); }
   before(r: Rig, root: THREE.Object3D, dt: number) {
-    this.t += dt; root.updateMatrixWorld(); const t = this.t, k = part(t, GRAB + 0.05, UPRIGHT), n = this.now; root.worldToLocal(_a.copy(this.p0)); const low = clamp((1 - _a.y) / 0.9), c = part(t, 0, GRAB) * (1 - part(t, GRAB, UPRIGHT - 0.1)) * low; r.crouch = Math.max(r.crouch, c); r.bend = Math.max(r.bend, 0.62 * c);
+    this.t += dt; root.updateMatrixWorld(); const t = this.t, k = part(t, GRAB + 0.05, UPRIGHT), n = this.now; root.worldToLocal(_a.copy(this.p0)); const low = clamp((1 - _a.y) / 0.9), c = part(t, 0, GRAB) * (1 - part(t, GRAB, UPRIGHT - 0.1)) * low; r.crouch = Math.max(r.crouch, c); r.bend = Math.max(r.bend, 0.7 * c);
     /* first straight up and to the body, then forward into the arms */ n.set(_a.x + (this.p1.x - _a.x) * k, _a.y + (this.p1.y - _a.y) * k, _a.z + (this.p1.z - _a.z) * k - Math.sin(Math.PI * k) * 0.06); const w = part(t, 0.02, GRAB) * (1 - part(t, 0.74, UPRIGHT)); for (let i = 0; i < 2; i++) hold(r, i, n, this.half, this.mid, w);
   }
   after(r: Rig, root: THREE.Object3D, dy: number, dz: number) { const o = this.o; if (this.t < GRAB) { root.worldToLocal(o.position.copy(this.p0)); } else { r.hold(o, dy, dz); o.position.lerpVectors(this.now, _a.copy(o.position), part(this.t, 0.72, UPRIGHT)); } root.getWorldQuaternion(_q).invert().multiply(this.q0); o.quaternion.copy(_q).slerp(_q1.setFromAxisAngle(UP, this.turn), part(this.t, GRAB, UPRIGHT)); }
@@ -72,7 +72,7 @@ export class Release {
     this.t += dt; root.updateMatrixWorld(); this.o.getWorldPosition(_a); const still = this.t > dt && _a.distanceTo(this.last) < 0.06 * dt; this.last.copy(_a); this.rest = still ? this.rest + dt : 0; root.worldToLocal(_a);
     if (this.t <= dt && _a.distanceTo(r.local('L_Hand', _b).add(r.local('R_Hand', _c)).multiplyScalar(0.5)) > 0.45) return false; /* it is somewhere else at once */
     const low = clamp((1 - _a.y) / 0.9), far = Math.hypot(_a.x, _a.y - 1.25 + 0.55 * low, _a.z); if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.3) this.from = Math.max(0, this.from - dt / 0.3);
-    const w = ease(this.from) * ease(this.t / 0.16); r.crouch = Math.max(r.crouch, w * low); r.bend = Math.max(r.bend, 0.55 * w * low); for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.1, w); return this.from > 0;
+    const w = ease(this.from) * ease(this.t / 0.16); r.crouch = Math.max(r.crouch, w * low); r.bend = Math.max(r.bend, 0.55 * w * low); for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.06, w); return this.from > 0;
   }
 }
 /** What a door tells about the leaf in front of somebody: where a hand belongs, the way it is pushed and how far it stands open. */
