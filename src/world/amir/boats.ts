@@ -40,7 +40,7 @@ interface Boat { x: number; z: number; yaw: number; v: number; turn: number; hom
 interface Berth { x: number; z: number; yaw: number; sx: number; sz: number; sy: number; to: number }
 /** From the middle of the boat to him when he stands beside it. */ const ASIDE = 1.12;
 export class Boats {
-  root = new THREE.Group(); private boats: Boat[] = []; private mesh: THREE.InstancedMesh; private y: number; private out: Boat | null = null; private crank = new THREE.Group(); private turn = 0; private man: Npc | null = null; private desk = { x: 0, z: 0, yaw: 0 }; private feet = { p: new THREE.Vector3(), yaw: 0 }; private rock = 0; private ring: Float32Array | number[]; private busy = false; /** the yaw of the view as he left it, and since when he has not touched it */ private seen = 0; private look = 9;
+  root = new THREE.Group(); private boats: Boat[] = []; private mesh: THREE.InstancedMesh; private y: number; private out: Boat | null = null; private crank = new THREE.Group(); private turn = 0; private man: Npc | null = null; private desk = { x: 0, z: 0, yaw: 0 }; private feet = { p: new THREE.Vector3(), yaw: 0, off: () => this.leave() }; private rock = 0; private ring: Float32Array | number[]; private busy = false; /** the yaw of the view as he left it, and since when he has not touched it */ private seen = 0; private look = 9;
   constructor(private g: Game, J: AmirJson, private deep: (x: number, z: number) => number) {
     let at: { x: number; z: number } = J.points.find((p) => p.k === 'boat_rental')!; const L = J.lakes.find((l) => l.n.endsWith('Haibat'))!; this.y = L.y; this.ring = L.p; this.root.name = 'boats';
     // the bank nearest to the rental, and the way out over the water
@@ -69,7 +69,7 @@ export class Boats {
     const g = this.g, L = lifeOf(g), P = g.player as unknown as Hero, b = this.boats[0], away = Math.hypot(b.x - this.desk.x, b.z - this.desk.z) > 14; if (ice.value > 0.3 || this.busy) return; if (away) [b.x, b.z, b.yaw] = b.home; const q = this.berth(b.x, b.z); if (!q) return; if (L && !L.spend(FARE)) return void g.ui.toast('Not enough money', `A ride costs ${FARE} afghani.`);
     // the boat turns its side to him while he walks through the shallows to it
     this.busy = true; g.audio.play('ui_pay'); b.v = b.turn = 0; this.turnTo(b, q, 2); P.guide = { x: q.sx, z: q.sz, yaw: q.to, hand: null, side: 0 }; const near = () => Math.hypot(P.position.x - q.sx, P.position.z - q.sz);
-    await this.until(() => near() < 0.09 && !this.sail, 9); P.guide = null; if (g.missions.active || g.player.vehicle || near() > 1.2) { this.busy = false; return; }
+    const guide = P.guide; await this.until(() => (near() < 0.09 && !this.sail) || P.guide !== guide, 9); if (P.guide === guide) P.guide = null; if (g.missions.active || g.player.vehicle || near() > 1.2) { if (L) L.pay(FARE); /* he never got in */ this.busy = false; return; }
     P.setControl(false); this.out = b; this.crank.visible = true; this.step = this.across(q, 1); P.pose = (r, dt) => this.pose(r, dt); this.place(0, g.time); P.aboard = this.feet; await this.until(() => !this.step, 5); if (this.out !== b) { this.busy = false; return; }
     this.cam = 1; /* out past the other boats, bow first */ const [hx, hz, hy] = b.home, X = hx + Math.sin(hy) * 2, Z = hz + Math.cos(hy) * 2; if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true); g.ui.toast('Swan boat', 'Pedal with W and S, steer with A and D. Come back to a shore and press E to get off.'); this.busy = false;
   }
@@ -95,7 +95,9 @@ export class Boats {
     const w = this.wait; if (w && ((w.max -= dt) <= 0 || this.g.missions.active || w.f())) { this.wait = null; w.r(); }
   }
   /** Ends a ride at once: also when something else has moved the player away. */
-  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; this.step = null; this.cam = 0; if (this.sail?.b === b) this.sail = null;  P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); if (b) b.v = b.turn = 0; }
+  /** The lakes are no longer the place that is shown, a mission took him away for example: nothing waits for him here. */
+  away() { if (this.out) this.leave(); this.sail = null; const w = this.wait; this.wait = null; w?.r(); }
+  private leave() { const P = this.g.player as unknown as Hero, b = this.out; this.out = null; this.step = null; this.cam = 0; if (this.sail?.b === b) this.sail = null;  P.aboard = null; P.pose = null; if (P.rig) P.rig.footW[0] = P.rig.footW[1] = P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0; if (!this.g.missions.active) { void P.play(null); P.setControl(true); } /* a mission that has begun decides itself */ this.crank.visible = false; this.g.ui.prompt(null); if (b) b.v = b.turn = 0; const w = this.wait; this.wait = null; w?.r(); }
   private pose(r: Rig, _dt: number) {
     const A = this.step, u = A ? A.u : 1, B = (x: number, y: number, z: number) => _v.set(x, y, z).applyMatrix4(_m); if (A && !A.foot) A.foot = [0, 1].map((i) => A.way > 0 ? r.bone(i ? 'R_Foot' : 'L_Foot', new THREE.Vector3()) : new THREE.Vector3(A.q.sx + Math.cos(A.q.to) * (i ? -0.1 : 0.1), A.q.sy + 0.1, A.q.sz - Math.sin(A.q.to) * (i ? -0.1 : 0.1)));
     for (let i = 0; i < 2; i++) {
