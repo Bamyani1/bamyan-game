@@ -38,6 +38,10 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-meter{margin-top:.6rem;font-weight:700;font-size:1rem}
 .b-meter div{height:.42rem;width:13rem;margin-top:.25rem;background:rgba(26,20,17,.7);outline:.1rem solid rgba(234,223,201,.75)}
 .b-meter div i{display:block;height:100%;background:${C.ochre};transform-origin:left}
+.b-beat{position:absolute;left:50%;bottom:22%;width:17rem;height:.9rem;margin-left:-8.5rem;background:rgba(26,20,17,.7);outline:.1rem solid rgba(234,223,201,.75)}
+.b-beat i{position:absolute;top:0;bottom:0;right:0;width:24%;background:${C.ochre};opacity:.75}
+.b-beat b{position:absolute;top:-.35rem;bottom:-.35rem;width:.28rem;margin-left:-.14rem;background:#fff6e2;left:calc(var(--k)*100%)}
+.b-beat.good i{opacity:1;background:#ffd98a}.b-beat.bad b{background:#ff9a7c}
 .b-timer{position:absolute;top:1.6rem;left:50%;transform:translateX(-50%);font:500 2.2rem/1 Kufi;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
 .b-timer.low{color:#ffb39e}
 .b-count{position:absolute;left:0;right:0;top:27%;text-align:center;font:600 8.5rem/1 Kufi;text-shadow:var(--sh);opacity:0}
