@@ -59,8 +59,9 @@ export class Man implements Target {
   private search() { if (this.t > 0 || this.going) return; if (this.at) { const p = this.at; this.at = null; const k = this.n.position, l = flat(p, k); this.t = 1.2; if (l > 2.5) this.go(k.x + ((p.x - k.x) * (l - 1.6)) / l, k.z + ((p.z - k.z) * (l - 1.6)) / l, false); this.left = 3; return; } if (this.left-- > 0) { const y = this.n.yaw + 1.7 + Math.random() * 1.6, p = this.n.position; this.n.faceTo(V(p.x + Math.sin(y) * 5, p.y + 1.4, p.z + Math.cos(y) * 5)); this.t = 1.3 + Math.random(); return; } this.sus = 0.1; this.set('round'); this.i = this.round.length - 1; }
   private left = 0;
   // ---- with the gun ----
+  private here = V(); private hereT = 0;
   private battle(dt: number, far: number) {
-    const q = this.q, g = q.m.g, P = g.player, p = this.n.position; this.cool -= dt; this.moveT -= dt; if (this.sees && P.state !== 'dead') { q.saw(P.position); if (this.mind === 'hunt') this.set('fight'); }
+    const q = this.q, g = q.m.g, P = g.player, p = this.n.position; this.cool -= dt; this.moveT -= dt; if (this.sees || !q.hot || flat(p, this.here) > 9) { this.here.copy(p); this.hereT = g.time; } else if (g.time - this.hereT > 18 && far > 5) { /* he found no way out of a yard */ this.hereT = g.time - 14; const d = q.wayRound(this); if (d) { this.trip++; this.going = false; p.set(d[0], g.world.floorAt(d[0], d[1]), d[1]); this.here.copy(p); this.hereT = g.time; q.saw(P.position); this.set('hunt'); this.go(P.position.x + 4, P.position.z, true); return 0; } } if (this.sees && P.state !== 'dead') { q.saw(P.position); if (this.mind === 'hunt') this.set('fight'); }
     if (this.going && g.time - this.outT > 4) { if (flat(p, this.out) < 3) this.way(); else { this.out.copy(p); this.outT = g.time; } }
     const lost = g.time - q.knownT; if (this.mind === 'fight' && lost > 6.5) this.set('hunt'); if (this.mind === 'hunt') return this.hunt();
     if (this.aimT >= 0) { /* he shows for a moment that he is about to shoot */ this.n.faceTo(q.known); if (!this.sees && lost > 0.5) { this.aimT = -1; this.cool = 0.5; q.free(this); return 1; } this.aimT += dt / (FIRE + (far > 30 ? 0.3 : 0)); if (this.aimT >= 1) { this.fire(far); this.aimT = -1; this.cool = 1.5 + Math.random() * 1.5; q.free(this); if (Math.random() < 0.4) this.moveT = 0; } return 1; }
@@ -90,7 +91,7 @@ export const rod = (o: V3, u: V3, m: V3, n: V3, r: number) => { ab.subVectors(n,
 /** All of them together: what one knows, the others know too. */
 export class Squad {
   /** A searchlight is on him: they shoot better. */ lit = false;
-  /** Where the lanes and yards behind the houses open on the road. */ gates: [number, number][] = [];
+  /** Where the lanes and yards behind the houses open on the road. */ gates: [number, number][] = []; /** Doors they come out of. */ doors: [number, number][] = [];
   men: Man[] = []; known = V(); knownT = -99; /** the fight is on: nobody goes home */ hot = false; quiet = 0; /** 1 with the lamps on, less in the dark */ gloom = 1; private turn: Man[] = []; most = 2; private trails: { a: V3; b: V3; t: number }[] = []; /** where the last bullet that hit came from */ from: V3 | null = null; fromT = 0; onFallen: (m: Man) => void = () => {}; onRaise: (p: V3, by: Man | null, seen: boolean) => void = () => {}; reach: (m: Man) => number = () => 60;
   constructor(public m: Run, public noise: Noise) {}
   add(round: { x: number; z: number; wait?: number; yaw?: number }[], y?: number) { const i = this.men.length, k = new Man(this, i % 2 ? 'looter_b' : 'looter_a', 50 + (i % 5), round, y); this.men.push(k); return k; }
@@ -110,6 +111,11 @@ export class Squad {
   shelter(q: Man): { x: number; z: number } | null {
     const g = this.m.g, W = g.world, k = this.known, p = q.pos; let best = -1e9, r: { x: number; z: number } | null = null; for (let i = 0; i < 9; i++) { const w = Math.random() * 6.28, l = 3 + Math.random() * 11, x = p.x + Math.cos(w) * l, z = p.z + Math.sin(w) * l, y = W.floorAt(x, z, p.y + 0.6); if (Math.abs(y - p.y) > 1.4) continue; const e = flat({ x, z }, k); if (e < 9) continue; const nav = (q.n as unknown as { c: { nav: { solid(x: number, z: number, y: number): boolean } } }).c.nav; if (nav.solid(x, z, y)) continue;
       a.set(x, y + 0.65, z); b.copy(k).setY(k.y + 1.1).sub(a); const L = b.length(); b.divideScalar(L); const hid = !!g.physics.raycast(a, b, Math.min(L, 5), SOLID | 16 | 32); a.y = y + 1.5; b.copy(k).setY(k.y + 1.1).sub(a).normalize(); const open = !g.physics.raycast(a, b, L - 0.6, SOLID); let s = (hid ? 3 : 0) + (open ? 2.4 : 0) - Math.abs(e - 22) * 0.07 - l * 0.05; for (const o of this.men) if (o !== q && !o.down && flat(o.pos, { x, z }) < 3) s -= 2; if (s > best) { best = s; r = { x, z }; } } return r;
+  }
+  /** The fight must not wait for a man who is stuck behind the houses: while nobody looks he takes the way round and comes out of a door on the road. */
+  wayRound(q: Man): [number, number] | null {
+    const g = this.m.g, P = g.player.position, cam = g.camera; const unseen = (x: number, y: number, z: number) => { a.set(x, y + 1.2, z).sub(cam.position); const l = a.length(); a.divideScalar(l); cam.getWorldDirection(b); return b.dot(a) < 0.45 || !!g.physics.raycast(cam.position, a, l - 0.4, SOLID); }; const k = q.pos; if (!unseen(k.x, k.y, k.z)) return null;
+    return [...this.doors].filter(([x, z]) => { const l = flat({ x, z }, P); return l > 26 && unseen(x, g.world.floorAt(x, z), z); }).sort((m, n) => flat({ x: m[0], z: m[1] }, P) - flat({ x: n[0], z: n[1] }, P))[0] ?? null;
   }
   update(dt: number) { this.fromT = Math.max(0, this.fromT - dt); for (const t of this.trails) t.t -= dt; this.trails = this.trails.filter((t) => t.t > 0); for (const q of this.men) q.update(dt); }
   draw(l: Glow) { for (const t of this.trails) l.streak(t.a, t.b, 0.02, TONES.fire, t.t * 4); for (const q of this.men) q.draw(l); }
