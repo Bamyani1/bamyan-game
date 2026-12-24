@@ -67,6 +67,7 @@ export class World {
   /** 0..1 irrigated field cover. */ fieldAt(x: number, z: number) { return this.px(this.splatA, x, z, 0); }
   /** 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard (only meaningful where fieldAt > 0.5). */ cropAt(x: number, z: number) { return Math.round((this.px(this.splatB, x, z, 0) * 255) / 40); }
   /** Metres to the plot edge, up to 6. */ plotEdgeAt(x: number, z: number) { return this.px(this.splatB, x, z, 1) * 6; }
+  /** Level of the lake over this point, set by world/amir. */ lakeLevel: ((x: number, z: number) => number | null) | null = null;
   wetAt(x: number, z: number) { if (this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.04) return 1; return this.px(this.splatA, x, z, 2); }
   urbanAt(x: number, z: number) { return this.px(this.splatB, x, z, 2); }
   nearestRoad(x: number, z: number, max = 40, minW = 0): { road: Road; index: number; k: number; dist: number } | null {
