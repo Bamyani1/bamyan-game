@@ -175,6 +175,7 @@ function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, ba
   return { material: m, depth };
 }
 
+/** A normal map without any bumps. */ function flat() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.needsUpdate = true; return t; }
 function dataTexture(tex: THREE.Texture, colour: boolean) { tex.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.premultiplyAlpha = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex; }
 
 /** Loads everything. base = folder of manifest.json, with a slash at the end. */
@@ -240,7 +241,7 @@ export async function createTrees(g: Game) {
     for (const f of farCast) { flush(f.s); f.kind.needsUpdate = true; } return true; };
   const pack = await loadTrees(`${g.assets.base}nature/trees/`); const names: string[] = []; const pick: Record<string, number[]> = {};
     for (const [k, l] of Object.entries(pack.manifest.kinds)) for (const t of l) if (t.mid) { (pick[k] ??= []).push(names.length); names.push(t.name); where.push({ atlas: pack.manifest.atlases.findIndex((a) => a.name === t.atlas), index: t.index }); }
-  const F = (a: number, b: number, c: number, d: number) => new THREE.Vector4(a, b, c, d); const nm = meshMaterial(pack.src, shared, fade.near, coverage), mm = meshMaterial(pack.src, shared, fade.mid, coverage); (mm.material as THREE.MeshStandardMaterial).normalMap = null; /* too small to see from here */
+  const F = (a: number, b: number, c: number, d: number) => new THREE.Vector4(a, b, c, d); const nm = meshMaterial(pack.src, shared, fade.near, coverage), mm = meshMaterial(pack.src, shared, fade.mid, coverage); if (pack.src.normalMap) (mm.material as THREE.MeshStandardMaterial).normalMap = flat(); /* too small to see from here; an even picture in its place, so that both are drawn with one shader */
   const size = (n: string): [number, number] => { const w = where[names.indexOf(n)], t = pack.manifest.atlases[w.atlas].trees[w.index]; return [t.radius, t.height]; };
   for (const n of names) slots.push({ near: early(inst(pack.geo[n + '_near'], nm, 160, size(n)), nm.first), mid: early(inst(pack.geo[n + '_mid'], mm, 700, size(n)), mm.first), shade: shadowOnly(inst(pack.geo[n + '_shade'], nm, 700, size(n))) });
   const n = T.length / 6; M = new Float32Array(n * 16); C = new Float32Array(n * 3); V = new Uint8Array(n); const o = new THREE.Object3D(), c = new THREE.Color(); const lists: number[][] = pack.atlases.map(() => []); const books = pack.atlases.map(() => ({ value: null as THREE.Texture | null }));
