@@ -21,6 +21,8 @@ export function bots() {
     let want = wild ?? 8.2; if (!wild) { for (let d = 4; d < 44; d += 5) { const k = Math.abs(wrap(L.at(Math.min(L.len, s + d + 7)).yaw - L.at(Math.min(L.len, s + d - 7)).yaw)) / 14, c = Math.sqrt(2.6 / Math.max(k, 1e-3)); want = Math.min(want, Math.sqrt(c * c + 2 * 1.1 * d)); } if (!F.gone && F.s - s < 95) { tap('KeyH', 1.5); want = Math.min(want, 4); } if (!h.pedal) want = Math.min(want, 5.5); }
     const y = (d) => { const q = L.at(Math.min(L.len, s + d)); return g.world.heightAt(q.x, q.z); }, steep = (y(4) - y(34)) / 30; if (steep > 0.115 && !wild) want = Math.min(want, 5.4); const gear = wild ? 5 : want < 5.8 || !h.pedal ? 2 : 3; if (h.gear < gear) tap('KeyE', 0.6); else if (h.gear > gear) tap('KeyQ', 0.6); const k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.8)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (V < want - 1.2 && !(m.data.straight && V > 2)) k.push('KeyW'); else if (V > want + 0.5 && !wild) { k.push('KeyS'); if (!h.pedal) k.push('Space'); } hold(...k);
   };
+  /** Presses E where the label says this. */
+  const use = ({ g, hold, tap }, re) => { if (!re.test(g.interact.current?.label ?? '')) return false; hold(); tap('KeyE', 0.7); };
   window.__ch2 = {
     'guest/shops': (t) => { const { B, g, hold, walk } = t, n = B.run().people.get('guest'); if (!n || document.querySelector('.b-lb')) return false; const q = { x: n.position.x - 4.4, y: n.position.y, z: n.position.z - 1.8 }; if (/Stand still/.test(meter()) || flat(q, g.player.position) < 1.2) return hold(); walk(q, 'guest'); },
     /** Stays some ninety metres behind, nearer when the truck covers it. */
@@ -36,7 +38,7 @@ export function bots() {
       if (ear.t < 0.5 && ear.yaw !== M.heard) { M.heard = M.yaw = ear.yaw; M.go = T() + 8; M.x = P.x; M.z = P.z; } if (T() < M.go && Math.hypot(P.x - M.x, P.z - M.z) < 38) return walk({ x: P.x + Math.sin(M.yaw) * 14, y: P.y, z: P.z + Math.cos(M.yaw) * 14 }, 'lamb' + M.yaw); hold(); if (T() - M.call > 5) { M.call = T(); tap('KeyH', 0.5); }
     },
     'lamb/home': (t) => { const { g, B, hold, walk } = t, m = B.run(), q = g.ui.marks.get('goal'); if (!q || document.querySelector('.b-lb')) return false; if (m.data.wind.s > 0.3 || (m.data.tilt ?? 0) > 0.7) return hold(); walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'lambhome', false, 2); },
-    'ledge/top': ({ g, hold, tap }) => { if (!/^Take the rope/.test(g.interact.current?.label ?? '')) return false; hold(); tap('KeyE', 0.7); },
+    'ledge/top': (t) => use(t, /^Take the rope/), 'flame/dark': (t) => use(t, /^Take the flame/),
     /** From ribbon to ribbon, resting on each. */
     'ledge/down': ({ g, B, hold }) => {
       const a = B.run().data.ab, f = B.run().data.face; if (!a || document.querySelector('.b-lb') || !g.ui.marks.get('goal')) return hold(); const M = (a.bot ??= { i: 0 }), t = f.pegs[M.i] ?? [-149.5, 66]; const dx = t[0] - a.x, dy = a.y - t[1]; if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { if (a.grip > 0.93) M.i++; return hold(); } if (a.wind && Math.abs(a.wind) > 1.5 && Math.abs(dx) < 1) return hold(a.wind > 0 ? 'KeyA' : 'KeyD'); const k = []; if (dy > 0.35) k.push('KeyS'); else if (dy < -0.5) k.push('KeyW'); if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
@@ -49,6 +51,23 @@ export function bots() {
       const { g, B, hold, tap, walk, wrap } = t, m = B.run(), w = m.data.wind, fl = m.data.flame, P = g.player, q = g.ui.marks.get('goal'); if (!q || !fl || document.querySelector('.b-lb')) return hold(); const to = typeof q.pos === 'function' ? q.pos() : q.pos, dead = fl.k <= 0, L = m.data.way; const d = flat(to, P.position); if (d < 2.3 && /Light|lamp/.test(g.interact.current?.label ?? '')) { hold(); return void tap('KeyE', 1.6); }
       if (!dead && w.blowing && !window.__pace) { const y = Math.atan2(w.dir.x, w.dir.y); P.camera.yaw = y; return Math.abs(wrap(y - P.yaw)) > 0.3 ? hold('KeyW') : hold('Space'); }
       /* along the path, not across it */ const n = L.near(P.position.x, P.position.z), e = L.near(to.x, to.z), dir = Math.sign(e.s - n.s) || 1, near = Math.abs(e.s - n.s) < 7, a = L.at(Math.max(0, Math.min(L.len, n.s + dir * 5))); walk(near ? to : { x: a.x, y: P.position.y, z: a.z }, near ? 'flame' + Math.round(e.s) : 'way' + Math.round(n.s / 12), dead || window.__pace || fl.k > 0.55, near ? 1.2 : 0.5);
+    },
+    /** Keeps between the poles, takes a drift on its low side and with speed, backs out when the snow holds him. `__pace`: does nothing. */
+    'road/poles': (t) => {
+      const { g, B, T, hold, wrap } = t, m = B.run(), v = g.player.vehicle, L = m.data.line, D = m.data.drifts; if (!v || !L || !D || document.querySelector('.b-lb')) return hold(); if (window.__pace) return hold(); const M = (L.bot ??= { stuck: 0, rev: 0 }), p = v.position, s = m.data.s ?? 0, V = v.speed; let off = 0; for (const d of D.list) if (d.s > s - 4 && d.s - s < 34 && d.h < 1) off = d.b < 3 ? 3.6 : d.a > -3 ? -3.6 : 0;
+      const a = L.at(Math.min(L.len, s + 7 + V * 0.7), off), e = wrap(Math.atan2(a.x - p.x, a.z - p.z) - v.yaw), bend = Math.abs(wrap(L.at(Math.min(L.len, s + 24)).yaw - L.at(Math.min(L.len, s + 4)).yaw)); if (T() < M.rev) return hold('KeyS'); const want = bend > 0.5 ? 3.6 : /White/.test(meter()) ? 5.5 : 8; if (V < 0.5) { M.stuck ||= T(); if (T() - M.stuck > 1.4) { M.stuck = 0; M.rev = T() + 2.2; } } else M.stuck = 0;
+      const k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.6)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (V < want) k.push('KeyW'); else if (V > want + 1.2) k.push('KeyS'); hold(...k);
+    },
+    /** Out to the end of the rope, then round, until he hears where it is. `__pace`: stands still. */
+    'road/rope': (t) => {
+      const { g, B, hold, tap, walk } = t, m = B.run(), P = g.player, r = P.mount?.rope; if (document.querySelector('.b-lb')) return hold(); if (!r) return use(t, /^Tie the rope/); if (window.__pace) return hold(); if (/Knock back/.test(g.interact.current?.label ?? '')) { hold(); return void tap('KeyE', 0.8); } const M = (m.data.bot ??= { a: null }), d = Math.hypot(P.position.x - r.x, P.position.z - r.z), y = Math.atan2(P.position.x - r.x, P.position.z - r.z), q = m.cars.get('bus').position; if (flat(q, P.position) < 13) return walk({ x: q.x, y: P.position.y, z: q.z }, 'bus');
+      M.a ??= y; if (d > 38) M.a = y - 0.3; /* clockwise */ walk({ x: r.x + Math.sin(M.a) * 40, y: P.position.y, z: r.z + Math.cos(M.a) * 40 }, 'rope' + Math.round(M.a * 3));
+    },
+    /** Presses when the needle is at the right end. */
+    'road/dig': (t) => { const e = document.querySelector('.b-beat'); if (document.querySelector('.b-lb')) return t.hold(); if (!e) return use(t, /^Dig/); t.hold(); if (+e.style.getPropertyValue('--k') > 0.84) t.tap('Space', 0.42); },
+    /** On the gas only while they push. `__pace` keeps his foot down. */
+    'road/pull': ({ g, B, T, hold, wrap }) => {
+      const m = B.run(), v = g.player.vehicle, L = m.data.track, D = m.data; if (!v || !L || document.querySelector('.b-lb')) return hold(); if (window.__pace) return hold('KeyW'); const p = v.position, n = L.near(p.x, p.z).s, a = L.at(Math.min(L.len, n + 5)), e = wrap(Math.atan2(a.x - p.x, a.z - p.z) - v.yaw), k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.6)) k.push(e > 0 ? 'KeyA' : 'KeyD'); const lim = D.push ? 0.62 : 0.3; if ((D.t ?? 0) < lim && Math.abs(v.speed) < (D.push ? 1.3 : 0.5) && Math.floor(T() * 9) % 2) k.push('KeyW'); hold(...k);
     },
     'hot/upper': (t) => truck(t), 'hot/lower': (t) => truck(t),
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
@@ -73,6 +92,10 @@ export const CHAPTER2 = {
   lamb: run('lamb', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-obj')?.textContent ?? ''); for (const [k, re] of [['call', /A lamb/], ['wind', /keep the wind/], ['dark', /strike a match/], ['prints', /small prints/], ['home', /wind pushes/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('lamb-' + k); } }),
   hot: run('hot', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? '') + s.o; for (const [k, re] of [['cold', /cold/], ['warm', /warm/], ['hot', /hot and weak/], ['pedal', /pedal is dead/], ['sand', /into the sand/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('hot-' + k); } }),
   flame: run('flame', 900, async (t, s, seen) => { const w = await t.ev(() => { const m = __bot.run(); return m?.data.valley ? `${__bot.step()} ${m.data.lit}${m.data.wind.s > 0.8 ? ' gust' : ''}` : ''; }); for (const [k, re] of [['start', /way 0/], ['gust', /way . gust/], ['three', /way 3/], ['five', /way 5/], ['seven', /way 7/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('flame-' + k); } }),
+  road: run('road', 900, async (t, s, seen) => { const w = await t.ev(() => `${__bot.step()} ${document.querySelector('.b-meter')?.textContent ?? ''}`); for (const [k, re] of [['warm', /poles.*warm/], ['white', /White/], ['stuck', /holds the wheels/], ['tight', /rope is tight/], ['metres', /[23]\d metres/], ['dig', /dig/], ['push', /pull Push/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('road-' + k); } }),
+  'back-road': back('road', 3, () => /Dig the wheels/.test(__bot.obj())),
+  /** Lets the engine freeze. */
+  'fail-road': async (t) => { await t.open('qa&mission=road&step=1'); await t.until('between the poles', () => /Follow the poles/.test(__bot.obj()), 60); await t.ev(() => { window.__pace = 1; }); await t.autopilot(); await t.failure('fail-road', 120); },
   'back-flame': back('flame', 1, () => /Carry the flame/.test(__bot.obj())),
   ledge: run('ledge', 900, async (t, s, seen) => { const w = await t.ev(() => { const a = __bot.run()?.data.ab; return a ? `${__bot.step()} ${a.rest ? 'rest' : ''} ${a.off > 0.3 ? 'off' : ''} ${Math.round(a.l)}` : ''; }); for (const [k, re] of [['rope', /down .* 9$/], ['rest', /down rest/], ['deep', /down .* 30$/], ['up', /pull .* 25$/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('ledge-' + k); } }),
   'back-hot': back('hot', 2, () => /Bring the potatoes/.test(__bot.obj())),
