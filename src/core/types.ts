@@ -178,6 +178,7 @@ export interface AudioApi {
   duck(on: boolean): void;
   /** the car radio plays: the score is silent */ radio(on: boolean): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;
 }
 
 export interface HeritageApi {
