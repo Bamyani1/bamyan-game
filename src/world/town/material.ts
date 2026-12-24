@@ -47,7 +47,7 @@ export function townMaterial(t: TownTex, lv: number) {
         if(tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*.6; }
         else if(tL==${L.EMIT}.) totalEmissiveRadiance+=pow(vC.rgb,vec3(2.2))*mix(vec3(1.),vec3(1.,.74,.44),step(.95,g))*g*(.12+5.5*nt);
         else totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`)
-      .replace('#include <aomap_fragment>', '{ float ind=(vD.z>251.5&&vD.z<253.5)?.34:1.; reflectedLight.indirectDiffuse*=tn.w*ind; reflectedLight.indirectSpecular*=tn.w*ind; }');
+      .replace('#include <aomap_fragment>', '{ bool room=vD.z>251.5&&vD.z<253.5; float ind=room?.34:1.; /* outside, pale ground in the sun lights the walls and the shade under the awnings */ reflectedLight.indirectDiffuse*=room?vec3(tn.w*ind):mix(1.,tn.w,.8)*vec3(1.34,1.28,1.18); reflectedLight.indirectSpecular*=tn.w*ind; }');
   }; return m;
 }
 export function townDepth(t: TownTex, lv: number) { const m = new THREE.MeshDepthMaterial(); m.customProgramCacheKey = () => 'towndepth' + lv; m.onBeforeCompile = (s) => { s.uniforms.tMask = { value: t.mask }; s.uniforms.tIn = { value: takenIn }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aE; uniform highp sampler2D ${lv ? 'tMask' : 'tIn'};`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${lv ? COLLAPSE(lv) : GOES_IN}`); }; return m; }

@@ -12,6 +12,8 @@ const REAL = 27, L1 = 46, L2 = 115, SHOW = 420;
 const BAZAAR = (x: number, z: number) => x > -60 && x < 1290 && z > -310 && z < -100;
 /** Middle of each trading yard: x, z, half width, half depth, vehicles. */
 const YARDS = [[343, -180, 22, 16, 7], [402, -178, 18, 14, 5], [664, -214, 20, 13, 6], [214, -170, 20, 12, 5], [925, -168, 24, 12, 6]];
+/** The walled yard east of the bazaar, full on satellite pictures: rows along its walls and groups in the middle. x, z, heading, number, step along x and z. */
+const YARD_ROWS = [[945, -214, 0.35, 12, 3.6, 1.15], [987, -193, 1.9, 5, -1.7, 5.4], [974, -152, 1.9, 5, -2.2, 5.6], [931, -203, 1.2, 4, -1.4, 5.8], [962, -181, 0.1, 4, 3.4, 0.6], [933, -153, 0.4, 4, 3.6, 1.2], [919, -152, 0.5, 2, 1.2, 5.6]];
 /** Where shared taxis wait, in a row: x, z, number, heading. */
 const STANDS = [[389, -184, 6, 0], [391, -172, 5, Math.PI], [655, -209, 5, 0]];
 /** Places that need more free space than the usual 5.5 m. */
@@ -49,6 +51,7 @@ export class ParkedRows {
     // a road site west of town: roller and water tanker on the verge
     site: for (const r of W.j.roads) { if (r.cls !== 'primary' && r.cls !== 'secondary') continue; for (let k = 6; k < r.p.length - 6; k += 3) { const x = r.p[k], z = r.p[k + 2]; if (x > -200 || x < -900) continue; const dx = r.p[k + 3] - x, dz = r.p[k + 5] - z, l = Math.hypot(dx, dz) || 1, o = r.w / 2 + 1.5, y = Math.atan2(dx, dz); const at = (q: number): [number, number] => [x - (dz / l) * o + (dx / l) * q, z + (dx / l) * o + (dz / l) * q]; if (this.put(...at(0), y, 'truck', 0, 1, 'roller')) { this.put(...at(-11), y, 'truck', 0, 1, 'tanker'); break site; } } }
     for (const [cx, cz, w, d, n] of YARDS) for (let i = 0, t = 0; i < n && t < 120; t++) { const x = cx + (rnd() * 2 - 1) * w, z = cz + (rnd() * 2 - 1) * d; if (put(x, z, rnd() < 0.7 ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.3 : rnd() * 6.28, pick([['truck', 0.5], ['van', 0.25], ['hilux', 0.15], ['zarang', 0.1]]), 0, 1.4)) i++; }
+    for (const [x0, z0, y, n, dx, dz] of YARD_ROWS) for (let i = 0; i < n; i++) if (rnd() < 0.85) put(x0 + dx * i, z0 + dz * i, y + (rnd() - 0.5) * 0.16 + (rnd() < 0.3 ? Math.PI : 0), pick([['corolla', 0.4], ['van', 0.25], ['hilux', 0.2], ['truck', 0.15]]), 0, 0.35);
   }
   private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd())): Spot | null {
     const W = this.x.g.world, R = this.x.roads;

@@ -1,4 +1,5 @@
 import type { Surface } from '../core/types';
+import { carveRavines } from './ravines';
 export interface Road { cls: string; w: number; paved: boolean; oneway: boolean; name: string; a: number; b: number; /** x,y,z triples every ~5 m */ p: number[] }
 export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string }
 export interface WorldJson {
@@ -42,7 +43,7 @@ export class World {
   async load() {
     const [j, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
     this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); { const old = (q: Building) => { const [x, z] = middle(q); return OLD_BAZAAR.some((o) => Math.hypot(o[0] - x, o[1] - z) < 2.5); }; this.ruins = this.buildings.filter(old); this.buildings = this.buildings.filter((q) => !old(q)); } this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
-    if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR }; this.res = this.j.height.res; this.half = this.j.half; this.cell = (2 * this.half) / (this.res - 1); this.h = un(h, this.j.height.min, this.j.height.max); this.far = un(f, this.j.far.min, this.j.far.max); if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
+    if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR }; this.res = this.j.height.res; this.half = this.j.half; this.cell = (2 * this.half) / (this.res - 1); this.h = un(h, this.j.height.min, this.j.height.max); carveRavines(this.h, this.res, this.half); this.far = un(f, this.j.far.min, this.j.far.max); if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
     this.j.roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });
   }
   private key(x: number, z: number) { return Math.floor((x + 4096) / 32) * 1024 + Math.floor((z + 4096) / 32); }
