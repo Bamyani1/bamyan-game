@@ -440,6 +440,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 
 | Dari | English | what | source |
 | --- | --- | --- | --- |
+| رود سرخ‌آب | Surkhab river | river below Shahr-e Zuhak | OpenStreetMap way 337590889 |
 | کته سنگ | Katah Sang | village | geonames:1137675 |
 | ناو جوی | Naw Joy | village | geonames:1457525 |
 | دوست بیگ | Dost Beg | village | geonames:1457520 |
