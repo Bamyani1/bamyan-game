@@ -62,7 +62,7 @@ export const lookName = (model: string, k: number) => variant(model, k)?.m ?? mo
 /** Dresses a rig in the colours of its look. Materials are shared by everyone with the same look. */
 function apparel(r: Rig, id: string, l: Look) {
   const [h, w = h] = l.m.replace('~', '').split('+'); r.setMaterial((m) => {
-    const n = m.name; if (/_head/.test(n)) return dyed(m, id, { skin: l.skin, cloth: l.wrap, age: l.age ?? 0.1, stubble: l.stubble ?? 0, pattern: l.veil, fringe: l.fringe });
+    const n = m.name; if (/_head/.test(n)) return dyed(m, id, { skin: l.skin, cloth: l.wrap, age: l.age ?? 0.1, stubble: h === 'h_beard' ? 1.1 : l.stubble ?? 0, pattern: l.veil, fringe: l.fringe });
     if (/_body/.test(n)) return dyed(m, id, { skin: h === w ? l.skin : both(hands(h, w), l.skin), cloth: l.shirt, trouser: l.legs, dust: l.m.endsWith('~') ? 0.3 : 0.35 + 0.3 * ((l.shirt ?? 0) % 7) / 6, pattern: l.pattern, knit: l.knit, short: l.m.endsWith('~') });
     if (/_beard|_hair/.test(n)) return m; if (/_opacity/.test(n)) return /^w/.test(n) ? dyed(m, id, { cloth: l.wrap }) : m;
     return dyed(m, id, { cloth: /_(hat|cap)/.test(n) ? l.hat : /_(shawl|cowl|ring)/.test(n) ? l.wrap : l.over, dust: 0.3 });
