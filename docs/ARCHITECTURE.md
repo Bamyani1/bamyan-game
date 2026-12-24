@@ -73,5 +73,13 @@ Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and 
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
 
+## Daily lives (free roam)
+`sky.time` is the only clock: 24 hours take 48 minutes. In a mission every shop stands open and nobody follows a day.
+- `world/town/hours.ts`: when each shop opens and closes, from its trade. `world/town/fronts.ts`: shutters and night covers of every shop (two draws), solid only near the player. The clothes shop is left out; it belongs to `game/wardrobe`.
+- `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
+- `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
+- `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-street`.
+
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
