@@ -415,8 +415,8 @@ class Cat(Paws):
         y, z, x = s.hl(p); hd = (y > -.05) * (p[:, 2] > .15); w = (fbm(p * 45, 3) - .5); ring = ss(.15, .75, np.sin((p[:, 2] * 1.0 + .25 * np.abs(p[:, 1] - .25) + w * .030) * 245)) * ss(.13, .2, p[:, 1]) * (~hd) * .75; leg = ss(.3, .8, np.sin(p[:, 1] * 330 + w * 5)) * (p[:, 1] < .17) * .55; tail = ss(.0, .6, np.sin(p[:, 2] * 260)) * (p[:, 2] < -.17) * .8; spine = (1 - ss(.006, .014, np.abs(p[:, 0]))) * (n[:, 1] > .5) * (~hd) * .7
         fore = hd * ss(.2, .8, np.sin(x * 60 + 1)) * (z > .22) * .6; cheek = hd * ss(.4, .9, np.sin((z + .3 * y) * 38)) * (x > .25) * (y < .5) * .5; pale = np.maximum.reduce([hd * ss(-.05, -.14, z) * ss(.4, .6, y) * .95, ss(-.5, -.9, n[:, 1]) * .7 * ~hd, (1 - ss(.02, .05, p[:, 1] + w * .03)) * .8, (p[:, 2] > .09) * (~hd) * ss(.3, .8, n[:, 2]) * .6, fbm(p * 9, 71) * .7]); return pale, np.maximum.reduce([ring, leg, tail, spine, fore, cheek])
     def loose(s, lod):
-        r = s.eyes(lod); q = (4, 3) if lod == 0 else (2, 2) if lod == 2 else (1, 1)
-        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .022, .350, .186), (k * .034, .397, .182), .058, (k * .4, .1, .9), nm, (.5, 0, .35, 0), (.45, .7, 0, 0), *q, cup=.4))
+        r = s.eyes(lod); q = (4, 3) if lod == 0 else (4, 2) if lod == 2 else (2, 2)
+        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .022, .350, .186), (k * .034, .397, .182), .058, (k * .4, .1, .9), nm, (.5, 0, .35 * (1 if lod == 0 else .5), 0), (.45, .7, 0, 0), *q, cup=.4))
         return r
 
 class Fox(Paws):
@@ -435,8 +435,8 @@ class Fox(Paws):
         y, z, x = s.hl(p); hd = (y > -.05) * (p[:, 2] > .22); w = (fbm(p * 22, 3) - .5) * .4; cheek = hd * ss(.02, -.06, z + w * .1 - .10 * (y < .5)) * ss(.05, .3, y) * .95; throat = (p[:, 2] > .10) * (~hd) * ss(.1, .6, n[:, 2] - .6 * n[:, 1] + w) * (p[:, 1] < .42) * .9; belly = ss(-.4, -.85, n[:, 1]) * ~hd * .7; tip = (1 - ss(.20, .225, p[:, 1] + w * .02)) * (p[:, 2] < -.40) * .95
         socks = (1 - ss(.13, .24, p[:, 1] + w * .1)) * (p[:, 2] > -.35) * .95; brush = (p[:, 2] < -.26) * ss(.15, .7, fbm(p * 30, 9) + .3 * n[:, 1]) * .55 * (1 - tip); saddle = ss(.5, 1, n[:, 1]) * (~hd) * .22; tear = hd * (1 - ss(.03, .08, np.abs(z - .06 + .22 * (y - .5)))) * (y > .45) * (y < .8) * (x > .05) * .5; return np.maximum.reduce([cheek, throat, belly, tip]), np.maximum.reduce([socks, brush, saddle, tear])
     def loose(s, lod):
-        r = s.eyes(lod); q = (5, 3) if lod == 0 else (2, 2) if lod == 2 else (1, 1)
-        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .029, .478, .254), (k * .052, .556, .243), .090, (k * .4, .05, .9), nm, (.4, 0, .95, 0), (.5, .8, 0, 0), *q, cup=.45))
+        r = s.eyes(lod); q = (5, 3) if lod == 0 else (4, 2) if lod == 2 else (2, 2)
+        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .029, .478, .254), (k * .052, .556, .243), .090, (k * .4, .05, .9), nm, (.4, 0, .95 if lod == 0 else .4, 0), (.5, .8, 0, 0), *q, cup=.45))
         return r
 
 class Pika(Paws):
