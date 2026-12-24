@@ -52,7 +52,7 @@ export class Hero implements PlayerApi {
   private surface() { const w = this.g.world; return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z); }
 
   // ---- contract ----
-  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null; this.vain.again = false;
+  teleport(x: number, z: number, yaw?: number, y?: number) { this.aboard?.off?.(); this.guide = null; /* nobody leads him on to where he was going */ this.walked.length = 0; this.shut = null; this.vain.again = false;
     const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
@@ -62,7 +62,7 @@ export class Hero implements PlayerApi {
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** On an animal's back, or with something in the hands that wants care: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number; /** rad/s */ turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null = null;
-  /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it. */ aboard: { p: THREE.Vector3; yaw: number } | null = null;
+  /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it, and is told by `off` when he is put somewhere else, by a mission for example. */ aboard: { p: THREE.Vector3; yaw: number; off?: () => void } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
   play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { const r = this.rig, up = this.sitting; this.sitting = null; this.sinkT = 0; if (up && !this.riding && this.state !== 'dead') { /* up through a squat, or straight up from a seat */ if (up === 'sit_ground') { void r.play('squat', { fade: 0.36, hold: true }); this.riseT = 0.46; } else r.stop(undefined, 0.5); this.stun = Math.max(this.stun, up === 'sit_ground' ? 0.85 : 0.4); } else r.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; this.riseT = 0;
@@ -206,9 +206,9 @@ export class Hero implements PlayerApi {
   private gn = new THREE.Vector3(0, 1, 0); private hh = HH; private stepped = 0; private rise = 0; private cap = new RAPIER.Capsule(HH, R - 0.01);
   /** Kerbs and stairs up to 0.32 m: lift, move forward, settle on the tread. */
   private stepUp(dx: number, dz: number, len: number) {
-    const P = this.g.physics, up = 0.34, f = R + 0.07; const t = P.raycast(_w.set(this.p.x + dx * f, this.p.y + up + 0.02, this.p.z + dz * f), DOWN, up + 0.02, SOLID); if (!t || t.normal.y < 0.75 || t.dist < 0.01) return; const h = t.point.y - this.p.y; if (h < 0.03) return;
-    const go = Math.max(len, 0.035), x = this.p.x + dx * go, z = this.p.z + dz * go; const gr = groups(0xffff, SOLID); this.cap.halfHeight = this.hh; const c = P.world.castShape({ x, y: this.p.y + up + 0.03 + this.hh + R, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -1, z: 0 }, this.cap, 0, up + 0.03, true, undefined, gr); if (!c || c.time_of_impact <= 0.001) return;
-    const y = this.p.y + up + 0.03 - c.time_of_impact + 0.015, d = y - this.p.y; if (d < 0.005) return; this.p.set(x, y, z); this.rise += d; this.stepped = this.tick;
+    const P = this.g.physics, up = 0.34, f = R + 0.07; const t = P.raycast(_w.set(this.p.x + dx * f, this.p.y + up + 0.02, this.p.z + dz * f), DOWN, up + 0.02, SOLID); if (!t || t.normal.y < 0.75 || t.dist < 0.01) return; const h = t.point.y - this.p.y; if (h < 0.03) return; const top = h + 0.06; /* no higher than the step asks for: a door frame may be close above his head */
+    /* a step of about 10 cm meets the round foot of the capsule so low that a short move does not lift him: then a little further */ for (const go of [Math.max(len, 0.035), 0.08]) { const x = this.p.x + dx * go, z = this.p.z + dz * go; const gr = groups(0xffff, SOLID); this.cap.halfHeight = this.hh; const c = P.world.castShape({ x, y: this.p.y + top + 0.03 + this.hh + R, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -1, z: 0 }, this.cap, 0, top + 0.03, true, undefined, gr); if (!c) continue; if (c.time_of_impact <= 0.001) return;
+    const y = this.p.y + top + 0.03 - c.time_of_impact + 0.015, d = y - this.p.y; if (d < 0.02 && go < 0.08) continue; if (d < 0.005) return; this.p.set(x, y, z); this.rise += d; this.stepped = this.tick; return; }
   }
   private land(v: number) {
     this.g.emit('player:land', { speed: v }); const r = this.rig; this.knees.land(v); if (v > 9.4) this.damage((v - 9.4) * 11); if (this.state === 'dead') return; if (v > 10.5) { this.stun = 0; this.down = 0; this.knock(_w.copy(this.p).add(_d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw))), 0.5); this.camera.shake(0.8, 0.4); return; }

@@ -7,6 +7,7 @@ import { SIGN_V, TRADES, Town } from './layout';
 import { G } from './rooms/atlas';
 import { CAL, LAND, pic } from './rooms/kit';
 import { daylight, type Open } from './rooms/daylight';
+import { chips, grime, wire } from './rooms/wear';
 import { pole as beam, sheet, under } from './rooms/furn';
 import { teaRoom } from './rooms/tearoom';
 import { openWindow } from './yards/rooms';
@@ -120,7 +121,7 @@ export function lit(m: MB, D: Daylight | null, f: () => void) { const g = m.glow
 /** Walls, floor and pole ceiling of a room seen from inside; the frame lies at its front, 40 cm of wall all round. */
 function lining(m: MB, w: number, d: number, h: number, ops: Op[], P: Paint, floor: number) {
   const a = 0.4, b = w - 0.4, D = d - 0.8, r = rng(0.63), hole = ops.map((q) => ({ ...q, x0: b - q.x1, x1: b - q.x0 })); const S: [number, () => void, Op[]][] = [[b - a, () => m.push().move(a, 0, -d + 0.4), []], [b - a, () => m.push().move(b, 0, -0.4).ry(Math.PI), hole], [D, () => m.push().move(a, 0, -0.4).ry(Math.PI / 2), []], [D, () => m.push().move(b, 0, -d + 0.4).ry(-Math.PI / 2), []]];
-  for (const [i, [l, at, op]] of S.entries()) { at(); const f = (x: number, y: number) => (P.soot && !i ? 1 - 0.8 * Math.exp(-(((x + a - P.soot[0]) / P.soot[1]) ** 2)) * Math.min(1, Math.max(0, (y - 0.9 - noise3(x * 1.6, 1, 1) * 0.7) / 1.5)) : 1) * (0.88 + 0.17 * noise3(x * 0.8 + i * 5, y * 0.9, 4)) * (1 - 0.14 * Math.max(0, 1 - y / 0.35)) * (1 - 0.22 * Math.max(0, (y - h + 0.7) / 0.7) * (0.5 + noise3(x * 0.7, i, 1))); m.mat(L.PLASTER, P.dado); wallGrid(m, l, 0, P.line, op, 0.6, 0.55, () => 0, 0, 0, 0, 0, 0, { x: [], y: [0.35], f }); m.mat(L.PLASTER, P.up); wallGrid(m, l, P.line, h, op, 0.6, 0.55, () => 0, 0, 0, 0, 0, 0, { x: [], y: [], f }); m.mat(L.PLAIN, P.dado, 0.6); if (!op.length) m.box(0, P.line - 0.012, 0, l, P.line + 0.012, 0.004, 28); m.pop(); }
+  for (const [i, [l, at, op]] of S.entries()) { at(); const f = (x: number, y: number) => (P.soot && !i ? 1 - 0.8 * Math.exp(-(((x + a - P.soot[0]) / P.soot[1]) ** 2)) * Math.min(1, Math.max(0, (y - 0.9 - noise3(x * 1.6, 1, 1) * 0.7) / 1.5)) : 1) * (0.88 + 0.17 * noise3(x * 0.8 + i * 5, y * 0.9, 4)) * (1 - 0.14 * Math.max(0, 1 - y / 0.35)) * (1 - 0.22 * Math.max(0, (y - h + 0.7) / 0.7) * (0.5 + noise3(x * 0.7, i, 1))) * grime(x, y, h, i + 11); m.mat(L.PLASTER, P.dado); wallGrid(m, l, 0, P.line, op, 0.4, 0.4, () => 0, 0, 0, 0, 0, 0, { x: [], y: [0.35], f }); m.mat(L.PLASTER, P.up); wallGrid(m, l, P.line, h, op, 0.4, 0.4, () => 0, 0, 0, 0, 0, 0, { x: [], y: [], f }); m.mat(L.PLAIN, P.dado, 0.6); if (!op.length) m.box(0, P.line - 0.012, 0, l, P.line + 0.012, 0.004, 28); chips(m, l, h, op, r, Math.floor(l * 1.1)); if (!op.length && i === 2) wire(m, 0.5, h, l, r); m.pop(); }
   m.mat(floor, floor === L.STRAW ? [172, 160, 138] : [225, 215, 200]); sheet(m, a, -d + 0.4, b, 0, 0.004, undefined, 0.7); m.mat(L.PLANKS, P.soot ? [96, 84, 70] : [176, 152, 122], 0.85); under(m, a, -d + 0.4, b, -0.4, h); m.mat(L.WOOD, P.soot ? [116, 100, 84] : [214, 190, 160]); for (let x = 0.75; x < b; x += 0.58) beam(m, x, h - 0.07, -d + 0.4, x + (r() - 0.5) * 0.06, h - 0.07, -0.4, 0.075, 0.068);
 }
 export function hall(m: MB, o: Misc, T: Town, d: number, h: number, mat: number, tint: RGB, ops: Op[], lod: number, inTint: RGB, floor: number, day?: Paint): Daylight | null {
