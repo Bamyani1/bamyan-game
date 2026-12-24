@@ -76,7 +76,7 @@ export class Listen extends Act {
 interface Sheep { root: THREE.Group; s: Shape | null; p: THREE.Vector3; v: THREE.Vector3; yaw: number; clip: string; in: boolean; t: number; g: number }
 /** Walk the flock home before dark. */
 export class Herd extends Act { sight = 130;
-  info: Info = { id: 'herd', title: 'Bring the sheep home', dari: 'رمه', icon: 'sheep', note: 'Walk behind the sheep and drive them into the fold. 80 afghani when all are in.', hours: [15.5, 20] }; locks = false; r = 3; room: [number, number] = [9, -4]; private flock: Sheep[] = []; private shout = 0; private far = 0; private paid = false; static N = 8;
+  info: Info = { id: 'herd', title: 'Bring the sheep home', dari: 'بردن رمه به خانه', icon: 'sheep', note: 'Walk behind the sheep and drive them into the fold. 80 afghani when all are in.', hours: [15.5, 20] }; locks = false; r = 3; room: [number, number] = [9, -4]; private flock: Sheep[] = []; private shout = 0; private far = 0; private paid = false; static N = 8;
   /** Fold: centre and half size, gate on the near side. */ private fx = 0; private fz = 34; private half = 3.6;
   find(): Spot { const x = -326, z = 232; return { x, z, y: this.g.world.heightAt(x, z), yaw: 0.6 }; }
   label() { return 'Bring the sheep home, 80 afghani'; }

@@ -8,7 +8,7 @@ import { Meet } from './meet';
 const SOUND = 335, WANT = 3;
 /** The old caves of Qal'ah-ye Ghamay answer. Clap, listen how long it takes, walk and clap again: an old man measures his valley that way. */
 export class Echo extends Meet {
-  info: Info = { id: 'echo', title: 'The caves answer', dari: '', icon: 'cave', note: 'The caves at Qal\'ah-ye Ghamay give every sound back.', hours: [6.5, 19] };
+  info: Info = { id: 'echo', title: 'The caves answer', dari: 'سموچ‌ها جواب می‌دهند', icon: 'cave', note: 'The caves at Qal\'ah-ye Ghamay give every sound back.', hours: [6.5, 19] };
   locks = false; r = 2.6; room: [number, number] = [1.8, 0.8]; /** metres to the caves for each clap that counted */ marks: number[] = []; private wait: { t: number; at: number; call: boolean }[] = []; private last = ''; private hand = -1; private wall = V(0, 0, 0); private rest = 0; private place: Spot | null = null; private far = 0;
   /** The steep slope with the caves, and a level place some way in front of it that sees it. */
   find(): Spot {

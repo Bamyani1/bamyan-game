@@ -14,7 +14,7 @@ export const STOPS: { id: string; label: string; say: Pair[]; eye: [P3, P3]; to:
 /** One of the stops on the old path up to Shahr-e Zuhak. Nothing marks them; whoever climbs and looks around finds all four. */
 export class Climb extends Meet {
   info: Info; r = 2.8; room: [number, number] = [0.5, 0]; within = 90; private t = 0; private k = -1;
-  constructor(L: Life, private n: number) { super(L); this.info = { id: 'climb_' + STOPS[n].id, title: 'The old path', dari: '', icon: 'fort', note: 'On the way up to Shahr-e Zuhak.' }; }
+  constructor(L: Life, private n: number) { super(L); this.info = { id: 'climb_' + STOPS[n].id, title: 'The old path', dari: 'راه کهنه', icon: 'fort', note: 'On the way up to Shahr-e Zuhak.' }; }
   /** The path is there only when the fortress has been built. */
   get absent() { const a = this.g.world.anchors.get('zohak_' + STOPS[this.n].id); if (a && this.spot && !this.root && a.x !== this.spot.x) this.spot = this.find(); return !a; }
   find(): Spot { return this.g.world.anchors.get('zohak_' + STOPS[this.n].id) ?? { x: 14060, z: -380, y: 0, yaw: 0 }; }

@@ -16,7 +16,7 @@ const has = (L: Life, k: 'cellar' | 'hens' | 'guest') => !!L.save.own?.home && !
 export function earn(o: Own, dt: number) { const hens = o.yard!.includes('hens'), guest = o.yard!.includes('guest'); if (!hens && !guest) return false; const d = (o.due ??= [0, 0, 0]); d[0] += dt; if (d[0] < ROUND) return false; d[0] = 0; if (hens) d[1] = Math.min(EGGS * LIMIT, d[1] + EGGS); if (guest) d[2] = Math.min(RENT * LIMIT, d[2] + RENT); return true; }
 /** Before his house: what he can add to it, and what it has brought in since he was here. */
 export class HomeYard extends Act {
-  info: Info = { id: 'yard', title: 'House and yard', dari: 'حویلی', icon: 'bed', note: 'A cellar for potatoes, hens, a room for travellers. Collect eggs and rent here.' }; r = 2.2; room: [number, number] = [3, 1]; sight = 110; private sel = 0; private hens: Animal[] = []; private who = 'The neighbour';
+  info: Info = { id: 'yard', title: 'House and yard', dari: 'خانه و حویلی', icon: 'bed', note: 'A cellar for potatoes, hens, a room for travellers. Collect eggs and rent here.' }; r = 2.2; room: [number, number] = [3, 1]; sight = 110; private sel = 0; private hens: Animal[] = []; private who = 'The neighbour';
   get absent() { return !this.L.save.own?.home; }
   get news() { const d = this.L.save.own?.due; return d && (d[1] || d[2]) ? `Waiting for you: ${[d[1] ? `${d[1]} eggs` : '', d[2] ? `${d[2]} afghani` : ''].filter(Boolean).join(' and ')}. ` : ''; }
   find(): Spot { return front(this.L, -3.4, 3.4); }

@@ -29,7 +29,7 @@ class Kite {
 }
 /** Fly a paper kite with the children on the open plateau. No cutting of strings here, only height. */
 export class KiteFly extends Act { sight = 999;
-  info: Info = { id: 'kite', title: 'Fly a kite', dari: 'گدی‌پران', icon: 'kite', note: 'Best with the afternoon wind on the plateau. How high can you get?', hours: [8, 19] }; r = 2.6; room: [number, number] = [7, 0]; private mine: Kite | null = null; private other: Kite | null = null; private boy = new THREE.Vector3(); private phase: 'ready' | 'throw' | 'fly' = 'ready'; private t = 0; private best = 0; private reel: THREE.Object3D | null = null; private hand = new THREE.Vector3(); private pull = 0; private stroke = 0; private spin = 0; private air = 0; private praised = 0;
+  info: Info = { id: 'kite', title: 'Fly a kite', dari: 'گدی‌پران‌بازی', icon: 'kite', note: 'Best with the afternoon wind on the plateau. How high can you get?', hours: [8, 19] }; r = 2.6; room: [number, number] = [7, 0]; private mine: Kite | null = null; private other: Kite | null = null; private boy = new THREE.Vector3(); private phase: 'ready' | 'throw' | 'fly' = 'ready'; private t = 0; private best = 0; private reel: THREE.Object3D | null = null; private hand = new THREE.Vector3(); private pull = 0; private stroke = 0; private spin = 0; private air = 0; private praised = 0;
   private open: Spot | null = null;
   /** The nearest bare ground to the old plateau: no crops, water, houses or trees in a few metres. */
   find(): Spot {

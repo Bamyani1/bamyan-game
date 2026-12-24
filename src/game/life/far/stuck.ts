@@ -12,7 +12,7 @@ const CATCH = 2.3, FREE = 48;
 type Car = Vehicle & { place(x: number, z: number, yaw: number, y?: number, lift?: number): void; setKin(on: boolean, v?: number): void; model: { box: THREE.Box3 } };
 /** A car that will not start, beside the road: two people push until the engine catches. Another place every day. */
 export class Stuck extends Act {
-  info: Info = { id: 'stuck', title: 'A push for the car', dari: '', icon: 'tyre', note: 'A car on the valley road does not start.', hours: [6, 19] };
+  info: Info = { id: 'stuck', title: 'A push for the car', dari: 'تیله کردن موتر', icon: 'tyre', note: 'A car on the valley road does not start.', hours: [6, 19] };
   small = true; sight = 140; within = 170; r = 3.6; car: Car | null = null; v = 0; breath = 1; private spentAt = -1; private s = 0; private weary = false; private path: { x: number; z: number; yaw: number }[] = []; private smoke: Puffs | null = null; private t = 0; private gone = 0; private back = 2.2; private hh = new Hands(); private lean = 0; private said = false;
   /** One car a day. */
   get absent() { return this.spentAt === this.g.sky.day && !this.root; }

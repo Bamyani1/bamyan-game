@@ -19,7 +19,7 @@ const goalX = (side: number) => CX + (side ? HL : -HL), sgn = (side: number) => 
 /** Heights of the boys against the model. */ const TALL = [1.06, 0.9, 1.1, 0.95, 1.02];
 const flat = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Football extends Act { sight = 200;
-  info: Info = { id: 'football', title: 'Football with the boys', dari: 'فوتبال', icon: 'ball', note: 'Three against three across the pitch. First to five goals.', hours: [8, 19.5] }; locks = false; r = 9; room: [number, number] = [22, 0];
+  info: Info = { id: 'football', title: 'Football with the boys', dari: 'فوتبال با بچه‌ها', icon: 'ball', note: 'Three against three across the pitch. First to five goals.', hours: [8, 19.5] }; locks = false; r = 9; room: [number, number] = [22, 0];
   private ball: RAPIER.RigidBody | null = null; private bm: THREE.Mesh | null = null; private bp = new THREE.Vector3(); /** the ball in the world */ private wp = new THREE.Vector3(); private bv = new THREE.Vector3(); private men: Man[] = []; private me: Man | null = null; private owner: Man | null = null; private last: Man | null = null; private hold = 0; private only: { side: number; t: number } | null = null; private score = [0, 0]; private wait = 0; private charge = -1; private y = 9; private over = 0; private clock = 0; private away = 0;
   find(): Spot { const a = this.g.world.anchor('football_centre', CX, CZ); CX = a.x; CZ = a.z; TURN = a.yaw ? a.yaw + Math.PI / 2 : 0; TC = Math.cos(TURN); TS = Math.sin(TURN); return { x: a.x, z: a.z, y: this.g.world.heightAt(a.x, a.z), yaw: TURN - Math.PI / 2 }; }
   label() { return 'Join the football'; }
