@@ -16,7 +16,7 @@ abstract class Pause extends Act {
   /** Lets `hours` go by at `rate` game minutes a second. */
   protected pass(hours: number, rate: number) { if (this.until >= 0) return; this.was = 0.5; this.passed = 0; this.until = hours; this.last = this.g.sky.time; this.sky.rate = rate; }
   protected flow() { if (this.until < 0) return false; const t = this.g.sky.time; let d = t - this.last; if (d < -12) d += 24; this.last = t; this.passed += Math.max(0, d); this.L.rest(d * 9); this.g.player.heal(d * 14); if (this.passed >= this.until || this.sky.frozen) { this.until = -1; this.sky.rate = this.was; return false; } return true; }
-  begin() { void this.g.player.play('sit_ground', { loop: true }); }
+  begin() { this.passed = 0; void this.g.player.play('sit_ground', { loop: true }); }
   end() { this.until = -1; this.sky.rate = this.was; }
 }
 /** Z sits down anywhere the ground is level. */

@@ -129,6 +129,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `terrain.ts`, `ground.ts`, rubble in `heritage/index.ts`.
 
 ### 14. Hardly any motorbikes or bicycles, and nobody rides a donkey
+- **Done for the donkey:** a man rides through town on one, sometimes with a loaded one behind him.
 - **Where:** all streets and roads.
 - **Game:** one or two parked bikes in a view. Traffic has no bicycle, and no townsperson rides a donkey.
 - **Real:** rows of bicycles and mostly red 125 cc motorbikes by the stalls, repair shops with bikes outside, boys riding loaded bicycles, men riding donkeys.
@@ -199,6 +200,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. Mark paved roads in the ground colour map; fade and cull are in `ground.ts`.
 
 ### 23. Roads have no edges or wear, and bridge decks are blank slabs
+- **Done:** wheel paths and weedy verges on dirt roads, worn dusty bridge decks, and earth over the tar where it ends or meets a bridge. Seen in cloud pictures, not yet on the Mac.
 - **Where:** country roads; west bridge (-285,-95); `15_west_bridge`, `46_river_close`.
 - **Game:** dirt roads melt into the dust with no ruts or verges. The bridge deck is flat grey with a hard diagonal seam, and tar starts with a knife edge in sand.
 - **Real:** pale wheel tracks, loose stones, verges, puddles. Tar fading into dust at the edge, gravel shoulders and dusty textured decks are (estimate).
@@ -231,6 +233,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. Reuse the lanes' litter and rubble in `town/street/lay.ts`; `s_drain` in `draw.ts`.
 
 ### 27. No dust film on the road
+- **Done:** a film of earth on the tar, thinner in the wheel paths, wide soft shoulders and curved tyre marks (`ground.ts`).
 - **Where:** all roads.
 - **Game:** cool grey asphalt with a crisp edge and clear air.
 - **Real:** a pale grey-brown film on the tar, earth shoulders merging in, curved tyre tracks.
@@ -348,6 +351,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/places/list.ts`. Take positions from the map or the satellite, not by eye.
 
 ### 42. Donkey loads look like giant striped nuts
+- **Done:** rolled rugs, woven saddlebags, jerrycans, brushwood and sheaves, each roped over a pad that follows the back.
 - **Where:** yards and roads, for example (161,-200).
 - **Game:** one striped capsule on the back.
 - **Real:** woven saddlebags and rolled rugs down both flanks, roped over cloth pads, or paired jerrycans.
@@ -355,6 +359,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. `world/animals/loads.ts` (`bale`).
 
 ### 43. Sheep, goats, cows and dogs look like moulded clay
+- **Done:** all rebuilt by `tools/props/beasts.py` with wool, hair and coats as in the photos; cattle go with the village flocks; heads go up for horns and cars; dogs run beside passing cars.
 - **Where:** yards and pastures.
 - **Game:** one flat tone each with a flaky surface; a stick-like goat horn, a flap beard, a smooth orange humped cow, a small tan dog.
 - **Real:** shaggy reddish-brown fat-tailed sheep without horns, mixed black, white and grey flocks, small dark cattle, big shaggy dogs.
