@@ -132,10 +132,42 @@ def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 def knock(): auto('knock', 'knock4', 8, -23, .27, 80, 7000, apart=.18)
 def paddle(): steps('paddle', [('water1', .5, 28.5, 120, 4200)], 8, -27, .5, .32, soft=2600)
 def boat_bump(): auto('boat_bump', 'knock3', 4, -23, .4, 60, 900, apart=.25)
-def fight_hit(): auto('hit', 'punchhits', 8, -18.5, .34, 60, 8000, apart=.4)
+def hit(): auto('hit', 'punchhits', 8, -18.5, .34, 60, 8000, apart=.4)
 
 
-ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump)}
+def crash_heavy(): cut('crash_heavy', [('crashrail', 6.85, 8.7), ('crashgate', .5, 2.7), ('crashtruck', 13.74, 15.85)], -15, 45, 12000, .8, (.004, .6))
+def starter(): cut('starter', [('starter', 15.67, 16.95), ('starter', 11.8, 13.08)], -21.9, 90, 9000, 1, (.004, .12))
+def skid_dirt(): bed('skid_dirt', 'dirtskids', 8.75, 1.9, -21, 150, 11000, xf=.6, flat=.9)
+
+
+# ---------- engines: a steady stretch of a real motor, brought to one exact speed ----------
+def motor(name, key, a, b, f0, rpm, lu, lu_off, lo=28, hi=9000, L=3.4, k=.9):
+    """f0: cycles a second in the recording near a..b. The drift is taken out, so that the loop holds whole cycles and the game can set the speed."""
+    x = gate(band(even(rd(key, a, b), .4), lo, hi), k, .25); y = band(x, 12, 1500)[::4]; q = SR / 4; W, H = int(max(.3, 9 / f0) * q), int(.08 * q); T, F, last = [], [], f0
+    for i in range(0, len(y) - W, H):
+        s = y[i:i + W] - y[i:i + W].mean(); c = np.fft.irfft(abs(np.fft.rfft(s, 2 * W)) ** 2)[:W]; p, r = int(q / last / 1.07), int(q / last / .93) + 2; j = p + int(c[p:r].argmax()); u, v, w = c[j - 1:j + 2]; j += .5 * (u - w) / (u - 2 * v + w - 1e-12); last += .5 * (q / j - last); T.append((i + W / 2) / q); F.append(last)
+    t = np.arange(len(x)) / SR; f = np.convolve(np.pad(np.interp(t, T, F), n(.12), 'edge'), np.hanning(2 * n(.12) + 1) / n(.12), 'valid')[:len(x)]; ph = np.cumsum(f) / SR; m = float(np.median(F)); x = np.interp(np.arange(0, ph[-1] / m, 1 / SR), ph / m, x)
+    xf = n(.5); N = round(L * m); room = len(x) - n(N / m) - xf; assert room > 0, (name, len(x) / SR); best = (-9, 0, 0)
+    for s in range(0, room, n(.11)):  # the place where the end runs into the start best
+        for d in range(-n(.2 / m), n(.2 / m), 6):
+            z = s + n(N / m) + d
+            if z + xf <= len(x): c = np.corrcoef(x[s:s + xf:4], x[z:z + xf:4])[0, 1]; best = max(best, (c, s, z))
+    c, s, z = best; w = np.linspace(0, 1, xf); g = 1 / np.sqrt(w ** 2 + (1 - w) ** 2 + 2 * max(0, c) * w * (1 - w)); o = x[s:z].copy(); o[:xf] = (x[s:s + xf] * w + x[z:z + xf] * (1 - w)) * g
+    print(f'  {name} {m:.1f} Hz, drift {min(F):.1f}..{max(F):.1f}, seam {c:.2f}')
+    save(name + 'on', level(o, lu, -2), loop=True, rpm=rpm, kbps=56); save(name + 'off', level(filt(np.tile(o, 3), 'low', 1100, 1)[len(o):2 * len(o)], lu_off, -2), loop=True, rpm=rpm, kbps=48); use(name + 'on', key); use(name + 'off', key)
+
+
+LU = {'petrol_0': (-20.1, -22.1), 'petrol_1': (-20.0, -22.1), 'petrol_2': (-20.1, -22.0), 'diesel_0': (-20.1, -22.1), 'diesel_1': (-20.1, -22.1), 'diesel_2': (-20.1, -22.1), 'single_1': (-20.1, -22.1)}  # as loud as the motors they replace, with the foot down and off
+def eng_petrol_0(): motor('eng_petrol_0', 'caridle', 2.5, 13.5, 28.95, 870, *LU['petrol_0'])
+def eng_petrol_1(): motor('eng_petrol_1', 'car30', 19, 31, 30.2, 1812, *LU['petrol_1'])
+def eng_petrol_2(): motor('eng_petrol_2', 'landrover', 33, 38.5, 86, 2580, *LU['petrol_2'], hi=3800, L=2.4)
+def eng_diesel_0(): motor('eng_diesel_0', 'diesel2', 30, 47, 21.8, 654, *LU['diesel_0'])
+def eng_diesel_1(): motor('eng_diesel_1', 'truckidle', 10.5, 16.5, 13.8, 1656, *LU['diesel_1'], L=2.9)
+def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU['diesel_2'], L=3)
+def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
+
+
+ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, hit, crash_heavy, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
 for q, f in ALL.items():
     if not ONLY or q in ONLY: f()

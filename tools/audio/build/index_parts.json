@@ -100,8 +100,8 @@
 "takes": 2
 },
 "hit": {
-"slot": 0.41,
-"takes": 4
+"slot": 0.405011,
+"takes": 8
 },
 "sack": {
 "slot": 0.59,
@@ -152,7 +152,7 @@
 "skid_dirt": {
 "loop": [
 0.12,
-3.0
+1.9
 ]
 },
 "suspension": {
@@ -168,8 +168,8 @@
 "takes": 3
 },
 "crash_heavy": {
-"slot": 2.29,
-"takes": 2
+"slot": 2.25,
+"takes": 3
 },
 "horn_car": {
 "slot": 0.64,
@@ -198,8 +198,8 @@
 "takes": 2
 },
 "starter": {
-"slot": 1.39,
-"takes": 1
+"slot": 1.33,
+"takes": 2
 },
 "kick": {
 "slot": 1.09,
@@ -220,87 +220,87 @@
 ]
 },
 "eng_petrol_0off": {
-"rpm": 850,
+"rpm": 870,
 "loop": [
 0.12,
-1.694127
+3.385556
 ]
 },
 "eng_petrol_0on": {
-"rpm": 850,
+"rpm": 870,
 "loop": [
 0.12,
-1.694127
+3.385556
 ]
 },
 "eng_petrol_1off": {
-"rpm": 2300,
+"rpm": 1812,
 "loop": [
 0.12,
-1.721746
+3.393492
 ]
 },
 "eng_petrol_1on": {
-"rpm": 2300,
+"rpm": 1812,
 "loop": [
 0.12,
-1.721746
+3.393492
 ]
 },
 "eng_petrol_2off": {
-"rpm": 4600,
+"rpm": 2580,
 "loop": [
 0.12,
-1.695646
+2.395238
 ]
 },
 "eng_petrol_2on": {
-"rpm": 4600,
+"rpm": 2580,
 "loop": [
 0.12,
-1.695646
+2.395238
 ]
 },
 "eng_diesel_0off": {
-"rpm": 700,
+"rpm": 654,
 "loop": [
 0.12,
-1.714286
+3.402222
 ]
 },
 "eng_diesel_0on": {
-"rpm": 700,
+"rpm": 654,
 "loop": [
 0.12,
-1.714286
+3.402222
 ]
 },
 "eng_diesel_1off": {
-"rpm": 1700,
+"rpm": 1656,
 "loop": [
 0.12,
-1.694127
+2.909751
 ]
 },
 "eng_diesel_1on": {
-"rpm": 1700,
+"rpm": 1656,
 "loop": [
 0.12,
-1.694127
+2.909751
 ]
 },
 "eng_diesel_2off": {
-"rpm": 3000,
+"rpm": 2520,
 "loop": [
 0.12,
-1.68
+3.001406
 ]
 },
 "eng_diesel_2on": {
-"rpm": 3000,
+"rpm": 2520,
 "loop": [
 0.12,
-1.68
+3.001406
 ]
 },
 "eng_single_0off": {
@@ -318,17 +318,17 @@
 ]
 },
 "eng_single_1off": {
-"rpm": 3600,
+"rpm": 4320,
 "loop": [
 0.12,
-1.7
+3.410317
 ]
 },
 "eng_single_1on": {
-"rpm": 3600,
+"rpm": 4320,
 "loop": [
 0.12,
-1.7
+3.410317
 ]
 },
 "eng_single_2off": {
