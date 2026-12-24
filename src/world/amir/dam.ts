@@ -1,6 +1,6 @@
 /** The walls of travertine that hold the lakes: lime from the water built them. Hanging curtains, dark where water seeps, moss at the lip, pale flats at the foot; and the falls that run over them. */
 import * as THREE from 'three';
-import type { Game } from '../../core/types'; import { divide } from '../../core/parts';
+import type { Game } from '../../core/types'; import { divide } from '../../core/parts'; import { G, RAPIER, groups } from '../../core/physics';
 import { ice } from './water'; import type { AmirJson, Dam } from './data';
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); }, smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const n1 = (x: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; }, n2 = (x: number, y: number) => { const k = Math.floor(y), f = y - k, u = f * f * (3 - 2 * f); return n1(x + k * 57.3) * (1 - u) + n1(x + (k + 1) * 57.3) * u; };
@@ -21,39 +21,42 @@ function reach(r: Rim, v: number, h: number, seed: number, s = r.s) {
   /* never less than the ground behind */ return Math.max(back + 0.2 + 0.4 * n1(s / 1.7 + seed), 0.3 + (1 - v) * 1.5, 0.5 + skirt + lip + (big * 1.9 + curtain * 0.95 * drip + flute * 0.34 * drip - hollow * 1.5) * tall + rough * tall);
 }
 export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
-  const p: number[] = [], uv: number[] = [], a: number[] = [], ix: number[] = [], key: number[] = []; let part = 0; const flows: Flow[] = [];
+  const p: number[] = [], uv: number[] = [], tg: number[] = [], a: number[] = [], ix: number[] = [], key: number[] = []; let part = 0; const flows: Flow[] = [];
   J.dams.forEach((d, n) => {
     const R = rimOf(d, J.lakes[d.lake].p, 0.5), end = R[R.length - 1].s, falls = J.falls.filter((f) => f.dam === n);
     /** 0..1: water runs here, from the falls and from seeps between them */ const wet = (r: Rim) => { let q = 0.55 * smooth(0.55, 0.85, n1(r.s / 5.3 + n * 7)); for (const f of falls) q = Math.max(q, 1 - smooth(f.w * 0.45, f.w * 0.9, Math.abs(r.at - f.at) * 2)); return q; };
     R.forEach((r, i) => {
-      const o = p.length / 3, h = Math.max(0.3, r.y + 0.3 - r.t), fade = smooth(0, 5, Math.min(r.s, end - r.s)), w = wet(r); for (let k = -2; k < ROWS; k++) { const v = k < 0 ? 1 : 1 - k / (ROWS - 1), e = k === -2 ? -1.1 : k === -1 ? 0.1 : reach(r, v, h, n + 1) * fade, y = k === -2 ? r.y - 0.1 : k === -1 ? r.y + 0.26 : r.t - 0.5 + v * (h + 0.38); p.push(r.x + r.ox * e, y, r.z + r.oz * e); uv.push(r.s, v * h); a.push(v, w, fade); }
+      const o = p.length / 3, h = Math.max(0.3, r.y + 0.3 - r.t), fade = smooth(0, 5, Math.min(r.s, end - r.s)), w = wet(r); for (let k = -2; k < ROWS; k++) { const v = k < 0 ? 1 : 1 - k / (ROWS - 1), e = k === -2 ? -1.1 : k === -1 ? 0.1 : reach(r, v, h, n + 1) * fade, y = k === -2 ? r.y - 0.1 : k === -1 ? r.y + 0.26 : r.t - 0.5 + v * (h + 0.38); p.push(r.x + r.ox * e, y, r.z + r.oz * e); uv.push(r.s, v * h); a.push(v, w, fade); tg.push(R[Math.min(R.length - 1, i + 1)].x - R[Math.max(0, i - 1)].x, R[Math.min(R.length - 1, i + 1)].z - R[Math.max(0, i - 1)].z); }
       if (i) { const S = ROWS + 2, b = o - S, q = part + Math.floor(i / 64); for (let k = 0; k < S - 1; k++) { ix.push(b + k, b + k + 1, o + k, o + k, b + k + 1, o + k + 1); key.push(q, q); } }
-    }); part += Math.floor(R.length / 64) + 1; for (const f of falls) flows.push({ rims: R, at: f.at, w: f.w, seed: n * 40 + f.at, dam: n });
+    });
+    // solid to walk and drive against: every fourth rib and fifth row is enough, in pieces of 16 m
+    for (let q = 0; q < R.length - 1; q += 32) { const ribs = Math.min(9, Math.floor((R.length - 1 - q) / 4) + 1), rows = 6; if (ribs < 2) continue; const m = R[Math.min(R.length - 1, q + 16)]; g.physics.stream(m.x, m.z, 12, () => { const v = new Float32Array(ribs * rows * 3), t: number[] = []; for (let i = 0; i < ribs; i++) { const c = R[q + i * 4], h = Math.max(0.3, c.y + 0.3 - c.t), f = smooth(0, 5, Math.min(c.s, end - c.s)); for (let k = 0; k < rows; k++) { const u = 1 - k / (rows - 1), e = reach(c, u, h, n + 1) * f; v.set([c.x + c.ox * e, c.t - 0.5 + u * (h + 0.38), c.z + c.oz * e], (i * rows + k) * 3); if (i && k) { const o = i * rows + k; t.push(o - rows - 1, o - rows, o - 1, o - 1, o - rows, o); } } } return RAPIER.ColliderDesc.trimesh(v, new Uint32Array(t), RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)); }); }
+    part += Math.floor(R.length / 64) + 1; for (const f of falls) flows.push({ rims: R, at: f.at, w: f.w, seed: n * 40 + f.at, dam: n });
   });
   // the winding must face away from the lake, whichever way the crest was mapped
   { const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let o = 0; for (const d of J.dams) { const R = rimOf(d, J.lakes[d.lake].p, 0.5), S = ROWS + 2, m = (R.length - 1) * (S - 1) * 6, i = R.length >> 1, q = o + (i - 1) * (S - 1) * 6 + 10 * 6; A.fromArray(p, ix[q] * 3); B.fromArray(p, ix[q + 1] * 3).sub(A); C.fromArray(p, ix[q + 2] * 3).sub(A); B.cross(C); if (B.x * R[i].ox + B.z * R[i].oz < 0) for (let t = o; t < o + m; t += 3) [ix[t + 1], ix[t + 2]] = [ix[t + 2], ix[t + 1]]; o += m; } }
-  const pos = Float32Array.from(p), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3)); geo.setIndex(ix); geo.computeVertexNormals(); { const r = divide(pos, ix, [ix.length], Uint16Array.from(key), part + 1); geo.setIndex(new THREE.BufferAttribute(r.i, 1)); geo.userData.parts = r.parts; } geo.computeBoundingSphere();
+  const pos = Float32Array.from(p), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3)); geo.setAttribute('aT', new THREE.Float32BufferAttribute(tg, 2)); /* the way along the wall */ geo.setIndex(ix); geo.computeVertexNormals(); { const r = divide(pos, ix, [ix.length], Uint16Array.from(key), part + 1); geo.setIndex(new THREE.BufferAttribute(r.i, 1)); geo.userData.parts = r.parts; } geo.computeBoundingSphere();
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95, map }); m.name = 'travertine';
   m.onBeforeCompile = (s) => {
-    s.uniforms.uIce = ice; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aD; varying vec3 vD; varying vec2 vS;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvD=aD; vS=uv;');
+    s.uniforms.uIce = ice; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aD; attribute vec2 aT; varying vec3 vD; varying vec2 vS,vT;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvD=aD; vS=uv; vT=aT;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec3 vD; varying vec2 vS; uniform float uIce,gTime; float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }
+      varying vec3 vD; varying vec2 vS,vT; uniform float uIce,gTime; float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }
       /* relief finer than the mesh: hanging curtains, tubes and crust */
-      float wall(vec2 p){ float w=.7*tn(p*vec2(.5,.3)); float a=1.-abs(2.*tn(vec2((p.x+w)*1.7,p.y*.16))-1.), b=1.-abs(2.*tn(vec2((p.x+w*.6)*4.6,p.y*.4+5.))-1.); return a*.45+b*.28+tn(p*vec2(5.5,3.1))*.17+tn(p*13.)*.1; }`)
+      float wall(vec2 p){ float w=.7*tn(p*vec2(.5,.3)); float a=1.-abs(2.*tn(vec2((p.x+w)*1.7,p.y*.16))-1.), b=1.-abs(2.*tn(vec2((p.x+w*.6)*4.6,p.y*.4+5.))-1.); vec2 q=vec2(.8*p.x+.6*p.y,.8*p.y-.6*p.x); return a*.48+b*.30+tn(q*3.7)*.15+tn(vec2(q.y,-q.x)*7.9+3.)*.07; }`)
       .replace('#include <map_fragment>', /* glsl */ `
       float grit=.5;
       #ifdef USE_MAP
-      grit=dot(texture2D(map,vS/2.3).rgb,vec3(.33))*.5+dot(texture2D(map,vS.yx/1.1+.3).rgb,vec3(.33))*.5;
+      grit=dot(texture2D(map,vS/2.3).rgb,vec3(.33))*.45+dot(texture2D(map,vS.yx/.9+.3).rgb,vec3(.33))*.55;
       #endif
       float hgt=wall(vS), run=.5*tn(vec2((vS.x+.5*tn(vS*.6))*2.6,vS.y*.22))+.3*tn(vec2(vS.x*8.5,vS.y*.6))+.2*tn(vec2(vS.x*21.,vS.y*1.6)), pit=1.-smoothstep(.18,.5,hgt); /* everything on this wall runs downwards; pit: the hollows between the curtains */
-      float seep=smoothstep(.42,.72,tn(vec2(vS.x*.19,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.8)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
-      vec3 dry=mix(vec3(.215,.175,.125),vec3(.43,.375,.295),hgt*.6+run*.4), soak=mix(vec3(.026,.022,.017),vec3(.115,.092,.064),hgt*.5+run*.5), tc=mix(dry,soak,damp);
+      float seep=smoothstep(.32,.66,tn(vec2(vS.x*.19,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.8)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
+      vec3 dry=mix(vec3(.15,.122,.088),vec3(.33,.285,.222),hgt*.6+run*.4), soak=mix(vec3(.026,.022,.017),vec3(.115,.092,.064),hgt*.5+run*.5), tc=mix(dry,soak,damp);
       float lime=smoothstep(.55,.76,run*.75+hgt*.35)*(.25+.75*(1.-vD.x)*(.4+.6*max(vD.y,seep))); tc=mix(tc,vec3(.60,.575,.50),lime*.8); /* fresh lime */
       float moss=smoothstep(.40,.68,tn(vec2(vS.x*.8,vS.y*.4+7.))*.6+run*.4)*(smoothstep(.6,1.,vD.x)*.9+.3*vD.y)*(.25+.75*max(vD.y,smoothstep(.5,.75,tn(vec2(vS.x*.17,3.))))); tc=mix(tc,mix(vec3(.030,.048,.012),vec3(.105,.135,.036),run),clamp(moss,0.,1.)*.85); float rust=smoothstep(.62,.8,tn(vec2(vS.x*.55+30.,vS.y*.12)))*vD.y*(1.-pit); tc=mix(tc,vec3(.17,.12,.045),rust*(.15+.35*run));
       float foot=smoothstep(.2,.0,vD.x+.08*run); tc=mix(tc,vec3(.55,.52,.44),foot*(.35+.5*max(vD.y,seep)));
-      tc*=(.7+.6*grit)*(1.-.55*pit); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.28,damp*(.4+.6*run)*(1.-uIce*.4));')
-      .replace('#include <normal_fragment_maps>', `{ float wd=length(vViewPosition), k=.34*(1.-smoothstep(40.,160.,wd)); if(k>.004){ float e=.03+wd*.0012; float hx=(wall(vS+vec2(e,0.))-hgt)/e, hy=(wall(vS+vec2(0.,e))-hgt)/e; vec2 dU=dFdx(vS), dV=dFdy(vS); vec3 sx=normalize(dFdx(-vViewPosition)), sy=normalize(dFdy(-vViewPosition)); float lx=length(dFdx(vViewPosition))+1e-6, ly=length(dFdy(vViewPosition))+1e-6; vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection; vec3 gr=sign(det)*(dot(vec2(hx,hy),dU)/lx*r1+dot(vec2(hx,hy),dV)/ly*r2); normal=normalize(abs(det)*normal-k*gr); } }`);
+      tc*=(.55+.9*smoothstep(.18,.78,grit))*(1.-.55*pit); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.42,damp*(.4+.6*run)*(1.-uIce*.4));')
+      .replace('#include <normal_fragment_maps>', `{ float wd=length(vViewPosition), k=.34*(1.-smoothstep(40.,160.,wd)); if(k>.004){ float e=.05+wd*.0015; float hx=(wall(vS+vec2(e,0.))-hgt)/e, hy=(wall(vS+vec2(0.,e))-hgt)/e; vec3 T=normalize((viewMatrix*vec4(vT.x,0.,vT.y,0.)).xyz), B=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; T=normalize(T-normal*dot(T,normal)); B=normalize(B-normal*dot(B,normal)+1e-4); normal=normalize(normal-k*(hx*T+hy*B)); } }`);
   };
   const me = new THREE.Mesh(geo, m); me.name = 'travertine'; me.castShadow = me.receiveShadow = true; g.engine.view.divide(me); return { mesh: me, flows };
 }
@@ -70,7 +73,7 @@ export function falls(g: Game, flows: Flow[]) {
     }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aF', new THREE.Float32BufferAttribute(a, 3)); geo.setIndex(ix); geo.computeVertexNormals(); geo.computeBoundingSphere();
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.name = 'falls';
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.name = 'falls';
   m.onBeforeCompile = (s) => {
     s.uniforms.uIce = ice; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aF; varying vec3 vF; varying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aF; vS=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
