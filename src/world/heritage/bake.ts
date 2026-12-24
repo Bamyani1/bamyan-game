@@ -12,7 +12,7 @@ vec2 ledge(float y,float t){ y/=t; float i=floor(y),f=fract(y), a=h1(i+3.), b=h1
 /* upright slabs of uneven width between joints: own number, number of the neighbour across the nearest joint, distance to that joint, number of the joint */
 vec4 slabs(float x,float s,float k){ x/=s; float i=floor(x); float e=i+.5+(h1(i+k)-.5)*.86; float L=x<e?i-1.:i; float a=L+.5+(h1(L+k)-.5)*.86, b=L+1.5+(h1(L+1.+k)-.5)*.86; bool l=x-a<b-x; return vec4(h1(L+k+91.),h1((l?L-1.:L+1.)+k+91.),(l?x-a:b-x)*s,h1((l?L:L+1.)+k+37.)); }
 float step2(vec4 q,float soft){ return mix(.5*(q.x+q.y),q.x,smoothstep(0.,soft,q.z))-.5; }
-void main(){ float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+${HLO}.; vec4 c=texture2D(tL,vec2((u+.5)/(U+1.),.5)); float H=max(c.x,.5), foot=c.w, calm=c.z; float t=clamp(h/H,0.,1.); vec2 p=vec2(u,h); calm*=1.-.75*smoothstep(58.,74.,h)*step(24.,H);
+void main(){ float g_keep=0.; float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+${HLO}.; vec4 c=texture2D(tL,vec2((u+.5)/(U+1.),.5)); float H=max(c.x,.5), foot=c.w, calm=c.z; float t=clamp(h/H,0.,1.); vec2 p=vec2(u,h); calm*=1.-.75*smoothstep(58.,74.,h)*step(24.,H);
   float w=fbm(p*vec2(.05,.03))-.5; float Y=h+foot+u*.012+(fbm(vec2(u*.018,1.))-.5)*4.+(vn(p*vec2(.35,.5))-.5)*.35;
   /* below: thin beds of siltstone and conglomerate. above: massive conglomerate, cut by deep upright gullies */
   float Zb=mix(24.,42.,vn(vec2(u/52.,3.)))*clamp(H/85.,.35,1.15); float hi=smoothstep(Zb-1.2,Zb+1.2,h+(vn(p*.45)-.5)*3.); float top=smoothstep(.78,1.,t);
@@ -25,15 +25,16 @@ void main(){ float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+${HLO}.; vec4 c=te
   float rill=(fbm(vec2(u*1.5,h*.09))-.5)*mix(.35,1.1,hi); float rg=(fbm(p*vec2(.16,.24))-.5)*2.2+(fbm(p*.8+4.)-.5)*.6+(fbm(p*2.6)-.5)*.24+rill; float D=(butt+ribs)*mix(1.,.2,calm)+beds*mix(1.,.8,calm)+slab*mix(1.,.45,calm)+rg*mix(1.,.6,calm);
   { /* the wall as photographs show it: plain slabs behind each other, split by narrow black joints; torn gullies between them; scars where blocks fell; a knobbly foot */
     float xw=u+(fbm(vec2(u*.02,h*.009))-.5)*8.+(vn(p*vec2(.5,.22))-.5)*.35; vec4 g=texture2D(tG,vec2((xw+.5)/(U+1.),.5)), g0=texture2D(tG,vec2((u+.5)/(U+1.),.5)); float wild=g0.y; float hi=smoothstep(Zb-9.,Zb+6.,h+(vn(p*vec2(.09,.14))-.5)*16.), up=mix(.25,1.,hi);
-    vec4 s1=slabs(xw,19.,0.), s2=slabs(xw+(vn(p*vec2(.1,.02))-.5)*2.,6.4,200.); float n=step2(s1,.9)*mix(3.4,7.,wild)*up+step2(s2,.6)*mix(.7,2.,wild)*up;
-    float reach=smoothstep(0.,6.,h-H*mix(-.1,.62,fract(s1.w*7.3))); float jw=mix(.12,.6,s1.w*s1.w*s1.w)*(.4+.9*t)*(.6+.8*vn(vec2(u*.05,h*.09))); n-=step(.3,s1.w)*reach*mix(1.6,5.5,s1.w)*smoothstep(jw*1.7,jw*.35,s1.z)*up;
+    float xs=xw+(vn(vec2(u/58.,3.))-.5)*50.+(vn(vec2(u/21.,8.))-.5)*11.; /* here a broad blank wall, there a bundle of thin pillars */ vec4 s1=slabs(xs,19.,0.), s2=slabs(xs+(vn(p*vec2(.1,.02))-.5)*2.,6.4,200.); float n=step2(s1,.9)*mix(3.4,7.,wild)*up+step2(s2,.6)*mix(.7,2.,wild)*up;
+    float reach=smoothstep(0.,6.,h-H*mix(-.1,.62,fract(s1.w*7.3))); float jw=mix(.12,.6,s1.w*s1.w*s1.w)*(.4+.9*t)*(.6+.8*vn(vec2(u*.05,h*.09))); n-=step(.3,s1.w)*reach*mix(.9,9.,s1.w*s1.w)*smoothstep(jw*1.7,jw*.35,s1.z)*up;
     float r2=smoothstep(0.,3.,h-H*fract(s2.w*5.1)*.8)*smoothstep(0.,4.,H*(.45+.75*fract(s2.w*11.7))-h); n-=step(.62,s2.w)*r2*1.5*smoothstep(.5,.12,s2.z)*up;
     n-=g.x*mix(1.6,8.5,hi)*(.35+.75*t)*(1.+.5*wild); n+=(vn(vec2(u/47.,h*.003))-.5)*9.+(vn(vec2(u/21.+7.,h*.012+w*.8))-.5)*3.2;
     vec2 qs=p+vec2(vn(p*.07),vn(p*.07+9.))*9.; vec2 c1=vor(qs/vec2(13.,27.)); n-=step(.74,c1.x)*(.4+1.7*fract(c1.x*17.))*smoothstep(.0,.42,c1.y)*smoothstep(1.,.86,t)*mix(.5,1.,hi); vec2 c2=vor((p+fbm(p*.4)*2.2)/vec2(4.2,3.1)); n-=step(.78,c2.x)*.6*smoothstep(.0,.34,c2.y)*mix(1.,.45,hi);
     vec2 l1=ledge(Y,11.3), l2=ledge(Y+.8*w,3.9); float brk=smoothstep(.42,.62,fbm(p*vec2(.045,.11)+15.)); n+=(l1.x-.5)*mix(1.5,.5,hi)+(l2.x-.5)*mix(.9,.3,hi)*brk+(b.x-.5)*.45*brk*(1.-.6*hi);
     float crown=smoothstep(.8,.9,t+(vn(p*vec2(.12,.3))-.5)*.08); n+=crown*((a.x-.5)*1.6+(b.x-.5)*1.1); /* broken beds under the rim */
     float knob=abs(vn(p*vec2(.16,.2)+31.)*2.-1.)*1.9+abs(vn(p*vec2(.42,.5)+3.)*2.-1.)*.8; n+=(knob-1.2)*mix(1.25,.12,hi); float rills=(fbm(vec2(u*1.1+w*3.,h*.05))-.5); n+=rills*mix(.9,.7,hi)+(fbm(p*vec2(.5,.62)+4.)-.5)*.8+(fbm(p*2.4)-.5)*.5-.22*smoothstep(.62,.8,vn(p*1.7+60.));
-    D=mix(n*mix(1.,.3,calm),D,g0.z); }
+    D=mix(n*mix(1.,.3,calm),D,g0.z); g_keep=g0.z; }
+  { /* towards both ends the wall breaks up into slanting ridges and small crags */ float e=min(u,U-u), cr=smoothstep(150.,70.,e)*(1.-calm)*(1.-g_keep); float a1=abs(vn(vec2((u+h*.55)/9.5,h/31.))*2.-1.), a2=abs(vn(vec2((u-h*.35)/4.1+40.,h/13.))*2.-1.); vec2 cg=vor((p+vec2(h*.4,0.)+fbm(p*.3)*2.)/vec2(5.2,6.8)); D+=cr*((1.-sqrt(a1))*4.2-1.1+(1.-sqrt(a2))*1.8-.5+(cg.x-.4)*1.7*smoothstep(0.,.25,cg.y)); }
   D-=h*mix(.07,.012,calm); D-=hi*(1.+2.6*vn(vec2(u/24.,8.)))*mix(1.,.35,calm); /* the upper wall stands back behind a ledge */ D-=pow(top,1.8)*mix(1.5,4.5,1.-f1)*min(1.,H/40.); D+=.6*smoothstep(3.,-1.,h);
   float ends=smoothstep(0.,24.,min(u,U-u)); D*=mix(.25,1.,ends);
   { /* side ravines: open at the top, narrow at the foot, with torn sides */ float cut=texture2D(tG,vec2((u+(fbm(p*vec2(.05,.03)+21.)-.5)*13.+(vn(p*vec2(.4,.13))-.5)*2.4+.5)/(U+1.),.5)).w; D-=max(0.,cut-8.*(1.-t)); }
