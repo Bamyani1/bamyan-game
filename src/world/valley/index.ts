@@ -1,6 +1,6 @@
 /** The valleys around the town: tiles of 1 x 1 km that are loaded ahead of the player and dropped behind (docs/BIGGER_MAP.md). */
 import * as THREE from 'three';
-import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { plots } from '../terrain';
+import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../terrain';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
 import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
 import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { Tile } from './tile'; import { Village } from './village';
@@ -17,7 +17,7 @@ export function create(g: Game): System {
   const tileOf = (x: number, z: number) => spots.get(tileKey(tileAt(x), tileAt(z)))?.tile ?? null;
   if (J) {
     for (const [i, k] of J.tiles) { const s: Spot = { i, k, key: tileKey(i, k), state: 'none', tile: null, tries: 0, at: 0 }; spots.set(s.key, s); list.push(s); }
-    w.beyond = { has: (x, z) => !!tileOf(x, z)?.shown, picture: (i, k) => spots.get(tileKey(i, k))?.tile?.d.map ?? null, heightAt: (x, z) => tileOf(x, z)?.heightAt(x, z) ?? null, cover: (set, x, z, c) => { const t = tileOf(x, z); return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0; } };
+    w.beyond = { has: (x, z) => !!tileOf(x, z)?.shown, picture: (i, k) => spots.get(tileKey(i, k))?.tile?.d.map ?? null, harvest: (i, k) => spots.get(tileKey(i, k))?.tile?.d.harvest ?? null, heightAt: (x, z) => tileOf(x, z)?.heightAt(x, z) ?? null, cover: (set, x, z, c) => { const t = tileOf(x, z); return t ? (set ? t.d.E : t.d.A)[t.at(x, z) * 4 + c] : 0; } };
     plots.beyond = (x, z, p) => { const t = tileOf(x, z); if (!t) return false; const o = t.at(x, z) * 4, P = t.d.P; p.kind = P[o] >> 4; p.dir = P[o + 1]; p.rnd = P[o + 2]; p.wood = t.d.wood[Math.floor((z - t.z0 + PAD) / 4) * WOOD + Math.floor((x - t.x0 + PAD) / 4)]; return true; };
   }
   /** Trunks that nobody can walk through. */
@@ -40,7 +40,7 @@ export function create(g: Game): System {
   /** One small step for the nearest tile that is not finished. */
   const work = () => {
     if (inbox.length) { take(inbox.shift()!); return; } if (!next) { let bd = 1e9; for (const s of list) if (s.tile && !s.tile.shown) { const d = away(s, cam.x, cam.z); if (d < bd) { bd = d; next = s; } } }
-    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
+    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); solid(g, s.tile.d.harvest, s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
   };
   /** Ground from the light layer for a tile that is late (slow network): rough, but nobody falls through the world. */
   const rough = new Map<number, RAPIER.Collider>(), late = (s: Spot, x: number, z: number) => {
