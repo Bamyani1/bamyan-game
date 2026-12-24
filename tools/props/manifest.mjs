@@ -1,9 +1,9 @@
 // node manifest.mjs : writes public/assets/manifest_props.json and docs/credits/props.json from the delivered files
 import {createRequire} from 'module';import {pathToFileURL} from 'url';import fs from 'fs';import path from 'path';
-const W=process.env.PROPS_W,rq=createRequire(W+'/tools_npm/');const im=m=>import(pathToFileURL(rq.resolve(m)).href);
+const W=process.env.PROPS_W||path.resolve(import.meta.dirname,'../../work/props'),rq=createRequire(W+'/tools_npm/');const im=m=>import(pathToFileURL(rq.resolve(m)).href);
 const {NodeIO,getBounds}=await im('@gltf-transform/core');const {ALL_EXTENSIONS}=await im('@gltf-transform/extensions');const {MeshoptDecoder}=await im('meshoptimizer');await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
-const ROOT='/Users/bamyani/Desktop/test',A=ROOT+'/public/assets',r=x=>+x.toFixed(3),J=f=>JSON.parse(fs.readFileSync(f));
+const ROOT=path.resolve(import.meta.dirname,'../..'),A=ROOT+'/public/assets',r=x=>+x.toFixed(3),J=f=>JSON.parse(fs.readFileSync(f));
 const used=J(W+'/meta/used.json'),ph={...J(W+'/ph/models.json'),...J(W+'/ph/tex.json'),...J(W+'/ph/hdris.json')},NOTE=J(ROOT+'/tools/props/notes.json');
 const M={units:'metres, +Y up, front +Z, ground at y=0',loader:'GLBs need MeshoptDecoder (EXT_meshopt_compression) and webp',vehicles:{},animals:{},nature:{},props:{},textures:{},hdri:{}};
 const C=[];const seen=new Set();

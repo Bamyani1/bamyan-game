@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compress into a staging folder, prove it with check.mjs, then copy to the game and add it to manifest.json: publish.sh <name>
-W=/private/tmp/claude-501/s/074594854802/scratchpad/characters T=/Users/bamyani/Desktop/test/tools/characters P=/Users/bamyani/Desktop/test/public/assets/characters; n=$1
+R=$(cd "$(dirname "$0")/../.." && pwd); W=${W:-$R/work/characters} T=$R/tools/characters P=$R/public/assets/characters; n=$1
 node $T/optimize.mjs $W/node $W/out $W/stage $n || exit 1
 node $T/check.mjs $W/node $W/stage $n || { echo "NOT PUBLISHED $n"; exit 1; }
 mkdir -p $P; cp $W/stage/$n.glb $P/; [ -f $W/stage/${n}_lod1.glb ] && cp $W/stage/${n}_lod1.glb $P/

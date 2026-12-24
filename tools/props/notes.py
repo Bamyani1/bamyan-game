@@ -1,7 +1,7 @@
 """notes.py : writes notes.json (sources, origins, notes) read by manifest.mjs"""
-import json
+import json, os
 from pathlib import Path
-W = Path("/private/tmp/claude-501/s/074594854802/scratchpad/props"); wd, rs, gr, ln = "weathered_planks", "rusty_metal_02", "green_metal_rust", "rough_linen"
+W = Path(os.environ.get("PROPS_W") or Path(__file__).resolve().parents[2] / "work/props"); wd, rs, gr, ln = "weathered_planks", "rusty_metal_02", "green_metal_rust", "rough_linen"
 e = lambda src, note="", origin="": {k: v for k, v in dict(src=src, note=note, origin=origin).items() if v}
 veh = "ground centre; wheel nodes have their origin at the hub (spin about local X)"
 N = dict(vehicles={

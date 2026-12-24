@@ -1,6 +1,6 @@
 #!/bin/zsh
 # finishing args of every vehicle
-T=${0:a:h}; A=/Users/bamyani/Desktop/test/public/assets/vehicles; cd $PROPS_W/build
+T=${0:a:h}; export PROPS_W=${PROPS_W:-${T:h:h}/work/props}; A=${T:h:h}/public/assets/vehicles; cd $PROPS_W/build
 J(){ echo '{"tex":{"tyre":{"col":"tyre_col.png","nor":"tyre_nor.png","arm":"tyre_arm.png","white":1},"*":{"col":"'$1'_col.png","arm":"'$1'_arm.png"}},"skip":["glass","rim","void"]}'; }
 node $T/finish.mjs van.glb $A/van.glb "$(J van)"
 node $T/finish.mjs corolla.glb $A/corolla.glb "$(J corolla)"

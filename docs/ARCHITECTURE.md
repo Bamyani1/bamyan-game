@@ -11,16 +11,28 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Materials: normal `MeshStandardMaterial`; the engine adds cascaded shadows, fog and shared uniforms by itself. In a custom `onBeforeCompile`, `gTime`, `gWind`, `gNight` are available if you declare them; `gSunDir` and `gFogSun` are already declared. If two materials share onBeforeCompile source but differ in behaviour, give each a `customProgramCacheKey`.
 - Performance budget at 1600x900 high on an M4, whole game at 60 fps: 700 draw calls, 3.5 M triangles. Merge or instance by 128-256 m cell, cull by distance, no per-frame allocation in hot paths, no `new Material` per object.
 - What keeps it fast: people cast one joined shadow (`core/shade.ts`; call `rig.cast(on)`, never set `castShadow` on their pieces); far ground is drawn four pieces at a time (`world/terrain.ts`); `engine.still(root)` fixes the place of things that never move; see-through double-sided materials are drawn once; trees show about 20 in full and 130 in middle detail at most, so that reach shrinks in dense groves; High smooths edges with SMAA only, Ultra adds MSAA 4. When frames get slow the engine lowers the picture size by itself. Only what is in view is drawn: `core/view.ts` picks the parts of big meshes (cut up by `core/parts.ts`, for the town in its worker), `world/field.ts` lists plants and stones; `__game.engine.view.all = true` in `?qa` turns this off for a comparison. `core/warm.ts` builds shaders while the loading screen is up: a model that first appears later must be in the scene or come from its module's `warm()`.
-- A missing asset must degrade to something plausible, never crash. Assets: `public/assets/**/manifest*.json` (still being delivered; check what exists, use the names in the briefs).
+- A missing asset must degrade to something plausible, never crash. Assets: `public/assets/**/manifest*.json` .
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
-- Setting: read `docs/research.md` (arrives early). No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
+- Setting: read `docs/research.md`. No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
 - UI and code comments short and plain. English text with optional Dari line in Persian script.
 
 ## Checking your work
-Dev server is already running at http://localhost:5199 (do not start another). Typecheck: `npx tsc --noEmit`.
-Screenshot: `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`. Chromium cannot start inside the Bash sandbox (mach port denied), so that one command needs `dangerouslyDisableSandbox: true`; nothing else does.
+| What | Command | Time on an M4 | Without a graphics chip |
+|---|---|---|---|
+| Types | `npm run typecheck` | seconds | works |
+| Build | `npm run build` | seconds | works |
+| One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
+| Everything | `npm run replay` | about 12 min | too slow |
+| One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
+
+- Always: types, and the replay of every mission the change touches. Before a release: everything.
+- A visual change is proven only by a picture of the whole screen that somebody has looked at.
+- Without a graphics chip (cloud machines) the game loads but draws about 1 picture a second. The bots then miss their time limits, so a mission that fails there proves nothing.
+- Never more than 3 test browsers at once on one computer (`tools/qa/browser.mjs` keeps a queue). They also make the game stutter for somebody who is playing it on that computer.
+- Bots play well, people do not: a mission needs time and room to spare beyond what the bot needs.
+- Inside a command sandbox that blocks Chrome, the browser commands need permission to run outside it.
+
 Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`. `window.__game` is the Game.
-Run one browser at a time, use `only=` to keep it light, write files whole (others hot-reload from the same server), and look at every screenshot you take.
 
 ## Places (x, z)
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
@@ -32,7 +44,7 @@ Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; 
 3. `buildings3.py`: houses from the open map, then Microsoft outlines where the map has none; outlines on ground that was green in summer 2020 are left out.
 4. `cover3.py`: fields, crops and ground colour from Sentinel-2.
 5. `trees3.py`: trees where the 1 m canopy height map has them.
-The inputs (`cop/`, `s2/`, `fixed/`, `build/osm`, `chm/`, about 870 MB) are not part of the project.
+The inputs (`cop/`, `s2/`, `fixed/`, `build/osm`, `chm/`, about 800 MB) are not in git. They are in `raw/geo` on the computer where the game was made: `tools/geo/all3.sh raw/geo`.
 The town then fits its shop rows and hand-built places (`world/town/places`) into that map: `fitHouses` in `world/town/layout.ts` decides what happens to a mapped house that touches one.
 
 ### The older steps, kept because `fixed/` came from them

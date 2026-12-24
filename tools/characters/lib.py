@@ -3,7 +3,7 @@ import bpy, os, math
 import numpy as np
 from mathutils import Matrix, Vector, Quaternion
 
-W = os.environ.get('W', '/private/tmp/claude-501/s/074594854802/scratchpad/characters')
+W = os.environ.get('W') or os.path.abspath(os.path.join(os.path.dirname(__file__), '../../work/characters'))
 OUT = f'{W}/out'
 PELVIS_Z = 0.895 * 0.965      # every rig is scaled so that its hip joint sits here
 MALE = 'Male_Adult_15'        # canonical skeleton

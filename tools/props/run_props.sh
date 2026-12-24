@@ -1,6 +1,6 @@
 #!/bin/zsh
 # run_props.sh [built|src|fin] names... : build and finish props; run through tools/qa/heavy.mjs
-T=${0:a:h}; O=/Users/bamyani/Desktop/test/public/assets/props; m=$1; shift; f=/^00\|Deprec\|use_nodes\|WARNING/d
+T=${0:a:h}; export PROPS_W=${PROPS_W:-${T:h:h}/work/props}; O=${T:h:h}/public/assets/props; m=$1; shift; f=/^00\|Deprec\|use_nodes\|WARNING/d
 [[ $m == built ]] && { $T/bl.sh $T/props_build.py $@ | sed "$f"; }
 [[ $m == src ]] && { $T/bl.sh $T/props_src.py $@ | sed "$f"; }
 cd $PROPS_W/build

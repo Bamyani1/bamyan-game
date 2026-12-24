@@ -1,7 +1,7 @@
 """Shared Blender helpers for the vehicle/prop builders. Blender space: front = -Y, up = Z, left = +X."""
 import bpy,bmesh,math,os,json
 from mathutils import Vector,Matrix
-W=os.environ.get("PROPS_W","/private/tmp/claude-501/s/074594854802/scratchpad/props")
+W=os.environ.get("PROPS_W") or os.path.abspath(os.path.join(os.path.dirname(__file__),"../../work/props"))
 OUT=W+"/build"; os.makedirs(OUT,exist_ok=True)
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
 def ntri(o): return sum(len(p.vertices)-2 for p in o.data.polygons)

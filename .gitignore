@@ -3,10 +3,12 @@ dist
 .DS_Store
 *.log
 .env*
+__pycache__
+/work
 
 # only on this computer
-refs/photos
-.v3-backup
+/refs/photos
+/raw
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md

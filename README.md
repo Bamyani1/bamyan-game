@@ -6,10 +6,12 @@ Third-person open-world game for desktop browsers, set in Bamyan, Afghanistan, o
 
 ```
 npm install
-npm run dev
+npm run play
 ```
 
-Open http://localhost:5199 in Chrome. If it runs slowly, lower the quality in Settings.
+Open http://localhost:5199 in Chrome. If it runs slowly, lower the quality in Settings. Needs Node 22 or newer.
+
+For development, `npm run dev` serves the source on the same address. How to check a change: `docs/ARCHITECTURE.md`.
 
 ## Controls
 
@@ -38,7 +40,7 @@ Open http://localhost:5199 in Chrome. If it runs slowly, lower the quality in Se
 | B | Bag: eat and drink what you carry | |
 | Z | Sit down anywhere | |
 
-Gamepad support is written but has not been tested with a real gamepad.
+A PS5 or Xbox controller works too; the Controls page in the menu shows the buttons. Tested with a simulated controller, not yet with a real one.
 
 ## Layout
 
@@ -46,8 +48,9 @@ Gamepad support is written but has not been tested with a real gamepad.
 - `src/world`: terrain, sky, roads, river, plants, `heritage` (cliff, niches, Gholghola), `town`
 - `src/actors`, `src/vehicles`, `src/game` (missions; `life` holds the activities), `src/ui`, `src/audio`
 - `tools/geo`: builds `public/data` from OpenStreetMap, elevation and satellite data (`all3.sh` runs all steps)
-- `tools/qa`: screenshot and playthrough scripts
-- `docs`: architecture, research, asset credits
+- `tools/qa`: screenshot and playthrough scripts (`npm run replay` plays everything again)
+- `tools/characters`, `tools/props`, `tools/audio`: how the models and sounds were made (Blender, Python); their work files go to `work/`
+- `docs`: architecture, research, asset credits, Dari texts to check
 
 ## Credits
 

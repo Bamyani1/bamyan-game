@@ -1,6 +1,6 @@
-// Shared by every QA script: at most 4 browsers and 2 heavy jobs on this machine at a time, first come first served.
+// Shared by every QA script: at most 3 browsers and 2 heavy jobs on this machine at a time, first come first served.
 import { chromium } from 'playwright-core'; import { homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
-const ROOT = '/private/tmp/claude-501/s/074594854802/scratchpad/locks'; const SLOTS = { browser: 3, heavy: 2 };
+const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 3, heavy: 2 };
 // Quiet time for speed measurements: locks/quiet holds the end time in ms. Others wait; the measuring script runs with QUIET_OK=1 and goes ahead of the queue.
 const quiet = () => { if (process.env.QUIET_OK) return false; try { return +fs.readFileSync(ROOT + '/quiet', 'utf8') > Date.now(); } catch { return false; } };
 // Memory guard: macOS says 1 = fine, 2 = tight, 4 = critical. When tight, nothing new starts while another job of ours runs.
@@ -17,8 +17,10 @@ export async function slot(kind = 'browser', maxWaitMs = 1800000) {
     if (Date.now() - t0 > maxWaitMs) throw new Error(`no free ${kind} slot after ${maxWaitMs / 1000} s`); if (!told) { console.log(`waiting for a free ${kind} slot`); told = true; } await new Promise((r) => setTimeout(r, 500 + Math.random() * 500));
   }
 }
+// CHROME_PATH names another Chrome. Without a graphics chip (cloud machines) the game loads, but at about 1 picture a second: good for screenshots, too slow to play missions.
+const MAC = process.platform === 'darwin', CHROME = process.env.CHROME_PATH ?? (MAC ? homedir() + '/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' : '/usr/bin/google-chrome');
 export async function launch(args = []) {
-  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: homedir() + '/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args] }).catch((e) => { free(); throw e; });
+  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args] }).catch((e) => { free(); throw e; });
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
   b.on('disconnected', () => { clearTimeout(end); free(); }); return b;
