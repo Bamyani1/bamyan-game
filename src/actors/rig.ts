@@ -425,7 +425,14 @@ function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour: number
       const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat && kind === CLOTH && bd.getY(i) > coat.hem && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat.colour); else if (h !== undefined) c.multiply(t.set(h));
       if (kind !== SKIN && kind !== EYE) c.lerp(t.setRGB(0.34, 0.26, 0.18), 0.5 * (dye.dust ?? 0.35) * (1 - Math.min(1, Math.max(0, bd.getY(i) / 0.62)))); C.push(c.r, c.g, c.b);
     }
-    const x = d.geo.index, cut = dye.short && /_body/.test(m.name) ? (eye > 0.5 ? eye : 1.64) * 0.525 : -1, below = (i: number) => bd.getW(i) === CLOTH && bd.getY(i) < cut; for (let i = 0, k = x ? x.count : n; i + 2 < k; i += 3) { const a = x ? x.getX(i) : i, b = x ? x.getX(i + 1) : i + 1, e = x ? x.getX(i + 2) : i + 2; if (cut < 0 || !(below(a) && below(b) && below(e))) I.push(o + a, o + b, o + e); }
+    const x = d.geo.index, cut = dye.short && /_body/.test(m.name) ? (eye > 0.5 ? eye : 1.64) * 0.525 : -1, below = (i: number) => bd.getW(i) === CLOTH && bd.getY(i) < cut, edge = new Map<string, number>();
+    /* the point where the edge from u down to d meets the hem */
+    const snip = (u: number, d: number) => { const key = u + ',' + d; let j = edge.get(key); if (j !== undefined) return j; j = P.length / 3; edge.set(key, j); const t = Math.min(1, Math.max(0, (bd.getY(u) - cut) / Math.max(1e-4, bd.getY(u) - bd.getY(d)))), A = o + u, B = o + d; for (const [L, c] of [[P, 3], [Q, 3], [C, 3]] as [number[], number][]) for (let k = 0; k < c; k++) L.push(L[A * c + k] + (L[B * c + k] - L[A * c + k]) * t); const F = t < 0.5 ? A : B; for (let k = 0; k < 4; k++) { J.push(J[F * 4 + k]); W.push(W[F * 4 + k]); } return j; };
+    for (let i = 0, k = x ? x.count : n; i + 2 < k; i += 3) {
+      const T = [0, 1, 2].map((q) => (x ? x.getX(i + q) : i + q)), low3 = cut < 0 ? 0 : T.filter(below).length; if (!low3) { I.push(o + T[0], o + T[1], o + T[2]); continue; } if (low3 === 3) continue;
+      const first = T.findIndex((q) => below(q) === (low3 === 1)), [a, b, e] = [T[first], T[(first + 1) % 3], T[(first + 2) % 3]]; /* a stands alone on its side of the hem */
+      if (low3 === 2) I.push(o + a, snip(a, b), snip(a, e)); else { const p = snip(b, a), q = snip(e, a); I.push(p, o + b, o + e, p, o + e, q); }
+    }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
 }
