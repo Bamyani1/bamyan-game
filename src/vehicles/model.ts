@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { Game, VehicleKind } from '../core/types';
+import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
+import { plates } from './plates';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
 /** Each vehicle is drawn with a few merged meshes. Paint, dust, damage and lamps are per-instance attributes, so all vehicles of a kind share materials. */
@@ -66,17 +67,20 @@ export class Models {
   constructor(private g: Game) {}
   async init() {
     this.riders = new Riders(this.g); void this.riders.init(); this.plain = this.material(null, null, null, false, false); this.driver = figure();
-    this.kit = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp').then((q) => { q.flipY = false; q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
+    this.kit = await picture(import.meta.env.BASE_URL + 'assets/vehicles/kit.webp', false).then((q) => { q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; return q; }, () => null);
     const files = [...new Set(Object.values(SPECS).map((s) => s.file))]; await Promise.all(files.map(async (f) => { const spec = Object.values(SPECS).find((s) => s.file === f)!; const m = await this.g.assets.model(`vehicles/${f}.glb`); try { this.map.set(f, this.build(m ? m.scene : standIn(spec), spec)); if (m) this.ok.add(f); } catch (e) { console.error('vehicle model', f, e); this.map.set(f, this.build(standIn(spec), spec)); } }));
   }
   /** Another body for the same type now and then, only where its file is there. */
   vary(k: VehicleKind, r = Math.random()): Look { let t = r; for (const [l, w] of VARY[k] ?? []) { if ((t -= w) < 0) return this.has(l) ? l : k; } return k; }
   has(k: Look) { return this.ok.has(SPECS[k].file); }
   get(k: Look) { return this.map.get(SPECS[k].file)!; }
-  private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean) {
-    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
-    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); return m;
+  private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean, rows = false) {
+    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single, rows].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
+    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); if (!rows) { const one = this.single; this.again.set(m, () => { const was = this.single; this.single = one; const q = this.material(map, rm, nm, glass, blendMap, true); this.single = was; return q; }); } return m;
   }
+  private again = new Map<THREE.Material, () => THREE.Material>();
+  /** The same material for a row of parked cars. One material for a row and for a single car would have its shader looked up again at every change between them, in every picture. */
+  rows(m: THREE.Material) { return this.again.get(m)?.() ?? m; }
   /** Bakes meshes into merged geometries, one per texture set. */
   /** The big trucks have a closed cab: seen from the seat its panels stay open. */
   private single = false;
@@ -115,7 +119,7 @@ export class Models {
     }
     // Simplified versions: all corners in one grid cell move to its outermost corner, so no seams open between panels.
     const R = [1, 2, 3].map(() => 1e-3); for (let i = 0; i < n; i++) { R[0] = Math.max(R[0], Math.abs(P[i * 3])); R[1] = Math.max(R[1], P[i * 3 + 1] / 2); R[2] = Math.max(R[2], Math.abs(P[i * 3 + 2])); } const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
-    const weld = (l: number) => { if (l < 1) return P; const Q = P.slice(), best = new Map<string, number>(), key = new Array<string>(n); let v = 0; src.forEach(({ part, mat }, e) => { const a = part.geo[0].attributes.position, c = part.cells[Math.min(l, part.cells.length) - 1]; for (let i = 0; i < a.count; i++) { const j = v + i, k = (key[j] = `${mat ? e : ''}|${Math.round(a.getX(i) / c)},${Math.round(a.getY(i) / c)},${Math.round(a.getZ(i) / c)}`), b = best.get(k); if (b === undefined || out(j) > out(b)) best.set(k, j); } v += a.count; }); for (let j = 0; j < n; j++) { const b = best.get(key[j])!; for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q]; } return Q; };
+    const weld = (l: number) => { if (l < 1) return P; const Q = P.slice(), best = new Map<number, number>(), key = new Float64Array(n); let v = 0; src.forEach(({ part, mat }, e) => { const a = part.geo[0].attributes.position, c = part.cells[Math.min(l, part.cells.length) - 1]; for (let i = 0; i < a.count; i++) { const j = v + i, k = (key[j] = (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)), b = best.get(k); if (b === undefined || out(j) > out(b)) best.set(k, j); } v += a.count; }); for (let j = 0; j < n; j++) { const b = best.get(key[j])!; for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q]; } return Q; };
     const at = { normal: new THREE.BufferAttribute(N, 3), aC: new THREE.BufferAttribute(C, 4), aM: new THREE.BufferAttribute(M, 4) }, pos = new Map(lods.map((l) => [l, new THREE.BufferAttribute(weld(l), 3)]));
     return idx.map((ix, z) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos.get(lods[z])!); for (const [k, v] of Object.entries(at)) g.setAttribute(k, v); g.setIndex(ix); g.computeBoundingSphere(); g.computeBoundingBox(); return g; });
   }
@@ -141,11 +145,13 @@ export class Models {
     return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, heads, tails, tris };
   }
 }
+/** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
+const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
 /** Vertex clustering for distant versions. */
 export function cluster(g: THREE.BufferGeometry, c: number) {
-  const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, m = g.attributes.aM as THREE.BufferAttribute, col = g.attributes.aC as THREE.BufferAttribute; const rep = new Uint32Array(p.count), map = new Map<string, number>();
-  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) / c)},${Math.round(p.getY(i) / c)},${Math.round(p.getZ(i) / c)},${Math.round(n.getX(i) * 1.2)},${Math.round(n.getY(i) * 1.2)},${Math.round(n.getZ(i) * 1.2)},${m.getZ(i)},${(col.getX(i) * 9) | 0}`; let r = map.get(k); if (r === undefined) map.set(k, (r = i)); rep[i] = r; }
-  const ix = g.index!, o: number[] = [], cell = (i: number) => `${Math.round(p.getX(i) / c)},${Math.round(p.getY(i) / c)},${Math.round(p.getZ(i) / c)}`; const cs = Array.from({ length: p.count }, (_, i) => cell(i));
+  const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, m = g.attributes.aM as THREE.BufferAttribute, col = g.attributes.aC as THREE.BufferAttribute, N = p.count; const rep = new Uint32Array(N), cs = new Float64Array(N), map = new Map<number, number>(), side = (v: number) => Math.round(v * 1.2) + 1;
+  for (let i = 0; i < N; i++) { cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c); const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0), r = map.get(k); if (r === undefined) map.set(k, i); rep[i] = r ?? i; }
+  const ix = g.index!, o: number[] = [];
   for (let i = 0; i < ix.count; i += 3) { const a = rep[ix.getX(i)], b = rep[ix.getX(i + 1)], d = rep[ix.getX(i + 2)]; if (cs[a] !== cs[b] && cs[b] !== cs[d] && cs[a] !== cs[d]) o.push(a, b, d); }
   const r = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.setIndex(o); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r;
 }
@@ -182,9 +188,9 @@ export class Visual {
     this.cargo.name = 'cargo'; this.cargo.position.set(...model.spec.cargo); this.seat.name = 'seat'; this.seat.position.set(...model.spec.seat); this.root.add(this.cargo, this.seat); this.spinA = model.wheels.map(() => 0); this.drop = model.wheels.map(() => 0);
   }
   rider(g: THREE.BufferGeometry) { this.driver.geometry = g; }
-  taxi = false; private extra: THREE.Mesh | null = null; top = new THREE.Vector3();
-  /** Roof sign for taxis, light bar for the police. */
-  dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
+  taxi = false; private extra: THREE.Mesh | null = null; private plate: THREE.Mesh | null = null; top = new THREE.Vector3();
+  /** Number plates, a roof sign for taxis, a light bar for the police. */
+  dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.plate) this.root.remove(this.plate); this.plate = plates(this.model.spec.file, this.taxi); if (this.plate) { this.plate.visible = this.lod <= 0; this.root.add(this.plate); } if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
   paint(c: number) { const k = new THREE.Color(c); this.a.setXYZ(0, k.r, k.g, k.b); this.a4.setXYZ(0, k.r, k.g, k.b); this.a.needsUpdate = this.a4.needsUpdate = true; }
   /** the front doors, left and right: 0 shut, 1 wide open */ open = [0, 0];
   state(dust: number, damage: number, head: number, tail: number, burnt: number) { head += 16 * Math.round(this.open[0] * 31) + 512 * Math.round(this.open[1] * 31); if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
@@ -193,7 +199,7 @@ export class Visual {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;
     for (const p of this.parts) { if (p.part.glass) { p.mesh.geometry = p.lods[Math.min(l, p.lods.length - 1)]; continue; } p.mesh.visible = near; p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main); }
     for (const w of this.wm) { w.mesh.visible = near; w.mesh.castShadow = sh === 2; } for (const m of this.farWheels) { m.visible = l === 1; m.castShadow = sh === 2; }
-    this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.driver.castShadow = sh === 2; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
+    this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.driver.castShadow = sh === 2; if (this.plate) this.plate.visible = near; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
   }
   /** drop: suspension offset from rest per wheel, positive = wheel lower. */
   wheels(steer: number) {

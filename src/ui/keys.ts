@@ -13,5 +13,12 @@ const LINES: [RegExp, string][] = [
   [/P for the camera, click to take a picture/, 'D-pad right for the camera, {RT} to take a picture'], [/Click or E to take the picture\. Scroll to zoom\. P to lower the camera/, '{RT} to take the picture. {RB} and {LB} to zoom. D-pad right to lower the camera'],
   [/Click or E takes the picture\. Scroll zooms\./, '{RT} takes the picture. {RB} and {LB} zoom.'], [/Z and X turn the hours\./, 'D-pad down and up turn the hours.'], [/T changes the blur\. P lowers the camera/, 'D-pad left changes the blur. D-pad right lowers the camera'], [/\bC to crouch/, '{B} to crouch'],
 ];
-/** A hint that names keys, rewritten for the controller. */
-export function hint(t: string, pad: boolean) { if (!pad) return t; for (const [r, s] of LINES) t = t.replace(r, s); return t.replace(/\b([Pp]ress) ([A-Z])\b/g, (m, p, k) => (KEY[k] ? `${p} {${KEY[k]}}` : m)).replace(/\{([^}]+)\}/g, (_, b) => button(b)); }
+/** The hint with its keys in braces, for the keyboard or the controller. */
+function marked(t: string, pad: boolean) {
+  if (!pad) return t.replace(/\bW A S D\b/g, '{W}{A}{S}{D}').replace(/(?<![{\w])(Shift|Space|Enter|Esc|[Ll]eft click|[Rr]ight click|[B-HJ-Z])(?![}\w'’])/g, '{$1}');
+  for (const [r, s] of LINES) t = t.replace(r, s); return t.replace(/\b([Pp]ress) ([A-Z])\b/g, (m, p, k) => (KEY[k] ? `${p} {${KEY[k]}}` : m)).replace(/\{([^}]+)\}/g, (_, b) => `{${button(b)}}`).replace(/D-pad (?:up|down|left|right)|(?:[Ll]eft|[Rr]ight) stick/g, '{$&}');
+}
+/** A hint that names keys, as plain text. */
+export const hint = (t: string, pad: boolean) => (pad ? marked(t, true).replace(/[{}]/g, '') : t);
+/** The same on screen, with every key drawn as a key. */
+export function keyed(e: HTMLElement, t: string, pad: boolean) { e.textContent = ''; marked(t, pad).split(/\{([^}]+)\}/).forEach((q, i) => { if (!q) return; if (i % 2) { const k = document.createElement('span'); k.className = 'b-key sm'; k.textContent = q; e.append(k); } else e.append(q); }); return e; }

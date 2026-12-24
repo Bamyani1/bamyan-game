@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { G, SOLID } from '../core/physics';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
-import { Rig, character, library, type PlayOpts, dyed, seated } from './rig';
+import { coats, Rig, character, library, type PlayOpts, dyed, seated } from './rig';
 import { carAt, shared, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
 import { wool } from './winter';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 /** One person of the street: whose head on whose clothes, and the colours (they multiply pale cloth). Same `model:k`, same person, always. */
-interface Look { m: string; skin?: number; shirt?: number; legs?: number; over?: number; hat?: number; wrap?: number; age?: number; stubble?: number; pattern?: number; knit?: number }
+interface Look { m: string; skin?: number; shirt?: number; legs?: number; over?: number; hat?: number; wrap?: number; age?: number; stubble?: number; pattern?: number; knit?: number; /** print on the scarf */ veil?: number; /** hair shows under it */ fringe?: boolean }
 const LOOKS: Record<string, Look[]> = {
   man_a: [{ m: 'man_a', age: 0.2 }, { m: 'h_curly+c_coat', shirt: 0xb9c4cf, legs: 0xb9c4cf, over: 0x4a4f58, stubble: 0.5 }, { m: 'h_short+c_plain', knit: 0x3d4c66, shirt: 0x5c666e, legs: 0x5c666e, stubble: 0.3 }, { m: 'h_goatee+man_a', hat: 0xf2ece0, wrap: 0x8a8f94, age: 0.3 }, { m: 'h_beard+c_coat', shirt: 0xe8e0d0, legs: 0xe8e0d0, over: 0x6b5a45, hat: 0xd8c8b0 }],
   man_b: [{ m: 'man_b', age: 0.3 }, { m: 'h_wool+c_coat', shirt: 0x55524c, legs: 0x55524c, over: 0x3f4a3e, stubble: 0.7, age: 0.3 }, { m: 'h_beard+c_plain', knit: 0x6a4436, shirt: 0xa9a089, legs: 0xa9a089, hat: 0x9c8f80, age: 0.4 }, { m: 'h_turban+elder_man', skin: 0xe6d6bc, shirt: 0xb8c2c4, legs: 0xb8c2c4, over: 0x8d7c6a, hat: 0x6d6f74, age: 0.5, stubble: 0.6 }, { m: 'h_dark+man_c', shirt: 0xc8b698, legs: 0xc8b698, hat: 0xf5f0e6, wrap: 0x9a7f62, stubble: 0.8, age: 0.4 }],
@@ -38,27 +38,32 @@ const TINT = [0xffffff, 0xd6dfe8, 0xf4e2cc, 0xc4beb6, 0xe2ead8];
 const roll = (key: string) => { let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return () => { h = (h + 0x6d2b79f5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Cloth as in photos of Bamyan: shirts in earth, grey and blue, a few white; coats dark; dresses and scarves strong. */
 const SHIRT = [0x5c666e, 0x6e6a5e, 0x7c735c, 0x55524c, 0x8a7f68, 0x4e5a52, 0x5f6f80, 0xb9b2a2, 0xe6dfd0, 0x9fb0bc, 0x6a5a48, 0x46505e, 0xc8b698, 0x3f6a9a], COAT = [0x2f3136, 0x3d4350, 0x4a3f34, 0x5a4a38, 0x39443a, 0x55504a, 0x6b5a45, 0x2c3a52, 0x70685c], HATS = [0xf2ece0, 0xb8a88c, 0x8f8579, 0x6d6f74, 0x5a4a3c, 0xd8c8b0, 0x9c8f80], KNIT = [0x3d4c66, 0x6a4436, 0x4d6a4a, 0x7c3430, 0x5a5a60, 0x8a7448, 0x2f4a6e];
+const TROUSERS = [0x3a4a68, 0x46587a, 0x2c3648, 0x33343a, 0x4a4438, 0x5a6a86];
 const DRESS = [0xc8486a, 0xa83244, 0x3f8f86, 0x5a7ab8, 0x7a52a0, 0x5a8a50, 0xd08a48, 0x8a4a3a, 0x4a4f68, 0x9a5f86, 0x2f6a6a, 0x6a3a44], WRAP = [0xe8dcc8, 0x9c4460, 0x3d4048, 0xd8694a, 0x6a4a78, 0xf2d8a0, 0x54684c, 0x5f7a94, 0xa84a40, 0xf0ead8, 0x7a6a5a, 0x2f7a6a], SKIN = [0xffffff, 0xf4e6da, 0xeedccc, 0xe6d0be, 0xfff2ea];
 /** Looks above 100 are relatives of the first ones: another head on other clothes in other colours, always the same for the same number. */
 const variant = (model: string, k: number): Look | undefined => {
   const base = LOOKS[model]?.[k % 100]; if (!base || k < 100) return base; const R = roll(model + k), of = <T>(a: T[]) => a[Math.floor(R() * a.length)], skin = of(SKIN), shirt = of(SHIRT), legs = R() < 0.7 ? shirt : of(SHIRT);
+  if (model === 'boy' && R() < 0.45) return { m: 'boy~', skin, shirt: of([0x7a3430, 0x3f5a7a, 0x8a7448, 0x4e5a52, 0xb9b2a2, 0x46505e]), legs: of(TROUSERS), over: of([0x8a93a8, 0x5a6a88, 0x707078, 0xb0b8b0]), hat: of([0xd0c8c4, 0x90a0b8, 0xb0a48c]), pattern: R() < 0.4 ? 4 : 0 };
   if (model === 'boy') return { ...base, skin, shirt, legs, over: of([0xffffff, 0x8a93a8, 0x5a6a88, 0xb0b8b0, 0xd8c8b8, 0x707078]), hat: of([0xffffff, 0xd0c8c4, 0xffe8c0, 0x90a0b8, 0xb0a48c]), knit: R() < 0.55 ? of(KNIT) : undefined };
-  if (base.m === 'girl') return k % 100 < 8 ? { ...base, skin } : { ...base, skin, shirt: of(DRESS), legs: R() < 0.7 ? 0xe8dccc : of(DRESS), wrap: of(WRAP), pattern: of([0, 1, 1, 3, 4]), knit: R() < 0.35 ? of(KNIT) : undefined };
-  if (model.startsWith('woman')) return { m: `${of(['w_mother', 'w_young', 'woman_a', 'woman_b'])}+${of(['c_dress', 'c_dress2', 'c_dress2'])}`, skin, shirt: of(DRESS), legs: of([0xf0e8dc, 0xe0d6c4, 0x8a8378, 0x4a4448, 0xc8beae]), wrap: of(WRAP), pattern: of([0, 0, 1, 1, 2, 3, 3, 4]), knit: R() < 0.4 ? of([0x4a3f44, 0x3d4350, 0x6a4436, 0x7c3430, 0x5a5a60, 0x8a7448, 0x2f4a4a]) : undefined, age: R() < 0.16 ? 1 : R() * 0.7 };
-  const old = model === 'elder_man', h = of(old ? ['elder_man', 'h_old'] : ['h_curly', 'h_curly', 'h_short', 'h_short', 'h_goatee', 'h_beard', 'h_wool', 'h_turban', 'h_dark', 'man_a', 'man_b']), w = of(old ? ['c_chapan', 'c_coat', 'c_coat', 'elder_man', 'man_c'] : ['c_coat', 'c_coat', 'c_coat', 'c_plain', 'c_plain', 'c_chapan', 'man_a', 'man_c', 'elder_man']);
+  if (base.m === 'girl') return k % 100 < 8 ? { ...base, skin } : { ...base, skin, shirt: of(DRESS), legs: R() < 0.7 ? 0xe8dccc : of(DRESS), wrap: of(WRAP), veil: of([0, 0, 1, 3]), fringe: R() < 0.7, pattern: of([0, 1, 1, 3, 4]), knit: R() < 0.35 ? of(KNIT) : undefined };
+  if (model.startsWith('woman')) return { m: `${of(['w_mother', 'w_young', 'woman_a', 'woman_b'])}+${of(['c_dress', 'c_dress2', 'c_dress2'])}`, skin, shirt: of(DRESS), legs: of([0xf0e8dc, 0xe0d6c4, 0x8a8378, 0x4a4448, 0xc8beae]), wrap: of(WRAP), veil: of([0, 0, 0, 1, 3, 3]), fringe: R() < 0.55, pattern: of([0, 0, 1, 1, 2, 3, 3, 4]), knit: R() < 0.4 ? of([0x4a3f44, 0x3d4350, 0x6a4436, 0x7c3430, 0x5a5a60, 0x8a7448, 0x2f4a4a]) : undefined, age: R() < 0.16 ? 1 : R() * 0.7 };
+  const old = model === 'elder_man'; if (!old && R() < 0.36) { /* jeans or dark trousers under a work shirt, a sweater or a jacket */ const w = of(['c_coat', 'c_plain', 'c_plain']); return { m: `${of(['h_curly', 'h_short', 'h_short', 'h_curly', 'h_wool', 'h_goatee'])}+${w}~`, skin, shirt: of([0x3f5a7a, 0x7a3430, 0x55524c, 0x46505e, 0xb9b2a2, 0x9fb0bc, 0x4e5a52, 0x2f3136]), legs: of(TROUSERS), over: of(COAT), hat: of([0x2c2e33, 0x5a4a3c, 0x6d6f74]), age: R() * 0.4, stubble: R() * 0.8, pattern: R() < 0.35 ? 4 : 0, knit: w === 'c_plain' && R() < 0.35 ? of(KNIT) : undefined }; }
+  const h = of(old ? ['elder_man', 'h_old'] : ['h_curly', 'h_curly', 'h_short', 'h_short', 'h_goatee', 'h_beard', 'h_wool', 'h_turban', 'h_dark', 'man_a', 'man_b']), w = of(old ? ['c_chapan', 'c_coat', 'c_coat', 'elder_man', 'man_c'] : ['c_coat', 'c_coat', 'c_coat', 'c_plain', 'c_plain', 'c_chapan', 'man_a', 'man_c', 'elder_man']);
   return { m: h === w ? h : `${h}+${w}`, skin, shirt, legs, over: w === 'c_chapan' ? of([0x5f7a66, 0x7a5a48, 0x55657e, 0x7a4a50, 0x6a6a5a]) : of(COAT), hat: of(HATS), wrap: of([0x8a8f94, 0x9a7f62, 0x77808a, 0xb8a88c, 0x6a5a4c]), age: old ? 0.75 + R() * 0.25 : R() * 0.55, stubble: old ? 0 : R() * 0.9, knit: w === 'c_plain' && R() < 0.6 ? of(KNIT) : undefined };
 };
 /** Height and width of the body: the same for the same person. Children differ most. */
 const build = (model: string, k: number): [number, number] => { const R = roll(`${model}:${k}b`), h = (R() + R()) / 2, w = (R() + R()) / 2, child = model === 'boy' || (model === 'woman_c' && k % 100 > 4); const s = child ? 0.84 + 0.22 * h : 0.92 + 0.14 * h; return [s, s * (0.92 + 0.17 * w)]; };
 /** The look of a person; one whose files are not there falls back to the plain model in another tint. */
-const lookOf = (model: string, k: number, has: Record<string, unknown>): Look => { const l = variant(model, k), c = TINT[k % 5]; return l && l.m.split('+').every((f) => has[f]) ? l : { m: model, shirt: c, legs: c, over: c, hat: c, wrap: c }; };
+const lookOf = (model: string, k: number, has: Record<string, unknown>): Look => { const l = variant(model, k), c = TINT[k % 5]; return l && l.m.replace('~', '').split('+').every((f) => has[f]) ? l : { m: model, shirt: c, legs: c, over: c, hat: c, wrap: c }; };
 /** Whose head somebody wears: two people with the same one should not stand side by side. */
-export const headOf = (model: string, k: number) => variant(model, k)?.m.split('+')[0] ?? model + (k % 3);
+export const headOf = (model: string, k: number) => variant(model, k)?.m.replace('~', '').split('+')[0] ?? model + (k % 3);
+/** The files somebody is made of; ~ marks straight trousers. */
+export const lookName = (model: string, k: number) => variant(model, k)?.m ?? model;
 /** Dresses a rig in the colours of its look. Materials are shared by everyone with the same look. */
 function apparel(r: Rig, id: string, l: Look) {
-  const [h, w = h] = l.m.split('+'); r.setMaterial((m) => {
-    const n = m.name; if (/_head/.test(n)) return dyed(m, id, { skin: l.skin, cloth: l.wrap, age: l.age ?? 0.1, stubble: l.stubble ?? 0 });
-    if (/_body/.test(n)) return dyed(m, id, { skin: h === w ? l.skin : both(hands(h, w), l.skin), cloth: l.shirt, trouser: l.legs, dust: 0.35, pattern: l.pattern, knit: l.knit });
+  const [h, w = h] = l.m.replace('~', '').split('+'); r.setMaterial((m) => {
+    const n = m.name; if (/_head/.test(n)) return dyed(m, id, { skin: l.skin, cloth: l.wrap, age: l.age ?? 0.1, stubble: h === 'h_beard' ? 1.1 : l.stubble ?? 0, pattern: l.veil, fringe: l.fringe });
+    if (/_body/.test(n)) return dyed(m, id, { skin: h === w ? l.skin : both(hands(h, w), l.skin), cloth: l.shirt, trouser: l.legs, dust: l.m.endsWith('~') ? 0.3 : 0.35 + 0.3 * ((l.shirt ?? 0) % 7) / 6, pattern: l.pattern, knit: l.knit, short: l.m.endsWith('~') });
     if (/_beard|_hair/.test(n)) return m; if (/_opacity/.test(n)) return /^w/.test(n) ? dyed(m, id, { cloth: l.wrap }) : m;
     return dyed(m, id, { cloth: /_(hat|cap)/.test(n) ? l.hat : /_(shawl|cowl|ring)/.test(n) ? l.wrap : l.over, dust: 0.3 });
   });
@@ -105,19 +110,19 @@ export class Person implements FighterNpc {
   /** Speaks until this moment of game time. */ talkT = 0; /** the name under which this person speaks */ said = ''; private fine = true; private warm = Math.random() * 0.35;
   /** has a place of his own and goes back to it */ stays = false; head = ''; private loopC: [string, PlayOpts] | null = null; private heedT = 0; private heedP: THREE.Vector3 | null = null; private bumpAt = -9;
   private err: { x: number; z: number; s: number; hold: number; t: number; go: boolean; hx: number; hz: number; yaw: number; clip: [string, PlayOpts] | null; car: Vehicle | null } | null = null;
-  held: { o: THREE.Object3D; k: 'R_Hand' | 'both' | 'shaft'; off: THREE.Matrix4 } | null = null; carry = 0; onArrive: (() => void) | null = null; /** Replaces the street brain while an activity directs this person. */ brain: ((dt: number) => void) | null = null; /** Activities steer the hands and back here. */ act: ((r: Rig, dt: number) => void) | null = null;
+  held: { o: THREE.Object3D; k: 'R_Hand' | 'both' | 'shaft'; off: THREE.Matrix4 } | null = null; carry = 0; /** seconds for which walls do not hold him: through a door */ through = 0; onArrive: (() => void) | null = null; /** Replaces the street brain while an activity directs this person. */ brain: ((dt: number) => void) | null = null; /** Activities steer the hands and back here. */ act: ((r: Rig, dt: number) => void) | null = null;
   constructor(private c: Ctx, o: NpcSpawn, tint = 0) {
     const g = c.g; this.id = o.id ?? `npc_${++serial}`; this.model = o.model; this.name = o.name ?? this.id; this.health = this.max = o.health ?? 100; this.story = !!o.story; this.yaw = o.yaw ?? 0; const y = o.y ?? g.world.floorAt(o.x, o.z); this.position.set(o.x, y, o.z); this.gy = y; this.root.position.copy(this.position); this.root.rotation.y = this.yaw; this.root.name = 'npc:' + this.id; g.scene.add(this.root); if (o.anim) void this.play(o.anim, { loop: true });
-    const id = `${o.model}:${tint}`; let look: Look; void library(g).then((L) => character(g, (look = lookOf(o.model, tint, L.manifest?.characters ?? {})).m)).then(({ def, lib }) => { if (this.gone) return; const r = (this.rig = new Rig(def, lib, this.root)); const [s, b] = this.story ? [1, 1] : build(o.model, tint); this.root.scale.set(b, s, b); const warm = () => { if (g.sky.look.cold > 0.45 && !/^(woman|girl|looter)/.test(o.model) && !/c_(coat|chapan)/.test(look.m)) r.warm(wool(tint * 3 + o.model.length + o.model.charCodeAt(o.model.length - 1))); }; if (this.story && !tint) warm(); else { apparel(r, id, look); warm(); r.asCrowd(id + look.m); mould(r, id, look.m === 'girl'); } if (o.model === 'boy') boyFace(r, (tint % 100) % 3); this.lap(); g.engine.adopt(this.root); r.onStep = () => { if (this.camD < 14) g.emit('footstep', { pos: this.position.clone(), surface: g.world.surfaceAt(this.position.x, this.position.z), run: this.speed > 2.4, player: false }); }; const w = (this.manner = mannerOf(o.model, this.seed)); if (look.m === 'woman_c') w.walk = 'walk_f2'; /* a skirt to the ground allows short steps only */ if (look.m === 'girl') w.hands = 0; /* her arms are too short to fold like a woman's */ r.walk = w.walk; r.pace = 1.25; r.swing = w.swing; r.stoop = w.stoop; r.idle = this.story && o.name !== 'Villager' ? 'idle' : w.idle; r.heading = this.yaw; /* main characters hold still for their close-ups */ if (this.pendingAnim) { r.play(this.pendingAnim[0], { ...this.pendingAnim[1], fade: 0.01 }); this.pendingAnim = null; } this.lodT = 0; r.update(0); });
+    const id = `${o.model}:${tint}`; let look: Look; void library(g).then((L) => character(g, (look = lookOf(o.model, tint, L.manifest?.characters ?? {})).m)).then(async ({ def, lib }) => { const cold = g.sky.look.cold > 0.45 && !/^looter/.test(o.model) && !/c_(coat|chapan)|^woman_c/.test(look.m) /* she is wrapped in a large shawl */, lady = /^(woman|girl)/.test(o.model); if (cold) await coats(def, lady); if (this.gone) return; const r = (this.rig = new Rig(def, lib, this.root)); const [s, b] = this.story ? [1, 1] : build(o.model, tint); this.root.scale.set(b, s, b); const warm = () => { if (cold) r.warm((this.coat = wool(tint * 3 + o.model.length + o.model.charCodeAt(o.model.length - 1))), lady); }; if (this.story && !tint) warm(); else { apparel(r, id, look); warm(); r.asCrowd(id + look.m); mould(r, id, look.m === 'girl'); } if (o.model === 'boy') boyFace(r, (tint % 100) % 3); this.lap(); g.engine.adopt(this.root); r.onStep = () => { if (this.camD < 14) g.emit('footstep', { pos: this.position.clone(), surface: g.world.surfaceAt(this.position.x, this.position.z), run: this.speed > 2.4, player: false }); }; const w = (this.manner = mannerOf(o.model, this.seed)); if (look.m === 'woman_c') w.walk = 'walk_f2'; /* a skirt to the ground allows short steps only */ if (look.m === 'girl') w.hands = 0; /* her arms are too short to fold like a woman's */ r.walk = w.walk; r.pace = 1.25; r.swing = w.swing; r.stoop = w.stoop; r.idle = this.story && o.name !== 'Villager' ? 'idle' : w.idle; r.heading = this.yaw; /* main characters hold still for their close-ups */ if (this.pendingAnim) { r.play(this.pendingAnim[0], { ...this.pendingAnim[1], fade: 0.01 }); this.pendingAnim = null; } this.lodT = 0; r.update(0); });
   }
   // ---- contract ----
   play(clip: string | null, o: { loop?: boolean; speed?: number; upper?: boolean; from?: number } = {}): Promise<void> {
     if (!clip || !o.upper) { this.err = null; this.loopC = clip && o.loop ? [clip, o] : null; } if (!clip) { this.rig?.stop(); this.busy = this.sat = false; this.lap(); this.pendingAnim = null; return Promise.resolve(); } this.busy = !o.upper; this.sat = /sit|squat|knock/.test(clip); this.lap(); if (!this.rig) { this.pendingAnim = [clip, o]; return Promise.resolve(); }
     const me = (this.token = {}); const loop = o.loop ?? this.rig.lib.get(clip).loop; return this.rig.play(clip, { ...o, fade: 0.3, fadeOut: 0.3 }).then(() => { if (!loop && this.token === me) this.busy = false; });
   }
-  private lapOn = false;
+  private lapOn: 0 | 1 | 2 = 0; private coat: number | null = null;
   /** A long dress on the ground: the trousers stay behind the cloth. */
-  private lap() { const on = this.sat && this.model.startsWith('woman'); if (!this.rig || on === this.lapOn) return; this.lapOn = on; this.rig.setMaterial((m) => seated(m, on)); this.c.g.engine.adopt(this.root); }
+  private lap() { const on = !this.sat || !this.model.startsWith('woman') ? 0 : /squat/.test(this.loopC?.[0] ?? '') ? 2 : 1; if (!this.rig || on === this.lapOn) return; this.lapOn = on; this.rig.setMaterial((m) => seated(seated(m, 0), on, this.coat)); if (this.coat !== null) this.rig.warm(this.coat, !on); /* the skirt of the coat would stand open like a bowl */ this.c.g.engine.adopt(this.root); }
   private manner: Manner | null = null; private holdW = 0; private idleT = 8 + Math.random() * 25; private nodT = 0;
   /** Takes the word in a talk: his own way of speaking, or listening with a nod now and then. */
   speak(on: boolean) { const m = this.manner; if (!m || this.sat || this.act || this.carry) return; void this.play(on ? pickOne(m.talk) : m.listen, { loop: true, speed: 0.92 + Math.random() * 0.16, from: on ? Math.random() * 2 : Math.random() * 5 }); this.nodT = 1.2 + Math.random() * 2; }
@@ -214,6 +219,12 @@ export class Person implements FighterNpc {
     // One step sideways out of his way, a little back.
     const y = (P as unknown as { yaw: number }).yaw, lx = Math.cos(y), lz = -Math.sin(y), dx = p.x - P.position.x, dz = p.z - P.position.z, l = Math.hypot(dx, dz) || 1, s = Math.sign(dx * lx + dz * lz) || this.side; for (const [k, b] of [[s, 0.35], [-s, 0.35], [0, 0.7]]) { const x = p.x + lx * k * 0.7 + (dx / l) * b, z = p.z + lz * k * 0.7 + (dz / l) * b; if (!this.c.free(p, x, z) || this.ray(Math.atan2(x - p.x, z - p.z), 0.95)) continue; this.aside2(x, z, 1.7, this.stays ? 1.6 : 0.5, null); break; } return fresh;
   }
+  /** The hero comes straight at him: a step to the side before they touch. Who walks bends his way, who stands goes back to his place afterwards. */
+  private makeWay() {
+    const P = this.c.g.player, p = this.position, v = P.velocity, dx = p.x - P.position.x, dz = p.z - P.position.z, d = Math.hypot(dx, dz), sp = Math.hypot(v.x, v.z); if (d > 5 || d < 0.3 || sp < 0.8 || P.state !== 'foot' || !this.ambient || this.rooted || this.err?.go || Math.abs(P.position.y - p.y) > 1.2) return;
+    const fx = v.x / sp, fz = v.z / sp, l = dx * fz - dz * fx, walks = this.ts > 0.2; if (dx * fx + dz * fz < 0 || Math.abs(l) > 0.62 || d > (walks ? 1.4 : 0.8) + 0.5 * sp) return;
+    const s = Math.abs(l) > 0.12 ? Math.sign(l) : this.side; for (const k of [s, -s]) { const w = 0.85 - k * l, x = p.x + fz * k * w, z = p.z - fx * k * w; if (!this.c.free(p, x, z) || this.ray(Math.atan2(x - p.x, z - p.z), w + 0.3)) continue; this.side = k; if (walks) { const n = Math.hypot(this.tx - p.x, this.tz - p.z) || 1; this.tx = x + ((this.tx - p.x) / n) * 0.9; this.tz = z + ((this.tz - p.z) / n) * 0.9; this.ts = Math.max(this.ts, 1.35); } else { this.heed(P.position, 1.6); this.aside2(x, z, 1.7, this.stays ? 1.6 : 0.5, null); } return; }
+  }
   /** A horn: look round, and off the road when he stands before the car. */
   hear(v: Vehicle) {
     if (this.story || this.hostile || this.down || this.downT > 0 || this.fleeT > 0) return; const p = this.position, q = rel(v, p.x, p.z), d = Math.hypot(q.f, q.l); if (d > 16 || q.f < -1.5 || Math.abs(v.position.y - p.y) > 3) return; this.heed(v.position, 2.2 + this.seed * 1.4);
@@ -265,7 +276,7 @@ export class Person implements FighterNpc {
       else if (this.err && !this.lead) this.errand(dt);
       else if (this.lead) { const d = Math.hypot(this.lead.x - pos.x, this.lead.z - pos.z); if (d > this.leadD + (this.speed > 0.3 ? 0 : 0.8)) this.hunt(this.lead, d, d > this.leadD + 5 ? 4.4 : d > this.leadD + 1.8 ? 2.6 : 1.45, dt); }
       else if (!this.busy || this.carry) brain?.(dt); else brain?.(dt);
-      if (this.face && this.ts === 0) this.wantYaw = Math.atan2(this.face.x - pos.x, this.face.z - pos.z); if (near || this.camD < 90) this.traffic(dt);
+      if (this.face && this.ts === 0) this.wantYaw = Math.atan2(this.face.x - pos.x, this.face.z - pos.z); if (near || this.camD < 90) this.traffic(dt); if (near) this.makeWay();
     }
     this.move(dt, near, scared); this.pose(dt, scared);
   }
@@ -284,7 +295,7 @@ export class Person implements FighterNpc {
   private sx = 0; private sz = 0;
   private move(dt: number, near: boolean, scared: boolean) {
     const g = this.c.g, p = this.position; const still = this.busy && !scared && !this.goal && !this.lead; let wx = 0, wz = 0; const dx = this.tx - p.x, dz = this.tz - p.z, d = Math.hypot(dx, dz); if (this.ts > 0 && d > 0.05 && !(still && this.sat)) { wx = (dx / d) * this.ts; wz = (dz / d) * this.ts; }
-    const ghost = (this.goal?.ghost ?? 0) > 0; const moving = wx * wx + wz * wz > 0.01;
+    this.through = Math.max(0, this.through - dt); const ghost = (this.goal?.ghost ?? 0) > 0 || this.through > 0; const moving = wx * wx + wz * wz > 0.01;
     // whiskers: one ray ahead, two more only when it finds something
     if (near && moving && !ghost && (this.n % 5 === 0 || this.wallD < 0.8)) { const a = Math.atan2(wx, wz) + this.detour, L = 1.1 + this.ts * 0.35; const h = this.ray(a, L); if (h) { this.wallD = h.dist; this.wallN.copy(h.normal); let best = 0, bs = 0; for (const o of [this.side * 0.6, -this.side * 0.6, this.side * 1.25, -this.side * 1.25, this.side * 2]) { const q = this.ray(Math.atan2(wx, wz) + o, L); const s = (q ? q.dist : L) - Math.abs(o) * 0.35; if (s > bs) { bs = s; best = o; } } this.detour = best; this.detourT = 0.45; if (best) this.side = Math.sign(best); } else { this.wallD = 9; if (this.detourT <= 0) this.detour = 0; } } this.detourT -= dt; if (!moving) { this.wallD = 9; this.detour = 0; }
     if (this.detour && moving && !ghost) { const s = Math.sin(this.detour), c = Math.cos(this.detour), x = wx * c + wz * s; wz = -wx * s + wz * c; wx = x; }
@@ -293,13 +304,18 @@ export class Person implements FighterNpc {
     const k = 1 - Math.exp(-(scared || this.hostile ? 9 : 5.5) * dt); this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k; if (this.stun > 0 || this.downT > 0) this.vx = this.vz = 0; const kd = Math.exp(-(p.y > this.gy + 0.1 ? 1 : 5.5) * dt); this.kx *= kd; this.kz *= kd; let mx = this.vx + this.kx, mz = this.vz + this.kz;
     if (this.wallD < 0.45 && !ghost) { const n = this.wallN, o = mx * n.x + mz * n.z; if (o < 0) { mx -= n.x * o; mz -= n.z * o; } } if (near && Math.abs(this.kx) + Math.abs(this.kz) > 1) { const h = this.ray(Math.atan2(this.kx, this.kz), 0.6); if (h) this.kx = this.kz = 0; }
     p.x += mx * dt; p.z += mz * dt; if (this.downT > 0 && this.camD < 90) this.clearOf(dt); const v = Math.hypot(this.vx, this.vz); this.speed += (v - this.speed) * (1 - Math.exp(-12 * dt)); if (moving && this.ts > 0.5) { if (Math.hypot(mx, mz) < this.ts * 0.3 || this.wallD < 0.35) this.stuck += dt; else this.stuck = Math.max(0, this.stuck - dt * 0.6); }
-    if (this.floor !== null && (moving || this.vy)) this.floor = null;
+    if (this.floor !== null && (moving || this.vy) && !this.through) this.floor = null;
     if (this.floor !== null) this.gy = this.floor; else if (near) { if (this.n % (this.camD < 18 ? 2 : 5) === 0 && (v > 0.02 || this.n % 30 === 0 || this.vy)) { // A ray that starts inside a stall or a cart is not ground: people would climb it.
       const y = g.physics.groundY(p.x, p.y + 0.75, p.z, 3.5), f = g.world.floorAt(p.x, p.z, p.y); this.gy = y === null || y > p.y + 0.74 || (y > this.gy + 0.5 && y > f + 0.1) ? f : y; } } else if (v > 0.02) this.gy = g.world.floorAt(p.x, p.z, p.y);
     if (this.vy > 0 || p.y > this.gy + 0.45) { this.vy -= 12 * dt; p.y += this.vy * dt; if (p.y <= this.gy) { p.y = this.gy; this.vy = 0; } } else { this.vy = 0; p.y += (this.gy - p.y) * (1 - Math.exp(-14 * dt)); }
     let yaw = this.wantYaw; if (yaw === null && v > 0.25 && !this.strafe) yaw = Math.atan2(this.vx, this.vz); if (yaw !== null && this.downT <= 0 && this.stun <= 0) { const turn = wrap(yaw - this.yaw) * (1 - Math.exp(-(this.hostile || scared ? 11 : this.ts ? 6 : 4) * dt)), max = this.hostile || scared || v > 1.8 ? 1e9 : (v > 0.4 ? 5 : 3) * dt; this.yaw += Math.max(-max, Math.min(max, turn)); }
   }
-  private ray(a: number, l: number) { _v.set(this.position.x, this.position.y + 0.75, this.position.z); _w.set(Math.sin(a), 0, Math.cos(a)); const h = this.c.g.physics.raycast(_v, _w, l, G.STATIC | G.PROP | G.TERRAIN | (this.downT > 0 ? 0 : G.VEHICLE) /* the car that hit him must not hold him: clearOf() */); return h && h.normal.y < 0.6 ? h : null; }
+  /** What stands in the way in this direction: at the height of the hips, and low things such as firewood, a bench or a crate. */
+  private ray(a: number, l: number) {
+    const h = this.feel(a, l, 0.75), q = this.feel(a, h ? h.dist : l, 0.4); if (!q) return h; const w = this.c.g.world, x = q.point.x + Math.sin(a) * 0.05, z = q.point.z + Math.cos(a) * 0.05;
+    return w.floorAt(x, z, this.position.y + 0.6) > this.position.y + 0.3 ? h : q; /* a step or a platform is there to be climbed */
+  }
+  private feel(a: number, l: number, up: number) { _v.set(this.position.x, this.position.y + up, this.position.z); _w.set(Math.sin(a), 0, Math.cos(a)); const h = this.c.g.physics.raycast(_v, _w, l, G.STATIC | G.PROP | G.TERRAIN | (this.downT > 0 ? 0 : G.VEHICLE) /* the car that hit him must not hold him: clearOf() */); return h && h.normal.y < 0.6 ? h : null; }
   /** Shoved by the hero: never while seated, never into something solid. True when somebody of the street notices it anew. */
   nudge(x: number, z: number) { if (this.busy && this.story) return false; const l = Math.hypot(x, z); if (!this.sat && this.floor === null && l > 1e-6 && !this.ray(Math.atan2(x, z), 0.35 + l)) { this.position.x += x; this.position.z += z; } return this.bumped(); }
   private pose(dt: number, scared: boolean) {
