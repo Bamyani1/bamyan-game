@@ -63,7 +63,7 @@ export class Life {
   get list() { return this.acts.filter((a) => a.spot && !a.small && !a.absent).map((a) => ({ ...a.info, note: (a.why() ? a.why()!.split(',')[0] + '. ' : '') + a.info.note, x: a.spot.x, z: a.spot.z, open: !a.why(), n: this.log[a.info.id]?.n ?? 0, best: this.log[a.info.id]?.best })).concat((this.views?.list ?? []) as never[]); }
 
   start(a: Act) {
-    if (this.cur || !this.on || !a.root) return; const P = this.hero, p = P.position; this.endMeal(); this.cur = a; shared.engaged = true; P.peaceful = true; this.from = null; if (a.locks) { P.setControl(false); this.from = { x: p.x, y: p.y, z: p.z, yaw: P.yaw, t: 0 }; } a.begin();
+    if (this.cur || !this.on || !a.root) return; const P = this.hero, p = P.position; this.endMeal(); /* what somebody else was still saying */ this.g.ui.hush(); this.cur = a; shared.engaged = true; P.peaceful = true; this.from = null; if (a.locks) { P.setControl(false); this.from = { x: p.x, y: p.y, z: p.z, yaw: P.yaw, t: 0 }; } a.begin();
   }
   stop() {
     this.ending = false; const a = this.cur; if (!a) return; const P = this.hero; this.cur = null; this.g.input.use = ''; shared.engaged = false; P.peaceful = false; this.from = null; try { a.end(); } catch (e) { console.warn('activity', e); } this.ui.panel(null); if (P.camera.mode === 'cinematic') P.camera.release(); void P.play(null); if (a.locks) P.setControl(true); this.store();
