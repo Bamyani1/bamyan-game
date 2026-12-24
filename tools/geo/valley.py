@@ -12,7 +12,7 @@ from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, Polygon
 import valley_base as base, valley_cover as cover, valley_ground as ground, valley_houses as houses, valley_roads as roads, valley_trees as trees
 from roads3 import osm
-from valley_lib import C, F32, FH, FR, HALF, M, STAY, T, Cache, Far, Grid, Keep, Tiles, Town, code, dense, each, quiet, ring, room, say, ss, strips
+from valley_lib import C, F32, FH, FR, HALF, M, STAY, T, Cache, Far, Grid, Keep, Tiles, Town, code, dense, each, pausable, quiet, ring, room, say, ss, strips
 
 MAGIC = 0x31545642
 def put(f: Path, b: bytes) -> None: t = f.with_name(f.name + ".new"); t.write_bytes(b); t.replace(f)
@@ -61,7 +61,7 @@ def names(d: Path, P: list[dict], tiles: Tiles) -> list[dict]:
     say("names from valley_names.json", len(new)); return can([p for p in P if not any(same(p, q) for q in new)] + new)
 
 def main() -> None:
-    a = argparse.ArgumentParser(); a.add_argument("raw", type=Path); a.add_argument("work", type=Path); a.add_argument("out", type=Path); a.add_argument("--tiles", default=""); a.add_argument("--trust", default=""); a = a.parse_args()
+    pausable(); a = argparse.ArgumentParser(); a.add_argument("raw", type=Path); a.add_argument("work", type=Path); a.add_argument("out", type=Path); a.add_argument("--tiles", default=""); a.add_argument("--trust", default=""); a = a.parse_args()
     g = Grid(ring(json.loads((a.work / "tiles.json").read_text()))); town = Town(a.out); K = Cache(a.work / "cache", filter(None, a.trust.split(","))); D = a.out / "valley"; D.mkdir(exist_ok=True); want = [tuple(map(int, v.split(","))) for v in a.tiles.split(";")] if a.tiles else g.tiles
     if set(want) - set(g.tiles): sys.exit(f"neither in tiles.json nor beside it: {sorted(set(want) - set(g.tiles))}")
     stamp = lambda *f: "".join(f"{p.name}{p.stat().st_size}{zlib.crc32(p.read_bytes())}" for p in f); tj = stamp(a.work / "tiles.json"); ct = code("valley_lib") + tj + stamp(*(a.out / n for n in ("world.json", "height.bin", "splat_a.png", "splat_b.png", "buildings.json"))); now_ = stamp(a.work / "osm/now.json", a.work / "overture/building.geojson")
