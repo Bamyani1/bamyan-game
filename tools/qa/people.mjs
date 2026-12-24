@@ -1,5 +1,5 @@
 // People on a clock of our own: time moves only when we say so, so a slow machine shows the same movement as a fast one.
-// Usage: node tools/qa/people.mjs <outdir> [scene,scene] (needs the dev server). Scenes are listed at the end; each writes one or more pictures.
+// Usage: node tools/qa/people.mjs <outdir> [scene,scene] (needs the dev server). Scenes are listed at the end; each writes one or more pictures. SEASON=winter shows winter clothes.
 import { launch } from './browser.mjs'; import { mkdirSync, writeFileSync } from 'fs';
 const [, , out = 'refs/qa-people', want] = process.argv; mkdirSync(out, { recursive: true });
 const b = await launch(); let bad = 0;
@@ -12,7 +12,7 @@ try {
     window.__step = (s, draw = true) => { const e = __game.engine, r = (window.__render ??= e.render.bind(e)), n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { e.render = draw && i === n - 1 ? r : () => {}; now += 1000 / 60; const l = q; q = []; for (const f of l) f(now); } };
     window.__take = () => { now = real(); window.__own = true; };
   });
-  await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&t=${process.env.T ?? 10}&quality=${process.env.Q ?? 'medium'}&only=${process.env.ONLY ?? 'npcs'}&crowd=0&cam=300,1.6,300,300,1.4,296`); await p.waitForFunction('window.__ready', null, { timeout: 240000 }); await p.evaluate(() => __take()); await p.waitForTimeout(1500);
+  await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&t=${process.env.T ?? 10}&quality=${process.env.Q ?? 'medium'}&only=${process.env.ONLY ?? 'npcs'}&crowd=0&cam=300,1.6,300,300,1.4,296`); await p.waitForFunction('window.__ready', null, { timeout: 240000 }); if (process.env.SEASON) await p.evaluate((s) => { __game.sky.force = s; __game.sky.setWeather('clear', 0); return new Promise((r) => setTimeout(r, 2500)); }, process.env.SEASON); await p.evaluate(() => __take()); await p.waitForTimeout(1500);
   const ev = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 });
   /** Pictures of one moment after another, side by side on one sheet. */
   const strip = async (name, n, every, w = 320, h = 480, cols = 8) => {
