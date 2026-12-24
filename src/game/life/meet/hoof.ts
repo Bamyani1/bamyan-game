@@ -10,7 +10,7 @@ import { Meet } from './meet';
 const PULLS = 4, STILL = 0.36;
 /** A ewe with a stone in her hoof on the way through Kakrak: calm her, then pull in the quiet moments. */
 export class Hoof extends Meet {
-  info: Info = { id: 'hoof', title: 'A stone in the hoof', dari: '', icon: 'sheep', note: 'A shepherd in the Kakrak valley needs two more hands.', hours: [6.5, 18.5] };
+  info: Info = { id: 'hoof', title: 'A stone in the hoof', dari: 'سنگ در سم', icon: 'sheep', note: 'A shepherd in the Kakrak valley needs two more hands.', hours: [6.5, 18.5] };
   r = 2.6; room: [number, number] = [2.4, 0.9]; pulls = 0; fear = 0.8; private pull = -1; private shy = 0; private t = 0; private ewe: THREE.Group | null = null; private s: Shape | null = null; private done_ = false; private kick = 0; private place: Spot | null = null;
   find(): Spot { if (this.place) return this.place; const w = this.g.world, x = 2620, z = 1450; if (!w.known(x, z)) return { x, z, y: w.heightAt(x, z), yaw: 0 }; const rd = w.nearestRoad(x, z, 500, 3), k = rd?.k ?? 0, p = rd?.road.p; return (this.place = this.L.clearing('hoof', p ? p[k] + 6 : x, p ? p[k + 2] + 6 : z)); }
   label() { return this.mem.n ? 'Help the shepherd again' : 'Help the shepherd'; }

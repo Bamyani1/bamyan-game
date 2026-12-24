@@ -18,7 +18,7 @@ function shrubs() {
 const TALK: Pair[] = [['The whole village collects its firewood on this hill. Every year there is less.', 'تمام قریه چوبش را از همین تپه جمع می‌کند. هر سال کمتر می‌شود.'], ['When I was a girl, I carried two of these bundles.', 'دختر که بودم، دو تا از این پشته‌ها را می‌بردم.'], ['You walk like somebody from the town. Look where you put your feet.', 'مثل مردم شهر راه می‌روی. پیش پایت را ببین.']];
 /** An old woman of Qal'ah-ye Dadar with her winter fuel: carry the bundle home for her. After that her door is open. */
 export class Bundle extends Meet {
-  info: Info = { id: 'bundle', title: 'The bundle', dari: '', icon: 'bag', note: 'An old woman on the way to Qal\'ah-ye Dadar carries a heavy bundle of firewood.', hours: [7, 18.5] };
+  info: Info = { id: 'bundle', title: 'The bundle', dari: 'پشته چوب', icon: 'bag', note: 'An old woman on the way to Qal\'ah-ye Dadar carries a heavy bundle of firewood.', hours: [7, 18.5] };
   locks = false; r = 2.6; room: [number, number] = [1.8, 0.8]; /** her house */ home = V(0, 0, 0); private load: THREE.Group | null = null; private walk = 0; private told = 0; private up = 0; private far = 0; /** along the road to her house */ way: [number, number][] = []; private spot2: Spot | null = null; private place: Spot | null = null; private atHome = false; private dropped = false;
   find(): Spot {
     const w = this.g.world, x = -4709, z = 2775, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (!w.known(x, z)) return here;

@@ -11,7 +11,7 @@ const BOY = 6, STONES = 3, LO = 0.7, HI = 0.86;
 interface Hop { x: number; z: number; t: number; far: number; high: number }
 /** A boy at Band-e Panir lets flat stones jump over the water. He remembers every number. */
 export class Skip extends Meet {
-  info: Info = { id: 'skip', title: 'Flat stones', dari: '', icon: 'water', note: 'A boy at Band-e Panir lets stones jump over the water.', hours: [7, 19] };
+  info: Info = { id: 'skip', title: 'Flat stones', dari: 'سنگ‌های هموار', icon: 'water', note: 'A boy at Band-e Panir lets stones jump over the water.', hours: [7, 19] };
   r = 2.6; room: [number, number] = [2.2, 0]; mode: 'flat' | 'hard' | 'throw' | 'fly' = 'flat'; left = 0; best = 0; jumps = 0; private t = 0; private flat = 0; private hard = 0; private stone: THREE.Mesh | null = null; private spray: Puffs | null = null; private rings: { m: THREE.Mesh; t: number }[] = []; private hops: Hop[] = []; private k = 0; private p = V(0, 0, 0); private level = 0; private place: Spot | null = null;
   /** A level bank with open water in front. */
   find(): Spot {

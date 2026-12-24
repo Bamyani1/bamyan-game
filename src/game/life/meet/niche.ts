@@ -15,7 +15,7 @@ const TALES: Pair[][] = [
 ];
 /** The old man opposite the empty niche of Kakrak: sit down beside him and look where he looks. */
 export class Niche extends Meet {
-  info: Info = { id: 'niche', title: 'The man opposite the niche', dari: '', icon: 'view', note: 'An old man in Kakrak looks at an empty niche.', hours: [7, 18.5] };
+  info: Info = { id: 'niche', title: 'The man opposite the niche', dari: 'مرد روبه‌روی طاق', icon: 'view', note: 'An old man in Kakrak looks at an empty niche.', hours: [7, 18.5] };
   r = 2.4; room: [number, number] = [2, 0.4]; i = 0; private t = 0; private to = V(2035, 0, 650); sight = 460; within = 460; private cliff: Cliff | null = null; private rock: THREE.Mesh | null = null; private col: RAPIER.Collider[] = []; private place: Spot | null = null; private end_ = false;
   /** A level place in front of the cliff that sees the niche between the trees. */
   find(): Spot {

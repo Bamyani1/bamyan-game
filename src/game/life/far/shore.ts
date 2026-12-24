@@ -17,7 +17,7 @@ const MATS = () => [std(0xa9cfe0, 0.18, { transparent: true, opacity: 0.62, side
 interface Bit { o: THREE.Object3D; k: number; p: THREE.Vector3; v: THREE.Vector3; t: number; got: boolean; lost: boolean }
 /** With a warden of the national park along the bank of Band-e Haibat: find what visitors left, and catch the bags before the wind has them in the lake. */
 export class Shore extends Act {
-  info: Info = { id: 'shore', title: 'A clean shore', dari: 'ساحل پاک', icon: 'bag', note: 'Help the warden of the national park at Band-e Haibat: find what visitors left at the water. The wind takes the bags, so be quick. 10 afghani a piece.', hours: [7, 18.5] };
+  info: Info = { id: 'shore', title: 'A clean shore', dari: 'پاک کردن لب بند', icon: 'bag', note: 'Help the warden of the national park at Band-e Haibat: find what visitors left at the water. The wind takes the bags, so be quick. 10 afghani a piece.', hours: [7, 18.5] };
   locks = false; r = 2.6; room: [number, number] = [2, 1.2]; sight = 130; bits: Bit[] = []; n = 0; private lost = 0; /** pieces he has the money for */ private paid = 0; private grab = -1; private cur: Bit | null = null; private sack: THREE.Mesh | null = null; private hint = 0; private gust = 6; private far = 0; private told = 0;
   protected spent = 'The shore is clean, come back tomorrow';
   find(): Spot { const w = this.g.world, q = w.amir?.points.find((p) => p.k === 'boat_rental') ?? { x: 300, z: 18700 }, here = { x: q.x, z: q.z, y: w.heightAt(q.x, q.z), yaw: 0 }; if (!w.known(q.x, q.z)) return here; const s = this.L.clearing('shore_warden', q.x + 14, q.z + 10); return s; }

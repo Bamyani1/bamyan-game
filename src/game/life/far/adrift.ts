@@ -8,7 +8,7 @@ import { mesh, std } from '../things';
 const LOOSE = 3, OUT = [34, 52, 74], ROPE = 3.5, EACH = 40;
 /** The wind has taken three swan boats out on Band-e Haibat: pedal out, tie them on one after the other and bring the whole row home. */
 export class Adrift extends Act {
-  info: Info = { id: 'adrift', title: 'Three swans adrift', dari: 'قایق‌های گم‌شده', icon: 'water', note: 'Three swan boats have come loose on Band-e Haibat. Pedal out, tie them to your boat and tow them back. 30 afghani a boat.', hours: [8, 18.5] };
+  info: Info = { id: 'adrift', title: 'Three loose swan boats', dari: 'سه قایق رهاشده', icon: 'water', note: 'Three swan boats have come loose on Band-e Haibat. Pedal out, tie them to your boat and tow them back. 30 afghani a boat.', hours: [8, 18.5] };
   locks = false; r = 2.6; room: [number, number] = [2, 0.6]; sight = 160; within = 140; /** boats on the rope, nearest first */ tied: number[] = []; back = 0; private ropes: THREE.Mesh[] = []; private going = false; private t = 0; private told = false; private home = 99;
   private get boats(): SwanBoats | null { return this.g.world.swans; }
   protected spent = 'All the boats are tied up';

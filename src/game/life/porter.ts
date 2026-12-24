@@ -31,7 +31,7 @@ abstract class Haul extends Act { sight = 90;
 }
 /** Unload the traders' sacks and crates in the yard. */
 export class Porter extends Haul {
-  info: Info = { id: 'porter', title: 'Porter in the yard', dari: 'جوالی', icon: 'sack', note: 'Carry sacks and crates from the truck to the store. 15 afghani each.', hours: [6.5, 18] }; protected each = 15; protected words = { lift: 'Lift it', put: 'Stack it here', goal: 'the stack' }; protected boss = 'The yard clerk'; private truck: Vehicle | null = null;
+  info: Info = { id: 'porter', title: 'Porter in the yard', dari: 'جوالی در سرای', icon: 'sack', note: 'Carry sacks and crates from the truck to the store. 15 afghani each.', hours: [6.5, 18] }; protected each = 15; protected words = { lift: 'Lift it', put: 'Stack it here', goal: 'the stack' }; protected boss = 'The yard clerk'; private truck: Vehicle | null = null;
   find(): Spot { return this.L.stand('yard_load', 343, -178); }
   label() { return 'Carry loads, 15 afghani each'; }
   async build(root: THREE.Group) {
@@ -46,7 +46,7 @@ export class Porter extends Haul {
 }
 /** The shared minivan leaves for Kabul before the sun is high. */
 export class Minivan extends Haul {
-  info: Info = { id: 'minivan', title: 'The Kabul minivan', dari: 'موتر کابل', icon: 'sack', note: 'Load the roof before it leaves for Kabul. 20 afghani a bag.', hours: [3.5, 7.5] }; protected each = 20; protected words = { lift: 'Lift the bag', put: 'Lift it onto the roof', goal: 'the roof' }; protected boss = 'The Kabul driver'; protected reach = 1.75; private van: Vehicle | null = null; private riders: Person[] = []; private leave = -1; private gone = false; private roof = 1.95;
+  info: Info = { id: 'minivan', title: 'The Kabul minivan', dari: 'مینی‌بوس کابل', icon: 'sack', note: 'Load the roof before it leaves for Kabul. 20 afghani a bag.', hours: [3.5, 7.5] }; protected each = 20; protected words = { lift: 'Lift the bag', put: 'Lift it onto the roof', goal: 'the roof' }; protected boss = 'The Kabul driver'; protected reach = 1.75; private van: Vehicle | null = null; private riders: Person[] = []; private leave = -1; private gone = false; private roof = 1.95;
   find(): Spot { return this.L.stand('minivan_stand', 636, -208); }
   label() { return 'Load the minivan, 20 afghani a bag'; }
   can() { return super.can() && (!this.root || this.left > 0) && !this.gone; }

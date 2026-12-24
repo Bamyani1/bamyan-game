@@ -55,7 +55,7 @@ export abstract class Stall extends Act {
 
 const tray = (r: number) => lathe([[0, 0], [r * 0.86, 0], [r, 0.035], [r + 0.006, 0.037], [r * 0.87, 0.006], [0, 0.006]], 36);
 export class FruitCart extends Stall {
-  info: Info = { id: 'fruit', title: 'Fruit and water', dari: 'میوه', icon: 'fruit', note: 'Apricots, apples and water. Prices come down if you ask.', hours: [7, 19.5] }; who = 'The grocer'; model: NpcModel = 'man_b'; wares = ['apricot', 'apple', 'water'];
+  info: Info = { id: 'fruit', title: 'Fruit and water', dari: 'میوه و آب', icon: 'fruit', note: 'Apricots, apples and water. Prices come down if you ask.', hours: [7, 19.5] }; who = 'The grocer'; model: NpcModel = 'man_b'; wares = ['apricot', 'apple', 'water'];
   find() { return this.L.stand('grocer_counter', 340, -240); }
   place(id: string) { return id === 'apricot' ? V(0.62, 0.9, 0.7) : id === 'apple' ? V(-0.02, 0.9, 0.72) : V(-0.66, 0.92, 0.7); }
   async goods(root: THREE.Group) {
@@ -67,7 +67,7 @@ export class FruitCart extends Stall {
   protected work(_r: Rig, dt: number) { if (this.L.cur === this) { const p = this.place(this.list[this.sel].id); this.sh.bend(0.3); this.sh.world(p.x < -0.3 ? 0 : 1, this.w(p.x, p.y + 0.14, p.z + 0.12), { f: V(0, -0.3, -1), n: V(0, -1, 0), grip: 0.15 }); return; } /* his hand shows the chosen ware */ this.wt += dt; const c = this.wt % 7, h = this.sh; if (c < 3.4) { const k = Math.sin((c / 3.4) * Math.PI); h.bend(0.25 * k); if (k > 0.25) h.world(1, this.w(-0.02 + Math.sin(c * 2.2) * 0.1, 0.98, 0.76), { f: V(0, -0.3, 1), n: V(0, -1, 0), grip: 0.3, w: 0.95 }); } }
 }
 export class BolaniStall extends Stall {
-  info: Info = { id: 'bolani', title: 'Hot bolani', dari: 'بولانی', icon: 'bolani', note: 'Fried flatbread with potato or leek, straight from the pan.', hours: [9, 19] }; who = 'The bolani cook'; model: NpcModel = 'man_c'; wares = ['bolani', 'leek']; private smoke: Puffs | null = null; private pan: THREE.Mesh[] = []; private turner: THREE.Object3D | null = null; private wt = 0;
+  info: Info = { id: 'bolani', title: 'Hot bolani', dari: 'بولانی گرم', icon: 'bolani', note: 'Fried flatbread with potato or leek, straight from the pan.', hours: [9, 19] }; who = 'The bolani cook'; model: NpcModel = 'man_c'; wares = ['bolani', 'leek']; private smoke: Puffs | null = null; private pan: THREE.Mesh[] = []; private turner: THREE.Object3D | null = null; private wt = 0;
   find() { return this.L.stand('bolani_stall', 300, -238); }
   place(id: string) { return id === 'bolani' ? V(-0.5, 0.86, 0.72) : V(-0.82, 0.84, 0.76); }
   async goods(root: THREE.Group) {
