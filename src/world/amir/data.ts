@@ -8,7 +8,8 @@ export const folder = (k: number) => (k >= ROW ? 'amir' : 'valley');
 /** p: edge of the water, x,z pairs. shore: where the water is a metre deep. y: level. */
 export interface Lake { n: string; d: string; y: number; p: number[]; shore: number[] }
 /** A wall of travertine that holds a lake. p: its crest, x,z pairs every 2 m; t: height of the ground at its foot. */
-export interface Dam { lake: number; y: number; p: number[]; t: number[] }
+/** p: crest, t: height of the foot, o: how far the ground stands out in front of the crest at 0.1, 0.3, 0.5, 0.7 and 0.9 of the height, five numbers a point, decimetres */
+export interface Dam { lake: number; y: number; p: number[]; t: number[]; o: number[] }
 /** at: number of the point of the dam it runs over, w: metres wide */
 export interface Fall { dam: number; at: number; w: number }
 export interface AmirJson extends ValleyJson { lakes: Lake[]; dams: Dam[]; falls: Fall[]; /** what depth.png shows: north-west corner, size and deepest value, metres */ depth: { x: number; z: number; w: number; h: number; max: number } }

@@ -258,6 +258,12 @@ def main() -> None:
         on = (np.sin(m * .21 + j) + np.sin(m * .083 + 2 * j) + 2.4 * (rnd(41) - .5) > -.1) & (rnd(42) < .62); off = (1.4 + 3.6 * rnd(43))[:, None]; free = np.min([np.abs(m - f["at"]) for f in falls if f["dam"] == j] or [m + 99], 0) > 5; v = (q + nr * off)[on & free]; h = (1.7 + 1.9 * rnd(44)**1.5)[on & free]; bush.append(np.c_[v, np.ones(len(v)), h / 7.4, rnd(45)[on & free], h])
     bush = np.concatenate(bush); tr = np.concatenate([tr, bush]); say("willow bushes on the dams", len(bush))
 
+    # how far the ground stands out in front of a dam at a tenth, three, five, seven and nine tenths of its height, in decimetres: the wall in the game has to cover that
+    for e in dams:
+        q = np.array(e["p"]).reshape(-1, 2); t_ = np.gradient(q, axis=0); t_ /= np.maximum(np.hypot(*t_.T), 1e-6)[:, None]; nr = np.c_[t_[:, 1], -t_[:, 0]]; nr *= np.where(g.at(near, *(q + nr * 4).T) < g.at(near, *(q - nr * 4).T), -1, 1)[:, None]; foot = np.array(e["t"]); outs = np.arange(0, 6.01, .1)
+        hh = np.stack([g.at(H, *(q + nr * f).T) for f in outs]); need = np.stack([outs[np.argmax(np.vstack([hh, np.full(len(q), -1e9)]) < foot + (e["y"] - foot) * v, 0).clip(0, len(outs) - 1)] for v in (.1, .3, .5, .7, .9)], 1); need = np.max([np.roll(need, s, 0) for s in (-2, -1, 0, 1, 2)], 0); e["o"] = np.rint(need * 10).astype(int).ravel().tolist()
+        say("ground in front of the crest, m", need.mean(0).round(1), "most", need.max(0))
+
     # ---- files
     q8 = lambda a: np.clip(np.rint(a * 255), 0, 255).astype(np.uint8); cm = np.rint(H.astype(np.float64) * 100).astype(np.int64); wet = np.where(rv < 90, 1 - ss((rv - 1.2) / 3.5), 0) * (near >= 0)
     W = dict(field=q8(field), road=q8(road), wet=q8(wet), crop=(crop_ * 40).astype(np.uint8), edge=np.clip(np.where(lab > 0, edge, 0) / 6 * 255, 0, 255).astype(np.uint8), urban=q8(urban), kind=kind[lab].astype(np.uint8), dir=(th / np.pi * 255).astype(int)[lab].astype(np.uint8), rnd=(rn * 255).astype(np.uint8)[lab], color=q8(col))
