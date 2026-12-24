@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { white } from '../../core/plain';
 import { GOODS } from './goods';
 import { V } from './hands';
 /** Small shared models made in code: bread, bolani, fruit, coins, dough. */
@@ -10,7 +11,7 @@ export const share = <T extends THREE.Object3D | null>(o: T) => { o?.traverse((q
 /** Gives back the graphics memory of the shapes and drawn pictures (userData.own) made for one place. */
 export const drop = (root: THREE.Object3D) => root.traverse((o) => { const m = o as THREE.InstancedMesh; if (!m.geometry) return; if ((o as THREE.SkinnedMesh).isSkinnedMesh) { (o as THREE.SkinnedMesh).skeleton.dispose(); return; } if (!shared.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); const q = m.material as THREE.MeshStandardMaterial; for (const t of [q.map, q.bumpMap]) if (t?.userData.own) t.dispose(); });
 const once = <T,>(f: () => T) => { let v: T | undefined; return () => { if (v === undefined) { v = f(); const g = (v as { geo?: unknown }).geo ?? v; if (g instanceof THREE.BufferGeometry) shared.add(g); } return v; }; };
-export const std = (color: number, roughness = 0.9, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o });
+/** Always with a picture, if only a white dot: one drawing recipe for all of them. */ export const std = (color: number, roughness = 0.9, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, map: white(), ...o });
 export const mats = once(() => ({ plaster: std(0xb39670, 0.98), clay: std(0x8a5f41, 1, { side: THREE.DoubleSide }), wood: std(0x7a5a3a, 0.86), dark: std(0x2c2a28, 0.5, { metalness: 0.6 }), iron: std(0x4a4a4c, 0.45, { metalness: 0.8 }), steel: std(0xb8bcc0, 0.32, { metalness: 0.9 }), cloth: std(0xd8d0bc, 1), red: std(0x8c3b2e, 1), paper: std(0x6d8f72, 0.9, { side: THREE.DoubleSide }), stone: std(0x8d867a, 0.95), dough: std(0xe9dcc0, 0.75), cap: std(0x2f6fb0, 0.5) }));
 /** Blisters and scorch marks, multiplied over the crust colour. */
 const crust = once(() => canvasTex(256, 512, (x) => {
