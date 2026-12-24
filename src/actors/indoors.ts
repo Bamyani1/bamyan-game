@@ -9,7 +9,7 @@ import type { RoomSound } from '../world/world';
 import { Hands, V, ease } from '../game/life/hands';
 import { bite } from './folk';
 /** The house for sale and the hero's own: nobody else lives there. */
-const EMPTY = /^walk(4_|0_-329_-299)/, _v = new THREE.Vector3();
+const EMPTY = /^walk(4_|0_-329_-299)/, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const curve = (c: [number, number][], h: number) => { for (let i = 1; i < c.length; i++) if (h <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return x + ((y - x) * (h - a)) / (b - a); } return 0; };
 /** Share of the places taken in a tea house. */
 const TEA: [number, number][] = [[5.5, 0], [6.5, 0.25], [8, 0.5], [10, 0.35], [12, 0.8], [13.5, 0.75], [15, 0.4], [17.5, 0.65], [20, 0.7], [21.3, 0.25], [21.8, 0], [24, 0]];
@@ -68,7 +68,7 @@ export class Indoors {
   private put(p: Place) {
     const [, kind, x, y, z, yaw] = p.s, s = this.amb.add('inside', p.model, x, z, yaw, { hx: x, hz: z }, p.model === 'girl' ? '' : p.look), q = s.p; p.soul = s; const easy = (kind === 'guest' || kind === 'sleeper') && hash(p.s[0], Math.round(x * 7)) < 0.28; /* one knee up */ q.position.y = q.floor = y; q.root.position.y = y;
     void q.play(p.way === 'tea' ? (kind === 'bench' ? 'sit_chair' : easy ? 'squat_talk' : 'sit_ground') : p.way === 'cook' ? 'squat' : p.way === 'tin' ? 'sit_ground' : 'idle', { loop: true, from: Math.random() * 3 });
-    if (kind === 'bench') { q.position.y = q.floor = y - 0.45; } const near = () => q.camD < 26, H = new Hands(); let t = Math.random() * 9, o: THREE.Mesh | null = null; const hold = (m: THREE.Mesh) => { if (!o) { o = m.clone(); q.root.add(o); } return o; };
+    if (kind === 'bench') { q.position.y = q.floor = y - 0.45; } const near = () => q.camD < 26, H = new Hands(); H.upright = p.way === 'tea'; let t = Math.random() * 9, o: THREE.Mesh | null = null; const hold = (m: THREE.Mesh) => { if (!o) { o = m.clone(); q.root.add(o); } return o; };
     const talk = () => { const l = this.amb.souls.filter((v) => v.job === 'inside' && v.p.position.distanceToSquared(q.position) < 7); if (l.length < 2 || q.camD > 16) return; const now = this.g.time, who = l[Math.floor(now / 4.3) % l.length]; if (who === s) { if (now % 4.3 > 0.5 && now % 4.3 < 3.6 && Math.floor(now / 4.3) % 3) q.talkT = Math.max(q.talkT, now + 0.1); q.look = l[(l.indexOf(s) + 1) % l.length].p.position; } else q.look = who.p.position; };
     if (p.way === 'tea') { const sips = p.model !== 'boy' && p.model !== 'girl' && kind !== 'bench' && !easy; q.act = (r, d) => { t += d; if (!near()) return; const h = this.g.sky.time; if (kind !== 'bench' && !easy && (inn(h, 12.2, 13.1) || inn(h, 18.6, 19.5)) && t % 19 < 13) { if (o) o.visible = false; bite(r, H, t, null, true); } else if (sips) sip(r, H, t, hold(this.glass)); H.apply(r, d); if (Math.random() < d * 3) talk(); }; }
     else if (p.way === 'cook') q.act = (r, d) => { t += d; if (!near()) return; const a = t * 2.6, e = r.local('Pelvis', _v), y0 = 0.52; H.body(1, V(-0.08 + 0.06 * Math.cos(a), y0, e.z + 0.52 + 0.05 * Math.sin(a)), { f: V(0.2, -0.75, 0.6), n: V(0.6, -0.2, 0.3), grip: 0.8 }); H.body(0, V(0.2, y0 - 0.02, e.z + 0.44), { f: V(-0.1, -0.3, 1), n: V(0, -1, 0), grip: 0.4 }); H.apply(r, d); };
@@ -96,6 +96,6 @@ export class Indoors {
 const LEFT = new THREE.Vector3(0.3, -0.9, -0.35), RIGHT = new THREE.Vector3(-0.3, -0.9, -0.3);
 /** A glass of tea held before the chest, and now and then a sip. */
 function sip(r: import('./rig').Rig, h: Hands, t: number, o: THREE.Mesh) {
-  const T = 11, u = t % T, k = ease(u < 1.1 ? u / 1.1 : u < 2.3 ? 1 : 1 - (u - 2.3) / 1.1), e = r.local('Head', _v), a = V(-0.12, e.y - 0.45, e.z + 0.27).lerp(V(-0.025, e.y - 0.035, e.z + 0.17), k); h.body(1, a, { f: V(0.75, 0.1, 0.65 - 0.4 * k), n: V(0.45, 0.05, -0.85), grip: 0.62 });
-  const hip = r.local('Pelvis', _v); h.body(0, V(0.2, hip.y + 0.17, hip.z + 0.33), { f: V(-0.35, -0.2, 0.9), n: V(0, -1, -0.1), grip: 0.4 }); /* elbows hang at his sides */ r.palms[0].elbow = LEFT; r.palms[1].elbow = RIGHT; o.visible = true; r.palm(1, o.position); o.position.x += 0.025; o.position.y -= 0.02; o.position.z += 0.035; o.rotation.set(-0.75 * k, 0, 0);
+  const T = 11, u = t % T, k = ease(u < 1.1 ? u / 1.1 : u < 2.3 ? 1 : 1 - (u - 2.3) / 1.1), hip = r.local('Pelvis', _w), e = r.local('Head', _v), /* at rest the glass keeps its place over the knee, whatever the head does */ a = V(-0.17, hip.y + 0.27, hip.z + 0.3).lerp(V(-0.025, e.y - 0.035, e.z + 0.17), k); h.body(1, a, { f: V(0.75, 0.1, 0.65 - 0.4 * k), n: V(0.45, 0.05, -0.85), grip: 0.62 });
+  h.body(0, V(0.2, hip.y + 0.17, hip.z + 0.28), { f: V(-0.35, -0.2, 0.9), n: V(0, -1, -0.1), grip: 0.4 }); /* elbows hang at his sides */ r.palms[0].elbow = LEFT; r.palms[1].elbow = RIGHT; o.visible = true; r.palm(1, o.position); o.position.x += 0.025; o.position.y -= 0.02; o.position.z += 0.035; o.rotation.set(-0.75 * k, 0, 0);
 }
