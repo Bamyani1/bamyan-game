@@ -51,6 +51,14 @@ function patchLight() {
  #endif
 #endif`);
   cut('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gCS;');
+  // The ground reads so many pictures of its own that the reflection table would be one too many for chips that allow 16 (tools/qa/textures.mjs counts them): there it is worked out instead.
+  cut('lights_physical_pars_fragment', 'uniform sampler2D dfgLUT;', `#ifdef TRACKS
+vec2 gDfg(vec2 p) { vec4 r = p.x * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a = min(r.x * r.x, exp2(-9.28 * p.y)) * r.x + r.y; return vec2(-1.04, 1.04) * a + r.zw; }
+#else
+uniform sampler2D dfgLUT;
+#define gDfg(p) texture2D(dfgLUT, p).rg
+#endif`);
+  cut('lights_physical_pars_fragment', 'texture2D( dfgLUT, vec2( roughness, dotNV ) ).rg', 'gDfg(vec2(roughness, dotNV))'); cut('lights_fragment_begin', 'texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg', 'gDfg(vec2(material.roughness, dotNVms))');
   // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work
   cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (directLight.color != vec3(0.0)) RE_Direct( directLight,');
   C.lights_fragment_begin += /* glsl */ `
