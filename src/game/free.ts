@@ -70,7 +70,7 @@ export class Free {
   /** Each of these is said once in a game. */
   private hints(dt: number) {
     const v = this.g.player.vehicle, had = this.save.told ?? 0, bit = !(had & 1) ? 1 : !(had & 2) && taxiable(v) ? 2 : 0; if (!bit || this.fare || this.g.player.state === 'scripted') return void (this.told = 0); if ((this.told += dt) < 4) return; this.told = 0; this.save.told = had | bit; this.store();
-    if (bit === 1) this.g.ui.toast('Things to do', 'Press J to see the jobs and games in the valley.'); else this.g.ui.toast('Taxi work', 'Press T to drive passengers for money.');
+    if (bit === 1) this.g.ui.later('Things to do', 'Press J to see work, games and trips in the valley.'); else this.g.ui.later('Taxi work', 'Press T to drive passengers for money.');
   }
   onFare: () => void = () => {};
   update(dt: number) {
