@@ -14,7 +14,7 @@ export class Steam extends Meet {
   info: Info = { id: 'steam', title: 'The engine boils', dari: '', icon: 'van', note: 'A minivan stands in its own cloud.', hours: [7, 18.5] };
   r = 2.6; room: [number, number] = [2, 1]; sight = 150; within = 170; mode: 'wait' | 'open' | 'pour' | 'lift' = 'wait'; heat = 1; water = 0; private t = 0; private burst = 0; private car: Car | null = null; private jug: THREE.Object3D | null = null; private puffs: Puffs | null = null; private jet: Puffs | null = null; private going = false; private friend_ = false; private burned = 0;
   /** He stands at the nose of the van and looks at it. */
-  find(): Spot { const n = this.mem.n % 2, w = this.g.world, [x, z] = AT[n], s = this.L.stand('steam' + n, x, z); this.friend_ = n === 1; if (!w.known(x, z)) return s; const a = s.yaw + Math.PI / 2, X = s.x + Math.sin(s.yaw) * 0.5 + Math.sin(a) * 3.1, Z = s.z + Math.cos(s.yaw) * 0.5 + Math.cos(a) * 3.1; w.clear.push([X, Z, 2.2], [X - Math.sin(a) * 3.1, Z - Math.cos(a) * 3.1, 2.6]); return { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI }; }
+  find(): Spot { const n = this.mem.n % 2, w = this.g.world, [x0, z0] = AT[n], r = w.known(x0, z0) ? w.nearestRoad(x0, z0, 300, 6) : null, x = r ? r.road.p[r.k] : x0, z = r ? r.road.p[r.k + 2] : z0, s = this.L.stand('steam' + n, x, z); this.friend_ = n === 1; if (!w.known(x, z)) return s; const a = s.yaw + Math.PI / 2, X = s.x + Math.sin(s.yaw) * 0.5 + Math.sin(a) * 3.1, Z = s.z + Math.cos(s.yaw) * 0.5 + Math.cos(a) * 3.1; w.clear.push([X, Z, 2.2], [X - Math.sin(a) * 3.1, Z - Math.cos(a) * 3.1, 2.6]); return { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI }; }
   label() { return this.friend_ ? 'Greet the minivan driver' : 'Look what is wrong'; }
   build(root: THREE.Group) {
     this.mode = this.friend_ ? 'lift' : 'wait'; this.heat = 1; this.water = 0; this.going = false; const c = this.w(0, 0, 3.1); this.g.vehicles.keepClear(c.x, c.z, 6); this.car = this.g.vehicles.spawn('van', { x: c.x, z: c.z, yaw: this.spot.yaw + Math.PI, story: true, locked: true, color: 0x8fa9b8, id: 'steam-van' }) as Car;/* nobody sits in it, he stands beside it */
@@ -31,7 +31,7 @@ export class Steam extends Meet {
     else if (this.mode === 'open') { if (this.t > 0.9) { this.mode = 'pour'; this.t = 0; } }
     else if (this.mode === 'pour') { const on = i.down('KeyE'); if (on) this.water = clamp(this.water + dt / 4.2); this.hum('ditch', on ? 0.7 : 0, this.w(0, 0.9, 0.7)); v = this.water; gauge = { t: 'Water in the engine', lo: 0.92, hi: 1 }; main = ['E', 'Hold to pour']; note = 'Fill it up to the top'; if (this.water >= 1) { this.hush(); this.mode = 'lift'; this.t = 0; g.audio.play('starter', { pos: this.w(0, 0.8, 1.5) }); void g.ui.say('The minivan driver', 'Listen to that! Like new. Like new from another car. Where do you want to go? For you the road is free.', 'خیر ببینی.', 4.6); } }
     else { note = 'He takes you for nothing'; keys = [['A', 'To Bamyan'], ['D', 'To the Red City'], ['X', 'I walk, thank you']]; const a = i.pressed('KeyA'), b = i.pressed('KeyD'); if ((a || b) && this.t > 0.6) { void this.drive(a ? 'line' : 'roadtea'); return; } }
-    this.L.ui.panel({ title: this.info.title, note, main, keys, gauge }, v);
+    this.L.ui.panel({ title: this.friend_ ? 'A seat in the minivan' : this.info.title, note, main, keys, gauge }, v);
   }
   /** Along with him: the picture goes dark, the valley goes by. */
   private async drive(to: string) {
