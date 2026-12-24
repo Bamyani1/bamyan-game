@@ -366,7 +366,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirt over crossed legs, and the work on it */ lap?: THREE.BufferGeometry; sewing?: Generator<void, THREE.BufferGeometry>; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
+export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirt over crossed legs */ lap?: THREE.BufferGeometry; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -637,11 +637,12 @@ export class Rig {
     if (!d.lap) return false;
     const me = (this.lap = new THREE.Mesh(d.lap, m.material)); me.name = 'lap'; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
   }
-  private static sewn = 0;
+  private static sewn = 0; /** by body: other heads on it change nothing */ private static laps = new Map<string, { g?: THREE.BufferGeometry; work: Generator<void, THREE.BufferGeometry> }>();
   /** Works on the cloth of this body, a little in each frame; true when it is ready. */
   sewLap(): boolean {
-    const d = this.def, i = d.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name)), now = performance.now(); if (d.lap || i < 0) return true; if (now - Rig.sewn < 10) return false; Rig.sewn = now;
-    const r = (d.sewing ??= Rig.sew(d, this.lib, i)).next(); if (r.done) { d.lap = r.value; d.sewing = undefined; } return !!r.done;
+    const d = this.def, i = d.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name)); if (d.lap || i < 0) return true;
+    const k = ([d.meshes[i].mat].flat()[0] as THREE.Material).name + d.height.toFixed(2); let q = Rig.laps.get(k); if (!q) Rig.laps.set(k, (q = { work: Rig.sew(d, this.lib, i) }));
+    if (!q.g) { const now = performance.now(); if (now - Rig.sewn < 10) return false; Rig.sewn = now; const r = q.work.next(); if (r.done) q.g = r.value; } d.lap = q.g; return !!q.g;
   }
   /** The skirt of this body, dropped over its own legs. Once for each body. */
   private static *sew(def: CharDef, lib: Library, body: number): Generator<void, THREE.BufferGeometry> {

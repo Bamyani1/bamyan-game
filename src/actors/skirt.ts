@@ -5,14 +5,14 @@ const N = 40, M = 9, STEPS = 90;
 /** Bind height of the waist; below WAIST - 0.04 the body loses its own skirt. */
 export const WAIST = 1.06;
 /** From the waist to the hem: over the knees it takes more cloth than behind her. */
-const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 0.65) / 0.6)); const side = (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / 0.5; return 0.46 + 0.34 * k * k * (3 - 2 * k) + 0.2 * Math.exp(-side * side); };
+const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 0.65) / 0.6)); const side = (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / 0.5; return 0.56 + 0.36 * k * k * (3 - 2 * k) + 0.12 * Math.exp(-side * side); };
 export interface Limb { a: THREE.Vector3; b: THREE.Vector3; r: number }
 /** `ring`: where the waist is in the sitting pose, one point for each thread, starting in front and going to her left. Works in small bites, so that no frame waits for it. */
 export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, THREE.BufferGeometry> {
   const n = N * (M + 1), P = new Float32Array(n * 3), O = new Float32Array(n * 3), links: number[] = [], rest: number[] = [], slack: boolean[] = []; const id = (i: number, k: number) => (k * N + ((i + N) % N)) * 3;
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2, long = reach(t);
-    for (let k = 0; k <= M; k++) { const s = (k / M) * long, o = id(i, k), p = ring[i]; P[o] = p.x + Math.sin(t) * s; P[o + 1] = p.y + Math.min(0.30, s * 1.5) + (k ? 0.01 * Math.sin(t * 9 + k) : 0); P[o + 2] = p.z + Math.cos(t) * s; }
+    for (let k = 0; k <= M; k++) { const s = (k / M) * long, o = id(i, k), p = ring[i]; P[o] = p.x + Math.sin(t) * s; P[o + 1] = p.y + Math.min(0.30, s * 1.5) + (k ? 0.03 * Math.sin(t * 10) : 0); P[o + 2] = p.z + Math.cos(t) * s; }
   }
   O.set(P); const link = (a: number, b: number, l: number, only = false) => { links.push(a, b); rest.push(l); slack.push(only); };
   for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, long = reach(t); for (let k = 0; k <= M; k++) {
@@ -32,7 +32,7 @@ export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, TH
     } touch(); }
   }
   /* the last small crumples and the points of the hem are ironed out */
-  for (let e = 0; e < 3; e++) { O.set(P); for (let k = 1; k <= M; k++) for (let i = 0; i < N; i++) { const o = id(i, k), a = id(i - 1, k), b = id(i + 1, k), u = id(i, k - 1), d = k < M ? id(i, k + 1) : -1; for (let x = 0; x < 3; x++) P[o + x] = O[o + x] * 0.5 + (d < 0 ? (O[a + x] + O[b + x]) * 0.25 : (O[a + x] + O[b + x] + O[u + x] + O[d + x]) * 0.125); } touch(); }
+  for (let e = 0; e < 3; e++) { O.set(P); for (let k = e ? M : 1; k <= M; k++) for (let i = 0; i < N; i++) { const o = id(i, k), a = id(i - 1, k), b = id(i + 1, k), u = id(i, k - 1), d = k < M ? id(i, k + 1) : -1; for (let x = 0; x < 3; x++) P[o + x] = O[o + x] * 0.5 + (d < 0 ? (O[a + x] + O[b + x]) * 0.25 : (O[a + x] + O[b + x] + O[u + x] + O[d + x]) * 0.125); } touch(); }
   /* one thread more than N, so that the picture and the print close at the back */
   const pos: number[] = [], uv: number[] = [], bd: number[] = [], I: number[] = [], W = N + 1, half = N / 2;
   for (let k = 0; k <= M; k++) for (let j = 0; j <= N; j++) { const i = (j + half) % N, o = id(i, k), t = ((j - half) / N) * Math.PI * 2, s = k / M; pos.push(P[o], P[o + 1], P[o + 2]); const w = Math.abs((((t / 1.8 + 1) / 2) % 1 + 1) % 1 - 0.5) * 2; uv.push(0.39 + 0.22 * w, 0.79 + 0.16 * s); bd.push(Math.sin(t) * 0.19, WAIST - s * 0.74, Math.cos(t) * 0.19, 0); }
