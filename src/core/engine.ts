@@ -5,6 +5,7 @@ import { EffectComposer, RenderPass, EffectPass, ShaderPass, BloomEffect, SMAAEf
 import { N8AOPostPass } from 'n8ao';
 import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus'; import { Upscale } from './post/upscale';
 import type { Settings } from './types'; import { View } from './view'; import { Gate } from './gate';
+import { place } from './place';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
 C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogView;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogView = mvPosition.xyz;\n#endif';
 C.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogView; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
@@ -106,7 +107,7 @@ export class Engine {
   /** what can be seen this frame, and who wants to know it: called when camera and shadows have their place, just before drawing */ view: View; /** lets new things into the picture when they can be drawn without a halt */ gate: Gate; before: (() => void)[] = []; /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality']; private turn = 0; private busy = false;
   fps = 60; /** part of the full number of pixels, each way */ scale = 1; private n = 0; private late = 0; private good = 0; private rest = 0; private script = 0; /** when the script of this frame began, ms */ began = 0; /** seconds from picture to picture and of script in each, over the last second or so */ private mean = [0.0167, 0.01]; /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99; private hold = 10; dynamic = true; private tone!: ToneMappingEffect;
   constructor(public canvas: HTMLCanvasElement, public settings: Settings) {
-    this.level = settings.quality; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.renderer;
+    this.level = settings.quality; this.scene.matrixWorldAutoUpdate = false; /* place() does it */ this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.renderer;
     r.shadowMap.enabled = true; shadePass(r); r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.debug.checkShaderErrors = new URLSearchParams(location.search).has('qa'); // reading compile logs halts the game while new places appear
     this.scene.fog = new THREE.FogExp2(0xffffff, 0.000062); const q = Q[settings.quality];
     this.csm = new CSM({ camera: this.camera, parent: this.scene, cascades: 3, maxFar: q.far, mode: 'custom', customSplitsCallback: (n: number, _near: number, far: number, t: number[]) => { [0.07, 0.28, 1].slice(-n).forEach((v) => t.push(v)); void far; }, shadowMapSize: q.sm, shadowBias: -0.00012, lightIntensity: 7, lightNear: 1, lightFar: 1600, lightMargin: 420, lightDirection: new THREE.Vector3(-0.5, -0.7, -0.4).normalize() } as any);
@@ -171,7 +172,7 @@ export class Engine {
     this.camera.updateMatrixWorld(); this.aim();
     // Far maps are drawn again when the view has moved enough to need it, otherwise now and then, for what moves in them.
     let one = false; /* never both far maps in one frame */ for (let i = 0; i < L.length; i++) { const l = L[i], w = this.was[i], c = l.shadow.camera, far = w.p.distanceToSquared(l.position) > ((c.right - c.left) * 0.012) ** 2; w.n++; const on: boolean = this.n < 8 || i === 0 || (w.n >= (i === 1 ? 2 : 4) && far && !(i === 2 && one)) || (w.n >= (i === 1 ? 4 : 12) && !(i === 2 && one)); if (i === 1) one = on; l.shadow.autoUpdate = false; l.shadow.needsUpdate = on; if (on) { w.p.copy(l.position); w.t.copy(l.target.position); w.n = 0; } else { l.position.copy(w.p); l.target.position.copy(w.t); } this.uniforms.gShadowM.value[i].setFromMatrix4(l.shadow.matrix); }
-    this.view.frame(); for (const f of this.before) f();
+    this.view.frame(); for (const f of this.before) f(); place(this.scene);
     if (dt > 0) this.adapt += (this.adaptTo - this.adapt) * (1 - Math.exp(-dt * (this.adaptTo > this.adapt ? 1.1 : 2.2))); this.renderer.toneMappingExposure = this.expo * this.adapt; this.uniforms.gEnvFix.value = 1 / Math.max(0.2, this.scene.environmentIntensity); this.focus.update(dt);
     this.renderer.info.reset(); this.composer.render(dt); if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     if (this.dynamic && this.n > 240 && dt > 0) this.pace(dt);
