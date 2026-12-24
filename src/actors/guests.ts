@@ -44,7 +44,7 @@ export class Guests {
   }
   /** Somebody passing by, or somebody who comes from further off, on his way to the door. */
   private comer(H: Hall, p: Place | null, go: (s: Soul) => void): Soul | null {
-    const A = this.amb, [x, z] = this.at(H, 0, 1.6), work = p && p.s[1] !== 'guest'; let s = work ? null : A.souls.find((q) => q.job === 'walk' && !q.goal && !q.dest && !q.steps && !q.stall && !q.bag && q.b < 0 && !q.p.act && !q.p.carry && !q.p.down && !q.p.fleeing && (MEN as readonly string[]).includes(q.p.model) && Math.hypot(q.p.position.x - x, q.p.position.z - z) < 28 && Math.hypot(q.p.position.x - x, q.p.position.z - z) > 3) ?? null;
+    const A = this.amb, [x, z] = this.at(H, 0, 1.6), work = p && p.s[1] !== 'guest', road = (X: number, Z: number) => this.g.world.nearestRoad(X, Z, 60)?.index, here = road(x, z); /* only who walks on the same road and on this side of it finds the door without a detour */ let s = work ? null : A.souls.find((q) => q.job === 'walk' && !q.goal && !q.dest && !q.steps && !q.stall && !q.bag && q.b < 0 && !q.p.act && !q.p.carry && !q.p.down && !q.p.fleeing && (MEN as readonly string[]).includes(q.p.model) && Math.hypot(q.p.position.x - x, q.p.position.z - z) < 28 && Math.hypot(q.p.position.x - x, q.p.position.z - z) > 3 && road(q.p.position.x, q.p.position.z) === here && this.own(H, q.p.position.x, q.p.position.z)[1] < 9) ?? null;
     if (!s) { const m = p && p.model !== 'girl' ? p.model : A.model([...MEN]), D = A.folk.doors, door = work ? D.near(x, z, 12, 60, true, this.g.world.nearestRoad(x, z, 30)?.index) : null, q = door ? null : A.wayside(x, z, 18, 55); if (!door && !q) return null; s = door ? D.exit(door, m, p!.look) : A.add('walk', m, q!.x, q!.z, q!.yaw, { road: q!.road, k: q!.k, dir: q!.dir, off: q!.off }, p?.look ?? ''); if (!s) return null; }
     const m = s; m.rest = 0; m.road = -1; m.dest = { x, z, r: 9, go: () => go(m), lost: () => this.over(m) }; return m;
   }
@@ -65,9 +65,15 @@ export class Guests {
     const F = this.amb.folk, a = 1.5 + R() * 1.2, [x, z] = this.at(H, a, 1.05); if (this.amb.solid(x, z) || this.amb.parked(x, z) || Math.hypot(this.g.player.position.x - x, this.g.player.position.z - z) < 1.3) return false; const yaw = Math.atan2(H.az, -H.ax);
     const s = this.comer(H, null, (q) => F.plan(q, [F.walk(q, x, z, 0.2), F.turn(q, yaw), F.run(() => { void q.p.play('talk_a', { loop: true }); }), F.wait(4 + R() * 5), F.run(() => { void q.p.play(null); this.g.audio.play('cloth', { pos: q.p.position, vol: 0.35 }); bread(q.p); }), F.wait(0.8), F.run(() => { const act = q.p.act; this.over(q); F.stroll(q); q.p.act = act; })])); if (!s) return false; this.trips.push({ s, p: null, t: 0, hall: H }); return true;
   }
+  /** He walks on the other side: over to the side of the door, as soon as no car is near. */
+  private cross(q: Trip) {
+    const s = q.s, r = this.g.world.roads[s.road].p, k = THREE.MathUtils.clamp(s.k, 0, r.length - 6), dx = r[k + 3] - r[k], dz = r[k + 5] - r[k + 2], [x, z] = this.at(q.hall, 0, 1.6), P = s.p.position; if (Math.hypot(x - P.x, z - P.z) > 32) return;
+    const side = Math.sign((x - r[k]) * -dz + (z - r[k + 2]) * dx); if (!side || Math.sign(s.off) === side || this.g.vehicles.list.some((v) => Math.abs(v.speed) > 0.5 && v.position.distanceToSquared(P) < 260)) return; s.off = side * Math.abs(s.off);
+  }
   clear() { for (const q of [...this.trips]) this.over(q.s); this.next.clear(); }
   update(dt: number) {
     for (const q of [...this.trips]) { q.t += dt; if (q.s.p.gone || !this.amb.souls.includes(q.s) || q.s.p.down || q.s.p.fleeing || (!q.s.steps && !q.s.dest)) this.over(q.s); else if (q.t > 110 && this.amb.unseen(q.s.p.position.x, q.s.p.position.y, q.s.p.position.z)) { this.over(q.s); this.amb.drop(q.s); } }
+    for (const q of this.trips) if (q.s.dest && q.s.road >= 0) this.cross(q);
     if ((this.t -= dt) > 0) return; this.t = 1; if (!this.amb.day.on || this.g.player.state === 'dead') return; const P = this.g.player.position, now = this.g.time, h = this.g.sky.time;
     for (const H of this.g.world.halls ?? []) {
       if ((H.kind !== 'teahouse' && H.kind !== 'bakery') || Math.hypot(H.door[0] - P.x, H.door[2] - P.z) > SEE || this.trips.filter((q) => q.hall === H).length > 1) continue; const due = this.next.get(H.group) ?? 0; if (!due) { this.next.set(H.group, now + 4 + R() * 6); continue; } if (due > now) continue; this.next.set(H.group, now + 9 + R() * 14);
