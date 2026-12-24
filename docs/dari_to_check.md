@@ -437,6 +437,10 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - خانه : "Home" : the place name over the small map at the hero's house
 - چایخانه کاکا قربان : "Kaka Qurban's tea house" : the place name at the tea house
 
+### number plates
+
+- بامیان : "Bamyan" : on the number plates of cars, above BMN, with an invented number in Dari digits (۰۱۲۳۴۵۶۷۸۹)
+
 ### shops, vehicles and house (src/game/own)
 
 - لباس‌فروشی : "clothes shop" : name of the shop in the journal
