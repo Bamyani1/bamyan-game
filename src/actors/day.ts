@@ -8,6 +8,7 @@ import { Kin } from './kin';
 import { about, remark } from './remarks';
 import { rugs } from '../world/nature';
 import { Hands, V } from '../game/life/hands';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const R = Math.random, pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
 const curve = (c: [number, number][], h: number) => { for (let i = 1; i < c.length; i++) if (h <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return x + ((y - x) * (h - a)) / (b - a); } return c[0][1]; };
@@ -24,12 +25,22 @@ const PARKS: [number, number, number][] = [[-289, 1438, 11], [122, 374, 12]];
 
 /** Said to somebody who has helped. */
 const THANKS: Record<string, string[]> = { lift: ['You helped me with the shutter. I have not forgotten.', 'The shutter still sticks. I think it misses you.'], load: ['You picked up my load that day. My back thanks you.', 'Look, today I hold it with both hands.'] };
+/** A school satchel: a soft sack with a pocket, a flap, a grip and two straps over the shoulders. Its back lies at +z against the child, whose chest is `deep` metres before it. */
+function satchel(deep: number) {
+  const P: number[] = [], C: number[] = [], add = (g: THREE.BufferGeometry, t: number) => { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); /* worn and dusty towards the bottom */ const d = t * (0.82 + 0.18 * THREE.MathUtils.clamp((p.getY(i) + 0.17) / 0.12, 0, 1)); C.push(d, d, d); } };
+  const pad = (w: number, h: number, d: number, sag: number) => { const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position, f = (v: number, k: number) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < p.count; i++) { const x = f(p.getX(i), 0.42), y = f(p.getY(i), 0.42), z = f(p.getZ(i), 0.6); p.setXYZ(i, (x * w * (1 - 0.07 * y)) / 2, (y * h) / 2, (z * d * (1 - sag * y)) / 2); } return g; };
+  add(pad(0.25, 0.33, 0.13, 0.22), 1); add(pad(0.19, 0.14, 0.05, 0.1).translate(0, -0.07, -0.068), 0.86); add(pad(0.255, 0.1, 0.125, 0).translate(0, 0.12, -0.006), 0.74);
+  const tube = (l: [number, number, number][], r: number, t: number) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map((v) => new THREE.Vector3(...v))), 16, r, 5); add(g, t); };
+  tube([[-0.035, 0.155, 0.02], [-0.02, 0.195, 0.02], [0.02, 0.195, 0.02], [0.035, 0.155, 0.02]], 0.006, 0.5);
+  for (const s of [-1, 1]) tube([[s * 0.07, 0.14, 0.05], [s * 0.085, 0.195, deep * 0.4], [s * 0.095, 0.175, deep * 0.77], [s * 0.105, 0.08, deep], [s * 0.125, -0.03, deep * 0.9], [s * 0.145, -0.09, deep * 0.56], [s * 0.1, -0.13, 0.05]], 0.009, 0.55);
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = mergeVertices(b); m.computeVertexNormals(); return m;
+}
 /** What the hour does to the street, and what people remember about the player. */
 export class Day {
   /** People already here for the activities. */ others = 0; on = false; mem: Record<string, number> = {}; quiet = () => false; gift: ((name: string) => void) | null = null; changed: () => void = () => {};
-  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; private bag: THREE.BufferGeometry; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1; kin: Kin; /** when he last sat on something, what it was, and when he drove fast past people */ rode = -1e9; ridden = ''; raced = -1e9; /** how many people think well of him */ good = 0;
+  private t = 1; private said = 8; private heard = 12; private met: { a: Soul; b: Soul; t: number }[] = []; private cool = new Map<string, number>(); private fam: { i: number; people: Person[]; mats: THREE.Object3D[] } | null = null; /** for boys and for girls */ private bag: THREE.BufferGeometry[]; private bagMat = [0x2f4a6b, 0x7a2f33, 0x3d5a40].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, vertexColors: true })); /** what stayed in mind: the last thing the player did for or to somebody */ deeds: Record<string, string> = {}; private last = -1; kin: Kin; /** when he last sat on something, what it was, and when he drove fast past people */ rode = -1e9; ridden = ''; raced = -1e9; /** how many people think well of him */ good = 0;
   constructor(private g: Game, readonly amb: Ambient, private spawn: (m: NpcModel, x: number, z: number, yaw: number) => Person) {
-    const b = new THREE.BoxGeometry(0.25, 0.32, 0.12, 4, 4, 3), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.125, y = p.getY(i) / 0.16, z = p.getZ(i) / 0.06; const k = 1 - 0.1 * (x * x * y * y); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * (1 + 0.35 * (1 - x * x) * (1 - y * y) * (z < 0 ? 1 : 0))); } b.computeVertexNormals(); this.bag = b;
+    this.bag = [satchel(0.285), satchel(0.245)];
     this.kin = new Kin(amb.folk, (m, k) => MEN[m * 5 + k]); g.on('npc:hit', (e) => { if (this.on) this.wrong(e.npc as Person); });
   }
   get hour() { return this.g.sky.time; }
@@ -108,7 +119,7 @@ export class Day {
   /** Children and women are at home late in the evening; children are at school in the morning. */
   kids() { const h = this.hour; return h > (this.amb.folk.week.school ? 13 : 8.8) && h < 19.6; }
   late() { const h = this.hour; return h > 20 || h < 5.2; }
-  private satchel(s: Soul) { const p = s.p, o = new THREE.Mesh(this.bag, pick(this.bagMat)); o.visible = false; p.root.add(o); p.act = s.bag = (r) => { r.local('Spine2', _a); o.visible = true; o.position.set(_a.x, _a.y - 0.05, _a.z - 0.2); o.rotation.x = 0.08; }; }
+  private satchel(s: Soul) { const p = s.p, o = new THREE.Mesh(this.bag[p.model === 'boy' ? 0 : 1], pick(this.bagMat)); o.visible = false; p.root.add(o); p.act = s.bag = (r) => { r.local('Spine2', _a); o.visible = true; o.position.set(_a.x, _a.y - 0.05, _a.z - 0.19); o.rotation.x = 0.08; }; }
 
   // ---- every frame ----
   update(dt: number) {
