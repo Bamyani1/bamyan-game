@@ -88,8 +88,8 @@
 "takes": 4
 },
 "swing": {
-"slot": 0.29,
-"takes": 3
+"slot": 0.4,
+"takes": 8
 },
 "land": {
 "slot": 0.59,
@@ -852,5 +852,45 @@
 0.12,
 14.0
 ]
-}
+},
+"block": {
+"slot": 0.325011,
+"takes": 8
+},
+"parry": {
+"slot": 0.285011,
+"takes": 8
+},
+"body_fall": {
+"slot": 0.815011,
+"takes": 6
+},
+"stove": {
+"loop": [
+0.12,
+22.0
+]
+},
+"samovar": {
+"loop": [
+0.12,
+12.0
+]
+},
+"guests": {
+"loop": [
+0.12,
+30.0
+]
+},
+"dishes": {
+"slot": 0.565011,
+"takes": 8
+},
+"calm_morning": {},
+"calm_noon": {},
+"calm_evening": {},
+"calm_night": {},
+"calm_cliff": {},
+"calm_lakes": {}
 }
