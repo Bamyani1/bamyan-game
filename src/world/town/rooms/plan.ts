@@ -66,15 +66,21 @@ export function solids(u: Unit): number[][] {
     case 'flour': cnt(0.2, W, D, D + 1.9, 1.5); break; case 'carpenter': cnt(0.3, 0.95, D + 0.2, -0.6, 0.85); cnt(w - 0.7, W, D, -0.5, 2); break; case 'firewood': cnt(0.2, W, D, D + 1.6, 1.4); break;
   } if (glassy(u)) o.push([0.2, 0, -0.1, W - 1.25, 2.2, 0]); return o;
 }
+/** Shops with piles at the edge of the walk; the street leaves its own small things out there. */
+export const spills = (u: { open?: boolean; s: number }) => u.open !== false && (u.s * 149.3) % 1 < 0.72;
+/** The ends of the walk where those piles stand (spill.ts), 1.55 m from the wall. */
+export const pilesAt = (w: number) => [w - 0.52, ...(w > 3.4 ? [w - 1.2] : []), 0.5];
+/** Would somebody at x along the front stand in a pile? */
+export const piled = (u: { open?: boolean; s: number; w: number }, x: number, r = 0.27) => spills(u) && pilesAt(u.w).some((q) => Math.abs(q - x) < 0.3 + r);
 /** Where the goods on the step stand and the free way in beside them, for a tarpaulin at night and for the keeper: [x0, z0, x1, z1, height][], and the x of the way (null: nobody gets through). */
 export function stepOf(u: ShopAt): { goods: number[][]; way: number | null } {
   const W = u.w - 0.2, goods = solids({ ...u, open: true } as unknown as Unit).filter((b) => b[2] > -0.05 && b[2] < 1.3 && b[5] > 0.3 && b[4] < 1.3).map((b) => [b[0], Math.max(0.12, b[2]), b[3], b[5], b[4]]); if (u.lite) return { goods, way: null };
-  for (let x = W - 0.36; x > 0.5; x -= 0.08) if (!goods.some((q) => x > q[0] - 0.27 && x < q[2] + 0.27)) return { goods, way: x }; return { goods, way: null };
+  /* as near to the middle as the goods allow, and not through a pile if there is another way */ let way: number | null = null, best = 1e9; for (let x = W - 0.36; x > 0.5; x -= 0.08) if (!goods.some((q) => x > q[0] - 0.27 && x < q[2] + 0.27)) { const c = Math.abs(x - u.w / 2) + (piled(u, x) ? 10 : 0); if (c < best) { best = c; way = x; } } return { goods, way };
 }
 /** An open shop as the main thread sees it (g.world.shops): frame x along the front, z to the street, floor fy. */
-export interface ShopAt { x: number; z: number; ax: number; az: number; w: number; d: number; fy: number; trade: string; lite: boolean; s: number; /** height of the opening */ oh: number; /** colour of its metal, 0xrrggbb */ col: number; /** an awning or a tarpaulin before it */ roof: boolean }
+export interface ShopAt { x: number; z: number; ax: number; az: number; w: number; d: number; fy: number; trade: string; lite: boolean; s: number; /** height of the opening */ oh: number; /** colour of its metal, 0xrrggbb */ col: number; /** how far the roof over the walk reaches, 0: none */ roof: number }
 const TAG = 'shop|';
 /** The worker sends the open shops along with the named places; readShops takes them out again. */
-export function readShops(a: Map<string, { x: number; y: number; z: number }>): ShopAt[] { const o: ShopAt[] = []; for (const [n, p] of [...a]) if (n.startsWith(TAG)) { const [, , trade, lite, ax, az, w, d, s, oh, col, roof] = n.split('|'); o.push({ x: p.x, z: p.z, ax: +ax, az: +az, w: +w, d: +d, fy: p.y, trade, lite: lite === '1', s: +s, oh: +oh, col: +col, roof: roof === '1' }); a.delete(n); } return o; }
+export function readShops(a: Map<string, { x: number; y: number; z: number }>): ShopAt[] { const o: ShopAt[] = []; for (const [n, p] of [...a]) if (n.startsWith(TAG)) { const [, , trade, lite, ax, az, w, d, s, oh, col, roof] = n.split('|'); o.push({ x: p.x, z: p.z, ax: +ax, az: +az, w: +w, d: +d, fy: p.y, trade, lite: lite === '1', s: +s, oh: +oh, col: +col, roof: +roof }); a.delete(n); } return o; }
 /** Call once after the town is laid out: trades and colliders of all shops. */
-export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); let no = 0; L.forEach((u, i) => { if (u.open) u.no = no++; if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s, Math.min(2.55, u.h1 - 0.7), METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0), u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1 : 0].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }
+export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); let no = 0; L.forEach((u, i) => { if (u.open) u.no = no++; if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s, Math.min(2.55, u.h1 - 0.7), METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0), u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }

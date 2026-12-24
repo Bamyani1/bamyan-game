@@ -4,6 +4,7 @@ import type { Game } from '../core/types';
 import type { Ambient, Soul } from './ambient';
 import type { Folk } from './folk';
 import type { Front } from '../world/town/fronts';
+import { piled } from '../world/town/rooms/plan';
 import { press } from '../world/tracks';
 import { Hands, V, ease } from '../game/life/hands';
 /** What rain and snow do to the bazaar: people wait under the awnings, and keepers push the snow away before their shops. */
@@ -28,7 +29,7 @@ export class Shelter {
   /** A free place under the nearest awning. */
   private spot(x: number, z: number, r: number, see?: (x: number, z: number) => boolean): Spot | null {
     const F = this.folk.fronts, A = this.amb; if (!F) return null; const near = F.list.filter((f) => f.u.roof && Math.hypot(f.u.x - x, f.u.z - z) < r).sort((p, q) => Math.hypot(p.u.x - x, p.u.z - z) - Math.hypot(q.u.x - x, q.u.z - z)).slice(0, 5);
-    for (const f of near) for (let a = 0.55 + R() * 0.3; a < f.u.w - 0.4; a += 0.8) { if (f.way !== null && Math.abs(a - f.way) < 0.45) continue; /* the way in stays free */ const [X, Z] = F.at(f.u, a, 1.5); if (A.solid(X, Z) || A.parked(X, Z, 0.25) || A.kept(X, Z) || A.nav.inBuilding(X, Z, 0.25) || A.souls.some((s) => Math.hypot(s.p.position.x - X, s.p.position.z - Z) < 0.65 || (s.dry && Math.hypot(s.dry.x - X, s.dry.z - Z) < 0.65)) || (see && !see(X, Z))) continue; return { x: X, z: Z, yaw: f.yaw + (R() - 0.5) * 0.5 }; } return null;
+    for (const f of near) for (let a = 0.55 + R() * 0.3; a < f.u.w - 0.4; a += 0.8) { if (f.way !== null && Math.abs(a - f.way) < 0.45) continue; /* the way in stays free */ if (piled(f.u, a)) continue; const [X, Z] = F.at(f.u, a, Math.min(1.5, f.u.roof - 0.25)); if (A.solid(X, Z) || A.parked(X, Z, 0.25) || A.kept(X, Z) || A.nav.inBuilding(X, Z, 0.25) || A.souls.some((s) => Math.hypot(s.p.position.x - X, s.p.position.z - Z) < 0.65 || (s.dry && Math.hypot(s.dry.x - X, s.dry.z - Z) < 0.65)) || (see && !see(X, Z))) continue; return { x: X, z: Z, yaw: f.yaw + (R() - 0.5) * 0.5 }; } return null;
   }
   /** He stands dry and looks out. */
   private stay(s: Soul, q: Spot) { s.dry = q; s.job = 'stand'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; s.t = 50 + R() * 90; }
