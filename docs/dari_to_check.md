@@ -433,3 +433,44 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 
 - خانه : "Home" : the place name over the small map at the hero's house
 - چایخانه کاکا قربان : "Kaka Qurban's tea house" : the place name at the tea house
+
+### chapter two
+
+Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` lists lines that are missing here.
+
+| Dari | English | Where |
+|---|---|---|
+| مسابقه دره | The Valley Race | The Valley Race, mission title |
+| سلام بامیان! شش موترسایکل، یک دور! | Salaam, Bamyan! Six motorbikes! One round! Can you hear me at the back? | The Valley Race |
+| جایزه اول چار تایر نو است. به موتر گفته‌ام. | First prize is four new tyres. I have already told the pickup. | The Valley Race |
+| اگر دوم شدم؟ | And if I come second? | The Valley Race |
+| باز خودت برایش بگو. | Then you tell her yourself. | The Valley Race |
+| موترسایکل سرخ از تو است؟ | So you are the one with the red motorbike. I only know it from my mirror. | The Valley Race |
+| امروز از پشت می‌بینی. | Today you will know it from the back. | The Valley Race |
+| مه نیلوفر استم. ورکشاپ از پدرم است. | Nilofar. My father has the workshop by the bridge. If something falls off, bring it to him. Bring all the pieces. | The Valley Race |
+| از هر دروازه تیر شوید! | Through every gate! Whoever forgets one goes back and says sorry to it! | The Valley Race |
+| سه! دو! یک! | Three! Two! One! | The Valley Race |
+| افتاد! خیست! | He is down! He is up! He is looking for his shoe! | The Valley Race |
+| دروازه ماند! پس برو! | The gate is crying! Go back! | The Valley Race |
+| نیلوفر رسید! | Nilofar! Nilofar is home! | The Valley Race |
+| سلام! آیینه‌ات چتل است! | Salaam! Your mirror is dirty! | The Valley Race |
+| صبر کو، راه دراز است! | Enjoy it. The road is long! | The Valley Race |
+| یوسف پشت سرش سیل کرد! | Yusuf looked back! | The Valley Race |
+| تایر کریم پنچر شد! | Karim is standing! His tyre is lying down! | The Valley Race |
+| از بام می‌بینمت! | I see you from the roof! You are the small dust behind the big dust! | The Valley Race |
+| آهسته! نان هنوز خام است! | Slowly! The bread is still sleeping! | The Valley Race |
+| پل غربی! احتیاط! | The west bridge! Hold your breath, it is narrow! | The Valley Race |
+| رسیدند! کاکا به تایرها دعا می‌کند! | I see dust! Kaka is praying for the tyres! | The Valley Race |
+| زنجیرم سست بود. | My chain was loose. | The Valley Race |
+| نی. سال آینده باز می‌بینیم. | No. But next year it will be tight. | The Valley Race |
+| چار تایر! دست بزن، نو نو است! | Four tyres! Feel this one. Feel it! It has edges! | The Valley Race |
+| دوم شدی. شاباش! | Second. That is what they call the first of all the others. | The Valley Race |
+| سال آینده. | Next year. | The Valley Race |
+| جایزه دوم دو تایر است. | Second prize is two tyres. The pickup will drive in circles, but in new ones. | The Valley Race |
+| سوم شدی. | Third. You were quite fast between the falls. | The Valley Race |
+| سرک را سیل می‌کردم. | I was admiring the road. | The Valley Race |
+| یک تایر؟ یک تایر را چه کنم؟ | Third prize is one tyre. One! What does a man do with one tyre? | The Valley Race |
+| جان محسن، این چی صداست؟ | Jan Mohsen, what is that noise? Are you at a wedding? | The Valley Race |
+| همیطو یک چیز، استاد. | Something like that, Ustad. | The Valley Race |
+| لب این توته شکسته نیست. بریده شده. | I cleaned the edge of the relic today. It is not broken there. It is cut, very straight, so that something fits against it. | The Valley Race |
+| یک توته دیگر هم بوده. دفتر من بیا. | There was a second piece, Jan Mohsen. A second hand. Come to my office. Slowly, please. | The Valley Race |

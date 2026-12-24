@@ -3,7 +3,7 @@ import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/ty
 import { Free, type Save } from './free';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
-import { STORY } from './story';
+import { STORY } from './chapters';
 import { item, mats, mesh, naanGeo, naanMat, note, rugGeo, rugMat } from './life/things';
 /** what the activities bring out when somebody comes near */
 const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'sack_potatoes_open', 'shovel', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
@@ -46,7 +46,7 @@ class Missions implements MissionsApi {
   /** While the screen is black: no traffic against the player or his car. */
   private sweep() { const g = this.g, p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
   private async passed(r: Run) {
-    const g = this.g, m = r.mission, me = this.token; const pay = (r.data.pay ?? m.pay ?? 0) as number; r.stop(); const first = !this.saveData.done.includes(m.id); if (first) this.saveData.done.push(m.id); const next = STORY.find((q) => q.id === m.next); if (next && !this.saveData.done.includes(next.id)) this.saveData.at = { id: next.id, step: next.steps[0].id }; else delete this.saveData.at; this.saveData.money += pay; this.save(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); const last = m.id === STORY[STORY.length - 1].id;
+    const g = this.g, m = r.mission, me = this.token; const pay = (r.data.pay ?? m.pay ?? 0) as number; r.stop(); const first = !this.saveData.done.includes(m.id); if (first) this.saveData.done.push(m.id); const next = STORY.find((q) => q.id === m.next); if (next && !this.saveData.done.includes(next.id)) this.saveData.at = { id: next.id, step: next.steps[0].id }; else delete this.saveData.at; this.saveData.money += pay; this.save(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); const last = m.id === 'light' || m.id === STORY[STORY.length - 1].id; /* a chapter ends with its credits, back in the bazaar */
     if (m.next) { r.still(); if (me === this.token) this.start(m.next); return; } /* the story runs on: no title, no gap */
     if (!last) g.ui.banner(`${m.title}|${m.dari}`, pay ? `Done. ${pay} afghani earned.` : 'Done.', 'pass');
     await g.ui.fade(1, 0.7); if (me !== this.token) return; r.clean(false); g.player.camera.release(); this.run = null; const p = g.player.position; g.player.teleport(p.x, p.z, g.player.yaw, p.y); g.player.setControl(true); void g.player.play(null);
@@ -77,5 +77,5 @@ class Missions implements MissionsApi {
   }
   private wasBusy = false;
 }
-const NEXT: Record<string, string> = { chai: 'Go home', kachalu: 'Kaka Qurban is waiting in the potato field', niche: 'Ustad Zahra is waiting at the great niche', dust: 'Go back to the great niche', gholghola: 'The thieves are at Shahr-e Gholghola', light: 'The pickup is at Gholghola' };
+const NEXT: Record<string, string> = { chai: 'Go home', kachalu: 'Kaka Qurban is waiting in the potato field', niche: 'Ustad Zahra is waiting at the great niche', dust: 'Go back to the great niche', gholghola: 'The thieves are at Shahr-e Gholghola', light: 'The pickup is at Gholghola', race: 'Six motorbikes stand on the road below the cliff' };
 export function create(g: Game): System { const m = new Missions(g); g.missions = m; return { name: 'missions', init: () => m.init(), warm: async () => { const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`))); return [...l.filter((o) => !!o), mesh(naanGeo(), naanMat()), mesh(rugGeo(), rugMat()), ...Object.values(mats()).map((k) => mesh(note(), k as Material)), sack(), relic(), lamp(), phone(), item('tea')]; }, update: (dt) => m.update(dt) }; }

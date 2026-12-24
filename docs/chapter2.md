@@ -41,10 +41,10 @@ No two ask for the same thing, and none repeats the first six (ride, haul, climb
 | 14 | **The Light of Shahmama** روشنایی شهمامه | longest night of the year | carries a flame from one niche to the other, shields it from the gusts, lights the lamps of those he helped | the flame goes out (back to the last lamp) |
 
 ### 7. The Valley Race
-Start: the tea house. The valley holds its autumn race: two rounds, six motorbikes, gates of poplar poles and cloth. First prize: a set of new tyres. Kaka Qurban has already promised them to the pickup.
-Round (real roads): tea house, west bridge, up to the cliff road, east below the cliff past both niches, north bridge, back through the bazaar.
-The other riders are people, not walls: they brake late, run wide, and one of them, Nilofar, is better than you. Finishing in the first three is enough. Beating her is an extra, and she will mention it either way.
-End: Zahra calls. The relic has a second edge.
+Start: the road below the great niche. The valley holds its autumn race: one round, six motorbikes, gates of poplar trunks with a woven band between them. First prize: four new tyres. Kaka Qurban has already told the pickup.
+Round (real roads, 4 km): east below the cliff, past Shahmama, north bridge, back through the bazaar, west bridge, home to the same gate.
+The other riders are people, not walls: they brake late, run wide, one gets a flat tyre, and one of them, Nilofar, is better than you. Finishing in the first three is enough. Beating her is an extra, and she will mention it either way.
+End: Zahra calls. The edge of the relic is not broken, it is cut to fit. There was a second hand.
 
 ### 8. The Old Photograph
 Start: the Department of Culture and Information. Zahra has three prints that her teacher took fifty years ago. On the back he wrote only: "Stand where I stood."

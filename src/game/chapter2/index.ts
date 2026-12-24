@@ -1,0 +1,4 @@
+import type { Mission } from '../run';
+import { race } from './race';
+/** Chapter two, The Second Lamp, in order. The story is in docs/chapter2.md. */
+export const CHAPTER2: Mission[] = [race];
