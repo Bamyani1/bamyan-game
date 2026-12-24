@@ -129,6 +129,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `terrain.ts`, `ground.ts`, rubble in `heritage/index.ts`.
 
 ### 14. Hardly any motorbikes or bicycles, and nobody rides a donkey
+- **Done for the donkey:** a man rides through town on one, sometimes with a loaded one behind him.
 - **Where:** all streets and roads.
 - **Game:** one or two parked bikes in a view. Traffic has no bicycle, and no townsperson rides a donkey.
 - **Real:** rows of bicycles and mostly red 125 cc motorbikes by the stalls, repair shops with bikes outside, boys riding loaded bicycles, men riding donkeys.
@@ -344,6 +345,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/places/list.ts`. Take positions from the map or the satellite, not by eye.
 
 ### 42. Donkey loads look like giant striped nuts
+- **Done:** rolled rugs, woven saddlebags, jerrycans, brushwood and sheaves, each roped over a pad that follows the back.
 - **Where:** yards and roads, for example (161,-200).
 - **Game:** one striped capsule on the back.
 - **Real:** woven saddlebags and rolled rugs down both flanks, roped over cloth pads, or paired jerrycans.
@@ -351,6 +353,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S-M. `world/animals/loads.ts` (`bale`).
 
 ### 43. Sheep, goats, cows and dogs look like moulded clay
+- **Done:** all rebuilt by `tools/props/beasts.py` with wool, hair and coats as in the photos; cattle go with the village flocks; heads go up for horns and cars; dogs run beside passing cars.
 - **Where:** yards and pastures.
 - **Game:** one flat tone each with a flaky surface; a stick-like goat horn, a flap beard, a smooth orange humped cow, a small tan dog.
 - **Real:** shaggy reddish-brown fat-tailed sheep without horns, mixed black, white and grey flocks, small dark cattle, big shaggy dogs.
