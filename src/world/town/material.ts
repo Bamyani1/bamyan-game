@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Geo } from './mb';
 import { L } from './mb';
+import { BED, COOL, closing } from './lamps';
 export interface TownTex { col: THREE.DataArrayTexture; nor: THREE.DataArrayTexture; sign: THREE.Texture; mask: THREE.DataTexture }
 export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
 const COLLAPSE = (lv: number) => (lv ? /* glsl */ `if(texelFetch(tMask,ivec2(aE.xy*255.+.5),0).r*255.>${(3 - lv - 0.5).toFixed(1)}) transformed=vec3(0.,-9000.,0.);` : '');
@@ -12,7 +13,7 @@ export function townMaterial(t: TownTex, lv: number) {
     Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD; ${lv ? 'attribute vec4 aE; uniform sampler2D tMask;' : ''} varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvU=aUv; vC=aC; vD=aD*255.; vWp=position; ${COLLAPSE(lv)}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight; uniform vec4 gSeason; vec4 tk,tn; float tL;
+      varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour; uniform vec4 gSeason; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float tns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`)
       .replace('#include <map_fragment>', /* glsl */ `
@@ -40,8 +41,9 @@ export function townMaterial(t: TownTex, lv: number) {
       diffuseColor.rgb*=tcol;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);').replace('#include <metalnessmap_fragment>', `float metalnessFactor=(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `if(tL<99.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(tn.xy*2.-1.)*1.15; float nzz=sqrt(max(.15,1.-dot(nn,nn))); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*nzz); }`)
-      .replace('#include <emissivemap_fragment>', /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight);
-        if(tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*.6; }
+      .replace('#include <emissivemap_fragment>', /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight), sd=floor(vD.w+.5); bool win=tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.;
+        if(mod(sd,2.)>.5&&!(vD.z>251.5&&vD.z<253.5)){ /* shops and houses: every shop puts its lamp out at its own hour, and people go to bed */ nt*=smoothstep(0.,.03,(win?${BED[0]}.+${BED[1]}*fract(g*7.3+sd*.37):${closing('sd')})-gHour); if(!win&&tL!=${L.EMIT}.) warm=2.1*(fract(sd*.618)<${COOL}?vec3(.86,.93,1.):warm); }
+        if(win){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*.6; }
         else if(tL==${L.EMIT}.) totalEmissiveRadiance+=pow(vC.rgb,vec3(2.2))*mix(vec3(1.),vec3(1.,.74,.44),step(.95,g))*g*(.12+5.5*nt);
         else totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`)
       .replace('#include <aomap_fragment>', '{ bool room=vD.z>251.5&&vD.z<253.5; float ind=room?.34:1.; /* outside, pale ground in the sun lights the walls and the shade under the awnings */ reflectedLight.indirectDiffuse*=room?vec3(tn.w*ind):mix(1.,tn.w,.8)*vec3(1.34,1.28,1.18); reflectedLight.indirectSpecular*=tn.w*ind; }');

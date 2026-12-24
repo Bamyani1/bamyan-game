@@ -38,8 +38,8 @@ function cart(m: MB, r: Rnd, stall: boolean) { // karachi: flat cart on four bic
 export function misc(m: MB, o: Misc, T: Town, lod: number, parked: number[]) {
   if (street(m, o, T, lod)) return;
   const hp = lod ? null : hearth(o); if (hp) item(m, 'pipe', hp[0], hp[1], hp[2], 0, rng(o.s));
-  if (SITES[o.t]) { m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) | 0; m.glow = 0; return SITES[o.t](m, o, T, lod); }
-  const r = rng(o.s * 0.97 + 0.011); m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) | 0; m.glow = 0; const small = lod > 0;
+  if (SITES[o.t]) { m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) & 254; m.glow = 0; return SITES[o.t](m, o, T, lod); }
+  const r = rng(o.s * 0.97 + 0.011); m.yawFrame(o.x, o.y, o.z, o.yaw); m.weather(); m.seed = (o.s * 255) & 254; m.glow = 0; const small = lod > 0;
   switch (o.t) {
     case 'bridge': return bridge(m, o, T, lod); case 'teahouse': return teahouse(m, o, T, lod); case 'depot': return depot(m, o, T, lod); case 'garage': return garage(m, o, T, lod); case 'police': return police(m, o, T, lod);
     case 'none': return;

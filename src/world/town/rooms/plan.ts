@@ -2,6 +2,7 @@
 import type { Town, Unit } from '../layout';
 import { TRADES, SIGN_V } from '../layout';
 import { glassy } from './front';
+import { lampSeed } from '../lamps';
 /** Main street, z at every 50 m of x (from the mapped road). */
 const ROAD = [-207.2, -212.4, -217.7, -222.1, -226.4, -231, -237.3, -243.6, -249.2, -254.5, -259.7, -265, -270.2, -275.9, -281.7, -287.4, -293, -287.9, -275.5, -255.2, -234.8, -214.4, -194.1, -173.7, -153.3, -133];
 export const roadZ = (x: number) => { const q = Math.max(0, Math.min(ROAD.length - 1.001, x / 50)), i = q | 0; return ROAD[i] + (ROAD[i + 1] - ROAD[i]) * (q - i); };
@@ -71,4 +72,4 @@ const TAG = 'shop|';
 /** The worker sends the open shops along with the named places; readShops takes them out again. */
 export function readShops(a: Map<string, { x: number; y: number; z: number }>): ShopAt[] { const o: ShopAt[] = []; for (const [n, p] of [...a]) if (n.startsWith(TAG)) { const [, , trade, lite, ax, az, w, d, s] = n.split('|'); o.push({ x: p.x, z: p.z, ax: +ax, az: +az, w: +w, d: +d, fy: p.y, trade, lite: lite === '1', s: +s }); a.delete(n); } return o; }
 /** Call once after the town is laid out: trades and colliders of all shops. */
-export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); L.forEach((u, i) => { if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }
+export function shopPlan(T: Town) { const L = [...T.out.cells.values()].flatMap((c) => c.units); trades(L); L.forEach((u, i) => { if (u.open) T.out.shops.push(u.x, u.fy, u.z, u.ax, u.az, u.w, lampSeed(u.s)); if (u.open) T.out.anchors.push([[TAG.slice(0, -1), i, u.trade, u.lite ? 1 : 0, u.ax, u.az, u.w, u.d, u.s].join('|'), u.x, u.z, Math.atan2(-u.az, u.ax), u.fy]); }); for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f); doorBoxes(T, L); }

@@ -1,5 +1,6 @@
 /** Scanned prop models close by: one batched draw for all of them. The generated version is hidden while the model shows. */
 import * as THREE from 'three';
+import { COOL, closing } from './lamps';
 import type { Game } from '../../core/types';
 import { K } from './mb';
 import { P } from './rooms/kinds';
@@ -14,7 +15,7 @@ const LIGHT: [number, number, number][] = [[K.POTATO, 3, 6], [K.TOMATO, 6, 10], 
 const PILE = 14, isPile = (k: number) => k >= P.POTATO;
 interface Tex { key: string; img: CanvasImageSource; grey: boolean }
 export function readItems(a: Float32Array, geo: THREE.BufferGeometry): Item[] {
-  const out: Item[] = []; for (let i = 0; i < a.length; i += STRIDE) { const m = new THREE.Matrix4().set(a[i + 4], a[i + 7], a[i + 10], a[i + 1], a[i + 5], a[i + 8], a[i + 11], a[i + 2], a[i + 6], a[i + 9], a[i + 12], a[i + 3], 0, 0, 0, 1); const c = new THREE.Color().setRGB(a[i + 13] / 255, a[i + 14] / 255, a[i + 15] / 255, THREE.SRGBColorSpace); out.push({ kind: a[i], m, x: a[i + 1], z: a[i + 3], col: new THREE.Vector4(c.r, c.g, c.b, a[i + 16] / 255), geo, start: a[i + 18], n: a[i + 19], saved: null, on: false, d: 0 }); } return out;
+  const out: Item[] = []; for (let i = 0; i < a.length; i += STRIDE) { const m = new THREE.Matrix4().set(a[i + 4], a[i + 7], a[i + 10], a[i + 1], a[i + 5], a[i + 8], a[i + 11], a[i + 2], a[i + 6], a[i + 9], a[i + 12], a[i + 3], 0, 0, 0, 1); const c = new THREE.Color().setRGB(a[i + 13] / 255, a[i + 14] / 255, a[i + 15] / 255, THREE.SRGBColorSpace); out.push({ kind: a[i], m, x: a[i + 1], z: a[i + 3], col: new THREE.Vector4(c.r, c.g, c.b, a[i + 16] / 256 /* glow after the point, seed of the shop before it */), geo, start: a[i + 18], n: a[i + 19], saved: null, on: false, d: 0 }); } return out;
 }
 export class Props {
   mesh: THREE.BatchedMesh | null = null; private near: number[] = []; private far: number[] = []; private shown: Item[] = []; private ids: number[] = []; private sig = ''; private warm = 0;
@@ -67,10 +68,10 @@ function propMaterial(col: THREE.Texture, nor: THREE.Texture) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { pCol: { value: col }, pNor: { value: nor } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT,aM; varying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=uv; vT=aT; vM=aM; vB=getBatchingColor(getIndirectIndex(gl_DrawID));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM; uniform mediump sampler2DArray pCol,pNor; uniform float gNight,gDay;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec4 vT,vB; flat varying vec4 vM; uniform mediump sampler2DArray pCol,pNor; uniform float gNight,gDay,gHour;')
       .replace('#include <map_fragment>', 'vec3 pc=texture(pCol,vec3(vU,min(vM.x,99.))).rgb; if(vM.x>254.) pc=vec3(1.); diffuseColor.rgb*=pc*vT.rgb*vT.rgb*mix(vec3(1.),vB.rgb,vT.a);').replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.z/255.;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.w/255.;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec3 mn=texture(pNor,vec3(vU,min(vM.y,99.))).xyz*2.-1.; if(vM.y<254.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 a=cross(q1,normal),b=cross(normal,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float dt=max(dot(T,T),dot(B,B)),sc=dt==0.?0.:inversesqrt(dt); normal=normalize(T*(mn.x*sc)-B*(mn.y*sc)+normal*max(mn.z,.3)); } }`)
-      .replace('#include <emissivemap_fragment>', '{ float nt=smoothstep(.05,.7,gNight); totalEmissiveRadiance+=diffuseColor.rgb*vB.a*(vec3(1.,.72,.44)*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,vB.a)); }');
+      .replace('#include <emissivemap_fragment>', `{ float nt=smoothstep(.05,.7,gNight),sd=floor(vB.a),g=fract(vB.a); vec3 warm=vec3(1.,.72,.44); if(mod(sd,2.)>.5){ nt*=smoothstep(0.,.03,${closing('sd')}-gHour); warm=2.1*(fract(sd*.618)<${COOL}?vec3(.86,.93,1.):warm); } totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`);
   }; return m;
 }
