@@ -133,7 +133,7 @@ export class Terrain {
         al=mix(al,mix(vec3(.105,.098,.088),vec3(.2,.17,.13),.35*n1),smoothstep(.25,.7,1.-A.a)*smoothstep(260.,400.,dist)*.9); // tar from afar, as the road pieces fade
         float mid=ns(vWp.xz*.33)*.55+ns(vWp.xz*.071+5.)*.45; al*=mix(1.,.7+.6*mid,(1.-f1)*(1.-road)*smoothstep(8.,60.,dist)); al*=mix(1.,.72+nh.a*.56,.8); al*=mix(1.,.5,smoothstep(.55,.95,wet+(n3-.5)*.15)); 
         #ifdef USE_FOG
-        { float low=(1.-smoothstep(.08,.35,gSunDir.y))*smoothstep(-.12,.02,gSunDir.y); al*=1.+low*mix(.35,.8,f1); } /* a low sun lights upright plants, not flat ground: rough earth still catches some, so the two stay close */
+        { float low=(1.-smoothstep(.08,.35,gSunDir.y))*smoothstep(-.12,.02,gSunDir.y); al*=1.+low*mix(.35,.8,f1); /* and light shines through standing leaves */ float lf=low*f1*smoothstep(1.15,1.6,al.g/max(al.r,1e-3)); al*=1.+vec3(1.25,1.,.35)*lf; } /* a low sun lights upright plants, not flat ground: rough earth still catches some, so the two stay close */
         #endif
         gJu*=1.-smoothstep(.13,.21,jd); al=mix(al,vec3(.028,.034,.024),gJu*.92); diffuseColor.rgb*=al; gR=mix(mix(c.a,.35,smoothstep(.85,1.,wet)*.7),.1,gJu); gAO=nn.a;
         vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far)*(1.-.92*gJu); dd*=1.-gJu; vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`)
