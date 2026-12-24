@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game, System } from '../../core/types';
 import type { Person } from '../../actors/person';
+import { shape } from '../../actors/animals';
 import { rel, vehicles } from '../../actors/shared';
 import { Beast, crowd, pace, type Crowd } from './crowd';
 import type { Clip } from './clips';
@@ -166,4 +167,4 @@ class Dust {
   update(dt: number) { this.on -= dt; this.o.visible = this.on > 0; if (this.on <= 0) return; for (let i = 0; i < this.n; i++) { const l = (this.life[i] = Math.max(0, this.life[i] - dt * 0.42)); this.a[i * 2] = l * (1 - l) * 0.62; if (l > 0) { this.a[i * 2 + 1] += dt * 0.55; this.p[i * 3 + 1] += dt * 0.16; this.p[i * 3] += dt * 0.35; } else this.a[i * 2 + 1] = 0; } this.o.geometry.attributes.position.needsUpdate = this.o.geometry.attributes.aA.needsUpdate = true; }
 }
 const _f = new THREE.Frustum(), _o = new THREE.Sphere(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
-export function create(g: Game): System { const z = new Zoo(g); (g as unknown as { zoo: Zoo }).zoo = z; return { name: 'animals', init() { z.init(); }, async warm() { await z.c.all(); z.fowl.make(); return (['brush', 'bale', 'cans', 'sheaf'] as const).map((k) => load(k)); }, update(dt) { z.update(dt); }, late(dt) { z.late(dt); } }; }
+export function create(g: Game): System { const z = new Zoo(g); (g as unknown as { zoo: Zoo }).zoo = z; return { name: 'animals', init() { z.init(); }, async warm() { await z.c.all(); z.fowl.make(); return [...(['brush', 'bale', 'cans', 'sheaf'] as const).map((k) => load(k)), (await shape(g, 'goat')).root, (await shape(g, 'donkey')).root]; /* the last two: led by hand, with joints of their own */ }, update(dt) { z.update(dt); }, late(dt) { z.late(dt); } }; }
