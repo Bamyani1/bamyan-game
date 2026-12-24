@@ -33,9 +33,15 @@ export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: F
       float Yb=P.y+dot(P.xz,vec2(.0097,-.0071))+(v3(vec3(P.xz*.02,1.))-.5)*5.; float b1=l1(Yb*.17+3.), b2=l1(Yb*.55), b3=l1(Yb*1.9), b4=v3(vec3(P.xz*.05,Yb*7.)); float big=f3(P*.06), mid=f3(P*.45);
       vec3 al=mix(vec3(.39,.268,.163),vec3(.45,.328,.208),smoothstep(.3,.75,b1*.7+big*.3)); al=mix(al,vec3(.375,.205,.128),smoothstep(.72,.9,b1*.55+b2*.45)*.6); al=mix(al,vec3(.49,.375,.265),smoothstep(.72,.95,b2)*.6); al=mix(al,vec3(.33,.262,.185),smoothstep(.7,.95,b3)*.35); 
       #ifdef FACE
-      { float hi=smoothstep(.3,.6,tone); vec3 lo=mix(vec3(.4,.272,.198),vec3(.475,.35,.262),smoothstep(.25,.8,b2*.7+big*.3)); lo=mix(lo,vec3(.345,.212,.158),smoothstep(.62,.8,b1*.4+b2*.6)*.7); lo=mix(lo,vec3(.53,.43,.335),smoothstep(.78,.95,b3)*.5); vec3 up=mix(vec3(.4,.292,.196),vec3(.465,.352,.245),smoothstep(.3,.75,big)); up=mix(up,vec3(.36,.24,.165),smoothstep(.7,.95,b1)*.45); al=mix(lo,up,hi); }
+      { /* one warm tan from foot to rim, a shade redder below; the beds only just show */ float hi=smoothstep(.3,.6,tone); float brk=smoothstep(.35,.7,f3(P*vec3(.09,.16,.09)+7.)); vec3 lo=mix(vec3(.405,.282,.198),vec3(.455,.33,.236),smoothstep(.25,.8,b2*.35+big*.65)); lo=mix(lo,vec3(.36,.232,.162),smoothstep(.62,.85,b1*.4+b2*.6)*.4*brk); lo=mix(lo,vec3(.49,.385,.29),smoothstep(.8,.97,b3)*.25*brk); vec3 up=mix(vec3(.41,.296,.202),vec3(.465,.348,.244),smoothstep(.3,.75,big)); up=mix(up,vec3(.375,.25,.172),smoothstep(.75,.95,b1)*.3*brk); al=mix(lo,up,hi); }
       #endif
-      al*=.84+.2*b3+.14*b4*(1.-far*.6); al*=.8+.4*mid;
+      
+      #ifdef FACE
+      al*=.94+.07*b3+.07*b4*(1.-far*.6);
+      #else
+      al*=.84+.2*b3+.14*b4*(1.-far*.6);
+      #endif
+      al*=.8+.4*mid;
       #ifdef FACE
       if(inn<.5){ al*=mix(1.,.62+.6*varn,.75); al=mix(al,al*vec3(.62,.52,.41),smoothstep(.62,.85,varn)*.45); al=mix(al,vec3(.36,.265,.185)*(.8+.4*mid),talus*.9); }
       #endif
