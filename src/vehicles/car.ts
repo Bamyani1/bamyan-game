@@ -112,9 +112,9 @@ export class Car implements Vehicle {
   }
   /** Where the ground ends, at the edge of the map, a vehicle is braked in time and held, whatever its speed; along the edge it goes on. The same rule stops the hero on foot: no ground a little way ahead. */
   private verge() {
-    const P = this.body.translation(), l = this.body.linvel(), hw = this.model.hw, hl = this.model.hl, ground = (x: number, z: number) => this.x.g.physics.groundY(x, P.y + 2, z, 600) !== null; let vx = l.x, vz = l.z;
+    const P = this.body.translation(), l = this.body.linvel(), hw = this.model.hw, hl = this.model.hl, R = this.x.roads; let vx = l.x, vz = l.z;
     for (const k of [0, 1]) {
-      const v = k ? vz : vx, s = Math.sign(v), half = Math.abs(k ? this.fwd.z : this.fwd.x) * hl + Math.abs(k ? this.left.z : this.left.x) * hw + 0.3, far = (v * v) / 14 + Math.abs(v) / 30; if (Math.abs(v) < 0.05) continue; const at = (d: number) => (k ? ground(P.x, P.z + s * (d + 15.5)) : ground(P.x + s * (d + 15.5), P.z)); /* the unseen wall stands 14 m inside the edge (world/terrain.ts, fence): stop before it, and do not crash into nothing */ if (at(half + far)) continue;
+      const v = k ? vz : vx, s = Math.sign(v), half = Math.abs(k ? this.fwd.z : this.fwd.x) * hl + Math.abs(k ? this.left.z : this.left.x) * hw + 0.3, far = (v * v) / 14 + Math.abs(v) / 30; if (Math.abs(v) < 0.05) continue; const at = (d: number) => (k ? R.has(P.x, P.z + s * (d + 15.5)) : R.has(P.x + s * (d + 15.5), P.z)); /* the unseen wall stands 14 m inside the edge (world/terrain.ts, fence): stop before it, and do not crash into nothing */ if (at(half + far)) continue;
       let a = -half, b = half + far; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (at(m)) a = m; else b = m; } const most = Math.sqrt(14 * Math.max(0, a - half)); if (Math.abs(v) <= most) continue; if (k) vz = s * most; else vx = s * most; if (this.driver === 'player' && this.x.g.time > this.told) { this.told = this.x.g.time + 60; this.x.g.ui.toast('End of the map', 'No road leads further here'); }
     }
     if (vx !== l.x || vz !== l.z) this.body.setLinvel({ x: vx, y: l.y, z: vz }, true);
