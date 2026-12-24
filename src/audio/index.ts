@@ -43,7 +43,7 @@ export function create(g: Game): System {
 
   // Walls and hills between the ear and a sound take its high tones; the great cliff throws loud sounds back.
   const ear = new THREE.Vector3(), dir = new THREE.Vector3();
-  m.occluded = (x, y, z) => { ear.set(m.lx, m.ly, m.lz); dir.set(x, y + 0.6, z).sub(ear); const d = dir.length(); if (d < 4 || !g.physics) return false; return !!g.physics.raycast(ear, dir.divideScalar(d), d - 2.5); };
+  m.occluded = (x, y, z) => { ear.set(m.lx, m.ly, m.lz); dir.set(x, y + 0.6, z).sub(ear); const d = dir.length(); if (d < 4 || !g.physics) return false; return !!g.physics.raycast(ear, dir.divideScalar(d), d - (amb.indoor > 0.5 ? 1.2 : 2.5)); };
   m.echo = (x, y, z) => {
     const cl = g.world.j?.cliff; if (!cl || amb.indoor > 0.3) return null; let best = 1e9, bx = 0, bz = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - m.lx, cl.pts[i + 1] - m.lz); if (d < best) { best = d; bx = cl.pts[i]; bz = cl.pts[i + 1]; } } if (best > 260) return null;
     const by = g.world.heightAt(bx, bz + 4) + 14, back = Math.hypot(bx - m.lx, by - m.ly, bz - m.lz), path = Math.hypot(x - bx, y - by, z - bz) + back, delay = (path - m.dist(x, y, z)) / 343; if (delay < 0.12) return null; return { x: bx, y: by, z: bz, delay, path, gain: 0.45 * Math.min(1, 160 / path) };
