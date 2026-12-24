@@ -445,7 +445,7 @@ export class Rig {
   ikOn = 0; footY = [0, 0]; footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)]; private fy = [0, 0]; private drop = 0;
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0]; /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()]; footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
-  onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
+  onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
   /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
   /** for each foot, all in the world: how far from its place in the clip (x, z, turn a), held to a spot (px, pz, pa), and a step from (sx, sz, sa), t 0..1 */ private held = [0, 1].map(() => ({ x: 0, z: 0, a: 0, on: false, t: 1, px: 0, pz: 0, pa: 0, wx: 0, wz: 0, sx: 0, sz: 0, sa: 0 }));
@@ -555,7 +555,7 @@ export class Rig {
       this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
+    this.fk(); if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
@@ -587,7 +587,7 @@ export class Rig {
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0; /** the shoulders follow the handlebars, radians */ twist = 0;
   private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this; const A = sA.fromArray(mp, a * 3), Bm = sB.fromArray(mp, b * 3), C = sC.fromArray(mp, c * 3); const l1 = A.distanceTo(Bm), l2 = Bm.distanceTo(C); const d = sD.copy(t).sub(A); const dl = Math.min(d.length(), (l1 + l2) * 0.998); if (dl < 0.05) return; d.normalize();
-    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, 0, 1); else if (out) pole.copy(out); else if (side) pole.normalize().lerp(ve.set(side * 0.75, -0.8, -0.35), this.elbows); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
+    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, d.z, -d.y); /* forward under him, up when the leg goes ahead: never a flip */ else if (out) pole.copy(out); else if (side) pole.normalize().lerp(ve.set(side * 0.75, -0.8, -0.35), this.elbows); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
     const nb = sN.copy(A).addScaledVector(d, l1 * ca).addScaledVector(pole, l1 * Math.sqrt(1 - ca * ca)), nc = sM.copy(A).addScaledVector(d, dl);
     qc.setFromUnitVectors(vd.copy(Bm).sub(A).normalize(), ve.copy(nb).sub(A).normalize()); const e = C.sub(Bm).applyQuaternion(qc).normalize(); const pa = this.def.bones[a].parent;
     qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c);
@@ -617,8 +617,8 @@ export class Rig {
   }
   private feet(dt: number) {
     const k = this.key, F = [k.L_Foot, k.R_Foot]; if (F[0] < 0 || k.L_Thigh < 0) return; const e = 1 - Math.exp(-14 * dt), w = this.ikOn; for (let i = 0; i < 2; i++) this.fy[i] += (Math.max(-0.45, Math.min(0.45, this.footY[i])) * w - this.fy[i]) * e;
-    const want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1])); this.drop += (want - this.drop) * e; if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) < 0.004) return;
-    const mp = this.mp; const T = sT; T[0].fromArray(mp, F[0] * 3); T[1].fromArray(mp, F[1] * 3); for (let i = 1; i < mp.length; i += 3) mp[i] += this.drop;
+    const want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1])); this.drop += (want - this.drop) * e; if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat < 0.004) return;
+    const mp = this.mp; const T = sT; T[0].fromArray(mp, F[0] * 3); T[1].fromArray(mp, F[1] * 3); for (let i = 1; i < mp.length; i += 3) mp[i] += this.drop - this.squat;
     for (let i = 0; i < 2; i++) { const t = T[i], low = 1 - smooth((t.y - 0.12) / 0.25); t.y += this.fy[i]; const s = i ? 'R' : 'L'; this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t); qc.setFromUnitVectors(UP, vd.copy(UP).lerp(this.footN[i], 0.85 * low * w).normalize()); qa.fromArray(this.mq, F[i] * 4).premultiply(qc).toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
   }
   private brace() {
