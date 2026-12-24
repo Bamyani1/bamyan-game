@@ -35,11 +35,23 @@ class Missions implements MissionsApi {
   start(id: string, from = 0) { const m = STORY.find((q) => q.id === id); if (m) void this.go(m, from, {}); }
   /** The menu's restart goes back to the first step. */
   restart() { if (this.run) void this.go(this.run.mission, 0, {}); }
+  /** Has the mission in hand come past a checkpoint? */
+  get past() { return !!this.active && !!this.run && this.run.check > 0; }
+  /** Back to the last checkpoint, from the menu. */
+  checkpoint() { const r = this.run; if (r) void this.go(r.mission, r.check, this.kept(r), true); }
+  /** What a new try from the last checkpoint needs. A wreck too goes on near the place where it happened. */
+  private kept(r: Run) { const gone = r.data.gone as number | undefined; return { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined }; }
+  /** Out of the game, back to the title, without loading everything again. The save stays as it is. */
+  async quit() {
+    const g = this.g, P = g.player, old = this.run, me = ++this.token; this.save(); this.busy = false; old?.stop(); await g.ui.fade(1, 0.5); if (me !== this.token) return; g.interact.remove('story-start'); this.free.leave(); this.free.life.wheels.hide(); old?.clean(); g.sky.free = true; g.sky.scene(null); this.run = null; g.ui.reset();
+    if (P.vehicle) g.vehicles.exit(); const h = spot(g, 'home'); if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw); P.carry(null); void P.play(null); P.teleport(h.x, h.z, h.yaw, h.y); P.camera.release(); g.started = false;
+  }
+  private t0 = 0; /** a try from the start: its time is worth telling */ private whole = false;
   private async go(m: Mission, from: number, keep: Record<string, unknown>, again = false) {
     const g = this.g, me = ++this.token; this.busy = true; const old = this.run; this.free.leave(); g.interact.remove('story-start'); old?.stop(); await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01); if (me !== this.token) return; old?.clean(); g.ui.reset(); const P = g.player; if (P.state === 'dead') { if (P.vehicle) g.vehicles.exit(); const { x, y, z } = P.position; P.respawn(x, z, P.yaw); P.teleport(x, z, P.yaw, y); } const r = (this.run = new Run(g, m, (q, why) => void this.failed(q, why))); r.saved = (q) => this.keepAt(q); Object.assign(r.data, keep); r.data.night = (h: number) => { if (!g.q.get('t')) g.sky.set(h); };
     g.sky.scene(m.sky ?? null); if (!g.q.get('t')) { g.sky.frozen = false; g.sky.rate = 0.12; g.sky.set(m.hour + from * 0.04); } g.vehicles.setTraffic(m.traffic); g.npcs.setAmbient(m.ambient); g.vehicles.clearHeat(); g.vehicles.heatEnabled = m.heat; this.busy = false;
     try {
-      await r.play(from, async () => { await this.built(r); this.sweep(); void g.ui.fade(0, 0.8); if (!again) { g.emit('mission:start', { id: m.id, title: m.title }); g.ui.banner(`${m.title}|${m.dari}`, m.sub, 'start'); } }); if (r.over) return; await this.passed(r);
+      await r.play(from, async () => { await this.built(r); this.sweep(); void g.ui.fade(0, 0.8); if (from === 0 && !again) { this.t0 = g.time; this.whole = true; } else if (!again) this.whole = false; if (!again) { g.emit('mission:start', { id: m.id, title: m.title }); g.ui.banner(`${m.title}|${m.dari}`, m.sub, 'start'); } }); if (r.over) return; await this.passed(r);
     } catch (e) { if (!(e instanceof Stop)) { console.error('[mission ' + m.id + ']', e); if (me === this.token && !r.over) r.fail('Something went wrong with the story. Trying again.'); } }
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
@@ -49,12 +61,11 @@ class Missions implements MissionsApi {
   private async passed(r: Run) {
     const g = this.g, m = r.mission, me = this.token; const pay = (r.data.pay ?? m.pay ?? 0) as number; r.stop(); const first = !this.saveData.done.includes(m.id); if (first) this.saveData.done.push(m.id); const next = STORY.find((q) => q.id === m.next); if (next && !this.saveData.done.includes(next.id)) this.saveData.at = { id: next.id, step: next.steps[0].id }; else delete this.saveData.at; this.saveData.money += pay; this.save(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); const last = m.id === 'light' || m.id === STORY[STORY.length - 1].id; /* a chapter ends with its credits, back in the bazaar */
     if (m.next) { r.still(); if (me === this.token) this.start(m.next); return; } /* the story runs on: no title, no gap */
-    if (!last) g.ui.banner(`${m.title}|${m.dari}`, pay ? `Done. ${pay} afghani earned.` : 'Done.', 'pass');
-    await g.ui.fade(1, 0.7); if (me !== this.token) return; r.clean(false); g.sky.free = true; g.sky.scene(null); g.player.camera.release(); this.run = null; const p = g.player.position; g.player.teleport(p.x, p.z, g.player.yaw, p.y); g.player.setControl(true); void g.player.play(null);
+    if (!last) { const t = Math.round(g.time - this.t0), n = STORY.filter((q) => this.saveData.done.includes(q.id)).length, facts: [string, string][] = [['Story', `${n} of ${STORY.length}`]]; if (pay) facts.unshift(['Earned', `${pay} afghani`]); if (this.whole) facts.unshift(['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]); const read = g.ui.card(`${m.title}|${m.dari}`, first ? 'Mission done' : 'Done once more', 'pass', { facts, secs: 3.6 }); await g.ui.fade(1, 0.7); await read; } else await g.ui.fade(1, 0.7); if (me !== this.token) return; r.clean(false); g.sky.free = true; g.sky.scene(null); g.player.camera.release(); this.run = null; const p = g.player.position; g.player.teleport(p.x, p.z, g.player.yaw, p.y); g.player.setControl(true); void g.player.play(null);
     if (last) { const s = outside(g); g.player.teleport(s.x, s.z, s.yaw, s.y); g.player.camera.yaw = s.yaw; if (!g.q.get('t')) g.sky.set(8.5); this.bike('teahouse_door'); } else if (m.id === 'kachalu') this.bike('depot'); this.roam(true); await g.ui.fade(0, 0.9);
   }
   private async failed(r: Run, why: string) {
-    const g = this.g, m = r.mission, me = ++this.token; this.busy = true; g.emit('mission:fail', { id: m.id, reason: why }); g.ui.reset(); g.audio.music(null); g.ui.banner('Not like that', why, 'fail'); await new Promise((k) => setTimeout(k, 2800)); if (me !== this.token) return; const gone = r.data.gone as number | undefined; /* a wreck too goes on near the place where it happened */ const keep = { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined }; void this.go(m, r.check, keep, true);
+    const g = this.g, m = r.mission, me = ++this.token; this.busy = true; g.emit('mission:fail', { id: m.id, reason: why }); g.ui.reset(); g.audio.music(null); await g.ui.card('Not like that', why, 'fail', { key: r.check > 0 ? 'Back to the last checkpoint' : 'Try again', secs: 4 }); if (me !== this.token) return; void this.go(m, r.check, this.kept(r), true);
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
