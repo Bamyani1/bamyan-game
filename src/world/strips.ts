@@ -53,6 +53,14 @@ export function covered(all: Laid[]) {
   }
   return bits;
 }
+/** A finished strip of road or water, ready for the graphics card. */
+export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river' | 'calm'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
+export function pack(s: Strip, kind: StripGeo['kind']): StripGeo {
+  const p = new Float32Array(s.p), n = new Float32Array(p.length), I = s.ix; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2], vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { n[q] += x; n[q + 1] += y; n[q + 2] += z; } }
+  for (let i = 0; i < p.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
+  return { kind, p, n, uv: new Float32Array(s.uv), a: new Float32Array(s.a), ix: p.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), ball: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2] };
+}
 /** Writes the tarred roads into the fourth channel of a cover picture (255 none, 0 tar), so that they still show from the cliff, where the road pieces themselves are no longer drawn. n: samples per side, st: metres between them, x0, z0: its corner. */
 export function pave(d: Uint8Array | Uint8ClampedArray, n: number, st: number, x0: number, z0: number, roads: Road[]) {
   const a = (v: number) => Math.max(0, Math.min(n - 1, Math.round(v / st)));

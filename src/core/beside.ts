@@ -1,9 +1,9 @@
-import type { findPlots } from '../world/plots'; import type { World } from '../world/world';
+import type { findPlots } from '../world/plots'; import type { World, WorldJson } from '../world/world'; import type { StripGeo } from '../world/strips';
 type Bytes = Uint8Array<ArrayBuffer>;
 /** What can be asked: [question, answer]. */
 export interface Asked {
   /** the map itself, before the other questions */ map: [Pick<World, 'h' | 'far' | 'res' | 'half' | 'cell' | 'splatA' | 'splatB' | 'trees'>, null];
-  /** slopes of the ground */ near: [null, Bytes]; /** slopes of the mountains around */ far: [{ res: number; half: number }, Bytes]; plots: [null, ReturnType<typeof findPlots>];
+  /** slopes of the ground */ near: [null, Bytes]; /** slopes of the mountains around */ far: [{ res: number; half: number }, Bytes]; plots: [null, ReturnType<typeof findPlots>]; /** the roads of the town, and which ground lies under them: see covered() in strips.ts */ roads: [Pick<WorldJson, 'roads' | 'bridges'>, { strips: StripGeo[]; under: Bytes }];
   /** the painted ground of the map screen */ relief: [{ splatA: ImageData }, Uint8ClampedArray<ArrayBuffer>];
   /** list: name, colour when it is missing, file ending. S: pixels a side */ layers: [{ base: string; list: [string, number, string][]; S: number }, { cd: Bytes; nd: Bytes; avg: number[][] }];
 }
