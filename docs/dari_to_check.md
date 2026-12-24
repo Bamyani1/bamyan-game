@@ -397,7 +397,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | تو از برادرم بهتر می‌رانی. تشکر. | You drive better than my brother. Thank you. | taxi, sherds |
 | راست است که چراغ را تو پس آوردی؟ | Is it true that you brought the lamp back? | taxi, sherds |
 | اولادهایم باور نمی‌کنند که کی مرا آورد. | My children will not believe who drove me home. | taxi, sherds |
-| لطفاً موسیقی را کم کن. سرم درد می‌کند. | Please turn the music down. My head hurts. | taxi, sherds |
+| امروز سرم درد می‌کند. لطفاً آرام بران. | My head hurts today. Please drive gently. | taxi, sherds |
 | تشکر. به خیر بروی. | Thank you. Drive safely. | taxi, sherds |
 | زود شو، لطفاً. عروسی بچه کاکایم است و ناوقت شده. | Hurry, please. I am late for my cousin's wedding. | taxi, sherds |
 | رسیدیم. تشکر! | We made it. Thank you! | taxi, sherds |
