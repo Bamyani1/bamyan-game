@@ -41,7 +41,7 @@ export const arcade = (hx: number, hz: number, sd: number): Piece['f'] => (g) =>
     const front = Math.max(Math.abs(z - hz + 0.4) - th, Math.abs(x) - hx, v - top(i, x), -arch(o, v, w * 0.31, 1.25)); s = Math.min(s, front);
     const back = Math.max(Math.abs(z + hz - 0.4) - th, Math.abs(x) - hx, v - top(i + 20, x) * 1.1, -Math.max(arch(o, v - 0.5, w * 0.24, 0.8), -(z + hz - 0.4) + 0.05)); s = Math.min(s, back);
     for (const k of [i, i + 1]) { const c = -hx + k * w, q = clamp(c, -hx + 0.4, hx - 0.4); s = Math.min(s, Math.max(Math.abs(x - q) - th, Math.abs(z) - hz, v - top(k + 40, z) * (0.75 + 0.3 * smooth(-hz, hz, -z)))); }
-    s = Math.min(s, Math.max(Math.abs(x) - hx - 0.7, Math.abs(z) - hz - 0.7, v - 0.05 - 0.75 * smooth(0.45, 0.8, n3(x * 0.55 + sd, 2, z * 0.55)) * smooth(1.4, 0.2, Math.min(Math.abs(Math.abs(z) - hz + 0.4), Math.abs(o) > w / 2 - 1 ? 0.6 : 9))));
+    s = Math.min(s, Math.max(Math.abs(x) - hx - 0.7, Math.abs(z) - hz - 0.7, v - 0.05 + 0.5 * smooth(-0.1, 0.7, Math.max(Math.abs(x) - hx, Math.abs(z) - hz)) /* runs out into the ground */ - 0.75 * smooth(0.45, 0.8, n3(x * 0.55 + sd, 2, z * 0.55)) * smooth(1.4, 0.2, Math.min(Math.abs(Math.abs(z) - hz + 0.4), Math.abs(o) > w / 2 - 1 ? 0.6 : 9))));
     return s + fb(x * 1.3, y * 1.3, z * 1.3, 3) * 0.13;
   };
 };
