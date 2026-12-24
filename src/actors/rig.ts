@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
+import { jacket } from './winter';
 import { standinDef, standinClips } from './standin';
 
 // ---- skin and cloth ----
@@ -40,6 +41,19 @@ const FRAG = /* glsl */`
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem; uniform vec3 pKnit; /* age, stubble, dust, seed */
 float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0; const vec3 pWrap = vec3( 0.26, 0.11, 0.07 );
+float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
+/* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
+float pFold( vec3 q, float n ) {
+  vec2 p = vec2( abs( q.x ), q.y + ( n - 0.5 ) * 0.004 ); float f = 0.0;
+  f += pSeg( p, vec2( 0.0175, -0.038 ), vec2( 0.0285, -0.058 ), 0.0022 ) + pSeg( p, vec2( 0.0285, -0.058 ), vec2( 0.0325, -0.074 ), 0.0022 ) * 0.9 + pSeg( p, vec2( 0.0275, -0.076 ), vec2( 0.0300, -0.096 ), 0.0019 ) * 0.8;
+  f += 0.55 * ( pSeg( p, vec2( 0.049, 0.004 ), vec2( 0.063, 0.013 ), 0.0011 ) + pSeg( p, vec2( 0.050, 0.000 ), vec2( 0.066, 0.002 ), 0.0011 ) + pSeg( p, vec2( 0.049, -0.005 ), vec2( 0.063, -0.011 ), 0.0011 ) );
+  f += 0.6 * ( pSeg( p, vec2( 0.018, -0.013 ), vec2( 0.040, -0.0165 ), 0.0014 ) + pSeg( p, vec2( 0.022, -0.020 ), vec2( 0.045, -0.021 ), 0.0014 ) );
+  f += 0.5 * ( pSeg( p, vec2( 0.040, -0.036 ), vec2( 0.052, -0.066 ), 0.0015 ) + pSeg( p, vec2( 0.047, -0.030 ), vec2( 0.060, -0.060 ), 0.0015 ) );
+  f += 0.5 * pSeg( p, vec2( 0.0045, 0.010 ), vec2( 0.0055, 0.026 ), 0.0011 );
+  f += 0.42 * smoothstep( 0.2 + 0.7 * fract( n * 5.0 + q.x * 9.0 ) * n, 1.0, sin( ( q.y + q.x * q.x * 2.2 + ( n - 0.5 ) * 0.011 + 0.0012 * sin( q.x * 130.0 ) ) * 640.0 ) ) * smoothstep( 0.028, 0.036, p.y ) * ( 1.0 - smoothstep( 0.03, 0.055, p.x ) ) * ( 0.5 + n );
+  f += 0.22 * smoothstep( 0.4, 1.0, sin( q.x * 1300.0 + n * 9.0 ) ) * exp( - pow( ( q.y + 0.055 ) / 0.004, 2.0 ) ) * ( 1.0 - smoothstep( 0.014, 0.022, p.x ) );
+  return min( f, 1.0 ) * step( 0.0, q.z + 0.045 );
+}
 float pHash( vec2 q ) { return fract( sin( dot( q, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 /* printed cotton: x how much of the print, y which of its two colours; q counts motifs */
 vec2 pMotif( vec2 q, float kind ) {
@@ -99,10 +113,11 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           float L = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ), bare = pSkin * smoothstep( 0.03, 0.10, L );
           /* sun on nose and cheeks, uneven tone, tired skin round the eyes */
           float sun = exp( -dot( ( fp - vec3( 0.0, -0.034, 0.045 ) ) * vec3( 1.0, 0.8, 0.5 ), ( fp - vec3( 0.0, -0.034, 0.045 ) ) * vec3( 1.0, 0.8, 0.5 ) ) / 0.0003 ) + 0.8 * exp( -pow( ( abs( fp.x ) - 0.043 ) / 0.02, 2.0 ) - pow( ( fp.y + 0.038 ) / 0.017, 2.0 ) );
-          diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.09, 0.87, 0.80 ), min( 1.0, sun ) * bare * ( 0.45 + 0.4 * pAge.x ) );
-          float blot = texture2D( pMap, vMapUv * 2.3 + pAge.w ).b; diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.05, 0.99, 0.95 ) * ( 0.80 + 0.36 * blot ), bare * ( 0.45 + 0.55 * pAge.x ) );
+          diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.10, 0.80, 0.72 ), min( 1.0, sun ) * bare * ( 0.50 + 0.35 * pAge.x ) * ( 0.45 + 1.0 * texture2D( pMap, vMapUv * 3.1 + pAge.w * 1.7 ).b ) * ( 0.75 + 0.5 * fract( pAge.w * 7.0 ) ) ); /* cheeks burnt by wind and sun, patchy, more in some */
+          float blot = texture2D( pMap, vMapUv * 2.3 + pAge.w ).b; diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.05, 0.99, 0.95 ) * ( 0.76 + 0.44 * blot ), bare * ( 0.55 + 0.45 * pAge.x ) ); { float fr = smoothstep( 0.70, 0.92, 1.0 - texture2D( pMap, vMapUv * 5.3 + pAge.w * 2.3 ).g ); diffuseColor.rgb *= 1.0 - vec3( 0.16, 0.24, 0.28 ) * fr * bare * min( 1.0, sun + 0.25 ); }
           float bag = exp( -pow( ( abs( fp.x ) - 0.030 ) / 0.017, 2.0 ) - pow( ( fp.y + 0.013 ) / 0.007, 2.0 ) ); diffuseColor.rgb *= 1.0 - bag * bare * ( 0.10 + 0.22 * pAge.x ) * vec3( 0.8, 1.0, 1.0 );
           float spot = smoothstep( 0.80, 0.95, 1.0 - texture2D( pMap, vMapUv * 1.7 + pAge.w * 3.1 ).g ); diffuseColor.rgb *= 1.0 - spot * bare * 0.30 * pAge.x;
+          { float old = smoothstep( 0.8, 1.0, pAge.x ) * ( 1.0 - step( 0.001, pAge.y ) ); if ( old > 0.0 ) { float n = texture2D( pMap, vMapUv * 4.0 ).b, fo = pFold( fp, n ); diffuseColor.rgb *= 1.0 - bare * old * ( fo * vec3( 0.34, 0.42, 0.46 ) ); float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.10, 0.97, 0.86 ), 0.22 * old * bare ); float brow = exp( -pow( ( fp.y - 0.0165 ) / 0.0085, 2.0 ) ) * step( 0.0, fp.z + 0.03 ) * ( 1.0 - smoothstep( 0.05, 0.06, abs( fp.x ) ) ) * ( 1.0 - smoothstep( 0.10, 0.26, g ) ) * pSkin; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.26, 0.24, 0.22 ), 0.6 * brow * old ); } }
           /* short stubble along jaw, chin and upper lip */
           float jaw = ( 1.0 - smoothstep( -0.092, -0.076, fp.y - 1.2 * max( 0.0, abs( fp.x ) - 0.028 ) ) ) * smoothstep( -0.150, -0.118, fp.y ) + 0.8 * exp( -pow( fp.x / 0.022, 2.0 ) - pow( ( fp.y + 0.056 ) / 0.006, 2.0 ) ); float st = texture2D( pMap, vMapUv * 26.0 ).g; diffuseColor.rgb *= 1.0 - pAge.y * clamp( jaw, 0.0, 1.0 ) * bare * vec3( 0.36, 0.33, 0.30 ) * ( 0.55 + 0.9 * ( 1.0 - st ) );
           /* the ball lies in the shade of the lids */
@@ -134,6 +149,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         vec2 q = vMapUv, qx = dFdx( q ), qy = dFdy( q ); vec2 b = vec2( 0.0 ); float near = ( 1.0 - smoothstep( 1.5, 7.0, vViewPosition.z ) );
         #ifdef P_HEAD
           if ( near > 0.0 && pEyeK < 0.5 ) { float h = texture2D( pMap, q * 13.0 ).g; b += ( vec2( texture2D( pMap, ( q + qx ) * 13.0 ).g, texture2D( pMap, ( q + qy ) * 13.0 ).g ) - h ) * 0.00030 * pSkin * near; float h2 = texture2D( pMap, q * 5.0 ).b; b += ( vec2( texture2D( pMap, ( q + qx ) * 5.0 ).b, texture2D( pMap, ( q + qy ) * 5.0 ).b ) - h2 ) * 0.0006 * pSkin * ( 0.3 + pAge.x ) * near; }
+          if ( near > 0.0 && pEyeK < 0.5 && pAge.x > 0.8 && pAge.y < 0.001 ) { vec3 fx = dFdx( fp ), fy = dFdy( fp ); float n = texture2D( pMap, q * 4.0 ).b, h = pFold( fp, n ); b -= ( vec2( pFold( fp + fx, n ), pFold( fp + fy, n ) ) - h ) * 0.0011 * smoothstep( 0.8, 1.0, pAge.x ) * pSkin * near; }
           if ( pEyeK > 0.5 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.8 ) );
         #else
           float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near; }
@@ -225,9 +241,9 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
 /** One clip resampled to 30 fps. q: frames x bones x 4 (local), p: frames x 3 (offset of the hip bone from rest). */
 export interface Clip { name: string; dur: number; n: number; loop: boolean; q: Float32Array; p: Float32Array; /** natural ground speed, m/s */ speed: number; /** gait cycles in the clip */ cycles: number; /** cycle phase where the left foot is furthest forward */ phase: number }
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
-export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[] }
+export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef }
+export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -288,6 +304,7 @@ function thin(m: MeshDef, keep = 0) {
   const head = /_head/.test(([m.mat].flat()[0] as THREE.Material).name), [I] = MeshoptSimplifier.simplify(Uint32Array.from(ix.array as ArrayLike<number>), P, 3, Math.floor((ix.count * (keep || (head ? 0.5 : 0.27))) / 3) * 3, keep ? 0.05 : 0.02);
   const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(new THREE.BufferAttribute(p.count > 65535 ? I : Uint16Array.from(I), 1)); if (keep) m.geo = q; else m.mid = q;
 }
+const sameSkin = (a: MeshDef, b: MeshDef) => a.joints.length === b.joints.length && a.joints.every((j, i) => j === b.joints[i] && (a.inv[i] === b.inv[i] || a.inv[i].elements.every((e, k) => Math.abs(e - b.inv[i].elements[k]) <= 1e-6 * (1 + Math.abs(e)))));
 function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
   const L = d.filter((m) => !cutout(m)); if (L.length < 2 || L[0] !== d[0]) return null; const at = new Map(L[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(); const P: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
   for (const m of L) {
@@ -305,14 +322,14 @@ function pixels(t: THREE.Texture | null) {
 }
 const CROWD = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }); CROWD.name = 'crowd'; const crowds = new Map<string, THREE.BufferGeometry | null>();
 /** A person far away as one mesh: the colours of cloth and skin sit in its points, so it needs one draw call and no picture. */
-function crowdGeo(low: MeshDef[], mats: THREE.Material[]): THREE.BufferGeometry | null {
+function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: number | null): THREE.BufferGeometry | null {
   const L = low.map((d, i) => ({ d, m: mats[i] as THREE.MeshStandardMaterial })).filter((q) => !cutout(q.d)); if (!L.length || L[0].d !== low[0]) return null; const at = new Map(low[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), c = new THREE.Color(), t = new THREE.Color(); const P: number[] = [], Q: number[] = [], C: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
   for (const { d, m } of L) {
-    const px = pixels(m.map), dye = (m.userData.dye ?? {}) as Dye, g = d.geo.attributes, uv = g.uv, bd = g.aBd; if (!px || !uv || !bd || d.joints.some((j) => !at.has(j))) return null;
+    const eye = (m.userData.part as Part | undefined)?.eye.y ?? 0, hem = (eye > 0.5 ? eye : 1.64) * 0.585; const px = pixels(m.map), dye = (m.userData.dye ?? {}) as Dye, g = d.geo.attributes, uv = g.uv, bd = g.aBd; if (!px || !uv || !bd || d.joints.some((j) => !at.has(j))) return null;
     M.copy(low[0].inv[at.get(d.joints[0])!]).invert().multiply(d.inv[0]); N.getNormalMatrix(M); const o = P.length / 3, n = g.position.count;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(g.position, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(g.normal, i).applyMatrix3(N).normalize(); Q.push(v.x, v.y, v.z); for (let k = 0; k < 4; k++) { J.push(at.get(d.joints[g.skinIndex.getComponent(i, k)]) ?? 0); W.push(g.skinWeight.getComponent(i, k)); }
-      const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (h !== undefined) c.multiply(t.set(h));
+      const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat !== null && kind === CLOTH && bd.getY(i) > 0.8 && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat); else if (h !== undefined) c.multiply(t.set(h));
       if (kind !== SKIN && kind !== EYE) c.lerp(t.setRGB(0.34, 0.26, 0.18), 0.5 * (dye.dust ?? 0.35) * (1 - Math.min(1, Math.max(0, bd.getY(i) / 0.62)))); C.push(c.r, c.g, c.b);
     }
     const x = d.geo.index; for (let i = 0, k = x ? x.count : n; i < k; i++) I.push(o + (x ? x.getX(i) : i));
@@ -371,7 +388,7 @@ const TOP = /_(head|hat|cap|opacity|hair|beard)/;
 /** The head of one file on the clothes of another. Both must stand on the same bones. */
 function join(h: CharDef, w: CharDef): CharDef {
   const at = new Map(w.bones.map((b, i) => [b.name, i])); for (const b of h.bones) { const i = at.get(b.name), c = i === undefined ? null : w.bones[i]; if (!c || (!/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name) && c.pos.distanceTo(b.pos) > 0.012)) { console.info('people: skeletons differ, kept whole', b.name); return h; } }
-  const name = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name, go = (m: MeshDef): MeshDef => ({ ...m, joints: m.joints.map((j) => at.get(h.bones[j].name)!) }); const mix = (a: MeshDef[], b: MeshDef[]) => [...b.filter((m) => !TOP.test(name(m))), ...a.filter((m) => TOP.test(name(m))).map(go)];
+  const name = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name, go = (m: MeshDef): MeshDef => ({ ...m, joints: m.joints.map((j) => at.get(h.bones[j].name)!), skin: undefined, flat: undefined }); const mix = (a: MeshDef[], b: MeshDef[]) => [...b.filter((m) => !TOP.test(name(m))), ...a.filter((m) => TOP.test(name(m))).map(go)];
   // the face keeps the bones of its own head
   const bones = w.bones.map((b) => ({ ...b })); for (const b of h.bones) if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name)) { const c = bones[at.get(b.name)!]; c.pos = b.pos; c.quat = b.quat; }
   const f = h.face, k = (i: number) => (i < 0 ? i : at.get(h.bones[i].name)!); const face = f && { ...f, head: k(f.head), eyes: f.eyes.map(k), top: f.top.map(k), low: f.low.map(k), jaw: k(f.jaw), lip: k(f.lip), corner: f.corner.map(k), cheek: f.cheek.map(k), brow: f.brow.map(k), nose: k(f.nose), all: f.all.map(k) };
@@ -418,7 +435,7 @@ export class Rig {
   full: THREE.SkinnedMesh[] = []; low: THREE.SkinnedMesh[] = []; key = {} as Record<KeyBone, number>;
   /** model-space positions and rotations after the last pose */ mp: Float32Array; mq: Float32Array;
   private lq: Float32Array; private pose: Float32Array; private px = 0; private py = 0; private pz = 0; private li: Int16Array; private hip: number; private bones: THREE.Bone[]; private sk: THREE.Skeleton[] = []; private dirty: boolean[] = []; private kids: Int16Array[] = []; private skip: Uint8Array;
-  private bp = new THREE.Vector3(); private bq = new THREE.Quaternion(); private bs = 1; private mods = new Map<number, THREE.Quaternion>(); private over: Over[] = [];
+  private bp = new THREE.Vector3(); private bq = new THREE.Quaternion(); private bs = 1; private mods: (THREE.Quaternion | undefined)[] = []; private over: Over[] = [];
   // locomotion inputs
   speed = 0; crouch = 0; carry = 0; scared = 0; back = false; idle = 'idle'; phase = Math.random(); private idleT = Math.random() * 5; lod = -1;
   /** radians: roll into turns, forward lean, walking direction relative to the facing */ roll = 0; pitch = 0; legYaw = 0; lookYaw = 0; lookPitch = 0; aimPitch = 0;
@@ -431,11 +448,13 @@ export class Rig {
   /** direction of the root in the world, for steps while turning on the spot; null: no such steps */ heading: number | null = null; private was: number | null = null; private lag = [0, 0]; private stepT = [1, 1]; private stepA = [0, 0]; private spin = 0;
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
     const n = def.bones.length; this.mp = new Float32Array(n * 3); this.mq = new Float32Array(n * 4); this.lq = new Float32Array(n * 4); this.li = Int16Array.from(def.bones, (b) => lib.idx.get(b.name) ?? -1); this.pose = new Float32Array(lib.names.length * 4);
-    def.bones.forEach((b, i) => b.quat.toArray(this.lq, i * 4)); this.hip = Math.max(0, def.bones.findIndex((b) => b.name === lib.names[lib.hip])); this.bones = def.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; });
+    def.bones.forEach((b, i) => b.quat.toArray(this.lq, i * 4)); this.hip = Math.max(0, def.bones.findIndex((b) => b.name === lib.names[lib.hip])); this.bones = def.bones.map(() => new THREE.Bone()); /* only to count them: matrices() works them out */ def.flat ??= { parent: Int16Array.from(def.bones, (b) => b.parent), pos: Float32Array.from(def.bones.flatMap((b) => b.pos.toArray())) };
     for (const k of K) this.key[k] = def.bones.findIndex((b) => b.name === 'Bip01_' + k || b.name === k); const s = new THREE.Vector3(); def.base.decompose(this.bp, this.bq, s); this.bs = s.y || 1;
     for (let i = 0; i < n; i++) { const r: number[] = []; for (let j = i + 1; j < n; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
     this.skip = Uint8Array.from(lib.names, (x) => (/Finger|Eye|Jaw|Lip|lip|Tongue|Mouth|Masseter|Caninus|Cheek|Nose|Toe/.test(x) ? 1 : 0));
-    const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; const sk = new THREE.Skeleton(m.joints.map((j) => this.bones[j]), m.inv), i = this.sk.length; this.sk.push(sk); this.dirty.push(true); const up = sk.update.bind(sk); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; up(); } }; me.bind(sk, I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
+    // one skeleton for all parts with the same joints, else every garment would send the same bones to the graphics chip again
+    const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; this.matrices(one, d); } }; return sk; };
+    const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; me.bind(skeleton(m), I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
     mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
     def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
     this.setLod(0);
@@ -450,12 +469,21 @@ export class Rig {
   private crowd: THREE.SkinnedMesh | null = null;
   /** From now on one mesh far away. Call it when the clothes are on; `id` names file and colours. */
   asCrowd(id: string) {
-    const L = this.low; if (!L.length || this.crowd) return; let g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0])))); if (!g) return;
+    const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool !== null) id += ':' + this.wool; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
     const me = new THREE.SkinnedMesh(g, CROWD); me.name = 'crowd'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.receiveShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; this.crowd = me; this.root.add(me); const l = this.lod; this.lod = -1; this.setLod(l);
   }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
   setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && m.geometry === (on ? d.mid : d.geo)) m.geometry = on ? d.geo : d.mid; }); }
+  private wool: number | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
+  /** Puts a thick jacket on over the shirt, or takes it off (null). Before asCrowd() it also shows far away. */
+  warm(colour: number | null) {
+    this.wool = colour;
+    for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
+    [this.full, this.low].forEach((L, far) => { const D = far ? this.def.low : this.def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); if (i < 0) return; const d = ((D[i] as MeshDef & { coat?: MeshDef | null }).coat ??= jacket(D[i], CLOTH) ?? undefined); if (!d) return; const key = 'jacket' + colour + far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far: !!far, eye: this.def.face?.mid ?? new THREE.Vector3(0, 1.6, 0), sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); }
+      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); });
+    for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
+  }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
   dispose() { for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
 
@@ -523,19 +551,24 @@ export class Rig {
     }
     this.fk(); if (this.heading !== null) this.shuffle(dt, v); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
   }
-  private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; let m = this.mods.get(i); if (!m) this.mods.set(i, (m = new THREE.Quaternion())); m.copy(q); }
+  private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
   private fk() {
-    const { mp, mq, lq, li, pose } = this, bn = this.def.bones;
+    const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w); const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw));
     this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35 + this.stoop * 0.6))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2 + this.stoop * 0.4)));
     this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.35 - this.stoop * 0.5))); this.mod('Head', yaw(0.45).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.65)));
     for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
-    for (let i = 0; i < bn.length; i++) {
-      const b = bn[i], o = i * 4, l = li[i]; if (l >= 0) { const k = l * 4; lq[o] = pose[k]; lq[o + 1] = pose[k + 1]; lq[o + 2] = pose[k + 2]; lq[o + 3] = pose[k + 3]; }
-      const p = b.parent; if (p < 0) { qa.copy(bq); vc.copy(bp); } else { qa.fromArray(mq, p * 4); vc.fromArray(mp, p * 3); }
-      va.copy(b.pos); if (i === this.hip) { va.x += this.px; va.y += this.py; va.z += this.pz; } vc.add(va.multiplyScalar(s).applyQuaternion(qa)); vc.toArray(mp, i * 3); qa.multiply(qb.fromArray(lq, o)); const m = this.mods.get(i); if (m) qa.premultiply(m); qa.normalize().toArray(mq, o);
+    // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
+    const { parent, pos } = this.def.flat!, hip = this.hip, mods = this.mods, n = parent.length;
+    for (let i = 0, o = 0, h = 0; i < n; i++, o += 4, h += 3) {
+      const l = li[i] * 4; if (l >= 0) { lq[o] = pose[l]; lq[o + 1] = pose[l + 1]; lq[o + 2] = pose[l + 2]; lq[o + 3] = pose[l + 3]; }
+      const p = parent[i], k = p * 4, r = p * 3, top = p < 0, ax = top ? bq.x : mq[k], ay = top ? bq.y : mq[k + 1], az = top ? bq.z : mq[k + 2], aw = top ? bq.w : mq[k + 3]; let x = pos[h], y = pos[h + 1], z = pos[h + 2]; if (i === hip) { x += this.px; y += this.py; z += this.pz; } x *= s; y *= s; z *= s;
+      const tx = 2 * (ay * z - az * y), ty = 2 * (az * x - ax * z), tz = 2 * (ax * y - ay * x); mp[h] = (top ? bp.x : mp[r]) + x + aw * tx + ay * tz - az * ty; mp[h + 1] = (top ? bp.y : mp[r + 1]) + y + aw * ty + az * tx - ax * tz; mp[h + 2] = (top ? bp.z : mp[r + 2]) + z + aw * tz + ax * ty - ay * tx;
+      const bx = lq[o], by = lq[o + 1], bz = lq[o + 2], bw = lq[o + 3], m = mods[i]; let u = ax * bw + aw * bx + ay * bz - az * by, v = ay * bw + aw * by + az * bx - ax * bz, w = az * bw + aw * bz + ax * by - ay * bx, e = aw * bw - ax * bx - ay * by - az * bz;
+      if (m) { const a = m.x, b = m.y, c = m.z, d = m.w, u0 = u, v0 = v, w0 = w; u = a * e + d * u0 + b * w0 - c * v0; v = b * e + d * v0 + c * u0 - a * w0; w = c * e + d * w0 + a * v0 - b * u0; e = d * e - a * u0 - b * v0 - c * w0; }
+      const f = 1 / Math.sqrt(u * u + v * v + w * w + e * e || 1); mq[o] = u * f; mq[o + 1] = v * f; mq[o + 2] = w * f; mq[o + 3] = e * f;
     }
   }
   /** Re-runs the chain below a bone; `keep` holds its own rotation. */
@@ -604,7 +637,18 @@ export class Rig {
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
-  private write() { _s.setScalar(this.bs); const g = this.girth, b = this.bs; for (let i = 0; i < this.bones.length; i++) { if (g) _s.set(g[i * 3] * b, g[i * 3 + 1] * b, g[i * 3 + 2] * b); this.bones[i].matrixWorld.compose(_v.fromArray(this.mp, i * 3), _q.fromArray(this.mq, i * 4), _s); } this.dirty.fill(true); }
+  private write() { this.dirty.fill(true); }
+  /** The matrices of one skeleton, only when a part of it is drawn: turn, width and place of each bone times the way back from the bind pose. */
+  private matrices(sk: THREE.Skeleton, d: MeshDef) {
+    const { mp, mq, girth: g, bs } = this, J = d.joints, I = (d.flat ??= Float32Array.from(d.inv.flatMap((m) => m.elements.filter((_, i) => i % 4 < 3)))), O = sk.boneMatrices!;
+    for (let j = 0, i = 0, o = 0; j < J.length; j++, i += 12, o += 16) {
+      const b = J[j] * 3, q = J[j] * 4, x = mq[q], y = mq[q + 1], z = mq[q + 2], w = mq[q + 3], sx = g ? g[b] * bs : bs, sy = g ? g[b + 1] * bs : bs, sz = g ? g[b + 2] * bs : bs;
+      const a = (1 - 2 * (y * y + z * z)) * sx, e = 2 * (x * y + z * w) * sx, c = 2 * (x * z - y * w) * sx, l = 2 * (x * y - z * w) * sy, m = (1 - 2 * (x * x + z * z)) * sy, n = 2 * (y * z + x * w) * sy, r = 2 * (x * z + y * w) * sz, s = 2 * (y * z - x * w) * sz, t = (1 - 2 * (x * x + y * y)) * sz;
+      for (let k = 0; k < 4; k++) { const u = I[i + k * 3], v = I[i + k * 3 + 1], f = I[i + k * 3 + 2], p = o + k * 4; O[p] = a * u + l * v + r * f; O[p + 1] = e * u + m * v + s * f; O[p + 2] = c * u + n * v + t * f; }
+      O[o + 12] += mp[b]; O[o + 13] += mp[b + 1]; O[o + 14] += mp[b + 2]; O[o + 15] = 1;
+    }
+    if (sk.boneTexture) sk.boneTexture.needsUpdate = true;
+  }
   /** World position of a bone. */
   bone(k: KeyBone, out: THREE.Vector3) { const i = this.key[k]; if (i < 0) return this.root.localToWorld(out.set(0, 1.4, 0)); return out.fromArray(this.mp, i * 3).applyQuaternion(this.root.quaternion).multiplyScalar(this.root.scale.y).add(this.root.position); }
   /** Model-space bone position. */

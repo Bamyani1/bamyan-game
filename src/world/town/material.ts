@@ -10,16 +10,16 @@ export const takenIn = new THREE.DataTexture(new Float32Array(1024 * 4), 1024, 1
 const GOES_IN = /* glsl */ `vec4 gi=floor(aE*255.+.5); if(gi.w>3.5){ float iw=floor(gi.w/4.); transformed.xz+=texelFetch(tIn,ivec2(int(gi.z+(gi.w-iw*4.)*256.),0),0).xy*iw*.025; }`;
 /** level 0 full, 1 medium, 2 far. The mask holds 2 where full detail is shown, 1 where medium is. */
 export function townMaterial(t: TownTex, lv: number) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town' + lv;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.userData.snow = true; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town' + lv;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask }, tIn: { value: takenIn } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform sampler2D ${lv ? 'tMask' : 'tIn'}; varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvU=aUv; vC=aC; vD=aD*255.; ${lv ? '' : GOES_IN} vWp=transformed; ${COLLAPSE(lv)}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight; vec4 tk,tn; float tL;
+      varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight; uniform vec4 gSeason; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float tns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`)
       .replace('#include <map_fragment>', /* glsl */ `
-      tL=floor(vD.x+.5); vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
+      tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU);
         // sheets: shift every panel by whole ridges so rust never repeats side by side
@@ -30,6 +30,7 @@ export function townMaterial(t: TownTex, lv: number) {
           float ru=1.-texture(tCol,vec3(vU.yx*.41+vec2(vD.w*.37,vD.w*.11),tL)).a; ru*=smoothstep(.4,.75,tns(vec2(dot(vWp.xz,vec2(.31,.27)),vWp.y*.35)+vD.w)); tk=vec4(mix(vec3(.6),vec3(.2,.08,.035),ru),1.-ru); }
         if(tL==${L.CORR}.){ float big=tns(vec2(dot(vWp.xz,vec2(.31,.27)),vWp.y*.35)+vD.w); float keep=smoothstep(.45,.8,big); float ru=1.-tk.a; vec3 clean=vec3(.56)*mix(1.,.8,ru); tk=vec4(mix(clean,tk.rgb,max(keep,1.-smoothstep(.0,.25,ru))),1.-ru*keep); }
         tcol=tk.rgb*mix(vec3(max(tint.r,max(tint.g,tint.b))),tint,tk.a); }
+      if(tL==${L.LEAVES}.){ /* vines and vegetables turn yellow, then fall */ float lh=th(floor(vU*34.)+floor(vWp.xz*3.)); if(lh<gSeason.y*1.02) discard; float lu=dot(tcol,vec3(.3,.6,.1)); tcol=mix(tcol,lu*mix(vec3(2.5,1.7,.3),vec3(2.3,1.1,.3),lh),smoothstep(lh*.5,lh*.5+.5,gSeason.x)*.9); }
       float cd=length(cameraPosition-vWp),fr=1.-.7*smoothstep(35.,110.,cd); float along=dot(vWp.xz,vec2(.7,.71)); float mac=tns(vec2(along*.45,vWp.y*.6)+vWp.xz*.13); 
       if(vD.y<251.){ float hb=vD.y/40.; float nz=tns(vec2(along*1.7,vWp.y*2.)); float spl=smoothstep(.95,.05,hb+(nz-.5)*.7); vec3 dirt=vec3(.30,.225,.145); tcol=mix(tcol,tcol*.55+dirt*.32,spl*.75); tcol*=.84+.3*mac; }
       if(vD.z<251.){ float ht=vD.z/40.; float st=tns(vec2(along*5.,vWp.y*.25+7.))*tns(vec2(along*1.3,3.)); float run=smoothstep(.22,.62,st)*smoothstep(2.3,.0,ht); tcol*=1.-.42*run*fr; tcol*=mix(.86,1.,smoothstep(0.,.35,ht)); }

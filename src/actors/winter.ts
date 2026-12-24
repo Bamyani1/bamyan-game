@@ -1,0 +1,33 @@
+/** Winter jackets. One is cut from the cloth of the body it goes on: everything above the hips, a little further out and smoother than the shirt, with a straight hem. It moves with the same bones. */
+import * as THREE from 'three';
+import type { MeshDef } from './rig';
+const HEM = 0.8, WOOL = [0x3a3f49, 0x4a3b2e, 0x3f4436, 0x2c2e33, 0x5a4a3a, 0x4b2f2e, 0x373c46];
+/** The colour of somebody's jacket. */
+export const wool = (n: number) => WOOL[Math.abs(Math.floor(n)) % WOOL.length];
+interface Pt { p: THREE.Vector3; w: Map<number, number>; uv: THREE.Vector2; bd: THREE.Vector3 }
+/** `cloth`: the mark of cloth in the fourth number of aBd (see prepare in rig.ts). */
+export function jacket(m: MeshDef, cloth: number): MeshDef | null {
+  const A = m.geo.attributes, bd = A.aBd, si = A.skinIndex, sw = A.skinWeight, ix = m.geo.index; if (!bd || !si || !ix) return null;
+  let top = 0; for (let i = 0; i < bd.count; i++) top = Math.max(top, bd.getY(i)); const tall = top / 1.5; if (tall < 0.5) return null; const hem = HEM * tall;
+  const pts: Pt[] = [], seen = new Map<string, number>(), tri: number[] = [];
+  const add = (q: Pt) => { const k = `${Math.round(q.bd.x * 2000)},${Math.round(q.bd.y * 2000)},${Math.round(q.bd.z * 2000)}`; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = pts.length)); pts.push(q); } return i; };
+  const pt = (i: number): Pt => { const w = new Map<number, number>(); for (let c = 0; c < 4; c++) { const v = sw.getComponent(i, c), j = si.getComponent(i, c); if (v > 0) w.set(j, (w.get(j) ?? 0) + v); } return { p: new THREE.Vector3().fromBufferAttribute(A.position, i), w, uv: A.uv ? new THREE.Vector2(A.uv.getX(i), A.uv.getY(i)) : new THREE.Vector2(), bd: new THREE.Vector3(bd.getX(i), bd.getY(i), bd.getZ(i)) }; };
+  const mix = (a: Pt, b: Pt, t: number): Pt => { const w = new Map<number, number>(); a.w.forEach((v, j) => w.set(j, v * (1 - t))); b.w.forEach((v, j) => w.set(j, (w.get(j) ?? 0) + v * t)); return { p: a.p.clone().lerp(b.p, t), w, uv: a.uv.clone().lerp(b.uv, t), bd: a.bd.clone().lerp(b.bd, t) }; };
+  for (let i = 0; i < ix.count; i += 3) {
+    const v = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (v.some((k) => bd.getW(k) !== cloth) || v.every((k) => bd.getY(k) <= hem)) continue; const P = v.map(pt), out: Pt[] = [];
+    for (let k = 0; k < 3; k++) { const a = P[k], b = P[(k + 1) % 3], da = a.bd.y - hem, db = b.bd.y - hem; if (da >= 0) out.push(a); if (da >= 0 !== db >= 0) out.push(mix(a, b, da / (da - db))); }
+    const id = out.map(add); for (let k = 2; k < id.length; k++) if (id[0] !== id[k - 1] && id[k] !== id[k - 1] && id[0] !== id[k]) tri.push(id[0], id[k - 1], id[k]);
+  }
+  const n = pts.length; if (n < 60) return null; const edge = new Map<string, [number, number]>(), near: Set<number>[] = pts.map(() => new Set());
+  for (let i = 0; i < tri.length; i += 3) for (let c = 0; c < 3; c++) { const a = tri[i + c], b = tri[i + ((c + 1) % 3)]; near[a].add(b); near[b].add(a); if (edge.has(b + ',' + a)) edge.delete(b + ',' + a); else edge.set(a + ',' + b, [a, b]); }
+  const rim = new Set<number>(); for (const [a, b] of edge.values()) { rim.add(a); rim.add(b); }
+  let unit = 0, un = 0; for (let i = 0; i < tri.length; i += 3) { unit += pts[tri[i]].p.distanceTo(pts[tri[i + 1]].p); un += pts[tri[i]].bd.distanceTo(pts[tri[i + 1]].bd); } unit /= un || 1;
+  const norm = () => { const N = pts.map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < tri.length; i += 3) { const [x, y, z] = [tri[i], tri[i + 1], tri[i + 2]]; a.subVectors(pts[y].p, pts[x].p); b.subVectors(pts[z].p, pts[x].p); a.cross(b); N[x].add(a); N[y].add(a); N[z].add(a); } N.forEach((v) => v.normalize()); return N; };
+  const inner = pts.map((q) => q.p.clone()); /* thick cloth does not show the folds of the shirt */
+  for (let t = 0; t < 6; t++) { const o = pts.map((q, i) => { if (rim.has(i)) return q.p; const s = new THREE.Vector3(); near[i].forEach((k) => s.add(pts[k].p)); return q.p.clone().lerp(s.divideScalar(near[i].size), 0.5); }); pts.forEach((q, i) => (q.p = o[i])); }
+  const N = norm(); pts.forEach((q, i) => { const arm = Math.min(1, Math.max(0, (Math.abs(q.bd.x) / tall - 0.2) / 0.12)), neck = Math.min(1, Math.max(0, (q.bd.y / tall - 1.33) / 0.09)) * (1 - arm); q.p.addScaledVector(N[i], unit * tall * (0.03 - 0.012 * arm - 0.017 * neck)); });
+  const S = norm(), P: number[] = [], Q: number[] = [], U: number[] = [], B: number[] = [], J: number[] = [], W: number[] = [], put = (q: Pt, p: THREE.Vector3, nn: THREE.Vector3) => { P.push(p.x, p.y, p.z); Q.push(nn.x, nn.y, nn.z); U.push(q.uv.x, q.uv.y); B.push(q.bd.x, q.bd.y, q.bd.z, cloth); const t = [...q.w].sort((a, b) => b[1] - a[1]).slice(0, 4), s = t.reduce((x, y) => x + y[1], 0) || 1; for (let c = 0; c < 4; c++) { J.push(t[c]?.[0] ?? 0); W.push((t[c]?.[1] ?? 0) / s); } return P.length / 3 - 1; };
+  pts.forEach((q, i) => put(q, q.p, S[i])); const I = tri.slice(), low = new Map<number, number>(); /* the hem, the cuffs and the collar are turned in */ rim.forEach((i) => low.set(i, put(pts[i], inner[i], S[i]))); for (const [a, b] of edge.values()) { const c = low.get(a)!, d = low.get(b)!; I.push(b, a, c, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aBd', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I);
+  return { geo: g, mat: m.mat, joints: m.joints, inv: m.inv };
+}
