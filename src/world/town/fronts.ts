@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { stepOf, type ShopAt } from './rooms/plan';
+import { takenIn } from './material';
 import { hoursOf, inHours, isClothes } from './hours';
-export interface Front { i: number; u: ShopAt; hours: [number, number]; goods: number[][]; /** x of the free way in, null: nobody walks through */ way: number | null; /** 0 open, 1 shut */ k: number; to: number; /** the cover over the goods, 0..1 */ c: number; cto: number; /** a keeper moves it, so it does not move by itself */ held: boolean; /** seconds past its time */ late: number; col: RAPIER.Collider | null; yaw: number }
+export interface Front { i: number; /** its place in g.world.shops */ no: number; /** what hangs before it: 0 outside, 1 taken in */ n: number; u: ShopAt; hours: [number, number]; goods: number[][]; /** x of the free way in, null: nobody walks through */ way: number | null; /** 0 open, 1 shut */ k: number; to: number; /** the cover over the goods, 0..1 */ c: number; cto: number; /** a keeper moves it, so it does not move by itself */ held: boolean; /** seconds past its time */ late: number; col: RAPIER.Collider | null; yaw: number }
 const SPEED = 1 / 3.2, SOLID_AT = 45, COVER_AT = 120, MAX_COVER = 260;
 const canvas = (w: number, h: number, f: (x: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
 /** Same dirt every time. */
@@ -12,7 +13,7 @@ const noise = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; retur
 export class Fronts {
   list: Front[]; /** follows the clock; in missions every shop stands open */ free = false; private shutters: THREE.InstancedMesh; private covers: THREE.InstancedMesh; private moving = new Set<Front>(); private t = 0; private hour = -1; private covered = ''; private dirty = false;
   constructor(private g: Game, shops: ShopAt[]) {
-    this.list = shops.filter((u) => !isClothes(u)).map((u, i) => ({ i, u, hours: hoursOf(u), ...stepOf(u), k: 0, to: 0, c: 0, cto: 0, held: false, late: 0, col: null, yaw: Math.atan2(-u.az, u.ax) }));
+    g.world.shopDark = (x, z) => this.dark(x, z); this.list = shops.map((u, no) => ({ u, no })).filter((q) => !isClothes(q.u)).map(({ u, no }, i) => ({ i, no, n: 0, u, hours: hoursOf(u), ...stepOf(u), k: 0, to: 0, c: 0, cto: 0, held: false, late: 0, col: null, yaw: Math.atan2(-u.az, u.ax) }));
     // slats of a roller shutter, half a metre high; measured from the lower edge, so that they move with it
     const slat = canvas(256, 128, (x) => { x.fillStyle = '#cfcfcf'; x.fillRect(0, 0, 256, 128); for (let i = 0; i < 6; i++) { const y = (i * 128) / 6, g = x.createLinearGradient(0, y, 0, y + 21.4); g.addColorStop(0, '#5c5c5c'); g.addColorStop(0.14, '#b8b8b8'); g.addColorStop(0.45, '#f2f2f2'); g.addColorStop(0.85, '#b4b4b4'); g.addColorStop(1, '#6a6a6a'); x.fillStyle = g; x.fillRect(0, y, 256, 21.4); } for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(${noise(i) > 0.6 ? '120,84,54' : '196,176,146'},${0.05 + noise(i + 99) * 0.16})`; x.fillRect(noise(i + 7) * 256, noise(i + 31) * 128, 2 + noise(i + 3) * 26, 1 + noise(i + 5) * 9); } }); slat.colorSpace = THREE.SRGBColorSpace;
     const sm = new THREE.MeshStandardMaterial({ name: 'town_shutter', map: slat, bumpMap: slat, bumpScale: 2.2, roughness: 0.62, metalness: 0.25, side: THREE.DoubleSide }); sm.customProgramCacheKey = () => 'town_shutter';
@@ -32,8 +33,12 @@ export class Fronts {
   /** Somebody stands in the shop or in its door. */
   private inside(f: Front) { const P = this.g.player.position; if (typeof P?.x !== 'number') return false; const u = f.u, dx = P.x - u.x, dz = P.z - u.z, a = dx * u.ax + dz * u.az, c = dz * u.ax - dx * u.az; return a > -0.4 && a < u.w + 0.4 && c > -u.d - 0.3 && c < 0.75; }
   /** Moves a front; `now` without being seen to move. */
-  shut(f: Front, on: boolean, now = false) { f.to = on ? 1 : 0; if (now) { f.k = f.to; this.cover(f, on, true); this.moving.delete(f); this.place(f); this.solid(f); } else { if (f.k !== f.to) this.g.audio?.play('shutter_roll', { pos: _p.set(f.u.x + (f.u.ax * f.u.w) / 2, f.u.fy + 1.8, f.u.z + (f.u.az * f.u.w) / 2), vol: 0.5 }); this.moving.add(f); } }
+  shut(f: Front, on: boolean, now = false) { f.to = on ? 1 : 0; if (now) { f.k = f.n = f.to; this.hung(f); this.cover(f, on, true); this.moving.delete(f); this.place(f); this.solid(f); } else { if (f.k !== f.to) this.g.audio?.play('shutter_roll', { pos: _p.set(f.u.x + (f.u.ax * f.u.w) / 2, f.u.fy + 1.8, f.u.z + (f.u.az * f.u.w) / 2), vol: 0.5 }); this.moving.add(f); } }
   cover(f: Front, on: boolean, now = false) { f.cto = on ? 1 : 0; if (now) f.c = f.cto; else this.moving.add(f); this.dirty = true; }
+  /** What hangs in the opening goes in before the shutter comes down, and out again when it is up. */
+  private hung(f: Front) { const o = f.no * 4, e = f.n * f.n * (3 - 2 * f.n), d = takenIn.image.data as Float32Array; d[o] = f.u.az * e; d[o + 1] = -f.u.ax * e; takenIn.needsUpdate = true; }
+  /** Is the shop at this lamp shut? Its light is out then. */
+  dark(x: number, z: number) { if (!this.shutters.visible) return false; for (const f of this.list) if (f.k > 0.5 && Math.abs(x - f.u.x) < 6 && Math.abs(z - f.u.z) < 6) { const [X, Z] = this.at(f.u, f.u.w / 2, 1.1); if (Math.hypot(X - x, Z - z) < 0.3) return true; } return false; }
   private place(f: Front) {
     const u = f.u, h = Math.max(0.001, u.oh * (0.04 + 0.96 * f.k)); _q.setFromAxisAngle(_u, f.yaw); const [x, z] = this.at(u, u.w / 2, 0.022); this.shutters.setMatrixAt(f.i, f.k < 0.004 ? _m.makeScale(0, 0, 0) : _m.compose(_p.set(x, u.fy + u.oh, z), _q, _s.set(u.w - 0.4, h, 1))); this.shutters.instanceMatrix.needsUpdate = true;
   }
@@ -49,7 +54,7 @@ export class Fronts {
   /** The clock was turned on: every front is where it belongs, at once. */
   now() { this.t = 0; this.hour = -1; }
   update(dt: number) {
-    for (const f of this.moving) { const a = f.k, s = dt * SPEED; f.k += Math.max(-s, Math.min(s, f.to - f.k)); f.c += Math.max(-dt, Math.min(dt, f.cto - f.c)); if (f.k !== a) { this.place(f); this.solid(f); } this.dirty = true; if (f.k === f.to && f.c === f.cto) this.moving.delete(f); } if (this.dirty) { this.dirty = false; this.drape(); }
+    for (const f of this.moving) { const a = f.k, s = dt * SPEED, n = f.n; if (f.to < f.k || f.n >= 1) f.k += Math.max(-s, Math.min(s, f.to - f.k)); const m = f.to >= 1 || f.k > 0.02 ? 1 : 0; f.n += Math.max(-dt, Math.min(dt, m - f.n)); if (f.n !== n) this.hung(f); f.c += Math.max(-dt, Math.min(dt, f.cto - f.c)); if (f.k !== a) { this.place(f); this.solid(f); } this.dirty = true; if (f.k === f.to && f.c === f.cto && (f.n === f.to || (f.to > 0 && f.to < 1))) this.moving.delete(f); } if (this.dirty) { this.dirty = false; this.drape(); }
     if ((this.t -= dt) > 0) return; const step = 0.4 - this.t; this.t = 0.4; const h = this.g.sky.time, jump = this.hour < 0 || Math.abs(h - this.hour) > 0.2; this.hour = h; let any = false;
     for (const f of this.list) {
       this.solid(f); const shut = !this.open(f, h); if (f.k > 0 || f.to > 0) any = true; if (f.held && !jump) continue; if (shut === (f.to === 1)) { f.late = 0; continue; } if (shut && this.inside(f)) continue; any = true;
@@ -59,6 +64,6 @@ export class Fronts {
     this.shutters.visible = any; this.shutters.count = any ? this.list.length : 0; this.drape();
   }
   /** All open, at once: a mission begins. */
-  reset() { this.free = false; for (const f of this.list) { f.held = false; f.late = 0; if (f.k || f.to || f.c) this.shut(f, false, true); } this.hour = -1; }
+  reset() { this.free = false; for (const f of this.list) { f.held = false; f.late = 0; if (f.k || f.to || f.c || f.n) this.shut(f, false, true); } this.hour = -1; }
 }
 const TARP = [0x35618c, 0x7d7458, 0x3f6b55, 0x8a8272, 0x5f6c78, 0x6d4f3a], _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _u = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
