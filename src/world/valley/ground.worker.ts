@@ -1,0 +1,60 @@
+/** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
+import { joinRivers, riverStrip, roadStrips, type Strip } from '../strips';
+import { World, type Road } from '../world';
+import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
+/** A finished strip of road or water, places counted from the middle of its tile. */
+export interface StripGeo { kind: 'asphalt' | 'dirt' | 'river'; p: Float32Array; n: Float32Array; uv: Float32Array; a: Float32Array; ix: Uint16Array | Uint32Array; /** middle and radius */ ball: [number, number, number, number] }
+/** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code. */
+export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; strips: StripGeo[]; ms: number }
+export type GroundOut = TileMsg | { t: 'fail'; i: number; k: number; why: string };
+export type GroundIn = { t: 'init'; base: string; j: ValleyJson; port: MessagePort | null } | { t: 'load' | 'drop'; i: number; k: number };
+export const WOOD = 288;
+const S = N * N; let base = '', J: ValleyJson, port: MessagePort | null = null, joined: ReturnType<typeof joinRivers> = []; const queue: [number, number][] = []; let busy = false;
+/** Metres from the start of each road to each of its points, and its box. */ let roads: { r: Road; len: Float64Array; box: [number, number, number, number] }[] = [];
+const post = (d: GroundOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
+
+function normals(h: Float32Array) {
+  const o4 = new Uint8Array(S * 4);
+  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const o = k * N + i, l = h[i ? o - 1 : o], r = h[i < N - 1 ? o + 1 : o], u = h[k ? o - N : o], d = h[k < N - 1 ? o + N : o]; let x = (l - r) / 4, z = (u - d) / 4; const q = 1 / Math.sqrt(x * x + 1 + z * z); x *= q; z *= q; o4[o * 4] = x * 127.5 + 127.5; o4[o * 4 + 1] = q * 255; o4[o * 4 + 2] = z * 127.5 + 127.5; o4[o * 4 + 3] = Math.max(0, Math.min(255, 128 + (h[o] * 4 - l - r - u - d) * 24)); }
+  return o4;
+}
+/** The pieces of the roads that touch the tile, with room for their neighbours, counted from its middle. */
+function roadsIn(cx: number, cz: number) {
+  const R = HALF - 4, out: (Road & { from: number })[] = [];
+  for (const { r, len, box } of roads) {
+    if (box[0] > cx + R || box[1] < cx - R || box[2] > cz + R || box[3] < cz - R) continue; const n = r.p.length / 3, inside = (i: number) => Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R;
+    for (let i = 0; i < n; i++) { if (!inside(i)) continue; const a = i, p: number[] = []; for (; i < n && inside(i); i++) p.push(r.p[i * 3] - cx, r.p[i * 3 + 1], r.p[i * 3 + 2] - cz); if (p.length > 3) out.push({ ...r, p, from: len[a] }); }
+  }
+  return out;
+}
+function pack(s: Strip, kind: StripGeo['kind']): StripGeo {
+  const p = new Float32Array(s.p), n = new Float32Array(p.length), I = s.ix; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2], vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { n[q] += x; n[q + 1] += y; n[q + 2] += z; } }
+  for (let i = 0; i < p.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
+  return { kind, p, n, uv: new Float32Array(s.uv), a: new Float32Array(s.a), ix: p.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), ball: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2] };
+}
+async function picture(webp: Uint8Array<ArrayBuffer>) { const b = await createImageBitmap(new Blob([webp], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0, N, N); b.close(); return new Uint8Array(x.getImageData(0, 0, N, N).data.buffer); }
+/** Metres as a half float, for the picture of the ground heights. */
+function half(v: number) { const s = v < 0 ? 0x8000 : 0, a = Math.abs(v); if (a < 6.2e-5) return s; const e = Math.floor(Math.log2(a)); return s | ((e + 15) << 10) | Math.min(1023, Math.round((a / 2 ** e - 1) * 1024)); }
+
+async function load(i: number, k: number) {
+  const r = await fetch(`${base}data/valley/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k);
+  if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
+  const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
+  const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })), strips: StripGeo[] = [];
+  for (const [key, s] of roadStrips(w, mine, bridges, own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
+  for (const q of joined) { let near = false; for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF; if (!near) continue; const s = riverStrip(w, { ...q, p: q.p.map((v, a) => v - (a & 1 ? cz : cx)) }, own); if (s.ix.length) strips.push(pack(s, 'river')); }
+  // the road surface lies at the true height, the ground under it a little lower
+  const draw = d.h.slice(); for (let q = 0; q < S; q++) if (d.A[q * 4 + 1] > 76) { const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3); if (n && n.dist < n.road.w / 2 - 0.2) draw[q] -= 0.06; }
+  const wood = new Uint8Array(WOOD * WOOD), T = d.trees, x0 = edgeOf(i) - PAD, z0 = edgeOf(k) - PAD; for (let q = 0; q < T.length; q += 6) { const a = Math.floor((T[q] - x0) / 4), b = Math.floor((T[q + 2] - z0) / 4); for (let e = -1; e <= 1; e++) for (let f = -1; f <= 1; f++) { const o = (b + f) * WOOD + a + e; wood[o] = Math.min(255, wood[o] + (e || f ? 38 : 95)); } }
+  const low = new Uint16Array(256 * 256); for (let b = 0; b < 256; b++) for (let a = 0; a < 256; a++) low[b * 256 + a] = half(d.h[(b * 2 + 33) * N + a * 2 + 33]);
+  const normal = normals(d.h), mac = await picture(d.macro), { macro: _m, own: _o, near: _n, ...rest } = d, out: TileMsg = { t: 'tile', ...rest, normal, mac, draw, wood, low, strips, ms: Math.round(performance.now() - t0) };
+  post(out, [d.h, d.A, d.E, d.P, d.trees, normal, mac, draw, wood, low, ...strips.flatMap((s) => [s.p, s.n, s.uv, s.a, s.ix])].map((a) => a.buffer as ArrayBuffer));
+}
+async function run() { if (busy) return; busy = true; for (let q = queue.shift(); q; q = queue.shift()) { const [i, k] = q; try { await load(i, k); } catch (e) { post({ t: 'fail', i, k, why: String(e) }); } } busy = false; }
+self.onmessage = (e: MessageEvent<GroundIn>) => {
+  const d = e.data;
+  if (d.t === 'init') { base = d.base; J = d.j; port = d.port; joined = joinRivers(J.rivers); roads = J.roads.map((r) => { const n = r.p.length / 3, len = new Float64Array(n), box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9]; for (let a = 0; a < n; a++) { const x = r.p[a * 3], z = r.p[a * 3 + 2]; if (a) len[a] = len[a - 1] + Math.hypot(x - r.p[a * 3 - 3], z - r.p[a * 3 - 1]); box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); } return { r, len, box }; }); }
+  else if (d.t === 'load') { queue.push([d.i, d.k]); void run(); }
+  else { const q = queue.findIndex(([i, k]) => i === d.i && k === d.k); if (q >= 0) queue.splice(q, 1); }
+};

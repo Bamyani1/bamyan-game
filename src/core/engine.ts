@@ -126,7 +126,7 @@ export class Engine {
     c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)); c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
   }
   /** Ground heights (square, res x res, metres), used to know how high above the ground a wall point is. */
-  setGround(h: Float32Array, res: number, half: number) { const n = 1024, k = (res - 1) / n, d = new Uint16Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = THREE.DataUtils.toHalfFloat(h[Math.round((y + 0.5) * k) * res + Math.round((x + 0.5) * k)]); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.uniforms.tGroundH.value = t; this.uniforms.gGround.value.set(2 * half, 1); }
+  setGround(h: Float32Array, res: number, half: number) { const n = 1024, k = (res - 1) / n, d = new Uint16Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = THREE.DataUtils.toHalfFloat(h[Math.round((y + 0.5) * k) * res + Math.round((x + 0.5) * k)]); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; /* the valley loader changes squares of it */ t.needsUpdate = true; this.uniforms.tGroundH.value = t; this.uniforms.gGround.value.set(2 * half, 1); }
   set exposure(v: number) { this.expo = v; }
   /** open: how much sky the camera sees, 0..1. The eye needs about a second to get used to it, a little longer into the dark. */
   setOpen(open: number) { this.adaptTo = 1 + 0.25 * (1 - open) ** 1.5 * (0.35 + 0.65 * this.uniforms.gDay.value); }
