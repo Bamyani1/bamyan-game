@@ -40,7 +40,7 @@ export function give(p: Person, what: Load) {
   p.act = (r, dt) => {
     o.visible = true; if (p.down || lost > 0) { lost = Math.min(1, lost + dt * 2.5); const y = what === 'bag' ? 0.3 : 0.1; o.position.lerp(V(-0.75, y, 0.3), Math.min(1, dt * 9)); if (!p.down) { o.visible = false; } hs.apply(r, dt); return; }
     if (what === 'basin') { r.local('Head', _h); o.position.set(_h.x, _h.y + 0.135, _h.z + 0.015); hs.body(1, V(_h.x - 0.215, _h.y + 0.205, _h.z + 0.05), { f: V(0.25, 1, 0.05).normalize(), n: V(1, -0.1, 0).normalize(), grip: 0.3 }); }
-    else if (what === 'sack') { r.local('Spine2', _h); o.position.set(_h.x - 0.235, _h.y + 0.255, _h.z - 0.04); o.rotation.set(-0.12, 0.05, 0.1); hs.bend(0.09); hs.body(1, V(_h.x - 0.2, _h.y + 0.17, _h.z + 0.31), { f: V(0.1, 1, -0.45).normalize(), n: V(0, -0.35, -1).normalize(), grip: 0.45 }); }
+    else if (what === 'sack') { r.local('Spine2', _h); o.position.set(_h.x - 0.265, _h.y + 0.25, _h.z - 0.06); o.rotation.set(-0.12, 0.05, 0.1); hs.bend(0.09); hs.body(1, V(_h.x - 0.235, _h.y + 0.165, _h.z + 0.31), { f: V(0.1, 1, -0.45).normalize(), n: V(0, -0.35, -1).normalize(), grip: 0.45 }); }
     else { r.local('R_Hand', _h); const v = (_h.z - was) / Math.max(dt, 0.004); was = _h.z; sv += (-sw * 42 - sv * 3.2 - Math.max(-2, Math.min(2, v)) * 5) * Math.min(dt, 0.05); sw = Math.max(-0.5, Math.min(0.5, sw + sv * Math.min(dt, 0.05))); o.position.set(_h.x - 0.01, _h.y - 0.075, _h.z + 0.01); o.rotation.set(-sw, 0, 0); }
     hs.apply(r, dt);
   };
