@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game, System } from '../core/types'; import { joinRivers, riverStrip, roadStrips, Strip } from './strips';
 /** Road surfaces and river water, draped over the terrain. */
-const NOISE = `float gh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}`;
+const NOISE = `float gh(vec2 p){p=fract(p*vec2(.3183099,.3678794));p+=dot(p,p+45.32);return fract(p.x*p.y);} float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}`;
 const shape = (s: Strip) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(s.a, 2)); g.setIndex(s.ix); g.computeVertexNormals(); return g; };
 /** Metre cells beside a ditch (nature.ts grows weeds there): 1 bank, 2 water. */
 export const ditchCells = new Map<number, number>(); export const ditchKey = (x: number, z: number) => Math.floor(x + 4096) * 8192 + Math.floor(z + 4096);
