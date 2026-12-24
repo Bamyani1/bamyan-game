@@ -127,6 +127,20 @@ def auto(name, key, count, lu, sec, lo, hi, a=0., b=None, apart=1.0, k=1.2):
     x = gate(band(rd(key, a, b), lo, hi), k); ev = sorted(hits(x, apart, lo, hi), key=lambda q: -(q[2] + .5 * q[1]))[:count]; assert len(ev) == count, (name, len(ev)); pack(name, [fade(np.pad(x[max(0, s - n(.015)):s + n(sec)], (0, max(0, n(sec) - (len(x) - s)))), .004, sec * .35) for s, _, _ in ev], lu); use(name, key)
 
 
+def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
+    """The clearest blows of several recordings: (recording, from, to, how many)."""
+    out = []
+    for key, a, b, c in parts:
+        x = gate(band(rd(key, a, b), lo, hi), k); ev = sorted(hits(x, apart, lo, hi), key=lambda q: -(q[2] + .5 * q[1]))[:c]; assert len(ev) == c, (name, key, len(ev)); out += [fade(np.pad(x[max(0, s - n(lead)):s + n(sec)], (0, max(0, n(sec) - (len(x) - s)))), .006, sec * .4) for s, _, _ in ev]
+    pack(name, out, lu); use(name, *[p[0] for p in parts])
+
+
+def swing(): blows('swing', [('swordwh', 2, 21.5, 8)], -26, .26, 160, 2400, .5, lead=.09)
+def block(): blows('block', [('softpunch', .3, 11, 4), ('padhits', 2, 14, 4)], -22, .26, 70, 2600, .4)
+def parry(): blows('parry', [('slapsoft', 1.5, 11.7, 4), ('slapsmack', .3, 37, 4)], -21, .22, 180, 8000, .4)
+def body_fall(): blows('body_fall', [('fallone', 0, 5.1, 1), ('falldirt', 0, 12.4, 3), ('fallmuf', 4.5, 9.7, 1), ('fallgravel', 0, 3.9, 1)], -21, .75, 50, 7000, .8)
+
+
 def flock_bells(): bed('flock_bells', 'sheepbells', 2, 24, -26, 200, 9000, kbps=56, flat=.5)
 def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 def knock(): auto('knock', 'knock4', 8, -23, .27, 80, 7000, apart=.18)
@@ -168,7 +182,7 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, hit, crash_heavy, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, hit, swing, block, parry, body_fall, crash_heavy, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
 for q, f in ALL.items():
     if not ONLY or q in ONLY: f()
