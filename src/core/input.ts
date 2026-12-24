@@ -1,4 +1,5 @@
 /** Keyboard, mouse and gamepad, polled once per frame. */
+import { standard } from './keymap';
 const PAD: Record<number, string> = { 0: 'Space', 1: 'KeyC', 2: 'KeyF', 3: 'KeyE', 4: 'KeyQ', 5: 'KeyH', 8: 'KeyM', 9: 'Escape', 10: 'ShiftLeft', 11: 'KeyV', 13: 'KeyZ', 14: 'KeyT', 15: 'KeyP' };
 /** Extra keys: B leaves work with the hands or looks back in a car, D-pad up turns the hours in the free camera or the radio, LB and RT do what R does, the left stick chooses and aims. */
 const PADX: [string, (p: Gamepad, use: string, b: (i: number) => boolean) => boolean][] = [['KeyX', (_p, use, b) => ((use === 'hands' || use === 'car') && b(1)) || (use === 'photo' && b(12))], ['KeyR', (_p, use, b) => (use === 'hands' && b(7)) || (use === 'car' && b(4))], ['KeyN', (_p, use, b) => use === 'car' && b(12)], ['KeyW', (p) => p.axes[1] < -0.55], ['KeyS', (p) => p.axes[1] > 0.55], ['KeyA', (p) => p.axes[0] < -0.55], ['KeyD', (p) => p.axes[0] > 0.55]];
@@ -15,8 +16,8 @@ export class Input {
   button = (i: number) => this.quick.has(i) || this.hard(this.gp, i);
   constructor(public el: HTMLElement) {
     setInterval(() => { const p = this.gp; if (p) for (let i = 0; i < p.buttons.length; i++) if (this.hard(p, i)) this.quick.add(i); }, 20);
-    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'text') return; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); if (!e.repeat) this.hit.add(e.code); this.keys.add(e.code); this.usingPad = false; });
-    addEventListener('keyup', (e) => { this.keys.delete(e.code); this.up.add(e.code); });
+    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'text') return; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code)) e.preventDefault(); const c = standard(e.code); if (c) { if (!e.repeat) this.hit.add(c); this.keys.add(c); } this.usingPad = false; });
+    addEventListener('keyup', (e) => { const c = standard(e.code); if (c) { this.keys.delete(c); this.up.add(c); } });
     addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; });
     el.addEventListener('mousedown', (e) => { if (e.button === 0) { this.mouse.left = true; this.mouse.leftHit = true; } if (e.button === 2) { this.mouse.right = true; this.mouse.rightHit = true; } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.left = false; if (e.button === 2) this.mouse.right = false; });
