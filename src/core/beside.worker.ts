@@ -1,5 +1,5 @@
 /** See beside.ts. */
-import { World } from '../world/world'; import { findPlots } from '../world/plots'; import { relief } from '../ui/relief'; import type { Asked } from './beside';
+import { World } from '../world/world'; import { findPlots } from '../world/plots'; import { covered, layRoads, pack, roadStrips } from '../world/strips'; import { relief } from '../ui/relief'; import type { Asked } from './beside';
 const w = new World();
 /** Slope of a height map as a normal in rgb. bumps: a holds how much a spot stands out from its four neighbours. */
 function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
@@ -7,7 +7,7 @@ function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
 }
 /** The pictures of the ground as two blocks of layers. rgb of the first is colour, a roughness; rgb of the second is the normal, a the shade in its hollows. */
 async function layers(base: string, list: Asked['layers'][0]['list'], S: number) {
-  const n = list.length, cd = new Uint8Array(S * S * 4 * n), nd = new Uint8Array(S * S * 4 * n), avg: number[][] = [];
+  const n = list.length, cd = new Uint8Array(S * S * 4 * n), nd = new Uint8Array(S * S * 4 * (n + 1)) /* the last layer is for notes, see terrain.ts */, avg: number[][] = [];
   const img = async (u: string) => { try { const r = await fetch(base + u); if (!r.ok || !r.headers.get('content-type')?.startsWith('image')) throw 0; return await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', resizeWidth: S, resizeHeight: S, resizeQuality: 'high' }); } catch { console.warn('ground texture missing', u); return null; } };
   const cx = new OffscreenCanvas(S, S).getContext('2d', { willReadFrequently: true })!, read = (b: ImageBitmap | null) => { if (!b) return null; cx.clearRect(0, 0, S, S); cx.drawImage(b, 0, 0); b.close(); return cx.getImageData(0, 0, S, S).data; };
   const all = list.map(([name, , e]) => Promise.all(['col', 'nor', 'arm'].map((k) => img(`textures/${name}_${k}.${e}`))));
@@ -23,6 +23,7 @@ const jobs: { [K in keyof Asked]: (q: Asked[K][0]) => Asked[K][1] | Promise<Aske
   near: () => slopes(w.h, w.res, w.cell, true),
   far: ({ res, half }) => slopes(w.far, res, (2 * half) / (res - 1), false),
   plots: (q) => findPlots(w, q),
+  roads: ({ roads, bridges }) => { const all = layRoads(w, roads, bridges); return { strips: [...roadStrips(all)].filter(([, s]) => s.ix.length).map(([k, s]) => pack(s, k.endsWith('1') ? 'asphalt' : 'dirt')), under: covered(all) }; },
   relief: ({ splatA }) => { w.splatA = splatA; return relief(w); },
   layers: (q) => layers(q.base, q.list, q.S),
 };

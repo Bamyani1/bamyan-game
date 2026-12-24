@@ -1,11 +1,12 @@
 /** One material for the whole town: texture arrays, per-vertex layer, tint, weathering and night glow. */
 import * as THREE from 'three';
 import type { Geo } from './mb'; import { once } from '../../core/spare';
-import { L } from './mb';
+import { L } from './mb'; import { noise } from '../../core/noise';
 import { BED, COOL, closing } from './lamps';
 export interface TownTex { col: THREE.DataArrayTexture; nor: THREE.DataArrayTexture; sign: THREE.Texture; mask: THREE.DataTexture }
 export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return once(t); }
-const COLLAPSE = (lv: number) => (lv ? /* glsl */ `if(texelFetch(tMask,ivec2(aE.xy*255.+.5),0).r*255.>${(3 - lv - 0.5).toFixed(1)}) transformed=vec3(0.,-9000.,0.);` : '');
+/** One program for all levels: the level is a number, because every other text is one more drawing recipe (a Mac keeps 128). */
+const COLLAPSE = /* glsl */ `if(uLv>.5&&texelFetch(tMask,ivec2(aE.xy*255.+.5),0).r*255.>2.5-uLv) transformed=vec3(0.,-9000.,0.);`;
 /** Row 0: what hangs before a shop goes in when it closes, one texel for each open shop, the way in (x, z) times how far it is done, written by fronts.ts. Row 1: 1 for each stall that is not there now, written by stalls.ts. */
 export const takenIn = new THREE.DataTexture(new Float32Array(1024 * 8), 1024, 2, THREE.RGBAFormat, THREE.FloatType);
 const GOES_IN = /* glsl */ `vec4 gi=floor(aE*255.+.5); if(gi.w>3.5){ float iw=floor(gi.w/4.); transformed.xz+=texelFetch(tIn,ivec2(int(gi.z+(gi.w-iw*4.)*256.),0),0).xy*iw*.04; } else if(gi.z+gi.w>.5&&texelFetch(tIn,ivec2(int(gi.z+gi.w*256.),1),0).x>.5) transformed=vec3(0.,-9000.,0.);`;
@@ -15,18 +16,18 @@ const CLOTH = /* glsl */ `uniform float gTime; uniform vec2 gWind;
   vec3 blow(vec3 p,float k,float flat_){ float w=length(gWind),t=gTime; vec2 d=gWind/max(w,.01); float g=w*(.35+.9*(sin(t*.7+p.x*.021+p.z*.017)*.5+.5)), a=min(g,2.4), al=dot(p.xz,d), ac=dot(p.xz,vec2(-d.y,d.x));
     float q=sin(t*2.3-al*2.1+p.y*1.7), r=sin(t*3.7-al*3.9+ac*2.6-p.y*3.1), f=sin(t*(9.+a*2.)-al*8.5-ac*5.3+p.y*5.)*smoothstep(.7,2.,a);
     vec2 s=d*(.23*a+.14*a*q+.045*a*f)+vec2(-d.y,d.x)*(.085*a*r+.03*a*f); s*=k; return mix(vec3(s.x,.7*dot(s,s),s.y),vec3(0.,k*(.1*a*q+.055*a*r+.03*a*f+.06*a),0.),flat_); }`;
-const BLOW = 'float lo=loose(normal,aD.x); if(lo>0.) transformed+=blow(position,lo,smoothstep(.5,.8,abs(normal.y)/length(normal)));';
+const BLOW = 'float lo=uLv<1.5?loose(normal,aD.x):0.; if(lo>0.) transformed+=blow(position,lo,smoothstep(.5,.8,abs(normal.y)/length(normal)));';
 /** level 0 full, 1 medium, 2 far. The mask holds 2 where full detail is shown, 1 where medium is. */
 export function townMaterial(t: TownTex, lv: number) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.userData.snow = true; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town' + lv;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.userData.snow = true; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town';
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask }, tIn: { value: takenIn } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform sampler2D tIn${lv ? ',tMask' : ''}; varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; flat varying float vLake;\n${CLOTH}`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
- { float k=loose(normal,aD.x); if(k>0.){ /* the folds that run through it turn towards the light and away */ vec3 n=normalize(normal),u=normalize(abs(n.y)>.7?cross(n,vec3(0.,0.,1.)):cross(n,vec3(0.,1.,0.))),v=cross(n,u); float h=smoothstep(.5,.8,abs(n.y)); vec3 o=blow(position,k,h),q=cross(u*.06+blow(position+u*.06,k,h)-o,v*.06+blow(position+v*.06,k,h)-o); objectNormal=normalize(q)*sign(dot(q,n)); } }`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvLake=step(12000.,(modelMatrix*vec4(position,1.)).z); vU=aUv; vC=aC; vD=aD*255.; ${GOES_IN} vWp=transformed; ${lv < 2 ? BLOW : ''} ${COLLAPSE(lv)}`);
+    Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask }, tIn: { value: takenIn }, uLv: { value: lv } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform float uLv; uniform sampler2D tIn,tMask; varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; flat varying float vLake;\n${CLOTH}`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+ { float k=loose(normal,aD.x); if(k>0.){ /* the folds that run through it turn towards the light and away */ vec3 n=normalize(normal),u=normalize(abs(n.y)>.7?cross(n,vec3(0.,0.,1.)):cross(n,vec3(0.,1.,0.))),v=cross(n,u); float h=smoothstep(.5,.8,abs(n.y)); vec3 o=blow(position,k,h),q=cross(u*.06+blow(position+u*.06,k,h)-o,v*.06+blow(position+v*.06,k,h)-o); objectNormal=normalize(q)*sign(dot(q,n)); } }`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvLake=step(12000.,(modelMatrix*vec4(position,1.)).z); vU=aUv; vC=aC; vD=aD*255.; ${GOES_IN} vWp=transformed; ${BLOW} ${COLLAPSE}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
       varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; flat varying float vLake; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop; uniform vec4 gSeason; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-      float tns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`)
+      ${noise('tns')}`)
       .replace('#include <map_fragment>', /* glsl */ `
       tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
@@ -63,7 +64,7 @@ export function townMaterial(t: TownTex, lv: number) {
       .replace('#include <aomap_fragment>', '{ float ind=room?.34:1.; /* outside, pale ground in the sun lights the walls and the shade under the awnings */ reflectedLight.indirectDiffuse*=room?vec3(tn.w*ind):mix(1.,tn.w,.8)*vec3(1.34,1.28,1.18); reflectedLight.indirectSpecular*=tn.w*ind; /* daylight from windows and doors: cool beside them, warm where it has been thrown back by walls */ reflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(1.02,.86,.68),vec3(.98,1.,1.03),smoothstep(.15,.7,inl))*inl*(.55+.75*inl)*gDay*tn.w*3.4; /* by night a little of the bulb comes back from every wall */ if(room) reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.68,.4)*.05*smoothstep(.02,.4,gNight)*tn.w; }');
   }; return m;
 }
-export function townDepth(t: TownTex, lv: number) { const m = new THREE.MeshDepthMaterial(); m.customProgramCacheKey = () => 'towndepth' + lv; m.onBeforeCompile = (s) => { s.uniforms.tMask = { value: t.mask }; s.uniforms.tIn = { value: takenIn }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aD,aE; uniform highp sampler2D tIn${lv ? ',tMask' : ''};\n${CLOTH}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${GOES_IN} ${lv < 2 ? BLOW : ''} ${COLLAPSE(lv)}`); }; return m; }
+export function townDepth(t: TownTex, lv: number) { const m = new THREE.MeshDepthMaterial(); m.customProgramCacheKey = () => 'towndepth'; m.onBeforeCompile = (s) => { s.uniforms.uLv = { value: lv }; s.uniforms.tMask = { value: t.mask }; s.uniforms.tIn = { value: takenIn }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aD,aE; uniform float uLv; uniform highp sampler2D tIn,tMask;\n${CLOTH}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${GOES_IN} ${BLOW} ${COLLAPSE}`); }; return m; }
 export function toGeometry(g: Geo) { const b = new THREE.BufferGeometry(); const A = (a: Float32Array | Int8Array | Uint8Array, n: number, norm = false) => { const q = new THREE.BufferAttribute(a, n, norm); q.onUpload(function (this: { array: unknown }) { this.array = null; } as never); return q; }; b.setAttribute('position', A(g.p, 3)); b.setAttribute('normal', A(g.n, 4, true)); b.setAttribute('aUv', A(g.uv, 2)); b.setAttribute('aC', A(g.c, 4, true)); b.setAttribute('aD', A(g.d, 4, true)); b.setAttribute('aE', A(g.e, 4, true)); const ix = g.p.length / 3 < 65536 ? new Uint16Array(g.i) : g.i; b.setIndex(new THREE.BufferAttribute(ix, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(g.box[0], g.box[1], g.box[2]), new THREE.Vector3(g.box[3], g.box[4], g.box[5])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b; }
 /** Sagging wires drawn as ribbons that never get thinner than a pixel. seg: x0,y0,z0,x1,y1,z1,drop */
 export function wireMesh(seg: number[], N = 8) {
