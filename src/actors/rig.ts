@@ -256,6 +256,12 @@ function tuck(meshes: MeshDef[]) {
   if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } for (const i of sel) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), a = bn.getX(i), b = bn.getY(i), c = bn.getZ(i); for (const j of sel) { const dx = bp.getX(j) - x, dy = bp.getY(j) - y, dz = bp.getZ(j) - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * bn.getX(j) + b * bn.getY(j) + c * bn.getZ(j) > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
   body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1)); body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3)); body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4)); body.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
+/** Sleeves of the shirt under a coat lie closer to the arm: at a bent elbow they came out through the coat. */
+function slim(meshes: MeshDef[], bones: BoneDef[]) {
+  const nm = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name, body = meshes.find((m) => /_body$/.test(nm(m))), coat = meshes.find((m) => /^c_(coat|chapan)_(?!body)/.test(nm(m))); if (!body || !coat) return; const g = body.geo.attributes, p = g.position, n = g.normal, si = g.skinIndex, sw = g.skinWeight; if (!n || !si) return;
+  const arm = body.joints.map((j) => (/UpperArm|Forearm/.test(bones[j].name) ? 1 : 0)), w = new Float32Array(p.count), at = new Map<string, number[]>(), o = new Float32Array(p.count * 3); let lo = 1e9, hi = -1e9; for (let i = 0; i < p.count; i++) { lo = Math.min(lo, p.getY(i)); hi = Math.max(hi, p.getY(i)); const q = `${Math.round(p.getX(i) * 2000)},${Math.round(p.getY(i) * 2000)},${Math.round(p.getZ(i) * 2000)}`; (at.get(q) ?? at.set(q, []).get(q)!).push(i); for (let c = 0; c < 4; c++) w[i] += sw.getComponent(i, c) * arm[si.getComponent(i, c)]; }
+  const u = (hi - lo) / 1.536; for (const L of at.values()) { /* seams move together */ let x = 0, y = 0, z = 0; for (const i of L) { x += n.getX(i); y += n.getY(i); z += n.getZ(i); } const l = Math.hypot(x, y, z) || 1; for (const i of L) { const d = 0.02 * u * Math.min(1, Math.max(0, (w[i] - 0.55) / 0.35)); o[i * 3] = p.getX(i) - (x / l) * d; o[i * 3 + 1] = p.getY(i) - (y / l) * d; o[i * 3 + 2] = p.getZ(i) - (z / l) * d; } } body.geo.setAttribute('position', new THREE.BufferAttribute(o, 3));
+}
 const cutout = (m: MeshDef) => [m.mat].flat().some((t) => t.alphaTest > 0);
 /** Joins the solid parts, in the space of the first one. Null when they do not share one skin. */
 /** Fewer triangles over the same points: no second set of files or pictures. */
@@ -309,7 +315,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     let p: THREE.Object3D | null = m.parent; while (p && !by.has(p.name)) p = p.parent; if (!p) return; const n = m.geometry.attributes.position.count, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
     const geo = m.geometry.clone(); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); r.push({ geo, mat: m.material, joints: [by.get(p.name)!], inv: [p.matrixWorld.clone().invert().multiply(m.matrixWorld)] });
   }); return r; };
-  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world); if (skinned) { meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ } const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
+  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world); if (skinned) { meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ } const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
 
 function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Library {
@@ -384,7 +390,7 @@ const swing = (t: number, back: number, front: number) => (t < 0.35 ? back * smo
 const smooth = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 
 /** Where a palm should be: point, finger direction and palm normal in model space. `miss` is how far off it ended. */
-export interface Palm { p: THREE.Vector3; f: THREE.Vector3; n: THREE.Vector3; w: number; dir: number; grip: number; miss: number; /** how far a target is cut back while the body still turns to it */ held: number }
+export interface Palm { p: THREE.Vector3; f: THREE.Vector3; n: THREE.Vector3; w: number; dir: number; grip: number; miss: number; /** how far a target is cut back while the body still turns to it */ held: number; /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3 }
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
 interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion }[] }
 const tQ = new THREE.Quaternion(), tR = new THREE.Quaternion(), tM = new THREE.Matrix4(), tN = new THREE.Vector3(), tC = new THREE.Vector3();
@@ -520,9 +526,9 @@ export class Rig {
   }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation. */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0; /** the shoulders follow the handlebars, radians */ twist = 0;
-  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0) {
+  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this; const A = sA.fromArray(mp, a * 3), Bm = sB.fromArray(mp, b * 3), C = sC.fromArray(mp, c * 3); const l1 = A.distanceTo(Bm), l2 = Bm.distanceTo(C); const d = sD.copy(t).sub(A); const dl = Math.min(d.length(), (l1 + l2) * 0.998); if (dl < 0.05) return; d.normalize();
-    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, 0, 1); else if (side) pole.normalize().lerp(ve.set(side * 0.75, -0.8, -0.35), this.elbows); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
+    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, 0, 1); else if (out) pole.copy(out); else if (side) pole.normalize().lerp(ve.set(side * 0.75, -0.8, -0.35), this.elbows); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
     const nb = sN.copy(A).addScaledVector(d, l1 * ca).addScaledVector(pole, l1 * Math.sqrt(1 - ca * ca)), nc = sM.copy(A).addScaledVector(d, dl);
     qc.setFromUnitVectors(vd.copy(Bm).sub(A).normalize(), ve.copy(nb).sub(A).normalize()); const e = C.sub(Bm).applyQuaternion(qc).normalize(); const pa = this.def.bones[a].parent;
     qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c);
@@ -575,8 +581,8 @@ export class Rig {
     const F = this.frameOf(i), o = this.palms[i]; if (!F) return; this.collar(i, o.p, o.w); const { mq, mp, lq } = this, s = i ? 'R' : 'L', q = tQ.fromArray(mq, F.h * 4); if (o.dir > 0.01) { tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize(); tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv); q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4); }
     for (const k of F.joints) { tR.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind); qb.fromArray(lq, k.j * 4).slerp(tR, o.w).toArray(lq, k.j * 4); }
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
-    const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h); }
-    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1); this.refk(F.h, -1); o.miss = tC.add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p);
+    const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01 && !o.elbow) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h); }
+    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1, o.elbow && o.w > 0.02 ? tC.copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3)).sub(sA.fromArray(mp, ua * 3)).normalize().lerp(o.elbow, o.w) : null); this.refk(F.h, -1); o.miss = tC.add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p);
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
