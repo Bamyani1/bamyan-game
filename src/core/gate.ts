@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-type Program = { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
+type Program = { id: number; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry; customDepthMaterial?: THREE.Material; instanceColor?: unknown; morphTexture?: unknown; isInstancedMesh?: boolean; isBatchedMesh?: boolean; isSkinnedMesh?: boolean; _colorsTexture?: unknown; intersectsFrustum(f: THREE.Frustum | THREE.FrustumArray): boolean; /** the material it may be drawn with */ gateOk?: unknown; gateAsked?: boolean };
 interface Item { o: Drawn; need: Program[] | null; tex: THREE.Texture[]; t: number; /** pictures still being unpacked */ open: number }
 const list = (m: Drawn['material']) => (Array.isArray(m) ? m : m ? [m] : []), fresh: THREE.Object3D[] = []; let noting = false; const bare = (m: THREE.MeshDepthMaterial) => { if (m.alphaTest === 0) m.map = m.alphaMap = null; };
@@ -9,7 +9,7 @@ export class Gate {
   private q: Item[] = []; private known = new WeakMap<THREE.Material, Map<number, Program[]>>(); private shade = new WeakMap<THREE.Material, THREE.Material>(); private plain = new THREE.MeshDepthMaterial(); private kept = new Set<Program>(); private isOn = false;
   /** longest wait of anything so far, ms, and how many had to wait: for tests */ stats = { wait: 0, held: 0 };
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private cam: THREE.Camera, private target: () => THREE.WebGLRenderTarget, private adopt: (m: THREE.Material) => void) {
-    const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
+    const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return !gate.blind && (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
     // a shadow needs the picture of a thing only where it lets light through; without this, with and without picture would be two shaders
     // people, rows of the same thing, batches and single things each keep their own shadow material: one for all of them would have its shader looked up again at every change from one to the next
     const own = new WeakMap<THREE.Material, THREE.MeshDepthMaterial[]>(), draw = r.renderBufferDirect; r.renderBufferDirect = function (c, s, g, m, o, k) {
@@ -25,7 +25,7 @@ export class Gate {
     this.enter(o); return false;
   }
   private enter(o: Drawn) { if (o.gateAsked || !o.material || o.gateOk === o.material) return; for (const m of list(o.material)) this.adopt(m); o.gateAsked = true; this.q.push({ o, need: null, tex: [], t: performance.now(), open: 0 });
-    if (!o.frustumCulled && !Object.hasOwn(o, 'intersectsFrustum')) { o.frustumCulled = true; o.intersectsFrustum = () => o.gateOk === o.material || this.ask(o); } /* drawn wherever it is, but it waits like the rest */ }
+    if (!o.frustumCulled && !Object.hasOwn(o, 'intersectsFrustum')) { o.frustumCulled = true; o.intersectsFrustum = () => !this.blind && (o.gateOk === o.material || this.ask(o)); } /* drawn wherever it is, but it waits like the rest */ }
   private lives(o: THREE.Object3D | null) { while (o && o !== this.scene) o = o.parent; return !!o; }
   /** What else decides which shader a material gets, as one number. */
   private kind(o: Drawn) { const a = o.geometry.attributes, c = a.color as THREE.BufferAttribute | undefined, mo = o.geometry.morphAttributes; return (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.morphTexture ? 4 : 0) | (o.isBatchedMesh ? 8 : 0) | (o._colorsTexture ? 16 : 0) | (o.isSkinnedMesh ? 32 : 0) | (c?.itemSize === 4 ? 64 : 0) | (a.tangent ? 128 : 0) | (a.normal ? 256 : 0) | (o.castShadow ? 512 : 0) | (o.customDepthMaterial ? 1024 : 0) | ((mo.position?.length ?? 0) << 11) | (mo.normal ? 1 << 20 : 0); }
@@ -59,14 +59,35 @@ export class Gate {
       if (go) { o.gateOk = o.material; o.gateAsked = false; const w = performance.now() - i.t; if (w > 5) this.stats.held++; if (w > this.stats.wait) this.stats.wait = w; } else q[n++] = i; }
     q.length = n;
   }
+  private blind = false; private shown = new Set<string>();
+  /** How the corners of a shape lie in memory: a part of what the graphics chip prepares for. */
+  private layout(g: THREE.BufferGeometry) { let s = ''; for (const [k, v] of Object.entries(g.attributes)) { const a = v as THREE.InterleavedBufferAttribute, d = a.isInterleavedBufferAttribute ? a.data : null, e = v as unknown as THREE.InstancedBufferAttribute; s += `${k}${(d ?? a).array.constructor.name[0] + (d ?? a).array.BYTES_PER_ELEMENT}${a.itemSize}${a.normalized ? 'n' : ''}${d ? `+${a.offset}/${d.stride}` : ''}${e.isInstancedBufferAttribute ? 'i' : ''} `; } return s; }
+  /** The browser makes the final program for the chip only when a kind of surface is drawn for the first time. On a computer that has not seen the game before, that halts it for 0.1 to 0.24 s each time. So one triangle of each kind is drawn under the loading screen, into the picture and into a shadow map. */
+  private async first(items: Item[], step: (k: number) => void) {
+    const R = this.r, S = this.scene, gl = R.getContext() as WebGL2RenderingContext, sun = S.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight && o.castShadow) as THREE.DirectionalLight | undefined, todo: { o: Drawn; m: THREE.Material; shadow: boolean }[] = [];
+    for (const { o } of items) for (const m of list(o.material)) { const [p, q] = this.known.get(m)?.get(this.kind(o) * 64 + (m.version % 64)) ?? [], l = this.layout(o.geometry); for (const [x, shadow] of [[p, false], [q, true]] as const) { const k = x && `${x.id} ${shadow ? '' : m.blending + (m.transparent ? 't' : '')} ${l}`; if (k && !this.shown.has(k)) { this.shown.add(k); todo.push({ o, m, shadow }); } } }
+    const one = ({ o, m, shadow }: (typeof todo)[number]) => {
+      const g = o.geometry as THREE.InstancedBufferGeometry, i = o as unknown as THREE.InstancedMesh, b = o as unknown as { _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount: number }, { start, count } = g.drawRange, n = i.count, c = g.instanceCount, was = o.isBatchedMesh ? [b._multiDrawStarts[0], b._multiDrawCounts[0], b._multiDrawCount] : null;
+      g.setDrawRange(0, 3); if (o.isInstancedMesh) i.count = 1; if (g.isInstancedBufferGeometry) g.instanceCount = 1; if (was) { b._multiDrawStarts[0] = 0; b._multiDrawCounts[0] = 3; b._multiDrawCount = 1; }
+      try { if (shadow) R.renderBufferDirect(sun!.shadow.camera, null as never, g, this.depth(o, m), o, null as never); else R.renderBufferDirect(this.cam, S, g, m, o, null as never); } catch (e) { console.warn('first draw', o.name, e); }
+      g.setDrawRange(start, count); if (o.isInstancedMesh) i.count = n; if (g.isInstancedBufferGeometry) g.instanceCount = c; if (was) [b._multiDrawStarts[0], b._multiDrawCounts[0], b._multiDrawCount] = was;
+    };
+    const old = R.getRenderTarget(), after = S.onAfterRender, M = R.shadowMap; let at = 0, n = 4;
+    while (at < todo.length) {
+      const part = todo.slice(at, at + n); at += n; M.needsUpdate = true; if (sun) sun.shadow.needsUpdate = true; this.blind = true;
+      S.onAfterRender = () => { for (const q of part) if (!q.shadow) one(q); if (sun?.shadow.map) { R.setRenderTarget(sun.shadow.map as THREE.WebGLRenderTarget); for (const q of part) if (q.shadow) one(q); R.setRenderTarget(this.target()); } };
+      R.setRenderTarget(this.target()); try { R.render(S, this.cam); } finally { this.blind = false; S.onAfterRender = after; R.setRenderTarget(old); }
+      const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); gl.flush(); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t < 5000) await new Promise((r) => setTimeout(r, 2)); gl.deleteSync(f); const ms = performance.now() - t; n = ms < 25 ? Math.min(64, n * 2) : ms > 120 ? Math.max(1, n >> 1) : n; step(at / todo.length);
+    }
+  }
   /** Under the loading screen: everything in these groups at once. */
   async all(roots: THREE.Object3D[], step: (k: number) => void) {
     this.ahead.length = 0; const on = this.isOn, lives = this.lives, mine = new Set(roots), nap = () => new Promise((r) => setTimeout(r, 0)); this.isOn = true; this.lives = (o) => { while (o && !mine.has(o)) o = o.parent; return !!o; }; for (const r of roots) r.traverse((o) => this.enter(o as Drawn));
-    const q = this.q, slice = async () => { if (performance.now() - t > 30) { await nap(); t = performance.now(); } }; let t = performance.now();
-    for (let i = 0; i < q.length; i++) { try { this.compile(q[i], false); } catch (e) { console.warn('warm-up', q[i].o.name, e); q[i].need = []; } step((0.3 * i) / q.length); await slice(); }
+    const q = this.q, all = [...q], slice = async () => { if (performance.now() - t > 30) { await nap(); t = performance.now(); } }; let t = performance.now();
+    for (let i = 0; i < q.length; i++) { try { this.compile(q[i], false); } catch (e) { console.warn('warm-up', q[i].o.name, e); q[i].need = []; } step((0.2 * i) / q.length); await slice(); }
     // pictures are unpacked beside each other, a few ahead of the one being handed over
     const tex = [...new Set(q.flatMap((i) => i.tex))], open = tex.map(() => null as Promise<unknown> | null), look = (i: number) => (open[i] ??= Promise.resolve((tex[i].image as HTMLImageElement | null)?.decode?.()).catch(() => null));
-    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.r.initTexture(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.3 + (0.6 * i) / tex.length); await slice(); }
-    for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30); this.lives = lives; this.isOn = on; this.stats = { wait: 0, held: 0 };
+    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.r.initTexture(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
+    for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30); await this.first(all, (k) => step(0.7 + 0.3 * k)); this.lives = lives; this.isOn = on; this.stats = { wait: 0, held: 0 };
   }
 }
