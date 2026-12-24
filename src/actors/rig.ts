@@ -213,15 +213,16 @@ export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; 
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
-const LOOPS = new Set('idle idle_look walk run sprint fall crouch_idle crouch_walk block drive ride sit_ground sit_chair talk_a talk_b carry_idle carry_walk photo scared_run work_dig'.split(' '));
-const NEAREST: Record<string, string> = { idle_look: 'idle', sprint: 'run', run: 'walk', scared_run: 'sprint', crouch_walk: 'walk', crouch_idle: 'idle', carry_walk: 'walk', carry_idle: 'idle', punch_r: 'punch_l', kick: 'punch_r', ride: 'drive', drive: 'sit_chair', sit_chair: 'sit_ground', talk_b: 'talk_a', talk_a: 'idle', point: 'wave', wave: 'talk_a', cheer: 'wave', pickup: 'land', work_dig: 'pickup', getup: 'land', knockdown: 'hit', hit: 'land', land: 'idle', fall: 'jump_start', jump_start: 'idle', block: 'idle', photo: 'idle' };
-const GAIT: Record<string, number> = { walk: 1.45, run: 3.4, sprint: 5.6, crouch_walk: 1.1, carry_walk: 1.2, scared_run: 4.6 };
+const LOOPS = new Set('idle idle_look walk run sprint fall crouch_idle crouch_walk block drive ride sit_ground sit_chair talk_a talk_b carry_idle carry_walk photo scared_run work_dig walk_b walk_old walk_f walk_f2 walk_fast idle_b idle_c idle_wait idle_f idle_f2 talk_c talk_d talk_e talk_f talk_f2 listen_a listen_b listen_f'.split(' '));
+const NEAREST: Record<string, string> = { idle_look: 'idle', sprint: 'run', run: 'walk', scared_run: 'sprint', crouch_walk: 'walk', crouch_idle: 'idle', carry_walk: 'walk', carry_idle: 'idle', punch_r: 'punch_l', kick: 'punch_r', ride: 'drive', drive: 'sit_chair', sit_chair: 'sit_ground', talk_b: 'talk_a', talk_a: 'idle', point: 'wave', wave: 'talk_a', cheer: 'wave', pickup: 'land', work_dig: 'pickup', getup: 'land', knockdown: 'hit', hit: 'land', land: 'idle', fall: 'jump_start', jump_start: 'idle', block: 'idle', photo: 'idle', walk_b: 'walk', walk_old: 'walk', walk_f: 'walk', walk_f2: 'walk', walk_fast: 'walk', idle_b: 'idle', idle_c: 'idle', idle_wait: 'idle', idle_f: 'idle', idle_f2: 'idle', talk_c: 'talk_a', talk_d: 'talk_b', talk_e: 'talk_a', talk_f: 'talk_a', talk_f2: 'talk_b', listen_a: 'idle', listen_b: 'idle', listen_f: 'idle', nod: 'idle', nod_b: 'idle', laugh: 'talk_a', laugh_f: 'talk_a', shrug: 'idle', dust_off: 'idle', scratch: 'idle' };
+const GAIT: Record<string, number> = { walk: 1.45, run: 3.4, sprint: 5.6, crouch_walk: 1.1, carry_walk: 1.2, scared_run: 4.6, walk_b: 1.35, walk_old: 0.79, walk_f: 1.28, walk_f2: 0.86, walk_fast: 1.44 };
 
 /** Clips baked for one skeleton layout. */
 export class Library {
-  idx = new Map<string, number>(); clips = new Map<string, Clip>(); upper: Float32Array; private said = new Set<string>();
+  idx = new Map<string, number>(); clips = new Map<string, Clip>(); upper: Float32Array; /** arms and hands only */ arms: Float32Array; private said = new Set<string>();
   constructor(public names: string[], public hip: number) {
     names.forEach((n, i) => this.idx.set(n, i));
+    this.arms = Float32Array.from(names, (n) => (/Arm|Forearm|Hand|Finger/.test(n) ? 1 : /Clavicle/.test(n) ? 0.5 : 0));
     this.upper = Float32Array.from(names, (n) => /Clavicle|Arm|Forearm|Hand|Finger/.test(n) ? 1 : /Neck|Head/.test(n) ? 0.7 : /Spine2/.test(n) ? 0.85 : /Spine1/.test(n) ? 0.55 : 0);
   }
   get(name: string): Clip {
@@ -315,20 +316,25 @@ function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) =>
   // the hip is the bone whose position moves the most
   const move = new Map<string, number>(); for (const a of anims) for (const t of a.tracks) if (t.name.endsWith('.position')) { let lo = 1e9, hi = -1e9; for (let i = 1; i < t.values.length; i += 3) { lo = Math.min(lo, t.values[i]); hi = Math.max(hi, t.values[i]); } for (let k = 0; k < 3; k++) for (let i = k; i < t.values.length; i += 3) move.set(t.name, Math.max(move.get(t.name) ?? 0, Math.abs(t.values[i] - t.values[k]))); }
   let hip = def.bones.findIndex((b) => b.parent < 0), best = 1e-3; for (const [k, v] of move) if (v > best) { const i = def.bones.findIndex((b) => b.name + '.position' === k); if (i >= 0) { best = v; hip = i; } }
-  const lib = new Library(def.bones.map((b) => b.name), hip), B = def.bones.length;
-  for (const a of anims) {
+  const lib = new Library(def.bones.map((b) => b.name), hip); for (const a of anims) bakeClip(lib, def, a, speeds);
+  measureGaits(lib, def); return lib;
+}
+function bakeClip(lib: Library, def: CharDef, a: THREE.AnimationClip, speeds: (n: string) => number | undefined) {
+    const hip = lib.hip, B = def.bones.length;
     const n = Math.max(2, Math.round(a.duration * FPS) + 1), q = new Float32Array(n * B * 4), p = new Float32Array(n * 3); const tr = new Map(a.tracks.map((t) => [t.name, (t as any).createInterpolant()]));
     def.bones.forEach((b, i) => { const it = tr.get(b.name + '.quaternion'); for (let f = 0; f < n; f++) { const r = it ? it.evaluate(Math.min(a.duration, f / FPS)) : null, o = (f * B + i) * 4; if (r) { const l = 1 / Math.hypot(r[0], r[1], r[2], r[3]); for (let k = 0; k < 4; k++) q[o + k] = r[k] * l; } else b.quat.toArray(q, o); } });
     const pi = tr.get(def.bones[hip].name + '.position'), r0 = def.bones[hip].pos; for (let f = 0; f < n; f++) { const r = pi ? pi.evaluate(Math.min(a.duration, f / FPS)) : [r0.x, r0.y, r0.z]; p[f * 3] = r[0] - r0.x; p[f * 3 + 1] = r[1] - r0.y; p[f * 3 + 2] = r[2] - r0.z; }
     lib.clips.set(a.name, { name: a.name, dur: (n - 1) / FPS, n, loop: LOOPS.has(a.name), q, p, speed: speeds(a.name) ?? 0, cycles: 1, phase: 0 });
-  }
-  measureGaits(lib, def); return lib;
+}
+/** The second file of clips: it loads while the world is built and is unpacked one clip at a time, so nothing waits for it. Until then the nearest clip of the first file stands in. */
+async function more(g: Game, lib: Library, def: CharDef, speeds: (n: string) => number | undefined) {
+  const gl = await g.assets.model('characters/anims2.glb'); if (!gl) return; for (const a of gl.animations) { await new Promise((r) => setTimeout(r, 12)); bakeClip(lib, def, a, speeds); if (a.name in GAIT) measureGaits(lib, def, [a.name]); }
 }
 
 /** Finds cycle count, phase offset and natural speed of the walking clips from the feet themselves. */
-export function measureGaits(lib: Library, def: CharDef) {
+export function measureGaits(lib: Library, def: CharDef, names = Object.keys(GAIT)) {
   const r = new Rig(def, lib), L = r.key.L_Foot, R = r.key.R_Foot; if (L < 0 || R < 0) return;
-  for (const n of Object.keys(GAIT)) { const c = lib.clips.get(n); if (!c) continue; const d: number[] = [], lz: number[] = [], rz: number[] = [], ly: number[] = [], ry: number[] = [];
+  for (const n of names) { const c = lib.clips.get(n); if (!c) continue; const d: number[] = [], lz: number[] = [], rz: number[] = [], ly: number[] = [], ry: number[] = [];
     for (let f = 0; f < c.n - 1; f++) { r.poseAt(c, f / FPS); lz.push(r.mp[L * 3 + 2]); rz.push(r.mp[R * 3 + 2]); ly.push(r.mp[L * 3 + 1]); ry.push(r.mp[R * 3 + 1]); d.push(lz[f] - rz[f]); }
     const amp = Math.max(...d.map(Math.abs)) * 0.4; let cyc = 0, up = d[d.length - 1] > 0; for (let k = 0; k < 2; k++) { cyc = 0; for (const x of d) { if (!up && x > amp) { up = true; cyc++; } else if (up && x < -amp) up = false; } }
     c.cycles = Math.max(1, cyc); const per = d.length / c.cycles; let bi = 0, bv = -1e9; for (let f = 0; f < per; f++) if (d[f] > bv) { bv = d[f]; bi = f; } c.phase = bi / per;
@@ -351,7 +357,7 @@ function join(h: CharDef, w: CharDef): CharDef {
 export function library(g: Game) {
   return (libP ??= (async () => {
     let man: any = null; try { const r = await fetch(g.assets.base + 'characters/manifest.json'); man = r.ok ? JSON.parse(await r.text()) : null; } catch { /* not delivered yet */ }
-    if (man) { const gl = await g.assets.model('characters/anims.glb'); const def = gl && readDef(gl.scene); if (gl && def && gl.animations.length) { const m = man.animations?.clips ?? man.clips ?? man.anims ?? man.animations ?? man; const sp = (n: string) => { const e = Array.isArray(m) ? m.find((x: any) => x.name === n) : m[n]; const s = typeof e === 'number' ? e : e?.speed; return typeof s === 'number' && s > 0 ? s : undefined; }; return { lib: bake(gl.animations, def, sp), real: true, manifest: man }; } console.error('characters: manifest found but anims.glb could not be used, showing stand-ins'); }
+    if (man) { const gl = await g.assets.model('characters/anims.glb'); const def = gl && readDef(gl.scene); if (gl && def && gl.animations.length) { const m = man.animations?.clips ?? man.clips ?? man.anims ?? man.animations ?? man; const sp = (n: string) => { const e = Array.isArray(m) ? m.find((x: any) => x.name === n) : m[n]; const s = typeof e === 'number' ? e : e?.speed; return typeof s === 'number' && s > 0 ? s : undefined; }; const lib = bake(gl.animations, def, sp); if (man.animations?.extra) void more(g, lib, def, sp); return { lib, real: true, manifest: man }; } console.error('characters: manifest found but anims.glb could not be used, showing stand-ins'); }
     const d = standinDef('man_a'); const lib = new Library(d.bones.map((b) => b.name), 0); for (const c of standinClips(lib.names)) lib.clips.set(c.name, { ...c, loop: LOOPS.has(c.name) }); measureGaits(lib, d); return { lib, real: false, manifest: null };
   })());
 }
@@ -397,6 +403,8 @@ export class Rig {
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0]; /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()]; footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
   onStep: ((left: boolean) => void) | null = null; freeze = 0;
+  /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
+  /** direction of the root in the world, for steps while turning on the spot; null: no such steps */ heading: number | null = null; private was: number | null = null; private lag = [0, 0]; private stepT = [1, 1]; private stepA = [0, 0]; private spin = 0;
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
     const n = def.bones.length; this.mp = new Float32Array(n * 3); this.mq = new Float32Array(n * 4); this.lq = new Float32Array(n * 4); this.li = Int16Array.from(def.bones, (b) => lib.idx.get(b.name) ?? -1); this.pose = new Float32Array(lib.names.length * 4);
     def.bones.forEach((b, i) => b.quat.toArray(this.lq, i * 4)); this.hip = Math.max(0, def.bones.findIndex((b) => b.name === lib.names[lib.hip])); this.bones = def.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; });
@@ -471,15 +479,15 @@ export class Rig {
   /** Advances clocks and rebuilds the pose. `coarse` skips fingers, toes and face. */
   update(dt: number, coarse = false) {
     if (this.freeze > 0) { this.freeze -= dt; dt *= 0.04; } const L = this.lib; this.idleT += dt;
-    const v = Math.max(0, this.speed); const cw = this.crouch;
+    const size = this.bs * this.root.scale.y, v = Math.max(0, this.speed) / size; /* short legs take more steps */ const cw = this.crouch;
     // gait: blend the two clips around the current speed, and advance the cycle by distance so that feet stay planted
-    const walk = this.scared > 0.5 ? L.get('scared_run') : L.get('walk'), run = this.scared > 0.5 ? walk : L.get('run'), spr = this.scared > 0.5 ? walk : L.get('sprint'), cr = L.get('crouch_walk');
+    const walk = this.scared > 0.5 ? L.get('scared_run') : L.get(this.walk), run = this.scared > 0.5 ? walk : L.get('run'), spr = this.scared > 0.5 ? walk : L.get('sprint'), cr = L.get('crouch_walk');
     const st = (c: Clip) => (c.speed * c.dur) / c.cycles; const mv = smooth(v / (walk.speed * 0.5)); let lo = walk, hi = walk, h = 0;
-    if (v > walk.speed && run !== walk) { if (v < run.speed) { hi = run; h = smooth((v - walk.speed) / (run.speed - walk.speed)); } else { lo = run; hi = spr; h = Math.min(1, (v - run.speed) / Math.max(0.1, spr.speed - run.speed)); } }
+    const top = walk.speed * this.pace, brisk = L.get('walk'); if (top < 1.3 && v > top && brisk !== walk && this.scared <= 0.5) { /* a slow walker in a hurry walks briskly before he runs */ lo = walk; hi = brisk; h = smooth((v - top) / 0.4); if (v > brisk.speed * 1.25) { lo = brisk; hi = run; h = smooth((v - brisk.speed * 1.25) / (run.speed - brisk.speed * 1.25)); } } else if (v > top && run !== walk) { if (v < run.speed) { hi = run; h = smooth((v - top) / (run.speed - top)); } else { lo = run; hi = spr; h = Math.min(1, (v - run.speed) / Math.max(0.1, spr.speed - run.speed)); } }
     const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase; this.phase += (v * dt / len) * (this.back ? -1 : 1);
     if (this.onStep && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
-    if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); } }
+    if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } }
     if (cw > 0.001) { const ci = L.get('crouch_idle'), m = smooth(v / (cr.speed * 0.5)); this.sample(ci, this.idleT, cw, null, coarse); this.sample(cr, at(cr), cw * m, null, coarse); }
     if (this.carry > 0.001) { this.sample(L.get('carry_idle'), this.idleT, this.carry, L.upper, coarse); this.sample(L.get('carry_walk'), at(L.get('carry_walk')), this.carry * mv, L.upper, coarse); }
     // overrides, oldest first; a newer one at full weight retires those below
@@ -489,14 +497,14 @@ export class Rig {
       this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
+    this.fk(); if (this.heading !== null) this.shuffle(dt, v); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
   }
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; let m = this.mods.get(i); if (!m) this.mods.set(i, (m = new THREE.Quaternion())); m.copy(q); }
   private fk() {
     const { mp, mq, lq, li, pose } = this, bn = this.def.bones;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w); const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw));
-    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2)));
-    this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.35))); this.mod('Head', yaw(0.45).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.65)));
+    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35 + this.stoop * 0.6))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2 + this.stoop * 0.4)));
+    this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.35 - this.stoop * 0.5))); this.mod('Head', yaw(0.45).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.65)));
     for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
@@ -519,6 +527,17 @@ export class Rig {
     qc.setFromUnitVectors(vd.copy(Bm).sub(A).normalize(), ve.copy(nb).sub(A).normalize()); const e = C.sub(Bm).applyQuaternion(qc).normalize(); const pa = this.def.bones[a].parent;
     qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c);
     qc.setFromUnitVectors(e, ve.copy(nc).sub(nb).normalize()); qa.fromArray(mq, b * 4).premultiply(qc).normalize().toArray(mq, b * 4); this.refk(b, c);
+  }
+  /** Turning on the spot: a foot stays where it stands until the body has turned too far, then it is lifted and set down ahead. */
+  private shuffle(dt: number, v: number) {
+    const k = this.key, F = [k.L_Foot, k.R_Foot], h = this.heading!; if (F[0] < 0 || k.L_Thigh < 0 || dt <= 0) return; let d = this.was === null ? 0 : h - this.was; this.was = h; d = Math.atan2(Math.sin(d), Math.cos(d)); this.spin += (d / dt - this.spin) * (1 - Math.exp(-12 * dt)); const { lag, stepT, stepA } = this;
+    if (v > 0.35 || this.over.some((x) => !x.upper && !x.out && !/^(talk|listen|idle)/.test(x.c.name))) { const e = Math.exp(-9 * dt); for (let i = 0; i < 2; i++) { lag[i] *= e; stepT[i] = 1; } if (Math.abs(lag[0]) + Math.abs(lag[1]) < 0.01) return; }
+    else {
+      for (let i = 0; i < 2; i++) if (stepT[i] >= 1) lag[i] = Math.max(-0.9, Math.min(0.9, lag[i] - d));
+      if (stepT[0] >= 1 && stepT[1] >= 1) { const i = Math.abs(lag[0]) > Math.abs(lag[1]) ? 0 : 1, a = Math.abs(lag[i]); if (a > 0.38 || (a > 0.1 && Math.abs(this.spin) < 0.25)) { stepT[i] = 0; stepA[i] = lag[i]; } }
+      for (let i = 0; i < 2; i++) if (stepT[i] < 1) { stepT[i] = Math.min(1, stepT[i] + dt / 0.27); lag[i] = stepA[i] + (Math.max(-0.3, Math.min(0.3, this.spin * 0.12)) - stepA[i]) * smooth(stepT[i]); if (stepT[i] >= 1 && Math.abs(this.spin) > 0.6) this.onStep?.(i === 0); }
+    }
+    for (let i = 0; i < 2; i++) { const up = stepT[i] < 1 ? Math.sin(Math.PI * stepT[i]) * 0.055 * this.bs : 0; if (Math.abs(lag[i]) < 0.004 && !up) continue; const s = i ? 'R' : 'L', t = sT[0].fromArray(this.mp, F[i] * 3), q = tR.setFromAxisAngle(UP, lag[i]); t.applyQuaternion(q); t.y += up; this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t); qa.fromArray(this.mq, F[i] * 4).premultiply(q).toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
   }
   private feet(dt: number) {
     const k = this.key, F = [k.L_Foot, k.R_Foot]; if (F[0] < 0 || k.L_Thigh < 0) return; const e = 1 - Math.exp(-14 * dt), w = this.ikOn; for (let i = 0; i < 2; i++) this.fy[i] += (Math.max(-0.45, Math.min(0.45, this.footY[i])) * w - this.fy[i]) * e;
