@@ -39,8 +39,8 @@ export class Ambient {
   kit() { const q = this.props; return [new THREE.Mesh(q.spade, q.wood), new THREE.Mesh(q.melon, q.rind), ...q.cloth.map((m) => new THREE.Mesh(q.bundle, m))]; }
   private shops(x: number, z: number, r: number) { let n = 0; const s = new Set<number>(); for (let a = -r; a <= r; a += 24) for (let b = -r; b <= r; b += 24) for (const i of this.nav.buildingsAt(x + a, z + b) ?? []) if (!s.has(i)) { s.add(i); if (this.g.world.buildings[i].k === 'shop') n++; } return n; }
   private hidden(x: number, y: number, z: number, d: number) { if (d > 84) return true; if (d < 14) return false; const cam = this.g.camera; const s = new THREE.Sphere(new THREE.Vector3(x, y + 1, z), 1.6); if (!this.frus.intersectsSphere(s)) return true; const o = cam.position.clone(), v = s.center.clone().sub(o), l = v.length(); return !!this.g.physics.raycast(o, v.divideScalar(l), l - 1.2, 3); }
-  /** Rain or thick dust, 0..1: fewer people, quicker steps. */
-  private get rain() { const s = this.g.sky as unknown as { rain?: number; dust?: number }; return Math.min(1, Math.max(s.rain ?? 0, (s.dust ?? 0) * 0.7)); }
+  /** Rain, thick dust or heavy snow, 0..1: fewer people, quicker steps. */
+  private get rain() { const s = this.g.sky; return Math.min(1, Math.max(s.rain, s.dust * 0.7, s.snow * 0.6)); }
   private keep = new Map<string, { x: number; z: number; r: number }>();
   /** A circle where nobody stands or strolls, for a stall or a game. */
   keepOff(id: string, c: { x: number; z: number; r: number } | null) { if (!c) { this.keep.delete(id); return; } this.keep.set(id, c); for (const s of [...this.souls]) if (Math.hypot(s.p.position.x - c.x, s.p.position.z - c.z) < c.r) this.drop(s); }
