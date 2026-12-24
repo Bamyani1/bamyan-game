@@ -1,7 +1,7 @@
 /** What the lakes tell the sound of the game: where water falls, where it laps at a bank and what the swan boat does. One object for good, changed in place. */
 import type { Lake } from './data'; import { ice } from './water';
 export interface LakeSound {
-  /** x, y, z of the lip and width in metres of every fall whose dam is loaded */ falls: number[][];
+  /** x, y, z of the foot and width in metres of every fall whose dam is loaded */ falls: number[][];
   /** the nearest bank and how far its lake is frozen, 0..1. The same object every time. */ shore(x: number, z: number): { x: number; y: number; z: number; frozen: number } | null;
   /** the ridden swan boat; speed in m/s, below 0 backwards */ boat: { on: boolean; speed: number; x: number; y: number; z: number };
 }
