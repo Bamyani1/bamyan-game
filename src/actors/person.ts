@@ -97,7 +97,7 @@ export class Person implements FighterNpc {
   private salute(r: Rig, dt: number) {
     this.heart -= dt; const on = this.heart > 0 && !this.act; this.hw = Math.max(0, Math.min(1, this.hw + (on ? dt * 3 : -dt * 2.4))); const w = this.hw * this.hw * (3 - 2 * this.hw), o = r.palms[1]; r.local('Spine2', _v); o.p.set(_v.x + 0.02, _v.y + 0.03, _v.z + 0.17); o.f.set(0.9, 0.42, 0.05).normalize(); o.n.set(0, 0, -1); o.dir = 1; o.grip = 0.12; o.w = w; r.bend = 0.13 * w;
   }
-  walkTo(x: number, z: number, o: { run?: boolean; stop?: number } = {}) { this.interrupt(); this.err = null; if (this.down || this.gone) return Promise.resolve(false); if (this.busy) this.play(null); this.lead = null; return new Promise<boolean>((done) => { this.goal = { x, z, run: !!o.run, stop: o.stop ?? 0.35, done, tries: 0, ghost: 0 }; this.path = this.c.nav.path(this.position.x, this.position.z, x, z, this.position.y); this.stuck = 0; }); }
+  walkTo(x: number, z: number, o: { run?: boolean; stop?: number } = {}) { this.interrupt(); this.err = null; if (this.down || this.gone) return Promise.resolve(false); if (this.busy) this.play(null); this.lead = null; return new Promise<boolean>((done) => { this.goal = { x, z, run: !!o.run, stop: o.stop ?? 0.35, done, tries: 0, ghost: 0 }; this.path = this.c.nav.path(this.position.x, this.position.z, x, z, this.position.y, this); this.stuck = 0; }); }
   private interrupt() { const g = this.goal; this.goal = null; this.path = []; g?.done(false); }
   follow(t: THREE.Vector3 | null, dist = 2.2) { this.interrupt(); this.lead = t; this.leadD = dist; this.leadPath = []; if (t && this.busy) this.play(null); }
   faceTo(p: THREE.Vector3 | null) { this.face = p; }
@@ -186,9 +186,9 @@ export class Person implements FighterNpc {
     }
   }
   private sees(p: THREE.Vector3) { _v.set(this.position.x, this.position.y + 1.6, this.position.z); _w.set(p.x, p.y + 1.1, p.z).sub(_v); const l = _w.length(); return !this.c.g.physics.raycast(_v, _w.divideScalar(l || 1), l, SOLID); }
-  /** Chases a moving point, planning a route only when the straight way is shut. */
+  /** Chases a moving point, planning a route only when the straight way is shut. */ private asked: [number, number][] = [];
   private hunt(p: THREE.Vector3, d: number, s: number, dt: number) {
-    this.leadT -= dt; if (this.leadT <= 0) { this.leadT = 0.9 + this.seed * 0.4; this.leadPath = d < 45 ? this.c.nav.path(this.position.x, this.position.z, p.x, p.z, this.position.y) : []; if (this.leadPath.length < 2) this.leadPath = []; }
+    this.leadT -= dt; if (this.leadT <= 0) { this.leadT = 0.9 + this.seed * 0.4; this.asked = d < 45 ? this.c.nav.path(this.position.x, this.position.z, p.x, p.z, this.position.y, this) : []; if (this.asked.length === 1 || d >= 45) this.leadPath = []; } if (this.asked.length) { /* until the new way is found he goes on along the old one */ this.leadPath = this.asked.length > 1 ? this.asked : []; this.asked = []; }
     while (this.leadPath.length && Math.hypot(this.leadPath[0][0] - this.position.x, this.leadPath[0][1] - this.position.z) < 0.7) this.leadPath.shift(); const q = this.leadPath[0]; this.tx = q ? q[0] : p.x; this.tz = q ? q[1] : p.z; this.ts = s;
   }
 
@@ -210,8 +210,8 @@ export class Person implements FighterNpc {
   }
   private travel(dt: number) {
     const G0 = this.goal!, p = this.position; while (this.path.length > 1 && Math.hypot(this.path[0][0] - p.x, this.path[0][1] - p.z) < 0.55) this.path.shift(); const d = Math.hypot(G0.x - p.x, G0.z - p.z); const q = this.path[0] ?? [G0.x, G0.z];
-    if (d < G0.stop) { this.goal = null; this.path = []; G0.done(true); return; } if (this.path.length === 1 && d > G0.stop && Math.hypot(q[0] - p.x, q[1] - p.z) < 0.4) { G0.tries++; if (G0.tries > 40) { G0.ghost = 1e9; this.path = [[G0.x, G0.z]]; } else this.path = this.c.nav.path(p.x, p.z, G0.x, G0.z, p.y); }
-    G0.ghost -= dt; this.tx = q[0]; this.tz = q[1]; this.ts = Math.min(G0.run ? 3.7 : 1.42, 0.5 + d * 2.2); if (this.stuck > 1.6) { this.stuck = 0; G0.tries++; if (G0.tries > 4) { G0.ghost = 2.5; } this.path = this.c.nav.path(p.x, p.z, G0.x, G0.z, p.y); }
+    if (d < G0.stop) { this.goal = null; this.path = []; G0.done(true); return; } if (this.path.length === 1 && d > G0.stop && Math.hypot(q[0] - p.x, q[1] - p.z) < 0.4) { G0.tries++; if (G0.tries > 40) { G0.ghost = 1e9; this.path = [[G0.x, G0.z]]; } else this.path = this.c.nav.path(p.x, p.z, G0.x, G0.z, p.y, this); }
+    G0.ghost -= dt; this.tx = q[0]; this.tz = q[1]; this.ts = Math.min(G0.run ? 3.7 : 1.42, 0.5 + d * 2.2); if (this.stuck > 1.6) { this.stuck = 0; G0.tries++; if (G0.tries > 4) { G0.ghost = 2.5; } this.path = this.c.nav.path(p.x, p.z, G0.x, G0.z, p.y, this); }
   }
   /** Step off the road for cars, jump when there is no time left. */
   private traffic(dt: number) {
