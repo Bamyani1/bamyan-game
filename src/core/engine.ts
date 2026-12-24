@@ -222,7 +222,7 @@ export class Engine {
       if (this.calm < 12) this.hold = Math.min(180, this.hold * 2); /* going up did not last: wait longer next time */ else if (this.calm > 60) this.hold = Math.max(10, this.hold / 2);
       if (chip && this.late > 2.5) this.limit = Math.min(this.limit, Math.max(this.limit * 0.85, chip * 0.95)); /* other chips are full earlier */
       const bad = this.fps < 46; /* only a really slow computer goes further down */ this.size(Math.max(Math.min(this.scale, bad ? 0.6 : 0.78), Math.min(this.scale - (bad ? 0.12 : 0.06), chip ? Math.max(this.scale - 0.18, this.scale * Math.sqrt((0.85 * this.limit) / chip)) : 1))); this.calm = 30;
-    } else if (this.scale < 1 && (chip ? chip < this.limit * 0.65 && this.good > this.hold * 0.6 : this.good > this.hold)) { this.size(Math.min(1, this.scale + 0.06)); this.calm = 0; }
+    } else if (this.scale < 1 && (chip ? chip < this.limit * 0.65 && this.good > 4 : this.good > this.hold)) { this.size(Math.min(1, this.scale + 0.06)); this.calm = 0; }
   }
   private size(to: number) { this.chip.ms *= (to / this.scale) ** 2; this.scale = to; this.late = this.good = this.full = 0; this.rest = 8; this.fit(); }
   render(dt: number) {
