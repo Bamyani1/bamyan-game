@@ -39,7 +39,7 @@ export class Cans extends Act {
   /** How far the water swings: speed, sudden steps and quick turns. */
   private shake(dt: number) {
     const p = this.g.player.position, x = (p.x - this.last.x) / dt, z = (p.z - this.last.z) / dt, jerk = Math.min(12, Math.hypot(x - this.v.x, z - this.v.z) / dt), v = Math.hypot(x, z); this.last.copy(p); this.v.lerp(_v.set(x, 0, z), 1 - Math.exp(-10 * dt)); const want = Math.max(0, v - 2.4) * 0.17 + jerk * 0.035; this.slosh += (Math.min(1, want) - this.slosh) * (1 - Math.exp(-(want > this.slosh ? 3.2 : 1.8) * dt)); this.swing += dt * (3 + v * 1.6);
-    const over = this.slosh - CALM; this.beat -= dt; if (over > 0 && this.water > 0) { const n = Math.min(this.water, over * 9 * dt * (0.4 + this.water / CANS)); this.water -= n; this.lost += n; if (this.beat < 0) { this.beat = 0.55; this.g.audio.play('splash', { pos: p, vol: 0.25 + over * 0.5 }); } }
+    const over = this.slosh - CALM; this.beat -= dt; if (over > 0 && this.water > 0) { const n = Math.min(this.water, over * 6 * dt * (0.4 + this.water / CANS)); this.water -= n; this.lost += n; if (this.beat < 0) { this.beat = 0.55; this.g.audio.play('splash', { pos: p, vol: 0.25 + over * 0.5 }); } }
     if (this.drops) { this.drops.o.position.copy(p); this.drops.o.position.y += 0.55; this.drops.update(dt, over > 0 && this.water > 0, 0.9); }
   }
   tick(dt: number) {
