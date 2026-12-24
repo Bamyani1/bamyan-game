@@ -30,6 +30,14 @@ export function bots() {
       if (ear.t < 0.5 && ear.yaw !== M.heard) { M.heard = M.yaw = ear.yaw; M.go = T() + 8; M.x = P.x; M.z = P.z; } if (T() < M.go && Math.hypot(P.x - M.x, P.z - M.z) < 38) return walk({ x: P.x + Math.sin(M.yaw) * 14, y: P.y, z: P.z + Math.cos(M.yaw) * 14 }, 'lamb' + M.yaw); hold(); if (T() - M.call > 5) { M.call = T(); tap('KeyH', 0.5); }
     },
     'lamb/home': (t) => { const { g, B, hold, walk } = t, m = B.run(), q = g.ui.marks.get('goal'); if (!q || document.querySelector('.b-lb')) return false; if (m.data.wind.s > 0.3 || (m.data.tilt ?? 0) > 0.7) return hold(); walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'lambhome', false, 2); },
+    'ledge/top': ({ g, hold, tap }) => { if (!/^Take the rope/.test(g.interact.current?.label ?? '')) return false; hold(); tap('KeyE', 0.7); },
+    /** From ribbon to ribbon, resting on each. */
+    'ledge/down': ({ g, B, hold }) => {
+      const a = B.run().data.ab, f = B.run().data.face; if (!a || document.querySelector('.b-lb') || !g.ui.marks.get('goal')) return hold(); const M = (a.bot ??= { i: 0 }), t = f.pegs[M.i] ?? [-149.5, 66]; const dx = t[0] - a.x, dy = a.y - t[1]; if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { if (a.grip > 0.93) M.i++; return hold(); } if (a.wind && Math.abs(a.wind) > 1.5) return hold(a.wind > 0 ? 'KeyA' : 'KeyD'); const k = []; if (dy > 0.35) k.push('KeyS'); else if (dy < -0.5) k.push('KeyW'); if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
+    },
+    'ledge/pull': ({ g, B, hold }) => {
+      const a = B.run().data.ab, f = B.run().data.face, w = B.run().data.wind; if (!a?.heavy || document.querySelector('.b-lb')) return false; const M = (a.bot ??= { i: f.pegs.length - 1 }), t = f.pegs[M.i] ?? [-155, 120]; const dx = t[0] - a.x, dy = t[1] - a.y; if (dy < 0.3) { if (a.grip > 0.8 || M.i < 0) M.i--; return hold(); } if (w.s > 0.3) return hold(); const k = ['KeyW']; if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
+    },
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
     /** Rides the line of the race like a player who can drive: __pace is his top speed in m/s. */
     'race/race': ({ g, B, T, hold, tap, wrap }) => {
@@ -50,6 +58,10 @@ export const CHAPTER2 = {
   photo: run('photo', 700, async (t, s, seen) => { for (const [k, re] of [['up', /Closer|More|back/], ['agree', /agree/]]) { const id = s.s.split('/')[1] + '-' + k; if (!seen.has(id) && re.test(await t.ev(() => document.querySelector('.b-old:not(.gone) p')?.textContent ?? ''))) { seen.add(id); await t.shot('photo-' + id); } } }),
   guest: run('guest', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? ''); for (const [k, re] of [['back', /looks back/], ['mirror', /mirror/], ['cover', /truck hides/], ['stop', /has stopped/], ['seen', /sees somebody/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('guest-' + k); } }),
   lamb: run('lamb', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-obj')?.textContent ?? ''); for (const [k, re] of [['call', /A lamb/], ['wind', /keep the wind/], ['dark', /strike a match/], ['prints', /small prints/], ['home', /wind pushes/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('lamb-' + k); } }),
+  ledge: run('ledge', 900, async (t, s, seen) => { const w = await t.ev(() => { const a = __bot.run()?.data.ab; return a ? `${__bot.step()} ${a.rest ? 'rest' : ''} ${a.off > 0.3 ? 'off' : ''} ${Math.round(a.l)}` : ''; }); for (const [k, re] of [['rope', /down .* 9$/], ['rest', /down rest/], ['deep', /down .* 30$/], ['up', /pull .* 25$/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('ledge-' + k); } }),
+  'back-ledge': back('ledge', 2, () => /Bring Farid/.test(__bot.obj())),
+  /** Hangs there until the hands give up three times. */
+  'fail-ledge': async (t) => { await t.open('qa&mission=ledge&step=1'); await t.until('on the rope', () => /Climb down/.test(__bot.obj()), 60); await t.ev(() => { const a = __bot.run().data.ab; a.slips = 2; a.grip = 0.05; }); await t.failure('fail-ledge', 60); },
   'back-lamb': back('lamb', 2, () => /Carry Omid/.test(__bot.obj())),
   /** Does nothing until the night is over. */
   'fail-lamb': async (t) => { await t.open('qa&mission=lamb&step=1'); await t.until('on the slope', () => /Find Omid/.test(__bot.obj()) && !document.querySelector('.b-lb'), 60); await t.ev(() => { __bot.run().data.cold = 530; }); await t.failure('fail-lamb', 60); },
