@@ -28,12 +28,20 @@ export class Sit extends Pause {
   tick(dt: number) { const busy = this.flow(); if (!busy) { this.L.rest(dt * 0.35); this.g.player.heal(dt * 2); if (this.g.input.pressed('KeyE')) this.pass(1, 20); } this.L.ui.panel({ title: 'Resting', note: `${hour(this.g.sky.time)}, energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : ['E', 'Rest for an hour'], keys: [['X', 'Get up']] }); }
 }
 /** A mattress for the night. */
+let quiltMat: THREE.MeshStandardMaterial | null = null;
+/** Red cotton with small flowers, sewn through in diamonds. One for all beds. */
+export function quilt() {
+  if (quiltMat) return quiltMat; const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d')!; x.fillStyle = '#8a2a30'; x.fillRect(0, 0, 128, 256);
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 5; i++) { const u = i * 32 + (j % 2) * 16 - 8, v = j * 32; for (let k = 0; k < 5; k++) { x.fillStyle = k % 2 ? '#d9a65a' : '#e4cfae'; x.beginPath(); x.arc(u + Math.cos(k * 1.257) * 4, v + Math.sin(k * 1.257) * 4, 2.6, 0, 7); x.fill(); } x.fillStyle = '#4d6b45'; x.fillRect(u - 1.5, v - 1.5, 3, 3); }
+  x.strokeStyle = 'rgba(40,6,10,.55)'; x.lineWidth = 1.5; for (let k = -8; k < 9; k++) { x.beginPath(); x.moveTo(k * 32, 0); x.lineTo(k * 32 + 256, 256); x.moveTo(k * 32 + 128, 0); x.lineTo(k * 32 - 128, 256); x.stroke(); }
+  x.fillStyle = '#d8c7a0'; x.fillRect(0, 0, 128, 40); x.fillStyle = 'rgba(60,40,20,.35)'; x.fillRect(0, 40, 128, 3); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (quiltMat = new THREE.MeshStandardMaterial({ map: t, roughness: 1 }));
+}
 export class Bed extends Pause {
   private paid = false; r = 2; room: [number, number] = [1.2, 0];
   constructor(L: Life, public info: Info, private place: string, private fall: [number, number], private price: number) { super(L); }
   find() { return this.L.stand(this.place, this.fall[0], this.fall[1]); }
   label() { return this.price ? `Rest here, ${this.price} afghani a night` : 'Rest at home'; }
-  build(root: THREE.Group) { const g = new THREE.BoxGeometry(0.8, 0.1, 1.9, 8, 1, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.05 + 0.012 * Math.sin(p.getZ(i) * 13) + 0.008 * Math.cos(p.getX(i) * 11)); g.computeVertexNormals(); mesh(g, std(0x8c2f33, 1), 0.15, 0, -0.5, root); mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 14).rotateZ(Math.PI / 2), std(0xd9c9a4, 1), 0.15, 0.13, -1.28, root); }
+  build(root: THREE.Group) { const g = new THREE.BoxGeometry(0.8, 0.1, 1.9, 8, 1, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.05 + 0.012 * Math.sin(p.getZ(i) * 13) + 0.008 * Math.cos(p.getX(i) * 11)); g.computeVertexNormals(); mesh(g, quilt(), 0.15, 0, -0.5, root); mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 14).rotateZ(Math.PI / 2), std(0xd9c9a4, 1), 0.15, 0.13, -1.28, root); }
   begin() { super.begin(); this.paid = false; }
   tick() {
     const busy = this.flow(), i = this.g.input, t = this.g.sky.time; if (!busy) { if (i.pressed('KeyE')) this.pass(1, 20); else if (i.pressed('KeyQ')) { if (!this.price || this.paid || this.L.spend(this.price)) { this.paid = true; this.pass((5.5 - t + 24) % 24 || 24, 75); this.L.done(this.info.id); } else void this.g.ui.say('Host', 'Come back when your pocket is less empty.', undefined, 2.4); } }
