@@ -23,6 +23,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-corner canvas{display:block}
 .b-mini{width:14.5rem;height:14.5rem}
 .b-bars{width:14.5rem;height:1.7rem;margin-top:.3rem}
+.b-bar{position:absolute;left:15rem;font-size:.95rem;line-height:1;text-shadow:var(--sh);opacity:0;transition:opacity .4s}.b-bar.on{opacity:.92}.b-bar.h{bottom:.72rem}.b-bar.s{bottom:-.18rem}
 .b-place{position:absolute;left:0;bottom:calc(100% + .45rem);font:500 1.05rem Kufi;text-shadow:var(--sh);white-space:nowrap;opacity:0;transition:opacity .6s}
 .b-place::before{content:'';position:absolute;inset:-1.1rem -2.6rem -.9rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.28) 55%,rgba(18,12,6,0))}.b-place.on{opacity:1}.b-place.on.old{opacity:.84}.b-place b{font-weight:500}.b-place .fa{margin-left:.6rem;font-size:.95em;color:#e5d6b6}.b-place small{display:block;font:500 1rem/1.3 'Alegreya Sans';color:#e5d6b6}
 .b-place .nw{color:#ffd592}

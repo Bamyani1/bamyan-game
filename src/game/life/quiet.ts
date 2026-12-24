@@ -32,7 +32,7 @@ export class Bed extends Pause {
   private paid = false; r = 2; room: [number, number] = [1.2, 0];
   constructor(L: Life, public info: Info, private place: string, private fall: [number, number], private price: number) { super(L); }
   find() { return this.L.stand(this.place, this.fall[0], this.fall[1]); }
-  label() { return this.price ? `Rest here, ${this.price} afghani a night` : 'Rest at home'; }
+  label() { return this.price ? `Rest here, ${this.price} afghani a night` : 'Rest or sleep at home'; }
   build(root: THREE.Group) { const g = new THREE.BoxGeometry(0.8, 0.1, 1.9, 8, 1, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.05 + 0.012 * Math.sin(p.getZ(i) * 13) + 0.008 * Math.cos(p.getX(i) * 11)); g.computeVertexNormals(); mesh(g, std(0x8c2f33, 1), 0.15, 0, -0.5, root); mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 14).rotateZ(Math.PI / 2), std(0xd9c9a4, 1), 0.15, 0.13, -1.28, root); }
   begin() { super.begin(); this.paid = false; }
   tick() {
