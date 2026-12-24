@@ -3,12 +3,14 @@ import type RAPIER_T from '@dimforge/rapier3d-compat';
 import type { Game, Surface, Vehicle, VehicleAi, VehicleKind, VehicleSpawn } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { BASE, SPECS, GRIP, SLIP, clamp, wrap, type Look, type Spec } from './specs';
-import { Visual, type Model, type Models } from './model';
+import { TURNS, Visual, type Model, type Models } from './model';
+import type { Rig } from '../actors/rig';
+import { Hands, Sway } from './cabin';
 import type { Fx } from './fx';
 import type { Path, Roads } from './roads';
 import type { Brain } from './ai';
 import type { Tank } from './fuel';
-import { CRANKS, TURN, gripAt, pedalAt, pegAt, type Pose } from './riders';
+import { CRANKS, TURN, WIND, gripAt, pedalAt, pegAt, type Pose } from './riders';
 import { shared } from '../actors/shared';
 import { prop } from './stand';
 import { Trailer } from './trailer';
@@ -66,7 +68,8 @@ export class Car implements Vehicle {
   handAt(i: number, out: THREE.Vector3) { const o = gripAt(this.look, i, out), f = this.model.fork; return o && f ? this.barTurn(o.sub(f.pos)).add(f.pos) : o; }
   private crew(dt: number, V: number) {
     const R = this.x.models.riders; if (!R.ready) return; const S = this.spec, D = this.vis.driver; if (D.rotation.x) { D.rotation.x = 0; D.position.set(...S.seat); } let pose: Pose = S.bike || this.kind === 'zarang' ? 'ride' : 'drive', st = 0, k = 0; if (S.bike) { this.stand = V < 0.6 ? this.stand + dt : 0; if (this.stand > 0.25) { pose = 'foot'; k = 1; } else if (this.mute) { pose = 'pedal'; this.turns = (this.turns + 1 - ((V * dt) / 4.7) % 1) % 1; st = (this.turns * TURN) | 0; k = 2 + st; } }
-    k = k * 8 + this.pass; if (k === this.pose1) return; const g = R.crew(this.look, S.seat, this.kind === 'police' ? -1 : this.who, pose, st, pose === 'drive' ? this.pass : 0); if (g) { this.pose1 = k; this.vis.rider(g); }
+    if (pose === 'drive' && this.model.wheel && this.camD < 18) { /* close by, his hands go along with the wheel */ const w = (this.steer * TURNS) / WIND, now = this.pose1 >= 8 && this.pose1 < 8e3 ? (this.pose1 >> 3) - 50 : 0; st = Math.abs(w - now) > 0.7 ? clamp(Math.round(w), -4, 4) : now; k = 50 + st; }
+    k = k * 8 + this.pass; if (k === this.pose1) return; const g = R.crew(this.look, S.seat, this.kind === 'police' ? -1 : this.who, pose, st, pose === 'drive' ? this.pass : 0, this.model.wheel); if (g) { this.pose1 = k; this.vis.rider(g); }
   }
   /** A boy sits beside the player, or waits in the car. */ mate = false;
   private boy() { if (this.pose1 === 2e4) return; const g = this.x.models.riders.mate(this.look, this.spec.seat); if (g) { this.pose1 = 2e4; this.vis.rider(g); } else this.vis.driver.visible = false; }
@@ -150,14 +153,16 @@ export class Car implements Vehicle {
   frame(dt: number, alpha: number, cam: THREE.Vector3, night: number) {
     this.sync(alpha); const fx = this.x.fx, S = this.spec, V = Math.abs(this.speed); const D = (this.camD = cam.distanceTo(this.position)); this.hornT -= dt; const asleep = !this.kin && this.rest; this.root.visible = D < 900;
     if (D < 900) { this.vis.setLod(D < (this.driver === 'player' ? 45 : 24) ? 0 : D < 75 ? 1 : 2, D); if (!asleep || this.steer) { const W = this.model.wheels; for (let i = 0; i < this.nw; i++) { const h = this.hubs[i], k = h.vis[0]; if (S.bike && i % 2) continue; const lock = (this.ctl.hand && !h.front) || (this.tyres.lock[i] === 1 && V > 1); if (!lock || this.kin) this.vis.spinA[k] = (this.vis.spinA[k] + ((this.speed + (this.tyres.spin[i] ? 6 * this.throttle : 0)) / W[k].r) * dt) % 6.2832; const len = this.kin ? 0 : (this.vc.wheelSuspensionLength(i) ?? this.st[i]) - this.st[i]; this.vis.drop[k] += (clamp(len, -S.travel, S.travel * 0.7) - this.vis.drop[k]) * Math.min(1, dt * 40); } } this.vis.wheels(this.steer); }
-    const bare = this.mute && this.driver !== 'ai' && D < 30; const boy = this.mate && this.driver !== 'ai'; this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && D < (S.bike || this.kind === 'zarang' ? 260 : 70)); this.lights = !!this.driver && (night > 0.12 || (this.x.g.sky.rain ?? 0) > 0.2) && !this.dead; if (S.bike && D < 90) { prop(this.vis, !!this.driver); if (this.driver === 'player') { if (!this.mute) this.stand = V < 0.6 ? this.stand + dt : 0; this.foot += ((this.stand > 0.25 ? 1 : 0) - this.foot) * Math.min(1, dt * 7); } else this.foot = 1; } if (bare) this.cranks(dt, V); else if (boy && this.vis.driver.visible) this.boy(); else if (this.vis.driver.visible) this.crew(dt, V); this.trailer?.frame(alpha, D); const tail = (this.lights ? 0.22 : 0) + (this.brakeOn && !asleep ? 1 : 0) + (this.driver === 'ai' && this.brain && V < 0.3 && this.brain.waiting ? 1 : 0); this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035) * dt, 0, 1); if (this.dead && !this.story) this.dust = Math.min(this.dust, 0.3);
-    this.soil(dt, V); this.swing(dt); this.vis.state(this.dust, 1 - this.health / this.maxHealth, (this.lights && !this.mute ? 1 : 0) + this.signals(dt, V), Math.min(1.2, tail), this.dead && !this.story ? 1 : 0, this.mud, this.bare);
+    const bare = this.mute && this.driver !== 'ai' && D < 30; const boy = this.mate && this.driver !== 'ai'; this.vis.driver.visible = bare || (boy && D < 70) || (this.driver === 'ai' && D < (S.bike || this.kind === 'zarang' ? 260 : 70)); this.lights = !!this.driver && (night > 0.12 || (this.x.g.sky.rain ?? 0) > 0.2) && !this.dead; if (S.bike && D < 90) { prop(this.vis, !!this.driver); if (this.driver === 'player') { if (!this.mute) this.stand = V < 0.6 ? this.stand + dt : 0; this.foot += ((this.stand > 0.25 ? 1 : 0) - this.foot) * Math.min(1, dt * 7); } else this.foot = 1; } if (bare) this.cranks(dt, V); else if (boy && this.vis.driver.visible) this.boy(); else if (this.vis.driver.visible) this.crew(dt, V); if (!S.bike && this.kind !== 'zarang' && (this.driver === 'player' || (this.vis.driver.visible && D < 40))) { this.sway.update(dt, this.speed, this.yawRate); this.vis.lean(this.sway); } this.trailer?.frame(alpha, D); const tail = (this.lights ? 0.22 : 0) + (this.brakeOn && !asleep ? 1 : 0) + (this.driver === 'ai' && this.brain && V < 0.3 && this.brain.waiting ? 1 : 0); this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035) * dt, 0, 1); if (this.dead && !this.story) this.dust = Math.min(this.dust, 0.3);
+    this.soil(dt, V); this.swing(dt); this.vis.state(this.dust, 1 - this.health / this.maxHealth, (this.lights && !this.mute ? 1 : 0) + (this.blinking = this.signals(dt, V)), Math.min(1.2, tail), this.dead && !this.story ? 1 : 0, this.mud, this.bare);
     if (this.lights && !this.mute && this.driver === 'ai' && D < 170) fx.addPool(this.root.matrixWorld, this.model.box.max.z, S.bike ? 0.7 : 1, clamp((night - 0.12) * 4, 0, 1) * (1 - D / 200));
     if (this.lights && !this.mute && D < 700 && fx) { const v = d.subVectors(cam, this.position).normalize(); const f = v.dot(this.fwd); if (f > 0.05) for (const h of this.model.heads) { a.copy(h).applyMatrix4(this.root.matrixWorld); if (D < 8 && b.subVectors(cam, a).dot(this.fwd) < 0.1) continue; /* from the seat he is behind his own lamps */ const k = f * f * (1.2 + D * 0.012); fx.addFlare(a, 0.5 + k, 1.4 * f, 1.15 * f, 0.8 * f); } else if (f < -0.05 && tail > 0.1) for (const h of this.model.tails) { a.copy(h).applyMatrix4(this.root.matrixWorld); fx.addFlare(a, 0.5 + D * 0.004, 0.9 * tail, 0.03, 0.02); } }
     if (this.police && this.brain && !this.dead && D < 500) { const s = (this.x.g.time * 5) % 2 < 1 ? 1 : -1; a.copy(this.vis.top); a.x += s * 0.35; a.y += 0.06; a.applyMatrix4(this.root.matrixWorld); fx.addFlare(a, 1.1 + D * 0.012, 0.1, 0.35, 2.4); }
     if (dt <= 0 || D > 320) return; this.effects(dt, D, asleep);
   }
-  /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;
+  /** the lamp bits of this frame, for the arrows on the dashboard */ blinking = 0; /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6; /** how the people inside lean */ sway = new Sway(); hands: Hands | null = null;
+  /** The player's hands go along with the wheel. */
+  hold(r: Rig, root: THREE.Object3D, dt: number) { const w = this.model.wheel; if (!w || this.spec.bike || this.kind === 'zarang') return false; (this.hands ??= new Hands()).update(dt, this.steer * TURNS); this.hands.hold(r, w, this.root, root); r.roll = this.sway.x * -0.8; r.bend = this.sway.z * 0.8; return true; }
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0; private blinkT = 0;
   /** Lamp bits for the shader: 2 left indicator, 4 right, 8 reverse. The player's indicator follows a held steering key at town speed. */
   private signals(dt: number, V: number) {
