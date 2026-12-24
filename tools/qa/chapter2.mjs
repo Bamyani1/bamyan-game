@@ -130,5 +130,5 @@ export const CHAPTER2 = {
   'back-photo': back('photo', 2, () => /great niche|saddle/.test(__bot.obj())),
   'back-race': back('race', 1, () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle'),
   /** Stands still at the start: three others come home first. */
-  'fail-race': async (t) => { await t.open('qa&mission=race&step=1'); await t.until('off they go', () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle', 40); await t.ev(() => { const R = __bot.run().data.race; for (const [i, r] of R.riders.slice(0, 1).concat(R.riders.slice(2, 4)).entries()) { const p = R.line.at(R.end - 40 - i * 9 /* not one inside the other */); r.s = R.end - 40 - i * 9; r.v.body.setTranslation({ x: p.x, y: __game.world.heightAt(p.x, p.z) + 0.6, z: p.z }, true); } }); await t.failure('fail-race', 60); },
+  'fail-race': async (t) => { await t.open('qa&mission=race&step=1'); await t.until('off they go', () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle', 40); await t.failure('fail-race', 220 /* the whole round of the others */); },
 };
