@@ -13,15 +13,14 @@ const wet = () => std(0x7d5f43, 0.82), dry = () => std(0xa98d6b, 1);
 
 /** Pakhsa: lumps of mud slammed into a wall, one layer a day. */
 export class Pakhsa extends Act {
-  info: Info = { id: 'pakhsa', title: 'Raise a mud wall', dari: 'دیوار پخسه', icon: 'bricks', note: 'Lift the mud, slam it on the wall, pat it flat. One layer is a day of work, 60 afghani.', hours: [6, 18.5] }; r = 2.6; room: [number, number] = [3.4, 1]; private lumps: THREE.Mesh[] = []; private n = 0; private u = 0; mode: 'pick' | 'lift' | 'slam' | 'pat' = 'pick'; power = 0; private good = 0; private miss = false; private done = false; private tired = false; private clock = -1; private sites: Spot[] = []; private inHand: THREE.Mesh | null = null; private base = 0; private hh = new Hands(); private bt = 0; private dust: Puffs | null = null; static N = 6; static W = 0.5; static LIFT = 0.48;
+  info: Info = { id: 'pakhsa', title: 'Raise a mud wall', dari: 'دیوار پخسه', icon: 'bricks', note: 'Lift the mud, slam it on the wall, pat it flat. One layer is a day of work, 60 afghani.', hours: [6, 18.5] }; r = 2.6; room: [number, number] = [3.4, 1]; private lumps: THREE.Mesh[] = []; private n = 0; private u = 0; mode: 'pick' | 'lift' | 'slam' | 'pat' = 'pick'; power = 0; private good = 0; private miss = false; private tired = false; private sites: Spot[] = []; private inHand: THREE.Mesh | null = null; private base = 0; private hh = new Hands(); private bt = 0; private dust: Puffs | null = null; static N = 6; static W = 0.5; static LIFT = 0.48;
   /** Two layers finish a piece of wall; the work then goes on beside it, as long as there is room. */
   find() { if (!this.sites.length) { const s = this.L.beside('pakhsa_wall', 0, 60) ?? this.L.stand('pakhsa_site', 0, 60, true), l = Pakhsa.N * Pakhsa.W; this.sites = [s]; for (let i = 1; i < 6; i++) { const q = this.L.along(s, i * l); if (!q) break; this.sites.push(q); } } return this.sites[Math.min(this.piece, this.sites.length - 1)]; }
   private get layers() { return this.L.log.pakhsa?.n ?? 0; } private get piece() { return Math.floor(this.layers / 2); } private get whole() { return this.sites.length > 0 && this.piece >= this.sites.length; }
   label() { return 'Help raise the wall, 60 afghani a layer'; }
-  can() { return super.can() && !this.done && !this.whole; }
+  can() { return super.can() && !this.whole; }
   why() { this.spent = this.whole ? 'The wall is finished' : 'One layer a day, come back tomorrow'; return super.why(); }
   /** The clock only runs backwards over midnight: the layer is dry. */
-  onClock(t: number) { if (t < this.clock - 1 && this.done) { this.done = false; if (this.root && !this.on) this.hide(); } this.clock = t; }
   private x(i: number) { return (Pakhsa.N / 2 - 0.5 - i) * Pakhsa.W; }
   build(root: THREE.Group) {
     this.n = this.good = 0; this.lumps = []; const H = Pakhsa.LIFT, L = Pakhsa.N * Pakhsa.W, M = mats(), dr = dry(), old = this.whole ? 2 : this.layers % 2, here = Math.min(this.piece, this.sites.length - 1);
@@ -41,7 +40,7 @@ export class Pakhsa extends Act {
   }
   /** The lump is part of the wall. True when it was the last one. */
   private settle() { this.lumps[this.lumps.length - 1].scale.y = 1; this.u = 0; this.mode = 'pick'; if (++this.n < Pakhsa.N) return false; this.finish(); return true; }
-  private finish() { const all = this.good >= Pakhsa.N - 1; this.done = true; this.L.pay(60 + (all ? 20 : 0), all ? 'One straight layer of wall' : 'One layer of wall'); this.L.done('pakhsa', this.good); this.L.friend('The builder', 1); void this.g.ui.say('The builder', 'Now it dries. Tomorrow the next layer. A wall has patience.', undefined, 3.6); this.L.stop(); }
+  private finish() { const all = this.good >= Pakhsa.N - 1; this.closed = true; this.L.pay(60 + (all ? 20 : 0), all ? 'One straight layer of wall' : 'One layer of wall'); this.L.done('pakhsa', this.good); this.L.friend('The builder', 1); void this.g.ui.say('The builder', 'Now it dries. Tomorrow the next layer. A wall has patience.', undefined, 3.6); this.L.stop(); }
   pose(_r: Rig, h: Hands) {
     const x = this.x(Math.min(Pakhsa.N - 1, this.n)), top = this.base + 0.36, m = this.mode, k = m === 'pick' ? ease(this.u) : m === 'lift' ? 1 : 0, lift = m === 'lift' ? ease(this.power * 1.15) : 0; const low = V(x, 0.26, 0.42), high = V(x, top + 0.22, 0.6), c = V(x, 1, 0.35);
     if (m === 'pick') { c.lerp(low, k); h.bend(0.75 * k); h.crouch(0.32 * k); } else if (m === 'lift') { c.copy(low).lerp(V(x, 0.95, 0.36), Math.min(1, lift * 2)).lerp(high, Math.max(0, lift * 2 - 1)); h.bend(0.75 * (1 - Math.min(1, lift * 1.8))); h.crouch(0.32 * (1 - lift)); } else if (m === 'slam') { c.copy(high).lerp(V(x, top - 0.1, 0.95), ease(this.u)); h.bend(0.25); } else { const b = Math.abs(Math.sin(this.u * Math.PI * 3)); c.set(x, top + 0.1 + 0.16 * (1 - b), 0.92); h.bend(0.2); }
