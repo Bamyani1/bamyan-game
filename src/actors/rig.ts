@@ -216,7 +216,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           if ( near > 0.0 && pEyeK < 0.5 && pAge.x > 0.8 && pAge.y < 0.001 ) { vec3 fx = dFdx( fp ), fy = dFdy( fp ); float n = texture2D( pMap, q * 4.0 ).b, h = pFold( fp, n ); b -= ( vec2( pFold( fp + fx, n ), pFold( fp + fy, n ) ) - h ) * 0.0011 * smoothstep( 0.8, 1.0, pAge.x ) * pSkin * near; }
           if ( pEyeK > 0.5 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.8 ) );
         #else
-          float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near; }
+          float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near * ( 1.0 - smoothstep( 0.25, 0.6, 40.0 * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
           #ifdef P_BODY
           { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float low = ( 1.0 - smoothstep( 0.85, 1.12, B.y ) ); vec2 f0 = vec2( atan( B.x, B.z + 0.02 ) * 0.62 + pAge.w, B.y * 0.16 ), fx = vec2( atan( B.x + Bx.x, B.z + Bx.z + 0.02 ) * 0.62 + pAge.w, ( B.y + Bx.y ) * 0.16 ), fy = vec2( atan( B.x + By.x, B.z + By.z + 0.02 ) * 0.62 + pAge.w, ( B.y + By.y ) * 0.16 ); if ( abs( fx.x - f0.x ) > 1.0 || abs( fy.x - f0.x ) > 1.0 ) { fx = f0; fy = f0; }
             float g = textureLod( pMap, f0, 3.6 ).b; b += ( vec2( textureLod( pMap, fx, 3.6 ).b, textureLod( pMap, fy, 3.6 ).b ) - g ) * 0.022 * low * c * ( 1.0 - k2 );
