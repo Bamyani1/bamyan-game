@@ -7,7 +7,7 @@ import { Menus } from './menus';
 import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
-import { FAR, GUIDE, here, wayTo, type Place } from './places'; import { atLakes } from '../world/amir/data'; import { valleyPlaces } from './valleymap';
+import { away, FAR, GUIDE, here, wayTo } from './places'; import { valleyPlaces } from './valleymap';
 import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { key as keyName, keyed } from './keys';
@@ -98,7 +98,8 @@ export class Hud implements UiApi {
   credits() { return this.menus.credits(); }
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
-  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
+  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); const w = this.g.world, far = (this.trip = away({ z }, w)); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never, label: far ? `Road trip to ${w.atLakes ? 'Bamyan' : 'Band-e Amir'}` : undefined }); } }
+  /** The marker stands in the other land. After the trip it is set again, on the ground that is loaded now. */ private trip = false;
   private det = ''; private padWas = false;
   snap(caption: string, place?: string) {
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
@@ -110,7 +111,7 @@ export class Hud implements UiApi {
     this.hurt = Math.max(0, this.hurt - dt * 0.9); const p = g.player, ok = typeof p.position?.x === 'number'; const low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 : 0; const hu = g.engine.grade.uniforms.get('hurt'); if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
     this.speech(dt); this.title(dt);
     this.stage.hidden = this.menus.open; if (!g.started) this.had = null; if (!g.started || !ok) return;
-    if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
+    if (this.waypoint && this.trip !== away(this.waypoint, this.g.world)) this.setWaypoint(this.waypoint.x, this.waypoint.z); if (this.waypoint && this.waypoint.distanceTo(p.position) < 14) this.setWaypoint(null);
     const ph = p.camera?.mode === 'photo'; if (this.ph.hidden === ph) { this.ph.hidden = !ph; this.ph.lastElementChild!.textContent = ''; keyed(this.ph.lastElementChild!.previousElementSibling as HTMLElement, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.', g.input.usingPad); } if (show) { this.markers(ph); if (!ph) { this.guide(dt); this.where(dt); if (g.settings.map !== 'off') this.minimap(dt); } this.mini.hidden = g.settings.map === 'off'; this.placeEl.hidden = g.settings.names === false; this.info(ph); } this.corner.style.visibility = ph ? 'hidden' : ''; this.hudEl.classList.toggle('shoot', ph && !g.missions.active);
   }
   /** The mission sets this when the view would make a good photograph. */
@@ -155,7 +156,7 @@ export class Hud implements UiApi {
     }
   }
   /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
-  private goal(p: V3): V3 { const w = this.g.world; if (!w.amir || atLakes(p.z) === w.atLakes) return p; const q = wayTo({ z: p.z } as Place, w); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
+  goal(p: V3): V3 { const w = this.g.world; if (!away(p, w)) return p; const q = wayTo(p, w, this.g.player.position); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
   private gate = new THREE.Vector3();
   target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
