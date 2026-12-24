@@ -21,11 +21,11 @@ export interface Edge { /** where he stands */ from: THREE.Vector3; /** where he
 /** Over a low wall with a foot and a hand on it, onto a ledge, or up a wall as high as he can reach. */
 export class Climb {
   t = 0; dur: number; readonly high: boolean; private foot: [THREE.Vector3, THREE.Vector3] | null = null; private lead = 0; private side = V(); private h: number; private out = 0; private ankle = 0.1;
-  constructor(public e: Edge) { this.h = e.top - e.from.y; this.high = this.h > 1.15; this.dur = this.high ? 0.62 + 0.36 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022); this.side.set(e.dir.z, 0, -e.dir.x); }
+  constructor(public e: Edge) { this.h = e.top - e.from.y; this.high = this.h > 1.15; this.dur = this.high ? 0.76 + 0.38 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022); this.side.set(e.dir.z, 0, -e.dir.x); }
   /** Where he is, at the time u from 0 to 1. */
   at(u: number, out: THREE.Vector3) {
-    const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * ease(u / up) : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
-    _a.copy(edge).addScaledVector(dir, -0.36); const near = part(u, 0, 0.16), on = part(u, 0.56, 0.96); out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near); out.x += (to.x - out.x) * on; out.z += (to.z - out.z) * on; const press = top - 0.6; out.y = from.y + Math.max(0, press - from.y) * part(u, 0.1, 0.6); out.y += (to.y - out.y) * part(u, 0.56, 0.94); return out;
+    const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * part(u, 0.1 * Math.max(0, 1 - this.h), up) : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
+    _a.copy(edge).addScaledVector(dir, -0.36); const near = part(u, 0, 0.16), on = part(u, 0.44, 0.94); out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near); out.x += (to.x - out.x) * on; out.z += (to.z - out.z) * on; const press = top - 0.6; out.y = from.y + Math.max(0, press - from.y) * part(u, 0.1, 0.6); out.y += (to.y - out.y) * part(u, 0.56, 0.94); return out;
   }
   private spot(ahead: number, side: number, y: number, out: THREE.Vector3) { const { edge, dir } = this.e; return out.copy(edge).addScaledVector(dir, ahead).addScaledVector(this.side, side).setY(y + this.ankle); }
   /** Feet and hands for this picture. Returns false when nothing is left to hold. */
@@ -37,13 +37,13 @@ export class Climb {
       if (this.high) {
         const F = first ? [0.1, 0.3, 0.5, 0.78, 0.36] : [0.2, 0.44, 0.66, 0.96, 0.58]; this.spot(-0.17, s, e.from.y + h * F[4] - 0.12, _a); if (u < F[2]) arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P); else { if (first) this.spot(on, s, e.top, _c); else this.land(s, 0, _c); arc(_a, _c, e.top + this.ankle + 0.1, part(u, F[2], F[3]), P); }
         if (first && e.over && u > 0.84) { this.land(s, 0.1, _a); arc(_c, _a, _c.y, part(u, 0.84, 1), P); }
-      } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.36), P); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
+      } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.42), P); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
       else { this.land(s, e.over ? -0.02 : 0, _c); arc(A, _c, e.top + this.ankle + 0.16, part(u, 0.27, 0.9), P); }
-      const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it */ if (Math.abs(z) < near) f.y = Math.min(f.y, _c.y - Math.sqrt(near * near - z * z)); r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
+      const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it */ if (Math.abs(z) < near) f.y = Math.min(f.y, _c.y - near + (z * z) / near); r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
       // hands on the edge: one for a low wall, both for a high one
       const both = h > 0.78, w = h < 0.5 ? 0 : this.high ? part(u, 0, 0.14) * (1 - part(u, 0.72, 0.84)) : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2) * (1 - part(u, 0.5, 0.68)); this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a); root.worldToLocal(r.handT[i].copy(_a)); r.handW[i] = w;
     }
-    r.bend = Math.max(r.bend, (this.high ? 0.6 * part(u, 0.4, 0.66) * (1 - part(u, 0.76, 1)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)))); return true;
+    r.bend = Math.max(r.bend, (this.high ? 0.95 * part(u, 0.3, 0.6) * (1 - part(u, 0.74, 1)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)))); return true;
   }
   /** where a foot comes down in the end */ private land(side: number, ahead: number, out: THREE.Vector3) { return out.copy(this.e.to).addScaledVector(this.side, side).addScaledVector(this.e.dir, ahead).setY(this.e.to.y + this.ankle); }
   free(r: Rig) { r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = 0; }
