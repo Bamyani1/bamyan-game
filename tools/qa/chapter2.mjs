@@ -1,5 +1,5 @@
 // Chapter two for the test bot: how it plays each new mission. `bots` runs inside the page; every entry is one step of a mission. An entry that returns false leaves the moment to the autopilot.
-// t: { g, B, T, hold(...keys), tap(key, every), walk(point, key), drive(point, stop, max), wrap(angle) } from the autopilot in missions.mjs
+// t: { g, B, T, hold(...keys), tap(key, every), walk(point, key), drive(point, stop, max), out(), mount(vehicle, key), wrap(angle) } from the autopilot in missions.mjs
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Finds the place of an old photograph with nothing but the hint on its edge, as a player does. */
@@ -71,8 +71,9 @@ export function bots() {
     },
     'hot/upper': (t) => truck(t), 'hot/lower': (t) => truck(t),
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
-    /** Up the steps in the middle of the tea house, not against the side of the porch. */
-    'photo/tea': ({ g, B, walk }) => {
+    /** Back to town on the motorbike, then up the steps in the middle of the tea house, not against the side of the porch. */
+    'photo/tea': ({ g, B, walk, mount }) => {
+      const bike = B.run().cars.get('bike'); if (/^Show/.test(B.obj()) && !g.player.vehicle && bike && bike.position.distanceTo(g.player.position) < 80 && !document.querySelector('.b-lb')) return void mount(bike, 'photo');
       if (!/^Sit down/.test(B.obj()) || g.player.vehicle) return false; const d = g.world.anchors.get('teahouse_door'), p = g.player.position, c = Math.cos(d.yaw), s = Math.sin(d.yaw), x = p.x - d.x, z = p.z - d.z, f = x * s + z * c, side = x * c - z * s;
       if (f > -1) return false; walk(Math.abs(side) > 1 && f < -1.6 ? { x: d.x - s * 3.4, y: p.y, z: d.z - c * 3.4 } : d, 'porch');
     },
