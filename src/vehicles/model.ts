@@ -15,9 +15,9 @@ export interface Model {
   fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null; wheel: Wheel | null; heads: THREE.Vector3[]; tails: THREE.Vector3[]; tris: number; far: Far;
 }
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL; varying vec3 vK;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + TURN_NORMAL).replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN_PLACE + '\nvC=aC; vM=aM; vM.z=dk; vA=iA; vB=iB; vL=position; float lb=floor(iB.y+.5); vB.y=mod(lb,2.); vK=vec3(mod(floor(lb/2.),2.),mod(floor(lb/4.),2.),mod(floor(lb/8.),2.));');
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + TURN_NORMAL).replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN_PLACE + '\nvC=aC; vM=aM; vM.z=dk; vA=iA; vB=iB; vL=position;');
   let f = s.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec4 vC; varying vec4 vM; varying vec4 vA; varying vec4 vB; varying vec3 vL; varying vec3 vK; float vDust;
+    varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL; float vDust; float lampOn(float n){ return mod(floor(floor(vB.y+.5)/n),2.); } /* 1 head lamps, 2 and 4 the two sides of the indicators, 8 reverse */
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
     .replace('#include <map_fragment>', `
@@ -57,7 +57,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #endif
     if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.3;
     metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`)
-    .replace('#include <emissivemap_fragment>', 'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*vB.y*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*(vL.x>0.?vK.x:vK.y)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*vK.z*3.5; }');
+    .replace('#include <emissivemap_fragment>', 'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }');
   if (!glass) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */');
   s.fragmentShader = f;
 };

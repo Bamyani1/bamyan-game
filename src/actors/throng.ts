@@ -46,7 +46,7 @@ export class Throng extends THREE.BatchedMesh {
     const v = this.e.view; let last = -1; for (const m of this.men) if (m) m.seen = (m.on || m.cast) && this.shown(m.root) ? 8 : 0;
     for (const near of [false, true]) { v.look(near ? 0 : -1); for (const m of this.men) if (m && m.seen && (near ? m.cast : m.on)) { const e = m.root.matrixWorld.elements, ball = v.ball(e[12], e[13] + 0.9 * e[5], e[14], 1.7); if (near) m.seen |= ball ? 6 : 4; else if (ball) m.seen |= 1; } }
     for (const m of this.men) if (m && m.seen & 7) { this.setMatrixAt(m.at, m.root.matrixWorld); if (m.stale) { m.stale = false; m.bones(this.bones, m.at * W * 4); last = Math.max(last, m.at); } }
-    if (last >= 0) { if (this.sent) (this.tex.image as { height: number }).height = last + 1; /* only the rows up to the last one that changed */ this.tex.needsUpdate = true; }
+    if (last >= 0) { if (this.sent) (this.tex.image as { height: number }).height = last + 1; /* only the rows up to the last one that changed */ this.tex.needsUpdate = true; this.e.renderer.initTexture(this.tex); /* now, not in the middle of a shadow map */ }
   }
   private choose(bit: number) { for (const m of this.men) if (m) this.setVisibleAt(m.at, (m.seen & bit) !== 0); }
   override onBeforeRender(...a: Parameters<THREE.BatchedMesh['onBeforeRender']>) { this.choose(1); super.onBeforeRender(...a); }
