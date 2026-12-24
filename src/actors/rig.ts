@@ -9,7 +9,7 @@ import { standinDef, standinClips } from './standin';
 /** Kinds of surface on one person, stored per vertex. */
 export const CLOTH = 0, SKIN = 1, SHOE = 2, TROUSER = 3, EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
-export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; pattern?: number; /** sits in a long dress: the trousers lie behind the cloth */ sat?: boolean }
+export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; /** printed cloth: 1 small flowers, 2 stripes, 3 large flowers, 4 checks */ pattern?: number; /** colour of a knitted sweater over the shirt */ knit?: number; /** sits in a long dress: the trousers lie behind the cloth */ sat?: boolean }
 interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number; /** has aBack: the inner of two layers of cloth is drawn a little further away */ back?: boolean }
 
 let detail: THREE.DataTexture | null = null;
@@ -38,14 +38,24 @@ const FRAG = /* glsl */`
 #ifndef USE_MAP
 #define vMapUv vec2( 0.0 )
 #endif
-varying vec4 vBd; uniform sampler2D pMap; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; /* age, stubble, dust, seed */
+varying vec4 vBd; uniform sampler2D pMap; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem; uniform vec3 pKnit; /* age, stubble, dust, seed */
 float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0; const vec3 pWrap = vec3( 0.26, 0.11, 0.07 );
+float pHash( vec2 q ) { return fract( sin( dot( q, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+/* printed cotton: x how much of the print, y which of its two colours; q counts motifs */
+vec2 pMotif( vec2 q, float kind ) {
+  float fw = max( fwidth( q.x ), fwidth( q.y ) ), far = 1.0 - smoothstep( 0.35, 0.9, fw );
+  if ( kind > 1.5 && kind < 2.5 ) { float s = abs( fract( q.x ) - 0.5 ); return vec2( smoothstep( 0.30 - fw, 0.30 + fw, s ) * 0.7 * far + 0.28 * ( 1.0 - far ), 0.0 ); }
+  if ( kind > 3.5 ) { vec2 s = abs( fract( q ) - 0.5 ), l = smoothstep( vec2( 0.36 - fw ), vec2( 0.36 + fw ), s ); return vec2( ( l.x + l.y ) * 0.4 * far + 0.22 * ( 1.0 - far ), 0.0 ); }
+  float row = floor( q.y ); q.x += mod( row, 2.0 ) * 0.5; vec2 id = floor( q ), r = fract( q ) - 0.5; float h = pHash( id ), a = h * 6.283; r -= ( vec2( h, pHash( id + 7.0 ) ) - 0.5 ) * 0.22; r = mat2( cos( a ), - sin( a ), sin( a ), cos( a ) ) * r;
+  float d = length( r ), t = atan( r.y, r.x ), R = 0.21 + 0.035 * cos( 5.0 * t ), fl = 1.0 - smoothstep( R - 0.03 - fw, R + fw, d ), eye = 1.0 - smoothstep( 0.06, 0.09 + fw, d ); vec2 lf = ( r - vec2( 0.34, 0.12 ) ) * vec2( 1.0, 2.4 ); float leaf = 1.0 - smoothstep( 0.11, 0.14 + fw, length( lf ) );
+  return vec2( max( fl, leaf ) * 0.85 * far + 0.2 * ( 1.0 - far ), clamp( leaf - fl + eye, 0.0, 1.0 ) * far );
+}
 vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cross( Y, N ), B = cross( N, X ); float D = dot( X, A ); return normalize( abs( D ) * N - sign( D ) * ( d.x * A + d.y * B ) ); }
 `;
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
-  const u = { pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ? 1 : 0 } };
+  const u = { pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ? 1 : 0 }, pPrint: { value: dye.pattern ?? 0 }, pKnit: { value: lin(dye.knit) }, pHem: { value: dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
   if (/_(hat|cap)/.test(m.name)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); if (p.back) D.P_BACK = '';
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
@@ -75,6 +85,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #endif
         diffuseColor.rgb *= mix( vec3( 1.0 ), pTone, pSkin ) * mix( vec3( 1.0 ), pCloth, ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 ) * ( 1.0 - pEyeK ) ) * mix( vec3( 1.0 ), pTrou, k3 );
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.16 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.80, 0.735, 0.665 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
+        #ifdef P_BODY
+        {
+          float cl = ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 );
+          if ( pPrint > 0.5 && cl > 0.5 ) { vec2 m = pMotif( vMapUv * ( pPrint > 3.5 ? 26.0 : pPrint > 2.5 ? 23.0 : pPrint > 1.5 ? 34.0 : 46.0 ), pPrint ); float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
+          float up = cl * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ), rib = vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
+          diffuseColor.rgb *= 1.0 - 0.45 * cl * smoothstep( pHem - 0.035, pHem - 0.002, vBd.y ) * ( 1.0 - smoothstep( pHem - 0.002, pHem + 0.002, vBd.y ) ); /* the shirt lies in the shade of the hem */
+        }
+        #endif
         #ifndef P_FAR
         #ifdef P_HEAD
         {
