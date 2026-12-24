@@ -5,7 +5,7 @@ import type { Mixer } from './mixer';
 interface LakeSound { falls: number[][]; shore(x: number, z: number): { x: number; y: number; z: number; frozen: number } | null; boat: { on: boolean; speed: number; x: number; y: number; z: number } }
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** A loop at a place that may move; it glides there instead of jumping. */
-class Spot {
+export class Spot {
   private h: LoopHandle | null = null; private p = new THREE.Vector3(); private q = { vol: 0, rate: 1, pos: this.p }; private off = 0;
   constructor(private m: Mixer, private name: string, private ref: number) {}
   set(e: number, x: number, y: number, z: number, vol: number, rate = 1) {
