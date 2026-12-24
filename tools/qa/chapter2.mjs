@@ -8,7 +8,28 @@ export function bots() {
     if (T() - M.t > 2) { if (/Closer|back|More/.test(h) && Math.hypot(p.x - M.x, p.z - M.z) < 0.4) M.side = T() + 1.5; M.t = T(); M.x = p.x; M.z = p.z; } const key = { Closer: 'KeyW', 'Further back': 'KeyS', 'More to the right': 'KeyD', 'More to the left': 'KeyA' }[h]; if (key && T() < M.side) hold('KeyW', 'KeyD'); else hold(...(key ? [key] : []));
     if (/^Turn/.test(h)) c.yaw += /left/.test(h) ? 0.006 : -0.006; if (/^Look/.test(h)) c.pitch += /higher/.test(h) ? 0.004 : -0.004; if (/^Zoom/.test(h)) c.zoomT *= /in/.test(h.slice(5)) ? 1.006 : 1 / 1.006; if (/agree/.test(h)) tap('KeyE', 0.8);
   };
+  /** Drives along a line: `off` metres to the side, as fast as `top` and the bends allow. */
+  const along = ({ g, B, T, hold, wrap }, L, M, top, off = 0) => {
+    const v = g.player.vehicle, p = v.position, s = v.speed; const c = L.near(p.x, p.z, M.s, 60, 40); if (c.off < 60) M.s = c.s; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); for (const o of [...g.vehicles.list, ...g.npcs.list]) { if (o === v || o.down) continue; const x = o.position.x - p.x, z = o.position.z - p.z, f = x * fx + z * fz, l = x * fz - z * fx; if (f > 0.5 && f < 6 + s * 0.9 && Math.abs(l) < 1.9 && !(Math.abs(o.speed ?? 0) > s + 0.5)) off = l >= 0 ? 2.4 : -2.4; }
+    const a = L.at(Math.min(L.len, M.s + 5 + s * 0.5), off), e = wrap(Math.atan2(a.x - p.x, a.z - p.z) - v.yaw); let want = top; for (let d = 6; d < 50; d += 6) { const h = Math.abs(wrap(L.at(Math.min(L.len, M.s + d + 6)).yaw - L.at(Math.min(L.len, M.s + d - 6)).yaw)) / 12, vc = Math.sqrt(3.4 / Math.max(h, 1e-3)); want = Math.min(want, Math.sqrt(vc * vc + 2 * 3.6 * d)); } if (Math.abs(e) > 0.7) want = Math.min(want, 6);
+    if (T() < M.rev) { hold('KeyS', e > 0 ? 'KeyD' : 'KeyA'); return; } if (Math.abs(s) < 0.6 && want > 2) { M.stuck ||= T(); if (T() - M.stuck > 2) { M.stuck = 0; if (++M.tries % 3 === 0) { hold(); B.tap('KeyR'); } else M.rev = T() + 1.5; } } else M.stuck = 0; const k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.6)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (s < want) k.push('KeyW'); else if (s > want + 1.2) k.push('KeyS'); hold(...k);
+  };
+  const meter = () => document.querySelector('.b-meter')?.textContent ?? '';
   window.__ch2 = {
+    'guest/shops': (t) => { const { B, g, hold, walk } = t, n = B.run().people.get('guest'); if (!n || document.querySelector('.b-lb')) return false; const q = { x: n.position.x - 4.4, y: n.position.y, z: n.position.z - 1.8 }; if (/Stand still/.test(meter()) || flat(q, g.player.position) < 1.2) return hold(); walk(q, 'guest'); },
+    /** Stays some ninety metres behind, nearer when the truck covers it. */
+    'guest/road': (t) => { const { B, g } = t, m = B.run(), L = m.data.line, car = m.cars.get('clean'); if (!L || !car || !g.player.vehicle) return false; const M = (L.bot ??= { s: L.near(g.player.position.x, g.player.position.z, 0, 400).s, stuck: 0, rev: 0, tries: 0 }), d = car.position.distanceTo(g.player.position); along(t, L, M, Math.max(/has stopped/.test(meter()) ? 4.5 /* rolls past, as a man with something to do */ : 0, Math.abs(car.speed) + (d - (window.__gap ?? 92)) * 0.2)); },
+    /** Always the round tent between him and the Guest. */
+    'guest/yurts': (t) => {
+      const { B, g, hold, walk, out, wrap } = t, n = B.run().people.get('guest'), P = g.player; if (!n) return false; if (P.vehicle) return out(); if (P.position.distanceTo(n.position) > 40) return walk({ x: -560, y: P.position.y, z: 320 }, 'near'); const Y = [[-562.5, 307.5], [-555, 307.5], [-547.5, 307.5]]; const c = Y.map(([x, z]) => ({ x, z, d: Math.hypot(n.position.x - x, n.position.z - z) })).sort((a, b) => a.d - b.d)[0];
+      const a = Math.atan2(c.x - n.position.x, c.z - n.position.z), b = Math.atan2(P.position.x - c.x, P.position.z - c.z), r = Math.hypot(P.position.x - c.x, P.position.z - c.z), e = wrap(a - b); if (Math.abs(e) < 0.2 && r < 5) return hold(); const q = b + Math.sign(e) * Math.min(Math.abs(e), 0.6), R = 4.1; P.camera.yaw = Math.atan2(c.x + Math.sin(q) * R - P.position.x, c.z + Math.cos(q) * R - P.position.z); hold('KeyW');
+    },
+    /** Calls, stands still, walks to where the ring is bright. Waits when the wind comes, strikes a match when it won. */
+    'lamb/search': ({ g, B, T, hold, tap, walk }) => {
+      const m = B.run(), w = m.data.wind, ear = m.data.ear, P = g.player.position, M = (m.data.bot ??= { go: 0, yaw: 0, call: 0, heard: null }); if (!ear || document.querySelector('.b-lb')) return false; if (/Light the lantern/.test(B.obj())) { hold(); if (w.s < 0.1) tap('KeyE', 2.4); return; } if (w.s > 0.3) return hold(); const d = B.run().people.get('omid').position;
+      if (ear.t < 0.5 && ear.yaw !== M.heard) { M.heard = M.yaw = ear.yaw; M.go = T() + 8; M.x = P.x; M.z = P.z; } if (T() < M.go && Math.hypot(P.x - M.x, P.z - M.z) < 38) return walk({ x: P.x + Math.sin(M.yaw) * 14, y: P.y, z: P.z + Math.cos(M.yaw) * 14 }, 'lamb' + M.yaw); hold(); if (T() - M.call > 5) { M.call = T(); tap('KeyH', 0.5); }
+    },
+    'lamb/home': (t) => { const { g, B, hold, walk } = t, m = B.run(), q = g.ui.marks.get('goal'); if (!q || document.querySelector('.b-lb')) return false; if (m.data.wind.s > 0.3 || (m.data.tilt ?? 0) > 0.7) return hold(); walk(typeof q.pos === 'function' ? q.pos() : q.pos, 'lambhome', false, 2); },
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
     /** Rides the line of the race like a player who can drive: __pace is his top speed in m/s. */
     'race/race': ({ g, B, T, hold, tap, wrap }) => {
@@ -21,12 +42,20 @@ export function bots() {
 }
 
 /** From the test's side: one scenario for each mission, and one for each way to lose it. */
-const run = (id, limit, look = async () => {}) => async (t) => { let n = 0; const seen = new Set(); await t.mission(id, limit, async (s) => { if (!n++) await t.autopilot(); await look(t, s, seen); }); const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok(id + ' is saved', await t.saved(id)); };
+const run = (id, limit, look = async () => {}) => async (t) => { let n = 0; const seen = new Set(); await t.mission(id, limit, async (s) => { if (!n++) await t.autopilot(); await look(t, s, seen); }, process.env.STEP ? '&step=' + process.env.STEP : '' /* only the rest of the mission */); const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok(id + ' is saved', await t.saved(id)); };
 /** Leaves a mission in the middle, reloads the page and continues: he must be back in the same step. */
 const back = (id, step, ready) => async (t) => { await t.open(`qa&mission=${id}&step=${step}`); const at = await t.until('in the middle', ready, 40); if (!at) return; await t.ev(() => { localStorage.setItem('qa.save', localStorage.getItem('bamyan.save')); }); await t.open(''); await t.nap(1); await t.p.click('[data-id=continue]'); const s = await t.until('continues', () => { const r = __bot.run(); return r && !r.over && __bot.step(); }, 40); t.ok('continues in ' + id, String(s).startsWith(id + '/'), s); };
 export const CHAPTER2 = {
   race: run('race', 560, async (t, s, seen) => { const g = /gate (\d+)/.exec(s.o)?.[1]; if (g && !seen.has(g)) { seen.add(g); if (['1', '3', '7', '9', '11', '14'].includes(g)) await t.shot('race-gate-' + g); } }),
   photo: run('photo', 700, async (t, s, seen) => { for (const [k, re] of [['up', /Closer|More|back/], ['agree', /agree/]]) { const id = s.s.split('/')[1] + '-' + k; if (!seen.has(id) && re.test(await t.ev(() => document.querySelector('.b-old:not(.gone) p')?.textContent ?? ''))) { seen.add(id); await t.shot('photo-' + id); } } }),
+  guest: run('guest', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? ''); for (const [k, re] of [['back', /looks back/], ['mirror', /mirror/], ['cover', /truck hides/], ['stop', /has stopped/], ['seen', /sees somebody/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('guest-' + k); } }),
+  lamb: run('lamb', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-obj')?.textContent ?? ''); for (const [k, re] of [['call', /A lamb/], ['wind', /keep the wind/], ['dark', /strike a match/], ['prints', /small prints/], ['home', /wind pushes/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('lamb-' + k); } }),
+  'back-lamb': back('lamb', 2, () => /Carry Omid/.test(__bot.obj())),
+  /** Does nothing until the night is over. */
+  'fail-lamb': async (t) => { await t.open('qa&mission=lamb&step=1'); await t.until('on the slope', () => /Find Omid/.test(__bot.obj()) && !document.querySelector('.b-lb'), 60); await t.ev(() => { __bot.run().data.cold = 530; }); await t.failure('fail-lamb', 60); },
+  /** Stays where he is and lets the Guest walk away. */
+  'fail-guest': async (t) => { await t.open('qa&mission=guest&step=0'); await t.until('in the bazaar', () => /Follow the Guest/.test(__bot.obj()), 60); await t.failure('fail-guest', 120); },
+  'back-guest': back('guest', 2, () => /round tents/.test(__bot.obj())),
   'back-photo': back('photo', 2, () => __bot.obj().includes('great niche')),
   'back-race': back('race', 1, () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle'),
   /** Stands still at the start: three others come home first. */
