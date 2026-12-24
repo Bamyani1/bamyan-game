@@ -1,5 +1,141 @@
 [
  {
+  "what": "audio/bird_lark.m4a",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Daniel Linzbauer",
+  "link": "https://www.inaturalist.org/observations/148836418",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Eurasian Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/288437146",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_magpie.m4a",
+  "title": "28130 Saint-Martin-de-Nigelles, France - Anxious magpie",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_40881_46659",
+  "licence": "CC BY 3.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_magpie.m4a",
+  "title": "79B Chem. Raynal, 31200 Toulouse, France - the song of the magpie",
+  "author": "kaoss012",
+  "link": "https://archive.org/details/aporee_60699_69756",
+  "licence": "Public Domain Mark 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Sam Eh",
+  "link": "https://www.inaturalist.org/observations/294598634",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Karim Haddad",
+  "link": "https://www.inaturalist.org/observations/218604014",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chough.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/348712885",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chough.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "Fogt",
+  "link": "https://www.inaturalist.org/observations/71806353",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chukar.m4a",
+  "title": "Chukar, recorded by an iNaturalist observer",
+  "author": "Carolyn Koehn",
+  "link": "https://www.inaturalist.org/observations/354091976",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chukar.m4a",
+  "title": "Chukar, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/123324503",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Hooded Crow, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/404258123",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Hooded Crow, recorded by an iNaturalist observer",
+  "author": "Peter Eriksen",
+  "link": "https://www.inaturalist.org/observations/192441875",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/hoopoe.m4a",
+  "title": "Eurasian Hoopoe, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/286615861",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/owl.m4a",
+  "title": "Little Owl, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/owl.m4a",
+  "title": "Little Owl, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/step_asphalt.m4a",
   "title": "R11-13-Walking Quickly on Sidewalk",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -108,6 +244,22 @@
   "title": "R22-31-Footsteps Wood Floor with Creaks",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Footsteps_4",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/swifts.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "Gijs Romijn",
+  "link": "https://www.inaturalist.org/observations/167960192",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/swifts.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/169151159",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  }
