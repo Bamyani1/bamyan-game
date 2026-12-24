@@ -19,6 +19,8 @@ function calm(h: Float32Array): HF { const { n, m } = AREA; let a = h; for (let 
 interface Cell { x: number; z: number; tx: number; tz: number; y: number; w: number; high: number; deep: number; arch: number }
 /** Spot on the cliff line at z, and which way it looks. */
 function front(S: HF, z: number) { let x = AREA.x0 + 4; while (x < AREA.x0 + 100 && S(x, z) < FOOT) x += 0.25; const e = 3, gx = S(x + e, z) - S(x - e, z), gz = S(x, z + e) - S(x, z - e), l = Math.hypot(gx, gz) || 1; return { x, z, nx: -gx / l, nz: -gz / l }; }
+/** The middle of the empty niche on this ground, and the way out of it. */
+export const nicheAt = (h: HF) => ({ ...front(h, NICHE.z), y: FOOT + NICHE.floor + NICHE.high / 2 });
 const box = (x: number, y: number, w: number, top: number, r: number) => { const a = Math.abs(x) - w + r, b = y - top + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
 function cliff(H: HF, S: HF) {
   const at = front(S, NICHE.z), N = { ...at, tx: -at.nz, tz: at.nx }, R = rng(2001), cells: Cell[] = [];
