@@ -157,6 +157,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           /* short stubble along jaw, chin and upper lip */
           float jaw = ( 1.0 - smoothstep( -0.092, -0.076, fp.y - 1.2 * max( 0.0, abs( fp.x ) - 0.028 ) ) ) * smoothstep( -0.150, -0.118, fp.y ) + 0.8 * exp( -pow( fp.x / 0.022, 2.0 ) - pow( ( fp.y + 0.056 ) / 0.006, 2.0 ) ); float st = texture2D( pMap, vMapUv * 26.0 ).g; diffuseColor.rgb *= 1.0 - pAge.y * clamp( jaw, 0.0, 1.0 ) * bare * vec3( 0.36, 0.33, 0.30 ) * ( 0.55 + 0.9 * ( 1.0 - st ) );
           /* the ball lies in the shade of the lids */
+          if ( pEyeK > 0.5 ) { float l = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ), iris = max( 1.0 - smoothstep( 0.16, 0.34, l ), smoothstep( - 0.01, 0.02, diffuseColor.b - diffuseColor.r ) * ( 1.0 - smoothstep( 0.42, 0.6, l ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.020, 0.010, 0.006 ) + min( l, 0.24 ) * vec3( 1.25, 0.60, 0.28 ), iris * 0.92 ); } /* brown eyes, no grey or blue ones */
+          { float m1 = texture2D( pMap, vMapUv * 7.0 ).b - 0.5, m2 = texture2D( pMap, vMapUv * 23.0 ).g - 0.5; diffuseColor.rgb *= 1.0 + pSkin * ( vec3( 0.16, 0.26, 0.28 ) * m1 + 0.22 * m2 * ( 1.0 - smoothstep( 1.5, 6.0, vViewPosition.z ) ) ); } /* uneven skin of people who live outside */
           float lid = mix( 1.0, ( 1.0 - smoothstep( 0.0005, 0.0085, fp.y ) ) * 0.72 + 0.28, pEyeK ) * mix( 1.0, ( 1.0 - smoothstep( 0.008, 0.017, abs( abs( fp.x ) - 0.031 ) ) ) * 0.5 + 0.5, pEyeK ); diffuseColor.rgb *= lid * mix( 1.0, 0.86, pEyeK );
         }
         #endif
@@ -194,7 +196,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       {
         vec2 q = vMapUv, qx = dFdx( q ), qy = dFdy( q ); vec2 b = vec2( 0.0 ); float near = ( 1.0 - smoothstep( 1.5, 7.0, vViewPosition.z ) );
         #ifdef P_HEAD
-          if ( near > 0.0 && pEyeK < 0.5 ) { float h = texture2D( pMap, q * 13.0 ).g; b += ( vec2( texture2D( pMap, ( q + qx ) * 13.0 ).g, texture2D( pMap, ( q + qy ) * 13.0 ).g ) - h ) * 0.00030 * pSkin * near; float h2 = texture2D( pMap, q * 5.0 ).b; b += ( vec2( texture2D( pMap, ( q + qx ) * 5.0 ).b, texture2D( pMap, ( q + qy ) * 5.0 ).b ) - h2 ) * 0.0006 * pSkin * ( 0.3 + pAge.x ) * near; }
+          if ( near > 0.0 && pEyeK < 0.5 ) { float h = texture2D( pMap, q * 13.0 ).g; b += ( vec2( texture2D( pMap, ( q + qx ) * 13.0 ).g, texture2D( pMap, ( q + qy ) * 13.0 ).g ) - h ) * 0.00045 * pSkin * near; float h2 = texture2D( pMap, q * 5.0 ).b; b += ( vec2( texture2D( pMap, ( q + qx ) * 5.0 ).b, texture2D( pMap, ( q + qy ) * 5.0 ).b ) - h2 ) * 0.0010 * pSkin * ( 0.3 + pAge.x ) * near; }
           if ( near > 0.0 && pEyeK < 0.5 && pAge.x > 0.8 && pAge.y < 0.001 ) { vec3 fx = dFdx( fp ), fy = dFdy( fp ); float n = texture2D( pMap, q * 4.0 ).b, h = pFold( fp, n ); b -= ( vec2( pFold( fp + fx, n ), pFold( fp + fy, n ) ) - h ) * 0.0011 * smoothstep( 0.8, 1.0, pAge.x ) * pSkin * near; }
           if ( pEyeK > 0.5 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.8 ) );
         #else
