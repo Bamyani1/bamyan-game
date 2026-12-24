@@ -48,10 +48,10 @@ export const paintCost = (look: string) => Math.max(50, Math.round((modelOf(look
 /** After so many metres without a service driving wears the vehicle down, to WORN at worst. */ export const SERVICE = 25000, WORN = 0.55;
 export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(look).price * 0.015) / 10) * 10);
 /** Afghani for a wash. With less dirt than CLEAN passengers pay more. */ export const WASH = 20, CLEAN = 0.4;
-/** What can be added, and which vehicles it fits. The jeep has a bar from the factory. */
+/** What can be added, and which vehicles it fits. The jeep has a bar from the factory, and a three-wheeler has nothing to fix one to. */
 export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => string; price: (l: string) => number; note: string }[] = [
   { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? 'Saddlebags' : 'Stronger springs'), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: 'It carries more bags now.' },
-  { id: 'bar', for: (l) => !twoWheels(l) && l !== 'jeep', t: () => 'Steel front bar', price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: 'Knocks do 40 % less damage.' },
+  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => 'Steel front bar', price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: 'Knocks do 40 % less damage.' },
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
