@@ -81,7 +81,9 @@ export class World {
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const q = this.rg.get(this.key(x + i * 32, z + j * 32)); if (q) for (let m = 0; m < q.length; m += 2) { const rd = this.roads[q[m]]; if (rd.w < minW) continue; const p = rd.p, k = q[m + 1]; const d = Math.hypot(p[k] - x, p[k + 2] - z); if (d < b) { b = d; r = { road: rd, index: q[m], k, dist: d }; } } }
     return r;
   }
+  /** the lakes carry a man */ frozen = false;
   surfaceAt(x: number, z: number): Surface {
+    if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water'; if (this.px(this.splatA, x, z, 1) > 0.5) { const r = this.nearestRoad(x, z, 12); return r?.road.paved ? 'asphalt' : 'dirt'; }
     if (this.fieldAt(x, z) > 0.5) return this.cropAt(x, z) === 4 ? 'dirt' : 'grass'; if (this.wetAt(x, z) > 0.3) return 'gravel'; return this.slopeAt(x, z) > 0.55 ? 'rock' : 'dirt';
   }
