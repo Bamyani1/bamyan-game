@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 /** Everything that grows or lies in one 8 m square: kind, matrix, shade. x, y, z, r: a ball round all of it. */
 export interface Cell { k: Int8Array; m: Float32Array; c: Float32Array; x: number; y: number; z: number; r: number }
-interface Kind { mesh: THREE.InstancedMesh; low: number; n: number; /** size of the shape round its foot */ size: number; /** the same plants for the shadow maps: all round the camera, those for the nearest map first */ cast: THREE.InstancedMesh | null; m: number; close: number }
+interface Kind { mesh: THREE.InstancedMesh; low: number; n: number; /** size of the shape round its foot */ size: number; /** the same plants for the shadow maps: all round the camera, those for the nearest map first */ cast: THREE.InstancedMesh | null; m: number; close: number; /** how many of them stand at this time of the year, 0..1 */ share: number }
 /** reach: metres; keep: share of the crops and grass that is shown; near: how far the fine shapes reach; grow: how thick the cells are sown. */
 export const LEVEL: Record<Settings['quality'], { reach: number; keep: number; near: number; grow: number }> = { low: { reach: 34, keep: 0.6, near: 0.65, grow: 1 }, medium: { reach: 40, keep: 0.8, near: 0.8, grow: 1 }, high: { reach: 46, keep: 1, near: 1, grow: 1 }, ultra: { reach: 46, keep: 1, near: 1, grow: 1.35 } };
 /** The view may move MOVE metres or turn about 5 degrees before the lists are filled again; that much room is left at the edges. */
@@ -15,14 +15,16 @@ export class Field {
   level(k: Settings['quality']) { this.L = LEVEL[k]; this.reach.value = this.L.reach; }
   add(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, shadow: boolean) {
     const make = () => { const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(m); return m; }, mesh = make(); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);
-    if (!geo.boundingSphere) geo.computeBoundingSphere(); const b = geo.boundingSphere!, K: Kind = { mesh, low: -1, n: 0, size: b.center.length() + b.radius, cast: null, m: 0, close: 0 };
+    if (!geo.boundingSphere) geo.computeBoundingSphere(); const b = geo.boundingSphere!, K: Kind = { mesh, low: -1, n: 0, size: b.center.length() + b.radius, cast: null, m: 0, close: 0, share: 1 };
     if (shadow) { const V = this.g.engine.view, c = (K.cast = make()); c.castShadow = true; (c as unknown as { intersectsFrustum(f: THREE.Frustum): boolean }).intersectsFrustum = (f) => { const i = V.pass(f); c.count = i < 0 ? 0 : i === 0 ? K.close : i === 2 && !this.map2 ? 0 : K.m; return c.count > 0; }; }
     return this.kinds.push(K) - 1;
   }
   clear() { this.cells.length = this.dist.length = 0; this.fresh = true; }
+  /** The season has changed what stands: fill all lists again. */
+  touch() { this.fresh = true; this.shade(); }
   near(c: Cell, d: number) { if (c.r) { this.cells.push(c); this.dist.push(d); } }
   /** Which shape stands for plant i of a cell, or -1 for none. They change to the cheap one by one, not a whole patch at once. */
-  private shape(c: Cell, i: number, d: number, thin: number) { const t = c.k[i], low = this.kinds[t].low; if (low < 0) return t; if (this.L.keep < 1 && (i * 0.618034) % 1 >= this.L.keep) return -1; if (d <= (9 + ((i * 37) % 16) * 0.45) * this.L.near) return t; return (i * 7) % 4 >= thin ? -1 : low; }
+  private shape(c: Cell, i: number, d: number, thin: number) { const t = c.k[i], { low, share } = this.kinds[t]; if (share < 1 && (i * 0.754878) % 1 >= share) return -1; if (low < 0) return t; if (this.L.keep < 1 && (i * 0.618034) % 1 >= this.L.keep) return -1; if (d <= (9 + ((i * 37) % 16) * 0.45) * this.L.near) return t; return (i * 7) % 4 >= thin ? -1 : low; }
   private static thin(d: number) { return d > 34 ? 2 : d > 25 ? 3 : 4; }
   private static send(a: THREE.InstancedBufferAttribute, n: number) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
   /** The list for the shadows, after the cells have changed. */

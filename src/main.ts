@@ -4,7 +4,7 @@ import { warm } from './core/warm'; import { World } from './world/world'; impor
 import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
 const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
-  ground: () => import('./world/ground'), nature: () => import('./world/nature'), air: () => import('./world/air'), animals: () => import('./world/animals/index'), heritage: () => import('./world/heritage/index'), town: () => import('./world/town/index'),
+  ground: () => import('./world/ground'), nature: () => import('./world/nature'), air: () => import('./world/air'), tracks: () => import('./world/tracks'), animals: () => import('./world/animals/index'), heritage: () => import('./world/heritage/index'), town: () => import('./world/town/index'),
   player: () => import('./actors/player'), npcs: () => import('./actors/npcs'), vehicles: () => import('./vehicles/index'), audio: () => import('./audio/index'), ui: () => import('./ui/index'), missions: () => import('./game/missions'),
 } as never;
 const q = new URLSearchParams(location.search); const bar = document.getElementById('load-bar')!, msg = document.getElementById('load-msg')!; const step = (p: number, t: string) => { bar.style.transform = `scaleX(${p})`; msg.textContent = t; };
@@ -24,7 +24,7 @@ async function boot() {
   const pickItem = () => { cur = null; if (!g.started || g.player.state === 'dead' || g.player.state === 'scripted' || g.player.camera?.mode === 'photo' /* there E takes the picture */) return; const p = g.player.position; let b = -1e9; for (const it of items.values()) { if (it.enabled && !it.enabled()) continue; v.copy(typeof it.pos === 'function' ? it.pos() : it.pos); const d = v.distanceTo(p); if (d < it.r) { const sc = (it.priority ?? 0) * 10 - d; if (sc > b) { b = sc; cur = it; } } } };
   g.on('game:start', () => { g.started = true; }); if (q.has('qa')) { g.started = true; setTimeout(() => g.emit('game:start', {}), 0); }
   const tick = (now: number) => {
-    requestAnimationFrame(tick); const real = Math.max(0, Math.min(0.1, (now - last) / 1000)); /* the first frame can carry a time from before `last` */ last = now; g.input.poll(); const dt = g.paused ? 0 : Math.min(real, 0.05);
+    requestAnimationFrame(tick); engine.began = performance.now(); const real = Math.max(0, Math.min(0.1, (now - last) / 1000)); /* the first frame can carry a time from before `last` */ last = now; g.input.poll(); const dt = g.paused ? 0 : Math.min(real, 0.05);
     if (dt > 0) { g.time += g.started ? dt : 0; const p = g.player.position; if (typeof p?.x === 'number') focus.copy(p); else focus.copy(g.camera.position); g.physics.step(dt, focus, (f) => { for (const s of sys) run(s, 'fixed', f); }); for (const s of sys) run(s, 'update', dt); pickItem(); if (cur && g.input.pressed('KeyE') && !g.ui.blocking) (cur as Interactable).run(); if (g.started) g.sky.update(dt); }
     for (const s of sys) run(s, 'late', g.paused ? 0 : real); if (cam) { const [x, y, z, tx, ty, tz] = cam; g.camera.position.set(x, g.world.heightAt(x, z) + y, z); g.camera.lookAt(tx, g.world.heightAt(tx, tz) + ty, tz); } terrain.update(real); engine.render(g.paused ? 0 : real); g.input.flush();
     if (++frames === 3) { step(1, 'Ready'); document.getElementById('load')!.classList.add('done'); (window as any).__ready = true; } };
