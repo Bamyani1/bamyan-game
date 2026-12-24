@@ -30,7 +30,7 @@ def thin(x, z, d, order, x0, z0, nx, nz, fixed):
         if ok: keep[a] = True; c = k * nx + i; nxt[a] = head[c]; head[c] = a
     return keep
 
-def trees(g: Grid, town: Town, can: Canopy, W: dict) -> np.ndarray:
+def trees(g: Grid, town: Town, can: Canopy, W: dict, H: np.ndarray) -> np.ndarray:
     """rows x, z, kind (0 poplar, 1 willow, 2 fruit), scale, turn 0-1, height"""
     P = []; dens = np.zeros(g.shape, F32)
     for i, k in g.tiles:
@@ -43,7 +43,7 @@ def trees(g: Grid, town: Town, can: Canopy, W: dict) -> np.ndarray:
         if len(got): got[:, :2] += np.c_[n(5), n(6)]
         q = np.concatenate([got, fill]); P.append(q[(q[:, 0] >= x0) & (q[:, 0] < x0 + T) & (q[:, 1] >= z0) & (q[:, 1] < z0 + T)])
     P = np.concatenate(P); say("crowns", len(P)); at = lambda M, p=P, o=1: g.at(M.astype(F32), p[:, 0], p[:, 1], o)
-    ok = (at(W["top"]) > .2) & (at(W["rd"]) > 1.4) & (at(W["rv"]) > .6) & (at(W["hd"]) * 1. > .8 + .8) & (np.abs(P[:, :2]).max(1) > HALF + 1.5) & contains_xy(g.area.union(g.town).buffer(-6), P[:, 0], P[:, 1]); P = P[ok]; dn = at(dens, P)
+    ok = (at(W["top"]) > .2) & (at(W["rd"]) > 1.4) & (at(W["rv"]) > .6) & (at(W["hd"]) * 1. > .8 + .8) & (np.abs(P[:, :2]).max(1) > HALF + 1.5) & contains_xy(g.area.union(g.town).buffer(-6), P[:, 0], P[:, 1]); ok &= ~((np.abs(P[:, 0] - 14050) < 170) & (np.abs(P[:, 1] + 425) < 235) & (g.at(H, P[:, 0], P[:, 1]) > -115)); P = P[ok]; dn = at(dens, P)   # none on the bare rock of Shahr-e Zuhak
     old = np.fromfile(town.d / "trees.bin", "<f4").reshape(-1, 6); old = old[np.abs(old[:, [0, 2]]).max(1) > HALF - 12][:, [0, 2]].astype(float); Q = np.vstack([np.c_[old, np.full(len(old), 99.)], P]); d = np.r_[np.zeros(len(old)), np.where(P[:, 2] > 5, DIST, DIST * .92) * (1 + .22 * np.clip(dn / .8, 0, 1))]
     o = np.lexsort((chance(Q[:, 0], Q[:, 1], 9), -Q[:, 2])); keep = thin(Q[:, 0], Q[:, 1], d, o, g.x0, g.z0, g.w // 3 + 2, g.h // 3 + 2, len(old))[len(old):]; P, dn = P[keep], dn[keep]
     rng = np.random.default_rng(21); patch = blur(rng.standard_normal((g.h // 8 + 2, g.w // 8 + 2)), 1.3); from scipy.ndimage import map_coordinates
