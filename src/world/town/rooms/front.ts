@@ -20,6 +20,8 @@ export function trim(m: MB, u: Unit, r: Rnd, oh: number, top: number) {
   const w = u.w, s = (u.s * 211) % 1; if (s < 0.45) { const x = 0.3 + r() * (w - 0.6), y = top - 0.36; m.mat(L.METAL, [132, 124, 112]).box(x - 0.06, y, -0.1, x + 0.06, y + 0.015, 0.62, 63); for (const q of [-0.06, 0.05]) m.box(x + q, y, -0.1, x + q + 0.01, y + 0.07, 0.62, 63); }
   if (s > 0.62) { const x = s > 0.8 ? 0.22 : w - 0.22; m.mat(L.METAL, [104, 98, 92]).rod(x, oh + 0.3, -0.05, x, oh + 0.3, 0.2, 0.055, 8); m.rod(x, oh + 0.26, 0.2, x, top + 0.65, 0.2, 0.055, 8); m.lathe(x, top + 0.68, 0.2, [0.11, 0, 0.02, 0.07, 0, 0.08], 8); for (const y of [oh + 0.9, top - 0.1]) m.rod(x - 0.07, y, 0.2, x + 0.07, y, 0.2, 0.062, 6); }
   if (u.open && s > 0.25) { const g = m.glow, z = 0.42, y = oh - 0.12, c: RGB = s > 0.75 ? [120, 235, 170] : s > 0.6 ? [255, 120, 110] : [236, 245, 255]; m.mat(L.PLAIN, [196, 194, 186]).box(w * 0.22, y + 0.03, z - 0.03, w * 0.78, y + 0.07, z + 0.03, 63); m.mat(L.EMIT, c).glow = 140; m.box(w * 0.23, y, z - 0.014, w * 0.77, y + 0.028, z + 0.014, 63); m.glow = g; }
+  // notices pasted on the pier
+  if (s > 0.35 && s < 0.7) { const y = 1.25 + r() * 0.35; pic(m, G.PAPERS, 0.02, y, 0.18, y + 0.21, 0.016, ...(s > 0.5 ? LAND : CAL), 0.82); if (s > 0.55) pic(m, G.PAPERS, 0.03, y - 0.27, 0.17, y - 0.05, 0.014, ...(s > 0.6 ? CAL : LAND), 0.7); }
   // paper on closed shutters
   if (!u.open && s > 0.3) { const z = -0.07, x = 0.4 + r() * (w - 1.5); pic(m, G.PAPERS, x, 1.15, x + 0.42, 1.6, z, ...(s > 0.6 ? LAND : CAL), 0.8); if (s > 0.7) pic(m, G.SMALL, x + 0.5, 1.25, x + 0.78, 1.62, z, 0.1, 0, 0.2, 0.5, 0.75); }
 }

@@ -6,7 +6,7 @@ import { CURTAIN, DOORC, gallery, isMud, look, parts, settle, towers } from './y
 import { dress, flight, floorsOf, isTall } from './yards/hotel';
 import { inside, interior, openDoor, openWindow } from './yards/rooms';
 import { inPoly, type Gate, type House, type Town, type Wall } from './layout';
-import { lean } from './yards/lean';
+import { lean, painted } from './yards/lean';
 export interface Op { x0: number; x1: number; y0: number; y1: number; t: 'w' | 'd' | 'o' | 'g'; lit: number; tall?: boolean; /** window layer of its own */ win?: number; /** bare air hole with a stick over it */ hole?: boolean; /** colour of a steel grille in front */ bars?: RGB }
 interface Edge { x: number; z: number; ax: number; az: number; l: number; t0: number; t1: number; ops: Op[]; g: number }
 export interface Plan { edges: Edge[]; top: number; wall: number; tint: RGB; front: number; ftint: RGB; frame: RGB; door: number; dtint: RGB; mud: boolean; win: number; fe: number; r: Rnd; two: boolean }
@@ -138,6 +138,7 @@ function extras(m: MB, H: House, P: Plan, K: ReturnType<typeof look>, T: Town, o
       const w = 0.35 + rf() * 0.75, d = 0.2 + rf() * 0.26, h = 0.1 + rf() * 0.24, t = rf(), u = rf(), clear = !q.ops.some((o) => o.t !== 'w' && o.x1 > x - w - 0.5 && o.x0 < x + w + 0.5), X = q.x + q.ax * x - q.az * 0.3, Z = q.z + q.az * x + q.ax * 0.3, g = T.height(X, Z), o = off(X, g + 0.2, Z) + 0.05; if (!clear || g > P.top - 1.5 || T.edge(X - q.az * 0.4, Z + q.ax * 0.4).d < 0.3) continue;
       if (t < 0.62) { m.mat(t < 0.46 ? L.ROOF : L.STRAW, t < 0.46 ? P.tint : [214, 200, 156], t < 0.46 ? 1.02 : 0.95); mound(m, x, g - 0.07, o + 0.05, w, d, h, 1.6, 0.6, H.s * 90 + i * 7 + x, 9, 3); } else for (let k = 0, c = 2 + u * 5; k < c; k++) { const sx = x + (rf() - 0.5) * w * 2, sz = o + rf() * 0.4, a = 0.04 + rf() * rf() * 0.13; m.mat(L.STONE, rf() < 0.5 ? [205, 190, 168] : [176, 162, 144]).heap(sx, T.height(q.x + q.ax * sx - q.az * sz, q.z + q.az * sx + q.ax * sz) - a * 0.35, sz, a * (0.9 + rf() * 0.9), a * (0.7 + rf() * 0.5), a * (0.8 + rf() * 0.5), 5); }
     } });
+  { /* number of the land survey beside the door, on one house in seven */ const v = rng((H.s * 9.17 + 0.37) % 1), x = 0.7 + v() * Math.max(0, e.l - 2), y = H.y + 1.35 + v() * 0.5; m.frame(e.x, 0, e.z, e.ax, e.az); if (v() < 0.15 && free(x - 0.1, x + 0.9)) painted(m, v, x, y, z); }
   // things leaning on the walls beside a lane
   if (H.k !== 'home' && H.walk === undefined) P.edges.forEach((q, i) => { if (q.l < 3.5) return; const v = rng((H.s * 5.31 + i * 0.173 + 0.09) % 1), at = (x: number, z: number): [number, number] => [q.x + q.ax * x - q.az * z, q.z + q.az * x + q.ax * z], gnd = (x: number, z: number) => T.height(...at(x, z)), face = (x: number, y: number) => off(q.x + q.ax * x, y, q.z + q.az * x); m.frame(q.x, 0, q.z, q.ax, q.az);
     for (let x = 1.2 + v() * 5; x < q.l - 1.6; x += 5 + v() * 7) { const d = T.edge(...at(x, 0.8)).d; if (d > 7 || d < 0.35 || Math.abs(gnd(x, 0.4) - gnd(x + 0.8, 0.4)) > 0.35 || T.houseAt(...at(x, 0.9)) >= 0 || q.ops.some((o) => o.x1 > x - 0.95 - (o.t === 'w' ? 0 : 0.5) && o.x0 < x + 1.4 + (o.t === 'w' ? 0 : 0.5))) continue; lean(m, v, x, face, gnd, P.top - 0.15); m.cast = 0; } });
