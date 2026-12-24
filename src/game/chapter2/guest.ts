@@ -43,7 +43,7 @@ class Nerves {
 }
 /** The Guest, his clean car, the three shops and the motorbike. Only on a black screen. */
 function street(m: Run) {
-  const c = gap(m, CAR_AT.x, CAR_AT.side, 9); /* and nothing parked where he turns out into the street */ for (const [x, z] of [[-5, 5], [-9, 8], [-13, 10]]) { m.g.vehicles.keepClear(c.x + x, c.z + z, 4); for (const q of [...m.g.vehicles.list]) if ((q as Body & { parked: boolean }).parked && Math.hypot(q.position.x - c.x - x, q.position.z - c.z - z) < 4.5) q.remove(); } const v = m.car('clean', 'hilux', { ...c, yaw: -Math.PI / 2 }, { color: 0x14171c, look: 'surf' }) as Body; v.dust = 0; m.each(() => (v.dust = 0), true); const b = gap(m, BIKE_X, -6, 3); m.car('bike', 'motorbike', { ...b, yaw: -Math.PI / 2 }, { keep: true });
+  const c = gap(m, CAR_AT.x, CAR_AT.side, 9); /* and nothing parked where he turns out into the street */ for (const [x, z] of [[-7.5, 2.5], [-11, 6], [-15, 9]]) { m.g.vehicles.keepClear(c.x + x, c.z + z, 4.6); for (const q of [...m.g.vehicles.list]) if ((q as Body & { parked: boolean }).parked && Math.hypot(q.position.x - c.x - x, q.position.z - c.z - z) < 5) q.remove(); } const v = m.car('clean', 'hilux', { ...c, yaw: -Math.PI / 2 }, { color: 0x14171c, look: 'surf' }) as Body; v.dust = 0; m.each(() => (v.dust = 0), true); const b = gap(m, BIKE_X, -6, 3); m.car('bike', 'motorbike', { ...b, yaw: -Math.PI / 2 }, { keep: true });
   for (const [i, s] of SHOPS.entries()) { const p = walkway(m, s.x, 7); m.person('shop' + i, s.model, s.name, { ...p, yaw: Math.PI }, { look: s.look }); } const s = walkway(m, 5); m.person('guest', 'man_b', G, s, { look: 5 });
 }
 export const guest: Mission = {
