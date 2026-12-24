@@ -105,11 +105,13 @@ export interface NpcApi {
 export type VehicleKind = 'corolla' | 'taxi' | 'hilux' | 'police' | 'van' | 'truck' | 'motorbike' | 'zarang';
 export interface VehicleSpawn { x: number; z: number; y?: number; yaw?: number; color?: number; id?: string; locked?: boolean; health?: number; story?: boolean; /** body on the same base: wagon, jeep, minibus, jingle, tanker, cargo, tractor, bicycle */ look?: string }
 export interface VehicleAi {
-  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. */
+  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. `speed` of 'path' may get less while he drives, never more than at the start. */
   mode: 'path' | 'flee' | 'chase' | 'park';
   points?: [number, number][]; loop?: boolean; speed?: number; target?: () => V3;
   /** flee only: a race rider. Never waits for the player, rides round people and slower riders. grip: 1 = brakes as late as a careful thief, lane: metres right of the middle. `speed` and these may change while he rides. */
   race?: { grip: number; lane: number };
+  /** path only: goes round slow ones in front, a bicycle or a donkey cart, when nobody comes the other way. */
+  passes?: boolean;
 }
 export interface Vehicle {
   id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody; /** the body it wears, see VehicleSpawn.look */ look?: string; /** no engine: bicycles */ mute?: boolean;
