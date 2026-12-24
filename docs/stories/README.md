@@ -24,7 +24,7 @@ Rules that hold in all three:
 | B | [Door to Door](2_door_to_door.md) | West to Herat, 680 km, in winter | The Column: workshop trucks that take each town's skilled people | You win by stopping trucks, never by blowing them up. Every person taken home sends a truck. |
 | C | [Tak Tak (Knock, Knock)](3_tak_tak.md) | North to Mazar-e Sharif, 429 km | The Listeners: they hear every shot and every engine after dark | You fight inside noise. The town has dug a second town under itself. |
 
-Each story file is about 850 words: the hero and his friends, the enemy, the first ten minutes as played, how Bamyan is freed, how the army grows, four missions, the ending, and what the game already has for it.
+Each story file starts with the story in plain words, in two paragraphs, as told to a player. After that come the writers' short notes, about 850 words: the hero and his friends, the enemy, the first ten minutes as played, how Bamyan is freed, how the army grows, four missions, the ending, and what the game already has for it.
 
 ## The team's pick
 
@@ -43,8 +43,8 @@ A first step that would show whether it is fun: today's bazaar at night, no guns
 
 `plan/` is a small web page with no build tools. It shows:
 
-- a compare view: the three roads on one map, the three stories side by side, the new work each needs, the pick, and questions for the owner;
-- for each story: six storyboard pictures, the road with its stops, a flow chart of twelve missions, a map of Bamyan with the missions at their real places, the people, how it plays, and the work.
+- a compare view: the three stories told simply, the pick, the three roads on one map, the new work each needs, and questions for the owner;
+- for each story: the story as you play it, six storyboard pictures, the road with its stops, a flow chart of twelve missions, a map of Bamyan with the missions at their real places, the people, how it plays, and the work.
 
 To build and open it:
 

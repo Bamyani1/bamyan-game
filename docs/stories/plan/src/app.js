@@ -17,7 +17,7 @@
   var META = window.PLAN_META && typeof window.PLAN_META === 'object' ? window.PLAN_META : {};
   var IDS = ['A', 'B', 'C'].filter(function (k) { return PLANS[k] && typeof PLANS[k] === 'object'; });
   var ROAD = { A: 'east', B: 'west', C: 'north' };
-  var BEATS = ['The opening', 'The menace', 'The special idea', 'Bamyan is freed', 'A later city', 'The last battle'];
+  var BEATS = ['The start', 'The enemy shows its power', 'The new idea', 'Bamyan is freed', 'A later city', 'The last battle'];
   var SIZE = { small: 1, medium: 2, large: 3 };
   var MAP_CREDIT = 'Roads and places \u00a9 OpenStreetMap contributors (ODbL). Town map from the game\'s own data.';
   var app = document.getElementById('app');
@@ -155,6 +155,25 @@
   }
 
   /* ============================================================ COMPARE VIEW */
+  /** The story in plain words: p.plain is a list of paragraphs, told to a player. */
+  function told(p) { return arr(p.plain).map(function (t) { return '<p class="told-p">' + esc(t) + '</p>'; }).join(''); }
+  function roadWords(id) {
+    var r = arr(PLANS[id].route), last = r[r.length - 1];
+    return 'The road ' + ROAD[id] + (last && has(last.place) ? ' to ' + esc(last.place) : '') + (last && last.km > 0 ? ', ' + esc(last.km) + ' km' : '');
+  }
+  function cmpTold() {
+    return '<div class="told-list">' + IDS.map(function (id) {
+      var p = PLANS[id], specs = window.BOARDS && Array.isArray(window.BOARDS[id]) ? window.BOARDS[id] : [], shot = arr(p.storyboard)[2], svg = '', h = '';
+      if (window.BBoard && typeof window.BBoard.panel === 'function' && specs[2]) svg = svgFrom(function () { return window.BBoard.panel(specs[2]); });
+      h += '<article class="told" data-story="' + id + '">';
+      if (svg) h += '<figure class="told-fig"><div class="told-pic">' + svg + '</div>' + (shot && has(shot.title) ? '<figcaption class="told-cap">A picture from the story: ' + esc(shot.title) + '.</figcaption>' : '') + '</figure>';
+      h += '<div class="told-txt"><header class="told-h">' + badge(id) + '<h4>' + esc(title(id)) + '</h4></header>';
+      h += '<p class="told-road">' + roadWords(id) + '.</p>';
+      h += told(p) || '<p class="told-p">' + esc(p.pitch) + '</p>';
+      h += '<p class="told-go"><a class="btn" href="#' + id.toLowerCase() + '">Open story ' + id + ': its pictures, missions and map</a></p>';
+      return h + '</div></article>';
+    }).join('') + '</div>';
+  }
   function cmpIntro() {
     var roads = IDS.map(function (id) {
       var r = arr(PLANS[id].route), last = r[r.length - 1];
@@ -178,12 +197,12 @@
       h += '<header class="card-h">' + badge(id) + '<h4>' + esc(title(id)) + '</h4></header>';
       h += '<p class="tagline">' + esc(p.tagline) + '</p>';
       h += '<dl class="facts">';
-      h += '<div><dt>Feeling</dt><dd>' + esc(p.feeling) + '</dd></div>';
-      h += '<div><dt>The hands do</dt><dd>' + esc(p.handsDo) + '</dd></div>';
+      h += '<div><dt>How it feels</dt><dd>' + esc(p.feeling) + '</dd></div>';
+      h += '<div><dt>What you do</dt><dd>' + esc(p.handsDo) + '</dd></div>';
       h += '<div><dt>Enemy</dt><dd><b>' + esc(e.name) + (has(v.name) ? ', led by ' + esc(v.name) : '') + '.</b> ' + esc(e.rule) + '</dd></div>';
-      h += '<div><dt>Road ' + ROAD[id] + '</dt><dd>' + roadLine(p) + '</dd></div>';
+      h += '<div><dt>The road ' + ROAD[id] + '</dt><dd>' + roadLine(p) + '</dd></div>';
       h += '<div><dt>Season</dt><dd>' + esc(p.season) + '</dd></div>';
-      h += '<div><dt>First playable piece</dt><dd>' + esc(p.firstPiece) + '</dd></div>';
+      h += '<div><dt>A first small piece to build and try</dt><dd>' + esc(p.firstPiece) + '</dd></div>';
       h += '</dl>';
       h += '<p class="card-go"><a class="btn" href="#' + id.toLowerCase() + '">Open story ' + id + '</a></p>';
       return h + '</article>';
@@ -236,12 +255,13 @@
   function viewCompare() {
     var h = '<article class="view compare">';
     h += '<header class="view-head"><h2>Compare the three stories</h2>' +
-      '<p class="lead">Three action stories for the same game. All three start in Bamyan with the same hero, and each takes a different real road out of the valley. Read this page first, then open a story to see its storyboard, its missions and its map.</p></header>';
+      '<p class="lead">Three action stories for the same game. All three start in Bamyan with the same hero, and each takes a different real road out of the valley. Read the three stories below first. Then open one to see its pictures, its missions and its map.</p></header>';
     if (!IDS.length) return h + '<p class="quiet">No story data was found. Run node build.mjs again.</p></article>';
-    h += sec('cmp-map', 'Three roads out of Bamyan', '', safe(cmpIntro));
-    h += sec('cmp-cards', 'The three stories side by side', 'The same six facts for each story, so that you can read across.', safe(cmpCards));
-    h += sec('cmp-work', 'New work: what all three need, and what each adds', 'Whichever story you choose, the game needs the same base first. Only the last part is different.', safe(cmpWork));
+    h += sec('cmp-told', 'The three stories, told simply', 'Each story is told here the way a player lives it.', safe(cmpTold));
     h += sec('cmp-pick', 'The team\'s pick', '', safe(cmpPick));
+    h += sec('cmp-map', 'Three roads out of Bamyan', '', safe(cmpIntro));
+    h += sec('cmp-cards', 'Short facts, side by side', 'The same six facts for each story, so that you can read across.', '<details class="fold"><summary>Show the short facts</summary>' + safe(cmpCards) + '</details>');
+    h += sec('cmp-work', 'New work: what all three need, and what each adds', 'Whichever story you choose, the game needs the same base first. Only the last part is different.', safe(cmpWork));
     h += sec('cmp-help', 'How you can help', '', safe(cmpHelp));
     return h + '</article>';
   }
@@ -252,8 +272,9 @@
     h += '<p class="eyebrow">' + badge(id) + ' Story ' + id + ', the road ' + ROAD[id] + (META.sources && META.sources[id] === 'sample' ? ' <span class="chip draft">filled from the first draft</span>' : '') + '</p>';
     h += '<h2>' + esc(title(id)) + '</h2>';
     h += '<p class="tagline big">' + esc(p.tagline) + '</p>';
-    h += '<div class="head-grid"><div class="pitch"><p>' + esc(p.pitch) + '</p>' + (has(p.special) ? '<p class="special"><span class="lab">What makes it special</span> ' + esc(p.special) + '</p>' : '') + '</div>';
-    h += '<dl class="facts four">' + fact('Feeling', esc(p.feeling)) + fact('The hands do', esc(p.handsDo)) + fact('Season', esc(p.season)) + fact('Road ' + ROAD[id], roadLine(p)) + '</dl></div>';
+    h += '<div class="story-told"><h3>The story, as you play it</h3>' + (told(p) || '<p class="told-p">' + esc(p.pitch) + '</p>') + '</div>';
+    h += '<details class="fold"><summary>Show the short facts of this story</summary><div class="head-grid"><div class="pitch">' + (has(p.special) ? '<p class="special"><span class="lab">What makes it special</span> ' + esc(p.special) + '</p>' : '') + '</div>';
+    h += '<dl class="facts four">' + fact('How it feels', esc(p.feeling)) + fact('What you do', esc(p.handsDo)) + fact('Season', esc(p.season)) + fact('The road ' + ROAD[id], roadLine(p)) + '</dl></div></details>';
     h += '<nav class="jump" aria-label="Parts of this story"><span class="jump-l">On this page</span>' + jump.map(function (j) { return '<button type="button" data-jump="' + j[0] + '">' + esc(j[1]) + '</button>'; }).join('') + '</nav>';
     return h + '</header>';
   }
@@ -267,9 +288,9 @@
       if (window.BBoard && typeof window.BBoard.panel === 'function' && specs[i]) svg = svgFrom(function () { return window.BBoard.panel(specs[i]); });
       h += '<li class="shot"><div class="shot-pic">' + (svg || '<div class="ph ph-shot" style="aspect-ratio:16 / 9"><p><span class="lab">In the picture</span> ' + esc(s.sees || 'Not drawn yet.') + '</p></div>') + '</div>';
       h += '<div class="shot-txt"><p class="shot-h"><span class="num">' + esc(s.n != null ? s.n : i + 1) + '</span><span><span class="shot-beat">' + esc(shots.length === 6 ? BEATS[i] : 'Picture ' + (i + 1)) + '</span><b>' + esc(s.title) + '</b></span></p>';
-      h += '<p class="shot-where">' + (s.mission != null ? 'Mission ' + esc(s.mission) + (m && has(m.title) ? ', ' + esc(m.title) : '') + '. ' : '') + esc(s.place) + (has(s.time) ? ' <span class="tm">' + timeIcon(s.time) + ' ' + esc(low(s.time)) + '</span>' : '') + (has(s.weather) && low(s.weather) !== 'clear' ? ', ' + esc(low(s.weather)) : '') + (has(s.shot) ? '. Shot: ' + esc(low(s.shot)) + '.' : '') + '</p>';
+      h += '<p class="shot-where">' + (s.mission != null ? 'Mission ' + esc(s.mission) + (m && has(m.title) ? ', ' + esc(m.title) : '') + '. ' : '') + esc(s.place) + (has(s.time) ? ' <span class="tm">' + timeIcon(s.time) + ' ' + esc(low(s.time)) + '</span>' : '') + (has(s.weather) && low(s.weather) !== 'clear' ? ', ' + esc(low(s.weather)) : '') + '</p>';
       h += '<p class="shot-cap">' + esc(s.caption) + '</p>';
-      if (has(s.screen)) h += '<p class="shot-screen"><span class="lab">On screen</span> ' + esc(s.screen) + '</p>';
+      if (has(s.screen)) h += '<p class="shot-screen"><span class="lab">Words on screen</span> ' + esc(s.screen) + '</p>';
       if (has(s.moves)) h += '<p class="shot-moves"><span class="lab">What moves</span> ' + esc(s.moves) + '</p>';
       return h + '</div></li>';
     }).join('') + '</ol>';
@@ -389,7 +410,7 @@
 
   /* The parts of a story view, in order: [id suffix, short name for the jump row, heading, lead, function]. */
   var PARTS = [
-    ['board', 'Storyboard', 'Storyboard', 'Six pictures of the story, from the first ten minutes to the last battle.', sBoard],
+    ['board', 'Storyboard', 'The story in six pictures', 'Six pictures in order, from the first ten minutes to the last battle.', sBoard],
     ['road', 'The road', 'The road', '', sRoad],
     ['missions', 'Missions', 'Missions', '', sMissions],
     ['town', 'Town map', 'Bamyan mission map', '', sTown],

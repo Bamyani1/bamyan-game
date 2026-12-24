@@ -2,6 +2,14 @@
 
 An enemy hears every shot, so Bamyan fights inside noise and under ground.
 
+## The story in plain words
+
+You are Jan Mohsen, 22. You come home to Bamyan at harvest time with your friend Roya. Abroad you worked at an airport, where you guided aircraft with arm signs, and the noise left you half deaf. The enemy here is called the Listeners. They forbid nothing. But they have big horns on trucks that hear every gunshot, and every engine that runs after dark. Three minutes after a noise, a gun truck arrives. Their leader is Nasrin, an old telephone operator, who also listens to every telephone call. Every town tried to fight, and every plan was heard before it began.
+
+So you learn to fight inside noise. You fire your rifle at the same moment that a tinsmith's hammer falls, or thunder breaks, or a factory roars, and nobody hears the shot. You lead your friends with arm signs, because she hears words and not arms. Then your uncle rolls back the carpet of his tea house. The people of Bamyan have secretly joined their potato cellars into a second town under the ground. One night a hundred engines start together, all her gun trucks drive out, and you come up through the floor of her listening room. After Bamyan each freed town gives you five fighters and a truck. You go north, town by town, to Mazar-e Sharif, where Nasrin sits.
+
+The parts below are the writers' short notes: the people, the first ten minutes, four missions and the ending.
+
 ## The hero and his friends
 
 Jan Mohsen, 22, waved aircraft into place at a foreign airport. It left him half deaf, so he shouts. But his arms can move twenty people.

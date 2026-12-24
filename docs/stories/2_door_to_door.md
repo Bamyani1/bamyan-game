@@ -1,5 +1,14 @@
 # Door to Door
+
 A winter road war: stop a town on wheels, and take everybody home, door to door.
+
+## The story in plain words
+
+You are Jan Mohsen, 22. As a boy you worked on Shir Agha's truck and made a friend at every stop on the road west. Then you left the country without saying goodbye. Now you come home in winter. An armed convoy called the Column drives round the country: thirty big trucks covered in pale clay, with gun pickups to guard them. In every town its leader, Homa, takes the people with the best skills, such as mechanics, tailors and doctors, and makes them work in her trucks. On your first evening she takes your friend Nilofar, the mechanic. She looks at your hands and leaves you behind, because you have no trade.
+
+First Bamyan frees itself: the town attacks the Column's camp on the runway, and you stop its last truck. Then the chase goes west. The Column must reach Herat before the snow melts, and the snow closes every pass behind it, so it cannot turn back. You never blow up a truck, because your own people are inside. A friend drives while you shoot at the gun pickups. Then you catch a truck with a hook and a rope, brake until it stops, and let the people out. When the clay is washed off, each truck shows the name of its town. You take the people home to their own door, and that town sends a truck and a crew to drive with you. At Herat your convoy is an army of trucks, and the last truck you stop is Homa's.
+
+The parts below are the writers' short notes: the people, the first ten minutes, four missions and the ending.
 
 ## The hero and his friends
 Jan Mohsen, 22. At 17 he was Shir Agha's truck boy. He made a friend at every stop, then left without a word. Abroad he carried furniture. Nilofar's bill brings him home: five years' motorbike parking.

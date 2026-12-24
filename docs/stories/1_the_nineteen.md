@@ -1,5 +1,14 @@
 # The Nineteen
+
 An endless army holds the country. Nineteen friends look, and see the same few men drive past again.
+
+## The story in plain words
+
+You are Jan Mohsen, 22. You come home to Bamyan after years abroad, where you checked tickets on night trams, and you never forget a face. An army called the Countless holds the whole country. People say it has ninety thousand soldiers. When its trucks drive past, everybody must turn and face the wall, so that nobody can look at them. You look anyway, and you take photographs. You see the same few men drive past again and again. The truth is that they are only 312 paid gunmen. Their chief, Tamasha, moves them from town to town and lights empty tents at night, so that they seem to be everywhere.
+
+Your uncle Kaka Qurban and seventeen friends already have a plan, and with you they are nineteen. You answer the trick with the same trick. At night you put coats and lamps on poles on the hills, so the enemy believes that a big army stands around Bamyan. While the enemy is afraid, you and your friends fight with real guns and take the town back. The danger is always the same: if the enemy learns how few you really are, all 312 come at once. Then you take the road east, town by town, to Kabul. In every freed town real people join you and stand where the empty coats stood. In the end your false army has become a real one.
+
+The parts below are the writers' short notes: the people, the first ten minutes, four missions and the ending.
 
 ## The hero and his friends
 Jan Mohsen, 22, checked tickets on Gothenburg's night trams. He never forgets a face and cannot lie about a number.
