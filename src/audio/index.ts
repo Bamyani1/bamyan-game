@@ -35,9 +35,9 @@ export function create(g: Game): System {
   g.on('player:land', ({ speed }) => { const p = g.player.position; if (speed < 1.5) return; if (speed > 7) { at('land_hard', p, Math.min(1, speed / 11)); at('hurt', p, 0.7, 1, 1.5); } else at('land', p, 0.35 + speed / 11); });
   g.on('player:swing', ({ pos }) => { at('swing', pos, 0.9); if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3); });
   g.on('player:damage', ({ n }) => { if (g.time < hurtT) return; hurtT = g.time + 0.45; const p = g.player.position; at('hit', p, 0.5 + Math.min(0.5, n / 30), 0.95, 1.2); at('hurt', p, 1, 1, 1.5); });
-  g.on('player:dead', () => { const p = g.player.position; at('hurt', p, 1, 0.82, 1); if (g.player.vehicle) at('sack', p, 0.8, 0.9); });
-  g.on('npc:hit', ({ npc, pos, blocked }) => { if (blocked) { at('hit', pos, 0.45, 1.3, 1.3); at('cloth', pos, 0.9, 1.1, 1.3); return; } at('hit', pos, 1, 1, 1.2); if (npc.down || Math.random() < 0.4) at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('body:fall', ({ pos }) => { at('sack', pos, 0.85, 0.95); at('cloth', pos, 1, 0.9); });
-  g.on('npc:swing', ({ pos }) => { at('swing', pos, 0.7, 0.94); }); g.on('player:block', ({ pos, parry }) => { at('hit', pos, parry ? 0.7 : 0.5, parry ? 1.45 : 1.25, 1.3); at('cloth', pos, 1, 1.1, 1.3); });
+  g.on('player:dead', () => { const p = g.player.position; at('hurt', p, 1, 0.82, 1); if (g.player.vehicle) at('body_fall', p, 0.8, 0.9); });
+  g.on('npc:hit', ({ npc, pos, blocked }) => { if (blocked) { at('block', pos, 0.8, 1.05, 1.3); at('cloth', pos, 0.7, 1.1, 1.3); return; } at('hit', pos, 1, 1, 1.2); if (npc.down || Math.random() < 0.4) at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('body:fall', ({ pos }) => { at('body_fall', pos); });
+  g.on('npc:swing', ({ pos }) => { at('swing', pos, 0.7, 0.94); }); g.on('player:block', ({ pos, parry }) => { at(parry ? 'parry' : 'block', pos, 1, 1, 1.3); at('cloth', pos, 0.7, 1.1, 1.3); });
   g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => { m.shot('ui_fail', 1, 1, false); const w = music.want; queueMicrotask(() => { lost = w; lostT = g.time + 4.2; }); }); // the retry starts at a checkpoint and may not ask for its piece again
   g.on('game:pause', (e) => m.pause(e.on)); g.on('game:start', () => { if (!music.want || music.want === 'title') music.set('explore'); });
 

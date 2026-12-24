@@ -452,5 +452,77 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Trucks",
   "file": "R20-30-Truck Drives in Low Gear.flac"
+ },
+ "falldirt": {
+  "title": "FGHTBf_Body falls on dirt; grunts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_FIGHT",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_FIGHT",
+  "file": "BODYFALL/FGHTBf_Body falls on dirt; grunts_CS_USC.flac"
+ },
+ "fallgravel": {
+  "title": "R09-79-Fall on Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R09-79-Fall on Gravel.flac"
+ },
+ "fallmuf": {
+  "title": "R15-19-Muffled Body Fall",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-19-Muffled Body Fall.flac"
+ },
+ "fallone": {
+  "title": "R09-81-Someone Falling Down",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R09-81-Someone Falling Down.flac"
+ },
+ "padhits": {
+  "title": "R15-20-Padded Hits",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-20-Padded Hits.flac"
+ },
+ "slapsmack": {
+  "title": "R17-50-Slaps or Smacks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R17-50-Slaps or Smacks.flac"
+ },
+ "slapsoft": {
+  "title": "R15-21-Soft Slaps",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-21-Soft Slaps.flac"
+ },
+ "softpunch": {
+  "title": "R15-14-Soft Punches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-14-Soft Punches.flac"
+ },
+ "swordwh": {
+  "title": "R26-27-Sword Whooshes",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Weapons_Swords",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Weapons_Swords",
+  "file": "R26-27-Sword Whooshes.flac"
  }
 }
