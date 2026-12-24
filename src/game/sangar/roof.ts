@@ -35,7 +35,7 @@ function props(m: Run) {
 /** The hour stands still at night, and the bazaar has gone home. */
 const dusk = (m: Run) => { m.g.audio.music('tense'); };
 /** Half way, beside the generator, where nobody hears him: from here he goes on if he falls later. */
-const HALF = { x: 127.5, z: -212.6 };
+const HALF = { x: 128.6, z: -215.4 };
 /** In front of the door his friend went up by. */
 const doorstep = (m: Run) => { const q = ROOFS[(m.data.keep as Keep).roof ?? 'low']; m.put({ x: q.door[0], z: q.door[1], y: m.g.world.floorAt(...q.door), yaw: 1.7 }); };
 /** What the police wrote down. */
