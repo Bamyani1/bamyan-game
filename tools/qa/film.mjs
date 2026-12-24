@@ -46,7 +46,7 @@ function stage({ PW, PH, EVERY, COLS }) {
     S[n] = { secs: 5.5, set: () => { ride(kind, look, l, f); g.player.camera.yaw += 0.5; }, hands: plan([[0.3, 'KeyF'], [0.5, ''], [3, 'KeyF'], [3.2, '']]) };
   window.__film = { S, names: Object.keys(S), async run(n) {
     const s = S[n], V = new T.Vector3(), L = new T.Vector3(), foot = [new T.Vector3(), new T.Vector3()], N = Math.round(s.secs * F), out = [], pics = Math.ceil(N / EVERY), rows = Math.ceil(pics / COLS), cv = document.createElement('canvas'); cv.width = COLS * PW; cv.height = rows * PH; const x = cv.getContext('2d'); x.font = '13px sans-serif'; const C = window.__clock, old = new Set(g.npcs.list);
-    s.set(); for (let i = 0; i < 90; i++) await C.step(); const cam = g.camera, P = g.player;
+    g.vehicles.wanted = 0; /* or the police of an earlier scene take him away */ s.set(); for (let i = 0; i < 90; i++) await C.step(); const cam = g.camera, P = g.player;
     for (let i = 0; i < N; i++) await C.step(() => s.hands(i / F, i), () => {
       const v = P.vehicle, r = P.rig, f = r ? ['L_Foot', 'R_Foot'].map((k, j) => r.bone(k, foot[j]).toArray()) : []; cam.getWorldDirection(L); if (v) V.copy(v.root.position); else V.copy(P.root.position);
       out.push({ keys: [...held].join(' '), cam: cam.position.toArray(), look: [Math.atan2(L.x, L.z), Math.asin(L.y)], fov: cam.fov, body: V.toArray(), yaw: v ? v.yaw : P.root.rotation.y, v: v ? v.speed : Math.hypot(P.velocity.x, P.velocity.z), feet: v ? null : f, ground: g.world.floorAt(V.x, V.z, V.y + 0.3), roll: v ? [v.root.rotation.x, v.root.rotation.z] : null });
