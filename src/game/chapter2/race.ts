@@ -57,7 +57,7 @@ const seat = (m: Run) => { const P = m.g.player; if (P.vehicle !== bike(m)) m.g.
 const call = (m: Run, text: string, dari?: string) => { const R = m.data.race as Race, near = m.g.player.position.distanceTo(m.people.get('basir')!.position) < 130; if (near) R.loud = m.g.time + 1.2 + text.length * 0.07; void m.g.ui.say(B + (near ? ' (loudspeaker)' : ' (phone)'), text, dari); };
 
 export const race: Mission = {
-  id: 'race', title: 'The Valley Race', dari: 'مسابقه دره', sub: 'One round. Six motorbikes. No excuses.', at: 'race_start', hour: 9.4, traffic: 0, ambient: 0.35, heat: false, pay: 0,
+  id: 'race', title: 'The Valley Race', dari: 'مسابقه دره', sub: 'One round. Six motorbikes. No excuses.', at: 'race_start', hour: 9.4, traffic: 0, ambient: 0.35, heat: false, sky: { season: 'autumn', weather: 'clear' }, pay: 0,
   steps: [
     { id: 'meet', back: async (m) => { const R = await build(m), a = R.line.at(R.start - 13.4, 3.2); m.put({ x: a.x, z: a.z, y: m.g.world.floorAt(a.x, a.z), yaw: a.yaw }); }, enter: async (m) => {
       const g = m.g, P = g.player, R = m.data.race as Race, L = R.line, W = g.world; g.audio.music('explore'); const on = (s: number, r: number, yaw = 0) => { const p = L.at(s, r); return { x: p.x, z: p.z, y: W.floorAt(p.x, p.z), yaw: p.yaw + yaw }; }; R.riders[0].v.setAi(null); /* she stands beside it */ const s = R.start - 15.5; const me = on(s, 3.4, 0.4); P.teleport(me.x, me.z, me.yaw, me.y);

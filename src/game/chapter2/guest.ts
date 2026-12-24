@@ -47,7 +47,7 @@ function street(m: Run) {
   for (const [i, s] of SHOPS.entries()) { const p = walkway(m, s.x, 7); m.person('shop' + i, s.model, s.name, { ...p, yaw: Math.PI }, { look: s.look }); } const s = walkway(m, 5); m.person('guest', 'man_b', G, s, { look: 5 });
 }
 export const guest: Mission = {
-  id: 'guest', title: 'The Clean Car', dari: 'موتر پاک', sub: 'A man may ask questions.', at: 'teahouse_door', hour: 15.2, traffic: 0.35, ambient: 0.8, heat: false, pay: 400,
+  id: 'guest', title: 'The Clean Car', dari: 'موتر پاک', sub: 'A man may ask questions.', at: 'teahouse_door', hour: 15.2, traffic: 0.35, ambient: 0.8, heat: false, sky: { season: 'autumn', weather: 'clear' }, pay: 400,
   steps: [
     { id: 'shops', back: (m) => { street(m); m.put({ ...walkway(m, -13, 5.4), yaw: Math.PI / 2 }); }, enter: async (m) => {
       const g = m.g, P = g.player, n = man(m), car = m.cars.get('clean')!; g.audio.music('explore'); const kp = walkway(m, -14.4, 6.1), k = m.person('kaka', 'elder_man', K, { ...kp, yaw: Math.PI / 2 }); n.faceTo(vec(walkway(m, 40)));

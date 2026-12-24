@@ -23,7 +23,7 @@ const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
 const wind = (m: Run) => m.data.wind as Gusts, light = (m: Run) => m.data.light as Lantern | null;
 /** Night, wind and the neighbours with their lamps. Only on a black screen. */
 function slope(m: Run) {
-  const g = m.g; g.sky.setWeather('windy', 1); m.after(() => g.sky.setWeather(null)); m.data.wind = new Gusts(m, [9, 15]); wind(m).lit = 0.5;
+  const g = m.g; m.data.wind = new Gusts(m, [9, 15]); wind(m).lit = 0.5;
   SEARCH.forEach((s, i) => { const [x, z] = s.at[0], n = m.person('search' + i, s.model, H, at(m, x, z, i), { look: s.look }); lantern(m, n, 0.16); void (async () => { for (let k = 1 + i; ; k++) { const [a, b] = s.at[k % 4]; await m.guard(n.walkTo(a + Math.random() * 8 - 4, b + Math.random() * 8 - 4, { stop: 1.5 })); await m.wait(2 + Math.random() * 4); } })().catch(() => {}); });
 }
 /** The lamb, as small as it is: three weeks old, with a head too big for it. */
@@ -42,7 +42,7 @@ function aback(m: Run) {
   P.pose = pose; P.posed = posed; let on = true; return () => { if (!on) return; on = false; g.heritage.lantern(false); if (P.pose === pose) { P.pose = P.posed = null; const q = P.rig; if (q) { q.palms[0].w = q.palms[1].w = 0; q.bend = 0; } } P.carry(null); pack.removeFromParent(); s.root.removeFromParent(); };
 }
 export const lamb: Mission = {
-  id: 'lamb', title: 'The Lost Lamb', dari: 'برهٔ گم‌شده', sub: 'Call. Then be quiet.', at: 'teahouse_door', hour: 20.6, traffic: 0.1, ambient: 0.2, heat: false, pay: 300,
+  id: 'lamb', title: 'The Lost Lamb', dari: 'برهٔ گم‌شده', sub: 'Call. Then be quiet.', at: 'teahouse_door', hour: 20.6, traffic: 0.1, ambient: 0.2, heat: false, sky: { season: 'autumn', weather: 'windy' }, pay: 300,
   steps: [
     { id: 'call', back: (m) => { m.put(outside(m.g)); }, enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const ring = raise(P, phone()); m.after(() => ring.end()); ring.up(1e9, true); const s = (az: number, d = 2.2, fov = 36) => () => m.shot(() => P.position, P.yaw, { az, d, h: 1.6, look: 1.48, fov }), W = 'A woman (phone)';
