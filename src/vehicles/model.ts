@@ -73,10 +73,13 @@ export class Models {
   vary(k: VehicleKind, r = Math.random()): Look { let t = r; for (const [l, w] of VARY[k] ?? []) { if ((t -= w) < 0) return this.has(l) ? l : k; } return k; }
   has(k: Look) { return this.ok.has(SPECS[k].file); }
   get(k: Look) { return this.map.get(SPECS[k].file)!; }
-  private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean) {
-    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
-    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); return m;
+  private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean, rows = false) {
+    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single, rows].join(); let m = this.mats.get(k); if (m) return m; m = new THREE.MeshStandardMaterial({ map, roughnessMap: rm, metalnessMap: rm, normalMap: nm, roughness: 1, metalness: 1, transparent: glass || blendMap, depthWrite: !glass, side: this.single ? THREE.FrontSide : THREE.DoubleSide });
+    m.name = glass ? 'veh_glass' : 'veh_body'; m.onBeforeCompile = glass ? glassHook : bodyHook; const ck = glass ? 'vg' : 'vb'; m.customProgramCacheKey = () => ck; m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide; this.g.engine.adoptMaterial(m); this.mats.set(k, m); if (!rows) { const one = this.single; this.again.set(m, () => { const was = this.single; this.single = one; const q = this.material(map, rm, nm, glass, blendMap, true); this.single = was; return q; }); } return m;
   }
+  private again = new Map<THREE.Material, () => THREE.Material>();
+  /** The same material for a row of parked cars. One material for a row and for a single car would have its shader looked up again at every change between them, in every picture. */
+  rows(m: THREE.Material) { return this.again.get(m)?.() ?? m; }
   /** Bakes meshes into merged geometries, one per texture set. */
   /** The big trucks have a closed cab: seen from the seat its panels stay open. */
   private single = false;
