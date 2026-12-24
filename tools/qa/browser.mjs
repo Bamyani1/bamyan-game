@@ -1,6 +1,6 @@
-// Shared by every QA script: at most 3 browsers and 2 heavy jobs on this machine at a time, first come first served.
+// Shared by every QA script: at most 2 browsers and 2 heavy jobs on this machine at a time, first come first served.
 import { chromium } from 'playwright-core'; import { cpus, homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
-export const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 3, heavy: 2 };
+export const ROOT = path.join(tmpdir(), 'bamyan-qa'); const SLOTS = { browser: 2, heavy: 2 }; // one browser with the game takes 6 to 7 GB
 // Quiet time for speed measurements: locks/quiet holds the end time in ms. Others wait; the measuring script runs with QUIET_OK=1 and goes ahead of the queue.
 // One marker for everybody on this computer: while /tmp/bamyan-measuring exists, somebody measures speed and nothing heavy starts.
 const MARK = '/tmp/bamyan-measuring', marked = () => { try { const pid = +(fs.readFileSync(MARK, 'utf8').match(/pid (\d+)/)?.[1] ?? 0); return !pid || alive(pid); } catch { return false; } };
