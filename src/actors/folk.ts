@@ -14,7 +14,7 @@ import { Meals } from './meals';
 export type Step = (dt: number, t: number) => boolean;
 /** What somebody in need wants from the player. */
 interface Need { s: Soul; label: string; at: () => THREE.Vector3; r: number; help: () => void; over: () => void; t: number }
-const R = Math.random, KEEPERS: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man', 'man_a', 'man_b', 'man_c'], BASE = 1e5, NEAR = 62, _v = new THREE.Vector3();
+const R = Math.random, KEEPERS: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man', 'man_a', 'man_b', 'man_c'], BASE = 1e5, NEAR = 62, _v = new THREE.Vector3(), _p = new THREE.Vector3();
 const roll = (u: ShopAt, k: number) => (u.s * k) % 1;
 
 /** Lives with a clock: who keeps which shop, when he opens, eats, closes and goes home, and through which door. */
@@ -29,7 +29,7 @@ export class Folk {
   start() { if (this.ending > 0) this.sweep(); this.hour = -1; this.free = true; if (this.fronts) this.fronts.free = true; }
   /** A mission begins: the hero's hands are free at once; the street changes when the screen is black. */
   end() { this.free = false; this.lent?.(); const n = this.need; this.need = null; if (n) { this.g.player.carry(null); if (n.s.steps) this.amb.drop(n.s); n.over(); } this.ending = 0.65; }
-  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); }
+  private sweep() { this.ending = 0; this.amb.indoors.clear(); this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); }
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }
@@ -138,7 +138,7 @@ export class Folk {
 }
 /** One bite every few seconds: the left hand keeps the bread, the right one tears a piece and brings it to the mouth. */
 export function bite(r: import('./rig').Rig, h: Hands, t: number, bread: THREE.Object3D | null, seat = false) {
-  const T = 3.4, u = (t % T) / T, k = ease(u < 0.3 ? u / 0.3 : u < 0.45 ? 1 : 1 - (u - 0.45) / 0.3), e = r.local('Head', _v), my = e.y - 0.02, mz = e.z + 0.15, lap = seat ? e.y - 0.46 : e.y - 0.42, hold = V(0.12, lap, e.z + 0.27); h.body(0, hold, { f: V(-0.6, 0.1, 0.8), n: V(0, 1, 0), grip: 0.25 }); h.body(1, V(0, lap + 0.05, e.z + 0.33).lerp(V(-0.03, my, mz), k), { f: V(0.6, 0.45 * k, 0.5 - k * 0.8), n: V(0, -1 + k * 0.7, -k), grip: 0.55 });
+  const T = 3.4, u = (t % T) / T, k = ease(u < 0.3 ? u / 0.3 : u < 0.45 ? 1 : 1 - (u - 0.45) / 0.3), e = r.local('Head', _v), my = e.y - 0.02, mz = e.z + 0.15, hip = seat ? r.local('Pelvis', _p) : null, /* on the lap when he sits, and there it stays while he leans */ lap = hip ? hip.y + 0.2 : e.y - 0.42, lz = hip ? hip.z + 0.03 : e.z, hold = V(0.12, lap, lz + 0.27); h.body(0, hold, { f: V(-0.6, 0.1, 0.8), n: V(0, 1, 0), grip: 0.25 }); h.body(1, V(0, lap + 0.05, lz + 0.33).lerp(V(-0.03, my, mz), k), { f: V(0.6, 0.45 * k, 0.5 - k * 0.8), n: V(0, -1 + k * 0.7, -k), grip: 0.55 });
   if (bread) { bread.position.set(hold.x - 0.07, hold.y + 0.03, hold.z + 0.05); bread.rotation.set(0, 0.5, 0); }
 }
 export type { Home };

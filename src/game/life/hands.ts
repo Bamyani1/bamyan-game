@@ -13,13 +13,14 @@ export class Hands {
   world(i: number, p: V3, o: Hold = {}) { this.set(i, p, true, o); }
   body(i: number, p: V3, o: Hold = {}) { this.set(i, p, false, o); }
   private set(i: number, p: V3, world: boolean, o: Hold) { const s = this.s[i]; s.on = true; s.world = world; s.p.copy(p); s.f = o.f ?? null; s.n = o.n ?? null; s.grip = o.grip ?? 0.4; s.w = o.w ?? 1; s.quick = o.quick ?? 16; }
+  /** Never leans after what is out of reach: for people who sit at ease. */ upright = false;
   bend(v: number) { this.wantBend = v; }
   crouch(v: number) { this.wantLow = v; }
   /** One foot forward, knees bent: for heavy work. */ stance(v: number) { this.wantStep = v; } private wantStep = 0;
   apply(r: Rig, dt: number) {
     const e = (k: number) => 1 - Math.exp(-k * dt);
     // Lean in until the hands really get there.
-    let far = 0, on = false; for (let i = 0; i < 2; i++) if (this.s[i].on) { on = true; if (r.palms[i].w > 0.6) far = Math.max(far, r.palms[i].miss); } if (!on) this.lean *= 1 - e(4); else if (far > 0.012) this.lean = Math.min(0.95 - Math.min(0.95, this.wantBend), this.lean + dt * Math.min(2.4, far * 14)); else this.lean = Math.max(0, this.lean - dt * 0.12);
+    let far = 0, on = false; for (let i = 0; i < 2; i++) if (this.s[i].on) { on = true; if (r.palms[i].w > 0.6) far = Math.max(far, r.palms[i].miss); } if (!on) this.lean *= 1 - e(4); else if (far > 0.012 && !this.upright) this.lean = Math.min(0.95 - Math.min(0.95, this.wantBend), this.lean + dt * Math.min(2.4, far * 14)); else this.lean = Math.max(0, this.lean - dt * 0.12);
     r.bend += (this.wantBend + this.lean - r.bend) * e(9); this.wantBend = 0; r.step += (this.wantStep - r.step) * e(6); this.wantStep = 0; if (this.wantLow !== null || this.low > 0.01) { this.low += ((this.wantLow ?? 0) - this.low) * e(7); r.crouch = Math.max(r.crouch, this.low); } this.wantLow = null; if (this.look !== null) { r.lookYaw = 0; r.lookPitch = this.look; this.look = null; }
     for (let i = 0; i < 2; i++) { const s = this.s[i], o = r.palms[i]; if (s.on) { _p.copy(s.p); if (s.world) r.root.worldToLocal(_p); const x = i ? Math.max(-0.62, Math.min(_p.x, 0.34)) : Math.min(0.62, Math.max(_p.x, -0.34)); /* still turning: the hand waits on its own side */ o.held = Math.abs(_p.x - x); _p.x = x; if (o.w < 0.02) r.palm(i, o.p); o.p.lerp(_p, e(s.quick)); o.f.lerp(s.f ?? FW, e(12)).normalize(); o.n.lerp(s.n ?? DN, e(12)).normalize(); o.dir += ((s.f || s.n ? 1 : 0) - o.dir) * e(9); o.grip += (s.grip - o.grip) * e(12); o.w = Math.min(s.w, o.w + dt * 4.5); } else o.w = Math.max(0, o.w - dt * 4); s.on = false; }
   }

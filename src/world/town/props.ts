@@ -9,8 +9,8 @@ import { readShops } from './rooms/plan';
 const S = 512, MAX = 384, SHOW = 24.5, HIDE = 27, CLOSE = 7, STRIDE = 20;
 export interface Item { kind: number; m: THREE.Matrix4; x: number; z: number; col: THREE.Vector4; geo: THREE.BufferGeometry; start: number; n: number; saved: Uint16Array | Uint32Array | null; on: boolean; d: number }
 /** Model file per kind; the second entry is a lighter copy (mesh range of the market stall) for a few metres away. */
-const FILES: [number, string][] = [[K.TEASET, 'tea_set'], [K.TEAPOT, 'teapot'], [K.BREAD, 'bread_stack'], [K.POTATO, 'crate_potatoes'], [K.TOMATO, 'crate_tomatoes'], [K.ONION, 'crate_onions'], [K.CRATE, 'crate_wood'], [K.GAS, 'gas_bottle'], [K.BUCKET, 'bucket'], [K.TYRES, 'tyre_stack'], [K.RUG, 'carpet_flat'], [K.RUGHUNG, 'carpet_hung'], [K.RUGROLL, 'carpet_rolled'], [K.CART, 'hand_cart']];
-const LIGHT: [number, number, number][] = [[K.POTATO, 3, 6], [K.TOMATO, 6, 10], [K.ONION, 10, 13]], NOCAST = new Set<number>([K.TEASET, K.TEAPOT, K.RUG, K.BREAD]), TINT = /gas_paint|enamel/;
+const FILES: [number, string][] = [[K.TEASET, 'tea_set'], [K.TEAPOT, 'teapot'], [K.BREAD, 'bread_stack'], [K.POTATO, 'crate_potatoes'], [K.TOMATO, 'crate_tomatoes'], [K.ONION, 'crate_onions'], [K.CRATE, 'crate_wood'], [K.GAS, 'gas_bottle'], [K.BUCKET, 'bucket'], [K.TYRES, 'tyre_stack'], [K.RUG, 'carpet_flat'], [K.RUGHUNG, 'carpet_hung'], [K.RUGROLL, 'carpet_rolled'], [K.CART, 'hand_cart'], [K.KETTLE, 'kettle'], [K.SAMOVAR, 'samovar'], [K.THERMOS, 'thermos'], [K.POT, 'cooking_pot'], [K.DAMBURA, 'dambura'], [K.JUG, 'water_jug']];
+const LIGHT: [number, number, number][] = [[K.POTATO, 3, 6], [K.TOMATO, 6, 10], [K.ONION, 10, 13]], NOCAST = new Set<number>([K.TEASET, K.TEAPOT, K.RUG, K.BREAD, K.KETTLE, K.SAMOVAR, K.THERMOS, K.POT, K.DAMBURA, K.JUG]), TINT = /gas_paint|enamel/;
 /** Heaps of single pieces: shown only this close. */
 const PILE = 14, isPile = (k: number) => k >= P.POTATO;
 interface Tex { key: string; img: CanvasImageSource; grey: boolean }
