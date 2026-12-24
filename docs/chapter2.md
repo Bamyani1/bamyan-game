@@ -63,10 +63,12 @@ At the hotel with the round tents, the real one on the hill: he walks between th
 End: he does not know who she is, but he has money for anyone who does. Somebody pays for the pair, or for nothing. "Before the snow." So Jan Mohsen must find her first. He writes his number on the wall in the bazaar, which everybody reads: "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Call."
 
 ### 10. The Lost Lamb
-Start: the wall with the number has worked. A call at night: Omid has not come home. He went back up for a lamb.
-Behind the cliff there is no road and no light. The lantern shows ten metres. Call (H), stand still, listen: the answer comes from the right side, and the wind covers it when it gusts. On the way lie a scarf, a stick, small hoof marks. The neighbours' lamps move along the slope as well.
-When he is found he will not leave the lamb. Jan Mohsen carries the boy, the boy carries the lamb.
-End: the grandmother is Bibi Gul. She gives tea, looks at his shoes and says: "You came on foot. Good." No more than that. "Ask me again when the potatoes are in."
+Start: the wall with the number has worked. A woman calls at night: the boy has not come home. He came down with the sheep, counted them, and went up again. One was missing, the smallest.
+Behind the cliff, at the last houses of Dawudi, there is no road and no light. The lantern shows ten metres. Call (H), stand still, listen: a lamb answers. A ring on the ground lights up on that side, the wider the farther away. Who walks hears only his own steps, and in a gust nobody hears anything.
+The gusts also want the flame: run while the wind blows and it goes out. Then stand still, wait, strike a match.
+On the way lie a scarf, a stick, small hoof marks. Omid sits in one of three hollows, another one each time. The neighbours' lamps move along the slope as well. After nine minutes they are faster.
+He will not leave the lamb. Jan Mohsen carries the boy, the boy carries the lamb and the lamp. Back to the light at the house, slowly where it is steep, standing still when the wind pushes. The lamb gets a name: Roshana, light.
+End: the grandmother is Bibi Gul. She gives tea, looks at his shoes and says: "You came on foot. Good." She reads walls, too. "Is it true that he has forgiven me?" And no more than that. "Ask me again when the potatoes are in."
 
 ### 11. Hot Brakes
 Start: the new town on the plateau. Frost tonight, and the potatoes of forty families stand on Shir Agha's truck. His wrist is bandaged. Bibi Gul sits in the cab already, because eleven of the sacks are hers.

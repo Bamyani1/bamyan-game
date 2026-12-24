@@ -559,3 +559,53 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | نمبرم را روی دیوار بازار نوشته می‌کنم. | I will write my number on the wall in the bazaar. Everybody reads that wall. | The Clean Car |
 | دیگر چی نوشته می‌کنی؟ | And what else will you write? | The Clean Car |
 | «برای گل: کاکا قربان ترا بخشید. زنگ بزن.» | "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Call." | The Clean Car |
+| برهٔ گم‌شده | The Lost Lamb | The Lost Lamb, mission title |
+| ای همو نمبر روی دیوار است؟ | Is this the number on the wall? | The Lost Lamb |
+| بلی. شما گل استین؟ که برف‌جنگی می‌کد؟ | Yes. Is this Gul? Who throws snowballs? | The Lost Lamb |
+| وقت برف‌جنگی نیست. بچه خانه نامده. گوسفندها را حساب کرد، پس بالا رفت. | I have no time for snowballs. The boy has not come home. He came down with the sheep, counted them, and went up again. | The Lost Lamb |
+| چند تا کم بود؟ | How many were missing? | The Lost Lamb |
+| یکی. خردترینش. نه‌ساله است و خوب حساب می‌کند. | One. The smallest. He is nine years old and he counts very well. | The Lost Lamb |
+| کجا استین، خاله؟ | Where are you, Khala? | The Lost Lamb |
+| پشت کوه، جایی که سرک نیست. چراغ بیار. ما پنج تا داریم، کوه کلان است. | Behind the cliff, where the road does not go. Bring a lamp. We have five, and it is a big mountain. | The Lost Lamb |
+| همو نفر دیوار تو استی؟ خوب. پنج چراغ داشتیم، حالی شش شد. | You are the man from the wall? Good. Five lamps for a whole mountain. Now we are six. | The Lost Lamb |
+| از کدام طرف بالا رفت؟ | Where did he go up? | The Lost Lamb |
+| صدایش کو، باز ایستاد شو. کسی که می‌دود، فقط بوت خود را می‌شنود. | We asked the sheep. They do not agree. Call him. Then stand still: a man who runs hears only his own shoes. | The Lost Lamb |
+| وقتی باد آمد، با چراغ ندو. | And when the wind comes, do not run with the flame. It does not like that. | The Lost Lamb |
+| دستمال گردن. خرد است، آبی. از خودش است. | A scarf. Small, blue, and somebody has wiped his nose with it. This is his. | The Lost Lamb |
+| چوبش است. هر دو دستش بند بوده. | His stick. He needed both hands for something. | The Lost Lamb |
+| پای بره. پهلویش بوت خرد. | Small hoofs. And next to them small shoes. | The Lost Lamb |
+| باد گوگرد را گل کد. | The wind has better matches than I have. | The Lost Lamb |
+| یکی یکی. | One thing after the other. | The Lost Lamb |
+| امیــــد! | Omiiid! | The Lost Lamb |
+| امید! یک چیز بگو! | Omid! Say something! | The Lost Lamb |
+| امیــــد! اینجه نیست! | Omiiid! Nothing here! | The Lost Lamb |
+| باد بوی برف می‌ته. زود شوین! | The wind smells of snow. Hurry! | The Lost Lamb |
+| آهسته! تازه لرزش‌اش بند شده. | Not so loud. She has only just stopped shaking. | The Lost Lamb |
+| تو امید استی. | You are Omid. | The Lost Lamb |
+| خانه میایم، وقتی که بره راه رفته بتانه. | I am coming home. As soon as she can walk. She is three weeks old, so it may take a while. | The Lost Lamb |
+| پایت چی شده؟ | And your foot? | The Lost Lamb |
+| پای خو پای است. مه بره را اینجه نمی‌مانم. | My foot is only a foot. I will not leave her here. | The Lost Lamb |
+| هیچ‌کس هیچ‌کس را نمی‌مانه. مه ترا می‌برم، تو بره را. چراغ را هم. | Nobody leaves anybody. I carry you, you carry her. And the lamp. | The Lost Lamb |
+| تو همو نفر دیوار استی؟ | Are you the man from the wall? | The Lost Lamb |
+| مه فقط نوشته کدیم. | I only wrote on it. | The Lost Lamb |
+| بی‌بی چهار دفعه خواند. نان سوخت. | Grandmother read it four times. Then the bread was black. | The Lost Lamb |
+| بره گرنگ است؟ | Is the lamb too heavy? | The Lost Lamb |
+| بره خوب است. تو امروز چی خوردی؟ | The lamb is fine. What did you eat today? | The Lost Lamb |
+| هر چیز. | Everything. | The Lost Lamb |
+| هنوز نام نداره. | She has no name yet. | The Lost Lamb |
+| با یک چراغ راه یافت. نامش را روشنا بان. | She found the way with one lamp. Call her Roshana. | The Lost Lamb |
+| روشنا. میگه بلی. | Roshana. She says yes. | The Lost Lamb |
+| بی‌بی هم از کوه یک چیز داره. نباید بگویم. | Grandmother has something from the cliff as well. I am not allowed to talk about it. | The Lost Lamb |
+| پس نگو. | Then do not talk about it. | The Lost Lamb |
+| مه خو چیزی نگفتم. | I did not say anything. | The Lost Lamb |
+| کدام چیز؟ | What thing? | The Lost Lamb |
+| آفرین. | Exactly. | The Lost Lamb |
+| کاکا، بره میگه: آهسته. | Uncle, the lamb says: slower. | The Lost Lamb |
+| امید، بره در طویله خو می‌شه، تو در خانه. حالی گفتم. | Omid. The lamb sleeps in the stable. You sleep in the house. I say it now, so that nobody is surprised. | The Lost Lamb |
+| نامش روشنا است، بی‌بی. کم مانده آدم شوه. | Her name is Roshana, Bibi. She is nearly a person. | The Lost Lamb |
+| چای بخو. گرم است. دیگر چیزی ندارم که تشکر کنم. | Drink. It is hot, and there is nothing else to say thank you with. | The Lost Lamb |
+| پیاده آمدی. خوب. | You came on foot. Good. | The Lost Lamb |
+| خاله، او نفر موترپاک هم گل را پرسان می‌کنه. مه از خاطر عکس آمدم. | Khala. The man with the clean car also asks for Gul. I ask because of the photograph. | The Lost Lamb |
+| می‌فهمم چرا. مه دیوار می‌خوانم. راستی مرا بخشیده؟ | I know why you ask. I read walls. Is it true that he has forgiven me? | The Lost Lamb |
+| کاکا قربان همه را می‌بخشه. فقط شصت سال کار داره. | forgives everybody. It only takes him sixty years. | The Lost Lamb |
+| هوم. وقتی کچالو جمع شد، باز پرسان کو. | Hm. Ask me again when the potatoes are in. | The Lost Lamb |

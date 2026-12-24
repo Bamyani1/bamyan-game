@@ -56,3 +56,12 @@ export function tape(g: Game, a: { x: number; z: number }, b: { x: number; z: nu
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(ix); q.computeVertexNormals(); const o = new THREE.Mesh(q, tapeMat()); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { o.removeFromParent(); q.dispose(); };
 }
 const tapeMat = once(() => { const t = canvasTex(256, 16, (x) => { x.fillStyle = '#d9b62e'; x.fillRect(0, 0, 256, 16); x.fillStyle = '#2a2418'; for (let i = 0; i < 32; i++) x.fillRect(i * 8, 0, 1.5, i % 8 ? 6 : 16); }); t.wrapS = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }); });
+/** A flat-woven rug that lies on uneven ground, `w` across and `l` along `yaw`. */
+export function gelim(g: Game, at: { x: number; z: number; yaw: number }, w: number, l: number) {
+  const q = new THREE.PlaneGeometry(w, l, 16, 24).rotateX(-Math.PI / 2), p = q.attributes.position, u = q.attributes.uv, c = Math.cos(at.yaw), s = Math.sin(at.yaw); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), x = at.x + a * c + b * s, z = at.z - a * s + b * c; u.setXY(i, b / 2.1, a / 0.52); p.setXYZ(i, x - at.x, g.world.floorAt(x, z) + 0.02 + 0.012 * Math.sin(a * 5 + b * 3), z - at.z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, wovenMat()); o.position.set(at.x, 0, at.z); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { o.removeFromParent(); q.dispose(); };
+}
+const enamel = once(() => std(0x2f5f86, 0.32));
+/** An enamel teapot, blue, with a chipped lid. */
+export function pot() {
+  const o = new THREE.Group(); mesh(new THREE.LatheGeometry([[0, 0], [0.062, 0], [0.082, 0.02], [0.09, 0.055], [0.078, 0.1], [0.048, 0.125], [0.044, 0.13], [0.03, 0.142], [0.008, 0.147], [0.012, 0.16], [0, 0.166]].map(([a, b]) => new THREE.Vector2(a, b)), 24), enamel(), 0, 0, 0, o); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.07, 0.045, 0), new THREE.Vector3(0.115, 0.07, 0), new THREE.Vector3(0.128, 0.115, 0), new THREE.Vector3(0.152, 0.13, 0)]), 12, 0.011, 8), enamel(), 0, 0, 0, o); const h = mesh(new THREE.TorusGeometry(0.046, 0.006, 7, 16, Math.PI * 1.15), enamel(), -0.082, 0.075, 0, o); h.rotation.z = Math.PI * 0.42; return o;
+}
