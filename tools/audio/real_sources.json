@@ -524,5 +524,45 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Weapons_Swords",
   "file": "R26-27-Sword Whooshes.flac"
+ },
+ "bubbling": {
+  "title": "R23-30-Water Bubbling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Water_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Water_2",
+  "file": "R23-30-Water Bubbling.flac"
+ },
+ "dishes1": {
+  "title": "R05-29-Dishes and Wood Creaking",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_1",
+  "file": "R05-29-Dishes and Wood Creaking.flac"
+ },
+ "dishes2": {
+  "title": "R17-08-Bottles and Dishes",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_1",
+  "file": "R17-08-Bottles and Dishes.flac"
+ },
+ "firesmall": {
+  "title": "R09-67-Small Crackling Fire",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fire",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fire",
+  "file": "R09-67-Small Crackling Fire.flac"
+ },
+ "murmconst": {
+  "title": "G28-10-Indoor Crowd Murmur - Constant",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_28_29_30_Crowds",
+  "file": "G28-10-Indoor Crowd Murmur - Constant.flac"
  }
 }
