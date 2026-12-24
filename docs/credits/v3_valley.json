@@ -1,0 +1,9 @@
+[
+  { "what": "Roads, rivers, houses, walls and place names of the Foladi, Kakrak and Bamyan valleys, December 2026", "author": "OpenStreetMap contributors", "licence": "ODbL 1.0", "url": "https://www.openstreetmap.org/copyright" },
+  { "what": "Outlines of houses that the open map does not have, taken from the Overture Maps buildings", "author": "Microsoft Global ML Building Footprints, Overture Maps Foundation", "licence": "ODbL 1.0", "url": "https://docs.overturemaps.org/attribution/" },
+  { "what": "Heights of the valleys", "author": "European Space Agency, produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved", "licence": "Copernicus DEM licence, free use with credit", "url": "https://registry.opendata.aws/copernicus-dem/" },
+  { "what": "Fields, crops, ground colour and small relief of the valleys (Sentinel-2 L2A, 2019 and 2020)", "author": "contains modified Copernicus Sentinel data 2019-2020, ESA", "licence": "Copernicus Sentinel data terms, free use with credit", "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/" },
+  { "what": "Trees of the valleys (1 m canopy height map)", "author": "Meta and World Resources Institute", "licence": "CC BY 4.0", "url": "https://registry.opendata.aws/dataforgood-fb-forests/" },
+  { "what": "Names of villages, side valleys and peaks in Dari and English", "author": "GeoNames", "licence": "CC BY 4.0", "url": "https://www.geonames.org/" },
+  { "what": "Names of the two main valleys, compared", "author": "Wikidata", "licence": "CC0", "url": "https://www.wikidata.org/" }
+]

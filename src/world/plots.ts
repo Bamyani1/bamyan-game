@@ -1,10 +1,16 @@
 import type { World } from './world';
 /** What grows on one plot. The map gives 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard; the finer kinds are picked per plot. */
 export const KIND = { potato: 1, wheat: 2, clover: 3, ploughed: 4, orchard: 5, alfalfa: 6, vegetables: 7, stubble: 8, sunflower: 9, beds: 10 } as const;
+/** rnd: a steady random number of the plot; wood: how thick the trees stand (both 0 to 255). */
+export interface Plot { kind: number; dir: number; rnd: number; wood: number }
 /** Fields cut into plots: kind, row direction (half circle in 255 steps) and a steady random number for each 2 m cell. */
 export const plots = { n: 0, half: 0, kind: new Uint8Array(0), dir: new Uint8Array(0), rnd: new Uint8Array(0), /** how thick the trees stand, one byte for each 4 m */ trees: new Uint8Array(1024 * 1024),
-  wood(x: number, z: number) { const i = Math.floor((x + this.half) / 4), k = Math.floor((z + this.half) / 4); return i < 0 || k < 0 || i > 1023 || k > 1023 ? 0 : this.trees[k * 1024 + i] / 255; },
-  at(x: number, z: number) { const n = this.n, i = Math.min(n - 1, Math.max(0, Math.round((x + this.half) / 2))), k = Math.min(n - 1, Math.max(0, Math.round((z + this.half) / 2))); return k * n + i; } };
+  /** what lies outside the town, from the loaded valley tiles */ beyond: null as ((x: number, z: number, p: Plot) => boolean) | null, here: { kind: 0, dir: 0, rnd: 0, wood: 0 } as Plot,
+  /** The plot at a spot. The answer is used again by the next call. */
+  at(x: number, z: number) {
+    const p = this.here, H = this.half; if (x > H || x < -H || z > H || z < -H) { if (!this.beyond?.(x, z, p)) p.kind = p.dir = p.rnd = p.wood = 0; return p; }
+    const n = this.n, i = Math.min(n - 1, Math.max(0, Math.round((x + H) / 2))), k = Math.min(n - 1, Math.max(0, Math.round((z + H) / 2))), o = k * n + i; p.kind = this.kind[o]; p.dir = this.dir[o]; p.rnd = this.rnd[o]; p.wood = this.trees[Math.min(1023, Math.floor((z + H) / 4)) * 1024 + Math.min(1023, Math.floor((x + H) / 4))]; return p;
+  } };
 /** Cuts the fields into plots. tx: the same for the shader of the ground. */
 export function findPlots(w: World) {
   const n = w.splatA.width, A = w.splatA.data, B = w.splatB.data, N = n * n, id = new Uint16Array(N), q = new Int32Array(N); let ids = 0, tail = 0; const kind = [0], dir = [0], rnd = [0]; const hash = (a: number) => { const s = Math.sin(a * 12.9898 + 4.1) * 43758.5453; return s - Math.floor(s); };
