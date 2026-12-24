@@ -20,6 +20,7 @@ const HELP = () => {
 };
 /** Name, and a function in the page that returns [passed, detail]. */
 const PLAY = [
+  ['no sack prompts in the field after leaving Kachalu halfway', async () => { Q.M.start('kachalu'); await Q.until(() => Q.step() === 'kachalu/load'); await Q.until(() => { if (Math.random() < 0.05) { Q.g.emit('scene:skip', {}); Q.g.ui.hush(); } return Q.items.has('sack0'); }); const had = Q.items.has('sack0'); await Q.leave(); const left = [...Q.items].filter((i) => i.startsWith('sack')); return [had && !left.length, left]; }],
   ['he can get out of a wrecked vehicle', async () => { const out = {}; for (const k of ['corolla', 'motorbike']) { const v = Q.V.spawn(k, { ...Q.road, id: 'qa', story: true }); Q.V.enter(v); await Q.nap(0.5); v.damage(9999); await Q.nap(0.4); const was = Q.P.vehicle === v && v.dead; await Q.tap('KeyF'); await Q.until(() => !Q.P.vehicle, 3); out[k] = was && Q.P.state === 'foot'; Q.P.vehicle && Q.V.exit(); v.remove(); await Q.nap(0.5); } return [out.corolla && out.motorbike, out]; }],
 ];
 const SAVES = [
