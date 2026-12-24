@@ -66,7 +66,7 @@ export class Hero implements PlayerApi {
   damage(n: number, from?: THREE.Vector3) {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return; this.health = Math.max(0, this.health - n); this.hurtT = 0; this.g.emit('player:damage', { n }); this.camera.shake(Math.min(0.9, 0.25 + n * 0.02), 0.3); if (this.health <= 0) { this.die(from); return; }
     const car = from && this.state === 'foot' ? carAt(this.g, from) : null; if (car) { const l = velOf(car), x = l.x, z = l.z; _w.set(this.p.x - x, 0, this.p.z - z); this.knock(_w, 0.1); this.kx = x * 0.75; this.kz = z * 0.75; this.vy = Math.min(4, Math.hypot(x, z) * 0.25); this.ground = false; return; }
-    if (this.state === 'foot' && n >= 5 && !this.busy) { this.endAttack(); this.stun = 0.32; this.rig?.play('hit', { upper: true, to: 0.3, speed: 1.1, fade: 0.06, fadeOut: 0.22 }); this.stance = false; if (from) this.push(from, 2.2); }
+    if (this.state === 'foot' && n >= 5 && !this.busy) { this.endAttack(); this.stun = 0.32; this.rig?.play('hit', { upper: true, to: 0.3, speed: 1.1, fade: 0.09, fadeOut: 0.22 }); this.stance = false; if (from) this.push(from, 2.2); }
   }
   heal(n: number) { if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n); }
   /** A long load lies across both forearms. */ private across = false;
