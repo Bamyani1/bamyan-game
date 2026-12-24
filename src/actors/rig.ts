@@ -76,8 +76,11 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat, pCold;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
       vBd = aBd;
+      #if defined( P_BODY ) && defined( USE_SKINNING )
+        if ( pCold > 0.5 && aBd.w > 1.5 && aBd.w < 2.5 ) transformed += objectNormal * 0.007; /* winter shoes are thicker: the toes close up */
+      #endif
       #if defined( P_SWAY ) && defined( USE_SKINNING )
         { float hem = P_SWAY < 0.5 ? ( 1.0 - smoothstep( 0.5, 0.95, aBd.y ) ) * step( 0.42, aBd.y ) * step( aBd.w, 0.5 ) * step( abs( aBd.x ), 0.3 ) : 0.0; vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float t = gTime * 2.3 + at.x * 1.7 + at.z * 2.1; vec2 w = vec2( sin( t + aBd.y * 9.0 + aBd.x * 6.0 ), cos( t * 0.83 + aBd.y * 7.0 + aBd.z * 5.0 ) ) * ( 0.003 + 0.0035 * min( 2.5, length( gWind ) ) ); transformed.xz += w * hem; }
       #endif`);
@@ -91,7 +94,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #else
         pEyeK = step( 3.5, vBd.w ); float k1 = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ), k2 = step( 1.5, vBd.w ) * step( vBd.w, 2.5 ), k3 = step( 2.5, vBd.w ) * step( vBd.w, 3.5 );
         #ifdef P_BODY
-        if ( pCold > 0.5 && k2 > 0.5 ) { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = vec3( 0.075, 0.062, 0.052 ) * ( 0.55 + 0.35 * dA.r + 2.2 * min( g, 0.25 ) ); } /* dark wool socks in dark shoes: no bare feet in the snow */
+        if ( pCold > 0.5 && k2 > 0.5 ) { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = vec3( 0.034, 0.028, 0.025 ) * ( 0.7 + 0.4 * dA.r + 1.2 * min( g, 0.25 ) ); } /* dark wool socks in dark shoes: no bare feet in the snow */
         #endif
         pSkin = k1;
         #ifdef P_HEAD
@@ -108,7 +111,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         {
           float cl = ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 );
           if ( pPrint > 0.5 && cl > 0.5 ) { vec2 m = pMotif( vMapUv * ( pPrint > 3.5 ? 26.0 : pPrint > 2.5 ? 23.0 : pPrint > 1.5 ? 34.0 : 46.0 ), pPrint ); float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
-          float up = cl * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ), rib = vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
+          float up = cl * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ); float rib = vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
           diffuseColor.rgb *= 1.0 - 0.45 * cl * smoothstep( pHem - 0.035, pHem - 0.002, vBd.y ) * ( 1.0 - smoothstep( pHem - 0.002, pHem + 0.002, vBd.y ) ); /* the shirt lies in the shade of the hem */
         }
         #endif
