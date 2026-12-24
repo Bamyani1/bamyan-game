@@ -10,18 +10,19 @@ import { count, FREIGHT, freight, put, take, type Post } from './market';
 export abstract class Bagging extends Act {
   protected sel = 0; private held = 0; protected ride: Ride | undefined; locks = false;
   protected get mk() { return this.L.market; }
-  /** His vehicle beside this place, looked for once a moment. */ private look4 = 0;
-  begin() { this.held = 0; this.look4 = 0; this.ride = this.L.wheels.driven ?? this.L.wheels.near(this.spot.x, this.spot.z); this.g.player.setControl(false); }
+  /** All his vehicles beside this place. */ private mine: Ride[] = [];
+  begin() { this.held = 0; this.mine = this.L.wheels.driven ? [this.L.wheels.driven] : this.L.wheels.near(this.spot.x, this.spot.z); this.ride = this.mine[0]; this.g.player.setControl(false); }
   end() { this.g.player.setControl(true); }
   /** True on the press and again and again while the key is held. */
   private again(k: string, dt: number) { const i = this.g.input; if (i.pressed(k)) { this.held = -0.4; return true; } if (!i.down(k)) return false; this.held += dt; if (this.held < 0.09) return false; this.held = 0; return true; }
   tick(dt: number) {
-    const i = this.g.input, n = FREIGHT.length, d = i.pressed('KeyS') || i.pressed('ArrowDown') ? 1 : i.pressed('KeyW') || i.pressed('ArrowUp') ? -1 : 0; if (d) { this.sel = (this.sel + d + n) % n; this.g.audio.play('ui_click', { vol: 0.35 }); } const f = FREIGHT[this.sel];
+    const i = this.g.input, n = FREIGHT.length, d = i.pressed('KeyS') || i.pressed('ArrowDown') ? 1 : i.pressed('KeyW') || i.pressed('ArrowUp') ? -1 : 0; if (d) { this.sel = (this.sel + d + n) % n; this.g.audio.play('ui_click', { vol: 0.35 }); } const f = FREIGHT[this.sel], s = i.pressed('KeyD') || i.pressed('ArrowRight') ? 1 : i.pressed('KeyA') || i.pressed('ArrowLeft') ? -1 : 0; if (s && this.mine.length > 1) { this.ride = this.mine[(this.mine.indexOf(this.ride!) + s + this.mine.length) % this.mine.length]; this.g.audio.play('ui_click', { vol: 0.35 }); }
     if (this.again('KeyE', dt)) this.into(f.id, i.pressed('KeyE')); else if (this.again('KeyQ', dt)) this.out(f.id, i.pressed('KeyQ')); this.panel();
   }
   /** Onto the vehicle, or off it. `first`: the key was just pressed, so a refusal may be said. */
   protected abstract into(id: string, first: boolean): void; protected abstract out(id: string, first: boolean): void; protected abstract panel(): void;
   protected changed(kind: 'load_up' | 'load_down') { this.L.wheels.stow(this.ride!); this.g.audio.play(kind, { vol: 0.6 }); }
+  /** The key for another vehicle, when more than one stands here. */ protected get other(): [string, string][] { return this.mine.length > 1 ? [['A D', 'Another vehicle']] : []; }
   protected full(r: Ride) { return count(r.load) >= this.L.wheels.room(r); }
   protected loadText(r: Ride) { return `${modelOf(r.look).name}: ${count(r.load)} of ${this.L.wheels.room(r)} bags`; }
 }
@@ -54,7 +55,7 @@ export class Trade extends Bagging {
   private sold = 0;
   protected panel() {
     const m = this.g.missions.money, r = this.ride, f = FREIGHT[this.sel], a = this.mk.ask(this.post, f.id, this.friend), b = this.mk.bid(this.post, f.id, this.friend), have = r?.load?.[f.id];
-    this.L.ui.panel({ title: this.info.title, note: `You have ${m} afghani. ${r ? this.loadText(r) : 'No vehicle of yours here'}. Prices: he asks / he pays.`, rows: FREIGHT.map((q) => { const n = r?.load?.[q.id]?.[0]; return { t: q.name + (n ? ` × ${n}` : ''), fa: this.g.settings.dari ? q.dari : undefined, r: `${this.mk.ask(this.post, q.id, this.friend)} / ${this.mk.bid(this.post, q.id, this.friend)}`, off: !n && this.mk.ask(this.post, q.id, this.friend) > m }; }), sel: this.sel, main: !r ? undefined : ['E', this.full(r) ? 'No room for more' : a > m ? 'Not enough money' : `Buy a bag for ${a}`], keys: [['W S', 'Choose'], ...(have ? ([['Q', `Sell a bag for ${b}, you paid ${Math.round(have[1] / have[0])}`]] as [string, string][]) : []), ['X', 'Leave']] });
+    this.L.ui.panel({ title: this.info.title, note: `You have ${m} afghani. ${r ? this.loadText(r) : 'No vehicle of yours here'}. Prices: he asks / he pays.`, rows: FREIGHT.map((q) => { const n = r?.load?.[q.id]?.[0]; return { t: q.name + (n ? ` × ${n}` : ''), fa: this.g.settings.dari ? q.dari : undefined, r: `${this.mk.ask(this.post, q.id, this.friend)} / ${this.mk.bid(this.post, q.id, this.friend)}`, off: !n && this.mk.ask(this.post, q.id, this.friend) > m }; }), sel: this.sel, main: !r ? undefined : ['E', this.full(r) ? 'No room for more' : a > m ? 'Not enough money' : `Buy a bag for ${a}`], keys: [['W S', 'Choose'], ...this.other, ...(have ? ([['Q', `Sell a bag for ${b}, you paid ${Math.round(have[1] / have[0])}`]] as [string, string][]) : []), ['X', 'Leave']] });
   }
   end() {
     super.end(); if (!this.sold) return; const o = (this.L.save.own ??= {}), n = this.made; this.L.done(this.info.id); this.L.friend(this.post.who, 1); this.g.ui.toast(n >= 0 ? `${n} afghani earned` : `${-n} afghani lost`, n >= 0 ? (n > (o.trip ?? 0) ? 'Your best trade so far.' : 'A day well spent.') : 'Next time, ask first what it is worth there.'); if (n > (o.trip ?? 0)) o.trip = n; this.sold = 0; this.L.store();

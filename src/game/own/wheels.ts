@@ -31,8 +31,8 @@ export class Wheels {
   bring(r: Ride, at: { x: number; y: number; z: number; yaw: number }) { r.x = at.x; r.y = at.y; r.z = at.z; r.yaw = at.yaw; this.put(r); this.store(); }
   /** Bags it can take. */
   room(r: Ride) { const q = ROOM[r.look] ?? [0, 0]; return q[0] + (r.kit?.includes('bags') ? q[1] : 0); }
-  /** The nearest of his vehicles that can be loaded here. */
-  near(x: number, z: number, d = 24) { let b: Ride | undefined; for (const r of this.rides) { if (r.hp <= 0) continue; const v = this.car(r), q = Math.hypot((v?.position.x ?? r.x) - x, (v?.position.z ?? r.z) - z); if (q < d) { d = q; b = r; } } return b; }
+  /** His vehicles that can be loaded here: those with bags first, then the nearest. */
+  near(x: number, z: number, d = 24): Ride[] { const far = (r: Ride) => { const v = this.car(r); return Math.hypot((v?.position.x ?? r.x) - x, (v?.position.z ?? r.z) - z); }; return this.rides.filter((r) => r.hp > 0 && far(r) < d).sort((a, b) => Number(!!count(b.load)) - Number(!!count(a.load)) || far(a) - far(b)); }
   /** Shows the bags that are on it: as many sacks as there is room to see. */
   stow(r: Ride) {
     const v = this.car(r); if (!v) return; const c = v.cargo, P = STOW[r.look] ?? [], n = r.load ? Math.min(P.length, Math.ceil((count(r.load) / Math.max(1, this.room(r))) * P.length)) : 0, old = c.children.filter((o) => o.name === 'bag');
