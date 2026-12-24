@@ -3,7 +3,9 @@
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
 //   --against file    prints the change against an earlier summary
-//   --profile         a readable build and a sampling profiler: names the functions behind the slowest frames (its own times are a little higher)
+//   --versus dir      a folder with an older built game (dist): every scene is played with that one and with this one in turn, old new new old, so that a warm computer is no excuse
+//   --secs n          shorter scenes
+//   --profile         a readable build and a sampling profiler: names the functions behind the slowest frames (its own times are a little higher); the .cpuprofile file opens in Chrome
 //   --headed          a real window instead of a hidden one
 // Same picture size as Chrome full screen on a 13 inch MacBook Air (1440x812 at 2x), the built game, a fresh page for every scene, dice thrown the same way each time.
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { build, preview } from 'vite'; import { execFileSync } from 'child_process';
@@ -14,7 +16,9 @@ const OUT = path.resolve(opt('--out', path.join(ROOT, 'work/feel'))), PROFILE = 
 const ALL = ['load', 'walk', 'drive', 'area', 'fight'], pick = av.filter((a) => ALL.includes(a)), scenes = pick.length ? pick : ALL;
 fs.mkdirSync(OUT, { recursive: true });
 const dist = path.join(OUT, PROFILE ? 'dist-readable' : 'dist');
+const free = await alone('Make the game feel smooth: feel.mjs', av.includes('--versus') ? 0.35 : 0.13); // other test browsers wait, and the build below doesn't spoil a measurement of theirs
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true, minify: PROFILE ? false : undefined } });
+const VS = opt('--versus'), SECS = +opt('--secs', 99); const older = VS && (await preview({ root: ROOT, logLevel: 'error', build: { outDir: path.resolve(VS) }, preview: { port: 5311, host: 'localhost' } }));
 const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5310, host: 'localhost' } }), url = server.resolvedUrls.local[0].replace(/\/$/, '');
 
 /** In the page before the game: writes down each frame and everything sent to the graphics chip in it. */
@@ -81,27 +85,27 @@ function blame(prof, f) {
   const all = new Map(); for (const s of S) { const k = name(node.get(s.id)); all.set(k, (all.get(k) ?? 0) + s.d); } const span = (S[S.length - 1].t - S[0].t) / 1000; return { late: out, perFrame: [...all].sort((a, b) => b[1] - a[1]).slice(0, 45).map(([k, v]) => `${((v / 1000 / span) * 16.67).toFixed(2)} ms ${k}`) };
 }
 
-const free = await alone('feel.mjs'); // other test browsers wait
 const res = { when: new Date().toISOString().slice(0, 16), power: process.platform === 'darwin' ? (execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }).match(/'(.*)'/)?.[1] ?? '') : '', others: +os.loadavg()[0].toFixed(1), commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), size: `${W}x${H}@2x, high`, scenes: {} };
 let b; try {
   b = await launch(has('--headed') ? ['--window-size=1440,900'] : [], { headless: !has('--headed') });
-  for (const s of scenes) {
+  for (const [s, base, tag] of scenes.flatMap((s) => (VS ? [[s, older.resolvedUrls.local[0].replace(/\/$/, ''), 'old1'], [s, url, 'new1'], [s, url, 'new2'], [s, older.resolvedUrls.local[0].replace(/\/$/, ''), 'old2']] : [[s, url, '']]))) { const sid = s + tag;
     const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }), p = await ctx.newPage(), bad = new Set(); p.on('pageerror', (e) => bad.add(e.message)); p.on('console', (m) => { if (m.type() === 'error') bad.add(m.text().slice(0, 300)); }); await p.addInitScript(recorder);
-    const t0 = Date.now(); await p.goto(url + (s === 'load' ? '/' : '/?qa&t=10')); await p.waitForFunction('window.__ready', null, { timeout: 150000 }); const ready = (Date.now() - t0) / 1000;
+    const t0 = Date.now(); await p.goto(base + (s === 'load' ? '/' : '/?qa&t=10')); await p.waitForFunction('window.__ready', null, { timeout: 150000 }); const ready = (Date.now() - t0) / 1000;
     if (s === 'load') {
       const freeze = await p.evaluate(() => performance.getEntriesByType('resource').reduce((n, e) => n + e.encodedBodySize, 0) / 1e6); await p.waitForTimeout(2500); await p.screenshot({ path: path.join(OUT, 'title.png') }); const c0 = Date.now(); await p.evaluate(() => { __rec.on = true; }); await p.getByText('New game', { exact: true }).first().click(); await p.waitForFunction(() => __game.missions.active && !__game.ui.blocking && !!document.querySelector('.b-lb, .b-obj, .b-ban'), null, { timeout: 30000 }).catch(() => bad.add('the first mission did not start')); const start = (Date.now() - c0) / 1000; await p.waitForTimeout(6000);
-      const f = await p.evaluate(() => { __rec.on = false; return __rec.f.slice(1); }); res.scenes.load = { ready: r1(ready), newGame: r1(start), MB: r1(freeze), first6s: sum(f, []) }; fs.writeFileSync(path.join(OUT, 'load.json'), JSON.stringify(f)); console.log('load', JSON.stringify({ ready: r1(ready), newGame: r1(start), MB: r1(freeze) })); if (bad.size) console.log('  errors:', [...bad].slice(0, 5)); await ctx.close(); continue;
+      const f = await p.evaluate(() => { __rec.on = false; return __rec.f.slice(1); }); res.scenes[sid] = { ready: r1(ready), newGame: r1(start), MB: r1(freeze), first6s: sum(f, []) }; fs.writeFileSync(path.join(OUT, sid + '.json'), JSON.stringify(f)); console.log(sid, JSON.stringify({ ready: r1(ready), newGame: r1(start), MB: r1(freeze) })); if (bad.size) console.log('  errors:', [...bad].slice(0, 5)); await ctx.close(); continue;
     }
     await p.evaluate(players); const cdp = PROFILE ? await ctx.newCDPSession(p) : null;
     await p.evaluate((s) => { const P = __play; window.__pts = s === 'walk' ? P.route([60, -232], [700, -262]) : s === 'drive' ? P.route([-30, -201], [1274, -123]) : s === 'area' ? P.route([-60, -190], [-900, -600]) : [[300, -240], [310, -240]]; const a = __pts[0], c = __pts[1], yaw = Math.atan2(c[0] - a[0], c[1] - a[1]); if (s === 'walk' || s === 'fight') P.at(a[0], a[1], yaw); else { P.at(a[0], a[1] + 4, yaw); P.car('corolla', a[0], a[1], yaw); } }, s);
     await p.waitForTimeout(4000); if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
     const page0 = await p.evaluate(() => { __rec.f.length = 0; __rec.on = true; return performance.now(); });
-    const secs = await p.evaluate((s) => (s === 'walk' ? __play.walk(__pts, 24) : s === 'drive' ? __play.drive(__pts, 22, 28) : s === 'area' ? __play.drive(__pts, 20, 36) : (__play.foes(4), __play.fight(12))), s);
-    const got = await p.evaluate(() => { __rec.on = false; return { f: __rec.f.slice(2), long: __rec.long, gpu: __rec.gpuOk, end: __game.player.position.toArray() }; }); const o = (res.scenes[s] = sum(got.f, got.long)); o.ready = r1(ready); o.end = got.end.map(Math.round); void secs; fs.writeFileSync(path.join(OUT, s + '.json'), JSON.stringify(got.f)); await p.screenshot({ path: path.join(OUT, s + '.png') });
-    if (cdp) { const { profile } = await cdp.send('Profiler.stop'); const g = blame(profile, { frames: got.f, clock: { page: page0, prof: profile.startTime } }); fs.writeFileSync(path.join(OUT, s + '-blame.json'), JSON.stringify(g, null, 1)); }
-    console.log(`\n${s}: ${o.secs} s, ${o.fps} fps, slowest 1 % at ${o.low1} fps, ${o.late} late frames, ${o.over50} over 50 ms, ${o.over100} over 100 ms, picture size ${o.scale} % (least ${o.minScale} %)\n  frame ${JSON.stringify(o.frame)}\n  script ${JSON.stringify(o.cpu)}\n  chip ${got.gpu ? JSON.stringify(o.gpu) : 'not measured here'}\n  draw calls ${JSON.stringify(o.calls)}, ${o.tris} M triangles, ends at ${o.end}`); for (const x of o.slow) console.log(`  ${String(x.ms).padStart(6)} ms at ${x.s} s (${x.at}): ${x.why}`); if (bad.size) console.log('  errors:', [...bad].slice(0, 5)); await ctx.close();
+    const secs = await p.evaluate(([s, m]) => (s === 'walk' ? __play.walk(__pts, Math.min(m, 24)) : s === 'drive' ? __play.drive(__pts, 22, Math.min(m, 28)) : s === 'area' ? __play.drive(__pts, 20, Math.min(m, 36)) : (__play.foes(4), __play.fight(Math.min(m, 12)))), [s, SECS]);
+    const got = await p.evaluate(() => { __rec.on = false; return { f: __rec.f.slice(2), long: __rec.long, gpu: __rec.gpuOk, end: __game.player.position.toArray() }; }); const o = (res.scenes[sid] = sum(got.f, got.long)); o.ready = r1(ready); o.end = got.end.map(Math.round); void secs; fs.writeFileSync(path.join(OUT, sid + '.json'), JSON.stringify(got.f)); await p.screenshot({ path: path.join(OUT, sid + '.png') });
+    if (cdp) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(path.join(OUT, sid + '.cpuprofile'), JSON.stringify(profile)); const g = blame(profile, { frames: got.f, clock: { page: page0, prof: profile.startTime } }); fs.writeFileSync(path.join(OUT, sid + '-blame.json'), JSON.stringify(g, null, 1)); }
+    console.log(`\n${sid}: ${o.secs} s, ${o.fps} fps, slowest 1 % at ${o.low1} fps, ${o.late} late frames, ${o.over50} over 50 ms, ${o.over100} over 100 ms, picture size ${o.scale} % (least ${o.minScale} %)\n  frame ${JSON.stringify(o.frame)}\n  script ${JSON.stringify(o.cpu)}\n  chip ${got.gpu ? JSON.stringify(o.gpu) : 'not measured here'}\n  draw calls ${JSON.stringify(o.calls)}, ${o.tris} M triangles, ends at ${o.end}`); for (const x of o.slow) console.log(`  ${String(x.ms).padStart(6)} ms at ${x.s} s (${x.at}): ${x.why}`); if (bad.size) console.log('  errors:', [...bad].slice(0, 5)); await ctx.close();
   }
-} finally { await b?.close(); await server.close(); free(); }
+} finally { await b?.close(); await server.close(); await older?.close(); free(); }
+if (VS) { console.log('\nold and new, each played twice'); const mid = (a, b, f) => r1((f(a) + f(b)) / 2); for (const s of scenes) { const [o1, n1, n2, o2] = ['old1', 'new1', 'new2', 'old2'].map((t) => res.scenes[s + t]); const row = (name, f) => `${name} ${mid(o1, o2, f)} -> ${mid(n1, n2, f)}`; console.log(`${s}: ` + (s === 'load' ? [row('ready', (x) => x.ready), row('new game', (x) => x.newGame)] : [row('fps', (x) => x.fps), row('slowest 1 %', (x) => x.low1), row('late', (x) => x.late), row('over 50 ms', (x) => x.over50), row('longest', (x) => x.frame.max), row('picture %', (x) => x.scale), row('script', (x) => x.cpu.mid), row('script p99', (x) => x.cpu.p99), row('chip', (x) => x.gpu.mid), row('chip p99', (x) => x.gpu.p99)]).join(', ')); } }
 if (opt('--save')) { fs.mkdirSync(path.dirname(path.resolve(opt('--save'))), { recursive: true }); fs.writeFileSync(opt('--save'), JSON.stringify(res, null, 1) + '\n'); }
 if (opt('--against')) { const old = JSON.parse(fs.readFileSync(opt('--against'), 'utf8')); console.log(`\nagainst ${old.commit}`); for (const [k, n] of Object.entries(res.scenes)) { const o = old.scenes[k]; if (!o) continue; if (k === 'load') { console.log(`load: ready ${o.ready} -> ${n.ready} s, new game ${o.newGame} -> ${n.newGame} s`); continue; } console.log(`${k}: fps ${o.fps} -> ${n.fps}, slowest 1 % ${o.low1} -> ${n.low1} fps, late ${o.late} -> ${n.late}, over 50 ms ${o.over50} -> ${n.over50}, longest ${o.frame.max} -> ${n.frame.max} ms, picture ${o.scale} -> ${n.scale} %, script ${o.cpu.mid}/${o.cpu.p99} -> ${n.cpu.mid}/${n.cpu.p99} ms, chip ${o.gpu.mid}/${o.gpu.p99} -> ${n.gpu.mid}/${n.gpu.p99} ms`); } }
 process.exit(0);

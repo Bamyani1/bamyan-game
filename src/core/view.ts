@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CSM } from 'three/examples/jsm/csm/CSM.js';
 import type { Parts } from './parts';
 type Sees = { intersectsFrustum(f: THREE.Frustum): boolean };
-const plain = (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum, GAP = 300;
+const plain = (m: THREE.Mesh, f: THREE.Frustum) => (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum.call(m, f), GAP = 300;
 /** Index ranges of one mesh for one pass, as the multi draw call wants them: bytes and counts. */
 class Ranges { n = 0; sum = 0; at = new Int32Array(0); len = new Int32Array(0); room(n: number) { if (this.at.length < n) { this.at = new Int32Array(n); this.len = new Int32Array(n); } } }
 /** What the picture and the shadow maps can see in this frame. Nothing here remembers an older view, so a fast turn never shows a gap. */
@@ -38,7 +38,7 @@ export class View {
   /** The mesh draws only those of its parts (geometry.userData.parts) that a pass can see. use: which parts count at all. shadow = false: its shadow pass stays as it is. */
   divide(m: THREE.Mesh, use?: (key: number, group: number, pass: number) => boolean, shadow = true) {
     const R = new Ranges(), S = this.shade, by = () => (m.geometry.index!.array as Uint16Array).BYTES_PER_ELEMENT, whole = () => m.geometry.setDrawRange(0, m.geometry.userData.full ?? Infinity), always = !m.frustumCulled; m.frustumCulled = true;
-    (m as unknown as Sees).intersectsFrustum = (f) => { const pass = this.pass(f); if (!(always && this.all) && !plain.call(m, f)) return false; if (pass >= 0 && !shadow) return true; this.look(pass); return this.pick(pass < 0 ? R : S, m.geometry.userData.parts, by(), pass, use); };
+    (m as unknown as Sees).intersectsFrustum = (f) => { const pass = this.pass(f); if (!(always && this.all) && !plain(m, f)) return false; if (pass >= 0 && !shadow) return true; this.look(pass); return this.pick(pass < 0 ? R : S, m.geometry.userData.parts, by(), pass, use); };
     m.onBeforeRender = () => this.open(R, m.geometry, by()); m.onAfterRender = () => { this.send(R, by()); whole(); }; if (shadow) { m.onBeforeShadow = () => this.open(S, m.geometry, by()); m.onAfterShadow = () => { this.send(S, by()); whole(); }; }
   }
 }
