@@ -1,4 +1,4 @@
-import type { Surface } from '../core/types';
+import type { Surface } from '../core/types'; import type { ValleyJson } from './valley/format';
 export interface Road { cls: string; w: number; paved: boolean; oneway: boolean; name: string; a: number; b: number; /** x,y,z triples every ~5 m */ p: number[] }
 export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string }
 export interface WorldJson {
@@ -14,10 +14,13 @@ const pixels = async (u: string) => { const b = await createImageBitmap(await (a
 const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
 /** Two mapped houses (first corner) that would wall off the walk from the road up to the great niche. */
 const BLOCKS_NICHE = [[-981, -672], [-983, -660]];
+/** The ground outside the town square, from the valley tiles (world/valley): null where there is none. */
+export interface Beyond { heightAt(x: number, z: number): number | null; /** one byte of splat_a (0) or splat_b (1) */ cover(set: 0 | 1, x: number, z: number, c: number): number }
 /** Real Bamyan: x east, z south, metres; origin in the bazaar's west end. */
 export class World {
   j!: WorldJson; buildings!: Building[]; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
+  /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null; beyond: Beyond | null = null; /** of town and valleys together; `j` has only those of the town */ roads: Road[] = []; nodes: WorldJson['nodes'] = []; rivers: WorldJson['rivers'] = []; bridges: WorldJson['bridges'] = []; places: WorldJson['places'] = [];
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
@@ -30,14 +33,18 @@ export class World {
   clear: [number, number, number][] = [[22, -345, 18], [35, -345, 18], [48, -345, 18]];
   isClear(x: number, z: number, pad = 0) { return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad); }
   async load() {
-    const [j, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
+    const [j, v, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('valley/valley.json').then((r) => r.json()).catch(() => null) as Promise<ValleyJson | null>, load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
     this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR }; this.res = this.j.height.res; this.half = this.j.half; this.cell = (2 * this.half) / (this.res - 1); this.h = un(h, this.j.height.min, this.j.height.max); this.far = un(f, this.j.far.min, this.j.far.max); if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
-    this.j.roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });
+    this.valley = v; const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K]; this.nodes = both('nodes'); this.rivers = both('rivers'); this.bridges = both('bridges'); this.places = both('places'); this.setRoads(both('roads'));
+  }
+  setRoads(roads: Road[]) {
+    this.roads = roads; this.rg.clear(); roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });
   }
   private key(x: number, z: number) { return Math.floor((x + 4096) / 32) * 1024 + Math.floor((z + 4096) / 32); }
   /** Terrain height (no buildings, bridges or cliff galleries). */
   heightAt(x: number, z: number) {
+    const H = this.half; if (this.beyond && (x > H || x < -H || z > H || z < -H)) { const y = this.beyond.heightAt(x, z); if (y !== null) return y; }
     const n = this.res, fx = Math.min(n - 1.001, Math.max(0, (x + this.half) / this.cell)), fz = Math.min(n - 1.001, Math.max(0, (z + this.half) / this.cell)); const i = fx | 0, k = fz | 0, u = fx - i, v = fz - k, h = this.h, o = k * n + i;
     return (h[o] * (1 - u) + h[o + 1] * u) * (1 - v) + (h[o + n] * (1 - u) + h[o + n + 1] * u) * v;
   }
@@ -46,7 +53,7 @@ export class World {
   /** Highest registered floor at or below y + 1, or the terrain. */
   floorAt(x: number, z: number, y = 1e9) { let b = this.heightAt(x, z); for (const f of this.floors) { const q = f(x, z, y); if (q !== null && q > b && q <= y + 1) b = q; } return b; }
   slopeAt(x: number, z: number) { const e = 1.5; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
-  private px(im: ImageData, x: number, z: number, c: number) { const i = Math.min(im.width - 1, Math.max(0, Math.round((x + this.half) / this.cell))), k = Math.min(im.height - 1, Math.max(0, Math.round((z + this.half) / this.cell))); return im.data[(k * im.width + i) * 4 + c] / 255; }
+  private px(im: ImageData, x: number, z: number, c: number) { const H = this.half; if (this.beyond && (x > H || x < -H || z > H || z < -H)) return this.beyond.cover(im === this.splatA ? 0 : 1, x, z, c) / 255; const i = Math.min(im.width - 1, Math.max(0, Math.round((x + this.half) / this.cell))), k = Math.min(im.height - 1, Math.max(0, Math.round((z + this.half) / this.cell))); return im.data[(k * im.width + i) * 4 + c] / 255; }
   /** 0..1 road surface. */ roadAt(x: number, z: number) { return this.px(this.splatA, x, z, 1); }
   /** 0..1 irrigated field cover. */ fieldAt(x: number, z: number) { return this.px(this.splatA, x, z, 0); }
   /** 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard (only meaningful where fieldAt > 0.5). */ cropAt(x: number, z: number) { return Math.round((this.px(this.splatB, x, z, 0) * 255) / 40); }
@@ -55,12 +62,12 @@ export class World {
   urbanAt(x: number, z: number) { return this.px(this.splatB, x, z, 2); }
   nearestRoad(x: number, z: number, max = 40, minW = 0): { road: Road; index: number; k: number; dist: number } | null {
     let b = max, r: { road: Road; index: number; k: number; dist: number } | null = null; const n = Math.ceil(max / 32);
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const q = this.rg.get(this.key(x + i * 32, z + j * 32)); if (q) for (let m = 0; m < q.length; m += 2) { const rd = this.j.roads[q[m]]; if (rd.w < minW) continue; const p = rd.p, k = q[m + 1]; const d = Math.hypot(p[k] - x, p[k + 2] - z); if (d < b) { b = d; r = { road: rd, index: q[m], k, dist: d }; } } }
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const q = this.rg.get(this.key(x + i * 32, z + j * 32)); if (q) for (let m = 0; m < q.length; m += 2) { const rd = this.roads[q[m]]; if (rd.w < minW) continue; const p = rd.p, k = q[m + 1]; const d = Math.hypot(p[k] - x, p[k + 2] - z); if (d < b) { b = d; r = { road: rd, index: q[m], k, dist: d }; } } }
     return r;
   }
   surfaceAt(x: number, z: number): Surface {
     if (this.wetAt(x, z) > 0.98) return 'water'; if (this.px(this.splatA, x, z, 1) > 0.5) { const r = this.nearestRoad(x, z, 12); return r?.road.paved ? 'asphalt' : 'dirt'; }
     if (this.fieldAt(x, z) > 0.5) return this.cropAt(x, z) === 4 ? 'dirt' : 'grass'; if (this.wetAt(x, z) > 0.3) return 'gravel'; return this.slopeAt(x, z) > 0.55 ? 'rock' : 'dirt';
   }
-  place(name: string) { return this.j.places.find((p) => p.n === name); }
+  place(name: string) { return this.places.find((p) => p.n === name); }
 }
