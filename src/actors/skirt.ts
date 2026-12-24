@@ -5,7 +5,7 @@ const N = 40, M = 9, STEPS = 90;
 /** Bind height of the waist; below WAIST - 0.04 the body loses its own skirt. */
 export const WAIST = 1.06;
 /** From the waist to the hem: over the knees it takes more cloth than behind her. */
-const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 0.65) / 0.6)); const side = (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / 0.5; return 0.56 + 0.36 * k * k * (3 - 2 * k) + 0.12 * Math.exp(-side * side); };
+const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 0.65) / 0.6)); const side = (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / 0.5; return 0.56 + 0.48 * k * k * (3 - 2 * k) + 0.12 * Math.exp(-side * side); };
 export interface Limb { a: THREE.Vector3; b: THREE.Vector3; r: number }
 /** `ring`: where the waist is in the sitting pose, one point for each thread, starting in front and going to her left. Works in small bites, so that no frame waits for it. */
 export function* drape(ring: THREE.Vector3[], limbs: Limb[]): Generator<void, THREE.BufferGeometry> {
