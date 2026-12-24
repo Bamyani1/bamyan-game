@@ -71,6 +71,11 @@ export function bots() {
     },
     'hot/upper': (t) => truck(t), 'hot/lower': (t) => truck(t),
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
+    /** Up the steps in the middle of the tea house, not against the side of the porch. */
+    'photo/tea': ({ g, B, walk }) => {
+      if (!/^Sit down/.test(B.obj()) || g.player.vehicle) return false; const d = g.world.anchors.get('teahouse_door'), p = g.player.position, c = Math.cos(d.yaw), s = Math.sin(d.yaw), x = p.x - d.x, z = p.z - d.z, f = x * s + z * c, side = x * c - z * s;
+      if (f > -1) return false; walk(Math.abs(side) > 1 && f < -1.6 ? { x: d.x - s * 3.4, y: p.y, z: d.z - c * 3.4 } : d, 'porch');
+    },
     /** Rides the line of the race like a player who can drive: __pace is his top speed in m/s. */
     'race/race': ({ g, B, T, hold, tap, wrap }) => {
       const m = B.run(), R = m.data.race, v = g.player.vehicle, my = m.cars.get('bike'); if (!R) return; const M = (R.bot ??= { s: 0, stuck: 0, rev: 0, tries: 0 }); if (!v) { const p = my.position, y = my.yaw + Math.PI / 2; if (flat(g.player.position, p) < 2.4) { hold(); tap('KeyF', 1.2); } else { g.player.camera.yaw = Math.atan2(p.x + Math.sin(y) * 1.2 - g.player.position.x, p.z + Math.cos(y) * 1.2 - g.player.position.z); hold('KeyW', 'ShiftLeft'); } return; }
