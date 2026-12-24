@@ -26,6 +26,7 @@ function begin(m: Run, all = true, free?: { x: number; z: number }) { const k = 
 function props(m: Run) {
   const g = m.g, set = (o: THREE.Object3D, x: number, z: number, yaw: number, up = 0) => { o.position.set(x, g.world.floorAt(x, z) + up, z); o.rotation.y = yaw; g.scene.add(o); g.engine.adopt(o); m.after(() => o.removeFromParent()); return o; }; const c = set(rack(), CRATE.x, CRATE.z, 0.13); for (let i = 0; i < 4; i++) { const r = rifle(true); r.position.set(-0.12 + i * 0.02, 0.44 + i * 0.012, -0.15 + i * 0.09); r.rotation.set(0, Math.PI / 2 + (i - 1.5) * 0.05, Math.PI / 2); c.add(r); } g.engine.adopt(c); m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
   m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
+  /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m), at = V(CRATE.x, c.position.y + 0.4, CRATE.z); g.interact.add({ id: 'bullets', pos: () => at, r: 2.3, label: 'Take bullets', priority: 3, enabled: () => n.fight && !g.player.vehicle && n.rifle.spare < 20 && !n.bottle?.held, run: () => { n.rifle.more(20 - n.rifle.spare); g.audio.play('gun_ready', { pos: at }); } }); m.after(() => g.interact.remove('bullets')); m.each(() => { if (n.fight && n.rifle.spare + n.rifle.clip < 8) n.once('few', () => g.ui.toast('Few bullets left', 'There are more in the crate beside the hut.')); }, true);
 }
 /** The hour stands still at night, and the bazaar has gone home. */
 const dusk = (m: Run) => { m.g.audio.music('tense'); };
