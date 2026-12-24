@@ -58,9 +58,10 @@ const lookOf = (model: string, k: number, has: Record<string, unknown>): Look =>
 /** Whose head somebody wears: two people with the same one should not stand side by side. */
 export const headOf = (model: string, k: number) => variant(model, k)?.m.replace('~', '').split('+')[0] ?? model + (k % 3);
 /** Few people who together wear every head and all clothes there are: what they need is ready before the first of them walks by. */
-export function everyPart(): { model: NpcModel; look: number }[] {
-  const seen = new Set<string>(), out: { model: NpcModel; look: number }[] = []; for (const model of Object.keys(LOOKS) as NpcModel[]) LOOKS[model].forEach((l, look) => { const f = l.m.split('+'); if (f.some((k) => !seen.has(k))) { f.forEach((k) => seen.add(k)); out.push({ model, look }); } });
-  for (const model of ['looter_a', 'looter_b', 'police'] as const) out.push({ model, look: 0 }); return out;
+export function everyPart(): { model: NpcModel; look: number; story?: boolean }[] {
+  const seen = new Set<string>(), out: { model: NpcModel; look: number; story?: boolean }[] = []; for (const model of Object.keys(LOOKS) as NpcModel[]) LOOKS[model].forEach((l, look) => { const f = l.m.split('+'); if (f.some((k) => !seen.has(k))) { f.forEach((k) => seen.add(k)); out.push({ model, look }); } });
+  for (const model of ['looter_a', 'looter_b', 'police'] as const) out.push({ model, look: 0 });
+  /* boys have three faces; people of the story wear their clothes undyed */ for (const look of [1, 2]) out.push({ model: 'boy', look }); for (const model of Object.keys(LOOKS) as NpcModel[]) out.push({ model, look: 0, story: true }); return out;
 }
 /** The files somebody is made of; ~ marks straight trousers. */
 export const lookName = (model: string, k: number) => variant(model, k)?.m ?? model;
