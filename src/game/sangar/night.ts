@@ -23,7 +23,7 @@ export interface Keep { roof?: Roof; cut?: string[]; down?: number[]; shots?: nu
 /** How far his friend sees from up there. */
 export const SEES = 110;
 export const SITES: Site[] = [
-  { id: 'light1', name: LIGHTS.light1, x: 88, z: -222, yaw: -1.45, base: -1.35, swing: 0.75, round: 15 },
+  { id: 'light1', name: LIGHTS.light1, x: 88, z: -222, yaw: -1.45, base: -1.35, swing: 0.75, round: 15, /* the door of the low roof is just outside: there he can watch it first */ reach: 27 },
   { id: 'light2', name: LIGHTS.light2, x: 240, z: -258, yaw: -1.62, base: -1.55, swing: 0.5, round: 12 },
   { id: 'light3', name: LIGHTS.light3, x: 266, z: -236.5, yaw: -1.7, base: -1.5, swing: 0.7, round: 17 },
 ];
