@@ -20,13 +20,17 @@ const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.m
 const LOUD = /^(crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
 /** A single toot held on: two places in its middle where the wave looks the same. */
 function seam(b: AudioBuffer): [number, number] { const d = b.getChannelData(0), r = b.sampleRate, n = d.length, a = Math.floor(n * 0.3), W = 900; let best = -1e9, z = Math.floor(n * 0.6); for (let i = Math.floor(n * 0.5); i < n * 0.72; i++) { let s = 0; for (let k = 0; k < W; k += 6) { const e = d[a + k] - d[i + k]; s -= e * e; } if (s > best) { best = s; z = i; } } return [a / r, z / r]; }
+/** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
+const DRIFT = new Set(['wind', 'wind_high', 'gust', 'wind_holes', 'leaves', 'wheat', 'crickets', 'bazaar', 'birds', 'kids_far', 'rain_ground', 'rain_roof', 'rain_leaves', 'dust_hiss', 'river', 'river_fast', 'ditch', 'fall_near', 'fall_far', 'lap', 'flock_bells', 'coals', 'tandoor', 'sizzle']);
+const RISE = Float32Array.from({ length: 33 }, (_, i) => Math.sin((i / 32) * Math.PI / 2)), FALL = RISE.slice().reverse();
+interface Drift { c: Clip; g: GainNode; src: AudioBufferSourceNode; fade: GainNode; at: number; t0: number; next: number; rate: number }
 interface Placed { p: PannerNode; lp: BiquadFilterNode; k: Knob; ref: number }
 
 export class Mixer {
   ctx: AudioContext; out: GainNode; world: GainNode; bus: Record<Bus | 'music', GainNode>; ambTone: BiquadFilterNode; reverbIn: GainNode; meter: AnalyserNode;
   /** Sources sounding now. */ live = 0;
   private clips = new Map<string, Clip>(); private raw = new Map<string, ArrayBuffer>(); private index: Record<string, Meta> = {}; private base: string; private missing = new Set<string>();
-  private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
+  private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private drifts: Drift[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
   private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; room: Knob; tone: Knob };
   private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false; private aside = false; /** the list of files is here */ ready = false;
   lx = 0; ly = 0; lz = 0;
@@ -124,14 +128,25 @@ export class Mixer {
   /** A few times a second: one placed loop gets the dulling its distance and the walls ask for. */
   dull() { const n = this.placed.length; for (let i = 0; i < Math.min(3, n); i++) { const q = this.placed[(this.turn = (this.turn + 1) % n)], pos = q.p; const x = pos.positionX?.value ?? 0, y = pos.positionY?.value ?? 0, z = pos.positionZ?.value ?? 0, d = this.dist(x, y, z); q.k.to(d > 7 && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2); } }
 
+  /** A part of a long loop, faded in at equal power. */
+  private part(d: Drift, first: boolean) {
+    const c = this.ctx, now = c.currentTime, x = first ? 0.05 : Math.min(2.5, d.c.len * 0.2), src = this.source(d.c, true, d.rate), fade = c.createGain(), end = src.onended; src.onended = (e) => { end?.call(src, e); fade.disconnect(); };
+    // far from the part that is sounding, so that nobody hears the same gust twice in a row
+    const L = d.c.len, was = first ? Math.random() * L : d.at + (now - d.t0) * d.rate, at = (((was + L * (0.25 + Math.random() * 0.5)) % L) + L) % L; src.connect(fade); fade.connect(d.g); src.start(now, d.c.from + at);
+    if (first) fade.gain.value = 1; else { fade.gain.setValueCurveAtTime(RISE, now, x); const o = d.fade.gain; o.cancelScheduledValues(now); o.setValueCurveAtTime(FALL, now, x); d.src.stop(now + x + 0.02); }
+    d.src = src; d.fade = fade; d.at = at; d.t0 = now; d.next = now + Math.max(x * 1.5, L * (0.35 + Math.random() * 0.4));
+  }
+  /** Call a few times a second. */
+  drift() { const now = this.ctx.currentTime; for (const d of this.drifts) if (now > d.next && this.live < CAP - 2) this.part(d, false); }
+
   /** Endless loop with its own nodes. Starts as soon as the file is there. */
   loop(name0: string, o?: SoundOpts): LoopHandle {
     const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], base = S?.vol ?? 1; const g = this.ctx.createGain(); g.gain.value = 0; let p: PannerNode | null = null, q0: Placed | null = null; const bus = this.bus[S?.bus ?? 'sfx']; if (o?.pos) { const ref = o.ref ?? (S?.ref || 4), lp = this.lowpass(); p = this.panner(ref); g.connect(lp); lp.connect(p); p.connect(bus); this.place(p, o.pos.x, o.pos.y, o.pos.z); lp.frequency.value = airCut(this.dist(o.pos.x, o.pos.y, o.pos.z), ref); this.placed.push((q0 = { p, lp, ref, k: new Knob(this.ctx, lp.frequency, lp.frequency.value) })); } else g.connect(bus);
-    let vol = o?.vol ?? 1, rate = o?.rate ?? 1, dead = false, src: AudioBufferSourceNode | null = null; const gk = new Knob(this.ctx, g.gain, 0); let rk: Knob | null = null;
-    void this.load(S?.file ?? name).then((c) => { if (!c || dead) return; src = this.source(c, true, rate); if (!c.meta.loop) src.loopEnd = c.buf.duration; rk = new Knob(this.ctx, src.playbackRate, rate); src.connect(g); if (o?.held) { [src.loopStart, src.loopEnd] = seam(c.buf); src.start(0); } else src.start(0, c.from + Math.random() * c.len * 0.9); gk.to(vol * base, o?.held ? 0.01 : 0.05); });
+    let vol = o?.vol ?? 1, rate = o?.rate ?? 1, dead = false, src: AudioBufferSourceNode | null = null; const gk = new Knob(this.ctx, g.gain, 0); let rk: Knob | null = null, df: Drift | null = null;
+    void this.load(S?.file ?? name).then((c) => { if (!c || dead) return; if (DRIFT.has(S?.file ?? name) && c.meta.loop && !o?.held) { df = { c, g, rate } as Drift; this.part(df, true); this.drifts.push(df); gk.to(vol * base, 0.05); return; } src = this.source(c, true, rate); if (!c.meta.loop) src.loopEnd = c.buf.duration; rk = new Knob(this.ctx, src.playbackRate, rate); src.connect(g); if (o?.held) { [src.loopStart, src.loopEnd] = seam(c.buf); src.start(0); } else src.start(0, c.from + Math.random() * c.len * 0.9); gk.to(vol * base, o?.held ? 0.01 : 0.05); });
     return {
-      set: (q) => { if (dead) return; if (q.vol !== undefined) { vol = q.vol; if (src) gk.to(vol * base, 0.06); } if (q.rate !== undefined) { rate = q.rate; rk?.to(rate, 0.06); } if (q.pos && p) this.place(p, q.pos.x, q.pos.y, q.pos.z); },
-      stop: (f = 0.2) => { if (dead) return; dead = true; gk.to(0, Math.max(0.01, f / 4)); src?.stop(this.ctx.currentTime + f + 0.1); if (q0) { const i = this.placed.indexOf(q0); if (i >= 0) this.placed.splice(i, 1); } setTimeout(() => { g.disconnect(); q0?.lp.disconnect(); p?.disconnect(); }, (f + 0.3) * 1000); },
+      set: (q) => { if (dead) return; if (q.vol !== undefined) { vol = q.vol; if (src || df) gk.to(vol * base, 0.06); } if (q.rate !== undefined) { rate = q.rate; rk?.to(rate, 0.06); if (df && Math.abs(df.rate - rate) > 0.004) { df.rate = rate; df.src.playbackRate.setTargetAtTime(rate, this.ctx.currentTime, 0.3); } } if (q.pos && p) this.place(p, q.pos.x, q.pos.y, q.pos.z); },
+      stop: (f = 0.2) => { if (dead) return; dead = true; gk.to(0, Math.max(0.01, f / 4)); src?.stop(this.ctx.currentTime + f + 0.1); if (df) { df.src.stop(this.ctx.currentTime + f + 0.1); this.drifts.splice(this.drifts.indexOf(df), 1); } if (q0) { const i = this.placed.indexOf(q0); if (i >= 0) this.placed.splice(i, 1); } setTimeout(() => { g.disconnect(); q0?.lp.disconnect(); p?.disconnect(); }, (f + 0.3) * 1000); },
     };
   }
 }

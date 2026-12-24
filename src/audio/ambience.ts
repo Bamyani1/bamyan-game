@@ -83,7 +83,7 @@ export class Ambience {
   update(dt: number) {
     const g = this.g, w = g.world, m = this.m; this.o.set(m.lx, m.ly, m.lz); const pp = g.player.position; if (typeof pp?.x === 'number') this.o.set(pp.x, pp.y + 1.6, pp.z); const o = this.o;
     if ((this.rayT -= dt) <= 0) { this.rayT = 0.06; const r = g.physics.raycast(o, RAYS[this.ray], 20); this.hit[this.ray] = r ? r.dist : 99; this.ray = (this.ray + 1) % RAYS.length; }
-    if ((this.t -= dt) > 0) return; const e = 0.2 - this.t; this.t = 0.2; m.dull();
+    if ((this.t -= dt) > 0) return; const e = 0.2 - this.t; this.t = 0.2; m.dull(); m.drift();
     const x = m.lx, z = m.lz, H = g.sky?.time ?? 12, h = this.hit, inMap = Math.abs(x) < w.half && Math.abs(z) < w.half;
     const sk = g.sky as unknown as { rain?: number; wind?: number; dust?: number; wet?: number } | undefined, rain = (this.rain = sk?.rain ?? 0), blow = sk?.wind ?? 0, dust = sk?.dust ?? 0; this.wet = sk?.wet ?? 0; const cold = g.sky.look.cold, bare = g.sky.look.bare; this.snow = g.sky.lie; if (this.snow > 0.1) this.want('step_snow'); /* new snow swallows sound */ const hush = 1 - 0.4 * step(0.3, 0.9, this.snow);
     // Shelter: a low ceiling and walls close by. Inside the cliff it rings; in a mud house it only dulls, with a short room.
