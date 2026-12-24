@@ -31,6 +31,7 @@ export class Calendar {
   constructor() { try { const v = Number(localStorage.getItem(STORE)); if (v > 0 && v < 4) this.kept = this.wrote = v; } catch { /* no storage */ } }
   /** hours: how much of a day has passed. want: a season somebody asked for. True when the picture has to be made anew. */
   step(hours: number, want: SeasonName | null) { if (this.run && !want) { this.kept = (this.kept + hours / 24 / DAYS) % 4; if (Math.abs(this.kept - this.wrote) > 0.01) this.write(); } const to = want ? PHASE[want] : this.kept, d = Math.abs(to - this.phase); if (d === 0) return false; this.phase = to; lookAt(to, this.look); return Math.min(d, 4 - d) > 0.05; }
+  /** where the year stands when no season is asked for */ get stored() { return this.kept; }
   private write() { this.wrote = this.kept; try { localStorage.setItem(STORE, String(this.kept)); } catch { /* no storage */ } }
   /** A new game begins in summer. */
   reset() { this.kept = PHASE.summer; this.write(); }

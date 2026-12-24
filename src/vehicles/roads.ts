@@ -1,5 +1,5 @@
 import type { Game } from '../core/types';
-import type { Road } from '../world/world';
+import type { Road } from '../world/world'; import { inCore, tileAt, tileKey } from '../world/valley/format';
 type P2 = [number, number];
 /** forward, sideways */ const LOOP = [[5, 3.5], [10, 6.5], [15, 7], [20, 4.5], [22, 0], [20, -4.5], [15, -7], [10, -6.5], [5, -3.5]];
 const COST: Record<string, number> = { primary: 1, secondary: 1, tertiary: 1.1, unclassified: 1.3, residential: 1.8, service: 1.7, track: 3 };
@@ -11,17 +11,21 @@ export class Roads {
   /** Tiny roundabouts: one car crosses at a time, or they lock each other in. */ rings: { x: number; z: number; r: number; who: object | null; /** the one crossing has reached the ring */ in: boolean; t: number }[] = [];
   private bcells = new Map<number, number[]>();
   constructor(private g: Game) {
-    const { roads, nodes, bridges } = g.world.j; this.adj = nodes.map(() => []); this.len = roads.map((r) => { let l = 0; for (let k = 3; k < r.p.length; k += 3) l += Math.hypot(r.p[k] - r.p[k - 3], r.p[k + 2] - r.p[k - 1]); return l; });
+    const { roads, nodes, bridges } = g.world, land = new Set(g.world.valley?.tiles.map(([i, k]) => tileKey(i, k))); this.adj = nodes.map(() => []); this.len = roads.map((r) => { let l = 0; for (let k = 3; k < r.p.length; k += 3) l += Math.hypot(r.p[k] - r.p[k - 3], r.p[k + 2] - r.p[k - 1]); return l; });
     this.drivable = roads.map((r) => r.cls in COST && r.w >= 3); roads.forEach((r, i) => { if (this.drivable[i]) { this.adj[r.a].push(i); if (r.b !== r.a) this.adj[r.b].push(i); } });
     { const used = new Set<number>(); const loop = (n: number, goal: number, len: number, way: number[]): number[] | null => { if (n === goal) return way; if (way.length > 9) return null; for (const i of this.adj[n]) { const r = roads[i]; if (!r.oneway || r.a !== n || way.includes(i) || len + this.len[i] > 75) continue; const q = loop(r.b, goal, len + this.len[i], [...way, i]); if (q) return q; } return null; };
       roads.forEach((r, i) => { if (!r.oneway || used.has(i) || !this.drivable[i]) return; const w = loop(r.b, r.a, this.len[i], [i]); if (!w) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const j of w) { used.add(j); const p = roads[j].p; for (let k = 0; k < p.length; k += 3) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 2]); z1 = Math.max(z1, p[k + 2]); } } const s = Math.max(x1 - x0, z1 - z0) / 2; if (s < 12) this.rings.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: s, who: null, in: false, t: 0 }); }); }
     // Traffic: drop dead ends again and again, except through roads that leave the map.
-    this.live = this.drivable.map((d, i) => d && roads[i].cls !== 'track' && this.maxSlope(roads[i]) < 0.3); const edgeOfMap = (n: number) => Math.max(Math.abs(nodes[n][0]), Math.abs(nodes[n][2])) > g.world.half - 60;
+    this.live = this.drivable.map((d, i) => d && roads[i].cls !== 'track' && this.maxSlope(roads[i]) < 0.3); const inside = (x: number, z: number) => inCore(tileAt(x), tileAt(z)) || land.has(tileKey(tileAt(x), tileAt(z))), edgeOfMap = (n: number) => { const [x, , z] = nodes[n]; return !(inside(x + 60, z) && inside(x - 60, z) && inside(x, z + 60) && inside(x, z - 60)); };
     for (let ch = true; ch; ) { ch = false; this.adj.forEach((a, n) => { const l = a.filter((i) => this.live[i]); if (l.length === 1 && !edgeOfMap(n)) { this.live[l[0]] = false; ch = true; } }); }
     roads.forEach((r, i) => { if (this.live[i]) for (let k = 6; k < r.p.length - 6; k += 9) this.samples.push({ x: r.p[k], z: r.p[k + 2], i, k }); });
-    for (const b of bridges) { let best: Road | null = null, d = 1e9; for (const r of roads) if (r.w >= 4) for (let k = 0; k < r.p.length; k += 3) { const q = Math.hypot(r.p[k] - b.x, r.p[k + 2] - b.z); if (q < d) { d = q; best = r; } } const pts: number[] = []; if (best) for (const r of roads) if (r.w >= 4) for (let k = 0; k < r.p.length; k += 3) if (Math.hypot(r.p[k] - b.x, r.p[k + 2] - b.z) < b.len / 2 + 12) pts.push(r.p[k], r.p[k + 1], r.p[k + 2]); this.bridgeRoad.push({ b, pts }); }
+    const box = roads.map((r) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < r.p.length; k += 3) { x0 = Math.min(x0, r.p[k]); x1 = Math.max(x1, r.p[k]); z0 = Math.min(z0, r.p[k + 2]); z1 = Math.max(z1, r.p[k + 2]); } return [x0 - 60, x1 + 60, z0 - 60, z1 + 60]; });
+    for (const b of bridges) { const near = roads.filter((r, i) => r.w >= 4 && b.x > box[i][0] && b.x < box[i][1] && b.z > box[i][2] && b.z < box[i][3]); let best: Road | null = null, d = 1e9; for (const r of near) for (let k = 0; k < r.p.length; k += 3) { const q = Math.hypot(r.p[k] - b.x, r.p[k + 2] - b.z); if (q < d) { d = q; best = r; } } const pts: number[] = []; if (best) for (const r of near) for (let k = 0; k < r.p.length; k += 3) if (Math.hypot(r.p[k] - b.x, r.p[k + 2] - b.z) < b.len / 2 + 12) pts.push(r.p[k], r.p[k + 1], r.p[k + 2]); this.bridgeRoad.push({ b, pts }); }
     g.world.buildings.forEach((b, i) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < b.p.length; k += 2) { x0 = Math.min(x0, b.p[k]); x1 = Math.max(x1, b.p[k]); z0 = Math.min(z0, b.p[k + 1]); z1 = Math.max(z1, b.p[k + 1]); } for (let a = Math.floor(x0 / 16); a <= Math.floor(x1 / 16); a++) for (let c = Math.floor(z0 / 16); c <= Math.floor(z1 / 16); c++) { const k = (a + 512) * 1024 + c + 512; let q = this.bcells.get(k); if (!q) this.bcells.set(k, (q = [])); q.push(i); } });
   }
+  /** The spots of `samples` within about 300 m, listed again after every 40 m. */
+  about(x: number, z: number) { const L = this.local; if (Math.hypot(x - L.x, z - L.z) > 40) { L.x = x; L.z = z; L.s = this.samples.filter((s) => Math.abs(s.x - x) < 330 && Math.abs(s.z - z) < 330); } return L.s; }
+  private local = { x: 1e9, z: 1e9, s: this.samples };
   private maxSlope(r: Road) { let m = 0; for (let k = 3; k < r.p.length; k += 3) m = Math.max(m, Math.abs(r.p[k + 1] - r.p[k - 2]) / Math.max(1.5, Math.hypot(r.p[k] - r.p[k - 3], r.p[k + 2] - r.p[k - 1]))); return m; }
   inBuilding(x: number, z: number) {
     for (const i of this.bcells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(z / 16) + 512) ?? []) { const p = this.g.world.buildings[i].p; let c = false; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) if (p[a + 1] > z !== p[b + 1] > z && x < ((p[b] - p[a]) * (z - p[a + 1])) / (p[b + 1] - p[a + 1]) + p[a]) c = !c; if (c) return true; }
@@ -35,11 +39,11 @@ export class Roads {
   }
   get bridges() { return this.bridgeRoad; }
   ground(x: number, z: number) { const h = this.g.world.heightAt(x, z), d = this.deck(x, z); return d !== null && d > h ? d : h; }
-  other(e: Edge) { const r = this.g.world.j.roads[e.i]; return e.fwd ? r.b : r.a; }
+  other(e: Edge) { const r = this.g.world.roads[e.i]; return e.fwd ? r.b : r.a; }
   /** Points of an edge in travel direction: x, z, width, limit. */
-  points(e: Edge, from = 0, to = 1e9): number[][] { const r = this.g.world.j.roads[e.i], n = r.p.length / 3, o: number[][] = []; const lim = LIMIT[r.cls] ?? 6; for (let q = 0; q < n; q++) { const k = e.fwd ? q : n - 1 - q; if (k < from || k > to) continue; o.push([r.p[k * 3], r.p[k * 3 + 2], r.w, lim, r.oneway ? 1 : 0]); } return o; }
+  points(e: Edge, from = 0, to = 1e9): number[][] { const r = this.g.world.roads[e.i], n = r.p.length / 3, o: number[][] = []; const lim = LIMIT[r.cls] ?? 6; for (let q = 0; q < n; q++) { const k = e.fwd ? q : n - 1 - q; if (k < from || k > to) continue; o.push([r.p[k * 3], r.p[k * 3 + 2], r.w, lim, r.oneway ? 1 : 0]); } return o; }
   route(ax: number, az: number, bx: number, bz: number): P2[] {
-    const W = this.g.world, R = W.j.roads; const near = (x: number, z: number) => { for (const m of [40, 160, 600]) { const n = W.nearestRoad(x, z, m, 3); if (n) return n; } return null; }; const s = near(ax, az), t = near(bx, bz); if (!s || !t) return [[ax, az], [bx, bz]];
+    const W = this.g.world, R = W.roads; const near = (x: number, z: number) => { for (const m of [40, 160, 600]) { const n = W.nearestRoad(x, z, m, 3); if (n) return n; } return null; }; const s = near(ax, az), t = near(bx, bz); if (!s || !t) return [[ax, az], [bx, bz]];
     const sk = s.k / 3, tk = t.k / 3; const seg = (r: Road, a: number, b: number) => { const o: P2[] = []; if (a <= b) for (let k = a; k <= b; k++) o.push([r.p[k * 3], r.p[k * 3 + 2]]); else for (let k = a; k >= b; k--) o.push([r.p[k * 3], r.p[k * 3 + 2]]); return o; };
     if (s.index === t.index) return seg(s.road, sk, tk);
     const N = this.adj.length, dist = new Float64Array(N).fill(1e12), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N); const c = (i: number, fwd: boolean) => (COST[R[i].cls] ?? 4) * (R[i].oneway && !fwd ? 3 : 1); const sf = sk / Math.max(1, s.road.p.length / 3 - 1), tf = tk / Math.max(1, t.road.p.length / 3 - 1);
