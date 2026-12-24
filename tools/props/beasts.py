@@ -389,6 +389,88 @@ class Dog(Coat):
         for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear(s.head(.10, .22, k * .20), (k * .112, .822, .425), .072, (k * .35, 0, 1), nm, (.5, 0, .75, 0), (.4, 0, .6, 0), *q, cup=.25))
         return r
 
-SPECS = dict(sheep=Sheep, goat=Goat, donkey=Donkey, cow=Cow, dog=Dog, horse=Horse)
+class Paws(Dog):
+    """small soft-footed animals; every size is a share of S, the height of the shoulder in metres"""
+    S = .27; feet = (.045, .040); cloven = False
+    def pads(s, b):
+        k = s.S
+        for F, z in (("F", s.body.at("FL_hoof", 1)[2]), ("H", s.body.at("HL_hoof", 1)[2])):
+            x0 = s.body.at(F + "L_hoof", 1)[0]
+            for x, dz in ((-.034, -.01), (-.011, .02), (.013, .02), (.036, -.01)): b.add((x0 + x * k, .034 * k, z + (dz - .06) * k), (x0 + x * k, .027 * k, z + (dz + .03) * k), .031 * k, .026 * k, .016 * k, F + "*_hoof")
+    def hairlen(s, p, n):
+        y, z, x = s.hl(p); face = 1 - ss(-.05, .2, y + .4 * np.minimum(z + .25, 0)); low = ss(.35, .7, p[:, 1] / s.S); return np.where(p[:, 2] > s.B0, face, low)
+
+class Cat(Paws):
+    """village cat: round skull, short nose, pointed ears, thin tail"""
+    width = .13; grid = .0034; S = .27; B0 = .15; hoofh = .008; hoofc = None; tris = (5200, 2400, 900, 340); eye = (.70, .13, .22, .085); iris = (.42, .40, .10); nostril = (.955, .02, .05, .022); nosepad = (.93, (.24, .11, .09)); mouth = (-.10, .0, .012, .74); hairs = (.0014, .018, .7); lock = None
+    bones = bones([(0, .262, -.125), (0, .262, -.013), (0, .26, .09)], [(0, .262, .107), (0, .290, .14), (0, .318, .168)], (0, .300, .262), [(0, .262, -.155), (0, .245, -.25), (0, .225, -.35)], [(.029, .236, .103), (.034, .181, .080), (.034, .101, .086), (.034, .036, .088), (.034, 0, .101)], [(.028, .245, -.116), (.034, .181, -.073), (.034, .101, -.153), (.034, .036, -.140), (.034, 0, -.125)], [(.022, .362, .180), (.032, .402, .176)])
+    def build(s, b):
+        b.add((0, .240, -.095), (0, .234, .065), .050, .054, .02, "hips", "chest", .82); b.add((0, .264, -.115), (0, .262, .075), .036, .038, .02, "hips", "chest", .85); b.add((0, .222, -.05), (0, .226, .04), .047, .046, .02, "hips", "chest", .85); b.add((.016, .238, -.125), (.018, .232, -.100), .042, .044, .02, "hips", None, .8); b.add((0, .232, .085), (0, .255, .118), .040, .036, .02, "chest", "neck1", .85); b.add((.022, .258, .080), (.028, .215, .095), .028, .028, .018, "chest", "F*_upper", .7)
+        b.add((0, .262, .098), (0, .300, .152), .038, .033, .02, "neck1", "neck2", .9)
+        s.legs((.032, .019, .0135, .0128, .0105, .0115, .0105), (.046, .027, .014, .0135, .0105, .012, .0105), .0125, .012, .78); s.pads(b)
+        H = s.head; h = s.HL; b.add(H(.20, .10), H(.42, .09), .45 * h, .40 * h, .014, "head", None, 1.04); b.add(H(.60, -.05), H(.84, -.02), .24 * h, .14 * h, .016, "head", None, 1.15); b.add(H(.45, -.17, .13), H(.74, -.13, .09), .18 * h, .125 * h, .014, "head"); b.add(H(.90, .02), H(.93, .015), .05 * h, .045 * h, .006, "head", None, 1.2)
+        b.add((0, .258, -.145), (0, .245, -.25), .016, .0125, .015, "tail"); b.add((0, .245, -.25), (0, .225, -.345), .0125, .0095, .01, "tail2")
+    def masks(s, p, n):
+        """tabby: dark rings over the back, legs and tail, pale chin, chest and paws"""
+        y, z, x = s.hl(p); hd = (y > -.05) * (p[:, 2] > .15); w = (fbm(p * 45, 3) - .5); ring = ss(.15, .75, np.sin((p[:, 2] * 1.0 + .25 * np.abs(p[:, 1] - .25) + w * .030) * 245)) * ss(.13, .2, p[:, 1]) * (~hd) * .75; leg = ss(.3, .8, np.sin(p[:, 1] * 330 + w * 5)) * (p[:, 1] < .17) * .55; tail = ss(.0, .6, np.sin(p[:, 2] * 260)) * (p[:, 2] < -.17) * .8; spine = (1 - ss(.006, .014, np.abs(p[:, 0]))) * (n[:, 1] > .5) * (~hd) * .7
+        fore = hd * ss(.2, .8, np.sin(x * 60 + 1)) * (z > .22) * .6; cheek = hd * ss(.4, .9, np.sin((z + .3 * y) * 38)) * (x > .25) * (y < .5) * .5; pale = np.maximum.reduce([hd * ss(-.05, -.14, z) * ss(.4, .6, y) * .95, ss(-.5, -.9, n[:, 1]) * .7 * ~hd, (1 - ss(.02, .05, p[:, 1] + w * .03)) * .8, (p[:, 2] > .09) * (~hd) * ss(.3, .8, n[:, 2]) * .6, fbm(p * 9, 71) * .7]); return pale, np.maximum.reduce([ring, leg, tail, spine, fore, cheek])
+    def loose(s, lod):
+        r = s.eyes(lod); q = (4, 3) if lod == 0 else (2, 2) if lod == 2 else (1, 1)
+        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .022, .350, .186), (k * .034, .397, .182), .058, (k * .4, .1, .9), nm, (.5, 0, .35, 0), (.45, .7, 0, 0), *q, cup=.4))
+        return r
+
+class Fox(Paws):
+    """red fox of the dry hills: slim, long thin legs with dark socks, sharp nose, big ears, a brush that nearly touches the ground"""
+    width = .16; grid = .0044; S = .38; B0 = .22; hoofh = .01; hoofc = None; tris = (5600, 2700, 1000, 380); eye = (.42, .10, .15, .040); iris = (.42, .26, .05); nostril = (.985, .03, .035, .022); nosepad = (.95, (.02, .017, .016)); mouth = (-.075, .0, .010, .55); hairs = (.0017, .035, .8); lock = ((420, 1, .8, 2), (160, 1.1, 1.3, 1), (70, 1.2, 2.0, 1))
+    bones = bones([(0, .372, -.174), (0, .372, -.018), (0, .370, .126)], [(0, .368, .15), (0, .41, .195), (0, .452, .235)], (0, .408, .385), [(0, .365, -.215), (0, .30, -.34), (0, .20, -.47)], [(.041, .330, .144), (.046, .252, .111), (.046, .141, .120), (.046, .051, .123), (.046, 0, .141)], [(.038, .345, -.162), (.046, .252, -.102), (.046, .141, -.213), (.046, .051, -.195), (.046, 0, -.174)], [(.030, .505, .246), (.052, .58, .240)])
+    def build(s, b):
+        b.add((0, .345, -.13), (0, .335, .085), .058, .073, .025, "hips", "chest", .80); b.add((0, .375, -.16), (0, .372, .11), .046, .050, .025, "hips", "chest", .85); b.add((0, .312, .02), (0, .315, .095), .060, .062, .025, "chest", None, .84); b.add((.020, .338, -.17), (.022, .330, -.14), .054, .056, .025, "hips", None, .8); b.add((0, .325, .115), (0, .355, .165), .058, .052, .025, "chest", "neck1", .85); b.add((.028, .365, .105), (.038, .295, .135), .040, .040, .025, "chest", "F*_upper", .7)
+        b.add((0, .365, .135), (0, .425, .215), .058, .050, .025, "neck1", "neck2", .92)
+        s.legs((.044, .025, .0165, .0155, .0125, .014, .0125), (.062, .036, .0165, .016, .0125, .0145, .0125), .015, .015, .76); s.pads(b)
+        H = s.head; h = s.HL; b.add(H(.12, .02), H(.30, .03), .285 * h, .24 * h, .016, "head", None, 1.06); b.add(H(.40, -.02), H(.94, .0), .135 * h, .062 * h, .018, "head", None, .95); b.add(H(.30, -.09), H(.85, -.055), .125 * h, .055 * h, .016, "head", None, .95); b.add(H(.965, .025), H(.985, .02), .036 * h, .034 * h, .006, "head", None, 1.1)
+        b.add((0, .362, -.195), (0, .32, -.29), .026, .046, .025, "tail"); b.add((0, .31, -.31), (0, .235, -.42), .052, .050, .03, "tail", "tail2"); b.add((0, .235, -.42), (0, .17, -.50), .048, .016, .025, "tail2")
+    def hang(s, p, n):
+        h = s.hairlen(p, n); tail = p[:, 2] < -.23; ruff = (p[:, 2] > .08) * (p[:, 2] < .26) * (p[:, 1] < .42); r = np.zeros((len(p), 6)); r[:, :3] = flow(p, n, (0, -.6, -.9)) + n * .25; r[:, 3] = (h > .4) * (.016 + .014 * ruff + .02 * tail); r[:, 4] = (h > .4) * (.3 + .9 * ruff + 1.6 * tail) * ((p[:, 1] < .33) | tail | ruff); r[:, 5] = .007; return r
+    def masks(s, p, n):
+        y, z, x = s.hl(p); hd = (y > -.05) * (p[:, 2] > .22); w = (fbm(p * 22, 3) - .5) * .4; cheek = hd * ss(.02, -.06, z + w * .1 - .10 * (y < .5)) * ss(.05, .3, y) * .95; throat = (p[:, 2] > .10) * (~hd) * ss(.1, .6, n[:, 2] - .6 * n[:, 1] + w) * (p[:, 1] < .42) * .9; belly = ss(-.4, -.85, n[:, 1]) * ~hd * .7; tip = (1 - ss(.20, .225, p[:, 1] + w * .02)) * (p[:, 2] < -.40) * .95
+        socks = (1 - ss(.13, .24, p[:, 1] + w * .1)) * (p[:, 2] > -.35) * .95; brush = (p[:, 2] < -.26) * ss(.15, .7, fbm(p * 30, 9) + .3 * n[:, 1]) * .55 * (1 - tip); saddle = ss(.5, 1, n[:, 1]) * (~hd) * .22; tear = hd * (1 - ss(.03, .08, np.abs(z - .06 + .22 * (y - .5)))) * (y > .45) * (y < .8) * (x > .05) * .5; return np.maximum.reduce([cheek, throat, belly, tip]), np.maximum.reduce([socks, brush, saddle, tear])
+    def loose(s, lod):
+        r = s.eyes(lod); q = (5, 3) if lod == 0 else (2, 2) if lod == 2 else (1, 1)
+        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .029, .478, .254), (k * .052, .556, .243), .090, (k * .4, .05, .9), nm, (.4, 0, .95, 0), (.5, .8, 0, 0), *q, cup=.45))
+        return r
+
+class Pika(Paws):
+    """Afghan pika, made four times its real size (the game scales it down): an egg with round ears and no tail"""
+    width = .32; grid = .008; S = .40; B0 = .20; hoofh = .012; hoofc = None; tris = (2600, 1600, 600, 240); eye = (.50, .16, .33, .10); iris = (.02, .012, .008); nostril = (.95, .03, .05, .03); nosepad = None; mouth = (-.16, .0, .014, .84); hairs = (.004, .06, .9); lock = None
+    bones = bones([(0, .30, -.20), (0, .31, -.05), (0, .29, .10)], [(0, .29, .13), (0, .31, .17), (0, .33, .20)], (0, .285, .42), [(0, .24, -.30), (0, .23, -.32), (0, .22, -.335)], [(.07, .24, .11), (.085, .17, .075), (.085, .10, .10), (.085, .045, .10), (.085, 0, .14)], [(.09, .26, -.16), (.12, .17, -.06), (.12, .09, -.19), (.12, .045, -.17), (.12, 0, -.11)], [(.08, .44, .22), (.12, .54, .20)])
+    def build(s, b):
+        b.add((0, .235, -.17), (0, .22, .06), .165, .135, .06, "hips", "chest", 1.0); b.add((0, .28, -.13), (0, .27, .04), .135, .12, .06, "hips", "chest", 1.0); b.add((.05, .20, -.19), (.055, .19, -.12), .125, .12, .05, "hips", None, .95); b.add((0, .25, .08), (0, .31, .20), .125, .115, .06, "chest", "neck2", 1.0)
+        s.legs((.06, .042, .034, .030, .026, .026, .024), (.09, .06, .036, .032, .028, .028, .026), .026, .035, .9); s.pads(b)
+        H = s.head; h = s.HL; b.add(H(.10, .02), H(.38, .03), .48 * h, .42 * h, .04, "head", None, 1.0); b.add(H(.48, -.05), H(.78, -.03), .31 * h, .19 * h, .05, "head", None, 1.05); b.add(H(.4, -.12, .16), H(.62, -.12, .13), .19 * h, .15 * h, .03, "head")
+    def masks(s, p, n):
+        y, z, x = s.hl(p); w = (fbm(p * 14, 3) - .5) * .5; collar = np.exp(-((y + .32 + w * .2) / .22)**2) * ss(-.6, .1, z + .1) * (p[:, 2] > 0) * .75; belly = ss(-.3, -.8, n[:, 1]) * .85; return np.maximum(collar, belly), ss(.3, 1, n[:, 1] + w) * .30 * (p[:, 2] < .2)
+    def loose(s, lod):
+        r = s.eyes(lod); q = (5, 4) if lod == 0 else (3, 2) if lod == 2 else (2, 1)
+        for k, nm in ((1, "ear_L"), (-1, "ear_R")): r.append(ear((k * .10, .405, .225), (k * .165, .492, .200), .150, (k * .45, .1, .85), nm, (.45, 0, .5, 0), (.4, .35, .3, 0), *q, cup=.22, tipw=.42))
+        return r
+
+class Ibex(Goat):
+    """Siberian ibex ram: heavy body on short strong legs, short grey-brown coat, dark front of the legs, beard, horns like sabres with knots"""
+    hoofc = (.05, .045, .04); lock = ((160, 1, 1.0, 3), (60, 1.1, 1.6, 1), (30, 1.15, 2.4, 1)); hairs = (.0017, .02, .45); iris = (.38, .24, .07); width = .28
+    def build(s, b):
+        Goat.build(s, b); b.add((0, .555, -.20), (0, .545, .16), .140, .160, .05, "hips", "chest", .84); b.add((0, .60, .20), (0, .72, .34), .100, .076, .05, "neck1", "neck2", .82); b.add((0, .64, .10), (0, .635, .19), .070, .072, .05, "chest", None, .7)
+    def hairlen(s, p, n): y, z, x = s.hl(p); return ((y > .45) * (z < -.09) + ss(.0, .05, .30 - np.abs(p[:, 2] - .30)) * ss(.66, .54, p[:, 1]) * ss(.42, .47, p[:, 1]) * ss(.12, .2, p[:, 2]) * .5) * 1.
+    def hang(s, p, n): r = Goat.hang(s, p, n); y, z, x = s.hl(p); chin = (y > .55) * (y < .85) * (z < -.10) * (x < .06); r[~chin, 4] *= .25; r[~chin, 3] *= .45; r[chin, :3] = A3(0, -1, -.08); r[chin, 3] = .13; r[chin, 4] = 26; r[chin, 5] = .013; return r
+    def masks(s, p, n):
+        y, z, x = s.hl(p); q = p[:, 2] > .36; w = (fbm(p * 14, 3) - .5) * .4; belly = ss(-.35, -.85, n[:, 1] + w * .3) * .85 * ~q; saddle = ss(.35, .75, fbm(p * 2.6, 19)) * ss(.56, .70, p[:, 1] + w * .15) * ss(.36, .22, p[:, 2]) * .55; back = (p[:, 1] < .42) * ss(.1, .6, -n[:, 2]) * .6
+        legs = (1 - ss(.36, .46, p[:, 1] + w * .1)) * ss(-.1, .5, n[:, 2] + w) * .9; spine = (1 - ss(.012, .03, np.abs(p[:, 0]))) * (n[:, 1] > .4) * .85 * ~q; flank = np.exp(-((p[:, 1] - .455 + w * .03) / .025)**2) * (np.abs(p[:, 2]) < .24) * .6; chest = ss(.16, .26, p[:, 2]) * ss(.66, .50, p[:, 1] + w * .1) * (~q) * ss(.0, .8, n[:, 2]) * .6; nose = q * (x < .1) * (z > .02) * (y > .3) * .3; beard = (y > .55) * (z < -.12) * .95; return np.maximum.reduce([belly, saddle, back]), np.maximum.reduce([legs, spine, flank, chest, nose, beard])
+    def loose(s, lod):
+        r = s.eyes(lod); q = (5, 3) if lod == 0 else (3, 2) if lod == 2 else (2, 1); m = {0: 44, 2: 8, 3: 5}[lod]
+        for k, nm in ((1, "ear_L"), (-1, "ear_R")):
+            r.append(ear(s.head(.02, .10, k * .20), (k * .135, .845, .385), .046, (k * .5, .1, 1), nm, (.5, 0, .2, 0), (.42, .55, .2, 0), *q, cup=.45)); t = np.linspace(0, 1, m); a = s.head(.17, .19, k * .085); f = t * 2.55; R = .27; knob = 1 + (.30 * np.maximum(0, np.sin(t * 58)) * (1 - t) if lod == 0 else 0)
+            pts = np.stack([a[0] + k * (.004 + .10 * t**1.3), a[1] + R * np.sin(f) * 1.05, a[2] + .02 - R * (1 - np.cos(f)) * .95 + .03 * np.sin(f)], 1); r.append(tube(pts, (.036 * (1 - t)**.62 + .003) * knob, {0: 8, 2: 5, 3: 3}[lod], "head", (.5, 0, 0, 0), (.40, .33, .25, .9), flat=.72, ridge=0))
+        return r
+
+SPECS = dict(sheep=Sheep, goat=Goat, donkey=Donkey, cow=Cow, dog=Dog, horse=Horse, cat=Cat, fox=Fox, pika=Pika, ibex=Ibex)
 if __name__ == "__main__":
     for n in sys.argv[1:] or SPECS: make(n)
