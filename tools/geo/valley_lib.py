@@ -1,6 +1,6 @@
 # Shared parts of the valley build: the one big 2 m grid over all tiles, the town as the game has it, the far ground lines, cached stages.
 # Used by valley.py and valley_check.py.
-import json, math, shutil, time, zlib
+import json, math, os, shutil, subprocess, time, zlib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 import numpy as np
@@ -27,6 +27,10 @@ def quiet() -> None:
     if BUSY.exists():
         print("a measurement runs, waiting", flush=True)
         while BUSY.exists(): time.sleep(5)
+def pausable() -> None:
+    """a small watcher stops this program within a second when a measurement starts, also in the middle of a long step, and lets it go on afterwards"""
+    loop = 'while kill -0 $1 2>/dev/null; do if [ -e "$2" ]; then kill -STOP $1; while [ -e "$2" ]; do sleep 1; done; kill -CONT $1; fi; sleep 1; done'
+    subprocess.Popen(["/bin/sh", "-c", loop, "sh", str(os.getpid()), str(BUSY)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def say(*a: object) -> None: print(f"[{time.time() - _t0:6.1f}s]", *a, flush=True); quiet()
 def ss(t: np.ndarray) -> np.ndarray: t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def blur(a: np.ndarray, s: float) -> np.ndarray: return gaussian_filter(a, s, output=F32)
