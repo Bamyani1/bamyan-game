@@ -40,13 +40,15 @@ For development, `npm run dev` serves the source on the same address. How to che
 | B | Bag: eat and drink what you carry | |
 | Z | Sit down anywhere | |
 
+Every key can be changed under Controls, Your own keys. Your pictures (P) stay in the album in this browser, the last 60 of them.
+
 A PS5 or Xbox controller works too; the Controls page in the menu shows the buttons. Tested with a simulated controller, not yet with a real one.
 
 ## Layout
 
 - `src/core`: engine, physics, input, shared contract (`types.ts`)
 - `src/world`: terrain, sky, roads, river, plants, `heritage` (cliff, niches, Gholghola), `town`
-- `src/actors`, `src/vehicles`, `src/game` (missions; `life` holds the activities), `src/ui`, `src/audio`
+- `src/actors`, `src/vehicles`, `src/game` (missions; `life` holds the activities), `src/ui`, `src/audio`. Ask `Input` for standard keys (`KeyE`), never for `e.code`: `src/core/keymap.ts` knows the player's own keys, and `keyed()` in `src/ui/keys.ts` draws them in a hint
 - `tools/geo`: builds `public/data` from OpenStreetMap, elevation and satellite data (`all3.sh` runs all steps)
 - `tools/qa`: screenshot and playthrough scripts (`npm run replay` plays everything again)
 - `tools/characters`, `tools/props`, `tools/audio`: how the models and sounds were made (Blender, Python); their work files go to `work/`

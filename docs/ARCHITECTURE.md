@@ -23,12 +23,14 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Build | `npm run build` | seconds | works |
 | One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
 | How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
+| Can every vehicle reach every place | `node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]` | 1 to 2 min | works |
+| Crashes, jams and people hit in traffic | `node tools/qa/drive-traffic.mjs [--seeds 1,2,3] [--minutes 10] [--snow] [--where]` | 25 s a run | works |
 | Everything | `npm run replay` | about 12 min | too slow |
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Fights, 60 steps a second | `node tools/qa/fight.mjs [light kick hurt block parry fell ...]`: key to movement, blow to reaction, jumps of hands and feet; `--pics` for sheets of pictures | not measured | works, 1 to 2 min |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
-| Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,steps_<kind>,rest_<kind>` | 10 s | works |
+| Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,wild,birds,steps_<kind>,rest_<kind>` | 10 s | works |
 | Herds, riders and dogs in the real game | `node tools/qa/herds.mjs <outdir> [graze,drive,rider,yard,chase]`, with `npm run dev` running | 1 min | works, slowly |
 
 - Always: types, and the replay of every mission the change touches. Before a release: everything.
@@ -65,7 +67,7 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 - `world/amir` the lakes of Band-e Amir, a second place reached by a road trip (`docs/BAND_E_AMIR.md`). `g.world.atLakes` tells which place is shown.
 - Lists for town and valleys together: `g.world.roads`, `nodes`, `rivers`, `bridges`, `places`. The lists in `g.world.j` are those of the town alone. `g.world.known(x, z)` tells whether the ground is there in full detail; `heightAt` always answers. Events `valley:enter` and `valley:leave` tell when a tile appears and goes. `window.__valley.busy` is 0 when all tiles near the camera are there. `tools/qa/valley.mjs` visits every tile and looks for holes and steps in the ground.
 - `world/ground.ts` roads and rivers, `world/nature.ts` plants and stones, `world/harvest.ts` sheaves and straw stacks seen from afar, `world/trees.ts` trees, `world/air.ts` smoke, dust, doves and raptors (smoke stands on `g.world.flues`, which the town fills).
-- `world/animals`: `index.ts` flocks, yards, donkey trains and riders; `crowd.ts` draws them; `clips.ts` their movements; `chase.ts` horns and dogs that run beside cars; `loads.ts` what donkeys carry. Bodies and coats come from `python3 tools/props/beasts.py sheep goat donkey cow dog horse`.
+- `world/animals`: `index.ts` flocks, yards, donkey trains and riders; `crowd.ts` draws them; `clips.ts` their movements; `chase.ts` horns and dogs that run beside cars; `loads.ts` what donkeys carry; `wild.ts` fox, pikas and ibex, placed by the shape of the land; `small.ts` where small birds live and what they do, `birds.ts` their one body with a table of plumages (a new kind is a new row, no new material). Bodies and coats come from `python3 tools/props/beasts.py sheep goat donkey cow dog horse cat fox pika ibex`. Pictures in the game: `node tools/qa/herds.mjs <outdir> graze,drive,day,rider,yard,hens,oxen,stroke,wild,birds,cliff,winter,night` beside a dev server on port 5199.
 - `vehicles/parked.ts` rows of parked cars: copies far away, real cars within about 27 m. `g.vehicles.parkedAt(x, z, pad)` tells whether a spot is taken; `g.vehicles.keepClear(x, z, r)` keeps a circle free of them for good.
 - `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
 - `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, again); the missions run with `story` or one mission id.
@@ -89,10 +91,11 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 ## Daily lives (free roam)
 `sky.time` is the only clock: 24 hours take 48 minutes. In a mission every shop stands open and nobody follows a day.
 - `world/town/hours.ts`: when each shop opens and closes, from its trade. `world/town/fronts.ts`: shutters and night covers of every shop (two draws), solid only near the player. The clothes shop is left out; it belongs to `game/wardrobe`.
+- `world/town/street/goes.ts` (worker) numbers the stalls, `world/town/stalls.ts` takes them away at night when nobody looks; row 1 of the `takenIn` texture hides them, `physics.away` takes their boxes and those of folded door leaves out. The man at a stall is a `Soul` with `stall` and a key of his own.
 - `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
-- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-street`.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-folk-guests`, `life-street`.
 
 ## Rooms one can walk into
 - `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
@@ -107,3 +110,13 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
+
+## The week in the bazaar
+All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number there and shops, stalls, crowd and school follow.
+- **Known:** Friday is the day off in Afghanistan, and schools are shut on it.
+- **Assumed, no source for Bamyan found:** Thursday afternoon is the fullest time (a quarter more people, shops open half an hour longer); 60 % of the shops stay shut on Friday while bakers, butchers, tea houses, pharmacies and food stalls open; the others open 1.4 hours later and shut earlier; how empty Friday is around noon.
+- **Assumed:** the exact weeks of the winter break and of the potato harvest (`school`, `digging`).
+- **Open question:** does Bamyan have a weekly market day, and which day is it? None is built. To add one, give that day its own line in `DAYS`.
+
+## From the street to a cushion
+`actors/guests.ts` walks people between the street and their places in the tea houses and the bakery; `actors/indoors.ts` says who sits where and at which hour (`free`, `take`, `leave`, `release`). Only trips the player could see are walked; all other places fill and empty unseen.
