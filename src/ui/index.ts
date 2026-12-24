@@ -8,13 +8,14 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { here } from './places';
+import { textSize } from './loom';
 import { hint, key as keyName } from './keys';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
 declare module '../core/types' { interface Settings { /** text size, 1 is normal */ text?: number; /** the small map */ map?: 'turn' | 'north' | 'off'; /** place names over the small map */ names?: boolean; /** less movement in the menus */ still?: boolean } interface MarkerOpts { /** follows a car: well above the roof, distance on top, so that the car stays in view */ high?: boolean } }
 let still = false;
 export const calm = () => still || matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const looks = (S: Settings) => { still = !!S.still; document.documentElement.style.fontSize = (S.text ?? 1) === 1 ? '' : `clamp(${14.5 * S.text!}px,min(${S.text}vw,${1.7778 * S.text!}vh),${48 * S.text!}px)`; };
+export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); };
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const dpr = () => Math.min(2, devicePixelRatio || 1);
 export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);

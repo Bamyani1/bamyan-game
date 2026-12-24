@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Engine } from './core/engine'; import { Physics } from './core/physics'; import { Input } from './core/input'; import { Assets } from './core/assets';
 import { warm } from './core/warm'; import { World } from './world/world'; import { Sky } from './world/sky'; import { Terrain } from './world/terrain';
-import { Beside } from './core/beside'; import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
+import { Beside } from './core/beside'; import { stuck, weaving, woven } from './ui/loom'; import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
 const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
   ground: () => import('./world/ground'), nature: () => import('./world/nature'), air: () => import('./world/air'), tracks: () => import('./world/tracks'), animals: () => import('./world/animals/index'), heritage: () => import('./world/heritage/index'), town: () => import('./world/town/index'),
@@ -11,7 +11,7 @@ const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
 const NEEDS: Record<string, string[]> = { player: ['heritage', 'town'], audio: ['heritage', 'town'], missions: ['ground', 'nature', 'animals', 'heritage', 'town', 'player', 'npcs', 'vehicles', 'ui'] };
 /** The parts with the longest work beside the game ask for it first. */
 const FIRST = ['heritage', 'town'];
-const q = new URLSearchParams(location.search); const bar = document.getElementById('load-bar')!, msg = document.getElementById('load-msg')!; const step = (p: number, t: string) => { bar.style.transform = `scaleX(${p})`; msg.textContent = t; };
+const q = new URLSearchParams(location.search); const step = weaving;
 const stub = (): any => new Proxy(function () {}, { get: (_t, k) => (k === 'then' ? undefined : k === 'list' ? [] : k === Symbol.toPrimitive ? () => 0 : k === 'blocking' ? false : k === 'wanted' ? 0 : k === 'loop' ? () => ({ set() {}, stop() {} }) : stub()), apply: () => Promise.resolve(), set: () => true });
 async function boot() {
   const saved = JSON.parse(localStorage.getItem('bamyan.settings') ?? '{}'); const settings: Settings = { quality: 'high', sens: 1, invertY: false, master: 0.8, music: 0.6, sfx: 0.9, dari: true, ...saved }; if (q.get('quality')) settings.quality = q.get('quality') as Settings['quality'];
@@ -38,7 +38,7 @@ async function boot() {
     requestAnimationFrame(tick); engine.began = performance.now(); const real = Math.max(0, Math.min(0.1, (now - last) / 1000)); /* the first frame can carry a time from before `last` */ last = now; g.input.poll(); const dt = g.paused ? 0 : Math.min(real, 0.05);
     if (dt > 0) { g.time += g.started ? dt : 0; const p = g.player.position; if (typeof p?.x === 'number') focus.copy(p); else focus.copy(g.camera.position); g.physics.step(dt, focus, (f) => { for (const s of sys) run(s, 'fixed', f); }); for (const s of sys) run(s, 'update', dt); pickItem(); if (cur && g.input.pressed('KeyE') && !g.ui.blocking) (cur as Interactable).run(); if (g.started) g.sky.update(dt); }
     for (const s of sys) run(s, 'late', g.paused ? 0 : real); if (cam) { const [x, y, z, tx, ty, tz] = cam; g.camera.position.set(x, g.world.heightAt(x, z) + y, z); g.camera.lookAt(tx, g.world.heightAt(tx, tz) + ty, tz); } terrain.update(real); engine.render(g.paused ? 0 : real); g.input.flush();
-    if (++frames === 3) { step(1, 'Ready'); document.getElementById('load')!.classList.add('done'); (window as any).__ready = true; } };
+    if (++frames === 3) { step(1, 'Ready'); woven(); (window as any).__ready = true; } };
   engine.adopt(engine.scene); engine.still(terrain.group); for (const n of ['ground', 'nature', 'trees']) engine.still(engine.scene.children.find((o) => o.name === n)); if (!cam && !only) { step(0.95, 'Sweeping the yard'); await warm(g, sys, (k) => step(0.95 + 0.05 * k, 'Sweeping the yard')); last = performance.now(); } requestAnimationFrame(tick);
 }
-boot().catch((e) => { console.error('boot failed', e); msg.textContent = 'Could not start: ' + (e?.message ?? e); });
+boot().catch(stuck);
