@@ -802,3 +802,12 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | پیش پایش. یکی هم برای او، و یکی برای کسی که ناوقت میایه. | At her feet. And one for him, and one for whoever comes late. | The Light of Shahmama |
 | مردم میگن معنای نامش ای است: روشنایی از کائنات می‌تابد. | People say his name means: the light shines through the universe. | The Light of Shahmama |
 | امشب تا دکان مه می‌رسه. بس است. | Tonight it goes as far as my shop. That is enough. | The Light of Shahmama |
+
+### shops, vehicles and house (src/game/own)
+
+- لباس‌فروشی : "clothes shop" : name of the shop in the journal
+- واسکت : "waistcoat"; بالاپوش : "coat"; چپن : "chapan"; پکول : "pakol"; دستمال : "scarf" : list of clothes
+- بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
+- موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
+- ورکشاپ موتر : "car workshop" : journal
+- خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy

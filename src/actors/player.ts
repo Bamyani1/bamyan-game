@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
+import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { Rig, character, dyed } from './rig';
 import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
 import { wool } from './winter';
@@ -35,6 +36,13 @@ export class Hero implements PlayerApi {
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
     const own = new Map<THREE.Material, THREE.Material>(); r.setMaterial((m) => { let c = own.get(m); if (!c) { c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 }); own.set(m, c); } return c; }); this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k); r.onStep = () => this.g.emit('footstep', { pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), run: this.real > 2.4, player: true }); const h = this.g.world.anchors.get('home'); if (h) this.teleport(h.x, h.z, h.yaw, h.y); else this.teleport(this.p.x, this.p.z, this.yaw);
+  }
+  /** What he wears now. */ worn: Wear = { ...FIRST }; private dressing = 0;
+  /** Other clothes: a new body on the same root. Its files and shaders are ready before it is swapped in, so nothing flickers. The last call wins. */
+  async wear(w: Wear) {
+    const old = this.rig, me = ++this.dressing; if (!old || sameWear(w, this.worn)) return; const g = this.g, def = await outfit(g, w); if (me !== this.dressing) return; const r = new Rig(def, old.lib, new THREE.Group()); r.setMaterial(colours(w)); g.engine.adopt(r.root); r.root.position.copy(this.root.position); g.scene.add(r.root); r.root.visible = false;
+    try { await g.engine.renderer.compileAsync(r.root, g.camera, g.scene); } catch { /* built on first sight then */ } r.root.removeFromParent(); if (me !== this.dressing) return; const now = this.rig!;
+    for (const m of [...now.full, ...now.low]) for (const x of [m.material].flat()) x.colorWrite = x.depthWrite = true; this.hidden = false; r.onStep = now.onStep; r.speed = now.speed; r.phase = now.phase; r.idle = now.idle; const mine = [...r.root.children], gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh); for (const o of gone) { o.removeFromParent(); (o as THREE.SkinnedMesh).skeleton.dispose(); } for (const o of mine) this.root.add(o); (r as { root: THREE.Object3D }).root = this.root; this.rig = r; this.worn = { ...w }; r.update(0);
   }
   /** In a vehicle, also while a scene has taken the controls away. */
   private get riding() { return !!this.vehicle && this.state !== 'dead'; }
