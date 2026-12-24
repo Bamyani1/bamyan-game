@@ -21,6 +21,7 @@ export class World {
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
   /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean;
+  /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: { list: number[]; show(no: number, on: boolean): void; away(x: number, z: number): boolean }; /** The open door leaves of a shop (number in the town) are solid, or folded away. */ leaf?: (no: number, shut: boolean) => void;
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();

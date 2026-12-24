@@ -44,7 +44,7 @@ varying vec4 vSh; varying float vId; float hs(vec2 p){ p=fract(p*vec2(123.34,456
   shut(f: Front, on: boolean, now = false) { f.to = on ? 1 : 0; if (now) { f.k = f.n = f.to; this.hung(f); this.cover(f, on, true); this.moving.delete(f); this.place(f); this.solid(f); } else { if (f.k !== f.to) this.g.audio?.play('shutter_roll', { pos: _p.set(f.u.x + (f.u.ax * f.u.w) / 2, f.u.fy + 1.8, f.u.z + (f.u.az * f.u.w) / 2), vol: 0.5 }); this.moving.add(f); } }
   cover(f: Front, on: boolean, now = false) { f.cto = on ? 1 : 0; if (now) f.c = f.cto; else this.moving.add(f); this.dirty = true; }
   /** What hangs in the opening goes in before the shutter comes down, and out again when it is up. */
-  private hung(f: Front) { const o = f.no * 4, e = f.n * f.n * (3 - 2 * f.n), d = takenIn.image.data as Float32Array; d[o] = f.u.az * e; d[o + 1] = -f.u.ax * e; takenIn.needsUpdate = true; }
+  private hung(f: Front) { this.g.world.leaf?.(f.no, f.n >= 1); const o = f.no * 4, e = f.n * f.n * (3 - 2 * f.n), d = takenIn.image.data as Float32Array; d[o] = f.u.az * e; d[o + 1] = -f.u.ax * e; takenIn.needsUpdate = true; }
   /** Is the shop at this lamp shut? Its light is out then. */
   dark(x: number, z: number) { if (!this.shutters.visible) return false; for (const f of this.list) if (f.k > 0.5 && Math.abs(x - f.u.x) < 6 && Math.abs(z - f.u.z) < 6) { const [X, Z] = this.at(f.u, f.u.w / 2, 1.1); if (Math.hypot(X - x, Z - z) < 0.3) return true; } return false; }
   private place(f: Front) {

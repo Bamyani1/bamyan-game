@@ -4,6 +4,7 @@ import type { Ambient, Soul } from './ambient';
 import type { Person } from './person';
 import type { ShopAt } from '../world/town/rooms/plan';
 import { Fronts, type Front } from '../world/town/fronts';
+import { Stalls, type Stall } from '../world/town/stalls';
 import { TRADER } from '../world/town/hours';
 import { Hands, V, ease } from '../game/life/hands';
 import { mesh, naanGeo, naanMat } from '../game/life/things';
@@ -14,22 +15,22 @@ import { Meals } from './meals';
 export type Step = (dt: number, t: number) => boolean;
 /** What somebody in need wants from the player. */
 interface Need { s: Soul; label: string; at: () => THREE.Vector3; r: number; help: () => void; over: () => void; t: number }
-const R = Math.random, KEEPERS: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man', 'man_a', 'man_b', 'man_c'], BASE = 1e5, NEAR = 62, _v = new THREE.Vector3();
+const R = Math.random, KEEPERS: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man', 'man_a', 'man_b', 'man_c'], BASE = 1e5, /** men at the stalls of the street */ STREET = 2e5, NEAR = 62, _v = new THREE.Vector3();
 const roll = (u: ShopAt, k: number) => (u.s * k) % 1;
 
 /** Lives with a clock: who keeps which shop, when he opens, eats, closes and goes home, and through which door. */
 export class Folk {
-  fronts: Fronts | null = null; doors: Doors; meals: Meals; need: Need | null = null; private t = 0; private cool = 25; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
+  fronts: Fronts | null = null; stalls: Stalls | null = null; doors: Doors; meals: Meals; need: Need | null = null; private t = 0; private cool = 25; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
   constructor(private g: Game, private amb: Ambient) {
     this.doors = new Doors(g, amb); this.meals = new Meals(g);
     const self = this; g.interact.add({ id: 'lend_hand', pos: () => this.need?.at() ?? _v.set(0, -1e4, 0), get r() { return self.need?.r ?? 0; }, get label() { return self.need?.label ?? ''; }, priority: 0.5, enabled: () => !!this.need && g.player.state === 'foot' && !this.amb.day.quiet(), run: () => { const n = this.need; if (!n) return; this.need = null; n.help(); } });
   }
   /** Things drawn once while loading; the shops are known by then. */
-  kit(): THREE.Object3D[] { const L = (this.g.world as unknown as { shops?: ShopAt[] }).shops; if (L?.length && !this.fronts) { this.fronts = new Fronts(this.g, L); this.fronts.free = this.free; } return [...(this.fronts?.kit() ?? []), ...this.doors.kit(), ...this.meals.kit()]; }
-  start() { if (this.ending > 0) this.sweep(); this.hour = -1; this.free = true; if (this.fronts) this.fronts.free = true; }
+  kit(): THREE.Object3D[] { const L = (this.g.world as unknown as { shops?: ShopAt[] }).shops; if (L?.length && !this.fronts) { this.fronts = new Fronts(this.g, L); this.fronts.free = this.free; this.stalls = new Stalls(this.g); this.stalls.free = this.free; } return [...(this.fronts?.kit() ?? []), ...this.doors.kit(), ...this.meals.kit()]; }
+  start() { if (this.ending > 0) this.sweep(); this.hour = -1; this.free = true; if (this.fronts) this.fronts.free = true; if (this.stalls) { this.stalls.free = true; this.stalls.now(); } }
   /** A mission begins: the hero's hands are free at once; the street changes when the screen is black. */
   end() { this.free = false; this.lent?.(); const n = this.need; this.need = null; if (n) { this.g.player.carry(null); if (n.s.steps) this.amb.drop(n.s); n.over(); } this.ending = 0.65; }
-  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); }
+  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); this.stalls?.reset(); }
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }
@@ -50,6 +51,15 @@ export class Folk {
     if (!this.fronts) return null; let b: Front | null = null, bd = 28; for (const f of this.fronts.list) { const d = Math.hypot(f.u.x - x, f.u.z - z); if (d < bd && f.k < 0.05 && !f.held && f.to === 0 && this.fronts.open(f) && !this.amb.taken(BASE + f.i) && !this.amb.kept(...this.mid(f, 0.6))) { bd = d; b = f; } }
     return b && see(...this.post(b)) ? { s: this.put(b), f: b } : null;
   }
+  /** The man behind the nearest cart or cloth that has nobody yet, out of sight; now and then somebody buys from him. */
+  seller(x: number, z: number, see: (x: number, z: number) => boolean) {
+    const L = this.stalls, A = this.amb; if (!L) return false; let b: Stall | null = null, bd = 26; for (const q of L.list) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd && !q.gone && L.open(q) && !A.taken(STREET + q.no) && !A.kept(q.x, q.z)) { bd = d; b = q; } } if (!b) return false; const q = b, low = /street|shoe|tool|cobbler|scale/.test(q.trade);
+    const free = (X: number, Z: number) => !A.solid(X, Z) && !A.nav.inBuilding(X, Z, 0.25) && !A.parked(X, Z, 0.3) && A.offRoad(X, Z, 0.2) && !A.souls.some((s) => Math.hypot(s.p.position.x - X, s.p.position.z - Z) < 0.6), spots = low ? [[0.1, -1], [-0.6, -1], [1.3, 0], [-1.3, 0]] : [[0.15, -0.95], [-0.5, -0.95], [1.35, 0.1], [-1.35, 0.1]], at = spots.map(([a, c]) => L.at(q, a, c)).find((v) => free(v[0], v[1])); if (!at || !see(at[0], at[1])) return false;
+    const s = A.add('shop', KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], at[0], at[1], Math.atan2(q.x - at[0], q.z - at[1]), { b: STREET + q.no, key: `s${Math.round(q.x)},${Math.round(q.z)}`, title: q.trade, stall: q }, '#' + Math.floor(((q.s * 887) % 1) * 5)); if (low) void s.p.play('sit_ground', { loop: true });
+    if (R() < 0.45) { const [cx, cz] = L.at(q, (R() - 0.5) * 0.8, 1.15); if (free(cx, cz)) { const c = A.add('stand', R() < 0.35 && !(A.day.on && A.day.late()) ? 'woman_a' : A.model(['man_a', 'man_b', 'man_c', 'elder_man']), cx, cz, q.yaw + Math.PI, { t: 60 }); if (R() < 0.5) void c.p.play('talk_a', { loop: true }); } } return true;
+  }
+  /** Evening: he gathers his things and goes home. The cart is gone as soon as nobody looks. */
+  private pack(s: Soul) { const q = s.stall!; for (const c of this.amb.souls) if (c.job === 'stand' && Math.hypot(c.p.position.x - q.x, c.p.position.z - q.z) < 1.8) this.stroll(c); void s.p.play(null); this.plan(s, [this.wait(s.p.sat ? 1.2 : 0.3), this.turn(s, Math.atan2(q.x - s.p.position.x, q.z - s.p.position.z)), this.run(() => { this.g.audio.play('cloth', { pos: s.p.position, vol: 0.5 }); this.stoop(s, 2.2); }), this.wait(2.3), this.run(() => { s.p.act = null; this.amb.leaveShop(s.b); s.b = -1; s.stall = undefined; this.stroll(s); this.doors.send(s); })]); }
   /** Somebody leaves the scene. */
   gone(s: Soul) { const f = this.front(s); if (f) f.held = false; s.steps = undefined; if (this.need?.s === s) { this.need.over(); this.need = null; } this.doors.release(s); this.meals.leave(s); }
 
@@ -119,13 +129,13 @@ export class Folk {
 
   // ---- the clock ----
   /** The clock was turned on (a night's sleep, an hour of rest): whoever is at the wrong place now is simply not there any more. */
-  private leap() { this.meals.clear(); for (const f of this.wary) f.held = false; this.wary.clear(); for (const s of [...this.amb.souls]) { const f = this.front(s); if (s.steps || s.dest || (f && !this.fronts!.open(f))) this.amb.drop(s); } this.doors.clear(); this.fronts?.now(); }
+  private leap() { this.meals.clear(); for (const f of this.wary) f.held = false; this.wary.clear(); for (const s of [...this.amb.souls]) { const f = this.front(s); if (s.steps || s.dest || s.job === 'stand' || (/^(walk|chat|carry)$/.test(s.job) && (R() < 0.4 || (this.amb.day.late() && /^(woman|boy)/.test(s.p.model)))) /* the hour brings others */ || (f && !this.fronts!.open(f)) || (s.stall && !this.stalls!.open(s.stall))) this.amb.drop(s); } this.doors.clear(); this.fronts?.now(); this.stalls?.now(); }
   update(dt: number) {
     const now = this.g.sky.time, by = Math.abs(now - this.hour), leap = this.g.sky.rate > 10 || (this.hour >= 0 && Math.min(by, 24 - by) > 0.2); this.hour = now; if (leap && this.free) { this.leap(); this.amb.refill(); }
-    this.fronts?.update(dt); this.doors.update(dt); this.meals.update(dt); if (!this.free) { if (this.ending > 0 && (this.ending -= dt) <= 0) this.sweep(); return; } this.cool -= dt; const g = this.g, P = g.player.position, n = this.need;
+    this.fronts?.update(dt); this.stalls?.update(dt); this.doors.update(dt); this.meals.update(dt); if (!this.free) { if (this.ending > 0 && (this.ending -= dt) <= 0) this.sweep(); return; } this.cool -= dt; const g = this.g, P = g.player.position, n = this.need;
     if (n) { n.t -= dt; if (n.t <= 0 || n.s.p.gone || n.s.p.fleeing || n.s.p.down || g.player.state === 'dead' || g.player.vehicle) { this.need = null; n.over(); } }
     if ((this.t -= dt) > 0) return; this.t = 0.5; const F = this.fronts, h = g.sky.time; if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !g.ui.blocking && R() < 0.05) this.spill();
-    this.doors.tick(h, P); if (!F) return;
+    this.doors.tick(h, P); if (!F) return; for (const s of this.amb.souls) if (s.stall && !s.steps && this.jobs < 7 && !this.stalls!.open(s.stall, h)) { this.pack(s); break; }
     for (const s of [...this.amb.souls]) { const f = this.front(s); if (!f || s.job !== 'shop') continue; const away = P.distanceTo(s.p.position);
       if (!F.open(f, h) && !f.held && this.jobs < 7 && !(away < 9 && this.insideOf(f, P))) { this.close(s, f); continue; } if (!s.ate && !s.p.act && !f.held && h > 12.1 + roll(f.u, 47) * 1 && h < 13.6) this.lunch(s);
       // He has not forgiven the player: the shutter comes down when he is seen, and goes up again when he has left.

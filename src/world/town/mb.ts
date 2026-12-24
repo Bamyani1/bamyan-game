@@ -51,6 +51,8 @@ export class MB {
     const box = new Map<number, [number[], number[]]>(); for (let i = 0; i < n; i++) { const r = root(i); let b = box.get(r); if (!b) box.set(r, (b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]])); for (let c = 0; c < 3; c++) { b[0][c] = Math.min(b[0][c], q[i * 3 + c]); b[1][c] = Math.max(b[1][c], q[i * 3 + c]); } }
     const far = new Map<number, number>(); for (const [r, b] of box) far.set(r, by(b[0], b[1])); for (let i = 0; i < n; i++) { const m = far.get(root(i))!; if (m <= 0) continue; const w = Math.max(0, Math.min(63, Math.ceil((fold ? q[i * 3 + 2] + m : m) / 0.025))), o = (v0 + i) * 4; this.e[o + 2] = id & 255; this.e[o + 3] = (id >> 8) | (w << 2); }
   }
+  /** Everything drawn since vertex `a` belongs to stall `no`, which is not there at night (see stalls.ts). */
+  owned(a: number, no: number) { for (let i = a; i < this.vn; i++) { this.e[i * 4 + 2] = no & 255; this.e[i * 4 + 3] = no >> 8; } }
   mat(layer: number, c: RGB = [255, 255, 255], k = 1) { this.layer = layer; this.r = Math.min(255, c[0] * k); this.g = Math.min(255, c[1] * k); this.b = Math.min(255, c[2] * k); return this; }
   weather(hb = -1e9, ht = 1e9) { this.hb = hb; this.ht = ht; return this; }
   private grow() { const g = <T extends Float32Array | Int8Array | Uint8Array>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a as never); return b; }; this.p = g(this.p); this.n = g(this.n); this.uvs = g(this.uvs); this.c = g(this.c); this.d = g(this.d); this.e = g(this.e); }

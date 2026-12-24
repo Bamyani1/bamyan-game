@@ -50,6 +50,8 @@ export class Props {
     m.visible = false; root.add(m); this.mesh = m; this.warm = 3;
   }
   private swap(it: Item, on: boolean) { it.on = on; if (!it.n) return; const ix = it.geo.index!, a = ix.array as Uint16Array | Uint32Array; if (on) { it.saved = a.slice(it.start, it.start + it.n); a.fill(0, it.start, it.start + it.n); } else if (it.saved) { a.set(it.saved, it.start); it.saved = null; } ix.addUpdateRange(it.start, it.n); ix.needsUpdate = true; }
+  /** Gives the place back to the drawn version, which goes away with its stall. */
+  off(it: Item) { this.swap(it, false); }
   /** items: everything in the cells around the camera. */
   update(items: Item[], x: number, y: number, z: number) {
     const m = this.mesh; if (!m) return; const l: Item[] = []; for (const it of items) { it.d = Math.hypot(it.x - x, it.m.elements[13] - y, it.z - z); if (this.near[it.kind] !== undefined && it.d < (isPile(it.kind) ? PILE : it.on ? HIDE : SHOW)) l.push(it); } if (l.length > MAX) { l.sort((a, b) => a.d - b.d); l.length = MAX; }
