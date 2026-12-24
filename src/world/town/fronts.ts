@@ -37,6 +37,8 @@ varying vec4 vSh; varying float vId; float hs(vec2 p){ p=fract(p*vec2(123.34,456
   kit() { const l = [this.shutters, this.covers].map((m) => { const o = new THREE.InstancedMesh(m.geometry, m.material, 1); o.setMatrixAt(0, _m.identity()); o.setColorAt(0, _c.set(1, 1, 1)); o.castShadow = m.castShadow; o.receiveShadow = true; return o; }); return l; }
   /** Shop frame to world. */
   at(u: ShopAt, x: number, z: number): [number, number] { return [u.x + u.ax * x - u.az * z, u.z + u.az * x + u.ax * z]; }
+  /** Another day of the week: `h` gives the hours of today from the usual ones. */
+  today(h: (usual: [number, number], trade: string, s: number) => [number, number]) { for (const f of this.list) f.hours = h(hoursOf(f.u), f.u.trade, f.u.s); }
   open(f: Front, t = this.g.sky.time) { return !this.free || inHours(f.hours, t); }
   /** Somebody stands in the shop or in its door. */
   private inside(f: Front) { const P = this.g.player.position; if (typeof P?.x !== 'number') return false; const u = f.u, dx = P.x - u.x, dz = P.z - u.z, a = dx * u.ax + dz * u.az, c = dz * u.ax - dx * u.az; return a > -0.4 && a < u.w + 0.4 && c > -u.d - 0.3 && c < 0.75; }
