@@ -40,7 +40,17 @@ export function generator() {
   mesh(geo('gengine', () => one(box(0.24, 0.24, 0.27, -0.13, 0.17, 0), new THREE.CylinderGeometry(0.115, 0.115, 0.28, 18).rotateZ(Math.PI / 2).translate(0.14, 0.18, 0), new THREE.CylinderGeometry(0.1, 0.1, 0.03, 18).rotateX(Math.PI / 2).translate(-0.13, 0.19, 0.15), ...[0, 1, 2, 3].map((i) => box(0.16, 0.012, 0.2, -0.13, 0.3 + i * 0.022, 0)), box(0.2, 0.13, 0.03, 0.17, 0.32, 0.17), new THREE.CylinderGeometry(0.045, 0.045, 0.2, 12).rotateZ(Math.PI / 2).translate(-0.12, 0.35, -0.16))), M.dark, 0, 0, 0, o);
   mesh(geo('gtank', () => one(box(0.5, 0.13, 0.33, 0, 0.455, 0), new THREE.CylinderGeometry(0.035, 0.035, 0.03, 14).translate(0.1, 0.535, 0))), M.red, 0, 0, 0, o); mesh(geo('gplate', () => box(0.1, 0.05, 0.004, 0.17, 0.33, 0.187)), M.steel, 0, 0, 0, o); return o;
 }
+/** The receiver of a field telephone, upright, ear and mouth towards +x. */
+export const handset = () => mesh(geo('handset', () => one(box(0.02, 0.15, 0.026, -0.012, 0, 0), ...[-1, 1].map((s) => new THREE.CylinderGeometry(0.024, 0.02, 0.026, 14).rotateZ(Math.PI / 2).translate(0.004, s * 0.078, 0)))), mats().dark);
+/** The table of the post: the field telephone with its crank, and the book in which they write what they take. `ear` is the receiver on its rest. */
+export function desk() {
+  const o = new THREE.Group(), M = mats(); mesh(geo('table', () => one(box(0.86, 0.035, 0.5, 0, 0.72, 0), ...[-1, 1].flatMap((s) => [-1, 1].map((z) => box(0.05, 0.7, 0.05, s * 0.38, 0.35, z * 0.2))), box(0.78, 0.09, 0.02, 0, 0.655, 0.21), box(0.78, 0.09, 0.02, 0, 0.655, -0.21))), M.wood, 0, 0, 0, o);
+  const t = new THREE.Group(); t.position.set(0.24, 0.737, -0.04); t.rotation.y = -0.25; o.add(t); mesh(geo('tbox', () => one(box(0.27, 0.13, 0.17, 0, 0.065, 0), box(0.275, 0.012, 0.175, 0, 0.132, 0))), M.iron, 0, 0, 0, t); mesh(geo('tparts', () => one(...[-1, 1].flatMap((s) => [box(0.014, 0.03, 0.05, s * 0.05, 0.152, 0), box(0.03, 0.02, 0.012, s * 0.05, 0.172, 0.022)]), new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8).rotateZ(Math.PI / 2).translate(0.155, 0.075, 0), box(0.008, 0.07, 0.014, 0.178, 0.1, 0), new THREE.CylinderGeometry(0.009, 0.009, 0.034, 8).rotateZ(Math.PI / 2).translate(0.196, 0.13, 0))), M.dark, 0, 0, 0, t); mesh(geo('tplate', () => one(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 18).rotateX(Math.PI / 2).translate(-0.06, 0.07, 0.087), box(0.07, 0.028, 0.004, 0.05, 0.075, 0.087))), M.steel, 0, 0, 0, t);
+  const ear = handset(); ear.name = 'ear'; ear.rotation.set(0, 0, -Math.PI / 2); ear.position.set(0, 0.198, 0); t.add(ear);
+  const b = new THREE.Group(); b.position.set(-0.17, 0.738, 0.04); b.rotation.y = 0.12; o.add(b); mesh(geo('cover', () => box(0.47, 0.008, 0.325, 0, 0.004, 0)), M.red, 0, 0, 0, b); mesh(geo('pages', () => one(...[-1, 1].map((s) => new THREE.BoxGeometry(0.222, 0.016, 0.3).rotateZ(-s * 0.035).translate(s * 0.113, 0.016, 0)))), M.cloth, 0, 0, 0, b);
+  mesh(geo('lines', () => one(...[-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => new THREE.BoxGeometry(0.17 - ((i * 7) % 5) * 0.014, 0.001, 0.0035).rotateZ(-s * 0.035).translate(s * 0.113 - ((i * 7) % 5) * 0.005, 0.0248, -0.115 + i * 0.028))))), M.dark, 0, 0, 0, b); return o;
+}
 /** The stone in his hand. */
 export const pebble = () => mesh(geo('pebble', () => new THREE.IcosahedronGeometry(0.035, 1).scale(1, 0.7, 0.85)), mats().stone);
 /** All of it once, to be prepared while the game loads. */
-export const samples = () => [rifle(), rifle(true), horn(), wirebox(), cups(), cups(true), mount(), rack(), generator(), pebble()];
+export const samples = () => [rifle(), rifle(true), horn(), wirebox(), cups(), cups(true), mount(), rack(), generator(), desk(), pebble()];
