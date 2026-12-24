@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
-import { Climb, Knees, Lift, Release, type Edge } from './moves'; import { ShutIn } from './shut';
+import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves'; import { ShutIn } from './shut';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { Rig, character, dyed } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
@@ -228,6 +228,7 @@ export class Hero implements PlayerApi {
   }
   /** Four jumps at the same place, one soon after the other: perhaps he is shut in, in a yard without a gate or a gap between houses. Then he goes back to where he walked before. */
   private vain = { n: 0, t: 0, p: new THREE.Vector3() }; private shut: ShutIn | null = null; private walked: THREE.Vector3[] = [];
+  /** the hand on a door */ private atDoor = new Push();
   private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || !this.walked.length) return; o.n = 0; this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
   private track() {
     const W = this.walked, l = W[W.length - 1]; if (this.ground && this.tick % 15 === 0 && (!l || l.distanceTo(this.p) > 1.5)) { W.push(this.p.clone()); if (W.length > 60) W.shift(); }
@@ -322,7 +323,7 @@ export class Hero implements PlayerApi {
     }
     // eyes: opponent, the thing you can use, someone close, or where the camera points
     let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current && g.interact.current.id !== 'life-busy') { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
-    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY - (this.riding ? r.twist : 0); r.lookPitch = this.lookP + (this.riding ? r.bend * 0.8 : 0); r.talk += ((shared.says === 'Jan Mohsen' ? 1 : 0) - r.talk) * e(8); r.eyeYaw = Math.max(-0.4, Math.min(0.4, ty - this.lookY)); r.eyePitch = tp - this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); this.pose?.(r, dt); if (this.hang && !this.riding && !this.hang.pose(r, this.root, this.hang.t, dt)) this.hang = null; const up = this.lift; if (up) up.before(r, this.root, dt); else if (this.letGo && (this.state !== 'foot' || this.load || !this.letGo.before(r, this.root, dt))) { this.letGo = null; r.palms[0].w = r.palms[1].w = 0; } r.update(dt); this.posed?.(r);
+    this.lookY += (ty - this.lookY) * e(5); this.lookP += (tp - this.lookP) * e(5); r.lookYaw = this.lookY - (this.riding ? r.twist : 0); r.lookPitch = this.lookP + (this.riding ? r.bend * 0.8 : 0); r.talk += ((shared.says === 'Jan Mohsen' ? 1 : 0) - r.talk) * e(8); r.eyeYaw = Math.max(-0.4, Math.min(0.4, ty - this.lookY)); r.eyePitch = tp - this.lookP; if (cam.mode === 'photo' && !r.playing('photo')) { r.play('photo', { upper: true }); } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2); this.pose?.(r, dt); if (this.hang && !this.riding && !this.hang.pose(r, this.root, this.hang.t, dt)) this.hang = null; const up = this.lift; if (up) up.before(r, this.root, dt); else if (this.letGo && (this.state !== 'foot' || this.load || !this.letGo.before(r, this.root, dt))) { this.letGo = null; r.palms[0].w = r.palms[1].w = 0; } if (!this.riding) { const at = !up && !this.letGo && !this.load && !this.hang && !this.busy && this.ground && !this.atk ? (g.world as unknown as { leaves?: { near(x: number, z: number): Leaf | null } }).leaves?.near(this.p.x, this.p.z) ?? null : null; this.atDoor.pose(r, this.root, at && Math.abs(at.hy - 1 - this.p.y) < 1 ? at : null, this.velocity.x, this.velocity.z, dt); } r.update(dt); this.posed?.(r);
     if (up) { up.after(r, this.root, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06); if (up.done) { this.lift = null; r.palms[0].w = r.palms[1].w = 0; } }
   }
 }

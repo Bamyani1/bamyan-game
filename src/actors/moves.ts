@@ -70,3 +70,15 @@ export class Release {
   private t = 0; private from = 1; constructor(private o: THREE.Object3D, private half: number) {}
   before(r: Rig, root: THREE.Object3D, dt: number) { this.t += dt; root.updateMatrixWorld(); root.worldToLocal(this.o.getWorldPosition(_a)); if (this.t <= dt && _a.distanceTo(r.local('L_Hand', _b).add(r.local('R_Hand', _c)).multiplyScalar(0.5)) > 0.45) return false; /* it is somewhere else at once */ const far = Math.hypot(_a.x, _a.y - 1.25, _a.z); if (far > 1.25 || !this.o.parent) this.from = Math.max(0, this.from - dt * 7); const w = this.from * (1 - part(this.t, 0.22, 0.5)); r.bend = Math.max(r.bend, 0.5 * w * clamp((1 - _a.y) / 0.9)); if (_a.z < 0.1) this.from = 0; for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.1, w); return this.t < 0.5 && this.from > 0; }
 }
+/** What a door tells about the leaf in front of somebody: where a hand belongs, the way it is pushed and how far it stands open. */
+export interface Leaf { hx: number; hy: number; hz: number; nx: number; nz: number; k: number }
+/** Walking into a house: the hand on the side of the leaf goes to its edge, pushes it and lets go when the way is free. */
+export class Push {
+  private w = 0; private side = 0; private g = V();
+  pose(r: Rig, root: THREE.Object3D, d: Leaf | null, vx: number, vz: number, dt: number) {
+    let on = false; const p = this.g; if (d) { root.updateMatrixWorld(); root.worldToLocal(_a.set(d.hx, d.hy, d.hz)); const far = Math.hypot(_a.x, _a.z); on = d.k < 0.93 && _a.z > 0.12 && far < 0.95 && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3); if (on && this.w <= 0) { this.side = _a.x > 0 ? 0 : 1; if (r.palms[this.side].w > 0.05) on = false; else r.palm(this.side, p); } }
+    if (!on && this.w <= 0) return; this.w = clamp(this.w + (on ? dt / 0.2 : -dt / 0.28)); const o = r.palms[this.side], s = this.side ? -1 : 1;
+    if (on) { const n = _b.set(d!.nx, 0, d!.nz).applyQuaternion(_q.copy(root.quaternion).invert()); _a.addScaledVector(n, -0.035); p.lerp(_a, 1 - Math.exp(-22 * dt)); o.n.copy(n); o.f.set(-s * 0.15, 0.9, 0.35).normalize(); } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
+    o.p.copy(p); o.dir = 1; o.grip = 0.08; o.w = ease(this.w); if (on) r.bend = Math.max(r.bend, 0.1 * o.w);
+  }
+}
