@@ -7,6 +7,7 @@ import type { Input } from './input';
 import type { Assets } from './assets';
 import type { World } from '../world/world';
 import type { Sky } from '../world/sky';
+import type { Terrain } from '../world/terrain';
 
 export type V3 = THREE.Vector3;
 export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water' | 'wood';
@@ -144,6 +145,7 @@ export interface UiApi {
   say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
   toast(title: string, body?: string): void;
   banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: string, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; key?: string; secs?: number }): Promise<void>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   meter(label: string | null, v?: number, max?: number): void;
@@ -184,7 +186,7 @@ export interface HeritageApi {
 export interface Events {
   'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
   'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
-  'npc:hit': { npc: Npc; pos: V3; /** he had his arms up */ blocked?: boolean }; 'npc:down': { npc: Npc }; /** his blow is on its way */ 'npc:swing': { pos: V3 }; 'npc:talk': { npc: Npc };
+  'npc:hit': { npc: Npc; pos: V3; /** he had his arms up */ blocked?: boolean }; 'npc:down': { npc: Npc }; /** his blow is on its way */ 'npc:swing': { pos: V3 }; 'npc:talk': { npc: Npc }; /** the player lent somebody a hand */ 'folk:helped': { who: string };
   'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean }; /** a falling body reaches the ground */ 'body:fall': { pos: V3 }; 'player:land': { speed: number };
   footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
   'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };
@@ -192,6 +194,8 @@ export interface Events {
   wanted: { level: number }; photo: { pos: V3; dir: V3 }; crime: { kind: string; heat: number }; /** caught by the police */ busted: Record<string, never>;
   /** The player held Enter to skip a whole cutscene. */
   'scene:skip': Record<string, never>;
+  /** A tile of the valleys outside the town (world/valley) was loaded or dropped. */
+  'valley:enter': { i: number; k: number }; 'valley:leave': { i: number; k: number };
 }
 export type EventKey = keyof Events;
 
@@ -206,7 +210,7 @@ export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
-  /** Long sums about the whole map, only while the game loads. */ beside: Beside;
+  /** Long sums about the whole map, only while the game loads. */ beside: Beside; terrain: Terrain;
   interact: InteractApi;
   player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;

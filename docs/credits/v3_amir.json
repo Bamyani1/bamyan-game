@@ -1,0 +1,6 @@
+[
+  { "what": "Lakes, roads, houses, yurts and places of Band-e Amir, December 2026", "author": "OpenStreetMap contributors", "licence": "ODbL 1.0", "url": "https://www.openstreetmap.org/copyright" },
+  { "what": "Heights of Band-e Amir", "author": "European Space Agency, produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved", "licence": "Copernicus DEM licence, free use with credit", "url": "https://registry.opendata.aws/copernicus-dem/" },
+  { "what": "Ground colour, fields and small relief of Band-e Amir (Sentinel-2 L2A, 2020)", "author": "contains modified Copernicus Sentinel data 2020, ESA", "licence": "Copernicus Sentinel data terms, free use with credit", "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/" },
+  { "what": "Trees of Band-e Amir (1 m canopy height map)", "author": "Meta and World Resources Institute", "licence": "CC BY 4.0", "url": "https://registry.opendata.aws/dataforgood-fb-forests/" }
+]

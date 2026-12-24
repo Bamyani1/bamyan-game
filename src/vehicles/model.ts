@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
+import { plates } from './plates';
 import { Riders } from './riders';
 import { SPECS, VARY, type Look, type Spec } from './specs';
 /** Each vehicle is drawn with a few merged meshes. Paint, dust, damage and lamps are per-instance attributes, so all vehicles of a kind share materials. */
@@ -189,9 +190,9 @@ export class Visual {
     this.cargo.name = 'cargo'; this.cargo.position.set(...model.spec.cargo); this.seat.name = 'seat'; this.seat.position.set(...model.spec.seat); this.root.add(this.cargo, this.seat); this.spinA = model.wheels.map(() => 0); this.drop = model.wheels.map(() => 0);
   }
   rider(g: THREE.BufferGeometry) { this.driver.geometry = g; }
-  taxi = false; private extra: THREE.Mesh | null = null; top = new THREE.Vector3();
-  /** Roof sign for taxis, light bar for the police. */
-  dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
+  taxi = false; private extra: THREE.Mesh | null = null; private plate: THREE.Mesh | null = null; top = new THREE.Vector3();
+  /** Number plates, a roof sign for taxis, a light bar for the police. */
+  dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.plate) this.root.remove(this.plate); this.plate = plates(this.model.spec.file, this.taxi); if (this.plate) { this.plate.visible = this.lod <= 0; this.root.add(this.plate); } if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
   paint(c: number) { const k = new THREE.Color(c); this.a.setXYZ(0, k.r, k.g, k.b); this.a4.setXYZ(0, k.r, k.g, k.b); this.a.needsUpdate = this.a4.needsUpdate = true; }
   /** the front doors, left and right: 0 shut, 1 wide open */ open = [0, 0];
   state(dust: number, damage: number, head: number, tail: number, burnt: number) { head += 16 * Math.round(this.open[0] * 31) + 512 * Math.round(this.open[1] * 31); if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
@@ -200,7 +201,7 @@ export class Visual {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;
     for (const p of this.parts) { if (p.part.glass) { p.mesh.geometry = p.lods[Math.min(l, p.lods.length - 1)]; continue; } p.mesh.visible = near; p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main); }
     for (const w of this.wm) { w.mesh.visible = near; w.mesh.castShadow = sh === 2; } for (const m of this.farWheels) { m.visible = l === 1; m.castShadow = sh === 2; }
-    this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.driver.castShadow = sh === 2; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
+    this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.driver.castShadow = sh === 2; if (this.plate) this.plate.visible = near; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
   }
   /** drop: suspension offset from rest per wheel, positive = wheel lower. */
   wheels(steer: number) {

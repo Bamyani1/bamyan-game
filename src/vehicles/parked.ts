@@ -5,13 +5,16 @@ import { Car, type Ctx } from './car';
 import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
+import { middleOf, tileKey } from '../world/valley/format';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
-interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; look: Look; color: THREE.Color; hex: number; dust: number; m: THREE.Matrix4; car: Car | null; /** 0 not checked yet, 1 free, 2 blocked by a wall or stall */ ok: 0 | 1 | 2; /** driven away or wrecked */ gone: boolean; hide: boolean; /** times moved along the row to find room */ tries: number }
+interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; look: Look; color: THREE.Color; hex: number; dust: number; m: THREE.Matrix4; car: Car | null; /** 0 not checked yet, 1 free, 2 blocked by a wall or stall */ ok: 0 | 1 | 2; /** driven away or wrecked */ gone: boolean; hide: boolean; /** times moved along the row to find room */ tries: number; /** tile of the valleys it stands in */ tile?: number }
 interface List { mesh: THREE.InstancedMesh; a: THREE.InstancedBufferAttribute; b: THREE.InstancedBufferAttribute; n: number; cap: number; /** which vehicle the buffers hold in each place, and whether that is new for the graphics chip */ has: (Spot | null)[]; fresh: boolean }
 const REAL = 27, L1 = 46, L2 = 115, SHOW = 420;
 const BAZAAR = (x: number, z: number) => x > -60 && x < 1290 && z > -310 && z < -100;
 /** Middle of each trading yard: x, z, half width, half depth, vehicles. */
 const YARDS = [[343, -180, 22, 16, 7], [402, -178, 18, 14, 5], [664, -214, 20, 13, 6], [214, -170, 20, 12, 5], [925, -168, 24, 12, 6]];
+/** The walled yard east of the bazaar, full on satellite pictures: rows along its walls and groups in the middle. x, z, heading, number, step along x and z. */
+const YARD_ROWS = [[945, -214, 0.35, 12, 3.6, 1.15], [987, -193, 1.9, 5, -1.7, 5.4], [974, -152, 1.9, 5, -2.2, 5.6], [931, -203, 1.2, 4, -1.4, 5.8], [962, -181, 0.1, 4, 3.4, 0.6], [933, -153, 0.4, 4, 3.6, 1.2], [919, -152, 0.5, 2, 1.2, 5.6]];
 /** Where shared taxis wait, in a row: x, z, number, heading. */
 const STANDS = [[389, -184, 6, 0], [391, -172, 5, Math.PI], [655, -209, 5, 0]];
 /** Places that need more free space than the usual 5.5 m. */
@@ -24,7 +27,18 @@ export class ParkedRows {
   spots: Spot[] = []; private grid = new Map<string, Spot[]>(); private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>(); private sign!: List; private f = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere();
   private seed = 11; private rnd = () => (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; private mouths: [number, number, number][] = [];
   private early = true;
-  constructor(private x: Ctx) { this.find(); this.early = false; this.build(); }
+  constructor(private x: Ctx) { this.find(); this.early = false; this.build(); x.g.on('valley:enter', ({ i, k }) => this.village(i, k)); x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k))); }
+  /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
+  private village(i: number, k: number) {
+    const W = this.x.g.world, key = tileKey(i, k), H = W.light?.tiles.get(key)?.houses; if (!H) return; const X = middleOf(i), Z = middleOf(k), seed = this.seed; this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);
+    const inside = (x: number, z: number, r: number) => { for (let e = 0; e < H.length; e += 7) { const dx = x - X - H[e] / 16, dz = z - Z - H[e + 1] / 16, a = H[e + 2] / 16 + r, b = H[e + 3] / 16 + r; if (dx * dx + dz * dz > a * a + b * b) continue; const t = (H[e + 4] / 1e4) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); if (Math.abs(dx * c + dz * s) < a && Math.abs(dz * c - dx * s) < b) return true; } return false; };
+    for (let e = 0; e < H.length; e += 7) {
+      const u = this.rnd(), v = this.rnd(), turn = this.rnd() < 0.5 ? 0 : Math.PI; if (u > 0.1) continue; const hx = X + H[e] / 16, hz = Z + H[e + 1] / 16, n = W.nearestRoad(hx, hz, 30, 3); if (!n) continue; const p = n.road.p, o = Math.min(n.k, p.length - 6), dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2], l = Math.hypot(dx, dz) || 1, side = Math.sign((hz - p[o + 2]) * dx - (hx - p[o]) * dz) || 1;
+      const kind: VehicleKind = v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang', w = n.road.w / 2 + SPECS[kind].size[0] / 2 + 0.25, x = p[o] - (dz / l) * side * w, z = p[o + 2] + (dx / l) * side * w; if (inside(x, z, SPECS[kind].size[2] / 2)) continue; const s = this.put(x, z, Math.atan2(dx, dz) + turn + (v - 0.5) * 0.12, kind, 0.4); if (s) s.tile = key;
+    }
+    this.seed = seed;
+  }
+  private leave(key: number) { this.spots = this.spots.filter((s) => { if (s.tile !== key) return true; if (s.car?.parked) s.car.remove(); const g = `${Math.floor(s.x / 10)},${Math.floor(s.z / 10)}`, l = this.grid.get(g)?.filter((q) => q !== s); if (l?.length) this.grid.set(g, l); else this.grid.delete(g); return false; }); }
   private find() {
     const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
     for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
@@ -49,6 +63,7 @@ export class ParkedRows {
     // a road site west of town: roller and water tanker on the verge
     site: for (const r of W.j.roads) { if (r.cls !== 'primary' && r.cls !== 'secondary') continue; for (let k = 6; k < r.p.length - 6; k += 3) { const x = r.p[k], z = r.p[k + 2]; if (x > -200 || x < -900) continue; const dx = r.p[k + 3] - x, dz = r.p[k + 5] - z, l = Math.hypot(dx, dz) || 1, o = r.w / 2 + 1.5, y = Math.atan2(dx, dz); const at = (q: number): [number, number] => [x - (dz / l) * o + (dx / l) * q, z + (dx / l) * o + (dz / l) * q]; if (this.put(...at(0), y, 'truck', 0, 1, 'roller')) { this.put(...at(-11), y, 'truck', 0, 1, 'tanker'); break site; } } }
     for (const [cx, cz, w, d, n] of YARDS) for (let i = 0, t = 0; i < n && t < 120; t++) { const x = cx + (rnd() * 2 - 1) * w, z = cz + (rnd() * 2 - 1) * d; if (put(x, z, rnd() < 0.7 ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.3 : rnd() * 6.28, pick([['truck', 0.5], ['van', 0.25], ['hilux', 0.15], ['zarang', 0.1]]), 0, 1.4)) i++; }
+    for (const [x0, z0, y, n, dx, dz] of YARD_ROWS) for (let i = 0; i < n; i++) if (rnd() < 0.85) put(x0 + dx * i, z0 + dz * i, y + (rnd() - 0.5) * 0.16 + (rnd() < 0.3 ? Math.PI : 0), pick([['corolla', 0.4], ['van', 0.25], ['hilux', 0.2], ['truck', 0.15]]), 0, 0.35);
   }
   private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd())): Spot | null {
     const W = this.x.g.world, R = this.x.roads;
@@ -57,7 +72,7 @@ export class ParkedRows {
     const own = W.nearestRoad(x, z, 12, 3); if (own && own.dist < own.road.w / 2 - onRoad) return null; for (const m of this.mouths) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.6) return null; for (const m of KEEP) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.4) return null; for (const [n, a] of W.anchors) if (Math.hypot(a.x - x, a.z - z) < (ROOM[n] ?? 5.5) + hl * 0.4) return null;
     const box = (k: Spot) => { if (k.ok === 2) return false; const T = SPECS[k.look], dx = k.x - x, dz = k.z - z, d = k.yaw - yaw, l = Math.abs(dx * s + dz * c), w = Math.abs(dx * c - dz * s), cs = Math.abs(Math.cos(d)), sn = Math.abs(Math.sin(d)); return l < hl + (cs * T.size[2] + sn * T.size[0]) / 2 + gap && w < hw + (cs * T.size[0] + sn * T.size[2]) / 2 + 0.3; }; if (this.near(x, z).some(box)) return null;
     // Not beside a bridge, nor where the ground drops away under a wheel or right next to the car. At the start such a place still counts as taken, so the rest of the rows stay the same.
-    let bad = W.j.bridges.some((b) => { const dx = x - b.x, dz = z - b.z, bs = Math.sin(b.yaw), bc = Math.cos(b.yaw); return Math.abs(dx * bs + dz * bc) < b.len / 2 + 10 && Math.abs(dx * bc - dz * bs) < b.w / 2 + 4; }); { const y0 = W.heightAt(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) for (const [o, lim] of [[0, 0.42], [0.9, 0.75]]) { const u = (hl * 0.75 + o) * a, v = (hw * 0.85 + o) * b; if (Math.abs(W.heightAt(x + s * u + c * v, z + c * u - s * v) - y0) > lim) bad = true; } } if (bad && !this.early) return null;
+    let bad = W.bridges.some((b) => { const dx = x - b.x, dz = z - b.z, bs = Math.sin(b.yaw), bc = Math.cos(b.yaw); return Math.abs(dx * bs + dz * bc) < b.len / 2 + 10 && Math.abs(dx * bc - dz * bs) < b.w / 2 + 4; }); { const y0 = W.heightAt(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) for (const [o, lim] of [[0, 0.42], [0.9, 0.75]]) { const u = (hl * 0.75 + o) * a, v = (hw * 0.85 + o) * b; if (Math.abs(W.heightAt(x + s * u + c * v, z + c * u - s * v) - y0) > lim) bad = true; } } if (bad && !this.early) return null;
     const rnd = this.rnd, q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), grid = this.grid, hex = S.colors[(rnd() * S.colors.length) | 0], e: Spot = { x, z, yaw, kind, look, hex, color: new THREE.Color(hex), dust: 0.15 + rnd() * 0.35, m: new THREE.Matrix4(), car: null, ok: 0, gone: false, hide: false, tries: 0 }; Car.rest(this.x, S, x, z, yaw, p, q); e.m.compose(p, q, one); if (bad) e.gone = true; else this.spots.push(e); const k = `${Math.floor(x / 10)},${Math.floor(z / 10)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k)!.push(e); return e;
   }
   private tops = new Map<Look, [number, number, number]>(); private top(l: Look) { let t = this.tops.get(l); if (!t) this.tops.set(l, (t = signTop(this.x.models.get(l), 'taxi').toArray())); return t; }
@@ -69,7 +84,7 @@ export class ParkedRows {
   private build() {
     const own = (m: THREE.Material) => { const c = m.clone(); c.userData = {}; return c; }, M = this.x.models, root = new THREE.Group(); root.name = 'parked_rows'; this.x.g.scene.add(root); const count = new Map<string, number>(); for (const s of this.spots) count.set(SPECS[s.look].file, (count.get(SPECS[s.look].file) ?? 0) + 1);
     const list = (g: THREE.BufferGeometry, mat: THREE.Material, cap: number, glass = false): List => { const r = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.setIndex(g.index); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); for (const e of [a, b]) e.setUsage(THREE.DynamicDrawUsage); r.setAttribute('iA', a); r.setAttribute('iB', b); const mesh = new THREE.InstancedMesh(r, mat, cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.renderOrder = glass ? 2 : 0; mesh.count = 0; mesh.visible = false; root.add(mesh); return { mesh, a, b, n: 0, cap, has: new Array(cap).fill(null), fresh: false }; };
-    const plain = M.rows(M.plain); for (const [file, n] of count) { const kind = (Object.keys(SPECS) as Look[]).find((k) => SPECS[k].file === file)!, m = M.get(kind), body = m.far.body, cap = Math.min(n, 160); const shade = list(cluster(body[1], 0.2), plain, cap); const sm = shade.mesh; sm.castShadow = true; sm.receiveShadow = false; sm.onBeforeShadow = () => { sm.count = shade.n; }; sm.onBeforeRender = () => { sm.count = 0; };
+    const plain = M.rows(M.plain); for (const [file, n] of count) { const kind = (Object.keys(SPECS) as Look[]).find((k) => SPECS[k].file === file)!, m = M.get(kind), body = m.far.body, cap = Math.min(n + (this.x.g.world.valley ? 40 : 0), 160); const shade = list(cluster(body[1], 0.2), plain, cap); const sm = shade.mesh; sm.castShadow = true; sm.receiveShadow = false; sm.onBeforeShadow = () => { sm.count = shade.n; }; sm.onBeforeRender = () => { sm.count = 0; };
       this.lists.set(file, { near: list(body[2], plain, cap), mid: list(body[1], plain, cap), far: list(cluster(body[1], 0.3), plain, cap), glass: m.body.filter((p) => p.glass).map((p) => list(p.geo[Math.min(1, p.geo.length - 1)], M.rows(p.mat), cap, true)), shade }); }
     this.sign = list(SIGN.g, own(SIGN.mat()), 80);
   }
