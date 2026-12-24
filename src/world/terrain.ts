@@ -50,7 +50,7 @@ export class Terrain {
     const dt = (im: ImageData, near: boolean) => { const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), im.width, im.height); t.magFilter = near ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = near ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; t.generateMipmaps = !near; t.needsUpdate = true; return t; };
     const mk = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'data/macro.jpg'); mk.colorSpace = THREE.SRGBColorSpace; mk.flipY = false; mk.needsUpdate = true;
     const { col, nor, avg } = await this.arrays(); const u = { tN: { value: nt }, tA: { value: dt(w.splatA, false) }, tP: { value: findPlots(w) }, tG: { value: gullies(this.g, nt, 2 * w.half, 34, 3, 2, true) }, tE: { value: dt(w.splatB, false) }, tM: { value: mk }, tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } };
-    const m = (this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })); m.userData.snow = true;
+    const m = (this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })); m.userData.snow = m.userData.tracks = true;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.)).xyz;');
