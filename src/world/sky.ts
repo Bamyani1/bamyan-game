@@ -230,10 +230,10 @@ export class Sky implements Weather {
     const sa = Math.atan2(this.sunDir.z, this.sunDir.x); const side = read(sa + 1.7, 0.06).lerp(read(sa + 3.1, 0.06), 0.5), to = read(sa, 0.07), up = read(sa + 2, 0.7);
     side.r += 0.07 * glow; side.g += 0.129 * glow; side.b += 0.161 * glow; to.r += 0.71 * glow; to.g += 0.56 * glow; to.b += 0.3 * glow; up.r += 0.036 * glow; up.g += 0.08 * glow; up.b += 0.138 * glow;
     { const k = this.night * (0.4 + 0.6 * (this.mat.uniforms.stary.value as THREE.Vector2).y); side.r += 0.028 * k; side.g += 0.052 * k; side.b += 0.095 * k; }
-    const eve = this.time > 12 ? S(0.42 - el, 0, 0.3) * S(el, -0.03, 0.05) : 0; // the day's dust hangs gold in the evening air
+    const lowSun = S(0.42 - el, 0, 0.32) * S(el, -0.05, 0.03); /* smoke and dust of the valley, seen against the sun */ const eve = this.time > 12 ? S(0.42 - el, 0, 0.3) * S(el, -0.03, 0.05) : 0; // the day's dust hangs gold in the evening air
     // rain greys the far hills, dust turns them the colour of the ground
-    const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11, st = a.storm; side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st); to.lerp(side, 0.9 * st); side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust)); G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
+    const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11, st = a.storm; side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st); to.lerp(side, 0.9 * st); side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust)); G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve + 1.3 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
     if (a.fog + a.snow > 0.01) { const k = Math.min(1, a.fog * 1.2 + a.snow * 0.8); side.lerp(new THREE.Color(lf * 0.86, lf * 0.9, lf * 0.95), k); to.lerp(side, 0.75 * k); } if (a.sand > 0.01) { const k = Math.min(1, a.sand * 1.3); side.lerp(new THREE.Color(lf * 0.92, lf * 0.66, lf * 0.4), k); to.lerp(side, 0.7 * k); }
-    G.side.copy(side); G.to.copy(to).sub(side).multiplyScalar(0.75 + 0.35 * eve); G.up.copy(up);
+    G.side.copy(side); G.to.copy(to).sub(side).multiplyScalar(0.75 + 0.35 * eve + 0.9 * lowSun); G.up.copy(up);
   }
 }
