@@ -42,6 +42,8 @@ export abstract class Act {
   idle(_dt: number, _d: number) {}
   /** Something of it is still close to the player, so it must not vanish yet. */
   keep(_p: V3) { return false; }
+  /** A car or a stumble has knocked him over. True: he gets up and goes on. */
+  knocked() { return false; }
   /** Goes on while the player drives. */ rides = false;
   begin() {} tick(_dt: number) {} end() {}
   pose(_r: Rig, _h: Hands, _dt: number) {} posed(_r: Rig) {}
