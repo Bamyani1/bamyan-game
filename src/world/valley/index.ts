@@ -42,6 +42,11 @@ export function create(g: Game): System {
     if (inbox.length) { take(inbox.shift()!); return; } if (!next) { let bd = 1e9; for (const s of list) if (s.tile && !s.tile.shown) { const d = away(s, cam.x, cam.z); if (d < bd) { bd = d; next = s; } } }
     const s = next; if (s?.tile?.prepare()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
   };
+  /** Ground from the light layer for a tile that is late (slow network): rough, but nobody falls through the world. */
+  const rough = new Map<number, RAPIER.Collider>(), late = (s: Spot, x: number, z: number) => {
+    const had = rough.get(s.key); if (!s.tile && !had && away(s, x, z) < 120) { const t = w.light!.tiles.get(s.key); if (!t) return; const n = 33, m = new Float32Array(n * n); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) m[i * n + k] = t.h[k * n + i]; rough.set(s.key, g.physics.world.createCollider(RAPIER.ColliderDesc.heightfield(n - 1, n - 1, m, { x: TILE, y: 1, z: TILE }).setTranslation(edgeOf(s.i) + TILE / 2, 0, edgeOf(s.k) + TILE / 2).setFriction(1).setCollisionGroups(groups(G.TERRAIN, 0xffff)))); }
+    else if (had && s.tile) { if (away(s, x, z) < 450 && !s.tile.solid(x, z, 450)) return; g.physics.world.removeCollider(had, false); rough.delete(s.key); const P = g.player, y = w.heightAt(x, z); if (P.position && P.position.y < y - 0.2 && away(s, x, z) === 0) { const c = P.vehicle as { place?(x: number, z: number, yaw: number): void; yaw: number } | null; if (c?.place) c.place(x, z, c.yaw); else P.teleport(x, z); } } else if (had && away(s, x, z) > 400) { g.physics.world.removeCollider(had, false); rough.delete(s.key); }
+  };
   const p = () => (typeof g.player?.position?.x === 'number' ? g.player.position : cam);
   return {
     name: 'valley',
@@ -54,7 +59,7 @@ export function create(g: Game): System {
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it
-      let free = ms < 1; for (const s of list) if (s.tile && away(s, at.x, at.z) < 500 && !s.tile.solid(at.x, at.z, 450)) { free = false; break; }
+      for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z); let free = ms < 1; for (const s of list) if (s.tile && away(s, at.x, at.z) < 500 && !s.tile.solid(at.x, at.z, 450)) { free = false; break; }
       let room = free ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
     },
   };
