@@ -38,10 +38,12 @@ function join(l: MeshData[]): THREE.BufferGeometry {
 }
 interface Chunk { m: THREE.Mesh; c: number; x: number; z: number; geo: (THREE.BufferGeometry | undefined)[]; busy: boolean }
 
+/** A storm lantern on a dark slope: ten metres of ground, not more. */
+const LANTERN = 9;
 class Heritage implements System, HeritageApi {
   name = 'heritage'; path: Path; big: Frame; small: Frame; caves: Cave[]; field: Field; pool: Pool; group = new THREE.Group(); proj!: Projection; stats: Record<string, number> = {}; /** Path to the top of Gholghola: x, y, z, yaw every 1.5 m. */ line!: Float32Array; private zohak!: Zohak; private kakrak!: Kakrak;
   private maps: Maps; private lay: Layout; private sh: RockShared = shared(); private rock!: THREE.MeshStandardMaterial; private mud!: THREE.MeshStandardMaterial; private made!: () => void; private surfaces = new Promise<void>((r) => (this.made = r)); private way!: THREE.MeshStandardMaterial; private grey: THREE.MeshStandardMaterial; private prop: THREE.MeshStandardMaterial;
-  private chunks: Chunk[] = []; private near: { m: { visible: boolean }; x: number; z: number; r0: number; r: number; /** half extents: the distance counts from the edge of the group */ hx?: number; hz?: number }[] = []; private lights: THREE.PointLight[] = []; private fill = 0; private lamps: THREE.Vector3[] = []; private spots: { x: number; z: number; y: number }[] = []; private jobs: Promise<unknown>[]; private fine: Promise<MeshData>[] = []; private inner: THREE.Mesh[] = []; private fig: Promise<void> | null = null; private t = 1; private env = 1; private inside = 0; /** a lamp for faces while the projection is on */ faceLamp: THREE.Vector3 | null = null;
+  private chunks: Chunk[] = []; private near: { m: { visible: boolean; name?: string }; x: number; z: number; r0: number; r: number; /** half extents: the distance counts from the edge of the group */ hx?: number; hz?: number }[] = []; private lights: THREE.PointLight[] = []; private fill = 0; private lamps: THREE.Vector3[] = []; private spots: { x: number; z: number; y: number }[] = []; private jobs: Promise<unknown>[]; private fine: Promise<MeshData>[] = []; private inner: THREE.Mesh[] = []; private fig: Promise<void> | null = null; private t = 1; private env = 1; private inside = 0; /** a lamp for faces while the projection is on */ faceLamp: THREE.Vector3 | null = null;
   constructor(private g: Game) {
     const t0 = performance.now(), w = g.world; this.lay = layout(w); const data = this.lay.data, P = (this.path = new Path(data)); this.big = frame(P, data.ub, w, [12, 18], [0, 6]); this.small = frame(P, data.us, w, [-6, 6], [1, 9]); this.caves = makeCaves(P, this.lay.rooms); this.prop = propMaterial(this.sh); this.grey = stoneMaterial(this.sh, 0xaa9274);
     const b = bake(g.engine.renderer, P, this.caves); this.maps = b.maps; this.field = new Field(b.field); g.heritage = this; this.group.name = 'heritage';
@@ -185,9 +187,17 @@ class Heritage implements System, HeritageApi {
     for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffa85a, 0, 13, 2); l.castShadow = false; this.lights.push(l); this.g.scene.add(l); }
     const p = this.g.world.anchor('projector'); this.proj = new Projection(this.big, this.g.engine.uniforms.gTime, new THREE.Vector3(p.x, p.y + 1.45, p.z)); const P = new Props(); projector(P, basis(this.big, p.x, p.y, p.z)); this.proj.group.add(P.mesh(this.prop, 'projector')); this.g.scene.add(this.proj.group);
   }
+  /** One of the two lamps near the camera, carried around. Set `pos` and `k` (0 out .. 1 burning) as it moves; null gives it back. */ private lit: { pos: THREE.Vector3; k: number } | null = null; lantern(on: boolean) { return (this.lit = on ? { pos: new THREE.Vector3(), k: 1 } : null); }
   setProjection(v: number) {
-    v = clamp(v); /* the first call builds the figure, which takes a while */ this.fig ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.forEach((d) => this.proj.figure(geometry(d))));
+    v = clamp(v); /* the first call builds the figure, which takes a while */ this.fig ??= this.figure().then((a) => a.forEach((o) => this.proj.figure(o)));
     this.proj.v.value = v; this.sh.proj.value = v * v * (3 - 2 * v); this.proj.group.visible = v > 0.001;
+  }
+
+  private shape: Promise<THREE.BufferGeometry[]> | null = null; private figure() { return (this.shape ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.map((d) => geometry(d)))); }
+  /** Both figures as they stood, in the rock of the cliff, and nothing that was built since. For old pictures only; resolves when they are there. */
+  private stood: THREE.Group | null = null; private past = false;
+  async old(on: boolean) {
+    this.past = on; this.t = 1; for (const o of this.group.children) if (/^board/.test(o.name)) o.visible = !on; if (!on) { if (this.stood) this.stood.visible = false; return; } if (!this.stood) { const G = await this.figure(); if (!this.stood) { const o = (this.stood = new THREE.Group()), B = this.big, S = this.small, k = 38 / 55, m = basis(S, S.ox, S.y0, S.oz).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(basis(B, B.ox, B.y0, B.oz).invert()); for (const g of G) for (const q of [g, g.clone().applyMatrix4(m)]) { const e = new THREE.Mesh(this.lined(q), this.rock); e.castShadow = e.receiveShadow = true; o.add(e); } this.g.scene.add(o); } } this.stood.visible = true;
   }
 
   private lod() {
@@ -197,7 +207,7 @@ class Heritage implements System, HeritageApi {
       if (!k.geo[l] && !k.busy && load < 5) { k.busy = true; load++; void this.pool.run<MeshData>({ t: 'face', c: k.c, lod: l }, 3 - l).then((m) => { k.geo[l] = this.lined(geometry(m)); k.busy = false; this.t = 1; }, (e) => console.error('cliff chunk', e)); }
       let use = l; while (use < 3 && !k.geo[use]) use++; const g = k.geo[use]!; if (k.m.geometry !== g) k.m.geometry = g; k.m.castShadow = d < (this.inside > 0.5 ? 45 : 150); if (d > 400 && k.geo[0]) { k.geo[0].dispose(); k.geo[0] = undefined; }
     }
-    for (const n of this.near) { const d = Math.hypot(Math.max(0, Math.abs(n.x - c.x) - (n.hx ?? 0)), Math.max(0, Math.abs(n.z - c.z) - (n.hz ?? 0))); n.m.visible = d >= n.r0 && d < n.r; }
+    for (const n of this.near) { const d = Math.hypot(Math.max(0, Math.abs(n.x - c.x) - (n.hx ?? 0)), Math.max(0, Math.abs(n.z - c.z) - (n.hz ?? 0))); n.m.visible = d >= n.r0 && d < n.r && !(this.past && /^(scaffold|shelters|anchors|path-shelter)/.test(n.m.name ?? '')); }
   }
   warm() { const one = geometry({ pos: new Float32Array(9), nor: new Float32Array(9), uv: new Float32Array(6), k: new Uint8Array(12), idx: new Uint32Array([0, 1, 2]), box: [0, 0, 0, 1, 1, 1] }); return [...this.zohak.warm(), this.proj.figure(one, new THREE.Group()), ...this.kakrak.warm()]; }
   update(dt: number) {
@@ -206,7 +216,7 @@ class Heritage implements System, HeritageApi {
     const l = toLocal(this.big, c.x, c.y, c.z); let inside = Math.abs(l[0]) < 34 && l[2] > 2.6 && l[2] < 25 && l[1] < 62 && (l[0] > 13.5 || l[0] < -11.5 || l[2] > 15.4) && !(l[1] > TOP && l[2] < 17.5 && Math.abs(l[0]) < 6) ? 1 : 0; for (const s of this.spots) if (Math.hypot(s.x - c.x, s.z - c.z) < 3 && Math.abs(c.y - s.y) < 4) inside = 0.8; { const q = toLocal(this.small, c.x, c.y, c.z); if (q[1] < 6 && q[2] > 1 && q[2] < 18 && (q[2] > 12 || Math.abs(q[0]) > 8.6) && Math.abs(q[0]) < 14.5) inside = 0.8; } this.inside = inside;
     this.fill += (inside - this.fill) * (1 - Math.exp(-dt * 3)); this.env += (1 - inside * 0.15 - this.env) * (1 - Math.exp(-dt * 3)); if (this.env > 0.999) this.env = 1; g.scene.environmentIntensity = this.env; this.sh.env.value = 1 / this.env;
     const v = this.proj.v.value, [a, b] = this.lights; if (v > 0) this.proj.view(c, inside > 0.5); if (v > 0.001 && !inside) { a.position.set(...toWorld(this.big, 0, 26, -16)); a.intensity = 150 * v; a.distance = 150; b.position.set(...toWorld(this.big, 0, 7, -5)); b.intensity = 45 * v; b.distance = 70; if (this.faceLamp) { b.position.copy(this.faceLamp); b.intensity = 5; b.distance = 12; } for (const q of this.lights) q.color.setRGB(1, 0.76, 0.45); return; }
-    const near = this.lamps.map((p) => ({ p, d: p.distanceTo(c) })).sort((p, q) => p.d - q.d); this.lights.forEach((q, i) => { if (i && this.fill > 0.02) { /* lamp light thrown back by the walls, for people */ q.position.set(c.x, c.y + 0.5, c.z); q.distance = 7; q.color.setRGB(1, 0.8, 0.58); q.intensity = 1.5 * this.fill; return; } const { p, d } = near[i]; q.position.copy(p); q.position.y -= 0.05; q.distance = 12; q.color.setRGB(1, 0.74, 0.48); q.intensity = 5 * smooth(24, 14, d) * fl; });
+    const near = this.lamps.map((p) => ({ p, d: p.distanceTo(c) })).sort((p, q) => p.d - q.d); this.lights.forEach((q, i) => { if (i && this.lit) { /* the lantern in somebody's hand */ q.position.copy(this.lit.pos); q.distance = 26; q.color.setRGB(1, 0.72, 0.42); q.intensity = LANTERN * this.lit.k * fl; return; } if (i && this.fill > 0.02) { /* lamp light thrown back by the walls, for people */ q.position.set(c.x, c.y + 0.5, c.z); q.distance = 7; q.color.setRGB(1, 0.8, 0.58); q.intensity = 1.5 * this.fill; return; } const { p, d } = near[i]; q.position.copy(p); q.position.y -= 0.05; q.distance = 12; q.color.setRGB(1, 0.74, 0.48); q.intensity = 5 * smooth(24, 14, d) * fl; });
   }
 }
 export function create(g: Game): System { return new Heritage(g); }
