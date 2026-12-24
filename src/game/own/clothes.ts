@@ -34,10 +34,10 @@ export abstract class Dress extends Act {
 /** The clothes shop in the bazaar: a real one from the map, with its goods on the walls. */
 export class ClothesShop extends Dress {
   info: Info = { id: 'clothes', title: 'Clothes shop', dari: 'لباس‌فروشی', icon: 'cloth', note: 'Try on shirts, coats, hats and scarves. You keep what you buy.', hours: [8, 18.5] }; r = 2.6; room: [number, number] = [1.6, 1]; protected eye: [number, number, number][] = [[-0.5, 1.45, 2.15], [0.1, 1.4, 2.1]]; protected light = 1.75; private who = 'The tailor';
-  private get day() { return this.L.market.day; }
-  protected price(c: Cloth) { return clothPrice(this.slot, c, this.day, this.g.sky.look.cold, this.L.friends[this.who] ?? 0); }
-  protected offer(c: Cloth) { return clothOffer(this.day) === `${this.slot}:${c.id}`; }
-  get news() { const [s, id] = clothOffer(this.day).split(':'), c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id); return c && !hasCloth(this.own, s as 'suit', c) ? `Today cheaper: ${c.name.toLowerCase()}. ` : ''; }
+  private get today() { return this.L.market.day; }
+  protected price(c: Cloth) { return clothPrice(this.slot, c, this.today, this.g.sky.look.cold, this.L.friends[this.who] ?? 0); }
+  protected offer(c: Cloth) { return clothOffer(this.today) === `${this.slot}:${c.id}`; }
+  get news() { const [s, id] = clothOffer(this.today).split(':'), c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id); return c && !hasCloth(this.own, s as 'suit', c) ? `Today cheaper: ${c.name.toLowerCase()}. ` : ''; }
   /** In the middle of the shop, facing the street. The frame of a shop starts at a corner of its front, with z towards the street. */
   find(): Spot { const X = 163, Z = -216; const s = [...((this.g.world as unknown as { shops?: Shop[] }).shops ?? [])].filter((q) => q.trade === 'cloth' && !q.lite).sort((a, b) => Math.hypot(a.x - X, a.z - Z) - Math.hypot(b.x - X, b.z - Z))[0]; if (!s) return this.L.stand('clothes_shop', X, Z); const u = s.w / 2, w = -2.75; return { x: s.x + s.ax * u - s.az * w, z: s.z + s.az * u + s.ax * w, y: s.fy, yaw: Math.atan2(-s.az, s.ax) }; }
   label() { return 'Try on clothes'; }
