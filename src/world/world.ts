@@ -18,13 +18,15 @@ const BLOCKS_NICHE = [[-981, -672], [-983, -660]];
 /** Outlines on the map that are roofless in satellite imagery: what is left of the old bazaar below the cliff (middle of each). */
 const OLD_BAZAAR = [[-988, -554], [-969, -561], [-956, -568], [-922, -675], [-915, -677], [-905, -695], [-902, -681], [-887, -697], [-822, -586]];
 const middle = (b: Building): [number, number] => { let x = 0, z = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / n; z += b.p[i + 1] / n; } return [x, z]; };
+/** For the sound inside rooms. kind '' outside; metres; door 0 shut to 1 open; fire: a burning stove, oven or samovar. */
+export interface RoomSound { kind: '' | 'home' | 'teahouse' | 'bakery' | 'shop'; w: number; d: number; h: number; soft: number; door: number; dx: number; dy: number; dz: number; fire: [number, number, number] | null; people: number }
 /** Real Bamyan: x east, z south, metres; origin in the bazaar's west end. */
 export class World {
   j!: WorldJson; buildings!: Building[]; /** Mapped houses that stand as ruins; drawn by heritage. */ ruins: Building[] = []; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
-  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** front doors that open, see town/leaves.ts */ leaves?: { at(x: number, z: number): boolean; open(x: number, z: number, s?: number): void };
+  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** rooms one can walk into and the places of people in them, see town/rooms/halls.ts */ halls?: import('./town/rooms/halls').Hall[]; seats?: import('./town/rooms/halls').Seat[]; /** the room he is in, kept up to date by actors/indoors.ts; the object stays the same */ roomSound?: RoomSound; /** front doors that open, see town/leaves.ts */ leaves?: { at(x: number, z: number): boolean; /** how far open, 0 to 1 */ far(x: number, z: number): number; open(x: number, z: number, s?: number): void };
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();

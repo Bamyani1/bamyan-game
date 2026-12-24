@@ -22,6 +22,8 @@ export class Leaves {
   private place(q: Pair) { const h = q.w / 2 - 0.06, k = q.k * q.k * (3 - 2 * q.k) * OPEN; q.a.position.set(q.x - q.c * h, q.y + 0.02, q.z + q.s * h); q.b.position.set(q.x + q.c * h, q.y + 0.02, q.z - q.s * h); q.a.rotation.y = q.yaw + k; q.b.rotation.y = q.yaw - k * 0.96; q.a.updateMatrix(); q.b.updateMatrix(); }
   /** The house door at this point, if one can walk in there. */
   at(x: number, z: number) { return this.list.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2); }
+  /** How far it stands open, 0 to 1. */
+  far(x: number, z: number) { return this.list.find((q) => Math.hypot(q.x - x, q.z - z) < 1.2)?.k ?? 1; }
   /** Opens it for somebody for some seconds. */
   open(x: number, z: number, s = 3) { const q = this.list.find((v) => Math.hypot(v.x - x, v.z - z) < 1.2); if (q) { q.to = 1; q.t = Math.max(q.t, s); } }
   update(dt: number, cam: THREE.Vector3, P: THREE.Vector3 | undefined) {

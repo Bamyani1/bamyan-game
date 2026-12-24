@@ -8,10 +8,11 @@ import { WHO, pickLine } from './lines';
 import { shared } from './shared';
 import { Day } from './day';
 import { Folk, type Step } from './folk';
+import { Indoors } from './indoors';
 import { ditchCells, ditchKey } from '../world/ground';
 import { solids, type ShopAt } from '../world/town/rooms/plan';
 
-type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'herd' | 'stand' | 'wait' | 'task';
+type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'herd' | 'stand' | 'wait' | 'task' | 'inside';
 /** People standing together: one has the word, the others listen. */
 interface Talk { all: Person[]; who: Person | null; t: number; gap: number; /** a joke went round: who laughs, and when */ fun?: [Person, number, boolean][] }
 export interface Soul { /** what he does one after another, see folk.ts */ steps?: Step[]; st?: number; /** a place he is on his way to: within r metres, with a clear way, go() takes over */ dest?: { x: number; z: number; r: number; go: () => void; lost?: () => void; t?: number; best?: number }; /** a keeper on his way keeps name and memory */ key?: string; title?: string; ate?: boolean; talk?: Talk; /** time to the next check for solid things */ look2?: number; goal?: { x: number; z: number }; p: Person; job: Job; t: number; road: number; k: number; dir: number; off: number; sp: number; mate: Person | null; hx: number; hz: number; b: number; rest: number }
@@ -19,14 +20,14 @@ const MEN: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man'], WOMEN: NpcMode
 /** An irrigation ditch or its bank within r metres. */
 export const ditch = (x: number, z: number, r = 0.8) => { for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) if (ditchCells.has(ditchKey(x + a, z + b))) return true; return false; };
 /** Those who stay in their place and return to it. */
-const STAY = new Set<Job>(['chat', 'shop', 'sit', 'farm', 'stand', 'wait']);
+const STAY = new Set<Job>(['chat', 'shop', 'sit', 'farm', 'stand', 'wait', 'inside']);
 const NEAR = 34, FAR = 95, DROP = 130;
 
 /** Street life around the player: who is there, what they do, and when they make room for others. */
 interface Slot { q: { road: Game['world']['j']['roads'][number]; index: number; k: number }; x: number; z: number; side: number }
 export class Ambient {
   density = 1; souls: Soul[] = []; animals: { a: Animal; g: number }[] = []; private flocks: { herd: Soul | null; list: Animal[]; home: { x: number; z: number; r: number } }[] = []; private t = 0; private at: Map<number, [number, number][]> = new Map(); private lx = 1e9; private lz = 1e9; private fill = 3; private lastModel: NpcModel | null = null; private frus = new THREE.Frustum(); private m = new THREE.Matrix4(); private want = 0; props: { spade: THREE.BufferGeometry; bundle: THREE.BufferGeometry; melon: THREE.BufferGeometry; rind: THREE.MeshStandardMaterial; wood: THREE.MeshStandardMaterial; cloth: THREE.MeshStandardMaterial[] }; private used = new Set<number>(); private talkT = 0; private busyTalk = false; private near: Person | null = null; private aT = 2;
-  day: Day; folk: Folk;
+  day: Day; folk: Folk; indoors: Indoors;
   constructor(private g: Game, public nav: Nav, private c: Ctx, private spawn: (m: NpcModel, x: number, z: number, yaw: number, kind?: string) => Person) {
     g.world.j.roads.forEach((r, i) => { for (const [n, e] of [[r.a, 0], [r.b, 1]]) { let q = this.at.get(n); if (!q) this.at.set(n, (q = [])); q.push([i, e]); } });
     const sh = new THREE.CylinderGeometry(0.017, 0.02, 1.25, 7), bl = new THREE.BoxGeometry(0.19, 0.24, 0.014, 3, 3, 1).translate(0, -0.72, 0.01); const p = bl.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + p.getX(i) ** 2 * 2.4 - Math.max(0, -0.8 - p.getY(i)) * 0.3); const spade = new THREE.BufferGeometry(); { const a = sh.toNonIndexed(), b = bl.toNonIndexed(); for (const k of ['position', 'normal', 'uv']) { const x = new Float32Array([...a.attributes[k].array, ...b.attributes[k].array]); spade.setAttribute(k, new THREE.BufferAttribute(x, k === 'uv' ? 2 : 3)); } spade.computeVertexNormals(); /* wood and iron in one mesh */ const w = new THREE.Color(0x6d5236), f = new THREE.Color(0x5d6063), n = a.attributes.position.count, q = new Float32Array(spade.attributes.position.count * 3); for (let i = 0; i < q.length / 3; i++) (i < n ? w : f).toArray(q, i * 3); spade.setAttribute('color', new THREE.BufferAttribute(q, 3)); }
@@ -36,12 +37,14 @@ export class Ambient {
     const melon = lump((v) => { v.x *= 0.98; v.y *= 0.74; v.z *= 0.74; });
     const mc = document.createElement('canvas'); mc.width = 512; mc.height = 256; { const x = mc.getContext('2d')!; x.fillStyle = '#c9a24e'; x.fillRect(0, 0, 512, 256); for (let i = 0; i < 10; i++) { x.fillStyle = 'rgba(108,112,48,.35)'; x.fillRect(i * 51.2 + 20, 0, 13, 256); } x.strokeStyle = 'rgba(232,214,168,.75)'; for (let i = 0; i < 900; i++) { let a = R() * 512, b = R() * 256; x.lineWidth = 0.6 + R() * 1.1; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 4; k++) { a += (R() - 0.5) * 22; b += (R() - 0.5) * 18; x.lineTo(a, b); } x.stroke(); } } const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 4;
     this.props = { spade, bundle, melon, rind: new THREE.MeshStandardMaterial({ map: mt, bumpMap: mt, bumpScale: 0.8, roughness: 0.7 }), wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }), cloth: [0x8c3b2e, 0x3f5a63, 0x8a8372, 0x6a4a5c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 })) };
-    this.folk = new Folk(g, this); this.day = new Day(g, this, spawn); const self = this;
+    this.folk = new Folk(g, this); this.indoors = new Indoors(g, this); this.day = new Day(g, this, spawn); const self = this;
     g.interact.add({ id: 'npc_greet', pos: () => this.near?.position ?? new THREE.Vector3(0, -1e4, 0), r: 2.3, get label() { return self.day.label(self.near); }, /* the nearer one wins between a person and a car; F is always the car */ priority: 0.06, enabled: () => !!this.near && !shared.engaged && !this.busyTalk && g.player.state === 'foot', run: () => this.greet() });
   }
   /** what people carry, one of each */
-  kit() { const q = this.props; return [...this.folk.kit(), new THREE.Mesh(q.spade, q.wood), new THREE.Mesh(q.melon, q.rind), ...samples(), ...q.cloth.map((m) => new THREE.Mesh(q.bundle, m))]; }
+  kit() { const q = this.props; return [...this.folk.kit(), ...this.indoors.kit(), new THREE.Mesh(q.spade, q.wood), new THREE.Mesh(q.melon, q.rind), ...samples(), ...q.cloth.map((m) => new THREE.Mesh(q.bundle, m))]; }
   private shops(x: number, z: number, r: number) { let n = 0; const s = new Set<number>(); for (let a = -r; a <= r; a += 24) for (let b = -r; b <= r; b += 24) for (const i of this.nav.buildingsAt(x + a, z + b) ?? []) if (!s.has(i)) { s.add(i); if (this.g.world.buildings[i].k === 'shop') n++; } return n; }
+  /** Nobody can see this place now. */
+  unseen(x: number, y: number, z: number) { const c = this.g.camera.position; return this.hidden(x, y, z, Math.max(14.1, Math.hypot(x - c.x, z - c.z))); }
   private hidden(x: number, y: number, z: number, d: number) { if (d > 84) return true; if (d < 14) return false; const cam = this.g.camera; const s = new THREE.Sphere(new THREE.Vector3(x, y + 1, z), 1.6); if (!this.frus.intersectsSphere(s)) return true; const o = cam.position.clone(), v = s.center.clone().sub(o), l = v.length(); return !!this.g.physics.raycast(o, v.divideScalar(l), l - 1.2, 3); }
   /** Rain, thick dust or heavy snow, 0..1: fewer people, quicker steps. */
   private get rain() { const s = this.g.sky; return Math.min(1, Math.max(s.rain, s.dust * 0.7, s.snow * 0.6)); }
@@ -73,13 +76,13 @@ export class Ambient {
   update(dt: number) {
     const g = this.g, P = g.player.position; if (typeof P?.x !== 'number') return; const mv = Math.hypot(P.x - this.lx, P.z - this.lz); if (mv > 60) { this.fill = this.full = 1.5; this.plan = null; } this.lx = P.x; this.lz = P.z; this.fill -= dt; this.t -= dt; if (this.talkT > 0) { this.talkT -= dt; if (this.talkT <= 0) { this.busyTalk = false; if (this.near) { this.near.look = null; this.near.faceTo(null); } } }
     if (this.t <= 0) {
-      this.t = this.fill > 0 ? 0.03 : 0.3; const cam = g.camera; this.frus.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const shop = this.shops(P.x, P.z, 60), urb = g.world.urbanAt(P.x, P.z); const free = this.day.on || typeof g.missions?.active !== 'string'; /* missions keep their small crowd */ this.want = Math.round((free ? this.day.want(shop * 1.5, urb) : 8 + 34 * Math.min(1, shop / 14) + 6 * urb) * this.density); this.want = Math.min(96, Math.round(this.want * (1 - 0.55 * this.rain)));
-      for (const s of [...this.souls]) { const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z); if (d > DROP || (d > 42 && (this.souls.length > this.want + 2 || (this.day.on && shop > 7 && d > 98)) && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d)) || (s.p.stuck > 6 && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d))) this.drop(s); }
+      this.t = this.fill > 0 ? 0.03 : 0.3; const cam = g.camera; this.frus.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const shop = this.shops(P.x, P.z, 60), urb = g.world.urbanAt(P.x, P.z); const free = this.day.on || typeof g.missions?.active !== 'string'; /* missions keep their small crowd */ this.want = Math.round((free ? this.day.want(shop * 1.5, urb) : 8 + 34 * Math.min(1, shop / 14) + 6 * urb) * this.density); this.want += this.indoors.n; this.want = Math.min(96, Math.round(this.want * (1 - 0.55 * this.rain)));
+      for (const s of [...this.souls]) { const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z); if (s.job === 'inside') continue; if (d > DROP || (d > 42 && (this.souls.length > this.want + 2 || (this.day.on && shop > 7 && d > 98)) && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d)) || (s.p.stuck > 6 && this.hidden(s.p.position.x, s.p.position.y, s.p.position.z, d))) this.drop(s); }
       // The street is full at once: first everybody gets a place along the road, then the usual births keep it so. The camera needs a moment to arrive.
       if (this.fill > 0 && free && shop > 7) { if (this.fill < this.full - 0.1) { this.plan ??= this.line(P); for (let i = 0; i < 24 && this.plan.length && this.souls.length < this.want; i++) this.birth(P, 1, this.plan.shift()); } }
       else { this.plan = null; const n = this.fill > 0 ? 6 : 2; for (let i = 0; i < n && this.souls.length < this.want; i++) this.birth(P, Math.min(1, shop / 14)); } this.pickNear(P);
     }
-    this.folk.update(dt); this.day.update(dt); this.aT -= dt; if (this.aT <= 0) { this.aT = 2.5; this.beasts(P); } for (const a of this.animals) if (!a.g) a.a.update(dt, null); for (const f of this.flocks) { if (f.herd) { f.home.x = f.herd.p.position.x + Math.sin(f.herd.p.yaw) * 5; f.home.z = f.herd.p.position.z + Math.cos(f.herd.p.yaw) * 5; } for (const a of f.list) a.update(dt, f.list); }
+    this.folk.update(dt); this.day.update(dt); this.indoors.update(dt); this.aT -= dt; if (this.aT <= 0) { this.aT = 2.5; this.beasts(P); } for (const a of this.animals) if (!a.g) a.a.update(dt, null); for (const f of this.flocks) { if (f.herd) { f.home.x = f.herd.p.position.x + Math.sin(f.herd.p.yaw) * 5; f.home.z = f.herd.p.position.z + Math.cos(f.herd.p.yaw) * 5; } for (const a of f.list) a.update(dt, f.list); }
   }
   private pickNear(P: THREE.Vector3) { if (this.busyTalk) return; let b: Person | null = null, bd = 2.3; for (const s of this.souls) { const p = s.p, d = p.position.distanceTo(P); if (d < bd && !p.down && !p.hostile && !p.fleeing) { bd = d; b = p; } } this.near = b; }
   private full = 3; private plan: Slot[] | null = null;

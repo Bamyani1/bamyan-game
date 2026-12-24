@@ -1,4 +1,5 @@
 /** Decides where everything in the town stands, from the real map data. Pure: runs in the worker. */
+import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { cornersOf, plan, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
@@ -23,7 +24,7 @@ export interface Misc { t: string; x: number; y: number; z: number; yaw: number;
 export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Gate[]; poles: Pole[]; misc: Misc[] }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp { p: number[]; nu: number; nv: number }
-export interface Layout { cells: Map<number, Cell>; boxes: number[]; hulls: number[][]; /** bridge ramps: see Ramp */ ramps: Ramp[]; floors: number[]; wires: number[]; night: number[]; lamps: number[]; /** lamps inside walk-in rooms, lit by day too */ rooms: number[]; /** which of them hang where daylight comes in: by day they are only a faint cool light */ soft: number[]; street: number[]; anchors: [string, number, number, number, number][]; stats: Record<string, number> }
+export interface Layout { cells: Map<number, Cell>; boxes: number[]; hulls: number[][]; /** bridge ramps: see Ramp */ ramps: Ramp[]; floors: number[]; wires: number[]; night: number[]; lamps: number[]; /** lamps inside walk-in rooms, lit by day too */ rooms: number[]; /** which of them hang where daylight comes in: by day they are only a faint cool light */ soft: number[]; /** rooms one can walk into, and the places of people in them */ halls: Hall[]; seats: Seat[]; street: number[]; anchors: [string, number, number, number, number][]; stats: Record<string, number> }
 export const CS = 64, NC = 64, HALF = 2048;
 export const cellId = (x: number, z: number) => Math.min(NC - 1, Math.max(0, Math.floor((z + HALF) / CS))) * NC + Math.min(NC - 1, Math.max(0, Math.floor((x + HALF) / CS)));
 export const inPoly = (x: number, z: number, p: number[]) => { let c = false; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if (zi > z !== zj > z && x < ((p[j] - p[i]) * (z - zi)) / (zj - zi) + p[i]) c = !c; } return c; };
@@ -37,7 +38,7 @@ export const TRADES = ['bakery', 'grocer', 'tailor', 'mobile', 'carpet', 'butche
 export const SIGN_V = 4;
 
 export class Town {
-  segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], ramps: [], floors: [], wires: [], night: [], lamps: [], rooms: [], soft: [], street: [], anchors: [], stats: {} };
+  segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], ramps: [], floors: [], wires: [], night: [], lamps: [], rooms: [], halls: [], seats: [], soft: [], street: [], anchors: [], stats: {} };
   houses: House[] = []; private hg = new Map<number, number[]>(); private rects: Rect[] = []; private cg = new Map<number, number[]>(); private rowRects: Rect[] = []; private res: Rect[] = [];
   bz: { x: number; z: number; s: number }[] = [];
   constructor(public m: InitMsg) {}
@@ -337,7 +338,7 @@ export class Town {
     { const f = this.tea, [cx, cz] = pt(f, f.w / 2, -2); let fy = -1e9; for (let a = 0; a <= 4; a++) for (const b of [4, 0, -4, -8]) { const [x, z] = pt(f, (f.w * a) / 4, b); fy = Math.max(fy, this.height(x, z)); } fy += 0.12; const yaw = up(f); const m = this.add('teahouse', f.x, f.z, yaw, 0.5, fy, f.w); m.b = 9;
       const W = f.w; this.fbox(f, 0, fy - 2, -9, W, fy, 4.2); this.fbox(f, W / 2 - 1.4, fy - 1.2, 4.2, W / 2 + 1.4, fy - 0.18, 4.65); this.fbox(f, W / 2 - 1.6, fy - 1.2, 4.65, W / 2 + 1.6, fy - 0.36, 5.1); this.fbox(f, 0, fy, -9, W, fy + 3.5, -8.6); this.fbox(f, 0, fy, -9, 0.4, fy + 3.5, 0); this.fbox(f, W - 0.4, fy, -9, W, fy + 3.5, 0); this.fbox(f, 0, fy + 3.2, -9, W, fy + 3.6, 0.2);
       for (const x of [0.35, W / 3, (2 * W) / 3, W - 0.35]) this.fbox(f, x - 0.1, fy, 3.55, x + 0.1, fy + 2.9, 3.75); this.fbox(f, 0.6, fy, 0.7, 5.6, fy + 0.45, 3.5); this.fbox(f, W - 5.4, fy, 0.7, W - 0.6, fy + 0.45, 3.5); this.fbox(f, 0.4, fy, -8.6, W - 0.4, fy + 0.4, -5.4); this.fbox(f, W - 2.6, fy, -4.6, W - 0.4, fy + 0.95, -3); for (const [x0, z0, x1, z1, h] of teaSolids(W, 3.2)) this.fbox(f, x0, fy, z0, x1, fy + h, z1);
-      const [fx, fz] = pt(f, W / 2, -2.4); this.floor(fx, fz, f.ax, f.az, W / 2, 6.6, fy); for (const [a, b] of [[0.6, 5.6], [W - 5.4, W - 0.6]]) { const [x, z] = pt(f, (a + b) / 2, 2.1); this.floor(x, z, f.ax, f.az, (b - a) / 2, 1.4, fy + 0.45); }
+      teaSeats(this, f, 'teahouse', W, 9, fy, 3.2, { deep: 3.15, high: 0.4, hz: [-3, -4.6], pipe: 3.2 }); const [fx, fz] = pt(f, W / 2, -2.4); this.floor(fx, fz, f.ax, f.az, W / 2, 6.6, fy); for (const [a, b] of [[0.6, 5.6], [W - 5.4, W - 0.6]]) { const [x, z] = pt(f, (a + b) / 2, 2.1); this.floor(x, z, f.ax, f.az, (b - a) / 2, 1.4, fy + 0.45); }
       const [dx, dz] = pt(f, W / 2, 3.1); this.anchor('teahouse_door', dx, dz, yaw + Math.PI, fy); const [px, pz] = pt(f, 2.3, 1.7), [ux, uz] = pt(f, 4.3, 1.7); const toC = (x: number, z: number) => Math.atan2(-1004 - x, -718 - z); this.anchor('tea_seat_player', px, pz, toC(px, pz) * 0.5 + yaw * 0.5, fy + 0.45); this.anchor('tea_seat_uncle', ux, uz, Math.atan2(px - ux, pz - uz), fy + 0.45);
       for (const [x, z] of [[3, 2], [W - 3, 2], [4, -3], [W - 3.5, -5.5]]) { const [a, b] = pt(f, x, z); this.out.lamps.push(a, fy + 2.4, b); if (z < 0) { this.out.soft.push(this.out.rooms.length); this.out.rooms.push(a, fy + 2.4, b); } } void cx; void cz; }
     { const f = this.depot; let fy = -1e9; for (let a = 0; a <= 4; a++) for (const b of [0, -4, -8]) { const [x, z] = pt(f, (f.w * a) / 4, b); fy = Math.max(fy, this.height(x, z)); } fy += 0.15; const W = f.w; this.add('depot', f.x, f.z, up(f), 0.5, fy, W, 9); this.fbox(f, 0, fy - 2, -9, W, fy, 0.4); this.fbox(f, 0, fy, -9, W, fy + 4.2, -8.6); this.fbox(f, 0, fy, -9, 0.4, fy + 4.2, 0); this.fbox(f, W - 0.4, fy, -9, W, fy + 4.2, 0); this.fbox(f, 0, fy + 3.4, -9, W, fy + 4.4, 0); this.fbox(f, W / 2 - 0.4, fy, -0.4, W / 2 + 0.4, fy + 3.4, 0); this.fbox(f, 0.4, fy, -8.6, W - 0.4, fy + 1.8, -5);
