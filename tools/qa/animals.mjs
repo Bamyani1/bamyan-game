@@ -21,7 +21,7 @@ try {
     else if (n === 'flock') { const l = []; let s = 5; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 26; i++) { const g = i % 5 === 3, a = i * 2.4, r = 0.75 * Math.sqrt(i + 0.6); l.push({ k: g ? 'goat' : 'sheep', coat: Math.floor(R() * (g ? 6 : 8)), x: Math.cos(a) * r * 1.3, z: Math.sin(a) * r, yaw: R() * 6.28, clip: R() < 0.65 ? 'graze' : R() < 0.5 ? 'idle' : 'lie', t: R(), scale: i % 9 === 7 ? 0.62 : 0.93 + R() * 0.16 }); } await sheet('flock', [[l, [0, 1.7, 8.5, 0, 0.35, 0, 38]]], 1400, 800, 1); }
     else if (n === 'steps') await sheet(q, Array.from({ length: 12 }, (_, i) => [[{ k, clip: clip ?? 'walk', t: i / 12 }], near(SIZE[k], 1.571, 0.4)]), 400, 300, 4);
     else if (n === 'rest') await sheet(q, ['idle', 'graze', 'chew', 'lie', 'sleep', 'alert', 'shake', 'drink', 'sit', 'scratch', 'kick', 'roll'].map((c) => [[{ k, clip: c, t: 0.45 }], near(SIZE[k], 1.2, 0.5)]), 400, 300, 4);
-    else if (n === 'loads') await sheet('loads', ['brush', 'bale', 'cans', 'sheaf'].flatMap((o) => [[[{ k: 'donkey', load: o, clip: 'walk' }], near(1.6, 1.3, 0.6)], [[{ k: 'donkey', load: o, clip: 'walk' }], near(1.6, 0.3, 0.6)]]), 560, 460, 4);
+    else if (n === 'loads') await sheet('loads', ['brush', 'bale', 'cans', 'sheaf', 'bags', 'saddle'].flatMap((o) => [[[{ k: 'donkey', load: o, clip: 'walk' }], near(1.6, 1.3, 0.6)], [[{ k: 'donkey', load: o, clip: 'walk' }], near(1.6, 0.3, 0.6)]]), 560, 460, 4);
     else if (n === 'fowl') await sheet('fowl', ['hen', 'rooster', 'chick', 'turkey'].map((k) => [[{ k }], near(k === 'turkey' ? 0.75 : k === 'chick' ? 0.12 : 0.42, 1.1, 0.6)]), 480, 400, 4);
   }
 } finally { await b.close(); await srv.close(); }
