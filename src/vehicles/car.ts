@@ -7,12 +7,13 @@ import { Visual, type Model, type Models } from './model';
 import type { Fx } from './fx';
 import type { Path, Roads } from './roads';
 import type { Brain } from './ai';
+import type { Tank } from './fuel';
 import { CRANKS, TURN, gripAt, pedalAt, pegAt, type Pose } from './riders';
 import { shared } from '../actors/shared';
 import { prop } from './stand';
 import { Trailer } from './trailer';
 import { Tyres } from './tyres';
-export interface Ctx { g: Game; roads: Roads; models: Models; fx: Fx; list: Car[]; player: Car | null; me: () => THREE.Vector3; pool: Map<Model, Visual[]>; makeBrain: (c: Car, ai: VehicleAi) => Brain; removed: (c: Car) => void; blast: (c: Car) => void; /** a passenger gets out */ dropOff: (c: Car) => void; /** a spot of the running mission is within r metres */ nearMission: (x: number, z: number, r: number) => boolean }
+export interface Ctx { g: Game; roads: Roads; models: Models; fx: Fx; list: Car[]; player: Car | null; tank?: Tank; me: () => THREE.Vector3; pool: Map<Model, Visual[]>; makeBrain: (c: Car, ai: VehicleAi) => Brain; removed: (c: Car) => void; blast: (c: Car) => void; /** a passenger gets out */ dropOff: (c: Car) => void; /** a spot of the running mission is within r metres */ nearMission: (x: number, z: number, r: number) => boolean }
 const UP = new THREE.Vector3(0, 1, 0), ZERO = { x: 0, y: 0, z: 0 }, ID = { x: 0, y: 0, z: 0, w: 1 }; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(); const RAYS = groups(0xffff, SOLID);
 /** Two wheels stand on two pairs of feelers, this far from the middle: inside the body, so that a wall beside it is never taken for ground. */ const TWIN = 0.17;
 let seq = 0;
@@ -85,7 +86,7 @@ export class Car implements Vehicle {
     // steering: full lock when slow; when fast as much as the front tyres can use, plus countersteer once the tail is out
     const lim = Math.min(S.steer, Math.atan((this.wb * mu * 9.81) / Math.max(1, v * v)) + tyre[0] * (S.bike ? 0.6 : 1) * clamp((V - 3) / 6, 0, 1)); const slipA = V > 4 ? Math.atan2(side, V) : 0; this.slip = slipA; let want = C.steer * lim; if (this.driver === 'player' && V > 6 && v > 0 && !C.hand) want += Math.sign(slipA) * clamp((Math.abs(slipA) - tyre[0] * 0.8) * 0.9, 0, 0.4); want = clamp(want, -S.steer, S.steer); const back = Math.abs(want) < Math.abs(this.steer), rate = clamp(lim * (S.bike ? 3 : 7), 0.45, 2.6) * (back ? 1.6 : 1) * (S.mass > 3000 ? 0.6 : 1) * dt; this.steer += clamp(want - this.steer, -rate, rate);
     // drive line: the engine follows the pedal, the gear decides how hard it can pull
-    const gas = this.dead || (this.health <= 0 && !this.story) ? 0 : C.gas, top = gas < 0 ? (S.bike ? 1.3 : Math.min(S.mass > 3000 ? 4 : 6.5, S.top * 0.28)) : S.top, weak = this.health < this.maxHealth * 0.25 ? 0.7 : 1; this.pull += (gas - this.pull) * Math.min(1, dt / (S.lag ?? 0.07)); if (this.pull * gas < 0 || Math.abs(this.pull) < 0.01) this.pull = 0;
+    const gas = this.dead || (this.health <= 0 && !this.story) ? 0 : C.gas, top = gas < 0 ? (S.bike ? 1.3 : Math.min(S.mass > 3000 ? 4 : 6.5, S.top * 0.28)) : S.top, dry = this.driver === 'player' && this.fuel <= 0 && !this.mute, weak = dry ? (this.x.g.time % 1.7 < 0.45 || V > 6 ? 0 : 0.5) /* on the last fumes: it coughs along at a crawl */ : this.health < this.maxHealth * 0.25 ? 0.7 : 1; this.pull += (gas - this.pull) * Math.min(1, dt / (S.lag ?? 0.07)); if (this.pull * gas < 0 || Math.abs(this.pull) < 0.01) this.pull = 0;
     let F = 0; if (this.pull > 0) { const G = S.gears[this.gear - 1], q = clamp(V / G, 0.3, 1.08); F = Math.min(S.force, (S.power / G) * (1 + q - q * q)) * this.pull * weak; } else if (this.pull < 0) F = Math.min(S.force, S.power / Math.max(3, V)) * this.pull * weak * (S.bike ? 0.35 : 0.8); if (V > top && v * gas > 0) F = 0; if (this.shift > 0) { this.shift -= dt; F *= 0.12; } if (this.mute && F > 0) F *= 1 + clamp(1.8 - V, 0, 1) * clamp(this.fwd.y * 6, 0, 1); /* too steep to pedal: standing up, then pushing */ this.throttle = Math.abs(gas);
     let brake = C.brake; const left = !this.driver || this.dead; if (gas === 0 && V < 0.6 && brake === 0 && !left) brake = Math.abs(this.fwd.y) > 0.04 ? 1 : 0.35; let ground = 0;
     for (let i = 0; i < this.nw; i++) { if (this.vc.wheelIsInContact(i)) ground++; this.vc.setWheelSteering(i, this.hubs[i].front ? this.steer : 0); this.vc.setWheelFrictionSlip(i, 0); }
@@ -156,6 +157,7 @@ export class Car implements Vehicle {
     if (this.police && this.brain && !this.dead && D < 500) { const s = (this.x.g.time * 5) % 2 < 1 ? 1 : -1; a.copy(this.vis.top); a.x += s * 0.35; a.y += 0.06; a.applyMatrix4(this.root.matrixWorld); fx.addFlare(a, 1.1 + D * 0.012, 0.1, 0.35, 2.4); }
     if (dt <= 0 || D > 320) return; this.effects(dt, D, asleep);
   }
+  /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0; private blinkT = 0;
   /** Lamp bits for the shader: 2 left indicator, 4 right, 8 reverse. The player's indicator follows a held steering key at town speed. */
   private signals(dt: number, V: number) {
