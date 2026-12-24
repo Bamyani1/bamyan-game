@@ -104,6 +104,9 @@ function bridge(m: MB, o: Misc, T: Town, lod: number) {
 /** Rooms with a hearth or oven: where the pipe goes through the roof, in the place's own frame. */
 const HEARTH: Record<string, [number, number, number]> = { bakery: [2.2, 3.2, -0.72], teahouse2: [2, 3.5, -0.75], teahouse: [2, 3.4, -0.75] };
 const hearth = (o: Misc): [number, number, number] | null => { const h = HEARTH[o.t]; if (!h) return null; const d = o.t === 'teahouse' ? 9 : o.b!, x = o.a! - h[0], z = d * h[2], c = Math.cos(o.yaw), s = Math.sin(o.yaw); return [o.x + c * x + s * z, o.y + h[1], o.z - s * x + c * z]; };
+/** Open fires and samovars: x, y, z and 0 for a bread oven in a yard, 1 for the steam of a samovar. */
+const FIRE: Record<string, (w: number) => [number, number, number, number]> = { tandoor: () => [-0.1, 0.62, 0.62, 0], teahouse: (w) => [w - 1.1, 2.02, -3.8, 1], teahouse2: (w) => [w - 1, 2.02, -2.7, 1] };
+export function siteFires(L: Misc[], out: number[]) { for (const o of L) { const f = FIRE[o.t]?.(o.a ?? 0); if (!f) continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw); out.push(o.x + c * f[0] + s * f[2], o.y + f[1], o.z - s * f[0] + c * f[2], f[3]); } }
 export function siteFlues(L: Misc[], out: number[]) { for (const o of L) { const f = hearth(o); if (f) out.push(f[0], f[1] + PIPE, f[2]); } }
 export function hall(m: MB, o: Misc, T: Town, d: number, h: number, mat: number, tint: RGB, ops: Op[], lod: number, inTint: RGB, floor: number) {
   const w = o.a!, lo = -2.2; m.weather(o.y, o.y + h + 0.5); m.mat(mat, tint); const f = [...m.f] as typeof m.f; const gw = (l: number, op: Op[]) => wallGrid(m, l, lo, h + 0.45, op, 2, 1.5, () => 0); gw(w, ops); for (const q of ops) { m.mat(mat, tint, 0.92); if (q.t === 'o') reveal(m, q, 0.4, () => 0); else { reveal(m, q, 0.18, () => 0); m.weather(); fill(m, q, { frame: hex(0x3f7fae), win: L.WINWOOD, door: L.DOORWOOD, dtint: hex(0x3f7fae), mud: true }, 0.18, lod); m.weather(o.y, o.y + h + 0.5); } }
