@@ -27,6 +27,7 @@ export class Sit extends Pause {
   label() { return 'Sit'; } build(_root: THREE.Group): void | Promise<void> {}
   tick(dt: number) { const busy = this.flow(); if (!busy) { this.L.rest(dt * 0.35); this.g.player.heal(dt * 2); if (this.g.input.pressed('KeyE')) this.pass(1, 20); } this.L.ui.panel({ title: 'Resting', note: `${hour(this.g.sky.time)}, energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : ['E', 'Rest for an hour'], keys: [['X', 'Get up']] }); }
 }
+/** When he wakes up: the first shops, the workshop and the day's work are open. */ const MORNING = 7;
 /** A mattress for the night. */
 export class Bed extends Pause {
   private paid = false; r = 2; room: [number, number] = [1.2, 0];
@@ -36,7 +37,7 @@ export class Bed extends Pause {
   build(root: THREE.Group) { const g = new THREE.BoxGeometry(0.8, 0.1, 1.9, 8, 1, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.05 + 0.012 * Math.sin(p.getZ(i) * 13) + 0.008 * Math.cos(p.getX(i) * 11)); g.computeVertexNormals(); mesh(g, std(0x8c2f33, 1), 0.15, 0, -0.5, root); mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 14).rotateZ(Math.PI / 2), std(0xd9c9a4, 1), 0.15, 0.13, -1.28, root); }
   begin() { super.begin(); this.paid = false; }
   tick() {
-    const busy = this.flow(), i = this.g.input, t = this.g.sky.time; if (!busy) { if (i.pressed('KeyE')) this.pass(1, 20); else if (i.pressed('KeyQ')) { if (!this.price || this.paid || this.L.spend(this.price)) { this.paid = true; this.pass((5.5 - t + 24) % 24 || 24, 75); this.L.done(this.info.id); } else void this.g.ui.say('Host', 'Come back when your pocket is less empty.', undefined, 2.4); } }
+    const busy = this.flow(), i = this.g.input, t = this.g.sky.time; if (!busy) { if (i.pressed('KeyE')) this.pass(1, 20); else if (i.pressed('KeyQ')) { if (!this.price || this.paid || this.L.spend(this.price)) { this.paid = true; this.pass((MORNING - t + 24) % 24 || 24, 75); this.L.done(this.info.id); } else void this.g.ui.say('Host', 'Come back when your pocket is less empty.', undefined, 2.4); } }
     this.L.ui.panel({ title: this.info.title, note: `${hour(t)}, energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : ['E', 'Rest for an hour'], keys: busy ? [['X', 'Wake up']] : [['Q', 'Sleep until morning'], ['X', 'Get up']] });
   }
 }
