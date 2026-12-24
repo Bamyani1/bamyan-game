@@ -19,15 +19,17 @@ const roll = (u: ShopAt, k: number) => (u.s * k) % 1;
 
 /** Lives with a clock: who keeps which shop, when he opens, eats, closes and goes home, and through which door. */
 export class Folk {
-  fronts: Fronts | null = null; doors: Doors; meals: Meals; need: Need | null = null; private t = 0; private cool = 25; private jobs = 0; private wary = new Set<Front>(); private free = false;
+  fronts: Fronts | null = null; doors: Doors; meals: Meals; need: Need | null = null; private t = 0; private cool = 25; private jobs = 0; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
   constructor(private g: Game, private amb: Ambient) {
     this.doors = new Doors(g, amb); this.meals = new Meals(g);
     const self = this; g.interact.add({ id: 'lend_hand', pos: () => this.need?.at() ?? _v.set(0, -1e4, 0), get r() { return self.need?.r ?? 0; }, get label() { return self.need?.label ?? ''; }, priority: 0.5, enabled: () => !!this.need && g.player.state === 'foot' && !this.amb.day.quiet(), run: () => { const n = this.need; if (!n) return; this.need = null; n.help(); } });
   }
   /** Things drawn once while loading; the shops are known by then. */
   kit(): THREE.Object3D[] { const L = (this.g.world as unknown as { shops?: ShopAt[] }).shops; if (L?.length && !this.fronts) { this.fronts = new Fronts(this.g, L); this.fronts.free = this.free; } return [...(this.fronts?.kit() ?? []), ...this.doors.kit(), ...this.meals.kit()]; }
-  start() { this.free = true; if (this.fronts) this.fronts.free = true; }
-  end() { this.free = false; this.need = null; this.wary.clear(); this.meals.clear(); this.doors.clear(); this.fronts?.reset(); }
+  start() { if (this.ending > 0) this.sweep(); this.hour = -1; this.free = true; if (this.fronts) this.fronts.free = true; }
+  /** A mission begins: the hero's hands are free at once; the street changes when the screen is black. */
+  end() { this.free = false; this.lent?.(); const n = this.need; this.need = null; if (n) { this.g.player.carry(null); if (n.s.steps) this.amb.drop(n.s); n.over(); } this.ending = 0.65; }
+  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); }
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }
@@ -94,7 +96,7 @@ export class Folk {
 
   // ---- the player lends a hand ----
   /** The hero bends to it for a moment. */
-  async lend(secs: number, to: THREE.Vector3, then: () => void) { const P = this.g.player; P.setControl(false); P.yaw = Math.atan2(to.x - P.position.x, to.z - P.position.z); void P.play('pickup'); this.g.audio.play('cloth', { vol: 0.6 }); await new Promise((r) => setTimeout(r, secs * 1000)); if (P.state === 'foot' || P.state === 'scripted') { void P.play(null); P.setControl(true); } if (this.free) then(); }
+  async lend(secs: number, to: THREE.Vector3, then: () => void, lost?: () => void) { const P = this.g.player; P.setControl(false); P.yaw = Math.atan2(to.x - P.position.x, to.z - P.position.z); void P.play('pickup'); this.g.audio.play('cloth', { vol: 0.6 }); let off = false; const done = () => { if (off) return; off = true; this.lent = null; if (P.state === 'foot' || P.state === 'scripted') { void P.play(null); P.setControl(true); } }; this.lent = done; await new Promise((r) => setTimeout(r, secs * 1000)); if (off || P.state === 'dead') { done(); lost?.(); return; } done(); then(); }
   thank(s: Soul, deed: string, en: string, fa?: string) { const D = this.amb.day; if (s.p.gone) return; D.turn(s.p, 2); D.note(s.p, deed); this.say(s, en, fa); s.p.greet(1.8); this.g.audio.play('chime', { vol: 0.5 }); this.g.ui.toast(D.name(s.p, s), 'He will remember your help.'); this.g.emit('folk:helped', { who: D.key(s.p) }); }
   say(s: Soul, en: string, fa?: string) { const n = this.amb.day.name(s.p, s); s.p.said = n; void this.g.ui.say(n, en, this.g.settings.dari ? fa : undefined, 2.8); }
   /** A man with a load stumbles close by, and it lies in the road. */
@@ -105,15 +107,18 @@ export class Folk {
     const again = () => { if (!taken) this.plan2(s, [this.walk(s, x, z, 0.55), this.run(() => void p.play('pickup')), this.wait(1), this.run(back)]); };
     this.plan(s, [(dt) => { fall = Math.min(1, fall + dt * 2.2); o.position.set(from.x + (x - from.x) * fall, from.y + (y - from.y) * fall * fall, from.z + (z - from.z) * fall); return fall >= 1; }, () => { p.look = o.position; return p.gone || !this.need; }]);
     this.need = { s, label: 'Pick it up for him', at: () => o.position, r: 1.9, t: 14, over: () => { if (p.gone) o.removeFromParent(); else again(); }, help: () => { taken = true; void this.lend(0.9, o.position, () => { if (p.gone) { o.removeFromParent(); return; } const H = g.player; H.carry(o); s.steps = [(_d, t) => { p.faceTo(H.position); return t > 60; }]; s.st = 0;
-      const drop = () => { taken = false; H.carry(null); if (p.gone) o.removeFromParent(); else { o.position.y = g.world.floorAt(o.position.x, o.position.z, o.position.y) + 0.14; this.plan2(s, [this.walk(s, o.position.x, o.position.z, 0.55), this.run(back)]); } }; this.need = { s, label: 'Give it back', at: () => p.position, r: 2.2, t: 40, over: drop, help: () => { H.carry(null); p.faceTo(null); if (p.gone) { o.removeFromParent(); return; } back(); this.thank(s, 'load', 'You have saved my back and my dinner.', 'تشکر، زنده باشی.'); } }; }); } };
+      const drop = () => { taken = false; H.carry(null); if (p.gone) o.removeFromParent(); else { o.position.y = g.world.floorAt(o.position.x, o.position.z, o.position.y) + 0.14; this.plan2(s, [this.walk(s, o.position.x, o.position.z, 0.55), this.run(back)]); } }; this.need = { s, label: 'Give it back', at: () => p.position, r: 2.2, t: 40, over: drop, help: () => { H.carry(null); p.faceTo(null); if (p.gone) { o.removeFromParent(); return; } back(); this.thank(s, 'load', 'You have saved my back and my dinner.', 'تشکر، زنده باشی.'); } }; }, () => { taken = false; if (p.gone || !this.free) o.removeFromParent(); else again(); }); } };
     return true;
   }
   /** New steps for somebody who has some already. */
   private plan2(s: Soul, l: Step[]) { if (s.steps) { s.steps = l; s.st = 0; s.job = 'task'; } else this.plan(s, l); }
 
   // ---- the clock ----
+  /** The clock was turned on (a night's sleep, an hour of rest): whoever is at the wrong place now is simply not there any more. */
+  private leap() { this.meals.clear(); for (const f of this.wary) f.held = false; this.wary.clear(); for (const s of [...this.amb.souls]) { const f = this.front(s); if (s.steps || s.dest || (f && !this.fronts!.open(f))) this.amb.drop(s); } this.doors.clear(); this.fronts?.now(); }
   update(dt: number) {
-    this.fronts?.update(dt); this.doors.update(dt); this.meals.update(dt); if (!this.free) return; this.cool -= dt; const g = this.g, P = g.player.position, n = this.need;
+    const now = this.g.sky.time, by = Math.abs(now - this.hour), leap = this.g.sky.rate > 10 || (this.hour >= 0 && Math.min(by, 24 - by) > 0.2); this.hour = now; if (leap && this.free) this.leap();
+    this.fronts?.update(dt); this.doors.update(dt); this.meals.update(dt); if (!this.free) { if (this.ending > 0 && (this.ending -= dt) <= 0) this.sweep(); return; } this.cool -= dt; const g = this.g, P = g.player.position, n = this.need;
     if (n) { n.t -= dt; if (n.t <= 0 || n.s.p.gone || n.s.p.fleeing || n.s.p.down || g.player.state === 'dead' || g.player.vehicle) { this.need = null; n.over(); } }
     if ((this.t -= dt) > 0) return; this.t = 0.5; const F = this.fronts, h = g.sky.time; if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !g.ui.blocking && R() < 0.05) this.spill();
     this.doors.tick(h, P); if (!F) return;

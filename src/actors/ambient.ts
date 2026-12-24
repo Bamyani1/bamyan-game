@@ -64,7 +64,7 @@ export class Ambient {
   /** A house, a parked car, a solid thing or another person stands here. */ busyAt(x: number, z: number, r: number) { return this.solid(x, z) || this.nav.inBuilding(x, z, r) || !!this.parked(x, z, r) || this.kept(x, z); }
   /** A shop that has its man already. */ taken(b: number) { return this.used.has(b); }
   leaveShop(b: number) { this.used.delete(b); }
-  drop(s: Soul) { if (!this.souls.includes(s)) return; this.folk.gone(s); s.p.remove(); const i = this.souls.indexOf(s); if (i >= 0) this.souls.splice(i, 1); if (s.b >= 0) this.used.delete(s.b); for (const f of this.flocks) if (f.herd === s) f.herd = null; }
+  drop(s: Soul) { if (!this.souls.includes(s)) return; s.p.remove(); this.folk.gone(s); const i = this.souls.indexOf(s); if (i >= 0) this.souls.splice(i, 1); if (s.b >= 0) this.used.delete(s.b); for (const f of this.flocks) if (f.herd === s) f.herd = null; }
   add(job: Job, who: NpcModel | 'girl', x: number, z: number, yaw: number, o: Partial<Soul> = {}, look = '') { const m = who === 'girl' ? 'woman_c' : who, p = this.spawn(m, x, z, yaw, look || (who === 'girl' ? 'girl' : o.goal && m === 'woman_c' ? 'school' : '')); const s: Soul = { p, job, t: 25 + R() * 50, road: -1, k: 0, dir: 1, off: 0, sp: m === 'elder_man' ? 0.72 + R() * 0.25 : m.startsWith('woman') ? 0.98 + R() * 0.32 : 1.15 + R() * 0.35, mate: null, hx: x, hz: z, b: -1, rest: 0, ...o }; p.stays = STAY.has(job); if (s.b >= 0) this.used.add(s.b); this.souls.push(s); return s; }
   model(list: NpcModel[]) { let m = pick(list); for (let i = 0; i < 4 && m === this.lastModel; i++) m = pick(list); this.lastModel = m; return m; }
 
