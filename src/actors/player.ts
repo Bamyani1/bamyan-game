@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
+import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { Rig, character, dyed } from './rig';
 import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
+import { wool } from './winter';
 
 const R = 0.28, HH = 0.58, GRAV = 13.5, WALK = 1.5, JOG = 3.6, SPRINT = 6.4, CROUCH = 1.25;
 interface Attack { clip: string; t: number; hit: number; end: number; rate: number; dmg: number; heavy: boolean; reach: number; done: boolean; /** the whoosh was heard */ swung?: boolean; target: FighterNpc | null }
@@ -34,6 +36,13 @@ export class Hero implements PlayerApi {
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
     const own = new Map<THREE.Material, THREE.Material>(); r.setMaterial((m) => { let c = own.get(m); if (!c) { c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 }); own.set(m, c); } return c; }); this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k); r.onStep = () => this.g.emit('footstep', { pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), run: this.real > 2.4, player: true }); const h = this.g.world.anchors.get('home'); if (h) this.teleport(h.x, h.z, h.yaw, h.y); else this.teleport(this.p.x, this.p.z, this.yaw);
+  }
+  /** What he wears now. */ worn: Wear = { ...FIRST }; private dressing = 0;
+  /** Other clothes: a new body on the same root. Its files and shaders are ready before it is swapped in, so nothing flickers. The last call wins. */
+  async wear(w: Wear) {
+    const old = this.rig, me = ++this.dressing; if (!old || sameWear(w, this.worn)) return; const g = this.g, def = await outfit(g, w); if (me !== this.dressing) return; const r = new Rig(def, old.lib, new THREE.Group()); r.setMaterial(colours(w)); g.engine.adopt(r.root); r.root.position.copy(this.root.position); g.scene.add(r.root); r.root.visible = false;
+    try { await g.engine.renderer.compileAsync(r.root, g.camera, g.scene); } catch { /* built on first sight then */ } r.root.removeFromParent(); if (me !== this.dressing) return; const now = this.rig!;
+    for (const m of [...now.full, ...now.low]) for (const x of [m.material].flat()) x.colorWrite = x.depthWrite = true; this.hidden = false; r.onStep = now.onStep; r.speed = now.speed; r.phase = now.phase; r.idle = now.idle; const mine = [...r.root.children], gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh); for (const o of gone) { o.removeFromParent(); (o as THREE.SkinnedMesh).skeleton.dispose(); } for (const o of mine) this.root.add(o); (r as { root: THREE.Object3D }).root = this.root; this.rig = r; this.worn = { ...w }; r.update(0);
   }
   /** In a vehicle, also while a scene has taken the controls away. */
   private get riding() { return !!this.vehicle && this.state !== 'dead'; }
@@ -161,7 +170,9 @@ export class Hero implements PlayerApi {
   }
 
   // ---- per frame ----
+  private cold = false;
   update(dt: number) {
+    { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; this.rig.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); } }
     const g = this.g, inp = g.input, cam = this.camera; if (this.riding !== this.was) this.change(); this.hurtT += dt; if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.hurtT > 3) this.hits = 0; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
     if (this.riding) return; const free = this.state === 'foot' && !this.locked && (cam.mode === 'follow' || cam.mode === 'photo') && g.ui.blocking !== true && g.started, photo = cam.mode === 'photo';
     if (this.down > 0) { const o = this.down; this.down -= dt; if (this.down <= 0) { this.safe = 1; const c = this.rig?.lib.get('getup'); const me = (this.token = {}); this.stun = (c?.dur ?? 1.5) / 1.3; void this.rig?.play('getup', { speed: 1.3, fade: 0.2 }).then(() => { if (this.token === me) this.busy = false; }); } void o; }

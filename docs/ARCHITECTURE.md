@@ -61,11 +61,12 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 - `world/ground.ts` roads and rivers, `world/nature.ts` plants and stones, `world/trees.ts` trees, `world/air.ts` smoke, dust, doves and raptors (smoke stands on `g.world.flues`, which the town fills).
 - `vehicles/parked.ts` rows of parked cars: copies far away, real cars within about 27 m. `g.vehicles.parkedAt(x, z, pad)` tells whether a spot is taken; `g.vehicles.keepClear(x, z, r)` keeps a circle free of them for good.
 - `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
-- `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery); the missions run with `story` or one mission id.
+- `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, again); the missions run with `story` or one mission id.
+- `game/own` what the hero owns, kept in the save under `own`: `list.ts` all goods and prices (the game's own, scaled to its wages, not real market prices), `clothes.ts` the shop and the chest, `wheels.ts` own vehicles, the seller and the workshop, `home.ts` the house. `actors/outfits.ts` puts the hero's head on the clothes of the other characters; `hero.wear(...)` swaps them. Own vehicles have the ids `own-1`…, are real only within 260 m, and are taken off the street while a mission runs.
 
 ## Anchors (`g.world.setAnchor`, set in `init`; read with `g.world.anchor(name, fallbackX, fallbackZ)`)
 - heritage: big_base, big_stairs (entry at the foot), big_head (gallery above the head), dig_site, evidence_1..3, projector, crowd_centre, small_base, ghol_parking, ghol_gate, ghol_yard, ghol_top, ghol_guard_1..6, relic_spot
-- town: home, home_bike, teahouse_door, tea_seat_player, tea_seat_uncle, depot, potato_field, sack_1..6, hilux_spot, police_post, garage
+- town: home, home_bike, teahouse_door, tea_seat_player, tea_seat_uncle, depot, potato_field, sack_1..6, hilux_spot, police_post, garage, walk<plan>_<x>_<z> (doorstep of a walk-in house) and the same with _living, _kitchen, _store
 
 ## Story
 Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and potato grower. Ustad Zahra: archaeologist. Basir: 12, cave-side boy who sees everything. The Broker (Dalal): buys looted pieces.

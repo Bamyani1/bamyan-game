@@ -531,3 +531,12 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | دهن خشکک | Dahan-e Khushkak | village | geonames:1144509 |
 | جر خشکک پایمری | Jar-e Khushkak-e Paymuri | valley | geonames:1457357 |
 | دره بند آبک | Darah-ye Band-e Abak | valley | geonames:1455946 |
+
+### shops, vehicles and house (src/game/own)
+
+- لباس‌فروشی : "clothes shop" : name of the shop in the journal
+- واسکت : "waistcoat"; بالاپوش : "coat"; چپن : "chapan"; پکول : "pakol"; دستمال : "scarf" : list of clothes
+- بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
+- موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
+- ورکشاپ موتر : "car workshop" : journal
+- خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
