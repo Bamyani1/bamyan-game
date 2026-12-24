@@ -141,6 +141,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/signs.ts`. Keep names invented or already sourced. New Dari goes into `docs/dari_to_check.md`.
 
 ### 16. Village houses are blank brown boxes
+- **Done:** windows and doors show from far, walls are closer to the tan of the ground. Few trees.
 - **Where:** villages across the floor, for example (-640,-160); `14_north_bridge`.
 - **Game:** identical flat blocks, many with no door or window, empty roofs, few trees. From far they are darker and redder than the ground.
 - **Real:** courtyards, rows of windows, roof timbers, straw on roofs, trees inside, and mud close to the ground's tan.
@@ -148,6 +149,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/house.ts` (far detail), `town/yards/`.
 
 ### 17. No mud walls around plots and yards
+- **Done:** nearly every plot is closed with a mud wall and a gate, and holds yard things.
 - **Where:** villages; clearest south of the airport (x 0..300, z 850..1060).
 - **Game:** open L and U shaped houses on bare ground, hardly any enclosed yard or field wall.
 - **Real:** every plot in that grid is walled, with a garden and trees inside, some roofs blue-grey metal. Long walls also enclose orchards.
@@ -258,6 +260,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. Summit block in `citadel.ts`, `ruin.ts`.
 
 ### 32. Walls and yards are too clean and empty
+- **Done:** rows of dung cakes, and washed-down mud, straw and stones at the foot of walls.
 - **Where:** `37_home_yard`, `40_village_lane`, `44_shrine`.
 - **Game:** smooth straight walls, the same cobble footing everywhere, bare ground at the base, a few identical dung cakes like stickers.
 - **Real:** uneven tops, courses and patches, dense rows of dung cakes on ledges, heaps, straw and brush on walls and roofs.
@@ -354,6 +357,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `vehicles/riders.ts`.
 
 ### 45. The football ground is bare dirt and turned the wrong way
+- **Done:** green pitch at the mapped place and angle, with lines, four goals, stands and a low wall. The boys play across its middle. It is 4 m short at the south end, where the bazaar shops stand.
 - **Where:** (38,-327), pitch corners (21,-290), (80,-311), (49,-401), (-11,-380); `45_football`.
 - **Game:** open dirt with goals at the east and west ends, no boundary.
 - **Real:** a walled dark green pitch about 63 x 95 m, long axis about 18 degrees west of north, pale strips with stands at the sides. Green turf is in imagery taken 2018-10-21 (Wayback release 2021-07-21).
@@ -361,6 +365,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. `case 'football'` in `town/sites.ts`, `airfield.ts` (`nets`).
 
 ### 46. The airport is broken-looking, small and empty
+- **Done:** one pale apron with five pads as on the satellite picture, plot walls, a windsock and a plain parked plane. The road side has windows and a door.
 - **Where:** apron (-117,1104); `23_airport`.
 - **Game:** asphalt strips with sand holes (piece 120 x 36 m), no fence or windsock, no aircraft, a 50 m blank brick wall facing the road.
 - **Real:** one pale concrete apron about 215 x 85 m with five parking pads (estimate), fence and compound walls, a windsock, a small white twin turboprop.
@@ -382,6 +387,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. Width in `world.json` and its tool, `ditches()` and `water()` in `ground.ts`, `channels()` in `town/layout.ts`.
 
 ### 49. Vehicles have no number plates
+- **Done:** on cars, vans, trucks and bikes, with invented numbers. Trucks have none at the back.
 - **Where:** all vehicles.
 - **Game:** blank or unreadable plates.
 - **Real:** 420 x 175 mm plates in Dari and English with بامیان / BMN, white for private, yellow for taxi.
@@ -389,6 +395,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** S. `vehicles/model.ts`, `tools/props/v_*.py`. Invented numbers only.
 
 ### 50. The yurt hotel has the wrong yurts and no roof sign
+- **Done:** mud round rooms and the iron letter sign. The map card says so too.
 - **Where:** (-555,312); `43_yurts_hill`.
 - **Game:** white felt domes with a red band and blue doors; a small flat board.
 - **Real:** tan mud-plastered round rooms with low cone roofs and framed double doors, and a large "Roof of Bamiyan Hotel" sign of metal letters against the sky.
