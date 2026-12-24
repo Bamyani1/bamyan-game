@@ -7,6 +7,7 @@ import { Jolt } from './jolt';
 import { HEM, LONG, jacket } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
+import { frames } from './frames';
 import { pack, throng, type Far } from './throng';
 import { even } from './even'; import { blank, level } from '../core/plain';
 
@@ -611,10 +612,10 @@ export class Rig {
     for (let i = 0; i < n; i++) { const r: number[] = []; for (let j = i + 1; j < n; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
     this.skip = Uint8Array.from(lib.names, (x) => (/Finger|Eye|Jaw|Lip|lip|Tongue|Mouth|Masseter|Caninus|Cheek|Nose|Toe/.test(x) ? 1 : 0));
     // one skeleton for all parts with the same joints, else every garment would send the same bones to the graphics chip again
-    const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); sk.update = () => { if (this.dirty[i]) { this.dirty[i] = false; this.matrices(d, one.boneMatrices!); if (one.boneTexture) one.boneTexture.needsUpdate = true; } }; return sk; };
-    const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); me.bindMode = 'detached'; me.bind(skeleton(m), I4); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
+    const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); frames.join(() => this.root, sk, () => { if (!this.dirty[i]) return false; this.dirty[i] = false; this.matrices(d, one.boneMatrices!); return true; }); return sk; };
+    const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); frames.bind(me, skeleton(m)); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
     mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
-    def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
+    def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; frames.bind(me, L[0].skeleton); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
     this.setLod(0);
   }
   private shade: (THREE.SkinnedMesh | null)[] = [null, null];
@@ -640,9 +641,9 @@ export class Rig {
   /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. The jacket has to be there already: see coats(). */
   warm(colour: number | null, long = false) {
     this.wool = colour === null ? null : { colour, hem: long ? LONG : HEM };
-    for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const { m } of this.worn) { const d = this.def.meshes[this.full.indexOf(m)]; if (d) m.geometry = this.near ? d.geo : d.mid ?? d.geo; } this.worn.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
+    for (const m of this.coat) frames.strip(m); this.coat.length = 0; for (const { m } of this.worn) { const d = this.def.meshes[this.full.indexOf(m)]; if (d) m.geometry = this.near ? d.geo : d.mid ?? d.geo; } this.worn.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
     [this.full, this.low].forEach((L, far) => { const [i, own] = bodyOf(this.def, !!far), d = own?.coats?.[cutOf(long)]; if (!d) return; const v = woolen(colour, !!far, this.def.face?.mid);
-      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; this.bareLap(); } });
+      const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; frames.bind(m, L[i].skeleton); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; this.bareLap(); } });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
   private lap: THREE.SkinnedMesh | null = null; private lapBody = -1;
@@ -650,10 +651,10 @@ export class Rig {
   private bareLap() { const m = this.full[this.lapBody]; if (!this.lap || !m) return; m.geometry = unskirted(m.geometry); for (const w of this.worn) if (w.m !== m) w.m.geometry = unskirted(w.m.geometry, WAIST - 0.12); /* the skirt of her coat came through too */ }
   /** Lays the skirt over crossed legs (1) or the knees of somebody on her heels (2), or takes it away (0). After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
   cover(on: 0 | 1 | 2): boolean {
-    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }
+    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { frames.strip(this.lap); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }
     if (this.lap) return true; const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))), m = this.full[i], d = this.def; if (!m) return true;
     const g = d.laps?.[on]; if (!g) return false;
-    const me = (this.lap = new THREE.SkinnedMesh(g, m.material)); me.name = 'lap'; me.bindMode = 'detached'; me.bind(m.skeleton, I4); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
+    const me = (this.lap = new THREE.SkinnedMesh(g, m.material)); me.name = 'lap'; frames.bind(me, m.skeleton); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
   }
   private static sewn = 0; /** by body: other heads on it change nothing */ private static laps = new Map<string, { g?: THREE.BufferGeometry; work: Generator<void, THREE.BufferGeometry> }>();
   /** Works on the cloth of this body, a little in each frame; true when it is ready. */
@@ -664,7 +665,7 @@ export class Rig {
   }
   /** The skirt of this body, dropped over its own legs. Once for each body. */
   private static *sew(def: CharDef, lib: Library, body: number, on: 1 | 2): Generator<void, THREE.BufferGeometry> {
-    const r = new Rig(def, lib); void r.play(on === 2 ? 'squat' : 'sit_ground', { loop: true, fade: 0 }); for (let i = 0; i < 8; i++) r.update(1 / 10); const me = r.full[body], g = def.meshes[body].geo.attributes; me.skeleton.update();
+    const r = new Rig(def, lib); void r.play(on === 2 ? 'squat' : 'sit_ground', { loop: true, fade: 0 }); for (let i = 0; i < 8; i++) r.update(1 / 10); const me = r.full[body], g = def.meshes[body].geo.attributes; me.skeleton.update(); me.bindMatrix.identity(); /* it is measured here, not drawn */
     const ring = waist(g.aBd as THREE.BufferAttribute, (i, v) => { v.fromBufferAttribute(g.position as THREE.BufferAttribute, i); me.applyBoneTransform(i, v); }), at = (k: KeyBone) => r.bone(k, new THREE.Vector3()), L: Limb[] = [];
     for (const s of ['L', 'R'] as const) { const a = at(`${s}_Thigh`), b = at(`${s}_Calf`), c = at(`${s}_Foot`); L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 }); }
     const j = def.meshes[body].joints.findIndex((b) => def.bones[b].name === 'Bip01_Pelvis' || def.bones[b].name === 'Pelvis'), hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, Math.max(0, j) * 16).invert(); r.dispose();
