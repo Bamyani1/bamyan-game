@@ -184,8 +184,8 @@ export interface HeritageApi {
 export interface Events {
   'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
   'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
-  'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc };
-  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; 'player:land': { speed: number };
+  'npc:hit': { npc: Npc; pos: V3; /** he had his arms up */ blocked?: boolean }; 'npc:down': { npc: Npc }; /** his blow is on its way */ 'npc:swing': { pos: V3 }; 'npc:talk': { npc: Npc };
+  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean }; /** a falling body reaches the ground */ 'body:fall': { pos: V3 }; 'player:land': { speed: number };
   footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
   'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };
   'game:start': Record<string, never>; 'game:pause': { on: boolean }; 'game:end': Record<string, never>;

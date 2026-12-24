@@ -4,12 +4,13 @@ import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { Rig, character, dyed } from './rig';
-import { carAt, shared, strikeTime, velOf, type FighterNpc } from './shared';
+import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { wool } from './winter';
 
 const R = 0.28, HH = 0.58, GRAV = 13.5, WALK = 1.5, JOG = 3.6, SPRINT = 6.4, CROUCH = 1.25;
-interface Attack { clip: string; t: number; hit: number; end: number; rate: number; dmg: number; heavy: boolean; reach: number; done: boolean; /** the whoosh was heard */ swung?: boolean; target: FighterNpc | null }
+interface Attack { clip: string; /** seconds since the key */ t: number; /** when it lands */ hit: number; end: number; dmg: number; heavy: boolean; reach: number; done: boolean; /** 1 left fist, -1 right */ side: number; /** where the wrist goes, once it has landed */ spot: THREE.Vector3 | null; /** the whoosh was heard */ swung?: boolean; target: FighterNpc | null }
 interface Vault { t: number; dur: number; a: THREE.Vector3; b: THREE.Vector3; top: number; hand: THREE.Vector3; speed: number }
+/** a dodge: seconds, and speed at its start in m/s */ const DODGE = 0.34, HOP = 6.6;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
 const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -65,12 +66,12 @@ export class Hero implements PlayerApi {
   damage(n: number, from?: THREE.Vector3) {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return; this.health = Math.max(0, this.health - n); this.hurtT = 0; this.g.emit('player:damage', { n }); this.camera.shake(Math.min(0.9, 0.25 + n * 0.02), 0.3); if (this.health <= 0) { this.die(from); return; }
     const car = from && this.state === 'foot' ? carAt(this.g, from) : null; if (car) { const l = velOf(car), x = l.x, z = l.z; _w.set(this.p.x - x, 0, this.p.z - z); this.knock(_w, 0.1); this.kx = x * 0.75; this.kz = z * 0.75; this.vy = Math.min(4, Math.hypot(x, z) * 0.25); this.ground = false; return; }
-    if (this.state === 'foot' && n >= 5 && !this.busy) { this.endAttack(); this.stun = 0.32; this.rig?.play('hit', { speed: 1.35, fade: 0.06, fadeOut: 0.18 }); if (from) this.push(from, 2.2); }
+    if (this.state === 'foot' && n >= 5 && !this.busy) { this.endAttack(); this.stun = 0.32; this.rig?.play('hit', { upper: true, to: 0.3, speed: 1.1, fade: 0.09, fadeOut: 0.22 }); this.stance = false; if (from) this.push(from, 2.2); }
   }
   heal(n: number) { if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n); }
   /** A long load lies across both forearms. */ private across = false;
   carry(o: THREE.Object3D | null) { if (this.load && !o && this.load.parent === this.root) this.g.scene.attach(this.load); this.load = o; if (o) { o.removeFromParent(); o.position.set(0, 1.05, 0.4); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true); _box.setFromObject(o).getSize(_v); this.across = _v.z > _v.x * 1.3; if (this.across) o.rotation.y = Math.PI / 2; this.root.add(o); this.endAttack(); this.crouching = false; } }
-  respawn(x: number, z: number, yaw = 0) { this.rig?.stop(undefined, 0.01); this.health = this.maxHealth; this.stamina = 100; this.state = 'foot'; this.locked = false; this.vehicle = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.atk = null; this.stance = false; this.camera.release(); this.guide = this.slide = null; this.teleport(x, z, yaw); }
+  respawn(x: number, z: number, yaw = 0) { this.rig?.stop(undefined, 0.01); this.health = this.maxHealth; this.stamina = 100; this.state = 'foot'; this.locked = false; this.vehicle = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.atk = null; this.stance = false; this.fallYaw = null; this.thud = 0; this.rig?.jolt.still(); this.camera.release(); this.guide = this.slide = null; this.teleport(x, z, yaw); }
 
   // ---- into a car and out of it ----
   /** Somebody leads his feet for a moment, to the door of a car: where to, which way to look there, and what the hand on that side (0 left, 1 right) takes hold of. */
@@ -86,33 +87,62 @@ export class Hero implements PlayerApi {
 
   // ---- damage and combat ----
   private push(from: THREE.Vector3, v: number) { const dx = this.p.x - from.x, dz = this.p.z - from.z, l = Math.hypot(dx, dz) || 1; this.kx += (dx / l) * v; this.kz += (dz / l) * v; }
-  private die(from?: THREE.Vector3) { const was = this.riding ? 'vehicle' : 'foot'; this.state = 'dead'; this.endAttack(); this.s = 0; if (was !== 'vehicle') { this.rig?.play('knockdown', { hold: true, fade: 0.1 }); if (from) this.push(from, 3); } this.g.emit('player:dead', {}); }
+  private die(from?: THREE.Vector3) { const was = this.riding ? 'vehicle' : 'foot'; this.state = 'dead'; this.endAttack(); this.s = 0; if (was !== 'vehicle') { this.drop(from ?? _w.set(this.p.x + Math.sin(this.yaw), 0, this.p.z + Math.cos(this.yaw)), 0.42); if (from) this.push(from, 3); } this.g.emit('player:dead', {}); }
   private receive(n: number, from: THREE.Vector3, heavy: boolean): 'hit' | 'block' | 'parry' | 'miss' {
     if (this.state !== 'foot' || this.down > 0 || this.safe > 0 || this.vault) return 'miss'; if (this.dodge > 0) return 'miss'; const a = Math.abs(wrap(Math.atan2(from.x - this.p.x, from.z - this.p.z) - this.yaw));
-    if (this.guarding && a < 1.3) { this.push(from, heavy ? 2.4 : 1.1); if (this.g.time - this.guardT < 0.24) { this.camera.shake(0.3, 0.15); return 'parry'; } this.stamina = Math.max(0, this.stamina - n * 1.2); this.health = Math.max(1, this.health - n * 0.12); this.hurtT = 0; this.camera.shake(0.22, 0.15); return 'block'; }
-    this.hits++; this.damage(n, from); if (this.rig) this.rig.freeze = 0.06; if ((this.state as string) === 'dead') return 'hit'; if ((heavy && this.hits > 1) || this.hits >= 5) { this.knock(from, 3.2); } return 'hit';
+    if (this.guarding && a < 1.3) {
+      const parry = this.g.time - this.guardT < 0.24; this.push(from, parry ? 0.5 : heavy ? 2.4 : 1.3); this.sway(from, parry ? 0.25 : heavy ? 0.8 : 0.5, 'head'); this.g.emit('player:block', { pos: this.position.clone(), parry }); if (parry) { this.camera.shake(0.3, 0.15); return 'parry'; }
+      this.stamina = Math.max(0, this.stamina - n * 1.2); this.health = Math.max(1, this.health - n * 0.12); this.hurtT = 0; this.camera.shake(0.22, 0.15); return 'block';
+    }
+    this.hits++; this.damage(n, from); if (this.rig) this.rig.freeze = heavy ? 0.08 : 0.05; if ((this.state as string) === 'dead') return 'hit'; if ((heavy && this.hits > 1) || this.hits >= 5) this.knock(from, 3.2); else this.sway(from, heavy ? 1 : 0.85, heavy ? 'body' : 'head', this.hits % 2 ? 1 : -1); return 'hit';
   }
+  /** The body gives way to a blow that comes from there. */
+  private sway(from: THREE.Vector3, power: number, kind: 'head' | 'body', turn = 0) { const dx = this.p.x - from.x, dz = this.p.z - from.z, l = Math.hypot(dx, dz) || 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.rig?.jolt.hit((dx * c - dz * s) / l, (dx * s + dz * c) / l, power, kind, turn); }
   /** Off the motorbike and onto the ground. */
   tumble(n: number, from: THREE.Vector3) { if (this.riding !== this.was) this.change(); /* out of the saddle first, or that stops the fall */ this.damage(Math.min(45, n)); if (this.state === 'foot') this.knock(from, 3); }
   /** Thrown off the feet. */
-  private knock(from: THREE.Vector3, v: number) { this.endAttack(); this.hits = 0; this.push(from, v); this.yaw = Math.atan2(from.x - this.p.x, from.z - this.p.z); const c = this.rig?.lib.get('knockdown'); this.down = (c?.dur ?? 1.4) + 0.5; this.busy = true; this.rig?.play('knockdown', { hold: true, fade: 0.07 }); }
-  private endAttack() { if (this.atk) { this.atk = null; this.rig?.stop(false, 0.15); this.rig?.stop(true, 0.15); this.stance = false; } this.buf = null; }
+  private knock(from: THREE.Vector3, v: number) { this.endAttack(); this.hits = 0; this.push(from, v); this.drop(from, 0.42); const c = this.rig?.lib.get('knockdown'); this.down = ((c?.dur ?? 1.4) - 0.42) / 1.15 + 0.5; this.busy = true; }
+  /** Falls on his back, away from there: turned to it while he falls, not in one jump. `at` is where the clip begins, further on for a harder blow. */
+  private drop(from: THREE.Vector3, at: number) { this.sway(from, 1.2, 'head'); this.fallYaw = Math.atan2(from.x - this.p.x, from.z - this.p.z); this.thud = (0.86 - at) / 1.15; this.rig?.stop(true, 0.15); this.stance = false; this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 }); }
+  private fallYaw: number | null = null; private thud = 0;
+  private endAttack() { if (this.atk) { this.atk = null; if (this.rig) this.rig.jolt.coil = 0; this.rig?.stop(false, 0.15); this.rig?.stop(true, 0.15); this.stance = false; } this.buf = null; }
   private foes() { const l = this.g.npcs?.list; return (Array.isArray(l) ? l : []) as FighterNpc[]; }
   private pick(hostileOnly: boolean, max: number) {
-    let b: FighterNpc | null = null, bs = 1e9; const want = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw; for (const n of this.foes()) { if (n.down || (hostileOnly && !n.hostile)) continue; const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, d = Math.hypot(dx, dz); if (d > max || Math.abs(n.position.y - this.p.y) > 1.6) continue; const a = Math.abs(wrap(Math.atan2(dx, dz) - want)); if (!n.hostile && a > 0.9) continue; const sc = d + a * 1.3; if (sc < bs) { bs = sc; b = n; } } return b;
+    let b: FighterNpc | null = null, bs = 1e9; const want = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw; for (const n of this.foes()) { if (n.floored || (hostileOnly && !n.hostile)) continue; const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, d = Math.hypot(dx, dz); if (d > max || Math.abs(n.position.y - this.p.y) > 1.6) continue; const a = Math.abs(wrap(Math.atan2(dx, dz) - want)); if (!n.hostile && a > 0.9) continue; const sc = d + a * 1.3; if (sc < bs) { bs = sc; b = n; } } return b;
   }
   private attack(heavy: boolean) {
-    const r = this.rig; if (!r || this.load) return; const third = this.combo === 2 && !heavy, kick = heavy && this.combo % 2 === 0; const clip = kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l'; const big = heavy || third; const c = r.lib.get(clip), hit = this.times[clip] ?? c.dur * 0.4; const rate = heavy ? (kick ? 1.15 : 0.95) : 1.35;
-    const target = this.pick(true, 4.5) ?? this.pick(false, 1.7); this.atk = { clip, t: 0, hit, end: Math.min(c.dur, hit + 0.3), rate, dmg: heavy ? 26 : third ? 20 : 13, heavy: big, reach: kick ? 1.65 : 1.4, done: false, target }; const from = Math.max(0, hit - (heavy ? 0.42 : 0.24)); this.atk.t = from; r.play(clip, { speed: rate, from, fade: 0.07, fadeOut: 0.2, upper: this.s > 3.2 && !kick }); this.combo = (this.combo + 1) % 3; this.comboT = 0.85; this.crouching = false;
+    const r = this.rig; if (!r || this.load) return; const third = this.combo === 2 && !heavy, kick = heavy && this.combo % 2 === 0; const clip = kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l'; const big = heavy || third; const hit = this.times[clip] ?? 0.2;
+    const target = this.pick(true, 4.5) ?? this.pick(false, 1.7), gap = target ? Math.hypot(target.position.x - this.p.x, target.position.z - this.p.z) - standOff(clip) : 0;
+    // the blow lands when he is there: a long way makes it later, never the arm shorter. The clip begins just late enough for that; the first tenth of a second of the punches is only the guard.
+    const least = kick ? 0.24 : heavy ? 0.2 : third ? 0.16 : 0.13, time = Math.max(least, Math.min(0.36, gap / 7)), rate = Math.max(kick ? 1.1 : 0.62, Math.min(1.1, hit / time)), from = Math.max(0, hit - time * rate);
+    this.atk = { clip, t: 0, hit: time, end: time + (kick ? 0.3 : 0.22), dmg: heavy ? 26 : third ? 20 : 13, heavy: big, reach: standOff(clip) + 0.34, done: false, side: clip === 'punch_l' ? 1 : clip === 'punch_r' ? -1 : 0, spot: null, target }; r.play(clip, { speed: rate, from, fade: 0.06, fadeOut: 0.2, upper: this.s > 3.2 && !kick }); this.combo = (this.combo + 1) % 3; this.comboT = 0.85; this.crouching = false;
   }
   private stepAttack(dt: number) {
-    const a = this.atk; if (!a) return; if (this.rig && this.rig.freeze > 0) return; a.t += dt * a.rate; const t = a.target; if (t && !t.down && !a.done) { const dx = t.position.x - this.p.x, dz = t.position.z - this.p.z, d = Math.hypot(dx, dz), y = Math.atan2(dx, dz); this.yaw += wrap(y - this.yaw) * (1 - Math.exp(-16 * dt)); const gap = d - 0.92; const left = Math.max(0.05, (a.hit - a.t) / a.rate); const v = Math.max(-1.5, Math.min(6.5, gap / left)); this.mx = (dx / d) * v; this.mz = (dz / d) * v; } else if (!t && !a.done) { this.mx = Math.sin(this.yaw) * 1.2; this.mz = Math.cos(this.yaw) * 1.2; } else this.mx = this.mz = 0;
-    if (!a.swung && a.hit - a.t < 0.2 * a.rate) { a.swung = true; this.g.emit('player:swing', { pos: this.position.clone().setY(this.position.y + 1.3) }); }
-    if (!a.done && a.t >= a.hit) {
-      a.done = true; let h: FighterNpc | null = null, bd = a.reach; for (const n of this.foes()) { if (n.down) continue; const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(n.position.y - this.p.y) < 1.3 && Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) < 1) { bd = d; h = n; } }
-      const pos = this.rig!.bone(a.clip === 'kick' ? 'R_Foot' : a.clip === 'punch_l' ? 'L_Hand' : 'R_Hand', new THREE.Vector3()); if (h) { h.struck(a.dmg, this.position, a.heavy, !h.hostile); const f = a.heavy ? 0.11 : 0.065; this.rig!.freeze = f; if (h.rig) h.rig.freeze = f; this.camera.shake(a.heavy ? 0.55 : 0.3, a.heavy ? 0.28 : 0.18); } this.g.emit('player:punch', { pos, hit: !!h });
+    const a = this.atk, r = this.rig; if (!a || !r) return; if (r.freeze > 0) return; a.t += dt; const t = a.target, left = a.hit - a.t; r.jolt.quick = 26; r.jolt.coil = a.side * (a.done ? 0 : left > a.hit * 0.5 ? (a.heavy ? 0.42 : 0.24) : -0.14);
+    if (t && !t.floored && !a.done) { const dx = t.position.x - this.p.x, dz = t.position.z - this.p.z, d = Math.hypot(dx, dz) || 1, y = Math.atan2(dx, dz); this.yaw += wrap(y - this.yaw) * (1 - Math.exp(-20 * dt)); const v = Math.max(-1.5, Math.min(8, (d - standOff(a.clip)) / Math.max(0.03, left))); this.mx = (dx / d) * v; this.mz = (dz / d) * v; } else if (!t && !a.done) { this.mx = Math.sin(this.yaw) * 1.2; this.mz = Math.cos(this.yaw) * 1.2; } else this.mx = this.mz = 0;
+    if (!a.swung && left < 0.17) { a.swung = true; this.g.emit('player:swing', { pos: this.position.clone().setY(this.position.y + 1.3) }); }
+    if (!a.done && left <= 0) {
+      a.done = true; r.tempo(a.clip, 1.35); let h: FighterNpc | null = null, bd = a.reach; for (const n of this.foes()) { if (n.floored) continue; const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(n.position.y - this.p.y) < 1.3 && Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) < 1) { bd = d; h = n; } }
+      const pos = r.bone(a.clip === 'kick' ? 'L_Foot' : a.side > 0 ? 'L_Hand' : 'R_Hand', new THREE.Vector3()); if (h) { if (a.side && h.rig) a.spot = this.aim(h, new THREE.Vector3()); h.struck(a.dmg, this.position, a.heavy, !h.hostile, a.side ? (a.side as 1 | -1) : 'kick'); const f = a.heavy ? 0.09 : 0.05; r.freeze = f; if (h.rig) h.rig.freeze = f; this.camera.shake(a.heavy ? 0.55 : 0.3, a.heavy ? 0.28 : 0.18); } this.g.emit('player:punch', { pos, hit: !!h });
     }
-    if (a.t >= a.hit + 0.1 && this.buf) { const b = this.buf; this.buf = null; this.attack(b === 'heavy'); } else if (a.t >= a.end) this.atk = null;
+    if (a.t >= a.hit + 0.08 && this.buf) { const b = this.buf; this.buf = null; this.attack(b === 'heavy'); } else if (a.t >= a.end) { this.atk = null; r.jolt.coil = 0; }
+  }
+  private aim(n: FighterNpc, out: THREE.Vector3) { const dx = n.position.x - this.p.x, dz = n.position.z - this.p.z, l = Math.hypot(dx, dz) || 1; return chin(n.rig!, dx / l, dz / l, out); }
+  /** The fist goes to the face it is meant for, not to where the clip happens to end. */
+  private fist(r: Rig) {
+    const a = this.atk; r.handW[0] = r.handW[1] = 0; if (!a?.side || !a.target?.rig || (a.done && !a.spot)) return; const i = a.side > 0 ? 0 : 1, w = a.done ? 1 - (a.t - a.hit) / 0.13 : 1 - (a.hit - a.t) / 0.07; if (w <= 0) return;
+    const o = r.handT[i]; if (a.spot) o.copy(a.spot); else this.aim(a.target, o); const k = o.distanceTo(r.bone(i ? 'R_Hand' : 'L_Hand', _w)); this.root.worldToLocal(o); r.handW[i] = ease(Math.min(1, w)) * Math.max(0, Math.min(1, 2 - k / 0.4));
+  }
+
+  // ---- a dodge is one long step: the near foot goes ahead, the other one follows ----
+  private hop: { foot: [THREE.Vector3, THREE.Vector3]; lead: number; down: boolean; y: number } | null = null; private hopOut = 0;
+  private hopFrom() {
+    const r = this.rig; if (!r) return; const foot = [r.bone('L_Foot', new THREE.Vector3()), r.bone('R_Foot', new THREE.Vector3())] as [THREE.Vector3, THREE.Vector3]; const ahead = (i: number) => foot[i].x * this.dx + foot[i].z * this.dz; this.hop = { foot, lead: ahead(0) > ahead(1) ? 0 : 1, down: false, y: this.root.position.y }; this.hopOut = 0; const s = Math.sin(this.yaw), c = Math.cos(this.yaw); r.jolt.hit(this.dx * c - this.dz * s, this.dx * s + this.dz * c, 0.9, 'lean');
+  }
+  private hopStep(r: Rig, dt: number) {
+    const h = this.hop; if (!h) return; const u = this.dodge > 0 ? 1 - this.dodge / DODGE : 1; if (u >= 1) this.hopOut += dt / 0.12; if (this.hopOut >= 1 || this.busy || this.riding || !this.ground) { r.footW[0] = r.footW[1] = r.sink = 0; this.hop = null; return; }
+    const far = (HOP * DODGE) / 2; for (let i = 0; i < 2; i++) { const lead = i === h.lead, e = ease(Math.max(0, Math.min(1, lead ? u / 0.62 : (u - 0.22) / 0.72))), f = h.foot[i]; _w.set(f.x + this.dx * far * e, f.y + this.root.position.y - h.y + Math.sin(Math.PI * e) * (lead ? 0.09 : 0.13), f.z + this.dz * far * e); this.root.worldToLocal(r.footT[i].copy(_w)); r.footW[i] = Math.min(1, u * 9) * (1 - this.hopOut); if (lead && e >= 1 && !h.down) { h.down = true; r.onStep?.(i === 0); } }
+    r.sink = 0.13 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.08)) * (1 - this.hopOut);
   }
 
   // ---- fixed step motion ----
@@ -121,7 +151,7 @@ export class Hero implements PlayerApi {
     if (this.tick % 6 === 0) { this.wade = w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
     const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
     const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
-    if (this.dodge > 0) { this.dodge -= dt; const v = 6.6 * Math.max(0, this.dodge / 0.34); this.mx = this.dx * v; this.mz = this.dz * v; this.s = v * 0.5; }
+    if (this.dodge > 0) { this.dodge -= dt; const v = HOP * Math.max(0, this.dodge / DODGE); this.mx = this.dx * v; this.mz = this.dz * v; this.s = v * 0.5; }
     else if (this.atk) this.s = approach(this.s, 0, 12 * dt);
     else if (free && this.guide && Math.hypot(this.guide.x - this.p.x, this.guide.z - this.p.z) < 0.4) { const k = 1 - Math.exp(-12 * dt); this.mx += ((this.guide.x - this.p.x) * 8 - this.mx) * k; this.mz += ((this.guide.z - this.p.z) * 8 - this.mz) * k; this.s = Math.hypot(this.mx, this.mz); this.yaw += wrap(this.guide.yaw - this.yaw) * k; }
     else if (this.strafe) { // facing the opponent while the feet go anywhere
@@ -130,6 +160,7 @@ export class Hero implements PlayerApi {
       if (m > 0.05) { const df = wrap(want - this.yaw), fast = this.s / SPRINT; if (Math.abs(df) > 2.1 && this.s > 2.6) { ts = 0.4; this.s = approach(this.s, 0.4, 19 * dt); } const rate = (this.ground ? 11.5 - 6 * fast : 2.2) * (1 + Math.max(0, 0.6 - this.s) * 0.9); const st = df * (1 - Math.exp(-rate * dt)), cap = (this.mount ? 1.9 : this.ground ? 11 - 5.4 * fast : 3) * dt; this.yaw += Math.max(-cap, Math.min(cap, st)); ts *= Math.max(0.25, Math.cos(Math.min(1.4, Math.abs(df)))); }
       const up = this.s < 1.2 ? 13 : this.s < JOG ? 9.5 : 4.6; if (this.ground) this.s = approach(this.s, ts, (ts > this.s ? up : m > 0.05 ? 8 : 12.5) * dt); else this.s = approach(this.s, Math.max(ts * 0.9, this.s * (m > 0.05 ? 1 : 0.7)), 3 * dt); this.mx = Math.sin(this.yaw) * this.s; this.mz = Math.cos(this.yaw) * this.s;
     }
+    if (this.fallYaw !== null) { if (this.down > 0 || this.state === 'dead') this.yaw += wrap(this.fallYaw - this.yaw) * (1 - Math.exp(-13 * dt)); else this.fallYaw = null; }
     this.yawV += (wrap(this.yaw - y0) / dt - this.yawV) * 0.18; const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt); this.kx *= kd; this.kz *= kd;
     if (this.jumpT >= 0) { this.jumpT -= dt; if (this.jumpT < 0) { this.vy = 4.75; this.ground = false; this.air = 0.12; this.fallV = 0; } }
     this.vy = this.ground && this.vy <= 0 ? -2.2 : this.vy - GRAV * dt; if (this.vy > 0) this.kcc.disableSnapToGround(); else this.kcc.enableSnapToGround(this.ground ? 0.34 : 0.06);
@@ -182,6 +213,7 @@ export class Hero implements PlayerApi {
     { const c = this.g.sky.look.cold > 0.45; if (c !== this.cold && this.rig) { this.cold = c; this.rig.warm(c ? wool(1) : null); this.g.engine.adopt(this.root); } }
     const g = this.g, inp = g.input, cam = this.camera; if (this.riding !== this.was) this.change(); this.hurtT += dt; if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (this.hurtT > 3) this.hits = 0; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
     if (this.riding) return; const free = this.state === 'foot' && !this.locked && (cam.mode === 'follow' || cam.mode === 'photo') && g.ui.blocking !== true && g.started, photo = cam.mode === 'photo';
+    if (this.thud > 0 && !(this.rig && this.rig.freeze > 0) && (this.thud -= dt) <= 0) { settle(this.rig); this.g.emit('body:fall', { pos: this.position.clone() }); this.camera.shake(0.35, 0.2); }
     if (this.down > 0) { const o = this.down; this.down -= dt; if (this.down <= 0) { this.safe = 1; const c = this.rig?.lib.get('getup'); const me = (this.token = {}); this.stun = (c?.dur ?? 1.5) / 1.3; void this.rig?.play('getup', { speed: 1.3, fade: 0.2 }).then(() => { if (this.token === me) this.busy = false; }); } void o; }
     const mx = free ? inp.move.x : 0, my = free ? inp.move.y : 0, m = Math.min(1, Math.hypot(mx, my)); const cy = cam.yaw, s = Math.sin(cy), c = Math.cos(cy); if (m > 0.05) { this.wish.x = (s * my - c * mx) / m; this.wish.z = (c * my + s * mx) / m; } this.wish.m = m;
     const go = this.guide; if (go) { const dx = go.x - this.p.x, dz = go.z - this.p.z, d = Math.hypot(dx, dz); this.resist = m > 0.5 && d > 0.05 && (this.wish.x * dx + this.wish.z * dz) / d < -0.4 ? this.resist + dt : 0; if (d > 0.05) { this.wish.x = dx / d; this.wish.z = dz / d; } this.wish.m = d > 0.05 ? 1 : 0; if (this.crouching && this.headroom()) this.crouching = false; } else this.resist = 0;
@@ -204,7 +236,7 @@ export class Hero implements PlayerApi {
     const inp = this.g.input, m = inp.mouse, armed = inp.locked || inp.usingPad || this.g.q.has('qa'); this.bufT -= dt; if (this.bufT < 0) this.buf = null; const can = on && armed && !this.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.load;
     this.lock = this.pick(true, this.lock ? 7 : 5.5); if (m.left) this.hold += dt; else this.hold = 0; const q = on && inp.down('KeyQ') && !this.load && !this.peaceful; if (this.peaceful) { this.hold = 0; this.lock = null; } let want: 'light' | 'heavy' | null = this.peaceful ? null : m.leftHit ? 'light' : m.rightHit ? 'heavy' : this.hold > 0.32 && this.hold < 5 ? 'heavy' : null; if (want === 'heavy' && !m.rightHit) this.hold = 9; if (!on || !armed) want = null;
     if (want) { if (can && !this.atk) this.attack(want === 'heavy'); else { this.buf = want; this.bufT = 0.35; } } else if (can && this.buf && !this.atk) { const b = this.buf; this.buf = null; this.attack(b === 'heavy'); }
-    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.load && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) { this.guardT = this.g.time; if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) { this.endAttack(); this.dodge = 0.34; this.dx = this.wish.x; this.dz = this.wish.z; this.stamina -= 8; this.rest = 0; } }
+    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.load && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) { this.guardT = this.g.time; if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) { this.endAttack(); this.dodge = DODGE; this.dx = this.wish.x; this.dz = this.wish.z; this.hopFrom(); this.stamina -= 8; this.rest = 0; } }
     const g0 = this.guarding; this.guarding = q && !this.atk && this.stun <= 0 && this.down <= 0 && !this.vault; if (this.guarding && !g0) { this.rig?.play('block', { upper: true, fade: 0.09 }); this.stance = false; } else if (!this.guarding && g0) this.rig?.stop(true, 0.18);
     const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > JOG); this.strafe = (this.guarding || (near && !!this.lock)) && !this.load && !this.crouching; const st = near && !this.guarding && !this.atk && !this.busy && this.stun <= 0 && this.ground && !this.crouching; if (st && !this.stance) { this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.25 }); this.stance = true; } else if (!st && this.stance) { if (!this.guarding) this.rig?.stop(true, 0.25); this.stance = false; }
   }
@@ -245,11 +277,12 @@ export class Hero implements PlayerApi {
     r.heading = this.riding || this.mount ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.vault || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {
-      const v = this.vault ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
+      const v = this.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
       const f = Math.min(1, this.real / SPRINT); r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) - r.roll) * e(7); const acc = this.wish.m * this.gait - this.s; r.pitch += ((this.strafe || this.atk ? 0 : Math.max(-0.09, Math.min(0.1, acc * 0.022)) + Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) - r.pitch) * e(6);
       const seatish = this.busy || r.playing('fall') || r.playing('jump_start') || !!this.vault || !!this.slide; const ik = this.ground && !seatish ? 1 - 0.35 * f : 0; r.ikOn += (ik - r.ikOn) * e(12); if (r.ikOn > 0.02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.root.position.y + 0.65; const h = g.physics.raycast(_v, DOWN, 1.25, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = Math.max(-0.4, Math.min(0.4, h.point.y - this.root.position.y)) - this.dip; r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } else { r.footY[i] = -this.dip; r.footN[i].set(0, 1, 0); } } }
       const hv = this.vault && this.vault.t < 0.75 ? Math.min(1, this.vault.t * 6) * Math.min(1, (0.75 - this.vault.t) * 6) : 0; r.handW[0] = hv; if (hv && this.vault) this.root.worldToLocal(r.handT[0].copy(this.vault.hand).add(_w.set(Math.cos(this.yaw) * 0.16, 0.06, -Math.sin(this.yaw) * 0.16)));
-      const h = this.guide?.hand; if (h) { this.gripAt.copy(h); this.gripI = this.guide!.side; } this.grip += ((h ? 1 : 0) - this.grip) * e(16); if (this.grip > 0.03) { r.handW[this.gripI] = this.grip * 0.9; this.root.worldToLocal(r.handT[this.gripI].copy(this.gripAt)); } else if (this.gripI) { r.handW[1] = 0; this.gripI = 0; }
+      const h = this.guide?.hand; if (h) { this.gripAt.copy(h); this.gripI = this.guide!.side; } this.grip += ((h ? 1 : 0) - this.grip) * e(16); if (this.grip > 0.03) { r.handW[this.gripI] = this.grip * 0.9; this.root.worldToLocal(r.handT[this.gripI].copy(this.gripAt)); } else { if (this.gripI) { r.handW[1] = 0; this.gripI = 0; } if (!hv) this.fist(r); }
+      r.fight += ((this.strafe || this.atk || (this.stun > 0 && !!this.lock) ? 1 : 0) - r.fight) * e(9); this.hopStep(r, dt);
     }
     // eyes: opponent, the thing you can use, someone close, or where the camera points
     let ty = 0, tp = 0; const cam = this.camera; if (!this.busy && this.state !== 'dead' && cam.mode !== 'cinematic') { let at: THREE.Vector3 | null = null; if (this.lock && !this.riding) at = this.lock.position; else if (!this.riding && g.interact.current && g.interact.current.id !== 'life-busy') { const p = g.interact.current.pos; at = typeof p === 'function' ? p() : p; } if (at) { const dx = at.x - this.position.x, dz = at.z - this.position.z, d = Math.hypot(dx, dz); ty = wrap(Math.atan2(dx, dz) - this.yaw); tp = Math.atan2(at.y + (this.lock ? 1.5 : 1.2) - this.position.y - 1.55, Math.max(0.6, d)); } else { ty = wrap(cam.yaw - this.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; } const k = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08); ty = Math.max(-k, Math.min(k, ty)); tp = Math.max(-0.5, Math.min(0.45, tp)); }
