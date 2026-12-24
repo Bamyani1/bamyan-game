@@ -255,7 +255,7 @@ def main() -> None:
     bush = []
     for j, e in enumerate(dams):
         q = np.array(e["p"]).reshape(-1, 2); t = np.gradient(q, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; nr = np.c_[t[:, 1], -t[:, 0]]; m = np.arange(len(q)); rnd = lambda k: chance(q[:, 0], q[:, 1], k); nr *= np.where(g.at(near, *(q + nr * 4).T) < g.at(near, *(q - nr * 4).T), 1, -1)[:, None]
-        on = (np.sin(m * .21 + j) + np.sin(m * .083 + 2 * j) + 2.4 * (rnd(41) - .5) > -.1) & (rnd(42) < .62); off = (1.4 + 3.6 * rnd(43))[:, None]; free = np.min([np.abs(m - f["at"]) for f in falls if f["dam"] == j] or [m + 99], 0) > 5; v = (q + nr * off)[on & free]; h = (1.7 + 1.9 * rnd(44)**1.5)[on & free]; bush.append(np.c_[v, np.ones(len(v)), h / 7.4, rnd(45)[on & free], h])
+        on = (np.sin(m * .21 + j) + np.sin(m * .083 + 2 * j) + 2.4 * (rnd(41) - .5) > .25) & (rnd(42) < .9); off = (1.4 + 3.6 * rnd(43))[:, None]; free = np.min([np.abs(m - f["at"]) for f in falls if f["dam"] == j] or [m + 99], 0) > 5; v = (q + nr * off)[on & free]; h = (1.7 + 1.9 * rnd(44)**1.5)[on & free]; bush.append(np.c_[v, np.ones(len(v)), h / 7.4, rnd(45)[on & free], h])
     bush = np.concatenate(bush); tr = np.concatenate([tr, bush]); say("willow bushes on the dams", len(bush))
 
     # how far the ground stands out in front of a dam at a tenth, three, five, seven and nine tenths of its height, in decimetres: the wall in the game has to cover that
