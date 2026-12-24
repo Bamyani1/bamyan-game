@@ -32,7 +32,8 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 
 | File in `src/world/amir` | What |
 |---|---|
-| `index.ts` | shows one of the two places, sound of the falls, ice |
+| `index.ts` | shows one of the two places, ice, lets go of the far hills after the trip home |
+| `sound.ts` | tells the sound part where falls, shore and boat are (`g.world.lakeSound`); it plays nothing itself |
 | `data.ts` | lists of the lakes, joined with those of the valley |
 | `trip.ts` | the road trip and where it starts |
 | `far.ts` | hills up to the horizon |
@@ -42,6 +43,6 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 | `camp.ts` | yurts |
 | `signs.ts` | road signs |
 
-In winter the lakes freeze as soon as the weather gives the cold (`g.sky.weather.look.cold`). Without the weather they stay open.
+In winter the lakes freeze as soon as the weather gives the cold (`g.sky.look.cold`). Snow lies on the ice, the walls, the tents and the boats, no boats are rented out, and the boat man stays at home.
 
 For tests: `__amir.trip.go(true)` drives there, `go(false)` back.
