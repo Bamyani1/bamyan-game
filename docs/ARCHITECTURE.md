@@ -93,10 +93,11 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 ## Daily lives (free roam)
 `sky.time` is the only clock: 24 hours take 48 minutes. In a mission every shop stands open and nobody follows a day.
 - `world/town/hours.ts`: when each shop opens and closes, from its trade. `world/town/fronts.ts`: shutters and night covers of every shop (two draws), solid only near the player. The clothes shop is left out; it belongs to `game/wardrobe`.
+- `world/town/street/goes.ts` (worker) numbers the stalls, `world/town/stalls.ts` takes them away at night when nobody looks; row 1 of the `takenIn` texture hides them, `physics.away` takes their boxes and those of folded door leaves out. The man at a stall is a `Soul` with `stall` and a key of his own.
 - `actors/folk.ts`: keepers. A keeper is always the same man for the same shop. Plans are lists of steps (`Step`): come along the street or out of a house, roll the shutter up, uncover the goods, eat at noon, lock up, go home. A shutter that jams or a dropped load gives the player a chance to help.
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
-- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-street`.
+- Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-street`.
 
 ## Rooms one can walk into
 - `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
