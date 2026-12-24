@@ -53,7 +53,7 @@ export function sites(T: Town): Site[] {
   for (const [x, z, yaw] of [[1608, -250.5, N], [-823, 266, 0], [-699, 192, 0], [1425, -400, 0]] as number[][]) add('fuel', 'fuel', fr(x, z, yaw, 13), 12, 5);
   // airport
   for (let i = 0, dx = RUNWAY.x1 - RUNWAY.x0, dz = RUNWAY.z1 - RUNWAY.z0, L = Math.hypot(dx, dz), n = Math.ceil(L / 60); i < n; i++) { const t = (i + 0.5) / n; add('runway', 'runway', fr(RUNWAY.x0 + dx * t - (dz / L) * 15, RUNWAY.z0 + dz * t + (dx / L) * 15, Math.atan2(-dz, dx), L / n + 0.02), 30, 0, { a: i, b: n }); }
-  add('apron', 'apron', fr(-117.5, 1104.5, 0.337, 120), 0.1, 58); add('gate', 'gate2', fr(-47.3, 1058.6, N, 9), 1.2, 4, { a: nameId('BAMYAN AIRPORT') }); o.push(...placeSites());
+  add('apron', 'apron', fr(-140.6, 1112.6, 0.337, 195), 0.1, 72); add('gate', 'gate2', fr(-47.3, 1058.6, N, 9), 1.2, 4, { a: nameId('BAMYAN AIRPORT') }); o.push(...placeSites());
   // old farmsteads and ruins
   for (const [x, z, yaw, w, s] of [[-711, -166, 0.4, 26, 0.2], [1596, -1206, 0.4, 27, 0.6], [-1208, 500, -0.4, 26, 0.4]]) add('qala', 'qala', fr(x + Math.sin(yaw) * w / 2, z + Math.cos(yaw) * w / 2, yaw, w), w, 1.5, { a: s });
   for (const [x, z, yaw, w, s] of [[-388, -178, 0.4, 24, 0.3], [170, -395, -0.2, 24, 0.5], [-820, -520, 0.5, 28, 0.7], [980, -385, 0.1, 22, 0.9], [-540, -330, 1.2, 24, 0.15], [-60, -430, -0.5, 22, 0.42]]) add('ruin', 'ruin', fr(x, z, yaw, w), 9, 2, { a: s, soft: true });
