@@ -34,7 +34,7 @@ export function cutDoors(g: THREE.BufferGeometry, D: Door, hw: number) {
 export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, D: Door, hw: number) { const M = g.attributes.aM as THREE.BufferAttribute, k = 100 * (Math.round((D.z[1] + 5.12) * 100) + 1024 * Math.round((hw - 0.03) * 100)); for (let i = 0; i < mark.length; i++) if (mark[i]) M.setZ(i, Math.round(M.getZ(i)) + 10 * mark[i] + k); }
 /** Vertex shader: the opening comes in the lamp bits of iB.y, 0 to 31 for each side. */
 export const TURN_NORMAL = /* glsl */ `
-  float dq=floor(aM.z+.5), dk=mod(dq,10.), ds=mod(floor(dq/10.),10.); vec3 dh=vec3(1.,0.,0.); vec2 dp=vec2(0.);
+  float dq=aM.z>1e6?aM.z:floor(aM.z+.5) /* a wide car's number is above 2^23, where half a step more already gives the next one and the door loses its paint */, dk=mod(dq,10.), ds=mod(floor(dq/10.),10.); vec3 dh=vec3(1.,0.,0.); vec2 dp=vec2(0.);
   if(ds>.5){ float q=floor(dq/100.), s=ds<1.5?1.:-1., o=mod(floor(floor(iB.y+.5)/(ds<1.5?16.:512.)),32.)/31.; o=o*o*(3.-2.*o)*${SWING.toFixed(2)}*s; dh=vec3(cos(o),sin(o),1.); dp=vec2(floor(q/1024.)*.01*s,mod(q,1024.)*.01-5.12); objectNormal.xz=vec2(objectNormal.x*dh.x-objectNormal.z*dh.y,objectNormal.z*dh.x+objectNormal.x*dh.y); }`;
 export const TURN_PLACE = /* glsl */ `
   if(dh.z>.5){ vec2 q=transformed.xz-dp; transformed.xz=dp+vec2(q.x*dh.x-q.y*dh.y,q.y*dh.x+q.x*dh.y); }`;
