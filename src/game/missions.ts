@@ -18,7 +18,7 @@ class Missions implements MissionsApi {
   get hasSave() { return !!localStorage.getItem(KEY); } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
   save() { localStorage.setItem(KEY, JSON.stringify(this.saveData)); }
-  newGame() { for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
+  newGame() { for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'deeds', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
   resume() { this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(true); }
   /** The mission that Continue goes back into. */
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }

@@ -5,7 +5,7 @@ export interface WorldJson {
   half: number; height: { res: number; min: number; max: number }; far: { res: number; half: number; min: number; max: number };
   /** pts: x,z every 4 m along the face from west to east. normal points out of the rock (south). foot/top: ground height at the face and plateau height at `depth` metres into the rock. */
   cliff: { pts: number[]; normal: number[]; foot: number[]; top: number[]; depth: number; big: { s: number; x: number; z: number }; small: { s: number; x: number; z: number } };
-  gholghola: number[]; rivers: { w: number; p: number[]; y: number[] }[]; bridges: { x: number; z: number; y: number; yaw: number; w: number; len: number }[];
+  gholghola: number[]; rivers: { w: number; p: number[]; y: number[]; /** an irrigation channel: calm, between grassy banks */ jui?: 1 }[]; bridges: { x: number; z: number; y: number; yaw: number; w: number; len: number }[];
   nodes: [number, number, number][]; roads: Road[]; places: { n: string; /** name in Dari */ d?: string; x: number; z: number; t: Record<string, string> }[];
 }
 const load = async (u: string) => { const r = await fetch(import.meta.env.BASE_URL + 'data/' + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
@@ -14,12 +14,16 @@ const pixels = async (u: string) => { const b = await createImageBitmap(await (a
 const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
 /** Two mapped houses (first corner) that would wall off the walk from the road up to the great niche. */
 const BLOCKS_NICHE = [[-981, -672], [-983, -660]];
+/** Outlines on the map that are roofless in satellite imagery: what is left of the old bazaar below the cliff (middle of each). */
+const OLD_BAZAAR = [[-988, -554], [-969, -561], [-956, -568], [-922, -675], [-915, -677], [-905, -695], [-902, -681], [-887, -697], [-822, -586]];
+const middle = (b: Building): [number, number] => { let x = 0, z = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / n; z += b.p[i + 1] / n; } return [x, z]; };
 /** Real Bamyan: x east, z south, metres; origin in the bazaar's west end. */
 export class World {
-  j!: WorldJson; buildings!: Building[]; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
+  j!: WorldJson; buildings!: Building[]; /** Mapped houses that stand as ruins; drawn by heritage. */ ruins: Building[] = []; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
+  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean;
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
@@ -31,7 +35,7 @@ export class World {
   isClear(x: number, z: number, pad = 0) { return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad); }
   async load() {
     const [j, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
-    this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
+    this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); { const old = (q: Building) => { const [x, z] = middle(q); return OLD_BAZAAR.some((o) => Math.hypot(o[0] - x, o[1] - z) < 2.5); }; this.ruins = this.buildings.filter(old); this.buildings = this.buildings.filter((q) => !old(q)); } this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR }; this.res = this.j.height.res; this.half = this.j.half; this.cell = (2 * this.half) / (this.res - 1); this.h = un(h, this.j.height.min, this.j.height.max); this.far = un(f, this.j.far.min, this.j.far.max); if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
     this.j.roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });
   }
