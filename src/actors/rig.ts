@@ -267,6 +267,8 @@ export class Library {
 }
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+/** Three numbers a corner, as they are read: many times faster to go through than the attribute itself, which is packed in the file. */
+const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const o = new Float64Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 function tuck(meshes: MeshDef[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
@@ -276,8 +278,9 @@ function tuck(meshes: MeshDef[]) {
   const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
   const bn = body.geo.attributes.normal, back = new Float32Array(n), np = new Float32Array(n * 3); for (let i = 0; i < n; i++) { np[i * 3] = bp.getX(i); np[i * 3 + 1] = bp.getY(i); np[i * 3 + 2] = bp.getZ(i); }
   let K = new Float32Array(n); const ix = body.geo.index, links: number[] = []; if (ix) for (let i = 0; i < ix.count; i += 3) for (let c = 0; c < 3; c++) links.push(id[ix.getX(i + c)], id[ix.getX(i + ((c + 1) % 3))]);
+  const VP = flat(vp), BP = flat(bp), V = VP.length;
   for (let i = 0; i < n; i++) {
-    const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i); let b = -1, bd = (0.14 * u) ** 2; if (y > v0 - 0.02 * u && y < v1 + 0.02 * u) for (let k = 0; k < vp.count; k++) { const d = (vp.getX(k) - x) ** 2 + (vp.getY(k) - y) ** 2 + (vp.getZ(k) - z) ** 2; if (d < bd) { bd = d; b = k; } }
+    const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2]; let b = -1, bd = (0.14 * u) ** 2; if (y > v0 - 0.02 * u && y < v1 + 0.02 * u) for (let k = 0; k < V; k += 3) { const a = VP[k] - x, e = VP[k + 1] - y, f = VP[k + 2] - z, d = a * a + e * e + f * f; if (d < bd) { bd = d; b = k / 3; } }
     let k = 0; if (b >= 0) { const d = Math.sqrt(bd) / u, out = ((vp.getX(b) - x) * vn.getX(b) + (vp.getY(b) - y) * vn.getY(b) + (vp.getZ(b) - z) * vn.getZ(b)) / u, inside = out > -0.002, f = inside ? 1 - (d - 0.045) / 0.03 : 1 - d / 0.03; k = Math.min(1, Math.max(0, f)); }
     near[i] = b; const hem = Math.min(1, Math.max(0, ((y - v0) / (v1 - v0) - 0.4) / 0.2)); /* only chest and shoulders */ K[i] = k * hem; if (b >= 0) back[i] = hem * Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) * Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04));
   }
@@ -288,7 +291,7 @@ function tuck(meshes: MeshDef[]) {
     const top = [...mix].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top.reduce((p, q) => p + q[1], 0) || 1; top.forEach(([j, w], c) => { ni[i * 4 + c] = j; nw[i * 4 + c] = w / sum; }); if (k > 0.2 && bn) { const byNeck = Math.min(1, Math.max(0, ((bp.getY(i) - v0) / (v1 - v0) - 0.72) / 0.1)) * Math.min(1, Math.max(0, (0.12 - Math.abs(bp.getX(i)) / u) / 0.04)); /* the skin of the neck lies right behind the shirt */ const d = 0.012 * u * Math.min(1, (k - 0.2) / 0.5) * (1 - byNeck); np[i * 3] -= bn.getX(i) * d; np[i * 3 + 1] -= bn.getY(i) * d; np[i * 3 + 2] -= bn.getZ(i) * d; }
   }
   // Trousers under the tunic: the inner of two layers of cloth at the hips is drawn a little further away too.
-  if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } for (const i of sel) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), a = bn.getX(i), b = bn.getY(i), c = bn.getZ(i); for (const j of sel) { const dx = bp.getX(j) - x, dy = bp.getY(j) - y, dz = bp.getZ(j) - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * bn.getX(j) + b * bn.getY(j) + c * bn.getZ(j) > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
+  if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } const BN = flat(bn); for (const i of sel) { const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2], a = BN[i * 3], b = BN[i * 3 + 1], c = BN[i * 3 + 2]; for (const j of sel) { const dx = BP[j * 3] - x, dy = BP[j * 3 + 1] - y, dz = BP[j * 3 + 2] - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * BN[j * 3] + b * BN[j * 3 + 1] + c * BN[j * 3 + 2] > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
   body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1)); body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3)); body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4)); body.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
 /** Sleeves of the shirt under a coat lie closer to the arm: at a bent elbow they came out through the coat. */
