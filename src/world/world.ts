@@ -23,7 +23,7 @@ export class World {
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
-  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean;
+  /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** front doors that open, see town/leaves.ts */ leaves?: { at(x: number, z: number): boolean; open(x: number, z: number, s?: number): void };
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
