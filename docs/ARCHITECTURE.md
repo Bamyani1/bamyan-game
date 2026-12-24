@@ -27,6 +27,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Crashes, jams and people hit in traffic | `node tools/qa/drive-traffic.mjs [--seeds 1,2,3] [--minutes 10] [--snow] [--where]` | 25 s a run | works |
 | Everything | `npm run replay` | about 12 min | too slow |
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
+| Fights, 60 steps a second | `node tools/qa/fight.mjs [light kick hurt block parry fell ...]`: key to movement, blow to reaction, jumps of hands and feet; `--pics` for sheets of pictures | not measured | works, 1 to 2 min |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
 | Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,wild,birds,steps_<kind>,rest_<kind>` | 10 s | works |
@@ -95,6 +96,17 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
 - Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-street`.
+
+## Rooms one can walk into
+- `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
+- Daylight: `rooms/daylight.ts` works out for every vertex how much sky the windows and the door show it. It is baked into the mesh (`MB.day`) and the town material adds it by day; no lamp is needed for it.
+- `rooms/halls.ts` tells the game about every room (`world.halls`: size, door, fire) and the places of people in it (`world.seats`). Change a room's furniture and its places together.
+- `world/town/leaves.ts`: front doors that swing open (`world.leaves`). `near(x, z)` says where a hand pushes.
+- `actors/indoors.ts`: who sits, cooks or works in which room at which hour, and `world.roomSound`, the room the player is in (for sound and camera). One cushion in each room stays free for the player: `game/life/guest.ts`.
+- For people who come in from the street: `indoors.free(group)` reserves an empty place, `take(place, soul)` starts the pose there, `leave(place)` ends it.
+- `layout.ts` `walkIns()` chooses the homes, `House.walk` is the plan (4 the hero's home, 5 one room for everything, 6 well-off). `rooms/means.ts` holds what tells them apart. At night the family sleeps under quilts (`way: 'sleep'`).
+- `rooms/back.ts` and `rooms/back_draw.ts`: rooms behind the shops of the bazaar (looms, sewing, tin workshop, store), groups `back_*`. `rooms/wear.ts` puts grime, fallen plaster and wires on walls.
+- `npm run replay -- life-rooms` walks into every home and every back room.
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.

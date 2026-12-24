@@ -3,7 +3,7 @@ import { G, SOLID } from '../core/physics';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
 import { coats, Rig, character, library, type PlayOpts, dyed, seated } from './rig';
-import { carAt, shared, strikeTime, velOf, rel, type FighterNpc } from './shared';
+import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
 import { wool } from './winter';
 
@@ -97,6 +97,7 @@ function mannerOf(model: string, s: number): Manner {
 }
 export interface Ctx { g: Game; nav: Nav; movers: Vehicle[]; frame: number; people: Person[]; turn: Person | null; turnT: number; panic(p: THREE.Vector3, r: number, from?: Person): void; /** nothing solid here, and no road unless he is on one already */ free(p: THREE.Vector3, x: number, z: number, edge?: boolean): boolean }
 type Fight = 'idle' | 'chase' | 'circle' | 'close' | 'windup' | 'recover';
+/** the fast part of an enemy's blow, seconds before it lands */ const SNAP = 0.11;
 const ELBOW = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.85, -0.45, -0.25), new THREE.Vector3(-0.85, -0.45, -0.25)]; let serial = 0; const pickOne = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export class Person implements FighterNpc {
@@ -177,16 +178,21 @@ export class Person implements FighterNpc {
   remove() { if (this.gone) return; this.interrupt(); this.freeTurn(); this.gone = true; this.held?.o.removeFromParent(); this.rig?.dispose(); this.root.removeFromParent(); const l = this.c.people, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); }
 
   // ---- being hit ----
-  stagger(s: number) { this.freeTurn(); this.guard(false); this.stun = Math.max(this.stun, s); this.mode = 'circle'; this.cool = 0.8; this.rig?.play('hit', { fade: 0.05, speed: Math.min(1.4, 0.55 / s + 0.35) }); }
-  struck(dmg: number, from: THREE.Vector3, heavy: boolean, crime = false) {
+  get floored() { return this.down || this.downT > 0; }
+  stagger(s: number) { this.freeTurn(); this.guard(false); this.stun = Math.max(this.stun, s); this.mode = 'circle'; this.cool = 0.8; this.rig?.play('hit', { upper: true, to: 0.32, fade: s > 0.8 ? 0.13 : 0.08, fadeOut: 0.25, speed: s > 0.8 ? 0.6 : 1 }); }
+  /** The body gives way to a blow that comes from there. */
+  private sway(from: THREE.Vector3, power: number, by: 'kick' | 1 | -1 | 0) { const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.rig?.jolt.hit((dx * c - dz * s) / l, (dx * s + dz * c) / l, power, by === 'kick' ? 'body' : 'head', by === 'kick' ? 0 : by); }
+  private turnTo: number | null = null; private thud = 0;
+  struck(dmg: number, from: THREE.Vector3, heavy: boolean, crime = false, by: 'kick' | 1 | -1 = 1) {
     if (this.down || this.gone) return; const g = this.c.g, dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; const away = (v: number) => { this.kx += (dx / l) * v; this.kz += (dz / l) * v; };
-    if (this.hostile && !heavy && this.downT <= 0 && this.stun <= 0 && (this.mode === 'circle' || this.mode === 'chase') && Math.random() < 0.22) { this.rig?.play('block', { upper: true, fade: 0.05 }); setTimeout(() => { this.rig?.stop(true, 0.2); this.stance = false; }, 420); away(0.8); dmg *= 0.2; this.health = Math.max(1, this.health - dmg); g.emit('npc:hit', { npc: this, pos: this.position.clone() }); return; }
+    if (this.hostile && !heavy && this.downT <= 0 && this.stun <= 0 && (this.mode === 'circle' || this.mode === 'chase') && Math.random() < 0.22) { this.rig?.play('block', { upper: true, fade: 0.05 }); this.sway(from, 0.4, 0); setTimeout(() => { this.rig?.stop(true, 0.2); this.stance = false; }, 420); away(0.8); dmg *= 0.2; this.health = Math.max(1, this.health - dmg); g.emit('npc:hit', { npc: this, pos: this.position.clone(), blocked: true }); return; }
     const spared = this.spared; if (!spared) this.health -= dmg; this.alert = true; if (g.time - this.struckT > 2.5) this.struckN = 0; this.struckT = g.time; this.struckN++; this.interrupt(); if (this.busy && !this.sat) this.play(null); g.emit('npc:hit', { npc: this, pos: this.position.clone() }); if (crime && !spared) g.emit('crime', { kind: 'assault', heat: 0.5 }); this.c.panic(this.position, 16, this);
-    if (this.health <= 0) { this.fall(from, 2.6, true); return; } if (heavy && !spared && (this.struckN > 1 || Math.random() < 0.45)) { this.fall(from, 2.8, false); return; }
-    away(heavy ? 2.6 : 1.5); this.yaw = Math.atan2(-dx, -dz); this.stagger(heavy ? 0.62 : 0.4); this.busy = this.sat = false; if (!this.hostile && !this.story) setTimeout(() => this.flee(from), 420);
+    if (this.health <= 0) { this.sway(from, 1.3, by); this.fall(from, heavy ? 3.4 : 2.4, true, heavy ? 0.45 : 0.42); return; } if (heavy && !spared && (this.struckN > 1 || Math.random() < 0.45)) { this.sway(from, 1.2, by); this.fall(from, 3.4, false, 0.45); return; }
+    away(heavy ? 3 : 1.7); this.sway(from, heavy ? 1.15 : 0.9, by); this.turnTo = Math.atan2(-dx, -dz); this.stagger(heavy ? 0.62 : 0.4); this.busy = this.sat = false; if (!this.hostile && !this.story) setTimeout(() => this.flee(from), 420);
   }
-  private fall(from: THREE.Vector3, v: number, forGood: boolean) {
-    this.freeTurn(); this.guard(false); const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; this.yaw = Math.atan2(-dx, -dz); this.kx += (dx / l) * v; this.kz += (dz / l) * v; this.rig?.play('knockdown', { hold: true, fade: 0.07 }); this.busy = this.sat = false; const d = this.rig?.lib.get('knockdown').dur ?? 1.4; this.downT = d + (forGood ? 1e9 : 0.6 + Math.random() * 0.6); this.fleeT = 0; this.interrupt(); this.lead = null;
+  /** On his back, away from there. `at`: where the clip begins, further on for a harder blow. */
+  private fall(from: THREE.Vector3, v: number, forGood: boolean, at = 0.3) {
+    this.freeTurn(); this.guard(false); const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; this.turnTo = Math.atan2(-dx, -dz); this.kx += (dx / l) * v; this.kz += (dz / l) * v; this.rig?.stop(true, 0.15); this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 }); this.thud = (0.86 - at) / 1.15; this.busy = this.sat = false; const d = ((this.rig?.lib.get('knockdown').dur ?? 1.4) - at) / 1.15; this.downT = d + (forGood ? 1e9 : 0.6 + Math.random() * 0.6); this.fleeT = 0; this.interrupt(); this.lead = null;
     if (forGood) { this.health = 0; this.down = true; this.hostile = false; this.c.g.emit('npc:down', { npc: this }); if (this.ambient) this.downT = d + 9; }
   }
   private crushed(v: Vehicle, dmg: number) {
@@ -236,7 +242,7 @@ export class Person implements FighterNpc {
   }
 
   // ---- thinking ----
-  private freeTurn() { if (this.c.turn === this) { this.c.turn = null; this.c.turnT = 0.55 + Math.random() * 0.8; } }
+  private freeTurn() { if (this.rig) this.rig.jolt.coil = 0; if (this.c.turn === this) { this.c.turn = null; this.c.turnT = 0.55 + Math.random() * 0.8; } }
   private guard(on: boolean) { if (on === this.stance) return; this.stance = on; if (on) this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.3 }); else this.rig?.stop(true, 0.25); }
   private fight(dt: number) {
     const P = this.c.g.player, p = P.position, dx = p.x - this.position.x, dz = p.z - this.position.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(p.y - this.position.y), to = Math.atan2(dx, dz); this.mt += dt; this.cool -= dt; this.ts = 0; this.strafe = false; this.wantYaw = null;
@@ -251,12 +257,25 @@ export class Person implements FighterNpc {
         const cam = this.c.g.camera.position, bh = wrap(Math.atan2(-dx, -dz) - Math.atan2(cam.x - p.x, cam.z - p.z)), hides = Math.abs(bh) < 1.05; if (hides) this.orbit = Math.sign(bh) || 1; // do not stand between the camera and the hero
         const R = 2.5 + this.seed * 0.7; const a = Math.atan2(-dx, -dz) + this.orbit * (hides ? 0.8 : 0.5), rr = d + (R - d) * 0.6; go(p.x + Math.sin(a) * rr, p.z + Math.cos(a) * rr, hides ? 2.3 : Math.abs(R - d) > 0.7 ? 1.7 : 0.95); if (this.wallD < 0.7) this.orbit *= -1;
         if (!hides && this.cool <= 0 && !this.c.turn && this.c.turnT <= 0 && dy < 1) { this.c.turn = this; this.mode = 'close'; this.mt = 0; this.heavy = Math.random() < 0.28; this.clip = this.heavy ? 'kick' : Math.random() < 0.5 ? 'punch_l' : 'punch_r'; } break; }
-      case 'close': this.wantYaw = to; this.strafe = true; if (d > reach - 0.32) { go(p.x, p.z, 3.4); if (this.mt > 1.8) { this.freeTurn(); this.mode = 'circle'; this.cool = 0.7; } } else { this.mode = 'windup'; this.mt = 0; this.guard(false); const r = this.rig; if (r) { this.hitAt = strikeTime(r, this.clip); const lead = Math.min(this.hitAt, 0.4), tele = this.heavy ? 0.62 : 0.44; r.play(this.clip, { from: this.hitAt - lead, speed: lead / tele, fade: 0.12, fadeOut: 0.25 }); this.hitAt = tele; } else this.hitAt = 0.45; } break;
-      case 'windup': // the slow draw is the warning; the last tenth of a second no longer turns
-        this.wantYaw = this.mt < this.hitAt - 0.12 ? to : this.yaw; if (d > reach - 0.35 && this.mt > this.hitAt * 0.5 && this.mt < this.hitAt) go(p.x, p.z, 2.2);
-        if (this.mt >= this.hitAt) { this.mode = 'recover'; this.mt = 0; if (d < reach + 0.2 && dy < 1.2 && Math.abs(wrap(to - this.yaw)) < 0.9) { const r = shared.receive?.(this.o.damage * (this.heavy ? 1.7 : 1), this.position, this.heavy); if (r === 'parry') { this.stagger(1.15); this.cool = 1.4; return; } if (r === 'hit' && this.rig) this.rig.freeze = 0.06; } } break;
-      case 'recover': this.wantYaw = to; if (this.mt > 0.3) { this.strafe = true; const a = Math.atan2(-dx, -dz); go(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 1.5); } if (this.mt > 0.75) { this.freeTurn(); this.mode = 'circle'; this.mt = 0; this.cool = 0.9 + Math.random() * 1.6; } break;
+      case 'close': this.wantYaw = to; this.strafe = true; if (d > reach - 0.32) { go(p.x, p.z, 3.4); if (this.mt > 1.8) { this.freeTurn(); this.mode = 'circle'; this.cool = 0.7; } } else { this.mode = 'windup'; this.mt = 0; this.snap = false; const r = this.rig; this.hitAt = this.heavy ? 0.62 : 0.44; if (r) { this.guard(false); r.play(this.clip, { from: 0, speed: this.draw(r) / (this.hitAt - SNAP), fade: 0.14, fadeOut: 0.25 }); } } break;
+      case 'windup': { // he draws back slowly, which is the warning, and then strikes fast; the last tenth of a second no longer turns
+        const left = this.hitAt - this.mt, off = standOff(this.clip), r = this.rig, side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0; this.wantYaw = left > 0.12 ? to : this.yaw; if (d > off + 0.04 && left > 0) go(p.x, p.z, Math.min(3.6, ((d - off) / Math.max(0.06, left)) * 1.5));
+        if (r) { r.jolt.quick = left > SNAP ? 9 : 34; r.jolt.coil = side * (left > SNAP ? (this.heavy ? 0.6 : 0.5) : -0.12); if (left <= SNAP && !this.snap) { this.snap = true; r.tempo(this.clip, (strikeTime(r, this.clip) - this.draw(r)) / Math.max(0.05, left)); this.c.g.emit('npc:swing', { pos: this.position.clone().setY(this.position.y + 1.3) }); } }
+        if (left <= 0) {
+          this.mode = 'recover'; this.mt = 0; this.spot = null; r?.tempo(this.clip, 1.3); if (d < off + reach - 1.05 && dy < 1.2 && Math.abs(wrap(to - this.yaw)) < 0.9) {
+            const mine = (P as unknown as { rig: Rig | null }).rig; if (side && mine) this.spot = chin(mine, dx / d, dz / d, new THREE.Vector3()); const got = shared.receive?.(this.o.damage * (this.heavy ? 1.7 : 1), this.position, this.heavy); if (got === 'miss') this.spot = null;
+            if (got === 'parry') { this.sway(p, 1.1, side ? 1 : 'kick'); this.stagger(1.15); this.cool = 1.4; return; } if (got === 'block') { this.kx -= (dx / d) * 0.9; this.kz -= (dz / d) * 0.9; r?.tempo(this.clip, 1.7); this.sway(p, 0.35, 0); } if (got === 'hit' && r) { r.freeze = this.heavy ? 0.08 : 0.05; r.tempo(this.clip, 1.5); } } } break; }
+      case 'recover': this.wantYaw = to; if (this.rig) this.rig.jolt.coil = 0; if (this.mt > 0.26) this.guard(true); if (this.mt > 0.3) { this.strafe = true; const a = Math.atan2(-dx, -dz); go(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 1.5); } if (this.mt > 0.75) { this.freeTurn(); this.mode = 'circle'; this.mt = 0; this.cool = 0.9 + Math.random() * 1.6; } break;
     }
+  }
+  /** where the wrist is held after a blow that landed */ private spot: THREE.Vector3 | null = null; private snap = false; private rigHands = false;
+  /** Seconds into the clip where the fist is about to leave, or the knee to come up. */
+  private draw(r: Rig) { return Math.max(0, strikeTime(r, this.clip) - (this.clip === 'kick' ? 0.13 : 0.07)); }
+  /** The fist goes to the hero's face, not to where the clip happens to end. */
+  private fist(r: Rig) {
+    r.handW[0] = r.handW[1] = 0; const side = this.clip === 'punch_l' ? 1 : this.clip === 'punch_r' ? -1 : 0, wind = this.mode === 'windup'; if (!this.hostile || !side || this.stun > 0 || this.downT > 0 || !(wind || (this.mode === 'recover' && this.spot))) return; const w = wind ? 1 - (this.hitAt - this.mt) / 0.07 : 1 - this.mt / 0.14; if (w <= 0) return;
+    const i = side > 0 ? 0 : 1, o = r.handT[i], P = this.c.g.player.position, mine = (this.c.g.player as unknown as { rig: Rig | null }).rig; if (!wind) o.copy(this.spot!); else if (mine) { const dx = P.x - this.position.x, dz = P.z - this.position.z, l = Math.hypot(dx, dz) || 1; chin(mine, dx / l, dz / l, o); } else return;
+    const k = o.distanceTo(r.bone(i ? 'R_Hand' : 'L_Hand', _w)), u = Math.min(1, w); this.root.updateMatrixWorld(); this.root.worldToLocal(o); r.handW[i] = u * u * (3 - 2 * u) * Math.max(0, Math.min(1, 2 - k / 0.4));
   }
   private sees(p: THREE.Vector3) { _v.set(this.position.x, this.position.y + 1.6, this.position.z); _w.set(p.x, p.y + 1.1, p.z).sub(_v); const l = _w.length(); return !this.c.g.physics.raycast(_v, _w.divideScalar(l || 1), l, SOLID); }
   /** Chases a moving point, planning a route only when the straight way is shut. */ private asked: [number, number][] = [];
@@ -268,8 +287,9 @@ export class Person implements FighterNpc {
   update(dt: number, brain?: (dt: number) => void) {
     const c = this.c, g = c.g, pos = this.position; this.n++; this.camD = pos.distanceTo(g.camera.position); const near = this.camD < 45; this.stun = Math.max(0, this.stun - dt); this.heedT -= dt; if (this.rig && this.rig.freeze > 0) { this.rig.update(dt); return; } this.ts = 0; this.wantYaw = null; this.strafe = false; let scared = false;
     if (this.scareT > 0 && (this.scareT -= dt) <= 0 && !this.down && this.downT <= 0) { if (this.brave && !this.rooted) { const p = this.scareP, a = Math.atan2(pos.x - p.x, pos.z - p.z), x = pos.x + Math.sin(a) * 2.5, z = pos.z + Math.cos(a) * 2.5; if (c.free(pos, x, z) && !this.ray(a, 2.7)) this.aside2(x, z, 1.9, 5 + this.seed * 4, null); } else this.flee(this.scareP); }
+    if (this.thud > 0 && (this.thud -= dt) <= 0) { settle(this.rig); g.emit('body:fall', { pos: pos.clone() }); }
     if (this.downT > 0) { this.downT -= dt; if (this.downT <= 0) { this.down = false; if (this.health <= 0) this.health = this.max * 0.4; const me = (this.token = {}); this.stun = (this.rig?.lib.get('getup').dur ?? 1.5) / 1.15; this.busy = false; void this.rig?.play('getup', { speed: 1.15, fade: 0.15, fadeOut: 0.3 }).then(() => { if (this.token === me && this.ambient) this.flee(g.player.position); }); } }
-    else if (this.stun > 0) { /* wait */ }
+    else if (this.stun > 0) { if (this.hostile && this.alert && this.stun < 0.2) this.guard(true); /* the arms come up again before he is quite steady */ }
     else {
       if (this.hop > 0) { this.hop -= dt; this.tx = pos.x + this.hx * 3; this.tz = pos.z + this.hz * 3; this.ts = 4.6; scared = true; }
       else if (this.fleeT > 0) { this.fleeT -= dt; this.tx = pos.x + this.fx * 6; this.tz = pos.z + this.fz * 6; this.ts = 4.7; scared = true; if (this.wallD < 1.2) { const a = Math.atan2(this.fx, this.fz) + this.side * 2 * dt; this.fx = Math.sin(a); this.fz = Math.cos(a); } }
@@ -310,7 +330,7 @@ export class Person implements FighterNpc {
     if (this.floor !== null) this.gy = this.floor; else if (near) { if (this.n % (this.camD < 18 ? 2 : 5) === 0 && (v > 0.02 || this.n % 30 === 0 || this.vy)) { // A ray that starts inside a stall or a cart is not ground: people would climb it.
       const y = g.physics.groundY(p.x, p.y + 0.75, p.z, 3.5), f = g.world.floorAt(p.x, p.z, p.y); this.gy = y === null || y > p.y + 0.74 || (y > this.gy + 0.5 && y > f + 0.1) ? f : y; } } else if (v > 0.02) this.gy = g.world.floorAt(p.x, p.z, p.y);
     if (this.vy > 0 || p.y > this.gy + 0.45) { this.vy -= 12 * dt; p.y += this.vy * dt; if (p.y <= this.gy) { p.y = this.gy; this.vy = 0; } } else { this.vy = 0; p.y += (this.gy - p.y) * (1 - Math.exp(-14 * dt)); }
-    let yaw = this.wantYaw; if (yaw === null && v > 0.25 && !this.strafe) yaw = Math.atan2(this.vx, this.vz); if (yaw !== null && this.downT <= 0 && this.stun <= 0) { const turn = wrap(yaw - this.yaw) * (1 - Math.exp(-(this.hostile || scared ? 11 : this.ts ? 6 : 4) * dt)), max = this.hostile || scared || v > 1.8 ? 1e9 : (v > 0.4 ? 5 : 3) * dt; this.yaw += Math.max(-max, Math.min(max, turn)); }
+    let yaw = this.wantYaw; if (yaw === null && v > 0.25 && !this.strafe) yaw = Math.atan2(this.vx, this.vz); if (this.stun <= 0 && this.downT <= 0) this.turnTo = null; if (this.turnTo !== null) this.yaw += wrap(this.turnTo - this.yaw) * (1 - Math.exp(-13 * dt)); if (yaw !== null && this.downT <= 0 && this.stun <= 0) { const turn = wrap(yaw - this.yaw) * (1 - Math.exp(-(this.hostile || scared ? 11 : this.ts ? 6 : 4) * dt)), max = this.hostile || scared || v > 1.8 ? 1e9 : (v > 0.4 ? 5 : 3) * dt; this.yaw += Math.max(-max, Math.min(max, turn)); }
   }
   /** What stands in the way in this direction: at the height of the hips, and low things such as firewood, a bench or a crate. */
   private ray(a: number, l: number) {
@@ -323,7 +343,7 @@ export class Person implements FighterNpc {
   private pose(dt: number, scared: boolean) {
     this.root.position.copy(this.position); this.root.rotation.y = this.yaw; const r = this.rig; if (!r) return; /* a head right in front of the lens fills the picture */ { const k = this.c.g.camera.position, y = k.y - this.position.y; this.root.visible = this.c.g.player.camera.mode !== 'follow' || y < 0 || y > 2 || Math.hypot(k.x - this.position.x, k.z - this.position.z) > (this.root.visible ? 0.6 : 0.8); } const D = this.camD, g = this.c.g; this.lodT -= dt; if (this.lodT <= 0) { this.lodT = 0.25; const cut = r.lod === 0 ? 19 : 17.5; r.setLod(D > 165 ? 2 : D > cut && (r.low.length > 0) ? 1 : 0); this.fine = D < (this.fine ? 8 : 7); r.setNear(this.fine); r.cast(D < 32); } if (r.lod === 2) return;
     this.acc += dt; const every = D < 18 ? 1 : D < 32 ? 2 : D < 55 ? 4 : 8; if (this.n % every) return; _v.copy(this.position); _v.y += 1; const e = (k: number) => 1 - Math.exp(-k * this.acc);
-    r.heading = D < 24 && !this.sat ? this.yaw : null; r.speed += (this.speed - r.speed) * e(12); r.scared = scared ? 1 : 0; r.carry += (this.carry - r.carry) * e(6); let ly = 0, back = false; if (this.strafe && this.speed > 0.25) { ly = wrap(Math.atan2(this.vx, this.vz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } ly = Math.max(-1.2, Math.min(1.2, ly)); } r.back = back; r.legYaw += (ly - r.legYaw) * e(9);
+    r.heading = D < 24 && !this.sat ? this.yaw : null; const ready = this.hostile && this.alert && !this.busy && this.downT <= 0 && (this.stance || this.stun > 0 || this.mode === 'windup' || this.mode === 'recover'); r.fight += ((ready ? 1 : 0) - r.fight) * e(8); if (this.hostile || this.rigHands) { this.rigHands = this.hostile; this.fist(r); } r.speed += (this.speed - r.speed) * e(12); r.scared = scared ? 1 : 0; r.carry += (this.carry - r.carry) * e(6); let ly = 0, back = false; if (this.strafe && this.speed > 0.25) { ly = wrap(Math.atan2(this.vx, this.vz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } ly = Math.max(-1.2, Math.min(1.2, ly)); } r.back = back; r.legYaw += (ly - r.legYaw) * e(9);
     let hy = 0, hp = 0; const P = g.player.position; const heed = this.heedT > 0; let at = heed ? this.heedP : this.look; if (!at && typeof P?.x === 'number' && !scared && ((this.story && this.position.distanceTo(P) < 5.5) || (!this.story && this.notices(P, this.acc)))) at = P; if (at && !this.down && this.downT <= 0) { hy = wrap(Math.atan2(at.x - this.position.x, at.z - this.position.z) - this.yaw); hp = Math.atan2(at.y - this.position.y, Math.max(0.8, Math.hypot(at.x - this.position.x, at.z - this.position.z))); if (Math.abs(hy) > (heed ? 2.6 : 1.75)) hy = hp = 0; /* a call from behind: over the shoulder */ hy = Math.max(-1.1, Math.min(1.1, hy)); } this.lookYw += (hy - this.lookYw) * e(4); this.lookP += (Math.max(-0.4, Math.min(0.4, hp)) - this.lookP) * e(4); r.lookYaw = this.lookYw; r.lookPitch = this.lookP;
     const ik = D < 16 && !this.sat && this.downT <= 0 && this.vy === 0 && Math.abs(this.position.y - this.gy) < 0.3 ? 1 : 0; r.ikOn += (ik - r.ikOn) * e(8); if (r.ikOn > 0.05) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) if ((this.n + i) % 2 === 0 || this.speed > 1) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.position.y + 0.6; const h = g.physics.raycast(_v, DOWN, 1.1, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = h.point.y - this.position.y; r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } } }
     r.talk += ((g.time < this.talkT ? 1 : 0) - r.talk) * e(8); r.eyeYaw = Math.max(-0.4, Math.min(0.4, hy - this.lookYw)); r.eyePitch = hp - this.lookP; r.smile += ((g.time < this.talkT + 1.5 && !this.hostile ? 0.55 : (this.smiles -= this.acc) > 0 ? 0.6 : this.warm) - r.smile) * e(2); this.act?.(r, this.acc); if (this.manner) this.habits(r, this.acc, scared); if (this.heart > 0 || this.hw > 0) this.salute(r, this.acc); r.update(this.acc, D > 14); this.acc = 0; const h = this.held; if (h) { if (h.k === 'both') r.hold(h.o, 0.06, 0.05); else if (h.k === 'shaft') r.shaft(h.o, r.playing('work_dig')); else r.inHand(h.o, h.k, h.off); }

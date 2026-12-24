@@ -4,6 +4,8 @@ import { nameId } from '../world/town/sites';
 import { PLACES } from '../world/town/places/list';
 import { ditchAt, ditchCells } from '../world/ground';
 import { Lakes } from './lakes';
+import { Stirring } from './stirring';
+import { Rooms } from './rooms';
 import { CAP, type Mixer } from './mixer';
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -26,7 +28,7 @@ const WORK: Work[] = [
   ['broom', 96, -198, 0.3, 0.55, 3.5, 40, 5.8, 7.8], ['broom', 224, -234, 0.3, 0.55, 3.5, 40, 6.2, 8.2], ['broom', 652, -250, 0.3, 0.55, 3.5, 40, 6, 8],
 ];
 /** The same, standing at places the town module names: loop, anchor, level, full level within, heard within, hours. */
-const AT: [string, string, number, number, number, number, number][] = [['sizzle', 'bolani_stall', 0.3, 1.8, 25, 10, 20.5], ['tandoor', 'bakery_oven', 0.3, 1.8, 22, 4.5, 19]];
+const AT: [string, string, number, number, number, number, number][] = [['sizzle', 'bolani_stall', 0.3, 1.8, 25, 10, 20.5], ['tandoor', 'bakery_oven', 0.3, 1.8, 22, 4.5, 19], /* talk of the guests comes out of the tea houses */ ['guests', 'teahouse_door', 0.6, 3.5, 24, 6.5, 21], ['guests', 'teahouse2_seat', 0.6, 3.5, 24, 6.5, 21]];
 /** School bell: start, breaks, noon, the second shift and home time. */
 const BELLS = [7.75, 10, 10.33, 12.25, 13, 15.75];
 const AROUND = [[130, 0], [-130, 0], [0, 130], [0, -130], [92, 92], [-92, 92], [92, -92], [-92, -92]];
@@ -45,8 +47,8 @@ export class Ambience {
   private t = 0; private rayT = 0; private ray = 0; private hit = new Float32Array(RAYS.length).fill(99); private o = new THREE.Vector3(); private lastH = -1;
   private next = { bird: 2, dog: 8, rooster: 5, herd: 12, donkey: 40, hammer: 3, hoopoe: 20, swift: 3, owl: 15, cow: 30, horse: 60, hen: 4, cat: 40, frog: 3, turkey: 45, door: 9, shutter: 4, cart: 14, broom: 6, spade: 8, plane: 70, thunder: 25, flap: 3, chough: 9, crow: 12, pigeon: 5, chukar: 30, goat: 6 };
   indoor = 0; cave = 0; niche = 0; wet = 0; rain = 0; /** snow on the ground */ snow = 0; info: Record<string, number> = {};
-  private lakes: Lakes; private bells: LoopHandle | null = null; private bellP = new THREE.Vector3(); private bellQ = { vol: 0, pos: this.bellP };
-  constructor(private g: Game, private m: Mixer) { this.lakes = new Lakes(g, m); }
+  private lakes: Lakes; private stir: Stirring; private rooms: Rooms; private bells: LoopHandle | null = null; private bellP = new THREE.Vector3(); private bellQ = { vol: 0, pos: this.bellP };
+  constructor(private g: Game, private m: Mixer) { this.lakes = new Lakes(g, m); this.stir = new Stirring(g, m); this.rooms = new Rooms(g, m); }
   init() {
     const w = this.g.world, t = w.trees; if (t) for (let i = 0; i + 5 < t.length; i += 6) { const k = key(t[i], t[i + 2]); this.trees.set(k, (this.trees.get(k) ?? 0) + (t[i + 3] === 0 ? 1 : 0.6)); if (t[i + 3] === 0) this.poplars.set(k, (this.poplars.get(k) ?? 0) + 1); }
     // water: x, y, z, width and how fast it runs (from the fall of its bed)
@@ -89,8 +91,8 @@ export class Ambience {
     const x = m.lx, z = m.lz, H = g.sky?.time ?? 12, h = this.hit, inMap = w.known(x, z);
     const sk = g.sky as unknown as { rain?: number; wind?: number; dust?: number; wet?: number } | undefined, rain = (this.rain = sk?.rain ?? 0), blow = sk?.wind ?? 0, dust = sk?.dust ?? 0; this.wet = sk?.wet ?? 0; const cold = g.sky.look.cold, bare = g.sky.look.bare; this.snow = g.sky.lie; if (this.snow > 0.1) this.want('step_snow'); /* new snow swallows sound */ const hush = 1 - 0.4 * step(0.3, 0.9, this.snow);
     // Shelter: a low ceiling and walls close by. Inside the cliff it rings; in a mud house it only dulls, with a short room.
-    let walls = 0; for (let i = 1; i < 5; i++) if (h[i] < 14) walls++; const roof = h[0] < 9 ? 1 : 0, close = roof * step(1, 3.5, walls + (h[5] < 9 ? 0.5 : 0) + (h[6] < 9 ? 0.5 : 0)); this.indoor += (close - this.indoor) * Math.min(1, e * 4); const ind = this.indoor, out = 1 - 0.8 * ind;
-    const cl = w.j.cliff; let cd = 1e9, ci = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - o.x, cl.pts[i + 1] - o.z); if (d < cd) { cd = d; ci = i; } } const nearCliff = 1 - step(35, 60, cd); this.cave = ind * (0.3 + 0.7 * nearCliff); const nb = Math.hypot(cl.big.x - o.x, cl.big.z - o.z), ns = Math.hypot(cl.small.x - o.x, cl.small.z - o.z); this.niche = Math.max(1 - step(14, 42, nb), 0.8 * (1 - step(10, 30, ns)), 0.18 * (1 - step(30, 90, cd))) * (1 - ind); m.soft = this.snow; m.space(this.cave, this.niche, ind, ind * (1 - nearCliff));
+    let walls = 0; for (let i = 1; i < 5; i++) if (h[i] < 14) walls++; const roof = h[0] < 9 ? 1 : 0, close = roof * step(1, 3.5, walls + (h[5] < 9 ? 0.5 : 0) + (h[6] < 9 ? 0.5 : 0)); this.indoor += (close - this.indoor) * Math.min(1, e * 4); const ind = this.indoor, rooms = this.rooms, shut = ind * (1 - 0.6 * rooms.door), out = 1 - 0.8 * shut; const heard = (n: string) => this.spots.some((k) => k.name === n && !!k.h && Math.hypot(k.x - x, k.z - z) < 14); rooms.update(e, H, heard('guests'), heard('tandoor'));
+    const cl = w.j.cliff; let cd = 1e9, ci = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - o.x, cl.pts[i + 1] - o.z); if (d < cd) { cd = d; ci = i; } } const nearCliff = 1 - step(35, 60, cd); this.cave = ind * (0.3 + 0.7 * nearCliff); const nb = Math.hypot(cl.big.x - o.x, cl.big.z - o.z), ns = Math.hypot(cl.small.x - o.x, cl.small.z - o.z); this.niche = Math.max(1 - step(14, 42, nb), 0.8 * (1 - step(10, 30, ns)), 0.18 * (1 - step(30, 90, cd))) * (1 - ind); m.soft = this.snow; m.close = ind > 0.5 ? 4.5 : 7; m.space(this.cave, this.niche, ind, ind * (1 - nearCliff) * rooms.ring, shut);
     // Exposure: how far the listener stands above the lowest ground around.
     let low = 1e9; for (const [i, j] of AROUND) low = Math.min(low, w.heightAt(o.x + i, o.z + j)); const high = step(12, 48, o.y - low), day = hours(H, 6, 19.2), night = 1 - hours(H, 5.4, 19.8), swell = Math.sin(g.time * 0.11) * Math.sin(g.time * 0.043), gust = 0.8 + 0.2 * swell, calm = (1 - clamp(rain * 1.6)) * (1 - 0.6 * dust) * (1 - 0.8 * g.sky.snow) * hush;
     let tree = 0, pop = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(x + i * CELL, z + j * CELL), f = i || j ? 0.35 : 1; tree += (this.trees.get(k) ?? 0) * f; pop += (this.poplars.get(k) ?? 0) * f; } tree = clamp(tree / 26); pop = clamp(pop / 26);
@@ -116,6 +118,8 @@ export class Ambience {
     // Water in the field ditches.
     if (inMap && (field > 0.15 || this.streams.length > 0) && bd > 30) this.seekDitch(x, z); else this.ditch.on = false;
     const q = this.ditch; if (q.on && Math.hypot(q.x - x, q.z - z) < 34) { if (!this.dv) { this.dp.set(q.x, w.heightAt(q.x, q.z), q.z); this.dv = m.loop('ditch', { pos: this.dp, vol: 0, ref: 3 }); } const k = Math.min(1, e * 2); this.dp.x += (q.x - this.dp.x) * k; this.dp.z += (q.z - this.dp.z) * k; this.dp.y = w.heightAt(this.dp.x, this.dp.z); this.ds.vol = 0.5 * (1 - step(22, 33, Math.hypot(q.x - x, q.z - z))); this.dv.set(this.ds); } else if (this.dv) { this.dv.stop(1); this.dv = null; }
+    // Cloth in the wind, the channels from the map, kites in the air.
+    this.stir.update(e, x, o.y, z, blow, out, !!this.dv);
     // Band-e Amir has its own water and no town.
     const lake = !!(w as unknown as { atLakes?: boolean }).atLakes; if (lake) this.lakes.update(e, x, z, blow, out); else if (this.wasLake) this.lakes.stop(); this.wasLake = lake; this.flock(e, x, z, out, hush);
     // Loops at fixed places.
@@ -134,12 +138,12 @@ export class Ambience {
   private wasLake = false; private herd: { x: number; y: number; z: number; d: number } | null = null; private herdT = 0;
   /** Bells and feet of the nearest flock that is really there. */
   private flock(e: number, x: number, z: number, out: number, hush: number) {
-    const F = (this.g as unknown as { zoo?: { flocks: { heads: { b: { x: number; y: number; z: number } }[] }[] } }).zoo?.flocks; let best = 170; this.herd = null;
-    if (F) for (const f of F) { const n = f.heads.length; if (!n) continue; let a = 0, b = 0, c = 0, k = 0; for (let i = 0; i < n; i += 3) { const q = f.heads[i].b; a += q.x; b += q.y; c += q.z; k++; } const d = Math.hypot(a / k - x, c / k - z); if (d < best) { best = d; this.herd = { x: a / k, y: b / k + 0.6, z: c / k, d }; } }
+    const F = (this.g as unknown as { zoo?: { flocks: { heads: { b: { x: number; y: number; z: number; kind?: string } }[] }[] } }).zoo?.flocks; let best = 170, near = -1; this.herd = null;
+    if (F) for (const [j, f] of F.entries()) { const n = f.heads.length; if (!n) continue; let a = 0, b = 0, c = 0, k = 0; for (let i = 0; i < n; i += 3) { const q = f.heads[i].b; a += q.x; b += q.y; c += q.z; k++; } const d = Math.hypot(a / k - x, c / k - z); if (d < best) { best = d; near = j; this.herd = { x: a / k, y: b / k + 0.6, z: c / k, d }; } }
     const h = this.herd; if (!h) { this.bells?.stop(1.5); this.bells = null; return; }
     if (!this.bells) { if (this.m.live > CAP - 6) return; this.bellP.set(h.x, h.y, h.z); this.bellQ.vol = 0; this.bells = this.m.loop('flock_bells', { pos: this.bellP, vol: 0, ref: 9 }); }
     this.bellP.set(h.x, h.y, h.z); this.bellQ.vol += (0.7 * out * hush * (1 - step(120, 165, h.d)) - this.bellQ.vol) * Math.min(1, e * 2); this.bells.set(this.bellQ);
-    this.want('goat'); if (h.d < 90 && (this.herdT -= e) < 0) { this.herdT = 5 + Math.random() * 11; this.m.shot('goat', 0.7 * out, 0.94 + Math.random() * 0.12, true, h.x + (Math.random() - 0.5) * 8, h.y, h.z + (Math.random() - 0.5) * 8); }
+    this.want('goat'); if (h.d < 90 && (this.herdT -= e) < 0) { this.herdT = 5 + Math.random() * 11; /* one of its goats calls, from where it stands */ const l = F![near].heads, at = Math.floor(Math.random() * l.length); for (let i = 0; i < l.length; i++) { const b = l[(at + i) % l.length].b; if (b.kind === 'goat') { this.m.shot('goat', 0.7 * out, 0.94 + Math.random() * 0.12, true, b.x, b.y + 0.6, b.z); break; } } }
   }
   private want(...names: string[]) { for (const n of names) if (!this.m.clip(n)) this.m.want(n); }
   /** Single sounds by place and hour. */
