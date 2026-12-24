@@ -51,7 +51,7 @@ export class Hero implements PlayerApi {
   private surface() { const w = this.g.world; return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z); }
 
   // ---- contract ----
-  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null; this.vain.again = false;
+  teleport(x: number, z: number, yaw?: number, y?: number) { this.aboard?.off?.(); this.guide = null; /* nobody leads him on to where he was going */ this.walked.length = 0; this.shut = null; this.vain.again = false;
     const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
@@ -61,7 +61,7 @@ export class Hero implements PlayerApi {
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** On an animal's back: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number } | null = null;
-  /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it. */ aboard: { p: THREE.Vector3; yaw: number } | null = null;
+  /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it, and is told by `off` when he is put somewhere else, by a mission for example. */ aboard: { p: THREE.Vector3; yaw: number; off?: () => void } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
   play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) { if (!this.rig) return Promise.resolve(); if (!clip) { const r = this.rig, up = this.sitting; this.sitting = null; this.sinkT = 0; if (up && !this.riding && this.state !== 'dead') { /* up through a squat, or straight up from a seat */ if (up === 'sit_ground') { void r.play('squat', { fade: 0.36, hold: true }); this.riseT = 0.46; } else r.stop(undefined, 0.5); this.stun = Math.max(this.stun, up === 'sit_ground' ? 0.85 : 0.4); } else r.stop(); this.busy = false; this.stance = false; return Promise.resolve(); } this.endAttack(); this.busy = !o.upper; this.riseT = 0;
