@@ -7,7 +7,7 @@ function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
 }
 /** The pictures of the ground as two blocks of layers. rgb of the first is colour, a roughness; rgb of the second is the normal, a the shade in its hollows. */
 async function layers(base: string, list: Asked['layers'][0]['list'], S: number) {
-  const n = list.length, cd = new Uint8Array(S * S * 4 * n), nd = new Uint8Array(S * S * 4 * n), avg: number[][] = [];
+  const n = list.length, cd = new Uint8Array(S * S * 4 * n), nd = new Uint8Array(S * S * 4 * (n + 1)) /* the last layer is for notes, see terrain.ts */, avg: number[][] = [];
   const img = async (u: string) => { try { const r = await fetch(base + u); if (!r.ok || !r.headers.get('content-type')?.startsWith('image')) throw 0; return await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', resizeWidth: S, resizeHeight: S, resizeQuality: 'high' }); } catch { console.warn('ground texture missing', u); return null; } };
   const cx = new OffscreenCanvas(S, S).getContext('2d', { willReadFrequently: true })!, read = (b: ImageBitmap | null) => { if (!b) return null; cx.clearRect(0, 0, S, S); cx.drawImage(b, 0, 0); b.close(); return cx.getImageData(0, 0, S, S).data; };
   const all = list.map(([name, , e]) => Promise.all(['col', 'nor', 'arm'].map((k) => img(`textures/${name}_${k}.${e}`))));
