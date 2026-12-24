@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
-import { everywhere, PLACES, QUARTERS, STREETS, type Place } from './places'; import { LAND } from './valleymap';
+import { everywhere, PLACES, QUARTERS, STREETS, type Place } from './places'; import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { button, hint, key as keyName } from './keys';
@@ -122,7 +122,7 @@ export class Menus {
     book(m, g, t, { id, tab: (q, i) => this.book(q, i), map: (p) => { this.mode = 'none'; this.map(p); }, go: (x, z) => { this.hud.setWaypoint(x, z); this.close(); }, eat: (id) => { this.close(); lifeOf(g)?.eat(id); } });
   }
   private get R() { return parseFloat(getComputedStyle(document.documentElement).fontSize); }
-  /** How far the map goes, in metres. */ private get edge() { return this.g.world.light ? { x0: LAND.x0 + 1000, x1: LAND.x1 - 1000, z0: LAND.z0 + 2000, z1: LAND.z1 - 1000 } : { x0: -2000, x1: 2000, z0: -2000, z1: 2000 }; }
+  /** How far the map goes, in metres. */ private get edge() { const w = this.g.world, A = landOf(w); return w.atLakes ? { ...A } : w.light ? { x0: A.x0 + 1000, x1: A.x1 - 1000, z0: A.z0 + 2000, z1: A.z1 - 1000 } : { x0: -2000, x1: 2000, z0: -2000, z1: 2000 }; }
   private point(x: number | null, z = 0) { const e = this.edge; this.hud.setWaypoint(x === null ? null : Math.max(e.x0 + 10, Math.min(e.x1 - 10, x)), Math.max(e.z0 + 10, Math.min(e.z1 - 10, z))); this.picked = null; const t = this.hud.target(); const r = t ? (this.g.vehicles.route(this.g.player.position, t) as unknown) : []; this.keepRoute = Array.isArray(r) ? r : []; this.cardText(); this.dirty = true; }
   private fit() { const D = Math.min(2, devicePixelRatio || 1), v = this.view; v.d = D; v.w = Math.round(innerWidth * D); v.h = Math.round(innerHeight * D); this.mapC!.width = v.w; this.mapC!.height = v.h; }
   private pan(dx: number, dz: number) { const v = this.view, e = this.edge, o = Math.min(v.w / 2 / v.s, (12.5 * this.R * v.d!) / v.s); v.cx = Math.max(e.x0 - o, Math.min(e.x1 - o, v.cx + dx)); /* the middle of the open part stays on the map */ v.cz = Math.max(e.z0, Math.min(e.z1, v.cz + dz)); this.dirty = true; }

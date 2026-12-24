@@ -3,22 +3,27 @@ import type { World } from '../world/world'; import { edgeOf, middleOf, TILE, ti
 import { PLACES, type Place } from './places';
 /** What public/data/valley/map.webp shows (tools/geo/valley_map.py), in metres. */
 export const LAND = { x0: -10240, z0: -4096, x1: 16384, z1: 8192 };
+/** The same for public/data/amir/map.webp (tools/geo/amir_map.py). */
+export const AMIR = { x0: -2048, z0: 14336, x1: 7168, z1: 20480 };
+/** What the map can show where the player is now. */
+export const landOf = (w: World) => (w.atLakes ? AMIR : LAND);
 interface Shapes { house: Path2D; tree: Path2D; thin: Path2D; thick: Path2D }
 export class ValleyMap {
-  private pic: ImageBitmap | null = null; private asked = false; private lined = new Set<number>();
+  /** of the valleys, of the lakes */ private pics: (ImageBitmap | null)[] = [null, null]; private asked = [false, false]; private water: Path2D | null = null; private lined = new Set<number>();
   /** Called when the picture is there. */ ready: (() => void) | null = null;
   constructor(private w: World) {}
   get on() { return !!this.w.light; }
   /** Fetches the picture of the land. It is wanted when the map is opened or the town is left. */
   want() {
-    if (this.asked || !this.on) return; this.asked = true;
-    fetch(`${import.meta.env.BASE_URL}data/valley/map.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { this.pic = b; this.ready?.(); }).catch((e: unknown) => { console.warn('picture of the valleys', e); });
+    const n = this.w.atLakes ? 1 : 0; if (this.asked[n] || !this.on) return; this.asked[n] = true;
+    fetch(`${import.meta.env.BASE_URL}data/${n ? 'amir' : 'valley'}/map.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { this.pics[n] = b; this.ready?.(); }).catch((e: unknown) => { console.warn('picture of the valleys', e); });
   }
   /** Paints the ground of everything outside the town that lies in the given box (metres). */
   ground(x: CanvasRenderingContext2D, x0: number, z0: number, x1: number, z1: number) {
     if (!this.on) return; const H = this.w.half; if (x0 > -H && x1 < H && z0 > -H && z1 < H) return; this.want();
-    if (this.pic) x.drawImage(this.pic, LAND.x0, LAND.z0, LAND.x1 - LAND.x0, LAND.z1 - LAND.z0);
+    const A = landOf(this.w), pic = this.pics[this.w.atLakes ? 1 : 0]; if (pic) x.drawImage(pic, A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0);
     for (let k = tileAt(z0); k <= tileAt(z1); k++) for (let i = tileAt(x0); i <= tileAt(x1); i++) { const p = this.w.beyond?.picture(i, k); if (p) x.drawImage(p, edgeOf(i), edgeOf(k), TILE, TILE); }
+    if (this.w.atLakes && this.w.amir) { if (!this.water) { this.water = new Path2D(); for (const l of this.w.amir.lakes) { for (let i = 0; i < l.p.length; i += 2) this.water[i ? 'lineTo' : 'moveTo'](l.p[i], l.p[i + 1]); this.water.closePath(); } } x.fillStyle = '#5f9fd4'; x.fill(this.water); x.strokeStyle = '#2f6397'; x.lineWidth = 3; x.stroke(this.water); }
   }
   /** Adds the houses and trees of one map cell (its west and north edge and its size). */
   fill(c: Shapes, x0: number, z0: number, size: number) {
