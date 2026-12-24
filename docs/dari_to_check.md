@@ -531,3 +531,16 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | دهن خشکک | Dahan-e Khushkak | village | geonames:1144509 |
 | جر خشکک پایمری | Jar-e Khushkak-e Paymuri | valley | geonames:1457357 |
 | دره بند آبک | Darah-ye Band-e Abak | valley | geonames:1455946 |
+
+### Band-e Amir
+
+- راه بند امیر : "Road to Band-e Amir" : guide book, map
+- پارک ملی بند امیر : "Band-e Amir National Park" : guide book, map, road sign
+- بند امیر : "Band-e Amir" : road sign, card of the road trip
+- بامیان : "Bamyan" : road sign, card of the road trip
+- بند ذوالفقار : "Band-e Zulfiqar" : lake name
+- بند پودینه : "Band-e Pudina" : lake name, no written Dari source found
+- بند پنیر : "Band-e Panir" : lake name, no written Dari source found
+- بند هیبت : "Band-e Haibat" : lake name, no written Dari source found
+- بند قنبر : "Band-e Qanbar" : lake name, no written Dari source found
+- بند غلامان : "Band-e Ghulaman" : lake name

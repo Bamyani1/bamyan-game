@@ -1,0 +1,47 @@
+# Band-e Amir
+
+The blue lakes are the second place of the game. The way there is a road trip: from the road to Yakawlang at the west end of the town, by car or in a minivan, about 75 km. A card covers the drive while the lakes load.
+
+## What is real
+
+| What | Source |
+|---|---|
+| Five lakes, dams, streams, roads, houses, yurts, view points, minivan stop, boat rental | OpenStreetMap (ODbL). Lakes: ways 101201532 Zulfiqar, 1446876871 Pudina, 1446876870 Panir, 101201528 Haibat, 101201530 Ghulaman; 1446876880 Qanbar is wet ground |
+| Heights | Copernicus DEM GLO-30, made finer with the Sentinel-2 pictures |
+| Colours of ground and fields | Sentinel-2 L2A, 23 July, 18 September and 21 October 2020 |
+| Trees | Canopy height map of Meta and WRI (CC BY 4.0) |
+| Names and their order | Encyclopaedia Iranica, "Band-e Amir"; Wikipedia, "Band-e Amir National Park" |
+| 75 km, frozen lakes in winter, first national park (2009) | Wikipedia, the same page |
+| Largest lake 28 m deep, water mills, dams built up by plants | Encyclopaedia Iranica |
+| Swan pedal boats | Euronews, 8 October 2021 |
+
+Photos of Wikimedia Commons (category Band-e Amir National Park) were used to look at only. None is in the game.
+
+## What is a guess
+
+- Depth between the shore and the middle: only the greatest depth is known.
+- Height profile of the dams, the number of their waterfalls and the 138 willow bushes on them. They follow photos of the Haibat dam.
+- Look of the yurts, the boat man, the price of a boat ride and the road signs.
+- The Dari spelling of Pudina, Panir, Haibat and Qanbar (see `dari_to_check.md`).
+
+## How it is built
+
+1. `tools/geo/amir_fetch.py <work>` gets the open data, `tools/geo/amir.py <work> <out>` makes the tiles, `tools/geo/amir_map.py <work>` the picture for the map screen. The files lie in `public/data/amir`.
+2. The lakes are tiles 0..8, 16..21 of the valley loader, on the same plane as Bamyan, 12 km and more to the south. The land between the two is not there. `w.atLakes` says which of the two is shown.
+3. At the start only `amir.json` and `light.bin` load (370 kB). Hills, depth map and walls come with the first trip, ground tiles with the distance.
+
+| File in `src/world/amir` | What |
+|---|---|
+| `index.ts` | shows one of the two places, sound of the falls, ice |
+| `data.ts` | lists of the lakes, joined with those of the valley |
+| `trip.ts` | the road trip and where it starts |
+| `far.ts` | hills up to the horizon |
+| `water.ts` | lakes, ice, the line where wading ends |
+| `dam.ts` | travertine walls, waterfalls, lime flats |
+| `boats.ts` | swan boats |
+| `camp.ts` | yurts |
+| `signs.ts` | road signs |
+
+In winter the lakes freeze as soon as the weather gives the cold (`g.sky.weather.look.cold`). Without the weather they stay open.
+
+For tests: `__amir.trip.go(true)` drives there, `go(false)` back.
