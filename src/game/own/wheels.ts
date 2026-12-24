@@ -3,7 +3,7 @@ import type { Game, Vehicle } from '../../core/types';
 import { G } from '../../core/physics';
 import { BASE, type Look } from '../../vehicles/specs';
 import type { Save } from '../free';
-import { FETCH, KITS, modelPrice, USED, usedOffer, MODELS, MOST, modelOf, paintCost, repairCost, SERVICE, serviceCost, WASH, WORN, worth, type Kit, type Ride } from './list';
+import { FETCH, KITS, modelPrice, USED, usedOffer, MODELS, MOST, modelOf, said, paintCost, repairCost, SERVICE, serviceCost, WASH, WORN, worth, type Kit, type Ride } from './list';
 import { box, mats, mesh, rod } from '../life/things';
 import { sack, type Spot } from '../kit';
 import { count, KG, ROOM } from './market';
@@ -72,7 +72,7 @@ export class Wheels {
     this.marks(); if (this.g.time > this.kept + 12) { this.kept = this.g.time; this.store(); }
   }
   /** On the small map and the big one. Other parts of the game clear the marks, so they are looked after here. */
-  private marks() { const ui = this.g.ui as unknown as { marks?: Map<string, unknown> }; for (const r of this.rides) { const on = r.hp > 0 && this.driven !== r; if (!on) { this.g.ui.unmark(r.id); continue; } if (!ui.marks?.has(r.id)) this.g.ui.mark({ id: r.id, kind: 'place', near: 120, label: `Your ${modelOf(r.look).name.toLowerCase()}`, pos: () => { const v = this.car(r); return v ? _p.copy(v.position).setY(v.position.y + 1.9) : _p.set(r.x, r.y + 1.9, r.z); } }); } }
+  private marks() { const ui = this.g.ui as unknown as { marks?: Map<string, unknown> }; for (const r of this.rides) { const on = r.hp > 0 && this.driven !== r; if (!on) { this.g.ui.unmark(r.id); continue; } if (!ui.marks?.has(r.id)) this.g.ui.mark({ id: r.id, kind: 'place', near: 120, label: `Your ${said(modelOf(r.look))}`, pos: () => { const v = this.car(r); return v ? _p.copy(v.position).setY(v.position.y + 1.9) : _p.set(r.x, r.y + 1.9, r.z); } }); } }
   enter() { this.update(0, true); }
   leave() { for (const r of this.rides) { const v = this.car(r); if (v) this.note(r, v); this.g.ui.unmark(r.id); } this.store(); }
   /** For a mission, on the black screen: the street belongs to the story. The one he sits in stays. */
@@ -107,7 +107,7 @@ export class Seller extends Lot {
   label() { return 'Look at the vehicles'; }
   private dated = 0; private get today() { return this.L.market.day; }
   private price(i: number) { return modelPrice(i, this.dated, this.L.friends[this.who] ?? 0); }
-  get news() { const u = usedOffer(this.today); return u < 0 ? '' : `Today a worn ${MODELS[u].name.toLowerCase()} for ${modelPrice(u, this.today, this.L.friends[this.who] ?? 0)} afghani. `; }
+  get news() { const u = usedOffer(this.today); return u < 0 ? '' : `Today a worn ${said(MODELS[u])} for ${modelPrice(u, this.today, this.L.friends[this.who] ?? 0)} afghani. `; }
   /** Still in sight at closing time. */ keep(p: THREE.Vector3) { return Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < this.within + 25; }
   private place(i: number) { return this.w((i - (MODELS.length - 1) / 2) * -Seller.GAP, 0, 5.6); }
   build(_root: THREE.Group) { this.dated = this.today; const V = this.g.vehicles; this.person('man_c', this.who, 1.5, 1.2, Math.PI + 0.9); this.stock = MODELS.map((m, i) => { const p = this.place(i), c = (i + this.dated) % m.colors.length; this.tint[i] = c; for (const v of [...V.list]) if (Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3) { if (v.story || v === this.g.player.vehicle) return null; v.remove(); } const v = V.spawn(BASE[m.look], { id: `sale-${m.look}`, look: m.look, x: p.x, z: p.z, yaw: this.spot.yaw + Math.PI + (i % 2 ? 0.05 : -0.04), color: m.colors[c][1], locked: true, story: true }) as Body; v.dust = 0.25; v.settle(); v.hung = true; if (usedOffer(this.dated) === i) { v.health = USED * v.maxHealth; v.dust = 0.7; } return v; }); }
