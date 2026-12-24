@@ -24,17 +24,18 @@ const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: d
 /** In the page before the game: writes down each frame and everything sent to the graphics chip in it. */
 function recorder() {
   let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const R = (window.__rec = { on: false, f: [], gpuOk: false }), n = { link: 0, tex: 0, buf: 0 }; let gl = null, ext = null; const wait = [];
+  const R = (window.__rec = { on: false, f: [], gpuOk: false }), n = { link: 0, tex: 0, buf: 0 }; let gl = null, ext = null, cur = null; const wait = [], asked = new Map();
   const P = WebGL2RenderingContext.prototype, count = (name, f) => { const o = P[name]; P[name] = function (...a) { f(a); return o.apply(this, a); }; };
   count('linkProgram', () => n.link++); for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'texStorage2D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'generateMipmap']) count(k, () => n.tex++);
   count('bufferData', (a) => { n.buf += typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0); }); count('bufferSubData', (a) => { n.buf += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : (a[2]?.byteLength ?? 0); });
+  /* the newer game times the chip itself, and only one can: then its own times are written down */ const B = P.beginQuery, A = P.getQueryParameter; P.beginQuery = function (k, q) { if (cur && k === 0x88bf) asked.set(q, cur); B.call(this, k, q); }; P.getQueryParameter = function (q, k) { const v = A.call(this, q, k); if (k === this.QUERY_RESULT && asked.has(q)) { asked.get(q).gpu = v / 1e6; asked.delete(q); } return v; };
   const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { const c = get.call(this, k, ...a); if (k === 'webgl2' && this.id === 'game' && !gl) { gl = c; ext = c.getExtension('EXT_disjoint_timer_query_webgl2'); R.gpuOk = !!ext; } return c; };
   const raf = (window.__raf = window.requestAnimationFrame.bind(window)); /* the player's own loop uses the plain one, or it would be written down as frames */ let last = 0;
   window.requestAnimationFrame = (cb) => raf((t) => {
     const g = window.__game; if (!R.on || !g || !gl) { last = t; return cb(t); }
-    while (wait.length && gl.getQueryParameter(wait[0].q, gl.QUERY_RESULT_AVAILABLE)) { const { q, f } = wait.shift(); f.gpu = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); }
-    const f = { t, dt: t - last }; last = t; n.link = n.tex = n.buf = 0; let q = null; if (ext && wait.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
-    const a = performance.now(); cb(t); f.cpu = performance.now() - a; if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); wait.push({ q, f }); }
+    while (wait.length && gl.getQueryParameter(wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = wait.shift(); gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); }
+    const f = { t, dt: t - last }; last = t; n.link = n.tex = n.buf = 0; cur = f; let q = null; if (ext && !g.engine.chip && wait.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
+    const a = performance.now(); cb(t); f.cpu = performance.now() - a; cur = null; if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); wait.push(q); }
     const i = g.engine.renderer.info.render, p = g.player.position, c = g.camera; Object.assign(f, { calls: i.calls, tris: i.triangles, link: n.link, tex: n.tex, buf: n.buf, scale: g.engine.scale, x: p.x, z: p.z, v: g.player.vehicle ? g.player.vehicle.speed : 0, cx: c.position.x, cy: c.position.y, cz: c.position.z, qx: c.quaternion.x, qy: c.quaternion.y, qz: c.quaternion.z, qw: c.quaternion.w }); R.f.push(f);
   });
   R.long = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.on) R.long.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask' }); } catch { /* not everywhere */ }
