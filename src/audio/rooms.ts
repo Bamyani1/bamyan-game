@@ -11,12 +11,12 @@ export class Rooms {
   constructor(private g: Game, private m: Mixer) {}
   private get it() { return (this.g.world as unknown as { roomSound?: RoomSound | null }).roomSound ?? null; }
   private hush() { for (const h of [this.fire, this.kettle, this.talk]) h?.stop(0.8); this.fire = this.kettle = this.talk = null; this.vol = 0; }
-  /** Five times a second. `guests` is true where the talk of a tea house already sounds from its own place. */
-  update(e: number, H: number, guests: boolean) {
+  /** Five times a second. `guests` and `oven`: the talk of a tea house or a baker's oven already sounds here from its own place. */
+  update(e: number, H: number, guests: boolean, oven: boolean) {
     const r = this.it, m = this.m, k = Math.min(1, e * 4); if (!r || !r.kind) { if (this.kind) { this.hush(); this.kind = ''; } this.ring += (0.6 - this.ring) * k; this.door += (0 - this.door) * k; return; }
     if (r.kind !== this.kind) { this.hush(); this.kind = r.kind; m.want('dishes'); }
     const size = clamp((r.w * r.d * r.h) / 160, 0.25, 1); this.ring += (clamp((1 - 0.75 * r.soft) * (0.55 + 0.6 * size)) - this.ring) * k; this.door += (clamp(r.door) - this.door) * k;
-    const f = r.fire; if (f && !this.fire) { this.p.set(f[0], f[1], f[2]); this.fire = m.loop('stove', { pos: this.p, vol: 0, ref: 1.6 }); if (r.kind === 'teahouse' || r.kind === 'home') this.kettle = m.loop('samovar', { pos: this.p, vol: 0, ref: 1.2 }); } else if (!f && this.fire) { this.fire.stop(1.5); this.kettle?.stop(1.5); this.fire = this.kettle = null; }
+    const f = r.kind === 'bakery' && oven ? null : r.fire; if (f && !this.fire) { this.p.set(f[0], f[1], f[2]); this.fire = m.loop('stove', { pos: this.p, vol: 0, ref: 1.6 }); if (r.kind === 'teahouse' || r.kind === 'home') this.kettle = m.loop('samovar', { pos: this.p, vol: 0, ref: 1.2 }); } else if (!f && this.fire) { this.fire.stop(1.5); this.kettle?.stop(1.5); this.fire = this.kettle = null; }
     this.vol += (1 - this.vol) * k; this.q.vol = this.vol * (r.kind === 'bakery' ? 1.2 : 0.8); this.fire?.set(this.q); this.q.vol = this.vol * 0.6; this.kettle?.set(this.q);
     const n = r.people, awake = H > 6 && H < 22; if (r.kind === 'teahouse' && n > 1 && awake && !guests) { this.talk ??= m.loop('guests', { vol: 0 }); this.q.vol = this.vol * clamp(0.2 + n * 0.07, 0, 0.8); this.talk.set(this.q); } else if (this.talk) { this.talk.stop(1.5); this.talk = null; }
     // a glass is set down, a plate is put away
