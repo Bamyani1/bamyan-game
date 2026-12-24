@@ -48,7 +48,7 @@ export class Life {
   }
   /** At work and driving at the same time. */
   private get riding() { return !!this.cur?.rides && !!this.g.player.vehicle; }
-  enter() { if (this.off) return; this.on = true; for (const a of this.acts) a.spot ??= a.find(); const d = this.day; d.start((this.save.faces ??= {})); d.changed = this.store; d.quiet = () => !!this.cur || !!this.meal || this.blocked(); d.gift = () => { this.put('naan'); this.g.ui.toast('A gift', 'Fresh naan, in your bag.'); }; }
+  enter() { if (this.off) return; this.on = true; for (const a of this.acts) a.spot ??= a.find(); const d = this.day; d.start((this.save.faces ??= {}), (this.save.deeds ??= {})); d.changed = this.store; d.quiet = () => !!this.cur || !!this.meal || this.blocked(); d.gift = () => { this.put('naan'); this.g.ui.toast('A gift', 'Fresh naan, in your bag.'); }; }
   private get day() { return (this.g.npcs as unknown as { ambient: { day: Day } }).ambient.day; }
   leave() { if (!this.off) this.day.end(); this.stop(); this.endMeal(); this.on = false; for (const a of this.acts) if (a.root) a.hide(); }
   /** Places for the map and the journal. */
