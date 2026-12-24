@@ -23,7 +23,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Build | `npm run build` | seconds | works |
 | One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
 | Everything | `npm run replay` | about 12 min | too slow |
-| Speed and slowest frames | `node tools/qa/feel.mjs [load walk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
+| Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
 
