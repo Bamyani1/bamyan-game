@@ -1252,5 +1252,517 @@
   "licence": "CC0 1.0",
   "item": "the-free-firearm-sound-effects-library-by-still-north-media",
   "file": "Raw Master Tracks.zip/Master Tracks/Model 12/K_16.wav"
+ },
+ "gravelrun": {
+  "title": "R10-17-Running On Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_1",
+  "file": "R10-17-Running On Gravel.flac"
+ },
+ "dirtrun": {
+  "title": "R11-11-Running on Dirt",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_3",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_3",
+  "file": "R11-11-Running on Dirt.flac"
+ },
+ "hard1": {
+  "title": "R27-45-Footsteps on Hard Surface",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_4",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_4",
+  "file": "R27-45-Footsteps on Hard Surface.flac"
+ },
+ "mud": {
+  "title": "R25-21-Muddy Footsteps with Bridle Rattles",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_4",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_4",
+  "file": "R25-21-Muddy Footsteps with Bridle Rattles.flac"
+ },
+ "water2": {
+  "title": "R10-46-Running in Water",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_2",
+  "file": "R10-46-Running in Water.flac"
+ },
+ "climb": {
+  "title": "FEETMisc_Mountain climbing; much dirt debris & clothing",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_FOOTSTEPS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_FOOTSTEPS",
+  "file": "MISC/FEETMisc_Mountain climbing; much dirt debris & clothing_CS_USC.flac"
+ },
+ "pickup": {
+  "title": "G14-24-Pickup Truck",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_14_Trucks",
+  "file": "G14-24-Pickup Truck.flac"
+ },
+ "truckgravel": {
+  "title": "R16-21-Large Truck on Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Trucks",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Trucks",
+  "file": "R16-21-Large Truck on Gravel.flac"
+ },
+ "crashcans": {
+  "title": "G26-08-Garbage Cans",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_26_Crashes",
+  "file": "G26-08-Garbage Cans.flac"
+ },
+ "punchshort": {
+  "title": "R15-23-Short, Quick Hits",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-23-Short, Quick Hits.flac"
+ },
+ "crashroll": {
+  "title": "DESTRCrsh_Car rolls down hill; crashing all the way",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_DESTRUCTION",
+  "file": "CRASH & DEBRIS/DESTRCrsh_Car rolls down hill; crashing all the way_CS_USC.flac"
+ },
+ "bikebell": {
+  "title": "R04-61-Bicycle Bell",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Bells_Horns_Whistles",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Bells_Horns_Whistles",
+  "file": "R04-61-Bicycle Bell.flac"
+ },
+ "slaploud": {
+  "title": "R15-12-Loud Slaps or Whacks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-12-Loud Slaps or Whacks.flac"
+ },
+ "warctic": {
+  "title": "WIND_Cold Arctic wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_WIND",
+  "file": "GENERAL/WIND_Cold Arctic wind_CS_USC.flac"
+ },
+ "gwlight": {
+  "title": "G56-29-Light Wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_55_56_Weather-Wind",
+  "file": "G56-29-Light Wind.flac"
+ },
+ "gwblow": {
+  "title": "G56-26-Steady Blowing Wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_55_56_Weather-Wind",
+  "file": "G56-26-Steady Blowing Wind.flac"
+ },
+ "gwdry": {
+  "title": "G56-14-Dry Wind Gusts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_55_56_Weather-Wind",
+  "file": "G56-14-Dry Wind Gusts.flac"
+ },
+ "cdoor1": {
+  "title": "VEHDoor_Car door movement",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "DOOR/VEHDoor_Car door movement_CS_USC.flac"
+ },
+ "cdoor2": {
+  "title": "G31-14-Car Door",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_31_Doors",
+  "file": "G31-14-Car Door.flac"
+ },
+ "cdoor5": {
+  "title": "G31-44-Car Door Opening Twice",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_31_Doors",
+  "file": "G31-44-Car Door Opening Twice.flac"
+ },
+ "gwsteady": {
+  "title": "G55-13-Steady Wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_55_56_Weather-Wind",
+  "file": "G55-13-Steady Wind.flac"
+ },
+ "cdoor8": {
+  "title": "G13-39-Creaky Car Doors and Footsteps",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-39-Creaky Car Doors and Footsteps.flac"
+ },
+ "sk5": {
+  "title": "G39-21-Tire Squeals",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_39_Miscellaneous",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_39_Miscellaneous",
+  "file": "G39-21-Tire Squeals.flac"
+ },
+ "sk1": {
+  "title": "VEHSkid_Several skids in parking structure; small",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "SKID/VEHSkid_Several skids in parking structure; small_CS_USC.flac"
+ },
+ "int3": {
+  "title": "G13-35-Rattling Car",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-35-Rattling Car.flac"
+ },
+ "int2": {
+  "title": "VEHInt_Steady car driving; Could be interior or",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "INTERIOR/VEHInt_Steady car driving; Could be interior or_CS_USC.flac"
+ },
+ "shift": {
+  "title": "VEHMisc_Car gear shift lever",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "MISC/VEHMisc_Car gear shift lever_CS_USC.flac"
+ },
+ "horna": {
+  "title": "G37-07-Ford V-8 Horn",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_37_Horns",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_37_Horns",
+  "file": "G37-07-Ford V-8 Horn.flac"
+ },
+ "hornc": {
+  "title": "G37-11-Car Horn Beeps",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_37_Horns",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_37_Horns",
+  "file": "G37-11-Car Horn Beeps.flac"
+ },
+ "gwdes": {
+  "title": "G55-06-Desolate Wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_55_56_Weather-Wind",
+  "file": "G55-06-Desolate Wind.flac"
+ },
+ "crsh2": {
+  "title": "DESTRCrsh_Big heavy car crash",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_DESTRUCTION",
+  "file": "CRASH & DEBRIS/DESTRCrsh_Big heavy car crash_CS_USC.flac"
+ },
+ "crsh3": {
+  "title": "VEHCar-CRASH_Heavy automobile crash",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "CAR/VEHCar-CRASH_Heavy automobile crash_CS_USC.flac"
+ },
+ "crsh4": {
+  "title": "VEHCar-CRASH_Heavy short car crash",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "CAR/VEHCar-CRASH_Heavy short car crash_CS_USC.flac"
+ },
+ "crsh7": {
+  "title": "G26-14-Car Crashing into Mailbox",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_26_Crashes",
+  "file": "G26-14-Car Crashing into Mailbox.flac"
+ },
+ "crsh6": {
+  "title": "VEHCar-CRASH_Car in and run into metal fence",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "CAR/VEHCar-CRASH_Car in and run into metal fence_CS_USC.flac"
+ },
+ "crsh1": {
+  "title": "DESTRCrsh_Big auto car crash with glass",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_DESTRUCTION",
+  "file": "CRASH & DEBRIS/DESTRCrsh_Big auto car crash with glass_CS_USC.flac"
+ },
+ "crsh8": {
+  "title": "G26-17-Car Crashing into Trash Cans",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_26_Crashes",
+  "file": "G26-17-Car Crashing into Trash Cans.flac"
+ },
+ "horni": {
+  "title": "G37-03-1951 Plymouth Horn",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_37_Horns",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_37_Horns",
+  "file": "G37-03-1951 Plymouth Horn.flac"
+ },
+ "metl1": {
+  "title": "G17-14-Several Big Metal Hits",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_16_17_18_Ambience",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_16_17_18_Ambience",
+  "file": "G17-14-Several Big Metal Hits.flac"
+ },
+ "grunt1": {
+  "title": "R19-16-Male Grunts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_2",
+  "file": "R19-16-Male Grunts.flac"
+ },
+ "grunt4": {
+  "title": "VOXEfrt_Man Grunts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VOICES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VOICES",
+  "file": "EFFORTS/VOXEfrt_Man Grunts_CS_USC.flac"
+ },
+ "grunt6": {
+  "title": "R15-29-Man Grunting in Pain",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-29-Man Grunting in Pain.flac"
+ },
+ "grunt8": {
+  "title": "R21-12-Two Men Fight Grunts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-12-Two Men Fight Grunts.flac"
+ },
+ "clo3": {
+  "title": "R18-13-Heavy Clothing Movement in Room",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_2",
+  "file": "R18-13-Heavy Clothing Movement in Room.flac"
+ },
+ "clo6": {
+  "title": "G24-05-Object falling with Cloth Rustling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_24_Body_Falls",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_24_Body_Falls",
+  "file": "G24-05-Object falling with Cloth Rustling.flac"
+ },
+ "crsh10": {
+  "title": "METLImpt_Man falling on car hood; foley",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Man falling on car hood; foley_CS_USC.flac"
+ },
+ "moto5": {
+  "title": "R16-61-Small Motorbike",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Motorcycles",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Motorcycles",
+  "file": "R16-61-Small Motorbike.flac"
+ },
+ "gocart": {
+  "title": "VEHAtv_go cart or lawnmower idling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "ATV/VEHAtv_go cart or lawnmower idling_CS_USC.flac"
+ },
+ "moto1": {
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-20-Small Motorcycle.flac"
+ },
+ "moto10": {
+  "title": "R03-16-Mount Motorbike, Start, Rev Engine",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Motorcycles",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Motorcycles",
+  "file": "R03-16-Mount Motorbike, Start, Rev Engine.flac"
+ },
+ "moto8": {
+  "title": "VEHMoto_Yamaha in and stop",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "MOTORCYCLE/VEHMoto_Yamaha in and stop_CS_USC.flac"
+ },
+ "moto9": {
+  "title": "VEHMoto_Motorcycle start and ride away; comes back;",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "MOTORCYCLE/VEHMoto_Motorcycle start and ride away; comes back;_CS_USC.flac"
+ },
+ "jump1": {
+  "title": "FGHTBf_Fight and body falls on stone",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_FIGHT",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_FIGHT",
+  "file": "BODYFALL/FGHTBf_Fight and body falls on stone_CS_USC.flac"
+ },
+ "roll2": {
+  "title": "G31-40-Rumbling Door",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_31_Doors",
+  "file": "G31-40-Rumbling Door.flac"
+ },
+ "steam1": {
+  "title": "R28-07-Big Blasts of Air",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Air_Industry",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Air_Industry",
+  "file": "R28-07-Big Blasts of Air.flac"
+ },
+ "sq1": {
+  "title": "R10-10-Sliding Steps on Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_1",
+  "file": "R10-10-Sliding Steps on Gravel.flac"
+ },
+ "sq2": {
+  "title": "R10-17-Running On Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_1",
+  "file": "R10-17-Running On Gravel.flac"
+ },
+ "pott": {
+  "title": "CERMCrsh_Pottery fall and breaks; several takes",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CERAMICS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_CERAMICS",
+  "file": "CRASH & DEBRIS/CERMCrsh_Pottery fall and breaks; several takes_CS_USC.flac"
+ },
+ "canvas": {
+  "title": "R17-26-Canvas Bag",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_1",
+  "file": "R17-26-Canvas Bag.flac"
+ },
+ "leath": {
+  "title": "R12-62-Bridle and Leather Foley",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_1",
+  "file": "R12-62-Bridle and Leather Foley.flac"
+ },
+ "breath1": {
+  "title": "R15-30-Man Breathing Heavily",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-30-Man Breathing Heavily.flac"
+ },
+ "hbrake": {
+  "title": "G13.1-19-Car with Handbrake",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13.1-19-Car with Handbrake.flac"
+ },
+ "hgrass": {
+  "title": "R17-27-Horses in Tall Grass",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Horses_3",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Horses_3",
+  "file": "R17-27-Horses in Tall Grass.flac"
+ },
+ "cess2": {
+  "title": "G03-09-Light Plane Cessna Idles",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_03_Aircraft-Light_Planes",
+  "file": "G03-09-Light Plane Cessna Idles.flac"
  }
 }
