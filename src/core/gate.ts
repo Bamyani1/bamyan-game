@@ -1,5 +1,5 @@
 import * as THREE from 'three'; import { Spare } from './spare';
-import { describe } from './kinds';
+import { describe } from './kinds'; import { plain } from './plain';
 type Program = { id: number; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; usedTimes: number };
 type Drawn = THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry: THREE.BufferGeometry; customDepthMaterial?: THREE.Material; instanceColor?: unknown; morphTexture?: unknown; isInstancedMesh?: boolean; isBatchedMesh?: boolean; isSkinnedMesh?: boolean; _colorsTexture?: unknown; intersectsFrustum(f: THREE.Frustum | THREE.FrustumArray): boolean; /** the material it may be drawn with */ gateOk?: unknown; gateAsked?: boolean };
 interface Item { o: Drawn; need: Program[] | null; tex: THREE.Texture[]; t: number; /** pictures still being unpacked */ open: number }
@@ -15,9 +15,10 @@ export class Gate {
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private cam: THREE.Camera, private target: () => THREE.WebGLRenderTarget, private adopt: (m: THREE.Material) => void) {
     const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return gate.only ? gate.only.has(this) : (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
     // a shadow needs the picture of a thing only where it lets light through; without this, with and without picture would be two shaders
+    // the colours of the things in a row are nothing to a shadow: without them all rows share one shader
     // people, rows of the same thing, batches and single things each keep their own shadow material: one for all of them would have its shader looked up again at every change from one to the next
     const own = new WeakMap<THREE.Material, THREE.MeshDepthMaterial[]>(), draw = r.renderBufferDirect; r.renderBufferDirect = function (c, s, g, m, o, k) {
-      if (s === null && (m as THREE.MeshDepthMaterial).isMeshDepthMaterial && o.customDepthMaterial !== m) { const d = m as THREE.MeshDepthMaterial, q = o as unknown as Drawn, i = (q.isSkinnedMesh ? 1 : 0) | (q.isInstancedMesh ? 2 : 0) | (q.instanceColor ? 4 : 0) | (q.isBatchedMesh ? 8 : 0); bare(d); if (i) { let l = own.get(d); if (!l) own.set(d, (l = [])); const e = (l[i] ??= d.clone()); e.side = d.side; e.map = d.map; e.alphaMap = d.alphaMap; e.alphaTest = d.alphaTest; m = e; } }
+      if (s === null && (m as THREE.MeshDepthMaterial).isMeshDepthMaterial && o.customDepthMaterial !== m) { const d = m as THREE.MeshDepthMaterial, q = o as unknown as Drawn, i = (q.isSkinnedMesh ? 1 : 0) | (q.isInstancedMesh ? 2 : 0) | (q.isBatchedMesh ? 4 : 0); bare(d); if (i) { let l = own.get(d); if (!l) own.set(d, (l = [])); const e = (l[i] ??= d.clone()); e.side = d.side; e.map = d.map; e.alphaMap = d.alphaMap; e.alphaTest = d.alphaTest; m = e; } const dye = q.instanceColor; if (dye) { q.instanceColor = null; draw.call(r, c, s, g, m, o, k); q.instanceColor = dye; return; } }
       draw.call(r, c, s, g, m, o, k); };
   }
   /** Something in view is still being prepared. */ get busy() { return this.isOn && (!!this.q.length || !!fresh.length); }
@@ -26,15 +27,15 @@ export class Gate {
   /** Asked while drawing, about a thing whose material was not let through yet. */
   private ask(o: Drawn) {
     if (!this.isOn || !o.material) return true; if (o.gateAsked) return false; if (!this.lives(o)) return true; /* not part of the game's picture: the little sky that lights the shadows, drawn anew when the hour changes, must never be missing */
-    if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); o.gateOk = o.material; this.swapped.push(o); return true; }
+    if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); plain(o); o.gateOk = o.material; this.swapped.push(o); return true; }
     this.enter(o); return false;
   }
-  private enter(o: Drawn) { if (o.gateAsked || !o.material || o.gateOk === o.material) return; for (const m of list(o.material)) this.adopt(m); o.gateAsked = true; this.q.push({ o, need: null, tex: [], t: performance.now(), open: 0 });
+  private enter(o: Drawn) { if (o.gateAsked || !o.material || o.gateOk === o.material) return; for (const m of list(o.material)) this.adopt(m); plain(o); o.gateAsked = true; this.q.push({ o, need: null, tex: [], t: performance.now(), open: 0 });
     if (!o.frustumCulled && !Object.hasOwn(o, 'intersectsFrustum')) { o.frustumCulled = true; o.intersectsFrustum = () => (this.only ? this.only.has(o) : o.gateOk === o.material || this.ask(o)); } /* drawn wherever it is, but it waits like the rest */ }
   private lives(o: THREE.Object3D | null) { while (o && o !== this.scene) o = o.parent; return !!o; }
   /** What else decides which shader a material gets, as one number. */
   private kind(o: Drawn) { const a = o.geometry.attributes, c = a.color as THREE.BufferAttribute | undefined, mo = o.geometry.morphAttributes; return (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.morphTexture ? 4 : 0) | (o.isBatchedMesh ? 8 : 0) | (o._colorsTexture ? 16 : 0) | (o.isSkinnedMesh ? 32 : 0) | (c?.itemSize === 4 ? 64 : 0) | (a.tangent ? 128 : 0) | (a.normal ? 256 : 0) | (o.castShadow ? 512 : 0) | (o.customDepthMaterial ? 1024 : 0) | ((mo.position?.length ?? 0) << 11) | (mo.normal ? 1 << 20 : 0); }
-  private make(o: Drawn, m: THREE.Material, scene: THREE.Scene) { const R = this.r, was = o.material; /* never Object.create(o): a thing that others inherit from is slow for the browser to read ever after, and all drawing gets slower */ o.material = m; try { R.compile({ traverse: (f: (o: Drawn) => void) => f(o), traverseVisible() {} } as unknown as THREE.Object3D, this.cam, scene); } finally { o.material = was; } const p = this.props(m).currentProgram as Program | undefined; if (p && !this.kept.has(p)) { this.kept.add(p); p.usedTimes++; } /* else it is thrown away with the last thing that uses it, and made again for the next */ return p; }
+  private make(o: Drawn, m: THREE.Material, scene: THREE.Scene) { const R = this.r, was = o.material, dye = o.instanceColor, dark = (m as THREE.MeshDepthMaterial).isMeshDepthMaterial && m !== o.customDepthMaterial; /* never Object.create(o): a thing that others inherit from is slow for the browser to read ever after, and all drawing gets slower */ o.material = m; if (dye && dark) o.instanceColor = null; try { R.compile({ traverse: (f: (o: Drawn) => void) => f(o), traverseVisible() {} } as unknown as THREE.Object3D, this.cam, scene); } finally { o.material = was; if (dye) o.instanceColor = dye; } const p = this.props(m).currentProgram as Program | undefined; if (p && !this.kept.has(p)) { this.kept.add(p); p.usedTimes++; } /* else it is thrown away with the last thing that uses it, and made again for the next */ return p; }
   /** The same choice as three.js makes in WebGLShadowMap. */
   private depth(o: Drawn, m: THREE.Material) {
     const s = m as THREE.MeshStandardMaterial, cut = s.alphaTest > 0 && (s.map || s.alphaMap); let d = o.customDepthMaterial as THREE.MeshDepthMaterial | undefined; if (!d) { if (!cut) d = this.plain; else { d = this.shade.get(m) as THREE.MeshDepthMaterial | undefined; if (!d) this.shade.set(m, (d = this.plain.clone())); } }
