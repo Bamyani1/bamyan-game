@@ -26,6 +26,8 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
+| Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,steps_<kind>,rest_<kind>` | 10 s | works |
+| Herds, riders and dogs in the real game | `node tools/qa/herds.mjs <outdir> [graze,drive,rider,yard,chase]`, with `npm run dev` running | 1 min | works, slowly |
 
 - Always: types, and the replay of every mission the change touches. Before a release: everything.
 - Speed is measured alone: `feel.mjs` and `cost.mjs` hold `/tmp/bamyan-measuring`, and every other test browser waits while that file exists. A fanless computer gets slower as it warms up: compare two versions one right after the other, more than once.
@@ -55,6 +57,7 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 
 ## Who draws what
 - `world/ground.ts` roads and rivers, `world/nature.ts` plants and stones, `world/trees.ts` trees, `world/air.ts` smoke, dust, doves and raptors (smoke stands on `g.world.flues`, which the town fills).
+- `world/animals`: `index.ts` flocks, yards, donkey trains and riders; `crowd.ts` draws them; `clips.ts` their movements; `chase.ts` horns and dogs that run beside cars; `loads.ts` what donkeys carry. Bodies and coats come from `python3 tools/props/beasts.py sheep goat donkey cow dog horse`.
 - `vehicles/parked.ts` rows of parked cars: copies far away, real cars within about 27 m. `g.vehicles.parkedAt(x, z, pad)` tells whether a spot is taken; `g.vehicles.keepClear(x, z, r)` keeps a circle free of them for good.
 - `world/sky.ts` sky, clouds, cloud shadows and the colour of the haze; `core/engine.ts` exposure and post effects. After sunset `glow` in `sky.ts` lights the sky, haze and ground until the moon takes over. `gNight` is for lamps: it rises from sunset, earlier than `sky.night`.
 - `game/life` the activities (J opens the journal). Each has a test player: `node tools/qa/missions.mjs life-<name>` (food, football, donkey, porter, minivan, quiet, views, street, herd, kite, farm, wheat, water, bakery, own, again); the missions run with `story` or one mission id.
