@@ -10,14 +10,14 @@ import { cups, rifle } from './props';
 import type { Target } from './rifle';
 /** The Listeners: grey coats, felt soles, cups over their ears. They walk their rounds, they go and look when they hear something, and they shoot when they have found it. */
 export type Mind = 'round' | 'look' | 'fight' | 'hunt';
-const SIGHT = 17, HALF = 0.64, FIRE = 1.15, HURT = 15, HEAD = new THREE.Matrix4().makeTranslation(0, 0, 0);
+const SIGHT = 17, HALF = 0.64, FIRE = 1.15, HURT = 15;
 const a = V(), b = V(), c = V(), d = V();
 let serial = 0;
 export class Man implements Target {
-  n: Person; gun = rifle(true); mind: Mind = 'round'; sus = 0; private i = 0; private t = 1 + Math.random() * 3; private s = aim0(); /** 0..1 while he takes aim */ aimT = -1; cool = 1 + Math.random(); private eyeT = Math.random() * 0.2; sees = false; private low = false; private going = false; private at: V3 | null = null; private flashT = 0; private moveT = 0; private seenT = 0; private hitT = 0; private done = false; private off: () => void; id = 'listener' + serial++;
+  n: Person; gun = rifle(true); mind: Mind = 'round'; sus = 0; private i = 0; private t = 1 + Math.random() * 3; private s = aim0(); /** 0..1 while he takes aim */ aimT = -1; cool = 1 + Math.random(); private eyeT = Math.random() * 0.2; sees = false; private low = false; private going = false; private at: V3 | null = null; private flashT = 0; private moveT = 0; private seenT = 0; private hitT = 0; private done = false; private off: () => void; id = 'listener' + serial++; /** which of the six rounds is his, for the save; -1 for those who come later */ no = -1;
   constructor(private q: Squad, model: 'looter_a' | 'looter_b', look: number, private round: { x: number; z: number; wait?: number; yaw?: number }[], y?: number) {
-    const g = q.m.g, p = round[0], P = q.m.person(this.id, model, 'Listener', { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 }, { look, health: 100 }) as unknown as Person; this.n = P; P.foe = true; P.root.add(this.gun); g.engine.adopt(this.gun); const ear = cups(true); let on = false;
-    P.act = (r: Rig) => { if (P.down) { if (!this.done) letGo(r); return; } hold(r, this.gun, this.s); if (!on) { on = true; ear.matrixAutoUpdate = false; P.root.add(ear); g.engine.adopt(ear); } r.inHand(ear, 'Head', EAR); }; const mark = () => { g.ui.unmark(this.id); g.ui.mark({ id: this.id, pos: () => P.position, kind: 'enemy', facing: () => P.yaw, sight: SIGHT, near: q.reach(this) } as never); }; mark(); this.mark = mark;
+    const g = q.m.g, p = round[0], P = q.m.person(this.id, model, 'Listener', { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 }, { look, health: 100 }) as unknown as Person; this.n = P; P.foe = true; P.root.add(this.gun); g.engine.adopt(this.gun); const ear = cups(true); P.root.add(ear); g.engine.adopt(ear); P.held = { o: ear, k: 'Head', off: EAR };
+    P.act = (r: Rig) => { if (P.down) { if (!this.done) letGo(r); return; } hold(r, this.gun, this.s); }; const mark = () => { g.ui.unmark(this.id); g.ui.mark({ id: this.id, pos: () => P.position, kind: 'enemy', facing: () => P.yaw, sight: SIGHT, near: q.reach(this) } as never); }; mark(); this.mark = mark;
     g.interact.add({ id: this.id, pos: () => P.position, r: 1.75, label: 'Knock him out', priority: 6, enabled: () => !P.down && (this.mind === 'round' || this.mind === 'look') && this.behind() && g.player.state === 'foot', run: () => this.felled() }); this.off = () => { g.interact.remove(this.id); g.ui.unmark(this.id); }; q.m.after(this.off);
   }
   mark: () => void;
@@ -75,7 +75,7 @@ export class Man implements Target {
 }
 type V3 = THREE.Vector3;
 /** Between the ears: the bone of the head sits at the neck. */
-const EAR = new THREE.Matrix4().makeTranslation(0, 0.09, 0.015).multiply(HEAD);
+const EAR = new THREE.Matrix4().makeTranslation(0, 0.09, 0.015);
 const oc = V(), ab = V(), ao = V(), cr = V(), pp = V();
 /** Ray against a ball and against a round bar; distance or -1. */
 export const ball = (o: V3, u: V3, m: V3, r: number) => { oc.subVectors(o, m); const k = oc.dot(u), q = oc.lengthSq() - r * r, h = k * k - q; if (h < 0) return -1; const t = -k - Math.sqrt(h); return t > 0 ? t : q < 0 ? 0 : -1; };
