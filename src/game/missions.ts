@@ -1,6 +1,7 @@
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
+import { blank, mendSave } from './save';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
 import { HOME, homeDoor } from './own/home';
@@ -8,17 +9,17 @@ import { STORY } from './story';
 import { item, mats, mesh, naanGeo, naanMat, note, rugGeo, rugMat } from './life/things';
 /** what the activities bring out when somebody comes near */
 const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'sack_potatoes_open', 'shovel', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
-const KEY = 'bamyan.save'; const blank = (): Save => ({ v: 1, done: [], money: 100, sherds: [], fares: 0 });
+const KEY = 'bamyan.save';
 class Missions implements MissionsApi {
   run: Run | null = null; private saveData: Save; free: Free; private token = 0; private busy = false;
-  constructor(private g: Game) { let s: Save | null = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = s?.v === 1 ? { ...blank(), ...s } : blank(); this.free = new Free(g, this.saveData, () => this.save()); }
+  constructor(private g: Game) { let s: unknown = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = mendSave(s); this.free = new Free(g, this.saveData, () => this.save()); }
   init() { const g = this.g; this.free.init(); g.on('player:dead', () => { this.run?.fail('Jan Mohsen needs a moment, and probably a doctor.'); }); if (g.q.has('qa')) g.on('game:start', () => { const m = g.q.get('mission'); if (m) this.start(m, Number(g.q.get('step') ?? 0)); else this.roam(false); }); return this.free.dress(); }
   get index() { const i = STORY.findIndex((m) => !this.saveData.done.includes(m.id)); return i < 0 ? STORY.length : i; }
   get active() { return this.run && !this.run.over ? this.run.mission.id : this.busy ? (this.run?.mission.id ?? null) : null; }
-  get hasSave() { return !!localStorage.getItem(KEY); } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
+  get hasSave() { try { return !!localStorage.getItem(KEY); } catch { return false; } } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
-  save() { localStorage.setItem(KEY, JSON.stringify(this.saveData)); }
-  newGame() { for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.saveData)); } catch { if (this.unsaved) return; this.unsaved = true; this.g.ui.toast('Not saved', 'This browser has no room for your progress or does not allow it.'); } } private unsaved = false;
+  newGame() { for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'deeds', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
   resume() { this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(true); }
   /** The mission that Continue goes back into. */
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }
@@ -55,13 +56,13 @@ class Missions implements MissionsApi {
     } catch (e) { if (!(e instanceof Stop)) { console.error('[mission ' + m.id + ']', e); if (me === this.token && !r.over) r.fail('Something went wrong with the story. Trying again.'); } }
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
-  private built(r: Run) { const town = this.g.scene.getObjectByName('town'); let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; return calm > 0.5 || all > 3; }); }
+  private built(r: Run) { const town = this.g.scene.getObjectByName('town'), sky = this.g.sky; let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; const trees = sky.look.bare > 0.01 && !sky.leaves.ready; if (trees) sky.leaves.rush = true; return trees ? all > 8 : calm > 0.5 || all > 3; }); }
   /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
   private sweep() { const g = this.g; this.free.life.wheels.hide(); const p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
   private async passed(r: Run) {
     const g = this.g, m = r.mission, me = this.token; const pay = (r.data.pay ?? m.pay ?? 0) as number; r.stop(); const first = !this.saveData.done.includes(m.id); if (first) this.saveData.done.push(m.id); const next = STORY.find((q) => q.id === m.next); if (next && !this.saveData.done.includes(next.id)) this.saveData.at = { id: next.id, step: next.steps[0].id }; else delete this.saveData.at; this.saveData.money += pay; this.save(); g.emit('mission:pass', { id: m.id, title: m.title }); g.ui.reset(); const last = m.id === STORY[STORY.length - 1].id;
     if (m.next) { r.still(); if (me === this.token) this.start(m.next); return; } /* the story runs on: no title, no gap */
-    if (!last) { const t = Math.round(g.time - this.t0), n = STORY.filter((q) => this.saveData.done.includes(q.id)).length, facts: [string, string][] = [['Story', `${n} of ${STORY.length}`]]; if (pay) facts.unshift(['Earned', `${pay} afghani`]); if (this.whole) facts.unshift(['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]); const read = g.ui.card(`${m.title}|${m.dari}`, first ? 'Mission done' : 'Done once more', 'pass', { facts, secs: 3.6 }); await g.ui.fade(1, 0.7); await read; } else await g.ui.fade(1, 0.7); if (me !== this.token) return; r.clean(false); g.player.camera.release(); this.run = null; const p = g.player.position; g.player.teleport(p.x, p.z, g.player.yaw, p.y); g.player.setControl(true); void g.player.play(null);
+    if (!last) { const t = Math.round(g.time - this.t0), n = STORY.filter((q) => this.saveData.done.includes(q.id)).length, facts: [string, string][] = [['Story', `${n} of ${STORY.length}`]]; if (pay) facts.unshift(['Earned', `${pay} afghani`]); if (this.whole) facts.unshift(['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]); const read = g.ui.card(`${m.title}|${m.dari}`, first ? 'Mission done' : 'Done once more', 'pass', { facts, secs: 3.6 }); await g.ui.fade(1, 0.7); await read; } else await g.ui.fade(1, 0.7); if (me !== this.token) return; r.clean(false); g.player.camera.release(); this.run = null; const p = g.player.position.clone(); if (g.player.state === 'dead') g.player.respawn(p.x, p.z, g.player.yaw); /* the last blow came with the last step: nobody else would get him up */ g.player.teleport(p.x, p.z, g.player.yaw, p.y); g.player.setControl(true); void g.player.play(null);
     if (last) { const s = outside(g); g.player.teleport(s.x, s.z, s.yaw, s.y); g.player.camera.yaw = s.yaw; if (!g.q.get('t')) g.sky.set(8.5); this.bike('teahouse_door'); } else if (m.id === 'kachalu') this.bike('depot'); this.roam(true); await g.ui.fade(0, 0.9);
   }
   private async failed(r: Run, why: string) {
