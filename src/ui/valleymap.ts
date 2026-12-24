@@ -47,7 +47,7 @@ const MAIN = new Set(['Shahr-e Zuhak']);
 export function valleyPlaces(w: World): Place[] {
   const v = w.valley; if (!v) return []; const out: Place[] = [];
   v.places.forEach((p, i) => {
-    const t = p.t as Record<string, string>; if (NOT.has(p.n) || p.x < LAND.x0 || p.x > LAND.x1 || p.z < LAND.z0 || p.z > LAND.z1 || t.highway) return; if (PLACES.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 250 && (q.fa === p.d || q.en === p.n))) return;
+    const t = p.t as Record<string, string>; if (NOT.has(p.n) || p.x < LAND.x0 || p.x > LAND.x1 || p.z < LAND.z0 || p.z > LAND.z1 || t.highway) return; if (PLACES.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 250 && (q.fa === p.d || q.en === p.n || (!!t.tourism && Math.hypot(q.x - p.x, q.z - p.z) < 120)))) return;
     const osm = p.src.startsWith('osm'), [k, imp, r] = t.place === 'village' ? ['house', osm ? 2 : 1, 280] : t.historic === 'ruins' ? ['fort', 3, 260] : t.historic ? ['cave', 2, 120] : t.natural === 'valley' ? ['valley', INSIDE[p.n] ? 3 : 0, 260] : t.natural === 'peak' || t.natural === 'hill' || t.natural === 'slope' ? ['cliff', 1, 200] : t.amenity ? ['school', 1, 120] : ['', 1, 200], at = INSIDE[p.n] ?? [p.x, p.z];
     out.push({ id: 'v' + i, en: p.n, fa: p.d ?? '', x: at[0], z: at[1], k: k as string, imp: MAIN.has(p.n) ? 3 : (imp as number), r: r as number });
   });
