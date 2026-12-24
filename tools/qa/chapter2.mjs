@@ -44,6 +44,12 @@ export function bots() {
     'ledge/pull': ({ g, B, hold }) => {
       const a = B.run().data.ab, f = B.run().data.face, w = B.run().data.wind; if (!a?.heavy || document.querySelector('.b-lb')) return false; const M = (a.bot ??= { i: f.pegs.length - 1 }), t = f.pegs[M.i] ?? [-155, 120]; const dx = t[0] - a.x, dy = t[1] - a.y; if (dy < 0.3) { if (a.grip > 0.8 || M.i < 0) M.i--; return Math.abs(dx) > 0.3 ? hold(dx > 0 ? 'KeyD' : 'KeyA') : hold(); } if (w.s > 0.3) return hold(); const k = ['KeyW']; if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
     },
+    /** Carries the flame: runs while it is calm, turns his back when the gust comes, lights the next lamp. `__pace` makes him careless. */
+    'flame/way': (t) => {
+      const { g, B, hold, tap, walk, wrap } = t, m = B.run(), w = m.data.wind, fl = m.data.flame, P = g.player, q = g.ui.marks.get('goal'); if (!q || !fl || document.querySelector('.b-lb')) return hold(); const to = typeof q.pos === 'function' ? q.pos() : q.pos, dead = fl.k <= 0, L = m.data.way; const d = flat(to, P.position); if (d < 2.3 && /Light|lamp/.test(g.interact.current?.label ?? '')) { hold(); return void tap('KeyE', 1.6); }
+      if (!dead && w.blowing && !window.__pace) { const y = Math.atan2(w.dir.x, w.dir.y); P.camera.yaw = y; return Math.abs(wrap(y - P.yaw)) > 0.3 ? hold('KeyW') : hold('Space'); }
+      /* along the path, not across it */ const n = L.near(P.position.x, P.position.z), e = L.near(to.x, to.z), dir = Math.sign(e.s - n.s) || 1, near = Math.abs(e.s - n.s) < 7, a = L.at(Math.max(0, Math.min(L.len, n.s + dir * 5))); walk(near ? to : { x: a.x, y: P.position.y, z: a.z }, near ? 'flame' + Math.round(e.s) : 'way' + Math.round(n.s / 12), dead || window.__pace || fl.k > 0.55, near ? 1.2 : 0.5);
+    },
     'hot/upper': (t) => truck(t), 'hot/lower': (t) => truck(t),
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
     /** Rides the line of the race like a player who can drive: __pace is his top speed in m/s. */
@@ -66,6 +72,8 @@ export const CHAPTER2 = {
   guest: run('guest', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? ''); for (const [k, re] of [['back', /looks back/], ['mirror', /mirror/], ['cover', /truck hides/], ['stop', /has stopped/], ['seen', /sees somebody/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('guest-' + k); } }),
   lamb: run('lamb', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-obj')?.textContent ?? ''); for (const [k, re] of [['call', /A lamb/], ['wind', /keep the wind/], ['dark', /strike a match/], ['prints', /small prints/], ['home', /wind pushes/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('lamb-' + k); } }),
   hot: run('hot', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? '') + s.o; for (const [k, re] of [['cold', /cold/], ['warm', /warm/], ['hot', /hot and weak/], ['pedal', /pedal is dead/], ['sand', /into the sand/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('hot-' + k); } }),
+  flame: run('flame', 900, async (t, s, seen) => { const w = await t.ev(() => { const m = __bot.run(); return m?.data.valley ? `${__bot.step()} ${m.data.lit}${m.data.wind.s > 0.8 ? ' gust' : ''}` : ''; }); for (const [k, re] of [['start', /way 0/], ['gust', /way . gust/], ['three', /way 3/], ['five', /way 5/], ['seven', /way 7/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('flame-' + k); } }),
+  'back-flame': back('flame', 1, () => /Carry the flame/.test(__bot.obj())),
   ledge: run('ledge', 900, async (t, s, seen) => { const w = await t.ev(() => { const a = __bot.run()?.data.ab; return a ? `${__bot.step()} ${a.rest ? 'rest' : ''} ${a.off > 0.3 ? 'off' : ''} ${Math.round(a.l)}` : ''; }); for (const [k, re] of [['rope', /down .* 9$/], ['rest', /down rest/], ['deep', /down .* 30$/], ['up', /pull .* 25$/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('ledge-' + k); } }),
   'back-hot': back('hot', 2, () => /Bring the potatoes/.test(__bot.obj())),
   /** Fifth gear and no pedal. */
