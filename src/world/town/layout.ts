@@ -1,4 +1,5 @@
 /** Decides where everything in the town stands, from the real map data. Pure: runs in the worker. */
+import { backSolids } from './rooms/back';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { cornersOf, plan, roomFor, wooden } from './house';
@@ -16,7 +17,7 @@ export interface InitMsg { h: Float32Array; res: number; half: number; cell: num
 const WAY = [741, 742, 746.5, 739.9, 752.4, 739.1, 764.4, 739, 770.2, 738.4, 775.6, 736.2, 780.3, 732.6, 786.6, 726.1, 791.6, 718.7, 797.2, 708.2];
 const onWay = (x: number, z: number, r: number) => { for (let i = 0; i < WAY.length - 2; i += 2) { const ax = WAY[i], az = WAY[i + 1], dx = WAY[i + 2] - ax, dz = WAY[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r) return true; } return false; };
 export interface House { p: number[]; k: string; h: number; y: number; lo: number; hi: number; s: number; id: number; cx: number; cz: number; /** outward dir of the front */ fx: number; fz: number; fe: number; yard: boolean; n: string; blind: number; /** name sign, 0 = none */ sign?: number; gate?: boolean; /** name board on the roof */ high?: boolean; /** raised end or upper room standing on a roof */ part?: boolean; /** old fortified house with corner towers */ qala?: boolean; /** low outbuilding in a yard */ shed?: boolean; /** half built, not fallen */ raw?: boolean; /** house to walk into: plan number */ walk?: number; /** middle of the door along the front, and its sill */ door?: [number, number]; /** colliders of its door steps */ steps?: number; /** no room to stand before its door: it is left out */ nodoor?: boolean; /** where its colliders start */ col?: [number, number] }
-export interface Unit { /** which open shop this is, counted from 0 */ no?: number; x: number; z: number; ax: number; az: number; w: number; d: number; fy: number; gy: number; lo: number; h1: number; top: number; two: boolean; trade: string; style: number; tint: number; accent: number; sign: number; open: boolean; /** shallow open front, nobody walks in */ lite?: boolean; awn: number; s: number; first: boolean; last: boolean; near: boolean; upSign: number }
+export interface Unit { /** which open shop this is, counted from 0 */ no?: number; x: number; z: number; ax: number; az: number; w: number; d: number; fy: number; gy: number; lo: number; h1: number; top: number; two: boolean; trade: string; style: number; tint: number; accent: number; sign: number; open: boolean; /** shallow open front, nobody walks in */ lite?: boolean; /** the room behind the shop */ back?: import('./rooms/back').Back; awn: number; s: number; first: boolean; last: boolean; near: boolean; upSign: number }
 export interface Wall { x0: number; z0: number; x1: number; z1: number; h: number; t: number; k: number; s: number }
 export interface Gate { x: number; z: number; ax: number; az: number; w: number; h: number; s: number; y: number }
 export interface Pole { x: number; z: number; y: number; h: number; k: number; yaw: number; lamp: boolean }
@@ -205,7 +206,7 @@ export class Town {
     return sides.find((q) => q.free) ?? sides[0];
   }
   private bayWalls(u: Unit) {
-    const w = u.w, t = 0.16; if (u.open && !u.lite) { const di = Math.min(u.d - 0.4, 4); this.fbox(u, 0, u.fy, -di, t, u.fy + u.h1, 0); this.fbox(u, w - t, u.fy, -di, w, u.fy + u.h1, 0); this.fbox(u, 0, u.fy, -u.d, w, u.fy + u.h1, -di); this.fbox(u, 0, u.fy + u.h1 - 0.6, -di, w, u.top - 0.3, 0); } else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, 0);
+    const w = u.w, t = 0.16; if (u.open && !u.lite) { const di = Math.min(u.d - 0.4, 4); this.fbox(u, 0, u.fy, -di, t, u.fy + u.h1, 0); this.fbox(u, w - t, u.fy, -di, w, u.fy + u.h1, 0); if (u.back) backSolids(this, u); else this.fbox(u, 0, u.fy, -u.d, w, u.fy + u.h1, -di); this.fbox(u, 0, u.fy + u.h1 - 0.6, -di, w, u.top - 0.3, 0); } else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, 0);
     const [x, z] = Town.pt(u, w / 2, (2.05 - (u.open && !u.lite ? 4 : 0)) / 2); this.floor(x, z, u.ax, u.az, w / 2, (2.05 + (u.open && !u.lite ? 4 : 0)) / 2, u.fy);
   }
   // ---- real footprints ----
