@@ -18,10 +18,13 @@ export async function slot(kind = 'browser', maxWaitMs = 1800000) {
   }
 }
 // CHROME_PATH names another Chrome. Without a graphics chip (cloud machines) the game loads, but at about 1 picture a second: good for screenshots, too slow to play missions.
-const MAC = process.platform === 'darwin', CHROME = process.env.CHROME_PATH ?? (MAC ? homedir() + '/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' : '/usr/bin/google-chrome');
+const MAC = process.platform === 'darwin', CLOUD = '/opt/pw-browsers/chromium', CHROME = process.env.CHROME_PATH ?? (fs.existsSync(CLOUD) ? CLOUD : MAC ? homedir() + '/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' : '/usr/bin/google-chrome');
+/** BLIND=1: the game runs at full speed without drawing, so that missions can be played without a graphics chip. `await __look()` draws one picture. Proves the rules of a mission, never its looks or its speed. */
+const BLINDFOLD = () => { let game; Object.defineProperty(window, '__game', { configurable: true, get: () => game, set: (g) => { game = g; const e = g.engine, draw = e.render.bind(e); let want = []; e.render = (dt) => { if (want.length) { draw(dt); draw(0); want.splice(0).forEach((f) => f()); } }; window.__look = () => new Promise((f) => want.push(f)); } }); };
 export async function launch(args = []) {
-  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args] }).catch((e) => { free(); throw e; });
+  const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--autoplay-policy=no-user-gesture-required', ...args] }).catch((e) => { free(); throw e; });
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
+  if (process.env.BLIND) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(BLINDFOLD); return p; }; }
   b.on('disconnected', () => { clearTimeout(end); free(); }); return b;
 }
