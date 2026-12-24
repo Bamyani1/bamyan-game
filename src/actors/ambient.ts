@@ -10,6 +10,7 @@ import { Day } from './day';
 import { Folk, type Step } from './folk';
 import type { Stall } from '../world/town/stalls';
 import { Indoors } from './indoors';
+import { Guests } from './guests';
 import { ditchCells, ditchKey } from '../world/ground';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
 
@@ -28,7 +29,7 @@ const NEAR = 34, FAR = 95, DROP = 130;
 interface Slot { q: { road: Game['world']['j']['roads'][number]; index: number; k: number }; x: number; z: number; side: number }
 export class Ambient {
   density = 1; souls: Soul[] = []; animals: { a: Animal; g: number }[] = []; private flocks: { herd: Soul | null; list: Animal[]; home: { x: number; z: number; r: number } }[] = []; private t = 0; private at: Map<number, [number, number][]> = new Map(); private lx = 1e9; private lz = 1e9; private fill = 3; private lastModel: NpcModel | null = null; private frus = new THREE.Frustum(); private m = new THREE.Matrix4(); private want = 0; props: { spade: THREE.BufferGeometry; bundle: THREE.BufferGeometry; melon: THREE.BufferGeometry; rind: THREE.MeshStandardMaterial; wood: THREE.MeshStandardMaterial; cloth: THREE.MeshStandardMaterial[] }; private used = new Set<number>(); private talkT = 0; private busyTalk = false; private near: Person | null = null; private aT = 2;
-  day: Day; folk: Folk; indoors: Indoors;
+  day: Day; folk: Folk; indoors: Indoors; guests: Guests;
   constructor(private g: Game, public nav: Nav, private c: Ctx, private spawn: (m: NpcModel, x: number, z: number, yaw: number, kind?: string) => Person) {
     g.world.roads.forEach((r, i) => { for (const [n, e] of [[r.a, 0], [r.b, 1]]) { let q = this.at.get(n); if (!q) this.at.set(n, (q = [])); q.push([i, e]); } });
     const sh = new THREE.CylinderGeometry(0.017, 0.02, 1.25, 7), bl = new THREE.BoxGeometry(0.19, 0.24, 0.014, 3, 3, 1).translate(0, -0.72, 0.01); const p = bl.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + p.getX(i) ** 2 * 2.4 - Math.max(0, -0.8 - p.getY(i)) * 0.3); const spade = new THREE.BufferGeometry(); { const a = sh.toNonIndexed(), b = bl.toNonIndexed(); for (const k of ['position', 'normal', 'uv']) { const x = new Float32Array([...a.attributes[k].array, ...b.attributes[k].array]); spade.setAttribute(k, new THREE.BufferAttribute(x, k === 'uv' ? 2 : 3)); } spade.computeVertexNormals(); /* wood and iron in one mesh */ const w = new THREE.Color(0x6d5236), f = new THREE.Color(0x5d6063), n = a.attributes.position.count, q = new Float32Array(spade.attributes.position.count * 3); for (let i = 0; i < q.length / 3; i++) (i < n ? w : f).toArray(q, i * 3); spade.setAttribute('color', new THREE.BufferAttribute(q, 3)); }
@@ -38,7 +39,7 @@ export class Ambient {
     const melon = lump((v) => { v.x *= 0.98; v.y *= 0.74; v.z *= 0.74; });
     const mc = document.createElement('canvas'); mc.width = 512; mc.height = 256; { const x = mc.getContext('2d')!; x.fillStyle = '#c9a24e'; x.fillRect(0, 0, 512, 256); for (let i = 0; i < 10; i++) { x.fillStyle = 'rgba(108,112,48,.35)'; x.fillRect(i * 51.2 + 20, 0, 13, 256); } x.strokeStyle = 'rgba(232,214,168,.75)'; for (let i = 0; i < 900; i++) { let a = R() * 512, b = R() * 256; x.lineWidth = 0.6 + R() * 1.1; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 4; k++) { a += (R() - 0.5) * 22; b += (R() - 0.5) * 18; x.lineTo(a, b); } x.stroke(); } } const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 4;
     this.props = { spade, bundle, melon, rind: new THREE.MeshStandardMaterial({ map: mt, bumpMap: mt, bumpScale: 0.8, roughness: 0.7 }), wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }), cloth: [0x8c3b2e, 0x3f5a63, 0x8a8372, 0x6a4a5c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 })) };
-    this.folk = new Folk(g, this); this.indoors = new Indoors(g, this); this.day = new Day(g, this, spawn); const self = this;
+    this.folk = new Folk(g, this); this.indoors = new Indoors(g, this); this.guests = new Guests(g, this); this.day = new Day(g, this, spawn); const self = this;
     g.interact.add({ id: 'npc_greet', pos: () => this.near?.position ?? new THREE.Vector3(0, -1e4, 0), r: 2.3, get label() { return self.day.label(self.near); }, /* the nearer one wins between a person and a car; F is always the car */ priority: 0.06, enabled: () => !!this.near && !shared.engaged && !this.busyTalk && g.player.state === 'foot', run: () => this.greet() });
   }
   /** what people carry, one of each */
@@ -83,7 +84,7 @@ export class Ambient {
       if (this.fill > 0 && free && shop > 7) { if (this.fill < this.full - 0.1) { this.plan ??= this.line(P); for (let i = 0; i < 24 && this.plan.length && this.souls.length < this.want; i++) this.birth(P, 1, this.plan.shift()); } }
       else { this.plan = null; const n = this.fill > 0 ? 6 : 2; for (let i = 0; i < n && this.souls.length < this.want; i++) this.birth(P, Math.min(1, shop / 14)); } this.pickNear(P);
     }
-    this.folk.update(dt); this.day.update(dt); this.indoors.update(dt); this.aT -= dt; if (this.aT <= 0) { this.aT = 2.5; this.beasts(P); } for (const a of this.animals) if (!a.g) a.a.update(dt, null); for (const f of this.flocks) { if (f.herd) { f.home.x = f.herd.p.position.x + Math.sin(f.herd.p.yaw) * 5; f.home.z = f.herd.p.position.z + Math.cos(f.herd.p.yaw) * 5; } for (const a of f.list) a.update(dt, f.list); }
+    this.folk.update(dt); this.day.update(dt); this.indoors.update(dt); this.guests.update(dt); this.aT -= dt; if (this.aT <= 0) { this.aT = 2.5; this.beasts(P); } for (const a of this.animals) if (!a.g) a.a.update(dt, null); for (const f of this.flocks) { if (f.herd) { f.home.x = f.herd.p.position.x + Math.sin(f.herd.p.yaw) * 5; f.home.z = f.herd.p.position.z + Math.cos(f.herd.p.yaw) * 5; } for (const a of f.list) a.update(dt, f.list); }
   }
   private pickNear(P: THREE.Vector3) { if (this.busyTalk) return; let b: Person | null = null, bd = 2.3; for (const s of this.souls) { const p = s.p, d = p.position.distanceTo(P); if (d < bd && !p.down && !p.rig?.asleep && !p.hostile && !p.fleeing) { bd = d; b = p; } } this.near = b; }
   /** How full the bazaar is today beside other days: above 1 people also walk on the edge of the road, as there is no room beside it. */ private get busy() { return this.day.on ? this.folk.week.crowd(this.day.hour) : 1; }
