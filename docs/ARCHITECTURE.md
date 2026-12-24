@@ -82,5 +82,12 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
 - Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-street`.
 
+## Rooms one can walk into
+- `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
+- Daylight: `rooms/daylight.ts` works out for every vertex how much sky the windows and the door show it. It is baked into the mesh (`MB.day`) and the town material adds it by day; no lamp is needed for it.
+- `rooms/halls.ts` tells the game about every room (`world.halls`: size, door, fire) and the places of people in it (`world.seats`). Change a room's furniture and its places together.
+- `world/town/leaves.ts`: front doors that swing open (`world.leaves`). `near(x, z)` says where a hand pushes.
+- `actors/indoors.ts`: who sits, cooks or works in which room at which hour, and `world.roomSound`, the room the player is in (for sound and camera). One cushion in each room stays free for the player: `game/life/guest.ts`.
+
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
