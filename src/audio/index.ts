@@ -17,6 +17,11 @@ export function create(g: Game): System {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => m.duck(d), radio: (on) => m.radio(on), setVolume: (k, v) => m.volume(k, v),
   };
+  // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
+  music.suits = (last, first) => {
+    if (first && g.missions?.active) return 'music_explore'; const H = g.sky?.time ?? 12, i = amb.info, l: string[] = H < 4.3 || H >= 20 ? ['calm_night', 'calm_evening'] : H < 9.5 ? ['calm_morning', 'calm_noon'] : H < 16.2 ? ['calm_noon', 'music_explore', 'calm_morning'] : ['calm_evening', 'calm_noon'];
+    if ((g.world as unknown as { atLakes?: boolean }).atLakes) l.unshift('calm_lakes'); else if ((i.cliff ?? 1e9) < 150 && (i.market ?? 0) < 0.1) l.unshift('calm_cliff'); return l.find((f) => f !== last) ?? l[0];
+  };
   g.audio = api; m.volume('master', g.settings.master); m.volume('music', g.settings.music); m.volume('sfx', g.settings.sfx);
 
   // Browsers start audio only after a gesture; a hidden tab goes quiet.
