@@ -190,12 +190,16 @@ def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['si
 
 
 ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, hit, swing, block, parry, body_fall, stove, samovar, guests, dishes, crash_heavy, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
-bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
-for q, f in ALL.items():
-    if not ONLY or q in ONLY: f()
+def finish():
+    """manifest and credits"""
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    cp = ROOT + '/docs/credits/real_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; names = {f'audio/{q}.m4a' for q in USED}
+    rec = [r for r in old if r['what'] not in names] + [dict(what=f'audio/{q}.m4a', **{a: INFO[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut, filtered, denoised, looped or put behind each other, loudness matched') for q, ks in USED.items() for k in ks]
+    json.dump(sorted(rec, key=lambda r: r['what']), open(cp, 'w'), indent=1, ensure_ascii=False)
 
-# manifest and credits
-mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
-cp = ROOT + '/docs/credits/real_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; names = {f'audio/{q}.m4a' for q in USED}
-rec = [r for r in old if r['what'] not in names] + [dict(what=f'audio/{q}.m4a', **{a: INFO[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut, filtered, denoised, looped or put behind each other, loudness matched') for q, ks in USED.items() for k in ks]
-json.dump(sorted(rec, key=lambda r: r['what']), open(cp, 'w'), indent=1, ensure_ascii=False)
+
+if ONLY != ['-']:
+    bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
+    for q, f in ALL.items():
+        if not ONLY or q in ONLY: f()
+    finish()
