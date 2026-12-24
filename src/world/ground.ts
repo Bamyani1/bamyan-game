@@ -6,13 +6,15 @@ const shape = (s: Strip) => { const g = new THREE.BufferGeometry(); g.setAttribu
 /** Metre cells beside a ditch (nature.ts grows weeds there): 1 bank, 2 water. */
 export const ditchCells = new Map<number, number>(); export const ditchKey = (x: number, z: number) => Math.floor(x + 4096) * 8192 + Math.floor(z + 4096);
 const BUMP = `vec3 bump(vec3 n,float h){ vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition); vec3 r1=cross(sy,n),r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n+sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
+/** What roads and rivers are made of, once the module is ready: the valley tiles use the same. */
+export const surfaces: { asphalt?: THREE.Material; dirt?: THREE.Material; river?: THREE.Material } = {};
 export function create(g: Game): System {
   const root = new THREE.Group(); root.name = 'ground'; const pieces: THREE.Mesh[] = [];
   const roads = async () => {
     const cells = roadStrips(g.world, g.world.j.roads, g.world.j.bridges);
     const mk = async (name: string, paved: boolean) => {
       const m = await g.assets.pbr(name, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, tile: paved ? 5 : 4.2 }); if (!m.map) m.color.set(paved ? 0x5c5852 : 0x9a8062); m.name = 'road' + name; m.customProgramCacheKey = () => 'road' + paved;
-      m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec3 vRw; varying vec2 vRu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vRw=position; vRu=uv; transformed.y+=.05*smoothstep(25.,80.,distance(cameraPosition,position)); /* lifted far away, where the ground mesh is coarser */');
+      m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec3 vRw; varying vec2 vRu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vRw=(modelMatrix*vec4(position,1.)).xyz; vRu=uv; transformed.y+=.05*smoothstep(25.,80.,distance(cameraPosition,vRw)); /* lifted far away, where the ground mesh is coarser */');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vE; varying vec3 vRw; varying vec2 vRu; uniform float gWet; float tSmooth=0., rH=0., pud=0.; ${NOISE} float gs(vec2 p){ p=mod(p,vec2(509.,521.)); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } ${BUMP}`).replace('#include <map_fragment>', `#include <map_fragment>
           float d=length(cameraPosition-vRw); float n=gn(vRw.xz*.6)*.6+gn(vRw.xz*2.7)*.4; float big=gn(vRw.xz*.05); float e=vE.y;
           ${paved ? `float ax=abs(vRu.x), hw=ax/max(e,.02), nr=1.-smoothstep(45.,130.,d); float wide=step(3.4,hw); float tr=exp(-pow((ax-1.)/.36,2.))+wide*exp(-pow((ax-2.65)/.38,2.)); tr*=.55+.45*gn(vec2(vRu.x*2.,vRu.y*.16));
@@ -32,13 +34,13 @@ export function create(g: Game): System {
           diffuseColor.a=smoothstep(.18,.72,vE.x+(n-.5)*.5*(1.-step(.995,vE.x)))*(1.-smoothstep(300.,430.,d));`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(rH!=0.) normal=bump(normal,rH);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.5; material.specularF90=.35;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(clamp(roughnessFactor-.22*tSmooth,.35,1.),.06,pud);'); if (paved) m.normalScale.set(0.6, 0.6); };
       return m;
     };
-    const [asphalt, dirt] = await Promise.all([mk('cracked_asphalt', true), mk('dirt_road', false)]); for (const [k, s] of cells) { if (!s.ix.length) continue; const me = new THREE.Mesh(shape(s), k.endsWith('1') ? asphalt : dirt); me.receiveShadow = true; me.renderOrder = k.endsWith('1') ? 2 : 1; me.name = 'road'; me.geometry.computeBoundingSphere(); pieces.push(me); root.add(me); }
+    const [asphalt, dirt] = await Promise.all([mk('cracked_asphalt', true), mk('dirt_road', false)]); Object.assign(surfaces, { asphalt, dirt }); for (const [k, s] of cells) { if (!s.ix.length) continue; const me = new THREE.Mesh(shape(s), k.endsWith('1') ? asphalt : dirt); me.receiveShadow = true; me.renderOrder = k.endsWith('1') ? 2 : 1; me.name = 'road'; me.geometry.computeBoundingSphere(); pieces.push(me); root.add(me); }
   };
   // The road shader is fully faded at 430 m, so pieces beyond that are not drawn.
   const cull = () => { for (const m of pieces) { const b = m.geometry.boundingSphere!; m.visible = b.center.distanceTo(g.camera.position) - b.radius < (m.userData.far ?? 435); } };
   const waterMat = (ditch: boolean) => {
     const m = new THREE.MeshStandardMaterial({ color: 0x5f7a6c, roughness: 0.07, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0.8 }); m.name = 'water'; m.customProgramCacheKey = () => 'water' + ditch;
-    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec2 vU; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vU=uv; vW=position;');
+    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec2 vU; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vE; varying vec2 vU; varying vec3 vW; uniform float gTime; ${NOISE} float wv(vec2 p){ return gn(p)*.5+gn(p*2.3+7.)*.3+gn(p*5.1)*.2; }
         // Two offset copies fade into each other, so slow edges and fast middle never tear apart.
         float fl(vec2 p,float v){ float a=fract(gTime*.22),b=fract(gTime*.22+.5); return mix(wv(p-vec2(0.,v*a*4.5)),wv(p+vec2(5.2,1.3)-vec2(0.,v*b*4.5)),abs(a*2.-1.)); }
@@ -52,7 +54,7 @@ export function create(g: Game): System {
     return m;
   };
   const water = () => {
-    const w = g.world, m = waterMat(false);
+    const w = g.world, m = (surfaces.river = waterMat(false));
     // If the ground under a river was remade and its water line was not, set the water 35 cm over the bed, falling all the way.
     for (const r of w.j.rivers) { const n = r.y.length, bed = r.y.map((_, i) => w.heightAt(r.p[i * 2], r.p[i * 2 + 1])), off = r.y.filter((y, i) => y - bed[i] < 0.05 || y - bed[i] > 1.8).length; if (off < n * 0.15) continue; const smooth = bed.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 4); k <= Math.min(n - 1, i + 4); k++) { s += bed[k]; c++; } return s / c + 0.5; }); r.y = smooth; }
     for (const r of joinRivers(w.j.rivers)) { const me = new THREE.Mesh(shape(riverStrip(w, r)), m); me.receiveShadow = true; me.renderOrder = 5; me.name = 'river'; root.add(me); }
