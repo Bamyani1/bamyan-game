@@ -218,7 +218,7 @@ export function under(m: THREE.Material) { const p = parts.get(m.name); return p
 const made = new Map<string, THREE.Material>();
 /** The same clothes for sitting in a long dress, and back. */
 export function seated(m: THREE.Material, on: boolean, coat: number | null = null) {
-  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const wool = coat === null ? {} : { knit: coat, pattern: 0, lap: true }; /* the coat lies over the lap */ const v = dyed(m, ':sat' + (coat ?? ''), { ...u.dye, trouser: u.dye?.cloth, ...wool, dust: 0.12, sat: true }); v.userData.up = m; return v;
+  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const wool = coat === null ? {} : { knit: coat, pattern: 0, lap: true }; /* the coat lies over the lap */ const v = dyed(m, ':sat' + (coat ?? ''), { ...u.dye, trouser: coat ?? u.dye?.cloth, ...wool, dust: 0.12, sat: true }); v.userData.up = m; return v;
 }
 /** The same material in other colours; shared by everybody who wears them. */
 export function dyed(m: THREE.Material, key: string, d: Dye) {
