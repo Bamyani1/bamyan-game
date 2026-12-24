@@ -15,6 +15,12 @@ export function bots() {
     if (T() < M.rev) { hold('KeyS', e > 0 ? 'KeyD' : 'KeyA'); return; } if (Math.abs(s) < 0.6 && want > 2) { M.stuck ||= T(); if (T() - M.stuck > 2) { M.stuck = 0; if (++M.tries % 3 === 0) { hold(); B.tap('KeyR'); } else M.rev = T() + 1.5; } } else M.stuck = 0; const k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.6)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (s < want) k.push('KeyW'); else if (s > want + 1.2) k.push('KeyS'); hold(...k);
   };
   const meter = () => document.querySelector('.b-meter')?.textContent ?? '';
+  /** Brings the loaded truck down: slow before the bends, short on the pedal, second gear where it is steep. `__pace` makes him careless. */
+  const truck = ({ g, B, T, hold, tap, wrap }) => {
+    const m = B.run(), v = g.player.vehicle, L = m.data.line, h = m.data.hill, F = m.data.flock; if (!v || !h || document.querySelector('.b-lb')) return hold(); const p = v.position, s = m.data.s ?? 0, V = v.speed, wild = window.__pace; const a = L.at(Math.min(L.len, s + 6 + V * 0.75)), e = wrap(Math.atan2(a.x - p.x, a.z - p.z) - v.yaw);
+    let want = wild ?? 8.2; if (!wild) { for (let d = 4; d < 44; d += 5) { const k = Math.abs(wrap(L.at(Math.min(L.len, s + d + 7)).yaw - L.at(Math.min(L.len, s + d - 7)).yaw)) / 14, c = Math.sqrt(2.6 / Math.max(k, 1e-3)); want = Math.min(want, Math.sqrt(c * c + 2 * 1.1 * d)); } if (!F.gone && F.s - s < 95) { tap('KeyH', 1.5); want = Math.min(want, 4); } if (!h.pedal) want = Math.min(want, 5.5); }
+    const y = (d) => { const q = L.at(Math.min(L.len, s + d)); return g.world.heightAt(q.x, q.z); }, steep = (y(4) - y(34)) / 30; if (steep > 0.115 && !wild) want = Math.min(want, 5.4); const gear = wild ? 5 : want < 5.8 || !h.pedal ? 2 : 3; if (h.gear < gear) tap('KeyE', 0.6); else if (h.gear > gear) tap('KeyQ', 0.6); const k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.8)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (V < want - 1.2 && !(m.data.straight && V > 2)) k.push('KeyW'); else if (V > want + 0.5 && !wild) { k.push('KeyS'); if (!h.pedal) k.push('Space'); } hold(...k);
+  };
   window.__ch2 = {
     'guest/shops': (t) => { const { B, g, hold, walk } = t, n = B.run().people.get('guest'); if (!n || document.querySelector('.b-lb')) return false; const q = { x: n.position.x - 4.4, y: n.position.y, z: n.position.z - 1.8 }; if (/Stand still/.test(meter()) || flat(q, g.player.position) < 1.2) return hold(); walk(q, 'guest'); },
     /** Stays some ninety metres behind, nearer when the truck covers it. */
@@ -38,6 +44,7 @@ export function bots() {
     'ledge/pull': ({ g, B, hold }) => {
       const a = B.run().data.ab, f = B.run().data.face, w = B.run().data.wind; if (!a?.heavy || document.querySelector('.b-lb')) return false; const M = (a.bot ??= { i: f.pegs.length - 1 }), t = f.pegs[M.i] ?? [-155, 120]; const dx = t[0] - a.x, dy = t[1] - a.y; if (dy < 0.3) { if (a.grip > 0.8 || M.i < 0) M.i--; return hold(); } if (w.s > 0.3) return hold(); const k = ['KeyW']; if (Math.abs(dx) > 0.3) k.push(dx > 0 ? 'KeyD' : 'KeyA'); hold(...k);
     },
+    'hot/upper': (t) => truck(t), 'hot/lower': (t) => truck(t),
     'photo/cliff': look, 'photo/niche': look, 'photo/foot': look,
     /** Rides the line of the race like a player who can drive: __pace is his top speed in m/s. */
     'race/race': ({ g, B, T, hold, tap, wrap }) => {
@@ -58,7 +65,11 @@ export const CHAPTER2 = {
   photo: run('photo', 700, async (t, s, seen) => { for (const [k, re] of [['up', /Closer|More|back/], ['agree', /agree/]]) { const id = s.s.split('/')[1] + '-' + k; if (!seen.has(id) && re.test(await t.ev(() => document.querySelector('.b-old:not(.gone) p')?.textContent ?? ''))) { seen.add(id); await t.shot('photo-' + id); } } }),
   guest: run('guest', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? ''); for (const [k, re] of [['back', /looks back/], ['mirror', /mirror/], ['cover', /truck hides/], ['stop', /has stopped/], ['seen', /sees somebody/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('guest-' + k); } }),
   lamb: run('lamb', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-obj')?.textContent ?? ''); for (const [k, re] of [['call', /A lamb/], ['wind', /keep the wind/], ['dark', /strike a match/], ['prints', /small prints/], ['home', /wind pushes/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('lamb-' + k); } }),
+  hot: run('hot', 900, async (t, s, seen) => { const w = await t.ev(() => document.querySelector('.b-meter')?.textContent ?? '') + s.o; for (const [k, re] of [['cold', /cold/], ['warm', /warm/], ['hot', /hot and weak/], ['pedal', /pedal is dead/], ['sand', /into the sand/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('hot-' + k); } }),
   ledge: run('ledge', 900, async (t, s, seen) => { const w = await t.ev(() => { const a = __bot.run()?.data.ab; return a ? `${__bot.step()} ${a.rest ? 'rest' : ''} ${a.off > 0.3 ? 'off' : ''} ${Math.round(a.l)}` : ''; }); for (const [k, re] of [['rope', /down .* 9$/], ['rest', /down rest/], ['deep', /down .* 30$/], ['up', /pull .* 25$/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('ledge-' + k); } }),
+  'back-hot': back('hot', 2, () => /Bring the potatoes/.test(__bot.obj())),
+  /** Fifth gear and no pedal. */
+  'fail-hot': async (t) => { await t.open('qa&mission=hot&step=2'); await t.until('on the hill', () => /Bring the potatoes/.test(__bot.obj()), 60); await t.ev(() => { window.__pace = 19; }); await t.autopilot(); await t.failure('fail-hot', 120); },
   'back-ledge': back('ledge', 2, () => /Bring Farid/.test(__bot.obj())),
   /** Hangs there until the hands give up three times. */
   'fail-ledge': async (t) => { await t.open('qa&mission=ledge&step=1'); await t.until('on the rope', () => /Climb down/.test(__bot.obj()), 60); await t.ev(() => { const a = __bot.run().data.ab; a.slips = 2; a.grip = 0.05; }); await t.failure('fail-ledge', 60); },
