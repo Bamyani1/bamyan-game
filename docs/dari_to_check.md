@@ -447,3 +447,9 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 
 - کچالو : "potatoes"; پیاز : "onions"; آرد : "flour"; چوب سوخت : "firewood"; کشته زردآلو : "dried apricots" : price list of the traders
 - عمده‌فروشی : "wholesale"; گدام کچالو : "potato store"; دکان قریه : "village shop" : journal
+
+### house and yard (src/game/own/yard.ts)
+
+- حویلی : "house and yard" : journal
+- زیرزمینی کچالو : "potato cellar"; مرغ : "hens"; اتاق مسافر : "room for travellers" : what can be added to the house
+- تخم مرغ : "eggs" : in the bag
