@@ -10,7 +10,9 @@ import { ditchCells, ditchKey } from '../world/ground';
 import { solids, type ShopAt } from '../world/town/rooms/plan';
 
 type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'herd' | 'stand' | 'wait';
-export interface Soul { /** time to the next check for solid things */ look2?: number; goal?: { x: number; z: number }; p: Person; job: Job; t: number; road: number; k: number; dir: number; off: number; sp: number; mate: Person | null; hx: number; hz: number; b: number; rest: number }
+/** People standing together: one has the word, the others listen. */
+interface Talk { all: Person[]; who: Person | null; t: number; gap: number }
+export interface Soul { talk?: Talk; /** time to the next check for solid things */ look2?: number; goal?: { x: number; z: number }; p: Person; job: Job; t: number; road: number; k: number; dir: number; off: number; sp: number; mate: Person | null; hx: number; hz: number; b: number; rest: number }
 const MEN: NpcModel[] = ['man_a', 'man_b', 'man_c', 'elder_man'], WOMEN: NpcModel[] = ['woman_a', 'woman_b', 'woman_c']; const R = Math.random, pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
 /** An irrigation ditch or its bank within r metres. */
 export const ditch = (x: number, z: number, r = 0.8) => { for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) if (ditchCells.has(ditchKey(x + a, z + b))) return true; return false; };
@@ -59,7 +61,7 @@ export class Ambient {
   private heap(x: number, z: number) { const w = this.g.world; for (const [a, b] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) { const X = x + a, Z = z + b, h = w.floorAt(X, Z, w.heightAt(X, Z) + 0.6), t = this.g.physics.groundY(X, h + 0.75, Z, 0.75); if (t !== null && t > h + 0.22) return true; } return false; }
   /** A house, a parked car, a solid thing or another person stands here. */ busyAt(x: number, z: number, r: number) { return this.solid(x, z) || this.nav.inBuilding(x, z, r) || !!this.parked(x, z, r) || this.kept(x, z); }
   private drop(s: Soul) { s.p.remove(); const i = this.souls.indexOf(s); if (i >= 0) this.souls.splice(i, 1); if (s.b >= 0) this.used.delete(s.b); for (const f of this.flocks) if (f.herd === s) f.herd = null; }
-  add(job: Job, m: NpcModel, x: number, z: number, yaw: number, o: Partial<Soul> = {}) { const p = this.spawn(m, x, z, yaw, !!o.goal && m === 'woman_c'); const s: Soul = { p, job, t: 25 + R() * 50, road: -1, k: 0, dir: 1, off: 0, sp: (m === 'elder_man' ? 0.95 : 1.15) + R() * 0.35, mate: null, hx: x, hz: z, b: -1, rest: 0, ...o }; p.stays = STAY.has(job); this.souls.push(s); return s; }
+  add(job: Job, m: NpcModel, x: number, z: number, yaw: number, o: Partial<Soul> = {}) { const p = this.spawn(m, x, z, yaw, !!o.goal && m === 'woman_c'); const s: Soul = { p, job, t: 25 + R() * 50, road: -1, k: 0, dir: 1, off: 0, sp: m === 'elder_man' ? 0.72 + R() * 0.25 : m.startsWith('woman') ? 0.98 + R() * 0.32 : 1.15 + R() * 0.35, mate: null, hx: x, hz: z, b: -1, rest: 0, ...o }; p.stays = STAY.has(job); this.souls.push(s); return s; }
   model(list: NpcModel[]) { let m = pick(list); for (let i = 0; i < 4 && m === this.lastModel; i++) m = pick(list); this.lastModel = m; return m; }
 
   update(dt: number) {
@@ -149,6 +151,13 @@ export class Ambient {
   }
   /** The road that ends nearest to where somebody is going. */
   private toward(opt: [number, number][], q: { x: number; z: number }) { let b = opt[0], bd = 1e9; for (const o of opt) { const p = this.g.world.j.roads[o[0]].p, e = o[1] ? 0 : p.length - 3, d = Math.hypot(p[e] - q.x, p[e + 2] - q.z); if (d < bd) { bd = d; b = o; } } return b; }
+  /** Taking turns in a talk. Whoever speaks moves hands and mouth and looks from one to the other. */
+  private converse(s: Soul, dt: number) {
+    const p = s.p, m = this.souls.find((q) => q.p === s.mate), T = (s.talk ??= m?.talk ?? { all: [], who: null, t: 0, gap: 0 }); if (m && !m.talk) m.talk = T; if (!T.all.includes(p)) T.all.push(p); if (p.camD > 60) return; const g = this.g;
+    if (T.all[0] === p || !this.c.people.includes(T.all[0])) { if (T.all[0] !== p) T.all = T.all.filter((q) => this.c.people.includes(q)); T.t -= dt;
+      if (T.t < 0 && T.all.length > 1) { if (T.who && R() < 0.12) for (const q of T.all) if (R() < 0.75) q.agree(true); const o = T.all.filter((q) => q !== T.who); T.who = pick(o); T.t = 2.5 + R() * 6; T.gap = g.time + 0.25 + R() * 0.7; T.all.forEach((q) => q.speak(q === T.who)); } }
+    if (T.who === p) { if (g.time > T.gap && T.t > 0.3) p.talkT = Math.max(p.talkT, g.time + 0.1); const o = T.all.filter((q) => q !== p); if (o.length) p.look = o[Math.floor(g.time / 2.7) % o.length].position; } else if (T.who) { p.look = T.who.position; p.listening(dt); }
+  }
   /** Per-person behaviour; sets the steering target. */
   think(s: Soul, dt: number) {
     const p = s.p, w = this.g.world; s.t -= dt; if (s.rest > 0) { s.rest -= dt; p.ts = 0; return; } const go = (x: number, z: number, v: number) => { p.tx = x; p.tz = z; p.ts = v; };
@@ -160,7 +169,7 @@ export class Ambient {
         if (p.stuck > 2.5) { p.stuck = 0; s.dir *= -1; s.k += 6 * s.dir; s.k = Math.max(0, Math.min(r.length - 3, s.k)); s.off *= -1; } const step = this.round(p, x, z, nx * sd, nz * sd); if (!step) { s.dir *= -1; s.k = Math.max(0, Math.min(r.length - 3, s.k + 3 * s.dir)); p.ts = 0; break; } go(step.x, step.z, s.sp * (1 + 0.45 * this.rain)); if (s.job === 'walk' && R() < dt * 0.012) { s.rest = 3 + R() * 6; }
         // now and then across the road, when no car is near
         if (s.job === 'walk' && !s.goal && rd.paved && rd.w >= 7 && R() < dt * 0.012 && !this.g.vehicles.list.some((v) => Math.abs(v.speed) > 0.5 && v.position.distanceToSquared(p.position) < 900)) s.off *= -1; break; }
-      case 'chat': if ((s.look2 = (s.look2 ?? R()) - dt) < 0) { s.look2 = 1; this.stepOut(s); } if (s.t < 0 || !s.mate || s.mate.down || s.mate.fleeing || !this.c.people.includes(s.mate) || s.mate.position.distanceTo(p.position) > 3) { s.job = 'walk'; p.stays = false; s.road = -1; s.t = 100; p.look = null; void p.play(null); } else { p.faceTo(s.mate.position); /* passers-by push them about: back to the first distance */ if (Math.hypot(s.hx - p.position.x, s.hz - p.position.z) > 0.3) p.goBack(s.hx, s.hz); } break;
+      case 'chat': if ((s.look2 = (s.look2 ?? R()) - dt) < 0) { s.look2 = 1; this.stepOut(s); } if (s.t < 0 || !s.mate || s.mate.down || s.mate.fleeing || !this.c.people.includes(s.mate) || s.mate.position.distanceTo(p.position) > 3) { s.job = 'walk'; p.stays = false; s.road = -1; s.t = 100; p.look = null; void p.play(null); } else { this.converse(s, dt); p.faceTo(s.mate.position); /* passers-by push them about: back to the first distance */ if (Math.hypot(s.hx - p.position.x, s.hz - p.position.z) > 0.3) p.goBack(s.hx, s.hz); } break;
       case 'sit': case 'stand': case 'wait': if (p.camD < 75 && (s.look2 = (s.look2 ?? R()) - dt) < 0) { s.look2 = 2; this.stepOut(s); } // falls through
       case 'shop': if (p.position.distanceTo(_h.set(s.hx, p.position.y, s.hz)) > 0.8) go(s.hx, s.hz, 1.2); break;
       case 'farm': if (s.t < 0) { s.t = 14 + R() * 25; s.hx += (R() - 0.5) * 5; s.hz += (R() - 0.5) * 5; if (w.fieldAt(s.hx, s.hz) < 0.6) { s.hx = p.position.x; s.hz = p.position.z; } void p.play(null); } if (Math.hypot(s.hx - p.position.x, s.hz - p.position.z) > 0.7) { if (!p.stuck || p.stuck < 3) go(s.hx, s.hz, 1); else { s.hx = p.position.x; s.hz = p.position.z; } } else if (!p.rig?.playing('work_dig')) void p.play('work_dig', { loop: true }); break;
