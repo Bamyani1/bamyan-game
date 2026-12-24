@@ -25,7 +25,7 @@ export interface Daylight { w: number[]; base: number }
 /** Daylight at a point that faces n, 0 to 1. The eye gets used to a dark room, so faint light counts for more than it measures. */
 export function shine(D: Daylight, X: number, Y: number, Z: number, nx: number, ny: number, nz: number) {
   let e = D.base * (1 + 0.3 * ny); const W = D.w; for (let k = 0; k < W.length; k += 8) { const A = Math.hypot(W[k + 3], W[k + 4]) * W[k + 5]; for (let i = -1; i <= 1; i += 2) for (let j = -1; j <= 1; j += 2) { const dx = W[k] + W[k + 3] * 0.5 * i - X, dy = W[k + 1] + W[k + 5] * 0.5 * j - Y, dz = W[k + 2] + W[k + 4] * 0.5 * i - Z, r2 = dx * dx + dy * dy + dz * dz + 0.03, il = 1 / Math.sqrt(r2), cw = -(dx * W[k + 6] + dz * W[k + 7]) * il; if (cw <= 0) continue; const cn = (dx * nx + dy * ny + dz * nz) * il; e += (A * (0.3 + 0.7 * cw) * cw * (Math.max(0, cn) * 0.92 + 0.08)) / (r2 * 3.1416); } }
-  return Math.min(1, 1.3 * Math.pow(e, 0.58));
+  return Math.min(1, 1.32 * Math.pow(e, 0.7));
 }
 export interface Geo { p: Float32Array; n: Int8Array; uv: Float32Array; c: Uint8Array; d: Uint8Array; e: Uint8Array; i: Uint32Array; /** index counts: always in the shadow pass, then only close by */ cast: number; small: number; box: number[]; /** props: kind, frame (12), rgb, glow, index group, start, count */ sw: Float32Array }
 type F = [number, number, number, number, number, number, number, number, number, number, number, number];
