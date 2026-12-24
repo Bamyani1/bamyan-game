@@ -1,0 +1,53 @@
+import * as THREE from 'three';
+import type { Vehicle } from '../../../core/types';
+import type { Rig } from '../../../actors/rig';
+import type { Spot } from '../../kit';
+import type { Info } from '../act';
+import { Hands, V, clamp, ease } from '../hands';
+import { Puffs, share } from '../things';
+import { Meet } from './meet';
+/** Two places beside the main road, away from the other meetings. */
+const AT: [number, number][] = [[9420, 1040], [6830, 560]], COOL = 0.3;
+type Car = Vehicle & { model: { box: THREE.Box3 } };
+/** A minivan whose engine boils on the way up the valley. Who opens it too early gets a shower; who waits gets a lift. The driver remembers: the next time he stops by himself. */
+export class Steam extends Meet {
+  info: Info = { id: 'steam', title: 'The engine boils', dari: '', icon: 'van', note: 'A minivan stands in its own cloud.', hours: [7, 18.5] };
+  r = 2.6; room: [number, number] = [2, 1]; sight = 150; within = 170; mode: 'wait' | 'open' | 'pour' | 'lift' = 'wait'; heat = 1; water = 0; private t = 0; private burst = 0; private car: Car | null = null; private jug: THREE.Object3D | null = null; private puffs: Puffs | null = null; private jet: Puffs | null = null; private going = false; private friend_ = false; private burned = 0;
+  /** He stands at the nose of the van and looks at it. */
+  find(): Spot { const n = this.mem.n % 2, w = this.g.world, [x, z] = AT[n], s = this.L.stand('steam' + n, x, z); this.friend_ = n === 1; if (!w.known(x, z)) return s; const a = s.yaw + Math.PI / 2, X = s.x + Math.sin(s.yaw) * 1.5 + Math.sin(a) * 3.1, Z = s.z + Math.cos(s.yaw) * 1.5 + Math.cos(a) * 3.1; return { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI }; }
+  label() { return this.friend_ ? 'Greet the minivan driver' : 'Look what is wrong'; }
+  build(root: THREE.Group) {
+    this.mode = this.friend_ ? 'lift' : 'wait'; this.heat = 1; this.water = 0; this.going = false; const c = this.w(0, 0, 3.1); this.g.vehicles.keepClear(c.x, c.z, 6); this.car = this.g.vehicles.spawn('van', { x: c.x, z: c.z, yaw: this.spot.yaw + Math.PI, story: true, locked: true, color: 0x8fa9b8, id: 'steam-van' }) as Car; this.car.setAi({ mode: 'park' });
+    const d = this.person('man_c', 'The minivan driver', 1.05, 0.55, -2.2, undefined, 107); d.brain = () => { d.ts = 0; }; if (!this.friend_) { const a = this.person('elder_man', 'A passenger', 2.3, 3.2, -1.2, 'sit_ground', 108), b = this.person('woman_b', 'A passenger', 2.5, 4.3, -1.5, undefined, 102); a.brain = () => { a.ts = 0; }; b.brain = () => { b.ts = 0; }; }
+    this.puffs = new Puffs(12, 0xeef0f0, 0.75, 1.5, 1.5, 0.5); this.puffs.o.position.set(0, 0.95, 0.72); this.jet = new Puffs(14, 0xffffff, 1.1, 1.5, 0.8, 0.85); this.jet.o.position.set(0, 0.95, 0.6); root.add(this.puffs.o, this.jet.o); void this.g.assets.instance('props/jerrycan.glb').then((o) => { if (!this.root || !o) return; share(o); this.jug = o; o.position.set(-0.75, 0, 0.35); o.rotation.y = 0.6; this.root.add(o); this.g.engine.adopt(o); });
+  }
+  begin() {
+    this.at = { x: 0, z: 0, yaw: 0 }; this.t = 0; this.burst = 0; this.burned = 0; this.look([[-1.9, 1.75, -1.5], [1.9, 1.75, -1.5], [0, 2, -2.3]], [0.15, 0.9, 1.2], 50);
+    if (this.friend_) void this.g.ui.say('The minivan driver', 'The man who can wait! I saw you from the bend. The engine is cold, the seat is free. Where to?', undefined, 4.2); else { this.heat = 1; this.mode = 'wait'; void this.g.ui.say('The minivan driver', this.mem.n ? 'Yes, again. You know what to do. I know it too, but my hands do not wait.' : 'It boils. Twelve people, two sheep and a wardrobe, and the wardrobe was too much. There is water in the can. Open the cap, quickly!', undefined, 5); }
+  }
+  tick(dt: number) {
+    const g = this.g, i = g.input, press = i.pressed('KeyE'); this.t += dt; this.burst = Math.max(0, this.burst - dt); this.smoke(dt); let main: [string, string] | undefined, note = '', keys: [string, string][] = [['X', 'Leave']], gauge: { t: string; lo: number; hi: number } | undefined, v = 0; if (this.going) return;
+    if (this.mode === 'wait') { this.heat = clamp(this.heat - dt * 0.062); v = this.heat; gauge = { t: 'Heat of the engine', lo: 0, hi: COOL }; main = ['E', 'Open the cap']; note = this.heat > COOL ? 'It hisses. Under the cap the water still boils' : 'It is quiet now'; if (press && this.t > 0.8 && this.burst <= 0) { if (this.heat > COOL) { this.burst = 1.4; this.burned++; this.heat = Math.min(1, this.heat + 0.25); g.audio.play('steam', { pos: this.w(0, 1, 0.7), vol: 1 }); void g.ui.say('The minivan driver', this.burned > 1 ? 'My father waited an hour each time. I always thought he was lazy.' : 'Aaah! All right. Not quickly. Slowly is also a speed.', undefined, 3); } else { this.mode = 'open'; this.t = 0; g.audio.play('steam', { pos: this.w(0, 1, 0.7), vol: 0.25, rate: 1.4 }); } } }
+    else if (this.mode === 'open') { if (this.t > 0.9) { this.mode = 'pour'; this.t = 0; } }
+    else if (this.mode === 'pour') { const on = i.down('KeyE'); if (on) this.water = clamp(this.water + dt / 4.2); this.hum('ditch', on ? 0.7 : 0, this.w(0, 0.9, 0.7)); v = this.water; gauge = { t: 'Water in the engine', lo: 0.92, hi: 1 }; main = ['E', 'Hold to pour']; note = 'Fill it up to the top'; if (this.water >= 1) { this.hush(); this.mode = 'lift'; this.t = 0; g.audio.play('starter', { pos: this.w(0, 0.8, 1.5) }); void g.ui.say('The minivan driver', 'Listen to that! Like new. Like new from another car. Where do you want to go? For you the road is free.', 'خیر ببینی.', 4.6); } }
+    else { note = 'He takes you for nothing'; keys = [['A', 'To Bamyan'], ['D', 'To the Red City'], ['X', 'I walk, thank you']]; const a = i.pressed('KeyA'), b = i.pressed('KeyD'); if ((a || b) && this.t > 0.6) { void this.drive(a ? 'line' : 'roadtea'); return; } }
+    this.L.ui.panel({ title: this.info.title, note, main, keys, gauge }, v);
+  }
+  /** Along with him: the picture goes dark, the valley goes by. */
+  private async drive(to: string) {
+    const g = this.g, L = this.L, P = L.hero, q = L.acts.find((a) => a.info.id === to)!.spot; this.going = true; L.ui.panel(null); this.settle(); await g.ui.fade(1, 0.7); g.audio.play('van_close'); L.stop(); P.setControl(false); P.teleport(q.x + 1.5, q.z + 1.5, q.yaw); const t0 = performance.now(); while (performance.now() - t0 < 1200 || (!g.world.known(q.x, q.z) && performance.now() - t0 < 15000)) await new Promise((r) => setTimeout(r, 100)); P.teleport(q.x + 1.5, q.z + 1.5, q.yaw); P.camera.yaw = q.yaw; g.audio.play('van_open'); await g.ui.fade(0, 0.9); P.setControl(true); this.going = false; void g.ui.say('The minivan driver', to === 'line' ? 'Bamyan, everybody out! You too, wardrobe.' : 'The Red City. If you see my old cap up there, I lost it in 1998.', undefined, 3.4);
+  }
+  private settled = false;
+  private settle() { if (this.settled) return; this.settled = true; this.remember(); this.L.friend('The minivan driver', 1); }
+  private smoke(dt: number) { const hot = !this.friend_ && this.mode === 'wait'; this.puffs?.update(dt, hot && this.heat > 0.12, 0.3 + 0.3 * this.heat); this.jet?.update(dt, this.burst > 0.3, 0.5); if (hot) this.hum('steam', 0.35 * this.heat, this.w(0, 0.9, 0.8)); else this.hum('steam', 0); }
+  idle(dt: number, d: number) { if (d < 90) this.smoke(dt); }
+  pose(_r: Rig, h: Hands) {
+    if (this.mode === 'pour') { const k = ease(this.t / 0.6); h.bend(0.12); h.look = -0.3; h.body(1, V(-0.05, 1.12, 0.52), { f: V(0.6 * k, 0, 0.9), n: V(0.5, -0.7, 0), grip: 0.95 }); h.body(0, V(0.1, 0.92 + 0.12 * k, 0.4), { f: V(-0.4, 0.1, 0.9), n: V(-0.3, 1, 0), grip: 0.5 }); return; }
+    if (this.mode === 'open' || this.burst > 1.1) { h.bend(0.25); h.look = -0.35; h.body(1, V(-0.05, 0.98, 0.6), { f: V(0.2, -0.3, 0.9), n: V(0, -1, 0.2), grip: 0.7 }); return; }
+    if (this.burst > 0) { h.bend(-0.12); for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * 0.14, 1.52, 0.34), { f: V(-q * 0.4, 0.9, 0.1), n: V(0, 0, 1), grip: 0.05, quick: 30 }); } }
+  }
+  posed(r: Rig) { const o = this.jug; if (!o || !this.root) return; if (this.mode !== 'pour') return; r.palm(1, _v); r.root.localToWorld(_v); this.root.worldToLocal(_v); o.position.set(_v.x + 0.02, _v.y - 0.42, _v.z + 0.03); o.rotation.set(0.75 * ease(this.t / 0.7), 1.57, 0); }
+  end() { this.hush(); if (this.jug) { this.jug.position.set(-0.75, 0, 0.35); this.jug.rotation.set(0, 0.6, 0); } if (this.mode === 'lift') { this.settle(); if (!this.going) void this.g.ui.say('The minivan driver', 'Then walk. But when you see me next time, wave, I stop.', undefined, 3); } this.settled = false; }
+  hide() { this.car?.remove(); this.car = null; this.jug = null; this.puffs = this.jet = null; super.hide(); }
+}
+const _v = new THREE.Vector3();
