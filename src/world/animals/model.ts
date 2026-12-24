@@ -14,7 +14,7 @@ export const COATS: Record<Beastly, Coat[]> = {
   dog: [coat(0xb39a74, 0xd9ccb0, 0x33271e, -0.2), coat(0xcbbb9c, 0xe0d6bf, 0x5a4836, 0.1), coat(0x2f2825, 0xb8a284, 0x15100e, -0.15), coat(0x8a6c48, 0xcdb892, 0x231913, -0.25), coat(0x6f6860, 0xc4bbab, 0x241f1c, 0)],
   horse: [coat(0x5c3420, 0x6d4028, 0x140d0a, -1), coat(0x8b8178, 0xb5aca2, 0x2e2926), coat(0x2d1d15, 0x3a271c, 0x0c0807, -1)],
   cat: [coat(0x8a7252, 0xcdbd9e, 0x3a2c1f), coat(0xb07038, 0xdcc6a0, 0x7a4319), coat(0x201c1a, 0xcfc6b8, 0x100d0c)], fox: [coat(0x8f6440, 0xd2c6b0, 0x241812, 0, 0.7), coat(0x9c6a42, 0xd6cab4, 0x2c1c14, 0, 0.7)],
-  pika: [coat(0x7a5f45, 0xbfa784, 0x4a3626, 0, 0.8), coat(0x8a7258, 0xc9b594, 0x55402e, 0, 0.8)], ibex: [coat(0x7b6a55, 0xb8a88e, 0x2f251d, 0, 0.8), coat(0x66574a, 0xa89a84, 0x241c17, 0, 0.8), coat(0x8d7b62, 0xc4b498, 0x3a2d22, 0, 0.8)],
+  pika: [coat(0x7a5f45, 0xbfa784, 0x4a3626, 0, 0.8), coat(0x8a7258, 0xc9b594, 0x55402e, 0, 0.8)], ibex: [coat(0x705740, 0xc4b396, 0x2b1f17, 0, 0.8), coat(0x5e4836, 0xb09c80, 0x241a14, 0, 0.8), coat(0x86704f, 0xcdbfa6, 0x3a2a20, 0, 0.8)],
 };
 export const BUILD: Record<Beastly, Build> = { sheep: { graze: [0.88, 0.62, -0.30] }, goat: { graze: [0.95, 0.68, -0.30] }, donkey: { graze: [0.86, 0.60, -0.32] }, cow: { graze: [0.72, 0.50, -0.16] }, horse: { graze: [0.95, 0.62, -0.34] }, dog: { graze: [0.6, 0.45, 0.1], paw: true, tailUp: 0.1 }, cat: { graze: [0.4, 0.3, 0.1], paw: true, tailUp: 0.2 }, fox: { graze: [0.4, 0.3, 0.1], paw: true, tailUp: 0.05 }, pika: { graze: [0.3, 0.2, 0.1], paw: true }, ibex: { graze: [0.95, 0.68, -0.30] } };
 /** Coats whose colours run into each other. */
