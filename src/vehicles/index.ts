@@ -49,7 +49,7 @@ export function create(g: Game): System {
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
   const H0 = (c: Car) => hero().glide(c, 0.4, !c.spec.bike);
   function steps(dt: number) {
-    const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if (c.dead || !list.includes(c)) return drop();
+    const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if ((c.dead && !q.out) /* he can always leave a wreck */ || !list.includes(c)) return drop();
     if (q.step === 'shut') { if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
     if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.17) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz) ?? door(c); H0(c); leave(p); if (!DOORS[c.spec.file]) g.audio.play('door', { pos: c.position }); q.step = 'shut'; q.t = 0; return; }
     if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
@@ -93,7 +93,7 @@ export function create(g: Game): System {
   return {
     name: 'vehicles',
     async init() {
-      await x.models.init(); x.roads = new Roads(g); x.fx = new Fx(g); traffic = new Traffic(x); police = new Police(x, traffic); traffic.density = pendingDensity; if (g.q.has('notraffic')) traffic.density = 0;
+      await x.models.init(); await g.world.stands; x.roads = new Roads(g); x.fx = new Fx(g); traffic = new Traffic(x); police = new Police(x, traffic); traffic.density = pendingDensity; if (g.q.has('notraffic')) traffic.density = 0;
       g.physics.onContact((h1, h2, f) => { const a = g.physics.owners.get(h1), b = g.physics.owners.get(h2); const ca = a instanceof Car ? a : null, cb = b instanceof Car ? b : null; if (!ca && !cb) return; let p: THREE.Vector3 | null = null; const W = g.physics.world, k1 = W.getCollider(h1), k2 = W.getCollider(h2); if (k1 && k2) W.contactPair(k1, k2, (mf) => { if (!p && mf.numSolverContacts() > 0) { const q = mf.solverContactPoint(0); if (q) p = v.set(q.x, q.y, q.z).clone(); } }); for (const [c, o] of [[ca, b], [cb, a]] as const) if (c) { const dv = f / 60 / c.spec.mass - 0.2; if (dv > 0.12) c.contact(dv, o, p); } });
       g.on('crime', (e) => police.add(e.heat)); g.on('vehicle:hit', (e) => { const p = x.player; if (!p || e.a !== p || e.power < 2.5) return; const o = e.b as Car; if (o.story && !o.police) return; if (o.traffic || o.police) police.add(o.police ? 0.5 : clamp(e.power / 16, 0.12, 0.5)); }); g.on('player:dead', () => { police.clear(); if (x.player) leave(null); });
       g.on('vehicle:crash', (e) => { if (e.v === x.player) { g.player.camera.shake(clamp(e.power * 0.03, 0.04, 0.45), 0.35); if (g.player.state === 'vehicle' && e.power > (x.player!.spec.bike ? 7 : 11)) blow = { n: x.player!.spec.bike ? (e.power - 5) * 3 : (e.power - 9) * 2, from: e.pos.clone() }; } });

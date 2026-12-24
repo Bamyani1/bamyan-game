@@ -47,7 +47,7 @@ export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: F
       #endif
       float mw=mix(.38,.62,smoothstep(.35,.7,mid*.5+tone*.5)); mw=mix(mw,.15,talus); mw+=.12*far; vec3 tp=P*.21, tq=P*vec3(.118,.125,.118); float dustN=smoothstep(.35,.85,n.y)*(1.-soot); al=mix(al,vec3(.42,.325,.235)*(.85+.3*mid),dustN*(inn>.5?.55:.6));
       #ifdef MUD
-      tp=P*.42; tq=P*.45;
+      gSnowK.w=1.; /* ruins stand in the open: snow lies on them */ tp=P*.42; tq=P*.45;
       mw=smoothstep(.54,.7,f3(P*.33+20.))*.85; if(vUh.x>8000.){ mw=0.; al=vec3(.44,.365,.272)*(.72+.34*big+.22*mid)*(.86+.28*f3(P*.21)); } al=mix(vec3(.4,.29,.18),vec3(.47,.355,.23),big*.6+mid*.4)*(.82+.3*f3(P*vec3(.5,2.2,.5))); al=mix(al,vec3(.47,.37,.25),dustN*.6); al*=mix(.78,1.,smoothstep(0.,1.5,vUh.y+mid));
       #endif
       #ifdef WAY

@@ -1,0 +1,522 @@
+[
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Daniel Linzbauer",
+  "link": "https://www.inaturalist.org/observations/148836418",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Eurasian Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/288437146",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_magpie.m4a",
+  "title": "28130 Saint-Martin-de-Nigelles, France - Anxious magpie",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_40881_46659",
+  "licence": "CC BY 3.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_magpie.m4a",
+  "title": "79B Chem. Raynal, 31200 Toulouse, France - the song of the magpie",
+  "author": "kaoss012",
+  "link": "https://archive.org/details/aporee_60699_69756",
+  "licence": "Public Domain Mark 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Sam Eh",
+  "link": "https://www.inaturalist.org/observations/294598634",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Karim Haddad",
+  "link": "https://www.inaturalist.org/observations/218604014",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/boat_bump.m4a",
+  "title": "R09-26-Various Knocks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Doors",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chough.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/348712885",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chough.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "Fogt",
+  "link": "https://www.inaturalist.org/observations/71806353",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chukar.m4a",
+  "title": "Chukar, recorded by an iNaturalist observer",
+  "author": "Carolyn Koehn",
+  "link": "https://www.inaturalist.org/observations/354091976",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/chukar.m4a",
+  "title": "Chukar, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/123324503",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "DESTRCrsh_Car dirt skid; hits metal rail; glass",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "DESTRCrsh_Car crashes into big metal gate; moves away",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DESTRUCTION",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "G26-16-Truck Crash into Car",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Hooded Crow, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/404258123",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Hooded Crow, recorded by an iNaturalist observer",
+  "author": "Peter Eriksen",
+  "link": "https://www.inaturalist.org/observations/192441875",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_0off.m4a",
+  "title": "G40-14-Diesel Engine",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_40_Motors",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_0on.m4a",
+  "title": "G40-14-Diesel Engine",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_40_Motors",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_1off.m4a",
+  "title": "G14-25-Truck Idling and Stop",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_1on.m4a",
+  "title": "G14-25-Truck Idling and Stop",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_2off.m4a",
+  "title": "R20-30-Truck Drives in Low Gear",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Trucks",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_2on.m4a",
+  "title": "R20-30-Truck Drives in Low Gear",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Trucks",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_0off.m4a",
+  "title": "G13-16-Low Engine Idling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_0on.m4a",
+  "title": "G13-16-Low Engine Idling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_1off.m4a",
+  "title": "G13-19-Car Steady 30 MPH",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_1on.m4a",
+  "title": "G13-19-Car Steady 30 MPH",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_2off.m4a",
+  "title": "VEHTruck_Land Rover starts drives 35 mph over grassy",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_2on.m4a",
+  "title": "VEHTruck_Land Rover starts drives 35 mph over grassy",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_1off.m4a",
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_1on.m4a",
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/fall_far.m4a",
+  "title": "猴洞坑瀑布,礁溪鄉白雲村,Jiaoxi Township - waterfall",
+  "author": "Wu,Tsan-Cheng",
+  "link": "https://archive.org/details/aporee_34317_39529",
+  "licence": "CC BY 3.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/fall_near.m4a",
+  "title": "5343 Old Spicewood Springs Rd, Austin, TX 78731, USA - Lower Bull Creek Waterfall, Austin Texas",
+  "author": "xalexkellerx",
+  "link": "https://archive.org/details/aporee_45481_51637",
+  "licence": "Public Domain Mark 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/flock_bells.m4a",
+  "title": "ANMLFarm_Sheep bleating and walking with bells ringing",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ANIMALS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/goat.m4a",
+  "title": "R01-36-Goats Bleating",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Farm",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/hit.m4a",
+  "title": "FGHTImpt_Body hits; boxing punches; very noisy",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_FIGHT",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/hoopoe.m4a",
+  "title": "Eurasian Hoopoe, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/286615861",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/knock.m4a",
+  "title": "R29-48-Knocks on Normal Door",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Doors",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/lap.m4a",
+  "title": "Rixensart, Belgique - Lapping on the lake",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_33344_38351",
+  "licence": "CC BY 3.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/leaves.m4a",
+  "title": "Tempelhofer Feld, Berlin, Deutschland - wind in poplar trees",
+  "author": "udo noll",
+  "link": "https://archive.org/details/aporee_13863_30109",
+  "licence": "CC BY 3.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/owl.m4a",
+  "title": "Little Owl, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/owl.m4a",
+  "title": "Little Owl, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/paddle.m4a",
+  "title": "R10-31-Walking in Water",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rain_ground.m4a",
+  "title": "R22-22-Rain Falls on Wet Surface",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Nature_Rain",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rain_leaves.m4a",
+  "title": "Sirutėnai, Lithuania, rain on leaves",
+  "author": "alas23/sala",
+  "link": "https://archive.org/details/aporee_66409_76780",
+  "licence": "Public Domain Mark 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rain_roof.m4a",
+  "title": "R22-21-Rain on Hard Surface",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Nature_Rain",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/skid_dirt.m4a",
+  "title": "VEHSkid_Car skids; dirt",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/starter.m4a",
+  "title": "G13-01-Car Starter",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_asphalt.m4a",
+  "title": "R11-13-Walking Quickly on Sidewalk",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_3",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_asphalt.m4a",
+  "title": "R11-07-Walking at a Medium Pace",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_3",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_carpet.m4a",
+  "title": "R10-40-Muffled Running or Jogging",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_dirt.m4a",
+  "title": "R19-19-Slow Footsteps Deep Dirt",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_4",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_dirt.m4a",
+  "title": "R11-22-Uneven Footsteps on Dirt",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_3",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_dirt.m4a",
+  "title": "R10-18-Steady Jog on Dirt",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_1",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_grass.m4a",
+  "title": "R10-44-Footsteps in Leaves",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_gravel.m4a",
+  "title": "R11-01-Footsteps on Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_3",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_gravel.m4a",
+  "title": "R17-11-Walking on Gravel",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_4",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_rock.m4a",
+  "title": "R10-50-Footsteps On Hard Stone",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_snow.m4a",
+  "title": "R10-35-Footsteps in Deep Snow",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_water.m4a",
+  "title": "R10-31-Walking in Water",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_wood.m4a",
+  "title": "R10-24-Footsteps on Wooden Floor",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_1",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/step_wood.m4a",
+  "title": "R22-31-Footsteps Wood Floor with Creaks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_4",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/swifts.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "Gijs Romijn",
+  "link": "https://www.inaturalist.org/observations/167960192",
+  "licence": "CC BY 4.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/swifts.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/169151159",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ }
+]
