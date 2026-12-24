@@ -35,7 +35,7 @@ export class Folk {
   private today() { const h = this.week.hours.bind(this.week); this.fronts?.today(h); this.stalls?.today(h); }
   /** A mission begins: the hero's hands are free at once; the street changes when the screen is black. */
   end() { this.free = false; this.lent?.(); const n = this.need; this.need = null; if (n) { this.g.player.carry(null); if (n.s.steps) this.amb.drop(n.s); n.over(); } this.ending = 0.65; }
-  private sweep() { this.ending = 0; this.amb.indoors.clear(); this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.shelter.reset(); this.harvest.clear(); this.fronts?.reset(); this.stalls?.reset(); }
+  private sweep() { this.ending = 0; this.amb.guests.clear(); this.amb.indoors.clear(); this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.shelter.reset(); this.harvest.clear(); this.fronts?.reset(); this.stalls?.reset(); }
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }

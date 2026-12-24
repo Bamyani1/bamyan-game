@@ -84,6 +84,8 @@ export class Indoors {
   }
   /** An empty place in this room that is due at this hour, kept for somebody who comes in from the street. */
   free(group: string): Place | null { if (!this.made && this.g.world.seats) this.make(); const h = this.g.sky.time, p = this.groups.find((G) => G.name === group)?.list.find((v) => !v.soul && !v.held && v.way !== 'sleep' && v.here(h) && !this.taken(v.s)); if (p) p.held = true; return p ?? null; }
+  /** All places of a room. */
+  places(group: string): Place[] { return this.groups.find((G) => G.name === group)?.list ?? []; }
   /** Nobody comes after all. */
   release(p: Place) { p.held = false; }
   /** He gets up: his work and his glass are gone and he stands where he sat. The place stays empty for a while. */
