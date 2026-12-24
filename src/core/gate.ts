@@ -21,6 +21,7 @@ export class Gate {
   /** Asked while drawing, about a thing whose material was not let through yet. */
   private ask(o: Drawn) {
     if (!this.isOn || !o.material) return true; if (o.gateAsked) return false;
+    if (!this.lives(o)) return true; /* not part of the game's picture: the little sky that lights the shadows, drawn anew when the hour changes, must never be missing */
     if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); o.gateOk = o.material; return true; }
     this.enter(o); return false;
   }
