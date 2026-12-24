@@ -373,7 +373,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
+export interface CharDef { bones: BoneDef[]; /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -580,7 +580,7 @@ const smooth = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * 
 /** Where a palm should be: point, finger direction and palm normal in model space. `miss` is how far off it ended. */
 export interface Palm { p: THREE.Vector3; f: THREE.Vector3; n: THREE.Vector3; w: number; dir: number; grip: number; miss: number; /** how far a target is cut back while the body still turns to it */ held: number; /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3 }
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
-interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion }[] }
+interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; /** the turns `to` are for this grip */ grip: number; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[] }
 const tQ = new THREE.Quaternion(), tR = new THREE.Quaternion(), tM = new THREE.Matrix4(), tN = new THREE.Vector3(), tC = new THREE.Vector3();
 
 type Cut = 'long' | 'short'; const cutOf = (long: boolean): Cut => (long ? 'long' : 'short');
@@ -767,19 +767,25 @@ export class Rig {
       const f = 1 / Math.sqrt(u * u + v * v + w * w + e * e || 1); mq[o] = u * f; mq[o + 1] = v * f; mq[o + 2] = w * f; mq[o + 3] = e * f;
     }
   }
-  /** Re-runs the chain below a bone; `keep` holds its own rotation. */
-  private refk(i: number, keep: number) {
-    const { mp, mq, lq } = this, bn = this.def.bones; for (const j of this.kids[i]) { const p = bn[j].parent; qa.fromArray(mq, p * 4); va.copy(bn[j].pos).multiplyScalar(this.bs).applyQuaternion(qa); va.x += mp[p * 3]; va.y += mp[p * 3 + 1]; va.z += mp[p * 3 + 2]; va.toArray(mp, j * 3); if (j !== keep) qa.multiply(qb.fromArray(lq, j * 4)).toArray(mq, j * 4); }
+  /** Bones below i, without those below `end`. */
+  private chain(i: number, end: number) { const k = i * 256 + end, c = (this.def.chains ??= new Map<number, Int16Array>()); let l = c.get(k); if (!l) { const cut = new Set(this.kids[end]); c.set(k, (l = this.kids[i].filter((j) => !cut.has(j)))); } return l; }
+  /** Re-runs the chain below a bone; `keep` holds its own rotation. With `end` it stops there: the fingers and toes come last, once, when the hand or the foot has its place. */
+  private refk(i: number, keep: number, end = -1) {
+    const { mp, mq, lq, bs: s } = this, { parent, pos } = this.def.flat!; for (const j of end < 0 ? this.kids[i] : this.chain(i, end)) {
+      const p = parent[j], k = p * 4, r = p * 3, h = j * 3, ax = mq[k], ay = mq[k + 1], az = mq[k + 2], aw = mq[k + 3], x = pos[h] * s, y = pos[h + 1] * s, z = pos[h + 2] * s, tx = 2 * (ay * z - az * y), ty = 2 * (az * x - ax * z), tz = 2 * (ax * y - ay * x);
+      mp[h] = mp[r] + x + aw * tx + ay * tz - az * ty; mp[h + 1] = mp[r + 1] + y + aw * ty + az * tx - ax * tz; mp[h + 2] = mp[r + 2] + z + aw * tz + ax * ty - ay * tx; if (j === keep) continue;
+      const o = j * 4, bx = lq[o], by = lq[o + 1], bz = lq[o + 2], bw = lq[o + 3]; mq[o] = ax * bw + aw * bx + ay * bz - az * by; mq[o + 1] = ay * bw + aw * by + az * bx - ax * bz; mq[o + 2] = az * bw + aw * bz + ax * by - ay * bx; mq[o + 3] = aw * bw - ax * bx - ay * by - az * bz;
+    }
   }
-  /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation. */
+  /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0; /** the shoulders follow the handlebars, radians */ twist = 0;
   private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this; const A = sA.fromArray(mp, a * 3), Bm = sB.fromArray(mp, b * 3), C = sC.fromArray(mp, c * 3); const l1 = A.distanceTo(Bm), l2 = Bm.distanceTo(C); const d = sD.copy(t).sub(A); const dl = Math.min(d.length(), (l1 + l2) * 0.998); if (dl < 0.05) return; d.normalize();
     const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, d.z, -d.y); /* forward under him, up when the leg goes ahead: never a flip */ else if (a === this.key.L_Thigh || a === this.key.R_Thigh) { /* the knee bends the way it does in the clip, seen from the old line to the foot: measured from the new one it could bend backwards */ ve.copy(C).sub(A).normalize(); pole.addScaledVector(ve, -pole.dot(ve)); pole.z += 0.03 * this.bs; } else if (out) pole.copy(out); else if (side) pole.normalize().lerp(ve.set(side * 0.75, -0.8, -0.35), this.elbows); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
     const nb = sN.copy(A).addScaledVector(d, l1 * ca).addScaledVector(pole, l1 * Math.sqrt(1 - ca * ca)), nc = sM.copy(A).addScaledVector(d, dl);
     qc.setFromUnitVectors(vd.copy(Bm).sub(A).normalize(), ve.copy(nb).sub(A).normalize()); const e = C.sub(Bm).applyQuaternion(qc).normalize(); const pa = this.def.bones[a].parent;
-    qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c);
-    qc.setFromUnitVectors(e, ve.copy(nc).sub(nb).normalize()); qa.fromArray(mq, b * 4).premultiply(qc).normalize().toArray(mq, b * 4); /* a second reach in the same frame starts from here */ qb.fromArray(mq, this.def.bones[b].parent * 4).invert().multiply(qa).toArray(lq, b * 4); this.refk(b, c);
+    qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c, c);
+    qc.setFromUnitVectors(e, ve.copy(nc).sub(nb).normalize()); qa.fromArray(mq, b * 4).premultiply(qc).normalize().toArray(mq, b * 4); /* a second reach in the same frame starts from here */ qb.fromArray(mq, this.def.bones[b].parent * 4).invert().multiply(qa).toArray(lq, b * 4); this.refk(b, c, c);
   }
   /** Feet stay where they were set down. While he walks, a foot on the ground is held to its spot until the step lifts it. When he stands or turns, a foot too far from its place under the body is lifted and set down there, one after the other. */
   private plant(dt: number, v: number) {
@@ -826,20 +832,20 @@ export class Rig {
   private frameOf(i: number): HandFrame | null {
     if (this.hf[i]) return this.hf[i]; const s = i ? 'R' : 'L', bn = this.def.bones, at = (n: string) => bn.findIndex((b) => b.name === `Bip01_${s}_${n}` || b.name === `${s}_${n}`); const h = this.key[`${s}_Hand`], f1 = at('Finger1'), f2 = at('Finger2'), f4 = at('Finger4'); if (h < 0 || f1 < 0 || f2 < 0 || f4 < 0) return null;
     const f = bn[f2].pos.clone().normalize(), a = bn[f1].pos.clone().sub(bn[f4].pos); a.addScaledVector(f, -a.dot(f)).normalize(); const n = i ? a.clone().cross(f) : f.clone().cross(a); const inv = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n))).invert(); const joints: HandFrame['joints'] = []; const curl = f.clone().cross(n);
-    for (const k of [1, 2, 3, 4]) { const ax = curl.clone(); for (const t of ['', '1', '2']) { const j = at('Finger' + k + t); if (j < 0) break; joints.push({ j, ax: ax.clone(), bind: bn[j].quat.clone() }); ax.applyQuaternion(qa.copy(bn[j].quat).invert()); } }
-    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), joints });
+    for (const k of [1, 2, 3, 4]) { const ax = curl.clone(); for (const t of ['', '1', '2']) { const j = at('Finger' + k + t); if (j < 0) break; joints.push({ j, ax: ax.clone(), bind: bn[j].quat.clone(), to: new THREE.Quaternion() }); ax.applyQuaternion(qa.copy(bn[j].quat).invert()); } }
+    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, joints });
   }
   /** How far the collar bone follows a reach; without it the sleeve is pulled out of the waistcoat. */ shrug = 1; private clav = [-2, -2];
   private collar(i: number, t: THREE.Vector3, w: number) {
     if (this.clav[i] === -2) this.clav[i] = this.def.bones.findIndex((b) => b.name.endsWith(i ? 'R_Clavicle' : 'L_Clavicle')); const c = this.clav[i], a = this.key[i ? 'R_UpperArm' : 'L_UpperArm']; if (c < 0 || a < 0 || !this.shrug) return; const { mp, mq } = this;
-    const C = sA.fromArray(mp, c * 3), u = sB.fromArray(mp, a * 3).sub(C).normalize(), d = sC.copy(t).sub(C).normalize(), an = u.angleTo(d); if (an < 0.35) return; qc.setFromUnitVectors(u, d); qb.identity().slerp(qc, (Math.min(0.5, (an - 0.35) * 0.45) / an) * w * this.shrug); qa.fromArray(mq, c * 4).premultiply(qb).normalize().toArray(mq, c * 4); this.refk(c, -1);
+    const C = sA.fromArray(mp, c * 3), u = sB.fromArray(mp, a * 3).sub(C).normalize(), d = sC.copy(t).sub(C).normalize(), an = u.angleTo(d); if (an < 0.35) return; qc.setFromUnitVectors(u, d); qb.identity().slerp(qc, (Math.min(0.5, (an - 0.35) * 0.45) / an) * w * this.shrug); qa.fromArray(mq, c * 4).premultiply(qb).normalize().toArray(mq, c * 4); this.refk(c, -1, this.hf[i]!.h);
   }
   /** Puts a palm on its target, turns it and curls the fingers. */
   private touch(i: number) {
     const F = this.frameOf(i), o = this.palms[i]; if (!F) return; this.collar(i, o.p, o.w); const { mq, mp, lq } = this, s = i ? 'R' : 'L', q = tQ.fromArray(mq, F.h * 4); if (o.dir > 0.01) { tN.copy(o.n).addScaledVector(o.f, -o.n.dot(o.f)).normalize(); tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv); q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4); }
-    for (const k of F.joints) { tR.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind); qb.fromArray(lq, k.j * 4).slerp(tR, o.w).toArray(lq, k.j * 4); }
+    if (F.grip !== o.grip) { F.grip = o.grip; for (const k of F.joints) k.to.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind); } for (const k of F.joints) if (o.w > 0.999) k.to.toArray(lq, k.j * 4); else qb.fromArray(lq, k.j * 4).slerp(k.to, o.w).toArray(lq, k.j * 4);
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
-    const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01 && !o.elbow) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h); }
+    const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01 && !o.elbow) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h, F.h); }
     tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1, o.elbow && o.w > 0.02 ? tC.copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3)).sub(sA.fromArray(mp, ua * 3)).normalize().lerp(o.elbow, o.w) : null); this.refk(F.h, -1); o.miss = tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(mq, F.h * 4)).add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p); /* the elbow has used tC */
   }
   /** Model-space centre of a palm. */
