@@ -31,7 +31,7 @@ export class Niche extends Meet {
   begin() { this.i = 0; this.end_ = false; this.at = { x: 0, z: 0, yaw: 0 }; void this.g.player.play('sit_ground', { loop: true }); this.g.audio.music(null); this.tell(); }
   private tell() {
     const s = this.tale[this.i]; this.t = Math.max(4, s.length * 0.062); this.g.ui.hush(); void this.g.ui.say('The old man of Kakrak', s, undefined, this.t - 0.4); const q = this.to, e = this.w(0.5, 1.9, -2.6);
-    if (this.i === 0) this.L.view(e, this.w(0.5, 1.3, 6), 46, 1.6); else if (this.i === 1) { const d = _v.subVectors(q, e), l = d.length(); this.L.view(e.clone().addScaledVector(d, Math.max(0, 1 - 21 / l)).setY(q.y - 2), q.clone(), 34, this.t - 0.6); } else this.L.view(this.w(-1.9, 1.35, 2.2), this.w(0.55, 0.75, 0), 40, 1.8);
+    if (this.i === 0) { const d = _v.subVectors(q, e), k = 12 / d.length(); this.L.view(e, e.clone().addScaledVector(d, k).setY(e.y + d.y * k * 0.72 - 0.1), 50, 1.6); } else if (this.i === 1) { const d = _v.subVectors(q, e), l = d.length(); this.L.view(e.clone().addScaledVector(d, Math.max(0, 1 - 21 / l)).setY(q.y - 2), q.clone(), 34, this.t - 0.6); } else this.L.view(this.w(-1.9, 1.35, 2.2), this.w(0.55, 0.75, 0), 40, 1.8);
   }
   tick(dt: number) { this.t -= dt; this.L.rest(dt * 0.5); this.g.player.heal(dt * 2); if (this.t < 0 || (this.g.input.pressed('KeyE') && this.t < 100)) { if (++this.i >= this.tale.length) { this.finish(); return; } this.tell(); } this.L.ui.panel({ title: this.info.title, note: `Energy ${Math.round(this.L.energy)} of 100`, main: ['E', this.i + 1 < this.tale.length ? 'Go on' : 'Thank him'], keys: [['X', 'Get up']] }); }
   private finish() { this.end_ = true; this.remember(); this.L.friend('The old man of Kakrak', 1); this.L.stop(); }
