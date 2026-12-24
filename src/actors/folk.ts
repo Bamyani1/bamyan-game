@@ -76,7 +76,7 @@ export class Folk {
   work(s: Soul, dt: number) { const l = s.steps; if (!l?.length) { this.free1(s); return; } s.st = (s.st ?? 0) + dt; if (l[0](dt, s.st)) { l.shift(); s.st = 0; if (!l.length) this.free1(s); } }
   /** The plan is over: he strolls on, unless the last step gave him something else to do. */
   private free1(s: Soul) { s.steps = undefined; if (s.job === 'task') this.stroll(s); }
-  stroll(s: Soul) { s.job = 'walk'; s.p.stays = false; s.p.act = null; s.road = -1; s.t = 100; s.p.floor = null; if (s.p.sat) void s.p.play(null); }
+  stroll(s: Soul) { s.job = 'walk'; s.p.stays = false; s.p.act = s.bag ?? null; s.road = -1; s.t = 100; s.p.floor = null; if (s.p.sat) void s.p.play(null); }
   walk(s: Soul, x: number, z: number, stop = 0.25): Step { let on = false; return () => { if (on) return true; on = true; void s.p.walkTo(x, z, { stop }); return false; }; }
   turn(s: Soul, yaw: number): Step { return (dt, t) => { const d = Math.atan2(Math.sin(yaw - s.p.yaw), Math.cos(yaw - s.p.yaw)); s.p.yaw += Math.max(-dt * 3.4, Math.min(dt * 3.4, d)); return Math.abs(d) < 0.06 || t > 2; }; }
   wait(t0: number): Step { return (_d, t) => t >= t0; }

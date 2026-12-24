@@ -44,6 +44,7 @@ export class Doors {
   tick(h: number, P: THREE.Vector3) {
     const D = this.D.doors; if (!D) return; if (Math.hypot(P.x - this.lx, P.z - this.lz) > 25) { this.lx = P.x; this.lz = P.z; this.todo = []; this.list = []; for (let k = 0; k < D.length; k += 4) if (Math.abs(D[k] - P.x) < REACH && Math.abs(D[k + 2] - P.z) < REACH && Math.hypot(D[k] - P.x, D[k + 2] - P.z) < REACH) { const q = this.known.get(k / 4); if (q === undefined) this.todo.push(k / 4); else if (q) this.list.push(q); } }
     for (let n = 0; n < 5 && this.todo.length; n++) { const i = this.todo.pop()!, q = this.test(i); this.known.set(i, q); if (q) this.list.push(q); }
+    /* pupils on their way home */ if (h > 11.6 && h < 14) for (const s of this.amb.souls) if (s.goal && s.bag && !s.dest && !s.steps && s.p.camD < 85 && R() < 0.05 && this.send(s, 6, 60)) break;
     if (!this.list.length) return; const late = h < 4.5 || h > 20.4 ? 0.05 : h > 18.6 ? 0.03 : h > 17 ? 0.012 : h > 11.4 && h < 12.6 ? 0.008 : 0.002; let n = 0; for (const s of this.amb.souls) if (s.dest) n++;
     for (const s of this.amb.souls) { if (n > 7) break; if (s.job !== 'walk' || s.dest || s.steps || s.goal || s.b >= 0 || s.p.fleeing || s.p.down || s.p.camD > 85) continue; const child = s.p.model === 'boy' || s.p.girl; if (R() < late * (child && h > 18.3 ? 3 : 1) && this.send(s, 8, 60)) n++; }
   }
