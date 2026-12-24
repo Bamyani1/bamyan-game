@@ -17,7 +17,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture) {
     Object.assign(s.uniforms, { tDeep: { value: tex }, uIce: ice, uBox: { value: new THREE.Vector4(D.x, D.z, 1 / D.w, 1 / D.h) }, uMost: { value: D.max } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec3 vW; uniform sampler2D tDeep; uniform vec4 uBox; uniform float uMost,uIce,gTime,gWind; ${NOISE}
+      varying vec3 vW; uniform sampler2D tDeep; uniform vec4 uBox; uniform float uMost,uIce,gTime; uniform vec2 gWind; ${NOISE}
       const mat2 R1=mat2(.8,-.6,.6,.8), R2=mat2(.34,.94,-.94,.34);
       /* short wind waves in three sizes that run across each other; far: 1 where a wave is smaller than a dot of the picture */
       float wave(vec2 p,float far){ float t=gTime; float a=gn(R1*p*.55+vec2(t*.55,t*.2))*.5+gn(R2*p*1.3+vec2(-t*.7,t*.5))*.3; if(far<.98) a+=(gn(R1*p*3.4+vec2(t*1.3,-t*.8))*.13+gn(R2*p*7.7+vec2(t*1.6,t*1.9))*.06)*(1.-far); return a; }
@@ -36,7 +36,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.05,.16,lfar)+.07*gust,.42,ic);')
       /* at a flat angle the waves show their near sides, which mirror the dark high sky and not the bright horizon */
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90*=mix(.62,1.,ic);')
-      .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec2 e=vec2(.09+.5*lfar,0.); vec2 p=vW.xz; float h0=wave(p,lfar); float k=(.10+.22*clamp(gWind,0.,1.))*(.45+.9*gust)*(1.-.62*lfar)*(1.-ic)*smoothstep(0.,.6,deep); vec3 wn=normalize(vec3((h0-wave(p+e.xy,lfar))/e.x*k,1.,(h0-wave(p+e.yx,lfar))/e.x*k)); vec3 to=normalize(cameraPosition-vW); wn=normalize(wn+vec3(to.x,0.,to.z)*.16*(1.-smoothstep(.0,.35,to.y))*(1.-ic)*smoothstep(0.,.6,deep)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`);
+      .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec2 e=vec2(.09+.5*lfar,0.); vec2 p=vW.xz; float h0=wave(p,lfar); float k=(.10+.22*clamp(length(gWind)*.45,0.,1.))*(.45+.9*gust)*(1.-.62*lfar)*(1.-ic)*smoothstep(0.,.6,deep); vec3 wn=normalize(vec3((h0-wave(p+e.xy,lfar))/e.x*k,1.,(h0-wave(p+e.yx,lfar))/e.x*k)); vec3 to=normalize(cameraPosition-vW); wn=normalize(wn+vec3(to.x,0.,to.z)*.16*(1.-smoothstep(.0,.35,to.y))*(1.-ic)*smoothstep(0.,.6,deep)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`);
   };
   const root = new THREE.Group(); root.name = 'lakes';
   for (const L of J.lakes) {

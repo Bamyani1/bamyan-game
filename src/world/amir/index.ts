@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { lightMeshes } from '../valley/light';
-import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes, shores } from './water'; import { falls, flats, walls, type Flow } from './dam'; import { Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp';
+import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes, shores } from './water'; import { falls, flats, mist, walls, type Flow } from './dam'; import { Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp';
 export function create(g: Game): System {
   const w = g.world, J = w.amir, root = new THREE.Group(); root.name = 'amir'; root.visible = false;
   let loading: Promise<void> | null = null, marked = false, flows: Flow[] | null = null, trip: Trip | null = null, swans: Boats | null = null, tents = false, water: { set(o: { vol?: number; pos?: THREE.Vector3 }): void; stop(f?: number): void } | null = null; const heard: { x: number; y: number; z: number }[] = [], ear = new THREE.Vector3();
@@ -31,6 +31,6 @@ export function create(g: Game): System {
   };
   /** Falls and flats of a dam whose ground has just been loaded. */
   function pour(p: { x: number; z: number }) {
-    const now = flows!.filter((f) => w.known(f.rims[0].x, f.rims[0].z) && w.known(f.rims[f.rims.length - 1].x, f.rims[f.rims.length - 1].z)); if (!now.length) return; void p; flows = flows!.filter((f) => !now.includes(f)); if (!flows.length) flows = null; const F = falls(g, now); add(F.mesh); add(flats(g, now)); heard.push(...F.spots);
+    const now = flows!.filter((f) => w.known(f.rims[0].x, f.rims[0].z) && w.known(f.rims[f.rims.length - 1].x, f.rims[f.rims.length - 1].z)); if (!now.length) return; void p; flows = flows!.filter((f) => !now.includes(f)); if (!flows.length) flows = null; const F = falls(g, now); add(F.mesh); add(mist(now)); add(flats(g, now)); heard.push(...F.spots);
   }
 }
