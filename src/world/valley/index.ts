@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../plots';
 import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
 import { feet } from '../amir/flats'; import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
-import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile } from './tile'; import { Village } from './village';
+import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile, tidy } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
 const NEAR = 1400, DROP = 1800;
 /** Seconds the loader looks ahead. */
@@ -62,7 +62,7 @@ export function create(g: Game): System {
     warm() { if (!caves) return []; bare = groundSample(g.terrain); return [bare.m, caves.warm()]; },
     warmed() { bare?.back(); bare = null; },
     update(dt) {
-      if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); acc = 0; } let ms = village!.update(dt);
+      if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); tidy(acc, list.every((s) => s.state === 'none')); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it
       if (tileOf(at.x, at.z)?.under(at.x, at.z) === false) fresh = 20; for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z); if (fresh > 0) lift(at.x, at.z); let first: Tile | null = null, bd = 1e9; for (const s of list) if (s.tile && away(s, at.x, at.z) < 700) { const d = s.tile.need(at.x, at.z, 450); if (d < bd) { bd = d; first = s.tile; } } first?.patch(first.missing);
       let room = ms < 1 && !first ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0 && !caves?.step()) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
