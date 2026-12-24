@@ -94,9 +94,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #if defined( P_DRESS ) && defined( USE_SKINNING )
         if ( pSat > 0.5 && aBd.w < 0.5 && aBd.y < 0.66 && abs( aBd.x ) < 0.42 ) { /* on the ground: the skirt falls over the knees and lies around the feet */
           bool heels = pSat > 1.5; float turn = atan( aBd.x, aBd.z + 0.02 ), edge = mix( 1.34, 1.57, clamp( ( aBd.y - 0.27 ) / 0.33, 0.0, 1.0 ) ); if ( abs( turn ) < edge + 0.05 ) turn *= 1.74 / edge; /* the slits at the sides close */
-          float hang = 1.0 - smoothstep( 0.20, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.62, aBd.y ), fold = sin( turn * 11.0 ) + 0.5 * sin( turn * 19.0 + 1.3 );
+          float hang = 1.0 - smoothstep( heels ? 0.20 : 0.36, heels ? mix( 0.52, 0.64, smoothstep( 0.90, 0.99, abs( sin( turn ) ) ) ) : 0.66, aBd.y ), fold = sin( turn * 11.0 ) + 0.5 * sin( turn * 19.0 + 1.3 );
           vec2 dir = vec2( sin( turn ), cos( turn ) ), ring = heels ? vec2( 0.0, 0.08 ) + dir * vec2( 0.37, 0.41 ) : vec2( 0.0, 0.14 ) + dir * vec2( 0.52, 0.37 ); /* the hem lies around the feet in the order in which it hangs on somebody who stands */
           float up = max( 0.0, aBd.y - 0.20 ); vec3 lay = vec3( ring + dir * ( 0.022 * fold - up * ( heels ? 0.03 : 0.10 ) ), 0.0 ).xzy; lay.y = min( max( transformed.y, 0.02 ), 0.02 + 0.010 * fold + up * 0.9 );
+          if ( ! heels ) { float in1 = clamp( up / 0.42, 0.0, 1.0 ); lay.xz = vec2( 0.0, 0.14 ) + ( ring - vec2( 0.0, 0.14 ) ) * ( 1.0 - 0.62 * in1 ) + dir * 0.022 * fold * ( 1.0 - in1 ); lay.y = 0.02 + 0.010 * fold * ( 1.0 - in1 ) + 0.23 * sin( 1.5708 * in1 ); } /* over the knees and inwards across the lap, not up like a bowl */
           transformed = mix( transformed, lay, hang );
           vec2 side = vec2( dir.y, - dir.x ) * ( cos( turn * 11.0 ) * 0.45 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( dir.x - side.x, 0.45, dir.y - side.y ) ), hang * 0.85 ) );
         }
