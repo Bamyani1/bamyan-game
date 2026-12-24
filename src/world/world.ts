@@ -34,6 +34,7 @@ export class World {
     for (; this.known < this.clear.length; this.known++) { const c = this.clear[this.known], r = c[2] + 4; for (let a = Math.floor((c[0] - r) / 32); a <= Math.floor((c[0] + r) / 32); a++) for (let b = Math.floor((c[1] - r) / 32); b <= Math.floor((c[1] + r) / 32); b++) { const k = this.key(a * 32, b * 32), q = this.clearIn.get(k); if (q) q.push(c); else this.clearIn.set(k, [c]); } }
     const q = this.clearIn.get(this.key(x, z)); if (q) for (const c of q) if (Math.hypot(c[0] - x, c[1] - z) < c[2] + pad) return false; return true;
   }
+  /** Settled once cliff and town stand: from then on the circles above, the floors and the named places are final. */ stands: Promise<unknown> = Promise.resolve();
   async load() {
     const [j, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
     this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
