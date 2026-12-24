@@ -745,6 +745,18 @@
     "speed": 0.79,
     "hipHeight": 0.863,
     "source": "Rocketbox m_walk_slow_01"
+   },
+   "squat": {
+    "duration": 6.6,
+    "loop": true,
+    "hipHeight": 0.418,
+    "source": "Rocketbox m_crouch_idle"
+   },
+   "squat_talk": {
+    "duration": 10.6,
+    "loop": true,
+    "hipHeight": 0.401,
+    "source": "Rocketbox m_crouch_gestic"
    }
   },
   "sizeKB": 1103,

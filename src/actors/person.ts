@@ -20,6 +20,8 @@ const LOOKS: Record<string, Look[]> = {
   /* 5 to 7 are schoolgirls: black dress, white scarf. 8 to 12 are girls at play or with their mothers */
   woman_c: [{ m: 'woman_c' }, { m: 'woman_c', shirt: 0xd8c0b0, age: 0.4 }, { m: 'w_mother+c_dress2', pattern: 1, shirt: 0x9a4a4a, legs: 0xe0d6c4, wrap: 0x54684c, age: 0.6 }, { m: 'w_young+c_dress2', pattern: 3, shirt: 0x7aa070, legs: 0xf0e8d8, wrap: 0xf2d8a0 }, { m: 'woman_a+c_dress2', shirt: 0x8a7a68, legs: 0xc8beae, wrap: 0x7a8a9c, age: 0.3 }, { m: 'girl', shirt: 0x2a2a2e, wrap: 0xffffff }, { m: 'girl', shirt: 0x2a2a2e, wrap: 0xffffff, skin: 0xe8d4c4 }, { m: 'girl', shirt: 0x30323c, wrap: 0xf4f4ff, skin: 0xfff0e4 }, { m: 'girl', shirt: 0xd0486a, legs: 0xf0e6d6, wrap: 0xe8c060, pattern: 1 }, { m: 'girl', shirt: 0x3f9a94, legs: 0xe8dccc, wrap: 0xd87090, skin: 0xe8d4c4, pattern: 3 }, { m: 'girl', shirt: 0xc8503c, legs: 0x5a4a5c, wrap: 0x5f9a78, skin: 0xfff0e4 }, { m: 'girl', shirt: 0x7a5cac, legs: 0xf0e8dc, wrap: 0xf0e4d0, pattern: 1 }, { m: 'girl', shirt: 0xd89a48, legs: 0xc8bcac, wrap: 0x9a3c50, skin: 0xf0dccc, pattern: 4 }],
 };
+/** Ways of sitting low: cross-legged, or on the heels with an arm on the knee. */
+export const low = () => pickOne(['sit_ground', 'sit_ground', 'squat', 'squat_talk']);
 /** Middle tone of the skin of each file, so that hands match a borrowed face. */
 const TONE: Record<string, [number, number, number]> = { man_a: [184, 136, 104], man_b: [176, 128, 97], man_c: [178, 131, 100], elder_man: [172, 124, 95], woman_a: [202, 156, 126], woman_b: [192, 144, 113], h_turban: [168, 120, 90], h_curly: [188, 140, 108], h_goatee: [172, 124, 94], h_beard: [176, 128, 96], h_dark: [166, 116, 86], h_short: [180, 132, 100], h_wool: [172, 124, 94], h_old: [160, 112, 84], w_young: [200, 152, 122], w_mother: [184, 134, 104], c_coat: [178, 131, 100], c_chapan: [178, 131, 100], c_plain: [172, 124, 95], c_dress: [192, 144, 113], c_dress2: [202, 156, 126] };
 const hands = (h: string, w: string) => { const a = TONE[h], b = TONE[w]; return a && b ? a.reduce((n, v, i) => (n << 8) | Math.min(255, Math.round((v / b[i]) * 240)), 0) : 0xffffff; };
@@ -92,7 +94,7 @@ export class Person implements FighterNpc {
   }
   // ---- contract ----
   play(clip: string | null, o: { loop?: boolean; speed?: number; upper?: boolean; from?: number } = {}): Promise<void> {
-    if (!clip || !o.upper) { this.err = null; this.loopC = clip && o.loop ? [clip, o] : null; } if (!clip) { this.rig?.stop(); this.busy = this.sat = false; this.lap(); this.pendingAnim = null; return Promise.resolve(); } this.busy = !o.upper; this.sat = /sit|knock/.test(clip); this.lap(); if (!this.rig) { this.pendingAnim = [clip, o]; return Promise.resolve(); }
+    if (!clip || !o.upper) { this.err = null; this.loopC = clip && o.loop ? [clip, o] : null; } if (!clip) { this.rig?.stop(); this.busy = this.sat = false; this.lap(); this.pendingAnim = null; return Promise.resolve(); } this.busy = !o.upper; this.sat = /sit|squat|knock/.test(clip); this.lap(); if (!this.rig) { this.pendingAnim = [clip, o]; return Promise.resolve(); }
     const me = (this.token = {}); const loop = o.loop ?? this.rig.lib.get(clip).loop; return this.rig.play(clip, { ...o, fade: 0.3, fadeOut: 0.3 }).then(() => { if (!loop && this.token === me) this.busy = false; });
   }
   private lapOn = false;

@@ -38,6 +38,8 @@
     "m_gestic_laugh_low",
     "f_gestic_laugh_low",
     "m_gestic_shrug_01",
+    "m_crouch_idle",
+    "m_crouch_gestic",
     "m_idle_dust_01",
     "m_idle_scratch_head_01"
    ]
