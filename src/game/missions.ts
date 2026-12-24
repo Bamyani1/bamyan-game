@@ -19,7 +19,7 @@ class Missions implements MissionsApi {
   get hasSave() { return !!localStorage.getItem(KEY); } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
   save() { localStorage.setItem(KEY, JSON.stringify(this.saveData)); }
-  newGame() { wayBack(); for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
+  newGame() { wayBack(); for (const k of ['bag', 'energy', 'friends', 'log', 'views', 'faces', 'deeds', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
   resume() { const b = wayBack(); this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(true, !b); if (b) void this.g.world.travel?.(b); }
   /** The mission that Continue goes back into. */
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }
@@ -56,7 +56,7 @@ class Missions implements MissionsApi {
     } catch (e) { if (!(e instanceof Stop)) { console.error('[mission ' + m.id + ']', e); if (me === this.token && !r.over) r.fail('Something went wrong with the story. Trying again.'); } }
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
-  private built(r: Run) { const town = this.g.scene.getObjectByName('town'); let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; return calm > 0.5 || all > 3; }); }
+  private built(r: Run) { const town = this.g.scene.getObjectByName('town'), sky = this.g.sky; let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; const trees = sky.look.bare > 0.01 && !sky.leaves.ready; if (trees) sky.leaves.rush = true; return trees ? all > 8 : calm > 0.5 || all > 3; }); }
   /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
   private sweep() { const g = this.g; this.free.life.wheels.hide(); const p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
   private async passed(r: Run) {

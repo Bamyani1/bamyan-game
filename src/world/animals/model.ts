@@ -6,11 +6,12 @@ export type Beastly = 'sheep' | 'goat' | 'donkey' | 'cow' | 'dog' | 'horse' | 'c
 export interface Coat { base: [number, number, number]; light: [number, number, number]; dark: [number, number, number]; grow: number; dirt: number }
 const c = (h: number) => { const k = new THREE.Color(h); return [k.r, k.g, k.b] as [number, number, number]; }, coat = (b: number, l: number, d: number, grow = 0, dirt = 0.5): Coat => ({ base: c(b), light: c(l), dark: c(d), grow, dirt });
 export const COATS: Record<Beastly, Coat[]> = {
-  sheep: [coat(0x241d19, 0xd6cab2, 0x120e0c), coat(0x241d19, 0x241d19, 0x120e0c, -1), coat(0x5a3820, 0xd9ccb2, 0x2a1a10), coat(0x4a3020, 0x4a3020, 0x241710, -1), coat(0xb8a887, 0xcabd9f, 0x5a4330, 0, 0.8), coat(0x8f7552, 0xc9b792, 0x4a3422)],
-  goat: [coat(0x1f1a18, 0x5a3d26, 0x0d0b0a), coat(0x1f1a18, 0x2a2320, 0x0d0b0a, -1), coat(0x5b3a22, 0xc2a47c, 0x20140d), coat(0xa89b86, 0xc9bda5, 0x4c4037, 0, 0.8), coat(0x6b6560, 0xb8ad9c, 0x211d1b)],
-  donkey: [coat(0x7d7064, 0xc4b8a6, 0x2a211c), coat(0x39302b, 0xb0a292, 0x120e0c), coat(0xa59a8c, 0xcfc6b7, 0x3f342d), coat(0xc9beae, 0xd8d0c4, 0x8a7763, 0, 0.9), coat(0x5f4a3a, 0xbcab95, 0x1f1713), coat(0x2b2422, 0xc2b8aa, 0x0f0c0b)],
-  cow: [coat(0x705b45, 0x94816a, 0x33231a, -0.6), coat(0x6e3f22, 0xc9b799, 0x22130c, -0.55), coat(0x1d1917, 0xcfc5b2, 0x0c0a09, -0.75), coat(0x7d5833, 0xb09a78, 0x3a2516, -0.8), coat(0x43281a, 0xbfae92, 0x170d08, -0.3)],
-  dog: [coat(0xb39468, 0xd9c8a6, 0x3b2c20), coat(0xc4ab82, 0xded0b4, 0x8a6d4b), coat(0x2c2420, 0xb8a284, 0x15100e), coat(0x8f6a42, 0xcdb892, 0x2a1d14)],
+  // as in photos from Bamyan and Kabul: reddish brown, black and pied sheep, oatmeal ones with a brown face; small dark cattle
+  sheep: [coat(0x584538, 0xd2c4aa, 0x2c1a12, -0.3), coat(0x2a211d, 0xd6cab2, 0x15100e, -0.3), coat(0x9c8868, 0xc9b792, 0x4a3324, -0.4), coat(0x35271f, 0xd9ccb2, 0x1c110c, -0.35), coat(0x2c2320, 0xcfc4ae, 0x17110f, 0.32), coat(0xbcae90, 0xd8ccb2, 0x5a3e2a, -0.4), coat(0x7d6f62, 0xc9bda5, 0x2f2723, 0.1), coat(0x6c5746, 0xd4c3a4, 0x3a2216, -0.6)],
+  goat: [coat(0x221d1b, 0x5a4434, 0x0f0c0b, -0.25), coat(0x211c1a, 0xcfc5b4, 0x0f0c0b, 0.3), coat(0x4c3a2d, 0xb39a7a, 0x20140d, -0.25), coat(0x6f6963, 0xbdb3a3, 0x231f1d, 0.12), coat(0xb4a894, 0xd2c8b5, 0x5a4a3c, -0.2, 0.8), coat(0x2a2422, 0x8d8378, 0x0f0c0b, 0.1)],
+  donkey: [coat(0x7d7064, 0xc4b8a6, 0x2a211c), coat(0x39302b, 0xb0a292, 0x120e0c), coat(0xa59a8c, 0xcfc6b7, 0x3f342d), coat(0xc9beae, 0xd8d0c4, 0x8a7763, 0, 0.9), coat(0x5f4a3a, 0xbcab95, 0x1f1713), coat(0x4a403a, 0xb9ab9a, 0x171210)],
+  cow: [coat(0x2c1f18, 0x7d6a55, 0x0f0a08, -0.35), coat(0x1d1816, 0x8f8372, 0x0b0908, -0.4), coat(0x8b7558, 0xb7a68a, 0x2a1e17, -0.35), coat(0x40302a, 0xa08c72, 0x1a0f0a, -0.35), coat(0x211b19, 0xcfc5b2, 0x0c0a09, 0), coat(0x5e4636, 0xb39e82, 0x28170e, -0.4)],
+  dog: [coat(0xb39a74, 0xd9ccb0, 0x33271e, -0.2), coat(0xcbbb9c, 0xe0d6bf, 0x5a4836, 0.1), coat(0x2f2825, 0xb8a284, 0x15100e, -0.15), coat(0x8a6c48, 0xcdb892, 0x231913, -0.25), coat(0x6f6860, 0xc4bbab, 0x241f1c, 0)],
   horse: [coat(0x5c3420, 0x6d4028, 0x140d0a, -1), coat(0x8b8178, 0xb5aca2, 0x2e2926), coat(0x2d1d15, 0x3a271c, 0x0c0807, -1)],
   cat: [coat(0x8a7252, 0xcdbd9e, 0x3a2c1f), coat(0xb07038, 0xdcc6a0, 0x7a4319), coat(0x201c1a, 0xcfc6b8, 0x100d0c)], fox: [coat(0x9a5a2c, 0xcfc0a8, 0x241812)],
 };
@@ -19,22 +20,24 @@ export const BUILD: Record<Beastly, Build> = { sheep: { graze: [0.88, 0.62, -0.3
 const SOFT = new Set<Beastly>(['donkey', 'goat', 'dog', 'horse', 'fox', 'cat']);
 /** Hair: length in metres, layers, strand width in metres, how much it hangs. */
 const HAIR: Partial<Record<Beastly, { len: number; n: number; w: number; droop: number; curl: number }>> = { sheep: { len: 0.034, n: 5, w: 0.0075, droop: 0.5, curl: 1 }, goat: { len: 0.055, n: 5, w: 0.0048, droop: 1.15, curl: 0 }, dog: { len: 0.026, n: 5, w: 0.0036, droop: 0.9, curl: 0 } };
+/** Coat of the light meshes: how fine across and along the body, how strong. */
+const DETAIL: Partial<Record<Beastly, [number, number, number]>> = { sheep: [1.5, 1.35, 0.62], goat: [2.2, 0.32, 0.6], dog: [1.9, 0.8, 0.4] };
 const CLIPS: Clip[] = ['idle', 'walk', 'trot', 'run', 'graze', 'drink', 'chew', 'alert', 'lie', 'sleep', 'sit', 'scratch', 'shake', 'roll', 'kick'];
 export interface ClipInfo { row: number; n: number; dur: number; speed: number }
-export interface Model { kind: Beastly; skel: Skel; near: THREE.BufferGeometry; /** skin the hair grows on */ skin: THREE.BufferGeometry; far: THREE.BufferGeometry; low: THREE.BufferGeometry; fur: THREE.BufferGeometry | null; boneTex: THREE.DataTexture; clips: Record<Clip, ClipInfo>; mapA: THREE.Texture | null; mapB: THREE.Texture | null; radius: number; height: number; inv: THREE.Matrix4[]; clip(name: Clip): THREE.AnimationClip }
+export interface Model { kind: Beastly; skel: Skel; near: THREE.BufferGeometry; /** skin the hair grows on */ skin: THREE.BufferGeometry; far: THREE.BufferGeometry; low: THREE.BufferGeometry; /** low without its hair */ shade: THREE.BufferGeometry; fur: THREE.BufferGeometry | null; boneTex: THREE.DataTexture; clips: Record<Clip, ClipInfo>; mapA: THREE.Texture | null; mapB: THREE.Texture | null; radius: number; height: number; inv: THREE.Matrix4[]; clip(name: Clip): THREE.AnimationClip }
 const cache = new Map<string, Promise<Model | null>>();
 export const model = (g: Game, k: Beastly) => { let p = cache.get(k); if (!p) cache.set(k, (p = read(g, k).catch((e) => { console.warn('missing animal', k, e); return null; }))); return p; };
 async function read(g: Game, kind: Beastly): Promise<Model> {
-  const base = g.assets.base + 'animals/', r = await fetch(`${base}${kind}.bin`); if (!r.ok) throw new Error(String(r.status)); const buf = await r.arrayBuffer(), hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) as { bones: BoneDef[]; lods: Record<string, [number, number, string]>[] }, o0 = 4 + hl;
-  const size: Record<string, [number, boolean]> = { position: [3, false], normal: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true], pa: [4, true], pb: [4, true] }, geo = (l: Record<string, [number, number, string]>) => { const q = new THREE.BufferGeometry(); for (const [k, [o, n, t]] of Object.entries(l)) { const T = t === 'float32' ? Float32Array : t === 'int8' ? Int8Array : t === 'uint16' ? Uint16Array : Uint8Array, a = new T(buf, o0 + o, n); if (k === 'index') q.setIndex(new THREE.BufferAttribute(a, 1)); else q.setAttribute(k, new THREE.BufferAttribute(a, size[k][0], size[k][1])); } q.computeBoundingSphere(); q.computeBoundingBox(); return q; };
-  const near = geo(h.lods[0]), skin = geo(h.lods[1]), far = h.lods[2] ? geo(h.lods[2]) : skin, low = h.lods[3] ? geo(h.lods[3]) : far, skel = new Skel(h.bones, BUILD[kind]), N = h.bones.length; const [mapA, mapB] = await Promise.all([g.assets.texture(`animals/${kind}_a.webp`, false, false, false), g.assets.texture(`animals/${kind}_b.webp`, true, false, false)]);
+  const base = g.assets.base + 'animals/', r = await fetch(`${base}${kind}.bin`); if (!r.ok) throw new Error(String(r.status)); const buf = await r.arrayBuffer(), hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) as { bones: BoneDef[]; lods: (Record<string, [number, number, string]> & { solid?: number })[] }, o0 = 4 + hl;
+  const size: Record<string, [number, boolean]> = { position: [3, false], normal: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true], pa: [4, true], pb: [4, true] }, geo = (l: Record<string, [number, number, string] | number | undefined>) => { const q = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(l)) { if (!Array.isArray(v)) continue; const [o, n, t] = v; const T = t === 'float32' ? Float32Array : t === 'int8' ? Int8Array : t === 'uint16' ? Uint16Array : Uint8Array, a = new T(buf, o0 + o, n); if (k === 'index') q.setIndex(new THREE.BufferAttribute(a, 1)); else q.setAttribute(k, new THREE.BufferAttribute(a, size[k][0], size[k][1])); } q.computeBoundingSphere(); q.computeBoundingBox(); return q; };
+  const near = geo(h.lods[0]), skin = geo(h.lods[1]), far = h.lods[2] ? geo(h.lods[2]) : skin, low = h.lods[3] ? geo(h.lods[3]) : far, shade = low.clone(), skel = new Skel(h.bones, BUILD[kind]), N = h.bones.length; /* locks of hair would shade the skin they grow on */ if (h.lods[3]?.solid) shade.setIndex(new THREE.BufferAttribute((low.index!.array as Uint16Array).slice(0, h.lods[3].solid), 1)); const [mapA, mapB] = await Promise.all([g.assets.texture(`animals/${kind}_a.webp`, false, false, false), g.assets.texture(`animals/${kind}_b.webp`, true, false, false)]);
   // Every clip, every frame, every bone: three texels each.
   const clips = {} as Record<Clip, ClipInfo>; let row = 0; for (const k of CLIPS) { const dur = skel.dur(k), n = Math.max(12, Math.round(dur * (dur > 4 ? FPS / 2 : FPS))); clips[k] = { row, n, dur, speed: skel.speed(k) }; row += n + 1; }
   const data = new Float32Array(N * 3 * 4 * row), rig = bones(h.bones), inv = h.bones.map((b) => new THREE.Matrix4().makeTranslation(-b[2][0], -b[2][1], -b[2][2])), m = new THREE.Matrix4(); const pose = (q: Pose) => { skel.apply(q, (i, a, mv) => { rig[i].quaternion.copy(a); if (mv) rig[i].position.copy(rig[i].userData.p).add(mv); }); rig[0].updateMatrixWorld(true); };
   for (const k of CLIPS) { const c = clips[k]; for (let f = 0; f <= c.n; f++) { pose(skel.pose(k, (f % c.n) / c.n)); for (let b = 0; b < N; b++) { m.multiplyMatrices(rig[b].matrixWorld, inv[b]); const e = m.elements, o = ((c.row + f) * N * 3 + b * 3) * 4; for (let q = 0; q < 3; q++) { data[o + q * 4] = e[q]; data[o + q * 4 + 1] = e[4 + q]; data[o + q * 4 + 2] = e[8 + q]; data[o + q * 4 + 3] = e[12 + q]; } } } }
   const boneTex = new THREE.DataTexture(data, N * 3, row, THREE.RGBAFormat, THREE.FloatType); boneTex.needsUpdate = true; const bb = near.boundingBox!; const anims = new Map<Clip, THREE.AnimationClip>();
   const clip = (name: Clip) => { let a = anims.get(name); if (!a) { const c = clips[name], n = c.n, t = new Float32Array(n + 1), qs = h.bones.map(() => new Float32Array((n + 1) * 4)), ps = new Float32Array((n + 1) * 3), hi = skel.idx.get('hips')!; for (let f = 0; f <= n; f++) { t[f] = (f / n) * c.dur; pose(skel.pose(name, (f % n) / n)); rig.forEach((b, i) => { b.quaternion.toArray(qs[i], f * 4); if (f) { let d = 0; for (let e = 0; e < 4; e++) d += qs[i][f * 4 + e] * qs[i][f * 4 - 4 + e]; if (d < 0) for (let e = 0; e < 4; e++) qs[i][f * 4 + e] *= -1; } }); rig[hi].position.toArray(ps, f * 3); } a = new THREE.AnimationClip(name, c.dur, [...h.bones.map((b, i) => new THREE.QuaternionKeyframeTrack(b[0] + '.quaternion', t as never, qs[i] as never)), new THREE.VectorKeyframeTrack('hips.position', t as never, ps as never)]); anims.set(name, a); } return a; };
-  return { kind, skel, near, skin, far, low, fur: HAIR[kind] ? hair(skin, HAIR[kind]!.n) : null, boneTex, clips, mapA, mapB, radius: Math.max(near.boundingSphere!.radius, 0.2), height: bb.max.y, inv, clip };
+  return { kind, skel, near, skin, far, low, shade, fur: HAIR[kind] ? hair(skin, HAIR[kind]!.n) : null, boneTex, clips, mapA, mapB, radius: Math.max(near.boundingSphere!.radius, 0.2), height: bb.max.y, inv, clip };
 }
 /** Joints with no turn at rest, so that a joint turns about the animal's own axes. */
 export function bones(d: BoneDef[]) { const b = d.map((q) => { const o = new THREE.Bone(); o.name = q[0]; return o; }); d.forEach((q, i) => { const p = q[1]; b[i].position.set(q[2][0] - (p >= 0 ? d[p][2][0] : 0), q[2][1] - (p >= 0 ? d[p][2][1] : 0), q[2][2] - (p >= 0 ? d[p][2][2] : 0)); b[i].userData.p = b[i].position.clone(); if (p >= 0) b[p].add(b[i]); }); return b; }
@@ -83,14 +86,14 @@ attribute vec4 layer; varying float vL; varying vec2 vFu; uniform vec4 uHair; un
 `;
 /** Material for a herd (`crowd`) or for one animal with real joints. */
 export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
-  const H = HAIR[m.kind], nk = m.skel.bones[m.skel.idx.get('neck1')!][2]; const U: Record<string, THREE.IUniform> = { tBones: { value: m.boneTex }, uBones: { value: m.skel.bones.length }, uNeck: { value: new THREE.Vector4(nk[0], nk[1], nk[2], 0) }, tA: { value: m.mapA }, tB: { value: m.mapB }, tS: { value: strands() }, uHair: { value: new THREE.Vector4(H?.len ?? 0, H?.droop ?? 0, H?.curl ?? 0, 0) }, uTile: { value: H && part === 'fur' ? perUv(m.skin) / (32 * H.w) : 1 }, uH: { value: m.height } };
+  const H = HAIR[m.kind], nk = m.skel.bones[m.skel.idx.get('neck1')!][2]; const U: Record<string, THREE.IUniform> = { tBones: { value: m.boneTex }, uBones: { value: m.skel.bones.length }, uNeck: { value: new THREE.Vector4(nk[0], nk[1], nk[2], 0) }, tA: { value: m.mapA }, tB: { value: m.mapB }, tS: { value: strands() }, uHair: { value: new THREE.Vector4(H?.len ?? 0, H?.droop ?? 0, H?.curl ?? 0, 0) }, uTile: { value: H && part === 'fur' ? perUv(m.skin) / (32 * H.w) : 1 }, uH: { value: m.height }, uDet: { value: new THREE.Vector3(...(DETAIL[m.kind] ?? [0.9, 0.35, 0.22])) } };
   if (one) Object.assign(U, { iB: { value: new THREE.Vector4(...one.base, 0.37) }, iC: { value: new THREE.Vector4(...one.light, one.grow) }, iD: { value: new THREE.Vector4(...one.dark, one.dirt) } });
   const mat = part === 'depth' ? new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking }) : new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 }); const D = (mat.defines ??= {}) as Record<string, string>; if (crowd) D.CROWD = ''; if (part === 'far' || part === 'depth') D.FAR = ''; if (part === 'fur') D.FUR = ''; if (part === 'depth') D.DEPTH = '';
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U); const skin = /* glsl */ `
       vec3 rest = position;
       #ifdef DEPTH
-        transformed -= normal * uH * .014 * smoothstep(.40, .52, position.y / uH); /* the light shadow mesh stays inside the skin */
+        transformed -= normal * uH * .034 * smoothstep(.38, .52, position.y / uH); /* the light shadow mesh stays inside the skin */
       #endif
       #ifdef FUR
         float ll = layer.x, hl = uHair.x * pa.w; vec3 fall = normalize(vec3(0., -1., -.45) - normal * dot(vec3(0., -1., -.45), normal)); vL = ll; vFu = uv * uTile; transformed += normal * uH * .009 * step(.06, pa.w); /* the hair starts above the finer skin */ transformed += (normal.xyz * (1. - .35 * uHair.y * ll) + fall * uHair.y * ll) * hl * ll;
@@ -109,7 +112,7 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
       { mat4 k = pose(iA.x); if (iA.z > .001) k = k * (1. - iA.z) + pose(iA.y) * iA.z; objectNormal = normalize(mat3(k) * objectNormal); float tw = turnOf(skinIndex.x) * skinWeight.x + turnOf(skinIndex.y) * skinWeight.y, ca = cos(iA.w * tw), sa = sin(iA.w * tw); objectNormal.xz = vec2(objectNormal.x * ca + objectNormal.z * sa, objectNormal.z * ca - objectNormal.x * sa); }`); s.vertexShader = 'attribute vec4 skinIndex, skinWeight;\n' + s.vertexShader; }
     if (part === 'depth') return;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec4 vPa, vB, vC, vD; varying vec3 vR; uniform sampler2D tA, tB, tS; uniform float uH;
+      varying vec4 vPa, vB, vC, vD; varying vec3 vR; uniform sampler2D tA, tB, tS; uniform float uH; uniform vec3 uDet;
       #ifdef FUR
         varying float vL; varying vec2 vFu; uniform vec4 uHair;
       #else
@@ -121,18 +124,22 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
       float gGloss;`).replace('#include <color_fragment>', /* glsl */ `
       vec3 A = vPa.rgb; vec4 B = vec4(0.); float edge = .16; gGloss = 0.;
       #if !defined(FAR) && !defined(FUR)
-        A = texture2D(tA, vU2).rgb; B = texture2D(tB, vU2); edge = ${SOFT.has(m.kind) ? '.34' : '.13'};
+        A = texture2D(tA, vU2).rgb; B = texture2D(tB, vU2); if (vU2.y > .97) { A = vPa.rgb; B = vec4(pow(vPb.rgb, vec3(2.2)), vPb.a); } /* ears, horns and locks of hair have no picture */ edge = ${SOFT.has(m.kind) ? '.34' : '.13'};
       #elif !defined(FUR)
         B = vec4(pow(vPb.rgb, vec3(2.2)), vPb.a);
       #endif
       vec2 np = vR.zy * vec2(2.1, 2.7) + vB.w * 17.; float n1 = texture2D(tS, np * .11 + vR.x * .13).g, n2 = texture2D(tS, vR.zx * .9 + vR.y * .7 + vB.w).r;
       float hairN = A.r;
+      #if defined(FAR) && !defined(FUR)
+        /* the light meshes have no picture: curls or strands from the shared noise, faded out where a strand is finer than a point */
+        vec2 fq = vec2(vR.z + vR.x * .7, vR.y + vR.x * .35) * uDet.xy; float fin = fwidth(fq.x) + fwidth(fq.y), fl2 = texture2D(tS, fq).r, big = texture2D(tS, fq * .31 + .37).r; float wo = (fl2 - .52) * uDet.z * (1. - smoothstep(.05, .22, fin)) + (big - .52) * uDet.z * .55 * (1. - smoothstep(.15, .7, fin)); wo *= 1. - B.a; A.r = clamp(A.r + wo, .05, 1.);
+      #endif
       #ifdef FUR
         float st = texture2D(tS, vFu + uHair.z * vL * vL * .035 * vec2(sin(vFu.y * 2.1), cos(vFu.x * 1.9))).r, cut = vL * 1.02; if (vPa.w < .06 || st * mix(.75, 1., vPa.w) < cut * .82 + .06) discard; hairN = .5 + (st - .5) * .1;
       #endif
       float li = clamp(A.g * (1. + min(vC.w, 0.)) + max(vC.w, 0.) * .5, 0., 1.); li = smoothstep(.5 - edge, .5 + edge, li + (hairN - .5) * ${SOFT.has(m.kind) ? '.18' : '.55'} * step(.02, li) * step(li, .98) + (n1 - .5) * (edge < .15 ? .06 : .2) * step(.03, li)); if (vC.w < -.99) li = 0.;
       vec3 co = mix(vB.rgb, vD.rgb, clamp(A.b, 0., 1.)); co = mix(co, vC.rgb, li);
-      co *= .72 + .56 * n1; 
+      co *= .88 + .24 * n1; 
       #ifdef FUR
         co *= mix(.42, 1.22, vL) * (.8 + .4 * st); co *= .55 + .9 * A.r; co = mix(co, co * 1.25 + vec3(.012, .008, .004), vL * vL * .5);
       #else
@@ -144,7 +151,7 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
         co = mix(co, B.rgb * (.35 + 1.3 * A.r), B.a);
       #endif
       diffuseColor.rgb = co;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .16, gGloss);').replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
-      #if !defined(FAR) && !defined(FUR)
+      #if !defined(FUR)
         { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dFdx(A.r), hy = dFdy(A.r), dt = dot(px, cross(py, normal)); vec3 gr = sign(dt) * (hx * cross(py, normal) + hy * cross(normal, px)); normal = normalize(abs(dt) * normal - gr * .0045 * (1. - B.a)); }
       #endif`).replace('#include <opaque_fragment>', /* glsl */ `{ float rim = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.); outgoingLight *= 1. + .35 * rim * (1. - B.a); }
       #include <opaque_fragment>`);
