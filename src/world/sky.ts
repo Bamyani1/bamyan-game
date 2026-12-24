@@ -219,7 +219,7 @@ export class Sky implements Weather {
   private murk() { const a = this.air.now; return 420 * a.fog * a.fog + 55 * a.snow + 330 * a.snow * Math.max(0, Math.min(1, (a.wind - 0.4) / 0.6)) + 270 * a.sand * a.sand; }
   private shine(up: THREE.Color, side: THREE.Color) { return (up.g * 0.7 + side.g * 0.3 + 0.012 * this.night) * this.gain; }
   /** Shade must stay readable while the sun is low, without the ground ever growing brighter as the sun goes down: more light from the sky (gain) and a wider eye (returned), from about 17 degrees on. */
-  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.3 * up * (1 - night) + 1.05 * night; return 0.3 * up * (1 - 0.6 * night); }
+  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) + 1.05 * night; return 0.38 * up * (1 - 0.6 * night); }
   /** Colours of the air at the horizon, towards the sun and high up. */
   private airColours(el: number, glow: number) {
     const S = THREE.MathUtils.smoothstep, a = this.air.now, G = this.goal;
