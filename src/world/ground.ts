@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game, System } from '../core/types'; import type { World } from './world'; import { noise } from '../core/noise'; import { joinRivers, layRoads, riverStrip, roadStrips, Strip, type Laid } from './strips';
+import type { Game, System } from '../core/types'; import { noise } from '../core/noise'; import { joinRivers, riverStrip, Strip } from './strips';
 /** Road surfaces and river water, draped over the terrain. */
 const NOISE = noise('gn');
 const shape = (s: Strip) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(s.a, 2)); g.setIndex(s.ix); g.computeVertexNormals(); return g; };
@@ -8,13 +8,9 @@ export const ditchCells = new Map<number, number>(); export const ditchKey = (x:
 const BUMP = `vec3 bump(vec3 n,float h){ vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition); vec3 r1=cross(sy,n),r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n+sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
 /** What roads and rivers are made of, once the module is ready: the valley tiles use the same. */
 export const surfaces: { asphalt?: THREE.Material; dirt?: THREE.Material; river?: THREE.Material; /** in irrigation channels */ calm?: THREE.Material } = {};
-let laidIn: World | null = null, laidL: Laid[] = [];
-/** The roads of the town, laid on its ground: for their shapes and for the ground under them (terrain.ts). */
-export const laid = (w: World) => (laidIn === w ? laidL : ((laidIn = w), (laidL = layRoads(w, w.j.roads, w.j.bridges))));
 export function create(g: Game): System {
   const root = new THREE.Group(); root.name = 'ground'; const pieces: THREE.Mesh[] = [];
   const roads = async () => {
-    const cells = roadStrips(laid(g.world));
     const mk = async (name: string, paved: boolean) => {
       const m = await g.assets.pbr(name, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, tile: paved ? 5 : 4.2 }); if (!m.map) m.color.set(paved ? 0x5c5852 : 0x9a8062); m.name = 'road' + name; m.userData.snow = m.userData.tracks = true; m.customProgramCacheKey = () => 'road' + paved;
       m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec3 vRw; varying vec2 vRu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vRw=(modelMatrix*vec4(position,1.)).xyz; vRu=uv; transformed.y+=.05*smoothstep(25.,80.,distance(cameraPosition,vRw)); /* lifted far away, where the ground mesh is coarser */');
@@ -39,7 +35,8 @@ export function create(g: Game): System {
           diffuseColor.a=smoothstep(.18,.72,vE.x+(n-.5)*.5*(1.-step(.995,vE.x)))*(1.-smoothstep(300.,430.,d));`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(rH!=0.) normal=bump(normal,rH);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.5; material.specularF90=.35;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(clamp(roughnessFactor-.22*tSmooth,.35,1.),.06,pud);'); if (paved) m.normalScale.set(0.6, 0.6); };
       return m;
     };
-    const [asphalt, dirt] = await Promise.all([mk('cracked_asphalt', true), mk('dirt_road', false)]); Object.assign(surfaces, { asphalt, dirt }); for (const [k, s] of cells) { if (!s.ix.length) continue; const me = new THREE.Mesh(shape(s), k.endsWith('1') ? asphalt : dirt); me.receiveShadow = true; me.renderOrder = k.endsWith('1') ? 2 : 1; me.name = 'road'; me.geometry.computeBoundingSphere(); pieces.push(me); root.add(me); }
+    const [asphalt, dirt, { strips }] = await Promise.all([mk('cracked_asphalt', true), mk('dirt_road', false), g.terrain.roads]); Object.assign(surfaces, { asphalt, dirt });
+    for (const q of strips) { const e = new THREE.BufferGeometry(), paved = q.kind === 'asphalt'; e.setAttribute('position', new THREE.BufferAttribute(q.p, 3)); e.setAttribute('normal', new THREE.BufferAttribute(q.n, 3)); e.setAttribute('uv', new THREE.BufferAttribute(q.uv, 2)); e.setAttribute('aEdge', new THREE.BufferAttribute(q.a, 2)); e.setIndex(new THREE.BufferAttribute(q.ix, 1)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(q.ball[0], q.ball[1], q.ball[2]), q.ball[3]); const me = new THREE.Mesh(e, paved ? asphalt : dirt); me.receiveShadow = true; me.renderOrder = paved ? 2 : 1; me.name = 'road'; pieces.push(me); root.add(me); }
   };
   // The road shader is fully faded at 430 m, so pieces beyond that are not drawn.
   const cull = () => { for (const m of pieces) { const b = m.geometry.boundingSphere!; m.visible = b.center.distanceTo(g.camera.position) - b.radius < (m.userData.far ?? 435); } };

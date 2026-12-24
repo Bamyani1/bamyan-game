@@ -1,5 +1,5 @@
 /** See beside.ts. */
-import { World } from '../world/world'; import { findPlots } from '../world/plots'; import { relief } from '../ui/relief'; import type { Asked } from './beside';
+import { World } from '../world/world'; import { findPlots } from '../world/plots'; import { covered, layRoads, pack, roadStrips } from '../world/strips'; import { relief } from '../ui/relief'; import type { Asked } from './beside';
 const w = new World();
 /** Slope of a height map as a normal in rgb. bumps: a holds how much a spot stands out from its four neighbours. */
 function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
@@ -23,6 +23,7 @@ const jobs: { [K in keyof Asked]: (q: Asked[K][0]) => Asked[K][1] | Promise<Aske
   near: () => slopes(w.h, w.res, w.cell, true),
   far: ({ res, half }) => slopes(w.far, res, (2 * half) / (res - 1), false),
   plots: () => findPlots(w),
+  roads: ({ roads, bridges }) => { const all = layRoads(w, roads, bridges); return { strips: [...roadStrips(all)].filter(([, s]) => s.ix.length).map(([k, s]) => pack(s, k.endsWith('1') ? 'asphalt' : 'dirt')), under: covered(all) }; },
   relief: ({ splatA }) => { w.splatA = splatA; return relief(w); },
   layers: (q) => layers(q.base, q.list, q.S),
 };
