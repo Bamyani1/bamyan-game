@@ -37,7 +37,7 @@ export class Bakery extends Act {
   private oh = new Hands(); private ot = 0; private loaf: THREE.Mesh | null = null; private busy = false;
   /** The baker's helper sits by the mouth of the oven. He lifts a loaf off the wall with his hook, looks at its underside and lets it go back. While the player works he keeps out of the way. */
   private helper(root: THREE.Group, hook: THREE.Group) {
-    const s = this.person('man_c', 'The helper', -1.08, 1.32, Math.PI / 2), h = this.oh; s.position.y = s.floor = this.spot.y + TOP + 0.012; void s.play('sit_ground', { loop: true }); h.upright = true; const o = hook.clone(); root.add(o); const at = V(MX + 0.29, 0.3, MZ), m = (this.loaf = mesh(wallGeo(), naanMat(), at.x, at.y, at.z, root)); m.quaternion.setFromRotationMatrix(_m.makeBasis(V(-1, 0, 0).cross(UP), V(-1, 0, 0), UP));
+    const s = this.person('man_c', 'The helper', -1.08, 1.32, Math.PI / 2, undefined, 2 /* clothes of the same kinds as the baker's */), h = this.oh; s.position.y = s.floor = this.spot.y + TOP + 0.012; void s.play('sit_ground', { loop: true }); h.upright = true; const o = hook.clone(); root.add(o); const at = V(MX + 0.29, 0.3, MZ), m = (this.loaf = mesh(wallGeo(), naanMat(), at.x, at.y, at.z, root)); m.quaternion.setFromRotationMatrix(_m.makeBasis(V(-1, 0, 0).cross(UP), V(-1, 0, 0), UP));
     const rest = V(-0.66, TOP + 0.02, 1.42), over = V(MX - 0.02, LIP + 0.2, MZ), in_ = V(MX + 0.27, 0.42, MZ), tip = V(0, 0, 0), dir = V(0, 0, 0); s.brain = () => { s.ts = 0; };
     s.act = (r, dt) => {
       if (!this.busy || this.ot % 13 > 0.4) this.ot += dt * (this.busy ? 3 : 1); /* finishes what he does, then rests */
