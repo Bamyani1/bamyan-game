@@ -78,7 +78,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-photo.good u{border-color:${C.ochre};background:rgba(220,154,53,.35)}
 .b-photo b{position:absolute;left:0;right:0;top:-2.7rem;text-align:center;font:500 1.15rem Kufi;white-space:pre;text-shadow:var(--sh)}
 .b-photo p{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;bottom:-3.3rem;text-align:center;margin:0;padding:.25rem .9rem;background:rgba(16,11,7,.6);text-shadow:var(--sh)}
-.b-photo p:empty{display:none}
+.b-photo p:empty{display:none}.shoot .b-obj{visibility:hidden}
 #ui:has(.b-sub:not([hidden])) .b-photo p{visibility:hidden}
 .b-flash{position:absolute;inset:0;background:#fff;opacity:0}
 .b-print{position:absolute;right:3rem;bottom:8rem;width:19rem;padding:.7rem .7rem .6rem;background:#f4eedf;color:${C.soot};transform:rotate(-3deg);box-shadow:0 .8rem 2rem rgba(18,12,6,.55);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);font-size:1.05rem}
@@ -150,11 +150,11 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-say{margin:0 0 1rem;font-size:1.15rem;color:#e5d6b6;min-height:1.5em}.b-own{columns:3 13rem;column-gap:2rem}.b-own section{break-inside:avoid;margin-bottom:1.2rem}.b-own h3{font:500 1.2rem Kufi;margin:0 0 .35rem;color:#f2bd6b}
 #ui .b-own button{display:flex;justify-content:space-between;align-items:center;gap:.8rem;width:100%;padding:.34rem .6rem;font-size:1.12rem;border-bottom:.08rem solid rgba(234,223,201,.16)}#ui .b-own button:hover{background:rgba(234,223,201,.1)}#ui .b-own button.wait{background:#eadfc9;color:#1a1411}.b-own .b-key{height:1.55rem;min-width:1.55rem;padding:0 .4rem;font-size:.92rem}.b-own .b-key.new{background:#f2bd6b}
 /* the pause screen: where you stand */
-.b-now{position:absolute;right:min(7vw,8rem);top:7vh;width:min(27rem,40vw);padding:1.7rem 1.8rem 1.6rem 2.5rem;background:var(--wv) 0 0/.75rem auto repeat-y,rgba(18,34,63,.94);box-shadow:0 1.2rem 2.8rem rgba(12,8,4,.5)}
+.b-now h2 .fa{white-space:nowrap}.b-now{z-index:1;position:absolute;right:min(7vw,8rem);top:7vh;width:min(27rem,40vw);padding:1.7rem 1.8rem 1.6rem 2.5rem;background:var(--wv) 0 0/.75rem auto repeat-y,rgba(18,34,63,.94);box-shadow:0 1.2rem 2.8rem rgba(12,8,4,.5)}
 .b-now .up{color:#f2bd6b;font-size:1.08rem}.b-now h2{font:500 2.3rem/1.15 Kufi;margin:.1rem 0 .5rem;display:flex;align-items:baseline;justify-content:space-between;gap:1rem}.b-now h2 .fa{font:500 1.4rem Kufi;color:#e5d6b6}.b-now>b{display:block;font:500 1.22rem/1.3 Kufi;word-spacing:.14em;margin-top:.8rem}.b-now p{margin:.25rem 0 0;font-size:1.12rem;line-height:1.55;color:#d8cdb5}
 .b-now .dots{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.4rem .2rem 1.2rem}.b-now .dots i{width:.72rem;height:.72rem;transform:rotate(45deg);box-shadow:inset 0 0 0 .1rem rgba(234,223,201,.55)}.b-now .dots i.on{background:${C.ochre};box-shadow:none}.b-now .dots i.me{background:${C.plaster};box-shadow:0 0 0 .16rem ${C.madder}}
 .b-now dl{margin:0;border-top:.08rem solid rgba(234,223,201,.2);padding-top:.7rem}.b-now dl div{display:flex;justify-content:space-between;padding:.24rem 0;font-size:1.12rem}.b-now dt{color:#d8cdb5}.b-now dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
-.b-legend{position:absolute;right:2.2rem;bottom:1.5rem;display:flex;gap:1.6rem;font-size:1.08rem;padding:.4rem .9rem;text-shadow:var(--sh);background:rgba(14,9,5,.5)}.b-legend .b-key{text-shadow:none}
+.b-legend{position:absolute;right:2.2rem;bottom:1.5rem;display:flex;gap:1.6rem;font-size:1.08rem;padding:.4rem .9rem;text-shadow:var(--sh);background:rgba(14,9,5,.5)}.b-legend .b-key{text-shadow:none}.b-menu:has(.b-sheet) .b-sheet{padding-bottom:5.4rem}.b-menu:has(.b-sheet) .b-legend{background:#0c1629}
 .b-menu.come .b-dim{animation:b-show .2s}.b-menu.come .b-rug{animation:b-drop .34s cubic-bezier(.2,.9,.25,1)}.b-menu.come .b-now,.b-menu.come .b-legend{animation:b-show .35s .08s both}.b-sheet.come{animation:b-side-in .26s cubic-bezier(.2,.8,.2,1)}
 .calm #ui *{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
 /* full map */

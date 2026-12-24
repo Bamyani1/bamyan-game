@@ -4,10 +4,10 @@ import { cap, useKeys } from '../core/keymap';
 const dpr = () => Math.min(2, devicePixelRatio || 1), byId = (id: string) => document.getElementById(id);
 /** Size of the text on the whole screen; 1 is normal. */
 export const textSize = (t = 1) => { document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`; };
-/** One rug for the window as it is now. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels. */
-export function hang(title: boolean) {
+/** One rug for the window as it is now; the niches at its foot stay away when the lines of the menu need their room. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels. */
+export function hang(title: boolean, lines = 5) {
   const R = parseFloat(getComputedStyle(document.documentElement).fontSize), D = dpr(), cols = title ? 72 : 58, k = Math.max(3, Math.round(((title ? 30.5 : 25) * R * D) / cols)), rows = Math.floor((innerHeight * (title ? 0.93 : 0.86) * D) / k), fr = Math.round(2.6 * R * D);
-  const c = canvas(cols * k, rows * k + fr), x = c.getContext('2d')!, pat = rug(cols, rows, title); c.style.cssText = `display:block;width:${c.width / D}px;height:${c.height / D}px`;
+  const c = canvas(cols * k, rows * k + fr), x = c.getContext('2d')!, low = ((title ? 25 : 12) * k) / D + (4 + lines * 2.75) * R > ((rows - (title ? 34 : 28)) * k) / D, pat = rug(cols, rows, title, low); c.style.cssText = `display:block;width:${c.width / D}px;height:${c.height / D}px`;
   weave(x, k, cols, 0, rows, pat);
   for (let i = 0; i < cols; i += 2) { const X = (i + 0.5) * k, l = fr * (0.7 + 0.28 * Math.abs(Math.sin(i * 2.7))), b = Math.sin(i * 1.9) * k * 0.5; x.strokeStyle = i % 4 ? '#cdbb96' : '#e2d3b1'; x.lineWidth = k * 0.75; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, rows * k); x.quadraticCurveTo(X + b, rows * k + l * 0.6, X - b * 0.4, rows * k + l); x.stroke(); }
   return { c, K: k / D, w: c.width / D, h: c.height / D };
