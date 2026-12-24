@@ -25,7 +25,7 @@ export class Trip {
     line(out ? 'Band-e Amir' : 'Bamyan', 'font:500 2.6rem Kufi'); line(out ? 'بند امیر' : 'بامیان', 'font-size:1.7rem', 'fa'); line('75 km of mountain road', 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
   }
   async go(out: boolean) {
-    if (this.busy) return; this.busy = true; const g = this.g, P = g.player, car = P.vehicle as Car | null, me = ++this.n, off = () => me !== this.n; P.setControl(false);
+    if (this.busy) return; this.busy = true; const g = this.g, P = g.player, car = P.vehicle as Car | null, me = ++this.n, off = () => me !== this.n || this.away; P.setControl(false);
     try {
       this.text(out); await g.ui.fade(1, 0.8); if (off()) return; this.card.style.visibility = 'visible'; this.card.style.opacity = '1'; const from = performance.now();
       if (out) await this.load(); if (off()) return; g.sky.set(g.sky.time + HOURS); this.show(out);
@@ -38,7 +38,8 @@ export class Trip {
     } catch (e) { console.error('road trip', e); if (off()) return; if (out && !atLakes(P.position.z)) this.show(false); this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 0.6); g.ui.toast('The road is closed', 'Something could not be loaded. Try again later.'); } finally { if (!off()) this.busy = false; }
   }
   /** A mission has begun, he quit or he went down on the way: that takes him elsewhere, and this trip must not. */
-  update() { if (!this.busy || (roams(this.g) && this.g.player.state !== 'dead')) return; this.n++; this.busy = false; this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; }
+  private get away() { return !roams(this.g) || this.g.player.state === 'dead'; }
+  update() { if (!this.busy || !this.away) return; this.n++; this.busy = false; this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; }
 }
 /** Free roam goes on: no mission, no title screen. */
 export const roams = (g: Game) => (g.missions as unknown as { free?: { active: boolean } }).free?.active !== false;
