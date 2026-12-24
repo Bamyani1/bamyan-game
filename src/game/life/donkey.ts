@@ -4,16 +4,19 @@ import type { Rig } from '../../actors/rig';
 import { sack, type Spot } from '../kit';
 import { Act, type Info } from './act';
 import { Hands, V, clamp, ease } from './hands';
-import { box, mesh, rod, rugGeo, rugMat, std } from './things';
+import { box, drop, mesh, rod, rugGeo, rugMat, std } from './things';
 const N = 16, SEAT = 1.02, WALK = 1.1, UP = V(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 type Where = 'ground' | 'hand' | 'back' | 'drop' | 'move';
 interface Load { o: THREE.Object3D; at: Where; side: number }
 /** Load two sacks, lead the donkey through the bazaar, unload. Ride it when its back is free. */
 export class Donkey extends Act { sight = 110;
   info: Info = { id: 'donkey', title: 'The donkey', dari: 'خر', icon: 'donkey', note: 'Lead it with two sacks to the grocer for 90 afghani. Ride it when its back is free.', hours: [5, 19.5] }; locks = false; r = 2.8; room: [number, number] = [3.2, 1.6];
-  private body = new THREE.Group(); private pos = new THREE.Vector3(); private yaw = 0; private v = 0; private s: Shape | null = null; private clip = ''; private halter: THREE.Object3D | null = null; private loads: Load[] = []; private rope: THREE.InstancedMesh | null = null; private lead = false; private ride = false; private trail: THREE.Vector3[] = []; private move: { l: Load; from: THREE.Vector3; to: () => THREE.Vector3; t: number; back: boolean } | null = null; private pat = -1; private paid = false; private home = false; private drop!: Spot; private far = 0; /** metres since the last hoof beat */ private gait = 0;
+  private body = new THREE.Group(); pos = new THREE.Vector3(); private yaw = 0; private v = 0; private s: Shape | null = null; private clip = ''; private halter: THREE.Object3D | null = null; private loads: Load[] = []; private rope: THREE.InstancedMesh | null = null; private lead = false; private ride = false; private trail: THREE.Vector3[] = []; private move: { l: Load; from: THREE.Vector3; to: () => THREE.Vector3; t: number; back: boolean } | null = null; private pat = -1; private paid = false; private home = false; private drop!: Spot; private far = 0; /** metres since the last hoof beat */ private gait = 0;
   find() { this.drop = this.L.stand('donkey_drop', 135, -222); return this.L.stand('donkey_home', -25, -232); }
-  label() { return 'Work with the donkey, 90 afghani'; }
+  label() { return this.paid ? 'Spend time with the donkey' : 'Work with the donkey, 90 afghani'; }
+  /** He stands somewhere in the town without his man. */ get left() { return Math.hypot(this.pos.x - this.spot.x, this.pos.z - this.spot.z) > 9; }
+  /** Out of sight his owner fetches him; after a paid trip two new sacks wait. */
+  stale(p: THREE.Vector3) { const lost = this.left || (!this.paid && this.loads.some((l) => l.at === 'drop' || (l.at === 'ground' && Math.hypot(l.o.position.x - this.spot.x, l.o.position.z - this.spot.z) > 9))); if (lost ? p.distanceTo(this.pos) < 45 : !this.paid || Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < 60) return false; if (this.left) this.g.ui.toast('The donkey', 'His owner came to fetch him.'); return true; }
   build(root: THREE.Group) {
     this.body = new THREE.Group(); this.g.scene.add(this.body); this.back(); void shape(this.g, 'donkey').then((s) => { if (!this.root) return; this.s = s; this.body.add(s.root); s.root.traverse((o) => { if (/^head/i.test(o.name) && !this.halter) this.halter = o; }); this.g.engine.adopt(this.body); });
     // A woven rug with a fringe, and a girth.
@@ -25,10 +28,10 @@ export class Donkey extends Act { sight = 110;
   private d(x: number, y: number, z: number, out: THREE.Vector3) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return out.set(this.pos.x + x * c + z * s, this.pos.y + y, this.pos.z - x * s + z * c); }
   private slot(l: Load, out: THREE.Vector3) { return this.d(l.side * 0.36, 0.52, -0.02, out); }
 
-  begin() { this.lead = this.ride = false; this.pat = -1; this.trail = []; this.far = 0; this.g.ui.mark({ id: 'donkey', pos: () => this.d(0, 1.3, 0, _c), kind: 'objective' }); void this.g.ui.say('The donkey man', this.paid ? 'He likes you. He does not like many people.' : 'Two sacks for the grocer. Walk in front, he follows. Never shout at him, he shouts back.', undefined, 4); }
+  begin() { this.lead = this.ride = false; this.pat = -1; this.trail = []; this.far = 0; this.g.ui.mark({ id: 'donkey', pos: () => this.d(0, 1.3, 0, _c), kind: 'objective' }); if (Math.hypot(this.rider.position.x - this.spot.x, this.rider.position.z - this.spot.z) < 12) void this.g.ui.say('The donkey man', this.paid ? 'He likes you. He does not like many people.' : 'Two sacks for the grocer. Walk in front, he follows. Never shout at him, he shouts back.', undefined, 4); }
   keep(p: THREE.Vector3) { return p.distanceTo(this.pos) < 60; }
   private get rider() { return this.L.hero; }
-  idle(dt: number, d: number) { if (d < 90) this.step(dt, 0, null); }
+  idle(dt: number, d: number) { if (d < 90 || this.left) this.step(dt, 0, null); }
   tick(dt: number) {
     const g = this.g, i = g.input, P = this.rider, p = P.position, near = Math.min(p.distanceTo(this.pos), p.distanceTo(this.d(0, 0, 0.5, _a)), p.distanceTo(this.d(0, 0, -0.4, _a))), e = i.pressed('KeyE'), held = this.loads.find((l) => l.at === 'hand'), on = this.loads.filter((l) => l.at === 'back'), dropD = Math.hypot(this.pos.x - this.drop.x, this.pos.z - this.drop.z), there = dropD < 7; let main: [string, string] | undefined, note = '';
     if (this.move) this.carry(dt); else if (this.pat >= 0) { this.pat += dt / 2.4; if (this.pat >= 1) { this.pat = -1; P.setControl(true); } }
@@ -41,7 +44,7 @@ export class Donkey extends Act { sight = 110;
     const free = !this.move && this.pat < 0 && !this.ride && !held; if (free && near < 2.4 && i.pressed('KeyQ')) { this.lead = !this.lead; this.trail = []; g.audio.play('cloth'); } if (free && near < 1.6 && i.pressed('KeyR')) { this.pat = 0; this.lead = false; P.setControl(false); g.audio.play('snort', { pos: this.pos, vol: 0.8 }); this.L.friend('The donkey', 1); }
     P.camera.beside = held ? 0.55 : 0;
     this.step(dt, this.ride ? 2 : this.lead ? 1 : 0, p); if (on.length && !this.paid) g.ui.mark({ id: 'donkey', pos: V(this.drop.x, this.drop.y + 1.4, this.drop.z), kind: 'objective' }); if (!this.paid && this.loads.every((l) => l.at === 'drop')) { this.paid = true; this.L.pay(90, 'Two sacks for the grocer'); this.L.done('donkey'); this.L.friend('The donkey man', 1); this.L.rest(-3); g.ui.mark({ id: 'donkey', pos: V(this.spot.x, this.spot.y + 1.4, this.spot.z), kind: 'objective' }); }
-    if (this.paid && !this.home && Math.hypot(this.pos.x - this.spot.x, this.pos.z - this.spot.z) < 6) { this.home = true; this.L.pay(30, 'The donkey is home'); g.ui.unmark('donkey'); } this.far = p.distanceTo(this.pos) > 45 ? this.far + dt : 0; if (this.far > 3) { g.ui.toast('The donkey', 'His owner came to fetch him.'); this.L.stop(); return; }
+    if (this.paid && !this.home && Math.hypot(this.pos.x - this.spot.x, this.pos.z - this.spot.z) < 6) { this.home = true; this.L.pay(30, 'The donkey is home'); g.ui.unmark('donkey'); } this.far = p.distanceTo(this.pos) > 45 ? this.far + dt : 0; if (this.far > 3) { if (!this.left) g.ui.toast('The donkey', 'You left him with his man.'); this.L.stop(); return; }
     const keys: [string, string][] = []; if (free && near < 2.4) keys.push(['Q', this.lead ? 'Let the rope go' : 'Take the rope']); if (free && near < 1.6) keys.push(['R', 'Stroke him']); if (this.ride) keys.push(['Shift', 'Trot']); keys.push(['X', 'Leave him here']); this.L.ui.panel({ title: 'The donkey', note, main, keys });
   }
   private floor(l: Load) { const i = l.side > 0 ? 0 : 1, a = this.drop, s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = i ? 0.35 : -0.35, z = 0.75; const X = a.x + x * c + z * s, Z = a.z - x * s + z * c; return new THREE.Vector3(X, this.g.world.heightAt(X, Z), Z); }
@@ -76,6 +79,6 @@ export class Donkey extends Act { sight = 110;
   end() {
     const P = this.rider; P.camera.beside = 0; if (this.ride) this.dismount(); P.mount = null; if (this.loads.some((l) => l.at === 'hand')) P.carry(null); if (this.move || this.pat >= 0) P.setControl(true); this.move = null; this.pat = -1; this.lead = false; this.g.ui.unmark('donkey'); for (const l of this.loads) if (l.at === 'hand' || l.at === 'move') { l.at = 'ground'; l.o.position.y = this.g.world.heightAt(l.o.position.x, l.o.position.z); l.o.rotation.set(0, l.o.rotation.y, 0); }
   }
-  hide() { this.body.removeFromParent(); this.rope?.removeFromParent(); this.rope = null; for (const l of this.loads) l.o.removeFromParent(); this.loads = []; this.s = null; this.halter = null; this.clip = ''; super.hide(); }
+  hide() { this.body.removeFromParent(); drop(this.body); if (this.rope) { this.rope.removeFromParent(); drop(this.rope); } this.rope = null; for (const l of this.loads) { l.o.removeFromParent(); drop(l.o); } this.loads = []; this.s = null; this.halter = null; this.clip = ''; super.hide(); }
 }
 const _v = new THREE.Vector3(), _s = new THREE.Vector3();

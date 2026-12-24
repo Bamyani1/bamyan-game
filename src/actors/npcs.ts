@@ -1,26 +1,34 @@
-import type { Game, Npc, NpcApi, NpcSpawn, System } from '../core/types';
+import type { Game, Npc, NpcModel, NpcApi, NpcSpawn, System } from '../core/types';
 import { Ambient } from './ambient';
 import { Nav } from './nav';
-import { Person, type Ctx } from './person';
+import { Person, headOf, type Ctx } from './person';
+import { WHO } from './lines';
 import { character } from './rig';
 import { shared, vehicles } from './shared';
 
 export function create(g: Game): System {
   const nav = new Nav(g), people: Person[] = []; let cost = 0; const next: Record<string, number> = {};
-  const c: Ctx = { g, nav, movers: [], frame: 0, people, turn: null, turnT: 0, panic(p, r, from) { for (const q of people) if (q !== from && !q.story && !q.hostile && !q.down && q.position.distanceTo(p) < r) q.flee(p); for (const a of amb.animals) if (a.a.pos.distanceTo(p) < r * 0.7) a.a.scare(p); } };
-  const amb = new Ambient(g, nav, c, (model, x, z, yaw, school) => { const n = school ? 3 : 5, q = school ? model + ':school' : model, k = (next[q] = ((next[q] ?? Math.floor(Math.random() * n)) + 1) % n) + (school ? 5 : 0), p = new Person(c, { model, x, z, yaw }, k); p.ambient = true; p.who = `${model}:${k}`; people.push(p); return p; });
+  const c: Ctx = { g, nav, free: (p, x, z, edge) => !amb.solid(x, z) && !nav.inBuilding(x, z, 0.35) && !amb.parked(x, z) && (amb.offRoad(x, z, 0.2) || (!edge && !amb.offRoad(p.x, p.z, 0.2))), movers: [], frame: 0, people, turn: null, turnT: 0, panic(p, r, from) { for (const q of people) if (q !== from && !q.story && !q.hostile && !q.down && q.position.distanceTo(p) < r) q.flee(p); for (const a of amb.animals) if (a.a.pos.distanceTo(p) < r * 0.7) a.a.scare(p); } };
+  /** The next look in turn whose head nobody within 15 m wears; young men may borrow from each other's looks. */
+  const MEN: NpcModel[] = ['man_a', 'man_b', 'man_c'], choose = (model: NpcModel, x: number, z: number, k0: number, n: number, off: number): [NpcModel, number] => {
+    let b: [NpcModel, number] = [model, k0 + off], bd = -1; for (const m of MEN.includes(model) ? [model, ...MEN.filter((q) => q !== model)] : model === 'elder_man' ? [model, ...MEN] : [model]) { for (let i = 0; i < n; i++) { const k = ((k0 + i) % n) + off, h = headOf(m, k); let d = 1e9; for (const p of people) if (p.head === h) d = Math.min(d, Math.hypot(p.position.x - x, p.position.z - z)); if (d > 15) return [m, k]; if (d > bd) { bd = d; b = [m, k]; } } } return b;
+  };
+  const amb = new Ambient(g, nav, c, (want, x, z, yaw, school) => { const n = school ? 3 : 5, q = school ? want + ':school' : want, k0 = (next[q] = ((next[q] ?? Math.floor(Math.random() * n)) + 1) % n), [model, k] = choose(want, x, z, k0, n, school ? 5 : 0), p = new Person(c, { model, x, z, yaw }, k); p.ambient = true; p.who = `${model}:${k}`; p.head = headOf(model, k); people.push(p); return p; });
   const api: NpcApi & { cost: number; ambient: Ambient } = {
     list: people as Npc[], ambient: amb, get cost() { return cost; },
     spawn(o: NpcSpawn) { if (o.id) people.find((p) => p.id === o.id)?.remove(); const p = new Person(c, o, (o as { look?: number }).look ?? 0); people.push(p); return p; },
     get: (id) => people.find((p) => p.id === id),
     setAmbient(d) { amb.density = Math.max(0, Math.min(1, d)); if (d <= 0) amb.clear(); },
   };
-  g.npcs = api; shared.nudge = (n, x, z) => (n as Person).nudge(x, z);
+  g.npcs = api; let word = 0; const OOPS = ['Careful, brother.', 'Watch your step.', 'Easy, there is room for both of us.', 'Slowly, slowly.'];
+  shared.nudge = (n, x, z) => { const p = n as Person; if (!p.nudge(x, z) || g.time < word || shared.engaged || shared.says || typeof g.missions?.active === 'string') return; word = g.time + 7; const w = p.model.startsWith('woman'), who = (p.said = WHO[w ? 'woman' : p.model === 'boy' ? 'boy' : 'any']); void Promise.resolve(g.ui.say(who, p.model === 'boy' ? 'Hey!' : w ? 'Careful, please.' : OOPS[Math.floor(Math.random() * OOPS.length)], undefined, 1.8)).catch(() => {}); };
+  shared.horn = (v) => { for (const p of people) p.hear(v); };
   const brains = new Map<Person, (dt: number) => void>();
   g.on('vehicle:crash', (e) => { if (e.power > 8 && e.pos.distanceTo(g.player.position) < 60) c.panic(e.pos, 14); });
   return {
     name: 'npcs',
     async init() { if (g.q.get('crowd')) api.setAmbient(+g.q.get('crowd')!); await Promise.all((['man_a', 'man_b', 'man_c', 'elder_man', 'woman_a', 'woman_b', 'woman_c', 'boy', 'looter_a', 'looter_b'] as const).map((m) => character(g, m))); },
+    warm: () => amb.kit(),
     update(dt) {
       const t = performance.now(); c.frame++; c.turnT -= dt; if (c.turn && (c.turn.gone || c.turn.down)) c.turn = null; c.movers = vehicles(g).filter((v) => Math.abs(v.speed) > 1.5); if (g.started) amb.update(dt); /* whoever has the line on screen moves the mouth */ const line = (g.ui as unknown as { q?: { who: string; t: number; secs: number }[] }).q?.[0]; shared.says = line && line.t > 0 && line.t < line.secs - 0.3 ? line.who : ''; if (shared.says) { let b: Person | null = null, bd = 900; for (const p of people) if (p.name === shared.says || p.said === shared.says) { const d = p.position.distanceToSquared(g.player.position); if (d < bd) { bd = d; b = p; } } if (b) b.talkT = g.time + 0.12; }
       for (const s of amb.souls) if (!brains.has(s.p)) brains.set(s.p, (d) => amb.think(s, d)); for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (p) p.update(dt, p.brain ?? brains.get(p)); } if (c.frame % 120 === 0) for (const p of brains.keys()) if (p.gone) brains.delete(p); cost += (performance.now() - t - cost) * 0.05;

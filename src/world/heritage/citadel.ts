@@ -75,7 +75,7 @@ export function citadel(o: CitadelIn): CitadelOut {
     // cover for the yard: broken walls at chest height, open enough to move and fight between them
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.35, r = 6.2 + (i % 3) * 2.1, x = yard[0] + Math.cos(a) * r, z = yard[2] + Math.sin(a) * r, t = a + 1.2 + R() * 0.7, l = 1.4 + R() * 0.9; const ax = x - Math.cos(t) * l, az = z - Math.sin(t) * l, bx = x + Math.cos(t) * l, bz = z + Math.sin(t) * l; const s = R() * 30, h = 1.35 + R() * 0.8; let ok = true; for (let q = 0; q <= 4; q++) ok &&= wayDist(lerp(ax, bx, q / 4), lerp(az, bz, q / 4)) > 2.1; if (ok) wall(ax, az, bx, bz, h, 0.75, false, s, 0.3); }
     // two gate stumps
-    { const [x, , z, s] = at(gate); for (const k of [-1, 1]) { const c = Math.cos(s) * k, q = -Math.sin(s) * k; const h = 3.4 + R() * 1.4, sd = R() * 20; wall(x + c * 2.35, z + q * 2.35, x + c * 6.2, z + q * 6.2, h, 1.3, false, sd, 0.4); } }
+    { const [x, , z, s] = at(gate); for (const k of [-1, 1]) { const c = Math.cos(s) * k, q = -Math.sin(s) * k; const h = 3.4 + R() * 1.4, sd = R() * 20; let e = 6.2; while (e > 3.8 && bad(x + c * e, z + q * e, 2.6)) e -= 0.2; /* room to pass between it and a house */ wall(x + c * 2.35, z + q * 2.35, x + c * e, z + q * e, h, 1.3, false, sd, 0.4); } }
     return { b: B, rub };
   };
   const A = build(1), F = build(2.3); const R = rng(5); const st: number[] = []; for (let i = 0; i < n; i++) for (const k of [-1, 1]) { if (R() < 0.12) continue; const [x, y, z, s] = at(i), d = (R() - 0.5) * 0.7, w = k * (1.62 + (R() - 0.5) * 0.3); const X = x + Math.cos(s) * w + Math.sin(s) * d, Z = z - Math.sin(s) * w + Math.cos(s) * d; st.push(X, bed(y, X, Z, w), Z, 0.2 + R() * R() * 0.26, R() * 6.28); }

@@ -7,7 +7,9 @@ import type { Rig } from '../../actors/rig';
 import type { Spot } from '../kit';
 import type { Life } from './index';
 import { Hands } from './hands';
+import { drop, share } from './things';
 export interface Info { id: string; title: string; dari: string; icon: string; /** one line for the journal */ note: string; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
+export const hour = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 /** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
 export abstract class Act {
   abstract info: Info; spot!: Spot; root: THREE.Group | null = null; people: Person[] = []; r = 2.2; /** the player is held in place */ locks = true; /** a small thing along the way, not in the journal */ small = false; protected cols: RAPIER.Collider[] = [];
@@ -18,7 +20,14 @@ export abstract class Act {
   abstract label(): string;
   /** Where the player's feet go. */
   get stand(): Spot { return this.spot; }
-  can() { const h = this.info.hours, t = this.g.sky.time; return !h || (h[0] <= t && t < h[1]); }
+  get inHours() { const h = this.info.hours, t = this.g.sky.time; return !h || (h[0] <= t && t < h[1]); }
+  can() { return this.inHours; }
+  /** Why it cannot start now, or null. A place that is still being built says nothing. */
+  why() { const h = this.info.hours; return h && !this.inHours ? `Closed, open ${hour(h[0])} to ${hour(h[1])}` : this.root && this.ready && !this.can() ? this.spent : null; }
+  /** Said when there is nothing left to do here. */ protected spent = 'Finished for now, come back later';
+  /** Left half way and the player is gone: the place is cleared and set up again. */
+  stale(_p: V3) { return false; }
+  /** Runs now and then, also when the place is not built. */ onClock(_t: number) {}
   /** Small steps and turns during the work, from the spot: x left, z forward. */ at: { x: number; z: number; yaw: number } | null = null;
   /** Seen from this far; small places need not be drawn across the town. */ sight = 60; private cast: THREE.Mesh[] | null = null; private lit = true;
   /** Hides the place far off, and lets only its larger parts throw a shadow, and only near by. */
@@ -42,7 +51,7 @@ export abstract class Act {
   /** A sound that keeps going while this place needs it. Volume 0 ends it. */
   protected hum(name: string, vol: number, pos?: V3, rate = 1, ref = 3) { const h = this.hums.get(name); if (vol < 0.01) { h?.stop(0.25); this.hums.delete(name); return; } if (h) h.set({ vol, rate, pos }); else this.hums.set(name, this.g.audio.loop(name, { vol, rate, pos, ref })); }
   protected hush() { for (const h of this.hums.values()) h.stop(0.3); this.hums.clear(); }
-  hide() { this.hush(); this.clear(false); for (const p of this.people) p.remove(); this.people = []; for (const c of this.cols) this.g.physics.world.removeCollider(c, false); this.cols = []; this.root?.removeFromParent(); this.root = null; this.cast = null; this.ready = false; }
+  hide() { this.hush(); this.clear(false); for (const p of this.people) p.remove(); this.people = []; for (const c of this.cols) this.g.physics.world.removeCollider(c, false); this.cols = []; if (this.root) { this.root.removeFromParent(); drop(this.root); } this.root = null; this.cast = null; this.ready = false; }
   /** The first of these camera places, stage space, that no wall hides from the work. */
   look(from: [number, number, number][], to: [number, number, number], fov = 48) { const T = this.w(...to), P = this.g.physics; let F = this.w(...from[0]); for (const q of from) { const p = this.w(...q), d = p.clone().sub(T), l = d.length(); if (!P.raycast(T, d.normalize(), l + 0.4)) { F = p; break; } } this.L.view(F, T, fov); }
   /** Stage to world. */
@@ -50,5 +59,5 @@ export abstract class Act {
   person(model: NpcModel, name: string, x: number, z: number, yaw = Math.PI, anim?: string) { const p = this.w(x, 0, z); const n = this.g.npcs.spawn({ model, name, x: p.x, z: p.z, yaw: this.spot.yaw + yaw, story: true, anim }) as unknown as Person; this.people.push(n); return n; }
   /** Solid box, centre and half sizes in stage space. */
   solid(x: number, y: number, z: number, a: number, b: number, c: number) { const p = this.w(x, y, z), h = this.spot.yaw / 2; this.cols.push(this.g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(a, b, c).setTranslation(p.x, p.y, p.z).setRotation({ x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) }).setCollisionGroups(groups(G.PROP, 0xffff)))); }
-  async prop(path: string, x: number, y: number, z: number, yaw = 0, scale = 1) { const o = await this.g.assets.instance(`props/${path}.glb`); if (!o || !this.root) return null; o.position.set(x, y, z); o.rotation.y = yaw; o.scale.setScalar(scale); this.root.add(o); return o; }
+  async prop(path: string, x: number, y: number, z: number, yaw = 0, scale = 1) { const o = share(await this.g.assets.instance(`props/${path}.glb`)); if (!o || !this.root) return null; o.position.set(x, y, z); o.rotation.y = yaw; o.scale.setScalar(scale); this.root.add(o); return o; }
 }

@@ -67,7 +67,9 @@ export class VehicleSounds {
   private crash(power: number, x: number, y: number, z: number, rate: number) { const f = Math.min(1, power / 10), now = this.m.ctx.currentTime; if (f < 0.04 || now - this.last < 0.09) return; this.last = now; /* one contact raises both a crash and a hit */ this.m.shot(f < 0.25 ? 'crash_light' : f < 0.65 ? 'crash_mid' : 'crash_heavy', f < 0.25 ? 0.35 + f * 2.4 : f < 0.65 ? 0.6 + f * 0.6 : 1, rate, true, x, y, z); }
   /** The vehicle that owns this position vector. */
   private at(pos: unknown) { const l = this.g.vehicles.list; if (Array.isArray(l)) for (const v of l) if (v.position === pos) return v; return null; }
-  horn(pos: Vehicle['position'], vol: number) { const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla; this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
+  /** The player leans on his horn: it sounds until he lets go. */ private held: unknown = null;
+  hold(pos: Vehicle['position'], vol: number): LoopHandle { const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla, h = this.m.loop(k.horn, { pos, vol, held: true, rate: 0.94 + 0.12 * hash(v?.id ?? '') }); this.held = pos; return { set: (o) => h.set(o), stop: (f) => { this.held = null; h.stop(f); } }; }
+  horn(pos: Vehicle['position'], vol: number) { if (pos === this.held) return; const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla; this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
   hasDoor(pos: unknown) { const v = this.at(pos); return !v || !KIND[v.kind]?.bike; }
   debug() { return { own: this.own.v?.id ?? null, rpm: this.own.rate, others: this.others.filter((o) => o.v).length }; }
   update(dt: number) {

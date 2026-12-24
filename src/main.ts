@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Engine } from './core/engine'; import { Physics } from './core/physics'; import { Input } from './core/input'; import { Assets } from './core/assets';
-import { World } from './world/world'; import { Sky } from './world/sky'; import { Terrain } from './world/terrain';
+import { warm } from './core/warm'; import { World } from './world/world'; import { Sky } from './world/sky'; import { Terrain } from './world/terrain';
 import type { EventKey, Events, Game, Interactable, Settings, System } from './core/types';
 /** Each module exports `create(g: Game): System`. A module that fails to load or start is reported and skipped; the rest keeps running. */
 const MODULES: Record<string, () => Promise<{ create(g: Game): System }>> = {
@@ -28,6 +28,6 @@ async function boot() {
     if (dt > 0) { g.time += g.started ? dt : 0; const p = g.player.position; if (typeof p?.x === 'number') focus.copy(p); else focus.copy(g.camera.position); g.physics.step(dt, focus, (f) => { for (const s of sys) run(s, 'fixed', f); }); for (const s of sys) run(s, 'update', dt); pickItem(); if (cur && g.input.pressed('KeyE') && !g.ui.blocking) (cur as Interactable).run(); if (g.started) g.sky.update(dt); }
     for (const s of sys) run(s, 'late', g.paused ? 0 : real); if (cam) { const [x, y, z, tx, ty, tz] = cam; g.camera.position.set(x, g.world.heightAt(x, z) + y, z); g.camera.lookAt(tx, g.world.heightAt(tx, tz) + ty, tz); } terrain.update(real); engine.render(g.paused ? 0 : real); g.input.flush();
     if (++frames === 3) { step(1, 'Ready'); document.getElementById('load')!.classList.add('done'); (window as any).__ready = true; } };
-  engine.adopt(engine.scene); engine.still(terrain.group); for (const n of ['ground', 'nature', 'trees']) engine.still(engine.scene.children.find((o) => o.name === n)); requestAnimationFrame(tick);
+  engine.adopt(engine.scene); engine.still(terrain.group); for (const n of ['ground', 'nature', 'trees']) engine.still(engine.scene.children.find((o) => o.name === n)); if (!cam && !only) { step(0.95, 'Sweeping the yard'); await warm(g, sys, (k) => step(0.95 + 0.05 * k, 'Sweeping the yard')); last = performance.now(); } requestAnimationFrame(tick);
 }
 boot().catch((e) => { console.error('boot failed', e); msg.textContent = 'Could not start: ' + (e?.message ?? e); });

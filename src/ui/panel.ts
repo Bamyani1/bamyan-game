@@ -1,5 +1,5 @@
 import { el } from './index';
-import { key } from './keys';
+import { hint, key } from './keys';
 /** What an activity shows: one main key, a row of other keys, a gauge, a price list or a score. */
 export interface Panel { title: string; main?: [string, string]; keys: [string, string][]; note?: string; rows?: { t: string; fa?: string; r: string; off?: boolean }[]; sel?: number; gauge?: { t: string; lo: number; hi: number }; score?: [string, number, number, string] }
 /** The shape is redrawn only when it changes; `v` moves the gauge every frame. */
@@ -10,7 +10,7 @@ export class ActPanel {
     const k = p ? JSON.stringify(p) + pad : ''; this.pad = pad; if (k !== this.last) { this.last = k; this.side.textContent = this.mid.textContent = ''; this.pin = null; this.side.hidden = !p; this.top.hidden = !p?.score; this.top.textContent = ''; this.mid.hidden = !p || !(p.main || p.gauge); if (p) this.draw(p); } if (this.pin) this.pin.style.left = `${Math.max(0, Math.min(1, v)) * 100}%`;
   }
   private draw(p: Panel) {
-    const s = this.side; el('h4', '', s, p.title); if (p.note) el('p', '', s, p.note); if (p.rows) { const l = el('div', 'rows', s); p.rows.forEach((r, i) => { const d = el('div', (i === p.sel ? 'on' : '') + (r.off ? ' off' : ''), l); const n = el('span', '', d, r.t); if (r.fa) el('span', 'fa', n, r.fa); el('b', '', d, r.r); }); }
+    const s = this.side; el('h4', '', s, p.title); if (p.note) el('p', '', s, hint(p.note, this.pad)); if (p.rows) { const l = el('div', 'rows', s); p.rows.forEach((r, i) => { const d = el('div', (i === p.sel ? 'on' : '') + (r.off ? ' off' : ''), l); const n = el('span', '', d, r.t); if (r.fa) el('span', 'fa', n, r.fa); el('b', '', d, r.r); }); }
     const ks = el('div', 'keys', s); for (const [k, t] of p.keys) { const d = el('div', '', ks); for (const q of this.pad && /^(W S|A D|W A S D)$/.test(k) ? ['Stick'] : k.split(' ')) el('span', 'b-key', d, key(q, this.pad)); el('span', '', d, t); }
     if (p.score) { const d = this.top; el('span', '', d, p.score[0]); el('b', '', d, `${p.score[1]} : ${p.score[2]}`); el('span', '', d, p.score[3]); }
     if (p.gauge) { const g = el('div', 'b-gauge', this.mid); el('span', '', g, p.gauge.t); const b = el('div', '', g), z = el('u', '', b); z.style.left = p.gauge.lo * 100 + '%'; z.style.width = (p.gauge.hi - p.gauge.lo) * 100 + '%'; this.pin = el('i', '', b); }

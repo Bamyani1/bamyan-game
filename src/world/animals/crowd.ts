@@ -24,8 +24,11 @@ export class Crowd {
   constructor(private g: Game) { this.group.name = 'animals'; this.group.matrixAutoUpdate = false; g.scene.add(this.group); }
   add(kind: Beastly, coat?: Coat) {
     const c = COATS[kind], b = new Beast(kind, coat ?? c[Math.floor(Math.random() * c.length)]), s = this.sets.get(kind); if (s) { s.list.push(b); return b; }
-    let w = this.wait.get(kind); if (w) { w.push(b); return b; } this.wait.set(kind, (w = [b])); void model(this.g, kind).then((m) => { if (!m) return; const h = new Herdset(m, this.group); h.list.push(...w!); this.wait.delete(kind); this.sets.set(kind, h); this.g.engine.adopt(this.group); }); return b;
+    const w = this.wait.get(kind); if (w) { w.push(b); return b; } this.wait.set(kind, [b]); void this.bring(kind); return b;
   }
+  private bring(kind: Beastly) { return model(this.g, kind).then((m) => { if (!m || this.sets.has(kind)) return; const h = new Herdset(m, this.group); h.list.push(...(this.wait.get(kind) ?? [])); this.wait.delete(kind); this.sets.set(kind, h); this.g.engine.adopt(this.group); }); }
+  /** Loads every kind now, not when the first one is met. */
+  all() { return Promise.all((Object.keys(COATS) as Beastly[]).map((k) => this.bring(k))); }
   drop(b: Beast) { const s = this.sets.get(b.kind)?.list ?? this.wait.get(b.kind); const i = s?.indexOf(b) ?? -1; if (i >= 0) s!.splice(i, 1); }
   info(k: Beastly) { return this.sets.get(k)?.m ?? null; }
   private put(s: Set1, b: Beast, ra: number, rb: number) { if (s.n * 4 >= s.a[0].length) return; const i = s.n++, o = i * 4, c = b.coat, [A, B, C, D] = s.a; _m.toArray(s.mesh.instanceMatrix.array, i * 16); A[o] = ra; A[o + 1] = rb; A[o + 2] = b.mix; A[o + 3] = b.look; const v = 0.86 + b.seed * 0.3; B[o] = c.base[0] * v; B[o + 1] = c.base[1] * v; B[o + 2] = c.base[2] * v; B[o + 3] = b.seed; C[o] = c.light[0]; C[o + 1] = c.light[1]; C[o + 2] = c.light[2]; C[o + 3] = c.grow <= -1 ? -1 : c.grow + (b.seed - 0.5) * 0.35; D[o] = c.dark[0]; D[o + 1] = c.dark[1]; D[o + 2] = c.dark[2]; D[o + 3] = c.dirt; }

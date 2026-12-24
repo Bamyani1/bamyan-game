@@ -98,10 +98,10 @@ export class Ambience {
     let sick = 1e9; for (const p of this.hospitals) sick = Math.min(sick, Math.hypot(p.x - x, p.z - z)); const ward = 1 - step(30, 80, sick);
     // Wind: stronger up high and in the weather's own gusts; the poplars answer it.
     const force = clamp(blow + 0.25 * Math.max(0, swell));
-    this.set('wind', (0.42 + 0.3 * high + 0.15 * airport) * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e); this.set('wind_high', 0.95 * high * gust * (1 + 0.5 * blow), e);
+    this.set('wind', (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e); this.set('wind_high', 0.95 * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e); this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force); this.set('wheat', 1.5 * wheat * (0.35 + 1.1 * force) * (1 - clamp(rain * 2)), e, 0.95 + 0.1 * force);
-    this.set('crickets', 0.75 * night * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); this.set('bazaar', 0.95 * market * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward, e); this.set('birds', 0.55 * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
+    this.set('crickets', 1.05 * night * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); this.set('bazaar', (1.1 * market * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward) * out, e); this.set('birds', 0.55 * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
     this.set('kids_far', 0.3 * lanes * hours(H, 13.3, 18.6) * calm * out, e);
     const sheltered = ind > 0.35; this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e); this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e); this.set('rain_leaves', 1.2 * rain * tree * (1 - ind), e); this.set('dust_hiss', 0.8 * dust * (1 - 0.8 * ind), e);
     // River: one place at the nearest point of the water, a slow and a fast voice mixed by how the water runs there.

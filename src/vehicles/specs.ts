@@ -8,7 +8,7 @@ export interface Spec {
 }
 const cars = [0xd9d6cc, 0xc9c5b8, 0x9a9da0, 0x5c6066, 0x7d1f1d, 0x24324a, 0x8d8468, 0x3c4a3e, 0xe4e0d4];
 const corolla: Spec = { file: 'corolla', mass: 1150, comY: 0.44, comZ: 0.06, force: 5600, power: 88e3, top: 39, brake: 9.5, rear: 0.62, steer: 0.6, grip: 1, k: 34, rest: 0.3, travel: 0.16, roll: 0.75, hp: 100, clear: 0.2, gears: [9, 17, 26, 34, 45], size: [1.7, 1.38, 4.2, 0.292, 0.71, 1.25, -1.11], seat: [0.36, 0.42, 0.12], cargo: [0, 0.75, -1.6], cabin: [-1.45, 0.95], belt: 0.86, colors: cars };
-const hilux: Spec = { file: 'hilux', mass: 1750, comY: 0.62, comZ: 0.12, force: 9000, power: 112e3, top: 37, brake: 9, rear: 0.6, steer: 0.56, grip: 0.98, k: 29, rest: 0.36, travel: 0.22, roll: 0.62, hp: 150, clear: 0.36, gears: [8, 15, 23, 31, 42], size: [1.75, 1.8, 4.95, 0.33, 0.724, 1.616, -1.365], seat: [0.37, 0.78, 0.25], cargo: [0, 0.82, -1.55], cabin: [-0.75, 1.2], belt: 1.05, colors: [0xcfcabc, 0x9fa3a4, 0x7a2320, 0x5e5a4d, 0x2c3a4c] };
+const hilux: Spec = { file: 'hilux', mass: 1750, comY: 0.62, comZ: 0.12, force: 9000, power: 112e3, top: 37, brake: 9, rear: 0.6, steer: 0.56, grip: 0.98, k: 29, rest: 0.36, travel: 0.22, roll: 0.62, hp: 150, clear: 0.36, gears: [8, 15, 23, 31, 42], size: [1.75, 1.8, 4.95, 0.33, 0.724, 1.616, -1.365], seat: [0.37, 0.65, 0.25], cargo: [0, 0.82, -1.55], cabin: [-0.75, 1.2], belt: 1.05, colors: [0xcfcabc, 0x9fa3a4, 0x7a2320, 0x5e5a4d, 0x2c3a4c] };
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */

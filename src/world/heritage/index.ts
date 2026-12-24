@@ -52,7 +52,7 @@ class Heritage implements System, HeritageApi {
   }
 
   async init() {
-    const t0 = performance.now(), g = this.g; g.scene.add(this.group); const tex = await this.textures(), M = (m: Maps | null, k: 'rock' | 'mud' | 'way', a: TexSet, b: TexSet) => rockMaterial(this.sh, m, this.big, this.small, k, a, b); stoneTex.col.value = tex[1].col; stoneTex.nor.value = tex[1].nor; this.rock = M(this.maps, 'rock', tex[0], tex[1]); this.mud = M(null, 'mud', tex[2], tex[3]); this.way = M(null, 'way', tex[2], tex[0]);
+    const t0 = performance.now(), g = this.g; g.scene.add(this.group); const tex = await this.textures(), M = (m: Maps | null, k: 'rock' | 'mud' | 'way', a: TexSet, b: TexSet) => rockMaterial(this.sh, m, this.big, this.small, k, a, b); stoneTex.col.value = tex[1].col; stoneTex.nor.value = tex[1].nor; this.rock = M(this.maps, 'rock', tex[0], tex[1]); this.mud = M(null, 'mud', tex[2], tex[3]); this.way = M(null, 'way', tex[2], tex[0]); { /* the outer metre of the path breaks up into grains, so it has no straight edge against the hill */ const m = this.way, make = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { make.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('vec3 P=vWp;', 'vec3 P=vWp; { float e=smoothstep(2.02,2.56,abs(vUh.x)+(v3(P*.9)-.5)*.45), g=v3(P*vec3(21.,1.,21.))*.6+v3(P*vec3(53.,1.,53.)+9.)*.4; if(g<e*.95-.03) discard; }'); }; }
     for (const m of [this.rock, this.mud, this.way, this.prop, this.grey]) g.engine.adoptMaterial(m); this.stats.tex = Math.round(performance.now() - t0);
     const [vf, sf, vc, sc, fc, rm, ct, ...far] = (await Promise.all(this.jobs)) as [MeshData, MeshData, MeshData, MeshData, MeshData[], MeshData, CitadelOut, ...MeshData[]]; this.stats.wait = Math.round(performance.now() - t0);
     far.forEach((d, c) => { const m = this.add(d, this.rock, 'cliff' + c), [x, z] = this.path.at((c + 0.5) * CW); this.chunks.push({ m, c, x, z, geo: [undefined, undefined, undefined, m.geometry], busy: false }); });
@@ -103,7 +103,7 @@ class Heritage implements System, HeritageApi {
     // sloped aprons that bring the ground outside up to the first landing
     const apron = (at: (t: number, o: number) => [number, number]) => { const b = new Buf(), n = 14, m = 6; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n, [x, z] = at(t, (j / m) * 2 - 1), q = toWorld(f, x, 0, z), gy = this.g.world.heightAt(q[0], q[2]) - f.y0, y = lerp(gy - 0.03, Math.max(0.01, gy + 0.02), smooth(0, 0.7, t)); b.v(q[0], f.y0 + y, q[2], 0, 1, 0, x, y, 1, lerp(1, 0.45, t), 0.3 * t, 0.5); if (i && j) { const o = b.count - 1; b.quad(o - m - 2, o - 1, o, o - m - 1); } } b.smooth(); if (b.n[1] < 0) { for (let i = 0; i < b.i.length; i += 3) [b.i[i], b.i[i + 1]] = [b.i[i + 1], b.i[i]]; b.smooth(); } const d = b.data(); this.add(d, this.rock, 'apron').castShadow = false; this.collide(d); };
     apron((t, o) => [16 + o * 1.35, lerp(-1.4, 5.9, t)]); apron((t, o) => [lerp(8.8, 14.9, t), 4.6 + o * 1.1]);
-    const yaw = Math.atan2(f.nx, f.nz), bar = (x: number, y: number, z: number, hx: number, hy: number, hz: number) => { const [a, b, c] = toWorld(f, x, y, z); this.g.physics.staticBox(a, b, c, hx, hy, hz, yaw); }; for (const w of wins) bar(w.x + w.dx * 0.9, w.y + w.h / 2, w.z + w.dz * 0.9, w.dx ? 0.08 : w.w, w.h, w.dx ? w.w : 0.08); bar(0, PLAT.y + 0.5, PLAT.z0 + 0.28, 7, 0.55, 0.26);
+    const yaw = Math.atan2(f.nx, f.nz), bar = (x: number, y: number, z: number, hx: number, hy: number, hz: number) => { const [a, b, c] = toWorld(f, x, y, z); this.g.physics.staticBox(a, b, c, hx, hy, hz, yaw); }; for (const w of wins) bar(w.x + w.dx * 0.9, w.y + w.h / 2, w.z + w.dz * 0.9, w.dx ? 0.08 : w.w, w.h, w.dx ? w.w : 0.08); bar(0, PLAT.y + 1.9, PLAT.z0 + 0.28, 7, 1.95, 0.26); /* up to the vault: a jump on the ledge must not end 55 m below */
     this.g.world.floors.push((x, z, y) => { const dx = x - f.ox, dz = z - f.oz; if (dx * dx + dz * dz > 1600) return null; const l = toLocal(f, x, 0, z), r = floorY(l[0], l[2], y + 1 - f.y0); return r === null || r < 0.05 ? null : r + f.y0; });
   }
   private anchors() {
@@ -129,7 +129,9 @@ class Heritage implements System, HeritageApi {
     const w = this.g.world, P = this.path, R = rng(31), L: number[] = [], put = (x: number, y: number, z: number, s: number) => L.push(x, y, z, s, R() * 6.28);
     for (let i = 0; i < 2300; i++) {
       const u = 46 + R() * (P.U - 92), ta = P.a('talus', u); if (Math.abs(u - this.big.u) < 24 || Math.abs(u - this.small.u) < 11 || R() > 0.25 + ta / 7 || this.caves.some((c) => c.room !== undefined && Math.abs(c.u - u) < 4)) continue;
-      const h = R() * ta * 0.8, on = R() < 0.5, [x, z] = P.at(u, on ? this.field.at(u, h) : 1.5 + ta * 0.8 + R() * R() * 14), y = Math.max(w.heightAt(x, z), on ? P.a('foot', u) + h : -1e9), s = 0.14 + Math.pow(R(), 5) * 1.5; put(x, y, z, s); if (s > 0.6) this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0));
+      const h = R() * ta * 0.8, on = R() < 0.5, e = on ? this.field.at(u, h) : 1.5 + ta * 0.8 + R() * R() * 14; let [x, z] = P.at(u, e), y = Math.max(w.heightAt(x, z), on ? P.a('foot', u) + h : -1e9); const s = 0.14 + Math.pow(R(), 5) * 1.5;
+      // sink it into the slope along the normal, or its downhill side hangs in the air
+      if (on) { const d = clamp((this.field.at(u, h + 0.5) - this.field.at(u, h - 0.5)) || 0, -3, 0.5), q = (0.55 * s) / Math.hypot(1, d); [x, z] = P.at(u, e - q); y += q * d - 0.3 * s; } else y -= s * 0.6 * Math.min(0.8, w.slopeAt(x, z)); put(x, y, z, s); if (s > 0.6) this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0));
     }
     // big fallen blocks close the back corners, where the plateau was cut
     for (const e of [-9.5, this.lay.L + 9.5]) for (let i = 0; i < 26; i++) { const [x, z] = this.lay.E(e + (R() - 0.5) * 5, 34 + R() * 18), y = w.heightAt(x, z), s = 2 + R() * 3.2; put(x, y, z, s); this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0)); }
@@ -168,7 +170,7 @@ class Heritage implements System, HeritageApi {
     const p = this.g.world.anchor('projector'); this.proj = new Projection(this.big, this.g.engine.uniforms.gTime, new THREE.Vector3(p.x, p.y + 1.45, p.z)); const P = new Props(); projector(P, basis(this.big, p.x, p.y, p.z)); this.proj.group.add(P.mesh(this.prop, 'projector')); this.g.scene.add(this.proj.group);
   }
   setProjection(v: number) {
-    v = clamp(v); if (v > 0) this.fig ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.forEach((d) => this.proj.figure(geometry(d))));
+    v = clamp(v); /* the first call builds the figure, which takes a while */ this.fig ??= Promise.all([false, true].map((head) => this.pool.run<MeshData>({ t: 'figure', head }, 9))).then((a) => a.forEach((d) => this.proj.figure(geometry(d))));
     this.proj.v.value = v; this.sh.proj.value = v * v * (3 - 2 * v); this.proj.group.visible = v > 0.001;
   }
 

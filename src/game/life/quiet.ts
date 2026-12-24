@@ -6,7 +6,7 @@ import type { Spot } from '../kit';
 import type { Life } from './index';
 import { Act, type Info } from './act';
 import { Hands, V, clamp } from './hands';
-import { std, mesh } from './things';
+import { drop, std, mesh, share } from './things';
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4();
 const hour = (h: number) => `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 /** Sitting down; time can run faster while the player rests. */
@@ -40,14 +40,15 @@ export class Bed extends Pause {
     this.L.ui.panel({ title: this.info.title, note: `${hour(t)}, energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : ['E', 'Rest for an hour'], keys: busy ? [['X', 'Wake up']] : [['Q', 'Sleep until morning'], ['X', 'Get up']] });
   }
 }
+/** The player's place: on the platform between the listeners, beside the tea things. */ const DX = 0.45, DZ = 1.35;
 /** An evening with a dambura player in the tea house. */
 export class Listen extends Act {
   info: Info = { id: 'dambura', title: 'Dambura evening', dari: 'شب دمبوره', icon: 'dambura', note: 'An old man plays in the tea house after sunset. Sit and listen.', hours: [17, 23] }; r = 2.4; room: [number, number] = [2.6, 1.2]; private snd: LoopHandle | null = null; private inst: THREE.Object3D | null = null; private t = 0; private clap = false; private beat = 0; private heard = 0; private hh = new Hands(); private said = 0;
   find() { return this.L.stand('teahouse2_seat', 652, -260); }
   label() { return 'Sit and listen to the dambura'; }
   async build(root: THREE.Group) {
-    const m = this.g.npcs.spawn({ model: 'elder_man', name: 'The dambura player', ...this.xz(0.1, 1.9), yaw: this.spot.yaw + Math.PI, story: true, anim: 'sit_ground' }) as unknown as import('../../actors/person').Person; this.people.push(m); m.act = (r, dt) => this.play(r, dt); for (const [k, x, z, y] of [['man_c', -1.35, 1.2, 1.9], ['man_a', 1.4, 1.3, -2]] as [NpcModel, number, number, number][]) { const n = this.g.npcs.spawn({ model: k, name: 'Listener', ...this.xz(x, z), yaw: this.spot.yaw + y, story: true, anim: 'sit_ground' }) as unknown as import('../../actors/person').Person, h = new Hands(); this.people.push(n); n.act = (r, dt) => { if (this.on && this.clap) this.clapping(r, h); h.apply(r, dt); }; }
-    this.snd = this.g.audio.loop('dambura', { pos: this.w(0.1, 0.6, 1.9), vol: 0.9, ref: 3.5 }); const o = await this.g.assets.instance('props/dambura.glb'); if (!o || !this.root) return; this.inst = o; root.add(o);
+    const m = this.g.npcs.spawn({ model: 'elder_man', name: 'The dambura player', ...this.xz(DX, DZ), yaw: this.spot.yaw + Math.PI, story: true, anim: 'sit_ground' }) as unknown as import('../../actors/person').Person; this.people.push(m); m.act = (r, dt) => this.play(r, dt); for (const [k, x, z, y] of [['man_c', -1.35, 1.2, 1.9], ['man_a', 1.4, 1.3, -2]] as [NpcModel, number, number, number][]) { const n = this.g.npcs.spawn({ model: k, name: 'Listener', ...this.xz(x, z), yaw: this.spot.yaw + y, story: true, anim: 'sit_ground' }) as unknown as import('../../actors/person').Person, h = new Hands(); this.people.push(n); n.act = (r, dt) => { if (this.on && this.clap) this.clapping(r, h); h.apply(r, dt); }; }
+    this.snd = this.g.audio.loop('dambura', { pos: this.w(DX, 0.6, DZ), vol: 0.9, ref: 3.5 }); const o = share(await this.g.assets.instance('props/dambura.glb')); if (!o || !this.root) return; this.inst = o; root.add(o);
   }
   private xz(x: number, z: number) { const p = this.w(x, 0, z); return { x: p.x, z: p.z, y: this.g.world.floorAt(p.x, p.z, this.spot.y + 0.3) }; }
   /** The neck points up to his left; the right hand strums over the body. */
@@ -56,7 +57,8 @@ export class Listen extends Act {
     if (this.inst && this.root) { const p = r.root.localToWorld(a.clone().addScaledVector(d, -0.2)), q = d.transformDirection(r.root.matrixWorld), n = V(0, 0, 1).transformDirection(r.root.matrixWorld); n.addScaledVector(q, -n.dot(q)).normalize(); this.orient(this.inst, p, q, n); }
   }
   private orient(o: THREE.Object3D, p: THREE.Vector3, neck: THREE.Vector3, face: THREE.Vector3) { const x = _w.crossVectors(neck, face).normalize(); _m.makeBasis(x, neck, face); const inv = new THREE.Matrix4().copy(this.root!.matrixWorld).invert(); _m.setPosition(p).premultiply(inv); o.position.setFromMatrixPosition(_m); o.quaternion.setFromRotationMatrix(_m); }
-  begin() { this.heard = 0; this.clap = false; this.said = 0; void this.g.player.play('sit_ground', { loop: true }); }
+  begin() { this.heard = 0; this.clap = false; this.said = 0; void this.g.player.play('sit_ground', { loop: true }); this.look([[-2.3, 1.7, -0.7], [2.3, 1.7, -0.7], [-1, 1.7, -0.85]], [0.05, 0.6, 1.05], 52); this.g.audio.music(null); }
+  end() { this.g.audio.music('explore'); }
   tick(dt: number) { this.heard += dt; this.beat += dt; this.L.rest(dt * 0.6); this.g.player.heal(dt * 3); if (this.g.input.pressed('KeyE')) this.clap = !this.clap; if (this.clap && this.beat > 0.93) { this.beat = 0; this.g.audio.play('clap', { pos: this.g.player.position, vol: 0.7 }); for (const x of [-1.35, 1.4]) this.g.audio.play('clap', { pos: this.w(x, 0.7, 1.25), vol: 0.35 }); } if (this.said < 1 && this.heard > 9) { this.said = 1; void this.g.ui.say('The dambura player', 'Two strings. If you need more, you are hiding something.', undefined, 3.4); } if (this.heard > 20 && this.said < 2) { this.said = 2; this.L.done('dambura'); this.L.friend('The dambura player', 1); this.g.ui.toast('Dambura evening', 'You will hum this tomorrow.'); } this.L.ui.panel({ title: 'Dambura evening', note: `Energy ${Math.round(this.L.energy)} of 100`, main: ['E', this.clap ? 'Stop clapping' : 'Clap along'], keys: [['X', 'Get up']] }); }
   pose(r: Rig, h: Hands) { if (this.clap) this.clapping(r, h); }
   private clapping(r: Rig, h: Hands) { const y = r.local('Pelvis', _w).y + 0.42, o = 0.02 + 0.11 * Math.abs(Math.sin((this.beat / 0.93) * Math.PI)); for (const k of [0, 1]) h.body(k, V((k ? -1 : 1) * o, y, 0.34), { f: V(k ? 0.25 : -0.25, 0.7, 0.6), n: V(k ? 1 : -1, 0, 0), grip: 0.05, quick: 36 }); }
@@ -90,9 +92,9 @@ export class Herd extends Act { sight = 130;
     }
   }
   tick(dt: number) {
-    this.run(dt); const n = this.flock.filter((o) => o.in).length, i = this.g.input; if (i.pressed('KeyE') && this.shout <= 0) { this.shout = 0.9; void this.g.player.play('wave', { upper: true }); this.g.audio.play('sheep', { pos: this.flock[0].p, vol: 0.8 }); void this.g.ui.say('Nawroz', 'Hey, hey! Home!', undefined, 1.2); } const p = this.g.player.position; this.far = Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 85 ? this.far + dt : 0; if (this.far > 3) { this.L.stop(); return; }
+    this.run(dt); const n = this.flock.filter((o) => o.in).length, i = this.g.input; if (i.pressed('KeyE') && this.shout <= 0) { this.shout = 0.9; void this.g.player.play('wave', { upper: true }); this.g.audio.play('sheep', { pos: this.flock[0].p, vol: 0.8 }); void this.g.ui.say('Jan Mohsen', 'Hey, hey! Home!', undefined, 1.2); } const p = this.g.player.position; this.far = Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 85 ? this.far + dt : 0; if (this.far > 3) { this.L.stop(); return; }
     if (n === this.flock.length) { this.paid = true; this.L.pay(80, 'All the sheep are home'); this.L.done('herd'); this.L.friend('The shepherd', 1); this.L.stop(); return; } this.L.ui.panel({ title: 'Bring the sheep home', note: `${n} of ${this.flock.length} in the fold`, main: ['E', 'Call out to move them'], keys: [['X', 'Leave them']] });
   }
   end() { this.g.ui.unmark('fold'); }
-  hide() { for (const o of this.flock) o.root.removeFromParent(); this.flock = []; super.hide(); }
+  hide() { for (const o of this.flock) { o.root.removeFromParent(); drop(o.root); } this.flock = []; super.hide(); }
 }

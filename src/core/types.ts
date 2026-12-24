@@ -15,6 +15,9 @@ export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water'
 export interface System {
   name: string;
   init?(): Promise<void> | void;
+  /** Things that will come into the scene later, to be prepared while loading; `warmed` is called when that is done. */
+  warm?(): THREE.Object3D[] | Promise<THREE.Object3D[]>;
+  warmed?(): void;
   fixed?(dt: number): void;
   update?(dt: number): void;
   late?(dt: number): void;
@@ -67,6 +70,7 @@ export interface PlayerApi {
   /** Plays a clip from anims.glb. Resolves at the end of a one-shot, at once for loops. null returns to locomotion. */
   play(clip: string | null, opts?: { loop?: boolean; upper?: boolean; speed?: number }): Promise<void>;
   damage(n: number, from?: V3): void;
+  /** thrown off the feet and hurt */ tumble(n: number, from: V3): void;
   heal(n: number): void;
   /** Object held in both hands (switches to carry clips); null drops the reference. */
   carry(obj: THREE.Object3D | null): void;
@@ -161,13 +165,14 @@ export interface MissionsApi { index: number; active: string | null; start(id: s
   readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
 export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
 
-export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number }
+export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
 export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
   loop(name: string, o?: SoundOpts): LoopHandle;
   music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
   duck(on: boolean): void;
+  /** the car radio plays: the score is silent */ radio(on: boolean): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
 }
 
@@ -180,7 +185,7 @@ export interface Events {
   'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
   'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
   'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc };
-  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; 'player:land': { speed: number };
+  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; 'player:land': { speed: number };
   footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
   'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };
   'game:start': Record<string, never>; 'game:pause': { on: boolean }; 'game:end': Record<string, never>;

@@ -5,7 +5,7 @@ These lines were written for the game and have no source. The English is the sub
 | Dari | English | Where |
 |---|---|---|
 | چای سبز | Green tea | Chai Sabz, mission title |
-| نوروز! هنوز خواب استی؟ | Nawroz! Are you still asleep? | Chai Sabz |
+| جان محسن! هنوز خواب استی؟ | Jan Mohsen! Are you still asleep? | Chai Sabz |
 | زود بیا، چای یخ می‌شود. | Then put the shoes on the motorbike. The tea is getting cold, and so am I. | Chai Sabz |
 | آهسته بیا، سرک خراب است. | Follow the line on your map. And drive like the road has potholes, because it does. | Chai Sabz |
 | مه؟ هیچ گپ نیست! | Need? Can a man not pour tea for his nephew? | Chai Sabz |
@@ -15,10 +15,11 @@ These lines were written for the game and have no source. The English is the sub
 | بیرون استم، کاکا. بوت هم پوشیده‌ام. | I am standing outside, Kaka. With shoes on. | Chai Sabz |
 | بشین، بشین. چای سبز با هیل. | Sit, sit. Green, with cardamom. | Chai Sabz |
 | تشکر، کاکا جان. خو، چی کار داری؟ | Tashakor, Kaka jan. So. What do you need? | Chai Sabz |
+| مه پیش می‌روم. تو با موترسایکل بیا. | I will go ahead to the field. You take the motorbike. | Chai Sabz |
 | کچالو | Potato | Kachalu, mission title |
 | سرک خراب بود، حاجی صاحب. | The road took its share, Haji Sahib. | Kachalu |
 | بگیر، پیسه‌ات. | Here, (amount) afghani. Buy something for the suspension. | Kachalu |
-| نوروز! زود بیا، پیش صلصال! | Nawroz! It is Basir. Ustad Zahra is at the big niche. She says somebody has been digging inside the cliff. At night! | Kachalu |
+| جان محسن! زود بیا، پیش صلصال! | Jan Mohsen! It is Basir. Ustad Zahra is at the big niche. She says somebody has been digging inside the cliff. At night! | Kachalu |
 | آمدم. | Inside the cliff? I am coming. | Kachalu |
 | رحیم دو بوجی بار کرد، باز کمرش یادش آمد. | Rahim loaded two sacks. Then he remembered his back. | Kachalu |
 | زانوهایت را قات کن! | Bend the knees! The knees! Not like Rahim. | Kachalu |
@@ -36,7 +37,9 @@ These lines were written for the game and have no source. The English is the sub
 | صلصال هر روز همینجا را می‌دید. | Fifty-five metres. He looked at this every day. | The Empty Niche |
 | این چیست؟ | What is it, boss? A hand with a lamp? | The Empty Niche |
 | گپ نزن. برو! | It is a house in Dubai. Drive. | The Empty Niche |
-| بردند! بگیرشان! | They have it! Nawroz, they have it! | The Empty Niche |
+| بردند! بگیرشان! | They have it! Jan Mohsen, they have it! | The Empty Niche |
+| سیل کو! مگر اول بالا. | Look at this! Somebody was digging here. But first the top, she said. | The Empty Niche |
+| موتر کاکا! بدو! | Kaka's pickup! Run! | The Empty Niche |
 | باز بزن! | Again! Again! | Dust |
 | چراغش شکست! | His light fell off! I saw it! | Dust |
 | مردیم؟ | I closed my eyes. Did we die? | Dust |
@@ -57,7 +60,7 @@ These lines were written for the game and have no source. The English is the sub
 | خانه‌ام همینجاست. | I am home. | City of Screams |
 | بچه‌ها! بزنیدش! | My coat. This is a good coat. Boys! Take his legs! | City of Screams |
 | بگیر... بگیرش! | Take it. It was cursed anyway. Everything here is steep. | City of Screams |
-| همه منتظر استند. زود بیا. | Nawroz? The whole village is at the niche. Bring him his lamp. | City of Screams |
+| همه منتظر استند. زود بیا. | Jan Mohsen? The whole village is at the niche. Bring him his lamp. | City of Screams |
 | شباش! از پیش شش نفر تیر شدی. | You walked past six men. I should be paying you instead. | City of Screams |
 | روشنایی صلصال | The light of Salsal | The Light of Salsal, mission title, title screen, credits |
 | کمربندت را بسته کن. | We will discuss it. Seat belt. | The Light of Salsal |
@@ -425,3 +428,8 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - سفر بخیر : "good journey" : tailgates of the painted truck, cargo three-wheeler and farm trailer
 - کابل — بامیان : "Kabul — Bamyan" : route board over the minibus windscreen
 - بامیان / BMN 07352 : "Bamyan" and an invented number : number plates on the new vehicles
+
+### names of places
+
+- خانه : "Home" : the place name over the small map at the hero's house
+- چایخانه کاکا قربان : "Kaka Qurban's tea house" : the place name at the tea house

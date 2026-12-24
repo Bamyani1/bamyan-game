@@ -52,7 +52,7 @@ export function layStreet(T: Town) {
         if (b[0] === 's_motos') { const m = 3 + ((r() * 3) | 0); for (let i = 0; i < m; i++) { const [a, c] = at(0.1 + (i - m / 2) * 0.82, zs + 0.2 + r() * 0.15); T.add('motorbike', a, c, yaw + Math.PI + (r() - 0.5) * 0.22, r()); } const [bx, bz] = at(0.1 - 0.41, zs + 0.27); T.box(bx, T.height(bx, bz) + 0.5, bz, m * 0.41, 0.5, 0.9, yaw); take(x, z, 1.9); }
         else { const o = put(b[0], x, z, yaw + (r() - 0.5) * 0.24, b[2]); if (b[3]) solid(o, b[3], 1, b[4]); } } }
       if (r() < 0.3) { const [x, z] = at(u.w * 0.8, 3.1); if (open(x, z, 0.4) && T.edge(x, z).d > 1) put('s_door', x, z, yaw, 0.5, 1); }
-      if (r() < 0.16) { const [x, z] = at(u.w * r(), Math.min(D - 5.4, 5.2)); if (T.edge(x, z).d > 0.2) T.add('litter', x, z, yaw, r()); }
+      if (r() < 0.16) { const [x, z] = at(u.w * r(), Math.min(D - 5.4, 5.2)); if (T.edge(x, z).d > 0.2) { const q = r(); if (!quiet(x, z, 1) && Math.hypot(x + 16, z + 211) > 4.6 /* the donkey man: a cart keeps him off the place found by actSpots */) T.add('litter', x, z, yaw, q); } }
     } else if (s - lampS > 0) { // solar street lamps on the narrow side
       const [x, z] = at(0.02, 2.66); if (T.edge(x, z).d > 0.08 && open(x, z, 0.3)) { lampS = s + 47; const o = put('s_solar', x, z, yaw, 0.3); solid(o, 0.075, 6.5, 0.075); const [lx, lz] = at(0.02, 4.1); O.street.push(lx, o.y + 6.1, lz); O.night.push(lx, o.y + 6.1, lz, 0.95); }
     }

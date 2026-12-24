@@ -9,7 +9,7 @@ import { standinDef, standinClips } from './standin';
 /** Kinds of surface on one person, stored per vertex. */
 export const CLOTH = 0, SKIN = 1, SHOE = 2, TROUSER = 3, EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
-export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; pattern?: number }
+export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; pattern?: number; /** sits in a long dress: the trousers lie behind the cloth */ sat?: boolean }
 interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number; /** has aBack: the inner of two layers of cloth is drawn a little further away */ back?: boolean }
 
 let detail: THREE.DataTexture | null = null;
@@ -45,17 +45,17 @@ vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cr
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
-  const u = { pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) } };
+  const u = { pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ? 1 : 0 } };
   m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); if (p.back) D.P_BACK = '';
-  if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') m.roughness = 0.62;
+  if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
       vBd = aBd;
       #if defined( P_SWAY ) && defined( USE_SKINNING )
         { float hem = P_SWAY < 0.5 ? ( 1.0 - smoothstep( 0.5, 0.95, aBd.y ) ) * step( 0.42, aBd.y ) * step( aBd.w, 0.5 ) * step( abs( aBd.x ), 0.3 ) : 0.0; vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float t = gTime * 2.3 + at.x * 1.7 + at.z * 2.1; vec2 w = vec2( sin( t + aBd.y * 9.0 + aBd.x * 6.0 ), cos( t * 0.83 + aBd.y * 7.0 + aBd.z * 5.0 ) ) * ( 0.003 + 0.0035 * min( 2.5, length( gWind ) ) ); transformed.xz += w * hem; }
       #endif`);
-    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif');
+    if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef P_BACK\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\nif (pSat > 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.16 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS)
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
@@ -105,6 +105,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #elif !defined( P_HAIR )
         roughnessFactor = mix( mix( roughnessFactor, 0.58, pSkin ), 0.9, pHairK );
       #endif`)
+      .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
+      #ifdef P_HAIR
+        normal = nonPerturbedNormal = normalize( vNormal ); /* cards are lit like the round head, front and back alike */
+      #endif`)
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
       #if !defined( P_FAR ) && !defined( P_HAIR )
       {
@@ -124,7 +128,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       }
       #endif`)
       .replace('#include <opaque_fragment>', /* glsl */`
-      #ifndef P_HAIR
+      #ifdef P_HAIR
+      outgoingLight -= totalSpecular * 0.55;
+      #else
+      outgoingLight -= totalSpecular * 0.75 * pHairK; /* the painted hair shows between the cards: no brighter than they are */
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
       #endif
       #ifdef USE_CSM
@@ -138,6 +145,10 @@ const parts = new Map<string, Part>();
 /** For a clone made elsewhere: puts skin and cloth back on, by the name of the material. */
 export function under(m: THREE.Material) { const p = parts.get(m.name); return p ? dress(m as THREE.MeshStandardMaterial, p) : m; }
 const made = new Map<string, THREE.Material>();
+/** The same clothes for sitting in a long dress, and back. */
+export function seated(m: THREE.Material, on: boolean) {
+  const u = m.userData as { part?: Part; dye?: Dye; up?: THREE.Material }; if (!on) return u.up ?? m; if (u.up || u.part?.kind !== 'body') return m; const v = dyed(m, ':sat', { ...u.dye, trouser: u.dye?.cloth, sat: true }); v.userData.up = m; return v;
+}
 /** The same material in other colours; shared by everybody who wears them. */
 export function dyed(m: THREE.Material, key: string, d: Dye) {
   const p = m.userData.part as Part | undefined; if (!p) return m; const id = m.uuid + key; let v = made.get(id); if (v) return v;
@@ -147,6 +158,18 @@ export function dyed(m: THREE.Material, key: string, d: Dye) {
 // ---- faces ----
 /** Bones of the face, and how the head stood when it was skinned. */
 export interface FaceDef { head: number; inv: THREE.Quaternion; size: number; /** how much an eyelid bone must move for one metre of lid */ lid: number; eyes: number[]; top: number[]; low: number[]; jaw: number; lip: number; corner: number[]; cheek: number[]; brow: number[]; nose: number; all: number[]; mid: THREE.Vector3 }
+
+/** Hats that stand too high on their heads: metres down, and radians to the front. */
+const LOW: [RegExp, number, number][] = [[/^h_goatee_cap/, 0.024, 0.1], [/^h_old_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04]];
+function lower(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, down: number, tip: number) {
+  const I = M.clone().invert(), n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tip); for (let i = 0; i < n; i++) c.add(v.fromArray(bind, i * 4)); c.divideScalar(n);
+  for (let i = 0; i < n; i++) { v.fromArray(bind, i * 4).sub(c).applyQuaternion(q).add(c); v.y -= down; v.toArray(bind, i * 4); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
+}
+/** Hair cards get the normals of a round head: with their own flat ones each card mirrored sky and sun as a grey flake. */
+function round(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, mid: THREE.Vector3, size: number) {
+  const n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), N = new THREE.Matrix3().setFromMatrix4(M).transpose(), cx = mid.x, cy = mid.y + 0.015 * size, cz = mid.z - 0.085 * size;
+  for (let i = 0; i < n; i++) v.set(bind[i * 4] - cx, bind[i * 4 + 1] - cy, bind[i * 4 + 2] - cz).normalize().applyMatrix3(N).normalize().toArray(o, i * 3); g.setAttribute('normal', new THREE.BufferAttribute(o, 3));
+}
 
 /** Works out for every vertex where it sits on the body and what it is, and dresses the materials. */
 export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world: Map<string, THREE.Matrix4>): FaceDef | undefined {
@@ -164,6 +187,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       v.fromBufferAttribute(p, i).applyMatrix4(M); const r = root(i), f = (k: number) => sum[r * 6 + k] / tot[r]; let k = CLOTH; if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH; else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
       out[i * 4] = v.x; out[i * 4 + 1] = v.y; out[i * 4 + 2] = v.z; out[i * 4 + 3] = k;
     }
+    if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]);
     g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, back: !!g.attributes.aBack, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
   }
   const all: number[] = []; bones.forEach((b, i) => { if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose/.test(b.name)) all.push(i); });
@@ -362,7 +386,7 @@ export class Rig {
   /** radians: roll into turns, forward lean, walking direction relative to the facing */ roll = 0; pitch = 0; legYaw = 0; lookYaw = 0; lookPitch = 0; aimPitch = 0;
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0; footY = [0, 0]; footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)]; private fy = [0, 0]; private drop = 0;
-  /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0];
+  /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0]; /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()]; footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
   onStep: ((left: boolean) => void) | null = null; freeze = 0;
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
@@ -457,13 +481,13 @@ export class Rig {
       this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
+    this.fk(); if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
   }
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; let m = this.mods.get(i); if (!m) this.mods.set(i, (m = new THREE.Quaternion())); m.copy(q); }
   private fk() {
     const { mp, mq, lq, li, pose } = this, bn = this.def.bones;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w); const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw));
-    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2)));
+    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45)); this.mod('Spine1', qa.setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.bend * 0.35))); this.mod('Spine2', qa.setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5).premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2)));
     this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.35))); this.mod('Head', yaw(0.45).premultiply(qb.setFromAxisAngle(side, -this.lookPitch * 0.65)));
     for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     // whole body: walking direction, then lean about the feet
@@ -479,9 +503,10 @@ export class Rig {
     const { mp, mq, lq } = this, bn = this.def.bones; for (const j of this.kids[i]) { const p = bn[j].parent; qa.fromArray(mq, p * 4); va.copy(bn[j].pos).multiplyScalar(this.bs).applyQuaternion(qa); va.x += mp[p * 3]; va.y += mp[p * 3 + 1]; va.z += mp[p * 3 + 2]; va.toArray(mp, j * 3); if (j !== keep) qa.multiply(qb.fromArray(lq, j * 4)).toArray(mq, j * 4); }
   }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation. */
-  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false) {
+  /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0; /** the shoulders follow the handlebars, radians */ twist = 0;
+  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0) {
     const { mp, mq, lq } = this; const A = sA.fromArray(mp, a * 3), Bm = sB.fromArray(mp, b * 3), C = sC.fromArray(mp, c * 3); const l1 = A.distanceTo(Bm), l2 = Bm.distanceTo(C); const d = sD.copy(t).sub(A); const dl = Math.min(d.length(), (l1 + l2) * 0.998); if (dl < 0.05) return; d.normalize();
-    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, 0, 1); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
+    const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))); const pole = sP.copy(Bm).sub(A); if (knee) pole.set(0, 0, 1); else if (side) pole.normalize().lerp(ve.set(side * 0.75, -0.8, -0.35), this.elbows); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(d, -d.z); pole.normalize();
     const nb = sN.copy(A).addScaledVector(d, l1 * ca).addScaledVector(pole, l1 * Math.sqrt(1 - ca * ca)), nc = sM.copy(A).addScaledVector(d, dl);
     qc.setFromUnitVectors(vd.copy(Bm).sub(A).normalize(), ve.copy(nb).sub(A).normalize()); const e = C.sub(Bm).applyQuaternion(qc).normalize(); const pa = this.def.bones[a].parent;
     qa.fromArray(mq, a * 4).premultiply(qc).normalize().toArray(mq, a * 4); if (pa >= 0) qb.fromArray(mq, pa * 4).invert().multiply(qa).toArray(lq, a * 4); this.refk(a, c);
@@ -499,6 +524,12 @@ export class Rig {
       // Sole flat on the ground: the foot turns back to how it stands in the bind pose.
       qb.identity(); for (let b = F[i]; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat); qa.fromArray(this.mq, F[i] * 4).slerp(qb, w).normalize().toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
   }
+  /** A foot on a pedal, a peg or the ground beside the bike. */
+  private rest(i: number) {
+    const k = this.key, s = i ? 'R' : 'L', f = k[`${s}_Foot`], w = this.footW[i]; if (f < 0 || k.L_Thigh < 0) return; this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[0].fromArray(this.mp, f * 3).lerp(this.footT[i], w), true); this.level(f, w);
+  }
+  /** Sole flat: the foot turns back to how it stands in the bind pose. */
+  private level(f: number, w: number) { qb.identity(); for (let b = f; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat); qa.fromArray(this.mq, f * 4).slerp(qb, w).normalize().toArray(this.mq, f * 4); this.refk(f, -1); }
   private limb(s: 'L' | 'R', t: THREE.Vector3, w: number) { const k = this.key, h = k[`${s}_Hand`]; if (h < 0) return; this.solve(k[`${s}_UpperArm`], k[`${s}_Forearm`], h, sT[0].fromArray(this.mp, h * 3).lerp(t, w)); this.refk(h, -1); }
   /** Finger direction, palm normal and finger joints of a hand, from the bind pose. */
   private frameOf(i: number): HandFrame | null {
@@ -518,7 +549,7 @@ export class Rig {
     for (const k of F.joints) { tR.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind); qb.fromArray(lq, k.j * 4).slerp(tR, o.w).toArray(lq, k.j * 4); }
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
     const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h); }
-    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w)); this.refk(F.h, -1); o.miss = tC.add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p);
+    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1); this.refk(F.h, -1); o.miss = tC.add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p);
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
@@ -529,6 +560,10 @@ export class Rig {
   local(k: KeyBone, out: THREE.Vector3) { const i = this.key[k]; return i < 0 ? out.set(0, 1, 0) : out.fromArray(this.mp, i * 3); }
   /** Puts an object that is a child of the root between the hands. */
   hold(o: THREE.Object3D, dy = 0, dz = 0) { this.local('L_Hand', va); this.local('R_Hand', vb); o.position.copy(va).add(vb).multiplyScalar(0.5); o.position.y += dy; o.position.z += dz; }
+  /** A long handle (its own y axis, working end down) through both fists, or level in the right hand while walking. */
+  shaft(o: THREE.Object3D, both: boolean) {
+    this.palm(1, vb); if (both) this.palm(0, va).sub(vb).negate().normalize(); else va.set(0, 0.12, -1).normalize(); vc.set(0, 1, 0).addScaledVector(va, -va.y).normalize(); o.quaternion.setFromRotationMatrix(tM.makeBasis(vd.copy(va).cross(vc), va, vc)); o.position.copy(vb).addScaledVector(va, both ? -0.5 : 0);
+  }
   /** Attaches to one hand (model-space rotation follows the bone). */
   inHand(o: THREE.Object3D, k: KeyBone, off: THREE.Matrix4) { const i = this.key[k]; if (i < 0) return; _s.setScalar(1); o.matrixAutoUpdate = false; o.matrix.compose(_v.fromArray(this.mp, i * 3), _q.fromArray(this.mq, i * 4), _s).multiply(off); o.matrixWorldNeedsUpdate = true; }
 }

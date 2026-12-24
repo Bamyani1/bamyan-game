@@ -4,6 +4,8 @@ interface Deck { state: MusicState; src: AudioBufferSourceNode; gain: GainNode; 
 const INSTEAD: Record<MusicState, MusicState[]> = { title: ['explore'], explore: ['title'], tense: ['title', 'explore'], chase: ['tense', 'explore'], finale: ['title', 'explore'] };
 /** Seconds of quiet between plays of the explore piece, so that it does not wear out. */
 const REST = 55;
+/** How loud each piece plays: the one for walking about stays behind the town, the wind and the night. */
+const LEVEL: Record<MusicState, number> = { title: 1, explore: 0.45, tense: 1, chase: 1, finale: 1 };
 /** One piece at a time; changes land on a bar line of the piece that is playing. */
 export class Music {
   want: MusicState | null = null; private deck: Deck | null = null; private busy = false; private rest = 0; private used: MusicState[] = [];
@@ -19,10 +21,10 @@ export class Music {
     try {
       while (this.want !== (this.deck?.state ?? null)) {
         const s = this.want, m = this.m, clip = s ? await this.find(s) : null; if (s !== this.want) continue; const old = this.deck, now = m.ctx.currentTime, at = old ? this.line(old) : now + 0.03;
-        if (old) { const len = s === 'chase' ? 0.5 : s ? Math.min(2, old.bar) : 2.6; const p = old.gain.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now); else p.cancelScheduledValues(now); old.gain.gain.setTargetAtTime(0, at, len / 4); old.src.stop(at + len * 1.6); this.deck = null; }
-        if (!s) break; if (!clip) { this.want = null; break; }
-        const loop = !!clip.meta.loop, src = m.source(clip, loop), gain = m.ctx.createGain(), fast = s === 'chase' || s === 'finale' || !old; gain.gain.value = 0; src.connect(gain); gain.connect(m.bus.music); gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + (fast ? 0.03 : 0.6)); src.start(at, clip.from);
-        const life = s === 'explore' ? clip.len * 2 : loop ? Infinity : clip.buf.duration; this.deck = { state: s, src, gain, t0: at, bar: clip.meta.bar ?? 2, end: at + life }; if (loop && life < Infinity) { gain.gain.setValueAtTime(1, at + life - 4); gain.gain.linearRampToValueAtTime(0, at + life); src.stop(at + life + 0.02); }
+        if (old) { const len = s === 'chase' ? 0.5 : s ? Math.min(2, old.bar) : old.state === 'explore' ? 5 : 2.6; const p = old.gain.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now); else p.cancelScheduledValues(now); old.gain.gain.setTargetAtTime(0, at, len / 4); old.src.stop(at + len * 1.6); this.deck = null; }
+        if (!s) break; if (!clip) { if (m.ready) this.want = null; break; } // the list of sounds may still be on its way: update() asks again
+        const L = LEVEL[s], loop = !!clip.meta.loop, src = m.source(clip, loop), gain = m.ctx.createGain(), fast = s === 'chase' || s === 'finale' || !old; gain.gain.value = 0; src.connect(gain); gain.connect(m.bus.music); gain.gain.setValueAtTime(0, at); const rise = s === 'explore' ? 6 : fast ? 0.03 : 0.6; gain.gain.linearRampToValueAtTime(L, at + rise); src.start(at, clip.from);
+        const life = s === 'explore' ? clip.len * 2 : loop ? Infinity : clip.buf.duration; this.deck = { state: s, src, gain, t0: at, bar: clip.meta.bar ?? 2, end: at + life }; if (loop && life < Infinity) { gain.gain.setValueAtTime(L, at + life - 8); gain.gain.linearRampToValueAtTime(0, at + life); src.stop(at + life + 0.02); }
         this.used = [s, ...this.used.filter((x) => x !== s)]; for (const x of this.used.splice(2)) m.drop('music_' + x);
       }
     } finally { this.busy = false; }

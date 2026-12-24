@@ -10,11 +10,15 @@ interface Group { type: string; x: number; y: number; z: number; yaw: number; sx
 const AZ = 12; // pictures around the tree
 const EL = [0, 18, 45].map((d) => (d * Math.PI) / 180); // camera heights the pictures were taken from
 const MAXV = 18;
-/** The far pictures get no shadow from their own leaves, so sunlight is scaled by the side we look from: first number facing the sun, second with the sun behind us; the third number scales sky light. Fitted to the middle mesh, see NOTES.md. */
-const SELF_SHADE = [0.24, 0.33, 0.4];
+/** Far pictures, and meshes past the reach of leaf shadows, get no shadow from their own leaves. So the sun's way through the crown is worked out instead, with the same lumps of light and shade in both.
+ *  First number: sunlight left on leaves in shade, second: on leaves in the sun, third: sky light on the pictures. Fitted to meshes with real leaf shadows. */
+const SELF_SHADE = [0.02, 1, 0.72];
+/** p: spot in the tree, l: way to the light, both in the tree's own space; c: crown radius and tree height. The crown is an egg; lumps of about a metre break its edge. */
+const CROWN = /* glsl */ `float sunIn(vec3 p, vec3 l, vec2 c){ vec3 k = 1. / vec3(c.x, .52 * c.y, c.x), q = (p - vec3(0., .54 * c.y, 0.)) * k; l *= k; float a = dot(l, l), b = dot(q, l); float t = max(0., (sqrt(max(0., b * b - a * (dot(q, q) - 1.))) - b) / a);
+    vec3 w = p * 1.9 + sin(p.yzx * 1.3) * 1.2; float n = sin(w.x) * sin(w.y + 1.) * sin(w.z + 2.) + .5 * sin(w.x * 2.3 + w.y) * sin(w.y * 2.1 + w.z) ; return smoothstep(.3, .64, exp(-t * .7) + .42 * n); }`;
 
 /** Light through thin leaves, added after the normal lights. Same in all three versions so the swaps do not flash. */
-const GLOW = (mask: string) => /* glsl */ `#include <lights_fragment_end>
+const GLOW = (mask: string) => /* glsl */ `
   #if NUM_DIR_LIGHTS > 0
   { vec3 sL = directionalLights[0].direction; float thru = max(dot(-normal, sL), 0.) * .22 + pow(max(dot(-normalize(vViewPosition), sL), 0.), 4.) * .30;
     reflectedLight.directDiffuse += ${mask} * thru * directionalLights[0].color * RECIPROCAL_PI * diffuseColor.rgb * vec3(1.1, 1.1, .6); }
@@ -26,6 +30,10 @@ const IGN = 'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.067
 const WIND = /* glsl */ `uniform float uTime; uniform vec2 uWind;
   vec2 sway(vec3 root, float y){ float ph = root.x * .13 + root.z * .17, gust = sin(uTime * .7 + root.x * .021 + root.z * .017) * .5 + .5; float h = max(0., y - 1.); return uWind * (.35 + .9 * gust) * (.4 + sin(uTime * 1.1 + ph) * .6) * h * h * .0042; }`;
 
+/** Shade of a tree on itself, before the light through the leaves is added. */
+const SELF = (when: string, sun: string, sky: string) => /* glsl */ `#include <lights_fragment_end>
+  ${when} { reflectedLight.directDiffuse *= ${sun}; reflectedLight.indirectDiffuse *= ${sky}; }\n`;
+const uSelf = { value: new THREE.Vector3(...SELF_SHADE) };
 /** One material for the near and middle meshes. fade = Vector4(in start, in end, out start, out end), metres. */
 /** Poplar bark: pale cream above, darker and furrowed near the ground. low = 0 at the foot, 1 from 2.5 m up. */
 const BARK = (on: string, low: string) => `#include <color_fragment>\n { vec3 bk = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .3); bk = bk * mix(vec3(.62, .59, .53), vec3(1.12, 1.11, 1.03), ${low}); diffuseColor.rgb = mix(diffuseColor.rgb, bk, ${on}); }`;
@@ -34,15 +42,17 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
   m.userData.leaves = true; m.color.setScalar(1.25); // COLOR_0 is stored divided by 1.25
   m.normalScale.setScalar(0.7); m.alphaToCoverage = coverage;
   const patch = (lit: boolean) => (s: Shader) => {
-    Object.assign(s.uniforms, shared, { uFade: { value: fade } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${WIND}\nvarying float vDist; varying vec2 vTree;`).replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-      vTree = vec2(position.y, 0.);
+    Object.assign(s.uniforms, shared, { uFade: { value: fade }, uSelf });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${WIND}\nuniform vec2 uCast; uniform vec3 uLight; attribute vec2 aCrown; varying float vDist; varying vec2 vTree; varying vec4 vIn; flat varying vec3 vL; flat varying vec2 vC;`).replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+      vTree = vec2(position.y, 0.); vIn = vec4(position, 0.); vC = aCrown; vL = vec3(0., 1., 0.);
       #ifdef USE_INSTANCING
-      { vec3 root = (modelMatrix * instanceMatrix[3]).xyz; vDist = distance(uEye.xz, root.xz); mat3 iM = mat3(instanceMatrix); vec2 w = sway(root, position.y); w += sin(uTime * 6. + position.x * 5. + position.y * 4. + root.x) * .012 * min(1., length(position.xz)); transformed += vec3(w.x, 0., w.y) * iM / dot(iM[0], iM[0]); float tq = dot(position, vec3(23., 17., 29.)); vTree.y = sin(uTime * (6. + 3. * fract(tq)) + tq * 3. + root.x) * min(.3, .09 + .14 * length(uWind)); }
+      { vec3 root = (modelMatrix * instanceMatrix[3]).xyz; vDist = distance(uEye.xz, root.xz); mat3 iM = mat3(instanceMatrix); vL = uLight * iM / vec3(dot(iM[0], iM[0]), dot(iM[1], iM[1]), dot(iM[2], iM[2])); { float h = .5 + .42 * sin(position.x * 2.3 + position.y * 1.9 + 1.5 * sin(position.z * 2.1)); vIn.w = smoothstep(h - .08, h + .08, (vDist - uCast.x) / (uCast.y - uCast.x)); } /* lump by lump: half of each kind of shade would be no shade */ vec2 w = sway(root, position.y); w += sin(uTime * 6. + position.x * 5. + position.y * 4. + root.x) * .012 * min(1., length(position.xz)); transformed += vec3(w.x, 0., w.y) * iM / dot(iM[0], iM[0]); float tq = dot(position, vec3(23., 17., 29.)); vTree.y = sin(uTime * (6. + 3. * fract(tq)) + tq * 3. + root.x) * min(.3, .09 + .14 * length(uWind)); }
       #else
       vDist = 0.;
-      #endif`).replace('uniform float uTime;', 'uniform float uTime; uniform vec3 uEye;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${IGN}\nvarying float vDist; varying vec2 vTree; uniform vec4 uFade;`)
+      #endif`).replace('uniform float uTime;', 'uniform float uTime; uniform vec3 uEye;')
+      // where the drawn shade takes over, shadow is asked for from outside the crown, on the sunny side: hills and houses still count, own leaves do not
+      .replace('#include <shadowmap_vertex>', '#if defined(USE_SHADOWMAP) && defined(USE_INSTANCING)\n worldPosition.xyz += uLight * vIn.w * length(instanceMatrix[0].xyz) * aCrown.x * 1.5 / max(.35, length(uLight.xz));\n #endif\n #include <shadowmap_vertex>');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${IGN}\n${CROWN}\nvarying float vDist; varying vec2 vTree; uniform vec4 uFade; uniform vec3 uSelf; varying vec4 vIn; flat varying vec3 vL; flat varying vec2 vC;`)
       // Small mips turn a twig into a solid blob. Read a sharper mip, and past it let noise decide, so leaves stay leaves and sky shows through.
       .replace('#include <map_fragment>', /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.);
         { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
@@ -53,7 +63,7 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
           #endif
         }
         { float n = ign(gl_FragCoord.xy); if (n >= smoothstep(uFade.x, uFade.y, vDist) || n < smoothstep(uFade.z, uFade.w, vDist)) discard; }`);
-    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - step(.25, vMapUv.x)', 'smoothstep(.1, 2.6, vTree.x)') + '\n diffuseColor.rgb *= mix(1., 1. + vTree.y, step(.25, vMapUv.x)); /* leaves turn over in the wind and show their pale side */\n if (ign(gl_FragCoord.xy + 5.) >= smoothstep(.3, .75, length(vViewPosition))) discard; /* only the middle stem is solid: the camera may pass through the others */').replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')).replace('#include <alphatest_fragment>', '').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', GLOW('step(.25, vMapUv.x)'));
+    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - step(.25, vMapUv.x)', 'smoothstep(.1, 2.6, vTree.x)') + '\n diffuseColor.rgb *= mix(1., 1. + vTree.y, step(.25, vMapUv.x)); /* leaves turn over in the wind and show their pale side */\n if (ign(gl_FragCoord.xy + 5.) >= smoothstep(.3, .75, length(vViewPosition))) discard; /* only the middle stem is solid: the camera may pass through the others */').replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')).replace('#include <alphatest_fragment>', '').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', SELF('if (vIn.w > 0.)', 'mix(1., uSelf.x + (uSelf.y - uSelf.x) * mix(.6, sunIn(vIn.xyz, vL, vC), step(.25, vMapUv.x)), vIn.w)', '1.') + GLOW('step(.25, vMapUv.x)'));
   };
   m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => 'treeMesh'; 
   const depth = new THREE.MeshDepthMaterial({ map: src.map, alphaTest: 0.45, side: THREE.DoubleSide }); depth.onBeforeCompile = (s) => { patch(false)(s); s.uniforms.uFade = { value: new THREE.Vector4(-2, -1, 1e8, 1e9) }; }; depth.customProgramCacheKey = () => 'treeMeshDepth';
@@ -62,11 +72,6 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
   return { material: m, depth, first };
 }
 
-const SELF = /* glsl */ `
-  #if NUM_DIR_LIGHTS > 0
-  reflectedLight.directDiffuse *= mix(.7, mix(uSun.x, uSun.y, .5 + .5 * dot(normalize(vViewPosition), directionalLights[0].direction)), cardLeaf);
-  #endif
-  reflectedLight.indirectDiffuse *= uSun.z * mix(vec3(1.), vec3(1.05, 1., .55), cardLeaf); /* light passed between leaves turns greener */ reflectedLight.indirectSpecular *= uSun.z;`;
 /** Two triangles, x and y from -1 to 1. The shader turns them to the camera. */
 function cardGeometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }
 
@@ -74,10 +79,10 @@ const CARD_VERT_PARS = /* glsl */ `
   #define AZ ${AZ}.
   uniform vec4 uTree[${MAXV}]; // radius, height, picture columns, unused
   uniform vec4 uCell[${MAXV}]; // block corner u, v; one picture's width, height (all in 0..1 of the atlas)
-  uniform vec3 uEye, uSunDir; uniform vec4 uFade; ${WIND}
+  uniform vec3 uEye, uLight; uniform vec4 uFade; ${WIND}
   attribute float aKind;
   varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist;
-  flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot;
+  flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; flat varying vec3 vL; flat varying vec3 vPic;
   const float ELV[3] = float[3](${EL.map((e) => e.toFixed(6)).join(',')});
   // One stored picture: where this corner lands in it (s), how far to slide per metre of stored depth (p), its corner in the atlas (c).
   void frameOf(float ia, int ie, vec3 q, vec3 v, vec4 tr, vec4 ce, out vec2 s, out vec2 p, out vec2 c){
@@ -93,15 +98,16 @@ const CARD_VERT = /* glsl */ `
   float el = asin(clamp(v.y, -1., 1.)); vec3 r = normalize(vec3(v.z, 0., -v.x) + vec3(1e-5, 0., 0.)), u = cross(v, r); float ce0 = abs(cos(el)), se0 = abs(sin(el));
   vec3 q = r * position.x * tr.x + u * position.y * (.5 * tr.y * ce0 + tr.x * se0); vCard = vec2(position.x * tr.x, position.y * (.5 * tr.y * ce0 + tr.x * se0));
   float fa = fract(atan(v.x, v.z) / 6.2831853) * AZ, ia = floor(fa); float ec = clamp(el, ELV[0], ELV[2]); int ie = ec < ELV[1] ? 0 : 1; float fe = (ec - ELV[ie]) / (ELV[ie + 1] - ELV[ie]);
-  vMix = vec4(fa - ia, fe, tr.x, tr.y); float ib = mod(ia + 1., AZ);
+  vL = uLight * vRot; vPic = vec3(ia, float(ie), tr.w); vMix = vec4(fa - ia, fe, tr.x, tr.y); float ib = mod(ia + 1., AZ);
   frameOf(ia, ie, q, v, tr, ce, vS0.xy, vP0.xy, vC0.xy); frameOf(ib, ie, q, v, tr, ce, vS0.zw, vP0.zw, vC0.zw); frameOf(ia, ie + 1, q, v, tr, ce, vS1.xy, vP1.xy, vC1.xy); frameOf(ib, ie + 1, q, v, tr, ce, vS1.zw, vP1.zw, vC1.zw);
   vDist = distance(uEye.xz, wMid.xz); vec3 transformed = mid + q; vec2 sw = sway(iW[3].xyz, max(0., transformed.y)); transformed += (vec3(sw.x, 0., sw.y) * M) / sc2;
   if (projectionMatrix[2][3] == 0.) transformed -= v * tr.x; // shadow card sits behind the crown, so a tree never shades its own picture
   if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); // not needed at this distance: no pixels`;
 const CARD_FRAG_PARS = /* glsl */ `
   ${IGN}
-  uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSun; // uPic: one picture's size in the atlas (0..1)
-  varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist; flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; vec3 cardN; float cardLeaf; // 1 on leaves, 0 on pale bark (told apart by blue against green)
+  ${CROWN}
+  uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSelf; // uPic: one picture's size in the atlas (0..1)
+  varying vec2 vCard; varying vec4 vS0, vS1; varying float vDist; flat varying vec4 vP0, vP1; flat varying vec4 vC0, vC1; flat varying vec4 vMix; flat varying mat3 vRot; flat varying vec3 vL; flat varying vec3 vPic; vec3 cardN; float cardLeaf, cardSun = 1.; // 1 on leaves, 0 on pale bark (told apart by blue against green)
   vec2 inPic(vec2 s){ return vec2(s.x, -s.y) * .5 + .5; }`;
 /** Pick one of the four nearest pictures per pixel with noise, slide by stored depth, read colour and normal: 4 texture reads. */
 const CARD_FRAG = /* glsl */ `
@@ -113,28 +119,35 @@ const CARD_FRAG = /* glsl */ `
     vec2 n2 = fract(vec2(n, n * 1.618 + .5 * fract(gl_FragCoord.y * .5))); bool B = n2.x < smoothstep(.15, .85, vMix.x), T = n2.y < smoothstep(.15, .85, vMix.y);
     vec4 S = T ? vS1 : vS0, P = T ? vP1 : vP0, C = T ? vC1 : vC0; vec2 s = B ? S.zw : S.xy, p = B ? P.zw : P.xy, c = B ? C.zw : C.xy; vec2 size = vec2(textureSize(tCol, 0)) * uPic;
     vec2 g = vCard / vec2(2. * vMix.z, vMix.w) * size, gx = dFdx(g), gy = dFdy(g); float lod = clamp(.5 * log2(max(dot(gx, gx), dot(gy, gy))) - .6, 0., 4.); vec2 e = 1.5 / size;
-    vec2 t = s; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; }
+    vec2 t = s; float dp = 0.; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; dp = d; }
     vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
+    cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
     float mag = max(1., 1. / max(1e-3, sqrt(max(dot(gx, gx), dot(gy, gy))))); float a = clamp((tx.a - .5) * mag + .5, 0., 1.);
     #ifdef ALPHA_TO_COVERAGE
     a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (a < .08) discard;
     #else
     if (a * (1. + .25 * lod) < mix(.5, n2.y, .5)) discard; a = 1.;
     #endif
-    cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); diffuseColor = vec4(tx.rgb * diffuseColor.rgb, a); }`;
+    diffuseColor = vec4(tx.rgb * diffuseColor.rgb, a);
+    #ifdef STANDARD
+    { /* back to the spot in the tree this pixel was painted from */ float ca = (vPic.x + (B ? 1. : 0.)) * 6.2831853 / ${AZ}., ce = T ? (vPic.y > .5 ? ${EL[2].toFixed(5)} : ${EL[1].toFixed(5)}) : (vPic.y > .5 ? ${EL[1].toFixed(5)} : 0.), cl = cos(ce), sl = sin(ce); vec3 f = vec3(sin(ca) * cl, sl, cos(ca) * cl), rr = vec3(cos(ca), 0., -sin(ca));
+      vec3 at3 = vec3(0., vMix.w * .5, 0.) + rr * t.x * vMix.z + cross(f, rr) * t.y * (.5 * vMix.w * cl + vMix.z * sl) + f * dp * (vMix.z * cl + .5 * vMix.w * sl);
+      cardSun = vPic.z > .5 ? smoothstep(-.35, .75, dot(cardN, normalize(vL)) + .3 * sin(at3.x * 1.7) * sin(at3.y * 1.9) * sin(at3.z * 1.7)) : sunIn(at3, vL, vMix.zw); /* rows and groves: many crowns in one picture */ }
+    #endif
+  }`;
 
 /** Far pictures for one atlas. table = manifest.atlases[i]; one InstancedMesh with attribute aKind draws every tree in it in one call. */
 function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, shared: Shared, fade: THREE.Vector4, coverage: boolean): Mats {
   const pad = (a: THREE.Vector4[], n: number) => { while (a.length < n) a.push(new THREE.Vector4(1, 1, 1, 1)); return a; };
-  const own = { tCol: { value: tCol }, tNrm: { value: tNrm }, uFade: { value: fade }, uPic: { value: new THREE.Vector2(...table.picture) }, uSun: { value: new THREE.Vector3(SELF_SHADE[0], SELF_SHADE[1], SELF_SHADE[2]) },
-    uTree: { value: pad(table.trees.map((t) => new THREE.Vector4(t.radius, t.height, table.columns, 0)), MAXV) }, uCell: { value: pad(table.trees.map((t) => new THREE.Vector4(t.block[0], t.block[1], table.picture[0], table.picture[1])), MAXV) } };
+  const own = { tCol: { value: tCol }, tNrm: { value: tNrm }, uFade: { value: fade }, uPic: { value: new THREE.Vector2(...table.picture) }, uSelf,
+    uTree: { value: pad(table.trees.map((t) => new THREE.Vector4(t.radius, t.height, table.columns, table.name === 'group' ? 1 : 0)), MAXV) }, uCell: { value: pad(table.trees.map((t) => new THREE.Vector4(t.block[0], t.block[1], table.picture[0], table.picture[1])), MAXV) } };
   const patch = (lit: boolean) => (s: Shader) => {
     Object.assign(s.uniforms, shared, own);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${CARD_VERT_PARS}`).replace('#include <begin_vertex>', CARD_VERT)
       // Ask for shadow from a point on the sunny side of the crown, so the tree's own shadow does not darken its picture but a hill or house still does.
-      .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uSunDir * length(M[0]) * tr.x * 1.5 / max(.35, length(uSunDir.xz));\n #endif\n #include <shadowmap_vertex>');
+      .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uLight * length(M[0]) * tr.x * 1.5 / max(.35, length(uLight.xz));\n #endif\n #include <shadowmap_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CARD_FRAG_PARS}`).replace('#include <map_fragment>', CARD_FRAG);
-    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - cardLeaf', '.85')).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vRot * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', GLOW('cardLeaf') + SELF);
+    if (lit) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', BARK('1. - cardLeaf', '.85')).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vRot * cardN, 0.)).xyz); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <lights_physical_fragment>', LOWSPEC).replace('#include <lights_fragment_end>', SELF('', 'mix(.7, mix(uSelf.x, uSelf.y, cardSun), cardLeaf)', 'uSelf.z * mix(vec3(1.), vec3(1.03, 1., .62), cardLeaf)') + ' reflectedLight.indirectSpecular *= uSelf.z;' + GLOW('cardLeaf'));
   };
   const m = new THREE.MeshStandardMaterial({ name: 'tree_far', roughness: 0.85, metalness: 0, envMapIntensity: 0.9 }); m.userData.leaves = true; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = coverage; m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => 'treeCard';
   const depth = new THREE.MeshDepthMaterial(); depth.onBeforeCompile = patch(false); depth.customProgramCacheKey = () => 'treeCardDepth';
@@ -165,11 +178,11 @@ function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } 
 const rnd = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Call after trees on roads and in houses are marked with a height below -400. */
 export async function createTrees(g: Game) {
-  const T = g.world.trees, Q = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 }[g.settings.quality], D = { near: 30 * Q, mid: 85 * Q, group: 900 }, coverage = g.settings.quality === 'ultra';
-  const shared = { uTime: g.engine.uniforms.gTime, uWind: g.engine.uniforms.gWind, uEye: { value: new THREE.Vector3() }, uSunDir: g.engine.uniforms.gSunDir }; const root = new THREE.Group(); root.name = 'trees'; const CELL = 64;
+  const T = g.world.trees, SIZE = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 }, D = { near: 30 * SIZE[g.engine.level], mid: 85 * SIZE[g.engine.level], group: 900 }, coverage = g.settings.quality === 'ultra';
+  const shared = { uTime: g.engine.uniforms.gTime, uWind: g.engine.uniforms.gWind, uEye: { value: new THREE.Vector3() }, uLight: g.engine.uniforms.gLightDir, uCast: { value: new THREE.Vector2(50, 60) } }; const root = new THREE.Group(); root.name = 'trees'; const CELL = 64;
   type Slot = { mesh: THREE.InstancedMesh; n: number; /** how many of them can reach the sharpest shadow map */ close?: number; /** same trees, depth only */ first?: THREE.InstancedMesh }; const slots: { near: Slot; mid: Slot; shade: Slot }[] = []; const farCast: { s: Slot; kind: THREE.InstancedBufferAttribute; list: Set<number> }[] = []; let dense = false; const cells = new Map<string, number[]>(); let M = new Float32Array(0), C = new Float32Array(0), V = new Uint8Array(0); const last = new THREE.Vector3(1e9, 0, 0);
   const where: { atlas: number; index: number }[] = [], cast: [number, number][] = [];
-  const inst = (geo: THREE.BufferGeometry, mt: { material: THREE.Material; depth: THREE.Material }, n: number): Slot => { const m = new THREE.InstancedMesh(geo, mt.material, n); m.customDepthMaterial = mt.depth; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; root.add(m); return { mesh: m, n: 0 }; };
+  const inst = (geo: THREE.BufferGeometry, mt: { material: THREE.Material; depth: THREE.Material }, n: number, /** crown radius, tree height */ crown?: [number, number]): Slot => { if (crown) { const a = new Float32Array(n * 2); for (let i = 0; i < n; i++) a.set(crown, i * 2); geo.setAttribute('aCrown', new THREE.InstancedBufferAttribute(a, 2)); } const m = new THREE.InstancedMesh(geo, mt.material, n); m.customDepthMaterial = mt.depth; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; root.add(m); return { mesh: m, n: 0 }; };
   const put = (s: Slot, i: number) => { if (s.n >= s.mesh.instanceMatrix.count) return; s.mesh.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), s.n * 16); (s.mesh.instanceColor!.array as Float32Array).set(C.subarray(i * 3, i * 3 + 3), s.n * 3); s.n++; };
   const flush = (s: Slot) => { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.first) { s.first.count = s.n; s.first.visible = s.n > 0 && dense; } for (const a of [s.mesh.instanceMatrix, s.mesh.instanceColor!]) { a.clearUpdateRanges(); a.addUpdateRange(0, s.n * a.itemSize); a.needsUpdate = true; } };
   const early = (s: Slot, mat: THREE.Material) => { if (coverage) return s; const m = new THREE.InstancedMesh(s.mesh.geometry, mat, 1); m.instanceMatrix = s.mesh.instanceMatrix; m.frustumCulled = false; m.renderOrder = -5; m.visible = false; root.add(m); s.first = m; return s; };
@@ -178,8 +191,8 @@ export async function createTrees(g: Game) {
   const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), dir = new THREE.Vector3(), lastDir = new THREE.Vector3(), lastFar = new THREE.Vector3(1e9, 0, 0); let lastFov = 0;
   const around = (r: number, f: (i: number, d: number) => void) => { const p = g.camera.position, c = Math.ceil(r / CELL), cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL); for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) for (const i of cells.get(`${cx + a},${cz + b}`) ?? []) { const d = Math.hypot(T[i * 6] - p.x, T[i * 6 + 2] - p.z); if (d < r) f(i, d); } };
   /** How far full and middle detail reach. Shorter in dense stands: about 7 full and 60 middle trees at most. `now` glides to `want`. */
-  const now = { near: D.near, mid: D.mid }, want = { near: D.near, mid: D.mid, cast: D.mid }, V4 = () => new THREE.Vector4(), fade = { near: V4(), mid: V4(), card: V4(), lone: V4() };
-  const glide = (jump: boolean) => { for (const k of ['near', 'mid'] as const) now[k] += jump ? want[k] - now[k] : THREE.MathUtils.clamp(want[k] - now[k], -0.08, 0.08); fade.near.set(-2, -1, now.near * 0.95, now.near); fade.mid.set(now.near * 0.95, now.near, now.mid * 0.96, now.mid); fade.card.set(now.mid * 0.96, now.mid, D.group * 0.96, D.group); fade.lone.set(now.mid * 0.96, now.mid, 9e5, 1e6); }; glide(true);
+  const now = { near: D.near, mid: D.mid, cast: D.mid }, want = { near: D.near, mid: D.mid, cast: D.mid }, V4 = () => new THREE.Vector4(), fade = { near: V4(), mid: V4(), card: V4(), lone: V4() };
+  const glide = (jump: boolean) => { for (const k of ['near', 'mid', 'cast'] as const) now[k] += jump ? want[k] - now[k] : THREE.MathUtils.clamp(want[k] - now[k], -0.08, 0.08); fade.near.set(-2, -1, now.near * 0.95, now.near); fade.mid.set(now.near * 0.95, now.near, now.mid * 0.84, now.mid); fade.card.set(now.mid * 0.84, now.mid, D.group * 0.96, D.group); fade.lone.set(now.mid * 0.84, now.mid, 9e5, 1e6); shared.uCast.value.set(now.cast * 0.75, now.cast); }; glide(true);
   /** Meshes only for trees in view (with room for 3 m of walking and 6 degrees of turning); shadows for all trees around. */
   const place = () => { const cam = g.camera, p = cam.position; cam.getWorldDirection(dir); if (p.distanceTo(last) < 3 && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return; const jump = p.distanceTo(last) > 30; last.copy(p); lastDir.copy(dir); lastFov = cam.fov; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const s of slots) s.near.n = s.mid.n = s.shade.n = s.shade.close = 0; cast.length = 0;
@@ -187,13 +200,14 @@ export async function createTrees(g: Game) {
     dense = cast.length > 40; want.near = THREE.MathUtils.clamp(cast[7]?.[0] ?? 1e9, Math.min(7, D.near), D.near); want.mid = THREE.MathUtils.clamp(cast[60]?.[0] ?? 1e9, Math.min(18, D.mid), D.mid); const cr = THREE.MathUtils.clamp(Math.ceil((cast[18]?.[0] ?? 1e9) / 6) * 6, 12, want.mid); /* leaf shadows beyond the first trees come from flat pictures */ if (cr !== want.cast) { want.cast = cr; lastFar.set(1e9, 0, 0); } if (jump) glide(true);
     const n1 = Math.max(now.near, want.near) + 3.2, m0 = Math.min(now.near, want.near) * 0.95 - 3.2, m1 = Math.max(now.mid, want.mid) + 3.2;
     for (const [d, i] of cast) { if (d > m1) break; const s = slots[V[i]], h = M[i * 16 + 5] * 9; ball.center.set(T[i * 6], T[i * 6 + 1] + h, T[i * 6 + 2]); ball.radius = h + 4 + d * 0.12; if (!fr.intersectsSphere(ball)) continue; if (d < n1) put(s.near, i); if (d > m0) put(s.mid, i); }
-    const sun = Math.max(0.1, g.engine.uniforms.gSunDir.value.y), reach = g.engine.csm.maxFar * 0.07 + 8 + (20 * Math.sqrt(1 - sun * sun)) / sun; for (const [d, i] of cast) { if (d >= want.cast) break; const s = slots[V[i]].shade; put(s, i); if (d < reach) s.close = s.n; }
+    const cut = Math.max(now.cast, want.cast) + 3.2, sun = Math.max(0.1, g.engine.uniforms.gSunDir.value.y), reach = g.engine.csm.maxFar * 0.07 + 8 + (20 * Math.sqrt(1 - sun * sun)) / sun; for (const [d, i] of cast) { if (d >= cut) break; const s = slots[V[i]].shade; put(s, i); if (d < reach) s.close = s.n; }
     for (const s of slots) { flush(s.near); flush(s.mid); flush(s.shade); }
-    if (p.distanceTo(lastFar) < 12 && farCast.length) return; lastFar.copy(p); for (const f of farCast) f.s.n = f.s.close = 0; const L: [number, number][] = []; around(g.engine.csm.maxFar + 12, (i, d) => { if (d >= want.cast) L.push([d, i]); }); L.sort((a, b) => a[0] - b[0]); for (const [d, i] of L) for (const f of farCast) if (f.list.has(i) && f.s.n < f.kind.count) { f.kind.array[f.s.n] = where[V[i]].index; put(f.s, i); if (d < reach + 12) f.s.close = f.s.n; } for (const f of farCast) { flush(f.s); f.kind.needsUpdate = true; } };
+    if (p.distanceTo(lastFar) < 12 && farCast.length) return; lastFar.copy(p); for (const f of farCast) f.s.n = f.s.close = 0; const L: [number, number][] = []; around(g.engine.csm.maxFar + 12, (i, d) => { /* this list is made every 12 m, so it starts that much sooner */ if (d >= cut - 12) L.push([d, i]); }); L.sort((a, b) => a[0] - b[0]); for (const [d, i] of L) for (const f of farCast) if (f.list.has(i) && f.s.n < f.kind.count) { f.kind.array[f.s.n] = where[V[i]].index; put(f.s, i); if (d < reach + 12) f.s.close = f.s.n; } for (const f of farCast) { flush(f.s); f.kind.needsUpdate = true; } };
   const pack = await loadTrees(`${g.assets.base}nature/trees/`); const names: string[] = []; const pick: Record<string, number[]> = {};
     for (const [k, l] of Object.entries(pack.manifest.kinds)) for (const t of l) if (t.mid) { (pick[k] ??= []).push(names.length); names.push(t.name); where.push({ atlas: pack.manifest.atlases.findIndex((a) => a.name === t.atlas), index: t.index }); }
   const F = (a: number, b: number, c: number, d: number) => new THREE.Vector4(a, b, c, d); const nm = meshMaterial(pack.src, shared, fade.near, coverage), mm = meshMaterial(pack.src, shared, fade.mid, coverage); (mm.material as THREE.MeshStandardMaterial).normalMap = null; /* too small to see from here */
-  for (const n of names) slots.push({ near: early(inst(pack.geo[n + '_near'], nm, 160), nm.first), mid: early(inst(pack.geo[n + '_mid'], mm, 700), mm.first), shade: shadowOnly(inst(pack.geo[n + '_shade'], nm, 700)) });
+  const size = (n: string): [number, number] => { const w = where[names.indexOf(n)], t = pack.manifest.atlases[w.atlas].trees[w.index]; return [t.radius, t.height]; };
+  for (const n of names) slots.push({ near: early(inst(pack.geo[n + '_near'], nm, 160, size(n)), nm.first), mid: early(inst(pack.geo[n + '_mid'], mm, 700, size(n)), mm.first), shade: shadowOnly(inst(pack.geo[n + '_shade'], nm, 700, size(n))) });
   const n = T.length / 6; M = new Float32Array(n * 16); C = new Float32Array(n * 3); V = new Uint8Array(n); const o = new THREE.Object3D(), c = new THREE.Color(); const lists: number[][] = pack.atlases.map(() => []);
     for (let i = 0; i < n; i++) { const e = i * 6; if (T[e + 1] < -400) continue; const x = T[e], y = T[e + 1], z = T[e + 2], s = T[e + 4];
       const r = rnd(i, 7), k = T[e + 3] === 0 ? (r < 0.3 ? 'poplar' : r < 0.9 ? 'poplar_clump' : 'poplar_young') : T[e + 3] === 1 ? (r < 0.82 ? 'willow' : 'thicket') : 'apricot'; V[i] = pick[k][Math.floor(rnd(i, 11) * 2.999)];
@@ -206,5 +220,5 @@ export async function createTrees(g: Game) {
     for (const a of [0, 1]) { const at = pack.atlases[a], geo = cardGeometry(), cap = Math.min(4000, Math.max(1, lists[a].length)), kind = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); geo.setAttribute('aKind', kind); farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, list: new Set(lists[a]) }); }
     { const at = pack.atlases[2], G = gr.groups, geo = cardGeometry(), kind: number[] = []; const mt = cardMaterial(at.table, at.col, at.nrm, shared, F(D.group * 0.96, D.group, 1e6, 2e6), coverage); const s = inst(geo, mt, Math.max(1, G.length)); G.forEach((e, i) => { kind.push((e.type === 'poplar_row' ? 0 : 3) + e.dense); o.position.set(e.x, e.y - 0.1, e.z); o.rotation.set(0, e.yaw + (rnd(i, 9) < 0.5 ? Math.PI : 0), 0); o.scale.set(e.sx, e.sy, e.type === 'poplar_row' ? 1 : e.sx); o.updateMatrix(); s.mesh.setMatrixAt(i, o.matrix); const v = 0.9 + rnd(i, 5) * 0.2; s.mesh.setColorAt(i, c.setRGB(v, v, v * 0.95)); }); geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(Float32Array.from(kind), 1)); s.n = G.length; flush(s); s.mesh.name = 'far_group'; }
   g.scene.add(root); g.engine.adopt(root);
-  return () => { shared.uEye.value.copy(g.camera.position); place(); glide(false); };
+  let lv = g.engine.level; return () => { if (lv !== g.engine.level) { lv = g.engine.level; D.near = 30 * SIZE[lv]; D.mid = 85 * SIZE[lv]; lastFar.set(1e9, 0, 0); last.set(1e9, 0, 0); } shared.uEye.value.copy(g.camera.position); place(); glide(false); };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Game } from '../core/types';
+import type { Game, Npc, PlayerApi } from '../core/types';
+import type { Rig } from '../actors/rig';
 /** Used until the module that owns an anchor has published it. */
 const FALL: Record<string, [number, number, number?]> = {
   home: [-470, -612, 2.6], home_bike: [-476, -622, 1.5], teahouse_door: [60, -224, 0], tea_seat_player: [62, -228, 0], tea_seat_uncle: [64, -228, -1.5], depot: [690, -262, 0], potato_field: [-292, -470, 0], sack_1: [-296, -474], sack_2: [-298, -472], sack_3: [-300, -475], sack_4: [-294, -477], sack_5: [-297, -478], sack_6: [-301, -478], hilux_spot: [-312, -462, 2.8], garage: [751, -276], police_post: [600, -262],
@@ -13,6 +14,8 @@ export const vec = (s: { x: number; y: number; z: number }) => new THREE.Vector3
 export function onRoad(g: Game, x: number, z: number, minW = 0, max = 260): Spot {
   const r = g.world.nearestRoad(x, z, max, minW); if (!r) return { x, z, y: g.world.heightAt(x, z), yaw: 0 }; const p = r.road.p, k = r.k, a = Math.max(0, k - 3), b = Math.min(p.length - 3, k + 3); return { x: p[k], y: p[k + 1], z: p[k + 2], yaw: Math.atan2(p[b] - p[a], p[b + 2] - p[a + 2]) };
 }
+/** In front of the tea house, where Jan Mohsen comes back to the world: at the roadside, looking down the bazaar. */
+export function outside(g: Game): Spot { const d = spot(g, 'teahouse_door'), yaw = d.yaw + Math.PI - 1.25, x = d.x - Math.sin(d.yaw) * 4.1 - Math.sin(yaw) * 2, z = d.z - Math.cos(d.yaw) * 4.1 - Math.cos(yaw) * 2; return { x, z, y: g.world.heightAt(x, z), yaw }; }
 /** Joins road routes through a list of points. */
 export function via(g: Game, pts: [number, number][]) {
   const o: [number, number][] = []; for (let i = 0; i < pts.length - 1; i++) { const a = new THREE.Vector3(pts[i][0], g.world.heightAt(...pts[i]), pts[i][1]), b = new THREE.Vector3(pts[i + 1][0], g.world.heightAt(...pts[i + 1]), pts[i + 1][1]); const r = g.vehicles.route(a, b) as unknown; o.push(...(Array.isArray(r) && r.length > 1 ? (r as [number, number][]) : [pts[i], pts[i + 1]])); } return o.filter((p, i) => !i || Math.hypot(p[0] - o[i - 1][0], p[1] - o[i - 1][1]) > 1);
@@ -38,7 +41,7 @@ let relicG: THREE.BufferGeometry | undefined, relicM: THREE.Material[] | undefin
 export function relic() {
   if (!relicG) {
     const s = new THREE.Shape(); const pts = [[-0.13, -0.15], [-0.03, -0.17], [0.09, -0.15], [0.14, -0.05], [0.11, 0.06], [0.13, 0.14], [0.02, 0.17], [-0.07, 0.15], [-0.14, 0.07], [-0.12, -0.03]]; pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); relicG = new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 }).translate(0, 0.17, 0);
-    const map = tex(512, 512, (x) => { x.fillStyle = '#27488a'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${noise(i) > 0.5 ? '214,196,160' : '14,26,58'},${noise(i + 3) * 0.16})`; x.fillRect(noise(i * 1.3) * 512, noise(i * 2.7) * 512, 3 + noise(i + 8) * 22, 2 + noise(i + 4) * 9); } x.strokeStyle = '#7c2f22'; x.lineWidth = 7; x.fillStyle = '#d9b184'; x.beginPath(); x.moveTo(150, 420); x.bezierCurveTo(170, 330, 200, 300, 214, 268); x.bezierCurveTo(236, 238, 290, 236, 330, 256); x.bezierCurveTo(352, 270, 340, 292, 316, 292); x.bezierCurveTo(300, 330, 262, 360, 238, 450); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#c98a2c'; x.beginPath(); x.ellipse(276, 240, 66, 24, 0, 0, Math.PI); x.fill(); x.stroke(); const f = x.createRadialGradient(276, 176, 4, 276, 180, 110); f.addColorStop(0, 'rgba(255,226,150,.95)'); f.addColorStop(1, 'rgba(255,190,90,0)'); x.fillStyle = f; x.fillRect(130, 40, 300, 260); x.fillStyle = '#f2d488'; x.beginPath(); x.moveTo(276, 116); x.quadraticCurveTo(312, 200, 276, 236); x.quadraticCurveTo(240, 200, 276, 116); x.fill(); x.stroke(); x.strokeStyle = 'rgba(40,24,14,.55)'; x.lineWidth = 2; for (let i = 0; i < 12; i++) { x.beginPath(); let a = noise(i) * 512, b = noise(i + 20) * 512; x.moveTo(a, b); for (let k = 0; k < 6; k++) x.lineTo((a += (noise(i * 7 + k) - 0.5) * 90), (b += (noise(i * 5 + k) - 0.5) * 90)); x.stroke(); } }); map.repeat.set(1 / 0.34, 1 / 0.38); map.offset.set(0.5, 0.02);
+    const map = tex(512, 512, (x) => { x.fillStyle = '#27488a'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${noise(i) > 0.5 ? '214,196,160' : '14,26,58'},${noise(i + 3) * 0.16})`; x.fillRect(noise(i * 1.3) * 512, noise(i * 2.7) * 512, 3 + noise(i + 8) * 22, 2 + noise(i + 4) * 9); } x.strokeStyle = '#7c2f22'; x.lineWidth = 7; x.fillStyle = '#d9b184'; x.beginPath(); x.moveTo(150, 420); x.bezierCurveTo(170, 330, 200, 300, 214, 268); x.bezierCurveTo(236, 238, 290, 236, 330, 256); x.bezierCurveTo(352, 270, 340, 292, 316, 292); x.bezierCurveTo(300, 330, 262, 360, 238, 450); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#c98a2c'; x.beginPath(); x.ellipse(276, 240, 66, 24, 0, 0, Math.PI); x.fill(); x.stroke(); const f = x.createRadialGradient(276, 176, 4, 276, 180, 110); f.addColorStop(0, 'rgba(255,226,150,.95)'); f.addColorStop(1, 'rgba(255,190,90,0)'); x.fillStyle = f; x.fillRect(130, 40, 300, 260); x.fillStyle = '#f2d488'; x.beginPath(); x.moveTo(276, 116); x.quadraticCurveTo(312, 200, 276, 236); x.quadraticCurveTo(240, 200, 276, 116); x.fill(); x.stroke(); x.strokeStyle = 'rgba(40,24,14,.55)'; x.lineWidth = 2; for (let i = 0; i < 12; i++) { x.beginPath(); let a = noise(i) * 512, b = noise(i + 20) * 512; x.moveTo(a, b); for (let k = 0; k < 6; k++) x.lineTo((a += (noise(i * 7 + k) - 0.5) * 90), (b += (noise(i * 5 + k) - 0.5) * 90)); x.stroke(); } }); map.repeat.set(1 / 0.34, 1 / 0.38); map.offset.set(0.5, 0.5); /* the outline runs from -0.17 to 0.17 */
     relicM = [new THREE.MeshStandardMaterial({ map, roughness: 0.86, bumpMap: map, bumpScale: 0.8 }), new THREE.MeshStandardMaterial({ color: 0xb79c74, roughness: 1 })];
   } const m = new THREE.Mesh(relicG, relicM); m.castShadow = true; return m;
 }
@@ -51,6 +54,28 @@ export function lamp(near = false) {
     halo = new THREE.SpriteMaterial({ map: tex(128, 128, (x) => { const r = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 16; i++) { const f = i / 16; r.addColorStop(f, `rgba(255,${Math.round(196 - 70 * f)},${Math.round(110 - 65 * f)},${(0.6 * (1 - f) ** 5).toFixed(4)})`); } x.fillStyle = r; x.fillRect(0, 0, 128, 128); }), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
   } const o = new THREE.Group(); for (const p of lampParts) o.add(new THREE.Mesh(p.g, p.m)); let h = halo!; if (near) { h = h.clone(); } const s = new THREE.Sprite(h); s.scale.setScalar(1.6); s.position.y = 0.17; o.add(s); return o;
 }
+let phG: THREE.BufferGeometry | undefined, phM: THREE.Material | undefined;
+/** Jan Mohsen's phone, upright, screen towards +x. */
+export function phone() { if (!phG) { phG = new THREE.BoxGeometry(0.01, 0.145, 0.07); phM = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.28, metalness: 0.2 }); } const m = new THREE.Mesh(phG, phM); m.castShadow = true; return m; }
+const _h = new THREE.Vector3(), _r = new THREE.Vector3(); const soft = (k: number) => k * k * (3 - 2 * k);
+type Posed = { root: THREE.Object3D; pose?: ((r: Rig, dt: number) => void) | null; posed?: ((r: Rig) => void) | null; act?: ((r: Rig, dt: number) => void) | null };
+/** Something small in the right hand: a phone that goes to the ear, or a glass that waits in the lap and goes to the mouth. */
+export class Raise {
+  private k = 0; private left = 0; private used = false; private steer; private hero: boolean;
+  constructor(private who: Posed, private o: THREE.Object3D, private glass = false) { this.hero = 'posed' in who; who.root.add(o); o.visible = glass; this.steer = (r: Rig, dt: number) => { this.hand(r, dt); if (!this.hero) this.lay(r); }; if (this.hero) { who.pose = this.steer; who.posed = (r) => this.lay(r); } else who.act = this.steer; }
+  /** Up for so many seconds; `now` on a cut, when the hand is there already. */
+  up(secs = 1e9, now = false) { this.used = true; this.left = secs; if (now) this.k = 1; }
+  down() { this.left = 0; }
+  private hand(r: Rig, dt: number) {
+    this.left -= dt; this.k = Math.max(0, Math.min(1, this.k + (this.left > 0 ? dt : -dt) / (this.glass ? 0.75 : 0.5))); const k = soft(this.k), p = r.palms[1]; if (!this.glass && this.used && this.k === 0) return this.end(); /* the handlebars want this hand next */ r.local('Head', _h); p.dir = 1;
+    if (this.glass) { p.w = 1; p.p.set(_h.x - 0.13, _h.y - 0.42, _h.z + 0.27).lerp(_r.set(_h.x - 0.04, _h.y - 0.02, _h.z + 0.14), k); p.f.set(0.6, -0.1, 0.75 - 0.4 * k).normalize(); p.n.set(0.65, 0, -0.5).normalize(); p.grip = 0.55; }
+    else { p.w = k; p.p.set(_h.x - 0.115, _h.y + 0.03, _h.z + 0.035); p.f.set(0.1, 0.9, -0.3).normalize(); p.n.set(1, 0, 0.1).normalize(); p.grip = 0.5; r.elbows = 0.95 * k; /* down, not out to the side */ }
+  }
+  private lay(r: Rig) { r.palm(1, this.o.position); if (this.glass) this.o.rotation.x = -0.8 * soft(Math.max(0, this.k * 2 - 1)); else { this.o.visible = this.k > 0.1; this.o.position.x += 0.012; this.o.rotation.set(-0.35, 0, 0.06); } }
+  /** Empty hand, back to the clip. */
+  end() { this.o.removeFromParent(); const w = this.who; if (this.hero) { if (w.pose === this.steer) { w.pose = w.posed = null; const r = (w as unknown as { rig: Rig | null }).rig; if (r) r.palms[1].w = r.elbows = 0; } } else if (w.act === this.steer) w.act = null; }
+}
+export const raise = (who: PlayerApi | Npc, o: THREE.Object3D, glass = false) => new Raise(who as unknown as Posed, o, glass);
 /** Turquoise-glazed sherd for the free-roam hunt. */
 let shG: THREE.BufferGeometry | undefined, shM: THREE.MeshStandardMaterial | undefined;
 export function sherd() { if (!shG) { shG = new THREE.CylinderGeometry(0.16, 0.13, 0.17, 10, 1, true, 0, 1.5); shM = new THREE.MeshStandardMaterial({ color: 0x2f9d90, roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide, emissive: 0x0d4a44, emissiveIntensity: 0.9 }); } const m = new THREE.Mesh(shG, shM); m.rotation.set(1.25, 0, 0.3); m.castShadow = true; return m; }

@@ -11,11 +11,11 @@ const DEAD: LoopHandle = { set() {}, stop() {} };
 const pitch = (n: Npc) => (n.model.startsWith('woman') ? 1.45 : n.model === 'boy' ? 1.55 : n.model === 'elder_man' ? 0.92 : 1);
 
 export function create(g: Game): System {
-  let m: Mixer; try { m = new Mixer(g.assets.base + 'audio/'); } catch { g.audio = { play() {}, loop: () => DEAD, music() {}, duck() {}, setVolume() {} }; return { name: 'audio' }; }
-  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m); let ready = false, on = true;
+  let m: Mixer; try { m = new Mixer(g.assets.base + 'audio/'); } catch { g.audio = { play() {}, loop: () => DEAD, music() {}, duck() {}, radio() {}, setVolume() {} }; return { name: 'audio' }; }
+  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
   const api: AudioApi = {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
-    loop: (name, o) => m.loop(name, o), music: (s) => music.set(s), duck: (d) => m.duck(d), setVolume: (k, v) => m.volume(k, v),
+    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => m.duck(d), radio: (on) => m.radio(on), setVolume: (k, v) => m.volume(k, v),
   };
   g.audio = api; m.volume('master', g.settings.master); m.volume('music', g.settings.music); m.volume('sfx', g.settings.sfx);
 
@@ -33,11 +33,11 @@ export function create(g: Game): System {
     const ground = player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3 ? 'carpet' : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass') ? 'mud' : surface;
     at('step_' + ground, pos, v, run ? 1.06 : 0.97); if (!player) return; if (run && ++stepN % 2 === 0) at('cloth', pos, 0.45, 1, 1); else if (!run && ++stepN % 3 === 0) at('gear', pos, 0.5 + Math.random() * 0.4, 1, 0.9); });
   g.on('player:land', ({ speed }) => { const p = g.player.position; if (speed < 1.5) return; if (speed > 7) { at('land_hard', p, Math.min(1, speed / 11)); at('hurt', p, 0.7, 1, 1.5); } else at('land', p, 0.35 + speed / 11); });
-  g.on('player:punch', ({ pos }) => { at('swing', pos, 0.9); if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3); });
+  g.on('player:swing', ({ pos }) => { at('swing', pos, 0.9); if (Math.random() < 0.45) at('grunt', pos, 0.75, 1, 0.3); });
   g.on('player:damage', ({ n }) => { if (g.time < hurtT) return; hurtT = g.time + 0.45; const p = g.player.position; at('hit', p, 0.5 + Math.min(0.5, n / 30), 0.95, 1.2); at('hurt', p, 1, 1, 1.5); });
   g.on('player:dead', () => { const p = g.player.position; at('hurt', p, 1, 0.82, 1); at('sack', p, 0.8, 0.9); });
-  g.on('npc:hit', ({ npc, pos }) => { at('hit', pos, 1, 1, 1.2); at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('npc:down', ({ npc }) => { at('sack', npc.position, 0.8, 0.95); at('cloth', npc.position, 1, 0.9); });
-  g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => m.shot('ui_fail', 1, 1, false));
+  g.on('npc:hit', ({ npc, pos }) => { at('hit', pos, 1, 1, 1.2); if (npc.down || Math.random() < 0.4) at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('npc:down', ({ npc }) => { at('sack', npc.position, 0.8, 0.95); at('cloth', npc.position, 1, 0.9); });
+  g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => { m.shot('ui_fail', 1, 1, false); const w = music.want; queueMicrotask(() => { lost = w; lostT = g.time + 4.2; }); }); // the retry starts at a checkpoint and may not ask for its piece again
   g.on('game:pause', (e) => m.pause(e.on)); g.on('game:start', () => { if (!music.want || music.want === 'title') music.set('explore'); });
 
   // Walls and hills between the ear and a sound take its high tones; the great cliff throws loud sounds back.
@@ -61,7 +61,7 @@ export function create(g: Game): System {
       })().catch(() => {});
     },
     late(dt) { // also runs while paused, with dt = 0
-      half ^= 1; g.camera.getWorldPosition(c); g.camera.getWorldDirection(f); u.set(0, 1, 0).applyQuaternion(g.camera.quaternion); m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z); if ((slow += Math.max(dt, 0.016)) > 0.1) { music.update(slow); slow = 0; } if (dt <= 0) return;
+      half ^= 1; g.camera.getWorldPosition(c); g.camera.getWorldDirection(f); u.set(0, 1, 0).applyQuaternion(g.camera.quaternion); m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z); if (lost && g.time > lostT) { if (!music.want) music.set(lost); lost = null; } if ((slow += Math.max(dt, 0.016)) > 0.1) { music.update(slow); slow = 0; } if (dt <= 0) return;
       veh.update(dt); if (ready) amb.update(dt);
       if (g.player.state === 'foot') { const vy = g.player.velocity.y; if (!air && vy > 2.4 && airY <= 1) { air = true; const p = g.player.position; at('cloth', p, 1, 1, 1); at('grunt', p, 0.4, 1.05, 1.5); } else if (vy <= 0.1) air = false; airY = vy; }
     },

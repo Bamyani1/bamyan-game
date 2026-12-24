@@ -3,6 +3,7 @@ import type { Life } from '../game/life';
 import { GOODS } from '../game/life/goods';
 import { el } from './index';
 import { arrow, badge, TINT } from './mapdraw';
+import { hint } from './keys';
 import { GUIDE, type Place } from './places';
 import type { Hud } from './index';
 export const lifeOf = (g: Game) => (g.missions as unknown as { life?: Life }).life;
@@ -20,7 +21,7 @@ export function book(root: HTMLElement, g: Game, tab: Tab, act: { id?: string; t
     const w = el('div', 'things', body); for (const a of L.list) { const r = el('button', 'act', w); r.dataset.id = a.id; icon(a.icon, r); const m = el('div', '', r), n = el('b', '', m, a.title); el('span', 'fa', n, a.dari); el('small', '', m, a.note + (a.hours ? ` Open ${clock(a.hours[0])} to ${clock(a.hours[1])}.` : '')); const s = el('em', '', r); s.append(a.n ? `Done ${a.n} ${a.n === 1 ? 'time' : 'times'}` : 'Not yet'); if (a.best !== undefined) { el('br', '', s); s.append(`Best ${a.best}`); } r.onclick = () => act.go(a.x, a.z); }
     const fr = Object.entries(L.friends).filter(([, n]) => n); if (fr.length) { el('h3', '', body, 'People who know you'); for (const [n, k] of fr) el('p', '', body, `${n}: ${k >= 5 ? 'a good friend' : k >= 2 ? 'a friend' : k > 0 ? 'greets you by name' : 'has not forgiven you'}`); }
   }
-  el('div', 'foot', b, tab === 'bag' ? 'Pick something to eat or drink it. B closes the bag.' : tab === 'guide' ? 'Visit a place to open its page. G closes the book.' : 'Pick an activity to set a waypoint. J closes the journal.');
+  el('div', 'foot', b, hint(tab === 'bag' ? 'Pick something to eat or drink it. B closes the bag.' : tab === 'guide' ? 'Visit a place to open its page. G closes the book.' : 'Pick an activity to set a waypoint. J closes the journal.', g.input.usingPad));
   (body.querySelector<HTMLElement>('[aria-current=true],button') ?? top.querySelector<HTMLElement>('[aria-selected=true]'))?.focus({ preventScroll: true });
 }
 const km = (d: number) => (d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m');

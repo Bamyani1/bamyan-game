@@ -19,15 +19,25 @@ export class Tour extends Act {
   find() { return this.L.stand('tour_start', -376, -893, true); }
   label() { return 'Show the visitors round'; }
   can() { return super.can() && !this.done; }
+  /** Left on the way: they go back to the start by themselves. */
+  stale(p: THREE.Vector3) { return !this.done && this.people.some((q) => Math.hypot(q.position.x - this.spot.x, q.position.z - this.spot.z) > 14) && this.people.every((q) => q.position.distanceTo(p) > 40); }
   keep(p: THREE.Vector3) { return this.people.some((q) => q.position.distanceTo(p) < 60); }
   get ask() { return STOPS[this.stop]?.asks[this.n]; } get goal() { return this.pts[this.stop]; }
   build() { this.done = false; const w = this.g.world; this.pts = STOPS.map((s) => { for (let r = 0; r < 26; r += 2) for (let a = 0; a < 6.28; a += 0.7) { const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; if (w.slopeAt(x, z) < 0.42 && w.wetAt(x, z) < 0.1) return V(x, w.heightAt(x, z), z); } return V(s.x, w.heightAt(s.x, s.z), s.z); }); for (const [m, n, x, z] of [['woman_b', 'Visitor from Herat', 0.6, 1.9], ['man_c', 'Visitor from Kabul', -0.6, 2.1]] as [NpcModel, string, number, number][]) this.person(m, n, x, z); }
   begin() { this.stop = this.n = this.right = this.sel = 0; this.asking = false; this.wait = 0; this.far = 0; this.mark(); this.people.forEach((p, i) => p.follow(this.g.player.position, 2.1 + i * 0.9)); void this.g.ui.say('Visitor from Herat', 'You are from here? Good. The last guide was reading it from his telephone.', 'سلام، زنده باشی.', 4); }
   private mark() { this.g.ui.mark({ id: 'tour', pos: () => _p.copy(this.goal).setY(this.goal.y + 1.6), kind: 'objective' }); }
-  private turn(on: boolean) { this.asking = on; const P = this.L.hero; P.setControl(!on); for (const p of this.people) { if (on) { p.follow(null); p.faceTo(P.position); } else { p.faceTo(null); p.follow(P.position, 2.1 + this.people.indexOf(p) * 0.9); } } }
+  private turn(on: boolean) {
+    this.asking = on; const P = this.L.hero, o = P.position; P.setControl(!on); if (!on) { if (P.camera.mode === 'cinematic') P.camera.release(); for (const p of this.people) { p.faceTo(null); p.follow(o, 2.1 + this.people.indexOf(p) * 0.9); } return; }
+    // They stand before him side by side; the camera looks past his shoulder at both.
+    const [a, b] = this.people, m = a.position.clone().add(b.position).multiplyScalar(0.5); this.yaw = Math.hypot(m.x - o.x, m.z - o.z) > 0.3 ? Math.atan2(m.x - o.x, m.z - o.z) : P.yaw + Math.PI; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), at = (x: number, y: number, z: number) => V(o.x + x * c + z * s, o.y + y, o.z - x * s + z * c), k = (a.position.x - b.position.x) * c - (a.position.z - b.position.z) * s > 0 ? 1 : -1;
+    this.people.forEach((p, i) => { const q = at((i ? -k : k) * 0.48, 0, 1.75); p.follow(null); p.faceTo(o); void p.walkTo(q.x, q.z, { stop: 0.2 }); });
+    const T = at(0, 1.2, 1), F = [[1.7, 1.75, -1.5], [-1.7, 1.75, -1.5], [2.5, 1.6, -0.3], [-2.5, 1.6, -0.3]].map((q) => at(q[0], q[1], q[2])); this.L.view(F.find((q) => { const d = q.clone().sub(T), l = d.length(); return !this.g.physics.raycast(T, d.normalize(), l + 0.4); }) ?? at(0.6, 2.6, -2), T, 48);
+  }
+  private yaw = 0;
   tick(dt: number) {
     const g = this.g, P = this.L.hero.position, i = g.input, q = this.ask; this.wait -= dt; this.point = Math.max(0, this.point - dt);
     if (this.asking && q) {
+      const H = this.L.hero, dy = Math.atan2(Math.sin(this.yaw - H.yaw), Math.cos(this.yaw - H.yaw)); if (Math.abs(dy) > 0.01) H.place(P.x, g.world.floorAt(P.x, P.z, P.y + 0.3), P.z, H.yaw + dy * (1 - Math.exp(-7 * dt)));
       if (this.wait > 0) { this.L.ui.panel({ title: 'Guide two visitors', note: `${this.right} answered well`, keys: [] }); return; } if (i.pressed('KeyW') || i.pressed('ArrowUp')) { this.sel = (this.sel + 2) % 3; g.audio.play('ui_move', { vol: 0.4 }); } if (i.pressed('KeyS') || i.pressed('ArrowDown')) { this.sel = (this.sel + 1) % 3; g.audio.play('ui_move', { vol: 0.4 }); }
       if (i.pressed('KeyE')) { const ok = this.sel === q.k, who = q.who; if (ok) this.right++; this.point = 1.6; void g.ui.say(this.people[who].name, ok ? q.yes : q.no, undefined, 3.2); this.wait = 3.2; this.n++; this.sel = 0; if (this.n >= STOPS[this.stop].asks.length) { this.n = 0; this.stop++; this.turn(false); if (this.stop >= STOPS.length) { this.finish(); return; } this.mark(); } else setTimeout(() => this.on && this.asking && this.question(), 3200); return; }
       this.L.ui.panel({ title: 'Guide two visitors', note: q.q, rows: q.a.map((t, k) => ({ t, r: String(k + 1) })), sel: this.sel, main: ['E', 'Answer'], keys: [['W S', 'Choose'], ['X', 'Leave them']] }); return;

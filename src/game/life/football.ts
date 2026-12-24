@@ -9,7 +9,7 @@ import { Hands, V, clamp } from './hands';
 import { football, mesh } from './things';
 /** The town's pitch: half length along x, half width along z, half goal, bar height. */
 const HL = 27, HW = 17, GW = 3.6, GH = 2.4, KICK = 0.46, HIT = 0.55, WIN = 5, _v = new THREE.Vector3(), _w = new THREE.Vector3(); let CX = 38, CZ = -347;
-/** One player on the pitch. `side` 0 plays with Nawroz and attacks -x, 1 attacks +x. */
+/** One player on the pitch. `side` 0 plays with Jan Mohsen and attacks -x, 1 attacks +x. */
 interface Man { p: Person | null; side: 0 | 1; keeper: boolean; home: [number, number]; pos: V3; vel: V3; kick: { t: number; done: boolean; f: () => void } | null; think: number; wide: number; face: V3; block: number }
 const goalX = (side: number) => CX + (side ? HL : -HL), sgn = (side: number) => (side ? 1 : -1);
 /** Heights of the boys against the model. */ const TALL = [1.06, 0.9, 1.1, 0.95, 1.02];
@@ -30,25 +30,25 @@ export class Football extends Act { sight = 200;
   }
   private put(x: number, z: number) { const b = this.ball; if (!b) return; b.setTranslation({ x, y: this.y + 0.12, z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); this.bp.set(x, this.y + 0.12, z); this.bv.set(0, 0, 0); this.hit = true; this.owner = null; }
   /** Everybody goes home; `side` starts with the ball. */
-  private kickoff(side: number) { this.put(CX, CZ); if (this.me) this.g.audio.play('whistle', { pos: V(CX, this.y + 1.5, CZ), vol: 0.7 }); this.wait = 2.2; this.only = { side, t: 5 }; for (const m of this.men) m.kick = null; }
+  private kickoff(side: number) { this.put(CX, CZ); if (this.me) this.g.audio.play('whistle', { pos: V(CX, this.y + 1.5, CZ), vol: 0.7 }); this.wait = 2.2; this.only = { side, t: 5 }; if (this.me) { this.aim = 9; this.g.ui.mark({ id: 'net', pos: V(goalX(0), this.y + GH + 1.7, CZ), kind: 'place', label: 'Shoot here' }); } for (const m of this.men) m.kick = null; }
 
   private coat: { m: THREE.MeshStandardMaterial; map: THREE.Texture | null; c: THREE.Color }[] = [];
-  /** Nawroz plays in his team's colour. */
+  /** Jan Mohsen plays in his team's colour. */
   private wear(on: boolean) { for (const q of this.coat) { q.m.map = q.map; q.m.color.copy(q.c); q.m.needsUpdate = true; } this.coat = []; if (!on) return; const seen = new Set<THREE.Material>(); for (const s of [...(this.L.hero.rig?.full ?? []), ...(this.L.hero.rig?.low ?? [])]) for (const m of [s.material].flat() as THREE.MeshStandardMaterial[]) if (/vest/i.test(m.name) && !seen.has(m)) { seen.add(m); this.coat.push({ m, map: m.map, c: m.color.clone() }); m.map = null; m.color.set(0xb0701c); m.needsUpdate = true; } }
-  begin() { this.wear(true); this.score = [0, 0]; this.over = 0; this.clock = 0; this.charge = -1; this.me = { p: null, side: 0, keeper: false, home: [CX + 3, CZ - 2], pos: this.g.player.position, vel: this.g.player.velocity, kick: null, think: 0, wide: 1, face: V(0, 0, 0), block: 0 }; this.kickoff(0); this.g.player.camera.yaw = -Math.PI / 2; this.g.ui.mark({ id: 'ball', pos: () => this.bp, kind: 'objective' }); void this.g.ui.say('Boy', 'You are with us! That goal, by the cliff side of the pitch. Shoot!', 'بیا، بازی کنیم!', 3); }
+  begin() { this.wear(true); this.score = [0, 0]; this.over = 0; this.clock = 0; this.charge = -1; this.me = { p: null, side: 0, keeper: false, home: [CX + 3, CZ - 2], pos: this.g.player.position, vel: this.g.player.velocity, kick: null, think: 0, wide: 1, face: V(0, 0, 0), block: 0 }; this.kickoff(0); this.g.player.camera.yaw = -Math.PI / 2; this.g.ui.mark({ id: 'ball', pos: () => this.bp, kind: 'objective' }); void this.g.ui.say('Boy', 'You are with us! Shoot at the goal in front of you!', 'بیا، بازی کنیم!', 3); }
   idle(dt: number, d: number) { if (d < 90) this.play(dt); }
   tick(dt: number) {
-    const i = this.g.input, m = i.mouse, me = this.me!; this.clock += dt; if (this.over > 0) { this.over -= dt; if (this.over <= 0) { this.L.stop(); return; } } this.play(dt); this.L.rest(-dt * 0.03); const far = Math.hypot(this.g.player.position.x - CX, this.g.player.position.z - CZ) > 34; this.away = far ? this.away + dt : 0; if (this.away > 2) { this.g.ui.toast('Football', 'The boys play on without you.'); this.L.stop(); return; }
+    const i = this.g.input, m = i.mouse, me = this.me!; this.clock += dt; if (this.over > 0) { this.over -= dt; if (this.over <= 0) { this.L.stop(); return; } } this.play(dt); if (this.aim > 0 && (this.aim -= dt) <= 0) this.g.ui.unmark('net'); this.L.rest(-dt * 0.03); const far = Math.hypot(this.g.player.position.x - CX, this.g.player.position.z - CZ) > 34; this.away = far ? this.away + dt : 0; if (this.away > 2) { this.g.ui.toast('Football', 'The boys play on without you.'); this.L.stop(); return; }
     const hot = i.down('KeyE') || m.left; if (hot && this.charge < 0 && !me.kick && this.over <= 0) this.charge = 0; if (this.charge >= 0) { this.charge = Math.min(1, this.charge + dt / 0.85); if (!hot) { const c = this.charge; this.charge = -1; this.swing(me, () => this.shoot(c)); } } if ((i.pressed('KeyQ') || m.rightHit) && !me.kick && this.over <= 0) this.swing(me, () => this.pass(me)); if (me.kick) this.advance(me, dt);
     const has = this.owner === me; this.L.ui.panel({ title: 'Football', note: this.wait > 0 ? 'Ready...' : has ? 'You have the ball' : this.owner?.side === 0 ? 'Your team has the ball' : this.owner ? 'They have the ball' : 'Loose ball', keys: [['E', 'Hold and let go to shoot'], ['Q', 'Pass'], ['Shift', 'Sprint'], ['X', 'Leave the game']], score: ['Your team', this.score[0], this.score[1], 'The others'], gauge: this.charge >= 0 ? { t: 'Power', lo: 0.35, hi: 0.75 } : undefined }, this.charge);
   }
-  private set = 0;
+  private set = 0; /** seconds the goal to shoot at stays marked */ private aim = 0;
   pose(r: Rig, h: Hands, dt: number) {
     r.kick[1] = this.me?.kick ? this.me.kick.t : 0; const v = this.g.player.velocity, still = Math.hypot(v.x, v.z) < 0.5 && !this.me?.kick && this.over <= 0 && this.wait < 5; this.set = clamp(this.set + (still ? dt : -dt) * 3); if (this.set < 0.05) return;
     // Ready: knees soft, weight forward, hands up, shifting from foot to foot.
     const s = this.set, b = Math.sin(this.clock * 5.2); r.crouch = Math.max(r.crouch, s * (0.3 + 0.07 * Math.abs(b))); h.bend(0.24 * s); for (const k of [0, 1]) h.body(k, V((k ? -1 : 1) * 0.33, 1.0 + 0.025 * b * (k ? 1 : -1), 0.26), { f: V(k ? 0.35 : -0.35, -0.1, 1), n: V(k ? 0.8 : -0.8, -0.6, 0), grip: 0.35, w: s, quick: 12 });
   }
-  end() { this.wear(false); this.g.ui.unmark('ball'); const r = this.L.hero.rig; if (r) r.kick[1] = 0; if (this.owner === this.me) this.owner = null; this.me = null; if (this.clock > 40 || this.score[0]) { this.L.done('football', this.score[0]); this.L.friend('The boys at the pitch', 1); } this.kickoff(1); }
+  end() { this.wear(false); this.g.ui.unmark('ball'); this.g.ui.unmark('net'); this.aim = 0; const r = this.L.hero.rig; if (r) r.kick[1] = 0; if (this.owner === this.me) this.owner = null; this.me = null; if (this.clock > 40 || this.score[0]) { this.L.done('football', this.score[0]); this.L.friend('The boys at the pitch', 1); } this.kickoff(1); }
 
   // ---- the ball ----
   private swing(m: Man, f: () => void) { m.kick = { t: 0.12, done: false, f }; }

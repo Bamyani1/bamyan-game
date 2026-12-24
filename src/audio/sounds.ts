@@ -8,7 +8,7 @@ export const SOUNDS: Record<string, Sound> = {
   cloth: s('cloth', 0.6, 3, 1, 0.12), swing: s('swing', 0.7, 3, 4, 0.1), hit: s('hit', 0.95, 4, 7, 0.08), grunt: s('grunt', 0.6, 4, 5, 0.06), hurt: s('hurt', 0.75, 4, 7, 0.05), land: s('land', 0.7, 4, 5, 0.06), land_hard: s('land_hard', 0.9, 4, 7, 0.05), sack: s('sack', 0.8, 4, 6, 0.06),
   shutter: s('shutter', 0.35, 0, 7, 0.02), shutter_roll: s('shutter_roll', 0.7, 6, 3, 0.05), pickup: s('pickup', 0.8, 0, 6, 0.05), sherd: s('sherd', 0.7, 0, 6, 0.04), tea: s('tea', 0.7, 0, 5, 0.04),
   suspension: s('suspension', 0.8, 5, 4, 0.1), crash_light: s('crash_light', 0.8, 7, 6, 0.1), crash_mid: s('crash_mid', 0.95, 10, 8, 0.08), crash_heavy: s('crash_heavy', 1, 14, 9, 0.06), wreck: s('wreck', 1, 16, 9, 0.05), steam: s('steam', 0.7, 4, 3, 0),
-  horn_car: s('horn_car', 0.8, 9, 6, 0), horn_truck: s('horn_truck', 0.9, 13, 6, 0), horn_moto: s('horn_moto', 0.7, 7, 6, 0), siren: s('siren', 0.8, 14, 7, 0),
+  horn_car: s('horn_car', 1.1, 9, 6, 0), horn_truck: s('horn_truck', 0.9, 13, 6, 0), horn_moto: s('horn_moto', 1.2, 8, 6, 0), siren: s('siren', 0.8, 14, 7, 0),
   door_open: s('door_open', 0.7, 4, 5, 0.05), door_close: s('door_close', 0.8, 4, 5, 0.05), starter: s('starter', 0.8, 4, 6, 0.03), kick: s('kick', 0.8, 4, 6, 0.04), engine_off: s('engine_off', 0.7, 4, 5, 0.04),
   hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'), bird_lark: s('bird_lark', 0.5, 14, 1, 0.06, 'amb'), bird_sparrow: s('bird_sparrow', 0.45, 9, 1, 0.08, 'amb'), bird_magpie: s('bird_magpie', 0.45, 12, 1, 0.06, 'amb'),
   bite: s('bite', 0.6, 2.5, 4, 0.08), sip: s('sip', 0.6, 2.5, 4, 0.06), glass_down: s('glass_down', 0.65, 3, 4, 0.05), pour: s('pour', 0.7, 3, 4, 0.03),
@@ -17,6 +17,8 @@ export const SOUNDS: Record<string, Sound> = {
   spade: s('spade', 0.75, 4, 5, 0.06), sluice: s('sluice', 0.75, 5, 5, 0.04), sickle: s('sickle', 0.65, 3, 4, 0.08), sheaf: s('sheaf', 0.7, 4, 5, 0.06), potatoes: s('potatoes', 0.75, 4, 5, 0.05),
   hoof: s('hoof', 0.6, 4, 2, 0.07), saddle: s('saddle', 0.7, 3, 4, 0.05), snort: s('snort', 0.7, 5, 4, 0.05), string_snap: s('string_snap', 0.75, 4, 6, 0.04),
   load_up: s('load_up', 0.75, 4, 5, 0.05), load_down: s('load_down', 0.8, 5, 6, 0.05), van_open: s('van_open', 0.8, 5, 5, 0.03), van_close: s('van_close', 0.85, 6, 6, 0.03), clap: s('clap', 0.6, 4, 4, 0.05), snips: s('snips', 0.6, 4, 3, 0.05), sheet: s('sheet', 0.65, 6, 3, 0.05), pigeons_up: s('pigeons_up', 0.8, 7, 6, 0.04),
+  // the outside: heard dull behind walls
+  ...Object.fromEntries(['wind', 'wind_high', 'gust', 'leaves', 'wheat', 'crickets', 'bazaar', 'birds', 'kids_far', 'rain_ground', 'rain_leaves', 'dust_hiss', 'river', 'river_fast', 'ditch', 'generator', 'plane', 'handcart', 'broom'].map((n) => [n, s(n, 1, 4, 1, 0, 'amb')])),
   step_mud: s('step_mud', 0.6, 3, 2, 0.08), step_carpet: s('step_carpet', 0.6, 3, 2, 0.08), gear: s('gear', 0.5, 3, 1, 0.1),
   bike_bell: s('bike_bell', 0.7, 6, 5, 0.02), door_creak: s('door_creak', 0.6, 4, 2, 0.06, 'amb'), school_bell: s('school_bell', 0.7, 22, 4, 0, 'amb'), thunder: s('thunder', 0.9, 600, 5, 0.08, 'amb'),
   cow: s('cow', 0.8, 18, 2, 0.05, 'amb'), horse: s('horse', 0.8, 18, 3, 0.05, 'amb'), cat: s('cat', 0.6, 6, 2, 0.08, 'amb'), frog: s('frog', 0.55, 6, 1, 0.08, 'amb'), hen: s('hen', 0.6, 5, 1, 0.08, 'amb'),
@@ -25,7 +27,7 @@ export const SOUNDS: Record<string, Sound> = {
 };
 /** Short names other modules may use. */
 export const ALIAS: Record<string, string> = {
-  hover: 'ui_hover', click: 'ui_click', select: 'ui_click', back: 'ui_click', objective: 'ui_objective', toast: 'ui_toast', start: 'ui_start', pass: 'ui_pass', success: 'ui_pass', win: 'ui_pass', fail: 'ui_fail', lose: 'ui_fail', pay: 'ui_pay', money: 'ui_pay', coin: 'ui_pay', coins: 'ui_pay', cash: 'ui_pay',
+  hover: 'ui_hover', ui_move: 'ui_hover', click: 'ui_click', select: 'ui_click', back: 'ui_click', objective: 'ui_objective', toast: 'ui_toast', start: 'ui_start', pass: 'ui_pass', success: 'ui_pass', win: 'ui_pass', fail: 'ui_fail', lose: 'ui_fail', pay: 'ui_pay', money: 'ui_pay', coin: 'ui_pay', coins: 'ui_pay', cash: 'ui_pay',
   punch: 'swing', whoosh: 'swing', punch_hit: 'hit', impact: 'hit', footstep: 'step_dirt', step: 'step_dirt', splash: 'step_water', jump: 'cloth', drop: 'sack', carry: 'sack', throw: 'swing', camera: 'shutter', photo: 'shutter', pick: 'pickup', collect: 'sherd', pottery: 'sherd', relic: 'sherd', cup: 'tea', chai: 'tea', drink: 'tea',
   chime: 'ui_objective', thud: 'sack', chicken: 'hen', chickens: 'hen', moo: 'cow', meow: 'cat', swift: 'swifts', lark: 'bird_lark', magpie: 'bird_magpie', sparrow: 'bird_sparrow', bell: 'school_bell', creak: 'door_creak', buckle: 'gear', bicycle: 'bike_bell', crash: 'crash_mid', explosion: 'wreck', horn: 'horn_car', door: 'door_close', engine_start: 'starter', skid: 'skid_dirt', bird: 'bird_sparrow', birds: 'bird_lark', goat: 'sheep', crowd: 'bazaar', murmur: 'bazaar',
 };

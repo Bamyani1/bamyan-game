@@ -85,6 +85,8 @@ export const PATHS: [string, number, number][] = [['BAMYAN HOSPITAL', 545, -652.
 export const KEEP = [[-158, 1104, 26, 10], [553, -712, 13, 32], [551, -676, 16, 30], [617, -676, 46, 46], [676, -676, 16, 44], [-789, -371, 20, 16], [1384, -98, 40, 40]];
 /** Cemetery below the cliff, and the grass triangles of the square. */
 export const CEMETERY = [-744, -598, -697, -597, -667, -593, -628, -600, -605, -614, -608, -622, -619, -627, -627, -634, -647, -641, -644, -692, -669, -697, -689, -706, -717, -732, -727, -746, -733, -752, -737, -762, -754, -774, -772, -761, -784, -759, -792, -748, -806, -746, -822, -730, -832, -717, -837, -708, -840, -691, -847, -681, -850, -644, -821, -644, -768, -628, -765, -601, -764, -594];
+/** Low wall of the cemetery along the road: one line per stretch, people walk in between them. */
+export const GRAVEWALL = [[-704, -598, -690, -596.6, -667, -595.6, -648, -596.6], [-644.8, -596.9, -628, -600.2, -612.4, -608.4, -612, -618]];
 export const LAWNS = [[-1074, 386, -1079, 396, -1088, 407, -1062, 398, -1071, 374], [-1048, 386, -1061, 378, -1053, 396, -1034, 390]];
 /** Signs that no other list has: Dari, English. */
 export const SIGNS: [string, string][] = [['هوتل بام بامیان', 'ROOF OF BAMYAN HOTEL'], ['پذیرش مسافران', 'CHECK-IN'], ['ثبت‌نام مریضان', 'REGISTRATION'], ['شورای ولایتی بامیان', 'PROVINCIAL COUNCIL'], ['مهمان‌خانه ولایت', "GOVERNOR'S GUEST HOUSE"], ['نوی کابل بانک', 'NEW KABUL BANK'], ['مرکز فرهنگی بامیان', 'CULTURAL CENTRE'], ['پولیس', 'POLICE'], ['چوک میر سید هاشم آغا', 'MIR SAYED HASHEM AQA SQUARE'], ['ایستگاه بس', 'BUS STATION']];

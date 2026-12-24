@@ -1,4 +1,4 @@
-// Shared by every QA script: at most 3 browsers and 2 heavy jobs on this machine at a time, first come first served.
+// Shared by every QA script: at most 4 browsers and 2 heavy jobs on this machine at a time, first come first served.
 import { chromium } from 'playwright-core'; import { homedir, tmpdir } from 'os'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 const ROOT = '/private/tmp/claude-501/s/074594854802/scratchpad/locks'; const SLOTS = { browser: 3, heavy: 2 };
 // Quiet time for speed measurements: locks/quiet holds the end time in ms. Others wait; the measuring script runs with QUIET_OK=1 and goes ahead of the queue.
@@ -19,5 +19,7 @@ export async function slot(kind = 'browser', maxWaitMs = 1800000) {
 }
 export async function launch(args = []) {
   const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: homedir() + '/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...args] }).catch((e) => { free(); throw e; });
-  b.on('disconnected', free); return b;
+  // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
+  const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
+  b.on('disconnected', () => { clearTimeout(end); free(); }); return b;
 }

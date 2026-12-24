@@ -4,19 +4,22 @@ import { Rig, character, type KeyBone } from '../actors/rig';
 import type { Look } from './specs';
 /** People at the wheel, on the seat beside it and on two wheels: the street characters in a sitting pose, baked once into plain geometry. Origin at the hips' seat point, facing +z. */
 export type Pose = 'drive' | 'sit' | 'ride' | 'foot' | 'pedal';
-const WHO = ['man_a', 'man_b', 'man_c', 'elder_man', 'police'] as const, POLICE = 4;
+const WHO = ['man_a', 'man_b', 'man_c', 'elder_man', 'police', 'boy'] as const, POLICE = 4, BOY = 5;
 /** Pictures of one turn of the pedals. */
 export const TURN = 10;
 /** Crank axle and saddle of the bicycle, vehicle space. */
 const AXLE = [0.285, -0.1], CRANK = 0.165;
 /** Where the left hand holds the bars or the wheel, vehicle space. */
-const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284, 0.995, 0.16], cargo: [0.325, 1.05, 0.55], tractor: [0.17, 1.42, -0.23], roller: [0.16, 1.48, 0.37] };
-/** Low cars: height factor of the figure and height of the floor. */
-const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29] };
+const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284, 0.995, 0.16], motorbike: [0.235, 1.013, 0.198], cargo: [0.325, 1.05, 0.55], tractor: [0.17, 1.42, -0.23], roller: [0.16, 1.48, 0.37] };
+/** Low roofs: height factor of the figure and height of the floor. */
+const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hilux: [0.84, 0.42], police: [0.84, 0.42], surf: [0.94, 0.35], van: [0.93, 0.3] };
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
-/** Hand on the bars, vehicle space. */
-export const gripAt = (look: Look, i: number, out: THREE.Vector3) => { const g = GRIPS[look]; return g ? out.set((i ? -1 : 1) * g[0], g[1] + 0.05, g[2] - 0.05) : null; };
+/** Middle of the grip, vehicle space, bars straight. */
+export const gripAt = (look: Look, i: number, out: THREE.Vector3) => { const g = GRIPS[look]; return g ? out.set((i ? -1 : 1) * g[0], g[1], g[2]) : null; };
+/** Ankle over the footrest of the motorbike. */
+export const pegAt = (i: number, out: THREE.Vector3) => out.set((i ? -1 : 1) * 0.145, 0.395, -0.15);
+export const CRANKS = AXLE;
 type Solver = { solve(a: number, b: number, c: number, t: THREE.Vector3, knee?: boolean): void; write(): void };
 export class Riders {
   private rigs: Rig[] = []; private px = new Map<THREE.Texture, Uint8ClampedArray | null>(); private made = new Map<string, THREE.BufferGeometry>(); private iA = new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, 0.08]), 4); private iB = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
@@ -30,6 +33,8 @@ export class Riders {
     if (pass) { const at: [number, number, number][] = [[-2 * seat[0], 0, 0], [0.28 - seat[0], -0.02, -0.86], [-0.28 - seat[0], -0.02, -0.86]]; at.forEach((o, i) => { if (pass & (1 << i)) { const b = this.bake(look, (w + i + 1) % POLICE, 'sit', seat, 0); for (let q = 0; q < b.P.length; q += 3) { b.P[q] += o[0]; b.P[q + 1] += o[1]; b.P[q + 2] += o[2]; } parts.push(b); } }); }
     if ((pose === 'pedal' || pose === 'foot') && look === 'bicycle') parts.push(crank(step, seat)); g = this.pack(parts); this.made.set(k, g); return g;
   }
+  /** The boy alone, on the seat beside the player. */
+  mate(look: Look, seat: [number, number, number]) { if (!this.ready) return null; const k = `mate|${look}`; let g = this.made.get(k); if (!g) { const b = this.bake(look, BOY, 'sit', seat, 0); let top = 0; for (let q = 1; q < b.P.length; q += 3) top = Math.max(top, b.P[q]); const low = Math.min(0, 0.8 - top); /* the cap stays under the roof */ for (let q = 0; q < b.P.length; q += 3) { b.P[q] -= 2 * seat[0]; b.P[q + 1] += low; } this.made.set(k, (g = this.pack([b]))); } return g; }
   /** Pedals alone: a bicycle that stands, or one the player rides. */
   cranks(seat: [number, number, number], step: number): THREE.BufferGeometry { const k = `cranks|${step}`; let g = this.made.get(k); if (!g) this.made.set(k, (g = this.pack([crank(step, seat)]))); return g; }
   private pack(parts: Bag[]): THREE.BufferGeometry {

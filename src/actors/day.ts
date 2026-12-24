@@ -4,6 +4,7 @@ import type { Ambient, Soul } from './ambient';
 import type { Person } from './person';
 import { pickLine, WHO } from './lines';
 import { shared } from './shared';
+import { rugs } from '../world/nature';
 import { Hands, V } from '../game/life/hands';
 
 const R = Math.random, pick = <T>(a: T[]) => a[Math.floor(R() * a.length)];
@@ -17,7 +18,7 @@ const OVERHEARD: [string, string][] = [['Did it rain on your side?', 'Three drop
 /** Gates of the real schools (src/ui/places.ts, world/town/places/list.ts). */
 const SCHOOLS = [{ x: -787.5, z: -359.5, girls: true }, { x: 571, z: 1322, girls: true }, { x: 1364, z: -48, girls: false }, { x: 617, z: -648, girls: false }, { x: -106, z: 1755, girls: false }];
 /** Families sit here in the evening: centre and spread. */
-const PARKS: [number, number, number][] = [[-289, 1438, 11], [-280, 400, 6], [122, 374, 12]];
+const PARKS: [number, number, number][] = [[-289, 1438, 11], [122, 374, 12]];
 
 /** What the hour does to the street, and what people remember about the player. */
 export class Day {
@@ -89,9 +90,9 @@ export class Day {
   /** Families on their rugs from late afternoon until dark. */
   private families(p: THREE.Vector3) {
     const h = this.hour, i = h > 16.2 && h < 19.7 ? PARKS.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.z) < 100) : -1; if (this.fam) { const q = PARKS[this.fam.i]; if (i === this.fam.i || Math.hypot(q[0] - p.x, q[1] - p.z) < 30) return; this.clearFamilies(); } if (i < 0) return; const [cx, cz, r] = PARKS[i], fam = (this.fam = { i, people: [] as Person[], mats: [] as THREE.Object3D[] }), w = this.g.world; let made = 0;
-    for (let t = 0; t < 24 && made < 3; t++) { const a = (t * 2.4) % 6.283, d = r * (0.35 + 0.65 * ((t * 0.37) % 1)), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (w.slopeAt(x, z) > 0.12 || w.wetAt(x, z) > 0.2 || this.amb.busyAt(x, z, 1.6) || fam.mats.some((o) => Math.hypot(o.userData.x - x, o.userData.z - z) < 5)) continue; const o = new THREE.Group(); o.userData = { x, z }; fam.mats.push(o); const yaw = a + 0.6; o.position.set(x, w.heightAt(x, z) + 0.015, z); o.rotation.y = yaw; this.g.scene.add(o); void this.g.assets.instance('props/carpet_flat.glb').then((m) => { if (m && this.fam === fam) { o.add(m); this.g.engine.adopt(o); } }); void this.g.assets.instance('props/tea_set.glb').then((m) => { if (m && this.fam === fam) { m.position.y = 0.02; o.add(m); this.g.engine.adopt(o); } });
+    for (let t = 0; t < 24 && made < 3; t++) { const a = (t * 2.4) % 6.283, d = r * (0.35 + 0.65 * ((t * 0.37) % 1)), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (w.slopeAt(x, z) > 0.12 || w.wetAt(x, z) > 0.2 || this.amb.busyAt(x, z, 1.6) || fam.mats.some((o) => Math.hypot(o.userData.x - x, o.userData.z - z) < 5)) continue; const o = new THREE.Group(); o.userData = { x, z }; fam.mats.push(o); rugs.push({ x, z, r: 1.7 }); const yaw = a + 0.6; o.position.set(x, w.heightAt(x, z) + 0.015, z); o.rotation.y = yaw; this.g.scene.add(o); void this.g.assets.instance('props/carpet_flat.glb').then((m) => { if (m && this.fam === fam) { o.add(m); this.g.engine.adopt(o); } }); void this.g.assets.instance('props/tea_set.glb').then((m) => { if (m && this.fam === fam) { m.position.y = 0.02; o.add(m); this.g.engine.adopt(o); } });
       const men: NpcModel[] = [pick(['man_a', 'man_b', 'man_c']), pick(['woman_a', 'woman_b', 'woman_c']), 'boy']; if (made === 1) men.push('elder_man'); men.forEach((m, k) => { const b = yaw + (k * 6.283) / men.length, X = x + Math.sin(b) * 0.95, Z = z + Math.cos(b) * 0.95, q = this.spawn(m, X, Z, b + Math.PI); void q.play('sit_ground', { loop: true }); q.look = o.position.clone().setY(o.position.y + 0.7); fam.people.push(q); }); made++; }
   }
-  private clearFamilies() { const f = this.fam; if (!f) return; this.fam = null; for (const q of f.people) q.remove(); for (const o of f.mats) o.removeFromParent(); }
+  private clearFamilies() { const f = this.fam; if (!f) return; this.fam = null; rugs.length = 0; for (const q of f.people) q.remove(); for (const o of f.mats) o.removeFromParent(); }
 }
 const _a = new THREE.Vector3();

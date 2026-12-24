@@ -18,6 +18,8 @@ export const CAP = 40; const SPATIAL = 18, FLAT = 7, OPEN = 18000;
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
 /** Loud enough to come back off the great cliff. */
 const LOUD = /^(crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
+/** A single toot held on: two places in its middle where the wave looks the same. */
+function seam(b: AudioBuffer): [number, number] { const d = b.getChannelData(0), r = b.sampleRate, n = d.length, a = Math.floor(n * 0.3), W = 900; let best = -1e9, z = Math.floor(n * 0.6); for (let i = Math.floor(n * 0.5); i < n * 0.72; i++) { let s = 0; for (let k = 0; k < W; k += 6) { const e = d[a + k] - d[i + k]; s -= e * e; } if (s > best) { best = s; z = i; } } return [a / r, z / r]; }
 interface Placed { p: PannerNode; lp: BiquadFilterNode; k: Knob; ref: number }
 
 export class Mixer {
@@ -26,7 +28,7 @@ export class Mixer {
   private clips = new Map<string, Clip>(); private raw = new Map<string, ArrayBuffer>(); private index: Record<string, Meta> = {}; private base: string; private missing = new Set<string>();
   private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
   private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; room: Knob; tone: Knob };
-  private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false;
+  private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false; private aside = false; /** the list of files is here */ ready = false;
   lx = 0; ly = 0; lz = 0;
   /** Set by the game side: is there a wall or hill between the ear and this point; where does the cliff throw a loud sound back from. */
   occluded: ((x: number, y: number, z: number) => boolean) | null = null;
@@ -58,7 +60,7 @@ export class Mixer {
   panner(ref: number) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.15; return p; }
 
   // ---- files ----
-  async start() { try { const r = await fetch(this.base + 'manifest.json'); if (r.ok) this.index = (await r.json()) as Record<string, Meta>; } catch { /* no manifest: stay silent */ } }
+  async start() { try { const r = await fetch(this.base + 'manifest.json'); if (r.ok) this.index = (await r.json()) as Record<string, Meta>; } catch { /* no manifest: stay silent */ } this.ready = true; }
   has(name: string) { return name in this.index; }
   failed(name: string) { return this.missing.has(name); }
   meta(name: string) { return this.index[name]; }
@@ -80,7 +82,10 @@ export class Mixer {
   // ---- levels ----
   volume(kind: 'master' | 'music' | 'sfx', v: number) { this.vol[kind] = Math.min(1, Math.max(0, v)); this.mix(); }
   duck(on: boolean) { this.ducked = on; this.mix(); }
-  private mix() { const v = this.vol, d = this.ducked, q = (x: number) => x * x; this.k.master.to(q(v.master) * 2.1, 0.05); this.k.music.to(q(v.music) * 1.7 * (d ? 0.42 : 1), 0.18); this.k.sfx.to(q(v.sfx) * (d ? 0.6 : 1), 0.18); this.k.amb.to(q(v.sfx) * (d ? 0.5 : 1), 0.18); this.k.ui.to(q(v.sfx) * 0.42, 0.05); }
+  /** The car radio is on: the score steps aside. */
+  radio(on: boolean) { this.aside = on; this.mix(); }
+  // nobody speaks aloud, so a line of text only takes the music back a little
+  private mix() { const v = this.vol, q = (x: number) => x * x; this.k.master.to(q(v.master) * 2.1, 0.05); this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.ducked ? 0.74 : 1), 0.3); this.k.sfx.to(q(v.sfx), 0.18); this.k.amb.to(q(v.sfx), 0.18); this.k.ui.to(q(v.sfx) * 0.42, 0.05); }
   pause(on: boolean) { this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2); }
   /** cave, niche, room: 0..1 reverb; indoor muffles the outside. */
   space(cave: number, niche: number, indoor: number, room = 0) { this.k.room.to(room * 0.5, 0.35); this.k.cave.to(cave * 0.9, 0.35); this.k.niche.to(niche * 0.55, 0.5); this.k.tone.to(18000 * Math.pow(0.05, indoor), 0.35); }
@@ -115,7 +120,7 @@ export class Mixer {
     return true;
   }
   /** Fetches a sound the first time something asks for it: that first call stays silent. */
-  want(file: string) { if (!this.has(file) || this.missing.has(file) || this.loading.has(file)) return; this.loading.add(file); void this.load(file).finally(() => this.loading.delete(file)); }
+  want(file: string) { if (this.ready && !this.has(file) && !this.missing.has(file) && /[?&]qa/.test(location.search)) console.warn('no such sound: ' + file); if (!this.has(file) || this.missing.has(file) || this.loading.has(file)) return; this.loading.add(file); void this.load(file).finally(() => this.loading.delete(file)); }
   /** A few times a second: one placed loop gets the dulling its distance and the walls ask for. */
   dull() { const n = this.placed.length; for (let i = 0; i < Math.min(3, n); i++) { const q = this.placed[(this.turn = (this.turn + 1) % n)], pos = q.p; const x = pos.positionX?.value ?? 0, y = pos.positionY?.value ?? 0, z = pos.positionZ?.value ?? 0, d = this.dist(x, y, z); q.k.to(d > 7 && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2); } }
 
@@ -123,7 +128,7 @@ export class Mixer {
   loop(name0: string, o?: SoundOpts): LoopHandle {
     const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0), S = SOUNDS[name], base = S?.vol ?? 1; const g = this.ctx.createGain(); g.gain.value = 0; let p: PannerNode | null = null, q0: Placed | null = null; const bus = this.bus[S?.bus ?? 'sfx']; if (o?.pos) { const ref = o.ref ?? (S?.ref || 4), lp = this.lowpass(); p = this.panner(ref); g.connect(lp); lp.connect(p); p.connect(bus); this.place(p, o.pos.x, o.pos.y, o.pos.z); lp.frequency.value = airCut(this.dist(o.pos.x, o.pos.y, o.pos.z), ref); this.placed.push((q0 = { p, lp, ref, k: new Knob(this.ctx, lp.frequency, lp.frequency.value) })); } else g.connect(bus);
     let vol = o?.vol ?? 1, rate = o?.rate ?? 1, dead = false, src: AudioBufferSourceNode | null = null; const gk = new Knob(this.ctx, g.gain, 0); let rk: Knob | null = null;
-    void this.load(S?.file ?? name).then((c) => { if (!c || dead) return; src = this.source(c, true, rate); if (!c.meta.loop) src.loopEnd = c.buf.duration; rk = new Knob(this.ctx, src.playbackRate, rate); src.connect(g); src.start(0, c.from + Math.random() * c.len * 0.9); gk.to(vol * base, 0.05); });
+    void this.load(S?.file ?? name).then((c) => { if (!c || dead) return; src = this.source(c, true, rate); if (!c.meta.loop) src.loopEnd = c.buf.duration; rk = new Knob(this.ctx, src.playbackRate, rate); src.connect(g); if (o?.held) { [src.loopStart, src.loopEnd] = seam(c.buf); src.start(0); } else src.start(0, c.from + Math.random() * c.len * 0.9); gk.to(vol * base, o?.held ? 0.01 : 0.05); });
     return {
       set: (q) => { if (dead) return; if (q.vol !== undefined) { vol = q.vol; if (src) gk.to(vol * base, 0.06); } if (q.rate !== undefined) { rate = q.rate; rk?.to(rate, 0.06); } if (q.pos && p) this.place(p, q.pos.x, q.pos.y, q.pos.z); },
       stop: (f = 0.2) => { if (dead) return; dead = true; gk.to(0, Math.max(0.01, f / 4)); src?.stop(this.ctx.currentTime + f + 0.1); if (q0) { const i = this.placed.indexOf(q0); if (i >= 0) this.placed.splice(i, 1); } setTimeout(() => { g.disconnect(); q0?.lp.disconnect(); p?.disconnect(); }, (f + 0.3) * 1000); },
