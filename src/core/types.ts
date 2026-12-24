@@ -136,7 +136,7 @@ export interface VehiclesApi {
   route(from: V3, to: V3): [number, number][];
 }
 
-export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
 export interface UiApi {
   prompt(text: string | null, key?: string): void;
   objective(text: string | null, detail?: string): void;
