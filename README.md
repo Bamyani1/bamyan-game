@@ -40,6 +40,8 @@ For development, `npm run dev` serves the source on the same address. How to che
 | B | Bag: eat and drink what you carry | |
 | Z | Sit down anywhere | |
 
+In Tak Tak (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone.
+
 Every key can be changed under Controls, Your own keys. Your pictures (P) stay in the album in this browser, the last 60 of them.
 
 A PS5 or Xbox controller works too; the Controls page in the menu shows the buttons. Tested with a simulated controller, not yet with a real one.

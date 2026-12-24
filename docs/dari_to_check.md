@@ -594,3 +594,44 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
+
+### Tak Tak, first mission: Roya's Roof (src/game/taktak/roof.ts)
+
+The Dari is shorter than the English on purpose. The Listeners, their horns and the Operator are invented.
+
+| Dari | English |
+|---|---|
+| بام رویا | Roya's Roof, mission title |
+| یازده شب شد. شب، دیگ هم از دست کس بیفتد، می‌شنوند. | Eleven nights. After dark one may not start an engine. One may not drop a pot. They hear it. |
+| چی؟ | WHAT? |
+| همی گپ است، جان کاکا. تو فقط چیغ می‌زنی. | That. Exactly that, nephew. Five years beside aeroplanes, and now you can only shout. |
+| سه بلندگوی کلان دارند. هر صدا را می‌شنوند. | The Listeners have three horns in the bazaar, as big as doors. One horn knows the direction. Two know the place. Then a gun truck comes. |
+| امروز صبح نیلوفر را بردند. | And this morning they took Nilofar. The only mechanic in the valley. My generator has not spoken since. |
+| کجا بردند؟ | Where did they take her? |
+| همه چیز را در کتاب می‌نویسند. کتاب در پسته است. | They write everything in a book. The book is at the police post. So is every rifle in this town. |
+| تفنگ مرا هم بردند. رسید دادند. | Mine too. They gave me a receipt. |
+| امشب می‌روم. بسیار آرام. | Then I go tonight. Very quietly. |
+| تو؟ آرام؟ | You. Quietly. |
+| مرا به یک بام برسان. من برایت می‌گویم چه وقت. | He need not be quiet. He needs something louder. Put me on a roof, and I will tell you when. |
+| همه را می‌شنوم. برایت حساب می‌کنم. | I hear all of it. The shutter, the generator, the tinsmith. I will count for you. |
+| تا دکان بقالی تو را می‌بینم. | From here I see you as far as the grocer. After that you are alone. |
+| از اینجا پسته را می‌بینم. | From here I see the post. Nobody comes near you without my word. |
+| رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. |
+| نیلوفر، مستری. به مزار شریف فرستاده شد. | "Nilofar, mechanic. Sent north, to Mazar-e Sharif. Reason: builds engines that nobody can hear." |
+| نمبر، لطفاً. می‌دانم، اما پرسیدن ادب است. | Number, please. I know it already, but it is polite to ask. |
+| کی است؟ | WHO IS THERE? |
+| من نسرین استم. به گوش راستت گپ می‌زنم. | Nasrin, the Operator. I will speak to your right ear, Jan Mohsen. The left one is no use to either of us. |
+| موتر من در راه است. سه دقیقه | My truck is on its way. It needs three minutes. You will need all of them to |
+| نمبر غلط است. | Wrong number. |
+| بامیان؟ | Evening call. Bamyan? |
+| همه جا آرام است. | All quiet. |
+| عین خودشان گپ می‌زنی. | You sound just like one of them. |
+| فردا باز می‌پرسند. | I read the news for two years. I can say anything in that voice. Tomorrow they will ask again. |
+| این تفنگ من است؟ خط انداختی. | Is that my rifle? You scratched it. |
+| نیلوفر را به مزار بردند. | They took Nilofar to Mazar-e Sharif, Kaka. She builds engines that nobody can hear. |
+| مزار شهر من است. | Mazar is my city. Every town on the road there has a post like this one. |
+| پس هر دروازه را تک تک می‌زنیم. | Then we knock at every one of them. |
+| بوت‌های من از نمد است. از تو نیست. | My soles are felt. I took them from one of them. Yours are not. |
+| صبر کن. با چکش یکجا بزن. | Wait for the hammer. When the ring closes, shoot. |
+| با صدای چکش. | Listen for the hammer. Shoot with it. |
+| یک موتر سنگین می‌آید. | All of them are down. But I hear an engine. A heavy one. |
