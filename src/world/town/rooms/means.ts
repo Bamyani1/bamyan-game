@@ -2,7 +2,7 @@
 import { L, pick, type MB, type RGB, type Rnd } from '../mb';
 import { openSack } from '../house';
 import { teapot } from '../yards/wares';
-import { glass, jug, naan, pad, pot, plant } from './furn';
+import { glass, jug, kettle, naan, pad, pot, plant } from './furn';
 /** Wooden cradle on rockers with a rail to hold it by, a quilt inside. Stands along x. */
 export function cradle(m: MB, r: Rnd) {
   const c: RGB = pick(r, [[176, 60, 46], [70, 124, 116], [196, 150, 70]] as RGB[]); m.mat(L.WOOD, [220, 186, 146]);
@@ -16,8 +16,14 @@ export function hearthside(m: MB, l: number, r: Rnd) {
   let x = a + 0.2; while (x < b - 0.15) { const k = r(); if (k < 0.5) pot(m, x, 0.65, 0.15, 0.78, r() * 6); else teapot(m, x, 0.65, 0.15, pick(r, [[80, 150, 160], [150, 60, 55], [196, 150, 70]] as RGB[])); x += 0.34; }
   for (let i = 0; i < 4; i++) m.mat(L.PLAIN, [226, 224, 214]).lathe(a + 0.3, 1.08 + i * 0.016, 0.15, [0.05, 0, 0.12, 0.022, 0.115, 0.024, 0.05, 0.006, 0, 0.006], 16); for (let i = 0; i < 5; i++) glass(m, a + 0.62 + i * 0.085, 1.08, 0.12 + (i % 2) * 0.07, false); m.mat(L.MUD, [206, 158, 124]).lathe(b - 0.3, 1.08, 0.15, [0.05, 0, 0.1, 0.09, 0.05, 0.19, 0.06, 0.22, 0.03, 0.21], 13);
   m.mat(L.CHEST).face(a + 0.15, 1.51, a + 0.65, 1.8, 0.27); m.mat(L.PLAIN, [104, 42, 36]).box(a + 0.15, 1.51, 0.02, a + 0.65, 1.8, 0.269, 1 | 2 | 4); m.mat(L.CLOTH, [196, 160, 120]); pad(m, a + 0.8, 1.51, 0.03, b - 0.1, 1.7, 0.27, 0.05, 0.02, 0.06, 0.04);
-  jug(m, a + 0.22, 0, 0.24, 1.05); jug(m, a + 0.56, 0, 0.26, 0.9, 2); openSack(m, a + 1.0, 0, 0.26, r, L.SACK, [240, 234, 220], 0.44); if (b > 1.75) { m.mat(L.CLOTH, [206, 188, 160]); pad(m, b - 0.62, 0, 0.06, b - 0.12, 0.05, 0.46, 0.02, 0.01, 0.06, 0.03); for (let i = 0; i < 4; i++) naan(m, b - 0.37, 0.055 + i * 0.02, 0.26, 1.4 + i * 0.12, 0.95); }
+  dung(m, Math.min(l - 0.5, b + 0.45), 0.4, r); jug(m, a + 0.22, 0, 0.24, 1.05); jug(m, a + 0.56, 0, 0.26, 0.9, 2); openSack(m, a + 1.0, 0, 0.26, r, L.SACK, [240, 234, 220], 0.44); if (b > 1.75) { m.mat(L.CLOTH, [206, 188, 160]); pad(m, b - 0.62, 0, 0.06, b - 0.12, 0.05, 0.46, 0.02, 0.01, 0.06, 0.03); for (let i = 0; i < 4; i++) naan(m, b - 0.37, 0.055 + i * 0.02, 0.26, 1.4 + i * 0.12, 0.95); }
 }
+/** What a poor family puts before a guest: a kettle, glasses, bread in a cloth. */
+export function poorTea(m: MB, x: number, z: number, r: Rnd) {
+  m.mat(L.CLOTH, [176, 160, 134]); pad(m, x - 0.45, 0.024, z - 0.3, x + 0.45, 0.032, z + 0.3, 0.004, 0, 0.03); kettle(m, x - 0.22, 0.033, z + 0.02, 1, r() * 6); for (let i = 0; i < 3; i++) glass(m, x + 0.02 + (i % 2) * 0.11, 0.033, z - 0.18 + i * 0.1, false); for (let i = 0; i < 3; i++) naan(m, x + 0.28, 0.035 + i * 0.02, z, 1.2 + i * 0.2, 0.95);
+}
+/** Flat cakes of dried dung, the fuel of the valley, heaped against a wall. */
+export function dung(m: MB, x: number, z: number, r: Rnd) { for (let i = 0; i < 22; i++) { const q = i < 11 ? 0 : i < 18 ? 1 : 2, a = r() * 6.28, d = r() * (0.3 - q * 0.09), R = 0.09 + r() * 0.03; m.push().move(x + Math.cos(a) * d, 0.012 + q * 0.05 + r() * 0.02, z + Math.sin(a) * d).rx((r() - 0.5) * 0.5).rz((r() - 0.5) * 0.5); m.mat(L.DUNG, [196, 176, 146], 0.8 + r() * 0.2).lathe(0, 0, 0, [R * 0.9, 0, R, 0.015, R * 0.8, 0.034, 0, 0.04], 9); m.pop(); } }
 /** Glass-fronted cupboard with china, a television on its middle, plastic flowers: the pride of a guest room. c: its middle along the wall. */
 export function cupboard(m: MB, c: number, r: Rnd) {
   const W = 0.92, wood: RGB = [150, 100, 66], D = 0.42; m.mat(L.PLANKS, wood); m.box(c - W, 0.05, 0.01, c + W, 0.62, D, 63); m.box(c - W, 0, 0.03, c + W, 0.05, D - 0.04, 63); for (const s of [-1, 1]) { const a = s < 0 ? c - W : c + 0.42, b = s < 0 ? c - 0.42 : c + W; m.mat(L.PLANKS, wood).box(a, 0.62, 0.01, a + 0.03, 1.85, D - 0.06, 63); m.box(b - 0.03, 0.62, 0.01, b, 1.85, D - 0.06, 63); m.box(a, 1.82, 0.01, b, 1.86, D - 0.05, 63); m.box(a, 0.62, 0.005, b, 1.85, 0.015, 16);

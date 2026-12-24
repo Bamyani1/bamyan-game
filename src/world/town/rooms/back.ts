@@ -23,7 +23,7 @@ export function backSolids(T: Town, u: Unit) {
   { const [x, z] = at(w / 2, cz); T.out.soft.push(T.out.rooms.length); T.out.rooms.push(x, y + high(u) - 0.6, z); T.out.lamps.push(x, y + high(u) - 0.6, z); const [px, pz] = at((b.x0 + b.x1) / 2, Z0 - 0.7); T.out.anchors.push([group, px, pz, yaw, y]); }
   hallOf(T, u, 'shop', group, y, high(u), 0.2, z1, w - 0.2, Z0, (b.x0 + b.x1) / 2, Z0, b.k === 'store' && deep(u) > 4 ? [w - 0.7, 0.45, z1 + 1.9] : null);
   if (b.k === 'loom') { const c = loomZ(u); B(0.42, c - 1.25, 0.8, c + 1.25, 0, 2.1); B(1.12, c - 0.95, 1.42, c + 0.95, 0, 0.42); S('weave', 1.27, c - 0.5, -Math.PI / 2, 0.42); S('weave', 1.27, c + 0.5, -Math.PI / 2, 0.42); }
-  else if (b.k === 'sew') { const [a, c] = tableZ(u); B(0.2, a, 0.86, c, 0, 0.76); for (const z of machines(u)) { B(1.05, z - 0.18, 1.41, z + 0.18, 0, 0.45); S('sew', 1.23, z, -Math.PI / 2, 0.45); } }
+  else if (b.k === 'sew') { const [a, c] = tableZ(u); B(0.2, a, 0.86, c, 0, 0.76); for (const z of machines(u)) { B(1.05, z - 0.18, 1.41, z + 0.18, 0, 0.45); S('sew', 1.23, z, -Math.PI / 2, 0.45); } if (deep(u) > 3.6) B(w - 1.2, z1 + 1.3, w - 0.2, z1 + 2.8, 0, 0.8); }
   else if (b.k === 'tin') { const x = w / 2 - 0.1, z = tinZ(u); B(x - 0.2, z + 0.4, x + 0.2, z + 0.7, 0, 0.72); B(0.2, z1, w - 0.2, z1 + 0.55, 0, 1.5); S('tin', x, z, 0, 0.23); }
   else { const a = piles(u) * 0.62 + 0.35; b.x0 < 1 ? B(w - 0.86, Z0 - a, w - 0.2, Z0 - 0.35, 0, 1.6) : B(0.2, Z0 - a, 0.86, Z0 - 0.35, 0, 1.6); B(0.2, z1 + 0.04, w - 0.2, z1 + 0.78, 0, 0.13); if (deep(u) > 4) B(w - 0.92, z1 + 1.68, w - 0.48, z1 + 2.1, 0, 1); S('guest', w * 0.3, z1 + 0.5, 0, 0.13); S('guest', w * 0.3 + 0.95, z1 + 0.5, 0, 0.13); }
 }
