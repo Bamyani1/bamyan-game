@@ -7,7 +7,7 @@ import { Menus } from './menus';
 import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
-import { here } from './places';
+import { FAR, GUIDE, here, wayTo, type Place } from './places'; import { atLakes } from '../world/amir/data'; import { valleyPlaces } from './valleymap';
 import { textSize } from './loom';
 import { keep } from './album';
 import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
@@ -32,7 +32,7 @@ export class Hud implements UiApi {
   private hudEl = el('div', 'b-hud', this.root); private stage = el('div', '', this.root); private top = el('div', '', this.root);
   private mk = el('div', '', this.hudEl); private corner = el('div', 'b-corner', this.hudEl); private placeEl = el('div', 'b-place', this.corner); private mini = el('canvas', 'b-mini', this.corner); private bars = el('canvas', 'b-bars', this.corner); private heat = el('div', 'b-heat', this.corner);
   private obj = el('div', 'b-obj', this.hudEl); private objC = el('canvas', '', this.obj); private objT = el('b', '', this.obj); private objD = el('span', '', this.obj); private met = el('div', 'b-meter', this.obj); private metL = el('span', '', this.met); private metB = el('i', '', el('div', '', this.met));
-  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
+  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private spdF: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
   private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
   private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage);
   private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top); private big = el('div', 'b-count', this.stage); private veil = el('div', 'b-veil', this.top); /** above the black, so that a mission can begin and end on it */ private ban = el('div', 'b-banner', this.top); private cash = el('div', 'b-cash', this.corner); private cashN = el('b', '', this.cash); private cashD = el('span', '', this.cash);
@@ -40,13 +40,14 @@ export class Hud implements UiApi {
 
   constructor(private g: Game) {
     const st = document.createElement('style'); st.textContent = (woven() + CSS + ACT_CSS).replaceAll(':focus-visible', ':is(:focus-visible,.pad :focus)'); /* after a mouse click the browser hides the focus ring, and a controller needs it */ this.act = new ActPanel(this.hudEl); document.head.appendChild(st); this.beams = new Beams(g);
-    const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
+    const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); this.spdF = el('i', '', el('div', 'fuel', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
     for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'); el('b', '', this.ph);
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat, this.veil, this.cash]) e.hidden = true;
     this.menus = new Menus(g, this);
   }
   async init() {
     const g = this.g; looks(g.settings); rumble(g); this.art = new MapArt(g.world, await g.beside.ask('relief', { splatA: g.world.splatA }));
+    FAR.push(...valleyPlaces(g.world).filter((p) => !GUIDE.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60))); this.art.valley.ready = () => { this.cc.s = 0; this.menus.dirty = true; };
     g.on('player:damage', ({ n }) => { this.hurt = Math.min(1, this.hurt + 0.25 + n / 60); });
     g.on('player:dead', () => { this.hurt = 1; });
     addEventListener('resize', () => { this.lastBars = ''; this.cc.x = 1e9; this.strip(); }); this.strip(); document.fonts?.load('500 20px Kufi'); document.fonts?.load('500 20px Kufi', 'بامیان');
@@ -130,7 +131,7 @@ export class Hud implements UiApi {
     if (l.t > l.secs || hit) { this.q.shift(); if (!this.q.length) { this.sub.hidden = true; g.audio.duck(false); } l.done(); }
   }
   private info(ph: boolean) {
-    const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; }
+    const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; const f = (v as unknown as { fuel?: number }).fuel ?? 1; this.spdF.parentElement!.hidden = !!v.mute; this.spdF.style.transform = `scaleX(${f})`; this.spdF.style.background = f < 0.12 ? C.madder : ''; }
     const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = keyName(t.k, g.input.usingPad); if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
     if (this.timeLeft !== null) { const s = Math.max(0, Math.ceil(this.timeLeft)); const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (this.tim.textContent !== q) { this.tim.textContent = q; this.tim.classList.toggle('low', s <= 15); } }
     const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
@@ -153,13 +154,16 @@ export class Hud implements UiApi {
   private markers(ph: boolean) {
     const g = this.g, w = innerWidth, h = innerHeight, pad = 3 * rem(), v = this.v; g.camera.updateMatrixWorld();
     for (const m of this.marks.values()) {
-      const p = at(m.pos), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
+      const p = this.goal(at(m.pos)), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = m.map || (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off) || d > (m.near ?? 1e9); m.el.hidden = hide; if (hide) continue;
       if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
       m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
     }
   }
-  target(): V3 | null { if (this.waypoint) return this.waypoint; for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return at(m.pos); return null; }
+  /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
+  private goal(p: V3): V3 { const w = this.g.world; if (!w.amir || atLakes(p.z) === w.atLakes) return p; const q = wayTo({ z: p.z } as Place, w); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
+  private gate = new THREE.Vector3();
+  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
     this.routeT -= dt; const p = this.g.player.position, t = this.target(); if (!t || t.distanceTo(p) < 45) { this.route = []; return; } while (this.route.length > 2 && Math.hypot(this.route[1][0] - p.x, this.route[1][1] - p.z) < 14) this.route.shift();
     if (this.routeT > 0) return; this.routeT = 1.6; const r = this.g.vehicles.route(p, t) as unknown; this.route = Array.isArray(r) ? r : [];
@@ -172,7 +176,7 @@ export class Hud implements UiApi {
     for (const m of this.marks.values()) if (m.facing) { const q = at(m.pos), f = Math.PI / 2 - m.facing(); x.beginPath(); x.moveTo(q.x, q.z); x.arc(q.x, q.z, (m.sight ?? 14) * ((g.player as unknown as { crouching?: boolean }).crouching ? 0.63 : 1), f - 0.64, f + 0.64); x.closePath(); x.fillStyle = 'rgba(200,40,28,.5)'; x.fill(); x.strokeStyle = '#8e1f14'; x.lineWidth = (1.6 * D) / S; x.stroke(); } x.restore();
     const put = (wx: number, wz: number, f: () => void, clamp: boolean) => { const dx = (wx - p.x) * S, dz = (wz - p.z) * S; let u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a); const lim = R - b - 9 * D, o = Math.max(Math.abs(u), Math.abs(v)); if (o > lim) { if (!clamp) return; u *= lim / o; v *= lim / o; } x.save(); x.translate(R + u, R + v); f(); x.restore(); };
     const L = lifeOf(g); if (L?.on) for (const a of L.list) put(a.x, a.z, () => badge(x, a.icon, 7.5 * D, !a.open), false);
-    for (const m of this.marks.values()) { const q = at(m.pos); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'place' || m.kind === 'enemy' ? 5 : 7) * D), m.kind !== 'place' && m.kind !== 'enemy'); }
+    for (const m of this.marks.values()) { const q = this.goal(at(m.pos)); put(q.x, q.z, () => glyph(x, m.kind ?? 'objective', (m.kind === 'place' || m.kind === 'enemy' ? 5 : 7) * D), m.kind !== 'place' && m.kind !== 'enemy'); }
     x.save(); x.translate(R, R); const head = (drive ? drive.yaw : g.player.yaw) || 0; x.rotate(Math.PI - head - a); arrow(x, 8.5 * D); x.restore();
     if (this.frame.width !== W) { this.frame = canvas(W, W); const f = this.frame.getContext('2d')!, k = b / 4, n = Math.floor(W / k); weave(f, W / n, n, 0, n, (i, j) => { const u = Math.min(i, n - 1 - i), v = Math.min(j, n - 1 - j), m = Math.min(u, v); if (m > 3) return null; if (m === 3) return 'walnut'; return teeth((u <= v ? j : i) - (n >> 1), m, 'night', 'wool'); }); } x.drawImage(this.frame, 0, 0);
     put(p.x, p.z - 1e5, () => { x.fillStyle = C.night; x.beginPath(); x.arc(0, 0, 8.5 * D, 0, 7); x.fill(); x.fillStyle = C.plaster; x.font = `600 ${11 * D}px Kufi`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', 0, D); }, true);

@@ -50,7 +50,7 @@ float dens(vec2 q,float hn,bool fine){
   if(hn<=0.||hn>=1.) return 0.; vec2 m=texture(tMap,(q-mv)/${MAP}.+.5).rg; if(m.r<=-.45) return 0.; float h=hn/m.g; float f=m.r*(m.r<0.?1.6:1.)-h*h*.95; if(f<=-.5) return 0.;
   vec2 w=q-off; float y=hn*${TOP - BASE}.; f+=(texture(tVol,vec3(w/5200.,y/5200.+age)).g-.52)*1.35; if(!fine) return clamp(f*3.,0.,1.); if(f<=-.3) return 0.;
   vec3 e=texture(tVol,vec3(w/1700.,y/1700.-age*2.)).rgb; f+=(e.g-.52)*.62; float e2=texture(tVol,vec3(w/560.+.3,y/560.-age*4.)).g; f+=(e2-.52)*.3; f-=smoothstep(.09,0.,hn+(e.b-.5)*.03)*.12;
-  return smoothstep(0.,.3,f)*smoothstep(0.,.022,hn+(e2-.5)*.012); }
+  return smoothstep(0.,.42,f)*smoothstep(0.,.022,hn+(e2-.5)*.012); }
 float ht(float t,float dy){ return t*dy+t*t*(1.-dy*dy)/${(2 * RP).toFixed(1)}; }
 float dist(float h,float dy){ float b=${RP.toFixed(1)}*dy, c=${(2 * RP).toFixed(1)}*h+h*h; return c/(sqrt(b*b+c)+b); }`;
 /** Finds the panorama texel for a view ray, moved with the wind since it was drawn, and lights it with today's sun. */
@@ -66,7 +66,7 @@ const LAYOUT = /* glsl */ `varying vec2 v; uniform vec2 off; uniform float cover
   void main(){ vec2 g=(v-.5)*${MAP}., w=g-off, c0=floor(w/3300.); float acc=0.,ht=0.,top=-1.;
     for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 c=c0+vec2(x,y); vec3 k=h3(c+7.); vec2 p=(c+.5+(k.xy-.5)*.7)*3300.; float mt=mix(.36,1.,smoothstep(1800.,6500.,abs(p.y+off.y)));
       float gw=0.; vec2 b0=floor(p/15000.); for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ vec2 b=b0+vec2(i,j); vec3 z=h3(b+91.); vec2 o=(b+.5+(z.xy-.5)*.6)*15000.; float on=smoothstep(z.z*.72,z.z*.72+.1,cover*1.45); vec2 dl=(p-o)*vec2(.75,1.25); gw=max(gw,on*(1.-length(dl)/mix(5200.,8200.,z.x))); }
-      vec3 u=h3(c+31.); float s=smoothstep(0.,.42,gw*mt+(cover-.45)*.5-.08-u.x*.22); if(s<.5) continue; float R=mix(1150.,2500.,u.y*.45+s*.55)*mix(.8,1.,s); vec2 d=g-off-p; float an=u.z*6.28; d=mat2(cos(an),-sin(an),sin(an),cos(an))*d; d.x*=.78; float e=1.-dot(d,d)/(R*R); if(e<-1.5) continue;
+      vec3 u=h3(c+31.); float s=smoothstep(0.,.42,gw*mt+(cover-.45)*.5-.08-u.x*.22); if(s<.5) continue; float R=mix(1150.,2500.,u.y*.45+s*.55)*mix(.8,1.,s)*mix(.52,1.,smoothstep(.45,.7,cover)); vec2 d=g-off-p; float an=u.z*6.28; d=mat2(cos(an),-sin(an),sin(an),cos(an))*d; d.x*=.78; float e=1.-dot(d,d)/(R*R); if(e<-1.5) continue;
       float t=clamp(R/2300.*mix(.6,1.1,k.z)*mix(.65,1.1,tall),.28,1.); float q=exp(5.*e); acc+=q; ht+=q*t; }
     gl_FragColor=acc>0.?vec4(max(log(acc)/5.,-1.),max(ht/acc,.2),0.,1.):vec4(-1.,.3,0.,1.); }`;
 
@@ -121,7 +121,7 @@ export class Sky implements Weather {
   private lut: THREE.WebGLRenderTarget; private lutScene = new THREE.Scene(); private lutCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private lutMat: THREE.ShaderMaterial;
   dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; /** pole of the Milky Way */ private mline = new THREE.Vector3(0.5, 0.25, -0.8); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); private day = 0; private now = [0.36, 0.5, 0.5];
   /** Overall amount of cloud; the mood is scaled by it. */ cloud = 0.36; /** 'auto' follows the hour and changes a little from day to day. */ mood: Mood = 'auto';
-  /** Weather that runs by itself in free roam; see Weather in core/types. */ readonly air = new WeatherClock(); private seen = -1; private envAt = -1e9; private envDue = false; private fogBase = 0.000062; 
+  /** Weather that runs by itself in free roam; see Weather in core/types. */ readonly air = new WeatherClock(); private seen = -1; private envAt = -1e9; private envDue = false; private fogBase = 0.000044; 
   get kind() { return this.air.kind; } get rain() { return this.air.now.rain; } get wind() { return this.air.now.wind; } get dust() { return this.air.now.dust; } get wet() { return this.air.wet; } get snow() { return this.air.now.snow; } get lie() { return this.air.lie; }
   /** The year; see season.ts. */ readonly cal = new Calendar(); /** what a mission plays in */ private set_: { season?: SeasonName; weather?: WeatherKind } | null = null; get season() { return seasonOf(this.cal.phase); } get look() { return this.cal.look; }
   scene(s: { season?: SeasonName; weather?: WeatherKind } | null) { const was = this.set_?.weather; this.set_ = s; if (s?.weather || was) this.setWeather(s?.weather ?? null, 0); }
@@ -219,7 +219,7 @@ export class Sky implements Weather {
   private murk() { const a = this.air.now; return 420 * a.fog * a.fog + 55 * a.snow + 330 * a.snow * Math.max(0, Math.min(1, (a.wind - 0.4) / 0.6)) + 270 * a.sand * a.sand; }
   private shine(up: THREE.Color, side: THREE.Color) { return (up.g * 0.7 + side.g * 0.3 + 0.012 * this.night) * this.gain; }
   /** Shade must stay readable while the sun is low, without the ground ever growing brighter as the sun goes down: more light from the sky (gain) and a wider eye (returned), from about 17 degrees on. */
-  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.3 * up * (1 - night) + 1.05 * night; return 0.3 * up * (1 - 0.6 * night); }
+  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) + 1.05 * night; return 0.38 * up * (1 - 0.6 * night); }
   /** Colours of the air at the horizon, towards the sun and high up. */
   private airColours(el: number, glow: number) {
     const S = THREE.MathUtils.smoothstep, a = this.air.now, G = this.goal;

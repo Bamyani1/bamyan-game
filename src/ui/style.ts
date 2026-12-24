@@ -55,6 +55,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-speed b{font:500 3.6rem/.9 Kufi;font-variant-numeric:tabular-nums}
 .b-speed small{font-size:1.1rem;margin-left:.4rem}
 .b-speed div{height:.36rem;width:9rem;background:rgba(26,20,17,.65);margin:.55rem 0 0 auto}
+.b-speed .fuel{height:.22rem;margin-top:.3rem}.b-speed .fuel i{background:#d9a441}
 .b-speed div i{display:block;height:100%;background:${C.turq};transform-origin:right}
 /* prompt */
 .b-prompt::before{content:'';position:absolute;inset:-1rem -3rem;z-index:-1;background:radial-gradient(closest-side,rgba(20,13,8,.62),rgba(20,13,8,.42) 55%,rgba(20,13,8,0))}.b-prompt{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;font:500 1.25rem Kufi;text-shadow:var(--sh);white-space:nowrap}
