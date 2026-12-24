@@ -18,7 +18,7 @@ export class Props {
 /** Scanned rock for every stone, set once the textures are there. */
 export const stoneTex = { col: { value: null as THREE.Texture | null }, nor: { value: null as THREE.Texture | null } };
 export function propMaterial(s: RockShared) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }); m.name = 'heritage-props'; m.customProgramCacheKey = () => 'heritage-props';
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }); m.name = 'heritage-props'; m.userData.snow = true; m.customProgramCacheKey = () => 'heritage-props';
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uEnv: s.env, uLamp: s.lamp, tSC: stoneTex.col, tSN: stoneTex.nor });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 pc; attribute vec4 k; varying vec3 vPc,vWp; varying vec4 vK; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPc=pc; vK=k; vQ=uv; vWp=(modelMatrix*vec4(position,1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>

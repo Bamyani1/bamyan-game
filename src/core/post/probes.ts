@@ -20,12 +20,16 @@ export class Probes {
   /** ms: how long it may work in this frame */
   update(p: THREE.Vector3, ms: number, dt: number) {
     const x = Math.round(p.x / STEP), y = Math.round(p.y / STEP), z = Math.round(p.z / STEP); this.age += dt; this.wait -= dt;
-    if (Math.abs(x - this.cx) + Math.abs(z - this.cz) > 1 || Math.abs(y - this.cy) > 1) { if (Math.abs(x - this.cx) + Math.abs(z - this.cz) > NX / 2) ms = Math.max(ms, 25); this.cx = x; this.cy = y; this.cz = z; this.at = 0; }
+    if (Math.abs(x - this.cx) + Math.abs(z - this.cz) > 1 || Math.abs(y - this.cy) > 1) { if (Math.abs(x - this.cx) + Math.abs(z - this.cz) > NX / 2) ms = Math.max(ms, 25); this.cx = x; this.cy = y; this.cz = z; this.at = 0; this.forget(); }
     this.centre.set(this.cx * STEP, (this.cy + 1.5) * STEP, this.cz * STEP, 1);
     if (this.at >= N && this.age > 6) { /* walls and rocks arrive while playing: look again at the nearest ones */ this.age = 0; for (let i = 0; i < 5000; i++) { const o = i * 3, k = this.index(this.cx + this.order[o], this.cy + this.order[o + 1], this.cz + this.order[o + 2]) * 3; this.key[k] = 1 << 29; } this.at = 0; }
     const end = performance.now() + ms; let n = 0;
     while (this.at < N) { const o = this.at++ * 3, gx = this.cx + this.order[o], gy = this.cy + this.order[o + 1], gz = this.cz + this.order[o + 2], i = this.index(gx, gy, gz), k = i * 3, K = this.key; if (K[k] === gx && K[k + 1] === gy && K[k + 2] === gz) continue; K[k] = gx; K[k + 1] = gy; K[k + 2] = gz; this.cast(i, gx * STEP, gy * STEP, gz * STEP); this.dirty = true; if ((++n & 7) === 0 && performance.now() > end) break; }
     if (this.dirty && this.wait <= 0) { this.tex.needsUpdate = true; this.dirty = false; this.wait = 0.05; }
+  }
+  /** Points that came into the block still hold what was true somewhere else, a dark room for example. Until it is their turn they count as open. */
+  private forget() {
+    const { order: O, key: K, data: D } = this; for (let o = 0; o < N * 3; o += 3) { const x = this.cx + O[o], y = this.cy + O[o + 1], z = this.cz + O[o + 2], i = this.index(x, y, z), k = i * 3; if (K[k] === x && K[k + 1] === y && K[k + 2] === z) continue; D[i * 4] = D[i * 4 + 3] = 255; D[i * 4 + 1] = D[i * 4 + 2] = 128; this.dirty = true; }
   }
   private cast(i: number, x: number, y: number, z: number) {
     const D = this.data, o = i * 4, h = this.ground(x, z), r = this.ray, w = this.phys.world; if (y < h + 0.3 && y > h - 2.6) y = h + 0.3; r.origin.x = x; r.origin.y = y; r.origin.z = z; let v = 0, dx = 0, dz = 0;
