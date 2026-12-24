@@ -30,8 +30,10 @@ export class Gate {
     if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); plain(o); o.gateOk = o.material; this.swapped.push(o); return true; }
     this.enter(o); return false;
   }
+  /** For a thing that decides itself when it is seen: may it be drawn yet? */
+  may(o: THREE.Object3D) { const d = o as Drawn; return this.only ? this.only.has(d) : d.gateOk === d.material || this.ask(d); }
   private enter(o: Drawn) { if (o.gateAsked || !o.material || o.gateOk === o.material) return; for (const m of list(o.material)) this.adopt(m); plain(o); o.gateAsked = true; this.q.push({ o, need: null, tex: [], t: performance.now(), open: 0 });
-    if (!o.frustumCulled && !Object.hasOwn(o, 'intersectsFrustum')) { o.frustumCulled = true; o.intersectsFrustum = () => (this.only ? this.only.has(o) : o.gateOk === o.material || this.ask(o)); } /* drawn wherever it is, but it waits like the rest */ }
+    if (!o.frustumCulled && !Object.hasOwn(o, 'intersectsFrustum')) { o.frustumCulled = true; o.intersectsFrustum = () => this.may(o); } /* drawn wherever it is, but it waits like the rest */ }
   private lives(o: THREE.Object3D | null) { while (o && o !== this.scene) o = o.parent; return !!o; }
   /** What else decides which shader a material gets, as one number. */
   private kind(o: Drawn) { const a = o.geometry.attributes, c = a.color as THREE.BufferAttribute | undefined, mo = o.geometry.morphAttributes; return (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.morphTexture ? 4 : 0) | (o.isBatchedMesh ? 8 : 0) | (o._colorsTexture ? 16 : 0) | (o.isSkinnedMesh ? 32 : 0) | (c?.itemSize === 4 ? 64 : 0) | (a.tangent ? 128 : 0) | (a.normal ? 256 : 0) | (o.castShadow ? 512 : 0) | (o.customDepthMaterial ? 1024 : 0) | ((mo.position?.length ?? 0) << 11) | (mo.normal ? 1 << 20 : 0); }
