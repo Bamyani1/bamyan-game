@@ -32,7 +32,7 @@ export class Bakery extends Act {
   /** 0 a ball, 1 a long loaf. */
   private shape(k: number) { const d = this.dough; if (d) { d.scale.set(0.5 + 0.5 * k, 3.6 - 2.5 * k, 0.3 + 0.7 * k); d.position.y = TOP + 0.03 + 0.02 * d.scale.y * 0.6; } }
   private stack(mat: THREE.Material) { if (!this.root) return; const i = this.pile.length, m = mesh(naanGeo(), mat, -0.98 + Math.sin(i * 5) * 0.03, TOP + 0.026 + i * 0.017, 0.72 + Math.cos(i * 3) * 0.02, this.root); m.rotation.y = 1.45 + Math.sin(i * 2.3) * 0.22; this.pile.push(m); return m; }
-  begin() { this.mode = 'shape'; this.t = this.time = 0; this.taps = 0; this.good = this.earned = this.sold = 0; this.told = false; this.guestT = 8; this.shape(0); if (this.dough) this.dough.visible = true; this.L.view(this.w(-1.55, 1.95, -0.62), this.w(0.06, 0.82, 0.6), 50); void this.g.ui.say('The baker', 'Hands clean? Good. Pull the dough long, then on the wall with it.', 'بفرمایین.', 3.2); }
+  begin() { this.mode = 'shape'; this.t = this.time = 0; this.taps = this.side = 0; this.good = this.earned = this.sold = 0; this.told = false; this.guestT = 8; this.shape(0); if (this.dough) this.dough.visible = true; this.L.view(this.w(-1.55, 1.95, -0.62), this.w(0.06, 0.82, 0.6), 50); void this.g.ui.say('The baker', 'Hands clean? Good. Pull the dough long, then on the wall with it.', 'بفرمایین.', 3.2); }
   private free() { return SLOTS.findIndex((_, i) => !this.loaves.some((l) => l.slot === i)); }
   private word(b: number) { return b < 0.45 ? 'Still pale' : b < 0.8 ? 'Nearly' : b < 1.2 ? 'Golden, pull it' : b < 1.5 ? 'Getting dark' : 'Burnt'; }
   private tint(l: Loaf) { const b = l.b, c = l.mat.color; if (b < 0.9) c.copy(RAW).lerp(GOLD, ease(b / 0.9)); else if (b < 1.4) c.copy(GOLD).lerp(BROWN, (b - 0.9) / 0.5); else c.copy(BROWN).lerp(BLACK, clamp((b - 1.4) / 0.6)); }
@@ -53,8 +53,8 @@ export class Bakery extends Act {
   private now2 = 0;
   private go(m: Bakery['mode']) { this.mode = m; this.t = 0; }
   private drop(l: Loaf) {
-    const b = l.b, ok = b >= 0.8 && b < 1.3; const m = this.stack(l.mat); void m; this.g.audio.play('bread_stack'); if (b >= 1.5 || b < 0.45) { setTimeout(() => { const k = m ? this.pile.indexOf(m) : -1; if (k >= 0) { this.pile.splice(k, 1); m!.removeFromParent(); } }, 1200); void this.g.ui.say('The baker', b < 0.45 ? 'Raw. Give it time.' : 'Charcoal. The donkey may like it.', b < 0.45 ? 'هنوز خام است.' : 'سوخت!', 2.4); return; }
-    this.good++; const pay = Math.round((ok ? 10 : 5) * l.good); this.earned += pay; this.L.pay(pay); if (ok && !this.told) { this.told = true; void this.g.ui.say('The baker', 'Look at that colour. Well done!', 'شباش!', 2.4); }
+    const b = l.b, ok = b >= 0.8 && b < 1.2; const m = this.stack(l.mat); this.g.audio.play('bread_stack'); if (b >= 1.5 || b < 0.45) { /* seen for a moment, but never for sale */ this.pile.pop(); setTimeout(() => m?.removeFromParent(), 1200); void this.g.ui.say('The baker', b < 0.45 ? 'Raw. Give it time.' : 'Charcoal. The donkey may like it.', b < 0.45 ? 'هنوز خام است.' : 'سوخت!', 2.4); return; }
+    if (ok) this.good++; const pay = Math.round((ok ? 10 : 5) * l.good); this.earned += pay; this.L.pay(pay); if (ok && !this.told) { this.told = true; void this.g.ui.say('The baker', 'Look at that colour. Well done!', 'شباش!', 2.4); }
   }
   /** Somebody comes to buy when there is bread. */
   private guests(dt: number, play: boolean) {
@@ -87,7 +87,7 @@ export class Bakery extends Act {
   private go2() { this.t = 2.11; }
   end() {
     if (this.now) { this.now.m.removeFromParent(); this.loaves = this.loaves.filter((l) => l !== this.now); this.now = null; } this.cash?.removeFromParent(); this.cash = null; this.restHook(); for (const l of this.loaves) l.m.removeFromParent(); this.loaves = []; while (this.pile.length > 4) this.pile.pop()!.removeFromParent(); this.guest?.remove(); this.guest = null; this.guestAt = false; if (this.dough) { this.dough.visible = true; this.dough.rotation.set(0, Math.PI / 2, 0); this.dough.position.set(BX, 0, BZ); this.now2 = 0; this.taps = 0; this.shape(0); }
-    if (this.good) { this.L.done('bakery', this.good); this.L.friend('The baker', this.good >= 3 ? 1 : 0); this.L.put('naan'); this.L.rest(-3); this.g.ui.toast(`${this.earned} afghani from the bakery`, 'And one naan to take with you.'); }
+    if (this.earned) { this.L.done('bakery', this.good); this.L.friend('The baker', this.good >= 3 ? 1 : 0); this.L.put('naan'); this.L.rest(-3); this.g.ui.toast(`${this.earned} afghani from the bakery`, 'And one naan to take with you.'); }
   }
   hide() { this.loaves = []; this.pile = []; this.dough = this.hook = null; this.guest = null; super.hide(); }
 }
