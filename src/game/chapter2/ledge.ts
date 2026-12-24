@@ -23,7 +23,8 @@ async function rock(m: Run) {
 }
 /** The map ends in the rock; the ground on top belongs to the cliff itself. People and cars find it while the mission runs. */
 function summit(m: Run) { const g = m.g, W = g.world, f = (x: number, z: number, y: number) => { if (x < -185 || x > -125 || z > -957 || z < -996 || y < 100) return null; const h = g.physics.groundY(x, Math.min(y + 1.4, 140), z, 60); return h !== null && h > 100 ? h : null; }; W.floors.push(f); m.after(() => { const i = W.floors.indexOf(f); if (i >= 0) W.floors.splice(i, 1); }); }
-const top = async (m: Run) => { summit(m); m.put(at(m, EDGE.x - 1.5, -967.4, 1.4)); await rock(m); };
+/** Right after loading no ray finds the rock yet, and everybody would stand at the foot of the cliff. */
+const top = async (m: Run) => { summit(m); await m.until(() => m.g.physics.groundY(EDGE.x, 140, -967, 60) !== null); m.put(at(m, EDGE.x - 1.5, -967.4, 1.4)); await rock(m); };
 const wind = (m: Run) => m.data.wind as Gusts, face2 = (m: Run) => m.data.face as Face;
 /** The strength in his hands, what the wind and the rock do to it. Resolves when `done` says so. */
 async function hang(m: Run, a: Abseil, o: { will: (dt: number) => Will; done: () => boolean; words?: () => string; loss: number; lost: string }) {
