@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
-import { jacket } from './winter';
+import { HEM, LONG, jacket } from './winter';
 import { standinDef, standinClips } from './standin';
 
 // ---- skin and cloth ----
@@ -321,14 +321,14 @@ function pixels(t: THREE.Texture | null) {
 }
 const CROWD = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }); CROWD.name = 'crowd'; const crowds = new Map<string, THREE.BufferGeometry | null>();
 /** A person far away as one mesh: the colours of cloth and skin sit in its points, so it needs one draw call and no picture. */
-function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: number | null): THREE.BufferGeometry | null {
+function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour: number; hem: number } | null): THREE.BufferGeometry | null {
   const L = low.map((d, i) => ({ d, m: mats[i] as THREE.MeshStandardMaterial })).filter((q) => !cutout(q.d)); if (!L.length || L[0].d !== low[0]) return null; const at = new Map(low[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), c = new THREE.Color(), t = new THREE.Color(); const P: number[] = [], Q: number[] = [], C: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
   for (const { d, m } of L) {
     const eye = (m.userData.part as Part | undefined)?.eye.y ?? 0, hem = (eye > 0.5 ? eye : 1.64) * 0.585; const px = pixels(m.map), dye = (m.userData.dye ?? {}) as Dye, g = d.geo.attributes, uv = g.uv, bd = g.aBd; if (!px || !uv || !bd || d.joints.some((j) => !at.has(j))) return null;
     M.copy(low[0].inv[at.get(d.joints[0])!]).invert().multiply(d.inv[0]); N.getNormalMatrix(M); const o = P.length / 3, n = g.position.count;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(g.position, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(g.normal, i).applyMatrix3(N).normalize(); Q.push(v.x, v.y, v.z); for (let k = 0; k < 4; k++) { J.push(at.get(d.joints[g.skinIndex.getComponent(i, k)]) ?? 0); W.push(g.skinWeight.getComponent(i, k)); }
-      const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat !== null && kind === CLOTH && bd.getY(i) > 0.8 && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat); else if (h !== undefined) c.multiply(t.set(h));
+      const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat && kind === CLOTH && bd.getY(i) > coat.hem && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat.colour); else if (h !== undefined) c.multiply(t.set(h));
       if (kind !== SKIN && kind !== EYE) c.lerp(t.setRGB(0.34, 0.26, 0.18), 0.5 * (dye.dust ?? 0.35) * (1 - Math.min(1, Math.max(0, bd.getY(i) / 0.62)))); C.push(c.r, c.g, c.b);
     }
     const x = d.geo.index; for (let i = 0, k = x ? x.count : n; i < k; i++) I.push(o + (x ? x.getX(i) : i));
@@ -466,18 +466,18 @@ export class Rig {
   private crowd: THREE.SkinnedMesh | null = null;
   /** From now on one mesh far away. Call it when the clothes are on; `id` names file and colours. */
   asCrowd(id: string) {
-    const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool !== null) id += ':' + this.wool; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
+    const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool) id += ':' + this.wool.colour; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
     const me = new THREE.SkinnedMesh(g, CROWD); me.name = 'crowd'; me.bindMode = 'detached'; me.bind(L[0].skeleton, I4); me.matrixAutoUpdate = false; me.receiveShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; this.crowd = me; this.root.add(me); const l = this.lod; this.lod = -1; this.setLod(l);
   }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
   setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && m.geometry === (on ? d.mid : d.geo)) m.geometry = on ? d.geo : d.mid; }); }
-  private wool: number | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
-  /** Puts a thick jacket on over the shirt, or takes it off (null). Before asCrowd() it also shows far away. */
-  warm(colour: number | null) {
-    this.wool = colour;
+  private wool: { colour: number; hem: number } | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
+  /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. */
+  warm(colour: number | null, long = false) {
+    this.wool = colour === null ? null : { colour, hem: long ? LONG : HEM };
     for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
-    [this.full, this.low].forEach((L, far) => { const D = far ? this.def.low : this.def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); if (i < 0) return; const d = ((D[i] as MeshDef & { coat?: MeshDef | null }).coat ??= jacket(D[i], CLOTH) ?? undefined); if (!d) return; const key = 'jacket' + colour + far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far: !!far, eye: this.def.face?.mid ?? new THREE.Vector3(0, 1.6, 0), sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); }
+    [this.full, this.low].forEach((L, far) => { const D = far ? this.def.low : this.def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); if (i < 0) return; const own = D[i] as MeshDef & { coats?: Record<string, MeshDef | null> }, d = ((own.coats ??= {})[long ? 'long' : 'short'] ??= jacket(D[i], CLOTH, long, D.some((q) => /_shawl/.test(([q.mat].flat()[0] as THREE.Material).name)))); if (!d) return; const key = 'jacket' + colour + far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far: !!far, eye: this.def.face?.mid ?? new THREE.Vector3(0, 1.6, 0), sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); }
       const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
