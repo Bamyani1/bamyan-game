@@ -5,6 +5,7 @@ import { Person, headOf, type Ctx } from './person';
 import { WHO } from './lines';
 import { character } from './rig';
 import { shared, vehicles } from './shared';
+import { openThrong } from './throng';
 
 export function create(g: Game): System {
   const nav = new Nav(g), people: Person[] = []; let cost = 0; const next: Record<string, number> = {};
@@ -27,7 +28,7 @@ export function create(g: Game): System {
   g.on('vehicle:crash', (e) => { if (e.power > 8 && e.pos.distanceTo(g.player.position) < 60) c.panic(e.pos, 14); });
   return {
     name: 'npcs',
-    async init() { if (g.q.get('crowd')) api.setAmbient(+g.q.get('crowd')!); await Promise.all((['man_a', 'man_b', 'man_c', 'elder_man', 'woman_a', 'woman_b', 'woman_c', 'boy', 'looter_a', 'looter_b'] as const).map((m) => character(g, m))); },
+    async init() { openThrong(g.engine); if (g.q.get('crowd')) api.setAmbient(+g.q.get('crowd')!); await Promise.all((['man_a', 'man_b', 'man_c', 'elder_man', 'woman_a', 'woman_b', 'woman_c', 'boy', 'looter_a', 'looter_b'] as const).map((m) => character(g, m))); },
     warm: () => amb.kit(),
     update(dt) {
       const t = performance.now(); c.frame++; nav.step(); c.turnT -= dt; if (c.turn && (c.turn.gone || c.turn.down)) c.turn = null; c.movers = vehicles(g).filter((v) => Math.abs(v.speed) > 1.5); if (g.started) amb.update(dt); /* whoever has the line on screen moves the mouth */ const line = (g.ui as unknown as { q?: { who: string; t: number; secs: number }[] }).q?.[0]; shared.says = line && line.t > 0 && line.t < line.secs - 0.3 ? line.who : ''; if (shared.says) { let b: Person | null = null, bd = 900; for (const p of people) if (p.name === shared.says || p.said === shared.says) { const d = p.position.distanceToSquared(g.player.position); if (d < bd) { bd = d; b = p; } } if (b) b.talkT = g.time + 0.12; }
