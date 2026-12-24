@@ -209,11 +209,13 @@ export interface Events {
 }
 export type EventKey = keyof Events;
 
-export type WeatherKind = 'clear' | 'fair' | 'windy' | 'shower' | 'fresh';
+/** storm: thunder and lightning; dust: a dust storm; blizzard: snow with hard wind */
+export type WeatherKind = 'clear' | 'fair' | 'windy' | 'shower' | 'fresh' | 'storm' | 'fog' | 'dust' | 'snow' | 'blizzard';
+export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
 /** On `g.sky`. Changes by itself in free roam only; missions always get dry, calm weather. All numbers run smoothly from 0 to 1. */
-export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
+export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** falling now */ snow: number; /** snow on the ground */ lie: number; readonly season: SeasonName; /** the numbers of the season */ readonly look: import('../world/season').Look; /** share of the tyres' and shoes' hold that is left here: 1 on dry ground */ grip(s: Surface): number; /** What a mission plays in. null: free roam, by the calendar and the settings. With no season given a mission is in summer. */ scene(s: { season?: SeasonName; weather?: WeatherKind } | null): void; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
 
-export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; sfx: number; dari: boolean }
+export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; sfx: number; dari: boolean; /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName }
 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
