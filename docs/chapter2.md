@@ -56,9 +56,11 @@ P holds the print up in front of the view, Q looks through it. Walk, turn and zo
 End: Kaka Qurban knows the girl. "That is Gul. She once hit me with a snowball. It had a stone in it." A man with a clean car has asked for copies of the same picture.
 
 ### 9. The Clean Car
-Start: the bazaar. The Guest asks the shopkeepers for "the girl in the picture". Zahra: "A man may ask questions. I would like to know who he asks."
-Follow him at a distance. Too near or too long in his mirror and he grows nervous; too far and he is gone. He stops at a shop and later at a hotel: park, wait, do not stand in his view. At the last stop follow him on foot and listen from behind a wall.
-End: he does not know who she is, but he has money for anyone who does. "Before the snow," he says into the phone. So Jan Mohsen must find her first.
+Start: the bazaar, half past three. Four hundred kilometres of dust, and none of it stayed on that car. The Guest asks the shopkeepers for "the girl in the picture". Zahra: "A man may ask questions. I would like to know who he asks."
+In the bazaar: follow him on foot past three shops (photographer, carpet seller, baker). The nearer, the more words come through. When he turns round, stand still. Everybody told him something, nobody told him anything.
+On the road: his car goes about three kilometres to the plateau. He looks in the mirror. Too near makes him uneasy, too far and he is gone. A painted truck goes the same way for a while and hides the motorbike. Once he stops: do not stop behind him.
+At the hotel with the round tents, the real one on the hill: he walks between them with the phone at his ear. Keep the felt between you and him until all six sentences are heard.
+End: he does not know who she is, but he has money for anyone who does. Somebody pays for the pair, or for nothing. "Before the snow." So Jan Mohsen must find her first. He writes his number on the wall in the bazaar, which everybody reads: "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Call."
 
 ### 10. The Lost Lamb
 Start: the wall with the number has worked. A call at night: Omid has not come home. He went back up for a lamb.

@@ -520,3 +520,42 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | امروز نفر دوم استی. صبح یک مهمان از شهر آمده بود، موترش پاک پاک! | You are the second one today who asks. A man was here this morning. A guest, from the city. Clean car. In this valley! He wants copies of the same picture, and he pays before he drinks. | The Old Photograph |
 | پنجاه سال این عکس را کسی ندیده. | Nobody has seen this picture for fifty years. | The Old Photograph |
 | همین را گفتم. خنده کرد. بوت‌هایش هیچ راه نرفته بود. | That is what I told him. He smiled. I did not like how his shoes looked. Like nobody had ever walked in them. | The Old Photograph |
+| این را ده دانه کاپی کو. کلان‌تر. | Can you copy this? Ten times. Bigger, if you can. | The Clean Car |
+| ای کیست؟ | Who is she? | The Clean Car |
+| همین را می‌خواهم بدانم. برای نامش پیسه می‌تم. | That is what I would like to know. I pay for a name. | The Clean Car |
+| نام بسیار دارم. کدامش خوش‌ات میایه؟ | I have many names. Which one do you like? | The Clean Car |
+| این دختر حالی شصت‌ساله است. فامیلش را می‌شناسی؟ | This girl. She must be sixty now. Do you know the family? | The Clean Car |
+| شصت؟ هنوز جوان است! یک قالین بخر. | Sixty? Then she is still young. Buy a carpet. | The Clean Car |
+| کسی یک چیز کهنه برای فروش آورده؟ | Did anybody come back to the valley with something old to sell? | The Clean Car |
+| اینجه همه چیز کهنه است. خشو هم دارم! | Everything here is old. I have a mother-in-law, very good condition. | The Clean Car |
+| اگر نامش را شنیدی، اول به مه بگو. | If you hear her name, tell me first. Not the police. Not the woman from the museum. Me. | The Clean Car |
+| نام امروز چند است؟ | And what does a name cost today? | The Clean Car |
+| از این نانوایی زیادتر. | More than this bakery. | The Clean Car |
+| باز نان پخته نمی‌تانم. مه نان پختن را خوش دارم. | Then I would have to stop baking. I like baking. | The Clean Car |
+| نی، نامش را کسی نمی‌فهمد. همه قالین می‌فروشند. | No. Nobody knows her name. They sell me carpets. | The Clean Car |
+| گفتم چقدر می‌تم. یک نفر خربوزه داد. | I told them what I pay. One of them gave me a melon. | The Clean Car |
+| عکس راست است. همان چیز در بغلش است. | The picture is real. The thing is in it. She has it in her arms. | The Clean Car |
+| اگر پس آمده باشد، نزدیک کوه است. | If she came back, she lives near the cliff. They always go back to where they were children. | The Clean Car |
+| یادم است: یا جوره، یا هیچ. | Yes, I remember what your buyer said. The pair, or nothing. | The Clean Car |
+| پیش از برف. بعد از برف، سرک هم گم می‌شود. | Before the snow. After the snow nobody finds anything here. Not even the road. | The Clean Car |
+| موتر پاک | The Clean Car | The Clean Car, mission title |
+| این موتر را سیل کو. چارصد کیلومتر راه، یک ذره خاک ندارد! | You see that car? Four hundred kilometres of dust, and none of it stayed. | The Clean Car |
+| خودش است. سیل نکو! سیل کو، مگر مثل کسی که خرش گم شده. | And that is him. Do not look. Look, but like a man who has lost a donkey. | The Clean Car |
+| تمام روز چی می‌کند؟ | What does he do all day? | The Clean Car |
+| دکان به دکان پرسان می‌کند. همه گپ زدند، هیچ‌کس چیزی نگفت. | He asks. From shop to shop, with your picture in his hand. Everybody told him something. Nobody told him anything. | The Clean Car |
+| پرسان کردن گناه نیست. مه می‌خواهم بدانم چی می‌خواهد. | A man may ask questions, Jan Mohsen. I would like to know who he asks. And what he pays. | The Clean Car |
+| گوش بگیر. وقتی پشت سرش را دید، شور نخور. | So listen. When he turns round, stand still. Everybody stands still in this bazaar, nobody will notice. | The Clean Car |
+| کجا می‌رود؟ | Where is he going? | The Clean Car |
+| طرف جنوب. آهسته. برای بزها ایستاد می‌شود. | South. Slowly. He stops for goats. | The Clean Car |
+| آدم باادب است. باور ندارم. | A polite man. I do not trust him. | The Clean Car |
+| تو عجله نداری. تو یک خر استی که همین راه می‌رود. | You are not in a hurry. You are a donkey that happens to go the same way. | The Clean Car |
+| بالا طرف خرگاه‌ها می‌رود. | He goes up to the yurts. The hotel on the hill. | The Clean Car |
+| از آنجا همه چیز معلوم می‌شود. تو هم. | From there one sees everything. Also you, Jan Mohsen. | The Clean Car |
+| چی؟ صدا نمی‌آید. گفتم: | What? The line is bad. I said: | The Clean Car |
+| نامش را نمی‌فهمد، استاد. مگر می‌فهمد در بغلش چی بود. | He does not know who she is, Ustad. But he knows what she had in her arms. | The Clean Car |
+| چی کارش دارد؟ | And what does he want with it? | The Clean Car |
+| یک نفر جوره‌اش را می‌خرد. پیش از برف. | Somebody pays for the pair, or for nothing. Before the snow. | The Clean Car |
+| پس باید اول ما پیدایش کنیم. | Then we must find her first. And she does not know that we are the nice ones. | The Clean Car |
+| نمبرم را روی دیوار بازار نوشته می‌کنم. | I will write my number on the wall in the bazaar. Everybody reads that wall. | The Clean Car |
+| دیگر چی نوشته می‌کنی؟ | And what else will you write? | The Clean Car |
+| «برای گل: کاکا قربان ترا بخشید. زنگ بزن.» | "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Call." | The Clean Car |

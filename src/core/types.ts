@@ -157,14 +157,16 @@ export interface UiApi {
   readonly blocking: boolean;
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
   reset(): void;
+  /** Other words for the line that is on the screen now. */
+  reword(text: string, dari?: string): void;
   /** Empties the subtitle queue; pending lines resolve. */
   hush(): void;
-  /** Shutter flash and a print of the current frame. */
-  snap(caption: string): void;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
   /** The frame of the raised camera turns gold when the picture would be right. */
   photoGood(good: boolean): void;
+  /** Shutter flash and a print of the current frame. */
+  snap(caption: string): void;
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }
@@ -187,14 +189,14 @@ export interface AudioApi {
 export interface HeritageApi {
   /** 0 off .. 1 full: the light projection of Salsal in the big niche (finale). */
   setProjection(v: number): void;
+  /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
+  old(on: boolean): Promise<void>;
 }
 
 export interface Events {
   'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
   'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
   'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc };
-  /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
-  old(on: boolean): Promise<void>;
   'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; 'player:land': { speed: number };
   footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
   'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };

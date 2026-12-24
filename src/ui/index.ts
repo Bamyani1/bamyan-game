@@ -52,6 +52,7 @@ export class Hud implements UiApi {
   prompt(text: string | null, key = 'E') { this.own = text ? { t: text, k: key } : null; }
   objective(text: string | null, detail?: string) { this.obj.hidden = !text && this.met.hidden; this.objT.textContent = text ?? ''; this.det = detail ?? ''; this.objD.textContent = hint(this.det, this.g.input.usingPad); this.objD.hidden = !detail; if (text) requestAnimationFrame(() => this.strip()); }
   say(who: string, text: string, dari?: string, secs?: number) { return new Promise<void>((done) => { this.q.push({ who, text, dari, secs: secs ?? Math.max(1.9, 1 + text.split(' ').length * 0.34), t: 0, done }); }); }
+  reword(text: string, dari = '') { if (!this.q[0]) return; this.q[0].text = text; this.q[0].dari = dari; if (this.q[0].t > 0) { this.subT.textContent = text; this.subD.textContent = dari; this.subD.hidden = !dari || !this.g.settings.dari; } }
   hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
   /** The same message is not shown twice at a time. */
   toast(title: string, body?: string) { const k = title + '|' + (body ?? ''); if (this.toastQ.some((q) => q[0] === title && q[1] === body) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
@@ -82,8 +83,8 @@ export class Hud implements UiApi {
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
   setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never }); } }
   private det = ''; private padWas = false;
-  snap(caption: string) {
   private laid: HTMLElement | null = null; over(e: HTMLElement | null) { if (this.laid && this.laid !== e) this.laid.remove(); this.laid = e; if (e && e.parentElement !== this.stage) this.stage.prepend(e); }
+  snap(caption: string) {
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
     requestAnimationFrame(() => { const s = this.g.engine.canvas, p = el('div', 'b-print pre', this.top), c = el('canvas', '', p); c.width = 640; c.height = 430; const k = Math.min(s.width / 640, s.height / 430) * 0.8; c.getContext('2d')!.drawImage(s, (s.width - 640 * k) / 2, (s.height - 430 * k) / 2, 640 * k, 430 * k, 0, 0, 640, 430); el('span', '', p, caption); void p.offsetWidth; p.classList.remove('pre'); setTimeout(() => p.classList.add('pre'), 3000); setTimeout(() => p.remove(), 3700); });
   }
