@@ -4,6 +4,8 @@ import { canvasTex, fuse, mats, mesh, once, std } from '../life/things';
 /** Things made in code for chapter two. */
 export const FARSI = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const bark = once(() => std(0x9a9482, 0.95)), rope = once(() => std(0x9c8560, 1));
+/** How Bibi Gul sits. */
+export const SIT = 'sit_ground';
 /** A woven band: diamonds between two borders, in the reds and browns of the valley's rugs. */
 const woven = once(() => { const t = canvasTex(512, 128, (x) => {
   x.fillStyle = '#6e2620'; x.fillRect(0, 0, 512, 128); for (let i = 0; i < 8; i++) { const c = 32 + i * 64; const d = (r: number, f: string) => { x.fillStyle = f; x.beginPath(); for (let k = 0; k <= 8; k++) for (const s of [1, -1]) { /* stepped edge, as a loom makes it */ const w = Math.max(0, r - k * (r / 8)); x.rect(c - w, 64 + s * k * (r / 8) * 1.15 - r / 14, w * 2, r / 7 + 1); } x.fill(); }; d(30, i % 2 ? '#c08a3c' : '#1f3350'); d(20, '#6e2620'); d(12, i % 2 ? '#1f3350' : '#c08a3c'); d(5, '#e6d6b4'); }
