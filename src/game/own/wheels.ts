@@ -48,6 +48,8 @@ export class Wheels {
   /** A new game. */
   clear() { for (const v of [...this.g.vehicles.list]) if (v.id.startsWith('own-')) { if (this.g.player.vehicle === v) this.g.vehicles.exit(); v.remove(); } }
 }
+/** The player stands between the camera and the vehicle. */
+const inView = (g: Game, at: THREE.Vector3, d: THREE.Vector3, far: number) => { if (g.player.vehicle) return false; const p = g.player.position, x = p.x - at.x, z = p.z - at.z, l = x * d.x + z * d.z; return l > 1 && l < far + 0.6 && Math.abs(x * d.z - z * d.x) < 0.9 + l * 0.14; };
 /** Looking at vehicles, one after the other: the camera goes round to each. The player stands still, or sits in his own. */
 abstract class Lot extends Act {
   protected sel = 0; private seen: Vehicle | null | undefined; protected busy = false;
@@ -61,7 +63,7 @@ abstract class Lot extends Act {
   /** From in front and a little to one side, where no wall is in the way; `turn` prefers a direction, seen from the nose. */
   protected frame(v: Vehicle | null, turn = 0.65) {
     if (v === this.seen) return; this.seen = v; if (!v) return; const m = (v as unknown as { model: { hl: number; box: THREE.Box3 } }).model, h = m.box.max.y, far = 2.1 + m.hl * 1.65, at = v.position.clone().setY(v.position.y + h * 0.42), P = this.g.physics; let from = at;
-    for (const a of [turn, -turn, 0.15, turn + 1, -turn - 1, Math.PI - turn]) { const d = new THREE.Vector3(Math.sin(v.yaw + a), 0.17, Math.cos(v.yaw + a)).normalize(); from = at.clone().addScaledVector(d, far); if (!P.raycast(at, d, far + 0.3, G.STATIC, v.body)) break; }
+    for (const a of [turn, -turn, 0.15, turn + 1, -turn - 1, Math.PI - turn]) { const d = new THREE.Vector3(Math.sin(v.yaw + a), 0.17, Math.cos(v.yaw + a)).normalize(); from = at.clone().addScaledVector(d, far); if (!P.raycast(at, d, far + 0.3, G.STATIC, v.body) && !inView(this.g, at, d, far)) break; }
     /* the panel covers the right side of the picture */ const r = new THREE.Vector3(at.x - from.x, 0, at.z - from.z).normalize(); this.L.view(from, at.clone().add(new THREE.Vector3(-r.z, 0, r.x).multiplyScalar(far * 0.13)), 48);
   }
   protected again() { this.seen = undefined; }
@@ -109,7 +111,7 @@ export class Workshop extends Lot {
   begin() { super.begin(); this.paint = -1; const l = this.jobs, v = this.g.player.vehicle; this.sel = Math.max(0, l.findIndex((j) => (v ? j.v === v : this.here(j.v)))); this.g.ui.hush(); void this.g.ui.say(this.who, l.length ? 'Leave it to me. I know this noise.' : 'Bring me something with wheels and I will look at it.', 'بفرمایین.', 2.8); }
   tick() {
     const g = this.g, i = g.input, m = g.missions.money; if (this.busy) return void this.L.ui.panel(null); const l = this.jobs; if (!l.length) return void this.L.ui.panel({ title: 'Workshop', note: 'You have no vehicle. The seller is beside the main road.', keys: [['X', 'Leave']] }); this.sel = Math.min(this.sel, l.length - 1);
-    if (this.paint >= 0) return this.painting(l[this.sel], m); this.rows(l.length); const j = l[this.sel], near = this.here(j.v), fix = this.cost(j), wreck = this.hp(j) <= 0, price = near ? fix : FETCH + (wreck ? fix : 0); this.frame(near ? j.v! : null, 0.45);
+    if (this.paint >= 0) return this.painting(l[this.sel], m); this.rows(l.length); const j = l[this.sel], near = this.here(j.v), fix = this.cost(j), wreck = this.hp(j) <= 0, price = near ? fix : FETCH + (wreck ? fix : 0); this.frame(near ? j.v! : null, 0.45); this.g.engine.lift = near ? 1.5 : 1;
     const colors = j.r ? modelOf(j.r.look).colors : null; if (i.pressed('KeyQ') && near && colors && !wreck) { this.click(); this.paint = Math.max(0, colors.findIndex((c) => c[1] === j.r!.color)); return; }
     if (i.pressed('KeyE') && price > 0) { if (!this.L.spend(price)) { g.ui.hush(); void g.ui.say(this.who, 'Tools cost money, my friend.', 'خیر است، باز بیا.', 2.4); } else if (near) this.fix(j); else return void this.fetch(j, wreck); }
     this.L.ui.panel({ title: 'Workshop', note: `You have ${m} afghani`, rows: l.map((q) => ({ t: q.name, r: this.hp(q) <= 0 ? 'Wrecked' : `${Math.round(this.hp(q) * 100)}%` })), sel: this.sel, main: !price ? undefined : ['E', price > m ? `${price} afghani: not enough money` : near ? `Repair for ${price} afghani` : wreck ? `Tow it here and repair, ${price} afghani` : `Bring it here for ${price} afghani`], keys: [['W S', 'Choose'], ...(near && colors && !wreck ? ([['Q', 'Another colour']] as [string, string][]) : []), ['X', 'Leave']] });
@@ -125,5 +127,5 @@ export class Workshop extends Lot {
     const g = this.g, bay = [2.6, -2.6].map((x) => this.w(x, 0, 4.1)).find((p) => !g.vehicles.list.some((v) => v !== j.v && (v.story || v === g.player.vehicle) && Math.hypot(v.position.x - p.x, v.position.z - p.z) < 3.4)); if (!bay) { this.L.pay(FETCH + (wreck ? this.cost(j) : 0)); g.ui.toast('Workshop', 'Both places are taken. Drive one out first.'); return; }
     this.busy = true; await g.ui.fade(1, 0.35); if (wreck) this.wheels.mend(j.r!); this.wheels.bring(j.r!, { x: bay.x, y: g.world.floorAt(bay.x, bay.z, this.spot.y + 0.6), z: bay.z, yaw: this.spot.yaw + Math.PI }); this.L.done('workshop'); this.again(); await g.ui.fade(0, 0.5); this.busy = false;
   }
-  end() { if (this.paint >= 0) { const r = this.jobs[this.sel]?.r; if (r) this.wheels.paint(r, r.color, false); this.paint = -1; } super.end(); }
+  end() { this.g.engine.lift = 1; if (this.paint >= 0) { const r = this.jobs[this.sel]?.r; if (r) this.wheels.paint(r, r.color, false); this.paint = -1; } super.end(); }
 }
