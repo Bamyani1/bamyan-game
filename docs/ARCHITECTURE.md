@@ -45,7 +45,7 @@ Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; 
 1. `height3.py`: heights (Copernicus DEM), gullies, terraces, river banks, far mountains and their colour. The cliff and Gholghola zones keep their older, finer heights.
 2. `roads3.py`: roads, bridges, rivers, walls, areas and named places from the open map.
 3. `buildings3.py`: houses from the open map, then Microsoft outlines where the map has none; outlines on ground that was green in summer 2020 are left out.
-4. `cover3.py`: fields, crops and ground colour from Sentinel-2.
+4. `cover3.py`: fields, crops and ground colour from Sentinel-2; then `plots4.py`: cuts the farmland into straight-sided plots, each with the crop the satellite saw there.
 5. `trees3.py`: trees where the 1 m canopy height map has them.
 The inputs (`cop/`, `s2/`, `fixed/`, `build/osm`, `chm/`, about 800 MB) are not in git. They are in `raw/geo` on the computer where the game was made: `tools/geo/all3.sh raw/geo`.
 The town then fits its shop rows and hand-built places (`world/town/places`) into that map: `fitHouses` in `world/town/layout.ts` decides what happens to a mapped house that touches one.
