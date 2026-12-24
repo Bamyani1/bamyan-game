@@ -30,7 +30,7 @@ import { ClothesShop } from '../own/clothes';
 import { Deed, HomeBed, Wardrobe } from '../own/home';
 import { Seller, Wheels, Workshop } from '../own/wheels';
 const NONE = new Set<string>();
-interface Meal { id: string; o: THREE.Object3D; bit: THREE.Object3D | null; t: number; n: number; of: number; lift?: number; bitten?: boolean }
+interface Meal { id: string; o: THREE.Object3D; bit: THREE.Object3D | null; t: number; n: number; of: number; tilt?: number; bitten?: boolean }
 /** Things to do between missions: which exist, which one is being done, the bag, energy and friends. */
 export class Life {
   on = false; cur: Act | null = null; acts: Act[] = []; hands = new Hands(); private meal: Meal | null = null; private from: { x: number; y: number; z: number; yaw: number; t: number } | null = null; private t = 0; private low = false; private off: boolean; private sit!: Sit; views: Views | null = null; guide: Guide | null = null; wheels: Wheels;
@@ -77,20 +77,24 @@ export class Life {
 
   /** Eats or drinks something from the bag, standing or walking. */
   eat(id: string) {
-    const q = GOODS[id]; if (!q?.food || !this.bag[id] || this.meal || this.g.player.vehicle || this.cur || this.g.player.state !== 'foot') return false; this.put(id, -1); const o = item(id); this.g.scene.add(o); this.g.engine.adopt(o); let bit: THREE.Object3D | null = null; if (q.shape === 'naan') { bit = mesh(naanGeo(), naanMat()); bit.scale.set(0.24, 0.8, 0.13); bit.visible = false; this.g.scene.add(bit); this.g.engine.adopt(bit); } this.meal = { id, o, bit, t: 0, n: 0, of: q.shape === 'fruit' ? 3 : q.drink ? 3 : 5 }; shared.engaged = true; this.hero.peaceful = true; return true;
+    const q = GOODS[id]; if (!q?.food || !this.bag[id] || this.meal || this.g.player.vehicle || this.cur || this.g.player.state !== 'foot') return false; this.put(id, -1); const o = item(id); this.g.scene.add(o); this.g.engine.adopt(o); let bit: THREE.Object3D | null = null; if (q.shape === 'naan') { bit = mesh(naanGeo(), naanMat()); bit.scale.set(0.24, 0.8, 0.13); bit.visible = false; this.g.scene.add(bit); this.g.engine.adopt(bit); } this.meal = { id, o, bit, t: 0, n: 0, of: q.shape === 'fruit' ? 3 : q.drink ? 3 : 4 }; shared.engaged = true; this.hero.peaceful = true; return true;
   }
   get eating() { return this.meal?.id ?? null; }
-  private endMeal() { const m = this.meal; if (!m) return; m.o.removeFromParent(); m.bit?.removeFromParent(); this.meal = null; if (!this.cur) { shared.engaged = false; this.hero.peaceful = false; } this.store(); }
+  private endMeal() { const m = this.meal; if (!m) return; const R = this.hero.rig; if (R) { R.chew = 0; R.palms[0].elbow = R.palms[1].elbow = undefined; } m.o.removeFromParent(); m.bit?.removeFromParent(); this.meal = null; if (!this.cur) { shared.engaged = false; this.hero.peaceful = false; } this.store(); }
   private poseMeal(r: Rig, dt: number) {
-    const m = this.meal!, q = GOODS[m.id], T = 1.7, h = this.hands; m.t += dt; const u = m.t / T, k = ease(u < 0.4 ? u / 0.4 : u < 0.62 ? 1 : 1 - (u - 0.62) / 0.38); const head = r.local('Head', _a); const mouth = _b.set(head.x - 0.035, head.y - 0.01, head.z + (q.drink ? 0.15 : 0.17));
-    if (q.shape === 'naan') { h.body(0, V(0.13, 1.1, 0.27), { f: V(-0.6, 0.1, 0.8), n: V(0, 1, 0), grip: 0.25 }); const tear = V(0.02, 1.13, 0.33); h.body(1, tear.lerp(mouth, k), { f: V(0.6, 0.45 * k, 0.5 - k), n: V(0, -1 + k * 0.7, -k), grip: 0.55 }); m.bit!.visible = u > 0.1 && u < 0.55; }
-    else h.body(1, V(-0.17, 1.1, 0.27).lerp(mouth, k), q.drink ? { f: V(0.75, 0, 0.55 - k * 0.3), n: V(0.55, 0, -0.75), grip: 0.55 } : { f: V(0.7, 0.35, 0.3 - k * 0.6), n: V(0.1, 0.55, -0.85), grip: q.shape === 'fruit' ? 0.6 : 0.3 });
-    m.lift = k; if (u >= 0.5 && !m.bitten) { m.bitten = true; m.n++; this.rest(q.food! / m.of); this.g.audio.play(q.drink ? 'sip' : 'bite', { pos: this.g.player.position }); if (q.drink) { /* the level is not shown */ } else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62); }
+    const m = this.meal!, q = GOODS[m.id], naan = q.shape === 'naan', T = q.drink ? 2.5 : naan ? 2.3 : 2.1, h = this.hands; m.t += dt; const u = m.t / T, at = (a: number, b: number) => ease((u - a) / (b - a)), walk = Math.min(1, this.hero.velocity.length() / 1.2);
+    const up = naan ? at(0.3, 0.5) : at(0.06, 0.34), down = naan ? at(0.58, 0.82) : q.drink ? at(0.68, 0.95) : at(0.46, 0.74), k = up * (1 - down), head = r.local('Head', _a), mouth = _b.set(head.x - 0.03, head.y - 0.015, head.z + (q.drink ? 0.15 : 0.165));
+    /* the head comes to meet the food, and goes back when he drinks; then he chews, looking up again */ const near = q.drink ? at(0.3, 0.46) * (1 - at(0.62, 0.74)) : k * k; h.look = q.drink ? 0.34 * near : -0.3 * near - (naan ? 0.22 * at(0, 0.14) * (1 - at(0.28, 0.42)) : 0); r.chew = q.drink ? 0 : naan ? 1 - at(0, 0.5) * (1 - at(0.6, 0.66)) : 1 - at(0, 0.3) * (1 - at(0.5, 0.56)); if (!m.n && u < 0.5) r.chew = 0;
+    r.palms[1].elbow = _el.set(-0.42, -0.85 + 0.25 * k, 0.1);
+    if (naan) { /* both hands hold the bread; the right one takes a corner, twists it off with a small jerk and brings it to the mouth */ const tear = at(0.16, 0.26) * (1 - at(0.3, 0.44)), sway = 0.006 * Math.sin(m.t * 5) * (1 - walk); r.palms[0].elbow = _el2.set(0.42, -0.85, 0.05); h.body(0, V(0.12 + 0.025 * tear, 1.1 + sway - 0.02 * k, 0.27), { f: V(-0.6, 0.1, 0.8), n: V(0.1 * tear, 1, 0), grip: 0.25 }); const hold = V(0.015 - 0.07 * tear, 1.125 + 0.035 * tear, 0.33 - 0.02 * tear); h.body(1, hold.lerp(mouth, k), { f: V(0.6, 0.45 * k, 0.5 - k), n: V(0.35 * tear, -1 + k * 0.7, -k), grip: 0.55, quick: 20 }); m.bit!.visible = u > 0.2 && u < 0.56; }
+    else h.body(1, V(-0.17, 1.08, 0.27).lerp(mouth, k), q.drink ? { f: V(0.75, 0.1 * near, 0.55 - k * 0.3), n: V(0.55, 0, -0.75), grip: 0.55 } : { f: V(0.7, 0.35, 0.3 - k * 0.6), n: V(0.1, 0.55, -0.85), grip: q.shape === 'fruit' ? 0.6 : 0.3 });
+    m.tilt = q.drink ? 0.18 * k + near : k; const bite = naan ? 0.54 : q.drink ? 0.5 : 0.42;
+    if (u >= bite && !m.bitten) { m.bitten = true; m.n++; this.rest(q.food! / m.of); this.g.audio.play(q.drink ? 'sip' : 'bite', { pos: this.g.player.position }); if (q.drink) { /* the level is not shown */ } else m.o.scale.setScalar(1 - (m.n / m.of) * 0.62); }
     if (u >= 1) { m.t = 0; m.bitten = false; if (m.n >= m.of) { const id = m.id; this.endMeal(); this.g.ui.toast(GOODS[id].name, this.energy > 95 ? 'Full of energy.' : `Energy ${Math.round(this.energy)} of 100`); } }
   }
   private placeMeal(r: Rig) {
     const m = this.meal; if (!m) return; const q = GOODS[m.id], yaw = this.hero.yaw; if (q.shape === 'naan') { m.o.position.copy(palmAt(r, 0, _a)); m.o.rotation.set(0, yaw + 0.35, 0); m.o.position.y += 0.012; m.bit!.position.copy(palmAt(r, 1, _a)); m.bit!.rotation.set(0.6, yaw, 0); return; }
-    m.o.position.copy(palmAt(r, 1, _a)); _q.setFromAxisAngle(_u, yaw); if (q.drink) m.o.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(_x, -(m.lift ?? 0) * 0.75)); else if (q.shape === 'bolani') { m.o.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(0.5, Math.PI, 0))); m.o.position.y += 0.02; } else { m.o.quaternion.copy(_q); m.o.position.y += 0.02; }
+    m.o.position.copy(palmAt(r, 1, _a)); _q.setFromAxisAngle(_u, yaw); if (q.drink) m.o.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(_x, -(m.tilt ?? 0) * 0.95)); else if (q.shape === 'bolani') { m.o.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(0.5, Math.PI, 0))); m.o.position.y += 0.02; } else { m.o.quaternion.copy(_q); m.o.position.y += 0.02; }
   }
 
   update(dt: number) {
@@ -129,4 +133,4 @@ export class Life {
     const h = Math.atan2(nx, nz) / 2, at = { x: x + nx * 1.1, y: y + 1.1, z: z + nz * 1.1 }, q = { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) }, box = new RAPIER.Cuboid(1.3, 0.75, 1.1), P = this.g.physics; return !P.world.intersectionWithShape(at, q, box, undefined, groups(0xffff, SOLID & ~1)) && !P.planned(at, q, box, 1.8, SOLID & ~1);
   }
 }
-const _i = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _u = V(0, 1, 0), _x = V(1, 0, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
+const _i = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _u = V(0, 1, 0), _x = V(1, 0, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _el = new THREE.Vector3(), _el2 = new THREE.Vector3();

@@ -511,7 +511,7 @@ export class Rig {
     }
     if (!mask) { const p = c.p, o = i0 * 3, e = i1 * 3; this.px += (p[o] * a1 + p[e] * a - this.px) * w; this.py += (p[o + 1] * a1 + p[e + 1] * a - this.py) * w; this.pz += (p[o + 2] * a1 + p[e + 2] * a - this.pz) * w; }
   }
-  /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0; eyeYaw = 0; eyePitch = 0; /** a calm smile, 0..1 */ smile = 0; /** small offsets of the face bones that make this face different, and widths of the body */ shape: Float32Array | null = null; girth: Float32Array | null = null;
+  /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0; /** chewing 0..1 */ chew = 0; eyeYaw = 0; eyePitch = 0; /** a calm smile, 0..1 */ smile = 0; /** small offsets of the face bones that make this face different, and widths of the body */ shape: Float32Array | null = null; girth: Float32Array | null = null;
   private off: Float32Array | null = null; private bk = 1 + Math.random() * 4; private bt = 9; private ft = Math.random() * 99; private gz = [0, 0, 0, 0, 1]; private open = 0;
   /** Eyelids, eyes, jaw and brows on top of the pose. */
   private live(dt: number) {
@@ -522,7 +522,7 @@ export class Rig {
     const ey = Math.max(-0.42, Math.min(0.42, this.eyeYaw + this.gz[0])), ep = Math.max(-0.2, Math.min(0.2, this.eyePitch + this.gz[1])); const q = tR.setFromAxisAngle(UP, ey).multiply(qb.setFromAxisAngle(X, -ep)); q.premultiply(H).multiply(qc.copy(H).invert()); for (const i of F.eyes) qa.fromArray(mq, i * 4).premultiply(q).toArray(mq, i * 4);
     const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
     // speech: syllables of uneven length and strength
-    const t = this.ft, w = this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt)); const m = this.open;
+    const t = this.ft, w = this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : this.chew > 0.01 ? this.chew * (0.2 + 0.2 * Math.sin(t * 9.4)) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt)); const m = this.open;
     { q.setFromAxisAngle(X, m * 0.115 - 0.014).premultiply(H).multiply(qc.copy(H).invert()); qa.fromArray(mq, F.jaw * 4).premultiply(q).toArray(mq, F.jaw * 4); this.refk(F.jaw, -1); put(F.lip, 0, m * 0.0012, m * 0.001); const n = Math.sin(t * 6.1) * m * 0.0022; put(F.corner[0], -n, -m * 0.001, 0); put(F.corner[1], n, -m * 0.001, 0); }
     const sm = this.smile; if (sm > 0.01) { put(F.corner[0], 0.003 * sm, 0.0042 * sm, -0.001 * sm); put(F.corner[1], -0.003 * sm, 0.0042 * sm, -0.001 * sm); put(F.cheek[0], 0, 0.003 * sm, 0.002 * sm); put(F.cheek[1], 0, 0.003 * sm, 0.002 * sm); }
     const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006; for (const i of F.brow) put(i, 0, br, 0);
@@ -652,7 +652,7 @@ export class Rig {
     for (const k of F.joints) { tR.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind); qb.fromArray(lq, k.j * 4).slerp(tR, o.w).toArray(lq, k.j * 4); }
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
     const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01 && !o.elbow) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h); }
-    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1, o.elbow && o.w > 0.02 ? tC.copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3)).sub(sA.fromArray(mp, ua * 3)).normalize().lerp(o.elbow, o.w) : null); this.refk(F.h, -1); o.miss = tC.add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p);
+    tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1, o.elbow && o.w > 0.02 ? tC.copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3)).sub(sA.fromArray(mp, ua * 3)).normalize().lerp(o.elbow, o.w) : null); this.refk(F.h, -1); o.miss = tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(mq, F.h * 4)).add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p); /* the elbow has used tC */
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
