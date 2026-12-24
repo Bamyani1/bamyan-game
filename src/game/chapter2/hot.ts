@@ -63,7 +63,7 @@ const START = 22;
 function dress(m: Run) { if (m.data.flock) return; const L = line(m); m.data.flock = new Flock(m, L, mark(m, FLOCK.x, FLOCK.z)); for (const [x, z, l] of ICE) { const s = mark(m, x, z); ice(m, L, s, l); (m.data.ice ??= []).push([s, s + l]); } }
 /** Behind the wheel, with the two others on the seat. */
 async function aboard(m: Run, v: Truck, gear: number, heat: number) {
-  const g = m.g; dress(m); for (const k of ['shir', 'bibi']) { m.people.get(k)?.remove(); m.people.delete(k); } const h = (m.data.hill = new Hill(m, v, gear)); h.heat = heat; h.jumped = () => { if (m.data.told) return; m.data.told = true; say(m, [[S, 'She threw the gear out! Slow her down, then push it in again!', 'گیر را پرتاب کد! آهسته‌اش کو، باز بینداز!']]); }; if (g.player.vehicle !== v) g.vehicles.enter(v); g.player.camera.yaw = v.yaw; g.player.camera.pitch = -0.16;
+  const g = m.g; dress(m); for (const k of ['shir', 'bibi']) { m.people.get(k)?.remove(); m.people.delete(k); } const h = (m.data.hill = new Hill(m, v, gear)); h.heat = heat; h.jumped = () => { if (m.data.told) return; m.data.told = true; say(m, [[S, 'She threw the gear out! Slow her down, then push it in again!', 'گیر را پرتاب کد! آهسته‌اش کو، باز بینداز!']]); }; if (g.player.vehicle !== v) g.vehicles.enter(v); g.player.setControl(true); /* the scene before it held him still */ g.player.camera.yaw = v.yaw; g.player.camera.pitch = -0.16;
 }
 /** One half of the road down. Ends when `done` says so. */
 async function down(m: Run, talk: Beats, done: (s: number) => boolean) {
