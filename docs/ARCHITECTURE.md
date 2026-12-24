@@ -100,6 +100,10 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - `rooms/halls.ts` tells the game about every room (`world.halls`: size, door, fire) and the places of people in it (`world.seats`). Change a room's furniture and its places together.
 - `world/town/leaves.ts`: front doors that swing open (`world.leaves`). `near(x, z)` says where a hand pushes.
 - `actors/indoors.ts`: who sits, cooks or works in which room at which hour, and `world.roomSound`, the room the player is in (for sound and camera). One cushion in each room stays free for the player: `game/life/guest.ts`.
+- For people who come in from the street: `indoors.free(group)` reserves an empty place, `take(place, soul)` starts the pose there, `leave(place)` ends it.
+- `layout.ts` `walkIns()` chooses the homes, `House.walk` is the plan (4 the hero's home, 5 one room for everything, 6 well-off). `rooms/means.ts` holds what tells them apart. At night the family sleeps under quilts (`way: 'sleep'`).
+- `rooms/back.ts` and `rooms/back_draw.ts`: rooms behind the shops of the bazaar (looms, sewing, tin workshop, store), groups `back_*`. `rooms/wear.ts` puts grime, fallen plaster and wires on walls.
+- `npm run replay -- life-rooms` walks into every home and every back room.
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
