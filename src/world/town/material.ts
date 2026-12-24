@@ -13,9 +13,9 @@ export function townMaterial(t: TownTex, lv: number) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.userData.snow = true; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town' + lv;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask }, tIn: { value: takenIn } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform sampler2D tIn${lv ? ',tMask' : ''}; varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvU=aUv; vC=aC; vD=aD*255.; ${GOES_IN} vWp=transformed; ${COLLAPSE(lv)}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform sampler2D tIn${lv ? ',tMask' : ''}; varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; flat varying float vLake;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvLake=step(12000.,(modelMatrix*vec4(position,1.)).z); vU=aUv; vC=aC; vD=aD*255.; ${GOES_IN} vWp=transformed; ${COLLAPSE(lv)}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight; uniform vec4 gSeason; vec4 tk,tn; float tL;
+      varying vec2 vU; varying vec4 vC,vD; varying vec3 vWp; flat varying float vLake; uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight; uniform vec4 gSeason; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float tns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`)
       .replace('#include <map_fragment>', /* glsl */ `
@@ -40,6 +40,7 @@ export function townMaterial(t: TownTex, lv: number) {
         if(cd<34.){ vec2 cp=vec2(along*1.1+tns(vec2(along,vWp.y)*2.7)*.5,vWp.y*.55+tns(vec2(vWp.y,along)*3.1)*.35)+vD.w; float ck=1.-smoothstep(.002,.013,abs(tns(cp)-.5)); tcol*=1.-.3*ck*smoothstep(.45,.65,tns(cp*.6+9.))*smoothstep(34.,18.,cd); } }
       if(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.){ float lu=dot(tcol,vec3(.2126,.7152,.0722)); tcol=mix(vec3(lu),tcol,tL==${L.BRICKMUD}.?.88:.75)*1.06; } // Bamyan mud is a pale grey beige
       if(mudw) tcol=mix(vec3(dot(tcol,vec3(.4,.4,.2))),tcol,.68)*vec3(1.1,1.09,.89); /* mud in the real light is a little paler and greyer than its texture */
+      if(vLake>.5&&(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.)) tcol=mix(vec3(dot(tcol,vec3(.35,.45,.2)))*vec3(1.04,1.,.9),tcol,.55)*1.32; /* at Band-e Amir they plaster with the pale lime earth of the shore */
       diffuseColor.rgb*=tcol;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);').replace('#include <metalnessmap_fragment>', `float metalnessFactor=(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `if(tL<99.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(tn.xy*2.-1.)*1.15; float nzz=sqrt(max(.15,1.-dot(nn,nn))); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*nzz); }`)

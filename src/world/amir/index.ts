@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types';
 import { lightMeshes } from '../valley/light';
-import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes } from './water'; import { Edge } from './edge'; import { falls, flats, mist, walls, type Flow } from './dam'; import { Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp'; import { lakeSound } from './sound';
+import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes, shoreLook } from './water'; import { Edge } from './edge'; import { falls, flats, mist, walls, type Flow } from './dam'; import { Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp'; import { lakeSound } from './sound';
 export function create(g: Game): System {
   const w = g.world, J = w.amir, root = new THREE.Group(); root.name = 'amir'; root.visible = false;
   const own: THREE.Texture[] = []; let loading: Promise<void> | null = null, marked = false, flows: Flow[] | null = null, trip: Trip | null = null, swans: Boats | null = null, edge: Edge | null = null, tents = false;
   const add = (o: THREE.Object3D, still = true) => { root.add(o); g.engine.adopt(o); if (still) g.engine.still(o); return o; };
   /** Hills, water and walls. Only the first trip has to wait for them. */
   const load = () => (loading ??= (async () => {
-    const [far, deep, rock] = await Promise.all([farHills(g), depths(J!), g.assets.pbr('cliff_rock').catch(() => null)]); w.lakeDepth = deep.at; own.push(...far.own, deep.tex); w.lakeSound ??= lakeSound(J!.lakes);
-    const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!; add(far.mesh); add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light'; const water = lakes(g, J!, deep.tex); add(water); const W = walls(g, J!, rock?.map ?? null); add(W.mesh); flows = W.flows; edge = new Edge(g, J!, water); swans = new Boats(g, J!, deep.at); add(swans.root, false);
+    const [far, deep, look, rock] = await Promise.all([farHills(g), depths(J!), shoreLook(), g.assets.pbr('cliff_rock').catch(() => null)]); w.lakeDepth = deep.at; own.push(...far.own, deep.tex, look.h, look.c); w.lakeSound ??= lakeSound(J!.lakes);
+    const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!; add(far.mesh); add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light'; const water = lakes(g, J!, deep.tex, look); add(water); const W = walls(g, J!, rock?.map ?? null); add(W.mesh); flows = W.flows; edge = new Edge(g, J!, water); swans = new Boats(g, J!, deep.at); add(swans.root, false);
   })().catch((e) => { loading = null; throw e; }));
   /** The graphics chip forgets the lakes while nobody is there. The next arrival hands them over again behind the black screen. */
   const rest = () => { for (const t of own) t.dispose(); root.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); };
