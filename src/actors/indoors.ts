@@ -60,7 +60,7 @@ export class Indoors {
         if (s[1] === 'guest' || s[1] === 'bench') put(s, M, 'tea', (h) => k < curve(TEA, h) * (s[1] === 'bench' ? 0.6 : 0.85), i); else if (s[1] === 'teaman') put(s, 'man_b', 'stand', (h) => inn(h, 5.3, 22), i); else if (s[1] === 'knead') put(s, 'man_a', 'knead', (h) => inn(h, 4.5, 11.5) || inn(h, 13, 17.5), i); else if (s[1] === 'keeper') put(s, 'man_c', 'stand', (h) => inn(h, 7.2, 19.3), i); else if (s[1] === 'tin') put(s, 'elder_man', 'tin', (h) => inn(h, 8, 12) || inn(h, 13, 17.4), i); else if (s[1] === 'host') put(s, 'man_b', 'stand', (h) => inn(h, 6, 22.5), i); else if (s[1] === 'sleeper') put(s, M, 'tea', (h) => k < 0.75 && (inn(h, 6, 8.2) || inn(h, 18.4 + k, 22)), i);
         });
       }
-      this.groups.push(G);
+      G.list.sort((a, b) => +(a.way === 'tea') - +(b.way === 'tea')); /* who works here is there before the guests */ this.groups.push(G);
     }
   }
   /** The cushion that is kept free for the player. */ private chairs = new Map<string, Seat>();
