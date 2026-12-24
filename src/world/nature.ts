@@ -6,6 +6,7 @@ import { createTrees, undergrowth } from './trees';
 import { KIND, plots } from './terrain';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
+import { harvest } from './harvest';
 /** Trees from the map data, plus crops, grass, shrubs and stones grown around the camera. */
 const rnd = (a: number, b: number, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 /** Leaves are thin and lit from both sides: no flipped normals on back faces. */
@@ -136,7 +137,7 @@ export function create(g: Game): System {
       const stands = (x: number, z: number, side: number) => { const rd = w().nearestRoad(x, z, 9, 4); return !(!w().isClear(x, z, 1) || inRiver(x, z) || w().j.bridges.some((b) => onBridge(b, x, z, 1.4)) || (rd && rd.dist < rd.road.w / 2 + side)); };
       const t = w().trees; for (let i = 0; i < t.length; i += 6) { const x = t[i], z = t[i + 2], y = (t[i + 1] = w().heightAt(x, z)); if (!stands(x, z, 1.2)) { t[i + 1] = -500; continue; } /* none on a road or in the water */ g.physics.stream(x, z, 1, () => RAPIER.ColliderDesc.cylinder(2, 0.22 * t[i + 4]).setTranslation(x, y + 1.9, z).setCollisionGroups(groups(G.STATIC, 0xffff))); }
       { const t = w().trees, low = undergrowth(t, (x, z) => stands(x, z, 2) && ![[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]].some(([a, b]) => inRiver(x + a, z + b)) && w().urbanAt(x, z) < 0.3 && Math.hypot(x + 1649, z + 583) > 36); for (let i = 0; i < low.length; i += 6) low[i + 1] = w().heightAt(low[i], low[i + 2]); const all = new Float32Array(t.length + low.length); all.set(t); all.set(low, t.length); w().trees = all; if (g.q.has('qa')) console.info(`undergrowth ${low.length / 6}`); }
-      placeTrees = await createTrees(g); g.scene.add(root); g.engine.before.push(() => { plants(); placeTrees(); }); /* with the camera of this very frame */
+      placeTrees = await createTrees(g); const placeHarvest = harvest(g, root, stands); g.scene.add(root); g.engine.before.push(() => { plants(); placeTrees(); placeHarvest(); }); /* with the camera of this very frame */
     },
   };
 }

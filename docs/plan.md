@@ -362,7 +362,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `town/airfield.ts`, `sites.ts`, `places/civ.ts`. Plain plane, no logos; keep the game's airport name.
 
 ### 47. Crops look thin and the harvest barely shows
-- **Partly done:** bigger potato plants. Harvest rows and stacks are open.
+- **Done:** bigger potato plants; sheaves in rows and straw stacks on the cut wheat fields, seen up to 400 m away (`harvest.ts`). Where the stacks stand is made up.
 - **Where:** potato and vegetable plots, wheat fields; `05_caves_close`, `13_fields_potato`.
 - **Game:** separate small plants on bare soil, identical low-polygon cabbages. Sheaves, a threshing floor and a wheat-cutting job exist, but from any distance there are only a few small heaps.
 - **Real:** a closed dark green potato canopy with white flowers; long rows of cut wheat, big straw stacks, threshing floors, people carrying sheaves. Rounder cabbages are an estimate.
