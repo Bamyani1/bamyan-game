@@ -74,7 +74,7 @@ export function create(g: Game): System {
       parkT += dt; if (parkedDirty) { parkedDirty = false; parkT = 1; parkedKinds.forEach((k, i) => { k.spots = []; for (const s of slots[0].values()) for (let q = 0; q < s.parked.length; q += 6) if (s.parked[q] === i) k.spots.push({ x: s.parked[q + 1], y: s.parked[q + 2], z: s.parked[q + 3], yaw: s.parked[q + 4] }); }); } if (parkT > 0.25) { parkT = 0; for (const k of parkedKinds) k?.update(cam.x, cam.z); }
       propT += dt; if (propT > 0.2) { propT = 0; const near: Item[] = []; for (const s of slots[0].values()) if (s.items.length && dist(s, cam.x, cam.z) < 60) near.push(...s.items); props.update(near, cam.x, cam.y, cam.z); }
       if (acc === 0) for (const m of wires.children) { const b = (m as THREE.Mesh).geometry.boundingBox!; m.visible = b.distanceToPoint(cam) < 425; } // the shader has faded them out by then
-      const px = wireMat.userData.px as { value: number } | undefined; if (px) px.value = (2 * Math.tan((g.camera.fov * Math.PI) / 360)) / Math.max(1, g.engine.renderer.domElement.height);
+      const px = wireMat.userData.px as { value: number } | undefined; if (px) px.value = (2 * Math.tan((g.camera.fov * Math.PI) / 360)) / Math.max(1, g.engine.rows);
       // real lights at the nearest lamps, only after dusk
       // 0-3: shop lamps around the player, 4-7: street lamps, biased along the view so the road ahead can be read
       const nt = g.engine.uniforms.gNight.value; pts.visible = nt > 0.05; if (nt > 0.05) { lt += dt; if (lt > 0.25) { lt = 0; const f = typeof g.player?.position?.x === 'number' ? g.player.position : cam; g.camera.getWorldDirection(_d); assign(L.lamps, 0, f.x, f.z, 0, 0, 45); assign(L.street, 4, f.x - _d.x * 6, f.z - _d.z * 6, _d.x * 38, _d.z * 38, 95); } }

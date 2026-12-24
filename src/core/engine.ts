@@ -3,7 +3,7 @@ import { shadePass } from './shade';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
 import { EffectComposer, RenderPass, EffectPass, ShaderPass, BloomEffect, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, Effect, Pass, BlendFunction, SMAAPreset } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
-import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus';
+import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus'; import { Upscale } from './post/upscale';
 import type { Settings } from './types'; import { View } from './view'; import { Gate } from './gate';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
 C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogView;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogView = mvPosition.xyz;\n#endif';
@@ -95,8 +95,8 @@ class Grade extends Effect {
   }
 }
 const white = (v: number) => { const t = new THREE.DataTexture(new Float32Array([v]), 1, 1, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; return t; };
-const Q = { low: { px: 0.9e6, sm: 1024, far: 170, ao: 0, msaa: 0 }, medium: { px: 1.4e6, sm: 1536, far: 260, ao: 1, msaa: 0 }, high: { px: 2.1e6, sm: 2048, far: 380, ao: 1, msaa: 0 /* 2 costs 5 to 9 ms on a warm M4 for little more than SMAA gives */ }, ultra: { px: 3.7e6, sm: 3072, far: 520, ao: 2, msaa: 4 } };
-const aM = new THREE.Matrix4(), aI = new THREE.Matrix4(), aC = new THREE.Matrix4(), aO = new THREE.Vector3(), aU = new THREE.Vector3(0, 1, 0), aP = new THREE.Vector3(), aV = new THREE.Vector3(), aB = new THREE.Box3(), aF = { vertices: { near: [0, 1, 2, 3].map(() => new THREE.Vector3()), far: [0, 1, 2, 3].map(() => new THREE.Vector3()) } };
+/** px: pixels the world is drawn with, out: pixels of the canvas */ const Q = { low: { px: 0.9e6, out: 1.4e6, sm: 1024, far: 170, ao: 0, msaa: 0 }, medium: { px: 1.4e6, out: 2.6e6, sm: 1536, far: 260, ao: 1, msaa: 0 }, high: { px: 2.1e6, out: 5.2e6, sm: 2048, far: 380, ao: 1, msaa: 0 /* 2 costs 5 to 9 ms on a warm M4 for little more than SMAA gives */ }, ultra: { px: 3.7e6, out: 8.3e6, sm: 3072, far: 520, ao: 2, msaa: 4 } };
+const aS = new THREE.Vector2(), aM = new THREE.Matrix4(), aI = new THREE.Matrix4(), aC = new THREE.Matrix4(), aO = new THREE.Vector3(), aU = new THREE.Vector3(0, 1, 0), aP = new THREE.Vector3(), aV = new THREE.Vector3(), aB = new THREE.Box3(), aF = { vertices: { near: [0, 1, 2, 3].map(() => new THREE.Vector3()), far: [0, 1, 2, 3].map(() => new THREE.Vector3()) } };
 export class Engine {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(60, 1, 0.2, 26000); csm: CSM; composer!: EffectComposer; grade = new Grade(); bloom!: BloomEffect; ao: any;
   /** Shared by every adopted material; declare the ones you need in your onBeforeCompile code. gSunDir and gFogSun are already declared when fog is on. */
@@ -104,7 +104,7 @@ export class Engine {
     /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 }, gBounce: { value: new THREE.Color() }, tCloudSh: { value: white(1) as THREE.Texture }, gCloudSun: { value: new THREE.Vector4() }, tGroundH: { value: white(0) as THREE.Texture }, /** side of the height map in metres, 0 until it is set */ gGround: { value: new THREE.Vector2() }, /** rain on the ground and in the air; own shaders may declare gWet and gRain */ gWet: { value: 0 }, gRain: { value: 0 }, tProbe: { value: null as THREE.Texture | null }, gProbe: { value: new THREE.Vector4() }, gEnvFix: { value: 1 }, /** brightness of the sky since its light map was made */ gSkyK: { value: 1 }, gShadowM: { value: [0, 1, 2].map(() => new THREE.Matrix3()) } };
   /** how much the eye has opened in a dark place: 1 in the open */ adapt = 1; private adaptTo = 1; private expo = 1; focus!: Focus; private was = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: 0 }));
   /** what can be seen this frame, and who wants to know it: called when camera and shadows have their place, just before drawing */ view: View; /** lets new things into the picture when they can be drawn without a halt */ gate: Gate; before: (() => void)[] = []; /** the quality that is on the screen; settings.quality is ahead of it while shaders are made */ level: Settings['quality']; private turn = 0; private busy = false;
-  fps = 60; scale = 1; private n = 0; private slow = 0; private fast = 0; /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99; private hold = 12; dynamic = true; private tone!: ToneMappingEffect;
+  fps = 60; /** part of the full number of pixels, each way */ scale = 1; private n = 0; private late = 0; private good = 0; private rest = 0; private script = 0; /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99; private hold = 10; dynamic = true; private tone!: ToneMappingEffect;
   constructor(public canvas: HTMLCanvasElement, public settings: Settings) {
     this.level = settings.quality; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.renderer;
     r.shadowMap.enabled = true; shadePass(r); r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.debug.checkShaderErrors = new URLSearchParams(location.search).has('qa'); // reading compile logs halts the game while new places appear
@@ -123,7 +123,7 @@ export class Engine {
     else c.addPass(new ShaderPass(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { inputBuffer: { value: null } }, vertexShader: 'varying vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: `varying vec2 v; uniform sampler2D inputBuffer; void main(){ vec4 c = texture2D(inputBuffer, v); ${ok} gl_FragColor = c; }` }), 'inputBuffer'));
     this.focus = new Focus(c, this.camera, (c as unknown as { passes: Pass[] }).passes.length);
     this.bloom = new BloomEffect({ intensity: 0.55, luminanceThreshold: 1.6, luminanceSmoothing: 0.6, mipmapBlur: true, radius: 0.78, levels: 7, resolutionScale: 0.5 }); this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX }); const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
-    c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)); c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
+    c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)); c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM }))); c.addPass(new Upscale());
   }
   /** Ground heights (square, res x res, metres), used to know how high above the ground a wall point is. */
   setGround(h: Float32Array, res: number, half: number) { const n = 1024, k = (res - 1) / n, d = new Uint16Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = THREE.DataUtils.toHalfFloat(h[Math.round((y + 0.5) * k) * res + Math.round((x + 0.5) * k)]); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.uniforms.tGroundH.value = t; this.uniforms.gGround.value.set(2 * half, 1); }
@@ -135,7 +135,11 @@ export class Engine {
     this.scene.traverse((o) => { const mt = (o as THREE.Mesh).material; if (mt) for (const m of Array.isArray(mt) ? mt : [mt]) if (m.userData.adopted && m.defines && 'USE_CSM' in m.defines) { const d = this.defs(m), D = m.defines; if (['BOUNCE', 'PLANT', 'SOFT_SHADOW'].every((n) => n in d === n in D)) continue; delete D.BOUNCE; delete D.PLANT; delete D.SOFT_SHADOW; Object.assign(D, d); m.needsUpdate = true; } });
     const was = R.getRenderTarget(); try { R.setRenderTarget(this.target); /* shaders differ between picture and screen */ const job = R.compileAsync(this.scene, this.camera); R.setRenderTarget(was); await Promise.race([job, new Promise((r) => setTimeout(r, 8000))]); } catch (e) { R.setRenderTarget(was); console.warn('quality', e); }
     if (turn !== this.turn) return; /* another choice came in between */ this.busy = false; this.level = k; this.csm.maxFar = q.far; this.csm.shadowMapSize = q.sm; for (const l of this.csm.lights) { l.shadow.mapSize.set(q.sm, q.sm); l.shadow.map?.dispose(); (l.shadow as any).map = null; } this.scale = 1; this.build(); this.resize(); this.csm.updateFrustums(); }
-  resize() { if (this.busy) return; const w = innerWidth, h = innerHeight; const pr = Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].px / (w * h))) * this.scale; this.renderer.setPixelRatio(Math.max(0.5, pr)); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.composer.setSize(w, h); this.csm.updateFrustums(); }
+  /** The canvas has the pixels of the screen and keeps them; the world is drawn with fewer and brought up in the last pass. */
+  resize() { if (this.busy) return; const w = innerWidth, h = innerHeight, R = this.renderer, pr = Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].out / (w * h))), s = R.getSize(aS); if (R.getPixelRatio() !== pr) R.setPixelRatio(pr); if (s.x !== w || s.y !== h) R.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.fit(); this.csm.updateFrustums(); }
+  /** Number of pixels the world is drawn with. */
+  private fit() { const w = innerWidth, h = innerHeight, c = this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget; outputBuffer: THREE.WebGLRenderTarget; passes: Pass[] }, k = Math.max(0.5, Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].px / (w * h))) * this.scale), W = Math.round(w * k), H = Math.round(h * k); if (c.inputBuffer.width === W && c.inputBuffer.height === H) return; c.inputBuffer.setSize(W, H); c.outputBuffer.setSize(W, H); for (const p of c.passes) p.setSize(W, H); }
+  /** rows of pixels the world is drawn with */ get rows() { return this.target.height; }
   /** where the world is drawn before it goes to the screen */ get target() { return (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer; }
   setSun(dir: THREE.Vector3, col: THREE.Color, I: number) { this.csm.lightDirection.copy(dir).negate(); for (const l of this.csm.lights) { l.color.copy(col); l.intensity = I; } }
   /** Gives a material shadows, fog light and shared uniforms. Runs automatically on everything in the scene; call it early to avoid a recompile. */
@@ -154,6 +158,13 @@ export class Engine {
     for (let i = 0; i < c.frustums.length; i++) { const l = this.csm.lights[i], s = l.shadow.camera, w = (s.right - s.left) / c.shadowMapSize, h = (s.top - s.bottom) / c.shadowMapSize; c.frustums[i].toSpace(aC, aF); aB.makeEmpty(); for (let k = 0; k < 4; k++) { aB.expandByPoint(aF.vertices.near[k]); aB.expandByPoint(aF.vertices.far[k]); }
       aB.getCenter(aV); aV.set(Math.floor((aV.x - aP.x) / w) * w + aP.x, Math.floor((aV.y - aP.y) / h) * h + aP.y, aB.max.z + c.lightMargin).applyMatrix4(aM); l.position.copy(aV); l.target.position.copy(aV).add(c.lightDirection); }
   }
+  /** When the graphics chip gets hot or a place is too much for it, pictures come late: then the world is drawn with a few pixels less, at once, and with more again when all has gone well for a while. Late frames that a long script caused do not count. */
+  private pace(dt: number) {
+    const long = this.script > 0.013; this.script = (performance.now() - (document.timeline.currentTime as number)) / 1000; if (this.rest > 0) { this.rest--; return; }
+    const late = dt > 0.0225 && !long; this.late = late ? this.late + 1 : Math.max(0, this.late - 0.05); this.calm += dt; if (late) this.good = 0; else this.good += dt;
+    if (this.late > 2.5 && this.scale > 0.6) { if (this.calm < 12) this.hold = Math.min(180, this.hold * 2); /* going up did not last: wait longer next time */ const bad = this.fps < 46; /* only a really slow computer goes further down */ this.scale = Math.max(Math.min(this.scale, bad ? 0.6 : 0.78), this.scale - (bad ? 0.12 : 0.06)); this.calm = 99; this.late = this.good = 0; this.rest = 8; this.fit(); }
+    else if (this.good > this.hold && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.06); this.good = this.calm = 0; this.rest = 8; this.fit(); }
+  }
   render(dt: number) {
     if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; this.csm.updateFrustums(); }
@@ -163,9 +174,6 @@ export class Engine {
     this.view.frame(); for (const f of this.before) f();
     if (dt > 0) this.adapt += (this.adaptTo - this.adapt) * (1 - Math.exp(-dt * (this.adaptTo > this.adapt ? 1.1 : 2.2))); this.renderer.toneMappingExposure = this.expo * this.adapt; this.uniforms.gEnvFix.value = 1 / Math.max(0.2, this.scene.environmentIntensity); this.focus.update(dt);
     this.renderer.info.reset(); this.composer.render(dt); if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
-    if (this.dynamic && this.n > 240) { // A little below 60 the picture gets slightly softer (never under 85 %); only a really slow computer goes further down.
-      this.calm += dt; const low = this.fps < 46 ? 0.6 : this.fps < 57 ? 0.85 : 1; if (this.scale > low + 0.001) { this.slow += dt; this.fast = 0; } else if (this.fps > 58.5) { this.fast += dt; this.slow = 0; } else this.slow = this.fast = 0;
-      if (this.slow > 1.5) { if (this.calm < 20) this.hold = Math.min(240, this.hold * 2); /* going up did not last: wait longer next time */ this.scale = Math.max(low, this.scale - (low < 0.7 ? 0.1 : 0.05)); this.slow = 0; this.calm = 99; this.resize(); }
-      if (this.fast > this.hold && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.05); this.fast = 0; this.calm = 0; this.resize(); } }
+    if (this.dynamic && this.n > 240 && dt > 0) this.pace(dt);
   }
 }
