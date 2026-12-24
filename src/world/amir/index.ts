@@ -5,16 +5,18 @@ import { lightMeshes } from '../valley/light';
 import { atLakes, partOf } from './data'; import { farHills } from './far'; import { depths, ice, lakes, shores } from './water'; import { falls, flats, mist, walls, type Flow } from './dam'; import { Trip } from './trip'; import { signs } from './signs'; import { Boats } from './boats'; import { camp } from './camp'; import { lakeSound } from './sound';
 export function create(g: Game): System {
   const w = g.world, J = w.amir, root = new THREE.Group(); root.name = 'amir'; root.visible = false;
-  let loading: Promise<void> | null = null, marked = false, flows: Flow[] | null = null, trip: Trip | null = null, swans: Boats | null = null, tents = false;
+  const own: THREE.Texture[] = []; let loading: Promise<void> | null = null, marked = false, flows: Flow[] | null = null, trip: Trip | null = null, swans: Boats | null = null, tents = false;
   const add = (o: THREE.Object3D, still = true) => { root.add(o); g.engine.adopt(o); if (still) g.engine.still(o); return o; };
   /** Hills, water and walls. Only the first trip has to wait for them. */
   const load = () => (loading ??= (async () => {
-    const [far, deep, rock] = await Promise.all([farHills(g), depths(J!), g.assets.pbr('cliff_rock').catch(() => null)]); w.lakeDepth = deep.at; w.lakeSound ??= lakeSound(J!.lakes);
+    const [far, deep, rock] = await Promise.all([farHills(g), depths(J!), g.assets.pbr('cliff_rock').catch(() => null)]); w.lakeDepth = deep.at; own.push(...far.own, deep.tex); w.lakeSound ??= lakeSound(J!.lakes);
     const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!; add(far.mesh); add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light'; add(lakes(g, J!, deep.tex)); const W = walls(g, J!, rock?.map ?? null); add(W.mesh); flows = W.flows; shores(g, J!); swans = new Boats(g, J!, deep.at); add(swans.root, false);
   })().catch((e) => { loading = null; throw e; }));
+  /** The graphics chip forgets the lakes while nobody is there. The next arrival hands them over again behind the black screen. */
+  const rest = () => { for (const t of own) t.dispose(); root.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); };
   /** Shows one of the two places and hides the other. They lie on one plane, but the 75 km between them are not real there. */
   const show = (lake: boolean) => {
-    w.atLakes = lake; root.visible = lake; if (lake) winter(1); g.terrain.group.visible = !lake; for (const o of g.scene.children) if (o.name === 'light') o.visible = !lake;
+    if (!lake && w.atLakes) rest(); w.atLakes = lake; root.visible = lake; if (lake) winter(1); g.terrain.group.visible = !lake; for (const o of g.scene.children) if (o.name === 'light') o.visible = !lake;
     /* far trees of the town have no reach of their own */ g.scene.getObjectByName('trees')?.traverse((o) => { if (/^far_/.test(o.name) && !o.frustumCulled) o.visible = !lake; });
   };
   /** The lakes freeze in deep winter: slowly while the player looks on, at once on arrival. */
