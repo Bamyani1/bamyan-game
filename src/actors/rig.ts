@@ -40,6 +40,19 @@ const FRAG = /* glsl */`
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem; uniform vec3 pKnit; /* age, stubble, dust, seed */
 float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0; const vec3 pWrap = vec3( 0.26, 0.11, 0.07 );
+float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
+/* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
+float pFold( vec3 q, float n ) {
+  vec2 p = vec2( abs( q.x ), q.y + ( n - 0.5 ) * 0.004 ); float f = 0.0;
+  f += pSeg( p, vec2( 0.0175, -0.038 ), vec2( 0.0285, -0.058 ), 0.0022 ) + pSeg( p, vec2( 0.0285, -0.058 ), vec2( 0.0325, -0.074 ), 0.0022 ) * 0.9 + pSeg( p, vec2( 0.0275, -0.076 ), vec2( 0.0300, -0.096 ), 0.0019 ) * 0.8;
+  f += 0.55 * ( pSeg( p, vec2( 0.049, 0.004 ), vec2( 0.063, 0.013 ), 0.0011 ) + pSeg( p, vec2( 0.050, 0.000 ), vec2( 0.066, 0.002 ), 0.0011 ) + pSeg( p, vec2( 0.049, -0.005 ), vec2( 0.063, -0.011 ), 0.0011 ) );
+  f += 0.6 * ( pSeg( p, vec2( 0.018, -0.013 ), vec2( 0.040, -0.0165 ), 0.0014 ) + pSeg( p, vec2( 0.022, -0.020 ), vec2( 0.045, -0.021 ), 0.0014 ) );
+  f += 0.5 * ( pSeg( p, vec2( 0.040, -0.036 ), vec2( 0.052, -0.066 ), 0.0015 ) + pSeg( p, vec2( 0.047, -0.030 ), vec2( 0.060, -0.060 ), 0.0015 ) );
+  f += 0.5 * pSeg( p, vec2( 0.0045, 0.010 ), vec2( 0.0055, 0.026 ), 0.0011 );
+  f += 0.42 * smoothstep( 0.2 + 0.7 * fract( n * 5.0 + q.x * 9.0 ) * n, 1.0, sin( ( q.y + q.x * q.x * 2.2 + ( n - 0.5 ) * 0.011 + 0.0012 * sin( q.x * 130.0 ) ) * 640.0 ) ) * smoothstep( 0.028, 0.036, p.y ) * ( 1.0 - smoothstep( 0.03, 0.055, p.x ) ) * ( 0.5 + n );
+  f += 0.22 * smoothstep( 0.4, 1.0, sin( q.x * 1300.0 + n * 9.0 ) ) * exp( - pow( ( q.y + 0.055 ) / 0.004, 2.0 ) ) * ( 1.0 - smoothstep( 0.014, 0.022, p.x ) );
+  return min( f, 1.0 ) * step( 0.0, q.z + 0.045 );
+}
 float pHash( vec2 q ) { return fract( sin( dot( q, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 /* printed cotton: x how much of the print, y which of its two colours; q counts motifs */
 vec2 pMotif( vec2 q, float kind ) {
@@ -103,6 +116,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           float blot = texture2D( pMap, vMapUv * 2.3 + pAge.w ).b; diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.05, 0.99, 0.95 ) * ( 0.80 + 0.36 * blot ), bare * ( 0.45 + 0.55 * pAge.x ) );
           float bag = exp( -pow( ( abs( fp.x ) - 0.030 ) / 0.017, 2.0 ) - pow( ( fp.y + 0.013 ) / 0.007, 2.0 ) ); diffuseColor.rgb *= 1.0 - bag * bare * ( 0.10 + 0.22 * pAge.x ) * vec3( 0.8, 1.0, 1.0 );
           float spot = smoothstep( 0.80, 0.95, 1.0 - texture2D( pMap, vMapUv * 1.7 + pAge.w * 3.1 ).g ); diffuseColor.rgb *= 1.0 - spot * bare * 0.30 * pAge.x;
+          { float old = smoothstep( 0.8, 1.0, pAge.x ) * ( 1.0 - step( 0.001, pAge.y ) ); if ( old > 0.0 ) { float n = texture2D( pMap, vMapUv * 4.0 ).b, fo = pFold( fp, n ); diffuseColor.rgb *= 1.0 - bare * old * ( fo * vec3( 0.34, 0.42, 0.46 ) ); float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.10, 0.97, 0.86 ), 0.22 * old * bare ); float brow = exp( -pow( ( fp.y - 0.0165 ) / 0.0085, 2.0 ) ) * step( 0.0, fp.z + 0.03 ) * ( 1.0 - smoothstep( 0.05, 0.06, abs( fp.x ) ) ) * ( 1.0 - smoothstep( 0.10, 0.26, g ) ) * pSkin; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.26, 0.24, 0.22 ), 0.6 * brow * old ); } }
           /* short stubble along jaw, chin and upper lip */
           float jaw = ( 1.0 - smoothstep( -0.092, -0.076, fp.y - 1.2 * max( 0.0, abs( fp.x ) - 0.028 ) ) ) * smoothstep( -0.150, -0.118, fp.y ) + 0.8 * exp( -pow( fp.x / 0.022, 2.0 ) - pow( ( fp.y + 0.056 ) / 0.006, 2.0 ) ); float st = texture2D( pMap, vMapUv * 26.0 ).g; diffuseColor.rgb *= 1.0 - pAge.y * clamp( jaw, 0.0, 1.0 ) * bare * vec3( 0.36, 0.33, 0.30 ) * ( 0.55 + 0.9 * ( 1.0 - st ) );
           /* the ball lies in the shade of the lids */
@@ -134,6 +148,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         vec2 q = vMapUv, qx = dFdx( q ), qy = dFdy( q ); vec2 b = vec2( 0.0 ); float near = ( 1.0 - smoothstep( 1.5, 7.0, vViewPosition.z ) );
         #ifdef P_HEAD
           if ( near > 0.0 && pEyeK < 0.5 ) { float h = texture2D( pMap, q * 13.0 ).g; b += ( vec2( texture2D( pMap, ( q + qx ) * 13.0 ).g, texture2D( pMap, ( q + qy ) * 13.0 ).g ) - h ) * 0.00030 * pSkin * near; float h2 = texture2D( pMap, q * 5.0 ).b; b += ( vec2( texture2D( pMap, ( q + qx ) * 5.0 ).b, texture2D( pMap, ( q + qy ) * 5.0 ).b ) - h2 ) * 0.0006 * pSkin * ( 0.3 + pAge.x ) * near; }
+          if ( near > 0.0 && pEyeK < 0.5 && pAge.x > 0.8 && pAge.y < 0.001 ) { vec3 fx = dFdx( fp ), fy = dFdy( fp ); float n = texture2D( pMap, q * 4.0 ).b, h = pFold( fp, n ); b -= ( vec2( pFold( fp + fx, n ), pFold( fp + fy, n ) ) - h ) * 0.0011 * smoothstep( 0.8, 1.0, pAge.x ) * pSkin * near; }
           if ( pEyeK > 0.5 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.8 ) );
         #else
           float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near; }
