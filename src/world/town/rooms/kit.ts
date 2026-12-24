@@ -59,5 +59,5 @@ export const PLASTIC: RGB[] = [[62, 93, 126], [139, 64, 59], [73, 113, 86], [179
 export const ball = (m: MB, x: number, y: number, z: number, R: number, c: RGB) => { m.mat(L.PLAIN, c).lathe(x, y - R, z, [0, 0, R * 0.7, R * 0.29, R, R, R * 0.7, R * 1.71, 0, R * 2], 9); };
 /** String of small bags hanging from the lintel. */
 export const strip = (m: MB, x: number, y0: number, y1: number, z: number, r: Rnd, w = 0.13) => { const u = ((r() * 10) | 0) / 10; pic(m, G.SMALL, x, y0, x + w, y1, z, u, 0, u + 0.1, 0.99); m.push().move(x + w, 0, z - 0.004).ry(Math.PI); m.mat(L.SACK, [210, 200, 180], 0.7).face(0, y0, w, y1, 0); m.pop(); };
-export const mat2 = (m: MB, x0: number, z0: number, x1: number, z1: number, y: number, c: RGB) => m.mat(L.CARPET, c).quad(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0, 0, (x1 - x0) / 1.4, (z1 - z0) / 1.4);
+export const mat2 = (m: MB, x0: number, z0: number, x1: number, z1: number, y: number, c: RGB) => { /* carpet, kilim or striped cloth: the place decides */ const k = Math.abs(Math.round((x1 - x0) * 73 + z1 * 31 + c[1])) % 3; if (k === 0) m.mat(L.CARPET, c).quad(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0, 0, 1, 1); else m.mat(k === 1 ? L.KILIM : L.STRIPE, c).quad(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0, 0, (x1 - x0) / 1.4, (z1 - z0) / 1.4); };
 export type { Prop };

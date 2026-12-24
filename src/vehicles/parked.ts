@@ -6,6 +6,7 @@ import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
 import { middleOf, tileKey } from '../world/valley/format';
+import { lakeStop, townStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; look: Look; color: THREE.Color; hex: number; dust: number; m: THREE.Matrix4; car: Car | null; /** 0 not checked yet, 1 free, 2 blocked by a wall or stall */ ok: 0 | 1 | 2; /** driven away or wrecked */ gone: boolean; hide: boolean; /** times moved along the row to find room */ tries: number; /** tile of the valleys it stands in */ tile?: number }
 interface List { mesh: THREE.InstancedMesh; a: THREE.InstancedBufferAttribute; b: THREE.InstancedBufferAttribute; n: number; cap: number; /** which vehicle the buffers hold in each place, and whether that is new for the graphics chip */ has: (Spot | null)[]; fresh: boolean }
@@ -13,6 +14,8 @@ const REAL = 27, L1 = 46, L2 = 115, SHOW = 420;
 const BAZAAR = (x: number, z: number) => x > -60 && x < 1290 && z > -310 && z < -100;
 /** Middle of each trading yard: x, z, half width, half depth, vehicles. */
 const YARDS = [[343, -180, 22, 16, 7], [402, -178, 18, 14, 5], [664, -214, 20, 13, 6], [214, -170, 20, 12, 5], [925, -168, 24, 12, 6]];
+/** The walled yard east of the bazaar, full on satellite pictures: rows along its walls and groups in the middle. x, z, heading, number, step along x and z. */
+const YARD_ROWS = [[945, -214, 0.35, 12, 3.6, 1.15], [987, -193, 1.9, 5, -1.7, 5.4], [974, -152, 1.9, 5, -2.2, 5.6], [931, -203, 1.2, 4, -1.4, 5.8], [962, -181, 0.1, 4, 3.4, 0.6], [933, -153, 0.4, 4, 3.6, 1.2], [919, -152, 0.5, 2, 1.2, 5.6]];
 /** Where shared taxis wait, in a row: x, z, number, heading. */
 const STANDS = [[389, -184, 6, 0], [391, -172, 5, Math.PI], [655, -209, 5, 0]];
 /** Places that need more free space than the usual 5.5 m. */
@@ -28,7 +31,9 @@ export class ParkedRows {
   constructor(private x: Ctx) { this.find(); this.early = false; this.build(); x.g.on('valley:enter', ({ i, k }) => this.village(i, k)); x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k))); }
   /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
   private village(i: number, k: number) {
-    const W = this.x.g.world, key = tileKey(i, k), H = W.light?.tiles.get(key)?.houses; if (!H) return; const X = middleOf(i), Z = middleOf(k), seed = this.seed; this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);
+    const W = this.x.g.world, key = tileKey(i, k), H = W.light?.tiles.get(key)?.houses, X = middleOf(i), Z = middleOf(k);
+    if (W.amir) { const v = lakeStop(W).van; if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) { const s = this.waiting(v); if (s) s.tile = key; } }
+    if (!H) return; const seed = this.seed; this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);
     const inside = (x: number, z: number, r: number) => { for (let e = 0; e < H.length; e += 7) { const dx = x - X - H[e] / 16, dz = z - Z - H[e + 1] / 16, a = H[e + 2] / 16 + r, b = H[e + 3] / 16 + r; if (dx * dx + dz * dz > a * a + b * b) continue; const t = (H[e + 4] / 1e4) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); if (Math.abs(dx * c + dz * s) < a && Math.abs(dz * c - dx * s) < b) return true; } return false; };
     for (let e = 0; e < H.length; e += 7) {
       const u = this.rnd(), v = this.rnd(), turn = this.rnd() < 0.5 ? 0 : Math.PI; if (u > 0.1) continue; const hx = X + H[e] / 16, hz = Z + H[e + 1] / 16, n = W.nearestRoad(hx, hz, 30, 3); if (!n) continue; const p = n.road.p, o = Math.min(n.k, p.length - 6), dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2], l = Math.hypot(dx, dz) || 1, side = Math.sign((hz - p[o + 2]) * dx - (hx - p[o]) * dz) || 1;
@@ -36,12 +41,15 @@ export class ParkedRows {
     }
     this.seed = seed;
   }
+  /** The minivan of the road trip to Band-e Amir. The other rows keep their places. */
+  private waiting(v: { x: number; z: number; yaw: number }) { const s = this.seed; this.seed = 23; const e = this.put(v.x, v.z, v.yaw, 'van', 0, 0.5, this.x.models.has('minibus') ? 'minibus' : 'van'); this.seed = s; return e; }
   private leave(key: number) { this.spots = this.spots.filter((s) => { if (s.tile !== key) return true; if (s.car?.parked) s.car.remove(); const g = `${Math.floor(s.x / 10)},${Math.floor(s.z / 10)}`, l = this.grid.get(g)?.filter((q) => q !== s); if (l?.length) this.grid.set(g, l); else this.grid.delete(g); return false; }); }
   private find() {
     const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
     for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
     const put = (x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5) => !!this.put(x, z, yaw, kind, onRoad, gap);
     { const s = this.seed, e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf'); this.seed = s; if (e) { e.hex = SURF_BLUE; e.color.setHex(SURF_BLUE); e.dust = 0.06; } }
+    if (W.amir) this.waiting(townStop(W).van);
     // shared taxis and vans wait side by side in the yard for passengers
     for (const [x0, z0, n, turn] of STANDS) for (let i = 0; i < n; i++) put(x0 + i * 2.75, z0 + (rnd() - 0.5) * 0.5, turn + (rnd() - 0.5) * 0.08, pick([['taxi', 0.55], ['van', 0.45]]), 0, 0.5);
     // the mapped bus station: minibuses and vans in a row
@@ -61,6 +69,7 @@ export class ParkedRows {
     // a road site west of town: roller and water tanker on the verge
     site: for (const r of W.j.roads) { if (r.cls !== 'primary' && r.cls !== 'secondary') continue; for (let k = 6; k < r.p.length - 6; k += 3) { const x = r.p[k], z = r.p[k + 2]; if (x > -200 || x < -900) continue; const dx = r.p[k + 3] - x, dz = r.p[k + 5] - z, l = Math.hypot(dx, dz) || 1, o = r.w / 2 + 1.5, y = Math.atan2(dx, dz); const at = (q: number): [number, number] => [x - (dz / l) * o + (dx / l) * q, z + (dx / l) * o + (dz / l) * q]; if (this.put(...at(0), y, 'truck', 0, 1, 'roller')) { this.put(...at(-11), y, 'truck', 0, 1, 'tanker'); break site; } } }
     for (const [cx, cz, w, d, n] of YARDS) for (let i = 0, t = 0; i < n && t < 120; t++) { const x = cx + (rnd() * 2 - 1) * w, z = cz + (rnd() * 2 - 1) * d; if (put(x, z, rnd() < 0.7 ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.3 : rnd() * 6.28, pick([['truck', 0.5], ['van', 0.25], ['hilux', 0.15], ['zarang', 0.1]]), 0, 1.4)) i++; }
+    for (const [x0, z0, y, n, dx, dz] of YARD_ROWS) for (let i = 0; i < n; i++) if (rnd() < 0.85) put(x0 + dx * i, z0 + dz * i, y + (rnd() - 0.5) * 0.16 + (rnd() < 0.3 ? Math.PI : 0), pick([['corolla', 0.4], ['van', 0.25], ['hilux', 0.2], ['truck', 0.15]]), 0, 0.35);
   }
   private put(x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5, look: Look = this.x.models.vary(kind, this.rnd())): Spot | null {
     const W = this.x.g.world, R = this.x.roads;

@@ -20,8 +20,11 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 ## What is a guess
 
 - Depth between the shore and the middle: only the greatest depth is known.
-- Height profile of the dams, the number of their waterfalls and the 187 willow bushes on them. They follow photos of the Haibat dam.
-- Look of the yurts, the boat man, the price of a boat ride and the road signs. The boats lie at the flattest bank near the mapped rental, about 50 m from it.
+- Height profile of the dams, the number of their waterfalls and the willow bushes on them, which stand in belts with gaps to walk through. They follow photos of the Haibat dam.
+- Look of the yurts, the boat man, the price of a boat ride and the road signs. The boats lie at the bank nearest to the mapped rental, 11 m from it.
+- The level terrace of lime along the water (2 to 11 m wide, up to 20 m at the boats): the photos show it, the 30 m heights do not. `amir.py` lowers the ground there, never raises it.
+- The bare lime, the shallow streams and the islands of grass below the dams (`flats.ts`), and where reeds stand in the meadows. They follow photos.
+- Grey-green and rust slopes and the red-brown wall under the ridges: colours and place on the slope follow photos, the hills themselves are data.
 - The Dari spelling of Pudina, Panir, Haibat and Qanbar (see `dari_to_check.md`).
 
 ## How it is built
@@ -41,7 +44,13 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 | `dam.ts` | travertine walls, waterfalls, lime flats |
 | `boats.ts` | swan boats |
 | `camp.ts` | yurts |
+| `edge.ts` | nobody goes into the deep: a wall at the shore, a way out for whoever still lands in deep water, and ice that carries in winter |
+| `flats.ts` | lime crust, streams and grass islands painted into the ground tiles below the dams |
 | `signs.ts` | road signs |
+
+The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (colours), one dot every 12 m: the shader follows the mirrored ray over them in 15 steps. Whoever dies at the lakes wakes at the minivan stop there.
+
+The mapped minivan stop (174, 18755) lies in a gap between two walled yards. So the parked minivan, its prompt and the place of arrival are at the road beside it, 18 m away; `src/world/amir/stops.ts` holds both stops, and that the vans stand exactly there is a guess. The camera never goes below a lake (`lakeLevel` in `world.ts`), because the surface can only be seen from above.
 
 In winter the lakes freeze as soon as the weather gives the cold (`g.sky.look.cold`). Snow lies on the ice, the walls, the tents and the boats, no boats are rented out, and the boat man stays at home.
 

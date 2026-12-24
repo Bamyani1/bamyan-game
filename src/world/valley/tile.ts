@@ -39,6 +39,11 @@ class Look {
   }
 }
 const looks: Look[] = [];
+/** One piece of bare ground to prepare under the loading screen. `back`: the first tile gets its pictures and its shape. */
+export function groundSample(t: Terrain) {
+  const L = new Look(t), pic = new Uint8Array(N * N * 4); for (const q of Object.values(L.maps)) { q.image = { data: pic, width: N, height: N }; q.needsUpdate = true; } L.wood.image = { data: new Uint8Array(WOOD * WOOD), width: WOOD, height: WOOD }; L.wood.needsUpdate = true;
+  const g = shape(3, 1), m = new THREE.Mesh(g, L.mat); m.name = 'terrain'; m.castShadow = m.receiveShadow = true; return { m, back: () => { looks.push(L); giveBack(g); } };
+}
 interface Chunk { m: THREE.Mesh | null; lod: number; want: number; x0: number; z0: number; steep: boolean }
 export class Tile {
   readonly i: number; readonly k: number; readonly x0: number; readonly z0: number; d: TileMsg; group = new THREE.Group(); /** ground, roads and water are ready to be shown */ ready = false; shown = false;
@@ -56,7 +61,7 @@ export class Tile {
     const s = this.step++, d = this.d, R = this.g.engine.renderer, E = this.terrain.gullies; if (this.ready) return true;
     if (!s) { this.look = looks.pop() ?? new Look(this.terrain); (this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 } }).uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N); return false; } const L = this.look!, fill = (t: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, n = N) => { t.image = { data, width: n, height: n }; t.needsUpdate = true; R.initTexture(t); };
     if (s === 1) fill(L.maps.tN, d.normal); else if (s === 2) fill(L.maps.tA, d.A); else if (s === 3) fill(L.maps.tE, d.E); else if (s === 4) fill(L.maps.tP, d.P); else if (s === 5) fill(L.maps.tM, d.mac);
-    else if (s === 6) { fill(L.wood, d.wood, WOOD); E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 34, layers: 3, blur: 2, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out }); }
+    else if (s === 6) { fill(L.wood, d.wood, WOOD); E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 14, layers: 3, blur: 2, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out }); }
     else if (s < 11) E.step();
     else if (s === 11) { d.normal = d.mac = NONE; /* the graphics card has them */ const near = Math.hypot(...this.away(0, 0, TILE)); for (const b of this.blocks) this.build(b, near < REACH[2] ? 2 : 3, 2); this.g.scene.add(this.group); this.group.visible = false; }
     else if (s - 12 < d.strips.length) { const q = d.strips[s - 12], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.BufferAttribute(q.uv, 2)); g.setAttribute('aEdge', new THREE.BufferAttribute(q.a, 2)); g.setIndex(new THREE.BufferAttribute(q.ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(q.ball[0], q.ball[1], q.ball[2]), q.ball[3]);

@@ -7,7 +7,7 @@ export interface Look { eave: number; base: number | null; sag: number; soot: bo
 export function look(H: House): Look {
   const r = rng(H.s * 0.67 + H.id * 3.1e-5 + 0.003), q = r(), b = r(), sag = 0.35 + r() * 0.75;
   if (H.k === 'home') return { eave: 0, base: 0.12, sag: 0.5, soot: true, cakes: false, ladder: true };
-  return { eave: H.qala ? 1 : H.part && H.h < 1.5 ? (q < 0.6 ? 1 : 3) : q < 0.3 ? 0 : q < 0.72 ? 1 : q < 0.86 ? 2 : 3, base: H.part || b < 0.42 ? null : b < 0.75 ? -0.25 : 0.2 + r() * 0.3, sag, soot: r() < 0.38, cakes: r() < 0.1, ladder: r() < 0.16 };
+  return { eave: H.qala ? 1 : H.part && H.h < 1.5 ? (q < 0.6 ? 1 : 3) : q < 0.34 ? 0 : q < 0.6 ? 1 : q < 0.86 ? 2 : 3, base: H.part || b < 0.42 ? null : b < 0.75 ? -0.25 : 0.2 + r() * 0.3, sag, soot: r() < 0.38, cakes: r() < 0.1, ladder: r() < 0.16 };
 }
 /** Extent of the outline in the frame of the front: along it (u) and out of it (v), from the centre. */
 export function extent(H: House) { const ax = H.fz, az = -H.fx; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let k = 0; k < H.p.length; k += 2) { const x = H.p[k] - H.cx, z = H.p[k + 1] - H.cz, u = x * ax + z * az, v = -x * az + z * ax; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } return { ax, az, u0, u1, v0, v1, at: (u: number, v: number): [number, number] => [H.cx + u * ax - v * az, H.cz + u * az + v * ax] }; }

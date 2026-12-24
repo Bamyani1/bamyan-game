@@ -1,7 +1,6 @@
 /** The hanging rug of the menus, and the loading screen on which it is woven. */
-import { canvas, rug, weave } from './kilim';
+import { canvas, rug, weave } from './kilim'; import { dropped } from '../core/lost';
 import { cap, useKeys } from '../core/keymap';
-import { dropped } from '../core/lost';
 const dpr = () => Math.min(2, devicePixelRatio || 1), byId = (id: string) => document.getElementById(id);
 /** Size of the text on the whole screen; 1 is normal. */
 export const textSize = (t = 1) => { document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`; };
