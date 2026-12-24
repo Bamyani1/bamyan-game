@@ -43,7 +43,7 @@ class Missions implements MissionsApi {
     } catch (e) { if (!(e instanceof Stop)) { console.error('[mission ' + m.id + ']', e); if (me === this.token && !r.over) r.fail('Something went wrong with the story. Trying again.'); } }
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
-  private built(r: Run) { const town = this.g.scene.getObjectByName('town'); let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; return calm > 0.5 || all > 3; }); }
+  private built(r: Run) { const town = this.g.scene.getObjectByName('town'), sky = this.g.sky; let n = -1, calm = 0, all = 0; return r.until((dt) => { all += dt; let k = 0; if (town) for (const c of town.children) if (c.name === 'town0') k++; if (k !== n) { n = k; calm = 0; } else calm += dt; const trees = sky.look.bare > 0.01 && !sky.leaves.ready; if (trees) sky.leaves.rush = true; return trees ? all > 8 : calm > 0.5 || all > 3; }); }
   /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
   private sweep() { const g = this.g; this.free.life.wheels.hide(); const p = (g.player.vehicle ?? g.player).position; for (const v of [...g.vehicles.list]) if (!v.story && v !== g.player.vehicle && (v.driver === 'ai' || (v as Vehicle & { traffic?: boolean }).traffic) && v.position.distanceTo(p) < 28) v.remove(); }
   private async passed(r: Run) {
