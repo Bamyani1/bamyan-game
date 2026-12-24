@@ -28,7 +28,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
       float wave(vec2 p,float far){ float t=gTime; float a=gn(R1*p*.55+vec2(t*.55,t*.2))*.5+gn(R2*p*1.3+vec2(-t*.7,t*.5))*.3; if(far<.98) a+=(gn(R1*p*3.4+vec2(t*1.3,-t*.8))*.13+gn(R2*p*7.7+vec2(t*1.6,t*1.9))*.06)*(1.-far); return a; }
       float high(vec2 p){ return 370.+408.*textureLod(tHigh,(p-uBox.xy)*uBox.zw,0.).r; }
       /* follows a mirrored ray over the land: xyz the place it meets, w 1 if it meets any */
-      vec4 meet(vec3 o,vec3 r){ float f=max(length(r.xz),.05), up=r.y/f; vec2 d=r.xz/f; float t=6.,s=9.,was=0.; for(int i=0;i<15;i++){ vec2 q=o.xz+d*t; float gap=high(q)-(o.y+.8+up*t); if(gap>0.){ float k=was/(was+gap); t-=s/1.36*(1.-k); return vec4(o.xz+d*t,0.,smoothstep(0.,2.5,gap)).xzyw; } was=-gap; t+=s; s*=1.36; } return vec4(0.); }
+      vec4 meet(vec3 o,vec3 r){ float f=max(length(r.xz),.05), up=r.y/f; vec2 d=r.xz/f; float t=6.,s=9.,was=0.; for(int i=0;i<15;i++){ vec2 q=o.xz+d*t; float gap=high(q)-(o.y+.8+up*t); if(gap>0.){ float k=was/(was+gap); t-=s/1.36*(1.-k); return vec4(o.xz+d*t,0.,smoothstep(0.,7.,gap)).xzyw; } was=-gap; t+=s; s*=1.36; } return vec4(0.); }
       float cracks(vec2 p){ vec2 c=floor(p),f=fract(p); float a=9.,b=9.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); float d=length(o+vec2(gh(c+o),gh(c+o+31.))*.9-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }`)
       .replace('#include <map_fragment>', /* glsl */ `
       float wd=length(cameraPosition-vW), lfar=smoothstep(25.,220.,wd), q=texture2D(tDeep,(vW.xz-uBox.xy)*uBox.zw).r, deep=q*q*uMost;
@@ -48,8 +48,8 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
       #if defined( RE_IndirectSpecular ) && NUM_DIR_LIGHTS > 0
       { /* cliffs and slopes in the water: the sky map knows only the sky */
         vec3 mr=reflect(-look,normalize(vec3(gWn.x*mix(.6,.16,lfar),1.,gWn.z*mix(.6,.16,lfar)))); mr.y=max(mr.y,.004); vec4 hit=meet(vW,mr);
-        if(hit.w>.01){ vec3 lc=texture2D(tLook,(hit.xz-uBox.xy)*uBox.zw).rgb*vec3(.50,.43,.35); vec3 hn=normalize(vec3(high(hit.xz-vec2(9.,0.))-high(hit.xz+vec2(9.,0.)),18.,high(hit.xz-vec2(0.,9.))-high(hit.xz+vec2(0.,9.)))); vec3 sd=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz; lc*=1.-.35*smoothstep(.75,.5,hn.y);
-          radiance=mix(radiance,lc*(directionalLights[0].color*max(dot(hn,sd),0.)+iblIrradiance)*RECIPROCAL_PI,hit.w*(1.-ic)*smoothstep(1900.,1100.,wd)); } }
+        if(hit.w>.01){ vec3 lc=texture2D(tLook,(hit.xz-uBox.xy)*uBox.zw).rgb*vec3(.50,.45,.33); vec3 hn=normalize(vec3(high(hit.xz-vec2(9.,0.))-high(hit.xz+vec2(9.,0.)),18.,high(hit.xz-vec2(0.,9.))-high(hit.xz+vec2(0.,9.)))); vec3 sd=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz; lc*=1.-.35*smoothstep(.75,.5,hn.y);
+          radiance=mix(radiance,lc*(directionalLights[0].color*max(dot(hn,sd),0.)+iblIrradiance)*RECIPROCAL_PI,hit.w*(1.-ic)*smoothstep(1900.,1100.,wd)); float hide=.8*hit.w*(1.-ic)*smoothstep(.30,.03,look.y)*smoothstep(1900.,1100.,wd); reflectedLight.directDiffuse*=1.-hide; reflectedLight.indirectDiffuse*=1.-hide; diffuseColor.a=max(diffuseColor.a,hide*edge); /* blue under red rock would turn purple: at a flat angle the mirror hides the depth */ } }
       #endif
       #include <lights_fragment_end>`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec2 e=vec2(.09+.5*lfar,0.); vec2 p=vW.xz; float h0=wave(p,lfar); float k=(.10+.22*clamp(length(gWind)*.45,0.,1.))*(.45+.9*gust)*(1.-.62*lfar)*(1.-ic)*smoothstep(0.,.6,deep); vec3 wn=normalize(vec3((h0-wave(p+e.xy,lfar))/e.x*k,1.,(h0-wave(p+e.yx,lfar))/e.x*k)); vec3 to=normalize(cameraPosition-vW); wn=normalize(wn+vec3(to.x,0.,to.z)*.16*(1.-smoothstep(.0,.35,to.y))*(1.-ic)*smoothstep(0.,.6,deep)); gWn=wn; normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`);
