@@ -29,6 +29,7 @@ const PADS: typeof KEYS = [
   ['Anywhere', [[['R3'], 'Change the view'], [['View'], 'Map'], [['Menu'], 'Pause'], [['D-pad up'], 'Journal, bag and guide book']]],
   ['Menus and map', [[['A'], 'Select, next line of dialogue'], [['B'], 'Back'], [['LB', 'RB'], 'Next page'], [['LT', 'RT'], 'Zoom the map'], [['X'], 'Marker in the middle of the map']]],
 ];
+const SHOPS = ['fruit', 'bolani', 'clothes', 'seller', 'workshop', 'house'];
 export class Menus {
   root: HTMLElement; mode: 'none' | 'title' | 'pause' | 'map' | 'credits' | 'book' = 'none'; private sheet: Sheet = null; private opener: HTMLElement | null = null; private padPrev = { u: false, d: false, l: false, r: false, a: false, b: false, p: false, n: false }; private view: View = { cx: 0, cz: 0, s: 0.25, w: 1, h: 1 }; private mapC: HTMLCanvasElement | null = null; private dirty = false; private fly = 0; private roll: { e: HTMLElement; y: number; h: number; done: () => void; fast: boolean } | null = null; private wanted = false; private keepRoute: [number, number][] = [];
   constructor(private g: Game, private hud: Hud) { this.root = el('div', '', hud.root); }
@@ -36,7 +37,7 @@ export class Menus {
   init() {
     const g = this.g;
     addEventListener('keydown', (e) => this.key(e), true); addEventListener('resize', () => { if (this.mode === 'title' || this.mode === 'pause') this.draw(); this.dirty = true; });
-    document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === g.input.el; if (on) this.wanted = true; else if (this.wanted) { this.wanted = false; if (g.started && this.mode === 'none') this.pause(); } });
+    document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === g.input.el; if (on) this.wanted = true; else if (this.wanted) { this.wanted = false; if (g.started && this.mode === 'none' && !this.leaveShop()) this.pause(); } });
     g.input.el.addEventListener('mousedown', () => { if (g.started && this.mode === 'none') g.input.lock(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && g.started && this.mode === 'none') this.pause(); });
     if (!g.q.has('qa') && !g.q.get('cam')) this.title();
@@ -187,9 +188,11 @@ export class Menus {
   private tryBook(t: Tab) {
     const g = this.g, L = lifeOf(g); if (L?.cur && ['fruit', 'bolani'].includes(L.cur.info.id)) L.stop(); /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t); if (g.player.state === 'scripted' && !L?.cur) return; if (g.missions.active) g.ui.toast('Not during a mission', 'Bag, journal and guide book are for the time between missions.'); else if (L?.cur) g.ui.toast('Not now', g.player.vehicle ? 'Finish this first.' : 'Press X to leave this first.');
   }
+  /** Escape at a counter walks away from it, as X does. Elsewhere, or when the window lost the keyboard, it pauses. */
+  private leaveShop() { const L = lifeOf(this.g); if (!L?.cur || !SHOPS.includes(L.cur.info.id) || !document.hasFocus() || this.g.player.vehicle) return false; L.stop(); return true; }
   private key(e: KeyboardEvent) {
     const typing = e.target instanceof HTMLInputElement && e.target.type === 'text'; if (typing && this.mode === 'map' && e.code !== 'Escape' && !e.code.startsWith('Arrow')) return;
-    if (this.mode === 'none') { if (!this.g.started) return; if (e.code === 'Escape') { if (!e.repeat) this.pause(); } else if (e.code === 'KeyM' && !e.repeat) this.map(); else if (BOOK[e.code] && !e.repeat) this.tryBook(BOOK[e.code]); return; }
+    if (this.mode === 'none') { if (!this.g.started) return; if (e.code === 'Escape') { if (!e.repeat && !this.leaveShop()) this.pause(); return; } if (!e.repeat && !document.pointerLockElement) this.g.input.lock(); /* the browser keeps the mouse free for a second after Escape: the next key takes it back */ if (e.code === 'KeyM' && !e.repeat) this.map(); else if (BOOK[e.code] && !e.repeat) this.tryBook(BOOK[e.code]); return; }
     if (this.mode === 'book' && BOOK[e.code]) { const t = BOOK[e.code]; if (e.repeat) return; if (t === this.tab) this.close(); else this.book(t); return; }
     if (this.mode === 'credits') { if (e.code === 'Escape') this.back(); return; }
     const c = e.code; if (c === 'Escape' && !e.repeat) { e.preventDefault(); this.back(); } else if (c === 'KeyM' && this.mode === 'map' && !e.repeat) this.close(); else if (c === 'PageDown' || c === 'PageUp') { e.preventDefault(); this.page(c === 'PageDown' ? 1 : -1); } else if (c === 'ArrowDown') { e.preventDefault(); this.move(1); } else if (c === 'ArrowUp') { e.preventDefault(); this.move(-1); } else if ((c === 'ArrowLeft' || c === 'ArrowRight') && !(document.activeElement instanceof HTMLInputElement)) { e.preventDefault(); this.move(0, c === 'ArrowLeft' ? -1 : 1); } else if (this.mode === 'map' && (c === 'Equal' || c === 'NumpadAdd')) this.zoom(1.25); else if (this.mode === 'map' && (c === 'Minus' || c === 'NumpadSubtract')) this.zoom(0.8);
