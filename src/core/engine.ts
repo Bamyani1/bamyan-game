@@ -7,8 +7,9 @@ import { PROBE_GLSL } from './post/probes'; import { Focus } from './post/focus'
 import type { Settings } from './types'; import { View } from './view'; import { Gate } from './gate';
 import { place } from './place'; import { noisePicture } from './noise';
 const C = THREE.ShaderChunk as unknown as Record<string, string>;
-C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogView;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogView = mvPosition.xyz;\n#endif';
-C.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogView; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
+/* Every number a corner hands on to the dots takes room in the graphics chip for each corner of each picture: what a dot can work out itself is not handed on. Lit materials know the way to the eye already. */ const LIT = 'defined(STANDARD) || defined(LAMBERT) || defined(PHONG) || defined(TOON)';
+C.fog_pars_vertex = `#if defined(USE_FOG) && !(${LIT})\n varying vec3 vFogView;\n#endif`; C.fog_vertex = `#if defined(USE_FOG) && !(${LIT})\n vFogView = mvPosition.xyz;\n#endif`;
+C.fog_pars_fragment = `#if ${LIT}\n #define vFogView (-vViewPosition)\n#elif defined(USE_FOG)\n varying vec3 vFogView;\n#endif\n` + '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
 C.fog_fragment = /* glsl */ `#ifdef USE_FOG
  { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
    vec3 ff = 1.0 - exp(-fogDensity * fd * hf * mix(vec3(0.8, 1.18, 1.36), vec3(1.1), smoothstep(0.0013, 0.0024, fogDensity))); /* thick air is drops and flakes: it takes every colour alike */ float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
@@ -17,7 +18,23 @@ C.fog_fragment = /* glsl */ `#ifdef USE_FOG
 function patchLight() {
   const cut = (k: string, a: string, b: string) => { if (!C[k].includes(a)) console.error('light patch missed', k, a.slice(0, 40)); C[k] = C[k].replaceAll(a, b); };
   cut('lights_pars_begin', 'uniform vec2 CSM_cascades[CSM_CASCADES];', 'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat3 gShadowM[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow;\n#ifdef TRACKS\n uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' + PROBE_GLSL);
+  // Where a dot lies in the three shadow maps is worked out from its place, not handed on from the corners: twelve numbers less for each. SHADOW_SHIFT: a material may ask for the shadow of a spot beside it, in metres of the world.
+  cut('shadowmap_pars_vertex', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', ''); cut('shadowmap_pars_vertex', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', '');
+  cut('shadowmap_vertex', 'shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );', ''); cut('shadowmap_vertex', 'vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;', '');
+  cut('shadowmap_pars_fragment', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ]; vec3 gSp, gSn;\n#define SHADOW_AT(i) (directionalShadowMatrix[i] * vec4(gSp + gSn * directionalLightShadows[i].shadowNormalBias, 1.0))');
+  cut('lights_fragment_begin', 'vDirectionalShadowCoord[ i ]', 'SHADOW_AT( UNROLLED_LOOP_INDEX )');
   cut('lights_fragment_begin', 'IncidentLight directLight;', `IncidentLight directLight; float gCS = 1.0;
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ gSp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz;
+ #ifdef SHADOW_SHIFT
+ gSp += SHADOW_SHIFT;
+ #endif
+ #ifdef FLAT_SHADED
+ gSn = normalize((vec4(cross(dFdx(vViewPosition), dFdy(vViewPosition)), 0.0) * viewMatrix).xyz);
+ #else
+ gSn = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
+ #endif
+#endif
 #ifdef USE_CSM
  vec3 gWp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz; vec3 gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; gCS = texture2D(tCloudSh, (gWp.xz - gCloudSun.xy * gWp.y - gCloudSun.zw) / 20000.0 + 0.5).r;
  #ifdef SUN_CUT
@@ -72,11 +89,11 @@ uniform sampler2D dfgLUT;
    #ifdef PERSON
    // Four spots round the person, the same for the whole body and weighed by the side a pixel faces: skin and cloth are too bumpy for a test of their own.
    vec3 gL = vec3(0.0), pO = modelMatrix[3].xyz + vec3(0.0, 0.7, 0.0) - gWp; vec4 pw = 0.25 + 0.25 * vec4(gWn.x, -gWn.x, gWn.z, -gWn.z); float upf = max(gWn.y, 0.0), ld = vViewPosition.z / (shadowFar - cameraNear), s1, s2;
-   #define TAP(i) { vec3 c0 = vDirectionalShadowCoord[i].xyz / vDirectionalShadowCoord[i].w + gShadowM[i] * pO; c0.z -= 0.0002; vec3 ax = gShadowM[i][0] * 1.6, az = gShadowM[i][2] * 1.6; s1 = s2 = dot(pw, vec4(texture(directionalShadowMap[i], c0 + ax), texture(directionalShadowMap[i], c0 - ax), texture(directionalShadowMap[i], c0 + az), texture(directionalShadowMap[i], c0 - az))); }
+   #define TAP(i) { vec3 c0 = SHADOW_AT(i).xyz + gShadowM[i] * pO; c0.z -= 0.0002; vec3 ax = gShadowM[i][0] * 1.6, az = gShadowM[i][2] * 1.6; s1 = s2 = dot(pw, vec4(texture(directionalShadowMap[i], c0 + ax), texture(directionalShadowMap[i], c0 - ax), texture(directionalShadowMap[i], c0 + az), texture(directionalShadowMap[i], c0 - az))); }
    #else
    // two spots in the open beside this surface: if sun passes there, it lands on ground nearby
    vec3 gL = normalize(vec3(gCloudSun.x, 1.0, gCloudSun.y)); vec2 lh = normalize(gL.xz + 1e-4); float dn = max(-gWn.y, 0.0), upf = max(gWn.y, 0.0); vec3 o1 = gWn * 1.3 * (1.0 - upf) - vec3(lh.x, 0.0, lh.y) * (0.6 + 1.8 * max(upf, dn)), o2 = gWn * 2.6 * (1.0 - upf) + vec3(lh.x, 0.0, lh.y) * 2.6 * dn - vec3(lh.x, 0.0, lh.y) * 6.0 * upf; o1.y += 0.5 * upf; o2.y += 0.5 * upf; float ld = vViewPosition.z / (shadowFar - cameraNear); float s1, s2;
-   #define TAP(i) { vec3 c0 = vDirectionalShadowCoord[i].xyz / vDirectionalShadowCoord[i].w; c0.z -= 0.0002; s1 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o1); s2 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o2); }
+   #define TAP(i) { vec3 c0 = SHADOW_AT(i).xyz; c0.z -= 0.0002; s1 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o1); s2 = texture(directionalShadowMap[i], c0 + gShadowM[i] * o2); }
    #endif
    if (ld < CSM_cascades[0].y) TAP(0) else if (ld < CSM_cascades[1].y) TAP(1) else TAP(2)
    vec2 gu = (gWp.xz + gWn.xz * 1.2) / gGround.x + 0.5; float hg = max(gWp.y - texture2D(tGroundH, gu).r, 0.0); float see = mix(0.5 - 0.5 * gWn.y, 0.44, upf); float near = mix(0.3, 1.0, exp(-hg * 0.36));
