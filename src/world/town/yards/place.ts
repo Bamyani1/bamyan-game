@@ -2,6 +2,7 @@
 import { rng } from '../mb';
 import { plan } from '../house';
 import type { House, Town } from '../layout';
+import { TH } from '../places/kit';
 import { rectP } from './shape';
 interface Yard { x: number; z: number; ax: number; az: number; hw: number; hd: number }
 type Box = [number, number, number, number];
@@ -21,4 +22,12 @@ export function furnish(T: Town, H: House, R: Yard, gate: [number, number] | nul
     [area > 60 ? 0.3 : 0, () => { put('pen', 2.9, 2, [0, 1, 2], 0, 2.9, 2); }], [0.5, () => { put('drums', 1.7, 0.9, [0, 1, 3], 0.7); }], [area > 40 ? 0.26 : 0, () => { const l = 2.4 + r() * 1.4; put('lean', l, 2.2, [0, 1, 2], 0, l); }], [0.12, () => { put('well', 2, 1.6, [0, 1, 2], 0, undefined, undefined, 1); }],
     [area > 50 ? 0.2 : 0, () => { put('trellis', 3.2, 2.5, [0, 1, 3], 0, 3.2); }], [0.24, () => { put('hay', 2.4, 2.4, [0, 1, 2], 1, 1); }], [0.1, () => { put('rugline', 3.3, 1.2, [0, 1, 2]); }], [0.22, () => { put('bicycle', 0.6, 1.8, [0, 1, 3], 0, undefined, undefined, 0.5); }], [0.24, () => { put('toys', 2, 1.3, [0, 1, 2, 3]); }], [area > 60 ? 0.1 : 0, () => { put('swing', 2.4, 2, [0, 1, 2]); }], [0.34, () => { put('pots', 1.6, 1.1, [3, 0, 1]); }], [0.1, () => { put('takht', 3.4, 1.9, [0, 1, 3], 0.4, undefined, undefined, 1.15); }],
   ]; let n = 2 + Math.min(6, area / 24); for (const [c] of deck) void c; const order = deck.map((d) => ({ d, k: r() / (d[0] + 1e-3) })).sort((a, b) => a.k - b.k); for (const { d } of order) { if (n < 1) break; if (d[0] === 0 || r() > d[0] + 0.25) continue; d[1](); n--; }
+  if (area > 60) plot();
+  /** Nearly every large yard here has a planted plot in the middle, some a plastic tunnel beside it (satellite pictures). Own dice, so the rest of the yard stays as it was. */
+  function plot() {
+    const q = rng((H.s * 5.13 + 0.391) % 1); if (q() > 0.94) return; const free = (l: number, d: number, gap: number): [number, number] | null => { let best: [number, number] | null = null, m = 1e9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const u = ((R.hw - l / 2 - 0.9) * i) / 4, v = ((R.hd - d / 2 - 0.9) * j) / 4; if (R.hw < l / 2 + 0.9 || R.hd < d / 2 + 0.9) return null; const b: Box = [u - l / 2, v - d / 2, u + l / 2, v + d / 2], k = Math.hypot(u, v); if (k >= m || taken.some((c) => c[0] < b[2] + gap && c[2] > b[0] - gap && c[1] < b[3] + gap && c[3] > b[1] - gap)) continue; let ok = true; for (let e = 0; e <= 4 && ok; e++) for (let f = 0; f <= 4 && ok; f++) ok = T.houseAt(...at(u + (l / 2 + 0.7) * (e / 2 - 1), v + (d / 2 + 0.7) * (f / 2 - 1))) < 0; const [lo, hi] = ground(b); if (ok && hi - lo < 1.8) { m = k; best = [u, v]; } } return best; };
+    const lay = (t: string, l: number, d: number): [number, number] | null => { const p = free(l, d, 0.45); if (!p) return null; taken.push([p[0] - l / 2, p[1] - d / 2, p[0] + l / 2, p[1] + d / 2]); const [x, z] = at(...p); T.add(t, x, z, Math.atan2(-R.az, R.ax), q(), T.height(x, z), l, d); return p; };
+    for (const k of [0.66, 0.54, 0.44, 0.35, 0.27]) { const l = Math.min(13, R.hw * 2 * k), d = Math.min(10, R.hd * 2 * k * 0.95); if (l < 2.4 || d < 2) break; const p = lay('garden', l, d); if (!p) continue; const n = Math.min(6, Math.round((l * d) / 13)); for (let i = 0; i < n; i++) { const [x, z] = at(p[0] + (q() - 0.5) * (l - 1), p[1] + (q() - 0.5) * (d - 1)); T.add(TH + 'sapling', x, z, q() * 6, q()); } break; }
+    if (area > 150 && q() < 0.4) { const p = lay('tunnel', 6.5, 3.2) ?? lay('tunnel', 4.6, 2.8); if (p) { const c = taken[taken.length - 1], [x, z] = at(...p); T.box(x, T.height(x, z) + 0.8, z, (c[2] - c[0]) / 2, 0.95, (c[3] - c[1]) / 2, Math.atan2(-R.az, R.ax)); } }
+  }
 }

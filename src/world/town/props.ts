@@ -1,6 +1,7 @@
 /** Scanned prop models close by: one batched draw for all of them. The generated version is hidden while the model shows. */
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
+import { ownLists } from '../../core/lists';
 import { K } from './mb';
 import { P } from './rooms/kinds';
 import { piles } from './rooms/piles';
@@ -42,7 +43,7 @@ export class Props {
     if (!parts.length) return;
     const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d', { willReadFrequently: true })!; const pack = async (l: Tex[], srgb: boolean) => { const d = new Uint8Array(S * S * 4 * Math.max(1, l.length)); for (const [i, t] of l.entries()) { x.drawImage(t.img, 0, 0, S, S); const p = x.getImageData(0, 0, S, S).data; if (t.grey) for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = Math.min(255, Math.max(p[k], p[k + 1], p[k + 2]) * 1.25); d.set(p, i * S * S * 4); await new Promise((r) => setTimeout(r)); } const q = new THREE.DataArrayTexture(d, S, S, Math.max(1, l.length)); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.minFilter = THREE.LinearMipmapLinearFilter; q.magFilter = THREE.LinearFilter; q.generateMipmaps = true; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.needsUpdate = true; return q; };
     const mat = propMaterial(await pack(col, true), await pack(nor, false)); g.engine.adoptMaterial(mat); let nv = 0, ni = 0; for (const p of parts) { nv += p.g.attributes.position.count; ni += p.g.index!.count; }
-    const m = new THREE.BatchedMesh(MAX, nv, ni, mat); m.name = 'townprops'; m.sortObjects = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; for (const p of parts) { const k = m.addGeometry(p.g); (p.lite ? this.far : this.near)[p.kind] = k; } for (let i = 0; i < MAX; i++) { m.addInstance(0); m.setColorAt(i, new THREE.Vector4(1, 1, 1, 0) as never); m.setVisibleAt(i, false); }
+    const m = new THREE.BatchedMesh(MAX, nv, ni, mat); m.name = 'townprops'; m.sortObjects = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; ownLists(m); for (const p of parts) { const k = m.addGeometry(p.g); (p.lite ? this.far : this.near)[p.kind] = k; } for (let i = 0; i < MAX; i++) { m.addInstance(0); m.setColorAt(i, new THREE.Vector4(1, 1, 1, 0) as never); m.setVisibleAt(i, false); }
     // shadows: light crates, and nothing for flat rugs or small tableware
     const P = THREE.BatchedMesh.prototype as unknown as { onBeforeShadow: (...a: unknown[]) => void }, M = m as unknown as { onBeforeShadow: (...a: unknown[]) => void; onAfterShadow: () => void };
     M.onBeforeShadow = (...a) => { this.shown.forEach((it, i) => { if (NOCAST.has(it.kind) || isPile(it.kind)) m.setVisibleAt(i, false); else if (this.far[it.kind] !== undefined) m.setGeometryIdAt(i, this.far[it.kind]); }); P.onBeforeShadow.apply(m, a); };

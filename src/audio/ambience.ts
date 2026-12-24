@@ -3,6 +3,7 @@ import type { Game, LoopHandle } from '../core/types';
 import { nameId } from '../world/town/sites';
 import { PLACES } from '../world/town/places/list';
 import { ditchCells } from '../world/ground';
+import { Lakes } from './lakes';
 import { CAP, type Mixer } from './mixer';
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -42,9 +43,10 @@ export class Ambience {
   private rv: LoopHandle | null = null; private rf: LoopHandle | null = null; private rp = new THREE.Vector3(); private rs = { vol: 0, rate: 1, pos: this.rp }; private bs = { vol: 0, rate: 1 }; private dv: LoopHandle | null = null; private dp = new THREE.Vector3(); private ds = { vol: 0, pos: this.dp }; private ditch = { x: 0, z: 0, on: false, i: 0, best: 1e9, bx: 0, bz: 0 };
   private spots: Spot[] = []; private forges: { x: number; z: number; y: number }[] = []; private movers: Mover[] = []; private schools: { x: number; z: number }[] = []; private hospitals: { x: number; z: number }[] = [];
   private t = 0; private rayT = 0; private ray = 0; private hit = new Float32Array(RAYS.length).fill(99); private o = new THREE.Vector3(); private lastH = -1;
-  private next = { bird: 2, dog: 8, rooster: 5, herd: 12, donkey: 40, hammer: 3, hoopoe: 20, swift: 3, owl: 15, cow: 30, horse: 60, hen: 4, cat: 40, frog: 3, turkey: 45, door: 9, shutter: 4, cart: 14, broom: 6, spade: 8, plane: 70, thunder: 25, flap: 3 };
+  private next = { bird: 2, dog: 8, rooster: 5, herd: 12, donkey: 40, hammer: 3, hoopoe: 20, swift: 3, owl: 15, cow: 30, horse: 60, hen: 4, cat: 40, frog: 3, turkey: 45, door: 9, shutter: 4, cart: 14, broom: 6, spade: 8, plane: 70, thunder: 25, flap: 3, chough: 9, crow: 12, pigeon: 5, chukar: 30, goat: 6 };
   indoor = 0; cave = 0; niche = 0; wet = 0; rain = 0; /** snow on the ground */ snow = 0; info: Record<string, number> = {};
-  constructor(private g: Game, private m: Mixer) {}
+  private lakes: Lakes; private bells: LoopHandle | null = null; private bellP = new THREE.Vector3(); private bellQ = { vol: 0, pos: this.bellP };
+  constructor(private g: Game, private m: Mixer) { this.lakes = new Lakes(g, m); }
   init() {
     const w = this.g.world, t = w.trees; if (t) for (let i = 0; i + 5 < t.length; i += 6) { const k = key(t[i], t[i + 2]); this.trees.set(k, (this.trees.get(k) ?? 0) + (t[i + 3] === 0 ? 1 : 0.6)); if (t[i + 3] === 0) this.poplars.set(k, (this.poplars.get(k) ?? 0) + 1); }
     // water: x, y, z, width and how fast it runs (from the fall of its bed)
@@ -83,12 +85,12 @@ export class Ambience {
   update(dt: number) {
     const g = this.g, w = g.world, m = this.m; this.o.set(m.lx, m.ly, m.lz); const pp = g.player.position; if (typeof pp?.x === 'number') this.o.set(pp.x, pp.y + 1.6, pp.z); const o = this.o;
     if ((this.rayT -= dt) <= 0) { this.rayT = 0.06; const r = g.physics.raycast(o, RAYS[this.ray], 20); this.hit[this.ray] = r ? r.dist : 99; this.ray = (this.ray + 1) % RAYS.length; }
-    if ((this.t -= dt) > 0) return; const e = 0.2 - this.t; this.t = 0.2; m.dull();
+    if ((this.t -= dt) > 0) return; const e = 0.2 - this.t; this.t = 0.2; m.dull(); m.drift();
     const x = m.lx, z = m.lz, H = g.sky?.time ?? 12, h = this.hit, inMap = Math.abs(x) < w.half && Math.abs(z) < w.half;
     const sk = g.sky as unknown as { rain?: number; wind?: number; dust?: number; wet?: number } | undefined, rain = (this.rain = sk?.rain ?? 0), blow = sk?.wind ?? 0, dust = sk?.dust ?? 0; this.wet = sk?.wet ?? 0; const cold = g.sky.look.cold, bare = g.sky.look.bare; this.snow = g.sky.lie; if (this.snow > 0.1) this.want('step_snow'); /* new snow swallows sound */ const hush = 1 - 0.4 * step(0.3, 0.9, this.snow);
     // Shelter: a low ceiling and walls close by. Inside the cliff it rings; in a mud house it only dulls, with a short room.
     let walls = 0; for (let i = 1; i < 5; i++) if (h[i] < 14) walls++; const roof = h[0] < 9 ? 1 : 0, close = roof * step(1, 3.5, walls + (h[5] < 9 ? 0.5 : 0) + (h[6] < 9 ? 0.5 : 0)); this.indoor += (close - this.indoor) * Math.min(1, e * 4); const ind = this.indoor, out = 1 - 0.8 * ind;
-    const cl = w.j.cliff; let cd = 1e9, ci = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - o.x, cl.pts[i + 1] - o.z); if (d < cd) { cd = d; ci = i; } } const nearCliff = 1 - step(35, 60, cd); this.cave = ind * (0.3 + 0.7 * nearCliff); const nb = Math.hypot(cl.big.x - o.x, cl.big.z - o.z), ns = Math.hypot(cl.small.x - o.x, cl.small.z - o.z); this.niche = Math.max(1 - step(14, 42, nb), 0.8 * (1 - step(10, 30, ns)), 0.18 * (1 - step(30, 90, cd))) * (1 - ind); m.space(this.cave, this.niche, ind, ind * (1 - nearCliff));
+    const cl = w.j.cliff; let cd = 1e9, ci = 0; for (let i = 0; i < cl.pts.length; i += 8) { const d = Math.hypot(cl.pts[i] - o.x, cl.pts[i + 1] - o.z); if (d < cd) { cd = d; ci = i; } } const nearCliff = 1 - step(35, 60, cd); this.cave = ind * (0.3 + 0.7 * nearCliff); const nb = Math.hypot(cl.big.x - o.x, cl.big.z - o.z), ns = Math.hypot(cl.small.x - o.x, cl.small.z - o.z); this.niche = Math.max(1 - step(14, 42, nb), 0.8 * (1 - step(10, 30, ns)), 0.18 * (1 - step(30, 90, cd))) * (1 - ind); m.soft = this.snow; m.space(this.cave, this.niche, ind, ind * (1 - nearCliff));
     // Exposure: how far the listener stands above the lowest ground around.
     let low = 1e9; for (const [i, j] of AROUND) low = Math.min(low, w.heightAt(o.x + i, o.z + j)); const high = step(12, 48, o.y - low), day = hours(H, 6, 19.2), night = 1 - hours(H, 5.4, 19.8), swell = Math.sin(g.time * 0.11) * Math.sin(g.time * 0.043), gust = 0.8 + 0.2 * swell, calm = (1 - clamp(rain * 1.6)) * (1 - 0.6 * dust) * (1 - 0.8 * g.sky.snow) * hush;
     let tree = 0, pop = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = key(x + i * CELL, z + j * CELL), f = i || j ? 0.35 : 1; tree += (this.trees.get(k) ?? 0) * f; pop += (this.poplars.get(k) ?? 0) * f; } tree = clamp(tree / 26); pop = clamp(pop / 26);
@@ -101,7 +103,7 @@ export class Ambience {
     this.set('wind', (0.58 + 0.3 * high + 0.15 * airport) * out * gust * (1 - 0.35 * market) * (1 + 0.9 * blow), e); this.set('wind_high', 0.95 * high * out * gust * (1 + 0.5 * blow), e);
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e); this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force); this.set('wheat', 1.5 * wheat * step(0.4, 0.8, g.sky.look.crop) * (0.35 + 1.1 * force) * (1 - clamp(rain * 2)), e, 0.95 + 0.1 * force);
-    this.set('crickets', 1.05 * night * (1 - step(0.08, 0.3, cold)) * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); this.set('bazaar', (1.1 * market * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward) * out, e); this.set('birds', 0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
+    this.set('crickets', 1.05 * night * (1 - step(0.08, 0.3, cold)) * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); const din = hours(H, 7.3, 18.8) * (1 - 0.5 * clamp(rain + dust)), amid = 1 - step(8, 60, bz); this.set('bazaar', (1.1 * market * amid * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward) * out, e); this.murmur(e, clamp(x, -46, 1274), zr, bz, din * (1 - amid) * out); this.set('birds', 0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
     this.set('kids_far', 0.3 * lanes * hours(H, 13.3, 18.6) * calm * out, e);
     const sheltered = ind > 0.35; this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e); this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e); this.set('rain_leaves', 1.2 * rain * tree * (1 - ind), e); this.set('dust_hiss', 0.8 * dust * (1 - 0.8 * ind), e);
     // River: one place at the nearest point of the water, a slow and a fast voice mixed by how the water runs there.
@@ -114,24 +116,48 @@ export class Ambience {
     // Water in the field ditches.
     if (inMap && (field > 0.15 || this.streams.length > 0) && bd > 30) this.seekDitch(x, z); else this.ditch.on = false;
     const q = this.ditch; if (q.on && Math.hypot(q.x - x, q.z - z) < 34) { if (!this.dv) { this.dp.set(q.x, w.heightAt(q.x, q.z), q.z); this.dv = m.loop('ditch', { pos: this.dp, vol: 0, ref: 3 }); } const k = Math.min(1, e * 2); this.dp.x += (q.x - this.dp.x) * k; this.dp.z += (q.z - this.dp.z) * k; this.dp.y = w.heightAt(this.dp.x, this.dp.z); this.ds.vol = 0.5 * (1 - step(22, 33, Math.hypot(q.x - x, q.z - z))); this.dv.set(this.ds); } else if (this.dv) { this.dv.stop(1); this.dv = null; }
+    // Band-e Amir has its own water and no town.
+    const lake = !!(w as unknown as { atLakes?: boolean }).atLakes; if (lake) this.lakes.update(e, x, z, blow, out); else if (this.wasLake) this.lakes.stop(); this.wasLake = lake; this.flock(e, x, z, out, hush);
     // Loops at fixed places.
     for (const k of this.spots) { const d = Math.hypot(k.x - x, k.z - z), open = H > k.a && H < k.b; if (open && d < k.reach && !k.h) { if (m.live < CAP - 6) k.h = m.loop(k.name, { pos: new THREE.Vector3(k.x, k.y, k.z), vol: k.vol, ref: k.ref }); } else if (k.h && (!open || d > k.reach * 1.25)) { k.h.stop(1.5); k.h = null; } }
     for (let i = this.movers.length - 1; i >= 0; i--) { const v = this.movers[i]; v.t -= e; v.pos.x += v.vx * e; v.pos.z += v.vz * e; v.h.set({ vol: v.vol * clamp(v.t / 3), pos: v.pos }); if (Math.hypot(v.pos.x - x, v.pos.z - z) > 600) v.t = 0; if (v.t <= 0) { v.h.stop(1); this.movers.splice(i, 1); } }
     this.events(e, H, { day, night, field, tree, urban, market, lanes, high, nearCliff, cd, ci, bd, airport, air, calm, out, rain, blow, cold });
     const n = this.info; n.high = high; n.tree = tree; n.poplar = pop; n.field = field; n.wheat = wheat; n.urban = urban; n.market = market; n.lanes = lanes; n.river = bd; n.fast = bi >= 0 ? R[bi + 4] : 0; n.cliff = cd; n.airport = airport; n.hospital = ward; n.ditch = q.on ? 1 : 0; n.indoor = ind; n.cave = this.cave; n.niche = this.niche; n.rain = rain; n.wind = blow; n.dust = dust; for (const b of BEDS) n[b] = this.lev[b];
   }
+  /** From outside, the bazaar is heard from where it lies. */
+  private bm: LoopHandle | null = null; private bp = new THREE.Vector3(); private bq = { vol: 0, pos: this.bp };
+  private murmur(e: number, x: number, z: number, d: number, v: number) {
+    if (d > 330 || v < 0.02) { this.bm?.stop(1.5); this.bm = null; return; } const y = this.g.world.heightAt(x, z) + 2;
+    if (!this.bm) { if (this.m.live > CAP - 6) return; this.bp.set(x, y, z); this.bq.vol = 0; this.bm = this.m.loop('bazaar', { pos: this.bp, vol: 0, ref: 30 }); }
+    const k = Math.min(1, e * 2); this.bp.x += (x - this.bp.x) * k; this.bp.y += (y - this.bp.y) * k; this.bp.z += (z - this.bp.z) * k; this.bq.vol += (0.9 * v * (1 - step(220, 320, d)) - this.bq.vol) * k; this.bm.set(this.bq);
+  }
+  private wasLake = false; private herd: { x: number; y: number; z: number; d: number } | null = null; private herdT = 0;
+  /** Bells and feet of the nearest flock that is really there. */
+  private flock(e: number, x: number, z: number, out: number, hush: number) {
+    const F = (this.g as unknown as { zoo?: { flocks: { heads: { b: { x: number; y: number; z: number } }[] }[] } }).zoo?.flocks; let best = 170; this.herd = null;
+    if (F) for (const f of F) { const n = f.heads.length; if (!n) continue; let a = 0, b = 0, c = 0, k = 0; for (let i = 0; i < n; i += 3) { const q = f.heads[i].b; a += q.x; b += q.y; c += q.z; k++; } const d = Math.hypot(a / k - x, c / k - z); if (d < best) { best = d; this.herd = { x: a / k, y: b / k + 0.6, z: c / k, d }; } }
+    const h = this.herd; if (!h) { this.bells?.stop(1.5); this.bells = null; return; }
+    if (!this.bells) { if (this.m.live > CAP - 6) return; this.bellP.set(h.x, h.y, h.z); this.bellQ.vol = 0; this.bells = this.m.loop('flock_bells', { pos: this.bellP, vol: 0, ref: 9 }); }
+    this.bellP.set(h.x, h.y, h.z); this.bellQ.vol += (0.7 * out * hush * (1 - step(120, 165, h.d)) - this.bellQ.vol) * Math.min(1, e * 2); this.bells.set(this.bellQ);
+    this.want('goat'); if (h.d < 90 && (this.herdT -= e) < 0) { this.herdT = 5 + Math.random() * 11; this.m.shot('goat', 0.7 * out, 0.94 + Math.random() * 0.12, true, h.x + (Math.random() - 0.5) * 8, h.y, h.z + (Math.random() - 0.5) * 8); }
+  }
   private want(...names: string[]) { for (const n of names) if (!this.m.clip(n)) this.m.want(n); }
   /** Single sounds by place and hour. */
   private events(e: number, H: number, p: { day: number; night: number; field: number; tree: number; urban: number; market: number; lanes: number; high: number; nearCliff: number; cd: number; ci: number; bd: number; airport: number; air: number; calm: number; out: number; rain: number; blow: number; cold: number }) {
     const m = this.m, w = this.g.world, x = m.lx, z = m.lz, { day, night, field, tree, urban, lanes, calm, out } = p, rnd = Math.random;
-    const live = clamp(0.25 + urban + field * 0.5), dawn = hours(H, 4.6, 8.6), eve = hours(H, 17, 20), morning = hours(H, 5.8, 9.2, 0.6), wet = p.bd < 55 || this.ditch.on;
+    const live = (w as unknown as { atLakes?: boolean }).atLakes ? 0 : clamp(0.25 + urban + field * 0.5), dawn = hours(H, 4.6, 8.6), eve = hours(H, 17, 20), morning = hours(H, 5.8, 9.2, 0.6), wet = p.bd < 55 || this.ditch.on;
     // what this place can play is fetched before it is first due
-    if (p.cd < 260) this.want('swifts', 'owl'); if (field > 0.15) this.want('cow', 'horse', 'hoopoe', 'sheep', 'spade', 'frog'); if (lanes > 0.25) this.want('hen', 'turkey', 'cat', 'door_creak'); if (p.market > 0.2) this.want('hammer', 'snips', 'sheet', 'shutter_roll'); if (p.rain > 0.2) this.want('thunder'); if (p.bd < 90) this.want('frog'); this.want('dog', 'rooster', 'donkey', 'bird_sparrow', 'bird_lark', 'bird_magpie');
+    if (p.cd < 260) this.want('swifts', 'owl', 'chough', 'pigeon'); if (p.high > 0.5 && urban < 0.2) this.want('chough', 'chukar'); this.want('crow'); if (field > 0.15) this.want('cow', 'horse', 'hoopoe', 'sheep', 'spade', 'frog'); if (lanes > 0.25) this.want('hen', 'turkey', 'cat', 'door_creak'); if (p.market > 0.2) this.want('hammer', 'snips', 'sheet', 'shutter_roll'); if (p.rain > 0.2) this.want('thunder'); if (p.bd < 90) this.want('frog'); this.want('dog', 'rooster', 'donkey', 'bird_sparrow', 'bird_lark', 'bird_magpie');
     if (calm > 0.4) {
       if (day > 0.3 && this.due('bird', e, (5 - 3 * hours(H, 5.5, 9)) * (1 + 2 * p.cold))) { const q = rnd(); if (p.cold < 0.5 && ((field > 0.35 && q < 0.5) || (p.high > 0.6 && q < 0.35))) this.far('bird_lark', 18, 60, 0.8 * out, 22); else if (tree > 0.12 || urban > 0.3) this.far(q > 0.88 && tree > 0.1 ? 'bird_magpie' : 'bird_sparrow', 8, 34, out, 5); }
       if (p.cold < 0.4 && day > 0.5 && (field > 0.25 || tree > 0.2) && urban < 0.4 && this.due('hoopoe', e, 34 - 18 * morning)) this.far('hoopoe', 25, 80, out, 4);
       // swifts race along the cliff face in the morning and the evening
       if (p.cold < 0.3 && p.cd < 170 && this.due('swift', e, 6) && rnd() < morning + eve + 0.2 * day) { const cl = w.j.cliff.pts, i = Math.max(0, Math.min(cl.length - 2, p.ci + 2 * Math.round((rnd() - 0.5) * 24))), cx = cl[i], cz = cl[i + 1] + 8; m.shot('swifts', 0.9 * out, 0.95 + rnd() * 0.1, true, cx, w.heightAt(cx, cz) + 18 + rnd() * 25, cz); }
+      // choughs tumble about the cliff and the ruins all year, rock doves coo in the holes, chukars call from the dry slopes
+      if (day > 0.4 && (p.cd < 320 || p.high > 0.6) && urban < 0.5 && this.due('chough', e, 15)) { const cl = w.j.cliff.pts, i = Math.max(0, Math.min(cl.length - 2, p.ci + 2 * Math.round((rnd() - 0.5) * 30))); for (let k = 0, n = 1 + ((rnd() * 2.6) | 0); k < n; k++) { if (p.cd < 320) m.shot('chough', 0.85 * out, 0.95 + rnd() * 0.1, true, cl[i] + rnd() * 20, w.heightAt(cl[i], cl[i + 1] + 8) + 25 + rnd() * 25, cl[i + 1] + 8 + rnd() * 12, undefined, k * (0.5 + rnd())); else this.far('chough', 30, 110, 0.85 * out, 25, k * (0.5 + rnd())); } }
+      if (day > 0.2 && p.cd < 90 && this.due('pigeon', e, 8 + 5 * p.cold)) { const cl = w.j.cliff.pts, i = Math.max(0, Math.min(cl.length - 2, p.ci + 2 * Math.round((rnd() - 0.5) * 8))); m.shot('pigeon', 0.8 * out, 0.95 + rnd() * 0.1, true, cl[i], w.heightAt(cl[i], cl[i + 1] + 6) + 4 + rnd() * 12, cl[i + 1] + 3); }
+      if (day > 0.3 && field < 0.3 && urban < 0.15 && (p.high > 0.4 || p.cd < 200) && this.due('chukar', e, 60 - 35 * (morning + eve))) this.far('chukar', 50, 150, out, 0.5);
+      if (day > 0.3 && (urban > 0.15 || field > 0.2) && this.due('crow', e, 26 - 12 * p.cold)) { const a = rnd() * 6.2832, d = 22 + rnd() * 70; this.at('crow', a, d, 0.8 * out, 9); if (rnd() < 0.35) this.at('crow', a + 0.4, d + 25, 0.7 * out, 9, 2.6 + rnd()); }
       if (night > 0.6 && (p.cd < 260 || tree > 0.25) && this.due('owl', e, 38)) this.far('owl', 45, 150, out, 14);
       if (p.cold < 0.35 && wet && this.due('frog', e, night > 0.3 || eve > 0.5 ? 2.2 : 22)) this.far('frog', 8, 28, (0.6 + 0.4 * night) * out, 0.1);
       if (this.due('herd', e, eve > 0.5 ? 18 : 38) && day > 0.4 && field > 0.2 && urban < 0.6 && p.cold < 0.7) this.far('sheep', 45, 130, out);
