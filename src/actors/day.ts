@@ -32,7 +32,7 @@ export class Day {
   }
   get hour() { return this.g.sky.time; }
   /** People wanted, from the shops near by. */
-  want(shop: number, urb: number) { const h = this.hour; return Math.max(3, 110 * Math.min(1, shop / 14) * curve(TOWN, h) + (6 + 4 * urb) * curve(LAND, h) - this.others); }
+  want(shop: number, urb: number) { const h = this.hour; return Math.max(3, 110 * Math.min(1, shop / 14) * curve(TOWN, h) * this.amb.folk.week.crowd(h) + (6 + 4 * urb) * curve(LAND, h) - this.others); }
   start(mem: Record<string, number>, deeds: Record<string, string> = {}) {
     this.mem = mem; this.deeds = deeds; this.last = -1; this.on = true; this.amb.folk.start(); /* older saves know keepers by number */ const L = (this.g.world as unknown as { shops?: { x: number; z: number }[] }).shops ?? []; for (const k of Object.keys(mem)) { const m = /^shop1(\d{5})$/.exec(k), u = m && L[+m[1]]; if (!m) continue; if (u) mem[`k${Math.round(u.x)},${Math.round(u.z)}`] ??= mem[k]; delete mem[k]; }
   }
@@ -105,7 +105,7 @@ export class Day {
   }
   /** Families on their rugs from late afternoon until dark. */
   private families(p: THREE.Vector3) {
-    const h = this.hour, i = h > 16.2 && h < 19.7 ? PARKS.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.z) < 100) : -1; if (this.fam) { const q = PARKS[this.fam.i]; if (i === this.fam.i || Math.hypot(q[0] - p.x, q[1] - p.z) < 30) return; this.clearFamilies(); } if (i < 0) return; const [cx, cz, r] = PARKS[i], fam = (this.fam = { i, people: [] as Person[], mats: [] as THREE.Object3D[] }), w = this.g.world; let made = 0;
+    const h = this.hour, i = h > (this.amb.folk.week.friday ? 10.5 : 16.2) && h < 19.7 ? PARKS.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.z) < 100) : -1; if (this.fam) { const q = PARKS[this.fam.i]; if (i === this.fam.i || Math.hypot(q[0] - p.x, q[1] - p.z) < 30) return; this.clearFamilies(); } if (i < 0) return; const [cx, cz, r] = PARKS[i], fam = (this.fam = { i, people: [] as Person[], mats: [] as THREE.Object3D[] }), w = this.g.world; let made = 0;
     for (let t = 0; t < 24 && made < 3; t++) { const a = (t * 2.4) % 6.283, d = r * (0.35 + 0.65 * ((t * 0.37) % 1)), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (w.slopeAt(x, z) > 0.12 || w.wetAt(x, z) > 0.2 || this.amb.busyAt(x, z, 1.6) || fam.mats.some((o) => Math.hypot(o.userData.x - x, o.userData.z - z) < 5)) continue; const o = new THREE.Group(); o.userData = { x, z }; fam.mats.push(o); rugs.push({ x, z, r: 1.7 }); const yaw = a + 0.6; o.position.set(x, w.heightAt(x, z) + 0.015, z); o.rotation.y = yaw; this.g.scene.add(o); void this.g.assets.instance('props/carpet_flat.glb').then((m) => { if (m && this.fam === fam) { o.add(m); this.g.engine.adopt(o); } }); void this.g.assets.instance('props/tea_set.glb').then((m) => { if (m && this.fam === fam) { m.position.y = 0.02; o.add(m); this.g.engine.adopt(o); } });
       const men: NpcModel[] = [pick(['man_a', 'man_b', 'man_c']), pick(['woman_a', 'woman_b', 'woman_c']), 'boy']; if (made === 1) men.push('elder_man'); men.forEach((m, k) => { const b = yaw + (k * 6.283) / men.length, X = x + Math.sin(b) * 0.95, Z = z + Math.cos(b) * 0.95, q = this.spawn(m, X, Z, b + Math.PI); void q.play(m.startsWith('woman') ? 'squat' : 'sit_ground', { loop: true }); q.look = o.position.clone().setY(o.position.y + 0.7); fam.people.push(q); }); made++; }
   }
