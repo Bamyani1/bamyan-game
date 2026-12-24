@@ -10,7 +10,7 @@ const reach = (t: number) => { const k = Math.min(1, Math.max(0, (Math.cos(t) + 
 function taut(p: THREE.Vector3, t: number, limbs: Limb[]): [number, number, number][] {
   const pts: [number, number][] = [], v = new THREE.Vector3(), sx = Math.sin(t), sz = Math.cos(t);
   for (const { a, b, r } of limbs) for (let k = 0; k <= 8; k++) { v.lerpVectors(a, b, k / 8).sub(p); const u = v.x * sx + v.z * sz, w = v.x * sz - v.z * sx; if (Math.abs(w) > r + 0.05) continue; for (let e = 0; e <= 4; e++) { const g = (e / 4) * Math.PI / 2; if (u + Math.cos(g) * r > 0) pts.push([u + Math.cos(g) * r, v.y + Math.sin(g) * r]); } }
-  const far = pts.reduce((m, q) => Math.max(m, q[0]), 0); let x = 0, y = 0, l = 0; const way: [number, number, number][] = [[0, 0, 0]]; const end: [number, number] = [far + 0.05, -p.y]; pts.push(end);
+  const far = pts.reduce((m, q) => Math.max(m, q[0]), 0); let x = 0, y = 0, l = 0; const way: [number, number, number][] = [[0, 0, 0]]; const end: [number, number] = [Math.max(far + 0.05, 0.2), -p.y]; pts.push(end);
   for (let e = 0; e < 40 && x < end[0]; e++) { let best = -1e9, n = end; for (const q of pts) if (q[0] > x + 1e-4) { const m = (q[1] - y) / (q[0] - x); if (m > best) { best = m; n = q; } } l += Math.hypot(n[0] - x, n[1] - y); [x, y] = n; way.push([x, y, l]); }
   return way;
 }
@@ -26,7 +26,7 @@ export function* drape(ring: THREE.Vector3[], limbs: Limb[], heels = false): Gen
   const apart = (a: number, b: number) => Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]);
   O.set(P); const link = (a: number, b: number, l: number, only = false) => { links.push(a, b); rest.push(l); slack.push(only); };
   for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2, long = cut[i]; for (let k = 0; k <= M; k++) {
-    const round = heels ? apart(id(i, k), id(i + 1, k)) * 1.05 : (0.17 + (k / M) * 0.46) * 2 * Math.PI / N; /* 4 m of hem */ if (k) link(id(i, k), id(i + 1, k), round); if (k < M) { link(id(i, k), id(i, k + 1), long / M); const d = Math.hypot(long / M, round); link(id(i, k), id(i + 1, k + 1), d * 1.12, true); link(id(i + 1, k), id(i, k + 1), d * 1.12, true); } if (k < M - 1) link(id(i, k), id(i, k + 2), -1.6 * long / M); /* does not fold flat */
+    const round = heels ? apart(id(i, k), id(i + 1, k)) * (1.04 + 0.14 * (k / M)) : (0.17 + (k / M) * 0.46) * 2 * Math.PI / N; /* 4 m of hem */ if (k) link(id(i, k), id(i + 1, k), round); if (k < M) { link(id(i, k), id(i, k + 1), long / M); const d = Math.hypot(long / M, round); link(id(i, k), id(i + 1, k + 1), d * 1.12, true); link(id(i + 1, k), id(i, k + 1), d * 1.12, true); } if (k < M - 1) link(id(i, k), id(i, k + 2), -1.6 * long / M); /* does not fold flat */
   } }
   const ab = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Vector3();
   const touch = () => { for (let o = N * 3; o < n * 3; o += 3) {
