@@ -27,7 +27,7 @@ Place names come from `tools/geo/valley_names.json`, each with its source. The p
 | 6 | Tea at the foot of the Red City (`tea2`) | road below Shahr-e Zuhak | remembers what each guest ordered and pours it | |
 | 7 | Stuck on the road (`stuck`) | main road and Foladi road | small encounters: push a car, water for a boiling engine | |
 | 8 | The flock at the river (`flock`) | Foladi | takes a flock to drink and keeps it out of the wheat | |
-| 9 | Firewood (`wood`) | upper Foladi | splits poplar logs with an axe, stacks them for winter | |
+| 9 | Firewood (`wood`) | Foladi, Du Abi | turns the crack of a poplar log to the axe, swings as high as its thickness needs; ten logs | built |
 | 10 | Pictures for families (`family`) | Band-e Amir view point | gets everybody and the lake into one picture | |
 | 11 | More views for the hotel | Kakrak, Zuhak, lakes | new places for the photo list | |
 

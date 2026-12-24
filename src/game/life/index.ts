@@ -26,7 +26,7 @@ import { Loom, Pakhsa, Sorting, Tyre } from './craft';
 import { Knock, Pump, Scope, Seat } from './small';
 import { Marbles, Parcels, Tour } from './town';
 import { Guide } from './guide';
-import { housesBy, treesBy } from './far/land';
+import { housesBy, inside, treesBy } from './far/land';
 import { farJobs } from './far';
 import { ClothesShop } from '../own/clothes';
 import { Deed, HomeBed, Wardrobe } from '../own/home';
@@ -114,13 +114,13 @@ export class Life {
     /* no room beside this road */ best ??= this.empty(x, z);
     const r = best ?? { x, z, y: w.heightAt(x, z), yaw: 0 }; (r as { n?: string }).n = name; this.taken.push(r); g.vehicles.keepClear?.(r.x, r.z, ({ donkey_drop: 7, donkey_home: 6, bakery_oven: 8 } as Record<string, number>)[name] ?? 5.5); return r;
   }
-  /** The nearest dry, level and empty place off the roads. */
-  private empty(x: number, z: number): Spot | null {
-    const w = this.g.world; for (let q = 0; q < 90; q += 3) for (let i = 0; i < 16; i++) { const t = i * 0.3927 + q, X = x + Math.sin(t) * q, Z = z + Math.cos(t) * q, e = w.nearestRoad(X, Z, 14); if (w.wetAt(X, Z) > 0.2 || (e && e.dist < e.road.w / 2 + 0.6) || this.taken.some((o) => Math.hypot(o.x - X, o.z - Z) < 9)) continue; for (let k = 0; k < 4; k++) if (this.free(X, Z, Math.sin(k * 1.571), Math.cos(k * 1.571))) return { x: X, z: Z, y: w.heightAt(X, Z), yaw: k * 1.571 }; } return null;
+  /** The nearest dry, level and empty place off the roads. open: off the fields, no crowns overhead and room for the camera behind the player. */
+  private empty(x: number, z: number, open = false): Spot | null {
+    const w = this.g.world; for (let q = 0; q < 90; q += 3) for (let i = 0; i < 16; i++) { const t = i * 0.3927 + q, X = x + Math.sin(t) * q, Z = z + Math.cos(t) * q, e = w.nearestRoad(X, Z, 14); if (w.wetAt(X, Z) > 0.2 || (e && e.dist < e.road.w / 2 + 0.6) || this.taken.some((o) => Math.hypot(o.x - X, o.z - Z) < 9) || (open && (w.fieldAt(X, Z) > 0.4 || this.wood.some((o) => Math.hypot(o[0] - X, o[1] - Z) < 6)))) continue; for (let k = 0; k < 4; k++) if ((!open || [2, 3.5, 5].every((b) => !inside(this.near, { x: X - Math.sin(k * 1.571) * b, z: Z - Math.cos(k * 1.571) * b }))) && this.free(X, Z, Math.sin(k * 1.571), Math.cos(k * 1.571))) return { x: X, z: Z, y: w.heightAt(X, Z), yaw: k * 1.571 }; } return null;
   }
   /** A place away from the road, as near to the point as there is room. */
   clearing(name: string, x: number, z: number): Spot {
-    const w = this.g.world, here = { x, z, y: w.heightAt(x, z), yaw: 0 }, old = this.taken.find((s) => (s as { n?: string }).n === name); if (old) return old; if (!w.known(x, z)) return here; this.near = housesBy(w, x, z, 200); this.wood = treesBy(w, x, z, 100); const r = Object.assign(this.empty(x, z) ?? here, { n: name }); this.taken.push(r); this.g.vehicles.keepClear?.(r.x, r.z, 4); return r;
+    const w = this.g.world, here = { x, z, y: w.heightAt(x, z), yaw: 0 }, old = this.taken.find((s) => (s as { n?: string }).n === name); if (old) return old; if (!w.known(x, z)) return here; this.near = housesBy(w, x, z, 200); this.wood = treesBy(w, x, z, 100); const r = Object.assign(this.empty(x, z, true) ?? this.empty(x, z) ?? here, { n: name }); this.taken.push(r); this.g.vehicles.keepClear?.(r.x, r.z, 4); return r;
   }
   /** Dry open ground at the corner of a mud house, where a yard wall of 3 m can start: the wall goes on in the line of the house, the player stands outside it. */
   beside(name: string, x: number, z: number): Spot | null {
