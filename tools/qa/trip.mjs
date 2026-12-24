@@ -1,5 +1,5 @@
-// The road trip to Band-e Amir and back: node tools/qa/trip.mjs [foot|car|boat]   Needs a server (URL_BASE, default http://localhost:5199). BLIND=1 works without a graphics chip.
-// foot and car: the right place is shown, the player stands on the ground, a car comes along, the clock moves on. boat: a ride on a swan boat, and off again on dry ground.
+// The road trip to Band-e Amir and back: node tools/qa/trip.mjs [foot|car|boat|mission]   Needs a server (URL_BASE, default http://localhost:5199). BLIND=1 works without a graphics chip.
+// foot and car: the right place is shown, the player stands on the ground, a car comes along, the clock moves on. boat: a ride on a swan boat, and off again on dry ground. mission: one that starts while the player is at the lakes brings him home.
 import { launch } from './browser.mjs';
 const how = process.argv[2] ?? 'foot', b = await launch(), t0 = Date.now(); let bad = 0; const ok = (n, v, d = '') => { if (!v) bad++; console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), v ? 'PASS' : 'FAIL', n, d); };
 try {
@@ -13,6 +13,7 @@ try {
     await p.keyboard.down('KeyW'); await p.waitForTimeout(6000); await p.keyboard.up('KeyW'); const q = await p.evaluate(() => window.__amir.swans.now.out), way = Math.hypot(q.x - s.x, q.z - s.z); ok('it moves', way > 5, way.toFixed(1) + ' m'); await p.keyboard.press('KeyE'); await p.waitForTimeout(1500); ok('stays aboard far from the shore', (await now()).state === 'scripted');
     await p.keyboard.down('KeyS'); await p.waitForFunction(([x, z]) => { const o = window.__amir.swans.now.out; return Math.hypot(o.x - x, o.z - z) < 4; }, [s.x, s.z], { timeout: 60000 }); await p.keyboard.up('KeyS'); await p.keyboard.press('KeyE'); await p.waitForTimeout(2500); const e = await now(); ok('off again on dry ground', e.state === 'foot' && Math.abs(e.off) < 0.5, JSON.stringify(e));
   }
-  const h = await go(false); ok('back in Bamyan', !h.lakes && Math.abs(h.off) < 0.5, JSON.stringify(h));
+  if (how === 'mission') { await p.evaluate(() => window.__game.missions.start('chai')); await p.waitForTimeout(9000); const m = await now(); ok('the mission is in Bamyan', !m.lakes && m.z < 5000 && Math.abs(m.off) < 0.6, JSON.stringify(m)); ok('the town is shown', await p.evaluate(() => window.__game.terrain.group.visible && !window.__amir.root.visible)); }
+  else { const h = await go(false); ok('back in Bamyan', !h.lakes && Math.abs(h.off) < 0.5, JSON.stringify(h)); }
 } catch (e) { ok('ran to the end', false, e.message.slice(0, 300)); } finally { await b.close(); }
 console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0);
