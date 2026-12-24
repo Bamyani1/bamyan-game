@@ -5,7 +5,7 @@ import { lot, type Bags } from './market';
 export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean; /** played days, the hours asleep too */ clock?: number; /** seconds of free roam */ played?: number; /** how far he has moved the price of a thing at a trader, and at which second of `played` */ press?: Record<string, [number, number]>; /** the best trip so far */ trip?: number; /** paid towards the house */ paid?: number; /** what he has added to the house */ yard?: Extra[]; /** bags in the cellar */ store?: Bags; /** waiting for him at home: seconds towards the next, eggs, afghani from guests */ due?: [number, number, number] }
 export type Extra = 'cellar' | 'hens' | 'guest';
 /** A vehicle of his: hp from 0 (a wreck) to 1, and where he left it. */
-export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number; /** bags on it */ load?: Bags; /** metres since the last service */ run?: number; /** dirt on the paint, 0 to 1 */ dust?: number; /** what the workshop has added */ kit?: Kit[] }
+export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number; /** bags on it */ load?: Bags; /** metres since the last service */ run?: number; /** dirt on the paint, 0 to 1 */ dust?: number; /** wet earth on it, 0 to 1 */ mud?: number; /** its dents, see Car.dents */ dents?: number[][]; /** what the workshop has added */ kit?: Kit[] }
 export type Kit = 'bags' | 'bar';
 export interface Cloth { id: string; name: string; dari?: string; /** afghani; 0: his from the start */ price: number }
 /** Clothes, by the part of the body. Prices are the game's own, like the wages in it. The ids are those of actors/outfits.ts. */
@@ -50,8 +50,8 @@ export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(lo
 /** Afghani for a wash. With less dirt than CLEAN passengers pay more. */ export const WASH = 20, CLEAN = 0.4;
 /** What can be added, and which vehicles it fits. The jeep has a bar from the factory, and a three-wheeler has nothing to fix one to. */
 export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => string; price: (l: string) => number; note: string }[] = [
-  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? 'Saddlebags' : 'Stronger springs'), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: 'It carries more bags now.' },
-  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => 'Steel front bar', price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: 'Knocks do 40 % less damage.' },
+  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? 'Saddlebags' : 'Stronger springs'), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: 'It carries more bags now, and carries them better.' },
+  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => 'Steel front bar', price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: 'A knock at the front does half the damage and leaves smaller dents.' },
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;

@@ -28,7 +28,7 @@ export function mendSave(raw: unknown): Save {
   else {
     const w = raw.own, own = (s.own = { ...w } as NonNullable<Save['own']>); own.closet = words(w.closet); own.home = w.home === true || undefined;
     if (isBag(w.wear)) { const on = w.wear; own.wear = Object.fromEntries(CLOTHES.filter((c) => c.list.some((q) => q.id === on[c.slot])).map((c) => [c.slot, on[c.slot]])) as unknown as typeof own.wear; } else delete own.wear;
-    own.cars = Array.isArray(w.cars) ? w.cars.filter(ride).map((r) => ({ ...r, hp: num(r.hp) ? Math.min(1, Math.max(0, r.hp)) : 1, yaw: num(r.yaw) ? r.yaw : 0, color: num(r.color) ? r.color : MODELS.find((m) => m.look === r.look)!.colors[0][1], load: bags(r.load), kit: known(r.kit, KITS), run: plus(r.run), dust: plus(r.dust, 1) })) : undefined;
+    own.cars = Array.isArray(w.cars) ? w.cars.filter(ride).map((r) => ({ ...r, hp: num(r.hp) ? Math.min(1, Math.max(0, r.hp)) : 1, yaw: num(r.yaw) ? r.yaw : 0, color: num(r.color) ? r.color : MODELS.find((m) => m.look === r.look)!.colors[0][1], load: bags(r.load), kit: known(r.kit, KITS), run: plus(r.run), dust: plus(r.dust, 1), mud: plus(r.mud, 1), dents: Array.isArray(r.dents) ? r.dents.filter((d) => Array.isArray(d) && d.length === 6 && d.every(num)).slice(-8) : undefined })) : undefined;
     for (const k of ['clock', 'played', 'trip', 'paid'] as const) own[k] = plus(w[k]);
     own.yard = known(w.yard, EXTRAS); own.store = bags(w.store); own.due = Array.isArray(w.due) && w.due.length === 3 && w.due.every((n) => num(n) && n >= 0) ? (w.due as [number, number, number]) : undefined;
     own.press = isBag(w.press) ? (Object.fromEntries(Object.entries(w.press).filter(([, q]) => Array.isArray(q) && q.length === 2 && q.every(num))) as Record<string, [number, number]>) : undefined;
