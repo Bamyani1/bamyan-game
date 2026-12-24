@@ -13,6 +13,7 @@ const SHOPS: { x: number; model: NpcModel; look: number; name: string; lines: [0
   { x: 50, model: 'elder_man', look: 1, name: 'Carpet seller', lines: [[0, 'This girl. She must be sixty now. Do you know the family?', 'این دختر حالی شصت‌ساله است. فامیلش را می‌شناسی؟'], [1, 'Sixty? Then she is still young. Buy a carpet.', 'شصت؟ هنوز جوان است! یک قالین بخر.'], [0, 'Did anybody come back to the valley with something old to sell?', 'کسی یک چیز کهنه برای فروش آورده؟'], [1, 'Everything here is old. I have a mother-in-law, very good condition.', 'اینجه همه چیز کهنه است. خشو هم دارم!']] },
   { x: 76, model: 'man_c', look: 1, name: 'Baker', lines: [[0, 'If you hear her name, tell me first. Not the police. Not the woman from the museum. Me.', 'اگر نامش را شنیدی، اول به مه بگو.'], [1, 'And what does a name cost today?', 'نام امروز چند است؟'], [0, 'More than this bakery.', 'از این نانوایی زیادتر.'], [1, 'Then I would have to stop baking. I like baking.', 'باز نان پخته نمی‌تانم. مه نان پختن را خوش دارم.']] },
 ];
+const LINES = SHOPS.reduce((n, s) => n + s.lines.length, 0);
 const CAR_AT = { x: 93, side: -6.6 }, BIKE_X = 63;
 /** His walk between the round tents while he is on the phone. The last number: how long he stands there. */
 const ROUND: [number, number, number][] = [[-568.5, 313, 2.6], [-558.75, 313, 0], [-558.75, 302, 1.6], [-551.25, 302, 0], [-551.25, 313, 2.2], [-541, 312.5, 2.6], [-541, 302.2, 1.2], [-555, 301.6, 0], [-568.5, 302.5, 1.8]];
@@ -60,7 +61,7 @@ export const guest: Mission = {
         { cam: c.a, who: Z + ' (phone)', text: 'A man may ask questions, Jan Mohsen. I would like to know who he asks. And what he pays.', dari: 'پرسان کردن گناه نیست. مه می‌خواهم بدانم چی می‌خواهد.', secs: 6 },
         { cam: c.b, who: K, text: 'So listen. When he turns round, stand still. Everybody stands still in this bazaar, nobody will notice.', dari: 'گوش بگیر. وقتی پشت سرش را دید، شور نخور.', secs: 6 },
       ]); k.faceTo(null); n.faceTo(null); turn(m, n.position); P.camera.yaw = P.yaw;
-      const nerve = new Nerves(m, 'He has seen you once too often. He smiles, and then he is gone.'); let look = false, talk = false, heard = 0, all = 0, away = 0; const said = () => m.goal('Follow the Guest and listen', `Close enough to hear, and still when he looks back. Heard: ${heard} of ${all}`); said(); m.mark('guest', () => n.position, 'story', G); g.ui.toast('Follow him', 'The nearer you are, the more words you hear.');
+      const nerve = new Nerves(m, 'He has seen you once too often. He smiles, and then he is gone.'); let look = false, talk = false, heard = 0, away = 0; const said = () => m.goal('Follow the Guest and listen', `Stay three to nine metres behind him. Stand still when he looks back. Heard: ${heard} of ${LINES}, you need 6`); said(); m.mark('guest', () => n.position, 'story', G); g.ui.toast('Follow him', 'The nearer you are, the more words you hear.');
       m.each((dt) => {
         const d = n.position.distanceTo(P.position), moving = Math.hypot(P.velocity.x, P.velocity.z) > 0.35; let up = 0, w = look ? 'He looks back. Stand still!' : ''; if (look) { const s = sees(m, n, 26, 1.25); if (s && moving) up = 1.15 * s; else if (s && d < 3) up = 0.25; } else if (talk) { if (d < 7 && sees(m, n, 7, 1.0)) { up = 0.16; w = 'You stand in his view'; } } if (!look && d < 1.5) { up = Math.max(up, 0.3); w = 'Too near'; } if (P.vehicle && d < 25) up = Math.max(up, 0.25);
         nerve.tick(dt, up, w); if (d > 42) { away += dt; if (away > 3) g.ui.timer(Math.max(0, 15 - away)); if (away > 15) m.fail('You lost him between the shops.'); } else if (away) { away = 0; g.ui.timer(null); }
@@ -69,7 +70,7 @@ export const guest: Mission = {
       for (const [i, s] of SHOPS.entries()) {
         const from = n.position.x, to = s.x; for (const f of i % 2 ? [0.42, 0.8] : [0.36, 0.7]) { const p = walkway(m, from + (to - from) * f); await m.guard(n.walkTo(p.x, p.z, { stop: 0.5 })); await back(); }
         const p = walkway(m, to, 5.5); await m.guard(n.walkTo(p.x, p.z, { stop: 0.4 })); const shop = m.people.get('shop' + i)!; n.faceTo(shop.position); talk = true; await m.wait(0.7); void n.play('talk_a', { loop: true });
-        for (const [who, text, dari] of s.lines) { const q = who ? shop : n; void n.play(who ? null : 'talk_a', { loop: true }); void shop.play(who ? 'talk_b' : null, { loop: true }); const c = await overhear(m, who ? s.name : G, text, dari, () => q.position, 6.5, 15); all++; if (c > 0.6) heard++; said(); }
+        for (const [who, text, dari] of s.lines) { const q = who ? shop : n; void n.play(who ? null : 'talk_a', { loop: true }); void shop.play(who ? 'talk_b' : null, { loop: true }); const c = await overhear(m, who ? s.name : G, text, dari, () => q.position, 6.5, 15); if (c > 0.6) heard++; said(); }
         void n.play(null); void shop.play(null); talk = false; n.faceTo(null); await m.wait(0.3);
       }
       if (heard < 6) { m.fail('He is on his way to his car, and you heard only the price of onions.'); await m.wait(9); } m.data.gone = 1;
