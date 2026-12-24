@@ -163,7 +163,7 @@ export class Car implements Vehicle {
     if (!this.kin) { const t = this.body.translation(), r = this.body.rotation(); this.cp.set(t.x, t.y, t.z); this.cq.set(r.x, r.y, r.z, r.w); } this.root.position.lerpVectors(this.pp, this.cp, alpha); this.root.quaternion.slerpQuaternions(this.pq, this.cq, alpha); if (this.spec.bike) this.root.quaternion.multiply(q2.setFromAxisAngle(ZA, -(this.leanP + (this.lean - this.leanP) * alpha))); this.position.copy(this.root.position); this.root.updateMatrixWorld();
   }
   /** front doors, left and right: 1 to open, 0 to shut */ door = [0, 0];
-  private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 2; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door', { pos: this.position, vol: 0.35, rate: 1.5 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
+  private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 2; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door_open', { pos: this.position, vol: 0.8 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
   /** wet earth on the lower body, 0 to 1 */ mud = 0; /** how much of the snow that lies everywhere is off this vehicle, 0 to 1 */ bare = -1;
   /** Mud flies up from wet ground, dries to dust and washes off in rain and water. Snow stays on what is parked and blows off what drives. */
   private soil(dt: number, V: number) {
