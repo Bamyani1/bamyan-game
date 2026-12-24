@@ -162,7 +162,7 @@ export class Engine {
   }
   /** When the graphics chip gets hot or a place is too much for it, pictures come late: then the world is drawn with a few pixels less, at once, and with more again when all has gone well for a while. Late frames do not count when a long script caused them, or when the processor needs nearly all of the time anyway: fewer pixels would only blur the picture. */
   private pace(dt: number) {
-    const long = this.script > 0.02, m = this.mean; m[0] += (dt - m[0]) * 0.02; m[1] += (this.script - m[1]) * 0.02; this.script = (performance.now() - this.began) / 1000; if (this.rest > 0) { this.rest--; return; }
+    const m = this.mean, long = this.script > Math.max(0.02, m[1] * 1.5); m[0] += (dt - m[0]) * 0.02; m[1] += (this.script - m[1]) * 0.02; this.script = (performance.now() - this.began) / 1000; if (this.rest > 0) { this.rest--; return; }
     const late = dt > 0.0225 && !long && m[0] > m[1] + 0.004; this.late = late ? this.late + 1 : Math.max(0, this.late - 0.05); this.calm += dt; if (late) this.good = 0; else this.good += dt;
     if (this.late > 2.5 && this.scale > 0.6) { if (this.calm < 12) this.hold = Math.min(180, this.hold * 2); /* going up did not last: wait longer next time */ const bad = this.fps < 46; /* only a really slow computer goes further down */ this.scale = Math.max(Math.min(this.scale, bad ? 0.6 : 0.78), this.scale - (bad ? 0.12 : 0.06)); this.calm = 99; this.late = this.good = 0; this.rest = 8; this.fit(); }
     else if (this.good > this.hold && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.06); this.good = this.calm = 0; this.rest = 8; this.fit(); }
