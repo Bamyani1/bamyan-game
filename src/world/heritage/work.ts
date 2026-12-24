@@ -90,7 +90,7 @@ function voidMesh(j: VoidJob): MeshData {
 }
 /** Rock-cut steps and floors, worn in the middle. */
 function treads(b: Buf, vis: Vis, y0: number, y1: number) {
-  const f = S.big; const put = (x: number, y: number, z: number, n: number[], o = 0.9) => { const w = toWorld(f, x, y, z), [s, l] = look(vis, x, y + 0.75, z); return b.v(w[0], w[1], w[2], f.tx * n[0] - f.nx * n[2], n[1], f.tz * n[0] - f.nz * n[2], f.u + x, y, 1, s * o, l * Math.min(1, o + 0.1), 0.7); };
+  const f = S.big; const put = (x: number, y: number, z: number, n: number[], o = 0.9) => { const w = toWorld(f, x, y, z), [s, l] = look(vis, x, y + 0.75, z); return b.v(w[0], w[1], w[2], f.tx * n[0] - f.nx * n[2], n[1], f.tz * n[0] - f.nz * n[2], f.u + x, y, 1, Math.max(s, 0.34) * o, Math.max(l, 0.3) * Math.min(1, o + 0.1), 0.95); }; // pale worn plaster, never quite dark: the climb must be readable
   const slab = (xa: number, xb: number, za: number, zb: number, y: number) => { const nx = Math.max(1, Math.round((xb - xa) / 0.4)), nz = Math.max(1, Math.round((zb - za) / 0.4)), s = b.count; for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) { const x = lerp(xa, xb, i / nx), z = lerp(za, zb, k / nz); put(x, y + fb(x * 1.7, y, z * 1.7, 2) * 0.05, z, [0, 1, 0]); } for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const p = s + i * (nz + 1) + k, q = p + nz + 1; b.quad(p, q, q + 1, p + 1); } };
   const has = (y: number) => y >= y0 && y < y1;
   for (const p of pads) if (has(p.y) && p.y > 0.1) slab(p.x - 1.45, p.x + 1.45, p.z - 1.45, p.z + 1.45, p.y);
@@ -101,7 +101,7 @@ function treads(b: Buf, vis: Vis, y0: number, y1: number) {
     for (let i = 0; i <= n; i++) {
       const y = i === n ? p.y1 : p.y0 + (i + 0.5) * r, a = A + dir * run * i, e = i === n ? a : a + dir * run, M = 6, s = b.count; const at = (v: number, c: number, yy: number, nn: number[], o: number) => (al ? put(v, yy, c, nn, o) : put(c, yy, v, nn, o)); const rn = al ? [-dir, 0.15, 0] : [0, 0.15, -dir];
       for (let k = 0; k <= M; k++) { const c = o + lerp(-w, w, k / M), g = Math.max(0, 1 - Math.abs(c - o) / w), wear = g * 0.035 + (n3(c * 3, i, y) - 0.5) * 0.03, no = a - dir * ((n3(c * 2.3, i * 3, 1) - 0.5) * 0.05 - g * 0.02); at(no, c, prev - 0.05, rn, 0.2); at(no, c, y - wear, rn, 0.55); at(no, c, y - wear, [0, 1, 0], 1); at(e + dir * 0.06, c, y - wear * 0.6, [0, 1, 0], 0.5); }
-      const fl = al ? dir < 0 : dir > 0; for (let k = 0; k < M; k++) { const q = s + k * 4; if (fl) { b.quad(q, q + 1, q + 5, q + 4); if (i < n) b.quad(q + 2, q + 3, q + 7, q + 6); } else { b.quad(q, q + 4, q + 5, q + 1); if (i < n) b.quad(q + 2, q + 6, q + 7, q + 3); } } prev = y;
+      const fl = al ? dir > 0 : dir < 0; /* x east, z into the rock is a left-handed frame: this order turns treads up and risers towards who climbs */ for (let k = 0; k < M; k++) { const q = s + k * 4; if (fl) { b.quad(q, q + 1, q + 5, q + 4); if (i < n) b.quad(q + 2, q + 3, q + 7, q + 6); } else { b.quad(q, q + 4, q + 5, q + 1); if (i < n) b.quad(q + 2, q + 6, q + 7, q + 3); } } prev = y;
     }
   }
   if (has(DIG.y)) slab(DIG.x - 3.4, DIG.x + 3.4, DIG.z - 3.4, DIG.z + 3.4, DIG.y); if (has(PLAT.y)) slab(-PLAT.hw - 0.4, PLAT.hw + 0.4, PLAT.z0 + 0.25, PLAT.z1 + 0.4, PLAT.y);

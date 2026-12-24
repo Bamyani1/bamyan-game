@@ -6,7 +6,7 @@ import { bake, stone, type Maps } from './bake';
 import { makeCaves, type Cave } from './caves';
 import { BIG, SMALL } from './cells';
 import type { CitadelOut } from './citadel';
-import { basis, dig, fragments, lantern, projector, room, scaffold, shores, windowBars } from './furnish';
+import { basis, dig, fragments, handrails, lantern, projector, room, scaffold, shores, windowBars } from './furnish';
 import { cap, frame, layout, type Layout } from './layout';
 import { Buf, clamp, Field, lerp, Path, rng, smooth, toLocal, toWorld, type Frame, type MeshData } from './lib';
 import { Projection } from './projection';
@@ -116,7 +116,7 @@ class Heritage implements System, HeritageApi {
     const legs = (f: Frame, x0: number, nb: number, zs: number[], braced: number[]) => { for (let i = 0; i <= nb; i++) for (const z of zs) solid(f, x0 + i * 2, 1.1, z, 0.05, 1.1, 0.05); for (const z of braced) solid(f, x0 + 3, 1.1, z, 1, 1.1, 0.05); };
     { const P = new Props(); P.sky = 0.75; scaffold(P, bS, gy(S), -5, 5, 5.2, 7.1, 26, R); scaffold(P, bS, gy(S), -5, 5, 3.2, 5.2, 8, R); this.put(P.mesh(this.prop, 'scaffold-small'), S.ox, S.oz, 420); legs(S, -5, 5, [3.2, 5.2, 7.1], [3.2, 5.2]); }
     { const P = new Props(); P.sky = 0.7; scaffold(P, bB, gy(B), 5.4, 3, 8.2, 10, 18, R); shores(P, bB, gy(B)); P.sky = 1; fragments(P, bB, gy(B), R, (x, y, z) => solid(B, x, y, z, 0.6, 0.55, 0.55)); this.put(P.mesh(this.prop, 'scaffold-big'), B.ox, B.oz, 420); legs(B, 5.4, 3, [8.2, 10], [8.2]); }
-    { const P = new Props(); P.sky = 0.2; P.lamp = 1; LAMPS.forEach(([x, y, z], i) => { const v = new THREE.Vector3(...toWorld(B, x, y, z)); this.lamps.push(v); lantern(P, v.x, v.y, v.z, i < LAMPS.length - 1); }); P.lamp = 0.1; P.sky = 0.5; windowBars(P, bB); P.sky = 0.12; P.lamp = 0.55; dig(P, bB, R); this.put(P.mesh(this.prop, 'stairs-props'), B.ox, B.oz, 130); }
+    { const P = new Props(); P.sky = 0.2; P.lamp = 1; LAMPS.forEach(([x, y, z], i) => { const v = new THREE.Vector3(...toWorld(B, x, y, z)); this.lamps.push(v); lantern(P, v.x, v.y, v.z, i < LAMPS.length - 1); }); P.lamp = 0.1; P.sky = 0.5; windowBars(P, bB); P.sky = 0.3; P.lamp = 0.45; handrails(P, bB); P.sky = 0.12; P.lamp = 0.55; dig(P, bB, R); this.put(P.mesh(this.prop, 'stairs-props'), B.ox, B.oz, 130); }
     { const P = new Props(), g = gy(B), so = (x: number, y: number, z: number, a: number, b: number, c: number) => solid(B, x, y, z, a, b, c); shed(P, bB, g, so, -54, -19, -22, -14, 12); shed(P, bB, g, so, 27, 38, -22, -14, 13); for (const l of [[-56, -47, -38.5], [-34.5, -26, -17]]) rope(P, bB, g, l.map((x) => [x, -10.6] as [number, number])); this.put(P.mesh(this.prop, 'shelters'), B.ox, B.oz, 380); }
     { const P = new Props(), ox = -315.7, oz = -934.35, a = 0.2915, c = Math.cos(a), s = Math.sin(a), y0 = w.heightAt(ox, oz), W = (x: number, z: number): [number, number] => [ox + x * c + z * s, oz - x * s + z * c]; canopy(P, new THREE.Matrix4().makeRotationY(a).setPosition(ox, y0, oz), (x, z) => w.heightAt(...W(x, z)) - y0, (x, y, z, hx, hy, hz) => { const [X, Z] = W(x, z); this.g.physics.staticBox(X, y0 + y, Z, hx, hy, hz, a); }); this.put(P.mesh(this.prop, 'path-shelter'), ox, oz, 380); }
     { const P = new Props(); steel(P, bB, false); this.put(P.mesh(this.prop, 'anchors'), B.ox, B.oz, 150); const Q = new Props(); steel(Q, bS, true); this.put(Q.mesh(this.prop, 'anchors'), S.ox, S.oz, 150); }
