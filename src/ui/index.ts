@@ -186,5 +186,5 @@ export class Hud implements UiApi {
   }
   private zoom = 0; private frame = canvas(4, 4);
 }
-export function create(g: Game): System { const h = new Hud(g); g.ui = h; return { name: 'ui', init: () => h.init(), late: (dt) => h.late(dt) }; }
+export function create(g: Game): System { const h = new Hud(g); g.ui = h; return { name: 'ui', init: () => h.init(), warm: () => [h.beams.sample()], late: (dt) => h.late(dt) }; }
 export { M, rug };
