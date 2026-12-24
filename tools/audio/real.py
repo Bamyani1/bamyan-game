@@ -154,7 +154,8 @@ def motor(name, key, a, b, f0, rpm, lu, lu_off, lo=28, hi=9000, L=3.4, k=.9):
             if z + xf <= len(x): c = np.corrcoef(x[s:s + xf:4], x[z:z + xf:4])[0, 1]; best = max(best, (c, s, z))
     c, s, z = best; w = np.linspace(0, 1, xf); g = 1 / np.sqrt(w ** 2 + (1 - w) ** 2 + 2 * max(0, c) * w * (1 - w)); o = x[s:z].copy(); o[:xf] = (x[s:s + xf] * w + x[z:z + xf] * (1 - w)) * g
     print(f'  {name} {m:.1f} Hz, drift {min(F):.1f}..{max(F):.1f}, seam {c:.2f}')
-    save(name + 'on', level(o, lu, -2), loop=True, rpm=rpm, kbps=56); save(name + 'off', level(filt(np.tile(o, 3), 'low', 1100, 1)[len(o):2 * len(o)], lu_off, -2), loop=True, rpm=rpm, kbps=48); use(name + 'on', key); use(name + 'off', key)
+    # the fast coder keeps deep notes exact; the other one left a bump where the loop closes
+    save(name + 'on', level(o, lu, -2), loop=True, rpm=rpm, kbps=64, coder='fast'); save(name + 'off', level(filt(np.tile(o, 3), 'low', 1100, 1)[len(o):2 * len(o)], lu_off, -2), loop=True, rpm=rpm, kbps=56, coder='fast'); use(name + 'on', key); use(name + 'off', key)
 
 
 LU = {'petrol_0': (-20.1, -22.1), 'petrol_1': (-20.0, -22.1), 'petrol_2': (-20.1, -22.0), 'diesel_0': (-20.1, -22.1), 'diesel_1': (-20.1, -22.1), 'diesel_2': (-20.1, -22.1), 'single_1': (-20.1, -22.1)}  # as loud as the motors they replace, with the foot down and off
