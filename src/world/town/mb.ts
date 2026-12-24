@@ -46,7 +46,7 @@ export class MB {
   /** Draws the generated goods with fn and notes which models replace them near the camera. */
   swap(list: Prop[], fn: () => void, c: RGB = [255, 255, 255]) {
     const g = this.cast === 2 ? 0 : this.cast === 1 ? 1 : 2, at = () => (g === 0 ? this.tn : g === 1 ? this.tn1 : this.tn2), a = at(); fn(); if (!this.rec) return; const n = at() - a;
-    list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow, g, a, i ? 0 : n); this.pop(); });
+    list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow + 256 * this.seed, g, a, i ? 0 : n); this.pop(); });
   }
   /** Where the next vertex and the next triangles will be, for takeIn. */
   here() { return [this.vn, this.tn, this.tn1, this.tn2]; }
@@ -134,3 +134,5 @@ export function cushion(m: MB, x0: number, y0: number, z0: number, x1: number, y
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const v = (j / rings - 0.5) * Math.PI, u = (i / seg + 0.5 / seg) * 6.2832, cv = Math.cos(v), sv = Math.sin(v), x = S(cv, 0.6) * S(Math.cos(u), e), yy = S(sv, 0.8), z = S(cv, 0.6) * S(Math.sin(u), e); let nx = (S(cv, 1.4) * S(Math.cos(u), 2 - e)) / a, ny = S(sv, 1.2) / b, nz = (S(cv, 1.4) * S(Math.sin(u), 2 - e)) / c; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; m.v(cx + x * a, cy + yy * b, cz + z * c, nx, ny, nz, (cx + x * a) * k, (cz + z * c + yy * b) * k); }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const q = o + j * n + i; m.t(q, q + n, q + n + 1); m.t(q, q + n + 1, q + 1); }
 }
+/** Tyre lying flat or standing. */
+export const tyre = (m: MB, x: number, y: number, z: number, R: number, flat: boolean) => { m.push().move(x, y, z); if (!flat) m.rx(1.5708); m.mat(L.PLAIN, [38, 36, 35]); const w = R * 0.32; m.lathe(0, flat ? 0 : -w / 2, 0, [R * 0.6, 0, R * 0.94, 0, R, w * 0.25, R, w * 0.75, R * 0.94, w, R * 0.6, w, R * 0.57, w * 0.5, R * 0.6, 0], 12); m.pop(); };
