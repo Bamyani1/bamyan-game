@@ -7,6 +7,7 @@ import { Run, Stop, type Mission } from './run';
 import { Life } from './life';
 import { PhotoMode } from './photo';
 import { FIRST } from '../actors/outfits';
+import { lakeStop } from '../world/amir/stops';
 import type { Hero } from '../actors/player';
 import { CLEAN, type Own } from './own/list';
 import { count } from './own/market';
@@ -46,7 +47,7 @@ export class Free {
   enter() { const g = this.g; this.active = true; this.down = false; this.told = 0; g.vehicles.setTraffic(0.6); g.npcs.setAmbient(0.8); g.vehicles.heatEnabled = true; g.audio.music('explore'); this.life.enter(); }
   leave() { this.life.leave(); this.active = false; this.endFare(); for (const o of this.out) o.p.remove(); this.out = []; if (this.photo) { this.g.player.camera.photo(false); this.photo = false; } this.shots.update(0, false); this.g.vehicles.clearHeat(); this.g.vehicles.heatEnabled = false; }
   private found(i: number) { const g = this.g; this.things.get(i)?.removeFromParent(); this.things.delete(i); g.interact.remove('sherd' + i); this.save.sherds.push(i); this.save.money += 50; this.store(); g.audio.play('chime'); const n = this.save.sherds.length; g.ui.toast(`Pottery sherd, ${n} of 12`, n === 12 ? 'All twelve. Ustad Zahra is going to need a bigger table.' : LORE[i % LORE.length]); if (n === 12) { this.save.money += 2000; this.store(); void g.ui.say('Ustad Zahra (phone)', 'Twelve! From one bowl! Jan Mohsen, I take back what I said about drivers.', 'شباش!'); } else if (n % 3 === 0) { const h = HIDE.findIndex((_, k) => this.things.has(k)); if (h >= 0) g.ui.toast('Word gets around', `Somebody saw something shiny ${HIDE[h][3]}.`); } }
-  private async hospital() { if (this.down) return; this.down = true; const g = this.g; this.endFare(); const van = g.world.atLakes ? g.world.amir?.points.find((q) => q.k === 'bus_station') : null; /* the tea house is 75 km away */ g.ui.banner('Down but not out', van ? 'Somebody carries you to the minivan stop.' : 'Somebody carries you to the tea house.', 'fail'); await new Promise((r) => setTimeout(r, 2600)); await g.ui.fade(1, 0.6); if (!this.active) return; const s = van && g.world.atLakes ? { x: van.x, z: van.z, yaw: Math.atan2(480 - van.x, 18800 - van.z) } : outside(g); if (g.player.vehicle) g.vehicles.exit(); g.player.respawn(s.x, s.z, s.yaw); g.vehicles.clearHeat(); await g.ui.fade(0, 0.8); this.down = false; }
+  private async hospital() { if (this.down) return; this.down = true; const g = this.g; this.endFare(); const van = g.world.atLakes ? g.world.amir?.points.find((q) => q.k === 'bus_station') : null; /* the tea house is 75 km away */ g.ui.banner('Down but not out', van ? 'Somebody carries you to the minivan stop.' : 'Somebody carries you to the tea house.', 'fail'); await new Promise((r) => setTimeout(r, 2600)); await g.ui.fade(1, 0.6); if (!this.active) return; const s = van && g.world.atLakes ? lakeStop(g.world).foot : outside(g); if (g.player.vehicle) g.vehicles.exit(); g.player.respawn(s.x, s.z, s.yaw); g.vehicles.clearHeat(); await g.ui.fade(0, 0.8); this.down = false; }
   private endFare(why?: string) { const f = this.fare; if (!f) return; this.fare = null; f.stop(); if (this.sat && this.active && Math.abs(this.sat.car.speed) < 3) this.alight(f); this.sat = null; f.clean(); this.g.ui.reset(); if (why) this.g.ui.toast('Fare over', why); }
   get busy() { return !!this.fare; }
   /** The passenger walks to the nearest door and sits down. False when the car drives away from him. */
@@ -70,7 +71,7 @@ export class Free {
   /** Each of these is said once in a game. */
   private hints(dt: number) {
     const v = this.g.player.vehicle, had = this.save.told ?? 0, bit = !(had & 1) ? 1 : !(had & 2) && taxiable(v) ? 2 : 0; if (!bit || this.fare || this.g.player.state === 'scripted') return void (this.told = 0); if ((this.told += dt) < 4) return; this.told = 0; this.save.told = had | bit; this.store();
-    if (bit === 1) this.g.ui.toast('Things to do', 'Press J to see the jobs and games in the valley.'); else this.g.ui.toast('Taxi work', 'Press T to drive passengers for money.');
+    if (bit === 1) this.g.ui.later('Things to do', 'Press J to see work, games and trips in the valley.'); else this.g.ui.later('Taxi work', 'Press T to drive passengers for money.');
   }
   onFare: () => void = () => {};
   update(dt: number) {

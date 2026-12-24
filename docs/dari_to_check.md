@@ -588,3 +588,9 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - حویلی : "house and yard" : journal
 - زیرزمینی کچالو : "potato cellar"; مرغ : "hens"; اتاق مسافر : "room for travellers" : what can be added to the house
 - تخم مرغ : "eggs" : in the bag
+
+### map and journal: lakes and valleys (src/ui/places.ts)
+
+- ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
+- قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
+- بند امیر : "Band-e Amir" : name of the trip in the journal

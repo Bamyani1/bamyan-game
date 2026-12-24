@@ -60,3 +60,26 @@ They keep a second of distance, expect people to go on walking, overtake only wh
 
 ## What a vehicle shows
 Dust as before. Mud (`Car.mud`) flies up from wet ground, dries to dust, and washes off in rain and in the river. Snow lies on everything that is parked and blows off what drives (`Car.bare`). Dents are deeper and wider than before.
+
+With the people and animals of the game itself (`node tools/qa/drive-traffic.mjs --own`), 16 minutes in the bazaar gave one light scrape and one person touched at 1.8 m/s.
+
+## Long roads
+`node tools/qa/drive-long.mjs <from x,z> <to x,z>` drives a whole road with the keys and lists every kilometre. On the way to the Red City:
+
+| | Before | Now |
+|---|---|---|
+| speed on the open asphalt, km/h | 31 to 59, mostly 41 | 48 to 77 |
+| vehicles coming the other way, each km | 1 to 5 | 4 to 9 |
+| longest stretch with nothing to see, m | 514 | 316 |
+
+- `Roads.open(x, z)` is 1 where no houses stand within about 100 m and 0 in a village. There the limit rises from 47 to 74 km/h (asphalt, main road), and to 50 at most on dirt. Lorries and three-wheelers stay slower, and the others pass them.
+- One lonely road gets 7 or 8 vehicles instead of 18. Most of them appear ahead and come the other way: more lorries, vans and pickups, hardly any taxi.
+- Other drivers also use the long valley roads that end somewhere, and turn round at the end.
+
+## The edge of the map
+An unseen wall stands 14 m inside the edge (`world/terrain.ts`). `Car.verge` brakes the player just before it. `node tools/qa/drive-edge.mjs` drives eight kinds of vehicle against it, straight and at a slant.
+
+## Fuel, lamps and the driver's seat
+- A full tank lasts 42 km (`fuel.ts`). Below 12 % the gauge warns. The four fuel stations fill up for 60 to 480 afghani, by size of the vehicle. An empty tank still crawls. During a mission it never falls below 15 %.
+- `beam.ts` gives the one spot light of the player's vehicle the shape of a dipped beam. Other vehicles only have glowing lamps, because more real lights would cost too much.
+- `cabin.ts`: hands that go along with the wheel, the gauges, and how people lean. `node tools/qa/drive-cabin.mjs` tests all this and the fuel stations.

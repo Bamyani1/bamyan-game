@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
+import { headless } from '../vehicles/cabin';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves'; import { ShutIn } from './shut';
@@ -51,7 +52,7 @@ export class Hero implements PlayerApi {
   private surface() { const w = this.g.world; return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z); }
 
   // ---- contract ----
-  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null;
+  teleport(x: number, z: number, yaw?: number, y?: number) { this.walked.length = 0; this.shut = null; this.vain.again = false;
     const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
@@ -229,12 +230,13 @@ export class Hero implements PlayerApi {
     if (this.hang && this.rig) this.hang.free(this.rig); this.endAttack(); this.vault = this.hang = new Climb(e); this.after = this.vault.high ? 0 : e.over ? Math.max(this.s > 1 ? 2 : 0, this.s * 0.9) : Math.min(this.s, 1.5); this.yaw = yaw; return true;
   }
   /** Four jumps at the same place, one soon after the other: perhaps he is shut in, in a yard without a gate or a gap between houses. Then he goes back to where he walked before. */
-  private vain = { n: 0, t: 0, p: new THREE.Vector3() }; private shut: ShutIn | null = null; private walked: THREE.Vector3[] = [];
+  private vain = { n: 0, t: 0, p: new THREE.Vector3(), /** what the searches from here said: shut in, or a way out. One search alone sees a narrow passage or misses it, as its grid happens to lie. */ shut: 0, open: 0, again: false }; private shut: ShutIn | null = null; private walked: THREE.Vector3[] = [];
   /** the hand on a door */ private atDoor = new Push();
-  private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || !this.walked.length) return; o.n = 0; this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
+  private inVain() { const o = this.vain, t = this.g.time; if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) { o.n = o.shut = 0; o.p.copy(this.p); } o.t = t; if (++o.n < 4 || this.shut || o.again || !this.walked.length) return; o.n = o.open = 0; this.search(); }
+  private search() { this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null); }
   private track() {
     const W = this.walked, l = W[W.length - 1]; if (this.ground && this.tick % 15 === 0 && (!l || l.distanceTo(this.p) > 1.5)) { W.push(this.p.clone()); if (W.length > 60) W.shift(); }
-    const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!r || !S.has(this.p, 2)) return; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i], 2)) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
+    if (this.vain.again && this.ground && !this.vault) { this.vain.again = false; this.search(); } const S = this.shut; if (!S) return; const r = S.step(25); if (r === null) return; this.shut = null; if (!S.has(this.p, 2)) return; const o = this.vain; if (r) o.shut++; else o.open++; if (o.shut < 2) { /* two of up to five searches must agree */ o.again = o.open < 4; return; } if (!r) return; o.shut = 0; let b: THREE.Vector3 | null = null; for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i], 2)) b = W[i]; if (!b) return; const to = b.clone(), ui = this.g.ui;
     void ui.fade(1, 0.3).then(() => { if (this.state === 'foot' && S.has(this.p, 2)) this.teleport(to.x, to.z, this.yaw, to.y); return ui.fade(0, 0.4); });
   }
   /** how fast he goes on after a wall, m/s */ private after = 0;
@@ -287,10 +289,10 @@ export class Hero implements PlayerApi {
   /** Puts the hips on the seat and the hands on the wheel. */
   private sit(v: Vehicle, dt: number) {
     const r = this.rig, o = this.seat ?? v.root; o.getWorldPosition(this.root.position); v.root.getWorldQuaternion(this.root.quaternion); if (!r) return; const hip = r.local('Pelvis', _v); const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5); /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low, B = v as unknown as Bike; if (v.kind === 'motorbike') { /* a foot on the ground: the hips slide off to that side */ const f = B.foot ?? 0; this.root.position.add(_d.set(0.05 * f, -0.035 * f, 0).applyQuaternion(this.root.quaternion)); } this.root.position.sub(_w.set(hip.x, y - 0.1 + (this.seat ? 0 : -0.55), hip.z).applyQuaternion(this.root.quaternion)); this.root.updateMatrixWorld();
-    const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel, bike = v.kind === 'motorbike' || v.kind === 'zarang'; if (w && !bike) { const st = (v as unknown as { steer?: number }).steer ?? 0; const turn = Math.max(-0.9, Math.min(0.9, st * 2.2)); for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1; _d.set(sg * 0.17, 0.02, -0.03).applyAxisAngle(w.axis, turn).add(w.pos); v.root.localToWorld(_d); this.root.worldToLocal(r.handT[i].copy(_d)); r.handW[i] = 0.9; } } else { r.handW[0] = r.handW[1] = 0; if (bike) this.astride(v, B, r, dt); }
+    const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel, bike = v.kind === 'motorbike' || v.kind === 'zarang'; if (w && !bike) (v as unknown as { hold(r: Rig, root: THREE.Object3D, dt: number): void }).hold(r, this.root, dt); /* hands on the wheel: vehicles/cabin.ts */ else { r.handW[0] = r.handW[1] = 0; if (bike) this.astride(v, B, r, dt); }
   }
   /** Hands round the grips, feet on the pedals or pegs. */
-  private reach = 0;
+  private reach = 0; private lap = false;
   private astride(v: Vehicle, B: Bike, r: Rig, dt: number) {
     const push = B.look === 'bicycle'; const far = Math.max(r.palms[0].miss, r.palms[1].miss); this.reach = Math.max(0, Math.min(0.35, this.reach + (far > 0.02 ? Math.min(2.5, far * 25) : -0.3) * dt)); /* full lock: he leans after the grip */ r.elbows = push ? 0.75 : 0.9; r.twist = (B.steer ?? 0) * (push ? 0.7 : 0.4); r.bend = (push ? 0.3 : 0.12) + this.reach; for (let i = 0; i < 2; i++) {
       const o = r.palms[i], x = i ? -1 : 1; if (B.handAt?.(i, _d)) { v.root.localToWorld(_d); this.root.worldToLocal(o.p.copy(_d)); if (push) { o.f.set(x * 0.3, -0.5, 0.8); o.n.set(-x * 0.55, -0.8, -0.3); } else { o.f.set(x * 0.12, -0.3, 0.94); o.n.set(0, -0.95, -0.3); } B.barTurn?.(o.f); B.barTurn?.(o.n); o.f.normalize(); o.w = o.dir = o.grip = 1; } else o.w = 0;
@@ -306,7 +308,7 @@ export class Hero implements PlayerApi {
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.load && !this.lift) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw; sb.speed = v ? v.speed : this.real; sb.crouch = this.low; sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt)); sb.vehicle = !!v; sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang'; { const b = (v as unknown as { model?: { box: THREE.Box3 } } | null)?.model?.box; sb.top = b ? b.max.y : 0; sb.len = b ? b.max.z - b.min.z : 0; } sb.pos = v ? v.position : this.position; if (r) { r.bone('Head', sb.head); } sb.eyeYaw = this.camera.yaw;
-    if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const hide = this.camera.first || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
+    if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb); const lap = !!v && !sb.bike && this.camera.view === 2 && this.camera.mode === 'follow'; if (r && lap !== this.lap) headless(r, (this.lap = lap)); /* at the wheel he sees his own arms */ const hide = (this.camera.first && !lap) || this.camera.tight; if (r && hide !== this.hidden) { this.hidden = hide; for (const m of [...r.full, ...r.low]) for (const x of [m.material].flat()) { x.colorWrite = !hide; x.depthWrite = !hide; } }
   }
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;

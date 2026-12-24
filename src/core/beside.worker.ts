@@ -22,7 +22,7 @@ const jobs: { [K in keyof Asked]: (q: Asked[K][0]) => Asked[K][1] | Promise<Aske
   map: (q) => { Object.assign(w, q); return null; },
   near: () => slopes(w.h, w.res, w.cell, true),
   far: ({ res, half }) => slopes(w.far, res, (2 * half) / (res - 1), false),
-  plots: () => findPlots(w),
+  plots: (q) => findPlots(w, q),
   relief: ({ splatA }) => { w.splatA = splatA; return relief(w); },
   layers: (q) => layers(q.base, q.list, q.S),
 };
