@@ -19,7 +19,7 @@ const roll = (u: ShopAt, k: number) => (u.s * k) % 1;
 
 /** Lives with a clock: who keeps which shop, when he opens, eats, closes and goes home, and through which door. */
 export class Folk {
-  fronts: Fronts | null = null; doors: Doors; meals: Meals; need: Need | null = null; private t = 0; private cool = 25; private jobs = 0; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
+  fronts: Fronts | null = null; doors: Doors; meals: Meals; need: Need | null = null; private t = 0; private cool = 25; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
   constructor(private g: Game, private amb: Ambient) {
     this.doors = new Doors(g, amb); this.meals = new Meals(g);
     const self = this; g.interact.add({ id: 'lend_hand', pos: () => this.need?.at() ?? _v.set(0, -1e4, 0), get r() { return self.need?.r ?? 0; }, get label() { return self.need?.label ?? ''; }, priority: 0.5, enabled: () => !!this.need && g.player.state === 'foot' && !this.amb.day.quiet(), run: () => { const n = this.need; if (!n) return; this.need = null; n.help(); } });
@@ -49,14 +49,16 @@ export class Folk {
     return b && see(...this.post(b)) ? { s: this.put(b), f: b } : null;
   }
   /** Somebody leaves the scene. */
-  gone(s: Soul) { const f = this.front(s); if (f) f.held = false; if (s.steps) { this.jobs--; s.steps = undefined; } if (this.need?.s === s) { this.need.over(); this.need = null; } this.doors.release(s); this.meals.leave(s); }
+  gone(s: Soul) { const f = this.front(s); if (f) f.held = false; s.steps = undefined; if (this.need?.s === s) { this.need.over(); this.need = null; } this.doors.release(s); this.meals.leave(s); }
 
   // ---- steps ----
-  plan(s: Soul, steps: Step[]) { if (!s.steps) this.jobs++; s.job = 'task'; s.p.stays = false; s.p.faceTo(null); s.p.look = null; s.steps = steps; s.st = 0; }
+  /** How many people are busy with a plan. */
+  private get jobs() { let n = 0; for (const s of this.amb.souls) if (s.steps) n++; return n; }
+  plan(s: Soul, steps: Step[]) { s.job = 'task'; s.p.stays = false; s.p.faceTo(null); s.p.look = null; s.steps = steps; s.st = 0; }
   /** Called by the brain of the street. */
   work(s: Soul, dt: number) { const l = s.steps; if (!l?.length) { this.free1(s); return; } s.st = (s.st ?? 0) + dt; if (l[0](dt, s.st)) { l.shift(); s.st = 0; if (!l.length) this.free1(s); } }
   /** The plan is over: he strolls on, unless the last step gave him something else to do. */
-  private free1(s: Soul) { if (s.steps) { s.steps = undefined; this.jobs--; } if (s.job === 'task') this.stroll(s); }
+  private free1(s: Soul) { s.steps = undefined; if (s.job === 'task') this.stroll(s); }
   stroll(s: Soul) { s.job = 'walk'; s.p.stays = false; s.p.act = null; s.road = -1; s.t = 100; s.p.floor = null; if (s.p.sat) void s.p.play(null); }
   walk(s: Soul, x: number, z: number, stop = 0.25): Step { let on = false; return () => { if (on) return true; on = true; void s.p.walkTo(x, z, { stop }); return false; }; }
   turn(s: Soul, yaw: number): Step { return (dt, t) => { const d = Math.atan2(Math.sin(yaw - s.p.yaw), Math.cos(yaw - s.p.yaw)); s.p.yaw += Math.max(-dt * 3.4, Math.min(dt * 3.4, d)); return Math.abs(d) < 0.06 || t > 2; }; }
@@ -103,7 +105,7 @@ export class Folk {
   private spill() {
     const g = this.g, P = g.player.position, D = this.amb.day; const s = this.amb.souls.find((q) => q.job === 'carry' && !!q.p.held && !q.p.model.startsWith('woman') && !q.steps && D.feel(q.p) >= 0 && q.p.position.distanceTo(P) > 4 && q.p.position.distanceTo(P) < 12 && !q.p.fleeing && g.world.slopeAt(q.p.position.x, q.p.position.z) < 0.25); if (!s) return false; const p = s.p, o = p.held!.o as THREE.Mesh, a = p.yaw, x = p.position.x + Math.sin(a) * 1.1, z = p.position.z + Math.cos(a) * 1.1; if (this.amb.solid(x, z)) return false;
     p.held = null; p.carry = 0; g.scene.attach(o); const y = g.world.floorAt(x, z, p.position.y + 0.3) + 0.14, from = o.position.clone(); let fall = 0, taken = false; this.cool = 170; void p.rig?.play('hit', { upper: true, speed: 1.1, fade: 0.1, fadeOut: 0.3 }); g.audio.play('sack', { pos: p.position, vol: 0.6 }); this.say(s, 'Ah! There goes my load.');
-    const back = () => { g.scene.remove(o); p.root.add(o); o.rotation.set(0, 0, 0); p.held = { o, k: 'both', off: new THREE.Matrix4() }; p.carry = 1; s.job = 'carry'; s.road = -1; s.steps = undefined; this.jobs--; };
+    const back = () => { g.scene.remove(o); p.root.add(o); o.rotation.set(0, 0, 0); p.held = { o, k: 'both', off: new THREE.Matrix4() }; p.carry = 1; s.job = 'carry'; s.road = -1; s.steps = undefined; };
     const again = () => { if (!taken) this.plan2(s, [this.walk(s, x, z, 0.55), this.run(() => void p.play('pickup')), this.wait(1), this.run(back)]); };
     this.plan(s, [(dt) => { fall = Math.min(1, fall + dt * 2.2); o.position.set(from.x + (x - from.x) * fall, from.y + (y - from.y) * fall * fall, from.z + (z - from.z) * fall); return fall >= 1; }, () => { p.look = o.position; return p.gone || !this.need; }]);
     this.need = { s, label: 'Pick it up for him', at: () => o.position, r: 1.9, t: 14, over: () => { if (p.gone) o.removeFromParent(); else again(); }, help: () => { taken = true; void this.lend(0.9, o.position, () => { if (p.gone) { o.removeFromParent(); return; } const H = g.player; H.carry(o); s.steps = [(_d, t) => { p.faceTo(H.position); return t > 60; }]; s.st = 0;
@@ -127,7 +129,8 @@ export class Folk {
       // He has not forgiven the player: the shutter comes down when he is seen, and goes up again when he has left.
       const cross = this.amb.day.feel(s.p) <= -3 && !this.insideOf(f, P); if (cross && away < 9 && f.to === 0 && !f.held && !this.need) { f.held = true; this.wary.add(f); F.shut(f, true); this.say(s, 'Not you. We are closed.'); } }
     for (const f of this.wary) if (Math.hypot(P.x - f.u.x, P.z - f.u.z) > 26) { this.wary.delete(f); f.held = false; if (F.open(f, h)) F.shut(f, false); }
-    if (this.jobs < 5) for (const f of F.list) { const d = Math.hypot(f.u.x - P.x, f.u.z - P.z); if (d > NEAR || f.held || f.k < 0.95) continue; const dh = f.hours[0] - h; if (dh > 0.35 || h > f.hours[1] || (dh < -0.4 && f.late === 0) || this.keeperAt(f)) continue; if (this.arrive(f)) break; }
+    if (this.jobs < 5) { const near: [number, Front][] = []; for (const f of F.list) { const d = Math.hypot(f.u.x - P.x, f.u.z - P.z), dh = f.hours[0] - h; if (d < NEAR && !f.held && f.k > 0.95 && dh < 0.35 && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]); }
+      near.sort((a, b) => a[0] - b[0]); /* the nearest first */ for (const [, f] of near) if (!this.keeperAt(f) && this.arrive(f)) break; }
   }
   private insideOf(f: Front, p: THREE.Vector3) { const u = f.u, dx = p.x - u.x, dz = p.z - u.z, a = dx * u.ax + dz * u.az, c = dz * u.ax - dx * u.az; return a > -0.5 && a < u.w + 0.5 && c > -u.d - 0.3 && c < 0.9; }
 }
