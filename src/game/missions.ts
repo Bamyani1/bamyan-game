@@ -1,6 +1,7 @@
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
+import { blank, mendSave } from './save';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
 import { HOME, homeDoor } from './own/home';
@@ -8,10 +9,10 @@ import { STORY } from './story';
 import { item, mats, mesh, naanGeo, naanMat, note, rugGeo, rugMat } from './life/things';
 /** what the activities bring out when somebody comes near */
 const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'sack_potatoes_open', 'shovel', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
-const KEY = 'bamyan.save'; const blank = (): Save => ({ v: 1, done: [], money: 100, sherds: [], fares: 0 });
+const KEY = 'bamyan.save';
 class Missions implements MissionsApi {
   run: Run | null = null; private saveData: Save; free: Free; private token = 0; private busy = false;
-  constructor(private g: Game) { let s: Save | null = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = s?.v === 1 ? { ...blank(), ...s } : blank(); this.free = new Free(g, this.saveData, () => this.save()); }
+  constructor(private g: Game) { let s: unknown = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = mendSave(s); this.free = new Free(g, this.saveData, () => this.save()); }
   init() { const g = this.g; this.free.init(); g.on('player:dead', () => { this.run?.fail('Jan Mohsen needs a moment, and probably a doctor.'); }); if (g.q.has('qa')) g.on('game:start', () => { const m = g.q.get('mission'); if (m) this.start(m, Number(g.q.get('step') ?? 0)); else this.roam(false); }); return this.free.dress(); }
   get index() { const i = STORY.findIndex((m) => !this.saveData.done.includes(m.id)); return i < 0 ? STORY.length : i; }
   get active() { return this.run && !this.run.over ? this.run.mission.id : this.busy ? (this.run?.mission.id ?? null) : null; }
