@@ -21,6 +21,13 @@ function findPlots(w: Game['world']) {
   const T = w.trees, W = plots.trees; for (let i = 0; i < T.length; i += 6) { const a = Math.floor((T[i] + w.half) / 4), b = Math.floor((T[i + 2] + w.half) / 4); for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) { const x = a + q, z = b + r; if (x < 0 || z < 0 || x > 1023 || z > 1023) continue; const o = z * 1024 + x; W[o] = Math.min(255, W[o] + (q || r ? 38 : 95)); } }
   const t = new THREE.DataTexture(tx, n, n); t.needsUpdate = true; return t;
 }
+/** The cover picture with the tarred roads in its fourth channel (255 none, 0 tar), so that they still show from the cliff, where the road pieces themselves are no longer drawn. */
+function pave(w: Game['world']) {
+  const n = w.splatA.width, d = w.splatA.data, st = (2 * w.half) / (n - 1);
+  for (const r of w.j.roads) { if (!r.paved) continue; const h = r.w / 2; for (let i = 0; i + 5 < r.p.length; i += 3) { const ax = r.p[i], az = r.p[i + 2], dx = r.p[i + 3] - ax, dz = r.p[i + 5] - az, L = dx * dx + dz * dz || 1, a = (v: number) => Math.max(0, Math.min(n - 1, Math.round((v + w.half) / st)));
+    for (let k = a(Math.min(az, az + dz) - h - 2); k <= a(Math.max(az, az + dz) + h + 2); k++) for (let q = a(Math.min(ax, ax + dx) - h - 2); q <= a(Math.max(ax, ax + dx) + h + 2); q++) { const x = q * st - w.half - ax, z = k * st - w.half - az, t = Math.max(0, Math.min(1, (x * dx + z * dz) / L)), e = Math.hypot(x - dx * t, z - dz * t) - h, o = (k * n + q) * 4 + 3; d[o] = Math.min(d[o], Math.max(0, Math.min(1, e / st + 0.5)) * 255); } } }
+  return w.splatA;
+}
 /** Gullies that run down the slopes, worked out once on the graphics card. Own method: patchy noise is smeared along the fall of the ground, which draws it out into runnels; each finer layer follows the ground as the coarser runnels have already bent it, so side gullies turn into the main ones. xy = bend of the ground, z = height (0 in the runnel), a = trees. `cell` = widest spacing in metres. */
 function gullies(g: Game, normals: THREE.Texture, size: number, cell: number, layers: number, blur: number, trees = false) {
   const wood = new THREE.DataTexture(trees ? plots.trees : new Uint8Array(1), trees ? 1024 : 1, trees ? 1024 : 1, THREE.RedFormat); wood.minFilter = wood.magFilter = THREE.LinearFilter; wood.needsUpdate = true; const px = 2048, D = (size / px).toFixed(3), r = g.engine.renderer, was = r.getRenderTarget();
@@ -49,7 +56,7 @@ export class Terrain {
     const nt = new THREE.DataTexture(nr, n, n); nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = true; nt.anisotropy = 4; nt.needsUpdate = true;
     const dt = (im: ImageData, near: boolean) => { const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), im.width, im.height); t.magFilter = near ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = near ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; t.generateMipmaps = !near; t.needsUpdate = true; return t; };
     const mk = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'data/macro.jpg'); mk.colorSpace = THREE.SRGBColorSpace; mk.flipY = false; mk.needsUpdate = true;
-    const { col, nor, avg } = await this.arrays(); const u = { tN: { value: nt }, tA: { value: dt(w.splatA, false) }, tP: { value: findPlots(w) }, tG: { value: gullies(this.g, nt, 2 * w.half, 34, 3, 2, true) }, tE: { value: dt(w.splatB, false) }, tM: { value: mk }, tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } };
+    const { col, nor, avg } = await this.arrays(); const u = { tN: { value: nt }, tA: { value: dt(pave(w), false) }, tP: { value: findPlots(w) }, tG: { value: gullies(this.g, nt, 2 * w.half, 34, 3, 2, true) }, tE: { value: dt(w.splatB, false) }, tM: { value: mk }, tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } };
     const m = (this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })); m.userData.snow = m.userData.tracks = true;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
@@ -70,7 +77,7 @@ export class Terrain {
           float ww=w*(.35+dot(k.rgb,vec3(.33))*1.4); c+=vec4(k.rgb,k.a)*ww; n+=m*ww; tw+=ww; }`)
         .replace('#include <map_fragment>', /* glsl */ `
         vec2 uvw=(vWp.xz+2048.)/4096.; vec2 uvt=uvw*(2048./2049.)+.5/2049.; float dist=length(cameraPosition-vWp); float far=smoothstep(12.,160.,dist);
-        vec4 nh=texture2D(tN,uvt); vec3 tn=normalize(nh.xyz*2.-1.); gSnowK.xyz=tn; vec3 A=texture2D(tA,uvt).rgb; vec2 jit=(vec2(ns(vWp.xz*.9),ns(vWp.xz*.9+40.))-.5)*.5/4096.; vec2 ue=uvt+jit, tx=vec2(1.5/4096.,0.);
+        vec4 nh=texture2D(tN,uvt); vec3 tn=normalize(nh.xyz*2.-1.); gSnowK.xyz=tn; vec4 A=texture2D(tA,uvt); vec2 jit=(vec2(ns(vWp.xz*.9),ns(vWp.xz*.9+40.))-.5)*.5/4096.; vec2 ue=uvt+jit, tx=vec2(1.5/4096.,0.);
         // Straight plot edges: step away from the nearest edge, then read the crop there.
         float eR=texture2D(tE,ue+tx.xy).g, eL=texture2D(tE,ue-tx.xy).g, eU=texture2D(tE,ue+tx.yx).g, eD=texture2D(tE,ue-tx.yx).g; vec2 eg=vec2(eR-eL,eU-eD); float el=length(eg); float edge=(eR+eL+eU+eD)*1.5;
         vec4 PL=texture2D(tP,ue+(el>.004?eg/el:vec2(0.))*2.2/4096.*(1.-smoothstep(2.5,4.5,edge))); int kd=int(PL.r*255./16.+.5); float pr=PL.b, pa=PL.g*3.14159265; vec2 rd=vec2(cos(pa),sin(pa)), rn=vec2(-rd.y,rd.x); vec3 dd=vec3(0.); /* dd: extra tilt of the ground */
@@ -113,6 +120,7 @@ export class Terrain {
             float ter=sin((vWp.y+(n1-.5)*2.2+(n3-.5)*.12)*7.)*(1.-smoothstep(30.,90.,dist))*smoothstep(.02,.06,slope)*(1.-rock); dd.xy+=normalize(tn.xz+1e-4)*ter*.15*hill*smoothstep(.42,.68,ns(vWp.xz*.06+13.)); } }
         al*=mix(vec3(1.),vec3(.68,.63,.61),(1.-f1)*(1.-peb*.8)*(1.-road*.6)*(1.-urb*.3)); // the satellite colour already holds sunlight
         al=mix(al,mix(vec3(dot(al,vec3(.4,.4,.2))),al,.68)*vec3(.985,1.035,.9),(1.-f1)*(1.-peb*.8)); // texture and satellite both carry the brown: take the double part out
+        al=mix(al,mix(vec3(.105,.098,.088),vec3(.2,.17,.13),.35*n1),smoothstep(.25,.7,1.-A.a)*smoothstep(260.,400.,dist)*.9); // tar from afar, as the road pieces fade
         float mid=ns(vWp.xz*.33)*.55+ns(vWp.xz*.071+5.)*.45; al*=mix(1.,.7+.6*mid,(1.-f1)*(1.-road)*smoothstep(8.,60.,dist)); al*=mix(1.,.72+nh.a*.56,.8); al*=mix(1.,.5,smoothstep(.55,.95,wet+(n3-.5)*.15)); diffuseColor.rgb*=al; gR=mix(c.a,.35,smoothstep(.85,1.,wet)*.7); gAO=nn.a;
         vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(max(gR,mix(.86,.2,smoothstep(.8,1.,texture2D(tA,(vWp.xz+2048.)/4096.).b))),.2,1.); /* dry grass and soil never mirror the sun */').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
