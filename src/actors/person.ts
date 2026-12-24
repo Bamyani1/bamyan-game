@@ -113,10 +113,14 @@ export class Person implements FighterNpc {
   private habits(r: Rig, dt: number, scared: boolean) {
     const m = this.manner!; const free = !this.busy && !this.act && !this.carry && !this.held && !this.hostile && !scared && !this.sat && this.downT <= 0 && this.stun <= 0 && this.heart <= 0 && this.hw <= 0 && !r.playing();
     if (free && this.ambient && this.speed < 0.2 && this.camD < 30 && (this.idleT -= dt) < 0) { this.idleT = 18 + Math.random() * 40; if (!m.hands) void r.play(pickOne(['scratch', 'dust_off', 'shrug']), { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); }
+    /* cross-legged: the hands lie on the shins, not on the knees with the elbows spread */
+    const lap = !this.act && !this.held && !scared && this.downT <= 0 && this.loopC?.[0] === 'sit_ground' && this.sat; this.lapW = Math.max(0, Math.min(1, this.lapW + (lap ? dt * 1.6 : -dt * 3)));
+    if (this.lapW > 0) { r.local('Pelvis', _v); const near = this.seed * 0.06; for (let i = 0; i < 2; i++) { const o = r.palms[i], x = i ? -1 : 1; o.p.set(_v.x + x * (0.09 + near + (i ? 0.03 : 0)), _v.y + 0.18 + (i ? 0.0 : 0.012), _v.z + 0.31 - (i ? 0.03 : 0)); o.f.set(-x * 0.62, -0.18, 0.76).normalize(); o.n.set(0, -1, -0.15).normalize(); o.dir = 1; o.grip = 0.4; o.w = this.lapW; o.elbow = ELBOW[i + 2]; } this.lapHeld = true; r.bend = (0.1 + 0.12 * this.seed) * this.lapW; /* nobody sits this straight for long */ return; }
+    if (this.lapHeld) { this.lapHeld = false; if (!this.act) r.palms[0].w = r.palms[1].w = r.bend = 0; r.palms[0].elbow = r.palms[1].elbow = undefined; }
     if (!m.hands || (this.story && !this.ambient)) return; const on = free && (m.hands === 1 ? this.speed < 1.6 : this.speed < 0.25); this.holdW = Math.max(0, Math.min(1, this.holdW + (on ? dt * 1.4 : -dt * 2.6))); if (this.holdW <= 0) { if (this.held2) { r.palms[0].w = r.palms[1].w = 0; r.palms[0].elbow = r.palms[1].elbow = undefined; this.held2 = false; } return; } if (this.act || this.hw > 0) return;
     this.held2 = true; const w = this.holdW * this.holdW * (3 - 2 * this.holdW); r.local('Pelvis', _v); for (let i = 0; i < 2; i++) { const o = r.palms[i], x = i ? -1 : 1; if (m.hands === 1) { o.p.set(_v.x + x * 0.025, _v.y + 0.0 + (i ? 0.03 : 0), _v.z - 0.17 - (i ? 0.03 : 0)); o.f.set(-x * 0.86, -0.5, 0).normalize(); o.n.set(0, 0, i ? 1 : -1); } else { o.p.set(_v.x + x * 0.03, _v.y + 0.07 + (i ? 0.012 : 0), _v.z + 0.19 + (i ? 0.03 : 0)); o.f.set(-x * 0.88, -0.45, 0.1).normalize(); o.n.set(0, 0, -1); } o.dir = 1; o.grip = 0.35; o.w = w; o.elbow = ELBOW[m.hands === 1 ? i : i + 2]; }
   }
-  private held2 = false; private heart = 0; private hw = 0;
+  private held2 = false; private lapW = 0; private lapHeld = false; private heart = 0; private hw = 0;
   // Where he looks: a stranger gets a glance, not a stare.
   private gazeT = 0; private gazing = false; private met = false;
   private notices(P: THREE.Vector3, dt: number) {
