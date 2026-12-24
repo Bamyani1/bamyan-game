@@ -15,6 +15,7 @@ import { rockMaterial, shared, type RockShared, type TexSet } from './rock';
 import { anchors as steel, boards, canopy, place, rope, shed } from './site';
 import { DIG, DIGY, floorY, HALF, HW, LAMPS, pads, pieces, PLAT, TOP, wins } from './route';
 import type { Job } from './work';
+import { Kakrak } from './kakrak';
 import { Zohak } from './zohak';
 const CW = 40;
 
@@ -31,7 +32,7 @@ const geometry = (m: MeshData) => { const g = new THREE.BufferGeometry(); g.setA
 interface Chunk { m: THREE.Mesh; c: number; x: number; z: number; geo: (THREE.BufferGeometry | undefined)[]; busy: boolean }
 
 class Heritage implements System, HeritageApi {
-  name = 'heritage'; path: Path; big: Frame; small: Frame; caves: Cave[]; field: Field; pool: Pool; group = new THREE.Group(); proj!: Projection; stats: Record<string, number> = {}; /** Path to the top of Gholghola: x, y, z, yaw every 1.5 m. */ line!: Float32Array; private zohak!: Zohak;
+  name = 'heritage'; path: Path; big: Frame; small: Frame; caves: Cave[]; field: Field; pool: Pool; group = new THREE.Group(); proj!: Projection; stats: Record<string, number> = {}; /** Path to the top of Gholghola: x, y, z, yaw every 1.5 m. */ line!: Float32Array; private zohak!: Zohak; private kakrak!: Kakrak;
   private maps: Maps; private lay: Layout; private sh: RockShared = shared(); private rock!: THREE.MeshStandardMaterial; private mud!: THREE.MeshStandardMaterial; private way!: THREE.MeshStandardMaterial; private grey: THREE.MeshStandardMaterial; private prop: THREE.MeshStandardMaterial;
   private chunks: Chunk[] = []; private near: { m: THREE.Object3D; x: number; z: number; r0: number; r: number }[] = []; private lights: THREE.PointLight[] = []; private fill = 0; private lamps: THREE.Vector3[] = []; private spots: { x: number; z: number; y: number }[] = []; private jobs: Promise<unknown>[]; private fine: Promise<MeshData>[] = []; private inner: THREE.Mesh[] = []; private fig: Promise<void> | null = null; private t = 1; private env = 1; private inside = 0; /** a lamp for faces while the projection is on */ faceLamp: THREE.Vector3 | null = null;
   constructor(private g: Game) {
@@ -54,7 +55,7 @@ class Heritage implements System, HeritageApi {
 
   async init() {
     const t0 = performance.now(), g = this.g; g.scene.add(this.group); const tex = await this.textures(), M = (m: Maps | null, k: 'rock' | 'mud' | 'way', a: TexSet, b: TexSet) => rockMaterial(this.sh, m, this.big, this.small, k, a, b); stoneTex.col.value = tex[1].col; stoneTex.nor.value = tex[1].nor; this.rock = M(this.maps, 'rock', tex[0], tex[1]); this.mud = M(null, 'mud', tex[2], tex[3]); this.way = M(null, 'way', tex[2], tex[0]); { /* the outer metre of the path breaks up into grains, so it has no straight edge against the hill */ const m = this.way, make = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { make.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('vec3 P=vWp;', 'vec3 P=vWp; { float e=smoothstep(2.02,2.56,abs(vUh.x)+(v3(P*.9)-.5)*.45), g=v3(P*vec3(21.,1.,21.))*.6+v3(P*vec3(53.,1.,53.)+9.)*.4; if(g<e*.95-.03) discard; }'); }; }
-    for (const m of [this.rock, this.mud, this.way, this.prop, this.grey]) g.engine.adoptMaterial(m); this.stats.tex = Math.round(performance.now() - t0); this.zohak = new Zohak(g, { sh: this.sh, big: this.big, small: this.small, rock: tex[0], brick: tex[3], geometry, run: (job) => this.pool.run(job, 3) });
+    for (const m of [this.rock, this.mud, this.way, this.prop, this.grey]) g.engine.adoptMaterial(m); this.stats.tex = Math.round(performance.now() - t0); this.zohak = new Zohak(g, { sh: this.sh, big: this.big, small: this.small, rock: tex[0], brick: tex[3], geometry, run: (job) => this.pool.run(job, 3) }); const bare = M(null, 'rock', tex[0], tex[1]); { /* snow lies on it as on open ground, but not in the sooty cells */ const make = bare.onBeforeCompile; bare.onBeforeCompile = (s, r) => { make.call(bare, s, r); s.fragmentShader = s.fragmentShader.replace('gSnowK=vec4(n,1.-step(.5,inn));', 'gSnowK=vec4(n,step(.45,vK.w));'); }; } bare.customProgramCacheKey = () => 'heritage-bare'; g.engine.adoptMaterial(bare); this.kakrak = new Kakrak(g, { mats: [bare, this.mud], geometry, run: (job) => this.pool.run(job, 3) });
     const [vf, sf, vc, sc, fc, rm, ct, ...far] = (await Promise.all(this.jobs)) as [MeshData, MeshData, MeshData, MeshData, MeshData[], MeshData, CitadelOut, ...MeshData[]]; this.stats.wait = Math.round(performance.now() - t0);
     far.forEach((d, c) => { const m = this.add(d, this.rock, 'cliff' + c), [x, z] = this.path.at((c + 0.5) * CW); this.chunks.push({ m, c, x, z, geo: [undefined, undefined, undefined, m.geometry], busy: false }); });
     const B = this.big, S = this.small, bf = this.add(vf, this.rock, 'nicheFar'), nf = this.add(sf, this.rock, 'smallFar');
@@ -184,9 +185,9 @@ class Heritage implements System, HeritageApi {
     }
     for (const n of this.near) { const d = Math.hypot(n.x - c.x, n.z - c.z); n.m.visible = d >= n.r0 && d < n.r; }
   }
-  warm() { return this.zohak.warm(); }
+  warm() { return [...this.zohak.warm(), ...this.kakrak.warm()]; }
   update(dt: number) {
-    this.zohak.update(dt); this.t += dt; const g = this.g, c = g.camera.position; if (this.t > 0.15) { this.t = 0; this.lod(); } this.sh.sun.value.copy(g.sky.lightDir); const time = g.engine.uniforms.gTime.value, fl = (this.sh.lamp.value = 0.92 + 0.08 * Math.sin(time * 9.3) * Math.sin(time * 5.1));
+    this.zohak.update(dt); this.kakrak.update(dt); this.t += dt; const g = this.g, c = g.camera.position; if (this.t > 0.15) { this.t = 0; this.lod(); } this.sh.sun.value.copy(g.sky.lightDir); const time = g.engine.uniforms.gTime.value, fl = (this.sh.lamp.value = 0.92 + 0.08 * Math.sin(time * 9.3) * Math.sin(time * 5.1));
     // less sky light on people and props while the camera is deep in the rock
     const l = toLocal(this.big, c.x, c.y, c.z); let inside = Math.abs(l[0]) < 34 && l[2] > 2.6 && l[2] < 25 && l[1] < 62 && (l[0] > 13.5 || l[0] < -11.5 || l[2] > 15.4) && !(l[1] > TOP && l[2] < 17.5 && Math.abs(l[0]) < 6) ? 1 : 0; for (const s of this.spots) if (Math.hypot(s.x - c.x, s.z - c.z) < 3 && Math.abs(c.y - s.y) < 4) inside = 0.8; { const q = toLocal(this.small, c.x, c.y, c.z); if (q[1] < 6 && q[2] > 1 && q[2] < 18 && (q[2] > 12 || Math.abs(q[0]) > 8.6) && Math.abs(q[0]) < 14.5) inside = 0.8; } this.inside = inside;
     this.fill += (inside - this.fill) * (1 - Math.exp(-dt * 3)); this.env += (1 - inside * 0.15 - this.env) * (1 - Math.exp(-dt * 3)); if (this.env > 0.999) this.env = 1; g.scene.environmentIntensity = this.env; this.sh.env.value = 1 / this.env;
