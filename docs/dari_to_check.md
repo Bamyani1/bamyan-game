@@ -578,6 +578,17 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ورکشاپ موتر : "car workshop" : journal
 - خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
 
+### trade by the bag (src/game/own/market.ts)
+
+- کچالو : "potatoes"; پیاز : "onions"; آرد : "flour"; چوب سوخت : "firewood"; کشته زردآلو : "dried apricots" : price list of the traders
+- عمده‌فروشی : "wholesale"; گدام کچالو : "potato store"; دکان قریه : "village shop" : journal
+
+### house and yard (src/game/own/yard.ts)
+
+- حویلی : "house and yard" : journal
+- زیرزمینی کچالو : "potato cellar"; مرغ : "hens"; اتاق مسافر : "room for travellers" : what can be added to the house
+- تخم مرغ : "eggs" : in the bag
+
 ### map and journal: lakes and valleys (src/ui/places.ts)
 
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map

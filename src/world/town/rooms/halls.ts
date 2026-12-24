@@ -25,6 +25,6 @@ export function shopSeats(T: Town, f: Frame, t: string, w: number, d: number, y:
   hallOf(T, f, t === 'bakery' ? 'bakery' : 'shop', t, y, 3, 0.4, -d + 0.4, w - 0.4, 0, w / 2, 0, t === 'bakery' ? [w / 2, 0.6, -1] : null);
 }
 export function guestSeats(T: Town, f: Frame, w: number, d: number, y: number) {
-  const S = seats(T, f, 'guest', y); for (const x of [3.7, 4.8, 6.1, 7.3]) if (x < w - 0.8) S('sleeper', x, -d + 0.9, 0, 0.14); S('sleeper', 0.88, -2.4, Math.PI / 2, 0.14); S('host', w - 1.7, -2.95, -Math.PI / 2);
+  const S = seats(T, f, 'guest', y); for (const x of [3.7, 4.8, 6.1, 7.3]) if (x < w - 0.8) S('sleeper', x, -d + 0.9, 0, 0.14); S('sleeper', 0.88, -2.4, Math.PI / 2, 0.14); for (const x of [6.05, 7.95]) if (x < w - 0.9) S('bed', x, -d + 0.86, Math.PI / 2, 0.14); S('bed', 0.87, -2.6, 0, 0.14); S('host', w - 1.7, -2.95, -Math.PI / 2);
   hallOf(T, f, 'home', 'guest', y, 2.8, 0.4, -d + 0.4, w - 0.4, 0, 4.6, 0, [6.2, 0.45, -2.6]);
 }

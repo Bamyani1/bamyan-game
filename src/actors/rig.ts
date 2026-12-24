@@ -5,7 +5,7 @@ import { SHADE } from '../core/shade';
 import type { Game } from '../core/types';
 import { Jolt } from './jolt';
 import { HEM, LONG, jacket } from './winter';
-import { drape, unskirted, waist, worn, type Limb } from './skirt';
+import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
 import { pack, throng, type Far } from './throng';
 import { even } from './even'; import { blank, level } from '../core/plain';
@@ -369,7 +369,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirt over crossed legs */ lap?: THREE.BufferGeometry; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
+export interface CharDef { bones: BoneDef[]; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -647,28 +647,28 @@ export class Rig {
   }
   private lap: THREE.SkinnedMesh | null = null; private lapBody = -1;
   /** The body without its standing skirt, while the lap is covered by its own cloth. */
-  private bareLap() { const m = this.full[this.lapBody]; if (this.lap && m) m.geometry = unskirted(m.geometry); }
-  /** Lays the skirt over crossed legs, or takes it away. After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
-  cover(on: boolean): boolean {
-    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; } return true; }
+  private bareLap() { const m = this.full[this.lapBody]; if (!this.lap || !m) return; m.geometry = unskirted(m.geometry); for (const w of this.worn) if (w.m !== m) w.m.geometry = unskirted(w.m.geometry, WAIST - 0.12); /* the skirt of her coat came through too */ }
+  /** Lays the skirt over crossed legs (1) or the knees of somebody on her heels (2), or takes it away (0). After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
+  cover(on: 0 | 1 | 2): boolean {
+    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { this.lap.removeFromParent(); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }
     if (this.lap) return true; const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))), m = this.full[i], d = this.def; if (!m) return true;
-    if (!d.lap) return false;
-    const me = (this.lap = new THREE.SkinnedMesh(d.lap, m.material)); me.name = 'lap'; me.bindMode = 'detached'; me.bind(m.skeleton, I4); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
+    const g = d.laps?.[on]; if (!g) return false;
+    const me = (this.lap = new THREE.SkinnedMesh(g, m.material)); me.name = 'lap'; me.bindMode = 'detached'; me.bind(m.skeleton, I4); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
   }
   private static sewn = 0; /** by body: other heads on it change nothing */ private static laps = new Map<string, { g?: THREE.BufferGeometry; work: Generator<void, THREE.BufferGeometry> }>();
   /** Works on the cloth of this body, a little in each frame; true when it is ready. */
-  sewLap(): boolean {
-    const d = this.def, i = d.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name)); if (d.lap || i < 0) return true;
-    const k = ([d.meshes[i].mat].flat()[0] as THREE.Material).name + d.height.toFixed(2); let q = Rig.laps.get(k); if (!q) Rig.laps.set(k, (q = { work: Rig.sew(d, this.lib, i) }));
-    if (!q.g) { const now = performance.now(); if (now - Rig.sewn < 10) return false; Rig.sewn = now; const r = q.work.next(); if (r.done) q.g = r.value; } d.lap = q.g; return !!q.g;
+  sewLap(on: 1 | 2): boolean {
+    const d = this.def, i = d.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name)); if (d.laps?.[on] || i < 0) return true;
+    const k = ([d.meshes[i].mat].flat()[0] as THREE.Material).name + d.height.toFixed(2) + ':' + on; let q = Rig.laps.get(k); if (!q) Rig.laps.set(k, (q = { work: Rig.sew(d, this.lib, i, on) }));
+    if (!q.g) { const now = performance.now(); if (now - Rig.sewn < 10) return false; Rig.sewn = now; const r = q.work.next(); if (r.done) q.g = r.value; } if (q.g) (d.laps ??= [])[on] = q.g; return !!q.g;
   }
   /** The skirt of this body, dropped over its own legs. Once for each body. */
-  private static *sew(def: CharDef, lib: Library, body: number): Generator<void, THREE.BufferGeometry> {
-    const r = new Rig(def, lib); void r.play('sit_ground', { loop: true, fade: 0 }); for (let i = 0; i < 8; i++) r.update(1 / 10); const me = r.full[body], g = def.meshes[body].geo.attributes; me.skeleton.update();
+  private static *sew(def: CharDef, lib: Library, body: number, on: 1 | 2): Generator<void, THREE.BufferGeometry> {
+    const r = new Rig(def, lib); void r.play(on === 2 ? 'squat' : 'sit_ground', { loop: true, fade: 0 }); for (let i = 0; i < 8; i++) r.update(1 / 10); const me = r.full[body], g = def.meshes[body].geo.attributes; me.skeleton.update();
     const ring = waist(g.aBd as THREE.BufferAttribute, (i, v) => { v.fromBufferAttribute(g.position as THREE.BufferAttribute, i); me.applyBoneTransform(i, v); }), at = (k: KeyBone) => r.bone(k, new THREE.Vector3()), L: Limb[] = [];
     for (const s of ['L', 'R'] as const) { const a = at(`${s}_Thigh`), b = at(`${s}_Calf`), c = at(`${s}_Foot`); L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 }); }
     const j = def.meshes[body].joints.findIndex((b) => def.bones[b].name === 'Bip01_Pelvis' || def.bones[b].name === 'Pelvis'), hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, Math.max(0, j) * 16).invert(); r.dispose();
-    return worn(yield* drape(ring, L), g, Math.max(0, j), hip);
+    return worn(yield* drape(ring, L, on === 2), g, Math.max(0, j), hip);
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
   dispose() { this.crowd?.leave(); for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
@@ -694,13 +694,13 @@ export class Rig {
     }
     if (!mask) { const p = c.p, o = i0 * 3, e = i1 * 3; this.px += (p[o] * a1 + p[e] * a - this.px) * w; this.py += (p[o + 1] * a1 + p[e + 1] * a - this.py) * w; this.pz += (p[o + 2] * a1 + p[e + 2] * a - this.pz) * w; }
   }
-  /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0; /** chewing 0..1 */ chew = 0; eyeYaw = 0; eyePitch = 0; /** a calm smile, 0..1 */ smile = 0; /** small offsets of the face bones that make this face different, and widths of the body */ shape: Float32Array | null = null; girth: Float32Array | null = null;
+  /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0; /** chewing 0..1 */ chew = 0; /** eyes shut */ asleep = false; eyeYaw = 0; eyePitch = 0; /** a calm smile, 0..1 */ smile = 0; /** small offsets of the face bones that make this face different, and widths of the body */ shape: Float32Array | null = null; girth: Float32Array | null = null;
   private off: Float32Array | null = null; private bk = 1 + Math.random() * 4; private bt = 9; private ft = Math.random() * 99; private gz = [0, 0, 0, 0, 1]; private open = 0;
   /** Eyelids, eyes, jaw and brows on top of the pose. */
   private live(dt: number) {
     const F = this.def.face; if (!F) return; const { mp, mq } = this, o = (this.off ??= new Float32Array(mp.length)); o.fill(0); const s = F.size; this.ft += dt;
     const H = tQ.fromArray(mq, F.head * 4).multiply(F.inv); // bind pose to now, for everything in the head
-    if ((this.bk -= dt) < 0) { this.bt = 0; this.bk = Math.random() < 0.15 ? 0.3 : 2 + Math.random() * 4.5; } this.bt += dt; const b = this.bt < 0.07 ? this.bt / 0.07 : this.bt < 0.11 ? 1 : Math.max(0, 1 - (this.bt - 0.11) / 0.13);
+    if ((this.bk -= dt) < 0) { this.bt = 0; this.bk = Math.random() < 0.15 ? 0.3 : 2 + Math.random() * 4.5; } this.bt += dt; const b = this.asleep ? 1 : this.bt < 0.07 ? this.bt / 0.07 : this.bt < 0.11 ? 1 : Math.max(0, 1 - (this.bt - 0.11) / 0.13);
     if ((this.gz[4] -= dt) < 0) { this.gz[4] = 0.5 + Math.random() * 2.4; const far = Math.random() < 0.3 ? 2.2 : 1; this.gz[2] = (Math.random() - 0.5) * 0.16 * far; this.gz[3] = (Math.random() - 0.5) * 0.09 * far; } const e = 1 - Math.exp(-38 * dt); this.gz[0] += (this.gz[2] - this.gz[0]) * e; this.gz[1] += (this.gz[3] - this.gz[1]) * e;
     const ey = Math.max(-0.42, Math.min(0.42, this.eyeYaw + this.gz[0])), ep = Math.max(-0.2, Math.min(0.2, this.eyePitch + this.gz[1])); const q = tR.setFromAxisAngle(UP, ey).multiply(qb.setFromAxisAngle(X, -ep)); q.premultiply(H).multiply(qc.copy(H).invert()); for (const i of F.eyes) qa.fromArray(mq, i * 4).premultiply(q).toArray(mq, i * 4);
     const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
