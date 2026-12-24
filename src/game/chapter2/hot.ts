@@ -102,7 +102,7 @@ export const hot: Mission = {
       ]); void y; m.still(); await m.guard(g.ui.fade(1, 0.5)); v.setAi(null); m.data.left = 300; await aboard(m, v, 2, 0.06); g.ui.letterbox(false); g.ui.hud(true); P.camera.release(); await m.wait(0.3); void g.ui.fade(0, 0.6);
     } },
     { id: 'upper', back: (m) => enter(m, START, 2, 0.06, 300), enter: async (m) => { m.g.ui.toast('Gears', 'Q shifts down, E shifts up. Down only works when she is slow enough.'); const s1 = mark(m, -1660, -1118); await down(m, UPPER, (s) => s > s1); m.data.gone = 1; } },
-    { id: 'lower', back: (m) => enter(m, mark(m, -1660, -1118), 2, 0.3, 150), enter: async (m) => {
+    { id: 'lower', back: (m) => enter(m, mark(m, -1660, -1118), 2, 0.3, 210), enter: async (m) => {
       const v = m.cars.get('truck') as Truck, end = mark(m, -1674, -640); await down(m, LOWER, (s) => s > end - 4 && Math.abs(v.speed) < 0.7); m.g.ui.unmark('goal'); m.g.audio.play('steam', { pos: v.position, vol: 0.9 }); say(m, [[S, 'She stands.', 'ایستاد.'], [G, 'You may breathe now, Shir Agha.', 'حالی نفس بکش، شیرآغا.']]); await m.wait(3.4);
     } },
     { id: 'sand', back: (m) => { const L = line(m); m.data.lost ??= 0; load(m, L.len - 14); }, enter: async (m) => {
