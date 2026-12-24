@@ -4,7 +4,7 @@ const S = 0.4, DOWN = new THREE.Vector3(0, -1, 0), SIDE = [[1, 0], [0, 1], [-1, 
 /** Is he shut in? Looks for a way out over the ground, step by step and with every climb he can do, a few spots at a time. A yard without a gate, for example, into which he dropped from a roof. */
 export class ShutIn {
   private at = new Map<number, number[]>(); private q: [number, number, number][] = []; private n = 0; private body = new RAPIER.Capsule(0.42, 0.25); private x: number; private z: number;
-  constructor(private ph: Physics, p: THREE.Vector3, private climb: (from: THREE.Vector3, yaw: number) => THREE.Vector3 | null) { this.x = p.x; this.z = p.z; this.add(0, 0, p.y); }
+  constructor(private ph: Physics, p: THREE.Vector3, private climb: (from: THREE.Vector3, yaw: number) => THREE.Vector3 | null) { /* another grid each time: what one misses in a narrow place the next one sees */ this.x = p.x + (Math.random() - 0.5) * 0.3; this.z = p.z + (Math.random() - 0.5) * 0.3; this.add(0, 0, p.y); }
   private key(i: number, k: number) { return i * 10007 + k; }
   private add(i: number, k: number, y: number) { const a = this.key(i, k), l = this.at.get(a); if (l?.some((o) => Math.abs(o - y) < 0.3)) return; if (l) l.push(y); else this.at.set(a, [y]); this.q.push([i, k, y]); }
   private free(x: number, y: number, z: number) { return !this.ph.world.intersectionWithShape({ x, y: y + 1.03, z }, NO, this.body, undefined, groups(0xffff, SOLID)); }
