@@ -10,5 +10,5 @@ export async function warm(g: Game, sys: System[], step: (k: number) => void) {
   for (const s of sys) for (const o of (await s.warm?.()) ?? []) extra.add(o);
   for (let t = 0; t < 40 && folk.some((n) => n && !(n as unknown as { rig: unknown }).rig); t++) await nap(50);
   try { await g.engine.gate.all([g.scene, extra], step); } catch (e) { console.warn('warm-up', e); }
-  for (const n of folk) n?.remove(); for (const s of sys) s.warmed?.(); g.engine.gate.on = true;
+  for (const n of folk) n?.remove(); for (const s of sys) s.warmed?.(); g.engine.gate.on = true; g.engine.focus.make();
 }
