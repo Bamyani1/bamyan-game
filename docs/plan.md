@@ -404,12 +404,12 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 
 ## Also found, below the 50
 
-- Bakery bread looks like wooden tiles; real naan is long and grooved ([Afghan bread, photographed in Delhi](https://www.flickr.com/photos/mayankaustensoofi/36757651444/)). `naan()` in `town/sites_build.ts`.
+- **Done.** Bakery bread looked like wooden tiles; real naan is long and grooved ([Afghan bread, photographed in Delhi](https://www.flickr.com/photos/mayankaustensoofi/36757651444/)). `naan()` in `town/sites_build.ts`.
 - Gholghola has only white stones, though its ticket card says red stones mean stay out ([Wikivoyage](https://en.wikivoyage.org/wiki/Bamiyan)).
 - Passenger tuk-tuks drive in town; photos show only the open cargo zarang (estimate).
 - Two-storey buildings lack glazed upper bays, outside stairs and grilles ([street](https://www.flickr.com/photos/undpafghanistan/24474892375/)).
 - No cave looks lived in: no tarps, washing, stove pipes or jerrycans ([cave home](https://www.flickr.com/photo.gne?id=9112543277), place and date not confirmed).
-- The walled vehicle yard east of the bazaar (930,-170) is nearly empty; [SAT] shows dozens of vehicles.
+- **Done.** The walled vehicle yard east of the bazaar (930,-170) was nearly empty; [SAT] shows dozens of vehicles.
 - The pakol is a stack of smooth discs, and hair pokes through a skullcap.
 - Gholghola's restored terrace domes barely show from below ([wall 13](https://commons.wikimedia.org/wiki/File:13-_Ghoghola_Wall.jpg)).
 - "Bamyan Park" was bare ground in 2018 imagery; today it holds young trees, not tall poplars.
