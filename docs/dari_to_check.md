@@ -564,6 +564,10 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - سماوار : "samovar, tea stop" : journal, name of the job "Serve tea at the Red City"
 - عکس خانوادگی : "family picture"; لطفاً یک عکس. : "a picture, please" : journal and what the father says
 - قایق‌های گم‌شده : "the lost boats" : journal, name of the job "Three swans adrift"
+- خدا نگهدار. : "God keep you (goodbye)" : the old man of Kakrak
+- خیر ببینی. : "may good come to you (thank you)" : the woman with the bundle, the shepherd, the minivan driver
+- بفرما. : "please, come in and take" : the woman with the bundle at her door
+- قروت : "qurut (dried yogurt)" : food in the bag
 
 ### shops, vehicles and house (src/game/own)
 

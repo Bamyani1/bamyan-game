@@ -32,6 +32,25 @@ Place names come from `tools/geo/valley_names.json`, each with its source. The p
 
 Left out: a flock at the river. The town already has "Bring the sheep home", and it would have been the same work again.
 
+## Pay
+
+A second look at all jobs against the town (24 December 2026). Town work gives about 60 to 300 afghani a minute, but it is around the corner. The valley jobs are 3 to 14 km away, so they now pay more, once a day each: minivan 15 afghani a kilometre and passenger, water 2 a litre, potatoes 1.2 a whole one, shore 10 a piece and 30 for a lake without a bag in it, boats 40 each and 30 for all three, tea 15 a glass and 30 for nine right ones, far views 80. "Once a day" counts nights (`sky.day`); the hour that the photo mode shows does not count.
+
+## Small meetings
+
+Not on the map and not in the journal. Who looks around finds them. Code in `src/game/life/meet`, base class `Meet`: once a day, and the save (`met`) keeps how often and the best result, so people know the player the next time.
+
+| Id | What | Where | The next time | Source |
+|---|---|---|---|---|
+| `skip` | a boy lets flat stones jump, three throws | Band-e Panir | he knows your number | made up |
+| `shafa`, `spring` | drink from a spring | two springs beside Band-e Haibat | another line | OpenStreetMap, natural=spring |
+| `echo` | clap, count, walk, clap again: how far are the caves? | caves of Qal'ah-ye Ghamay, Foladi | he greets you as an old friend | caves on the open map; the game is made up |
+| `niche` | sit with an old man and look at the empty niche | Kakrak | another story each time, three in all | https://mail.iranicaonline.org/articles/kakrak-site |
+| `hoof` | calm a ewe, pull a stone out of her hoof | Kakrak | the shepherd knows you | made up; qurut is dried yogurt from the herd |
+| `bundle` | carry an old woman's shrubs home at her pace | near Qal'ah-ye Dadar, Foladi | she sits at her door and gives you food | shrubs for the winter: survey above |
+| `steam` | a minivan boils: wait, open the cap, pour water, get a free lift | main road to the Red City, two places | he stands ready and drives you for nothing | made up |
+| `climb_*` | four stops on the old path: patterned tower, gate, round rooms, top | Shahr-e Zuhak | can be seen again | Baker and Allchin 1991 (see `zohak.plan.ts`); https://visit-bamyan.com/shahr-zuhak-red-city |
+
 ## Test
 
-`npm run replay -- far:line` (or another id). Without a graphics chip: `BLIND=1 npm run replay -- far:line`. The bot uses key presses only; long ways are shortened by putting it down some hundred metres before each goal.
+`npm run replay -- far:line` (or another id; `far:climb` plays all four stops). Without a graphics chip: `BLIND=1 npm run replay -- far:line`. The bot uses key presses only; long ways are shortened by putting it down some hundred metres before each goal.
