@@ -56,6 +56,9 @@ export class Dash {
     this.speed = pin(0.04, 0.0026, -0.044, -0.003); this.fuel = pin(0.026, 0.0022, 0.076, -0.018); const tri = (s: number) => { const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([s * 0.007, 0, 0, 0, s * 0.006, 0, 0, -s * 0.006, 0], 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x27d04a })); m.position.set(0.045 + s * 0.012 + 0.018, 0.043, 0.003); this.root.add(m); return m; }; this.arrows = [tri(-1), tri(1)];
     this.low = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 12), new THREE.MeshBasicMaterial({ color: 0xffa21a })); this.low.position.set(0.103, -0.04, 0.003); this.root.add(this.low); this.root.visible = false;
   }
+  /** As it looks in a car, to be prepared while the game loads; `put` takes it away again. */
+  early() { this.mat.map = this.mat.emissiveMap = this.picture(180); this.mat.needsUpdate = true; this.root.visible = true; return this.root; }
+  put() { this.root.removeFromParent(); this.root.visible = false; }
   private picture(top: number) {
     let t = this.tex.get(top); if (t) return t; const cv = document.createElement('canvas'); cv.width = 660; cv.height = 280; const c = cv.getContext('2d')!; c.fillStyle = '#0a0a0b'; c.fillRect(0, 0, 660, 280); const step = TOPS.find((q) => q[0] >= top)![1];
     c.font = '600 25px system-ui, sans-serif'; dial(c, 220, 148, 124, S0, S1, top / step, 4, (i) => String(i * step)); c.font = '500 18px system-ui, sans-serif'; c.fillStyle = '#b9b29c'; c.fillText('km/h', 220, 222);
