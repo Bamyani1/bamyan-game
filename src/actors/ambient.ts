@@ -85,7 +85,7 @@ export class Ambient {
     }
     this.folk.update(dt); this.day.update(dt); this.indoors.update(dt); this.aT -= dt; if (this.aT <= 0) { this.aT = 2.5; this.beasts(P); } for (const a of this.animals) if (!a.g) a.a.update(dt, null); for (const f of this.flocks) { if (f.herd) { f.home.x = f.herd.p.position.x + Math.sin(f.herd.p.yaw) * 5; f.home.z = f.herd.p.position.z + Math.cos(f.herd.p.yaw) * 5; } for (const a of f.list) a.update(dt, f.list); }
   }
-  private pickNear(P: THREE.Vector3) { if (this.busyTalk) return; let b: Person | null = null, bd = 2.3; for (const s of this.souls) { const p = s.p, d = p.position.distanceTo(P); if (d < bd && !p.down && !p.hostile && !p.fleeing) { bd = d; b = p; } } this.near = b; }
+  private pickNear(P: THREE.Vector3) { if (this.busyTalk) return; let b: Person | null = null, bd = 2.3; for (const s of this.souls) { const p = s.p, d = p.position.distanceTo(P); if (d < bd && !p.down && !p.rig?.asleep && !p.hostile && !p.fleeing) { bd = d; b = p; } } this.near = b; }
   private full = 3; private plan: Slot[] | null = null;
   /** Places on both sides of the main road, by distance from the player: the first 60 m of the view, then the rest. */
   private line(P: THREE.Vector3) {
