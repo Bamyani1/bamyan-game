@@ -20,7 +20,7 @@ class Missions implements MissionsApi {
   get hasSave() { try { return !!localStorage.getItem(KEY); } catch { return false; } } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.saveData)); } catch { if (this.unsaved) return; this.unsaved = true; this.g.ui.toast('Not saved', 'This browser has no room for your progress or does not allow it.'); } } private unsaved = false;
-  newGame() { wayBack(); for (const k of ['bag', 'energy', 'friends', 'log', 'met', 'views', 'faces', 'deeds', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
+  newGame() { wayBack(); for (const k of ['bag', 'energy', 'friends', 'log', 'met', 'shown', 'views', 'faces', 'deeds', 'places', 'shots', 'at', 'told', 'own'] as const) delete this.saveData[k]; Object.assign(this.saveData, blank(), { done: [], sherds: [] }); this.free.reset(); this.save(); this.g.emit('game:start', {}); this.g.started = true; this.start(STORY[0].id); }
   resume() { const b = wayBack(); this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } if (this.index === 0) return this.start(STORY[0].id); this.town(true, !b); if (b) void this.g.world.travel?.(b); }
   /** The mission that Continue goes back into. */
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }
@@ -46,7 +46,7 @@ class Missions implements MissionsApi {
   /** Out of the game, back to the title, without loading everything again. The save stays as it is. */
   async quit() {
     const g = this.g, P = g.player, old = this.run, me = ++this.token; this.save(); this.busy = false; old?.stop(); await g.ui.fade(1, 0.5); if (me !== this.token) return; g.interact.remove('story-start'); this.free.leave(); this.free.life.wheels.hide(); old?.clean(); this.run = null; g.ui.reset();
-    if (P.vehicle) g.vehicles.exit(); const h = spot(g, 'home'); if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw); P.carry(null); void P.play(null); P.teleport(h.x, h.z, h.yaw, h.y); P.camera.release(); g.started = false;
+    if (P.vehicle) g.vehicles.exit(); const h = spot(g, 'home'); if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw); P.carry(null); void P.play(null); P.teleport(h.x, h.z, h.yaw, h.y); P.setControl(true); P.camera.release(); g.started = false;
   }
   private t0 = 0; /** a try from the start: its time is worth telling */ private whole = false;
   private async go(m: Mission, from: number, keep: Record<string, unknown>, again = false) {

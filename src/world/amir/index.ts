@@ -25,7 +25,7 @@ export function create(g: Game): System {
     name: 'amir',
     init() { if (!J || !w.light) return; g.scene.add(root); trip = new Trip(g, load, show); w.travel = (b) => trip!.go(atLakes(b.z), b); const near = signs(g, true); g.scene.add(near); g.engine.adopt(near); g.engine.still(near); (window as unknown as { __amir?: unknown }).__amir = { trip, load, show, root, ice, get swans() { return swans; }, get edge() { return edge; } }; },
     update(dt) {
-      if (!J || !trip) return; trip.update(dt); const p = typeof g.player?.position?.x === 'number' ? g.player.position : g.camera.position, lake = atLakes(p.z);
+      if (!J || !trip) return; trip.update(); const p = typeof g.player?.position?.x === 'number' ? g.player.position : g.camera.position, lake = atLakes(p.z);
       // whoever moved the player (a mission from the map, the way home after a fall): the right place is shown
       if (lake !== w.atLakes && !trip.busy) { if (lake) void load().then(() => { if (atLakes(p.z)) show(true); }); else show(false); } if (!w.atLakes) return;
       winter(); edge?.update(dt); w.frozen = !!edge?.solid; swans?.update(dt); if (!tents && w.known(152, 18618) && w.known(447, 18587) && w.known(55, 18558)) { tents = true; add(camp(g, J, { x: 300, z: 18700 })); } if (!marked && w.known(5880, 20040) && w.known(5930, 20080)) { marked = true; add(signs(g)); } if (flows && flows.every((f) => { const r = f.rims[Math.min(f.rims.length - 1, Math.round((f.at * 2) / 0.5))]; return !w.known(r.x, r.z) && Math.hypot(r.x - p.x, r.z - p.z) > 900 ? true : w.known(r.x, r.z); }) && flows.some((f) => w.known(f.rims[0].x, f.rims[0].z))) pour(p);
