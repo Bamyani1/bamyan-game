@@ -626,7 +626,7 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | کوه هم نان می‌خوایه. | The hill also wants to eat. | Hot Brakes |
 | مه حساب می‌کنم، بچیم. | I count, boy. I count. | Hot Brakes |
 | تیز است! اول برک، باز گیر! | Too fast for second gear! First the pedal, then the stick! | Hot Brakes |
-| گوسفند! هارن کو! پیسهٔ هارن را برای چی دادم؟ | Sheep on the road! The horn, H! What did I pay for that horn? | Hot Brakes |
+| گوسفند! هارن کو! پیسهٔ هارن را برای چی دادم؟ | Sheep on the road! The horn! What did I pay for that horn? | Hot Brakes |
 | شنیدی؟ از قندهار تا اینجه ای هارن را می‌شناسن. | You hear that? From Kandahar to here they know this horn. | Hot Brakes |
 | برک گوسفندها از تو بهتر است. | The sheep have better brakes than you. | Hot Brakes |
 | پیدل برک به زمین رسید. | The pedal is on the floor. | Hot Brakes |
