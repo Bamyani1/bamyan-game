@@ -7,7 +7,7 @@ import { Menus } from './menus';
 import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
-import { FAR, here } from './places'; import { valleyPlaces } from './valleymap';
+import { FAR, GUIDE, here } from './places'; import { valleyPlaces } from './valleymap';
 import { hint, key as keyName } from './keys';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.appendChild(e); return e; };
@@ -40,7 +40,7 @@ export class Hud implements UiApi {
     this.menus = new Menus(g, this);
   }
   init() {
-    looks(this.g.settings); this.art = new MapArt(this.g.world); FAR.push(...valleyPlaces(this.g.world)); this.art.valley.ready = () => { this.cc.s = 0; this.menus.dirty = true; }; const g = this.g;
+    looks(this.g.settings); this.art = new MapArt(this.g.world); FAR.push(...valleyPlaces(this.g.world).filter((p) => !GUIDE.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60))); this.art.valley.ready = () => { this.cc.s = 0; this.menus.dirty = true; }; const g = this.g;
     g.on('player:damage', ({ n }) => { this.hurt = Math.min(1, this.hurt + 0.25 + n / 60); });
     g.on('player:dead', () => { this.hurt = 1; });
     addEventListener('resize', () => { this.lastBars = ''; this.cc.x = 1e9; this.strip(); }); this.strip(); document.fonts?.load('500 20px Kufi'); document.fonts?.load('500 20px Kufi', 'بامیان');

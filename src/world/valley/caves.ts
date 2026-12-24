@@ -1,5 +1,5 @@
 /** Mouths of the old cave monasteries of the Foladi valley, dug into the slopes in rows above each other: Qoul-i Akram and Kalai Ghamai, parts of the World Heritage site 208.
- * Where the two places are is known (OpenStreetMap nodes 12136298871 and 12136298872), that there are about 50 chambers in up to five storeys too; which slope holds which mouth is a guess. */
+ * Where the two places are is known (OpenStreetMap nodes 12136298871 and 12136298872), that they have rooms in up to five storeys too; how many rooms, and which slope holds which mouth, is a guess. */
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import { tileAt, tileKey } from './format';
