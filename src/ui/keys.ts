@@ -1,10 +1,11 @@
 /** Key names on screen: the keyboard, or the buttons of the controller in hand. */
+import { cap } from '../core/keymap';
 const KEY: Record<string, string> = { E: 'Y', F: 'X', C: 'B', X: 'B', Space: 'A', Enter: 'A', Q: 'LB', H: 'RB', R: 'RT', V: 'R3', Shift: 'L3', M: 'View', Esc: 'Menu', J: 'D-pad up', Z: 'D-pad down', T: 'D-pad left', P: 'D-pad right', W: 'Stick up', S: 'Stick down', A: 'Stick left', D: 'Stick right' };
 const SONY: Record<string, string> = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Create', Menu: 'Options' };
 export const sony = () => /054c|\b54c-|dualsense|dualshock|playstation/i.test(navigator.getGamepads?.().find((g) => g?.connected)?.id ?? '');
 /** An Xbox name in the style of the controller that is connected. */
 export const button = (b: string) => (sony() ? (SONY[b] ?? b) : b);
-export const key = (k: string, pad: boolean) => (pad && KEY[k] ? button(KEY[k]) : k);
+export const key = (k: string, pad: boolean) => (pad && KEY[k] ? button(KEY[k]) : cap(k));
 const LINES: [RegExp, string][] = [
   [/Press B to eat or drink/, 'D-pad up opens your bag'],
   [/\b[BGJ] closes the (\w+)/, '{B} closes the $1'], [/Click the map to set a marker.*M closes the map\./, '{X} sets a marker in the middle of the map. Right stick to move, {RT} and {LT} to zoom. {B} closes the map.'], [/Esc to leave/, '{B} to leave'], [/\bShift for a trot/, '{L3} for a trot'], [/\bG opens the book/, 'D-pad up opens the book'], [/\bB opens your bag/, 'D-pad up opens the journal and your bag'], [/a taxi with T\b/, 'a taxi with D-pad left'], [/V changes the camera\. M opens the map/, '{R3} changes the camera. {View} opens the map'],
@@ -15,10 +16,10 @@ const LINES: [RegExp, string][] = [
 ];
 /** The hint with its keys in braces, for the keyboard or the controller. */
 function marked(t: string, pad: boolean) {
-  if (!pad) return t.replace(/\bW A S D\b/g, '{W}{A}{S}{D}').replace(/(?<![{\w])(Shift|Space|Enter|Esc|[Ll]eft click|[Rr]ight click|[B-HJ-Z])(?![}\w'’])/g, '{$1}');
+  if (!pad) return t.replace(/\bW A S D\b/g, '{W}{A}{S}{D}').replace(/(?<![{\w])(Shift|Space|Enter|Esc|[Ll]eft click|[Rr]ight click|[B-HJ-Z])(?![}\w'’])/g, '{$1}').replace(/\{(\w+)\}/g, (_, k) => `{${cap(k)}}`);
   for (const [r, s] of LINES) t = t.replace(r, s); return t.replace(/\b([Pp]ress) ([A-Z])\b/g, (m, p, k) => (KEY[k] ? `${p} {${KEY[k]}}` : m)).replace(/\{([^}]+)\}/g, (_, b) => `{${button(b)}}`).replace(/D-pad (?:up|down|left|right)|(?:[Ll]eft|[Rr]ight) stick/g, '{$&}');
 }
 /** A hint that names keys, as plain text. */
-export const hint = (t: string, pad: boolean) => (pad ? marked(t, true).replace(/[{}]/g, '') : t);
+export const hint = (t: string, pad: boolean) => marked(t, pad).replace(/\}\{/g, ' ').replace(/[{}]/g, '');
 /** The same on screen, with every key drawn as a key. */
 export function keyed(e: HTMLElement, t: string, pad: boolean) { e.textContent = ''; marked(t, pad).split(/\{([^}]+)\}/).forEach((q, i) => { if (!q) return; if (i % 2) { const k = document.createElement('span'); k.className = 'b-key sm'; k.textContent = q; e.append(k); } else e.append(q); }); return e; }

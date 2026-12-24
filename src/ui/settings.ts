@@ -1,10 +1,11 @@
 /** The settings sheet: four tabs, everything saved at once. */
 import type { Game, Settings } from '../core/types';
+import { useKeys } from '../core/keymap';
 import { el, looks } from './index';
 declare module '../core/types' { interface Settings { /** light of the whole picture, 1 is normal */ bright?: number; /** degrees added to the view on foot and in a car */ fov?: number; /** turning speed of the right stick */ pad?: number; /** the controller shakes */ rumble?: boolean; /** spoken lines: size, and a dark ground behind them */ subs?: number; subsBox?: boolean } }
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
 export const SET_TABS: [SetTab, string][] = [['picture', 'Picture'], ['sound', 'Sound'], ['controls', 'Controls'], ['game', 'Game']];
-const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, sfx: 0.9, dari: true, text: 1, map: 'turn', names: true, still: false, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, subs: 1, subsBox: false };
+const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, sfx: 0.9, dari: true, text: 1, map: 'turn', names: true, still: false, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, subs: 1, subsBox: false, keys: {} };
 /** quality: changes the picture quality, which takes a moment. redraw: the sheet again, after a change of its size. */
 export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: SetTab): void; quality(v: Settings['quality']): void; redraw(): void; feel(): void }) {
   const S = g.settings, save = () => { looks(S); g.saveSettings(); }; el('h2', '', s, 'Settings');
@@ -30,5 +31,5 @@ export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: Set
     seg<NonNullable<Settings['map']>>('Small map', [['Turns with you', 'turn'], ['North is up', 'north'], ['Off', 'off']], () => S.map ?? 'turn', (v) => (S.map = v)); seg('Place names', on, () => S.names !== false, (v) => (S.names = v), 'The quarter, road or place you are in');
     seg<NonNullable<Settings['season']>>('Season', [['Goes round', 'auto'], ['Spring', 'spring'], ['Summer', 'summer'], ['Autumn', 'autumn'], ['Winter', 'winter']], () => S.season ?? 'auto', (v) => (S.season = v), 'When you explore. The first story plays in summer; after it the year goes round by itself');
   }
-  const back = el('button', 'b-btn', s, 'Back to the standard settings'); back.onclick = () => { Object.assign(S, STANDARD); for (const k of ['master', 'music', 'sfx'] as const) g.audio.setVolume(k, S[k]); save(); act.redraw(); act.quality('high'); };
+  const back = el('button', 'b-btn', s, 'Back to the standard settings'); back.onclick = () => { Object.assign(S, STANDARD); useKeys({}); for (const k of ['master', 'music', 'sfx'] as const) g.audio.setVolume(k, S[k]); save(); act.redraw(); act.quality('high'); };
 }
