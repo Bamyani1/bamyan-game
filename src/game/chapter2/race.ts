@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Npc, NpcModel, Vehicle } from '../../core/types';
+import type { Game, Npc, NpcModel, Vehicle } from '../../core/types';
 import { phone, raise, vec, via } from '../kit';
 import { BIKE, type Mission, type Run } from '../run';
 import { B, K, N, Z, carWatch, face, two, turn } from '../story';
@@ -44,8 +44,10 @@ async function build(m: Run) {
 /** Neighbours who wait beside some of the gates. They come and go out of his sight. */
 function stands(m: Run, R: Race) {
   const g = m.g, at = R.gates.filter((_, i) => i === 3 || i === 7 || i === 9 || i === 12).map((k) => ({ k, who: [] as Npc[], done: false })), M: NpcModel[] = ['man_b', 'boy', 'woman_c', 'man_a', 'elder_man']; let wait = 0;
-  m.each((dt) => { if ((wait -= dt) > 0) return; wait = 0.5; const p = g.player.position; for (const [j, a] of at.entries()) { const d = Math.hypot(a.k.x - p.x, a.k.z - p.z); if (!a.who.length && !a.done && d < 240) { a.done = true; for (let i = 0; i < 5; i++) { const e = i % 2 ? 1 : -1, q = R.line.at(a.k.s + 3 + i * 1.7, e * (a.k.half + 0.7 + (i % 3) * 0.5)); if (g.vehicles.parkedAt(q.x, q.z, 0.4)) continue; const n = g.npcs.spawn({ model: M[(i + j) % 5], x: q.x, z: q.z, yaw: q.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2), story: true, anim: i % 3 === 1 ? 'wave' : 'cheer' }); a.who.push(n); } } else if (a.who.length && a.done && d < 30) { a.done = false; g.audio.play('cheer', { pos: a.who[0].position, vol: 0.7 }); g.audio.play('clap', { pos: a.who[0].position, vol: 0.6 }); } else if (a.who.length && d > 260) { a.done = true; for (const n of a.who.splice(0)) n.remove(); } } }, true); m.after(() => at.forEach((a) => a.who.splice(0).forEach((n) => n.remove())));
+  m.each((dt) => { if ((wait -= dt) > 0) return; wait = 0.5; const p = g.player.position; for (const [j, a] of at.entries()) { const d = Math.hypot(a.k.x - p.x, a.k.z - p.z); if (!a.who.length && !a.done && d < 240) { a.done = true; for (let i = 0; i < 5; i++) { const e = i % 2 ? 1 : -1, q = R.line.at(a.k.s + 3 + i * 1.7, e * (a.k.half + 0.7 + (i % 3) * 0.5)); if (g.vehicles.parkedAt(q.x, q.z, 0.4) || walled(g, q.x, q.z)) continue; const n = g.npcs.spawn({ model: M[(i + j) % 5], x: q.x, z: q.z, yaw: q.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2), story: true, anim: i % 3 === 1 ? 'wave' : 'cheer' }); a.who.push(n); } } else if (a.who.length && a.done && d < 30) { a.done = false; g.audio.play('cheer', { pos: a.who[0].position, vol: 0.7 }); g.audio.play('clap', { pos: a.who[0].position, vol: 0.6 }); } else if (a.who.length && d > 260) { a.done = true; for (const n of a.who.splice(0)) n.remove(); } } }, true); m.after(() => at.forEach((a) => a.who.splice(0).forEach((n) => n.remove())));
 }
+/** In a house, or with a shoulder in its wall. */
+const walled = (g: Game, x: number, z: number) => g.world.buildings.some((b) => Math.abs(b.p[0] - x) < 60 && Math.abs(b.p[1] - z) < 60 && [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].some(([a, c]) => inside(b.p, x + a, z + c)));
 const inside = (p: number[], x: number, z: number) => { let k = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) k = !k; return k; };
 const number = (m: Run, v: Vehicle, n: number) => { const p = plate(n); v.root.add(p); m.after(() => { p.removeFromParent(); drop(p); (p.material as THREE.Material).dispose(); }); };
 /** Places on the grid, two by two behind the first gate; Jan Mohsen has the last one. */
