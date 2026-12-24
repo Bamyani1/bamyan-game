@@ -288,6 +288,7 @@ Most visible first. Made from `main` at b9f5cd7: pictures of the game (high qual
 - **Fix:** M. `teahouse()` in `town/extras.ts`, `takht()` in `shop.ts`, `actors/ambient.ts`.
 
 ### 38. The stairs inside the cliff are drawn inside out (a bug)
+- **Done:** steps drawn the right way round, paler, with pipe handrails. The walls keep one texture.
 - **Where:** the climb inside the big niche (missions go there).
 - **Game:** steps show as thin dark slats, because `treads()` winds the stair faces backwards: tops face down, risers face uphill. Landings are right. No handrail, one wall texture.
 - **Real:** solid cut or plank steps, pale tan to whitish plaster, pipe handrails.
