@@ -163,7 +163,7 @@ def eng_petrol_0(): motor('eng_petrol_0', 'caridle', 2.5, 13.5, 28.95, 870, *LU[
 def eng_petrol_1(): motor('eng_petrol_1', 'car30', 19, 31, 30.2, 1812, *LU['petrol_1'])
 def eng_petrol_2(): motor('eng_petrol_2', 'landrover', 33, 38.5, 86, 2580, *LU['petrol_2'], hi=3800, L=2.4)
 def eng_diesel_0(): motor('eng_diesel_0', 'diesel2', 30, 47, 21.8, 654, *LU['diesel_0'])
-def eng_diesel_1(): motor('eng_diesel_1', 'truckidle', 10.5, 16.5, 13.8, 1656, *LU['diesel_1'], L=2.9)
+def eng_diesel_1(): motor('eng_diesel_1', 'truckidle', 10.5, 16.5, 13.8, 1512, *LU['diesel_1'], L=2.9)
 def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU['diesel_2'], L=3)
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
