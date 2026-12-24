@@ -72,7 +72,8 @@ export class Man implements Target {
   }
   /** The rifle lies beside him. */
   private lay() { const g = this.q.m.g, r = this.n.rig; letGo(r); this.gun.updateWorldMatrix(true, false); g.scene.attach(this.gun); const p = this.n.position, w = this.n.yaw + 1.2; this.gun.position.set(p.x + Math.sin(w) * 0.75, g.world.floorAt(p.x, p.z, p.y + 0.5) + 0.035, p.z + Math.cos(w) * 0.75); this.gun.rotation.set(0, w + 0.7, Math.PI / 2); this.q.m.after(() => this.gun.removeFromParent()); }
-  draw(l: Glow) { if (this.flashT > 0) { muzzle(this.gun, a); l.flash(a, 0.34, TONES.fire, this.flashT * 13, 5, serial); } }
+  /** A lamp on his chest: it shows where he looks. */
+  draw(l: Glow) { const n = this.n, g = this.q.m.g; if (!n.down && n.rig && n.position.distanceToSquared(g.camera.position) < 8100) { const y = n.yaw, s = Math.sin(y), c = Math.cos(y); n.rig.bone('Spine2', a); a.x += s * 0.2; a.z += c * 0.2; a.y += 0.1; b.subVectors(g.camera.position, a); const f = Math.max(0, (b.x * s + b.z * c) / (b.length() || 1)); l.flash(a, 0.09 + f * 0.13, TONES.lamp, 0.35 + f * 1.5); l.flash(a, 0.95, TONES.lamp, 0.05 + f * 0.05); l.field(n.position.x, n.position.z, y, 0.32, 8.5, TONES.lamp, 0.13); } if (this.flashT > 0) { muzzle(this.gun, a); l.flash(a, 0.34, TONES.fire, this.flashT * 13, 5, serial); } }
 }
 type V3 = THREE.Vector3;
 const oc = V(), ab = V(), ao = V(), cr = V(), pp = V();

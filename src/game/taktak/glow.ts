@@ -3,7 +3,7 @@ import type { Game, V3 } from '../../core/types';
 /** Everything that is drawn as light in Tak Tak: the rings of sound on the ground, the fields where a horn listens, shots and sparks. One mesh and one material for all of it, filled again each frame. */
 const MOST = 9000, UP = 0.07;
 export type Tone = [number, number, number];
-export const TONES = { mine: [0.62, 0.5, 0.3] as Tone, safe: [0.12, 0.62, 0.3] as Tone, heard: [0.95, 0.12, 0.05] as Tone, noise: [0.1, 0.42, 0.36] as Tone, horn: [0.52, 0.06, 0.03] as Tone, fire: [2.6, 1.5, 0.6] as Tone, spark: [1.1, 0.85, 0.5] as Tone };
+export const TONES = { mine: [0.62, 0.5, 0.3] as Tone, safe: [0.12, 0.62, 0.3] as Tone, heard: [0.95, 0.12, 0.05] as Tone, noise: [0.1, 0.42, 0.36] as Tone, horn: [0.52, 0.06, 0.03] as Tone, fire: [2.6, 1.5, 0.6] as Tone, spark: [1.1, 0.85, 0.5] as Tone, lamp: [1, 0.8, 0.46] as Tone };
 export class Glow {
   mesh: THREE.Mesh; private p = new Float32Array(MOST * 3); private c = new Float32Array(MOST * 3); private n = 0; private i = 0; private ix = new Uint16Array(MOST * 3); private pa: THREE.BufferAttribute; private ca: THREE.BufferAttribute; private xa: THREE.BufferAttribute;
   constructor(private g: Game) {

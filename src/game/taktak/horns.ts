@@ -27,7 +27,7 @@ export class Horn {
     const l = flat(P.position, this.pos), a = Math.abs(wrap(Math.atan2(P.position.x - this.pos.x, P.position.z - this.pos.z) - this.yaw)); this.inside = P.state !== 'dead' && a < HALF && l < REACH && l > 1.5; this.covered = this.inside && !!noise.cover; const r = noise.heard, loud = P.state !== 'dead' && r > 0.6 && (this.inside ? r > 4.6 || l < NEAR : r > l);
     this.ear = Math.max(0, Math.min(1, this.ear + (loud ? dt / (l < 16 ? 0.5 : 0.75) : -dt * 0.5))); if (this.ear >= 1 && this.rest <= 0) { this.rest = 5; this.ear = 0.4; this.s.heard(this, P.position); }
   }
-  draw(l: Glow, far: number) { if (this.cut || far > 110) return; const k = Math.min(1, (110 - far) / 30); l.field(this.pos.x, this.pos.z, this.yaw, HALF, REACH, this.covered ? TONES.safe : this.ear > 0.02 || this.aimT > 0 ? TONES.heard : TONES.horn, k * (this.covered ? 0.3 : 0.4 + this.ear * 0.35)); }
+  draw(l: Glow, far: number) { if (this.cut || far > 110) return; const k = Math.min(1, (110 - far) / 30); l.field(this.pos.x, this.pos.z, this.yaw, HALF, REACH, this.covered ? TONES.safe : this.ear > 0.02 || this.aimT > 0 ? TONES.heard : TONES.horn, k * (this.covered ? 0.24 : 0.31 + this.ear * 0.4)); }
 }
 export class Horns {
   list: Horn[] = []; busy = false; onCut: (h: Horn) => void = () => {}; onHear: (h: Horn, p: V3, twice: boolean) => void = () => {}; private last = -99;

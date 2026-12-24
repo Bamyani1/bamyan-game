@@ -70,7 +70,8 @@ export class Night {
   }
   // ---- who listens ----
   trucks() { for (const p of HORNS) this.horns.add(p, !!this.keep.cut?.includes(p.id)); }
-  guards() { ROUNDS.forEach((r, i) => { if (!this.keep.down?.includes(i)) this.squad.add(r).no = i; }); }
+  /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
+  guards(free?: { x: number; z: number }) { ROUNDS.forEach((r, i) => { if (!this.keep.down?.includes(i) && !(free && r.some((q) => flat(q, free) < 16))) this.squad.add(r).no = i; }); }
   /** Roya on her roof, headphones on, the field telephone beside her. */
   lookout(p: V3, yaw: number) { const m = this.m, g = m.g; this.roof = p.clone(); this.firm = false; const n = (this.roya = this.friend('roya', { x: p.x, y: p.y, z: p.z, yaw })); n.floor = p.y; void n.play('sit_ground', { loop: true }); this.hud.orders = true; g.ui.mark({ id: 'roya', pos: () => p, kind: 'place', label: 'Roya', near: 60 }); m.after(() => g.ui.unmark('roya')); return n; }
   friend(id: 'roya', s: { x: number; y: number; z: number; yaw: number }) { const n = this.m.person(id, 'woman_b', 'Roya', s, { look: 4 }) as unknown as Person, c = cups(); n.root.add(c); this.m.g.engine.adopt(c); n.held = { o: c, k: 'Head', off: EARS }; return n; }
@@ -97,6 +98,8 @@ export class Night {
   /** Where the gun truck will stop: fixed when he takes the bottle, so that he can set his trap. */
   trap: { x: number; z: number } | null = null;
   private plan() { const g = this.m.g, p = (this.trap = stopFor(g, this.squad.known)), at = V(p.x, g.world.floorAt(p.x, p.z), p.z); g.ui.mark({ id: 'trap', pos: () => at, kind: 'objective', label: 'It will stop here', near: 200 }); this.m.after(() => g.ui.unmark('trap')); g.ui.toast('Set a trap', 'The gun truck will stop in the ring. Put the bottle down in it, get away, and shoot it when they stand there.'); }
+  /** The truck goes home when it finds nobody. */
+  dismiss(now = false) { const t = this.truck; this.lost = 0; if (now) this.clock = null; if (!t || t.fate) return; this.truck = null; t.leave(now); } private lost = 0;
   // ---- the bottle ----
   async gas() {
     const m = this.m, g = m.g, s = spot(g, 'bolani_stall'), o = await g.assets.instance('props/gas_bottle.glb'); if (m.over) return; const x = s.x + Math.sin(s.yaw) * 1.6 + Math.cos(s.yaw) * 1.7, z = s.z + Math.cos(s.yaw) * 1.6 - Math.sin(s.yaw) * 1.7; const b = (this.bottle = new Bottle(m, o ?? new THREE.Group(), V(x, g.world.floorAt(x, z, s.y + 0.8), z), (p) => { this.truck?.blast(p, BANG); for (const q of this.squad.alive) { const l = q.pos.distanceTo(p); if (l < BANG) q.n.struck(l < 5 ? 999 : 50, p, true); } this.squad.raise(p, null, false, 80); this.noise.knock(40); }));
@@ -105,7 +108,7 @@ export class Night {
   // ---- every frame ----
   update(dt: number) {
     const m = this.m, g = m.g, P = g.player; if (!dt) return; const scene = P.state === 'scripted' || this.busy, free = P.state === 'foot' && !scene && !g.ui.blocking; this.homes(); this.settle(); this.shake(g.time); if (!scene) this.time += dt; this.keep.t = this.time; this.noise.update(dt); if (this.bottle) { this.bottle.update(); if (this.bottle.held !== this.held) { this.held = this.bottle.held; this.rifle.sling(this.held); if (this.held && this.fight && !this.truck && !this.trap) this.plan(); } } this.rifle.update(dt, free); this.orders.update(dt, free);
-    if (!scene) { this.horns.update(dt, this.noise); this.squad.update(dt); this.truck?.update(dt); if (this.clock !== null) { if ((this.clock -= dt) <= 0) this.roll(); else g.ui.timer(this.clock); } for (const l of this.later) l.t -= dt; for (const l of this.later.filter((q) => q.t <= 0)) { this.later.splice(this.later.indexOf(l), 1); const q = this.squad.add([l.d]); q.set('hunt'); } }
+    if (!scene) { this.horns.update(dt, this.noise); this.squad.update(dt); this.truck?.update(dt); if (this.clock !== null) { if ((this.clock -= dt) <= 0) this.roll(); else g.ui.timer(this.clock); } if (this.truck && !this.fight && !this.truck.fate) { this.lost = this.truck.sees || this.squad.angry || this.truck.mode === 'come' ? 0 : this.lost + dt; if (this.lost > 30) { this.dismiss(); g.ui.toast('The gun truck drives off', 'They did not find you.'); } } for (const l of this.later) l.t -= dt; for (const l of this.later.filter((q) => q.t <= 0)) { this.later.splice(this.later.indexOf(l), 1); const q = this.squad.add([l.d]); q.set('hunt'); } }
     /* his breath comes back when nobody has hit him for a while */ if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 3.6 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(11 * dt); this.hp = P.health;
     if (!this.fight) { const e = this.horns.ear, s = this.squad.sus; if (this.squad.angry && !this.dropped) this.dropped = true; if (this.dropped && !this.squad.angry && P.state !== 'dead') { this.dropped = false; g.audio.music('tense'); g.ui.toast('They have lost you', this.clock !== null ? 'The gun truck still comes.' : undefined); } g.ui.meter(e && e.ear > 0.05 ? `${e.p.name} hears something` : s > 0.05 ? 'Somebody sees something' : null, Math.max(e?.ear ?? 0, s), 1); }
     this.draw(); this.hud.update(dt, { rifle: this.rifle, orders: this.orders, noise: this.noise, squad: this.squad, clear: this.sees(P.position), busy: scene || P.state === 'dead', truck: this.truck && !this.truck.fate ? { warn: this.truck.warn, pos: this.truck.car.position } : null });
