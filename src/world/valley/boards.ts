@@ -7,12 +7,14 @@ interface Board { x: number; y: number; z: number; yaw: number; n: number }
 /** Where the boards stand: on the right of the road, a little before the first houses, seen by those who drive in. */
 function spots(g: Game, names: { x: number; z: number }[]): Board[] {
   const w = g.world, out: Board[] = [];
+  /** in or right beside a river */ const wet = (x: number, z: number) => w.valley!.rivers.some(({ w: wide, p }) => { for (let e = 0; e < p.length - 3; e += 2) { const ax = p[e], az = p[e + 1], ux = p[e + 2] - ax, uz = p[e + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); if (Math.hypot(ax + ux * t - x, az + uz * t - z) < wide / 2 + 3) return true; } return false; });
+  /** a trunk in it, or right before it */ const trunk = (x: number, z: number, fx: number, fz: number) => { const L = w.light!, t = L.tiles.get(tileKey(tileAt(x), tileAt(z))); if (t) for (let e = t.from * 6; e < (t.from + t.n) * 6; e += 6) { const a = L.trees[e] - x, b = L.trees[e + 2] - z, f = a * fx + b * fz; if (f > -1.5 && f < 12 && Math.abs(a * fz - b * fx) < 1.6) return true; } return false; };
   const free = (x: number, z: number) => { const t = w.light?.tiles.get(tileKey(tileAt(x), tileAt(z))); if (!t) return false; const X = x - middleOf(t.i), Z = z - middleOf(t.k), h = t.houses; for (let e = 0; e < h.length; e += 7) if (Math.hypot(h[e] / 16 - X, h[e + 1] / 16 - Z) < Math.hypot(h[e + 2], h[e + 3]) / 16 + 2.5) return false; const r = w.nearestRoad(x, z, 14); return (!r || r.dist > r.road.w / 2 + 0.7) && !out.some((b) => Math.hypot(b.x - x, b.z - z) < 60); };
   names.forEach((v, n) => {
     const r = w.nearestRoad(v.x, v.z, 520, 5) ?? w.nearestRoad(v.x, v.z, 360, 3); if (!r) return; const p = r.road.p, m = p.length / 3, at = r.k / 3;
     for (const s of [-1, 1]) for (let i = at + s, L = 0; i > 0 && i < m - 1; i += s) {
       const x = p[i * 3], z = p[i * 3 + 2]; L += Math.hypot(x - p[(i - s) * 3], z - p[(i - s) * 3 + 2]); if (L > 520) break; if (L < 130 || Math.hypot(x - v.x, z - v.z) < 150) continue;
-      let dx = p[(i - s) * 3] - x, dz = p[(i - s) * 3 + 2] - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const o = r.road.w / 2 + 1.5, X = x - dz * o, Z = z + dx * o; if (!free(X, Z)) continue; out.push({ x: X, y: p[i * 3 + 1], z: Z, yaw: Math.atan2(-dx, -dz), n }); break;
+      let dx = p[(i - s) * 3] - x, dz = p[(i - s) * 3 + 2] - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const o = r.road.w / 2 + 1.5, X = x - dz * o, Z = z + dx * o; if (!free(X, Z) || trunk(X, Z, -dx, -dz) || wet(X, Z)) continue; out.push({ x: X, y: p[i * 3 + 1], z: Z, yaw: Math.atan2(-dx, -dz), n }); break;
     }
   });
   return out;
