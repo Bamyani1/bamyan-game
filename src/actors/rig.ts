@@ -484,6 +484,14 @@ const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1
 interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion }[] }
 const tQ = new THREE.Quaternion(), tR = new THREE.Quaternion(), tM = new THREE.Matrix4(), tN = new THREE.Vector3(), tC = new THREE.Vector3();
 
+type Dressed = MeshDef & { coats?: Record<string, MeshDef | null>; sewing?: Record<string, Promise<void>> };
+/** Which part of somebody is the body, and which coat fits it: long or short, thin under a shawl. */
+function coatKey(def: CharDef, far: boolean, long: boolean): [number, Dressed, string] { const D = far ? def.low : def.meshes, is = (d: MeshDef, r: RegExp) => r.test(([d.mat].flat()[0] as THREE.Material).name), i = D.findIndex((d) => is(d, /_body/)); return [i, D[i], (long ? 'long' : 'short') + (D.some((q) => is(q, /_shawl/)) ? '_shawl' : '')]; }
+/** Has the coat for this body sewn. Call it and wait before Rig.warm(). */
+export async function coats(def: CharDef, long = false) { await Promise.all([false, true].map((far) => { const [i, own, key] = coatKey(def, far, long); if (i < 0) return; return ((own.sewing ??= {})[key] ??= jacket(own, CLOTH, long, key.endsWith('_shawl')).then((d) => { (own.coats ??= {})[key] = d; })); })); }
+function woolen(colour: number, far: boolean, eye = new THREE.Vector3(0, 1.6, 0)) { const key = 'jacket' + colour + +far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far, eye, sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); } return v; }
+/** A coat near and far, to be prepared while loading. */
+export async function coatSamples(def: CharDef) { await coats(def); return [false, true].flatMap((far) => { const [i, own, key] = coatKey(def, far, false), d = i < 0 ? null : own.coats?.[key]; if (!d) return []; const m = new THREE.SkinnedMesh(d.geo, woolen(0x3a3f49, far, def.face?.mid)); m.receiveShadow = true; return [m]; }); }
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
   full: THREE.SkinnedMesh[] = []; low: THREE.SkinnedMesh[] = []; key = {} as Record<KeyBone, number>;
@@ -530,11 +538,11 @@ export class Rig {
   /** Every triangle for a person close by, the thinner body a few steps away. */
   setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && m.geometry === (on ? d.mid : d.geo)) m.geometry = on ? d.geo : d.mid; }); }
   private wool: { colour: number; hem: number } | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
-  /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. */
+  /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. The coat has to be there already: see coats(). */
   warm(colour: number | null, long = false) {
     this.wool = colour === null ? null : { colour, hem: long ? LONG : HEM };
     for (const m of this.coat) m.removeFromParent(); this.coat.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
-    [this.full, this.low].forEach((L, far) => { const D = far ? this.def.low : this.def.meshes, i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name)); if (i < 0) return; const own = D[i] as MeshDef & { coats?: Record<string, MeshDef | null> }, d = ((own.coats ??= {})[long ? 'long' : 'short'] ??= jacket(D[i], CLOTH, long, D.some((q) => /_shawl/.test(([q.mat].flat()[0] as THREE.Material).name)))); if (!d) return; const key = 'jacket' + colour + far; let v = made.get(key); if (!v) { const s = new THREE.MeshStandardMaterial({ name: 'winter_jacket', color: colour, roughness: 0.95, side: THREE.DoubleSide }); dress(s, { kind: 'cloth', far: !!far, eye: this.def.face?.mid ?? new THREE.Vector3(0, 1.6, 0), sway: 0 }, { dust: 0.3 }); made.set(key, (v = s)); }
+    [this.full, this.low].forEach((L, far) => { const [i, own, key] = coatKey(this.def, !!far, long); if (i < 0) return; const d = own.coats?.[key]; if (!d) return; const v = woolen(colour, !!far, this.def.face?.mid);
       const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; m.bindMode = 'detached'; m.bind(L[i].skeleton, I4); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
   }
