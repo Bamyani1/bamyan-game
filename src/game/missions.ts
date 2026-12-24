@@ -45,7 +45,7 @@ class Missions implements MissionsApi {
   /** Out of the game, back to the title, without loading everything again. The save stays as it is. */
   async quit() {
     const g = this.g, P = g.player, old = this.run, me = ++this.token; this.save(); this.busy = false; old?.stop(); await g.ui.fade(1, 0.5); if (me !== this.token) return; g.interact.remove('story-start'); this.free.leave(); this.free.life.wheels.hide(); old?.clean(); this.run = null; g.ui.reset();
-    if (P.vehicle) g.vehicles.exit(); const h = spot(g, 'home'); if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw); P.carry(null); void P.play(null); P.teleport(h.x, h.z, h.yaw, h.y); P.camera.release(); g.started = false;
+    if (P.vehicle) g.vehicles.exit(); const h = spot(g, 'home'); if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw); P.carry(null); void P.play(null); P.teleport(h.x, h.z, h.yaw, h.y); P.setControl(true); P.camera.release(); g.started = false;
   }
   private t0 = 0; /** a try from the start: its time is worth telling */ private whole = false;
   private async go(m: Mission, from: number, keep: Record<string, unknown>, again = false) {
