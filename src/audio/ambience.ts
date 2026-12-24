@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, LoopHandle } from '../core/types';
 import { nameId } from '../world/town/sites';
 import { PLACES } from '../world/town/places/list';
-import { ditchCells } from '../world/ground';
+import { ditchAt, ditchCells } from '../world/ground';
 import { CAP, type Mixer } from './mixer';
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -76,7 +76,7 @@ export class Ambience {
   /** Looks for water in a field ditch round the listener, a few points at a time. */
   private seekDitch(x: number, z: number) {
     const w = this.g.world, q = this.ditch, S = this.streams;
-    if (ditchCells.size !== this.cells) { this.cells = ditchCells.size; const near = new Map<number, number[]>(); for (const [k, v] of ditchCells) { if (v !== 2) continue; const cx = Math.floor(k / 8192) - 4096, cz = (k % 8192) - 4096; near.set(key(cx * 4, cz * 4), [cx + 0.5, cz + 0.5]); } this.streams = new Float32Array([...this.mapped, ...[...near.values()].flat()]); }
+    if (ditchCells.size !== this.cells) { this.cells = ditchCells.size; const near = new Map<number, number[]>(); for (const [k, v] of ditchCells) { if (v !== 2) continue; const [cx, cz] = ditchAt(k); near.set(key(cx * 4, cz * 4), [cx + 0.5, cz + 0.5]); } this.streams = new Float32Array([...this.mapped, ...[...near.values()].flat()]); }
     // the ditches that are drawn (or mapped) win; the wet ground is only a guess for when there are none
     let best = 30 * 30; for (let i = 0; i < S.length; i += 2) { const d = (S[i] - x) ** 2 + (S[i + 1] - z) ** 2; if (d < best) { best = d; q.x = S[i]; q.z = S[i + 1]; q.on = true; } } if (S.length) { q.on = best < 30 * 30; return; } for (let n = 0; n < 4; n++) { const [dx, dz] = RING[q.i], px = x + dx, pz = z + dz, d = Math.hypot(dx, dz); if (d < q.best && w.wetAt(px, pz) > 0.3 && w.fieldAt(px + 4, pz) + w.fieldAt(px - 4, pz) + w.fieldAt(px, pz + 4) + w.fieldAt(px, pz - 4) > 0.6) { q.best = d; q.bx = px; q.bz = pz; } if (++q.i >= RING.length) { q.i = 0; q.on = q.best < 1e9; if (q.on) { q.x = q.bx; q.z = q.bz; } q.best = 1e9; } }
   }
@@ -84,7 +84,7 @@ export class Ambience {
     const g = this.g, w = g.world, m = this.m; this.o.set(m.lx, m.ly, m.lz); const pp = g.player.position; if (typeof pp?.x === 'number') this.o.set(pp.x, pp.y + 1.6, pp.z); const o = this.o;
     if ((this.rayT -= dt) <= 0) { this.rayT = 0.06; const r = g.physics.raycast(o, RAYS[this.ray], 20); this.hit[this.ray] = r ? r.dist : 99; this.ray = (this.ray + 1) % RAYS.length; }
     if ((this.t -= dt) > 0) return; const e = 0.2 - this.t; this.t = 0.2; m.dull();
-    const x = m.lx, z = m.lz, H = g.sky?.time ?? 12, h = this.hit, inMap = Math.abs(x) < w.half && Math.abs(z) < w.half;
+    const x = m.lx, z = m.lz, H = g.sky?.time ?? 12, h = this.hit, inMap = w.known(x, z);
     const sk = g.sky as unknown as { rain?: number; wind?: number; dust?: number; wet?: number } | undefined, rain = (this.rain = sk?.rain ?? 0), blow = sk?.wind ?? 0, dust = sk?.dust ?? 0; this.wet = sk?.wet ?? 0;
     // Shelter: a low ceiling and walls close by. Inside the cliff it rings; in a mud house it only dulls, with a short room.
     let walls = 0; for (let i = 1; i < 5; i++) if (h[i] < 14) walls++; const roof = h[0] < 9 ? 1 : 0, close = roof * step(1, 3.5, walls + (h[5] < 9 ? 0.5 : 0) + (h[6] < 9 ? 0.5 : 0)); this.indoor += (close - this.indoor) * Math.min(1, e * 4); const ind = this.indoor, out = 1 - 0.8 * ind;
