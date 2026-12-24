@@ -1,8 +1,10 @@
 /** Loaded before town.worker.ts: every cell mesh leaves the worker sorted by place, with a box for each part (see core/parts.ts). */
 import { divide, type Parts } from '../../core/parts';
-import type { Geo } from './mb';
+import { L, type Geo } from './mb';
 import { CS, HALF, NC } from './layout';
-export type Cut = Geo & { parts: Parts };
+export type Cut = Geo & { parts: Parts; /** loose cloth, 4 m squares: x, y, z, square metres */ cloth?: Float32Array };
+/** Where cloth hangs that the wind can move (see slack in mb.ts), for the sounds. */
+function cloths(g: Geo) { const m = new Map<number, number[]>(), P = g.p, N = g.n, I = g.i; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (g.d[a * 4] !== L.CLOTH || Math.min(...[a, b, c].map((v) => N[v * 4] ** 2 + N[v * 4 + 1] ** 2 + N[v * 4 + 2] ** 2)) > 12500) continue; const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2], s = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 4 /* both sides are drawn */, k = Math.floor((P[a * 3] + 4096) / 4) * 4096 + Math.floor((P[a * 3 + 2] + 4096) / 4); let q = m.get(k); if (!q) m.set(k, (q = [0, 0, 0, 0])); for (let i = 0; i < 3; i++) q[i] += P[a * 3 + i] * s; q[3] += s; } const o: number[] = []; for (const q of m.values()) if (q[3] > 0.3) o.push(q[0] / q[3], q[1] / q[3], q[2] / q[3], q[3]); return new Float32Array(o); }
 /** Parts: 16 m squares close by, 32 m squares in the middle town, whole 64 m cells far away. Their key holds the cell, for the detail mask: key = cell * 16 + square. */
 function sort(g: Geo, lod: number, cx: number, cz: number, span: number) {
   const n = g.i.length / 3, m = lod ? (lod === 1 ? 2 : 1) : 4, w = CS / m, key = new Uint16Array(n), P = g.p, I = g.i, x0 = cx * CS - HALF, z0 = cz * CS - HALF, one = (v: number) => (v < 0 ? 0 : v >= m ? m - 1 : v);
@@ -10,7 +12,7 @@ function sort(g: Geo, lod: number, cx: number, cz: number, span: number) {
   // goods that a model replaces close by stay together
   const s = g.sw; for (let q = 0; q < s.length; q += 20) { const a = s[q + 18] / 3, k = s[q + 19] / 3; if (k > 0) key.fill(key[a], a, a + k); }
   const r = divide(P, I, [g.cast, g.cast + g.small, I.length], key, span * span * 16); for (let q = 0; q < s.length; q += 20) if (s[q + 19] > 0) s[q + 18] = r.to[s[q + 18] / 3] * 3;
-  for (let q = 0; q < r.parts.key.length; q++) { const c = r.parts.key[q] >> 4; r.parts.key[q] = (cz + Math.floor(c / span)) * NC + cx + (c % span); } g.i = r.i; g.cast = r.ends[0]; g.small = r.ends[1] - r.ends[0]; (g as Cut).parts = r.parts;
+  for (let q = 0; q < r.parts.key.length; q++) { const c = r.parts.key[q] >> 4; r.parts.key[q] = (cz + Math.floor(c / span)) * NC + cx + (c % span); } g.i = r.i; g.cast = r.ends[0]; g.small = r.ends[1] - r.ends[0]; (g as Cut).parts = r.parts; if (!lod) (g as Cut).cloth = cloths(g);
 }
 const out = self as unknown as { postMessage(d: unknown, t?: Transferable[]): void }, post = out.postMessage.bind(self);
 out.postMessage = (d, t = []) => { const c = d as { t: string; g: Geo | null; key: string }; if (c.t === 'cell' && c.g) { const [lod, cx, cz] = c.key.split(',').map(Number), was = c.g.i.buffer as ArrayBuffer; sort(c.g, lod, cx, cz, [1, 4, 16][lod]); t = [...t.filter((b) => b !== was), c.g.i.buffer as ArrayBuffer]; } post(d, t); };

@@ -4,6 +4,8 @@ import { Probes } from '../core/post/probes';
 import { Rain } from '../core/post/rain';
 import { Snowfall } from '../core/post/snowfall';
 /** What moves in the air: hearth smoke over the houses, doves and raptors, dust blown off bare ground. Three draw calls, all motion on the GPU. */
+/** Colour and strength of the sun and of the sky on thin things in the air; also used by loose.ts. */
+export const light = { sun: { value: new THREE.Color() }, amb: { value: new THREE.Color() } };
 const PLUMES = 150, GUSTS = 46, FLOCKS = 12;
 const NOISE = /* glsl */ `float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float n1(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }`;
 const LIT = /* glsl */ `uniform vec3 sun,amb,gSunDir; vec3 lit(vec3 c,vec3 w,float up){ vec3 v=normalize(w-cameraPosition); float f=pow(max(dot(v,gSunDir),0.),5.); return c*(sun*(.2+.25*up+.7*f)*.3183+amb*.85); }`;
@@ -15,7 +17,7 @@ class Air implements System {
   private birds!: THREE.InstancedMesh; private bR!: THREE.InstancedBufferAttribute; private bF!: THREE.InstancedBufferAttribute; private rest!: Float32Array; private shown = -1; private flocks: Flock[] = []; private first: number[] = []; private scan = 0; private t = 0; private devil = { x: 0, z: 0, y: 0, t: -1, life: 0 };
   private probes: Probes; private rain: Rain; private flakes: Snowfall; private look = new THREE.Vector3(); private wet = new THREE.Color(); private near = 0; private eye = new THREE.Vector3();
   constructor(private g: Game) {
-    const e = g.engine.uniforms; this.U = { gTime: e.gTime, gWind: e.gWind, gSunDir: e.gSunDir, sun: { value: new THREE.Color() }, amb: { value: new THREE.Color() }, fl: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, fp: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, awake: { value: 1 } };
+    const e = g.engine.uniforms; this.U = { gTime: e.gTime, gWind: e.gWind, gSunDir: e.gSunDir, sun: light.sun, amb: light.amb, fl: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, fp: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4()) }, awake: { value: 1 } };
     this.probes = new Probes(g.physics, (x, z) => g.world.heightAt(x, z)); e.tProbe.value = this.probes.tex; e.gProbe.value = this.probes.centre; this.rain = new Rain(e as never); g.scene.add(this.rain.mesh); this.flakes = new Snowfall(e as never); g.scene.add(this.flakes.mesh);
     /* the year stands still in summer until the first story is told */ g.on('game:start', () => { if (g.missions?.index === 0) g.sky.cal.reset(); });
   }
