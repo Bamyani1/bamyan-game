@@ -5,7 +5,7 @@ import { bag, dome, foodMat, mudSkin } from './bags';
 import type { Life } from '../life';
 import { Act, type Info } from '../life/act';
 import { box, mesh, rod, std } from '../life/things';
-import { homeDoor } from './home';
+import { HOME, homeDoor } from './home';
 import { EGGS, EXTRAS, LIMIT, RENT, ROUND, type Own } from './list';
 import { CELLAR, count, FREIGHT, put, take } from './market';
 import { Bagging } from './trade';
@@ -25,7 +25,7 @@ export class HomeYard extends Act {
   /** Hens and the guest's bed, as far as he has them. */
   private fill() {
     if (has(this.L, 'hens') && !this.hens.length) { const c = this.w(-2.5, 0, 0.2); for (let i = 0; i < 5; i++) this.hens.push(new Animal(this.g, 'chicken', c.x + Math.sin(i * 1.3) * 1.6, c.z + Math.cos(i * 1.3) * 1.6, { x: c.x, z: c.z, r: 3.2 })); }
-    if (has(this.L, 'guest') && this.root && !this.root.getObjectByName('guest')) { const o = new THREE.Group(); o.name = 'guest'; this.root.add(o); void this.prop('charpai', 2.4, 0, 2.1, Math.PI / 2).then((q) => { if (q) o.add(q); }); this.solid(2.4, 0.25, 2.1, 0.95, 0.25, 0.5); }
+    if (has(this.L, 'guest') && this.root && !this.root.getObjectByName('guest')) { const o = new THREE.Group(); o.name = 'guest'; this.root.add(o); const a = this.g.world.anchors.get(`${HOME}_store`); if (!a) return; /* along the wall of the store room, away from its door */ const S = this.spot, yaw = a.yaw - S.yaw, c = Math.cos(a.yaw), n = Math.sin(a.yaw), X = a.x + 1.1 * c - 0.15 * n - S.x, Z = a.z - 1.1 * n - 0.15 * c - S.z, cs = Math.cos(S.yaw), sn = Math.sin(S.yaw), x = X * cs - Z * sn, y = a.y - S.y, z = X * sn + Z * cs; void this.prop('charpai', x, y, z, yaw).then((q) => { if (q) o.add(q); }); this.solid(x, y + 0.25, z, 0.5, 0.25, 0.95); }
   }
   private run(dt: number) { for (const h of this.hens) h.update(dt, this.hens); }
   idle(dt: number, d: number) { if (d < 110) this.run(dt); }
