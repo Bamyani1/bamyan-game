@@ -235,6 +235,7 @@ export class Hero implements PlayerApi {
   pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = this.low; r.carry += ((this.load ? 1 : 0) - r.carry) * e(9);
+    r.heading = this.riding || this.mount ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.vault || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {
       const v = this.vault ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
