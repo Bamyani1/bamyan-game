@@ -1,0 +1,104 @@
+# Chapter two: The Second Lamp (چراغ دوم)
+
+Eight missions after *The Light of Salsal*. They run from the end of summer to the longest night of the year. The first six missions stay as they are.
+
+## The idea in five lines
+- After the night of the light, everybody in the valley has Jan Mohsen's number. Basir painted it on the wall of the tea house: "Driver. Day and night."
+- On the broken edge of the relic Ustad Zahra finds the tips of other fingers. The lamp was being handed to somebody. The other half is missing.
+- Nobody stole it. In the hard years a girl from the caves hid it, so that it would be there later. She is an old woman now, Bibi Gul, and she tells nobody who asks from inside a car.
+- A stranger with a very clean car wants the piece as well. He is no fighter. He only has money and no time.
+- Everyone Jan Mohsen helps on the way stands in the snow on the last night with a lamp in the hand, between Salsal and Shahmama.
+
+**What it is about.** Chapter one asked who takes. This one asks who keeps. Trust grows with each job, and the last mission pays it back.
+
+**Tone.** As before: dry, warm, short lines. Danger comes from the dark, the cold, height and weight, not from fists. Nobody dies. There is no fight in this chapter.
+
+## People
+Old: Jan Mohsen, Kaka Qurban, Ustad Zahra, Basir, Haji Murad. All new people are invented.
+
+| Who | What they are | Where they come back |
+|---|---|---|
+| **Nilofar**, 22 | mechanic's daughter, fastest rider in the valley, repairs what others break | race, rope rescue, snow, last night |
+| **Bibi Gul**, about 70 | grew up in the caves, kept the second half of the relic | photograph, search, truck, last night |
+| **Omid**, 9 | her grandson, herds sheep | search, last night |
+| **Shir Agha** | owner of a painted truck, proud of everything on it except the brakes | truck, last night |
+| **Farid**, 20 | student, measures the cliff for his diploma | rope rescue, last night |
+| **The Guest** | polite stranger with a clean car, buys old things for somebody else | follow, snow, last night |
+
+## The missions
+
+No two ask for the same thing, and none repeats the first six (ride, haul, climb and photograph evidence, chase, sneak and fight, drive under attack).
+
+| # | Title | When | What the player does | How it can fail |
+|---|---|---|---|---|
+| 7 | **The Valley Race** مسابقه دره | early autumn, morning | motorbike race against five riders, round the bazaar and the road below the cliff, through gates | not among the first three, bike wrecked |
+| 8 | **The Old Photograph** عکس کهنه | early autumn, day | finds the exact spot, height and angle of three old pictures; the print lies over the view and has to match | no fail, only time |
+| 9 | **The Clean Car** موتر پاک | autumn, afternoon | follows a car through town: close enough not to lose it, far enough not to be seen; stops when it stops; listens on foot | seen, or lost |
+| 10 | **The Lost Lamb** بره گم‌شده | late autumn, windy night | searches the hills behind the cliff with a lantern and his ears: call, stand still, listen, walk; carries the boy home | the boy gets too cold |
+| 11 | **Hot Brakes** برک داغ | first frost, dusk | brings a loaded truck down from the plateau; the brakes heat up and fade, the engine has to do the work | brakes gone, truck wrecked |
+| 12 | **The Ledge** لب صخره | clear cold morning | goes down the cliff on a rope: lets it out, swings past the rotten rock, reaches the ledge, brings a student up | rope or strength runs out |
+| 13 | **White Road** سرک سفید | first big snow | drives out into drifting snow, digs a minibus free, pulls it with a rope without snapping it | engine freezes, rope snaps |
+| 14 | **The Light of Shahmama** روشنایی شهمامه | longest night of the year | carries a flame from one niche to the other, shields it from the gusts, lights the lamps of those he helped | the flame goes out (back to the last lamp) |
+
+### 7. The Valley Race
+Start: the tea house. The valley holds its autumn race: two rounds, six motorbikes, gates of poplar poles and cloth. First prize: a set of new tyres. Kaka Qurban has already promised them to the pickup.
+Round (real roads): tea house, west bridge, up to the cliff road, east below the cliff past both niches, north bridge, back through the bazaar.
+The other riders are people, not walls: they brake late, run wide, and one of them, Nilofar, is better than you. Finishing in the first three is enough. Beating her is an extra, and she will mention it either way.
+End: Zahra calls. The relic has a second edge.
+
+### 8. The Old Photograph
+Start: the Department of Culture and Information. Zahra has three prints that her teacher took fifty years ago. On the back he wrote only: "Stand where I stood."
+1. The great niche from the road below, with Salsal still in it.
+2. The whole cliff from the hill of the yurts.
+3. Shahmama's niche from its foot. A girl stands beside the wall with something wrapped in a scarf.
+
+Raise the camera, and the print lies over the view, half see-through. Walk, turn and zoom until the edges agree, then press the shutter. In the first picture the empty niche and the old print become one for a moment.
+End: Kaka Qurban knows the girl. "That is Gul. She once hit me with a snowball. It had a stone in it." A man with a clean car has asked for copies of the same picture.
+
+### 9. The Clean Car
+Start: the bazaar. The Guest asks the shopkeepers for "the girl in the picture". Zahra: "A man may ask questions. I would like to know who he asks."
+Follow him at a distance. Too near or too long in his mirror and he grows nervous; too far and he is gone. He stops at a shop and later at a hotel: park, wait, do not stand in his view. At the last stop follow him on foot and listen from behind a wall.
+End: he does not know who she is, but he has money for anyone who does. "Before the snow," he says into the phone. So Jan Mohsen must find her first.
+
+### 10. The Lost Lamb
+Start: the wall with the number has worked. A call at night: Omid has not come home. He went back up for a lamb.
+Behind the cliff there is no road and no light. The lantern shows ten metres. Call (H), stand still, listen: the answer comes from the right side, and the wind covers it when it gusts. On the way lie a scarf, a stick, small hoof marks. The neighbours' lamps move along the slope as well.
+When he is found he will not leave the lamb. Jan Mohsen carries the boy, the boy carries the lamb.
+End: the grandmother is Bibi Gul. She gives tea, looks at his shoes and says: "You came on foot. Good." No more than that. "Ask me again when the potatoes are in."
+
+### 11. Hot Brakes
+Start: the new town on the plateau. Frost tonight, and the potatoes of forty families stand on Shir Agha's truck. His wrist is bandaged. Bibi Gul sits in the cab already, because eleven of the sacks are hers.
+Downhill with seven tons. Short, hard braking heats the drums; hot drums do not brake. Keep it slow in time, let the engine hold it, let the brakes cool on the flat, sound the horn.
+On the way she talks. The hard years, the winter, what people hid and where. "I took the one thing that was small enough." It is still in the cliff, "where a girl could climb and an old woman cannot".
+
+### 12. The Ledge
+Start: the top of the cliff, near Shahmama. Farid knew the place from his measurements and did not wait. His rope was a clothes line. He sits on a ledge with a bad ankle and a tin box.
+Nilofar's rope, Kaka's pickup as the anchor, Basir at the wheel. "Only forwards," he promises.
+Go down: let the rope out, push off, swing past the loose rock, rest on the holds before the hands give up. Bring Farid up in short pulls, when the wind drops.
+End: in the tin, in a child's scarf, lies the second hand. The two edges fit. Zahra says nothing for the first time in thirty years.
+
+### 13. White Road
+Start: the telephone, before dawn. The minibus to Kabul left in the evening and has not passed the last village. Nobody on it answers. In the night the tin box disappeared from Zahra's office as well.
+Snow across the road, poles as the only edge. Find the bus by its lamp, dig the wheels free, tie the rope, pull gently: a jerk snaps it. Eleven people sit inside. The Guest is one of them, with the tin on his knees.
+Nobody says a word about it. He gets a blanket and a glass of tea like everybody else.
+End: at the tea house he puts the tin on the table. "Nobody asked me what was in my bag." Kaka: "We could see that you were cold."
+
+### 14. The Light of Shahmama
+Start: the great niche, the longest night of the year (shab-e chella). The projector has no power tonight, and nobody misses it.
+Jan Mohsen takes a flame from Salsal's lamp and carries it along the foot of the cliff, some 800 metres, to Shahmama. The wind comes in gusts: stop, turn your back, put a hand in front of it. On the way people wait with lamps that are not lit: Shir Agha, Omid with the lamb, Farid on a crutch, Nilofar, the passengers, the Guest a little to the side. Each lamp he lights keeps the way behind him, and the row of lights grows across the valley.
+At the end Bibi Gul puts the second hand beside the first. Kaka Qurban brings a snowball. Without a stone.
+
+## What is real
+- Both niches, the cliff, the cave rooms, the roads, bridges, the hotel hill, the Department of Culture, the plateau and the villages stand where the map has them.
+- Salsal (55 m) and Shahmama (38 m) are the names people use. Wikipedia gives "the light shines through the universe" and "queen mother" for them. https://en.wikipedia.org/wiki/Buddhas_of_Bamiyan
+- Cycling and racing have a real place here: a mountain bike race with 50 riders, 20 of them women, was held near the town in September 2018. https://www.peopleforbikes.org/news/racing-dara-e-azhdahar-mtb-afghanistan
+- Potatoes are the main crop. https://www.potatopro.com/news/2018/afghan-bamiyan-people-turn-potato-growing-make-living
+- Old photographs of the cliff exist from about 1940, 1963 and 1977. The three prints in the story are invented and made from the game's own view. https://rarehistoricalphotos.com/buddhas-bamiyan-old-photos/
+
+## To check by somebody from Bamyan
+- Salsal and Shahmama as a couple: often told, but I found no written source. The text only says "people say".
+- How the longest night (shab-e chella) is kept in Bamyan.
+- All new Dari lines: `docs/dari_to_check.md`.
+
+## Order of work
+7, 8, 9, 10, 12, 11 on today's map and weather. 13 when snow is in the game. 14 last, because it needs everybody. Each mission: rules played by a bot in the cloud, pictures of every scene, replay on the Mac, then merged.
