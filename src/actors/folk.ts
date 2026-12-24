@@ -29,7 +29,7 @@ export class Folk {
   start() { if (this.ending > 0) this.sweep(); this.hour = -1; this.free = true; if (this.fronts) this.fronts.free = true; }
   /** A mission begins: the hero's hands are free at once; the street changes when the screen is black. */
   end() { this.free = false; this.lent?.(); const n = this.need; this.need = null; if (n) { this.g.player.carry(null); if (n.s.steps) this.amb.drop(n.s); n.over(); } this.ending = 0.65; }
-  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); }
+  private sweep() { this.ending = 0; this.amb.indoors.clear(); this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); }
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }
