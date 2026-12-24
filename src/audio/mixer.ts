@@ -30,7 +30,7 @@ export class Mixer {
   ctx: AudioContext; out: GainNode; world: GainNode; bus: Record<Bus | 'music', GainNode>; ambTone: BiquadFilterNode; reverbIn: GainNode; meter: AnalyserNode;
   /** Sources sounding now. */ live = 0;
   private clips = new Map<string, Clip>(); private raw = new Map<string, ArrayBuffer>(); private index: Record<string, Meta> = {}; private base: string; private missing = new Set<string>();
-  private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private drifts: Drift[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number>(); private lastAt = new Map<string, number>();
+  private ch: Channel[] = []; private flat: Channel[] = []; private placed: Placed[] = []; private drifts: Drift[] = []; private turn = 0; private loading = new Set<string>(); private echoing = false; private lastTake = new Map<string, number[]>(); private lastAt = new Map<string, number>();
   private k: { master: Knob; pause: Knob; music: Knob; sfx: Knob; amb: Knob; ui: Knob; cave: Knob; niche: Knob; room: Knob; tone: Knob };
   private vol = { master: 0.8, music: 0.6, sfx: 0.9 }; private ducked = false; private aside = false; /** the list of files is here */ ready = false;
   lx = 0; ly = 0; lz = 0;
@@ -114,7 +114,7 @@ export class Mixer {
     for (const q of list) { if (!q.src || q.end <= now) { h = q; break; } if (!worst || q.prio < worst.prio || (q.prio === worst.prio && q.end < worst.end)) worst = q; }
     if (!h || this.live >= CAP) { if (!worst) for (const q of list) if (q.src && q.end > now && (!worst || q.prio < worst.prio)) worst = q; if (!worst || worst.prio > prio) return false; h = worst; }
     let t = now + delay; if (h.src && h.end > now) { h.gain.gain.cancelScheduledValues(now); h.gain.gain.setTargetAtTime(0, now, 0.003); h.src.stop(now + 0.02); t = Math.max(t, now + 0.021); }
-    let k = 0; if (c.at.length > 1) { if (this.echoing) k = this.lastTake.get(name) ?? 0; else { k = Math.floor(Math.random() * c.at.length); if (k === this.lastTake.get(name)) k = (k + 1) % c.at.length; this.lastTake.set(name, k); } }
+    let k = 0; if (c.at.length > 1) { let l = this.lastTake.get(name); if (!l) this.lastTake.set(name, (l = [])); if (this.echoing) k = l[l.length - 1] ?? 0; else { const n = c.at.length; k = Math.floor(Math.random() * n); while (l.includes(k)) k = (k + 1) % n; l.push(k); if (l.length > Math.floor(n * 0.6)) l.shift(); } }
     const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)), s = this.source(c, false, pr), d = c.dur / pr, bus = this.bus[S?.bus ?? 'sfx'];
     if (h.pan) { h.pan.refDistance = r; this.place(h.pan, x, y, z); } if (h.bus !== bus) { const n = h.pan ?? h.gain; n.disconnect(); n.connect(bus); h.bus = bus; }
     const wall = !this.echoing && d0 > 7 && d0 < 90 && (this.occluded?.(x, y, z) ?? false); if (h.air) { h.airK = cut || (wall ? 700 : airCut(d0, r)); h.air.frequency.cancelScheduledValues(now); h.air.frequency.setValueAtTime(h.airK, t); }
