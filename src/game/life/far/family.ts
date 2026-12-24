@@ -5,6 +5,7 @@ import type { Rig } from '../../../actors/rig';
 import type { Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { Hands, V, clamp } from '../hands';
+import { gap, housesBy, inside, treesBy } from './land';
 /** Who stands in the picture: place across, and how long they keep still. */
 const FOLK: { m: NpcModel; n: string; x: number; tall: number; still: [number, number]; runs?: boolean }[] = [
   { m: 'boy', n: 'The son', x: 1.5, tall: 1.2, still: [2.2, 4], runs: true }, { m: 'man_c', n: 'The father', x: 0.8, tall: 1.68, still: [6, 12] }, { m: 'woman_c', n: 'The grandmother', x: 0.05, tall: 1.5, still: [4, 8] }, { m: 'woman_a', n: 'The mother', x: -0.7, tall: 1.6, still: [5, 9] }, { m: 'boy', n: 'The nephew', x: -1.4, tall: 1.2, still: [2.6, 5], runs: true },
@@ -17,10 +18,10 @@ export class Family extends Act {
   r = 2.6; room: [number, number] = [3.5, 5]; sight = 130; folk: Sitter[] = []; n = 0; best = 0; private earned = 0; private cx = 0; private cz = 0; private fov = 44; private t = 0; private call = 0; private flash: HTMLDivElement | null = null; private wait = 0; /** what the last look through the camera showed */ seen = { inn: 0, eyes: 0, size: 0 };
   protected spent = 'The family has its pictures';
   label() { return 'Take a family picture'; }
-  /** Near the view point of the open map, where the ground is even and most of the lake lies behind the family. */
+  /** Near the view point of the open map, where the ground is even, no house, tent or tree stands between them or close by, and most of the lake lies behind the family. */
   find(): Spot {
-    const w = this.g.world, x = 601, z = 18636, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; if (!w.known(x, z)) return here; let bs = -1e9, best: Spot | null = null;
-    for (let q = 0; q < 60; q += 5) for (let i = 0; i < 12; i++) { const X = x + Math.sin(i * 0.5236) * q, Z = z + Math.cos(i * 0.5236) * q, y = w.heightAt(X, Z); if (w.wetAt(X, Z) > 0.2) continue; for (let k = 0; k < 16; k++) { const a = k * 0.3927, s = Math.sin(a), c = Math.cos(a); let ok = true; for (const d of [1, 3, 5, 6.2, 8]) for (const o of [-1.8, 0, 1.8]) { const px = X + s * d + c * o, pz = Z + c * d - s * o; if (w.wetAt(px, pz) > 0.2 || Math.abs(w.heightAt(px, pz) - y) > 0.12 * d + 0.25 || w.roadAt(px, pz) > 0.3) ok = false; } if (!ok) continue; let sc = -q * 0.12; for (let d = 14; d < 260; d += 8) { const px = X + s * d, pz = Z + c * d; if (w.wetAt(px, pz) > 0.5) sc += 1; else if (w.heightAt(px, pz) > y + 1 + d * 0.02) sc -= 1.5; } if (sc > bs) { bs = sc; best = { x: X, z: Z, y, yaw: a }; } } }
+    const w = this.g.world, x = 601, z = 18636, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; if (!w.known(x, z)) return here; const tents = (w.amir?.points ?? []).filter((p) => p.k === 'yurt').map((p) => ({ p: [p.x - 3, p.z - 3, p.x + 3, p.z - 3, p.x + 3, p.z + 3, p.x - 3, p.z + 3] })), homes = [...housesBy(w, x, z, 170), ...tents], trunks = treesBy(w, x, z, 90); let bs = -1e9, best: Spot | null = null;
+    for (let q = 0; q < 60; q += 5) for (let i = 0; i < 12; i++) { const X = x + Math.sin(i * 0.5236) * q, Z = z + Math.cos(i * 0.5236) * q, y = w.heightAt(X, Z); if (w.wetAt(X, Z) > 0.2) continue; for (let k = 0; k < 16; k++) { const a = k * 0.3927, s = Math.sin(a), c = Math.cos(a); let ok = true; for (const d of [1, 3, 5, 6.2, 8]) for (const o of [-1.8, 0, 1.8]) { const px = X + s * d + c * o, pz = Z + c * d - s * o; if (w.wetAt(px, pz) > 0.2 || Math.abs(w.heightAt(px, pz) - y) > 0.12 * d + 0.25 || w.roadAt(px, pz) > 0.3) ok = false; } /* from where he can step back to where the boys run */ for (let d = -2; ok && d <= 9; d++) { const px = X + s * d, pz = Z + c * d; if (gap(homes, { x: px, z: pz }) < 4 || trunks.some((t) => Math.hypot(t[0] - px, t[1] - pz) < 3)) ok = false; } if (!ok) continue; let sc = -q * 0.12; /* no wall behind them either */ for (let d = 12; d < 60; d += 4) for (const o of [-0.3, 0, 0.3]) if (inside(homes, { x: X + s * d + c * o * d, z: Z + c * d - s * o * d })) sc -= 2; for (let d = 14; d < 260; d += 8) { const px = X + s * d, pz = Z + c * d; if (w.wetAt(px, pz) > 0.5) sc += 1; else if (w.heightAt(px, pz) > y + 1 + d * 0.02) sc -= 1.5; } if (sc > bs) { bs = sc; best = { x: X, z: Z, y, yaw: a }; } } }
     if (!best) return here; this.g.world.clear.push([best.x + Math.sin(best.yaw) * AWAY, best.z + Math.cos(best.yaw) * AWAY, 3]); return (this.place = best);
   }
   private place: Spot | null = null;
@@ -36,7 +37,7 @@ export class Family extends Act {
   private hold(s: Sitter) { const [a, b] = s.f.still; return a + Math.random() * (b - a); }
   /** Looks at the camera now. */ private eyes(s: Sitter) { const d = this.spot.yaw + Math.PI - s.p.yaw; return s.at === 'still' && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.35; }
   begin() { this.cx = 1.6; this.cz = -0.6; this.t = this.wait = this.call = 0; this.earned = 0; this.frame(0.9); void this.g.ui.say('The father', 'All five of us, please, and the falling water. My mother says the water can wait if there is no room.', 'لطفاً یک عکس.', 4.2); }
-  private frame(dur: number) { const e = this.w(this.cx, 1.56, 0.45 + this.cz, _a), t = this.w(this.cx * 0.55, 1.12, AWAY, _b); t.y = this.folk.reduce((a, s) => a + s.home.y, 0) / this.folk.length + 1.12; this.L.view(e.clone(), t.clone(), this.fov, dur); }
+  private frame(dur: number) { /* seen from his own place he is not in his own picture */ this.L.hero.camera.eyes = Math.hypot(this.cx, this.cz + 0.4) < 0.9; const e = this.w(this.cx, 1.56, 0.45 + this.cz, _a), t = this.w(this.cx * 0.55, 1.12, AWAY, _b); t.y = this.folk.reduce((a, s) => a + s.home.y, 0) / this.folk.length + 1.12; this.L.view(e.clone(), t.clone(), this.fov, dur); }
   /** How the picture would be now. */
   private judge() { const c = this.g.camera; c.updateMatrixWorld(); let inn = 0, eyes = 0, lo = 9, hi = -9; for (const s of this.folk) { _v.copy(s.p.position).setY(s.p.position.y + s.f.tall).project(c); const f = _b.copy(s.p.position).setY(s.p.position.y + 0.1).project(c); if (Math.abs(_v.x) < 0.9 && Math.abs(_v.y) < 0.9 && f.y > -1.02 && _v.z < 1) { inn++; if (this.eyes(s)) eyes++; } lo = Math.min(lo, _v.x); hi = Math.max(hi, _v.x); } this.seen = { inn, eyes, size: (hi - lo) / 2 }; }
   tick(dt: number) {
@@ -53,7 +54,7 @@ export class Family extends Act {
   /** The shutter: the picture goes dark for a moment. */
   private blink() { const d = (this.flash ??= document.createElement('div')); d.style.cssText = 'position:fixed;inset:0;background:#000;pointer-events:none;z-index:5;opacity:.85;transition:opacity .35s'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => (d.style.opacity = '0'))); setTimeout(() => d.remove(), 450); }
   pose(_r: Rig, h: Hands) { h.look = 0; for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * 0.09, 1.5, 0.34), { f: V(-q * 0.2, 0.9, 0.3), n: V(-q * 0.6, 0, -0.7), grip: 0.7 }); } }
-  end() { this.flash?.remove(); }
+  end() { this.flash?.remove(); this.L.hero.camera.eyes = false; }
   hide() { this.folk = []; super.hide(); }
 }
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
