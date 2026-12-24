@@ -33,9 +33,10 @@ export class Leaves {
   /** Opens it for somebody for some seconds. */
   open(x: number, z: number, s = 3) { const q = this.list.find((v) => Math.hypot(v.x - x, v.z - z) < 1.2); if (q) { q.to = 1; q.t = Math.max(q.t, s); } }
   update(dt: number, cam: THREE.Vector3, P: THREE.Vector3 | undefined) {
+    const v = this.g.player?.velocity, reach = 0.8 + 0.22 * (v ? Math.hypot(v.x, v.z) : 0); /* a leaf gives way when his hand can be on it: closer when he walks, sooner when he runs */
     for (const q of this.list) {
       const near = Math.abs(cam.x - q.x) < SEE && Math.abs(cam.z - q.z) < SEE; if (q.a.visible !== near) q.a.visible = q.b.visible = near; if (!near) { if (q.k) { q.k = q.to = 0; this.place(q); } continue; }
-      if (P && Math.abs(P.y - q.y) < 2.5) { const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz), o = dx * q.s + dz * q.c; /* he opens it when he walks up to it; it waits until he and the camera are through */ if (d < 1.9 && (Math.abs(o) < 1.7)) { if (!q.to) this.say(q, 'door_open', 0.55); q.to = 1; q.t = 0.9; } else if (Math.hypot(cam.x - q.x, cam.z - q.z) < 1.9) q.t = Math.max(q.t, 0.4); }
+      if (P && Math.abs(P.y - q.y) < 2.5) { const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz), o = dx * q.s + dz * q.c; /* he opens it when he walks up to it; it waits until he and the camera are through */ if (d < (q.to ? 1.9 : reach) && Math.abs(o) < 1.7) { if (!q.to) this.say(q, 'door_open', 0.55); q.to = 1; q.t = 0.9; } else if (Math.hypot(cam.x - q.x, cam.z - q.z) < 1.9) q.t = Math.max(q.t, 0.4); }
       if (q.to && (q.t -= dt) <= 0) q.to = 0; if (q.k === q.to) continue; const was = q.k; q.k = q.to ? Math.min(1, q.k + dt * 2.4) : Math.max(0, q.k - dt * 1.3); if (was > 0.12 && q.k <= 0.12 && !q.to) this.say(q, 'door_close', 0.4); this.place(q);
     }
   }
