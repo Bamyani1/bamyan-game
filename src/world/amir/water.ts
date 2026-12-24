@@ -12,7 +12,7 @@ export async function depths(J: AmirJson) {
   const t = new THREE.DataTexture(a, W, H, THREE.RedFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.unpackAlignment = 1; t.needsUpdate = true; return { tex: t, at };
 }
 export function lakes(g: Game, J: AmirJson, tex: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }); m.name = 'lake'; const D = J.depth;
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }); m.name = 'lake'; m.userData.snow = true; const D = J.depth;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tDeep: { value: tex }, uIce: ice, uBox: { value: new THREE.Vector4(D.x, D.z, 1 / D.w, 1 / D.h) }, uMost: { value: D.max } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
@@ -32,7 +32,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture) {
       wat*=.9+.2*gust; float edge=smoothstep(.0,.28,deep); diffuseColor.rgb=wat; diffuseColor.a=edge*mix(.42,1.,smoothstep(.1,2.2,deep));
       float lap=smoothstep(.1,.02,abs(deep-.07-.045*sin(gTime*.8+gn(vW.xz*.4)*9.)))*(1.-lfar)*.35; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),lap); diffuseColor.a=max(diffuseColor.a,lap*.8);
       float ic=0.; if(uIce>.001){ float n=gn(vW.xz*.021)*.6+gn(vW.xz*.09+4.)*.4; ic=smoothstep(0.,.12,uIce*1.25-n*.55*(1.-uIce)-.12); float ck=cracks(vW.xz*.045+.6*vec2(gn(vW.xz*.12),gn(vW.xz*.12+9.))), c2=cracks(vW.xz*.31); float line=(1.-smoothstep(.0,.03,ck))+.5*(1.-smoothstep(0.,.03,c2))*(1.-lfar);
-        vec3 icy=mix(vec3(.10,.24,.31),vec3(.36,.47,.52),smoothstep(.25,.75,gn(vW.xz*.05+20.)))*(.92+.16*gn(vW.xz*2.3)); icy=mix(icy,vec3(.74,.79,.83),clamp(line,0.,1.)*.75); float drift=smoothstep(.5,.72,gn(vW.xz*vec2(.012,.03)+3.)*.7+gn(vW.xz*.22)*.3); icy=mix(icy,vec3(.62,.66,.72),drift); ic*=smoothstep(.0,.05,deep); diffuseColor.rgb=mix(diffuseColor.rgb,icy,ic); diffuseColor.a=mix(diffuseColor.a,1.,ic); }`)
+        vec3 icy=mix(vec3(.10,.24,.31),vec3(.36,.47,.52),smoothstep(.25,.75,gn(vW.xz*.05+20.)))*(.92+.16*gn(vW.xz*2.3)); icy=mix(icy,vec3(.74,.79,.83),clamp(line,0.,1.)*.75); float drift=smoothstep(.5,.72,gn(vW.xz*vec2(.012,.03)+3.)*.7+gn(vW.xz*.22)*.3); icy=mix(icy,vec3(.62,.66,.72),drift); ic*=smoothstep(.0,.05,deep); diffuseColor.rgb=mix(diffuseColor.rgb,icy,ic); diffuseColor.a=mix(diffuseColor.a,1.,ic); gSnowK.w=ic*(.36+.64*drift); /* the wind sweeps most of the ice clean */ } else gSnowK.w=0.;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.05,.16,lfar)+.07*gust,.42,ic);')
       /* at a flat angle the waves show their near sides, which mirror the dark high sky and not the bright horizon */
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90*=mix(.62,1.,ic);')

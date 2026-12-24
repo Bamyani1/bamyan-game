@@ -14,7 +14,7 @@ function tent() {
   const g = mergeGeometries(L)!; g.computeBoundingSphere(); return g;
 }
 export function camp(g: Game, J: AmirJson, van: { x: number; z: number }) {
-  const w = g.world, at = J.points.filter((p) => p.k === 'yurt'); const m = new THREE.InstancedMesh(tent(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, name: 'felt' }), at.length); m.name = 'yurts'; m.castShadow = m.receiveShadow = true; const o = new THREE.Object3D(), shade = new THREE.Color();
+  const w = g.world, at = J.points.filter((p) => p.k === 'yurt'); const m = new THREE.InstancedMesh(tent(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, name: 'felt', userData: { snow: true } }), at.length); m.name = 'yurts'; m.castShadow = m.receiveShadow = true; const o = new THREE.Object3D(), shade = new THREE.Color();
   at.forEach((p, i) => { const s = i * 12.9898, y = w.heightAt(p.x, p.z), yaw = Math.atan2(van.x - p.x, van.z - p.z) + 0.3 * Math.sin(s); o.position.set(p.x, y, p.z); o.rotation.y = yaw; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, shade.setRGB(0.95 + 0.05 * Math.sin(s), 0.93 + 0.05 * Math.sin(s * 1.3), 0.9 + 0.06 * Math.sin(s * 2.1))); for (const t of [0, Math.PI / 4]) g.physics.stream(p.x, p.z, 3.2, () => g.physics.boxDesc(p.x, y + 1.2, p.z, 1.95, 1.5, 1.95, yaw + t)); });
   m.computeBoundingSphere(); return m;
 }
