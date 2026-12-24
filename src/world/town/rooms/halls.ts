@@ -9,7 +9,7 @@ type Frame = { x: number; z: number; ax: number; az: number };
 /** Rectangle x0..x1, z0..z1 in the frame of a front; the door at (dx, dz) and the fire in the same frame, its height above the floor. */
 export function hallOf(T: Town, f: Frame, kind: HallKind, group: string, y: number, h: number, x0: number, z0: number, x1: number, z1: number, dx: number, dz: number, fire: [number, number, number] | null) {
   const at = (a: number, b: number): [number, number] => [f.x + f.ax * a - f.az * b, f.z + f.az * a + f.ax * b], [x, z] = at((x0 + x1) / 2, (z0 + z1) / 2), [p, q] = at(dx, dz), F = fire && at(fire[0], fire[2]);
-  T.out.halls.push({ kind, group, x, y, z, ax: f.ax, az: f.az, w: x1 - x0, d: z1 - z0, h, door: [p, y + 1.1, q], fire: F ? [F[0], y + fire![1], F[1]] : null, leaf: kind === 'home' });
+  T.out.halls.push({ kind, group, x, y, z, ax: f.ax, az: f.az, w: x1 - x0, d: z1 - z0, h, door: [p, y + 1.1, q], fire: F ? [F[0], y + fire![1], F[1]] : null, leaf: group.startsWith('walk') });
 }
 const seats = (T: Town, f: Frame, group: string, y: number) => { const yaw = Math.atan2(-f.az, f.ax); return (kind: string, a: number, b: number, turn: number, up = 0) => T.out.seats.push([group, kind, f.x + f.ax * a - f.az * b, y + up, f.z + f.az * a + f.ax * b, yaw + turn]); };
 /** Tea house: guests round the cloths on the platform and on the benches, its man before the hearth. Same measures as in tearoom.ts. */
