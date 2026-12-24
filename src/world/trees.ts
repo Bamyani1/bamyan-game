@@ -1,7 +1,7 @@
 /** The valley's trees: near and middle meshes, far pictures, whole rows and groves past 900 m, and light shapes for shadows. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Game } from '../core/types'; import { BareAtlas, thinner, twigMaterial, twigs, type Sitter } from './bare';
+import type { Game } from '../core/types'; import { plots } from './terrain'; import { BareAtlas, thinner, twigMaterial, twigs, type Sitter } from './bare';
 type Shader = THREE.WebGLProgramParametersWithUniforms; type Shared = Record<string, THREE.IUniform>; type Mats = { material: THREE.Material; depth: THREE.Material };
 interface Table { name: string; colour: string; normalDepth: string; columns: number; picture: [number, number]; trees: { radius: number; height: number; block: [number, number] }[] }
 interface Manifest { meshes: string; atlases: Table[]; kinds: Record<string, { name: string; mid: string | null; atlas: string; index: number }[]> }
@@ -188,6 +188,14 @@ function groupTrees(trees: Float32Array): { groups: Group[]; single: number[] } 
 }
 
 const rnd = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+/** Low growth under and along the stands: young stems and suckers that people cut for poles, as in every photo of the valley. It adds no new wood, only fills what grows round the mapped trees. ok: may something stand here? Returns rows like the trees, kind 3. */
+export function undergrowth(T: Float32Array, ok: (x: number, z: number) => boolean) {
+  const CE = 7, near = new Map<number, number>(), key = (x: number, z: number) => Math.floor(x / CE + 4096) * 8192 + Math.floor(z / CE + 4096), out: number[] = [], taken = new Set<number>();
+  for (let i = 0; i < T.length; i += 6) if (T[i + 1] > -400) { const k = key(T[i], T[i + 2]); near.set(k, (near.get(k) ?? 0) + 1); }
+  for (let i = 0; i < T.length; i += 6) { if (T[i + 1] < -400 || T[i + 3] > 1) continue; let n = -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) n += near.get(key(T[i] + a * CE, T[i + 2] + b * CE)) ?? 0; if (n < 4) continue;
+    const j = i / 6; if (rnd(j, 21) > 0.62) continue; const a = rnd(j, 22) * 6.283, d = 1.4 + rnd(j, 23) * 2.2, x = T[i] + Math.cos(a) * d, z = T[i + 2] + Math.sin(a) * d, k = Math.floor(x / 2.6 + 4096) * 8192 + Math.floor(z / 2.6 + 4096); if (taken.has(k) || !ok(x, z)) continue; taken.add(k); out.push(x, T[i + 1], z, 3, 0.62 + rnd(j, 24) * 0.6, rnd(j, 25) * 6.283); }
+  return out;
+}
 /** Call after trees on roads and in houses are marked with a height below -400. */
 export async function createTrees(g: Game) {
   const T = g.world.trees, SIZE = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 }, D = { near: 30 * SIZE[g.engine.level], mid: 85 * SIZE[g.engine.level], group: 900 }, coverage = g.settings.quality === 'ultra';
@@ -222,8 +230,8 @@ export async function createTrees(g: Game) {
   for (const n of names) slots.push({ near: early(inst(pack.geo[n + '_near'], nm, 160, size(n)), nm.first), mid: early(inst(pack.geo[n + '_mid'], mm, 700, size(n)), mm.first), shade: shadowOnly(inst(pack.geo[n + '_shade'], nm, 700, size(n))) });
   const n = T.length / 6; M = new Float32Array(n * 16); C = new Float32Array(n * 3); V = new Uint8Array(n); const o = new THREE.Object3D(), c = new THREE.Color(); const lists: number[][] = pack.atlases.map(() => []); const books = pack.atlases.map(() => ({ value: null as THREE.Texture | null }));
     for (let i = 0; i < n; i++) { const e = i * 6; if (T[e + 1] < -400) continue; const x = T[e], y = T[e + 1], z = T[e + 2], s = T[e + 4];
-      const r = rnd(i, 7), k = T[e + 3] === 0 ? (r < 0.3 ? 'poplar' : r < 0.9 ? 'poplar_clump' : 'poplar_young') : T[e + 3] === 1 ? (r < 0.82 ? 'willow' : 'thicket') : 'apricot'; V[i] = pick[k][Math.floor(rnd(i, 11) * 2.999)];
-      o.position.set(x, y - 0.06, z); o.rotation.set((rnd(i, 1) - 0.5) * 0.05, T[e + 5], (rnd(i, 2) - 0.5) * 0.05); const f = s * (0.9 + rnd(i, 3) * 0.2); o.scale.set(f, f * (0.86 + rnd(i, 4) * 0.28), f); /* the map only says fruit tree: a third stays apricot, a third becomes a low broad apple, a third a full dark mulberry */ const fr = T[e + 3] === 2 ? Math.floor(rnd(i, 12) * 2.999) : 0; if (fr === 1) o.scale.multiply(new THREE.Vector3(1.05, 0.78, 1.05)); else if (fr === 2) o.scale.multiply(new THREE.Vector3(1.1, 1.18, 1.1)); o.updateMatrix(); o.matrix.toArray(M, i * 16);
+      const r = rnd(i, 7), k = T[e + 3] === 0 ? (r < 0.3 ? 'poplar' : r < 0.9 ? 'poplar_clump' : 'poplar_young') : T[e + 3] === 1 ? (r < 0.82 ? 'willow' : 'thicket') : T[e + 3] === 3 ? 'thicket' : 'apricot'; V[i] = pick[k][Math.floor(rnd(i, 11) * 2.999)];
+      o.position.set(x, y - 0.06, z); o.rotation.set((rnd(i, 1) - 0.5) * 0.05, T[e + 5], (rnd(i, 2) - 0.5) * 0.05); const f = s * (0.9 + rnd(i, 3) * 0.2); const wide = T[e + 3] === 0 ? 1.06 + 0.2 * plots.wood(x, z) : 1; /* crowns that touch */ o.scale.set(f * wide, f * (0.86 + rnd(i, 4) * 0.28), f * wide); /* the map only says fruit tree: a third stays apricot, a third becomes a low broad apple, a third a full dark mulberry */ const fr = T[e + 3] === 2 ? Math.floor(rnd(i, 12) * 2.999) : 0; if (fr === 1) o.scale.multiply(new THREE.Vector3(1.05, 0.78, 1.05)); else if (fr === 2) o.scale.multiply(new THREE.Vector3(1.1, 1.18, 1.1)); o.updateMatrix(); o.matrix.toArray(M, i * 16);
       const v = 0.82 + rnd(i, 5) * 0.34, warm = Math.pow(rnd(i, 6), 4); c.setRGB(v * (0.97 + 0.55 * warm), v * (1 + 0.28 * warm), v * (0.95 - 0.1 * warm)); if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95)); else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62)); c.toArray(C, i * 3); const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key)!.push(i); lists[where[V[i]].atlas].push(i); }
   const gr = groupTrees(T), solo = new Set<number>(gr.single);
   // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.
