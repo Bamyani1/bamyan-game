@@ -658,7 +658,6 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 | گره‌ام محکم است! | The knot holds! My knots always hold! | The Ledge |
 | باز هم محکم است. عادت نکو! | It still holds. Do not make a habit of it! | The Ledge |
 | لب صخره | The Ledge | The Ledge, mission title |
-| نامش فرید است. کوه را برای دیپلوم اندازه می‌گیره. امروز صبح با پای اندازه گرفت. | His name is Farid. He measures the cliff for his diploma. This morning he measured it with his foot. | The Ledge |
 | تنها رفته؟ با چی؟ | He went down there alone? With what? | The Ledge |
 | با ریسمان. مادرم کالای تر را هم سر ریسمان بهتر می‌اندازه. | With a rope. My mother hangs wet shirts on better ones. | The Ledge |
 | مه موتروان استم! صدا کدی، کش می‌کنم. کاکا گفته: فقط پیش. | And I drive! When you shout, I pull. Kaka says I may. Only forwards. | The Ledge |
@@ -811,3 +810,6 @@ Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` list
 - موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
 - ورکشاپ موتر : "car workshop" : journal
 - خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
+| تیز است! اول برک دستی، باز گیر! | Too fast! First the hand brake, then the stick! | Hot Brakes |
+| نامش فرید است. کوه را برای دیپلوم اندازه می‌گیره. امروز صبح با پای اندازه گرفت. حالی سر یک لب سنگ شیشته، بالا شده نمی‌تانه. | His name is Farid. He measures the cliff for his diploma. This morning he measured it with his foot. Now he sits on a shelf down there and cannot climb up. | The Ledge |
+| بی‌بی گل دست دوم را در همی کوه پت کده. مگر اول محصل. | Bibi Gul hid the second hand somewhere in this rock. But first the student. | The Ledge |
