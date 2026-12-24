@@ -11,6 +11,7 @@ import { mesh, naanGeo, naanMat } from '../game/life/things';
 import { Doors, type Home } from './doors';
 import { Meals } from './meals';
 import { Week } from './week';
+import { Shelter } from './shelter';
 
 /** One thing after another; true when it is done. t: seconds since it began. While somebody walks to a place his steps wait. */
 export type Step = (dt: number, t: number) => boolean;
@@ -21,19 +22,19 @@ const roll = (u: ShopAt, k: number) => (u.s * k) % 1;
 
 /** Lives with a clock: who keeps which shop, when he opens, eats, closes and goes home, and through which door. */
 export class Folk {
-  fronts: Fronts | null = null; stalls: Stalls | null = null; doors: Doors; meals: Meals; week: Week; need: Need | null = null; private t = 0; private cool = 25; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
+  fronts: Fronts | null = null; stalls: Stalls | null = null; doors: Doors; meals: Meals; week: Week; shelter: Shelter; need: Need | null = null; private t = 0; private cool = 25; private wary = new Set<Front>(); private free = false; private hour = -1; private ending = 0; private lent: (() => void) | null = null;
   constructor(private g: Game, private amb: Ambient) {
-    this.doors = new Doors(g, amb); this.meals = new Meals(g); this.week = new Week(g);
+    this.doors = new Doors(g, amb); this.meals = new Meals(g); this.week = new Week(g); this.shelter = new Shelter(g, amb, this);
     const self = this; g.interact.add({ id: 'lend_hand', pos: () => this.need?.at() ?? _v.set(0, -1e4, 0), get r() { return self.need?.r ?? 0; }, get label() { return self.need?.label ?? ''; }, priority: 0.5, enabled: () => !!this.need && g.player.state === 'foot' && !this.amb.day.quiet(), run: () => { const n = this.need; if (!n) return; this.need = null; n.help(); } });
   }
   /** Things drawn once while loading; the shops are known by then. */
-  kit(): THREE.Object3D[] { const L = (this.g.world as unknown as { shops?: ShopAt[] }).shops; if (L?.length && !this.fronts) { this.fronts = new Fronts(this.g, L); this.fronts.free = this.free; this.stalls = new Stalls(this.g); this.stalls.free = this.free; if (this.free) this.today(); } return [...(this.fronts?.kit() ?? []), ...this.doors.kit(), ...this.meals.kit()]; }
+  kit(): THREE.Object3D[] { const L = (this.g.world as unknown as { shops?: ShopAt[] }).shops; if (L?.length && !this.fronts) { this.fronts = new Fronts(this.g, L); this.fronts.free = this.free; this.stalls = new Stalls(this.g); this.stalls.free = this.free; if (this.free) this.today(); } return [...(this.fronts?.kit() ?? []), ...this.doors.kit(), ...this.meals.kit(), ...this.shelter.kit()]; }
   start() { if (this.ending > 0) this.sweep(); this.hour = -1; this.free = true; this.today(); if (this.fronts) this.fronts.free = true; if (this.stalls) { this.stalls.free = true; this.stalls.now(); } }
   /** The hours of this day of the week. */
   private today() { const h = this.week.hours.bind(this.week); this.fronts?.today(h); this.stalls?.today(h); }
   /** A mission begins: the hero's hands are free at once; the street changes when the screen is black. */
   end() { this.free = false; this.lent?.(); const n = this.need; this.need = null; if (n) { this.g.player.carry(null); if (n.s.steps) this.amb.drop(n.s); n.over(); } this.ending = 0.65; }
-  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.fronts?.reset(); this.stalls?.reset(); }
+  private sweep() { this.ending = 0; this.wary.clear(); this.meals.clear(); for (const s of [...this.amb.souls]) if (s.steps || s.dest) this.amb.drop(s); this.doors.clear(); this.shelter.reset(); this.fronts?.reset(); this.stalls?.reset(); }
 
   // ---- who keeps which shop ----
   front(s: Soul): Front | null { return s.b >= BASE ? (this.fronts?.list[s.b - BASE] ?? null) : null; }
@@ -44,7 +45,7 @@ export class Folk {
   private keeperAt(f: Front) { return this.amb.souls.find((s) => s.b === BASE + f.i); }
   private mid(f: Front, z = 0, x = f.u.w / 2): [number, number] { return this.fronts!.at(f.u, x, z); }
   /** Where he stands in his shop. */
-  private post(f: Front): [number, number] { const u = f.u, t = u.trade, [x, z] = u.lite ? [u.w / 2, -0.9] : /mobile|photo|jewel|pharmacy/.test(t) ? [1.1, -1.9] : /books|toys/.test(t) ? [1.1, -1.8] : t === 'tailor' ? [1.05, -1.9] : /grocer|spice/.test(t) ? [1.7, -2.1] : t === 'barber' ? [u.w / 2 - 0.75, -1.85] : [u.w / 2, -2.1]; return this.fronts!.at(u, ...this.amb.stand(u, x, z)); }
+  post(f: Front): [number, number] { const u = f.u, t = u.trade, [x, z] = u.lite ? [u.w / 2, -0.9] : /mobile|photo|jewel|pharmacy/.test(t) ? [1.1, -1.9] : /books|toys/.test(t) ? [1.1, -1.8] : t === 'tailor' ? [1.05, -1.9] : /grocer|spice/.test(t) ? [1.7, -2.1] : t === 'barber' ? [u.w / 2 - 0.75, -1.85] : [u.w / 2, -2.1]; return this.fronts!.at(u, ...this.amb.stand(u, x, z)); }
   /** Puts the keeper of a shop into it. */
   private put(f: Front) { const [x, z] = this.post(f), s = this.amb.add('shop', this.who(f)[0], x, z, f.yaw, { b: BASE + f.i }, '#' + this.who(f)[1]); s.p.position.y = s.p.floor = f.u.fy; this.rest(s, f); return s; }
   /** Some keepers sit on the carpet of their shop: where no counter would hide them. */
@@ -101,7 +102,7 @@ export class Folk {
   private unlock(s: Soul, f: Front): Step[] {
     const F = this.fronts!, [ix, iz] = this.mid(f, 0.52, f.way ?? undefined), [px, pz] = this.post(f); return [this.turn(s, f.yaw + Math.PI), this.run(() => { F.cover(f, false); this.g.audio.play('cloth', { pos: s.p.position, vol: 0.5 }); if (f.goods.length) this.stoop(s, 1.5); }), this.wait(f.goods.length ? 1.6 : 0.2), this.run(() => { s.p.act = null; }), this.walk(s, ix, iz, 0.2), this.turn(s, f.yaw + Math.PI), ...this.roller(s, f, false), this.walk(s, px, pz, 0.3), this.turn(s, f.yaw), this.run(() => this.settle(s, f))];
   }
-  private settle(s: Soul, f: Front) { f.held = false; s.job = 'shop'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; s.p.floor = f.u.fy; this.rest(s, f); }
+  settle(s: Soul, f: Front) { f.held = false; s.job = 'shop'; s.p.stays = true; s.hx = s.p.position.x; s.hz = s.p.position.z; s.p.floor = f.u.fy; this.rest(s, f); }
   /** He comes along the street, or is let in by the back when the shop is shallow. */
   private arrive(f: Front) {
     const A = this.amb, [m, k] = this.who(f); if (f.way === null) { const s = this.put(f); f.held = true; this.plan(s, [...this.roller(s, f, false), this.run(() => this.fronts!.cover(f, false)), this.wait(1), this.run(() => this.settle(s, f))]); return true; }
@@ -132,13 +133,13 @@ export class Folk {
 
   // ---- the clock ----
   /** The clock was turned on (a night's sleep, an hour of rest): whoever is at the wrong place now is simply not there any more. */
-  private leap() { this.meals.clear(); for (const f of this.wary) f.held = false; this.wary.clear(); for (const s of [...this.amb.souls]) { const f = this.front(s); if (s.steps || s.dest || s.job === 'stand' || (/^(walk|chat|carry)$/.test(s.job) && (R() < 0.4 || (this.amb.day.late() && /^(woman|boy)/.test(s.p.model)))) /* the hour brings others */ || (f && !this.fronts!.open(f)) || (s.stall && !this.stalls!.open(s.stall))) this.amb.drop(s); } this.doors.clear(); this.fronts?.now(); this.stalls?.now(); }
+  private leap() { this.meals.clear(); this.shelter.reset(); for (const f of this.wary) f.held = false; this.wary.clear(); for (const s of [...this.amb.souls]) { const f = this.front(s); if (s.steps || s.dest || s.job === 'stand' || (/^(walk|chat|carry)$/.test(s.job) && (R() < 0.4 || (this.amb.day.late() && /^(woman|boy)/.test(s.p.model)))) /* the hour brings others */ || (f && !this.fronts!.open(f)) || (s.stall && !this.stalls!.open(s.stall))) this.amb.drop(s); } this.doors.clear(); this.fronts?.now(); this.stalls?.now(); }
   update(dt: number) {
     const now = this.g.sky.time, by = Math.abs(now - this.hour), leap = this.g.sky.rate > 10 || (this.hour >= 0 && Math.min(by, 24 - by) > 0.2); this.hour = now; if (this.free && this.week.step(now)) this.today(); if (leap && this.free) { this.leap(); this.amb.refill(); }
     this.fronts?.update(dt); this.stalls?.update(dt); this.doors.update(dt); this.meals.update(dt); if (!this.free) { if (this.ending > 0 && (this.ending -= dt) <= 0) this.sweep(); return; } this.cool -= dt; const g = this.g, P = g.player.position, n = this.need;
     if (n) { n.t -= dt; if (n.t <= 0 || n.s.p.gone || n.s.p.fleeing || n.s.p.down || g.player.state === 'dead' || g.player.vehicle) { this.need = null; n.over(); } }
     if ((this.t -= dt) > 0) return; this.t = 0.5; const F = this.fronts, h = g.sky.time; if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !g.ui.blocking && R() < 0.05) this.spill();
-    this.doors.tick(h, P); if (!F) return; for (const s of this.amb.souls) if (s.stall && !s.steps && this.jobs < 7 && !this.stalls!.open(s.stall, h)) { this.pack(s); break; }
+    this.doors.tick(h, P); if (!F) return; this.shelter.tick(h, P); for (const s of this.amb.souls) if (s.stall && !s.steps && this.jobs < 7 && !this.stalls!.open(s.stall, h)) { this.pack(s); break; }
     for (const s of [...this.amb.souls]) { const f = this.front(s); if (!f || s.job !== 'shop') continue; const away = P.distanceTo(s.p.position);
       if (!F.open(f, h) && !f.held && this.jobs < 7 && !(away < 9 && this.insideOf(f, P))) { this.close(s, f); continue; } if (!s.ate && !s.p.act && !f.held && h > 12.1 + roll(f.u, 47) * 1 && h < 13.6) this.lunch(s);
       // He has not forgiven the player: the shutter comes down when he is seen, and goes up again when he has left.
