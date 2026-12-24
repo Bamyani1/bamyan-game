@@ -32,7 +32,13 @@ export class World {
   anchor(name: string, fx = 0, fz = 0) { return this.anchors.get(name) ?? { x: fx, z: fz, y: this.heightAt(fx, fz), yaw: 0 }; }
   /** Circles kept free of props, trees, walls and parked cars: x, z, radius. */
   clear: [number, number, number][] = [[22, -345, 18], [35, -345, 18], [48, -345, 18]];
-  isClear(x: number, z: number, pad = 0) { return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad); }
+  /** The same circles by 32 m square, with 4 m to spare: thousands of trees and ditches ask while the game loads. */ private clearIn = new Map<number, [number, number, number][]>(); private known = 0;
+  isClear(x: number, z: number, pad = 0) {
+    if (pad > 4) return !this.clear.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + pad);
+    for (; this.known < this.clear.length; this.known++) { const c = this.clear[this.known], r = c[2] + 4; for (let a = Math.floor((c[0] - r) / 32); a <= Math.floor((c[0] + r) / 32); a++) for (let b = Math.floor((c[1] - r) / 32); b <= Math.floor((c[1] + r) / 32); b++) { const k = this.key(a * 32, b * 32), q = this.clearIn.get(k); if (q) q.push(c); else this.clearIn.set(k, [c]); } }
+    const q = this.clearIn.get(this.key(x, z)); if (q) for (const c of q) if (Math.hypot(c[0] - x, c[1] - z) < c[2] + pad) return false; return true;
+  }
+  /** Settled once cliff and town stand: from then on the circles above, the floors and the named places are final. */ stands: Promise<unknown> = Promise.resolve();
   async load() {
     const [j, b, h, f, a, s, t] = await Promise.all([load('world.json').then((r) => r.json()), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer())]);
     this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); { const old = (q: Building) => { const [x, z] = middle(q); return OLD_BAZAAR.some((o) => Math.hypot(o[0] - x, o[1] - z) < 2.5); }; this.ruins = this.buildings.filter(old); this.buildings = this.buildings.filter((q) => !old(q)); } this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };

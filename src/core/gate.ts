@@ -11,16 +11,17 @@ export class Gate {
   constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene, private cam: THREE.Camera, private target: () => THREE.WebGLRenderTarget, private adopt: (m: THREE.Material) => void) {
     const gate = this; for (const c of [THREE.Mesh, THREE.Points, THREE.Line, THREE.Sprite]) { const p = c.prototype as unknown as Drawn, sees = p.intersectsFrustum; p.intersectsFrustum = function (this: Drawn, f) { return (this.gateOk === this.material || gate.ask(this)) && sees.call(this, f); }; }
     // a shadow needs the picture of a thing only where it lets light through; without this, with and without picture would be two shaders
-    // people, rows of the same thing and single things each keep their own shadow material: one for all of them would have its shader looked up again at every change from one to the next
+    // people, rows of the same thing, batches and single things each keep their own shadow material: one for all of them would have its shader looked up again at every change from one to the next
     const own = new WeakMap<THREE.Material, THREE.MeshDepthMaterial[]>(), draw = r.renderBufferDirect; r.renderBufferDirect = function (c, s, g, m, o, k) {
-      if (s === null && (m as THREE.MeshDepthMaterial).isMeshDepthMaterial && o.customDepthMaterial !== m) { const d = m as THREE.MeshDepthMaterial, q = o as unknown as Drawn, i = (q.isSkinnedMesh ? 1 : 0) | (q.isInstancedMesh ? 2 : 0) | (q.instanceColor ? 4 : 0); bare(d); if (i) { let l = own.get(d); if (!l) own.set(d, (l = [])); const e = (l[i] ??= d.clone()); e.side = d.side; e.map = d.map; e.alphaMap = d.alphaMap; e.alphaTest = d.alphaTest; m = e; } }
+      if (s === null && (m as THREE.MeshDepthMaterial).isMeshDepthMaterial && o.customDepthMaterial !== m) { const d = m as THREE.MeshDepthMaterial, q = o as unknown as Drawn, i = (q.isSkinnedMesh ? 1 : 0) | (q.isInstancedMesh ? 2 : 0) | (q.instanceColor ? 4 : 0) | (q.isBatchedMesh ? 8 : 0); bare(d); if (i) { let l = own.get(d); if (!l) own.set(d, (l = [])); const e = (l[i] ??= d.clone()); e.side = d.side; e.map = d.map; e.alphaMap = d.alphaMap; e.alphaTest = d.alphaTest; m = e; } }
       draw.call(r, c, s, g, m, o, k); };
   }
   get on() { return this.isOn; } set on(v: boolean) { this.isOn = noting = v; fresh.length = 0; }
   private props(o: object) { return (this.r as unknown as { properties: { get(o: object): Record<string, any> } }).properties.get(o); }
   /** Asked while drawing, about a thing whose material was not let through yet. */
   private ask(o: Drawn) {
-    if (!this.isOn || !o.material) return true; if (o.gateAsked) return false; if (!this.lives(o)) return true; /* a picture made from a scene of its own, such as the light of the sky */
+    if (!this.isOn || !o.material) return true; if (o.gateAsked) return false;
+    if (!this.lives(o)) return true; /* not part of the game's picture: the little sky that lights the shadows, drawn anew when the hour changes, must never be missing */
     if (o.gateOk) { /* on screen already, only its material is new: better a late frame than a gap */ for (const m of list(o.material)) this.adopt(m); o.gateOk = o.material; return true; }
     this.enter(o); return false;
   }
