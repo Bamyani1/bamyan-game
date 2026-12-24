@@ -19,7 +19,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
     .replace('#include <map_fragment>', `
-    float kept=step(3.5,vA.a); vec3 bc=vM.z>.5&&vM.z<1.5?(vA.a>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=vA.a-2.*floor(vA.a*.5); /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
+    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=fa-2.*floor(fa*.5); /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
       vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85); bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
     #else
@@ -32,28 +32,30 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     else if(kd==4.||kd==6.) bc*=.72+.4*(.5+.5*sin(vL.y*300.));
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
     float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;`);
+    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;
+    float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
+    if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`);
   if (glass) f = f.replace('#include <color_fragment>', `
-    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w));
+    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
     float ck=smoothstep(.3,.8,vB.x); if(ck>0.){ vec3 cp=vL-vec3(.25*sign(vL.x),1.1,vL.z>0.?vL.z:vL.z); float an=atan(cp.y,cp.x+vL.z*.6)*6.; float rr=length(vec2(cp.x+vL.z*.35,cp.y))*9.; float w=vn(vL*14.); float c1=abs(fract(an+w*1.3)-.5), c2=abs(fract(rr+w*2.)-.5); float ln=max(smoothstep(.05,.0,c1),smoothstep(.06,.0,c2)*step(.45,vn(vL*5.))); ln*=ck; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),ln); diffuseColor.a=max(diffuseColor.a,ln*.75*(1.-vB.w)); }`);
   else f = f.replace('#include <color_fragment>', `
     if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz;
       float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*42.)*vn(vL*6.+11.); bc=mix(bc,vec3(.16,.09,.05),smoothstep(.62,.68,cp+.1*lowk)*.85*(1.-kept)); /* stone chips */ }
     if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
-    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`);
+    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`);
   f = f.replace('#include <roughnessmap_fragment>', `float roughnessFactor=vM.x;
     #ifdef USE_ROUGHNESSMAP
       roughnessFactor*=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vC.a);
     #endif
     if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.1; /* clear coat */
-    roughnessFactor=mix(mix(roughnessFactor,1.,vDust),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`)
+    roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`)
     .replace('#include <metalnessmap_fragment>', `float metalnessFactor=vM.y;
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
     if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.3;
-    metalnessFactor*=1.-max(vDust,vB.w);`)
+    metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`)
     .replace('#include <emissivemap_fragment>', 'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*vB.y*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*(vL.x>0.?vK.x:vK.y)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*vK.z*3.5; }');
   if (!glass) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n    if(!gl_FrontFacing) normal=nonPerturbedNormal; /* no picture relief on the lining side */');
   s.fragmentShader = f;
@@ -187,7 +189,8 @@ export class Visual {
   dress(kind: VehicleKind) { this.taxi = kind === 'taxi'; if (this.extra) { this.root.remove(this.extra); this.extra = null; } if (kind !== 'taxi' && kind !== 'police') return; const e = (this.extra = kind === 'taxi' ? new THREE.Mesh(SIGN.g, SIGN.mat()) : new THREE.Mesh(BAR.g, BAR.m)); this.top.copy(signTop(this.model, kind)); e.position.copy(this.top); e.castShadow = true; this.root.add(e); }
   paint(c: number) { const k = new THREE.Color(c); this.a.setXYZ(0, k.r, k.g, k.b); this.a4.setXYZ(0, k.r, k.g, k.b); this.a.needsUpdate = this.a4.needsUpdate = true; }
   /** the front doors, left and right: 0 shut, 1 wide open */ open = [0, 0];
-  state(dust: number, damage: number, head: number, tail: number, burnt: number) { head += 16 * Math.round(this.open[0] * 31) + 512 * Math.round(this.open[1] * 31); if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
+  /** mud: 0 to 1. bare: how much of the snow that lies everywhere is off this vehicle. */
+  state(dust: number, damage: number, head: number, tail: number, burnt: number, mud = 0, bare = 0) { dust = Math.max(0.02, dust); head += 16 * Math.round(this.open[0] * 31) + 512 * Math.round(this.open[1] * 31); if (this.taxi) dust += 2; else if (this.model.spec.file === 'surf') dust += 4; dust += 8 * Math.round(bare * 15) + 128 * Math.round(mud * 15); const a = this.a.array, b = this.b.array; if (Math.abs(a[3] - dust) > 0.01 || a[3] !== this.a4.array[3] || Math.abs(b[0] - damage) > 0.005 || b[1] !== head || Math.abs(b[2] - tail) > 0.01 || Math.abs(b[3] - burnt) > 0.01) { a[3] = dust; b[0] = damage; b[1] = head; b[2] = tail; b[3] = burnt; this.a4.array.set(a); this.b4.array.set(b); this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true; } }
   /** Near: textured parts. From LOD1 on: one baked mesh, glass and wheels; from LOD2 on the wheels are in the baked mesh too. Shadows: all of it up to 24 m, the body alone up to 70 m. */
   setLod(l: number, d: number) {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;
