@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Game, System } from '../core/types'; import { noise } from '../core/noise'; import { joinRivers, riverStrip, roadStrips, Strip } from './strips';
+import type { Game, System } from '../core/types'; import type { World } from './world'; import { noise } from '../core/noise'; import { joinRivers, layRoads, riverStrip, roadStrips, Strip, type Laid } from './strips';
 /** Road surfaces and river water, draped over the terrain. */
 const NOISE = noise('gn');
 const shape = (s: Strip) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(s.a, 2)); g.setIndex(s.ix); g.computeVertexNormals(); return g; };
@@ -8,10 +8,13 @@ export const ditchCells = new Map<number, number>(); export const ditchKey = (x:
 const BUMP = `vec3 bump(vec3 n,float h){ vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition); vec3 r1=cross(sy,n),r2=cross(n,sx); float d=dot(sx,r1); return normalize(abs(d)*n+sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
 /** What roads and rivers are made of, once the module is ready: the valley tiles use the same. */
 export const surfaces: { asphalt?: THREE.Material; dirt?: THREE.Material; river?: THREE.Material; /** in irrigation channels */ calm?: THREE.Material } = {};
+let laidIn: World | null = null, laidL: Laid[] = [];
+/** The roads of the town, laid on its ground: for their shapes and for the ground under them (terrain.ts). */
+export const laid = (w: World) => (laidIn === w ? laidL : ((laidIn = w), (laidL = layRoads(w, w.j.roads, w.j.bridges))));
 export function create(g: Game): System {
   const root = new THREE.Group(); root.name = 'ground'; const pieces: THREE.Mesh[] = [];
   const roads = async () => {
-    const cells = roadStrips(g.world, g.world.j.roads, g.world.j.bridges);
+    const cells = roadStrips(laid(g.world));
     const mk = async (name: string, paved: boolean) => {
       const m = await g.assets.pbr(name, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, tile: paved ? 5 : 4.2 }); if (!m.map) m.color.set(paved ? 0x5c5852 : 0x9a8062); m.name = 'road' + name; m.userData.snow = m.userData.tracks = true; m.customProgramCacheKey = () => 'road' + paved;
       m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec3 vRw; varying vec2 vRu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vRw=(modelMatrix*vec4(position,1.)).xyz; vRu=uv; transformed.y+=.05*smoothstep(25.,80.,distance(cameraPosition,vRw)); /* lifted far away, where the ground mesh is coarser */');
