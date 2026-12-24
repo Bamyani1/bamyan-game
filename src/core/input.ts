@@ -52,7 +52,10 @@ export class Input {
         const key = (c: string, on: boolean) => { if (on && !this.padKeys.has(c)) { this.hit.add(c); this.padKeys.add(c); } else if (!on && this.padKeys.delete(c)) this.up.add(c); }; for (const [i, c] of Object.entries(PAD)) key(c, this.button(+i)); for (const [c, f] of PADX) key(c, f(p, use, this.button));
       }
     }
+    if (!p || !this.usingPad) this.letGo();
     const l = Math.hypot(this.move.x, this.move.y); if (l > 1) { this.move.x /= l; this.move.y /= l; }
   }
+  /** The controller is unplugged or put aside: nothing it held stays down. */
+  private letGo() { for (const c of this.padKeys) this.up.add(c); this.padKeys.clear(); if (this.padL) this.padL = this.mouse.right = false; if (this.padR) this.padR = this.mouse.left = false; }
   flush() { this.hit.clear(); this.up.clear(); this.quick.clear(); const m = this.mouse; m.dx = m.dy = m.wheel = 0; m.leftHit = m.rightHit = false; }
 }
