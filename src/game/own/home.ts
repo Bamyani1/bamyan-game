@@ -5,7 +5,7 @@ import { Act, type Info } from '../life/act';
 import type { Life } from '../life';
 import { Bed } from '../life/quiet';
 import { Dress } from './clothes';
-import { CLOTHES, hasCloth, HOUSE } from './list';
+import { CLOTHES, hasCloth, HOUSE, PART } from './list';
 /** The mud house he can buy: one of the walk-in houses west of the town, beside the road. Its anchors come from world/town/yards/rooms.ts. */
 export const HOME = 'walk0_-329_-299', FALL: [number, number] = [-327.4, -295.1];
 export const homeDoor = (L: Life): Spot => { const a = L.g.world.anchors.get(HOME); return a ?? { ...spot(L.g, HOME), x: FALL[0], z: FALL[1], y: L.g.world.heightAt(...FALL) }; };
@@ -14,15 +14,17 @@ const room = (L: Life, x: number, z: number, turn = 0): Spot => { const a = spot
 const owned = (L: Life) => !!L.save.own?.home;
 /** The owner before the door, as long as the house is for sale. */
 export class Deed extends Act {
-  info: Info = { id: 'house', title: 'House for sale', dari: 'خانه فروشی', icon: 'bed', note: `A mud house with three rooms for ${HOUSE} afghani: your own bed, your clothes, room for your vehicles.`, hours: [7, 20] }; r = 3; room: [number, number] = [2.5, 0]; private who = 'The owner'; private sold = false;
+  info: Info = { id: 'house', title: 'House for sale', dari: 'خانه فروشی', icon: 'bed', note: `A mud house with three rooms for ${HOUSE} afghani, in parts if you like: your own bed, your clothes, room for your vehicles, a cellar.`, hours: [7, 20] }; r = 3; room: [number, number] = [2.5, 0]; private who = 'The owner'; private sold = false;
   get absent() { return owned(this.L) && !this.on; }
   find(): Spot { const d = homeDoor(this.L), x = d.x + Math.sin(d.yaw) * 3.2, z = d.z + Math.cos(d.yaw) * 3.2; return { x, z, y: this.g.world.floorAt(x, z, d.y + 0.5), yaw: d.yaw + Math.PI }; }
   label() { return 'Ask about the house'; }
   build(_root: THREE.Group) { this.person('elder_man', this.who, -1.5, 1.5, Math.PI - 0.7); }
   begin() { this.sold = false; this.look([[2.6, 2.1, -6.2], [-2.6, 2.1, -6.2], [0, 2.3, -5], [0, 2, -3]], [0.8, 1.35, 2.5], 50); void this.g.ui.say(this.who, 'My sons are in Kabul. The roof is good.', 'بفرمایین.', 4.5); }
   tick() {
-    const g = this.g, m = g.missions.money; if (!this.sold && g.input.pressed('KeyE')) { if (this.L.spend(HOUSE)) { (this.L.save.own ??= {}).home = true; this.sold = true; this.L.done('house'); this.L.store(); g.audio.play('chime'); g.ui.hush(); void g.ui.say(this.who, 'The key sticks. Lift the door a little. May you grow old in it.', 'مبارک باشد.', 4.5); g.ui.banner('Your own house|خانه خودت', 'Sleep, change your clothes, park outside.', 'pass'); this.L.finish(); return; } g.ui.hush(); void g.ui.say(this.who, 'I can wait. The house has waited longer.', 'خیر است، باز بیا.', 3); }
-    this.L.ui.panel({ title: 'House for sale', note: `You have ${m} afghani`, rows: [{ t: 'Bed: sleep free', r: '' }, { t: 'All your clothes', r: '' }, { t: 'Parked vehicles are repaired overnight', r: '' }, { t: 'You start here after Continue', r: '' }], main: ['E', m < HOUSE ? `${HOUSE} afghani: not enough money` : `Buy for ${HOUSE} afghani`], keys: [['X', 'Leave']] });
+    const g = this.g, m = g.missions.money, own = (this.L.save.own ??= {}), left = HOUSE - (own.paid ?? 0), part = Math.min(PART, left);
+    if (!this.sold && left > PART && g.input.pressed('KeyQ')) { if (this.L.spend(part)) { own.paid = (own.paid ?? 0) + part; this.L.store(); g.audio.play('ui_pay'); g.ui.hush(); void g.ui.say(this.who, own.paid === part ? 'I write it on the wall. Walls do not lie.' : `Good. Now ${HOUSE - own.paid} are missing.`, undefined, 3); } else { g.ui.hush(); void g.ui.say(this.who, `Come with ${part}, then I write it down.`, 'خیر است، باز بیا.', 3); } }
+    else if (!this.sold && g.input.pressed('KeyE')) { if (this.L.spend(left)) { own.home = true; delete own.paid; this.sold = true; this.L.done('house'); this.L.store(); g.audio.play('chime'); g.ui.hush(); void g.ui.say(this.who, 'The key sticks. Lift the door a little. May you grow old in it.', 'مبارک باشد.', 4.5); g.ui.banner('Your own house|خانه خودت', 'Sleep, change your clothes, park outside.', 'pass'); this.L.finish(); return; } g.ui.hush(); void g.ui.say(this.who, 'I can wait. The house has waited longer.', 'خیر است، باز بیا.', 3); }
+    this.L.ui.panel({ title: 'House for sale', note: `You have ${m} afghani`, rows: [{ t: 'Bed: sleep free', r: '' }, { t: 'All your clothes', r: '' }, { t: 'Parked vehicles are repaired overnight', r: '' }, { t: 'Room for a cellar and hens', r: '' }, { t: 'You start here after Continue', r: '' }, ...(own.paid ? [{ t: 'Already paid', r: String(own.paid) }] : [])], main: ['E', m < left ? `${left} afghani: not enough money` : own.paid ? `Pay the last ${left} afghani` : `Buy for ${left} afghani`], keys: [...(left > PART ? ([['Q', `Pay a part: ${part}`]] as [string, string][]) : []), ['X', 'Leave']] });
   }
 }
 /** His bed. Vehicles that stand at the house are looked after while he sleeps. */

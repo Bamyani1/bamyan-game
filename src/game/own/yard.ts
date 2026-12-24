@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import { Animal } from '../../actors/animals';
+import { sack, type Spot } from '../kit';
+import type { Life } from '../life';
+import { Act, type Info } from '../life/act';
+import { box, mats, mesh, std } from '../life/things';
+import { homeDoor } from './home';
+import { EGGS, EXTRAS, LIMIT, RENT, ROUND, type Own } from './list';
+import { CELLAR, count, FREIGHT, put, take } from './market';
+import { Bagging } from './trade';
+/** Outside the front wall: `x` metres to the left of somebody who stands in the door and looks out, `z` from the wall. Looking back at the wall, or along it. */
+const front = (L: Life, x: number, z: number, turn = Math.PI): Spot => { const d = homeDoor(L), s = Math.sin(d.yaw), c = Math.cos(d.yaw), X = d.x + x * c + z * s, Z = d.z - x * s + z * c; return { x: X, z: Z, y: L.g.world.floorAt(X, Z, d.y + 0.5), yaw: d.yaw + turn }; };
+const has = (L: Life, k: 'cellar' | 'hens' | 'guest') => !!L.save.own?.home && !!L.save.own.yard?.includes(k);
+/** Time that he plays brings eggs and guests; sleeping does not, or the bed would be the best job in the valley. True when something was added. */
+export function earn(o: Own, dt: number) { const hens = o.yard!.includes('hens'), guest = o.yard!.includes('guest'); if (!hens && !guest) return false; const d = (o.due ??= [0, 0, 0]); d[0] += dt; if (d[0] < ROUND) return false; d[0] = 0; if (hens) d[1] = Math.min(EGGS * LIMIT, d[1] + EGGS); if (guest) d[2] = Math.min(RENT * LIMIT, d[2] + RENT); return true; }
+/** Before his house: what he can add to it, and what it has brought in since he was here. */
+export class HomeYard extends Act {
+  info: Info = { id: 'yard', title: 'House and yard', dari: 'حویلی', icon: 'bed', note: 'A cellar for potatoes, hens, a room for travellers. Collect eggs and rent here.' }; r = 2.2; room: [number, number] = [3, 1]; sight = 110; private sel = 0; private hens: Animal[] = []; private who = 'The neighbour';
+  get absent() { return !this.L.save.own?.home; }
+  get news() { const d = this.L.save.own?.due; return d && (d[1] || d[2]) ? `Waiting for you: ${[d[1] ? `${d[1]} eggs` : '', d[2] ? `${d[2]} afghani` : ''].filter(Boolean).join(' and ')}. ` : ''; }
+  find(): Spot { return front(this.L, -3.4, 3.4); }
+  label() { return this.news ? 'Collect eggs and rent' : 'House and yard'; }
+  async build(_root: THREE.Group) { this.person('elder_man', this.who, -0.9, 1.35, Math.PI - 0.5); this.fill(); }
+  /** Hens and the guest's bed, as far as he has them. */
+  private fill() {
+    if (has(this.L, 'hens') && !this.hens.length) { const c = this.w(-2.5, 0, 0.2); for (let i = 0; i < 5; i++) this.hens.push(new Animal(this.g, 'chicken', c.x + Math.sin(i * 1.3) * 1.6, c.z + Math.cos(i * 1.3) * 1.6, { x: c.x, z: c.z, r: 3.2 })); }
+    if (has(this.L, 'guest') && this.root && !this.root.getObjectByName('guest')) { const o = new THREE.Group(); o.name = 'guest'; this.root.add(o); void this.prop('charpai', 2.4, 0, 2.1, Math.PI / 2).then((q) => { if (q) o.add(q); }); this.solid(2.4, 0.25, 2.1, 0.95, 0.25, 0.5); }
+  }
+  private run(dt: number) { for (const h of this.hens) h.update(dt, this.hens); }
+  idle(dt: number, d: number) { if (d < 110) this.run(dt); }
+  begin() {
+    this.sel = 0; this.look([[-2.6, 1.9, -2.2], [2.6, 1.9, -2.2], [0, 2.1, -2.4]], [-0.75, 0.85, 1.1], 52); const o = this.L.save.own!, d = o.due; this.g.ui.hush();
+    if (!d || (!d[1] && !d[2])) return void this.g.ui.say(this.who, o.yard?.length ? 'Nothing new. That is also news.' : 'A house without hens is only walls.', 'بفرمایین.', 3.2);
+    const keep = Math.min(d[1], Math.max(0, 6 - (this.L.bag.egg ?? 0))), sold = d[1] - keep, n = sold * 10 + d[2]; if (keep) this.L.put('egg', keep); const eggs = d[1], rent = d[2]; d[1] = d[2] = 0; if (n) this.L.pay(n); else this.L.store(); this.L.done('yard');
+    this.g.ui.toast(n ? `${n} afghani` : 'Fresh eggs', [eggs ? `${eggs} eggs, ${keep} in your bag${sold ? `, ${sold} sold to the neighbours` : ''}.` : '', rent ? `${rent} from travellers.` : ''].filter(Boolean).join(' ')); void this.g.ui.say(this.who, 'I kept it for you. I counted twice.', 'بفرمایین.', 3);
+  }
+  tick(dt: number) {
+    this.run(dt); const g = this.g, i = g.input, n = EXTRAS.length, s = i.pressed('KeyS') || i.pressed('ArrowDown') ? 1 : i.pressed('KeyW') || i.pressed('ArrowUp') ? -1 : 0; if (s) { this.sel = (this.sel + s + n) % n; g.audio.play('ui_click', { vol: 0.35 }); } const o = this.L.save.own!, e = EXTRAS[this.sel], mine = !!o.yard?.includes(e.id), m = g.missions.money;
+    if (i.pressed('KeyE') && !mine) { if (this.L.spend(e.price)) { (o.yard ??= []).push(e.id); this.L.store(); this.fill(); this.L.done('yard'); g.audio.play('chime'); g.ui.toast(e.name, e.note); g.ui.hush(); void g.ui.say(this.who, 'Now it looks as if somebody lives here.', 'مبارک باشد.', 3); } else { g.ui.hush(); void g.ui.say(this.who, 'First the money, then the shovel.', 'خیر است، باز بیا.', 2.8); } }
+    this.L.ui.panel({ title: 'House and yard', note: `You have ${m} afghani. ${e.note}`, rows: EXTRAS.map((q) => ({ t: q.name, fa: g.settings.dari ? q.dari : undefined, r: o.yard?.includes(q.id) ? 'Yours' : String(q.price), off: !o.yard?.includes(q.id) && q.price > m })), sel: this.sel, main: mine ? undefined : ['E', e.price > m ? 'Not enough money' : `Buy for ${e.price} afghani`], keys: [['W S', 'Choose'], ['X', 'Leave']] });
+  }
+  hide() { for (const h of this.hens) h.remove(); this.hens = []; super.hide(); }
+}
+/** A cellar dug into the ground, as farmers here keep potatoes over the winter. Bags wait in it for a better price. */
+export class Cellar extends Bagging {
+  info: Info = { id: 'cellar', title: 'Your potato cellar', dari: 'زیرزمینی کچالو', icon: 'sack', note: 'Bags keep here until the price is better.' }; r = 2.4; room: [number, number] = [2.6, 1.6]; sight = 130; private bags: THREE.Object3D[] = [];
+  get absent() { return !has(this.L, 'cellar'); }
+  get news() { const n = count(this.L.save.own?.store); return n ? `${n} of ${CELLAR} bags in it. ` : ''; }
+  find(): Spot { const d = front(this.L, -3.4, 3.4); return this.L.clearing('my_cellar', d.x, d.z, 6, 30) ?? front(this.L, 8.5, 7.5, Math.PI / 2 - 0.35); }
+  label() { return 'Open the cellar'; }
+  private get store() { return (this.L.save.own!.store ??= {}); }
+  build(root: THREE.Group) {
+    const M = mats(), earth = std(0xffffff, 1, { vertexColors: true }), wood = std(0x5e4936, 0.95), tint = new THREE.Color(), cols: number[] = [], g = new THREE.SphereGeometry(1, 72, 30, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.03 * Math.sin(x * 9 + z * 7) + 0.02 * Math.sin(z * 17 - x * 5); tint.setHex(0x9c866a).multiplyScalar(0.86 + 0.2 * Math.abs(Math.sin(x * 31 + z * 17) * Math.cos(z * 23 - y * 19)) + 0.08 * y); cols.push(tint.r, tint.g, tint.b); p.setXYZ(i, x * 1.75 * k, y * 1.25 * k - 0.06, Math.max(-0.42, z) * 2.3 * k + 2.15); } g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); mesh(g, earth, 0, 0, 0, root);
+    // the way in: a frame of poplar poles, a dark opening, the door open to one side
+    mesh(box(0.98, 1.02, 0.04), std(0x120d09, 1), 0, 0.5, 1.12, root); for (const s of [-1, 1]) mesh(box(0.12, 1.1, 0.16), wood, s * 0.53, 0.54, 1.08, root); mesh(box(1.34, 0.13, 0.2), wood, 0, 1.12, 1.07, root); mesh(box(1.1, 0.06, 0.4), M.stone, 0, 0.02, 0.9, root); const door = new THREE.Group(); for (let i = 0; i < 5; i++) mesh(box(0.18, 0.98, 0.03), wood, 0.1 + i * 0.187, 0.5, 0, door); for (const y of [0.25, 0.75]) mesh(box(0.92, 0.08, 0.03), wood, 0.47, y, -0.03, door); door.position.set(0.6, 0, 1.0); door.rotation.y = 0.5; root.add(door);
+    this.solid(0, 0.6, 2.1, 1.45, 0.6, 0.95); this.bags = []; this.show2();
+  }
+  /** A few sacks at the door tell how full it is. */
+  private show2() { if (!this.root) return; const n = Math.min(4, Math.ceil(count(this.L.save.own?.store) / 10)); while (this.bags.length > n) this.bags.pop()!.removeFromParent(); while (this.bags.length < n) { const i = this.bags.length, o = sack(); o.position.set(-0.95 - (i % 2) * 0.5, 0.1 + (i > 1 ? 0.24 : 0), 0.75 + (i > 1 ? 0.05 : 0)); o.rotation.y = 0.15 * Math.sin(i * 4); this.root.add(o); this.g.engine.adopt(o); this.bags.push(o); } }
+  begin() { super.begin(); this.sel = Math.max(0, FREIGHT.findIndex((f) => this.ride?.load?.[f.id] || this.store[f.id])); if (!this.g.player.vehicle) this.look([[-2.4, 1.8, -1.8], [2.4, 1.8, -1.8], [0, 2, -2]], [0.5, 0.6, 1.2], 52); }
+  /** E carries a bag down, Q brings one up to the vehicle. */
+  protected into(id: string, first: boolean) { const r = this.ride; if (!r?.load?.[id]) { if (first) this.g.ui.toast('Cellar', r ? 'No such bags on your vehicle.' : 'Park your vehicle beside the cellar first.'); return; } if (count(this.store) >= CELLAR) { if (first) this.g.ui.toast('Cellar', 'It is full to the door.'); return; } put(this.store, id, 1, take(r.load, id, 1)); this.changed('load_down'); this.show2(); this.L.store(); }
+  protected out(id: string, first: boolean) { const r = this.ride; if (!r || !this.store[id]) { if (first) this.g.ui.toast('Cellar', r ? 'None of these down here.' : 'Park your vehicle beside the cellar first.'); return; } if (this.full(r)) { if (first) this.g.ui.toast('Full', this.loadText(r) + '.'); return; } put((r.load ??= {}), id, 1, take(this.store, id, 1)); this.changed('load_up'); this.show2(); this.L.store(); }
+  protected panel() { const r = this.ride, f = FREIGHT[this.sel], up = r?.load?.[f.id]?.[0] ?? 0, down = this.store[f.id]?.[0] ?? 0; this.L.ui.panel({ title: 'Potato cellar', note: `${count(this.store)} of ${CELLAR} bags. ${r ? this.loadText(r) : 'No vehicle of yours here'}. Bags: in the cellar / on the vehicle.`, rows: FREIGHT.map((q) => ({ t: q.name, fa: this.g.settings.dari ? q.dari : undefined, r: `${this.store[q.id]?.[0] ?? 0} / ${r?.load?.[q.id]?.[0] ?? 0}`, off: !this.store[q.id] && !r?.load?.[q.id] })), sel: this.sel, main: up ? ['E', 'Carry a bag down'] : undefined, keys: [['W S', 'Choose'], ...(down && r ? ([['Q', `Bring a bag up, you paid ${Math.round(this.store[f.id][1] / down)}`]] as [string, string][]) : []), ['X', 'Leave']] }); }
+  end() { super.end(); this.L.done('cellar'); }
+  hide() { this.bags = []; super.hide(); }
+}

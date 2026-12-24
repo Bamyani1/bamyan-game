@@ -2,7 +2,8 @@ import type { Slot, Wear } from '../../actors/outfits';
 import type { Look } from '../../vehicles/specs';
 import { lot, type Bags } from './market';
 /** What Jan Mohsen owns, as it stands in the save. */
-export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean; /** played days */ clock?: number; /** how far he has moved the price of a thing at a trader, and when */ press?: Record<string, [number, number]>; /** the best trip so far */ trip?: number }
+export interface Own { wear?: Wear; /** bought clothes, as `slot:id` */ closet?: string[]; cars?: Ride[]; /** the house is his */ home?: boolean; /** played days */ clock?: number; /** how far he has moved the price of a thing at a trader, and when */ press?: Record<string, [number, number]>; /** the best trip so far */ trip?: number; /** paid towards the house */ paid?: number; /** what he has added to the house */ yard?: Extra[]; /** bags in the cellar */ store?: Bags; /** waiting for him at home: seconds towards the next, eggs, afghani from guests */ due?: [number, number, number] }
+export type Extra = 'cellar' | 'hens' | 'guest';
 /** A vehicle of his: hp from 0 (a wreck) to 1, and where he left it. */
 export interface Ride { id: string; look: Look; color: number; hp: number; x: number; y: number; z: number; yaw: number; /** bags on it */ load?: Bags; /** metres since the last service */ run?: number; /** dirt on the paint, 0 to 1 */ dust?: number; /** what the workshop has added */ kit?: Kit[] }
 export type Kit = 'bags' | 'bar';
@@ -54,4 +55,11 @@ export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => str
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
-/** Afghani for the house. */ export const HOUSE = 18000;
+/** Afghani for the house, and the part he can pay at a time. */ export const HOUSE = 18000, PART = 1000;
+/** What can be added to the house. */
+export const EXTRAS: { id: Extra; name: string; dari: string; price: number; note: string }[] = [
+  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: 'Room for 40 bags. Potatoes are cheap in autumn and dear in winter.' },
+  { id: 'hens', name: 'Five hens', dari: 'مرغ', price: 400, note: 'Fresh eggs while you are out.' },
+  { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: 'Travellers sleep in the store room and pay you.' },
+];
+/** One round at home, in seconds that he plays: eggs and rent, and how much waits for him at most. */ export const ROUND = 600, EGGS = 3, RENT = 80, LIMIT = 5;

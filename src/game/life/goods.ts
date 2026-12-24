@@ -7,5 +7,6 @@ export const GOODS: Record<string, Good> = {
   apricot: { id: 'apricot', name: 'Apricots', dari: 'زردآلو', price: 30, food: 12, shape: 'fruit', color: 0xf0a040 },
   apple: { id: 'apple', name: 'Apple', dari: 'سیب', price: 15, food: 12, shape: 'fruit', color: 0xb8322a },
   water: { id: 'water', name: 'Water', dari: 'آب', price: 20, food: 10, drink: true, shape: 'bottle' },
+  egg: { id: 'egg', name: 'Boiled eggs', dari: 'تخم مرغ', price: 15, food: 18, shape: 'fruit', color: 0xe9d9bd },
   tea: { id: 'tea', name: 'Green tea', dari: 'چای سبز', price: 20, food: 20, drink: true, shape: 'glass' },
 };
