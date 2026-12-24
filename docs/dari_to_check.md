@@ -309,7 +309,7 @@ New text from `animals` (src/world/animals/index.ts), needs a Dari check:
 چوب و ذغال / فروش به سیر و خروار | Wood and charcoal / sold by ser and kharwar | shop sign
 نرخ امروز، کچالو ۲۵، پیاز ۳۰، سیب ۶۰، انگور ۷۰ | Today's price: potato 25, onion 30, apple 60, grape 70 | card in shops
 لطفاً قرض نخواهید | Please do not ask for credit | card in shops
-جنتری ۱۳۹۹ | Calendar 1399 | wall calendar
+جنتری ۱۴۰۵ | Calendar 1405 | wall calendar
 Labels on packets: چای tea, بوره sugar, صابون soap, روغن oil, برنج rice, نمک salt, هیل cardamom, بسکیت biscuits, پودر powder, شیر milk, رب paste, لوبیا beans, نخود chickpeas, آب water, شربت syrup, شامپو shampoo, سرکه vinegar, ادویه medicine, تابلیت tablets, مرهم ointment, ادبیات literature, فزیک physics, تاریخ history, ریاضی maths, پرزه parts, فلتر filter, بیرنگ bearing, برک brake, بازیچه toy, توپ ball, رنگ colours
 On oil and grease tins: مبلایل motor oil, گریس grease, رنگ paint
 

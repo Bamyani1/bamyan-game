@@ -13,9 +13,9 @@ import { load, strawFloor, type Load } from './loads';
 import { COATS, WINTER, type Beastly } from './model';
 import { poultry, type Poultry } from './poultry';
 import { Small } from './small';
-import { Wild } from './wild';
 import { tileKey } from '../valley/format';
 import { plots, type Plot } from '../valley/plots';
+import { Wild } from './wild';
 type P2 = { x: number; z: number };
 const TAU = Math.PI * 2, turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), sm = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, rnd = (s: number) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 /** Houses of the valleys are numbered tile * HUT + n, those of the town below HUT. */ const HUT = 1e5;
@@ -49,7 +49,6 @@ class Zoo {
       const b = homes[Math.floor(R() * homes.length)]; if (!b) break; const hx = b.p[0], hz = b.p[1]; if (Math.abs(hx) > 1750 || Math.abs(hz) > 1750 || w.urbanAt(hx, hz) > 0.75 || out.some((f) => Math.hypot(f.path[0].x - hx, f.path[0].z - hz) < 420)) continue; const p = this.pasture(hx, hz, R); if (p) out.push(new Flock(this, p, out.length === 0 ? 60 : 16 + Math.floor(R() * 14), Math.floor(R() * 1e6)));
     } this.flocks = out;
   }
-  /** 0 bare ground .. 1 deep snow */ get snow() { return (this.g.sky as unknown as { lie?: number }).lie ?? 0; }
   /** One house of a loaded valley tile at a time, until its tile has a flock or nobody there keeps one. */
   private search() {
     for (const [t, H] of this.huts) { const n = this.tried.get(t) ?? 0; if (n >= Math.min(40, H.length)) continue; this.tried.set(t, n + 1); const R = rnd(1 + t * 40 + n), p = H[Math.floor(R() * H.length)].p; if (this.flocks.some((f) => Math.hypot(f.path[0].x - p[0], f.path[0].z - p[1]) < 600)) return; const way = this.pasture(p[0], p[1], R); if (way) { const f = new Flock(this, way, 14 + Math.floor(R() * 20), Math.floor(R() * 1e6)); f.tile = t; this.flocks.push(f); this.tried.set(t, 40); } return; }
@@ -60,6 +59,7 @@ class Zoo {
     for (let j = 0; j < 14; j++) { const a = R() * TAU, r = 130 + R() * 150, x = hx + Math.cos(a) * r, z = hz + Math.sin(a) * r, sl = w.slopeAt(x, z); if (sl < 0.05 || sl > 0.34 || w.urbanAt(x, z) > 0.12 || !w.isClear(x, z, 40)) continue; let ok = true; for (let k = 0; k < 14 && ok; k++) { const e = (k / 14) * TAU, d = k % 2 ? 11 : 6; ok = free(x + Math.cos(e) * d, z + Math.sin(e) * d) && !this.busy(x + Math.cos(e) * d, z + Math.sin(e) * d, 1.5); } if (!ok) continue;
       const n = w.nearestRoad(x, z, 90); if (!n || n.dist < 13 + n.road.w / 2) continue; /* they graze beside the road, never on it */ const e0 = { x: n.road.p[n.k], z: n.road.p[n.k + 2] }; const L = Math.hypot(e0.x - x, e0.z - z); for (let t = 0; t <= L && ok; t += 3) { const X = e0.x + ((x - e0.x) * t) / L, Z = e0.z + ((z - e0.z) * t) / L; ok = w.wetAt(X, Z) < 0.5 && w.fieldAt(X, Z) < 0.6 && !this.busy(X, Z, 1.2) && w.slopeAt(X, Z) < 0.6; } if (ok) return [h0, e0, { x, z }]; } return null;
   }
+  /** 0 bare ground .. 1 deep snow */ get snow() { return (this.g.sky as unknown as { lie?: number }).lie ?? 0; }
   /** Seconds after a start, a teleport or a time skip in which animals may simply be there. */
   fresh = 3; private lx = 1e9; private lz = 0; private lh = -1;
   /** In the camera's view, walls not counted. */
