@@ -15,6 +15,10 @@ export function hold(r: Rig, o: THREE.Object3D, s: Aim) {
   L.p.copy(b).addScaledVector(d, GUN.left.z - load * 0.26).addScaledVector(up, GUN.left.y - 0.035 - load * 0.06 * Math.abs(Math.sin(s.load * 9))).addScaledVector(side, 0.012); L.f.copy(side).multiplyScalar(-0.8).addScaledVector(d, 0.5).addScaledVector(up, 0.25).normalize(); L.n.copy(up).multiplyScalar(0.95).addScaledVector(side, -0.25).normalize(); L.dir = 1; L.grip = 0.75; L.w = 1; L.elbow = ELB[0];
   r.bend = 0.07 * e; r.twist = -0.32 * e;
 }
+/** A thing worn on the head or across the back: `m` is where it sits on an upright body, measured from the bone. The bones themselves lie on their side. */
+const LIE = { Head: new THREE.Quaternion(-0.537, -0.46, -0.537, 0.46).normalize(), Spine2: new THREE.Quaternion(-0.49, -0.51, -0.49, 0.51).normalize() };
+export const worn = (k: 'Head' | 'Spine2', m: THREE.Matrix4) => new THREE.Matrix4().makeRotationFromQuaternion(LIE[k]).multiply(m);
+export const EARS = worn('Head', new THREE.Matrix4().makeTranslation(0, 0.075, 0.025));
 /** Empty hands again. */
 export function letGo(r: Rig | null) { if (!r) return; for (const q of r.palms) { q.w = 0; q.elbow = undefined; } r.bend = r.twist = 0; }
 /** The end of the barrel in the world. */

@@ -4,7 +4,7 @@ import type { Person } from '../../actors/person';
 import type { Rig } from '../../actors/rig';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
-import { aim0, hold, letGo, muzzle } from './hold';
+import { aim0, EARS, hold, letGo, muzzle } from './hold';
 import { flat, V, wrap, type Noise } from './noise';
 import { cups, rifle } from './props';
 import type { Target } from './rifle';
@@ -16,7 +16,7 @@ let serial = 0;
 export class Man implements Target {
   n: Person; gun = rifle(true); mind: Mind = 'round'; sus = 0; private i = 0; private t = 1 + Math.random() * 3; private s = aim0(); /** 0..1 while he takes aim */ aimT = -1; cool = 1 + Math.random(); private eyeT = Math.random() * 0.2; sees = false; private low = false; private going = false; private at: V3 | null = null; private flashT = 0; private moveT = 0; private seenT = 0; private hitT = 0; private done = false; private off: () => void; id = 'listener' + serial++; /** which of the six rounds is his, for the save; -1 for those who come later */ no = -1;
   constructor(private q: Squad, model: 'looter_a' | 'looter_b', look: number, private round: { x: number; z: number; wait?: number; yaw?: number }[], y?: number) {
-    const g = q.m.g, p = round[0], P = q.m.person(this.id, model, 'Listener', { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 }, { look, health: 100 }) as unknown as Person; this.n = P; P.foe = true; P.root.add(this.gun); g.engine.adopt(this.gun); const ear = cups(true); P.root.add(ear); g.engine.adopt(ear); P.held = { o: ear, k: 'Head', off: EAR };
+    const g = q.m.g, p = round[0], P = q.m.person(this.id, model, 'Listener', { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 }, { look, health: 100 }) as unknown as Person; this.n = P; P.foe = true; P.root.add(this.gun); g.engine.adopt(this.gun); const ear = cups(true); P.root.add(ear); g.engine.adopt(ear); P.held = { o: ear, k: 'Head', off: EARS };
     P.act = (r: Rig) => { if (P.down) { if (!this.done) letGo(r); return; } hold(r, this.gun, this.s); }; const mark = () => { g.ui.unmark(this.id); g.ui.mark({ id: this.id, pos: () => P.position, kind: 'enemy', facing: () => P.yaw, sight: SIGHT, near: q.reach(this) } as never); }; mark(); this.mark = mark;
     g.interact.add({ id: this.id, pos: () => P.position, r: 1.75, label: 'Knock him out', priority: 6, enabled: () => !P.down && (this.mind === 'round' || this.mind === 'look') && this.behind() && g.player.state === 'foot', run: () => this.felled() }); this.off = () => { g.interact.remove(this.id); g.ui.unmark(this.id); }; q.m.after(this.off);
   }
@@ -74,8 +74,6 @@ export class Man implements Target {
   draw(l: Glow) { if (this.flashT > 0) { muzzle(this.gun, a); l.flash(a, 0.34, TONES.fire, this.flashT * 13, 5, serial); } }
 }
 type V3 = THREE.Vector3;
-/** Between the ears: the bone of the head sits at the neck. */
-const EAR = new THREE.Matrix4().makeTranslation(0, 0.09, 0.015);
 const oc = V(), ab = V(), ao = V(), cr = V(), pp = V();
 /** Ray against a ball and against a round bar; distance or -1. */
 export const ball = (o: V3, u: V3, m: V3, r: number) => { oc.subVectors(o, m); const k = oc.dot(u), q = oc.lengthSq() - r * r, h = k * k - q; if (h < 0) return -1; const t = -k - Math.sqrt(h); return t > 0 ? t : q < 0 ? 0 : -1; };
