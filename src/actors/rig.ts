@@ -538,6 +538,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
   })())); return p;
 }
 
+const LEAPS = new Set(['jump_start', 'fall']);
 interface Over { c: Clip; t: number; w: number; out: boolean; fin: number; fout: number; loop: boolean; rate: number; upper: boolean; hold: boolean; end: number; done: (() => void) | null }
 export interface PlayOpts { loop?: boolean; speed?: number; upper?: boolean; fade?: number; fadeOut?: number; from?: number; to?: number; hold?: boolean }
 const K = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_UpperArm', 'L_Forearm', 'L_Hand', 'R_UpperArm', 'R_Forearm', 'R_Hand', 'L_Thigh', 'L_Calf', 'L_Foot', 'L_Toe0', 'R_Thigh', 'R_Calf', 'R_Foot', 'R_Toe0'] as const;
@@ -671,7 +672,7 @@ export class Rig {
     const walk = this.scared > 0.5 ? L.get('scared_run') : L.get(this.walk), run = this.scared > 0.5 ? walk : L.get('run'), spr = this.scared > 0.5 ? walk : L.get('sprint'), cr = L.get('crouch_walk');
     const st = (c: Clip) => (c.speed * c.dur) / c.cycles; const mv = smooth(v / (walk.speed * 0.5)); let lo = walk, hi = walk, h = 0;
     const top = walk.speed * this.pace, brisk = L.get('walk'); if (top < 1.3 && v > top && brisk !== walk && this.scared <= 0.5) { /* a slow walker in a hurry walks briskly before he runs */ lo = walk; hi = brisk; h = smooth((v - top) / 0.4); if (v > brisk.speed * 1.25) { lo = brisk; hi = run; h = smooth((v - brisk.speed * 1.25) / (run.speed - brisk.speed * 1.25)); } } else if (v > top && run !== walk) { if (v < run.speed) { hi = run; h = smooth((v - top) / (run.speed - top)); } else { lo = run; hi = spr; h = Math.min(1, (v - run.speed) / Math.max(0.1, spr.speed - run.speed)); } }
-    const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase; this.phase += (v * dt / len) * (this.back ? -1 : 1);
+    const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase, leap = this.over.some((x) => !x.out && LEAPS.has(x.c.name)), p1 = v * dt / len; this.phase += this.back ? (leap ? -0.35 : -1) * p1 : leap ? Math.min(p1 * 1.2, (Math.ceil(this.phase * 2 - 0.1) / 2 - this.phase) * dt * 8) : p1; /* in the air he takes one long step: the legs open and stay open until he lands on the front foot */
     if (this.onStep && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
     if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } }
@@ -683,6 +684,7 @@ export class Rig {
       const x = this.over[i]; if (x.upper !== (pass === 1)) continue; x.t += dt * x.rate; if (!x.loop && x.t >= x.end - (x.hold ? 0 : x.fout) && !x.out) { if (x.t >= x.end) x.t = x.end; if (!x.hold) { x.out = true; } if (x.done && (x.t >= x.end || !x.hold)) { const d = x.done; x.done = null; d(); } }
       if (x.hold && x.t > x.end) x.t = x.end; x.w = x.out ? x.w - dt / Math.max(0.01, x.fout) : Math.min(1, x.w + dt / Math.max(0.01, x.fin)); if (x.w <= 0 && x.out) { this.over.splice(i--, 1); continue; }
       this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
+      if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
     this.fk(); if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
