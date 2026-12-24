@@ -34,7 +34,9 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture) {
       float ic=0.; if(uIce>.001){ float n=gn(vW.xz*.021)*.6+gn(vW.xz*.09+4.)*.4; ic=smoothstep(0.,.12,uIce*1.25-n*.55*(1.-uIce)-.12); float ck=cracks(vW.xz*.045+.6*vec2(gn(vW.xz*.12),gn(vW.xz*.12+9.))), c2=cracks(vW.xz*.31); float line=(1.-smoothstep(.0,.03,ck))+.5*(1.-smoothstep(0.,.03,c2))*(1.-lfar);
         vec3 icy=mix(vec3(.10,.24,.31),vec3(.36,.47,.52),smoothstep(.25,.75,gn(vW.xz*.05+20.)))*(.92+.16*gn(vW.xz*2.3)); icy=mix(icy,vec3(.74,.79,.83),clamp(line,0.,1.)*.75); float drift=smoothstep(.42,.6,gn(vW.xz*vec2(.012,.03)+3.)*.7+gn(vW.xz*.22)*.3); icy=mix(icy,vec3(.8,.83,.88),drift); ic*=smoothstep(.0,.05,deep); diffuseColor.rgb=mix(diffuseColor.rgb,icy,ic); diffuseColor.a=mix(diffuseColor.a,1.,ic); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.05,.16,lfar)+.07*gust,.42,ic);')
-      .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec2 e=vec2(.09+.5*lfar,0.); vec2 p=vW.xz; float h0=wave(p,lfar); float k=(.10+.22*clamp(gWind,0.,1.))*(.45+.9*gust)*(1.-.62*lfar)*(1.-ic)*smoothstep(0.,.6,deep); vec3 wn=normalize(vec3((h0-wave(p+e.xy,lfar))/e.x*k,1.,(h0-wave(p+e.yx,lfar))/e.x*k)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`);
+      /* at a flat angle the waves show their near sides, which mirror the dark high sky and not the bright horizon */
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90*=mix(.62,1.,ic);')
+      .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec2 e=vec2(.09+.5*lfar,0.); vec2 p=vW.xz; float h0=wave(p,lfar); float k=(.10+.22*clamp(gWind,0.,1.))*(.45+.9*gust)*(1.-.62*lfar)*(1.-ic)*smoothstep(0.,.6,deep); vec3 wn=normalize(vec3((h0-wave(p+e.xy,lfar))/e.x*k,1.,(h0-wave(p+e.yx,lfar))/e.x*k)); vec3 to=normalize(cameraPosition-vW); wn=normalize(wn+vec3(to.x,0.,to.z)*.16*(1.-smoothstep(.0,.35,to.y))*(1.-ic)*smoothstep(0.,.6,deep)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`);
   };
   const root = new THREE.Group(); root.name = 'lakes';
   for (const L of J.lakes) {

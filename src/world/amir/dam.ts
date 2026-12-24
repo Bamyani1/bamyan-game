@@ -12,13 +12,14 @@ export function rimOf(d: Dam, lake: number[], step: number): Rim[] {
   let vote = 0; for (let i = 3; i < n - 3; i += 5) { const dx = X(i + 2) - X(i - 2), dz = Z(i + 2) - Z(i - 2), l = Math.hypot(dx, dz) || 1; for (const e of [8, 14, 22]) vote += (inside(X(i) + (dz / l) * e, Z(i) - (dx / l) * e) ? -1 : 0) + (inside(X(i) - (dz / l) * e, Z(i) + (dx / l) * e) ? 1 : 0); }
   const sg = vote >= 0 ? 1 : -1, out: Rim[] = []; for (let s = 0, i = 0; s <= len[n - 1]; s += step) { while (i < n - 2 && len[i + 1] < s) i++; const f = Math.min(1, (s - len[i]) / (len[i + 1] - len[i] || 1)), mix = (q: (i: number) => number) => soft(q, i) * (1 - f) + soft(q, i + 1) * f, dx = soft(X, i + 3) - soft(X, i - 2), dz = soft(Z, i + 3) - soft(Z, i - 2), l = Math.hypot(dx, dz) || 1; out.push({ x: mix(X), z: mix(Z), ox: (dz / l) * sg, oz: (-dx / l) * sg, s, t: mix((k) => d.t[Math.max(0, Math.min(n - 1, k))]), y: d.y, at: i + f }); } return out;
 }
-const ROWS = 18;
-/** How far the curtain stands out at a height (1 lip, 0 foot): a lip that hangs over, buttresses and flutes, and a skirt of flowstone below. */
+const ROWS = 26;
+/** How far the curtain stands out at a height (1 lip, 0 foot): buttresses and hanging curtains with hollows between and behind them, a lip that hangs over, and a skirt of flowstone below. */
 function reach(s: number, v: number, h: number, seed: number) {
-  const big = n1(s / 7.5 + seed * 31), mid = n1(s / 2.6 + seed * 17 + 4 * n1(v * 1.3 + s * 0.05)), flute = Math.abs(Math.sin(s * 2.4 + 2.2 * n1(s * 0.6 + seed) + 0.5 * Math.sin(v * 5)));
-  const skirt = (1 - v) * (1 - v) * (1.2 + 0.07 * h) + (1 - v) * 1.25, lip = 0.55 * smooth(0.62, 0.9, v) * (1 - 0.55 * smooth(0.94, 1, v)), body = (big * 1.5 + mid * 0.55 + flute * 0.24) * (0.35 + 0.65 * Math.sin(Math.min(1, v * 1.12) * Math.PI) ** 0.6), rough = (n2(s * 1.7 + seed * 9, v * h * 0.8) - 0.5) * 0.35; return 0.45 + skirt + lip + body * Math.min(1, h / 6) + rough;
+  const tall = Math.min(1, h / 6), up = v * h, sway = 1.6 * n2(s * 0.12 + seed * 3, up * 0.22), big = smooth(0.25, 0.8, n1(s / 8.5 + seed * 31 + 0.25 * sway)), curtain = 1 - Math.abs(2 * n1(s / 2.7 + seed * 17 + 0.5 * sway) - 1), flute = 1 - Math.abs(Math.sin(s * 2.1 + 3 * n1(s * 0.5 + seed) + sway * 1.5));
+  const hollow = smooth(0.5, 0.82, n2(s / 5.2 + seed * 5, up / 3.6 + 9)) * smooth(0.02, 0.2, v) * smooth(1, 0.8, v), drip = 0.35 + 0.65 * smooth(0.12, 0.5, v), skirt = (1 - v) * (1 - v) * (1.3 + 0.06 * h) + (1 - v) * 1.1, lip = 0.5 * smooth(0.7, 0.92, v) * (1 - 0.6 * smooth(0.95, 1, v)), rough = (n2(s * 1.9 + seed * 9, up * 1.1) - 0.5) * 0.5 + (n2(s * 0.7 + 4, up * 0.5 + seed) - 0.5) * 0.7;
+  /* never less than what the ground behind needs for its drop, two dots of 2 m */ return Math.max(0.5 + (1 - v) * 2.4, 0.5 + skirt + lip + (big * 1.9 + curtain * 0.95 * drip + flute * 0.34 * drip - hollow * 1.5) * tall + rough * tall);
 }
-export function walls(g: Game, J: AmirJson, map: { col: THREE.Texture | null; nor: THREE.Texture | null }) {
+export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
   const p: number[] = [], uv: number[] = [], a: number[] = [], ix: number[] = [], key: number[] = []; let part = 0; const flows: Flow[] = [];
   J.dams.forEach((d, n) => {
     const R = rimOf(d, J.lakes[d.lake].p, 0.5), end = R[R.length - 1].s, falls = J.falls.filter((f) => f.dam === n);
@@ -31,24 +32,27 @@ export function walls(g: Game, J: AmirJson, map: { col: THREE.Texture | null; no
   // the winding must face away from the lake, whichever way the crest was mapped
   { const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let o = 0; for (const d of J.dams) { const R = rimOf(d, J.lakes[d.lake].p, 0.5), S = ROWS + 2, m = (R.length - 1) * (S - 1) * 6, i = R.length >> 1, q = o + (i - 1) * (S - 1) * 6 + 10 * 6; A.fromArray(p, ix[q] * 3); B.fromArray(p, ix[q + 1] * 3).sub(A); C.fromArray(p, ix[q + 2] * 3).sub(A); B.cross(C); if (B.x * R[i].ox + B.z * R[i].oz < 0) for (let t = o; t < o + m; t += 3) [ix[t + 1], ix[t + 2]] = [ix[t + 2], ix[t + 1]]; o += m; } }
   const pos = Float32Array.from(p), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3)); geo.setIndex(ix); geo.computeVertexNormals(); { const r = divide(pos, ix, [ix.length], Uint16Array.from(key), part + 1); geo.setIndex(new THREE.BufferAttribute(r.i, 1)); geo.userData.parts = r.parts; } geo.computeBoundingSphere();
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, map: map.col, normalMap: map.nor, normalScale: new THREE.Vector2(1.1, 1.1) }); m.name = 'travertine';
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, map }); m.name = 'travertine';
   m.onBeforeCompile = (s) => {
-    s.uniforms.uIce = ice; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aD; varying vec3 vD; varying vec2 vS;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvD=aD; vS=uv;\n#ifdef USE_MAP\nvMapUv=uv/vec2(3.6,5.2);\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv=uv/vec2(3.6,5.2);\n#endif');
+    s.uniforms.uIce = ice; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aD; varying vec3 vD; varying vec2 vS;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvD=aD; vS=uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
-      varying vec3 vD; varying vec2 vS; uniform float uIce,gTime; float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`)
+      varying vec3 vD; varying vec2 vS; uniform float uIce,gTime; float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }
+      /* relief finer than the mesh: hanging curtains, tubes and crust */
+      float wall(vec2 p){ float w=.7*tn(p*vec2(.5,.3)); float a=1.-abs(2.*tn(vec2((p.x+w)*1.7,p.y*.16))-1.), b=1.-abs(2.*tn(vec2((p.x+w*.6)*4.6,p.y*.4+5.))-1.); return a*.45+b*.28+tn(p*vec2(5.5,3.1))*.17+tn(p*13.)*.1; }`)
       .replace('#include <map_fragment>', /* glsl */ `
-      float grit=.5; 
+      float grit=.5;
       #ifdef USE_MAP
-      grit=dot(texture2D(map,vMapUv).rgb,vec3(.33)); float g2=dot(texture2D(map,vMapUv*3.7+.3).rgb,vec3(.33)); grit=mix(grit,g2,.4);
+      grit=dot(texture2D(map,vS/2.3).rgb,vec3(.33))*.5+dot(texture2D(map,vS.yx/1.1+.3).rgb,vec3(.33))*.5;
       #endif
-      float sway=tn(vS*vec2(.5,.25))*1.2, run=tn(vec2((vS.x+sway*.35)*2.6,vS.y*.16))*.55+tn(vec2((vS.x+sway*.2)*8.5,vS.y*.5))*.3+tn(vec2(vS.x*22.,vS.y*1.3))*.15; /* everything on this wall runs downwards */
-      float band=tn(vec2(vS.x*.12,vS.y*2.1+tn(vS*vec2(.3,.6))*1.5)); float damp=clamp(vD.y*1.15+(run-.5)*1.1*step(.02,vD.y),0.,1.);
-      vec3 dry=mix(vec3(.30,.225,.145),vec3(.50,.415,.30),run)*(.82+.36*band); vec3 soak=mix(vec3(.050,.042,.030),vec3(.155,.112,.066),run); vec3 tc=mix(dry,soak,damp*smoothstep(.0,.25,vD.x+.15));
-      float lime=smoothstep(.62,.8,run+.14*band)*(.35+.65*(1.-vD.x)); tc=mix(tc,vec3(.62,.585,.49),lime*.7); /* fresh lime */
-      float moss=smoothstep(.40,.72,tn(vec2(vS.x*.9,vS.y*.45+7.))*.6+run*.4)*(smoothstep(.45,.98,vD.x)*.9+.35*vD.y)*(.25+.75*max(vD.y,smoothstep(.55,.75,tn(vec2(vS.x*.17,3.))))); tc=mix(tc,mix(vec3(.045,.075,.018),vec3(.13,.17,.045),run),clamp(moss,0.,1.)*.85);
-      float foot=smoothstep(.16,.0,vD.x+.06*run); tc=mix(tc,vec3(.56,.525,.44),foot*(.3+.5*vD.y));
-      tc*=.55+.9*grit; tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.3,damp*(.5+.5*run));');
+      float hgt=wall(vS), run=.5*tn(vec2((vS.x+.5*tn(vS*.6))*2.6,vS.y*.22))+.3*tn(vec2(vS.x*8.5,vS.y*.6))+.2*tn(vec2(vS.x*21.,vS.y*1.6)), pit=1.-smoothstep(.18,.5,hgt); /* everything on this wall runs downwards; pit: the hollows between the curtains */
+      float seep=smoothstep(.42,.72,tn(vec2(vS.x*.19,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.8)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
+      vec3 dry=mix(vec3(.215,.175,.125),vec3(.43,.375,.295),hgt*.6+run*.4), soak=mix(vec3(.026,.022,.017),vec3(.115,.092,.064),hgt*.5+run*.5), tc=mix(dry,soak,damp);
+      float lime=smoothstep(.55,.76,run*.75+hgt*.35)*(.25+.75*(1.-vD.x)*(.4+.6*max(vD.y,seep))); tc=mix(tc,vec3(.60,.575,.50),lime*.8); /* fresh lime */
+      float moss=smoothstep(.40,.68,tn(vec2(vS.x*.8,vS.y*.4+7.))*.6+run*.4)*(smoothstep(.6,1.,vD.x)*.9+.3*vD.y)*(.25+.75*max(vD.y,smoothstep(.5,.75,tn(vec2(vS.x*.17,3.))))); tc=mix(tc,mix(vec3(.030,.048,.012),vec3(.105,.135,.036),run),clamp(moss,0.,1.)*.85); float rust=smoothstep(.62,.8,tn(vec2(vS.x*.55+30.,vS.y*.12)))*vD.y*(1.-pit); tc=mix(tc,vec3(.17,.12,.045),rust*(.15+.35*run));
+      float foot=smoothstep(.2,.0,vD.x+.08*run); tc=mix(tc,vec3(.55,.52,.44),foot*(.35+.5*max(vD.y,seep)));
+      tc*=(.7+.6*grit)*(1.-.55*pit); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.28,damp*(.4+.6*run)*(1.-uIce*.4));')
+      .replace('#include <normal_fragment_maps>', `{ float wd=length(vViewPosition), k=.34*(1.-smoothstep(40.,160.,wd)); if(k>.004){ float e=.03+wd*.0012; float hx=(wall(vS+vec2(e,0.))-hgt)/e, hy=(wall(vS+vec2(0.,e))-hgt)/e; vec2 dU=dFdx(vS), dV=dFdy(vS); vec3 sx=normalize(dFdx(-vViewPosition)), sy=normalize(dFdy(-vViewPosition)); float lx=length(dFdx(vViewPosition))+1e-6, ly=length(dFdy(vViewPosition))+1e-6; vec3 r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1)*faceDirection; vec3 gr=sign(det)*(dot(vec2(hx,hy),dU)/lx*r1+dot(vec2(hx,hy),dV)/ly*r2); normal=normalize(abs(det)*normal-k*gr); } }`);
   };
   const me = new THREE.Mesh(geo, m); me.name = 'travertine'; me.castShadow = me.receiveShadow = true; g.engine.view.divide(me); return { mesh: me, flows };
 }
@@ -60,8 +64,8 @@ export function falls(g: Game, flows: Flow[]) {
     const c = f.rims.findIndex((r) => r.at >= f.at), mid = f.rims[Math.max(0, c)], half = f.w, L = f.rims.filter((r) => Math.abs(r.s - mid.s) < half); spots.push({ x: mid.x + mid.ox * 3, y: mid.t, z: mid.z + mid.oz * 3, w: f.w });
     // strands of different width with dry rock between them
     for (let s = -half, k = 0; s < half; k++) {
-      const w = 0.7 + 2.6 * hash(f.seed + k * 3.1) ** 1.6, gap = 0.25 + 1.5 * hash(f.seed + k * 7.7) ** 2, from = mid.s + s, S = L.filter((r) => r.s >= from - 0.01 && r.s <= from + w + 0.49); s += w + gap; if (S.length < 2) continue; const power = 0.45 + 0.55 * hash(f.seed + k), rows = 26;
-      S.forEach((r, i) => { const o = p.length / 3, h = Math.max(0.5, r.y + 0.3 - r.t), u = i / (S.length - 1); for (let q = 0; q < rows; q++) { let e: number, y: number, v: number; if (q < 6) { /* over the crest */ e = -8.6 + (q / 5) * 8.7; y = g.world.heightAt(r.x + r.ox * e, r.z + r.oz * e) + 0.035; if (y > r.y + 0.6 || y < r.y - 0.5) y = r.y + 0.16; v = 1 + (5 - q) * 0.1; } else { v = 1 - (q - 6) / (rows - 7); e = reach(r.s, v, h, 1 + f.dam) + 0.12 + 0.5 * power * Math.sin(Math.min(1, (1 - v) * 1.4) * Math.PI) * smooth(0, 0.2, 1 - v); y = r.t - 0.25 + v * (h + 0.2); } p.push(r.x + r.ox * e, y, r.z + r.oz * e); uv.push(r.s, Math.max(0, 1 - v) * h + (q < 6 ? -(5 - q) * 1.7 : 0)); a.push(u, v, power); } if (i) { const b = o - rows; for (let q = 0; q < rows - 1; q++) ix.push(b + q, b + q + 1, o + q, o + q, b + q + 1, o + q + 1); } });
+      const w = 0.6 + 2 * hash(f.seed + k * 3.1) ** 1.8, gap = 0.3 + 3.2 * hash(f.seed + k * 7.7) ** 1.5, from = mid.s + s, S = L.filter((r) => r.s >= from - 0.01 && r.s <= from + w + 0.49); s += w + gap; if (S.length < 2) continue; const power = 0.45 + 0.55 * hash(f.seed + k), rows = 6 + ROWS;
+      S.forEach((r, i) => { const o = p.length / 3, h = Math.max(0.5, r.y + 0.3 - r.t), u = i / (S.length - 1); for (let q = 0; q < rows; q++) { let e: number, y: number, v: number; if (q < 6) { /* over the crest */ e = -8.6 + (q / 5) * 8.7; y = g.world.heightAt(r.x + r.ox * e, r.z + r.oz * e) + 0.035; if (y > r.y + 0.6 || y < r.y - 0.5) y = r.y + 0.16; v = 1 + (5 - q) * 0.1; } else { v = 1 - (q - 6) / (ROWS - 1); e = Math.max(reach(r.s, v, h, 1 + f.dam), reach(r.s - 0.5, v, h, 1 + f.dam), reach(r.s + 0.5, v, h, 1 + f.dam)) + 0.16 + 0.35 * power * Math.sin(Math.min(1, (1 - v) * 1.4) * Math.PI) * smooth(0, 0.2, 1 - v); y = r.t - 0.5 + v * (h + 0.42); } p.push(r.x + r.ox * e, y, r.z + r.oz * e); uv.push(r.s, Math.max(0, 1 - v) * h + (q < 6 ? -(5 - q) * 1.7 : 0)); a.push(u, v, power); } if (i) { const b = o - rows; for (let q = 0; q < rows - 1; q++) ix.push(b + q, b + q + 1, o + q, o + q, b + q + 1, o + q + 1); } });
     }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aF', new THREE.Float32BufferAttribute(a, 3)); geo.setIndex(ix); geo.computeVertexNormals(); geo.computeBoundingSphere();
@@ -73,8 +77,8 @@ export function falls(g: Game, flows: Flow[]) {
       .replace('#include <map_fragment>', /* glsl */ `
       /* falling water speeds up: equal steps of time are longer steps of way further down */
       float dn=max(vS.y,0.), tt=gTime*(1.-uIce), fall=sqrt(dn*.35+.05)*2.6-tt*3.1; float st=fn(vec2(vS.x*5.,fall*1.1))*.45+fn(vec2(vS.x*13.,fall*2.3+3.))*.35+fn(vec2(vS.x*31.,fall*4.1))*.2; float thin=fn(vec2(vS.x*2.1,3.+dn*.12));
-      float side=smoothstep(0.,.16,vF.x)*smoothstep(1.,.84,vF.x); float torn=smoothstep(.30,.62,st+.28*(vF.z-.5)+.18*thin+.14*(vF.y-.6)); float top=step(1.0001,vF.y); float al=mix(torn*side*(.4+.55*vF.z),.30*side+.22*smoothstep(.55,.8,fn(vec2(vS.x*3.,vS.y*1.2-tt*1.4))),top); al*=smoothstep(1.52,1.3,vF.y);
-      float foam=smoothstep(.12,.0,vF.y); al=mix(al,side*(.55+.45*st),foam); diffuseColor.rgb=mix(vec3(.50,.58,.60),vec3(.86,.89,.90),smoothstep(.35,.75,st)+foam*.4); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.40,.40),top*.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.72,.80)*(.75+.5*st),uIce); diffuseColor.a=clamp(mix(al,max(al,side*.9),uIce),0.,.96);`);
+      float side=smoothstep(0.,.16,vF.x)*smoothstep(1.,.84,vF.x); float torn=smoothstep(.46,.74,st+.26*(vF.z-.5)+.34*(thin-.2)+.10*(vF.y-.6)); float top=step(1.0001,vF.y); float al=mix(torn*side*(.4+.55*vF.z),.30*side+.22*smoothstep(.55,.8,fn(vec2(vS.x*3.,vS.y*1.2-tt*1.4))),top); al*=smoothstep(1.52,1.3,vF.y);
+      float foam=smoothstep(.12,.0,vF.y); al=mix(al,side*(.55+.45*st),foam); diffuseColor.rgb=mix(vec3(.58,.65,.67),vec3(.92,.94,.95),smoothstep(.35,.75,st)+foam*.4); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.40,.40),top*.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.60,.72,.80)*(.75+.5*st),uIce); diffuseColor.a=clamp(mix(al,max(al,side*.9),uIce),0.,.96);`);
   };
   const me = new THREE.Mesh(geo, m); me.name = 'falls'; me.receiveShadow = true; me.renderOrder = 6; return { mesh: me, spots };
 }
