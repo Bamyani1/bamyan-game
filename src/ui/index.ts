@@ -39,8 +39,8 @@ export class Hud implements UiApi {
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat]) e.hidden = true;
     this.menus = new Menus(g, this);
   }
-  init() {
-    looks(this.g.settings); this.art = new MapArt(this.g.world); const g = this.g;
+  async init() {
+    const g = this.g; looks(g.settings); this.art = new MapArt(g.world, await g.beside.ask('relief', { splatA: g.world.splatA }));
     g.on('player:damage', ({ n }) => { this.hurt = Math.min(1, this.hurt + 0.25 + n / 60); });
     g.on('player:dead', () => { this.hurt = 1; });
     addEventListener('resize', () => { this.lastBars = ''; this.cc.x = 1e9; this.strip(); }); this.strip(); document.fonts?.load('500 20px Kufi'); document.fonts?.load('500 20px Kufi', 'بامیان');
