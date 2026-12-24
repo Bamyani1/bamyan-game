@@ -1,11 +1,13 @@
-// Plays everything again with bots: npm run replay            all six missions, the failure cases, a fight, the controller
+// Plays everything again with bots: npm run replay            all missions, the failure cases, a fight, the controller
+//                                 npm run replay -- chapter1  the first six missions with their failure cases; chapter2: the new ones, played, left in the middle and lost
 //                                 npm run replay -- dust pad:car   only these
 // Starts its own dev server and runs two games at a time (more makes the bots miss their time limits). Needs a graphics chip.
 // Pictures and logs: work/replay
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = path.join(ROOT, 'work/replay');
-const ALL = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo'];
-const pick = process.argv.slice(2), jobs = pick.length ? [...pick] : [...ALL], bad = [];
+const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
+const GROUP = { chapter1: ONE, chapter2: [...TWO, ...TWO.map((n) => 'back-' + n), ...LOST] }, ALL = [...GROUP.chapter2, ...ONE];
+const pick = process.argv.slice(2), jobs = pick.length ? pick.flatMap((n) => GROUP[n] ?? n) : [...ALL], bad = [];
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const run = (job) => new Promise((done) => {
