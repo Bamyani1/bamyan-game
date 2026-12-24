@@ -44,18 +44,18 @@ export function create(g: Game): System {
   const drop = () => { if (!way) return; way.c.door[0] = way.c.door[1] = 0; way = null; hero().guide = null; };
   function getIn(c: Car) {
     const H = hero(), p = me(); w.subVectors(p, c.position); const l = w.dot(c.left), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = Math.abs(l) > c.model.hw * 0.6 ? Math.sign(l) : sd, [bx, bz] = beside(c);
-    if (Math.abs(c.speed) > 0.7 || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
+    if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
   }
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
   const H0 = (c: Car) => hero().glide(c, 0.4, !c.spec.bike);
   function steps(dt: number) {
     const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if (c.dead || !list.includes(c)) return drop();
     if (q.step === 'shut') { if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
-    if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.17) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz) ?? door(c); H0(c); leave(p); q.step = 'shut'; q.t = 0; return; }
-    if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5) return drop();
+    if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.17) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz) ?? door(c); H0(c); leave(p); if (!DOORS[c.spec.file]) g.audio.play('door', { pos: c.position }); q.step = 'shut'; q.t = 0; return; }
+    if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
     const [bx, bz] = beside(c), flat = _f.set(c.fwd.x, 0, c.fwd.z).normalize(), left = _l.crossVectors(up, flat); w.subVectors(H.position, c.position); const l = w.dot(left) * q.side, z = w.dot(flat); let tl = bx, tz = bz; /* round the corner of the car first */ if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3);
     const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = c.spec.bike ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
-    if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) drop(); if (way?.step !== 'door' || D) return; }
+    if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
     if (D && q.t < 0.24) { gd.hand = c.root.localToWorld(_h.set(q.side * c.model.hw, D.y[1] - 0.1, D.z[0] + 0.14)); return; }
     H.guide = null; H.glide(c, c.spec.bike ? 0.42 : D ? 0.5 : 0.55, !c.spec.bike); api.enter(c); q.step = 'shut'; q.t = 0;
   }
