@@ -22,6 +22,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Types | `npm run typecheck` | seconds | works |
 | Build | `npm run build` | seconds | works |
 | One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
+| How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
 | Everything | `npm run replay` | about 12 min | too slow |
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
