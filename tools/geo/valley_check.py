@@ -1,6 +1,6 @@
 # Reads the finished valley files back and tests them: format, borders, outer edge, roads, water, houses, trees, sizes. Ends with 1 when something is wrong.
 # uv run --with numpy --with scipy --with pillow --with shapely --with numba --with rasterio python -I tools/geo/valley_check.py <public/data>
-import io, json, math, struct, sys, zlib
+import io, json, math, re, struct, sys, zlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
@@ -36,9 +36,11 @@ def main() -> None:
     c, k = g.core_part(); m = H[c] > -10**9; d = np.abs(H[c] - np.rint(town.h[k] * 100))[m].max(initial=0); test("heights against the town", d == 0, "largest difference cm", int(d), "samples", int(m.sum()))
     ref = np.concatenate([np.moveaxis(town.A, 2, 0), np.moveaxis(town.B, 2, 0), np.moveaxis(town_plots(town)[2], 2, 0)])[(slice(None), *k)]; test("pictures against the town", int((ref != P[(slice(None), *c)])[:, m].sum()) == 0)
     out, rim = rims(g); full = set(map(tuple, json.loads((Path(sys.argv[2]) if len(sys.argv) > 2 else D).read_text()))) if len(sys.argv) > 2 else set(tiles)
+    src = re.search(r"of \[(\[0, H, H / 128\].*?\])\]\)", (Path(__file__).resolve().parents[2] / "src/world/terrain.ts").read_text())[1].replace("H / 128", "16").replace("F.half", str(FH)).replace("H", str(HALF)); half = [a + (b - a) * i / n for a, b, n in json.loads(f"[{src}]") for i in range(n)] + [FH]
+    test("far lines as in terrain.ts", len(far.lines) == 2 * len(half) - 1 and np.allclose(far.lines[len(half) - 1:], half), len(far.lines), "lines")
     if full == set(tiles): e = np.abs(H[np.rint((out[:, 1] - g.z0) / C).astype(int), np.rint((out[:, 0] - g.x0) / C).astype(int)] / 100 - far.mesh(*out.T)); test("outer edge on the lines of the far ground", e.max() < .011, "largest difference m", e.max().round(4), "samples", len(e))
     if full == set(tiles): far_seen(D, tiles, g, H)
-    m = H > -10**9; h = np.where(m, H / 100., np.nan); at = lambda x, z: g.at(np.where(m, H / 100., -500.), x, z); inner = np.zeros(g.shape, bool)
+    m = H > -10**9; h = np.where(m, H / 100., np.nan); ground_m = np.where(m, H / 100., -500.).astype(np.float32); at = lambda x, z: g.at(ground_m, x, z); inner = np.zeros(g.shape, bool)
     for t in tiles: inner[g.tile(*t, 0)] = True
     jump = max(np.nanmax(np.abs(np.diff(np.where(inner, h, np.nan), axis=a))) for a in (0, 1)); second = [np.nanmax(np.abs(np.diff(np.where(inner, h, np.nan), 2, axis=a))) for a in (0, 1)]; test("no steps in the ground", jump < 9, "largest step over 2 m", round(float(jump), 2), "largest kink", np.round(second, 2)); gz, gx = np.gradient(h, 2.); sl = np.hypot(gx, gz)
     # ---- roads
@@ -85,7 +87,7 @@ def main() -> None:
     # ---- light.bin
     b = zlib.decompress((D / "valley/light.bin").read_bytes()); l = struct.unpack("<I", b[:4])[0]; j = json.loads(b[4:4 + l]); o = 4 + l; same = [(t["i"], t["k"]) for t in j["tiles"]] == sorted(tiles); dy = 0.
     for t in j["tiles"]:
-        q = Q[t["i"], t["k"]]; h = np.frombuffer(b, "<u2", 33 * 33, o).reshape(33, 33); same &= bool((h + 100 * q["j"]["base"] == q["cm"][32:-32, 32:-32][::16, ::16]).all()); o += 2 * 33 * 33 + 14 * t["houses"]; m_ = t["trees"]; same &= t["houses"] == len(q["j"]["own"]) and m_ == len(q["x"]); x, z, y = (np.frombuffer(b, d, m_, o + 2 * m_ * i) for i, d in enumerate(("<u2", "<u2", "<i2"))); q3 = np.frombuffer(b, np.uint8, 3 * m_, o + 6 * m_).reshape(3, m_); o += 9 * m_
+        q = Q[t["i"], t["k"]]; h = np.frombuffer(b, "<u2", 33 * 33, o).reshape(33, 33).astype(np.int64); same &= bool((h + 100 * q["j"]["base"] == q["cm"][32:-32, 32:-32][::16, ::16]).all()); o += 2 * 33 * 33 + 14 * t["houses"]; m_ = t["trees"]; same &= t["houses"] == len(q["j"]["own"]) and m_ == len(q["x"]); x, z, y = (np.frombuffer(b, d, m_, o + 2 * m_ * i) for i, d in enumerate(("<u2", "<u2", "<i2"))); q3 = np.frombuffer(b, np.uint8, 3 * m_, o + 6 * m_).reshape(3, m_); o += 9 * m_
         same &= bool((x == q["x"]).all() and (z == q["z"]).all() and (q3 == q["q"]).all()); dy = max(dy, float(np.abs(y / 16 + q["j"]["base"] - at(x / 32 - HALF + T * t["i"], z / 32 - HALF + T * t["k"])).max(initial=0)))
     test("light.bin agrees with the tiles", same and o == len(b) and dy < .05, "tree heights off by m", round(dy, 3))
     # ---- look: fields on steep ground, colours beside the town
