@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { press } from '../world/tracks';
 import type { Game } from '../core/types';
 /** GPU particles in a ring buffer: position and size are functions of age, so the CPU only writes a particle once. */
 const MAX = 3600;
@@ -36,6 +37,7 @@ export class Fx {
   }
   /** One piece of tyre track between two wheel positions. */
   track(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, r: number, gr: number, b: number, a: number) {
+    if (this.g.sky.lie > 0.15) return press(ax, az, bx, bz, w * 2.4, Math.min(1, 0.7 + a));
     const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * w, nz = (dx / l) * w, o = this.si * 4; this.si = (this.si + 1) % this.sk; const hy = (x: number, z: number, y: number) => { const h = this.g.world.heightAt(x, z); return (Math.abs(h - y) < 0.3 ? h : y) + 0.025; };
     this.sp.setXYZ(o, ax + nx, hy(ax + nx, az + nz, ay), az + nz); this.sp.setXYZ(o + 1, ax - nx, hy(ax - nx, az - nz, ay), az - nz); this.sp.setXYZ(o + 2, bx + nx, hy(bx + nx, bz + nz, by), bz + nz); this.sp.setXYZ(o + 3, bx - nx, hy(bx - nx, bz - nz, by), bz - nz); for (let i = 0; i < 4; i++) this.sc.setXYZW(o + i, r, gr, b, a); this.sp.addUpdateRange(o * 3, 12); this.sc.addUpdateRange(o * 4, 16); this.sdirty = true;
   }

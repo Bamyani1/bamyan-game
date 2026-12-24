@@ -130,7 +130,10 @@ export class Sky implements Weather {
   private fogC = new THREE.Color(); private fogS = new THREE.Color();
   setWeather(k: WeatherKind | null, secs = 30) { this.air.set(k, secs); if (secs <= 0) { this.turn(); this.air.finish(this.look.snow); this.apply(true); } }
   /** Which season it has to be now. Missions play in summer unless they say otherwise. */
-  private want(): SeasonName | null { const f = this.force; if (f) return f; if (this.set_) return this.set_.season ?? 'summer'; if (!this.air.roam) return 'summer'; const s = this.e.settings.season; return s && s !== 'auto' ? s : null; } /** for tests and the photo mode */ force: SeasonName | null = null;
+  private want(): SeasonName | null { const f = this.force; if (f) return f; if (this.set_) return this.set_.season ?? 'summer'; if (!this.free) return 'summer'; const s = this.e.settings.season; return s && s !== 'auto' ? s : null; } /** no mission is running */ free = true; /** lightning, 0..1 */ flash = 0; private bolt = new THREE.Vector4(0, 0, 0, 0);
+  /** Where the next flash stands: angle on the ground, 1 when the bolt itself is seen. */
+  strike(a: number, seen: number, seed: number) { this.bolt.set(Math.cos(a), Math.sin(a), seen, seed); }
+  /** for tests and the photo mode */ force: SeasonName | null = null;
   private turn(hours = 0) { return this.cal.step(hours, this.want()); }
   constructor(private e: Engine) {
     this.lut = new THREE.WebGLRenderTarget(LUT_W, LUT_H, { type: THREE.FloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false });
@@ -138,9 +141,9 @@ export class Sky implements Weather {
       fragmentShader: `varying vec2 v; uniform vec3 s; ${GLSL} void main(){ float t=v.y*2.-1.; float y=sign(t)*t*t; float a=(v.x-.5)*6.2831853; float r=sqrt(max(0.,1.-y*y)); gl_FragColor=vec4(scatter(vec3(cos(a)*r,y,sin(a)*r),s),1.); }` });
     this.lutScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.lutMat)); this.clouds = new Clouds(e); const moon = { value: new THREE.Vector3() };
     const mk = (env: boolean) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: !env, fog: false, toneMapped: false,
-      uniforms: { ...this.clouds.u, tint: { value: this.tint }, tintH: { value: this.tintH }, tLut: { value: this.lut.texture }, sun: { value: this.sunDir }, moon, lit: { value: this.lit }, sunCol: { value: this.sunColor }, time: e.uniforms.gTime, night: { value: 0 }, glow: { value: 0 }, storm: { value: 0 }, bow: { value: 0 }, dusty: { value: 0 }, veil: { value: 0 }, veilC: { value: this.fogC }, veilS: { value: this.fogS }, dim: { value: 0 }, mline: { value: this.mline }, ground: { value: new THREE.Color() }, gain: { value: 1 } },
+      uniforms: { ...this.clouds.u, tint: { value: this.tint }, tintH: { value: this.tintH }, tLut: { value: this.lut.texture }, sun: { value: this.sunDir }, moon, lit: { value: this.lit }, sunCol: { value: this.sunColor }, time: e.uniforms.gTime, night: { value: 0 }, glow: { value: 0 }, storm: { value: 0 }, bow: { value: 0 }, dusty: { value: 0 }, veil: { value: 0 }, veilC: { value: this.fogC }, veilS: { value: this.fogS }, flash: { value: 0 }, bolt: { value: this.bolt }, dim: { value: 0 }, mline: { value: this.mline }, ground: { value: new THREE.Color() }, gain: { value: 1 } },
       vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=${env ? 'p' : 'p.xyww'}; }`,
-      fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform vec3 veilC,veilS; uniform vec3 mline; ${LOOKUP}
+      fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform vec3 mline; ${LOOKUP}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
       uniform sampler2D tFbm; float fbm(vec2 p){ return texture2D(tFbm,p/8.).r; }
@@ -164,6 +167,7 @@ export class Sky implements Weather {
         } ${env ? 'c*=vec3(.99,1.03,.85); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)); c*=gain;' : ''}
         if(dusty>.01){ vec3 dc=dot(tab(a,.05),vec3(.3,.59,.11))*vec3(1.2,.98,.7); c=mix(c,dc,min(1.,dusty*1.25)*exp(-max(r.y,0.)*3.)); }
         ${env ? '' : 'if(bow>.01&&r.y>-.05){ float an=acos(clamp(dot(r,-sun),-1.,1.))*57.2958; vec3 bw=exp(-pow((vec3(an)-vec3(42.1,41.2,40.3))/vec3(.55,.55,.6),vec3(2.))); vec3 b2=exp(-pow((vec3(an)-vec3(50.4,51.8,53.2))/vec3(.9),vec3(2.)))*.22; float in_=smoothstep(42.5,38.,an)*.035; c+=(bw+b2+in_)*bow*(sunCol+.1)*.36*smoothstep(-.02,.05,r.y)*(.6+.4*exp(-r.y*3.)); }'}
+        if(flash>.002){ vec2 fd=normalize(r.xz+1e-4); float fa=atan(fd.x*bolt.y-fd.y*bolt.x,dot(fd,bolt.xy)), fg=exp(-fa*fa*1.6)*exp(-abs(r.y-.22)*2.4); c+=vec3(.62,.68,.9)*flash*(.12+1.1*fg)*(.55+.9*fbm(r.xz/(r.y+.15)*.9)); if(bolt.z>.5&&r.y>-.01&&r.y<.34){ float bj=(n2(vec2(r.y*9.,bolt.w))-.5)*.16+(n2(vec2(r.y*42.,bolt.w+3.))-.5)*.035, bd=abs(fa-bj); float b2=abs(fa-bj-(.2-r.y)*.55*step(r.y,.2)*step(.06,r.y)-(n2(vec2(r.y*50.,bolt.w+9.))-.5)*.03); c+=vec3(.85,.9,1.)*flash*(9.*smoothstep(.0028,.0008,bd)+3.*smoothstep(.0018,.0005,b2)*step(r.y,.2)*step(.06,r.y)+.5*exp(-bd*50.)); } }
         if(veil>.003){ /* fog, falling snow or a dust storm: the same colour as the air over the ground, thinner straight up */ float vm=max(dot(r,sun),0.); c=mix(c,(veilC+veilS*(.35*vm*vm+.65*pow(vm,10.))),1.-exp(-veil/max(r.y,.015))); }
         gl_FragColor=vec4(max(c,0.),1.); }` });
     this.mat = mk(false); this.envMat = mk(true);
@@ -208,7 +212,7 @@ export class Sky implements Weather {
       // the part of the ground light that depends on the place is added in the shared material code
       this.envMat.uniforms.ground.value.setRGB(0.4, 0.31, 0.22).lerp(C0.setRGB(0.72, 0.76, 0.82), white).multiply(sun.multiplyScalar(0.62 / Math.PI).add(C1.copy(up).multiplyScalar(1.4 * (1 - 0.6 * st))));
       this.env?.dispose(); this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 100); E.scene.environment = this.env.texture; this.shone = this.shine(up, side); } else if (key) this.envDue = true;
-    U.gSkyK.value = THREE.MathUtils.clamp(this.shine(this.upC, this.fogC) / this.shone, 0.5, 2);
+    U.gSkyK.value = THREE.MathUtils.clamp(this.shine(this.upC, this.fogC) / this.shone, 0.5, 2) * (1 + this.flash * (1.2 + 9 * this.night)); this.mat.uniforms.flash.value = this.flash * (1 - 0.45 * this.night);
   }
   private gain = 1; private shone = 1; private drawn = -99; private goal = { side: new THREE.Color(), to: new THREE.Color(), up: new THREE.Color(), thick: 0 }; private upC = new THREE.Color(); private thick = 0;
   /** What fog, falling snow and a dust storm add to the thickness of the air: about 115 m to see in fog, 1 km in quiet snow, 130 m in a blizzard, 170 m in a dust storm. */

@@ -33,7 +33,7 @@ export function create(g: Game): System {
       }
     }
     const mk = async (name: string, paved: boolean) => {
-      const m = await g.assets.pbr(name, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, tile: paved ? 5 : 4.2 }); if (!m.map) m.color.set(paved ? 0x5c5852 : 0x9a8062); m.name = 'road' + name; m.userData.snow = true; m.customProgramCacheKey = () => 'road' + paved;
+      const m = await g.assets.pbr(name, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, tile: paved ? 5 : 4.2 }); if (!m.map) m.color.set(paved ? 0x5c5852 : 0x9a8062); m.name = 'road' + name; m.userData.snow = m.userData.tracks = true; m.customProgramCacheKey = () => 'road' + paved;
       m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec3 vRw; varying vec2 vRu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vRw=position; vRu=uv; transformed.y+=.05*smoothstep(25.,80.,distance(cameraPosition,position)); /* lifted far away, where the ground mesh is coarser */');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vE; varying vec3 vRw; varying vec2 vRu; uniform float gWet; uniform vec4 gSnow; float tSmooth=0., rH=0., pud=0.; ${NOISE} float gs(vec2 p){ p=mod(p,vec2(509.,521.)); return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } ${BUMP}`).replace('#include <map_fragment>', `#include <map_fragment>
           float d=length(cameraPosition-vRw); float n=gn(vRw.xz*.6)*.6+gn(vRw.xz*2.7)*.4; float big=gn(vRw.xz*.05); float e=vE.y;
