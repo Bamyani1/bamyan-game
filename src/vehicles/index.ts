@@ -106,8 +106,8 @@ export function create(g: Game): System {
       ready = true;
     },
     /** one of each kind, kept for the first car that needs it */
-    warm() { const out: THREE.Object3D[] = []; for (const m of x.models.map.values()) { if (!x.pool.get(m)?.length) x.pool.set(m, [new Visual(m, x.models)]); out.push(x.pool.get(m)![0].root); } return out; },
-    warmed() { for (const l of x.pool.values()) for (const v of l) v.root.removeFromParent(); },
+    warm() { const out: THREE.Object3D[] = []; for (const m of x.models.map.values()) { if (!x.pool.get(m)?.length) x.pool.set(m, [new Visual(m, x.models)]); out.push(x.pool.get(m)![0].root); } out.push(dash.early()); return out; },
+    warmed() { for (const l of x.pool.values()) for (const v of l) v.root.removeFromParent(); dash.put(); },
     fixed(dt) { if (!ready) return; drive(); for (const c of list) c.capture(); for (let i = list.length - 1; i >= 0; i--) { const c = list[i]; if (!c) continue; c.settleContacts(); c.brain?.update(dt); c.fixed(dt); } people(); },
     update(dt) {
       if (!ready) return; if (way) steps(dt); if (blow) hurt(); if (x.player && g.player.vehicle === null) leave(null); /* the player module put him elsewhere */ const I = g.input, c = x.player, blocked = g.ui.blocking === true;

@@ -7,6 +7,7 @@ import { V } from './hands';
 const rnd = (a: number, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 function canvasTex(w: number, h: number, f: (x: CanvasRenderingContext2D) => void) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 /** Shapes used by several places at once: they stay when one place is cleared. */ const shared = new WeakSet<THREE.BufferGeometry>();
+export const keep = (g: THREE.BufferGeometry) => void shared.add(g);
 export const share = <T extends THREE.Object3D | null>(o: T) => { o?.traverse((q) => { const g = (q as THREE.Mesh).geometry; if (g) shared.add(g); }); return o; };
 /** Gives back the graphics memory of the shapes and drawn pictures (userData.own) made for one place. */
 export const drop = (root: THREE.Object3D) => root.traverse((o) => { const m = o as THREE.InstancedMesh; if (!m.geometry) return; if ((o as THREE.SkinnedMesh).isSkinnedMesh) { (o as THREE.SkinnedMesh).skeleton.dispose(); return; } if (!shared.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); const q = m.material as THREE.MeshStandardMaterial; for (const t of [q.map, q.bumpMap]) if (t?.userData.own) t.dispose(); });

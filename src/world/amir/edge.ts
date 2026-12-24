@@ -16,7 +16,7 @@ export class Edge {
   private freeze(on: boolean) {
     const g = this.g; this.solid = on; if (!on) { for (const c of this.floor) g.physics.world.removeCollider(c, false); this.floor = []; return shores(g, this.J, WALL); }
     g.physics.unstream(WALL); for (const m of this.water.children) this.floor.push(g.physics.trimesh(m as THREE.Mesh));
-    /* whoever stands in the shallows is on the ice, not in it */ const P = g.player, L = this.at(P.position.x, P.position.z); if (L && !P.vehicle && P.position.y < L.y + 0.02) P.teleport(P.position.x, P.position.z, P.yaw, L.y + 0.05);
+    /* whoever stands in the shallows is on the ice, not in it */ const P = g.player as Game['player'] & { aboard?: unknown }, L = this.at(P.position.x, P.position.z); if (L && !P.vehicle && !P.aboard /* boats.ts brings him ashore */ && P.position.y < L.y + 0.02) P.teleport(P.position.x, P.position.z, P.yaw, L.y + 0.05);
   }
   update(dt: number) {
     if (this.solid ? ice.value < 0.35 : ice.value > 0.6) this.freeze(!this.solid); const P = this.g.player as Game['player'] & { aboard?: unknown }, v = P.vehicle as Car | null; if (this.busy || P.aboard || (P.state !== 'foot' && P.state !== 'vehicle')) { this.t = 0; return; }
