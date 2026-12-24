@@ -31,10 +31,10 @@ export function cutDoors(g: THREE.BufferGeometry, D: Door, hw: number) {
   const n = new THREE.BufferGeometry(); names.forEach((k, i) => n.setAttribute(k, new THREE.BufferAttribute(new Float32Array(out[i]), size[i]))); n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); n.computeBoundingSphere(); n.computeBoundingBox(); return { geo: n, mark: mark.some((m) => m) ? Uint8Array.from(mark) : null };
 }
 /** Writes side and hinge of each door corner next to the kind of its surface (aM.z), where the shader finds them. */
-export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, D: Door, hw: number) { const M = g.attributes.aM as THREE.BufferAttribute, k = 100 * (Math.round((D.z[1] + 5.12) * 100) + 1024 * Math.round((hw - 0.03) * 100)); for (let i = 0; i < mark.length; i++) if (mark[i]) M.setZ(i, Math.round(M.getZ(i)) + 10 * mark[i] + k); }
+export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, D: Door, hw: number) { const M = g.attributes.aM as THREE.BufferAttribute, k = 100 * (Math.round((D.z[1] + 5.12) * 100) + 1024 * Math.round((hw - 0.03) * 50)) /* stays below 2^23: above that a 32-bit number has no room for the +.5 in the shader, and paint turned into lamp glass */; for (let i = 0; i < mark.length; i++) if (mark[i]) M.setZ(i, Math.round(M.getZ(i)) + 10 * mark[i] + k); }
 /** Vertex shader: the opening comes in the lamp bits of iB.y, 0 to 31 for each side. */
 export const TURN_NORMAL = /* glsl */ `
-  float dq=floor(aM.z+.5), dk=mod(dq,10.), ds=mod(floor(dq/10.),10.); vec3 dh=vec3(1.,0.,0.); vec2 dp=vec2(0.);
-  if(ds>.5){ float q=floor(dq/100.), s=ds<1.5?1.:-1., o=mod(floor(floor(iB.y+.5)/(ds<1.5?16.:512.)),32.)/31.; o=o*o*(3.-2.*o)*${SWING.toFixed(2)}*s; dh=vec3(cos(o),sin(o),1.); dp=vec2(floor(q/1024.)*.01*s,mod(q,1024.)*.01-5.12); objectNormal.xz=vec2(objectNormal.x*dh.x-objectNormal.z*dh.y,objectNormal.z*dh.x+objectNormal.x*dh.y); }`;
+  float dq=floor(aM.z+.5), dt=floor(dq/10.+.04), dk=dq-10.*dt, ds=mod(dt,10.); vec3 dh=vec3(1.,0.,0.); vec2 dp=vec2(0.);
+  if(ds>.5){ float q=floor(dq/100.), s=ds<1.5?1.:-1., o=mod(floor(floor(iB.y+.5)/(ds<1.5?16.:512.)),32.)/31.; o=o*o*(3.-2.*o)*${SWING.toFixed(2)}*s; dh=vec3(cos(o),sin(o),1.); dp=vec2(floor(q/1024.)*.02*s,mod(q,1024.)*.01-5.12); objectNormal.xz=vec2(objectNormal.x*dh.x-objectNormal.z*dh.y,objectNormal.z*dh.x+objectNormal.x*dh.y); }`;
 export const TURN_PLACE = /* glsl */ `
   if(dh.z>.5){ vec2 q=transformed.xz-dp; transformed.xz=dp+vec2(q.x*dh.x-q.y*dh.y,q.y*dh.x+q.x*dh.y); }`;
