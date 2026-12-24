@@ -892,5 +892,237 @@
 "calm_evening": {},
 "calm_night": {},
 "calm_cliff": {},
-"calm_lakes": {}
+"calm_lakes": {},
+"gun_auto": {
+"slot": 0.37,
+"takes": 7
+},
+"gun_auto_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_auto_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_rifle": {
+"slot": 0.58,
+"takes": 7
+},
+"gun_rifle_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_rifle_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_long": {
+"slot": 0.58,
+"takes": 6
+},
+"gun_long_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_long_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_pistol": {
+"slot": 0.39,
+"takes": 6
+},
+"gun_pistol_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_pistol_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_shotgun": {
+"slot": 0.58,
+"takes": 6
+},
+"gun_shotgun_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_shotgun_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_machine": {
+"slot": 0.33,
+"takes": 7
+},
+"gun_machine_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_machine_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_heavy": {
+"slot": 0.53,
+"takes": 6
+},
+"gun_heavy_far": {
+"slot": 1.55,
+"takes": 4
+},
+"gun_heavy_tail": {
+"slot": 2.35,
+"takes": 3
+},
+"gun_dry": {
+"slot": 0.21,
+"takes": 3
+},
+"mag_out": {
+"slot": 0.6,
+"takes": 1
+},
+"mag_in": {
+"slot": 0.55,
+"takes": 1
+},
+"bolt_back": {
+"slot": 0.55,
+"takes": 2
+},
+"bolt_fwd": {
+"slot": 0.55,
+"takes": 2
+},
+"clip_in": {
+"slot": 1.2,
+"takes": 2
+},
+"break_open": {
+"slot": 0.55,
+"takes": 2
+},
+"break_shut": {
+"slot": 0.55,
+"takes": 2
+},
+"belt_in": {
+"slot": 1.15,
+"takes": 2
+},
+"switch": {
+"slot": 0.21,
+"takes": 3
+},
+"gun_up": {
+"slot": 0.61,
+"takes": 3
+},
+"gun_down": {
+"slot": 0.67,
+"takes": 3
+},
+"gun_aim": {
+"slot": 0.39,
+"takes": 4
+},
+"shell": {
+"slot": 0.55,
+"takes": 6
+},
+"bullet_stone": {
+"slot": 0.861995,
+"takes": 9
+},
+"bullet_mudbrick": {
+"slot": 0.97,
+"takes": 8
+},
+"bullet_earth": {
+"slot": 0.511995,
+"takes": 8
+},
+"bullet_wood": {
+"slot": 0.358005,
+"takes": 6
+},
+"bullet_metal": {
+"slot": 0.55,
+"takes": 8
+},
+"bullet_water": {
+"slot": 0.6,
+"takes": 8
+},
+"bullet_cloth": {
+"slot": 0.23,
+"takes": 5
+},
+"bullet_body": {
+"slot": 0.29,
+"takes": 6
+},
+"bullet_glass": {
+"slot": 0.95,
+"takes": 6
+},
+"glass_break": {
+"slot": 1.45,
+"takes": 3
+},
+"bullet_leaves": {
+"slot": 0.27,
+"takes": 6
+},
+"bullet_by": {
+"slot": 0.273991,
+"takes": 7
+},
+"blast": {
+"slot": 3.25,
+"takes": 4
+},
+"blast_small": {
+"slot": 1.75,
+"takes": 5
+},
+"blast_far": {
+"slot": 3.45,
+"takes": 3
+},
+"pin": {
+"slot": 0.3,
+"takes": 2
+},
+"grenade_bounce": {
+"slot": 0.27,
+"takes": 5
+},
+"tyre_burst": {
+"slot": 1.15,
+"takes": 2
+},
+"slide_back": {
+"slot": 0.5,
+"takes": 2
+},
+"slide_fwd": {
+"slot": 0.45,
+"takes": 2
+},
+"pistol_mag_out": {
+"slot": 0.65,
+"takes": 1
+},
+"pistol_mag_in": {
+"slot": 0.55,
+"takes": 1
+},
+"pistol_slide": {
+"slot": 0.45,
+"takes": 2
+}
 }
