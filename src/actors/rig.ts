@@ -268,6 +268,12 @@ function lower(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, do
   const I = M.clone().invert(), n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tip); for (let i = 0; i < n; i++) c.add(v.fromArray(bind, i * 4)); c.divideScalar(n);
   for (let i = 0; i < n; i++) { v.fromArray(bind, i * 4).sub(c).applyQuaternion(q).add(c); v.y -= down; v.toArray(bind, i * 4); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
 }
+/** Loose scraps of a hat far below its crown, in front of the face: the cap of the boy left two at his mouth. */
+function scraps(g: THREE.BufferGeometry, bind: Float32Array) {
+  const x = g.index; if (!x) return; let top = -1e9; for (let i = 1; i < bind.length; i += 4) top = Math.max(top, bind[i]); const I: number[] = [];
+  for (let t = 0; t < x.count; t += 3) { const T = [x.getX(t), x.getX(t + 1), x.getX(t + 2)]; if (!T.every((i) => bind[i * 4 + 1] < top - 0.16 && bind[i * 4 + 2] > 0 && Math.abs(bind[i * 4]) < 0.05)) I.push(...T); }
+  if (I.length < x.count) g.setIndex(I);
+}
 /** What a hat covers is pressed in under it: hair and skull came through the cloth of caps that sit low. */
 function press(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, hat: Float32Array, up: number) {
   const B = 24, rim = new Float32Array(B).fill(1e9); let cx = 0, cz = 0; const n = hat.length / 4; for (let i = 0; i < n; i++) { cx += hat[i * 4] / n; cz += hat[i * 4 + 2] / n; } const at = (x: number, z: number) => Math.floor((Math.atan2(x - cx, z - cz) / 6.2832 + 0.5) * B) % B;
@@ -329,7 +335,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       v.fromBufferAttribute(p, i).applyMatrix4(M); const r = root(i), f = (k: number) => sum[r * 6 + k] / tot[r]; let k = CLOTH; if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH; else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
       out[i * 4] = v.x; out[i * 4 + 1] = v.y; out[i * 4 + 2] = v.z; out[i * 4 + 3] = k;
     }
-    if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out); if (kind === 'body' && !far) shoes(g, out, M); if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
+    if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out); if (kind === 'body' && !far) shoes(g, out, M); if (kind === 'hair') round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name)) scraps(g, out); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
     g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, back: !!g.attributes.aBack, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
   } if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band); }
   const all: number[] = []; bones.forEach((b, i) => { if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose/.test(b.name)) all.push(i); });
