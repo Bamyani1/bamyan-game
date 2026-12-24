@@ -23,6 +23,7 @@ export class Wheels {
   get rides(): Ride[] { return this.save.own?.cars ?? []; }
   car(r: Ride) { return this.g.vehicles.get(r.id) as Body | undefined; }
   /** The record of the vehicle he sits in, if it is his. */
+  /** the vehicle he sat in last, his own or not */ last: Body | null = null;
   get driven() { const v = this.g.player.vehicle; return v ? this.rides.find((r) => r.id === v.id) : undefined; }
   buy(look: Look, color: number, at: { x: number; y: number; z: number; yaw: number }, hp = 1): Ride {
     const own = (this.save.own ??= {}), l = (own.cars ??= []); let n = 1; while (l.some((q) => q.id === `own-${n}`)) n++; const r: Ride = { id: `own-${n}`, look, color, hp, x: at.x, y: at.y, z: at.z, yaw: at.yaw }; l.push(r); this.put(r); this.marks(); this.store(); return r;
@@ -67,6 +68,7 @@ export class Wheels {
   /** Writes down where it stands and how it is. */
   private note(r: Ride, v: Body) { if (v.flipped && v.driver !== 'player') return; r.x = Math.round(v.position.x * 100) / 100; r.y = Math.round(v.position.y * 100) / 100; r.z = Math.round(v.position.z * 100) / 100; r.yaw = Math.round(v.yaw * 1000) / 1000; r.hp = v.dead ? 0 : Math.max(0.01, Math.round((v.health / v.maxHealth) * 100) / 100); r.dust = Math.round(v.dust * 100) / 100; r.mud = Math.round(v.mud * 100) / 100 || undefined; r.dents = v.dents.length ? [...v.dents] : undefined; if (!r.hp && r.load) { delete r.load; this.stow(r); this.store(); this.g.ui.toast('The load is lost', 'Every bag burst. The birds are happy.'); } }
   update(dt: number, now = false) {
+    if (this.g.player.vehicle) this.last = this.g.player.vehicle as Body;
     if (!now && (this.t -= dt) > 0) return; this.t = 0.5; const p = this.g.player.position, seen = this.save.own?.cars; if (!seen?.length) return; this.roll();
     for (const r of seen) { const v = this.car(r), d = v ? Math.hypot(v.position.x - p.x, v.position.z - p.z) : Math.hypot(r.x - p.x, r.z - p.z); if (v) { sit(v, d); this.note(r, v); if (d > DROP && this.g.player.vehicle !== v) v.remove(); } else if (r.hp > 0 && d < SHOW) this.put(r); }
     this.marks(); if (this.g.time > this.kept + 12) { this.kept = this.g.time; this.store(); }
@@ -142,12 +144,12 @@ export class Workshop extends Lot {
   build(_root: THREE.Group) { this.person('man_a', this.who, -0.95, 1.35, Math.PI - 0.6); }
   /** In the bay or on the ground before it. */
   private here(v?: Vehicle) { return !!v && Math.hypot(v.position.x - this.mid.x, v.position.z - this.mid.z) < 14; }
-  private get jobs(): Job[] { const W = this.wheels, v = this.g.player.vehicle as Body | null, l: Job[] = W.rides.map((r) => ({ name: modelOf(r.look).name, r, v: W.car(r) })); if (v && !W.driven) l.unshift({ name: v.kind === 'police' ? 'Police pickup' : 'This vehicle', v }); return l; }
+  private get jobs(): Job[] { const W = this.wheels, b = W.last, came = b && this.g.vehicles.get(b.id) === b && !b.driver && this.here(b) && !W.rides.some((r) => r.id === b.id) ? b : null /* left before the workshop */, v = (this.g.player.vehicle as Body | null) ?? came, l: Job[] = W.rides.map((r) => ({ name: modelOf(r.look).name, r, v: W.car(r) })); if (v && !W.driven) l.unshift({ name: v.kind === 'police' ? 'Police pickup' : 'This vehicle', v }); return l; }
   private hp(j: Job) { return j.v ? (j.v.dead ? 0 : j.v.health / j.v.maxHealth) : j.r!.hp; }
   private cost(j: Job) { return repairCost({ look: j.r?.look ?? ((j.v?.look ?? 'wagon') as Look), hp: this.hp(j) } as Ride); }
   begin() { super.begin(); this.paint = -1; this.job = 0; const l = this.jobs, v = this.g.player.vehicle; this.sel = Math.max(0, l.findIndex((j) => (v ? j.v === v : this.here(j.v)))); this.g.ui.hush(); void this.g.ui.say(this.who, l.length ? 'Leave it to me. I know this noise.' : 'Bring me something with wheels and I will look at it.', 'بفرمایین.', 2.8); }
   tick() {
-    const g = this.g, i = g.input, m = g.missions.money; if (this.busy) return void this.L.ui.panel(null); const l = this.jobs; if (!l.length) return void this.L.ui.panel({ title: 'Workshop', note: 'You have no vehicle. The seller is beside the main road.', keys: [['X', 'Leave']] }); this.sel = Math.min(this.sel, l.length - 1);
+    const g = this.g, i = g.input, m = g.missions.money; if (this.busy) return void this.L.ui.panel(null); const l = this.jobs; if (!l.length) return void this.L.ui.panel({ title: 'Workshop', note: 'Nothing with wheels stands here. Come with a vehicle, or buy one: the seller is beside the main road.', keys: [['X', 'Leave']] }); this.sel = Math.min(this.sel, l.length - 1);
     if (this.paint >= 0) return this.painting(l[this.sel], m); if (this.rows(l.length)) this.job = 0; const j = l[this.sel], near = this.here(j.v), fix = this.cost(j), wreck = this.hp(j) <= 0, L = near ? this.works(j, fix, wreck) : []; const side = L.length > 1 ? this.side() : 0; if (side) { this.job = (this.job + side + L.length) % L.length; this.click(); } this.job = Math.min(this.job, Math.max(0, L.length - 1)); const work = L[this.job], price = near ? (work?.price ?? 0) : FETCH + (wreck ? fix : 0); this.frame(near ? j.v! : null, 0.45); this.g.engine.lift = near ? 1.5 : 1;
     const colors = j.r ? modelOf(j.r.look).colors : null; if (i.pressed('KeyQ') && near && colors && !wreck) { this.click(); this.paint = Math.max(0, colors.findIndex((c) => c[1] === j.r!.color)); return; }
     if (i.pressed('KeyE') && price > 0) { if (!this.L.spend(price)) { g.ui.hush(); void g.ui.say(this.who, 'Tools cost money, my friend.', 'خیر است، باز بیا.', 2.4); } else if (near) { work.run(); this.job = 0; } else return void this.fetch(j, wreck); }
