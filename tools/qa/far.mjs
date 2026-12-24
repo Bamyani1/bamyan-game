@@ -1,8 +1,9 @@
-// Plays the work in the valleys and at the lakes with real key presses: node tools/qa/far.mjs <job> [--out dir]   Needs a server (URL_BASE, default http://localhost:5199).
+// Plays the work in the valleys and at the lakes with real key presses: node tools/qa/far.mjs <job> [more jobs] [--out dir]   Needs a server (URL_BASE, default http://localhost:5199).
 // BLIND=1 works without a graphics chip; SHOTS=1 then still takes pictures. Long ways are shortened: the bot is put down a few hundred metres before each goal and goes the rest itself.
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
-const job = process.argv[2] ?? 'line', at = process.argv.indexOf('--out'), out = at > 0 ? process.argv[at + 1] : process.env.TMPDIR ?? '.', t0 = Date.now(); mkdirSync(out, { recursive: true });
+const at = process.argv.indexOf('--out'), jobs = process.argv.slice(2, at > 0 ? at : undefined);
+let job = jobs[0] ??= 'line'; const out = at > 0 ? process.argv[at + 1] : process.env.TMPDIR ?? '.', t0 = Date.now(); mkdirSync(out, { recursive: true });
 let bad = 0; const log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a), ok = (n, v, d = '') => { if (!v) bad++; log(v ? 'PASS' : 'FAIL', n, d); };
 const b = await launch(), p = await b.newPage({ viewport: { width: 1200, height: 750 } }), errs = new Set();
 p.on('pageerror', (e) => errs.add('PAGEERROR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' || /^(activity|valley tile)/.test(m.text())) errs.add(m.text().slice(0, 300)); }); await p.routeWebSocket(/.*/, () => {});
@@ -18,6 +19,7 @@ async function open(hour = 10) {
   await p.evaluate(tools); await nap(1); await visit(); log('ready');
 }
 async function visit(off = 0.5) {
+  await p.evaluate((s) => (__game.sky.force = s), SEASON[job] ?? null);
   if (await act('(c) => c.spot.z > 12000')) { await p.evaluate(() => void __amir.trip.go(true)); await nap(0.5); await p.waitForFunction(() => !__amir.trip.busy, null, { timeout: 150000, polling: 200 }); }
   const go = '(c, g, off) => { const s = c.spot; g.player.teleport(s.x - Math.sin(s.yaw) * off, s.z - Math.cos(s.yaw) * off, s.yaw); }'; await act(go, off); await until('the ground is there', '(c, g) => g.world.known(c.spot.x, c.spot.z)', 60); await until('the place is built', '(c) => c.root && c.people.every((q) => q.rig)', 60); await nap(1); await act(go, off); await nap(0.8);
 }
@@ -37,6 +39,7 @@ function tools() {
     }; step();
   });
 }
+/** Work that belongs to one season. */ const SEASON = { dig: 'autumn' };
 const JOBS = {
   async line() {
     const m0 = await money(); await press('KeyE'); await until('it starts', '(c) => c.on && c.mode === "pick"', 5); await shot('line-pick'); await nap(0.6); await press('KeyS'); await press('KeyW'); await press('KeyE'); await until('they come', '(c) => c.mode === "board"', 5);
@@ -51,6 +54,12 @@ const JOBS = {
     await act('(c, g) => { const q = c.spotOf(0).clone(), r = g.vehicles.route(c.van.position, q); let k = r.length - 1; while (k > 1 && Math.hypot(r[k][0] - q.x, r[k][1] - q.z) < 120) k--; __far.car(r[k][0], r[k][1], Math.atan2(r[k + 1][0] - r[k][0], r[k + 1][1] - r[k][1])); }'); await nap(2); ok('drives back to Bamyan', await act('async (c) => { const q = c.spotOf(0).clone(); return __far.drive(q.x, q.z, 18); }')); await until('the work ends', '(c) => !c.on', 25); ok('counted in the journal', (await act('(c) => c.L.log.line?.n')) === 1);
     await p.evaluate(() => __game.vehicles.exit()); await nap(1); ok('free to walk', await p.evaluate(() => __game.player.state === 'foot')); await p.evaluate(() => __game.player.teleport(300, -240)); await nap(3); ok('nothing is left behind', await act('(c, g) => !c.root && !g.vehicles.get("line-van")'));
   },
+  async wood() {
+    const m0 = await money(); await press('KeyE'); await until('it starts', '(c) => c.on', 5); await nap(1.5); await shot('wood-start');
+    /** Turns the crack to the front and swings to the given height. */ const swing = async (q) => { await until('a log is on the block', '(c) => c.mode === "aim" && c.power === 0', 6); ok('the crack is turned', await act('(c, g) => new Promise((done) => { const t = setInterval(() => { const a = Math.atan2(Math.sin(c.turn), Math.cos(c.turn)), ok = Math.abs(a) < 0.1; g.input.sim("KeyA", !ok && a < 0); g.input.sim("KeyD", !ok && a > 0); if (ok) { clearInterval(t); done(true); } }, 8); setTimeout(() => { clearInterval(t); done(false); }, 9000); })')); await act('(c, g, q) => new Promise((done) => { g.input.sim("KeyE", true); const t = setInterval(() => { const b = c.band; if (c.power >= (q < 0 ? b[0] - 0.12 : b[0] + 0.05)) { clearInterval(t); g.input.sim("KeyE", false); done(true); } }, 4); setTimeout(() => { clearInterval(t); g.input.sim("KeyE", false); done(false); }, 5000); })', q); };
+    await swing(-1); await until('a low swing sticks', '(c) => c.mode === "stuck"', 3); for (let n = 0; n < 10; n++) { await swing(1); if (n === 1) { await nap(0.3); await shot('wood-split'); } await until(`log ${n + 1} is split`, '(c, g, n) => !c.on || c.n > n', 8, n); if (n === 5) { await until('next log', '(c) => c.mode === "aim"', 5); await p.keyboard.down('KeyE'); await nap(0.8); await shot('wood-up'); await p.keyboard.up('KeyE'); await until('settled', '(c, g) => c.mode === "aim" && c.power === 0 || c.n > 6', 6); } if (await act('(c, g, n) => c.n > n + 1', n)) n++; }
+    await until('the work ends', '(c) => !c.on', 5); ok('paid', (await money()) - m0 >= 60, `${(await money()) - m0} afghani, ${await act('(c) => c.clean')} clean`); ok('counted in the journal', (await act('(c) => c.L.log.wood?.n')) === 1); ok('free to walk', await p.evaluate(() => __game.player.state === 'foot')); await shot('wood-end');
+  },
 };
-try { if (!JOBS[job]) throw new Error('unknown job ' + job); await open(); await JOBS[job](); } catch (e) { ok('ran to the end', false, e.message.slice(0, 400)); }
+try { const no = jobs.find((j) => !JOBS[j]); if (no) throw new Error('unknown job ' + no); await open(); for (const j of jobs) { if (j !== jobs[0]) { job = j; await visit(); } log('--', j); try { await JOBS[j](); } catch (e) { ok(j + ' ran to the end', false, e.message.slice(0, 400)); } } } catch (e) { ok('ran to the end', false, e.message.slice(0, 400)); }
 finally { for (const e of [...errs].slice(0, 8)) { console.log(e); if (/PAGEERROR|^activity/.test(e)) bad++; } console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); } process.exit(bad ? 1 : 0);
