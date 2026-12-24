@@ -47,7 +47,7 @@ Not on the map and not in the journal. Who looks around finds them. Code in `src
 | `echo` | clap, count, walk, clap again: how far are the caves? | caves of Qal'ah-ye Ghamay, Foladi | he greets you as an old friend | caves on the open map; the game is made up |
 | `niche` | sit with an old man and look at the empty niche | Kakrak | another story each time, three in all | https://mail.iranicaonline.org/articles/kakrak-site |
 | `hoof` | calm a ewe, pull a stone out of her hoof | Kakrak | the shepherd knows you | made up; qurut is dried yogurt from the herd |
-| `bundle` | carry an old woman's shrubs home at her pace | near Qal'ah-ye Dadar, Foladi | she sits at her door and gives you food | shrubs for the winter: survey above |
+| `bundle` | carry an old woman's shrubs home at her pace | near Qal'ah-ye Dadar, Foladi | she sits in front of her house and gives you food | shrubs for the winter: survey above |
 | `steam` | a minivan boils: wait, open the cap, pour water, get a free lift | main road to the Red City, two places | he stands ready and drives you for nothing | made up |
 | `climb_*` | four stops on the old path: patterned tower, gate, round rooms, top | Shahr-e Zuhak | can be seen again | Baker and Allchin 1991 (see `zohak.plan.ts`); https://visit-bamyan.com/shahr-zuhak-red-city |
 
