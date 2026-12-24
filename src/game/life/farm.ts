@@ -6,21 +6,22 @@ import { Act, type Info } from './act';
 import { Hands, V, clamp, ease, palmAt } from './hands';
 import { Puffs, box, mats, mesh, rod, std } from './things';
 /** A ploughed plot on level ground south of the river. All stages face +x, so stage z is world x and stage -x is world z. */
-const FX = -253, FZ = 259, YAW = Math.PI / 2, ROWS = 4, LEN = 6.4, GAP = 0.8, _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _o = new THREE.Object3D();
-const rnd = (a: number, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
-const ridge = (i: number) => -0.4 - GAP * i;
+export const ROWS = 4, LEN = 6.4, GAP = 0.8;
+const FX = -253, FZ = 259, YAW = Math.PI / 2, _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _o = new THREE.Object3D();
+export const rnd = (a: number, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
+export const ridge = (i: number) => -0.4 - GAP * i;
 const at = (L: Life, dx: number, dz: number): Spot => ({ x: FX + dx, z: FZ + dz, y: L.g.world.heightAt(FX + dx, FZ + dz), yaw: YAW });
 /** Leaves and blades as one coloured mesh. */
 class Leafy { p: number[] = []; c: number[] = []; n: number[] = [];
   leaf(o: THREE.Vector3, d: THREE.Vector3, len: number, w: number, col: THREE.Color, tip = col) { const s = _v.crossVectors(d, V(0, 1, 0)); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize().multiplyScalar(w); const m = o.clone().addScaledVector(d, len * 0.5), e = o.clone().addScaledVector(d, len); e.y -= len * 0.12; const pts = [o, m.clone().add(s), e, o, e, m.clone().sub(s)]; pts.forEach((q, i) => { this.p.push(q.x, q.y, q.z); this.n.push(d.x * 0.3, 0.9, d.z * 0.3); (i === 2 || i === 4 ? tip : col).toArray(this.c, this.c.length); }); }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); return g; } }
-const leafMat = () => std(0xffffff, 0.85, { vertexColors: true, side: THREE.DoubleSide });
-function potato() { const b = new Leafy(), a = new THREE.Color(0x3f6326), c = new THREE.Color(0x5f8436); for (let s = 0; s < 6; s++) { const k = (s / 6) * 6.28 + rnd(s) * 0.7, h = 0.16 + rnd(s, 1) * 0.14; for (let i = 0; i < 6; i++) { const u = 0.35 + i * 0.13, y = k + (i % 2 ? 1.1 : -1.1) * (0.5 + rnd(s, i)), o = V(Math.cos(k) * 0.17 * u, h * u * 1.2, Math.sin(k) * 0.17 * u); b.leaf(o, V(Math.cos(y), 0.35 - 0.1 * i * 0.6, Math.sin(y)).normalize(), 0.11 + rnd(i, s) * 0.05, 0.032, a.clone().lerp(c, rnd(s, i + 7)), c); } } return b.geo(); }
+export const leafMat = () => std(0xffffff, 0.85, { vertexColors: true, side: THREE.DoubleSide });
+export function potato() { const b = new Leafy(), a = new THREE.Color(0x3f6326), c = new THREE.Color(0x5f8436); for (let s = 0; s < 6; s++) { const k = (s / 6) * 6.28 + rnd(s) * 0.7, h = 0.16 + rnd(s, 1) * 0.14; for (let i = 0; i < 6; i++) { const u = 0.35 + i * 0.13, y = k + (i % 2 ? 1.1 : -1.1) * (0.5 + rnd(s, i)), o = V(Math.cos(k) * 0.17 * u, h * u * 1.2, Math.sin(k) * 0.17 * u); b.leaf(o, V(Math.cos(y), 0.35 - 0.1 * i * 0.6, Math.sin(y)).normalize(), 0.11 + rnd(i, s) * 0.05, 0.032, a.clone().lerp(c, rnd(s, i + 7)), c); } } return b.geo(); }
 function weed() { const b = new Leafy(), a = new THREE.Color(0x6c7a3c), c = new THREE.Color(0x9a9a55); for (let i = 0; i < 9; i++) { const k = rnd(i, 3) * 6.28; b.leaf(V(0, 0, 0), V(Math.cos(k) * 0.6, 0.9, Math.sin(k) * 0.6).normalize(), 0.09 + rnd(i, 4) * 0.08, 0.007, a, c); } return b.geo(); }
 function wheat(n: number, r: number, h0: number) { const b = new Leafy(), lo = new THREE.Color(0xa08f4e), hi = new THREE.Color(0xcbb272), ear = new THREE.Color(0xd9be7c); for (let i = 0; i < n; i++) { const k = rnd(i, 9) * 6.28, q = Math.sqrt(rnd(i, 10)) * r, h = h0 * (0.86 + rnd(i, 11) * 0.28), o = V(Math.cos(k) * q, 0, Math.sin(k) * q), d = V(Math.cos(k) * 0.1, 1, Math.sin(k) * 0.1).normalize(); b.leaf(o, d, h, 0.0045, lo, hi); const e = o.clone().addScaledVector(d, h * 0.9); b.leaf(e, V(Math.cos(k) * 0.5, 0.85, Math.sin(k) * 0.5).normalize(), 0.11, 0.011, ear, ear); if (i % 3 === 0) b.leaf(o.clone().addScaledVector(d, h * 0.35), V(Math.cos(k + 1), 0.6, Math.sin(k + 1)).normalize(), 0.18, 0.006, lo, hi); } return b.geo(); }
 
 /** Shared by the row jobs: walking along a row, one stroke at a time. */
-abstract class Rows extends Act { sight = 130;
+export abstract class Rows extends Act { sight = 130;
   r = 2.6; room: [number, number] = [5.5, 3.5]; protected row = 0; protected s = 0; protected u = -1; protected beat = 0; protected from = 0; protected made = 0; protected full: boolean[] = Array(ROWS).fill(false); protected abstract steps: number; protected abstract pay: number; protected abstract unit: string; protected abstract time: number; protected z = 0;
   can() { return super.can() && this.full.includes(false); }
   protected y(x: number, z: number) { this.w(x, 0, z, _w); return this.g.world.heightAt(_w.x, _w.z) - this.spot.y; }

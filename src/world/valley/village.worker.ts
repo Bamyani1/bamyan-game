@@ -1,7 +1,7 @@
 /** Houses, walls, poles and bridges of the valley tiles: plans a tile once, then builds the geometry of one cell after the other. Same code as the town. */
 import { build } from '../town/build';
 import { houseFlues, plan } from '../town/house';
-import { siteFlues } from '../town/extras';
+import { siteFires, siteFlues } from '../town/extras';
 import { NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
@@ -57,9 +57,9 @@ function lay(d: TileIn) {
   const shift = (a: number[], n: number, xs: number[], zs: number[], keep?: (q: number) => boolean) => { const o: number[] = []; for (let q = 0; q < a.length; q += n) if (!keep || keep(q)) for (let e = 0; e < n; e++) o.push(a[q + e] + (xs.includes(e) ? X : zs.includes(e) ? Z : 0)); return new Float32Array(o); };
   const boxes = shift(O.boxes, 7, [0], [2], (q) => !foreign.has(id(q))), bridge = T.m.j.bridges.map((b) => mineAt(b.x, b.z));
   const hulls = O.hulls.filter((h) => !far.has(h)).map((h) => (h.length === 25 ? h.map((v, q) => (q === 24 ? v : q % 3 === 0 ? v + X : q % 3 === 2 ? v + Z : v)) : h.map((v, q) => (q < 2 ? v : q % 2 ? v + Z : v + X)))), ramps = O.ramps.filter((_, q) => bridge[q >> 1]).map((r) => ({ ...r, p: r.p.map((v, q) => (q % 3 === 0 ? v + X : q % 3 === 1 ? v + Z : v)) }));
-  const flues: number[] = [], doors: number[] = [], occ = new Uint8Array(CELLS * CELLS); for (const [c, C] of O.cells) { occ[(Math.floor(c / NC) - FIRST) * CELLS + (c % NC) - FIRST] = 1; houseFlues(C.houses, flues); siteFlues(C.misc, flues); for (const H of C.houses) { const e = plan(H, T).edges[H.fe], q = e?.ops.find((v) => v.t === 'd'); if (!q || H.shed || H.nodoor) continue; const [x, z] = Town.pt(e, (q.x0 + q.x1) / 2, 0); doors.push(x, q.y0, z, Math.atan2(-e.az, e.ax)); } }
-  for (let q = 0; q < flues.length; q += 3) { flues[q] += X; flues[q + 2] += Z; } towns.set(me, T); let houses = 0; for (const C of O.cells.values()) houses += C.houses.length;
-  const out: LayoutOut = { t: 'layout', i, k, boxes, hulls, ramps, floors: shift(O.floors, 7, [0], [1], (q) => bridge[q / 7]), wires: shift(O.wires, 7, [0, 3], [2, 5]), night: shift(O.night, 4, [0], [2], (q) => !dark.has(`${O.night[q]},${O.night[q + 2]}`)), lamps: shift(O.lamps, 3, [0], [2]), doors: shift(doors, 4, [0], [2]), flues, occ, stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) } };
+  const flues: number[] = [], fires: number[] = [], doors: number[] = [], occ = new Uint8Array(CELLS * CELLS); for (const [c, C] of O.cells) { occ[(Math.floor(c / NC) - FIRST) * CELLS + (c % NC) - FIRST] = 1; houseFlues(C.houses, flues); siteFlues(C.misc, flues); siteFires(C.misc, fires); for (const H of C.houses) { const e = plan(H, T).edges[H.fe], q = e?.ops.find((v) => v.t === 'd'); if (!q || H.shed || H.nodoor) continue; const [x, z] = Town.pt(e, (q.x0 + q.x1) / 2, 0); doors.push(x, q.y0, z, Math.atan2(-e.az, e.ax)); } }
+  for (let q = 0; q < flues.length; q += 3) { flues[q] += X; flues[q + 2] += Z; } for (let q = 0; q < fires.length; q += 4) { fires[q] += X; fires[q + 2] += Z; } towns.set(me, T); let houses = 0; for (const C of O.cells.values()) houses += C.houses.length;
+  const out: LayoutOut = { t: 'layout', i, k, boxes, hulls, ramps, floors: shift(O.floors, 7, [0], [1], (q) => bridge[q / 7]), wires: shift(O.wires, 7, [0, 3], [2, 5]), night: shift(O.night, 4, [0], [2], (q) => !dark.has(`${O.night[q]},${O.night[q + 2]}`)), lamps: shift(O.lamps, 3, [0], [2]), doors: shift(doors, 4, [0], [2]), flues, fires, occ, stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) } };
   post(out, [boxes, out.floors, out.wires, out.night, out.lamps, out.doors, occ].map((a) => a.buffer as ArrayBuffer));
 }
 const post = (d: LayoutOut | CellOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);

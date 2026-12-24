@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
-const PARTS: [string, number][] = [['iA', 4], ['iB', 4], ['c0', 3], ['c1', 3], ['c2', 3], ['c3', 3]];
+import { PARTS } from './birds';
 /** One list of birds, drawn as three: those in the picture close by, those in the picture far off (light body), and those near enough to throw a shadow. */
 export class Flying {
-  /** 36 numbers for each bird: matrix, iA, iB, four colours */ data: Float32Array; n = 0; private near: THREE.InstancedMesh; private far: THREE.InstancedMesh; private cast: THREE.InstancedMesh;
+  /** 36 numbers for each bird: see row() in birds.ts */ data: Float32Array; n = 0; private near: THREE.InstancedMesh; private far: THREE.InstancedMesh; private cast: THREE.InstancedMesh;
   constructor(g: Game, full: THREE.BufferGeometry, light: THREE.BufferGeometry, mat: THREE.Material, max: number) {
     this.data = new Float32Array(max * 36); const V = g.engine.view, cam = g.engine.camera, D = this.data;
     const make = (geo: THREE.BufferGeometry, name: string) => { for (const [n, s] of PARTS) geo.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(max * s), s).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.visible = false; m.count = 0; m.name = name; g.scene.add(m); return m; };
