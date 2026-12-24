@@ -30,6 +30,7 @@ const PLAY = [
 const SAVES = [
   ['a damaged save keeps what can be read', async () => { const s = Q.M.saveData; return [Q.M.money === 100 && Q.M.index === 2 && !Q.M.middle && s.own.home && s.own.wear.over === 'black' && !s.own.wear.suit && s.own.cars.length === 1, s]; }],
   ['the game goes on from a damaged save', async () => { Q.M.resume(); await Q.nap(3); const v = Q.W.car(Q.W.rides[0]); return [Q.step() === 'free' && Q.P.state === 'foot' && !!v && Q.M.free.things.size === 12, [Q.step(), Q.P.state, !!v]]; }],
+  ['damaged settings fall back to the standard ones', async () => [Q.g.settings.quality === 'high' && Q.g.settings.sens === 1, Q.g.settings.quality]],
 ];
 const TITLE = [
 ];
