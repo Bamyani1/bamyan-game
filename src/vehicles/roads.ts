@@ -55,6 +55,10 @@ export class Roads {
   get bridges() { return this.bridgeRoad; }
   ground(x: number, z: number) { const h = this.g.world.heightAt(x, z), d = this.deck(x, z); return d !== null && d > h ? d : h; }
   other(e: Edge) { const r = this.g.world.roads[e.i]; return e.fwd ? r.b : r.a; }
+  /** From one road into the next is a turn of more than 120 degrees, as where three valley roads meet: nobody takes it if there is another way. */
+  sharp(e: Edge, f: Edge) { const [ax, az] = this.leaving({ i: e.i, fwd: !e.fwd }), [bx, bz] = this.leaving(f); return ax * bx + az * bz > 0.5; }
+  /** Direction in which a road leaves its first node, over about 12 m. */
+  private leaving(e: Edge): P2 { const p = this.g.world.roads[e.i].p, n = p.length / 3, at = (q: number) => (e.fwd ? q : n - 1 - q) * 3, a = at(0); let k = 1; while (k < n - 1 && Math.hypot(p[at(k)] - p[a], p[at(k) + 2] - p[a + 2]) < 12) k++; const x = p[at(k)] - p[a], z = p[at(k) + 2] - p[a + 2], l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
   /** Points of an edge in travel direction: x, z, width, limit. */
   points(e: Edge, from = 0, to = 1e9): number[][] { const r = this.g.world.roads[e.i], n = r.p.length / 3, o: number[][] = []; const lim = LIMIT[r.cls] ?? 6, top = Math.min(OPEN[r.cls] ?? lim, r.paved ? 99 : 14); for (let q = 0; q < n; q++) { const k = e.fwd ? q : n - 1 - q; if (k < from || k > to) continue; const x = r.p[k * 3], z = r.p[k * 3 + 2]; o.push([x, z, r.w, top > lim ? lim + (top - lim) * this.open(x, z) : lim, r.oneway || r.w < 5 ? 1 : 0 /* a lane for one car: drive in its middle */]); } return o; }
   route(ax: number, az: number, bx: number, bz: number): P2[] {
