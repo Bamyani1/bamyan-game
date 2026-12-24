@@ -40,6 +40,9 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-meter div i{display:block;height:100%;background:${C.ochre};transform-origin:left}
 .b-timer{position:absolute;top:1.6rem;left:50%;transform:translateX(-50%);font:500 2.2rem/1 Kufi;font-variant-numeric:tabular-nums;text-shadow:var(--sh)}
 .b-timer.low{color:#ffb39e}
+.b-count{position:absolute;left:0;right:0;top:27%;text-align:center;font:600 8.5rem/1 Kufi;text-shadow:var(--sh);opacity:0}
+.b-count.in{animation:b-count .9s ease-out both}
+@keyframes b-count{0%{opacity:0;transform:scale(1.7)}18%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.92)}}
 /* speed */
 .b-speed{position:absolute;right:2.2rem;bottom:1.7rem;text-align:right;text-shadow:var(--sh)}
 .b-speed b{font:500 3.6rem/.9 Kufi;font-variant-numeric:tabular-nums}

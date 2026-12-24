@@ -138,7 +138,7 @@ export interface VehiclesApi {
   route(from: V3, to: V3): [number, number][];
 }
 
-export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
 export interface UiApi {
   prompt(text: string | null, key?: string): void;
   objective(text: string | null, detail?: string): void;
@@ -148,6 +148,8 @@ export interface UiApi {
   banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
+  /** One big word in the middle for a moment: 3, 2, 1, go. */
+  count(text: string, secs?: number): void;
   meter(label: string | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
   letterbox(on: boolean): void;

@@ -29,7 +29,7 @@ export class Hud implements UiApi {
   private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
   private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
   private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage);
-  private ban = el('div', 'b-banner', this.stage); private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top);
+  private ban = el('div', 'b-banner', this.stage); private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top); private big = el('div', 'b-count', this.stage);
   private q: Line[] = []; private own: { t: string; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private card = false; private banQ: [string, string | undefined, string][] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private placeT = 0; private placeAge = 0; private placeN = ''; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [string, string | undefined][] = [];
 
   constructor(private g: Game) {
@@ -70,6 +70,8 @@ export class Hud implements UiApi {
   /** An activity is open: the mission title and its marker step aside. */ private busy = false;
   panel(p: Panel | null, v = 0) { this.act.set(p, v, this.g.input.usingPad); if (this.busy !== !!p) { this.busy = !!p; this.root.classList.toggle('busy', this.busy); } }
   timer(s: number | null) { this.timeLeft = s; this.tim.hidden = s === null; }
+  /** 3, 2, 1, go. */
+  count(text: string, secs = 0.9) { const b = this.big; b.textContent = text; b.hidden = !text; b.classList.remove('in'); void b.offsetWidth; b.style.animationDuration = secs + 's'; b.classList.add('in'); }
   meter(label: string | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; this.metL.textContent = label; this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
   fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
   letterbox(on: boolean) { this.stage.classList.toggle('b-lb', on); }
@@ -121,7 +123,7 @@ export class Hud implements UiApi {
     const g = this.g, w = innerWidth, h = innerHeight, pad = 3 * rem(), v = this.v; g.camera.updateMatrixWorld();
     for (const m of this.marks.values()) {
       const p = at(m.pos), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
-      const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off); m.el.hidden = hide; if (hide) continue;
+      const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = m.map || (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off); m.el.hidden = hide; if (hide) continue;
       if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
       m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
     }
