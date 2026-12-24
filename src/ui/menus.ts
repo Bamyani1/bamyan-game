@@ -5,6 +5,7 @@ import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdr
 import { PLACES, QUARTERS, STREETS, type Place } from './places';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
+import { hang } from './loom';
 import { button, hint, key as keyName } from './keys';
 import { book, lifeOf, type Tab } from './book';
 type Sheet = 'settings' | 'controls' | 'credits' | null;
@@ -44,18 +45,13 @@ export class Menus {
   }
   private draw(focus?: string) {
     const r = this.root; r.textContent = ''; const m = el('div', 'b-menu', r); const title = this.mode === 'title'; if (!title) el('div', 'b-dim', m); m.style.pointerEvents = 'auto';
-    // The rug. Knot size is a whole number of device pixels so the weave stays crisp.
-    const R = parseFloat(getComputedStyle(document.documentElement).fontSize), D = Math.min(2, devicePixelRatio || 1); const cols = title ? 72 : 58, k = Math.max(3, Math.round(((title ? 30.5 : 25) * R * D) / cols)); const rows = Math.floor((innerHeight * (title ? 0.93 : 0.86) * D) / k); const fr = Math.round(2.6 * R * D);
-    const box = el('div', 'b-rug', m), c = canvas(cols * k, rows * k + fr); c.style.width = c.width / D + 'px'; c.style.height = c.height / D + 'px'; box.appendChild(c); const x = c.getContext('2d')!, pat = rug(cols, rows, title);
-    const fringe = () => { for (let i = 0; i < cols; i += 2) { const X = (i + 0.5) * k, l = fr * (0.7 + 0.28 * Math.abs(Math.sin(i * 2.7))), b = Math.sin(i * 1.9) * k * 0.5; x.strokeStyle = i % 4 ? '#cdbb96' : '#e2d3b1'; x.lineWidth = k * 0.75; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, rows * k); x.quadraticCurveTo(X + b, rows * k + l * 0.6, X - b * 0.4, rows * k + l); x.stroke(); } };
-    if (title && !this.woven && !calm()) { this.woven = true; let y = 0; const step = () => { if (!c.isConnected) return; const n = Math.min(rows, y + Math.ceil(rows / 55)); weave(x, k, cols, y, n, pat); y = n; if (y < rows) requestAnimationFrame(step); else fringe(); }; step(); } else { weave(x, k, cols, 0, rows, pat); fringe(); }
-    const inn = el('div', 'b-in', box), K = k / D; inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${(title ? 25 : 12) * K}px`;
+    const { c, K, w } = hang(title), box = el('div', 'b-rug', m); box.appendChild(c);
+    const inn = el('div', 'b-in', box); inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${(title ? 25 : 12) * K}px`;
     if (title) { const t = el('div', '', inn); t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem;margin-bottom:1.9rem'; el('div', 'b-title-fa', t, 'The Light of Salsal'); const f = el('div', 'b-title-fa fa', t, 'بامیان'); f.style.fontFamily = 'Kufi'; } else { const t = el('div', 'b-title-fa', inn, 'Paused'); t.style.cssText = 'font-size:2.1rem;margin:0 0 1.1rem .35rem'; }
     if (this.asking) { const q = el('div', 'b-ask', inn); el('b', '', q, 'Start again?'); q.append('Your progress will be lost.'); }
     const list = el('div', 'b-items', inn); let first: HTMLElement | null = null; for (const i of this.items()) { const b = el('button', 'b-item', list, i.t); b.dataset.id = i.id; if (i.s) el('small', '', b, i.s); b.disabled = !!i.off; b.onclick = i.f; b.onpointerenter = () => { if (!i.off && !this.sheet) b.focus({ preventScroll: true }); }; if (!i.off && !first) first = b; if (i.id === focus) first = b; }
-    if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${c.width / D}px - 1px)`; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true });
+    if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${w}px - 1px)`; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true });
   }
-  private woven = false;
   private controls(s: HTMLElement) { el('h2', '', s, 'Controls'); const w = el('div', 'b-ctl', s); for (const [h, rows] of KEYS) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, t] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, h === 'Controller' ? button(q) : q); el('dd', '', l, h === 'Controller' ? t.replace(/\b[LR][BT]\b/g, button) : t); } } }
   /** The change stops the picture for a moment, so the message is drawn first and stays until the new picture is there. */
   private quality(v: Settings['quality']) {
