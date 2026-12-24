@@ -148,7 +148,7 @@ class Far:
     def __init__(self, q: np.ndarray, town: Town) -> None:
         """q: the u16 values of far_height.bin, with the marks in the lowest bit, as the game reads them"""
         self.f = FLO + (FHI - FLO) / 65535 * q.reshape(FR, FR).astype(np.float64); self.town = town
-        half = np.r_[np.arange(0, 2048, 128), 2048 + np.arange(55) * 1024 / 11, 7168 + np.arange(1, 49) * 1024 / 6, 15360 + np.arange(1, 161) * 160.0]; self.lines = np.r_[-half[:0:-1], half]
+        half = np.r_[np.arange(0, 2048, 128), 2048 + np.arange(56) * 1024 / 11, 7168 + np.arange(1, 49) * 1024 / 6, 15360 + np.arange(1, 161) * 160.0]; self.lines = np.r_[-half[:0:-1], half]
     def raw(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         n, c = FR, 2 * FH / (FR - 1); a, b = np.clip((np.asarray(x, float) + FH) / c, 0, n - 1.001), np.clip((np.asarray(z, float) + FH) / c, 0, n - 1.001); i, k = a.astype(int), b.astype(int); u, v = a - i, b - k; f = self.f
         return (f[k, i] * (1 - u) + f[k, i + 1] * u) * (1 - v) + (f[k + 1, i] * (1 - u) + f[k + 1, i + 1] * u) * v
