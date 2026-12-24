@@ -48,7 +48,7 @@ export class Stuck extends Act {
   }
   tick(dt: number) {
     const c = this.car, g = this.g, P = this.L.hero; if (!c || c.dead) { this.L.stop(); return; } this.idle(dt); const hold = g.input.down('KeyE') && !this.weary && this.breath > 0; this.breath = clamp(this.breath + (hold ? -dt / 4.6 : dt / 2.6)); if (this.breath <= 0) this.weary = true; else if (this.breath > 0.45) this.weary = false;
-    this.lean += ((hold ? 1 : 0) - this.lean) * (1 - Math.exp(-7 * dt)); this.v = Math.max(0, this.v + ((hold ? 0.6 : 0) - (this.v > 0 ? 0.08 + 0.15 * this.v : 0)) * dt); this.s += this.v * dt; const q = this.on_(this.s); c.place(q.x, q.z, q.yaw, undefined, 0);
+    this.lean += ((hold ? 1 : 0) - this.lean) * (1 - Math.exp(-7 * dt)); this.v = Math.max(0, this.v + ((hold ? 0.62 : 0) - (this.v > 0 ? 0.08 + 0.15 * this.v : 0)) * dt); this.s += this.v * dt; const q = this.on_(this.s); c.place(q.x, q.z, q.yaw, undefined, 0);
     const a = this.behind(0.42), k = this.people[0], b = this.behind(-0.42, _w); P.place(a.x, g.world.heightAt(a.x, a.z), a.z, q.yaw); if (k) { k.position.set(b.x, g.world.heightAt(b.x, b.z), b.z); k.yaw = q.yaw; } if (hold) this.L.rest(-0.12 * dt * 4);
     if (this.v >= CATCH) { this.start(true); return; } if (this.s > FREE - 3) { this.start(false); return; }
     this.L.ui.panel({ title: this.info.title, note: this.weary ? 'Catch your breath' : this.breath < 0.35 ? 'Let go of E and breathe, then push again' : this.v < 0.3 ? 'Together, now!' : 'It rolls. Faster!', main: ['E', 'Hold to push'], keys: [['X', 'Leave']], gauge: { t: 'Speed', lo: 0.88, hi: 1 } }, (this.v / CATCH) * 0.92);
