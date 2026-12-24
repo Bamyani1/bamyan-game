@@ -51,5 +51,6 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 
 - `world.ts`: `heightAt`, `fieldAt`, `roadAt` and the others look into the loaded tile outside the town square, and into the light layer where no tile is loaded.
 - A worker unpacks a tile and builds its ground; a second one plans its houses with the same code as the town (`town/layout.ts`) and builds their meshes. The main thread only hands finished arrays to the graphics card, a little in each frame.
+- A tile is asked for within 1400 m of the camera, or 12 s before it gets that near, and dropped beyond 1800 m. Its ground pictures (about 10 MB) serve the next tile. 20 s after the last new tile the graphics chip forgets the spare ones: four stay while tiles are loaded, one in the town (`tidy` in `tile.ts`).
 - The worker also places the sheaves and straw stacks of the cut fields (`world/sheaves.ts`, the same rule as in the town); `harvest.ts` draws them.
 - Tiles are asked for by where the player will be in some seconds, so a fast car finds them ready.
