@@ -70,7 +70,8 @@ export const KIND: Record<string, string> = { objective: '#dc9a35', story: '#3fa
 export function glyph(x: CanvasRenderingContext2D, kind: string, r: number) {
   const u = r / 3; x.fillStyle = M.ink; const step = (g: number) => { x.beginPath(); for (let i = -3; i <= 3; i++) { const w = (3.5 - Math.abs(i)) * u + g; x.rect(-w, i * u - u / 2 - g, 2 * w, u + 2 * g); } x.fill(); };
   if (kind === 'enemy') { const t = (g: number) => { x.beginPath(); x.moveTo(0, -r - g * 1.5); x.lineTo(r + g * 1.4, r * 0.8 + g); x.lineTo(-r - g * 1.4, r * 0.8 + g); x.fill(); }; t(2); x.fillStyle = KIND.enemy; t(0); return; }
-  if (kind === 'vehicle' || kind === 'place') { x.fillRect(-r * 0.8 - 2, -r * 0.8 - 2, r * 1.6 + 4, r * 1.6 + 4); x.fillStyle = KIND[kind]; x.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); return; }
+  if (kind === 'vehicle') { /* a car from the side on a round sign */ x.beginPath(); x.arc(0, 0, r + 2, 0, 7); x.fill(); x.beginPath(); x.arc(0, 0, r, 0, 7); x.fillStyle = KIND.vehicle; x.fill(); const k = r / 10; x.save(); x.scale(k, k); x.fillStyle = M.ink; x.beginPath(); for (const [a, b] of [[-7, 2.4], [-7, -0.6], [-4.6, -1.2], [-2.6, -4.4], [2.6, -4.4], [4.8, -1.2], [7, -0.4], [7, 2.4]]) x.lineTo(a, b); x.fill(); for (const s of [-3.7, 3.7]) { x.fillStyle = KIND.vehicle; x.beginPath(); x.arc(s, 2.6, 2.7, 0, 7); x.fill(); x.fillStyle = M.ink; x.beginPath(); x.arc(s, 2.6, 1.8, 0, 7); x.fill(); } x.restore(); return; }
+  if (kind === 'place') { x.fillRect(-r * 0.8 - 2, -r * 0.8 - 2, r * 1.6 + 4, r * 1.6 + 4); x.fillStyle = KIND[kind]; x.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); return; }
   step(1.6); x.fillStyle = KIND[kind] ?? KIND.objective; step(0); x.fillStyle = M.ink; x.fillRect(-u / 2, -u / 2, u, u);
 }
 /** Small round sign with a white picture, for things to do. */
