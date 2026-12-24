@@ -6,7 +6,7 @@
 export const STORY = { title: 'Sangar', dari: 'سنگر' };
 /** The four friends who fight back. Jan Mohsen leads them, Latif is with him from the first night; Roya joins in Kabul, Ali in Herat, and the wolf comes in a later mission. */
 export const TEAM = { name: 'Gorg-e Khakestari', en: 'the Grey Wolf', dari: 'گرگ خاکستری' };
-/** The enemy: an invented armed group from over the mountains. No flag, no sign, no people and no faith belongs to it. */
+/** The enemy: an invented movement that began as a small band in the civil war and wants one law and one voice. Its men come from every province. No flag, no sign, no people and no faith belongs to it. */
 export const THEM = { group: 'the Dark Army', dari: 'لشکر تاریک', one: 'Guard', count: 'Dark Army', /** its leader; every city has a commander of his own under him */ leader: 'Sardar', leaderDari: 'سردار', boss: 'The Commander', bossDari: 'قومندان' };
 /** Who the player is in this mission. Jan Mohsen leads a team of four; whoever may be chosen later speaks these lines under his or her own name. */
 export const HERO = 'Jan Mohsen';
@@ -14,7 +14,7 @@ export const N = HERO, K = 'Kaka Qurban', B = THEM.boss;
 /** The friend on the roof, and how he looks. */
 export const MATE = { name: 'Latif', dari: 'لطیف', model: 'man_a' as const, look: 60 };
 const L = MATE.name;
-/** His brother, a grown man, whom they have taken. */
+/** His brother, a grown man: the engineer who built the telephones and the radio of the country. They took him on the night they came. */
 export const TAKEN = { name: 'Enayat', dari: 'عنایت' };
 /** Who, what, in Dari, and how many seconds it stands. */
 export type Line = [who: string, text: string, dari: string, secs: number];
@@ -22,11 +22,11 @@ export const MISSION = { title: `${MATE.name}'s Roof`, dari: `بام ${MATE.dari
 // ---- in the tea house ----
 export const TEA = {
   came: [K, `Eleven nights since ${THEM.group} came over the pass. A checkpoint on every road, and at the end of the bazaar they sit in our police post.`, `یازده شب شد که ${THEM.dari} از پشت کوه آمد. سر هر راه ایستاده‌اند.`, 7],
-  tax: [K, 'They tax the baker. They tax the tinsmith. Yesterday they taxed me for an empty teapot.', 'از نانوا پیسه می‌گیرند، از حلبی‌ساز هم. دیروز از من هم گرفتند.', 5.2],
-  took: [L, `They nailed the school shut. And this morning they took my brother ${TAKEN.name}, because he would not repair their trucks.`, `مکتب را بستند. امروز صبح برادرم ${TAKEN.dari} را بردند.`, 6.2],
-  where: [N, 'Where did they take him?', 'کجا بردند؟', 2.4],
-  book: [L, 'They write everything in a book. The book is at the police post. So is every rifle in this town.', 'همه چیز را در کتاب می‌نویسند. کتاب در پوسته است.', 5.4],
-  receipt: [K, 'Mine too. They gave me a receipt.', 'تفنگ مرا هم بردند. رسید دادند.', 3],
+  tax: [K, 'No music, no school, and a tax on everything. Yesterday they taxed me for an empty teapot.', 'نه موسیقی، نه مکتب، و از هر چیز پیسه می‌گیرند. دیروز از من هم گرفتند.', 5.6],
+  took: [L, `And they have my brother. ${TAKEN.name} built the telephones of this whole country. Now he must build theirs.`, `برادرم ${TAKEN.dari} پیش‌شان است. تیلفون‌های این وطن را او ساخته.`, 5.8],
+  where: [N, 'Where is he?', 'کجاست؟', 2],
+  book: [L, 'They held him at the police post. They write everything in a book there. And every rifle of this town is there too.', 'در پوسته بود. آنجا همه چیز را در کتاب می‌نویسند.', 6],
+  receipt: [K, 'Also mine. They gave me a receipt.', 'تفنگ مرا هم بردند. رسید دادند.', 3],
   tonight: [N, 'Then we go tonight.', 'پس امشب می‌رویم.', 2.2],
   teapot: [K, 'Past a checkpoint and three searchlights. With what? My teapot?', 'از پیش این همه چراغ؟ با چی؟ با چاینک من؟', 4],
   roof: [L, 'With me. I know every roof in this bazaar. I look out, you walk, and I tell you when.', 'با من. من هر بام این بازار را می‌شناسم. تو برو، من می‌گویم چه وقت.', 5.4],
@@ -47,10 +47,10 @@ export const EAR = {
 // ---- at the post ----
 export const POST = {
   gun: [N, '"Qurban, tea house. One rifle, old. Receipt given." He was not joking.', 'رسید واقعاً است.', 4.6],
-  taken: [N, `"${TAKEN.name}, mechanic. Would not repair our trucks. Sent to Kabul."`, `${TAKEN.dari}، مستری. به کابل فرستاده شد.`, 5.2],
+  taken: [N, `"${TAKEN.name}, engineer. Will not build our telephones. Corrected my spelling. Moved at six, by order of ${THEM.leader}."`, `${TAKEN.dari}، انجنیر. املای مرا هم اصلاح کرد. ساعت شش برده شد.`, 6.4],
   call: [B, 'Post two. You did not call at ten.', 'پوستهٔ دو. ساعت ده زنگ نزدی.', 3.2],
   asleep: [N, 'Everybody here is asleep.', 'اینجا همه خواب هستند.', 2.4],
-  mine: [B, `You are not my guard. Listen well, boy. This valley belongs to ${THEM.leader} now.`, `تو پهره‌دار من نیستی. گوش کن بچه. این دره حالا از ${THEM.leaderDari} است.`, 5.2],
+  mine: [B, `You are not my guard. Listen well, boy. This country has one voice now, and it is ${THEM.leader}'s.`, `تو پهره‌دار من نیستی. گوش کن بچه. این وطن حالا یک صدا دارد، صدای ${THEM.leaderDari}.`, 5.6],
   truck: [B, 'My truck is on its way. It needs three minutes. You will need all of them to', 'موتر من در راه است. سه دقیقه', 3.4],
   wrong: [N, 'Wrong number.', 'نمبر غلط است.', 2.2],
   /** he took the rifle with them behind him: the radio of a guard calls them all */
@@ -68,10 +68,10 @@ export const AFTER = {
   quiet: [K, 'All quiet.', 'همه جا آرام است.', 2.2],
   like: [N, 'You sound just like one of them.', 'عین خودشان گپ می‌زنی.', 3],
   voice: [K, 'Forty years of guests who do not pay. One learns the voice.', 'چهل سال مهمان بی‌پیسه. آدم صدا را یاد می‌گیرد.', 4.4],
-  again: [L, 'Tomorrow they will ask again.', 'فردا باز می‌پرسند.', 2.8],
   scratch: [K, 'Is that my rifle? You scratched it.', 'این تفنگ من است؟ خط انداختی.', 3],
-  kabul: [N, `It is all in their book. They took ${TAKEN.name} to Kabul.`, `در کتاب‌شان نوشته است. ${TAKEN.dari} را به کابل بردند.`, 4],
-  road: [L, 'Then I drive. Every town on the road has a post like this one, and a commander like this one.', 'پس من موتر می‌رانم. سر راه، هر شهر یک قومندان دارد.', 5.4],
+  late: [N, `They moved ${TAKEN.name} at six. We came four hours late.`, `${TAKEN.dari} را ساعت شش بردند. ما چهار ساعت ناوقت رسیدیم.`, 3.8],
+  alive: [L, 'He is alive, and he corrects their spelling. That is my brother.', 'زنده است، و املای‌شان را اصلاح می‌کند. برادرم است دیگر.', 4.2],
+  road: [L, 'Tomorrow I drive. Every town on the road has a post like this one, and a commander like this one.', 'فردا من موتر می‌رانم. سر راه، هر شهر یک قومندان دارد.', 5.4],
   every: [N, 'Then we go to every one of them.', 'پس پیش هر کدام می‌رویم.', 3],
   who: [K, 'And when they ask me who is calling?', 'اگر پرسیدند کی است، چی بگویم؟', 3.2],
   wolf: [N, `${TEAM.name}. ${TEAM.en[0].toUpperCase()}${TEAM.en.slice(1)}.`, `${TEAM.dari}.`, 4],

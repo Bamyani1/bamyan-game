@@ -95,8 +95,9 @@ export class Night {
   // ---- what they learn ----
   /** They know it now: the gun truck starts, or it comes sooner. */
   call(less: number) { if (this.truck) return; if (this.clock === null) { this.clock = 180; this.m.g.audio.play('line_ring', { vol: 0.5 }); this.m.g.ui.toast(...NOTE.coming); } else this.clock = Math.max(4, this.clock - less); }
+  private rang = -99;
   private found(h: Light, p: V3, twice: boolean) {
-    const g = this.m.g; this.squad.saw(p); if (this.fight) return; /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 }); const n = this.squad.rouse(p, 85); if (twice) { this.call(25); g.ui.toast(...NOTE.known(h.p.name)); } else g.ui.toast(...NOTE.found(h.p.name, n));
+    const g = this.m.g; this.squad.saw(p); if (this.fight) return; /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 }); const n = this.squad.rouse(p, 85); if (twice) { if (g.time - this.rang < 20) return; this.rang = g.time; this.call(25); g.ui.toast(...NOTE.known(h.p.name)); } else g.ui.toast(...NOTE.found(h.p.name, n));
   }
   private raised(p: V3, seen: boolean) { const g = this.m.g; this.squad.saw(p); if (this.fight) return; g.audio.music('chase'); this.call(20); if (seen) this.once('seen', () => g.ui.toast(...NOTE.seen)); }
   /** A shot tells everybody where he is. */

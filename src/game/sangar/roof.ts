@@ -97,7 +97,7 @@ export const ROOF: Mission = {
       await m.scene([
         ...(n.keep.unread ? book(dp) : []),
         { cam: c.both, secs: 2.4, do: () => g.audio.play('line_ring', { pos: dp }) },
-        say(AFTER.bamyan, { cam: d.b }), say(AFTER.quiet), say(AFTER.like, { cam: d.a }), say(AFTER.voice, { cam: d.b }), say(AFTER.again, { cam: c.b }), say(AFTER.scratch, { cam: d.b }), say(AFTER.kabul, { cam: d.a }), say(AFTER.road, { cam: d.b }), say(AFTER.every, { cam: d.a }), say(AFTER.who, { cam: c.b }), say(AFTER.wolf, { cam: c.both }),
+        say(AFTER.bamyan, { cam: d.b }), say(AFTER.quiet), say(AFTER.like, { cam: d.a }), say(AFTER.voice, { cam: d.b }), say(AFTER.scratch, { cam: c.b }), say(AFTER.late, { cam: d.a }), say(AFTER.alive, { cam: d.b }), say(AFTER.road), say(AFTER.every, { cam: d.a }), say(AFTER.who, { cam: c.b }), say(AFTER.wolf, { cam: c.both }),
       ]); n.busy = true; const t = Math.round(n.time), k2 = n.keep; m.data.facts = [['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], ['Searchlights dark', `${k2.cut?.length ?? 0} of 3`], ['Shots that hit', `${k2.hits ?? 0} of ${k2.shots ?? 0}`]];
     } },
   ],
