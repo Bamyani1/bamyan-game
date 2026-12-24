@@ -602,6 +602,8 @@ The Dari is shorter than the English on purpose. The Listeners, their horns and 
 | Dari | English |
 |---|---|
 | بام رویا | Roya's Roof, mission title |
+| رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. |
+| نیلوفر، مستری. به مزار شریف فرستاده شد. | "Nilofar, mechanic. Sent north, to Mazar-e Sharif. Reason: builds engines that nobody can hear." |
 | یازده شب شد. شب، دیگ هم از دست کس بیفتد، می‌شنوند. | Eleven nights. After dark one may not start an engine. One may not drop a pot. They hear it. |
 | چی؟ | WHAT? |
 | همی گپ است، جان کاکا. تو فقط چیغ می‌زنی. | That. Exactly that, nephew. Five years beside aeroplanes, and now you can only shout. |
@@ -616,8 +618,6 @@ The Dari is shorter than the English on purpose. The Listeners, their horns and 
 | همه را می‌شنوم. برایت حساب می‌کنم. | I hear all of it. The shutter, the generator, the tinsmith. I will count for you. |
 | تا دکان بقالی تو را می‌بینم. | From here I see you as far as the grocer. After that you are alone. |
 | از اینجا پسته را می‌بینم. | From here I see the post. Nobody comes near you without my word. |
-| رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. |
-| نیلوفر، مستری. به مزار شریف فرستاده شد. | "Nilofar, mechanic. Sent north, to Mazar-e Sharif. Reason: builds engines that nobody can hear." |
 | نمبر، لطفاً. می‌دانم، اما پرسیدن ادب است. | Number, please. I know it already, but it is polite to ask. |
 | کی است؟ | WHO IS THERE? |
 | من نسرین استم. به گوش راستت گپ می‌زنم. | Nasrin, the Operator. I will speak to your right ear, Jan Mohsen. The left one is no use to either of us. |
@@ -632,6 +632,8 @@ The Dari is shorter than the English on purpose. The Listeners, their horns and 
 | مزار شهر من است. | Mazar is my city. Every town on the road there has a post like this one. |
 | پس هر دروازه را تک تک می‌زنیم. | Then we knock at every one of them. |
 | بوت‌های من از نمد است. از تو نیست. | My soles are felt. I took them from one of them. Yours are not. |
+| من نسرین استم. به گوش راستت گپ می‌زنم. | Nasrin, the Operator. I will speak to your right ear, Jan Mohsen. The left one is no use to either of us. |
+| موتر من در راه است. | My truck is on its way. |
 | صبر کن. با چکش یکجا بزن. | Wait for the hammer. When the ring closes, shoot. |
 | با صدای چکش. | Listen for the hammer. Shoot with it. |
 | یک موتر سنگین می‌آید. | All of them are down. But I hear an engine. A heavy one. |
