@@ -22,6 +22,12 @@ export class Leaves {
   private place(q: Pair) { const h = q.w / 2 - 0.06, k = q.k * q.k * (3 - 2 * q.k) * OPEN; q.a.position.set(q.x - q.c * h, q.y + 0.02, q.z + q.s * h); q.b.position.set(q.x + q.c * h, q.y + 0.02, q.z - q.s * h); q.a.rotation.y = q.yaw + k; q.b.rotation.y = q.yaw - k * 0.96; q.a.updateMatrix(); q.b.updateMatrix(); }
   /** The house door at this point, if one can walk in there. */
   at(x: number, z: number) { return this.list.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2); }
+  private grip = { hx: 0, hy: 0, hz: 0, nx: 0, nz: 0, k: 0 };
+  /** The door within reach of somebody at (x, z): where on the nearer leaf a hand belongs (it moves with the leaf) and the way he pushes. The object is used again. */
+  near(x: number, z: number) {
+    for (const q of this.list) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > 2 || Math.abs(dz) > 2) continue; const side = dx * q.c - dz * q.s > 0 ? 1 : -1, h = q.w / 2 - 0.06, e = q.w / 2 - 0.13, k = q.k * q.k * (3 - 2 * q.k) * OPEN, a = q.yaw - k * side, G = this.grip; G.hx = q.x + q.c * h * side - Math.cos(a) * e * side; G.hy = q.y + 1.05; G.hz = q.z - q.s * h * side + Math.sin(a) * e * side; G.nx = -Math.sin(a); G.nz = -Math.cos(a); G.k = q.k; return G; }
+    return null;
+  }
   /** How far it stands open, 0 to 1. */
   far(x: number, z: number) { return this.list.find((q) => Math.hypot(q.x - x, q.z - z) < 1.2)?.k ?? 1; }
   /** Opens it for somebody for some seconds. */

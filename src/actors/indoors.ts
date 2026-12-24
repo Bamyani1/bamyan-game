@@ -19,7 +19,7 @@ interface Place { s: Seat; model: NpcModel | 'girl'; look: string; way: Way; /**
 interface Group { name: string; x: number; z: number; see: number; list: Place[] }
 const inn = (h: number, a: number, b: number) => h >= a && h < b;
 export class Indoors {
-  private groups: Group[] = []; private t = 0; private rt = 0; private glass: THREE.Mesh; private tool: THREE.Mesh; private hour = -1; private word = 0;
+  private groups: Group[] = []; private t = 0; private rt = 0; private glass: THREE.Mesh; private tool: THREE.Mesh; private hour = -1; private word = 0; /** just come here by a jump: the rooms fill at once, seen or not */ private fill = 2; private lx = 0; private lz = 0;
   private room: RoomSound = { kind: '', w: 0, d: 0, h: 0, soft: 0, door: 1, dx: 0, dy: 0, dz: 0, fire: null, people: 0 }; private fire: [number, number, number] = [0, 0, 0]; /** the room he is in */ private hall: Hall | null = null; private made = false;
   constructor(private g: Game, private amb: Ambient) {
     const p = [[0, 0], [0.021, 0], [0.024, 0.006], [0.028, 0.07], [0.026, 0.07], [0.024, 0.055], [0, 0.055]].map(([x, y]) => new THREE.Vector2(x, y)); this.glass = new THREE.Mesh(new THREE.LatheGeometry(p, 14), new THREE.MeshStandardMaterial({ color: 0xb98a34, roughness: 0.12, metalness: 0.05, envMapIntensity: 1.2 }));
@@ -31,20 +31,25 @@ export class Indoors {
   private make() {
     this.made = true; const by = new Map<string, Seat[]>(); for (const s of this.g.world.seats ?? []) { let l = by.get(s[0]); if (!l) by.set(s[0], (l = [])); l.push(s); }
     for (const [name, l] of by) {
-      if (EMPTY.test(name)) continue; const G: Group = { name, x: 0, z: 0, see: name.startsWith('walk') ? 24 : 62, list: [] }; for (const s of l) { G.x += s[2] / l.length; G.z += s[4] / l.length; }
+      if (EMPTY.test(name)) { const s = l.find((v) => v[1] === 'living'); if (s) this.chairs.set(name, s); continue; } const G: Group = { name, x: 0, z: 0, see: name.startsWith('walk') ? 24 : 62, list: [] }; for (const s of l) { G.x += s[2] / l.length; G.z += s[4] / l.length; }
       const put = (s: Seat | undefined, model: Place['model'], way: Way, here: Place['here'], k: number) => { if (s) G.list.push({ s, model, look: '#' + Math.floor(hash(name, k + 40) * 5) , way, here, soul: null, wait: 0 }); };
       if (name.startsWith('walk')) {
         // seats a metre apart, nearest to each other first, so that a family sits together
-        const free = l.filter((s) => s[1] === 'living'), take: Seat[] = []; for (const s of free) if (!take.some((q) => Math.hypot(q[2] - s[2], q[4] - s[4]) < 0.85)) take.push(s); const o = Math.floor(hash(name, 1) * take.length), at = (i: number) => (i < take.length ? take[(i + o) % take.length] : undefined), cook = l.find((s) => s[1] === 'cook'); const r = (k: number) => hash(name, k), cooks = (h: number) => inn(h, 10.6, 12) || inn(h, 16.6, 18.1);
+        const free = l.filter((s) => s[1] === 'living'), take: Seat[] = []; for (const s of free) if (!take.some((q) => Math.hypot(q[2] - s[2], q[4] - s[4]) < 0.85)) take.push(s); const o = Math.floor(hash(name, 1) * take.length), at = (i: number) => (i < take.length - 1 ? take[(i + o) % take.length] : undefined), cook = l.find((s) => s[1] === 'cook'); if (take.length > 1) this.chairs.set(name, take[(take.length - 1 + o) % take.length]); const r = (k: number) => hash(name, k), cooks = (h: number) => inn(h, 10.6, 12) || inn(h, 16.6, 18.1);
         const W = (['woman_a', 'woman_b'] as NpcModel[])[Math.floor(r(2) * 2)]; put(at(0), W, 'tea', (h) => inn(h, 6, 21.6) && !(cook && cooks(h)), 2); put(cook, W, 'cook', cooks, 2);
         if (r(3) < 0.7) put(at(1), 'elder_man', 'tea', (h) => inn(h, 6.3, 21.3), 3); if (r(4) < 0.75) put(at(2), 'boy', 'tea', (h) => inn(h, 12.4, 14) || inn(h, 17.2, 20.8), 4); put(at(3), (['man_a', 'man_b', 'man_c'] as NpcModel[])[Math.floor(r(5) * 3)], 'tea', (h) => inn(h, 5.6, 7) || inn(h, 18.2, 22), 5); if (r(6) < 0.6) put(at(4), 'girl', 'tea', (h) => inn(h, 12.4, 15) || inn(h, 16.5, 20.6), 6);
       } else l.forEach((s, i) => {
+        if (s[1] === 'guest' && i === 2) { this.chairs.set(name, s); return; }
         const k = hash(name, i * 7 + 3), M = (['man_a', 'man_b', 'man_c', 'elder_man', 'man_a', 'man_c', 'elder_man'] as NpcModel[])[Math.floor(hash(name, i * 5 + 1) * 7)];
         if (s[1] === 'guest' || s[1] === 'bench') put(s, M, 'tea', (h) => k < curve(TEA, h) * (s[1] === 'bench' ? 0.6 : 0.85), i); else if (s[1] === 'teaman') put(s, 'man_b', 'stand', (h) => inn(h, 5.3, 22), i); else if (s[1] === 'knead') put(s, 'man_a', 'knead', (h) => inn(h, 4.5, 11.5) || inn(h, 13, 17.5), i); else if (s[1] === 'keeper') put(s, 'man_c', 'stand', (h) => inn(h, 7.2, 19.3), i); else if (s[1] === 'tin') put(s, 'elder_man', 'tin', (h) => inn(h, 8, 12) || inn(h, 13, 17.4), i); else if (s[1] === 'host') put(s, 'man_b', 'stand', (h) => inn(h, 6, 22.5), i); else if (s[1] === 'sleeper') put(s, M, 'tea', (h) => k < 0.75 && (inn(h, 6, 8.2) || inn(h, 18.4 + k, 22)), i);
       });
       this.groups.push(G);
     }
   }
+  /** The cushion that is kept free for the player. */ private chairs = new Map<string, Seat>();
+  chair(group: string) { if (!this.made && this.g.world.seats) this.make(); return this.chairs.get(group); }
+  /** Is somebody grown up in this room now? */
+  home(group: string) { return this.groups.some((G) => G.name === group && G.list.some((p) => p.soul && p.model !== 'boy' && p.model !== 'girl')); }
   clear() { for (const G of this.groups) for (const p of G.list) if (p.soul) { this.amb.drop(p.soul); p.soul = null; } }
   /** How many of the people around are in rooms: the street does not get fewer because of them. */
   get n() { let n = 0; for (const G of this.groups) for (const p of G.list) if (p.soul) n++; return n; }
@@ -52,11 +57,11 @@ export class Indoors {
   private taken(s: Seat) { for (const q of this.g.npcs.list) if (q.position && Math.abs(q.position.x - s[2]) < 0.75 && Math.abs(q.position.z - s[4]) < 0.75) return true; const P = this.g.player.position; return Math.hypot(P.x - s[2], P.z - s[4]) < 0.9; }
   update(dt: number) {
     const g = this.g, P = g.player.position; if ((this.rt -= dt) <= 0) { this.rt = 0.15; this.where(P); } if (!this.amb.day.on) return; if (!this.made) { if (!g.world.seats) return; this.make(); }
-    this.word -= dt; if ((this.t -= dt) > 0) return; this.t = 0.2; const h = g.sky.time, by = Math.abs(h - this.hour); if (this.hour >= 0 && Math.min(by, 24 - by) > 0.4) this.clear(); this.hour = h; let born = 0;
+    this.word -= dt; this.fill -= dt; if (Math.hypot(P.x - this.lx, P.z - this.lz) > 25) this.fill = 2; this.lx = P.x; this.lz = P.z; if ((this.t -= dt) > 0) return; this.t = this.fill > 0 ? 0.05 : 0.2; const h = g.sky.time, by = Math.abs(h - this.hour); if (this.hour >= 0 && Math.min(by, 24 - by) > 0.4) { this.clear(); this.fill = 2; } this.hour = h; let born = 0;
     for (const G of this.groups) {
       const d = Math.hypot(G.x - P.x, G.z - P.z); for (const p of G.list) {
         const s = p.soul; if (s && (s.p.gone || !this.amb.souls.includes(s))) { p.soul = null; p.wait = 20; continue; } if (s) { if (d > G.see + 14 || (!p.here(h) && this.amb.unseen(p.s[2], p.s[3], p.s[4]))) { this.amb.drop(s); p.soul = null; } continue; }
-        if (d > G.see || born || !p.here(h) || (p.wait -= 0.2) > 0 || g.player.state === 'dead') continue; if (d < 40 && !this.amb.unseen(p.s[2], p.s[3], p.s[4])) continue; if (this.taken(p.s)) { p.wait = 3; continue; } this.put(p); born++;
+        if (d > G.see || born || !p.here(h) || (p.wait -= 0.2) > 0 || g.player.state === 'dead') continue; if (d < 40 && this.fill <= 0 && !this.amb.unseen(p.s[2], p.s[3], p.s[4])) continue; if (this.taken(p.s)) { p.wait = 3; continue; } this.put(p); born++;
       }
     }
   }
