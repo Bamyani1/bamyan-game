@@ -5,6 +5,7 @@ import { freeSpot, onRoad, type Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { clamp } from '../hands';
 import { SEATS, door, letOut, sit } from './aboard';
+import type { Pair } from '../../../core/read';
 /** The shared minivan down the valley: real villages along the main road, people who want to go there, and a road that decides about the tip.
  *  Villages: OpenStreetMap and GeoNames, as in tools/geo/valley_names.json. x, z lie on the main road beside each one. */
 interface Halt { en: string; fa: string; x: number; z: number; km: number }
@@ -17,17 +18,17 @@ const LINES = [{ end: 2, off: [1, 1, 2, 2] }, { end: 4, off: [1, 2, 3, 4, 4] }, 
 /** Afghani for each passenger and kilometre. */
 const FARE = 15;
 /** Who rides: said on the way, and said at the door. */
-const FOLK: { m: NpcModel; n: string; way: string; bye: string }[] = [
-  { m: 'elder_man', n: 'An old farmer', way: 'I walked this road with a donkey. Two days. Now I complain when it takes half an hour.', bye: 'Stop, stop. My tree. I know my tree.' },
-  { m: 'woman_a', n: 'A teacher', way: 'Forty-one children in my class. This van is the quietest room of my day.', bye: 'Drive carefully. Half of my pupils walk along here.' },
-  { m: 'man_b', n: 'A potato trader', way: 'If the price goes up, I should have kept them. If it goes down, I should have sold. I never sleep.', bye: 'Next time I bring you a sack. A small one.' },
-  { m: 'woman_c', n: 'A grandmother', way: 'I have apricots for my daughter. Do not look in the bag. There were more when we left.', bye: 'Take one. Take two, you are thin.' },
-  { m: 'man_c', n: 'A mason', way: 'See that wall? Mine. That one? My cousin. You can tell, it leans.', bye: 'Here. The house with the straight wall.' },
-  { m: 'man_a', n: 'A student', way: 'I have an exam on the whole history of the valley. Do you know any of it?', bye: 'If I pass, the next ride is on me.' },
-  { m: 'boy', n: 'A schoolboy', way: 'Can the van go faster than a horse? Which horse? A good one?', bye: 'I told them you would beep the horn!' },
-  { m: 'woman_b', n: 'A weaver', way: 'Four months for one carpet. This road takes a year off every one of my fingers.', bye: 'God give you smooth roads. This is not one.' },
-  { m: 'elder_man', n: 'A miller', way: 'When the river is low, the stone sleeps, and so do I.', bye: 'Come in autumn, when the wheat is in. I will be awake.' },
-  { m: 'man_b', n: 'A shepherd', way: 'My dog is ahead of us somewhere. He does not like vans.', bye: 'There he is. He was faster.' },
+const FOLK: { m: NpcModel; n: string; way: Pair; bye: Pair }[] = [
+  { m: 'elder_man', n: 'An old farmer', way: ['When I was young, I walked this road with a donkey. It took a whole day.', 'جوان که بودم، این راه را با خر می‌رفتم. یک روز پوره می‌گرفت.'], bye: ['Stop here, please. My house is behind that tree.', 'همینجا ایستاد کن. خانه‌ام پشت همو درخت است.'] },
+  { m: 'woman_a', n: 'A teacher', way: ['I have forty-one children in my class. In this van it is finally quiet.', 'در صنفم چهل و یک شاگرد دارم. در این موتر آخر آرامی است.'], bye: ['Drive carefully. My pupils walk along this road.', 'احتیاط کن. شاگردهایم از همین سرک می‌روند.'] },
+  { m: 'man_b', n: 'A potato trader', way: ['When I sell my potatoes, the price goes up. When I keep them, it goes down.', 'کچالو را که می‌فروشم، قیمت بالا می‌رود. که نگاه می‌کنم، پایین می‌آید.'], bye: ['Thank you. Next time I will bring you a sack of potatoes.', 'تشکر. دفعه دیگر یک بوجی کچالو برایت می‌آورم.'] },
+  { m: 'woman_c', n: 'A grandmother', way: ['These apricots are for my daughter. I have eaten half of them already.', 'این زردآلوها از دخترم است. نیمش را خودم خوردم.'], bye: ['Take some apricots, my son. You are too thin.', 'چند دانه زردآلو بگیر، بچیم. بسیار لاغر استی.'] },
+  { m: 'man_c', n: 'A mason', way: ['I built that wall. My cousin built the other one. You see, it leans.', 'آن دیوار را مه ساختیم. دیگرش را بچه کاکایم ساخته. می‌بینی، کج است.'], bye: ['This is my house, the one with the straight wall.', 'خانه‌ام همین است، همو که دیوارش راست است.'] },
+  { m: 'man_a', n: 'A student', way: ['Tomorrow I have an exam on the history of this valley. Do you know anything about it?', 'صبا امتحان تاریخ همین دره را دارم. تو چیزی از آن می‌فهمی؟'], bye: ['If I pass, I will pay you double next time.', 'اگر کامیاب شدم، دفعه دیگر دو چند کرایه می‌دهم.'] },
+  { m: 'boy', n: 'A schoolboy', way: ['Is this van faster than a horse?', 'این موتر از اسپ تیزتر می‌رود؟'], bye: ['Please beep the horn, so that my friends see me!', 'هارن بزن که رفیق‌هایم مرا ببینند!'] },
+  { m: 'woman_b', n: 'A weaver', way: ['One carpet takes me four months. I am bringing the money home.', 'یک قالین چار ماه وقتم را می‌گیرد. پیسه‌اش را خانه می‌برم.'], bye: ['God bless you. Go safely.', 'خیر ببینی. به خیر بروی.'] },
+  { m: 'elder_man', n: 'A miller', way: ['When the river is low, my mill stands still, and I have no work.', 'آب دریا که کم شود، آسیابم ایستاد می‌شود و مه بیکار می‌مانم.'], bye: ['Come in autumn, when the mill is running.', 'خزان بیا، وقتی آسیاب کار می‌کند.'] },
+  { m: 'man_b', n: 'A shepherd', way: ['My dog does not like cars. He is walking home.', 'سگم موتر را خوش ندارد. پیاده خانه می‌رود.'], bye: ['Stop here. I hope my dog is home already.', 'همینجا ایستاد کن. خدا کند سگم خانه رسیده باشد.'] },
 ];
 interface Ride { p: Person; who: (typeof FOLK)[0]; from: number; to: number; seat: number; at: 'wait' | 'come' | 'in' | 'out'; t: number }
 export class Line extends Act {
@@ -52,9 +53,9 @@ export class Line extends Act {
   begin() {
     this.mode = 'pick'; this.sel = Math.min(LINES.length - 1, this.L.log.line?.n ?? 0); this.L.hero.setControl(false); this.earned = 0; this.t = 0; this.soft = 100; this.said = this.far = 0; this.back = false;
     this.offs = [this.g.on('vehicle:crash', (e) => { if (e.v === this.van && e.power > 2.5) this.jolt(Math.min(25, e.power * 3)); })];
-    void this.g.ui.say('The owner of the van', 'Five seats, five people, no goats. The goat was a long day for everybody.', undefined, 3.6);
+    void this.g.ui.say('The owner of the van', ['Five seats, five people. And no goats, please! Last time was enough.', 'پنج چوکی، پنج نفر. و بز نی، لطفاً! دفعه پیش بس بود.'], undefined, 3.6);
   }
-  private jolt(n: number) { if (this.mode !== 'drive' || !this.inside.length) return; const a = this.soft; this.soft = Math.max(0, this.soft - n); if (a > 60 && this.soft <= 60) void this.g.ui.say(this.inside[0].who.n, 'Slowly! We are people, not potatoes.', undefined, 2.6); else if (a > 25 && this.soft <= 25) void this.g.ui.say(this.inside[0].who.n, 'I will tell my grandchildren that I lived through this.', undefined, 2.8); }
+  private jolt(n: number) { if (this.mode !== 'drive' || !this.inside.length) return; const a = this.soft; this.soft = Math.max(0, this.soft - n); if (a > 60 && this.soft <= 60) void this.g.ui.say(this.inside[0].who.n, ['Slowly! We are people, not potatoes.', 'آهسته! ما آدم استیم، کچالو نیستیم.'], undefined, 2.6); else if (a > 25 && this.soft <= 25) void this.g.ui.say(this.inside[0].who.n, ['Stop shaking us! I want to get home alive.', 'اینقدر تکان نده! می‌خواهم زنده خانه برسم.'], undefined, 2.8); }
   /** Pay for the way down when everybody sits softly. */
   private worth(l: (typeof LINES)[number]) { return l.off.reduce((a, to) => a + Math.round((HALTS[to].km * FARE) / 5) * 5, 0); }
   private start(line: number) { this.line = line; const L = LINES[line]; this.way = [...new Set(L.off)].sort((a, b) => a - b); this.L.hero.setControl(true); this.call(L.off.map((to) => ({ from: 0, to }))); this.mode = 'board'; this.t = 0; this.told = false; this.g.ui.mark({ id: 'line', pos: () => _m.copy(this.van!.position).setY(this.van!.position.y + 2.4), kind: 'vehicle' }); }
@@ -75,7 +76,7 @@ export class Line extends Act {
   /** How soft the drive is: hard corners and hard brakes count, not the stones of the road. */
   private feel(dt: number) { const v = this.van!, a = (v.speed - this.vel) / Math.max(dt, 1e-3), dy = Math.atan2(Math.sin(v.yaw - this.yaw), Math.cos(v.yaw - this.yaw)), side = Math.abs((dy / Math.max(dt, 1e-3)) * v.speed); this.pull += (Math.max(Math.abs(a) * 0.8, side) - this.pull) * (1 - Math.exp(-4 * dt)); this.vel = v.speed; this.yaw = v.yaw; if (this.pull > 5) this.jolt((this.pull - 5) * dt * 4); }
   tick(dt: number) {
-    const g = this.g, i = g.input, v = this.van, H = this.L.hero, driving = !!v && g.player.vehicle === v, title = 'The valley minivan'; if (!v || v.dead) { g.ui.toast(title, 'The van does not go any further. The owner does not want to hear it.'); this.L.stop(); return; }
+    const g = this.g, i = g.input, v = this.van, H = this.L.hero, driving = !!v && g.player.vehicle === v, title = 'The valley minivan'; if (!v || v.dead) { g.ui.toast(title, 'The van is broken. The owner is not happy.'); this.L.stop(); return; }
     this.t += dt; this.walkers(dt); const mood = this.soft > 80 ? 'everybody is content' : this.soft > 50 ? 'some of them hold on tight' : 'nobody talks any more';
     if (this.mode === 'pick') {
       if (i.pressed('KeyW') || i.pressed('ArrowUp')) this.sel = (this.sel + LINES.length - 1) % LINES.length; if (i.pressed('KeyS') || i.pressed('ArrowDown')) this.sel = (this.sel + 1) % LINES.length;
@@ -89,11 +90,11 @@ export class Line extends Act {
     }
     if (this.mode === 'end') { this.finish(driving); return; }
     const to = this.next, q = this.spotOf(to), d = Math.hypot(v.position.x - q.x, v.position.z - q.z), here = d < 24; if (this.mode === 'drive') {
-      if (driving) this.feel(dt); if ((this.talk -= dt) < 0 && this.inside.length && !here) { this.talk = 32; const r = this.inside[this.said++ % this.inside.length]; void g.ui.say(r.who.n, r.who.way, undefined, 5); }
+      if (driving) this.feel(dt); if ((this.talk -= dt) < 0 && this.inside.length && !here) { this.talk = 32; const r = this.inside[this.said++ % this.inside.length]; g.ui.remark(r.who.n, r.who.way); }
       if (here && Math.abs(v.speed) < 0.8) { this.mode = 'halt'; this.t = 0; g.ui.unmark('line'); g.audio.play('van_open', { pos: v.position }); }
     } else if (this.t > 1.1) {
       const r = this.inside.find((o) => o.to === to); if (Math.abs(v.speed) > 1.5) { this.t = 0.6; /* they wait until it stands again */ if (d > 60) this.mode = 'drive', this.aim(); }
-      else if (r) { this.t = 0; r.at = 'out'; letOut(g, v, r.p); this.gone.push({ p: r.p, t: 25 }); const km = Math.abs(HALTS[r.to].km - HALTS[r.from].km), pay = Math.round((km * FARE * (0.6 + 0.4 * clamp(this.soft / 80))) / 5) * 5; this.earned += pay; this.L.pay(pay); if (!this.told) { this.told = true; void g.ui.say(r.who.n, r.who.bye, undefined, 3.2); } }
+      else if (r) { this.t = 0; r.at = 'out'; letOut(g, v, r.p); this.gone.push({ p: r.p, t: 25 }); const km = Math.abs(HALTS[r.to].km - HALTS[r.from].km), pay = Math.round((km * FARE * (0.6 + 0.4 * clamp(this.soft / 80))) / 5) * 5; this.earned += pay; this.L.pay(pay); if (!this.told) { this.told = true; g.ui.hush(); void g.ui.say(r.who.n, r.who.bye, undefined, 3.2); } }
       else { g.audio.play('van_close', { pos: v.position }); this.told = false; this.way.shift(); this.t = 0; if (this.way.length) { this.mode = 'drive'; this.talk = 12; this.aim(); } else { this.mode = 'end'; this.L.ui.setWaypoint(null); } }
     }
     this.L.ui.panel({ title, note: this.mode === 'halt' ? `${HALTS[to].en}: they get out` : `${HALTS[to].en}, ${d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km'}. ${this.inside.length} aboard, ${mood}`, rows: this.way.map((n) => ({ t: HALTS[n].en, fa: HALTS[n].fa, r: `${this.inside.filter((o) => o.to === n).length}` })), sel: 0, keys: driving ? [['M', 'Map']] : [['F', 'Get in'], ['X', 'Stop work']] });
@@ -104,7 +105,7 @@ export class Line extends Act {
     if (i.pressed(driving ? 'KeyH' : 'KeyE') && this.t > 0.8) { /* E would open the door while driving */ const e = LINES[this.line].end; this.back = true; this.soft = 100; this.way = [0]; this.call([0, 1, 2].map(() => ({ from: e, to: 0 }))); this.mode = 'board'; this.told = false; return; } if (!driving && i.pressed('KeyQ')) { this.close(); return; }
     this.L.ui.panel({ title, note: `End of the line. ${this.earned} afghani earned. Three people want to go to Bamyan`, main: driving ? ['H', 'Beep: take them to Bamyan'] : ['E', 'Take them to Bamyan'], keys: driving ? [['F', 'Get out to finish here']] : [['Q', 'Finish here'], ['F', 'Get in']] });
   }
-  private close() { this.L.done('line', this.line + 1); this.L.friend('The owner of the van', 1); this.g.ui.toast('The valley minivan', `${this.earned} afghani, and ${this.soft > 80 ? 'every seat is still in its place.' : 'one of them kissed the ground.'}`); this.L.stop(); }
+  private close() { this.L.done('line', this.line + 1); this.L.friend('The owner of the van', 1); this.g.ui.toast('The valley minivan', `${this.earned} afghani, and ${this.soft > 80 ? 'everybody had a soft ride.' : 'they are glad to be out again.'}`); this.L.stop(); }
   private walkers(dt: number) { for (const o of [...this.gone]) if ((o.t -= dt) < 0 && o.p.position.distanceTo(this.g.player.position) > 35) { o.p.remove(); this.gone.splice(this.gone.indexOf(o), 1); } }
   idle(dt: number) { if (this.gone.length) this.walkers(dt); }
   end() {
