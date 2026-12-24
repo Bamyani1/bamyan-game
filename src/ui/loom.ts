@@ -1,5 +1,5 @@
 /** The hanging rug of the menus, and the loading screen on which it is woven. */
-import { canvas, rug, weave } from './kilim';
+import { canvas, rug, weave } from './kilim'; import { dropped } from '../core/lost';
 const dpr = () => Math.min(2, devicePixelRatio || 1), byId = (id: string) => document.getElementById(id);
 /** Size of the text on the whole screen; 1 is normal. */
 export const textSize = (t = 1) => { document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`; };
@@ -24,5 +24,5 @@ export function woven() { const l = byId('load'); if (!l) return; l.classList.ad
 /** It cannot start: says why, and what helps. */
 export function stuck(e: unknown) {
   console.error('boot failed', e); const l = byId('load'), m = byId('load-msg'); if (!l || !m) return; l.classList.add('bad'); const gl = !!document.createElement('canvas').getContext('webgl2');
-  m.textContent = gl ? 'The game could not start.' : 'This browser cannot draw the game.'; const p = document.createElement('p'); p.textContent = gl ? `Load the page again. If it stops here a second time, close other tabs first. (${(e as Error)?.message ?? e})` : 'It needs WebGL 2. Use a current version of Chrome, Edge, Firefox or Safari, and turn on hardware acceleration in its settings.'; const b = document.createElement('button'); b.textContent = 'Load again'; b.onclick = () => location.reload(); m.after(p, b); b.focus();
+  m.textContent = gl ? 'The game could not start.' : dropped() ? 'The graphics chip is not back yet.' : 'This browser cannot draw the game.'; const p = document.createElement('p'); p.textContent = gl ? `Load the page again. If it stops here a second time, close other tabs first. (${(e as Error)?.message ?? e})` : dropped() ? 'Your progress is saved. Close other tabs and load again. If that does not help, restart the browser.' : 'It needs WebGL 2. Use a current version of Chrome, Edge, Firefox or Safari, and turn on hardware acceleration in its settings.'; const b = document.createElement('button'); b.textContent = 'Load again'; b.onclick = () => location.reload(); m.after(p, b); b.focus();
 }
