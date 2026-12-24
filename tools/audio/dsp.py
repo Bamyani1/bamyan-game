@@ -1,10 +1,10 @@
 """Shared synthesis helpers. 44.1 kHz float64 numpy arrays, mono (n,) or stereo (n,2)."""
-import subprocess, json, os
+import subprocess, json, os, shutil
 import numpy as np
 from scipy.signal import lfilter, butter, sosfilt, fftconvolve, sosfiltfilt
 
 SR = 44100
-FF = '/opt/homebrew/bin/ffmpeg'
+FF = shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'public/assets/audio')
 WORK = os.path.join(ROOT, 'tools/audio/build'); os.makedirs(WORK, exist_ok=True)
