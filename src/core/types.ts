@@ -157,7 +157,7 @@ export interface UiApi {
   /** Empties the subtitle queue; pending lines resolve. */
   hush(): void;
   /** Shutter flash and a print of the current frame. */
-  snap(caption: string): void;
+  /** the flash, a print in the corner and a picture in the album; place: its page in the guide book */ snap(caption: string, place?: string): void;
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }

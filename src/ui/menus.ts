@@ -66,7 +66,7 @@ export class Menus {
   }
   private draw(focus?: string) {
     const r = this.root; r.textContent = ''; const m = el('div', 'b-menu', r); const title = this.mode === 'title'; /* only what is new comes in with a movement */ if (this.drawn !== this.mode) m.classList.add('come'); this.drawn = this.mode; const turned = this.sheetWas !== this.sheet; this.sheetWas = this.sheet; if (!title && !this.sheet && !this.asking) now(m, this.g, ...this.hud.aim); if (!title) el('div', 'b-dim', m); m.style.pointerEvents = 'auto';
-    const { c, K, w } = hang(title), box = el('div', 'b-rug', m); box.appendChild(c);
+    const { c, K, w } = hang(title, this.items().length + (this.asking ? 3 : 0)), box = el('div', 'b-rug', m); box.appendChild(c);
     const inn = el('div', 'b-in', box); inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${(title ? 25 : 12) * K}px`;
     if (title) { const t = el('div', '', inn); t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem;margin-bottom:1.9rem'; el('div', 'b-title-fa', t, 'The Light of Salsal'); const f = el('div', 'b-title-fa fa', t, 'بامیان'); f.style.fontFamily = 'Kufi'; } else { const t = el('div', 'b-title-fa', inn, 'Paused'); t.style.cssText = 'font-size:2.1rem;margin:0 0 1.1rem .35rem'; }
     if (this.asking) { const q = el('div', 'b-ask', inn); el('b', '', q, this.asking.t); q.append(this.asking.s); }
