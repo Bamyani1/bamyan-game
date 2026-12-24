@@ -7,7 +7,9 @@ import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from '
 import { BIKE, Run, Stop, type Mission } from './run';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './story';
-import { item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
+import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
+import { ovenware } from './life/bakery';
+import { wares } from './own/bags';
 /** what the activities bring out when somebody comes near */
 const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'sack_potatoes_open', 'shovel', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
 const KEY = 'bamyan.save';
@@ -92,4 +94,4 @@ class Missions implements MissionsApi {
   private wasBusy = false;
 }
 const NEXT: Record<string, string> = { chai: 'Go home', kachalu: 'Kaka Qurban is waiting in the potato field', niche: 'Ustad Zahra is waiting at the great niche', dust: 'Go back to the great niche', gholghola: 'The thieves are at Shahr-e Gholghola', light: 'The pickup is at Gholghola' };
-export function create(g: Game): System { const m = new Missions(g); g.missions = m; return { name: 'missions', init: () => m.init(), warm: async () => { const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`))); return [...l.filter((o) => !!o), mesh(naanGeo(), naanMat()), mesh(rugGeo(), rugMat()), ...Object.values(mats()).map((k) => mesh(note(), k as Material)), sack(), relic(), lamp(), phone(), item('tea'), new Puffs(1, 0xffffff, 0.3, 0.3, 1, 0.3).o]; }, update: (dt) => m.update(dt) }; }
+export function create(g: Game): System { const m = new Missions(g); g.missions = m; return { name: 'missions', init: () => m.init(), warm: async () => { const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`))); return [...l.filter((o) => !!o), mesh(naanGeo(), naanMat()), mesh(rugGeo(), rugMat()), item('bolani'), item('leek'), mesh(football().geo, football().mat), ...wares(), ...ovenware(), ...Object.values(mats()).map((k) => mesh(note(), k as Material)), sack(), relic(), lamp(), phone(), item('tea'), new Puffs(1, 0xffffff, 0.3, 0.3, 1, 0.3).o]; }, update: (dt) => m.update(dt) }; }
