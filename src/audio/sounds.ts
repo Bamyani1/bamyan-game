@@ -19,7 +19,7 @@ export const SOUNDS: Record<string, Sound> = {
   load_up: s('load_up', 0.75, 4, 5, 0.05), load_down: s('load_down', 0.8, 5, 6, 0.05), van_open: s('van_open', 0.8, 5, 5, 0.03), van_close: s('van_close', 0.85, 6, 6, 0.03), clap: s('clap', 0.6, 4, 4, 0.05), snips: s('snips', 0.6, 4, 3, 0.05), sheet: s('sheet', 0.65, 6, 3, 0.05), pigeons_up: s('pigeons_up', 0.8, 7, 6, 0.04),
   // the outside: heard dull behind walls
   ...Object.fromEntries(['wind', 'wind_high', 'gust', 'leaves', 'wheat', 'crickets', 'bazaar', 'birds', 'kids_far', 'rain_ground', 'rain_leaves', 'dust_hiss', 'river', 'river_fast', 'ditch', 'generator', 'plane', 'handcart', 'broom'].map((n) => [n, s(n, 1, 4, 1, 0, 'amb')])),
-  step_mud: s('step_mud', 0.6, 3, 2, 0.08), step_carpet: s('step_carpet', 0.6, 3, 2, 0.08), gear: s('gear', 0.5, 3, 1, 0.1),
+  step_mud: s('step_mud', 0.6, 3, 2, 0.08), step_snow: s('step_snow', 0.7, 3, 2, 0.08), step_carpet: s('step_carpet', 0.6, 3, 2, 0.08), gear: s('gear', 0.5, 3, 1, 0.1),
   bike_bell: s('bike_bell', 0.7, 6, 5, 0.02), door_creak: s('door_creak', 0.6, 4, 2, 0.06, 'amb'), school_bell: s('school_bell', 0.7, 22, 4, 0, 'amb'), thunder: s('thunder', 0.9, 600, 5, 0.08, 'amb'),
   cow: s('cow', 0.8, 18, 2, 0.05, 'amb'), horse: s('horse', 0.8, 18, 3, 0.05, 'amb'), cat: s('cat', 0.6, 6, 2, 0.08, 'amb'), frog: s('frog', 0.55, 6, 1, 0.08, 'amb'), hen: s('hen', 0.6, 5, 1, 0.08, 'amb'),
   turkey: s('turkey', 0.7, 9, 2, 0.06, 'amb'), hoopoe: s('hoopoe', 0.6, 16, 1, 0.02, 'amb'), swifts: s('swifts', 0.55, 20, 1, 0.08, 'amb'), owl: s('owl', 0.7, 24, 2, 0.02, 'amb'),

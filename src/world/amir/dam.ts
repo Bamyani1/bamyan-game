@@ -36,7 +36,7 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
   // the winding must face away from the lake, whichever way the crest was mapped
   { const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let o = 0; for (const d of J.dams) { const R = rimOf(d, J.lakes[d.lake].p, 0.5), S = ROWS + 2, m = (R.length - 1) * (S - 1) * 6, i = R.length >> 1, q = o + (i - 1) * (S - 1) * 6 + 10 * 6; A.fromArray(p, ix[q] * 3); B.fromArray(p, ix[q + 1] * 3).sub(A); C.fromArray(p, ix[q + 2] * 3).sub(A); B.cross(C); if (B.x * R[i].ox + B.z * R[i].oz < 0) for (let t = o; t < o + m; t += 3) [ix[t + 1], ix[t + 2]] = [ix[t + 2], ix[t + 1]]; o += m; } }
   const pos = Float32Array.from(p), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3)); geo.setAttribute('aT', new THREE.Float32BufferAttribute(tg, 2)); /* the way along the wall */ geo.setIndex(ix); geo.computeVertexNormals(); { const r = divide(pos, ix, [ix.length], Uint16Array.from(key), part + 1); geo.setIndex(new THREE.BufferAttribute(r.i, 1)); geo.userData.parts = r.parts; } geo.computeBoundingSphere();
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, map }); m.name = 'travertine';
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, map }); m.name = 'travertine'; m.userData.snow = true;
   m.onBeforeCompile = (s) => {
     s.uniforms.uIce = ice; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aD; attribute vec2 aT; varying vec3 vD; varying vec2 vS,vT;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvD=aD; vS=uv; vT=aT;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
@@ -96,7 +96,7 @@ export function flats(g: Game, flows: Flow[]) {
   }
   const pos = Float32Array.from(p); { const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); for (let t = 0; t < ix.length; t += 3) { A.fromArray(pos, ix[t] * 3); B.fromArray(pos, ix[t + 1] * 3).sub(A); C.fromArray(pos, ix[t + 2] * 3).sub(A); if (B.z * C.x - B.x * C.z < 0) [ix[t + 1], ix[t + 2]] = [ix[t + 2], ix[t + 1]]; } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3)); geo.setAttribute('aA', new THREE.Float32BufferAttribute(a, 1)); geo.setIndex(ix); geo.computeBoundingSphere();
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); m.name = 'lime_flats';
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); m.name = 'lime_flats'; m.userData.snow = true;
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aA; varying float vA; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=aA; vW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
