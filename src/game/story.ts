@@ -63,9 +63,9 @@ export const aim = (p: [number, number][], yaw: number) => { const q = p.find((o
 
 /* 2 */
 /** Sacks in the bed, each with its own place. */
-class Load {
+export class Load {
   on: THREE.Object3D[] = []; loose: { o: THREE.Object3D; v: V3; spin: V3 }[] = []; cool = 0; lost = 0; onLose = () => {};
-  constructor(private m: Run, public car: Vehicle) { m.after(() => { for (const o of this.on) o.removeFromParent(); for (const l of this.loose) l.o.removeFromParent(); }); m.each((dt) => this.tick(dt), true); }
+  constructor(protected m: Run, public car: Vehicle) { m.after(() => { for (const o of this.on) o.removeFromParent(); for (const l of this.loose) l.o.removeFromParent(); }); m.each((dt) => this.tick(dt), true); }
   add(o: THREE.Object3D) { const i = this.on.length, r = i % 2, k = i >> 1; o.removeFromParent(); this.car.cargo.add(o); o.position.set(r ? 0.3 : -0.3, k > 1 ? 0.27 : 0.02, k > 1 ? -0.06 : 0.3 - k * 0.68); o.rotation.set(0, (i * 1.7) % 0.35, 0); this.on.push(o); this.m.g.audio.play('potatoes', { pos: this.car.position, vol: 0.8 }); }
   drop(power: number) {
     if (this.cool > 0 || !this.on.length) return; this.cool = 5; const o = this.on.pop()!; const g = this.m.g, w = o.getWorldPosition(new THREE.Vector3()), q = o.getWorldQuaternion(new THREE.Quaternion()); o.removeFromParent(); g.scene.add(o); o.position.copy(w); o.quaternion.copy(q); const s = this.car.speed, y = this.car.yaw, k = Math.random() < 0.5 ? 1 : -1; this.loose.push({ o, v: new THREE.Vector3(Math.sin(y) * s * 0.55 + Math.cos(y) * 2.4 * k, 3 + Math.min(2, power), Math.cos(y) * s * 0.55 - Math.sin(y) * 2.4 * k), spin: new THREE.Vector3(3 * k, 1, 4) }); this.lost++; g.audio.play('sack', { pos: w }); this.onLose();
