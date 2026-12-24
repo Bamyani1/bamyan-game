@@ -1,4 +1,4 @@
-import type { Surface } from '../core/types'; import { inflate, type ValleyJson } from './valley/format'; import { lightHeight, readLight, type Light } from './valley/light';
+import type { Surface } from '../core/types'; import type { Harvest } from './sheaves'; import { inflate, type ValleyJson } from './valley/format'; import { lightHeight, readLight, type Light } from './valley/light';
 export interface Road { cls: string; w: number; paved: boolean; oneway: boolean; name: string; a: number; b: number; /** x,y,z triples every ~5 m */ p: number[] }
 export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string }
 export interface WorldJson {
@@ -15,7 +15,7 @@ const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
 /** Two mapped houses (first corner) that would wall off the walk from the road up to the great niche. */
 const BLOCKS_NICHE = [[-981, -672], [-983, -660]];
 /** The ground outside the town square, from the valley tiles (world/valley): null where there is none. */
-export interface Beyond { /** its tile is loaded */ has(x: number, z: number): boolean; heightAt(x: number, z: number): number | null; /** one byte of splat_a (0) or splat_b (1) */ cover(set: 0 | 1, x: number, z: number, c: number): number; /** the tile drawn as on the survey map, if it is loaded */ picture(i: number, k: number): ImageBitmap | null }
+export interface Beyond { /** its tile is loaded */ has(x: number, z: number): boolean; heightAt(x: number, z: number): number | null; /** one byte of splat_a (0) or splat_b (1) */ cover(set: 0 | 1, x: number, z: number, c: number): number; /** the tile drawn as on the survey map, if it is loaded */ picture(i: number, k: number): ImageBitmap | null; /** sheaves and straw stacks of a loaded tile */ harvest(i: number, k: number): Harvest | null }
 /** Real Bamyan: x east, z south, metres; origin in the bazaar's west end. */
 export class World {
   j!: WorldJson; buildings!: Building[]; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
