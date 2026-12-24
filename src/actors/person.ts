@@ -54,6 +54,11 @@ const build = (model: string, k: number): [number, number] => { const R = roll(`
 const lookOf = (model: string, k: number, has: Record<string, unknown>): Look => { const l = variant(model, k), c = TINT[k % 5]; return l && l.m.split('+').every((f) => has[f]) ? l : { m: model, shirt: c, legs: c, over: c, hat: c, wrap: c }; };
 /** Whose head somebody wears: two people with the same one should not stand side by side. */
 export const headOf = (model: string, k: number) => variant(model, k)?.m.split('+')[0] ?? model + (k % 3);
+/** Few people who together wear every head and all clothes there are: what they need is ready before the first of them walks by. */
+export function everyPart(): { model: NpcModel; look: number }[] {
+  const seen = new Set<string>(), out: { model: NpcModel; look: number }[] = []; for (const model of Object.keys(LOOKS) as NpcModel[]) LOOKS[model].forEach((l, look) => { const f = l.m.split('+'); if (f.some((k) => !seen.has(k))) { f.forEach((k) => seen.add(k)); out.push({ model, look }); } });
+  for (const model of ['looter_a', 'looter_b', 'police'] as const) out.push({ model, look: 0 }); return out;
+}
 /** Dresses a rig in the colours of its look. Materials are shared by everyone with the same look. */
 function apparel(r: Rig, id: string, l: Look) {
   const [h, w = h] = l.m.split('+'); r.setMaterial((m) => {
