@@ -47,12 +47,12 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture) {
   return root;
 }
 /** Nobody walks or drives into the deep: an unseen wall where the water is a metre deep. */
-export function shores(g: Game, J: AmirJson) {
+export function shores(g: Game, J: AmirJson, tag: string) {
   for (const L of J.lakes) {
     const s = L.shore, n = s.length / 2;
     for (let i = 0; i < n; i++) {
       const ax = s[i * 2], az = s[i * 2 + 1], j = (i + 1) % n, dx = s[j * 2] - ax, dz = s[j * 2 + 1] - az, l = Math.hypot(dx, dz), m = Math.ceil(l / 24), yaw = Math.atan2(-dz, dx); if (l < 0.05) continue;
-      for (let k = 0; k < m; k++) { const x = ax + (dx * (k + 0.5)) / m, z = az + (dz * (k + 0.5)) / m; g.physics.stream(x, z, l / m / 2, () => g.physics.boxDesc(x, L.y + 1.5, z, l / m / 2 + 0.2, 4, 0.25, yaw)); }
+      for (let k = 0; k < m; k++) { const x = ax + (dx * (k + 0.5)) / m, z = az + (dz * (k + 0.5)) / m; g.physics.stream(x, z, l / m / 2, () => g.physics.boxDesc(x, L.y + 1.5, z, l / m / 2 + 0.2, 4, 0.25, yaw), tag); }
     }
   }
 }
