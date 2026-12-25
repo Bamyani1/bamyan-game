@@ -119,7 +119,7 @@ export const CHAPTER2 = {
   ledge: run('ledge', 900, async (t, s, seen) => { const w = await t.ev(() => { const a = __bot.run()?.data.ab; return a ? `${__bot.step()} ${a.rest ? 'rest' : ''} ${a.off > 0.3 ? 'off' : ''} ${Math.round(a.l)}` : ''; }); for (const [k, re] of [['rope', /down .* 9$/], ['rest', /down rest/], ['deep', /down .* 30$/], ['up', /pull .* 25$/]]) if (re.test(w) && !seen.has(k)) { seen.add(k); await t.shot('ledge-' + k); } }),
   'back-hot': back('hot', 2, () => /Bring the potatoes/.test(__bot.obj())),
   /** Fifth gear and no pedal. */
-  'fail-hot': async (t) => { await t.open('qa&mission=hot&step=2'); await t.until('on the hill', () => /Bring the potatoes/.test(__bot.obj()), 60); await t.ev(() => { window.__pace = 19; }); await t.autopilot(); await t.failure('fail-hot', 120); },
+  'fail-hot': async (t) => { await t.open('qa&mission=hot&step=2'); await t.until('on the hill', () => /Bring the potatoes/.test(__bot.obj()), 60); await t.ev(() => { window.__pace = 19; }); await t.autopilot(); await t.failure('fail-hot', 240 /* a truck that gets stuck upright loses only when the frost comes, after 210 seconds */); },
   'back-ledge': back('ledge', 2, () => /Bring Farid/.test(__bot.obj())),
   /** Hangs there until the hands give up three times. */
   'fail-ledge': async (t) => { await t.open('qa&mission=ledge&step=1'); await t.until('on the rope', () => /Climb down/.test(__bot.obj()), 60); await t.ev(() => { const a = __bot.run().data.ab; a.slips = 2; a.grip = 0.05; }); await t.failure('fail-ledge', 60); },
@@ -132,5 +132,5 @@ export const CHAPTER2 = {
   'back-photo': back('photo', 2, () => /great niche|motorbike/.test(__bot.obj())),
   'back-race': back('race', 1, () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle'),
   /** Stands still at the start: three others come home first. */
-  'fail-race': async (t) => { await t.open('qa&mission=race&step=1'); await t.until('off they go', () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle', 40); await t.failure('fail-race', 220 /* the whole round of the others */); },
+  'fail-race': async (t) => { await t.open('qa&mission=race&step=1'); await t.until('off they go', () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle', 40); await t.failure('fail-race', 400 /* the whole round of the others: the third is home after some 330 seconds */); },
 };
