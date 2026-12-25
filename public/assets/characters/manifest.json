@@ -403,15 +403,15 @@
   },
   "h_ali": {
    "file": "h_ali.glb",
-   "triangles": 20542,
+   "triangles": 23300,
    "height": 1.75,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 584,
+   "sizeKB": 748,
    "lod1": {
     "file": "h_ali_lod1.glb",
     "triangles": 1257,
-    "sizeKB": 45
+    "sizeKB": 68
    }
   },
   "c_dress3": {
@@ -433,11 +433,11 @@
    "height": 1.536,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 1220,
+   "sizeKB": 1251,
    "lod1": {
     "file": "c_coat2_lod1.glb",
     "triangles": 4686,
-    "sizeKB": 106
+    "sizeKB": 105
    }
   }
  },

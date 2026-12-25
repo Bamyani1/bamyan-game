@@ -7,7 +7,7 @@ for k in np.unique(lab):
     m = lab == k; u, v = p.uv[m].mean(0); a = p.pos[m]; kind[m] = 1 if a[:, 1].max() > 1.2 and abs(u - .5) < .1 and v > .5 else 2 if a[:, 1].max() > 1.2 and abs(u - .5) < .1 else 3 if .3 < v < .65 else 4 if a[:, 1].max() < .1 else 5 if a[:, 1].max() > .82 and a[:, 1].min() > .4 and a[:, 1].max() < .86 else 6 if a[:, 1].max() > .7 and a[:, 1].max() < .83 else 0
 cloth = lambda *k: np.isin(kind[p.ix], k).all(1)
 # the corners at the slits stood out like wings while she stands still
-wide = .195 + .04 * sm(.72, .5, p.pos[:, 1]); over = np.abs(p.pos[:, 0]) - wide; low = (p.pos[:, 1] < .74) & (over > 0); p.pos[low, 0] = np.sign(p.pos[low, 0]) * (wide + .3 * over)[low]
+ax = .185 + .03 * sm(.74, .48, p.pos[:, 1]); az = ax * .78; e = np.hypot(p.pos[:, 0] / ax, (p.pos[:, 2] + .02) / az); low = (p.pos[:, 1] < .74) & (e > 1); k = ((1 + .22 * (e - 1)) / np.maximum(e, 1e-3))[low]; old = p.copy().smooth().nor; p.pos[low, 0] *= k; p.pos[low, 2] = (p.pos[low, 2] + .02) * k - .02; p.nor[low] = unit(p.nor + p.copy().smooth().nor - old)[low]
 # --- the jacket
 HEM = .795; gap = lambda y: .030 + .035 * sm(1.10, .80, y) + .030 * sm(1.16, 1.27, y); shell = p.copy(); shell.more = {}; shell.name = 'coat'; torso, arms = shell.keep(cloth(1, 2)), shell.keep(cloth(3))
 arm_len = lambda P: np.abs(P[:, 0]) * .75 - P[:, 1] * .66; wrist = arm_len(B.at['Bip01_L_Hand'][None])[0]; hull = join('hull', [torso, arms])

@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt
 DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
 # top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips
 S = {'hero': dict(top=.038, side=.021, back=.027, nape=.012, sweep=-.95, up=.34, curl=0, n=1760, w=.0054, flat=.62),
-     'h_ali': dict(top=.046, side=.020, back=.028, nape=.012, sweep=.55, up=.40, curl=.0035, n=1500, w=.0062, flat=.8),
+     'h_ali': dict(top=.020, side=.016, back=.016, nape=.008, sweep=.55, up=.10, curl=.003, n=1900, w=.0046, flat=.75, cap=((-.10, -.05, 0, .05, .10, .13), (1.612, 1.630, 1.656, 1.674, 1.690, 1.692))),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
      'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.006, n=1000, w=.0078)}[STYLE]
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); unit = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
@@ -25,6 +25,7 @@ c = V[T].mean(1); A = np.linalg.norm(fn, axis=1) / 2; m = 60000; t = rng.choice(
 P, Nn, uv = (V[T[t]] * g).sum(1), unit((N[T[t]] * g).sum(1)), (UV[T[t]] * g).sum(1); L = im[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)]
 ok = (L < 62) & (uv[:, 1] < .56) & ((P[:, 2] < (.080 if 'flat' in S else .062)) | (P[:, 1] > 1.685)) & (P[:, 1] > 1.515); print('hair covers', round(float(ok.mean()), 2))
 if 'flat' in S: near = cKDTree(P); ok &= np.array([ok[j].mean() for j in near.query(P, 40)[1]]) > .5; ear = (np.abs(P[:, 0]) > .066) & (np.abs(P[:, 1] - 1.612) < .034) & (np.abs(P[:, 2] - .004) < .021); ok &= ~ear  # nothing grows in the dark of an ear
+if 'cap' in S: ok &= P[:, 1] < np.interp(P[:, 2], *S['cap']) + .008  # none under a cap
 P, Nn = P[ok], Nn[ok]; hair = cKDTree(P); skin = cKDTree(V)
 face = cKDTree(((V[T[t]] * g).sum(1))[~ok & (L > 75)]); edge = lambda p: face.query(p)[0]  # how far from the bare skin
 TOP = V[:, 1].max(); CROWN = np.array([.012 * np.sign(-S['sweep']), TOP, -.05])
