@@ -15,12 +15,18 @@ const v = new THREE.Vector3(), f = new THREE.Frustum(), m = new THREE.Matrix4(),
 export class Traffic {
   density = 1; rows: ParkedRows; private rowsOn = false; get shown() { return this.rowsOn || this.density > 0; } private t = 0; private started = false; removedStuck = 0;
   constructor(private x: Ctx) { this.rows = new ParkedRows(x); }
-  /** Passengers who got out; they go once nobody sees them. */ private out: { n: Npc; t: number }[] = [];
-  /** Someone gets out on the kerb side and walks off. Only far enough away that he is not seen to come from nowhere. */
+  /** Passengers who got out; they go once nobody sees them. */ private out: { n: Npc; t: number; /** still in there */ c?: Car | null }[] = [];
+  /** Someone gets out on the kerb side and walks off. Far away, or where no door leads to the seat, he just stands there, if nobody sees it. */
   drop(c: Car) {
     if (!Array.isArray((this.x.g.npcs as unknown as { ambient?: { animals?: unknown } }).ambient?.animals)) return; // no people loaded
-    if (!c.pass || this.out.length > 2 || (c.camD < 26 && this.inView(c.position.x, c.position.z))) return; const g = this.x.g, k = -(c.model.hw + 0.45), x = c.position.x + c.left.x * k, z = c.position.z + c.left.z * k; if (this.x.roads.inBuilding(x, z)) return;
-    try { const n = g.npcs.spawn({ model: DRIVERS[(Math.random() * DRIVERS.length) | 0], x, z, yaw: c.yaw - Math.PI / 2 }); this.out.push({ n, t: g.time + 25 }); c.pass = 0; void n.walkTo(x - c.left.x * 3 - c.fwd.x * 14, z - c.left.z * 3 - c.fwd.z * 14).catch(() => false); } catch (e) { console.warn('passenger', e); }
+    const door = (c.pass & 1) > 0 && c.camD < 60 && c.way(1) !== null; if (!c.pass || this.out.length > 2 || (!door && c.camD < 26 && this.inView(c.position.x, c.position.z))) return; const g = this.x.g, k = -(c.model.hw + 0.45), x = c.position.x + c.left.x * k, z = c.position.z + c.left.z * k; if (this.x.roads.inBuilding(x, z)) return;
+    try { const n = g.npcs.spawn({ model: DRIVERS[(Math.random() * DRIVERS.length) | 0], ...(door ? { x: c.position.x, z: c.position.z, y: c.position.y } : { x, z }), yaw: c.yaw - Math.PI / 2 }); this.out.push({ n, t: g.time + 25, c: door ? c : null }); if (door) return; c.pass = 0; this.off(n, c); } catch (e) { console.warn('passenger', e); }
+  }
+  private off(n: Npc, c: Car) { const p = n.position; void n.walkTo(p.x - c.left.x * 3 - c.fwd.x * 14, p.z - c.left.z * 3 - c.fwd.z * 14).catch(() => false); }
+  /** As soon as he has a body he takes the place of the plain figure in the seat and gets out by the door. */
+  private rise(o: Traffic['out'][0], i: number) {
+    const c = o.c!, n = o.n; if (c.dead || Math.abs(c.speed) > 1 || this.x.g.time > o.t - 21) { n.remove(); this.out.splice(i, 1); return; }
+    void n.getIn(c, 1, { now: true }); if (!n.seated) return; o.c = null; c.pass &= ~1; void n.getOut().then(() => this.off(n, c));
   }
   look() { const c = this.x.g.camera; c.updateMatrixWorld(); f.setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix, m.copy(c.matrixWorld).invert())); }
   inView(x: number, z: number, r = 4) { sp.center.set(x, this.x.g.world.heightAt(x, z) + 1, z); sp.radius = r; return f.intersectsSphere(sp); }
@@ -38,11 +44,12 @@ export class Traffic {
   missionSpot(x: number, z: number, r: number) { for (const s of this.spots) if ((s[0] - x) ** 2 + (s[1] - z) ** 2 < r * r) return true; return false; }
   private findSpots() { const g = this.x.g, a = g.missions?.active ?? null; if (a === this.spotsFor) return; this.spotsFor = a; this.spots = []; if (!a || a === 'free') return; for (const n of SPOTS) { const q = g.world.anchors.get(n); if (q) this.spots.push([q.x, q.z]); } if (a === 'dust') this.spots.push([-905, -590], [-346, -672], [-317, -368], [86, -216], [604, -270], [502, 199]); /* start and way of the chase */ }
   update(dt: number) {
+    for (let i = this.out.length - 1; i >= 0; i--) if (this.out[i].c) this.rise(this.out[i], i);
     if ((this.t -= dt) > 0) return; this.t = 0.25; this.findSpots(); const x = this.x, p = x.me(), g = x.g; if (!Number.isFinite(p.x)) return; this.look(); const cars = x.list.filter((c) => c.traffic); x.roads.about(p.x, p.z); const open = x.roads.open(p.x, p.z), out = open * 120; /* one road through empty country: few cars, seen from further away */ const want = Math.round(clamp(x.roads.metres / (45 + 75 * open), 3, 18) * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)));
     for (const c of cars) { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); c.seen = !this.hidden(c.position.x, c.position.z, d); if (d > 420 + out || ((d > 285 + out || cars.length > want + 2) && !c.seen && d > 60) || (!c.seen && d > 45 && (c.dead || c.brain?.done || !c.brain || c.brain.idle > 20)) || (c.kind === 'truck' && !c.seen && this.missionSpot(c.position.x, c.position.z, 160))) c.remove(); }
     if (this.density > 0) { let n = x.list.filter((c) => c.traffic).length; const bulk = !this.started || n < want * 0.4; for (let i = 0; i < (bulk ? want : 1) && n < want; i++) { const k = pick(Math.random() < open ? COUNTRY : MIX), c = this.spawnRoad(k === 'truck' && this.missionSpot(p.x, p.z, 430) ? 'corolla' : k, this.started ? 85 + open * 65 : 30, 270 + out, this.started, undefined, open); if (!c) break; c.traffic = true; n++; } if (n) this.started = true; }
     if (this.density > 0 || this.rowsOn) { const c = x.player; this.rows.tick(p, c ? Math.abs(c.speed) : 0, !this.rowsOn); this.rowsOn = true; }
-    for (let i = this.out.length - 1; i >= 0; i--) { const o = this.out[i]; if (g.time < o.t || !this.hidden(o.n.position.x, o.n.position.z, 30)) continue; o.n.remove(); this.out.splice(i, 1); }
+    for (let i = this.out.length - 1; i >= 0; i--) { const o = this.out[i]; if (o.c) continue; if (g.time < o.t || !this.hidden(o.n.position.x, o.n.position.z, 30)) continue; o.n.remove(); this.out.splice(i, 1); }
     // left behind by the player
     const old = x.list.filter((c) => !c.traffic && !c.parked && !c.story && !c.police && !c.driver && c.touched > -1e8).sort((a, b) => a.touched - b.touched); old.forEach((c, i) => { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); if (d > 500 || (old.length - i > 4 && d > 120) || (c.dead && d > 150)) c.remove(); });
   }

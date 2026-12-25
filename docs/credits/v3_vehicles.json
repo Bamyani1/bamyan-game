@@ -22,5 +22,23 @@
     "author": "made for this project (Blender script)",
     "link": "",
     "licence": "project"
+  },
+  {
+    "what": "Buggy (buggy.glb): engine, two seats and steering wheel; rocket launcher, stickers and body of the original are not used",
+    "author": "MoraAzul (Mora), \"Buggy War Beach\"",
+    "link": "https://sketchfab.com/3d-models/buggy-war-beach-72063c7c59834894a4f4c95f2b93474e",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Buggy (buggy.glb): wheels, simplified and resized",
+    "author": "vinish.dev, \"Sand Buggy\"",
+    "link": "https://vinish.dev/free-3d-models/offroad-4x4s",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Buggy (buggy.glb): frame, panels, arms, springs, lamps and load, because no free model had two seats, separate moving arms and springs and room to get in",
+    "author": "made for this project (tools/props/v_buggy.py)",
+    "link": "",
+    "licence": "project"
   }
 ]
