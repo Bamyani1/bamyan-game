@@ -26,6 +26,8 @@ export class Man {
   /** The one who fights. */ private get eye() { return this.head?.senses.traces.get(combat(this.q.m.g).me); }
   /** 0..1: how nearly he has noticed him. */ get sus() { return this.head?.awake ? 0 : (this.eye?.sure ?? 0); } get sees() { return !!this.eye?.sees; }
   get mind(): Mind { const h = this.head; return this.led ? 'hunt' : !h ? 'round' : h.awake ? (h.squad.phase === 'search' ? 'hunt' : 'fight') : h.doing === 'look' ? 'look' : 'round'; }
+  /** The stop of his round he goes to or stands at, and seconds until he leaves it. */ get i() { return this.head?.i ?? 0; }
+  get rest() { const h = this.head, q = this.round[this.i]; if (!h || !q || this.mind !== 'round') return 0; return this.going ? flat(this.pos, q) / 1.5 + (q.wait ?? 3) : Math.max(0, h.until - this.q.m.g.time); }
   private behind() { const P = this.q.m.g.player.position, p = this.pos, y = this.n.yaw; return Math.cos(y) * (P.z - p.z) + Math.sin(y) * (P.x - p.x) < 0.15 && Math.abs(P.y - p.y) < 1.2; }
   /** An arm round his neck; where there is no room to let him down, a blow with the fist. */
   private async choke() {
