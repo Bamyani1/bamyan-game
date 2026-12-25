@@ -133,7 +133,7 @@ const M: TaleMission = {
       const g = m.g, s = S(m), Q = keep(m), L = light(m), off = ground(g, ...OFFICE), there = { r: 4, label: MARK.office, way: [DITCH, OFFICE] as P2[], nudge: line(m, NUDGE.cross) }; let on = true; m.tip = TIP.foot; m.after(() => { on = false; m.tip = null; g.ui.meter(null); }, true); chat(m, WALK.ditch);
       if (L.cut) return m.reach(...GOAL.office, off, there);
       if (s.c.light === 'wolf') {
-        const w = s.wolf!, T = m.tries > 2 ? 55 : 36; let t = 0, k = 0; const run = () => { const [x, z] = LURE[k++ % LURE.length]; void w.goTo(x, z, { run: true, stop: 1 }).then(() => { if (t < T && !m.over) run(); }, () => {}); }; run(); chat(m, BEAM.go); void m.wait(2.5).then(() => chat(m, BEAM.follows), () => {});
+        const w = s.wolf!, T = m.tries > 2 ? 55 : 36; let t = 0, k = 0; const run = () => { const [x, z] = LURE[k++ % LURE.length]; void w.goTo(x, z, { run: true, stop: 1 }).then(() => { if (on && t < T && !m.over) run(); }, () => {}); }; run(); chat(m, BEAM.go); void m.wait(2.5).then(() => chat(m, BEAM.follows), () => {});
         m.each((dt) => { if (!on) return; t += dt; if (t < T && !L.cut) { L.turn(w.position, 1.2); g.ui.meter(METER.light, T - t, T); } else g.ui.meter(null); }); await m.reach(...GOAL.cross, off, there); void w.stay(LURE[3][0] - 26, LURE[3][1] + 6, 0); return;
       }
       const p = s.pal, T = 7; let t = 0; m.goal(...GOAL.wait, { way: false }); chat(m, BEAM.still); p.order('go', { x: DITCH[0] + 2.5, z: DITCH[1] + 3.5 }); await m.until((dt) => { t += dt; g.ui.meter(METER.aim, t, T); return t >= T || L.cut; }); g.ui.meter(null);
