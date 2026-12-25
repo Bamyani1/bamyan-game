@@ -5,7 +5,7 @@
 import { execFileSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
 const REPO = process.env.CLOUD_REPO ?? 'Bamyani1/bamyan-game', FLOW = `repos/${REPO}/actions/workflows/`, args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
 const gh = (...a) => { const s = execFileSync('gh', ['api', ...a], { encoding: 'utf8', maxBuffer: 1 << 26 }); return s ? JSON.parse(s) : null; }, nap = (s) => new Promise((r) => setTimeout(r, s * 1000));
-const mac = args.includes('--mac') && !!args.splice(args.indexOf('--mac'), 1), flow = FLOW + (mac ? 'mac.yml' : 'replay.yml'); let run = opt('--run'); const to = opt('--to') ?? 'work/mac'; const fast = opt('--fast') ?? '4', home = opt('--from') ?? 'next', [branch, ...names] = args;
+const mac = args.includes('--mac') && !!args.splice(args.indexOf('--mac'), 1), flow = FLOW + (mac ? 'mac.yml' : 'replay.yml'); let run = opt('--run'); const to = opt('--to') ?? 'work/mac'; const fast = opt('--fast') ?? '4', home = opt('--from') ?? 'next', names = args.slice(1), branch = /^[0-9a-f]{7,39}$/.test(args[0] ?? '') ? gh(`repos/${REPO}/commits/${args[0]}`).sha : args[0]; /* GitHub fetches only whole commit numbers */
 if (!run) {
   if (!branch || !names.length) { console.log('npm run cloud -- <branch> <missions or all>'); process.exit(2); }
   const title = `${branch}: ${names.join(' ')}`, since = Date.now() - 5000; gh('-X', 'POST', `${flow}/dispatches`, '-f', `ref=${home}`, '-f', `inputs[branch]=${branch}`, ...(mac ? ['-f', `inputs[command]=${names.join(' ')}`] : ['-f', `inputs[missions]=${names.join(' ')}`, '-f', `inputs[fast]=${fast}`]));
