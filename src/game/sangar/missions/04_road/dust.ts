@@ -24,8 +24,8 @@ export class Nails {
   private p: { m: THREE.InstancedMesh; t: number }[] = []; private i = 0;
   constructor(private g: Game) { for (let i = 0; i < 3; i++) { const m = heap(); m.visible = false; g.scene.add(m); g.engine.adopt(m); this.p.push({ m, t: 0 }); } }
   throw(at: V3, yaw: number) { const q = this.p[(this.i = (this.i + 1) % 3)]; q.t = 7; q.m.position.copy(at).setY(this.g.world.floorAt(at.x, at.z) + 0.02); q.m.rotation.y = yaw; q.m.visible = true; }
-  /** The heap under this car, if there is one. */
-  under(v: Vehicle, r = 2.3) { return this.p.find((q) => q.t > 0 && Math.hypot(q.m.position.x - v.position.x, q.m.position.z - v.position.z) < r); }
+  /** Has this car driven onto a heap? It takes the nails with it. */
+  burst(v: Vehicle, r = 2.3) { const q = this.p.find((q) => q.t > 0 && Math.hypot(q.m.position.x - v.position.x, q.m.position.z - v.position.z) < r); if (q) q.t = 0.01; return !!q; }
   update(dt: number) { for (const q of this.p) if (q.t > 0 && (q.t -= dt) <= 0) q.m.visible = false; }
   drop() { for (const q of this.p) { q.m.removeFromParent(); q.m.dispose(); } }
 }

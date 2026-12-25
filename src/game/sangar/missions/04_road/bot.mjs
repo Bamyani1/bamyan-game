@@ -2,7 +2,7 @@
 export function bots() {
   window.__ch2 ??= {}; const trip = (B) => B.run()?.data.trip, label = (g) => String(g.interact.current?.label ?? ''), dust = new URLSearchParams(location.search).get('way') === 'dust';
   /* at the window his hands are bound, so he answers beside the autopilot: he reads the list as it stands on the screen */
-  let t0 = 0; const answer = () => { const B = window.__bot, box = document.querySelector('.b-act:not([hidden])'), D = B?.run()?.data; if (!box || !D?.right || !/lives in/.test(box.innerText) || performance.now() - t0 < 700) return; t0 = performance.now(); const rows = [...box.querySelectorAll('.rows>div')], on = rows.findIndex((r) => r.classList.contains('on')), want = rows.findIndex((r) => r.innerText.startsWith(D.right) !== !!window.__wrong); if (on !== want) B.tap(on < want ? 'KeyS' : 'KeyW'); else B.tap('KeyE'); };
+  let t0 = 0, stop = false; const answer = () => { const B = window.__bot, box = document.querySelector('.b-act:not([hidden])'), D = B?.run()?.data; if (!box || !D?.right || !/lives in/.test(box.innerText) || performance.now() - t0 < 700) return; t0 = performance.now(); const rows = [...box.querySelectorAll('.rows>div')], on = rows.findIndex((r) => r.classList.contains('on')), want = rows.findIndex((r) => r.innerText.startsWith(D.right) !== !!window.__wrong); if (on !== want) B.tap(on < want ? 'KeyS' : 'KeyW'); else B.tap('KeyE'); };
   setInterval(answer, 120);
   const press = ({ g, hold, tap }, re) => { if (!re.test(label(g))) return false; hold(); tap('KeyE', 0.8); return true; };
   /** Behind the truck at a car's length and a half. */
@@ -12,7 +12,7 @@ export function bots() {
     's04_road/first': follow, 's04_road/second': follow, 's04_road/third': follow, 's04_road/gate': (t) => (press(t, /^Look/) ? undefined : false),
     's04_road/home': ({ g, B, tap, drive }) => { const t = trip(B), v = g.player.vehicle; if (!v) return false; const at = t.road.s(v.position), q = t.road.at(at - 130, -2), near = ['pick0', 'pick1'].map((k) => B.run().cars.get(k)).filter((c) => c && g.ui.marks.has(c.id)).map((c) => (v.position.x - c.position.x) * Math.sin(v.yaw) + (v.position.z - c.position.z) * Math.cos(v.yaw)); drive(q, 0, 17); if (near.some((d) => d > 5 && d < 19)) tap('KeyQ', 1.2); },
     's04_road/van': (t) => {
-      const { g, B, hold, drive, out } = t, T = trip(B), v = g.player.vehicle; if (/^Open/.test(B.obj())) return v ? out() : press(t, /^Open/) ? undefined : false; if (!v) return false; const at = T.road.s(v.position), lead = T.road.s(T.van.v.position) - at; if (lead < 14) return drive(T.road.at(at - 90, lead < 0 ? 2.4 : -1.2), 0, 22); if (lead > 46) return drive(T.road.at(at - 90, -2), 0, 8); hold(v.speed > 0.6 ? 'KeyS' : '');
+      const { g, B, hold, drive, out } = t, T = trip(B), v = g.player.vehicle; if (/^Open/.test(B.obj())) return v ? out() : press(t, /^Open/) ? undefined : false; if (!v) return false; const at = T.road.s(v.position), lead = T.road.s(T.van.v.position) - at; if (lead < 3) stop = false; else if (lead > 14) stop = true; if (!stop) return drive(lead > -30 && lead < 2 ? { ...T.road.at(at - 13, 3.2), v: T.van.v } : T.road.at(at - 60, -1.2), 0, 21); if (lead > 46) return drive(T.road.at(at - 90, -2), 0, 8); hold(v.speed > 0.6 ? 'KeyS' : '');
     },
   });
 }

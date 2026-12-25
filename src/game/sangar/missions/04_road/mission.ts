@@ -9,7 +9,7 @@ import type { TaleMission } from '../../info';
 import { ask, Gate, List, Road, type Fare } from '../../pieces/ask';
 import { samples } from '../../props';
 import { MATE, N, THEM } from '../../words';
-import { block, fight, greyVan, parked, pickup, Van } from './chase';
+import { aside, block, fight, greyVan, parked, pickup, Van } from './chase';
 import { load, samples as dusty, Trail } from './dust';
 import { ASK, BOARD, BYE, CHASE, DUST, FACTS, FARMER, FREE, GATE, GOAL, GRANNY, HINT, KEY, LIST, LOST, MARK, MASON, METER, MISSION, NUDGE, NURSE, PLACE, POSTMAN, SHEPHERD, SON, START, TEACH, TEACHER, TELL, TRUCKER, WHO } from './words';
 /** Metres along the road from the car repair to the Red City. The villages and the road are those of the real map. */
@@ -143,7 +143,7 @@ const M: TaleMission = {
       if (trip(m).leg !== 4) await cut(m, () => homeward(m, 14640, true)); const g = m.g, t = T(m); g.audio.music('chase'); wreck(m); openPosts(m); await m.until(() => !g.ui.titled); await fight(m, t.car, t.road, t.van!, HOME); keep(m).s = Math.max(9300, Math.min(14500, t.road.s(t.car.position)));
     } },
     { id: 'van', back: (m) => homeward(m, keep(m).s, false), enter: async (m) => {
-      const g = m.g, t = T(m), v = t.van!.v, car = t.car, P = g.player; if (t.leg !== 5) { t.leg = 5; for (const i of [0, 1]) { const h = m.cars.get('pick' + i); if (h) m.each(() => { if (h.position.distanceTo(car.position) > 170) h.setAi({ mode: 'park' }); }); } } g.audio.music('chase'); wreck(m); openPosts(m); await block(m, car, t.road, t.van!, HOME - 250); g.audio.music('tense');
+      const g = m.g, t = T(m), v = t.van!.v, car = t.car, P = g.player; if (t.leg !== 5) { t.leg = 5; for (const i of [0, 1]) { const h = m.cars.get('pick' + i); let done = false; if (h) m.each(() => { if (!done && h.position.distanceTo(car.position) > 60) { done = true; aside(h, t.road); } }); } } g.audio.music('chase'); wreck(m); openPosts(m); await block(m, car, t.road, t.van!, HOME - 250); g.audio.music('tense');
       const d = side(v, -1.7, 0.4), run = m.person('driver', 'looter_b', THEM.one, { x: d.x, z: d.z, y: g.world.floorAt(d.x, d.z), yaw: v.yaw }, { look: 51 }); parked(g, v); m.chat([CHASE.runs]); run.flee(side(v, 3)); const door = () => side(v, 1.55, -0.3); await m.use(...GOAL.door, door, KEY.open, 2.4, undefined, { name: MARK.door, nudge: NUDGE.door, way: false }); g.audio.play('van_open', { pos: v.position }); m.chat([FREE.open]); g.player.setControl(false); m.after(() => g.player.setControl(true), true);
       const ps = [0, 1, 2].map((i) => m.people.get('free' + i) as unknown as Person), pl = m.people.get('pal') as unknown as Person; void pl.getOut(); let w = 0; await Promise.race([m.guard(Promise.all(ps.map((p) => p.getOut()))), m.until((dt) => (w += dt) > 14)]);
       await m.guard(g.ui.fade(1, 0.4)); run.remove(); const at = (x: number, z: number): Spot => { const q = side(v, x, z); return { x: q.x, z: q.z, y: g.world.floorAt(q.x, q.z), yaw: 0 }; }, me = at(5.6, 0.4), to = at(3.4, 0.4); ps.forEach((p, i) => { p.ride?.out(); const s = at(3.3, 1.7 - i * 1.25); p.position.set(s.x, s.y, s.z); p.yaw = Math.atan2(me.x - s.x, me.z - s.z); p.faceTo(vec(me)); }); P.teleport(me.x, me.z, Math.atan2(to.x - me.x, to.z - me.z), me.y); const f = at(5.7, -0.9); pl.follow(null); pl.position.set(f.x, f.y, f.z); pl.yaw = Math.atan2(to.x - f.x, to.z - f.z); pl.faceTo(ps[1].position); await m.wait(0.3); void g.ui.fade(0, 0.5);
