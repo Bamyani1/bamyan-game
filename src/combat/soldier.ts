@@ -9,7 +9,7 @@ import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
 import { level } from './levels';
-import { minds } from './mind';
+import { minds, type Join } from './mind';
 import { gunModel } from './models';
 import type { Blow, Cry, Fighter, Gun, Hit, Landed, Leash, Side, Soldier, SoldierSpec, Struck } from './types';
 /** A man with a gun, on either side: he walks, crouches, leans out, aims, shoots, loads, throws, is hit and falls. What he wants to do comes from mind/, or from whoever leads him. */
@@ -126,6 +126,6 @@ export class Man implements Soldier {
   }
 }
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
-export function soldier(g: Game, person: Person, spec: SoldierSpec): Soldier {
-  if (/^(boy|girl|woman|elder)/.test(person.model)) throw new Error(`${person.model} is no soldier`); const w = combat(g), m = new Man(w, person, spec); w.men.add(m); m.joined(w.fighters.add(m), minds(g).add(m), () => w.men.delete(m)); return m;
+export function soldier(g: Game, person: Person, spec: SoldierSpec, /** his squad and his round */ join: Join = {}): Soldier {
+  if (/^(boy|girl|woman|elder)/.test(person.model)) throw new Error(`${person.model} is no soldier`); const w = combat(g), m = new Man(w, person, spec); w.men.add(m); m.joined(w.fighters.add(m), minds(g).add(m, join), () => w.men.delete(m)); return m;
 }

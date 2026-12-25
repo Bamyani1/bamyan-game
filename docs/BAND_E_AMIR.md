@@ -51,7 +51,7 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 | `flats.ts` | lime crust, streams and grass islands painted into the ground tiles below the dams |
 | `signs.ts` | road signs |
 
-The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (colours), one dot every 12 m: the shader follows the mirrored ray over them in 15 steps. Whoever dies at the lakes wakes at the minivan stop there.
+The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (colours), one dot every 12 m: the shader follows the mirrored ray over them in 15 steps. Whoever dies at the lakes wakes at the minivan stop there. In Sangar's free play of the occupied town the trip works as well: no soldiers and no curfew at the lakes, but it waits while soldiers are after him, and whoever goes down there is taken to a post in the town. A trip that is called off on the way gives back picture and control itself if nobody else does (`Trip.update`); `node tools/qa/trip.mjs tale` tries all of it.
 
 The mapped minivan stop (174, 18755) lies in a gap between two walled yards. So the parked minivan, its prompt and the place of arrival are at the road beside it, 18 m away; `src/world/amir/stops.ts` holds both stops, and that the vans stand exactly there is a guess. The camera never goes below a lake (`lakeLevel` in `world.ts`), because the surface can only be seen from above.
 
