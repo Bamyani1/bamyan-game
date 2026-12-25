@@ -19,7 +19,7 @@ import { cap, standard } from '../core/keymap';
 import { choosing, ownKeys } from './ownkeys';
 import { button, key as keyName, keyed } from './keys';
 import { book, lifeOf, type Tab } from './book';
-type Sheet = 'settings' | 'controls' | 'credits' | 'sangar' | null;
+type Sheet = 'settings' | 'controls' | 'credits' | 'said' | 'sangar' | null;
 const KEYS: [string, [string[], string][]][] = [
   ['On foot', [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run'], [['Space'], 'Jump'], [['C'], 'Crouch and walk quietly'], [['E'], 'Talk, take, use, knock'], [['F'], 'Get in or out of a vehicle'], [['Z'], 'Sit down and rest'], [['Left click'], 'Punch'], [['Right click'], 'Heavy punch'], [['Q'], 'Guard, or dodge while moving']]],
   ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
@@ -69,7 +69,7 @@ export class Menus {
     if (on && st.past) a.push({ id: 'check', t: 'Last checkpoint', f: () => { this.close(); st.checkpoint(); } });
     if (on) a.push({ id: 'restart', t: 'Restart mission', f: () => this.ask('restart', 'Restart the mission?', `${title} begins again from its first scene.`, 'Restart', () => { this.close(); g.missions.restart(); }) });
     if (on && st.canLeave) a.push({ id: 'leave', t: 'Leave mission', sfa: 'بیرون شدن از ماموریت', f: () => this.ask('leave', 'Leave the mission?', `You go back to the bazaar. ${title} can be started again later.`, 'Leave', () => { this.close(); void st.leave(); }) });
-    a.push({ id: 'map', t: 'Map', f: () => { this.mode = 'none'; this.map(); } }); if (lifeOf(g)?.on && !lifeOf(g)?.cur) a.push({ id: 'journal', t: 'Journal and bag', f: () => { this.mode = 'none'; this.book('journal'); } });
+    if (this.hud.talk.past.length) a.push({ id: 'said', t: 'What was said', f: sh('said') }); a.push({ id: 'map', t: 'Map', f: () => { this.mode = 'none'; this.map(); } }); if (lifeOf(g)?.on && !lifeOf(g)?.cur) a.push({ id: 'journal', t: 'Journal and bag', f: () => { this.mode = 'none'; this.book('journal'); } });
     return [...a, { id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'quit', t: 'Quit to title', s: on && (st.middle || st.run?.mission.tale) ? 'Continue goes back to the last checkpoint' : 'Your progress is saved', f: () => this.quit() }];
   }
   private draw(focus?: string) {
@@ -79,12 +79,14 @@ export class Menus {
     if (title) { const t = el('div', '', inn); t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem;margin-bottom:1.9rem'; el('div', 'b-title-fa', t, 'The Light of Salsal'); const f = el('div', 'b-title-fa fa', t, 'بامیان'); f.style.fontFamily = 'Kufi'; } else { const t = el('div', 'b-title-fa', inn, 'Paused'); t.style.cssText = 'font-size:2.1rem;margin:0 0 1.1rem .35rem'; }
     if (this.asking) { const q = el('div', 'b-ask', inn); el('b', '', q, this.asking.t); q.append(this.asking.s); }
     const list = el('div', 'b-items', inn); let first: HTMLElement | null = null; for (const i of this.items()) { const b = el('button', 'b-item', list, i.t); b.dataset.id = i.id; if (i.id === this.sheet) b.setAttribute('aria-current', 'page'); if (i.fa) el('span', 'fa', b, i.fa); if (i.s) el('small', '', b, i.s); if (i.sfa) el('small', 'fa', b, i.sfa); b.disabled = !!i.off; b.onclick = i.f; b.onpointerenter = () => { if (!i.off && !this.sheet) b.focus({ preventScroll: true }); }; if (!i.off && !first) first = b; if (i.id === focus) first = b; }
-    if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${w}px - 1px)`; if (turned) s.classList.add('come'); s.dataset.sheet = this.sheet; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else if (this.sheet === 'sangar') this.sangar(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input,[role=tab][aria-selected=true]'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true }); this.keys(m);
+    if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${w}px - 1px)`; if (turned) s.classList.add('come'); s.dataset.sheet = this.sheet; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else if (this.sheet === 'sangar') this.sangar(s); else if (this.sheet === 'said') this.said(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input,[role=tab][aria-selected=true]'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true }); this.keys(m);
   }
   private drawn = ''; private sheetWas: Sheet = null;
   /** The keys that work in the menu, at the lower edge. */
   private keys(m: HTMLElement) { const p = this.g.input.usingPad, tabs = !!m.querySelector('[role=tablist]'), a: [string, string][] = p ? [['{A}', 'Select']] : [['{↑}{↓}', 'Choose'], ['{Enter}', 'Select']]; if (tabs) a.push([p ? '{LB}{RB}' : '{Page Up}{Page Down}', 'Next page']); if (this.mode !== 'title' || this.sheet || this.asking) a.push([p ? '{B}' : '{Esc}', this.sheet || this.asking ? 'Back' : 'Resume']); legend(m, p, a); }
   private hand: 'keys' | 'pad' | 'own' | null = null;
+  /** The last lines, to read again in peace; the newest stands at the lower end and is seen first. */
+  private said(s: HTMLElement) { el('h2', '', s, 'What was said'); const d = this.g.settings.dari, b = el('div', 'b-said', s); for (const l of this.hud.talk.past) { const e = el('div', '', b); el('b', '', e, l.who); el('p', '', e, l.text); if (d && l.dari) el('p', 'fa', e, l.dari); } s.tabIndex = 0; requestAnimationFrame(() => (s.scrollTop = s.scrollHeight)); }
   /** The missions of Sangar city by city: a passed one can be played again. */
   private sangar(s: HTMLElement) {
     const T = this.story.tale; el('h2', '', s, `${STORY.title} `).append(el('span', 'fa', undefined, STORY.dari)); let city = '';
