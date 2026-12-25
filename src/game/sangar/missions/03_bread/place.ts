@@ -2,7 +2,7 @@ import type { Sign } from '../../pieces/trail';
 /** Every place of this morning, on the real map: metres east and south of the middle of the valley. */
 type P2 = [x: number, z: number];
 const signs = (p: P2[], kinds: Record<number, Sign['kind']> = {}): Sign[] => p.map(([x, z], i) => ({ x, z, kind: kinds[i] ?? 'print' }));
-export const BRIDGE = { x: -304, z: -100, yaw: -1.5 }, HERD = { x: -392, z: -110, yaw: 1.35 };
+export const BRIDGE = { x: -313, z: -86, yaw: -1.65 }, HERD = { x: -372, z: -98.5, yaw: 1.37 };
 /** From the road into the fields south of Tolwara. */
 export const FIELDS = signs([[-425, -103], [-455, -88], [-483, -70], [-512, -55], [-541, -45], [-571, -38], [-600, -26], [-628, -12], [-655, 5]], { 2: 'wool', 5: 'bread', 7: 'wool' });
 /** An hour later and two kilometres further west, up to the sheep. */
