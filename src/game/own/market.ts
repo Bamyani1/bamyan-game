@@ -22,7 +22,7 @@ export const POSTS: Post[] = [
 ];
 /** What a bag weighs: one ser. */ export const KG = 7;
 /** Bags of one ser that a vehicle takes, and what a rack adds. */
-export const ROOM: Partial<Record<Look, [number, number]>> = { bicycle: [2, 1], motorbike: [3, 2], zarang: [16, 4], wagon: [8, 4], jeep: [10, 4], surf: [10, 4] };
+export const ROOM: Partial<Record<Look, [number, number]>> = { bicycle: [2, 1], motorbike: [3, 2], zarang: [16, 4], wagon: [8, 4], buggy: [4, 2], jeep: [10, 4], surf: [10, 4] };
 /** Places in a cellar. */ export const CELLAR = 40;
 /** Bags of one sort: how many, and what they cost altogether. */
 export type Bags = Record<string, [n: number, cost: number]>;
