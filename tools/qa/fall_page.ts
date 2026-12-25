@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CAST, type Who } from '../../src/actors/cast'; import { apparel, lookName, variant } from '../../src/actors/person';
 import { Rig, character, dyed } from '../../src/actors/rig';
-import { readGetup } from '../../src/combat/bodies'; import { Fall, ground, type Blown } from '../../src/combat/fall'; import { Flinch } from '../../src/combat/flinch'; import type { Zone } from '../../src/combat/types';
+import { readGetup } from '../../src/combat/bodies'; import { Fall, ground, type Blown } from '../../src/combat/fall'; import { Flinch } from '../../src/combat/flinch'; import { meet } from '../../src/combat/body'; import type { Zone } from '../../src/combat/types';
 import { Assets } from '../../src/core/assets';
 import { Physics } from '../../src/core/physics';
 import { shadePass } from '../../src/core/shade';
@@ -40,7 +40,20 @@ const rigs = new Map<string, Rig>(); async function person(model: string) {
   q = new Rig(def, lib); if (who) { apparel(q, model, who); if (who.build) q.root.scale.set(who.build[1], who.build[0], who.build[1]); } else q.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); q.root.visible = false; scene.add(q.root); rigs.set(model, q); return q;
 }
 const v = new THREE.Vector3();
+/** The drawn body as plain triangles, where it is now. */
+function skin(rig: Rig) {
+  const pos: number[] = [], cloth: boolean[] = []; rig.root.updateMatrixWorld(true); for (const m of rig.full) { if (/brow|lash|eye|teeth/i.test(([m.material].flat()[0] as THREE.Material).name)) continue; const d = rig.def.meshes[rig.full.indexOf(m)], M = m.skeleton.boneMatrices!; (rig as unknown as { matrices(d: unknown, o: Float32Array): void }).matrices(d, M as Float32Array); const A = m.geometry.attributes, P = A.position, W: THREE.Vector3[] = [], C: boolean[] = [], names = d.joints.map((j) => rig.def.bones[j].name);
+    for (let i = 0; i < P.count; i++) { const o = new THREE.Vector3(); let hang = 0; for (let c = 0; c < 4; c++) { const w = A.skinWeight.getComponent(i, c), j = A.skinIndex.getComponent(i, c), k = j * 16; if (w <= 0) continue; if (names[j].startsWith('cloth_')) hang += w; v.fromBufferAttribute(P as THREE.BufferAttribute, i); const e = M.subarray(k, k + 16) as unknown as number[]; o.x += w * (e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12]); o.y += w * (e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13]); o.z += w * (e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14]); } W.push(m.localToWorld(o)); C.push(hang > 0.3); }
+    const I = m.geometry.index; for (let i = 0, n = I ? I.count : P.count; i < n; i += 3) { const t = [0, 1, 2].map((c) => (I ? I.getX(i + c) : i + c)); for (const c of t) pos.push(W[c].x, W[c].y, W[c].z); cloth.push(t.some((c) => C[c])); } } return { pos: Float32Array.from(pos), cloth };
+}
 Object.assign(window, {
+  /** Rays against the drawn body and against the bars: how often they disagree. */
+  async __bars(k: Case, side: number, gap = 0.035) {
+    const rig = await person(k.model ?? 'hero'), root = rig.root; for (const o of rigs.values()) o.root.visible = o === rig; rig.limp = null; rig.steps = null; rig.stop(undefined, 0.001); rig.loose = false; rig.heading = null; rig.speed = k.speed ?? 0; rig.phase = k.at ?? 0.2; rig.crouch = k.clip === 'crouch' ? 1 : 0; root.position.set(0, 0, 0); root.rotation.set(0, side, 0); for (let i = 0; i < 40; i++) rig.update(0.02);
+    const { pos, cloth } = skin(rig), nx = Math.round(1.8 / gap), ny = Math.round(2 / gap), hit = new Uint8Array(nx * ny); /* a picture of the body from the front: which rays along -z meet a triangle */
+    for (let t = 0; t < cloth.length; t++) { const o = t * 9, ax = pos[o], ay = pos[o + 1], bx = pos[o + 3], by = pos[o + 4], cx = pos[o + 6], cy = pos[o + 7], ar = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(ar) < 1e-10) continue; const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) + 0.9) / gap)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx, cx) + 0.9) / gap)), j0 = Math.max(0, Math.ceil((Math.min(ay, by, cy)) / gap)), j1 = Math.min(ny - 1, Math.floor(Math.max(ay, by, cy) / gap)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * gap - 0.9, y = j * gap, u = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / ar, w = ((cx - bx) * (y - by) - (cy - by) * (x - bx)) / ar, q = 1 - u - w; if (u >= 0 && w >= 0 && q >= 0) hit[j * nx + i] |= cloth[t] ? 2 : 1; } }
+    const from = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1); let both = 0, only = 0, miss = 0; const zones: Record<string, number> = {}, rows: string[] = []; for (let j = ny - 1; j >= 0; j--) { let line = ''; for (let i = 0; i < nx; i++) { const m = meet(rig, root.position, from.set(i * gap - 0.9, j * gap, 5), dir, 20), h = hit[j * nx + i]; line += m ? (h ? m.zone[0] : '+') : h & 1 ? '#' : h ? '~' : ' '; if (m && h) { both++; zones[m.zone] = (zones[m.zone] ?? 0) + 1; } else if (m) only++; else if (h & 1) miss++; } rows.push(line); } return { both, only, miss, zones, rows };
+  },
   async __ready() { await build(); await person('hero'); },
   async __fall(k: Case, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }, seed = 1) {
     const rig = await person(k.model ?? 'hero'), F = FIELDS[k.on], root = rig.root, dt = 1 / 60; let s = seed * 7919 + 13; const rnd = Math.random; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };

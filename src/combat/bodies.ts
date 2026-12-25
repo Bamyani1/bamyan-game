@@ -5,7 +5,7 @@ import type { Library, Limp, Rig } from '../actors/rig';
 import type { Game, V3 } from '../core/types';
 import { Fall, ground, type Blown, type FallOpts } from './fall';
 import { Flinch } from './flinch';
-import type { Near } from './doll';
+import { Doll, type Near } from './doll';
 /** What becomes of a body that is hit, for everybody: he flinches, falls over his feet, is thrown, dies, is let down from behind, and gets up again. */
 const V = () => new THREE.Vector3(), a = V(), BODY = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['L', 'R'].flatMap((s) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map((b) => `${s}_${b}`))];
 /** More than these at once fall from the recording. */ const MOST = 6;
@@ -39,7 +39,7 @@ export class Bodies {
   constructor(readonly g: Game) {
     Person.falls = (p, from, v, good) => this.person(p, from, v, good); Hero.falls = (h, from, dead) => this.hero(h, from, dead);
   }
-  async warm(lib?: Library) { const L = lib ?? (this.g.player as unknown as Hero).rig?.lib; if (!L || L.clips.has('getup_front')) return; const r = await fetch(`${import.meta.env.BASE_URL}assets/characters/getup.bin`); if (r.ok) readGetup(L, await r.arrayBuffer()); }
+  async warm(lib?: Library) { const L = lib ?? (this.g.player as unknown as Hero).rig?.lib; if (!L || L.clips.has('getup_front')) return; const r = await fetch(`${import.meta.env.BASE_URL}assets/characters/getup.bin`); if (r.ok) readGetup(L, await r.arrayBuffer()); /* the reckoning is run once, so that the first man who falls does not halt the picture */ const at = new Float64Array(48), turns = new Float64Array(64); for (let i = 0; i < 16; i++) { at[i * 3 + 1] = 1 + i * 0.05; turns[i * 4 + 3] = 1; } const d = new Doll(at, turns, 1), near: Near = (k, x, y, z, w, o) => { if (k || y > w) return false; o.fill(0); o[0] = x; o[2] = z; o[3] = +(y < 0); return true; }; d.stiff.fill(9); for (let i = 0; i < 40; i++) d.step(1 / 60, near); }
   /** Whatever `f` does to him comes from this bullet or burst: then he falls by his own weight and not from the recording. */
   by<T>(b: Blown, f: () => T): T { const was = this.blow; this.blow = b; try { return f(); } finally { this.blow = was; } }
   /** Down with him, for good or until he gets up by himself. */
