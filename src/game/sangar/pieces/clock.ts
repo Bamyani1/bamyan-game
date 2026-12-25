@@ -40,9 +40,9 @@ export class NightClock {
   state(id: string) { return this.night.state[id]; }
   next(id: string) { return nextCall(this.posts.find((p) => p.id === id)!, this.min); }
   /** Nobody of them answers any more. */
-  silence(id: string) { const s = this.night.state; if (s[id] === 'calls') s[id] = 'silent'; else if (s[id] === 'awake') s[id] = 'missed'; }
-  /** All who still sleep are awake. */
-  wake() { let any = false; const s = this.night.state; for (const p of this.posts) if (s[p.id] === 'calls') { s[p.id] = 'awake'; any = true; } return any; }
+  silence(id: string) { const s = this.night.state; if (s[id] === 'calls' || s[id] === 'awake') s[id] = 'silent'; }
+  /** All who still sleep are awake, and nobody believes another voice any more. */
+  wake() { this.night.cover = 0; let any = false; const s = this.night.state; for (const p of this.posts) if (s[p.id] === 'calls') { s[p.id] = 'awake'; any = true; } return any; }
   /** Time passes at once: a long way on foot, or waiting. */
   skip(to: number) { pass(this.posts, this.night, to, (p, how, at) => this.onCall(p, how, at)); this.sky(true); }
   /** On the dark screen, while he walks: the place he goes to, and the hands of the clock run. */
@@ -58,7 +58,7 @@ export class NightClock {
   private draw() {
     this.root.classList.toggle('off', this.hide || this.m.g.ui.titled); const t = Math.floor(this.min), k = [t, this.note?.[0], this.m.g.settings.dari, ...this.posts.map((p) => this.state(p.id))].join('|'); if (k === this.last) return; this.last = k; const r = this.root, W = this.words; r.textContent = '';
     const top = el('div', 't', r), sun = el('span', '', top); this.pair(sun, [`${W.sun[0]} ${hhmm(this.sun)}`, `${W.sun[1]} ${digits(hhmm(this.sun))}`]); el('b', '', top, hhmm(t));
-    for (const p of this.posts) { const s = this.state(p.id), in_ = Math.ceil(nextCall(p, t) - t), e = el('p', s === 'calls' ? (in_ <= 5 ? 'soon' : '') : s === 'awake' ? 'bad' : 'done', r), h = el('b', '', e); this.pair(h, p.name); el('i', '', e); const u = el('u', '', e); this.pair(u, s === 'calls' ? W.calls(hhmm(nextCall(p, t)), in_) : s === 'silent' ? W.silent : s === 'covered' ? W.kaka : s === 'missed' ? W.missed : s === 'cut' ? W.cut : W.awake); }
+    /* with nobody left who could call, the time is enough */ if (this.posts.some((p) => ['calls', 'awake'].includes(this.state(p.id)))) for (const p of this.posts) { const s = this.state(p.id), in_ = Math.ceil(nextCall(p, t) - t), e = el('p', s === 'calls' ? (in_ <= 5 ? 'soon' : '') : s === 'awake' ? 'bad' : 'done', r), h = el('b', '', e); this.pair(h, p.name); el('i', '', e); const u = el('u', '', e); this.pair(u, s === 'calls' ? W.calls(hhmm(nextCall(p, t)), in_) : s === 'silent' ? W.silent : s === 'covered' ? W.kaka : s === 'missed' ? W.missed : s === 'cut' ? W.cut : W.awake); }
     if (this.note) { const e = el('p', 'done', r); this.pair(e, this.note); }
   }
 }
