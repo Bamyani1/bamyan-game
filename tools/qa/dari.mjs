@@ -28,6 +28,6 @@ if (!files.length) {
 }
 if (!write) for (const f of files.length ? files : fs.readdirSync(OLD).filter((f) => f.endsWith('.ts')).map((f) => path.join(OLD, f))) {
   const s = fs.readFileSync(f, 'utf8'), title = /title: '([^']+)', dari: '([^']+)'/.exec(s), S = [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`\n]*)`/g)].map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'"));
-  S.forEach((q, i) => { if (!FA.test(q) || /^[۰-۹]+$/.test(q) || doc.includes(q)) return; n++; let k = i - 1; while (k > 0 && (FA.test(S[k]) || S[k].length < 4)) k--; const en = title && q === title[2] ? title[1] : S[k]; console.log(`| ${q} | ${en} | ${title?.[1] ?? path.basename(f)}${title && q === title[2] ? ', mission title' : ''} |`); });
+  S.forEach((q, i) => { if (!FA.test(q) || /^[۰-۹]+$/.test(q) || q.split(/\$\{(?:[^{}]|\{[^{}]*\})*\}/).every((part) => !FA.test(part) || doc.includes(part.trim()))) return; n++; let k = i - 1; while (k > 0 && (FA.test(S[k]) || S[k].length < 4)) k--; const en = title && q === title[2] ? title[1] : S[k]; console.log(`| ${q} | ${en} | ${title?.[1] ?? path.basename(f)}${title && q === title[2] ? ', mission title' : ''} |`); });
 }
 process.exit(n ? 1 : 0);
