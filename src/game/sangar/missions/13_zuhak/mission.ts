@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
-import type { Pair } from '../../../../core/read';
+import { outOf, took, type Pair } from '../../../../core/read';
 import type { Game, LoopHandle, V3, Vehicle, VehicleKind } from '../../../../core/types';
 import { lamp, raise } from '../../../kit';
 import { mesh, Puffs } from '../../../life/things';
@@ -13,13 +13,13 @@ import type { TaleMission } from '../../info';
 import { CREEP, GUN } from '../../keys';
 import { Belief, Scout, type LookPlan } from '../../pieces/belief';
 import { desk, handset, rifle, samples } from '../../props';
-import { HERO, LEADS, MATE } from '../../words';
+import { COUNT, HERO, LEADS, MATE } from '../../words';
 import { BAGS, behind, Breakout, chainSamples, OTHERS } from './chain';
 import { Shine } from './shine';
 import { Ascent, dammed, DESK, GATE, PATH, TOWER, type P2 } from './climb';
 import { Coats, coatSamples, PLACE, type Stick } from './coats';
 import { Crew, type Who } from './crew';
-import { BELIEF, CALL, CHAIN, COATS, END, FACTS, GOAL, HANG, HINT, KEY, LAMP, LOOK, LOST, MAN, MARK, ME, METER, MISSION, MOST, MOTOR, NEED, NUDGE, PAL, PATH as SAID, PLACES, PLAN, START, TEACH, TIP, WALKOUT } from './words';
+import { BELIEF, BELIEVED, CALL, CHAIN, COATS, END, GOAL, HANG, HINT, KEY, LAMP, LOOK, LOST, MAN, MARK, ME, MEN, METER, MISSION, MOST, MOTOR, NEED, NUDGE, PAL, PATH as SAID, PLACES, PLAN, START, TEACH, TIP, WALKOUT } from './words';
 type Said = readonly [who: string, en: string, fa: string];
 type Hero = Game['player'] & { crouching: boolean; rig: Rig | null };
 const { sin, cos, atan2, hypot, min, max, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => hypot(a.x - b.x, a.z - b.z), at = (p: P2) => ({ x: p[0], z: p[1] }), ground = (g: Game, x: number, z: number, up = 0) => V(x, g.world.floorAt(x, z) + up, z);
@@ -145,7 +145,7 @@ const M: TaleMission = {
     { id: 'end', back: async (m) => { await post(m); }, enter: async (m) => {
       const g = m.g, P = g.player as Hero, d = D(m), L = d.crew.folk[PALI], leads = m.data.hero !== 'latif'; await m.guard(g.ui.fade(1, 0.6)); d.chain!.stop(); hour(m, 6.6); g.audio.music('explore'); P.crouching = false; const a = { x: 13975, z: -584, yaw: 0 }, b = { x: 13976.3, z: -583 }; P.teleport(a.x, a.z, atan2(b.x - a.x, b.z - a.z), g.world.floorAt(a.x, a.z)); d.crew.spot(L, b.x, b.z, atan2(a.x - b.x, a.z - b.z), null, true); d.crew.folk.filter((s) => s !== L).forEach((s, i) => d.crew.spot(s, OTHERS.x - 3 + (i % 4) * 1.5, OTHERS.z + 3 + (i >> 2) * 1.5, 0.6 + i, null, true)); d.wolf.place(a.x - 1.2, a.z + 0.6, 1); await m.wait(0.4); void g.ui.fade(0, 0.9); const jan = () => (leads ? P.position : L.n.position), lat = () => (leads ? L.n.position : P.position), c = two(m, jan, lat), top = ground(g, a.x - 5, a.z + 7, 3.4);
       await m.scene([{ ...beat(m, END.open), cam: { from: top.toArray(), to: [top.x + 1, top.y + 0.5, top.z], look: [a.x + 14, P.position.y - 1, a.z - 18] as [number, number, number], fov: 50, dur: 6, ease: 'linear' } }, { ...beat(m, END.go), cam: c.a }, { ...beat(m, END.key), cam: c.b }, { ...beat(m, END.after), cam: c.both, do: () => g.audio.play('coins', { pos: lat(), vol: 0.5 }) }, { secs: 3 }]);
-      const K = keep(m), s = Math.round(K.t); m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [FACTS.believe, `${K.sum} men`], [FACTS.trucks, `${2 - K.through} of 2`]];
+      const K = keep(m); m.facts = [[COUNT.time, took(K.t)], [BELIEVED, MEN(K.sum)], [COUNT.trucks, outOf(2 - K.through, 2)]];
     } },
   ],
 };

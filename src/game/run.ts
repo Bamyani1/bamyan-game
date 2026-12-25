@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CameraShot, Game, Npc, NpcModel, V3, Vehicle, VehicleKind } from '../core/types';
-import { digits, readTime, titleTime, type Pair } from '../core/read'; import { spot, vec, type At, type Spot } from './kit';
+import { digits, readTime, titleTime, type Fact, type Pair } from '../core/read'; import { spot, vec, type At, type Spot } from './kit';
 import type { TaleInfo } from './sangar/info';
 import { Guide, type Help, type Lesson } from './guide';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
@@ -18,7 +18,7 @@ const here = (g: Game, w: At | Spot) => (typeof w === 'string' || 'length' in w 
 export class Run {
   over = false; step = 0; check = 0; data: Record<string, any> = {}; private waits: { f: (dt: number) => boolean; ok: () => void }[] = []; private hooks = new Set<(dt: number) => void>(); private stepHooks = new Set<(dt: number) => void>(); private bag: (() => void)[] = []; private stepBag: (() => void)[] = []; private stopped: Promise<never>; private halt!: (e: Error) => void; private skipAll = false; /** called at each checkpoint */ saved: (r: Run) => void = () => {}; cars = new Map<string, Vehicle>(); people = new Map<string, Npc>();
   private guide: Guide; private aim: [Pair | null, Pair?, Help?] = [null]; private aside = false; private ticked = true; /** a step has ended with its goal still up: done, unless the next step goes on with the same one */ private due = 0;
-  /** how often he has lost at this checkpoint: from the third time on a mission may be kinder */ tries = 0; /** what to do better next time, for a loss that gives no advice of its own */ tip: Pair | null = null;
+  /** how often he has lost at this checkpoint: from the third time on a mission may be kinder */ tries = 0; /** what to do better next time, for a loss that gives no advice of its own */ tip: Pair | null = null; /** what the card at the end of a mission of Sangar counts */ facts: Fact[] = [];
   constructor(public g: Game, public mission: Mission, private onFail: (r: Run, why: Pair, tip?: Pair) => void) { this.guide = new Guide(g, mission.id); this.bag.push(() => this.guide.clear()); this.stopped = new Promise<never>((_, no) => (this.halt = no)); this.stopped.catch(() => {}); this.bag.push(g.on('scene:skip', () => (this.skipAll = true))); }
   /** Rejects with Stop as soon as the run ends. */
   guard<T>(p: Promise<T> | T): Promise<T> { return this.over ? this.stopped : Promise.race([Promise.resolve(p), this.stopped]); }

@@ -11,6 +11,7 @@ import { face as looks, turn, two } from '../../../story';
 import { cable, Charge, Line, samples, tube, work, type Puzzle, type Work } from '../../pieces/charges';
 import { Abseil, descend, face, hang, ropeSamples, Torch, type Way } from '../../pieces/rope';
 import type { TaleMission } from '../../info';
+import { num } from '../../../../core/read';
 import { MATE } from '../../words';
 import { Watch, type Stand, type Watchman } from './watch';
 import { BOX, CAVE, EDGE as TOPTALK, END, FACTS, FOOT, GOAL, HANDS, HEAD, HINT, LABEL, LOST, NUDGE, ROPE, secs, STAIRS, SUB, TEACH, TITLE, WHY, WORK, type Pair, type Said } from './words';
@@ -193,7 +194,7 @@ const cliff: TaleMission = {
     } },
     { id: 'end', back: (m) => { m.put(front(m, -52, -9)); great(m, 3); }, enter: async (m) => {
       const g = m.g, P = g.player, p = front(m, -52, -9); great(m, 3); m.put(p); const n = latif(m, front(m, -52.5, -7.6)) as Npc; g.audio.music('explore'); const lookAt = front(m, 0, 0), eye = (d: number, s: number, y: number): [number, number, number] => { const q = front(m, -d, s); return [q.x, q.y + y, q.z]; }, c = two(m, () => P.position, () => n.position); void g.ui.fade(0, 0.9);
-      await lit(m, n, () => m.scene([beat(END[0], { from: eye(60, -11, 1.9), to: eye(58, -10.4, 1.9), look: [lookAt.x, lookAt.y + 22, lookAt.z], fov: 50, dur: 7, ease: 'linear' }), beat(END[1], { from: eye(30, 6, 3), to: eye(24, 5, 4), look: [lookAt.x, lookAt.y + 40, lookAt.z], fov: 46, dur: 7, ease: 'linear' }), beat(END[2], c.b), beat(END[3], c.a), { secs: 0.8 }])); m.data.facts = [[FACTS.boxes[0], '6'], [FACTS.shots[0], '0'], [FACTS.lamps[0], '6']];
+      await lit(m, n, () => m.scene([beat(END[0], { from: eye(60, -11, 1.9), to: eye(58, -10.4, 1.9), look: [lookAt.x, lookAt.y + 22, lookAt.z], fov: 50, dur: 7, ease: 'linear' }), beat(END[1], { from: eye(30, 6, 3), to: eye(24, 5, 4), look: [lookAt.x, lookAt.y + 40, lookAt.z], fov: 46, dur: 7, ease: 'linear' }), beat(END[2], c.b), beat(END[3], c.a), { secs: 0.8 }])); m.facts = [[FACTS.boxes, num(6)], [FACTS.shots, num(0)], [FACTS.lamps, num(6)]];
     } },
   ],
 };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { combat } from '../../../combat';
 import type { Landed } from '../../../combat/types';
+import { num, took } from '../../../core/read';
 import type { Game } from '../../../core/types';
 import type { Mission, Run } from '../../run';
 import { Gust } from './gust';
@@ -30,7 +31,7 @@ async function street(m: Run) {
     const s = D.last; P.respawn(s.x, s.z, s.yaw); P.teleport(s.x, s.z, s.yaw); P.setControl(true); P.camera.release(); P.camera.yaw = s.yaw; teacher.mind.pardon('hero'); W.me.safe = g.time + 2.5; gust.hold('strong', 8); await m.wait(0.4); await m.guard(g.ui.fade(0, 0.6)); m.goal(T.goal, T.back); busy = false;
   };
   teacher.onShot = (s: Fired, l: Landed) => { if (s.mark.id !== 'hero') { if (!told && s.mark.kind === 'thing') { told = true; sign.note(KETTLE, 6); } return; } if (!s.counts) { D.warned++; sign.note(WARNED, 6); } else if (l.who === W.me && !busy) void struck(l).catch(() => {}); };
-  const done = async () => { busy = D.done = true; teacher.mind.on = false; const t = Math.round(g.time - t0); await m.guard(g.ui.card(`${T.title}|${T.dari}`, T.done, 'pass', { facts: [[T.facts.time[0], `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], [T.facts.warned[0], String(D.warned)], [T.facts.hit[0], String(D.hits)], [T.facts.shots[0], String(teacher.mind.shots.length)]], secs: 7 })); void (g.missions as unknown as { leave(): Promise<void> }).leave(); };
+  const done = async () => { busy = D.done = true; teacher.mind.on = false; await m.guard(g.ui.card(`${T.title}|${T.dari}`, T.done, 'pass', { facts: [[T.facts.time, took(g.time - t0)], [T.facts.warned, num(D.warned)], [T.facts.hit, num(D.hits)], [T.facts.shots, num(teacher.mind.shots.length)]], secs: 7 })); void (g.missions as unknown as { leave(): Promise<void> }).leave(); };
   let look = 0; m.each((dt) => {
     if (busy) return; const p = P.position; /* where he is brought back to: shade that stays, not the shadow of a cloth that will fly up again */ if ((look -= dt) <= 0 && !hero.sun && hero.since > 0.4 && P.state === 'foot') { look = 0.25; if (!shade.lit(p, 1.72, true)) { D.last.x = p.x; D.last.z = p.z; D.last.yaw = P.camera.yaw; } }
     for (const k of teacher.kettles as (typeof teacher.kettles[number] & { armed: boolean })[]) k.armed = hypot(k.position.x - p.x, k.position.z - p.z) < 34;

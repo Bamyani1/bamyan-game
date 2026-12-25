@@ -129,4 +129,4 @@ export const TIP = {
   chain: ['Stay down behind the sandbags while the gun shoots. Stand up when it is quiet.', 'تا ماشیندار فیر می‌کند پشت سنگر خم باش. وقتی چپ شد، بخیز.'] as Pair,
 };
 /** After the end, for the card with the numbers. */
-export const FACTS = { believe: 'They believed', trucks: 'Gun trucks stopped' };
+export const BELIEVED: Pair = ['They believed', 'به فکر آن‌ها'], MEN = (k: number): Pair => [`${k} men`, `${n(k)} نفر`];

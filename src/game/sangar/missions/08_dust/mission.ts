@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { combat } from '../../../../combat';
-import type { Pair } from '../../../../core/read';
+import { num, outOf, took, type Pair } from '../../../../core/read';
 import type { Game, V3 } from '../../../../core/types';
 import { lathe, mats, mesh, once, Puffs } from '../../../life/things';
 import type { Run } from '../../../run';
@@ -12,7 +12,7 @@ import { FRAG, GUN } from '../../keys';
 import { before, hideout, hideoutKit, inRoom, ROOM } from '../../pieces/hideout';
 import { flat, Lead, nest, Way, type Who } from '../../pieces/lead';
 import { samples } from '../../props';
-import { HERO, LEADS, MATE } from '../../words';
+import { COUNT, HERO, LEADS, MATE } from '../../words';
 import { Patrol } from './fight';
 import { Gun, pole, Poles, Storm, Trucks, veil } from './storm';
 import { ALL, BELL, CAVE, CLIMB, DOCTOR, FACTS, FIELD, GOAL, HABIB, HINT, KEY, LOST, MARK, ME, METER, MISSION, NUDGE, PAL, PARWIN, PATROL, ROAD, TEACH, TIP, WALK, YARD } from './words';
@@ -121,7 +121,7 @@ const M: TaleMission = {
       await m.wait(0.4); void g.ui.fade(0, 0.7); await m.scene([
         { ...beat(m, CAVE.all), cam: cam(v(0.2, -1.75, 1.5), v(0.1, 0.9, 0.7), 62) }, { ...beat(m, CAVE.school), cam: cam(v(-0.5, -0.2, 1.05), to(w, 0.8)) }, { ...beat(m, CAVE.stay), cam: cam(v(0.5, 0.75, 1.0), to(P, 0.8)) }, { ...beat(m, CAVE.boys), cam: cam(v(0.45, -0.35, 1.05), to(l, 0.8)) },
         { ...beat(m, CAVE.wire), cam: cam(v(0.5, 0.2, 1.4), to(old, 1.3), 50), do: () => void old.play('talk_a') }, { ...beat(m, CAVE.doctor), cam: cam(v(-0.3, 0.5, 1.0), to(doc, 0.8)) }, { ...beat(m, CAVE.end), cam: cam(v(-0.35, -0.7, 1.15), [h.wire.x, h.wire.y + 0.5, h.wire.z], 40) },
-      ]); const t = Math.round(keep(m).t); m.data.facts = [['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], [FACTS.people[0], `${ALL} of ${ALL}`], [FACTS.seen[0], String(keep(m).shots)]];
+      ]); m.facts = [[COUNT.time, took(keep(m).t)], [FACTS.people, outOf(ALL, ALL)], [FACTS.seen, num(keep(m).shots)]];
     } },
   ],
 };
