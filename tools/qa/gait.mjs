@@ -1,5 +1,5 @@
 // Does he step the way a person does at this speed? Without the game, with the game's own speeds and the easing of player.ts.
-// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json]
+// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,dash,crouch,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before]
 // Prints per scene: steps a second and step length (people: about 1.9 and 0.75 m at 1.5 m/s, 2.8 and 1.25 m at 3.6 m/s, 3.6 and 1.8 m at 6.4 m/s),
 // time in the air, time on both feet, how far a standing foot slides per step, key to first movement, way and steps after the key is let go, jumps of the pose.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
@@ -10,8 +10,10 @@ const PLAY = {
   walk: [go([0, 0], [1, WALK], [7, 0]), 9, [['walk 1.5', 2.5, 7]]],
   jog: [go([0, 0], [1, JOG], [7, 0]), 9, [['jog 3.6', 2.5, 7]]],
   sprint: [go([0, 0], [1, JOG], [2.5, SPRINT], [8, 0]), 10, [['sprint 6.4', 4, 8]]],
+  dash: [go([0, 0], [1, SPRINT], [5, 0]), 7, [['first 2 s of a dash', 1, 3], ['dash 6.4', 3, 5]]],
+  crouch: [go([0, 0], [1, 1.25], [6, 1.25, 90], [9, 0, 90]).map((k) => ({ ...k, low: true })), 11, [['crouched 1.25', 2.5, 6], ['crouched after a turn', 7, 9]]],
   pad: [go([0, 0], [1, 0.8], [5, 1.1], [9, 2], [13, 2.8], [17, 0]), 19, [['stick 0.8', 2.5, 5], ['stick 1.1', 6.5, 9], ['stick 2.0', 10.5, 13], ['stick 2.8', 14.5, 17]]],
-  aim: [go([0, 0, 0, 0], [1, 2.8, 0, 0], [5, 2.8, 90, 0], [9, 2.8, 180, 0], [13, 0, 0, 0]), 15, [['aim ahead 2.8', 2.5, 5], ['aim sideways 2.8', 6.5, 9], ['aim backwards 2.8', 10.5, 13]]],
+  aim: [go([0, 0, 0, 0], [1, 2.8, 0, 0], [5, 2.8, 90, 0], [9, 2.8, 180, 0], [13, 0, 0, 0]), 15, [['aim ahead', 2.5, 5], ['aim sideways', 6.5, 9], ['aim backwards', 10.5, 13]]],
   turns: [go([0, 0], [1, JOG], [4, JOG, 90], [7, JOG, 270], [10, 0, 270], [11, 0, 270, 90], [13, 0, 270, 270]), 15, [['jog after a turn', 5, 7]]],
   stops: [go([0, 0], [1, JOG], [3, 0], [4.5, SPRINT], [7.5, 0], [9, WALK], [11, 0]), 13, []],
   reverse: [go([0, 0], [1, JOG], [4, JOG, 180], [7, WALK, 0], [9.5, WALK, 180], [12, 0, 180]), 14, []],
@@ -22,11 +24,11 @@ function lab([keys, secs, shots, view]) {
   const ease = (v, a, goal, half, t, o) => { const y = (2 * Math.LN2) / half, j0 = v - goal, j1 = a + j0 * y, e = Math.exp(-y * t); o[0] = e * (-j1 / (y * y) + (-j0 - j1 * t) / y) + j1 / (y * y) + j0 / y + goal * t; o[1] = e * (j0 + j1 * t) + goal; o[2] = e * (a - j1 * y * t); return o; };
   const turn = (a, w, goal, half, t, o) => { const y = (2 * Math.LN2) / half, j0 = wrap(a - goal), j1 = w + j0 * y, e = Math.exp(-y * t); o[0] = goal + e * (j0 + j1 * t); o[1] = e * (w - j1 * y * t); return o; };
   const P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }, o = [0, 0, 0], q = [0, 0], dt = 1 / 60, log = [], pics = [], PARTS = ['L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0', 'Head', 'Pelvis', 'L_Hand', 'R_Hand', 'Spine2'];
-  rig.squat = 0; T.duck(false); rig.steps = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; let want = { x: 0, z: 0, yaw: 0 }, half = 0.14, round = 0.11, halt = 0; const more = view;
+  rig.squat = keys[0].low ? 0.13 : 0; T.duck(!!keys[0].low); rig.steps = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; let want = { x: 0, z: 0, yaw: 0 }, half = 0.14, round = 0.11, halt = 0; const more = view;
   rig.foresee = (A) => { times.forEach((t, i) => { ease(P.vx, P.ax, want.x, half, t, o); A[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, half, t, o); A[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, want.yaw, round, t, q); A[i * 3 + 2] = q[0]; }); };
   for (let n = 0; n < secs * 60; n++) {
     const t = n * dt; let k = keys[0]; for (const e of keys) if (e.t <= t) k = e; const on = k.v > 0.05, aim = k.look !== undefined, s = Math.hypot(P.vx, P.vz);
-    const old = want; want = { x: Math.sin(k.dir) * k.v, z: Math.cos(k.dir) * k.v, yaw: aim ? k.look : on ? k.dir : want.yaw }; half = aim ? 0.11 : !on ? (halt = halt || (more.old ? 0.12 : 0.11 + 0.016 * s)) : ((halt = 0), k.v > JOG ? 0.2 : 0.14); /* as fixed() in player.ts */ round = aim ? 0.06 : 0.11 + 0.05 * Math.min(1, s / SPRINT);
+    const f = aim ? Math.cos(k.dir - k.look) : 1, sm = (x) => x * x * (3 - 2 * x), kv = aim && !more.old ? Math.min(k.v, f > 0 ? 1.7 + 1.1 * sm(f) : 1.7 - 0.1 * sm(-f)) : k.v; const old = want; want = { x: Math.sin(k.dir) * kv, z: Math.cos(k.dir) * kv, yaw: aim ? k.look : on ? k.dir : want.yaw }; half = aim ? 0.11 : !on ? (halt = halt || (more.old ? 0.12 : 0.11 + 0.016 * s)) : ((halt = 0), k.v > JOG ? 0.2 : 0.14); /* as fixed() in player.ts */ round = aim ? 0.06 : 0.11 + 0.05 * Math.min(1, s / SPRINT);
     if (Math.hypot(want.x - old.x, want.z - old.z) > 0.6 || Math.abs(wrap(want.yaw - old.yaw)) > 0.4) T.hurry(); if ('pace' in T) T.pace = k.v;
     ease(P.vx, P.ax, want.x, half, dt, o); P.x += o[0]; P.vx = o[1]; P.ax = o[2]; ease(P.vz, P.az, want.z, half, dt, o); P.z += o[0]; P.vz = o[1]; P.az = o[2]; turn(P.yaw, P.w, want.yaw, round, dt, q); P.yaw = q[0]; P.w = q[1];
     rig.root.position.set(P.x, 0, P.z); rig.root.rotation.y = P.yaw; rig.heading = P.yaw; rig.speed = Math.hypot(P.vx, P.vz); rig.update(dt); rig.root.updateMatrixWorld(true);
@@ -42,7 +44,7 @@ try {
   const sheet = async (name, pics, cols, labels) => { const d = await p.evaluate(async ({ pics, cols, labels }) => { const im = await Promise.all(pics.map(async (s) => { const i = new Image(); i.src = s; await i.decode(); return i; })), w = im[0].width, h = im[0].height, c = document.createElement('canvas'); c.width = w * Math.min(cols, im.length); c.height = h * Math.ceil(im.length / cols); const x = c.getContext('2d'); x.font = '13px sans-serif'; im.forEach((i, n) => { x.drawImage(i, (n % cols) * w, Math.floor(n / cols) * h); x.fillStyle = '#000'; x.fillText(labels[n], (n % cols) * w + 4, Math.floor(n / cols) * h + 14); }); return c.toDataURL('image/jpeg', 0.85); }, { pics, cols, labels }); fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(d.split(',')[1], 'base64')); };
   const X = (j) => 9 + j * 3, FOOT = [X(0), X(1)], TOE = [X(2), X(3)], HEAD = X(4), HIP = X(5);
   for (const name of want.split(',')) {
-    const [keys, secs, spans] = PLAY[name], opt = (k, d) => (more.includes(k) ? +more[more.indexOf(k) + 1] : d), every = opt('--every', secs / 48), shots = more.includes('--pics') ? Array.from({ length: 48 }, (_, i) => opt('--from', 0) + i * every).filter((t) => t < secs) : []; /* --from 3 --every 0.05: a close look at one moment */ const { log, pics } = await p.evaluate(lab, [keys, secs, shots, { w: 200, h: 240, from: 1.2, dist: 4.4, up: 1.3, old: more.includes('--old-stops') }]);
+    const [keys, secs, spans] = PLAY[name], opt = (k, d) => (more.includes(k) ? +more[more.indexOf(k) + 1] : d), every = opt('--every', secs / 48), shots = more.includes('--pics') ? Array.from({ length: 48 }, (_, i) => opt('--from', 0) + i * every).filter((t) => t < secs) : []; /* --from 3 --every 0.05: a close look at one moment */ const { log, pics } = await p.evaluate(lab, [keys, secs, shots, { w: 200, h: 240, from: 1.2, dist: 4.4, up: 1.3, old: more.includes('--old') }]);
     if (pics.length) await sheet(name, pics, 12, shots.map((s) => s.toFixed(2)));
     const floor = TOE.map((c) => [...log.map((l) => l[c + 1])].sort((a, b) => a - b)[Math.floor(log.length * 0.05)]), sp = (i, c) => Math.hypot(log[i][c] - log[i - 1][c], log[i][c + 2] - log[i - 1][c + 2]) * 60, res = (all[name] = {});
     const used = (a, z) => { const u = {}; let n = 0; for (const l of log) if (l[0] >= a && l[0] < z) { const k = parts.find((x) => l[4] >= x.from && l[4] < x.to)?.name; u[k] = (u[k] ?? 0) + 1; n++; } return Object.entries(u).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `${k} ${Math.round((v / n) * 100)}%`).join(', '); };
