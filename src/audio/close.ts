@@ -80,7 +80,7 @@ export class Close {
     const late = Math.min(1, this.run / 3),
       v = vol * (1 - 0.12 * w.street) * (0.97 + Math.random() * 0.06);
     m.stun(0.45 * vol, 0.4);
-    this.sound('own_ak', { vol: v * (1 - 0.1 * late), rate, land: 0.9 * out * (1 - 0.35 * late) + w.room });
+    this.sound('own_ak', { vol: v * (1 - 0.1 * late), rate, land: 0.9 * out * (1 - 0.35 * late) + 3 * w.room });
     this.sound('own_ak_work', { vol: vol * (0.8 + 0.2 * Math.random()), rate, side: 0.1 });
     if (out < 0.1) return;
     const old = this.ring;

@@ -598,7 +598,7 @@ export class Mixer {
     const now = this.ctx.currentTime,
       key = next.on && spatial ? `${name} ${Math.round(x)} ${Math.round(z)}` : name,
       prev = this.lastAt.get(key) ?? -1;
-    if (next.on && now < this.stillT) return false;
+    /* the last man may still reach the ground */ if (next.on && now < this.stillT && !(name === 'body_fall' && now < this.fallT)) return false;
     if (!this.echoing && Math.abs(now + delay - prev) < (S?.bus === 'ui' ? 0.06 : 0.012)) return false;
     const r = ref ?? (S?.ref || 4),
       prio = next.on && spatial ? (this.rank?.(name, x, z, S?.prio ?? 4) ?? 4) : (S?.prio ?? 4),
@@ -661,7 +661,7 @@ export class Mixer {
       h.air.frequency.cancelScheduledValues(now);
       h.air.frequency.setValueAtTime(h.airK, t);
     }
-    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1);
+    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1) * (next.on && /^bullet_(?!by)/.test(name) ? 0.8 : 1);
     if (h.far)
       h.far.gain.setValueAtTime(
         this.echoing ? 0 : Math.max(tail(d0, r), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus),
@@ -750,8 +750,13 @@ export class Mixer {
     if (d < 25) this.stun(0.35 * (1 - d / 25) * vol, 0.3);
     if (far < 1) this.shot(name === 'gun_auto' ? 'foe_ak' : name, v * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, d + 1, late, top);
     if (far > 0) this.newest(name + '_far', key, v * 2.1 * Math.sqrt(far), rate, o, late, 0.1, d + 1, top);
+    /* one roll for a burst, not one a round */ const now = this.ctx.currentTime;
+    if (now - (this.rolled.get(key) ?? -9) < 0.18) return;
+    if (this.rolled.size > 60) this.rolled.clear();
+    this.rolled.set(key, now);
     this.newest(name + '_tail', key, v * 0.9, rate, o, late + 0.03, 0.05);
   }
+  private rolled = new Map<string, number>();
   air = airCut;
   /** The new version keeps 3 dB more free above everything, so that his gun is a blow and not a squeeze. `trim` gives back what the limiter then adds less by itself. */
   tune() {
@@ -783,10 +788,12 @@ export class Mixer {
     });
   }
   private stillT = 0;
+  private fallT = 0;
   /** Nothing but the beds and what he does himself, for so many seconds; what still rings may fade. */
   still(sec: number) {
     const now = this.ctx.currentTime;
     this.stillT = sec > 0 ? now + sec : 0;
+    this.fallT = now + 1.6;
     if (sec > 0)
       for (const h of [...this.all, ...this.flat])
         if (h.src && h.end > now + 0.3) {
