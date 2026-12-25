@@ -3150,3 +3150,4 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
 | دشت خط آهن | Railway plain | name of the place, src/city/rail |
 | بلخ | Balkh | name of the town, src/city/balkh |
+| تنگی تاشقرغان | Tashqurghan Gorge | name of the place, src/city/gorge |
