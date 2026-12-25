@@ -71,7 +71,8 @@ export const SACKS = {
   heavy: [H, 'Earth is heavier than potatoes. So fill the sack only half with earth. Straw comes on it, and potatoes on top.', 'خاک از کچالو سنگین‌تر است. پس بوجی را فقط تا نیم خاک پر کن. بالایش کاه، و سر آن کچالو.', 6.4],
   much: [H, 'Too heavy! That is no sack of potatoes. Tip it out and fill it again.', 'بسیار سنگین شد! این بوجی کچالو نیست. خالی‌اش کن و باز پر کن.', 4],
   good: [H, 'Good weight. Straw, potatoes... and nobody sees the earth.', 'وزنش خوب است. کاه، کچالو... و خاک را هیچ‌کس نمی‌بیند.', 3.8],
-  three: [H, 'Three sacks. We take two, you take one. Walk slowly past the taxman.', 'سه بوجی شد. دو تایش را ما می‌بریم، یکی را تو. آهسته از پیش مأمور مالیه تیر شو.', 4.8],
+  three: [H, 'Our two sacks are through. Now yours. Put it on his scale and stay calm.', 'دو بوجی ما تیر شد. حالا نوبت تو است. سر ترازویش بمان و آرام باش.', 4.6],
+  nscale: [H, 'The taxman stands in front of you, beside his scale. Put your sack on it.', 'مأمور مالیه پیش رویت پهلوی ترازویش ایستاده است. بوجی‌ات را سر آن بمان.', 4.2],
   put: [TAX, 'Stand still. I read the scale.', 'ایستاد شو. ترازو را می‌خوانم.', 3],
   kilos: [TAX, 'Forty-six kilos. Open it... Potatoes. Every day only potatoes!', 'چهل و شش کیلو. بازش کن... کچالو. هر روز فقط کچالو!', 4.6],
   poor: [ME, 'It was a good year for potatoes.', 'امسال کچالو خوب شد.', 2.6],
@@ -94,7 +95,7 @@ export const FIGHT = {
 } satisfies Record<string, Line>;
 export const END = {
   last: [H, 'Behind this earth is the cellar of the potato market. It is the last piece.', 'پشت این خاک زیرزمینی بازار کچالو است. این توته آخر است.', 4.6],
-  up: [FRIEND, 'The market cellar! Go up and look where we are.', 'زیرزمینی بازار! بالا برو و ببین کجا رسیدیم.', 3.6],
+  up: [FRIEND, 'We are in the market cellar!', 'به زیرزمینی بازار رسیدیم!', 2.2],
   here: [ME, 'The potato market. We walked under the whole bazaar, and nobody saw us.', 'بازار کچالو. از زیر تمام بازار آمدیم، و هیچ‌کس ما را ندید.', 4.8],
   bring: [K, 'Then bring the rifles. This cellar is our store from today.', 'پس تفنگ‌ها را بیارید. این زیرزمینی از امروز گدام ما است.', 4.2],
   under: [H, 'Forty rifles under forty sacks of potatoes. Let them count.', 'چهل تفنگ زیر چهل بوجی کچالو. بگذار حساب کنند.', 4],

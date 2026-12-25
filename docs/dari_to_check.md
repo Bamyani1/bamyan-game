@@ -2745,3 +2745,176 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پت استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
+| زیر کچالو | What the Potatoes Cover | What the Potatoes Cover |
+| شب و باران در بازار بامیان | Night and rain in the bazaar of Bamyan | What the Potatoes Cover |
+| چهل تفنگ داریم و جای پنهان کردنش را نداریم. اگر زیرزمینی‌های بازار یک تونل شوند، در سرک کسی ما را نمی‌بیند. | We have forty rifles and no place to hide them. If the cellars under the bazaar become one tunnel, nobody sees us in the street. | What the Potatoes Cover |
+| چهل تفنگ جای پنهان کار دارد. کسی پشت دیوار زیرزمینی چایخانه تک‌تک می‌کند. | Forty rifles need a hiding place. Somebody knocks behind the wall of the tea house cellar. | What the Potatoes Cover |
+| حالا چهل تفنگ داریم، و جای پنهان کردنش را نداریم. | We have forty rifles now, and no place to hide them. | What the Potatoes Cover |
+| اگر لشکر تاریک چایخانه‌ام را بپالد، همه ما را می‌برد. | If the Dark Army searches my tea house, they take all of us. | What the Potatoes Cover |
+| چپ باش! کسی تک‌تک می‌کند. پشت همان دیوار. | Quiet! Somebody is knocking. Behind that wall. | What the Potatoes Cover |
+| پشت آن دیوار فقط خاک است. | Behind that wall is only earth. | What the Potatoes Cover |
+| مه می‌بینم کی است. | I will find out who it is. | What the Potatoes Cover |
+| قربان؟ مه استم، حوا، همسایه‌ات. از زیرزمینی خود به طرف زیرزمینی تو می‌کنم. | Qurban? It is me, Hawa, your neighbour. I am digging from my cellar to yours. | What the Potatoes Cover |
+| مأمور مالیه از هر سه بوجی کچالو یکی را می‌برد. مه از خود را زیر زمین پنهان می‌کنم. | The taxman takes every third sack of potatoes. So I hide mine under the ground. | What the Potatoes Cover |
+| بیا، تو هم از طرف خود بکن! مگر فقط وقتی آسمان می‌غرد. بالای سر ما در سرک یک پیره‌دار می‌گردد. | Come, dig from your side! But only while it thunders. A guard walks in the street above us. | What the Potatoes Cover |
+| تک‌تک از دیوار آخر زیرزمینی می‌آید. آنجا برو و تو هم بزن. | The knocking comes from the wall at the far end. Go there and knock back. | What the Potatoes Cover |
+| نشان سبز: آسمان می‌غرد، بکن. نشان سرخ: زود بس کن. | Green sign: it thunders, dig. Red sign: stop at once. | What the Potatoes Cover |
+| حالا! بکن! | Now! Dig! | What the Potatoes Cover |
+| بس کن! حالا خاموشی است. پیره‌دار صدای کلنگ را می‌شنود. | Stop! It is quiet now. The guard can hear the pick. | What the Potatoes Cover |
+| پیره‌دار ایستاد و گوش کرد. حالا پس روان شد. این بار بخت یاری کرد. | The guard stood still and listened. Now he walks on. That was luck. | What the Potatoes Cover |
+| صدای کلنگت را می‌شنوم! خاک کم مانده. | I hear your pick! Not much earth is left. | What the Potatoes Cover |
+| پیش خاک آخر زیرزمینی برو و تا نشان سبز است بکن. | Go to the earth at the end of the cellar and dig while the sign is green. | What the Potatoes Cover |
+| سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم. | Salaam, Qurban. Now we have one big cellar, you and I. | What the Potatoes Cover |
+| از اینجا تا بازار کچالو هفت خانواده زیرزمینی دارند. اگر آنها را به هم برسانیم، تفنگ‌هایت را زیر تمام بازار برده می‌توانی. | Seven families have a cellar between here and the potato market. If we join them, you can carry your rifles through the whole bazaar. | What the Potatoes Cover |
+| و در سرک هیچ‌کس ما را نمی‌بیند. | And nobody in the street sees us. | What the Potatoes Cover |
+| روز بازار پرصدا است، باز خانواده‌ها می‌کنند. توته آخر از شما است، شب، وقتی آسمان می‌غرد. | By day the bazaar is loud, then the families dig. The last piece is for you, at night, when it thunders. | What the Potatoes Cover |
+| اول کدام زیرزمینی؟ هر کدام یک مشکل دارد. نقشه را ببین. | Which cellar first? Each one has its trouble. Look at the map. | What the Potatoes Cover |
+| کارتان خوب بود. حالا زیرزمینی دیگر. باز نقشه را ببین. | Good work. Now the next cellar. Look at the map again. | What the Potatoes Cover |
+| هر دو راه از دیوار آخر شروع می‌شود. پیش همان که می‌خواهی برو. | The two ways begin at the far wall. Go to the one you want. | What the Potatoes Cover |
+| زیرزمینی یوسف | Yusuf's cellar | What the Potatoes Cover |
+| وقت کندن آب داخل می‌شود | Water comes in while you dig | What the Potatoes Cover |
+| خاکش نرم است: زود کنده می‌شود | The earth is soft: quick to dig | What the Potatoes Cover |
+| به طرف زیرزمینی یوسف بکن | Dig to Yusuf's cellar | What the Potatoes Cover |
+| زیرزمینی حلبی‌ساز | The tinsmith's cellar | What the Potatoes Cover |
+| می‌ترسد. اول باید به تو باور کند | He is afraid. First he must trust you | What the Potatoes Cover |
+| چکش او هم صدایت را پنهان می‌کند | His hammer hides your noise too | What the Potatoes Cover |
+| به طرف زیرزمینی حلبی‌ساز بکن | Dig to the tinsmith's cellar | What the Potatoes Cover |
+| زیرزمینی نانوا | The baker's cellar | What the Potatoes Cover |
+| یک پیره‌دار درست بالایش می‌ایستد | A guard stands right above it | What the Potatoes Cover |
+| خاک کم مانده | Only a little earth is left | What the Potatoes Cover |
+| به طرف زیرزمینی نانوا بکن | Dig to the baker's cellar | What the Potatoes Cover |
+| زیرزمینی دریور | The driver's cellar | What the Potatoes Cover |
+| زمینش سخت است: وقت می‌گیرد | Hard ground: it takes long | What the Potatoes Cover |
+| از بالایش لاری تیر می‌شود و صدایت را پنهان می‌کند | Trucks pass above. They hide your noise too | What the Potatoes Cover |
+| به طرف زیرزمینی دریور بکن | Dig to the driver's cellar | What the Potatoes Cover |
+| هفت زیرزمینی زیر بازار | Seven cellars under the bazaar | What the Potatoes Cover |
+| چایخانه | Tea house | What the Potatoes Cover |
+| بی‌بی حوا | Bibi Hawa | What the Potatoes Cover |
+| بازار کچالو | Potato market | What the Potatoes Cover |
+| مشکل | Trouble | What the Potatoes Cover |
+| خوبی | Good | What the Potatoes Cover |
+| سه شب بعد | Three nights later | What the Potatoes Cover |
+| دو شب بعد | Two nights later | What the Potatoes Cover |
+| شب آخر | The last night | What the Potatoes Cover |
+| شام روز بعد | The next evening | What the Potatoes Cover |
+| خانواده‌ها این راه را در سه روز کندند. فقط همین توته آخر مانده، و از ما است. | The families dug this way in three days. Only this last piece is left, and it is ours. | What the Potatoes Cover |
+| از خاک آب می‌برآید. وقتی به زانویت رسید، با سطل بیرونش کن. آب صدا ندارد. | Water comes out of the earth. When it reaches your knees, bail it out. Water makes no noise. | What the Potatoes Cover |
+| آب بسیار بالا آمد. سطل را بگیر! | The water is too high. Take the bucket! | What the Potatoes Cover |
+| بس است. باز بکن. | That is enough. Dig again. | What the Potatoes Cover |
+| از بین آب آمدید! به زیرزمینی‌ام خوش آمدید. متوجه آب روی زمین باشید. | You came through the water! Welcome to my cellar. Mind the puddles. | What the Potatoes Cover |
+| بس کنید! بروید! اگر در زیرزمینی‌ام سوراخ پیدا کنند، مره می‌برند. | Stop! Go away! If they find a hole in my cellar, they take me. | What the Potatoes Cover |
+| هیچ‌کس پیدایش نمی‌کند. الماری‌ات را پیش سوراخ می‌مانیم. از طرف تو فقط یک الماری است. | Nobody will find it. We push your shelf in front of the hole. From your side there is only a shelf. | What the Potatoes Cover |
+| الماری‌ام... بلی. این خوب است. پس کمک‌تان می‌کنم. وقتی مه بالا چکش می‌زنم، شما پایین بکنید. | My shelf... Yes. That is good. Then I help you. When I hammer up here, dig down there. | What the Potatoes Cover |
+| داخل شدید! زود، الماری را پیش سوراخ تیله کنید. | You are in! Quick, push the shelf in front of the hole. | What the Potatoes Cover |
+| یک الماری می‌بینم و دیگر هیچ. مردم خوب استید. امشب آرام خواب می‌شوم. | I see a shelf and nothing else. Good people. I sleep well tonight. | What the Potatoes Cover |
+| صدای بوت را می‌شنوی؟ یک پیره‌دار بالای سر ما می‌گردد. وقتی بالای سرت ایستاد، بس کن، حتی اگر آسمان بغرد. | Do you hear the boots? A guard walks above us. When he stands over you, stop, even if it thunders. | What the Potatoes Cover |
+| این زمین سخت است. مگر سرک بالای سر ما است. وقتی لاری تیر می‌شود هم کنده می‌توانی. | This ground is hard. But the road is above us. When a truck passes, you can dig too. | What the Potatoes Cover |
+| این‌قدر آرام که خمیرم هم بیدار نشد. بیایید، نان گرم است. | So quiet that not even my dough woke up. Come in, there is warm bread. | What the Potatoes Cover |
+| هر روز از بالای این زمین تیر می‌شوم. امروز کسی از زیرش می‌برآید! خوش آمدید. | I drive over this ground every day. Today somebody comes up through it! Welcome. | What the Potatoes Cover |
+| رسیدیم! | We are through! | What the Potatoes Cover |
+| به آخر تونل برو و تا نشان سبز است بکن. | Go to the end of the tunnel and dig while the sign is green. | What the Potatoes Cover |
+| سطل پشت سرت سر آب است. بگیرش و آب را بیرون کن. | The bucket floats behind you. Take it and bail the water out. | What the Potatoes Cover |
+| الماری پهلوی سوراخ است. پیشش برو و تیله‌اش کن. | The shelf stands beside the hole. Go to it and push it. | What the Potatoes Cover |
+| این همه خاک باید برود. اگر در سرک ببینندش، می‌فهمند که ما زمین را می‌کنیم. | All this earth has to go. If they see it in the street, they know that we dig. | What the Potatoes Cover |
+| در بوجی کچالو بیرونش می‌بریم. مگر مأمور مالیه هر بوجی را وزن می‌کند. هیچ بوجی بالاتر از ۵۰ کیلو نباشد. | We carry it out in potato sacks. But the taxman weighs every sack. No sack over 50 kilos. | What the Potatoes Cover |
+| خاک از کچالو سنگین‌تر است. پس بوجی را فقط تا نیم خاک پر کن. بالایش کاه، و سر آن کچالو. | Earth is heavier than potatoes. So fill the sack only half with earth. Straw comes on it, and potatoes on top. | What the Potatoes Cover |
+| بسیار سنگین شد! این بوجی کچالو نیست. خالی‌اش کن و باز پر کن. | Too heavy! That is no sack of potatoes. Tip it out and fill it again. | What the Potatoes Cover |
+| وزنش خوب است. کاه، کچالو... و خاک را هیچ‌کس نمی‌بیند. | Good weight. Straw, potatoes... and nobody sees the earth. | What the Potatoes Cover |
+| سه بوجی شد. دو تایش را ما می‌بریم، یکی را تو. آهسته از پیش مأمور مالیه تیر شو. | Three sacks. We take two, you take one. Walk slowly past the taxman. | What the Potatoes Cover |
+| ایستاد شو. ترازو را می‌خوانم. | Stand still. I read the scale. | What the Potatoes Cover |
+| چهل و شش کیلو. بازش کن... کچالو. هر روز فقط کچالو! | Forty-six kilos. Open it... Potatoes. Every day only potatoes! | What the Potatoes Cover |
+| امسال کچالو خوب شد. | It was a good year for potatoes. | What the Potatoes Cover |
+| برو، برو. نفر دیگر! | Go, go. The next one! | What the Potatoes Cover |
+| خوب شد. امشب این خاک را در زمین خود هموار می‌کنم. در زمین هیچ‌کس خاک را نمی‌پالد. | Good. Tonight I spread this earth on my field. Nobody looks for earth on a field. | What the Potatoes Cover |
+| پیش بوجی خالی زیر ترازو برو و پرش کن. وقتی عقربه در سبز آمد، بس کن. | Go to the empty sack under the scale and fill it. Stop when the needle is in the green. | What the Potatoes Cover |
+| زینه پهلوی دیوار است. با بوجی بالا برو. | The ladder is beside the wall. Go up with the sack. | What the Potatoes Cover |
+| کراچی پشت مأمور مالیه، در کنار سرک است. | The cart stands behind the taxman, at the side of the road. | What the Potatoes Cover |
+| گوش کن. دو نفر از زینه پایین می‌آیند. می‌خواهند بوجی‌ها را حساب کنند. | Listen. Two men are coming down the ladder. They want to count the sacks. | What the Potatoes Cover |
+| اگر تونل ما را ببینند، همه ما تباه استیم. چراغ‌ها را گل کن، باز در تاریکی بیندازشان. | If they see our tunnel, we are all lost. Put out the lamps, then knock them down in the dark. | What the Potatoes Cover |
+| اینجا چرا این‌قدر تاریک است؟ | Why is it so dark down here? | What the Potatoes Cover |
+| بوجی‌ها را حساب کن. مه خانه می‌روم. | Count the sacks. I want to go home. | What the Potatoes Cover |
+| کی است آنجا؟ | Who is there? | What the Potatoes Cover |
+| هر دویش بی‌هوش است. بسته‌شان می‌کنیم و همین‌جا نگاه می‌کنیم. | Both of them sleep. We tie them up and keep them down here. | What the Potatoes Cover |
+| مه برای‌شان نان و کچالو می‌آورم. وقتی دره آزاد شد، خانه رفته می‌توانند. | I bring them bread and potatoes. When the valley is free, they can go home. | What the Potatoes Cover |
+| اول هر دو چراغ را گل کن. در دیوار آویزان است، یکی در هر سر. | Put out both lamps first. They hang on the wall, one at each end. | What the Potatoes Cover |
+| آنها طرف بوجی‌ها می‌بینند. از پشت آهسته نزدیک یکی‌شان برو و بیندازش. | They look at the sacks. Creep up behind one of them and knock him down. | What the Potatoes Cover |
+| پشت این خاک زیرزمینی بازار کچالو است. این توته آخر است. | Behind this earth is the cellar of the potato market. It is the last piece. | What the Potatoes Cover |
+| زیرزمینی بازار! بالا برو و ببین کجا رسیدیم. | The market cellar! Go up and look where we are. | What the Potatoes Cover |
+| بازار کچالو. از زیر تمام بازار آمدیم، و هیچ‌کس ما را ندید. | The potato market. We walked under the whole bazaar, and nobody saw us. | What the Potatoes Cover |
+| پس تفنگ‌ها را بیارید. این زیرزمینی از امروز گدام ما است. | Then bring the rifles. This cellar is our store from today. | What the Potatoes Cover |
+| چهل تفنگ زیر چهل بوجی کچالو. بگذار حساب کنند. | Forty rifles under forty sacks of potatoes. Let them count. | What the Potatoes Cover |
+| یک راه زیر تمام بازار. با این چه کنیم؟ | A way under the whole bazaar. What do we do with it? | What the Potatoes Cover |
+| فعلاً پنهان می‌شویم. برای امروز بس است. | For now we hide. That is enough for today. | What the Potatoes Cover |
+| خاک برای امروز بس است. چایم پر خاک شده. | Enough earth for today. My tea is full of it. | What the Potatoes Cover |
+| زینه در آخر این زیرزمینی است. پیشش برو و بالا شو. | The ladder is at the end of this cellar. Go to it and climb up. | What the Potatoes Cover |
+| صندوق را پهلوی دیگرها بمان. | Put the crate down beside the others. | What the Potatoes Cover |
+| ببین کی تک‌تک می‌کند | Find out who knocks | What the Potatoes Cover |
+| پیش دیوار آخر زیرزمینی برو | Go to the wall at the end of the cellar | What the Potatoes Cover |
+| تا بی‌بی حوا راه بکن | Dig through to Bibi Hawa | What the Potatoes Cover |
+| پیش خاک {E} را بگیر، مگر فقط تا نشان سبز است | Hold {E} at the earth, but only while the sign is green | What the Potatoes Cover |
+| زیرزمینی دیگر را انتخاب کن | Choose the next cellar | What the Potatoes Cover |
+| نقشه را بخوان، باز پیش یکی از دو نشان برو و {E} را بزن | Read the map, then go to one of the two marks and press {E} | What the Potatoes Cover |
+| آب را بیرون کن | Bail the water out | What the Potatoes Cover |
+| پیش سطل {E} را بزن | Press {E} at the bucket | What the Potatoes Cover |
+| الماری را پیش سوراخ تیله کن | Push the shelf in front of the hole | What the Potatoes Cover |
+| پیش الماری {E} را بزن | Press {E} at the shelf | What the Potatoes Cover |
+| بوجی را بالا به سرک ببر | Carry the sack up to the street | What the Potatoes Cover |
+| پیش زینه {E} را بزن | Press {E} at the ladder | What the Potatoes Cover |
+| بوجی را سر ترازوی مأمور مالیه بمان | Put the sack on the taxman's scale | What the Potatoes Cover |
+| پیشش برو و {E} را بزن | Walk to him and press {E} | What the Potatoes Cover |
+| بوجی را سر کراچی بار کن | Load the sack on the cart | What the Potatoes Cover |
+| پیش کراچی {E} را بزن | Press {E} at the cart | What the Potatoes Cover |
+| توته آخر را بکن | Dig the last piece | What the Potatoes Cover |
+| بالا به بازار کچالو برو | Go up to the potato market | What the Potatoes Cover |
+| صندوق آخر تفنگ‌ها را بمان | Put down the last crate of rifles | What the Potatoes Cover |
+| پیش صندوق‌های دیگر ببرش و {E} را بزن | Carry it to the other crates and press {E} | What the Potatoes Cover |
+| بوجی‌ها را پر کن: (…) از ۳ | Fill the sacks: (…) of 3 | What the Potatoes Cover |
+| پیش بوجی {E} را بگیر. وقتی عقربه در سبز آمد، ایلایش کن | Hold {E} at the sack. Let go when the needle is in the green | What the Potatoes Cover |
+| بوجی‌ها را پر کن: 1 از ۳ | Fill the sacks: 1 of 3 | What the Potatoes Cover |
+| بوجی‌ها را پر کن: false از ۳ | Fill the sacks: false of 3 | What the Potatoes Cover |
+| چراغ‌ها را گل کن: (…) مانده | Put out the lamps: (…) left | What the Potatoes Cover |
+| پیش چراغ {E} را بزن | Press {E} at a lamp | What the Potatoes Cover |
+| چراغ‌ها را گل کن: 1 مانده | Put out the lamps: 1 left | What the Potatoes Cover |
+| چراغ‌ها را گل کن: false مانده | Put out the lamps: false left | What the Potatoes Cover |
+| آن دو نفر را بینداز: (…) مانده | Knock the two men down: (…) left | What the Potatoes Cover |
+| با {C} خم برو. از پشت {E} را بزن. اگر دیدندت: {Click} | Creep with {C}. From behind press {E}. If they see you: {Click} | What the Potatoes Cover |
+| آن دو نفر را بینداز: 1 مانده | Knock the two men down: 1 left | What the Potatoes Cover |
+| آن دو نفر را بینداز: false مانده | Knock the two men down: false left | What the Potatoes Cover |
+| تک‌تک | Knocking | What the Potatoes Cover |
+| همین راه را بگیر | Take this way | What the Potatoes Cover |
+| تو هم بزن | Knock back | What the Potatoes Cover |
+| خاک | Earth | What the Potatoes Cover |
+| بگیر: کندن | Hold: dig | What the Potatoes Cover |
+| سطل | Bucket | What the Potatoes Cover |
+| آب را بیرون کن | Bail water | What the Potatoes Cover |
+| الماری | Shelf | What the Potatoes Cover |
+| تیله کن | Push | What the Potatoes Cover |
+| بوجی خالی | Empty sack | What the Potatoes Cover |
+| بگیر: بوجی را پر کن | Hold: fill the sack | What the Potatoes Cover |
+| زینه | Ladder | What the Potatoes Cover |
+| بالا برو | Go up | What the Potatoes Cover |
+| ترازوی مأمور مالیه | Taxman's scale | What the Potatoes Cover |
+| بوجی را بمان | Put the sack on it | What the Potatoes Cover |
+| کراچی | Cart | What the Potatoes Cover |
+| بوجی را بار کن | Load the sack | What the Potatoes Cover |
+| چراغ | Lamp | What the Potatoes Cover |
+| گلش کن | Put it out | What the Potatoes Cover |
+| بیندازش | Knock him down | What the Potatoes Cover |
+| بوجی حساب می‌کند | He counts sacks | What the Potatoes Cover |
+| تفنگ‌ها | Rifles | What the Potatoes Cover |
+| صندوق را بمان | Put the crate down | What the Potatoes Cover |
+| آسمان می‌غرد! حالا بکن | Thunder! Dig now | What the Potatoes Cover |
+| چکش می‌زند! حالا بکن | The hammer rings! Dig now | What the Potatoes Cover |
+| لاری تیر می‌شود! حالا بکن | A truck passes! Dig now | What the Potatoes Cover |
+| سبز: {E} را بگیر و بکن. سرخ: ایلایش کن | Green: hold {E} and dig. Red: let go | What the Potatoes Cover |
+| با {C} خم شو و آهسته نزدیکش برو | {C} to creep up on him | What the Potatoes Cover |
+| {Click} زدن، {RightClick} دفاع | {Click} to hit, {RightClick} to guard | What the Potatoes Cover |
+| ترازو | The scale | What the Potatoes Cover |
+| مأمور مالیه: هیچ بوجی بالاتر از ۵۰ کیلو نباشد | Taxman: no sack over 50 kg | What the Potatoes Cover |
+| کیلو | kg | What the Potatoes Cover |
+| صدای کلنگ را سه بار شنیدند و پایین آمدند. | They heard the pick three times and came down. | What the Potatoes Cover |
+| پیش از خلاص شدن خط سبز {E} را ایلا کن، و تا غرش دیگر صبر کن. | Let go of {E} before the green bar is empty, and wait for the next thunder. | What the Potatoes Cover |
+| آن دو نفر تونل را پیدا کردند و پیره‌دارها را صدا زدند. | The two men found the tunnel and called the guards. | What the Potatoes Cover |
+| زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
+| آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
+| در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
