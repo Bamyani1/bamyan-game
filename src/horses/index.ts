@@ -27,6 +27,7 @@ export class Riding {
   get riding() { return this.state === 'ride'; }
   get mounted() { return !!this.cur && this.state !== 'walk' && this.state !== 'none'; } get yaw() { return this.cur?.body.yaw ?? 0; } /** he aims with a gun: the reins steer, not the view */ aims = false;
   /** Both reins in the left hand: the right one is free for a gun. */ oneHand(on: boolean) { this.seat.one = on; }
+  get speed() { return this.cur?.body.speed ?? 0; }
   /** How much the saddle shakes his arm, 0 at a stand .. 1 in a gallop. */ get shake() { const s = this.cur; return this.state !== 'ride' || !s ? 0 : s.flying ? 1 : clamp(abs(s.speed) / PACE.gallop, 0, 1) ** 0.8; }
 
   // getting on and off, always from his left side
@@ -102,7 +103,7 @@ export class Riding {
     if (s && (P.state === 'dead' || !this.may(s))) { const p = this.seat.ground(V()), on = this.state !== 'walk'; this.leave(true); if (on && P.state !== 'dead') { P.setControl(true); this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, s.body.yaw); } }
     if (this.state === 'none' && P.state === 'foot' && g.ui.blocking !== true) { if (g.input.pressed('KeyF')) { const id = g.interact.current?.id; for (const [o, i] of this.ids) if (i === id) void this.board(o); } if (g.input.pressed('KeyH') && (this.mine ? this.may(this.mine) : !g.missions.active && this.list.some((o) => hypot(o.p.x - P.position.x, o.p.z - P.position.z) < 60))) this.call(); }
     for (const o of this.list) { if (o === this.cur && this.state !== 'walk') { if (this.state === 'ride') this.reins(dt); else o.go(dt, 0, o.body.yaw); } else o.alone(dt); if (o.mind === 'graze' && o !== this.mine && !o.story && hypot(o.p.x - o.home.x, o.p.z - o.home.z) > 60 && hypot(o.p.x - P.position.x, o.p.z - P.position.z) > 300) o.put(o.home.x, o.home.z, o.home.yaw); }
-    if (this.cur) { if (this.state === 'on') this.u = min(1, this.u + dt / ON); else if (this.state === 'off') this.u = max(0, this.u - dt / OFF); if (this.state === 'on' || this.state === 'off') this.cur.body.rider = this.u > 0.45 ? 1 : 0; if (this.state === 'ride') { this.known += dt; this.panel(true); } }
+    if (this.cur) { if (this.state === 'on') this.u = min(1, this.u + dt / ON); else if (this.state === 'off') this.u = max(0, this.u - dt / OFF); if (this.state === 'on' || this.state === 'off') this.cur.body.rider = this.u > 0.45 ? 1 : 0; if (this.state === 'ride') { this.known += dt; /* the corner belongs to the gun while he holds one */ this.panel(this.seat.one ? null : true); } }
     for (const o of this.list) { if (o === this.cur && this.state !== 'walk') this.seat.reins(o.body, this.u); o.live(dt); } if (this.cur && this.state !== 'walk') this.carry();
   }
 }
