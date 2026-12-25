@@ -2677,10 +2677,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صدای موتر! حالا هیچ‌کس سر سرک نباشد! | An engine! Nobody on the road now! | Twenty-Three in the Dust |
 | تیر شد. برو. | It is past. Go on. | Twenty-Three in the Dust |
 | صبر کن. بیست‌ودو نفر می‌شمارم. بابه حبیب نیست. | Wait. I count twenty-two. Baba Habib is missing. | Twenty-Three in the Dust |
-| چهل سال زنگ مکتب ما را زده. زنگ پیشش است. گوش کن، می‌زند! | He has rung the bell of our school for forty years. He has it with him. Listen, he rings it! | Twenty-Three in the Dust |
+| زنگ مکتب ما پیشش است. گوش کن، می‌زند! | He has our school bell with him. Listen, he rings it! | Twenty-Three in the Dust |
 | مه اینجا استم! کتاب از دستم افتاد، باز ریسمان گم شد. | I am here! The book fell out of my hand, and then the rope was gone. | Twenty-Three in the Dust |
 | بازویم را بگیر، بابه. حالا زنگ را نزن. | Hold my arm, Baba. Leave the bell quiet now. | Twenty-Three in the Dust |
-| زانویم پیر است، مگر به خاطر تو تیز می‌رود. | My knee is old, but it hurries for you. | Twenty-Three in the Dust |
+| چهل سال برای مکتب زدمش. زانویم پیر است، مگر می‌آیم. | Forty years I rang it for the school. My knee is old, but I come. | Twenty-Three in the Dust |
 | چهار پیره‌دار صدای زنگ را شنیدند. در گرد راه را گم کرده‌اند و این طرف می‌آیند. بشین و شور نخور! | Four guards heard the bell. They are lost in the dust and come this way. Sit down and keep still! | Twenty-Three in the Dust |
 | سرک کجاست؟ هیچ چیز نمی‌بینم! | Where is the road? I see nothing! | Twenty-Three in the Dust |
 | صدای یک زنگ بود. همین‌جاها. | There was a bell. Here, somewhere. | Twenty-Three in the Dust |
@@ -2701,6 +2701,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ۲۳ نفر از پشتت ریسمان را گرفته‌اند | 23 people hold the rope behind you | Twenty-Three in the Dust |
 | ریسمان را تا پایه دیگر ببر | Take the rope to the next pole | Twenty-Three in the Dust |
 | طرف صدای قطی‌ها برو | Go where the tins rattle | Twenty-Three in the Dust |
+| اول سرش را با {E} بگیر | First take its end with {E} | Twenty-Three in the Dust |
 | ریسمان را به پایه بسته کن | Tie the rope to the pole | Twenty-Three in the Dust |
 | پیش پایه {E} را بزن | Press {E} at the pole | Twenty-Three in the Dust |
 | هر سه گروپ را تیر کن | Bring the three groups over | Twenty-Three in the Dust |
@@ -2713,11 +2714,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از پشتت می‌آید | He walks behind you | Twenty-Three in the Dust |
 | بشین و شور نخور تا پیره‌دارها تیر شوند | Sit down and keep still until the guards are past | Twenty-Three in the Dust |
 | {C}: بشین | {C}: sit down | Twenty-Three in the Dust |
-| چهار پیره‌دار را ایستاد کن | Stop the four guards | Twenty-Three in the Dust |
+| پیره‌دارها را ایستاد کن | Stop the guards | Twenty-Three in the Dust |
 | (…) نفر مانده | (…) left | Twenty-Three in the Dust |
 | ۱ نفر مانده | 1 left | Twenty-Three in the Dust |
 | false نفر مانده | false left | Twenty-Three in the Dust |
 | آن‌ها را به سموچ‌ها ببر | Lead them up to the caves | Twenty-Three in the Dust |
+| اول ریسمان را با {E} بگیر | First take the rope with {E} | Twenty-Three in the Dust |
 | پایه (…) از ۶ | Pole (…) of 6 | Twenty-Three in the Dust |
 | پایه ۱ از ۶ | Pole 1 of 6 | Twenty-Three in the Dust |
 | پایه false از ۶ | Pole false of 6 | Twenty-Three in the Dust |

@@ -70,12 +70,14 @@ export const CAVE = {
 export const GOAL = {
   walk: [['Lead them to the first pole', 'آن‌ها را تا پایه اول ببر'], ['23 people hold the rope behind you', '۲۳ نفر از پشتت ریسمان را گرفته‌اند']],
   carry: [['Take the rope to the next pole', 'ریسمان را تا پایه دیگر ببر'], ['Go where the tins rattle', 'طرف صدای قطی‌ها برو']],
+  take: [['Take the rope to the next pole', 'ریسمان را تا پایه دیگر ببر'], ['First take its end with {E}', 'اول سرش را با {E} بگیر']],
   tie: [['Tie the rope to the pole', 'ریسمان را به پایه بسته کن'], ['Press {E} at the pole', 'پیش پایه {E} را بزن']],
   bring: (k: number): [Pair, Pair] => [['Bring the three groups over', 'هر سه گروپ را تیر کن'], [`Here: ${k} of ${ALL}`, `اینجا: ${n(k)} از ${n(ALL)} نفر`]],
   bell: [['Find Baba Habib', 'بابه حبیب را پیدا کن'], ['Follow the sound of his bell', 'طرف صدای زنگش برو']],
   back: [['Bring him to the others', 'او را پیش دیگرها ببر'], ['He walks behind you', 'از پشتت می‌آید']],
   still: [['Sit down and keep still until the guards are past', 'بشین و شور نخور تا پیره‌دارها تیر شوند'], ['{C}: sit down', '{C}: بشین']],
   fight: (k: number): [Pair, Pair] => [['Stop the guards', 'پیره‌دارها را ایستاد کن'], [`${k} left`, `${n(k)} نفر مانده`]],
+  up: [['Lead them up to the caves', 'آن‌ها را به سموچ‌ها ببر'], ['First take the rope with {E}', 'اول ریسمان را با {E} بگیر']],
   climb: (k: number): [Pair, Pair] => [['Lead them up to the caves', 'آن‌ها را به سموچ‌ها ببر'], [`Pole ${k} of 6`, `پایه ${n(k)} از ۶`]],
   cave: (k: number): [Pair, Pair] => [['Get everybody into the cave', 'همه را درون سموچ ببر'], [`Safe: ${k} of ${ALL}`, `در امان: ${n(k)} از ${n(ALL)} نفر`]],
 } satisfies Record<string, [Pair, Pair] | ((k: number) => [Pair, Pair])>;
