@@ -67,7 +67,7 @@ export class Steed {
     // up and down hill; a steep bank is no way
     const s = sin(b.yaw), c = cos(b.yaw), rise = (w.heightAt(this.p.x + s * 2, this.p.z + c * 2) - w.heightAt(this.p.x - s * 0.5, this.p.z - c * 0.5)) / 2.5; if (want > 0) { if (rise > 0.12) want *= clamp(1.18 - 1.45 * rise, 0, 1); else if (rise < -0.15) want = min(want, clamp(13 + rise * 22, 1.2, 12)); if (rise > 0.8) want = 0; } if (want > 3.2 && w.wetAt(this.p.x, this.p.z) > 0.9) want = 3.2;
     if (b.speed < 0 || want < 0) { const back = this.ahead(b.yaw + PI, 2.2); if (back) want = 0; }
-    b.go(dt, want, yaw, want < v - 3 ? 7 : BRAKE); this.clear(); const E = w.end; if (E) { _v.set(s * b.speed, 0, c * b.speed); if (E.hold(this.g as never, this.p.x, this.p.z, _v, 3)) b.speed = min(b.speed, 0.4); }
+    b.go(dt, want, yaw, want < v - 3 ? 7 : BRAKE); if (this.near < 90 || (this.n = (this.n + 1) % 6) === 0) this.clear(); const E = w.end; if (E) { _v.set(s * b.speed, 0, c * b.speed); if (E.hold(this.g as never, this.p.x, this.p.z, _v, 3)) b.speed = min(b.speed, 0.4); }
   }
   private fly(dt: number) {
     const j = this.jump!, b = this.body; if (j.ready > 0) { j.ready -= dt; b.crouch = 1 - max(0, j.ready) / 0.1; b.go(dt, j.v, b.yaw); j.y0 = this.p.y; if (j.ready <= 0) { b.speed = j.v; b.crouch = 0; } return; }
@@ -102,15 +102,15 @@ export class Steed {
     b.graze = this.mind === 'graze' && d > 2.6 && sin(this.g.time * 0.11 + this.home.x) > -0.55 && this.g.world.surfaceAt(this.p.x, this.p.z) !== 'asphalt' ? 1 : 0; b.alert = this.mind === 'come' ? 0.8 : d < 9 ? 0.45 : 0.1; b.eye = d < 11 && b.graze === 0 ? _look.copy(P).setY(P.y + 1.4) : null;
     if ((this.neigh -= dt) < 0) { this.neigh = 45 + Math.random() * 90; if (d < 70) this.g.audio.play(Math.random() < 0.65 ? 'snort' : 'horse', { pos: this.p, vol: 0.6 }); }
   }
-  private way = 0; private past = 0;
+  private n = 0; private way = 0; private past = 0;
   /** After he has been moved: legs, sounds, the shape others bump into. */
   live(dt: number) {
     const b = this.body, cam = this.g.camera.position, v = abs(b.speed); this.near = hypot(cam.x - this.p.x, cam.z - this.p.z); this.fright = max(0, this.fright - dt); b.fear = min(1, this.fright); this.landed = max(0, this.landed - dt * 2.5); this.wind = clamp(this.wind + dt * (v > 9 ? -0.045 / this.nature.wind : v > 5.5 ? 0.02 : 0.07), 0, 1);
-    if (this.near > 420) { b.root.visible = false; return; } b.detail(this.near, this.may); b.step(dt); if (this.near < 150 || this.mind === 'ridden') this.solid();
+    if (this.near > 420) { b.root.visible = false; return; } b.detail(this.near, this.may); this.owed += dt; if (this.near > 90 && this.owed < 0.045) return; b.step(this.owed); this.owed = 0; if (this.near < 150 || this.mind === 'ridden') this.solid();
     if (this.near < 70) for (const h of b.steps) { const k = this.g.world.surfaceAt(h.x, h.z); _a.set(h.x, h.y, h.z); this.g.audio.play(HOOF[k], { pos: _a, vol: (0.42 + min(0.58, v * 0.07)) * (h.fore ? 1 : 0.85), rate: 1.05 - min(0.12, v * 0.012) }); if (v > 5 && Math.random() < v * 0.09) this.dust(1 + min(3, v * 0.2)); }
     const br = b.breath; if (this.near < 25 && br > 0.25 && (this.puff -= dt * (0.4 + br)) < 0) { this.puff = 1.1; this.g.audio.play('horse_breath', { pos: b.at('head', _b.set(0, 1.5, 1.5), _a), vol: 0.35 + br * 0.5 }); }
   }
   private may = (o: THREE.Object3D) => { const e = this.g.engine as unknown as { gate?: { may(o: THREE.Object3D): boolean } }; return e.gate?.may(o) ?? true; };
-  private puff = 1;
+  /** time his legs still have to make up for: far away they move twenty times a second */ private owed = 0; private puff = 1;
   remove() { this.body.remove(); this.g.physics.world.removeRigidBody(this.rb); }
 }

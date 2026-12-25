@@ -3,6 +3,8 @@ import type { Rig } from '../actors/rig';
 import type { Horse } from '../world/animals/horse';
 /** How a rider gets into the saddle and sits in it: hands on horn and cantle, left foot into the stirrup, the right leg over the croup; then his hips go with the back of the horse and his hands with its head. */
 const ss = THREE.MathUtils.smoothstep, { sin, cos, PI, max, min, abs } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), wrap = (a: number) => Math.atan2(sin(a), cos(a));
+/** Behind the saddle, for somebody who is taken along. */
+const BACK = V(0, 1.6, -0.42);
 const _a = V(), _b = V(), _c = V(), _h = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 /** Hips in the saddle; and on the way there, beside a standing horse: share of the way, place. */
 const HIPS = V(0, 1.565, 0), WAY: [number, THREE.Vector3][] = [[0, V(0.66, 0.96, 0.02)], [0.2, V(0.6, 0.93, 0.02)], [0.46, V(0.4, 1.56, 0.04)], [0.62, V(0.24, 1.78, 0.05)], [0.8, V(0.03, 1.7, 0.02)], [1, HIPS]];
@@ -15,8 +17,8 @@ const soft = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => { 
 export interface Sitter { root: THREE.Object3D }
 export class Seat {
   /** Both reins in the left hand, the right one free for a gun or a rope. */ one = false; private free = 0;
-  h: Horse | null = null; /** 1 he gets on and off on the left of the horse, -1 on the right */ side = 1; yaw = 0; private y0 = 0; private hold = [V(), V()]; private sits = false; private lag = V(); private bob = 0; private vel = 0; private sway = 0; private pitch = 0; private lean = 0; private grip = 0; private P: Sitter | null = null; /** where his hips are, from the middle of the back */ readonly hips: Readonly<THREE.Vector3> = HIPS; private last = 0; private hy = 0.6;
-  start(P: Sitter, h: Horse, now: boolean) { this.P = P; this.h = h; this.side = 1; this.y0 = h.position.y; this.sits = false; this.bob = this.vel = this.sway = this.pitch = this.lean = 0; this.last = 0; this.grip = now ? 1 : 0; this.lag.set(0, 0, 0); }
+  h: Horse | null = null; /** 1 he gets on and off on the left of the horse, -1 on the right */ side = 1; yaw = 0; private y0 = 0; private hold = [V(), V()]; private sits = false; private lag = V(); private bob = 0; private vel = 0; private sway = 0; private pitch = 0; private lean = 0; private grip = 0; private P: Sitter | null = null; /** where his hips are, from the middle of the back */ hips: Readonly<THREE.Vector3> = HIPS; /** he sits behind the rider and holds on to him */ behind = false; private last = 0; private hy = 0.6;
+  start(P: Sitter, h: Horse, now: boolean, behind = false) { this.behind = behind; this.hips = behind ? BACK : HIPS; this.P = P; this.h = h; this.side = 1; this.y0 = h.position.y; this.sits = false; this.bob = this.vel = this.sway = this.pitch = this.lean = 0; this.last = 0; this.grip = now ? 1 : 0; this.lag.set(0, 0, 0); }
   end(r?: Rig | null) { this.h = null; if (!r) return; r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = r.bend = r.elbows = r.twist = 0; r.palms[0].elbow = r.palms[1].elbow = undefined; r.loose = false; }
   /** Beside the horse, on the ground. */
   ground(out: THREE.Vector3) { return this.h!.at('spine2', _a.set(0.7 * this.side, 0, 0.02), out); }
@@ -31,7 +33,8 @@ export class Seat {
     // his weight: he rises to the trot, follows the canter with his hips, stands in the stirrups in a gallop and over a jump
     const v = abs(h.speed), acc = dt > 0 ? (h.speed - this.last) / dt : 0; this.last = h.speed; const jump = h.air !== null ? 1 : h.crouch, trot = h.gait === 1 ? 1 : 0, two = max(jump, h.gait === 3 ? 0.75 : h.gait === 2 ? 0.22 : 0), e = (k: number) => 1 - Math.exp(-k * dt); this.lean += (0.05 + 0.5 * two + 0.05 * trot - 0.012 * THREE.MathUtils.clamp(-acc, 0, 8) - this.lean) * e(5); const rise = (trot * 0.045 * (1 + sin(h.beat * 2 * PI)) + two * 0.1) * sit; this.bob += (rise - this.bob) * e(16);
     // seat in the world; the hips take up most of the pitching of the back
-    const seat = u < 1 ? soft(WAY, u, _b) : _b.copy(HIPS); this.at(seat, _b); const y = this.look(u); h.turned('spine2', _q); _e.setFromQuaternion(_q, 'YXZ'); this.pitch += (_e.x * 0.45 - this.pitch) * e(14); this.sway += (_e.z * 0.75 - this.sway) * e(12); R.quaternion.setFromEuler(_e.set(this.pitch * sit, y, this.sway * sit, 'YXZ')); _b.y += this.bob; R.position.copy(_b).sub(_c.set(hx, hy, hz).applyQuaternion(R.quaternion)); R.updateMatrixWorld();
+    const seat = u < 1 ? soft(WAY, u, _b) : _b.copy(this.hips); this.at(seat, _b); const y = this.look(u); h.turned('spine2', _q); _e.setFromQuaternion(_q, 'YXZ'); this.pitch += (_e.x * 0.45 - this.pitch) * e(14); this.sway += (_e.z * 0.75 - this.sway) * e(12); R.quaternion.setFromEuler(_e.set(this.pitch * sit, y, this.sway * sit, 'YXZ')); _b.y += this.bob; R.position.copy(_b).sub(_c.set(hx, hy, hz).applyQuaternion(R.quaternion)); R.updateMatrixWorld();
+    if (this.behind) return this.cling(r);
     // over the horn on the way up, upright or forward in the saddle
     r.bend = u < 1 ? 0.12 * ss(u, 0, 0.15) + 0.5 * ss(u, 0.3, 0.52) * (1 - ss(u, 0.74, 0.96)) + this.lean * ss(u, 0.9, 1) : this.lean; r.twist = THREE.MathUtils.clamp(h.spin * 0.18, -0.2, 0.2) * sit; r.elbows = 0.25 * sit;
     // feet: the near one in the stirrup first, the far one over the croup
@@ -45,6 +48,11 @@ export class Seat {
       if (take < 1) { if (near) { this.at(_h.set(0.03, 1.66, 0.33), g); } else this.at(_h.set(0.06, 1.63, u < 0.6 ? -0.2 : 0.3), g); }
       if (take > 0) { this.rein(i, _b); if (take < 1) g.lerp(_b, take); else g.copy(_b); } R.worldToLocal(o.p.copy(g)); o.f.set(-x * 0.28 * take, -0.18 - 0.4 * (1 - take), 0.94).normalize(); o.n.set(-x * (0.35 + 0.6 * take), -(1 - 0.65 * take), -0.12).normalize(); o.grip = 0.75 + 0.25 * take; (o.elbow ??= V()).set(x * 0.45, -1, -0.45); if (take < 0.5) o.elbow = undefined;
     } void on; void cos;
+  }
+  /** Legs down along the flanks, arms round the one in front. */
+  private cling(r: Rig) {
+    const R = this.P!.root; r.bend = 0.1 + this.lean * 0.8; r.twist = 0; r.elbows = 0.2; _q2.copy(R.quaternion).invert();
+    for (let i = 0; i < 2; i++) { const x = i ? -1 : 1, o = r.palms[i]; this.at(_h.set(0.33 * x, 0.93, -0.3), _b); R.worldToLocal(r.footT[i].copy(_b)); r.footW[i] = 1; r.handW[i] = 0; o.w = 1; o.dir = 1; o.grip = 0.35; this.at(_h.set(0.13 * x, 1.78, 0.02), _b); R.worldToLocal(o.p.copy(_b)); o.f.set(-x * 0.55, 0.05, 0.83).normalize(); o.n.set(-x * 0.83, 0, -0.55).normalize(); (o.elbow ??= V()).set(x * 0.6, -0.8, -0.3); }
   }
   /** Where a hand holds its rein: over the horn, giving with the nod of the head, back when he pulls. */
   private rein(i: number, out: THREE.Vector3) { const h = this.h!, x = i ? -1 : 1, nod = h.joint('head', _c).y - h.position.y - 1.7; return h.at('spine2', _h.set(0.075 * x * (1 - this.free), 1.68 + 0.05 * h.rein, 0.4 - 0.13 * h.rein + 0.1 * THREE.MathUtils.clamp(-nod, -0.2, 0.5)), out); }
