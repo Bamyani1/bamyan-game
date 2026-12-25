@@ -106,6 +106,7 @@ Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and 
 5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
+- Guiding the player is one system for all missions, in `game/guide.ts`, reached through the calls of `run.ts` (`goal`, `reach`, `use`, `ride`, `teach`, `stay`, `did`, `fail`). It shows one goal, its marker, arrows on the ground (`ui/way.ts`), a button at the moment it is needed, and a reminder after 35 seconds without progress. How to use each call: `game/sangar/missions/README.md`, "Telling the player what to do". `node tools/qa/guide.mjs <mission>` writes down everything a newcomer sees, second by second.
 
 ## Sangar (the second story)
 A story of its own beside the first one, with its own entry in the title menu and its own save (`bamyan.sangar`); it never touches `bamyan.save`. Four friends, Gorg-e Khakestari (the Grey Wolf), led by Jan Mohsen, against the Dark Army, an invented armed movement that has taken the country. Everything about it is in `game/sangar`; a mission that has `tale: 'sangar'` belongs to it.
