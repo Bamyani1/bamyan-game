@@ -2,7 +2,7 @@ import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { V3 } from '../../core/types';
 import { crowd, pace, type Beast } from '../../world/animals/crowd';
-import { lamp, raise, sack, vec, via } from '../kit';
+import { heard, lamp, raise, sack, vec, via } from '../kit';
 import { canvasTex, item, once } from '../life/things';
 import type { Mission, Run, Said } from '../run';
 import { Load, N, face, turn, two } from '../story';
@@ -104,7 +104,7 @@ export const hot: Mission = {
     } },
     { id: 'upper', back: (m) => enter(m, START, 2, 0.06, 300), enter: async (m) => { m.g.ui.toast(['Gears', 'گیرها'], ['Q shifts down, E shifts up. Down only works when she is slow enough.', '{Q} گیر را پایین می‌کند، {E} بالا. پایین فقط وقتی می‌شود که آهسته باشی.']); const s1 = mark(m, -1660, -1118); await down(m, UPPER, (s) => s > s1); m.data.gone = 1; } },
     { id: 'lower', back: (m) => enter(m, mark(m, -1660, -1118), 2, 0.3, 210), enter: async (m) => {
-      const v = m.cars.get('truck') as Truck, end = mark(m, -1674, -640); await down(m, LOWER, (s) => s > end - 4 && Math.abs(v.speed) < 0.7); m.g.ui.unmark('goal'); m.g.audio.play('steam', { pos: v.position, vol: 0.9 }); m.g.ui.hush(); say(m, [[S, 'The truck has stopped! Thank God, nobody is hurt.', 'لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد.']]); let t = 0; await m.until((dt) => (t += dt) > 3.4 && (t > 10 || !m.g.ui.talking));
+      const v = m.cars.get('truck') as Truck, end = mark(m, -1674, -640); await down(m, LOWER, (s) => s > end - 4 && Math.abs(v.speed) < 0.7); m.g.ui.unmark('goal'); m.g.audio.play('steam', { pos: v.position, vol: 0.9 }); m.g.ui.hush(); say(m, [[S, 'The truck has stopped! Thank God, nobody is hurt.', 'لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد.']]); await heard(m, 10);
     } },
     { id: 'sand', back: (m) => { const L = line(m); m.data.lost ??= 0; load(m, L.len - 14); }, enter: async (m) => {
       const g = m.g, P = g.player; await m.guard(g.ui.fade(1, 0.7)); g.ui.hush(); (m.data.hill as Hill | undefined)?.end(); if (P.vehicle) g.vehicles.exit(); const v = m.cars.get('truck') as Truck, W = g.world, lost = m.data.lost as number, Y = 2.1, X0 = SAND.x, Z0 = SAND.z, q = (r: number, f: number, yaw = 0) => { const x = X0 - Math.cos(Y) * r + Math.sin(Y) * f, z = Z0 + Math.sin(Y) * r + Math.cos(Y) * f; return { x, z, y: W.floorAt(x, z), yaw: Y + yaw }; }; v.place(q(-0.2, -5.4).x, q(-0.2, -5.4).z, Y + Math.PI / 2 - 0.25); (m.data.pile as Pile).on.forEach((o) => (o.visible = false)); g.sky.set(19.7);
