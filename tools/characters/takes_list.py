@@ -6,5 +6,6 @@ TAKES = [
     *((f'Female1_{n}', 'acc', 0, None, 1, 'run') for n in ('C02_RunToStand', 'C03_Run', 'C17_RunTurnAround', 'C11_RunTurnLeft90', 'C16_RunTurnRight135')),
     ('strafe', 'emm', 0, None, 1, 'strafe', 1.35), ('Neutral_SW', 'sty', 6, 40, 1, 'strafe', 1.6), ('Neutral_BW', 'sty', 7, 55, 1, 'strafe', 1.6), ('Neutral_SR', 'sty', 6, 50, 1, 'strafe', 1.15), ('Neutral_BR', 'sty', 6, 40, 1, 'strafe', 1.15),
     ('Male1_B6_WalkBackwards', 'acc', 0, None, 1, 'strafe', 1.35), ('Male1_C07_RunBack', 'acc', 0, None, 1, 'strafe', 0.8), ('Male1_C06_StandToRunBack', 'acc', 0, None, 1, 'strafe', 0.8), ('Male1_C08_RunBackToStand', 'acc', 0, None, 1, 'strafe', 0.8),
+    ('m_idle_neutral_03', 'rb', 0, None, 1, 'stand'), ('m_idle_neutral_06', 'rb', 0, None, 1, 'stand'), ('m_idle_neutral_08', 'rb', 0, 30, 1, 'stand'),
     ('m_run_fast_01', 'rb', 0, None, 6, 'run'), ('m_run_fast_02', 'rb', 0, None, 6, 'run'),
 ]
