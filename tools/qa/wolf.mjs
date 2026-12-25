@@ -1,7 +1,7 @@
 // Pictures of Gorgak on a plain ground: node tools/qa/wolf.mjs <outdir> [side,head,rest,acts,walk,trot,run,turn,...]
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const [, , out = 'work/wolf', want = 'side'] = process.argv; fs.mkdirSync(out, { recursive: true }); const ROOT = path.resolve(import.meta.dirname, '../..');
-const srv = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5390 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch();
+const srv = await createServer({ root: ROOT, cacheDir: 'node_modules/.vite-wolf', logLevel: 'error', server: { port: 5390 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch();
 try {
   const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall')) console.log(m.text().slice(0, 900)); });
   await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/wolf.html`); await p.waitForFunction('document.title === "ready"', null, { timeout: 60000 });
