@@ -277,6 +277,24 @@ def siren(): loop('siren', -20, .2971 * 14, [('siren1', 3, 350, 9000, 1)], .2971
 def coins(): at('coins', -26, [('coin1', .32, .55), ('coin1', .8, 1.1), ('coin1', 2.8, .9)], -4, lo=600)
 
 
+
+# ---------- the wolf ----------
+def wolf_howl(): at('wolf_howl', -21, [('wolfh', t, 4.7) for t in (1.15, 6.95, 12.4, 17.15)], -3, 80, lo=180, hi=12000, a=.05)
+def wolf_growl(): out('wolf_growl', [bit('growl3', t, d, 45, 8000, .9, a=.2, b=.7, lead=0, clean=1.1) for t, d in ((12.4, 2.5), (16.7, 2.3), (20.9, 2.4), (47.6, 2.4))], -23, ['growl3'], -4)
+def wolf_bark(): out('wolf_bark', [bit('big1', t, .42, 70, 11000, .84, a=.004, b=.2, lead=.02, clean=1) for t in (.18, 3.78, 4.38, 5.14, 7.92)], -19, ['big1'], -3)
+def wolf_yelp(): out('wolf_yelp', [bit('whim1', t, d, 250, 12000, .9, a=.01, b=.1, lead=.01, clean=1.1) for t, d in ((1.02, .36), (1.88, .28), (2.38, .4), (3.6, .3))], -21, ['whim1'], -4)
+def wolf_pant(): loop('wolf_pant', -29, 9, [('pant1', 5, 150, 6500, 1)], .8, flat=.5)
+def wolf_paws(): walk('wolf_paws', [('light', .2, 7, 10)], -31, .25, sec=.16, lo=110, hi=5000)
+
+
+
+# ---------- a checkpoint: the stamp on a paper, the loudspeaker on its pole ----------
+def stamp(): out('stamp', [stack((0, bit('typap', p, .14, 500, 11000, a=.02, g=.3, clean=1)), (.1, bit('tapes', t, .16, 90, 5000, 1.3, 1, a=.001, b=.12)), (.1, bit('softpunch', q[0], .14, 60, 700, 1.15, .6, a=.001)), (.27, bit('typap', p + .1, .16, 700, 11000, a=.02, g=.2, clean=1))) for p, t, q in zip((4.2, 4.35, 9.4, 1.6), (.63, 1.38, 3.77, 5.78), spots('softpunch', .3, 11, 4, .4, 60, 3000))], -22, ['typap', 'tapes', 'softpunch'], -3)
+CLICK = .545
+def speaker_on(): out('speaker_on', [stack((0, bit('ehum', CLICK, .05, 300, 5000, g=.8, a=.0005, lead=.002)), (.02, bit('stat', t, 1.3, 450, 3600, g=.5, a=.01, b=.7)), (.03, bit('ehum', 3 + i, 1.3, 200, 2500, g=.35, a=.05, b=.5)), (.12, bit('feed', .22, .9, 500, 3800, 1.25 + .1 * i, .4, a=.05, b=.6))) for i, t in enumerate((6.05, 7.4, 9.2))], -21, ['ehum', 'stat', 'feed'])
+def speaker_off(): out('speaker_off', [stack((0, bit('stat', t, .2, 450, 3600, g=.5, a=.01, b=.06)), (.18, bit('ehum', CLICK, .06, 200, 5000, r, a=.0005, lead=.002))) for t, r in ((6.3, 1), (8.1, .85))], -24, ['stat', 'ehum'])
+
+
 if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and k != 'stack' and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0}
     for q in NAMES or F:

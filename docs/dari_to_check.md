@@ -599,5 +599,6 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 
 - رادیو چاینک : "Teapot Radio"; رادیو چارمغز : "Walnut Radio"; قصه‌های صندلی : "Sandali Stories" (sandali: the heated table of winter evenings) : invented stations
 - رادیو خاموش : "Radio off"
+- فقط خش‌خش : "Only noise"; هیچ ایستگاهی روی موج نیست. : "No station is on the air." : car radio while the Dark Army holds the town
 - صبح در کشتزار : "Morning in the fields"; سایهٔ چاشت : "Noon shade"; در راه : "On the road"; آب آرام : "Still water"; دود شام : "Evening smoke"; شب دره : "Night in the valley"; پای صخره : "Below the cliff"; تاق خالی : "The empty niche" : names of the pieces
 - ساختهٔ همین بازی : "made for this game" : maker of our own pieces, in the list only

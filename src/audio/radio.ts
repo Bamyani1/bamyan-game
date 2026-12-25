@@ -41,9 +41,9 @@ class Speaker {
 export class Radio {
   private dial: Station[] = []; private car: Speaker | null = null; private set: Speaker | null = null; private pan: PannerNode | null = null; private air: Knob | null = null; private spots: { s: string; x: number; y: number; z: number; a: number; b: number }[] = []; private at = -1;
   /** the station in the car, and how many were heard since it was switched on */ private tuned: Station | null = null; private tried = 0; private last = ''; private held = 0; private heldAt = -1; private quiet = false; private aside = false; private slow = 1;
-  constructor(private g: Game, private m: Mixer, private music: Music) {
+  constructor(private g: Game, private m: Mixer, private music: Music, /** the Dark Army lets no station be heard */ private town: { silenced: boolean }) {
     this.fill(list as Track[]); try { this.last = localStorage.getItem(KEY) ?? ''; } catch { /* no storage: the first station */ }
-    g.on('game:pause', (e) => { const now = m.ctx.currentTime; if (e.on) { if (this.heldAt < 0) this.heldAt = now; this.car?.hold(); this.set?.hold(); } else if (this.heldAt >= 0) { this.held += now - this.heldAt; this.heldAt = -1; } });
+    g.on('game:pause', (e) => { const now = m.ctx.currentTime; if (e.on) { if (this.heldAt < 0) this.heldAt = now; this.car?.hold(); this.set?.hold(); } else if (this.heldAt >= 0) { this.held += now - this.heldAt; this.heldAt = -1; this.slow = 1; } });
   }
   private fill(all: Track[]) { const old = new Map(this.dial.map((s) => [s.id, s.from])); this.dial = NAMES.map(([id, en, fa]) => { const l = all.filter((t) => t.station === id), len = l.reduce((n, t) => n + t.secs + GAP, 0); return { id, en, fa, list: l, len, from: old.get(id) ?? Math.random() * len }; }).filter((s) => s.list.length); }
   /** A file that cannot be played leaves the programme. */
@@ -54,7 +54,7 @@ export class Radio {
   private wall(x: number, z: number) { const w = this.g.world, r = w.nearestRoad(x, z, 60, 4); if (r) { x = r.road.p[r.k]; z = r.road.p[r.k + 2] - 7; } return { x, y: w.heightAt(x, z), z }; }
   /** Car radio. Each press goes to the next station, starting with the one heard last; after the last one it is off. */
   press() {
-    const n = this.dial.length; if (!n) return; if (this.tuned && this.tried >= n) { this.off(); this.g.ui.toast('Radio off', 'رادیو خاموش'); return; }
+    const n = this.dial.length; if (!n) return; if (this.town.silenced) { this.hiss(); this.g.ui.toast('Only noise · فقط خش‌خش', 'No station is on the air. · هیچ ایستگاهی روی موج نیست.'); return; } if (this.tuned && this.tried >= n) { this.off(); this.g.ui.toast('Radio off', 'رادیو خاموش'); return; }
     const s = this.tuned ? this.dial[(this.dial.indexOf(this.tuned) + 1) % n] : this.find(this.last)!; this.tuned = s; this.tried++; this.last = s.id; try { localStorage.setItem(KEY, s.id); } catch { /* not kept */ }
     this.car ??= new Speaker(this.m, this.g.assets.base, this.m.world, 90, 9000, this.lost); this.hiss(); const t = this.car.follow(s, this.clock()); this.tell(s, t ?? this.car.track); this.slow = 1;
   }
@@ -65,11 +65,11 @@ export class Radio {
   /** The noise between two stations. */
   private hiss() { const c = this.m.ctx, n = Math.floor(c.sampleRate * 0.35), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) * 0.09; const s = c.createBufferSource(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; s.buffer = b; s.connect(f); f.connect(this.m.bus.sfx); s.start(); }
   update(dt: number) {
-    if ((this.slow += dt) < 0.2 || this.heldAt >= 0 || this.m.ctx.state !== 'running') return; this.slow = 0; const g = this.g, m = this.m, mus = g.settings.music, clock = this.clock();
+    if ((this.slow += dt) < 0.2 || this.heldAt >= 0 || this.m.ctx.state !== 'running') return; this.slow = 0; const g = this.g, m = this.m, mus = g.settings.music, clock = this.clock(), mute = this.town.silenced; if (mute && this.tuned) this.off();
     if (this.tuned && this.car) { const t = this.car.follow(this.tuned, clock); this.car.level(mus * mus * 1.7 * (this.quiet ? 0.5 : 1)); if (t && !OWN.test(t.licence)) this.tell(this.tuned, t); }
     // the nearest set in reach plays; the one that plays keeps its place until another is clearly nearer
     const H = g.sky?.time ?? 12; let best = -1, bd = REACH; for (let i = 0; i < this.spots.length; i++) { const p = this.spots[i]; if (H < p.a || H > p.b) continue; const d = m.dist(p.x, p.y, p.z) - (i === this.at ? 5 : 0); if (d < bd) { bd = d; best = i; } }
-    if (this.tuned || !this.dial.length || mus < 0.02 || !/explore|tense|chase/.test(this.music.want ?? '')) best = -1; // silence that a scene has asked for is kept
+    if (mute || this.tuned || !this.dial.length || mus < 0.02 || !/explore|tense|chase/.test(this.music.want ?? '')) best = -1; // silence that a scene has asked for is kept
     if (best < 0) { this.set?.off(); this.at = -1; } else {
       const p = this.spots[best], d = m.dist(p.x, p.y, p.z); if (!this.set) { this.pan = m.panner(3); const lp = m.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.connect(this.pan); this.pan.connect(m.bus.sfx); this.air = new Knob(m.ctx, lp.frequency, 4000); this.set = new Speaker(m, g.assets.base, lp, 280, 3800, this.lost); }
       if (best !== this.at) { this.set.off(); this.at = best; m.place(this.pan!, p.x, p.y, p.z); } const s = this.find(p.s); if (s) this.set.follow(s, clock); this.air!.to(d > m.close && (m.occluded?.(p.x, p.y, p.z) ?? false) ? 800 : 4000, 0.2); this.set.level(0.75 * Math.min(1, mus / 0.3) * Math.min(1, (REACH - d) / 12) * (this.quiet ? 0.6 : 1));

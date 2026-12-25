@@ -13,10 +13,10 @@ const pitch = (n: Npc) => (n.model.startsWith('woman') ? 1.45 : n.model === 'boy
 
 export function create(g: Game): System {
   let m: Mixer; try { m = new Mixer(g.assets.base + 'audio/'); } catch { g.audio = { play() {}, loop: () => DEAD, music() {}, duck() {}, radio() {}, setVolume() {} }; return { name: 'audio' }; }
-  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m), radio = new Radio(g, m, music); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
+  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m), radio = new Radio(g, m, music, amb); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
   const api: AudioApi = {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
-    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => { m.duck(d); radio.duck(d); }, radio: (k) => (k === 'next' ? radio.press() : radio.off()), setVolume: (k, v) => m.volume(k, v), prepare: (what) => m.prepare(what),
+    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => { m.duck(d); radio.duck(d); }, radio: (k) => (k === 'next' ? radio.press() : radio.off()), setVolume: (k, v) => m.volume(k, v), has: (n) => m.has(n), prepare: (what) => m.prepare(what), add: (id, list, base) => m.add(id, list, base), forget: (id) => m.forget(id),
   };
   // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
   music.suits = (last, first) => {
