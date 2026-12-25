@@ -1,5 +1,5 @@
 /** Scanned prop models close by: one batched draw for all of them. The generated version is hidden while the model shows. */
-import * as THREE from 'three';
+import * as THREE from 'three'; import { TOWN } from '../live';
 import { COOL, closing } from './lamps';
 import type { Game } from '../../core/types'; import { once } from '../../core/spare';
 import { ownLists } from '../../core/lists';
@@ -21,7 +21,7 @@ export function readItems(a: Float32Array, geo: THREE.BufferGeometry): Item[] {
 export class Props {
   mesh: THREE.BatchedMesh | null = null; private near: number[] = []; private far: number[] = []; private shown: Item[] = []; private ids: number[] = []; private sig = ''; private warm = 0;
   async load(g: Game, root: THREE.Object3D) {
-    (g.world as unknown as { shops: unknown }).shops = readShops(g.world.anchors);
+    { const shops = readShops(g.world.anchors); (g.world as unknown as { shops: unknown }).shops = shops; g.world.live.add(TOWN, { shops }); }
     const col: Tex[] = [], nor: Tex[] = [], parts: { kind: number; lite: boolean; g: THREE.BufferGeometry }[] = []; const id = (l: Tex[], t: THREE.Texture | null, mat: string, grey: boolean) => { if (!t?.image) return 255; const key = !t.name || /^Image/.test(t.name) ? mat : t.name; let k = l.findIndex((q) => q.key === key); if (k < 0) k = l.push({ key, img: t.image as CanvasImageSource, grey }) - 1; return k; };
     const take = (kind: number, scene: THREE.Object3D, a: number, b: number, lite: boolean) => {
       scene.updateMatrixWorld(true); const ms: THREE.Mesh[] = []; scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) ms.push(o as THREE.Mesh); }); const use = ms.slice(a, b); let nv = 0, ni = 0; for (const m of use) { nv += m.geometry.attributes.position.count; ni += m.geometry.index!.count; }

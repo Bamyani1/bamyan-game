@@ -65,7 +65,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Bots play well, people do not: a mission needs time and room to spare beyond what the bot needs.
 - Inside a command sandbox that blocks Chrome, the browser commands need permission to run outside it.
 
-Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town valley player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`. `window.__game` is the Game.
+Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritage town valley player npcs vehicles audio ui missions), `t=16.5` (hour), `cam=x,y,z,tx,ty,tz` (y above ground), `quality=high`, `city=<id>` (another city, see Cities below). `window.__game` is the Game.
 
 ## Places (x, z)
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
@@ -84,6 +84,18 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 
 ### The older steps, kept because `fixed/` came from them
 `tools/geo` in this order: `build_world.py` (everything from the open data), then small tools that run once each and stop if already done: `add_buildings.py` (houses missing from the open map), `clear_fields.py`, `level_pitch.py`, `level_runway.py`, `deepen_rivers.py`, `grade_roads.py` (lumps out of the paved roads), `step_houses.py` (natural slope under houses, long houses on slopes split into steps), `clear_places.py` (no crops under the fuel stations), `plant_park.py` (lawns and trees of the park), `tree_belts.py` (poplar blocks and belts along plot edges, fewer loose trees). A new `build_world.py` run needs all of them again.
+
+## Cities (`src/city`)
+
+One build holds every city, one page shows one: `?city=<id>` (none: Bamyan). `pick()` in `src/city/index.ts` loads that city's record before the world is read, and `here` is the record everywhere.
+
+- A record (`src/city/<id>/index.ts`, type in `types.ts`) says where the city lies on the earth (`frame`: the north-west corner of a tile in degrees; `toXZ` and `toDegrees` turn degrees into the game's metres), its `base` height above the sea, its folder below `public/data`, which modules of `main.ts` run in it, the box of its map picture, where somebody arrives (`start`), its main streets, important places and the roads closed at its edge.
+- Bamyan is the only city with the hand-made 4 km square (`core: 4`) and takes the old path through all code. Every other city is tiles alone (`core: 0`, `tiles.ts`): `World.load(city)` reads `valley.json`, `light.bin` and `far_height.bin` from its folder, `bare()` in `valley/format.ts` tells every thread that no tile is "town", `world/town/bare.ts` gives the houses their pictures, and the far mountains are the far ground alone. `g.world.core` says which of the two is loaded.
+- `level(x, z)` answers how much life a spot has: `full` (on a main street or in an important place), `road` (another main road) or `quiet`. Bamyan is full everywhere. Shops, people and names will ask it; nobody does yet.
+- Going to another city is a page load: `g.missions.depart(id, spot)` saves, leaves a note in `sessionStorage` and loads the page with `?city=`. The page that comes up shows no title, only the city's name until a key is pressed (the browser wants one for sound and mouse), then `resume()` puts him at the spot. In a city of tiles alone the old story and the free life of Bamyan are not offered.
+- Lists that come and go with a tile are in one place, `g.world.live` (`world/live.ts`): `doors`, `doorSize`, `shops`, `halls`, `seats`. The town registers its lists once under the key `TOWN` and is always there; `valley/village.ts` registers what the plan of a tile brings (`LayoutOut`: `doors` today, the others as soon as the house worker fills them) and drops it when the tile goes. A reader asks `live.all('shops')` each time, or `live.on('shops', f)` to hear of every list that comes and goes. Readers moved so far: smoke and steam of shops (`world/air.ts`). `BLIND=1 node tools/qa/live.mjs` goes to a far village and back 20 times and fails if lists, colliders or meshes are left behind.
+- Traffic drives only where `level()` is not `quiet` (`vehicles/roads.ts`); in Bamyan that is everywhere.
+- The format of a city's folder is in the project folder (`sangar/plan/city-format.md`). `node tools/qa/city.mjs <id>` checks a folder against it without a browser, `node tools/qa/level.mjs <id>` asks `level()`, and `node tools/qa/load.mjs out.png "qa&city=<id>" 300` loads it once, waits for the loading screen to go and gives console errors and a whole-screen picture. `node tools/city/grey.mjs` fetches the speed test's 48 tiles of Kabul as the test city `grey` (kept out of git).
 
 ## Who draws what
 - `world/valley` everything outside the 4 km square: tiles of 1 km that load ahead of the player (`docs/BIGGER_MAP.md`). `light.ts` shows the whole valley from the first picture on, `tile.ts` ground, roads and water of a loaded tile, `village.ts` its houses, `boards.ts` the name boards, `plots.ts` its houses as plots for the animals beside them.
