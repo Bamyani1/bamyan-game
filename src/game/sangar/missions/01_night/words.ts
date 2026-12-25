@@ -72,6 +72,7 @@ export const GOAL = {
   corner: [BRIDGE, ['The main road is behind these houses', 'سرک عمومی پشت این خانه‌هاست'], [N, 'Between the houses, to the road.', 'از بین خانه‌ها، طرف سرک.']],
   trucks: [['Let the trucks pass', 'بگذار موترها تیر شوند'], ['Stay behind the corner', 'پشت کنج بمان'], [N, 'Down, behind the corner. They must not see us.', 'خم شو، پشت کنج. نباید ما را ببینند.']],
   road: [BRIDGE, ['Cross the road', 'از سرک بگذر'], [N, 'Over the road, then along the river.', 'از سرک بگذریم، بعد کنار دریا.']],
+  round: [BRIDGE, ['Go round behind the big house, to the river', 'از پشت خانه کلان دور بخور، طرف دریا'], [N, 'Behind the big house, then down to the river.', 'از پشت خانه کلان، بعد پایین طرف دریا.']],
   send: [[`Send ${WOLF.name} to the bridge`, `${WOLF.dari} را طرف پل روان کن`], ['He barks, and the light turns to him', 'او عو می‌زند و چراغ طرفش دور می‌خورد'], [N, `The light is on the water. ${WOLF.name} can pull it away.`, `چراغ روی آب است. ${WOLF.dari} می‌تواند آن را دور کند.`]],
   wait: [['Wait until the light turns away', 'بمان تا چراغ دور بخورد'], ['Stay down on the bank', 'لب دریا خم بمان']],
   river: [['Get across the river', 'از دریا بگذر'], ['Now! Wade through to the other bank', 'حالا! از بین آب آن طرف برو'], [N, 'Through the water, straight across.', 'از بین آب، راست آن طرف.']],
