@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/types'; import type { Parts } from '../../core/parts'; import { G, groups, RAPIER } from '../../core/physics';
 import type { GroundMaps, Terrain } from '../terrain'; import { surfaces } from '../ground';
-import { through } from './through'; import { edgeOf, middleOf, N, PAD, sample, STEP, TILE } from './format'; import { WOOD, type TileMsg } from './ground.worker';
+import { sent } from '../../core/spare'; import { through } from './through'; import { edgeOf, middleOf, N, PAD, sample, STEP, TILE } from './format'; import { WOOD, type TileMsg } from './ground.worker';
 /** Pieces of 256 m close by, of 512 m further out, as in terrain.ts. */
 const CH = 256, SEG = [128, 64, 32, 16], REACH = [180, 520, 1200], FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
 type Piece = THREE.BufferGeometry;
@@ -68,12 +68,12 @@ export class Tile {
   /** Next small piece of getting ready; one picture, one layer of gullies or one mesh for each call. */
   prepare() {
     const s = this.step++, d = this.d, R = this.g.engine.renderer, E = this.terrain.gullies; if (this.ready) return true;
-    if (!s) { this.look = looks.pop() ?? new Look(this.terrain); this.look.warm = true; since = 0; (this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 } }).uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N); return false; } const L = this.look!, fill = (t: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, n = N) => { t.image = { data, width: n, height: n }; t.needsUpdate = true; R.initTexture(t); };
+    if (!s) { this.look = looks.pop() ?? new Look(this.terrain); this.look.warm = true; since = 0; (this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 } }).uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N); return false; } const L = this.look!, fill = (t: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, n = N) => { t.image = { data, width: n, height: n }; t.needsUpdate = true; R.initTexture(t); if (data === d.normal || data === d.mac || data === d.wood) t.image = { data: NONE, width: n, height: n }; /* the others are still read by the game */ };
     if (s === 1) fill(L.maps.tN, d.normal); else if (s === 2) fill(L.maps.tA, d.A); else if (s === 3) fill(L.maps.tE, d.E); else if (s === 4) fill(L.maps.tP, d.P); else if (s === 5) fill(L.maps.tM, d.mac);
     else if (s === 6) { fill(L.wood, d.wood, WOOD); E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 14, layers: 3, blur: 2, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out }); }
     else if (s < 11) E.step();
     else if (s === 11) { d.normal = d.mac = NONE; /* the graphics card has them */ const near = Math.hypot(...this.away(0, 0, TILE)); for (const b of this.blocks) this.build(b, near < REACH[2] ? 2 : 3, 2); this.g.scene.add(this.group); this.group.visible = false; }
-    else if (s - 12 < d.strips.length) { const q = d.strips[s - 12], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.BufferAttribute(q.uv, 2)); g.setAttribute('aEdge', new THREE.BufferAttribute(q.a, 2)); g.setIndex(new THREE.BufferAttribute(q.ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(q.ball[0], q.ball[1], q.ball[2]), q.ball[3]);
+    else if (s - 12 < d.strips.length) { const q = d.strips[s - 12], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.BufferAttribute(q.uv, 2)); g.setAttribute('aEdge', new THREE.BufferAttribute(q.a, 2)); g.setIndex(new THREE.BufferAttribute(q.ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(q.ball[0], q.ball[1], q.ball[2]), q.ball[3]); sent(g);
       const mt = surfaces[q.kind], wet = q.kind === 'river' || q.kind === 'calm'; if (mt) { const m = new THREE.Mesh(g, mt); m.name = wet ? 'river' : 'road'; m.receiveShadow = true; m.renderOrder = wet ? 5 : q.kind === 'asphalt' ? 2 : 1; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); m.updateMatrixWorld(true); this.strips.push({ m, far: wet ? 4000 : 435 }); } }
     else { this.ready = true; d.strips = []; } return this.ready;
   }
