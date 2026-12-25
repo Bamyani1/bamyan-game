@@ -36,7 +36,7 @@ function stage() {
     /** with the rifle: low, then aiming */
     gun: { secs: 10, every: 20, views: ['face', 'body'], shots: [2, 7], set: async () => { quiet(); at(...FIELD, 1.75); const w = await war(); w.guns.clear(); await w.guns.give('ak'); }, hands: (s) => { I.mouse.right = s > 5 && s < 9; } },
     /** shots close by, without a gun of his own */
-    shot: { secs: 7, every: 10, views: ['face', 'body'], shots: [2.3], set: async () => { quiet(); at(...FIELD, 1.75); (await war()).guns.clear(); g.audio.prepare?.('guns'); }, hands: (s, i) => { if (i === 120 || i === 132 || i === 144) { const [x, z] = ahead(-9, 6); g.audio.play('gun_auto', { pos: new T.Vector3(x, P.position.y + 1.4, z) }); } } },
+    shot: { secs: 7, every: 10, views: ['face', 'body'], shots: [2.3], set: async () => { quiet(); at(...FIELD, 1.75); S.shot.w = await war(); S.shot.w.guns.clear(); g.audio.prepare?.('guns'); }, hands: (s, i) => { if (i === 120 || i === 132 || i === 144) { const [x, z] = ahead(-9, 6), p = new T.Vector3(x, P.position.y + 1.4, z); g.audio.play('gun_auto', { pos: p }); S.shot.w.flash(p, new T.Vector3(0, 0, 1)); } } },
     /** a car goes by close and fast */
     car: { secs: 7, every: 10, views: ['play', 'face'], shots: [2.6], set: () => { quiet(); const yaw = street(420, -262, 60, -232), [x, z] = ahead(-38, -1.5); const [tx, tz] = ahead(120, -1.5); S.car.v = g.vehicles.spawn('corolla', { x, z, yaw, id: 'alive' }); S.car.v.setAi({ mode: 'path', points: [[tx, tz]], speed: 15 }); }, hands: () => {} },
     /** winter, snow and wind */

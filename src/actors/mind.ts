@@ -63,17 +63,15 @@ export interface Self {
   /** both hands are his own: nothing held, carried, climbed or steered */ free: boolean; /** lifts, climbs or strikes, 0..1 */ strain: number;
   /** how far the head may turn, radians */ reach: number; voice: string;
 }
-const UP = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
-/** Hands that say something. 1 hand on the heart, 2 hands on the thighs, 3 hands on the hips, 4 a hand on the hurt side, 5 rubs his hands and blows into them, 6 wipes his brow. `u`: seconds into it. */
-export type Sign = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+const UP = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+/** Hands that say something. 1 hand on the heart, 3 hands on the hips, 4 a hand on the hurt side, 5 rubs his hands and blows into them. `u`: seconds into it. */
+export type Sign = 0 | 1 | 3 | 4 | 5;
 export function sign(r: Rig, k: Sign, w: number, u: number) {
   const L = r.palms[0], Rt = r.palms[1], put = (o: typeof L, x: number, y: number, z: number, fx: number, fy: number, fz: number, nx: number, ny: number, nz: number, grip: number, ww = w) => { o.p.set(x, y, z); o.f.set(fx, fy, fz).normalize(); o.n.set(nx, ny, nz).normalize(); o.dir = 1; o.grip = grip; o.w = ww; };
   if (k === 1) { const c = r.local('Spine2', _a); put(Rt, c.x + 0.03, c.y + 0.03, c.z + 0.17, 0.9, 0.42, 0.05, 0, 0, -1, 0.12); }
-  else if (k === 2) for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, a = r.local(i ? 'R_Thigh' : 'L_Thigh', _a), b = r.local(i ? 'R_Calf' : 'L_Calf', _b), d = _c.copy(b).sub(a); put(i ? Rt : L, a.x + d.x * 0.5 + s * 0.015, a.y + d.y * 0.5 + 0.02, a.z + d.z * 0.5 + 0.1, -s * 0.25, -0.9, 0.35, 0, -0.5, -1, 0.3); }
   else if (k === 3) for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, c = r.local('Pelvis', _a); put(i ? Rt : L, c.x + s * 0.165, c.y + 0.075, c.z + 0.035, -s * 0.15, -0.75, 0.65, -s, 0.1, -0.25, 0.3); }
   else if (k === 4) { const c = r.local('Spine1', _a); put(Rt, c.x + 0.1, c.y - 0.03, c.z + 0.135, 0.85, -0.15, 0.35, -0.25, 0.1, -1, 0.28); }
   else if (k === 5) { const blow = smooth((u - 1.7) / 0.5) * (1 - smooth((u - 3.1) / 0.4)), c = r.local('Spine2', _a), h = r.local('Head', _b), rub = Math.sin(u * 19) * 0.028 * (1 - blow), y = c.y - 0.06 + (h.y - 0.09 - c.y + 0.06) * blow, z = c.z + 0.26 + (h.z + 0.15 - c.z - 0.26) * blow; put(L, c.x + 0.032, y + rub, z + rub * 0.6, -0.2, 0.75, 0.6, -1, 0, 0.1, 0.2 + 0.3 * blow); put(Rt, c.x - 0.032, y - rub, z - rub * 0.6, 0.2, 0.75, 0.6, 1, 0, 0.1, 0.2 + 0.3 * blow); }
-  else if (k === 6) { const h = r.local('Head', _a), x = 0.07 - 0.13 * smooth((u - 0.45) / 0.8); put(Rt, h.x + x, h.y + 0.085, h.z + 0.125, 1, 0.12, -0.1, 0, -0.25, 1, 0.25); }
 }
 
 export class Mind {
@@ -108,7 +106,7 @@ export class Mind {
     this.calm = Math.min(1, this.calm + dt * 0.12); this.fear *= Math.exp(-dt / 2.6);
     if ((this.skyT -= dt) < 0) this.weather(pos, s);
     const out = this.open, sky = g.sky, chill = senses.chill * out + this.wet * 0.25; this.cold += (clamp(chill * (1 - this.air) * (s.riding ? 0.4 : 1)) - this.cold) * e(0.5);
-    // out of breath he stands bent, hands on his thighs, then upright with his hands on his hips
+    // out of breath he stands bent with his hands on his hips, then upright
     const bent = s.tired && still && !s.off && !s.fight; this.spent += ((bent ? 1 : 0) - this.spent) * e(bent ? 3 : 4.5);
     V.auto = false; V.air = this.air; V.cold = this.cold; V.pain = clamp(sharp * 0.9 + this.ache * 0.5); V.effort = clamp(s.strain * 0.8 + (sprint ? 0.22 : 0)); V.fear = clamp(this.fear); V.squint = clamp(this.glare * out); V.spent = this.spent; V.bow = this.ache * 0.13 * (1 - this.spent);
     V.onBreath = this.puff;
@@ -144,12 +142,12 @@ export class Mind {
     const glad = t < this.smiles ? 0.75 : s.fight || s.hurtT < 6 || this.air > 0.5 || this.cold > 0.5 || this.fear > 0.2 || s.aim ? 0 : 0.32; r.smile += (glad - r.smile) * e(2);
 
     // ---- hands that are free say something ----
-    const can = s.free && !s.armed && !s.off && !s.riding && !s.fight, posture = this.sg === 2 || this.sg === 3 || this.sg === 4;
+    const can = s.free && !s.armed && !s.off && !s.riding && !s.fight, posture = this.sg === 3 || this.sg === 4;
     if (this.heartAt > 0 && t >= this.heartAt) { this.heartAt = -1; if (can && s.speed < 4.2) { this.begin(1, 1.5); this.nod(0.16, 0.6, 0.3); } else this.nod(0.12, 0.45); }
-    if (this.sg === 2 && this.spent < 0.25 && still) this.hips = 3.2; this.hips = still && this.air > 0.22 ? this.hips - dt : 0;
-    const want: Sign = !can ? 0 : this.spent > 0.25 ? 2 : this.hips > 0 ? 3 : this.ache > 0.45 && s.speed < 2.6 ? 4 : 0; if (want !== this.sg && (this.sg === 0 || posture) && this.next !== want) { if (want) this.begin(want, 1e9); else this.sEnd = 0; }
-    // waiting: now and then he rubs his cold hands, wipes his brow after a run, or scratches himself
-    if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) { this.habit = 7 + R() * 9; if (this.cold > 0.4) this.begin(5, 3.5); else if (this.air > 0.3 || (sky.look.cold < 0.2 && sky.sunDir.y > 0.5 && this.open > 0.5 && R() < 0.3)) this.begin(6, 1.5); else { const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x)); if (n.length) void r.play(n[Math.floor(R() * n.length)], { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); } }
+    if (this.spent > 0.25) this.hips = 2.6; this.hips = still && this.air > 0.22 ? this.hips - dt : 0;
+    const want: Sign = !can ? 0 : this.spent > 0.25 || this.hips > 0 ? 3 : this.ache > 0.45 && s.speed < 2.6 ? 4 : 0; if (want !== this.sg && (this.sg === 0 || posture) && this.next !== want) { if (want) this.begin(want, 1e9); else this.sEnd = 0; }
+    // waiting: now and then he rubs his cold hands and blows into them, or scratches himself
+    if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) { this.habit = 7 + R() * 9; if (this.cold > 0.4) this.begin(5, 3.5); else if (this.air < 0.3) { const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x)); if (n.length) void r.play(n[Math.floor(R() * n.length)], { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); } }
     if (!still && this.sg >= 5) this.sEnd = 0;
     if (!can && this.sg !== 0) { this.sg = this.next = 0; this.sw = 0; } /* something else has his hands now */
     const live = this.sg !== 0 && this.su < this.sEnd; this.su += dt; this.sw += ((live ? 1 : 0) - this.sw) * e(live ? (this.sg === 1 ? 7 : 5) : 6); if (this.sg !== 0 && !live && this.sw < 0.02) { this.sg = this.next; this.su = 0; this.sEnd = this.nextEnd; this.next = 0; this.sw = 0; }
