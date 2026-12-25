@@ -269,6 +269,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | نیلوفر با یک ریسمان زیر شهمامه منتظر است | Nilofar is waiting under Shahmama, with a rope | missions.ts |
 | تمام شب برف بارید. کاکا قربان چای دم کرده و تلفون زنگ می‌زند | It snowed all night. Kaka Qurban has made tea, and the telephone is ringing | missions.ts |
 | امشب دره برق ندارد. استاد زهرا پیش طاق کلان منتظر است | The valley has no power tonight. Ustad Zahra is waiting at the great niche | missions.ts |
+| آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 
 ### Jobs and games in the town (src/game/life)
 
@@ -2330,6 +2331,9 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | مکتب | School | menus |
 | شفاخانه | Hospital | menus |
 | مسجد | Mosque | menus |
+| موسیقی جنگ | Action music | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
+| بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
 
 ### joined in batch six (src/world/amir/trip.ts, src/game/team/wolf.ts, src/game/free.ts)
 
@@ -3481,6 +3485,54 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | دشت خط آهن | Railway plain | name of the place, src/city/rail |
 | بلخ | Balkh | name of the town, src/city/balkh |
 
+### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
+
+- گپ دشمن را از مخابره می‌شنود : "Hears what the enemy says on the radio" : on the page before a mission, under Roya
+- در هر جنگ یک فرمان دروغ : "One false order in every fight" : on the page before a mission, under Roya
+- تنها یک تفنگچه و مرمی کم دارد : "Only a pistol and few bullets" : on the page before a mission, under Roya
+- تفنگ دوربین‌دار و دست آرام‌تر : "A long rifle, and a calmer hand" : on the page before a mission, under Ali
+- هر که نزدیک هدفش باشد، دلش می‌لرزد : "Men near his target lose heart" : on the page before a mission, under Ali
+- می‌بیند پهره‌دار بعد کجا می‌رود : "Sees where a guard walks next" : on the page before a mission, under Ali
+- کسی صدایی شنیده : "Somebody heard a noise" : fights led by Roya, what she hears and says on the radio
+- ما را گم کردند : "They have lost us" : fights led by Roya, what she hears and says on the radio
+- کمک می‌خواهند : "They are calling for help" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان دور می‌زند : "One of them is going round us" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان نزدیک می‌آید : "One of them is coming closer" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان تفنگ را پر می‌کند : "One of them is loading" : fights led by Roya, what she hears and says on the radio
+- سرگروه‌شان افتاد : "They have lost their leader" : fights led by Roya, what she hears and says on the radio
+- فکر می‌کنند ما رفته‌ایم : "They think we have gone" : fights led by Roya, what she hears and says on the radio
+- فرمان دروغ : "False order" : fights led by Roya, what she hears and says on the radio
+- بار دوم باور نمی‌کنند : "They will not believe a second one" : fights led by Roya, what she hears and says on the radio
+- آن‌جا هستند! همه دنبال‌شان! : "They are over there! Everybody after them!" : fights led by Roya, what she hears and says on the radio
+- پس بروید! همه پس! : "Fall back! All of you, back!" : fights led by Roya, what she hears and says on the radio
+
+### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
+
+- از حاجی مراد، برای کچالو : "from Haji Murad, for the potatoes" : after "Mission done. 500 afghani", story.ts
+- از استاد زهرا، برای عکس‌هایت : "from Ustad Zahra, for your pictures" : after "Mission done. 500 afghani", story.ts
+- از دفتر استاد زهرا، که نقاشی را پس آوردی : "from Ustad Zahra's office, because you brought the painting home" : after "Mission done. 500 afghani", story.ts
+- پیسه جایزه : "the prize money" : after "Mission done. 500 afghani", chapter2/race.ts
+- از استاد زهرا، برای جاهای کهنه که یافتی : "from Ustad Zahra, for the old places you found" : after "Mission done. 500 afghani", chapter2/photo.ts
+- از استاد زهرا، برای کار و تیلت : "from Ustad Zahra, for your work and your petrol" : after "Mission done. 500 afghani", chapter2/guest.ts
+- از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
+- از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
+- از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
+- دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
+
+### horses (src/horses, src/ui/dari.ts)
+
+| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
+| تاخت، بعد چارنعل | Canter, then gallop | horses |
+| قدم یا لُکه | Walk or trot | horses |
+| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
+| جای پایین شدن نیست | No room to get off | horses |
+| کمی پیشتر برو. | Ride a little farther. | horses |
+| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
+| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -3766,7 +3818,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
 | {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
 | {R} تفنگ را پر می‌کند | {R} loads the rifle | Latif's Roof |
-| وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو. | When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight. | Latif's Roof |
+| اگر ترا دیدند، زود پشت یک دیوار شو و از پیش چشم‌شان گم شو. وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. | If they see you, get behind a wall at once and out of their sight. When a light comes, get down behind a car or a wall and wait. | Latif's Roof |
 | اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
 | تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it loads. | Latif's Roof |
 | پوسته پولیس | Police post | Latif's Roof |
