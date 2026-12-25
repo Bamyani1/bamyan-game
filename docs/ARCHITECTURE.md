@@ -29,6 +29,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Build | `npm run build` | seconds | works |
 | One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
 | How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
+| What hands and eyes get while driving | `node tools/qa/drive-feel.mjs [corolla buggy ...] [--only answer,calm,pad,camera,stuck]`: answer to key, stick and trigger, calm at speed, what the camera does, getting free with R | 20 s | works |
 | Can every vehicle reach every place | `node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]` | 1 to 2 min | works |
 | Crashes, jams and people hit in traffic | `node tools/qa/drive-traffic.mjs [--seeds 1,2,3] [--minutes 10] [--snow] [--where]` | 25 s a run | works |
 | Sangar | `npm run replay -- sangar` or one folder, `02_latif`. Latif's Roof: `sangar:play` creeps past the checkpoint to the police post, `:fight` the fight alone, `:loud` a player who runs and is caught, `:title` the entry in the title menu, `:saves` old and broken saves. Every other mission: `s08_dust`, `back-s08_dust`, `fail-s08_dust` (`tools/qa/folders.mjs`) | not measured | works with `BLIND=1` |
