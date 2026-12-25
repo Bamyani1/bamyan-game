@@ -2487,9 +2487,9 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 ### joined in batch six (src/world/amir/trip.ts, src/game/team/wolf.ts, src/game/free.ts)
 
 - موتر صحرایی : "buggy (open off-road car)" : list of the vehicle seller
-- پهلوی مینی‌بوس ایستاده شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول مأموریت یا کارت را تمام کن. : "Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job." : the sign to the other land on the map (src/ui/tripsign.ts)
+- پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن. : "Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job." : the sign to the other land on the map (src/ui/tripsign.ts)
 - سفر باید صبر کند : "The trip has to wait" : over the reasons below
-- در وقت ماموریت نی : "not during a mission"; اول ماموریت را خلاص کن، یا از لیست ایستاد بمانش. : "Finish the mission first, or leave it from the pause menu."
+- در وقت ماموریت نی : "not during a mission"; اول ماموریت را خلاص کن، یا از لیست توقف از آن بیرون شو. : "Finish the mission first, or leave it from the pause menu."
 - در وقت تکسی‌رانی نی : "not while you drive a taxi"; اول با دکمه T کار تکسی را خلاص کن. : "Press T to go off duty first."
 - اول کارت را خلاص کن : "finish your job first"; اول همین کارت را خلاص کن. : "Finish what you are doing first."
 - وقتی پولیس پشتت است، نی : "not while the police look for you"; اول از دست پولیس خلاص شو. : "Get away from the police first."

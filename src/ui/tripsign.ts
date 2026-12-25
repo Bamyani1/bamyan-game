@@ -2,7 +2,7 @@
 import type { World } from '../world/world'; import { lakeStop, townStop, westStop } from '../world/amir/stops'; import { badge } from './mapdraw'; import type { Place } from './places';
 const INK = '#f2efe2', BLUE = '#1b4f9b';
 /** How to get there, in both languages. The key itself stands beside the minivan. */
-export const HOW: [string, string] = ['Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job.', 'پهلوی مینی‌بوس ایستاده شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول مأموریت یا کارت را تمام کن.'];
+export const HOW: [string, string] = ['Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job.', 'پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن.'];
 let made: Place[] | null = null;
 /** The sign of the land the player is in, at the start that is nearer to him, or null when the lakes are not there. */
 export function tripSign(w: World, me: { x: number; z: number }): Place | null {
