@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Game, Npc } from '../../core/types';
 import type { Hero } from '../../actors/player'; import type { Rig } from '../../actors/rig';
 import { lifeOf } from '../../ui/book'; import type { Hud } from '../../ui';
-import type { AmirJson } from './data'; import { roams } from './trip'; import { ice } from './water';
+import type { AmirJson } from './data'; import { wanders } from './trip'; import { ice } from './water';
 /** What a ride costs, in afghani. */
 const FARE = 100, COUNT = 7;
 /** The seat of the rider: hips over the bench, left of the middle. */
@@ -72,7 +72,7 @@ export class Boats {
     const g = this.g, L = lifeOf(g), P = g.player as unknown as Hero, b = this.boats[0], away = Math.hypot(b.x - this.desk.x, b.z - this.desk.z) > 14; if (ice.value > 0.3 || this.busy) return; if (away) [b.x, b.z, b.yaw] = b.home; const q = this.berth(b.x, b.z); if (!q) return; if (!free && L && !L.spend(FARE)) return void g.ui.toast(['Not enough money', 'پیسه‌ات کم است'], [`A ride costs ${FARE} afghani.`, `یک دور ${digits(FARE)} افغانی است.`]);
     // the boat turns its side to him while he walks through the shallows to it
     this.busy = true; if (!free) g.audio.play('ui_pay'); b.v = b.turn = 0; this.turnTo(b, q, 2); P.guide = { x: q.sx, z: q.sz, yaw: q.to, hand: null, side: 0 }; const near = () => Math.hypot(P.position.x - q.sx, P.position.z - q.sz);
-    const guide = P.guide; await this.until(() => (near() < 0.09 && !this.sail) || P.guide !== guide, 9); if (P.guide === guide) P.guide = null; if (!roams(g) || g.missions.active || g.player.vehicle || near() > 1.2) { if (L && !free) L.pay(FARE); /* he never got in */ this.busy = false; return; }
+    const guide = P.guide; await this.until(() => (near() < 0.09 && !this.sail) || P.guide !== guide, 9); if (P.guide === guide) P.guide = null; if (!wanders(g) || g.missions.active || g.player.vehicle || near() > 1.2) { if (L && !free) L.pay(FARE); /* he never got in */ this.busy = false; return; }
     P.setControl(false); this.out = b; this.crank.visible = true; this.step = this.across(q, 1); P.pose = (r, dt) => this.pose(r, dt); this.place(0, g.time); P.aboard = this.feet; await this.until(() => !this.step, 5); if (this.out !== b) { this.busy = false; return; }
     this.cam = 1; /* out past the other boats, bow first */ const [hx, hz, hy] = b.home, X = hx + Math.sin(hy) * 2, Z = hz + Math.cos(hy) * 2; if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true); (g.ui as unknown as Hud).panel({ title: ['Swan boat', 'قایق قو'], keys: [['W', ['Pedal', 'پیدل بزن']], ['S', ['Back', 'پس برو']], ['A', ['Left', 'چپ']], ['D', ['Right', 'راست']], ['E', ['Get off at a shore', 'لب آب پایین شو']]] }); this.busy = false;
   }
@@ -98,7 +98,7 @@ export class Boats {
     const w = this.wait; if (w && ((w.max -= dt) <= 0 || this.g.missions.active || w.f())) { this.wait = null; w.r(); }
   }
   /** The lake freezes under him: the ride is over, wherever he is. */
-  private async iceIn() { const g = this.g, s = this.desk; this.busy = true; g.ui.prompt(null); await g.ui.fade(1, 0.35); this.leave(); if (!roams(g)) return void (this.busy = false); g.player.teleport(s.x, s.z, s.yaw); g.ui.toast(['The lake freezes', 'بند یخ می‌زند'], ['The boat man has pulled you back to the shore.', 'قایق‌والا ترا پس به لب آب کشید.']); await g.ui.fade(0, 0.5); this.busy = false; }
+  private async iceIn() { const g = this.g, s = this.desk; this.busy = true; g.ui.prompt(null); await g.ui.fade(1, 0.35); this.leave(); if (!wanders(g)) return void (this.busy = false); g.player.teleport(s.x, s.z, s.yaw); g.ui.toast(['The lake freezes', 'بند یخ می‌زند'], ['The boat man has pulled you back to the shore.', 'قایق‌والا ترا پس به لب آب کشید.']); await g.ui.fade(0, 0.5); this.busy = false; }
   /** Ends a ride at once: also when something else has moved the player away. */
   /** The lakes are no longer the place that is shown, a mission took him away for example: nothing waits for him here. */
   away() { if (this.out) this.leave(); this.sail = null; const w = this.wait; this.wait = null; w?.r(); }

@@ -6,34 +6,34 @@ import { B, K, MATE, N, TAKEN, THEM, type Line } from '../../words';
 export const ME = 'me', PAL = 'pal', JAN = N, LATIF = MATE.name, GUARD = 'Guard', GUNNER = 'Man on the hill';
 /** The name that stands over a line. */
 export const speaker = (who: string, hero: HeroId) => (who === ME ? (hero === 'latif' ? LATIF : JAN) : who === PAL ? (hero === 'latif' ? JAN : LATIF) : who);
-export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Wrong Number', dari: 'نمبر غلط', sub: ["Qader threatens the cliff. His telephone knows what he has done to it.", 'قادر صخره را تهدید می‌کند. تیلفونش می‌داند که با آن چه کرده.'], why: ['Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out.', 'قادر گفت: طرف صخره‌تان سیل کنید. هیچکس نمی‌داند با آن چه کرده. به تیلفونش گوش کن و بفهم.'] };
-export const HINT: Pair = ['Qader said: look at your cliff. Listen to his telephone and find out what he means.', 'قادر گفت: طرف صخره‌تان سیل کنید. به تیلفونش گوش کن تا بفهمی مقصدش چیست.'];
+export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Wrong Number', dari: 'نمبر غلط', sub: ["Qader threatens the cliff. His telephone can tell us what he has done to it.", 'قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده.'], why: ['Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out.', 'قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم.'] };
+export const HINT: Pair = ['Qader said: look at your cliff. Listen to his telephone and find out what he means.', 'قادر گفت: طرف صخره‌تان سیل کنید. به تلفونش گوش کن تا بفهمی مقصدش چیست.'];
 export const TEA = {
-  heard: [K, 'Qader said on the loudspeaker: "Look at your cliff." What has he done to it?', 'قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چه کرده؟', 5],
-  house: [LATIF, 'He gives his orders by telephone. And all the wires end in one house: the exchange.', 'او امرهایش را با تیلفون می‌دهد. و همه سیم‌ها به یک خانه می‌رسد: به مخابرات.', 6],
-  plan: [ME, "Then we go in and join Qader's line to Kaka's telephone. So Kaka hears every order.", 'پس داخل می‌شویم و لین قادر را با تیلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود.', 6],
+  heard: [K, 'Qader said on the loudspeaker: "Look at your cliff." What has he done to it?', 'قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چی کرده؟', 5],
+  house: [LATIF, 'He gives his orders by telephone. And all the wires meet in one house: the telephone exchange.', 'او امرهایش را با تلفون می‌دهد. و همه سیم‌ها به یک خانه می‌رسد: به مخابرات.', 6],
+  plan: [ME, "Then we go in and join Qader's line to Kaka's telephone. So Kaka hears every order.", 'پس داخل می‌شویم و لین قادر را با تلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود.', 6],
 } satisfies Record<string, Line>;
 export const ROAD = {
   wire: [LATIF, 'See the wire on the poles? It goes to the exchange. Follow it.', 'سیم سر پایه‌ها را می‌بینی؟ به مخابرات می‌رود. از پشتش برو.', 4.6],
   news: [JAN, `${MATE.name}, is there any news of your brother ${TAKEN.name}?`, `${MATE.dari}، از برادرت ${TAKEN.dari} احوالی است؟`, 3.6],
   spell: [LATIF, 'No, they took him north. But he never writes a wrong letter. If one is wrong, he means it.', 'نی، به شمال بردندش. مگر او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط بود، قصدی است.', 7],
-  guard: [PAL, 'One guard. He has no rifle. He walks to the corner and comes back, again and again.', 'یک پیره‌دار است. تفنگ ندارد. تا کنج خانه می‌رود و پس می‌آید، باز و باز.', 5],
-  stay: [PAL, 'I stay out here and watch the road. When somebody comes, I tell you on the radio.', 'من بیرون می‌مانم و سرک را می‌بینم. اگر کسی آمد، در مخابره برایت می‌گویم.', 5.4],
+  guard: [PAL, 'One guard. He has no rifle. He walks to the corner and comes back, again and again.', 'یک پیره‌دار است. تفنگ ندارد. تا کنج خانه می‌رود و پس می‌آید، همیشه همین‌طور.', 5],
+  stay: [PAL, 'I stay out here and watch the road. When somebody comes, I tell you on the radio.', 'مه بیرون می‌مانم و سرک را می‌بینم. اگر کسی آمد، در مخابره برایت می‌گویم.', 5.4],
 } satisfies Record<string, Line>;
 export const LINES = {
   torn: [LATIF, `Twelve lines, and no names on them. My brother built all this. He tore the names off, so that ${THEM.group} would not find its way.`, `دوازده لین، و هیچ نام رویش نیست. همه این‌ها را برادرم ساخته. او نام‌ها را کند تا ${THEM.dari} راهش را پیدا نکند.`, 7],
   rule: [LATIF, 'It is easy: in the evening all the guards call Qader. In each call two lamps light up. The lamp that lights most often is his.', 'آسان است: شبانه همه پیره‌دارها به قادر زنگ می‌زنند. در هر زنگ دو چراغ روشن می‌شود. چراغی که از همه زیادتر روشن می‌شود، از او است.', 8],
   found: [B, 'Qader here. Who is this? Speak!', 'قادر استم. کی استی؟ گپ بزن!', 3.4],
-  ours: [ME, "That is his line. Now I join it to Kaka's telephone. Kaka is ringing: his lamp blinks.", 'لین او همین است. حالا با تیلفون کاکا وصلش می‌کنم. کاکا زنگ می‌زند: چراغش چشمک می‌زند.', 6.4],
+  ours: [ME, "That is his line. Now I join it to Kaka's telephone. Kaka is ringing: his lamp blinks.", 'لین او همین است. حالا با تلفون کاکا وصلش می‌کنم. کاکا زنگ می‌زند: چراغش چشمک می‌زند.', 6.4],
 } satisfies Record<string, Line>;
 export const CALL = {
   hill: [B, 'First hill, Qader here. Do you see the cliff?', 'تپه اول، قادر استم. صخره را می‌بینی؟', 4],
   gun: [GUNNER, 'Yes, Commander. Our big gun points at the big niche. The guns on the other two hills are ready too.', 'بلی، قومندان صاحب. توپ ما طرف طاق کلان است. توپ‌های دو تپه دیگر هم آماده است.', 7],
   charge: [B, 'And the explosives?', 'و مواد انفجاری؟', 2.8],
   both: [GUNNER, 'They lie in both niches. The wires are ready.', 'در هر دو طاق است. سیم‌هایش آماده است.', 4.4],
-  word: [B, 'Good. If this valley rises against us, I say one word on this telephone. Then the cliff falls.', 'خوب. اگر این دره بر ضد ما خیست، من در همین تیلفون یک کلمه می‌گویم. باز صخره می‌افتد.', 7],
+  word: [B, 'Good. If this valley rises against us, I say one word on this telephone. Then the cliff falls.', 'خوب. اگر این دره در برابر ما بخیزد، مه در همین تلفون یک کلمه می‌گویم. باز صخره می‌افتد.', 7],
   sum: [ME, 'So that is what he did: explosives in both niches, three big guns on the hills. One word from him, and our cliff falls.', 'پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد.', 8],
-  kaka: [K, 'I heard it too. From now on I hear every order he gives.', 'من هم شنیدم. از حالا هر امرش را می‌شنوم.', 4.6],
+  kaka: [K, 'I heard it too. From now on I hear every order he gives.', 'مه هم شنیدم. از حالا هر امرش را می‌شنوم.', 4.6],
 } satisfies Record<string, Line>;
 export const ORDER = {
   types: [ME, 'Wait. The machine in the corner is typing. That is an order from the north, from Mazar-e Sharif.', 'صبر کن. ماشین گوشه اتاق نوشته می‌کند. این یک امر از شمال است، از مزار شریف.', 6.4],
@@ -45,7 +45,7 @@ export const ORDER = {
   lives: [JAN, `But he is alive. ${TAKEN.name} is alive, and he is in Mazar.`, `مگر زنده است. ${TAKEN.dari} زنده است، و در مزار است.`, 4.6],
 } satisfies Record<string, Line>;
 export const RELIEF = {
-  come: [PAL, 'Two men are coming with a lamp. They are too early! Put out the light and hide.', 'دو نفر با چراغ می‌آیند. وقت‌شان نیست! چراغ را گل کن و پت شو.', 5.4],
+  come: [PAL, 'Two men are coming with a lamp. They are too early! Put out the light and hide.', 'دو نفر با چراغ می‌آیند. وقت‌شان نیست! چراغ را گل کن و پنهان شو.', 5.4],
   dark: [GUARD, 'Why is it dark in here? Look between the shelves.', 'چرا اینجا تاریک است؟ بین الماری‌ها را ببین.', 4],
   bright: [GUARD, 'The light is on. Is somebody in here? Look between the shelves.', 'چراغ روشن است. کسی اینجاست؟ بین الماری‌ها را ببین.', 4.6],
   out: [PAL, 'They walk round the shelves. When their backs are turned, go to the door.', 'دور الماری‌ها می‌گردند. وقتی پشت‌شان طرفت شد، طرف دروازه برو.', 5.4],
@@ -66,9 +66,9 @@ export const PHONES: Phone[] = [
   { id: 'hill1', x: 0.12, y: 0.2, name: ['Gun on the first hill', 'توپ تپه اول'], says: ['First hill. Yes, Commander?', 'تپه اول. بلی، قومندان صاحب؟'], post: true },
   { id: 'clinic', x: 0.34, y: 0.17, name: ['Clinic', 'کلینیک'], says: ['This is the clinic. Is somebody ill?', 'کلینیک است. کسی مریض است؟'] },
   { id: 'police', x: 0.62, y: 0.15, name: ['Police post', 'پوسته پولیس'], says: ['Police post. All quiet, Commander.', 'پوسته پولیس. خیریت است، قومندان صاحب.'], post: true },
-  { id: 'hospital', x: 0.87, y: 0.2, name: ['Hospital', 'شفاخانه'], says: ['Hospital. Please speak quietly, people sleep.', 'شفاخانه است. آرام گپ بزنید، مردم خو استند.'] },
+  { id: 'hospital', x: 0.87, y: 0.2, name: ['Hospital', 'شفاخانه'], says: ['Hospital. Please speak quietly, people sleep.', 'شفاخانه است. آرام گپ بزنید، مردم خواب استند.'] },
   { id: 'bakery', x: 0.1, y: 0.5, name: ['Bakery', 'نانوایی'], says: ['Bakery. The bread is ready at five.', 'نانوایی است. نان ساعت پنج تیار می‌شود.'] },
-  { id: 'kaka', x: 0.37, y: 0.47, name: ["Kaka's tea house", 'چایخانه کاکا'], says: ['It is me, Kaka! First find Qader, then join him to me.', 'منم، کاکا! اول قادر را پیدا کن، باز با من وصلش کن.'] },
+  { id: 'kaka', x: 0.37, y: 0.47, name: ["Kaka's tea house", 'چایخانه کاکا'], says: ['It is me, Kaka! First find Qader, then join him to me.', 'مه استم، کاکا! اول قادر را پیدا کن، باز با مه وصلش کن.'] },
   { id: 'hill2', x: 0.6, y: 0.5, name: ['Gun on the second hill', 'توپ تپه دوم'], says: ['Second hill. We are awake, Commander!', 'تپه دوم. بیدار استیم، قومندان صاحب!'], post: true },
   { id: 'qader', x: 0.88, y: 0.52, name: ['Qader', 'قادر'], says: ['Qader here. Who is this? Speak!', 'قادر استم. کی استی؟ گپ بزن!'] },
   { id: 'hotel', x: 0.14, y: 0.81, name: ['Hotel', 'هوتل'], says: ['Hotel. We have no guests, only soldiers.', 'هوتل است. مهمان نداریم، تنها عسکر داریم.'] },
@@ -87,11 +87,11 @@ export const FA: Sheet = { from: 'از مزار شریف به بامیان', wor
 
 /** The goals, each with how it is done. */
 export const GOAL = {
-  follow: [['Follow the telephone wire to the exchange', 'از پشت سیم تیلفون تا مخابرات برو'], ['The poles with the wire lead you there', 'پایه‌های سیم راه را نشان می‌دهد']],
+  follow: [['Follow the telephone wire to the exchange', 'از پشت سیم تلفون تا مخابرات برو'], ['The poles with the wire lead you there', 'پایه‌های سیم راه را نشان می‌دهد']],
   door: [['Get to the door without the guard seeing you', 'خود را به دروازه برسان، پیره‌دار ترا نبیند'], ['Wait until he walks away from you, then go', 'صبر کن تا از تو دور شود، باز برو']],
-  board: [['Go to the wall map with the lamps', 'پیش نقشه دیوار با چراغ‌ها برو'], ['Every lamp is a telephone line', 'هر چراغ یک لین تیلفون است']],
+  board: [['Go to the wall map with the lamps', 'پیش نقشه دیوار با چراغ‌ها برو'], ['Every lamp is a telephone line', 'هر چراغ یک لین تلفون است']],
   find: [["Find Qader's line", 'لین قادر را پیدا کن'], ['All his guards call him, so his lamp gets the most red strokes. Choose it and press {E}', 'همه پیره‌دارها به او زنگ می‌زنند، پس چراغش زیادترین خط‌های سرخ را می‌گیرد. انتخابش کن و {E} را بزن']],
-  join: [["Join Qader's line to Kaka's telephone", 'لین قادر را با تیلفون کاکا وصل کن'], ["Kaka is ringing. Choose the lamp that blinks and press {E}", 'کاکا زنگ می‌زند. چراغی را که چشمک می‌زند انتخاب کن و {E} را بزن']],
+  join: [["Join Qader's line to Kaka's telephone", 'لین قادر را با تلفون کاکا وصل کن'], ["Kaka is ringing. Choose the lamp that blinks and press {E}", 'کاکا زنگ می‌زند. چراغی را که چشمک می‌زند انتخاب کن و {E} را بزن']],
   order: [['Read the order in the corner', 'امر گوشه اتاق را بخوان'], ['Go to the typing machine and press {E}', 'پیش ماشین نوشته برو و {E} را بزن']],
   spell: [['Find the words with a wrong letter', 'کلمه‌هایی را پیدا کن که یک حرف‌شان غلط است'], ['Choose a word and press {E}. The wrong letters make a new word', 'یک کلمه را انتخاب کن و {E} را بزن. حرف‌های غلط یک کلمه نو می‌سازد']],
   light: [['Put out the light', 'چراغ را گل کن'], ['The switch is on the wall. Press {E}', 'سویچ سر دیوار است. {E} را بزن']],
@@ -107,10 +107,10 @@ export const STUCK = {
   follow: [PAL, 'Go down the road, along the poles. The exchange is the big white house on the left.', 'در سرک پایین برو، پهلوی پایه‌ها. مخابرات همان خانه کلان سفید دست چپ است.'],
   door: [[PAL, 'When he walks to the corner, his back is turned. Then go to the door.', 'وقتی طرف کنج خانه می‌رود، پشتش طرفت است. همان وقت طرف دروازه برو.'], [PAL, 'Or go behind him quietly and knock him out.', 'یا بی‌صدا از پشتش برو و بی‌هوشش کن.']],
   board: [PAL, 'The map with the lamps hangs on the wall, behind the shelves.', 'نقشه با چراغ‌ها سر دیوار است، پشت الماری‌ها.'],
-  order: [PAL, 'The typing machine stands in the corner of the room. Read what it writes.', 'ماشین نوشته در گوشه اتاق است. ببین چه می‌نویسد.'],
+  order: [PAL, 'The typing machine stands in the corner of the room. Read what it writes.', 'ماشین نوشته در گوشه اتاق است. ببین چی می‌نویسد.'],
   light: [PAL, 'The switch is on the wall, beside the typing machine. Quick!', 'سویچ سر دیوار است، پهلوی ماشین نوشته. زود شو!'],
-  out: [[PAL, 'They walk round the shelves. Go the other way round, to the door.', 'دور الماری‌ها می‌گردند. تو از طرف دیگر برو، تا دروازه.'], [PAL, 'If one turns his back, you can knock him out from behind.', 'اگر یکی پشتش را گشتاند، می‌توانی از پشت بی‌هوشش کنی.']],
-  friend: [PAL, 'I am at the corner, where the wire comes from the road. Come!', 'من در کنج استم، آنجا که سیم از سرک می‌آید. بیا!'],
+  out: [[PAL, 'They walk round the shelves. Go the other way round, to the door.', 'دور الماری‌ها می‌گردند. تو از طرف دیگر برو، تا دروازه.'], [PAL, 'If one turns his back, you can knock him out from behind.', 'اگر یکی پشتش را گرداند، می‌توانی از پشت بی‌هوشش کنی.']],
+  friend: [PAL, 'I am at the corner, where the wire comes from the road. Come!', 'مه در کنج استم، آنجا که سیم از سرک می‌آید. بیا!'],
 } satisfies Record<string, Said | Said[]>;
 /** A button at the moment it is needed. */
 export const TEACH = {
@@ -127,18 +127,18 @@ type Note = [title: Pair, text: Pair];
 export const NOTE = {
   wary: ['The guard grows suspicious', 'پیره‌دار شکی می‌شود'] as Pair,
   bar: [['The yellow bar', 'خط زرد'], ['It fills while a guard sees you. Get out of his sight before it is full.', 'تا وقتی پیره‌دار ترا می‌بیند پر می‌شود. پیش از پر شدن از چشمش گم شو.']] as Note,
-  know: [['What the call said', 'در تیلفون چه گفتند'], ['Explosives in both niches. Three big guns on the hills. One word from Qader, and the cliff falls.', 'در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد.']] as Note,
-  alive: [[`${TAKEN.name} is alive`, `${TAKEN.dari} زنده است`], ['He hid this word in an order from Mazar-e Sharif.', 'این کلمه را در یک امر از مزار شریف پت کرده بود.']] as Note,
+  know: [['What the call said', 'در تلفون چی گفتند'], ['Explosives in both niches. Three big guns on the hills. One word from Qader, and the cliff falls.', 'در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد.']] as Note,
+  alive: [[`${TAKEN.name} is alive`, `${TAKEN.dari} زنده است`], ['He hid this word in an order from Mazar-e Sharif.', 'این کلمه را در یک امر از مزار شریف پنهان کرده بود.']] as Note,
 };
 export const FAR: Pair = ['You went too far from the exchange', 'از مخابرات زیاد دور رفتی'];
 /** Words on the wall map and on the order. */
 export const BOARD = {
-  title: ['Telephone lines of Bamyan', 'لین‌های تیلفون بامیان'], ring: ['Ring this line', 'به این لین زنگ بزن'], join: ['Join it to this line', 'با این لین وصل کن'], choose: ['Choose a lamp', 'یک چراغ را انتخاب کن'],
+  title: ['Telephone lines of Bamyan', 'لین‌های تلفون بامیان'], ring: ['Ring this line', 'به این لین زنگ بزن'], join: ['Join it to this line', 'با این لین وصل کن'], choose: ['Choose a lamp', 'یک چراغ را انتخاب کن'],
   call: ['A call: two lamps light up. Every call leaves a red stroke under both.', 'یک زنگ: دو چراغ روشن می‌شود. هر زنگ زیر هر دو چراغ یک خط سرخ می‌ماند.'],
   wrong: ["This is not Qader's line. Look for the lamp with the most red strokes.", 'این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد.'],
   help: ['Look at the lamp with the ring. It has the most red strokes.', 'چراغ حلقه‌دار را ببین. زیادترین خط‌های سرخ را دارد.'],
   kaka: ['Qader is found. Now choose the lamp that blinks: Kaka.', 'قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا.'],
-  notKaka: ["This is not Kaka's telephone. Kaka's lamp is the one that blinks.", 'این تیلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند.'],
+  notKaka: ["This is not Kaka's telephone. Kaka's lamp is the one that blinks.", 'این تلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند.'],
 } satisfies Record<string, Pair>;
 export const PAPER = {
   title: ['The order from Mazar', 'امر از مزار'], choose: ['Choose a word', 'یک کلمه را انتخاب کن'], pick: ['This word is wrong', 'این کلمه غلط است'], letters: ['The wrong letters', 'حرف‌های غلط'],

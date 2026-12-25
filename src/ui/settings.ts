@@ -7,6 +7,12 @@ declare module '../core/types' { interface Settings { /** light of the whole pic
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
 export const SET_TABS: [SetTab, string][] = [['picture', 'Picture'], ['sound', 'Sound'], ['controls', 'Controls'], ['game', 'Game']];
 const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, sfx: 0.9, dari: true, text: 1, map: 'turn', names: true, still: false, way: true, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, aim: 1, help: 1, sights: false, level: 'normal', subs: 1, subsBox: false, pace: 1, keys: {} };
+/** The folder with the player's own music. */
+function mine(row: (t: string, sub?: string) => HTMLElement, g: Game, redraw: () => void) {
+  const M = g.audio.mine; if (!M) return; const r = row('My music', 'Songs from a folder on this computer, for the car radio. They stay here, only you hear them'), w = el('div', 'b-mine', r), on = M.state === 'ready'; if (on) el('small', '', w, `${M.name ? `${M.name}: ` : ''}${M.count} ♪`);
+  const go = el('button', 'b-btn', w, on ? 'Choose another folder' : M.state === 'asleep' ? 'Bring my music back' : 'Choose my music'), note = el('small', '', w); go.onclick = () => void M.choose(on).then((a) => { if (a === 'ok') return redraw(); note.textContent = a === 'click' ? 'Click it with the mouse. The browser opens your folder only that way' : a === 'empty' ? 'No songs in this folder' : ''; });
+  if (M.state !== 'none') el('button', 'b-btn', w, 'Take my music off the radio').onclick = () => { M.forget(); redraw(); };
+}
 /** quality: changes the picture quality, which takes a moment. redraw: the sheet again, after a change of its size. */
 export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: SetTab): void; quality(v: Settings['quality']): void; redraw(): void; feel(): void }) {
   const S = g.settings, save = () => { looks(S); g.saveSettings(); }; el('h2', '', s, 'Settings');
@@ -22,7 +28,7 @@ export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: Set
     rng('Width of the view', -6, 16, 1, () => S.fov ?? 0, (v) => (S.fov = v), (v) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}°` : 'Normal'), 'Wider shows more to the sides');
     seg('Menu movement', [['Full', false], ['Calm', true]], () => !!S.still, (v) => (S.still = v), 'Calm also stops flashes');
   } else if (tab === 'sound') {
-    const vol = (t: string, k: 'master' | 'music' | 'sfx') => rng(t, 0, 1, 0.05, () => S[k], (v) => { S[k] = v; g.audio.setVolume(k, v); }, (v) => (v ? pct(v) : 'Off')); vol('Overall volume', 'master'); vol('Music', 'music'); vol('Sounds', 'sfx');
+    const vol = (t: string, k: 'master' | 'music' | 'sfx') => rng(t, 0, 1, 0.05, () => S[k], (v) => { S[k] = v; g.audio.setVolume(k, v); }, (v) => (v ? pct(v) : 'Off')); vol('Overall volume', 'master'); vol('Music', 'music'); vol('Sounds', 'sfx'); mine(row, g, act.redraw);
   } else if (tab === 'controls') {
     rng('Mouse sensitivity', 0.2, 3, 0.05, () => S.sens, (v) => (S.sens = v), pct); seg('Up and down', [['Normal', false], ['Inverted', true]], () => S.invertY, (v) => (S.invertY = v), 'For mouse and controller');
     rng('Controller look speed', 0.3, 2.5, 0.05, () => S.pad ?? 1, (v) => (S.pad = v), pct); seg('Controller vibration', on, () => S.rumble !== false, (v) => { S.rumble = v; if (v) act.feel(); }, 'Knocks, falls and punches');
