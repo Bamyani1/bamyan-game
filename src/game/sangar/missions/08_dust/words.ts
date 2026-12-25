@@ -9,11 +9,11 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { 
 export const HINT: Pair = [`${B}'s men search house by house. Take 23 people through the dust to the caves.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر.`];
 /** In the yard of the school: why, where to, and how. */
 export const YARD = {
-  list: [PARWIN, `${B}'s men search house by house. They have a list with twenty-three names: my teachers, a doctor, people who spoke against him.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. یک لیست با بیست‌وسه نام دارند: معلم‌های من، یک داکتر، مردمی که ضد او گپ زدند.`],
-  here: [PARWIN, 'All twenty-three are here. Where can we hide?', 'هر بیست‌وسه نفر اینجاست. کجا پت شویم؟'],
-  caves: [ME, 'In the caves of the cliff. Nobody searches there.', 'در سموچ‌های صخره. آنجا را هیچ‌کس نمی‌پالد.'],
-  gun: [PAL, 'Their gun on Yurt Hill sees the whole field. But not today: in this dust it is blind.', 'توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر امروز نی: در این گرد و خاک کور است.'],
-  rope: [PAL, 'Everybody holds this rope. You go in front. I go last and count.', 'همه این ریسمان را می‌گیرند. تو پیش برو. مه آخر می‌آیم و می‌شمارم.'],
+  list: [PARWIN, `${B}'s men search every house for twenty-three people: my teachers, a doctor.`, `نفرهای ${THEM.bossDari} هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های من، یک داکتر.`],
+  here: [PARWIN, 'They are all here. Where can we hide?', 'همه اینجا استند. کجا پت شویم؟'],
+  caves: [ME, 'In the caves. Nobody searches there.', 'در سموچ‌ها. آنجا را هیچ‌کس نمی‌پالد.'],
+  gun: [PAL, 'Their gun on Yurt Hill sees the whole field. But in this dust it is blind.', 'توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر در این گرد کور است.'],
+  rope: [PAL, 'Everybody holds this rope. You go first.', 'همه این ریسمان را می‌گیرند. تو پیش برو.'],
 } satisfies Record<string, Said>;
 export const WALK = {
   tins: [PAL, 'Last night I put up six poles with empty tins. The wind shakes them. Go where it rattles.', 'دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید.'],

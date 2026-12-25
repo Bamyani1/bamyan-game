@@ -2749,11 +2749,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر. | Noon, a dust storm. Lead twenty-three wanted people from the school to the caves. | Twenty-Three in the Dust |
 | نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لیست است. سموچ‌های صخره را هیچ‌کس نمی‌پالد. | Commander Qader's men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff. | Twenty-Three in the Dust |
 | نفرهای قومندان قادر خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر. | Commander Qader's men search house by house. Take 23 people through the dust to the caves. | Twenty-Three in the Dust |
-| نفرهای قومندان قادر خانه به خانه می‌پالند. یک لیست با بیست‌وسه نام دارند: معلم‌های من، یک داکتر، مردمی که ضد او گپ زدند. | Commander Qader's men search house by house. They have a list with twenty-three names: my teachers, a doctor, people who spoke against him. | Twenty-Three in the Dust |
-| هر بیست‌وسه نفر اینجاست. کجا پت شویم؟ | All twenty-three are here. Where can we hide? | Twenty-Three in the Dust |
-| در سموچ‌های صخره. آنجا را هیچ‌کس نمی‌پالد. | In the caves of the cliff. Nobody searches there. | Twenty-Three in the Dust |
-| توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر امروز نی: در این گرد و خاک کور است. | Their gun on Yurt Hill sees the whole field. But not today: in this dust it is blind. | Twenty-Three in the Dust |
-| همه این ریسمان را می‌گیرند. تو پیش برو. مه آخر می‌آیم و می‌شمارم. | Everybody holds this rope. You go in front. I go last and count. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های من، یک داکتر. | Commander Qader's men search every house for twenty-three people: my teachers, a doctor. | Twenty-Three in the Dust |
+| همه اینجا استند. کجا پت شویم؟ | They are all here. Where can we hide? | Twenty-Three in the Dust |
+| در سموچ‌ها. آنجا را هیچ‌کس نمی‌پالد. | In the caves. Nobody searches there. | Twenty-Three in the Dust |
+| توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر در این گرد کور است. | Their gun on Yurt Hill sees the whole field. But in this dust it is blind. | Twenty-Three in the Dust |
+| همه این ریسمان را می‌گیرند. تو پیش برو. | Everybody holds this rope. You go first. | Twenty-Three in the Dust |
 | دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید. | Last night I put up six poles with empty tins. The wind shakes them. Go where it rattles. | Twenty-Three in the Dust |
 | گرگک پیش از ما به هر پایه می‌رود و زوزه می‌کشد. از پشتش می‌رویم. | Gorgak runs ahead to every pole and howls. We follow him. | Twenty-Three in the Dust |
 | باد کم شد. گرد تُنُک می‌شود! همه بشینید! | The wind drops. The dust gets thin! Everybody down! | Twenty-Three in the Dust |
