@@ -4,7 +4,7 @@ export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Finds the place of an old photograph with nothing but the hint on its edge, as a player does. */
   const look = ({ g, T, hold, tap, out }) => {
-    const c = g.player.camera, e = document.querySelector('.b-old'), M = (look.m ??= { t: 0, x: 0, z: 0, side: 0 }); if (!e || e.classList.contains('side') || document.querySelector('.b-lb')) return false; if (g.player.vehicle) { out(); return; } if (c.mode !== 'photo') { hold(); tap('KeyP', 1.2); return; } const h = e.querySelector('p')?.textContent ?? '', p = g.player.position;
+    const c = g.player.camera, e = document.querySelector('.b-old'), M = (look.m ??= { t: 0, x: 0, z: 0, side: 0 }); if (!e || e.classList.contains('side') || document.querySelector('.b-lb')) return false; if (g.player.vehicle) { out(); return; } if (c.mode !== 'photo') { hold(); tap('KeyP', 1.2); return; } const h = e.querySelector('p')?.firstChild?.textContent ?? '', p = g.player.position;
     if (T() - M.t > 2) { if (/Closer|back|More/.test(h) && Math.hypot(p.x - M.x, p.z - M.z) < 0.4) M.side = T() + 1.5; M.t = T(); M.x = p.x; M.z = p.z; } const key = { Closer: 'KeyW', 'Further back': 'KeyS', 'More to the right': 'KeyD', 'More to the left': 'KeyA' }[h]; if (key && T() < M.side) hold('KeyW', 'KeyD'); else hold(...(key ? [key] : []));
     if (/^Turn/.test(h)) c.yaw += /left/.test(h) ? 0.006 : -0.006; if (/^Look/.test(h)) c.pitch += /higher/.test(h) ? 0.004 : -0.004; if (/^Zoom/.test(h)) c.zoomT *= /in/.test(h.slice(5)) ? 1.006 : 1 / 1.006; if (/agree/.test(h)) tap('KeyE', 0.8);
   };
@@ -129,7 +129,7 @@ export const CHAPTER2 = {
   /** Stays where he is and lets the Guest walk away. */
   'fail-guest': async (t) => { await t.open('qa&mission=guest&step=0'); await t.until('in the bazaar', () => /Follow the Guest/.test(__bot.obj()), 60); await t.failure('fail-guest', 120); },
   'back-guest': back('guest', 2, () => /round tents/.test(__bot.obj())),
-  'back-photo': back('photo', 2, () => /great niche|saddle/.test(__bot.obj())),
+  'back-photo': back('photo', 2, () => /great niche|motorbike/.test(__bot.obj())),
   'back-race': back('race', 1, () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle'),
   /** Stands still at the start: three others come home first. */
   'fail-race': async (t) => { await t.open('qa&mission=race&step=1'); await t.until('off they go', () => /gate/.test(__bot.obj()) && __game.player.state === 'vehicle', 40); await t.failure('fail-race', 400 /* the whole round of the others: the third is home after some 330 seconds */); },

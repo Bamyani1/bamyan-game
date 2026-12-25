@@ -8,7 +8,7 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, wayTo } from './places'; import { valleyPlaces } from './valleymap';
-import { readTime, type Pair } from '../core/read'; import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { en, fa, reading, readTime, type Pair, type Words } from '../core/read'; import { textSize } from './loom'; import { twin } from './dari'; import { Speech } from './speech'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { key as keyName, keyed } from './keys';
 
@@ -16,12 +16,11 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', pare
 declare module '../core/types' { interface Settings { /** text size, 1 is normal */ text?: number; /** the small map */ map?: 'turn' | 'north' | 'off'; /** place names over the small map */ names?: boolean; /** less movement in the menus */ still?: boolean } interface MarkerOpts { /** follows a car: well above the roof, distance on top, so that the car stays in view */ high?: boolean } }
 let still = false;
 export const calm = () => still || matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); const r = document.documentElement; r.classList.toggle('calm', still); r.classList.toggle('subbox', !!S.subsBox); r.style.setProperty('--subs', String(S.subs ?? 1)); Input.pad = (S.pad ?? 1) / (S.sens || 1); useKeys(S.keys); };
+export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); reading.pace = S.pace ?? 1; const r = document.documentElement; r.classList.toggle('calm', still); r.classList.toggle('subbox', !!S.subsBox); r.style.setProperty('--subs', String(S.subs ?? 1)); Input.pad = (S.pad ?? 1) / (S.sens || 1); useKeys(S.keys); };
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const dpr = () => Math.min(2, devicePixelRatio || 1);
 export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);
-interface Banner { title: string; sub?: string; kind: 'start' | 'pass' | 'fail'; facts?: [string, string][]; key?: string; secs?: number; done?: () => void }
-interface Line { who: string; text: string; dari?: string; secs: number; t: number; done: () => void }
+interface Banner { title: string; sub?: Words; kind: 'start' | 'pass' | 'fail'; facts?: [string, string][]; key?: Words; secs?: number; done?: () => void }
 export interface Mark extends MarkerOpts { el: HTMLElement; box: HTMLElement; d: HTMLElement; ar: HTMLElement }
 
 /** The narrow woven edge that all signs and sheets share, as pictures for the style sheet. */
@@ -30,15 +29,16 @@ export class Hud implements UiApi {
   root = document.getElementById('ui')!; art!: MapArt; marks = new Map<string, Mark>(); waypoint: THREE.Vector3 | null = null; route: [number, number][] = []; menus!: Menus; beams: Beams;
   private hudEl = el('div', 'b-hud', this.root); private stage = el('div', '', this.root); private top = el('div', '', this.root);
   private mk = el('div', '', this.hudEl); private corner = el('div', 'b-corner', this.hudEl); private placeEl = el('div', 'b-place', this.corner); private mini = el('canvas', 'b-mini', this.corner); private bars = el('canvas', 'b-bars', this.corner); private barH = el('span', 'b-vital h', this.corner, 'Health'); private barS = el('span', 'b-vital s', this.corner, 'Breath'); private heat = el('div', 'b-heat', this.corner);
-  private obj = el('div', 'b-obj', this.hudEl); private objC = el('canvas', '', this.obj); private objT = el('b', '', this.obj); private objD = el('span', '', this.obj); private met = el('div', 'b-meter', this.obj); private metL = el('span', '', this.met); private metB = el('i', '', el('div', '', this.met));
-  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private spdF: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr);
+  private obj = el('div', 'b-obj', this.hudEl); private objC = el('canvas', '', this.obj); private objT = el('b', '', this.obj); private objF = el('span', 'fa', this.obj); private objD = el('span', '', this.obj); private objE = el('span', 'fa', this.obj); private met = el('div', 'b-meter', this.obj); private metL = el('span', '', this.met); private metF = el('span', 'fa', this.met); private metB = el('i', '', el('div', '', this.met));
+  private tim = el('div', 'b-timer', this.hudEl); private spd = el('div', 'b-speed', this.hudEl); private spdN = el('b', '', this.spd); private spdH: HTMLElement; private spdF: HTMLElement; private pr = el('div', 'b-prompt', this.hudEl); private prK = el('span', 'b-key', this.pr); private prT = el('span', '', this.pr); private prF = el('span', 'fa', this.pr);
   private look = el('div', 'b-look', this.hudEl, 'Click the game to look around'); private ph = el('div', 'b-photo', this.stage); private toasts = el('div', 'b-toasts', this.stage);
-  private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage);
+  private bar1 = el('div', 'b-bar t', this.stage); private bar2 = el('div', 'b-bar b', this.stage); private sub = el('div', 'b-sub', this.stage); private subW = el('b', '', this.sub); private subT = el('p', '', this.sub); private subD = el('p', 'fa', this.sub); private skip = el('div', 'b-skip', this.stage); readonly talk: Speech;
   private flash = el('div', 'b-flash', this.top); private fadeEl = el('div', 'b-fade', this.top); private big = el('div', 'b-count', this.stage); private veil = el('div', 'b-veil', this.top); /** above the black, so that a mission can begin and end on it */ private ban = el('div', 'b-banner', this.top); private cash = el('div', 'b-cash', this.corner); private cashN = el('b', '', this.cash); private cashD = el('span', '', this.cash);
-  private q: Line[] = []; private own: { t: string; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private shown = false; private banQ: Banner[] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private placeT = 0; private placeAge = 0; private placeN = ''; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [string, string | undefined][] = [];
+  private own: { t: Words; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private shown = false; private banQ: Banner[] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private placeT = 0; private placeAge = 0; private placeN = ''; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [Words, Words | undefined][] = [];
 
   constructor(private g: Game) {
-    const st = document.createElement('style'); st.textContent = (woven() + CSS + ACT_CSS).replaceAll(':focus-visible', ':is(:focus-visible,.pad :focus)'); /* after a mouse click the browser hides the focus ring, and a controller needs it */ this.act = new ActPanel(this.hudEl); document.head.appendChild(st); this.beams = new Beams(g);
+    this.talk = new Speech(g, { sub: this.sub, who: this.subW, en: this.subT, fa: this.subD, skip: this.skip, scene: () => this.stage.classList.contains('b-lb'), menu: () => this.menus.open });
+    const st = document.createElement('style'); st.textContent = (woven() + CSS + ACT_CSS).replaceAll(':focus-visible', ':is(:focus-visible,.pad :focus)'); /* after a mouse click the browser hides the focus ring, and a controller needs it */ this.act = new ActPanel(this.hudEl, () => this.g.settings.dari); document.head.appendChild(st); this.beams = new Beams(g);
     const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); this.spdF = el('i', '', el('div', 'fuel', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
     for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'); el('b', '', this.ph);
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat, this.veil, this.cash]) e.hidden = true;
@@ -55,34 +55,39 @@ export class Hud implements UiApi {
   private strip() { const h = Math.max(8, Math.round((this.obj.clientHeight || 60) * dpr())), k = 0.55 * rem() * dpr() / 4; this.objC.width = k * 4; this.objC.height = h; weave(this.objC.getContext('2d')!, k, 4, 0, Math.ceil(h / k), (c, r) => (c === 3 ? 'walnut' : teeth(r, c, 'ochre', 'madder'))); }
 
   get blocking() { return this.menus.open; }
-  prompt(text: string | null, key = 'E') { this.own = text ? { t: text, k: key } : null; }
-  objective(text: string | null, detail?: string) {
-    const was = this.goalT; this.goalT = text ?? ''; this.obj.hidden = !text && this.met.hidden; this.objT.textContent = this.goalT; this.det = detail ?? ''; keyed(this.objD, this.det, this.g.input.usingPad); this.objD.hidden = !detail; if (!text) return;
-    if (text !== was) { /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 }); } requestAnimationFrame(() => this.strip());
+  prompt(text: Words | null, key = 'E') { this.own = text ? { t: text, k: key } : null; }
+  /** The Dari half, if the player wants to see Dari. */
+  private fa(e: HTMLElement, w: Words | null | undefined) { const t = this.g.settings.dari ? fa(w) : ''; e.hidden = !t; keyed(e, t, this.g.input.usingPad); }
+  private hints() { keyed(this.objD, en(this.det), this.g.input.usingPad); this.fa(this.objF, this.goalT); this.fa(this.objE, this.det); }
+  objective(text: Words | null, detail?: Words) {
+    const was = en(this.goalT); this.goalT = text ?? ''; this.obj.hidden = !text && this.met.hidden; this.objT.textContent = en(text); this.det = detail ?? ''; this.hints(); this.objD.hidden = !detail; if (!text) return;
+    if (en(text) !== was) { /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 }); } requestAnimationFrame(() => this.strip());
   }
-  private goalT = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [string, string] { return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
-  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const t = text; return new Promise<void>((done) => { this.q.push({ who, text: t, dari, secs: Math.max(secs, readTime(t, this.g.settings.dari ? dari : '')), t: 0, done }); }); }
-  reword(text: string, dari = '') { if (!this.q[0]) return; this.q[0].text = text; this.q[0].dari = dari; if (this.q[0].t > 0) { this.subT.textContent = text; this.subD.textContent = dari; this.subD.hidden = !dari || !this.g.settings.dari; } }
-  remark(who: string, line: Pair) { if (!this.q.length) void this.say(who, line); }
-  hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
+  private goalT: Words = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [Words, Words] { return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
+  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; return this.talk.say(who, text, dari, secs); }
+  remark(who: string, line: Pair) { if (!this.talk.busy) void this.say(who, line); }
+  /** New words for the line that is on screen now, such as a voice that gets clearer. */
+  reword(line: Pair) { this.talk.reword(line); }
+  hush() { this.talk.hush(); }
+  get talking() { return this.talk.busy; }
   /** The same message is not shown twice at a time. */
-  toast(title: string, body?: string) { const k = title + '|' + (body ?? ''); if (this.toastQ.some((q) => q[0] === title && q[1] === body) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
+  toast(title: Words, body?: Words) { const k = en(title) + '|' + en(body); if (this.toastQ.some((q) => en(q[0]) + '|' + en(q[1]) === k) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
   /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
-  later(title: string, body: string) { if (!this.laterQ.some((q) => q[0] === title)) this.laterQ.push([title, body]); }
-  private laterQ: [string, string][] = []; /** seconds without a title, a notice, speech or a new page */ private calmT = 0;
+  later(title: Words, body: Words) { if (!this.laterQ.some((q) => en(q[0]) === en(title))) this.laterQ.push([title, body]); }
+  private laterQ: [Words, Words][] = []; /** seconds without a title, a notice, speech or a new page */ private calmT = 0;
   private rest(dt: number) {
-    const L = lifeOf(this.g), loud = this.g.paused || this.banT > 0 || !!this.banQ.length || !!this.q.length || !!this.toasts.childElementCount || !!L?.guide?.fresh || !!this.newsN; this.calmT = loud ? 0 : this.calmT + dt;
+    const L = lifeOf(this.g), loud = this.g.paused || this.banT > 0 || !!this.banQ.length || this.talk.busy || !!this.toasts.childElementCount || !!L?.guide?.fresh || !!this.newsN; this.calmT = loud ? 0 : this.calmT + dt;
     if (this.calmT < 7 || !this.laterQ.length || this.g.missions.active || L?.cur) return; const [t, b] = this.laterQ.shift()!; this.toast(t, b); this.calmT = 0;
   }
-  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); /* English|Dari */ const [h, hfa] = n[0].split('|'), [b, bfa] = (n[1] ?? '').split('|'); const T = el('b', '', t, h); if (hfa) el('span', 'fa', T, ' ' + hfa); if (b) keyed(el('span', '', t), b, this.g.input.usingPad).dataset.t = b; if (bfa) el('span', 'fa', t, bfa).dir = 'rtl'; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
-  banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
-  card(title: string, sub: string, kind: 'pass' | 'fail', o: { facts?: [string, string][]; key?: string; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
+  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); const [a, b] = n, pad = this.g.input.usingPad, d = this.g.settings.dari, put = (w: string, c = '') => { if (w) keyed(el('span', c, t), w, pad).dataset.t = w; }; t.dataset.k = en(a) + '|' + en(b); el('b', '', t, en(a)); if (d && fa(a)) el('b', 'fa', t, fa(a)); put(en(b)); if (d) put(fa(b), 'fa'); const ms = 2400 + 1000 * readTime(en(b), d ? fa(b) : ''); setTimeout(() => t.classList.add('out'), ms); setTimeout(() => { t.remove(); this.pump(); }, ms + 600); }
+  banner(title: string, sub?: Words, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
+  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: [string, string][]; key?: Words; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
   /** Nothing waits for a title that will not be shown. */
   private drop() { const q = this.banQ; this.banQ = []; this.banT = 0; q.forEach((b) => b.done?.()); }
   private showBanner(q: Banner) {
     const { title, sub, kind } = q, end = kind !== 'start', b = this.ban; this.cardOver(); this.now = q; b.textContent = ''; b.classList.remove('in'); b.classList.toggle('end', end); const k = Math.round((2.1 * rem() * dpr()) / 7), n = end ? 96 : 72; const c = el('canvas', '', b); c.width = k * n; c.height = k * 7; weave(c.getContext('2d')!, k, n, 0, 7, kind === 'pass' ? strip(n, 'ochre', 'night') : kind === 'fail' ? strip(n, 'madder', 'soot') : strip(n, 'lapis', 'ochre'));
-    const [en, fa] = title.split('|'); el('h2', '', b, en); if (fa) el('div', 'fa', b, fa); if (sub) el('p', '', b, sub); if (q.facts?.length) { const d = el('dl', '', b); for (const [t, v] of q.facts) { const f = el('div', '', d); el('dt', '', f, t); el('dd', '', f, v); } } if (q.key) { const p = el('div', 'go', b); el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad)); p.append(q.key); }
-    b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.shown = !end; this.root.classList.add('titled'); this.banT = q.secs ?? (kind === 'fail' ? 3.4 : 4.4); this.veil.hidden = !end; this.root.classList.toggle('ended', end); this.lost = kind === 'fail';
+    const [head, dari] = title.split('|'), d = this.g.settings.dari; el('h2', '', b, head); if (dari) el('div', 'fa', b, dari); if (sub) el('p', '', b, en(sub)); if (d && fa(sub)) el('p', 'fa', b, fa(sub)); if (q.facts?.length) { const d = el('dl', '', b); for (const [t, v] of q.facts) { const f = el('div', '', d); el('dt', '', f, t); el('dd', '', f, v); } } if (q.key) { const p = el('div', 'go', b); el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad)); p.append(en(q.key)); if (d && fa(q.key)) el('span', 'fa', p, fa(q.key)); }
+    twin(b, d); b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.shown = !end; this.root.classList.add('titled'); this.banT = q.secs ?? (kind === 'fail' ? 3.4 : 4.4); this.veil.hidden = !end; this.root.classList.toggle('ended', end); this.lost = kind === 'fail';
   }
   private now: Banner | null = null; /** the colours go when something went wrong */ private lost = false; private grey = 0;
   private cardOver() { const d = this.now?.done; this.now = null; d?.(); }
@@ -91,7 +96,7 @@ export class Hud implements UiApi {
     if (this.banT > 0) { const q = this.now; if (q?.done && !this.menus.open && this.banT < (q.secs ?? 4) - 0.6 && (g.input.pressed('Enter') || (g.input.usingPad && g.input.pressed('Space')))) this.banT = Math.min(this.banT, 0.5); this.banT -= dt; if (this.banT <= 0.5) { this.ban.style.opacity = '0'; this.veil.hidden = true; this.lost = false; this.root.classList.remove('titled', 'ended'); this.cardOver(); } if (this.banT <= 0) this.ban.hidden = true; } else if (this.banQ.length && dt > 0) this.showBanner(this.banQ.shift()!); else if (this.lost) this.lost = false;
   }
   mark(m: MarkerOpts) {
-    this.unmark(m.id); const e = el('div', 'b-mk', this.mk), box = el('div', '', e), c = el('canvas', '', box); c.width = c.height = 64; const x = c.getContext('2d')!; x.translate(32, 32); glyph(x, m.kind ?? 'objective', 22); const ar = el('span', 'ar', e); const d = el('span', '', box); if (m.label) el('span', '', box, m.label); this.marks.set(m.id, { ...m, el: e, box, d, ar }); if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');
+    this.unmark(m.id); const e = el('div', 'b-mk', this.mk), box = el('div', '', e), c = el('canvas', '', box); c.width = c.height = 64; const x = c.getContext('2d')!; x.translate(32, 32); glyph(x, m.kind ?? 'objective', 22); const ar = el('span', 'ar', e); const d = el('span', '', box); if (m.label) { el('span', '', box, en(m.label)); if (this.g.settings.dari && fa(m.label)) el('span', 'fa', box, fa(m.label)); } this.marks.set(m.id, { ...m, el: e, box, d, ar }); if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');
   }
   unmark(id: string) { const m = this.marks.get(id); if (m) { m.el.remove(); this.marks.delete(id); this.beams.remove(id); } }
   private act: ActPanel;
@@ -101,7 +106,7 @@ export class Hud implements UiApi {
   timer(s: number | null) { this.timeLeft = s; this.tim.hidden = s === null; }
   /** 3, 2, 1, go. */
   count(text: string, secs = 0.9) { const b = this.big; b.textContent = text; b.hidden = !text; b.classList.remove('in'); void b.offsetWidth; b.style.animationDuration = secs + 's'; b.classList.add('in'); }
-  meter(label: string | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; this.metL.textContent = label; this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
+  meter(label: Words | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; if (this.metL.textContent !== en(label)) { this.metL.textContent = en(label); this.fa(this.metF, label); } this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
   fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
   letterbox(on: boolean) { this.stage.classList.toggle('b-lb', on); this.ban.classList.toggle('lb', on); }
   hud(on: boolean) { this.hudOn = on; }
@@ -110,9 +115,9 @@ export class Hud implements UiApi {
   credits() { return this.menus.credits(); }
   /** Black dip between title camera shots. */
   dip(v: number) { this.fadeEl.style.transition = 'none'; this.fadeEl.style.opacity = String(v); }
-  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); const w = this.g.world, far = (this.trip = away({ z }, w)); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never, label: far ? `Road trip to ${w.atLakes ? 'Bamyan' : 'Band-e Amir'}` : undefined }); } }
+  setWaypoint(x: number | null, z = 0) { this.unmark('waypoint'); this.waypoint = null; this.route = []; this.routeT = 0; if (x !== null) { this.waypoint = new THREE.Vector3(x, this.g.world.heightAt(x, z), z); const w = this.g.world, far = (this.trip = away({ z }, w)); this.mark({ id: 'waypoint', pos: this.waypoint, kind: 'waypoint' as never, label: far ? [`Road trip to ${w.atLakes ? 'Bamyan' : 'Band-e Amir'}`, `سفر به ${w.atLakes ? 'بامیان' : 'بند امیر'}`] : undefined }); } }
   /** The marker stands in the other land. After the trip it is set again, on the ground that is loaded now. */ private trip = false;
-  private det = ''; private padWas = false;
+  private det: Words = ''; private padWas = false;
   private laid: HTMLElement | null = null; over(e: HTMLElement | null) { if (this.laid && this.laid !== e) this.laid.remove(); this.laid = e; if (e && e.parentElement !== this.stage) this.stage.prepend(e); }
   snap(caption: string, place?: string) {
     if (!calm()) { this.flash.style.transition = 'none'; this.flash.style.opacity = '.85'; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .45s'; this.flash.style.opacity = '0'; }); }
@@ -120,7 +125,7 @@ export class Hud implements UiApi {
   }
 
   late(dt: number) {
-    const g = this.g, real = 1 / 60; if (this.padWas !== g.input.usingPad) { /* hints follow the keyboard or the controller */ this.padWas = g.input.usingPad; this.root.classList.toggle('pad', this.padWas); keyed(this.objD, this.det, this.padWas); this.toasts.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => keyed(e, e.dataset.t!, this.padWas)); this.skip.firstElementChild!.textContent = keyName('Enter', this.padWas); } this.menus.late(dt || real); const show = this.hudOn && g.started && !this.menus.open; this.hudEl.classList.toggle('off', !show); this.beams.update(dt, show);
+    const g = this.g, real = 1 / 60; if (this.padWas !== g.input.usingPad) { /* hints follow the keyboard or the controller */ this.padWas = g.input.usingPad; this.root.classList.toggle('pad', this.padWas); this.hints(); this.toasts.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => keyed(e, e.dataset.t!, this.padWas)); this.skip.firstElementChild!.textContent = keyName('Enter', this.padWas); } this.menus.late(dt || real); const show = this.hudOn && g.started && !this.menus.open; this.hudEl.classList.toggle('off', !show); this.beams.update(dt, show);
     this.hurt = Math.max(0, this.hurt - dt * 0.9); const p = g.player, ok = typeof p.position?.x === 'number'; const low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 : 0; const hu = g.engine.grade.uniforms.get('hurt'); if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
     this.speech(dt); this.title(dt); if (g.started) this.rest(dt); else this.laterQ = [];
     this.stage.hidden = this.menus.open; if (!g.started) this.had = null; if (!g.started || !ok) return;
@@ -131,16 +136,10 @@ export class Hud implements UiApi {
   /** Focal length, hour and blur under the frame of the free camera. */
   photoInfo(t: string, time: boolean) { const [p, b] = [...this.ph.children].slice(-2); b.textContent = t; keyed(p as HTMLElement, `Click or E takes the picture. Scroll zooms. ${time ? 'Z and X turn the hours. ' : ''}T changes the blur. P lowers the camera.`, this.g.input.usingPad); }
   photoGood(on: boolean) { this.ph.classList.toggle('good', on); }
-  private speech(dt: number) {
-    const l = this.q[0], g = this.g, card = this.banT > 0 && this.shown; if (card && l) { this.sub.hidden = true; if (l.t > 0 && l.t < 1) l.t = 0; if (!this.menus.open && this.stage.classList.contains('b-lb') && this.banT < 3.6 && (g.input.pressed('Enter') || (g.input.usingPad && g.input.pressed('Space')))) this.banT = Math.min(this.banT, 0.5); return; } this.skip.hidden = !(l && this.stage.classList.contains('b-lb')); if (!l) return;
-    if (l.t === 0) { this.sub.hidden = false; this.subW.textContent = l.who; this.subW.hidden = !l.who; this.subT.textContent = l.text; this.subD.textContent = l.dari ?? ''; this.subD.hidden = !l.dari || !g.settings.dari; g.audio.duck(true); l.t = 1e-4; return; }
-    l.t += dt; const hit = !this.menus.open && l.t > 0.15 && (g.input.pressed('Enter') || (this.stage.classList.contains('b-lb') && g.input.pressed('Space'))); this.hold = g.input.down('Enter') || (g.input.usingPad && this.stage.classList.contains('b-lb') && g.input.down('Space')) ? this.hold + dt : 0;
-    if (this.hold > 0.7) { this.hold = 0; g.emit('scene:skip', {}); this.hush(); return; }
-    if (l.t > l.secs || hit) { this.q.shift(); if (!this.q.length) { this.sub.hidden = true; g.audio.duck(false); } l.done(); }
-  }
+  private speech(dt: number) { if (this.talk.update(dt, this.shown ? this.banT : 0)) this.banT = Math.min(this.banT, 0.5); }
   private info(ph: boolean) {
     const g = this.g, p = g.player; const v = p.vehicle; this.spd.hidden = !v || ph; if (v) { this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6)); this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`; this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq; const f = (v as unknown as { fuel?: number }).fuel ?? 1; this.spdF.parentElement!.hidden = !!v.mute; this.spdF.style.transform = `scaleX(${f})`; this.spdF.style.background = f < 0.12 ? C.madder : ''; }
-    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = keyName(t.k, g.input.usingPad); if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== t.t) this.prT.textContent = t.t; }
+    const c = g.interact.current; const t = this.own ?? (c ? { t: c.label, k: 'E' } : null); this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur; if (t) { const k = keyName(t.k, g.input.usingPad); if (this.prK.textContent !== k) this.prK.textContent = k; if (this.prT.textContent !== en(t.t)) { this.prT.textContent = en(t.t); this.fa(this.prF, t.t); } }
     if (this.timeLeft !== null) { const s = Math.max(0, Math.ceil(this.timeLeft)); const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (this.tim.textContent !== q) { this.tim.textContent = q; this.tim.classList.toggle('low', s <= 15); } }
     const w = Math.ceil(Number(g.vehicles.wanted) || 0); if (w !== this.heatN) { this.heatN = w; this.heat.hidden = w <= 0; [...this.heat.children].forEach((e, i) => e.classList.toggle('on', i < w)); }
     this.purse();
