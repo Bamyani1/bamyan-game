@@ -1,13 +1,14 @@
+import * as THREE from 'three';
+import { combat } from '../../../../combat';
+import type { Pair } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import type { Run, Said } from '../../../run';
 import type { Gorgak, Prey } from '../../../team/wolf';
 import { Glow } from '../../glow';
 import { Squad, type Man } from '../../guards';
-import { Hud } from '../../hud';
 import { Lights } from '../../lights';
 import { flat, Noise } from '../../noise';
 import { Orders } from '../../orders';
-import { Rifle } from '../../rifle';
 /** The old path up to Shahr-e Zuhak and the men on it. He has no rifle here: from behind, with a stone, or with Gorgak. */
 export type P2 = [x: number, z: number];
 /** The middle of the path as it was surveyed, never more than 0.6 m beside it (it is a dam, 4 m wide): fields, foot of the rock, tower (25), bend, gate (33), plateau. */
@@ -27,11 +28,11 @@ const POSTS: Post[][] = [
 export const dammed = (g: Run['g']) => g.world.floorAt(14134, -385) - g.world.heightAt(14134, -385) > 3;
 const REST = 32, CALL = 42;
 export class Ascent {
-  squad: Squad; private noise: Noise; private rifle: Rifle; private glow: Glow; private hud: Hud; private orders: Orders; private lights: Lights; private calm = 0; private hp = 100; /** until Gorgak can go again */ rest = 0; sent = 0; phone: Man; on = true; onSeen: () => void = () => {};
-  constructor(private m: Run, public wolf: Gorgak, /** the first posts that are still there */ from: number, private foes: Prey[], private line: (l: Said) => void, private breath: Said, private slip: Said) {
-    const g = m.g; this.noise = new Noise(g); const S = (this.squad = new Squad(m, this.noise)); S.gloom = 0.8; S.most = 1; S.reach = () => 34; S.onRaise = (_p, _by, seen) => { g.audio.music('chase'); if (seen) this.onSeen(); }; const posts = POSTS.filter((_, i) => i >= from && !(m.tries > 2 && (i === 1 || i === 4))); for (const p of posts) S.add(p); this.phone = S.men[S.men.length - 1];
-    foes.length = 0; foes.push(...S.men.slice(0, -1).map((q) => q.n)); wolf.o.onSeize = (f, p) => { const k = S.men.find((q) => q.n === f); k?.n.struck(999, p, true); if (k) S.quiet++; }; wolf.o.onNoise = (p, r) => { if (r < 40) S.rouse(p, r); };
-    this.lights = new Lights(m); this.orders = new Orders(m, this.noise, S, this.lights, () => null); this.hud = new Hud(g); this.hud.orders = false; this.rifle = new Rifle(g, () => [], () => {}); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); m.each((dt) => this.update(dt), true); m.after(() => this.end());
+  squad: Squad; private noise: Noise; private glow: Glow; private orders: Orders; private lights: Lights; private calm = 0; private hp = 100; /** until Gorgak can go again */ rest = 0; sent = 0; phone: Man; on = true; onSeen: () => void = () => {};
+  constructor(private m: Run, public wolf: Gorgak, /** the first posts that are still there */ from: number, private foes: Prey[], private line: (l: Said) => void, private breath: Said, private slip: Said, /** over the bar while somebody begins to notice him */ private sees: Pair) {
+    const g = m.g; this.noise = new Noise(g); combat(g).calm(4); /* sand on the path: low, he comes within arm's reach */ const S = (this.squad = new Squad(m, this.noise, { most: 1, quiet: () => (g.player.crouching ? 0.5 : 1) })); S.gloom = 0.8; S.reach = () => 34; S.onRaise = (_p, _by, seen) => { g.audio.music('chase'); if (seen) this.onSeen(); }; const posts = POSTS.filter((_, i) => i >= from && !(m.tries > 2 && (i === 1 || i === 4))); for (const p of posts) S.add(p); this.phone = S.men[S.men.length - 1];
+    foes.length = 0; foes.push(...S.men.slice(0, -1).map((q) => q.n)); wolf.o.onSeize = (f, p) => { const k = S.men.find((q) => q.n === f); if (!k || k.down) return; k.mute = true; S.quiet++; k.s.take({ at: k.s.chest(new THREE.Vector3()), dir: new THREE.Vector3().subVectors(k.pos, p).setY(0).normalize(), zone: 'chest', bone: 'Spine2', damage: 999, power: 1.2, by: null }); }; wolf.o.onNoise = (p, r) => { if (r < 40) S.rouse(p, r); };
+    this.lights = new Lights(m); this.orders = new Orders(m, this.noise, S, this.lights, () => null); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); m.each((dt) => this.update(dt), true); m.after(() => this.end());
   }
   /** Nearest man who still stands, metres. */
   near(p: V3) { return Math.min(1e9, ...this.squad.alive.map((q) => flat(q.pos, p))); }
@@ -39,9 +40,9 @@ export class Ascent {
   get prey() { const p = this.m.g.player.position; return this.squad.alive.filter((q) => q !== this.phone && flat(q.pos, p) < CALL && Math.abs(q.pos.y - p.y) < 8 /* not up the rock */).sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null; }
   private send() { const q = this.prey; if (!q || this.wolf.gone) return; if (this.rest > 0) { this.line(this.breath); return; } this.rest = this.m.tries > 2 ? REST * 0.6 : REST; this.sent++; void this.m.g.player.play('point', { upper: true }); void this.wolf.seize(q.n).then((ok) => { if (!ok) this.rest = Math.min(this.rest, 4); this.wolf.heel(); }); }
   private update(dt: number) {
-    if (!dt || !this.on) return; const g = this.m.g, P = g.player, S = this.squad, O = this.orders, free = P.state === 'foot' && !g.ui.blocking; this.noise.update(dt); if (P.crouching) this.noise.ring = Math.min(this.noise.ring, 1.4); /* sand on the path: low, he comes within arm's reach */ this.rest = Math.max(0, this.rest - dt); /* the two arm signs of the bazaar mean nothing here */ O.cool.noise = O.cool.dark = 99; if (free && g.input.pressed('Digit1')) this.send(); O.update(dt, free); S.gloom = 0.8; if (!g.ui.titled) S.update(dt); this.raise(); if (free) this.caught(dt);
+    if (!dt || !this.on) return; const g = this.m.g, P = g.player, S = this.squad, O = this.orders, free = P.state === 'foot' && !g.ui.blocking; this.noise.update(dt); this.rest = Math.max(0, this.rest - dt); /* the two arm signs of the bazaar mean nothing here */ O.cool.noise = O.cool.dark = 99; if (free && g.input.pressed('Digit1')) this.send(); O.update(dt, free); S.gloom = 0.8; if (g.ui.titled) combat(g).calm(0.5); S.update(dt); g.ui.meter(S.sus > 0.05 && !S.angry && free ? this.sees : null, S.sus, 1); this.raise(); if (free) this.caught(dt);
     if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 4 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt); this.hp = P.health; if (this.calm > 8 && !S.angry && g.audio.mood === 'chase') g.audio.music('tense');
-    const l = this.glow; l.begin(); O.draw(l); S.draw(l); l.end(); this.hud.update(dt, { rifle: this.rifle, orders: O, noise: this.noise, lights: this.lights, squad: S, fight: false, clear: false, busy: P.state === 'dead' || P.state === 'scripted', truck: null });
+    const l = this.glow; l.begin(); O.draw(l); S.draw(l); l.end();
   }
   /** The path is a dam up to eight metres high that loads later than the men do: whoever stands under it comes up onto it. */
   private raise() { const W = this.m.g.world; for (const { n } of this.squad.men) { const p = n.position, y = W.floorAt(p.x, p.z, p.y + 12); if (y - p.y > 1.2) p.y = y + 0.02; } }
@@ -53,7 +54,7 @@ export class Ascent {
     void g.ui.fade(1, 0.3).then(() => { if (this.on && P.state === 'foot') { P.teleport(x, z, P.yaw, W.floorAt(x, z)); this.line(this.slip); } return g.ui.fade(0, 0.4); }).finally(() => { this.helping = false; });
   }
   /** Everybody is off the path. */
-  clear() { this.on = false; this.foes.length = 0; const g = this.m.g; for (const q of this.squad.men) { g.ui.unmark(q.id); g.interact.remove(q.id); if (!q.n.gone) q.n.remove(); this.m.people.delete(q.id); q.gun.removeFromParent(); } this.end(); }
+  clear() { this.on = false; this.foes.length = 0; for (const q of this.squad.men) { q.leave(); this.m.people.delete(q.id); } combat(this.m.g).guns.clear(); combat(this.m.g).drops.clear(); this.end(); }
   private ended = false;
-  private end() { if (this.ended) return; this.ended = true; this.on = false; this.noise.clear(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); this.hud.remove(); this.wolf.o.onSeize = undefined; this.wolf.o.onNoise = undefined; }
+  private end() { if (this.ended) return; this.ended = true; this.on = false; this.noise.clear(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); this.m.g.ui.meter(null); this.wolf.o.onSeize = undefined; this.wolf.o.onNoise = undefined; }
 }

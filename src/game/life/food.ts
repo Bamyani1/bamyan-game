@@ -11,7 +11,7 @@ import { Puffs, apricotGeo, appleGeo, bolaniGeo, bolaniMat, bolaniPile, box, fru
 import { digits, type Pair } from '../../core/read';
 interface Ware { id: string; ask: number; low: number; top: number; tries: number; left: number }
 const R5 = (n: number) => Math.max(5, Math.round(n / 5) * 5), _v = new THREE.Vector3(), _a = new THREE.Vector3(), UP = V(0, 1, 0);
-const NO: Pair[] = [['It is hard, brother. But all right, a little less.', 'سخت است، بیرار. مگر خیر است، کمی کم می‌کنم.'], ['For you, a little less.', 'از خاطر تو، یک کمی ارزانتر.'], ['Good, good. I take a little off.', 'خوب، خوب. کمی کم می‌کنم.']];
+const NO: Pair[] = [['It is hard, brother. But all right, a little less.', 'سخت است، برادر. مگر خیر است، کمی کم می‌کنم.'], ['For you, a little less.', 'از خاطر تو، یک کمی ارزانتر.'], ['Good, good. I take a little off.', 'خوب، خوب. کمی کم می‌کنم.']];
 /** A trader behind a table: choose with W and S, ask for less with Q, buy with E. The goods and the money change hands. */
 export abstract class Stall extends Act {
   abstract who: string; abstract model: NpcModel; abstract wares: string[]; protected list: Ware[] = []; sel = 0; protected seller: Person | null = null; protected sh = new Hands(); private deal: { t: number; id: string; o: THREE.Object3D; cash: THREE.Object3D; got: boolean; paid: boolean; price: number } | null = null;

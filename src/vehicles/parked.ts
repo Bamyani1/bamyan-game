@@ -32,7 +32,7 @@ export class ParkedRows {
   spots: Spot[] = []; private grid = new Map<number, Spot[]>(); private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>(); private sign!: List; private f = new THREE.Frustum(); private pv = new THREE.Matrix4(); private ball = new THREE.Sphere();
   private seed = 11; private rnd = () => (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; private mouths: [number, number, number][] = [];
   private early = true;
-  constructor(private x: Ctx) { this.find(); this.early = false; this.build(); x.g.on('valley:enter', ({ i, k }) => this.village(i, k)); x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k))); }
+  constructor(private x: Ctx) { this.find(); this.early = false; this.offPoles(); this.build(); x.g.on('valley:enter', ({ i, k }) => this.village(i, k)); x.g.on('valley:leave', ({ i, k }) => this.leave(tileKey(i, k))); }
   /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
   private village(i: number, k: number) {
     const W = this.x.g.world, key = tileKey(i, k), H = W.light?.tiles.get(key)?.houses, X = middleOf(i), Z = middleOf(k);
@@ -48,6 +48,15 @@ export class ParkedRows {
   /** The minivan of the road trip to Band-e Amir. The other rows keep their places. */
   private waiting(v: { x: number; z: number; yaw: number }) { const s = this.seed; this.seed = 23; const e = this.put(v.x, v.z, v.yaw, 'van', 0, 0.5, this.x.models.has('minibus') ? 'minibus' : 'van'); this.seed = s; return e; }
   private leave(key: number) { this.spots = this.spots.filter((s) => { if (s.tile !== key) return true; if (s.car?.parked) s.car.remove(); const g = cell(s.x, s.z), l = this.grid.get(g)?.filter((q) => q !== s); if (l?.length) this.grid.set(g, l); else this.grid.delete(g); return false; }); }
+  /** The town poles that stand in a vehicle of this size here. */
+  private inPole(x: number, z: number, yaw: number, S: { size: readonly number[] }) { const P = this.x.g.world.poles, s = Math.sin(yaw), c = Math.cos(yaw); for (let i = 0; i < P.length; i += 2) { const dx = P[i] - x, dz = P[i + 1] - z; if (Math.abs(dx) < 8 && Math.abs(dz) < 8 && Math.abs(dx * c - dz * s) < S.size[0] / 2 + 0.3 && Math.abs(dx * s + dz * c) < S.size[2] / 2 + 0.3) return true; } return false; }
+  /** Whatever the rows put into a pole moves along the road to the nearest free place. This comes after all rows, so the others stay where they are. */
+  private offPoles() {
+    const seed = this.seed; for (const e of this.spots.filter((q) => this.inPole(q.x, q.z, q.yaw, SPECS[q.look]))) {
+      const k = cell(e.x, e.z), r = this.x.g.world.nearestRoad(e.x, e.z, 12, 3), p = r?.road.p, o = p ? Math.min(r!.k, p.length - 6) : 0, a = p ? Math.atan2(p[o + 3] - p[o], p[o + 5] - p[o + 2]) : e.yaw; this.spots = this.spots.filter((q) => q !== e); this.grid.set(k, this.grid.get(k)!.filter((q) => q !== e));
+      for (let i = 2; i < 40; i++) { const d = (i >> 1) * (i % 2 ? -0.4 : 0.4), n = this.put(e.x + Math.sin(a) * d, e.z + Math.cos(a) * d, e.yaw, e.kind, 0.7, 0.3, e.look); if (n) { n.hex = e.hex; n.color.copy(e.color); n.dust = e.dust; break; } }
+    } this.seed = seed;
+  }
   private find() {
     const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
     for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
@@ -80,7 +89,7 @@ export class ParkedRows {
     const S = SPECS[look], hw = S.size[0] / 2, hl = S.size[2] / 2, s = Math.sin(yaw), c = Math.cos(yaw); if (!W.isClear(x, z, 3) || W.slopeAt(x, z) > 0.2 || W.wetAt(x, z) > 0.4) return null;
     for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const px = x + s * (hl + 0.35) * a + c * (hw + 0.2) * b, pz = z + c * (hl + 0.35) * a - s * (hw + 0.2) * b; if (R.inBuilding(px, pz)) return null; }
     const own = W.nearestRoad(x, z, 12, 3); if (own && own.dist < own.road.w / 2 - onRoad) return null; for (const m of this.mouths) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.6) return null; for (const m of KEEP) if (Math.hypot(m[0] - x, m[1] - z) < m[2] + hl * 0.4) return null; for (const [n, a] of W.anchors) if (Math.hypot(a.x - x, a.z - z) < (ROOM[n] ?? 5.5) + hl * 0.4) return null;
-    const box = (k: Spot) => { if (k.ok === 2) return false; const T = SPECS[k.look], dx = k.x - x, dz = k.z - z, d = k.yaw - yaw, l = Math.abs(dx * s + dz * c), w = Math.abs(dx * c - dz * s), cs = Math.abs(Math.cos(d)), sn = Math.abs(Math.sin(d)); return l < hl + (cs * T.size[2] + sn * T.size[0]) / 2 + gap && w < hw + (cs * T.size[0] + sn * T.size[2]) / 2 + 0.3; }; if (this.near(x, z).some(box)) return null;
+    const box = (k: Spot) => { if (k.ok === 2) return false; const T = SPECS[k.look], dx = k.x - x, dz = k.z - z, d = k.yaw - yaw, l = Math.abs(dx * s + dz * c), w = Math.abs(dx * c - dz * s), cs = Math.abs(Math.cos(d)), sn = Math.abs(Math.sin(d)); return l < hl + (cs * T.size[2] + sn * T.size[0]) / 2 + gap && w < hw + (cs * T.size[0] + sn * T.size[2]) / 2 + 0.3; }; if (this.near(x, z).some(box) || (!this.early && this.inPole(x, z, yaw, S))) return null;
     // Not beside a bridge, nor where the ground drops away under a wheel or right next to the car. At the start such a place still counts as taken, so the rest of the rows stay the same.
     let bad = W.bridges.some((b) => { const dx = x - b.x, dz = z - b.z, bs = Math.sin(b.yaw), bc = Math.cos(b.yaw); return Math.abs(dx * bs + dz * bc) < b.len / 2 + 10 && Math.abs(dx * bc - dz * bs) < b.w / 2 + 4; }); { const y0 = W.heightAt(x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) for (const [o, lim] of [[0, 0.42], [0.9, 0.75]]) { const u = (hl * 0.75 + o) * a, v = (hw * 0.85 + o) * b; if (Math.abs(W.heightAt(x + s * u + c * v, z + c * u - s * v) - y0) > lim) bad = true; } } if (bad && !this.early) return null;
     const rnd = this.rnd, q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), grid = this.grid, hex = S.colors[(rnd() * S.colors.length) | 0], e: Spot = { x, z, yaw, kind, look, hex, color: new THREE.Color(hex), dust: 0.15 + rnd() * 0.35, m: new THREE.Matrix4(), car: null, ok: 0, gone: false, hide: false, tries: 0 }; Car.rest(this.x, S, x, z, yaw, p, q); e.m.compose(p, q, one); if (bad) e.gone = true; else this.spots.push(e); const k = cell(x, z); if (!grid.has(k)) grid.set(k, []); grid.get(k)!.push(e); return e;
@@ -104,14 +113,14 @@ export class ParkedRows {
   tick(p: THREE.Vector3, speed: number, first: boolean) {
     const x = this.x, W = x.g.world, reach = REAL + Math.min(40, speed * 1.3); let made = 0, tests = 0;
     for (const s of this.spots) {
-      const d = Math.hypot(s.x - p.x, s.z - p.z); if (s.gone) { if (!s.car && d > 700) s.gone = false; else if (!s.car) continue; } if (d > SHOW + 40 && !s.car) continue; s.hide = !W.isClear(s.x, s.z, 3);
-      if (s.car) { const c = s.car; if (c.gone) { s.car = null; s.gone = true; } else if (!c.parked) { s.car = null; s.gone = true; } else { const moved = Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.35 || c.health < c.maxHealth; if (moved) { s.gone = true; if (d > 290) { c.remove(); s.car = null; } } else if (d > reach + 9) { c.remove(); s.car = null; } } continue; }
+      /* the buggy is real from further off: in Sangar it has guns, which the copies do not */ const near = s.look === 'buggy' ? Math.max(reach, 115) : reach, d = Math.hypot(s.x - p.x, s.z - p.z); if (s.gone) { if (!s.car && d > 700) s.gone = false; else if (!s.car) continue; } if (d > SHOW + 40 && !s.car) continue; s.hide = !W.isClear(s.x, s.z, 3);
+      if (s.car) { const c = s.car; if (c.gone) { s.car = null; s.gone = true; } else if (!c.parked) { s.car = null; s.gone = true; } else { const moved = Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.35 || c.health < c.maxHealth; if (moved) { s.gone = true; if (d > 290) { c.remove(); s.car = null; } } else if (d > near + 9) { c.remove(); s.car = null; } } continue; }
       if (s.ok === 0 && d < 92 && (first || tests < 6)) {
         tests++; s.ok = this.blocked(s) ? 2 : 1;
         // Something stands there: try a little further along the row, both ways.
         if (s.ok === 2 && s.tries < 4) { const f = (s.tries % 2 ? -1 : 1) * (1.1 + s.tries * 1.1), i = this.spots.indexOf(s); s.gone = true; const e = this.put(s.x + Math.sin(s.yaw) * f, s.z + Math.cos(s.yaw) * f, s.yaw, s.kind, 1.2, 0.4, s.look) ?? s; e.tries = s.tries + 1; if (e !== s) { this.spots.pop(); this.spots[i] = e; } else { s.gone = false; s.ok = s.tries < 4 ? 0 : 2; } }
       } if (s.ok === 2 || s.hide) continue;
-      if (d < reach && s.ok === 1 && (first || made < 3) && x.list.length < 70) { made++; const c = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.hex, look: s.look }); c.parked = true; c.checked = true; c.trailer?.remove(); c.trailer = null; c.dust = s.dust; s.car = c; }
+      if (d < near && s.ok === 1 && (first || made < 3) && x.list.length < 70) { made++; const c = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.hex, look: s.look }); c.parked = true; c.checked = true; c.trailer?.remove(); c.trailer = null; c.dust = s.dust; s.car = c; }
     }
   }
   /** Every frame: fills the lists with what the camera sees. */
