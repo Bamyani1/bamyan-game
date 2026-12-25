@@ -22,7 +22,7 @@ export class Tank {
     const c = this.x.player; if (this.wait > 0) this.wait -= dt; if (!c || c.mute || c.dead) { this.here = null; this.goal = 0; this.warned = false; return; } if (dt <= 0) return;
     const P = c.position, V = Math.abs(c.speed); this.here = null; if (V < 0.6 && c.fuel < 0.97) for (const p of this.pumps) if (Math.hypot(P.x - p.x, P.z - p.z) < 7.5 && Math.abs(P.y - p.y) < 3) this.here = p;
     if (this.goal) { /* he has paid: driving off early only saves the wait */ c.fuel = V > 1 ? this.goal : Math.min(this.goal, c.fuel + dt * 0.22); if (c.fuel >= this.goal - 1e-4) { if (this.goal > 0.95) this.x.g.ui.toast('Tank full'); this.goal = 0; this.warned = false; } return; }
-    const m = this.x.g.missions?.active, floor = m && m !== 'free' ? RESERVE : 0, use = ((V * (0.7 + 0.6 * Math.max(0, c.throttle))) / (RANGE * 1000) + 0.00004) * dt; if (c.fuel > floor) c.fuel = Math.max(floor, c.fuel - use);
+    const m = this.x.g.missions?.active, floor = m && m !== 'free' ? RESERVE : 0, use = ((V * (0.7 + 0.6 * Math.max(0, c.throttle))) / (RANGE * 1000) + 0.00004) * dt; c.fuel = Math.max(floor, c.fuel - use); /* also lifts a tank that was nearly empty when the mission began */
     if (c.fuel < LOW && !this.warned) { this.warned = true; this.x.g.ui.toast('Low on fuel', 'The fuel stations are on the map'); }
   }
 }

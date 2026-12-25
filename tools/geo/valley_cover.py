@@ -206,6 +206,11 @@ class Soft:
         self.a = blur(np.concatenate(q), s / k)
     def __call__(self, r: slice) -> np.ndarray: k = self.k; return stretch(self.a, (np.arange(r.start, r.stop) + .5) / k - .5, (np.arange(self.shape[1]) + .5) / k - .5)
 
+def whole(green: np.ndarray, slope: np.ndarray) -> None:
+    """takes away green that is no field: strips narrower than about 10 m on a slope, and crumbs of less than 200 m2. They would be all border, with water standing on the slope. On level ground a strip stays: a ditch with its trees"""
+    a = green & (maximum_filter(blur(green.astype(F32), 2.2) > .75, 9) | (slope < .09)); ids, n = label(a); size = np.bincount(ids.ravel(), minlength=n + 1); size[0] = 0; a = size[ids] >= 50; del ids
+    say("green that is no field, share of all green", round(float((green & ~a).sum() / max(1, green.sum())), 3)); green &= a
+
 def cover(raw: Path, work: Path, g: Grid, town: Town, L: dict, G: dict, houses: list[dict], K: dict[str, np.ndarray], keep: Keep) -> dict:
     """field, road, wet, crop, edge, urban, kind, dir, rnd, colour, and what the trees need"""
     act = g.near(70); core, part = g.core_part(); H = G["H"]; inside = np.zeros(g.shape, bool); inside[core] = True; deep = np.zeros(g.shape, bool); deep[g.box(-HALF + BAND, -HALF + BAND, HALF - BAND, HALF - BAND)] = True; band = inside & ~deep & g.near(BAND); act |= band
@@ -220,8 +225,8 @@ def cover(raw: Path, work: Path, g: Grid, town: Town, L: dict, G: dict, houses: 
     wood = blur(K["mx"].astype(F32), .7) > 2.6; W = {n: v for n, v in zip(no, F)}; third = np.concatenate([np.sort(np.stack([np.maximum(W[p][r], W[p + 10][r]) if p in W else W[p + 10][r] for p in range(10)]), 0)[-3] for r in strips(len(F[0]))]); top = keep("_top", up(third, 3, zone)); del third, W
     Hb = blur(H, 2.5); slope = np.empty(g.shape, F32)
     for r in strips(g.h): slope[r] = np.hypot(*tilt(Hb, r, C))
-    del Hb; can = (blur(top, 1) > .36) & act & (rd > .4) & (rv > .8) & ~pad & (slope < .385); del pad; slope = keep("_slope", slope)
-    tid = np.zeros(g.shape, np.int32); tid[core] = ids[part]; tid[~band] = 0; land = np.where(inside, tid > 0, can & ~wood); gr = np.zeros(g.shape, F32)
+    del Hb; can = (blur(top, 1) > .36) & act & (rd > .4) & (rv > .8) & ~pad & (slope < .385); del pad; whole(can, slope); slope = keep("_slope", slope)
+    tid = np.zeros(g.shape, np.int32); tid[core] = ids[part]; tid[~band] = 0; land = can & ~wood; whole(land, slope); land = np.where(inside, tid > 0, land); gr = np.zeros(g.shape, F32)
     for f in F:
         quiet(); a = up(f, 3, zone)
         for r in strips(g.h): gz, gx = tilt(a, r); gr[r] += gz * gz + gx * gx

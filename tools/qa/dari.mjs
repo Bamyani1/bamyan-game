@@ -1,0 +1,5 @@
+// Lists every Dari line of the story missions that is not yet in docs/dari_to_check.md: node tools/qa/dari.mjs [file...]
+import fs from 'fs'; import path from 'path'; const ROOT = path.resolve(import.meta.dirname, '../..'), DIR = path.join(ROOT, 'src/game/chapter2'); const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(DIR).filter((f) => f.endsWith('.ts')).map((f) => path.join(DIR, f));
+const doc = fs.readFileSync(path.join(ROOT, 'docs/dari_to_check.md'), 'utf8'), FA = /[\u0600-\u06ff]/; let n = 0;
+for (const f of files) { const s = fs.readFileSync(f, 'utf8'), title = /title: '([^']+)', dari: '([^']+)'/.exec(s), S = [...s.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`\n]*)`/g)].map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'")); S.forEach((q, i) => { if (!FA.test(q) || /^[۰-۹]+$/.test(q) || doc.includes(q)) return; n++; let k = i - 1; while (k > 0 && (FA.test(S[k]) || S[k].length < 4)) k--; const en = title && q === title[2] ? title[1] : S[k]; console.log(`| ${q} | ${en} | ${title?.[1] ?? path.basename(f)}${title && q === title[2] ? ', mission title' : ''} |`); }); }
+process.exitCode = n ? 1 : 0;

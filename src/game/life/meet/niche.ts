@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import type { RAPIER } from '../../../core/physics';
+import { nicheAt } from '../../../world/heritage/kakrak.shape';
 import type { Spot } from '../../kit';
 import type { Info } from '../act';
 import { housesBy, middle, treesBy } from '../far/land';
 import { V } from '../hands';
-import { cliff, cliffAt, type Cliff } from './kakrak';
 import { Meet } from './meet';
 /** What he tells, one story for a visit. Facts: Encyclopaedia Iranica, "Kakrak (site)" (a standing Buddha of about six metres, paintings of one cave taken down in 1930 and brought to Kabul and Paris, painted from the end of the seventh to the middle of the eighth century, the figure destroyed in 2001). */
 const TALES: string[][] = [
@@ -15,19 +14,17 @@ const TALES: string[][] = [
 /** The old man opposite the empty niche of Kakrak: sit down beside him and look where he looks. */
 export class Niche extends Meet {
   info: Info = { id: 'niche', title: 'The man opposite the niche', dari: '', icon: 'view', note: 'An old man in Kakrak looks at an empty niche.', hours: [7, 18.5] };
-  r = 2.4; room: [number, number] = [2, 0.4]; i = 0; private t = 0; private to = V(2035, 0, 650); sight = 460; within = 460; private cliff: Cliff | null = null; private rock: THREE.Mesh | null = null; private col: RAPIER.Collider[] = []; private place: Spot | null = null; private end_ = false;
+  r = 2.4; room: [number, number] = [2, 0.4]; i = 0; private t = 0; private to = V(2065, 46, 1746); sight = 460; within = 460; private place: Spot | null = null; private end_ = false;
   /** A level place in front of the cliff that sees the niche between the trees. */
   find(): Spot {
-    const w = this.g.world, x = 2010, z = 666, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; if (!w.known(x, z)) return here; const c = (this.cliff = cliffAt(w)); if (!c) return here; this.to.set(c.x, w.heightAt(c.x, c.z) + 5.5, c.z); const T = treesBy(w, c.x, c.z, 120), H = housesBy(w, c.x, c.z, 140).map((b) => middle(b.p)), a0 = Math.atan2(c.nx, c.nz); let best = here, bs = 1e9;
+    const w = this.g.world, x = 2064, z = 1746, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; if (!w.known(x, z)) return here; const c = nicheAt((X, Z) => w.heightAt(X, Z)); this.to.set(c.x, c.y, c.z); const T = treesBy(w, c.x, c.z, 120), H = housesBy(w, c.x, c.z, 140).map((b) => middle(b.p)), a0 = Math.atan2(c.nx, c.nz); let best = here, bs = 1e9;
     for (let k = -16; k <= 16; k++) for (let d = 34; d < 100; d += 4) { const a = a0 + k * 0.055, sx = Math.sin(a), sz = Math.cos(a), X = c.x + sx * d, Z = c.z + sz * d; if (!w.known(X, Z) || w.slopeAt(X, Z) > 0.3 || w.wetAt(X, Z) > 0.1 || w.roadAt(X, Z) > 0.2) continue; let n = 0; for (const t of T) { const u = (t[0] - c.x) * sx + (t[1] - c.z) * sz, v = Math.abs((t[0] - c.x) * sz - (t[1] - c.z) * sx); if (u > 2 && u < d + 4 && v < 5) n += 1 - v / 6; } for (const h of H) if (Math.hypot(h.x - X, h.z - Z) < 13) n += 4; const y = w.heightAt(X, Z) + 1.3; for (let f = 0.1; f < 0.95; f += 0.1) if (w.heightAt(X - sx * d * f, Z - sz * d * f) > y + (this.to.y - y) * f - 0.4) n += 3; const sc = n * 10 + Math.abs(k) * 0.3 + Math.abs(d - 48) * 0.12 + w.fieldAt(X, Z) * 4 + w.slopeAt(X, Z) * 12; if (sc < bs) { bs = sc; best = { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI }; } }
     w.clear.push([best.x, best.z, 3.2]); return (this.place = best);
   }
   label() { return this.mem.n ? 'Sit down with him again' : 'Sit down beside the old man'; }
   build() {
     const m = this.person('elder_man', 'The old man of Kakrak', 1.15, 0.05, 0, 'sit_ground', 105); m.brain = () => { m.ts = 0; }; void this.prop('carpet_flat', 0.55, 0.014, 0.05, 1.57, 1.25);
-    const at = this.root; if (this.cliff) void cliff(this.g, this.cliff, () => this.root !== at).then((c) => { if (!c) return; this.rock = c.o; this.col = c.col; this.g.scene.add(c.o); this.g.engine.adopt(c.o); });
   }
-  hide() { if (this.rock) { this.rock.removeFromParent(); this.rock.geometry.dispose(); for (const c of this.col) this.g.physics.world.removeCollider(c, false); this.col = []; } this.rock = null; super.hide(); }
   private get tale() { return TALES[Math.min(this.mem.n, TALES.length - 1)]; }
   begin() { this.i = 0; this.end_ = false; this.at = { x: 0, z: 0, yaw: 0 }; void this.g.player.play('sit_ground', { loop: true }); this.g.audio.music(null); this.tell(); }
   private tell() {

@@ -46,7 +46,7 @@ async function load(i: number, k: number) {
   if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
   const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); pave(d.A, N, STEP, -HALF, -HALF, mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
   const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })), strips: StripGeo[] = [];
-  for (const [key, s] of roadStrips(layRoads(w, mine, bridges), own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
+  for (const [key, s] of roadStrips(layRoads(w, mine, bridges, true), own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) { let near = false; for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF; if (!near) continue; const s = riverStrip(w, { ...q, p: q.p.map((v, a) => v - (a & 1 ? cz : cx)) }, own); if (s.ix.length) strips.push(pack(s, q.jui ? 'calm' : 'river')); }
   // the road surface lies at the true height, the ground under it a little lower
   const draw = d.h.slice(); for (let q = 0; q < S; q++) if (d.A[q * 4 + 1] > 76) { const n = w.nearestRoad((q % N) * STEP - HALF, ((q / N) | 0) * STEP - HALF, 8, 3); if (n && n.dist < n.road.w / 2 - 0.2) draw[q] -= 0.06; }
