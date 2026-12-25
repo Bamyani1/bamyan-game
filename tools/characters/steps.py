@@ -5,16 +5,23 @@ from motion import *
 W = sys.argv[1]; MO = sys.argv[2] if len(sys.argv) > 2 else f'{W}/motion'; OUT = f'{HERE}/../../public/assets/characters'
 E = f'{MO}/emm/ex/DataEMM/emm'; A = f'{MO}/accad'
 sk = Skeleton()
-o3 = lambda n: (read_npz(f'{W}/clips/o3/{n}.npz'), O3DE, False); rb = lambda n: (read_npz(f'{W}/clips/rb/{n}.npz'), ROCKET, True); emm = lambda n: (read_bvh(f'{E}/{n}.bvh', 1), XSENS, False)
-def acc(n):
-    import glob; return (read_bvh(glob.glob(f'{A}/**/{n}.bvh', recursive=True)[0], 0.01), ACCAD, False)
-# (name, reader, from second, to second, how often a short loop repeats)
+o3 = lambda n, f: (read_npz(f'{W}/clips/o3/{n}.npz'), O3DE, False); rb = lambda n, f: (read_npz(f'{W}/clips/rb/{n}.npz'), ROCKET, True); emm = lambda n, f: (read_bvh(f'{E}/{n}.bvh', 1, f), XSENS, False)
+sty = lambda n, f: (read_bvh(f"{MO}/100style/{n.split('_')[0]}/{n}.bvh", 0.01, f), XSENS, False)
+def acc(n, f):
+    m = n.split('_')[0]; t = read_bvh(f'{A}/{m}_bvh/{n}.bvh', 0.01, f)
+    if m[0] == 'M': s = read_bvh(f'{A}/{m}_bvh/{m}_A1_Stand.bvh', 0.01); t['R0'], t['p0'] = s['R'][0], s['P'][0]   # the men's files have no upright rest pose of their own, so it is taken from a man who stands still
+    return t, ACCAD, False
 from takes_list import TAKES
 
 def root(sk, R, hip):
     """The way over the ground (x, z), and the direction he faces, both without the sway of a single step."""
     X = sk.fk(R, hip); side = unit((X[:, I['L_Thigh']] - X[:, I['R_Thigh']]) * [1, 0, 1]) + unit((X[:, I['L_UpperArm']] - X[:, I['R_UpperArm']]) * [1, 0, 1]); f = np.cross(side, [0, 1, 0]); f = unit(gaussian_filter1d(unit(f), 5, axis=0)); yaw = np.unwrap(np.arctan2(f[:, 0], f[:, 2]))
     return gaussian_filter1d(hip[:, [0, 2]], 4, axis=0), yaw
+
+def look_up(sk, R, most=0.14):
+    """People in a studio watch their feet; here nobody looks further down than this."""
+    h = I['Head']; f = R[:, h] @ sk.R0[h].T @ np.array([0, 0, 1.]); a = np.maximum(0, gaussian_filter1d(-np.arcsin(np.clip(f[:, 1], -1, 1)), 3) - most); ax = unit(np.cross([0, 1, 0], f))
+    for b, w in ((h, 1.), (I['Neck'], 0.5), (I['Spine2'], 0.12)): t = -a * w / 2; R[:, b] = q2m(np.concatenate([ax * np.sin(t)[:, None], np.cos(t)[:, None]], -1)) @ R[:, b]
 
 def loop(R, hip, times):
     """One whole cycle again and again, going on where the last one ended."""
@@ -27,12 +34,15 @@ def features(X, hip, p, yaw):
     n = len(X); c, s = np.cos(yaw), np.sin(yaw); loc = lambda v, c=c, s=s: np.stack([v[..., 0] * c - v[..., -1] * s, v[..., 0] * s + v[..., -1] * c], -1)
     def loc3(v): a = loc(v); return np.stack([a[:, 0], v[:, 1], a[:, 1]], -1)
     o = np.stack([p[:, 0], np.zeros(n), p[:, 1]], -1); L, R = X[:, I['L_Foot']], X[:, I['R_Foot']]; d = lambda v: np.gradient(v, axis=0) * FPS; F = [loc3(L - o), loc3(R - o), loc3(d(L)), loc3(d(R)), loc3(d(hip))]
-    at = [np.minimum(np.arange(n) + k, n - 1) for k in (10, 20, 30)]; F += [loc(p[a] - p) for a in at]; F += [np.stack([np.sin(yaw[a] - yaw), np.cos(yaw[a] - yaw)], -1) for a in at]; return np.concatenate(F, -1)
+    k = np.arange(1, 31)[:, None]; g = min(6, n - 1); p = np.concatenate([p, p[-1] + (p[-1] - p[-1 - g]) / g * k]); y = np.concatenate([yaw, yaw[-1] + (yaw[-1] - yaw[-1 - g]) / g * k[:, 0]])   # after its end a recording goes on as it went
+    at = [np.arange(n) + k for k in (10, 20, 30)]; F += [loc(p[a] - p[:n]) for a in at]; F += [np.stack([np.sin(y[a] - yaw), np.cos(y[a] - yaw)], -1) for a in at]; return np.concatenate(F, -1)
 
 def main():
     Q, H, V, C, F, parts = [], [], [], [], [], []; at = 0
-    for n, (t, table, same), a, b, times, tag in ((x[0], globals()[x[1]](x[0]), *x[2:]) for x in TAKES):
+    for n, read, a, b, times, tag, pace in (x if len(x) > 6 else (*x, 1) for x in TAKES):
+        t, table, same = globals()[read](n, FPS / pace); a, b = a / pace, b and b / pace
         R, hip, k = retarget(sk, t, table, same)
+        look_up(sk, R)
         if times > 1: R, hip = loop(R, hip, times)
         con = ground(sk, R, hip); lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
         f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
@@ -40,8 +50,8 @@ def main():
         for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
         dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
         v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
-        sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > np.interp(sp, [1.5, 2.2], [1.08, 1.45]); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= gaussian_filter1d(odd.astype(float), 6) < 0.02   # hands that wave, scratch or hold something: not for walking
-        for x, y in ((int(a), int(b)) for a, b in runs(ok, 50)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS, 1))); at += y - x
+        sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= gaussian_filter1d(odd.astype(float), 6) < 0.02   # hands that wave, scratch or hold something: not for walking
+        for x, y in ((int(a), int(b)) for a, b in runs(ok, 30)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS, 1))); at += y - x
         print(f'kept {ok.sum() / max(1, hi - lo):.2f}', end=' '); print(f'{n:26s} {hi - lo:5d} frames  speed {np.median(sp):.2f} / {np.percentile(sp, 95):.2f}  size {k:.3f}', flush=True)
     Q, H, V, C, F = (np.concatenate(x) for x in (Q, H, V, C, F)); groups = [(0, 3), (3, 6), (6, 9), (9, 12), (12, 15), (15, 17), (17, 19), (19, 21), (21, 27)]; mean = F.mean(0); mean[[0, 3, 6, 9, 12]] = 0; mean[15:21:2] = 0; mean[21:27:2] = 0; std = np.zeros(27)
     m = lambda i, j: (mean[i] + mean[j]) / 2
