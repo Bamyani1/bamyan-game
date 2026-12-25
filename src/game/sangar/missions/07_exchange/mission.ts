@@ -29,7 +29,7 @@ function begin(m: Run) {
   m.g.audio.music('tense'); if (m.data.wire) return; m.data.wire = true; m.data.t0 = m.g.time; m.data.keep ??= {}; m.after(poles(m.g, POLES, WALL)); m.each(() => { const p = m.g.player.position; if (m.data.out && Math.hypot(p.x - ROOM.x, p.z - ROOM.z) > 190) m.fail(FAR); }, true);
 }
 /** Puts him into the switch room, which is made the first time. */
-function inside(m: Run, at: readonly [number, number], yaw: number) { const r: ExchangeRoom = (m.data.room ??= new ExchangeRoom(m.g, PHONES)), p = r.at(at); if (!m.data.roomed) { m.data.roomed = true; m.after(() => r.remove()); } m.data.out = false; m.put({ x: p.x, y: p.y, z: p.z, yaw }); return r; }
+function inside(m: Run, at: readonly [number, number], yaw: number) { const r: ExchangeRoom = (m.data.room ??= new ExchangeRoom(m.g, PHONES)), p = r.at(at); if (!m.data.roomed) { m.data.roomed = true; m.after(() => r.remove()); m.each(() => { if (m.data.room === r) r.shine(m.g.player.position); }, true); } m.data.out = false; m.put({ x: p.x, y: p.y, z: p.z, yaw }); return r; }
 /** A goal with a mark that ends with E at a place; for `sneak`, which may have to ask for it twice. */
 function press(m: Run, id: string, p: V3, label: typeof DO.enter, name: typeof DO.enter, busy: () => boolean) { let hit = false; const g = m.g; g.interact.add({ id, pos: p, r: 2, label, priority: 5, enabled: () => !busy(), run: () => { hit = true; } }); const off = () => { g.interact.remove(id); g.ui.unmark('goal'); }; m.after(off, true); return { show: () => m.mark('goal', p, 'objective', name, !m.data.room), done: () => hit, off }; }
 
@@ -68,7 +68,7 @@ const EXCHANGE: TaleMission = {
       const g = m.g, P = g.player; begin(m); const fresh = !m.data.room, r = inside(m, fresh ? SPOT.printer : [P.position.x - ROOM.x, P.position.z - ROOM.z], fresh ? -1.6 : P.yaw); if (fresh) { r.light(true); void g.ui.fade(0, 0.5); }
       chat(m, RELIEF.come); let t = 0, dark = false; m.goal(...GOAL.light); const s = press(m, 'xlight', r.at(SPOT.light, 0.2), DO.light, DO.switch, () => false); s.show(); await m.until((dt) => (t += dt) > 40 || s.done()); s.off(); if (s.done()) { dark = true; g.audio.play('switch', {}); r.light(false); } await m.wait(dark ? 4 : 0.5);
       const w = new Watch(m, { far: dark ? 6 : 9, keen: 0.6 }), way = ([[-4.6, 2.9], [-4.6, -2.6], [3, -2.6], [3, 2.9]] as const).map((q) => r.at(q)), door = r.at(SPOT.door); g.audio.play('door_creak', { pos: door }); const a = w.add('relief1', way), b = w.add('relief2', way); b.n.root.position.x -= 0.2; a.wait = 0.6; b.wait = 9; b.n.faceTo(r.at([0, 2.9], 1.4)); chat(m, RELIEF.dark, RELIEF.out);
-      /* the lamp in the hand of the first man is the only light in the dark room */ if (dark) m.each(() => { const n = (w.alive[0] ?? a).n; g.world.glow = { x: n.position.x + Math.sin(n.yaw) * 0.5, y: r.y + 1.3, z: n.position.z + Math.cos(n.yaw) * 0.5 }; });
+      /* the lamp in the hand of the first man is the only light in the dark room */ if (dark) m.each(() => { const n = (w.alive[0] ?? a).n; r.lend(n.position.x + Math.sin(n.yaw) * 0.5, r.y + 1.3, n.position.z + Math.cos(n.yaw) * 0.5); });
       const e = press(m, 'xout', r.at(SPOT.door, 0.2), DO.out, DO.out, () => w.angry); await sneak(m, w, () => { m.goal(...GOAL.out); e.show(); }, e.done); e.off(); await m.guard(g.ui.fade(1, 0.4)); w.clear(); r.remove(); m.data.room = null; m.data.roomed = false;
     } },
     { id: 'end', back: begin, enter: async (m) => {
