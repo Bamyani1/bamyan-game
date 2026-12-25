@@ -43,7 +43,19 @@ export class ParkedRows {
       const u = this.rnd(), v = this.rnd(), turn = this.rnd() < 0.5 ? 0 : Math.PI; if (u > 0.1) continue; const hx = X + H[e] / 16, hz = Z + H[e + 1] / 16, n = W.nearestRoad(hx, hz, 30, 3); if (!n) continue; const p = n.road.p, o = Math.min(n.k, p.length - 6), dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2], l = Math.hypot(dx, dz) || 1, side = Math.sign((hz - p[o + 2]) * dx - (hx - p[o]) * dz) || 1;
       const kind: VehicleKind = v < 0.42 ? 'motorbike' : v < 0.68 ? 'corolla' : v < 0.86 ? 'hilux' : 'zarang', w = n.road.w / 2 + SPECS[kind].size[0] / 2 + 0.25, x = p[o] - (dz / l) * side * w, z = p[o + 2] + (dx / l) * side * w; if (inside(x, z, SPECS[kind].size[2] / 2)) continue; const s = this.put(x, z, Math.atan2(dx, dz) + turn + (v - 0.5) * 0.12, kind, 0.4); if (s) s.tile = key;
     }
-    this.seed = seed;
+    this.kerb(X, Z, key); this.seed = seed;
+  }
+  private corners = false;
+  /** The row beside the lanes of a main street with shops: more than half full, free where a side street opens. */
+  private kerb(X: number, Z: number, key: number) {
+    const W = this.x.g.world, rnd = this.rnd, L = W.roads.filter((r) => r.row); if (!L.length) return;
+    if (!this.corners) { this.corners = true; for (const r of W.roads) if (!r.row && r.w >= 3) for (const k of [0, r.p.length - 3]) if (L.some((q) => { for (let e = 0; e < q.p.length; e += 3) if (Math.hypot(q.p[e] - r.p[k], q.p[e + 2] - r.p[k + 2]) < 14) return true; return false; })) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]); }
+    for (const r of L) for (const side of r.oneway ? [1] : [1, -1]) { let next = 3 + rnd() * 5, s = 0; for (let k = 3; k < r.p.length; k += 3) {
+      const x0 = r.p[k - 3], z0 = r.p[k - 1], dx = r.p[k] - x0, dz = r.p[k + 2] - z0, l = Math.hypot(dx, dz); if (l < 0.01) continue; if (Math.abs(x0 - X) > 540 || Math.abs(z0 - Z) > 540) { next = Math.max(next, s + l); s += l; continue; }
+      while (next < s + l) {
+        const t = (next - s) / l, tx = dx / l, tz = dz / l, u = rnd(), kind: VehicleKind = u < 0.4 ? 'corolla' : u < 0.62 ? 'taxi' : u < 0.76 ? 'van' : u < 0.86 ? 'hilux' : u < 0.94 ? 'zarang' : 'motorbike', S = SPECS[kind], off = r.w / 2 + r.row! - S.size[0] / 2 - 0.3, x = x0 + dx * t - tz * side * off, z = z0 + dz * t + tx * side * off;
+        if (Math.abs(x - X) <= 512 && Math.abs(z - Z) <= 512) { const e = this.put(x, z, Math.atan2(tx * side, tz * side) + (rnd() - 0.5) * 0.06, kind, 0.4); if (e) e.tile = key; } next += S.size[2] + (rnd() < 0.62 ? 0.8 + rnd() * 1.4 : 6 + rnd() * 12);
+      } s += l; } }
   }
   /** The minivan of the road trip to Band-e Amir. The other rows keep their places. */
   private waiting(v: { x: number; z: number; yaw: number }) { const s = this.seed; this.seed = 23; const e = this.put(v.x, v.z, v.yaw, 'van', 0, 0.5, this.x.models.has('minibus') ? 'minibus' : 'van'); this.seed = s; return e; }

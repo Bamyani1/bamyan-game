@@ -1,7 +1,7 @@
 /** One city: where it lies on the earth, which files hold it and which parts of the game run in it. */
 import type { Pair } from '../core/read';
 /** grey: the speed test's Kabul; malan: a small place a mission plays in */
-export type CityId = 'bamyan' | 'mazar' | 'herat' | 'malan' | 'kabul' | 'grey';
+export type CityId = 'bamyan' | 'mazar' | 'works' | 'rail' | 'balkh' | 'herat' | 'malan' | 'kabul' | 'grey';
 /** How much life a spot has. road: traffic only. quiet: houses and lanes. */
 export type Level = 'full' | 'road' | 'quiet';
 export interface Spot { x: number; z: number; yaw: number }
@@ -19,5 +19,6 @@ export interface City {
   map: Box; start: Spot;
   /** null: every spot is full */ streets: Street[] | null; places: Place[];
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
+  /** dust that always hangs in the air: 0 (default) none, 1 as brown as the ground */ haze?: number;
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }
