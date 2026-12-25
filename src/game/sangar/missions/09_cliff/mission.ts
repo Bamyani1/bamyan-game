@@ -8,6 +8,7 @@ import type { Mission, Run } from '../../../run';
 import { face as looks, turn, two } from '../../../story';
 import { cable, Charge, Line, samples, tube, work, type Puzzle, type Work } from '../../pieces/charges';
 import { Abseil, descend, face, hang, ropeSamples, Torch, type Way } from '../../pieces/rope';
+import type { TaleMission } from '../../info';
 import { MATE } from '../../words';
 import { Watch, type Stand, type Watchman } from './watch';
 import { BOX, CAVE, EDGE as TOPTALK, END, FACTS, FOOT, GOAL, HANDS, HEAD, HINT, LABEL, LOST, ROPE, secs, STAIRS, SUB, TITLE, WORK, type Pair, type Said } from './words';
@@ -87,9 +88,9 @@ async function edge(m: Run) {
 }
 const marks = once(() => new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 320, (x) => { x.fillStyle = '#8d8170'; x.fillRect(0, 0, 512, 320); for (let i = 0; i < 500; i++) { const r = Math.random; x.fillStyle = `rgba(${r() > 0.5 ? '60,50,38' : '190,178,156'},${r() * 0.13})`; x.beginPath(); x.ellipse(r() * 512, r() * 320, 2 + r() * 22, 2 + r() * 9, r() * 3, 0, 7); x.fill(); } x.strokeStyle = 'rgba(244,240,228,.86)'; x.lineCap = 'round'; const hand = (a: number, b: number, k: number) => { x.lineWidth = 9 * k; x.beginPath(); x.ellipse(a, b, 26 * k, 30 * k, 0, 0, 7); x.stroke(); for (let i = 0; i < 5; i++) { const t = -2.45 + i * 0.44; x.beginPath(); x.moveTo(a + Math.cos(t) * 32 * k, b + Math.sin(t) * 34 * k); x.lineTo(a + Math.cos(t) * (i ? 66 : 54) * k, b + Math.sin(t) * (i ? 74 : 50) * k); x.stroke(); } }; hand(90, 130, 0.8); hand(216, 136, 0.82); hand(384, 142, 1.3); x.fillStyle = 'rgba(244,240,228,.86)'; x.font = '700 62px Kufi, sans-serif'; x.textAlign = 'center'; x.fillText('۵۵ + ۳۸', 190, 282); }) }));
 
-interface Tale extends Mission { tale: 'sangar'; city: 'bamyan'; order: number; needs: string[]; hint: string; keys: [string[], string][]; warm(): THREE.Object3D[]; heroes: string[] }
-const cliff: Tale = {
-  id: 'cliff', title: TITLE[0], dari: TITLE[1], sub: SUB[0], at: 'big_base', hour: 1, traffic: 0, ambient: 0, heat: false, sky: { season: 'autumn', weather: 'clear' }, tale: 'sangar', city: 'bamyan', order: 9, needs: ['dust'], hint: HINT[0], heroes: ['jan'], keys: [[['C'], 'Creep'], [['E'], 'Hold a man quietly, work on a box'], [['A', 'D'], 'Choose a cord'], [['S'], 'Step back from a box']], warm: () => [...samples(), ...ropeSamples(), new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), marks())],
+const cliff: TaleMission = {
+  tale: 'sangar',
+  id: 'cliff', title: TITLE[0], dari: TITLE[1], sub: SUB[0], at: 'big_base', hour: 1, traffic: 0, ambient: 0, heat: false, sky: { season: 'autumn', weather: 'clear' }, city: 'bamyan', order: 9, needs: ['dust'], hint: HINT, heroes: ['jan'], keys: [[['C'], 'Creep'], [['E'], 'Hold a man quietly, work on a box'], [['A', 'D'], 'Choose a cord'], [['S'], 'Step back from a box']], warm: () => [...samples(), ...ropeSamples(), new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), marks())],
   steps: [
     { id: 'foot', back: (m) => { m.put('big_base'); great(m, 0); }, enter: async (m) => {
       const g = m.g, P = g.player, n = latif(m, front(m, 1.9, 0.5, Math.PI)); looks(m, n); turn(m, n.position); g.audio.music('tense'); const c = two(m, () => P.position, () => n.position), b = spot(g, 'big_base'), far = (d: number, s: number, y: number): [number, number, number] => { const p = front(m, -d, s); return [p.x, Math.max(b.y + y, g.world.heightAt(p.x, p.z) + 3), p.z]; };
