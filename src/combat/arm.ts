@@ -85,7 +85,7 @@ export class Held {
     const { at, m } = this; let h = w as string; const p = g.p;
     if (i) { if (w === 'bolt') { p.copy(this.charge); this.moved(this.ways.slide?.[0] ?? 'bolt', p); p.x -= 0.012; } else p.set(-0.012, -0.012, -0.012); }
     else switch (w) {
-      case 'home': p.copy(this.fore); if (this.short) h = 'twin'; else p.y -= 0.012; if (this.ways.foreOn) this.moved(this.ways.foreOn, p); break;
+      case 'home': p.copy(this.fore); if (this.short) h = 'twin'; else { p.y -= 0.012; p.z -= this.slid; } if (this.ways.foreOn) this.moved(this.ways.foreOn, p); break;
       case 'mag': { const q = m.parts.get('mag'); p.copy(q ? q.o.position : this.well); if (this.short) { p.y -= 0.03; } else { p.y -= 0.085; p.z += 0.01; } p.x += 0.018; break; }
       case 'pouch': this.pouch(p); break; case 'bolt': p.copy(this.charge); this.moved(this.ways.slide?.[0] ?? 'bolt', p); p.x += 0.015; break;
       case 'gate': p.copy(this.ways.foreOn === 'barrels' ? this.eject : this.well); if (this.ways.foreOn === 'barrels') { this.moved('barrels', p); p.z -= 0.03; } p.y -= 0.03; p.x += 0.02; break; case 'cover': p.copy(this.eject).setX(0.01); p.y += 0.05; p.z -= 0.02; break; default: p.copy(this.eject).setX(0.01); p.y += 0.06; p.z -= 0.02;
@@ -95,8 +95,9 @@ export class Held {
   /** Where a point of a part is now that the part has moved. */
   private moved(part: string, p: THREE.Vector3) { const q = this.m.parts.get(part); if (q) p.sub(q.home).applyQuaternion(q.o.quaternion).add(q.o.position); }
   private ga = grip(); private gb = grip();
+  /** m his left hand slides back along the wood, because his arm is not long enough */ private slid = 0;
   private hands(r: Rig) {
-    const A = this.act; for (const i of [0, 1] as const) {
+    const A = this.act; if (this.drawn >= 1 && !A) this.slid = clamp(this.slid + (Math.min(0.1, r.palms[0].miss) - 0.002) * 0.2, 0, 0.16); for (const i of [0, 1] as const) {
       const [x, y, k] = A ? hand(i ? A.s.R : A.s.L, A.t) : (['home', 'home', 0] as const), g = this.where(i, x, this.ga), P = r.palms[i], l = this.last[i]; if (k > 0) { const h = this.where(i, y, this.gb); g.p.lerp(h.p, k); g.p.z += Math.sin(Math.PI * k) * (x === 'home' || y === 'home' ? 0.02 : 0); g.f.lerp(h.f, k).normalize(); g.n.lerp(h.n, k).normalize(); g.grip += (h.grip - g.grip) * k; g.grip -= Math.sin(Math.PI * k) * 0.25; }
       const c1 = soft(this.cross); if (c1 > 0 && this.had) { g.p.lerp(l.p, c1); g.f.lerp(l.f, c1).normalize(); g.n.lerp(l.n, c1).normalize(); } else { l.p.copy(g.p); l.f.copy(g.f); l.n.copy(g.n); }
       P.p.copy(g.p); P.f.copy(g.f); P.n.copy(g.n); P.grip = g.grip; P.dir = 1; P.w = this.drawn >= 1 ? 1 : i ? soft(clamp(this.drawn * 3, 0, 1)) : soft(clamp(this.drawn * 2 - 1, 0, 1)); P.elbow = ELBOW[i];
@@ -109,4 +110,4 @@ export class Held {
   /** Nothing in his hands any more. */ static free(r: Rig | null) { if (!r) return; for (const p of r.palms) { p.w = 0; p.elbow = undefined; } r.bend = r.twist = r.aimPitch = 0; }
 }
 /** Out of his own eyes one sees his arms, not the inside of his head and waistcoat. The shadow stays whole. */
-export function bare(r: Rig, on: boolean) { for (const m of [...r.full, ...r.low]) { const n = (m.material as THREE.Material).name ?? ''; if (!/_body/.test(n)) m.layers.mask = on ? 0 : 1; } }
+export function bare(r: Rig, on: boolean, hands = true) { for (const m of [...r.full, ...r.low]) { const n = (m.material as THREE.Material).name ?? ''; m.layers.mask = on && !(hands && /_body/.test(n)) ? 0 : 1; } }

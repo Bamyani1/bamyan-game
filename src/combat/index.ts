@@ -30,8 +30,9 @@ class Ranks implements Fighters {
 }
 interface Flying extends Lob { p: V3; t: number; turns: number }
 class War implements Combat {
-  me: Me; fighters: Ranks; fx: Fx; /** the guns of the player */ guns: Shooter; /** guns on the ground */ drops: Drops; private sign: Sign; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private flying: Flying[] = [];
+  me: Me; fighters: Ranks; fx: Fx; /** the guns of the player */ guns: Shooter; /** guns on the ground */ drops: Drops; private sign: Sign; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private lobs: Flying[] = [];
   constructor(public g: Game) { this.me = new Me(g); this.fighters = new Ranks(this.me); this.fx = new Fx(g); this.guns = new Shooter(this); this.sign = new Sign(this); bodies(g); this.drops = new Drops(g, (id, rounds) => { const had = this.guns.own.some((w) => w.gun.id === id); void this.guns.give(id, had ? { spare: rounds, draw: false } : { rounds, spare: 0 }); }); }
+  /** What was thrown and has not burst yet: where it is, seconds left (from a launcher: until it lands, not known, 0), how far it reaches. */ get flying() { return this.lobs.map((n) => ({ at: n.p, left: n.fuse === undefined ? 0 : n.fuse - n.t, radius: n.radius, by: n.by })); }
   onNoise(f: (at: V3, loud: number, by: Fighter | null) => void) { this.ears.add(f); return () => void this.ears.delete(f); }
   calm(secs: number) { this.me.safe = Math.max(this.me.safe, this.g.time + secs); }
   flash(at: V3, dir: V3, gun?: Partial<Gun>, by: Fighter | null = null) { this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle); for (const f of this.ears) f(at, gun?.loud ?? 150, by); }
@@ -44,7 +45,7 @@ class War implements Combat {
     for (const f of this.fighters.list) { if (f === s.by || !f.alive || (s.by && f.side === s.by.side)) continue; const h = f.meet(o, d, far + 0.2); if (h && h.dist < far + 0.2) { far = h.dist; who = f; zone = h.zone; bone = h.bone; } }
     if (!s.by || s.by.side === 'us') { const h = this.brawler(o, d, far); if (h) { far = h.dist; who = null; fist = h.p; zone = h.zone; bone = h.bone; } }
     const at = V().copy(o).addScaledVector(d, far), l: Landed = { dist: far, at, normal: null, stuff: null, who, car: null, zone, struck: null };
-    if (zone) { const z = q.zones ?? [2.4, 0.9, 0.6, 0.65], damage = q.damage * reach(q, far) * { head: z[0], chest: 1, belly: z[1], arm: z[2], leg: z[3] }[zone]; l.stuff = 'body'; l.normal = V().copy(d).negate(); const b: Blow = { at, dir: d, zone, bone, damage, power: (q.kick?.push ?? 1) * (q.pellets ? 0.35 : 1), by: s.by }; if (who) l.struck = who.take(b); else if (fist) { const n = fist, from = _a.copy(n.position).addScaledVector(d, -3); bodies(g).by(b, () => n.struck(damage, from, false)); l.struck = fist.down ? 'down' : 'hurt'; } }
+    if (zone) { const z = q.zones ?? [2.4, 0.9, 0.6, 0.65], damage = q.damage * reach(q, far) * { head: z[0], chest: 1, belly: z[1], arm: z[2], leg: z[3] }[zone]; l.stuff = who?.stuff ?? 'body'; l.normal = V().copy(d).negate(); const b: Blow = { at, dir: d, zone, bone, damage, power: (q.kick?.push ?? 1) * (q.pellets ? 0.35 : 1), by: s.by }; if (who) l.struck = who.take(b); else if (fist) { const n = fist, from = _a.copy(n.position).addScaledVector(d, -3); bodies(g).by(b, () => n.struck(damage, from, false)); l.struck = fist.down ? 'down' : 'hurt'; } }
     else if (w) { l.normal = w.normal.clone(); l.stuff = stuffOf(g, w.collider, at, w.normal); const v = w.collider && (g.physics.owners.get(w.collider.handle) as unknown as Vehicle | undefined); if (v && g.vehicles.list.includes(v)) { l.car = v; v.damage(q.damage / 3); l.struck = v.dead ? 'down' : 'hurt'; } }
     if (!s.dark) this.fx.trace(s.mouth ?? o, at, q.speed, s.by === this.me); if (l.stuff) { this.fx.land(l, d, q.kick?.push ?? 1); g.audio.play('bullet_' + l.stuff, { pos: at, vol: q.pellets ? 0.35 : 1 }); } this.pass(s, far); return l;
   }
@@ -52,7 +53,7 @@ class War implements Combat {
   private pass(s: Shot, far: number) {
     for (const f of this.fighters.list) { if (f === s.by || !f.alive || (s.by && f.side === s.by.side)) continue; f.eyes(_a); const k = Math.max(0, Math.min(far, _b.subVectors(_a, s.from).dot(s.dir))); if (k < 1.5) continue; _c.copy(s.from).addScaledVector(s.dir, k); const gap = _c.distanceTo(_a); if (gap > 2.2) continue; if (f === this.me && !s.gun.pellets && k < far - 0.3) this.g.audio.play('bullet_by', { pos: _c.clone(), vol: 1 - gap * 0.25 }); f.near?.(_c, gap, s.by); }
   }
-  lob(l: Lob) { this.flying.push({ ...l, p: l.from.clone(), vel: l.vel.clone(), t: 0, turns: 0 }); }
+  lob(l: Lob) { this.lobs.push({ ...l, p: l.from.clone(), vel: l.vel.clone(), t: 0, turns: 0 }); }
   blast(at: V3, radius: number, damage: number, by: Fighter | null) {
     const g = this.g; this.fx.burst(at, radius); g.audio.play(radius > 6 ? 'blast' : 'blast_small', { pos: at }); for (const f of this.ears) f(at, 260, by); const eye = g.camera.position.distanceTo(at); if (eye < radius * 9) g.player.camera.shake(Math.min(1.1, (radius * 1.6) / (eye + 1)), 0.55);
     const hurt = (p: V3, k: (n: number, d: V3) => void) => { _b.subVectors(p, at); const l = _b.length(); if (l > radius) return; _b.divideScalar(l || 1); _a.copy(at).addScaledVector(_b, -0.05); if (l > 0.6 && g.physics.raycast(_a, _b, l - 0.35, SOLID)) return; k(damage * (1 - (l / radius) ** 1.5), _b.clone()); };
@@ -67,13 +68,13 @@ class War implements Combat {
   help(cam: { yaw: number; pitch: number }, eye: V3, dt: number, o: { zoom?: number; skip?: Vehicle | null } = {}) {
     const g = this.g, zoom = o.zoom ?? 0, m = g.input.mouse, began = zoom > 0.05 && this.wasZoom <= 0.05; this.wasZoom = zoom; if (!g.input.usingPad || dt <= 0) { this.held = null; return; }
     let best: Fighter | null = null, bs = 1, by = 0, bp = 0, size = 0; for (const f of this.fighters.foes(this.me, 90)) { f.chest(_a).sub(eye); const l = _a.length(); if (l < 1.5) continue; const y = wrap(Math.atan2(_a.x, _a.z) - cam.yaw), p = Math.asin(_a.y / l) - cam.pitch, wide = Math.min(0.2, 0.035 + 0.55 / l) * (1 + 0.6 * +began), s = Math.hypot(y, p * 0.8) / wide; if (s >= bs) continue; if (g.physics.raycast(_b.copy(eye).addScaledVector(_a.divideScalar(l), 1.2), _a, l - 1.8, SOLID)) continue; bs = s; best = f; by = y; bp = p; size = 0.28 / l; }
-    if (!best) { this.held = null; this.pull = 0; return; } const near = 1 - bs * bs, stick = Math.hypot(m.dx, m.dy) > 0.01 || Math.hypot(g.input.move.x, g.input.move.y) > 0.1;
-    m.dx *= 1 - near * (0.38 + 0.2 * zoom); m.dy *= 1 - near * (0.42 + 0.2 * zoom); if (began) this.pull = 0.13; if (this.pull > 0) { this.pull -= dt; const k = 1 - Math.exp(-15 * dt); cam.yaw += (by - Math.max(-size, Math.min(size, by))) * k; cam.pitch += (bp - Math.max(-size, Math.min(size, bp))) * k * 0.8; }
+    if (!best) { this.held = null; this.pull = 0; return; } const near = (1 - bs * bs) * (g.settings.help ?? 1), stick = Math.hypot(m.dx, m.dy) > 0.01 || Math.hypot(g.input.move.x, g.input.move.y) > 0.1;
+    m.dx *= 1 - near * (0.38 + 0.2 * zoom); m.dy *= 1 - near * (0.42 + 0.2 * zoom); if (began) this.pull = 0.26; if (this.pull > 0) { this.pull -= dt; const k = 1 - Math.exp(-15 * dt); cam.yaw += (by - Math.max(-size, Math.min(size, by))) * k; cam.pitch += (bp - Math.max(-size, Math.min(size, bp))) * k * 0.8; }
     /* he follows half of the way that a running man or his own steps move the target in the view */ const ay = cam.yaw + by, ap = cam.pitch + bp; if (this.held === best && stick && this.pull <= 0) { cam.yaw += Math.max(-0.03, Math.min(0.03, wrap(ay - this.wasY))) * near * (0.42 + 0.18 * zoom); cam.pitch += Math.max(-0.02, Math.min(0.02, ap - this.wasP)) * near * 0.35; } this.held = best; this.wasY = ay; this.wasP = ap;
   }
-  update(dt: number) { for (let i = this.flying.length - 1; i >= 0; i--) { const n = this.flying[i]; if (this.step(n, dt)) { this.flying.splice(i, 1); this.blast(n.p, n.radius, n.damage, n.by); } } this.fx.update(dt); this.drops.update(dt); bodies(this.g).update(dt); for (const f of this.also) f(dt); this.sign.draw(dt); }
+  update(dt: number) { for (let i = this.lobs.length - 1; i >= 0; i--) { const n = this.lobs[i]; if (this.step(n, dt)) { this.lobs.splice(i, 1); this.blast(n.p, n.radius, n.damage, n.by); } } this.fx.update(dt); this.drops.update(dt); bodies(this.g).update(dt); for (const f of this.also) f(dt); this.sign.draw(dt); }
   /** Whatever else has to run each frame while it lives: guns in hands, minds. */ also = new Set<(dt: number) => void>();
-  /** For the end of a mission: nobody left but the player. */ clear() { this.flying = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; this.guns.clear(); this.drops.clear(); this.sign.remove(); this.me.blows = []; }
+  /** For the end of a mission: nobody left but the player. */ clear() { this.lobs = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; this.guns.clear(); this.drops.clear(); this.sign.remove(); this.me.blows = []; }
 }
 const running = new WeakMap<Game, War>();
 /** The fight of this game. */
