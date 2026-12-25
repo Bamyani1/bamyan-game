@@ -27,7 +27,7 @@ export class Watchman {
     if (this.out) return; const g = this.m.g, P = g.player, p = this.n.position, far = p.distanceTo(P.position), pace = Math.hypot(P.velocity.x, P.velocity.z);
     if ((this.eye -= dt) <= 0) { this.eye = 0.12; this.sees = !this.asleep && this.see(far); }
     const loud = P.crouching || pace < 0.4 ? 0 : pace > 4.4 ? 11 : pace > 2 ? 6.5 : 3.2, near = Math.abs(P.position.y - p.y) < 3.4 && far < loud * (this.asleep ? 0.75 : 1); this.stirs = near ? this.stirs + dt : 0;
-    const up = this.sees ? (1.5 - far / SIGHT) * (P.crouching ? 0.55 : 1.1) : near ? (this.asleep ? 0.75 : 0.42) * (1.3 - far / loud) : -0.22; this.sus = Math.max(0, Math.min(1, this.sus + up * dt)); if (this.sus >= 1) { this.w.caught(); return; }
+    const up = this.sees ? (1.5 - far / SIGHT) * (P.crouching ? 0.4 : 0.8) : near ? (this.asleep ? 0.75 : 0.42) * (1.3 - far / loud) : -0.22; this.sus = Math.max(0, Math.min(1, this.sus + up * dt)); if (this.sus >= 1) { this.w.caught(); return; }
     if (this.sus > 0.35 && !this.asleep) { if (!this.said) { this.said = true; g.audio.play('cloth', { pos: p, vol: 0.7 }); } this.n.faceTo(b.copy(P.position).clone()); if (this.going) { this.going = false; void this.n.walkTo(p.x, p.z); } this.t = Math.max(this.t, 1.6); return; }
     if (this.said && this.sus < 0.12) { this.said = false; this.n.faceTo(null); } if (this.said || this.asleep || this.going || this.round.length < 2) { if (!this.said && !this.asleep && !this.going) this.look(this.round[this.i]); return; }
     if ((this.t -= dt) > 0) { this.look(this.round[this.i]); return; } this.i = (this.i + 1) % this.round.length; const q = this.round[this.i]; this.going = true; this.n.faceTo(null); void this.n.walkTo(q.x, q.z, { stop: 0.35 }).then((ok) => { if (!this.going) return; this.going = false; this.t = ok ? q.wait : 0.4; });
@@ -43,6 +43,6 @@ export class Watch {
   men: Watchman[] = []; private shown = false;
   constructor(private m: Run, private w: Ways) { m.each((dt) => this.tick(dt)); m.after(() => m.g.ui.meter(null), true); }
   add(id: string, round: Stand[], look: number, asleep = false) { const q = new Watchman(this.m, this.w, id, round, look, asleep); this.men.push(q); return q; }
-  quiet = false;
-  private tick(dt: number) { if (this.quiet) return; let s = 0; for (const q of this.men) { q.tick(dt); if (!q.out) s = Math.max(s, q.sus); } if (s > 0.06) { this.shown = true; this.m.g.ui.meter(this.w.heard, s); } else if (this.shown) { this.shown = false; this.m.g.ui.meter(null); } }
+  quiet = false; /** after a new try nobody sees him for a moment */ private calm = 4;
+  private tick(dt: number) { if (this.quiet) return; this.calm -= dt; let s = 0; for (const q of this.men) { if (this.calm > 0) q.sus = 0; q.tick(dt); if (!q.out) s = Math.max(s, q.sus); } if (s > 0.06) { this.shown = true; this.m.g.ui.meter(this.w.heard, s); } else if (this.shown) { this.shown = false; this.m.g.ui.meter(null); } }
 }

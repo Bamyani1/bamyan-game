@@ -10,7 +10,7 @@ export function bots() {
   const creep = (t) => {
     if (!way) return t.hold(); const P = g.player, p = P.position, l = watch()?.men ?? [], M = (watch().bot ??= { i: near(p) }); if (/^Hold him/.test(g.interact.current?.label ?? '')) { t.hold(); t.tap('KeyE', 0.7); return; }
     const men = l.filter((q) => !q.out && !q.asleep), f = men.find((q) => Math.abs(q.n.position.y - p.y) < 6 && flat(q.n.position, p) < 22); low(t, l.some((q) => !q.out && q.n.position.distanceTo(p) < 24)); let to = way[M.i];
-    if (f) { const n = f.n, dx = p.x - n.position.x, dz = p.z - n.position.z, d = Math.hypot(dx, dz), looks = (Math.sin(n.yaw) * dx + Math.cos(n.yaw) * dz) / (d || 1); if (d < 1.9 && looks < 0.1) to = { x: n.position.x, y: n.position.y, z: n.position.z }; else if (looks > 0.15 && d < 13) { if (d > 8 || M.i < 2) return t.hold(); const b = way[Math.max(0, M.i - 2)]; P.camera.yaw = Math.atan2(b.x - p.x, b.z - p.z); return t.hold('KeyW'); } }
+    if (f) { const n = f.n, dx = p.x - n.position.x, dz = p.z - n.position.z, d = Math.hypot(dx, dz), looks = (Math.sin(n.yaw) * dx + Math.cos(n.yaw) * dz) / (d || 1); if (d < 3 && looks < 0.2) to = { x: n.position.x, y: n.position.y, z: n.position.z }; else if (f.going ? looks > 0.1 && d < 16 : looks > 0.5) { if ((!f.sees && f.sus < 0.02 && f.n.position.y > p.y + 0.9) || M.i < 2) return t.hold(); if (M.i > 0 && flat(way[M.i - 1], p) < 0.7) M.i--; const b = way[Math.max(0, M.i - 1)]; P.camera.yaw = Math.atan2(b.x - p.x, b.z - p.z); return t.hold('KeyW'); } }
     if (flat(to, p) < 0.6 && M.i < way.length - 1) { M.i++; to = way[M.i]; } P.camera.yaw = Math.atan2(to.x - p.x, to.z - p.z); t.hold('KeyW');
   };
   /** To the mark of the box and down on the knees. */
