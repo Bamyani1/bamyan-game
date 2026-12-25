@@ -27,8 +27,10 @@ const on = (m: Run, p: P2, up = 0) => V(p.x, m.g.world.floorAt(p.x, p.z) + up, p
 const spot = (m: Run, p: P2) => ({ x: p.x, z: p.z, y: m.g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 });
 const near = (m: Run, p: P2, r: number) => flat(m.g.player.position, p) < r;
 const face = (a: P2, b: P2) => atan2(b.x - a.x, b.z - a.z);
-/** Until their bodies are there: a scene must not begin with a rope in the air. */
-function drawn(m: Run, who: Person[]) { let t = 0; return m.until((dt) => (t += dt) > 8 || who.every((n) => (n as unknown as { rig?: unknown }).rig)); }
+/** Until their bodies are there and drawn: a scene must not begin with a rope in the air or a man without a head. */
+function drawn(m: Run, who: Person[]) { let t = 0, calm = 0; return m.until((dt) => { t += dt; calm = who.every((n) => n.rig) && !m.g.engine.gate?.busy ? calm + dt : 0; return calm > 0.3 || t > 8; }); }
+/** To a checkpoint. After a loss he is there already and need not wait. */
+async function arrive(m: Run, p: P2) { const here = near(m, p, 90); m.put(spot(m, p)); if (!here) { await ground(m); m.put(spot(m, p)); } }
 /** Things on the ground, gone with the mission. */
 function lay<T extends THREE.Object3D>(m: Run, o: T, p: P2, up = 0) { o.position.copy(on(m, p, up)); o.rotation.y = p.yaw ?? 0; m.g.scene.add(o); m.g.engine.adopt(o); m.after(() => o.removeFromParent()); return o; }
 
@@ -62,7 +64,7 @@ async function cover(m: Run) {
   const men = d.hunters([{ x: COME[0][0], z: COME[0][1], yaw: -1.2 }, { x: COME[0][0] + 1.6, z: COME[0][1] + 1.4, yaw: -1.2 }]); chat(m, FLOCK.how); goal(m, 'behind'); m.tip = LOST[1]; g.audio.music('tense'); let gone = -14 * slow, round = false, n = 0, told = 0;
   men.forEach((q, i) => void (async () => { await m.until(() => gone > i * 0.7); for (const [x, z] of COME) await m.guard(q.walkTo(x + i * 1.2, z + i * 1.3, { stop: 1 })); })().catch(() => {})); g.ui.mark({ id: 'hunters', pos: () => men[0].position, kind: 'enemy', label: LABEL.hunters }); m.after(() => { g.ui.unmark('hunters'); g.ui.unmark('goal'); g.ui.meter(null); d.extra = null; }, true);
   const next = () => STRIP.map((s, i) => ({ s, i })).filter(({ i }) => t.covered(i) < 1).sort((a, b) => flat(a.s, f.middle) - flat(b.s, f.middle))[0]?.s;
-  m.mark('goal', () => (round ? on(m, next() ?? STRIP[0]) : on(m, BEHIND)), 'objective', LABEL.here, true); d.extra = (l) => { if (!round) l.ring(BEHIND.x, BEHIND.z, 1.6, 0.6, TONES.safe, 0.9); STRIP.forEach((s, i) => { if (t.covered(i) < 1) l.ring(s.x, s.z, 1.3, 0.5, TONES.lamp, 0.35 + 0.25 * sin(g.time * 2.4 + i)); }); };
+  m.mark('goal', () => (round ? on(m, next() ?? STRIP[0]) : on(m, BEHIND)), 'objective', LABEL.here, true); d.extra = (l) => { if (round) STRIP.forEach((s, i) => { if (t.covered(i) < 1) l.ring(s.x, s.z, 1.3, 0.5, TONES.lamp, 0.35 + 0.25 * sin(g.time * 2.4 + i)); }); };
   await m.until((dt) => {
     gone += dt; if (!round) { f.shy = !near(m, BEHIND, 11) || near(m, BEHIND, 2.6); if (near(m, BEHIND, 2.6)) { round = true; f.shy = true; m.did(); goal(m, 'sheep', { left: () => STRIP.reduce((s, _, i) => s + 1 - Math.floor(t.covered(i) * 4) / 4, 0) }); m.teach('sheep', TEACH.shout, { when: () => near(m, f.middle, 14) }); m.mark('goal', () => on(m, next() ?? STRIP[0]), 'objective', LABEL.over, true); } } f.lean = next() ?? null; if (P.state === 'foot' && g.input.pressed('KeyE') && f.call() && !g.ui.talking) chat(m, FLOCK.hey);
     STRIP.forEach((s, i) => { if (t.covered(i) < 1) t.cover(i, t.covered(i) + f.over(s) * dt * 0.75); }); const c = done(); if (c !== n) { n = c; g.audio.play('ui_objective', { vol: 0.35 }); if (c === 2 && told < 1) { told = 1; g.ui.remark(FLOCK.good[0], [FLOCK.good[1], FLOCK.good[2]]); } } g.ui.meter(count(c, all), c, all);
@@ -132,15 +134,15 @@ const BREAD: TaleMission = {
       await m.scene([say(HERDER.thief, { cam: his, do: () => void old.play('talk_a', { loop: true }) }), say(HERDER.mine, { cam: mine }), say(HERDER.nets, { cam: his }), say(HERDER.where, { do: () => void old.play('point') }), say(HERDER.take, { cam: () => m.shot(() => P.position.clone().lerp(old.position, 0.5), P.yaw + Math.PI / 2, { az: 0.2, d: 3.6, h: 1.6, look: 1.2, fov: 40 }), do: () => { void P.play('pickup'); g.audio.play('cloth', { pos: P.position }); } })]); void old.play(null); old.faceTo(null);
     } },
     { id: 'fields', back: (m) => { m.put(spot(m, { x: HERD.x - 3, z: HERD.z + 1, yaw: -1.4 })); day(m); }, enter: (m) => { m.g.audio.music('explore'); return follow(m, FIELDS, 'track', { 0: FOUND.first, 2: FOUND.wool, 5: FOUND.crumbs, 7: FOUND.west }); } },
-    { id: 'west', back: async (m) => { m.put(spot(m, WEST)); await ground(m); m.put(spot(m, WEST)); day(m).sheep(); }, enter: async (m) => {
+    { id: 'west', back: async (m) => { await arrive(m, WEST); day(m).sheep(); }, enter: async (m) => {
       const g = m.g; if (!near(m, WEST, 60)) { await m.wait(2.6); await cut(m, WEST, () => { day(m).trail = null; day(m).sheep(); }); void g.ui.fade(0, 0.8); } chat(m, LATER); await follow(m, PASTURE, 'track', { 1: FOUND.fresh, 4: FOUND.bed });
     } },
-    { id: 'sheep', back: async (m) => { const p = { x: -2392, z: -66, yaw: -1.4 }; m.put(spot(m, p)); await ground(m); m.put(spot(m, p)); day(m).sheep(); }, enter: async (m) => { await cover(m); await m.wait(0.8); await asked(m); } },
-    { id: 'hill', back: async (m) => { m.put(spot(m, START)); await ground(m); day(m); }, enter: async (m) => {
+    { id: 'sheep', back: async (m) => { await arrive(m, { x: -2392, z: -66, yaw: -1.4 }); day(m).sheep(); }, enter: async (m) => { await cover(m); await m.wait(0.8); await asked(m); } },
+    { id: 'hill', back: async (m) => { await arrive(m, START); day(m); }, enter: async (m) => {
       const g = m.g; m.put(spot(m, START)); const f = day(m).sheep(); f.place(HERDED); f.shy = true; f.lean = null; g.audio.music('explore'); await m.wait(0.3); void g.ui.fade(0, 0.7); await follow(m, HILL, 'hill', { 2: FOUND.wool, 5: FOUND.fresh, 8: FOUND.caves });
     } },
-    { id: 'call', back: async (m) => { m.put(spot(m, MOUTH)); await ground(m); m.put(spot(m, MOUTH)); }, enter: async (m) => { boxes(m); await call(m); await meet(m); } },
-    { id: 'men', back: async (m) => { const p = { ...BESIDE, yaw: face(BESIDE, STAND2[0]) }; m.put(spot(m, p)); await ground(m); m.put(spot(m, p)); await day(m).wolf({ x: BESIDE.x - 1.4, z: BESIDE.z + 0.6, yaw: 1 }); boxes(m); }, enter: past },
+    { id: 'call', back: async (m) => { await arrive(m, MOUTH); }, enter: async (m) => { boxes(m); await call(m); await meet(m); } },
+    { id: 'men', back: async (m) => { await arrive(m, { ...BESIDE, yaw: face(BESIDE, STAND2[0]) }); await day(m).wolf({ x: BESIDE.x - 1.4, z: BESIDE.z + 0.6, yaw: 1 }); boxes(m); }, enter: past },
     { id: 'crates', enter: numbers },
   ],
 };
