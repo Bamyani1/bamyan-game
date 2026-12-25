@@ -219,18 +219,18 @@ export class Engine {
   }
   /** Draws one picture from where the camera is now and gives a copy of it. */
   picture() { this.render(0); const s = this.canvas, c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); return c; }
-  /** When the graphics chip gets hot or a place is too much for it, the world is drawn with a few pixels less, at once, and with more again when all has gone well for a while. A chip that slows down, as a Mac does for half a second every minute or two, tells it about six pictures before the first late one: five in a row took more than 42 ms. Then one large step helps more than two small ones, for every step makes some 30 buffers anew. Late pictures do not count when a long script caused them, or when the processor needs nearly all of the time anyway: fewer pixels would only blur the picture. */
+  /** When the graphics chip gets hot or a place is too much for it, the world is drawn with a few pixels less, at once, and with more again when all has gone well for a while. A chip that slows down, as a Mac does for half a second every minute or two, tells it about six pictures before the first late one: four in a row took more than 45 ms. Then one large step helps more than two small ones, for every step makes some 30 buffers anew. Late pictures do not count when a long script caused them, or when the processor needs nearly all of the time anyway: fewer pixels would only blur the picture. */
   private pace(dt: number) {
-    const m = this.mean, long = this.script > Math.max(0.02, m[1] * 1.5); m[0] += (dt - m[0]) * 0.02; m[1] += (this.script - m[1]) * 0.02; this.script = (performance.now() - this.began) / 1000; if (this.rest > 0) { this.rest--; this.chip.over = 0; return; }
-    const late = dt > 0.0225 && !long && m[0] > m[1] + 0.004, C = this.chip, chip = C.ms, now = Math.max(chip, C.last), bad = this.fps < 46; /* only a really slow computer goes far down */ this.late = late ? this.late + 1 : Math.max(0, this.late - 0.05); this.calm += dt; if (late) this.good = 0; else this.good += dt;
-    C.limit = Math.min(42, C.limit + dt * 0.05); this.hold = Math.max(4, this.hold - dt * 0.1);
-    if ((this.late > 2.5 && this.scale > 0.6) || (C.over > 4 && this.scale > 0.72)) {
+    const m = this.mean, long = this.script > Math.max(0.015, m[1] * 1.5); m[0] += (dt - m[0]) * 0.02; m[1] += (this.script - m[1]) * 0.02; this.script = (performance.now() - this.began) / 1000; if (this.rest > 0) { this.rest--; this.chip.settle(); return; }
+    const late = dt > 0.0225 && !long && m[0] > m[1] + 0.004, C = this.chip, chip = C.ms, now = Math.max(chip, C.last), bad = this.fps < 46; /* only a really slow computer goes far down */ this.late = late ? this.late + 1 : Math.max(0, this.late - 0.03); this.calm += dt; if (late) this.good = 0; else this.good += dt;
+    C.floor = Math.min(45, C.floor + dt * 0.05); this.hold = Math.max(4, this.hold - dt * 0.1);
+    if ((this.late > 2.5 && this.scale > 0.6) || (C.over > 3 && this.scale > 0.72)) {
       if (this.calm < 12) this.hold = Math.min(60, Math.max(8, this.hold * 2)); /* going up did not last: wait longer next time */
-      if (chip && this.late > 2.5) C.limit = Math.min(C.limit, Math.max(C.limit * 0.85, now * 0.95)); /* other chips are full earlier */
+      if (chip && this.late > 2.5) C.floor = Math.min(C.floor, Math.max(C.floor * 0.85, now * 0.95)); /* other chips are full earlier */
       const step = chip ? this.scale * (1 - Math.sqrt((0.95 * C.limit) / Math.max(now, C.limit))) : 0.06; this.size(Math.max(Math.min(this.scale, bad ? 0.6 : 0.72), this.scale - Math.min(0.16, Math.max(bad ? 0.12 : 0.06, step)))); this.calm = 30;
-    } else if (this.scale < 1 && (!chip || chip < C.limit * 0.8) && this.good > (chip && chip < C.limit * 0.63 ? 2 : this.hold)) { this.size(Math.min(1, this.scale + 0.06)); this.calm = 0; }
+    } else if (this.scale < 1 && this.good > (chip && chip < C.floor * 0.63 ? 2 : this.hold)) { this.size(Math.min(1, this.scale + 0.06)); this.calm = 0; }
   }
-  private size(to: number) { this.chip.ms *= (to / this.scale) ** 2; this.scale = to; this.late = this.good = 0; this.rest = 20; this.fit(); }
+  private size(to: number) { this.scale = to; this.late = this.good = 0; this.rest = 20; this.fit(); }
   render(dt: number) {
     if (this.busy) return; this.n++; if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene); this.gate.step(this.tight ? 1.5 : 2.5); this.gate.spare.step(dt, this.tight); this.uniforms.gTime.value += dt; const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) { this.camera.userData.fov = this.camera.fov; const c = this.csm as unknown as { _initCascades(): void; _updateShadowBounds(): void }; c._initCascades(); c._updateShadowBounds(); } /* not updateFrustums(): it sets every material anew */
