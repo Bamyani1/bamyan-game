@@ -10,7 +10,7 @@ import type { Building, Road, WorldJson } from '../world';
 import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roomColliders } from './yards/rooms';
 import { flight, isTall } from './yards/hotel';
-import { arcades } from './street/arcade';
+import { arcades } from './street/arcade'; import { avenues, type Walk } from './street/avenue';
 import { cutBack, fill } from './yards/cut';
 import { named } from './street/named';
 import { furnish } from './yards/place';
@@ -27,7 +27,7 @@ export interface Wall { x0: number; z0: number; x1: number; z1: number; h: numbe
 export interface Gate { x: number; z: number; ax: number; az: number; w: number; h: number; s: number; y: number }
 export interface Pole { x: number; z: number; y: number; h: number; k: number; yaw: number; lamp: boolean }
 export interface Misc { t: string; x: number; y: number; z: number; yaw: number; s: number; a?: number; b?: number; c?: number; /** of a bridge: see WorldJson */ cut?: number[]; /** a bridge that carries a dirt road */ dirt?: boolean; /** its number when it goes home at night, see street/goes.ts */ no?: number }
-export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Gate[]; poles: Pole[]; misc: Misc[] }
+export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Gate[]; poles: Pole[]; misc: Misc[]; walks?: Walk[] }
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp { p: number[]; nu: number; nv: number }
 const hash = (a: number, k: number) => { const q = Math.sin(a * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); };
@@ -52,7 +52,7 @@ export class Town {
   bz: { x: number; z: number; s: number }[] = [];
   constructor(public m: InitMsg) {}
   /** From here to the world: 0 in the town, the middle of a tile in the valleys. */
-  private get ox() { return this.m.tile?.x ?? 0; } private get oz() { return this.m.tile?.z ?? 0; }
+  get ox() { return this.m.tile?.x ?? 0; } get oz() { return this.m.tile?.z ?? 0; }
   /** Whose yard, fence or colliders are being made. */ who: House | null = null;
   /** Random numbers that belong to a spot in the world, so that two tiles that share it agree. */
   spot(x: number, z: number, k = 0) { return rng(Math.abs(Math.sin(Math.round((x + this.ox) * 1000) * 0.0129898 + Math.round((z + this.oz) * 1000) * 0.078233 + k) * 43758.5453) % 1); }
@@ -75,7 +75,7 @@ export class Town {
   /** Circles over all sites, to keep trees out. Needs only the roads. */
   clearings() { this.axis(); this.reserve(); const o: [number, number, number][] = []; for (const { f, d, front, t } of this.sites) { if (t === 'round' || t === 'park' || t === 'shrine') continue; const D = d + front, r = Math.max(3, Math.min(f.w, D) / 2), nx = Math.ceil(f.w / (r * 1.5)), nz = Math.ceil(D / (r * 1.5)); for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) o.push([...Town.pt(f, (f.w * (a + 0.5)) / nx, front - (D * (b + 0.5)) / nz), r * 1.15 + 0.6]); } return o; }
   /** A tile of the valleys: what a village has, nothing of the bazaar. placed: the houses stand (their id is still the place in the list); poles: sets the power poles. Call bays() afterwards. */
-  village(placed: () => void, poles: () => void) { this.lines(); this.fitHouses(); placed(); arcades(this, this.ox, this.oz); this.compounds(); this.forecourts(); this.mapWalls(); poles(); this.fields(); this.bridges(); this.lane(); this.colliders(); this.nights(); return this.out; }
+  village(placed: () => void, poles: () => void) { this.lines(); this.fitHouses(); placed(); avenues(this); arcades(this, this.ox, this.oz); this.compounds(); this.forecourts(); this.mapWalls(); poles(); this.fields(); this.bridges(); this.lane(); this.colliders(); this.nights(); return this.out; }
   private lines() {
     const { j, tile } = this.m; [...j.roads, ...(tile?.roads ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 3; k += 3) this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i); }); [...j.rivers, ...(tile?.rivers ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 2; k += 2) this.addSeg(this.rv, r.p[k], r.p[k + 1], r.p[k + 2], r.p[k + 3], r.w / 2, i); });
   }
@@ -102,7 +102,7 @@ export class Town {
   private onReal(R: Rect) { const seen = new Set<number>(), e = 1.5; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const i of this.raw.get(this.k32(R.x + (R.ax * (R.hw + e) * a) / 2 - (R.az * (R.hd + e) * b) / 2, R.z + (R.az * (R.hw + e) * a) / 2 + (R.ax * (R.hd + e) * b) / 2)) ?? []) { if (seen.has(i)) continue; seen.add(i); if (overlap((this.rawR[i] ??= this.rectOfPoly(this.m.buildings[i].p)), R, 0.25)) return true; } return false; }
   private rawR: Rect[] = [];
   private realHits = (x: number, z: number) => { for (const i of this.raw.get(this.k32(x, z)) ?? []) if (inPoly(x, z, this.m.buildings[i].p)) return i; return -1; };
-  shops: Unit[] = [];
+  /** its main street has kerbs and pavements, see street/avenue.ts */ paved = false; shops: Unit[] = [];
   /** Keeps yards and fences off the ground before a wall. */
   keep(f: Frame, back: number, front: number) { this.res.push(this.rectOf(f, back, front)); }
   private raw = new Map<number, number[]>();

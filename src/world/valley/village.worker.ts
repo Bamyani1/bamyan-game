@@ -27,7 +27,7 @@ const frac = (x: number, z: number, k: number) => Math.abs(Math.sin(x * 12.9898 
 const middle = (p: number[]): [number, number] => { let x = 0, z = 0; for (let q = 0; q < p.length; q += 2) { x += p[q]; z += p[q + 1]; } return [(x * 2) / p.length, (z * 2) / p.length]; };
 /** Where poles could stand: the whole road at once, so that a line goes on from tile to tile. */
 function poleLine(r: Road): Spot[] {
-  if (r.w < 4 || /path|foot|track|steps/.test(r.cls)) return []; const p = r.p, id = frac(p[0], p[2], 0.7); if (id < 0.3) return []; const s = id * 77 % 1 < 0.5 ? 1 : -1, off = r.w / 2 + 1.1, out: Spot[] = []; let left = 14 + (id * 531 % 1) * 14;
+  if (r.w < 4 || /path|foot|track|steps/.test(r.cls)) return []; const p = r.p, id = frac(p[0], p[2], 0.7); if (id < 0.3 && !r.row) return []; const s = r.row || id * 77 % 1 < 0.5 ? 1 : -1, off = r.w / 2 + (r.row ? r.row + 0.7 : 1.1), out: Spot[] = []; let left = 14 + (id * 531 % 1) * 14;
   for (let q = 0; q < p.length - 3; q += 3) { const dx = p[q + 3] - p[q], dz = p[q + 5] - p[q + 2], l = Math.hypot(dx, dz); if (l < 0.01) continue; while (left < l) { const x = p[q] + (dx / l) * left, z = p[q + 2] + (dz / l) * left; out.push({ x: x - (dz / l) * s * off, z: z + (dx / l) * s * off, dx: dx / l, dz: dz / l, r: frac(Math.round(x), Math.round(z), 3) }); left += 37; } left -= l; } return out;
 }
 /** Thin poles where a road passes a group of houses, and only there: no line reaches the villages from outside. */
