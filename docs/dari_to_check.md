@@ -1412,3 +1412,10 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - رادیو خاموش : "Radio off"
 - صبح در کشتزار : "Morning in the fields"; سایهٔ چاشت : "Noon shade"; در راه : "On the road"; آب آرام : "Still water"; دود شام : "Evening smoke"; شب دره : "Night in the valley"; پای صخره : "Below the cliff"; تاق خالی : "The empty niche" : names of the pieces
 - ساختهٔ همین بازی : "made for this game" : maker of our own pieces, in the list only
+
+### free play and leaving a mission (src/ui/menus.ts, src/game/missions.ts)
+
+- بازی آزاد : "Free play" : line in the title menu
+- در بازار، بدون ماموریت. داستان‌تان می‌ماند. : "In the bazaar, with no mission. Your story is kept." : under it
+- حالی ماموریت نیست. J سفر، کار و بازی را نشان می‌دهد. M نقشه را باز می‌کند. : "No mission now. J shows trips, work and games. M opens the map." : hint when free play begins
+- بیرون شدن از ماموریت : "Leave mission" : line in the pause menu
