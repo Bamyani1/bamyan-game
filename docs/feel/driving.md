@@ -1,12 +1,14 @@
 # How the vehicles drive
 
-`node tools/qa/drive.mjs` drives all 14 vehicles with the game's own physics on a flat test ground and compares about 40 figures each with the real vehicle. It takes half a minute, needs no graphics chip and gives the same numbers every time. `--only brake,corner` runs a part, `--json a.json` keeps the figures, `--against docs/feel/driving.json` shows what changed since the last tuning. The allowed ranges are in `tools/qa/drive-real.mjs`.
+`node tools/qa/drive.mjs` drives all 15 vehicles with the game's own physics on a flat test ground and compares about 40 figures each with the real vehicle. It takes half a minute, needs no graphics chip and gives the same numbers every time. `--only brake,corner` runs a part, `--json a.json` keeps the figures, `--against docs/feel/driving.json` shows what changed since the last tuning. The allowed ranges are in `tools/qa/drive-real.mjs`.
 
 ## The model
 - `vehicles/tyres.ts`: each wheel pushes with the weight that rests on it at that moment. A tyre holds best at a small slip angle (7 degrees on tar, 11 on dirt, 14 on snow), gives way past it, and shares its hold between pulling, braking and turning. The push acts at the road, so the body leans, squats and dives by itself. Rapier still does the springs, the collisions and where each wheel stands.
 - `vehicles/car.ts`: engine power by gear, so the pull drops at each change; steering up to what the front tyres can use at that speed; countersteer once the tail is out.
 - `vehicles/specs.ts`: the figures of each vehicle and the hold of each ground.
 - Front-wheel drive: Corolla and estate car. Rear: van, buses, trucks, two and three wheels. Pickups and jeeps: rear on tar, all four on loose ground and climbs.
+
+- Buggy: 720 kg, engine behind the seats, rear-wheel drive, 30 cm of soft spring travel and knobbly tyres that hold 14 percent better on loose ground (`Spec.loose`). It is quicker than every other vehicle on dirt and its tail slides out about 11 degrees in a fast bend there. No source gives figures for such a home-built car: its ranges in `drive-real.mjs` are estimates from weight and power. Its arms and springs are drawn by `vehicles/links.ts` from numbers in the model file. The wheels stand free, so its solid shape is a narrow body with a bar over each axle (`Spec.open`).
 
 ## Help for the player that real cars do not give
 Brakes never lock (only the handbrake locks the rear wheels), the driver eases off the gas while the tail is out, the rear holds 5 percent more than the front, a climb gives a little more pull, and past 12 degrees of lean the body is eased back. Other drivers hold 10 percent better, and in snow more, as if with chains.
@@ -41,7 +43,7 @@ Several estimated ranges were widened a little while tuning (climbing without lo
 | turning circle, m | 10.3 | 10.3 | 12.9 | 13.2 | 20 | 18 | 5.3 | 4.8 |
 
 ## Reaching every place in snow
-`node tools/qa/drive-reach.mjs` drives all 14 vehicles from the bazaar to home, the tea house, the potato field, the depot, the garage, both Buddhas and Shahr-e Gholghola, and back. Before the chains 22 of 220 drives got stuck in snow; now all 224 arrive. (The first count used a few more places and fewer vehicles.) The test has no bridge decks, so a vehicle that sinks into the ditch below one is put on the far side.
+`node tools/qa/drive-reach.mjs` drives all 15 vehicles from the bazaar to home, the tea house, the potato field, the depot, the garage, both Buddhas and Shahr-e Gholghola, and back. Before the chains 22 of 220 drives got stuck in snow; now all 224 arrive. (The first count used a few more places and fewer vehicles.) The test has no bridge decks, so a vehicle that sinks into the ditch below one is put on the far side.
 
 ## The other drivers
 `node tools/qa/drive-traffic.mjs` counts what goes wrong around someone who walks through the bazaar, with stand-ins for people and animals. Average of 10 minutes, four runs each:

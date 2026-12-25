@@ -256,6 +256,9 @@ def steam(): loop('steam', -29, 2.2, [('steam1', 13.8, 900, 11000, 1)], .5, flat
 def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
 def eng_single_0(): real.motor('eng_single_0', 'gocart', 4, 24, 13.6, 1632, -20, -22)
 def eng_single_2(): real.motor('eng_single_2', 'moto8', 10.2, 15.3, 88, 5280, -20, -22, hi=6000, L=2.4)
+def eng_buggy_0(): real.motor('eng_buggy_0', 'caridle', 2.5, 13.5, 28.95, 870, -20, -21, hi=13000)
+def eng_buggy_1(): real.motor('eng_buggy_1', 'buggy', 58.2, 62.8, 25, 3060, -20, -21, hi=11000, L=2.2)
+def eng_buggy_2(): real.motor('eng_buggy_2', 'buggy', 64, 67.6, 32, 4164, -20, -21, hi=11000, L=1.6)
 def eng_twostroke_0(): real.motor('eng_twostroke_0', 'moto9', 28.3, 33.4, 27.2, 1632, -20, -22, L=2.4)
 def eng_twostroke_1(): real.motor('eng_twostroke_1', 'moto5', .2, 7.3, 36.6, 2190, -20, -22, L=2.4)
 def eng_twostroke_2(): real.motor('eng_twostroke_2', 'moto1', 40, 50, 78.5, 4710, -20, -22)
@@ -272,6 +275,16 @@ def dust_hiss(): loop('dust_hiss', -28, 14, [('gwdry', 20, 900, 13000, 1), ('cli
 
 def siren(): loop('siren', -20, .2971 * 14, [('siren1', 3, 350, 9000, 1)], .2971 * 2, flat=.8)
 def coins(): at('coins', -26, [('coin1', .32, .55), ('coin1', .8, 1.1), ('coin1', 2.8, .9)], -4, lo=600)
+
+
+
+# ---------- the wolf ----------
+def wolf_howl(): at('wolf_howl', -21, [('wolfh', t, 4.7) for t in (1.15, 6.95, 12.4, 17.15)], -3, 80, lo=180, hi=12000, a=.05)
+def wolf_growl(): out('wolf_growl', [bit('growl3', t, d, 45, 8000, .9, a=.2, b=.7, lead=0, clean=1.1) for t, d in ((12.4, 2.5), (16.7, 2.3), (20.9, 2.4), (47.6, 2.4))], -23, ['growl3'], -4)
+def wolf_bark(): out('wolf_bark', [bit('big1', t, .42, 70, 11000, .84, a=.004, b=.2, lead=.02, clean=1) for t in (.18, 3.78, 4.38, 5.14, 7.92)], -19, ['big1'], -3)
+def wolf_yelp(): out('wolf_yelp', [bit('whim1', t, d, 250, 12000, .9, a=.01, b=.1, lead=.01, clean=1.1) for t, d in ((1.02, .36), (1.88, .28), (2.38, .4), (3.6, .3))], -21, ['whim1'], -4)
+def wolf_pant(): loop('wolf_pant', -29, 9, [('pant1', 5, 150, 6500, 1)], .8, flat=.5)
+def wolf_paws(): walk('wolf_paws', [('light', .2, 7, 10)], -31, .25, sec=.16, lo=110, hi=5000)
 
 
 if __name__ == '__main__':
