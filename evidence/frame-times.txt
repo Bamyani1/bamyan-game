@@ -1,0 +1,17 @@
+Recorded 2026-12-25 on a MacBook (Apple M4), code 7c4bf666, 1440x810 at double density (2880x1620), quality high. No sound; the screen writing and the crosshair are not in the films.
+
+While filming (the video encoder slows the game, do not read these as the game's speed):
+move frame ms: middle 26.2, 95% 32.5, 99% 37.8, worst 43.6
+jump frame ms: middle 26.4, 95% 31.9, 99% 34.5, worst 36.2
+shoulder frame ms: middle 25.1, 95% 29.6, 99% 31.2, worst 39.1
+sights frame ms: middle 27.5, 95% 31.4, 99% 34.1, worst 39.1
+eyes frame ms: middle 28, 95% 31.5, 99% 33.3, worst 34.9
+car frame ms: middle 27.2, 95% 35.3, 99% 40, worst 50.2
+fight frame ms: middle 25, 95% 29.3, 99% 31.2, worst 34.9
+pickup frame ms: middle 24.5, 95% 28.6, 99% 30.1, worst 44
+(pickup is the second take: in the first he walked past the gun)
+
+The same scenes played again without the encoder, three of the eight:
+move frame ms: middle 16.7, 95% 18.2, 99% 19.1, worst 30.8
+sights frame ms: middle 16.8, 95% 17.8, 99% 18.4, worst 23.4
+car frame ms: middle 16.7, 95% 18.6, 99% 19.9, worst 25.9
