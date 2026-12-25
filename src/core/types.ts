@@ -49,9 +49,10 @@ export interface CameraRig {
   yaw: number; pitch: number;
   mode: 'follow' | 'cinematic' | 'photo' | 'free';
   shake(amp: number, secs: number): void;
-  /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. */
-  cinematic(shots: CameraShot[], opts?: { hold?: boolean }): Promise<void>;
-  release(): void;
+  /** A short push of the view along a way in the world; power 1 is a hard blow. */ kick(dir: { x: number; y: number; z: number }, power: number): void;
+  /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. From play it glides into a first shot that begins near the present view; `cut` forbids that. */
+  cinematic(shots: CameraShot[], opts?: { hold?: boolean; cut?: boolean }): Promise<void>;
+  /** Back to play: a short glide when the view of play is near and in sight, a cut otherwise or with `cut`. */ release(opts?: { cut?: boolean }): void;
   /** Handheld camera (first person, zoomable). `onShot` fires on left click. */
   photo(on: boolean, onShot?: () => void): void;
 }
@@ -254,6 +255,7 @@ export interface Game {
   settings: Settings; saveSettings(): void;
   /** Seconds of unpaused play. */
   time: number; paused: boolean; started: boolean;
+  /** Speed of the game's clock, 1 is normal. Only fight/direct.ts sets it, for the slow moment at the end of a fight. */ rate: number;
   /** URL parameters, used by the QA tools. */
   q: URLSearchParams;
   on<K extends EventKey>(k: K, f: (e: Events[K]) => void): () => void;
