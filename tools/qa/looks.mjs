@@ -1,7 +1,7 @@
 // Whole-screen pictures of somebody who can lead: talking distance, the whole body, walking, running, getting into a car, aiming. The clock is moved by hand; works in the cloud, about two minutes.
 // node tools/qa/looks.mjs roya|ali|latif [--out dir] [--only talk,walk] [--at x,z,yaw] [--hour 16.2]   with a dev server at URL_BASE (http://localhost:5199)
 import fs from 'fs'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
-const who = process.argv[2] ?? 'roya', opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, out = opt('out', 'work/looks'), only = opt('only', '').split(',').filter(Boolean), [X, Z, YAW] = opt('at', '60,-205,3.9').split(',').map(Number); fs.mkdirSync(out, { recursive: true });
+const who = process.argv[2] ?? 'roya', opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, out = opt('out', 'work/looks'), only = opt('only', '').split(',').filter(Boolean), [X, Z, YAW] = opt('at', '-117,263,0').split(',').map(Number); fs.mkdirSync(out, { recursive: true });
 const b = await launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }); await p.routeWebSocket(/.*/, () => {}); p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) console.log('error', m.text().slice(0, 300)); });
 await p.addInitScript(clock); await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&notraffic&t=${opt('hour', 16.2)}`); await p.waitForFunction('window.__ready', null, { timeout: 400000 });
 await p.evaluate(async ([who, X, Z, YAW]) => {
