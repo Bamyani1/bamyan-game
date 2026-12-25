@@ -26,7 +26,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Leader {
   id: HeroId = 'jan'; private turn: Promise<void> = Promise.resolve(); private at: { car: Body; yaw: number; t: number; knock: number; hands: Hands; bench: V3 } | null = null; private near: Body | null = null; private drives: { car: Vehicle; health: number } | null = null; private puff = 100;
   constructor(private g: Game) {
-    g.interact.add({ id: 'mend', r: 1.2, priority: 2, label: ['Hold to repair the car', 'بگیر و موتر را ترمیم کن'], pos: () => g.player.position, enabled: () => { this.near = TRAITS[this.id].mends && !this.at && g.player.state === 'foot' ? this.broken() : null; return !!this.near; }, run: () => { if (this.near) this.begin(this.near); } });
+    g.interact.add({ id: 'mend', r: 1.2, priority: 2, label: ['Hold to repair the car', 'بگیر و موتر را ترمیم کن'], pos: () => g.player.position, enabled: () => { if (this.at) return true; /* no other key help while he works */ this.near = TRAITS[this.id].mends && g.player.state === 'foot' ? this.broken() : null; return !!this.near; }, run: () => { if (this.near && !this.at) this.begin(this.near); } });
     g.on('player:damage', () => this.stop());
   }
   private get hero() { return this.g.player as unknown as Hero; }
@@ -51,7 +51,7 @@ export class Leader {
   private begin(car: Body) {
     const H = this.hero, p = H.position, bike = car.kind === 'motorbike', side = Math.max(-car.model.hw * 0.6, Math.min(car.model.hw * 0.6, _v.subVectors(p, car.position).dot(car.left)));
     const bench = car.position.clone().addScaledVector(car.fwd, bike ? 0 : car.model.hl - 0.12).addScaledVector(car.left, bike ? 0 : side); bench.y = p.y + 0.62; this.at = { car, yaw: Math.atan2(bench.x - p.x, bench.z - p.z), t: 0, knock: 0.5, hands: new Hands(), bench };
-    void H.kneel(true); H.pose = this.pose;
+    void H.kneel(true); H.lent = true; H.pose = this.pose;
   }
   private pose = (r: Rig, dt: number) => {
     const o = this.at; if (!o) return; const a = o.t * 7, k = Math.sin(a), left = _w.set(Math.cos(o.yaw), 0, -Math.sin(o.yaw)); o.hands.world(0, _v.copy(o.bench).addScaledVector(left, 0.13), { grip: 0.7 }); o.hands.world(1, _v.copy(o.bench).addScaledVector(left, -0.1 + 0.03 * k).setY(o.bench.y + 0.05 + 0.05 * Math.cos(a)), { grip: 0.95 }); o.hands.look = -0.35; o.hands.apply(r, dt);
@@ -62,5 +62,5 @@ export class Leader {
     c.health = Math.min(c.maxHealth * MENDED, c.health + c.maxHealth * SPEED * dt); ui.meter(['Repairing the car', 'ترمیم موتر'], c.health / c.maxHealth, MENDED); if ((o.knock -= dt) < 0) { o.knock = 0.45 + Math.random() * 0.5; g.audio.play(Math.random() < 0.3 ? 'hammer' : 'metal_hit', { pos: o.bench, vol: 0.28 }); }
     if (c.health < c.maxHealth * MENDED - 1e-6) return; this.stop(); g.audio.play('starter', { pos: o.bench, vol: 0.6 }); ui.toast(['Repaired', 'ترمیم شد'], ['It drives well again. The dents stay.', 'باز خوب می‌رود. جاهای خورده‌اش می‌ماند.']);
   }
-  private stop() { const o = this.at, H = this.hero; if (!o) return; this.at = null; if (H.pose === this.pose) { H.pose = null; if (H.rig) for (const p of H.rig.palms) p.w = 0; if (H.rig) H.rig.bend = 0; } void H.kneel(false); this.g.ui.meter(null); }
+  private stop() { const o = this.at, H = this.hero; if (!o) return; this.at = null; if (H.pose === this.pose) { H.pose = null; H.lent = false; if (H.rig) for (const p of H.rig.palms) p.w = 0; if (H.rig) H.rig.bend = 0; } void H.kneel(false); this.g.ui.meter(null); }
 }
