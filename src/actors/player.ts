@@ -207,6 +207,7 @@ export class Hero implements PlayerApi {
     const o = this.go; if (this.tick !== o.at + 1) { o.x = this.mx; o.z = this.mz; o.ax = o.az = 0; o.w = this.yawV; } o.at = this.tick; if (Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4) this.rig?.steps?.hurry(); Object.assign(o, { tx, tz, yaw, half, round });
     spring(o.x, o.ax, tx, half, dt, _o); o.x = _o[1]; o.ax = _o[2]; spring(o.z, o.az, tz, half, dt, _o); o.z = _o[1]; o.az = _o[2]; turn(this.yaw, o.w, yaw, round, dt, _o); this.yaw = _o[0]; o.w = _o[1]; this.mx = o.x; this.mz = o.z; this.s = Math.hypot(o.x, o.z);
   }
+  /** how long a stop takes, set when the keys are let go: from a walk 0.3 m, from a jog 0.9 m, from a sprint 2 m, so that the braking steps of the recordings fit */ private halt = 0;
   private foresee = (A: Float32Array) => {
     const o = this.go, p = this.position, own = this.tick === o.at, k = 1 - this.stuck; Steps.times.forEach((t, i) => {
       if (own) { spring(o.x * k, o.ax * k, o.tx * k, o.half, t, _o); A[i * 3] = p.x + _o[0]; spring(o.z * k, o.az * k, o.tz * k, o.half, t, _o); A[i * 3 + 1] = p.z + _o[0]; turn(this.yaw, o.w, o.yaw, o.round, t, _o); A[i * 3 + 2] = _o[0]; }
@@ -226,7 +227,7 @@ export class Hero implements PlayerApi {
     else if (free && this.guide && Math.hypot(this.guide.x - this.p.x, this.guide.z - this.p.z) < 0.4) { const k = 1 - Math.exp(-12 * dt); this.mx += ((this.guide.x - this.p.x) * 8 - this.mx) * k; this.mz += ((this.guide.z - this.p.z) * 8 - this.mz) * k; this.s = Math.hypot(this.mx, this.mz); this.yaw += wrap(this.guide.yaw - this.yaw) * k; }
     else if (own && (this.strafe || this.aimYaw !== null)) { // the chest stays on the opponent while the feet go anywhere
       const v = this.aimYaw !== null ? ts : ts * 0.62, l = this.lock, to = this.aimYaw ?? (l ? Math.atan2(l.position.x - this.p.x, l.position.z - this.p.z) : this.camera.yaw); this.walk(dt, this.wish.x * v, this.wish.z * v, to, 0.11, 0.06);
-    } else if (own) { const on = m > 0.05, air = !this.ground, v = on ? (air ? Math.max(ts * 0.9, this.s) : ts) : 0; this.walk(dt, on ? this.wish.x * v : air ? this.mx : 0, on ? this.wish.z * v : air ? this.mz : 0, on ? want : this.go.at === this.tick - 1 ? this.go.yaw : this.yaw, air ? 0.5 : !on ? 0.12 : ts > JOG ? 0.2 : 0.14, air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT)); }
+    } else if (own) { const on = m > 0.05, air = !this.ground, v = on ? (air ? Math.max(ts * 0.9, this.s) : ts) : 0; this.walk(dt, on ? this.wish.x * v : air ? this.mx : 0, on ? this.wish.z * v : air ? this.mz : 0, on ? want : this.go.at === this.tick - 1 ? this.go.yaw : this.yaw, air ? 0.5 : !on ? (this.halt = this.halt || 0.11 + 0.016 * this.s) : ((this.halt = 0), ts > JOG ? 0.2 : 0.14), air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT)); }
     else if (this.strafe) { // facing the opponent while the feet go anywhere
       const k = 11 * dt, wx = this.wish.x * ts * 0.62, wz = this.wish.z * ts * 0.62; this.mx = approach(this.mx, wx, k); this.mz = approach(this.mz, wz, k); this.s = Math.hypot(this.mx, this.mz); if (this.lock) this.yaw += wrap(Math.atan2(this.lock.position.x - this.p.x, this.lock.position.z - this.p.z) - this.yaw) * (1 - Math.exp(-12 * dt)); else this.yaw += wrap(this.camera.yaw - this.yaw) * (1 - Math.exp(-(this.gun ? 20 : 10) * dt));
     } else {
@@ -376,6 +377,7 @@ export class Hero implements PlayerApi {
   /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { pose(r: Rig, dt: number): void; posed(r: Rig): void } | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); const down = this.crouching && !(this.peek > 0.4 && this.headroom()); this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9); r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low; if (this.lift) r.carry = this.lift.held; else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9); this.knees.step(dt); r.squat = this.riding || this.busy ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
+    { const act = (this.busy && !(this.sitting && this.sinkT <= 0)) || this.riseT > 0 || !!this.vault || !!this.hang || !this.ground || !!this.lift || !!this.letGo || this.boarding || !!this.grab || this.kneeling || !!this.slide || this.stun > 0 || this.down > 0 || this.dodge > 0 || !!this.atk; r.busy += ((act ? 1 : 0) - r.busy) * e(act ? 14 : 5); }
     r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {
