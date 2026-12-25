@@ -39,7 +39,8 @@ def walls(A: list[dict], wall: list[dict]) -> list[dict]:
     return [w for w in wall if not any(not p["walls"] and p["q"].buffer(2).contains(LineString(np.reshape(w["p"], (-1, 2)))) for p in A)]
 
 def even(A: list[dict], g: Frame, H: np.ndarray, R: list[dict]) -> None:
-    """the plane the builder gives, blended out over 15 m, but never into a street"""
+    """the plane the builder gives, blended out over 15 m, but never into a street; a place without one keeps its ground"""
+    A = [p for p in A if "plane" in p]
     if not A: return
     S = np.concatenate([np.c_[np.reshape(r["p"], (-1, 3)), np.full(len(r["p"]) // 3 if np.ndim(r["p"]) == 1 else len(r["p"]), r["w"] / 2)] for r in R]); tree = cKDTree(S[:, [0, 2]])
     for p in A:
