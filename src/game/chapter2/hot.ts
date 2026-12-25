@@ -2,7 +2,7 @@ import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { V3 } from '../../core/types';
 import { crowd, pace, type Beast } from '../../world/animals/crowd';
-import { lamp, raise, sack, vec, via } from '../kit';
+import { heard, lamp, raise, sack, vec, via } from '../kit';
 import { canvasTex, item, once } from '../life/things';
 import type { Mission, Run, Said } from '../run';
 import { Load, N, face, turn, two } from '../story';
@@ -20,7 +20,7 @@ type Beats = [number, number, Say][];
 const UPPER: Beats = [
   [-1376, -1755, [[S, 'Stay in third gear on this hill. In fourth gear the truck gets too fast.', 'در این سرپایینی در گیر سه باش. در گیر چهار لاری بسیار تیز می‌شود.']]],
   [-1419, -1655, [[S, 'A bend to the right! Slow down before it, not in it!', 'گولایی دست راست! پیش از گولایی آهسته کن، نی در گولایی!']]],
-  [-1478, -1549, [[G, 'When I was small, there was war here. Everybody hid something, so that nobody could take it away.', 'خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پت می‌کرد که کسی نبرد.'], [G, 'My father hid flour, and my mother hid her books.', 'پدرم آرد را پت کرد، مادرم کتاب‌هایش را.'], [N, 'And you, Khala?', 'شما چی را، خاله؟'], [G, 'I was a child. I hid something small that I could carry.', 'مه طفل بودم. یک چیز خرد را پت کردم که برده می‌توانستم.']]],
+  [-1478, -1549, [[G, 'When I was small, there was war here. Everybody hid something, so that nobody could take it away.', 'خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پنهان می‌کرد که کسی نبرد.'], [G, 'My father hid flour, and my mother hid her books.', 'پدرم آرد را پنهان کرد، مادرم کتاب‌هایش را.'], [N, 'And you, Khala?', 'شما چی را، خاله؟'], [G, 'I was a child. I hid something small that I could carry.', 'مه طفل بودم. یک چیز خرد را پنهان کردم که برده می‌توانستم.']]],
   [-1650, -1236, [[S, 'There is ice in the shade! Brake before it, not on it!', 'در سایه یخ است! پیش از یخ برک بگیر، نی سر یخ!']]],
 ];
 const LOWER: Beats = [
@@ -104,7 +104,7 @@ export const hot: Mission = {
     } },
     { id: 'upper', back: (m) => enter(m, START, 2, 0.06, 300), enter: async (m) => { m.g.ui.toast(['Gears', 'گیرها'], ['Q shifts down, E shifts up. Down only works when she is slow enough.', '{Q} گیر را پایین می‌کند، {E} بالا. پایین فقط وقتی می‌شود که آهسته باشی.']); const s1 = mark(m, -1660, -1118); await down(m, UPPER, (s) => s > s1); m.data.gone = 1; } },
     { id: 'lower', back: (m) => enter(m, mark(m, -1660, -1118), 2, 0.3, 210), enter: async (m) => {
-      const v = m.cars.get('truck') as Truck, end = mark(m, -1674, -640); await down(m, LOWER, (s) => s > end - 4 && Math.abs(v.speed) < 0.7); m.g.ui.unmark('goal'); m.g.audio.play('steam', { pos: v.position, vol: 0.9 }); say(m, [[S, 'The truck has stopped!', 'لاری ایستاد شد!'], [G, 'Thank God. Nobody is hurt.', 'خدا را شکر. هیچ‌کس افگار نشد.']]); await m.wait(3.4);
+      const v = m.cars.get('truck') as Truck, end = mark(m, -1674, -640); await down(m, LOWER, (s) => s > end - 4 && Math.abs(v.speed) < 0.7); m.g.ui.unmark('goal'); m.g.audio.play('steam', { pos: v.position, vol: 0.9 }); m.g.ui.hush(); say(m, [[S, 'The truck has stopped! Thank God, nobody is hurt.', 'لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد.']]); await heard(m, 10);
     } },
     { id: 'sand', back: (m) => { const L = line(m); m.data.lost ??= 0; load(m, L.len - 14); }, enter: async (m) => {
       const g = m.g, P = g.player; await m.guard(g.ui.fade(1, 0.7)); g.ui.hush(); (m.data.hill as Hill | undefined)?.end(); if (P.vehicle) g.vehicles.exit(); const v = m.cars.get('truck') as Truck, W = g.world, lost = m.data.lost as number, Y = 2.1, X0 = SAND.x, Z0 = SAND.z, q = (r: number, f: number, yaw = 0) => { const x = X0 - Math.cos(Y) * r + Math.sin(Y) * f, z = Z0 + Math.sin(Y) * r + Math.cos(Y) * f; return { x, z, y: W.floorAt(x, z), yaw: Y + yaw }; }; v.place(q(-0.2, -5.4).x, q(-0.2, -5.4).z, Y + Math.PI / 2 - 0.25); (m.data.pile as Pile).on.forEach((o) => (o.visible = false)); g.sky.set(19.7);
@@ -118,7 +118,7 @@ export const hot: Mission = {
         { cam: c.b, who: G, text: 'You brought my grandson home, and our potatoes too. So I will tell you, and not the man with the clean car.', dari: 'تو نواسه‌ام را خانه آوردی، کچالوی ما را هم. پس به تو می‌گویم، نی به نفر موتر پاک.', secs: 4.6 },
         { cam: () => m.shot(() => b.position, b.yaw, { az: -0.5, d: 1.5, h: 1, look: 0.86, fov: 34 }), who: G, text: 'In the war, people broke pieces out of the old paintings and sold them. I found a painted hand in the dust.', dari: 'در جنگ مردم از نقاشی‌های کهنه توته می‌شکستاندند و می‌فروختند. مه یک دست نقاشی را در خاک یافتم.', secs: 8.4 },
         { cam: c.a, who: N, text: 'And then?', dari: 'باز؟', secs: 2 },
-        { cam: c.b, who: G, text: 'I wrapped it in my scarf and hid it high in the cliff beside Shahmama\'s niche. It is still there, but I am too old to climb.', dari: 'در دستمالم پیچاندمش و بالا در صخره پتش کردم، پهلوی طاق شهمامه. هنوز آنجاست، مگر مه پیر استم و بالا شده نمی‌توانم.', secs: 7.4 },
+        { cam: c.b, who: G, text: 'I wrapped it in my scarf and hid it high in the cliff beside Shahmama\'s niche. It is still there, but I am too old to climb.', dari: 'در دستمالم پیچاندمش و بالا در صخره پنهانش کردم، پهلوی طاق شهمامه. هنوز آنجاست، مگر مه پیر استم و بالا شده نمی‌توانم.', secs: 7.4 },
         { cam: c.both, secs: 2.6, do: () => mine.up(1.6) },
         { cam: () => m.shot(() => s.position, s.yaw, { az: 0.4, d: 1.9, h: 1.5, look: 1.4, fov: 38 }), who: S, text: 'Tomorrow I will buy a brake hose.', dari: 'صبا یک پیپ برک می‌خرم.', secs: 2.8 },
         { cam: c.b, who: G, text: 'He said the same thing in spring.', dari: 'در بهار هم همین گپ را زده بود.', secs: 2.8 }, { secs: 1.4 },
