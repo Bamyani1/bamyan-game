@@ -26,11 +26,11 @@ const { sin, cos, abs, min, max, hypot, atan2, exp, sign, PI } = Math;
 const wrap = (w: number) => atan2(sin(w), cos(w)), flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z), soft = (k: number) => k * k * (3 - 2 * k);
 /** Metres between two of the hero's footsteps that are kept, how many of them, and more friends than this walk in his steps. */
 const STEP = 0.6, KEEP = 170, FEW = 4;
-const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7, BREAK = 25;
+const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7, BREAK = 25, /** metres behind the hero where the footsteps begin: behind the camera, so that no back fills the picture */ BEHIND = 4.2;
 
 export class Mate {
   deed: Deed = 'come'; soldier: Soldier | null = null; health: number; /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
-  private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; /** the fight has left him far behind: he breaks off and runs after the hero */ private away = false; private waited = 0;
+  private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; /** the fight has left him far behind: he breaks off and runs after the hero */ private away = false; /** his place is beside the hero, not in his footsteps */ private flank = false; private waited = 0;
   constructor(private team: Team, public n: Person, readonly id: string, readonly name: Pair, readonly max = 100) { this.health = max; }
   get pos(): V3 { return this.n.position; }
   /** On his feet and free to do something. */ get able() { return this.deed !== 'down' && this.deed !== 'gone'; }
@@ -95,16 +95,16 @@ export class Mate {
 
   // ---- beside the hero
   private beside(dt: number) {
-    const T = this.team, n = this.n, p = this.pos, h = T.hero; if (this.waited < 0) { this.waited += dt; return; } if ((this.slotT -= dt) <= 0) { this.slotT = 0.22 + 0.05 * this.row; T.slot(this.row, this.slot); } else if (T.few) { this.slot.x += T.vx * dt; this.slot.z += T.vz * dt; }
+    const T = this.team, n = this.n, p = this.pos, h = T.hero; if (this.waited < 0) { this.waited += dt; return; } if ((this.slotT -= dt) <= 0) { this.slotT = 0.22 + 0.05 * this.row; T.slot(this.row, this.slot); this.flank = T.wide; } else if (this.flank) { this.slot.x += T.vx * dt; this.slot.z += T.vz * dt; }
     if (T.aims && this.outOfLine(dt)) return; if (this.makeWay()) return; const s = this.slot, d = flat(p, s), gap = flat(p, h), standing = T.speed < 0.35, at = n.speed < 0.2;
     if (standing && d < (at ? (T.still > 0.6 ? 0.42 : 1.15) : 0.35)) { this.near = 0; this.lateT = 0; this.watch(dt); return; } n.faceTo(null); this.calmT = 0;
     const far = this.way.length > 1 ? this.length() : d; let v = standing ? min(3.8, max(0.75, far * 1.35)) : max(0.6, min(FAST, T.speed + (far - 0.3) * 0.95)), x = s.x, z = s.z;
-    /* side by side: he aims at where his place will be, and is as fast as the hero, a little more or less */ if (!standing && this.clear && T.few) { const u = T.vx / T.speed, w = T.vz / T.speed, e = (s.x - p.x) * u + (s.z - p.z) * w, l = (s.x - p.x) * w - (s.z - p.z) * u; v = max(0.5, min(FAST, hypot(T.speed + e * 1.1, l * 0.9))); x += T.vx * 0.9; z += T.vz * 0.9; }
+    /* side by side: he aims at where his place will be, and is as fast as the hero, a little more or less */ if (!standing && this.clear && this.flank) { const u = T.vx / T.speed, w = T.vz / T.speed, e = (s.x - p.x) * u + (s.z - p.z) * w, l = (s.x - p.x) * w - (s.z - p.z) * u; v = max(0.5, min(FAST, hypot(T.speed + e * 1.1, l * 0.9))); x += T.vx * 0.9; z += T.vz * 0.9; }
     this.walk(x, z, v, 0.2, dt, true); this.keepUp(dt, gap);
   }
   /** Round corners he can fall behind. Where nobody looks he takes the hero's own way again; that he is lost never happens. */
   private keepUp(dt: number, gap: number) {
-    const T = this.team; if (gap < 8 + this.row * 1.2 || gap < this.near - 1) { this.near = gap; this.lateT = 0; return; } this.lateT += dt; if (gap > 24 && T.g.time - this.told > 50 && T.speed > 3) { this.told = T.g.time; T.say('wait', this); }
+    const T = this.team; if (gap < 10 + this.row * 1.2 || gap < this.near - 1) { this.near = gap; this.lateT = 0; return; } this.lateT += dt; if (gap > 24 && T.g.time - this.told > 50 && T.speed > 3) { this.told = T.g.time; T.say('wait', this); }
     if (gap < 16 && this.lateT < 12) return; if (gap < LOST && this.lateT < 5 && abs(this.pos.y - T.hero.y) < 9) return; if (T.seen(this.pos)) return; const q = T.hidden(this.lateT > 9); if (!q) return; this.n.stands(q, atan2(T.hero.x - q.x, T.hero.z - q.z)); this.fresh();
   }
   private length() { let l = 0, x = this.pos.x, z = this.pos.z; for (const [u, w] of this.way) { l += hypot(u - x, w - z); x = u; z = w; } return l; }
@@ -211,13 +211,14 @@ export class Team {
   }
   /** Who walks where: those further ahead in front, the left ones left, so that no two cross. */
   private arrange() {
-    const l = this.with, s = sin(this.yaw), c = cos(this.yaw), h = this.hero, f = (m: Mate) => (m.pos.x - h.x) * s + (m.pos.z - h.z) * c, k = (m: Mate) => (m.pos.x - h.x) * c - (m.pos.z - h.z) * s; this.few = l.length <= FEW; if (this.still > 0.6 && this.camp.length >= l.length) return; this.camp.length = 0; l.sort((p, q) => f(q) - p.row * 0.01 - f(p) + q.row * 0.01); if (!this.few) l.sort((p, q) => flat(p.pos, h) - flat(q.pos, h) + (p.row - q.row) * 0.4); else for (let i = 0; i + 1 < l.length; i += 2) if (k(l[i]) < k(l[i + 1])) [l[i], l[i + 1]] = [l[i + 1], l[i]]; l.forEach((m, i) => (m.row = i));
+    const l = this.with, s = sin(this.yaw), c = cos(this.yaw), h = this.hero, f = (m: Mate) => (m.pos.x - h.x) * s + (m.pos.z - h.z) * c, k = (m: Mate) => (m.pos.x - h.x) * c - (m.pos.z - h.z) * s; this.few = l.length <= FEW; if (this.still > 0.6 && this.camp.length >= l.length) return; this.camp.length = 0; l.sort((p, q) => f(q) - p.row * 0.01 - f(p) + q.row * 0.01); if (!this.few) l.sort((p, q) => flat(p.pos, h) - flat(q.pos, h) + (p.row - q.row) * 0.4); for (let i = 0; i + 1 < (this.few ? l.length : 2); i += 2) if (k(l[i]) < k(l[i + 1])) [l[i], l[i + 1]] = [l[i + 1], l[i]]; l.forEach((m, i) => (m.row = i));
   }
-  /** The place of number i: the first two a little ahead at his sides, where he sees them; the next two behind. In a narrow place, and with many, in his footsteps. */
+  /** the last place given was beside him */ wide = false;
+  /** The place of number i: the first two a little ahead at his sides, where he sees them; the next two behind. In a narrow place, and with many, the others follow in his footsteps. */
   slot(i: number, out: V3): V3 {
     if (this.still > 0.6) { const c = (this.camp[i] ??= this.rest(i)); if (c) return out.copy(c); }
-    const h = this.hero, s = sin(this.yaw), c = cos(this.yaw), y = i & 1 ? -1 : 1, back = i >> 1; if (this.few) for (const [f, l] of back ? [[-4.7, 1.5], [-4.4, 0.8]] : this.aims || this.low ? [[-1.5, 1.7], [-1.7, 1.2]] : [[0.5, 1.95], [-0.9, 1.35]]) { const x = h.x + s * f + c * l * y, z = h.z + c * f - s * l * y, w = this.g.world.floorAt(x, z, h.y + 0.6); if (abs(w - h.y) < 0.9 && !this.nav.solid(x, z, w) && this.nav.open(h.x, h.z, x, z, h.y)) return out.set(x, w, z); }
-    const q = this.back(1.7 + i * 1.15, out); return q ?? out.set(h.x - s * (1.5 + i), h.y, h.z - c * (1.5 + i));
+    const h = this.hero, s = sin(this.yaw), c = cos(this.yaw), y = i & 1 ? -1 : 1, back = i >> 1; this.wide = false; if (this.few || !back) for (const [f, l] of back ? [[-4.7, 1.5], [-4.4, 0.8]] : this.aims || this.low ? [[-1.5, 1.7], [-1.7, 1.2]] : [[0.5, 1.95], [-0.9, 1.35]]) { const x = h.x + s * f + c * l * y, z = h.z + c * f - s * l * y, w = this.g.world.floorAt(x, z, h.y + 0.6); if (abs(w - h.y) < 0.9 && !this.nav.solid(x, z, w) && this.nav.open(h.x, h.z, x, z, h.y)) { this.wide = true; return out.set(x, w, z); } }
+    const q = this.back(BEHIND + i * 1.1, out); return q ?? out.set(h.x - s * (1.5 + i), h.y, h.z - c * (1.5 + i));
   }
   /** Where number i stands while the hero waits: near him, not before his eyes, never in a door. */
   private camp: (V3 | null)[] = [];
@@ -271,5 +272,5 @@ export class Team {
 }
 /** They join a mission: made at their places, moved with it, gone with it. */
 export function joinTeam(m: Run, list: MateSpec[], o: TeamOptions = {}): Team {
-  const g = m.g, P = g.player, T = new Team(g, o); list.forEach((s, i) => { const y = s.at?.yaw ?? P.yaw, x = s.at?.x ?? P.position.x - sin(y) * (1.4 + 0.8 * (i >> 1)) + cos(y) * (i & 1 ? -1.2 : 1.2), z = s.at?.z ?? P.position.z - cos(y) * (1.4 + 0.8 * (i >> 1)) - sin(y) * (i & 1 ? -1.2 : 1.2); T.add(m.person(s.id, s.model, s.name[0], { x, z, y: g.world.floorAt(x, z, s.at?.y ?? P.position.y + 0.6), yaw: y }, { look: s.look }) as unknown as Person, s); }); m.each((dt) => T.update(dt), true); m.after(() => T.remove()); return T;
+  const g = m.g, P = g.player, T = new Team(g, o); list.forEach((s, i) => { const y = s.at?.yaw ?? P.yaw, x = s.at?.x ?? P.position.x - sin(y) * (1.4 + 0.8 * (i >> 1)) + cos(y) * (i & 1 ? -1.2 : 1.2), z = s.at?.z ?? P.position.z - cos(y) * (1.4 + 0.8 * (i >> 1)) - sin(y) * (i & 1 ? -1.2 : 1.2); T.add(m.person(s.id, s.model, s.name[0], { x, z, y: g.world.floorAt(x, z, s.at?.y ?? P.position.y + 0.6), yaw: y }, { look: s.look }) as unknown as Person, s); }); if (list.every((q) => !q.at)) T.gather(); m.each((dt) => T.update(dt), true); m.after(() => T.remove()); return T;
 }
