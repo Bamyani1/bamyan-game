@@ -1,4 +1,4 @@
-import type { Pair } from '../core/read';
+import { readTime, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
@@ -6,6 +6,7 @@ import { blank, mendSave } from './save';
 import { wayBack } from '../core/lost';
 import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from './kit';
 import { BIKE, Run, Stop, type Mission } from './run';
+import { unlearn } from './guide';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
 import { kitOf, SANGAR, SOUNDS, Tale } from './sangar'; import { wolfKit } from './team/wolf';
@@ -23,6 +24,7 @@ class Missions implements MissionsApi {
   get index() { const i = STORY.findIndex((m) => !this.saveData.done.includes(m.id)); return i < 0 ? STORY.length : i; }
   /** May the street make children? Not where there is a fight. */ get kids() { return this.run?.mission.kids !== false; }
   /** The name of whoever leads, in English and Dari. */ get hero() { return LEADS[(this.run?.data.hero as HeroId | undefined) ?? 'jan']; }
+  get why() { const m = this.active ? this.run?.mission : null; return m ? (m.why ?? m.sub) : null; }
   get active() { return this.run && !this.run.over ? this.run.mission.id : this.busy ? (this.run?.mission.id ?? null) : null; }
   get hasSave() { try { return !!localStorage.getItem(KEY); } catch { return false; } } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
@@ -75,10 +77,10 @@ class Missions implements MissionsApi {
   private sounds(m: Mission | null) { const a = this.g.audio, list = m && SOUNDS[m.id]; if (this.own && this.own !== m?.id) { a.forget?.(this.own); this.own = null; } if (m && list) { this.own = m.id; a.add?.(m.id, list, `${this.g.assets.base}sangar/${m.id.slice(1)}/`).catch((e) => console.error(String(e))); } }
   private t0 = 0; /** a try from the start: its time is worth telling */ private whole = false;
   private async go(m: Mission, from: number, keep: Record<string, unknown>, again = false) {
-    const g = this.g, me = ++this.token; this.busy = true; this.easy = false; const old = this.run; this.free.leave(); this.occupied(false); g.interact.remove('story-start'); old?.stop(); await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01); if (me !== this.token) return; old?.clean(); g.ui.reset(); const P = g.player; if (P.state === 'dead') { if (P.vehicle) g.vehicles.exit(); const { x, y, z } = P.position; P.respawn(x, z, P.yaw); P.teleport(x, z, P.yaw, y); } const r = (this.run = new Run(g, m, (q, why) => void this.failed(q, why))); r.saved = (q) => this.keepAt(q); Object.assign(r.data, keep); this.sounds(m); if (m.tale) r.data.hero = this.tale.leader(m); r.data.night = (h: number) => { if (!g.q.get('t')) g.sky.set(h); };
+    const g = this.g, me = ++this.token; this.busy = true; this.easy = false; const old = this.run; this.free.leave(); this.occupied(false); g.interact.remove('story-start'); old?.stop(); await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01); if (me !== this.token) return; old?.clean(); g.ui.reset(); const P = g.player; if (P.state === 'dead') { if (P.vehicle) g.vehicles.exit(); const { x, y, z } = P.position; P.respawn(x, z, P.yaw); P.teleport(x, z, P.yaw, y); } const r = (this.run = new Run(g, m, (q, why, tip) => void this.failed(q, why, tip))); r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0; if (!from && !again) unlearn(m.id); r.saved = (q) => this.keepAt(q); Object.assign(r.data, keep); this.sounds(m); if (m.tale) r.data.hero = this.tale.leader(m); r.data.night = (h: number) => { if (!g.q.get('t')) g.sky.set(h); };
     g.sky.scene(m.sky ?? null); if (!g.q.get('t')) { g.sky.frozen = false; g.sky.rate = 0.12; g.sky.set(m.hour + from * 0.04); } g.vehicles.setTraffic(m.traffic); g.npcs.setAmbient(m.ambient); g.vehicles.clearHeat(); g.vehicles.heatEnabled = m.heat; this.busy = false;
     try {
-      await r.play(from, async () => { await this.built(r); this.sweep(); void g.ui.fade(0, 0.8); if (from === 0 && !again) { this.t0 = g.time; this.whole = true; } else if (!again) this.whole = false; if (!again) { g.emit('mission:start', { id: m.id, title: m.title }); g.ui.banner(`${m.title}|${m.dari}`, m.sub, 'start'); } }); if (r.over) return; await this.passed(r);
+      await r.play(from, async () => { await this.built(r); this.sweep(); void g.ui.fade(0, 0.8); if (from === 0 && !again) { this.t0 = g.time; this.whole = true; } else if (!again) this.whole = false; if (!again) { g.emit('mission:start', { id: m.id, title: m.title }); g.ui.banner(`${m.title}|${m.dari}`, m.why ?? m.sub, 'start'); } }); if (r.over) return; await this.passed(r);
     } catch (e) { if (!(e instanceof Stop)) { console.error('[mission ' + m.id + ']', e); if (me === this.token && !r.over) r.fail(['Something went wrong with the story. Trying again.', 'یک چیز در داستان خراب شد. باز کوشش می‌شود.']); } }
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
@@ -94,8 +96,9 @@ class Missions implements MissionsApi {
     if (m.id !== 'light' /* that one has shown its credits */) { const t = Math.round(g.time - this.t0), n = STORY.filter((q) => this.saveData.done.includes(q.id)).length, facts: [string, string][] = [['Story', `${n} of ${STORY.length}`]]; if (pay) facts.unshift(['Earned', `${pay} afghani`]); if (this.whole) facts.unshift(['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]); const read = g.ui.card(`${m.title}|${m.dari}`, last ? ['The end of chapter two', 'پایان فصل دوم'] : first ? ['Mission done', 'ماموریت خلاص شد'] : ['Mission done again', 'ماموریت باز خلاص شد'], 'pass', { facts, secs: 3.6 }); await g.ui.fade(1, 0.7); await read; } else await g.ui.fade(1, 0.7); if (me !== this.token) return; r.clean(false); g.sky.free = true; g.sky.scene(null); g.player.camera.release(); this.run = null; const p = g.player.position.clone(); if (g.player.state === 'dead') g.player.respawn(p.x, p.z, g.player.yaw); /* the last blow came with the last step: nobody else would get him up */ g.player.teleport(p.x, p.z, g.player.yaw, p.y); g.player.setControl(true); void g.player.play(null);
     if (last || ['lamb', 'hot', 'ledge', 'road'].includes(m.id) /* these end far out, without his motorbike */) { const s = outside(g); g.player.teleport(s.x, s.z, s.yaw, s.y); g.player.camera.yaw = s.yaw; if (last && !g.q.get('t')) g.sky.set(8.5); this.bike('teahouse_door'); } else if (m.id === 'kachalu') this.bike('depot'); this.roam(true); await g.ui.fade(0, 0.9);
   }
-  private async failed(r: Run, why: Pair) {
-    const g = this.g, m = r.mission, me = ++this.token; this.busy = true; g.emit('mission:fail', { id: m.id, reason: why[0] }); g.ui.reset(); g.audio.music(null); await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'], secs: 4 }); if (me !== this.token) return; void this.go(m, r.check, this.kept(r), true);
+  /** How often in a row he lost at one checkpoint. */ private lost = { id: '', step: 0, n: 0 };
+  private async failed(r: Run, why: Pair, tip?: Pair) {
+    const g = this.g, m = r.mission, me = ++this.token; this.lost = { id: m.id, step: r.check, n: r.tries + 1 }; this.busy = true; g.emit('mission:fail', { id: m.id, reason: why[0] }); g.ui.reset(); g.audio.music(null); await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { tip, key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'], secs: Math.min(9, Math.max(4, 1 + readTime(why[0], why[1]) + (tip ? readTime(tip[0], tip[1]) - 1.6 : 0))) }); if (me !== this.token) return; void this.go(m, r.check, this.kept(r), true);
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
