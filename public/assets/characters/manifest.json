@@ -1,1 +1,767 @@
-{"units":"metres","up":"+Y","facing":"+Z","skeleton":{"root":"Rig","jointCount":80,"bones":{"hips":"Bip01_Pelvis","spine":["Bip01_Spine","Bip01_Spine1","Bip01_Spine2"],"neck":"Bip01_Neck","head":"Bip01_Head","handL":"Bip01_L_Hand","handR":"Bip01_R_Hand","forearmL":"Bip01_L_Forearm","forearmR":"Bip01_R_Forearm","footL":"Bip01_L_Foot","footR":"Bip01_R_Foot","jaw":"Bip01_MJaw"}},"characters":{"hero":{"file":"hero.glb","triangles":36283,"height":1.764,"rigScale":1,"materials":5,"sizeKB":2505,"lod1":{"file":"hero_lod1.glb","triangles":2450,"sizeKB":102}},"man_a":{"file":"man_a.glb","triangles":17500,"height":1.769,"rigScale":1,"materials":5,"sizeKB":647,"lod1":{"file":"man_a_lod1.glb","triangles":2449,"sizeKB":87}},"elder_man":{"file":"elder_man.glb","triangles":17500,"height":1.768,"rigScale":1,"materials":5,"sizeKB":757,"lod1":{"file":"elder_man_lod1.glb","triangles":2450,"sizeKB":104}},"woman_a":{"file":"woman_a.glb","triangles":17500,"height":1.623,"rigScale":1,"materials":3,"sizeKB":486,"lod1":{"file":"woman_a_lod1.glb","triangles":2450,"sizeKB":91}},"looter_a":{"file":"looter_a.glb","triangles":17499,"height":1.757,"rigScale":1,"materials":6,"sizeKB":698,"lod1":{"file":"looter_a_lod1.glb","triangles":2450,"sizeKB":98}},"boy":{"file":"boy.glb","triangles":17499,"height":1.432,"rigScale":0.8,"materials":4,"sizeKB":599,"lod1":{"file":"boy_lod1.glb","triangles":2450,"sizeKB":95}},"man_c":{"file":"man_c.glb","triangles":17500,"height":1.769,"rigScale":1,"materials":6,"sizeKB":707,"lod1":{"file":"man_c_lod1.glb","triangles":2449,"sizeKB":118}},"looter_b":{"file":"looter_b.glb","triangles":9843,"height":1.751,"rigScale":1,"materials":3,"sizeKB":588,"lod1":{"file":"looter_b_lod1.glb","triangles":2449,"sizeKB":99}},"police":{"file":"police.glb","triangles":8140,"height":1.744,"rigScale":1,"materials":3,"sizeKB":505,"lod1":{"file":"police_lod1.glb","triangles":2449,"sizeKB":103}},"man_b":{"file":"man_b.glb","triangles":17500,"height":1.754,"rigScale":1,"materials":4,"sizeKB":696,"lod1":{"file":"man_b_lod1.glb","triangles":2450,"sizeKB":107}},"woman_b":{"file":"woman_b.glb","triangles":17500,"height":1.623,"rigScale":1,"materials":3,"sizeKB":530,"lod1":{"file":"woman_b_lod1.glb","triangles":2449,"sizeKB":110}},"woman_c":{"file":"woman_c.glb","triangles":6460,"height":1.622,"rigScale":1,"materials":3,"sizeKB":391,"lod1":{"file":"woman_c_lod1.glb","triangles":2450,"sizeKB":107}},"c_chapan":{"file":"c_chapan.glb","triangles":15940,"height":1.536,"rigScale":1,"materials":2,"sizeKB":564,"lod1":{"file":"c_chapan_lod1.glb","triangles":1500,"sizeKB":69}},"c_coat":{"file":"c_coat.glb","triangles":14078,"height":1.536,"rigScale":1,"materials":2,"sizeKB":539,"lod1":{"file":"c_coat_lod1.glb","triangles":1438,"sizeKB":68}},"c_plain":{"file":"c_plain.glb","triangles":15436,"height":1.536,"rigScale":1,"materials":1,"sizeKB":375,"lod1":{"file":"c_plain_lod1.glb","triangles":1499,"sizeKB":63}},"h_beard":{"file":"h_beard.glb","triangles":6313,"height":1.769,"rigScale":1,"materials":3,"sizeKB":411,"lod1":{"file":"h_beard_lod1.glb","triangles":949,"sizeKB":43}},"h_goatee":{"file":"h_goatee.glb","triangles":3246,"height":1.757,"rigScale":1,"materials":2,"sizeKB":311,"lod1":{"file":"h_goatee_lod1.glb","triangles":949,"sizeKB":46}},"h_turban":{"file":"h_turban.glb","triangles":5014,"height":1.768,"rigScale":1,"materials":2,"sizeKB":291,"lod1":{"file":"h_turban_lod1.glb","triangles":949,"sizeKB":44}},"h_curly":{"file":"h_curly.glb","triangles":9180,"height":1.758,"rigScale":1,"materials":2,"sizeKB":410,"lod1":{"file":"h_curly_lod1.glb","triangles":949,"sizeKB":39}},"h_old":{"file":"h_old.glb","triangles":3293,"height":1.757,"rigScale":1,"materials":2,"sizeKB":312,"lod1":{"file":"h_old_lod1.glb","triangles":949,"sizeKB":59}},"h_short":{"file":"h_short.glb","triangles":9528,"height":1.758,"rigScale":1,"materials":2,"sizeKB":421,"lod1":{"file":"h_short_lod1.glb","triangles":949,"sizeKB":38}},"c_dress":{"file":"c_dress.glb","triangles":14536,"height":1.284,"rigScale":1,"materials":1,"sizeKB":344,"lod1":{"file":"c_dress_lod1.glb","triangles":1500,"sizeKB":60}},"girl":{"file":"girl.glb","triangles":17500,"height":1.349,"rigScale":0.82,"materials":2,"sizeKB":596,"lod1":{"file":"girl_lod1.glb","triangles":2450,"sizeKB":83}},"w_mother":{"file":"w_mother.glb","triangles":3358,"height":1.623,"rigScale":1,"materials":2,"sizeKB":236,"lod1":{"file":"w_mother_lod1.glb","triangles":949,"sizeKB":42}},"w_young":{"file":"w_young.glb","triangles":3358,"height":1.623,"rigScale":1,"materials":2,"sizeKB":236,"lod1":{"file":"w_young_lod1.glb","triangles":949,"sizeKB":43}},"c_dress2":{"file":"c_dress2.glb","triangles":14536,"height":1.284,"rigScale":1,"materials":1,"sizeKB":286,"lod1":{"file":"c_dress2_lod1.glb","triangles":1500,"sizeKB":52}},"h_dark":{"file":"h_dark.glb","triangles":5464,"height":1.768,"rigScale":1,"materials":3,"sizeKB":340,"lod1":{"file":"h_dark_lod1.glb","triangles":949,"sizeKB":44}},"h_wool":{"file":"h_wool.glb","triangles":2986,"height":1.751,"rigScale":1,"materials":1,"sizeKB":262,"lod1":{"file":"h_wool_lod1.glb","triangles":949,"sizeKB":55}}},"animations":{"file":"anims.glb","fps":30,"clips":{"block":{"duration":1.5,"loop":true,"hipHeight":0.797,"source":"authored from mesh2motion punch-jab guard"},"carry_idle":{"duration":11.667,"loop":true,"hipHeight":0.864,"source":"Rocketbox idle, arms authored"},"carry_walk":{"duration":1.067,"loop":true,"speed":1.3,"hipHeight":0.848,"source":"Rocketbox m_walk_neutral_02, arms authored"},"cheer":{"duration":5,"loop":false,"hipHeight":0.864,"source":"Rocketbox m_cheer_04"},"crouch_idle":{"duration":3.633,"loop":true,"hipHeight":0.562,"source":"mesh2motion crouch-idle"},"crouch_walk":{"duration":1.633,"loop":true,"speed":0.82,"hipHeight":0.581,"source":"mesh2motion crouch-walk"},"drive":{"duration":2,"loop":true,"hipHeight":0.528,"source":"mesh2motion driving, hands re-posed"},"fall":{"duration":3.067,"loop":true,"hipHeight":0.831,"source":"mesh2motion jump-air"},"getup":{"duration":1.533,"loop":false,"hipHeight":0.164,"source":"mesh2motion laytoidle"},"hit":{"duration":0.433,"loop":false,"hipHeight":0.819,"source":"mesh2motion hit-chest"},"idle":{"duration":11.667,"loop":true,"hipHeight":0.864,"source":"Rocketbox m_idle_neutral_01"},"idle_look":{"duration":11.867,"loop":true,"hipHeight":0.864,"source":"Rocketbox m_idle_look_around_03"},"jump_start":{"duration":0.5,"loop":false,"hipHeight":0.864,"source":"mesh2motion jump-start"},"kick":{"duration":0.9,"loop":false,"hipHeight":0.803,"source":"mesh2motion kick-front"},"knockdown":{"duration":1.433,"loop":false,"hipHeight":0.864,"source":"mesh2motion death-d"},"land":{"duration":0.833,"loop":false,"hipHeight":0.488,"source":"mesh2motion jump-land"},"photo":{"duration":2.467,"loop":true,"hipHeight":0.864,"source":"Rocketbox m_take_picture (hold)"},"pickup":{"duration":1.433,"loop":false,"hipHeight":0.864,"source":"mesh2motion pick-up"},"point":{"duration":2,"loop":false,"hipHeight":0.864,"source":"authored in Blender on Rocketbox idle"},"punch_l":{"duration":0.633,"loop":false,"hipHeight":0.797,"source":"mesh2motion punch-jab"},"punch_r":{"duration":0.633,"loop":false,"hipHeight":0.797,"source":"mesh2motion punch-cross"},"ride":{"duration":3,"loop":true,"hipHeight":0.863,"source":"mesh2motion mount-idle, limbs re-posed"},"run":{"duration":0.733,"loop":true,"speed":2.78,"hipHeight":0.809,"source":"Rocketbox m_run_neutral_01"},"scared_run":{"duration":0.533,"loop":true,"speed":5.7,"hipHeight":0.782,"source":"Rocketbox m_run_fast_02, upper body authored"},"sit_chair":{"duration":4.667,"loop":true,"hipHeight":0.571,"source":"Rocketbox m_sit_chair_idle_neutral_01"},"sit_ground":{"duration":3,"loop":true,"hipHeight":0.106,"source":"mesh2motion meditate, arms re-posed"},"sprint":{"duration":0.6,"loop":true,"speed":5.64,"hipHeight":0.74,"source":"Rocketbox m_run_fast_01"},"talk_a":{"duration":6.6,"loop":true,"hipHeight":0.864,"source":"Rocketbox m_gestic_talk_neutral_01"},"talk_b":{"duration":9.6,"loop":true,"hipHeight":0.864,"source":"Rocketbox m_gestic_talk_relaxed_01"},"walk":{"duration":1.2,"loop":true,"speed":0.98,"hipHeight":0.866,"source":"Rocketbox m_walk_neutral_01"},"wave":{"duration":2.833,"loop":false,"hipHeight":0.864,"source":"Rocketbox m_wave_01"},"work_dig":{"duration":4.1,"loop":true,"hipHeight":0.618,"source":"mesh2motion shovel-dig"},"dust_off":{"duration":5.5,"loop":false,"hipHeight":0.861,"source":"Rocketbox m_idle_dust_01"},"idle_b":{"duration":8,"loop":true,"hipHeight":0.861,"source":"Rocketbox m_idle_neutral_03"},"idle_c":{"duration":11.933,"loop":true,"hipHeight":0.86,"source":"Rocketbox m_idle_neutral_06"},"idle_f":{"duration":8.733,"loop":true,"hipHeight":0.861,"source":"Rocketbox f_idle_neutral_01"},"idle_f2":{"duration":8.6,"loop":true,"hipHeight":0.861,"source":"Rocketbox f_idle_neutral_04"},"idle_wait":{"duration":11.2,"loop":true,"hipHeight":0.86,"source":"Rocketbox m_idle_waiting_01"},"laugh":{"duration":5.5,"loop":false,"hipHeight":0.861,"source":"Rocketbox m_gestic_laugh_low"},"laugh_f":{"duration":5.5,"loop":false,"hipHeight":0.861,"source":"Rocketbox f_gestic_laugh_low"},"listen_a":{"duration":7.6,"loop":true,"hipHeight":0.857,"source":"Rocketbox m_gestic_listen_neutral_01"},"listen_b":{"duration":10.2,"loop":true,"hipHeight":0.859,"source":"Rocketbox m_gestic_listen_relaxed_01"},"listen_f":{"duration":7,"loop":true,"hipHeight":0.858,"source":"Rocketbox f_gestic_listen_neutral_01"},"nod":{"duration":3.7,"loop":false,"hipHeight":0.861,"source":"Rocketbox m_gestic_listen_accept_01"},"nod_b":{"duration":3.267,"loop":false,"hipHeight":0.861,"source":"Rocketbox m_gestic_listen_accept_03"},"scratch":{"duration":4.967,"loop":false,"hipHeight":0.861,"source":"Rocketbox m_idle_scratch_head_01"},"shrug":{"duration":1.833,"loop":false,"hipHeight":0.861,"source":"Rocketbox m_gestic_shrug_01"},"talk_c":{"duration":8.267,"loop":true,"hipHeight":0.866,"source":"Rocketbox m_gestic_talk_neutral_02"},"talk_d":{"duration":7,"loop":true,"hipHeight":0.863,"source":"Rocketbox m_gestic_talk_neutral_03"},"talk_e":{"duration":6,"loop":true,"hipHeight":0.862,"source":"Rocketbox m_gestic_talk_relaxed_02"},"talk_f":{"duration":8.8,"loop":true,"hipHeight":0.859,"source":"Rocketbox f_gestic_talk_neutral_01"},"talk_f2":{"duration":9.733,"loop":true,"hipHeight":0.864,"source":"Rocketbox f_gestic_talk_relaxed_01"},"walk_b":{"duration":1.067,"loop":true,"speed":1.35,"hipHeight":0.868,"source":"Rocketbox m_walk_neutral_03"},"walk_f":{"duration":1.233,"loop":true,"speed":1.28,"hipHeight":0.868,"source":"Rocketbox f_walk_neutral_02"},"walk_f2":{"duration":1.5,"loop":true,"speed":0.86,"hipHeight":0.868,"source":"Rocketbox f_walk_slow_01"},"walk_fast":{"duration":1.067,"loop":true,"speed":1.44,"hipHeight":0.868,"source":"Rocketbox m_walk_fast_01"},"walk_old":{"duration":1.467,"loop":true,"speed":0.79,"hipHeight":0.863,"source":"Rocketbox m_walk_slow_01"},"squat":{"duration":6.6,"loop":true,"hipHeight":0.418,"source":"Rocketbox m_crouch_idle"},"squat_talk":{"duration":10.6,"loop":true,"hipHeight":0.401,"source":"Rocketbox m_crouch_gestic"}},"sizeKB":1103,"extra":["anims2.glb"]}}
+{
+ "units": "metres",
+ "up": "+Y",
+ "facing": "+Z",
+ "skeleton": {
+  "root": "Rig",
+  "jointCount": 80,
+  "bones": {
+   "hips": "Bip01_Pelvis",
+   "spine": [
+    "Bip01_Spine",
+    "Bip01_Spine1",
+    "Bip01_Spine2"
+   ],
+   "neck": "Bip01_Neck",
+   "head": "Bip01_Head",
+   "handL": "Bip01_L_Hand",
+   "handR": "Bip01_R_Hand",
+   "forearmL": "Bip01_L_Forearm",
+   "forearmR": "Bip01_R_Forearm",
+   "footL": "Bip01_L_Foot",
+   "footR": "Bip01_R_Foot",
+   "jaw": "Bip01_MJaw"
+  }
+ },
+ "characters": {
+  "hero": {
+   "file": "hero.glb",
+   "triangles": 36283,
+   "height": 1.764,
+   "rigScale": 1,
+   "materials": 5,
+   "sizeKB": 2431,
+   "lod1": {
+    "file": "hero_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 102
+   }
+  },
+  "man_a": {
+   "file": "man_a.glb",
+   "triangles": 17500,
+   "height": 1.769,
+   "rigScale": 1,
+   "materials": 5,
+   "sizeKB": 634,
+   "lod1": {
+    "file": "man_a_lod1.glb",
+    "triangles": 2449,
+    "sizeKB": 87
+   }
+  },
+  "elder_man": {
+   "file": "elder_man.glb",
+   "triangles": 17500,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 5,
+   "sizeKB": 746,
+   "lod1": {
+    "file": "elder_man_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 104
+   }
+  },
+  "woman_a": {
+   "file": "woman_a.glb",
+   "triangles": 17500,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 486,
+   "lod1": {
+    "file": "woman_a_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 91
+   }
+  },
+  "looter_a": {
+   "file": "looter_a.glb",
+   "triangles": 17499,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 6,
+   "sizeKB": 685,
+   "lod1": {
+    "file": "looter_a_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 98
+   }
+  },
+  "boy": {
+   "file": "boy.glb",
+   "triangles": 17499,
+   "height": 1.432,
+   "rigScale": 0.8,
+   "materials": 4,
+   "sizeKB": 587,
+   "lod1": {
+    "file": "boy_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 95
+   }
+  },
+  "man_c": {
+   "file": "man_c.glb",
+   "triangles": 17500,
+   "height": 1.769,
+   "rigScale": 1,
+   "materials": 6,
+   "sizeKB": 694,
+   "lod1": {
+    "file": "man_c_lod1.glb",
+    "triangles": 2449,
+    "sizeKB": 118
+   }
+  },
+  "looter_b": {
+   "file": "looter_b.glb",
+   "triangles": 9843,
+   "height": 1.751,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 588,
+   "lod1": {
+    "file": "looter_b_lod1.glb",
+    "triangles": 2449,
+    "sizeKB": 99
+   }
+  },
+  "police": {
+   "file": "police.glb",
+   "triangles": 8140,
+   "height": 1.744,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 505,
+   "lod1": {
+    "file": "police_lod1.glb",
+    "triangles": 2449,
+    "sizeKB": 103
+   }
+  },
+  "man_b": {
+   "file": "man_b.glb",
+   "triangles": 17500,
+   "height": 1.754,
+   "rigScale": 1,
+   "materials": 4,
+   "sizeKB": 686,
+   "lod1": {
+    "file": "man_b_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 107
+   }
+  },
+  "woman_b": {
+   "file": "woman_b.glb",
+   "triangles": 17500,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 530,
+   "lod1": {
+    "file": "woman_b_lod1.glb",
+    "triangles": 2449,
+    "sizeKB": 110
+   }
+  },
+  "woman_c": {
+   "file": "woman_c.glb",
+   "triangles": 6460,
+   "height": 1.622,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 391,
+   "lod1": {
+    "file": "woman_c_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 107
+   }
+  },
+  "c_chapan": {
+   "file": "c_chapan.glb",
+   "triangles": 15940,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 550,
+   "lod1": {
+    "file": "c_chapan_lod1.glb",
+    "triangles": 1500,
+    "sizeKB": 69
+   }
+  },
+  "c_coat": {
+   "file": "c_coat.glb",
+   "triangles": 14078,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 526,
+   "lod1": {
+    "file": "c_coat_lod1.glb",
+    "triangles": 1438,
+    "sizeKB": 68
+   }
+  },
+  "c_plain": {
+   "file": "c_plain.glb",
+   "triangles": 15436,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 363,
+   "lod1": {
+    "file": "c_plain_lod1.glb",
+    "triangles": 1499,
+    "sizeKB": 63
+   }
+  },
+  "h_beard": {
+   "file": "h_beard.glb",
+   "triangles": 6313,
+   "height": 1.769,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 411,
+   "lod1": {
+    "file": "h_beard_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "h_goatee": {
+   "file": "h_goatee.glb",
+   "triangles": 3246,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 311,
+   "lod1": {
+    "file": "h_goatee_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 46
+   }
+  },
+  "h_turban": {
+   "file": "h_turban.glb",
+   "triangles": 5014,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 291,
+   "lod1": {
+    "file": "h_turban_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 44
+   }
+  },
+  "h_curly": {
+   "file": "h_curly.glb",
+   "triangles": 9180,
+   "height": 1.758,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 410,
+   "lod1": {
+    "file": "h_curly_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 39
+   }
+  },
+  "h_old": {
+   "file": "h_old.glb",
+   "triangles": 3293,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 312,
+   "lod1": {
+    "file": "h_old_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 59
+   }
+  },
+  "h_short": {
+   "file": "h_short.glb",
+   "triangles": 9528,
+   "height": 1.758,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 421,
+   "lod1": {
+    "file": "h_short_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 38
+   }
+  },
+  "c_dress": {
+   "file": "c_dress.glb",
+   "triangles": 14536,
+   "height": 1.284,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 344,
+   "lod1": {
+    "file": "c_dress_lod1.glb",
+    "triangles": 1500,
+    "sizeKB": 60
+   }
+  },
+  "girl": {
+   "file": "girl.glb",
+   "triangles": 17500,
+   "height": 1.349,
+   "rigScale": 0.82,
+   "materials": 2,
+   "sizeKB": 596,
+   "lod1": {
+    "file": "girl_lod1.glb",
+    "triangles": 2450,
+    "sizeKB": 83
+   }
+  },
+  "w_mother": {
+   "file": "w_mother.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 236,
+   "lod1": {
+    "file": "w_mother_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 42
+   }
+  },
+  "w_young": {
+   "file": "w_young.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 236,
+   "lod1": {
+    "file": "w_young_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "c_dress2": {
+   "file": "c_dress2.glb",
+   "triangles": 14536,
+   "height": 1.284,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 286,
+   "lod1": {
+    "file": "c_dress2_lod1.glb",
+    "triangles": 1500,
+    "sizeKB": 52
+   }
+  },
+  "h_dark": {
+   "file": "h_dark.glb",
+   "triangles": 5464,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 340,
+   "lod1": {
+    "file": "h_dark_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 44
+   }
+  },
+  "h_wool": {
+   "file": "h_wool.glb",
+   "triangles": 2986,
+   "height": 1.751,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 262,
+   "lod1": {
+    "file": "h_wool_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 55
+   }
+  }
+ },
+ "animations": {
+  "file": "anims.glb",
+  "fps": 30,
+  "clips": {
+   "block": {
+    "duration": 1.5,
+    "loop": true,
+    "hipHeight": 0.797,
+    "source": "authored from mesh2motion punch-jab guard"
+   },
+   "carry_idle": {
+    "duration": 11.667,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox idle, arms authored"
+   },
+   "carry_walk": {
+    "duration": 1.067,
+    "loop": true,
+    "speed": 1.3,
+    "hipHeight": 0.848,
+    "source": "Rocketbox m_walk_neutral_02, arms authored"
+   },
+   "cheer": {
+    "duration": 5,
+    "loop": false,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_cheer_04"
+   },
+   "crouch_idle": {
+    "duration": 3.633,
+    "loop": true,
+    "hipHeight": 0.562,
+    "source": "mesh2motion crouch-idle"
+   },
+   "crouch_walk": {
+    "duration": 1.633,
+    "loop": true,
+    "speed": 0.82,
+    "hipHeight": 0.581,
+    "source": "mesh2motion crouch-walk"
+   },
+   "drive": {
+    "duration": 2,
+    "loop": true,
+    "hipHeight": 0.528,
+    "source": "mesh2motion driving, hands re-posed"
+   },
+   "fall": {
+    "duration": 3.067,
+    "loop": true,
+    "hipHeight": 0.831,
+    "source": "mesh2motion jump-air"
+   },
+   "getup": {
+    "duration": 1.533,
+    "loop": false,
+    "hipHeight": 0.164,
+    "source": "mesh2motion laytoidle"
+   },
+   "hit": {
+    "duration": 0.433,
+    "loop": false,
+    "hipHeight": 0.819,
+    "source": "mesh2motion hit-chest"
+   },
+   "idle": {
+    "duration": 11.667,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_idle_neutral_01"
+   },
+   "idle_look": {
+    "duration": 11.867,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_idle_look_around_03"
+   },
+   "jump_start": {
+    "duration": 0.5,
+    "loop": false,
+    "hipHeight": 0.864,
+    "source": "mesh2motion jump-start"
+   },
+   "kick": {
+    "duration": 0.9,
+    "loop": false,
+    "hipHeight": 0.803,
+    "source": "mesh2motion kick-front"
+   },
+   "knockdown": {
+    "duration": 1.433,
+    "loop": false,
+    "hipHeight": 0.864,
+    "source": "mesh2motion death-d"
+   },
+   "land": {
+    "duration": 0.833,
+    "loop": false,
+    "hipHeight": 0.488,
+    "source": "mesh2motion jump-land"
+   },
+   "photo": {
+    "duration": 2.467,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_take_picture (hold)"
+   },
+   "pickup": {
+    "duration": 1.433,
+    "loop": false,
+    "hipHeight": 0.864,
+    "source": "mesh2motion pick-up"
+   },
+   "point": {
+    "duration": 2,
+    "loop": false,
+    "hipHeight": 0.864,
+    "source": "authored in Blender on Rocketbox idle"
+   },
+   "punch_l": {
+    "duration": 0.633,
+    "loop": false,
+    "hipHeight": 0.797,
+    "source": "mesh2motion punch-jab"
+   },
+   "punch_r": {
+    "duration": 0.633,
+    "loop": false,
+    "hipHeight": 0.797,
+    "source": "mesh2motion punch-cross"
+   },
+   "ride": {
+    "duration": 3,
+    "loop": true,
+    "hipHeight": 0.863,
+    "source": "mesh2motion mount-idle, limbs re-posed"
+   },
+   "run": {
+    "duration": 0.733,
+    "loop": true,
+    "speed": 2.78,
+    "hipHeight": 0.809,
+    "source": "Rocketbox m_run_neutral_01"
+   },
+   "scared_run": {
+    "duration": 0.533,
+    "loop": true,
+    "speed": 5.7,
+    "hipHeight": 0.782,
+    "source": "Rocketbox m_run_fast_02, upper body authored"
+   },
+   "sit_chair": {
+    "duration": 4.667,
+    "loop": true,
+    "hipHeight": 0.571,
+    "source": "Rocketbox m_sit_chair_idle_neutral_01"
+   },
+   "sit_ground": {
+    "duration": 3,
+    "loop": true,
+    "hipHeight": 0.106,
+    "source": "mesh2motion meditate, arms re-posed"
+   },
+   "sprint": {
+    "duration": 0.6,
+    "loop": true,
+    "speed": 5.64,
+    "hipHeight": 0.74,
+    "source": "Rocketbox m_run_fast_01"
+   },
+   "talk_a": {
+    "duration": 6.6,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_gestic_talk_neutral_01"
+   },
+   "talk_b": {
+    "duration": 9.6,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_gestic_talk_relaxed_01"
+   },
+   "walk": {
+    "duration": 1.2,
+    "loop": true,
+    "speed": 0.98,
+    "hipHeight": 0.866,
+    "source": "Rocketbox m_walk_neutral_01"
+   },
+   "wave": {
+    "duration": 2.833,
+    "loop": false,
+    "hipHeight": 0.864,
+    "source": "Rocketbox m_wave_01"
+   },
+   "work_dig": {
+    "duration": 4.1,
+    "loop": true,
+    "hipHeight": 0.618,
+    "source": "mesh2motion shovel-dig"
+   },
+   "dust_off": {
+    "duration": 5.5,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_idle_dust_01"
+   },
+   "idle_b": {
+    "duration": 8,
+    "loop": true,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_idle_neutral_03"
+   },
+   "idle_c": {
+    "duration": 11.933,
+    "loop": true,
+    "hipHeight": 0.86,
+    "source": "Rocketbox m_idle_neutral_06"
+   },
+   "idle_f": {
+    "duration": 8.733,
+    "loop": true,
+    "hipHeight": 0.861,
+    "source": "Rocketbox f_idle_neutral_01"
+   },
+   "idle_f2": {
+    "duration": 8.6,
+    "loop": true,
+    "hipHeight": 0.861,
+    "source": "Rocketbox f_idle_neutral_04"
+   },
+   "idle_wait": {
+    "duration": 11.2,
+    "loop": true,
+    "hipHeight": 0.86,
+    "source": "Rocketbox m_idle_waiting_01"
+   },
+   "laugh": {
+    "duration": 5.5,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_laugh_low"
+   },
+   "laugh_f": {
+    "duration": 5.5,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox f_gestic_laugh_low"
+   },
+   "listen_a": {
+    "duration": 7.6,
+    "loop": true,
+    "hipHeight": 0.857,
+    "source": "Rocketbox m_gestic_listen_neutral_01"
+   },
+   "listen_b": {
+    "duration": 10.2,
+    "loop": true,
+    "hipHeight": 0.859,
+    "source": "Rocketbox m_gestic_listen_relaxed_01"
+   },
+   "listen_f": {
+    "duration": 7,
+    "loop": true,
+    "hipHeight": 0.858,
+    "source": "Rocketbox f_gestic_listen_neutral_01"
+   },
+   "nod": {
+    "duration": 3.7,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_listen_accept_01"
+   },
+   "nod_b": {
+    "duration": 3.267,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_listen_accept_03"
+   },
+   "scratch": {
+    "duration": 4.967,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_idle_scratch_head_01"
+   },
+   "shrug": {
+    "duration": 1.833,
+    "loop": false,
+    "hipHeight": 0.861,
+    "source": "Rocketbox m_gestic_shrug_01"
+   },
+   "talk_c": {
+    "duration": 8.267,
+    "loop": true,
+    "hipHeight": 0.866,
+    "source": "Rocketbox m_gestic_talk_neutral_02"
+   },
+   "talk_d": {
+    "duration": 7,
+    "loop": true,
+    "hipHeight": 0.863,
+    "source": "Rocketbox m_gestic_talk_neutral_03"
+   },
+   "talk_e": {
+    "duration": 6,
+    "loop": true,
+    "hipHeight": 0.862,
+    "source": "Rocketbox m_gestic_talk_relaxed_02"
+   },
+   "talk_f": {
+    "duration": 8.8,
+    "loop": true,
+    "hipHeight": 0.859,
+    "source": "Rocketbox f_gestic_talk_neutral_01"
+   },
+   "talk_f2": {
+    "duration": 9.733,
+    "loop": true,
+    "hipHeight": 0.864,
+    "source": "Rocketbox f_gestic_talk_relaxed_01"
+   },
+   "walk_b": {
+    "duration": 1.067,
+    "loop": true,
+    "speed": 1.35,
+    "hipHeight": 0.868,
+    "source": "Rocketbox m_walk_neutral_03"
+   },
+   "walk_f": {
+    "duration": 1.233,
+    "loop": true,
+    "speed": 1.28,
+    "hipHeight": 0.868,
+    "source": "Rocketbox f_walk_neutral_02"
+   },
+   "walk_f2": {
+    "duration": 1.5,
+    "loop": true,
+    "speed": 0.86,
+    "hipHeight": 0.868,
+    "source": "Rocketbox f_walk_slow_01"
+   },
+   "walk_fast": {
+    "duration": 1.067,
+    "loop": true,
+    "speed": 1.44,
+    "hipHeight": 0.868,
+    "source": "Rocketbox m_walk_fast_01"
+   },
+   "walk_old": {
+    "duration": 1.467,
+    "loop": true,
+    "speed": 0.79,
+    "hipHeight": 0.863,
+    "source": "Rocketbox m_walk_slow_01"
+   },
+   "squat": {
+    "duration": 6.6,
+    "loop": true,
+    "hipHeight": 0.418,
+    "source": "Rocketbox m_crouch_idle"
+   },
+   "squat_talk": {
+    "duration": 10.6,
+    "loop": true,
+    "hipHeight": 0.401,
+    "source": "Rocketbox m_crouch_gestic"
+   }
+  },
+  "sizeKB": 1103,
+  "extra": [
+   "anims2.glb"
+  ]
+ }
+}
