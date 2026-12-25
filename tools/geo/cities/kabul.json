@@ -5,6 +5,7 @@
   "base": 1790,
   "far_dem": ["N34_00_E068_00", "N34_00_E069_00"],
   "canopy": "123102032",
+  "above": {"year": 2020, "colour": [3]},
   "main_rivers": {"4297048": 16},
   "place_in_bamyan": [8, 4]
 }
