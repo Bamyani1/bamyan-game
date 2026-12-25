@@ -36,7 +36,7 @@ class Pilot {
     await this.until(() => near() < 0.1 || P.guide !== guide, 6); if (P.guide === guide) P.guide = null; if (this.cur !== p) return; if (near() > 1.6 || g.missions.active || P.state !== 'foot') { this.cur = null; this.state = 'none'; return; }
     P.setControl(false); this.u = 0; this.from.copy(P.position); this.fromQ.setFromAxisAngle(UP, P.yaw); p.body.solid(false); p.body.doorTo = 1; g.audio.play('door_open', { pos: P.position }); P.pose = (r, dt) => this.pose(r, dt); this.carry(); P.aboard = this.seat;
     await this.until(() => this.u >= 1, 7); if (this.cur !== p) return; const C = P.camera; C.mode = 'free'; this.eye.copy(g.camera.position); this.yaw = C.yaw; this.pitch = C.pitch; this.glide = 1; this.look.t = 9; this.fov = g.camera.fov; this.mouse = false; this.aim.yaw = f.yaw; this.aim.pitch = 0; this.want.aim = null; this.want.throttle = this.want.brake = 0; this.state = 'fly'; this.flown = this.aloft = 0; this.home = false; this.told = ''; f.hit = f.scrape = 0;
-    this.dials ??= new Dials((g.ui as unknown as { hudEl: HTMLElement }).hudEl); this.dials.show(true); this.sound.start(p);
+    this.dials ??= new Dials((g.ui as unknown as { hudEl: HTMLElement }).hudEl, () => g.settings.dari); this.dials.show(true); this.sound.start(p);
   }
   private async alight() {
     const p = this.cur!, g = this.g, f = p.f, s = p.to(p.t.seat.stand, V()); if (g.world.end && g.world.end.room(s.x, s.z) <= 5) return void g.ui.toast(['No way on from here', 'از اینجا راه پیش نیست'], ['Nobody can walk away from this place. Take off again.', 'از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن.']);
@@ -81,7 +81,7 @@ class Pilot {
     const g = this.g, f = this.cur!.f, pad = g.input.usingPad, up = f.high > 3, want = f.rolling ? (f.air < 1 && this.aloft > 0 ? 'stop' : this.want.throttle > 0.5 ? 'run' : 'start') : this.aloft < 45 ? 'fly' : f.high < 60 && this.want.throttle < 0.45 ? 'land' : 'none', k = want + pad; if (k === this.told) return; this.told = k; if (want === 'none') return (g.ui as unknown as Hud).panel(null);
     const b = (n: string) => button(n), keys: [string, Pair][] = pad ? [[`${b('RT')} ${b('LT')}`, up ? ['Power', 'قوت ماشین'] : ['Power, brake', 'قوت ماشین، برک']], ['Stick', up ? ['Turn, nose up and down', 'دور بخور، نول بالا و پایین'] : ['Steer', 'دور بده']]] : [['W S', up ? ['Power', 'قوت ماشین'] : ['Power, brake', 'قوت ماشین، برک']], ['A D', up ? ['Turn', 'دور بخور'] : ['Steer', 'رخ بگردان']]]; const nose: [string, Pair] = pad ? ['Stick', ['Pull to lift the nose', 'کش کن که نولش بالا شود']] : ['Space C', ['Nose up, nose down', 'نول بالا، نول پایین']];
     if (want === 'run') keys.push(nose); if (want === 'fly' && !pad) keys.push(nose, ['Mouse', ['Fly to where you look', 'طرفی که می‌بینی پرواز کن']]); if (want === 'land') keys.push(pad ? ['Stick', ['Nose up before you touch', 'پیش از نشستن نولش را بالا بگیر']] : ['Space', ['Nose up before you touch', 'پیش از نشستن نولش را بالا بگیر']]); keys.push([pad ? b('R3') : 'V', ['View', 'دید']]); if (want === 'start' || want === 'stop') keys.push([pad ? b('Y') : 'E', ['Get out', 'پایین شو']]);
-    (g.ui as unknown as Hud).panel({ title: ['Plane', 'طیاره'], keys, note: want === 'run' ? [`Lift the nose at ${this.cur!.t.lift} km/h.`, `در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن.`] : want === 'land' ? ['Little power, wings level, slowly down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف خط رنوی پایین شو.'] : undefined });
+    (g.ui as unknown as Hud).panel({ title: ['Plane', 'طیاره'], keys, note: want === 'run' ? [`Lift the nose at ${this.cur!.t.lift} km/h.`, `در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن.`] : want === 'land' ? ['Little power, wings level, slowly down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف جای نشستن طیاره پایین شو.'] : undefined });
   }
   update(dt: number) {
     const g = this.g, p = this.cur, w = this.wait; if (w && ((w.max -= dt) <= 0 || w.f())) { this.wait = null; w.r(); } if (dt <= 0) return; const P = g.player;
@@ -123,7 +123,7 @@ class Pilot {
     }
     if (this.shake > 0.01) { const s = this.shake * this.shake * 0.03, t = g.time * 31; cam.rotateX(Math.sin(t * 1.3) * s); cam.rotateY(Math.sin(t * 1.7 + 1) * s); cam.rotateZ(Math.sin(t + 2) * s); }
     this.fov += (to + (g.settings.fov ?? 0) - this.fov) * e(3); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-    let nose: { x: number; y: number } | null = null; if (this.mouse) { _a.set(0, 0, 200).applyQuaternion(f.q).add(f.p).project(cam); if (_a.z < 1) nose = { x: _a.x / 2 + 0.5, y: 0.5 - _a.y / 2 }; } if (this.state === 'fly') this.dials?.set(f, f.warn > 0.35 || f.stalled > 0.1 ? 'Too slow, nose down' : this.home ? 'Turning back' : '', this.mouse && !in2, nose);
+    let nose: { x: number; y: number } | null = null; if (this.mouse) { _a.set(0, 0, 200).applyQuaternion(f.q).add(f.p).project(cam); if (_a.z < 1) nose = { x: _a.x / 2 + 0.5, y: 0.5 - _a.y / 2 }; } if (this.state === 'fly') this.dials?.set(f, f.warn > 0.35 || f.stalled > 0.1 ? ['Too slow, nose down', 'بسیار آهسته است، نول پایین'] : this.home ? ['Turning back', 'پس دور می‌خورد'] : null, this.mouse && !in2, nose);
   }
 }
 export function create(g: Game): System {

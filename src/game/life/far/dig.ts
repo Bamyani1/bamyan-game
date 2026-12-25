@@ -13,7 +13,7 @@ const BUTT = [V(-0.06, 1.02, 0.14), V(-0.08, 1.26, 0.25), V(-0.1, 0.92, 0.42), V
 /** Dig out the potatoes of a plot in the Kakrak valley: beside the plant, not into it, then gather the row. */
 export class Dig extends Rows {
   info: Info = { id: 'dig', title: 'Dig out the potatoes', dari: 'کچالو کشیدن', icon: 'hoe', note: ['Put the shovel in beside the plant, not into the potatoes, then gather the row. A cut potato does not keep through the winter.', 'بیل را پهلوی بته بزن، نی در کچالو، باز جویه را جمع کن. کچالوی بریده تا آخر زمستان نمی‌ماند.'], hours: [6, 18.5] };
-  season = { when: (y: { turn: number; snow: number }) => y.turn > 0.25 && y.snow < 0.1, not: ['Potatoes are dug out in autumn', 'کچالو را تیرماه می‌کشند'] as Pair };
+  season = { when: (y: { turn: number; snow: number }) => y.turn > 0.25 && y.snow < 0.1, not: ['Potatoes are dug out in autumn', 'کچالو را در خزان می‌کشند'] as Pair };
   protected steps = PLANTS; protected pay = 0; protected unit: Pair = ['One row of potatoes', 'یک جویه کچالو']; protected time = 1.7; private soil: THREE.Mesh | null = null; private tops: THREE.InstancedMesh | null = null; private roots: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private pail: THREE.Object3D | null = null; private sacks: THREE.Object3D[] = []; private dust: Puffs | null = null;
   /** strokes of every row: 0 not yet, 1 good, 2 cut, 3 too far */ marks: number[][] = []; needle = 0; private phase = 0; private struck = false; gather = false; private taken = 0; private reach = 0; whole = 0; cut = 0; private shallow = 0; private hit = 0;
   /** A ploughed or potato plot, level enough for the rows. */
