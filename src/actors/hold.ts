@@ -10,7 +10,7 @@ const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x), span = (t: number, fro
  *  No recording of two people like this is free to use. What lies under it are recordings: how one stands, steps back and lies on the ground. */
 export class Hold {
   static readonly LAID = 2.45; static readonly DUR = 3.1;
-  t = 0; private readonly o = V(); private readonly yaw: number; private readonly from = V(); private readonly turn: number; private limp = false; private readonly side = [V(), V()]; private z = 0; private ahead: Rig['foresee'];
+  t = 0; private readonly o = V(); private readonly yaw: number; private readonly from = V(); private readonly turn: number; /** his strength is gone */ limp = false; private readonly side = [V(), V()]; private z = 0; private ahead: Rig['foresee'];
   /** `ground`: how high it is at a place of the world. */
   constructor(private readonly me: Body, private readonly he: Body, private readonly ground?: (x: number, z: number) => number) {
     this.ahead = me.rig.foresee; this.o.copy(he.root.position); this.yaw = he.root.rotation.y; m.setFromAxisAngle(Y, -this.yaw); this.from.copy(me.root.position).sub(this.o).applyQuaternion(m); this.turn = wrap(me.root.rotation.y - this.yaw);
