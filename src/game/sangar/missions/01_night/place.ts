@@ -3,7 +3,7 @@ import type { Runner } from '../../pieces/panic';
 /** Every place of this night, on the real map of Bamyan: metres east and south of the middle of the valley. */
 type P2 = [x: number, z: number];
 /** From the yard to the edge of the fields. */
-export const START = { yaw: 1.35 }, EDGE = { x: -622, z: -503 };
+export const START = { yaw: 0.62 }, EDGE = { x: -622, z: -503 };
 /** West of the main road, behind the houses there, and where he comes out beyond it. */
 export const WEST = { x: -362, z: -196, yaw: 1.0 }, EAST = { x: -284, z: -134 };
 /** Beside the big yard on the river, the far bank, and a gap between the shop houses. */
