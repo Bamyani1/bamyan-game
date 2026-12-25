@@ -77,8 +77,9 @@ function box(m: Run, id: string, at: Spot, dead = false, hung = false) { const l
 /** The three boxes of the great niche and the cable that leads to them; those before `n` are dead already. */
 function great(m: Run, n: number) {
   box(m, 'first', inn(m, -12.75, pads[14].y, 5.25, [-1, 0]), n > 0); box(m, 'second', inn(m, DIG.x + 0.1, DIGY, DIG.z + 0.2, [1, 0]), n > 1); box(m, 'third', inn(m, 1.6, TOP, 19.1, [-1, 0]), n > 2); if (m.data.cable) return;
-  /* along the inner wall of the stairs, a hand below the vault */ const q = ROUTE.filter((p, i) => !i || Math.hypot(p[0] - ROUTE[i - 1][0], p[1] - ROUTE[i - 1][1], p[2] - ROUTE[i - 1][2]) > 0.01), way: V3[] = []; const side = (i: number) => { const a = q[i], b = q[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; };
-  for (let i = 1; i < q.length - 2; i++) { const s = side(i - 1), t = side(Math.min(i, q.length - 2)), same = s[0] * t[0] + s[1] * t[1] > 0.5, x = same ? s[0] : s[0] + t[0], z = same ? s[1] : s[1] + t[1]; const p = toWorld(rock(m).big, q[i][0] - x * 1.02, q[i][1] + 1.92, q[i][2] - z * 1.02); way.push(V(...p)); }
+  /* along the inner wall of the stairs, at the height of the hand: higher it would hang in front of the camera */ const q = ROUTE.filter((p, i) => !i || Math.hypot(p[0] - ROUTE[i - 1][0], p[1] - ROUTE[i - 1][1], p[2] - ROUTE[i - 1][2]) > 0.01), way: V3[] = []; const side = (i: number) => { const a = q[i], b = q[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; };
+  /* over the floor where the rock opens into a room */ const open = ([x, y]: number[]) => (x < -19 && y > DIGY - 0.1) || y > TOP - 0.1;
+  for (let i = 1; i < q.length - 2; i++) { const s = side(i - 1), t = side(Math.min(i, q.length - 2)), same = s[0] * t[0] + s[1] * t[1] > 0.5, x = same ? s[0] : s[0] + t[0], z = same ? s[1] : s[1] + t[1]; const p = toWorld(rock(m).big, q[i][0] - x * 1.02, q[i][1] + (open(q[i]) ? 0.05 : 1.25), q[i][2] - z * 1.02); way.push(V(...p)); }
   const o = (m.data.cable = cable(m.g, way)); m.after(() => { o.removeFromParent(); o.traverse((r) => { if ((r as THREE.Mesh).isMesh) (r as THREE.Mesh).geometry.dispose(); }); });
 }
 const guards = (m: Run) => { const w = new Watch(m, { hold: LABEL.hold, heard: LABEL.heard, caught: () => lose(m, LOST.seen), held: (q) => void held(m, w, q) }); return w; };
@@ -96,7 +97,7 @@ function glow(m: Run, k: number, at: () => V3) {
   m.after(() => g.heritage.lantern(false), true);
 }
 /** What the lamps on the walls throw back: from above, on the side of the camera. */
-function inside(m: Run) { const g = m.g, p = V(); glow(m, 0.12, () => p.copy(g.camera.position).sub(g.player.position).setY(0).setLength(1.6).add(g.player.position).setY(g.player.position.y + 2)); }
+function inside(m: Run) { const g = m.g, p = V(); glow(m, 0.4, () => p.copy(g.camera.position).sub(g.player.position).setY(0).setLength(1.6).add(g.player.position).setY(g.player.position.y + 2)); }
 const front = (m: Run, d: number, s: number, yaw = 0): Spot => { const b = spot(m.g, 'big_base'), x = b.x + Math.sin(b.yaw) * d + Math.cos(b.yaw) * s, z = b.z + Math.cos(b.yaw) * d - Math.sin(b.yaw) * s; return { x, z, y: m.g.world.floorAt(x, z, b.y + 1), yaw: b.yaw + yaw }; };
 const drop = (m: Run, id: string) => { m.people.get(id)?.remove(); m.people.delete(id); };
 const words = (id: string): Work['words'] => ({ ...WORK, goal: WORK.goal(BOXES[id].lid) });
