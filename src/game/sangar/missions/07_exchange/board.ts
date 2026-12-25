@@ -15,7 +15,7 @@ export function sheet(g: Game, title: Pair, keys: [string[], Pair][]) {
 }
 /** The nearest thing in the direction of a key that was just pressed, by places on the screen; null when no such key was pressed. */
 export function step(g: Game, at: number, p: { x: number; y: number }[], can: (i: number) => boolean = () => true) {
-  const I = g.input, dx = +I.pressed('KeyD') - +I.pressed('KeyA'), dy = +I.pressed('KeyS') - +I.pressed('KeyW'); if (!dx && !dy) return null; let best = at, b = 1e9; p.forEach((q, i) => { if (i === at || !can(i)) return; const x = q.x - p[at].x, y = q.y - p[at].y, on = dx ? x * dx : y * dy, off = Math.abs(dx ? y : x); if (on <= 2) return; const c = /* up and down goes to the next row, however much it is shifted */ dx ? on + off * 2.6 : on * 2.4 + off; if (c < b) { b = c; best = i; } }); if (best !== at) g.audio.play('ui_hover', { vol: 0.6 }); return best;
+  const I = g.input, dx = +I.pressed('KeyD') - +I.pressed('KeyA'), dy = +I.pressed('KeyS') - +I.pressed('KeyW'); if (!dx && !dy) return null; let best = at, b = 1e9; p.forEach((q, i) => { if (i === at || !can(i)) return; const x = q.x - p[at].x, y = q.y - p[at].y, on = dx ? x * dx : y * dy, off = Math.abs(dx ? y : x); if (on <= Math.max(2, off * 0.15)) return; const c = /* up and down goes to the next row, however much it is shifted */ dx ? on + off * 2.6 : on * 4 + off; if (c < b) { b = c; best = i; } }); if (best !== at) g.audio.play('ui_hover', { vol: 0.6 }); return best;
 }
 const WASD = ['W', 'A', 'S', 'D'];
 /** The wall map with its twelve lamps. First Qader's line is looked for, then Kaka's is joined to it. */
