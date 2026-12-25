@@ -14,7 +14,7 @@ const CALL = 45;
 /** Up to eight men who talk to each other. They share what they know and divide the work: some keep him down, one goes round, nobody goes alone at a gun. */
 export class Squad {
   men: Mind[] = []; readonly known = new Map<Fighter, Known>(); phase: 'calm' | 'fight' | 'search' = 'calm'; /** the most they ever were */ most = 0;
-  /** Without a leader they hesitate until then. */ shaken = -9; leader: Mind | null = null; since = 0; retreated = false; private planT = 0; private flankT = 0; private pushT = 0; private tossT = 0; private seenAt: { x: number; z: number }[] = []; lostT = 0; private helped = false;
+  /** Without a leader they hesitate until then. */ shaken = -9; leader: Mind | null = null; since = 0; retreated = false; private planT = 0; private flankT = 0; private pushT = 0; private tossT = 0; private seenAt: { x: number; z: number }[] = []; lostT = 0; /** somebody has got to where he was last */ private there = false; private helped = false;
   constructor(readonly w: Stage, readonly side: Side, readonly name: string) {}
   get up() { return this.men.filter((m) => m.able); }
   get awake() { return this.phase !== 'calm'; }
@@ -43,8 +43,8 @@ export class Squad {
     for (const m of this.men) if (m.awake && m.able) for (const t of m.senses.traces.values()) if (t.sees && t.sure >= 1) this.learn(t.foe, t.foe.position, true);
     for (const k of this.known.values()) if (!k.seen && now - k.t < 0.9 && k.foe.alive) { /* they guess for a moment where he runs */ k.at.addScaledVector(k.vel, dt * 0.7); }
     if (this.phase === 'calm') return; const k = this.main, last = k ? now - k.t : 1e9;
-    if (this.phase === 'fight' && last > 6.5) { this.phase = 'search'; this.lostT = now; this.seenAt = []; if (k) (this.up[0] ?? null)?.say('lost_him'); }
-    else if (this.phase === 'search') { if (k && last < 1) { this.phase = 'fight'; this.up.find((m) => m.sees(k.foe))?.say('seen'); } else if (!k || (!this.w.rules.hot && now - this.lostT > this.w.rules.hunt)) this.end(); }
+    if (this.phase === 'fight' && last > 6.5) { this.phase = 'search'; this.lostT = now; this.there = false; this.seenAt = []; if (k) (this.up[0] ?? null)?.say('lost_him'); }
+    else if (this.phase === 'search') { if (k && last < 1) { this.phase = 'fight'; this.up.find((m) => m.sees(k.foe))?.say('seen'); } else if (!k || (!this.w.rules.hot && now - this.lostT > this.w.rules.hunt * (this.there ? 1 : 2.5))) this.end(); else if (!this.there && this.up.some((m) => flat(m.s.position, k.at) < 14)) { /* only now they begin to count */ this.there = true; this.lostT = now; } }
     if ((this.planT -= dt) <= 0) { this.planT = 0.7 + this.w.random() * 0.4; if (this.phase === 'fight' && k) this.plan(k, now); }
   }
   /** Over: they go home. */
@@ -70,8 +70,8 @@ export class Squad {
   taken(but: Mind) { const o: { x: number; z: number; r: number }[] = []; for (const m of this.men) if (m !== but && m.able) { const p = m.spot ?? m.s.position; o.push({ x: p.x, z: p.z, r: 1.5 }); } return o; }
   /** Where he looks for him next: near the last place, first where nobody has been. */
   next(m: Mind) {
-    const k = this.main, w = this.w, now = w.time(); if (!k) return null; const r = Math.min(26, 6 + (now - this.lostT) * 0.8), c = k.at;
-    return w.ground.places(m.s.position, 45, 6, (x, _y, z, cost) => { const d = Math.hypot(x - c.x, z - c.z); if (d > r) return -1e9; let s = -d * 0.12 - cost * 0.06; for (const q of this.seenAt) if (Math.hypot(q.x - x, q.z - z) < 6) s -= 4; for (const q of this.men) if (q !== m && q.able && flat(q.goal ?? q.s.position, { x, z }) < 7) s -= 3; return s + ((x * 7.3 + z * 3.1) % 1); });
+    const k = this.main, w = this.w, now = w.time(); if (!k) return null; const r = this.there ? Math.min(26, 7 + (now - this.lostT) * 0.8) : 9, c = k.at;
+    return w.ground.places(m.s.position, 170, 6, (x, _y, z, cost) => { const d = Math.hypot(x - c.x, z - c.z); if (d > r) return -1e9; let s = -d * 0.12 - Math.min(cost, 60) * 0.05; for (const q of this.seenAt) if (Math.hypot(q.x - x, q.z - z) < 6) s -= 4; for (const q of this.men) if (q !== m && q.able && flat(q.goal ?? q.s.position, { x, z }) < 7) s -= 3; return s + ((x * 7.3 + z * 3.1) % 1); });
   }
   searched(x: number, z: number) { this.seenAt.push({ x, z }); }
   /** How far round from the others he stands already. */

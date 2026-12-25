@@ -101,10 +101,16 @@ export class Mind {
   private *settle(k: Known): Deed {
     const w = this.w, s = this.s, now = w.time(), r = this.role, q = yield* this.answer(w.ground.cover(s.position, this.want(k))); this.role = r === 'back' ? 'back' : 'hold'; this.bareT = 0; this.blindT = 0; this.spotT = 0;
     if (r === 'back') this.role = 'hold'; if (!q || (r === 'flank' && q.kind === 'hide')) { if (r !== 'hold') return; this.spot = null; yield* this.open(k); return; }
+    /* houses in between: from there he would never see him */ if (q.kind === 'hide' && r === 'hold' && !k.seen && !this.ours && !s.post && (yield* this.close(k))) return;
     this.spot = q; if (r === 'flank') { this.say('flank'); this.show('flank', s.position, 12); const m = this.squad.up.find((o) => o !== this && o.settled); m?.say('cover_me', 0.8); } else if (r === 'near') this.say('cover_me');
     const l = q.way.reduce((n, p, i) => n + (i ? flat(p, q.way[i - 1]) : flat(p, s.position)), 0); this.doing = r === 'flank' ? 'flank' : 'fight'; if (l < 0.4) return;
     s.aim(null); const from = w.time(), gone = () => w.time() - from > 1 && !k.foe.alive; const ok = yield* this.walk(q.way, { run: l > 2.5, until: gone }); this.doing = 'fight';
     if (!ok) { this.bad.push({ x: q.x, z: q.z, r: 1.5, t: now + 12 }); this.spot = null; if (this.stuck > 3) yield* this.free(); return; } s.low(true); s.look(k.at); this.rest = Math.max(this.rest, w.time() + 0.3 + w.random() * 0.7);
+  }
+  /** Two or three at a time go round the houses until they see him. */
+  private *close(k: Known): Deed<boolean> {
+    const w = this.w, s = this.s; if (this.nerve < 0.5 || this.squad.up.filter((m) => m !== this && m.doing === 'close').length > 1) return false; const r = yield* this.answer(w.ground.way(s.position, k.at, { fear: 1.5, foes: [k.view] })); if (!r?.way.length || r.left > 6) return false;
+    this.doing = 'close'; const until = () => this.sees(k.foe) || flat(s.position, k.at) < 11 || this.squad.phase !== 'fight' || this.nerve < 0.4; yield* this.walk(r.way, { run: flat(s.position, k.at) > 24, until }); this.spot = null; this.noCover = 0; this.doing = 'fight'; if (!k.seen && flat(s.position, k.at) < 12) { s.look(k.at); yield* this.wait(0.8, () => k.seen); } return true;
   }
   /** Nothing to hide behind: he kneels, shoots, and is somewhere else after that. */
   private *open(k: Known): Deed {
@@ -129,7 +135,7 @@ export class Mind {
       const tell = (n ? 0.4 + w.random() * 0.4 : 0.75 + w.random() * 0.35) * w.rules.react, t = w.time(); while (w.time() - t < tell || (s.steady < 0.6 && w.time() - t < tell + 1)) { aim(); if (this.sign) this.sign.k = Math.min(1, (w.time() - t) / tell); if (down()) break; yield; } if (down()) break;
       s.eyes(a); const seen = this.sees(f); if (!seen && (w.time() - k.t > 7 || n > 0)) break; if (!this.lane(a, this.mark)) { yield* this.wait(0.5); if (n) break; continue; }
       const g = s.gun, shots = g.fire === 'bolt' || g.fire === 'pump' ? 1 : g.fire === 'single' ? 1 + Math.floor(w.random() * 2) : g.kind === 'machine' ? 5 + Math.floor(w.random() * 5) : 2 + Math.floor(w.random() * 3), gap = g.fire === 'single' ? 0.3 + w.random() * 0.25 : g.gap;
-      for (let i = 0; i < shots && s.rounds > 0 && !down(); i++) { aim(); yield* this.wait(0.5, () => s.ready); s.shoot(this.sees(f) ? w.fair.shot(s, f) : 0.5 + w.random() * 0.8); if (i < shots - 1) yield* this.wait(gap); }
+      for (let i = 0; i < shots && s.rounds > 0 && !down(); i++) { aim(); yield* this.wait(0.5, () => s.ready); if (!this.lane(s.eyes(a), this.mark)) break; s.shoot(this.sees(f) ? w.fair.shot(s, f) : 0.5 + w.random() * 0.8); if (i < shots - 1) yield* this.wait(gap); }
       if (s.rounds <= 0 || w.time() - began > 4) break; yield;
     }
     this.sign = null; w.fair.free(s); s.aim(null); s.lean(0); this.rest = w.time() + (1.3 + w.random() * 1.9) * (1.25 - 0.5 * s.skill); if (out && flat(s.position, q) > 0.5) yield* this.walk([q], { run: false, facing: k.at }); s.low(true); this.doing = 'fight'; if (!q) this.noCover = Math.min(this.noCover, w.time() + w.random() * 2);

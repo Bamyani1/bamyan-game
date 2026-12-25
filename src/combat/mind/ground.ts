@@ -77,7 +77,7 @@ class Chart {
       const a = i + DIRS[d][0], b = k + DIRS[d][1]; if (this.column(a, b) < 0) continue;
       let o = this.find(a, b, y); if (o < 0) { const h = g.floor(a * STEP, b * STEP, y + 0.2); if (Math.abs(h - y) > (d & 1 ? 0.8 : 0.62)) continue; o = this.make(a, b, h, g.fits(a * STEP, h, b * STEP)); if (o < 0) continue; }
       if (!this.open[o]) { walls |= 1 << d; continue; }
-      if (Math.abs(this.y[o] - y) > (d & 1 ? 0.8 : 0.62) || (!(d & 1) && g.wall(i * STEP, y + 0.9, k * STEP, a * STEP, this.y[o] + 0.9, b * STEP))) continue;
+      if (Math.abs(this.y[o] - y) > (d & 1 ? 0.8 : 0.62) || (!(d & 1) && /* a thin tree or post between the two */ !g.fits((i + a) * 0.5 * STEP, (y + this.y[o]) / 2, (k + b) * 0.5 * STEP))) continue;
       this.link[m * 8 + d] = o; this.link[o * 8 + ((d + 4) & 7)] = m;
     }
     if (walls) this.shelter(m, walls);
@@ -116,11 +116,12 @@ class Chart {
     }
     return best;
   }
-  /** Can he go straight from one place to the other? */
-  straight(a: number, b: number) {
+  /** Can he go straight from one place to the other, with his shoulders? */
+  straight(a: number, b: number) { const u = this.k[b] - this.k[a], v = this.i[a] - this.i[b], l = Math.hypot(u, v) || 1, w = 0.36 / l; return this.line(a, b, 0, 0) && (!u || !v || (this.line(a, b, u * w, v * w) && this.line(a, b, -u * w, -v * w))); }
+  private line(a: number, b: number, u: number, v: number) {
     const ai = this.i[a], ak = this.k[a], di = this.i[b] - ai, dk = this.k[b] - ak, n = Math.max(Math.abs(di), Math.abs(dk)) * 2; let m = a;
-    for (let s = 1; s <= n; s++) { const i = Math.round(ai + (di * s) / n) - this.i[m], k = Math.round(ak + (dk * s) / n) - this.k[m]; if (!i && !k) continue; m = this.to(m, DIRS.findIndex((d) => d[0] === i && d[1] === k)); if (m < 0) return false; }
-    return m === b;
+    for (let s = 1; s < n; s++) { const i = Math.round(ai + u + (di * s) / n) - this.i[m], k = Math.round(ak + v + (dk * s) / n) - this.k[m]; if (!i && !k) continue; m = this.to(m, DIRS.findIndex((d) => d[0] === i && d[1] === k)); if (m < 0) return false; }
+    return true;
   }
 }
 
@@ -180,20 +181,20 @@ export class Ground {
   way(a: V3, b: { x: number; y: number; z: number }, o: { fear?: number; foes?: View[] } = {}) { return this.ask(function* (this: Ground) {
     const c = this.chart, s = c.near(a, 3), foes = o.foes ?? [], fear = o.fear ?? 0; if (s < 0) return null; const gi = b.x / STEP, gk = b.z / STEP; let best = s, near = 1e9;
     for (const m of this.flood(c, s, 400, foes, fear, (n) => Math.hypot(c.i[n] - gi, c.k[n] - gk) * STEP)) { if (m < 0) { yield; continue; } const l = Math.hypot(c.i[m] - gi, c.k[m] - gk) + Math.abs(c.y[m] - b.y) * 2; if (l < near) { near = l; best = m; } if (l < 1) break; }
-    return { way: this.trail(c, best, foes), left: near * STEP };
+    return { way: this.trail(c, best, foes, a), left: near * STEP };
   }.bind(this)); }
   /** Places he can get to within `reach`, best first by `like`, at most `n`. */
   places(a: V3, reach: number, n: number, like: (x: number, y: number, z: number, cost: number) => number, o: { fear?: number; foes?: View[] } = {}) { return this.ask(function* (this: Ground) {
     const c = this.chart, s = c.near(a, 3), top: { m: number; s: number }[] = []; if (s < 0) return [];
     for (const m of this.flood(c, s, reach, o.foes ?? [], o.fear ?? 0)) { if (m < 0) { yield; continue; } const v = like(c.i[m] * STEP, c.y[m], c.k[m] * STEP, this.cost[m]); if (v > -1e8) put(top, m, v, n); }
-    return top.map((t) => ({ x: c.i[t.m] * STEP, y: c.y[t.m], z: c.k[t.m] * STEP, score: t.s, way: this.trail(c, t.m, o.foes ?? []) }));
+    return top.map((t) => ({ x: c.i[t.m] * STEP, y: c.y[t.m], z: c.k[t.m] * STEP, score: t.s, way: this.trail(c, t.m, o.foes ?? [], a) }));
   }.bind(this)); }
   /** The best place to fight or to hide from these foes. */
   cover(a: V3, w: Want) { return this.ask(function* (this: Ground) {
     const c = this.chart, s = c.near(a, 3), foe = w.foes[0], top: { m: number; s: number }[] = []; if (s < 0 || !foe) return null;
     for (const m of this.flood(c, s, w.reach, w.foes, w.fear)) { if (m < 0) { yield; continue; } const v = this.rate(c, m, w); if (v > -1e8) put(top, m, v, 14); }
     let best: Spot | null = null, at = -1; for (const t of top) { if (best && t.s < best.score) break; const q = this.fine(c, t.m, w, t.s); yield; if (q && (!best || q.score > best.score)) { best = q; at = t.m; } }
-    if (best) { best.way = this.trail(c, at, w.foes); best.way.push({ x: best.x, z: best.z }); } return best;
+    if (best) { best.way = this.trail(c, at, w.foes, a); best.way.push({ x: best.x, z: best.z }); } return best;
   }.bind(this)); }
   /** Does this spot still hide him from there, and can he shoot from it? */
   holds(q: Spot, foe: View) { if (!foe.clear(q.x, q.y + LOW, q.z)) { const p = q.peek ?? q; return { hidden: true, shoots: foe.clear(p.x, q.y + TALL, p.z) }; } return { hidden: false, shoots: true }; }
@@ -234,10 +235,10 @@ export class Ground {
     }
   }
   /** The way back from there, pulled tight, as long as that does not lead through what they see. */
-  private trail(c: Chart, m: number, foes: View[]) {
+  private trail(c: Chart, m: number, foes: View[], p: V3) {
     const raw: number[] = []; for (let q = m; q >= 0; q = this.from[q]) raw.push(q); raw.reverse(); const bare = (q: number) => foes.some((f) => f.sees(c, c.lead[q], true)), out: { x: number; z: number }[] = []; let a = 0;
     while (a < raw.length - 1) { let b = Math.min(raw.length - 1, a + 26); for (; b > a + 1; b--) if (c.straight(raw[a], raw[b]) && (!foes.length || !this.crosses(c, raw, a, b, bare))) break; out.push({ x: c.i[raw[b]] * STEP, z: c.k[raw[b]] * STEP }); a = b; }
-    return out;
+    /* he stands beside the grid, close to a wall maybe: first back to it if there is no room straight on */ const q = out[0]; if (q) { const l = Math.hypot(q.x - p.x, q.z - p.z) || 1; for (let s = 0.3; s < Math.min(l, 1.6); s += 0.3) if (!this.fits(p.x + ((q.x - p.x) * s) / l, p.y, p.z + ((q.z - p.z) * s) / l)) { out.unshift({ x: c.i[raw[0]] * STEP, z: c.k[raw[0]] * STEP }); break; } } return out;
   }
   private crosses(c: Chart, raw: number[], a: number, b: number, bare: (m: number) => boolean) { for (let q = a; q <= b; q++) if (bare(raw[q])) return false; const n = Math.max(1, Math.round((b - a) / 3)); for (let s = 1; s < n; s++) { const m = c.find(Math.round(c.i[raw[a]] + ((c.i[raw[b]] - c.i[raw[a]]) * s) / n), Math.round(c.k[raw[a]] + ((c.k[raw[b]] - c.k[raw[a]]) * s) / n), c.y[raw[a]], 1.5); if (m >= 0 && bare(m)) return true; } return false; }
 }
