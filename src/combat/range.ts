@@ -12,7 +12,7 @@ import type { GunId } from './types';
 const X = -1250, Z = -475, YAW = Math.PI;
 /** [metres ahead, metres to his right, metres it is pulled, metres a second] */ const ROW: [number, number, number?, number?][] = [[8, -3], [12, 2.5], [18, -5], [25, 0], [25, 7, 5, 1.6], [40, -9], [40, 5], [55, -2, 9, 3.2], [60, 11], [90, -6], [120, 3]];
 const HELP: [Pair, Pair][] = [
-  [['Shooting range', 'میدان انداخت'], ['{RightClick} to aim, {Click} to shoot, {R} to load.', 'با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن.']],
+  [['Shooting range', 'میدان نشان‌زنی'], ['{RightClick} to aim, {Click} to shoot, {R} to load.', 'با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن.']],
   [['All the guns are yours', 'تمام تفنگ‌ها از تو است'], ['{NextGun} brings the next one. {V} while you aim: through the sights.', 'با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد.']],
 ];
 const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند.']];
