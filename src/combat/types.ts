@@ -27,7 +27,8 @@ export interface Fighter {
   /** Does this ray meet him, and where? */ meet(from: V3, dir: V3, max: number): Hit | null;
   take(b: Blow): Struck;
   /** A bullet went by this close, in metres, or landed beside him. */ near?(at: V3, gap: number, by: Fighter | null): void;
-  /** What a bullet lands in; nothing: a body. */ readonly stuff?: Stuff;
+  /** What a bullet lands in; nothing: a body. */ readonly stuff?: Stuff; /** A flat thing, +z its face, that keeps its holes while it moves. */ readonly board?: Rides;
+  /** Not one of them, but worth a bullet: a lamp, a bottle of gas. */ readonly prize?: boolean;
   /** His own bodies in the physics, which his bullets leave out. */ readonly own?: RAPIER.RigidBody | null;
 }
 /** Everybody in the fight. */
@@ -52,6 +53,8 @@ export interface Gun {
 }
 
 export interface Shot { from: V3; /** length 1; the spread is already in it */ dir: V3; gun: Pick<Gun, 'damage' | 'range'> & Partial<Gun>; by: Fighter | null; /** left out: the shooter's own car */ skip?: RAPIER.RigidBody | null; /** no line of light */ dark?: boolean; /** where the line of light begins, when the ray starts elsewhere (at the camera) */ mouth?: V3 }
+/** Something that carries marks along; with speed 0 it stands still. */
+export type Rides = Pick<Vehicle, 'root' | 'speed'>;
 export interface Landed { dist: number; at: V3; normal: V3 | null; stuff: Stuff | null; who: Fighter | null; car: Vehicle | null; zone: Zone | null; struck: Struck }
 export interface Lob { from: V3; vel: V3; by: Fighter | null; skip?: RAPIER.RigidBody | null; /** seconds until it bursts; without it bursts where it lands */ fuse?: number; damage: number; radius: number }
 

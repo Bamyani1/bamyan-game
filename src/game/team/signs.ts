@@ -15,7 +15,7 @@ export const SIGN: Row[] = [[['Z'], 'Arm sign to your friends', ['D-pad down']],
 const CSS = `
 .s-hud{position:absolute;inset:0;transition:opacity .25s;text-shadow:var(--sh)}.s-hud.off{opacity:0}
 .s-team{position:absolute;left:2rem;bottom:21.8rem;display:flex;flex-direction:column;gap:.34rem;font-size:1.02rem}
-.s-team::before{content:'';position:absolute;inset:-1.6rem -3rem -1.2rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}.s-team p{margin:0;display:flex;align-items:center;gap:.5rem;transition:opacity .5s;white-space:nowrap}.s-team p.calm{opacity:.55}.s-team p.gone{opacity:.35}
+.s-team::before{content:'';position:absolute;inset:-1.6rem -3rem -1.2rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}.s-team p{margin:0;display:flex;align-items:center;gap:.5rem;transition:opacity .5s;white-space:nowrap}.s-team p.calm{opacity:.75}.s-team p.gone{opacity:.35}
 .s-team i{width:.5rem;height:.5rem;border-radius:50%;background:#8fe3c5;box-shadow:0 0 .25rem rgba(18,12,6,.9);flex:none}.s-team .stay i,.s-team .go i{background:#e8b877}.s-team .down i{background:#ff6a4d}.s-team .down{color:#ffb39e}.s-team b{font:500 1.02rem Kufi;margin-right:.35rem}
 .s-now{display:flex;align-items:center;gap:.5rem;margin-top:.25rem;font:500 1.1rem Kufi;white-space:nowrap}.s-now.gave{animation:s-gave .45s}@keyframes s-gave{40%{color:#f2bd6b;transform:translateX(.35rem)}}
 .s-ring{position:absolute;left:50%;top:50%;width:26rem;height:18rem;transform:translate(-50%,-50%) scale(.94);opacity:0;transition:opacity .12s,transform .12s}.s-ring.on{opacity:1;transform:translate(-50%,-50%)}
@@ -37,7 +37,8 @@ export class Signs {
   constructor(private g: Game, readonly team: Team) {
     this.css.textContent = CSS; document.head.append(this.css); document.querySelector('.b-hud')!.append(this.root); for (const k of Object.keys(PLACE) as Side[]) { const e = (this.cells[k] = el('div', '', this.ring)); e.style.left = PLACE[k][0] + '%'; e.style.top = PLACE[k][1] + '%'; } el('span', '', this.spot); el('u', '', this.spot);
   }
-  remove() { this.letGo(true); this.root.remove(); this.css.remove(); }
+  remove() { this.letGo(true); this.root.remove(); this.css.remove(); this.above(0); }
+  /** Markers at the edge of the picture stay above the list of friends. */ private above(n: number) { (this.g.ui as unknown as { keptLow: number }).keptLow = n ? 29 + 1.9 * n : 25; }
   get open() { return this.held > TAP; }
   /** A tap gives this one: to the place he looks at; back to him when they are sent; else they stay. */
   get next(): Sign { const l = this.whom(); return l.length && l.every((m) => m.deed === 'stay' || m.deed === 'go') ? 'come' : this.at ? 'go' : 'stay'; }
@@ -68,6 +69,7 @@ export class Signs {
   private words(e: HTMLElement, [t, fa]: Pair, tag = 'span') { const k = t + fa + this.g.settings.dari; if (e.dataset.t === k) return; e.dataset.t = k; e.textContent = ''; el(tag, '', e).textContent = t; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.textContent = fa; f.dir = 'rtl'; } }
   private draw(can: boolean, dt: number) {
     const T = this.team; for (const m of T.mates) { let r = this.rows.get(m); if (!r) { r = { e: el('p', '', this.list), was: '', t: 0 }; el('i', '', r.e); el('span', '', r.e); el('span', 'fa', r.e).dir = 'rtl'; this.rows.set(m, r); } const w = DEEDS[m.deed], k = m.deed + this.g.settings.dari; if (r.was !== k) { r.was = k; r.t = 6; r.e.className = m.deed; const [, en, fa] = [...r.e.children] as HTMLElement[]; en.innerHTML = ''; el('b', '', en).textContent = m.name[0]; en.append(' ' + w[0]); fa.textContent = this.g.settings.dari ? `${m.name[1]} ${w[1]}` : ''; } r.t -= dt; r.e.classList.toggle('calm', r.t < 0 && m.deed !== 'down'); } for (const [m, r] of this.rows) if (!T.mates.includes(m)) { r.e.remove(); this.rows.delete(m); }
+    this.above(T.mates.length);
     if (this.list.lastElementChild !== this.now) this.list.append(this.now); this.now.style.visibility = can ? '' : 'hidden'; const s = SIGNS[this.next], n = this.one && T.mates.length > 1 ? this.one.name : null, cap = key('Z', this.g.input.usingPad), id = cap + s[0] + n?.[0] + this.g.settings.dari; if (this.now.dataset.t !== id) { this.now.dataset.t = id; this.now.textContent = ''; el('span', 'b-key sm', this.now).textContent = cap; el('span', '', this.now).textContent = (n ? n[0] + ': ' : '') + s[0]; if (this.g.settings.dari) { const f = el('span', 'fa', this.now); f.dir = 'rtl'; f.textContent = (n ? n[1] + ': ' : '') + s[1]; } }
   }
   private choose() {
