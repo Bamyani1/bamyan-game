@@ -69,6 +69,7 @@ export class Shooter implements Cross {
   /** 0..1 aiming, over the shoulder or through the sights */ k = 0;
   /** 0..1 looking out of his own eyes */ e = 0;
   // for the screen
+  /** 0..1 how clearly the cross of the new version is seen */ fine = 0;
   on = false;
   wide = 0.04;
   load = -1;

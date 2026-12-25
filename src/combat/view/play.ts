@@ -263,6 +263,8 @@ export class Play {
     if (aim) s.aimed += dt;
     s.load = -1;
     s.glass = 0;
+    const clear = up && !s.loading && k < 0.05 && H.wall < 0.5 && !throws && !(A && A.run > 0.15);
+    s.fine = clamp(s.fine + (clear ? dt / 0.12 : -dt / 0.08));
   }
   /** Nothing in his hands. */
   private none(r: Rig) {
@@ -277,6 +279,7 @@ export class Play {
     }
     this.drawn = 0;
     s.now = null;
+    s.fine = 0;
     this.c.keep = !!this.mine && !P.vehicle;
     link.gun.ads = 0;
     link.gun.still = false;

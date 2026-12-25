@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game, V3 } from '../core/types';
+import { next } from '../core/next';
 import type { Pair } from '../core/read';
 import { C } from '../ui/kilim';
 import { keyed } from '../ui/keys';
@@ -38,6 +39,18 @@ const el = (tag: string, cls = '', parent?: Element | null) => {
   },
   _p = new THREE.Vector3(),
   _q = new THREE.Vector3();
+const PLUS = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ],
+  SLANT = [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ];
 const LOAD: Pair = ['{R} loads', '{R} پر می‌کند'],
   NONE: Pair = ['No ammunition', 'مرمی خلاص است'];
 export class Sign {
@@ -195,7 +208,9 @@ export class Sign {
           x.stroke();
         }
       };
-    /* the sights do it themselves */ const seen = (g.player.camera as unknown as { view: number }).view === 2 ? 1 - G.k : 1 - Math.min(1, G.e * 2);
+    if (next.on) this.own(r, m, line);
+    /* the sights do it themselves */ const seen =
+      next.on && G.e > 0.5 ? 0 : (g.player.camera as unknown as { view: number }).view === 2 ? 1 - G.k : 1 - Math.min(1, G.e * 2);
     if (seen > 0.02 && G.glass < 0.5 && G.load < 0) {
       x.globalAlpha = (0.55 + 0.4 * Math.max(G.k, G.foe ? 1 : 0)) * seen;
       const len = r * (0.5 - 0.12 * G.k);
@@ -274,12 +289,12 @@ export class Sign {
         x.fillRect(X - R, Y - R, 2 * R, 2 * R);
       }
     }
-    if (G.load >= 0) {
+    if (G.load >= 0 && !next.on) {
       x.globalAlpha = 0.9;
       line(() => x.arc(m, m, r * 1.7, -Math.PI / 2, -Math.PI / 2 + Math.max(0.02, G.load) * Math.PI * 2), 0.14, C.ochre);
     }
     /* a hit: four short strokes that jump out and go; longer and red when he goes down, with a ring for the head */ const T = G.hitDown ? 0.42 : 0.26;
-    if (G.hitT < T) {
+    if (G.hitT < T && !next.on) {
       const t = G.hitT / T,
         pop = 1 - (1 - t) ** 3,
         u = r * (0.34 + (G.hitDown ? 0.42 : 0.26) * pop),
@@ -303,6 +318,29 @@ export class Sign {
       if (G.hitHead) line(() => x.arc(m, m, u + l + r * 0.12, 0, 7), 0.08, G.hitDown ? '#ff5a3c' : '#fff');
     }
     this.danger(dt);
+  }
+  /** The new version: a fine cross in his eyes while he aims from the hip; a hit is four thin strokes that stand still, the last one red, further out and longer to be seen. */
+  private own(r: number, m: number, line: (f: () => void, w: number, c: string) => void) {
+    const G = this.war.guns,
+      x = this.x,
+      rays = (l: number[][], a: number, b: number, k = 1) => {
+        for (const [i, j] of l) {
+          x.moveTo(m + i * a * k, m + j * a * k);
+          x.lineTo(m + i * b * k, m + j * b * k);
+        }
+      };
+    if (G.e > 0.5 && G.fine > 0.02) {
+      const gap = Math.min(m * 0.6, Math.max(r * 0.3, this.gap * 0.8));
+      x.globalAlpha = 0.8 * G.fine;
+      line(() => rays(PLUS, gap, gap + r * 0.36), 0.055, G.foe ? '#ff8b76' : '#fbf6ea');
+    }
+    const last = G.hitDown,
+      T = last ? 0.45 : 0.2;
+    if (G.hitT >= T) return;
+    x.globalAlpha = Math.min(1, (1 - G.hitT / T) * 2.2);
+    if (last) line(() => rays(SLANT, r * 0.5, r * 1.3, 0.7071), 0.13, '#ff4a2e');
+    else line(() => rays(SLANT, r * 0.38, r * 0.86, 0.7071), 0.08, '#fff');
+    if (G.hitHead) line(() => rays(PLUS, r * 0.62, r * 0.82), 0.08, last ? '#ff4a2e' : '#fff');
   }
   /** Round about him, seen from above, ahead is up: who takes aim at him, a heavy gun about to shoot, a grenade beside him, and where the bullet came from that struck him. */
   private danger(dt: number) {
