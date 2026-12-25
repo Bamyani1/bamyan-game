@@ -74,7 +74,8 @@ export class Steed {
     j.t += dt; const u = min(1, j.t / j.T); b.air = u; b.speed = j.v; b.go(dt, j.v, b.yaw); this.p.y = j.y0 + (j.y1 - j.y0) * u + 4 * j.high * u * (1 - u); if (u >= 1) { b.air = null; this.jump = null; this.bar = null; this.look = 0.15; this.g.audio.play(HOOF[this.g.world.surfaceAt(this.p.x, this.p.z)], { pos: this.p, vol: 1, rate: 0.85 }); this.g.audio.play('snort', { pos: this.p, vol: 0.5 }); this.landed = 1; this.dust(6); }
   }
   /** 1 as he lands, for the rider and the view */ landed = 0;
-  private dust(n: number) { const z = (this.g as unknown as { zoo?: { puff?(x: number, y: number, z: number, n: number, thick: number): void } }).zoo; const k = this.g.world.surfaceAt(this.p.x, this.p.z); if (k === 'dirt' || k === 'gravel') z?.puff?.(this.p.x - sin(this.body.yaw) * 0.7, this.p.y + 0.05, this.p.z - cos(this.body.yaw) * 0.7, n, 3.2); }
+  private dust(n: number) { const k = this.g.world.surfaceAt(this.p.x, this.p.z), y = this.body.yaw; if (k === 'dirt' || k === 'gravel') this.cloud?.puff(this.p.x - sin(y) * 0.7, this.p.y + 0.05, this.p.z - cos(y) * 0.7, n, 2.6); }
+  cloud: { puff(x: number, y: number, z: number, k: number, s?: number): void } | null = null;
 
   /** A shot or a blast: he shies away from it, and is calm again after a while. Whoever sits on him stays on. */
   scare(at: V, loud: number) { const d = hypot(at.x - this.p.x, at.z - this.p.z); if (d > min(90, loud * 0.4) * (1.3 - 0.6 * this.nature.nerve)) return; this.from.copy(at); if (this.fright <= 0 && d < 60) this.g.audio.play('horse', { pos: this.p, vol: 0.7, rate: 1.1 }); this.fright = max(this.fright, (d < 12 ? 3.5 : 2) * (1.4 - 0.8 * this.nature.nerve)); if (this.mind === 'graze' || this.mind === 'stand' || this.mind === 'come') { if (d < 45) { this.mind = 'shy'; this.t = 0; } } }

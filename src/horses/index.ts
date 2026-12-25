@@ -4,20 +4,20 @@ import type { Game, System } from '../core/types'; import type { Pair } from '..
 import type { Hero } from '../actors/player'; import type { Hud } from '../ui'; import { button } from '../ui/keys';
 import { combat } from '../combat'; import { roams } from '../world/amir/trip';
 import { COATS, Horse, PACE, horseFile, type Coat } from '../world/animals/horse';
-import { post } from './post'; import { Troop, type Front } from './riders'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
+import { Dust } from '../world/animals'; import { post } from './post'; import { Troop, type Front } from './riders'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
 const { sin, cos, abs, min, max, hypot, atan2 } = Math, clamp = THREE.MathUtils.clamp, turn = (a: number) => atan2(sin(a), cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V();
 /** Seconds to get on and off. */ const ON = 2.3, OFF = 1.9;
 type State = 'none' | 'walk' | 'on' | 'ride' | 'off';
 
 export class Riding {
   list: Steed[] = []; /** the horse under him, also while he gets on or off */ cur: Steed | null = null; /** the last one he rode: it hears his whistle */ mine: Steed | null = null; state: State = 'none'; /** 0 on the ground .. 1 in the saddle */ u = 0;
-  private seat = new Seat(); private file: Awaited<ReturnType<typeof horseFile>> = null; private held = { p: V(), yaw: 0, far: 0, speed: 0, off: () => this.leave(true) }; private fast = 0; private quick = false; private easy = 0; private told = ''; private known = 0; private wait: { f: () => boolean; max: number; r: () => void } | null = null; private whistled = -9; private n = 0; private pt = 0; private spur = 0;
-  constructor(private g: Game) {}
+  private dust: Dust; private seat = new Seat(); private file: Awaited<ReturnType<typeof horseFile>> = null; private held = { p: V(), yaw: 0, far: 0, speed: 0, off: () => this.leave(true) }; private fast = 0; private quick = false; private easy = 0; private told = ''; private known = 0; private wait: { f: () => boolean; max: number; r: () => void } | null = null; private whistled = -9; private n = 0; private pt = 0; private spur = 0;
+  constructor(private g: Game) { this.dust = new Dust(g, 0xe2cda8); }
   private get hero() { return this.g.player as unknown as Hero; }
   async load() { this.file = await horseFile(this.g); combat(this.g).onNoise((at, loud) => { for (const s of this.list) s.scare(at, loud); }); return !!this.file; }
   /** A new horse. `story`: it belongs to a mission and may be ridden in it. */
   add(o: { x: number; z: number; yaw?: number; coat?: Coat; story?: boolean; stand?: boolean; nature?: keyof typeof NATURE }) {
-    if (!this.file) return null; const s = new Steed(this.g, this.file, o.coat ?? COATS[this.n % 3], o.x, o.z, o.yaw ?? 0), id = `horse-${++this.n}`; s.story = !!o.story; if (o.nature) s.nature = NATURE[o.nature]; if (o.stand) s.mind = 'held'; this.list.push(s);
+    if (!this.file) return null; const s = new Steed(this.g, this.file, o.coat ?? COATS[this.n % 3], o.x, o.z, o.yaw ?? 0), id = `horse-${++this.n}`; s.cloud = this.dust; s.story = !!o.story; if (o.nature) s.nature = NATURE[o.nature]; if (o.stand) s.mind = 'held'; this.list.push(s);
     this.g.interact.add({ id, r: 1.9, priority: 2, label: ['Ride', 'سوار شو'], pos: () => s.body.at('spine2', _b.set(0.45, 1.1, 0.1), _b).setY(this.g.player.position.y + 1), enabled: () => this.state === 'none' && !s.taken && this.may(s) && this.g.player.state === 'foot' && !this.g.player.vehicle && !this.hero.mount && !this.hero.gun && abs(s.speed) < 0.4, run: () => void this.board(s) }); this.ids.set(s, id); return s;
   }
   private ids = new Map<Steed, string>();
@@ -25,6 +25,8 @@ export class Riding {
   private may(s: Steed) { return s.story || (!this.g.missions.active && roams(this.g)); }
   private until(f: () => boolean, max: number) { return new Promise<void>((r) => { this.wait = { f, max, r }; }); }
   get riding() { return this.state === 'ride'; }
+  /** Both reins in the left hand: the right one is free for a gun. */ oneHand(on: boolean) { this.seat.one = on; }
+  /** How much the saddle shakes his arm, 0 at a stand .. 1 in a gallop. */ get shake() { const s = this.cur; return this.state !== 'ride' || !s ? 0 : s.flying ? 1 : clamp(abs(s.speed) / PACE.gallop, 0, 1) ** 0.8; }
 
   // getting on and off, always from his left side
   async board(s: Steed, now = false) {
@@ -89,8 +91,8 @@ export class Riding {
     ui.panel({ title: ['Horse', 'اسپ'], keys, note: pad ? ['On foot, RB whistles for him.', 'پیاده که باشی، با {RB} اشپلاق کن، می‌آید.'] : ['On foot, H whistles for him.', 'پیاده که باشی، با {H} اشپلاق کن، می‌آید.'] });
   }
   update(dt: number) {
-    const g = this.g, P = g.player, w = this.wait; if (w && ((w.max -= dt) <= 0 || w.f())) { this.wait = null; w.r(); } if (dt <= 0) return; const s = this.cur;
-    if (s && (P.state === 'dead' || !this.may(s))) this.leave(true);
+    const g = this.g, P = g.player, w = this.wait; if (w && ((w.max -= dt) <= 0 || w.f())) { this.wait = null; w.r(); } if (dt <= 0) return; this.dust.update(dt); const s = this.cur;
+    if (s && (P.state === 'dead' || !this.may(s))) { const p = this.seat.ground(V()), on = this.state !== 'walk'; this.leave(true); if (on && P.state !== 'dead') { P.setControl(true); this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, s.body.yaw); } }
     if (this.state === 'none' && P.state === 'foot' && g.ui.blocking !== true) { if (g.input.pressed('KeyF')) { const id = g.interact.current?.id; for (const [o, i] of this.ids) if (i === id) void this.board(o); } if (g.input.pressed('KeyH') && (this.mine ? this.may(this.mine) : !g.missions.active && this.list.some((o) => hypot(o.p.x - P.position.x, o.p.z - P.position.z) < 60))) this.call(); }
     for (const o of this.list) { if (o === this.cur && this.state !== 'walk') { if (this.state === 'ride') this.reins(dt); else o.go(dt, 0, o.body.yaw); } else o.alone(dt); if (o.mind === 'graze' && o !== this.mine && !o.story && hypot(o.p.x - o.home.x, o.p.z - o.home.z) > 60 && hypot(o.p.x - P.position.x, o.p.z - P.position.z) > 300) o.put(o.home.x, o.home.z, o.home.yaw); }
     if (this.cur) { if (this.state === 'on') this.u = min(1, this.u + dt / ON); else if (this.state === 'off') this.u = max(0, this.u - dt / OFF); if (this.state === 'on' || this.state === 'off') this.cur.body.rider = this.u > 0.45 ? 1 : 0; if (this.state === 'ride') { this.known += dt; this.panel(true); } }
