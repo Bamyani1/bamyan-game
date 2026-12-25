@@ -1,5 +1,5 @@
 // Does he step the way a person does at this speed? Without the game, with the game's own speeds and the easing of player.ts.
-// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before]
+// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,dash,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before]
 // Prints per scene: steps a second and step length (people: about 1.9 and 0.75 m at 1.5 m/s, 2.8 and 1.25 m at 3.6 m/s, 3.6 and 1.8 m at 6.4 m/s),
 // time in the air, time on both feet, how far a standing foot slides per step, key to first movement, way and steps after the key is let go, jumps of the pose.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
@@ -10,6 +10,7 @@ const PLAY = {
   walk: [go([0, 0], [1, WALK], [7, 0]), 9, [['walk 1.5', 2.5, 7]]],
   jog: [go([0, 0], [1, JOG], [7, 0]), 9, [['jog 3.6', 2.5, 7]]],
   sprint: [go([0, 0], [1, JOG], [2.5, SPRINT], [8, 0]), 10, [['sprint 6.4', 4, 8]]],
+  dash: [go([0, 0], [1, SPRINT], [5, 0]), 7, [['first 2 s of a dash', 1, 3], ['dash 6.4', 3, 5]]],
   pad: [go([0, 0], [1, 0.8], [5, 1.1], [9, 2], [13, 2.8], [17, 0]), 19, [['stick 0.8', 2.5, 5], ['stick 1.1', 6.5, 9], ['stick 2.0', 10.5, 13], ['stick 2.8', 14.5, 17]]],
   aim: [go([0, 0, 0, 0], [1, 2.8, 0, 0], [5, 2.8, 90, 0], [9, 2.8, 180, 0], [13, 0, 0, 0]), 15, [['aim ahead', 2.5, 5], ['aim sideways', 6.5, 9], ['aim backwards', 10.5, 13]]],
   turns: [go([0, 0], [1, JOG], [4, JOG, 90], [7, JOG, 270], [10, 0, 270], [11, 0, 270, 90], [13, 0, 270, 270]), 15, [['jog after a turn', 5, 7]]],
