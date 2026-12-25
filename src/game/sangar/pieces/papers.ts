@@ -122,9 +122,9 @@ export class Papers {
   async from(place: Place) { await this.m.until(() => !!place.gave && !this.busy); return place.gave!; }
   drop(p: Paper) { const i = this.mine.indexOf(p); if (i >= 0) this.mine.splice(i, 1); }
 
-  /** Beside the two of them, from the free side; they stand in the left half, the paper has the right one. */
+  /** Beside the two of them, from the free side and a little from behind the hero, so that the guard's face and the paper are seen; they stand in the left half, the paper has the right one. */
   private beside(p: V3, q: V3): CameraShot {
-    const mid = p.clone().lerp(q, 0.5).setY(p.y + 1.45), on = q.clone().sub(p).setY(0).normalize(), best = [1, -1].map((s) => { const d = new THREE.Vector3(on.z * s, 0, -on.x * s), hit = this.m.g.physics.raycast(mid, d, 3, SOLID) as { distance?: number } | null; return { d, l: Math.min(2.5, (hit?.distance ?? 3) - 0.35) }; }).sort((u, v) => v.l - u.l)[0];
+    const mid = p.clone().lerp(q, 0.5).setY(p.y + 1.45), on = q.clone().sub(p).setY(0).normalize(), best = [1, -1].map((s) => { const d = new THREE.Vector3(on.z * s, 0, -on.x * s).multiplyScalar(0.85).addScaledVector(on, -0.53), hit = this.m.g.physics.raycast(mid, d, 3, SOLID); return { d, l: Math.min(2.4, (hit?.dist ?? 3) - 0.35) }; }).sort((u, v) => v.l - u.l)[0];
     const c = mid.clone().addScaledVector(best.d, best.l), right = new THREE.Vector3(best.d.z, 0, -best.d.x), look = mid.clone().addScaledVector(right, best.l * 0.3); look.y -= 0.12; return { from: [c.x, c.y + 0.08, c.z], look: [look.x, look.y, look.z], fov: 46, dur: 1 };
   }
   /** Hands the paper to a guard, who looks at one part after the other and stops at the first that is wrong. He gives it back unless he keeps it. */
