@@ -21,9 +21,9 @@ const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284
 const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hilux: [0.84, 0.42], police: [0.84, 0.42], surf: [0.94, 0.35], van: [0.93, 0.3] };
 /** Height of the floor under the driver's feet. */
 const floorOf = (look: Look, S: Spec) => FIT[look]?.[1] ?? S.seat[1] - 0.36;
-/** Where people sit: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him. Null: no such seat, or no door leads to it. */
+/** Where people sit: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him, in a van 4 and 5 in the row behind these. Null: no such seat, or no door leads to it. */
 export function seatAt(look: Look, S: Spec, k: number): [number, number, number] | null {
-  const [x, y, z] = S.seat; if (!k) return S.seat; if (S.bike || BASE[look] === 'zarang' || OPEN[S.file]) return null; if (k === 1) return [-x, y, z]; if (!REAR[S.file]) return null; const s = Math.sign(x) * (k === 2 ? 1 : -1); return BASE[look] === 'van' ? [0.4 * s, y - 0.02, z - 1] : [0.3 * s, y - 0.02, z - 0.86];
+  const [x, y, z] = S.seat; if (!k) return S.seat; if (S.bike || BASE[look] === 'zarang' || OPEN[S.file]) return null; if (k === 1) return [-x, y, z]; if (!REAR[S.file]) return null; const s = Math.sign(x) * (k & 1 ? -1 : 1); if (BASE[look] === 'van') return [0.4 * s, y - 0.02, z - (k > 3 ? 1.85 : 1)]; return k > 3 ? null : [0.3 * s, y - 0.02, z - 0.86];
 }
 /** The door that leads there, 0 to 3: left and right in front, left and right behind; those of a van that slide are used on the right alone, away from the traffic. */
 export const doorOf = (S: Spec, k: number, at: [number, number, number]) => (k > 1 ? (REAR[S.file]?.slide || at[0] < 0 ? 3 : 2) : at[0] >= -0.05 ? 0 : 1);
