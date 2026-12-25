@@ -3537,29 +3537,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
 | پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
 
-### Herat: shade, wind and the Teacher (src/game/sangar/pieces/wind_words.ts)
-
-| Dari | English | Where |
-|---|---|---|
-| باد | Wind | sign at the top of the screen |
-| آرام | Still | sign at the top of the screen |
-| آفتاب | Sun | sign at the top of the screen |
-| سایه | Shade | sign at the top of the screen |
-| در آفتاب ایستاده بودی، و باد آرام بود. | You stood in the sun, and the wind was still. | after every hit |
-| این اخطار او بود. بعدی حساب است. | That was his warning. The next one counts. | after his warning shot |
-| چایجوش را زد. او طرف آفتاب خوابیده. | He shot the kettle. He lies towards the sun. | the first kettle he shoots |
-| سایه و باد | Shade and Wind | trial street, title |
-| نُه بجه صبح، بازار. از چایخانه تا نانوایی برو. | Nine in the morning, the bazaar. Cross from the tea house to the bakery. | trial street |
-| یک مرد با تفنگ دراز سر یک بام طرف آفتاب خوابیده. او فقط وقتی فیر می‌کند که باد آرام است، و فقط بالای کسی که در آفتاب ایستاده. | A man with a long rifle lies on a roof towards the sun. He shoots only when the wind is still, and only at those who stand in the sun. | trial street |
-| خود را به نانوایی برسان | Reach the bakery | trial street, goal |
-| تا تکه‌ها در باد است برو. وقتی آویزان شد در سایه ایستاد شو. | Walk while the cloth flies. Stand in the shade when it hangs. | trial street, goal |
-| پس در سایه استی. | You are back in the shade. | trial street, after a hit |
-| از کوچه تیر شدی | You crossed the street | trial street, end |
-| وقت | Time | trial street, end |
-| اخطارها | Warnings | trial street, end |
-| بار که خوردی | Times hit | trial street, end |
-| فیرهای او | Shots he fired | trial street, end |
-
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -3642,119 +3619,192 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یکی کم شد. | One less. | Friends |
 | زیاد استند. کمی پس می‌روم. | Too many. I go back a little. | Friends |
 | اینجا کسی نماند. | Nobody left here. | Friends |
-| کاغذهایت | Your papers | Papers |
-| انتخاب کن | Choose | Papers |
-| همین را بگیر | Take this one | Papers |
-| همین را نشان بده | Show this one | Papers |
-| همین‌جا بمان | Leave them here | Papers |
-| پس بمان | Put away | Papers |
-| کاغذها را ببین | Look at the papers | Papers |
-| کاغذ را بخوان | Read the paper | Papers |
-| دلیل | Reason | Papers |
-| هیچ کاغذ نداری | You have no paper | Papers |
-| نمبر (…) | No. (…) | Papers |
-| نمبر ۱ | No. 1 | Papers |
-| کاغذ | Paper | Papers |
-| مهر | Seal | Papers |
-| نمبر | Number | Papers |
-| نوشته | Words | Papers |
-| کاغذ درست را انتخاب کن | Choose the right paper | Papers |
-| رنگ و سوراخ‌ها را با امر اصلی مقایسه کن | Compare the colour and the holes with the real order | Papers |
-| مهر کچالویی درست را انتخاب کن | Choose the right potato seal | Papers |
-| {E} آن را سر کاغذ باطله می‌زند. باز {E} همان را می‌گیرد | {E} presses it on the scrap paper. {E} once more takes it | Papers |
-| نمبر امر را بنویس | Write the number of the order | Papers |
-| نمبر آخرین امر اصلی را ببین | Look at the number of the last real order | Papers |
-| بنویس که چی کار کنند | Write what they must do | Papers |
-| جمله‌ای را انتخاب کن که در یک امر می‌آید | Choose the sentence that belongs in an order | Papers |
-| دلیل بنویس، یا جایش را خالی بمان | Write a reason, or leave it empty | Papers |
-| در امر اصلی دلیل نوشته شده؟ | Does the real order give a reason? | Papers |
-| مهر را سر امر بزن | Press the seal on the order | Papers |
-| {E} را بزن | Press {E} | Papers |
-| امر اصلی | The real order | Papers |
-| امر ما | Our order | Papers |
-| بزنش | Press it | Papers |
-| مهر را بزن | Press the seal | Papers |
-| خالی بمان | Leave it empty | Papers |
-| این چاپ را با مهر امر اصلی مقایسه کن. | Compare this print with the seal on the real order. | Papers |
-| همه چیزش تیار است. حالا مهر سرش می‌آید. | Every part is there. Now the seal comes on it. | Papers |
-| همه چیز درست است. هیچ‌کس نمی‌فهمد که اصلی نیست. | Everything is right. Nobody will see that it is not real. | Papers |
-| صبر کن. کاغذش درست نیست. باز ببینش. | Wait. The paper is not right. Look at it again. | Papers |
-| صبر کن. مهرش درست نیست. باز ببینش. | Wait. The seal is not right. Look at it again. | Papers |
-| صبر کن. نمبرش درست نیست. باز ببینش. | Wait. The number is not right. Look at it again. | Papers |
-| صبر کن. نوشته‌اش درست نیست. باز بخوانش. | Wait. The words are not right. Read them again. | Papers |
-| صبر کن. در جای دلیل یک چیز درست نیست. امر اصلی را باز ببین. | Wait. Something is wrong with the reason. Look at the real order again. | Papers |
-| همان کاغذ را بگیر که رنگش مثل امر اصلی است و همان دو سوراخ را دارد. | Take the paper that has the same colour as the real order, and the same two holes. | Papers |
-| در کچالو همه چیز باید چپه باشد، مثل آیینه. باز چاپش درست می‌آید. | On the potato everything must stand the wrong way round, as in a mirror. Then the print is right. | Papers |
-| امر بعدی نمبر بعدی را دارد: یکی زیادتر از امر آخر. | The next order has the next number: one more than the last one. | Papers |
-| امر اصلی دلیل ندارد. پس از ما هم ندارد. | The real order gives no reason. Then ours gives none. | Papers |
-| مزار شریف، نمبر ۲۱۲ |  | Papers |
-| به |  | Papers |
-| میدان | به | Papers |
-| سمال | میدان | Papers |
-| فریا | سمال | Papers |
-| نفر | فریا | Papers |
-| و | نفر | Papers |
-| تفنم | و | Papers |
-| روان | تفنم | Papers |
-| کنید | روان | Papers |
-| ش |  | Papers |
-| د |  | Papers |
-| گ |  | Papers |
-| سیم |  | Papers |
-| امر نمبر ۲۱۲ | Order No. 212 | Papers |
-| لشکر تاریک · مزار | THE DARK ARMY · MAZAR | Papers |
-| به میدان سمال فریا نفر و تفنم روان کنید. | SEND MEW AND RIFLIS TO THE YARR IN THE NORTH TOMORREW. | Papers |
-| یک خط برای سی نفر | A letter for thirty men | Papers |
-| ده نفر به میدان گور مار. دیگران بمانند. | Ten men to the yard at Gur-e Mar. The others stay. | Papers |
-| همه نفر و سلاح به میدان گور مار. همین حالا. | All men and weapons to the yard at Gur-e Mar. Now. | Papers |
-| لطفاً هر وقت که وقت داشتید، به میدان گور مار بیایید. | Please come to the yard at Gur-e Mar when you have time. | Papers |
-| همه‌شان باید بروند، با همه چیز، و همین حالا. | All of them must go, with everything, and at once. | Papers |
-| دشمن نزدیک است | The enemy is near | Papers |
-| پوسته باید پاک شود | The post must be cleaned | Papers |
-| کاغذ نوبت | Turn slip | Papers |
-| کاغذ نوبت · تنگی | TURN SLIP · THE GORGE | Papers |
-| روز | Day | Papers |
-| دوشنبه | Monday | Papers |
-| طرف | Direction | Papers |
-| طرف شمال | To the north | Papers |
-| لاری | Truck | Papers |
-| ۲۷ | 27 | Papers |
-| بار | Load | Papers |
-| پیاز | Onions | Papers |
-| سه‌شنبه | Tuesday | Papers |
-| طرف جنوب | To the south | Papers |
-| ۳۱ | 31 | Papers |
-| آرد | Flour | Papers |
-| ۴۴ | 44 | Papers |
-| کچالو، یک گوسفند | Potatoes, one sheep | Papers |
-| مهر نباشد، راه هم نیست. | No stamp, no gorge. | Papers |
-| این از دیروز است. امروز سه‌شنبه است. | This one is from yesterday. Today is Tuesday. | Papers |
-| این برای طرف جنوب است. تو طرف شمال می‌روی. | This one is for the south. You drive to the north. | Papers |
-| نمبر لاری‌ات دیگر است. | Your truck has another number. | Papers |
-| مهر دارد. برو. | It has a stamp. Go. | Papers |
-| ریل ۷، نه واگون |  | Papers |
-| ۱ |  | Papers |
-| آرد | ۱ | Papers |
-| ۲ |   | Papers |
-| سمنت | ۲ | Papers |
-| ۳ |   | Papers |
-| شکآ | ۳ | Papers |
-| ۴ |   | Papers |
-| نمخ | ۴ | Papers |
-| ۵ |   | Papers |
-| برنر | ۵ | Papers |
-| ۶ |   | Papers |
-| چوب | ۶ | Papers |
-| ۷ |   | Papers |
-| زغال | ۷ | Papers |
-| ۸ |   | Papers |
-| تیل | ۸ | Papers |
-| ۹ |   | Papers |
-| سامان | ۹ | Papers |
-| ر |  | Papers |
-| ک |  | Papers |
-| ج |  | Papers |
-| آخر |  | Papers |
+| کندز | Kunduz | The Listening Van |
+| تالقان | Taloqan | The Listening Van |
+| فیض‌آباد | Faizabad | The Listening Van |
+| پل خمری | Pul-e Khumri | The Listening Van |
+| ایبک | Aybak | The Listening Van |
+| شبرغان | Sheberghan | The Listening Van |
+| میمنه | Maimana | The Listening Van |
+| قلعه نو | Qala-e Naw | The Listening Van |
+| فراه | Farah | The Listening Van |
+| زرنج | Zaranj | The Listening Van |
+| لشکرگاه | Lashkargah | The Listening Van |
+| قندهار | Kandahar | The Listening Van |
+| غزنی | Ghazni | The Listening Van |
+| گردیز | Gardez | The Listening Van |
+| جلال‌آباد | Jalalabad | The Listening Van |
+| چاریکار | Charikar | The Listening Van |
+| زنگ زده: (…) شهر از (…) شهر | Towns called: (…) of (…) | The Listening Van |
+| زنگ زده: ۱ شهر از ۱ شهر | Towns called: 1 of 1 | The Listening Van |
+| به … زنگ بزن | Call ( | The Listening Van |
+| به undefined زنگ بزن | Call undefined | The Listening Van |
+| گوشی را بگذار | Hang up | The Listening Van |
+| …: زنگ می‌خورد | (: it rings | The Listening Van |
+| undefined: زنگ می‌خورد | undefined: it rings | The Listening Van |
+| …: (…) ثانیه دیگر | (: (…) seconds more | The Listening Van |
+| undefined: ۱ ثانیه دیگر | undefined: 1 seconds more | The Listening Van |
+| بعدی: … | Next: ( | The Listening Van |
+| بعدی: undefined | Next: undefined | The Listening Van |
+| … خبر شد | ( knows it now | The Listening Van |
+| undefined خبر شد | undefined knows it now | The Listening Van |
+| … همه گپ را نشنید. باز زنگ بزن. | ( did not hear everything. Call again. | The Listening Van |
+| undefined همه گپ را نشنید. باز زنگ بزن. | undefined did not hear everything. Call again. | The Listening Van |
+| سیم گوشی تا همین‌جا می‌رسد. زنگ قطع شد. | The cord ends here. The call is cut. | The Listening Van |
+| موتر شنود | Listening van | The Listening Van |
+| موتر دور است | The van is far away | The Listening Van |
+| موتر چند کوچه دورتر است | The van is a few lanes away | The Listening Van |
+| موتر در کوچه پهلو است | The van is in the next lane | The Listening Van |
+| موتر بسیار نزدیک است | The van is very near | The Listening Van |
+| یک تلفون را می‌شنود | It hears a telephone | The Listening Van |
+| عقربه آرام‌تر می‌گردد | The arrow swings less and less | The Listening Van |
+| عقربه ایستاد. گوشی را بگذار! | The arrow stands still. Hang up! | The Listening Van |
+| تلفون دیگر را می‌شنود | It hears the other telephone | The Listening Van |
+| موتر شنود | The Listening Van | The Listening Van |
+| یک آزمایش در کوچه‌های بامیان | A trial in the lanes of Bamyan | The Listening Van |
+| یک موتر لشکر تاریک تلفون ترا می‌پالد. پیش از این که پیدایت کند، به ده شهر زنگ بزن. | A van of the Dark Army looks for your telephone. Call ten towns before it finds you. | The Listening Van |
+| از این تلفون به پنج شهر زنگ بزن | Call five towns from this telephone | The Listening Van |
+| وقتی عقربه سر موتر بایستد، ترا یافته است. پیش از آن گوشی را بگذار و باش تا موتر برود. | When the arrow on the van stands still, it has found you. Hang up before that, and wait until it drives on. | The Listening Van |
+| برو پیش تلفون دوم | Go to the second telephone | The Listening Van |
+| حالا این کوچه را می‌شناسند. تلفون بعدی دورتر در شرق است. | They know this lane now. The next telephone stands farther east. | The Listening Van |
+| به پنج شهر آخر زنگ بزن | Call the last five towns | The Listening Van |
+| {2} را بزن: یک رفیق از تلفون دیگر گپ می‌زند و عقربه آن طرف می‌گردد | Press {2}: a friend speaks on another telephone, and the arrow turns there | The Listening Van |
+| تلفون | Telephone | The Listening Van |
+| موتر تلفون ترا یافت | The van has found your telephone | The Listening Van |
+| به صدای موتر گوش کن. هرچه تیزتر صدا بدهد، زودتر پیدایت می‌کند. به وقت گوشی را بگذار و پسان باز زنگ بزن. | Listen to the van. The quicker it pips, the nearer it is to finding you. Hang up in time, then call again. | The Listening Van |
+| هر ده شهر خبر شدند | All ten towns know it | The Listening Van |
+| وقت | Time | The Listening Van |
+| زنگ‌های قطع‌شده | Calls cut | The Listening Van |
+| کاغذهایت | Your papers | paper |
+| انتخاب کن | Choose | paper |
+| همین را بگیر | Take this one | paper |
+| همین را نشان بده | Show this one | paper |
+| همین‌جا بمان | Leave them here | paper |
+| پس بمان | Put away | paper |
+| کاغذها را ببین | Look at the papers | paper |
+| کاغذ را بخوان | Read the paper | paper |
+| دلیل | Reason | paper |
+| هیچ کاغذ نداری | You have no paper | paper |
+| نمبر (…) | No. (…) | paper |
+| نمبر ۱ | No. 1 | paper |
+| کاغذ | Paper | paper |
+| مهر | Seal | paper |
+| نمبر | Number | paper |
+| نوشته | Words | paper |
+| کاغذ درست را انتخاب کن | Choose the right paper | paper |
+| رنگ و سوراخ‌ها را با امر اصلی مقایسه کن | Compare the colour and the holes with the real order | paper |
+| مهر کچالویی درست را انتخاب کن | Choose the right potato seal | paper |
+| {E} آن را سر کاغذ باطله می‌زند. باز {E} همان را می‌گیرد | {E} presses it on the scrap paper. {E} once more takes it | paper |
+| نمبر امر را بنویس | Write the number of the order | paper |
+| نمبر آخرین امر اصلی را ببین | Look at the number of the last real order | paper |
+| بنویس که چی کار کنند | Write what they must do | paper |
+| جمله‌ای را انتخاب کن که در یک امر می‌آید | Choose the sentence that belongs in an order | paper |
+| دلیل بنویس، یا جایش را خالی بمان | Write a reason, or leave it empty | paper |
+| در امر اصلی دلیل نوشته شده؟ | Does the real order give a reason? | paper |
+| مهر را سر امر بزن | Press the seal on the order | paper |
+| {E} را بزن | Press {E} | paper |
+| امر اصلی | The real order | paper |
+| امر ما | Our order | paper |
+| بزنش | Press it | paper |
+| مهر را بزن | Press the seal | paper |
+| خالی بمان | Leave it empty | paper |
+| این چاپ را با مهر امر اصلی مقایسه کن. | Compare this print with the seal on the real order. | paper |
+| همه چیزش تیار است. حالا مهر سرش می‌آید. | Every part is there. Now the seal comes on it. | paper |
+| همه چیز درست است. هیچ‌کس نمی‌فهمد که اصلی نیست. | Everything is right. Nobody will see that it is not real. | paper |
+| صبر کن. کاغذش درست نیست. باز ببینش. | Wait. The paper is not right. Look at it again. | paper |
+| صبر کن. مهرش درست نیست. باز ببینش. | Wait. The seal is not right. Look at it again. | paper |
+| صبر کن. نمبرش درست نیست. باز ببینش. | Wait. The number is not right. Look at it again. | paper |
+| صبر کن. نوشته‌اش درست نیست. باز بخوانش. | Wait. The words are not right. Read them again. | paper |
+| صبر کن. در جای دلیل یک چیز درست نیست. امر اصلی را باز ببین. | Wait. Something is wrong with the reason. Look at the real order again. | paper |
+| همان کاغذ را بگیر که رنگش مثل امر اصلی است و همان دو سوراخ را دارد. | Take the paper that has the same colour as the real order, and the same two holes. | paper |
+| در کچالو همه چیز باید چپه باشد، مثل آیینه. باز چاپش درست می‌آید. | On the potato everything must stand the wrong way round, as in a mirror. Then the print is right. | paper |
+| امر بعدی نمبر بعدی را دارد: یکی زیادتر از امر آخر. | The next order has the next number: one more than the last one. | paper |
+| امر اصلی دلیل ندارد. پس از ما هم ندارد. | The real order gives no reason. Then ours gives none. | paper |
+| مزار شریف، نمبر ۲۱۲ |  | paper |
+| به |  | paper |
+| میدان | به | paper |
+| سمال | میدان | paper |
+| فریا | سمال | paper |
+| نفر | فریا | paper |
+| و | نفر | paper |
+| تفنم | و | paper |
+| روان | تفنم | paper |
+| کنید | روان | paper |
+| ش |  | paper |
+| د |  | paper |
+| گ |  | paper |
+| سیم |  | paper |
+| امر نمبر ۲۱۲ | Order No. 212 | paper |
+| لشکر تاریک · مزار | THE DARK ARMY · MAZAR | paper |
+| به میدان سمال فریا نفر و تفنم روان کنید. | SEND MEW AND RIFLIS TO THE YARR IN THE NORTH TOMORREW. | paper |
+| یک خط برای سی نفر | A letter for thirty men | paper |
+| ده نفر به میدان گور مار. دیگران بمانند. | Ten men to the yard at Gur-e Mar. The others stay. | paper |
+| همه نفر و سلاح به میدان گور مار. همین حالا. | All men and weapons to the yard at Gur-e Mar. Now. | paper |
+| لطفاً هر وقت که وقت داشتید، به میدان گور مار بیایید. | Please come to the yard at Gur-e Mar when you have time. | paper |
+| همه‌شان باید بروند، با همه چیز، و همین حالا. | All of them must go, with everything, and at once. | paper |
+| دشمن نزدیک است | The enemy is near | paper |
+| پوسته باید پاک شود | The post must be cleaned | paper |
+| کاغذ نوبت | Turn slip | paper |
+| کاغذ نوبت · تنگی | TURN SLIP · THE GORGE | paper |
+| روز | Day | paper |
+| دوشنبه | Monday | paper |
+| طرف | Direction | paper |
+| طرف شمال | To the north | paper |
+| لاری | Truck | paper |
+| ۲۷ | 27 | paper |
+| بار | Load | paper |
+| پیاز | Onions | paper |
+| سه‌شنبه | Tuesday | paper |
+| طرف جنوب | To the south | paper |
+| ۳۱ | 31 | paper |
+| آرد | Flour | paper |
+| ۴۴ | 44 | paper |
+| کچالو، یک گوسفند | Potatoes, one sheep | paper |
+| مهر نباشد، راه هم نیست. | No stamp, no gorge. | paper |
+| این از دیروز است. امروز سه‌شنبه است. | This one is from yesterday. Today is Tuesday. | paper |
+| این برای طرف جنوب است. تو طرف شمال می‌روی. | This one is for the south. You drive to the north. | paper |
+| نمبر لاری‌ات دیگر است. | Your truck has another number. | paper |
+| مهر دارد. برو. | It has a stamp. Go. | paper |
+| ریل ۷، نه واگون |  | paper |
+| ۱ |  | paper |
+| آرد | ۱ | paper |
+| ۲ |   | paper |
+| سمنت | ۲ | paper |
+| ۳ |   | paper |
+| شکآ | ۳ | paper |
+| ۴ |   | paper |
+| نمخ | ۴ | paper |
+| ۵ |   | paper |
+| برنر | ۵ | paper |
+| ۶ |   | paper |
+| چوب | ۶ | paper |
+| ۷ |   | paper |
+| زغال | ۷ | paper |
+| ۸ |   | paper |
+| تیل | ۸ | paper |
+| ۹ |   | paper |
+| سامان | ۹ | paper |
+| ر |  | paper |
+| ک |  | paper |
+| ج |  | paper |
+| آخر |  | paper |
+| باد | Wind | Shade and Wind |
+| آرام | Still | Shade and Wind |
+| آفتاب | Sun | Shade and Wind |
+| سایه | Shade | Shade and Wind |
+| در آفتاب ایستاده بودی، و باد آرام بود. | You stood in the sun, and the wind was still. | Shade and Wind |
+| این اخطار او بود. بعدی حساب است. | That was his warning. The next one counts. | Shade and Wind |
+| چایجوش را زد. او طرف آفتاب خوابیده. | He shot the kettle. He lies towards the sun. | Shade and Wind |
+| سایه و باد | Shade and Wind | Shade and Wind |
+| نُه بجه صبح، بازار. از چایخانه تا نانوایی برو. | Nine in the morning, the bazaar. Cross from the tea house to the bakery. | Shade and Wind |
+| یک مرد با تفنگ دراز سر یک بام طرف آفتاب خوابیده. او فقط وقتی فیر می‌کند که باد آرام است، و فقط بالای کسی که در آفتاب ایستاده. | A man with a long rifle lies on a roof towards the sun. He shoots only when the wind is still, and only at those who stand in the sun. | Shade and Wind |
+| خود را به نانوایی برسان | Reach the bakery | Shade and Wind |
+| تا تکه‌ها در باد است برو. وقتی آویزان شد در سایه ایستاد شو. | Walk while the cloth flies. Stand in the shade when it hangs. | Shade and Wind |
+| پس در سایه استی. | You are back in the shade. | Shade and Wind |
+| از کوچه تیر شدی | You crossed the street | Shade and Wind |
+| اخطارها | Warnings | Shade and Wind |
+| بار که خوردی | Times hit | Shade and Wind |
+| فیرهای او | Shots he fired | Shade and Wind |
 | گرگک | Gorgak | The Night They Came |
 | شبی که آمدند | The Night They Came | The Night They Came |
 | شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
@@ -5145,7 +5195,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | باز {Z} را بزن: پس پیش تو می‌آیند | Look at nothing near and press {Z}: they come back to you | Three Hills |
 | نقشه | Plan | Three Hills |
 | توپ‌هایی که ترا دیدند | Crews that saw you | Three Hills |
-| وقت | Time | Three Hills |
 | داوود | Daud | Three Wrong Evenings |
 | دریور | the driver | Three Wrong Evenings |
 | سیما | Sima | Three Wrong Evenings |
