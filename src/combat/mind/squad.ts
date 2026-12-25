@@ -39,7 +39,7 @@ export class Squad {
     if (m !== this.leader) return; this.leader = this.up[0] ?? null; if (this.phase !== 'fight' || !this.leader) return; this.shaken = this.w.time() + 5; this.leader.say('down', 0.5);
   }
   update(dt: number) {
-    const now = this.w.time(); for (const k of [...this.known.values()]) { if (!k.foe.alive) { this.known.delete(k.foe); continue; } k.seen = false; }
+    const now = this.w.time(); if (this.leader && !this.leader.s.alive) this.fell(this.leader); for (const k of [...this.known.values()]) { if (!k.foe.alive) { this.known.delete(k.foe); continue; } k.seen = false; }
     for (const m of this.men) if (m.awake && m.able) for (const t of m.senses.traces.values()) if (t.sees && t.sure >= 1) this.learn(t.foe, t.foe.position, true);
     for (const k of this.known.values()) if (!k.seen && now - k.t < 0.9 && k.foe.alive) { /* they guess for a moment where he runs */ k.at.addScaledVector(k.vel, dt * 0.7); }
     if (this.phase === 'calm') return; const k = this.main, last = k ? now - k.t : 1e9;
