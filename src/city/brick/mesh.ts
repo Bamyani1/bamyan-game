@@ -53,21 +53,26 @@ export function plane(A: P, B: P, out = 0, lean?: { by: number; y0: number; y1: 
 export function round(x: number, z: number, r: (y: number) => number, unitR: number, inward = false): Face { return (a, y, d) => { const g = (inward ? -a : a) / unitR, q = r(y) + (inward ? -d : d); return [x + Math.sin(g) * q, y, z + Math.cos(g) * q]; }; }
 const every = (len: number, gap: number, f: (a: number) => Hole, edge = gap / 2): Hole[] => { const n = Math.max(0, Math.floor((len - 2 * edge) / gap) + 1), o = (len - (n - 1) * gap) / 2; return Array.from({ length: n }, (_, i) => f(o + i * gap)); };
 export { every };
-export interface WallOpt { /** outer foot, walk, top of the parapet */ y0: number; walk: number; top: number; thick?: number; lean?: number; /** where the inner face begins; from `walk` up there is none */ inner?: number; skin?: Skin; inSkin?: Skin; holes?: Hole[]; inHoles?: Hole[]; /** gap between the slits of the parapet, 0 for none */ slits?: number; ends?: boolean; /** scaffold holes: rows */ pegs?: number[] }
+export interface WallOpt { /** outer foot, walk, top of the parapet */ y0: number; walk: number; top: number; thick?: number; lean?: number; /** where the inner face begins; from `walk` up there is none */ inner?: number; skin?: Skin; inSkin?: Skin; holes?: Hole[]; inHoles?: Hole[]; /** gap between the slits of the parapet, 0 for none */ slits?: number; ends?: boolean; /** scaffold holes: rows */ pegs?: number[]; /** half the turn to the wall before and after it, as a slope, so that corners close */ turn?: [number, number] }
 const peg = (a: number, y: number): Hole => ({ a, y, w: 0.06, h: 0.12, deep: 0.35 });
 /** A defence wall; seen from outside A is on the left, so an outline goes against the clock. */
 export function wall(m: Mesh, A: P, B: P, o: WallOpt) {
-  const th = o.thick ?? 1.9, lean = o.lean ?? (o.top - o.y0) * 0.06, F = plane(A, B, 0, { by: lean, y0: o.y0, y1: o.top }), len = F.len, s = o.skin ?? 'brick', pt = 0.5, L = m.lod, ph = o.top - o.walk; m.seed += 37;
+  const th = o.thick ?? 1.9, lean = o.lean ?? (o.top - o.y0) * 0.06, at = plane(A, B), len = at.len, tn = o.turn ?? [0, 0], S = (a: number, y: number, e: number): V => at(a + e * (tn[1] * a - tn[0] * (len - a)) / len, y, e), F: Face = (a, y, d) => S(a, y, d + lean * Math.max(0, (o.top - y) / (o.top - o.y0))), s = o.skin ?? 'brick', pt = 0.5, L = m.lod, ph = o.top - o.walk; m.seed += 37;
   const slit = o.slits === 0 || ph < 0.8 ? [] : every(len, o.slits ?? 1.7, (a) => ({ a, y: o.walk + 0.45, w: 0.09, h: Math.min(0.7, ph - 0.7), deep: pt, back: null })), pegs = L ? [] : (o.pegs ?? []).flatMap((y) => every(len, 2.1, (a) => peg(a, y)));
   m.sheet(F, 0, len, o.y0, o.top, { skin: s, holes: [...slit, ...(o.holes ?? []), ...pegs], foot: o.y0 + 0.7 });
-  const I = plane(B, A, pt); if (ph > 0.05) m.sheet(I, 0, len, o.walk, o.top, { skin: o.inSkin ?? s, holes: slit.map((h) => ({ ...h, a: len - h.a })), ao: 0.9 });
+  const I: Face = (a, y, d) => S(len - a, y, -pt - d); if (ph > 0.05) m.sheet(I, 0, len, o.walk, o.top, { skin: o.inSkin ?? s, holes: slit.map((h) => ({ ...h, a: len - h.a })), ao: 0.9 });
   const T = (a: number, d: number, y: number): V => { const q = F(a, 1e3, -d); return [q[0], y, q[2]]; }, G = (a: number, d: number): P => { const q = T(a, d, 0); return [q[0], q[2]]; };
   if (ph > 0.05) m.quad([T(0, -0.04, o.top), T(len, -0.04, o.top), T(len, pt + 0.04, o.top), T(0, pt + 0.04, o.top)], [0, 0, len, 0, len, 0.58, 0, 0.58], 'coping');
   m.quad([T(0, pt, o.walk), T(len, pt, o.walk), T(len, th, o.walk), T(0, th, o.walk)], [0, 0, len, 0, len, th, 0, th], 'pave', 0.9);
-  if (o.inner !== undefined && o.inner < o.walk) m.sheet(plane(B, A, th), 0, len, o.inner, o.walk, { skin: o.inSkin ?? s, holes: o.inHoles, ao: 0.92 });
+  if (o.inner !== undefined && o.inner < o.walk) m.sheet((a, y, d) => S(len - a, y, -th - d), 0, len, o.inner, o.walk, { skin: o.inSkin ?? s, holes: o.inHoles, ao: 0.92 });
   if (o.ends) { m.sheet(plane(G(0, th), G(0, 0)), 0, th, o.y0, o.walk, { skin: s }); m.sheet(plane(G(len, 0), G(len, th)), 0, th, o.y0, o.walk, { skin: s }); }
 }
 export interface TowerOpt { y0: number; walk: number; top: number; lean?: number; skin?: Skin; holes?: Hole[]; slits?: number; /** a flat back into the yard: which way it looks, how deep, where it begins */ back?: { to: P; deep: number; y0: number; holes?: Hole[] }; pegs?: number[]; seg?: number; bands?: { y0: number; y1: number; skin: Skin }[]; eyes?: number }
+/** Walls one after the other along a line. */
+export function run(m: Mesh, pts: P[], o: WallOpt) {
+  const n = pts.length - 1, way = (i: number) => Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]), bend = (i: number) => { if (i < 1 || i >= n) return 0; let q = way(i - 1) - way(i); q -= Math.round(q / (2 * Math.PI)) * 2 * Math.PI; return Math.tan(q / 2); };
+  for (let i = 0; i < n; i++) wall(m, pts[i], pts[i + 1], { ...o, turn: [bend(i), bend(i + 1)] });
+}
 /** A round tower with a parapet; its radius is that at the top. */
 export function tower(m: Mesh, x: number, z: number, r: number, o: TowerOpt) {
   const s = o.skin ?? 'brick', lean = o.lean ?? (o.top - o.y0) * 0.07, R = (y: number) => r + lean * Math.max(0, (o.top - y) / (o.top - o.y0)), len = Math.PI * 2 * r, seg = o.seg ?? [40, 26, 16, 9][m.lod], pt = 0.5, F = round(x, z, R, r), ph = o.top - o.walk, step = len / seg; m.seed += 53;

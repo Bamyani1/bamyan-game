@@ -1,5 +1,5 @@
 /** The citadel of Herat, Qala Ikhtiyaruddin, in the metres of the city. Outline and towers: way 421847649 of the open map; heights, insides and faces read from free photos taken from its own north-west tower (docs/credits/v3_landmarks.json). Heights above the ground of the map. The writing on the tiled tower is left out: patterns stand there. */
-import { dome, every, Mesh, mix, plane, prism, rail, stair, tower, wall, type Built, type Edge, type Hole, type Lod, type P, type Skin, type V, type WallOpt } from '../../../brick/mesh';
+import { dome, every, Mesh, mix, plane, prism, rail, run, stair, tower, wall, type Built, type Edge, type Hole, type Lod, type P, type Skin, type V, type WallOpt } from '../../../brick/mesh';
 export const MID: P = [-745, 1825];
 export const BLOCKS = ['west', 'court', 'middle', 'upper', 'hill'] as const;
 export type Block = (typeof BLOCKS)[number];
@@ -10,7 +10,6 @@ const box = (c: P, d: P, hx: number, hz: number): P[] => { const l = Math.hypot(
 /** Is this the side that looks towards (x, z)? */
 const faces = (e: Edge, x: number, z: number) => e.nx * x + e.nz * z > 0.85;
 const arch = (w: number, y: number, h: number, rise: number, deep: number, back?: Skin | null) => (a: number): Hole => ({ a, y, w, h, rise, deep, back });
-const run = (m: Mesh, pts: P[], o: WallOpt) => { for (let i = 0; i + 1 < pts.length; i++) wall(m, pts[i], pts[i + 1], o); };
 
 /** Malik tower with its bands of glazed tile, the west wall with the gate, the terraces of the open theatre and the long house in the north. */
 function west(m: Mesh) {
@@ -19,7 +18,7 @@ function west(m: Mesh) {
   run(m, [[-855.4, 1782.6], [-856.2, 1816.6]], { y0: 0.2, walk: 11.6, top: 13.2, inner: STAGE, skin: 'old', thick: 1.8, pegs: [4, 8.6] }); tower(m, -855.6, 1820, 3.1, { y0: 0.2, walk: 11, top: 12.6, skin: 'old', pegs: [4, 7.6] });
   const g0: P = [-853.8, 1826.6], g1: P = [-839.4, 1852.4]; wall(m, g0, g1, { y0: 0.2, walk: 7.7, top: 9.3, inner: 0.8, thick: 1.8, holes: [{ a: 18.4, y: 1.3, w: 1.5, h: 2.6, rise: 1.3, deep: 1.8, back: null, door: true }], inHoles: [{ a: 11.15, y: 1.3, w: 1.5, h: 2.6, rise: 1.3, deep: 0.05, back: null, door: true }] });
   prism(m, box([-846, 1843.2], [14.4, 25.8], 2.7, 0.7), { y0: 0.2, roof: 10.2, top: 10.9, holes: (e) => (faces(e, -0.87, 0.49) || faces(e, 0.87, -0.49) ? [{ a: e.len / 2, y: 1.3, w: 1.55, h: 2.7, rise: 1.4, deep: 0.8, back: null, door: true }] : []) });
-  const N = { y0: 0.3, walk: 15, top: 16.3, thick: 1.6, pegs: [5, 9, 13] }; run(m, [[-802.4, 1771.2], [-804, 1768.4]], N); tower(m, -805.3, 1767.8, 3.5, { y0: 0.3, walk: 15.6, top: 17.1, pegs: [5, 9, 13] }); run(m, [[-808.9, 1767.8], [-830.6, 1765.4]], N); tower(m, -835.5, 1765.6, 4.6, { y0: 0.3, walk: 15.8, top: 17.3, pegs: [5, 9, 13] }); run(m, [[-840.6, 1766], [-855, 1767.4]], { ...N, inner: STAGE });
+  const N = { y0: 0.3, walk: 15, top: 16.3, thick: 1.6, pegs: [5, 9, 13] }; run(m, [[-802.4, 1771.2], [-804, 1768.4]], N); tower(m, -805.3, 1767.8, 3.5, { y0: 0.3, walk: 15.6, top: 17.1, pegs: [5, 9, 13] }); run(m, [[-808.9, 1767.8], [-830.6, 1765.4]], N); tower(m, -835.5, 1765.6, 4.6, { y0: 0.3, walk: 15.8, top: 17.3, pegs: [5, 9, 13] }); run(m, [[-840.6, 1766], [-855, 1767.4], [-857, 1773]], { ...N, inner: STAGE });
   /* the long house along the north wall, its flat roof with little lanterns */
   prism(m, [[-846, 1767.4], [-840, 1778], [-819, 1789], [-802.5, 1805], [-796, 1798], [-794.6, 1784], [-802.8, 1771.4], [-808, 1768.6], [-831, 1766.2]], { y0: 9.5, roof: 15, top: 15.7, foot: TERRACE, skip: (e) => faces(e, 0.1, -1) || faces(e, 0.75, -0.6), holes: (e) => (faces(e, -0.6, 0.77) ? every(e.len, 5.4, arch(0.45, 12.1, 0.95, 0.45, 0.4, 'glass')) : faces(e, -0.86, 0.48) ? [arch(0.95, TERRACE, 1.9, 0.9, 1)(e.len * 0.7)] : []) });
   for (const [x, z] of [[-836, 1772.5], [-828, 1775.8], [-820, 1780], [-813, 1785.5], [-807, 1791.5]]) dome(m, x, z, 14.85, 0.5, 0.1);
@@ -38,7 +37,10 @@ function west(m: Mesh) {
 function court(m: Mesh) {
   const O: WallOpt = { y0: 0.4, walk: 7.7, top: 9.3, inner: COURT, thick: 1.8, skin: 'old', inSkin: 'brick', pegs: [3.6, 6.3] }, S = { y0: 0.4, walk: 8.3, top: 9.9, skin: 'old' as Skin, pegs: [3.6, 6.3] };
   tower(m, -836, 1857.4, 4.8, S); run(m, [[-831.6, 1859.6], [-795, 1875.4]], O); tower(m, -791.5, 1876.6, 4, S); run(m, [[-788, 1878.6], [-754.6, 1890.6]], O); tower(m, -751.3, 1889.6, 4.1, { ...S, walk: 11, top: 12.6, pegs: [3.6, 6.3, 9] }); run(m, [[-747.4, 1888.6], [-743.2, 1874]], { ...O, walk: 10.8, top: 12.4 });
-  m.flat([[-853.4, 1827.2], [-839.6, 1852], [-832, 1859.6], [-795, 1875], [-755, 1889.4], [-749, 1888], [-749, 1838], [-786, 1826], [-800, 1822], [-826, 1821]], COURT, 'earth');
+  /* the way in climbs a metre: a cobbled ramp from the gate into the court */
+  const G = (d: number, a: number): P => [-844.8 + 0.873 * d + 0.487 * a, 1842.7 - 0.487 * d + 0.873 * a], v = (d: number, a: number, y: number): V => { const q = G(d, a); return [q[0], y, q[1]]; }, D = 7.4, h = 1.6; m.seed += 3;
+  m.quad([v(-0.3, h, 1.56), v(D, h, COURT), v(D, -h, COURT), v(-0.3, -h, 1.56)], [0, 0, D, 0, D, 2 * h, 0, 2 * h], 'cobble'); for (const [a, b] of [[G(0, -h), G(D, -h)], [G(D, h), G(0, h)]]) m.sheet(plane(a, b), 0, D, 1.3, COURT, { skin: 'old' });
+  m.flat([[-853.4, 1827.2], G(0.05, -h), G(D, -h), G(D, h), G(0.05, h), [-839.6, 1852], [-832, 1859.6], [-795, 1875], [-755, 1889.4], [-749, 1888], [-749, 1838], [-786, 1826], [-800, 1822], [-826, 1821]], COURT, 'earth');
   const d: P = [0.917, 0.4], at = (x: number, z: number, a: number, b: number): P => [x + d[0] * a - d[1] * b, z + d[1] * a + d[0] * b], stable = (c: P, hx: number, hz: number, nx: number, nz: number, doors: (e: Edge) => boolean) => { prism(m, box(c, d, hx, hz), { y0: 1.6, roof: 6.1, top: 6.8, foot: COURT + 0.2, holes: (e) => (doors(e) ? every(e.len, 4.2, arch(0.75, COURT + 0.15, 1.6, 0.75, 0.5, 'wood')) : every(e.len, 4.2, arch(0.35, 4, 0.7, 0.35, 0.4, 'glass'))) }); for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const p = at(...c, ((i + 0.5) / nx - 0.5) * 2 * (hx - 0.6), ((k + 0.5) / nz - 0.5) * 2 * (hz - 0.5)); dome(m, ...p, 6.05, Math.min(1.75, (hx - 0.6) / nx - 0.12), 0.62); } };
   stable([-806.5, 1840.6], 16, 5.4, 7, 2, () => false); stable([-808.6, 1863], 15.4, 3.6, 7, 1, (e) => faces(e, 0.4, -0.917)); prism(m, [[-783, 1847.4], [-767, 1851.6], [-765.4, 1880], [-781, 1877.6]], { y0: 1.6, roof: 6.1, top: 6.8, foot: COURT + 0.2, holes: (e) => (faces(e, -1, 0) ? every(e.len, 4.6, arch(0.85, COURT + 0.15, 1.7, 0.85, 0.7, 'wood')) : []) }); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) dome(m, -779.4 + k * 4.9 + i * 0.3, 1851.4 + i * 4.7 + k * 1, 6.05, 1.75, 0.62);
 }
