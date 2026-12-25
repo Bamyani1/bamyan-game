@@ -141,8 +141,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | پشت دزدها برو. گمشان نکن. | Follow the thieves. Do not lose them. | Dust |
 | پیکپ از کار ماند. به احتیاط‌تر بران. | The pickup gave up. Drive more carefully. | Dust |
 | بصیر! پایین شو، خطر دارد! | Basir! Get out, this is dangerous! | Dust |
-| موتر روان است! حالا پایین شده نمی‌توانم! | We are already driving! I can't get out now! | Dust |
-| پس محکم بگیر! باید نقاشی را پس بگیریم. | Then hold on tight! We must get the painting back. | Dust |
+| ناوقت شد، موتر روان است! باید نقاشی را پس بگیریم! | Too late, we are driving! We must get the painting back! | Dust |
 | پشت دزدها باش | Stay with the thieves | Dust |
 | نزدیکشان باش. به موترشان بزن تا آهسته شوند. | Keep them close. Ram them to slow them down. | Dust |
 | پس به پیکپ بالا شو | Get back in the pickup | Dust |
@@ -2332,7 +2331,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | حالا، همه یکجا! | Together, now! | game/life/far/stuck.ts |
 | می‌رود. تیزتر! | It rolls. Faster! | game/life/far/stuck.ts |
 | بگیر و تیله کن | Hold to push | game/life/far/stuck.ts |
-| تیزی | Speed | game/life/far/stuck.ts |
 | بسیار آهسته بود، موتر ایستاد شد. پسش می‌برند که باز کوشش کنی. | Too slow, the car has stopped. They roll it back so you can try again. | game/life/far/stuck.ts |
 | دو سیب | Two apples | game/life/far/stuck.ts |
 | تحفه موتروان. در خریطه‌ات است. | A present from the driver. They are in your bag. | game/life/far/stuck.ts |
@@ -2417,7 +2415,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | گیلاست را هر بار باز پر می‌کنند. | They always fill your glass again. | game/life/guest.ts |
 | چای بنوش | Drink tea | game/life/guest.ts |
 | یک ساعت دم بگیر | Rest for an hour | game/life/guest.ts |
-| کتاب راهنما | Guide book | game/life/guide.ts |
 | هر جای واقعی که بروی، یک صفحه باز می‌شود. {G} کتاب را باز می‌کند. | Every real place you visit opens a page. G opens the book. | game/life/guide.ts |
 | تمام صفحه‌های کتاب راهنما. هوتل یک کاپی‌اش را می‌خواهد. | Every page of the guide book. The hotel wants a copy. | game/life/guide.ts |
 | (…) از (…) صفحه. هوتل برای یادداشت‌هایت پیسه می‌دهد. | (…) of (…) pages. The hotel pays for your notes. | game/life/guide.ts |
@@ -2523,7 +2520,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | مینی‌بس رفته، صبا صبح بیا | The van has left, come tomorrow morning | game/life/porter.ts |
 | تمام بوجی‌ها سر بام است. مینی‌بس طرف کابل می‌رود. | All the bags are on the roof. The minivan leaves for Kabul. | game/life/porter.ts |
 | با {Z} هر جا نشسته می‌توانی. | Z sits down anywhere. | game/life/quiet.ts |
-| دم گرفتن | Resting | game/life/quiet.ts |
 | (…)، زور (…) از ۱۰۰ | (…), energy (…) of 100 | game/life/quiet.ts |
 | اینجا دم بگیر، یک شب (…) افغانی | Rest here, (…) afghani a night | game/life/quiet.ts |
 | در خانه دم بگیر یا خو شو | Rest or sleep at home | game/life/quiet.ts |
@@ -2585,7 +2581,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | نوبت توست | Your turn | game/life/town.ts |
 | نوبت اوست | His turn | game/life/town.ts |
 | بگیر، باز ایلا کن | Hold, then let go | game/life/town.ts |
-| باز بازی کن | Play again | game/life/town.ts |
 | ضربه | Flick | game/life/town.ts |
 | سه پارسل برای سه آدرس در شهر. از راه نقشه برو، پیاده یا با موتر. هر کدام ۳۵ افغانی. | Three parcels for three addresses in the town. Follow the route on the map, on foot or on wheels. 35 afghani each. | game/life/town.ts |
 | پارسل برسان، هر کدام ۳۵ افغانی | Deliver parcels, 35 afghani each | game/life/town.ts |
