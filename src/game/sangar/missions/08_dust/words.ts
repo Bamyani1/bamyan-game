@@ -84,13 +84,13 @@ export const GOAL = {
 export const KEY = {
   tie: ['Tie the rope', 'ریسمان را بسته کن'], take: ['Take the rope', 'ریسمان را بگیر'], come: ['Pull twice: the next group comes', 'دو بار کش کن: گروپ دیگر بیاید'], on: ['Pull twice: go on', 'دو بار کش کن: بروید'], stop: ['Pull once: everybody down', 'یک بار کش کن: همه بشینید'], help: ['Help him up', 'بالایش کن'],
 } satisfies Record<string, Pair>;
-/** What his friend says when he does not get on: where to go, or which key. */
+/** What his friend says when he does not get on. The key stands in the goal, spoken lines cannot show one. */
 export const NUDGE = {
   pole: [PAL, 'Go to the light mark ahead of you. There stands the pole, and the wolf waits there.', 'طرف نشانی پیش رویت برو. پایه آنجاست، و گرگ هم آنجا منتظر است.'],
-  take: [PAL, 'Go to the pole and take the end of the rope with {E}.', 'پیش پایه برو و سر ریسمان را با {E} بگیر.'],
-  tie: [PAL, 'You are at the pole. Tie the rope with {E}.', 'پیش پایه استی. ریسمان را با {E} بسته کن.'],
-  pull: [PAL, 'Stand at the pole and pull the rope with {E}. The group comes only when you pull twice.', 'پیش پایه ایستاد شو و ریسمان را با {E} کش کن. گروپ تنها وقتی می‌آید که دو بار کش کنی.'],
-  bell: [PAL, 'He sits at the mark, and he rings. Go to him and help him up with {E}.', 'پیش نشانی نشسته و زنگ می‌زند. پیشش برو و با {E} بالایش کن.'],
+  take: [PAL, 'Go to the pole and take the end of the rope.', 'پیش پایه برو و سر ریسمان را بگیر.'],
+  tie: [PAL, 'You are at the pole. Tie the rope to it.', 'پیش پایه استی. ریسمان را به آن بسته کن.'],
+  pull: [PAL, 'Stand at the pole and pull the rope twice. Then the next group comes.', 'پیش پایه ایستاد شو و ریسمان را دو بار کش کن. باز گروپ دیگر می‌آید.'],
+  bell: [PAL, 'He sits at the mark, and he rings. Go to him and help him up.', 'پیش نشانی نشسته و زنگ می‌زند. پیشش برو و بالایش کن.'],
   back: [PAL, 'Come back to pole three with him.', 'با او پس به پایه سوم بیا.'],
   fight: [PAL, 'Stay behind the stones of the pole. The red marks are the guards.', 'پشت سنگ‌های پایه بمان. نشانی‌های سرخ پیره‌دارها استند.'],
   cave: [PAL, 'Up the slope to the mark! The door of the cave is there.', 'در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست.'],
