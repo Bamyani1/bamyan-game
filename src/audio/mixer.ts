@@ -1,8 +1,10 @@
 import type { LoopHandle, SoundOpts } from '../core/types';
-import { ALIAS, SOUNDS, type Bus } from './sounds';
+import { ALIAS, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
-export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number }
+export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number; /** where the file lies, if not beside the others */ url?: string }
 /** Decoded file. Loops run from `from` for `len` seconds; packed variations start at `at[i]`. */
+/** An entry of a mission's sounds.json: how the file is cut (Meta) and how it is played (see SOUNDS). */
+export type OwnSound = Meta & Partial<Omit<Sound, 'file' | 'set'>>;
 export interface Clip { buf: AudioBuffer; meta: Meta; from: number; len: number; at: number[]; dur: number }
 
 /** Audio parameter that skips changes too small to hear. */
@@ -19,7 +21,7 @@ const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.m
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
 const tail = (d: number, ref: number) => { const k = Math.min(1, Math.max(0, (d - 12) / 90)); return 1.1 * k * Math.pow(ref / Math.max(ref, d), 0.8); };
 /** Loud enough to come back off the great cliff. */
-const LOUD = /^(blast|gun_[a-z]+_tail|crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
+const LOUD = /^(blast|wolf_howl|gun_[a-z]+_tail|crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
 /** A single toot held on: two places in its middle where the wave looks the same. */
 function seam(b: AudioBuffer): [number, number] { const d = b.getChannelData(0), r = b.sampleRate, n = d.length, a = Math.floor(n * 0.3), W = 900; let best = -1e9, z = Math.floor(n * 0.6); for (let i = Math.floor(n * 0.5); i < n * 0.72; i++) { let s = 0; for (let k = 0; k < W; k += 6) { const e = d[a + k] - d[i + k]; s -= e * e; } if (s > best) { best = s; z = i; } } return [a / r, z / r]; }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
@@ -76,9 +78,22 @@ export class Mixer {
   failed(name: string) { return this.missing.has(name); }
   meta(name: string) { return this.index[name]; }
   clip(name: string) { return this.clips.get(name); }
-  private async bytes(name: string) { let b = this.raw.get(name); if (!b) { const r = await fetch(`${this.base}${name}.m4a`); if (!r.ok) throw new Error(String(r.status)); b = await r.arrayBuffer(); } return b; }
+  private async bytes(name: string) { let b = this.raw.get(name); if (!b) { const r = await fetch(this.index[name]?.url ?? `${this.base}${name}.m4a`); if (!r.ok) throw new Error(String(r.status)); b = await r.arrayBuffer(); } return b; }
   /** Fetches without decoding (music is large once decoded). */
   async stash(name: string) { if (!this.has(name) || this.raw.has(name)) return; try { this.raw.set(name, await this.bytes(name)); } catch { this.missing.add(name); } }
+  private sets = new Map<string, { names: string[]; done: Promise<void> }>();
+  /** Sounds that only one mission has: known and fetched from now on, until `forget`. Refuses the whole list if a name is taken. Asking again for the same list changes nothing. */
+  add(id: string, list: Record<string, OwnSound>, base = this.base): Promise<void> {
+    const had = this.sets.get(id); if (had) return had.done; const names = Object.keys(list), set = { names: [] as string[], done: Promise.resolve() }; this.sets.set(id, set);
+    set.done = (async () => {
+      while (!this.ready) await new Promise((r) => setTimeout(r, 100)); if (this.sets.get(id) !== set) return;
+      const taken = names.filter((n) => this.has(n) || n in SOUNDS || n in ALIAS); if (taken.length) { this.sets.delete(id); throw new Error(`sounds of ${id}: name already taken: ${taken.join(', ')}`); }
+      for (const n of names) { const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', ...meta } = list[n]; this.index[n] = { ...meta, url: meta.url ?? `${base}${n}.m4a` }; SOUNDS[n] = { file: n, vol, ref, prio, jit, bus }; } set.names = names;
+      await this.loadAll(names); if (this.sets.get(id) !== set) for (const n of names) if (!this.has(n)) this.clips.delete(n);
+    })(); return set.done;
+  }
+  /** The mission is over: its sounds leave the memory. What still sounds may end. */
+  forget(id: string) { const s = this.sets.get(id); if (!s) return; this.sets.delete(id); for (const n of s.names) { delete this.index[n]; delete SOUNDS[n]; this.clips.delete(n); this.raw.delete(n); this.missing.delete(n); } }
   drop(name: string) { this.clips.delete(name); }
   async load(name: string): Promise<Clip | null> {
     const had = this.clips.get(name); if (had) return had; const m = this.index[name]; if (!m || this.missing.has(name)) return null;
@@ -136,7 +151,7 @@ export class Mixer {
     return true;
   }
   /** Fetches what a scene will need, so that its first sound is heard. */
-  async prepare(what: 'guns') { while (!this.ready) await new Promise((r) => setTimeout(r, 200)); await this.loadAll(Object.values(SOUNDS).filter((s) => s.set === what).map((s) => s.file).filter((f) => this.has(f))); }
+  async prepare(what: SoundSet) { while (!this.ready) await new Promise((r) => setTimeout(r, 200)); await this.loadAll(Object.values(SOUNDS).filter((s) => s.set === what).map((s) => s.file).filter((f) => this.has(f))); }
   private tails = new Map<string, { h: Channel; src: AudioBufferSourceNode }>();
   /** A long sound of which only the newest rings out: the one before it from the same place fades in `fade` seconds. */
   private newest(name: string, key: string, vol: number, rate: number, o: { x: number; y: number; z: number }, late: number, fade: number) {
