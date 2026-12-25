@@ -17,7 +17,7 @@ import { CHASE, GOAL, LOST, MARK, NUDGE, RIDE, TEACH } from './words';
 /** The way home on the bed of the potato truck: one drives, Jan stands behind the sacks and shoots at tyres. */
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), clamp = (v: number, l: number, h: number) => Math.max(l, Math.min(h, v)), wrap = (w: number) => Math.atan2(Math.sin(w), Math.cos(w));
 /** Seen from the truck: the floor, how far behind its middle he stands, how far he can step aside, and the sacks before him. */
-const FLOOR = 1.5, BACK = -2.25, WIDE = 0.75, WALL = -3.15, HIGH = 4;
+const FLOOR = 1.5, BACK = -2.25, WIDE = 0.75, WALL = -3.15, HIGH = 3;
 type Body = Vehicle & { cols: RAPIER.Collider[]; model: { wheels: { pos: V3; front: boolean }[]; hl: number }; place(x: number, z: number, yaw: number): void };
 type Me = { aboard: { p: V3; yaw: number; off?: () => void } | null; col: RAPIER.Collider };
 
