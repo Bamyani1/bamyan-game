@@ -5,14 +5,14 @@
 // Pictures and logs: work/replay
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = path.join(ROOT, 'work/replay');
-const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:lakes', 'bugs:saves', 'bugs:title'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
+const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo', 'sangar:play', 'sangar:fight', 'sangar:loud', 'sangar:title', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:lakes', 'bugs:saves', 'bugs:title'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
 const GROUP = { chapter1: ONE, chapter2: [...TWO, ...TWO.map((n) => 'back-' + n), ...LOST] }, ALL = [...GROUP.chapter2, ...ONE];
 const pick = process.argv.slice(2), jobs = pick.length ? pick.flatMap((n) => GROUP[n] ?? n) : [...ALL], bad = [];
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const run = (job) => new Promise((done) => {
   const [own, part] = job.split(':'), far = own === 'far', name = job.replace(':', '-'), log = path.join(OUT, name + '.txt'), t0 = Date.now();
-  const args = far ? ['tools/qa/far.mjs', part, '--out', path.join(OUT, name)] : part ? [`tools/qa/${own}.mjs`, part] : ['tools/qa/missions.mjs', job, '--size', '1200x750', '--out', path.join(OUT, name)];
+  const args = far ? ['tools/qa/far.mjs', part, '--out', path.join(OUT, name)] : part ? [`tools/qa/${own}.mjs`, part, ...(own === 'sangar' ? ['--out', path.join(OUT, name)] : [])] : ['tools/qa/missions.mjs', job, '--size', '1200x750', '--out', path.join(OUT, name)];
   const c = spawn('node', args, { cwd: ROOT, env: { ...process.env, URL_BASE: url }, stdio: ['ignore', fs.openSync(log, 'w'), fs.openSync(log, 'a')] });
   c.on('exit', () => { const s = fs.readFileSync(log, 'utf8'), ok = /ALL PASS/.test(s); if (!ok) bad.push(job); console.log(ok ? 'PASS  ' : 'FAILED', job, Math.round((Date.now() - t0) / 1000) + ' s'); if (!ok) console.log(s.split('\n').filter((l) => /FAIL|Error|STOPPED/.test(l)).slice(0, 4).map((l) => '         ' + l.slice(0, 200)).join('\n')); done(); });
 });
