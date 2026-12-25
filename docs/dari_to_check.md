@@ -1262,13 +1262,10 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | بره سبک است. مگر تو امروز چی خوردی؟ | The lamb is light. But what did you eat today? | The Lost Lamb |
 | هر چیز! | Everything! | The Lost Lamb |
 | بره هنوز نام ندارد. | The lamb has no name yet. | The Lost Lamb |
-| با روشنی راه را یافتیم. نامش را روشنا بان. | We found our way with a light. Call her Roshana, that means light. | The Lost Lamb |
+| با روشنی راه را یافتیم. نامش را روشنا بمان. | We found our way with a light. Call her Roshana, that means light. | The Lost Lamb |
 | روشنا. خوشش آمد. | Roshana. She likes it. | The Lost Lamb |
 | بی‌بی بسیار سال پیش یک چیز را در صخره پت کرده. مگر نباید بگویم. | Grandmother hid something in the cliff long ago. But I must not talk about it. | The Lost Lamb |
 | پس نگو. از خودش پرسان می‌کنم. | Then do not tell me. I will ask her myself. | The Lost Lamb |
-| خوب است. مگر مه نگفتم، خو؟ | Good. But it was not me who told you! | The Lost Lamb |
-| نی، تو نگفتی. | No, it was not you. | The Lost Lamb |
-| تشکر! | Thank you! | The Lost Lamb |
 | محکم ایستاده‌ای | You stand firm | The Lost Lamb |
 | باد تیله می‌کند. ایستاد شو! | The wind pushes. Stand still! | The Lost Lamb |
 | سربالایی است. ایستاد شو و کمی دم بگیر | Steep. Stop and rest a moment | The Lost Lamb |
