@@ -25,7 +25,7 @@ export class Man implements Soldier {
   post: Leash['post']; fire: Leash['fire']; skill: number; press: number; clear?: Leash['clear']; onDown: Soldier['onDown'] = null; onCry: Soldier['onCry'] = null;
   /** the gun in his hands, once its model is there */ held: Held | null = null; /** 0..1 at the shoulder */ private k = 0; private up: V3 | null = null; private looks: V3 | null = null; private dir = V(0, 0, 1); private off = 0; private wall = 0; private wallT = 0;
   private way: P2[] = []; private pace = 0; private stop = 0.25; private facing: V3 | null = null; private done: ((ok: boolean) => void) | null = null; private crouch = false; /** 0..1 how far he is down, and on his right knee */ private sunk = 0; private knee = 0; /** one foot ahead while he aims */ private stance = 0; private out: -1 | 0 | 1 = 0; private spot: P2 | null = null;
-  private cool = 0; private loadT = 0; private loadAt = 0; private toss: { at: V3; t: number; gone: boolean } | null = null; private rested = false; private lies = false; private over = false; private last = V(); private n = 0; private grip: THREE.Matrix4 | null = null; /** s until both hands have it again after a fall */ private regain = 0; private before: { act: Person['act']; brain: Person['brain']; foe: boolean; story: boolean }; private act: NonNullable<Person['act']>; private brain: NonNullable<Person['brain']>; private offs: (() => void)[] = [];
+  private cool = 0; private loadT = 0; private loadAt = 0; private toss: { at: V3; t: number; gone: boolean } | null = null; private egg: THREE.Mesh | null = null; private rested = false; private lies = false; private over = false; private last = V(); private n = 0; private grip: THREE.Matrix4 | null = null; /** s until both hands have it again after a fall */ private regain = 0; private before: { act: Person['act']; brain: Person['brain']; foe: boolean; story: boolean }; private act: NonNullable<Person['act']>; private brain: NonNullable<Person['brain']>; private offs: (() => void)[] = [];
   constructor(private war: War, readonly person: Person, s: SoldierSpec) {
     const n = person, g = war.g; this.id = s.id ?? n.id; this.side = s.side; this.gun = GUNS[s.gun]; this.rounds = this.gun.mag; this.spare = s.spare ?? this.gun.spare; this.grenades = s.grenades ?? (s.side === 'them' ? 1 : 0); this.post = s.post ?? null; this.fire = s.fire ?? 'free'; this.skill = s.skill ?? 0.5; this.press = s.press ?? 0.5; this.clear = s.clear; if (s.health) n.max = s.health; n.health = n.max; this.last.copy(n.position);
     this.before = { act: n.act, brain: n.brain, foe: n.foe, story: n.story }; n.foe = s.side === 'them'; n.story = n.armed = true; void n.play(null); n.act = this.act = (r, dt) => this.pose(r, dt); n.brain = this.brain = () => this.steer();
@@ -58,7 +58,7 @@ export class Man implements Soldier {
   // ---- what the mind asks for ----
   rest(on: boolean) { this.rested = on; if (!on) return; this.quit(); this.halt(); this.looks = null; this.out = 0; this.spot = null; }
   /** Leaves off whatever he does with his hands. */
-  private quit() { this.up = null; this.toss = null; if (this.loadT > 0) { this.loadT = 0; this.held?.stop(); } }
+  private quit() { this.up = null; this.toss = null; this.bare(); if (this.loadT > 0) { this.loadT = 0; this.held?.stop(); } }
   go(way: P2[], o: { run?: boolean; stop?: number; facing?: V3 | null } = {}) { this.end(false); this.way = way.map((q) => ({ x: q.x, z: q.z })); this.spot = null; this.stop = o.stop ?? 0.25; this.facing = o.facing?.clone() ?? null; this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? RUN : WALK) * (this.gun.weight > 7 ? 0.84 : 1); return new Promise<boolean>((f) => { this.done = f; if (!way.length) this.end(true); }); }
   private end(ok: boolean) { const f = this.done; this.way = []; this.done = null; this.facing = null; f?.(ok); }
   halt() { this.end(false); } get moving() { return this.way.length > 0; }
@@ -80,10 +80,11 @@ export class Man implements Soldier {
   }
   private shell() { const h = this.held, y = this.yaw; if (!h || this.person.camD > 25) return; this.war.fx.shell(h.mark('eject', V()), V(-cos(y), 0.75, sin(y)).multiplyScalar(2 + Math.random() * 0.8).add(this.velocity), this.gun.kind); }
   reload() { if (this.loadT > 0 || this.spare <= 0 || this.rounds >= this.gun.mag || this.toss || this.resting) return; const q = this.gun, empty = !this.rounds; this.loadT = empty ? q.load.empty : q.load.time; this.loadAt = this.loadT * 0.25; this.held?.work(q.load.each ? 'each' : empty ? 'empty' : 'load', this.loadT); }
-  throw(at: V3) { if (this.grenades <= 0 || this.toss || this.resting) return; this.grenades--; this.up = null; this.toss = { at: at.clone(), t: 0, gone: false }; }
+  throw(at: V3) { if (this.grenades <= 0 || this.toss || this.resting) return; this.grenades--; this.up = null; this.toss = { at: at.clone(), t: 0, gone: false }; if (this.person.camD < 60) { this.egg = this.war.frags.take(this.person.root); this.egg.visible = false; } }
+  /** No grenade in his hand any more. */ private bare() { this.war.frags.back(this.egg); this.egg = null; }
   cry(w: Cry) { this.onCry?.(w, this); }
   remove() {
-    if (this.over) return; this.over = true; this.end(false); for (const f of this.offs.splice(0)) f(); const n = this.person, w = this.before; this.held?.o.removeFromParent(); this.held = null; Held.free(n.rig); if (n.rig) { n.rig.crouch = n.rig.step = 0; if (this.knee) n.rig.kneel = 0; n.rig.steps?.duck(false); } if (n.act === this.act) n.act = w.act; if (n.brain === this.brain) n.brain = w.brain; n.foe = w.foe; n.story = w.story; n.armed = false; n.strafe = false; n.faceTo(null);
+    if (this.over) return; this.over = true; this.end(false); this.bare(); for (const f of this.offs.splice(0)) f(); const n = this.person, w = this.before; this.held?.o.removeFromParent(); this.held = null; Held.free(n.rig); if (n.rig) { n.rig.crouch = n.rig.step = 0; if (this.knee) n.rig.kneel = 0; n.rig.steps?.duck(false); } if (n.act === this.act) n.act = w.act; if (n.brain === this.brain) n.brain = w.brain; n.foe = w.foe; n.story = w.story; n.armed = false; n.strafe = false; n.faceTo(null);
   }
 
   // ---- each frame ----
@@ -108,7 +109,7 @@ export class Man implements Soldier {
     /* out of cover to one side, and back */ const to = this.spot, y = at ? atan2(at.x - to.x, at.z - to.z) : n.yaw, m = this.out ? this.out * LEAN[this.out > 0 ? 1 : 0] : 0, x = to.x - cos(y) * m, z = to.z + sin(y) * m, l = hypot(x - p.x, z - p.z); if (l > 0.05) { n.tx = x; n.tz = z; n.ts = this.knee > 0.4 && this.k < 0.1 ? 0 : min(1.7, 0.35 + l * 5); n.strafe = true; } else if (!this.out) this.spot = null;
   }
   private lob() {
-    const T = this.toss!, n = this.person, r = n.rig, o = V(); T.gone = true; if (r) r.bone('L_Hand', o); else o.copy(n.position).setY(n.position.y + 1.8); const l = flat(o, T.at), t = 0.5 + l * 0.045; this.war.lob({ from: o, vel: V((T.at.x - o.x) / t, (T.at.y + 0.1 - o.y) / t + 4.9 * t, (T.at.z - o.z) / t), by: this, fuse: 3.4, damage: 110, radius: 6 });
+    const T = this.toss!, n = this.person, r = n.rig, o = V(); T.gone = true; this.bare(); if (r) r.bone('L_Hand', o); else o.copy(n.position).setY(n.position.y + 1.8); const l = flat(o, T.at), t = 0.5 + l * 0.045; this.war.lob({ from: o, vel: V((T.at.x - o.x) / t, (T.at.y + 0.1 - o.y) / t + 4.9 * t, (T.at.z - o.z) / t), by: this, fuse: 3.4, damage: 110, radius: 6 });
   }
   /** Before his body is posed: legs, gun, hands and head. */
   private pose(r: Rig, dt: number) {
@@ -121,7 +122,7 @@ export class Man implements Soldier {
   private head = [0, 0]; /** s since the gun was last put in its place: seldom from afar */ private late = 0; private put = false;
   /** The left arm goes far back and over the shoulder. */
   private swing(r: Rig, t: number) {
-    const o = r.palms[0], w = soft(clamp(min(t / 0.18, (1 - t) / 0.25), 0, 1)), back = soft(clamp(t / 0.42, 0, 1)), k = soft(clamp((t - 0.42) / 0.2, 0, 1)); r.local('Spine2', a); b.set(a.x + 0.34, a.y + 0.12 + 0.25 * back, a.z + 0.2 - 0.5 * back); c.set(a.x + 0.2, a.y + 0.22, a.z + 0.62); b.lerp(c, k); b.y += 0.28 * sin(PI * k); o.p.lerp(b, w); o.f.lerp(c.set(0.1, 0.9 - 0.7 * k, -0.3 + 1.1 * k).normalize(), w).normalize(); o.n.lerp(c.set(0, 0.3 - 1.1 * k, 0.95 - 0.4 * k).normalize(), w).normalize(); o.w = 1; o.grip = 0.8 - 0.5 * k; r.twist += (0.45 * back - 0.75 * k) * w;
+    const o = r.palms[0], w = soft(clamp(min(t / 0.18, (1 - t) / 0.25), 0, 1)), back = soft(clamp(t / 0.42, 0, 1)), k = soft(clamp((t - 0.42) / 0.2, 0, 1)); r.local('Spine2', a); b.set(a.x + 0.34, a.y + 0.12 + 0.25 * back, a.z + 0.2 - 0.5 * back); c.set(a.x + 0.2, a.y + 0.22, a.z + 0.62); b.lerp(c, k); b.y += 0.28 * sin(PI * k); o.p.lerp(b, w); o.f.lerp(c.set(0.1, 0.9 - 0.7 * k, -0.3 + 1.1 * k).normalize(), w).normalize(); o.n.lerp(c.set(0, 0.3 - 1.1 * k, 0.95 - 0.4 * k).normalize(), w).normalize(); o.w = 1; o.grip = 0.8 - 0.5 * k; if (this.egg) { this.egg.visible = t > 0.1; this.egg.position.copy(o.p).addScaledVector(o.n, 0.035); } r.twist += (0.45 * back - 0.75 * k) * w;
   }
 }
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
