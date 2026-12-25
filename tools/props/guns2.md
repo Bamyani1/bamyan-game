@@ -89,7 +89,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 | place | x y z |
 |---|---|
 | muzzle | 0 0.0902 0.338 |
-| fore | 0 0.052 0.22 |
+| fore | 0 0.072 0.22 |
 | butt | 0 0.066 -0.292 |
 | eject | -0.016 0.11 0.101 |
 | sight | 0 0.1408 -0.004 |
