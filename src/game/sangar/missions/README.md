@@ -55,6 +55,7 @@ m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 - **Way**: arrows on the ground lead to a goal more than 45 m away, along the roads. `way: false` draws none, also on the small map; `way: [[x, z], ...]` is a way of your own, for example from cover to cover.
 - **Done**: `reach`, `use`, `ride`, `leave` and the end of a step give the tick. After a goal that you wait for yourself, call `m.did()`.
 - **Buttons** stand in braces in both languages: `{E}`, `{Click}`, `{RightClick}`, `{Mouse}`, `{W}{A}{S}{D}`, `{1}`. A controller shows its own. `teach` shows one at a time in the middle, until `done`, or until one of its keys was used.
+- **Time**: the title hides the goal while it stands (`g.ui.titled`). No danger and no clock begins before it has gone, also when he comes back to a checkpoint from a saved game.
 - **Losing**: `tip` says what to do next time. `m.tip` is the advice for dying in this step. `m.tries` counts the losses at this checkpoint.
 - **See it as a newcomer**: `BLIND=1 node tools/qa/guide.mjs s08_dust --act idle` (also `away`, `fail`, `--pad xbox`) writes down every word on the screen, second by second.
 

@@ -45,7 +45,7 @@ function people(m: Run) {
 }
 const start = (m: Run) => { const L = way(m), a = L.at(1.5); return ground(m, a.x, a.z, a.yaw); };
 export const shahmama: Mission = {
-  id: 'flame', title: 'The Light of Shahmama', dari: 'روشنایی شهمامه', sub: ['Carry the light from Salsal to Shahmama.', 'روشنی را از صلصال به شهمامه ببر.'], at: 'big_base', hour: 19.6, traffic: 0, ambient: 0, heat: false, sky: { season: 'winter', weather: 'clear' }, pay: 0,
+  id: 'flame', title: 'The Light of Shahmama', dari: 'روشنایی شهمامه', sub: ['Carry the light from Salsal to Shahmama.', 'روشنی را از صلصال به شهمامه ببر.'], why: ['The valley has no light tonight, and Shahmama has no lamp. Carry her a flame from Salsal, on foot.', 'امشب دره برق ندارد و شهمامه چراغ ندارد. از پیش صلصال پیاده برایش شعله ببر.'], at: 'big_base', hour: 19.6, traffic: 0, ambient: 0, heat: false, sky: { season: 'winter', weather: 'clear' }, pay: 0,
   steps: [
     { id: 'dark', back: (m) => { night(m, 0); m.put(start(m)); }, enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const L = way(m), b = spot(g, 'big_base'), o = L.at(5.5), q = (r: number, f: number, yaw = 0) => ground(m, o.x - Math.cos(o.yaw) * r + Math.sin(o.yaw) * f, o.z + Math.sin(o.yaw) * r + Math.cos(o.yaw) * f, o.yaw + yaw); const z = m.person('zahra', 'woman_a', Z, q(-0.9, 0.7, Math.PI)), s = m.person('basir', 'boy', B, q(0.75, 0.9, Math.PI)), me = q(0, -1.1, 0); P.teleport(me.x, me.z, me.yaw, me.y); face(m, z); face(m, s); turn(m, z.position);
