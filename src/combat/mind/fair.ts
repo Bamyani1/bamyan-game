@@ -32,7 +32,7 @@ export class Fair {
     const w = this.w, b = this.state(f), now = w.time(), d = flat(s.position, f.position), beside = () => 0.4 + w.random() * 0.7 + d * 0.008; b.shots++;
     if (s.side === 'us') { if (now - this.oursT < 1.8 - s.skill || w.random() > (0.25 + 0.5 * s.skill) * (0.4 + byDistance(d))) return beside(); this.oursT = now; return 0; }
     const me = f === w.fighters.player, shown = !me || this.shown(s), v = Math.hypot(f.velocity.x, f.velocity.z);
-    if (b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 3.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
+    if (b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 4.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
     const p = byDistance(d) * clamp((b.open - 0.35) / 3.2, 0, 1) * (v > 4.4 ? 0.5 : v > 2.2 ? 0.65 : v > 0.5 ? 0.85 : 1) * (f.crouching ? 0.75 : 1) * (shown ? 1 : 0.35) * (0.5 + 0.5 * clamp(f.lit, 0, 1)) * (0.6 + 0.8 * s.skill) * w.rules.hit;
     if (w.random() > p) return beside(); b.hitT = now; return 0;
   }

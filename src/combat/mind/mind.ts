@@ -122,7 +122,7 @@ export class Mind {
   /** Is there anything to shoot at? Him, or the wall he went behind a moment ago. */
   private chance(k: Known, now: number) { const p = this.spot; if (this.sees(k.foe)) return true; if (now - k.t > 7) return false; if (!p) return k.seen; if (p.kind === 'hide') return false; const o = p.peek ?? p; return k.view.clear(o.x, p.y + TALL, o.z); }
   private lane(from: V3, to: V3) {
-    d.subVectors(to, from); const l = d.length() || 1; d.divideScalar(l); for (const f of this.w.fighters.list) { if (f === this.s || f.side !== this.s.side || !f.alive) continue; f.chest(b).sub(from); const t = b.dot(d); if (t < 0.2 || t > l + 1) continue; if (b.addScaledVector(d, -t).length() < (f === this.w.fighters.player ? 0.9 : 0.65)) return false; } return this.s.clear?.(from, d, l) ?? true;
+    d.subVectors(to, from); const l = d.length() || 1; d.divideScalar(l); for (const f of this.w.fighters.list) { if (f === this.s || f.side !== this.s.side || !f.alive) continue; f.chest(b).sub(from); const t = b.dot(d), me = f === this.w.fighters.player; /* it also flies on behind the one it was meant for */ if (t < 0.2 || t > l + (me ? 25 : 6)) continue; /* a shot that goes by on purpose spreads out on its way */ if (b.addScaledVector(d, -t).length() < (me ? 0.8 : 0.5) + (t / l) * 0.9) return false; } return this.s.clear?.(from, d, l) ?? true;
   }
   private show(kind: Sign['kind'], at: V3, secs: number) { this.sign = { kind, who: this.s, at, k: 0, till: this.w.time() + secs }; }
   /** Out of cover, gun up where everybody can see it, a breath, a few shots, and down again. */

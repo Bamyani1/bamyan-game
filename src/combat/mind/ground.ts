@@ -30,6 +30,7 @@ export interface Want {
   /** Taken by others, or found to be bad. */ taken?: { x: number; z: number; r: number }[];
   /** Further points for a place, or -Infinity for never. */ like?: (x: number, y: number, z: number) => number;
 }
+export interface Place { x: number; y: number; z: number; score: number; way: { x: number; z: number }[] }
 export interface Job<T> { done: boolean; out: T | null; dropped: boolean }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -181,20 +182,20 @@ export class Ground {
   way(a: V3, b: { x: number; y: number; z: number }, o: { fear?: number; foes?: View[] } = {}) { return this.ask(function* (this: Ground) {
     const c = this.chart, s = c.near(a, 3), foes = o.foes ?? [], fear = o.fear ?? 0; if (s < 0) return null; const gi = b.x / STEP, gk = b.z / STEP; let best = s, near = 1e9;
     for (const m of this.flood(c, s, 400, foes, fear, (n) => Math.hypot(c.i[n] - gi, c.k[n] - gk) * STEP)) { if (m < 0) { yield; continue; } const l = Math.hypot(c.i[m] - gi, c.k[m] - gk) + Math.abs(c.y[m] - b.y) * 2; if (l < near) { near = l; best = m; } if (l < 1) break; }
-    return { way: this.trail(c, best, foes, a), left: near * STEP };
+    return { way: yield* this.trail(c, best, foes, a), left: near * STEP };
   }.bind(this)); }
   /** Places he can get to within `reach`, best first by `like`, at most `n`. */
   places(a: V3, reach: number, n: number, like: (x: number, y: number, z: number, cost: number) => number, o: { fear?: number; foes?: View[] } = {}) { return this.ask(function* (this: Ground) {
     const c = this.chart, s = c.near(a, 3), top: { m: number; s: number }[] = []; if (s < 0) return [];
     for (const m of this.flood(c, s, reach, o.foes ?? [], o.fear ?? 0)) { if (m < 0) { yield; continue; } const v = like(c.i[m] * STEP, c.y[m], c.k[m] * STEP, this.cost[m]); if (v > -1e8) put(top, m, v, n); }
-    return top.map((t) => ({ x: c.i[t.m] * STEP, y: c.y[t.m], z: c.k[t.m] * STEP, score: t.s, way: this.trail(c, t.m, o.foes ?? [], a) }));
+    const out: Place[] = []; for (const t of top) out.push({ x: c.i[t.m] * STEP, y: c.y[t.m], z: c.k[t.m] * STEP, score: t.s, way: yield* this.trail(c, t.m, o.foes ?? [], a) }); return out;
   }.bind(this)); }
   /** The best place to fight or to hide from these foes. */
   cover(a: V3, w: Want) { return this.ask(function* (this: Ground) {
     const c = this.chart, s = c.near(a, 3), foe = w.foes[0], top: { m: number; s: number }[] = []; if (s < 0 || !foe) return null;
     for (const m of this.flood(c, s, w.reach, w.foes, w.fear)) { if (m < 0) { yield; continue; } const v = this.rate(c, m, w); if (v > -1e8) put(top, m, v, 14); }
     let best: Spot | null = null, at = -1; for (const t of top) { if (best && t.s < best.score) break; const q = this.fine(c, t.m, w, t.s); yield; if (q && (!best || q.score > best.score)) { best = q; at = t.m; } }
-    if (best) { best.way = this.trail(c, at, w.foes, a); best.way.push({ x: best.x, z: best.z }); } return best;
+    if (best) { best.way = yield* this.trail(c, at, w.foes, a); best.way.push({ x: best.x, z: best.z }); } return best;
   }.bind(this)); }
   /** Does this spot still hide him from there, and can he shoot from it? */
   holds(q: Spot, foe: View) { if (!foe.clear(q.x, q.y + LOW, q.z)) { const p = q.peek ?? q; return { hidden: true, shoots: foe.clear(p.x, q.y + TALL, p.z) }; } return { hidden: false, shoots: true }; }
@@ -229,15 +230,15 @@ export class Ground {
       const m = this.pop(); if (mark[m] === closed) continue; mark[m] = closed; yield m; if ((++count & 7) === 0) yield -1;
       for (let d = 0; d < 8; d++) {
         const o = c.to(m, d); if (o < 0 || mark[o] === closed) continue; let w = (d & 1 ? 1.414 : 1) * STEP + Math.abs(c.y[o] - c.y[m]) * 0.6;
-        if (foes.length) { const x = c.i[o] * STEP, z = c.k[o] * STEP; for (let q = 0; q < foes.length && q < 4; q++) { const l = foes[q].away(x, z); /* nobody runs at a gun */ if (l < 7) w += (7 - l) * 0.9 * STEP; if (fear && l < 45 && foes[q].sees(c, c.lead[o], true)) w += fear * STEP; } }
+        if (foes.length) { const x = c.i[o] * STEP, z = c.k[o] * STEP; for (let q = 0; q < foes.length && q < 4; q++) { const l = foes[q].away(x, z); /* nobody runs at a gun */ if (l < 9) w += (9 - l) * 2.5 * STEP; if (fear && l < 45 && foes[q].sees(c, c.lead[o], true)) w += fear * STEP; } }
         const k = cost[m] + w; if (k > reach) continue; if (mark[o] !== seen || k < cost[o]) { mark[o] = seen; cost[o] = k; from[o] = m; this.push(o, k + guess(o)); }
       }
     }
   }
   /** The way back from there, pulled tight, as long as that does not lead through what they see. */
-  private trail(c: Chart, m: number, foes: View[], p: V3) {
+  private *trail(c: Chart, m: number, foes: View[], p: V3): Generator<void, { x: number; z: number }[]> {
     const raw: number[] = []; for (let q = m; q >= 0; q = this.from[q]) raw.push(q); raw.reverse(); const bare = (q: number) => foes.some((f) => f.sees(c, c.lead[q], true)), out: { x: number; z: number }[] = []; let a = 0;
-    while (a < raw.length - 1) { let b = Math.min(raw.length - 1, a + 26); for (; b > a + 1; b--) if (c.straight(raw[a], raw[b]) && (!foes.length || !this.crosses(c, raw, a, b, bare))) break; out.push({ x: c.i[raw[b]] * STEP, z: c.k[raw[b]] * STEP }); a = b; }
+    while (a < raw.length - 1) { let b = Math.min(raw.length - 1, a + 26); for (; b > a + 1; b--) { if ((b & 3) === 0) yield; if (c.straight(raw[a], raw[b]) && (!foes.length || !this.crosses(c, raw, a, b, bare))) break; } out.push({ x: c.i[raw[b]] * STEP, z: c.k[raw[b]] * STEP }); a = b; yield; }
     /* he stands beside the grid, close to a wall maybe: first back to it if there is no room straight on */ const q = out[0]; if (q) { const l = Math.hypot(q.x - p.x, q.z - p.z) || 1; for (let s = 0.3; s < Math.min(l, 1.6); s += 0.3) if (!this.fits(p.x + ((q.x - p.x) * s) / l, p.y, p.z + ((q.z - p.z) * s) / l)) { out.unshift({ x: c.i[raw[0]] * STEP, z: c.k[raw[0]] * STEP }); break; } } return out;
   }
   private crosses(c: Chart, raw: number[], a: number, b: number, bare: (m: number) => boolean) { for (let q = a; q <= b; q++) if (bare(raw[q])) return false; const n = Math.max(1, Math.round((b - a) / 3)); for (let s = 1; s < n; s++) { const m = c.find(Math.round(c.i[raw[a]] + ((c.i[raw[b]] - c.i[raw[a]]) * s) / n), Math.round(c.k[raw[a]] + ((c.k[raw[b]] - c.k[raw[a]]) * s) / n), c.y[raw[a]], 1.5); if (m >= 0 && bare(m)) return true; } return false; }
