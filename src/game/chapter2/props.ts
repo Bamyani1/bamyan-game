@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rugs } from '../../world/nature';
 import type { Game, Npc } from '../../core/types';
 import { appleGeo, apricotGeo, canvasTex, fruitMat, fuse, heap, item, mats, mesh, naanGeo, naanMat, once, std } from '../life/things';
 /** Things made in code for chapter two. */
@@ -10,7 +11,7 @@ export const SIT = 'sit_ground';
 const woven = once(() => { const t = canvasTex(512, 128, (x) => {
   x.fillStyle = '#6e2620'; x.fillRect(0, 0, 512, 128); for (let i = 0; i < 8; i++) { const c = 32 + i * 64; const d = (r: number, f: string) => { x.fillStyle = f; x.beginPath(); for (let k = 0; k <= 8; k++) for (const s of [1, -1]) { /* stepped edge, as a loom makes it */ const w = Math.max(0, r - k * (r / 8)); x.rect(c - w, 64 + s * k * (r / 8) * 1.15 - r / 14, w * 2, r / 7 + 1); } x.fill(); }; d(30, i % 2 ? '#c08a3c' : '#1f3350'); d(20, '#6e2620'); d(12, i % 2 ? '#1f3350' : '#c08a3c'); d(5, '#e6d6b4'); }
   for (const y of [0, 108]) { x.fillStyle = '#1f1a1c'; x.fillRect(0, y, 512, 20); for (let i = 0; i < 32; i++) { x.fillStyle = i % 2 ? '#d9c7a0' : '#8f3a2a'; x.beginPath(); x.moveTo(i * 16, y + 16); x.lineTo(i * 16 + 8, y + 4); x.lineTo(i * 16 + 16, y + 16); x.fill(); } }
-  for (let j = 0; j < 128; j += 2) { x.fillStyle = `rgba(${j % 4 ? '20,10,6' : '255,236,200'},.07)`; x.fillRect(0, j, 512, 1); } }); t.wrapS = THREE.RepeatWrapping; return t; });
+  for (let j = 0; j < 128; j += 2) { x.fillStyle = `rgba(${j % 4 ? '20,10,6' : '255,236,200'},.07)`; x.fillRect(0, j, 512, 1); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
 const wovenMat = once(() => new THREE.MeshStandardMaterial({ map: woven(), bumpMap: woven(), bumpScale: 0.6, roughness: 0.97, side: THREE.DoubleSide }));
 export interface Gate { root: THREE.Group; x: number; z: number; yaw: number; half: number; wave(t: number): void; remove(): void }
 /** Two young poplar trunks beside the road with a woven band between them. `half`: from the middle of the road to a trunk. */
@@ -65,9 +66,9 @@ export function tape(g: Game, a: { x: number; z: number }, b: { x: number; z: nu
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(ix); q.computeVertexNormals(); const o = new THREE.Mesh(q, tapeMat()); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { o.removeFromParent(); q.dispose(); };
 }
 const tapeMat = once(() => { const t = canvasTex(256, 16, (x) => { x.fillStyle = '#d9b62e'; x.fillRect(0, 0, 256, 16); x.fillStyle = '#2a2418'; for (let i = 0; i < 32; i++) x.fillRect(i * 8, 0, 1.5, i % 8 ? 6 : 16); }); t.wrapS = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }); });
-/** A flat-woven rug that lies on uneven ground, `w` across and `l` along `yaw`. */
-export function gelim(g: Game, at: { x: number; z: number; yaw: number }, w: number, l: number) {
-  const q = new THREE.PlaneGeometry(w, l, 16, 24).rotateX(-Math.PI / 2), p = q.attributes.position, u = q.attributes.uv, c = Math.cos(at.yaw), s = Math.sin(at.yaw); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), x = at.x + a * c + b * s, z = at.z - a * s + b * c; u.setXY(i, b / 2.1, a / 0.52); p.setXYZ(i, x - at.x, g.world.floorAt(x, z) + 0.02 + 0.012 * Math.sin(a * 5 + b * 3), z - at.z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, wovenMat()); o.position.set(at.x, 0, at.z); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { o.removeFromParent(); q.dispose(); };
+/** A flat-woven rug that lies on uneven ground, `w` across and `l` along `yaw`: whole bands of about half a metre side by side. No plant stands on it, nor within `clear` metres of its middle. */
+export function gelim(g: Game, at: { x: number; z: number; yaw: number }, w: number, l: number, clear = 0) {
+  const spot = { x: at.x, z: at.z, r: Math.max(clear, Math.hypot(w, l) / 2) }; rugs.push(spot); const rows = Math.max(1, Math.round(w / 0.52)), q = new THREE.PlaneGeometry(w, l, 16, 24).rotateX(-Math.PI / 2), p = q.attributes.position, u = q.attributes.uv, c = Math.cos(at.yaw), s = Math.sin(at.yaw); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), x = at.x + a * c + b * s, z = at.z - a * s + b * c; u.setXY(i, b / 2.1, (a / w + 0.5) * rows); p.setXYZ(i, x - at.x, g.world.floorAt(x, z) + 0.02 + 0.012 * Math.sin(a * 5 + b * 3), z - at.z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, wovenMat()); o.position.set(at.x, 0, at.z); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { rugs.splice(rugs.indexOf(spot), 1); o.removeFromParent(); q.dispose(); };
 }
 const enamel = once(() => std(0x2f5f86, 0.32));
 /** An enamel teapot, blue, with a chipped lid. */

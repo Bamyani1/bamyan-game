@@ -1,5 +1,6 @@
 import type { Look } from '../../vehicles/specs';
 import type { Own } from './list';
+import type { Pair } from '../../core/read';
 /** Things sold by the bag of one ser (7 kg). `year` is the price of a bag in the bazaar in spring, summer, autumn and winter.
  *  Potatoes: 12 afghani a kilo from the field in autumn, 28 to 30 in winter (Ministry of Agriculture, 9 November 2020, about a farmer in Shibar); firewood about 14 a kilo (REACH market survey, December 2021). The other prices are estimates around them. */
 export interface Freight { id: string; name: string; dari: string; year: [number, number, number, number] }
@@ -12,16 +13,16 @@ export const FREIGHT: Freight[] = [
 ];
 export const freight = (id: string) => FREIGHT.find((f) => f.id === id)!;
 /** Where bags change hands. `at` is where to look for room beside the road; `rate` against the price in FREIGHT: low where a thing comes from. */
-export interface Post { id: string; title: string; dari: string; place: string; who: string; at: [number, number]; hello: string; rate: Record<string, number> }
+export interface Post { id: string; title: string; dari: string; place: string; who: string; at: [number, number]; /** his place in Dari */ fa: string; hello: Pair; rate: Record<string, number> }
 export const POSTS: Post[] = [
-  { id: 'trade_bazaar', title: 'Wholesale in the bazaar', dari: 'عمده‌فروشی', place: 'the bazaar', who: 'The wholesaler', at: [398, -206], hello: 'I buy, I sell, I complain. In that order.', rate: { potato: 1.16, onion: 1.12, flour: 0.88, wood: 1.18, dried: 1.14 } },
-  { id: 'trade_field', title: 'Potato store', dari: 'گدام کچالو', place: 'the potato fields', who: 'The store keeper', at: [605, 449], hello: 'Straight from the ground. The ground is included.', rate: { potato: 0.82, onion: 0.86, flour: 1.12, wood: 1.08, dried: 1.04 } },
-  { id: 'trade_west', title: 'Village trader', dari: 'دکان قریه', place: 'Mir Hashem', who: 'The trader of Mir Hashem', at: [-1010, 214], hello: 'Everything here is fresh, except me.', rate: { potato: 1.0, onion: 1.08, flour: 1.16, wood: 0.78, dried: 0.86 } },
-  { id: 'trade_east', title: 'Village trader', dari: 'دکان قریه', place: 'Siah Lak', who: 'The trader of Siah Lak', at: [1486, 14], hello: 'You came the whole way? Then we do business.', rate: { potato: 1.12, onion: 0.9, flour: 1.18, wood: 1.12, dried: 0.98 } },
+  { id: 'trade_bazaar', title: 'Wholesale in the bazaar', dari: 'عمده‌فروشی در بازار', place: 'the bazaar', fa: 'بازار', who: 'The wholesaler', at: [398, -206], hello: ['Welcome. Do you want to buy or to sell?', 'خوش آمدی. می‌خری یا می‌فروشی؟'], rate: { potato: 1.16, onion: 1.12, flour: 0.88, wood: 1.18, dried: 1.14 } },
+  { id: 'trade_field', title: 'Potato store', dari: 'گدام کچالو', place: 'the potato fields', fa: 'زمین‌های کچالو', who: 'The store keeper', at: [605, 449], hello: ['These potatoes are fresh from the field. Nowhere are they cheaper.', 'این کچالوها تازه از زمین است. ارزانتر از این پیدا نمی‌شود.'], rate: { potato: 0.82, onion: 0.86, flour: 1.12, wood: 1.08, dried: 1.04 } },
+  { id: 'trade_west', title: 'Village trader', dari: 'دکاندار قریه', place: 'Mir Hashem', fa: 'میرهاشم', who: 'The trader of Mir Hashem', at: [-1010, 214], hello: ['Welcome to Mir Hashem. Firewood is cheap here.', 'به میرهاشم خوش آمدی. چوب سوخت اینجا ارزان است.'], rate: { potato: 1.0, onion: 1.08, flour: 1.16, wood: 0.78, dried: 0.86 } },
+  { id: 'trade_east', title: 'Village trader', dari: 'دکاندار قریه', place: 'Siah Lak', fa: 'سیاه لک', who: 'The trader of Siah Lak', at: [1486, 14], hello: ['Welcome to Siah Lak. Our onions are cheap this year.', 'به سیاه لک خوش آمدی. پیاز ما امسال ارزان است.'], rate: { potato: 1.12, onion: 0.9, flour: 1.18, wood: 1.12, dried: 0.98 } },
 ];
 /** What a bag weighs: one ser. */ export const KG = 7;
 /** Bags of one ser that a vehicle takes, and what a rack adds. */
-export const ROOM: Partial<Record<Look, [number, number]>> = { bicycle: [2, 1], motorbike: [3, 2], zarang: [16, 4], wagon: [8, 4], jeep: [10, 4], surf: [10, 4] };
+export const ROOM: Partial<Record<Look, [number, number]>> = { bicycle: [2, 1], motorbike: [3, 2], zarang: [16, 4], wagon: [8, 4], buggy: [4, 2], jeep: [10, 4], surf: [10, 4] };
 /** Places in a cellar. */ export const CELLAR = 40;
 /** Bags of one sort: how many, and what they cost altogether. */
 export type Bags = Record<string, [n: number, cost: number]>;
