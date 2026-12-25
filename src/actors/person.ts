@@ -210,6 +210,8 @@ export class Person implements FighterNpc {
     this.freeTurn(); this.guard(false); const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; this.turnTo = Math.atan2(-dx, -dz); this.kx += (dx / l) * v; this.kz += (dz / l) * v; this.rig?.stop(true, 0.15); this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 }); this.thud = (0.86 - at) / 1.15; this.busy = this.sat = false; const d = ((this.rig?.lib.get('knockdown').dur ?? 1.4) - at) / 1.15; this.downT = d + (forGood ? 1e9 : 0.6 + Math.random() * 0.6); this.fleeT = 0; this.interrupt(); this.lead = null;
     if (forGood) { this.health = 0; this.down = true; this.hostile = false; this.c.g.emit('npc:down', { npc: this }); if (this.ambient) this.downT = d + 9; }
   }
+  /** Somebody helps him up from where he lies: he comes round with this much of his strength. */
+  rise(health = 0.5) { if (this.gone || this.downT <= 0) return; this.health = this.max * health; this.downT = 1e-4; }
   // ---- in a car: ride.ts ----
   /** On his way into a car, in it or on his way out. */ ride: Ride | null = null; get seated(): Vehicle | null { return this.ride?.inside ? this.ride.car : null; } get scene() { return this.c.g.scene; } get vehicles() { return this.c.g.vehicles; } floorAt(p: THREE.Vector3) { return this.c.g.world.floorAt(p.x, p.z, p.y + 0.6); }
   /** Walks to his door and gets in; true once he sits. Seats: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him. `now`: he sits there already. */
