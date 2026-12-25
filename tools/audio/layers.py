@@ -351,6 +351,13 @@ def speaker_on(): out('speaker_on', [stack((0, bit('ehum', CLICK, .05, 300, 5000
 def speaker_off(): out('speaker_off', [stack((0, bit('stat', t, .2, 450, 3600, g=.5, a=.01, b=.06)), (.18, bit('ehum', CLICK, .06, 200, 5000, r, a=.0005, lead=.002))) for t, r in ((6.3, 1), (8.1, .85))], -24, ['stat', 'ehum'])
 
 
+# ---------- a fight around him: men who call out without words, and his own body ----------
+def call(): c = 'act_cattle2'; at('call', -22, [(c, a - .02, b - a + .12) for a, b in ((.16, .58), (1.58, 1.94), (5.28, 5.6), (9.76, 10.14), (10.82, 11.2), (11.34, 11.66), (15.3, 15.64), (16.18, 16.56), (17.94, 18.3), (20.72, 21.1))], -3, lo=130, hi=9000, a=.008)
+def call_long(): at('call_long', -22, [('act_cattle', 7.34, .56), ('act_cattle', 8.9, .72), ('act_cattle', 10.26, .8), ('act_men', 7.55, 1.2)], -3, lo=130, hi=8000, a=.01)
+def call_hurt(): at('call_hurt', -22, [('act_groan', .4, .5), ('act_groan', 2.9, 1.0), ('act_groan', 9.54, .95), ('act_pain', 13.52, .5), ('act_pain', 17.24, .55), ('act_grunts', 3.22, .5), ('act_mgrunt', 2.0, .7)], -3, lo=110, hi=8000, a=.01)
+def heart(): out('heart', [bit('act_heart', t, .62, 28, 260, a=.012, b=.15, lead=.02, clean=1) for t in (.74, 1.8, 3.96, 5.02, 7.16)], -20, ['act_heart'], -4)
+def breath_hard(): out('breath_hard', [bit('act_puff', t, d, 250, 8000, a=.08, b=.25, lead=0, clean=1.1) for t, d in ((5.36, 1.4), (6.76, 1.6), (2.9, 1.1), (1.74, 1.2))], -28, ['act_puff'], -6)
+
 if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and k != 'stack' and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0}
     for q in NAMES or F:

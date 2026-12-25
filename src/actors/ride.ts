@@ -21,7 +21,7 @@ export class Ride {
   static to(p: Person, v: Vehicle, seat: number, run = false) { const c = (v as Car).cabin?.(seat); return c && p.rig ? new Ride(p, v as Car, c, seat, run) : null; }
   /** The car has his body. */ get inside() { return this.stage !== 'walk' && this.stage !== 'door'; }
   /** Beside the door, clear of it when it swings open: to the left and to the front of the middle of the car. */
-  private get beside(): [number, number] { const { c } = this; return [this.side * (this.car.model.hw + 0.5), c.door ? Math.min(c.door[0] - 0.12, c.seat[2] - 0.2) : c.gap ?? c.seat[2]]; }
+  private get beside(): [number, number] { const { c } = this; return [this.side * (c.stand ?? this.car.model.hw + 0.5), c.door ? Math.min(c.door[0] - 0.12, c.seat[2] - 0.2) : c.gap ?? c.seat[2]]; }
   private world(l: number, f: number, out: THREE.Vector3) { const { position: P, yaw } = this.car, s = Math.sin(yaw), c = Math.cos(yaw); return out.set(P.x + c * l + s * f, P.y, P.z - s * l + c * f); }
   /** Round the corners of the car, the shorter way. */
   private way(l: number, f: number): [number, number, boolean] {
