@@ -22,7 +22,7 @@ export function bots() {
 }
 export const limit = 1700, half = 'gate';
 /** Two wrong answers at the first post. */
-export const lose = async (t) => { await t.open('qa&mission=s04_road&step=1'); await t.until('on the road', () => __bot.step() === 's04_road/first', 60); await t.ev(() => { window.__wrong = true; }); await t.autopilot(bots); };
+export const lose = async (t) => { await t.open('qa&mission=s04_road&step=1'); await t.until('on the road', () => __bot.step() === 's04_road/first', 60); await t.ev(() => { window.__wrong = true; }); await t.autopilot(bots); await t.until('at the first post', () => /^Say where/.test(__bot.obj()), 330); };
 export const why = /Two wrong answers/;
 export const jobs = { 'dust-s04_road': async (t) => { let n = 0; const seen = new Set(); await t.mission('s04_road', limit, async (s) => { if (!n++) await t.autopilot(bots); await look(t, s, seen); }, '&way=dust'); const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok('never lost on the way', !a.fails.length, JSON.stringify(a.fails)); } };
 /** One picture of every moment that matters. */
