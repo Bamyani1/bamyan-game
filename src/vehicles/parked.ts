@@ -6,7 +6,7 @@ import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
 import { middleOf, tileKey } from '../world/valley/format';
-import { lakeStop, townStop } from '../world/amir/stops';
+import { lakeStop, townStop, westStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; look: Look; color: THREE.Color; hex: number; dust: number; m: THREE.Matrix4; car: Car | null; /** 0 not checked yet, 1 free, 2 blocked by a wall or stall */ ok: 0 | 1 | 2; /** driven away or wrecked */ gone: boolean; hide: boolean; /** times moved along the row to find room */ tries: number; /** tile of the valleys it stands in */ tile?: number }
 interface List { mesh: THREE.InstancedMesh; a: THREE.InstancedBufferAttribute; b: THREE.InstancedBufferAttribute; n: number; cap: number; /** which vehicle the buffers hold in each place, and whether that is new for the graphics chip */ has: (Spot | null)[]; fresh: boolean }
@@ -36,7 +36,7 @@ export class ParkedRows {
   /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
   private village(i: number, k: number) {
     const W = this.x.g.world, key = tileKey(i, k), H = W.light?.tiles.get(key)?.houses, X = middleOf(i), Z = middleOf(k);
-    if (W.amir) { const v = lakeStop(W).van; if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) { const s = this.waiting(v); if (s) s.tile = key; } }
+    if (W.amir) for (const { van: v } of [lakeStop(W), westStop(W)]) if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) { const s = this.waiting(v); if (s) s.tile = key; }
     if (!H) return; const seed = this.seed; this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);
     const inside = (x: number, z: number, r: number) => { for (let e = 0; e < H.length; e += 7) { const dx = x - X - H[e] / 16, dz = z - Z - H[e + 1] / 16, a = H[e + 2] / 16 + r, b = H[e + 3] / 16 + r; if (dx * dx + dz * dz > a * a + b * b) continue; const t = (H[e + 4] / 1e4) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); if (Math.abs(dx * c + dz * s) < a && Math.abs(dz * c - dx * s) < b) return true; } return false; };
     for (let e = 0; e < H.length; e += 7) {

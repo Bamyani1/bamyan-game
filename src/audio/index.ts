@@ -3,6 +3,7 @@ import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Ambience } from './ambience';
 import { Mixer } from './mixer';
 import { Music } from './music';
+import { Radio } from './radio';
 import { SOUNDS, STATES } from './sounds';
 import { VehicleSounds } from './vehicles';
 
@@ -12,10 +13,10 @@ const pitch = (n: Npc) => (n.model.startsWith('woman') ? 1.45 : n.model === 'boy
 
 export function create(g: Game): System {
   let m: Mixer; try { m = new Mixer(g.assets.base + 'audio/'); } catch { g.audio = { play() {}, loop: () => DEAD, music() {}, duck() {}, radio() {}, setVolume() {} }; return { name: 'audio' }; }
-  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
+  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m), radio = new Radio(g, m, music); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
   const api: AudioApi = {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
-    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, duck: (d) => m.duck(d), radio: (on) => m.radio(on), setVolume: (k, v) => m.volume(k, v), prepare: (what) => m.prepare(what), add: (id, list, base) => m.add(id, list, base), forget: (id) => m.forget(id),
+    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, get mood() { return music.want; }, duck: (d) => { m.duck(d); radio.duck(d); }, radio: (k) => (k === 'next' ? radio.press() : radio.off()), setVolume: (k, v) => m.volume(k, v), has: (n) => m.has(n), prepare: (what) => m.prepare(what), add: (id, list, base) => m.add(id, list, base), forget: (id) => m.forget(id),
   };
   // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
   music.suits = (last, first) => {
@@ -55,12 +56,12 @@ export function create(g: Game): System {
   };
 
   const f = new THREE.Vector3(), u = new THREE.Vector3(), c = new THREE.Vector3(); let slow = 0, half = 0;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, veh, amb, api } });
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, veh, amb, radio, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
     init() { // never blocks the start of the game: sounds appear as they arrive
-      amb.init(); void (async () => {
+      amb.init(); radio.init(); void (async () => {
         await m.start(); ready = true; if (music.want) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
         const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb' && !s.set).map((s) => s.file))].filter((n) => m.has(n));
         await m.loadAll(all.filter((n) => /^(ui_|step_|run_)/.test(n) && !/_(mud|carpet|snow)$/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke', 'buggy']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
@@ -69,7 +70,7 @@ export function create(g: Game): System {
     },
     late(dt) { // also runs while paused, with dt = 0
       half ^= 1; g.camera.getWorldPosition(c); g.camera.getWorldDirection(f); u.set(0, 1, 0).applyQuaternion(g.camera.quaternion); m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z); if (lost && g.time > lostT) { if (!music.want) music.set(lost); lost = null; } if ((slow += Math.max(dt, 0.016)) > 0.1) { music.update(slow); slow = 0; } if (dt <= 0) return;
-      veh.update(dt); if (ready) amb.update(dt);
+      veh.update(dt); if (ready) amb.update(dt); radio.update(dt);
       if (g.player.state === 'foot') { const vy = g.player.velocity.y; if (!air && vy > 2.4 && airY <= 1) { air = true; const p = g.player.position; at('cloth', p, 1, 1, 1); at('grunt', p, 0.4, 1.05, 1.5); } else if (vy <= 0.1) air = false; airY = vy;
         // a run that stops at once slides on loose ground; after a long one he is out of breath
         const V = g.player.velocity, sp = Math.hypot(V.x, V.z), p = g.player.position; if (sp > 4) fast = Math.min(1, fast + dt * 3); else { if (fast > 0.8 && sp < 1.5 && vy > -1 && /dirt|gravel|rock/.test(under)) at('scuff', p, 0.9); fast = sp < 1.5 ? 0 : Math.max(0, fast - dt * 4); }
