@@ -76,7 +76,7 @@ export const GOAL = {
   rifle: [["Take back Kaka's rifle", 'تفنگ کاکا را پس بگیر'], ['It lies in the crate beside the hut', 'در صندوق پهلوی اتاقک است']],
   cover: [['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'], ['The guards come from both sides of the road', 'پیره‌دارها از دو طرف سرک می‌آیند']],
   hold: [['Beat the guards from behind the sandbags', 'از پشت بوجی‌های ریگ پیره‌دارها را شکست بده'], ['The clock above shows when the gun truck comes', 'ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد']],
-  ready: [['Get behind a wall before the gun truck comes', 'پیش از رسیدن موتر ماشیندار پشت یک دیوار شو'], ['It comes from the east. The clock above shows when', 'از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت می‌رسد']],
+  ready: [['Get behind the wall', 'پشت دیوار شو'], ['The gun truck is coming. The clock above shows when', 'موتر ماشیندار می‌آید. ساعت بالا نشان می‌دهد چه وقت می‌رسد']],
   stop: [['Stop the gun truck', 'موتر ماشیندار را ایستاد کن'], ['Stay behind a wall while it shoots. While it loads, shoot at the engine in front', 'تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن']],
 } satisfies Record<string, [Pair, Pair]>;
 /** Said when he does not get on. */
@@ -107,7 +107,7 @@ export const TIP = {
 } satisfies Record<string, Pair>;
 /** What E does, and the names on the marks and bars. */
 export const DO = {
-  post: ['Police post', 'پوسته پولیس'], past: ['Generator', 'جنراتور'], crate: ["Kaka's rifle", 'تفنگ کاکا'], bags: ['Sandbags', 'بوجی‌های ریگ'], rifle: ['Take the rifle', 'تفنگ را بگیر'], bullets: ['Take bullets', 'مرمی بگیر'], cable: ['Pull the battery cable', 'سیم بطری را بکش'], bottle: ['Take the gas bottle', 'بالون گاز را بگیر'], put: ['Put the bottle down', 'بالون را بمان'], gas: ['Gas bottle', 'بالون گاز'], here: ['It will stop here', 'اینجا ایستاد می‌شود'], truck: ['Gun truck', 'موتر ماشیندار'],
+  post: ['Police post', 'پوسته پولیس'], past: ['Generator', 'جنراتور'], crate: ["Kaka's rifle", 'تفنگ کاکا'], bags: ['Sandbags', 'بوجی‌های ریگ'], wall: ['Wall', 'دیوار'], rifle: ['Take the rifle', 'تفنگ را بگیر'], bullets: ['Take bullets', 'مرمی بگیر'], cable: ['Pull the battery cable', 'سیم بطری را بکش'], bottle: ['Take the gas bottle', 'بالون گاز را بگیر'], put: ['Put the bottle down', 'بالون را بمان'], gas: ['Gas bottle', 'بالون گاز'], here: ['It will stop here', 'اینجا ایستاد می‌شود'], truck: ['Gun truck', 'موتر ماشیندار'],
 } satisfies Record<string, Pair>;
 const men = (n: number): Pair => (n === 1 ? ['One man comes', 'یک نفر'] : ['Two men come', 'دو نفر']);
 type Note = [title: Pair, text: Pair];

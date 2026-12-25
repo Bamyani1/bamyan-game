@@ -2693,8 +2693,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دارها از دو طرف سرک می‌آیند | The guards come from both sides of the road | Latif's Roof |
 | از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Beat the guards from behind the sandbags | Latif's Roof |
 | ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد | The clock above shows when the gun truck comes | Latif's Roof |
-| پیش از رسیدن موتر ماشیندار پشت یک دیوار شو | Get behind a wall before the gun truck comes | Latif's Roof |
-| از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت می‌رسد | It comes from the east. The clock above shows when | Latif's Roof |
+| پشت دیوار شو | Get behind the wall | Latif's Roof |
+| موتر ماشیندار می‌آید. ساعت بالا نشان می‌دهد چه وقت می‌رسد | The gun truck is coming. The clock above shows when | Latif's Roof |
 | موتر ماشیندار را ایستاد کن | Stop the gun truck | Latif's Roof |
 | تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it loads, shoot at the engine in front | Latif's Roof |
 | طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Latif's Roof |
@@ -2720,6 +2720,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پوسته پولیس | Police post | Latif's Roof |
 | تفنگ کاکا | Kaka's rifle | Latif's Roof |
 | بوجی‌های ریگ | Sandbags | Latif's Roof |
+| دیوار | Wall | Latif's Roof |
 | تفنگ را بگیر | Take the rifle | Latif's Roof |
 | مرمی بگیر | Take bullets | Latif's Roof |
 | سیم بطری را بکش | Pull the battery cable | Latif's Roof |
