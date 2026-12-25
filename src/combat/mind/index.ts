@@ -26,7 +26,8 @@ export class Minds implements Stage {
   add(s: Soldier, o: Join = {}): () => void {
     const m = new Mind(this, s, o.round); const name = o.squad ?? '';
     let q = this.squads.find((c) => c.side === s.side && c.name === name && (name || (c.up.length < 8 && flat(c.middle(mid), s.position) < 35))); if (!q) this.squads.push((q = new Squad(this, s.side, name))); m.squad = q; q.add(m, o.leader); this.men.push(m);
-    const near = s.near?.bind(s), take = s.take.bind(s); s.near = (at, gap, by) => { near?.(at, gap, by); m.passed(gap, by); }; s.take = (b) => { const r = take(b); if (s.alive) m.struck(b.by); else { this.fair.free(s); q.fell(m); } return r; }; return () => this.remove(s);
+    const near = s.near?.bind(s), take = s.take.bind(s); s.near = (at, gap, by) => { near?.(at, gap, by); m.passed(gap, by); }; s.take = (b) => { const r = take(b); if (s.alive) m.struck(b.by); else { this.fair.free(s); q.fell(m); } return r; }; 
+    /* led by somebody else for a while: he leaves everything as it is, and begins anew when he comes back */ const rest = s.rest.bind(s); s.rest = (on) => { const was = s.resting; if (on && !was) m.leave(); rest(on); if (!on && was && !s.resting) m.fresh(); }; return () => this.remove(s);
   }
   remove(s: Soldier) { const i = this.men.findIndex((m) => m.s === s); if (i < 0) return; const [m] = this.men.splice(i, 1); m.squad.drop(m); if (!m.squad.men.length) this.squads.splice(this.squads.indexOf(m.squad), 1); this.fair.free(s); }
   of(s: Soldier) { return this.men.find((m) => m.s === s); }
