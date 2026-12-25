@@ -1,6 +1,7 @@
 // Pictures of shots and bursts in the light of the game, without the game: node tools/qa/fx.mjs <outdir> [names] [--night] [--high]
 //   back    over the shoulder, five moments of one shot       burstfire  the same in a long burst       front   seen from the target
 //   walls   what a bullet does to each stuff, four moments    holes      the marks from close by        cases   cases on the ground
+//   aim, sight  past the gun and through the sights        buggy     the heavy gun on the buggy   floor   shots into the ground
 //   blast   a grenade, eight moments                          rocket     the same, bigger and further   car     holes that go along    cost  time for the script
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const args = process.argv.slice(2), flags = args.filter((a) => a.startsWith('--')), [out = 'work/fx', want = 'back,walls,holes,blast'] = args.filter((a) => !a.startsWith('--')), night = flags.includes('--night'), tag = night ? '_night' : ''; fs.mkdirSync(out, { recursive: true });

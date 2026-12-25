@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Game, V3, Vehicle } from '../core/types';
 import { light } from '../world/air';
+import { FACE, seen as wall } from './stuff';
 import type { Gun, Landed, Stuff } from './types';
 
 const MAX = 1500, W = 40, HOLES = 200, BURNS = 10, MARKS = HOLES + BURNS;
@@ -14,8 +15,8 @@ const X = 0, Y = 1, Z = 2, VX = 3, VY = 4, VZ = 5, AGE = 6, LIFE = 7, S0 = 8, S1
 type RGB = readonly [number, number, number];
 interface Kind { /** colour of the dust, of the inside of a hole */ dust: RGB; hole: RGB; /** dust: how much, how wide in m */ much: number; wide: number; /** pieces that fly, their size in m, length to width */ chips: number; size: number; long: number; sparks: number; /** first picture, how many, width of the mark in m, dull, metal, depth */ mark?: [number, number, number, number, number, number] }
 const K: Record<Stuff, Kind> = {
-  mudbrick: { dust: [0.52, 0.36, 0.21], hole: [0.43, 0.27, 0.13], much: 1.15, wide: 0.72, chips: 13, size: 0.021, long: 1.2, sparks: 0, mark: [0, 8, 0.19, 1, 0, 0.16] },
-  stone: { dust: [0.53, 0.42, 0.29], hole: [0.46, 0.31, 0.175], much: 0.95, wide: 0.58, chips: 11, size: 0.016, long: 1.3, sparks: 2, mark: [8, 6, 0.15, 0.95, 0, 0.12] },
+  mudbrick: { dust: [0.5, 0.385, 0.26], hole: [0.4, 0.295, 0.185], much: 1.15, wide: 0.72, chips: 13, size: 0.021, long: 1.2, sparks: 0, mark: [0, 8, 0.19, 1, 0, 0.16] },
+  stone: { dust: [0.5, 0.43, 0.34], hole: [0.4, 0.34, 0.265], much: 0.95, wide: 0.58, chips: 11, size: 0.016, long: 1.3, sparks: 2, mark: [8, 6, 0.15, 0.95, 0, 0.12] },
   earth: { dust: [0.46, 0.33, 0.2], hole: [0.27, 0.18, 0.1], much: 1.3, wide: 0.66, chips: 16, size: 0.018, long: 1.1, sparks: 0, mark: [14, 4, 0.21, 1, 0, 0.14] },
   wood: { dust: [0.46, 0.35, 0.23], hole: [0.6, 0.42, 0.24], much: 0.5, wide: 0.34, chips: 14, size: 0.0065, long: 6, sparks: 0, mark: [18, 6, 0.13, 0.9, 0, 0.14] },
   metal: { dust: [0.4, 0.4, 0.4], hole: [0.62, 0.62, 0.62], much: 0.3, wide: 0.3, chips: 0, size: 0.01, long: 1, sparks: 16, mark: [24, 8, 0.045, 0.38, 0.85, 0.2] },
@@ -30,6 +31,9 @@ const FLASH: Record<Gun['kind'], [number, number, number, number]> = { rifle: [0
 /** Cases, m: half length, half width; brass or a red shell. */
 const CASES: Record<Gun['kind'], [number, number, number]> = { rifle: [0.021, 0.0052, 0], smg: [0.0098, 0.005, 1], sniper: [0.027, 0.006, 0], shotgun: [0.034, 0.0102, 2], pistol: [0.0095, 0.005, 1], machine: [0.026, 0.006, 0] };
 const V = () => new THREE.Vector3(), _d = V(), _n = V(), _u = V(), _r = V(), _q = V(), _c = V(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), ray = new THREE.Raycaster(), BLACK: RGB = [0.05, 0.047, 0.043];
+/** A road of asphalt: as stone, but dark. */
+const TAR: Kind = { ...K.stone, dust: [0.36, 0.33, 0.29], hole: [0.17, 0.165, 0.16], sparks: 3 };
+const BRICK: Kind = { ...K.stone, dust: [0.5, 0.31, 0.21], hole: [0.42, 0.2, 0.12] };
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a), pick = (n: number) => (Math.random() * n) | 0, smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /** Two directions across n. */
 const across = (n: V3) => { _u.set(0, 1, 0); if (Math.abs(n.y) > 0.9) _u.set(1, 0, 0); _r.crossVectors(_u, n).normalize(); _u.crossVectors(n, _r); };
@@ -119,8 +123,10 @@ export class Fx {
   // ---- where it lands ----
   /** Dust, chips and a hole in that stuff; on a body a puff out of the cloth, never blood. */
   land(l: Landed, dir: V3, power = 1) {
-    if (!this.ready || !l.stuff) return; const k = K[l.stuff], n = _n.copy(l.normal ?? _d.copy(dir).negate()).normalize(), at = _c.copy(l.at), far = this.g.camera.position.distanceTo(at); if (far > 320) return; this.spot.copy(at); if (l.car && !this.skin(l.car, at, n, dir)) return;
-    if (k.mark && l.stuff !== 'cloth') this.mark(k, at, n, 0.8 + 0.25 * Math.min(2.4, power), l.car);
+    if (!this.ready || !l.stuff) return; let k = K[l.stuff], bare = true; const n = _n.copy(l.normal ?? _d.copy(dir).negate()).normalize(), at = _c.copy(l.at), far = this.g.camera.position.distanceTo(at); if (far > 320) return; this.spot.copy(at); if (l.car && !this.skin(l.car, at, n, dir)) return;
+    if (l.stuff === 'stone' && n.y > 0.7 && this.g.world.surfaceAt(at.x, at.z) === 'asphalt') k = TAR;
+    else if (!l.car && l.stuff !== 'body' && Math.abs(n.y) < 0.5 && this.g.world.made) { const f = wall(this.g, at, dir.x, dir.y, dir.z); if (f > 0) { at.addScaledVector(dir, FACE.d); n.set(FACE.x, 0, FACE.z); if (FACE.kind === 8) k = BRICK; } else bare = f < 0; }
+    if (k.mark && bare && l.stuff !== 'cloth') this.mark(k, at, n, 0.8 + 0.25 * Math.min(2.4, power), l.car);
     const p = this.p, few = this.busy > 2 ? 0.4 : 1, f = Math.sqrt(Math.min(2.2, Math.max(0.6, power))), sun = this.sunny(at, n), ground = n.y > 0.7, floor = ground ? at.y : this.floor(at.x + n.x * 0.25, at.y + 0.1, at.z + n.z * 0.25), lod = far > 90 ? 0.25 : 1; this.busy++; across(n); const ax = _r.x, ay = _r.y, az = _r.z, bx = _u.x, by = _u.y, bz = _u.z;
     /* back out of the hole: between the way it came and straight off the wall */ const out = _d.copy(dir).addScaledVector(n, -2 * dir.dot(n)).multiplyScalar(0.35).addScaledVector(n, 0.8).normalize(), wide = k.wide * f, seen = 1 + Math.min(1, far / 90);
     const spray = (o: number, v: number, cone: number) => { const a = rnd(0, 6.283), r = cone * Math.sqrt(Math.random()), c = Math.cos(a) * r, s = Math.sin(a) * r; p[o + VX] = (out.x + ax * c + bx * s) * v; p[o + VY] = (out.y + ay * c + by * s) * v; p[o + VZ] = (out.z + az * c + bz * s) * v; };
