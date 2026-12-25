@@ -44,7 +44,7 @@ class Night {
   }
   /** Gorgak comes with him. A bark turns the light on the bridge, and every guard who hears it. */
   async wolf() { const P = this.m.g.player; this.dog = await joinWolf(this.m, { x: P.position.x - 1.5, z: P.position.z - 1, yaw: P.yaw }, { away: 1e6, foes: () => this.guards.map((q) => q.n), onNoise: (p, r) => this.heard(p, r) }); /* no time to stroke him tonight */ this.m.g.interact.remove('gorgak'); }
-  private heard(p: V3, r: number) { if (this.lamp && !this.lamp.cut) { this.barked = true; this.lamp.turn(p, 12); } for (const q of this.guards) if (!q.n.down && flat(q.n.position, p) < Math.max(60, r)) { q.n.faceTo(p.clone()); q.t = 11; } }
+  private heard(p: V3, r: number) { if (this.lamp && !this.lamp.cut) { this.barked = true; this.lamp.turn(p, 18); } for (const q of this.guards) if (!q.n.down && flat(q.n.position, p) < Math.max(60, r)) { q.n.faceTo(p.clone()); q.t = 18; } }
   /** Stops, looks there and growls. */
   growl(p: V3) { this.dog.look(p, 4); this.dog.act('growl'); }
   /** The whole valley goes dark but for the fires. */
@@ -64,7 +64,7 @@ class Night {
   private beams(l: Glow, v: Vehicle) {
     const c = this.m.g.camera.position, d = flat(v.position, c); if (d > 320 || v.position.y < -50) return; const y = v.yaw, s = Math.sin(y), q = Math.cos(y), k = Math.min(1, (320 - d) / 80), nose = v.kind === 'truck' ? 3.3 : 2.35, x = v.position.x + s * nose, z = v.position.z + q * nose;
     if (d < 150) l.field(x, z, y, 0.4, 24, TONES.beam, 0.3 * k, true); const ahead = (c.x - x) * s + (c.z - z) * q > 0;
-    for (const w of [-0.72, 0.72]) { const p = V(x + q * w, v.position.y + 0.85, z - s * w); l.cone(p, y, 0.03, 13, 0.2, TONES.beam, 0.05 * k); if (ahead) { l.flash(p, 0.2, TONES.beam, 1.6 * k); l.flash(p, 1 + d * 0.008, TONES.beam, 0.3 * k); } else l.flash(V(p.x - s * nose * 2, p.y + 0.1, p.z - q * nose * 2), 0.16, TONES.found, 0.8 * k); }
+    for (const w of [-0.72, 0.72]) { const p = V(x + q * w, v.position.y + 0.85, z - s * w); l.cone(p, y, 0.03, 13, 0.2, TONES.beam, 0.05 * k); if (ahead) { l.flash(p, 0.2, TONES.beam, 1.6 * k); l.flash(p, 0.8 + d * 0.008, TONES.beam, 0.13 * k); } else l.flash(V(p.x - s * nose * 2, p.y + 0.1, p.z - q * nose * 2), 0.16, TONES.found, 0.8 * k); }
   }
   update(dt: number) {
     if (!dt) return; const m = this.m, g = m.g, P = g.player, scene = this.busy || P.state === 'scripted'; if (scene !== this.eyes.busy) this.dog?.freeze(scene); this.eyes.busy = scene; this.fires.update(dt); this.far(dt); if (!scene) this.lights.update(dt); this.eyes.update(dt);
@@ -111,12 +111,12 @@ const NIGHT: TaleMission = {
       const n = await begin(m), g = m.g, D = n.dog; if (!near(m, WEST, 20)) await later(m, () => { n.folk.clear(); at(m, WEST); D.place(WEST.x - 2, WEST.z - 1, WEST.yaw); }); n.column.splice(0).forEach((v) => { m.cars.delete(v.id); v.remove(); }); n.eyes.list = []; goal(m, GOAL.corner); m.mark('goal', on(m, NOOK), 'objective', LABEL.bridge, true); await m.until(() => near(m, NOOK, 4.5));
       n.roll(5, 398, 8.5); goal(m, GOAL.trucks); n.growl(on(m, { x: -306, z: -200 })); chat(m, TRUCKS.growl); m.mark('goal', on(m, NOOK), 'objective', LABEL.corner); let t = 0, told = false;
       await m.until((dt) => { t += dt; if (!told && t > 5) { told = true; chat(m, TRUCKS.many); } return t > 34 || (t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16)); });
-      goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', LABEL.bridge, true); chat(m, TRUCKS.now); await m.until(() => near(m, EAST, 6));
+      goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', LABEL.bridge, true); chat(m, TRUCKS.now); await m.until(() => near(m, EAST, 8)); m.mark('goal', on(m, BANK), 'objective', LABEL.bridge, true); await m.until(() => near(m, BANK, 5));
     } },
     { id: 'river', back: async (m) => { at(m, BANK); (await begin(m)).dog.place(BANK.x - 1.5, BANK.z - 1); }, enter: async (m) => {
-      const n = await begin(m), g = m.g, D = n.dog; n.lamp = n.lights.add(LAMP); ROUNDS.forEach((r, i) => n.guard('bridge' + i, i, r.map(([x, z]) => ({ x, z })), 15)); goal(m, GOAL.river); m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true); chat(m, RIVER.bridge); let sent = false, a = 0; const wet = () => near(m, SHORE, 60) && g.world.nearestRoad(g.player.position.x, g.player.position.z, 40) !== null;
-      g.interact.add({ id: 'send', pos: () => g.player.position, r: 4, label: LABEL.send, priority: 1, enabled: () => !sent && wet() && g.player.state === 'foot', run: () => { sent = true; chat(m, RIVER.go); n.barked = false; const [x, z] = BARK[1]; void D.lure(x, z).then(() => D.heel()); let told = false; m.each(() => { if (n.barked && !told) { told = true; chat(m, RIVER.dog); } }); } }); m.after(() => g.interact.remove('send'), true);
-      let t = 0; m.each((dt) => { t += dt; if (a === 0 && t > 4) { a = 1; note(m, NOTE.bark); } if (sent && a < 2) { a = 2; } }); await m.until(() => near(m, SHORE, 5)); D.heel(); if (flat(D.position, g.player.position) > 18) D.place(g.player.position.x - 2, g.player.position.z + 1); if (sent) chat(m, RIVER.brave); n.eyes.busy = false;
+      const n = await begin(m), g = m.g, D = n.dog; n.lamp = n.lights.add(LAMP); ROUNDS.forEach((r, i) => n.guard('bridge' + i, i, r.map(([x, z]) => ({ x, z })), 15)); goal(m, GOAL.send); m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true); chat(m, RIVER.bridge); let sent = false;
+      g.interact.add({ id: 'send', pos: () => g.player.position, r: 4, label: LABEL.send, priority: 1, enabled: () => !sent && near(m, BANK, 16) && g.player.state === 'foot', run: () => { sent = true; chat(m, RIVER.go); goal(m, GOAL.wait); void (async () => { for (let i = 0; i < 3 && !n.barked && !m.over; i++) { if (i) D.place(...BARK, 0); /* something stood in his way */ await D.lure(...BARK); } if (n.lamp) D.heel(); })(); } }); m.after(() => g.interact.remove('send'), true);
+      n.barked = false; let told = false; await m.until(() => { if (n.barked && !told) { told = true; chat(m, RIVER.dog); goal(m, GOAL.river); } return near(m, SHORE, 5); }); D.heel(); if (flat(D.position, g.player.position) > 18) D.place(g.player.position.x - 2, g.player.position.z + 1); if (sent) chat(m, RIVER.brave); n.eyes.busy = false;
     } },
     { id: 'bazaar', back: async (m) => { at(m, { ...SHORE, yaw: 1.7 }); (await begin(m)).dog.place(SHORE.x - 1.5, SHORE.z); }, enter: async (m) => {
       const n = await begin(m), g = m.g, P = g.player; for (const q of n.guards.splice(0)) { q.n.remove(); m.people.delete(q.n.id); g.ui.unmark(q.n.id); } n.eyes.list = []; n.lamp?.silence(); goal(m, GOAL.bazaar); let to: { x: number; z: number } = GAP; m.mark('goal', () => on(m, to), 'objective', LABEL.home, true); const { h, wood } = pinned(m); let a = 0, up = false;
