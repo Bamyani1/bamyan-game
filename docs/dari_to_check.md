@@ -1778,6 +1778,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ایستگاه مینی‌بس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
+- وقتی عسکرها پشتت استند، نی : "not while the soldiers are after you"; اول از دست عسکرها خلاص شو. : "Get away from the soldiers first." : why the road trip has to wait in the occupied town
 
 ### radio (src/audio/radio.ts, docs/credits/radio.json)
 
