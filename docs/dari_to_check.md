@@ -2748,8 +2748,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نان برای یک گرگ | Bread for a Wolf | Bread for a Wolf |
 | گرگک زنده است. پیش از شکارچی‌ها پیدایش کن. | Gorgak the wolf is alive. Find him before the hunters do. | Bread for a Wolf |
 | گرگت، گرگک، همان شبی که لشکر تاریک آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن. | Your wolf Gorgak ran away hurt the night the Dark Army came. Two hunters with nets are looking for him. Find him before they do. | Bread for a Wolf |
-| نان یک چوپان گم می‌شود، مگر گوسفندش نی. جای پای گرگک را تا مغاره‌های قول اکرم بگیر. | A shepherd misses bread, but no sheep. Follow the tracks of Gorgak to the caves of Qoul-i Akram. | Bread for a Wolf |
-| گرگ مه، گرگک، همان شبی که لشکر تاریک آمد زخمی گریخت. | My wolf Gorgak ran away hurt, the night the Dark Army came. | Bread for a Wolf |
+| نان یک چوپان گم می‌شود، مگر گوسفندش نی. رد پای گرگک را تا مغاره‌های قول اکرم دنبال کن. | A shepherd misses bread, but no sheep. Follow the tracks of Gorgak to the caves of Qoul-i Akram. | Bread for a Wolf |
+| گرگم، گرگک، همان شبی که لشکر تاریک آمد زخمی گریخت. | My wolf Gorgak ran away hurt, the night the Dark Army came. | Bread for a Wolf |
 | حالا نان یک چوپان گم می‌شود، مگر گوسفندش نی. حتماً گرگک است! | Now a shepherd misses bread, but no sheep. That must be Gorgak! | Bread for a Wolf |
 | هر شب یک دزد نانم را می‌برد. گوسفندهایم پهلویش استند، و او به یکی هم دست نمی‌زند. | Every night a thief takes my bread. My sheep stand beside it, and he does not touch one. | Bread for a Wolf |
 | او گرگ مه است. در حویلی مه با نان کلان شده. پس زنده است! | That is my wolf. He grew up in my yard, with bread. So he is alive! | Bread for a Wolf |
@@ -2764,7 +2764,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | این جای پاها تازه است. امروز صبح اینجا بوده. | These tracks are fresh. He was here this morning. | Bread for a Wolf |
 | مغاره‌ها آنجاست. | There are the caves. | Bread for a Wolf |
 | جای پای بعدی باید … باشد، حدود NaN متر. | The next track must be (, about NaN metres. | Bread for a Wolf |
-| صدای نفر از پشت سرم می‌آید. دو شکارچی همین جای پا را می‌گیرند. | I hear men behind me. The two hunters follow the same tracks as I do. | Bread for a Wolf |
+| صدای نفر از پشت سرم می‌آید. دو شکارچی همین رد پا را دنبال می‌کنند. | I hear men behind me. The two hunters follow the same tracks as I do. | Bread for a Wolf |
 | گوسفندها! اگر سر جای پا راه بروند، شکارچی‌ها هیچ چیز نمی‌بینند. | The sheep! If they walk over the tracks, the hunters see nothing. | Bread for a Wolf |
 | باید پشت سرشان بروم. گوسفند از آدم دور می‌رود. | I must go behind them. Sheep walk away from a man. | Bread for a Wolf |
 | خوب شد. حالا اینجا فقط جای سم مانده. | Good. Now only hooves are left here. | Bread for a Wolf |
@@ -2783,29 +2783,29 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پایت را نشان بده. مرمی فقط خراشش داده. پس راه رفته می‌توانی. | Show me your leg. The bullet only touched it. You can walk again. | Bread for a Wolf |
 | تنهای تنها دنبال موترشان دویدی. حالا باز یکجا می‌رویم. | You ran after their truck, all alone. Now we go together again. | Bread for a Wolf |
 | چیزی می‌شنوی؟ شکارچی‌ها. پشت آن تپه استند. | You hear something? The hunters. They are behind that hill. | Bread for a Wolf |
-| دو نفر، با جال و ریسمان، مگر بی تفنگ. پیش چند صندوق ایستاد استند. | Two men, with nets and ropes, but no guns. They stand in front of some crates. | Bread for a Wolf |
+| دو نفر با جال، مگر بی تفنگ. چند صندوق را نگهبانی می‌کنند. می‌خواهم ببینم در آن‌ها چی است. | Two men with nets, but no guns. They guard some crates. I want to see what is in them. | Bread for a Wolf |
 | گرگ! آنجاست! جال را بگیر! | The wolf! There he is! Get the net! | Bread for a Wolf |
 | دنبالش می‌دوند. حالا زود پیش صندوق‌ها. | They run after him. Now to their crates, quick. | Bread for a Wolf |
 | حالا، گرگک! | Now, Gorgak! | Bread for a Wolf |
 | همان بچه چوپان! دروغ گفت! | The boy with the sheep! He lied to us! | Bread for a Wolf |
 | یک ساعت خواب استند. آفرین، گرگ. | They will sleep for an hour. Good wolf. | Bread for a Wolf |
-| جای تایر موتر. بوی بگیر، گرگک. اینجا چی آوردند؟ | The wheels of a truck. Smell, Gorgak. What did they bring here? | Bread for a Wolf |
+| اینجا یک موتر ایستاد بوده. بوی بگیر، گرگک. چی آورده؟ | A truck stood here. Smell, Gorgak. What did it bring? | Bread for a Wolf |
 | دو صندوق، هر دو خالی. و نمبر با تباشیر: ۵۵ و ۳۸. | Two crates, both empty. And numbers in chalk: 55 and 38. | Bread for a Wolf |
 | ۵۵ و ۳۸. دو پیکره کلان بامیان همین قدر بلند بودند، به متر. | 55 and 38. That is how high the two Buddhas of Bamyan were, in metres. | Bread for a Wolf |
 | پس این صندوق‌ها برای صخره پیکره‌ها است. لشکر تاریک آنجا چی می‌خواهد؟ | So these crates are for the cliff. What does the Dark Army want there? | Bread for a Wolf |
 | بیا، گرگک. خانه می‌رویم. از حالا پهلوی مه راه می‌روی. | Come, Gorgak. We go home. From now on you walk beside me. | Bread for a Wolf |
 | با چوپان گپ بزن | Talk to the shepherd | Bread for a Wolf |
 | سر سرک ایستاد است، در غرب پل. | He stands on the road, west of the bridge. | Bread for a Wolf |
-| جای پای گرگک را بگیر | Follow Gorgak's tracks | Bread for a Wolf |
+| رد پای گرگک را دنبال کن | Follow Gorgak's tracks | Bread for a Wolf |
 | از یک جای پا به دیگرش برو. جای پای بعدی نارنجی می‌درخشد. | Walk from track to track. The next one shines orange. | Bread for a Wolf |
 | دور بزن و پشت گوسفندها برو | Go round behind the sheep | Bread for a Wolf |
-| حلقه سبز جایش را نشان می‌دهد. از آنجا می‌توانی گوسفندها را سر جای پا ببری. | The green ring shows where. From there you can drive them over the tracks. | Bread for a Wolf |
+| پیش نشانی برو. از آنجا گوسفندها می‌توانند جای پا را از شکارچی‌ها پت کنند. | Walk to the marker. From there the sheep can hide the tracks from the hunters. | Bread for a Wolf |
 | گوسفندها را سر جای پا ببر | Drive the sheep over the tracks | Bread for a Wolf |
 | طرف گوسفندها راه برو: از تو دور می‌روند، از سر جای پاهایی که می‌درخشد. | Walk towards the sheep: they go away from you, over the shining tracks. | Bread for a Wolf |
-| جای پا را تا مغاره‌ها بگیر | Follow the tracks to the caves | Bread for a Wolf |
+| رد پا را تا مغاره‌ها دنبال کن | Follow the tracks to the caves | Bread for a Wolf |
 | پیش از شکارچی‌ها برس. جای پای بعدی نارنجی می‌درخشد. | Be there before the hunters. The next track shines orange. | Bread for a Wolf |
 | گرگک را صدا کن | Call Gorgak | Bread for a Wolf |
-| {H} را بزن و صدا کن. باز ایستاد شو و گوش بگیر. | Press {H} to call. Then stand still and listen. | Bread for a Wolf |
+| {H} را بزن و صدا کن. باز آرام ایستاد شو و گوش بگیر. | Press {H} to call. Then stand still and listen. | Bread for a Wolf |
 | پیش گرگک برو | Go to Gorgak | Bread for a Wolf |
 | از زیر مغاره‌ها زوزه کشید. | He howled below the caves. | Bread for a Wolf |
 | نان را به گرگک بده | Give Gorgak the bread | Bread for a Wolf |
@@ -2813,15 +2813,15 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | گرگک را روان کن که نفرها را ببیند | Send Gorgak to look at the men | Bread for a Wolf |
 | {1} را بزن. پیش می‌دود، پس می‌آید، و تو می‌بینی کجا استند. | Press {1}. He runs ahead, comes back, and you see where they are. | Bread for a Wolf |
 | انتخاب کن که چطور از پیش دو شکارچی تیر شوی | Choose how to get past the two hunters | Bread for a Wolf |
-| {2} گرگک دورشان می‌برد: جنگ نیست. {3} گرگک یکی را می‌اندازد: تو با دیگرش می‌جنگی. | {2} Gorgak lures them away: no fight. {3} Gorgak pulls one down: you fight the other. | Bread for a Wolf |
-| پیش جای تایرها برو | Go to the wheel tracks | Bread for a Wolf |
-| شکارچی‌ها آن طرف گرگک را می‌پالند. حالا برو. | The hunters are looking for Gorgak on the other side. Go now. | Bread for a Wolf |
+| {2} گرگک دورشان می‌برد: بدون جنگ. {3} گرگک یکی را می‌اندازد: تو با دیگرش می‌جنگی. | {2} Gorgak lures them away: no fight. {3} Gorgak pulls one down: you fight the other. | Bread for a Wolf |
+| پیش جای تایر موتر برو | Go to the truck tracks | Bread for a Wolf |
+| یک موتر صندوق‌ها را اینجا آورده. شکارچی‌ها حالا دور استند: برو. | A truck brought the crates here. The hunters are away now: go. | Bread for a Wolf |
 | دو شکارچی را بزن | Beat the two hunters | Bread for a Wolf |
 | {Click} مشت، {RightClick} مشت محکم، {Q} دفاع. گرگک کمکت می‌کند. | {Click} to punch, {RightClick} to hit hard, {Q} to guard. Gorgak helps you. | Bread for a Wolf |
-| بمان که گرگک جای تایرها را بوی بگیرد | Let Gorgak smell the wheel tracks | Bread for a Wolf |
-| پیش جای تایرها برو و {E} را بزن. | Go to the wheel tracks and press {E}. | Bread for a Wolf |
+| بمان که گرگک جای تایر موتر را بوی بگیرد | Let Gorgak smell the truck tracks | Bread for a Wolf |
+| پیش جای تایر موتر برو و {E} را بزن. | Go to the truck tracks and press {E}. | Bread for a Wolf |
 | پشت گرگک برو | Follow Gorgak | Bread for a Wolf |
-| او می‌داند بوی به کجا می‌رود. | He knows where the smell goes. | Bread for a Wolf |
+| او بوی بار موتر را می‌گیرد و تو را پیشش می‌برد. | He smells what the truck brought, and leads you to it. | Bread for a Wolf |
 | چوپان | The shepherd | Bread for a Wolf |
 | جای پای بعدی | Next track | Bread for a Wolf |
 | اینجا ایستاد شو، پشت گوسفندها | Stand here, behind the sheep | Bread for a Wolf |
@@ -2831,21 +2831,21 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | گرگک | Gorgak | Bread for a Wolf |
 | نان را برایش بده | Give him the bread | Bread for a Wolf |
 | صندوق‌ها | Crates | Bread for a Wolf |
-| جای تایر | Wheel tracks | Bread for a Wolf |
+| جای تایر موتر | Truck tracks | Bread for a Wolf |
 | بمان که بوی بگیرد | Let him smell it | Bread for a Wolf |
 | بی‌هوشش کن | Knock him out | Bread for a Wolf |
 | جای پای پت‌شده: (…) از (…) | Tracks covered: (…) of (…) | Bread for a Wolf |
 | جای پای پت‌شده: ۱ از ۱ | Tracks covered: 1 of 1 | Bread for a Wolf |
 | جای پای پت‌شده: false از false | Tracks covered: false of false | Bread for a Wolf |
 | شکارچی‌ها جای پا را دیدند و پشت گرگک رفتند. | The hunters saw the tracks and went after Gorgak. | Bread for a Wolf |
-| اول دور بزن و پشت گوسفندها برو. باز طرفشان راه برو و با {E} صدا کن. | Go round behind the sheep first. Then walk towards them, and shout with {E}. | Bread for a Wolf |
-| گرگک را با {2} روان کن: شکارچی‌ها را دور می‌برد و جنگ لازم نیست. | Send Gorgak with {2}: he lures the hunters away, and you need not fight. | Bread for a Wolf |
+| اول دور بزن و پشت گوسفندها برو. باز طرفشان راه برو و صدا کن. | Go round behind the sheep first. Then walk towards them and shout. | Bread for a Wolf |
+| بمان که گرگک شکارچی‌ها را دور ببرد. باز جنگ لازم نیست. | Let Gorgak lure the hunters away. Then you need not fight. | Bread for a Wolf |
 | {E} صدا کن: گوسفندها می‌دوند | {E} to shout: the sheep run | Bread for a Wolf |
 | {H} گرگک را صدا کن | {H} to call Gorgak | Bread for a Wolf |
 | {1} گرگک می‌بیند نفرها کجا استند | {1} Gorgak looks where the men are | Bread for a Wolf |
 | چوپان پیش رویم سر سرک ایستاد است. باید از نان پرسانش کنم. | The shepherd stands on the road ahead. I should ask him about the bread. | Bread for a Wolf |
 | باید زمین را ببینم. جای پای بعدی نارنجی می‌درخشد. | I must look at the ground. The next track shines orange. | Bread for a Wolf |
-| باید دور گوسفندها بگردم و به حلقه سبز برسم، در طرف دیگرشان. | I must walk round the sheep to the green ring, on their far side. | Bread for a Wolf |
+| باید دور گوسفندها بگردم و به طرف دیگرشان برسم. | I must walk round the sheep, to their far side. | Bread for a Wolf |
 | باید پشت گوسفندها باشم و طرف جای پاهای درخشان راه بروم. | I must stand behind the sheep and walk towards the shining tracks. | Bread for a Wolf |
 | اگر صدا کنم، گوسفندها دورتر می‌دوند. | If I shout, the sheep run further. | Bread for a Wolf |
 | صدایم را می‌شناسد. باید صدایش کنم، و باز ایستاد باشم. | He knows my voice. I must call him, and then stand still. | Bread for a Wolf |
@@ -2853,8 +2853,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | باید با نان در دست نزدیکش بروم. | I must go close to him, with the bread in my hand. | Bread for a Wolf |
 | نباید تنها بروم. گرگک اول دیده می‌تواند. | I should not go alone. Gorgak can look first. | Bread for a Wolf |
 | گرگک منتظر گپ مه است. می‌تواند دورشان ببرد، یا یکی را بیندازد. | Gorgak waits for my word. He can lure them away, or pull one down. | Bread for a Wolf |
-| راه خالی است. باید پیش جای تایرها بروم. | The way is free. I must go to the wheel tracks. | Bread for a Wolf |
+| راه خالی است. باید پیش جای تایر موتر بروم. | The way is free. I must go to the truck tracks. | Bread for a Wolf |
 | یکی دیگر مانده. تفنگ ندارند، فقط مشت. | One more. They have no guns, only fists. | Bread for a Wolf |
-| گرگک باید جای تایرها را بوی بگیرد. پهلوی تپه است. | Gorgak must smell the wheel tracks. They are beside the knoll. | Bread for a Wolf |
+| گرگک باید جای تایر موتر را بوی بگیرد. پهلوی تپه خرد است. | Gorgak must smell the truck tracks. They are beside the small hill. | Bread for a Wolf |
 | گرگک پیش می‌رود. باید همرایش باشم. | Gorgak goes ahead. I must stay with him. | Bread for a Wolf |
 | یک ساعت بعد، دو کیلومتر بیشتر به طرف غرب | One hour later, two kilometres further west | Bread for a Wolf |
