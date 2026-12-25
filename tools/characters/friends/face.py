@@ -23,7 +23,7 @@ if len(sys.argv) > 5:  # the scarf lies on the jacket, not in it
     for _ in range(10):
         Q = P[low]; d, i = tree.query(Q, k=6); wt = np.exp(-(d / .02) ** 2) + 1e-6; g = (((Q[:, None] - S[i]) * SN[i]).sum(2) * wt).sum(1) / wt.sum(1); n = unit((SN[i] * wt[..., None]).sum(1)); v = n * (np.clip(.011 - g, 0, .02) * (d[:, 0] < .06))[:, None]; dd, j = cKDTree(Q).query(Q, k=12); ww = np.exp(-(dd / .02) ** 2); P[low] = Q + (v[j] * ww[..., None]).sum(1) / ww.sum(1)[:, None]
     step = P - h.pos; scarf = np.where(h.pos[:, 1] < 1.5)[0]; tree = cKDTree(h.pos[scarf])
-    for q in others: d, i = tree.query(q.pos, k=5); wt = np.exp(-(d / .012) ** 2) + 1e-5; q.pos = q.pos + (step[scarf[i]] * wt[..., None]).sum(1) / wt.sum(1)[:, None]  # the border goes with the edge it is sewn to
+    for q in others: d, i = tree.query(q.pos, k=5); wt = np.exp(-(d / .012) ** 2) + 1e-5; q.pos = q.pos + (step[scarf[i]] * wt[..., None]).sum(1) / wt.sum(1)[:, None]; near = d[:, 0] < .02; q.si[near] = h.si[scarf[i[near, 0]]]; q.sw[near] = h.sw[scarf[i[near, 0]]]  # the border goes with the edge it is sewn to, also when she lifts her arms
     n0 = h.copy().smooth().nor; h.pos = P; h.nor = unit(h.nor + h.copy().smooth().nor - n0); print('scarf raised', np.linalg.norm(step, axis=1).max().round(4))
 # --- pictures
 N = 1024; c = load(f'{pics}/{base}_head_c.webp', N); orm = load(f'{pics}/{base}_head_orm.webp', N); lab0 = old.charts(); main = np.bincount(lab0[(B.share(old, ['Jaw', 'Lip', 'Cheek', 'Mouth']) > .3)]).argmax(); face = old.keep((lab0 == main)[old.ix].all(1)); q, on = raster(face, (face.pos - eyes) / unitm, N); q, away = spread(q, on); x, y, z = np.moveaxis(q, -1, 0); on = away < 6; ax = np.abs(x)
