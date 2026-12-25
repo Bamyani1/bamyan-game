@@ -11,6 +11,7 @@ import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
 import { flight, isTall, porch } from './yards/hotel';
+import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
 import { INN, OUT, PIER } from './rooms/arches';
@@ -79,12 +80,12 @@ export class Town {
   /** Circles over all sites, to keep trees out. Needs only the roads. */
   clearings() { this.axis(); this.reserve(); const o: [number, number, number][] = []; for (const { f, d, front, t } of this.sites) { if (t === 'round' || t === 'park' || t === 'shrine') continue; const D = d + front, r = Math.max(3, Math.min(f.w, D) / 2), nx = Math.ceil(f.w / (r * 1.5)), nz = Math.ceil(D / (r * 1.5)); for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) o.push([...Town.pt(f, (f.w * (a + 0.5)) / nx, front - (D * (b + 0.5)) / nz), r * 1.15 + 0.6]); } return o; }
   /** A tile of the valleys: what a village has, nothing of the bazaar. placed: the houses stand (their id is still the place in the list); poles: sets the power poles. Call bays() afterwards. */
-  village(placed: () => void, poles: () => void) { this.lines(); this.fitHouses(); placed(); arcades(this, this.ox, this.oz); this.compounds(); this.forecourts(); this.mapWalls(); lanes(this, this.ox, this.oz); poles(); this.fields(); this.bridges(); this.lane(); this.colliders(); this.nights(); return this.out; }
+  village(placed: () => void, poles: () => void) { this.lines(); this.fitHouses(); placed(); this.storeys(); arcades(this, this.ox, this.oz); this.compounds(); this.forecourts(); this.mapWalls(); lanes(this, this.ox, this.oz); poles(); this.fields(); this.bridges(); this.lane(); this.colliders(); this.nights(); return this.out; }
   private lines() {
     const { j, tile } = this.m; [...j.roads, ...(tile?.roads ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 3; k += 3) this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i); }); [...j.rivers, ...(tile?.rivers ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 2; k += 2) this.addSeg(this.rv, r.p[k], r.p[k + 1], r.p[k + 2], r.p[k + 3], r.w / 2, i); });
   }
   run() {
-    this.lines(); this.axis(); this.reserve(); this.rows(); this.laneRows(); this.market(); this.apart(() => west(this)); terraces(this); this.fitHouses(); nameHouses(this); this.walkIns(); this.compounds(); this.forecourts(); this.mapWalls(); this.poles(); this.offPoles(); this.fronts2(); this.fields(); this.bridges(); this.story(); buildSites(this); this.lane(); this.colliders(); this.nights(); this.shutBarred(); return this.out;
+    this.lines(); this.axis(); this.reserve(); this.rows(); this.laneRows(); this.market(); this.apart(() => west(this)); terraces(this); this.fitHouses(); nameHouses(this); this.walkIns(); this.storeys(); this.compounds(); this.forecourts(); this.mapWalls(); this.poles(); this.offPoles(); this.fronts2(); this.fields(); this.bridges(); this.story(); buildSites(this); this.lane(); this.colliders(); this.nights(); this.shutBarred(); return this.out;
   }
   // ---- bazaar ----
   private bzIds = new Set<number>();
@@ -267,6 +268,14 @@ export class Town {
   private nearRow(R: Rect, pad: number) { return R.z > -360 && R.z < -80 && R.x > -80 && R.x < 1330 && this.rowRects.some((q) => Math.abs(q.x - R.x) < 60 && overlap(q, R, pad)); }
   // ---- courtyards ----
   /** Picks the houses one can walk into: whole rectangles of a good size with an open front, spread over town and villages. */
+  /** A second floor on mud houses in the villages, two to four on the newer ones, in shares counted on videos of 2025 and 2026. Named houses, those one can enter and those round the hero's home stay as they are. */
+  private storeys() {
+    if (here.id !== 'bamyan') return; for (const H of this.houses) {
+      if (H.n || H.sign || H.gate || H.walk !== undefined || H.t || H.shops || H.shed || H.qala || H.dome || H.raw) continue; const x = H.cx + this.ox, z = H.cz + this.oz, q = (H.s * 211.7) % 1, v = (H.s * 389.3) % 1; if (Math.hypot(x + 642, z + 569.5) < 70) continue;
+      const E = extent(H), w = E.u1 - E.u0, d = E.v1 - E.v0, a = w * d; if (Math.min(w, d) < 4) continue; if (H.k === 'mud') { if (H.h <= 5 && a > 32 && a < 260 && q < 0.17) H.h = 5.15 + v * 0.8; continue; } if (H.k !== 'modern' || H.p.length > 16) continue;
+      const big = Math.min(w, d) > 8 && a > 110; if (big && q < (z > 700 ? 0.24 : 0.1)) H.h = q < 0.03 ? 12.8 : 9.6; else if (H.h < 4.3 && a > 60 && q < 0.62) H.h = 6.3 + v * 0.5; if (z > 700 && big && v < 0.09) { H.k = 'construction'; H.h = v < 0.05 ? 9.6 : 6.4; }
+    }
+  }
   private walkIns() {
     const got: House[] = [], count = [0, 0, 0, 0]; const fit = (w0: number, w1: number, d0: number, d1: number) => this.houses.filter((H) => { if (H.walk !== undefined || H.k !== 'mud' || H.sign || H.gate || H.qala || H.raw || H.p.length !== 8 || H.h > 5) return false; const p = H.p, e = (i: number) => { const a = (i % 4) * 2, b = ((i + 1) % 4) * 2; return [p[b] - p[a], p[b + 1] - p[a + 1]]; }, f = e(H.fe), g = e(H.fe + 1), w = Math.hypot(f[0], f[1]), d = Math.hypot(g[0], g[1]); if (w < w0 || w > w1 || d < d0 || d > d1 || Math.abs(f[0] * g[0] + f[1] * g[1]) / w / d > 0.035) return false; if (Math.hypot(H.cx - this.homeR.x, H.cz - this.homeR.z) < 90) return false; const at = (v: number): [number, number] => [H.cx + H.fx * (d / 2 + v), H.cz + H.fz * (d / 2 + v)]; for (const v of [1.2, 3, 5]) { const [x, z] = at(v); if (this.houseAt(x, z) >= 0 || this.river(x, z) < 3) return false; } /* the floor is lifted to the uphill corner below */ const y = Math.max(H.y, H.hi + 0.06), s = y - this.height(...at(1.1)); if (s < -0.3 || s > 1.1 || Math.abs(y - this.height(...at(4.2))) > 1.3) return false; const [x, z] = at(9); return this.edge(x, z).d < 45 && Math.abs(H.cx) < 1900 && Math.abs(H.cz) < 1900; }).sort((a, b) => ((a.s * 97.3) % 1) - ((b.s * 97.3) % 1)), L = fit(8.2, 15, 5.3, 9.5);
     for (const gap of [520, 380, 250]) for (const H of L) { if (got.length >= 12) break; if (got.some((q) => Math.hypot(q.cx - H.cx, q.cz - H.cz) < gap)) continue; const p = H.p, a = H.fe * 2, b = ((H.fe + 1) % 4) * 2, c = ((H.fe + 2) % 4) * 2, w = Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1]), d = Math.hypot(p[c] - p[b], p[c + 1] - p[b + 1]); const can = [w > 9.4 && d < 7, w > 9.8 && d > 6, d > 6.9, true], k = [0, 1, 2, 3].filter((q) => can[q]).sort((x, y) => count[x] - count[y])[0]; H.walk = k; H.y = Math.max(H.y, H.hi + 0.06); H.h = Math.max(H.h, 3); count[k]++; got.push(H); }

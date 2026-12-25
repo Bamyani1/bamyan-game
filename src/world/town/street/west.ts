@@ -2,7 +2,7 @@
  *  Where they stand is measured on the map and the satellite picture, how they look on videos of 2025 and 2026. */
 import { Town, type Unit } from '../layout';
 import { rng } from '../mb';
-import { along, avenueOf } from '../../avenue';
+import { along, avenueOf, townWays } from '../../avenue';
 import type { Road } from '../../world';
 import { HEAD, OUT, STEPS, terrace } from '../rooms/arches';
 import type { Frame } from '../sites';
@@ -23,11 +23,16 @@ const LAMPS: [number, number, number][] = [[-309.5, -101, 0.9], [-284, -72.5, -2
 /** Containers west of the road to the cliff. */ const BOXES: [number, number, number][] = [[-309.5, -112.5, 1.62], [-310, -119.5, 1.6], [-310.4, -127, 1.63]];
 /** Barrows and heaps before the shops of the river side: kind, half width, half depth. */
 const STALLS: [string, number, number][] = [['s_fruit', 0.95, 0.6], ['cart', 0.9, 0.55], ['stall', 0.9, 0.55], ['s_fruit', 0.95, 0.6], ['crates', 0.6, 0.4], ['cart', 0.9, 0.55], ['sacks', 0.6, 0.4], ['s_juice', 0.95, 0.6], ['s_shoes', 0, 0]];
-/** Painted kerb on both sides of the road to the cliff, open where other ways join it. */
+/** Painted kerb on both sides of a road, open where other ways join it. from: metres of it that stay free; solid: wheels feel it. */
+function kerb(T: Town, rd: Road, own: Set<number>, from: number, solid: boolean) {
+  for (const side of [-1, 1]) { let a: [number, number] | null = null, n = 0; along(rd, 5.58, (x, z, tx, tz, s) => { const D = rd.w / 2 + 0.28, b: [number, number] = [x - tz * side * D, z + tx * side * D], p = a; a = b; if (!p || s < from) return; const clear = [0, 0.5, 1].every((t) => T.edge(p[0] + (b[0] - p[0]) * t, p[1] + (b[1] - p[1]) * t, T.segs, (q) => own.has(q)).d > 0.6); if (!clear) return;
+    const [q, e] = side > 0 ? [b, p] : [p, b], l = Math.hypot(e[0] - q[0], e[1] - q[1]), o = T.add('s_kerb', q[0], q[1], Math.atan2(-(e[1] - q[1]), e[0] - q[0]), (n * 0.137) % 1, undefined, l, 0); n++; const mx = (q[0] + e[0]) / 2, mz = (q[1] + e[1]) / 2; if (solid) T.box(mx, T.height(mx, mz) - 0.02, mz, l / 2, 0.2, 0.11, o.yaw); }); }
+}
+function solar(T: Town, x: number, z: number, yaw: number) { const o = T.add('s_solar', x, z, yaw, 0.5), X = x + Math.sin(yaw) * 1.4, Z = z + Math.cos(yaw) * 1.4; T.box(x, o.y + 3.25, z, 0.075, 3.25, 0.075); T.out.street.push(X, o.y + 6.1, Z); T.out.night.push(X, o.y + 6.1, Z, 0.95); }
+/** Kerbs on the road to the cliff and on the wide roads of the new town, those with solar lamps on alternate sides. */
 function kerbs(T: Town) {
-  const id = T.m.j.roads.findIndex((r) => r === avenueOf(T.m.j.roads as Road[])), rd = T.m.j.roads[id]; if (!rd) return;
-  for (const side of [-1, 1]) { let a: [number, number] | null = null, n = 0; along(rd, 5.58, (x, z, tx, tz, s) => { const D = rd.w / 2 + 0.28, b: [number, number] = [x - tz * side * D, z + tx * side * D], p = a; a = b; if (!p || s < 46) return; const clear = [0, 0.5, 1].every((t) => T.edge(p[0] + (b[0] - p[0]) * t, p[1] + (b[1] - p[1]) * t, T.segs, (q) => q === id).d > 0.6); if (!clear) return;
-    const [q, e] = side > 0 ? [b, p] : [p, b], l = Math.hypot(e[0] - q[0], e[1] - q[1]), yaw = Math.atan2(-(e[1] - q[1]), e[0] - q[0]), o = T.add('s_kerb', q[0], q[1], yaw, (n * 0.137) % 1, undefined, l, 0); n++; const mx = (q[0] + e[0]) / 2, mz = (q[1] + e[1]) / 2; T.box(mx, T.height(mx, mz) - 0.02, mz, l / 2, 0.2, 0.11, o.yaw); }); }
+  const R = T.m.j.roads as Road[], ids = (l: Road[]) => new Set(l.map((r) => R.indexOf(r))), cliff = avenueOf(R), ways = townWays(R), own = ids(ways); if (cliff) kerb(T, cliff, ids([cliff]), 46, true);
+  let k = 0, last = -99, run = 0; for (const r of ways) { kerb(T, r, own, 0, false); let len = 0; along(r, 4, (x, z, tx, tz, s) => { len = s + 4; if (run + s - last < 34) return; const side = k % 2 ? 1 : -1, D = r.w / 2 + 0.75, X = x - tz * side * D, Z = z + tx * side * D; if (T.edge(X, Z, T.segs, (q) => own.has(q)).d < 1 || T.houseAt(X, Z) >= 0) return; last = run + s; k++; solar(T, X, Z, Math.atan2(x - X, z - Z)); }); run += len; }
 }
 export function west(T: Town) {
   let n = 0; const front: [Frame, number][] = []; LINES.forEach((L, li) => {
@@ -44,7 +49,7 @@ export function west(T: Town) {
     }
   });
   for (const [f, D] of front) T.keep(f, 0, D); for (const [x, z, a] of BOXES) { const c = T.add('pl_cabin', x, z, a, 0.5, undefined, 1 + (Math.abs(Math.round(z)) % 5)); T.box(x, c.y + 1.3, z, 3, 1.4, 1.25, a); }
-  for (const [x, z, yaw] of LAMPS) if (T.edge(x, z).d > 0.15) { const o = T.add('s_solar', x, z, yaw, 0.5), X = x + Math.sin(yaw) * 1.4, Z = z + Math.cos(yaw) * 1.4; T.box(x, o.y + 3.25, z, 0.075, 3.25, 0.075); T.out.street.push(X, o.y + 6.1, Z); T.out.night.push(X, o.y + 6.1, Z, 0.95); }
+  for (const [x, z, yaw] of LAMPS) if (T.edge(x, z).d > 0.15) solar(T, x, z, yaw);
   kerbs(T);
   T.out.stats.units = (T.out.stats.units ?? 0) + n; T.out.stats.west = n;
 }
