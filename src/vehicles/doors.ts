@@ -11,10 +11,11 @@ export const DOORS: Record<string, Door> = {
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
 };
-/** Vehicles that stand open: where one steps up, lengthways, how far out the edge of the floor is, how high it lies, and what the hand holds on to. */
-export const OPEN: Record<string, { gap: number; edge: number; sill: number; grab: [number, number, number] }> = {
-  tractor: { gap: 0.12, edge: 0.5, sill: 0.6, grab: [0.24, 1.36, 0.06] },
-  roller: { gap: 0.24, edge: 0.92, sill: 0.82, grab: [0.86, 1.62, 0.6] },
+/** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, and the floor if it lies lower than the edge. */
+export const OPEN: Record<string, { gap: number; edge: number; sill: number; grab: [number, number, number]; stand: number; floor?: number }> = {
+  tractor: { gap: 0.12, edge: 0.5, sill: 0.6, grab: [0.24, 1.36, 0.06], stand: 1.35 },
+  roller: { gap: 0.24, edge: 0.92, sill: 0.82, grab: [0.86, 1.62, 0.6], stand: 1.45 },
+  buggy: { gap: 0, edge: 0.6, sill: 0.6, grab: [0.52, 1.45, 0.16], stand: 1.05, floor: 0.355 },
 };
 /** Widest opening, radians. */
 export const SWING = 1.12;
