@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
-import type { Pair } from '../../../../core/read';
 import { onRoad } from '../../../kit';
 import { mats, mesh, once, Puffs, rod } from '../../../life/things';
 import type { Run } from '../../../run';
@@ -49,7 +48,7 @@ export class Gun {
   constructor(private m: Run, private storm: Storm, private hill: [number, number]) { const g = m.g; g.scene.add(this.puff.o); g.engine.adopt(this.puff.o); m.after(() => this.puff.o.removeFromParent()); m.each((dt) => { this.burst -= dt; this.puff.update(dt, this.burst > 0, 2.2); }, true); }
   /** `who`: somebody who stands in the open, or nobody. */
   watch(dt: number, who: V3 | null) {
-    const m = this.m, g = m.g; this.seen = clamp(this.seen + (who && this.storm.thin ? dt / 4.2 : -dt / 5)); if (this.seen < 0.05) this.warned = false; if (who && this.seen > 0.4 && !this.warned) { this.warned = true; this.shoot(who); this.onShot(); } if (this.seen >= 1 && !m.over) { this.shoot(g.player.position); m.fail(LOST.gun); }
+    const m = this.m, g = m.g; this.seen = clamp(this.seen + (who && this.storm.thin ? dt / 4.2 : -dt / 5)); if (this.seen < 0.05) this.warned = false; if (who && this.seen > 0.4 && !this.warned) { this.warned = true; this.shoot(who); this.onShot(); } if (this.seen >= 1 && !m.over) { this.shoot(g.player.position); m.fail(...LOST.gun); }
     const s = this.storm; g.ui.meter(this.seen > 0.04 ? METER.seen : s.rolling ? METER.dust : null, this.seen > 0.04 ? this.seen : s.air);
   }
   shoot(at: V3) { const g = this.m.g, W = g.world, [hx, hz] = this.hill, d = hypot(hx - at.x, hz - at.z), x = at.x + ((hx - at.x) / d) * 11 + 4, z = at.z + ((hz - at.z) / d) * 11; this.shots++; const p = V(x, W.floorAt(x, z), z); this.puff.o.position.copy(p); this.burst = 1.2; g.audio.play('blast_small', { pos: p, vol: 1 }); g.audio.play('bullet_earth', { pos: p, vol: 1, rate: 0.7 }); g.audio.play('blast_far', { pos: V(hx, W.heightAt(hx, hz) + 2, hz), vol: 1 }); (g.player.camera as unknown as { shake(a: number, t: number): void }).shake(0.35, 0.4); }
@@ -68,4 +67,3 @@ export class Trucks {
   }
   private start() { const k = this.no++, w = k % 2 ? [...this.way].reverse() : this.way, [a, b] = w; this.told = 0; const v = (this.car = this.m.car('storm-truck' + k, k % 3 === 1 ? 'hilux' : 'truck', { x: a[0], z: a[1], y: this.m.g.world.heightAt(a[0], a[1]), yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }, { locked: true })); (v as unknown as { beam: boolean }).beam = true; v.setAi({ mode: 'path', points: w.slice(1), speed: 9 }); }
 }
-export type { Pair };
