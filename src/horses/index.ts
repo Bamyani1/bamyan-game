@@ -14,17 +14,18 @@ export class Riding {
   private dust: Dust; private seat = new Seat(); private file: Awaited<ReturnType<typeof horseFile>> = null; private held = { p: V(), yaw: 0, far: 0, speed: 0, off: () => this.leave(true) }; private fast = 0; private quick = false; private easy = 0; private told = ''; private known = 0; private wait: { f: () => boolean; max: number; r: () => void } | null = null; private whistled = -9; private n = 0; private pt = 0; private spur = 0;
   constructor(private g: Game) { this.dust = new Dust(g, 0xe2cda8); }
   private get hero() { return this.g.player as unknown as Hero; }
-  async load() { this.file = await horseFile(this.g); combat(this.g).onNoise((at, loud) => { for (const s of this.list) s.scare(at, loud); }); return !!this.file; }
+  async load() { this.file = await horseFile(this.g); const W = combat(this.g); W.guns.saddle = this; /* the horse under him knows his gun */ W.onNoise((at, loud, by) => { for (const s of this.list) if (s !== this.cur || by !== W.me) s.scare(at, loud); }); return !!this.file; }
   /** A new horse. `story`: it belongs to a mission and may be ridden in it. */
   add(o: { x: number; z: number; yaw?: number; coat?: Coat; story?: boolean; stand?: boolean; nature?: keyof typeof NATURE }) {
     if (!this.file) return null; const s = new Steed(this.g, this.file, o.coat ?? COATS[this.n % 3], o.x, o.z, o.yaw ?? 0), id = `horse-${++this.n}`; s.cloud = this.dust; s.story = !!o.story; if (o.nature) s.nature = NATURE[o.nature]; if (o.stand) s.mind = 'held'; this.list.push(s);
-    this.g.interact.add({ id, r: 1.9, priority: 2, label: ['Ride', 'سوار شو'], pos: () => s.body.at('spine2', _b.set(0.45, 1.1, 0.1), _b).setY(this.g.player.position.y + 1), enabled: () => this.state === 'none' && !s.taken && this.may(s) && this.g.player.state === 'foot' && !this.g.player.vehicle && !this.hero.mount && !this.hero.gun && abs(s.speed) < 0.4, run: () => void this.board(s) }); this.ids.set(s, id); return s;
+    this.g.interact.add({ id, r: 1.9, priority: 2, label: ['Ride', 'سوار شو'], pos: () => s.body.at('spine2', _b.set(0.45, 1.1, 0.1), _b).setY(this.g.player.position.y + 1), enabled: () => this.state === 'none' && !s.taken && this.may(s) && this.g.player.state === 'foot' && !this.g.player.vehicle && !this.hero.mount && abs(s.speed) < 0.4, run: () => void this.board(s) }); this.ids.set(s, id); return s;
   }
   private ids = new Map<Steed, string>();
   remove(s: Steed) { if (this.cur === s) this.leave(true); if (this.mine === s) this.mine = null; this.g.interact.remove(this.ids.get(s) ?? ''); this.ids.delete(s); this.list = this.list.filter((o) => o !== s); s.remove(); }
   private may(s: Steed) { return s.story || (!this.g.missions.active && roams(this.g)); }
   private until(f: () => boolean, max: number) { return new Promise<void>((r) => { this.wait = { f, max, r }; }); }
   get riding() { return this.state === 'ride'; }
+  get mounted() { return !!this.cur && this.state !== 'walk' && this.state !== 'none'; } get yaw() { return this.cur?.body.yaw ?? 0; } /** he aims with a gun: the reins steer, not the view */ aims = false;
   /** Both reins in the left hand: the right one is free for a gun. */ oneHand(on: boolean) { this.seat.one = on; }
   /** How much the saddle shakes his arm, 0 at a stand .. 1 in a gallop. */ get shake() { const s = this.cur; return this.state !== 'ride' || !s ? 0 : s.flying ? 1 : clamp(abs(s.speed) / PACE.gallop, 0, 1) ** 0.8; }
 
@@ -74,8 +75,8 @@ export class Riding {
 
   // the reins
   private reins(dt: number) {
-    const g = this.g, i = g.input, s = this.cur!, b = s.body, on = g.ui.blocking !== true && g.started, m = on ? min(1, hypot(i.move.x, i.move.y)) : 0, C = this.hero.camera, v = b.speed; let want = 0, yaw = b.yaw;
-    if (m > 0.15) yaw = C.yaw - atan2(i.move.x, i.move.y); if (on && (i.pressed('AltLeft') || i.pressed('AltRight'))) this.quick = !this.quick;
+    const g = this.g, i = g.input, s = this.cur!, b = s.body, on = g.ui.blocking !== true && g.started, m = !on ? 0 : this.aims ? max(0, i.move.y) : min(1, hypot(i.move.x, i.move.y)), C = this.hero.camera, v = b.speed; let want = 0, yaw = b.yaw;
+    if (this.aims) yaw = b.yaw - i.move.x * 0.8; else if (m > 0.15) yaw = C.yaw - atan2(i.move.x, i.move.y); if (on && (i.pressed('AltLeft') || i.pressed('AltRight'))) this.quick = !this.quick;
     const run = on && (i.usingPad ? (this.easy = i.pressed('ShiftLeft') ? 1 - this.easy : m > 0.5 ? this.easy : 0) > 0 : i.down('ShiftLeft')); this.fast = run && m > 0.15 ? this.fast + dt : 0;
     if (m > 0.15) want = (i.usingPad && m < 0.62) || (this.quick && !run) ? PACE.walk : run ? (this.fast > 1.3 && s.wind > 0.02 && v > 5.4 ? PACE.gallop : PACE.canter) : PACE.trot; if (run && s.wind <= 0.02) this.fast = 0.5;
     // the rider pulls towards himself at a standstill before a wall: some steps back
@@ -83,7 +84,7 @@ export class Riding {
     if (on && i.pressed('Space') && !s.flying) { if (v > 1.6) s.leap(); else if (m <= 0.15) g.audio.play('snort', { pos: s.p }); } if (s.afraid) { yaw += s.swerve; if (v < 6 && this.spur <= 0) want = max(want, 3.6); } this.spur = max(0, this.spur - dt);
     want = this.people(dt, want); s.go(dt, want, yaw, m > 0.15 && v > 4); b.rider = 1; b.rein += (clamp((v - want) * 0.25, 0, 1) - b.rein) * (1 - Math.exp(-6 * dt)); b.alert = 0.25 + (s.afraid ? 0.6 : 0); b.graze = 0; b.eye = null;
     // the view swings in behind him when nobody turns it
-    if (i.mouse.dx || i.mouse.dy) this.still = 0; else this.still += dt; if (this.still > 1.1 && v > 2) { C.yaw += turn(b.yaw - C.yaw) * (1 - Math.exp(-(0.5 + v * 0.09) * dt)); C.pitch += (-0.17 - C.pitch) * (1 - Math.exp(-0.9 * dt)); }
+    if (i.mouse.dx || i.mouse.dy || this.aims) this.still = 0; else this.still += dt; if (this.still > 1.1 && v > 2) { C.yaw += turn(b.yaw - C.yaw) * (1 - Math.exp(-(0.5 + v * 0.09) * dt)); C.pitch += (-0.17 - C.pitch) * (1 - Math.exp(-0.9 * dt)); }
     if (on && (i.pressed('KeyE') || i.pressed('KeyF')) && this.known > 0.6 && !s.flying) { if (abs(v) < 2.6) void this.alight(); else this.stop = 1; } if (this.stop > 0) { b.rein = 1; b.speed = max(0, b.speed - 5 * dt); if (abs(b.speed) < 0.7) { this.stop = 0; void this.alight(); } }
   }
   private still = 9; private stop = 0;
