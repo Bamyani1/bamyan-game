@@ -69,14 +69,15 @@ export class Physics {
   groundY(x: number, y: number, z: number, max = 60) { const d = this.far(x, y, z, (this.down ??= this.aim(0, -1, 0)), max); return d < 0 ? null : y - d; }
   /** Fires for colliders with ActiveEvents.CONTACT_FORCE_EVENTS. */
   onContact(f: (a: number, b: number, force: number) => void) { this.contactCbs.push(f); }
+  /** Called before each fixed step, and once a picture after the last of them: for ground that moves (game/sangar/pieces/train.ts). */ first = new Set<(dt: number) => void>(); then = new Set<(dt: number) => void>();
   /** Interpolation factor between the last two fixed steps. */
   alpha = 0;
   step(dt: number, focus: THREE.Vector3, fixed: (dt: number) => void) {
     this.restream(focus.x, focus.z); this.acc = Math.min(this.acc + dt, Physics.STEP * 4);
     while (this.acc >= Physics.STEP) {
-      this.acc -= Physics.STEP; fixed(Physics.STEP); this.world.step(this.events);
+      this.acc -= Physics.STEP; for (const f of this.first) f(Physics.STEP); fixed(Physics.STEP); this.world.step(this.events);
       this.events.drainContactForceEvents((e) => { const f = e.totalForceMagnitude(); for (const c of this.contactCbs) c(e.collider1(), e.collider2(), f); });
     }
-    this.alpha = this.acc / Physics.STEP;
+    this.alpha = this.acc / Physics.STEP; for (const f of this.then) f(dt);
   }
 }
