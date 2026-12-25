@@ -15,13 +15,13 @@ export const LAMP = { id: 'bridge', name: ['Bridge light', 'چراغ پل'] as P
 export const BARK: P2 = [-280, -107];
 /** Guards on foot: their rounds. */
 export const ROUNDS: P2[][] = [[[-275, -98], [-268, -95]], [[-256, -86], [-248, -80]]];
-export const HAJI = { x: -127.2, z: -150.6, yaw: 2.4 }, LANE = { x: -61, z: -187.5, yaw: 0.5 };
-/** The north side of Latif's house, on the lane beside the tea house. */
-export const DOOR = { x: -52.8, z: -158.2, yaw: 3.57 }, TRUCK = { x: -50.6, z: -170.5, yaw: -2.79 };
-export const MEN: { x: number; z: number; yaw: number }[] = [{ x: -54.6, z: -165.4, yaw: 0.5 }, { x: -51.6, z: -162.4, yaw: -2.2 }];
+export const HAJI = { x: -127.2, z: -150.6, yaw: 2.4 }, LANE = { x: -53, z: -187.5, yaw: 0.4 };
+/** The side of Latif's house on the lane beside the guest house; their truck before it, its nose to the bazaar; and where they knock him down. */
+export const DOOR = { x: -44, z: -157.4, yaw: 1.57 }, TRUCK = { x: -42.8, z: -165, yaw: -2.85 }, DOWN = { x: -41.3, z: -152.5 };
+export const MEN: { x: number; z: number; yaw: number }[] = [{ x: -43.4, z: -159.9, yaw: 0.25 }, { x: -42.2, z: -156.4, yaw: -1.5 }];
 /** The column comes down the main road, over the bridge and into the bazaar. */
 export const COLUMN: P2[] = [[-333, -620], [-318, -330], [-301, -120], [-262, -82], [-232, -76], [-157, -129], [-69, -190], [20, -209]];
-export const AWAY: P2[] = [[-50.6, -170.5], [-54.5, -182], [-59, -192], [-40, -204], [20, -209], [150, -223]];
+export const AWAY: P2[] = [[-42.8, -165], [-46.5, -175], [-50.5, -187], [-43, -197], [20, -209], [150, -223]];
 /** What burns in the bazaar. The numbers are the fronts of real houses along the road. */
 export const FIRES: (Blaze & { roof?: number })[] = [
   { x: -158, z: -135.2, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160, z: -139, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },

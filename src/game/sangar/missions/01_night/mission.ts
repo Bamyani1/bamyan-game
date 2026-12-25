@@ -16,7 +16,7 @@ import { Panic } from '../../pieces/panic';
 import { rifle, samples } from '../../props';
 import { MATE, TAKEN, THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { AWAY, BANK, BARK, BLAST, COLUMN, CORNER, DOOR, EAST, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, NOOK, RIDGE, ROADSIDE, ROUNDS, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
+import { AWAY, BANK, BARK, BLAST, COLUMN, CORNER, DOOR, DOWN, EAST, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, NOOK, RIDGE, ROADSIDE, ROUNDS, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
 import type { Pair } from '../../../../core/read';
 import { CALL, DEAD, END, FIRE, FLEE, GATE, GOAL, HINT, LABEL, LATER, MISSION, NOTE, RIVER, TAKE, TRUCKS, WHO } from './words';
 type V3 = THREE.Vector3;
@@ -127,7 +127,7 @@ const NIGHT: TaleMission = {
     { id: 'gate', back: async (m) => { at(m, LANE); (await begin(m)).dog.place(LANE.x - 1.5, LANE.z - 1); }, enter: async (m) => {
       const n = await begin(m), g = m.g; n.folk.clear(); n.eyes.list = []; const men = MEN.map((q, i) => n.guard('gate' + i, i, [q], 11)); truck(m); goal(m, GOAL.gate); m.mark('goal', on(m, DOOR), 'objective', LABEL.home, true); g.audio.music('tense'); let a = 0; m.each(() => { if (a === 0 && near(m, DOOR, 32)) { a = 1; chat(m, GATE.order, GATE.tired); } }); await fight(m, men);
     } },
-    { id: 'taken', back: async (m) => { at(m, { x: -54, z: -163, yaw: 0.6 }); await begin(m); }, enter: (m) => taken(m) },
+    { id: 'taken', back: async (m) => { at(m, { ...DOWN, yaw: 3.6 }); await begin(m); }, enter: (m) => taken(m) },
   ],
 };
 /** Their truck stands in the lane, its nose to the bazaar, its lights on the wall. */
@@ -143,13 +143,16 @@ async function lift(m: Run, h: Person, wood: THREE.Object3D) {
 /** He came in time for the two at the gate, and too late for the others. Nothing here can be won, so nothing here is asked of the player. */
 async function taken(m: Run) {
   const g = m.g, P = g.player, n = night(m), v = truck(m), D = n.dog; g.ui.unmark('goal'); m.goal(null); n.busy = true; await m.guard(g.ui.fade(1, 0.35)); g.audio.music('tense'); for (const q of n.guards.splice(0)) { q.n.remove(); m.people.delete(q.n.id); g.ui.unmark(q.n.id); } n.eyes.list = [];
-  const back = V(TRUCK.x - Math.sin(TRUCK.yaw) * 3.4, 0, TRUCK.z - Math.cos(TRUCK.yaw) * 3.4), d = DOOR, me = { x: -57.2, z: -165.4 }; at(m, { ...me, yaw: Math.atan2(back.x - me.x, back.z - me.z) }); P.setControl(false); D.place(me.x - 1.4, me.z + 0.5, 1.2);
-  const man = (id: string, i: number, x: number, z: number, yaw: number) => n.guard(id, i, [{ x, z, yaw }], 1).n, en = m.person('enayat', 'man_c', TAKEN.name, { x: d.x - 0.2, z: d.z - 0.6, y: g.world.floorAt(d.x, d.z), yaw: d.yaw }, { look: 1 }) as unknown as Person, a = man('take0', 2, d.x - 1.1, d.z - 0.9, d.yaw), b = man('take1', 3, d.x + 0.8, d.z - 0.2, d.yaw), c = man('take2', 4, me.x - 1.6, me.z + 1.3, 2.2); const go = (q: Person, s: number) => void q.walkTo(back.x + Math.cos(TRUCK.yaw) * s, back.z - Math.sin(TRUCK.yaw) * s, { stop: 0.5 });
+  const back = V(TRUCK.x - Math.sin(TRUCK.yaw) * 3.4, 0, TRUCK.z - Math.cos(TRUCK.yaw) * 3.4), d = DOOR, me = DOWN; at(m, { ...me, yaw: Math.atan2(back.x - me.x, back.z - me.z) }); P.setControl(false);
+  /* places as he sees them: so far towards what happens, so far to the side; and the same from the door */
+  const ux = (d.x + back.x) / 2 - me.x, uz = (d.z + back.z) / 2 - me.z, ul = Math.hypot(ux, uz), by = (f: number, s: number) => ({ x: me.x + (ux * f + uz * s) / ul, z: me.z + (uz * f - ux * s) / ul }), out = (f: number, s: number) => ({ x: d.x + Math.sin(d.yaw) * f + Math.cos(d.yaw) * s, z: d.z + Math.cos(d.yaw) * f - Math.sin(d.yaw) * s }), eye = (f: number, s: number, up: number): [number, number, number] => { const q = by(f, s); return [q.x, P.position.y + up, q.z]; };
+  const dog = by(0.3, 1.5); D.place(dog.x, dog.z, Math.atan2(ux, uz));
+  const man = (id: string, i: number, q: { x: number; z: number }, yaw: number) => n.guard(id, i, [{ ...q, yaw }], 1).n, o = out(0.4, 0), en = m.person('enayat', 'man_c', TAKEN.name, { ...o, y: g.world.floorAt(o.x, o.z), yaw: d.yaw }, { look: 1 }) as unknown as Person, a = man('take0', 2, out(0.9, -1), d.yaw), b = man('take1', 3, out(0.3, 0.95), d.yaw), c = man('take2', 4, by(-2, -1.2), Math.atan2(ux, uz)); const go = (q: Person, s: number) => void q.walkTo(back.x + Math.cos(TRUCK.yaw) * s, back.z - Math.sin(TRUCK.yaw) * s, { stop: 0.5 });
   const E = () => en.position, bed = V(); await m.wait(0.3); void g.ui.fade(0, 0.4);
-  const wide = (): CameraShot => ({ from: [me.x - 1.1, P.position.y + 1.75, me.z - 0.7], to: [me.x - 0.9, P.position.y + 1.7, me.z - 0.6], look: [(d.x + back.x) / 2, P.position.y + 1.1, (d.z + back.z) / 2], fov: 46, dur: 6, ease: 'linear' }), low = (): CameraShot => ({ from: [me.x + 0.5, P.position.y + 0.4, me.z + 0.7], to: [me.x + 0.55, P.position.y + 0.42, me.z + 0.6], look: [back.x, P.position.y + 1.5, back.z], fov: 40, dur: 8, ease: 'linear' });
+  const wide = (): CameraShot => ({ from: eye(-1.9, -0.75, 1.75), to: eye(-1.6, -0.7, 1.7), look: [(d.x + back.x) / 2, P.position.y + 1.1, (d.z + back.z) / 2], fov: 46, dur: 6, ease: 'linear' }), low = (): CameraShot => ({ from: eye(0.6, -0.7, 0.4), to: eye(0.7, -0.65, 0.42), look: [back.x, P.position.y + 1.5, back.z], fov: 40, dur: 8, ease: 'linear' });
   await m.scene([
     say(TAKE.hands, { cam: wide, do: () => { go(en, 0); go(a, -0.8); go(b, 0.8); } }), say(TAKE.spelled, { cam: () => m.shot(E, en.yaw, { az: 0.4, d: 2.4, h: 1.6, fov: 38 }) }),
-    say(TAKE.jan, { cam: wide, do: () => { void P.play('scared_run', { speed: 0.6 }); void c.walkTo(me.x - 0.5, me.z + 0.5, { run: true, stop: 0.6 }); } }),
+    say(TAKE.jan, { cam: wide, do: () => { void P.play('scared_run', { speed: 0.6 }); const q = by(-0.4, -0.4); void c.walkTo(q.x, q.z, { run: true, stop: 0.6 }); } }),
     { secs: 1.5, cam: () => m.shot(() => P.position, P.yaw, { az: 0.7, d: 3.1, h: 1.3, look: 1, fov: 42 }), do: () => { void c.play('punch_r'); soon(m, 0.26, () => { g.audio.play('hit_hard', { pos: P.position }); void P.play('knockdown'); P.camera.shake(0.6, 0.4); }); } },
     say(TAKE.stay, { cam: low, do: () => { void en.play('sit_ground', { loop: true }); en.aboard = (p) => { bed.set(0, 0.95, -1.5).applyQuaternion(v.root.quaternion); p.copy(v.position).add(bed); return v.yaw + Math.PI; }; a.faceTo(P.position); } }),
     { secs: 2.6, cam: low, do: () => { for (const q of [a, b, c]) { q.remove(); m.people.delete(q.id); g.ui.unmark(q.id); } v.setAi({ mode: 'path', points: AWAY, speed: 9 }); g.audio.play('van_close', { pos: v.position }); D.freeze(false); D.act('growl'); void D.goTo(...AWAY[2], { run: true }); } },
