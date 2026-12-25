@@ -6,7 +6,7 @@ import type { Lights } from './lights';
 import type { Noise, Source } from './noise';
 import type { Order, Orders } from './orders';
 import type { Rifle } from './rifle';
-import { NOTE } from './words';
+import { NOTE } from './missions/02_latif/words';
 /** What stands on the screen in Sangar besides the usual: the cross hair, cartridges, the three arm signs, the noises to come, whether a light is on him, and where shots come from. */
 const CSS = `
 .t-hud{position:absolute;inset:0;transition:opacity .3s}.t-hud.off{opacity:0}

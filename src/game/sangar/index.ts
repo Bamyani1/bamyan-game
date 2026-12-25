@@ -1,21 +1,38 @@
+import type { Object3D } from 'three';
 import type { Mission } from '../run';
-import { glowSample } from './glow';
-import { samples } from './props';
-import { ROOF } from './roof';
-/** Sangar: the action story beside chapter one, with its own list and its own saved game. */
-export const SANGAR: Mission[] = [ROOF];
-/** What it shows for the first time in play, drawn once while the game loads. */
-export const kitOf = () => [...samples(), glowSample()];
+import type { HeroId, Row, TaleMission } from './info';
+import { blank, change, mend, type TaleSave } from './save';
+/** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
+const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
+export const SANGAR = Object.values(FOUND).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+if (import.meta.env.DEV) for (const [f, m] of Object.entries(FOUND)) {
+  const lost = (['id', 'title', 'dari', 'city', 'order', 'needs', 'hint', 'heroes'] as const).filter((k) => m?.[k] === undefined); if (lost.length) console.error(`${f} lacks ${lost.join(', ')}`);
+  if (m && !f.endsWith(`_${m.id}/mission.ts`)) console.error(`${f}: the folder must end in _${m.id}`); if (SANGAR.some((q) => q !== m && q.id === m.id)) console.error(`${f}: the id ${m.id} exists twice`);
+}
+/** What the missions show for the first time in play, drawn once while the game loads. */
+export const kitOf = async (): Promise<Object3D[]> => (await Promise.all(SANGAR.map((m) => m.warm?.() ?? []))).flat();
 const KEY = 'bamyan.sangar';
-export interface TaleSave { v: 1; done: string[]; at?: { id: string; step: string; keep?: Record<string, unknown> } }
 export class Tale {
-  data: TaleSave = { v: 1, done: [] };
-  constructor() { try { const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<TaleSave> | null; if (s && s.v === 1) { this.data.done = Array.isArray(s.done) ? s.done.filter((d) => SANGAR.some((m) => m.id === d)) : []; const m = SANGAR.find((q) => q.id === s.at?.id); if (m && s.at && m.steps.some((q) => q.id === s.at!.step && q.back)) this.data.at = { id: m.id, step: s.at.step, keep: s.at.keep && typeof s.at.keep === 'object' ? s.at.keep : undefined }; } } catch { /* unreadable: it begins anew */ } }
+  data: TaleSave = blank();
+  constructor() { try { this.data = mend(JSON.parse(localStorage.getItem(KEY) ?? 'null'), SANGAR); } catch { /* unreadable: it begins anew */ } }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* no room in this browser */ } }
-  get line() { const m = this.next; return this.data.at && this.data.at.step !== m.steps[0].id ? `In the middle of ${m.title}` : this.data.done.includes(m.id) ? `${m.title}, once more` : `A new story: ${m.title}`; }
-  get next(): Mission { return SANGAR.find((m) => m.id === this.data.at?.id) ?? SANGAR.find((m) => !this.data.done.includes(m.id)) ?? SANGAR[0]; }
+  isDone(id: string) { return this.data.done.includes(id); }
+  /** For the test robot. */ steps(id: string) { return SANGAR.find((m) => m.id === id)?.steps ?? []; }
+  open(m: TaleMission) { return m.needs.every((n) => this.isDone(n) || !SANGAR.some((q) => q.id === n)); }
+  /** The checkpoint, if this build still has that place. */
+  private get at() { const a = this.data.at, m = a && SANGAR.find((q) => q.id === a.id), step = m ? m.steps.findIndex((s) => s.id === a!.step && s.back) : -1; return m && step >= 0 ? { m, step, keep: a!.keep } : null; }
+  get line() { const m = this.next, a = this.at; return a?.step ? `In the middle of ${m.title}` : this.isDone(m.id) ? `${m.title}, once more` : this.data.done.length ? `Next: ${m.title}` : `A new story: ${m.title}`; }
+  get next(): TaleMission { return this.at?.m ?? SANGAR.find((m) => !this.isDone(m.id) && this.open(m)) ?? SANGAR[0]; }
   /** The step where it goes on, and what was kept there. */
-  get from() { const a = this.data.at, m = this.next; return { m, step: a ? Math.max(0, m.steps.findIndex((s) => s.id === a.step)) : 0, keep: a?.keep }; }
-  keepAt(m: Mission, step: number, keep: unknown) { this.data.at = { id: m.id, step: m.steps[step].id, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined }; this.save(); }
-  pass(m: Mission) { if (!this.data.done.includes(m.id)) this.data.done.push(m.id); delete this.data.at; this.save(); }
+  get from() { return this.at ?? { m: this.next, step: 0, keep: undefined }; }
+  /** Who leads this mission: the player's choice, where the mission allows it. */
+  leader(m: Mission): HeroId { const h = m.heroes ?? []; return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan'); }
+  keysOf(m: Mission = this.next): Row[] { return m.keys ?? []; }
+  /** For the menu, in the order of the story. */
+  get list() { return SANGAR.map((m) => ({ id: m.id, title: m.title, dari: m.dari, city: m.city, hint: m.hint, done: this.isDone(m.id), open: this.isDone(m.id) || this.open(m) })); }
+  /** A mission played again does not push out the checkpoint of one he has not finished. */
+  keepAt(m: Mission, step: number, keep: unknown) { const a = this.at; if (a && a.m.id !== m.id && this.isDone(m.id) && !this.isDone(a.m.id)) return; this.data.at = { id: m.id, step: m.steps[step].id, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined }; this.save(); }
+  /** Only the first time changes the country: a mission played again is a memory. */
+  pass(m: Mission) { if (!this.isDone(m.id)) { this.data.done.push(m.id); change(this.data, m.brings); } if (this.data.at?.id === m.id) delete this.data.at; this.save(); }
+  reset() { this.data = blank(); this.save(); }
 }
