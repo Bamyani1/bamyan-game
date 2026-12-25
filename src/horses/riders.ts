@@ -6,6 +6,11 @@ import type { Riding } from './index'; import { Seat } from './seat'; import typ
 const { sin, cos, min, max, hypot, atan2, abs } = Math, clamp = THREE.MathUtils.clamp, turn = (a: number) => atan2(sin(a), cos(a));
 /** Where a troop goes: the place of its middle in front, the way it looks and its pace, m/s. */
 export interface Front { x: number; z: number; yaw: number; speed: number }
+/** His place goes with the back of the horse. */
+export function mount(who: Person, s: Steed, seat: Seat) { const hip = new THREE.Vector3(0, 0.95, 0); who.aboard = (p) => { const y = s.body.yaw; if (who.rig && who.rig.lod < 2) who.rig.local('Pelvis', hip); s.body.at('spine2', _p.copy(seat.hips), p); p.x -= hip.x * cos(y) + hip.z * sin(y); p.z -= hip.z * cos(y) - hip.x * sin(y); p.y -= hip.y; return y; }; }
+/** He stands beside the horse again. `back`: metres from the saddle. */
+export function dismount(g: Game, who: Person, s: Steed, back = 0) { who.aboard = null; who.act = null; if (who.rig) { new Seat().end(who.rig); who.rig.stop(undefined, 0.2); } const p = s.body.at('spine2', _p.set(0.8, 0, back), new THREE.Vector3()); who.position.set(p.x, g.world.floorAt(p.x, p.z, s.p.y + 1), p.z); }
+const _p = new THREE.Vector3();
 interface One { who: Person; s: Steed; seat: Seat; row: number; col: number; late: number }
 /** People who ride, led by the story: side by side in rows, each on a horse of his own that looks where it steps. */
 export class Troop {
@@ -13,12 +18,12 @@ export class Troop {
   constructor(private g: Game, private R: Riding, /** asked every step */ public front: () => Front) {}
   /** He sits up at once; `s` must be free. */
   add(who: Person, s: Steed) {
-    const seat = new Seat(), o: One = { who, s, seat, row: 0, col: 0, late: 0 }, hip = new THREE.Vector3(0, 0.95, 0); s.taken = true; s.mind = 'led'; s.body.rider = 1; seat.start({ root: who.root }, s.body, true); this.list.push(o); this.place();
-    who.aboard = (p) => { const y = s.body.yaw; if (who.rig && who.rig.lod < 2) who.rig.local('Pelvis', hip); s.body.at('spine2', seat.hips, p); p.x -= hip.x * cos(y) + hip.z * sin(y); p.z -= hip.z * cos(y) - hip.x * sin(y); p.y -= hip.y; return y; };
+    const seat = new Seat(), o: One = { who, s, seat, row: 0, col: 0, late: 0 }; s.taken = true; s.mind = 'led'; s.body.rider = 1; seat.start({ root: who.root }, s.body, true); this.list.push(o); this.place();
+    mount(who, s, seat);
     who.act = (r: Rig, dt: number) => { seat.pose(r, dt, 1, false); seat.reins(s.body, 1); }; s.lead = (dt) => this.lead(o, dt); return o;
   }
   /** Down from the horse, beside it; the horse stays and may be ridden. */
-  drop(who: Person) { const o = this.list.find((q) => q.who === who); if (!o) return; this.list = this.list.filter((q) => q !== o); const { s, seat } = o; who.aboard = null; who.act = null; if (who.rig) { seat.end(who.rig); who.rig.stop(undefined, 0.2); } const p = s.body.at('spine2', new THREE.Vector3(0.8, 0, 0), new THREE.Vector3()); who.position.set(p.x, this.g.world.floorAt(p.x, p.z, s.p.y + 1), p.z); s.lead = null; s.taken = false; s.mind = 'stand'; s.body.rider = 0; s.body.hands = null; this.place(); }
+  drop(who: Person) { const o = this.list.find((q) => q.who === who); if (!o) return; this.list = this.list.filter((q) => q !== o); const { s } = o; dismount(this.g, who, s); s.lead = null; s.taken = false; s.mind = 'stand'; s.body.rider = 0; s.body.hands = null; this.place(); }
   clear() { for (const o of [...this.list]) this.drop(o.who); }
   private place() { const n = this.list.length, w = Math.ceil(n / this.rows); this.list.forEach((o, i) => { o.row = Math.floor(i / w); const k = min(w, n - o.row * w); o.col = (i % w) - (k - 1) / 2; }); }
   /** Each keeps his place in the row: a little faster when he is behind, slower when he is ahead. */

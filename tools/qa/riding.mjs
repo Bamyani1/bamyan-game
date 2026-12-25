@@ -1,6 +1,6 @@
-// Rides a horse in the whole game and says what went wrong: node tools/qa/riding.mjs <outdir> [board,ride,jump,wall,shot,call,off] (URL_BASE: a running server)
+// Rides a horse in the whole game and says what went wrong: node tools/qa/riding.mjs <outdir> [board,ride,jump,shot,off,call,wall; the wall stays, so it comes last] (URL_BASE: a running server)
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
-const [, , out = 'work/riding', want = 'board,ride,jump,wall,shot,off,call'] = process.argv, ROOT = path.resolve(import.meta.dirname, '../..'); fs.mkdirSync(out, { recursive: true });
+const [, , out = 'work/riding', want = 'board,ride,jump,shot,off,call,wall'] = process.argv, ROOT = path.resolve(import.meta.dirname, '../..'); fs.mkdirSync(out, { recursive: true });
 let srv = null, url = process.env.URL_BASE; if (!url) { srv = await createServer({ root: ROOT, cacheDir: 'node_modules/.vite-riding', logLevel: 'error', server: { port: 5380 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); url = srv.resolvedUrls.local[0]; } const b = await launch(); let bad = 0;
 const say = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', name, more); };
 try {
