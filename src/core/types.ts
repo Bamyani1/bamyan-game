@@ -237,7 +237,7 @@ export interface Game {
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
   /** Long sums about the whole map, only while the game loads. */ beside: Beside; terrain: Terrain;
   interact: InteractApi;
-  player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
+  /** how the town lives in Sangar's free play (game/town) */ town: import('../game/town/types').TownApi; player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;
   /** Seconds of unpaused play. */
   time: number; paused: boolean; started: boolean;
