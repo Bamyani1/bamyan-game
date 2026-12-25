@@ -20,6 +20,10 @@ const SCENES: Record<string, { secs: number; each(t: number, dt: number, r: Rig)
   hurt: { secs: 5, each(t, dt, r) { const v = r.vital; if (t >= 0.5 && t < 0.5 + dt) v.pain = 1; v.pain *= Math.exp(-dt / 1.6); } },
   /** hands that say something: on the heart, on the hips, on the hurt side, rubbed and blown into */
   heart: { secs: 3, each(t, _dt, r) { const w = env(t, 0.4, 1.9); sign(r, 1, w, t - 0.4); r.vital.bow = 0.1 * w; r.vital.nod = 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.7) / 0.6))) ** 2; } },
+  /** he answers a greeting from his left: chest and head turn, the hand goes to the heart, a nod */
+  hail: { secs: 3, each(t, _dt, r) { const w = env(t, 0.4, 1.9), a = env(t, 0.15, 2.3); sign(r, 1, w, t - 0.4); r.vital.turn = 0.33 * a; r.lookYaw = 0.45 * a; r.vital.bow = 0.1 * w; r.vital.nod = 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.7) / 0.6))) ** 2; r.smile = 0.32 + 0.43 * a; } },
+  /** he raises a hand to somebody while he goes on */
+  wave: { secs: 2.5, each(t, _dt, r) { const w = env(t, 0.3, 1.3), a = env(t, 0.15, 1.7); sign(r, 2, w, t - 0.3); r.vital.turn = 0.25 * a; r.lookYaw = 0.5 * a; r.smile = 0.32 + 0.43 * a; } },
   hips: { secs: 4, each(t, _dt, r) { r.vital.air = 0.6; sign(r, 3, env(t, 0.3, 3), t); } },
   side: { secs: 4, each(t, _dt, r) { const w = env(t, 0.3, 3); r.vital.pain = 0.5 * w; r.vital.bow = 0.13 * w; sign(r, 4, w, t); } },
   rub: { secs: 4.5, each(t, _dt, r) { r.vital.cold = 0.8; const w = env(t, 0.3, 3.8), u = t - 0.3, b = sm((u - 1.7) / 0.5) * (1 - sm((u - 3.1) / 0.4)) * w; sign(r, 5, w, u); r.vital.say.round = b * 0.85; r.vital.say.open = b * 0.2; } },
@@ -31,7 +35,7 @@ const FACES: [string, Partial<Mien> & { smile?: number; pain?: number; effort?: 
   ['rest', {}], ['smile', { smile: 0.55 }], ['big smile', { smile: 1 }], ['pain', { pain: 1 }], ['effort', { effort: 1 }], ['fear', { fear: 1 }], ['heed', { heed: 1 }], ['cold', { cold: 1 }], ['panting', { air: 1 }],
   ['up', { up: 1 }], ['knit', { knit: 1 }], ['down', { down: 1 }], ['squint', { squint: 1 }], ['wide', { wide: 1 }], ['open', { open: 1 }], ['spread', { spread: 1 }], ['round', { round: 1 }], ['press', { press: 1 }], ['sneer', { sneer: 1 }], ['sad', { sad: 1 }], ['bite', { bite: 1 }],
 ];
-function stand(r: Rig) { r.steps = W.T as Rig['steps']; r.heading = 0; r.loose = false; r.foresee = (A) => A.fill(0); r.root.position.set(0, 0, 0); r.root.rotation.y = 0; r.smile = 0.42; const v = r.vital; v.auto = false; v.air = v.cold = v.pain = v.effort = v.fear = v.heed = v.squint = v.spent = v.nod = v.tilt = v.bow = 0; v.say.clear(); r.talk = 0; r.palms[0].w = r.palms[1].w = 0; }
+function stand(r: Rig) { r.steps = W.T as Rig['steps']; r.heading = 0; r.loose = false; r.foresee = (A) => A.fill(0); r.root.position.set(0, 0, 0); r.root.rotation.y = 0; r.smile = 0.42; const v = r.vital; v.auto = false; v.air = v.cold = v.pain = v.effort = v.fear = v.heed = v.squint = v.spent = v.nod = v.tilt = v.bow = v.turn = 0; v.say.clear(); r.talk = 0; r.palms[0].w = r.palms[1].w = 0; }
 Object.assign(window, {
   __vital: {
     names: Object.keys(SCENES), secs: (n: string) => SCENES[n]?.secs ?? 0,
