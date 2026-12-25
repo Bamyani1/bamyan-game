@@ -3801,7 +3801,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
-| یک ساعت بعد، دو کیلومتر بیشتر به طرف غرب | One hour later, two kilometres further west | Bread for a Wolf |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
@@ -4185,23 +4184,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
-| اسپ | Horse | horses |
-| سوار شو | Ride (get on the horse) | horses |
-| راندن | Ride (steer the horse) | horses |
-| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
-| تاخت، بعد چارنعل | Canter, then gallop | horses |
-| قدم یا لُکه | Walk or trot | horses |
-| خیز | Jump | horses |
-| پایین شو | Get off | horses |
-| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
-| جای پایین شدن نیست | No room to get off | horses |
-| کمی پیشتر برو. | Ride a little farther. | horses |
-| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
-| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
-| سر اسپ | On a horse | menus |
-| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
-| پایین شدن | Get off | menus |
-| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
 
 ### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
 
