@@ -1,4 +1,5 @@
 /** Dress of a tall building: stone ground floor, floor bands, balconies, entrance with a canopy. How it looks is a guess. */
+import { here } from '../../../city';
 import { hex, L, type MB, type RGB } from '../mb';
 import type { Plan } from '../house';
 import type { House, Town } from '../layout';
@@ -13,7 +14,7 @@ export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: n
   let n = 1; while (n < 28 && y - n * 0.2 > g(c + 2.6 + n * 0.29) + 0.1) n++; return { c, y, n };
 }
 /** Room for the canopy before the door: in a narrow lane of a city its posts would stand in the way. */
-export const porch = (H: House, P: Plan, T: Town) => { const e = P.edges[P.fe], d = e?.ops.find((o) => o.t === 'd'); if (!H.t || !d) return !H.t; const c = (d.x0 + d.x1) / 2; return [-2.6, 0, 2.6].every((u) => T.edge(e.x + e.ax * (c + u) - e.az * 2.6, e.z + e.az * (c + u) + e.ax * 2.6).d > 0.3); };
+export const porch = (H: House, P: Plan, T: Town) => { const e = P.edges[P.fe], d = e?.ops.find((o) => o.t === 'd'); const all = !H.t && here?.core !== 0; if (all || !d) return all; const c = (d.x0 + d.x1) / 2; return [-2.6, 0, 2.6].every((u) => T.edge(e.x + e.ax * (c + u) - e.az * 2.6, e.z + e.az * (c + u) + e.ax * 2.6).d > 0.3); };
 const STONE: RGB = [232, 218, 196], RAIL: RGB = [70, 78, 84];
 /** entry: only the way in, street/facade.ts draws the rest. */
 export function dress(m: MB, H: House, P: Plan, T: Town, lod: number, entry = false) {
