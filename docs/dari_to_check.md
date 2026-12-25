@@ -742,6 +742,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | بایسکل | Bicycle | game/own/list |
 | موترسایکل | Motorbike | game/own/list |
 | زرنج | Zarang | game/own/list |
+| موتر صحرایی | Buggy | game/own/list |
 | کرولا استیشن | Corolla estate | game/own/list |
 | جیپ | Jeep | game/own/list |
 | سرف | Hilux Surf | game/own/list |
@@ -2767,6 +2768,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | رویا | Roya | names |
 | علی | Ali | names |
 | عنایت | Enayat | names |
+| ماشیندار | Machine gun | names |
+| بم‌انداز | Grenade launcher | names |
+| مرمی دوباره پوره شد | Ammunition is full again | names |
+| سلاح روی بام موتر | Guns on the roof | names |
+| کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند. | Left click shoots, right click aims, Q changes the gun. | names |
+| {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
 | لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Latif's brother Enayat. Look for him in the police post, and bring back Kaka's rifle. | Latif's Roof |
