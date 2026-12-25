@@ -14,7 +14,7 @@ export class Mesh {
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number, s: number, ao = 1) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.t.push(u, w); this.k.push(s, clamp(ao * this.dim) * 255, 0, 255); return this.p.length / 3 - 1; }
   /** Corners against the clock as seen from outside. */
   quad(c: [V, V, V, V], uv: number[], s: Skin, ao: number | number[] = 1) {
-    const [a, b, , d] = c, e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-9) return; n = n.map((q) => q / l); const id = skin(s), o = c.map((q, i) => this.v(q[0], q[1], q[2], n[0], n[1], n[2], uv[i * 2], uv[i * 2 + 1], id, Array.isArray(ao) ? ao[i] : ao)); this.i.push(o[0], o[1], o[2], o[0], o[2], o[3]);
+    const [a, b, q2, d] = c, e = [q2[0] - a[0], q2[1] - a[1], q2[2] - a[2]], f = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; /* its diagonals: right for bent and three-cornered ones too */ let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-9) return; n = n.map((q) => q / l); const id = skin(s), o = c.map((q, i) => this.v(q[0], q[1], q[2], n[0], n[1], n[2], uv[i * 2], uv[i * 2 + 1], id, Array.isArray(ao) ? ao[i] : ao)); this.i.push(o[0], o[1], o[2], o[0], o[2], o[3]);
   }
   /** A flat piece seen from above: x, z pairs, the clock turning either way. y: height by place. */
   flat(pts: number[], y: (x: number, z: number) => number, s: Skin, ao = 1, turn = 0) {

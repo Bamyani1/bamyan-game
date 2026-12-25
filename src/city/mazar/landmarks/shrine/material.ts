@@ -21,6 +21,8 @@ const PAINT = /* glsl */ `float zd0=length(cameraPosition-vSp); { float zd=zd0, 
     vec2 q=sp*uTiles[sId], c=floor(q); float r=sH(c+float(sId)*17.), n=1.-smoothstep(.15,.5,fw*uTiles[sId]); sc*=1.+(r-.5)*.16*n; sTilt=(vec2(sH(c+3.7),sH(c+9.1))-.5)*.05*n; }
   if(sId!=14&&sId!=12&&sId<24){ /* sun, dust and age on the glaze */ float l=dot(sc,vec3(.25,.6,.15)); sc=mix(vec3(l),sc,.84)*vec3(.8,.78,.7); }
   if(sId>=28){ /* winter grass, leaves, earth */ float n1=sV(vSp.xz*3.1+vSp.y*2.), n2=sV(vSp.xz*17.+vSp.y*11.), n3=sV(vSp.xz*61.+vSp.y*37.), f=1.-smoothstep(20.,70.,zd0); sc=mix(sc,vec3(.23,.19,.105),(sId==28?.62:.2)*smoothstep(.3,.8,n1*.6+sV(vSp.xz*.4)*.5)); sc*=mix(1.,.45+.55*n2+.55*n3,f); }
+  if(sId==29){ /* clipped leaves of a hedge: each its own light and tilt, gaps at the outline */ float f=1.-smoothstep(9.,30.,zd0); if(f>0.){ vec3 p=vSp*25., i=floor(p-.5); float d1=9., h1=0.; for(int k=0;k<8;k++){ vec3 c=i+vec3(k&1,(k>>1)&1,k>>2); float h=sH(c.xz+c.y*7.13), g=sH(c.zy+c.x*3.71+5.); vec3 w=c+vec3(.2+.6*h,.2+.6*g,.2+.6*fract(h*7.7+g))-p; float d=dot(w,w); if(d<d1){ d1=d; h1=fract(h*13.+g*5.); } }
+    float e=1.-smoothstep(.1,.5,d1); sc*=mix(1.,(.35+.95*e)*(.65+.75*h1),f); sc=mix(sc,sc*vec3(1.25,1.12,.75),h1*h1*f); sTilt=(vec2(h1,fract(h1*9.7))-.5)*1.1*f; if(abs(dot(normalize(vNormal),normalize(vViewPosition)))<.3*h1*f+.12*(1.-e)*f) discard; } }
   sc*=.9+.2*sV(vSp.xz*.45+vSp.y*.31)*(.6+.8*sV(vSp.xz*1.7-vSp.y*2.3)); diffuseColor.rgb=sc;`;
 export function tileMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ map: s.map, roughness: 1, metalness: 0 }); m.name = 'shrine'; m.userData.snow = true;
