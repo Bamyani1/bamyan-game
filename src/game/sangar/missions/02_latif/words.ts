@@ -11,11 +11,11 @@ export const TEA = {
   took: [L, `And they took my brother ${TAKEN.name}. He is an engineer, and they want him to work for them.`, `برادرم ${TAKEN.dari} را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند.`, 5],
   where: [L, 'He must be in the police post at the end of the bazaar. They keep our rifles there too.', 'باید در پوسته پولیس باشد، در آخر بازار. تفنگ‌های ما هم آنجاست.', 5],
   tonight: [N, `Then we go there tonight. We look for ${TAKEN.name}, and we bring back your rifle, Kaka.`, `پس امشب آنجا می‌رویم. ${TAKEN.dari} را می‌پالیم و تفنگت را پس می‌آریم، کاکا.`, 4],
-  teapot: [K, 'And how will you fight them? With my teapot?', 'و همرای‌شان با چی می‌جنگی؟ با چاینک من؟', 3],
+  teapot: [K, 'And how will you fight them? With my teapot?', 'و همرای‌شان با چی می‌جنگی؟ با چاینک مه؟', 3],
 } satisfies Record<string, Line>;
 export const ROAD = {
   /** said on the way to the roofs */
-  roof: [L, 'There is a checkpoint and three searchlights before the post. I sit on a roof and tell you by radio when it is safe.', 'پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چه وقت امن است.', 6],
+  roof: [L, 'There is a checkpoint and three searchlights before the post. I sit on a roof and tell you by radio when it is safe.', 'پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چی وقت امن است.', 6],
   radio: [L, 'You only listen. If you talk, the guards hear you. If you need me, lift your arm.', 'تو تنها گوش کن. اگر گپ بزنی، پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن.', 5],
   book: [L, `In the post they write every prisoner in a book. Look for ${TAKEN.name}'s name.`, `در پوسته نام هر بندی را در یک کتاب می‌نویسند. نام ${TAKEN.dari} را بپال.`, 5],
   /** at the first searchlight */
@@ -74,7 +74,7 @@ export const GOAL = {
   choose: [[`Send ${L} up here, or go on to the tall house`, `${MATE.dari} را اینجا بالا کن، یا تا خانه بلند برو`], ['From here he sees half of the way. From the tall house he sees the police post', 'از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند']],
   rifle: [["Take back Kaka's rifle", 'تفنگ کاکا را پس بگیر'], ['It lies in the crate beside the hut', 'در صندوق پهلوی اتاقک است']],
   cover: [['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'], ['The guards come from both sides of the road', 'پیره‌دارها از دو طرف سرک می‌آیند']],
-  hold: [['Beat the guards from behind the sandbags', 'از پشت بوجی‌های ریگ پیره‌دارها را شکست بده'], ['The clock above shows when the gun truck comes', 'ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد']],
+  hold: [['Beat the guards from behind the sandbags', 'از پشت بوجی‌های ریگ پیره‌دارها را شکست بده'], ['The clock above shows when the gun truck comes', 'ساعت بالا نشان می‌دهد موتر ماشیندار چی وقت می‌رسد']],
   ready: [['Get behind the wall', 'پشت دیوار شو'], ['The gun truck is coming. The clock above shows when', 'موتر ماشیندار می‌آید. ساعت بالا وقتش را نشان می‌دهد']],
   stop: [['Stop the gun truck', 'موتر ماشیندار را ایستاد کن'], ['Stay behind a wall while it shoots. While it loads, shoot at the engine in front', 'تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن']],
 } satisfies Record<string, [Pair, Pair]>;
@@ -87,7 +87,7 @@ export const WAY: [Pair, Pair][] = [
   [GUARD, ['Get down behind the sandbags', 'پشت بوجی‌های ریگ خم شو']],
   [GUARD, ['Stay down here until the guard turns his back', 'همین‌جا خم باش تا پیره‌دار پشتش را بگرداند']],
   [GUARD, ['Now go behind his back to the generator', 'حالا از پشت سرش پیش جنراتور برو']],
-  [['Go to the generator', 'پیش جنراتور برو'], ['Its noise covers your steps', 'صدایش قدم‌هایت را می‌پوشاند']],
+  [['Go to the generator', 'پیش جنراتور برو'], ['Its noise covers your steps', 'صدایش قدم‌هایت را پنهان می‌کند']],
   [['Get away from the guards', 'از پیره‌دارها دور شو'], ['Get out of their sight and stay low until they give up', 'از پیش چشم‌شان گم شو و خم بمان تا دست بکشند']],
 ];
 /** Said when he does not get on. */
@@ -112,7 +112,7 @@ export const TEACH = {
 } satisfies Record<string, Pair>;
 /** After a loss: what to do next time. */
 export const TIP = {
-  road: ['When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight.', 'وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو.'],
+  road: ['If they see you, get behind a wall at once and out of their sight. When a light comes, get down behind a car or a wall and wait.', 'اگر ترا دیدند، زود پشت یک دیوار شو و از پیش چشم‌شان گم شو. وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن.'],
   fight: ['Get down behind the sandbags first. Stand up only to shoot, then get down again.', 'اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو.'],
   truck: ['Stay behind a wall while the gun truck shoots. Shoot while it loads.', 'تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن.'],
 } satisfies Record<string, Pair>;
@@ -139,7 +139,7 @@ export const NOTE = {
   fight: (n: number, k: number): Note => [[`${n} guards are coming`, `${digits(n)} پیره‌دار می‌آید`], k ? [`Each pickup that still runs brings two more. ${k} still ${k === 1 ? 'runs' : 'run'}.`, `هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ${digits(k)} تا کار می‌کند.`] : ['None of their pickups runs any more. Nobody else comes.', 'هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید.']],
   few: note('Few bullets left', 'مرمی کم مانده', 'There are more in the crate beside the hut.', 'در صندوق پهلوی اتاقک زیادتر است.'),
   bottle: note('The gas bottle', 'بالون گاز', 'One stands at the bolani stall. Take it, and you will see where the gun truck is going to stop.', 'یکی پیش کراچی بولانی است. بگیرش، باز می‌بینی موتر ماشیندار کجا ایستاد می‌شود.'),
-  truck: note('The gun truck', 'موتر ماشیندار', 'A red line shows where it will shoot. Get behind a wall. Run when it stops shooting.', 'خط سرخ نشان می‌دهد کجا فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو.'),
+  truck: note('The gun truck', 'موتر ماشیندار', 'A red arc round the cross shows where it is about to shoot from. Get behind a wall. Run when it stops shooting.', 'یک کمان سرخ گرد نشان می‌گوید که از کدام طرف فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو.'),
   far: note('The tinsmith cannot see you from here', 'حلبی‌ساز از اینجا ترا نمی‌بیند', 'Come nearer to his door.', 'نزدیک دروازه‌اش بیا.'),
   roofFar: note(`${L} cannot see you from here`, `${MATE.dari} از اینجا ترا نمی‌بیند`, 'He sees about a hundred metres from his roof.', 'از بامش تا صد متر را می‌بیند.'),
   left: (n: number): Pair => [`${THEM.count}: ${n} left`, `${THEM.dari}: ${digits(n)} نفر مانده`],

@@ -4,7 +4,7 @@ import { RAPIER, SOLID } from '../../core/physics';
 import type { Npc, NpcModel, Vehicle } from '../../core/types';
 import { onRoad, phone, raise, vec } from '../kit';
 import type { Mission, Run, Said } from '../run';
-import { K, N, Z, carWatch, face, two, turn } from '../story';
+import { K, N, Z, carWatch, face, rings, two, turn } from '../story';
 import { Line } from './line';
 import { overhear } from './listen';
 const G = 'The Guest', GM: Pair = [G, 'مهمان'];
@@ -49,18 +49,18 @@ function street(m: Run) {
   for (const [i, s] of SHOPS.entries()) { const p = walkway(m, s.x, 7); m.person('shop' + i, s.model, s.name, { ...p, yaw: Math.PI }, { look: s.look }); } const s = walkway(m, 5); m.person('guest', 'man_b', G, s, { look: 5 });
 }
 export const guest: Mission = {
-  id: 'guest', title: 'The Clean Car', dari: 'موتر پاک', sub: ['Who is the stranger, and what does he want?', 'این بیگانه کیست و چی می‌خواهد؟'], why: ['A stranger from the city asks everybody about Gul. Follow him and find out what he wants.', 'یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد.'], at: 'teahouse_door', hour: 15.2, traffic: 0.35, ambient: 0.8, heat: false, sky: { season: 'autumn', weather: 'clear' }, pay: 400,
+  id: 'guest', title: 'The Clean Car', dari: 'موتر پاک', sub: ['Who is the stranger, and what does he want?', 'این بیگانه کیست و چی می‌خواهد؟'], why: ['A stranger from the city asks everybody about Gul. Follow him and find out what he wants.', 'یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد.'], at: 'teahouse_door', hour: 15.2, traffic: 0.35, ambient: 0.8, heat: false, sky: { season: 'autumn', weather: 'clear' }, pay: 400, paid: ['from Ustad Zahra, for your work and your petrol', 'از استاد زهرا، برای کار و تیلت'],
   steps: [
     { id: 'shops', back: (m) => { street(m); m.put({ ...walkway(m, -13, 5.4), yaw: Math.PI / 2 }); }, enter: async (m) => {
       const g = m.g, P = g.player, n = man(m), car = m.cars.get('clean')!; g.audio.music('explore'); const kp = walkway(m, -14.4, 6.1), k = m.person('kaka', 'elder_man', K, { ...kp, yaw: Math.PI / 2 }); n.faceTo(vec(walkway(m, 40)));
-      const c = two(m, () => P.position, () => k.position); face(m, k); turn(m, k.position); const cp = car.position;
+      const c = two(m, () => P.position, () => k.position); face(m, k); turn(m, k.position); const cp = car.position, call = raise(P, phone()); m.after(() => call.end());
       await m.scene([
         { cam: { from: [cp.x - 5.2, cp.y + 0.9, cp.z + 4.2], to: [cp.x - 3.8, cp.y + 0.8, cp.z + 4.8], look: [cp.x, cp.y + 0.8, cp.z], fov: 42, dur: 7, ease: 'linear' }, who: K, text: 'Look, that is the car of the guest from the city. He asks everybody about Gul.', dari: 'سیل کن، این موتر مهمان شهری است. از هر کس گل را پرسان می‌کند.', secs: 5.4 },
         { cam: () => m.shot(() => n.position, n.yaw, { az: 0.5, d: 2.6, h: 1.5, look: 1.35, fov: 38 }), who: K, text: 'And that is him. Do not stare! Pretend that you are looking for something.', dari: 'این هم خودش است. طرفش تیز سیل نکن! خود را طوری بگیر که چیزی می‌پالی.', secs: 5.6 },
         { cam: c.a, who: N, text: 'What does he do all day?', dari: 'تمام روز چی می‌کند؟' },
         { cam: c.b, who: K, text: 'He goes from shop to shop with the old picture. Nobody has told him her name.', dari: 'با عکس کهنه دکان به دکان می‌گردد. هیچ‌کس نامش را برایش نگفته.', secs: 6.4 },
-        { cam: c.a, who: Z + ' (phone)', text: 'Jan Mohsen, I must know why he is looking for her. I think he wants the second hand too.', dari: 'جان محسن، باید بدانم چرا او را می‌پالد. فکر می‌کنم او هم دست دوم را می‌خواهد.', secs: 6 },
-        { cam: c.b, who: K, text: 'Then follow him and listen to what he says. When he turns round, stand still, so that he does not notice you.', dari: 'پس پشت سرش برو و گوش بگیر که چی می‌گوید. وقتی دور خورد، شور نخور که متوجه‌ات نشود.', secs: 6 },
+        { cam: c.a, ...rings(m, call) }, { who: Z + ' (phone)', text: 'Jan Mohsen, I must know why he is looking for her. I think he wants the second hand too.', dari: 'جان محسن، باید بدانم چرا او را می‌پالد. فکر می‌کنم او هم دست دوم را می‌خواهد.', secs: 6 },
+        { cam: c.b, who: K, text: 'Then follow him and listen to what he says. When he turns round, stand still, so that he does not notice you.', dari: 'پس پشت سرش برو و گوش بگیر که چی می‌گوید. وقتی دور خورد، شور نخور که متوجه‌ات نشود.', secs: 6, do: () => call.end() },
       ]); k.faceTo(null); n.faceTo(null); turn(m, n.position); P.camera.yaw = P.yaw - 0.32; /* past the post of the porch */
       const nerve = new Nerves(m, ['He has seen you too often. He gets into his car and drives away.', 'بسیار دیدت. در موترش بالا شد و رفت.']); let look = false, talk = false, heard = 0, away = 0; const said = () => m.goal(['Follow the Guest and listen', 'پشت مهمان برو و گوش بگیر'], [`Stay three to nine metres behind him. Stand still when he looks back. Heard: ${heard} of ${LINES}, you need 6`, `سه تا نه متر پشت سرش باش. وقتی پس سیل کرد، شور نخور. شنیدی: ${digits(heard)} از ${digits(LINES)}، ۶ لازم است`], { way: false, left: () => -heard }); said(); m.mark('guest', () => n.position, 'story', GM); g.ui.toast(['Follow him', 'پشت سرش برو'], ['The nearer you are, the more words you hear.', 'هر قدر نزدیک‌تر باشی، زیادتر می‌شنوی.']);
       m.each((dt) => {

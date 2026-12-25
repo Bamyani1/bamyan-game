@@ -1,13 +1,13 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
 import { joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
 import { sheaves, type Harvest } from '../sheaves'; import { World, type Road } from '../world'; import { folder, ROW } from '../amir/data'; import { crust } from '../amir/flats'; import { survey } from '../../ui/survey';
-import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
+import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
 export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; map: ImageBitmap; harvest: Harvest; strips: StripGeo[]; ms: number }
 export type GroundOut = TileMsg | { t: 'fail'; i: number; k: number; why: string };
-export type GroundIn = { t: 'init'; base: string; j: ValleyJson; port: MessagePort | null; /** foot of the dams at the lakes */ feet: Float32Array | null } | { t: 'load' | 'drop'; i: number; k: number };
+export type GroundIn = { t: 'init'; base: string; j: ValleyJson; port: MessagePort | null; /** foot of the dams at the lakes */ feet: Float32Array | null; /** a city of tiles alone: the folder of its tiles */ city: string | null } | { t: 'load' | 'drop'; i: number; k: number };
 export const WOOD = 288; /** cut wheat, as KIND in terrain.ts */ const STUBBLE = 8;
-const S = N * N; let feet: Float32Array | null = null, base = '', J: ValleyJson, port: MessagePort | null = null, joined: ReturnType<typeof joinRivers> = []; const queue: [number, number][] = []; let busy = false;
+const S = N * N; let city: string | null = null, feet: Float32Array | null = null, base = '', J: ValleyJson, port: MessagePort | null = null, joined: ReturnType<typeof joinRivers> = []; const queue: [number, number][] = []; let busy = false;
 /** Metres from the start of each road to each of its points, and its box. */ let roads: { r: Road; len: Float64Array; box: [number, number, number, number] }[] = [];
 const post = (d: GroundOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
 
@@ -42,7 +42,7 @@ function straw(d: TileData, w: World): Harvest {
     free: (x, z, side) => { const r = w.nearestRoad(x - cx, z - cz, 9, 4); return d.A[at(x, z) * 4 + 2] < 60 && !(r && r.dist < r.road.w / 2 + side) && !walls.some(([a, c, e, f]) => x > a - side && x < c + side && z > e - side && z < f + side); } });
 }
 async function load(i: number, k: number) {
-  const r = await fetch(`${base}data/${folder(k)}/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k), lime = feet && k >= ROW ? crust(d, feet) : null;
+  const r = await fetch(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k), lime = feet && k >= ROW ? crust(d, feet) : null;
   if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
   const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); pave(d.A, N, STEP, -HALF, -HALF, mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
   const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })), strips: StripGeo[] = [];
@@ -58,7 +58,7 @@ async function load(i: number, k: number) {
 async function run() { if (busy) return; busy = true; for (let q = queue.shift(); q; q = queue.shift()) { const [i, k] = q; try { await load(i, k); } catch (e) { post({ t: 'fail', i, k, why: String(e) }); } } busy = false; }
 self.onmessage = (e: MessageEvent<GroundIn>) => {
   const d = e.data;
-  if (d.t === 'init') { base = d.base; J = d.j; port = d.port; feet = d.feet; joined = joinRivers(J.rivers); roads = J.roads.map((r) => { const n = r.p.length / 3, len = new Float64Array(n), box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9]; for (let a = 0; a < n; a++) { const x = r.p[a * 3], z = r.p[a * 3 + 2]; if (a) len[a] = len[a - 1] + Math.hypot(x - r.p[a * 3 - 3], z - r.p[a * 3 - 1]); box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); } return { r, len, box }; }); }
+  if (d.t === 'init') { base = d.base; J = d.j; port = d.port; feet = d.feet; city = d.city; if (city) bare(); joined = joinRivers(J.rivers); roads = J.roads.map((r) => { const n = r.p.length / 3, len = new Float64Array(n), box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9]; for (let a = 0; a < n; a++) { const x = r.p[a * 3], z = r.p[a * 3 + 2]; if (a) len[a] = len[a - 1] + Math.hypot(x - r.p[a * 3 - 3], z - r.p[a * 3 - 1]); box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); } return { r, len, box }; }); }
   else if (d.t === 'load') { queue.push([d.i, d.k]); void run(); }
   else { const q = queue.findIndex(([i, k]) => i === d.i && k === d.k); if (q >= 0) queue.splice(q, 1); }
 };
