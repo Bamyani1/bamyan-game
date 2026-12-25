@@ -6,5 +6,13 @@
   "far_dem": ["N33_00_E061_00", "N33_00_E062_00", "N34_00_E061_00", "N34_00_E062_00"],
   "canopy": "123013022",
   "above": {"year": 2020, "colour": [8, 9]},
-  "main_rivers": {}
+  "main_rivers": {},
+  "houses": {
+    "about": "Survey of the Momandha quarter (Samimi, Ando, Kawish 2017, doi 10.3130/aija.82.1367): 55 % old, 18 % mixed, 27 % new houses; 64 % of one floor, 32 % of two, 4 % of three, no old one of three. Domed houses in the whole city (Samimi, Ando, Kawish 2018, doi 10.3130/aija.83.2221): 11754 of 85000, nearly all of them in Bagh-e Dasht. Which house it is, is chance.",
+    "road": [["OLD", 150, "T10 35 T05 10 T11 55"], ["BAZAAR", 400, "T10 1"]],
+    "rest": [["OLD", 300, "T05 40 T01 60"], ["OLD", 60, "T05 22 T01 53 T02 25"], ["OLD", 0, "T01 88 T02 12"], ["BAZAAR", 150, "T10 60 T05 40"]],
+    "floors": {"OLD": {"T02": [[1, 52], [2, 38], [3, 10]], "T05": [[2, 1]], "T10": [[2, 65], [3, 35]]}, "BAZAAR": {"T05": [[2, 1]], "T10": [[2, 65], [3, 35]]}},
+    "domes": {"OLD": 0.85, "BAZAAR": 0.6, "NAW": 0.05, "": 0.22},
+    "sites": [{"about": "Bagh-e Dasht", "at": [34.3682, 62.2039], "r": 380, "share": 0.9}]
+  }
 }
