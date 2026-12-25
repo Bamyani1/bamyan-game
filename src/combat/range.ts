@@ -21,7 +21,7 @@ const HELP: [Pair, Pair][] = [
   [['Shooting range', 'میدان نشان‌زنی'], ['{RightClick} to aim, {Click} to shoot, {R} to load.', 'با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن.']],
   [['All the guns are yours', 'تمام تفنگ‌ها از تو است'], ['{NextGun} brings the next one. {V} while you aim: through the sights.', 'با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد.']],
 ];
-const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند.']];
+const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را بند کن، باز آرام می‌ماند.']];
 /** Opens it and gives back what closes it. */
 export async function range(g: Game, only?: string) {
   const w = combat(g), at = (d: number, r: number) => { const x = X + Math.sin(YAW) * d - Math.cos(YAW) * r, z = Z + Math.cos(YAW) * d + Math.sin(YAW) * r; return new THREE.Vector3(x, g.world.heightAt(x, z), z); };
