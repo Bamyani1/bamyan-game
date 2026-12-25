@@ -27,7 +27,7 @@ export const FIRES: (Blaze & { roof?: number })[] = [
   { x: -158, z: -135.2, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160, z: -139, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
   { x: -149.8, z: -121.2, yaw: 0.44, wide: 6, size: 2.6 }, { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 }, { x: -111, z: -167.3, yaw: 0.68, wide: 8, size: 3.6, sky: 70 }, { x: -113, z: -171, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
   { x: -111.8, z: -142.7, yaw: 0.58, wide: 5, size: 2.4 }, { x: -83, z: -167.7, yaw: 0.58, wide: 9, size: 3.2 }, { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
-  { x: -38.6, z: -161.4, wide: 1.4, size: 1.5, smoke: 0.6 }, { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 }, { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
+  { x: -38.6, z: -161.4, wide: 1.8, size: 2.3, smoke: 0.7 }, { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 }, { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
 export const BLAST = { x: -122.4, z: -159, yaw: 0.56, wide: 6, size: 3.6 };
