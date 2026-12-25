@@ -1,9 +1,9 @@
 /** The two roundabouts at the west bridge: the blue storm lantern under its four columns, and the white booth. Sizes from people beside them on videos of 2023 to 2026. */
 import { L, type MB, type RGB } from '../mb';
-const BLUE: RGB = [58, 122, 208], CREAM: RGB = [255, 250, 236], RED: RGB = [172, 78, 66], WHITE: RGB = [238, 232, 218], GOLD: RGB = [190, 156, 92], TAU = Math.PI * 2;
+const BLUE: RGB = [58, 122, 208], CREAM: RGB = [255, 250, 236], RED: RGB = [172, 78, 66], WHITE: RGB = [238, 232, 218], GOLD: RGB = [186, 162, 116], TAU = Math.PI * 2;
 /** Outer sizes, for the colliders: radius and top of the two tiers, half the plinth and its top. */
 export const TIERS = [[3.15, 0.78], [2.15, 1.5]] as const, PLINTH = [1.15, 1.72] as const;
-const POTS: RGB[] = [[96, 134, 168], [112, 146, 108], [196, 170, 84], [146, 92, 78], [140, 172, 172]];
+const POTS: RGB[] = [[112, 140, 166], [128, 150, 122], [192, 172, 108], [140, 100, 88], [150, 174, 172]];
 /** Round wall of upright stone slabs, each a little different, with a dark joint and a flat top. */
 function drum(m: MB, R: number, y0: number, y1: number, inner: number, lod: number, seed: number) {
   const n = lod > 1 ? 12 : lod ? 20 : Math.round(R * 19); for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, k = 0.9 + ((Math.sin(i * 12.9 + seed) * 43758.5) % 1) * 0.1, P = (t: number, r: number): [number, number] => [Math.cos(t) * r, Math.sin(t) * r], [ax, az] = P(a, R), [bx, bz] = P(b, R);
