@@ -19,5 +19,6 @@ export interface City {
   map: Box; start: Spot;
   /** null: every spot is full */ streets: Street[] | null; places: Place[];
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
+  /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }

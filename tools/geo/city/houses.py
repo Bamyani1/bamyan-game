@@ -72,5 +72,5 @@ def houses(g: Frame, P: list[Polygon | None], tag: list[dict], H: np.ndarray, sl
         elif t["sub"] in CIVIC and a > 60: k, kind = "civic", CIVIC[t["sub"]]
         elif (hill and t["s"] < .75 or n == 1 and t["s"] < .6) and n < 3: k = "mud"
         elif a > 170: kind = "compound"
-        out.append(dict(k=k, h=round(float(h), 1), y=round(max(float(v[:len(p)].mean()), float(v.max()) - h * .5), 2), lo=round(float(v.min()), 2), p=[float(w) for w in p.ravel()], s=round(t["s"], 4), n="", c=kind) | ({"t": t["t"]} if "t" in t else {}))
+        out.append(dict(k=k, h=round(float(h), 1), y=round(max(float(v[:len(p)].mean()), float(v.max()) - h * .5), 2), lo=round(float(v.min()), 2), p=[float(w) for w in p.ravel()], s=round(t["s"], 4), n="", c=kind) | ({"t": t["t"]} if "t" in t else {}) | ({"dome": 1} if t.get("dome") else {}))
     out.sort(key=lambda b: (round(b["p"][0] / 64), b["p"][0], b["p"][1])); say("houses", len(out), dict(Counter(b.get("t", b["k"]) for b in out)), "over 7.4 m", sum(b["h"] > 7.4 for b in out), "mean height", round(float(np.mean([b["h"] for b in out])), 1)); return out
