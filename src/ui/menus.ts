@@ -1,3 +1,4 @@
+import { en, fa, type Pair } from '../core/read';
 import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 import type { Tale } from '../game/sangar';
@@ -10,6 +11,7 @@ import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, ty
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { hang } from './loom';
+import { twin } from './dari';
 import { legend, now } from './now';
 import { settings, type SetTab } from './settings';
 import { shake } from '../core/rumble';
@@ -17,10 +19,10 @@ import { cap, standard } from '../core/keymap';
 import { choosing, ownKeys } from './ownkeys';
 import { button, key as keyName, keyed } from './keys';
 import { book, lifeOf, type Tab } from './book';
-type Sheet = 'settings' | 'controls' | 'credits' | 'sangar' | null;
+type Sheet = 'settings' | 'controls' | 'credits' | 'said' | 'sangar' | null;
 const KEYS: [string, [string[], string][]][] = [
   ['On foot', [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run'], [['Space'], 'Jump'], [['C'], 'Crouch and walk quietly'], [['E'], 'Talk, take, use, knock'], [['F'], 'Get in or out of a vehicle'], [['Z'], 'Sit down and rest'], [['Left click'], 'Punch'], [['Right click'], 'Heavy punch'], [['Q'], 'Guard, or dodge while moving']]],
-  ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio on or off'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
+  ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
   ['Work and games', [[['E'], 'The main step, often held'], [['A', 'D'], 'Aim, turn, choose'], [['W', 'S'], 'Choose from a list'], [['Q', 'R'], 'Second step, shown on screen'], [['X'], 'Leave']]],
   ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['Anywhere', [[['Mouse'], 'Look around'], [['V'], 'Change the view'], [['M'], 'Map'], [['Enter'], 'Next line of dialogue'], [['Esc'], 'Pause']]],
@@ -29,7 +31,7 @@ const KEYS: [string, [string[], string][]][] = [
 ];
 const PADS: typeof KEYS = [
   ['On foot', [[['Left stick'], 'Walk'], [['Right stick'], 'Look around'], [['L3'], 'Run'], [['A'], 'Jump'], [['B'], 'Crouch and walk quietly'], [['Y'], 'Talk, take, use, knock'], [['X'], 'Get in a vehicle'], [['RT'], 'Punch'], [['LT'], 'Heavy punch'], [['LB'], 'Guard, or dodge while moving'], [['D-pad down'], 'Sit down and rest']]],
-  ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio on or off'], [['D-pad left'], 'Taxi work']]],
+  ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio: on, next station, off'], [['D-pad left'], 'Taxi work']]],
   ['Work and games', [[['Y'], 'The main step, often held'], [['Left stick'], 'Aim, turn, choose'], [['LB', 'RT'], 'Second step, shown on screen'], [['B'], 'Leave']]],
   ['Camera', [[['D-pad right'], 'Raise or lower the camera'], [['RT'], 'Take the picture'], [['LB', 'RB'], 'Zoom'], [['D-pad down', 'D-pad up'], 'Turn the hours'], [['D-pad left'], 'Blur behind the subject']]],
   ['Anywhere', [[['R3'], 'Change the view'], [['View'], 'Map'], [['Menu'], 'Pause'], [['D-pad up'], 'Journal, bag and guide book']]],
@@ -43,7 +45,7 @@ export class Menus {
   constructor(private g: Game, private hud: Hud) { this.root = el('div', '', hud.root); }
   get open() { return this.mode !== 'none' && this.mode !== 'credits'; }
   init() {
-    const g = this.g;
+    const g = this.g; new MutationObserver(() => twin(this.root, g.settings.dari)).observe(this.root, { childList: true, subtree: true });
     addEventListener('keydown', (e) => this.key(e), true); addEventListener('resize', () => { if (this.mode === 'title' || this.mode === 'pause') this.draw(); this.dirty = true; });
     document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === g.input.el; if (on) this.wanted = true; else if (this.wanted) { this.wanted = false; if (g.started && this.mode === 'none' && !this.leaveShop()) this.pause(); } });
     g.input.el.addEventListener('mousedown', () => { if (g.started && this.mode === 'none') g.input.lock(); });
@@ -67,7 +69,7 @@ export class Menus {
     if (on && st.past) a.push({ id: 'check', t: 'Last checkpoint', f: () => { this.close(); st.checkpoint(); } });
     if (on) a.push({ id: 'restart', t: 'Restart mission', f: () => this.ask('restart', 'Restart the mission?', `${title} begins again from its first scene.`, 'Restart', () => { this.close(); g.missions.restart(); }) });
     if (on && st.canLeave) a.push({ id: 'leave', t: 'Leave mission', sfa: 'بیرون شدن از ماموریت', f: () => this.ask('leave', 'Leave the mission?', `You go back to the bazaar. ${title} can be started again later.`, 'Leave', () => { this.close(); void st.leave(); }) });
-    a.push({ id: 'map', t: 'Map', f: () => { this.mode = 'none'; this.map(); } }); if (lifeOf(g)?.on && !lifeOf(g)?.cur) a.push({ id: 'journal', t: 'Journal and bag', f: () => { this.mode = 'none'; this.book('journal'); } });
+    if (this.hud.talk.past.length) a.push({ id: 'said', t: 'What was said', f: sh('said') }); a.push({ id: 'map', t: 'Map', f: () => { this.mode = 'none'; this.map(); } }); if (lifeOf(g)?.on && !lifeOf(g)?.cur) a.push({ id: 'journal', t: 'Journal and bag', f: () => { this.mode = 'none'; this.book('journal'); } });
     return [...a, { id: 'settings', t: 'Settings', f: sh('settings') }, { id: 'controls', t: 'Controls', f: sh('controls') }, { id: 'quit', t: 'Quit to title', s: on && (st.middle || st.run?.mission.tale) ? 'Continue goes back to the last checkpoint' : 'Your progress is saved', f: () => this.quit() }];
   }
   private draw(focus?: string) {
@@ -77,12 +79,14 @@ export class Menus {
     if (title) { const t = el('div', '', inn); t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem;margin-bottom:1.9rem'; el('div', 'b-title-fa', t, 'The Light of Salsal'); const f = el('div', 'b-title-fa fa', t, 'بامیان'); f.style.fontFamily = 'Kufi'; } else { const t = el('div', 'b-title-fa', inn, 'Paused'); t.style.cssText = 'font-size:2.1rem;margin:0 0 1.1rem .35rem'; }
     if (this.asking) { const q = el('div', 'b-ask', inn); el('b', '', q, this.asking.t); q.append(this.asking.s); }
     const list = el('div', 'b-items', inn); let first: HTMLElement | null = null; for (const i of this.items()) { const b = el('button', 'b-item', list, i.t); b.dataset.id = i.id; if (i.id === this.sheet) b.setAttribute('aria-current', 'page'); if (i.fa) el('span', 'fa', b, i.fa); if (i.s) el('small', '', b, i.s); if (i.sfa) el('small', 'fa', b, i.sfa); b.disabled = !!i.off; b.onclick = i.f; b.onpointerenter = () => { if (!i.off && !this.sheet) b.focus({ preventScroll: true }); }; if (!i.off && !first) first = b; if (i.id === focus) first = b; }
-    if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${w}px - 1px)`; if (turned) s.classList.add('come'); s.dataset.sheet = this.sheet; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else if (this.sheet === 'sangar') this.sangar(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input,[role=tab][aria-selected=true]'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true }); this.keys(m);
+    if (this.sheet) { const s = el('div', 'b-sheet', m); s.style.left = `calc(5vw + ${w}px - 1px)`; if (turned) s.classList.add('come'); s.dataset.sheet = this.sheet; m.insertBefore(s, box); if (this.sheet === 'settings') this.settings(s); else if (this.sheet === 'controls') this.controls(s); else if (this.sheet === 'sangar') this.sangar(s); else if (this.sheet === 'said') this.said(s); else { el('h2', '', s, 'Credits'); for (const [h, ps] of creditLines()) { el('h3', 'kufi', s, h).style.cssText = 'font-weight:500;font-size:1.3rem;color:#f2bd6b;margin:1.6rem 0 .4rem'; for (const p of ps) el('p', '', s, p).style.cssText = 'margin:.2rem 0;max-width:46rem'; } s.tabIndex = 0; } const f = s.querySelector<HTMLElement>('[aria-checked=true],input,[role=tab][aria-selected=true]'); (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true }); } else first?.focus({ preventScroll: true }); this.keys(m);
   }
   private drawn = ''; private sheetWas: Sheet = null;
   /** The keys that work in the menu, at the lower edge. */
   private keys(m: HTMLElement) { const p = this.g.input.usingPad, tabs = !!m.querySelector('[role=tablist]'), a: [string, string][] = p ? [['{A}', 'Select']] : [['{↑}{↓}', 'Choose'], ['{Enter}', 'Select']]; if (tabs) a.push([p ? '{LB}{RB}' : '{Page Up}{Page Down}', 'Next page']); if (this.mode !== 'title' || this.sheet || this.asking) a.push([p ? '{B}' : '{Esc}', this.sheet || this.asking ? 'Back' : 'Resume']); legend(m, p, a); }
   private hand: 'keys' | 'pad' | 'own' | null = null;
+  /** The last lines, to read again in peace; the newest stands at the lower end and is seen first. */
+  private said(s: HTMLElement) { el('h2', '', s, 'What was said'); const d = this.g.settings.dari, b = el('div', 'b-said', s); for (const l of this.hud.talk.past) { const e = el('div', '', b); el('b', '', e, l.who); el('p', '', e, l.text); if (d && l.dari) el('p', 'fa', e, l.dari); } s.tabIndex = 0; requestAnimationFrame(() => (s.scrollTop = s.scrollHeight)); }
   /** The missions of Sangar city by city: a passed one can be played again. */
   private sangar(s: HTMLElement) {
     const T = this.story.tale; el('h2', '', s, `${STORY.title} `).append(el('span', 'fa', undefined, STORY.dari)); let city = '';
@@ -126,7 +130,7 @@ export class Menus {
   /** The thing to do under the pointer. */
   private job1(X: number, Y: number) { const L = lifeOf(this.g), v = this.view, z = v.s / v.d!; if (!L?.on || !this.hud.art.layers.life) return null; let b = 13 * v.d!, r: (typeof L.list)[number] | null = null; for (const a of L.list) { if (z <= 0.45 && (a as { view?: boolean }).view) continue; const d = Math.hypot(v.w / 2 + (a.x - v.cx) * v.s - X, v.h / 2 + (a.z - v.cz) * v.s - Y); if (d < b) { b = d; r = a; } } return r; }
   private tag: HTMLElement | null = null; private told: unknown = null;
-  private tell(a: { title: string; dari: string; note: string } | null, x = 0, y = 0) { if (a !== this.told || (a && !this.tag?.isConnected)) { this.told = a; this.tag?.remove(); this.tag = null; if (a) { const t = (this.tag = el('div', 'b-tag', this.root.firstElementChild)), h = el('b', '', t, a.title); el('span', 'fa', h, a.dari); el('p', '', t, a.note); } } if (this.tag) this.tag.style.transform = `translate(${Math.min(x + 16, innerWidth - 22 * this.R)}px,${Math.min(y + 18, innerHeight - 9 * this.R)}px)`; }
+  private tell(a: { title: string; dari: string; note: Pair } | null, x = 0, y = 0) { if (a !== this.told || (a && !this.tag?.isConnected)) { this.told = a; this.tag?.remove(); this.tag = null; if (a) { const t = (this.tag = el('div', 'b-tag', this.root.firstElementChild)), h = el('b', '', t, a.title); el('span', 'fa', h, a.dari); el('p', '', t, a.note[0]); if (this.g.settings.dari) el('p', 'fa', t, a.note[1]); } } if (this.tag) this.tag.style.transform = `translate(${Math.min(x + 16, innerWidth - 22 * this.R)}px,${Math.min(y + 18, innerHeight - 9 * this.R)}px)`; }
   private way(p: Place) { return wayTo(p, this.g.world, this.g.player.position); }
   /** The place that was asked for, when the way there begins with the road trip. */ private beyond: Place | null = null;
   private pick(to: Place, go = true) { const p = this.way(to); this.point(p.x, p.z); this.picked = p; if (p !== to) { this.beyond = to; this.hud.setWaypoint(to.x, to.z); } if (go) { this.view.s = Math.max(this.view.s, 0.95 * this.view.d!); this.center(p.x, p.z); } this.cardText(); this.dirty = true; }
@@ -144,9 +148,9 @@ export class Menus {
     const g = this.g, free = !g.missions.active; for (const q of g.missions.list) {
       const on = g.missions.active === q.id, b = el('button', 'b-ms' + (q.done ? ' done' : ''), w); b.dataset.id = q.id; el('i', on ? 'me' : q.done ? 'on' : '', b); const n = el('span', '', b, q.title); el('span', 'fa', n, q.dari); el('em', '', b, on ? 'Playing' : q.done ? 'Done' : q.open ? 'Next' : 'Later'); b.disabled = !q.open; b.setAttribute('aria-expanded', String(this.tale === q.id));
       b.onclick = () => { this.tale = this.tale === q.id ? '' : q.id; if (this.tale) { this.shown = q.id; this.center(q.x, q.z); } w.textContent = ''; this.tales(w); w.querySelector('.b-more')?.scrollIntoView({ block: 'nearest' }); w.querySelector<HTMLElement>(`[data-id=${q.id}]`)?.focus({ preventScroll: true }); }; if (this.tale !== q.id) continue;
-      const m = el('div', 'b-more', w); el('p', '', m, q.sub); if (on) continue; const f = (t: string, go: () => void) => { el('button', '', m, t).onclick = go; }; if (q.done && free) f('Play it again', () => { this.close(); g.missions.start(q.id); }); f('Set a marker', () => { this.point(q.x, q.z); this.center(q.x, q.z); });
+      const m = el('div', 'b-more', w); el('p', '', m, en(q.sub)); if (this.g.settings.dari && fa(q.sub)) el('p', 'fa', m, fa(q.sub)); if (on) continue; const f = (t: string, go: () => void) => { el('button', '', m, t).onclick = go; }; if (q.done && free) f('Play it again', () => { this.close(); g.missions.start(q.id); }); f('Set a marker', () => { this.point(q.x, q.z); this.center(q.x, q.z); });
     }
-    const inf = el('div', 'b-inf', w); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const L = lifeOf(g); if (L) el('div', '', inf, `${L.book.size} of ${PLACES.filter((p) => p.t).length} guide book places visited`); keyed(el('div', 'b-tip', w), 'Click the map to set a marker, right-click to clear it. Drag to move, scroll to zoom. M closes the map.', this.g.input.usingPad);
+    const inf = el('div', 'b-inf', w); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const L = lifeOf(g); if (L) el('div', '', inf, `${L.book.size} of ${PLACES.filter((p) => p.t).length} guide book places visited`); keyed(el('div', 'b-tip', w), 'Click the map to set a marker, right-click to clear it. Drag to move, scroll to zoom. M closes the map.', this.g.input.usingPad); if (g.settings.dari) keyed(el('div', 'b-tip fa', w), 'برای نشانی در نقشه {Click} بزن، با {RightClick} پاکش کن. {M} نقشه را بسته می‌کند.', g.input.usingPad);
   }
   private places(w: HTMLElement, find: string) {
     const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u200c' -]/g, ''), f = n(find.trim()), G = this.g.world, me = this.g.player.position, L = lifeOf(this.g), named = (p: Place) => n(p.en).includes(f) || n(p.fa).includes(f), kind = (p: Place) => f.length > 2 && (WORDS[p.k] ?? '').split(' ').some((q) => q.startsWith(f) || f === q + 's');
@@ -212,7 +216,7 @@ export class Menus {
   back() { if (this.asking) { const q = this.asking.id; this.asking = null; this.draw(q); } else if (this.mode === 'credits') this.endCredits(); else if (this.sheet) { const s = this.sheet; this.sheet = null; this.draw(s); } else if (this.mode === 'pause' || this.mode === 'map' || this.mode === 'book') this.close(); }
   /** Opens the bag, journal or guide book, or says why not. */
   private tryBook(t: Tab) {
-    const g = this.g, L = lifeOf(g); if (L?.cur && ['fruit', 'bolani'].includes(L.cur.info.id)) L.stop(); /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t); if (g.player.state === 'scripted' && !L?.cur) return; if (g.missions.active) g.ui.toast('Not during a mission', 'Bag, journal and guide book are for the time between missions.'); else if (L?.cur) g.ui.toast('Not now', g.player.vehicle ? 'Finish this first.' : 'Press X to leave this first.');
+    const g = this.g, L = lifeOf(g); if (L?.cur && ['fruit', 'bolani'].includes(L.cur.info.id)) L.stop(); /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t); if (g.player.state === 'scripted' && !L?.cur) return; if (g.missions.active) g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['Bag, journal and guide book are for the time between missions.', 'خریطه، ژورنال و کتاب راهنما برای وقت بین ماموریت‌هاست.']); else if (L?.cur) g.ui.toast(['Not now', 'حالا نی'], g.player.vehicle ? ['Finish this first.', 'اول این را خلاص کن.'] : ['Press X to leave this first.', 'اول با {X} از این بیرون شو.']);
   }
   /** Escape at a counter walks away from it, as X does. Elsewhere, or when the window lost the keyboard, it pauses. */
   private leaveShop() { const L = lifeOf(this.g); if (!L?.cur || !SHOPS.includes(L.cur.info.id) || !document.hasFocus() || this.g.player.vehicle) return false; L.stop(); return true; }
