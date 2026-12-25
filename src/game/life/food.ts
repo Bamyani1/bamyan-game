@@ -89,7 +89,7 @@ export class Tea extends Act {
   find(): Spot { return spot(this.g, 'tea_seat_player'); }
   label(): Pair { return ['Drink tea, 20 afghani', 'چای بنوش، ۲۰ افغانی']; }
   async build(root: THREE.Group) {
-    const M = mats(); mesh(tray(0.2), M.steel, 0, 0.01, 0.62, root); this.cup = item('tea'); this.cup.position.set(-0.08, 0.062, 0.6); root.add(this.cup); await this.prop('teapot', 0.09, 0.018, 0.66, 0.6, 0.72);
+    const M = mats(); mesh(tray(0.2), M.steel, 0, 0.028, 0.62, root) /* on the cloth, which lies 24 mm above the seat */; this.cup = item('tea'); this.cup.position.set(-0.08, 0.08, 0.6); root.add(this.cup); await this.prop('teapot', 0.09, 0.036, 0.66, 0.6, 0.72);
     { const s = spot(this.g, 'tea_seat_uncle'); const p = this.g.npcs.spawn({ model: this.away ? 'man_b' : 'elder_man', name: this.host, x: s.x, z: s.z, y: s.y, yaw: s.yaw, story: true, anim: 'sit_ground' }) as unknown as Person; this.people.push(p); }
   }
   begin() { this.n = 0; this.sip = -1; this.paid = false; void this.g.player.play('sit_ground', { loop: true }); this.frame(); this.order(); }
@@ -100,6 +100,6 @@ export class Tea extends Act {
     if (this.set > 0 && (this.set -= dt) <= 0) this.g.audio.play('glass_down', { vol: 0.8 }); const i = this.g.input, empty = this.n >= 4; this.g.player.heal(dt * 6); this.L.rest(dt * 0.5); if (this.sip >= 0) { const o = this.sip; this.sip += dt / 2.6; if (o < 0.5 && this.sip >= 0.5) { this.n++; this.L.rest(5); this.g.audio.play('sip', { vol: 0.9 }); if (this.n === 4) { this.L.done('tea'); this.L.friend(this.host, 1); this.g.vehicles.clearHeat(); this.g.player.heal(999); } } if (this.sip >= 1) this.sip = -1; } else if (i.pressed('KeyE')) { if (empty) this.order(); else this.sip = 0; }
     this.L.ui.panel({ title: ['Green tea', 'چای سبز'], note: [`Energy ${Math.round(this.L.energy)} of 100`, `زور ${digits(Math.round(this.L.energy))} از ۱۰۰`], main: ['E', empty ? ['Another glass, 20 afghani', 'یک گیلاس دیگر، ۲۰ افغانی'] : ['Sip', 'یک قرت بنوش']], keys: [['X', ['Get up', 'بخیز']]] });
   }
-  pose(r: Rig, h: Hands) { const s = this.sip; h.look = s > 0.3 && s < 0.75 ? 0.05 : -0.15; if (s < 0) return; const head = r.local('Head', _a), mouth = V(head.x - 0.04, head.y - 0.02, head.z + 0.14), rest = V(-0.08, 0.075, 0.6), k = s < 0.45 ? ease((s - 0.16) / 0.28) : 1 - ease((s - 0.66) / 0.2); h.bend(0.55 * (1 - k)); h.body(1, rest.lerp(mouth, k), { f: V(0.6, -0.1, 0.75 - 0.4 * k), n: V(0.65, 0, -0.5), grip: 0.55, quick: 22 }); }
-  posed(r: Rig) { const c = this.cup, s = this.sip; if (!c || !this.root) return; if (s > 0.15 && s < 0.88) { this.root.worldToLocal(palmAt(r, 1, _v)); c.position.copy(_v); c.rotation.x = -0.8 * (s < 0.45 ? ease((s - 0.3) / 0.2) : 1 - ease((s - 0.6) / 0.1)); } else { c.position.set(-0.08, 0.062, 0.6); c.rotation.x = 0; } }
+  pose(r: Rig, h: Hands) { const s = this.sip; h.look = s > 0.3 && s < 0.75 ? 0.05 : -0.15; if (s < 0) return; const head = r.local('Head', _a), mouth = V(head.x - 0.04, head.y - 0.02, head.z + 0.14), rest = V(-0.08, 0.093, 0.6), k = s < 0.45 ? ease((s - 0.16) / 0.28) : 1 - ease((s - 0.66) / 0.2); h.bend(0.55 * (1 - k)); h.body(1, rest.lerp(mouth, k), { f: V(0.6, -0.1, 0.75 - 0.4 * k), n: V(0.65, 0, -0.5), grip: 0.55, quick: 22 }); }
+  posed(r: Rig) { const c = this.cup, s = this.sip; if (!c || !this.root) return; if (s > 0.15 && s < 0.88) { this.root.worldToLocal(palmAt(r, 1, _v)); c.position.copy(_v); c.rotation.x = -0.8 * (s < 0.45 ? ease((s - 0.3) / 0.2) : 1 - ease((s - 0.6) / 0.1)); } else { c.position.set(-0.08, 0.08, 0.6); c.rotation.x = 0; } }
 }

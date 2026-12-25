@@ -2,7 +2,7 @@
 // Prints how far feet slide while they stand, how often another recording takes over and how far the body strays from the game's place.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const [, , out = 'work/steps', want = 'walk,run,turns,strafe,back,circle', ...more] = process.argv; fs.mkdirSync(out, { recursive: true }); const ROOT = path.resolve(import.meta.dirname, '../..'), opt = (n, d) => { const i = more.indexOf('--' + n); return i < 0 ? d : more[i + 1] ?? true; };
-const D = Math.PI / 180, W = opt('walk', 1.4), J = 3.4, S = 5.6; const go = (...l) => l.map(([t, v, dir = 0, look]) => ({ t, v, dir: dir * D, ...(look === undefined ? {} : { look: look * D }) }));
+const D = Math.PI / 180, W = +opt('walk', 1.4), J = +opt('jog', 3.4), S = +opt('sprint', 5.6); const go = (...l) => l.map(([t, v, dir = 0, look]) => ({ t, v, dir: dir * D, ...(look === undefined ? {} : { look: look * D }) }));
 const PLAY = {
   walk: [go([0, 0], [1, W], [4, 0], [6, W, 90], [8, 0, 90]), 10], run: [go([0, 0], [1, J], [3, J, 90], [5, J, 270], [7, 0], [8.5, S], [11, 0]), 13], turns: [go([0, 0], [1, 0, 0, 90], [3, 0, 0, 270], [5, 0, 0, 225], [6.5, 0, 0, 45]), 9],
   strafe: [go([0, 0, 0, 0], [1, 1.4, 90, 0], [3, 1.4, 270, 0], [5, 1.4, 45, 0], [7, 1.4, 135, 0], [9, 0, 0, 0]), 10], crouch: [go([0, 0], [1, 1.25], [3, 1.25, 90], [4.5, 1.25, 250], [6, 0, 250], [7, 1.1, 340, 250], [9, 1, 70, 250], [10, 0, 70, 250]).map((k) => ({ ...k, low: true })), 11], back: [go([0, 0, 0, 0], [1, 1.2, 180, 0], [4, 0, 0, 0]), 6], circle: [Array.from({ length: 60 }, (_, i) => ({ t: 0.5 + i / 6, v: 1.6 + 1.8 * (i > 30), dir: i * 0.2 })), 10],
