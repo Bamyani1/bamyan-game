@@ -88,6 +88,7 @@ uniform sampler2D dfgLUT;
   cut('lights_physical_pars_fragment', 'texture2D( dfgLUT, vec2( roughness, dotNV ) ).rg', 'gDfg(vec2(roughness, dotNV))'); cut('lights_fragment_begin', 'texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg', 'gDfg(vec2(material.roughness, dotNVms))');
   // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work
   cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (directLight.color != vec3(0.0)) RE_Direct( directLight,');
+  cut('lights_fragment_begin', 'getPointLightInfo( pointLight, geometryPosition, directLight );', 'directLight.color = vec3(0.0); if (pointLight.color != vec3(0.0)) getPointLightInfo( pointLight, geometryPosition, directLight );'); // by day all ten are off
   C.lights_fragment_begin += /* glsl */ `
 #if defined(USE_CSM) && defined(USE_SHADOWMAP) && defined(RE_IndirectDiffuse) && NUM_DIR_LIGHT_SHADOWS > 2 && defined(BOUNCE)
  if (receiveShadow && gGround.x > 0.0 && vViewPosition.z < 150.0) {
