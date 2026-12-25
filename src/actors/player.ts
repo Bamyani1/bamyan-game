@@ -330,6 +330,7 @@ export class Hero implements PlayerApi {
     const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise; if (this.aboard) { this.p.copy(this.aboard.p); this.pp.copy(this.p); this.position.copy(this.p); this.yaw = this.aboard.yaw; this.go.at = -9; }
   }
   private headroom() { return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2); }
+  /** 0..1: crouched behind a low wall he comes up to shoot over it (combat/cover.ts). */ peek = 0;
   private setHeight(low: boolean) { const h = low ? 0.3 : HH; if (h === this.hh) return; this.hh = h; this.col.setHalfHeight(h); this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false); }
   private fight(dt: number, on: boolean) {
     if (this.gun) { this.lock = this.buf = null; this.hold = 0; this.stance = this.guarding = false; this.strafe = this.gun.aim && on && !this.load; if (on && this.g.input.pressed('KeyQ') && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault && this.dodge <= 0 && this.wish.m > 0.3 && this.stamina > 8) { this.dodge = DODGE; this.dx = this.wish.x; this.dz = this.wish.z; this.hopFrom(); this.stamina -= 8; this.rest = 0; } return; }
@@ -375,7 +376,7 @@ export class Hero implements PlayerApi {
   pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;
   /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { pose(r: Rig, dt: number): void; posed(r: Rig): void } | null = null;
   private animate(dt: number, r: Rig) {
-    const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = r.steps?.duck(this.crouching && !this.riding && !this.mount) && !this.mount ? 0 : this.low; if (this.lift) r.carry = this.lift.held; else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9); this.knees.step(dt); r.squat = this.riding || this.busy ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
+    const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); const down = this.crouching && !(this.peek > 0.4 && this.headroom()); this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9); r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low; if (this.lift) r.carry = this.lift.held; else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9); this.knees.step(dt); r.squat = this.riding || this.busy ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {

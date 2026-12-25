@@ -1,7 +1,7 @@
 import type { Pair } from '../../core/read';
 /** What the men beside the hero say and what stands on the screen about them. English and Dari say the same. */
 export type Sign = 'come' | 'stay' | 'go' | 'hold' | 'fire';
-export const SIGNS: Record<Sign, Pair> = { come: ['Come to me', 'پیشم بیایین'], stay: ['Stay here', 'همین‌جا باشین'], go: ['Go there', 'آنجا بروین'], hold: ['Hold fire', 'فیر نکنین'], fire: ['Open fire', 'فیر کنین'] };
+export const SIGNS: Record<Sign, Pair> = { come: ['Come to me', 'پیشم بیایید'], stay: ['Stay here', 'همین‌جا باشید'], go: ['Go there', 'آنجا بروید'], hold: ['Hold fire', 'فیر نکنید'], fire: ['Open fire', 'فیر کنید'] };
 export const ALL: Pair = ['Everybody', 'همه'];
 /** The words beside each friend. */
 export const DEEDS = { come: ['with you', 'همراهت'], stay: ['stays', 'ایستاده'], go: ['on the way', 'در راه'], help: ['helps', 'کمک می‌کند'], ride: ['in the car', 'در موتر'], down: ['is hurt', 'زخمی است'], gone: ['carried off', 'برده شد'] } satisfies Record<string, Pair>;
