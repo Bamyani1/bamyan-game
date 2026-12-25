@@ -87,9 +87,8 @@ for s in (1,-1):
 def flank(s):
     q=[(.545,.565,.53),(.545,.565,-.47),(.522,.372,-.47),(.522,.372,.53)];x=lambda e:[(s*(a+e),b,c) for a,b,c in q]
     plate(x(0),pt,.006)
-    u0,u1=(0,.5) if s>0 else (.5,0)                                           # reads right on both sides: "safar ba khair"
     a=[(s*(.545-.023*k+.006),.565-.193*k,z) for k,z in ((.10,.47),(.10,-.41),(.90,-.41),(.90,.47))]
-    pic(a,0 if s<0 else 0,.625,.5,.75) if s<0 else pic([a[1],a[0],a[3],a[2]],0,.625,.5,.75)
+    pic(a if s>0 else [a[1],a[0],a[3],a[2]],0,.625,.5,.75)                    # "safar ba khair", reads right on both sides
 both(flank)
 # a painted border across the bonnet, laid just above it
 def band():
@@ -113,12 +112,12 @@ def louvres():
 band();louvres()
 # ---- dashboard, gear lever, pedals
 boxg((0,.90,.485),(1.02,.15,.05),dk,.02);boxg((0,.985,.45),(1.04,.018,.14),dk,.006)
-pic([(.21,.955,.4585),(.50,.955,.4585),(.50,.845,.4585),(.21,.845,.4585)][::1],.25,.25,0,.375)
+pic([(.18,.955,.4585),(.47,.955,.4585),(.47,.845,.4585),(.18,.845,.4585)][::1],.25,.25,0,.375)
 for x in (-.12,-.05,.02): cylg((x,.90,.462),(x,.90,.445),.011,st,10)
-cylg((.33,.90,.47),(.33,.94,.30),.017,dk,10)                                 # column
+cylg((.30,.90,.47),(.30,.94,.30),.017,dk,10)                                 # column
 cylg((0,.56,.10),(.03,.80,.03),.008,st,8);o=prim("uv_sphere","k",rb,segments=12,ring_count=8,radius=.026,location=P(.03,.81,.027));smooth(o,60);B.append(o)
 cylg((-.05,.56,-.12),(-.05,.66,.02),.010,st,8);cylg((-.05,.62,-.036),(-.05,.67,.034),.015,rb,8)      # hand brake
-for x in (.22,.33,.43): boxg((x,.52,.86),(.055,.075,.012),rb,.004,(-.5,0,0));cylg((x,.50,.87),(x,.70,.95),.006,st,6)
+for x in (.20,.30,.40): boxg((x,.52,.86),(.055,.075,.012),rb,.004,(-.5,0,0));cylg((x,.50,.87),(x,.70,.95),.006,st,6)
 # ---- lamps
 def lamp(x,y,z,r,cover):
     cylg((x,y,z-.055),(x,y,z),r*.62,tb if cover else st,20,r*1.02);o=lathe("l",[(r*1.05,-.012),(r*1.06,.006),(r*.97,.012)],dk if cover else st,20,"Y",P(x,y,z));B.append(o)
@@ -192,10 +191,10 @@ def put(l,name,m,S,at,rot=None):
     o=join(l,name);setm(o,m);smooth(o,42);lo,hi=bb(o);o.data.transform(Matrix.Translation(-(lo+hi)/2));o.data.transform((rot or Matrix())@Matrix.Scale(S,4));o.data.transform(Matrix.Translation(P(*at)));return o
 e=put(eng,"engine",am,1.22,(0,.71,-1.44));print("engine",ntri(e),bb(e))
 L=[o for o in sea if (bb(o)[0].x+bb(o)[1].x)>0];Rr=[o for o in sea if o not in L];S2=1.06
-sl=put(L,"seatl",sm,S2,(.31,.775,-.175));sr=put(Rr,"seatr",sm,S2,(-.31,.775,-.175));print("seat",ntri(sl),bb(sl))
-# a woven cloth over each seat back
-lo,hi=bb(sl)
-sw=put(ste,"steering_wheel",wm,1.16,(.33,.955,.255));print("wheel",ntri(sw),bb(sw))
+sl=put(L,"seatl",sm,S2,(.31,.775,-.175));sr=put(Rr,"seatr",sm,S2,(-.31,.775,-.175));
+for o,x in ((sl,.31),(sr,-.31)): o.data.transform(Matrix.Translation((x*.95,0,0))@Matrix.Diagonal((.90,1,1,1))@Matrix.Translation((-x,0,0)))
+print("seat",ntri(sl),bb(sl))
+sw=put(ste,"steering_wheel",wm,1.16,(.30,.955,.255));print("wheel",ntri(sw),bb(sw))
 c=(bb(sw)[0]+bb(sw)[1])/2;origin(sw,c)
 # ---- links: laid along +x from their first end; `use` rows: a, b (game space), wheel 0..3 (fl fr rl rr), share of the wheel's travel at a and at b, length: 0 as it is, 1 reaches b, 2 coil spring between its plates, else a fixed factor
 LK=[]
