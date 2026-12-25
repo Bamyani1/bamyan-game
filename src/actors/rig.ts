@@ -285,7 +285,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       outgoingLight -= totalSpecular * 0.75 * pHairK;
         #endif
         #if defined( P_HEAD ) && !defined( P_FAR )
-      { vec3 oc = pow( vec3( pOcc ), vec3( 0.96, 1.0, 1.02 ) ); outgoingLight -= totalSpecular * 0.35 * pSkin + reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.4 * ( 1.0 - oc ) + reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) * ( 1.0 - pHairK ); } /* no sky light in the corners of eyes and nose, under the chin and under the hair; what is left there is red */
+      { vec3 oc = pow( vec3( pOcc ), vec3( 0.96, 1.0, 1.02 ) ); outgoingLight -= totalSpecular * 0.5 * pSkin + reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.4 * ( 1.0 - oc ) + reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) * ( 1.0 - pHairK ); } /* no sky light in the corners of eyes and nose, under the chin and under the hair; what is left there is red */
       #ifdef P_HEAD
         if ( pEyeK > 0.5 ) { vec3 see = reflect( - normalize( vViewPosition ), normalize( vNormal ) ); outgoingLight += irradiance * 0.6 * smoothstep( 0.982, 0.992, dot( see, vec3( - 0.24, 0.29, 0.927 ) ) ); } /* the sky in a wet eye: without it a look is dead */
       #endif
