@@ -830,6 +830,31 @@ Invented shop names, so no real shop is shown. First the name, then the small li
 - jewel: زرگری نگین / طلا، نقره، لاجورد ؛ جواهر فروشی لاجورد / انگشتر و گردنبند ؛ زرگری مروارید / نقره دست‌ساز ؛ ساعت و جواهرات / فروش و ترمیم ساعت
 - other: پچگ ؛ پوسته پولیس ؛ بازار بامیان
 
+## Boards of offices over the shops of Kabul (street/offices.ts)
+
+| Dari | English | Where |
+| --- | --- | --- |
+| کلینیک دندان لبخند / معاینه و تداوی دندان | Dental clinic Smile / Teeth checked and treated (on the board: DENTAL CLINIC) | Kabul, boards of offices |
+| معاینه‌خانه چشم / معاینه چشم و عینک | Eye clinic / Eyes checked, and glasses (on the board: EYE CLINIC & GLASSES) | Kabul, boards of offices |
+| لابراتوار طبی / معاینات خون | Medical laboratory / Blood tests (on the board: MEDICAL LABORATORY) | Kabul, boards of offices |
+| دارالوکاله / وکیل مدافع و مشوره حقوقی | Law office / Defence lawyer and legal advice (on the board: LAW OFFICE) | Kabul, boards of offices |
+| دارالترجمه / ترجمه اسناد | Translation office / Documents translated (on the board: TRANSLATION OFFICE) | Kabul, boards of offices |
+| کورس انگلیسی و کمپیوتر / شاگرد نو می‌پذیریم | English and computer course / We take new students (on the board: ENGLISH & COMPUTER COURSE) | Kabul, boards of offices |
+| دفتر سیاحتی پرواز / تکت طیاره و سفر | Parwaz (Flight) travel office / Air tickets and travel (on the board: TRAVEL & TICKETS) | Kabul, boards of offices |
+| رهنمای معاملات / خانه، دکان و زمین | Property dealer / House, shop and land (on the board: PROPERTY DEALER) | Kabul, boards of offices |
+| شرکت ساختمانی / نقشه، ساختمان و ترمیم | Construction company / Plans, building and repair (on the board: CONSTRUCTION COMPANY) | Kabul, boards of offices |
+| آرایشگاه زنانه / آرایش عروس | Women's beauty parlour / Brides' make-up (on the board: BEAUTY PARLOUR) | Kabul, boards of offices |
+| مطبعه رنگین / چاپ کارت، لوحه و کتاب | Rangin (Colourful) printing press / Cards, boards and books printed (on the board: PRINTING PRESS) | Kabul, boards of offices |
+| شرکت بار و سفر / بار به همه ولایت‌ها | Freight and travel company / Freight to all provinces (on the board: TRANSPORT COMPANY) | Kabul, boards of offices |
+| نمایشگاه فرنیچر / چوکی، میز، تخت و الماری | Furniture showroom / Chairs, tables, beds and cupboards (on the board: FURNITURE SHOWROOM) | Kabul, boards of offices |
+| مرکز تجارتی / دکان‌ها در هر منزل | Shopping centre / Shops on every floor (on the board: SHOPPING CENTRE) | Kabul, boards of offices |
+| هوتل و رستورانت شهر / اتاق پاک و غذای گرم | City hotel and restaurant / Clean rooms and warm food (on the board: CITY HOTEL & RESTAURANT) | Kabul, boards of offices |
+| صرافی / تبادله پول و حواله | Money exchange / Money changed and sent (on the board: MONEY EXCHANGE) | Kabul, boards of offices |
+| کورس موسیقی / رباب، دمبوره و آواز | Music course / Rubab, dambura and singing (on the board: MUSIC COURSE) | Kabul, boards of offices |
+| باشگاه ورزشی / پهلوانی و زیبایی اندام | Sports club / Wrestling and body building (on the board: GYM) | Kabul, boards of offices |
+| نمایشگاه پرده / پرده و تکه مبل | Curtain showroom / Curtains and furniture cloth (on the board: CURTAINS & FABRICS) | Kabul, boards of offices |
+| ترمیم کمپیوتر / کمپیوتر، پرنتر و پرزه | Computer repair / Computers, printers and parts (on the board: COMPUTER REPAIR) | Kabul, boards of offices |
+
 ## Signs on named buildings
 
 Real places, name from the open map; the English is shown under it.
