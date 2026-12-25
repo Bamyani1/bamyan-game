@@ -6,13 +6,14 @@ import { Act, type Info } from '../act';
 import { Hands, V, clamp, ease, palmAt } from '../hands';
 import { Puffs, share } from '../things';
 import { bank, housesBy, middle } from './land';
+import type { Pair } from '../../../core/read';
 /** Litres in both cans, and in the barrel at the house. */
 const CANS = 40, BARREL = 75, EACH = 2;
 /** Height of the grip over the foot of a can. */
 const HANDLE = 0.44;
 /** Over this the water jumps out of the cans. */
 const CALM = 0.38;
-const SAY = ['The stream is free. Carrying it is not.', 'Half of it is in your shoes. The shoes will grow.', 'My knees thank you. They are too old to say it themselves.'];
+const SAY: Pair[] = [['Thank you. The barrel is not full yet, bring some more.', 'تشکر. بشکه هنوز پر نشده، باز هم بیار.'], ['Half of the water is in your shoes! Walk more slowly.', 'نیم آب در بوت‌هایت رفت! آهسته‌تر بیا.'], ['The barrel is full. God bless you, now my knees can rest.', 'بشکه پر شد. خیر ببینی، حالا زانوهایم آرام می‌گیرد.']];
 /** Water for a house of Qal'ah-ye Ghamay in the Foladi valley: two cans from the stream, and home without spilling. */
 export class Cans extends Act {
   info: Info = { id: 'cans', title: 'Water for the house', dari: 'آب برای خانه', icon: 'water', note: 'Fill two cans at the stream in Qal\'ah-ye Ghamay and carry them home. Walk softly: two afghani for every litre that arrives.', hours: [5.5, 19] };
@@ -33,7 +34,7 @@ export class Cans extends Act {
   private fill() { if (this.level) { this.level.position.set(0, 0.12 + 0.74 * clamp(this.stored / BARREL), 1.15); this.level.visible = this.stored > 0.5; } }
   /** The cans stand beside the barrel. */
   private rest() { this.cans.forEach((o, i) => { const p = this.w(0.75 + i * 0.45, 0, 1.1); o.position.set(p.x, this.g.world.heightAt(p.x, p.z), p.z); o.rotation.set(0, this.spot.yaw + 1.4 + i * 0.3, 0); }); }
-  begin() { this.slosh = this.lost = this.earned = this.far = 0; this.pour = -1; this.filling = false; this.last.copy(this.g.player.position); this.v.set(0, 0, 0); this.g.ui.mark({ id: 'cans', pos: () => (this.water > 1 || this.pour >= 0 ? this.w(0, 1.5, 1.15, _m) : _m.copy(this.bank).setY(this.bank.y + 1.2)), kind: 'objective' }); void this.g.ui.say('The woman of the house', 'Down to the stream and back. If you run, you water the road, and nothing grows on the road.', 'مانده نباشی.', 4); }
+  begin() { this.slosh = this.lost = this.earned = this.far = 0; this.pour = -1; this.filling = false; this.last.copy(this.g.player.position); this.v.set(0, 0, 0); this.g.ui.mark({ id: 'cans', pos: () => (this.water > 1 || this.pour >= 0 ? this.w(0, 1.5, 1.15, _m) : _m.copy(this.bank).setY(this.bank.y + 1.2)), kind: 'objective' }); void this.g.ui.say('The woman of the house', ['Fill the cans at the stream and bring them here. Do not run, or the water spills.', 'بوشکه‌ها را از جوی پر کن و اینجا بیار. ندوی، که آب می‌ریزد.'], undefined, 4); }
   /** How far the water swings: speed, sudden steps and quick turns. */
   private shake(dt: number) {
     const p = this.g.player.position, x = (p.x - this.last.x) / dt, z = (p.z - this.last.z) / dt, jerk = Math.min(12, Math.hypot(x - this.v.x, z - this.v.z) / dt), v = Math.hypot(x, z); this.last.copy(p); this.v.lerp(_v.set(x, 0, z), 1 - Math.exp(-10 * dt)); const want = Math.max(0, v - 2.2) * 0.17 + jerk * 0.035; this.slosh += (Math.min(1, want) - this.slosh) * (1 - Math.exp(-(want > this.slosh ? 3.2 : 1.8) * dt)); this.swing += dt * (3 + v * 1.6);
@@ -50,7 +51,7 @@ export class Cans extends Act {
   }
   /** He gets up again, but most of the water lies on the road. */
   knocked() { if (this.pour >= 0) return false; if (this.filling) { this.filling = false; this.hush(); this.L.hero.setControl(true); } const n = this.water * 0.6; this.water -= n; this.lost += n; this.slosh = 1; if (n > 1) this.g.audio.play('splash', { pos: this.g.player.position, vol: 0.8 }); return true; }
-  private finish() { this.closed = true; this.L.done('cans', Math.round((100 * this.stored) / Math.max(1, this.stored + this.lost))); this.L.friend('The woman of the house', 1); void this.g.ui.say('The woman of the house', SAY[2], undefined, 3.6); this.g.ui.toast(this.info.title, this.lost < 3 ? `${this.earned} afghani. Hardly a drop on the way.` : `${this.earned} afghani, and ${Math.round(this.lost)} litres for the road.`); this.L.stop(); }
+  private finish() { this.closed = true; this.L.done('cans', Math.round((100 * this.stored) / Math.max(1, this.stored + this.lost))); this.L.friend('The woman of the house', 1); void this.g.ui.say('The woman of the house', SAY[2], undefined, 3.6); this.g.ui.toast(this.info.title, this.lost < 3 ? `${this.earned} afghani. Hardly a drop on the way.` : `${this.earned} afghani. ${Math.round(this.lost)} litres were spilled on the way.`); this.L.stop(); }
   pose(r: Rig, h: Hands) {
     if (this.pour >= 0) { const k = this.held(); h.look = -0.35 * k; h.bend(0.35 * (1 - k)); h.stance(1); h.body(1, V(-0.3, 0.6, 0.2).lerp(V(-0.02, 1.04, 0.62), k), { f: V(0.5 * k, -1 + 0.9 * k, 0.6 * k), n: V(0.8, -0.6 * k, 0), grip: 0.95 }); h.body(0, V(0.3, 0.6, 0.2).lerp(V(0.03, 1.08, 0.24), k), { f: V(-0.6 * k, -1 + k, 0.7 * k), n: V(-1 + k, k, 0), grip: 0.6 }); return; }
     if (this.filling) { h.crouch(0.55); h.bend(0.5); h.look = -0.45; for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * 0.24, 0.52, 0.5), { f: V(0, -0.8, 0.6), n: V(-q, 0, 0), grip: 0.95 }); } return; }

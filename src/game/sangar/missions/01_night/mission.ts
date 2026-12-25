@@ -79,7 +79,7 @@ async function fight(m: Run, men: Guard[]) {
 }
 
 const NIGHT: TaleMission = {
-  id: 'night', ...MISSION, at: 'home', hour: 2.12, traffic: 0, ambient: 0, heat: false, pay: 0, tale: 'sangar', city: 'bamyan', order: 1, needs: [], hint: HINT, heroes: ['jan'],
+  id: 's01_night', ...MISSION, at: 'home', hour: 2.12, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, tale: 'sangar', city: 'bamyan', order: 1, needs: [], hint: HINT, heroes: ['jan'], brings: { wolf: 'away' },
   keys: [[['Shift'], 'Run', ['L3']], [['C'], 'Creep', ['B']], [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']], [['Left click'], 'Hit', ['X']], [['Right click'], 'Guard', ['LT']]],
   warm: async () => [...samples(), glowSample(), ...(await fireSamples((window as unknown as { __game: Run['g'] }).__game))],
   steps: [

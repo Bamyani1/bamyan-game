@@ -8,7 +8,7 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, wayTo } from './places'; import { valleyPlaces } from './valleymap';
-import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { readTime, type Pair } from '../core/read'; import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { key as keyName, keyed } from './keys';
 
@@ -61,8 +61,9 @@ export class Hud implements UiApi {
     if (text !== was) { /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 }); } requestAnimationFrame(() => this.strip());
   }
   private goalT = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [string, string] { return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
-  say(who: string, text: string, dari?: string, secs?: number) { return new Promise<void>((done) => { this.q.push({ who, text, dari, secs: secs ?? Math.max(1.9, 1 + text.split(' ').length * 0.34), t: 0, done }); }); }
+  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const t = text; return new Promise<void>((done) => { this.q.push({ who, text: t, dari, secs: Math.max(secs, readTime(t, this.g.settings.dari ? dari : '')), t: 0, done }); }); }
   reword(text: string, dari = '') { if (!this.q[0]) return; this.q[0].text = text; this.q[0].dari = dari; if (this.q[0].t > 0) { this.subT.textContent = text; this.subD.textContent = dari; this.subD.hidden = !dari || !this.g.settings.dari; } }
+  remark(who: string, line: Pair) { if (!this.q.length) void this.say(who, line); }
   hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
   /** The same message is not shown twice at a time. */
   toast(title: string, body?: string) { const k = title + '|' + (body ?? ''); if (this.toastQ.some((q) => q[0] === title && q[1] === body) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
@@ -73,7 +74,7 @@ export class Hud implements UiApi {
     const L = lifeOf(this.g), loud = this.g.paused || this.banT > 0 || !!this.banQ.length || !!this.q.length || !!this.toasts.childElementCount || !!L?.guide?.fresh || !!this.newsN; this.calmT = loud ? 0 : this.calmT + dt;
     if (this.calmT < 7 || !this.laterQ.length || this.g.missions.active || L?.cur) return; const [t, b] = this.laterQ.shift()!; this.toast(t, b); this.calmT = 0;
   }
-  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); el('b', '', t, n[0]); if (n[1]) keyed(el('span', '', t), n[1], this.g.input.usingPad).dataset.t = n[1]; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
+  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); /* English|Dari */ const [h, hfa] = n[0].split('|'), [b, bfa] = (n[1] ?? '').split('|'); const T = el('b', '', t, h); if (hfa) el('span', 'fa', T, ' ' + hfa); if (b) keyed(el('span', '', t), b, this.g.input.usingPad).dataset.t = b; if (bfa) el('span', 'fa', t, bfa).dir = 'rtl'; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
   banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
   card(title: string, sub: string, kind: 'pass' | 'fail', o: { facts?: [string, string][]; key?: string; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
   /** Nothing waits for a title that will not be shown. */
@@ -172,7 +173,7 @@ export class Hud implements UiApi {
   /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
   goal(p: V3): V3 { const w = this.g.world; if (!away(p, w)) return p; const q = wayTo(p, w, this.g.player.position); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
   private gate = new THREE.Vector3();
-  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
+  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k && !m.near /* only shown close by: nobody is sent there */) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
     this.routeT -= dt; const p = this.g.player.position, t = this.target(); if (!t || t.distanceTo(p) < 45) { this.route = []; return; } while (this.route.length > 2 && Math.hypot(this.route[1][0] - p.x, this.route[1][1] - p.z) < 14) this.route.shift();
     if (this.routeT > 0) return; this.routeT = 1.6; const r = this.g.vehicles.route(p, t) as unknown; this.route = Array.isArray(r) ? r : [];
