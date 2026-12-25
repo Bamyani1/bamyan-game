@@ -16,8 +16,9 @@ def inside(A: list[dict], x: np.ndarray, z: np.ndarray) -> np.ndarray:
     for p in A: out |= shapely.contains_xy(p["q"], x, z)
     return out
 
-def houses(A: list[dict], P: np.ndarray) -> None:
-    for p in A: gone = [i for i, q in enumerate(P) if q is not None and p["q"].contains(q.centroid)]; P[gone] = None; say("left out in", p["id"], len(gone), "houses")
+def houses(A: list[dict], P: np.ndarray, tag: list[dict]) -> None:
+    """leaves out what stands inside, and the houses named in `also`, which stand on the line"""
+    for p in A: gone = [i for i, q in enumerate(P) if q is not None and (tag[i]["id"] in p["also"] or p["q"].contains(q.centroid))]; P[gone] = None; say("left out in", p["id"], len(gone), "houses")
 
 def ways(A: list[dict], R: list[dict], N: list, first: int) -> tuple[list[dict], list]:
     if not A: return R, N
