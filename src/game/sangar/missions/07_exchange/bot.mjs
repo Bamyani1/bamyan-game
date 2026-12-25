@@ -3,8 +3,9 @@ const ID = 's07_exchange';
 export const limit = 1100, half = 'order', why = /doctor/;
 export const bots = () => {
   const K = (window.__ch2 ??= {}), id = 's07_exchange', X0 = -33.5, Z0 = 262, man = (g, n) => g.npcs.list.find((q) => q.id === n && !q.down);
-  /* Walks a choice on the screen towards the one that is wanted, then presses E. */
-  const choose = (at, to, p, tap) => { if (at === to) return tap('KeyE', 1.2); const dx = p[to].x - p[at].x, dy = p[to].y - p[at].y, tries = Math.abs(dx) > Math.abs(dy) ? [dx > 0 ? 'KeyD' : 'KeyA', dy > 0 ? 'KeyS' : 'KeyW'] : [dy > 0 ? 'KeyS' : 'KeyW', dx > 0 ? 'KeyD' : 'KeyA']; const st = (choose.s ??= { at: -1, n: 0 }); if (st.at !== at) Object.assign(st, { at, n: 0 }); if (tap(tries[st.n % 2], 0.35)) st.n++; };
+  /* Goes to the wanted choice on the screen by the shortest way that the four keys allow (the rule of `step` in board.ts), then presses E. */
+  const next = (p, at, dx, dy) => { let best = at, b = 1e9; p.forEach((q, i) => { if (i === at) return; const x = q.x - p[at].x, y = q.y - p[at].y, on = dx ? x * dx : y * dy, off = Math.abs(dx ? y : x); if (on <= Math.max(2, off * 0.15)) return; const c = dx ? on + off * 2.6 : on * 4 + off; if (c < b) { b = c; best = i; } }); return best; };
+  const choose = (at, to, p, tap) => { if (at === to) return tap('KeyE', 1.2); const from = new Map([[at, '']]), line = [at]; for (const a of line) for (const [k, x, y] of [['KeyD', 1, 0], ['KeyA', -1, 0], ['KeyS', 0, 1], ['KeyW', 0, -1]]) { const n = next(p, a, x, y); if (!from.has(n)) { from.set(n, from.get(a) || k); line.push(n); } } if (from.get(to)) tap(from.get(to), 0.35); };
   const creep = (g, on, tap) => { if (g.player.crouching !== on) tap('KeyC', 0.7); };
   /* On the wall map and on the order the hero himself does not move, and the common robot rests then: this one goes on. */
   let last = null; const keep = (f) => (a) => { last = [f, a]; return f(a); }, more = () => { requestAnimationFrame(more); const d = window.__game.missions.run?.data; if (last && (d?.board || d?.order) && window.__game.player.state === 'scripted' && !window.__bot.scene() && window.__bot.auto.on) last[0](last[1]); }; more();
