@@ -2,14 +2,14 @@
 export const L = {
   MUD: 0, BRICKMUD: 1, PLASTER: 2, PLANKS: 3, SHUTTER: 4, CORR: 5, CONCRETE: 6, BRICK: 7, STONE: 8, ROOF: 9, CARPET: 10, WINWOOD: 11, WINALU: 12, DOORWOOD: 13, DOORMETAL: 14, CLOTH: 15,
   PACKS: 16, BOTTLES: 17, BOXES: 18, FABRIC: 19, PHONES: 20, APRICOT: 21, GREENS: 22, SACK: 23, STRAW: 24, BREAD: 25, METAL: 26, SOLAR: 27, WOOD: 28, MEAT: 29, EMIT: 30, PLAIN: 31, MUDFAC: 32, NUTS: 33, POTATO: 34, REDFRUIT: 35,
-  PAKHSA: 36, DAUB: 37, BRUSH: 38, DUNG: 39, WINCASE: 40, WINPLAST: 41, DOORPLANK: 42, GATE: 43, KILIM: 44, LEAVES: 45, QUILT: 46, CHEST: 47, VELVET: 48, STRIPE: 49, SIGN: 100,
+  PAKHSA: 36, DAUB: 37, BRUSH: 38, DUNG: 39, WINCASE: 40, WINPLAST: 41, DOORPLANK: 42, GATE: 43, KILIM: 44, LEAVES: 45, QUILT: 46, CHEST: 47, VELVET: 48, STRIPE: 49, BUFF: 50, SIGN: 100,
 } as const;
 /** Prop models that can stand in for generated goods close by. */
 export const K = { TEASET: 0, TEAPOT: 1, BREAD: 2, POTATO: 3, TOMATO: 4, ONION: 5, CRATE: 6, GAS: 7, BUCKET: 8, TYRES: 9, RUG: 10, RUGHUNG: 11, RUGROLL: 12, CART: 13, KETTLE: 14, SAMOVAR: 15, THERMOS: 16, POT: 17, DAMBURA: 18, JUG: 19 } as const;
 /** kind, x, y, z, turn, scale x y z, tilt */
 export type Prop = [number, number, number, number, number?, number?, number?, number?, number?];
 /** Metres covered by one repeat of each layer. */
-export const TILE: number[] = [2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8, 2.4, 1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1, 1, 1.5];
+export const TILE: number[] = [2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8, 2.4, 1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1, 1, 1.5, 1.3];
 export type RGB = readonly [number, number, number];
 export const hex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 export function rng(seed: number) { let a = (seed * 4294967296) >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

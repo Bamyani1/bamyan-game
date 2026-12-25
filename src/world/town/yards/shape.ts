@@ -7,6 +7,7 @@ export interface Look { eave: number; base: number | null; sag: number; soot: bo
 export function look(H: House): Look {
   const r = rng(H.s * 0.67 + H.id * 3.1e-5 + 0.003), q = r(), b = r(), sag = 0.35 + r() * 0.75;
   if (H.k === 'home') return { eave: 0, base: 0.12, sag: 0.5, soot: true, cakes: false, ladder: true };
+  if (H.dome) return { eave: q < 0.62 ? 1 : 3, base: b < 0.6 ? null : 0.2 + r() * 0.5, sag: sag * 0.6, soot: r() < 0.2, cakes: false, ladder: r() < 0.1 };
   return { eave: H.qala ? 1 : H.part && H.h < 1.5 ? (q < 0.6 ? 1 : 3) : q < 0.34 ? 0 : q < 0.6 ? 1 : q < 0.86 ? 2 : 3, base: H.part || b < 0.42 ? null : b < 0.75 ? -0.25 : 0.2 + r() * 0.3, sag, soot: r() < 0.38, cakes: r() < 0.1, ladder: r() < 0.16 };
 }
 /** Extent of the outline in the frame of the front: along it (u) and out of it (v), from the centre. */
@@ -17,7 +18,7 @@ const NONE: House[] = [];
 export interface Corner { x: number; z: number; g: number; i: number }
 /** Raised ends and upper rooms on the roof, as small houses of their own. */
 export function parts(H: House): House[] {
-  if (H.part || H.k !== 'mud' || H.sign || H.gate || H.qala || H.walk !== undefined || H.shed || H.h > 5) return NONE; const r = rng(H.s * 0.37 + 0.19), E = extent(H), w = E.u1 - E.u0, d = E.v1 - E.v0, q = r(); if (w * d < 26 || w < 5.4 || d < 3.2) return NONE;
+  if (H.part || H.dome || H.k !== 'mud' || H.sign || H.gate || H.qala || H.walk !== undefined || H.shed || H.h > 5) return NONE; const r = rng(H.s * 0.37 + 0.19), E = extent(H), w = E.u1 - E.u0, d = E.v1 - E.v0, q = r(); if (w * d < 26 || w < 5.4 || d < 3.2) return NONE;
   let pw: number, h: number, a0 = E.v0, a1 = E.v1; if (q < 0.17) { pw = Math.min(w * 0.7, 3.3 + r() * 2.2); h = 2.15 + r() * 0.35; if (d > 5 && r() < 0.6) { if (r() < 0.5) a0 = a1 - 3.6 - r(); else a1 = a0 + 3.6 + r(); } } else if (q < 0.6) { pw = w * (0.26 + r() * 0.32); h = 0.28 + r() * 0.62; } else return NONE;
   const left = r() < 0.5, u0 = left ? E.u0 : E.u1 - pw, u1 = left ? E.u0 + pw : E.u1; for (const [a, b] of [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95], [0.5, 0.5]]) if (!inPoly(...E.at(u0 + (u1 - u0) * a, a0 + (a1 - a0) * b), H.p)) return NONE;
   const [cx, cz] = E.at((u0 + u1) / 2, (a0 + a1) / 2), y = H.y + H.h; return [{ ...H, p: rectP(E.at, u0, u1, a0, a1), h, y, lo: y - 0.45, hi: y, s: (H.s * 7.31 + 0.137) % 1, cx, cz, fe: 0, yard: false, blind: 0, part: true }];

@@ -27,8 +27,8 @@ def pick(table: list, u: float) -> object:
     return table[-1][0]
 def out_of(rules: list, zone: str, area: float, u: float) -> str: w = next(t for z, a, t in rules if z in ("", zone) and area >= a).split(); return pick(list(zip(w[::2], map(int, w[1::2]))), u)
 
-def kind(zone: str, area: float, long: float, road: bool, tag: dict, key: str) -> str:
-    u = dice(key); n = tag["n"] or 0
+def kind(zone: str, area: float, long: float, road: bool, tag: dict, key: str, own: dict) -> str:
+    u = dice(key); n = tag["n"] or 0; first = lambda name, all_: [r for r in own.get(name, []) if r[0] == zone] + all_      # what the city says of a district goes before the common rules
     if tag["sub"] == "religious": return "T13"
     if tag["sub"] in CIVIC and area > 60: return "T12"
     if n >= 6: return "T08" if road and zone in ("NAW", "BAZAAR") and u < .5 else "T07"
@@ -36,12 +36,13 @@ def kind(zone: str, area: float, long: float, road: bool, tag: dict, key: str) -
     if zone in ("GREEN", "OPEN"): return "T14" if area < 200 else "T12" if zone == "GREEN" else "T01"
     if zone == "PANEL": return "T06" if area >= 350 and long >= 30 else "T11" if road else "T14"
     if zone == "HILL": return "T11" if road and area < 250 and u < .5 else "T04"
-    if road and area >= 150: return out_of(ROAD, zone, area, u)
+    if road and area >= 150: return out_of(first("road", ROAD), zone, area, u)
     if road and zone != "DIPLO" and dice(key, "f") < .85: return "T11"
-    return out_of(REST, zone, area, u)
+    return out_of(first("rest", REST), zone, area, u)
 
 def kinds(g: Frame, name: str, P: list, tag: list[dict], roads: list[dict]) -> None:
-    """writes into the tags: road (it faces a wide road), and for a city with districts t (kind), n (floors) and h (height)"""
+    """writes into the tags: road (it faces a wide road), and for a city with districts t (kind), n (floors), h (height) and dome (mud rooms under domes)
+    "houses" in cities/<name>.json: road and rest as above, floors by district and kind, domes: share of the mud houses by district, "" for all others, sites: the same for circles"""
     live = [i for i, q in enumerate(P) if q is not None and q.area >= 7]; Q = np.array([P[i] for i in live], object); way = [r for r in roads if r["map"] in FRONT]; at = np.zeros(len(live), bool)
     if way: a, b = STRtree([LineString(r["q"]) for r in way]).query(Q, predicate="dwithin", distance=25.); L = np.array([LineString(r["q"]) for r in way], object); at[a[shapely.distance(Q[a], L[b]) < np.array([FRONT[r["map"]] for r in way])[b]]] = True
     for i, road in zip(live, at): tag[i]["road"] = bool(road)
@@ -52,10 +53,11 @@ def kinds(g: Frame, name: str, P: list, tag: list[dict], roads: list[dict]) -> N
     known = {}
     if (h := HERE / f"{name}_heights.csv").exists():
         with h.open(newline="") as o: known = {r["osm_id"].replace("way/", "w").replace("relation/", "r"): (int(r["floors"]), float(r["height_m"]), r.get("kind")) for r in csv.DictReader(o)}
-    met = set()
+    own = json.loads((HERE / f"{name}.json").read_text()).get("houses", {}); share = own.get("domes", {}); sites = [(*g.xz(np.array([[c["at"][1], c["at"][0]]]))[0], c["r"], c["share"]) for c in own.get("sites", [])]; met = set()
     for q, i, z, road in zip(Q, live, zone, at):
-        t = tag[i]; key = t["id"]; r = shapely.minimum_rotated_rectangle(q).exterior.coords; long = max(shapely.Point(r[e]).distance(shapely.Point(r[e + 1])) for e in (0, 1)); k = known.get(key, (0, 0, None))[2] or kind(z, q.area, long, bool(road), t, key); floors, each = FLOORS[k]
+        t = tag[i]; key = t["id"]; r = shapely.minimum_rotated_rectangle(q).exterior.coords; long = max(shapely.Point(r[e]).distance(shapely.Point(r[e + 1])) for e in (0, 1)); k = known.get(key, (0, 0, None))[2] or kind(z, q.area, long, bool(road), t, key, own); floors, each = FLOORS[k]; floors = own.get("floors", {}).get(z, {}).get(k, floors)
         n = t["n"] or (1 if k == "T01" and q.area < 40 or k == "T02" and q.area < 70 else pick(floors, dice(key, "n"))); t.update(t=k, zone=z)
         if key in known: met.add(key); n, t["h"], _ = known[key]; t["n"] = n
         t["h"] = t["h"] or n * each
-    say("districts", {z: int((zone == z).sum()) for z in sorted(set(zone))}, "at a wide road", int(at.sum()), "heights looked up", len(met), "of", len(known))
+        if share and k in ("T01", "T05") and key not in known and n < 3 and q.area >= 12: c = q.centroid; t["dome"] = dice(key, "dome") < next((v for x, y, r, v in sites if (c.x - x) ** 2 + (c.y - y) ** 2 < r * r), share.get(z, share.get("", 0)))
+    say("districts", {z: int((zone == z).sum()) for z in sorted(set(zone))}, "at a wide road", int(at.sum()), "heights looked up", len(met), "of", len(known), "domed", sum(bool(t.get("dome")) for t in tag))
