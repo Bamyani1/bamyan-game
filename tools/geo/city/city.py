@@ -2,7 +2,7 @@
 # uv run --with numpy --with scipy --with pillow --with shapely --with rasterio --with numba --with duckdb python -I tools/geo/city/city.py kabul <work> <public/data> [--bamyan]
 # Downloads about 130 MB into <work>/raw once. Writes <public/data>/<name>/: valley.json, light.bin, far_height.bin, far_color.jpg and one file for each tile.
 # --bamyan: the tiles get their place beside Bamyan's town (place_in_bamyan) and road nodes that go on after the town's, for a test inside today's game.
-# Outlines, streets, rivers, ground, trees, fields and the colour of the ground are real; heights of houses are a guess by size.
+# Outlines, streets, rivers, ground, trees, fields and the colour of the ground are real; kinds and heights of houses follow rules by district and size (kinds.py), but for those that somebody looked up.
 import argparse, json, sys
 from multiprocessing import get_context
 from pathlib import Path
@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str
 import numpy as np
 from scipy.ndimage import maximum_filter
 from scipy.spatial import cKDTree
-import above, fetch, ground, houses, lines, names, sky
+import above, fetch, ground, houses, kinds, lines, names, sky
 from frame import load
 from valley import eyes, light, pack, put
 from valley_base import mark_far
@@ -30,7 +30,7 @@ def trees(g: object, raw: Path, H: np.ndarray, R: list[dict], P: np.ndarray) -> 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("work", type=Path); a.add_argument("out", type=Path); a.add_argument("--bamyan", action="store_true"); a = a.parse_args()
     city, g = load(a.name, a.bamyan); raw = a.work / "raw"; fetch.fetch(raw, city, g.degrees(700)); year = city["above"]["year"]; sky.seasons(raw, year, g.degrees(700)); (w, e), (n, s) = g.lonlat(np.array([-FH, FH]), np.array([-FH, FH])); sky.wide(raw, year, (float(w), float(s), float(e), float(n)), FR - 1, *([city["above"]["wide"]] if "wide" in city["above"] else [])); town = Town(a.out) if a.bamyan else None; first = len(town.J["nodes"]) if town else 0; D = a.out / a.name; D.mkdir(parents=True, exist_ok=True)
-    P, tag = houses.outlines(g, raw); R, N = lines.roads(g, raw, P, first, names.ways(a.name)); W = lines.rivers(g, raw); B = lines.bridges(R, W); wall = lines.walls(g, raw); P = houses.clear(P, R, W); say("outlines clear")
+    P, tag = houses.outlines(g, raw); R, N = lines.roads(g, raw, P, first, names.ways(a.name)); W = lines.rivers(g, raw); B = lines.bridges(R, W); wall = lines.walls(g, raw); P = houses.clear(P, R, W); kinds.kinds(g, a.name, P, tag, R); say("outlines clear")
     ring = [np.array(q.exterior.coords) for q in P if q is not None]; built = blur(raster(g, ring).astype(F32), 5); dem = ground.Dem(g, raw); f0 = ground.far_ground(g, dem); far = Far(f0, town) if town else ground.Lone(f0); H = ground.bare(g, dem, blur(built, 12))
     H = ground.shape(g, H, far, R, N, first, W, B); gz, gx = np.gradient(blur(H, 6), C); A = houses.houses(g, P, tag, H, np.hypot(gx, gz)); L = above.cover(g, raw, H, R, W, ring, built); T_ = trees(g, raw, H, R, ring)
     see = eyes(g, dict(roads=R, rivers=[dict(p=r["p"].ravel()) for r in W]), H, far.f)
