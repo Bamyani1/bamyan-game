@@ -35,7 +35,7 @@ export class Down implements Limp {
 }
 
 export class Bodies {
-  private near: Near | null = null; private down: Down[] = []; private flinches = new WeakMap<Rig, Flinch>(); /** the bullet that is just being counted in */ private blow: Blown | null = null;
+  private near: Near | null = null; private down: Down[] = []; private flinches = new WeakMap<Rig, Flinch>(); private shaky = new Set<Flinch>(); /** the bullet that is just being counted in */ private blow: Blown | null = null;
   constructor(readonly g: Game) {
     Person.falls = (p, from, v, good) => this.person(p, from, v, good); Hero.falls = (h, from, dead) => this.hero(h, from, dead);
   }
@@ -47,7 +47,8 @@ export class Bodies {
   /** Helped up, or he comes round. */ rise(p: Person) { if (!(p.limp instanceof Down)) return; p.limp.waits = false; p.limp.dead = false; p.down = false; p.downT = 0; }
   /** Hit, but not out of the fight. `fell`: a leg shot away under a running man, or a burst close by. */
   hurt(p: Person, b: Blown): 'fell' | 'hurt' { const fast = p.speed > 2.6; if (p.limp instanceof Down) { p.limp.fall.again(b, false); return 'fell'; } if ((b.power ?? 1) > 2.2 || (fast && Math.random() < { leg: 0.75, belly: 0.3, chest: 0.12, head: 0.3, arm: 0 }[b.zone ?? 'chest'])) { this.fell(p, b, false); return 'fell'; } if (p.rig) this.flinch(p.rig).hit(b); return 'hurt'; }
-  flinch(r: Rig): Flinch { let f = this.flinches.get(r); if (!f) this.flinches.set(r, (f = new Flinch(r))); return f; }
+  flinch(r: Rig): Flinch { let f = this.flinches.get(r); if (!f) this.flinches.set(r, (f = new Flinch(r))); this.shaky.add(f); return f; }
+  /** Aim and leg come back to him. */ update(dt: number) { for (const f of this.shaky) { f.calm(dt); if (!f.shaken && !f.lame) this.shaky.delete(f); } }
 
   private open(who: Fall['who'], b: Blown, o: FallOpts, old: Limp | null) { this.near ??= ground(this.g.physics); this.flinches.get(who.rig!)?.off(); this.down = this.down.filter((d) => d.fall.stage < 3 && d.fall.who.root.parent); return new Fall(this.g.physics, this.near, who, b, { ...o, after: old instanceof Down ? old.fall : undefined }); }
   private get busy() { return this.down.reduce((n, d) => n + +(d.fall.stage === 0), 0); }
