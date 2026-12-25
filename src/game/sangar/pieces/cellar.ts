@@ -148,12 +148,17 @@ export class Cellars {
   flood(id: string, deep: number) {
     this.water.set(id, deep); let o = this.pools.get(id); if (!o) { const r = this.room(id); o = new THREE.Mesh(new THREE.PlaneGeometry(r.W * 2 + 0.5, r.L * 2 + 0.5).rotateX(-E90), (murk ??= std(0x2b2319, 0.07, { metalness: 0.1 }))); o.receiveShadow = true; o.position.set(r.x, DEEP, r.z); o.rotation.y = r.yaw; this.add(o); this.pools.set(id, o); this.m.g.engine.adopt(o); } o.position.y = DEEP + deep; o.visible = deep > 0.01;
   }
+  private brook: { x: number; z: number; len: number; deep: number } | null = null;
+  /** Water over the last `len` metres of a way. */
+  stream(id: string, len: number, deep: number) {
+    const end = this.on(id, -0.1); this.brook = { x: end.x, z: end.z, len, deep }; let o = this.pools.get(id); if (!o) { const p = this.on(id, -len / 2); o = new THREE.Mesh(new THREE.PlaneGeometry(2.4, len).rotateX(-E90), (murk ??= std(0x2b2319, 0.07, { metalness: 0.1 }))); o.receiveShadow = true; o.position.set(p.x, DEEP, p.z); o.rotation.y = p.yaw; this.add(o); this.pools.set(id, o); this.m.g.engine.adopt(o); } o.position.y = DEEP + deep; o.visible = deep > 0.01;
+  }
   /** Under the ground: other lamps, no weather, the rain only as a murmur over the hatch. */
   down(on: boolean) { const g = this.m.g; if (on === this.below) return; this.below = on; if (on) { this.lights.take(); this.rain = g.audio.loop('rain_roof', { vol: 0.16 }); } else { this.lights.give(); g.world.below = null; this.rain?.stop(0.4); this.rain = null; } }
   private tick(dt: number) {
-    if (!this.below) return; const g = this.m.g, P = g.player.position, r = this.where, w = r ? (this.water.get(r) ?? 0) : 0; g.world.below = w > 0.05 ? 'water' : 'dirt'; for (const l of this.lamps.values()) { l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * (l.on ? 4 : 9)); l.o.visible = l.pos.distanceTo(P) < 60; } for (const o of this.pools.values()) if (o.visible) o.rotation.x = 0.0016 * Math.sin(g.time * 0.9);
+    if (!this.below) return; const g = this.m.g, P = g.player.position, r = this.where, b = this.brook, w = r ? (this.water.get(r) ?? 0) : b && Math.hypot(P.x - b.x, P.z - b.z) < b.len ? b.deep : 0; g.world.below = w > 0.05 ? 'water' : 'dirt'; for (const l of this.lamps.values()) { l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * (l.on ? 4 : 9)); l.o.visible = l.pos.distanceTo(P) < 60; } for (const o of this.pools.values()) if (o.visible) o.rotation.x = 0.0016 * Math.sin(g.time * 0.9);
   }
-  private bare() { this.list(false); this.halls = []; for (const c of this.cols.splice(0)) this.m.g.physics.world.removeCollider(c, false); for (const t of this.shown.splice(0)) t.mesh.removeFromParent(); for (const o of this.dress.splice(0)) { o.removeFromParent(); o.traverse((q) => { const n = q as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); else if (n.isMesh && n.name.startsWith('cellar')) n.geometry.dispose(); }); } for (const l of this.lamps.values()) l.o.removeFromParent(); this.lamps.clear(); this.pools.clear(); }
+  private bare() { this.brook = null; this.list(false); this.halls = []; for (const c of this.cols.splice(0)) this.m.g.physics.world.removeCollider(c, false); for (const t of this.shown.splice(0)) t.mesh.removeFromParent(); for (const o of this.dress.splice(0)) { o.removeFromParent(); o.traverse((q) => { const n = q as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); else if (n.isMesh && n.name.startsWith('cellar')) n.geometry.dispose(); }); } for (const l of this.lamps.values()) l.o.removeFromParent(); this.lamps.clear(); this.pools.clear(); }
   remove() { this.down(false); this.bare(); this.root.removeFromParent(); const d = this.m.g.world.deep, i = d.indexOf(this.floor); if (i >= 0) d.splice(i, 1); }
 }
 let murk: THREE.MeshStandardMaterial | undefined, tubG: THREE.BufferGeometry | undefined, tubM: THREE.MeshStandardMaterial | undefined;

@@ -3,7 +3,7 @@ import { K, MATE, THEM, type Line } from '../../words';
 /** Whoever leads and whoever goes along: the names are put in when the line is said, because Jan Mohsen or Latif may lead. */
 export const ME = '{hero}', FRIEND = '{mate}', FRIEND_DARI = '{mate-dari}';
 export const NAMES = { jan: ['Jan Mohsen', 'جان محسن'], latif: [MATE.name, MATE.dari] } as const;
-export const H = 'Bibi Hawa', YUSUF = 'Yusuf', SATTAR = 'Sattar the tinsmith', TAX = 'The taxman', VOICE = 'Behind the wall', FIRST = 'First man', SECOND = 'Second man';
+export const H = 'Bibi Hawa', YUSUF = 'Yusuf', SATTAR = 'Sattar the tinsmith', TAX = 'The taxman', BAKER = 'The baker', DRIVER = 'The driver', VOICE = 'Behind the wall', FIRST = 'First man', SECOND = 'Second man';
 export const TITLE = { title: 'What the Potatoes Cover', dari: 'زیر کچالو', sub: ['Night and rain in the bazaar of Bamyan', 'شب و باران در بازار بامیان'] as Pair };
 export const WHY: Pair = ['We have forty rifles and no place to hide them. If the cellars under the bazaar become one tunnel, nobody sees us in the street.', 'چهل تفنگ داریم و جای پنهان کردنش را نداریم. اگر زیرزمینی‌های بازار یک تونل شوند، در سرک کسی ما را نمی‌بیند.'];
 export const HINT: Pair = ['Forty rifles need a hiding place. Somebody knocks behind the wall of the tea house cellar.', 'چهل تفنگ جای پنهان کار دارد. کسی پشت دیوار زیرزمینی چایخانه تک‌تک می‌کند.'];
@@ -58,6 +58,8 @@ export const NIGHT = {
   hidden: [SATTAR, 'I see a shelf and nothing else. Good people. I sleep well tonight.', 'یک الماری می‌بینم و دیگر هیچ. مردم خوب استید. امشب آرام خواب می‌شوم.', 4.4],
   above: [FRIEND, 'Do you hear the boots? A guard walks above us. When he stands over you, stop, even if it thunders.', 'صدای بوت را می‌شنوی؟ یک پیره‌دار بالای سر ما می‌گردد. وقتی بالای سرت ایستاد، بس کن، حتی اگر آسمان بغرد.', 6],
   stone: [FRIEND, 'This ground is hard. But the road is above us. When a truck passes, you can dig too.', 'این زمین سخت است. مگر سرک بالای سر ما است. وقتی لاری تیر می‌شود هم کنده می‌توانی.', 5.4],
+  baker: [BAKER, 'So quiet that not even my dough woke up. Come in, there is warm bread.', 'این‌قدر آرام که خمیرم هم بیدار نشد. بیایید، نان گرم است.', 4.6],
+  driver: [DRIVER, 'I drive over this ground every day. Today somebody comes up through it! Welcome.', 'هر روز از بالای این زمین تیر می‌شوم. امروز کسی از زیرش می‌برآید! خوش آمدید.', 5],
   through: [FRIEND, 'We are through!', 'رسیدیم!', 1.8],
   nudge: [FRIEND, 'Go to the end of the tunnel and hold {E} while the sign is green.', 'به آخر تونل برو و تا نشان سبز است {E} را بگیر.', 4.2],
   bail: [FRIEND, 'The bucket stands behind you in the water. Go to it and press {E}.', 'سطل پشت سرت در آب است. پیشش برو و {E} را بزن.', 4],
@@ -122,7 +124,7 @@ export const lampsLeft = (n: number, fa: string): [Pair, Pair] => [[`Put out the
 export const menLeft = (n: number, fa: string): [Pair, Pair] => [[`Knock the two men down: ${n} left`, `آن دو نفر را بینداز: ${fa} مانده`], ['Creep with {C}. From behind press {E}. If they see you: {Click}', 'با {C} خم برو. از پشت {E} را بزن. اگر دیدندت: {Click}']];
 /** What E does, and the names on the marks. */
 export const DO = {
-  wall: ['Knocking', 'تک‌تک'], back: ['Knock back', 'تو هم بزن'], earth: ['Earth', 'خاک'], dig: ['Hold: dig', 'بگیر: کندن'], bucket: ['Bucket', 'سطل'], bail: ['Bail water', 'آب را بیرون کن'], shelf: ['Shelf', 'الماری'], push: ['Push', 'تیله کن'], sack: ['Empty sack', 'بوجی خالی'], fill: ['Hold: fill the sack', 'بگیر: بوجی را پر کن'],
+  wall: ['Knocking', 'تک‌تک'], take: ['Take this way', 'همین راه را بگیر'], back: ['Knock back', 'تو هم بزن'], earth: ['Earth', 'خاک'], dig: ['Hold: dig', 'بگیر: کندن'], bucket: ['Bucket', 'سطل'], bail: ['Bail water', 'آب را بیرون کن'], shelf: ['Shelf', 'الماری'], push: ['Push', 'تیله کن'], sack: ['Empty sack', 'بوجی خالی'], fill: ['Hold: fill the sack', 'بگیر: بوجی را پر کن'],
   ladder: ['Ladder', 'زینه'], climb: ['Go up', 'بالا برو'], tax: ["Taxman's scale", 'ترازوی مأمور مالیه'], put: ['Put the sack on it', 'بوجی را بمان'], cart: ['Cart', 'کراچی'], load: ['Load the sack', 'بوجی را بار کن'], lamp: ['Lamp', 'چراغ'], out: ['Put it out', 'گلش کن'], down: ['Knock him down', 'بیندازش'], man: ['He counts sacks', 'بوجی حساب می‌کند'], crates: ['Rifles', 'تفنگ‌ها'], set: ['Put the crate down', 'صندوق را بمان'],
 } satisfies Record<string, Pair>;
 export const SAFE = { thunder: ['Thunder! Dig now', 'آسمان می‌غرد! حالا بکن'], hammer: ['The hammer rings! Dig now', 'چکش می‌زند! حالا بکن'], truck: ['A truck passes! Dig now', 'لاری تیر می‌شود! حالا بکن'] } satisfies Record<string, Pair>;
@@ -133,4 +135,3 @@ export const LOST = {
   tunnel: [['The two men found the tunnel and called the guards.', 'آن دو نفر تونل را پیدا کردند و پیره‌دارها را صدا زدند.'], ['Put out the lamps at once. Then come from behind.', 'زود چراغ‌ها را گل کن. باز از پشت بیا.']],
   fists: [['The two men knocked you down.', 'آن دو نفر ترا انداختند.'], ['Creep up from behind in the dark and press {E}. Then you need no fists.', 'در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست.']],
 } satisfies Record<string, [Pair, Pair]>;
-export const FACTS: [string, Pair][] = [];
