@@ -3143,3 +3143,136 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پت استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
+| هزار نفر ضحاک | The Thousand of Zuhak | The Thousand of Zuhak |
+| شام، قلعه کهنه سر راه کابل. دوازده نفر باید مثل سه‌صد نفر معلوم شوند. | Evening, the old fort at the road from Kabul. Twelve people must look like three hundred. | The Thousand of Zuhak |
+| چهل نفر یگانه سرک کابل را گرفته‌اند. ما دوازده نفر استیم. اگر فکر کنند سه‌صد نفر استیم، بی‌جنگ می‌روند. | Forty men hold the only road from Kabul. We are twelve. If they think we are three hundred, they leave without a fight. | The Thousand of Zuhak |
+| چهل نفر سرک کابل را گرفته‌اند. دوازده نفر را مثل سه‌صد نفر نشان بده. | Forty men hold the road from Kabul. Make twelve people look like three hundred. | The Thousand of Zuhak |
+| آن بالا، در قلعه کهنه ضحاک، چهل نفر است. یگانه سرک کابل دست آن‌هاست. و ما دوازده نفر استیم. | Up there, in the old fort of Zuhak, are forty men. They hold the only road from Kabul. And we are twelve. | The Thousand of Zuhak |
+| امشب سه‌صد نفر استیم. در تاریکی هیچ‌کس نفر را حساب کرده نمی‌تواند. چراغ‌ها را حساب می‌کنند. | Tonight we are three hundred. In the dark nobody can count men. They count lamps. | The Thousand of Zuhak |
+| یک چراغ که ببینند، فکر می‌کنند هشت نفر دورش است. ما سی چراغ داریم، سی بالاپوش کهنه و چهار موتر. | One lamp, and they think of eight men around it. We have thirty lamps, thirty old coats and four cars. | The Thousand of Zuhak |
+| باز می‌ترسند و می‌روند. لازم نیست کسی اینجا بمیرد. | Then they get scared, and they leave. Nobody has to die here. | The Thousand of Zuhak |
+| چوب‌ها را در زمین زده‌ایم، در پنج جای این راه. سر هر کدام یک بالاپوش و یک چراغ می‌مانیم. | The sticks are already in the ground, at five places along this road. We hang a coat and a lamp on each. | The Thousand of Zuhak |
+| از دور مثل یک پیره‌دار معلوم می‌شود. به جای دیگر برو. | From far that is a man on guard. Go on to the next place. | The Thousand of Zuhak |
+| این یکی مثل معلم مکتب مه است. | This one looks like my teacher. | The Thousand of Zuhak |
+| و از تو کرده خوبتر گوش می‌کند. | And it listens better than you did. | The Thousand of Zuhak |
+| سی چراغ! حالا صدا کم است. سه‌صد نفر موتر هم دارد. | Thirty lamps! Now they hear nothing. Three hundred men have cars. | The Thousand of Zuhak |
+| چهار موتر کهنه در بین چراغ‌ها ایستاد است. هر چهارش را چالان کن و چراغ‌هایش را روشن بمان. | Four old cars stand between the lamps. Start all four, and leave the lights on. | The Thousand of Zuhak |
+| این یکی از هر دوی ما پیرتر است. باز چالانش کن. | This one is older than both of us. Try again. | The Thousand of Zuhak |
+| چالان شد! حالا همه‌شان بالا پیش دیوار استند. | It runs! Up there they are all at the wall now. | The Thousand of Zuhak |
+| یک چراغ از قلعه می‌آید. یک دیده‌بان روان کرده‌اند که ما را از نزدیک ببیند. | A lantern comes from the fort. They send a scout to look at us from near. | The Thousand of Zuhak |
+| از نزدیک چوب‌ها را می‌بیند. پس هر جا که او سیل کند، ما باید آنجا باشیم. همه با مه! | From near he sees sticks. So we must be where he looks. Everybody with me! | The Thousand of Zuhak |
+| بگردید! بین چراغ‌ها! گپ بزنید! | Walk around! Between the lamps! Talk! | The Thousand of Zuhak |
+| هر طرف استند. چند نفر است؟ | They are everywhere. How many are there? | The Thousand of Zuhak |
+| آن یکی شور نمی‌خورد. چوب است؟ | That one does not move. Is that a stick? | The Thousand of Zuhak |
+| پس می‌رود. مگر یک چراغ دیگر می‌آید. این یکی طرف جای پنجم می‌رود! | He goes back. But there is another lantern. This one goes to place five! | The Thousand of Zuhak |
+| یکی دیگر هم می‌آید، تا پیش جای سوم. می‌خواهد به بالاپوش‌ها دست بزند! | One more, and he comes right up to place three. He wants to touch the coats! | The Thousand of Zuhak |
+| بسیار نزدیک است. حالا، گرگک. | Too near. Now, Gorgak. | The Thousand of Zuhak |
+| گرگ! این‌ها گرگ دارند! | A wolf! They have wolves! | The Thousand of Zuhak |
+| می‌گریزد. امشب به آن‌ها از هزار نفر قصه می‌کند، و از گرگی که مثل اسپ کلان است. | He runs. Tonight he tells them of a thousand men, and of a wolf as big as a horse. | The Thousand of Zuhak |
+| باور کردند. مگر پیش از رفتن، کلان‌شان به غلغله تیلفون می‌کند و کمک می‌خواهد. | They believe it. Before they leave, their captain will telephone Gholghola for help. | The Thousand of Zuhak |
+| پس مه و گرگک تیلفون را می‌گیریم. وقتی زنگ زد، مه جواب می‌دهم. | Then Gorgak and I take the telephone. When he calls, I answer. | The Thousand of Zuhak |
+| مه با دیگرها پایین سر سرک، پیش زنجیر می‌باشم. بی‌صدا برو. | And I wait with the others at the chain, on the road below. Go quietly. | The Thousand of Zuhak |
+| پنج پیره‌دار در راه است، و هر کدام تنهاست. خم می‌روم، و از پشت سر می‌آیم. | Five guards stand on the path, and each one is alone. Stay low, and come from behind. | The Thousand of Zuhak |
+| این برج کهنه است. نیم راه. | That is the old tower. Half way. | The Thousand of Zuhak |
+| گرگک باید اول دم بگیرد. | Gorgak must get his breath first. | The Thousand of Zuhak |
+| کی است؟ ایستاد شو! | Who is there? Stop! | The Thousand of Zuhak |
+| دروازه است. تیلفون پشت آن است، در جای هموار. | The gate. The telephone is behind it, on the flat ground. | The Thousand of Zuhak |
+| غلغله؟ اینجا ضحاک است. آن طرف دریا سه‌صد نفر است، با موتر و گرگ! کمک روان کنید! | Gholghola? Zuhak here. Three hundred men stand across the river, with cars and wolves! Send help! | The Thousand of Zuhak |
+| اینجا غلغله است. چراغ‌های‌شان را از اینجا می‌بینیم. هیچ‌کس پیش شما آمده نمی‌تواند. | Gholghola here. We see their lamps from here. Nobody can come to you. | The Thousand of Zuhak |
+| هیچ‌کس؟ پس ما چی کنیم؟ | Nobody? What do we do then? | The Thousand of Zuhak |
+| تفنگ‌های‌تان را پیش دروازه بمانید و خانه بروید. همه‌تان، پیاده. | Leave your rifles at the gate and go home. All of you, on foot. | The Thousand of Zuhak |
+| خانه؟ امسال این اولین امر خوب است. | Home? That is the first good order this year. | The Thousand of Zuhak |
+| چهل تفنگ، و یک فیر هم نشد. | Forty rifles, and not one shot. | The Thousand of Zuhak |
+| دو موتر ماشیندار به گپ مه نمی‌کنند! طرف غلغله می‌روند! | The two gun trucks do not listen to me! They drive to Gholghola! | The Thousand of Zuhak |
+| صدای‌شان می‌آید. زود پایین بیا، پیش زنجیر! | I hear them. Come down to the chain, quick! | The Thousand of Zuhak |
+| اگر تیر شوند، صبا در غلغله ایستاد استند و منتظر ما می‌باشند. زنجیر تنها کمی وقت ایستادشان می‌کند. | If they get through, they stand on Gholghola tomorrow and wait for us. The chain stops them only for a short time. | The Thousand of Zuhak |
+| یکی ایستاد شد! حالا دومی می‌آید. | One is stopped! Here comes the second. | The Thousand of Zuhak |
+| دومی می‌آید! تفنگت را پر کن. | The second one comes! Load your rifle. | The Thousand of Zuhak |
+| زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم. | The chain is broken, it is through! We meet it again on Gholghola. | The Thousand of Zuhak |
+| آرام شد. گوش کن، تنها صدای دریا. | It is quiet. Listen, only the river. | The Thousand of Zuhak |
+| راه باز است، هم طرف کابل و هم طرف شمال. | The road is open, to Kabul and to the north. | The Thousand of Zuhak |
+| برادرت در شمال است، و موتر داری. برو عنایت را پیدا کن، لطیف. | Your brother is in the north, and you have a car. Go and find Enayat, Latif. | The Thousand of Zuhak |
+| تمام شب همین کلید در دستم بود. | I have had this key in my hand all night. | The Thousand of Zuhak |
+| بعد از غلغله. | After Gholghola. | The Thousand of Zuhak |
+| در پنج جا بالاپوش و چراغ آویزان کن | Hang coats and lamps at the five places | The Thousand of Zuhak |
+| جای (…): (…) از ۶ چراغ روشن است. پیش چوب {E} | Place (…): (…) of 6 lamps burn. {E} at a stick | The Thousand of Zuhak |
+| جای ۱: ۱ از ۶ چراغ روشن است. پیش چوب {E} | Place 1: 1 of 6 lamps burn. {E} at a stick | The Thousand of Zuhak |
+| جای false: false از ۶ چراغ روشن است. پیش چوب {E} | Place false: false of 6 lamps burn. {E} at a stick | The Thousand of Zuhak |
+| چهار موتر را چالان کن | Start the four cars | The Thousand of Zuhak |
+| پیش ماشین {E}. چالان: (…) از ۴ | {E} at the engine. Running: (…) of 4 | The Thousand of Zuhak |
+| پیش ماشین {E}. چالان: ۱ از ۴ | {E} at the engine. Running: 1 of 4 | The Thousand of Zuhak |
+| پیش ماشین {E}. چالان: false از ۴ | {E} at the engine. Running: false of 4 | The Thousand of Zuhak |
+| پیش از دیده‌بان به جای (…) برو | Be at place (…) before the scout looks | The Thousand of Zuhak |
+| نفرهایت با تو می‌دوند. {Shift} را بگیر و بدو | Your people run with you. Hold {Shift} to run | The Thousand of Zuhak |
+| پیش از دیده‌بان به جای ۱ برو | Be at place 1 before the scout looks | The Thousand of Zuhak |
+| پیش از دیده‌بان به جای false برو | Be at place false before the scout looks | The Thousand of Zuhak |
+| تا رفتن دیده‌بان همین‌جا باش | Stay here until the scout goes away | The Thousand of Zuhak |
+| باید بین چراغ‌ها نفرهای راستی را ببیند | He must see real people between the lamps | The Thousand of Zuhak |
+| دیده‌بان را بترسان پیش از آنکه به بالاپوش دست بزند | Frighten the scout before he touches a coat | The Thousand of Zuhak |
+| {1}: گرگک زوزه می‌کشد | {1}: Gorgak howls | The Thousand of Zuhak |
+| از پل تیر شو و پای قلعه برو | Cross the bridge to the foot of the fort | The Thousand of Zuhak |
+| گرگک با تو می‌آید | Gorgak comes with you | The Thousand of Zuhak |
+| خم خم از راه پیاده تا برج کهنه بالا برو | Creep up the path to the old tower | The Thousand of Zuhak |
+| از پشت سر {E}: پیره‌دار را بی‌هوش کن. {1}: گرگک یکی را می‌اندازد. {3}: سنگ بینداز | {E} from behind: knock a guard out. {1}: Gorgak pulls one down. {3}: throw a stone | The Thousand of Zuhak |
+| خم خم تا دروازه قلعه بالا برو | Creep up to the gate of the fort | The Thousand of Zuhak |
+| {E} از پشت سر، {1} گرگک، {3} سنگ | {E} from behind, {1} Gorgak, {3} a stone | The Thousand of Zuhak |
+| پیره‌دار پیش تیلفون را بی‌هوش کن | Knock out the guard at the telephone | The Thousand of Zuhak |
+| از پشت سر بیا و {E} را بزن | Come from behind and press {E} | The Thousand of Zuhak |
+| تیلفون را جواب بده | Answer the telephone | The Thousand of Zuhak |
+| زنگ می‌زند. {E} را بزن | It rings. Press {E} | The Thousand of Zuhak |
+| پشت سنگر برو | Get behind the sandbags | The Thousand of Zuhak |
+| پشت زنجیر، پهلوی سرک | Behind the chain, next to the road | The Thousand of Zuhak |
+| موتر ماشیندار را پیش از کنده شدن زنجیر ایستاد کن | Stop the gun truck before the chain breaks | The Thousand of Zuhak |
+| موتر (…) از ۲. مرد پشت ماشیندار یا خود موتر را بزن | Truck (…) of 2. Shoot the man at the gun, or the truck | The Thousand of Zuhak |
+| موتر ۱ از ۲. مرد پشت ماشیندار یا خود موتر را بزن | Truck 1 of 2. Shoot the man at the gun, or the truck | The Thousand of Zuhak |
+| موتر false از ۲. مرد پشت ماشیندار یا خود موتر را بزن | Truck false of 2. Shoot the man at the gun, or the truck | The Thousand of Zuhak |
+| بالاپوش و چراغ را آویزان کن | Hang up coat and lamp | The Thousand of Zuhak |
+| موتر را چالان کن | Start the engine | The Thousand of Zuhak |
+| باز چالانش کن | Try again | The Thousand of Zuhak |
+| گوشی تیلفون را بردار | Pick up the telephone | The Thousand of Zuhak |
+| طرف نشانی روشن برو. پیش چوبی که بالاپوش ندارد ایستاد شو و یکی را آویزان کن. | Go to the light mark. Stand at a stick without a coat and hang one on it. | The Thousand of Zuhak |
+| موترها سر همین راه در بین چراغ‌ها ایستاد است. پیش موتر نشانی‌شده برو. | The cars stand along the road, between the lamps. Go to the marked one. | The Thousand of Zuhak |
+| از همین راه به جای نشانی‌شده بدو. ما با تو می‌آییم. | Run along the road to the marked place. We come with you. | The Thousand of Zuhak |
+| بگذار گرگک زوزه بکشد. آن مرد از او می‌ترسد. | Let Gorgak howl. That man is afraid of him. | The Thousand of Zuhak |
+| پایین به سرک، و از پل خورد تیر شو. قلعه پشت آن است. | Down to the road, and over the small bridge. The fort is behind it. | The Thousand of Zuhak |
+| باید از همین راه بالا بروم. وقتی پیره‌دار پشتش را گشتاند، می‌روم. | I must follow the path up. When a guard turns his back, I go. | The Thousand of Zuhak |
+| گرگک می‌تواند یک نفر را برایم بیندازد. یا سنگ می‌اندازم، و می‌روند که ببینند. | Gorgak can pull a man down for me. Or I throw a stone, and they go and look. | The Thousand of Zuhak |
+| پیش میز تیلفون است. باید از پشت سرش بیایم. | He sits at the table with the telephone. I must come from behind. | The Thousand of Zuhak |
+| زنگ می‌زند. باید گوشی را بردارم. | It rings. I must pick it up. | The Thousand of Zuhak |
+| اینجا، پهلوی مه، پشت سنگر! | Here, next to me, behind the sandbags! | The Thousand of Zuhak |
+| وقتی ماشیندار چپ شد، برای پر کردن می‌خیزد. همان وقت فیر کن! | When the gun is quiet he stands up to load. Then shoot! | The Thousand of Zuhak |
+| جای (…) | Place (…) | The Thousand of Zuhak |
+| جای ۱ | Place 1 | The Thousand of Zuhak |
+| جای false | Place false | The Thousand of Zuhak |
+| موتر | Car | The Thousand of Zuhak |
+| دیده‌بان | Scout | The Thousand of Zuhak |
+| پل | Bridge | The Thousand of Zuhak |
+| برج کهنه | Old tower | The Thousand of Zuhak |
+| دروازه | Gate | The Thousand of Zuhak |
+| تیلفون | Telephone | The Thousand of Zuhak |
+| سنگر | Sandbags | The Thousand of Zuhak |
+| {E}: بالاپوش را آویزان و چراغش را روشن کن | {E}: hang up a coat and light its lamp | The Thousand of Zuhak |
+| {Shift} را بگیر تا بدوی | Hold {Shift} to run | The Thousand of Zuhak |
+| {C}: خم شو تا کمتر دیده و شنیده شوی | {C}: go low, so they hear and see you less | The Thousand of Zuhak |
+| پشت سرش {E} را بزن تا بی‌هوش شود | Behind him, press {E} to knock him out | The Thousand of Zuhak |
+| {1}: گرگک نزدیک‌ترین پیره‌دار را می‌اندازد | {1}: Gorgak pulls the nearest guard down | The Thousand of Zuhak |
+| {3} را بگیر و نشانه بگیر، ایلا کن تا سنگ بیفتد | Hold {3} to aim a stone, let go to throw it | The Thousand of Zuhak |
+| پشت سنگر {C}: ماشیندار به تو نمی‌خورد | {C} behind the sandbags: the gun cannot hit you | The Thousand of Zuhak |
+| {RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی | Hold {RightClick} to aim, {Click} to shoot | The Thousand of Zuhak |
+| دیده‌بان (…) ثانیه بعد می‌رسد | The scout is there in (…) s | The Thousand of Zuhak |
+| دیده‌بان ۱ ثانیه بعد می‌رسد | The scout is there in 1 s | The Thousand of Zuhak |
+| دیده‌بان false ثانیه بعد می‌رسد | The scout is there in false s | The Thousand of Zuhak |
+| دیده‌بان سیل می‌کند | The scout looks | The Thousand of Zuhak |
+| زنجیر هنوز محکم است | The chain holds | The Thousand of Zuhak |
+| به فکر آن‌ها: (…) نفر | They believe: (…) men | The Thousand of Zuhak |
+| به فکر آن‌ها: ۱ نفر | They believe: 1 men | The Thousand of Zuhak |
+| به فکر آن‌ها: false نفر | They believe: false men | The Thousand of Zuhak |
+| (…) نفر لازم است | (…) are needed | The Thousand of Zuhak |
+| ۱ نفر لازم است | 1 are needed | The Thousand of Zuhak |
+| false نفر لازم است | false are needed | The Thousand of Zuhak |
+| دیده‌بان بالاپوش‌های سر چوب را دید و هیچ آدم نبود. حالا می‌دانند که کم استیم. | The scout saw coats on sticks and no people. Now they know that we are few. | The Thousand of Zuhak |
+| زود به جای نشانی‌شده بدو، و تا رفتن دیده‌بان همان‌جا باش. | Run to the marked place at once, and stay there until the scout goes away. | The Thousand of Zuhak |
+| دیده‌بان یک بالاپوش را از چوب گرفت. حالا می‌دانند که کم استیم. | The scout took a coat off its stick. Now they know that we are few. | The Thousand of Zuhak |
+| وقتی نزدیک بالاپوش‌ها آمد، {1} را بزن. گرگک او را می‌ترساند. | When he comes up to the coats, press {1}. Gorgak frightens him away. | The Thousand of Zuhak |
+| با {C} خم برو و وقتی پیره‌دار دور می‌شود از پشتش برو. اگر یکی در راهت بود، با {1} گرگک را روان کن. | Go low with {C} and follow a guard when he walks away. If one is in your way, {1} sends Gorgak. | The Thousand of Zuhak |
+| تا ماشیندار فیر می‌کند پشت سنگر خم باش. وقتی چپ شد، بخیز. | Stay down behind the sandbags while the gun shoots. Stand up when it is quiet. | The Thousand of Zuhak |
