@@ -1,4 +1,4 @@
-import type { World } from '../world/world'; import { atLakes } from '../world/amir/data';
+import type { World } from '../world/world'; import { atLakes } from '../world/amir/data'; import { here as city } from '../city';
 /** Places of Bamyan: names for the map and the corner sign, and the guide book. Positions from OpenStreetMap (ODbL); every guide text has its source. */
 export interface Place { id: string; en: string; fa: string; x: number; z: number; /** badge */ k: string; /** 3 landmark, 2 important, 1 shown when closer, 0 only close up */ imp: number; /** entered within this many metres */ r: number; /** guide text */ t?: string; src?: string[]; /** where to stand and what to look at for a picture */ v?: [number, number, number, number]; tip?: string }
 /** The two sources of what is told about the lakes: the national park, and the entry of the Encyclopaedia Iranica. */
@@ -77,7 +77,7 @@ export const QUARTERS: [string, string, number, number, number][] = [['Bazaar', 
 export const STREETS: Record<string, [string, string]> = { 'خیابان بازار': ['Bazaar Street', 'سرک بازار'], 'Bamyan Road from Sar Kotal Shibar to Bazar Wales Wali Yakawlang': ['Shibar to Yakawlang road', 'سرک شیبر - یکاولنگ'], 'SayedAbad Street': ['Sayedabad Street', 'سرک سیدآباد'], 'Airport Street': ['Airport Street', 'سرک میدان هوایی'], 'UNAMA Street': ['UNAMA Street', 'سرک یوناما'], 'Solidarity Street': ['Solidarity Street', 'سرک همبستگی'], Chawni: ['Chawni', 'چونی'], 'خیابان فرودگاه': ['Airport Road', 'سرک میدان هوایی'], 'Bazar To Kart-e-Sulh Village': ['Kart-e Sulh road', 'سرک کارته صلح'] };
 /** Places in the valleys around the town (valleymap.ts), known once the world is loaded. */
 export const FAR: Place[] = [];
-/** Every place the map knows. */ export const everywhere = () => [...PLACES, ...FAR];
+/** Every place the map knows. They are Bamyan's: another city has none of its own yet (src/city). */ export const everywhere = () => (city.core ? [...PLACES, ...FAR] : []);
 type Spot = { x: number; z: number };
 /** In the other land: a place at the lakes seen from Bamyan, or the other way round. */
 export const away = (p: { z: number }, w: World) => !!w.amir && atLakes(p.z) !== w.atLakes;
@@ -90,6 +90,7 @@ export const farTo = (p: Spot, w: World, me: Spot) => (away(p, w) ? TRIP : km(Ma
 export interface Here { name: string; fa: string; sub: string; place: Place | null }
 /** Where the player is: a place, else the street, and the quarter. */
 export function here(x: number, z: number, street: (x: number, z: number) => string): Here {
+  if (!city.core) return { name: city.name[0], fa: city.name[1], sub: '', place: null };
   let p: Place | null = null, b = 1; for (const l of [PLACES, FAR]) for (const q of l) { const d = Math.hypot(q.x - x, q.z - z) / q.r; if (d < b) { b = d; p = q; } } let quarter = ['', '']; b = 1; for (const q of QUARTERS) { const d = Math.hypot(q[2] - x, q[3] - z) / q[4]; if (d < b) { b = d; quarter = [q[0], q[1]]; } }
   const s = STREETS[street(x, z)]; if (p) return { name: p.en, fa: p.fa, sub: quarter[0] !== p.en ? quarter[0] : '', place: p }; if (s) return { name: s[0], fa: s[1], sub: quarter[0], place: null }; return { name: quarter[0], fa: quarter[1], sub: '', place: null };
 }
