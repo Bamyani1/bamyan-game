@@ -10,6 +10,7 @@ import { twoFaced, white } from '../core/plain';
 import { Hands, V, ease } from '../game/life/hands';
 import { quilt } from '../game/life/quiet';
 import { bite } from './folk';
+import type { Pair } from '../core/read';
 /** The house for sale and the hero's own: nobody else lives there. */
 const EMPTY = /^walk(4_|0_-329_-299)/, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const curve = (c: [number, number][], h: number) => { for (let i = 1; i < c.length; i++) if (h <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return x + ((y - x) * (h - a)) / (b - a); } return 0; };
@@ -131,7 +132,7 @@ export class Indoors {
   /** Whoever comes in is asked to sit down. */
   private welcome(b: Hall) {
     if (this.word > 0 || !this.amb.day.on || this.g.ui.blocking) return; let who: Person | null = null; for (const G of this.groups) if (G.name === b.group) for (const p of G.list) if (p.soul && p.way !== 'sleep' && (!who || /elder|^man/.test(p.model))) who = p.soul.p; if (!who) return; this.word = 50; const p = who; p.look = this.g.player.position; p.smile(4);
-    const home = b.kind === 'home' && b.group !== 'guest', l = home ? ['Come in, come in. Sit by the stove.', 'You are our guest. The tea is hot.', 'Peace. Shoes off, sit, eat something.'] : b.kind === 'teahouse' ? ['Welcome. Sit where there is room.', 'Come in, brother. Tea is ready.'] : ['Welcome. Come in.']; const n = this.amb.day.name(p); p.said = n; void this.g.ui.say(n, l[Math.floor(Math.random() * l.length)], this.g.settings.dari ? 'بفرمایین.' : undefined, 3); void ease;
+    const home = b.kind === 'home' && b.group !== 'guest', l: Pair[] = home ? [['Come in, come in. Sit by the stove.', 'بیا داخل، بیا. پهلوی بخاری بشین.'], ['You are our guest. The tea is hot.', 'مهمان ما استی. چای گرم است.'], ['Peace be upon you. Sit down and eat something.', 'سلام علیکم. بشین، چیزی بخور.']] : b.kind === 'teahouse' ? [['Welcome. Sit wherever there is room.', 'خوش آمدی. هر جای خالی که بود، بشین.'], ['Come in, brother. The tea is ready.', 'بیا داخل، برادر. چای تیار است.']] : [['Welcome. Come in.', 'خوش آمدی. بفرمایین داخل.']]; const n = this.amb.day.name(p); p.said = n; void this.g.ui.say(n, l[Math.floor(Math.random() * l.length)], undefined, 3); void ease;
   }
 }
 const LEFT = new THREE.Vector3(0.3, -0.9, -0.35), RIGHT = new THREE.Vector3(-0.3, -0.9, -0.3);

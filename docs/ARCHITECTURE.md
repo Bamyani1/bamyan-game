@@ -18,6 +18,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
 - Setting: read `docs/research.md`. No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
 - UI and code comments short and plain. English text with optional Dari line in Persian script.
+- Every spoken line is a `Pair` `['English', 'دری']` (`core/read.ts`): both say the same and appear together. `ui.say(who, pair)` waits its turn and stays as long as the longer of the two takes to read; a third number only makes it longer. `ui.remark(who, pair)` is for what happens right now and is dropped while somebody speaks. Scenes start with `ui.hush()`. New lines go into `docs/dari_to_check.md`.
 
 ## Checking your work
 | What | Command | Time on an M4 | Without a graphics chip |
@@ -96,11 +97,11 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 
 ## Story
 Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and potato grower. Ustad Zahra: archaeologist. Basir: 12, cave-side boy who sees everything. The Broker (Dalal): buys looted pieces.
-1. **Chai Sabz**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
-2. **Kachalu**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
+1. **Green Tea**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
+2. **Potatoes**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
 3. **The Empty Niche**: Zahra at the big niche. Climb the stairs inside the cliff to the gallery above the head, find the fresh dig, photograph three pieces of evidence. The looters arrive, take the relic, run.
 4. **Dust**: chase their pickup east along the cliff road, over the north bridge, through the bazaar, to Gholghola. Ram it or keep up.
-5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat the Broker, take the relic back.
+5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
 
@@ -127,6 +128,7 @@ A story of its own beside the first one, with its own entry in the title menu an
 - Daylight: `rooms/daylight.ts` works out for every vertex how much sky the windows and the door show it. It is baked into the mesh (`MB.day`) and the town material adds it by day; no lamp is needed for it.
 - `rooms/halls.ts` tells the game about every room (`world.halls`: size, door, fire) and the places of people in it (`world.seats`). Change a room's furniture and its places together.
 - `world/town/leaves.ts`: front doors that swing open (`world.leaves`). `near(x, z)` says where a hand pushes.
+- `audio/mixer.ts`: `play('gun_auto', { pos })` once per shot (or any `gun_`, `bullet_`, `blast` name in `sounds.ts`): near, far, delay and echo happen inside. Call `g.audio.prepare?.('guns')` before a fight; those files are not loaded otherwise. `tools/audio/layers.py` builds the layered sounds, `fetch_real.py` fetches their recordings.
 - `actors/indoors.ts`: who sits, cooks or works in which room at which hour, and `world.roomSound`, the room the player is in (for sound and camera). One cushion in each room stays free for the player: `game/life/guest.ts`.
 - For people who come in from the street: `indoors.free(group)` reserves an empty place, `take(place, soul)` starts the pose there, `leave(place)` ends it.
 - `layout.ts` `walkIns()` chooses the homes, `House.walk` is the plan (4 the hero's home, 5 one room for everything, 6 well-off). `rooms/means.ts` holds what tells them apart. At night the family sleeps under quilts (`way: 'sleep'`).

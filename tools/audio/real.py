@@ -58,12 +58,7 @@ def steps(name, parts, count, lu, sec=.36, apart=.28, soft=None):
     pack(name, out, lu); use(name, *[p[0] for p in parts])
 
 
-def step_gravel(): steps('step_gravel', [('gravel1', 14, 64, 130, 12000), ('gravel3', 1, 41, 130, 12000)], 14, -26)
-def step_dirt(): steps('step_dirt', [('dirt1', .5, 24, 95, 9000), ('dirt3', .3, 10, 95, 9000), ('dirtjog', .5, 17, 95, 9000)], 14, -25.5)
 def step_grass(): steps('step_grass', [('leaves', 3, 66, 200, 9000)], 14, -26, soft=6500)
-def step_asphalt(): steps('step_asphalt', [('pave1', .5, 16.5, 120, 9000), ('outside2', .5, 32, 120, 10000)], 12, -25.5, .3)
-def step_rock(): steps('step_rock', [('stone', .5, 34.5, 120, 10000)], 12, -25.7, .32)
-def step_wood(): steps('step_wood', [('wood1', .2, 7.8, 60, 8000), ('wood3', .5, 25.5, 60, 8000)], 12, -25.5, .36)
 def step_snow(): steps('step_snow', [('snow1', 3, 63, 140, 9000)], 12, -24, .42)
 def step_water(): steps('step_water', [('water1', .5, 28.5, 90, 11000)], 12, -25, .48, .32)
 def step_carpet(): steps('step_carpet', [('muffled', .5, 21, 45, 2600)], 12, -32, .26, soft=1500)
@@ -135,8 +130,6 @@ def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
     pack(name, out, lu); use(name, *[p[0] for p in parts])
 
 
-def swing(): blows('swing', [('swordwh', 2, 21.5, 8)], -26, .26, 160, 2400, .5, lead=.09)
-def block(): blows('block', [('softpunch', .3, 11, 4), ('padhits', 2, 14, 4)], -22, .26, 70, 2600, .4)
 def parry(): blows('parry', [('slapsoft', 1.5, 11.7, 4), ('slapsmack', .3, 37, 4)], -21, .22, 180, 8000, .4)
 def body_fall(): blows('body_fall', [('fallone', 0, 5.1, 1), ('falldirt', 0, 12.4, 3), ('fallmuf', 4.5, 9.7, 1), ('fallgravel', 0, 3.9, 1)], -21, .75, 50, 7000, .8)
 
@@ -153,10 +146,8 @@ def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 def knock(): auto('knock', 'knock4', 8, -23, .27, 80, 7000, apart=.18)
 def paddle(): steps('paddle', [('water1', .5, 28.5, 120, 4200)], 8, -27, .5, .32, soft=2600)
 def boat_bump(): auto('boat_bump', 'knock3', 4, -23, .4, 60, 900, apart=.25)
-def hit(): auto('hit', 'punchhits', 8, -18.5, .34, 60, 8000, apart=.4)
 
 
-def crash_heavy(): cut('crash_heavy', [('crashrail', 6.85, 8.7), ('crashgate', .5, 2.7), ('crashtruck', 13.74, 15.85)], -15, 45, 12000, .8, (.004, .6))
 def starter(): cut('starter', [('starter', 15.67, 16.95), ('starter', 11.8, 13.08)], -21.9, 90, 9000, 1, (.004, .12))
 def skid_dirt(): bed('skid_dirt', 'dirtskids', 8.75, 1.9, -21, 150, 11000, xf=.6, flat=.9)
 
@@ -189,13 +180,17 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_gravel, step_dirt, step_grass, step_asphalt, step_rock, step_wood, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, hit, swing, block, parry, body_fall, stove, samovar, guests, dishes, crash_heavy, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
-bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
-for q, f in ALL.items():
-    if not ONLY or q in ONLY: f()
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, parry, body_fall, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+def finish():
+    """manifest and credits"""
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    cp = ROOT + '/docs/credits/real_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; names = {f'audio/{q}.m4a' for q in USED}
+    rec = [r for r in old if r['what'] not in names] + [dict(what=f'audio/{q}.m4a', **{a: INFO[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut, filtered, denoised, looped or put behind each other, loudness matched') for q, ks in USED.items() for k in ks]
+    json.dump(sorted(rec, key=lambda r: r['what']), open(cp, 'w'), indent=1, ensure_ascii=False)
 
-# manifest and credits
-mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
-cp = ROOT + '/docs/credits/real_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; names = {f'audio/{q}.m4a' for q in USED}
-rec = [r for r in old if r['what'] not in names] + [dict(what=f'audio/{q}.m4a', **{a: INFO[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut, filtered, denoised, looped or put behind each other, loudness matched') for q, ks in USED.items() for k in ks]
-json.dump(sorted(rec, key=lambda r: r['what']), open(cp, 'w'), indent=1, ensure_ascii=False)
+
+if ONLY != ['-']:
+    bad = [q for q in ONLY if q not in ALL]; assert not bad, bad
+    for q, f in ALL.items():
+        if not ONLY or q in ONLY: f()
+    finish()

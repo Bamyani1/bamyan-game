@@ -57,8 +57,8 @@ async function road(m: Run, x = 1e9) {
 const HOW = 'C to creep. Shift is loud. Green ring: nobody hears you';
 
 const ROOF: TaleMission = {
-  id: 'latif', ...MISSION, at: 'teahouse_door', hour: 21.6, traffic: 0, ambient: 0, heat: false, pay: 0,
-  tale: 'sangar', city: 'bamyan', order: 2, needs: ['night'], hint: HINT, heroes: ['jan'], keys: [...GUN, ...CREEP], warm: () => [...samples(), glowSample()],
+  id: 's02_latif', ...MISSION, at: 'teahouse_door', hour: 21.6, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0,
+  tale: 'sangar', city: 'bamyan', order: 2, needs: ['s01_night'], hint: HINT, heroes: ['jan'], keys: [...GUN, ...CREEP], warm: () => [...samples(), glowSample()],
   steps: [
     { id: 'tea', back: (m) => { m.data.keep = {}; m.put('tea_seat_player'); dusk(m); }, enter: async (m) => {
       const g = m.g, P = g.player, me = spot(g, 'tea_seat_player'), s = spot(g, 'tea_seat_uncle'), n = begin(m, false); n.busy = true; const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position); const ax = (me.x + s.x) / 2, az = (me.z + s.z) / 2, w = Math.atan2(s.x - me.x, s.z - me.z), side = 1.15, rx = ax + Math.cos(w) * side, rz = az - Math.sin(w) * side; const r = n.friend('mate', { x: rx, y: me.y, z: rz, yaw: w - Math.PI / 2 }); r.floor = me.y; void r.play('sit_ground', { loop: true });
