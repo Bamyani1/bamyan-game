@@ -1,15 +1,16 @@
 import type { Blaze } from '../../../../world/fire';
+import type { Pair } from '../../../../core/read';
 import type { Runner } from '../../pieces/panic';
 /** Every place of this night, on the real map of Bamyan: metres east and south of the middle of the valley. */
 type P2 = [x: number, z: number];
 /** From the yard to the edge of the fields. */
-export const START = { yaw: 0.62 }, EDGE = { x: -622, z: -503 };
+export const GATEWAY = { x: -643.5, z: -582 }, EDGE = { x: -622, z: -503 };
 /** West of the main road, behind the houses there, and where he comes out beyond it. */
 export const WEST = { x: -362, z: -196, yaw: 1.0 }, EAST = { x: -284, z: -134 };
 /** Beside the big yard on the river, the far bank, and a gap between the shop houses. */
 export const BANK = { x: -286, z: -129, yaw: 2.3 }, SHORE = { x: -213, z: -112.5 }, GAP = { x: -199.8, z: -112.8 }, ROADSIDE = { x: -197.5, z: -108.5 };
 /** The pickup with the lamp on the west bridge. It looks along the river. */
-export const LAMP = { id: 'bridge', name: 'Bridge light', x: -262, z: -85.5, yaw: 0.9, base: 2.42, swing: 0.62, round: 13, reach: 46 };
+export const LAMP = { id: 'bridge', name: ['Bridge light', 'چراغ پل'] as Pair, x: -262, z: -85.5, yaw: 0.9, base: 2.42, swing: 0.62, round: 13, reach: 46 };
 /** Where Gorgak barks. */
 export const BARK: P2[] = [[-292, -112], [-291, -99]];
 /** Guards on foot: their rounds. */
@@ -32,8 +33,8 @@ export const FIRES: (Blaze & { roof?: number })[] = [
 export const BLAST = { x: -122.4, z: -159, yaw: 0.56, wide: 6, size: 3.6 };
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
-  { model: 'man_b', look: 3, from: [-606, -484], way: [[-622, -510], [-655, -566], [-700, -640]] }, { model: 'woman_a', look: 2, from: [-604, -481], way: [[-620, -508], [-653, -564], [-698, -638]], at: 0.5 }, { model: 'elder_man', look: 2, from: [-601, -478], way: [[-618, -505], [-652, -560], [-696, -632]], at: 1.4, name: 'A neighbour' },
-  { model: 'man_c', look: 1, from: [-598, -500], way: [[-630, -528], [-668, -580], [-705, -640]], at: 3 }, { model: 'woman_b', look: 1, from: [-596, -498], way: [[-628, -526], [-666, -578], [-703, -640]], at: 3.7 },
+  { model: 'man_b', look: 3, from: [-617, -548], way: [[-624, -574], [-640, -596], [-668, -650]] }, { model: 'woman_a', look: 2, from: [-615, -545], way: [[-622, -572], [-638, -594], [-666, -650]], at: 0.5 }, { model: 'elder_man', look: 2, from: [-606, -484], way: [[-619, -506], [-622, -560], [-640, -600]], at: 1.4, name: 'A neighbour' },
+  { model: 'man_c', look: 1, from: [-604, -490], way: [[-617, -512], [-620, -562], [-638, -602]], at: 5 }, { model: 'woman_b', look: 1, from: [-602, -487], way: [[-615, -509], [-618, -560], [-636, -602]], at: 5.7 },
 ];
 /** The bazaar empties towards the fields in the west. */
 export const STREET: Runner[] = [

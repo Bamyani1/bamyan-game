@@ -16,15 +16,16 @@ import { Panic } from '../../pieces/panic';
 import { rifle, samples } from '../../props';
 import { MATE, TAKEN, THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { AWAY, BANK, BARK, BLAST, COLUMN, DOOR, EAST, EDGE, FIRES, GAP, HAJI, LAMP, LANE, MEN, ROADSIDE, ROUNDS, SHORE, START, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
-import { CALL, DEAD, FIRE, FLEE, GATE, GOAL, HINT, LABEL, LATER, MISSION, NOTE, RIVER, TAKE, TRUCKS, W, type Pair } from './words';
+import { AWAY, BANK, BARK, BLAST, COLUMN, DOOR, EAST, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, ROADSIDE, ROUNDS, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
+import type { Pair } from '../../../../core/read';
+import { CALL, DEAD, END, FIRE, FLEE, GATE, GOAL, HINT, LABEL, LATER, MISSION, NOTE, RIVER, TAKE, TRUCKS, WHO } from './words';
 type V3 = THREE.Vector3;
 const PAINT = 0x5d5646, SLUNG = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
 const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
 /** Lines while he plays on. */
 const chat = (m: Run, ...ls: Line[]) => { for (const l of ls) void m.g.ui.say(l[0], l[1], l[2], l[3]); };
-const goal = (m: Run, [t, d]: [Pair, Pair]) => m.goal(W(t), W(d));
-const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(W(t), W(d));
+const goal = (m: Run, [t, d]: [Pair, Pair]) => m.goal(t, d);
+const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
 /** A little later, on the clock of the game. */
 const soon = (m: Run, secs: number, f: () => void) => { let t = 0, d = false; m.each((dt) => { if (!d && (t += dt) >= secs) { d = true; f(); } }, true); };
 /** A place on the ground. */
@@ -78,7 +79,7 @@ const near = (m: Run, p: { x: number; z: number }, r: number) => flat(m.g.player
 async function fight(m: Run, men: Guard[]) {
   const n = night(m), g = m.g, P = g.player; let open = false; const start = () => { if (open) return; open = true; n.eyes.hot = 0; g.audio.music('chase'); chat(m, GATE.who); for (const q of men) if (!q.n.down) { q.n.act = null; letGo(q.n.rig); q.n.held = { o: q.gun, k: 'Spine2', off: SLUNG }; q.n.faceTo(null); q.n.setHostile(true, { damage: 9, aggro: 60 }); } };
   n.eyes.onFound = start; m.after(() => (n.eyes.onFound = () => {}), true); m.on('npc:hit', ({ npc }) => { if (men.some((q) => (q.n as unknown) === npc)) start(); });
-  men.forEach((q, i) => { const id = 'knock' + i, off = () => g.interact.remove(id); g.interact.add({ id, pos: () => q.n.position, r: 1.8, label: W(LABEL.knock), priority: 6, enabled: () => !q.n.down && !q.n.hostile && P.state === 'foot' && Math.cos(q.n.yaw) * (P.position.z - q.n.position.z) + Math.sin(q.n.yaw) * (P.position.x - q.n.position.x) < 0.2, run: () => { void P.play('punch_r', { upper: true }); g.audio.play('thud', { pos: q.n.position }); q.n.struck(999, P.position, true); } }); m.after(off, true); });
+  men.forEach((q, i) => { const id = 'knock' + i, off = () => g.interact.remove(id); g.interact.add({ id, pos: () => q.n.position, r: 1.8, label: LABEL.knock, priority: 6, enabled: () => !q.n.down && !q.n.hostile && P.state === 'foot' && Math.cos(q.n.yaw) * (P.position.z - q.n.position.z) + Math.sin(q.n.yaw) * (P.position.x - q.n.position.x) < 0.2, run: () => { void P.play('punch_r', { upper: true }); g.audio.play('thud', { pos: q.n.position }); q.n.struck(999, P.position, true); } }); m.after(off, true); });
   let dog: Guard | null = null, t = 0; await m.until((dt) => { const up = men.filter((q) => !q.n.down); if (!up.length) return true; if (up.length < men.length) start(); if (open) t += dt; if (open && !dog && t > 1.2) { dog = up.length > 1 ? up.sort((a, b) => flat(b.n.position, P.position) - flat(a.n.position, P.position))[0] : up[0]; const q = dog; void n.dog.seize(q.n).then(() => n.dog.heel()); chat(m, GATE.dog); } return false; });
   n.dog.heel(); await m.wait(0.8);
 }
@@ -88,33 +89,35 @@ const NIGHT: TaleMission = {
   keys: [[['Shift'], 'Run', ['L3']], [['C'], 'Creep', ['B']], [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']], [['Left click'], 'Hit', ['X']], [['Right click'], 'Guard', ['LT']]],
   warm: async () => { const g = (window as unknown as { __game: Run['g'] }).__game; return [...samples(), glowSample(), ...(await fireSamples(g)), ...(await wolfKit(g))]; },
   steps: [
-    { id: 'wake', back: async (m) => { const h = spot(m.g, 'home'); m.put({ ...h, yaw: START.yaw }); await begin(m, false); }, enter: async (m) => {
+    { id: 'wake', back: async (m) => { m.put('home'); await begin(m, false); }, enter: async (m) => {
       const g = m.g, P = g.player, n = await begin(m, false), h = P.position, D = n.dog; D.place(h.x + 2.6, h.z + 1.6, 1.0); D.body.rest = 'stand'; n.busy = true; const far = V(-60, 30, -190), e = (x: number, z: number, up: number): [number, number, number] => [h.x + x, g.world.heightAt(h.x + x, h.z + z) + up, h.z + z];
       await m.scene([
         { secs: 2.1, cam: { from: e(4.5, 1.1, 0.75), to: e(4.3, 1.15, 0.78), look: e(2.6, 1.75, 0.78), fov: 36, dur: 2.4, ease: 'linear' }, do: () => n.growl(on(m, { x: -100, z: -160 }, 2)) },
         /* over the wall: the whole valley, and the first big blast in it */
         { secs: 3, cam: { from: e(-9, -5, 6.2), to: e(-8, -4.4, 6.6), look: [far.x, h.y + 6, far.z], fov: 40, dur: 3.4, ease: 'linear' }, do: () => soon(m, 0.5, () => { n.fires.burst(far, 60); P.camera.shake(0.2, 0.9); g.audio.play('blast_far', { pos: V(h.x + 60, h.y + 5, h.z + 40) }); soon(m, 0.5, () => D.act('bark')); }) },
-      ]); n.busy = false; D.heel(); g.audio.music('tense'); goal(m, GOAL.run); m.mark('goal', on(m, EDGE), 'objective', W(LABEL.fields), true); n.roll(6, 60, 9);
-      const call = raise(P, phone(), true); g.audio.play('line_ring', { vol: 0.6 }); call.up(1e9, true); m.after(() => call.end()); let cut = false; const talk = async () => { for (const l of CALL) await g.ui.say(l[0], l[1], l[2], l[3]); if (m.over || cut) return; cut = true; n.dark(true); call.down(); void g.ui.say(DEAD[0], DEAD[1], DEAD[2], DEAD[3]); }; void talk(); let out = false; m.each(() => { if (!out && near(m, EDGE, 48)) { out = true; n.folk.start(UPHILL); } });
-      await m.until(() => near(m, EDGE, 7)); if (!cut) { cut = true; g.ui.hush(); n.dark(true); call.down(); } chat(m, FLEE.caves, FLEE.friend); await m.wait(3.4);
+      ]); n.busy = false; D.heel(); g.audio.music('tense'); goal(m, GOAL.yard); m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard, true); n.roll(6, 60, 9);
+      const call = raise(P, phone(), true); g.audio.play('line_ring', { vol: 0.6 }); call.up(1e9, true); m.after(() => call.end()); let said = false, way = 0; const speak = (l: Line) => g.ui.say(l[0], l[1], l[2], l[3]);
+      void (async () => { for (const l of CALL) await speak(l); if (m.over) return; n.dark(true); call.down(); for (const l of [DEAD, ...WHO]) await speak(l); said = true; })();
+      m.each(() => { if (way === 0 && near(m, GATEWAY, 3.5)) { way = 1; goal(m, GOAL.run); m.mark('goal', on(m, EDGE), 'objective', LABEL.bridge, true); n.folk.start(UPHILL); } });
+      await m.until(() => near(m, EDGE, 8)); await m.until(() => said); chat(m, FLEE.caves, FLEE.friend); await m.wait(3.4);
     } },
     { id: 'road', back: async (m) => { at(m, WEST); await begin(m); }, enter: async (m) => {
-      const n = await begin(m), g = m.g, D = n.dog; if (!near(m, WEST, 20)) await later(m, () => { n.folk.clear(); at(m, WEST); D.place(WEST.x - 2, WEST.z - 1, WEST.yaw); }); n.column.splice(0).forEach((v) => { m.cars.delete(v.id); v.remove(); }); n.eyes.list = []; goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', W(LABEL.road), true); n.roll(5, 330, 8.5); let a = 0, t = 0;
+      const n = await begin(m), g = m.g, D = n.dog; if (!near(m, WEST, 20)) await later(m, () => { n.folk.clear(); at(m, WEST); D.place(WEST.x - 2, WEST.z - 1, WEST.yaw); }); n.column.splice(0).forEach((v) => { m.cars.delete(v.id); v.remove(); }); n.eyes.list = []; goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', LABEL.bridge, true); n.roll(5, 330, 8.5); let a = 0, t = 0;
       m.each((dt) => { t += dt; const v = n.column[0], P = g.player.position; if (a === 0 && (t > 5 || (v && flat(v.position, P) < 120))) { a = 1; n.growl(v ? v.position : P); chat(m, TRUCKS.growl); } if (a === 1 && v && flat(v.position, P) < 60) { a = 2; chat(m, TRUCKS.many); } }); await m.until(() => near(m, EAST, 6));
     } },
     { id: 'river', back: async (m) => { at(m, BANK); (await begin(m)).dog.place(BANK.x - 1.5, BANK.z - 1); }, enter: async (m) => {
-      const n = await begin(m), g = m.g, D = n.dog; n.lamp = n.lights.add(LAMP); ROUNDS.forEach((r, i) => n.guard('bridge' + i, i, r.map(([x, z]) => ({ x, z })), 15)); goal(m, GOAL.river); m.mark('goal', on(m, SHORE), 'objective', W(LABEL.far), true); chat(m, RIVER.bridge); let sent = false, a = 0; const wet = () => near(m, SHORE, 60) && g.world.nearestRoad(g.player.position.x, g.player.position.z, 40) !== null;
-      g.interact.add({ id: 'send', pos: () => g.player.position, r: 4, label: W(LABEL.send), priority: 1, enabled: () => !sent && wet() && g.player.state === 'foot', run: () => { sent = true; chat(m, RIVER.go); n.barked = false; const [x, z] = BARK[1]; void D.lure(x, z).then(() => D.heel()); let told = false; m.each(() => { if (n.barked && !told) { told = true; chat(m, RIVER.dog); } }); } }); m.after(() => g.interact.remove('send'), true);
+      const n = await begin(m), g = m.g, D = n.dog; n.lamp = n.lights.add(LAMP); ROUNDS.forEach((r, i) => n.guard('bridge' + i, i, r.map(([x, z]) => ({ x, z })), 15)); goal(m, GOAL.river); m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true); chat(m, RIVER.bridge); let sent = false, a = 0; const wet = () => near(m, SHORE, 60) && g.world.nearestRoad(g.player.position.x, g.player.position.z, 40) !== null;
+      g.interact.add({ id: 'send', pos: () => g.player.position, r: 4, label: LABEL.send, priority: 1, enabled: () => !sent && wet() && g.player.state === 'foot', run: () => { sent = true; chat(m, RIVER.go); n.barked = false; const [x, z] = BARK[1]; void D.lure(x, z).then(() => D.heel()); let told = false; m.each(() => { if (n.barked && !told) { told = true; chat(m, RIVER.dog); } }); } }); m.after(() => g.interact.remove('send'), true);
       let t = 0; m.each((dt) => { t += dt; if (a === 0 && t > 4) { a = 1; note(m, NOTE.bark); } if (sent && a < 2) { a = 2; } }); await m.until(() => near(m, SHORE, 5)); D.heel(); if (flat(D.position, g.player.position) > 18) D.place(g.player.position.x - 2, g.player.position.z + 1); if (sent) chat(m, RIVER.brave); n.eyes.busy = false;
     } },
     { id: 'bazaar', back: async (m) => { at(m, { ...SHORE, yaw: 1.7 }); (await begin(m)).dog.place(SHORE.x - 1.5, SHORE.z); }, enter: async (m) => {
-      const n = await begin(m), g = m.g, P = g.player; for (const q of n.guards.splice(0)) { q.n.remove(); m.people.delete(q.n.id); g.ui.unmark(q.n.id); } n.eyes.list = []; n.lamp?.silence(); goal(m, GOAL.bazaar); let to: { x: number; z: number } = GAP; m.mark('goal', () => on(m, to), 'objective', W(LABEL.home), true); const { h, wood } = pinned(m); let a = 0, up = false;
+      const n = await begin(m), g = m.g, P = g.player; for (const q of n.guards.splice(0)) { q.n.remove(); m.people.delete(q.n.id); g.ui.unmark(q.n.id); } n.eyes.list = []; n.lamp?.silence(); goal(m, GOAL.bazaar); let to: { x: number; z: number } = GAP; m.mark('goal', () => on(m, to), 'objective', LABEL.home, true); const { h, wood } = pinned(m); let a = 0, up = false;
       m.each(() => { const p = P.position; if (a === 0 && near(m, GAP, 3)) { a = 1; to = HAJI; n.folk.start(STREET); chat(m, FIRE.water); } if (a === 1 && near(m, HAJI, 42)) { a = 2; chat(m, FIRE.help); } if (a < 1 && p.x > ROADSIDE.x + 6) { a = 1; to = HAJI; n.folk.start(STREET); } });
-      await m.until(() => near(m, HAJI, 12)); blast(m); await m.wait(0.7); goal(m, GOAL.beam); g.interact.add({ id: 'beam', pos: () => h.position, r: 2.6, label: W(LABEL.lift), priority: 5, enabled: () => !up && P.state === 'foot', run: () => { up = true; } }); m.after(() => g.interact.remove('beam'), true); await m.until(() => up); await lift(m, h, wood);
+      await m.until(() => near(m, HAJI, 12)); blast(m); await m.wait(0.7); goal(m, GOAL.beam); g.interact.add({ id: 'beam', pos: () => h.position, r: 2.6, label: LABEL.lift, priority: 5, enabled: () => !up && P.state === 'foot', run: () => { up = true; } }); m.after(() => g.interact.remove('beam'), true); await m.until(() => up); await lift(m, h, wood);
       n.folk.start(STREET2); goal(m, GOAL.bazaar); to = LANE; await m.until(() => near(m, LANE, 5));
     } },
     { id: 'gate', back: async (m) => { at(m, LANE); (await begin(m)).dog.place(LANE.x - 1.5, LANE.z - 1); }, enter: async (m) => {
-      const n = await begin(m), g = m.g; n.folk.clear(); n.eyes.list = []; const men = MEN.map((q, i) => n.guard('gate' + i, i, [q], 11)); truck(m); goal(m, GOAL.gate); m.mark('goal', on(m, DOOR), 'objective', W(LABEL.home), true); g.audio.music('tense'); let a = 0; m.each(() => { if (a === 0 && near(m, DOOR, 32)) { a = 1; chat(m, GATE.order, GATE.tired); } }); await fight(m, men);
+      const n = await begin(m), g = m.g; n.folk.clear(); n.eyes.list = []; const men = MEN.map((q, i) => n.guard('gate' + i, i, [q], 11)); truck(m); goal(m, GOAL.gate); m.mark('goal', on(m, DOOR), 'objective', LABEL.home, true); g.audio.music('tense'); let a = 0; m.each(() => { if (a === 0 && near(m, DOOR, 32)) { a = 1; chat(m, GATE.order, GATE.tired); } }); await fight(m, men);
     } },
     { id: 'taken', back: async (m) => { at(m, { x: -54, z: -163, yaw: 0.6 }); await begin(m); }, enter: (m) => taken(m) },
   ],
@@ -147,6 +150,6 @@ async function taken(m: Run) {
   ]); await m.guard(g.ui.fade(1, 0.9)); en.aboard = null; en.remove(); m.people.delete('enayat'); m.cars.delete('taken'); v.remove(); void P.play(null);
   const lx = me.x + 1.1, lz = me.z + 0.9, l = m.person('mate', MATE.model, MATE.name, { x: lx, z: lz, y: g.world.floorAt(lx, lz), yaw: Math.atan2(me.x - lx, me.z - lz) }, { look: MATE.look }) as unknown as Person; P.teleport(me.x, me.z, Math.atan2(lx - me.x, lz - me.z), g.world.floorAt(me.x, me.z)); void P.play('sit_ground', { loop: true }); void l.play('sit_ground', { loop: true }); m.after(() => void P.play(null)); D.remove(); await m.wait(0.6); void g.ui.fade(0, 1);
   const both = () => m.shot(() => P.position, P.yaw, { az: 1.35, d: 3.6, h: 1.25, look: 0.75, fov: 40, side: 0.5 });
-  await m.scene([say(TAKE.where, { cam: both }), say(TAKE.north), say(TAKE.glasses, { cam: () => m.shot(() => l.position, l.yaw, { az: 0.45, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(TAKE.back, { cam: () => m.shot(() => P.position, P.yaw, { az: -0.45, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(LATER, { cam: { from: [-90, g.world.heightAt(-90, -120) + 34, -110], to: [-88, g.world.heightAt(-90, -120) + 38, -108], look: [-90, 14, -175], fov: 46, dur: 6, ease: 'linear' } })]); m.data.facts = [['Times seen', String(n.eyes.found)]];
+  await m.scene([say(TAKE.sorry, { cam: both }), say(TAKE.why, { cam: () => m.shot(() => l.position, l.yaw, { az: 0.5, d: 2.1, h: 1.15, look: 0.85, fov: 38 }) }), say(TAKE.gone, { cam: both }), say(TAKE.glasses, { cam: () => m.shot(() => l.position, l.yaw, { az: 0.45, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(TAKE.back, { cam: () => m.shot(() => P.position, P.yaw, { az: -0.45, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(END, { cam: { from: [-90, g.world.heightAt(-90, -120) + 34, -110], to: [-88, g.world.heightAt(-90, -120) + 38, -108], look: [-90, 14, -175], fov: 46, dur: 6, ease: 'linear' } }), say(LATER)]); m.data.facts = [['Times seen', String(n.eyes.found)]];
 }
 export default NIGHT;
