@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Camera } from '../actors/camera';
 import type { Hero } from '../actors/player';
 import type { Rig } from '../actors/rig';
+import { next } from '../core/next';
 import { G, SOLID } from '../core/physics';
 import type { Game, V3 } from '../core/types';
 import { worn } from '../game/sangar/hold';
@@ -12,6 +13,7 @@ import type { War } from './index';
 import { gunModel } from './models';
 import { Thrower } from './throw';
 import type { Cross, Fighter, Gun, GunId, Struck } from './types';
+import { Play } from './view/play';
 
 declare module '../core/types' {
   interface Settings {
@@ -80,38 +82,39 @@ export class Shooter implements Cross {
   holding = false;
   /** where a wall in between stops the bullet */ stop = V();
   dry = 9;
-  private next: Own | null = null;
-  private swap = 0;
-  private cool = 0;
-  private hot = 0;
+  next: Own | null = null;
+  swap = 0;
+  cool = 0;
+  hot = 0;
   private burst = 0;
-  private buffer = 0;
-  private bloom = 0;
-  private shots = 0;
-  private since = 9;
-  private loading = 0;
+  buffer = 0;
+  bloom = 0;
+  shots = 0;
+  since = 9;
+  loading = 0;
   private wet = 0;
   private puff = 0;
-  private t = 0;
+  t = 0;
   private closeT = 0;
   private close = false;
-  private jump = { y: 0, p: 0 };
-  private shown = { y: 0, p: 0 };
-  private pend = { y: 0, p: 0 };
-  private rollV = 0;
-  private roll = 0;
+  jump = { y: 0, p: 0 };
+  shown = { y: 0, p: 0 };
+  pend = { y: 0, p: 0 };
+  rollV = 0;
+  roll = 0;
   private eye: Eye = { p: V(), dir: V(), k: 0 };
-  private world = V();
-  private from = V();
-  private aim = V();
-  private dir = V();
+  world = V();
+  from = V();
+  aim = V();
+  dir = V();
   private far = 100;
-  private low = 0;
+  low = 0;
   private lastY = 0;
   private lastP = 0;
   private bared: Rig | null = null;
   /** the glass hides his hands too */ private bareHands = false;
-  private busy = false;
+  busy = false;
+  /** the new version of all this */ private play: Play | null = null;
   saddle: Saddle | null = null;
   /** he turned this far in the saddle */ private twist = 0;
   private want = 0;
@@ -119,9 +122,10 @@ export class Shooter implements Cross {
   private rein = { p: V(), f: V(), n: V(), grip: 0, w: 0, elbow: V() };
   readonly cover: Cover;
   /** his hand grenades: `count` says how many he has */ readonly frag: Thrower;
-  constructor(private war: War) {
+  constructor(readonly war: War) {
     this.cover = new Cover(war.g);
     this.frag = new Thrower(war);
+    if (next.can) this.play = new Play(this, war.g);
   }
   private get g(): Game {
     return this.war.g;
@@ -143,7 +147,7 @@ export class Shooter implements Cross {
         m = await gunModel(this.g, id);
       w = {
         gun,
-        held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
+        held: new Held(gun, m, (s) => !next.on && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
         rounds: o.rounds ?? gun.mag,
         spare: o.spare ?? gun.spare,
       };
@@ -155,11 +159,14 @@ export class Shooter implements Cross {
       this.own.push(w);
     }
     this.hook();
-    if (o.draw !== false || (!this.now && !this.next)) this.draw(w);
+    if (next.on) {
+      if (o.draw) this.draw(w);
+    } else if (o.draw !== false || (!this.now && !this.next)) this.draw(w);
     return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
   draw(w: Own | null) {
+    if (next.on) return this.play!.draw(!!w);
     if (w === this.now && !this.swap) return;
     this.next = w;
     this.cancel();
@@ -189,14 +196,14 @@ export class Shooter implements Cross {
     P.arms = this;
     if (!P.gun) P.gun = { aim: false };
   }
-  private cancel() {
+  cancel() {
     this.frag.stop();
     this.now?.held.stop();
     this.loading = 0;
     this.burst = 0;
   }
   /** Hands, view and speed as if he had no gun. */
-  private away() {
+  away() {
     const P = this.P,
       c = this.cam;
     if (!this.saddle?.mounted) Held.free(P.rig);
@@ -248,10 +255,12 @@ export class Shooter implements Cross {
     this.hitT = 0;
     this.hitDown = s === 'down';
     this.hitHead = head;
-    this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 });
+    if (next.on) this.play!.say(s === 'down' ? 'own_hit_last' : 'own_hit');
+    else this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 });
   }
   // ---- one frame, before the body is posed ----
   pose(r: Rig, dt: number) {
+    if (next.on && !this.saddle?.mounted) return this.play!.pose(r, dt);
     const g = this.g,
       P = this.P,
       c = this.cam,
@@ -565,7 +574,7 @@ export class Shooter implements Cross {
     }
   }
   /** Finds what lies in the middle of the picture, whether it is one of them, and whether something nearer stops the bullet. */
-  private look(q: Gun, e: number) {
+  look(q: Gun, e: number) {
     const g = this.g,
       own = e > 0.5,
       o = _b.copy(own ? this.world : g.camera.position),
@@ -612,7 +621,7 @@ export class Shooter implements Cross {
     }
   }
   /** An unsteady hand: breath, weight, and what holding the breath does about it. */
-  private steady(dt: number, q: Gun, k: number, glass: boolean) {
+  steady(dt: number, q: Gun, k: number, glass: boolean) {
     const g = this.g,
       hold = glass && k > 0.8 && g.input.down('ShiftLeft') && this.puff <= 0 && this.breath > 0;
     if (hold && !this.holding) g.audio.play('breath_in', { vol: 0.5 });
@@ -629,7 +638,7 @@ export class Shooter implements Cross {
     this.sway[0] = a * (Math.sin(t * 0.83) + 0.45 * Math.sin(t * 1.9 + 1));
     this.sway[1] = a * (0.8 * Math.sin(t * 1.27 + 0.6) + 0.35 * Math.sin(t * 2.6));
   }
-  private sway = [0, 0];
+  sway = [0, 0];
   private recover(dt: number, q: Gun) {
     const c = this.cam,
       J = this.jump,
@@ -656,7 +665,7 @@ export class Shooter implements Cross {
     c.off.pitch = S.p + this.sway[1];
     c.off.roll = this.roll;
   }
-  private spread(dt: number, q: Gun, v: number, k: number) {
+  spread(dt: number, q: Gun, v: number, k: number) {
     const a = q.wide,
       P = this.P;
     this.bloom *= Math.exp(-a.calm * dt);
@@ -758,7 +767,7 @@ export class Shooter implements Cross {
     this.rollV += rand() * 0.22 * Math.sqrt(K.push);
     this.cam.shake(Math.min(0.34, 0.09 * K.push), 0.12);
   }
-  private shell(w: Own) {
+  shell(w: Own) {
     const q = w.gun,
       P = this.P,
       at = w.held.mark('eject', V()),

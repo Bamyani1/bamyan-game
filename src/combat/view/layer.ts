@@ -17,14 +17,16 @@ export class Layer {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.u);
       s.vertexShader =
-        'uniform vec4 uLens;\n' +
+        'uniform vec4 uLens; varying float vTip;\n' +
         s.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\n gl_Position.xy *= uLens.x; gl_Position.z = uLens.w * (uLens.y * mvPosition.z + uLens.z) - (1.0 - uLens.w) * gl_Position.w;',
+          '#include <project_vertex>\n gl_Position.xy *= uLens.x; gl_Position.z = uLens.w * (uLens.y * mvPosition.z + uLens.z) - (1.0 - uLens.w) * gl_Position.w;\n vTip = step(63.0, position.z) * step(abs(position.x), 0.3) * smoothstep(13.9, 14.1, position.y);',
         );
       s.fragmentShader =
-        'uniform vec3 uSpot, uLift;\n' +
-        s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLift;');
+        'uniform vec3 uSpot, uLift; varying float vTip;\n' +
+        s.fragmentShader
+          .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.68, 0.55), vTip);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (uLift + 0.035 * vTip);');
     };
     m.customProgramCacheKey = () => 'own_arms';
   }

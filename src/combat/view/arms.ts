@@ -22,7 +22,14 @@ const HIP: Pose = [0.1, -0.082, 0.36, 1, 2.5, -2],
   SIGHTS: Pose = [0, 0, 0.27, 0, 0, 0],
   CROUCH: Pose = [0.085, -0.092, 0.33, 0.5, 5, 7],
   SPRINT: Pose = [0.11, -0.17, 0.33, 2, 48, 14],
-  WALL: Pose = [0.09, -0.2, 0.25, -34, 16, 4];
+  LOAD: Pose = [0.085, -0.045, 0.37, 5, 7, 9],
+  WALL: Pose = [0.1, -0.12, 0.28, -25, 14, 6];
+/** The front post is made twice as wide: at this size of picture it would be a line of one pixel. */
+const post = (g: THREE.BufferGeometry) => {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++)
+    if (p.getZ(i) > 63 && p.getZ(i) < 66 && Math.abs(p.getX(i)) < 0.12 && p.getY(i) > 13.9 && p.getY(i) < 14.7) p.setX(i, p.getX(i) * 2);
+};
 /** Pulled back to nought like a thing on a spring: `w` how fast, `z` how much it swings over. */
 class Spring {
   x = 0;
@@ -68,8 +75,8 @@ export class Arms {
   private t = 0;
   private wasUp = false;
   private back = new Spring(23, 0.62);
-  private lift = new Spring(21, 0.6);
-  private flip = new Spring(21, 0.6);
+  private lift = new Spring(22, 0.52);
+  private flip = new Spring(22, 0.52);
   private yaw = new Spring(24, 0.55);
   private tilt = new Spring(20, 0.5);
   private settle = new Spring(26, 0.5);
@@ -79,6 +86,7 @@ export class Arms {
   private land = new Spring(17, 0.62);
   private float = new Spring(7, 1);
   private step2 = 0;
+  /** 0..1 held up and turned, so that one sees the hand at the magazine */ private tend = new Spring(9, 1);
   /** where the gun is in the space of the camera */ private own = new THREE.Matrix4();
   private m = new THREE.Matrix4();
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -112,6 +120,7 @@ export class Arms {
         this.skin = s;
         this.show1(s);
       } else {
+        if (q.parent?.name === 'base') post(q.geometry);
         const to = new THREE.Mesh(q.geometry, m);
         to.name = q.name;
         q.visible = false;
@@ -143,13 +152,14 @@ export class Arms {
       s = soft(this.k),
       side = (Math.random() * 2 - 1) * (1 - 0.5 * s);
     this.back.v += (1.05 - 0.2 * s) * f;
-    this.lift.v += (0.36 - 0.06 * s) * f;
-    this.flip.v += (1.25 - 0.1 * s) * f;
+    this.lift.v += (0.4 + 0.13 * s) * f;
+    this.flip.v += (1.5 + 0.1 * s) * f;
     this.yaw.v += side * 0.5;
     this.tilt.v += (0.9 + side * 0.8) * (1 - 0.6 * s);
   }
   still() {
-    for (const s of [this.back, this.lift, this.flip, this.yaw, this.tilt, this.settle, this.lagX, this.lagY, this.lean, this.land, this.float]) s.still();
+    for (const s of [this.back, this.lift, this.flip, this.yaw, this.tilt, this.settle, this.lagX, this.lagY, this.lean, this.land, this.float, this.tend])
+      s.still();
     this.k = this.run = this.low = this.wall = 0;
     this.drop = 1;
     this.wasUp = false;
@@ -166,7 +176,7 @@ export class Arms {
     this.run = go(this.run, w.sprint, 0.2, 0.17);
     this.low += (w.crouch - this.low) * (1 - Math.exp(-10 * dt));
     this.wall += (w.wall - this.wall) * (1 - Math.exp(-13 * dt));
-    if (w.sights && this.k === 1 !== this.wasUp) {
+    if (w.sights && (this.k === 1) !== this.wasUp) {
       this.wasUp = true;
       this.settle.v += 0.13;
     } else if (this.k < 0.6) this.wasUp = false;
@@ -177,6 +187,8 @@ export class Arms {
     this.land.step(dt, c.land);
     this.float.step(dt, Math.min(1, c.air * 2.2));
     this.step2 += (Math.min(1, c.pace / 4.2) - this.step2) * (1 - Math.exp(-8 * dt));
+    const c1 = this.take.clip;
+    this.tend.step(dt, (c1 === 'load' || c1 === 'empty') && this.take.done < 0.8 ? 1 : 0);
     this.take.step(dt);
   }
   /** Works out where it lies in the view. */
@@ -195,6 +207,7 @@ export class Arms {
     P[1] -= 0.012 * arc;
     P[5] += 3.5 * arc;
     P[3] += 1.6 * arc;
+    mix(LOAD, this.tend.x * (1 - r));
     mix(SPRINT, r);
     mix(WALL, w * (1 - 0.35 * r));
     // breath, never quite the same twice
@@ -202,10 +215,11 @@ export class Arms {
       quiet = (1 - 0.86 * s) * (1 - 0.6 * r),
       b1 = Math.sin((t * TAU) / 3.6),
       b2 = Math.sin((t * TAU) / 5.3 + 1.1);
+    const b3 = Math.sin((t * TAU) / 1.9 + 0.3);
     P[1] += quiet * (0.0017 * b1 + 0.0005 * b2);
-    P[0] += quiet * 0.0011 * Math.sin((t * TAU) / 7.2 + 0.6);
+    P[0] += quiet * (0.0019 * Math.sin((t * TAU) / 7.2 + 0.6) + 0.00045 * b3);
     P[3] += quiet * (0.22 * Math.sin((t * TAU) / 3.6 - 0.7) + 0.08 * b2);
-    P[4] += quiet * 0.16 * Math.sin((t * TAU) / 7.2);
+    P[4] -= quiet * 0.1 * Math.sin((t * TAU) / 7.2 - 0.4);
     P[5] += quiet * 0.3 * b2;
     // steps: a flat eight, wider the faster he goes; sprinting the whole body swings it
     const a = link.cam.phase * TAU,
@@ -260,6 +274,7 @@ export class Arms {
     c.updateMatrixWorld();
     this.cam.copy(c.matrixWorld);
     if (!show) return;
+    if (o.parent !== this.g.scene) this.g.scene.add(o);
     o.matrix.multiplyMatrices(this.cam, this.own);
     o.matrixWorldNeedsUpdate = true;
     for (const q of this.pairs) {
