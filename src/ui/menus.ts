@@ -54,10 +54,10 @@ const KEYS: [string, [string[], string][]][] = [
   [
     'Work and games',
     [
-      [['E'], 'The main step, often held'],
+      [['E'], 'Main action, often held'],
       [['A', 'D'], 'Aim, turn, choose'],
       [['W', 'S'], 'Choose from a list'],
-      [['Q', 'R'], 'Second step, shown on screen'],
+      [['Q', 'R'], 'Second action, shown on screen'],
       [['X'], 'Leave'],
     ],
   ],
@@ -99,8 +99,8 @@ const KEYS: [string, [string[], string][]][] = [
     [
       [['P'], 'Raise or lower the camera'],
       [['Click', 'E'], 'Take the picture'],
-      [['Wheel'], 'Focal length'],
-      [['Z', 'X'], 'Turn the hours back or on'],
+      [['Wheel'], 'Zoom'],
+      [['Z', 'X'], 'Time back or forward'],
       [['T'], 'Blur behind the subject'],
     ],
   ],
@@ -137,16 +137,16 @@ const PADS: typeof KEYS = [
       [['D-pad right'], 'Raise or lower the camera'],
       [['RT'], 'Take the picture'],
       [['LB', 'RB'], 'Zoom'],
-      [['D-pad down', 'D-pad up'], 'Turn the hours'],
+      [['D-pad down', 'D-pad up'], 'Change the time'],
       [['D-pad left'], 'Blur behind the subject'],
     ],
   ],
   [
     'Work and games',
     [
-      [['Y'], 'The main step, often held'],
+      [['Y'], 'Main action, often held'],
       [['Left stick'], 'Aim, turn, choose'],
-      [['LB', 'RT'], 'Second step, shown on screen'],
+      [['LB', 'RT'], 'Second action, shown on screen'],
       [['B'], 'Leave'],
     ],
   ],
@@ -178,7 +178,7 @@ const PADS: typeof KEYS = [
   [
     'On a horse',
     [
-      [['Left stick'], 'Ride, a little for a walk'],
+      [['Left stick'], 'Ride, push gently to walk'],
       [['L3'], 'Canter, then gallop'],
       [['A'], 'Jump over a wall or a ditch'],
       [['Y'], 'Get off'],
@@ -415,8 +415,8 @@ export class Menus {
     }
     this.ask(
       'sangar',
-      'Larger words?',
-      'For a screen across the room. Settings can make them small again',
+      'Larger text?',
+      'For a screen across the room. You can undo this in Settings',
       'Yes, larger',
       () => {
         g.settings.text = 1.15;
@@ -509,7 +509,7 @@ export class Menus {
       if (T.some((m) => m.done))
         a.push({
           id: 'sangar-list',
-          t: `Missions of ${STORY.title}`,
+          t: `${STORY.title} missions`,
           fa: 'ماموریت‌ها',
           s: `${T.filter((m) => m.done).length} of ${T.length} done`,
           sfa: `${digits(T.filter((m) => m.done).length)} از ${digits(T.length)} خلاص شد`,
@@ -560,7 +560,7 @@ export class Menus {
         id: 'restart',
         t: 'Restart mission',
         f: () =>
-          this.ask('restart', 'Restart the mission?', `${title} begins again from its first scene.`, 'Restart', () => {
+          this.ask('restart', 'Restart the mission?', `${title} will start again from its first scene.`, 'Restart', () => {
             this.close();
             g.missions.restart();
           }),
@@ -571,7 +571,7 @@ export class Menus {
         t: 'Leave mission',
         sfa: 'بیرون شدن از ماموریت',
         f: () =>
-          this.ask('leave', 'Leave the mission?', `You go back to the bazaar. ${title} can be started again later.`, 'Leave', () => {
+          this.ask('leave', 'Leave the mission?', `You'll go back to the bazaar. You can start ${title} again later.`, 'Leave', () => {
             this.close();
             void st.leave();
           }),
@@ -1369,7 +1369,7 @@ export class Menus {
     bx('School', '#b98a24');
     bx('Hospital', '#c2453a');
     bx('Mosque', '#2f8f84');
-    el('div', 'b-tip', w, 'Heights are in metres above the sea, one line for every 10 metres. Map data: OpenStreetMap contributors.');
+    el('div', 'b-tip', w, 'Heights are in metres above sea level, one line for every 10 metres. Map data: OpenStreetMap contributors.');
   }
   private tab: Tab = 'bag';
   /** Bag and journal. */

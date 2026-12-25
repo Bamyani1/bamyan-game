@@ -146,7 +146,7 @@ export class Light {
     const w = this.off * Math.sign(this.last || 1);
     if (w <= 0) return null;
     const t = (w - HALF) / Math.max(0.02, Math.abs(this.last));
-    return t < 2 ? t : null;
+    return t < 3 ? t : null;
   }
   /** Where it looks at a time of its own clock when nothing disturbs it. */
   private at(t: number) {

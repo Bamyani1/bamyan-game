@@ -96,9 +96,9 @@ export class Echo extends Meet {
     void this.g.ui.say(
       'The man who listens',
       this.mem.n
-        ? ['It is you again! Clap your hands, the caves will answer.', 'باز تو استی! چک‌چک کن، مغاره‌ها جواب می‌دهند.']
+        ? ["It's you again! Clap your hands, the caves will answer.", 'باز تو استی! چک‌چک کن، مغاره‌ها جواب می‌دهند.']
         : [
-            'I am listening to the caves. Clap once and count. The further away you are, the later they answer.',
+            "I'm listening to the caves. Clap once and count. The further away you are, the later they answer.",
             'مغاره‌ها را گوش می‌کنم. یک بار چک‌چک کن و حساب کن. هر قدر دورتر باشی، دیرتر جواب می‌دهند.',
           ],
       undefined,
@@ -148,7 +148,7 @@ export class Echo extends Meet {
     const v = Math.min(0.8, 30 / o.at);
     if (o.call) {
       void this.g.ui.say('The caves', o.at > 60 ? ['... laam! ... aam ...', '... لام! ... ام ...'] : ['laam!', 'لام!'], undefined, 1.3);
-      this.last = ['The caves answer. Clap, then you can measure the time', 'مغاره‌ها جواب می‌دهند. کف بزن، باز وقت را اندازه کرده می‌توانی'];
+      this.last = ['The caves answer. Now clap and time the echo', 'مغاره‌ها جواب می‌دهند. کف بزن، باز وقت را اندازه کرده می‌توانی'];
     } else {
       this.g.audio.play('clap', { pos: this.wall, vol: 1, ref: 30, rate: 0.93 } as never);
       void v;
@@ -178,7 +178,7 @@ export class Echo extends Meet {
       n
         ? ['My eyes are weak now. But my ears still know how wide this valley is.', 'چشم‌هایم حالا ضعیف است. مگر گوش‌هایم هنوز می‌فهمد این دره چقدر پهن است.']
         : [
-            'See, you have measured the valley with your hands. My father taught me that.',
+            "See, you've measured the valley with your hands. My father taught me that.",
             'دیدی، دره را با دست‌هایت اندازه کردی. این را پدرم به مه یاد داده بود.',
           ],
       undefined,

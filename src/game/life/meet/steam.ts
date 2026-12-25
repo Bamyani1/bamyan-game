@@ -18,10 +18,10 @@ type Car = Vehicle & { model: { box: THREE.Box3 } };
 export class Steam extends Meet {
   info: Info = {
     id: 'steam',
-    title: 'The engine boils',
+    title: 'The engine is boiling',
     dari: 'ماشین موتر جوش آمده',
     icon: 'van',
-    note: ['Steam comes out of a minivan beside the road.', 'از یک مینی‌بس لب سرک بخار می‌برآید.'],
+    note: ['Steam is coming out of a minivan beside the road.', 'از یک مینی‌بس لب سرک بخار می‌برآید.'],
     hours: [7, 18.5],
   };
   r = 2.6;
@@ -58,7 +58,7 @@ export class Steam extends Meet {
     return { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI };
   }
   label(): Pair {
-    return this.friend_ ? ['Greet the minivan driver', 'به دریور مینی‌بس سلام بده'] : ['Look what is wrong', 'ببین چی خراب است'];
+    return this.friend_ ? ['Greet the minivan driver', 'به دریور مینی‌بس سلام بده'] : ["See what's wrong", 'ببین چی خراب است'];
   }
   build(root: THREE.Group) {
     this.mode = this.friend_ ? 'lift' : 'wait';
@@ -122,10 +122,7 @@ export class Steam extends Meet {
     if (this.friend_)
       void this.g.ui.say(
         'The minivan driver',
-        [
-          'My friend! The engine is fine today, and there is a free seat. Where do you want to go?',
-          'رفیق! امروز ماشین جور است و یک چوکی خالی دارم. کجا می‌روی؟',
-        ],
+        ["My friend! The engine's fine today, and there's a free seat. Where do you want to go?", 'رفیق! امروز ماشین جور است و یک چوکی خالی دارم. کجا می‌روی؟'],
         undefined,
         4.2,
       );
@@ -135,9 +132,9 @@ export class Steam extends Meet {
       void this.g.ui.say(
         'The minivan driver',
         this.mem.n
-          ? ['Yes, it is boiling again. You know what to do.', 'بلی، باز جوش آمده. تو خو می‌فهمی چی کنی.']
+          ? ["Yes, it's boiling again. You know what to do.", 'بلی، باز جوش آمده. تو خو می‌فهمی چی کنی.']
           : [
-              'The engine is boiling. Twelve people, two sheep and a cupboard were too much. There is water in the can. Open the cap, quickly!',
+              "The engine's boiling. Twelve people, two sheep and a cupboard was too much. There's water in the can. Open the cap, quickly!",
               'ماشین جوش آمده. دوازده نفر، دو گوسفند و یک الماری زیاد بود. در بوشکه آب است. سرش را زود باز کن!',
             ],
         undefined,
@@ -161,10 +158,9 @@ export class Steam extends Meet {
     if (this.mode === 'wait') {
       this.heat = clamp(this.heat - dt * 0.062);
       v = this.heat;
-      gauge = { t: ['Heat of the engine', 'گرمی ماشین'], lo: 0, hi: COOL };
+      gauge = { t: ['Engine heat', 'گرمی ماشین'], lo: 0, hi: COOL };
       main = ['E', ['Open the cap', 'سرپوش را باز کن']];
-      note =
-        this.heat > COOL ? ['It hisses. Under the cap the water still boils', 'خش‌خش می‌کند. آب زیر سرپوش هنوز می‌جوشد'] : ['It is quiet now', 'حالا آرام است'];
+      note = this.heat > COOL ? ["It's hissing. The water is still boiling", 'خش‌خش می‌کند. آب زیر سرپوش هنوز می‌جوشد'] : ["It's quiet now", 'حالا آرام است'];
       if (press && this.t > 0.8 && this.burst <= 0) {
         if (this.heat > COOL) {
           this.burst = 1.4;
@@ -174,8 +170,8 @@ export class Steam extends Meet {
           void g.ui.say(
             'The minivan driver',
             this.burned > 1
-              ? ['It is still too hot! We have to wait longer.', 'هنوز بسیار گرم است! باید زیادتر صبر کنیم.']
-              : ['Careful, it is hot! Let it cool down first.', 'هوش کن، داغ است! بمان که اول سرد شود.'],
+              ? ["It's still too hot! We have to wait longer.", 'هنوز بسیار گرم است! باید زیادتر صبر کنیم.']
+              : ["Careful, it's hot! Let it cool down first.", 'هوش کن، داغ است! بمان که اول سرد شود.'],
             undefined,
             3,
           );
@@ -206,7 +202,7 @@ export class Steam extends Meet {
         void g.ui.say(
           'The minivan driver',
           [
-            'Listen, it runs like new! God bless you. Where do you want to go? For you it is free.',
+            "Listen, it's running like new! God bless you. Where do you want to go? For you it's free.",
             'بشنو، مثل نو کار می‌کند! خیر ببینی. کجا می‌روی؟ از تو کرایه نمی‌گیرم.',
           ],
           undefined,
@@ -214,11 +210,11 @@ export class Steam extends Meet {
         );
       }
     } else {
-      note = ['He takes you there for free', 'مفت می‌بردت'];
+      note = ["He'll take you there for free", 'مفت می‌بردت'];
       keys = [
         ['A', ['To Bamyan', 'به بامیان']],
         ['D', ['To the Red City', 'به شهر ضحاک']],
-        ['X', ['No, thank you, I will walk', 'نی، تشکر، پیاده می‌روم']],
+        ['X', ["No, thank you, I'll walk", 'نی، تشکر، پیاده می‌روم']],
       ];
       const a = i.pressed('KeyA'),
         b = i.pressed('KeyD');
@@ -256,8 +252,8 @@ export class Steam extends Meet {
     void g.ui.say(
       'The minivan driver',
       to === 'line'
-        ? ['We are in Bamyan. Everybody out!', 'بامیان رسیدیم. همه پایین شوین!']
-        : ['This is the Red City. Go up, it is worth it.', 'این شهر ضحاک است. بالا برو، دیدن دارد.'],
+        ? ["We're in Bamyan. Everybody out!", 'بامیان رسیدیم. همه پایین شوین!']
+        : ["This is the Red City. Go up, it's worth it.", 'این شهر ضحاک است. بالا برو، دیدن دارد.'],
       undefined,
       3.4,
     );
@@ -323,7 +319,7 @@ export class Steam extends Meet {
       if (!this.going)
         void this.g.ui.say(
           'The minivan driver',
-          ['As you like. When you see me next time, wave, and I will stop.', 'دلت. دفعه دیگر که مرا دیدی، دست شور بده، ایستاد می‌کنم.'],
+          ["As you like. Next time you see me, wave and I'll stop.", 'دلت. دفعه دیگر که مرا دیدی، دست شور بده، ایستاد می‌کنم.'],
           undefined,
           3,
         );

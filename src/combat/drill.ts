@@ -31,7 +31,7 @@ const T: Record<string, Pair> = {
   come: ['Call two friends', 'دو رفیق را صدا کن'],
   go: ['Send the friends away', 'رفیق‌ها را رخصت کن'],
   hide: ['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'],
-  lost: ['You were hit too often', 'زیاد مرمی خوردی'],
+  lost: ['You were hit too many times', 'زیاد مرمی خوردی'],
   again: ['Try again, or choose another level on the board.', 'باز کوشش کن، یا در تخته درجه دیگر را انتخاب کن.'],
   left: ['The practice fight is over', 'جنگ تمرینی خلاص شد'],
   away: ['You went too far away.', 'بسیار دور رفتی.'],

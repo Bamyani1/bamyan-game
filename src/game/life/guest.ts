@@ -113,7 +113,7 @@ export class Cushion extends Sit {
       title: [this.info.title, this.info.dari],
       note:
         this.n > 2
-          ? ['They always fill your glass again.', 'گیلاست را هر بار باز پر می‌کنند.']
+          ? ['They keep filling your glass.', 'گیلاست را هر بار باز پر می‌کنند.']
           : [`Energy ${Math.round(this.L.energy)} of 100`, `زور ${digits(Math.round(this.L.energy))} از ۱۰۰`],
       main: busy ? undefined : this.tea ? ['E', ['Drink tea', 'چای بنوش']] : ['E', ['Rest for an hour', 'یک ساعت دم بگیر']],
       keys:

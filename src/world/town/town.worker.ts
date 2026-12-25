@@ -6,6 +6,8 @@ import { houseFlues, plan } from './house';
 import { shopFlues } from './shop';
 import { siteFires, siteFlues } from './extras';
 import { goes } from './street/goes';
+import { use } from '../../city';
+import bamyan from '../../city/bamyan';
 let T: Town;
 const m = new MB();
 const post = (d: unknown, tr: Transferable[] = []) => (self as unknown as Worker).postMessage(d, tr);
@@ -13,6 +15,7 @@ self.onmessage = (e: MessageEvent) => {
   const d = e.data;
   if (d.t === 'init') {
     const t = performance.now();
+    use(bamyan);
     T = new Town(d.m as InitMsg);
     const o = T.run();
     T.bays();

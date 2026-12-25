@@ -241,7 +241,11 @@ export interface UiApi {
   /** Metres still to go to the goal, along its way; null without a place. */ far(): number | null;
   /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */
   say(speaker: string, text: string | Pair, dari?: string, secs?: number): Promise<void>;
-  /** A word about what is happening right now: left out while somebody else is still speaking. */ remark(speaker: string, line: Pair): void;
+  /** A word about what is happening right now: left out while somebody else is still speaking, and then it answers false. */ remark(
+    speaker: string,
+    line: Pair,
+  ): boolean;
+  /** A warning that helps only now: it comes at once, before everything else that is or waits to be said. */ warn(speaker: string, line: Pair): void;
   toast(title: Pair, body?: Pair): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
   banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;

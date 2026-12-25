@@ -73,7 +73,7 @@ const LINES: [RegExp, string][] = [
     '{RT} to take the picture. {RB} and {LB} to zoom. D-pad right to lower the camera',
   ],
   [/Click or E takes the picture\. Scroll zooms\./, '{RT} takes the picture. {RB} and {LB} zoom.'],
-  [/Z and X turn the hours\./, 'D-pad down and up turn the hours.'],
+  [/Z and X change the time\./, 'D-pad down and up change the time.'],
   [/T changes the blur\. P lowers the camera/, 'D-pad left changes the blur. D-pad right lowers the camera'],
   [/\bC to crouch/, '{B} to crouch'],
   [/[Rr]ight click/g, '{LT}'],

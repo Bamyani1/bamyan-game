@@ -196,7 +196,7 @@ export class Riding {
         );
       };
     if (!ok(spot(0.72))) {
-      if (!ok(spot(-0.72))) return void g.ui.toast(['No room to get off', 'جای پایین شدن نیست'], ['Ride a little farther.', 'کمی پیشتر برو.']);
+      if (!ok(spot(-0.72))) return void g.ui.toast(['No room to get off', 'جای پایین شدن نیست'], ['Ride a little further.', 'کمی پیشتر برو.']);
       left = false;
     }
     this.state = 'off';
@@ -280,8 +280,8 @@ export class Riding {
     void P.play('wave', { upper: true });
     if (!s || s.taken || s.mind === 'held')
       return void g.ui.toast(
-        ['No horse hears you', 'هیچ اسپ صدایت را نمی‌شنود'],
-        ['Ride one first, then it comes when you whistle.', 'اول سوارش شو، بعد با اشپلاق می‌آید.'],
+        ['No horse can hear you', 'هیچ اسپ صدایت را نمی‌شنود'],
+        ["Ride one first, then he'll come when you whistle.", 'اول سوارش شو، بعد با اشپلاق می‌آید.'],
       );
     const d = hypot(s.p.x - P.position.x, s.p.z - P.position.z);
     if (d > 110 && !this.seen(s)) this.nearer(s);
@@ -447,7 +447,7 @@ export class Riding {
     if (this.known >= 22) return ui.panel(null);
     const keys: [string, Pair][] = pad
       ? [
-          ['Stick', ['Ride, a little for a walk', 'راندن، کم فشار بده که قدم برود']],
+          ['Stick', ['Ride, push gently to walk', 'راندن، کم فشار بده که قدم برود']],
           [b('L3'), ['Canter, then gallop', 'تاخت، بعد چارنعل']],
           [b('A'), ['Jump', 'خیز']],
           [b('Y'), ['Get off', 'پایین شو']],

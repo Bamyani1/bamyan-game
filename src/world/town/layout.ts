@@ -11,7 +11,10 @@ import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
 import { flight, isTall, porch } from './yards/hotel';
+import { here } from '../../city';
 import { arcades } from './street/arcade';
+import { terraces, west } from './street/west';
+import { INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { cutBack, fill } from './yards/cut';
 import { named } from './street/named';
@@ -38,8 +41,12 @@ export interface InitMsg {
 const WAY = [741, 742, 746.5, 739.9, 752.4, 739.1, 764.4, 739, 770.2, 738.4, 775.6, 736.2, 780.3, 732.6, 786.6, 726.1, 791.6, 718.7, 797.2, 708.2];
 /** From the parking spot below the cliff to the corner where the goal of the niche mission sends the player on foot (game/missions.ts). */
 const NICHE_WAY = [-1008, -576, -1062, -652];
+/** The row opposite the police post stays one floor high: its flat roof is walked on. */
+const low1 = (f: Frame) => f.x > 243 && f.x < 277 && f.z > -228 && f.z < -222;
+/** From the river bank behind the first shops of the bazaar and out between them: the first night goes there. */
+const BANK_WAY = [-226, -143, -226.5, -135, -213, -112.5, -204, -118.5, -200.3, -112.8, -197.5, -108.5];
 const onWay = (x: number, z: number, r: number) => {
-  for (const W of [WAY, NICHE_WAY])
+  for (const W of [WAY, NICHE_WAY, BANK_WAY])
     for (let i = 0; i < W.length - 2; i += 2) {
       const ax = W[i],
         az = W[i + 1],
@@ -111,6 +118,8 @@ export interface Unit {
   last: boolean;
   near: boolean;
   upSign: number;
+  /** 1 under a flat roof with an orange front, 2 behind an arch: see rooms/arches.ts */ face?: number;
+  /** outside stairs up to the terrace: 1 they stand here, 2 they end here */ stair?: number;
   /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House;
   walk?: number;
 }
@@ -447,6 +456,7 @@ export class Town {
     this.lines();
     this.fitHouses();
     placed();
+    this.storeys();
     arcades(this, this.ox, this.oz);
     this.compounds();
     this.forecourts();
@@ -476,9 +486,12 @@ export class Town {
     this.rows();
     this.laneRows();
     this.market();
+    this.apart(() => west(this));
+    terraces(this);
     this.fitHouses();
     nameHouses(this);
     this.walkIns();
+    this.storeys();
     this.compounds();
     this.forecourts();
     this.mapWalls();
@@ -679,7 +692,10 @@ export class Town {
         const d = back === 2 ? 4.4 : back ? 6 + br() * 1.5 : Math.max(6, Math.min(10.5, med(dep, 7)));
         const near = s < 330 && !back,
           low = side < 0 && s < 75;
-        const two = !low && (hh.some((h) => h > 5) ? br() < 0.75 : br() < (near ? 0.2 : 0.1));
+        const v2 = br(),
+          tall = hh.some((h) => h > 5),
+          luck = !low && v2 < (tall ? 0.75 : near ? 0.2 : 0.1),
+          two = !low && v2 < 0.8;
         const style = two ? 1 + ((br() * 5) | 0) : (br() * 7) | 0,
           tint = br(),
           accent = br(),
@@ -710,15 +726,16 @@ export class Town {
             continue;
           }
           if (!u || hash(s + u, 3) < 0.45) b0 = s + u; /* one, two or three bays are one building with its own height, stuff and colour */
-          const two2 = two && hash(b0, 5) < 0.72,
+          const two2 = two && hash(b0, 5) < 0.72 && !low1(f),
             un = this.bay(f, d, prevU, u === n - 1, {
               h1,
               two: two2,
-              luck: two,
+              luck,
               up: hash(b0, 7) * (two2 ? 0.75 : 0.5),
               style: b0 === s ? style : two2 ? 1 + ((hash(b0, 11) * 5) | 0) : (hash(b0, 11) * 7) | 0,
               tint: b0 === s ? tint : hash(b0, 13),
               accent: b0 === s ? accent : hash(b0, 17),
+              face: back ? undefined : low ? 1 : hash(b0, 19) < 0.68 ? 2 : hash(b0, 19) < 0.76 && !two2 ? 1 : undefined,
               near,
               shut: near ? 0.1 : 0.24,
             });
@@ -752,7 +769,7 @@ export class Town {
   private tr = rng(0.4242);
   private recent: string[] = [];
   /** Sets one shop bay on the ground and gives it a trade, a sign and colliders. */
-  private bay(
+  bay(
     f: Frame,
     d: number,
     prev: Unit | null,
@@ -767,6 +784,7 @@ export class Town {
       shut: number;
       trades?: string[];
       /** higher top */ up?: number;
+      /** see Unit */ face?: number;
       /** draws an upper sign from the same row of numbers */ luck?: boolean;
     },
   ) {
@@ -809,6 +827,7 @@ export class Town {
       last,
       near: o.near,
       upSign: (o.luck ?? o.two) && r() < 0.4 ? ((r() * TRADES.length) | 0) * SIGN_V : -1,
+      face: o.face,
     };
     if (!o.two) un.upSign = -1;
     const [cx, cz] = Town.pt(f, f.w / 2, -d / 2); // by day eight in ten are open and no two shut ones stand together; the light open front stands in for a third of them
@@ -966,6 +985,34 @@ export class Town {
     this.out.stats.units += k;
     this.out.stats.market = k;
   }
+  /** Lets fn draw from its own row of numbers, so that what comes later in the town stays as it was. */
+  private apart(fn: () => void) {
+    const { tr, recent } = this;
+    this.tr = rng(0.5171);
+    this.recent = [];
+    fn();
+    this.tr = tr;
+    this.recent = recent;
+  }
+  /** Room for a bay in place of whatever house the map has there: off roads, river and reserved ground, and nearly level. */
+  fits(f: Frame, d: number, front: number) {
+    const R = this.rectOf(f, d, front);
+    if (this.res.some((c) => overlap(c, R, -0.05)) || this.rowRects.some((c) => overlap(c, { ...R, hw: R.hw - 0.12 }))) return false;
+    let lo = 1e9,
+      hi = -1e9;
+    for (let a = 0; a <= 4; a++)
+      for (let b = 0; b <= 4; b++) {
+        const [x, z] = Town.pt(f, (f.w * a) / 4, front - ((d + front) * b) / 4);
+        if (this.edge(x, z).d < 0.3 || this.river(x, z) < 1.5) return false;
+        const y = this.height(x, z);
+        lo = Math.min(lo, y);
+        hi = Math.max(hi, y);
+      }
+    return hi - lo < 2.2;
+  }
+  taken(f: Frame, d: number) {
+    this.rowRects.push(this.rectOf(f, d, 0));
+  }
   /** True when a bay fits: no road, river, field, real building, site or other shop, and nearly level ground. */
   private clear(f: Frame, d: number, front: number, road: number, beside = false) {
     const R = this.rectOf(f, d, front);
@@ -1011,6 +1058,7 @@ export class Town {
       const [sx, sz] = Town.pt(u, w * 0.5, 2.3);
       if (u.fy - this.height(sx, sz) > 0.32) this.fbox(u, w * 0.3, u.lo, 2.05, w * 0.75, u.fy - 0.17, 2.4);
     }
+    if (u.face === 2) for (const x of u.last ? [0, w] : [0]) this.fbox(u, x - PIER, u.fy, INN, x + PIER, u.fy + 2.2, OUT);
   }
   /** A shop with a building or another shop across the free end of its front gets a closed shutter: nobody is invited to a door that cannot be reached. */
   private shutBarred() {
@@ -1637,6 +1685,36 @@ export class Town {
   }
   // ---- courtyards ----
   /** Picks the houses one can walk into: whole rectangles of a good size with an open front, spread over town and villages. */
+  /** A second floor on mud houses in the villages, two to four on the newer ones, in shares counted on videos of 2025 and 2026. Named houses, those one can enter and those round the hero's home stay as they are. */
+  private storeys() {
+    if (here.id !== 'bamyan') return;
+    for (const H of this.houses) {
+      if (H.n || H.sign || H.gate || H.walk !== undefined || H.t || H.shops || H.shed || H.qala || H.dome || H.raw) continue;
+      const x = H.cx + this.ox,
+        z = H.cz + this.oz,
+        q = (H.s * 211.7) % 1,
+        v = (H.s * 389.3) % 1;
+      if (Math.hypot(x + 642, z + 569.5) < 70) continue;
+      const E = extent(H),
+        w = E.u1 - E.u0,
+        d = E.v1 - E.v0,
+        a = w * d;
+      if (Math.min(w, d) < 4) continue;
+      if (H.k === 'mud' && a > 45 && x > -1300 && x < 500 && z > 1180 && (H.s * 97.3) % 1 < 0.6) H.k = 'modern';
+      /* the new town is of concrete and brick, the map calls most of it only a house */ if (H.k === 'mud') {
+        if (H.h <= 5 && a > 32 && a < 260 && q < 0.17) H.h = 5.15 + v * 0.8;
+        continue;
+      }
+      if (H.k !== 'modern' || H.p.length > 16) continue;
+      const big = Math.min(w, d) > 8 && a > 110;
+      if (big && q < (z > 700 ? 0.24 : 0.1)) H.h = q < 0.03 ? 12.8 : 9.6;
+      else if (H.h < 4.3 && a > 60 && q < 0.62) H.h = 6.3 + v * 0.5;
+      if (z > 700 && big && v < 0.09) {
+        H.k = 'construction';
+        H.h = v < 0.05 ? 9.6 : 6.4;
+      }
+    }
+  }
   private walkIns() {
     const got: House[] = [],
       count = [0, 0, 0, 0];

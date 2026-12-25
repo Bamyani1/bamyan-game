@@ -798,7 +798,7 @@ export class Car implements Vehicle {
       else vx = s * most;
       if (this.driver === 'player' && this.x.g.time > this.told) {
         this.told = this.x.g.time + 60;
-        this.x.g.ui.toast(['End of the map', 'آخر نقشه'], ['No road leads further here', 'از اینجا پیش سرک نیست']);
+        this.x.g.ui.toast(['The map ends here', 'آخر نقشه'], ['The road goes no further', 'از اینجا پیش سرک نیست']);
       }
     }
     if (vx !== l.x || vz !== l.z) this.body.setLinvel({ x: vx, y: l.y, z: vz }, true);

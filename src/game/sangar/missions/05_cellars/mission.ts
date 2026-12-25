@@ -312,9 +312,8 @@ async function tunnel(
     if (s === green || (g.ui.talking && !s)) return;
     green = s;
     if (!o.free || said > 2 || blows > 5) return;
-    if (s) m.remark(chat(m, WALL.now));
-    else if (!said) m.remark(chat(m, WALL.wait));
-    said++;
+    const l = s ? WALL.now : said ? null : WALL.wait;
+    if (!l || m.remark(chat(m, l))) said++;
   });
   await dig(m, {
     face: F,
@@ -538,7 +537,7 @@ async function fight(m: Run) {
     if (hot) return;
     hot = true;
     m.tip = LOST.fists[1];
-    m.remark(chat(m, FIGHT.who));
+    m.warn(chat(m, FIGHT.who));
     g.audio.music('chase');
     for (const q of up()) q.n.setHostile(true, { damage: m.tries > 1 ? 4 : 7, aggro: 30 });
   };
@@ -589,7 +588,7 @@ async function fight(m: Run) {
         off = true;
         const q = live[0],
           e = c.at('hawa', 4.2, 0);
-        m.remark(chat(m, FIGHT.hole));
+        m.warn(chat(m, FIGHT.hole));
         q.n.faceTo(null);
         void q.n
           .walkTo(e.x, e.z, { stop: 0.6 })

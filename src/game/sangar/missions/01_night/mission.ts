@@ -361,6 +361,7 @@ async function fight(m: Run, men: Guard[]) {
     open = true;
     n.eyes.hot = 0;
     g.audio.music('chase');
+    g.ui.hush();
     chat(m, GATE.who);
     for (const q of men)
       if (!q.n.down) {
@@ -437,10 +438,10 @@ const NIGHT: TaleMission = {
   brings: { wolf: 'away' },
   keys: [
     [['Shift'], 'Run', ['L3']],
-    [['C'], 'Creep', ['B']],
+    [['C'], 'Crouch', ['B']],
     [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']],
     [['Left click'], 'Hit', ['X']],
-    [['Right click'], 'Guard', ['LT']],
+    [['Q'], 'Guard', ['LB']],
   ],
   warm: async () => {
     const g = (window as unknown as { __game: Run['g'] }).__game;

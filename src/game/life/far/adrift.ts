@@ -61,7 +61,7 @@ export class Adrift extends Act {
     this.tied = [];
     this.back = 0;
     if (!this.closed) this.scatter();
-    const p = this.person('boy', "The boat man's son", 1.1, 0.9, Math.PI + 0.6, undefined, 103);
+    const p = this.person('boy', "The boatman's son", 1.1, 0.9, Math.PI + 0.6, undefined, 103);
     p.brain = () => {
       p.ts = 0;
     };
@@ -94,9 +94,9 @@ export class Adrift extends Act {
     this.told = false;
     const B = this.boats!;
     void this.g.ui.say(
-      "The boat man's son",
+      "The boatman's son",
       [
-        'My father told me to tie up the boats. I forgot, and now they are out on the lake.',
+        "My father told me to tie up the boats. I forgot, and now they're out on the lake.",
         'پدرم گفته بود قایق‌ها را بسته کنم. یادم رفت، حالا در بین بند استند.',
       ],
       undefined,
@@ -155,7 +155,10 @@ export class Adrift extends Act {
           if (this.tied.length)
             g.ui.toast(
               [this.info.title, this.info.dari],
-              ['The rope slips off. Bring the boats to the rental, there he counts them.', 'ریسمان می‌لخشد. قایق‌ها را به جای کرایه ببر، آنجا حسابشان می‌کند.'],
+              [
+                "The rope slipped off. Bring the boats to the rental. He'll count them there.",
+                'ریسمان می‌لخشد. قایق‌ها را به جای کرایه ببر، آنجا حسابشان می‌کند.',
+              ],
             );
           this.L.stop();
         }
@@ -173,7 +176,7 @@ export class Adrift extends Act {
         g.audio.play('boat_bump', { pos: g.player.position, vol: 0.5 });
         this.rope();
         if (this.tied.length === LOOSE)
-          void g.ui.say('Jan Mohsen', ['Three swans on one rope. Now I am a swan shepherd.', 'سه قو سر یک ریسمان. حالا چوپان قوها شدم.'], undefined, 3);
+          void g.ui.say('Jan Mohsen', ["Three swans on one rope. Now I'm a swan shepherd.", 'سه قو سر یک ریسمان. حالا چوپان قوها شدم.'], undefined, 3);
       }
     }
     this.tow(dt);
@@ -278,12 +281,12 @@ export class Adrift extends Act {
       all ? ['All the swans are home', 'تمام قوها به جایشان رسید'] : [`${n} of ${LOOSE} boats are home`, `${digits(n)} از ${digits(LOOSE)} قایق به جایش رسید`],
     );
     this.L.done('adrift', n);
-    this.L.friend('The boat man', 1);
+    this.L.friend('The boatman', 1);
     this.closed = true;
     void this.g.ui.say(
-      "The boat man's son",
+      "The boatman's son",
       all
-        ? ['All of them are back, thank you! Please do not tell my father.', 'همه‌اش پس آمد، تشکر! لطفاً به پدرم نگویی.']
+        ? ["All of them are back, thank you! Please don't tell my father.", 'همه‌اش پس آمد، تشکر! لطفاً به پدرم نگویی.']
         : ['Thank you. The others are still out there. Maybe tomorrow.', 'تشکر. دیگرهایش هنوز همانجاست. شاید صبا.'],
       undefined,
       3.6,

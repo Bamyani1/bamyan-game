@@ -17,7 +17,7 @@ export const STOPS: {
     id: 'tower',
     label: ['Look at the bricks', 'خشت‌ها را سیل کن'],
     say: [
-      ['There is a pattern in the bricks. Lines and diamonds.', 'در خشت‌ها نقش است. خط‌ها و لوزی‌ها.'],
+      ["There's a pattern in the bricks. Lines and diamonds.", 'در خشت‌ها نقش است. خط‌ها و لوزی‌ها.'],
       ['They built a wall against their enemies, and still they made it beautiful.', 'دیوار را از ترس دشمن ساختند، باز هم مقبولش کردند.'],
     ],
     eye: [
@@ -70,7 +70,7 @@ export const STOPS: {
     say: [
       ['In 1221 the Mongols came up here. After that, nobody lived here again.', 'در سال ۱۲۲۱ مغل‌ها اینجا بالا شدند. بعد از آن دیگر کسی اینجا زندگی نکرد.'],
       [
-        'Two rivers meet down there, the Bamyan and the Kalu. From here they saw everybody who came.',
+        'Two rivers meet down there, the Bamyan and the Kalu. From here they could see anyone coming.',
         'آن پایین دو دریا یکجا می‌شود، دریای بامیان و دریای کالو. از اینجا هر کسی را که می‌آمد می‌دیدند.',
       ],
     ],
@@ -166,7 +166,7 @@ export class Climb extends Meet {
     this.closed = false;
     if (first && this.seen === STOPS.length) {
       this.L.pay(120, [
-        'The whole old path, drawn into your guide book. The hotel buys a copy.',
+        'The whole old path, drawn into your guide book. The hotel has bought a copy.',
         'تمام راه کهنه در کتاب راهنمایت رسم شد. هوتل یک کاپی‌اش را می‌خرد.',
       ]);
     }

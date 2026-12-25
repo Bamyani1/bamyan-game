@@ -266,12 +266,12 @@ function weather(m: Run) {
   const { storm, lead, gun } = D(m);
   let n = 0;
   storm.onDrop = () => {
-    chat(m, WALK.clear);
+    m.warn(line(m, WALK.clear));
   };
   storm.onThick = () => {
     if (n++ < 2) chat(m, WALK.thick);
   };
-  gun.onShot = () => chat(m, WALK.shot);
+  gun.onShot = () => m.warn(line(m, WALK.shot));
   lessons(m);
   m.each((dt) => {
     lead.halt = D(m).low;
@@ -315,14 +315,14 @@ async function crossing(m: Run, a: number, trucks: Trucks | null) {
       }
     }
   });
-  gun.onShot = () => chat(m, WALK.shot);
+  gun.onShot = () => m.warn(line(m, WALK.shot));
   m.after(() => {
     gun.onShot = storm.onDrop = storm.onThick = () => {};
     g.ui.meter(null);
   }, true);
   if (!trucks) {
     storm.onDrop = () => {
-      if (carry || lead.line.length) chat(m, carry ? WALK.clear : FIELD.thin);
+      if (carry || lead.line.length) m.warn(line(m, carry ? WALK.clear : FIELD.thin));
     };
     lessons(m, () => carry);
     storm.waves(30, 4.5, 7, 16);
@@ -440,7 +440,7 @@ const M: TaleMission = {
   needs: ['s06_families', 's07_exchange'],
   hint: HINT,
   heroes: ['jan', 'latif'],
-  keys: [[['C'], 'Sit down, everybody behind you too', ['B']], [['E'], 'Take, tie and pull the rope', ['Y']], ...GUN, ...FRAG],
+  keys: [[['C'], 'Get down, and everybody behind you too', ['B']], [['E'], 'Take, tie and pull the rope', ['Y']], ...GUN, ...FRAG],
   warm: () => [
     ...samples(),
     glowSample(),
@@ -563,7 +563,7 @@ const M: TaleMission = {
       enter: async (m) => {
         const d = D(m),
           t = (d.trucks = new Trucks(m, CROSS, 46, 9));
-        t.onCome = () => chat(m, ROAD.truck);
+        t.onCome = () => m.warn(line(m, ROAD.truck));
         t.onPast = () => chat(m, ROAD.gone);
         m.after(() => {
           d.trucks = undefined;
@@ -662,7 +662,7 @@ const M: TaleMission = {
         S.onFound = () => {
           found = true;
         };
-        chat(m, PATROL.heard);
+        m.warn(line(m, PATROL.heard));
         m.tip = TIP.fight;
         m.after(() => {
           m.tip = null;
@@ -688,7 +688,8 @@ const M: TaleMission = {
         });
         g.ui.unmark('goal');
         g.audio.music('chase');
-        chat(m, PATROL.rope, PATROL.fight);
+        m.warn(line(m, PATROL.rope));
+        m.warn(line(m, PATROL.fight));
         m.teach('dust-aim', TEACH.aim);
         const F = combat(g).guns.frag,
           frag = () => F.count > 0;

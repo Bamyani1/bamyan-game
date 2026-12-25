@@ -1,4 +1,4 @@
-import { digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
+import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
 import { Free, type Save } from './free';
@@ -62,7 +62,7 @@ class Missions implements MissionsApi {
     const g = this.g;
     this.free.init();
     g.on('player:dead', () => {
-      this.run?.fail([`You are badly hurt. ${this.hero[0]} needs a doctor.`, `سخت افگار شدی. ${this.hero[1]} داکتر کار دارد.`]);
+      this.run?.fail([`${this.hero[0]} is badly hurt and needs a doctor.`, `سخت افگار شدی. ${this.hero[1]} داکتر کار دارد.`]);
     });
     if (g.q.has('qa'))
       g.on('game:start', () => {
@@ -121,7 +121,7 @@ class Missions implements MissionsApi {
       this.unsaved = true;
       this.g.ui.toast(
         ['Not saved', 'نگاه نشد'],
-        ['This browser has no room for your progress or does not allow it.', 'این براوزر جای ندارد یا نمی‌ماند که پیشرفتت نگاه شود.'],
+        ['This browser has no room for your progress, or does not allow saving.', 'این براوزر جای ندارد یا نمی‌ماند که پیشرفتت نگاه شود.'],
       );
     }
   }
@@ -509,7 +509,7 @@ class Missions implements MissionsApi {
     const read = g.ui.card(
       `${m.title}|${m.dari}`,
       !first
-        ? ['Done once more', 'باز خلاص شد']
+        ? ['Mission done again', 'باز خلاص شد']
         : this.tale.data.done.length === 1
           ? ['The first mission of Sangar is done', 'ماموریت اول سنگر خلاص شد']
           : ['Mission done', 'ماموریت خلاص شد'],
@@ -561,7 +561,7 @@ class Missions implements MissionsApi {
         `${m.title}|${m.dari}`,
         last ? ['The end of chapter two', 'پایان فصل دوم'] : worth(first ? ['Mission done', 'ماموریت خلاص شد'] : ['Mission done again', 'ماموریت باز خلاص شد']),
         'pass',
-        { facts, secs: from ? 5 : 3.6 },
+        { facts, secs: from ? 8 : 5 },
       );
       await g.ui.fade(1, 0.7);
       await read;
@@ -616,7 +616,7 @@ class Missions implements MissionsApi {
     await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', {
       tip,
       key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'],
-      secs: Math.min(9, Math.max(4, 1 + readTime(why[0], why[1]) + (tip ? readTime(tip[0], tip[1]) - 1.6 : 0))),
+      secs: Math.min(14 * reading.pace, Math.max(4, 1 + readTime(why[0], why[1]) + (tip ? readTime(tip[0], tip[1]) - 1.2 : 0))),
     });
     if (me !== this.token) return;
     void this.go(m, r.check, this.kept(r), true);
@@ -736,7 +736,7 @@ class Missions implements MissionsApi {
     if (r && !r.over) {
       if (r.data.gone > (this.saveData.at?.from ?? 0) + 150) this.keepAt(r);
       /* how far the chase has come */ if (g.input.pressed('KeyT') && !g.ui.blocking && g.player.state !== 'scripted' && g.player.camera.mode === 'follow')
-        g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['Taxi work is for the time between missions.', 'تکسی‌رانی برای وقت بین ماموریت‌هاست.']);
+        g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['You can do taxi work between missions.', 'تکسی‌رانی برای وقت بین ماموریت‌هاست.']);
     }
     this.free.camera((this.run && !this.run.over ? this.run.data.shoot : null) ?? null);
     if (this.free.active && this.wasBusy && !this.free.busy) this.roam(false);
@@ -755,13 +755,13 @@ const NEXT: Record<string, Pair> = {
     'دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد',
   ],
   light: ['The pickup is at Gholghola', 'پیکپ پیش شهر غلغله است'],
-  race: ['Six motorbikes stand on the road below the cliff', 'شش موترسایکل سر سرک زیر صخره ایستاد است'],
+  race: ['Six motorbikes are waiting on the road below the cliff', 'شش موترسایکل سر سرک زیر صخره ایستاد است'],
   photo: ['Ustad Zahra is waiting at the cultural centre', 'استاد زهرا در مرکز فرهنگی منتظر است'],
   guest: ['Kaka Qurban wants to show you a very clean car', 'کاکا قربان می‌خواهد یک موتر بسیار پاک را نشانت بدهد'],
   lamb: ['Your number is on the wall. Somebody may call tonight', 'نمبرت سر دیوار است. شاید امشب کسی زنگ بزند'],
-  hot: ['A painted truck waits in the upper village in the west, full of potatoes', 'یک لاری نقاشی‌دار پر از کچالو در قریه بالا طرف غرب منتظر است'],
+  hot: ['A painted truck full of potatoes is waiting in the upper village, in the west', 'یک لاری نقاشی‌دار پر از کچالو در قریه بالا طرف غرب منتظر است'],
   ledge: ['Nilofar is waiting under Shahmama, with a rope', 'نیلوفر با یک ریسمان زیر شهمامه منتظر است'],
-  road: ['It snowed all night. Kaka Qurban has made tea, and the telephone is ringing', 'تمام شب برف بارید. کاکا قربان چای دم کرده و تلفون زنگ می‌زند'],
+  road: ['It snowed all night. Kaka Qurban has made tea, and the phone is ringing', 'تمام شب برف بارید. کاکا قربان چای دم کرده و تلفون زنگ می‌زند'],
   flame: ['The valley has no power tonight. Ustad Zahra is waiting at the great niche', 'امشب دره برق ندارد. استاد زهرا پیش طاق کلان منتظر است'],
 };
 export function create(g: Game): System {

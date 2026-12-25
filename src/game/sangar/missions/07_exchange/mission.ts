@@ -125,7 +125,7 @@ const EXCHANGE: TaleMission = {
   tale: 'sangar',
   city: 'bamyan',
   order: 7,
-  needs: ['s05_cellars'],
+  needs: ['s06_families'],
   hint: HINT,
   heroes: ['jan', 'latif'],
   keys: KEYS,

@@ -22,7 +22,7 @@ export interface Trait {
 export const TRAITS: Record<HeroId, Trait> = {
   jan: {
     role: ['He knows every path', 'هر راه را بلد است'],
-    can: [['Runs far before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']],
+    can: [['Can run a long way before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']],
     tires: 1,
     machine: 1,
     mends: false,
@@ -54,7 +54,7 @@ export const TRAITS: Record<HeroId, Trait> = {
     can: [
       ['A long rifle, and a calmer hand', 'تفنگ دوربین‌دار و دست آرام‌تر'],
       ['Men near his target lose heart', 'هر که نزدیک هدفش باشد، دلش می‌لرزد'],
-      ['Sees where a guard walks next', 'می‌بیند پهره‌دار بعد کجا می‌رود'],
+      ['Sees where a guard will walk next', 'می‌بیند پهره‌دار بعد کجا می‌رود'],
     ],
     tires: 1.2,
     machine: 1,

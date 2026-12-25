@@ -38,7 +38,7 @@ export const POSTS: Post[] = [
     fa: 'بازار',
     who: 'The wholesaler',
     at: [398, -206],
-    hello: ['Welcome. Do you want to buy or to sell?', 'خوش آمدی. می‌خری یا می‌فروشی؟'],
+    hello: ['Welcome. Do you want to buy or sell?', 'خوش آمدی. می‌خری یا می‌فروشی؟'],
     rate: { potato: 1.16, onion: 1.12, flour: 0.88, wood: 1.18, dried: 1.14 },
   },
   {
@@ -47,9 +47,9 @@ export const POSTS: Post[] = [
     dari: 'گدام کچالو',
     place: 'the potato fields',
     fa: 'زمین‌های کچالو',
-    who: 'The store keeper',
+    who: 'The storekeeper',
     at: [605, 449],
-    hello: ['These potatoes are fresh from the field. Nowhere are they cheaper.', 'این کچالوها تازه از زمین است. ارزانتر از این پیدا نمی‌شود.'],
+    hello: ['These potatoes are fresh from the field. Nobody sells them cheaper.', 'این کچالوها تازه از زمین است. ارزانتر از این پیدا نمی‌شود.'],
     rate: { potato: 0.82, onion: 0.86, flour: 1.12, wood: 1.08, dried: 1.04 },
   },
   {

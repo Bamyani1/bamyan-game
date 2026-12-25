@@ -79,9 +79,9 @@ const WHO: {
     on: [
       [S, 'Careful with the fire near my truck!', 'پیش لاری‌ام با آتش احتیاط کن!'],
       [N, 'How are the brakes now?', 'برک‌ها حالا چطور است؟'],
-      [S, 'New! Now everything on the truck is new, only I am old.', 'نو! حالا همه چیز لاری نو است، فقط خودم کهنه استم.'],
+      [S, 'New! Now everything on the truck is new. Only I am old.', 'نو! حالا همه چیز لاری نو است، فقط خودم کهنه استم.'],
     ],
-    out: ['Did it go out? Take fire from my lamp.', 'گل شد؟ از چراغ مه آتش بگیر.'],
+    out: ['Did it go out? Light it from my lamp.', 'گل شد؟ از چراغ مه آتش بگیر.'],
   },
   {
     id: 'omid',
@@ -92,11 +92,11 @@ const WHO: {
     at: 0.25,
     right: 1.4,
     on: [
-      [O, 'Roshana wanted to come too. She is not afraid of the dark any more.', 'روشنا هم می‌خواست بیاید. دیگر از تاریکی نمی‌ترسد.'],
+      [O, "Roshana wanted to come too. She isn't afraid of the dark any more.", 'روشنا هم می‌خواست بیاید. دیگر از تاریکی نمی‌ترسد.'],
       [N, 'And you?', 'تو چی؟'],
-      [O, 'I am holding her tight.', 'مه محکمش گرفته‌ام.'],
+      [O, "I'm holding her tight.", 'مه محکمش گرفته‌ام.'],
     ],
-    out: ['Go slower, Kaka, then it does not go out.', 'آهسته‌تر برو، کاکا، باز گل نمی‌شود.'],
+    out: ["Go slower, then it won't go out.", 'آهسته‌تر برو، کاکا، باز گل نمی‌شود.'],
   },
   {
     id: 'nilofar',
@@ -108,10 +108,10 @@ const WHO: {
     right: -1.5,
     on: [
       [L2, 'Shall I take you there on my motorbike?', 'با موترسایکل ببرمت؟'],
-      [N, 'No, tonight I go on foot.', 'نی، امشب پیاده می‌روم.'],
+      [N, "No, tonight I'm going on foot.", 'نی، امشب پیاده می‌روم.'],
       [L2, 'Good. The wind would blow out the flame anyway.', 'خوب است. باد هم شعله را گل می‌کرد.'],
     ],
-    out: ['The wind is strong tonight. Put your hand before the flame.', 'امشب باد تیز است. دستت را پیش شعله بگیر.'],
+    out: ['The wind is strong tonight. Put your hand in front of the flame.', 'امشب باد تیز است. دستت را پیش شعله بگیر.'],
   },
   {
     id: 'farid',
@@ -124,13 +124,13 @@ const WHO: {
     on: [
       [
         F,
-        'You are exactly halfway. It is four hundred and eighty-five metres to each of them.',
+        "You're exactly halfway. It's four hundred and eighty-five metres to each of them.",
         'دقیق در نیم راه استی. تا هر کدامشان چهارصد و هشتاد و پنج متر است.',
       ],
       [N, 'Did you measure it with your bad foot?', 'با همان پای افگارت اندازه کردی؟'],
       [F, 'With the good one.', 'با پای جورم.'],
     ],
-    out: ['Take fire from my lamp and try again.', 'از چراغ مه آتش بگیر و باز کوشش کن.'],
+    out: ['Light it from my lamp and try again.', 'از چراغ مه آتش بگیر و باز کوشش کن.'],
   },
   {
     id: 'elder',
@@ -141,7 +141,7 @@ const WHO: {
     at: 0.625,
     right: -1.5,
     on: [
-      [H, 'You found us in the snow. We were eleven people with one lamp.', 'ما را در برف یافتی. یازده نفر بودیم و یک چراغ.'],
+      [H, 'You found us in the snow. There were eleven of us, with one lamp.', 'ما را در برف یافتی. یازده نفر بودیم و یک چراغ.'],
       [H, 'Tonight we brought eleven lamps. Please light them for us.', 'امشب یازده چراغ آوردیم. لطفاً برای ما روشنشان کن.'],
     ],
     out: ['Take your time. We are waiting here.', 'آهسته برو. ما همینجا منتظر استیم.'],
@@ -161,7 +161,7 @@ const WHO: {
       [W, 'How much is it?', 'چند است؟'],
       [N, 'Nothing. Just hold it straight.', 'هیچ. فقط راست بگیرش.'],
     ],
-    out: ['My lamp is still burning. Take fire from it.', 'چراغم هنوز می‌سوزد. از آن آتش بگیر.'],
+    out: ['My lamp is still burning. Light yours from it.', 'چراغم هنوز می‌سوزد. از آن آتش بگیر.'],
   },
   {
     id: 'aunt',
@@ -172,11 +172,11 @@ const WHO: {
     at: 0.88,
     right: -1.4,
     on: [
-      [H, 'Go quickly, they are waiting for you.', 'زود برو، منتظرت استند.'],
+      [H, "Go on, they're waiting for you.", 'زود برو، منتظرت استند.'],
       [N, 'Who?', 'کی؟'],
       [H, 'Gul and Shahmama.', 'گل و شهمامه.'],
     ],
-    out: ['You are so near! Try once more.', 'بسیار نزدیک استی! یک بار دیگر کوشش کن.'],
+    out: ["You're so close! Try once more.", 'بسیار نزدیک استی! یک بار دیگر کوشش کن.'],
   },
 ];
 const ground = (m: Run, x: number, z: number, yaw = 0) => ({ x, z, yaw, y: m.g.world.floorAt(x, z) });
@@ -355,14 +355,14 @@ export const shahmama: Mission = {
               ease: 'linear',
             },
             who: B,
-            text: 'The whole valley has no power since sunset. The machine that shows Salsal in light does not work.',
+            text: "The whole valley has been without power since sunset. The machine that shows Salsal in light isn't working.",
             dari: 'از شام در تمام دره برق نیست. ماشینی که صلصال را با روشنایی نشان می‌دهد کار نمی‌کند.',
             secs: 7,
           },
           {
             cam: c.b,
             who: Z,
-            text: 'We do not need it. It is the longest night of the year, and Salsal has his lamps.',
+            text: "We don't need it. It's the longest night of the year, and Salsal has his lamps.",
             dari: 'کار نیست. امشب درازترین شب سال است و صلصال چراغ‌های خود را دارد.',
             secs: 5,
             do: () => {
@@ -398,9 +398,9 @@ export const shahmama: Mission = {
           {
             cam: c.b,
             who: Z,
-            text: 'Turn your back to the wind and hold your hand before the flame.',
+            text: 'Turn your back to the wind and hold your hand in front of the flame.',
             dari: 'پشتت را به باد کن و دستت را پیش شعله بگیر.',
-            secs: 7.2,
+            secs: 6,
           },
           {
             cam: kid,
@@ -469,7 +469,7 @@ export const shahmama: Mission = {
           told: Pair | null = null;
         const next = () => m.data.lit as number,
           HOW: Pair = [
-            'Light the lamp of everybody on the way. In a gust, walk two steps with the wind. Space puts a hand before the flame. Shift is faster.',
+            "Light everybody's lamp on the way. In a gust, walk two steps with the wind. Space shields the flame. Shift is faster.",
             'در راه چراغ همه را روشن کن. وقتی باد زد، دو قدم همرای باد برو. {Space} دست را پیش شعله می‌گیرد. با {Shift} تیزتر می‌روی.',
           ];
         /* the gust: mostly against him, sometimes from the side, seldom from behind */ w.turns = () => {
@@ -509,7 +509,7 @@ export const shahmama: Mission = {
           g.ui.toast(
             ['The flame', 'شعله'],
             [
-              'Hold Space to put a hand before it. The ring shows where a gust comes from: walk two steps away from there, and your back keeps the wind off.',
+              'Hold Space to shield it with your hand. The ring shows where a gust comes from. Walk two steps the other way, and your back keeps the wind off.',
               '{Space} را بگیر تا دستت پیش شعله باشد. حلقه نشان می‌دهد که باد از کجا می‌آید: دو قدم از آن طرف دور برو، پشتت باد را می‌گیرد.',
             ],
           );
@@ -556,7 +556,7 @@ export const shahmama: Mission = {
               ear.show(Math.atan2(-w.dir.x, -w.dir.y), 0.4, 2.8);
               {
                 const [a, f] = where(P.camera.yaw, Math.atan2(-w.dir.x, -w.dir.y));
-                told = [`Wind ${a}`, `باد ${f}`];
+                told = [`Wind, ${a}`, `باد ${f}`];
               }
               veer = f > 0.35 && Math.random() < 0.4 ? 2.4 : -1;
             } else told = null;
@@ -568,7 +568,7 @@ export const shahmama: Mission = {
             ear.show(y + Math.PI, 0.4, 2.2);
             {
               const [a, f] = where(P.camera.yaw, y + Math.PI);
-              told = [`The wind turns: now ${a}`, `باد دور خورد: حالا ${f}`];
+              told = [`The wind is turning: now ${a}`, `باد دور خورد: حالا ${f}`];
             }
             if (!dead) goal();
           }
@@ -587,15 +587,15 @@ export const shahmama: Mission = {
             g.ui.meter(
               open > 0.25
                 ? hold
-                  ? ['The hand alone is not enough. Walk with the wind!', 'تنها دست بس نیست. همرای باد برو!']
-                  : ['The wind takes the flame. Walk with the wind!', 'باد شعله را می‌برد. همرای باد برو!']
+                  ? ['Your hand alone is not enough. Walk with the wind!', 'تنها دست بس نیست. همرای باد برو!']
+                  : ['The wind is taking the flame. Walk with the wind!', 'باد شعله را می‌برد. همرای باد برو!']
                 : w.s > 0.4
-                  ? ['You stand between the wind and the flame', 'بین باد و شعله ایستاده‌ای']
+                  ? ['Your back keeps the wind off the flame', 'بین باد و شعله ایستاده‌ای']
                   : V > 3.7
                     ? ['The flame gets thin when you hurry', 'وقتی تیز می‌روی، شعله کم می‌شود']
                     : fl.k > 0.8
-                      ? ['The flame burns quietly', 'شعله آرام می‌سوزد']
-                      : ['The flame recovers', 'شعله پس جان می‌گیرد'],
+                      ? ['The flame is steady', 'شعله آرام می‌سوزد']
+                      : ['The flame is coming back', 'شعله پس جان می‌گیرد'],
               fl.k,
             );
             if (fl.k <= 0) {
@@ -790,7 +790,7 @@ export const shahmama: Mission = {
               ease: 'linear',
             },
             who: G,
-            text: 'Bring the light nearer. I want to see the two hands together.',
+            text: 'Bring the light closer. I want to see the two hands together.',
             dari: 'روشنی را نزدیک بیار. می‌خواهم هر دو دست را یکجا ببینم.',
             secs: 5,
           },
@@ -805,7 +805,7 @@ export const shahmama: Mission = {
           {
             cam: low.a,
             who: N,
-            text: 'And in fifty years you told nobody where it was?',
+            text: 'And in fifty years you never told anybody where it was?',
             dari: 'و در پنجاه سال به هیچ‌کس نگفتین کجاست؟',
             secs: 3,
             do: () => at(P, -0.5, 1.1, 1.25),
@@ -832,7 +832,7 @@ export const shahmama: Mission = {
           {
             cam: on(z, 0.4),
             who: Z,
-            text: 'Look at the painting. Salsal gives Shahmama his lamp.',
+            text: 'Look at the painting. Salsal is giving Shahmama his lamp.',
             dari: 'نقاشی را ببینین. صلصال چراغ خود را به شهمامه می‌دهد.',
             secs: 3,
             do: () => at(z),
@@ -840,7 +840,7 @@ export const shahmama: Mission = {
           {
             cam: on(s, -0.4, 1.8, 1.2, 1.05),
             who: B,
-            text: 'Or she gives it to him!',
+            text: "Or she's giving it to him!",
             dari: 'یا شهمامه به دست او می‌دهد!',
             secs: 2.8,
             do: () => at(s, 0.5, 1.1, 1.4),
@@ -867,7 +867,7 @@ export const shahmama: Mission = {
           {
             cam: low.b,
             who: G,
-            text: 'Qurban. You have become old.',
+            text: "Qurban. You've got old.",
             dari: 'قربان. پیر شده‌ای.',
             secs: 3.2,
             do: () => {
@@ -878,7 +878,7 @@ export const shahmama: Mission = {
           {
             cam: () => m.shot(() => k2.n!.position, k2.n!.yaw, { az: -0.45, d: 1.6, h: 1.6, look: 1.36, fov: 38 }),
             who: K,
-            text: 'I brought you a snowball. This time there is no stone in it.',
+            text: "I brought you a snowball. This time there's no stone in it.",
             dari: 'برت یک گلوله برفی آورده‌ام. این بار سنگ ندارد.',
             secs: 4.6,
             do: () => at(k2.n!),

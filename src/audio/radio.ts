@@ -289,7 +289,7 @@ export class Radio {
       );
     else if (r === 'click')
       t.toast(
-        ['Once with the mouse', 'یک بار با ماوس'],
+        ['Click with the mouse first', 'یک بار با ماوس'],
         [
           'The browser opens your folder only after a mouse click or a key: Settings, Sound, Choose my music.',
           'مرورگر پوشه‌ات را فقط با کلیک ماوس یا کیبورد باز می‌کند: تنظیمات، صدا، انتخاب موسیقی خودم.',

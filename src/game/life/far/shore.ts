@@ -62,7 +62,7 @@ export class Shore extends Act {
     dari: 'پاک کردن لب بند',
     icon: 'bag',
     note: [
-      'Help the warden of the national park at Band-e Haibat: find what visitors left at the water. The wind takes the bags, so be quick. 10 afghani a piece.',
+      'Help the park warden at Band-e Haibat: find what visitors left by the water. The wind takes the bags, so be quick. 10 afghani a piece.',
       'با نگهبان پارک ملی در بند هیبت کمک کن: چیزهایی را که مهمان‌ها لب آب مانده‌اند پیدا کن. باد خریطه‌ها را می‌برد، زود باش. هر توته ۱۰ افغانی.',
     ],
     hours: [7, 18.5],
@@ -291,7 +291,7 @@ export class Shore extends Act {
           if (this.lost === 1)
             void this.g.ui.say(
               'The park warden',
-              ['That one is in the water now. Be quicker with the next one.', 'این یکی در آب رفت. دیگرش را زودتر بگیر.'],
+              ["That one's in the water now. Be quicker with the next one.", 'این یکی در آب رفت. دیگرش را زودتر بگیر.'],
               undefined,
               2.8,
             );
@@ -375,7 +375,7 @@ export class Shore extends Act {
       g.ui.mark({ id: 'shore', pos: () => _v.copy(b.p).setY(b.p.y + 0.8), kind: 'objective' });
       void g.ui.say(
         'The park warden',
-        s.d < 20 ? ['There, do you see it?', 'آنجا، می‌بینی؟'] : ['There is another one further along the shore.', 'یکی دیگر پیشتر لب آب است.'],
+        s.d < 20 ? ['There, do you see it?', 'آنجا، می‌بینی؟'] : ["There's another one further along.", 'یکی دیگر پیشتر لب آب است.'],
         undefined,
         2,
       );
@@ -393,20 +393,20 @@ export class Shore extends Act {
     this.L.ui.panel({
       title: [this.info.title, this.info.dari],
       note: [
-        `${this.n} in the sack, ${this.left} still lie on the shore${this.lost ? `, ${this.lost} in the lake` : ''}`,
+        `${this.n} in the sack, ${this.left} still on the shore${this.lost ? `, ${this.lost} in the lake` : ''}`,
         `${digits(this.n)} در بوجی، ${digits(this.left)} هنوز لب آب است${this.lost ? `، ${digits(this.lost)} در بند` : ''}`,
       ],
       main,
       keys: [
         ['Q', ['Ask the warden where', 'از نگهبان پرسان کن کجاست']],
-        ['X', ['Stop and be paid', 'بس کن و پیسه‌ات را بگیر']],
+        ['X', ['Stop and get paid', 'بس کن و پیسه‌ات را بگیر']],
       ],
     });
   }
   /** What she tells on the way. */
   private word() {
     const T: Pair[] = [
-      ['This is the first national park of the country, since 2009.', 'اینجا اولین پارک ملی وطن است، از سال ۲۰۰۹.'],
+      ["This is the country's first national park, since 2009.", 'اینجا اولین پارک ملی وطن است، از سال ۲۰۰۹.'],
       [
         'The lakes build their own walls. The stone in the water makes them grow a little every year.',
         'بندها دیوار خود را خودشان می‌سازند. از سنگی که در آب است، هر سال یک کمی بلندتر می‌شود.',

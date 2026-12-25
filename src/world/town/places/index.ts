@@ -4,6 +4,7 @@ import { at, fr, nameId, type Site, type Town } from './types2';
 import { drawCiv, solidCiv } from './civ';
 import { S as CS, drawCulture, solidCulture } from './culture';
 import { STEEL, TH, THINGS, gnd, keep, place, thingFns, type Fn } from './kit';
+import { PLINTH, TIERS } from './square';
 import { CEMETERY, GRAVEWALL, KEEP, LAWNS, LOOSE, PATHS, PLACES, YARDS, type Place } from './list';
 let all: Place[] | null = null;
 const places = () => (all ??= PLACES(nameId));
@@ -227,7 +228,15 @@ export function buildGrounds(T: Town) {
     const n = typeof a === 'string' ? nameId(a) : (a ?? 0);
     if (THINGS[k]) {
       place(T, k, x, z, yaw, n);
-      if (k === 'lantern') T.out.lamps.push(x, T.height(x, z) + 3.6, z);
+      if (k === 'lantern') {
+        T.out.lamps.push(x, T.height(x, z) + 3.3, z);
+        round(T, x, z, [...TIERS, [PLINTH[0] * 1.1, 5]]);
+      }
+      if (k === 'booth')
+        round(T, x, z, [
+          [3.85, 0.26],
+          [1.35, 4],
+        ]);
       if (k === 'lampost') T.out.lamps.push(x + Math.sin(yaw) * 0.8, T.height(x, z) + 4.4, z + Math.cos(yaw) * 0.8);
     } else if (k === 'lawn') T.add('pl_lawn', x, z, 0, 0.5, undefined, n);
     else {
@@ -335,6 +344,11 @@ export function buildGrounds(T: Town) {
   // a low stone wall towards the road, with ways in for people
   for (const w of GRAVEWALL) for (let i = 0; i < w.length - 2; i += 2) T.wall(w[i], w[i + 1], w[i + 2], w[i + 3], 0.62, 0.42, 3, 0.4);
 }
+/** Solid round steps: three crossed boxes for each. */
+const round = (T: Town, x: number, z: number, L: (readonly [number, number])[]) => {
+  const y = T.height(x, z);
+  for (const [R, h] of L) for (let i = 0; i < 3; i++) T.box(x, y + h / 2 - 0.25, z, R * 0.97, h / 2 + 0.25, R * 0.52, (i * Math.PI) / 3);
+};
 function fence(T: Town, a: number, b: number, c: number, d: number) {
   const l = Math.hypot(c - a, d - b),
     n = Math.max(1, Math.round(l / 9)),

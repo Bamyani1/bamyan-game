@@ -421,7 +421,7 @@ export class Minivan extends Haul {
     super.begin();
     void this.g.ui.say(
       'The Kabul driver',
-      ['Put the bags on the roof, please. We leave for Kabul soon.', 'بکس‌ها را سر بام موتر بمان. زود طرف کابل می‌رویم.'],
+      ["Put the bags on the roof, please. We're leaving for Kabul soon.", 'بکس‌ها را سر بام موتر بمان. زود طرف کابل می‌رویم.'],
       undefined,
       4,
     );
@@ -429,7 +429,7 @@ export class Minivan extends Haul {
   protected doneAll() {
     this.g.ui.toast(
       ['The Kabul minivan', 'مینی‌بس کابل'],
-      ['All the bags are on the roof. The minivan leaves for Kabul.', 'تمام بوجی‌ها سر بام است. مینی‌بس طرف کابل می‌رود.'],
+      ['All the bags are on the roof. The minivan is leaving for Kabul.', 'تمام بوجی‌ها سر بام است. مینی‌بس طرف کابل می‌رود.'],
     );
     this.L.stop();
     this.leave = 0;

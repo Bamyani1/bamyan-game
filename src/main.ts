@@ -399,8 +399,7 @@ async function boot() {
   for (const n of ['ground', 'nature', 'trees']) engine.still(engine.scene.children.find((o) => o.name === n));
   if (!cam && !only) {
     const t = performance.now(),
-      sweep = (k: number) =>
-        step(0.7 + 0.29 * k, performance.now() - t < 4000 ? 'Sweeping the yard' : 'Sweeping the yard, this takes longer on the first visit');
+      sweep = (k: number) => step(0.7 + 0.29 * k, performance.now() - t < 4000 ? 'Sweeping the yard' : 'Sweeping the yard. This takes longer the first time');
     sweep(0);
     await warm(g, sys, sweep, soon);
     last = performance.now();

@@ -16,7 +16,7 @@ export const meetings = (L: Life): Act[] => [
     'shafa',
     [486.9, 18832.5],
     [
-      ['This spring is called Shafa. It means healing. And it is ice cold!', 'نام این چشمه شفا است. و آبش یخ یخ است!'],
+      ["This spring is called Shafa. It means healing. And it's ice cold!", 'نام این چشمه شفا است. و آبش یخ یخ است!'],
       ['As cold as last time.', 'مثل دفعه پیش سرد است.'],
     ],
   ),
@@ -26,7 +26,7 @@ export const meetings = (L: Life): Act[] => [
     [447, 18653],
     [
       ['Clean, cold water, straight out of the ground.', 'آب پاک و سرد، راست از زیر زمین.'],
-      ['It is still running, day and night.', 'هنوز روان است، شب و روز.'],
+      ["It's still running, day and night.", 'هنوز روان است، شب و روز.'],
     ],
   ),
   new Echo(L),

@@ -5,7 +5,7 @@ import type { Game, System } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import type { Cut } from './order';
 import { CS, HALF, NC, Town, type Ramp } from './layout';
-import { arrayTex, nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
+import { arrayTex, nightPoints, feed, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
 import { BULB, LED, TUBE, closes, cool, evening, lampSpills } from './lamps';
 import { airfield, nets } from './airfield';
 import { Parked } from './parked';
@@ -158,7 +158,7 @@ export function create(g: Game): System {
     L!: LayoutMsg;
   let busy = 0;
   const pending = new Map<string, (d: { g: Cut | null; parked: number[]; covers?: number[]; ms: number }) => void>();
-  const ready: (() => void)[] = [];
+  /** each is asked once a picture until it says that it is done */ const ready: ((room: number) => boolean)[] = [];
   const stats = { cells: 0, maxAdd: 0, tex: 0 };
   let leaves: Leaves | null = null;
   let soft = new Set<number>();
@@ -193,10 +193,12 @@ export function create(g: Game): System {
     return new Promise<void>((ok) => {
       pending.set(key, (d) => {
         busy--;
-        ready.push(() => {
-          if (d.g) {
-            const q = toGeometry(d.g),
-              m = new THREE.Mesh(q, mats[s.lod]);
+        const q = d.g && toGeometry(d.g),
+          more = q && feed(q, g.engine.renderer.getContext() as WebGL2RenderingContext);
+        ready.push((room) => {
+          if (more && !more(room)) return false;
+          if (d.g && q) {
+            const m = new THREE.Mesh(q, mats[s.lod]);
             m.name = `town${s.lod}`;
             m.castShadow = s.lod < 2;
             m.receiveShadow = true;
@@ -224,6 +226,7 @@ export function create(g: Game): System {
           if (d.parked.length) parkedDirty = true;
           refresh();
           ok();
+          return true;
         });
       });
       W.postMessage({ t: 'cell', key, lod: s.lod, cx: s.cx, cz: s.cz, span: SPAN[s.lod] });
@@ -259,6 +262,7 @@ export function create(g: Game): System {
   const cam = g.camera.position;
   /** where the camera is going, metres per second */ let vx = 0,
     vz = 0,
+    /** seconds in which the street he was set down in has to stand soon */ jumped = 0,
     ox = 1e9,
     oz = 0,
     rx = 1e9,
@@ -271,7 +275,8 @@ export function create(g: Game): System {
       const ux = dt ? (x - ox) / dt : 0,
         uz = dt ? (z - oz) / dt : 0,
         k = Math.hypot(ux, uz) > 45 ? 0 : 1;
-      /* a jump is not a drive */ vx += (ux * k - vx) * 0.4;
+      /* a jump is not a drive */ if (!k) jumped = 3;
+      vx += (ux * k - vx) * 0.4;
       vz += (uz * k - vz) * 0.4;
       ox = x;
       oz = z;
@@ -327,14 +332,15 @@ export function create(g: Game): System {
     }
     return out;
   };
-  const flush = () => {
-    const f = ready.shift();
-    if (f) {
-      const t = performance.now();
-      f();
-      stats.maxAdd = Math.max(stats.maxAdd, performance.now() - t);
-    }
-  };
+  const PIECE = 7e5,
+    flush = (room = PIECE) => {
+      const f = ready[0];
+      if (f) {
+        const t = performance.now();
+        if (f(room)) ready.shift();
+        stats.maxAdd = Math.max(stats.maxAdd, performance.now() - t);
+      }
+    };
   /** The four lamps nearest to the way from (x, z) to (x + ax, z + az) get the four lights from k0 on. A light in use keeps a small lead, so two lamps do not take turns. */
   /** see World.glow */ const GLOW = 13;
   let glow = 0,
@@ -621,7 +627,7 @@ export function create(g: Game): System {
       let done = false;
       void all.then(() => (done = true));
       while (!done) {
-        while (ready.length) flush();
+        while (ready.length) flush(Infinity);
         await new Promise((r) => setTimeout(r, 4));
       }
       const goods = props.load(g, root).catch((e) => console.warn('town props', e));
@@ -632,7 +638,8 @@ export function create(g: Game): System {
     update(dt) {
       if (!T) return;
       acc += dt;
-      flush();
+      jumped -= dt;
+      flush(jumped > 0 ? 4e6 : PIECE);
       leaves?.update(dt, cam, g.player?.position);
       if (acc > 0.15) {
         plan(3, acc);

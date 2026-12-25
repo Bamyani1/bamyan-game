@@ -25,8 +25,8 @@ export const MOVABLE: [string, [string, string][]][] = [
     [
       ['KeyE', 'Talk, take, use'],
       ['KeyF', 'Get in or out'],
-      ['KeyQ', 'Guard, second step'],
-      ['KeyR', 'Upright a vehicle, third step'],
+      ['KeyQ', 'Guard, second action'],
+      ['KeyR', 'Reset a vehicle, third action'],
       ['KeyX', 'Leave, look back'],
       ['KeyH', 'Horn'],
       ['KeyN', 'Radio'],

@@ -458,7 +458,7 @@ const ROOF: TaleMission = {
           n.rifle.take();
           arm(n);
           g.audio.play('line_ring', { pos: dp });
-          m.chat([chat(AT.all), chat(AT.coming)]);
+          m.warn(chat(AT.all));
           return;
         }
         n.busy = true;
@@ -538,7 +538,7 @@ const ROOF: TaleMission = {
           shots = n.rifle.shots;
         m.tip = TIP.fight;
         g.audio.music('chase');
-        m.chat([chat(FIGHT.stay)]);
+        if (!n.keep.unread) m.chat([chat(FIGHT.stay)]);
         m.teach('down', TEACH.down, { when: safe, done: () => P.crouching && safe() });
         m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });
         m.teach('load', TEACH.load, { when: () => n.rifle.clip < 3 && n.rifle.spare > 0 && n.rifle.loading < 0, done: () => n.rifle.loading >= 0 });
@@ -569,7 +569,7 @@ const ROOF: TaleMission = {
           }
           if (a === 0 && t > 6) {
             a = 1;
-            m.chat([chat(n.sees(P.position) ? FIGHT.seen : FIGHT.alone)]);
+            m.warn(chat(n.sees(P.position) ? FIGHT.seen : FIGHT.alone));
           }
           if (a === 1 && t > 40) {
             a = 2;
@@ -610,7 +610,7 @@ const ROOF: TaleMission = {
           g.ui.mark({ id: 'gas', pos: () => n.bottle?.pos ?? P.position, kind: 'place', label: DO.gas });
           m.after(() => g.ui.unmark('gas'));
           n.squad.saw(P.position);
-          if (n.sees(P.position)) m.chat([chat(FIGHT.heavy)]);
+          if (n.sees(P.position)) m.warn(chat(FIGHT.heavy));
           m.each(() => {
             if (!n.truck && !n.trap) n.squad.saw(P.position);
           });

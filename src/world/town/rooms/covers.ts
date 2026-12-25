@@ -1,6 +1,7 @@
 /** What hides the hero from the camera without stopping anybody: roofs over the walk, parapets, balconies, and goods on shelves and hooks. */
 import type { MB } from '../mb';
 import type { Unit } from '../layout';
+import { front, OUT } from './arches';
 import { kindOf, roofline } from './awning';
 type Y = (x: number, z: number) => number;
 /** Adds a piece to the list: 1 for goods, then its eight corners in the world, x y z each. */
@@ -40,6 +41,18 @@ export function covers(out: number[], u: Unit) {
         (x) => R.at(x, R.d),
       );
   }
+  if (u.face === 2)
+    put(
+      out,
+      u,
+      false,
+      0,
+      w,
+      0,
+      OUT,
+      () => u.h1 - 0.1,
+      () => u.h1 + 0.15,
+    );
   put(
     out,
     u,
@@ -47,11 +60,11 @@ export function covers(out: number[], u: Unit) {
     0,
     w,
     -u.d,
-    0.05,
+    front(u) + 0.05,
     () => top - 0.35,
     () => top + 0.1,
   );
-  if (u.two && u.accent > 0.55)
+  if (u.two && u.face !== 2 && u.accent > 0.55)
     put(
       out,
       u,

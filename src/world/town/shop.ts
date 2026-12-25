@@ -4,7 +4,8 @@ import { BARS, FRAMES, METALS, PAINT, PIPE, grille, fill, flue, item, openSack, 
 import { Town, type Unit } from './layout';
 import { backRoom, backWall, backWindow } from './rooms/back_draw';
 import { benched, leaves, shopPlan } from './rooms/plan';
-import { awning, kindOf, roofline } from './rooms/awning';
+import { BAND, awning, kindOf, roofline } from './rooms/awning';
+import { OUT, arches, front as faceOf, upper } from './rooms/arches';
 import { glassFront, glassy, halfShutter, trim } from './rooms/front';
 import { spill } from './rooms/spill';
 import { goodsCover } from './rooms/covers';
@@ -428,6 +429,9 @@ function pavement(m: MB, u: Unit, T: Town, lod: number) {
   m.mat(L.CONCRETE, [240, 232, 218]).box(0, k - 0.5, R, u.w, k + 0.07, R + 0.2, lod ? 4 | 16 : 1 | 2 | 4 | 16);
   m.cast = 2;
 }
+/** Part of the shops with a name board on the band or over the arch, and where it hangs. */
+const SIGNED = 0.62,
+  signAt = (u: Unit, oh: number): [number, number] => (u.face === 1 ? [oh + 0.2, BAND + 0.06] : [u.h1 + 0.2, OUT + 0.07]);
 export function unit(m: MB, u: Unit, T: Town, lod: number) {
   const w = u.w,
     S = WALLS[u.style],
@@ -460,12 +464,22 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
       ops.push({ x0: q - ww / 2, x1: q + ww / 2, y0: u.h1 + 0.85 + (1 - k) * 0.4, y1: u.h1 + 2.3, t: 'w', lit: r() < 0.5 ? 120 + r() * 130 : 0 });
     }
   }
+  const arch = u.face === 2,
+    F = faceOf(u);
+  /* where the upper front stands */ if (arch) ops.length = 1;
+  const up = arch && u.two ? upper(u, () => ((u.s * 61.7) % 1 < 0.45 ? 120 + ((u.s * 311) % 1) * 130 : 0)) : [],
+    wt = arch ? u.h1 : top; /* the wall at the shop ends under the walk's ceiling */
   if (lod === 2) {
     if (u.of) return;
+    if (arch) {
+      arches(m, u, lo, up, 2);
+      m.mat(L.PLANKS, [70, 58, 48]).tq(0, 0, 0.6, w, 0, 0.6, w, u.h1, 0.6, 0, u.h1, 0.6);
+    }
     wl();
     m.box(0, lo, -u.d, w, top, 0, 51);
     m.weather();
-    m.mat(L.ROOF).box(0, top - 0.01, -u.d, w, top, 0, 4);
+    if (u.face === 1) awning(m, u, oh, 2);
+    m.mat(L.ROOF).box(0, top - 0.01, -u.d, w, top, F, 4);
     return;
   }
   const side = (x: number, s: number) => {
@@ -476,7 +490,8 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
   /* else its walls and roof are the house's */ if (lod === 1) {
     if (own) {
       wl();
-      wallGrid(m, w, lo, top, ops, 1e3, 1e3, () => 0);
+      wallGrid(m, w, lo, wt, ops, 1e3, 1e3, () => 0);
+      if (arch) arches(m, u, lo, up, 1);
     }
     m.cast = 0;
     for (const o of ops) fill(m, o, P, 0.02, 1);
@@ -509,7 +524,7 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
       m.tq(w, lo, -u.d, 0, lo, -u.d, 0, top, -u.d, w, top, -u.d);
       m.weather();
       m.mat(L.ROOF);
-      m.box(0, top - 0.02, -u.d, w, top, 0, 4);
+      m.box(0, top - 0.02, -u.d, w, top, F, 4);
     } else pavement(m, u, T, 1);
     m.mat(L.CONCRETE).box(0, lo, 0, w, 0, 2, 1 | 2 | 4 | 16);
     const g = m.glow;
@@ -517,7 +532,8 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
       rr = (u.sign / SIGN_COLS) | 0;
     m.mat(L.SIGN).glow = 60;
     m.cast = 0;
-    m.face(0.15, oh + 0.08, w - 0.15, oh + 0.7, 0.1, cc / 4, (rr + 1) / SIGN_ROWS, (cc + 1) / 4, rr / SIGN_ROWS);
+    const [sy1, sz1] = u.face ? signAt(u, oh) : [oh + 0.08, 0.1];
+    if (!u.face || (u.s * 83.9) % 1 < SIGNED) m.face(0.15, sy1, w - 0.15, sy1 + 0.6, sz1, cc / 4, (rr + 1) / SIGN_ROWS, (cc + 1) / 4, rr / SIGN_ROWS);
     m.glow = g;
     m.cast = 2;
     awning(m, u, oh, 1);
@@ -526,7 +542,10 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
   // full detail
   wl();
   const dp = 0.3;
-  if (own) wallGrid(m, w, lo, top, ops, 1.8, 1.4, () => 0);
+  if (own) {
+    wallGrid(m, w, lo, wt, ops, 1.8, 1.4, () => 0);
+    if (arch) arches(m, u, lo, up, 0);
+  }
   for (const o of ops) {
     wl(0.92);
     m.cast = 0;
@@ -553,12 +572,12 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
     m.weather();
     {
       const ry = top - 0.32;
-      m.mat(L.ROOF).tq(0, ry, 0, w, ry, 0, w, ry, -u.d, 0, ry, -u.d);
+      m.mat(L.ROOF).tq(0, ry, F, w, ry, F, w, ry, -u.d, 0, ry, -u.d);
       wl();
       m.weather();
-      m.box(0, ry, -0.2, w, top, -0.19, 32);
-      m.mat(u.style === 0 || u.style === 4 ? L.ROOF : L.CONCRETE).box(-0.01, top, -0.24, w + 0.01, top + 0.07, 0.07);
-      if (u.two) {
+      m.box(0, ry, F - 0.2, w, top, F - 0.19, 32);
+      m.mat(u.style === 0 || u.style === 4 ? L.ROOF : L.CONCRETE).box(-0.01, top, F - 0.24, w + 0.01, top + 0.07, F + 0.07);
+      if (u.two && !arch) {
         m.box(0, u.h1 - 0.02, 0, w, u.h1 + 0.12, 0.1, 4 | 8 | 16);
       }
       if (u.s < 0.42) {
@@ -569,7 +588,7 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
       }
     }
   } else pavement(m, u, T, 0);
-  if (u.two && u.accent > 0.55) {
+  if (u.two && !arch && u.accent > 0.55) {
     const y = u.h1 + 0.02;
     m.mat(L.CONCRETE).box(0, y - 0.14, 0, w, y, 1.05);
     m.mat(L.METAL, hex(0x3d7f5a));
@@ -588,7 +607,7 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
         x = 0.25 + q() * (w - 0.5 - l),
         y = top + 0.05,
         k = q(),
-        z = -0.18;
+        z = F - 0.18;
       if (k < 0.42) {
         for (let i = 0; i < 3; i++) {
           const a = x + (l * i) / 3;
@@ -784,9 +803,10 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
   m.mat(u.style === 0 || u.style === 4 ? L.WOOD : L.CONCRETE).box(0.05, oh, 0, w - 0.05, oh + 0.13, 0.07);
   const sh = 0.6 + r() * 0.12,
     sy = oh + 0.18,
-    sx = r() * 0.25 + 0.12;
+    sx = r() * 0.25 + 0.12,
+    [fy, fz] = u.face ? signAt(u, oh) : [sy, 0.12];
   m.push()
-    .move(0, sy, 0.12)
+    .move(0, fy, fz)
     .rx(0.06 + r() * 0.09)
     .rz((r() - 0.5) * 0.028);
   {
@@ -795,25 +815,16 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
       wd = q < 0.4 ? W : q < 0.75 ? Math.min(W, 1.7 + q * 1.4) : Math.min(W, 1.35 + q),
       h = q < 0.4 ? sh : wd * (0.24 + ((u.s * 131) % 1) * 0.1),
       x = sx + (W - wd) * ((u.s * 167) % 1);
-    /* painted over the whole front, or a small board to one side */ signBoard(
-      m,
-      u.sign,
-      x,
-      0,
-      x + wd,
-      Math.min(h, u.h1 + 0.35 - sy),
-      0,
-      r() < 0.5 ? ac : [150, 145, 138],
-      u.open ? 90 : 0,
-    );
+    /* painted over the whole front, or a small board to one side */ if (!u.face || (u.s * 83.9) % 1 < SIGNED)
+      signBoard(m, u.sign, x, 0, x + wd, Math.min(h, u.face ? 0.62 : u.h1 + 0.35 - sy), 0, r() < 0.5 ? ac : [150, 145, 138], u.open ? 90 : 0);
   }
   m.pop();
   if (u.upSign >= 0) {
-    m.push().move(0, u.h1 + 0.1, 0.14);
+    m.push().move(0, arch ? top - 0.5 : u.h1 + 0.1, F + 0.14);
     signBoard(m, u.upSign, 0.3, 0, w - 0.3, 0.62, 0, [120, 116, 110], u.open ? 70 : 0);
     m.pop();
   }
-  if (r() < 0.3) {
+  if (r() < 0.3 && !u.face) {
     /* it hangs above the boards, so that it hides no name of a neighbour */ m.push()
       .move(w - 0.1, sy + sh + 0.12, 0.1)
       .ry(1.5708);

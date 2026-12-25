@@ -481,7 +481,7 @@ export class Seller extends Lot {
     title: 'Vehicle seller',
     dari: 'موترفروشی',
     icon: 'coin',
-    note: ['Bicycles, a motorbike and cars. He buys yours back for half.', 'بایسکل، موترسایکل و موتر. از تو را به نیم قیمت پس می‌خرد.'],
+    note: ['Bicycles, a motorbike and cars. He buys yours back at half price.', 'بایسکل، موترسایکل و موتر. از تو را به نیم قیمت پس می‌خرد.'],
     hours: [7, 19],
   };
   r = 3.4;
@@ -513,7 +513,7 @@ export class Seller extends Lot {
     const u = usedOffer(this.today);
     if (u < 0) return ['', ''];
     const p = modelPrice(u, this.today, this.L.friends[this.who] ?? 0);
-    return [`Today a worn ${said(MODELS[u])} for ${p} afghani. `, `امروز یک ${MODELS[u].dari} کهنه به ${digits(p)} افغانی. `];
+    return [`Today: a used ${said(MODELS[u])} for ${p} afghani. `, `امروز یک ${MODELS[u].dari} کهنه به ${digits(p)} افغانی. `];
   }
   /** Still in sight at closing time. */ keep(p: THREE.Vector3) {
     return Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < this.within + 25;
@@ -639,7 +639,7 @@ export class Seller extends Lot {
     if (i.pressed('KeyE') && v && !full) {
       if (this.L.spend(cost)) return this.sold(k, c[1]);
       g.ui.hush();
-      void g.ui.say(this.who, ['With that money you can buy only the horn! Come again.', 'با این پیسه فقط هارنش را می‌خری! باز بیا.'], undefined, 2.8);
+      void g.ui.say(this.who, ['With that money you can only buy the horn! Come again.', 'با این پیسه فقط هارنش را می‌خری! باز بیا.'], undefined, 2.8);
     }
     this.L.ui.panel({
       title: ['Vehicles', 'موترها'],
@@ -682,7 +682,7 @@ export class Seller extends Lot {
     g.ui.toast(
       [`${M.name}: yours now`, `${M.dari}: حالا از تو است`],
       worn
-        ? ['It needs the workshop soon.', 'به زودی ورکشاپ کار دارد.']
+        ? ['It needs a service soon.', 'به زودی ورکشاپ کار دارد.']
         : ['It stays where you leave it, and the map shows it.', 'هر جا بمانی‌اش همانجا می‌باشد، و در نقشه معلوم می‌شود.'],
     );
     this.L.finish();
@@ -786,7 +786,7 @@ export class Workshop extends Lot {
       this.who,
       l.length
         ? ['Welcome. What shall I repair?', 'خوش آمدی. چی را ترمیم کنم؟']
-        : ['Where is your vehicle? Bring it here and I will look at it.', 'موترت کجاست؟ اینجا بیارش که سیل کنم.'],
+        : ["Where's your vehicle? Bring it here and I'll look at it.", 'موترت کجاست؟ اینجا بیارش که سیل کنم.'],
       undefined,
       2.8,
     );
@@ -801,7 +801,7 @@ export class Workshop extends Lot {
       return void this.L.ui.panel({
         title: ['Workshop', 'ورکشاپ'],
         note: [
-          'There is no vehicle here. Come with one, or buy one from the seller beside the main road.',
+          "There's no vehicle here. Bring one, or buy one from the seller beside the main road.",
           'اینجا موتر نیست. با یکی بیا، یا از موترفروش پهلوی سرک عمومی بخر.',
         ],
         keys: [['X', ['Leave', 'برو']]],
@@ -836,7 +836,7 @@ export class Workshop extends Lot {
     if (i.pressed('KeyE') && price > 0) {
       if (!this.L.spend(price)) {
         g.ui.hush();
-        void g.ui.say(this.who, ['You do not have enough money, my friend. Come again.', 'پیسه‌ات کم است، رفیق. باز بیا.'], undefined, 2.4);
+        void g.ui.say(this.who, ["You don't have enough money, my friend. Come again.", 'پیسه‌ات کم است، رفیق. باز بیا.'], undefined, 2.4);
       } else if (near) {
         work.run();
         this.job = 0;
@@ -968,7 +968,7 @@ export class Workshop extends Lot {
     this.g.audio.play('ui_pay');
     this.L.done('workshop');
     this.L.friend(this.who, 1);
-    this.g.ui.toast(['Repaired', 'ترمیم شد'], ['It is as good as new.', 'مثل نو شد.']);
+    this.g.ui.toast(['Repaired', 'ترمیم شد'], ["It's as good as new.", 'مثل نو شد.']);
   }
   /** Into a free bay, nose to the street, while the screen is dark. */
   private async fetch(j: Job, wreck: boolean) {

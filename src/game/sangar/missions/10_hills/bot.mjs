@@ -12,9 +12,16 @@ export function bots() {
   const round = (post, p, q) => { for (const [x, z] of post ? [post.h.gun, ...post.h.bags.map((b) => b.at)] : []) { const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1, t = ((x - p.x) * dx + (z - p.z) * dz) / l, side = ((x - p.x) * dz - (z - p.z) * dx) / l; if (t < 0.3 || t > Math.min(9, l - 0.4) || Math.abs(side) > 2.4) continue; const k = side > 0 ? 1 : -1; return { x: x - (k * dz * 4) / l, y: q.y, z: z + (k * dx * 4) / l }; } return q; };
   /** The same way back, not straight through the walls beside it; false at its end. */
   const home = (t, post) => { const P = t.g.player.position, l = [...post.h.way].reverse(); if (home.post !== post) { home.post = post; home.i = 0; } const q = l[home.i]; if (!q) return false; const p = { x: q[0], y: P.y, z: q[1] }; if (flat(P, p) < 2.5) home.i++; t.walk(round(post, P, p), 'home' + home.i, true, 0.5); };
+  /** Badly hurt, he goes where none of them sees him, and stays down until his breath is back; false when he is well or there is no such place. */
+  const cover = (t, men) => {
+    const { g, hold, tap, walk, T } = t, P = g.player, p = P.position; cover.on = P.health < (cover.on ? 85 : 55); if (!cover.on) { cover.t = -9; return false; } if (T() - (cover.t ?? -9) > 2.5) {
+      cover.t = T(); cover.at = null; const eyes = men.filter((s) => s.alive).map((s) => s.eyes(p.clone())), chest = p.clone(); chest.y += 0.8; for (const r of [0, 2, 4, 6, 9, 12]) { for (let i = 0; i < (r ? 12 : 1) && !cover.at; i++) { const q = { x: p.x + Math.sin(i / 1.91) * r, z: p.z + Math.cos(i / 1.91) * r }; q.y = g.world.floorAt(q.x, q.z, p.y + 1); if (Math.abs(q.y - p.y) < 1.2 && (!r || sees(g, q, 0.8, chest)) && !eyes.some((e) => sees(g, q, 1, e))) cover.at = q; } if (cover.at) break; }
+    }
+    if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) walk(cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
+  };
   /** From where he stands if he sees one, else nearer. */
   const shoot = (t, men, stay = false, post = null) => {
-    const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < (stay ? 62 : 32) && shows(g, q)); if (!s) { g.input.mouse.right = false; if (stay || !l.length || P.health < 65) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'foe', false, 0.9); /* close enough to see him, whatever he kneels behind */ }
+    if (!stay && cover(t, men)) return; const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < (stay ? 62 : 32) && shows(g, q)); if (!s) { g.input.mouse.right = false; if (stay || !l.length || P.health < 65) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'foe', false, 0.9); /* close enough to see him, whatever he kneels behind */ }
     /* neither hits the other round the corner: as a person would, he goes to another place */ if (shoot.n !== l.length) { shoot.n = l.length; shoot.since = T(); } if (!stay && T() - shoot.since > 14) { if (T() - shoot.since > 18) shoot.since = T(); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'other', false, 0.9); }
     look(g, s.position, shows(g, s)); g.input.mouse.right = true; hold(); if (P.gun?.reloading) return; if (T() - (shoot.t ?? 0) > 1.3) { shoot.t = T(); g.input.mouse.leftHit = true; }
   };
@@ -30,7 +37,7 @@ export function bots() {
   Object.assign(window.__ch2, {
     's10_hills/plan': (t) => { t.hold(); if (document.querySelector('.xb.hills')) { const p = D(t.B).plan, w = window.__order; /* window.__order: 'all' or three hills */ if (w === 'all' && p.phase === 'mode' && !p.sel) return void t.tap('KeyS', 1); t.tap('KeyE', 1.1); } },
     's10_hills/first': strike, 's10_hills/second': strike, 's10_hills/third': strike,
-    's10_hills/dig': (t) => { const { g, B, hold, tap } = t, o = B.obj(); g.input.mouse.right = false; if (press(t, /^Fill/.test(o) ? /^Take cart/ : /^Switch/.test(o) ? /^Turn/ : /^$/)) return; if (/^Send your friends/.test(o)) { look(g, B.run().data.sideA ?? { x: -600, y: 58.4, z: 311.2 }, 0.1); hold(); return void tap('KeyZ', 1.6); } return false; },
+    's10_hills/dig': (t) => { const { g, B, hold, tap } = t, o = B.obj(); g.input.mouse.right = false; if (press(t, /^Refill/.test(o) ? /^Take ammunition/ : /^Switch/.test(o) ? /^Turn/ : /^$/)) return; if (/^Send your friends/.test(o)) { look(g, B.run().data.sideA ?? { x: -600, y: 58.4, z: 311.2 }, 0.1); hold(); return void tap('KeyZ', 1.6); } return false; },
     's10_hills/wave1': guard, 's10_hills/wave2': guard,
   });
 }

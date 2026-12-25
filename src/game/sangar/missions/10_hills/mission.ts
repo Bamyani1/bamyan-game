@@ -260,7 +260,7 @@ async function last(m: Run) {
     post.onAlert = () => {};
   }, true);
   if (awake) {
-    chat(m, THIRD.awake);
+    m.warn(line(m, THIRD.awake));
     fight();
   } else {
     chat(m, THIRD.asleep);
@@ -410,7 +410,7 @@ const M: TaleMission = {
   needs: ['s09_cliff'],
   hint: HINT,
   heroes: ['jan', 'latif'],
-  keys: [[['C'], 'Creep', ['B']], [['E'], 'Hold a man from behind, take the pin, turn the light', ['Y']], ...SIGN, ...GUN],
+  keys: [[['C'], 'Crouch', ['B']], [['E'], 'Hold a man from behind, take the pin, turn the light', ['Y']], ...SIGN, ...GUN],
   warm: () => [...kit(), ...holdKit(), glowSample()],
   brings: (m) => ({ past: { hills: Math.min(2, keep(m).loud.filter((id) => id !== keep(m).order[2]).length) } }),
   steps: [
@@ -623,12 +623,12 @@ const M: TaleMission = {
           h = hold(m),
           k = keep(m);
         music(m, 'chase');
-        chat(m, HOLD.south);
+        m.warn(line(m, HOLD.south));
         m.data.full = 0;
         h.come(SOUTH, k.mode === 'all' ? 7 : 5, 0.42);
         await m.wait(m.tries > 1 ? 14 : 8);
         const t = h.drive();
-        chat(m, HOLD.truck);
+        m.warn(line(m, HOLD.truck));
         let burnt = false;
         await wave(
           m,

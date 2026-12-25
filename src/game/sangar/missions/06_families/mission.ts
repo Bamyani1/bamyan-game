@@ -315,7 +315,7 @@ function clock(m: Run) {
       K.before = d.folk.home;
       g.ui.meter(null);
       d.folk.hide(true);
-      chat(m, FIGHT.engine);
+      m.warn([who(m, FIGHT.engine[0]), FIGHT.engine[1], FIGHT.engine[2]]);
       const p = post(m),
         t = d.a.roll(KM, p, m.tries > 1 ? 160 : 240, () => {
           K.gun = true;

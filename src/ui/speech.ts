@@ -8,6 +8,8 @@ export interface Line {
   /** at least so long */ secs: number;
   t: number;
   /** seconds it has waited for its turn */ waited: number;
+  /** when it was said: lines of one talk stay together */ at: number;
+  /** a warning: nothing holds it back */ now?: boolean;
   done: () => void;
 }
 export interface Said {
@@ -16,10 +18,12 @@ export interface Said {
   dari: string;
 }
 /** Between two lines nothing stands there, so that everybody sees a new one has come. */
-const PAUSE = 0.45;
+const PAUSE = 0.2;
 /** In a fight a line of up to so many letters is a warning and comes at once. A longer one tells the story: it waits for a quiet moment, but not for ever. */
 const WARNING = 62,
-  LONGEST = 20;
+  LONGEST = 8;
+/** Whoever fights or drives has only half an eye for it: the clock of a line goes so fast. */
+const HANDS_FULL = 0.8;
 const KEEP = 40;
 export class Speech {
   /** what was said, the newest last, for the pause menu */ readonly past: Said[] = [];
@@ -42,6 +46,37 @@ export class Speech {
   get busy() {
     return this.q.length > 0;
   }
+  /** A remark fits in: nobody speaks, or only a long line waits for a quiet moment. */
+  get free() {
+    const l = this.q[0];
+    return !l || (this.rest <= 0 && this.held(l));
+  }
+  private held(l: Line) {
+    return l.t === 0 && !l.now && this.fighting && l.text.length > WARNING && l.waited < LONGEST;
+  }
+  /** The newest line goes first. A warning even takes the place of the line that stands there; that one stays in the pause menu. */
+  first(warning = false) {
+    const l = this.q.pop(),
+      h = this.q[0];
+    if (!l) return;
+    l.now = warning;
+    if (warning && h?.now) {
+      /* one after the other */ let i = 1;
+      while (this.q[i]?.now) i++;
+      this.q.splice(i, 0, l);
+      return;
+    }
+    if (warning && h && h.t > 0) {
+      this.q.shift();
+      if (h.t < 0.6 * this.time(h)) this.cut.push(h.text);
+      h.done();
+    }
+    this.q.unshift(l);
+    if (warning) this.rest = 0;
+  }
+  /** He fights or drives. */ get full() {
+    return this.fighting || this.driving;
+  }
   private get fighting() {
     return this.g.audio.mood === 'chase';
   }
@@ -51,7 +86,7 @@ export class Speech {
   }
   say(who: string, text: string, dari = '', secs = 0) {
     return new Promise<void>((done) => {
-      this.q.push({ who, text, dari, secs, t: 0, waited: 0, done });
+      this.q.push({ who, text, dari, secs, t: 0, waited: 0, at: this.g.time, done });
     });
   }
   /** New words for the line that is on screen now, such as a voice that gets clearer. */
@@ -100,7 +135,7 @@ export class Speech {
     this.g.audio.duck(false);
   }
   /** `title`: the name of the mission stands there, and speech waits for it. Returns true when the player wants that name gone. */
-  update(dt: number, title: number): boolean {
+  update(dt: number, title: number, /** it has stood a moment */ seen = false): boolean {
     const g = this.g,
       i = g.input,
       o = this.out,
@@ -110,15 +145,21 @@ export class Speech {
     if (title > 0 && l) {
       o.sub.hidden = true;
       if (l.t > 0 && l.t < 1) l.t = 0;
-      return !o.menu() && scene && title < 3.6 && (i.pressed('Enter') || (i.usingPad && i.pressed('Space')));
+      return !o.menu() && scene && seen && (i.pressed('Enter') || (i.usingPad && i.pressed('Space')));
     }
     o.skip.hidden = !(l && scene);
     this.rest -= dt;
     if (!l) return false;
+    for (const q of this.q) if (q.t === 0) q.waited += dt;
     if (l.t === 0) {
       if (this.rest > 0) return false;
-      l.waited += dt;
-      if (!scene && this.fighting && l.text.length > WARNING && l.waited < LONGEST) return false;
+      if (!scene && this.held(l)) {
+        /* a short line that was said at another moment does not wait behind it */ const k = this.q.findIndex(
+          (q, i) => i > 0 && q.at !== this.q[i - 1].at && q.text.length <= WARNING,
+        );
+        if (k > 0) this.q.unshift(...this.q.splice(k, 1));
+        return false;
+      }
       this.words(l);
       this.keep(l);
       o.sub.hidden = false;
@@ -126,7 +167,7 @@ export class Speech {
       l.t = 1e-4;
       return false;
     }
-    /* whoever drives or fights has only half an eye for it */ l.t += scene ? dt : dt * (this.fighting ? 0.6 : this.driving ? 0.7 : 1);
+    l.t += scene || !this.full ? dt : dt * HANDS_FULL;
     const next = !o.menu() && l.t > 0.15 && key('pressed');
     this.hold = key('down') ? this.hold + dt : 0;
     if (this.hold > 0.7) {

@@ -30,7 +30,7 @@ export class Deed extends Act {
     dari: 'خانه فروشی',
     icon: 'bed',
     note: [
-      `A mud house with three rooms for ${HOUSE} afghani, in parts if you like: rent from travellers, eggs, a cellar for potatoes, and vehicles repaired overnight.`,
+      `A mud house with three rooms for ${HOUSE} afghani, pay in parts if you like: rent from travellers, eggs, a cellar for potatoes, and vehicles repaired overnight.`,
       `یک خانه گلی سه اتاقه به ${digits(HOUSE)} افغانی، اگر خواستی کم‌کم: کرایه از مسافرها، تخم، زیرزمینی برای کچالو، و موترهایی که شب جور می‌شوند.`,
     ],
     hours: [7, 20],
@@ -68,7 +68,7 @@ export class Deed extends Act {
     );
     void this.g.ui.say(
       this.who,
-      ['My sons live in Kabul now, so I am selling this house. It is a good house.', 'بچه‌هایم حالا در کابل استند، خانه را می‌فروشم. خانه خوب است.'],
+      ["My sons live in Kabul now, so I'm selling this house. It's a good house.", 'بچه‌هایم حالا در کابل استند، خانه را می‌فروشم. خانه خوب است.'],
       undefined,
       4.5,
     );
@@ -88,14 +88,14 @@ export class Deed extends Act {
         void g.ui.say(
           this.who,
           own.paid === part
-            ? ['Good, I will write it down. You can pay the rest later.', 'خوب، نوشته می‌کنم. باقی‌اش را پسان بده.']
-            : [`Good. Now ${HOUSE - own.paid} afghani are left to pay.`, `خوب. حالا ${digits(HOUSE - own.paid)} افغانی مانده.`],
+            ? ["Good, I'll write it down. You can pay the rest later.", 'خوب، نوشته می‌کنم. باقی‌اش را پسان بده.']
+            : [`Good. ${HOUSE - own.paid} afghani left to pay.`, `خوب. حالا ${digits(HOUSE - own.paid)} افغانی مانده.`],
           undefined,
           3,
         );
       } else {
         g.ui.hush();
-        void g.ui.say(this.who, [`Bring me ${part} afghani, then I will write it down.`, `${digits(part)} افغانی بیار، باز نوشته می‌کنم.`], undefined, 3);
+        void g.ui.say(this.who, [`Bring me ${part} afghani, and I'll write it down.`, `${digits(part)} افغانی بیار، باز نوشته می‌کنم.`], undefined, 3);
       }
     } else if (!this.sold && g.input.pressed('KeyE')) {
       if (this.L.spend(left)) {
@@ -108,7 +108,7 @@ export class Deed extends Act {
         g.ui.hush();
         void g.ui.say(
           this.who,
-          ['Congratulations! Here is the key. May you live here happily.', 'مبارک باشد! این هم کلیدش. خداوند خانه را برت نیک کند.'],
+          ["Congratulations! Here's the key. May you live here happily.", 'مبارک باشد! این هم کلیدش. خداوند خانه را برت نیک کند.'],
           undefined,
           4.5,
         );
@@ -117,7 +117,7 @@ export class Deed extends Act {
         return;
       }
       g.ui.hush();
-      void g.ui.say(this.who, ['That is not enough. Never mind, I can wait. Come again.', 'این کم است. خیر است، صبر می‌کنم. باز بیا.'], undefined, 3);
+      void g.ui.say(this.who, ["That's not enough. Never mind, I can wait. Come again.", 'این کم است. خیر است، صبر می‌کنم. باز بیا.'], undefined, 3);
     }
     this.L.ui.panel({
       title: ['House for sale', 'خانه فروشی'],
@@ -127,7 +127,7 @@ export class Deed extends Act {
         { t: 'A cellar: buy cheap, sell in winter', fa: this.g.settings.dari ? 'زیرزمینی: ارزان بخر، زمستان بفروش' : undefined, r: '' },
         { t: 'Parked vehicles are repaired overnight', fa: this.g.settings.dari ? 'موترهای پارک‌شده شب جور می‌شوند' : undefined, r: '' },
         { t: 'Your bed and all your clothes', fa: this.g.settings.dari ? 'بستر و تمام کالایت' : undefined, r: '' },
-        { t: 'You start here after Continue', fa: this.g.settings.dari ? 'بعد از «ادامه» از اینجا شروع می‌کنی' : undefined, r: '' },
+        { t: 'Continue will start you here', fa: this.g.settings.dari ? 'بعد از «ادامه» از اینجا شروع می‌کنی' : undefined, r: '' },
         ...(own.paid ? [{ t: 'Already paid', r: String(own.paid) }] : []),
       ],
       main: [
@@ -138,7 +138,7 @@ export class Deed extends Act {
             ? [`Pay the last ${left} afghani`, `${digits(left)} افغانی آخر را بده`]
             : [`Buy for ${left} afghani`, `به ${digits(left)} افغانی بخر`],
       ],
-      keys: [...(left > PART ? ([['Q', [`Pay a part: ${part}`, `یک بخش بده: ${digits(part)}`]]] as [string, Pair][]) : []), ['X', ['Leave', 'برو']]],
+      keys: [...(left > PART ? ([['Q', [`Pay part: ${part}`, `یک بخش بده: ${digits(part)}`]]] as [string, Pair][]) : []), ['X', ['Leave', 'برو']]],
     });
   }
 }

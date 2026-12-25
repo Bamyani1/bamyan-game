@@ -411,7 +411,7 @@ const M: TaleMission = {
   tale: 'sangar',
   city: 'bamyan',
   order: 14,
-  needs: ['s13_zuhak'],
+  needs: ['s12_evenings', 's13_zuhak'],
   hint: HINT,
   heroes: ['jan', 'latif'],
   keys: [[['1'], WOLF_KEY, ['D-pad left']], ...SIGNS, ...GUN],
@@ -768,7 +768,7 @@ const M: TaleMission = {
               due = t + (west ? 20 : 12);
               if (sent >= all) chat(m, YARD.last);
             });
-            chat(m, sent === 1 ? YARD.truck : YARD.more);
+            m.warn(line(m, sent === 1 ? YARD.truck : YARD.more));
           }
           const l = left();
           if (l !== shown || live.t !== was) {
@@ -1095,7 +1095,7 @@ const M: TaleMission = {
             stand('qader', role.model, B, 0, 0, role.look, 'sit_ground').faceTo(null);
             stand('kaka', 'elder_man', K, 1.2, 2.6, 0);
             stand('marzia', 'woman_a', MARZIA, -0.6, 2.9, 2);
-            stand('teacher', 'woman_b', TEACHER, -2.1, 2.2, 4);
+            stand('teacher', 'woman_a', TEACHER, -2.1, 2.2, 1);
             const d = desk(),
               t = spot(-2.2, -1.6);
             d.position.set(t.x, t.y, t.z);

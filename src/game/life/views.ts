@@ -102,7 +102,7 @@ const VIEWS: View[] = [
     far: true,
     t: 'Band-e Haibat',
     fa: 'بند هیبت',
-    note: ['The blue water and its cliffs, from the shore of the boats.', 'آب آبی و صخره‌هایش، از لب آب پیش قایق‌ها.'],
+    note: ['The blue water and its cliffs, from the shore by the boats.', 'آب آبی و صخره‌هایش، از لب آب پیش قایق‌ها.'],
     at: [null, 884, 18718],
     r: 70,
     look: () => ({ x: 976, z: 18680 }),

@@ -270,8 +270,7 @@ export class Life {
       this.ouch = g.time;
       /* one small knock on the way is no reason to lose the work; a fight is */ if (n < 30 && !again && c.knocked()) return;
       this.stop();
-      if (g.player.health > 0)
-        g.ui.toast([c.info.title, c.info.dari], ['You are hurt. The work waits until you come back.', 'افگار استی. کار منتظر است تا پس بیایی.']);
+      if (g.player.health > 0) g.ui.toast([c.info.title, c.info.dari], ['You are hurt. The work can wait.', 'افگار استی. کار منتظر است تا پس بیایی.']);
     });
     g.on('player:dead', () => {
       this.stop();

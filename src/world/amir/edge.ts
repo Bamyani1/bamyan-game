@@ -114,7 +114,7 @@ export class Edge {
       }
       this.busy = false;
     }
-    g.ui.toast(['Out of the water', 'از آب برآمدی'], ['The lake is deep and very cold. Stay near the edge.', 'بند چقر و بسیار یخ است. نزدیک لب آب باش.']);
+    g.ui.toast(['Out of the water', 'از آب برآمدی'], ['The lake is deep and very cold. Stay near the shore.', 'بند چقر و بسیار یخ است. نزدیک لب آب باش.']);
   }
   /** The nearest place on the shore, with his back to the water. */
   private bank(L: Lake, x: number, z: number) {

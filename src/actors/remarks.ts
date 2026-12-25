@@ -24,11 +24,11 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
   const sets: Set[] = [
     [
       sky.rain > 0.35 && !!s.dry,
-      ['Come in under the roof, there is room.', 'بیا زیر چت، جای است.'],
+      ["Come in under the roof, there's room.", 'بیا زیر چت، جای است.'],
       ['The rain will stop soon, God willing.', 'خدا بخواهد، باران زود ایستاد می‌شود.'],
-      ['I hope my roof at home does not leak.', 'خدا کند بام خانه‌ام چکک نکند.'],
+      ["I hope my roof at home isn't leaking.", 'خدا کند بام خانه‌ام چکک نکند.'],
     ],
-    [sky.rain > 0.35 && !s.dry && !child, ['You are wet through. Go and stand under a roof!', 'سر تا پایت تر شده. برو زیر یک چت ایستاد شو!']],
+    [sky.rain > 0.35 && !s.dry && !child, ["You're wet through. Go and stand under a roof!", 'سر تا پایت تر شده. برو زیر یک چت ایستاد شو!']],
     [
       sky.snow > 0.3,
       ['Look at this snow! My beard is all white.', 'این برف را ببین! ریشم سفید شد.'],
@@ -41,47 +41,47 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
     ],
     [
       sky.lie > 0.3 && sky.snow < 0.2 && !child,
-      ['Did you clear the snow off your roof?', 'برف بامت را پاک کردی؟'],
-      ['Walk slowly, brother. The road is icy.', 'آهسته برو، برادر. سرک یخ زده.'],
+      ['Have you cleared the snow off your roof?', 'برف بامت را پاک کردی؟'],
+      ["Walk slowly, brother. The road's icy.", 'آهسته برو، برادر. سرک یخ زده.'],
     ],
     [sky.wind > 0.7 && !child, ['What a wind! Hold on to your hat.', 'چی بادی! کلاهت را محکم بگیر.']],
     [
       W.friday && !child,
-      ['It is Friday. Today we rest.', 'امروز جمعه است. دم می‌گیریم.'],
+      ["It's Friday. Today we rest.", 'امروز جمعه است. دم می‌گیریم.'],
       ['Half the shops are closed today. Come back tomorrow.', 'امروز نیم دکان‌ها بسته است. صبا بیا.'],
     ],
     [W.friday && child, ['No school today!', 'امروز مکتب نیست!']],
     [
       W.thursday && h > 12.5 && !child,
-      ['It is Thursday. The bazaar is full today.', 'پنجشنبه است. امروز بازار بیروبار است.'],
+      ["It's Thursday. The bazaar's full today.", 'پنجشنبه است. امروز بازار بیروبار است.'],
       ['Tomorrow the shops are closed. Buy your bread today.', 'صبا دکان‌ها بسته است. نانت را امروز بخر.'],
     ],
     [!W.school && !W.friday && child, ['No school until the snow is gone.', 'تا برف آب نشود، مکتب نیست.']],
     [
       digs && W.digging && !child,
       ['We dug potatoes all day. My back hurts.', 'تمام روز کچالو کشیدیم. کمرم درد می‌کند.'],
-      ['It is a good year for potatoes.', 'امسال حاصل کچالو خوب است.'],
+      ["It's a good year for potatoes.", 'امسال حاصل کچالو خوب است.'],
     ],
     [
       w.over === 'chapan',
       ['That chapan makes you look like an elder!', 'با این چپن مثل ریش‌سفیدها معلوم می‌شوی!'],
-      ['That is a fine chapan. Did you buy it here?', 'چپن مقبول است. از همینجا خریدی؟'],
+      ["That's a fine chapan. Did you buy it here?", 'چپن مقبول است. از همینجا خریدی؟'],
     ],
-    [w.over === 'coat' && warm, ['A wool coat in this heat? Are you not hot?', 'در این گرمی بالاپوش؟ گرمت نمی‌شود؟']],
-    [w.over === 'coat' && cold, ['That is a good warm coat for this winter.', 'برای این زمستان بالاپوش گرم و خوب است.']],
+    [w.over === 'coat' && warm, ["A wool coat in this heat? Aren't you hot?", 'در این گرمی بالاپوش؟ گرمت نمی‌شود؟']],
+    [w.over === 'coat' && cold, ["That's a good warm coat for winter.", 'برای این زمستان بالاپوش گرم و خوب است.']],
     [
       w.over === 'none' && cold,
-      ['Put a coat on, or you will get sick!', 'یک بالاپوش بپوش که مریض می‌شوی!'],
-      ['Are you not cold like that?', 'همین‌طور خنکت نمی‌شود؟'],
+      ["Put a coat on, or you'll get sick!", 'یک بالاپوش بپوش که مریض می‌شوی!'],
+      ["Aren't you cold like that?", 'همین‌طور خنکت نمی‌شود؟'],
     ],
-    [w.suit === 'white', ['White clothes on this dusty road? They will not stay white.', 'کالای سفید در این سرک خاکی؟ سفید نمی‌ماند.']],
+    [w.suit === 'white', ["White clothes on this dusty road? They won't stay white.", 'کالای سفید در این سرک خاکی؟ سفید نمی‌ماند.']],
     [w.head !== 'bare', ['The pakol suits you.', 'پکول برت می‌زیبد.']],
-    [w.scarf === 'wine' || w.scarf === 'green', ['That is a nice scarf. Where did you buy it?', 'دسمال گردنت مقبول است. از کجا خریدی؟']],
+    [w.scarf === 'wine' || w.scarf === 'green', ["That's a nice scarf. Where did you buy it?", 'دسمال گردنت مقبول است. از کجا خریدی؟']],
     [rides && look === 'bicycle', ['When I was young I had a bicycle too.', 'جوان که بودم، مه هم بایسکل داشتم.']],
     [rides && look === 'motorbike', ['Your motorbike is nice. Will you give me a ride?', 'موترسایکلت مقبول است. مرا یک دور می‌دهی؟']],
     [
       rides && !/bicycle|motorbike/.test(look),
-      ['Is that car yours? Does it need much fuel?', 'این موتر از خودت است؟ تیل بسیار می‌خورد؟'],
+      ['Is that car yours? Does it use much fuel?', 'این موتر از خودت است؟ تیل بسیار می‌خورد؟'],
       ['Your car is dusty. You should wash it.', 'موترت خاک‌پر است. باید بشویی‌اش.'],
     ],
     [
@@ -89,11 +89,11 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
       ['Was that you who drove so fast? There are children here!', 'تو بودی که اینقدر تیز می‌راندی؟ اینجا اولاد است!'],
       ['Drive slowly! You almost hit me.', 'آهسته بران! نزدیک بود مرا بزنی.'],
     ],
-    [keeper && h < 9.2, ['You are my first customer today. Welcome!', 'امروز اولین مشتری استی. خوش آمدی!']],
-    [keeper && h > 17, ['I am closing soon. What do you need?', 'حالا دکان را بسته می‌کنم. چی کار داشتی؟']],
+    [keeper && h < 9.2, ["You're my first customer today. Welcome!", 'امروز اولین مشتری استی. خوش آمدی!']],
+    [keeper && h > 17, ["I'm closing soon. What do you need?", 'حالا دکان را بسته می‌کنم. چی کار داشتی؟']],
     [
       D.good > 4 && !child,
-      ['People say that you help everybody. God bless you.', 'مردم می‌گویند که تو با همه کمک می‌کنی. خیر ببینی.'],
+      ['People say you help everybody. God bless you.', 'مردم می‌گویند که تو با همه کمک می‌کنی. خیر ببینی.'],
       ['At the tea house they say good things about you.', 'در چایخانه گپ خوبت را می‌زنند.'],
     ],
   ];
@@ -111,7 +111,7 @@ export function remark(g: Game, s: Soul, D: Day): Pair | null {
 const ABOUT: Record<string, Pair[]> = {
   brother: [
     ['{} has a shop down the road.', '{} هم در همین سرک دکان دارد.'],
-    ['If you see {}, tell him that he owes me forty afghani.', 'اگر {} را دیدی، بگو که چهل افغانی قرضدارم است.'],
+    ['If you see {}, tell him he owes me forty afghani.', 'اگر {} را دیدی، بگو که چهل افغانی قرضدارم است.'],
   ],
   cousin: [['{} sells here too. On Fridays we eat together.', '{} هم اینجا دکان دارد. روز جمعه یکجا نان می‌خوریم.']],
   father: [['{} taught me this work.', '{} این کار را یادم داد.']],
@@ -119,7 +119,7 @@ const ABOUT: Record<string, Pair[]> = {
   'old friend': [['{} and I have worked here since we were young.', 'مه و {} از جوانی اینجا کار می‌کنیم.']],
   neighbour: [
     ['{} opens his shop before me every day.', '{} هر روز پیش از مه دکانش را باز می‌کند.'],
-    ['If I am not here, ask {}.', 'اگر مه نبودم، از {} پرسان کن.'],
+    ["If I'm not here, ask {}.", 'اگر مه نبودم، از {} پرسان کن.'],
   ],
 };
 export function about(they: string, name: string): Pair {

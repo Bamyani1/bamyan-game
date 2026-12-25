@@ -12,17 +12,17 @@ export const LINES: Record<string, L[]> = {
     ['Goodbye. God be with you.', 'خداحافظ. به خیر بروی.'],
   ],
   shop: [
-    ['Come, it is cheap.', 'بیا که ارزان است.'],
+    ["Come, it's cheap.", 'بیا که ارزان است.'],
     ['Please, come in.', 'بفرمایین، بیایین داخل.'],
     ['Have a look.', 'سیل کن.'],
     ['Bamyan potatoes!', 'کچالوی بامیان!'],
     ['Fresh tea!', 'چای تازه‌دم!'],
   ],
   farm: [
-    ['I am worn out.', 'بسیار مانده شده‌ام.'],
+    ["I'm worn out.", 'بسیار مانده شده‌ام.'],
     ['Brother, give me a hand.', 'برادر، کمک کن.'],
     ['Bring some water.', 'آب بیار.'],
-    ['I am fine, thank you.', 'خوب استم، تشکر.'],
+    ["I'm fine, thank you.", 'خوب استم، تشکر.'],
   ],
   boy: [
     ['Look!', 'ببین!'],
@@ -32,13 +32,13 @@ export const LINES: Record<string, L[]> = {
   ],
   woman: [
     ['Hello.', 'سلام.'],
-    ['I am fine, thank you.', 'خوب استم، تشکر.'],
+    ["I'm fine, thank you.", 'خوب استم، تشکر.'],
     ['Hot bread!', 'نان گرم!'],
     ['Goodbye.', 'خداحافظ.'],
   ],
   herd: [
     ['Watch out for the sheep!', 'گوسفندها را احتیاط کن!'],
-    ['I am worn out.', 'بسیار مانده شده‌ام.'],
+    ["I'm worn out.", 'بسیار مانده شده‌ام.'],
     ['Where are you going?', 'کجا می‌روی؟'],
   ],
 };

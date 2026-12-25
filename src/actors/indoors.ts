@@ -722,13 +722,13 @@ export class Indoors {
       l: Pair[] = home
         ? [
             ['Come in, come in. Sit by the stove.', 'بیا داخل، بیا. پهلوی بخاری بشین.'],
-            ['You are our guest. The tea is hot.', 'مهمان ما استی. چای گرم است.'],
+            ["You're our guest. The tea's hot.", 'مهمان ما استی. چای گرم است.'],
             ['Peace be upon you. Sit down and eat something.', 'سلام علیکم. بشین، چیزی بخور.'],
           ]
         : b.kind === 'teahouse'
           ? [
-              ['Welcome. Sit wherever there is room.', 'خوش آمدی. هر جای خالی که بود، بشین.'],
-              ['Come in, brother. The tea is ready.', 'بیا داخل، برادر. چای تیار است.'],
+              ["Welcome. Sit wherever there's room.", 'خوش آمدی. هر جای خالی که بود، بشین.'],
+              ["Come in, brother. The tea's ready.", 'بیا داخل، برادر. چای تیار است.'],
             ]
           : [['Welcome. Come in.', 'خوش آمدی. بفرمایین داخل.']];
     const n = this.amb.day.name(p);

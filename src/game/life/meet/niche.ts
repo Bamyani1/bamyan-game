@@ -18,17 +18,17 @@ const TALES: Pair[][] = [
   ],
   [
     [
-      'You came back. Good, then I will tell you the rest. One cave up there was painted. The whole ceiling was full of circles.',
+      "You came back. Good, then I'll tell you the rest. One cave up there was painted. The whole ceiling was full of circles.",
       'پس آمدی. خوب شد، باقی‌اش را هم می‌گویم. یک مغاره آن بالا نقاشی داشت. تمام سقفش پر از دایره بود.',
     ],
     [
       'In 1930 people came from France and took the paintings down, piece by piece. Some went to Kabul, some to Paris.',
       'در سال ۱۹۳۰ مردم از فرانسه آمدند و نقاشی‌ها را توته توته کندند. بعضی به کابل رفت، بعضی به پاریس.',
     ],
-    ['So a part of Kakrak is in Paris now. I have never been there.', 'حالا یک توته ککرک در پاریس است. مه خودم هیچ آنجا نرفته‌ام.'],
+    ["So part of Kakrak is in Paris now. I've never been there.", 'حالا یک توته ککرک در پاریس است. مه خودم هیچ آنجا نرفته‌ام.'],
   ],
   [
-    ['I have told you everything I know. Today we only sit.', 'هر چی می‌فهمیدم برایت گفتم. امروز فقط می‌شینیم.'],
+    ["I've told you everything I know. Today we just sit.", 'هر چی می‌فهمیدم برایت گفتم. امروز فقط می‌شینیم.'],
     ['Do you hear the water? It was here before the statue, and before us.', 'صدای آب را می‌شنوی؟ پیش از مجسمه هم بود، پیش از ما هم بود.'],
   ],
 ];
@@ -39,7 +39,7 @@ export class Niche extends Meet {
     title: 'The man opposite the niche',
     dari: 'مرد روبه‌روی طاق',
     icon: 'view',
-    note: ['An old man in Kakrak looks at an empty niche.', 'یک پیرمرد در ککرک طرف یک طاق خالی سیل می‌کند.'],
+    note: ['An old man in Kakrak sits facing an empty niche.', 'یک پیرمرد در ککرک طرف یک طاق خالی سیل می‌کند.'],
     hours: [7, 18.5],
   };
   r = 2.4;
@@ -176,8 +176,8 @@ export class Niche extends Meet {
       void this.g.ui.say(
         'The old man of Kakrak',
         this.mem.n < TALES.length
-          ? ['Come back another day and I will tell you more. Go with God.', 'یک روز دیگر بیا، باز هم قصه می‌کنم. خدا نگهدارت.']
-          : ['Go with God. There is always a place for you here.', 'خدا نگهدارت. جایت همیشه اینجا خالی است.'],
+          ? ["Come back another day and I'll tell you more. Go with God.", 'یک روز دیگر بیا، باز هم قصه می‌کنم. خدا نگهدارت.']
+          : ["Go with God. There's always a place for you here.", 'خدا نگهدارت. جایت همیشه اینجا خالی است.'],
         undefined,
         4,
       );

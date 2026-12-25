@@ -12,12 +12,12 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   dari: 'چهل خانه',
   sub: ['Stop three trucks on the steep street, and bring the flour home.', 'سه لاری را در سرک سرپایین ایستاد کن و آرد را به خانه‌ها پس ببر.'],
   why: [
-    `Winter is coming, and ${THEM.group} takes the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours.`,
+    `Winter is near, and ${THEM.group} is taking the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours.`,
     `زمستان می‌آید و ${THEM.dari} آرد چهل خانه را می‌برد. هر سه لاری را ایستاد کن. راننده‌ها همسایه‌های ما استند، به آن‌ها آسیب نرسان.`,
   ],
 };
 export const HINT: Pair = [
-  `${THEM.group} loads the winter flour of the upper village on three trucks. At seven in the morning they drive.`,
+  `${THEM.Group} is loading the winter flour of the upper village onto three trucks. They leave at seven in the morning.`,
   `${THEM.dari} آرد زمستان قریه بالا را در سه لاری بار کرده. ساعت هفت صبح حرکت می‌کنند.`,
 ];
 export const BOOK = {
@@ -29,57 +29,57 @@ export const BOOK = {
   ],
   took: [
     M,
-    `It is our bread for the whole winter. ${THEM.group.replace(/^the/, 'The')} has put it on these three trucks.`,
+    `It's our bread for the whole winter. ${THEM.group.replace(/^the/, 'The')} has put it on these three trucks.`,
     `این نان تمام زمستان ماست. ${THEM.dari} آن را در همین سه لاری بار کرده.`,
     5,
   ],
   drivers: [
     M,
-    'The drivers are our neighbours. They are forced to drive. So stop the trucks, but hurt no driver.',
+    "The drivers are our neighbours. They're being forced to drive. So stop the trucks, but hurt no driver.",
     'راننده‌ها همسایه‌های ما استند، به زور می‌رانند. پس لاری‌ها را ایستاد کن، مگر به راننده‌ها آسیب نرسان.',
     5.6,
   ],
   seven: [
     FRIEND,
-    'They drive at seven, down this steep street. If we break something on each truck now, it stops half way.',
+    "They leave at seven, down this steep street. If we break something on each truck now, it'll stop halfway down.",
     'ساعت هفت از همین سرک سرپایین می‌روند. اگر حالا در هر لاری یک چیز را خراب کنیم، در نیم راه می‌ماند.',
     5.8,
   ],
   lamp: [
     M,
-    'One guard walks around the trucks with a lamp. Stay on the other side of the truck, and he does not see you.',
+    "One guard walks around the trucks with a lamp. Stay on the other side of the truck, and he won't see you.",
     'یک پیره‌دار با چراغ دور لاری‌ها می‌گردد. آن طرف لاری باش که نبیندت.',
     5.6,
   ],
 } satisfies Record<string, Line>;
 export const NIGHT = {
-  first: [HERO, 'One. When this truck stops, the ones behind it cannot pass.', 'یک. این لاری که ایستاد شود، لاری‌های پشت سرش تیر شده نمی‌توانند.', 4],
+  first: [HERO, 'One. When a truck stops in this street, nothing behind it can pass.', 'یک. این لاری که ایستاد شود، لاری‌های پشت سرش تیر شده نمی‌توانند.', 4],
   second: [HERO, 'Two. One more.', 'دو. یکی دیگر مانده.', 2],
   third: [HERO, 'Three. Now back to Marzia.', 'سه. حالا پس پیش مرضیه.', 2.4],
   asleep: [HERO, 'Sleep well. They will think you were tired.', 'خو خوب. فکر می‌کنند که مانده بودی.', 3],
-  caught: [G, 'Who is there? Somebody is at the trucks!', 'کی است؟ کسی پیش لاری‌هاست!', 2.6],
+  caught: [G, "Who's there? Somebody's at the trucks!", 'کی است؟ کسی پیش لاری‌هاست!', 2.6],
   plan: [
     FRIEND,
-    'Good. Wait below, behind a stone wall. I stay up here with Marzia and talk to you by radio.',
+    "Good. Wait below, behind a stone wall. I'll stay up here with Marzia and talk to you by radio.",
     'خوب شد. پایین، پشت یک دیوار سنگی منتظر باش. مه همین‌جا پیش مرضیه می‌مانم و در مخابره همرایت گپ می‌زنم.',
     5.4,
   ],
   doors: [
     M,
-    'When you have driven the guards off a truck, we come out and carry the sacks home.',
+    "When you've driven the guards off a truck, we'll come out and carry the sacks home.",
     'وقتی پیره‌دارها را از یک لاری دور کردی، ما می‌براییم و بوجی‌ها را به خانه می‌بریم.',
     5,
   ],
 } satisfies Record<string, Line>;
 export const DOWN = {
-  come: [FRIEND, "Seven o'clock. They are coming. Stay low until all three stand.", 'ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش.', 4],
+  come: [FRIEND, "Seven o'clock. They're coming. Stay low until all three have stopped.", 'ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش.', 4],
   begin: {
     hose: ['Shouting driver', 'No brakes! No brakes!', 'برک نیست! برک نیست!', 2.2],
     drum: ['Shouting driver', 'The wheels are burning!', 'تایرها دود می‌کند!', 2.2],
     water: ['Shouting driver', 'The engine is dying!', 'ماشین گل می‌شود!', 2.2],
   } as Record<Fault, Line>,
   stand: (n: number, at: Pair): Line => [FRIEND, `Truck ${n} has stopped: ${at[0]}.`, `لاری ${digits(n)} ایستاد شد: ${at[1]}.`, 2.6],
-  nobody: [G, 'Stay at your trucks! The gun truck comes in four minutes!', 'پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد!', 4.6],
+  nobody: [G, 'Stay at your trucks! The gun truck will be here in four minutes!', 'پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد!', 4.6],
 } satisfies Record<string, Line | ((...a: never[]) => Line) | Record<Fault, Line>>;
 export const FIGHT = {
   go: [FRIEND, 'Now. Go from wall to wall, and take one truck at a time.', 'حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن.', 4],
@@ -119,16 +119,21 @@ export const END = {
     5.6,
   ],
   what: [HERO, 'Our cliff? What has he done to it?', 'صخره ما؟ به صخره چی کرده؟', 3],
-  phone: [FRIEND, 'He gives his orders by telephone. So we must hear his telephone.', 'او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم.', 4],
+  phone: [
+    FRIEND,
+    'He gives his orders by telephone. So we have to listen in on his telephone.',
+    'او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم.',
+    4,
+  ],
 } satisfies Record<string, Line>;
 export const PLACES: Record<Fault, Pair> = { drum: ['on the ice', 'سر یخ'], water: ['at the last house', 'پیش خانه آخر'], hose: ['in the sand', 'در ریگ'] };
 export const NAMES: Record<Fault, Pair> = { drum: ['The ice', 'یخ'], water: ['The last house', 'خانه آخر'], hose: ['The sand', 'ریگ'] };
 export const CARD = {
   head: (n: number): Pair => [
-    `Truck ${n}: ${['it drives in front', 'it drives in the middle', 'it drives at the back'][n - 1]}`,
+    `Truck ${n}: ${['at the front', 'in the middle', 'at the back'][n - 1]}`,
     `لاری ${digits(n)}: ${['پیش می‌رود', 'در بین می‌رود', 'از پشت می‌رود'][n - 1]}`,
   ],
-  ask: ['What do you break? The map shows where this truck will stop.', 'چی را خراب می‌کنی؟ نقشه نشان می‌دهد که این لاری کجا می‌ماند.'] as Pair,
+  ask: ['What will you break? The map shows where this truck will stop.', 'چی را خراب می‌کنی؟ نقشه نشان می‌دهد که این لاری کجا می‌ماند.'] as Pair,
   fault: {
     drum: [
       ['Pull the hand brake tight', 'برک دستی را سخت کش کن'],
@@ -147,7 +152,10 @@ export const CARD = {
     `Truck ${n} blocks the street: truck ${k} stops behind it.`,
     `لاری ${digits(n)} راه را بند می‌کند: لاری ${digits(k)} پشت سرش می‌ماند.`,
   ],
-  alone: (n: number): Pair => [`${n} guards ride on this truck. Far apart is easier.`, `سر این لاری ${digits(n)} پیره‌دار است. دور از هم آسان‌تر است.`],
+  alone: (n: number): Pair => [
+    `${n} guards ride on this truck. Easier if the trucks stop far apart.`,
+    `سر این لاری ${digits(n)} پیره‌دار است. دور از هم آسان‌تر است.`,
+  ],
   foot: [
     ['{1} {2} {3} choose', '{1} {2} {3} انتخاب'],
     ['{E} do it', '{E} همین کار را بکن'],
@@ -165,11 +173,11 @@ export const GOAL = {
     ['Go back to Marzia', 'پس پیش مرضیه برو'],
     ['You can still change a truck with {E}', 'با {E} هنوز می‌توانی یک لاری را تغییر بدهی'],
   ] as [Pair, Pair],
-  wait: ['Stay behind the wall until the trucks stand', 'تا ایستاد شدن لاری‌ها پشت دیوار باش'] as Pair,
+  wait: ['Stay behind the wall until the trucks have stopped', 'تا ایستاد شدن لاری‌ها پشت دیوار باش'] as Pair,
   standing: (n: number): Pair => [`${n} of 3 trucks have stopped`, `${digits(n)} از ۳ لاری ایستاد شده`],
   fight: (n: number): Pair => [`Drive the guards off truck ${n}`, `پیره‌دارها را از لاری ${digits(n)} دور کن`],
   where: (at: Pair, k: number, all: number): Pair => [
-    `It stands ${at[0]}. ${k} ${k === 1 ? 'guard' : 'guards'} here, ${all} in all.`,
+    `It is ${at[0]}. ${k} ${k === 1 ? 'guard' : 'guards'} here, ${all} in all.`,
     `${at[1]} ایستاد است. اینجا ${digits(k)} پیره‌دار، همگی ${digits(all)}.`,
   ],
   ready: [
@@ -210,19 +218,19 @@ export const TEACH = {
   creep: ['{C} to crouch. The truck hides you from his lamp.', '{C} برای خم شدن. لاری ترا از چراغش پت می‌کند.'] as Pair,
   low: ['{C} to crouch behind the wall', '{C} برای خم شدن پشت دیوار'] as Pair,
   shoot: ['Hold {RightClick} to aim, {Click} to shoot', '{RightClick} را بگیر و نشان بگیر، با {Click} فیر کن'] as Pair,
-  load: ['{R} to load', '{R} برای پر کردن'] as Pair,
+  load: ['{R} to reload', '{R} برای پر کردن'] as Pair,
 };
 export const NUDGE = {
-  faults: [FRIEND, 'Go to the marked truck, on the side where the guard is not.', 'پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست.'],
-  back: [FRIEND, 'Come back up to us. We are beside the street, above the trucks.', 'پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم.'],
+  faults: [FRIEND, 'Go to the marked truck, on the side away from the guard.', 'پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست.'],
+  back: [FRIEND, "Come back up to us. We're beside the street, above the trucks.", 'پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم.'],
   fight: [
     FRIEND,
-    'Follow the marker to the truck. Kneel behind a stone wall, then shoot the guards.',
+    'Follow the marker to the truck. Crouch behind a stone wall, then shoot the guards.',
     'به طرف نشانی لاری برو. پشت دیوار سنگی خم شو، باز پیره‌دارها را بزن.',
   ],
   gun: [
     FRIEND,
-    'The gun truck stands at the marker. When its gun is silent, stand up and shoot.',
+    'The gun truck is at the marker. When its gun is silent, stand up and shoot.',
     'موتر ماشیندار پیش نشانی ایستاد است. وقتی ماشیندار خاموش شد، بالا شو و فیر کن.',
   ],
   sacks: [M, 'The sacks are at the back of the truck. Take one and bring it to the open door.', 'بوجی‌ها پشت لاری است. یکی را بگیر و به دروازه باز ببر.'],
@@ -237,11 +245,11 @@ export const LOST = {
     ['Stay near the marker.', 'نزدیک نشانی باش.'],
   ] as [Pair, Pair],
   fight: [
-    'Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again.',
+    'Do not run in the open street. Crouch behind a stone wall, shoot, and crouch again.',
     'در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو.',
   ] as Pair,
   gun: [
-    'Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent.',
+    'Behind a stone wall its bullets cannot reach you. Stand up only when the gun is silent.',
     'پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است.',
   ] as Pair,
 };

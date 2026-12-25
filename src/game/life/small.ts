@@ -295,8 +295,8 @@ export class Scope extends Act {
     if (this.tube) this.tube.rotation.set(-this.b - this.aim.pitch, this.a, 0, 'YXZ');
     this.L.ui.panel({
       title: ['Viewer', 'دوربین'],
-      note: ['Find the holes of the wooden pegs in the back wall.', 'سوراخ میخ‌های چوبی را در دیوار پشت پیدا کن.'],
-      main: ['E', this.fov > 5 ? ['Closer', 'نزدیک‌تر'] : ['Wide again', 'پس دورتر']],
+      note: ['Find the peg holes in the back wall.', 'سوراخ میخ‌های چوبی را در دیوار پشت پیدا کن.'],
+      main: ['E', this.fov > 5 ? ['Zoom in', 'نزدیک‌تر'] : ['Zoom out', 'پس دورتر']],
       keys: [
         ['W A S D', ['Turn', 'دور بده']],
         ['X', ['Step back', 'پس بیا']],
@@ -373,25 +373,25 @@ export class Knock {
         : pick(
             h < 5 || h > 21.5
               ? [
-                  ['It is night. Go home.', 'شب است. خانه‌ات برو.'],
+                  ["It's night. Go home.", 'شب است. خانه‌ات برو.'],
                   ['Who is it? Come back in the morning.', 'کیست؟ صبح بیا.'],
                 ]
               : h < 10
                 ? [
-                    ['We are having breakfast. Come later, please.', 'صبحانه می‌خوریم. پسان بیا، لطفاً.'],
-                    ['My husband has gone to the field already.', 'شوهرم وقت طرف زمین رفته.'],
+                    ["We're having breakfast. Come later, please.", 'صبحانه می‌خوریم. پسان بیا، لطفاً.'],
+                    ["My husband's already gone to the field.", 'شوهرم وقت طرف زمین رفته.'],
                     ['The children are at school.', 'اولادها مکتب رفته‌اند.'],
                   ]
                 : h < 16
                   ? [
-                      ['He is in the bazaar until evening.', 'تا شام در بازار است.'],
-                      ['Who is it? He is not at home now.', 'کیست؟ حالا خانه نیست.'],
-                      ['We do not need anything today, thank you.', 'امروز چیزی کار نداریم، تشکر.'],
+                      ["He's in the bazaar until evening.", 'تا شام در بازار است.'],
+                      ["Who is it? He's not home now.", 'کیست؟ حالا خانه نیست.'],
+                      ["We don't need anything today, thank you.", 'امروز چیزی کار نداریم، تشکر.'],
                     ]
                   : [
-                      ['We are busy now. Come for tea another day.', 'حالا مصروف استیم. یک روز دیگر چای بیا.'],
+                      ["We're busy now. Come for tea another day.", 'حالا مصروف استیم. یک روز دیگر چای بیا.'],
                       ['Is something wrong? No? Then good evening.', 'خیریت است؟ خیر باشد، شب خوش.'],
-                      ['Peace to you too. Greet your aunt from us.', 'سلامت باشی. به خاله‌ات سلام بگو.'],
+                      ['Peace to you too. Give our greetings to your aunt.', 'سلامت باشی. به خاله‌ات سلام بگو.'],
                     ],
           );
     setTimeout(() => {

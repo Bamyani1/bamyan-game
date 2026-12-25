@@ -166,7 +166,7 @@ const chai: Mission = {
           { who: K + ' (phone)', text: 'Jan Mohsen! It is your uncle! Are you still asleep?', dari: 'جان محسن! مه استم، کاکایت! هنوز خواب استی؟' },
           {
             who: N,
-            text: 'No, Kaka. I am already outside.',
+            text: "No, Kaka. I'm already outside.",
             dari: 'نی کاکا، بیرون استم.',
             cam: () => m.shot(p, h.yaw, { az: 0.3, d: 1.7, h: 1.6, look: 1.5, fov: 36 }),
           },
@@ -192,12 +192,12 @@ const chai: Mission = {
         m.teach('run', ['Hold {Shift} to run', '{Shift} را بگیر و بدو']);
         await m.reach(
           ['Walk to the motorbike', 'طرف موترسایکل برو'],
-          ['It stands beside your house', 'پهلوی خانه‌ات ایستاد است'],
+          ['It is beside your house', 'پهلوی خانه‌ات ایستاد است'],
           () => m.cars.get('bike')!.position,
           {
             r: 4,
             label: ['Motorbike', 'موترسایکل'],
-            nudge: [K + ' (phone)', 'Go to the yellow light. Your motorbike stands under it.', 'طرف روشنی زرد برو. موترسایکلت زیرش ایستاد است.'],
+            nudge: [K + ' (phone)', 'Go to the yellow light. Your motorbike is right under it.', 'طرف روشنی زرد برو. موترسایکلت زیرش ایستاد است.'],
           },
         );
       },
@@ -262,7 +262,7 @@ const chai: Mission = {
             tip = 1;
             m.chat([
               [N, 'Kaka, why are you shouting?', 'کاکا، چرا چیغ می‌زنی؟'],
-              [K + ' (phone)', 'So that you hear me. You are far away!', 'که صدایم را بشنوی. تو دور استی!'],
+              [K + ' (phone)', "So that you can hear me. You're far away!", 'که صدایم را بشنوی. تو دور استی!'],
             ]);
           }
         });
@@ -305,7 +305,7 @@ const chai: Mission = {
         await m.leave(['Get off the motorbike', 'از موترسایکل پایین شو']);
         await m.use(
           ['Sit down with Kaka Qurban', 'پیش کاکا قربان بشین'],
-          ['He sits in front of the tea house', 'پیش روی چایخانه نشسته است'],
+          ['He is sitting in front of the tea house', 'پیش روی چایخانه نشسته است'],
           'tea_seat_player',
           ['Sit down for tea', 'برای چای بشین'],
           4.5,
@@ -347,18 +347,18 @@ const chai: Mission = {
             dari: 'بشین، بشین. چای سبز با هیل، همان رقم که مادرکلانت دم می‌کرد.',
             do: sip,
           },
-          { cam: c.a, who: N, text: 'Thank you, Kaka jan. So, what is the work?', dari: 'تشکر، کاکا جان. خو، کار چیست؟' },
+          { cam: c.a, who: N, text: "Thank you, Kaka jan. So, what's the job?", dari: 'تشکر، کاکا جان. خو، کار چیست؟' },
           { cam: c.b, who: K, text: 'First tea, then work!', dari: 'اول چای، باز کار!' },
           { cam: c.a, secs: 2.2, do: sip },
           {
             cam: c.b,
             who: K,
-            text: 'All right. My potatoes are in sacks on the field, and my pickup stands beside them.',
+            text: 'All right. My potatoes are in sacks out in the field, and my pickup is right beside them.',
             dari: 'خو، باشد. کچالوهایم در بوجی سر زمین است، و پیکپم هم پهلویش ایستاد است.',
           },
           {
             who: K,
-            text: 'They must go to the bazaar today. Haji Murad buys them there, for the people in Kabul.',
+            text: 'They have to get to the bazaar today. Haji Murad buys them there, to sell in Kabul.',
             dari: 'امروز باید به بازار برسد. حاجی مراد آنجا می‌خرد، برای مردم کابل.',
           },
           { cam: c.a, who: N, text: 'And you want me to load them and drive them there.', dari: 'و می‌خواهی که مه بار کنم و ببرم.' },
@@ -371,7 +371,7 @@ const chai: Mission = {
           {
             cam: c.b,
             who: K,
-            text: 'I will go ahead to the field and wait for you there. You come on the motorbike.',
+            text: "I'll go ahead to the field and wait for you there. You follow on the motorbike.",
             dari: 'مه پیش می‌روم و سر زمین منتظرت می‌باشم. تو با موترسایکل بیا.',
           },
           { cam: c.b, who: K, text: 'But drink your tea first.', dari: 'مگر اول چایت را بخور.', do: () => m.g.player.heal(100) },
@@ -525,7 +525,7 @@ const rear = (m: Run) => {
 };
 const LOST: Pair[] = [
   ['There goes one. The goats will be happy.', 'یکی افتاد. بزها خوش می‌شوند.'],
-  ['Another one! Kaka must not hear about this.', 'یکی دیگر! کاکا خبر نشود.'],
+  ["Another one! Kaka mustn't hear about this.", 'یکی دیگر! کاکا خبر نشود.'],
   ['Hold on, potatoes, hold on!', 'محکم باشین کچالوها، محکم باشین!'],
 ];
 const SACKS = 6;
@@ -542,7 +542,7 @@ const kachalu: Mission = {
   dari: 'کچالو',
   sub: ['Drive six sacks to the bazaar without losing any.', 'شش بوجی را به بازار برسان و هیچ کدام را نینداز.'],
   why: [
-    "Kaka's potatoes must be sold in the bazaar today. Load the sacks and bring them there before Haji Murad goes to lunch.",
+    "Kaka's potatoes must be sold in the bazaar today. Load the sacks and take them there before Haji Murad closes his shop.",
     'کچالوی کاکا باید امروز در بازار فروخته شود. بوجی‌ها را بار کن و پیش از نان چاشت حاجی مراد برسان.',
   ],
   at: 'potato_field',
@@ -593,7 +593,7 @@ const kachalu: Mission = {
           {
             cam: c.both,
             who: K,
-            text: 'I am the boss. The boss does not carry sacks.',
+            text: "I'm the boss. The boss doesn't carry sacks.",
             dari: 'مه صاحب کار استم. صاحب کار بوجی نمی‌برد.',
             do: () => void k.play('talk_b', { loop: true }),
           },
@@ -605,7 +605,7 @@ const kachalu: Mission = {
           const left = four.filter((o) => !L.on.includes(o));
           const help = {
             left: () => left.length,
-            nudge: [K, 'The sacks lie beside the pickup. Take one and put it in the back.', 'بوجی‌ها پهلوی پیکپ است. یکی را بگیر و پشت پیکپ بمان.'] as Said,
+            nudge: [K, 'The sacks are beside the pickup. Take one and put it in the back.', 'بوجی‌ها پهلوی پیکپ است. یکی را بگیر و پشت پیکپ بمان.'] as Said,
           };
           m.goal(['Load the potatoes', 'کچالو را بار کن'], ['Pick up a sack with E', 'با {E} یک بوجی را بگیر'], help);
           left.forEach((o, i) => {
@@ -664,7 +664,7 @@ const kachalu: Mission = {
             'Now take them to Haji Murad at the depot in the bazaar. He closes in a few minutes, so be quick.',
             'حالا به گدام حاجی مراد در بازار ببرش. چند دقیقه بعد بسته می‌کند، پس زود شو.',
           ],
-          [K, 'But do not hit anything, or the sacks fall off. God be with you!', 'مگر به جایی نزنی که بوجی‌ها می‌افتد. خدا همراهت!'],
+          [K, "But don't hit anything, or the sacks will fall off. God be with you!", 'مگر به جایی نزنی که بوجی‌ها می‌افتد. خدا همراهت!'],
         ]);
       },
     },
@@ -710,7 +710,7 @@ const kachalu: Mission = {
           own = Math.max(Math.abs(v.speed), own - 12 * dt);
           left -= dt;
           g.ui.timer(left);
-          if (left <= 0) m.fail(['Too late. Haji Murad closed his book and went to lunch.', 'ناوقت رسیدی. حاجی مراد کتابش را بسته کرد و نان چاشت رفت.']);
+          if (left <= 0) m.fail(['Too late. Haji Murad has closed his shop.', 'ناوقت رسیدی. حاجی مراد کتابش را بسته کرد و نان چاشت رفت.']);
           const y = (v.position.y - py) / Math.max(dt, 1e-3);
           py = v.position.y;
           if (y - vy > 5.5 && air > 0.3) L.drop(0.5);
@@ -729,7 +729,7 @@ const kachalu: Mission = {
             said = true;
             m.chat([
               [K + ' (phone)', 'How are my potatoes?', 'کچالوهایم چطور است؟'],
-              [N, "Don't worry, Kaka. I am driving carefully.", 'غم نخور، کاکا. به احتیاط می‌رانم.'],
+              [N, "Don't worry, Kaka. I'm driving carefully.", 'غم نخور، کاکا. به احتیاط می‌رانم.'],
             ]);
           }
         });
@@ -790,7 +790,7 @@ const kachalu: Mission = {
             who: 'Haji Murad',
             text:
               n === SACKS
-                ? 'Six sacks. All six! Are you really from the family of Qurban?'
+                ? "Six sacks. All six! Are you really from Qurban's family?"
                 : `I ordered six sacks. I count ${['none', 'one', 'two', 'three', 'four', 'five'][n]}.`,
             dari:
               n === SACKS
@@ -807,13 +807,13 @@ const kachalu: Mission = {
           {
             cam: c.b,
             who: 'Haji Murad',
-            text: `Here, ${pay} afghani. Get the springs of that pickup repaired.`,
+            text: `Here, ${pay} afghani. Get the springs on that pickup fixed.`,
             dari: `بگیر، ${digits(pay)} افغانی. کمانی آن موتر را جور کن.`,
           },
           { cam: c.a, ...rings(m, call) },
           {
             who: B + ' (phone)',
-            text: 'Jan Mohsen, it is me, your friend Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche.',
+            text: "Jan Mohsen, it's me, your friend Basir! Come to the cliff! Last night somebody was digging in the caves beside the great niche.",
             dari: 'جان محسن، مه استم، رفیقت بصیر! پیش صخره بیا! دیشب کسی در مغاره‌های پهلوی طاق کلان کندن‌کاری کرده.',
           },
           {
@@ -821,7 +821,7 @@ const kachalu: Mission = {
             text: 'Ustad Zahra is here, the professor who takes care of the old paintings. She needs somebody who can climb.',
             dari: 'استاد زهرا هم اینجاست، همان که از نقاشی‌های کهنه نگهداری می‌کند. یک نفر کار دارد که بالا شده بتواند.',
           },
-          { who: N, text: 'Tell her I am coming.', dari: 'برایش بگو که آمدم.' },
+          { who: N, text: "Tell her I'm coming.", dari: 'برایش بگو که آمدم.' },
         ]);
         m.data.pay = pay;
       },
@@ -834,15 +834,15 @@ const WHAT = ['A fresh trench, cut with a shovel', 'Tool marks across the old pl
 const SAY: Said[] = [
   [
     Z + ' (phone)',
-    'I got your picture. They dug a hole to get behind the painted wall. It is fourteen hundred years old!',
+    "I got your picture. They dug a hole to get behind the painted wall. It's fourteen hundred years old!",
     'عکست رسید. زمین را کنده‌اند که پشت دیوار نقاشی برسند. این دیوار هزار و چارصد سال عمر دارد!',
   ],
   [
     Z + ' (phone)',
-    'They have cut a painting out of the wall! It was a hand with a lamp. That is what they came for.',
+    "They've cut a painting out of the wall! It was a hand with a lamp. That's what they came for.",
     'یک نقاشی را از دیوار بریده‌اند! یک دست بود با چراغ. از خاطر همین آمده بودند.',
   ],
-  [B, 'Look, boot prints. They are fresh. The thieves were here a short time ago!', 'ببین، جای بوت. تازه است. دزدها همین چند دقیقه پیش اینجا بودند!'],
+  [B, "Look, boot prints! They're fresh. The thieves were here not long ago!", 'ببین، جای بوت. تازه است. دزدها همین چند دقیقه پیش اینجا بودند!'],
 ];
 /** Down from the cliff: a short shot of the two running to Kaka's pickup, where the chase begins. */
 async function runDown(m: Run) {
@@ -881,7 +881,7 @@ async function runDown(m: Run) {
     {
       cam: m.shot({ ...at(4, 0), y: a.y, yaw: u }, u, { az: 2.6, d: 8.5, h: 1.9, look: 1.1, fov: 44 }),
       who: B,
-      text: "Quick, to Kaka's pickup! The police are too far away. We must follow them!",
+      text: "Quick, to Kaka's pickup! The police are too far away. We have to follow the thieves!",
       dari: 'زود، طرف پیکپ کاکا! پولیس دور است. باید خودمان پشتشان برویم!',
       secs: 2.9,
     },
@@ -939,7 +939,7 @@ const niche: Mission = {
           {
             cam: c.b,
             who: Z,
-            text: "Salaam. You are Jan Mohsen, Qurban's nephew? I am Zahra. I study the old paintings in this cliff.",
+            text: "Salaam. You're Jan Mohsen, Qurban's nephew? I'm Zahra. I study the old paintings in this cliff.",
             dari: 'سلام. تو جان محسن استی، برادرزاده قربان؟ مه زهرا استم. نقاشی‌های کهنه این صخره را مطالعه می‌کنم.',
             do: () => {
               shade(m, g.player.position, z.position, 2, 1.2);
@@ -950,7 +950,7 @@ const niche: Mission = {
           {
             cam: c.b,
             who: Z,
-            text: 'Yes. This morning there was fresh dust on the stairs inside the cliff. I think they are thieves.',
+            text: 'Yes. This morning there was fresh dust on the stairs inside the cliff. I think it was thieves.',
             dari: 'بلی. امروز صبح سر زینه‌های داخل صخره خاک نو بود. فکر می‌کنم دزد استند.',
           },
           {
@@ -977,7 +977,7 @@ const niche: Mission = {
             dari: 'از هر کاری که کرده‌اند عکس بگیر. با عکس، پولیس گپم را باور می‌کند.',
           },
           { cam: c.a, who: N, text: 'And if the thieves are still up there?', dari: 'اگر دزدها هنوز بالا باشند چی؟' },
-          { cam: c.both, who: B, text: 'Then we come down again, very quietly!', dari: 'باز بی‌صدا پس پایین می‌شویم!' },
+          { cam: c.both, who: B, text: "Then we'll come down again, very quietly!", dari: 'باز بی‌صدا پس پایین می‌شویم!' },
         ]);
         void z.play(null);
       },
@@ -1006,7 +1006,7 @@ const niche: Mission = {
             r: 3,
             foot: true,
             label: ['Stairs', 'زینه‌ها'],
-            nudge: [B, 'Come, the stairs begin under the yellow light!', 'بیا، زینه‌ها از زیر روشنی زرد شروع می‌شود!'],
+            nudge: [B, 'Come on, the stairs start under the yellow light!', 'بیا، زینه‌ها از زیر روشنی زرد شروع می‌شود!'],
           },
         );
         m.chat([[B, 'Count the steps with me. I always lose count after a hundred.', 'زینه‌ها را همراهم حساب کن. مه همیشه بعد از صد غلط می‌کنم.']]);
@@ -1021,9 +1021,9 @@ const niche: Mission = {
               'در زمان قدیم راهب‌ها در این اتاق‌ها زندگی می‌کردند. پدرکلان مه هم، وقتی خرد بود.',
             ],
           ],
-          [0.55, [N, 'Basir, do you never get tired?', 'بصیر، تو هیچ مانده نمی‌شوی؟']],
+          [0.55, [N, "Basir, don't you ever get tired?", 'بصیر، تو هیچ مانده نمی‌شوی؟']],
           [0.6, [B, 'No. Are you tired?', 'نی. تو مانده شدی؟']],
-          [0.82, [N, 'No, no. I am only... looking at the wall.', 'نی، نی. مه فقط... دیوار را سیل می‌کنم.']],
+          [0.82, [N, "No, no. I'm just... looking at the wall.", 'نی، نی. مه فقط... دیوار را سیل می‌کنم.']],
         ];
         let dug = false;
         m.each(() => {
@@ -1034,7 +1034,7 @@ const niche: Mission = {
             m.chat([
               [
                 B,
-                'Look, this is where they were digging! Ustad wants us to start at the top. Then we come back here.',
+                "Look, this is where they were digging! Ustad wants us to start at the top. Then we'll come back here.",
                 'ببین، اینجا را کنده‌اند! استاد گفت اول تا بالا برویم. باز پس اینجا می‌آییم.',
               ],
             ]);
@@ -1088,13 +1088,13 @@ const niche: Mission = {
           },
           {
             who: B,
-            text: 'We are fifty-five metres up. The head of the big statue was here. Salsal saw this every day.',
+            text: "We're fifty-five metres up. The big statue's head was right here. Salsal saw this every day.",
             dari: 'پنجاه و پنج متر بالا استیم. سر پیکره کلان همینجا بود. صلصال هر روز همین را می‌دید.',
             secs: 4.2,
           },
           {
             who: N,
-            text: 'The whole valley. I know every road down there, but I never saw it like this.',
+            text: "The whole valley. I know every road down there, but I've never seen it like this.",
             dari: 'تمام دره معلوم می‌شود. هر سرکش را بلدم، مگر هیچ وقت این‌طور ندیده بودم.',
             secs: 4.6,
           },
@@ -1188,7 +1188,7 @@ const niche: Mission = {
             {
               left: () => todo.length,
               way: false,
-              nudge: [B, 'Go near a yellow mark, press P, and take the picture.', 'نزدیک یک نشانی زرد برو، {P} را بزن و عکس بگیر.'],
+              nudge: [B, 'Go near a yellow marker, press P, and take the picture.', 'نزدیک یک نشانی زرد برو، {P} را بزن و عکس بگیر.'],
             },
           );
           g.ui.meter([`Pictures: ${3 - todo.length} of 3`, `عکس: ${digits(3 - todo.length)} از ۳`], 3 - todo.length, 3);
@@ -1243,7 +1243,7 @@ const niche: Mission = {
         const me = g.player.position.clone();
         await m.say(
           B,
-          'Jan Mohsen, look down! There is a pickup, and men are carrying something to it!',
+          "Jan Mohsen, look down! There's a pickup, and some men are carrying something to it!",
           'جان محسن، پایین را ببین! یک پیکپ است، و چند نفر چیزی را طرفش می‌برند!',
         );
         await m.guard(g.ui.fade(1, 0.4));
@@ -1276,7 +1276,7 @@ const niche: Mission = {
           {
             cam: m.shot({ x: Lx, z: Lz, y: W.heightAt(Lx, Lz), yaw: ang }, ang, { az: 2.35, d: 11, h: 4.2, look: 0.9, fov: 40, to: 0.12, push: 1.2 }),
             who: D,
-            text: 'Quickly, bring it here. And do not drop it!',
+            text: "Quick, bring it here. And don't drop it!",
             dari: 'زود شوین، بیارینش اینجا. نیندازینش!',
             do: () => {
               void l1.walkTo(q(3.4, 0.4).x, q(3.4, 0.4).z, { run: true });
@@ -1320,7 +1320,7 @@ const niche: Mission = {
           },
           {
             who: B,
-            text: 'They have the painting from the cliff! Jan Mohsen, they are getting away!',
+            text: "They've got the painting from the cliff! Jan Mohsen, they're getting away!",
             dari: 'نقاشی صخره پیش آن‌هاست! جان محسن، می‌گریزند!',
             cam: () => {
               const e = q(-12, 7),
@@ -1355,21 +1355,21 @@ const CHASE: [number, number][] = [
 ];
 const HIT: Said[] = [
   [B, 'Again! Hit them again!', 'باز! باز بزنشان!'],
-  [N, 'Kaka will be so angry about his pickup.', 'کاکا از خاطر پیکپش بسیار قهر می‌شود.'],
+  [N, "Kaka's going to be so angry about his pickup.", 'کاکا از خاطر پیکپش بسیار قهر می‌شود.'],
   [B, 'We hit them! I saw it!', 'خورد! مه دیدم!'],
   [N, 'That was for the wall in the cliff!', 'این از خاطر دیوار صخره بود!'],
-  [B, 'One more and they will have to walk!', 'یکی دیگر بزنی، پیاده می‌روند!'],
+  [B, "One more and they'll have to walk!", 'یکی دیگر بزنی، پیاده می‌روند!'],
 ];
 const NEAR: Said[] = [
   [B, 'I closed my eyes. Are we dead?', 'چشم‌هایم را بسته کردم. مردیم؟'],
   [N, 'There was room. Not much.', 'جای بود. مگر کم بود.'],
-  [B, 'That man shouted a word that I am not allowed to say.', 'آن آدم یک گپ زد که مه گفته نمی‌توانم.'],
+  [B, "That man shouted a word I'm not allowed to say.", 'آن آدم یک گپ زد که مه گفته نمی‌توانم.'],
   [N, 'He saw us. I think.', 'ما را دید. فکر کنم.'],
 ];
 const FAR: Said[] = [
-  [B, 'They are getting away! Faster!', 'دور شدند! تیزتر برو!'],
-  [B, 'Can it not go faster than this?', 'موتر تیزتر از این نمی‌رود؟'],
-  [N, 'Come on, come on. This pickup is old, but it is strong.', 'برو، برو. این موتر کهنه است، مگر قوی است.'],
+  [B, "They're getting away! Faster!", 'دور شدند! تیزتر برو!'],
+  [B, "Can't it go any faster?", 'موتر تیزتر از این نمی‌رود؟'],
+  [N, "Come on, come on. This pickup is old, but it's strong.", 'برو، برو. این موتر کهنه است، مگر قوی است.'],
 ];
 /** The thieves' pickup: a blue that stands out from dust and fields. */
 const THIEF = 0x1f4f8f;
@@ -1460,7 +1460,7 @@ const dust: Mission = {
         if (!m.data.from)
           m.chat([
             [N, 'Basir! Get out, this is dangerous!', 'بصیر! پایین شو، خطر دارد!'],
-            [B, 'Too late, we are driving! We must get the painting back!', 'ناوقت شد، موتر روان است! باید نقاشی را پس بگیریم!'],
+            [B, "Too late, we're already moving! We have to get the painting back!", 'ناوقت شد، موتر روان است! باید نقاشی را پس بگیریم!'],
           ]);
         t.setAi(ai);
         m.after(() => g.ui.unmark('goal'), true);
@@ -1471,8 +1471,8 @@ const dust: Mission = {
             seat = i;
             if (i) {
               m.goal(
-                ['Stay with the thieves', 'پشت دزدها باش'],
-                ['Keep them close. Ram them to slow them down.', 'نزدیکشان باش. به موترشان بزن تا آهسته شوند.'],
+                ['Keep up with the thieves', 'پشت دزدها باش'],
+                ['Stay close. Ram them to slow them down.', 'نزدیکشان باش. به موترشان بزن تا آهسته شوند.'],
                 { way: false, left: () => -Math.floor(walked / 40) },
               );
               g.ui.mark({ id: 'goal', pos: () => t.position, kind: 'objective', high: true });
@@ -1535,10 +1535,7 @@ const dust: Mission = {
               m.data.from = Math.max(1, m.data.gone);
               m.fail(
                 ['The dust settled, and the thieves were gone.', 'خاک نشست و دزدها رفته بودند.'],
-                [
-                  'Stay closer than 160 metres. Each time you hit them, they get slower.',
-                  'از ۱۶۰ متر نزدیک‌تر باش. هر بار که به موترشان بزنی، آهسته‌تر می‌شوند.',
-                ],
+                ['Stay within 160 metres. Each time you hit them, they get slower.', 'از ۱۶۰ متر نزدیک‌تر باش. هر بار که به موترشان بزنی، آهسته‌تر می‌شوند.'],
               );
             }
             if (calm <= 0 && seat) {
@@ -1629,7 +1626,7 @@ const dust: Mission = {
               ease: 'linear',
             },
             who: B,
-            text: 'They went up into the old ruined city. Its name is Shahr-e Gholghola, the City of Screams.',
+            text: "They went up into the old ruined city. It's called Shahr-e Gholghola, the City of Screams.",
             dari: 'به شهر ویران بالا شدند. نامش شهر غلغله است، یعنی شهر چیغ و فریاد.',
             secs: 4.8,
           },
@@ -1637,11 +1634,11 @@ const dust: Mission = {
           {
             cam: () => m.shot(at(0, 0, 0), h + Math.PI, { az: 0.15, d: 4.6, h: 1.95, look: 1.5, fov: 42, push: 0.4 }),
             who: N,
-            text: 'That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors.',
+            text: "That's only the wind. This evening I'll go up and get the painting back. You stay in the pickup and lock the doors.",
             dari: 'آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن.',
           },
           { cam: c.b, who: B, text: 'The locks are broken.', dari: 'قفل‌ها خراب است.' },
-          { cam: c.a, who: N, text: 'Then hide if somebody comes.', dari: 'پس اگر کسی آمد، پنهان شو.' },
+          { cam: c.a, who: N, text: 'Then hide if anybody comes.', dari: 'پس اگر کسی آمد، پنهان شو.' },
         ]);
       },
     },
@@ -1650,9 +1647,9 @@ const dust: Mission = {
 
 /* 5 */
 const WATCH: Pair[] = [
-  ['Who is there?', 'کی است آنجا؟'],
+  ["Who's there?", 'کی است آنجا؟'],
   ['Hey, you! Stop!', 'او بچه! ایستاد شو!'],
-  ['It is the driver! Get him!', 'همو دریور است! بگیرینش!'],
+  ["It's the driver! Get him!", 'همو دریور است! بگیرینش!'],
 ];
 /** On a cut: on his feet again at once, whatever the last blow did to him. */
 export const upright = (n: Npc) => {
@@ -1812,11 +1809,11 @@ const ghol: Mission = {
         m.chat([
           [
             B,
-            'I watched them. Six men guard the way up. Their boss sits at the top with the painting. They call him Dalal.',
+            "I've been watching them. Six men are guarding the way up. Their boss is at the top with the painting. They call him Dalal.",
             'سیلشان کردم. شش نفر راه را پیره می‌کنند. صاحبشان با نقاشی سر قله نشسته. دلال صدایش می‌کنند.',
           ],
-          [B, 'When it is dark, somebody comes and buys it from him.', 'تاریک که شد، یک نفر می‌آید و از پیشش می‌خرد.'],
-          [N, 'Then I must be there before the buyer.', 'پس باید پیش از خریدار برسم.'],
+          [B, "When it's dark, somebody's coming to buy it from him.", 'تاریک که شد، یک نفر می‌آید و از پیشش می‌خرد.'],
+          [N, 'Then I have to get there before the buyer.', 'پس باید پیش از خریدار برسم.'],
         ]);
         /* the hints come one at a time, when they are of use; how to do it stays on screen until the first man is down */ const HOW: Pair = [
             'C to crouch. Press E behind a man to knock him out.',
@@ -1837,7 +1834,7 @@ const ghol: Mission = {
             g.ui.toast(
               ['Go in quietly', 'بی‌صدا داخل برو'],
               [
-                'C to crouch. Stay out of the red cones on the map, or come up behind them and press E.',
+                'C to crouch. Stay out of the red cones on the map, or come up behind a man and press E.',
                 '{C} خم رفتن. در نقشه از جاهای سرخ دور باش، یا از پشت سرشان بیا و {E} را بزن.',
               ],
             );
@@ -1902,14 +1899,14 @@ const ghol: Mission = {
           {
             cam: c.both,
             who: D,
-            text: m.data.seen ? 'All this trouble for a piece of plaster?' : 'You walked past six of my men. I should pay you instead of them.',
+            text: m.data.seen ? 'All this trouble for a piece of plaster?' : 'You got past six of my men. I should be paying you, not them.',
             dari: m.data.seen ? 'اینقدر جنجال برای یک توته گچ؟' : 'از پیش شش نفرم تیر شدی. باید معاش آن‌ها را به تو بدهم.',
           },
           { cam: c.a, who: N, text: 'Give the painting back. It belongs to the people of this valley.', dari: 'نقاشی را پس بده. از مردم همین دره است.' },
           {
             cam: c.b,
             who: D,
-            text: 'I will give you money, as much as a driver earns in two years. Take it and go home.',
+            text: "I'll give you money, as much as a driver earns in two years. Take it and go home.",
             dari: 'برایت پیسه می‌دهم، معاش دو ساله یک دریور. بگیر و خانه‌ات برو.',
           },
           { cam: c.a, who: N, text: 'This is my home.', dari: 'خانه‌ام همینجاست.' },
@@ -1948,7 +1945,7 @@ const ghol: Mission = {
               },
               cam: () => seen(m, d, { az: 0.35, d: 2, h: 1.4, look: 1.35, fov: 36 }),
               who: D,
-              text: 'Boys, help me! Do not let him take it!',
+              text: "Boys, help me! Don't let him take it!",
               dari: 'بچه‌ها، کمکم کنین! نمانین که ببردش!',
             },
           ]);
@@ -1965,7 +1962,7 @@ const ghol: Mission = {
           d.setHostile(true, { damage: 17, reach: 1.9, aggro: 90 });
           label = ['Dalal is furious', 'دلال سخت قهر است'];
           max = 80;
-          m.goal(['Beat Dalal', 'دلال را بزن'], ['He hits harder now. Guard, then answer.', 'حالا محکم‌تر می‌زند. اول خود را نگاه کن، باز بزن.']);
+          m.goal(['Beat Dalal', 'دلال را بزن'], ['He hits harder now. Guard, then hit back.', 'حالا محکم‌تر می‌زند. اول خود را نگاه کن، باز بزن.']);
           await m.until(() => d.down || d.health <= 0);
         }
         beaten = true;
@@ -2018,7 +2015,7 @@ const ghol: Mission = {
           { cam: () => m.shot(() => P.position, P.yaw, { az: Math.PI - 0.5, d: 3.4, h: 2, look: 1.5, fov: 46 }), ...rings(m) },
           {
             who: Z + ' (phone)',
-            text: 'Jan Mohsen, you have it? Then bring it home! The whole village is waiting at the big niche with lamps.',
+            text: "Jan Mohsen, you've got it? Then bring it home! The whole village is waiting at the great niche with lamps.",
             dari: 'جان محسن، گرفتی‌اش؟ پس خانه‌اش بیار! تمام قریه با چراغ پیش طاق کلان منتظر است.',
           },
         ]); /* it stays in his hands until the screen is black */
@@ -2074,13 +2071,13 @@ const light: Mission = {
           v = pickup(m),
           end = onRoad(g, spot(g, 'crowd_centre').x, spot(g, 'crowd_centre').z, 3.4, 300);
         if (!g.player.vehicle) await m.ride(['Get in the pickup', 'در پیکپ بالا شو'], ['Press E next to the door', 'پهلوی دروازه {E} را بزن'], v);
-        carWatch(m, v, ['The pickup stopped for good. Do not let them ram it so often.', 'پیکپ دیگر نمی‌رود. نمان که اینقدر به آن بزنند.']);
+        carWatch(m, v, ['The pickup is wrecked. Do not let them ram it so often.', 'پیکپ دیگر نمی‌رود. نمان که اینقدر به آن بزنند.']);
         g.audio.music('tense');
         m.chat([
           [B, 'While you were up there, I drove the pickup a little. Only forwards!', 'تا تو بالا بودی، مه پیکپ را یک کمی راندم. فقط پیش رو!'],
           [
             N,
-            'We will talk about that later. Put on your seat belt. We are taking the painting home to the niche.',
+            "We'll talk about that later. Put on your seat belt. We're taking the painting home to the niche.",
             'در این باره باز گپ می‌زنیم. کمربندت را بسته کن. نقاشی را پس خانه‌اش می‌بریم، پیش طاق.',
           ],
         ]);
@@ -2134,7 +2131,7 @@ const light: Mission = {
                 m.chat([
                   [
                     B,
-                    "Two cars behind us! Those are Dalal's other men! They want to take the painting again!",
+                    "Two cars behind us! Those are Dalal's other men! They want the painting back!",
                     'دو موتر پشت ماست! آدم‌های دیگر دلال استند! می‌خواهند نقاشی را باز بگیرند!',
                   ],
                 ]);
@@ -2151,14 +2148,14 @@ const light: Mission = {
               g.ui.unmark('hunter' + i);
               delete hunters[i];
               lost++;
-              if (lost === 1 && home >= 320) m.remark([B, 'One of the two cars has given up!', 'یکی از دو موتر دست کشید!']);
+              if (lost === 1 && home >= 320) m.remark([B, 'One of the cars has given up!', 'یکی از دو موتر دست کشید!']);
               if (lost === 2) {
                 g.audio.music('explore');
                 m.chat([
-                  [B, 'They are gone. Look, there are lamps everywhere!', 'رفتند. ببین، هر طرف چراغ است!'],
+                  [B, "They're gone. Look, there are lamps everywhere!", 'رفتند. ببین، هر طرف چراغ است!'],
                   [
                     N,
-                    'The whole valley has come. With so many people here, the thieves are afraid to come near.',
+                    "The whole valley has come. With so many people here, the thieves won't dare come near.",
                     'تمام دره آمده. پیش اینقدر مردم، دزدها از ترس نزدیک نمی‌آیند.',
                   ],
                 ]);
@@ -2369,7 +2366,7 @@ const light: Mission = {
           {
             cam: two1.b,
             who: Z,
-            text: 'Put the painting here, beside the lamps. Tomorrow I will put it back on its wall.',
+            text: "Put the painting here, beside the lamps. Tomorrow I'll put it back on its wall.",
             dari: 'نقاشی را اینجا بمان، پهلوی چراغ‌ها. صبا مه پس به دیوارش محکم می‌کنم.',
             do: () => {
               toMe();

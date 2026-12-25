@@ -131,13 +131,13 @@ function pads() {
 }
 /** One at a time, while it takes long. */
 const TIPS: Pair[] = [
-  ['Shops close in the evening. Sleep at home to get to the morning.', 'دکان‌ها شام بسته می‌شود. در خانه خواب کن تا صبح شود.'],
-  ['The journal lists what there is to do, with the nearest first.', 'در ژورنال همه کارها نوشته است، نزدیک‌ترین اول.'],
-  ['Walk up to a place and its page opens in the guide book.', 'نزدیک یک جای برو، صفحه‌اش در کتاب راهنما باز می‌شود.'],
+  ['Shops close in the evening. Sleep at home to skip to morning.', 'دکان‌ها شام بسته می‌شود. در خانه خواب کن تا صبح شود.'],
+  ['The journal lists things to do, nearest first.', 'در ژورنال همه کارها نوشته است، نزدیک‌ترین اول.'],
+  ['Walk up to a place to open its page in the guide book.', 'نزدیک یک جای برو، صفحه‌اش در کتاب راهنما باز می‌شود.'],
   ['Ask for a lower price at the food stalls before you buy.', 'پیش از خریدن خوردنی بگو که ارزان‌تر بدهد.'],
-  ['Hard knocks throw sacks off, and passengers pay less for them.', 'تکر سخت بوجی‌ها را می‌اندازد، و مسافرها کمتر پیسه می‌دهند.'],
-  ['The donkey can be ridden when its back is free.', 'وقتی پشت خر خالی باشد، سوارش شده می‌توانی.'],
-  ['Click anywhere on the big map to be shown the way.', 'در نقشه کلان هر جا را بزنی، راهش را نشان می‌دهد.'],
+  ['Hard knocks throw sacks off and cut what passengers pay.', 'تکر سخت بوجی‌ها را می‌اندازد، و مسافرها کمتر پیسه می‌دهند.'],
+  ['You can ride the donkey when he has no load.', 'وقتی پشت خر خالی باشد، سوارش شده می‌توانی.'],
+  ['Click anywhere on the big map to see the way there.', 'در نقشه کلان هر جا را بزنی، راهش را نشان می‌دهد.'],
 ];
 /** What is being made, in Dari. */
 const DOING: Record<string, string> = {
@@ -158,7 +158,7 @@ const DOING: Record<string, string> = {
   'Drawing the map': 'نقشه را می‌کشیم',
   'Preparing the missions': 'ماموریت‌ها را تیار می‌کنیم',
   'Sweeping the yard': 'حویلی را جارو می‌کنیم',
-  'Sweeping the yard, this takes longer on the first visit': 'حویلی را جارو می‌کنیم، کمی دیگر می‌گیرد',
+  'Sweeping the yard. This takes longer the first time': 'حویلی را جارو می‌کنیم، کمی دیگر می‌گیرد',
   Ready: 'تیار',
 };
 /** How long the loading took last time, in ms, and how far through that time each step came. */ let past: { total: number; at: [number, number][] } | null =

@@ -43,23 +43,23 @@ const FOLK: { m: NpcModel; n: string; way: Pair; bye: Pair }[] = [
   {
     m: 'woman_a',
     n: 'A teacher',
-    way: ['I have forty-one children in my class. In this van it is finally quiet.', 'در صنفم چهل و یک شاگرد دارم. در این موتر آخر آرامی است.'],
+    way: ["I have forty-one children in my class. It's finally quiet in this van.", 'در صنفم چهل و یک شاگرد دارم. در این موتر آخر آرامی است.'],
     bye: ['Drive carefully. My pupils walk along this road.', 'احتیاط کن. شاگردهایم از همین سرک می‌روند.'],
   },
   {
     m: 'man_b',
     n: 'A potato trader',
     way: [
-      'When I sell my potatoes, the price goes up. When I keep them, it goes down.',
+      'As soon as I sell my potatoes, the price goes up. If I keep them, it drops.',
       'کچالو را که می‌فروشم، قیمت بالا می‌رود. که نگاه می‌کنم، پایین می‌آید.',
     ],
-    bye: ['Thank you. Next time I will bring you a sack of potatoes.', 'تشکر. دفعه دیگر یک بوجی کچالو برایت می‌آورم.'],
+    bye: ["Thank you. Next time I'll bring you a sack of potatoes.", 'تشکر. دفعه دیگر یک بوجی کچالو برایت می‌آورم.'],
   },
   {
     m: 'woman_c',
     n: 'A grandmother',
-    way: ['These apricots are for my daughter. I have eaten half of them already.', 'این زردآلوها از دخترم است. نیمش را خودم خوردم.'],
-    bye: ['Take some apricots, my son. You are too thin.', 'چند دانه زردآلو بگیر، بچیم. بسیار لاغر استی.'],
+    way: ["These apricots are for my daughter. I've already eaten half of them.", 'این زردآلوها از دخترم است. نیمش را خودم خوردم.'],
+    bye: ["Take some apricots, my son. You're too thin.", 'چند دانه زردآلو بگیر، بچیم. بسیار لاغر استی.'],
   },
   {
     m: 'man_c',
@@ -71,18 +71,18 @@ const FOLK: { m: NpcModel; n: string; way: Pair; bye: Pair }[] = [
     m: 'man_a',
     n: 'A student',
     way: ['Tomorrow I have an exam on the history of this valley. Do you know anything about it?', 'صبا امتحان تاریخ همین دره را دارم. تو چیزی از آن می‌فهمی؟'],
-    bye: ['If I pass, I will pay you double next time.', 'اگر کامیاب شدم، دفعه دیگر دو چند کرایه می‌دهم.'],
+    bye: ["If I pass, I'll pay you double next time.", 'اگر کامیاب شدم، دفعه دیگر دو چند کرایه می‌دهم.'],
   },
   {
     m: 'boy',
     n: 'A schoolboy',
     way: ['Is this van faster than a horse?', 'این موتر از اسپ تیزتر می‌رود؟'],
-    bye: ['Please beep the horn, so that my friends see me!', 'هارن بزن که رفیق‌هایم مرا ببینند!'],
+    bye: ['Please beep the horn, so my friends see me!', 'هارن بزن که رفیق‌هایم مرا ببینند!'],
   },
   {
     m: 'woman_b',
     n: 'A weaver',
-    way: ['One carpet takes me four months. I am bringing the money home.', 'یک قالین چار ماه وقتم را می‌گیرد. پیسه‌اش را خانه می‌برم.'],
+    way: ["One carpet takes me four months. I'm bringing the money home.", 'یک قالین چار ماه وقتم را می‌گیرد. پیسه‌اش را خانه می‌برم.'],
     bye: ['God bless you. Go safely.', 'خیر ببینی. به خیر بروی.'],
   },
   {
@@ -94,7 +94,7 @@ const FOLK: { m: NpcModel; n: string; way: Pair; bye: Pair }[] = [
   {
     m: 'man_b',
     n: 'A shepherd',
-    way: ['My dog does not like cars. He is walking home.', 'سگم موتر را خوش ندارد. پیاده خانه می‌رود.'],
+    way: ["My dog doesn't like cars. He's walking home.", 'سگم موتر را خوش ندارد. پیاده خانه می‌رود.'],
     bye: ['Stop here. I hope my dog is home already.', 'همینجا ایستاد کن. خدا کند سگم خانه رسیده باشد.'],
   },
 ];
@@ -127,7 +127,7 @@ export class Line extends Act {
     dari: 'مینی‌بس دره',
     icon: 'sack',
     note: [
-      'Take people home to the villages down the valley, as far as Shahr-e Zuhak. Every passenger pays by the kilometre, and more for a soft ride.',
+      'Take people home to the villages down the valley, as far as Shahr-e Zuhak. Every passenger pays by the kilometre, and more for a smooth ride.',
       'مردم را به قریه‌های پایین دره ببر، تا شهر ضحاک. هر مسافر فی کیلومتر پیسه می‌دهد، و برای آرام راندن زیادتر.',
     ],
     hours: [6, 18],
@@ -234,7 +234,7 @@ export class Line extends Act {
     const a = this.soft;
     this.soft = Math.max(0, this.soft - n);
     if (a > 60 && this.soft <= 60)
-      void this.g.ui.say(this.inside[0].who.n, ['Slowly! We are people, not potatoes.', 'آهسته! ما آدم استیم، کچالو نیستیم.'], undefined, 2.6);
+      void this.g.ui.say(this.inside[0].who.n, ["Slowly! We're people, not potatoes.", 'آهسته! ما آدم استیم، کچالو نیستیم.'], undefined, 2.6);
     else if (a > 25 && this.soft <= 25)
       void this.g.ui.say(this.inside[0].who.n, ['Stop shaking us! I want to get home alive.', 'اینقدر تکان نده! می‌خواهم زنده خانه برسم.'], undefined, 2.8);
   }
@@ -320,8 +320,8 @@ export class Line extends Act {
       this.soft > 80
         ? ['everybody is content', 'همه خوش استند']
         : this.soft > 50
-          ? ['some of them hold on tight', 'بعضی‌ها خود را محکم گرفته‌اند']
-          : ['nobody talks any more', 'دیگر کسی گپ نمی‌زند'];
+          ? ['some are holding on tight', 'بعضی‌ها خود را محکم گرفته‌اند']
+          : ['nobody is talking now', 'دیگر کسی گپ نمی‌زند'];
     if (this.mode === 'pick') {
       if (i.pressed('KeyW') || i.pressed('ArrowUp')) this.sel = (this.sel + LINES.length - 1) % LINES.length;
       if (i.pressed('KeyS') || i.pressed('ArrowDown')) this.sel = (this.sel + 1) % LINES.length;
@@ -346,7 +346,7 @@ export class Line extends Act {
       near = Math.hypot(H.position.x - v.position.x, H.position.z - v.position.z);
     this.far = driving || near < 90 ? 0 : this.far + dt;
     if (this.far > 3) {
-      g.ui.toast(title, ['You left the van. The passengers find another one.', 'مینی‌بس را ماندی. مسافرها یکی دیگر پیدا می‌کنند.']);
+      g.ui.toast(title, ['You left the van. The passengers will find another one.', 'مینی‌بس را ماندی. مسافرها یکی دیگر پیدا می‌کنند.']);
       this.L.stop();
       return;
     }
@@ -364,10 +364,10 @@ export class Line extends Act {
       this.L.ui.panel({
         title,
         note: all
-          ? ['Everybody sits', 'همه نشستند']
+          ? ["Everyone's seated", 'همه نشستند']
           : driving
-            ? ['Wait until everybody sits', 'صبر کن تا همه بنشینند']
-            : ['They get in. The wheel is yours', 'بالا می‌شوند. موتر به دست توست'],
+            ? ["Wait until they're all seated", 'صبر کن تا همه بنشینند']
+            : ["They're getting in. The wheel is yours", 'بالا می‌شوند. موتر به دست توست'],
         keys: driving
           ? []
           : [
@@ -496,7 +496,7 @@ export class Line extends Act {
     this.g.ui.toast(
       ['The valley minivan', 'مینی‌بس دره'],
       [
-        `${this.earned} afghani, and ${this.soft > 80 ? 'everybody had a soft ride.' : 'they are glad to be out again.'}`,
+        `${this.earned} afghani, and ${this.soft > 80 ? 'everybody had a smooth ride.' : "they're glad to get out."}`,
         `${digits(this.earned)} افغانی، و ${this.soft > 80 ? 'همه آرام سفر کردند.' : 'خوش استند که پایین شدند.'}`,
       ],
     );

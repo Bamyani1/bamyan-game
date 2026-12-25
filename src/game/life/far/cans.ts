@@ -16,8 +16,8 @@ const HANDLE = 0.44;
 /** Over this the water jumps out of the cans. */
 const CALM = 0.38;
 const SAY: Pair[] = [
-  ['Thank you. The barrel is not full yet, bring some more.', 'تشکر. بشکه هنوز پر نشده، باز هم بیار.'],
-  ['Half of the water is in your shoes! Walk more slowly.', 'نیم آب در بوت‌هایت رفت! آهسته‌تر بیا.'],
+  ["Thank you. The barrel isn't full yet. Bring some more.", 'تشکر. بشکه هنوز پر نشده، باز هم بیار.'],
+  ['Half the water is in your shoes! Walk more slowly.', 'نیم آب در بوت‌هایت رفت! آهسته‌تر بیا.'],
   ['The barrel is full. God bless you, now my knees can rest.', 'بشکه پر شد. خیر ببینی، حالا زانوهایم آرام می‌گیرد.'],
 ];
 /** Water for a house of Qal'ah-ye Ghamay in the Foladi valley: two cans from the stream, and home without spilling. */
@@ -28,7 +28,7 @@ export class Cans extends Act {
     dari: 'آب برای خانه',
     icon: 'water',
     note: [
-      "Fill two cans at the stream in Qal'ah-ye Ghamay and carry them home. Walk softly: two afghani for every litre that arrives.",
+      "Fill two cans at the stream in Qal'ah-ye Ghamay and carry them home. Walk carefully: two afghani for every litre that arrives.",
       'دو بوشکه را از جوی قلعه غمی پر کن و خانه ببر. آرام راه برو: برای هر لیتر که برسد، دو افغانی.',
     ],
     hours: [5.5, 19],
@@ -143,7 +143,7 @@ export class Cans extends Act {
     });
     void this.g.ui.say(
       'The woman of the house',
-      ['Fill the cans at the stream and bring them here. Do not run, or the water spills.', 'بوشکه‌ها را از جوی پر کن و اینجا بیار. ندوی، که آب می‌ریزد.'],
+      ["Fill the cans at the stream and bring them here. Don't run, or you'll spill the water.", 'بوشکه‌ها را از جوی پر کن و اینجا بیار. ندوی، که آب می‌ریزد.'],
       undefined,
       4,
     );
@@ -256,7 +256,7 @@ export class Cans extends Act {
     if (this.far > 2) {
       g.ui.toast(
         [this.info.title, this.info.dari],
-        ['You carried the cans too far. A boy brings them back.', 'بوشکه‌ها را بسیار دور بردی. یک بچه پسشان می‌آورد.'],
+        ['You carried the cans too far. A boy will take them back.', 'بوشکه‌ها را بسیار دور بردی. یک بچه پسشان می‌آورد.'],
       );
       this.L.stop();
       return;
@@ -271,7 +271,7 @@ export class Cans extends Act {
         ],
         main,
         keys: [['X', ['Put the cans down', 'بوشکه‌ها را بمان']]],
-        gauge: full && this.pour < 0 && !this.filling ? { t: ['Keep it calm or it spills', 'آرام بگیر، نی می‌ریزد'], lo: 0, hi: CALM } : undefined,
+        gauge: full && this.pour < 0 && !this.filling ? { t: ['Keep it steady or it spills', 'آرام بگیر، نی می‌ریزد'], lo: 0, hi: CALM } : undefined,
       },
       this.slosh,
     );
@@ -299,9 +299,9 @@ export class Cans extends Act {
     this.g.ui.toast(
       [this.info.title, this.info.dari],
       this.lost < 3
-        ? [`${this.earned} afghani. Hardly a drop on the way.`, `${digits(this.earned)} افغانی. در راه تقریباً یک قطره هم نریخت.`]
+        ? [`${this.earned} afghani. You hardly spilled a drop.`, `${digits(this.earned)} افغانی. در راه تقریباً یک قطره هم نریخت.`]
         : [
-            `${this.earned} afghani. ${Math.round(this.lost)} litres were spilled on the way.`,
+            `${this.earned} afghani. You spilled ${Math.round(this.lost)} litres on the way.`,
             `${digits(this.earned)} افغانی. ${digits(Math.round(this.lost))} لیتر در راه ریخت.`,
           ],
     );

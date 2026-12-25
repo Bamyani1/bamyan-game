@@ -337,7 +337,7 @@ export class Wood extends Act {
       this.mode = 'stuck';
       this.weak = Math.min(0.3, this.weak + (ok ? 0.14 : 0.05));
       g.ui.toast(
-        ok ? ['It sticks', 'تبر بند ماند'] : ['Wrong side', 'طرف غلط'],
+        ok ? ["It's stuck", 'تبر بند ماند'] : ['Wrong side', 'طرف غلط'],
         ok
           ? ['The crack is wider now. Lift the axe a little higher.', 'درزش حالا کلان‌تر است. تبر را کمی بالاتر ببر.']
           : ['Turn the crack towards you with A and D.', 'با {A} و {D} درز را طرف خودت دور بده.'],

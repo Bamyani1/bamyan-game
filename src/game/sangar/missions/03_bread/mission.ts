@@ -560,7 +560,7 @@ async function past(m: Run) {
     open = true;
     free();
     g.audio.music('chase');
-    if (l) chat(m, l);
+    if (l) m.warn([l[0], l[1], l[2]]);
     goal(m, 'fight', { left: () => men.filter((n) => !n.down).length });
     g.ui.unmark('goal');
     for (const n of men) if (!n.down) n.faceTo(null);
@@ -857,7 +857,8 @@ const BREAD: TaleMission = {
       enter: async (m) => {
         const g = m.g;
         if (!near(m, WEST, 60)) {
-          await m.wait(2.6);
+          let t = 0;
+          await m.until((dt) => (t += dt) > 2.6 && (t > 10 || !g.ui.talking));
           await cut(m, WEST, () => {
             day(m).trail = null;
             day(m).sheep();

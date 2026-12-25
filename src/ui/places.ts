@@ -87,7 +87,7 @@ export const GUIDE: Place[] = [
     k: 'museum',
     imp: 0,
     r: 45,
-    t: 'Between 2004 and 2008 about 10,000 fragments were recovered from the rubble under the two niches. The larger pieces were numbered and stored so that nothing is lost. The valley has been a World Heritage site since 2003.',
+    t: 'Between 2004 and 2008 about 10,000 fragments were recovered from the rubble under the two niches. The larger pieces were numbered and stored so that nothing would be lost. The valley has been a World Heritage site since 2003.',
     src: [MS + '22949/16710', UN],
     v: [-960, -610, -1004, -718],
   },
@@ -141,7 +141,7 @@ export const GUIDE: Place[] = [
     k: 'ticket',
     imp: 1,
     r: 45,
-    t: 'Visitors have paid 300 afghani for a ticket. One ticket was good for the niches, Gholghola and the red city of Zohak further down the valley. Stones painted white mark the safe path, and red stones mean stay out.',
+    t: 'A ticket has cost 300 afghani. One ticket was good for the niches, Gholghola and the Red City of Zuhak further down the valley. Stones painted white mark the safe path, and red stones mean stay out.',
     src: [WV, 'https://sailingstonetravel.com/bamyan-buddhas-shahr-e-gholghola/'],
   },
   {
@@ -183,7 +183,7 @@ export const GUIDE: Place[] = [
     k: 'cave',
     imp: 1,
     r: 150,
-    t: 'These rooms belonged to a Buddhist monastery dug into the slopes of the Foladi Valley. Some groups in the valley climb four or five storeys up the slope. In a few rooms the ceiling is carved like a wooden roof, with squares turned inside squares.',
+    t: 'These rooms belonged to a Buddhist monastery dug into the slopes of the Foladi Valley. Some of the caves climb four or five storeys up the slope. In a few rooms the ceiling is carved like a wooden roof, with squares turned inside squares.',
     src: ['https://whav.univie.ac.at/ic/25', UN],
   },
   {
@@ -195,7 +195,7 @@ export const GUIDE: Place[] = [
     k: 'cave',
     imp: 1,
     r: 150,
-    t: 'Pieces of wall painting survived in rooms like these, painted between the fifth and the ninth century. When the rooms themselves were dug is not known. Together with Qoul-i Akram they are part of the World Heritage site of the Bamyan valley.',
+    t: 'Pieces of wall painting from the fifth to the ninth century survived in rooms like these. Nobody knows when the rooms themselves were dug. Together with Qoul-i Akram they are part of the World Heritage site of the Bamyan valley.',
     src: ['https://whav.univie.ac.at/ic/25', UN],
   },
   {
@@ -207,7 +207,7 @@ export const GUIDE: Place[] = [
     k: 'fort',
     imp: 3,
     r: 230,
-    t: 'This fortress stands on a steep hill between the Bamyan and Kalu rivers, 15 km east of the town. It is believed to have been founded in the sixth or seventh century, and it was fortified again between the tenth and the thirteenth. One of its legends names it after King Zuhak.',
+    t: 'This fortress stands on a steep hill between the Bamyan and Kalu rivers, 15 km east of the town. It was probably founded in the sixth or seventh century, and it was fortified again between the tenth and the thirteenth. One legend says it is named after King Zuhak.',
     src: ['https://whc.unesco.org/uploads/nominations/208rev.pdf', UN],
   },
   {
@@ -219,7 +219,7 @@ export const GUIDE: Place[] = [
     k: 'water',
     imp: 1,
     r: 60,
-    t: 'The river runs east along the foot of the fields. In spring it is high and brown with melting snow, and in late summer it is shallow and clear. Its water ends far to the north, in the Kunduz river.',
+    t: 'The river runs east along the foot of the fields. In spring it is high and brown with melting snow, and in late summer it is shallow and clear. Far to the north, it joins the Kunduz river.',
     src: [W + 'Bamyan_River'],
     v: [640, -450, 740, -500],
   },
@@ -232,7 +232,7 @@ export const GUIDE: Place[] = [
     k: 'hoe',
     imp: 0,
     r: 50,
-    t: 'A ditch like this is called a jui. It leaves a stream higher up the valley and runs almost level, so gravity waters every field below it. The water is shared by turns, and the mirab who watches over it is paid in wheat or potatoes.',
+    t: 'A ditch like this is called a jui. It leaves a stream higher up the valley and runs almost level, so gravity waters every field below it. Farmers take the water in turns, and the mirab who watches over it is paid in wheat or potatoes.',
     src: ['https://wocat.net/en/database/technologies/1603/pdf/'],
     v: [-300, -605, -217, -955],
   },
@@ -259,7 +259,7 @@ export const GUIDE: Place[] = [
     k: 'tea',
     imp: 1,
     r: 40,
-    t: 'A tea house is called a chaikhana. A simple meal has cost about 60 afghani, and that included a place on the floor to sleep. Guests hold a sweet in the mouth and drink the tea over it.',
+    t: 'A tea house is called a chaikhana. A simple meal has cost about 60 afghani, with a place to sleep on the floor. Guests keep a sweet in their mouth while they drink their tea.',
     src: [WV, 'https://agustinuswibowo.com/?p=3055'],
   },
   {
@@ -310,7 +310,7 @@ export const GUIDE: Place[] = [
     k: 'book',
     imp: 0,
     r: 26,
-    t: "Small book shops stand among the spice and vegetable stalls. For the villages there has also been a library on two wheels: a teacher carried children's books to them on his bicycle.",
+    t: "Small book shops stand among the spice and vegetable stalls. The villages have also had a library on two wheels: a teacher carried children's books to them on his bicycle.",
     src: ['https://globalvoices.org/2015/12/04/saber-hussains-pedal-powered-library-a-story-of-hope-from-afghanistan/'],
   },
   {
@@ -334,7 +334,7 @@ export const GUIDE: Place[] = [
     k: 'sun',
     imp: 0,
     r: 28,
-    t: 'In a survey of 2011 three out of five homes in the province used the sun for their lamps. In January 2014 a solar power system paid for by New Zealand began to supply homes in the town.',
+    t: 'A 2011 survey found solar lamps in three out of five homes in the province. In January 2014 a solar power system paid for by New Zealand began to supply homes in the town.',
     src: ['https://www.afghanistan-analysts.org/en/reports/economy-development-environment/power-to-the-people-3-perspectives-from-bamyan/'],
   },
   {
@@ -358,7 +358,7 @@ export const GUIDE: Place[] = [
     k: 'coin',
     imp: 0,
     r: 35,
-    t: 'Since 2011 its official name has been New Kabul Bank. Many people who work for the government have collected their pay here. The afghani, the money of the country, is divided into 100 pul.',
+    t: 'Since 2011 its official name has been New Kabul Bank. Many government workers have collected their pay here. The afghani, the money of the country, is divided into 100 pul.',
     src: [W + 'Kabul_Bank', W + 'Afghan_afghani'],
   },
   {
@@ -382,7 +382,7 @@ export const GUIDE: Place[] = [
     k: 'care',
     imp: 1,
     r: 60,
-    t: 'When the Aga Khan health service took over the hospital of the province in 2004 it had 35 beds, 15 of them in a tent. In 2016 the work moved to a new hospital with 141 beds. The thick walls of the new one are rammed earth, an old local way to build.',
+    t: 'When the Aga Khan health service took over the provincial hospital in 2004, it had 35 beds, 15 of them in a tent. In 2016 it moved to a new building with 141 beds. Its thick walls are rammed earth, an old local way of building.',
     src: [
       'https://the.akdn/en/resources-media/whats-new/news-release/new-hospital-facility-brings-world-class-healthcare-afghanistans-bamyan-province',
       'https://www.akfc.ca/news/bamyan-provincial-hospital-receives-prestigious-architectural-award/',
@@ -397,7 +397,7 @@ export const GUIDE: Place[] = [
     k: 'care',
     imp: 0,
     r: 40,
-    t: 'The clinic carries the name of Loqman the Wise, a figure of old Arabic and Persian stories. The word hakim means both a wise person and a doctor.',
+    t: 'The clinic is named after Loqman the Wise, a figure from old Arabic and Persian stories. The word hakim means both a wise person and a doctor.',
     src: [W + 'Luqman'],
   },
   {
@@ -409,7 +409,7 @@ export const GUIDE: Place[] = [
     k: 'school',
     imp: 2,
     r: 80,
-    t: 'The university began in the 1990s in a few mud houses. It opened again in 2004 with 97 students, women and men. It is the main place to study in the central highlands.',
+    t: 'The university began in the 1990s in a few mud houses. It reopened in 2004 with 97 students, women and men. It is the main place to study in the central highlands.',
     src: [W + 'Bamyan_University'],
   },
   {
@@ -470,7 +470,7 @@ export const GUIDE: Place[] = [
     k: 'plane',
     imp: 3,
     r: 70,
-    t: 'The terminal has stone walls and a white veranda and was built with money from Japan. In front of it stands a small arch in the shape of a niche.',
+    t: 'The terminal, with its stone walls and white veranda, was built with money from Japan. In front of it stands a small arch in the shape of a niche.',
     src: ['https://www.jica.go.jp/oda/project/1161430/index.html'],
     v: [-150, 1035, -126, 1091],
   },
@@ -483,7 +483,7 @@ export const GUIDE: Place[] = [
     k: 'plane',
     imp: 0,
     r: 70,
-    t: 'For many years small planes landed here on gravel. A project paid for by Japan laid the asphalt. At about 2,550 metres above the sea it is a true mountain airfield.',
+    t: 'For many years small planes landed here on gravel. Japan later paid for the asphalt. At about 2,550 metres above sea level, it is a true mountain airfield.',
     src: ['https://www.jica.go.jp/oda/project/1161430/index.html', 'https://ourairports.com/airports/OABN/runways.html'],
   },
   {
@@ -584,7 +584,7 @@ export const GUIDE: Place[] = [
     k: 'fort',
     imp: 0,
     r: 45,
-    t: 'Many farm families lived inside a qala, a square fort of mud about thirty steps or more on each side. Some had a tower at the corners. The walls kept out cold wind, wolves and thieves.',
+    t: 'Many farm families lived inside a qala, a square mud fort, thirty steps or more on each side. Some had towers at the corners. The walls kept out cold wind, wolves and thieves.',
     src: [MS + '22944/16705'],
   },
   {
@@ -608,7 +608,7 @@ export const GUIDE: Place[] = [
     k: 'view',
     imp: 0,
     r: 45,
-    t: 'The long range in the south is the Koh-e Baba. Its highest top, Shah Fuladi, is a little over 5,000 metres. Snow stays in its gullies into summer and feeds the streams of the valley.',
+    t: 'The long range in the south is the Koh-e Baba. Its highest peak, Shah Fuladi, is a little over 5,000 metres. Snow stays in its gullies into summer and feeds the streams of the valley.',
     src: [W + 'Koh-i-Baba'],
     v: [0, 120, -300, 1400],
   },
@@ -645,10 +645,10 @@ export const GUIDE: Place[] = [
     k: 'lake',
     imp: 3,
     r: 150,
-    t: 'The deepest of the lakes: a depth of about 150 metres has been reported. The village and the boats are on its shore. Seen from the cliffs, the deep blue ends in a thin turquoise rim where the water is shallow.',
+    t: 'The deepest of the lakes, said to be about 150 metres deep. The village and the boats are on its shore. Seen from the cliffs, the deep blue ends in a thin turquoise rim where the water is shallow.',
     src: AMIR,
     v: [601, 18636, 760, 18900],
-    tip: 'The view point on the cliff looks over the whole lake.',
+    tip: 'The viewpoint on the cliff looks over the whole lake.',
   },
   {
     id: 'haibatdam',
@@ -659,7 +659,7 @@ export const GUIDE: Place[] = [
     k: 'water',
     imp: 2,
     r: 70,
-    t: 'No people built this wall. The water carries dissolved minerals out of cracks in the rock. Where it begins to rush, small water plants help to turn them to stone, called travertine. Layer by layer the stone grew into a dam. Its waterfalls used to turn water mills.',
+    t: 'Nobody built this wall. The water carries dissolved minerals out of cracks in the rock. Where it begins to rush, small water plants help turn them into a stone called travertine. Layer by layer the stone grew into a dam. Its waterfalls used to turn water mills.',
     src: AMIR,
     v: [400, 18990, 478, 18940],
     tip: 'Stand below the wall, where the water comes down.',
@@ -673,7 +673,7 @@ export const GUIDE: Place[] = [
     k: 'lake',
     imp: 3,
     r: 150,
-    t: 'The uppermost lake and by far the largest, almost five square kilometres of water and 28 metres deep. It is long and winding and follows the bends of the valley. From here the water runs from lake to lake over one stone dam after the other.',
+    t: 'The uppermost lake and by far the largest, almost five square kilometres of water and 28 metres deep. It is long and winding and follows the bends of the valley. From here the water runs from lake to lake over one stone dam after another.',
     src: AMIR,
   },
   {
@@ -685,7 +685,7 @@ export const GUIDE: Place[] = [
     k: 'lake',
     imp: 2,
     r: 110,
-    t: 'Panir means cheese. It is a small lake between Pudina and the great lake Haibat. Each lake has a name out of an old story about how the dams were made.',
+    t: "Panir means cheese. It is a small lake between Pudina and the great lake Haibat. Each lake's name comes from an old story about how the dams were made.",
     src: AMIR,
   },
   {
@@ -721,7 +721,7 @@ export const GUIDE: Place[] = [
     k: 'lake',
     imp: 1,
     r: 130,
-    t: 'The open map shows no lake here today, only wet ground. Older descriptions already call one of the basins a dry lake bed.',
+    t: 'Maps today show no lake here, only wet ground. Older writers already called one basin a dry lake bed.',
     src: AMIR,
   },
 ];
@@ -742,7 +742,7 @@ const PLAIN: [string, string, number, number, string, number, number][] = [
   ['North bridge', 'پل شمالی', 663, -473, '', 0, 40],
   ['West bridge', 'پل غربی', -267, -82, '', 0, 40],
   ['Hashem Aqa square', 'چوک میر سید هاشم آغا', -1056, 401, '', 1, 45],
-  ['Martyrs square', 'چوک شهدا', 276, 1045, '', 0, 40],
+  ["Martyrs' square", 'چوک شهدا', 276, 1045, '', 0, 40],
   ['Quran square', 'میدان قرآن کریم', -278, 405, '', 0, 40],
   ['Municipality', 'شاروالی بامیان', -650, -533, 'office', 1, 24],
   ['Provincial assembly', 'شورای ولایتی', 0, 171, 'office', 0, 40],
@@ -761,7 +761,7 @@ const PLAIN: [string, string, number, number, string, number, number][] = [
   ['Aga Khan guest house', 'مهمان‌خانه آغاخان', -308, 928, 'bed', 0, 35],
   ['Noorband Qala hotel', 'هوتل نوربند قلعه', 116, -332, 'bed', 0, 35],
   ['Bus station', 'ترمینل', -149, -176, 'bus', 1, 35],
-  ['Football field', 'میدان فوتبال', 35, -345, 'ball', 1, 45],
+  ['Football pitch', 'میدان فوتبال', 35, -345, 'ball', 1, 45],
   ['Park', 'پارک', -273, 1402, 'tree', 1, 50],
   ['Fuel', 'تانک تیل', 1608, -271, 'fuel', 0, 30],
   ['Fuel', 'تانک تیل', -823, 272, 'fuel', 0, 30],
@@ -824,7 +824,7 @@ export function wayTo<T extends Spot>(p: T, w: World, me: Spot): T | Place {
 }
 export const km = (d: number) => (d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m');
 /** How far a place is, in the same words in the journal, the guide book and the map. */
-export const TRIP = '75 km, by the road trip';
+export const TRIP = '75 km road trip';
 export const farTo = (p: Spot, w: World, me: Spot) => (away(p, w) ? TRIP : km(Math.hypot(p.x - me.x, p.z - me.z)));
 export interface Here {
   name: string;

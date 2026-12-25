@@ -26,7 +26,7 @@ const BUTT = [V(-0.06, 1.02, 0.14), V(-0.08, 1.26, 0.25), V(-0.1, 0.92, 0.42), V
 export class Dig extends Rows {
   info: Info = {
     id: 'dig',
-    title: 'Dig out the potatoes',
+    title: 'Dig up the potatoes',
     dari: 'کچالو کشیدن',
     icon: 'hoe',
     note: [
@@ -37,7 +37,7 @@ export class Dig extends Rows {
   };
   season = {
     when: (y: { turn: number; snow: number }) => y.turn > 0.25 && y.snow < 0.1,
-    not: ['Potatoes are dug out in autumn', 'کچالو را در خزان می‌کشند'] as Pair,
+    not: ['Potatoes are dug up in autumn', 'کچالو را در خزان می‌کشند'] as Pair,
   };
   protected steps = PLANTS;
   protected pay = 0;
@@ -102,7 +102,7 @@ export class Dig extends Rows {
     return true;
   }
   label(): Pair {
-    return ['Dig out the potatoes', 'کچالو بکش'];
+    return ['Dig up the potatoes', 'کچالو بکش'];
   }
   protected spent: Pair = ['The plot is empty, the potatoes are in the store', 'زمین خالی است، کچالو در گدام است'];
   async build(root: THREE.Group) {
@@ -244,7 +244,7 @@ export class Dig extends Rows {
     this.made = 0;
     void this.g.ui.say(
       'The potato farmer',
-      ['Put the shovel in beside the plant, not into it, or you cut the potatoes.', 'بیل را پهلوی بته بزن، نه در خودش، که کچالو توته می‌شود.'],
+      ["Put the shovel in beside the plant, not into it, or you'll cut the potatoes.", 'بیل را پهلوی بته بزن، نه در خودش، که کچالو توته می‌شود.'],
       undefined,
       3.8,
     );
@@ -255,7 +255,7 @@ export class Dig extends Rows {
   }
   tick(dt: number) {
     const i = this.g.input,
-      title: Pair = ['Dig out the potatoes', 'کشیدن کچالو'];
+      title: Pair = ['Dig up the potatoes', 'کشیدن کچالو'];
     this.dust?.update(dt, false, 0.2);
     if (this.gather) {
       this.collect(dt);
@@ -295,7 +295,7 @@ export class Dig extends Rows {
         ],
         main: ['E', ['Put the shovel in beside the plant', 'بیل را پهلوی بته بزن']],
         keys: [['X', ['Finish work', 'کار را بس کن']]],
-        gauge: { t: ['How close to the plant: right is on it', 'چقدر نزدیک بته: راست یعنی سر بته'], lo: LO, hi: HI },
+        gauge: { t: ['How close: far right cuts the potatoes', 'چقدر نزدیک بته: راست یعنی سر بته'], lo: LO, hi: HI },
       },
       this.u >= 0 ? this.hit : this.needle,
     );
@@ -315,7 +315,7 @@ export class Dig extends Rows {
       if (++this.shallow === 1)
         this.g.ui.toast(
           [this.info.title, this.info.dari],
-          ['Too far from the plant. Three potatoes stay in the ground.', 'از بته بسیار دور است. سه کچالو در زمین ماند.'],
+          ['Too far from the plant. Three potatoes are left in the ground.', 'از بته بسیار دور است. سه کچالو در زمین ماند.'],
         );
     }
     this.shape();
@@ -330,7 +330,7 @@ export class Dig extends Rows {
     if (m === 2 && this.cut === 2)
       void this.g.ui.say(
         'The potato farmer',
-        ['You have cut two already. We will eat those tonight.', 'دو تایش را توته کردی. همو را امشب می‌خوریم.'],
+        ["You've cut two already. We'll eat those tonight.", 'دو تایش را توته کردی. همو را امشب می‌خوریم.'],
         undefined,
         2.6,
       );
@@ -361,7 +361,7 @@ export class Dig extends Rows {
     }
     this.L.ui.panel(
       {
-        title: ['Dig out the potatoes', 'کشیدن کچالو'],
+        title: ['Dig up the potatoes', 'کشیدن کچالو'],
         note: [`Row ${this.row + 1} of ${ROWS}: gather them`, `جویه ${digits(this.row + 1)} از ${digits(ROWS)}: جمعشان کن`],
         main: ['E', ['Hold to gather', 'بگیر تا جمع شود']],
         keys: [['X', ['Finish work', 'کار را بس کن']]],

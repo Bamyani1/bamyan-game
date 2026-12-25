@@ -10,8 +10,10 @@ const CLOTHS = [0xc9703a, 0xb49a72, 0x4a7a5c, 0x3f6f9a, 0xcfcabd, 0xb96a72, 0xb4
     [150, 146, 138],
     [120, 150, 164],
   ];
-/** 0 and 1 sheets, 2 cloth, 3 brush, 4 tarpaulin, 5 no roof at all. Six in ten are cloth of some kind. */
-export const kindOf = (u: Unit) => (u.awn < 2 ? (q(u, 77.7) < 0.5 ? u.awn : 4) : u.awn < 4 ? u.awn : q(u, 77.7) < 0.8 ? 4 : 5);
+/** How far the flat roof with the orange band stands out. */ export const BAND = 1.78;
+/** 0 and 1 sheets, 2 cloth, 3 brush, 4 tarpaulin, 5 no roof at all, 6 flat roof with a band. Six in ten are cloth of some kind. */
+export const kindOf = (u: Unit) =>
+  u.face ? (u.face === 1 ? 6 : 5) : u.awn < 2 ? (q(u, 77.7) < 0.5 ? u.awn : 4) : u.awn < 4 ? u.awn : q(u, 77.7) < 0.8 ? 4 : 5;
 export interface Roof {
   d: number;
   y0: number;
@@ -21,6 +23,7 @@ export interface Roof {
 }
 /** Height of the roof: it falls from the wall to two front corners that differ. Nobody has to duck. */
 export function roofline(u: Unit, oh: number): Roof {
+  if (u.face === 1) return { d: BAND, y0: oh + 0.1, l: oh + 0.1, r: oh + 0.1, at: () => oh + 0.1 };
   const d = 1.1 + 0.85 * q(u, 31.7),
     y0 = oh + 0.08,
     low = Math.min(2.08, oh - 0.1),
@@ -158,9 +161,71 @@ function brush(m: MB, u: Unit, R: Roof, lod: number) {
       );
   }
 }
+const ORANGE: RGB[] = [0xd8713f, 0xcf6338, 0xdc7f4c, 0xc05c3c].map(hex),
+  DROPS: RGB[] = [0xe4e0d4, 0xc3d2a6, 0xd8d2c4, 0xc4574c, 0xe4e0d4, 0xb9c6cc].map(hex);
+/** Flat roof over the walk with an orange sheet along its edge, on steel posts; cloth is let down from it. */
+function band(m: MB, u: Unit, oh: number, lod: number) {
+  const w = u.w,
+    y = oh + 0.1,
+    t = u.top - u.fy + 0.1,
+    c = ORANGE[(u.tint * 4) | 0],
+    r = rng(q(u, 41.9)),
+    n = lod ? 1 : Math.round(w / 1.1),
+    z = BAND;
+  m.mat(L.CORR, [196, 190, 180], 0.55).tq(0, y, 0, w, y, 0, w, y, z, 0, y, z);
+  m.mat(L.CORR, [206, 200, 190]).tq(0, t - 0.2, z, w, t - 0.2, z, w, t - 0.2, 0, 0, t - 0.2, 0);
+  for (let i = 0; i < n; i++)
+    m.mat(L.PLAIN, c, 0.88 + r() * 0.12).box((w * i) / n, y - 0.03, z, (w * (i + 1)) / n - (lod ? 0 : 0.008), t, z + 0.03, lod ? 16 | 32 : 4 | 8 | 16 | 32);
+  for (const [f, x] of [
+    [u.first, 0],
+    [u.last, w - 0.03],
+  ] as const)
+    if (f) m.mat(L.PLAIN, c, 0.93).box(x, y - 0.03, 0, x + 0.03, t, z, 63);
+  if (lod > 1) return;
+  m.mat(L.METAL, [120, 122, 122]);
+  for (const x of u.first ? [0.05, w - 0.02] : [w - 0.02]) m.box(x - 0.03, -0.05, z - 0.08, x + 0.03, y, z - 0.02, 51);
+  const s = q(u, 53.7);
+  if (s > 0.66) return;
+  // the cloth: from under the band down to two thin poles before the walk
+  const e = z + 0.75 + r() * 0.35,
+    l = 2.18 + r() * 0.12,
+    C = DROPS[(r() * DROPS.length) | 0],
+    N = lod ? 1 : 6,
+    K = lod ? 1 : 4,
+    sag = lod ? 0 : 0.12,
+    stripe = r() < 0.2,
+    P = (a: number, b: number): [number, number, number] => [
+      w * a,
+      y - 0.02 + (l - y) * b - sag * Math.sin(Math.PI * b) * (0.4 + 0.6 * Math.sin(Math.PI * a)),
+      z + 0.03 + (e - z) * b,
+    ];
+  m.slack = lod
+    ? null
+    : (x, _y, zz) =>
+        0.45 * Math.sin(Math.PI * Math.min(1, Math.max(0, (zz - z) / (e - z)))) * (0.2 + 0.8 * Math.sin((Math.PI * Math.min(w, Math.max(0, x))) / w));
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < K; j++) {
+      const A = P(i / N, (j + 1) / K),
+        B = P((i + 1) / N, (j + 1) / K),
+        D = P((i + 1) / N, j / K),
+        E = P(i / N, j / K),
+        k = 0.94 + 0.06 * Math.sin(i * 2.1 + j),
+        cc = stripe && i & 1 ? hex(0xb8503f) : C;
+      m.mat(L.CLOTH, cc, k).tq(...A, ...B, ...D, ...E);
+      m.mat(L.CLOTH, cc, k * 0.66).tq(B[0], B[1] - 0.012, B[2], A[0], A[1] - 0.012, A[2], E[0], E[1] - 0.012, E[2], D[0], D[1] - 0.012, D[2]);
+    }
+  m.slack = null;
+  if (!lod) for (const x of [0.06, w - 0.06]) m.mat(L.WOOD, [196, 178, 150]).rod(x, -0.35, e - 0.02, x, l + 0.04, e - 0.02, 0.026, 5);
+}
 export function awning(m: MB, u: Unit, oh: number, lod: number) {
   const k = kindOf(u);
   if (k === 5) return;
+  if (k === 6) {
+    m.glow = u.open && lod < 2 ? 40 : 0;
+    band(m, u, oh, lod);
+    m.glow = 0;
+    return;
+  }
   const w = u.w,
     R = roofline(u, oh),
     r = rng(q(u, 37.9));

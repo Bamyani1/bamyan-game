@@ -502,11 +502,13 @@ export class Night {
     e.t -= dt;
     if (this.fight || this.dark.at || !this.sees(P.position) || this.squad.angry || e.t > 0) return;
     const say = (k: keyof typeof EAR, rest: number) => {
-      const [t, d] = EAR[k][e.n++ % EAR[k].length];
+      const [t, d] = EAR[k][e.n % EAR[k].length];
+      if (k === 'light') g.ui.warn(MATE.name, [t, d]);
+      else if (!g.ui.remark(MATE.name, [t, d])) return;
+      e.n++;
       e.t = rest;
-      g.ui.remark(MATE.name, [t, d]);
     };
-    if (this.lights.list.some((h) => h.soon !== null && h.soon < 1.5)) {
+    if (this.lights.list.some((h) => h.soon !== null && h.soon < 2.5)) {
       e.was = true;
       return say('light', 9);
     }

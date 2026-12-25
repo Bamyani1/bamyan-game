@@ -128,7 +128,7 @@ export class HomeYard extends Act {
         this.who,
         o.yard?.length
           ? ['Peace be upon you. Nothing new today.', 'سلام علیکم. امروز گپ نو نیست.']
-          : ['Your yard is empty. Buy some hens, then you have eggs to sell.', 'حویلی‌ات خالی است. چند مرغ بخر، باز تخم می‌فروشی.'],
+          : ["Your yard is empty. Buy some hens and you'll have eggs to sell.", 'حویلی‌ات خالی است. چند مرغ بخر، باز تخم می‌فروشی.'],
         undefined,
         3.2,
       );
@@ -178,10 +178,10 @@ export class HomeYard extends Act {
         g.audio.play('chime');
         g.ui.toast([e.name, e.dari], e.note);
         g.ui.hush();
-        void g.ui.say(this.who, ['Congratulations! Now it is a real home.', 'مبارک باشد! حالا خانه واقعی شد.'], undefined, 3);
+        void g.ui.say(this.who, ["Congratulations! Now it's a real home.", 'مبارک باشد! حالا خانه واقعی شد.'], undefined, 3);
       } else {
         g.ui.hush();
-        void g.ui.say(this.who, ['You do not have enough money for that yet.', 'هنوز پیسه‌ات برای این کم است.'], undefined, 2.8);
+        void g.ui.say(this.who, ["You don't have enough money for that yet.", 'هنوز پیسه‌ات برای این کم است.'], undefined, 2.8);
       }
     }
     this.L.ui.panel({
@@ -214,7 +214,7 @@ export class Cellar extends Bagging {
     title: 'Your potato cellar',
     dari: 'زیرزمینی کچالو',
     icon: 'sack',
-    note: ['Bags keep here until the price is better.', 'بوجی‌ها اینجا می‌ماند تا قیمت بهتر شود.'],
+    note: ['Store bags here until the price is better.', 'بوجی‌ها اینجا می‌ماند تا قیمت بهتر شود.'],
   };
   r = 2.4;
   room: [number, number] = [2.6, 1.6];

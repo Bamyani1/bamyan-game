@@ -52,7 +52,7 @@ const SHOPS: { x: number; model: NpcModel; look: number; name: string; lines: [0
       ],
       [1, 'And how much do you pay for the name?', 'برای نامش چند می‌دهی؟'],
       [0, 'More than you earn in a year.', 'زیادتر از عاید یک سالت.'],
-      [1, 'Thank you, I would rather sell bread.', 'تشکر، مه نان فروختن را خوش دارم.'],
+      [1, "Thank you, but I'd rather sell bread.", 'تشکر، مه نان فروختن را خوش دارم.'],
     ],
   },
 ];
@@ -72,9 +72,9 @@ const ROUND: [number, number, number][] = [
   [-568.5, 302.5, 1.8],
 ];
 const CALL: [string, string][] = [
-  ['No, nobody tells me her name. They only want to sell me carpets.', 'نی، نامش را هیچ‌کس برم نمی‌گوید. فقط می‌خواهند قالین بفروشند.'],
+  ['No, nobody will tell me her name. They only want to sell me carpets.', 'نی، نامش را هیچ‌کس برم نمی‌گوید. فقط می‌خواهند قالین بفروشند.'],
   ['I have offered them a lot of money. It does not help.', 'پیسه بسیار گفتم. فایده نکرد.'],
-  ['The picture is real. She is holding the piece in her arms.', 'عکس راستی است. همان توته در بغلش است.'],
+  ['The picture is real. She is holding the piece in her hands.', 'عکس راستی است. همان توته در بغلش است.'],
   ['If she has come back, she lives near the cliff.', 'اگر پس آمده باشد، نزدیک کوه زندگی می‌کند.'],
   ['Yes, I know. The buyer wants both pieces or nothing.', 'بلی، می‌فهمم. خریدار یا هر دو توته را می‌خواهد، یا هیچ.'],
   ['I will find it before the snow comes. After that the roads are closed.', 'پیش از برف پیدایش می‌کنم. بعد از آن راه‌ها بند می‌شود.'],
@@ -190,7 +190,7 @@ export const guest: Mission = {
   dari: 'موتر پاک',
   sub: ['Who is the stranger, and what does he want?', 'این بیگانه کیست و چی می‌خواهد؟'],
   why: [
-    'A stranger from the city asks everybody about Gul. Follow him and find out what he wants.',
+    'A stranger from the city is asking everybody about Gul. Follow him and find out what he wants.',
     'یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد.',
   ],
   at: 'teahouse_door',
@@ -238,14 +238,14 @@ export const guest: Mission = {
               ease: 'linear',
             },
             who: K,
-            text: 'Look, that is the car of the guest from the city. He asks everybody about Gul.',
+            text: "Look, that's the car of the guest from the city. He's asking everybody about Gul.",
             dari: 'سیل کن، این موتر مهمان شهری است. از هر کس گل را پرسان می‌کند.',
             secs: 5.4,
           },
           {
             cam: () => m.shot(() => n.position, n.yaw, { az: 0.5, d: 2.6, h: 1.5, look: 1.35, fov: 38 }),
             who: K,
-            text: 'And that is him. Do not stare! Pretend that you are looking for something.',
+            text: "And that's him. Don't stare! Pretend you're looking for something.",
             dari: 'این هم خودش است. طرفش تیز سیل نکن! خود را طوری بگیر که چیزی می‌پالی.',
             secs: 5.6,
           },
@@ -260,14 +260,14 @@ export const guest: Mission = {
           { cam: c.a, ...rings(m, call) },
           {
             who: Z + ' (phone)',
-            text: 'Jan Mohsen, I must know why he is looking for her. I think he wants the second hand too.',
+            text: "Jan Mohsen, I need to know why he's looking for her. I think he wants the second hand too.",
             dari: 'جان محسن، باید بدانم چرا او را می‌پالد. فکر می‌کنم او هم دست دوم را می‌خواهد.',
             secs: 6,
           },
           {
             cam: c.b,
             who: K,
-            text: 'Then follow him and listen to what he says. When he turns round, stand still, so that he does not notice you.',
+            text: "Then follow him and listen to what he says. When he turns round, stand still, so he doesn't notice you.",
             dari: 'پس پشت سرش برو و گوش بگیر که چی می‌گوید. وقتی دور خورد، شور نخور که متوجه‌ات نشود.',
             secs: 6,
             do: () => call.end(),
@@ -286,7 +286,7 @@ export const guest: Mission = {
           m.goal(
             ['Follow the Guest and listen', 'پشت مهمان برو و گوش بگیر'],
             [
-              `Stay three to nine metres behind him. Stand still when he looks back. Heard: ${heard} of ${LINES}, you need 6`,
+              `Stay three to nine metres behind him. Stand still when he looks back. Heard: ${heard} of ${LINES}. You need 6`,
               `سه تا نه متر پشت سرش باش. وقتی پس سیل کرد، شور نخور. شنیدی: ${digits(heard)} از ${digits(LINES)}، ۶ لازم است`,
             ],
             { way: false, left: () => -heard },
@@ -298,7 +298,7 @@ export const guest: Mission = {
           const d = n.position.distanceTo(P.position),
             moving = Math.hypot(P.velocity.x, P.velocity.z) > 0.35;
           let up = 0,
-            w: Pair | null = look ? ['He looks back. Stand still!', 'پس سیل می‌کند. شور نخور!'] : null;
+            w: Pair | null = look ? ['He is looking back. Stand still!', 'پس سیل می‌کند. شور نخور!'] : null;
           if (look) {
             const s = sees(m, n, 26, 1.25);
             if (s && moving) up = 1.15 * s;
@@ -306,12 +306,12 @@ export const guest: Mission = {
           } else if (talk) {
             if (d < 7 && sees(m, n, 7, 1.0)) {
               up = 0.16;
-              w = ['You stand in his view', 'پیش چشمش استی'];
+              w = ['He can see you', 'پیش چشمش استی'];
             }
           }
           if (!look && d < 1.5) {
             up = Math.max(up, 0.3);
-            w = ['Too near', 'بسیار نزدیک'];
+            w = ['Too close', 'بسیار نزدیک'];
           }
           if (P.vehicle && d < 25) up = Math.max(up, 0.25);
           nerve.tick(dt, up, w);
@@ -371,8 +371,8 @@ export const guest: Mission = {
         }
         m.data.gone = 1;
         m.goal(
-          ['He goes to his car', 'طرف موترش می‌رود'],
-          ['Your motorbike stands behind you, on the other side of the road', 'موترسایکلت پشت سرت است، آن طرف سرک'],
+          ['Go back to your motorbike', 'طرف موترش می‌رود'],
+          ['He is going to his car. Your motorbike is behind you, across the road', 'موترسایکلت پشت سرت است، آن طرف سرک'],
         );
         await m.guard(n.getIn(car, 0, { run: true }));
       },
@@ -416,7 +416,7 @@ export const guest: Mission = {
             [-575, 317],
           ] as [number, number][],
           L = (m.data.line = new Line(pts));
-        carWatch(m, my, ['The motorbike is broken. You cannot follow him any more.', 'موترسایکل شکست. دیگر پشت سرش رفته نمی‌توانی.']);
+        carWatch(m, my, ['The motorbike is wrecked. You cannot follow him any more.', 'موترسایکل شکست. دیگر پشت سرش رفته نمی‌توانی.']);
         const ai = {
           mode: 'path' as const,
           points: pts,
@@ -447,7 +447,7 @@ export const guest: Mission = {
         }
         const GOAL: Pair = ['Follow the clean car', 'پشت موتر پاک برو'],
           HOW: Pair = [
-            'Stay 80 to 140 metres behind him. His mark shows the distance. Behind the truck you may come nearer.',
+            'Stay 80 to 140 metres behind him. His marker shows the distance. Behind the truck you can get closer.',
             '۸۰ تا ۱۴۰ متر پشت سرش باش. نشانی‌اش فاصله را می‌گوید. پشت لاری نزدیک‌تر رفته می‌توانی.',
           ];
         m.goal(['Get on your motorbike', 'بر موترسایکلت سوار شو'], ['The clean car is driving away', 'موتر پاک حرکت کرد']);
@@ -533,7 +533,7 @@ export const guest: Mission = {
             look = 2.6;
             next = 7.5 + Math.random() * 5;
             g.audio.play('ui_click', { vol: 0.6, rate: 0.6 });
-            g.ui.mark({ id: 'guest', pos: () => car.position, kind: 'enemy', label: ['He looks', 'سیل می‌کند'] });
+            g.ui.mark({ id: 'guest', pos: () => car.position, kind: 'enemy', label: ['He is looking', 'سیل می‌کند'] });
           }
           if (look > 0 && (look -= dt) <= 0) g.ui.mark({ id: 'guest', pos: () => car.position, kind: 'vehicle', label: GM });
           const cover = d < 90 && back > 0 && hidden();
@@ -544,12 +544,12 @@ export const guest: Mission = {
             if (back > 0.3 && d < 75 && !cover && Math.abs(P.vehicle?.speed ?? 0) < 3) up = 0.2;
           }
           if (look > 0) {
-            w = cover ? ['He looks. The truck hides you', 'سیل می‌کند. لاری پنهانت می‌کند'] : ['He looks in the mirror!', 'در آیینه سیل می‌کند!'];
+            w = cover ? ['He is looking. The truck hides you', 'سیل می‌کند. لاری پنهانت می‌کند'] : ['He is looking in the mirror!', 'در آیینه سیل می‌کند!'];
             if (back > 0.75 && d < 76 && !cover) up = 0.38 * Math.max(0.3, Math.min(1, (88 - d) / 50));
           }
           if (back > 0.2 && d < 13 && !cover) {
             up = Math.max(up, 0.28);
-            w ||= ['Too near', 'بسیار نزدیک'];
+            w ||= ['Too close', 'بسیار نزدیک'];
           }
           if (s < 120) up = 0;
           /* he has just passed the motorbike: nobody can be far away yet */ nerve.tick(dt, up, w);
@@ -569,7 +569,7 @@ export const guest: Mission = {
             chat(0, [
               [K + ' (phone)', 'Where is he going?', 'کجا می‌رود؟'],
               [N, 'South, and slowly. He even stops for goats.', 'طرف جنوب، آهسته. حتی برای بزها ایستاد می‌شود.'],
-              [K + ' (phone)', 'A very careful man. I do not trust him.', 'آدم بسیار محتاط است. سرش باور ندارم.'],
+              [K + ' (phone)', "A very careful man. I don't trust him.", 'آدم بسیار محتاط است. سرش باور ندارم.'],
             ]);
           if (f > 0.36)
             chat(1, [
@@ -578,7 +578,7 @@ export const guest: Mission = {
             ]);
           if (f > 0.72)
             chat(2, [
-              [N, 'He is driving up to the yurts, to the hotel on the hill.', 'بالا طرف خرگاه‌ها می‌رود، به هوتل سر تپه.'],
+              [N, "He's driving up to the round tents, the hotel on the hill.", 'بالا طرف خرگاه‌ها می‌رود، به هوتل سر تپه.'],
               [Z + ' (phone)', 'From up there he can see the whole road. Be careful, Jan Mohsen.', 'از آن بالا تمام سرک معلوم می‌شود. احتیاط کن، جان محسن.'],
             ]);
           return s > L.len - 12;
@@ -628,7 +628,7 @@ export const guest: Mission = {
           );
         m.goal(
           ['Go to the round tents on foot', 'پیاده طرف خرگاه‌ها برو'],
-          ['Leave the motorbike before he hears it. C to go low.', 'پیش از آنکه بشنود، از موترسایکل پایین شو. با {C} خم برو.'],
+          ['Leave the motorbike before he hears it. C to crouch.', 'پیش از آنکه بشنود، از موترسایکل پایین شو. با {C} خم برو.'],
           { way: false },
         );
         m.mark('guest', () => n.position, 'story', GM);
@@ -642,7 +642,7 @@ export const guest: Mission = {
             w = ['He hears an engine', 'صدای ماشین را می‌شنود'];
           } else if (!s && d < 8 && !P.crouching && Math.hypot(P.velocity.x, P.velocity.z) > 3.2) {
             up = 0.22;
-            w = ['He hears steps', 'صدای پای را می‌شنود'];
+            w = ['He hears footsteps', 'صدای پای را می‌شنود'];
           }
           nerve.tick(dt, up, w);
         });
@@ -670,7 +670,7 @@ export const guest: Mission = {
           }
           const q = left.shift()!;
           if (turnNo > CALL.length && turnNo % 2)
-            await overhear(m, G + ' (phone)', 'What? The line is bad. I said:', 'چی؟ صدا نمی‌آید. گفتم:', () => n.position, 7.5, 16, 2);
+            await overhear(m, G + ' (phone)', "What? It's a bad line. I said:", 'چی؟ صدا نمی‌آید. گفتم:', () => n.position, 7.5, 16, 2);
           const k = await overhear(m, G, q.c[0], q.c[1], () => n.position, 7.5, 16);
           if (k > 0.62) g.audio.play('ui_objective', { vol: 0.25 });
           else left.push(q);
@@ -714,7 +714,7 @@ export const guest: Mission = {
           {
             cam: s(2.6, 3.6, 46),
             who: N,
-            text: 'I heard him, Ustad. He does not know her name yet. But he knows that she had the second hand.',
+            text: "I heard him, Ustad. He doesn't know her name yet. But he knows she had the second hand.",
             dari: 'گپ‌هایش را شنیدم، استاد. نام گل را هنوز نمی‌فهمد. مگر می‌فهمد که دست دوم پیش او بود.',
             secs: 5.4,
           },
@@ -722,21 +722,21 @@ export const guest: Mission = {
           {
             cam: s(0.5),
             who: N,
-            text: 'He wants to sell it. A buyer pays him a lot of money, but only for both hands together.',
+            text: 'He wants to sell it. A buyer will pay him a lot of money, but only for both hands together.',
             dari: 'می‌خواهد بفروشدش. یک خریدار برایش پیسه بسیار می‌دهد، مگر فقط برای هر دو دست یکجا.',
             secs: 4.4,
           },
-          { who: N, text: 'And he must find it before the snow closes the roads.', dari: 'و باید پیش از آن پیدایش کند که برف راه‌ها را بند کند.' },
+          { who: N, text: 'And he has to find it before the snow closes the roads.', dari: 'و باید پیش از آن پیدایش کند که برف راه‌ها را بند کند.' },
           {
             who: Z + ' (phone)',
-            text: 'Both hands? Then he wants ours too! We must find Gul before he does.',
+            text: 'Both hands? Then he wants ours too! We have to find Gul before he does.',
             dari: 'هر دو دست؟ پس از ما را هم می‌خواهد! باید گل را پیش از او پیدا کنیم.',
             secs: 5,
           },
           {
             cam: s(-0.55, 1.9, 34),
             who: N,
-            text: 'I will write my number on the wall in the bazaar. Everybody reads that wall.',
+            text: "I'll write my number on the wall in the bazaar. Everybody reads that wall.",
             dari: 'نمبرم را سر دیوار بازار نوشته می‌کنم. آن دیوار را همه می‌خوانند.',
             secs: 4.6,
           },

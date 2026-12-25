@@ -291,7 +291,7 @@ export class Run {
       const left = Math.max(0, Math.ceil(most - out));
       if (left !== said) {
         said = left;
-        g.ui.objective(back, left < 1e3 ? [`${left} seconds left`, `${digits(left)} ثانیه مانده`] : undefined);
+        g.ui.objective(back, left < 1e3 ? [`${left} ${left === 1 ? 'second' : 'seconds'} left`, `${digits(left)} ثانیه مانده`] : undefined);
       }
       if (out >= most) this.fail(o.why ?? ['You went too far away.', 'بسیار دور رفتی.'], o.tip);
     });
@@ -305,7 +305,11 @@ export class Run {
   }
   /** A word about this very moment; left out while somebody speaks. */
   remark([who, en, fa]: Said) {
-    this.g.ui.remark(who, [en, fa]);
+    return this.g.ui.remark(who, [en, fa]);
+  }
+  /** A warning, or the one thing he must know now. It comes at once, whatever is being said. */
+  warn([who, en, fa]: Said) {
+    this.g.ui.warn(who, [en, fa]);
   }
   mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: Pair, beam = false) {
     this.g.ui.mark({ id, pos: typeof w === 'function' ? w : this.at(w), kind, label, beam });

@@ -58,7 +58,7 @@ abstract class Pause extends Act {
 }
 /** Z sits down anywhere the ground is level. */
 export class Sit extends Pause {
-  info: Info = { id: 'sit', title: 'Sit down', dari: '', icon: 'seat', note: ['Z sits down anywhere.', 'با {Z} هر جا نشسته می‌توانی.'] };
+  info: Info = { id: 'sit', title: 'Sit down', dari: '', icon: 'seat', note: ['Press Z to sit down anywhere.', 'با {Z} هر جا نشسته می‌توانی.'] };
   constructor(L: Life) {
     super(L);
     this.root = new THREE.Group();
@@ -177,7 +177,7 @@ export class Bed extends Pause {
           this.paid = true;
           this.pass((MORNING - t + 24) % 24 || 24, 75);
           this.L.done(this.info.id);
-        } else void this.g.ui.say('Host', ['You do not have enough money. Come back another time.', 'پیسه‌ات کم است. یک وقت دیگر بیا.'], undefined, 2.4);
+        } else void this.g.ui.say('Host', ["You don't have enough money. Come back another time.", 'پیسه‌ات کم است. یک وقت دیگر بیا.'], undefined, 2.4);
       }
     }
     this.L.ui.panel({
@@ -332,7 +332,7 @@ export class Listen extends Act {
       this.said = 1;
       void this.g.ui.say(
         'The dambura player',
-        ['The dambura has only two strings. It does not need more.', 'دمبوره فقط دو تار دارد. زیادتر کار ندارد.'],
+        ["The dambura has only two strings. It doesn't need more.", 'دمبوره فقط دو تار دارد. زیادتر کار ندارد.'],
         undefined,
         3.4,
       );
@@ -498,7 +498,7 @@ export class Herd extends Act {
     void this.g.ui.say(
       'The shepherd',
       [
-        'Walk behind the sheep and they go home. If you stand in front, they turn back.',
+        "Walk behind the sheep and they'll go home. Stand in front and they'll turn back.",
         'از پشت گوسفندها برو، خودشان خانه می‌روند. اگر پیش رویشان ایستاد شوی، پس می‌گردند.',
       ],
       undefined,

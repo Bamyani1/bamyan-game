@@ -94,7 +94,7 @@ export class Football extends Act {
     return { x: a.x, z: a.z, y: this.g.world.heightAt(a.x, a.z), yaw: TURN - Math.PI / 2 };
   }
   label(): Pair {
-    return ['Join the football', 'همرای‌شان فوتبال کن'];
+    return ['Join the game', 'همرای‌شان فوتبال کن'];
   }
   build(root: THREE.Group) {
     root.position.set(CX, 0, CZ);
@@ -261,7 +261,7 @@ export class Football extends Act {
     this.kickoff(0);
     this.g.player.camera.yaw = TURN - Math.PI / 2;
     this.g.ui.mark({ id: 'ball', pos: () => this.wp, kind: 'objective' });
-    void this.g.ui.say('Boy', ['You are on our team! Shoot at the goal in front of you!', 'تو در تیم مایی! طرف گل پیش رویت بزن!'], undefined, 3);
+    void this.g.ui.say('Boy', ["You're on our team! Shoot at the goal in front of you!", 'تو در تیم مایی! طرف گل پیش رویت بزن!'], undefined, 3);
   }
   idle(dt: number, d: number) {
     if (d < 90) this.play(dt);
