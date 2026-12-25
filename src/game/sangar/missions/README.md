@@ -54,6 +54,9 @@ m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 
 - **Stuck**: after 35 seconds without getting nearer, or 30 m in the wrong direction, goal and marker light up, the hint comes back and `nudge` is said. It waits while somebody speaks. Several nudges come one after the other.
 - **Way**: arrows on the ground lead to a goal more than 45 m away, along the roads. `way: false` draws none, also on the small map; `way: [[x, z], ...]` is a way of your own, for example from cover to cover.
+- **Dark places**: before a searchlight or a guard the first time, lead him from cover to cover: a marker behind something, "stay down here until ...", and "now go" only when somebody who creeps really gets through (`Light.open`, `Man.rest`, see `road` in 02_latif). `away` lets a light rest at one side. Lights and guards do not see through cars.
+- **Hunted**: a marker half way must not hold him while guards are after him: tell him to get away, or send him on.
+- **On the screen**: one hint box at a time, the others wait. Names of markers move or give way by themselves, the goal comes first; nothing lies over the hero.
 - **Done**: `reach`, `use`, `ride`, `leave` and the end of a step give the tick. After a goal that you wait for yourself, call `m.did()`.
 - **Buttons** stand in braces in both languages: `{E}`, `{Click}`, `{RightClick}`, `{Mouse}`, `{W}{A}{S}{D}`, `{1}`. A controller shows its own. `teach` shows one at a time in the middle, until `done`, or until one of its keys was used.
 - **Time**: the title hides the goal while it stands (`g.ui.titled`). No danger and no clock begins before it has gone, also when he comes back to a checkpoint from a saved game.
