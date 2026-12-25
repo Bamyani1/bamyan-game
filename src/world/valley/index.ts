@@ -28,7 +28,7 @@ export function create(g: Game): System {
   const leave = (s: Spot) => { if (s.tile!.shown) g.emit('valley:leave', { i: s.i, k: s.k }); s.tile!.drop(); s.tile!.d.map.close(); g.physics.unstream(s); village?.leave(s.i, s.k); ground.delete(s.key); houses.delete(s.key); if (next === s) next = null; s.tile = null; s.state = 'none'; shown.forEach((q, n) => { if (q === s.key) shown[n] = -1; }); };
   /** Asks for tiles by where the camera will be, and lets go of those far behind. */
   const plan = (dt: number) => {
-    const x = cam.x, z = cam.z; { const ux = (x - ox) / dt, uz = (z - oz) / dt, q = Math.hypot(ux, uz) > 60 ? 0 : 1; /* a jump is not a drive */ vx += (ux * q - vx) * 0.3; vz += (uz * q - vz) * 0.3; ox = x; oz = z; }
+    const { x, z } = blank ? p() : cam; { const ux = (x - ox) / dt, uz = (z - oz) / dt, q = Math.hypot(ux, uz) > 60 ? 0 : 1; /* a jump is not a drive */ vx += (ux * q - vx) * 0.3; vz += (uz * q - vz) * 0.3; ox = x; oz = z; }
     let best: Spot | null = null, bd = NEAR; const now = performance.now();
     for (const s of list) {
       const far = away(s, x, z); if (s.state === 'here') { if (far > DROP) leave(s); else if (!houses.has(s.key) && village?.shown(s.i, s.k)) houses.add(s.key); continue; } if (s.state === 'asked' || now < s.at) continue;
@@ -37,10 +37,10 @@ export function create(g: Game): System {
     if (best && asked < 2) { best.state = 'asked'; asked++; village?.enter(best.i, best.k); send({ t: 'load', i: best.i, k: best.k }); }
   };
   const take = (d: GroundOut) => { asked--; const s = spots.get(tileKey(d.i, d.k))!; if (d.t === 'fail') { s.state = 'none'; s.at = performance.now() + 2000 * 2 ** Math.min(6, s.tries++); village?.leave(d.i, d.k); console.warn('valley tile', d.i, d.k, d.why); return; } s.state = 'here'; s.tries = 0; s.tile = new Tile(g, g.terrain, d); };
-  /** One small step for the nearest tile that is not finished. */
+  /** One small step for the nearest tile that is not finished. False: it only waits for its shaders. */
   const work = () => {
-    if (inbox.length) { take(inbox.shift()!); return; } if (!next) { let bd = 1e9; for (const s of list) if (s.tile && !s.tile.shown) { const d = away(s, cam.x, cam.z); if (d < bd) { bd = d; next = s; } } }
-    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); solid(g, s.tile.d.harvest, s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); }
+    if (inbox.length) { take(inbox.shift()!); return true; } if (!next) { let bd = 1e9; for (const s of list) if (s.tile && !s.tile.shown) { const d = away(s, cam.x, cam.z); if (d < bd) { bd = d; next = s; } } }
+    const s = next; if (s?.tile?.prepare() && s.tile.through()) { s.tile.show(true); stats.shown++; ground.add(s.key); trunks(s); solid(g, s.tile.d.harvest, s); next = null; g.emit('valley:enter', { i: s.i, k: s.k }); return true; } return !!s?.tile && !s.tile.ready;
   };
   /** Ground from the light layer for a tile that is late (slow network): rough, but nobody falls through the world. */
   const rough = new Map<number, RAPIER.Collider>(), late = (s: Spot, x: number, z: number) => {
@@ -50,6 +50,8 @@ export function create(g: Game): System {
   /** Frames left in which the ground under the player is new: whoever stood on the rough ground, or fell while there was none, is put on top. */
   let fresh = 0; const lift = (x: number, z: number) => { fresh--; const P = g.player, y = w.heightAt(x, z); if (!P.position) return; const c = P.vehicle as { place?(x: number, z: number, yaw: number): void; yaw: number } | null; if (P.position.y < y - (c ? 0.2 : 0.04)) { if (c?.place) c.place(x, z, c.yaw); else P.teleport(x, z); } };
   const p = () => (typeof g.player?.position?.x === 'number' ? g.player.position : cam);
+  /** The loading screen is up and he has no ground yet: nobody sees a late picture, so it is made in one go, as far as it goes. */
+  let blank = false; const HASTE = 30;
   let bare: ReturnType<typeof groundSample> | null = null;
   return {
     name: 'valley',
@@ -62,10 +64,10 @@ export function create(g: Game): System {
     warm() { if (!W) return []; bare = groundSample(g.terrain); return [bare.m, ...(caves ? [caves.warm()] : []), ...(g.world.core ? [] : village!.kit())]; },
     warmed() { bare?.back(); bare = null; },
     update(dt) {
-      if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); tidy(acc, list.every((s) => s.state === 'none')); acc = 0; } let ms = village!.update(dt);
+      if (!W) return; const t0 = performance.now(), at = p(); blank = !(window as { __ready?: boolean }).__ready && !g.q.get('cam') && !w.known(at.x, at.z); acc += dt; if (acc > 0.25) { plan(acc); tidy(acc, list.every((s) => s.state === 'none')); acc = 0; } let ms = village!.update(dt);
       // solid ground first: it must be there before anybody can stand on it
       if (tileOf(at.x, at.z)?.under(at.x, at.z) === false) fresh = 20; for (const s of list) if (!s.tile || rough.size) late(s, at.x, at.z); if (fresh > 0) lift(at.x, at.z); let first: Tile | null = null, bd = 1e9; for (const s of list) if (s.tile && away(s, at.x, at.z) < 700) { const d = s.tile.need(at.x, at.z, 450); if (d < bd) { bd = d; first = s.tile; } } first?.patch(first.missing);
-      let room = ms < 1 && !first ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (room > 0 && !caves?.step()) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
+      let room = ms < 1 && !first ? 1 : 0; for (const s of list) if (s.tile?.shown) { room -= s.tile.detail(room); s.tile.cull(); } if (blank) while (work() && performance.now() - t0 < HASTE); else if (room > 0 && !caves?.step()) work(); lowT += dt; if (lowT > 0.1) { lowT = 0; heights(); } ms = performance.now() - t0; if (ms > stats.maxStep) stats.maxStep = ms;
     },
   };
 }
