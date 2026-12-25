@@ -66,7 +66,7 @@ export interface PlayerApi {
   camera: CameraRig;
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
-  readonly crouching: boolean;
+  crouching: boolean;
   /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
   mount: { walk: number; run: number; turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null;
   setControl(on: boolean): void;
@@ -139,6 +139,7 @@ export interface VehiclesApi {
   parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
   /** Keeps a place free of parked rows. r: metres. */
   keepClear(x: number, z: number, r: number): void;
+  /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }
@@ -180,7 +181,7 @@ export interface UiApi {
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }
-export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void;
+export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean;
   /** Story missions in order, for the map and the title screen. */
   readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
 export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
@@ -188,13 +189,14 @@ export interface MissionInfo { id: string; title: string; dari: string; sub: str
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
 export interface AudioApi {
-  play(name: string, o?: SoundOpts): void;
+  play(name: string, o?: SoundOpts): void; /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
   music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
-  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;
+  /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf'): Promise<void>;
 }
 
 export interface HeritageApi {
