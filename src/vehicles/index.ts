@@ -49,24 +49,25 @@ export function create(g: Game): System {
   }
   /** The player's own way into a vehicle or out of it: to the door, open it, sit down, shut it. Missions put him in and out at once. */
   let way: { c: Car; out: boolean; side: number; t: number; step: 'walk' | 'door' | 'shut' } | null = null; const hero = () => g.player as unknown as Hero;
-  /** beside the seat, and clear of the door that swings open */ const beside = (c: Car): [number, number] => { const D = DOORS[c.spec.file]; return [OPEN[c.spec.file]?.stand ?? c.model.hw + (c.spec.bike ? 0.42 : 0.5), D ? Math.min(D.z[0] - 0.12, c.spec.seat[2] - 0.2) : OPEN[c.spec.file]?.gap ?? c.spec.seat[2]]; };
+  /** one swings a leg over it: motorbikes and the zarang that carries goods */ const saddle = (c: Car) => !!c.spec.bike || c.look === 'cargo';
+  /** beside the seat, and clear of the door that swings open */ const beside = (c: Car): [number, number] => { const D = DOORS[c.spec.file]; return [OPEN[c.spec.file]?.stand ?? (c.look === 'cargo' ? 0.2 : c.model.hw) + (saddle(c) ? 0.42 : 0.5), D ? Math.min(D.z[0] - 0.12, c.spec.seat[2] - 0.2) : OPEN[c.spec.file]?.gap ?? c.spec.seat[2]]; };
   const drop = () => { if (!way) return; if (!made || made.c !== way.c || made.done) way.c.door[way.side > 0 ? 0 : 1] = 0; way = null; hero().guide = null; };
   function getIn(c: Car) {
     const H = hero(), p = me(); w.subVectors(p, c.position); const l = w.dot(c.left), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = Math.abs(l) > c.model.hw * 0.6 ? Math.sign(l) : sd, [bx, bz] = beside(c);
-    if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ if (c.driver === 'ai' && !c.story && !c.spec.bike && DOORS[c.spec.file] && !made) oust(c); lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
+    if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !saddle(c)); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ if (c.driver === 'ai' && !c.story && !c.spec.bike && DOORS[c.spec.file] && !made) oust(c); lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
   }
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
-  const H0 = (c: Car) => hero().glide(c, c.spec.bike ? 0.68 : 0.4, !c.spec.bike);
+  const H0 = (c: Car) => hero().glide(c, saddle(c) ? 0.68 : 0.4, !saddle(c));
   function steps(dt: number) {
     const q = way!, c = q.c, H = hero(), i = q.side > 0 ? 0 : 1, D = DOORS[c.spec.file]; q.t += dt; if ((c.dead && !q.out) /* he can always leave a wreck */ || !list.includes(c)) return drop();
     if (q.step === 'shut') { if (H.board) return; if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
     if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.1) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz), turn = q.side * 0.8; if (p && H.climb(c, q.side > 0 ? 1 : -1, p, turn)) leave(p, turn); else { H0(c); leave(p ?? door(c)); } if (!DOORS[c.spec.file]) g.audio.play('door', { pos: c.position }); q.step = 'shut'; q.t = 0; return; }
     if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
     const wait = made && made.c === c && !made.done; if (wait) { q.t = 0; if (c.brain) c.brain.stopped = 1; if (c.cabin()!.open(q.side) > 0.6) c.door[i] = 1; /* it stays open for him */ } const [bx, b0] = beside(c), bz = b0 - (wait ? 0.95 : 0), flat = _f.set(c.fwd.x, 0, c.fwd.z).normalize(), left = _l.crossVectors(up, flat); w.subVectors(H.position, c.position); const l = w.dot(left) * q.side, z = w.dot(flat); let tl = bx, tz = bz; /* round the corner of the car first */ if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3);
-    const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = c.spec.bike ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
+    const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = saddle(c) ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
     if (wait) return; if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
     if (D && q.t < 0.24) { gd.hand = c.root.localToWorld(_h.set(q.side * c.model.hw, D.y[1] - 0.1, D.z[0] + 0.14)); return; }
-    H.guide = null; if (!H.climb(c, q.side > 0 ? 1 : -1)) H.glide(c, c.spec.bike ? 0.86 : 0.55, !c.spec.bike); api.enter(c); if (H.board) lock = g.time + H.board.dur; q.step = 'shut'; q.t = 0;
+    H.guide = null; if (!H.climb(c, q.side > 0 ? 1 : -1)) H.glide(c, saddle(c) ? 0.86 : 0.55, !saddle(c)); api.enter(c); if (H.board) lock = g.time + H.board.dur; q.step = 'shut'; q.t = 0;
   }
   /** A hard crash: hurts, and throws him off a motorbike. */
   let blow: { n: number; from: THREE.Vector3 } | null = null; const hurt = () => { const b = blow, c = x.player; blow = null; if (!b || !c || g.player.state !== 'vehicle') return; if (c.spec.bike) { leave(door(c)); g.player.tumble(b.n, b.from); } else g.player.damage(Math.min(35, b.n)); };
