@@ -3,9 +3,9 @@ const { sin, cos, atan2, hypot, max, abs } = Math, D = (a, c) => hypot(a.x - c.x
 const MEN = [['latif', ['Latif', 'لطیف'], 'man_b', 1], ['f2', ['Friend 2', 'رفیق ۲'], 'man_a', 1], ['f3', ['Friend 3', 'رفیق ۳'], 'man_c', 0], ['f4', ['Friend 4', 'رفیق ۴'], 'man_a', 2], ['f5', ['Friend 5', 'رفیق ۵'], 'man_b', 0], ['f6', ['Friend 6', 'رفیق ۶'], 'man_c', 1]];
 export async function setup(fresh = '') {
   const g = window.__game, P = g.player, i = g.input, { Team } = await import('/src/game/team/mate.ts' + fresh), { Signs } = await import('/src/game/team/signs.ts' + fresh);
-  if (window.T) window.T.clear(); const sky = (window.__sky ??= g.sky.update.bind(g.sky)); let run = null; g.sky.update = (dt) => { if (dt && T.team) { const t = performance.now(); T.team.update(dt); T.signs.update(dt); T.ms.push(performance.now() - t); T.watch(dt); } run?.(dt); sky(dt); };
+  if (window.T) window.T.clear(); const sky = (window.__sky ??= g.sky.update.bind(g.sky)); let run = null; g.sky.update = (dt) => { if (dt && T.team) { const t = performance.now(); T.team.update(dt); T.signs.update(dt); T.ms.push(performance.now() - t); T.watch(dt); T.also?.(dt); } run?.(dt); sky(dt); };
   const T = (window.T = { D, g, P, team: null, signs: null, ms: [], said: [], jumps: [], ev: [],
-    clear() { for (const k of ['KeyW', 'ShiftLeft', 'KeyC', 'KeyZ']) i.sim(k, false); if (P.vehicle) g.vehicles.exit(); T.signs?.remove(); const t = T.team; t?.remove(); t?.mates.forEach?.(() => {}); for (const n of T.men ?? []) n.remove(); T.men = []; T.team = T.signs = null; run = null; },
+    clear() { for (const k of ['KeyW', 'ShiftLeft', 'KeyC', 'KeyZ']) i.sim(k, false); if (P.vehicle) g.vehicles.exit(); T.signs?.remove(); const t = T.team; t?.remove(); t?.mates.forEach?.(() => {}); for (const n of T.men ?? []) n.remove(); T.men = []; T.team = T.signs = T.also = null; run = null; },
     /** `n` friends round the hero at this place */
     start(x, z, yaw, n = 5, o = {}) {
       T.clear(); P.setControl(true); P.camera.release(); P.crouching = false; P.gun = null; P.teleport(x, z, yaw); P.camera.yaw = yaw; P.camera.pitch = -0.12; T.ms = []; T.said = []; T.jumps = []; T.ev = []; T.m = {};

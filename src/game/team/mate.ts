@@ -18,6 +18,7 @@ export interface TeamOptions {
   /** gives him a gun and the mind of src/combat; without it he has bare hands */ arm?: (person: Person, mate: Mate) => Soldier;
   /** seconds a friend can lie there before he is carried off */ bleed?: number;
   /** he was carried off: the mission says what that costs */ onLost?: (mate: Mate) => void; onDown?: (mate: Mate) => void; onUp?: (mate: Mate) => void;
+  /** while somebody is helped up the others cover him: `minds(g).guard` */ guard?: (place: V3, secs: number) => void;
   /** nobody talks by himself, in a scene for example */ mute?: boolean;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V();
@@ -29,7 +30,7 @@ const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7;
 
 export class Mate {
   deed: Deed = 'come'; soldier: Soldier | null = null; health: number; /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
-  private way: [number, number][] = []; private wayT = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; private waited = 0;
+  private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; private waited = 0;
   constructor(private team: Team, public n: Person, readonly id: string, readonly name: Pair, readonly max = 100) { this.health = max; }
   get pos(): V3 { return this.n.position; }
   /** On his feet and free to do something. */ get able() { return this.deed !== 'down' && this.deed !== 'gone'; }
@@ -84,7 +85,7 @@ export class Mate {
   }
   private helps(dt: number) {
     const m = this.cared; if (!m || m.deed !== 'down' || this.team.helping === m) { if (this.cared) this.cared.leave(this); this.cared = null; this.kneel = false; this.waited += dt; if (this.waited > 0.7) { this.deed = this.wanted; this.fresh(); this.n.faceTo(null); } return; }
-    this.waited = 0; const c = m.chest, d = flat(this.pos, c); if (this.kneel || d < 0.95) { this.kneel = true; this.n.faceTo(c); return; } this.walk(c.x, c.z, 5, 0.85, dt, true);
+    this.waited = 0; const c = m.chest, d = flat(this.pos, c); if (this.kneel || d < 0.95) { if (!this.kneel) this.team.o.guard?.(m.pos, HELP_MATE + 1.5); this.kneel = true; this.n.faceTo(c); return; } this.walk(c.x, c.z, 5, 0.85, dt, true);
   }
   private posted(dt: number) {
     const s = this.spot!, T = this.team, d = flat(this.pos, s); if (flat(s, T.hero) > 85) { this.order('come'); T.say('after', this, true); return; } if (this.makeWay()) return;
@@ -96,7 +97,7 @@ export class Mate {
   private beside(dt: number) {
     const T = this.team, n = this.n, p = this.pos, h = T.hero; if (this.waited < 0) { this.waited += dt; return; } if ((this.slotT -= dt) <= 0) { this.slotT = 0.22 + 0.05 * this.row; T.slot(this.row, this.slot); } else if (T.few) { this.slot.x += T.vx * dt; this.slot.z += T.vz * dt; }
     if (T.aims && this.outOfLine(dt)) return; if (this.makeWay()) return; const s = this.slot, d = flat(p, s), gap = flat(p, h), standing = T.speed < 0.35, at = n.speed < 0.2;
-    if (standing && d < (at ? (T.still > 0.6 ? 0.55 : 1.15) : 0.35)) { this.near = 0; this.lateT = 0; this.watch(dt); return; } n.faceTo(null); this.calmT = 0;
+    if (standing && d < (at ? (T.still > 0.6 ? 0.42 : 1.15) : 0.35)) { this.near = 0; this.lateT = 0; this.watch(dt); return; } n.faceTo(null); this.calmT = 0;
     const far = this.way.length > 1 ? this.length() : d; let v = standing ? min(3.8, max(0.75, far * 1.35)) : max(0.6, min(FAST, T.speed + (far - 0.3) * 0.95)), x = s.x, z = s.z;
     /* side by side: he aims at where his place will be, and is as fast as the hero, a little more or less */ if (!standing && this.clear && T.few) { const u = T.vx / T.speed, w = T.vz / T.speed, e = (s.x - p.x) * u + (s.z - p.z) * w, l = (s.x - p.x) * w - (s.z - p.z) * u; v = max(0.5, min(FAST, hypot(T.speed + e * 1.1, l * 0.9))); x += T.vx * 0.9; z += T.vz * 0.9; }
     this.walk(x, z, v, 0.2, dt, true); this.keepUp(dt, gap);
@@ -129,7 +130,7 @@ export class Mate {
   /** On the way there; true when he has arrived. `lead`: in the hero's steps when no straight way is open. */
   private walk(x: number, z: number, v: number, stop: number, dt: number, lead = false): boolean {
     const T = this.team, n = this.n, p = this.pos; if (hypot(x - p.x, z - p.z) < stop) { this.way = []; this.wayT = 0; return true; } n.faceTo(null); this.wayT -= dt;
-    if (this.wayT <= 0) { this.wayT = 0.28 + 0.04 * this.row; this.clear = T.nav.open(p.x, p.z, x, z, p.y) && n.stuck < 0.8; if (this.clear) this.way = [[x, z]]; else { const s = lead && n.stuck < 1.6 ? T.join(p, x, z) : null; if (s) this.way = s; else if (!this.way.length || n.stuck > 0.8) { if (T.few || !lead || n.stuck > 1.6) this.way = T.nav.path(p.x, p.z, x, z, p.y, this); if (n.stuck > 1.6) n.stuck = 0.9; } } }
+    if (this.wayT <= 0) { this.wayT = 0.28 + 0.04 * this.row; this.clear = T.nav.open(p.x, p.z, x, z, p.y) && n.stuck < 0.8; if (this.clear) this.way = [[x, z]]; else { const s = lead && n.stuck < 1.6 ? T.join(p, x, z) : null; if (s) { this.way = s; this.blind = 0; } else if (!this.way.length || n.stuck > 0.8) { if (T.few || !lead || n.stuck > 1.6 || ++this.blind > 2) this.way = T.nav.path(p.x, p.z, x, z, p.y, this); if (n.stuck > 1.6) n.stuck = 0.9; } } }
     while (this.way.length > 1 && hypot(this.way[0][0] - p.x, this.way[0][1] - p.z) < 0.5) this.way.shift(); const q = this.way[0]; if (!q) return false; if (this.clear && this.way.length === 1) { q[0] = x; q[1] = z; } this.steer(q[0], q[1], v); return false;
   }
 
@@ -222,7 +223,7 @@ export class Team {
   private camp: (V3 | null)[] = [];
   private rest(i: number): V3 | null {
     const h = this.hero, me = this.with.find((m) => m.row === i)?.pos ?? h, l: { q: V3; k: number }[] = [], w = this.g.world, add = (x: number, z: number, more: number) => { const d = hypot(x - h.x, z - h.z), f = ((x - h.x) * sin(this.view) + (z - h.z) * cos(this.view)) / (d || 1); if (this.camp.some((q) => q && hypot(q.x - x, q.z - z) < 1.05)) return; l.push({ q: V(x, h.y, z), k: hypot(x - me.x, z - me.z) + (f > 0.75 ? 2 : 0) + more }); };
-    add(me.x, me.z, hypot(me.x - h.x, me.z - h.z) > 3.6 || flat(me, h) < 1.2 ? 9 : 0); for (const r of [1.9, 2.7, 3.5]) for (let k = 0; k < 12; k++) add(h.x + sin(this.yaw + k * 0.524 + r) * r, h.z + cos(this.yaw + k * 0.524 + r) * r, r * 0.3); l.sort((p, q) => p.k - q.k);
+    if (flat(me, h) < 3.6 && flat(me, h) > 1.2) add(me.x, me.z, 0); for (const r of [1.9, 2.7, 3.5]) for (let k = 0; k < 12; k++) add(h.x + sin(this.yaw + k * 0.524 + r) * r, h.z + cos(this.yaw + k * 0.524 + r) * r, r * 0.3); l.sort((p, q) => p.k - q.k);
     for (const { q } of l) { q.y = w.floorAt(q.x, q.z, h.y + 0.6); if (abs(q.y - h.y) < 0.6 && !this.nav.solid(q.x, q.z, q.y) && this.nav.open(h.x, h.z, q.x, q.z, h.y) && !this.inDoor(q)) return q; }
     for (let d = 2; d < 14; d += 0.6) { const q = this.back(d, V()); if (q && this.camp.every((c) => !c || c.distanceTo(q) > 1.05) && !this.inDoor(q)) return q; } return null;
   }
@@ -255,7 +256,7 @@ export class Team {
 
   // ---- helping up
   /** The hero kneels down beside him. */
-  help(m: Mate) { const P = this.g.player as unknown as Hero; if (this.helping || m.deed !== 'down' || P.state !== 'foot') return; this.helping = m; this.push = 0; this.helpT = 0; m.carer?.leave(m); void P.kneel(true); const old = P.pose, me: Hero['pose'] = (r, dt) => { old?.(r, dt); this.hands(r, m); }; P.pose = me; P.lent = true; this.undo = () => { P.lent = false; if (P.pose === me) P.pose = old; for (const p of P.rig?.palms ?? []) p.w = 0; void P.kneel(false); }; }
+  help(m: Mate) { const P = this.g.player as unknown as Hero; if (this.helping || m.deed !== 'down' || P.state !== 'foot') return; this.helping = m; this.push = 0; this.helpT = 0; m.carer?.leave(m); void P.kneel(true); this.o.guard?.(m.pos, HELP + 1.5); const old = P.pose, me: Hero['pose'] = (r, dt) => { old?.(r, dt); this.hands(r, m); }; P.pose = me; P.lent = true; this.undo = () => { P.lent = false; if (P.pose === me) P.pose = old; for (const p of P.rig?.palms ?? []) p.w = 0; void P.kneel(false); }; }
   private undo: (() => void) | null = null;
   private hands(r: Rig, m: Mate) { const k = r.kneel, c = m.n.rig?.bone('Spine2', a); if (!c) return; for (let i = 0; i < 2; i++) { const o = r.palms[i]; (this.g.player.root).worldToLocal(o.p.copy(c)); o.p.x += i ? -0.11 : 0.11; o.p.y += 0.13; o.f.set(0, -0.35, 0.94).normalize(); o.n.set(0, -1, -0.2).normalize(); o.dir = 1; o.grip = 0.2; o.w = k; } }
   private release() { this.helping = null; const u = this.undo; this.undo = null; u?.(); }
