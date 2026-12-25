@@ -6,7 +6,7 @@
 // Pictures and logs: work/replay
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { totalmem } from 'os'; import { createServer } from 'vite'; import { FOLDERS } from './folders.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = path.join(ROOT, 'work/replay');
-const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:photo', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:lakes', 'bugs:saves', 'bugs:title', 'bugs:first'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
+const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:ride', 'pad:photo', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:lakes', 'bugs:saves', 'bugs:title', 'bugs:first'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
 const EACH = Object.fromEntries(Object.entries(FOLDERS).map(([f, j]) => [f, Object.keys(j)])), LATIF = ['play', 'fight', 'loud', 'title', 'saves', 'free'].map((n) => 'sangar:' + n); /* Latif's Roof has a player of its own, sangar.mjs */
 const GROUP = { chapter1: ONE, chapter2: [...TWO, ...TWO.map((n) => 'back-' + n), ...LOST], ...EACH, '02_latif': LATIF, sangar: [...LATIF, ...Object.values(EACH).flat()] }, ALL = [...GROUP.sangar, ...GROUP.chapter2, ...ONE];
 const pick = process.argv.slice(2), jobs = pick.length ? pick.flatMap((n) => GROUP[n] ?? n) : [...ALL], bad = [];

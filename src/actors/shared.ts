@@ -3,7 +3,7 @@ import type { Game, Npc, Vehicle, VehicleKind } from '../core/types';
 import type { Rig } from './rig';
 
 /** What the player and the NPCs need from each other beyond the public contract. */
-export interface FighterNpc extends Npc { rig: Rig | null; struck(dmg: number, from: THREE.Vector3, heavy: boolean, crime?: boolean, /** how it lands: a kick in the belly, or a fist that turns the head (1 to his left, -1 to his right) */ by?: 'kick' | 1 | -1): void; ambient: boolean; /** lies on the ground */ readonly floored: boolean; stagger(secs: number): void }
+export interface FighterNpc extends Npc { rig: Rig | null; struck(dmg: number, from: THREE.Vector3, heavy: boolean, crime?: boolean, /** how it lands: a kick in the belly, or a fist that turns the head (1 to his left, -1 to his right) */ by?: 'kick' | 1 | -1): void; ambient: boolean; /** lies on the ground */ readonly floored: boolean; stagger(secs: number): void; /** one of a crowd so close that the hero may pass through him */ yields?: boolean }
 export const shared: {
   /** An NPC blow landing on the player. */
   receive: ((n: number, from: THREE.Vector3, heavy: boolean) => 'hit' | 'block' | 'parry' | 'miss') | null;

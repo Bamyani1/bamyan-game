@@ -41,7 +41,9 @@ export const SOUNDS: Record<string, Sound> = {
   // Sangar: guns, where bullets land, blasts
   ...of('guns', {
     ...gun('gun_auto', 9, 9), ...gun('gun_rifle', 11, 9), ...gun('gun_long', 12, 9), ...gun('gun_pistol', 7, 9), ...gun('gun_shotgun', 10, 9), ...gun('gun_machine', 11, 9), ...gun('gun_heavy', 15, 9),
-    ...Object.fromEntries(['gun_dry', 'mag_out', 'mag_in', 'slide_back', 'slide_fwd', 'pistol_mag_out', 'pistol_mag_in', 'pistol_slide', 'bolt_back', 'bolt_fwd', 'clip_in', 'break_open', 'break_shut', 'belt_in', 'switch', 'pin'].map((n) => [n, s(n, 0.45, 2.5, 6, 0.03)])), ...Object.fromEntries(['gun_up', 'gun_down', 'gun_aim'].map((n) => [n, s(n, 0.6, 2, 3, 0.06)])), shell: s('shell', 0.55, 2, 1, 0.08),
+    ...gun('gun_m4', 9, 9), ...gun('gun_m16', 10, 9), ...gun('gun_m249', 11, 9), ...gun('gun_scar', 11, 9), ...gun('gun_mp5', 7, 9), ...gun('gun_m24', 12, 9), ...gun('gun_m82', 16, 9), ...gun('gun_pump', 10, 9), ...gun('gun_m1911', 8, 9),
+    ...Object.fromEntries(['breath_in', 'breath_out', 'scope_up'].map((n) => [n, s(n, 0.7, 0, 5, 0.03)])), hit_tick: s('hit_tick', 0.5, 0, 9, 0.03), hit_down: s('hit_down', 0.6, 0, 9, 0.02),
+    ...Object.fromEntries(['gun_dry', 'mag_out', 'mag_in', 'slide_back', 'slide_fwd', 'pistol_mag_out', 'pistol_mag_in', 'pistol_slide', 'bolt_back', 'bolt_fwd', 'clip_in', 'break_open', 'break_shut', 'belt_in', 'switch', 'pin', 'pump_back', 'pump_fwd', 'shell_in'].map((n) => [n, s(n, 0.45, 2.5, 6, 0.03)])), ...Object.fromEntries(['gun_up', 'gun_down', 'gun_aim'].map((n) => [n, s(n, 0.6, 2, 3, 0.06)])), shell: s('shell', 0.55, 2, 1, 0.08),
     ...Object.fromEntries(['stone', 'mudbrick', 'earth', 'wood', 'metal', 'water', 'cloth', 'glass', 'leaves', 'body'].map((n) => ['bullet_' + n, s('bullet_' + n, 0.85, 6, 5, 0.1)])), bullet_by: s('bullet_by', 1, 3, 8, 0.08), glass_break: s('glass_break', 0.8, 7, 6, 0.06), tyre_burst: s('tyre_burst', 1, 10, 8, 0.04), grenade_bounce: s('grenade_bounce', 0.7, 4, 6, 0.06),
     blast: s('blast', 1.25, 26, 10, 0.05), blast_small: s('blast_small', 1.15, 18, 10, 0.05), blast_far: s('blast_far', 0.7, 160, 8, 0.06),
   }),
