@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { OwnSound } from '../../audio/mixer';
 import type { Mission } from '../run';
+import type { Pair } from '../../core/read';
 import type { HeroId, Row, TaleMission } from './info';
 import { blank, change, mend, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
@@ -24,7 +25,7 @@ export class Tale {
   open(m: TaleMission) { return m.needs.every((n) => this.isDone(n) || !SANGAR.some((q) => q.id === n)); }
   /** The checkpoint, if this build still has that place. */
   private get at() { const a = this.data.at, m = a && SANGAR.find((q) => q.id === a.id), step = m ? m.steps.findIndex((s) => s.id === a!.step && s.back) : -1; return m && step >= 0 ? { m, step, hero: a!.hero, keep: a!.keep } : null; }
-  get line() { const m = this.next, a = this.at; return a?.step ? `In the middle of ${m.title}` : this.isDone(m.id) ? `${m.title}, once more` : this.data.done.length ? `Next: ${m.title}` : `A new story: ${m.title}`; }
+  /** Where the story stands, for the title menu. */ get line(): Pair { const m = this.next; return this.at?.step ? [`In the middle of ${m.title}`, `در بین «${m.dari}»`] : this.isDone(m.id) ? [`${m.title}, once more`, `باز «${m.dari}»`] : this.data.done.length ? [`Next: ${m.title}`, `بعدی: ${m.dari}`] : [`A new story: ${m.title}`, `داستان نو: ${m.dari}`]; }
   get next(): TaleMission { return this.at?.m ?? SANGAR.find((m) => !this.isDone(m.id) && this.open(m)) ?? SANGAR[0]; }
   /** The step where it goes on, and what was kept there. */
   get from() { return this.at ?? { m: this.next, step: 0, hero: undefined, keep: undefined }; }
