@@ -70,6 +70,7 @@ export class Wolf {
   do(a: Act | null) { this.act = a; this.actT = 0; } get doing() { return this.act; } /** 0..1 through it */ get part() { return this.act ? this.actT / ACTS[this.act] : 0; }
   /** Nearest first: full hair, thin hair, none. */
   detail(d: number) { this.meshes[1].visible = d < 11; this.meshes[2].visible = d >= 11 && d < 60; this.meshes[3].castShadow = d < 45; this.root.visible = d < 260; }
+  /** he stands on all fours and can walk */ get up() { return this.mixF.stand > 0.6 && this.mixH.stand > 0.6; }
   /** Moves on his own feet: he turns only as fast as his pace allows, and leans into it. */
   go(dt: number, want: number, yaw: number) {
     const v = this.speed, e = turn(yaw - this.yaw), most = v < 0.4 ? 2.6 : clamp(9 / max(1, v), 1.5, 4.2), sharp = want * (1 - 0.65 * sm(0.5, 1.9, abs(e))), up = v < 3 ? 4.5 : 6.5; this.speed += clamp(sharp - v, -9 * dt, up * dt); if (want < 0.01 && this.speed < 0.05) this.speed = 0; this.push = near(this.push, clamp((this.speed - this.last) / max(dt, 1e-3), -9, 7), 8, dt); this.last = this.speed;
