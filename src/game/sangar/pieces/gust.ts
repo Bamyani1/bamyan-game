@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Game, LoopHandle } from '../../../core/types';
-import { canvasTex, once, puffTex, rod, std } from '../../life/things';
+import { once, puffTex, rod } from '../../life/things';
 import type { Run } from '../../run';
+import { DYES, pole, strip } from './cloth';
 import { BEAT, Clock, REST, type Beat } from './gust_clock';
 /**
  * The wind of Herat for everybody at once: about 12 s strong, 5 s still (gust_clock.ts). One number moves the whole street: the weather's wind and dust are set from it,
@@ -10,10 +11,7 @@ import { BEAT, Clock, REST, type Beat } from './gust_clock';
  */
 const { sin, cos, min, max, hypot, random, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const SEG = 9, MOST = 48, DUST = 10;
-/** Plain cloth, washed out: madder, indigo, straw, undyed, walnut. No two colours side by side, so nothing looks like a flag. */
-const DYES = [0x9c4a34, 0x3d5878, 0xc2a368, 0xd8cdb6, 0x6b5a48];
-const weave = once(() => { const t = canvasTex(64, 64, (x) => { x.fillStyle = '#d9d4c8'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 2) { x.fillStyle = `rgba(60,48,36,${0.1 + 0.1 * random()})`; x.fillRect(i, 0, 1, 64); x.fillStyle = `rgba(255,250,240,${0.08 + 0.1 * random()})`; x.fillRect(0, i, 64, 1); } for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(70,52,34,${0.05 + 0.1 * random()})`; x.beginPath(); x.ellipse(random() * 64, random() * 64, 3 + random() * 9, 2 + random() * 5, random() * 3, 0, 7); x.fill(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
-const cloth = once(() => std(0xffffff, 0.96, { map: weave(), vertexColors: true, side: THREE.DoubleSide })), wood = once(() => std(0x6f5a42, 0.92)), veil = once(() => new THREE.SpriteMaterial({ map: puffTex(), color: 0xc4ab85, transparent: true, depthWrite: false, opacity: 0 }));
+const cloth = strip, wood = pole, veil = once(() => new THREE.SpriteMaterial({ map: puffTex(), color: 0xc4ab85, transparent: true, depthWrite: false, opacity: 0 }));
 interface Strip { x: number; y: number; z: number; long: number; wide: number; seed: number; p: Float32Array; q: Float32Array; pole: THREE.Mesh | null; flap: number }
 export interface StripOpts { /** metres */ long?: number; wide?: number; /** which of the dyes */ dye?: number; /** a pole from the ground up to it; without one it is tied to what is there */ pole?: boolean }
 /** Things a mission shows for the first time: drawn once while the game loads. */
