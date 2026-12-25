@@ -745,6 +745,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | کرولا استیشن | Corolla estate | game/own/list |
 | جیپ | Jeep | game/own/list |
 | سرف | Hilux Surf | game/own/list |
+| موتر صحرایی | Buggy | game/own/list, vehicles/index.ts |
 | زیرزمینی کچالو | Potato cellar | game/own/list |
 | پنج مرغ | Five hens | game/own/list |
 | اتاق مسافر | Room for travellers | game/own/list |
@@ -2018,6 +2019,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | به کرولا استیشن | in the Corolla estate | game/free.ts |
 | به جیپ | in the jeep | game/free.ts |
 | به سرف | in the Hilux Surf | game/free.ts |
+| به موتر صحرایی | in the buggy | game/free.ts |
 | به مینی‌بس | in the minibus | game/free.ts |
 | توته سفال را بگیر | Pick up the sherd | game/free.ts |
 | توته سفال، (…) از ۱۲ | Pottery sherd, (…) of 12 | game/free.ts |
