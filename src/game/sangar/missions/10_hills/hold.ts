@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import type { Person } from '../../../../actors/person';
+import { combat } from '../../../../combat';
+import { minds } from '../../../../combat/mind';
+import { soldier } from '../../../../combat/soldier';
+import { GunTruck } from '../../../../combat/truck';
+import type { Soldier } from '../../../../combat/types';
+import type { Run } from '../../../run';
+import { Glow, TONES } from '../../glow';
+import { rack, searchlight } from '../../props';
+import { THEM } from '../../words';
+import { dim, W } from './base';
+import { HILLS, on, type P2 } from './places';
+import { put } from './post';
+import { LABEL, LOST } from './words';
+/** Yurt Hill is held: the searchlight they left there, two boxes with cartridges, and those who come up. */
+const H = HILLS.yurt, REACH = 62, HALF = 0.2, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+export const LAMP: P2 = [-606, 306.5], BOX: P2 = [-603.4, 303.5], ROAD: P2 = [-606, 311], YURTS: P2 = [-592, 300], EAST: P2[] = [[-546, 336], [-541, 326], [-536, 291], [-533, 306], [-548, 341], [-530, 297]], SOUTH: P2[] = [[-590, 394], [-604, 380], [-640, 374], [-632, 380], [-611, 386], [-583, 388], [-646, 380]];
+export class Hold {
+  men: Soldier[] = []; truck: GunTruck | null = null; /** which way the light looks */ yaw = -0.9; lit = false; private to = -0.9; private head: THREE.Object3D; private glow: Glow; private glass: THREE.Mesh | null = null; private near = 0; private eye = new THREE.Vector3(); private n = 0;
+  constructor(private m: Run) {
+    const g = m.g, o = put(m, searchlight(), LAMP); this.head = o.getObjectByName('head')!; o.updateMatrixWorld(true); this.head.getWorldPosition(this.eye); put(m, rack(), BOX, 0.4); put(m, rack(), [BOX[0] + 0.3, BOX[1] - 0.75], 0.1); this.glow = new Glow(g); g.scene.add(this.glow.mesh); m.after(() => { this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); });
+    const pane = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.6, 3.6) })); pane.position.z = 0.222; pane.visible = false; this.head.add(pane); this.glass = pane; g.engine.adopt(pane); m.after(() => { pane.geometry.dispose(); (pane.material as THREE.Material).dispose(); }); m.each((dt) => this.tick(dt), true);
+  }
+  get left() { return this.men.filter((s) => s.alive).length; }
+  /** The beam goes where he looks. */
+  turn() { const g = this.m.g; this.to = g.player.camera.yaw; if (!this.lit) { this.lit = true; g.audio.play('switch', { pos: this.eye, vol: 1 }); g.audio.play('gear', { pos: this.eye, vol: 0.4 }); } else g.audio.play('metal_hit', { pos: this.eye, vol: 0.25, rate: 0.8 }); }
+  /** So many come from there. */
+  come(from: P2[], n: number, skill: number) {
+    const m = this.m, g = m.g; for (let i = 0; i < n; i++) { const [x, z] = from[i % from.length], late = Math.floor(i / from.length), p = on(g, [x + late * 1.6, z + late * 1.3], Math.atan2(H.gun[0] - x, H.gun[1] - z)), k = this.n++, n2 = m.person(`wave${k}`, k % 2 ? 'looter_b' : 'looter_a', THEM.one, p, { look: 50 + (k % 6), health: 80 }) as unknown as Person, s = soldier(g, n2, { side: 'them', gun: k % 3 === 2 ? 'enfield' : 'ak', skill, press: 0.75, post: { x: H.gun[0] + 4, z: H.gun[1] + 4, r: 26 }, grenades: k % 4 === 1 ? 1 : 0 }); this.men.push(s); g.ui.mark({ id: s.person.id, pos: () => s.position, kind: 'enemy', near: 60 }); s.onDown = null; }
+    minds(g).alarm(combat(g).me, 'them');
+  }
+  drive() { const m = this.m; const t = (this.truck = new GunTruck(m, { from: { x: -637, z: 404 }, to: { x: -592, z: 354 }, known: { x: H.gun[0], z: H.gun[1] + 10 }, id: 'hill_truck', name: LABEL.truck, health: 240 })); m.each(() => { if (t.mode === 'hold') (t as unknown as { moveT: number }).moveT = 99; }); return t; }
+  private tick(dt: number) {
+    const g = this.m.g, G = this.glow, e = this.eye; this.yaw += wrap(this.to - this.yaw) * (1 - Math.exp(-3.5 * dt)); this.head.rotation.y = this.yaw - this.head.parent!.rotation.y; this.head.rotation.x = 0.03; this.glass!.visible = this.lit; for (const s of this.men) if (!s.alive) g.ui.unmark(s.person.id);
+    G.begin(); let best: Soldier | null = null, d0 = 1e9; if (this.lit) { G.cone(e, this.yaw, 0.03, 46, HALF, TONES.beam, 0.3); G.field(e.x, e.z, this.yaw, HALF * 1.25, REACH, TONES.beam, 0.16, true); G.flash(e.clone().add(new THREE.Vector3(Math.sin(this.yaw) * 0.26, 0, Math.cos(this.yaw) * 0.26)), 0.6, TONES.beam, 0.9); }
+    for (const s of this.men) { if (!s.alive) continue; const dx = s.position.x - e.x, dz = s.position.z - e.z, l = Math.hypot(dx, dz), inside = this.lit && l < REACH && Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)) < HALF * 1.15; dim(s, inside ? 1 : 0.35); s.skill = inside ? 0.12 : 0.42; if (inside && l < d0) { best = s; d0 = l; } } G.end();
+    /* the one real light stands before the nearest man in the beam */ const w = W(this.m); if (best && w.light) { const k = 2.2 / d0; w.light.pos.set(best.position.x + (e.x - best.position.x) * k, best.position.y + 1.7, best.position.z + (e.z - best.position.z) * k); w.light.k = 1.6; }
+    /* at the gun with nobody there to stop him */ const P = g.player, close = this.men.some((s) => s.alive && Math.hypot(s.position.x - H.gun[0], s.position.z - H.gun[1]) < 3.4), ours = [P.position, ...w.team.mates.filter((q) => q.able).map((q) => q.pos)].some((p) => Math.hypot(p.x - H.gun[0], p.z - H.gun[1]) < 9); this.near = close && !ours ? this.near + dt : 0; if (this.near > 5) this.m.fail(...LOST.gun);
+  }
+}
+export const kit = () => [searchlight(), rack(), new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }))];
