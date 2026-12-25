@@ -119,7 +119,7 @@ export class Hud implements UiApi {
   /** 3, 2, 1, go. */
   count(text: string, secs = 0.9) { const b = this.big; b.textContent = text; b.hidden = !text; b.classList.remove('in'); void b.offsetWidth; b.style.animationDuration = secs + 's'; b.classList.add('in'); }
   meter(label: Words | null, v = 0, max = 1) { this.met.hidden = !label; if (label) { this.obj.hidden = false; if (this.metL.textContent !== en(label)) { this.metL.textContent = en(label); this.fa(this.metF, label); } this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`; } }
-  fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
+  fade(to: 0 | 1, secs = 0.6) { const e = this.fadeEl; /* black for longer than a breath: three knots in the corner say that the game is at work */ if (!e.firstChild) { const h = el('div', 'b-hold', e); for (let i = 0; i < 3; i++) el('i', '', h); } e.classList.toggle('on', to === 1); e.style.transition = `opacity ${secs}s`; void e.offsetWidth; e.style.opacity = String(to); return new Promise<void>((r) => setTimeout(r, secs * 1000 + 30)); }
   /** Black bars: a talk begins. Hints of the play before it go, new ones wait until it is over. */
   letterbox(on: boolean) { const was = this.stage.classList.contains('b-lb'); this.stage.classList.toggle('b-lb', on); this.ban.classList.toggle('lb', on); if (on === was) return; if (on) this.sweep(); else this.pump(); }
   /** All hints go, also those that wait. */

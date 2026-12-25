@@ -128,6 +128,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 #ui:has(.b-act:not([hidden])) .b-sub{left:17.5rem;right:24.5rem;width:fit-content;max-width:none;margin:0 auto;transform:none}#ui:has(.b-act:not([hidden])):has(.b-sub:not([hidden])) .b-main{bottom:calc(7.5% + 9.4rem)}
 .b-lb .b-sub{left:50%;right:auto;width:max-content;max-width:min(46rem,80vw);margin:0;transform:translateX(-50%);bottom:12.5%}
 .b-fade{position:absolute;inset:0;background:#0d0906;opacity:0}
+.b-hold{display:none;position:absolute;right:2.6rem;bottom:2.4rem;gap:.8rem}.b-fade.on .b-hold{display:flex;animation:b-show .6s 1.5s both}#ui:has(.b-banner:not([hidden])) .b-hold{display:none}.b-hold i{width:.66rem;height:.66rem;transform:rotate(45deg);background:${C.ochre};animation:b-hold 1.3s infinite both}.b-hold i:nth-child(2){animation-delay:.22s}.b-hold i:nth-child(3){animation-delay:.44s}@keyframes b-hold{0%,65%,100%{opacity:.22}30%{opacity:1}}.calm .b-hold i{animation:none;opacity:.7}
 .b-look{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:1.15rem;text-shadow:var(--sh)}
 .b-skip{position:absolute;right:2.2rem;bottom:3.4vh;display:flex;gap:.6rem;align-items:center;font-size:1.05rem;color:#d8cdb5}
 .b-skip .b-key{height:1.7rem;font-size:.95rem}
