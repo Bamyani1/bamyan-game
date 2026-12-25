@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types'; import { RAPIER } from '../core/physics';
 import type { Flight } from './flight';
-const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), clamp = THREE.MathUtils.clamp;
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), clamp = THREE.MathUtils.clamp;
 /** The turning blades as a grey haze: one picture, once made. */
 let haze: THREE.MeshBasicMaterial | null = null;
 function blur() {
@@ -11,10 +11,10 @@ function blur() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (haze = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 }));
 }
 export class Body {
-  root = new THREE.Group(); /** 0 shut, 1 open */ door = 0; doorTo = 0; /** turns of the engine per second */ rps = 0; private n: Record<string, THREE.Object3D> = {}; private hinge = new Map<THREE.Object3D, THREE.Vector3>(); private disc: THREE.Mesh; private turn = 0; private cols: { c: InstanceType<typeof RAPIER.Collider>; at: THREE.Vector3 }[] = [];
+  root = new THREE.Group(); /** 0 shut, 1 open */ door = 0; doorTo = 0; /** turns of the engine per second */ rps = 0; private n: Record<string, THREE.Object3D> = {}; private hinge = new Map<THREE.Object3D, THREE.Vector3>(); private disc: THREE.Mesh[]; private turn = 0; private column = 0; private cols: { c: InstanceType<typeof RAPIER.Collider>; at: THREE.Vector3 }[] = [];
   constructor(private g: Game, scene: THREE.Object3D, /** middle and half size of the solid parts */ solid: [number, number, number, number, number, number][], blade: number) {
-    for (const o of [...scene.children]) { this.root.add(o); this.n[o.name] = o; if (typeof o.userData.hinge === 'number') this.hinge.set(o, new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), o.userData.hinge)); o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = ((m as THREE.Mesh).material as THREE.Material).name !== 'glass'; m.receiveShadow = true; } }); }
-    const p = this.n.prop; this.disc = new THREE.Mesh(new THREE.CircleGeometry(blade, 40), blur()); this.disc.position.copy(p.position); this.disc.position.z += 0.02; this.disc.renderOrder = 6; this.root.add(this.disc); this.root.name = 'plane';
+    for (const o of [...scene.children]) { this.root.add(o); this.n[o.name] = o; if (typeof o.userData.hinge === 'number') this.hinge.set(o, new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), o.userData.hinge)); if (typeof o.userData.tilt === 'number') this.hinge.set(o, new THREE.Vector3(0, 1, 0).applyAxisAngle(X, o.userData.tilt)); o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = ((m as THREE.Mesh).material as THREE.Material).name !== 'glass'; m.receiveShadow = true; } }); }
+    const G = new THREE.CircleGeometry(blade, 40); this.disc = [this.n.prop, this.n.prop2].filter(Boolean).map((p) => { const d = new THREE.Mesh(G, blur()); d.position.copy(p.position); d.position.z += 0.02; d.renderOrder = 6; this.root.add(d); return d; }); this.column = this.n.yokeL.position.z; this.root.name = 'plane';
     for (const [x, y, z, a, b, c] of solid) this.cols.push({ c: g.physics.staticBox(0, -500, 0, a, b, c), at: new THREE.Vector3(x, y, z) });
   }
   get yoke() { return this.n.yokeL; }
@@ -24,9 +24,9 @@ export class Body {
   show(f: Flight, dt: number, running: boolean) {
     const n = this.n, e = (k: number) => 1 - Math.exp(-k * dt), s = f.stick; this.root.position.copy(f.p); this.root.quaternion.copy(f.q);
     const set = (o: THREE.Object3D | undefined, a: number) => { if (o) o.quaternion.setFromAxisAngle(this.hinge.get(o) ?? X, a); }; const fl = -0.55 * f.flaps * (running ? 1 : 0);
-    set(n.flapL, fl); set(n.flapR, fl); set(n.aileronL, -0.4 * s.x); set(n.aileronR, 0.4 * s.x); set(n.elevator, 0.42 * s.y); n.rudder.rotation.y = f.rolling ? -f.steer * 0.8 : clamp(s.x * 0.18 - f.beta * 0.5, -0.4, 0.4); for (const y of [n.yokeL, n.yokeR]) if (y) { y.rotation.z = s.x * 0.95; y.position.z = 1 - s.y * 0.07; }
-    if (n.fork) n.fork.rotation.y = f.steer; for (const w of ['wheel0', 'wheelL', 'wheelR']) if (n[w]) { q.setFromAxisAngle(X, f.spin / 0.21); n[w].quaternion.identity(); if (w === 'wheel0') n[w].rotation.y = f.steer; n[w].quaternion.multiply(q); }
-    this.door += clamp(this.doorTo - this.door, -dt * 1.9, dt * 1.7); n.door.rotation.y = -1.2 * this.door * this.door * (3 - 2 * this.door);
-    const to = running ? 11 + 32 * f.throttle + f.air * 0.06 : 0; this.rps += (to - this.rps) * e(running ? 1.6 : 0.9); if (!running && this.rps < 0.3) this.rps = 0; this.turn = (this.turn + this.rps * Math.PI * 2 * dt) % (Math.PI * 2); n.prop.rotation.z = this.turn; const k = THREE.MathUtils.smoothstep(this.rps, 5, 12); this.disc.visible = k > 0.01; blur().opacity = k; n.prop.visible = k < 0.9; this.disc.rotation.z = -this.turn * 0.13;
+    set(n.flapL, fl); set(n.flapR, fl); set(n.aileronL, -0.4 * s.x); set(n.aileronR, 0.4 * s.x); set(n.elevator, 0.42 * s.y); n.rudder.quaternion.setFromAxisAngle(this.hinge.get(n.rudder) ?? Y, f.rolling ? -f.steer * 0.8 : clamp(s.x * 0.18 - f.beta * 0.5, -0.4, 0.4)); for (const y of [n.yokeL, n.yokeR]) if (y) { y.rotation.z = s.x * 0.95; y.position.z = this.column - s.y * 0.07; }
+    if (n.fork) n.fork.rotation.y = f.steer; for (const w of ['wheel0', 'wheelL', 'wheelR']) if (n[w]) { q.setFromAxisAngle(X, f.spin / f.k.tyre); n[w].quaternion.identity(); if (w === 'wheel0') n[w].rotation.y = f.steer; n[w].quaternion.multiply(q); }
+    this.door += clamp(this.doorTo - this.door, -dt * 1.9, dt * 1.7); const open = this.door * this.door * (3 - 2 * this.door); n.door.rotation.y = -1.25 * open; if (n.ladder) { n.ladder.visible = open > 0.02; n.ladder.scale.y = Math.max(0.02, open); }
+    const two = !!n.prop2, to = running ? (two ? 17 + 9 * f.throttle : 11 + 32 * f.throttle) + f.air * 0.06 : 0; this.rps += (to - this.rps) * e(running ? 1.6 : 0.9); if (!running && this.rps < 0.3) this.rps = 0; this.turn = (this.turn + this.rps * Math.PI * 2 * dt) % (Math.PI * 2); n.prop.rotation.z = this.turn; if (two) n.prop2.rotation.z = -this.turn; const k = THREE.MathUtils.smoothstep(this.rps, 5, 12); blur().opacity = k; n.prop.visible = k < 0.9; if (two) n.prop2.visible = n.prop.visible; this.disc.forEach((d, i) => { d.visible = k > 0.01; d.rotation.z = (i ? 0.13 : -0.13) * this.turn; });
   }
 }
