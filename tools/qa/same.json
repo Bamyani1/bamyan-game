@@ -1558,6 +1558,7 @@
    "valley tile 9,4 (x 7168..8192, z 2048..3072)": "438964 fba2c29ce6"
   },
   "other lists": {
+   "town: covers": "1 759673238a",
    "town: doorSize": "1 6d0e0e0e83",
    "town: flaps": "1 c4c3b89336",
    "town: leaves": "1 7aafa2785c",

@@ -9,8 +9,10 @@ import type { TaleMission } from '../../info';
 import { ask, Gate, List, Road, type Fare } from '../../pieces/ask';
 import { samples } from '../../props';
 import { MATE, N, THEM } from '../../words';
-import { aside, block, fight, greyVan, parked, pickup, Van } from './chase';
+import type { GunTruck } from '../../../../combat/truck';
+import { aside, block, fight, greyVan, parked, Van } from './chase';
 import { load, samples as dusty, Trail } from './dust';
+import { Bed, gunPickup, Mate, overVan, shootout } from './ride';
 import { ASK, BOARD, BYE, CHASE, DUST, FACTS, FARMER, FREE, GATE, GOAL, GRANNY, HINT, KEY, LIST, LOST, MARK, MASON, METER, MISSION, NUDGE, NURSE, PLACE, POSTMAN, SHEPHERD, SON, START, TEACH, TEACHER, TELL, TRUCKER, WHO } from './words';
 /** Metres along the road from the car repair to the Red City. The villages and the road are those of the real map. */
 const FROM: [number, number] = [751, -281], TO: [number, number] = [14060, -380], RED = 15050, VIEW = 14782, HOME = 8400;
@@ -27,18 +29,18 @@ const LEGS: Leg[] = [
 ];
 interface Keep { way: 'van' | 'dust'; wrong: number; s: number; t: number }
 /** Everything of the trip, made anew for each part of it. */
-interface Trip { road: Road; leg: number; car: Vehicle; gate: Gate | null; fares: Fare[]; list: List; truck: Vehicle | null; van: Van | null }
+interface Trip { road: Road; leg: number; car: Vehicle; gate: Gate | null; fares: Fare[]; list: List; truck: Vehicle | null; van: Van | null; /** the way home on the truck: Jan's place, the pickups, and Jan himself if Latif leads */ bed: Bed | null; guns: GunTruck[]; mate: Mate | null }
 const T = (m: Run) => m.data.trip as Trip, keep = (m: Run) => (m.data.keep ??= { way: m.g.q.get('way') === 'dust' ? 'dust' : 'van', wrong: 0, s: 10400, t: 0 }) as Keep;
 const pal = (m: Run) => (m.data.hero === 'latif' ? { id: 'jan', model: 'hero' as const, look: 0, name: N } : { id: 'latif', model: MATE.model, look: MATE.look, name: MATE.name });
 const beat = (l: Said, o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], ...o }), P3 = (s: Spot): V3 => vec(s), side = (v: Vehicle, k: number, f = 0): V3 => new THREE.Vector3(v.position.x - Math.cos(v.yaw) * k + Math.sin(v.yaw) * f, v.position.y, v.position.z + Math.sin(v.yaw) * k + Math.cos(v.yaw) * f);
 const WORDS = { title: LIST.title, where: LIST.where, empty: LIST.empty, list: KEY.list, shut: KEY.shut, choose: KEY.choose, say: KEY.say, wait: METER.wait } as const;
 
 function trip(m: Run): Trip {
-  if (m.data.trip) return T(m); const g = m.g, t = (m.data.trip = { road: new Road(g, FROM, TO), leg: -1, gate: null, fares: [], truck: null, van: null } as unknown as Trip); t.list = new List(m, () => t.fares, WORDS);
+  if (m.data.trip) return T(m); const g = m.g, t = (m.data.trip = { road: new Road(g, FROM, TO), leg: -1, gate: null, fares: [], truck: null, van: null, bed: null, guns: [], mate: null } as unknown as Trip); t.list = new List(m, () => t.fares, WORDS);
   g.sky.rate = 0.02; m.each((dt) => { keep(m).t += dt; t.gate?.update(dt); }, true); g.audio.music('tense'); return t;
 }
 /** Takes away what the last part of the way has left. */
-function clear(m: Run) { const t = T(m), g = m.g; t.list.close(); if (g.player.vehicle) g.vehicles.exit(); t.gate?.remove(); t.gate = t.truck = t.van = null; for (const n of m.people.values()) n.remove(); m.people.clear(); for (const v of m.cars.values()) v.remove(); m.cars.clear(); }
+function clear(m: Run) { const t = T(m), g = m.g; t.list.close(); if (g.player.vehicle) g.vehicles.exit(); t.gate?.remove(); t.bed?.drop(); for (const q of t.guns) q.remove(); t.guns = []; t.gate = t.truck = t.van = t.bed = t.mate = null; for (const n of m.people.values()) n.remove(); m.people.clear(); for (const v of m.cars.values()) v.remove(); m.cars.clear(); }
 /** On the black screen: he is far down the valley, and the ground there has to come first. */
 async function land(m: Run, s: Spot) {
   const g = m.g, W = g.world, all = () => [[0, 0], [170, 0], [-170, 0], [0, 170], [0, -170]].every(([a, b]) => W.known(s.x + a, s.z + b)); let t = 0, still = 0, again = 0;
@@ -106,12 +108,14 @@ async function yard(m: Run) {
 }
 /** Below the Red City: the shut gate, both pickups and the grey van before it. */
 async function below(m: Run) {
-  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = 3; m.data.night?.(17.92); await land(m, R.at(13900, 2)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(13900, 2)); await aboard(m, t.car, []);
+  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = 3; m.data.night?.(17.86); await land(m, R.at(13900, 2)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(13900, 2)); await aboard(m, t.car, []); const v = m.car('potatoes', 'truck', R.at(VIEW - 24, -3, true), { color: 0x8a3a24, locked: true, health: 9e3 }); load(v); m.g.engine.adopt(v.cargo); m.person('trucker', 'man_b', TRUCKER, R.at(VIEW - 1, 5), { look: 3 });
 }
-function strong(m: Run) { const t = T(m), R = t.road; t.gate = new Gate(m, R, RED, { wall: true, men: [0, 1, 2, 3, 4] }); pickup(m, 0, R.at(RED - 16, -2.6, true)); pickup(m, 1, R.at(RED - 25, 3.6, true)); greyVan(m, R.at(RED - 9, 2.4, true)); }
+function strong(m: Run) { const t = T(m), R = t.road; t.gate = new Gate(m, R, RED, { wall: true, men: [0, 1, 2, 3, 4] }); t.guns = [gunPickup(m, 0, R.at(RED - 16, -2.6, true)), gunPickup(m, 1, R.at(RED - 25, 3.6, true))]; for (const q of t.guns) { q.car.setAi({ mode: 'park' }); m.g.ui.unmark(q.id); } greyVan(m, R.at(RED - 9, 2.4, true)); }
 /** He at the wheel with the nose homewards, `s` metres along; the van behind him, and the pickups between. */
 async function homeward(m: Run, s: number, hunted: boolean) {
-  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = hunted ? 4 : 5; m.data.night?.(17.98); await land(m, R.at(s, -2, true)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(s, -2, true)); if (hunted) { pickup(m, 0, R.at(s + 38, -2, true)); pickup(m, 1, R.at(s + 52, -2, true)); } const v = greyVan(m, R.at(s + (hunted ? 92 : 48), -2, true)); await aboard(m, t.car, []);
+  const t = trip(m), R = t.road, g = m.g; clear(m); t.leg = hunted ? 4 : 5; m.data.night?.(17.9); await land(m, R.at(s, -2, true)); t.car = m.car('car', 'truck', R.at(s, -2, true), { color: 0x8a3a24, health: 900 }); t.bed = new Bed(m, t.car); m.after(() => t.bed?.drop()); if (hunted) t.guns = [gunPickup(m, 0, R.at(s + 38, -2, true)), gunPickup(m, 1, R.at(s + 52, -2, true))]; const v = greyVan(m, R.at(s + (hunted ? 92 : 48), -2, true));
+  const f = pal(m), latif = m.data.hero === 'latif', p0: [number, number] = [t.car.position.x, t.car.position.z], n = m.person('pal', f.model, f.name, p0, { look: f.look }) as unknown as Person, k = m.person('trucker', 'man_b', TRUCKER, p0, { look: 3 }) as unknown as Person; let i = 0; await m.until((dt) => (i += dt) > 12 || (!!n.rig && !!k.rig)); void k.getIn(t.car, 1, { now: true });
+  if (latif) { t.mate = new Mate(m, t.bed, n); g.vehicles.enter(t.car); g.player.camera.yaw = t.car.yaw; g.player.camera.pitch = -0.12; } else { void n.getIn(t.car, 0, { now: true }); t.bed.carry(); }
   const all = [[NURSE, 'woman_b', 5], [POSTMAN, 'man_b', 4], [SHEPHERD, 'elder_man', 5]] as const, ps = all.map(([n, model, look], i) => m.person('free' + i, model, n, [v.position.x, v.position.z], { look }) as unknown as Person); let w = 0; await m.until((dt) => (w += dt) > 10 || ps.every((n) => n.rig)); ps.forEach((n, i) => void n.getIn(v, 3 + i, { now: true })); t.van = new Van(m, v as ConstructorParameters<typeof Van>[1], R, HOME - 300);
 }
 /** The posts on the way home stand open: they let their own van through. */
@@ -140,14 +144,14 @@ const M: TaleMission = {
       await m.reach(...GOAL.gate, P3(R.at(VIEW, 2.2)), { r: 11, stop: true, car, label: MARK.gate, nudge: NUDGE.drive }); m.chat([GATE.stop]); await m.leave(); const n = m.people.get('pal') as unknown as Person; void n.getOut().then(() => n.follow(P.position, 1.6)); await m.use(...GOAL.look, look, KEY.look, 2.6, undefined, { name: MARK.look, nudge: NUDGE.look, way: false });
       if (!made) { made = true; strong(m); } const G = R.at(RED - 14), yaw = Math.atan2(G.x - look.x, G.z - look.z), a = m.data.hero === 'latif'; P.teleport(look.x, look.z, yaw, look.y); n.follow(null); const q = side({ position: look, yaw } as Vehicle, 1.3, -0.3); n.position.set(q.x, g.world.floorAt(q.x, q.z), q.z); n.yaw = yaw - 0.5; n.faceTo(P.position); await m.wait(0.1);
       const jan = () => (a ? n.position : P.position), lat = () => (a ? P.position : n.position), c = two(m, jan, lat), far = (fov: number, up: number) => ({ from: [look.x, look.y + up, look.z] as [number, number, number], look: [G.x, G.y + 1.2, G.z] as [number, number, number], fov, dur: 7, ease: 'linear' as const });
-      await m.scene([{ ...beat(GATE.shut), cam: far(6.2, 2.4) }, { ...beat(GATE.van), cam: c.a }, { ...beat(GATE.no), cam: c.b }, { ...beat(GATE.brother), cam: c.a }, { ...beat(GATE.seen), cam: far(4.4, 2.6), do: () => { g.audio.play('siren', { pos: P.position, vol: 0.25 }); } }, { ...beat(GATE.run), cam: c.both }]);
+      await m.scene([{ ...beat(GATE.shut), cam: far(6.2, 2.4) }, { ...beat(GATE.van), cam: c.a }, { ...beat(GATE.no), cam: c.b }, { ...beat(GATE.brother), cam: c.a }, { ...beat(GATE.seen), cam: far(4.4, 2.6), do: () => { g.audio.play('siren', { pos: P.position, vol: 0.25 }); } }, { ...beat(GATE.back), cam: () => m.shot(m.people.get('trucker')!.position, m.people.get('trucker')!.yaw, { az: 0.35, d: 2.6, h: 1.65, look: 1.5, fov: 40, push: 0.2 }) }, { ...beat(GATE.run), cam: c.both }]);
     } },
     { id: 'home', back: (m) => homeward(m, 14640, true), enter: async (m) => {
-      if (trip(m).leg !== 4) await cut(m, () => homeward(m, 14640, true)); const g = m.g, t = T(m); g.audio.music('chase'); wreck(m); openPosts(m); await m.until(() => !g.ui.titled); await fight(m, t.car, t.road, t.van!, HOME); keep(m).s = Math.max(9300, Math.min(14500, t.road.s(t.car.position)));
+      if (trip(m).leg !== 4) await cut(m, () => homeward(m, 14640, true)); const g = m.g, t = T(m); g.audio.music('chase'); wreck(m); openPosts(m); await m.until(() => !g.ui.titled); if (t.mate) await fight(m, t.car, t.road, t.van!, HOME, t.guns, t.mate); else await shootout(m, t.bed!, t.road, t.van!, t.guns, HOME); keep(m).s = Math.max(9300, Math.min(14500, t.road.s(t.car.position)));
     } },
     { id: 'van', back: (m) => homeward(m, keep(m).s, false), enter: async (m) => {
-      const g = m.g, t = T(m), v = t.van!.v, car = t.car, P = g.player; if (t.leg !== 5) { t.leg = 5; for (const i of [0, 1]) { const h = m.cars.get('pick' + i); let done = false; if (h) m.each(() => { if (!done && h.position.distanceTo(car.position) > 60) { done = true; aside(h, t.road); } }); } } g.audio.music('chase'); wreck(m); openPosts(m); await block(m, car, t.road, t.van!, HOME - 250); g.audio.music('tense');
-      const d = side(v, -1.7, 0.4), run = m.person('driver', 'looter_b', THEM.one, { x: d.x, z: d.z, y: g.world.floorAt(d.x, d.z), yaw: v.yaw }, { look: 51 }); parked(g, v); m.chat([CHASE.runs]); run.flee(side(v, 3)); const door = () => side(v, 1.55, -0.3); await m.use(...GOAL.door, door, KEY.open, 2.4, undefined, { name: MARK.door, nudge: NUDGE.door, way: false }); g.audio.play('van_open', { pos: v.position }); m.chat([FREE.open]); g.player.setControl(false); m.after(() => g.player.setControl(true), true);
+      const g = m.g, t = T(m), v = t.van!.v, car = t.car, P = g.player; if (t.leg !== 5) { t.leg = 5; for (const i of [0, 1]) { const h = m.cars.get('pick' + i); let done = false; if (h) m.each(() => { if (!done && h.position.distanceTo(car.position) > 60) { done = true; aside(h, t.road); } }); } } g.audio.music('chase'); wreck(m); openPosts(m); if (t.mate) await block(m, car, t.road, t.van!, HOME - 250); else await overVan(m, t.bed!, t.road, t.van!, HOME - 300); g.audio.music('tense');
+      const d = side(v, -1.7, 0.4), run = m.person('driver', 'looter_b', THEM.one, { x: d.x, z: d.z, y: g.world.floorAt(d.x, d.z), yaw: v.yaw }, { look: 51 }); parked(g, v); m.chat([CHASE.runs]); run.flee(side(v, 3)); if (t.mate) { t.mate.down(); const q = side(car, 2.4, -3), n = t.mate.n; n.position.set(q.x, g.world.floorAt(q.x, q.z), q.z); n.follow(P.position, 1.8); } else { const q = side(car, -0.6, -5.2); await m.guard(g.ui.fade(1, 0.3)); t.bed!.down(); P.teleport(q.x, q.z, car.yaw + Math.PI, g.world.floorAt(q.x, q.z)); P.camera.yaw = car.yaw + Math.PI; void g.ui.fade(0, 0.4); } const door = () => side(v, 1.55, -0.3); await m.use(...GOAL.door, door, KEY.open, 2.4, undefined, { name: MARK.door, nudge: NUDGE.door, way: false }); g.audio.play('van_open', { pos: v.position }); m.chat([FREE.open]); g.player.setControl(false); m.after(() => g.player.setControl(true), true);
       const ps = [0, 1, 2].map((i) => m.people.get('free' + i) as unknown as Person), pl = m.people.get('pal') as unknown as Person; void pl.getOut(); let w = 0; await Promise.race([m.guard(Promise.all(ps.map((p) => p.getOut()))), m.until((dt) => (w += dt) > 14)]);
       await m.guard(g.ui.fade(1, 0.4)); run.remove(); const at = (x: number, z: number): Spot => { const q = side(v, x, z); return { x: q.x, z: q.z, y: g.world.floorAt(q.x, q.z), yaw: 0 }; }, me = at(5.6, 0.4), to = at(3.4, 0.4); ps.forEach((p, i) => { p.ride?.out(); const s = at(3.3, 1.7 - i * 1.25); p.position.set(s.x, s.y, s.z); p.yaw = Math.atan2(me.x - s.x, me.z - s.z); p.faceTo(vec(me)); }); P.teleport(me.x, me.z, Math.atan2(to.x - me.x, to.z - me.z), me.y); const f = at(5.7, -0.9); pl.follow(null); pl.position.set(f.x, f.y, f.z); pl.yaw = Math.atan2(to.x - f.x, to.z - f.z); pl.faceTo(ps[1].position); await m.wait(0.3); void g.ui.fade(0, 0.5);
       const lead = m.data.hero === 'latif', jan = () => (lead ? pl.position : P.position), lat = () => (lead ? P.position : pl.position), nurse = two(m, () => P.position, () => ps[0].position), post = two(m, () => P.position, () => ps[1].position), old = two(m, () => P.position, () => ps[2].position), us = two(m, jan, lat);

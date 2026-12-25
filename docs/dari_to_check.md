@@ -2094,6 +2094,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | زیادش کن تا لب طاق‌های تاریک کمی معلوم شود | Turn it up until you can just see the edges of the dark niches | menus |
 | پهنای دید | Width of the view | menus |
 | پهن‌تر، دو طرف زیادتر معلوم می‌شود | Wider shows more to the sides | menus |
+| لرزیدن کمره | Camera shake | menus |
+| در ضربه، فیر و انفجار، دید چقدر بلرزد | How hard the view shakes at blows, shots and blasts | menus |
 | حرکت مینو | Menu movement | menus |
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
@@ -3484,6 +3486,8 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
 | دشت خط آهن | Railway plain | name of the place, src/city/rail |
 | بلخ | Balkh | name of the town, src/city/balkh |
+| سرک اسلام‌قلعه | Islam Qala road | name of the place, src/city/road |
+| تنگی تاشقرغان | Tashqurghan Gorge | name of the place, src/city/gorge |
 
 ### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
 
@@ -4170,8 +4174,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دو ماشیندار در برابر یک موتر. پیش از میله می‌مردیم. نی. | Two guns against one car. We would be dead before the pole. No. | The Road North |
 | او برادر مه است، جان. از تو نیست. | He is my brother, Jan. Not yours. | The Road North |
 | آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید! | There, on the road! Who is that? Bring me that car! | The Road North |
-| ما را دیدند. در موتر، و خانه! | They have seen us. Into the car, and home! | The Road North |
-| فیر نمی‌کنند. موتر خودشان با بندی‌ها پشت سرشان است. | They do not shoot. Their own van is right behind them, with the prisoners. | The Road North |
+| مرا با تمام کچالویم پس روان کردند. و تفنگت هنوز زیرش است. | They sent me back with all my potatoes. And your rifle still lies under them. | The Road North |
+| ما را دیدند. به لاری! لطیف، تو بران. مه پشتش بالا می‌شوم. | They have seen us. Onto the truck! Latif, you drive. I go to the back. | The Road North |
 | میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر هیچ وقت پیش آن موتر پرتاب نکن! | The nails! Let a pickup come close, then throw. But never in front of the van! | The Road North |
 | یک تایرش کفید! پس می‌ماند. باز می‌آید. | One tyre burst! It falls back. It will come again. | The Road North |
 | این یکی ایستاد شد! حالا پیکپ دیگر. | That one stands! Now the other pickup. | The Road North |
@@ -4179,6 +4183,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بسیار دور است. باید نزدیک پشت ما باشند، ورنه از پهلوی میخ‌ها تیر می‌شوند. | Too far. They must be close behind us, or they drive round the nails. | The Road North |
 | میله بالا است! برای موتر خود باز کرده‌اند. | The pole is up! They opened it for their own van. | The Road North |
 | مه تنها موتروان استم! هیچ کار نکرده‌ام! رفتم! | I only drive! I did nothing! I am going! | The Road North |
+| فیر می‌کنند! پشت بوجی‌ها شو و تایرهای‌شان را بزن! | They shoot! Get behind the sacks and break their tyres! | The Road North |
+| تنها تایر و رادیاتور. پشت سرشان موتر بندی‌ها می‌آید. | Only tyres and radiators. Behind them comes the van with the prisoners. | The Road North |
+| پایین‌تر! تایرهای پیش رو، یا رادیاتور بین چراغ‌ها! | Lower! The front tyres, or the radiator between the lights! | The Road North |
+| رادیاتورش! دود می‌کند. یک بار دیگر! | The radiator! It smokes. Once more! | The Road North |
+| آن موتر را نی! در آن آدم است! | Not the van! There are people in it! | The Road North |
+| هر دو ایستاد شدند. آهسته‌تر، لطیف. یک فیر از سر آن موتر می‌کنم، باز ایستاد می‌شود. | Both stand still. Slower, Latif. I shoot once over the van, then he stops. | The Road North |
+| آرام بران، لطیف! لاری که نجنبد، تایرهای‌شان را می‌زنم. | Drive calmly, Latif! When the truck does not swing, I hit their tyres. | The Road North |
+| خورد! یک تایر کم شد. | Hit! One tyre less. | The Road North |
 | عنایت؟ عنایت! | Enayat? Enayat! | The Road North |
 | ما سه نفر استیم. یک نرس، یک پسته‌رسان و یک چوپان. کس دیگر اینجا نیست. | We are three. A nurse, a postman and a shepherd. There is nobody else in here. | The Road North |
 | عنایت را می‌شناسم. ما او را ندیده‌ایم، نه در این موتر و نه پیش دروازه. | I know Enayat. We have not seen him, not in this van and not at the gate. | The Road North |
@@ -4208,8 +4220,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پس به موتر بالا شو | Get back in the car | The Road North |
 | پهلویش {F} | {F} beside it | The Road North |
 | هر دو پیکپ را ایستاد کن | Stop the two pickups | The Road North |
-| {Q}: نزدیک که شد، میخ پرتاب کن. تایر مانده: (…) | {Q}: throw nails when one is close. Tyres left: (…) | The Road North |
-| {Q}: نزدیک که شد، میخ پرتاب کن. تایر مانده: ۱ | {Q}: throw nails when one is close. Tyres left: 1 | The Road North |
+| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: (…) | Drive calmly, then Jan hits. {Q}: nails when one is close. Tyres left: (…) | The Road North |
+| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: ۱ | Drive calmly, then Jan hits. {Q}: nails when one is close. Tyres left: 1 | The Road North |
+| به تایرهای پیش رو یا رادیاتور فیر کن. مانده: (…) | Shoot at the front tyres or the radiator. Hits left: (…) | The Road North |
+| به تایرهای پیش رو یا رادیاتور فیر کن. مانده: ۱ | Shoot at the front tyres or the radiator. Hits left: 1 | The Road North |
+| یک بار از سر موتر خاکستری فیر کن | Shoot once over the grey van | The Road North |
+| صبر کن تا نزدیک شود، باز بالاتر از بامش نشان بگیر | Wait until it is close, then aim above its roof | The Road North |
 | موتر خاکستری را ایستاد کن | Stop the grey van | The Road North |
 | پیش رویش بران و آهسته برک بگیر | Drive in front of it and brake slowly | The Road North |
 | موتر خاکستری را باز کن | Open the grey van | The Road North |
@@ -4226,9 +4242,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {T}: لست که کی در کجا زندگی می‌کند | {T}: the list of who lives where | The Road North |
 | {W} {S}: انتخاب کن، {E}: بگو | {W} {S}: choose, {E}: say it | The Road North |
 | {Q}: حالا میخ پرتاب کن | {Q}: throw nails now | The Road North |
+| {C}: پشت بوجی‌ها بشین | {C}: down behind the sacks | The Road North |
 | پیره‌دار منتظر است | The guard waits | The Road North |
 | گرد: پت‌تان می‌کند | Dust: it hides you | The Road North |
 | دست‌شان به دروازه‌ات می‌رسد | They reach for your door | The Road North |
+| جان نشان می‌گیرد | Jan takes aim | The Road North |
 | موتر مسافرها | Van with passengers | The Road North |
 | موتر خرد | Small car | The Road North |
 | لاری کچالو | Potato truck | The Road North |
@@ -4243,6 +4261,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تیرها را بگیر و برو، همیشه پایین دره. | Follow the arrows, always down the valley. | The Road North |
 | نزدیک رسیده‌ایم. پیش نشانی ایستاد کن و بمان که پایین شوند. | We are nearly there. Stop at the mark and let them out. | The Road North |
 | پیاده پیش نشانی لب سرک برو. از آنجا دروازه معلوم می‌شود. | Walk to the mark at the roadside. From there we see the gate. | The Road North |
+| صبر کن تا یکی نزدیک شود، باز به تایر پیش رویش نشان بگیر. | Wait until one is close, then aim at its front tyre. | The Road North |
+| از سر بامش، جان! تنها باید صدایش را بشنود. | Over the roof, Jan! He only has to hear it. | The Road North |
 | کمی آهسته‌تر بران که یک پیکپ نزدیک پشتت شود. باز پرتاب کن. | Drive a little slower, so that a pickup comes close behind you. Then throw. | The Road North |
 | آن موتر نشانی دارد. از پهلویش تیر شو، باز پیش رویش آهسته ایستاد کن. | The van is the mark. Go past it, then stop slowly in front of it. | The Road North |
 | دروازه پهلوی موتر! بازش کن. | The side door of the van! Open it. | The Road North |
@@ -4262,6 +4282,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ایستاد نشو. وقتی روان باشی، دروازه‌ات را باز نمی‌توانند. | Do not stop. They cannot open your door while you drive. | The Road North |
 | میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد. | The nails lay in front of the van, and it went off the road with the prisoners in it. | The Road North |
 | تنها وقتی پرتاب کن که پیکپ پشتت باشد، نه موتر خاکستری. | Throw only when a pickup is right behind you, not the grey van. | The Road North |
+| یک مرمی به موتر بندی‌ها خورد. | A bullet went into the van with the prisoners. | The Road North |
+| تنها وقتی فیر کن که بین تو و پیکپ چیزی نباشد. | Shoot only when nothing is between you and the pickup. | The Road North |
 | موتر خاکستری با بندی‌ها گریخت. | The grey van got away with the prisoners. | The Road North |
 | در سرک نزدیکش بمان. راه او هم همین است. | Stay near it on the road. It follows the same way home. | The Road North |
 | راه | Way | The Road North |
