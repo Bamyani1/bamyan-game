@@ -23,7 +23,7 @@ export const RAIL = 0.42, FLOOR = 1.7, EAVES = 4.32, CROWN = 4.7, WIDE = 1.55, B
 const ENGINE = 17.2, WHEEL = 0.46, { PI, abs, min, max, sin, cos } = Math;
 export const lengthOf = (k: Kind) => (k === 'engine' ? ENGINE : HALF * 2);
 /** The roof: an arch with a path of boards along its middle. */
-export const roofY = (x: number) => { x = abs(x); const arch = CROWN - (CROWN - EAVES) * (x / 1.62) ** 2; return x < 0.36 ? CROWN + 0.05 : x < 0.44 ? arch + 0.05 * (1 - (x - 0.36) / 0.08) : arch; };
+export const roofY = (x: number) => { x = abs(x); const arch = CROWN - (CROWN - EAVES) * (x / 1.62) ** 2; return x < 0.36 ? CROWN + 0.05 : x < 0.56 ? arch + 0.05 * (1 - (x - 0.36) / 0.2) : arch; };
 
 type Skin = 'paint' | 'iron' | 'boards' | 'roof' | 'cloth';
 const TILE: Record<Skin, number> = { paint: 1.7, iron: 1, boards: 1.7, roof: 1.5, cloth: 1.2 }, dice = (n: number) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -82,7 +82,7 @@ function solidRoof(a: number, b: number, hole: typeof HATCH | null) {
   const W = 1.64, bow = (x: number) => CROWN - (CROWN - EAVES) * (x / 1.62) ** 2, o: { v: Float32Array; stuff: Stuff }[] = [];
   const piece = (top: [number, number][], low: number, z0: number, z1: number, stuff: Stuff) => { const v: number[] = [], e = [top[0][0], top[top.length - 1][0]]; for (const z of [z0, z1]) { for (const [x, y] of top) v.push(x, y, z); for (const x of e) v.push(x, low, z); } o.push({ v: new Float32Array(v), stuff }); };
   const bent = (x0: number, x1: number) => { const n = Math.ceil((x1 - x0) / 0.3); return Array.from({ length: n + 1 }, (_, i): [number, number] => { const x = x0 + ((x1 - x0) * i) / n; return [x, bow(x)]; }); };
-  for (const [s, e] of hole ? [[a, hole.z - hole.l], [hole.z + hole.l, b]] : [[a, b]]) { piece(bent(-W, W), bow(W) - 0.04, s, e, 'metal'); piece([[-0.44, bow(0.44)], [-0.36, CROWN + 0.05], [0.36, CROWN + 0.05], [0.44, bow(0.44)]], bow(0.44) - 0.05, s, e, 'wood'); }
+  for (const [s, e] of hole ? [[a, hole.z - hole.l], [hole.z + hole.l, b]] : [[a, b]]) { piece(bent(-W, W), bow(W) - 0.04, s, e, 'metal'); piece([[-0.56, bow(0.56)], [-0.36, CROWN + 0.05], [0.36, CROWN + 0.05], [0.56, bow(0.56)]], bow(0.56) - 0.05, s, e, 'wood'); }
   if (hole) for (const [x0, x1] of [[-W, -hole.w], [hole.w, W]]) piece(bent(x0, x1), bow(W) - 0.04, hole.z - hole.l, hole.z + hole.l, 'metal');
   return o;
 }
