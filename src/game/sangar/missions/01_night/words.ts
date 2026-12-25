@@ -27,7 +27,7 @@ export const TRUCKS = {
   now: [N, 'They are past. Now!', 'تیر شدند. حالا!', 2],
 } satisfies Record<string, Line>;
 export const RIVER = {
-  bridge: [N, 'They hold the bridge. Then we go through the water.', 'پل را گرفته‌اند. پس از بین آب می‌رویم.', 3.4],
+  bridge: [N, 'Guards on the bridge, and a light. We must go through the water.', 'سر پل پیره‌دار است، و یک چراغ. باید از بین آب برویم.', 3.4],
   go: [N, `Go, ${WOLF.name}. Make some noise.`, `برو ${WOLF.dari}. سروصدا کن.`, 2.4],
   dog: ['A guard', 'There! Something moved. Ah. A dog.', 'آنجا! چیزی شور خورد. ها، سگ است.', 3.2],
   brave: [N, 'He called you a dog. We will talk to him about that later.', 'تو را سگ گفت. پسان همرایش گپ می‌زنیم.', 3.4],
@@ -67,13 +67,14 @@ export const GOAL = {
   corner: [['Go to the west bridge', 'به پل غربی برو'], ['The main road is behind these houses', 'سرک عمومی پشت این خانه‌هاست']],
   trucks: [['Let the trucks pass', 'بگذار موترها تیر شوند'], ['Stay behind the corner. C to get down', 'پشت کنج بمان. با {C} خم شو']],
   road: [['Go to the west bridge', 'به پل غربی برو'], ['Cross the road', 'از سرک بگذر']],
-  river: [['Get across the river', 'از دریا بگذر'], ['The bridge is guarded. Wade through when the light turns away. E sends Gorgak to bark', 'پل پیره‌دار دارد. وقتی چراغ دور خورد، از بین آب برو. با {E} گرگک را روان کن که عو بزند']],
+  send: [[`Send ${WOLF.name} to the bridge`, `${WOLF.dari} را طرف پل روان کن`], ['Press E. He barks, and the light turns to him', '{E} را بزن. او عو می‌زند و چراغ طرفش دور می‌خورد']],
+  wait: [['Wait for his bark', 'منتظر عوعو او باش'], ['Stay low until the light turns away', 'تا دور خوردن چراغ خم بمان']],
+  river: [['Get across the river', 'از دریا بگذر'], ['Now! Wade through to the other bank', 'حالا! از بین آب آن طرف برو']],
   bazaar: [[`Go to ${L}'s house`, `به خانه ${MATE.dari} برو`], ['Through the bazaar. Keep away from the flames', 'از بین بازار. از آتش دور باش']],
   beam: [['Help Haji Murad', 'حاجی مراد را کمک کن'], ['Go to him and press E to lift the beam', 'پیشش برو و با {E} دستک را بالا کن']],
   gate: [['Stop the two men at the gate', 'دو نفر پیش دروازه را ایستاد کن'], ['C to creep, E from behind. Left click hits, right click guards', 'با {C} آهسته برو، از پشت {E}. {Click} می‌زند، {RightClick} دفاع می‌کند']],
 } satisfies Record<string, [Pair, Pair]>;
 export const NOTE = {
-  bark: [[WOLF.name, WOLF.dari], ['Press E on the bank: he runs up the river and barks. The light turns to him.', 'لب دریا {E} را بزن: او بالا می‌دود و عو می‌زند. چراغ طرف او دور می‌خورد.']],
   seen: [['They have seen you', 'تو را دیدند'], ['Get behind something, or get down in the dark.', 'پشت چیزی برو، یا در تاریکی خم شو.']],
   hot: [['Too hot', 'بسیار گرم است'], ['Go round the fire.', 'از دور آتش برو.']],
 } satisfies Record<string, [Pair, Pair]>;
