@@ -84,6 +84,7 @@ class Pilot {
     (g.ui as unknown as Hud).panel({ title: ['Plane', 'طیاره'], keys, note: want === 'run' ? [`Lift the nose at ${this.cur!.t.lift} km/h.`, `در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن.`] : want === 'land' ? ['Little power, wings level, slowly down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف جای نشستن طیاره پایین شو.'] : undefined });
   }
   update(dt: number) {
+    if (this.state === 'none' && this.g.ui.blocking !== true && this.g.input.pressed('KeyF')) { const n = this.g.interact.current?.id ?? ''; if (n.startsWith('plane-')) void this.board(this.planes[+n.slice(6) - 1]); } /* the button that gets him into a car */
     const g = this.g, p = this.cur, w = this.wait; if (w && ((w.max -= dt) <= 0 || w.f())) { this.wait = null; w.r(); } if (dt <= 0) return; const P = g.player;
     if (p && (g.missions.active || P.state === 'dead' || !roams(g))) { this.leave(true); return; }
     if (p && this.state === 'fly') {

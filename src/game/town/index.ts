@@ -22,12 +22,13 @@ const BUILD = 130, DROP = 155, HEAR = 170, R = Math.random, pick = <T>(a: readon
 const within = (h: number, [a, b]: [number, number]) => (a > b ? h >= a || h < b : h >= a && h < b);
 /** How a town lives in Sangar's free play: held by the Dark Army, or free. Everything stands only near the player and is gone when a mission begins. */
 export class Occupation implements TownApi {
-  state: Town | null = null; rules: Rules = RULES.free; /** the paper is stamped until curfew */ paper = false; /** he is in their hands, or asleep: the screen is black */ held = false; /** metres a second */ pace = 0;
+  state: Town | null = null; rules: Rules = RULES.free; /** the paper is stamped until curfew */ paper = false; /** he is in their hands, or asleep: the screen is black */ held = false; travelling = false; /** metres a second */ pace = 0;
   private place: Place = PLACES.bamyan!; private posts = new Map<number, Post>(); private patrols: Patrol[] = []; private horns = new Map<number, THREE.Object3D>(); private sheets: THREE.Mesh[] = []; private stakes = new THREE.Group(); private glow: Glow; private roofs: Roofs; private told = new Set<string>(); private hour = -1; private t = 0; private nextT = 0; private askT = 0; private token = 0; private last = new THREE.Vector3(); private tune: { stop(fade?: number): void } | null = null; private ring: { stop(fade?: number): void } | null = null; private bowed = new Map<Soul, THREE.Vector3>(); private usual: Pick<Ambient['day'], 'gift' | 'changed'> | null = null;
   constructor(readonly g: Game) { this.glow = new Glow(g); this.roofs = new Roofs(g); try { for (const k of JSON.parse(localStorage.getItem(TOLD) ?? '[]') as string[]) this.told.add(k); } catch { /* told again */ } }
   get amb() { return (this.g.npcs as unknown as { ambient: Ambient }).ambient; }
   /** Curfew: whoever is seen is taken. */
-  get strict() { return !!this.rules.curfew && within(this.g.sky.time, this.rules.curfew); }
+  get strict() { return !this.g.world.atLakes && !!this.rules.curfew && within(this.g.sky.time, this.rules.curfew); }
+  get hunted() { return !!this.state && (this.held || this.parties.some((p) => p.busy)); }
   private get parties(): Party[] { return [...this.posts.values(), ...this.patrols]; }
   init() {
     const g = this.g, bed = new THREE.Vector3(); for (let i = 0; i < 10; i++) { const m = sheet(); m.visible = false; this.sheets.push(m); }
@@ -65,7 +66,7 @@ export class Occupation implements TownApi {
   private wait(secs: number) { return new Promise<void>((r) => setTimeout(r, secs * 1000)); }
   /** Taken to the nearest post. By night until morning, by day for three hours. */
   async caught(by: Party | null, wait = 0.9) {
-    if (this.held || !this.state) return; this.held = true; const g = this.g, P = g.player, me = this.token, off = () => me !== this.token; if (by?.up[0]) this.say(by.up[0], SAY.got); if (P.state !== 'dead') P.setControl(false); await this.wait(wait); if (off()) return; await g.ui.fade(1, 0.7); if (off()) return;
+    if (this.held || !this.state || (by && this.travelling)) return; this.held = true; const g = this.g, P = g.player, me = this.token, off = () => me !== this.token; if (by?.up[0]) this.say(by.up[0], SAY.got); if (P.state !== 'dead') P.setControl(false); await this.wait(wait); if (off()) return; await g.ui.fade(1, 0.7); if (off()) return;
     const night = this.strict || g.sky.time > 19; if (P.vehicle) g.vehicles.exit(); const list = this.state === 'free' ? [] : this.place.posts, near = [...list].sort((a, b) => flat({ x: a[0], z: a[1] }, P.position) - flat({ x: b[0], z: b[1] }, P.position))[0]; for (const p of this.patrols) p.remove(); this.patrols = [];
     let to: { x: number; z: number; yaw: number } = outside(g), post: Post | undefined; if (near) { const i = this.place.posts.indexOf(near); post = this.posts.get(i); for (const p of this.posts.values()) { p.calmDown(); p.place(); } if (!post) this.posts.set(i, (post = new Post(this, near, false))); to = post.before; } if (P.state === 'dead') P.respawn(to.x, to.z, to.yaw); P.teleport(to.x, to.z, to.yaw); P.camera.yaw = to.yaw;
     if (!g.sky.frozen) g.sky.set(night ? 6 : g.sky.time + 3); this.hour = -1; if (night) this.paper = false; this.asked(); await this.wait(0.8); if (off()) return; P.setControl(true); await g.ui.fade(0, 0.9); if (off()) return; this.held = false; this.last.copy(P.position); if (post?.up.length) { this.say(post.up[1] ?? post.up[0], night ? SAY.receipt : SAY.back, 3); this.hint(night ? 'night' : 'hours'); }
@@ -75,8 +76,9 @@ export class Occupation implements TownApi {
   // ---- every frame ----
   update(dt: number) {
     if (!this.state || typeof this.g.missions.active === 'string') return; const g = this.g, P = g.player, p = P.position, h = g.sky.time; if (dt > 0) this.pace += (Math.min(30, flat(p, this.last) / dt) - this.pace) * Math.min(1, dt * 6); this.last.copy(p); this.askT -= dt;
-    for (const q of this.parties) q.update(dt); if ((this.t -= dt) <= 0) { this.t = 0.5; this.clock(h); this.near(p); this.people(); this.paste(p); } this.lights();
+    for (const q of this.parties) q.update(dt); if ((this.t -= dt) <= 0) { this.t = 0.5; const out = !!g.world.atLakes; /* no soldiers, no curfew at the lakes */ if (!out) { if (this.out && this.strict) { this.paper = false; this.hint('curfew'); } this.clock(h); this.people(); } else this.hour = h; this.out = out; this.near(p); this.paste(p); } this.lights();
   }
+  private out = false;
   /** What the hour brings: the loudspeaker, the curfew, the evening call. */
   private clock(h: number) {
     const was = this.hour; this.hour = h; if (was < 0) return; const step = (h - was + 24) % 24; if (step > 1) return; const due = (t: number) => (t - was + 24) % 24 <= step && t !== was; for (const [t, words] of this.rules.loud) if (due(t)) void this.shout(words); const C = this.rules.curfew; if (!C) return; if (due(C[0] - 0.5)) this.hint('soon'); if (due(C[0])) { this.paper = false; this.hint('curfew'); } if (due((C[0] + 0.12) % 24)) void this.call();
@@ -92,7 +94,7 @@ export class Occupation implements TownApi {
     const free = this.state === 'free', L = this.place; for (const [i, q] of this.posts) if (flat(q, p) > DROP) { q.remove(); this.posts.delete(i); } for (const [i, o] of this.horns) if (flat(o.position, p) > DROP) { o.removeFromParent(); this.horns.delete(i); } for (const q of [...this.patrols]) if (q.far || !q.up.length) { q.remove(); this.patrols.splice(this.patrols.indexOf(q), 1); }
     const post = L.posts.findIndex(([x, z], i) => !this.posts.has(i) && flat({ x, z }, p) < BUILD); if (post >= 0) { this.posts.set(post, new Post(this, L.posts[post], free)); return; } if (free) return;
     const h = L.horns.findIndex(([x, z], i) => !this.horns.has(i) && flat({ x, z }, p) < BUILD); if (h >= 0) { const [x, z] = L.horns[h], r = this.g.world.nearestRoad(x, z, 30, 6), o = horn(), off = (r?.road.w ?? 8) / 2 + 0.2, k = r?.k ?? 0, q = r?.road.p, a = q ? Math.atan2(q[Math.min(q.length - 3, k + 3)] - q[Math.max(0, k - 3)], q[Math.min(q.length - 1, k + 5)] - q[Math.max(2, k - 1)]) : 0, X = (q?.[k] ?? x) + Math.cos(a) * off, Z = (q?.[k + 2] ?? z) - Math.sin(a) * off; o.position.set(X, this.g.world.floorAt(X, Z), Z); o.rotation.y = a; this.g.scene.add(o); this.g.engine.adopt(o); this.horns.set(h, o); return; }
-    const want = this.rules.patrols + (this.strict ? 1 : 0); if (this.held || this.patrols.length >= want || (this.nextT -= 0.5) > 0) return; this.nextT = 1; const w = this.amb.wayside(p.x, p.z, 62, 105); if (!w || this.g.world.roads[w.road].w < 4.4 || this.patrols.some((q) => q.up[0] && flat(q.up[0].pos, w) < 60)) return; this.nextT = 22; this.patrols.push(new Patrol(this, w));
+    const want = this.rules.patrols + (this.strict ? 1 : 0); if (this.held || this.out || this.patrols.length >= want || (this.nextT -= 0.5) > 0) return; this.nextT = 1; const w = this.amb.wayside(p.x, p.z, 62, 105); if (!w || this.g.world.roads[w.road].w < 4.4 || this.patrols.some((q) => q.up[0] && flat(q.up[0].pos, w) < 60)) return; this.nextT = 22; this.patrols.push(new Patrol(this, w));
   }
   /** People near a soldier look at the ground, end their talk and go home. Before the curfew the street empties. */
   private people() {

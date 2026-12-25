@@ -30,15 +30,15 @@ const shells: Script = { L: [[0, 'pouch'], [0.42, 'gate'], [0.68, 'gate'], [1, '
 const PISTOL = { bolt: ['slide', -0.03] as [string, number], out: 'pistol_mag_out', in: 'pistol_mag_in', back: 'slide_back', fwd: 'slide_fwd' };
 export const WAYS: Record<GunId, Ways> = {
   ak: { slide: ['bolt', -0.1], ...magazine({ rock: -0.35, bolt: ['bolt', -0.1], right: true }) },
-  m4: { slide: ['bolt', -0.06], ...magazine({ bolt: ['bolt', -0.06] }) }, m16: { slide: ['bolt', -0.06], ...magazine({ bolt: ['bolt', -0.06] }) },
-  scar: { slide: ['bolt', -0.08], ...magazine({ bolt: ['bolt', -0.08] }) }, mp5: { slide: ['bolt', -0.05], ...magazine({ rock: -0.12, bolt: ['bolt', -0.05] }) },
+  m4: { lift: 0, slide: ['bolt', -0.06], ...magazine({ bolt: ['bolt', -0.06] }) }, m16: { lift: 0, slide: ['bolt', -0.06], ...magazine({ bolt: ['bolt', -0.06] }) },
+  scar: { lift: 0, slide: ['bolt', -0.08], ...magazine({ bolt: ['bolt', -0.08] }) }, mp5: { lift: 0, slide: ['bolt', -0.05], ...magazine({ rock: -0.12, bolt: ['bolt', -0.05] }) },
   svd: { slide: ['bolt', -0.1], ...magazine({ rock: -0.3, bolt: ['bolt', -0.1], right: true }) }, m82: { slide: ['bolt', -0.12], ...magazine({ rock: -0.1, bolt: ['bolt', -0.12], right: true }) },
   makarov: { lift: 0.0018, slide: ['slide', -0.03], ...magazine(PISTOL) }, m1911: { lift: 0.0018, slide: ['slide', -0.035], ...magazine(PISTOL) },
   enfield: { work: boltwork(-1.15, -0.09), load: { L: [[0.16, 'home'], [0.3, 'pouch'], [0.38, 'pouch'], [0.52, 'top'], [0.68, 'top'], [0.82, 'home']], R: [[0, 'home'], [0.1, 'bolt'], [0.26, 'bolt'], [0.36, 'home'], [0.68, 'home'], [0.76, 'bolt'], [0.92, 'bolt'], [1, 'home']], parts: { bolt: [[0.1, 0, 0, 0], [0.15, 0, 0, 0, 0, -1.15], [0.23, 0, 0, -0.09, 0, -1.15], [0.77, 0, 0, -0.09, 0, -1.15], [0.86, 0, 0, 0, 0, -1.15], [0.91, 0, 0, 0]] }, gone: { clip: [0.7, 0.34] }, sounds: [[0.15, 'bolt_back'], [0.56, 'clip_in'], [0.8, 'bolt_fwd']], full: 0.66, tilt: [[0, 0, 0, 0, 0, 0, 0], [0.14, 0.12, 0.1, 0.12, 0, -0.03, 0], [0.8, 0.14, 0.1, 0.14, 0, -0.03, 0], [1, 0, 0, 0, 0, 0, 0]] } },
   m24: { work: boltwork(-1.05, -0.1), load: { ...shells }, each: { ...shells, L: [[0, 'pouch'], [0.42, 'top'], [0.68, 'top'], [1, 'pouch']], parts: { bolt: [[0, 0, 0, -0.1, 0, -1.05]] }, tilt: [[0, 0.1, 0.08, 0.12, 0, -0.03, 0], [1, 0.1, 0.08, 0.12, 0, -0.03, 0]] } },
   pump: { foreOn: 'fore_end', work: { parts: { fore_end: [[0.2, 0, 0, 0], [0.38, 0, 0, -0.09], [0.48, 0, 0, -0.09], [0.66, 0, 0, 0]], bolt: [[0.2, 0, 0, 0], [0.38, 0, 0, -0.08], [0.48, 0, 0, -0.08], [0.66, 0, 0, 0]] }, sounds: [[0.24, 'pump_back'], [0.5, 'pump_fwd']], shell: 0.36, tilt: [[0.15, 0, 0, 0, 0, 0, 0], [0.4, 0.05, 0, -0.06, 0, -0.012, -0.012], [0.8, 0, 0, 0, 0, 0, 0]] }, load: shells, each: shells },
   double: { lift: 0.016, foreOn: 'barrels', load: { L: [[0.2, 'home'], [0.34, 'pouch'], [0.42, 'pouch'], [0.54, 'gate'], [0.66, 'gate'], [0.76, 'home']], parts: { barrels: [[0.04, 0, 0, 0], [0.17, 0, 0, 0, 0.6], [0.78, 0, 0, 0, 0.6], [0.9, 0, 0, 0]], lever: [[0, 0, 0, 0]] }, sounds: [[0.05, 'break_open'], [0.56, 'shell_in'], [0.63, 'shell_in'], [0.86, 'break_shut']], full: 0.68, shell: 0.17, tilt: [[0, 0, 0, 0, 0, 0, 0], [0.18, 0.3, 0.06, 0, 0, -0.02, 0], [0.76, 0.34, 0.06, 0, 0, -0.02, 0], [0.9, 0.02, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0]] } },
-  pkm: { slide: ['bolt', -0.12], ...belt(-1.2, -0.12) }, m249: { slide: ['bolt', -0.1], ...belt(-1.1, -0.1) },
+  pkm: { slide: ['bolt', -0.12], ...belt(1.2, -0.12) }, m249: { lift: 0, slide: ['bolt', -0.1], ...belt(1.1, -0.1) },
   dshk: { load: { parts: { belt: SHUT }, sounds: [[0.1, 'break_open'], [0.5, 'belt_in'], [0.85, 'break_shut']], full: 0.9 } },
 };
 const ease = (x: number) => x * x * (3 - 2 * x);

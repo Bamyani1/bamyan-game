@@ -60,7 +60,7 @@ const FRAG = /* glsl */`
 #define vMapUv vec2( 0.0 )
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -104,7 +104,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
   const u = { pCold: COLD, pSock: { value: dye.sock ? 1 : 0 }, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pFringe: { value: dye.fringe ? 1 : 0 }, pLady: { value: lady(m.name, p.kind) ? 1 : 0 }, pWear: { value: wear(m.name) }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
   if (/_(hat|cap)/.test(m.name) || (p.kind === 'cloth' && !p.far)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ if (p.kind === 'cloth' && !p.far && !m.alphaTest) { m.map ??= blank(); m.normalMap ??= level(); } m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); /* everything else that differs is a number, not another program: see even() */
-  if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); if (/_hair$/.test(m.name)) { m.alphaToCoverage = true; m.alphaTest = 0.4; /* grown in thin strips: soft edges without mixing, so no sky shows through them */ } }
+  if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); m.alphaToCoverage = true; if (/_hair$/.test(m.name)) m.alphaTest = 0.4; /* thin strips: soft edges without mixing, so no sky shows through them */ }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') + (p.kind === 'body' ? 'uniform float pSat, pCold, pLady, pSock; attribute vec3 aShoe, aShoeN;' : p.kind === 'cloth' ? 'uniform float pCold, pWear;' : p.kind === 'head' ? 'uniform float pLady;' : '')).replace('#include <skinning_vertex>', /* glsl */`#include <skinning_vertex>
@@ -139,7 +139,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
       vec4 dA = texture2D( pMap, vMapUv * 3.0 );
       #ifdef P_HAIR
-        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; pStrand = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 26.0; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.8 ), vec3( 1.6 ), lock ) + vec3( 0.016, 0.011, 0.008 ) * ( 0.4 + lock ); } /* dark brown in the sun, not a black hole */
+        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; pStrand = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 26.0; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.55 ), vec3( 1.25 ), lock ) + vec3( 0.0045, 0.0031, 0.0023 ) * ( 0.4 + lock ); } /* dark brown in the sun, not a black hole */
       #else
         pEyeK = step( 3.5, vBd.w ); float k1 = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ), k2 = step( 1.5, vBd.w ) * step( vBd.w, 2.5 ), k3 = step( 2.5, vBd.w ) * step( vBd.w, 3.5 );
         #ifdef P_BODY
@@ -149,9 +149,9 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         pSkin = k1;
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
-          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.6 + 1.1 * lock ) + vec3( 0.014, 0.0096, 0.007 ) * ( 0.4 + lock ), hr ); }
-          { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.085, 0.05 ), br * ( 0.25 + 0.45 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
-          float mouth = k1 * step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y );
+          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0045, 0.0031, 0.0023 ) * ( 0.4 + lock ), hr ); }
+          { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.08 + 0.40 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
+          float mouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
           diffuseColor.rgb *= 1.0 - 0.45 * mouth;
         #endif
@@ -162,12 +162,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           }
         #endif
         diffuseColor.rgb *= mix( vec3( 1.0 ), pTone, pSkin ) * mix( vec3( 1.0 ), pCloth, ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 ) * ( 1.0 - pEyeK ) ) * mix( vec3( 1.0 ), pTrou, k3 );
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.24 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.80, 0.752, 0.705 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.20 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.66, 0.565, 0.54 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
         #ifdef P_BODY
+        diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.80, 0.70 ), pSkin ); /* the hands were painted pinker than the faces */
         {
           float cl = ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 );
           if ( pCut > 0.0 && cl > 0.5 ) { if ( vBd.y < pCut ) discard; diffuseColor.rgb *= 1.0 - 0.35 * exp( - pow( ( vBd.y - pCut - 0.02 ) / 0.0018, 2.0 ) ); }
           if ( pCut > 0.0 && k3 > 0.5 ) { diffuseColor.rgb *= 0.92 + 0.16 * step( 0.5, fract( ( vMapUv.x + vMapUv.y ) * 420.0 ) ) * ( 1.0 - smoothstep( 1.0, 3.0, vViewPosition.z ) ); diffuseColor.rgb *= 1.0 + 0.22 * exp( - pow( ( vBd.y - pCut * 0.62 ) / 0.13, 2.0 ) ) * smoothstep( 0.0, 0.06, vBd.z ); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep( pCut - 0.045, pCut, vBd.y ); } /* twill, worn thighs, shade under the shirt */
+          if ( pCut <= 0.0 && pLady < 0.5 ) diffuseColor.rgb *= 1.0 - 0.5 * k3 * smoothstep( 0.44, 0.60, vBd.y ); /* in the shade of the long shirt */
           if ( pPrint > 0.5 && cl > 0.5 ) { vec2 pq = vMapUv * ( pPrint > 3.5 ? 26.0 : pPrint > 2.5 ? 23.0 : pPrint > 1.5 ? 34.0 : 46.0 );
           if ( pLady > 0.5 ) { float pn = pPrint > 3.5 ? 20.0 : pPrint > 2.5 ? 17.0 : pPrint > 1.5 ? 40.0 : 28.0; pq = mix( pq, vec2( atan( vBd.z, vBd.x ) * pn / 6.28318, vBd.y * pn / 1.2 ), step( vBd.y, 1.02 ) * step( abs( vBd.x ), 0.34 ) ); /* round the skirt the print is measured in metres, joined at the side slit: the painted layout is stretched there */ }
           vec2 m = pMotif( pq, pPrint );
@@ -203,7 +205,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           /* a full beard keeps the lips in shade: bright ones between black hair look like bared teeth */
           if ( pAge.y > 1.05 ) { float lip = exp( -pow( fp.x / 0.034, 4.0 ) - pow( ( fp.y + 0.071 ) / 0.016, 4.0 ) ) * k1; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.34, 0.27, 0.25 ), lip ); }
           /* the ball lies in the shade of the lids */
-          if ( pEyeK > 0.5 ) { float l = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ), iris = max( 1.0 - smoothstep( 0.16, 0.34, l ), smoothstep( - 0.01, 0.02, diffuseColor.b - diffuseColor.r ) * ( 1.0 - smoothstep( 0.42, 0.6, l ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.020, 0.010, 0.006 ) + min( l, 0.24 ) * vec3( 1.25, 0.60, 0.28 ), iris * 0.92 ); } /* brown eyes, no grey or blue ones */
+          if ( pEyeK > 0.5 ) { float l = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ), iris = max( 1.0 - smoothstep( 0.16, 0.34, l ), smoothstep( - 0.01, 0.02, diffuseColor.b - diffuseColor.r ) * ( 1.0 - smoothstep( 0.42, 0.6, l ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.010, 0.005, 0.003 ) + min( l, 0.24 ) * l * 5.0 * vec3( 0.95, 0.42, 0.17 ), iris * 0.94 ); } /* brown eyes, no grey or blue ones */
           { float m1 = texture2D( pMap, vMapUv * 7.0 ).b - 0.5, m2 = texture2D( pMap, vMapUv * 23.0 ).g - 0.5; diffuseColor.rgb *= 1.0 + pSkin * ( vec3( 0.16, 0.26, 0.28 ) * m1 + 0.22 * m2 * ( 1.0 - smoothstep( 1.5, 6.0, vViewPosition.z ) ) ); } /* uneven skin of people who live outside */
           float lid = mix( 1.0, ( 1.0 - smoothstep( 0.0005, 0.0085, fp.y ) ) * 0.72 + 0.28, pEyeK ) * mix( 1.0, ( 1.0 - smoothstep( 0.008, 0.017, abs( abs( fp.x ) - 0.031 ) ) ) * 0.5 + 0.5, pEyeK ); diffuseColor.rgb *= lid * mix( 1.0, 0.86, pEyeK );
         }
@@ -222,7 +224,12 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
       #ifdef P_HEAD
-        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin ); roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
+        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin );
+        #ifdef USE_ROUGHNESSMAP
+        pOcc = mix( 1.0, texelRoughness.r, min( 1.0, pSkin + pHairK ) );
+        #endif
+        { float oil = exp( - pow( fp.x / 0.034, 2.0 ) ) * smoothstep( - 0.05, - 0.02, fp.y ) + 0.6 * exp( - pow( ( abs( fp.x ) - 0.047 ) / 0.015, 2.0 ) - pow( ( fp.y + 0.036 ) / 0.010, 2.0 ) ) + 0.9 * exp( - pow( fp.x / 0.028, 2.0 ) - pow( ( fp.y + 0.071 ) / 0.008, 2.0 ) ); roughnessFactor -= pSkin * ( 0.05 + 0.15 * min( oil, 1.0 ) ) * ( 0.6 + 0.6 * texture2D( pMap, vMapUv * 13.0 ).g ); } /* nose, forehead and lips shine a little */
+        roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
       #elif !defined( P_HAIR )
         roughnessFactor = mix( mix( roughnessFactor, 0.58, pSkin ), 0.9, pHairK );
       #endif`)
@@ -276,6 +283,9 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       if ( pHairK > 0.0 ) outgoingLight += pHairK * ( pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.85 );
         #else
       outgoingLight -= totalSpecular * 0.75 * pHairK;
+        #endif
+        #if defined( P_HEAD ) && !defined( P_FAR )
+      { vec3 oc = pow( vec3( pOcc ), vec3( 0.8, 1.0, 1.1 ) ); outgoingLight -= totalSpecular * 0.35 * pSkin + reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.4 * ( 1.0 - oc ) + reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) * ( 1.0 - pHairK ); } /* no sky light in the corners of eyes and nose, under the chin and under the hair; what is left there is red */
         #endif
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
       #endif
@@ -602,6 +612,8 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
 
 const LEAPS = new Set(['jump_start', 'fall']);
 interface Over { c: Clip; t: number; w: number; out: boolean; fin: number; fout: number; loop: boolean; rate: number; upper: boolean; hold: boolean; end: number; done: (() => void) | null }
+/** What moves a body that falls by its own weight; false once he stands again. */
+export interface Limp { step(dt: number): boolean; end(): void }
 export interface PlayOpts { loop?: boolean; speed?: number; upper?: boolean; fade?: number; fadeOut?: number; from?: number; to?: number; hold?: boolean }
 const K = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_UpperArm', 'L_Forearm', 'L_Hand', 'R_UpperArm', 'R_Forearm', 'R_Hand', 'L_Thigh', 'L_Calf', 'L_Foot', 'L_Toe0', 'R_Thigh', 'R_Calf', 'R_Foot', 'R_Toe0'] as const;
 export type KeyBone = (typeof K)[number];
@@ -639,6 +651,7 @@ export class Rig {
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0]; /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()]; footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
   /** skirt and scarf, on bones after the last one of the body */ private cloth: Hang | null; private body: number;
+  /** Takes over the finished pose, before face and skirt: a body that falls (combat/fall.ts). */ limp: ((dt: number) => void) | null = null;
   onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0; /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
   /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; /** something else moves his body, into a car: with recorded steps he just stands */ still = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
@@ -658,7 +671,7 @@ export class Rig {
   }
   private shade: (THREE.SkinnedMesh | null)[] = [null, null];
   /** Hair made of cards is cut out by its picture, so it casts its own shadow. */
-  private hair(m: THREE.SkinnedMesh) { return [m.material].flat().some((t) => t.alphaTest > 0) && (m.geometry.index?.count ?? 0) > 3000; }
+  private hair(m: THREE.SkinnedMesh) { return [m.material].flat().some((t) => t.alphaTest > 0) && (m.geometry.index?.count ?? 0) > 25000; }
   /** Shadow on or off. */
   cast(on: boolean) { const [a, b] = this.shade, full = !!this.full[0]?.visible, light = !this.near && !!b; /* a few steps away the light body throws the shadow */ [this.full, this.low].forEach((L, i) => { const s = this.shade[i]; for (const m of L) m.castShadow = on && (!s || (this.hair(m) && this.near)); }); if (a) a.visible = on && full && !light; const far = this.crowd; if (b) b.visible = !far && on && (full ? light : !!this.low[0]?.visible); if (far) far.cast = on && (!full || light); }
   /** 0 full, 1 reduced, 2 hidden. */
@@ -745,9 +758,9 @@ export class Rig {
     const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
     // speech: syllables of uneven length and strength
     const t = this.ft, w = this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : this.chew > 0.01 ? this.chew * (0.2 + 0.2 * Math.sin(t * 9.4)) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt)); const m = this.open;
-    { q.setFromAxisAngle(X, m * 0.115 - 0.014).premultiply(H).multiply(qc.copy(H).invert()); qa.fromArray(mq, F.jaw * 4).premultiply(q).toArray(mq, F.jaw * 4); this.refk(F.jaw, -1); put(F.lip, 0, m * 0.0012, m * 0.001); const n = Math.sin(t * 6.1) * m * 0.0022; put(F.corner[0], -n, -m * 0.001, 0); put(F.corner[1], n, -m * 0.001, 0); }
+    { q.setFromAxisAngle(X, m * 0.115 - 0.014 + 0.012 * this.smile).premultiply(H).multiply(qc.copy(H).invert()); qa.fromArray(mq, F.jaw * 4).premultiply(q).toArray(mq, F.jaw * 4); this.refk(F.jaw, -1); put(F.lip, 0, m * 0.0012, m * 0.001); const n = Math.sin(t * 6.1) * m * 0.0022; put(F.corner[0], -n, -m * 0.001, 0); put(F.corner[1], n, -m * 0.001, 0); }
     const sm = this.smile; if (sm > 0.01) { put(F.corner[0], 0.003 * sm, 0.0042 * sm, -0.001 * sm); put(F.corner[1], -0.003 * sm, 0.0042 * sm, -0.001 * sm); put(F.cheek[0], 0, 0.003 * sm, 0.002 * sm); put(F.cheek[1], 0, 0.003 * sm, 0.002 * sm); }
-    const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006; for (const i of F.brow) put(i, 0, br, 0);
+    const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006; for (const i of F.brow) put(i, 0, br, 0); if (sm > 0.01) for (let k = 0; k < 3; k++) put(F.brow[k], 0, 0.003 * sm, 0);
     for (const i of F.all) { const k = i * 3; va.set(o[k], o[k + 1], o[k + 2]).applyQuaternion(H); mp[k] += va.x; mp[k + 1] += va.y; mp[k + 2] += va.z; }
   }
   /** Lasting differences of a face; cheap enough for everybody. */
@@ -785,7 +798,7 @@ export class Rig {
       if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); if (T && !coarse && this.own > 0.01) this.loosely(v); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
+    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); if (T && !coarse && this.own > 0.01) this.loosely(v); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); this.limp?.(dt); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
