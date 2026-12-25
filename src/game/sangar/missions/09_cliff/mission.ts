@@ -12,7 +12,7 @@ import { Abseil, descend, face, hang, ropeSamples, Torch, type Way } from '../..
 import type { TaleMission } from '../../info';
 import { MATE } from '../../words';
 import { Watch, type Stand, type Watchman } from './watch';
-import { BOX, CAVE, EDGE as TOPTALK, END, FACTS, FOOT, GOAL, HANDS, HEAD, HINT, LABEL, LOST, NUDGE, ROPE, secs, STAIRS, SUB, TITLE, WORK, type Pair, type Said } from './words';
+import { BOX, CAVE, EDGE as TOPTALK, END, FACTS, FOOT, GOAL, HANDS, HEAD, HINT, LABEL, LOST, NUDGE, ROPE, secs, STAIRS, SUB, TEACH, TITLE, WHY, WORK, type Pair, type Said } from './words';
 
 /** Mission 9: the charges in both niches, taken apart in one night. Every number and every place that may change stands here. */
 const BOXES: Record<string, Puzzle> = {
@@ -30,6 +30,8 @@ const DARK = [{ x: -154, y: 101, rx: 1.8, ry: 2 }, { x: -153.6, y: 91.5, rx: 1.5
 const FEET = { x: -167, z: -926 };
 /** The walk-in cave with the fodder, east of the rope: where three boys played. */
 const DEN = 6;
+/** Round the man on the slope, by the trees. */
+const ROUND: [number, number][] = [[-128, -908], [-98, -908], [-94, -930]];
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), L = MATE.name;
 type Rock = { big: Frame; caves: { room?: number; u: number }[]; path: { a(k: 'nx' | 'nz', u: number): number }; spots: { x: number; y: number; z: number; ox: number; oz: number }[] };
@@ -42,15 +44,16 @@ function den(m: Run) { const h = rock(m), s = h.spots[h.caves.filter((c) => c.ro
 
 const say = (m: Run, l: Said) => m.say(l[0], l[1], l[2], secs(l));
 /** Lines that play while the action goes on. */
+type Nudge = [who: string, en: string, fa: string];
 const chat = (m: Run, ...l: Said[]) => { for (const q of l) void m.g.ui.say(q[0], q[1], q[2], secs(q)); };
-const goal = (m: Run, k: keyof typeof GOAL) => m.goal(...(GOAL[k][0] as readonly [string, string]));
-const lose = (m: Run, why: Pair) => m.fail(why[0]);
+const goal = (m: Run, k: keyof typeof GOAL, o: Parameters<Run['goal']>[2] = {}) => m.goal(...(GOAL[k] as [Pair, Pair]), { way: false, ...o });
+const lose = (m: Run, [why, tip]: [Pair, Pair]) => m.fail(why, tip);
 const beat = (l: Said, cam?: Parameters<Run['scene']>[0][number]['cam']) => ({ who: l[0], text: l[1], dari: l[2], secs: secs(l), cam });
 
-/** Nothing got nearer for 35 seconds: a friend says plainly what to do. */
-function nudge(m: Run, at: () => V3, l: Said) { let best = 1e9, t = 0; m.each((dt) => { const d = at().distanceTo(m.g.player.position); if (d < best - 1.5 || (m.g.input as { use?: string }).use === 'hands') { best = Math.min(best, d); t = 0; } else if ((t += dt) > 35) { t = 0; best = d; chat(m, l); } }); }
-/** A mark that goes ahead through the rock, from corner to corner, and ends at the place itself. */
-function ahead(m: Run, end: V3): () => V3 {
+/** On the rope the common guide is silent, as the climbing moves him: after 35 seconds without getting nearer his friend helps from here. */
+function stuck(m: Run, at: () => V3, l: Said) { let best = 1e9, t = 0; m.each((dt) => { const d = at().distanceTo(m.g.player.position); if (d < best - 1.5 || (m.g.input as { use?: string }).use === 'hands') { best = Math.min(best, d); t = 0; } else if ((t += dt) > 35) { t = 0; best = d; m.remark([...l]); } }); }
+/** A mark that goes ahead through the rock, from corner to corner, and ends at the place itself; and how many metres of the way are left. */
+function ahead(m: Run, end: V3): { pos: () => V3; left: () => number } {
   const f = rock(m).big, way = ROUTE.map(([x, y, z]) => V(...toWorld(f, x, y, z)));
   const gap = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z, (a.y - b.y) * 2.5);
   const near = (p: V3) => way.reduce((b, q, i) => (gap(q, p) < gap(way[b], p) ? i : b), 0);
@@ -58,12 +61,14 @@ function ahead(m: Run, end: V3): () => V3 {
   /* the route goes in and out of the room by the same corner: only one who left his stretch is sent anew */
   const off = (i: number, p: V3) => i > 0 && gap(line.set(way[i - 1], way[i]).closestPointToPoint(p, true, on), p) > 5;
   let i = near(m.g.player.position);
-  return () => {
+  const pos = () => {
     const p = m.g.player.position;
     if (i < last && off(i, p)) i = Math.min(last, near(p));
     while (i < last && Math.hypot(way[i].x - p.x, way[i].z - p.z) < 2.6 && Math.abs(way[i].y - p.y) < 1.6) i++;
     return i >= last ? end : marks[i];
   };
+  const left = () => { let l = pos().distanceTo(m.g.player.position); for (let k = i; k < last; k++) l += way[k].distanceTo(way[k + 1]); return l; };
+  return { pos, left };
 }
 
 const line = (m: Run) => (m.data.line ??= new Line(m)) as Line;
@@ -76,7 +81,7 @@ function great(m: Run, n: number) {
   for (let i = 1; i < q.length - 2; i++) { const s = side(i - 1), t = side(Math.min(i, q.length - 2)), same = s[0] * t[0] + s[1] * t[1] > 0.5, x = same ? s[0] : s[0] + t[0], z = same ? s[1] : s[1] + t[1]; const p = toWorld(rock(m).big, q[i][0] - x * 1.02, q[i][1] + 1.92, q[i][2] - z * 1.02); way.push(V(...p)); }
   const o = (m.data.cable = cable(m.g, way)); m.after(() => { o.removeFromParent(); o.traverse((r) => { if ((r as THREE.Mesh).isMesh) (r as THREE.Mesh).geometry.dispose(); }); });
 }
-const guards = (m: Run) => { const w = new Watch(m, { hold: LABEL.hold[0], heard: LABEL.heard[0], caught: () => lose(m, LOST.seen), held: (q) => void held(m, w, q) }); return w; };
+const guards = (m: Run) => { const w = new Watch(m, { hold: LABEL.hold, heard: LABEL.heard, caught: () => lose(m, LOST.seen), held: (q) => void held(m, w, q) }); return w; };
 /** A hand over the mouth, and on a dark screen he is tied and put against the wall. */
 async function held(m: Run, w: Watch, q: Watchman) {
   const g = m.g, P = g.player; w.quiet = true; P.setControl(false); g.audio.play('cloth', { vol: 0.9 }); await m.guard(g.ui.fade(1, 0.35)); g.audio.play('grunt', { vol: 0.35, rate: 0.85 }); const p = q.n.position, y = q.n.yaw; q.sleep(m.data.nook?.(p) ?? { x: p.x, y: p.y, z: p.z, yaw: y, wait: 0 }); await m.wait(0.7); P.setControl(true); await m.guard(g.ui.fade(0, 0.5)); w.quiet = false; if (!m.data.told) { m.data.told = 1; chat(m, STAIRS.held); }
@@ -86,7 +91,7 @@ const latif = (m: Run, at: Spot) => { const n = m.people.get('latif') ?? m.perso
 async function lit(m: Run, n: Npc, f: () => Promise<void>, k = 0.3) { const H = m.g.heritage, l = H.lantern(true), end = () => { if (l) H.lantern(false); }; if (l) { l.k = k; const P = m.g.player.position; l.pos.set((n.position.x * 3 + P.x * 2) / 5 + (P.z - n.position.z) * 0.45, n.position.y + 1.25, (n.position.z * 3 + P.z * 2) / 5 - (P.x - n.position.x) * 0.45); } m.after(end, true); await f(); end(); }
 const front = (m: Run, d: number, s: number, yaw = 0): Spot => { const b = spot(m.g, 'big_base'), x = b.x + Math.sin(b.yaw) * d + Math.cos(b.yaw) * s, z = b.z + Math.cos(b.yaw) * d - Math.sin(b.yaw) * s; return { x, z, y: m.g.world.floorAt(x, z, b.y + 1), yaw: b.yaw + yaw }; };
 const drop = (m: Run, id: string) => { m.people.get(id)?.remove(); m.people.delete(id); };
-const words = (id: string): Work['words'] => ({ goal: WORK.goal(BOXES[id].lid)[0], keys: WORK.keys[0], dark: WORK.dark[0], lit: WORK.lit[0], wait: WORK.wait[0], lies: WORK.lies[0], done: WORK.done[0] });
+const words = (id: string): Work['words'] => ({ ...WORK, goal: WORK.goal(BOXES[id].lid) });
 
 /** What the numbers and the lamp mean, shown on the box itself before he touches it. */
 async function rules(m: Run, c: Charge, says: readonly Said[], view: ('lid' | 'cords' | 'lamp')[]) {
@@ -97,12 +102,12 @@ async function rules(m: Run, c: Charge, says: readonly Said[], view: ('lid' | 'c
 
 /** Goes to a box, kneels, and stays with it until it is dead. */
 async function take(m: Run, id: string, first: readonly Said[], after: readonly Said[], go: keyof typeof GOAL = id as keyof typeof GOAL, kneel: [number, number] = [-0.5, 0.55]) {
-  const g = m.g, c = boxes(m).get(id)!, P = g.player, W = () => m.data.watch as Watch | undefined; let told = false, use = false; const key = 'box-' + id, at = V(c.at.x, c.at.y + 0.4, c.at.z); m.after(() => g.interact.remove(key), true); nudge(m, () => at, NUDGE.box);
+  const g = m.g, c = boxes(m).get(id)!, P = g.player, W = () => m.data.watch as Watch | undefined; let told = false, use = false; const key = 'box-' + id, at = V(c.at.x, c.at.y + 0.4, c.at.z); m.after(() => g.interact.remove(key), true);
   while (!c.dead) {
-    goal(m, go); m.mark('goal', c.at.y > 80 ? ahead(m, at) : at, 'objective', LABEL.next[0]); use = false; g.interact.add({ id: key, pos: at, r: 2.1, label: LABEL.box[0], priority: 5, enabled: () => P.state === 'foot', run: () => { use = true; } }); if (!told) void m.until(() => P.position.distanceTo(at) < 5 || use).then(() => { if (!told) { told = true; chat(m, ...first); } }).catch(() => {});
-    await m.until(() => use); g.interact.remove(key); g.ui.unmark('goal'); const w = W(); if (w) w.quiet = true; if (!m.data['told-' + id]) { m.data['told-' + id] = 1; if (id === 'first') await rules(m, c, BOX.rules, ['lid', 'cords', 'cords', 'cords', 'lamp']); if (id === 'last') await rules(m, c, BOX.last, ['lid', 'cords', 'cords']); } await work(m, c, { line: line(m), words: words(id), kneel, learn: id === 'first' ? (q) => { g.ui.hush(); chat(m, BOX.learn[q]); } : undefined, lies: () => { g.ui.hush(); chat(m, BOX.lies); }, bell: () => { g.audio.play('bell', { vol: 0.35, rate: 1.2 }); lose(m, LOST.bell); } }); if (w) w.quiet = false;
+    const way = c.at.y > 80 && ahead(m, at), help = { nudge: [...NUDGE.box] as Nudge }; goal(m, go, way ? { ...help, left: way.left } : help); m.mark('goal', way ? way.pos : at, 'objective', LABEL.next); use = false; g.interact.add({ id: key, pos: at, r: 2.1, label: LABEL.box, priority: 5, enabled: () => P.state === 'foot', run: () => { use = true; } }); if (!told) void m.until(() => P.position.distanceTo(at) < 5 || use).then(() => { if (!told) { told = true; chat(m, ...first); } }).catch(() => {});
+    await m.until(() => use); g.interact.remove(key); g.ui.unmark('goal'); const w = W(); if (w) w.quiet = true; if (!m.data['told-' + id]) { m.data['told-' + id] = 1; if (id === 'first') await rules(m, c, BOX.rules, ['lid', 'cords', 'cords', 'cords', 'lamp']); if (id === 'last') await rules(m, c, BOX.last, ['lid', 'cords', 'cords']); } await work(m, c, { line: line(m), words: words(id), kneel, teach: id === 'first' ? TEACH : undefined, learn: id === 'first' ? (q) => { g.ui.hush(); chat(m, BOX.learn[q]); } : undefined, lies: () => { g.ui.hush(); chat(m, BOX.lies); }, bell: () => { g.audio.play('bell', { vol: 0.35, rate: 1.2 }); lose(m, LOST.bell); } }); if (w) w.quiet = false;
   }
-  m.goal(null); chat(m, ...after);
+  chat(m, ...after);
 }
 
 /** The map ends in the rock; the ground on top belongs to the cliff itself. People find it while the mission runs. */
@@ -121,26 +126,26 @@ async function atop(m: Run) { summit(m); await m.until(() => m.g.physics.groundY
 async function tie(m: Run, low = false): Promise<Abseil> {
   const g = m.g, P = g.player; if (m.data.ab) return m.data.ab; latif(m, up(m, LIP.x + 1.5, -965, 0.1)); P.setControl(false); const a: Abseil = (m.data.ab = low ? new Abseil(m, m.data.face.wall, LIP.x, LIP.y, m.data.stake, Math.hypot(HUNG.x - LIP.x, LIP.y - HUNG.y), HUNG.x) : new Abseil(m, m.data.face.wall, LIP.x, LIP.y, m.data.stake, 1.6)); P.camera.release(); P.camera.yaw = Math.PI + 1; P.camera.pitch = -0.5; await m.wait(0.3); void g.ui.fade(0, 0.6); g.audio.music('tense'); return a;
 }
-const hands = (m: Run): Way => ({ hands: { rest: HANDS.rest[0], fresh: HANDS.fresh[0], tired: HANDS.tired[0], burn: HANDS.burn[0], still: HANDS.still[0] }, loss: 0.013, rope: LONG, slip: () => chat(m, ROPE.slip), crack: () => chat(m, ROPE.stone, ROPE.still), seen: () => lose(m, LOST.rock), lost: () => lose(m, LOST.hands), done: () => false });
+const hands = (m: Run): Way => ({ hands: HANDS, loss: m.tries > 1 ? 0.009 : 0.013, rope: LONG, slip: () => chat(m, ROPE.slip), crack: () => chat(m, ROPE.stone, ROPE.still), seen: () => lose(m, LOST.rock), lost: () => lose(m, LOST.hands), done: () => false });
 /** His feet on the ledge, beside the box. */
 function land(m: Run) { const S = ledge(m), x = SHELF.x - 0.75; m.g.player.teleport(x, SHELF.z, Math.PI / 2, m.g.physics.groundY(x, S.y + 2.5, SHELF.z, 6) ?? S.y); }
 const marks = once(() => new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 320, (x) => { x.fillStyle = '#8d8170'; x.fillRect(0, 0, 512, 320); for (let i = 0; i < 500; i++) { const r = Math.random; x.fillStyle = `rgba(${r() > 0.5 ? '60,50,38' : '190,178,156'},${r() * 0.13})`; x.beginPath(); x.ellipse(r() * 512, r() * 320, 2 + r() * 22, 2 + r() * 9, r() * 3, 0, 7); x.fill(); } x.strokeStyle = 'rgba(244,240,228,.86)'; x.lineCap = 'round'; const hand = (a: number, b: number, k: number) => { x.lineWidth = 9 * k; x.beginPath(); x.ellipse(a, b, 26 * k, 30 * k, 0, 0, 7); x.stroke(); for (let i = 0; i < 5; i++) { const t = -2.45 + i * 0.44; x.beginPath(); x.moveTo(a + Math.cos(t) * 32 * k, b + Math.sin(t) * 34 * k); x.lineTo(a + Math.cos(t) * (i ? 66 : 54) * k, b + Math.sin(t) * (i ? 74 : 50) * k); x.stroke(); } }; hand(90, 130, 0.8); hand(216, 136, 0.82); hand(384, 142, 1.3); x.fillStyle = 'rgba(244,240,228,.86)'; x.font = '700 62px Kufi, sans-serif'; x.textAlign = 'center'; x.fillText('۵۵ + ۳۸', 190, 282); }) }));
 
 const cliff: TaleMission = {
   tale: 'sangar',
-  id: 's09_cliff', title: TITLE[0], dari: TITLE[1], sub: SUB[0], at: 'big_base', hour: 1, traffic: 0, ambient: 0, heat: false, kids: false, sky: { season: 'autumn', weather: 'clear' }, city: 'bamyan', order: 9, needs: ['s08_dust'], hint: HINT, heroes: ['jan'], keys: [[['C'], 'Creep'], [['E'], 'Hold a man quietly, work on a box'], [['A', 'D'], 'Choose a cord'], [['S'], 'Step back from a box']], warm: () => [...samples(), ...ropeSamples(), new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), marks())],
+  id: 's09_cliff', title: TITLE[0], dari: TITLE[1], sub: SUB, why: WHY, at: 'big_base', hour: 1, traffic: 0, ambient: 0, heat: false, kids: false, sky: { season: 'autumn', weather: 'clear' }, city: 'bamyan', order: 9, needs: ['s08_dust'], hint: HINT, heroes: ['jan'], keys: [[['C'], 'Creep'], [['E'], 'Hold a man quietly, work on a box'], [['A', 'D'], 'Choose a cord'], [['S'], 'Step back from a box']], warm: () => [...samples(), ...ropeSamples(), new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), marks())],
   steps: [
     { id: 'foot', back: (m) => { m.put('big_base'); great(m, 0); }, enter: async (m) => {
       const g = m.g, P = g.player, n = latif(m, front(m, 1.9, 0.5, Math.PI)); looks(m, n); turn(m, n.position); g.audio.music('tense'); const c = two(m, () => P.position, () => n.position), b = spot(g, 'big_base'), far = (d: number, s: number, y: number): [number, number, number] => { const p = front(m, -d, s); return [p.x, Math.max(b.y + y, g.world.heightAt(p.x, p.z) + 3), p.z]; };
       await lit(m, n, () => m.scene([beat(FOOT[0], { from: far(74, -24, 9), to: far(62, -16, 8), look: [b.x, b.y + 21, b.z], lookTo: [b.x, b.y + 25, b.z], fov: 52, dur: 7, ease: 'linear' }), beat(FOOT[1], c.a), beat(FOOT[2], c.b), beat(FOOT[3], c.both)]));
-      goal(m, 'stairs'); nudge(m, () => vec(spot(g, 'big_stairs')), NUDGE.stairs); await m.reach(GOAL.stairs[0][0], GOAL.stairs[0][1], 'big_stairs', { r: 3, foot: true, beam: false, label: LABEL.stairs[0] }); n.faceTo(null);
+      await m.reach(...GOAL.stairs, 'big_stairs', { r: 3, foot: true, beam: false, label: LABEL.stairs, way: false, nudge: [...NUDGE.stairs] }); n.faceTo(null);
     } },
     { id: 'stairs', back: (m) => { great(m, 0); if (m.dist('big_stairs') > 6) m.put('big_stairs'); }, enter: async (m) => {
       const g = m.g, w = (m.data.watch = guards(m)), E: [number, number] = [1, 0], O: [number, number] = [-1, 0], st = (s: Spot, wait: number): Stand => ({ ...s, wait }); g.audio.music('tense'); w.add('one', [st(pad(m, 1, E, 0.35), 8), st(pad(m, 2, [0, 1], 0, 0.35), 9)], 0); w.add('two', [st(pad(m, 6, [-0.75, -0.66], 0.62, 0.62), 0)], 1, true); chat(m, STAIRS.first); /* never on the steps: on the nearest landing, in its corner */ m.data.nook = (p: V3) => { const q = [pad(m, 1, E, 0.62, -0.5), pad(m, 2, E, 0.62, 0.62), pad(m, 3, O, -0.62, 0.62)].sort((c, d) => vec(c).distanceTo(p) - vec(d).distanceTo(p))[0]; return { ...q, yaw: q.yaw + Math.PI, wait: 0 }; };
-      goal(m, 'climb'); const end = pad(m, 12, O), y0 = g.player.position.y; m.mark('goal', ahead(m, vec(end)), 'objective', LABEL.up[0]); nudge(m, () => vec(end), NUDGE.climb); let said = 0; await m.until(() => { const P = g.player.position; if (said === 0 && P.y > y0 + 2.5) { said = 1; chat(m, STAIRS.cable); } if (said === 1 && P.distanceTo(w.men[1].n.position) < 4) { said = 2; chat(m, STAIRS.asleep); } return Math.hypot(P.x - end.x, P.z - end.z) < 2.6 && Math.abs(P.y - end.y) < 1.5; });
+      const end = pad(m, 12, O), y0 = g.player.position.y, way = ahead(m, vec(end)); goal(m, 'climb', { left: way.left, nudge: [...NUDGE.climb] }); m.mark('goal', way.pos, 'objective', LABEL.up); m.teach('creep', TEACH.creep, { done: () => g.player.crouching }); let said = 0; await m.until(() => { const P = g.player.position; if (said === 0 && P.y > y0 + 2.5) { said = 1; chat(m, STAIRS.cable); } if (said === 1 && P.distanceTo(w.men[1].n.position) < 4) { said = 2; chat(m, STAIRS.asleep); } return Math.hypot(P.x - end.x, P.z - end.z) < 2.6 && Math.abs(P.y - end.y) < 1.5; });
     } },
     { id: 'gallery', back: (m) => { great(m, 0); const s = pad(m, 11, [0, 1]); if (m.dist(s) > 6) m.put(s); }, enter: async (m) => {
-      const g = m.g, w = (m.data.watch = guards(m)), out: [number, number] = [0, -1]; for (const id of ['one', 'two']) drop(m, id); w.add('three', [{ ...inn(m, 4.6, GAL, 16, out), wait: 7 }, { ...inn(m, -4.6, GAL, 16, out), wait: 7 }], 2); m.data.nook = (p: V3) => { const s = inn(m, 0, GAL, 17.35, out), f = rock(m).big, x = (p.x - f.ox) * f.tx + (p.z - f.oz) * f.tz, q = inn(m, x, GAL, 17.35, out); return { ...q, yaw: s.yaw, wait: 0 }; }; chat(m, STAIRS.third); goal(m, 'gallery'); const c = boxes(m).get('first')!; { const e = V(c.at.x, c.at.y + 0.5, c.at.z); m.mark('goal', ahead(m, e), 'objective', LABEL.next[0]); nudge(m, () => e, NUDGE.gallery); } await m.until(() => g.player.position.distanceTo(c.root.position) < 3.2);
+      const g = m.g, w = (m.data.watch = guards(m)), out: [number, number] = [0, -1]; for (const id of ['one', 'two']) drop(m, id); w.add('three', [{ ...inn(m, 4.6, GAL, 16, out), wait: 7 }, { ...inn(m, -4.6, GAL, 16, out), wait: 7 }], 2); m.data.nook = (p: V3) => { const s = inn(m, 0, GAL, 17.35, out), f = rock(m).big, x = (p.x - f.ox) * f.tx + (p.z - f.oz) * f.tz, q = inn(m, x, GAL, 17.35, out); return { ...q, yaw: s.yaw, wait: 0 }; }; chat(m, STAIRS.third); const c = boxes(m).get('first')!, way = ahead(m, V(c.at.x, c.at.y + 0.5, c.at.z)); goal(m, 'gallery', { left: way.left, nudge: [...NUDGE.gallery] }); m.mark('goal', way.pos, 'objective', LABEL.next); await m.until(() => g.player.position.distanceTo(c.root.position) < 3.2);
     } },
     { id: 'first', back: (m) => { great(m, 0); const s = pad(m, 14, [1, 0]); if (m.dist(s) > 6) m.put(s); }, enter: async (m) => { drop(m, 'three'); m.data.watch = undefined; await take(m, 'first', [], BOX.firstDone); } },
     { id: 'second', back: (m) => { great(m, 1); const s = pad(m, 15, [-1, 0]); if (m.dist(s) > 9) m.put(s); }, enter: (m) => take(m, 'second', BOX.second, BOX.secondDone) },
@@ -150,23 +155,23 @@ const cliff: TaleMission = {
     } },
     { id: 'edge', back: atop, enter: async (m) => {
       const g = m.g, P = g.player; await atop(m); const n = latif(m, up(m, LIP.x + 0.6, -967, -1.6)); looks(m, n); turn(m, n.position); void g.ui.fade(0, 0.8); const c = two(m, () => P.position, () => n.position);
-      await lit(m, n, () => m.scene([beat(TOPTALK[0], { from: [LIP.x + 30, 96, -912], to: [LIP.x + 24, 99, -916], look: [LIP.x - 2, 101, -958], fov: 48, dur: 6, ease: 'linear' }), ...TOPTALK.slice(1).map((l, i) => beat(l, [c.a, c.b, c.b][i]))])); n.faceTo(null); nudge(m, () => V(LIP.x, LIP.y, -964.6), NUDGE.rope); await m.use(GOAL.rope[0][0], GOAL.rope[0][1], () => V(LIP.x, g.world.floorAt(LIP.x, -964.6), -964.6), LABEL.rope[0], 2.2); await m.guard(g.ui.fade(1, 0.4));
+      await lit(m, n, () => m.scene([beat(TOPTALK[0], { from: [LIP.x + 30, 96, -912], to: [LIP.x + 24, 99, -916], look: [LIP.x - 2, 101, -958], fov: 48, dur: 6, ease: 'linear' }), ...TOPTALK.slice(1).map((l, i) => beat(l, [c.a, c.b, c.b][i]))])); n.faceTo(null); const lip = () => V(LIP.x, g.world.floorAt(LIP.x, -964.6), -964.6); await m.use(...GOAL.rope, lip, LABEL.rope, 2.2, lip, { name: LABEL.edge, way: false, nudge: [...NUDGE.rope] }); await m.guard(g.ui.fade(1, 0.4));
     } },
     { id: 'rope', back: atop, enter: async (m) => {
-      const P = m.g.player, t = m.data.torch as Torch, c = boxes(m).get('fourth')!, a = await tie(m); let since = 9; m.each((dt) => { since += dt; }); nudge(m, () => c.root.position, NUDGE.down);
+      const P = m.g.player, t = m.data.torch as Torch, c = boxes(m).get('fourth')!, a = await tie(m); let since = 9; m.each((dt) => { since += dt; }); stuck(m, () => c.root.position, NUDGE.down);
       while (!c.dead) {
-        goal(m, 'down'); m.mark('goal', () => c.root.position, 'objective', LABEL.next[0]); await descend(m, a, m.data.face, t, { ...hands(m), done: () => since > 2 && a.onWall && t.on <= 0 && Math.hypot(a.x - HUNG.x, a.y - HUNG.y) < 0.6 }); if (m.over) return; m.g.ui.unmark('goal'); let reach: V3 | null = null; const free = hang(m, a, t, () => reach, HUNG); if (!m.data.fourth) { m.data.fourth = 1; chat(m, ...BOX.fourth); }
+        goal(m, 'down'); m.mark('goal', () => c.root.position, 'objective', LABEL.next); await descend(m, a, m.data.face, t, { ...hands(m), done: () => since > 2 && a.onWall && t.on <= 0 && Math.hypot(a.x - HUNG.x, a.y - HUNG.y) < 0.6 }); if (m.over) return; m.g.ui.unmark('goal'); let reach: V3 | null = null; const free = hang(m, a, t, () => reach, HUNG); if (!m.data.fourth) { m.data.fourth = 1; chat(m, ...BOX.fourth); }
         await work(m, c, { line: line(m), words: words('fourth'), lies: () => chat(m, BOX.lies), bell: () => lose(m, LOST.bell), shake: () => 0.2, reach: (p) => { reach = p; }, eye: { from: [0.3, 1.3, 1.05], look: [0.04, 0.5, 0], fov: 52 } }); free(); P.setControl(false); P.camera.yaw = Math.PI + 1; P.camera.pitch = -0.35; since = 0;
       }
     } },
     { id: 'ledge', back: async (m) => { await atop(m); boxes(m).get('fourth')!.done(); }, enter: async (m) => {
-      const g = m.g, a = await tie(m, true), e = boxes(m).get('fifth')!, S = ledge(m); goal(m, 'shelf'); m.mark('goal', () => e.root.position, 'objective', LABEL.next[0]); nudge(m, () => e.root.position, NUDGE.down); await descend(m, a, m.data.face, m.data.torch, { ...hands(m), done: () => Math.abs(a.x - S.x) < 2 && a.y < S.y + 1.5 }); if (m.over) return; await m.guard(g.ui.fade(1, 0.45)); a.end(); m.data.ab = undefined; g.player.setControl(true); land(m); void g.ui.fade(0, 0.5);
+      const g = m.g, a = await tie(m, true), e = boxes(m).get('fifth')!, S = ledge(m); goal(m, 'shelf'); m.mark('goal', () => e.root.position, 'objective', LABEL.next); stuck(m, () => e.root.position, NUDGE.down); await descend(m, a, m.data.face, m.data.torch, { ...hands(m), done: () => Math.abs(a.x - S.x) < 2 && a.y < S.y + 1.5 }); if (m.over) return; await m.guard(g.ui.fade(1, 0.45)); a.end(); m.data.ab = undefined; g.player.setControl(true); land(m); void g.ui.fade(0, 0.5);
     } },
     { id: 'fifth', back: async (m) => { await atop(m); boxes(m).get('fourth')!.done(); land(m); }, enter: async (m) => { await take(m, 'fifth', BOX.fifth, []); await m.guard(m.g.ui.fade(1, 0.6)); } },
     { id: 'needle', back: (m) => m.put(up(m, -141, -927, 1.5)), enter: async (m) => {
       const g = m.g, P = g.player; for (const id of ['latif', 'foot0', 'foot1']) drop(m, id); if (m.dist(up(m, -141, -927, 0)) > 6) m.put(up(m, -141, -927, 1.5)); const d = den(m), door = d.at(0, 0.6); box(m, 'last', { ...d.at(0.15, -4.7), yaw: d.out }); const w = (m.data.watch = guards(m)), st = (x: number, z: number, yaw: number, wait: number): Stand => ({ ...up(m, x, z, yaw), wait }); w.add('four', [st(-122, -931, 0.3, 5), st(-104, -931, 0.2, 6)], 3); m.data.nook = undefined; void g.ui.fade(0, 0.8); g.audio.music('tense'); w.quiet = true;
-      const p0 = P.position, me = m.shot(p0, P.yaw, { az: 0.5, d: 1.8, h: 1.6, look: 1.5, fov: 36 }), over = m.shot(p0, P.yaw, { az: 2.7, d: 3.4, h: 2.3, look: 1.4, fov: 46 }); const H = g.heritage, own = H.lantern(true); if (own) { own.k = 0.2; own.pos.set(p0.x + Math.sin(P.yaw + 0.9) * 1.3, p0.y + 1.2, p0.z + Math.cos(P.yaw + 0.9) * 1.3); } m.after(() => H.lantern(false), true); await m.scene([beat(CAVE.needle[0], me), beat(CAVE.needle[1]), beat(CAVE.needle[2], { from: over.from, look: [door.x, door.y + 2, door.z], fov: 34, dur: 9, ease: 'linear' })]); H.lantern(false); w.quiet = false; goal(m, 'needle'); m.mark('goal', door, 'place', LABEL.cave[0]); nudge(m, () => door, NUDGE.cave); let t = 0;
-      await m.until((dt) => { t += dt; const p = P.position, l = Math.hypot(door.x - p.x, door.z - p.z), a = Math.atan2(door.x - p.x, door.z - p.z) - P.camera.yaw, k = Math.max(0, 1 - l / 75) * (0.3 + 0.7 * Math.max(0, Math.cos(a))) + 0.03 * Math.sin(t * 9); if (!w.men.some((q) => !q.out && q.sus > 0.06)) g.ui.meter(LABEL.needle[0], Math.max(0.02, k)); return l < 2.4; }); g.ui.meter(null);
+      const p0 = P.position, me = m.shot(p0, P.yaw, { az: 0.5, d: 1.8, h: 1.6, look: 1.5, fov: 36 }), over = m.shot(p0, P.yaw, { az: 2.7, d: 3.4, h: 2.3, look: 1.4, fov: 46 }); const H = g.heritage, own = H.lantern(true); if (own) { own.k = 0.2; own.pos.set(p0.x + Math.sin(P.yaw + 0.9) * 1.3, p0.y + 1.2, p0.z + Math.cos(P.yaw + 0.9) * 1.3); } m.after(() => H.lantern(false), true); await m.scene([beat(CAVE.needle[0], me), beat(CAVE.needle[1]), beat(CAVE.needle[2], { from: over.from, look: [door.x, door.y + 2, door.z], fov: 34, dur: 9, ease: 'linear' })]); H.lantern(false); w.quiet = false; goal(m, 'needle', { way: ROUND, nudge: [...NUDGE.cave] }); m.mark('goal', door, 'place', LABEL.cave); let t = 0;
+      await m.until((dt) => { t += dt; const p = P.position, l = Math.hypot(door.x - p.x, door.z - p.z), a = Math.atan2(door.x - p.x, door.z - p.z) - P.camera.yaw, k = Math.max(0, 1 - l / 75) * (0.3 + 0.7 * Math.max(0, Math.cos(a))) + 0.03 * Math.sin(t * 9); if (!w.men.some((q) => !q.out && q.sus > 0.06)) g.ui.meter(LABEL.needle, Math.max(0.02, k)); return l < 2.4; }); g.ui.meter(null);
     } },
     { id: 'den', back: (m) => { const d = den(m), p = d.at(0, -0.6); if (m.dist(() => p) > 5) m.put({ x: p.x, y: p.y, z: p.z, yaw: d.out + Math.PI }); box(m, 'last', { ...d.at(0.15, -4.7), yaw: d.out }); }, enter: async (m) => {
       const g = m.g, d = den(m); drop(m, 'four'); m.data.watch = undefined; const s = mesh(new THREE.BoxGeometry(0.62, 0.07, 0.4), mats().stone, 0, 0, 0), top = mesh(new THREE.PlaneGeometry(0.62, 0.4).rotateX(-Math.PI / 2), marks(), 0, 0.036, 0, s); void top; const c = boxes(m).get('last')!; s.position.copy(c.spot(-0.82, 0.05, 1.3)); s.rotation.set(0, d.out + 0.25, 0); g.scene.add(s); g.engine.adopt(s); m.after(() => { s.removeFromParent(); s.geometry.dispose(); }); const own = lamp(true); own.position.copy(c.spot(-0.5, 0, 1.15)); g.scene.add(own); g.engine.adopt(own); m.after(() => own.removeFromParent());

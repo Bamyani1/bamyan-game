@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { SOLID } from '../../../../core/physics';
+import type { Pair } from '../../../../core/read';
 import type { Npc, V3 } from '../../../../core/types';
 import { lantern, type Lantern } from '../../../chapter2/night';
 import type { Run } from '../../../run';
@@ -10,7 +11,7 @@ import { THEM } from '../../words';
 export interface Stand { x: number; y: number; z: number; /** where he looks while he stands */ yaw: number; wait: number }
 const SIGHT = 11, LOW = 0.6, HALF = 0.9;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), V = () => new THREE.Vector3(), a = V(), b = V();
-export interface Ways { /** the label at his back */ hold: string; heard: string; held: (w: Watchman) => void; caught: () => void }
+export interface Ways { /** the label at his back */ hold: Pair; heard: Pair; held: (w: Watchman) => void; caught: () => void }
 export class Watchman {
   n: Person; private lamp: Lantern; private i = 0; private t: number; private going = false; /** 0..1, how sure he is */ sus = 0; out = false; sees = false; private eye = 0; private said = false; private stirs = 0;
   constructor(private m: Run, private w: Ways, id: string, private round: Stand[], look: number, private asleep = false) {
@@ -27,7 +28,7 @@ export class Watchman {
     if (this.out) return; const g = this.m.g, P = g.player, p = this.n.position, far = p.distanceTo(P.position), pace = Math.hypot(P.velocity.x, P.velocity.z);
     if ((this.eye -= dt) <= 0) { this.eye = 0.12; this.sees = !this.asleep && this.see(far); }
     const loud = P.crouching || pace < 0.4 ? 0 : pace > 4.4 ? 11 : pace > 2 ? 6.5 : 3.2, near = Math.abs(P.position.y - p.y) < 3.4 && far < loud * (this.asleep ? 0.75 : 1); this.stirs = near ? this.stirs + dt : 0;
-    const up = this.sees ? (1.5 - far / SIGHT) * (P.crouching ? 0.4 : 0.8) : near ? (this.asleep ? 0.75 : 0.42) * (1.3 - far / loud) : -0.22; this.sus = Math.max(0, Math.min(1, this.sus + up * dt)); if (this.sus >= 1) { this.w.caught(); return; }
+    const up = this.sees ? (1.5 - far / SIGHT) * (P.crouching ? 0.4 : 0.8) * (this.m.tries > 1 ? 0.6 : 1) : near ? (this.asleep ? 0.75 : 0.42) * (1.3 - far / loud) : -0.22; this.sus = Math.max(0, Math.min(1, this.sus + up * dt)); if (this.sus >= 1) { this.w.caught(); return; }
     if (this.sus > 0.35 && !this.asleep) { if (!this.said) { this.said = true; g.audio.play('cloth', { pos: p, vol: 0.7 }); } this.n.faceTo(b.copy(P.position).clone()); if (this.going) { this.going = false; void this.n.walkTo(p.x, p.z); } this.t = Math.max(this.t, 1.6); return; }
     if (this.said && this.sus < 0.12) { this.said = false; this.n.faceTo(null); } if (this.said || this.asleep || this.going || this.round.length < 2) { if (!this.said && !this.asleep && !this.going) this.look(this.round[this.i]); return; }
     if ((this.t -= dt) > 0) { this.look(this.round[this.i]); return; } this.i = (this.i + 1) % this.round.length; const q = this.round[this.i]; this.going = true; this.n.faceTo(null); void this.n.walkTo(q.x, q.z, { stop: 0.35 }).then((ok) => { if (!this.going) return; this.going = false; this.t = ok ? q.wait : 0.4; });

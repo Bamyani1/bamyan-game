@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rig } from '../../../actors/rig';
+import type { Pair } from '../../../core/read';
 import type { Game, V3 } from '../../../core/types';
 import { Abseil, Face, Wall, type Rot, type Will } from '../../chapter2/rope';
 import { canvasTex, once } from '../../life/things';
@@ -37,7 +38,7 @@ export class Torch {
 }
 
 export interface Way {
-  hands: { rest: string; fresh: string; tired: string; burn: string; still: string };
+  hands: Record<'rest' | 'fresh' | 'tired' | 'burn' | 'still', Pair>;
   /** Share of his strength that a second on the wall costs. */
   loss: number;
   rope: number;
