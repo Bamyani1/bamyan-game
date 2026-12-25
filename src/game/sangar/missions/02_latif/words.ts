@@ -7,10 +7,10 @@ export const MISSION: { title: string; dari: string; sub: Pair } = { title: `${M
 export const HINT: Pair = [`${THEM.group} took ${MATE.name}'s brother ${TAKEN.name} to the police post. The town's rifles are there too.`, `${THEM.dari} ${TAKEN.dari}، برادر ${MATE.dari} را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست.`];
 export const TEA = {
   came: [K, `Eleven nights ago ${THEM.group} came over the pass with trucks and guns. Now they hold our town.`, `یازده شب پیش ${THEM.dari} با موتر و تفنگ از کوتل آمد. حالا شهر ما دست آن‌هاست.`, 7],
-  tax: [K, 'They forbid music. They closed the school. And we pay them for everything, even for this teapot.', 'موسیقی را منع کردند. مکتب را بستند. و برای هر چیز پیسه می‌گیرند، حتی برای همین چاینک.', 6],
+  tax: [K, 'They forbid music. They closed the school. And we must pay them a tax for everything, even for this teapot.', 'موسیقی را منع کردند. مکتب را بستند. و از هر چیز مالیه می‌گیرند، حتی از همین چاینک.', 6],
   took: [L, `And they took my brother ${TAKEN.name}. You saw it: they threw him into a truck.`, `برادرم ${TAKEN.dari} را هم بردند. خودت دیدی: در موتر انداختندش.`, 5],
-  why: [L, 'He is an engineer. He built the telephones of this country. Now they want him to build theirs.', 'او انجنیر است. تیلفون‌های این وطن را او ساخته. حالا می‌خواهند برای آن‌ها بسازد.', 6],
-  where: [N, 'Where did they take him?', 'کجا بردندش؟', 2],
+  why: [L, `He is the engineer who built the telephones of this country. Now ${THEM.group} wants him to work for them.`, `تیلفون‌های این وطن را او ساخته، انجنیر است. حالا ${THEM.dari} می‌خواهد برایشان کار کند.`, 6],
+  where: [N, `${L}, where did they take your brother?`, `${MATE.dari}، برادرت را کجا بردند؟`, 2.4],
   book: [L, 'To the police post at the end of the bazaar. They sit there now, and they write every prisoner in a book.', 'به پوسته پولیس، در آخر بازار. حالا آنجا نشسته‌اند و نام هر بندی را در یک کتاب می‌نویسند.', 6],
   rifles: [L, 'They keep the rifles there too. They took one from every house.', 'تفنگ‌ها هم آنجاست. از هر خانه تفنگش را گرفتند.', 4],
   receipt: [K, 'Mine too. They even gave me a receipt.', 'از مرا هم. رسید هم دادند.', 3],
@@ -19,9 +19,9 @@ export const TEA = {
   roof: [L, 'With me. I sit on a roof and watch the road. You walk, and on the radio I tell you when it is safe.', 'با مه. مه سر یک بام می‌شینم و سرک را می‌بینم. تو پیاده برو، و مه در مخابره می‌گویم چه وقت امن است.', 6],
 } satisfies Record<string, Line>;
 export const ROAD = {
-  radio: [L, "Keep the radio in your ear, but don't talk: the guards would hear you. Make a sign with your arm.", 'مخابره در گوشت باشد، مگر گپ نزن: پیره‌دارها می‌شنوند. با دست اشاره کن.', 5],
+  radio: [L, "Keep the radio in your ear, but don't talk: the guards would hear you. If you need me, lift your arm.", 'مخابره در گوشت باشد، مگر گپ نزن: پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن.', 5],
   see: [L, 'I am up. When a light comes your way, I tell you.', 'بالا شدم. چراغ که طرفت آمد، برایت می‌گویم.', 4],
-  low: [L, 'From this roof I see you as far as the grocer. After that you are alone.', 'از این بام ترا تا دکان بقالی می‌بینم. بعد از آن تنها استی.', 4.6],
+  low: [L, "From this roof I see you as far as the grocer's shop, half way. After that you are alone.", 'از این بام ترا تا دکان بقالی می‌بینم، تا نیم راه. بعد از آن تنها استی.', 4.6],
   tall: [L, 'From this roof I see the police post. If somebody comes, I warn you.', 'از این بام پوسته پولیس را می‌بینم. اگر کسی آمد، خبرت می‌کنم.', 4.6],
 } satisfies Record<string, Line>;
 /** His friend in his ear: short, and only when it helps him. */
@@ -31,13 +31,13 @@ export const EAR = {
   now: [['Now. Go.', 'حالا. برو.'], ['The light has passed. Go.', 'چراغ تیر شد. برو.']],
 } as const;
 export const POST = {
-  gun: [N, 'Their book. "Qurban, tea house. One old rifle. Receipt given."', 'کتاب‌شان. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.»', 4.6],
-  taken: [N, `And here: "${TAKEN.name}, engineer. Refuses to build our telephones. Corrects my spelling."`, `و اینجا: «${TAKEN.dari}، انجنیر. برای ما تیلفون نمی‌سازد. املای مرا اصلاح می‌کند.»`, 5.4],
-  north: [N, `"Taken north at six, by order of ${THEM.leader}." That is the head of ${THEM.group}. ${TAKEN.name} is not here any more.`, `«ساعت شش به امر ${THEM.leaderDari} به شمال برده شد.» او کلان ${THEM.dari} است. ${TAKEN.dari} دیگر اینجا نیست.`, 6.4],
+  gun: [N, 'Here is their book. "Qurban, tea house. One old rifle. Receipt given."', 'کتاب‌شان اینجاست. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.»', 4.6],
+  taken: [N, `And here the guard writes: "${TAKEN.name}, engineer. He refuses to work for us. He also corrected my spelling."`, `و اینجا پیره‌دار نوشته: «${TAKEN.dari}، انجنیر. برای ما کار نمی‌کند. املای مرا هم اصلاح کرد.»`, 5.4],
+  north: [N, `"Taken north at six, by order of ${THEM.leader}." ${THEM.leader} leads ${THEM.group}. So ${TAKEN.name} is not here any more.`, `«ساعت شش به امر ${THEM.leaderDari} به شمال برده شد.» ${THEM.leaderDari} کلان ${THEM.dari} است. پس ${TAKEN.dari} دیگر اینجا نیست.`, 6.4],
   call: [B, `Commander Qader here. Why did you not call me at ten?`, `قومندان قادر استم. چرا ساعت ده زنگ نزدی؟`, 3.6],
   asleep: [N, 'Everybody here is asleep.', 'اینجا همه خو استند.', 2.4],
   mine: [B, `You are not my guard. Listen, boy: this country has only one voice now, the voice of ${THEM.leader}.`, `تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای ${THEM.leaderDari}.`, 5.6],
-  truck: [B, 'My gun truck is on its way. In three minutes it is with you, and then', 'موتر ماشیندارم در راه است. سه دقیقه بعد پیش تو است، و آن وقت', 3.8],
+  truck: [B, 'I am sending my gun truck to you. In three minutes it is there, and then…', 'موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز…', 3.8],
   wrong: [N, 'Wrong number.', 'نمبر غلط است.', 2.2],
   /** he took the rifle with them behind him: the radio of a guard calls them all */
   all: [B, 'Commander Qader here. All men to the police post! Somebody is taking the rifles.', 'قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد.', 4],
@@ -49,7 +49,7 @@ export const FIGHT = {
   heavy: [L, 'All of them are down. But I hear an engine. That is the gun truck.', 'همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است.', 4.4],
 } satisfies Record<string, Line>;
 export const AFTER = {
-  bamyan: ['A voice on the line', 'The evening call. Bamyan, is all quiet?', 'زنگ شب است. بامیان، خیریت است؟', 3],
+  bamyan: ['A voice on the telephone', 'This is the night call. Bamyan, is all quiet?', 'زنگ شب است. بامیان، خیریت است؟', 3],
   quiet: [K, 'All quiet here.', 'اینجا خیریت است.', 2.2],
   like: [N, 'You sound just like one of their guards.', 'بیخی مثل پیره‌دارهای‌شان گپ می‌زنی.', 3],
   voice: [K, "Forty years of guests who shout and don't pay. I know how they talk.", 'چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم.', 4.4],
@@ -59,7 +59,7 @@ export const AFTER = {
   road: [L, 'So we go north and get him. But every town on the road has a post like this, and a commander like Qader.', 'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.', 6],
   every: [N, 'Then we free every town on the road.', 'پس هر شهر سر راه را آزاد می‌کنیم.', 3],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],
-  wolf: [N, `Say it was the Grey Wolf, ${TEAM.name}. From today that is our name.`, `بگو کار ${TEAM.dari} بود. از امروز نام ما همین است.`, 4],
+  wolf: [N, `Say it was the Grey Wolf, ${TEAM.name}. That is our name from today.`, `بگو کار ${TEAM.dari} بود. از امروز نام ما همین است.`, 4],
 } satisfies Record<string, Line>;
 export const LIGHTS: Record<'light1' | 'light2' | 'light3', Pair> = { light1: ['Checkpoint light', 'نورافگن تلاشی'], light2: ['Lane light', 'نورافگن کوچه'], light3: ['Post light', 'نورافگن پوسته'] };
 export const SOUNDS: Record<'shutter' | 'generator' | 'hammer', Pair> = { shutter: ['Shutter', 'دروازه دکان'], generator: ['Generator', 'جنراتور'], hammer: ['Hammer', 'چکش'] };
