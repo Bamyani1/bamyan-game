@@ -1,0 +1,21 @@
+// The two steps of guns.py that need meshoptimizer: node guns_pack.mjs slim|write <job.json>
+import fs from 'fs'; import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
+const [, , what, file] = process.argv, job = JSON.parse(fs.readFileSync(file, 'utf8')), bin = fs.readFileSync(job.bin), at = (T, [o, n]) => new T(bin.buffer.slice(bin.byteOffset + o, bin.byteOffset + o + n * T.BYTES_PER_ELEMENT));
+if (what === 'slim') { // fewer triangles out of the points that are there: their directions and places on the pictures stay exact
+  await MeshoptSimplifier.ready; const out = [];
+  for (const j of job.jobs) { const t = at(Uint32Array, j.t), p = at(Float32Array, j.p), a = at(Float32Array, j.a), [r, e] = MeshoptSimplifier.simplifyWithAttributes(t, p, 3, a, 5, [j.wn, j.wn, j.wn, j.wu, j.wu], null, j.want * 3, 1, j.flags); console.log(j.name, t.length / 3, '->', r.length / 3, 'off by', e.toFixed(5)); out.push(Buffer.from(r.buffer, r.byteOffset, r.byteLength)); j.got = r.length; }
+  fs.writeFileSync(job.out, Buffer.concat(out)); fs.writeFileSync(file, JSON.stringify(job));
+} else {
+  await MeshoptEncoder.ready; const g = job.gltf, parts = []; let size = 0, raw = 0; g.bufferViews = []; g.accessors = [];
+  const put = (b) => { const o = size; parts.push(b, Buffer.alloc((4 - (b.length % 4)) % 4)); size += b.length + ((4 - (b.length % 4)) % 4); return o; };
+  const pack = (u8, count, stride, mode, target) => { const e = mode === 'TRIANGLES' ? MeshoptEncoder.encodeGltfBuffer(u8, count, stride, mode, 0) : MeshoptEncoder.encodeGltfBuffer(u8, count, stride, 'ATTRIBUTES', 0), v = { buffer: 1, byteOffset: raw, byteLength: count * stride, ...(mode === 'ATTRIBUTES' && { byteStride: stride }), target, extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: put(Buffer.from(e)), byteLength: e.length, byteStride: stride, count, mode } } }; raw += Math.ceil((count * stride) / 4) * 4; return g.bufferViews.push(v) - 1; };
+  for (const m of g.meshes) for (const q of m.primitives) {
+    const t = at(Uint32Array, q.t), n = q.p[1] / 3, [order, used] = MeshoptEncoder.reorderMesh(t, true, false), move = (a, k) => { const r = new a.constructor(used * k); for (let i = 0; i < n; i++) if (order[i] !== 0xffffffff) for (let c = 0; c < k; c++) r[order[i] * k + c] = a[i * k + c]; return r; };
+    const p = move(at(Float32Array, q.p), 3), d = move(at(Int8Array, q.n), 4), u = move(at(Uint16Array, q.u), 2), by = (a) => new Uint8Array(a.buffer), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i++) { lo[i % 3] = Math.min(lo[i % 3], p[i]); hi[i % 3] = Math.max(hi[i % 3], p[i]); }
+    const acc = (a) => g.accessors.push(a) - 1, V = 34962; q.attributes = { POSITION: acc({ bufferView: pack(by(p), used, 12, 'ATTRIBUTES', V), componentType: 5126, count: used, type: 'VEC3', min: lo, max: hi }), NORMAL: acc({ bufferView: pack(by(d), used, 4, 'ATTRIBUTES', V), componentType: 5120, normalized: true, count: used, type: 'VEC3' }), TEXCOORD_0: acc({ bufferView: pack(by(u), used, 4, 'ATTRIBUTES', V), componentType: 5123, normalized: true, count: used, type: 'VEC2' }) };
+    q.indices = acc({ bufferView: pack(new Uint8Array(new Uint16Array(t).buffer), t.length, 2, 'TRIANGLES', 34963), componentType: 5123, count: t.length, type: 'SCALAR' }); q.material = 0; for (const k of ['t', 'p', 'n', 'u']) delete q[k];
+  }
+  g.images = job.images.map(([name, f]) => { const b = fs.readFileSync(f); return { name, mimeType: 'image/webp', bufferView: g.bufferViews.push({ buffer: 0, byteOffset: put(b), byteLength: b.length }) - 1 }; }); g.buffers = [{ byteLength: size }, { byteLength: raw, extensions: { EXT_meshopt_compression: { fallback: true } } }];
+  let js = Buffer.from(JSON.stringify(g)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 32)]); const head = Buffer.alloc(20), mid = Buffer.alloc(8); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + js.length + size, 8); head.writeUInt32LE(js.length, 12); head.writeUInt32LE(0x4e4f534a, 16); mid.writeUInt32LE(size, 0); mid.writeUInt32LE(0x004e4942, 4);
+  fs.writeFileSync(job.out, Buffer.concat([head, js, mid, ...parts])); console.log(job.out, ((28 + js.length + size) / 1e6).toFixed(2), 'MB');
+}
