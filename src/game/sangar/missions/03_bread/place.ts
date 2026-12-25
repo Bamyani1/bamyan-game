@@ -3,17 +3,14 @@ import type { Sign } from '../../pieces/trail';
 type P2 = [x: number, z: number];
 const signs = (p: P2[], kinds: Record<number, Sign['kind']> = {}): Sign[] => p.map(([x, z], i) => ({ x, z, kind: kinds[i] ?? 'print' }));
 export const BRIDGE = { x: -313, z: -86, yaw: -1.65 }, HERD = { x: -372, z: -98.5, yaw: 1.37 };
-/** From the road into the fields south of Tolwara. */
 export const FIELDS = signs([[-425, -103], [-455, -88], [-483, -70], [-512, -55], [-541, -45], [-571, -38], [-600, -26], [-628, -12], [-655, 5]], { 2: 'wool', 5: 'bread', 7: 'wool' });
-/** An hour later and two kilometres further west, up to the sheep. */
 export const WEST = { x: -2216, z: 0, yaw: -1.2 };
 export const PASTURE = signs([[-2243, -11], [-2273, -27], [-2304, -41], [-2335, -52], [-2366, -62], [-2392, -69]], { 1: 'bread', 4: 'bed' });
 /** The tracks that the sheep must tread out, from the east to the west. */
-export const STRIP = signs([[-2402, -72], [-2408, -73.5], [-2414, -75], [-2420, -76.5], [-2426, -78], [-2432, -79.5], [-2438, -81], [-2444, -82.5]]);
-export const FLOCK = { x: -2453, z: -85 }, BEHIND = { x: -2462, z: -87.5 }, STAND = { x: -2424, z: -73.5, yaw: 1.3 };
+export const STRIP = signs([[-2403, -72.3], [-2407.3, -73.4], [-2411.5, -74.4], [-2415.8, -75.5], [-2420, -76.6], [-2424.3, -77.6], [-2428.6, -78.7], [-2432.8, -79.8]]);
+export const FLOCK = { x: -2442, z: -82 }, BEHIND = { x: -2451, z: -84.5 }, STAND = { x: -2424, z: -73.5, yaw: 1.3 };
 /** The two hunters come the same way as he did. */
 export const COME: P2[] = [[-2250, -15], [-2304, -41], [-2366, -62], [-2402, -72]];
-/** Up to the caves of Qoul-i Akram. */
 export const START = { x: -2472, z: -89, yaw: -1.57 };
 export const HILL = signs([[-2500, -92], [-2530, -88], [-2560, -82], [-2590, -78], [-2620, -74], [-2650, -72], [-2680, -70], [-2711, -70], [-2741, -82], [-2768, -90], [-2788, -83]], { 2: 'wool', 6: 'bread', 9: 'wool' });
 export const MOUTH = { x: -2796, z: -72, yaw: -2.4 }, WOLF = { x: -2826, z: -54, yaw: 1.1 }, MEET = { x: -2824.4, z: -53, yaw: -1.9 };

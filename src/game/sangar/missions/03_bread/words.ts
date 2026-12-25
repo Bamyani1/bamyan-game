@@ -1,15 +1,16 @@
 import type { Pair } from '../../../../core/read';
 import { digits } from '../../../../core/read';
+import type { Said } from '../../../run';
 import { N, THEM, type Line } from '../../words';
 /** All that is spoken and shown in Bread for a Wolf. English and Dari say the same. */
 export const SHEPHERD = 'The shepherd', ONE = 'First hunter', TWO = 'Second hunter';
 const ARMY = THEM.group, BOSS = THEM.boss;
-export const MISSION: { title: string; dari: string; sub: Pair } = { title: 'Bread for a Wolf', dari: 'نان برای یک گرگ', sub: ['Gorgak the wolf is alive. Find him before the hunters do.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'] };
+export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Bread for a Wolf', dari: 'نان برای یک گرگ', sub: ['Gorgak the wolf is alive. Find him before the hunters do.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'], why: [`Your wolf Gorgak ran away hurt the night ${ARMY} came. Two hunters with nets are looking for him. Find him before they do.`, `گرگت گرگک همان شبی که ${THEM.dari} آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن.`] };
 export const HINT: Pair = ['A shepherd misses bread, but no sheep. Follow the tracks of Gorgak to the caves of Qoul-i Akram.', 'نان یک چوپان گم می‌شود، مگر گوسفندش نی. جای پای گرگک را تا مغاره‌های قول اکرم بگیر.'];
 /** On the bridge: why he is out here. */
 export const WHY = {
-  hurt: [N, `Gorgak, my wolf, was hurt the night ${ARMY} came. He ran away, and I have not seen him since.`, `گرگک، گرگ مه، همان شبی که ${THEM.dari} آمد زخمی شد. گریخت، و از آن وقت ندیدیمش.`, 6],
-  bread: [N, 'Now a shepherd misses bread, but not one sheep. No dog does that. It must be Gorgak.', 'حالا نان یک چوپان گم می‌شود، مگر یک گوسفند هم نی. هیچ سگ این کار را نمی‌کند. حتماً گرگک است.', 6],
+  hurt: [N, `My wolf Gorgak ran away hurt, the night ${ARMY} came.`, `گرگ مه، گرگک، همان شبی که ${THEM.dari} آمد زخمی گریخت.`, 6],
+  bread: [N, 'Now a shepherd misses bread, but no sheep. That must be Gorgak!', 'حالا نان یک چوپان گم می‌شود، مگر گوسفندش نی. حتماً گرگک است!', 6],
 } satisfies Record<string, Line>;
 export const HERDER = {
   thief: [SHEPHERD, 'Every night a thief takes my bread. My sheep stand beside it, and he does not touch one.', 'هر شب یک دزد نانم را می‌برد. گوسفندهایم پهلویش استند، و او به یکی هم دست نمی‌زند.', 6],
@@ -74,23 +75,46 @@ export const END = {
 type Goal = [goal: Pair, detail: Pair];
 export const GOAL = {
   talk: [['Talk to the shepherd', 'با چوپان گپ بزن'], ['He stands on the road, west of the bridge.', 'سر سرک ایستاد است، در غرب پل.']],
-  track: [["Follow Gorgak's tracks", 'جای پای گرگک را بگیر'], ['Walk from track to track. The next one shines a little.', 'از یک جای پا به دیگرش برو. جای پای بعدی کمی می‌درخشد.']],
-  sheep: [['Drive the sheep over the tracks', 'گوسفندها را سر جای پا ببر'], ['Go behind the sheep and walk. Press E to shout: then they run.', 'پشت گوسفندها برو و پیش برو. {E} را بزن و صدا کن: می‌دوند.']],
-  hill: [['Follow the tracks to the caves', 'جای پا را تا مغاره‌ها بگیر'], ['Be there before the hunters. The next track shines a little.', 'پیش از شکارچی‌ها برس. جای پای بعدی کمی می‌درخشد.']],
-  call: [['Call Gorgak', 'گرگک را صدا کن'], ['Press H to call. Then stand still and listen.', '{H} را بزن و صدا کن. باز ایستاد شو و گوش بگیر.']],
+  track: [["Follow Gorgak's tracks", 'جای پای گرگک را بگیر'], ['Walk from track to track. The next one shines orange.', 'از یک جای پا به دیگرش برو. جای پای بعدی نارنجی می‌درخشد.']],
+  behind: [['Go round behind the sheep', 'دور بزن و پشت گوسفندها برو'], ['The green ring shows where. From there you can drive them over the tracks.', 'حلقه سبز جایش را نشان می‌دهد. از آنجا می‌توانی گوسفندها را سر جای پا ببری.']],
+  sheep: [['Drive the sheep over the tracks', 'گوسفندها را سر جای پا ببر'], ['Walk towards the sheep: they go away from you, over the shining tracks.', 'طرف گوسفندها راه برو: از تو دور می‌روند، از سر جای پاهایی که می‌درخشد.']],
+  hill: [['Follow the tracks to the caves', 'جای پا را تا مغاره‌ها بگیر'], ['Be there before the hunters. The next track shines orange.', 'پیش از شکارچی‌ها برس. جای پای بعدی نارنجی می‌درخشد.']],
+  call: [['Call Gorgak', 'گرگک را صدا کن'], ['Press {H} to call. Then stand still and listen.', '{H} را بزن و صدا کن. باز ایستاد شو و گوش بگیر.']],
   come: [['Go to Gorgak', 'پیش گرگک برو'], ['He howled below the caves.', 'از زیر مغاره‌ها زوزه کشید.']],
-  give: [['Give Gorgak the bread', 'نان را به گرگک بده'], ['Go close and press E.', 'نزدیکش برو و {E} را بزن.']],
+  give: [['Give Gorgak the bread', 'نان را به گرگک بده'], ['Go close and press {E}.', 'نزدیکش برو و {E} را بزن.']],
   look: [['Send Gorgak to look at the men', 'گرگک را روان کن که نفرها را ببیند'], ['Press {1}. He runs ahead, comes back, and you see where they are.', '{1} را بزن. پیش می‌دود، پس می‌آید، و تو می‌بینی کجا استند.']],
-  choose: [['Get past the two hunters', 'از پیش دو شکارچی تیر شو'], ['{2} Gorgak barks far away and they run after him: no fight. {3} Gorgak pulls one man down and you fight the other.', '{2} گرگک دورتر عو می‌زند و آن‌ها دنبالش می‌دوند: جنگ نیست. {3} گرگک یک نفر را می‌اندازد و تو با دیگرش می‌جنگی.']],
+  choose: [['Choose how to get past the two hunters', 'انتخاب کن که چطور از پیش دو شکارچی تیر شوی'], ['{2} Gorgak barks far away and they run after him: no fight. {3} Gorgak pulls one man down and you fight the other.', '{2} گرگک دورتر عو می‌زند و آن‌ها دنبالش می‌دوند: جنگ نیست. {3} گرگک یک نفر را می‌اندازد و تو با دیگرش می‌جنگی.']],
   slip: [['Go to the wheel tracks', 'پیش جای تایرها برو'], ['The hunters are looking for Gorgak on the other side. Go now.', 'شکارچی‌ها آن طرف گرگک را می‌پالند. حالا برو.']],
-  fight: [['Beat the two hunters', 'دو شکارچی را بزن'], ['Left click to punch, right click to hit hard, Q to guard. Gorgak helps you.', '{Click} مشت، {RightClick} مشت محکم، {Q} دفاع. گرگک کمکت می‌کند.']],
-  smell: [['Let Gorgak smell the wheel tracks', 'بمان که گرگک جای تایرها را بوی بگیرد'], ['Go to the wheel tracks and press E.', 'پیش جای تایرها برو و {E} را بزن.']],
+  fight: [['Beat the two hunters', 'دو شکارچی را بزن'], ['{Click} to punch, {RightClick} to hit hard, {Q} to guard. Gorgak helps you.', '{Click} مشت، {RightClick} مشت محکم، {Q} دفاع. گرگک کمکت می‌کند.']],
+  smell: [['Let Gorgak smell the wheel tracks', 'بمان که گرگک جای تایرها را بوی بگیرد'], ['Go to the wheel tracks and press {E}.', 'پیش جای تایرها برو و {E} را بزن.']],
   follow: [['Follow Gorgak', 'پشت گرگک برو'], ['He knows where the smell goes.', 'او می‌داند بوی به کجا می‌رود.']],
 } satisfies Record<string, Goal>;
 export const LABEL = {
   herder: ['The shepherd', 'چوپان'], ask: ['Talk to the shepherd', 'با چوپان گپ بزن'], track: ['Next track', 'جای پای بعدی'], here: ['Stand here, behind the sheep', 'اینجا ایستاد شو، پشت گوسفندها'], over: ['Track', 'جای پا'], hunters: ['Hunters', 'شکارچی‌ها'], hunter: ['Hunter', 'شکارچی'], wolf: ['Gorgak', 'گرگک'], bread: ['Give him the bread', 'نان را برایش بده'], crates: ['Crates', 'صندوق‌ها'], wheels: ['Wheel tracks', 'جای تایر'], smell: ['Let him smell it', 'بمان که بوی بگیرد'], knock: ['Knock him out', 'بی‌هوشش کن'],
 } satisfies Record<string, Pair>;
 export const count = (n: number, all: number): Pair => [`Tracks covered: ${n} of ${all}`, `جای پای پت‌شده: ${digits(n)} از ${digits(all)}`];
-export const LOST: Pair = ['The hunters saw the tracks and went after Gorgak. Go round behind the sheep first, then walk towards the tracks.', 'شکارچی‌ها جای پا را دیدند و پشت گرگک رفتند. اول دور بزن و پشت گوسفندها برو، باز طرف جای پا راه برو.'];
+export const LOST: [why: Pair, tip: Pair] = [['The hunters saw the tracks and went after Gorgak.', 'شکارچی‌ها جای پا را دیدند و پشت گرگک رفتند.'], ['Go round behind the sheep first. Then walk towards them, and shout with {E}.', 'اول دور بزن و پشت گوسفندها برو. باز طرفشان راه برو و با {E} صدا کن.']];
+/** For the one who was beaten by the hunters. */
+export const TIP: Pair = ['Send Gorgak with {2}: he lures the hunters away, and you need not fight.', 'گرگک را با {2} روان کن: شکارچی‌ها را دور می‌برد و جنگ لازم نیست.'];
+/** The button in the moment he needs it. */
+export const TEACH = {
+  shout: ['{E} to shout: the sheep run', '{E} صدا کن: گوسفندها می‌دوند'], call: ['{H} to call Gorgak', '{H} گرگک را صدا کن'], look: ['{1} Gorgak looks where the men are', '{1} گرگک می‌بیند نفرها کجا استند'],
+} satisfies Record<string, Pair>;
+/** What Jan tells himself when he is stuck. */
+export const STUCK = {
+  talk: [N, 'The shepherd stands on the road ahead. I should ask him about the bread.', 'چوپان پیش رویم سر سرک ایستاد است. باید از نان پرسانش کنم.'],
+  track: [N, 'I must look at the ground. The next track shines orange.', 'باید زمین را ببینم. جای پای بعدی نارنجی می‌درخشد.'],
+  behind: [N, 'I must walk round the sheep to the green ring, on their far side.', 'باید دور گوسفندها بگردم و به حلقه سبز برسم، در طرف دیگرشان.'],
+  sheep: [[N, 'I must stand behind the sheep and walk towards the shining tracks.', 'باید پشت گوسفندها باشم و طرف جای پاهای درخشان راه بروم.'], [N, 'If I shout, the sheep run further.', 'اگر صدا کنم، گوسفندها دورتر می‌دوند.']],
+  call: [N, 'He knows my voice. I must call him, and then stand still.', 'صدایم را می‌شناسد. باید صدایش کنم، و باز ایستاد باشم.'],
+  come: [N, 'The howl came from below the caves. There he is.', 'زوزه از زیر مغاره‌ها آمد. همان‌جا است.'],
+  give: [N, 'I must go close to him, with the bread in my hand.', 'باید با نان در دست نزدیکش بروم.'],
+  look: [N, 'I should not go alone. Gorgak can look first.', 'نباید تنها بروم. گرگک اول دیده می‌تواند.'],
+  choose: [N, 'Gorgak waits for my word. He can lure them away, or pull one down.', 'گرگک منتظر گپ مه است. می‌تواند دورشان ببرد، یا یکی را بیندازد.'],
+  slip: [N, 'The way is free. I must go to the wheel tracks.', 'راه خالی است. باید پیش جای تایرها بروم.'],
+  fight: [N, 'One more. They have no guns, only fists.', 'یکی دیگر مانده. تفنگ ندارند، فقط مشت.'],
+  smell: [N, 'Gorgak must smell the wheel tracks. They are beside the knoll.', 'گرگک باید جای تایرها را بوی بگیرد. پهلوی تپه است.'],
+  follow: [N, 'Gorgak goes ahead. I must stay with him.', 'گرگک پیش می‌رود. باید همرایش باشم.'],
+} satisfies Record<string, Said | Said[]>;
 export const LATER: Line = ['', 'One hour later, two kilometres further west', 'یک ساعت بعد، دو کیلومتر بیشتر به طرف غرب', 3];
 export const KEYS = { shout: 'Shout at the sheep, talk, give', call: 'Call Gorgak', look: 'Gorgak looks ahead', bark: 'Gorgak barks and lures them away', seize: 'Gorgak pulls a man down' };
