@@ -26,11 +26,11 @@ const { sin, cos, abs, min, max, hypot, atan2, exp, sign, PI } = Math;
 const wrap = (w: number) => atan2(sin(w), cos(w)), flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z), soft = (k: number) => k * k * (3 - 2 * k);
 /** Metres between two of the hero's footsteps that are kept, how many of them, and more friends than this walk in his steps. */
 const STEP = 0.6, KEEP = 170, FEW = 4;
-const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7;
+const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7, BREAK = 25;
 
 export class Mate {
   deed: Deed = 'come'; soldier: Soldier | null = null; health: number; /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
-  private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; private waited = 0;
+  private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; /** the fight has left him far behind: he breaks off and runs after the hero */ private away = false; private waited = 0;
   constructor(private team: Team, public n: Person, readonly id: string, readonly name: Pair, readonly max = 100) { this.health = max; }
   get pos(): V3 { return this.n.position; }
   /** On his feet and free to do something. */ get able() { return this.deed !== 'down' && this.deed !== 'gone'; }
@@ -57,20 +57,20 @@ export class Mate {
   drop(fallen = false) {
     if (!this.able) return; const n = this.n, T = this.team; if (this.cared) { this.cared.leave(this); this.cared = null; } this.wanted = this.deed === 'stay' || this.deed === 'go' ? 'stay' : 'come'; if (this.riding) { this.unseat(); } this.deed = 'down'; this.health = 0; this.left = T.o.bleed ?? 60; this.helped = 0; this.kneel = false; this.soldier?.rest(true);
     if (!fallen) { const foe = n.foe; n.foe = true; n.struck(n.health + 1, this.from, false); n.foe = foe; } if (this.from.lengthSq() === 0) this.from.copy(this.pos);
-    const g = T.g; T.say('hit', this, true); g.ui.toast(HURT(this.name), HURT_HOW); g.ui.mark({ id: 'mate:' + this.id, pos: () => this.chest, kind: 'objective', label: HURT(this.name) });
-    g.interact.add({ id: 'mate:' + this.id, pos: () => this.chest, r: NEAR, label: UP(this.name), priority: 8, enabled: () => this.deed === 'down' && !T.helping && g.player.state === 'foot' && !g.player.vehicle, run: () => T.help(this) }); T.o.onDown?.(this);
+    const g = T.g; T.say('hit', this, true); g.ui.toast(HURT(...this.name), HURT_HOW); g.ui.mark({ id: 'mate:' + this.id, pos: () => this.chest, kind: 'objective', label: HURT(...this.name) });
+    g.interact.add({ id: 'mate:' + this.id, pos: () => this.chest, r: NEAR, label: UP(...this.name), priority: 8, enabled: () => this.deed === 'down' && !T.helping && g.player.state === 'foot' && !g.player.vehicle, run: () => T.help(this) }); T.o.onDown?.(this);
   }
   private get chest(): V3 { const r = this.n.rig; return r ? r.bone('Spine1', V()) : V().copy(this.pos); }
   rise(health = 0.6) { if (this.deed !== 'down') return; this.mend(); const T = this.team; this.health = this.max * health; this.helped = 0; this.soldier?.rise(this.health); this.n.rise(health); this.fresh(); this.deed = this.wanted; this.spot = this.deed === 'come' ? null : { x: this.pos.x, z: this.pos.z }; this.hurtT = 3; this.waited = -1.6; T.say('up', this); T.o.onUp?.(this); }
   private mend() { const g = this.team.g; g.ui.unmark('mate:' + this.id); g.interact.remove('mate:' + this.id); }
-  private lost() { const T = this.team; this.mend(); this.deed = 'gone'; this.soldier?.remove(); this.n.remove(); T.g.ui.toast(GONE(this.name), GONE_HOW); T.o.onLost?.(this); }
+  private lost() { const T = this.team; this.mend(); this.deed = 'gone'; this.soldier?.remove(); this.n.remove(); T.g.ui.toast(GONE(...this.name), GONE_HOW); T.o.onLost?.(this); }
   /** Somebody else looks after him now, or nobody. */ leave(who: Mate) { if (this.carer === who) this.carer = null; } carer: Mate | null = null;
   tend(m: Mate) { this.cared = m; m.carer = this; this.wanted = this.deed === 'stay' || this.deed === 'go' ? 'stay' : 'come'; this.fresh(); this.deed = 'help'; this.soldier?.rest(true); this.team.say('helping', this, true); }
 
   // ---- one picture further
   update(dt: number) {
     if (this.deed === 'gone') return; const n = this.n, T = this.team, S = this.soldier; this.gs = 0; this.hurtT += dt; if (this.able && this.hurtT > 6) this.health = min(this.max, this.health + 9 * dt); if (this.team.held && this.able && !this.riding) { this.pose(); return; }
-    if (S) { S.fire = T.fire; const post = S.post ?? (S.post = { x: 0, z: 0, r: 12 }), q = this.spot ?? T.hero; post.x = q.x; post.z = q.z; post.r = this.spot ? 4.5 : 12; const quiet = this.riding || this.deed === 'help' || this.deed === 'down'; if (S.resting !== quiet) S.rest(quiet); }
+    if (S) { S.fire = T.fire; const post = S.post ?? (S.post = { x: 0, z: 0, r: 12 }), q = this.spot ?? T.hero; post.x = q.x; post.z = q.z; post.r = this.spot ? 4.5 : 12; const gap = flat(this.pos, T.hero); this.away = !this.spot && gap > (this.away ? 11 : BREAK); const quiet = this.away || this.riding || this.deed === 'help' || this.deed === 'down'; if (S.resting !== quiet) S.rest(quiet); }
     switch (this.deed) {
       case 'down': this.lies(dt); break;
       case 'ride': this.rides(dt); break;
