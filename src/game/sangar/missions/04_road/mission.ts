@@ -21,9 +21,9 @@ const RIDERS: Record<Id, { model: 'elder_man' | 'woman_a' | 'man_c' | 'woman_c';
 /** The three parts of the way down: where each begins, its post, and who gets out where. */
 interface Leg { from: number; gate: number; ride: Id[]; tell: [Id, number, number][]; stops: [Id, number][]; hour: number }
 const LEGS: Leg[] = [
-  { from: 16, gate: 2960, ride: ['farmer', 'teacher', 'mason', 'granny'], tell: [['farmer', 0, 420], ['teacher', 0, 900], ['mason', 0, 1400], ['granny', 0, 1900]], stops: [['farmer', 3522]], hour: 17.7 },
-  { from: 6250, gate: 7790, ride: ['teacher', 'mason', 'granny'], tell: [['teacher', 1, 6370], ['mason', 1, 6650], ['granny', 1, 6930]], stops: [['teacher', 8313]], hour: 17.95 },
-  { from: 10350, gate: 12430, ride: ['mason', 'granny'], tell: [['mason', 2, 10640]], stops: [['mason', 11152], ['granny', 13127]], hour: 18.2 },
+  { from: 16, gate: 2960, ride: ['farmer', 'teacher', 'mason', 'granny'], tell: [['farmer', 0, 420], ['teacher', 0, 900], ['mason', 0, 1400], ['granny', 0, 1900]], stops: [['farmer', 3522]], hour: 17.55 },
+  { from: 6250, gate: 7790, ride: ['teacher', 'mason', 'granny'], tell: [['teacher', 1, 6370], ['mason', 1, 6650], ['granny', 1, 6930]], stops: [['teacher', 8313]], hour: 17.7 },
+  { from: 10350, gate: 12430, ride: ['mason', 'granny'], tell: [['mason', 2, 10640]], stops: [['mason', 11152], ['granny', 13127]], hour: 17.8 },
 ];
 interface Keep { way: 'van' | 'dust'; wrong: number; s: number; t: number }
 /** Everything of the trip, made anew for each part of it. */
@@ -78,7 +78,7 @@ async function withPeople(m: Run, k: number) {
 /** The guard at the window: one question about one of them. */
 async function window_(m: Run, k: number) {
   const g = m.g, t = T(m), { car } = t, gate = t.gate!, ids = t.fares, K = keep(m), q = k === 2 ? ids[ids.length - 1] : ids[Math.floor(Math.random() * ids.length)], C = g.player.camera; g.player.setControl(false); const free = () => { C.release(); C.yaw = car.yaw; g.player.setControl(true); }; m.after(free, true);
-  m.goal(...GOAL.answer, { way: false }); m.teach('road-pick', TEACH.pick, { done: () => gate.up }); const guard = await gate.come(car), eye = side(car, -4.1, 4.6), at = side(car, -0.7, 0.2); void C.cinematic([{ from: [eye.x, eye.y + 1.75, eye.z], look: [at.x, at.y + 1.25, at.z], fov: 44, dur: 1.2, ease: 'linear' }], { hold: true });
+  m.goal(...GOAL.answer, { way: false }); m.teach('road-pick', TEACH.pick, { done: () => gate.up }); const guard = await gate.come(car), eye = side(car, -4.1, 4.6), at = side(car, -0.7, 0.2), up = Math.max(eye.y + 1.75, g.world.floorAt(eye.x, eye.z) + 1.7); void C.cinematic([{ from: [eye.x, up, eye.z], look: [at.x, at.y + 1.25, at.z], fov: 44, dur: 1.2, ease: 'linear' }], { hold: true });
   const others = Object.values(PLACE).filter((p) => p !== q.home).sort(() => Math.random() - 0.5).slice(0, 2), options = [q.home, ...others].sort(() => Math.random() - 0.5); m.data.right = q.home[0];
   const wrong = await ask(m, t.list, WORDS, guard, { fare: q, ask: q.id === 'pal' ? ASK.beside : ASK[q.id as Id], options, right: q.home, good: ASK.good, odd: ASK.odd, slow: ASK.slow, after: q.id === 'pal' ? ASK.son : undefined }); K.wrong += wrong; if (wrong > 1) { m.fail(...LOST.wrong); return m.wait(9); }
   gate.open(true); gate.back(); free(); m.did(); await m.until(() => gate.up);
@@ -106,19 +106,19 @@ async function yard(m: Run) {
 }
 /** Below the Red City: the shut gate, both pickups and the grey van before it. */
 async function below(m: Run) {
-  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = 3; m.data.night?.(18.4); await land(m, R.at(13900, 2)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(13900, 2)); await aboard(m, t.car, []);
+  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = 3; m.data.night?.(17.92); await land(m, R.at(13900, 2)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(13900, 2)); await aboard(m, t.car, []);
 }
 function strong(m: Run) { const t = T(m), R = t.road; t.gate = new Gate(m, R, RED, { wall: true, men: [0, 1, 2, 3, 4] }); pickup(m, 0, R.at(RED - 16, -2.6, true)); pickup(m, 1, R.at(RED - 25, 3.6, true)); greyVan(m, R.at(RED - 9, 2.4, true)); }
 /** He at the wheel with the nose homewards, `s` metres along; the van behind him, and the pickups between. */
 async function homeward(m: Run, s: number, hunted: boolean) {
-  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = hunted ? 4 : 5; m.data.night?.(18.5); await land(m, R.at(s, -2, true)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(s, -2, true)); if (hunted) { pickup(m, 0, R.at(s + 38, -2, true)); pickup(m, 1, R.at(s + 52, -2, true)); } const v = greyVan(m, R.at(s + (hunted ? 92 : 48), -2, true)); await aboard(m, t.car, []);
+  const t = trip(m), R = t.road, K = keep(m); clear(m); t.leg = hunted ? 4 : 5; m.data.night?.(17.98); await land(m, R.at(s, -2, true)); t.car = (K.way === 'van' ? bigVan : smallCar)(m, R.at(s, -2, true)); if (hunted) { pickup(m, 0, R.at(s + 38, -2, true)); pickup(m, 1, R.at(s + 52, -2, true)); } const v = greyVan(m, R.at(s + (hunted ? 92 : 48), -2, true)); await aboard(m, t.car, []);
   const all = [[NURSE, 'woman_b', 5], [POSTMAN, 'man_b', 4], [SHEPHERD, 'elder_man', 5]] as const, ps = all.map(([n, model, look], i) => m.person('free' + i, model, n, [v.position.x, v.position.z], { look }) as unknown as Person); let w = 0; await m.until((dt) => (w += dt) > 10 || ps.every((n) => n.rig)); ps.forEach((n, i) => void n.getIn(v, 3 + i, { now: true })); t.van = new Van(m, v as ConstructorParameters<typeof Van>[1], R, HOME - 300);
 }
 /** The posts on the way home stand open: they let their own van through. */
 function openPosts(m: Run) { const t = T(m), R = t.road; let at = R.s(t.car.position), told = false; const due = [12430, 7790]; m.each(() => { at = R.s(t.car.position, at); const s = due[0]; if (s && at - s < 520 && at > s && m.g.world.known(R.at(s).x, R.at(s).z)) { due.shift(); t.gate?.remove(); t.gate = new Gate(m, R, s, { open: true, men: [2, 3] }); } if (!told && t.gate && at - t.gate.s < 130 && at > t.gate.s) { told = true; m.remark(CHASE.pole); } }); }
 
 const M: TaleMission = {
-  id: 's04_road', ...MISSION, at: FROM, hour: 17.6, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, sky: { season: 'autumn', weather: 'clear' },
+  id: 's04_road', ...MISSION, at: FROM, hour: 17.45, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, sky: { season: 'autumn', weather: 'clear' },
   tale: 'sangar', city: 'bamyan', order: 4, needs: ['s03_bread'], hint: HINT, heroes: ['jan', 'latif'], keys: [[['T'], 'List: who lives where', ['D-pad left']], [['Q'], 'Throw nails from the car', ['LB']]], warm: () => [...samples(), ...dusty()],
   steps: [
     { id: 'start', back: async (m) => { m.data.keep = undefined; keep(m); await yard(m); }, enter: async (m) => {
