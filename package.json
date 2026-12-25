@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "play": "vite build && vite preview --port 5199 --strictPort --host localhost",
     "replay": "node tools/qa/all.mjs",
+    "cloud": "node tools/qa/cloud.mjs",
     "same": "node tools/qa/same.mjs",
     "typecheck": "tsc --noEmit"
   },
