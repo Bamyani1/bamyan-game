@@ -728,6 +728,54 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/eng_buggy_0off.m4a",
+  "title": "G13-16-Low Engine Idling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_0on.m4a",
+  "title": "G13-16-Low Engine Idling",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_1off.m4a",
+  "title": "VEHAtv_VW dune buggy starts & drives around",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_1on.m4a",
+  "title": "VEHAtv_VW dune buggy starts & drives around",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_2off.m4a",
+  "title": "VEHAtv_VW dune buggy starts & drives around",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_2on.m4a",
+  "title": "VEHAtv_VW dune buggy starts & drives around",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/eng_diesel_0off.m4a",
   "title": "G40-14-Diesel Engine",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",

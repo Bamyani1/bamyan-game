@@ -1,7 +1,7 @@
 import type { Game, LoopHandle, Vehicle, VehicleKind } from '../core/types';
 import { Knob, type Clip, type Mixer } from './mixer';
 
-type Eng = 'petrol' | 'diesel' | 'single' | 'twostroke';
+type Eng = 'petrol' | 'diesel' | 'single' | 'twostroke' | /** open air-cooled four */ 'buggy';
 /** lo..hi: real engine speed at the game's idle (850) and red line (top). */
 interface KindSound { e: Eng; lo: number; hi: number; top: number; vol: number; horn: string; bike?: boolean }
 const KIND: Record<VehicleKind, KindSound> = {

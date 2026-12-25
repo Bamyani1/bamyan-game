@@ -198,7 +198,7 @@ export interface AudioApi {
   loop(name: string, o?: SoundOpts): LoopHandle;
   music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
   duck(on: boolean): void;
-  /** the car radio plays: the score is silent */ radio(on: boolean): void;
+  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
   /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;
 }
