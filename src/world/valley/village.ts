@@ -5,7 +5,7 @@ import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town'; import { FAR_HOUSES, FIT } from '../world';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
-import { through } from './through';
+import { through } from './through'; import { Hide } from './hide';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
 const CS = 64, ROW = WRAP * CELLS, /** colliders for one frame */ SOLIDS = 160;
@@ -20,7 +20,7 @@ export class Village {
   /** The other end goes to the ground worker: it sends each unpacked tile here itself (TileIn in village.types.ts). */ readonly port: MessagePort;
   /** The materials are there. Tiles may be entered before. */ ready: Promise<void>;
   private W = new Worker(new URL('./village.worker.ts', import.meta.url), { type: 'module' }); private root = new THREE.Group(); private tiles = new Map<number, Tile>(); private floors = new Map<number, { t: Tile; f: Floor }[]>();
-  private mask = new Uint8Array(ROW * ROW); private maskTex = new THREE.DataTexture(this.mask, ROW, ROW, THREE.RedFormat); private mats: THREE.MeshStandardMaterial[] = []; private deps: THREE.MeshDepthMaterial[] = []; private wireMat = wireMaterial(); private lightMat: THREE.PointsMaterial | null = null;
+  /** ?fit=hide */ hide: Hide | null = null; private mask = new Uint8Array(ROW * ROW); private maskTex = new THREE.DataTexture(this.mask, ROW, ROW, THREE.RedFormat); private mats: THREE.MeshStandardMaterial[] = []; private deps: THREE.MeshDepthMaterial[] = []; private wireMat = wireMaterial(); private lightMat: THREE.PointsMaterial | null = null;
   private pending = new Map<number, Slot>(); private inbox: { s: Slot; d: CellOut }[] = []; private solids: Tile[] = []; private want: Slot[] = []; private busy = 0; private n = 0; private broken = false;
   private acc = 1; private lack = 0; /** where the camera is going, metres per second */ private vx = 0; private vz = 0; private ox = 1e9; private oz = 0; private fast = false; /** metres of the camera above the houses */ private hy = 0;
   constructor(private g: Game, j: ValleyJson) {
@@ -53,6 +53,7 @@ export class Village {
   }
   private plan(L: LayoutOut) {
     const q = tileKey(L.i, L.k), t = this.tiles.get(q); if (!t) { const bye: In = { t: 'drop', i: L.i, k: L.k }; this.W.postMessage(bye); return; } if (t.L) return; t.L = L; this.solids.push(t); this.acc = 1; if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues); if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
+    if (FIT.has('hide') && !this.hide && this.g.world.light) { const h = (this.hide = new Hide(this.g.world.light)), c = this.g.camera.position; this.g.engine.before.push(() => h.look(c.x, c.y, c.z)); }
     for (let l = 0; l < 3; l++) { const n = SPAN[l]; for (let k = 0; k < CELLS; k += n) for (let i = 0; i < CELLS; i += n) { let any = false; for (let a = 0; a < n && !any; a++) for (let b = 0; b < n; b++) if (L.occ[(k + a) * CELLS + i + b]) { any = true; break; } if (any) t.slots[l].push({ t, lod: l, cx: i, cz: k, x0: edgeOf(L.i) + i * CS, z0: edgeOf(L.k) + k * CS, state: 0, mesh: null, parked: [], p: 0 }); } }
     if (FAR_HOUSES > 1e8) for (const s of t.slots[2]) this.request(s);
     const F = L.floors; for (let o = 0; o < F.length; o += 7) { const [x, z, ax, az, hw, hd, y] = F.subarray(o, o + 7), e = Math.hypot(hw, hd); this.addFloor(t, x - e, z - e, x + e, z + e, (a, b) => { const dx = a - x, dz = b - z; return Math.abs(dx * ax + dz * az) <= hw && Math.abs(dz * ax - dx * az) <= hd ? y : null; }); } for (const R of L.ramps) this.addRamp(t, R);
@@ -98,7 +99,7 @@ export class Village {
   private show(s: Slot, d: CellOut) {
     if (d.gone) { s.state = 0; return; } const c = d.g; s.state = 2; s.parked = d.parked; if (c) {
       const q = toGeometry(c), m = new THREE.Mesh(q, this.mats[s.lod]), V = this.g.engine.view, cam = this.g.camera.position, M = this.mask, over = s.lod ? 2.5 - s.lod : 9; m.name = `village${s.lod}`; m.castShadow = s.lod < 2; m.receiveShadow = true; m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k)); m.matrixAutoUpdate = false; m.updateMatrix();
-      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z) && through(this.g, m); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
+      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || (M[cell] < over && (!this.hide || (pass < 0 ? this.hide.seen : this.hide.shade)[cell] === 1)))); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z) && through(this.g, m); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
     if (s.lod < 2) this.refresh();
   }
   private drop(s: Slot) { if (s.mesh) { this.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; } s.parked = []; s.state = 0; }
