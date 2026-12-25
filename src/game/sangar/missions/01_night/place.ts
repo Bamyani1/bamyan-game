@@ -3,10 +3,10 @@ import type { Pair } from '../../../../core/read';
 import type { Runner } from '../../pieces/panic';
 /** Every place of this night, on the real map of Bamyan: metres east and south of the middle of the valley. */
 type P2 = [x: number, z: number];
-/** From the yard to the edge of the fields. */
-export const GATEWAY = { x: -643.5, z: -582 }, EDGE = { x: -622, z: -503 };
-/** West of the main road, behind the houses there, and where he comes out beyond it. */
-export const WEST = { x: -362, z: -196, yaw: 1.0 }, EAST = { x: -284, z: -134 };
+/** Out through the gate of the yard, round its wall, to the edge of the fields. */
+export const GATEWAY = { x: -643.5, z: -583.4 }, CORNER = { x: -626.5, z: -582 }, EDGE = { x: -622, z: -503 }, RIDGE = { x: -560, z: -420 };
+/** West of the main road, behind the houses there, the corner from which he sees the road, and where he comes out beyond it. */
+export const WEST = { x: -362, z: -196, yaw: 1.0 }, NOOK = { x: -317, z: -163.3 }, EAST = { x: -284, z: -134 };
 /** Beside the big yard on the river, the far bank, and a gap between the shop houses. */
 export const BANK = { x: -286, z: -129, yaw: 2.3 }, SHORE = { x: -213, z: -112.5 }, GAP = { x: -199.8, z: -112.8 }, ROADSIDE = { x: -197.5, z: -108.5 };
 /** The pickup with the lamp on the west bridge. It looks along the river. */
@@ -25,9 +25,9 @@ export const AWAY: P2[] = [[-50.6, -170.5], [-54.5, -182], [-59, -192], [-40, -2
 /** What burns in the bazaar. The numbers are the fronts of real houses along the road. */
 export const FIRES: (Blaze & { roof?: number })[] = [
   { x: -196.5, z: -114.6, yaw: 0.54, wide: 4, size: 2.2 }, { x: -158, z: -135.2, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160, z: -139, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
-  { x: -149.8, z: -121.2, yaw: 0.44, wide: 6, size: 2.6 }, { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 }, { x: -111, z: -167.3, yaw: 0.68, wide: 8, size: 3.6 }, { x: -113, z: -171, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
+  { x: -149.8, z: -121.2, yaw: 0.44, wide: 6, size: 2.6 }, { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 }, { x: -111, z: -167.3, yaw: 0.68, wide: 8, size: 3.6, sky: 70 }, { x: -113, z: -171, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
   { x: -111.8, z: -142.7, yaw: 0.58, wide: 5, size: 2.4 }, { x: -83, z: -167.7, yaw: 0.58, wide: 9, size: 3.2 }, { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
-  { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3 }, { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
+  { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 }, { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
 export const BLAST = { x: -122.4, z: -159, yaw: 0.56, wide: 6, size: 3.6 };

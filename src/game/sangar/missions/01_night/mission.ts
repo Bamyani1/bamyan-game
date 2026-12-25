@@ -6,7 +6,7 @@ import { Fires, fireSamples, type Flame } from '../../../../world/fire';
 import { phone, raise, spot, via } from '../../../kit';
 import { mats, mesh } from '../../../life/things';
 import type { Beat, Run } from '../../../run';
-import { Glow, glowSample } from '../../glow';
+import { Glow, glowSample, TONES } from '../../glow';
 import { aim0, hold, letGo, worn } from '../../hold';
 import type { TaleMission } from '../../info';
 import { joinWolf, wolfKit, type Gorgak } from '../../../team/wolf';
@@ -16,7 +16,7 @@ import { Panic } from '../../pieces/panic';
 import { rifle, samples } from '../../props';
 import { MATE, TAKEN, THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { AWAY, BANK, BARK, BLAST, COLUMN, DOOR, EAST, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, ROADSIDE, ROUNDS, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
+import { AWAY, BANK, BARK, BLAST, COLUMN, CORNER, DOOR, EAST, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, NOOK, RIDGE, ROADSIDE, ROUNDS, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
 import type { Pair } from '../../../../core/read';
 import { CALL, DEAD, END, FIRE, FLEE, GATE, GOAL, HINT, LABEL, LATER, MISSION, NOTE, RIVER, TAKE, TRUCKS, WHO } from './words';
 type V3 = THREE.Vector3;
@@ -43,7 +43,7 @@ class Night {
     m.after(() => { this.fires.clear(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); g.sky.power = 1; g.ui.meter(null); for (const v of this.column) v.remove(); });
   }
   /** Gorgak comes with him. A bark turns the light on the bridge, and every guard who hears it. */
-  async wolf() { const P = this.m.g.player; this.dog = await joinWolf(this.m, { x: P.position.x - 1.5, z: P.position.z - 1, yaw: P.yaw }, { away: 1e6, foes: () => this.guards.map((q) => q.n), onNoise: (p, r) => this.heard(p, r) }); }
+  async wolf() { const P = this.m.g.player; this.dog = await joinWolf(this.m, { x: P.position.x - 1.5, z: P.position.z - 1, yaw: P.yaw }, { away: 1e6, foes: () => this.guards.map((q) => q.n), onNoise: (p, r) => this.heard(p, r) }); /* no time to stroke him tonight */ this.m.g.interact.remove('gorgak'); }
   private heard(p: V3, r: number) { if (this.lamp && !this.lamp.cut) { this.barked = true; this.lamp.turn(p, 12); } for (const q of this.guards) if (!q.n.down && flat(q.n.position, p) < Math.max(60, r)) { q.n.faceTo(p.clone()); q.t = 11; } }
   /** Stops, looks there and growls. */
   growl(p: V3) { this.dog.look(p, 4); this.dog.act('growl'); }
@@ -60,12 +60,18 @@ class Night {
   }
   /** Far guns and blasts: the war is somewhere else in the valley, but never silent. */
   private far(dt: number) { const g = this.m.g; if ((this.boom -= dt) > 0) return; this.boom = 1.6 + Math.random() * 5; const r = Math.random(), p = V(120 + Math.random() * 260, 20, -300 + Math.random() * 160); if (r < 0.2) { g.audio.play('blast_far', { pos: p }); this.fires.burst(p, 12 + Math.random() * 8); } else { const n = 3 + Math.floor(Math.random() * 7), k = r < 0.6 ? 'gun_auto' : 'gun_machine'; for (let i = 0; i < n; i++) soon(this.m, i * 0.105 + Math.random() * 0.02, () => g.audio.play(k, { pos: p })); } }
+  /** The headlights of a truck of theirs: the game has one real pair, and that belongs to the car of the player. */
+  private beams(l: Glow, v: Vehicle) {
+    const c = this.m.g.camera.position, d = flat(v.position, c); if (d > 320 || v.position.y < -50) return; const y = v.yaw, s = Math.sin(y), q = Math.cos(y), k = Math.min(1, (320 - d) / 80), nose = v.kind === 'truck' ? 3.3 : 2.35, x = v.position.x + s * nose, z = v.position.z + q * nose;
+    if (d < 150) l.field(x, z, y, 0.4, 24, TONES.beam, 0.3 * k, true); const ahead = (c.x - x) * s + (c.z - z) * q > 0;
+    for (const w of [-0.72, 0.72]) { const p = V(x + q * w, v.position.y + 0.85, z - s * w); l.cone(p, y, 0.03, 13, 0.2, TONES.beam, 0.05 * k); if (ahead) { l.flash(p, 0.2, TONES.beam, 1.6 * k); l.flash(p, 1 + d * 0.008, TONES.beam, 0.3 * k); } else l.flash(V(p.x - s * nose * 2, p.y + 0.1, p.z - q * nose * 2), 0.16, TONES.found, 0.8 * k); }
+  }
   update(dt: number) {
     if (!dt) return; const m = this.m, g = m.g, P = g.player, scene = this.busy || P.state === 'scripted'; if (scene !== this.eyes.busy) this.dog?.freeze(scene); this.eyes.busy = scene; this.fires.update(dt); this.far(dt); if (!scene) this.lights.update(dt); this.eyes.update(dt);
     for (const q of this.guards) { q.aim.kick *= Math.exp(-8 * dt); const on = this.eyes.hot > 0 && !q.n.hostile ? 1 : 0; q.aim.k += (on - q.aim.k) * (1 - Math.exp(-7 * dt)); if (q.n.down || q.n.hostile || scene) continue; if (on) { q.n.faceTo(P.position.clone()); continue; } if (q.busy || q.way.length < 2 || (q.t -= dt) > 0) continue; q.busy = true; q.i = (q.i + 1) % q.way.length; q.n.faceTo(null); const w = q.way[q.i]; void q.n.walkTo(w.x, w.z, { stop: 0.6 }).then(() => { q.busy = false; q.t = 2 + Math.random() * 3; }); }
     /* the fire hurts who stands in it */ const h = this.fires.heat(P.position); if (h > 0.05 && !scene && P.state === 'foot') { this.heat += dt * h; if (this.heat > 0.4) { this.heat = 0; P.damage(7); if (!this.told) { this.told = true; note(m, NOTE.hot); } } } else this.heat = 0;
     if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 3 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt); this.hp = P.health; for (const v of [...this.column]) if (v.position.x > -10) { this.column.splice(this.column.indexOf(v), 1); m.cars.delete(v.id); v.remove(); }
-    const l = this.glow; l.begin(); if (!scene) this.lights.draw(l); this.eyes.draw(l); l.end();
+    const l = this.glow; l.begin(); if (!scene) this.lights.draw(l); for (const v of this.column) this.beams(l, v); const t = m.cars.get('taken'); if (t) this.beams(l, t); this.eyes.draw(l); l.end();
   }
 }
 const night = (m: Run) => m.data.s01 as Night;
@@ -85,7 +91,7 @@ async function fight(m: Run, men: Guard[]) {
 }
 
 const NIGHT: TaleMission = {
-  id: 's01_night', ...MISSION, at: 'home', hour: 2.12, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, tale: 'sangar', city: 'bamyan', order: 1, needs: [], hint: HINT, heroes: ['jan'], brings: { wolf: 'away' },
+  id: 's01_night', ...MISSION, at: 'home', hour: 0.35, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, tale: 'sangar', city: 'bamyan', order: 1, needs: [], hint: HINT, heroes: ['jan'], brings: { wolf: 'away' },
   keys: [[['Shift'], 'Run', ['L3']], [['C'], 'Creep', ['B']], [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']], [['Left click'], 'Hit', ['X']], [['Right click'], 'Guard', ['LT']]],
   warm: async () => { const g = (window as unknown as { __game: Run['g'] }).__game; return [...samples(), glowSample(), ...(await fireSamples(g)), ...(await wolfKit(g))]; },
   steps: [
@@ -98,12 +104,14 @@ const NIGHT: TaleMission = {
       ]); n.busy = false; D.heel(); g.audio.music('tense'); goal(m, GOAL.yard); m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard, true); n.roll(6, 60, 9);
       const call = raise(P, phone(), true); g.audio.play('line_ring', { vol: 0.6 }); call.up(1e9, true); m.after(() => call.end()); let said = false, way = 0; const speak = (l: Line) => g.ui.say(l[0], l[1], l[2], l[3]);
       void (async () => { for (const l of CALL) await speak(l); if (m.over) return; n.dark(true); call.down(); for (const l of [DEAD, ...WHO]) await speak(l); said = true; })();
-      m.each(() => { if (way === 0 && near(m, GATEWAY, 3.5)) { way = 1; goal(m, GOAL.run); m.mark('goal', on(m, EDGE), 'objective', LABEL.bridge, true); n.folk.start(UPHILL); } });
-      await m.until(() => near(m, EDGE, 8)); await m.until(() => said); chat(m, FLEE.caves, FLEE.friend); await m.wait(3.4);
+      m.each(() => { if (way === 0 && near(m, GATEWAY, 2.6)) { way = 1; goal(m, GOAL.run); m.mark('goal', on(m, CORNER), 'objective', LABEL.bridge, true); n.folk.start(UPHILL); } if (way === 1 && near(m, CORNER, 5)) { way = 2; m.mark('goal', on(m, EDGE), 'objective', LABEL.bridge, true); } if (way === 2 && near(m, EDGE, 7)) { way = 3; m.mark('goal', on(m, RIDGE), 'objective', LABEL.bridge, true); } });
+      await m.until(() => near(m, RIDGE, 7)); await m.until(() => said); chat(m, FLEE.caves, FLEE.friend); await m.wait(3.4);
     } },
     { id: 'road', back: async (m) => { at(m, WEST); await begin(m); }, enter: async (m) => {
-      const n = await begin(m), g = m.g, D = n.dog; if (!near(m, WEST, 20)) await later(m, () => { n.folk.clear(); at(m, WEST); D.place(WEST.x - 2, WEST.z - 1, WEST.yaw); }); n.column.splice(0).forEach((v) => { m.cars.delete(v.id); v.remove(); }); n.eyes.list = []; goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', LABEL.bridge, true); n.roll(5, 330, 8.5); let a = 0, t = 0;
-      m.each((dt) => { t += dt; const v = n.column[0], P = g.player.position; if (a === 0 && (t > 5 || (v && flat(v.position, P) < 120))) { a = 1; n.growl(v ? v.position : P); chat(m, TRUCKS.growl); } if (a === 1 && v && flat(v.position, P) < 60) { a = 2; chat(m, TRUCKS.many); } }); await m.until(() => near(m, EAST, 6));
+      const n = await begin(m), g = m.g, D = n.dog; if (!near(m, WEST, 20)) await later(m, () => { n.folk.clear(); at(m, WEST); D.place(WEST.x - 2, WEST.z - 1, WEST.yaw); }); n.column.splice(0).forEach((v) => { m.cars.delete(v.id); v.remove(); }); n.eyes.list = []; goal(m, GOAL.corner); m.mark('goal', on(m, NOOK), 'objective', LABEL.bridge, true); await m.until(() => near(m, NOOK, 4.5));
+      n.roll(5, 398, 8.5); goal(m, GOAL.trucks); n.growl(on(m, { x: -306, z: -200 })); chat(m, TRUCKS.growl); m.mark('goal', on(m, NOOK), 'objective', LABEL.corner); let t = 0, told = false;
+      await m.until((dt) => { t += dt; if (!told && t > 5) { told = true; chat(m, TRUCKS.many); } return t > 34 || (t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16)); });
+      goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', LABEL.bridge, true); chat(m, TRUCKS.now); await m.until(() => near(m, EAST, 6));
     } },
     { id: 'river', back: async (m) => { at(m, BANK); (await begin(m)).dog.place(BANK.x - 1.5, BANK.z - 1); }, enter: async (m) => {
       const n = await begin(m), g = m.g, D = n.dog; n.lamp = n.lights.add(LAMP); ROUNDS.forEach((r, i) => n.guard('bridge' + i, i, r.map(([x, z]) => ({ x, z })), 15)); goal(m, GOAL.river); m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true); chat(m, RIVER.bridge); let sent = false, a = 0; const wet = () => near(m, SHORE, 60) && g.world.nearestRoad(g.player.position.x, g.player.position.z, 40) !== null;
