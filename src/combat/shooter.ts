@@ -35,7 +35,7 @@ export class Shooter implements Cross {
   // ---- what he carries ----
   /** He has this gun from now on; with `draw` he takes it into his hands. */
   async give(id: GunId, o: { rounds?: number; spare?: number; draw?: boolean } = {}) {
-    let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 })), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; this.g.engine.adopt(m.o); w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
+    let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 })), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; for (const on of [true, false]) { w.held.fine?.show(on); this.g.engine.adopt(m.o); } w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
   draw(w: Own | null) { if (w === this.now && !this.next) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
@@ -45,7 +45,7 @@ export class Shooter implements Cross {
   private hook() { const P = this.P; P.arms = this; if (!P.gun) P.gun = { aim: false }; }
   private cancel() { this.now?.held.stop(); this.loading = 0; this.burst = 0; }
   /** Hands, view and speed as if he had no gun. */
-  private away() { const P = this.P, c = this.cam; Held.free(P.rig); P.aimYaw = null; P.limit = 1e9; if (P.gun) P.gun.aim = false; c.scope = 0; c.eye = null; c.speed = null; c.keep = false; c.off.yaw = c.off.pitch = c.off.roll = 0; this.cover.clear(); P.peek = 0; c.lean.set(0, 0, 0); c.leanTo = 0; this.k = this.e = this.glass = 0; this.on = false; this.unbare(); }
+  private away() { const P = this.P, c = this.cam; Held.free(P.rig); P.aimYaw = null; P.limit = 1e9; if (P.gun) P.gun.aim = false; c.scope = 0; c.eye = null; c.speed = null; c.keep = false; c.off.yaw = c.off.pitch = c.off.roll = 0; this.cover.clear(); P.peek = 0; c.lean.set(0, 0, 0); c.leanTo = 0; this.k = this.e = this.glass = 0; this.g.engine.focus.near = 0; this.on = false; this.unbare(); }
   private unbare() { if (this.bared) { bare(this.bared, false); this.bared = null; } }
   hit(s: Struck, head = false) { if (!s) return; this.hitT = 0; this.hitDown = s === 'down'; this.hitHead = head; this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 }); }
   // ---- one frame, before the body is posed ----
@@ -75,7 +75,7 @@ export class Shooter implements Cross {
     this.spread(dt, q, v, k); this.cool = Math.max(0, this.cool - dt); if (this.puff > 0) this.puff -= dt; if (this.loading) this.feed(dt, w); else if (live && !this.swap) { if (inp.pressed('KeyR') || (!w.rounds && this.since > 0.35 && w.spare > 0 && !H.busy)) this.reload(w); this.trigger(dt, w, m.left && can, H.wall > 0.75); }
     H.step(dt); H.place(r, dt);
     // the view goes with it
-    const G2 = c.aimed; G2.back = 1.4; G2.side = 0.45; G2.up = 0.05; G2.fov = clamp(q.aim.fov + 3, 36, 48); c.scope = k; this.glass = glass ? clamp((this.e - 0.72) / 0.28, 0, 1) * k : 0; const wideFov = own ? 68 : 58; if (e > 0) { c.eye ??= { p: this.world, k: 0, fov: 58 }; c.eye.p = this.world; c.eye.k = e; c.eye.fov = own ? wideFov + ((glass ? fov : q.aim.fov) - wideFov) * soft(H.s) : glass ? 58 + (fov - 58) * soft(this.e) : q.aim.fov; } else c.eye = null; const seen = e > 0.4, glassy = this.glass > 0.6; if (seen !== !!this.bared || (seen && (this.bared !== r || glassy !== this.bareHands))) { this.unbare(); if (seen) { bare(r, true, !glassy); this.bared = r; this.bareHands = glassy; } } H.o.visible = !glassy && !(c.tight && !seen);
+    const G2 = c.aimed; G2.back = 1.4; G2.side = 0.45; G2.up = 0.05; G2.fov = clamp(q.aim.fov + 3, 36, 48); c.scope = k; this.glass = glass ? clamp((this.e - 0.72) / 0.28, 0, 1) * k : 0; g.engine.focus.near = glass ? 0 : soft(this.e) * soft(H.s); const wideFov = own ? 68 : 58; if (e > 0) { c.eye ??= { p: this.world, k: 0, fov: 58 }; c.eye.p = this.world; c.eye.k = e; c.eye.fov = own ? wideFov + ((glass ? fov : q.aim.fov) - wideFov) * soft(H.s) : glass ? 58 + (fov - 58) * soft(this.e) : q.aim.fov; } else c.eye = null; const seen = e > 0.4, glassy = this.glass > 0.6; if (seen !== !!this.bared || (seen && (this.bared !== r || glassy !== this.bareHands))) { this.unbare(); if (seen) { bare(r, true, !glassy); this.bared = r; this.bareHands = glassy; } } H.o.visible = !glassy && !(c.tight && !seen);
     // how he goes with it
     P.aimYaw = up ? yaw : null; P.gun!.aim = aim || this.hot > 0; P.limit = aim ? 4.4 * q.aim.pace : this.loading ? 3.6 : q.weight > 7 ? 4.8 : q.weight > 5 ? 5.4 : 1e9; this.on = live; if (aim) this.aimed += dt; this.load = this.loading ? (q.load.each ? (w.rounds + H.done) / q.mag : H.done) : -1;
   }

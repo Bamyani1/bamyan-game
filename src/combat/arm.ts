@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Rig } from '../actors/rig';
 import { WAYS, hand, track, type Place, type Script } from './handling';
 import { plain, type Model } from './models';
+import { sights } from './sights';
 import type { Gun } from './types';
 /** A gun in somebody's hands: where it is, how it kicks, what the hands and its parts do. Everything in the space of the body: +z ahead, +x to his left, y up from the feet. */
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), soft = (x: number) => x * x * (3 - 2 * x);
@@ -32,11 +33,11 @@ export class Held {
   private back = new Spring(420, 34); private rise = new Spring(360, 28); private yaw = new Spring(320, 24); private roll = new Spring(260, 20); private lag = [new Spring(130, 19), new Spring(130, 19)];
   private lo = stand(); private sh = stand(); private ey = stand(); readonly at = stand();
   private act: { s: Script; t: number; dur: number; told: number; full: boolean; shell: boolean; on?: (e: 'full' | 'shell' | 'end') => void } | null = null; private cross = 0; private last = [grip(), grip()]; private shot = 9; /** nothing left: bolt or slide stands open */ open = false; private tilt = [0, 0, 0, 0, 0, 0]; private tl = [0, 0, 0, 0, 0, 0]; private magAway = [0, 0];
-  private butt: THREE.Vector3; private sight: THREE.Vector3; private slope: number; private relief: number; private fore: THREE.Vector3; private well: THREE.Vector3; private charge: THREE.Vector3; private eject: THREE.Vector3; private mouth: THREE.Vector3; private out = [0, 0, 0, 0, 0, 0];
+  private butt: THREE.Vector3; private sight: THREE.Vector3; private slope: number; private relief: number; /** his own fine sights, seen only from right behind them */ readonly fine: ReturnType<typeof sights>; private fore: THREE.Vector3; private well: THREE.Vector3; private charge: THREE.Vector3; private eject: THREE.Vector3; private mouth: THREE.Vector3; private out = [0, 0, 0, 0, 0, 0];
   constructor(readonly gun: Gun, readonly m: Model, private play: (sound: string) => void = () => {}) {
     this.o = m.o; this.ways = WAYS[gun.id]; this.short = gun.kind === 'pistol'; const at = (n: string, x: number, y: number, z: number) => m.at(n)?.clone() ?? new THREE.Vector3(x, y, z);
     this.butt = at('butt', 0, 0.05, -0.05); this.fore = at('fore', 0, 0.05, 0.28); this.well = at('magwell', 0, 0, 0.12); this.charge = at('charge', -0.03, 0.08, 0.1); this.eject = at('eject', 0, 0.08, 0.1); this.mouth = at('muzzle', 0, 0.06, 0.5);
-    const glass = gun.aim.scope ? m.at('scope_eye') : null, sight = at('sight', 0, 0.12, 0), front = at('front', 0, 0.12, 0.5); if (!glass) sight.y += this.ways.lift ?? 0.003; this.sight = glass?.clone() ?? sight; this.slope = glass ? 0 : Math.atan2(front.y - sight.y, front.z - sight.z); this.relief = glass ? 0.08 : this.short ? 0.46 : clamp(sight.z - (this.butt.z + 0.17), 0.15, 0.46);
+    const glass = gun.aim.scope ? m.at('scope_eye') : null, F = (this.fine = glass ? null : sights(gun.id, m))?.s, sight = F ? new THREE.Vector3(...F.at) : at('sight', 0, 0.12, 0), front = F ? new THREE.Vector3(...F.tip) : at('front', 0, 0.12, 0.5); if (!glass && !F) sight.y += this.ways.lift ?? 0.003; this.sight = glass?.clone() ?? sight; this.slope = glass ? 0 : Math.atan2(front.y - sight.y, front.z - sight.z); this.relief = glass ? 0.08 : F ? F.eye : this.short ? 0.46 : clamp(sight.z - (this.butt.z + 0.17), 0.15, 0.46);
   }
   /** Seconds from low to the shoulder. */ private get time() { return this.gun.aim.time / this.quick; }
   get busy() { return !!this.act; } /** 0..1 of what he is doing with it */ get done() { return this.act?.t ?? 0; }
@@ -69,7 +70,7 @@ export class Held {
     else { lo.p.set(C.x - 0.15, C.y - 0.2, C.z + 0.19); facing(c.set(0.6, -0.4, 0.69).normalize(), -0.22, lo.q); if (run > 0.001) { a.set(C.x - 0.17 + step * 0.03, C.y - 0.21 + sway * 0.02, C.z + 0.2); lo.p.lerp(a, run); facing(c.set(0.66, 0.4 + sway * 0.03, 0.5).normalize(), -0.35 + step * 0.06, qa); lo.q.slerp(qa, run); } }
     /* at the shoulder: the butt in the hollow under the collar bone, a pistol before the right eye with both arms */ facing(d, 0, sh.q); if (this.short) { sh.p.set(C.x - 0.05, C.y + 0.19, C.z + 0.02).addScaledVector(d, 0.47); } else { sh.p.set(C.x - 0.14, C.y + 0.155, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q)); }
     if (this.w > 0.01) { const w = soft(clamp(this.w, 0, 1)); sh.p.y -= 0.12 * w; sh.p.z -= 0.05 * w; facing(c.copy(d).lerp(a.set(0.25, 0.8, 0.45), w * 0.9).normalize(), 0, sh.q); }
-    at.p.lerpVectors(lo.p, sh.p, k); at.q.slerpQuaternions(lo.q, sh.q, k); const I = this.eye, eye = I ? I.k : 0;
+    at.p.lerpVectors(lo.p, sh.p, k); at.q.slerpQuaternions(lo.q, sh.q, k); const I = this.eye, eye = I ? I.k : 0; this.fine?.show(eye * s > 0.3);
     if (I && eye > 0.001) { /* seen from his own eyes: beside the middle, or the sights on the line of the view */
       side.crossVectors(UP, I.dir).normalize(); up.crossVectors(I.dir, side); const f = 1 - s; ey.p.copy(I.p).addScaledVector(side, this.short ? -0.085 : -0.1).addScaledVector(up, (this.short ? -0.135 : -0.165) - run * 0.05 - this.w * 0.05).addScaledVector(I.dir, this.short ? 0.4 : 0.2); ey.p.addScaledVector(side, step * 0.006 * Math.min(1.4, this.pace * 0.4) * f).addScaledVector(up, -Math.abs(step) * 0.007 * Math.min(1.4, this.pace * 0.4) * f); facing(c.copy(d).lerp(a.copy(I.dir).multiplyScalar(0.55).addScaledVector(side, 0.65).addScaledVector(up, -0.25 + this.w), Math.max(run * 0.85, this.w * 0.6)).normalize(), -0.04 * f - run * 0.25, ey.q);
       if (s > 0.001) { facing(I.dir, 0, qa).multiply(qb.setFromAxisAngle(a.set(1, 0, 0), this.slope)); b.copy(I.p).addScaledVector(I.dir, this.relief).sub(c.copy(this.sight).applyQuaternion(qa)); ey.p.lerp(b, s); ey.q.slerp(qa, s); const j = 0.0016 * Math.min(1.5, this.pace * 0.45); ey.p.addScaledVector(side, step * j * s).addScaledVector(up, sway * j * 0.7 * s); }
