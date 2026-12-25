@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import type { CameraShot, Game, Npc, NpcModel, V3, Vehicle, VehicleKind } from '../core/types';
-import { readTime, type Pair } from '../core/read'; import { spot, vec, type Spot } from './kit';
+import { readTime, type Pair } from '../core/read'; import { spot, vec, type At, type Spot } from './kit';
+import type { TaleInfo } from './sangar/info';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
 export interface Step { id: string; back?(m: Run): void | Promise<void>; enter?(m: Run): void | Promise<void>; update?(m: Run, dt: number): boolean | void; exit?(m: Run): void }
-export interface Mission { id: string; title: string; dari: string; sub: Pair; at: string; hour: number; traffic: number; ambient: number; heat: boolean; /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0]; next?: string; pay?: number; steps: Step[] }
+export interface Mission extends Partial<TaleInfo> { id: string; title: string; dari: string; sub: Pair; /** a place by its name in kit.ts, or [x, z] */ at: At; hour: number; traffic: number; ambient: number; heat: boolean; /** false: no children in the street, for every mission with a fight */ kids?: boolean; /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0]; next?: string; pay?: number; steps: Step[] }
 /** Who speaks, the English line, the Dari line. */
 export type Said = [who: string, en: string, fa: string];
 export interface Beat { who?: string; text?: string; dari?: string; secs?: number; cam?: CameraShot | (() => CameraShot); do?: () => void }
 /** Jan Mohsen's motorbike, the same red one in every mission. */
 export const BIKE = 0x7a1512;
-type Where = string | V3 | Spot | (() => V3);
+type Where = At | V3 | Spot | (() => V3);
+const here = (g: Game, w: At | Spot) => (typeof w === 'string' || 'length' in w ? spot(g, w) : w);
 export class Run {
   over = false; step = 0; check = 0; data: Record<string, any> = {}; private waits: { f: (dt: number) => boolean; ok: () => void }[] = []; private hooks = new Set<(dt: number) => void>(); private stepHooks = new Set<(dt: number) => void>(); private bag: (() => void)[] = []; private stepBag: (() => void)[] = []; private stopped: Promise<never>; private halt!: (e: Error) => void; private skipAll = false; /** called at each checkpoint */ saved: (r: Run) => void = () => {}; cars = new Map<string, Vehicle>(); people = new Map<string, Npc>();
   constructor(public g: Game, public mission: Mission, private onFail: (r: Run, why: Pair) => void) { this.stopped = new Promise<never>((_, no) => (this.halt = no)); this.stopped.catch(() => {}); this.bag.push(g.on('scene:skip', () => (this.skipAll = true))); }
@@ -34,12 +36,12 @@ export class Run {
     const s = this.mission.steps; for (let i = from; i < s.length; i++) { this.step = i; if (s[i].back) { this.check = i; this.saved(this); } if (i === from) { await this.guard(s[i].back?.(this)); await this.guard(ready()); } await this.guard(s[i].enter?.(this)); if (s[i].update) await this.until((dt) => s[i].update!(this, dt) === true); s[i].exit?.(this); this.endStep(); }
   }
 
-  at(w: Where): V3 { return typeof w === 'string' ? vec(spot(this.g, w)) : typeof w === 'function' ? w() : w instanceof THREE.Vector3 ? w : vec(w); }
+  at(w: Where): V3 { return typeof w === 'function' ? w() : w instanceof THREE.Vector3 ? w : vec(here(this.g, w as At | Spot)); }
   dist(w: Where) { return this.at(w).distanceTo(this.g.player.position); }
   /** Puts Jan Mohsen on his feet somewhere, in good health. */
-  put(w: string | Spot, dx = 0, dz = 0) { const p = this.g.player, s = typeof w === 'string' ? spot(this.g, w) : w; if (p.vehicle) this.g.vehicles.exit(); p.carry(null); void p.play(null); if (p.state === 'dead' || p.health < p.maxHealth) p.respawn(s.x + dx, s.z + dz, s.yaw); p.teleport(s.x + dx, s.z + dz, s.yaw, dx || dz ? undefined : s.y); p.setControl(true); p.camera.release(); p.camera.yaw = s.yaw; p.camera.pitch = -0.12; }
-  person(id: string, model: NpcModel, name: string, w: string | Spot, o: { anim?: string; health?: number; dx?: number; dz?: number; yaw?: number; look?: number } = {}) { this.people.get(id)?.remove(); const s = typeof w === 'string' ? spot(this.g, w) : w; const n = this.g.npcs.spawn({ id, model, name, x: s.x + (o.dx ?? 0), z: s.z + (o.dz ?? 0), y: s.y, yaw: o.yaw ?? s.yaw, story: true, anim: o.anim, health: o.health, look: o.look }); this.people.set(id, n); return n; }
-  car(id: string, kind: VehicleKind, w: string | Spot, o: { keep?: boolean; health?: number; color?: number; locked?: boolean; look?: string } = {}) { const old = this.cars.get(id) ?? this.g.vehicles.get(id); if (old && typeof old.position?.x === 'number') { if (this.g.player.vehicle === old) this.g.vehicles.exit(); old.remove(); } const s = typeof w === 'string' ? spot(this.g, w) : w; const v = this.g.vehicles.spawn(kind, { id, x: s.x, z: s.z, yaw: s.yaw, story: true, color: o.color ?? (id === 'bike' ? BIKE : undefined), health: o.health, locked: o.locked, look: o.look }); this.cars.set(id, v); if (o.keep) this.data['keep:' + id] = true; return v; }
+  put(w: At | Spot, dx = 0, dz = 0) { const p = this.g.player, s = here(this.g, w); if (p.vehicle) this.g.vehicles.exit(); p.carry(null); void p.play(null); if (p.state === 'dead' || p.health < p.maxHealth) p.respawn(s.x + dx, s.z + dz, s.yaw); p.teleport(s.x + dx, s.z + dz, s.yaw, dx || dz ? undefined : s.y); p.setControl(true); p.camera.release(); p.camera.yaw = s.yaw; p.camera.pitch = -0.12; }
+  person(id: string, model: NpcModel, name: string, w: At | Spot, o: { anim?: string; health?: number; dx?: number; dz?: number; yaw?: number; look?: number } = {}) { this.people.get(id)?.remove(); const s = here(this.g, w); const n = this.g.npcs.spawn({ id, model, name, x: s.x + (o.dx ?? 0), z: s.z + (o.dz ?? 0), y: s.y, yaw: o.yaw ?? s.yaw, story: true, anim: o.anim, health: o.health, look: o.look }); this.people.set(id, n); return n; }
+  car(id: string, kind: VehicleKind, w: At | Spot, o: { keep?: boolean; health?: number; color?: number; locked?: boolean; look?: string } = {}) { const old = this.cars.get(id) ?? this.g.vehicles.get(id); if (old && typeof old.position?.x === 'number') { if (this.g.player.vehicle === old) this.g.vehicles.exit(); old.remove(); } const s = here(this.g, w); const v = this.g.vehicles.spawn(kind, { id, x: s.x, z: s.z, yaw: s.yaw, story: true, color: o.color ?? (id === 'bike' ? BIKE : undefined), health: o.health, locked: o.locked, look: o.look }); this.cars.set(id, v); if (o.keep) this.data['keep:' + id] = true; return v; }
   goal(text: Pair | null, detail?: Pair) { this.g.ui.objective(text, detail); }
   say(who: string, text: string, dari?: string, secs?: number) { return this.guard(this.g.ui.say(who, text, dari, secs)); }
   /** Lines that play while the action goes on. */
