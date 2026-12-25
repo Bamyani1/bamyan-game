@@ -10,5 +10,51 @@
     "changes": "brought to real size; pilot's door, ailerons, flaps, wheels and nose leg cut free so that they move; four seats and two control yokes instead of one wide place in each row; rods at wing and tail tips left out; six materials packed into one; new glass",
     "made with": "tools/props/planes.py",
     "retrieved": "2026-12-25"
+  },
+  {
+    "what": "audio/plane_idle.m4a, plane_low.m4a",
+    "title": "R17-03 Prop Plane Idles and Revs",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Props",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_run.m4a",
+    "title": "R03-04 Airplane Engine Steady",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_in.m4a",
+    "title": "R02-44 Airplane from Within",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_start.m4a",
+    "title": "R02-33 Airplane Start Ups",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_touch.m4a",
+    "title": "R02-24 Airplane Tire Skid",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_horn.m4a",
+    "author": "made for this project (tools/audio/planes.py)",
+    "link": "",
+    "licence": "project"
   }
 ]
