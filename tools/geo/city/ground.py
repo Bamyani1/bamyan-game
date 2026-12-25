@@ -48,9 +48,9 @@ def edge(g: Frame, H: np.ndarray, far: object) -> np.ndarray:
         lift = np.zeros(X.shape); lift[m] = far.mesh(np.where(beyond, X, qx)[m], np.where(beyond, Z, qz)[m]) - g.at(H, np.where(beyond, X, qx)[m], np.where(beyond, Z, qz)[m]); H[s] += (lift * (1 - k[s])).astype(F32)
     return k
 
-def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[float]], first: int, W: list[dict], B: list[dict]) -> np.ndarray:
-    """streets and rivers worked into the ground; writes the heights of roads (p), nodes, rivers (y) and bridges (y)"""
-    k = edge(g, H, far); soft = blur(H, 4); at = g.at; rim = np.minimum(1, k / ss(16 / 150))      # nothing moves the outermost ground: it lies on the lines of the far ground
+def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[float]], first: int, W: list[dict], B: list[dict], low: np.ndarray | None = None) -> np.ndarray:
+    """streets and rivers worked into the ground, their heights read from `low` if there is one; writes the heights of roads (p), nodes, rivers (y) and bridges (y)"""
+    k = edge(g, H, far); soft = blur(H if low is None else low, 4); at = g.at; rim = np.minimum(1, k / ss(16 / 150))      # nothing moves the outermost ground: it lies on the lines of the far ground
     for i, r in enumerate(W):                     # a river cut into pieces is one river: its water never runs up
         if any(q.get("on") == i for q in W[:i]): continue
         run = [r]

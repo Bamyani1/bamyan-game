@@ -3494,3 +3494,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 ### shop signs in other cities (src/world/town/signs.ts)
 
 - نانوایی کابل, دواخانه کابل, مبایل سنتر کابل : the signs of the Bamyan bazaar that name Bamyan carry the name of the city they stand in
+| فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
+| دشت خط آهن | Railway plain | name of the place, src/city/rail |
+| بلخ | Balkh | name of the town, src/city/balkh |
