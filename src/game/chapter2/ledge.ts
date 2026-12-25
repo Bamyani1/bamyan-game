@@ -50,7 +50,7 @@ export const ledge: Mission = {
         { cam: () => m.shot(() => b.position, b.yaw, { az: -0.35, d: 1.8, h: 1.2, look: 1.05, fov: 36 }), who: B, text: 'Then I call Kaka.', dari: 'باز کاکا را صدا می‌کنم.', secs: 2.6 },
         { cam: { from: [EDGE.x - 5, 107.4, -949.5], to: [EDGE.x - 5.4, 105, -948], look: [EDGE.x - 1.5, 105.7, -955.4], lookTo: [EDGE.x - 0.2, 100.6, -953.6], fov: 42, dur: 9, ease: 'linear' }, who: G, text: 'Farid tied red ribbons where the foot finds a hold. Do not step on the dark rock, it breaks.', dari: 'فرید هر جا که پای محکم می‌شود، فیته سرخ بسته کرده. سر سنگ سیاه پای نمان، می‌شکند.', secs: 6.6 },
         { cam: c.b, who: G, text: 'The rope is fifty metres long, and the cliff is eighty metres high. So do not go past him.', dari: 'ریسمان پنجاه متر است و کوه هشتاد متر. پس از پیشش پایین‌تر نرو.', secs: 5.2 },
-        { cam: c.a, who: N, text: 'The painted hand that Gul hid is in this rock too. But first we get Farid.', dari: 'دست نقاشی که گل پت کرده هم در همین صخره است. مگر اول فرید را می‌آوریم.', secs: 5 }, { secs: 0.5 },
+        { cam: c.a, who: N, text: 'The painted hand that Gul hid is in this rock too. But first we get Farid.', dari: 'دست نقاشی که گل پنهان کرده هم در همین صخره است. مگر اول فرید را می‌آوریم.', secs: 5 }, { secs: 0.5 },
       ]); n.faceTo(null); b.faceTo(null); await m.use(['Tie yourself to the rope', 'خود را به ریسمان بسته کن'], ['It lies at the edge', 'در لب کوه افتاده'], () => new THREE.Vector3(EDGE.x, g.world.floorAt(EDGE.x, -964.6), -964.6), ['Take the rope', 'ریسمان را بگیر'], 2.2); await m.guard(g.ui.fade(1, 0.4));
     } },
     { id: 'down', back: (m) => top(m), enter: async (m) => {
@@ -91,7 +91,7 @@ export const ledge: Mission = {
         { cam: on(b, 0.4, 1.2, 1.7, 1.05), who: B, text: 'Ustad? Does it fit beside our hand?', dari: 'استاد؟ پهلوی دست ما جور می‌آید؟', secs: 4 },
         { cam: on(z, 0.3, 1.5, 1.4), secs: 2.8 },
         { who: Z, text: 'Yes! The two pieces are one painting. One hand gives the lamp to the other hand.', dari: 'بلی! هر دو توته یک نقاشی است. یک دست چراغ را به دست دیگر می‌دهد.', secs: 7.2 },
-        { cam: () => m.shot(() => P.position, P.yaw, { az: 0.4, d: 1.9, h: 1.55, look: 1.45, fov: 38 }), who: N, text: 'Gul was eight years old when she hid it here. For fifty years nobody found it.', dari: 'گل هشت ساله بود که اینجا پتش کرد. پنجاه سال هیچ‌کس نیافتش.', secs: 5.4 },
+        { cam: () => m.shot(() => P.position, P.yaw, { az: 0.4, d: 1.9, h: 1.55, look: 1.45, fov: 38 }), who: N, text: 'Gul was eight years old when she hid it here. For fifty years nobody found it.', dari: 'گل هشت ساله بود که اینجا پنهانش کرد. پنجاه سال هیچ‌کس نیافتش.', secs: 5.4 },
         { cam: on(f, -0.4, 0.95, 1.8, 0.75), who: F, text: 'May I write about it for the university?', dari: 'برای پوهنتون از این نوشته کرده می‌توانم؟', secs: 2.8 },
         { cam: on(z, 0.4), who: Z, text: 'First you go to the doctor.', dari: 'اول پیش داکتر می‌روی.', secs: 2.8 }, { secs: 1.4 },
       ]);
