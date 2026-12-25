@@ -34,7 +34,7 @@ const lose = (m: Run, f: () => void) => void (m.data.things as (() => void)[]).p
 function clear(m: Run) { for (const f of ((m.data.things as (() => void)[] | undefined) ?? []).splice(0)) f(); m.data.things ??= []; m.g.player.carry(null); m.g.ui.over(null); for (const n of m.people.values()) n.remove(); m.people.clear(); }
 /** One picture of the mission: built behind the black, or by the checkpoint when play goes on here. `title`: how much later it is. */
 async function stage(m: Run, id: string, make: () => Promise<void> | void, title?: Pair) {
-  const g = m.g; if (m.data.stage === id) return; const go = !!m.data.stage; if (go) { g.player.setControl(false); await m.guard(g.ui.fade(1, 0.6)); } if (!m.data.stage) m.after(() => { for (const f of ((m.data.things as (() => void)[] | undefined) ?? []).splice(0)) f(); g.ui.over(null); }); m.data.stage = id; clear(m); await m.guard(make());
+  const g = m.g; if (m.data.stage === id) return; const go = !!m.data.stage; if (go) { g.player.setControl(false); await m.guard(g.ui.fade(1, 0.6)); g.ui.hush(); } if (!m.data.stage) m.after(() => { for (const f of ((m.data.things as (() => void)[] | undefined) ?? []).splice(0)) f(); g.ui.over(null); }); m.data.stage = id; clear(m); await m.guard(make());
   if (go) { if (title) { g.ui.banner(title[0], ['', title[1]]); await m.wait(2.6); } else await m.wait(0.4); g.player.setControl(true); void g.ui.fade(0, 0.8); }
 }
 /** Below: the same dim hour whatever the clock says, and only the thunder that the sign knows. */
@@ -92,13 +92,14 @@ async function choose<A extends Pick, B extends Pick>(m: Run, room: string, join
 async function sacks(m: Run, bal: Balance, at: V3) {
   const g = m.g, P = g.player, c = cell(m), G = new Gauge(g), slow = m.tries > 1 ? 7 : 9.5; let n = 0, kg = 0, on = false, busy = false, stop: (() => void) | null = null, t = 0;
   const goal = () => { m.goal(...fill(...n2(n)), { left: () => 3 - n, nudge: chat(m, SACKS.nfill) }); m.mark('goal', at.clone().add(V(0, 1.1, 0)), 'objective', DO.sack); }; goal(); m.after(() => stop?.(), true);
-  g.interact.add({ id: 'fill', pos: at, r: 2, label: DO.fill, priority: 6, enabled: () => !on && !busy, run: () => { on = true; t = 0; P.setControl(false); stop = digs(m, P as unknown as { root: THREE.Object3D }, true); void P.play('work_dig', { loop: true }); } }); m.after(() => g.interact.remove('fill'), true);
+  g.interact.add({ id: 'fill', pos: at, r: 2, label: DO.fill, priority: 6, enabled: () => !on && !busy, run: () => start() }); m.after(() => g.interact.remove('fill'), true);
+  const start = () => { on = true; t = 0; P.setControl(false); stop = digs(m, P as unknown as { root: THREE.Object3D }, true); void P.play('work_dig', { loop: true }); }; let loose = false;
   const off = async () => {
     on = false; stop?.(); stop = null; void P.play(null); P.setControl(true); if (kg < 40) return; busy = true;
     if (kg > 50) { g.audio.play('ui_fail', { vol: 0.5 }); m.remark(chat(m, SACKS.much)); await m.wait(1.4); g.audio.play('load_down', { pos: at, vol: 0.7 }); kg = 0; await m.wait(0.7); busy = false; return; }
     n++; m.did(); g.audio.play('potatoes', { pos: at }); if (n === 1) m.remark(chat(m, SACKS.good)); await m.wait(1.2); thing(m, await full(m), c.spot('hawa', 0.2 - n * 0.55, -1.2 - 0.12 * (n % 2), n)); g.audio.play('sack', { pos: at }); kg = 0; if (n < 3) goal(); await m.wait(0.5); busy = false;
   };
-  await m.until((dt) => { if (on) { kg = Math.min(90, kg + slow * dt); if ((t -= dt) <= 0) { t = 1.05; g.audio.play('spade', { pos: at, vol: 0.7 }); } if (!g.input.down('KeyE') || kg >= 90) void off().catch(() => {}); } bal.set(kg); G.set(kg); return n === 3 && !busy; }); g.interact.remove('fill'); g.ui.unmark('goal'); g.ui.over(null);
+  await m.until((dt) => { const held = g.input.down('KeyE'); if (!held) loose = true; else if (n < 3 && !on && !busy && loose && flat(P.position, at) < 1.9) start(); if (on) { loose = false; kg = Math.min(90, kg + slow * dt); if ((t -= dt) <= 0) { t = 1.05; g.audio.play('spade', { pos: at, vol: 0.7 }); } if (!held || kg >= 90) void off().catch(() => {}); } bal.set(kg); G.set(kg); return n === 3 && !busy; }); g.interact.remove('fill'); g.ui.unmark('goal'); g.ui.over(null);
 }
 
 /** Two men come down to count sacks. Unarmed: from behind in the dark, or with fists. */
