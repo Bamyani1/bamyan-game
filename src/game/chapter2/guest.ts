@@ -49,7 +49,7 @@ function street(m: Run) {
   for (const [i, s] of SHOPS.entries()) { const p = walkway(m, s.x, 7); m.person('shop' + i, s.model, s.name, { ...p, yaw: Math.PI }, { look: s.look }); } const s = walkway(m, 5); m.person('guest', 'man_b', G, s, { look: 5 });
 }
 export const guest: Mission = {
-  id: 'guest', title: 'The Clean Car', dari: 'موتر پاک', sub: ['Who is the stranger, and what does he want?', 'این بیگانه کیست و چی می‌خواهد؟'], why: ['A stranger from the city asks everybody about Gul. Follow him and find out what he wants.', 'یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد.'], at: 'teahouse_door', hour: 15.2, traffic: 0.35, ambient: 0.8, heat: false, sky: { season: 'autumn', weather: 'clear' }, pay: 400,
+  id: 'guest', title: 'The Clean Car', dari: 'موتر پاک', sub: ['Who is the stranger, and what does he want?', 'این بیگانه کیست و چی می‌خواهد؟'], why: ['A stranger from the city asks everybody about Gul. Follow him and find out what he wants.', 'یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد.'], at: 'teahouse_door', hour: 15.2, traffic: 0.35, ambient: 0.8, heat: false, sky: { season: 'autumn', weather: 'clear' }, pay: 400, paid: ['from Ustad Zahra, for your work and your petrol', 'از استاد زهرا، برای کار و تیلت'],
   steps: [
     { id: 'shops', back: (m) => { street(m); m.put({ ...walkway(m, -13, 5.4), yaw: Math.PI / 2 }); }, enter: async (m) => {
       const g = m.g, P = g.player, n = man(m), car = m.cars.get('clean')!; g.audio.music('explore'); const kp = walkway(m, -14.4, 6.1), k = m.person('kaka', 'elder_man', K, { ...kp, yaw: Math.PI / 2 }); n.faceTo(vec(walkway(m, 40)));
