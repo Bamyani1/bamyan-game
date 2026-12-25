@@ -1,8 +1,11 @@
+/** Sounds that a scene fetches with `prepare`. */
+export type SoundSet = 'guns' | 'wolf';
 /** Mix table: how each file in public/assets/audio is played. */
 export type Bus = 'sfx' | 'amb' | 'ui';
-export interface Sound { file: string; bus: Bus; vol: number; /** full level within this many metres; 0 = not positional by default */ ref: number; /** higher survives when voices run out */ prio: number; /** random pitch spread */ jit: number; /** fetched only when a scene asks for it, see Mixer.prepare */ set?: 'guns' }
+export interface Sound { file: string; bus: Bus; vol: number; /** full level within this many metres; 0 = not positional by default */ ref: number; /** higher survives when voices run out */ prio: number; /** random pitch spread */ jit: number; /** fetched only when a scene asks for it, see Mixer.prepare */ set?: SoundSet }
 const s = (file: string, vol: number, ref: number, prio: number, jit = 0.05, bus: Bus = 'sfx'): Sound => ({ file, bus, vol, ref, prio, jit });
 const guns = (l: Record<string, Sound>) => { for (const q of Object.values(l)) q.set = 'guns'; return l; };
+const wolf = (l: Record<string, Sound>) => { for (const q of Object.values(l)) q.set = 'wolf'; return l; };
 const gun = (n: string, near: number, prio: number, vol = 1): Record<string, Sound> => ({ [n]: s(n, vol, near, prio, 0.015), [n + '_far']: s(n + '_far', 0.6 * vol, near * 7, prio - 1, 0.02), [n + '_tail']: s(n + '_tail', 0.7 * vol, near * 4, 3, 0.03) });
 export const SOUNDS: Record<string, Sound> = {
   ui_hover: s('ui_hover', 0.7, 0, 3, 0.02, 'ui'), ui_click: s('ui_click', 0.8, 0, 6, 0.02, 'ui'), ui_objective: s('ui_objective', 0.8, 0, 8, 0, 'ui'), ui_toast: s('ui_toast', 0.7, 0, 5, 0, 'ui'), ui_start: s('ui_start', 0.8, 0, 9, 0, 'ui'), ui_pass: s('ui_pass', 0.9, 0, 9, 0, 'ui'), ui_fail: s('ui_fail', 0.9, 0, 9, 0, 'ui'), ui_pay: s('ui_pay', 0.9, 0, 7, 0.03, 'ui'),
@@ -31,6 +34,10 @@ export const SOUNDS: Record<string, Sound> = {
   cow: s('cow', 0.8, 18, 2, 0.05, 'amb'), horse: s('horse', 0.8, 18, 3, 0.05, 'amb'), cat: s('cat', 0.6, 6, 2, 0.08, 'amb'), frog: s('frog', 0.55, 6, 1, 0.08, 'amb'), hen: s('hen', 0.6, 5, 1, 0.08, 'amb'),
   coins: s('coins', 0.6, 3, 2, 0.05, 'amb'), hoopoe: s('hoopoe', 0.6, 16, 1, 0.02, 'amb'), swifts: s('swifts', 0.55, 20, 1, 0.08, 'amb'), owl: s('owl', 0.7, 24, 2, 0.02, 'amb'),
   rooster: s('rooster', 0.8, 26, 2, 0.06, 'amb'), dog: s('dog', 0.8, 26, 2, 0.08, 'amb'), sheep: s('sheep', 0.7, 14, 2, 0.08, 'amb'), donkey: s('donkey', 0.8, 26, 2, 0.05, 'amb'),
+  // Sangar: guns, wire and tin. A shot carries over half the valley
+  rifle: s('rifle', 1, 0, 10, 0.03), rifle_far: s('rifle_far', 0.75, 40, 8, 0.05), shot_grey: s('shot_grey', 1, 22, 9, 0.05), truck_gun: s('truck_gun', 1, 26, 9, 0.05), bolt: s('bolt', 0.7, 3, 7, 0.04), reload: s('reload', 0.75, 3, 7, 0.02), dry: s('dry', 0.7, 3, 7, 0.03),
+  ricochet: s('ricochet', 0.8, 9, 6, 0.1), whizz: s('whizz', 0.9, 4, 7, 0.1), metal_hit: s('metal_hit', 0.9, 10, 8, 0.08), gun_ready: s('gun_ready', 1, 16, 9, 0.02), wire_cut: s('wire_cut', 0.8, 4, 8, 0.03), line_ring: s('line_ring', 0.8, 7, 9, 0), power_off: s('power_off', 0.8, 0, 8, 0), power_on: s('power_on', 0.7, 0, 8, 0), stone: s('stone', 0.9, 10, 7, 0.08), tin_blow: s('tin_blow', 1, 20, 8, 0.02),
+  ...wolf({ wolf_howl: s('wolf_howl', 1, 30, 9, 0.03), wolf_growl: s('wolf_growl', 0.9, 5, 8, 0.04), wolf_bark: s('wolf_bark', 1, 16, 8, 0.05), wolf_yelp: s('wolf_yelp', 0.8, 8, 8, 0.05), wolf_pant: s('wolf_pant', 0.8, 2.5, 3, 0), wolf_paws: s('wolf_paws', 0.6, 2.5, 1, 0.1) }),
   // Sangar: guns, where bullets land, blasts
   ...guns({
     ...gun('gun_auto', 9, 9), ...gun('gun_rifle', 11, 9), ...gun('gun_long', 12, 9), ...gun('gun_pistol', 7, 9), ...gun('gun_shotgun', 10, 9), ...gun('gun_machine', 11, 9), ...gun('gun_heavy', 15, 9),
