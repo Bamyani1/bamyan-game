@@ -4,7 +4,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, minimum_filter
 from scipy.spatial import cKDTree
 import valley_ground as vg
-from valley_lib import C, CURVE, F32, FH, FHI, FLO, FR, T, blur, dense, each, say, ss, stretch, strips
+from valley_lib import C, CURVE, F32, FH, FHI, FLO, FR, Far, T, blur, dense, each, say, ss, stretch, strips
 from frame import Frame
 
 CAP = dict(primary=(.11, 7.), secondary=(.13, 7.), tertiary=(.16, 6.))      # steepest slope of a street, and how deep it may be cut or filled for it; all others:
@@ -15,11 +15,17 @@ class Dem:
     """heights above the base of the city, less the curve of the earth"""
     def __init__(self, g: Frame, raw: object) -> None: self.g = g; self.files = [raw / f"{n}.tif" for n in g.city["far_dem"]]
     def __call__(self, x: np.ndarray, z: np.ndarray, order: int = 1) -> np.ndarray:
-        lon = self.g.lonlat(x, x * 0)[0]; out = np.empty((len(z), len(x)), F32)
-        for f in self.files:
-            m = np.floor(lon) == int(f.name.split("_")[2][1:])
-            if m.any(): out[:, m] = self.g.picture(f, x[m], z, order)
+        lon, lat = self.g.lonlat(x, x * 0)[0], self.g.lonlat(z * 0, z)[1]; out = np.full((len(z), len(x)), np.nan, F32)
+        for f in self.files:                      # N34_00_E068_00: its south-west corner
+            n, e = (int(f.name.split("_")[q][1:]) for q in (0, 2)); m, r = np.floor(lon) == e, np.floor(lat) == n
+            if m.any() and r.any(): out[np.ix_(r, m)] = self.g.picture(f, x[m], z[r], order)
+        if np.isnan(out).any(): raise ValueError(f"far_dem lacks heights: the ground reaches from {lat.min():.2f} N {lon.min():.2f} E to {lat.max():.2f} N {lon.max():.2f} E")
         return out - self.g.city["base"] - ((x - self.g.cx)[None]**2 + (z - self.g.cz)[:, None]**2) * CURVE
+
+class Lone(Far):
+    """the far ground of a city with no Bamyan beside it: the lines of the far mesh lie on the far ground itself"""
+    def __init__(self, q: np.ndarray) -> None: super().__init__(q, None)
+    def knot(self, x: np.ndarray, z: np.ndarray) -> np.ndarray: return self.raw(x, z)
 
 def far_ground(g: Frame, dem: Dem) -> np.ndarray:
     """far_height.bin of the city, nothing marked yet"""
