@@ -50,14 +50,18 @@ export class Gate {
     const o = i.o, k = this.kind(o), need: Program[] = []; const R = this.r;
     for (const m of list(o.material)) { let by = this.known.get(m); if (!by) this.known.set(m, (by = new Map())); const key = k * 64 + (m.version % 64); let ps = by.get(key);
       if (!ps) { const was = R.getRenderTarget(), fog = this.scene.fog; R.setRenderTarget(this.target()); /* shaders differ between picture and screen */ ps = []; const p = this.make(o, m, this.scene); if (p) ps.push(p); if (o.castShadow && (o as unknown as THREE.Mesh).isMesh) { this.scene.fog = null; const q = this.make(o, this.depth(o, m), this.scene); this.scene.fog = fog; if (q) ps.push(q); } R.setRenderTarget(was); by.set(key, ps); }
-      need.push(...ps); const cut = m.alphaTest > 0 || m.transparent; for (const v of Object.values(m)) this.picture(v, i.tex, cut); for (const u of Object.values(this.props(m).uniforms ?? {}) as THREE.IUniform[]) this.picture(u?.value, i.tex, cut); }
+      need.push(...ps); const cut = this.cut(m); this.numbers(m); for (const v of Object.values(m)) this.picture(v, i.tex, cut); for (const u of Object.values(this.props(m).uniforms ?? {}) as THREE.IUniform[]) this.picture(u?.value, i.tex, cut); }
     i.need = need; if (unpack) for (const t of i.tex) { const d = (t.image as HTMLImageElement).decode; if (d) { i.open++; d.call(t.image).catch(() => null).finally(() => i.open--); } }
   }
-  private picture(v: unknown, to: THREE.Texture[], cut: boolean) { const t = v as THREE.Texture & { isRenderTargetTexture?: boolean; isDepthTexture?: boolean }; if (cut && t?.isTexture) this.press.whole.add(t.source); if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && t.version > 0 && t.image && !to.includes(t) && !this.props(t).__webglTexture) to.push(t); }
+  /** Has the material holes that its pictures cut? userData.solid: no, it fades by other means. */
+  private cut(m: THREE.Material) { return !m.userData.solid && (m.alphaTest > 0 || m.transparent); }
+  /** Which pictures of a material are no colours: roughness and the like, and reliefs. These may be packed too, holes or not. */
+  private numbers(m: THREE.Material) { const { roughnessMap: r, metalnessMap: e, aoMap: a, normalMap: n } = m as THREE.MeshStandardMaterial; for (const t of [r, e, a]) if (t && t.source !== n?.source) this.press.rough.add(t.source); if (n && (m as THREE.MeshStandardMaterial).normalMapType === THREE.TangentSpaceNormalMap && ![r, e, a].some((t) => t?.source === n.source)) this.press.relief.add(n.source); }
+  private picture(v: unknown, to: THREE.Texture[], cut: boolean) { const t = v as THREE.Texture & { isRenderTargetTexture?: boolean; isDepthTexture?: boolean }; if (cut && t?.isTexture && !this.press.rough.has(t.source) && !this.press.relief.has(t.source)) this.press.whole.add(t.source); if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && t.version > 0 && t.image && !to.includes(t) && !this.props(t).__webglTexture) to.push(t); }
   private ahead: THREE.Texture[] = [];
   /** While the game loads: hands over the pictures of finished things whenever the page waits for a file or a helper anyway, so that the loading screen has less left to do at its end. */
   early(root: THREE.Object3D) {
-    const l = this.ahead, was = l.length, seen = new Set<THREE.Material>(); root.traverse((o) => { for (const m of list((o as Drawn).material)) if (!seen.has(m)) { seen.add(m); for (const v of Object.values(m)) if (!((v as THREE.Texture)?.image instanceof HTMLImageElement)) this.picture(v, l, m.alphaTest > 0 || m.transparent); } });
+    const l = this.ahead, was = l.length, seen = new Set<THREE.Material>(); root.traverse((o) => { for (const m of list((o as Drawn).material)) if (!seen.has(m)) { seen.add(m); this.numbers(m); for (const v of Object.values(m)) if (!((v as THREE.Texture)?.image instanceof HTMLImageElement)) this.picture(v, l, this.cut(m)); } });
     const turn = (d: IdleDeadline) => { while (l.length && d.timeRemaining() > 5) { const t = l.pop()!; if (!this.props(t).__webglTexture) try { this.press.send(t); this.spare.note(t); } catch (e) { console.warn('texture', t.name, e); } } if (l.length) requestIdleCallback(turn); }; if (!was && l.length) requestIdleCallback(turn);
   }
   /** Before each picture. ms: how long this may take. */

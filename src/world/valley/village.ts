@@ -1,5 +1,5 @@
 /** Houses, yard walls, poles and bridges of the valley tiles near the camera. A worker plans and builds them with the code of the town; here finished arrays go to the graphics card, one mesh in a frame. */
-import * as THREE from 'three'; import { here } from '../../city'; import type { Lists } from '../live'; import { Evening, rebase } from './evening';
+import * as THREE from 'three'; import { here } from '../../city'; /** squares of 32 m, for the floors */ const spot = (v: number) => (Math.floor(v / 32) + 0x4000); import type { Lists } from '../live'; import { Evening, rebase } from './evening';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
@@ -26,7 +26,7 @@ export class Village {
     const c = new MessageChannel(), w = g.world, M = this.maskTex; this.port = c.port1; this.evening = new Evening(g); M.minFilter = M.magFilter = THREE.NearestFilter; M.needsUpdate = true; this.root.name = 'villages'; g.scene.add(this.root); g.engine.adoptMaterial(this.wireMat);
     const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2, city: here }; this.W.postMessage(hello, [c.port2]);
     this.W.onerror = (e) => { this.broken = true; console.error('village worker: ' + e.message); }; this.W.onmessage = (e: MessageEvent<LayoutOut | CellOut>) => { const d = e.data; if (d.t === 'layout') this.plan(d); else { const s = this.pending.get(d.key); this.pending.delete(d.key); this.busy--; if (s) this.inbox.push({ s, d }); } };
-    w.floors.push((x, z, y) => { const L = this.floors.get(tileKey(tileAt(x), tileAt(z))); if (!L) return null; let r: number | null = null; for (const q of L) { const v = q.f(x, z, y); if (v !== null && v <= y + 1 && (r === null || v > r)) r = v; } return r; });
+    w.floors.push((x, z, y) => { const L = this.floors.get(spot(x) * 65536 + spot(z)); if (!L) return null; let r: number | null = null; for (const q of L) { const v = q.f(x, z, y); if (v !== null && v <= y + 1 && (r === null || v > r)) r = v; } return r; });
     this.ready = townTex.then((t) => { const T = { ...t, mask: M }; this.mats = [0, 1, 2].map((l) => townMaterial(T, l)); this.deps = [0, 1, 2].map((l) => townDepth(T, l, g.engine.uniforms.gSeason)); this.mats.forEach((m) => g.engine.adoptMaterial(m)); });
   }
   /** The tile is loaded or being loaded: its houses come as soon as the ground worker has sent it. */
@@ -58,7 +58,7 @@ export class Village {
     for (const s of t.slots[2]) this.request(s);
     const F = L.floors; for (let o = 0; o < F.length; o += 7) { const [x, z, ax, az, hw, hd, y] = F.subarray(o, o + 7), e = Math.hypot(hw, hd); this.addFloor(t, x - e, z - e, x + e, z + e, (a, b) => { const dx = a - x, dz = b - z; return Math.abs(dx * ax + dz * az) <= hw && Math.abs(dz * ax - dx * az) <= hd ? y : null; }); } for (const R of L.ramps) this.addRamp(t, R);
   }
-  private addFloor(t: Tile, x0: number, z0: number, x1: number, z1: number, f: Floor) { for (let k = tileAt(z0); k <= tileAt(z1); k++) for (let i = tileAt(x0); i <= tileAt(x1); i++) { const q = tileKey(i, k), L = this.floors.get(q); if (L) L.push({ t, f }); else this.floors.set(q, [{ t, f }]); } }
+  private addFloor(t: Tile, x0: number, z0: number, x1: number, z1: number, f: Floor) { for (let k = spot(z0); k <= spot(z1); k++) for (let i = spot(x0); i <= spot(x1); i++) { const q = i * 65536 + k, L = this.floors.get(q); if (L) L.push({ t, f }); else this.floors.set(q, [{ t, f }]); } }
   /** As in town/index.ts: the height is read from the grid of the ramp. */
   private addRamp(t: Tile, R: Ramp) {
     const P = R.p, W = R.nu + 1, e = R.nu * 3, f = R.nv * W * 3, ox = P[0], oz = P[1], ux = P[e] - ox, uz = P[e + 1] - oz, vx = P[f] - ox, vz = P[f + 1] - oz, uu = ux * ux + uz * uz, vv = vx * vx + vz * vz, xs = [ox, ox + ux, ox + vx, ox + ux + vx], zs = [oz, oz + uz, oz + vz, oz + uz + vz];

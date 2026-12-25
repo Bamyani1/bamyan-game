@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine';
 import type { SeasonName, Surface, Weather, WeatherKind } from '../core/types';
-import { WeatherClock } from '../core/post/weather';
+import { WeatherClock } from '../core/post/weather'; import { here } from '../city';
 import { Calendar, PHASE, lookAt, seasonOf, type Look } from './season';
 /** Single-scattering atmosphere for 2,500 m altitude. The same maths runs in GLSL (sky table) and JS (fog and light colours). */
 const RP = 6371e3, RA = 6471e3, ALT = 2550, KR = [5.5e-6, 13e-6, 22.4e-6], KO = [6.5e-7, 1.88e-6, 8.5e-8], KM = 4.2e-6, HR = 8e3, HM = 1.25e3, GM = 0.78, SUN = 20;
@@ -216,7 +216,7 @@ export class Sky implements Weather {
     this.lit.copy(el < -0.12 ? moon : this.sunDir); if (el >= -0.12) { this.lit.y = Math.max(this.lit.y, 0.02); this.lit.normalize(); }
     this.tint.setRGB(1 + 0.36 * hi, 1 + 0.02 * hi, 1 + 0.36 * hi); this.tintH.setRGB(1 + 0.05 * hi, 1 + 0.12 * hi, 1 + 0.55 * hi); U.gSunDir.value.copy(this.sunDir); U.gLightDir.value.copy(this.lightDir);
     U.gNight.value = Math.max(night, S(0.045 - el, 0, 0.1)) * this.power; /* lamps: on from sunset, before it is really dark */ const eye = this.lift(el, night); { const con = E.grade.uniforms.get('con'); if (con) con.value = 0.52 * (1 - 0.7 * S(0.1 - el, 0, 0.16)); } E.exposure = (1 - 0.07 * hi + eye) * (1 + 0.75 * st) * (1 - 0.24 * white * (1 - night)) * (1 + 0.5 * a.sand) * (1 + 0.35 * snowy * (1 - night)); /* the eye closes a little over white ground */ this.envMat.uniforms.gain.value = this.gain; /* in the map, because heritage sets environmentIntensity */
-    for (const m of [this.mat, this.envMat]) { m.uniforms.night.value = night; m.uniforms.glow.value = glow; m.uniforms.storm.value = st; m.uniforms.dim.value = S(0.1 - el, 0, 0.12); /* the high sky stays blue after sunset */ m.uniforms.dusty.value = a.dust; m.uniforms.veil.value = veil; m.uniforms.bow.value = this.air.after * S(el, 0.03, 0.12) * (1 - S(el, 0.55, 0.67)); }
+    for (const m of [this.mat, this.envMat]) { m.uniforms.night.value = night; m.uniforms.glow.value = glow; m.uniforms.storm.value = st; m.uniforms.dim.value = S(0.1 - el, 0, 0.12); /* the high sky stays blue after sunset */ m.uniforms.dusty.value = Math.max(a.dust, 0.7 * (here.haze ?? 0)); m.uniforms.veil.value = veil; m.uniforms.bow.value = this.air.after * S(el, 0.03, 0.12) * (1 - S(el, 0.55, 0.67)); }
     if (force) { this.weather(-1); this.clouds.jump(this.lit); }
     const dim = Math.abs(el) < 0.22, moved = Math.abs(this.time - this.last), key = force || moved >= (dim ? 0.008 : 0.035) || Math.abs(now - this.seen) >= 0.04 || (this.envDue && performance.now() - this.envAt > 130), fog = E.scene.fog as THREE.FogExp2;
     if (key || (dim && Math.abs(this.time - this.drawn) >= 0.002)) { this.drawn = this.time; const r = E.renderer, old = r.getRenderTarget(); r.setRenderTarget(this.lut); r.render(this.lutScene, this.lutCam); r.setRenderTarget(old); }
@@ -246,7 +246,7 @@ export class Sky implements Weather {
     { const k = this.night * (0.4 + 0.6 * (this.mat.uniforms.stary.value as THREE.Vector2).y); side.r += 0.017 * k; side.g += 0.032 * k; side.b += 0.058 * k; }
     const lowSun = S(0.42 - el, 0, 0.32) * S(el, -0.05, 0.03); /* smoke and dust of the valley, seen against the sun */ const eve = this.time > 12 ? S(0.42 - el, 0, 0.3) * S(el, -0.03, 0.05) : 0; // the day's dust hangs gold in the evening air
     // rain greys the far hills, dust turns them the colour of the ground
-    const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11, st = a.storm; side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st); to.lerp(side, 0.9 * st); side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust)); G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve + 1.3 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
+    const lf = side.r * 0.3 + side.g * 0.59 + side.b * 0.11, st = a.storm; side.lerp(new THREE.Color(lf * 0.6, lf * 0.63, lf * 0.68), 0.85 * st); to.lerp(side, 0.9 * st); side.lerp(new THREE.Color(lf * 1.22, lf * 0.97, lf * 0.63), Math.min(1, 1.3 * a.dust)); if (here.haze) side.lerp(new THREE.Color(lf * 1.1, lf * 0.99, lf * 0.86), here.haze); G.thick = this.fogBase * (a.haze * (1.25 - 0.1 * S(el, 0.3, 0.85) + 0.2 * eve + 1.3 * lowSun) * (1 - a.dust) + a.dust * 21 + 2.6 * a.rain + this.murk());
     if (a.fog + a.snow > 0.01) { const k = Math.min(1, a.fog * 1.2 + a.snow * 0.8); side.lerp(new THREE.Color(lf * 0.86, lf * 0.9, lf * 0.95), k); to.lerp(side, 0.75 * k); } if (a.sand > 0.01) { const k = Math.min(1, a.sand * 1.3); side.lerp(new THREE.Color(lf * 0.8, lf * 0.71, lf * 0.6), k); to.lerp(side, 0.7 * k); }
     G.side.copy(side); G.to.copy(to).sub(side).multiplyScalar(0.75 + 0.35 * eve + 0.9 * lowSun); G.up.copy(up);
   }
