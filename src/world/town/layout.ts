@@ -8,7 +8,7 @@ import { rampLength } from '../strips';
 import type { Building, Road, WorldJson } from '../world';
 import { extent, parts, towerSize, rectP } from './yards/shape';
 import { roomColliders } from './yards/rooms';
-import { flight, isTall } from './yards/hotel';
+import { flight, isTall, porch } from './yards/hotel';
 import { arcades } from './street/arcade';
 import { cutBack, fill } from './yards/cut';
 import { named } from './street/named';
@@ -43,8 +43,8 @@ export const TRADES = ['bakery', 'grocer', 'tailor', 'mobile', 'carpet', 'butche
 /** Signs drawn in signs.ts: this many versions of each trade. */
 export const SIGN_V = 4;
 
-/** Four corners that fill less than nine tenths of the rectangle round them. */
-const slant = (p: number[], R: Rect) => { let a = 0; for (let k = 0; k < 8; k += 2) a += p[k] * p[(k + 3) % 8] - p[(k + 2) % 8] * p[k + 1]; return Math.abs(a) / 2 < 3.6 * R.hw * R.hd; };
+/** Four corners that fill less than 97 % of the rectangle round them. */
+const slant = (p: number[], R: Rect) => { let a = 0; for (let k = 0; k < 8; k += 2) a += p[k] * p[(k + 3) % 8] - p[(k + 2) % 8] * p[k + 1]; return Math.abs(a) / 2 < 3.88 * R.hw * R.hd; };
 export class Town {
   segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], ramps: [], floors: [], wires: [], night: [], lamps: [], shops: [], rooms: [], halls: [], seats: [], soft: [], street: [], anchors: [], stats: {} };
   houses: House[] = []; private hg = new Map<number, number[]>(); private rects: Rect[] = []; private cg = new Map<number, number[]>(); private rowRects: Rect[] = []; private res: Rect[] = [];
@@ -300,7 +300,7 @@ export class Town {
   /** Adds an outbuilding inside a yard. */
   addHouse(H: House, R: Rect) { this.houses.push(H); this.hr.push(R); this.put(this.hg, R, this.houses.length - 1); this.cellAt(H.cx, H.cz).houses.push(H); }
   /** Yard wall with an open gate in front of a tall building; left out where a road, a house or water is in the way. Canopy posts are solid. */
-  private forecourts() { for (const H of this.houses) { if (!isTall(H) || H.shops || H.k === 'construction') continue; this.who = H; const E = extent(H), e = plan(H, this).edges[H.fe], d = e?.ops.find((o) => o.t === 'd'), c = d ? (d.x0 + d.x1) / 2 : e.l / 2, [cx, cz] = Town.pt(e, c, 0), u = (cx - H.cx) * E.ax + (cz - H.cz) * E.az; for (const s of [-1, 1]) this.fbox(e, c + s * 2.3 - 0.17, H.lo, 2.1, c + s * 2.3 + 0.17, H.y + 2.9, 2.44);
+  private forecourts() { for (const H of this.houses) { if (!isTall(H) || H.shops || H.k === 'construction') continue; this.who = H; const E = extent(H), e = plan(H, this).edges[H.fe], d = e?.ops.find((o) => o.t === 'd'), c = d ? (d.x0 + d.x1) / 2 : e.l / 2, [cx, cz] = Town.pt(e, c, 0), u = (cx - H.cx) * E.ax + (cz - H.cz) * E.az; if (porch(H, plan(H, this), this)) for (const s of [-1, 1]) this.fbox(e, c + s * 2.3 - 0.17, H.lo, 2.1, c + s * 2.3 + 0.17, H.y + 2.9, 2.44);
     let D = 0; for (const q of [11, 9, 7, 5.5]) { const w = E.u1 - E.u0, n = Math.max(8, Math.ceil(w / 4)); let ok = true; /* the whole yard: a road may run between the wall and the house */ for (let v = q; v > 0 && ok; v -= 2) for (let t = 0; t <= n && ok; t++) { const [x, z] = E.at(E.u0 + (w * t) / n, E.v1 + v); ok = this.edge(x, z).d > 0.6 && (v < q || (this.houseAt(x, z) < 0 && this.river(x, z) > 2)); } if (ok) { D = q; break; } } if (!D) continue;
     const seg = (a: [number, number], b: [number, number]) => { if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5) this.wall(a[0], a[1], b[0], b[1], 1.7, 0.36, 2, H.s); }, F = E.v1 + D; seg(E.at(E.u0, E.v1), E.at(E.u0, F)); seg(E.at(E.u0, F), E.at(u - 2.2, F)); seg(E.at(u + 2.2, F), E.at(E.u1, F)); seg(E.at(E.u1, F), E.at(E.u1, E.v1)); const g = E.at(u - 2.2, F), gm = E.at(u, F); this.cellAt(gm[0], gm[1]).gates.push({ x: g[0], z: g[1], ax: E.ax, az: E.az, w: 4.4, h: 2.3, s: -0.4, y: this.height(gm[0], gm[1]) }); } this.who = null; }
   /** Enclosure walls drawn on the open map. */
