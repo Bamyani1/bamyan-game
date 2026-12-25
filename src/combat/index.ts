@@ -87,7 +87,7 @@ export const mounted = (g: Game) => {
   return {
     bullet: (from: V3, dir: V3, gun: Plain, by: Vehicle): Struck => { const l = w.shoot({ from, dir, gun: { damage: gun.damage, range: gun.range, speed: 850 }, by: mine(by), skip: by.body }); return l.struck; },
     lob: (from: V3, vel: V3, gun: Plain, by: Vehicle) => w.lob({ from, vel, by: mine(by), skip: by.body, damage: gun.damage, radius: 6.5 }),
-    flash: (at: V3, dir: V3, gun: Plain) => w.flash(at, dir, { loud: gun.speed ? 150 : 260 }, w.me),
+    flash: (at: V3, dir: V3, gun: Plain) => w.flash(at, dir, { loud: gun.speed ? 150 : 260, kick: { up: 0, side: 0, back: 1, push: gun.speed ? 2.6 : 1.6 } }, w.me),
     help: (cam: { yaw: number; pitch: number }, from: V3, dt: number, by: Vehicle) => w.help(cam, from, dt, { zoom: (cam as { scope?: number }).scope, skip: by }),
   };
 };
