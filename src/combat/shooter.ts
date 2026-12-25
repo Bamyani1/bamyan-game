@@ -16,7 +16,7 @@ declare module '../core/types' { interface Settings { /** × speed of the view w
 export interface Own { gun: Gun; held: Held; rounds: number; spare: number }
 const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _a = V(), _b = V(), _c = V(), soft = (x: number) => x * x * (3 - 2 * x), clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), rand = () => Math.random() * 2 - 1;
 const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
-const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
+const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, -0.62, 'ZXY')).setPosition(-0.04, -0.17, -0.17));
 const TAN = Math.tan(THREE.MathUtils.degToRad(29)), HOLDS = 4.5;
 
 /** The guns of the player: what the buttons do, where the barrel points, how a shot shakes the view, and through what he looks. */
