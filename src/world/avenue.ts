@@ -23,8 +23,12 @@ function young(roads: Road[], trees: Float32Array, plots: number[][], add: numbe
 export function rows(roads: Road[], trees: Float32Array, plots: number[][]): Float32Array {
   const r = avenueOf(roads); if (!r) return trees; const add: number[] = []; young(roads, trees, plots, add); const line: [number, number][] = []; along(r, 4, (x, z, _a, _b, s) => { if (s > FREE) line.push([x, z]); });
   const own = (x: number, z: number) => x > -420 && x < -270 && z < -90 && z > -660 && line.some(([a, b]) => Math.hypot(a - x, b - z) < 9.5), keep: number[] = []; for (let i = 0; i < trees.length; i += 6) if (!own(trees[i], trees[i + 2])) for (let k = 0; k < 6; k++) keep.push(trees[i + k]);
-  for (const side of [-1, 1]) { let i = side + 2; along(r, 3.1, (x, z, tx, tz, s) => { i++; if (s < FREE || hash(i, side) < 0.07) return; const d = r.w / 2 + 1.75 + hash(i, 3) * 0.8, q = (hash(i, 5) - 0.5) * 1.3; add.push(x - tz * side * d + tx * q, 0, z + tx * side * d + tz * q, 0, 0.92 + hash(i, 7) * 0.45, hash(i, 9) * 6.283); }); }
+  for (const side of [-1, 1]) { let i = side + 2; along(r, 3.6, (x, z, tx, tz, s) => { i++; if (s < FREE || hash(i, side) < 0.07) return; const d = r.w / 2 + 1.75 + hash(i, 3) * 0.8, q = (hash(i, 5) - 0.5) * 1.3; add.push(x - tz * side * d + tx * q, 0, z + tx * side * d + tz * q, 0, 0.92 + hash(i, 7) * 0.45, hash(i, 9) * 6.283); }); }
   return new Float32Array([...keep, ...add]);
+}
+/** Bare earth lies under the planted rows of these roads, as on the videos: no thicket grows there. */
+export function swept(roads: Road[]) {
+  const C = 4, key = (x: number, z: number) => Math.round(x / C + 4096) * 8192 + Math.round(z / C + 4096), S = new Set<number>(), r = avenueOf(roads); for (const w of r ? [r, ...townWays(roads)] : []) along(w, C, (x, z, tx, tz) => { for (let d = -w.w / 2 - 5; d <= w.w / 2 + 5; d += C / 2) S.add(key(x - tz * d, z + tx * d)); }); return (x: number, z: number) => S.has(key(x, z));
 }
 /** The lamp square is laid with the same slabs as the road to the cliff. */
 export function slabs(roads: Road[]) { for (const r of roads) { let all = true; for (let k = 0; k < r.p.length; k += 3) if (Math.hypot(r.p[k] + 296, r.p[k + 2] + 91) > 24) { all = false; break; } if (all) r.s = 'concrete'; } }
