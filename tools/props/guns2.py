@@ -73,7 +73,7 @@ def more(gun,o):
     L=[]
     if gun=='m4':  # a small sight with a red dot from another model, and a rear sight that stands up behind it
         q,_,_=read(f'{RAW}/73e9323b/m.glb');q=q[3];p=q['p']@BACK.T*(.716/379.2)*.9;l=loose(dict(p=p,t=q['t']));X=p[q['t']];c=X.mean(1);k=X[l==11].reshape(-1,3);k=(k.min(0)+k.max(0))/2;n=unit(np.cross(X[:,1]-X[:,0],X[:,2]-X[:,0]));lens=np.isin(l,(7,11))&(abs(n[:,2])>.9)&(np.hypot(*(c-k)[:,:2].T)<.0098)
-        m=keep({**q,'p':p},~np.isin(l,(8,12,13,14,15))&~lens);to=np.array([-4.174,.0765-.0702+.004,-4.062-.0432]);m['p']=m['p']+to;m['n']=m['n']@BACK.T;m['src']=np.full(len(m['t']),MADE['alloy']);m['uv']=m['uv']%1.000001+[90,0];P,T=lathe([(.0098,-.0002),(.0098,.0575)],20,k+to);L+=[('body',m),('body',made(P,T[:,::-1],'rubber'))]
+        m=keep({**q,'p':p},~np.isin(l,(8,12,13,14,15))&~lens);d=(m['p']-k)[:,:2];r=np.hypot(*d.T);h=(r<.0102)&(r>.004)&(m['p'][:,2]>k[2]-.008)&(m['p'][:,2]<k[2]+.066);m['p'][h,:2]+=(d*(.0102/np.maximum(r,1e-6)-1)[:,None])[h];to=np.array([-4.174,.0765-.0702+.004,-4.062-.0432]);m['p']=m['p']+to;m['n']=m['n']@BACK.T;m['src']=np.full(len(m['t']),MADE['alloy']);m['uv']=m['uv']%1.000001+[90,0];P,T=lathe([(.0098,-.0002),(.0098,.0575)],20,k+to);L+=[('body',m),('body',made(P,T[:,::-1],'rubber'))]
         x,y,z=-4.174,.111,-4.176;up=[box((x,.0955,z),(.013,.010,.005)),box((x-.0085,.0988,z),(.003,.020,.010)),box((x+.0085,.0988,z),(.003,.020,.010)),ring(.0021,.0062,-.0015,.0015,14,(x,y,z))];L.append(('body',made(*box((x,.087,z),(.024,.010,.016)),'alloy')));hinge=np.array([x,.0885,z]);L+=[('iron',made(turned(P-hinge,'x',math.pi/2)+hinge,T,'alloy')) for P,T in up]
     if gun in('m4','m16'): top=.111 if gun=='m4' else .1132;L.append(('body',made(*box((-4.174,(top+.106)/2,-4.172+(.381 if gun=='m4' else .531)),(.0017,top-.106,.0017)),'steel')))
     if gun=='m16':
@@ -84,7 +84,7 @@ def more(gun,o):
     if gun=='scar':  # its window was only painted on
         a,b=port(o);x=o[50]['p'][:,0].mean();y=(a[1]+b[1])/2;P=np.array([(q,y_,z) for q in(x+.0002,x+.024) for y_ in(a[1]-.0015,b[1]) for z in(a[2],b[2])]);T=box((0,0,0),(1,1,1),True)[1];L+=[('body',made(P,T[np.isin(T,(0,1,2,3)).sum(1)<3],'dark')),('bolt',made(*lathe([(0,a[2]-.004),(.0098,a[2]-.004),(.0098,b[2]-.018),(.0075,b[2]-.018),(.0075,b[2]-.001),(0,b[2]-.001)],16,(x+.0125,y,0)),'steel'))]
     if gun=='mp5': L.append(('body',made(*box((.0145,.1351-.052,.2992-.092),(.002,.0102,.002)),'steel')))
-    if gun=='m249': L+=[('body',made(*box((0,.1915-.03,.5475-.19),(.0018,.011,.0018)),'steel')),*[('cover',made(*q,'steel')) for q in(ring(.0028,.0060,-.002,.002,14,(0,.1983-.03,-.066-.19)),box((0,.1932-.03,-.0705-.19),(.0056,.003,.0255)))]]
+    if gun=='m249': L+=[('body',made(*box((0,.1915-.03,.5475-.19),(.0018,.011,.0018)),'steel')),('+cover',made(*ring(.0028,.0060,-.002,.002,14,(0,.1983-.03,-.066-.19)),'steel')),('cover',made(*box((0,.1932-.03,-.0705-.19),(.0056,.003,.0255)),'steel'))]
     if gun=='m24': L.append(('bolt',made(*lathe([(0,-.135),(.0088,-.135),(.0088,-.018),(.0062,-.018),(0,-.018)],16,(7.4615,-5.584,0)),'steel')));L.append(('body',made(*lathe([(.0048,-.009),(.0048,0),(.0112,0)],14,(7.4612,-5.5907,.6075)),'steel')))
     if gun=='m249':
         q=o[0];l=loose(q);L+=[('cover' if k==111 else 'body',dome(keep(q,l==k))) for k in(109,111,73,102)]+[('cover' if k==36 else 'body',dome(keep(q,l==k))) for k in(36,43)]
