@@ -30,6 +30,7 @@ interface Runner {
   look: number;
   stage: 'wait' | 'come' | 'on';
   t: number;
+  /** when he saw him last */ sawT: number;
 }
 type Car = Vehicle & { beam?: boolean; ctl?: { gas: number; brake: number; steer: number; hand: boolean }; place(x: number, z: number, yaw: number): void };
 const length = (l: P[]) => l.reduce((s, p, i) => (i ? s + hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
@@ -268,6 +269,7 @@ export class Post {
         look: 50 + (this.runners.length % 5),
         stage: 'wait',
         t: 0,
+        sawT: -99,
       };
     /* those who wait out of sight are there from the beginning, so that nothing has to be loaded in the fight */ if (who.from.length || wave.ride)
       this.spawn(r);
@@ -319,6 +321,9 @@ export class Post {
     if (w.say) this.latif(w.say);
     if (w.ride && this.car) {
       this.ride = { t: 0, stood: -1, wave: w };
+      /* it is on its way already */ const c = this.car as Car & { setKin(on: boolean, v?: number): void };
+      c.setKin(true);
+      c.setKin(false, w.ride.speed);
       this.car.setAi({ mode: 'path', points: [w.ride.from, w.ride.to], speed: w.ride.speed });
     }
   }
@@ -378,6 +383,17 @@ export class Post {
       } else if (r.t > 6 && !n.ride) this.free(r);
     }
   }
+  /** Who sees him for the first time, or again after a while, calls it out. The mind calls only when nobody had told them yet. */
+  private spy() {
+    if (!this.space.words) return;
+    const now = this.g.time,
+      me = this.war.me;
+    for (const r of this.runners) {
+      if (r.stage !== 'on' || !r.s?.alive || !minds(this.g).of(r.s)?.sees(me)) continue;
+      if (now - r.sawT > 8) (r.s as Soldier & { cry(c: Cry): void }).cry('seen');
+      r.sawT = now;
+    }
+  }
   private drive(dt: number) {
     const q = this.ride,
       v = this.car;
@@ -425,6 +441,7 @@ export class Post {
     }
     this.men(dt);
     this.drive(dt);
+    this.spy();
     if (i === W.length && out && !alive) this.finish(true);
     else if (this.t > LIMIT) this.finish(false);
   }

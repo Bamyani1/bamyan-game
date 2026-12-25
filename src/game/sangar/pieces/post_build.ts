@@ -43,8 +43,13 @@ const boards = once(() =>
       x.fillRect(0, 190, 256, 66);
     }),
   );
-const woodMat = once(() => std(0xffffff, 0.92, { map: boards(), bumpMap: boards(), bumpScale: 1.2 })),
-  stoneMat = once(() => std(0xffffff, 0.96, { map: cast(), bumpMap: cast(), bumpScale: 0.8 })),
+const tiled = (t: THREE.Texture) => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+};
+const woodMat = once(() => std(0xffffff, 0.92, { map: tiled(boards()), bumpMap: boards(), bumpScale: 1.2 })),
+  stoneMat = once(() => std(0xffffff, 0.96, { map: tiled(cast()), bumpMap: cast(), bumpScale: 0.8 })),
+  sackMat = once(() => std(0x5c4c36, 1)),
   bulbMat = once(() => std(0xffe2b0, 0.5, { emissive: 0xffc27a, emissiveIntensity: 9 })),
   deadMat = once(() => std(0x6d6455, 0.5));
 /** A box whose picture keeps its size, so many times to the metre. */
@@ -69,6 +74,7 @@ function look(c: Cover) {
   if (c.kind === 'bags') {
     const n = Math.max(3, Math.round(a * 4));
     o.add(sandbags(n));
+    /* no light between the bags */ mesh(box(a * 2 - 0.34, b * 2 - 0.1, d), sackMat(), 0, b - 0.05, 0, o);
     if (b > 0.5) {
       const top = sandbags(n);
       top.position.y = 0.426 - (1.29 - 2 * b) / 2;

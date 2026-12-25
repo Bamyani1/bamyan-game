@@ -143,7 +143,7 @@ export const NEW: Space = {
       when: 1,
       most: 30,
       say: 'Truck! Off the road!',
-      ride: { from: [334, -240], to: [287, -238.6], speed: 13 },
+      ride: { from: [326, -240], to: [287, -238.6], speed: 13 },
       men: [
         { at: [286, -237], from: [] },
         { at: [287, -238.5], from: [] },
