@@ -3,7 +3,9 @@ import { digits, type Pair } from '../../../../core/read';
 import type { CameraShot, Npc, NpcModel } from '../../../../core/types';
 import { digs, shovel } from '../../../chapter2/snow';
 import { onRoad, sack, type Spot } from '../../../kit';
+import { Hands } from '../../../life/hands';
 import { heap, Puffs, share } from '../../../life/things';
+import type { Rig } from '../../../../actors/rig';
 import type { Beat, Run, Said } from '../../../run';
 import { two } from '../../../story';
 import type { TaleMission } from '../../info';
@@ -34,7 +36,7 @@ const lose = (m: Run, f: () => void) => void (m.data.things as (() => void)[]).p
 function clear(m: Run) { for (const f of ((m.data.things as (() => void)[] | undefined) ?? []).splice(0)) f(); m.data.things ??= []; m.g.player.carry(null); m.g.ui.over(null); for (const n of m.people.values()) n.remove(); m.people.clear(); }
 /** One picture of the mission: built behind the black, or by the checkpoint when play goes on here. `title`: how much later it is. */
 async function stage(m: Run, id: string, make: () => Promise<void> | void, title?: Pair) {
-  const g = m.g; if (m.data.stage === id) return; const go = !!m.data.stage; if (go) { g.player.setControl(false); await m.guard(g.ui.fade(1, 0.6)); g.ui.hush(); } if (!m.data.stage) m.after(() => { for (const f of ((m.data.things as (() => void)[] | undefined) ?? []).splice(0)) f(); g.ui.over(null); }); m.data.stage = id; clear(m); await m.guard(make());
+  const g = m.g; if (m.data.stage === id) return; const go = !!m.data.stage; if (go) { g.player.setControl(false); await m.guard(g.ui.fade(1, 0.6)); let t = 0; await m.until((dt) => (t += dt) > 2.6 || !g.ui.talking); g.ui.hush(); } if (!m.data.stage) m.after(() => { for (const f of ((m.data.things as (() => void)[] | undefined) ?? []).splice(0)) f(); g.ui.over(null); }); m.data.stage = id; clear(m); await m.guard(make());
   if (go) { if (title) { g.ui.banner(title[0], ['', title[1]]); await m.wait(2.6); } else await m.wait(0.4); g.player.setControl(true); void g.ui.fade(0, 0.8); }
 }
 /** Below: the same dim hour whatever the clock says, and only the thunder that the sign knows. */
@@ -202,12 +204,20 @@ async function wet(m: Run) {
   const bail = async () => { for (;;) { await m.until(() => high || F.through); if (F.through) return; const ears = m.data.ears as Ears; ears.show(false); m.remark(chat(m, NIGHT.deep)); await m.use(...GOAL.bail, at.clone().add(V(0, 0.7, 0)), DO.bail, 2.2, at, { name: DO.bucket, nudge: chat(m, NIGHT.bail) }); P.setControl(false); for (let i = 0; i < 4; i++) { void P.play('pickup'); g.audio.play('splash', { pos: at, vol: 0.6 }); const a = deep, b = Math.max(0.06, deep - 0.1); let t = 0; await m.until((dt) => { t += dt; set(a + (b - a) * Math.min(1, t / 1.2)); return t > 1.25; }); g.audio.play('pour', { pos: at, vol: 0.8 }); } void P.play(null); P.setControl(true); high = false; ears.show(true); m.remark(chat(m, NIGHT.dry)); (m.data.show as () => void)(); } };
   await Promise.all([work, bail()]); m.chat([chat(m, NIGHT.through)]); await inside(m, 'wet', NIGHT.yusuf);
 }
+/** He takes the outer edge of a shelf with both hands and walks sideways with it. */
+async function push(m: Run, o: THREE.Object3D, to: V3) {
+  const g = m.g, P = g.player as unknown as Mover, from = o.position.clone(), d = to.clone().sub(from).setY(0).normalize(), f = V(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)), h = new Hands(), left = f.x * d.z - f.z * d.x > 0 ? 1 : 0; let t = -0.7;
+  const spot = (a: number, b: number, y: number) => o.position.clone().addScaledVector(d, a).addScaledVector(f, b).setY(DEEP + y), end = () => { P.guide = P.pose = null; }; m.after(end, true);
+  P.pose = (r, dt) => { if (t > -0.35) { h.stance(1); h.bend(0.22); h.world(1 - left, spot(-0.93, 0.16, 1.22), { grip: 0.6 }); h.world(left, spot(-0.3, 0.19, 1.13), { grip: 0.7 }); } h.apply(r, dt); };
+  await m.until((dt) => { if (t < 0 && t + dt >= 0) g.audio.play('stone', { pos: from, vol: 0.8, rate: 0.7 }); t += dt; const k = Math.max(0, Math.min(1, t / 2.4)), e = k * k * (3 - 2 * k); o.position.lerpVectors(from, to, e); const q = spot(-0.62, 0.62, 0); P.guide = { x: q.x, z: q.z, yaw: Math.atan2(-f.x, -f.z), hand: null, side: 0 }; return k >= 1; }); g.audio.play('thud', { pos: to }); await m.wait(0.2); end();
+}
+type Mover = { guide: { x: number; z: number; yaw: number; hand: V3 | null; side: number } | null; pose: ((r: Rig, dt: number) => void) | null };
 /** The tinsmith is afraid of a hole in his wall: first a word, then his hammer helps, then the shelf hides the hole. */
 async function tin(m: Run) {
   const g = m.g, P = g.player, c = cell(m), F = wall(m), pal = m.people.get('mate')!, near = c.on('hawa-tin', -(BITE.tin[0] + 0.7) - 1.7, 0.25); P.teleport(near.x, near.z, near.yaw, DEEP); const T = (s: number, u: number, d: number, k: number): CameraShot => { const p = F.point(u, 1.55, -s), q = F.point(k, 1.3, d); return { from: [p.x, p.y, p.z], look: [q.x, q.y, q.z], to: [p.x + (q.x - p.x) * 0.05, p.y, p.z + (q.z - p.z) * 0.05], fov: 44, dur: 6, ease: 'linear' }; };
   await m.scene([say(m, NIGHT.last, { cam: T(4.4, 0.4, 0, 0) }), say(m, NIGHT.afraid, { cam: T(3.1, -0.5, 0.3, 0.1), do: () => g.audio.play('knock', { pos: F.point(0, 1.2, 1) }) }), say(m, NIGHT.shelf, { cam: T(0.35, -0.55, -2.2, 0.2) }), say(m, NIGHT.trust, { cam: T(3.1, -0.5, 0.3, 0.1) })]);
   await tunnel(m, { goal: digTo('tin'), covers: [thunder(g, SAFE.thunder, 16, [[1, 7.5]]), hammer(m, F.point(0, 1.2, 4))], nudge: NIGHT.nudge, helper: pal }); m.chat([chat(m, NIGHT.through)]);
-  const o = shelf(), from = c.spot('tin', -3.95, 1.75), to = c.at('tin', -3.95, 0); thing(m, o, from); await inside(m, 'tin', NIGHT.open); await m.use(...GOAL.shelf, c.at('tin', -3.8, 1.6, 1.3), DO.push, 2.4, c.at('tin', -3.6, 1.6, 1), { name: DO.shelf, nudge: chat(m, NIGHT.push) }); P.setControl(false); g.audio.play('stone', { pos: to, vol: 0.8, rate: 0.7 }); let t = 0; await m.until((dt) => { t += dt; const k = Math.min(1, t / 1.8), e = k * k * (3 - 2 * k); o.position.set(from.x + (to.x - from.x) * e, DEEP, from.z + (to.z - from.z) * e); return k >= 1; }); g.audio.play('thud', { pos: to }); P.setControl(true); await m.wait(0.4);
+  const o = shelf(), from = c.spot('tin', -3.95, 1.75), to = c.at('tin', -3.95, 0); thing(m, o, from); await inside(m, 'tin', NIGHT.open); await m.use(...GOAL.shelf, c.at('tin', -3.8, 1.6, 1.3), DO.push, 2.4, c.at('tin', -3.6, 1.6, 1), { name: DO.shelf, nudge: chat(m, NIGHT.push) }); await push(m, o, to); await m.wait(0.4);
   await m.scene([say(m, NIGHT.hidden, { cam: shot(c, 'tin', [0.6, -0.7, 1.6], [-3.9, 0.1, 1.1], 46) })]);
 }
 /** Bibi Hawa's cellar full of earth, with her scale. */
