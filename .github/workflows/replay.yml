@@ -38,7 +38,7 @@ jobs:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.jobs }}
     name: ${{ matrix.job }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm # loads the game twice as fast as ubuntu-latest, 86 s against 160
     timeout-minutes: 25
     strategy: { fail-fast: false, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
     steps:
@@ -47,6 +47,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium --no-shell > /dev/null && echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -1)" >> "$GITHUB_ENV"
       - env: { JOB: '${{ matrix.job }}', BLIND: '1', FAST: "${{ inputs.fast || '4' }}", LONG: '18' }
         run: |
           npm run replay -- "$JOB" | tee out.txt; CODE=${PIPESTATUS[0]}
