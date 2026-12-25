@@ -119,12 +119,24 @@ _, weld = np.unique(np.round(HV, 5), axis=0, return_inverse=True); weld = weld.r
 for i, w in enumerate(weld): par[root(i)] = root(first.setdefault(w, i))
 for t in HT: par[root(t[1])] = root(t[0]); par[root(t[2])] = root(t[0])
 isle = np.array([root(i) for i in range(len(HV))]); mane = (HV[:, 1] > 1.2) & (HV[:, 2] > .2); skin = cKDTree(BV); off = skin.query(HV)[0]; print('strips', len(np.unique(isle)))
+# the mane was cut to stand up; it is grown and combed over to the right side of the neck, the forelock over the forehead
+rng = np.random.default_rng(11); mid = np.abs(BV[:, 0]) < .012; cr = BV[mid & (BV[:, 1] > 1.2) & (BV[:, 2] > .25) & (BV[:, 2] < 1.3)]; e = np.linspace(.25, 1.3, 43); top_ = np.array([cr[np.abs(cr[:, 2] - z) < .03][:, 1].max() if (np.abs(cr[:, 2] - z) < .03).any() else np.nan for z in e]); top_ = np.interp(e, e[~np.isnan(top_)], top_[~np.isnan(top_)])
+vn = np.zeros_like(BV); f = np.cross(BV[BT[:, 1]] - BV[BT[:, 0]], BV[BT[:, 2]] - BV[BT[:, 0]])
+for k in range(3): np.add.at(vn, BT[:, k], f)
+vn = unit(vn)
+def on_skin(p): d, i = skin.query(p, k=10); w = 1 / (d + .004); w /= w.sum(); return (BV[i] * w[:, None]).sum(0), unit((vn[i] * w[:, None]).sum(0)[None])[0]
 for r in np.unique(isle):
     q = isle == r
     if not mane[q].all(): continue
-    v = HU[q, 1]; hi = v[HV[q, 1].argmax()]; u = np.abs(v - hi); u = u / max(1e-6, u.max()); z = HV[q, 2].mean(); lock = z > 1.13; k = .55 * sm(.15, 1, u) * (1 if not lock else .8); top = HW[q][u < .25].mean(0); top[[ID['ear_L'], ID['ear_R']]] = 0; top /= top.sum(); n = np.zeros((q.sum(), len(JN)))
+    v = HU[q, 1]; lo, hi = v < v.min() + .04, v > v.max() - .04; root = v.min() if off[q][lo].mean() < off[q][hi].mean() else v.max(); u = np.abs(v - root); u = u / max(1e-6, u.max()); z = HV[q][u < .1, 2].mean(); lock = z > 1.12; c = [P1[ID[f'mane{i}']][2] for i in (1, 2, 3)]; f = np.interp(z, c, [0, 1, 2.]); a = int(min(1, f))
+    z = z if lock else z + rng.uniform(-.03, .03); side = -1 if rng.random() < .93 else 1; way = np.array([rng.uniform(-.5, .5), 0, 1.]) if lock else np.array([side, 0, rng.uniform(-.3, .0)]); L = rng.uniform(.13, .20) if lock else rng.uniform(.15, .25) * np.interp(z, [.4, .55, 1], [.55, 1, 1]); lift = rng.uniform(.004, .022); n = 26; p = np.array([rng.uniform(-.012, .012), np.interp(z, e, top_), min(z, 1.17) if lock else z]); G = []; w = []
+    for i in range(n):
+        x, nn = on_skin(p); t = i / (n - 1); G.append(x + nn * (.004 + lift * np.sin(np.pi * min(1, .12 + t * .75)) + .010 * t)); w.append(np.cross(nn, way)); d = way * np.exp(-t * L / .035) + np.array([0, -1.1, way[2] * .35]); d = d - nn * (d @ nn); p = x + d / np.linalg.norm(d) * L / (n - 1)
+    G = np.array(G); across = HU[q, 0]; across = (across - across.mean()) / max(1e-6, np.ptp(across)); wd = rng.uniform(.035, .055); T_ = np.gradient(G, axis=0); w = np.cross(T_, np.cross(np.array(w), T_)); w = w / np.linalg.norm(w, axis=1, keepdims=True); k = u * (n - 1); at = lambda A: np.stack([np.interp(k, np.arange(n), A[:, j]) for j in range(3)], 1)
+    HV[q] = at(G) + at(w) * (across * wd * (1 - .35 * u))[:, None]
+    k = .6 * sm(.12, 1, u); top = HW[q][u < .25].mean(0); top[[ID['ear_L'], ID['ear_R']]] = 0; top /= top.sum(); n = np.zeros((q.sum(), len(JN)))
     if lock: n[:, ID['lock']] = 1
-    else: c = [P1[ID[f'mane{i}']][2] for i in (1, 2, 3)]; f = np.interp(z, c, [0, 1, 2.]); a = int(min(1, f)); n[:, ID['mane1'] + a] = 1 - (f - a); n[:, ID['mane1'] + a + 1] = f - a
+    else: n[:, ID['mane1'] + a] = 1 - (f - a); n[:, ID['mane1'] + a + 1] = f - a
     HW[q] = top * (1 - k)[:, None] + n * k[:, None]
 
 # ---- saddle, blanket, girth, breast strap, bridle: laid on the skin
@@ -136,7 +148,10 @@ def normals(V, T, weld=None):
 BN = normals(BV, BT, w0); rng = np.random.default_rng(3); ar = np.linalg.norm(np.cross(BV[BT[:, 1]] - BV[BT[:, 0]], BV[BT[:, 2]] - BV[BT[:, 0]]), axis=1); t = BT[rng.choice(len(BT), 260000, p=ar / ar.sum())]; g = rng.dirichlet((1, 1, 1), len(t))[..., None]; SK = (BV[t] * g).sum(1); SN = unit((BN[t] * g).sum(1)); SW = (BW[t] * g).sum(1); trunk = (SK[:, 1] > .72) & (SW[:, [i for n, i in ID.items() if n[:3] in ('FL_', 'FR_', 'HL_', 'HR_') and 'scap' not in n and 'upper' not in n and 'thigh' not in n]].sum(1) < .3); ST, SA = cKDTree(SK[trunk]), cKDTree(SK)
 class Part:
     def __init__(s): s.V, s.T, s.U, s.W, s.N = [], [], [], [], []; s.n = 0
-    def add(s, V, T, U, W, N=None): V = np.asarray(V, float); T = np.asarray(T, int); s.V.append(V); s.T.append(T + s.n); s.U.append(np.asarray(U, float)); s.W.append(W); s.N.append(normals(V, T) if N is None else N); s.n += len(V)
+    def add(s, V, T, U, W, N=None):
+        V = np.asarray(V, float); T = np.asarray(T, int); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); c = V[T].mean(1); k = (f * SN[SA.query(c)[1]]).sum() / np.linalg.norm(f, axis=1).sum(); k = k if abs(k) > .3 else ((c - V.mean(0)) * f).sum()  # the outer side is the one away from the skin
+        if k < 0: T = T[:, ::-1]
+        s.V.append(V); s.T.append(T + s.n); s.U.append(np.asarray(U, float)); s.W.append(W); s.N.append(normals(V, T) if N is None else N); s.n += len(V)
     def done(s): return map(np.concatenate, (s.V, s.T, s.U, s.W, s.N))
 TK = Part(); SHEET = dict(rug=(0, 0, .5, 1), leather=(.5, 0, .75, .5), wool=(.75, 0, 1, .5), metal=(.5, .5, .75, 1), wood=(.75, .5, 1, 1))
 def sheet(k, u, v): a, b, c, d = SHEET[k]; e = .006; return np.stack([a + e + (c - a - 2 * e) * np.clip(u, 0, 1), b + e + (d - b - 2 * e) * np.clip(v, 0, 1)], -1)
