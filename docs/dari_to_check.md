@@ -2991,6 +2991,105 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | رویا | Roya | names |
 | علی | Ali | names |
 | عنایت | Enayat | names |
+| گرگک | Gorgak | The Night They Came |
+| شبی که آمدند | The Night They Came | The Night They Came |
+| شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
+| لطیف بعد از نیم‌شب زنگ می‌زند: لشکر تاریک پیش دروازه‌اش است. | Latif calls after midnight: the Dark Army is at his gate. | The Night They Came |
+| لطیف و برادرش عنایت در خطر استند. جان باید پیش از آن که عسکرها عنایت را ببرند، به خانه‌شان برسد. | Latif and his brother Enayat are in danger. Jan must reach their house before the soldiers take Enayat. | The Night They Came |
+| جان! بیدار شو. لشکر تاریک به شهر آمده. پیش دروازه ما استند! | Jan! Wake up. The Dark Army is in the town. They are at our gate! | The Night They Came |
+| پیش دروازه شما؟ چرا از شما؟ | At your gate? Why yours? | The Night They Came |
+| برادرم را می‌خواهند. نام عنایت را صدا می‌کنند. زود بیا، ج | They want my brother. They are calling Enayat's name. Come quick, J | The Night They Came |
+| لطیف؟ لطیف! | Latif? Latif! | The Night They Came |
+| لطیف و برادرش عنایت پهلوی ترمینل زندگی می‌کنند. بیا، گرگک. | Latif and his brother Enayat live by the bus station. Come, Gorgak. | The Night They Came |
+| عنایت تیلفون‌های تمام این وطن را ساخته. از او چی می‌خواهند؟ | Enayat built the telephones of this whole country. What do they want from him? | The Night They Came |
+| آن طرف نرو بچیم! طرف مغاره‌ها، همه طرف مغاره‌ها! | Not that way, son! To the caves, everybody to the caves! | The Night They Came |
+| لطیف آنجاست. | Latif is down there. | The Night They Came |
+| چی شده، گرگک؟ | What is it, Gorgak? | The Night They Came |
+| پنج موتر. همه طرف بازار می‌روند. | Five trucks. They all go to the bazaar. | The Night They Came |
+| تیر شدند. حالا! | They are past. Now! | The Night They Came |
+| سر پل پیره‌دار است، و یک چراغ. باید از بین آب برویم. | Guards on the bridge, and a light. We must go through the water. | The Night They Came |
+| برو گرگک. سروصدا کن. | Go, Gorgak. Make some noise. | The Night They Came |
+| آنجا! چیزی شور خورد. ها، سگ است. | There! Something moved. Ah. A dog. | The Night They Came |
+| تو را سگ گفت. پسان همرایش گپ می‌زنیم. | He called you a dog. We will talk to him about that later. | The Night They Came |
+| آب! قالین را بگذار، آب بیار! | Water! Leave the carpets, bring water! | The Night They Came |
+| اینجا! پایم زیر دستک مانده. | Here! My leg is under the beam. | The Night They Came |
+| چهل سال است می‌گویم این بام ترمیم کار دارد. | Forty years I have said this roof must be repaired. | The Night They Came |
+| پیسه نخواستند. عنایت را می‌خواهند، انجنیر تیلفون را. زنده می‌خواهندش. | They did not ask for money. They want Enayat, the telephone engineer. They want him alive. | The Night They Came |
+| طرف مغاره‌ها برو، حاجی. رفته می‌توانی؟ | To the caves, Haji. Can you walk? | The Night They Came |
+| امشب دویده هم می‌توانم. | Tonight I can run. | The Night They Came |
+| قومندان گفت نزدیک انجنیر فیر نکنید. او را بی یک خراش می‌خواهد. | The commander said no shooting near the engineer. He wants him without a scratch. | The Night They Came |
+| و پول بوت مرا کی می‌دهد؟ از بین دریا تیر شدم. | And who pays for my shoes? I walked through a river. | The Night They Came |
+| های! کی است؟ فیر نکن! با دست بگیرش! | Hey! Who is there? No shooting! Use your hands! | The Night They Came |
+| از من دورش کن! | Get it off me! | The Night They Came |
+| دست‌هایش را احتیاط کن. قومندان به دست‌هایش کار دارد. | Careful with his hands. The commander needs his hands. | The Night They Came |
+| نام مرا در لست غلط نوشته کرده‌اید. | You have spelled my name wrong on your list. | The Night They Came |
+| عنایت! | Enayat! | The Night They Came |
+| از جایت نخیز، جان. متوجه برادرم باش. او آب را هم می‌سوزاند. | Stay down, Jan. Look after my brother. He burns even water. | The Night They Came |
+| گرگک، نی! | Gorgak, no! | The Night They Came |
+| نتوانستم مانع‌شان شوم. ببخش. | I could not hold them. I am sorry. | The Night They Came |
+| به او ضرورت دارند، جان. تیلفون و رادیو را او ساخته. با عنایت گپ تمام وطن را شنیده می‌توانند. | They need him, Jan. He built the telephones and the radio. With Enayat they can hear the whole country. | The Night They Came |
+| گرگک پشت موتر دوید. زدندش، و در تاریکی گریخت. | Gorgak ran after the truck. They shot him, and he ran off into the dark. | The Night They Came |
+| این عینک اوست. بی عینک هیچ چیز را دیده نمی‌تواند. | These are his glasses. He cannot see a thing without them. | The Night They Came |
+| پس عینکش را برایش می‌بریم. | Then we will bring them to him. | The Night They Came |
+| عنایت را بردند. گرگک زخمی شد و رفت. | Enayat is taken. Gorgak is hurt and gone. | The Night They Came |
+| یازده شب بعد | Eleven nights later | The Night They Came |
+| به پل غربی برو | Go to the west bridge | The Night They Came |
+| از دروازه حویلی بیرون شو | Out through the yard gate | The Night They Came |
+| دروازه باز است. باید همین حالا برویم. | The gate is open. We must go now. | The Night They Came |
+| لطیف آن طرف دریا زندگی می‌کند | Latif lives on the other side of the river | The Night They Came |
+| از کنار خانه دور بخوریم و از بین زمین‌ها پایین برویم. | Round the house and down through the fields. | The Night They Came |
+| سرک عمومی پشت این خانه‌هاست | The main road is behind these houses | The Night They Came |
+| از بین خانه‌ها، طرف سرک. | Between the houses, to the road. | The Night They Came |
+| بگذار موترها تیر شوند | Let the trucks pass | The Night They Came |
+| پشت کنج بمان | Stay behind the corner | The Night They Came |
+| خم شو، پشت کنج. نباید ما را ببینند. | Down, behind the corner. They must not see us. | The Night They Came |
+| از سرک بگذر | Cross the road | The Night They Came |
+| از سرک بگذریم، بعد کنار دریا. | Over the road, then along the river. | The Night They Came |
+| از پشت خانه کلان دور بخور، طرف دریا | Go round behind the big house, to the river | The Night They Came |
+| از پشت خانه کلان، بعد پایین طرف دریا. | Behind the big house, then down to the river. | The Night They Came |
+| گرگک را طرف پل روان کن | Send Gorgak to the bridge | The Night They Came |
+| او عو می‌زند و چراغ طرفش دور می‌خورد | He barks, and the light turns to him | The Night They Came |
+| چراغ روی آب است. گرگک می‌تواند آن را دور کند. | The light is on the water. Gorgak can pull it away. | The Night They Came |
+| بمان تا چراغ دور بخورد | Wait until the light turns away | The Night They Came |
+| لب دریا خم بمان | Stay down on the bank | The Night They Came |
+| از دریا بگذر | Get across the river | The Night They Came |
+| حالا! از بین آب آن طرف برو | Now! Wade through to the other bank | The Night They Came |
+| از بین آب، راست آن طرف. | Through the water, straight across. | The Night They Came |
+| به خانه لطیف برو | Go to Latif's house | The Night They Came |
+| از بین بازار. از آتش دور باش | Through the bazaar. Keep away from the flames | The Night They Came |
+| سر سرک بازار پیش برویم. لطیف پهلوی مهمان‌خانه کلان زندگی می‌کند. | Along the bazaar road. Latif lives beside the big guest house. | The Night They Came |
+| حاجی مراد را کمک کن | Help Haji Murad | The Night They Came |
+| دستک را از سر پایش بالا کن | Lift the beam off his leg | The Night They Came |
+| اینجا بچیم! پیش خانه‌ای که می‌سوزد! | Here, son! In front of the burning house! | The Night They Came |
+| به کوچه پهلوی مهمان‌خانه کلان | Into the lane beside the big guest house | The Night They Came |
+| کوچه پهلوی مهمان‌خانه کلان. | The lane beside the big guest house. | The Night They Came |
+| دو نفر پیش دروازه را ایستاد کن | Stop the two men at the gate | The Night They Came |
+| امشب اجازه فیر ندارند، مگر سخت می‌زنند | They must not shoot tonight, but they hit hard | The Night They Came |
+| از پهلوی تاریک موتر تیر شویم. بعد از پشت سر. | Past the truck, on the dark side. Then from behind. | The Night They Came |
+| {W}{A}{S}{D} راه رفتن، {Mouse} دیدن | {W}{A}{S}{D} to walk, {Mouse} to look | The Night They Came |
+| {Shift} را بگیر و بدو | Hold {Shift} to run | The Night They Came |
+| {C} خم شدن | {C} to get down | The Night They Came |
+| با {C} آهسته نزدیک شو، بعد از پشت {E} | {C} to creep up, then {E} from behind | The Night They Came |
+| {Click} زدن، {RightClick} را بگیر و دفاع کن | {Click} to hit, hold {RightClick} to guard | The Night They Came |
+| پشت کنج خم بمان تا هر پنج موتر تیر شوند. | Stay behind the corner and keep down until all five trucks are past. | The Night They Came |
+| اول گرگک را روان کن. وقتی چراغ دور خورد، به آب برو. | Send Gorgak first. Go into the water when the light has turned away. | The Night They Came |
+| از میان سرک بدو، دور از خانه‌هایی که می‌سوزند. | Run in the middle of the road, away from the burning houses. | The Night They Came |
+| از پشت آهسته نزدیک شو و یکی را پیش از دیدن دیگری بزن. گرگک در دومی کمک می‌کند. | Creep up from behind and take one man before the other sees you. Gorgak helps with the second. | The Night They Came |
+| تو را دیدند | They have seen you | The Night They Came |
+| پشت چیزی برو، یا در تاریکی خم شو. | Get behind something, or get down in the dark. | The Night They Came |
+| بسیار گرم است | Too hot | The Night They Came |
+| از دور آتش برو. | Go round the fire. | The Night They Came |
+| دروازه | The gate | The Night They Came |
+| طرف پل غربی | To the west bridge | The Night They Came |
+| پشت کنج | Behind the corner | The Night They Came |
+| طرف خانه لطیف | To Latif's house | The Night They Came |
+| حاجی مراد | Haji Murad | The Night They Came |
+| خانه لطیف | Latif's house | The Night They Came |
+| آن طرف دریا | Other bank | The Night They Came |
+| گرگک را روان کن | Send Gorgak | The Night They Came |
+| دستک را بالا کن | Lift the beam | The Night They Came |
+| بی‌هوشش کن | Knock him out | The Night They Came |
+| کسی چیزی می‌بیند | Somebody sees something | The Night They Came |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
 | لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Latif's brother Enayat. Look for him in the police post, and bring back Kaka's rifle. | Latif's Roof |
