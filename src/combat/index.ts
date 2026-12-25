@@ -86,4 +86,4 @@ export const mounted = (g: Game) => {
     help: (cam: { yaw: number; pitch: number }, from: V3, dt: number, by: Vehicle) => w.help(cam, from, dt, { zoom: (cam as { scope?: number }).scope, skip: by }),
   };
 };
-export function create(g: Game): System { const w = combat(g); return { name: 'combat', update: (dt) => w.update(dt) }; }
+export function create(g: Game): System { const w = combat(g); return { name: 'combat', warm: () => w.fx.warm(), update: (dt) => w.update(dt) }; }
