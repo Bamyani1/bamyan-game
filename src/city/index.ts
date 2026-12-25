@@ -1,7 +1,7 @@
 /** Which city this page shows. One build holds all cities, one page load shows one: going to another city means saving, loading the page again with ?city= and getting out there (travel). */
 import type { City, CityId, Level, Spot } from './types';
 export type { City, CityId, Level, Spot } from './types';
-const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = { bamyan: () => import('./bamyan/index'), kabul: () => import('./kabul/index'), mazar: () => import('./mazar/index'), herat: null, grey: () => import('./grey/index') };
+const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = { bamyan: () => import('./bamyan/index'), kabul: () => import('./kabul/index'), mazar: () => import('./mazar/index'), herat: () => import('./herat/index'), malan: () => import('./malan/index'), grey: () => import('./grey/index') };
 const TRIP = 'bamyan.trip';
 /** A journey that goes on after the page has loaded again. at: where he gets out, null for the city's own spot. */
 export interface Trip { city: CityId; from: CityId; at: Spot | null; hour: number }

@@ -1,5 +1,5 @@
 import type { Surface } from '../core/types'; import type { Harvest } from './sheaves'; import { inflate, type ValleyJson } from './valley/format'; import { lightHeight, readLight, type Light } from './valley/light'; import { End } from './end'; import { join, joinLight, type AmirJson } from './amir/data'; import type { LakeSound } from './amir/sound';
-import { carveRavines } from './ravines'; import { bare } from './valley/format'; import type { City } from '../city/types';
+import { carveRavines } from './ravines'; import { bare } from './valley/format'; import type { City } from '../city/types'; import { mainRoads } from '../city';
 export interface Road { cls: string; w: number; paved: boolean; oneway: boolean; name: string; a: number; b: number; /** x,y,z triples every ~5 m */ p: number[] }
 export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string }
 export interface WorldJson {
@@ -71,7 +71,7 @@ export class World {
     if (v.city !== c.id || !v.frame || Math.abs(v.frame.lat - c.frame.lat) > 1e-6 || Math.abs(v.frame.lon - c.frame.lon) > 1e-6 || v.frame.base !== c.base) throw new Error(`data/${c.data} is not the city ${c.id} of this build: ${JSON.stringify([v.city, v.frame])}`);
     bare(); this.core = false; this.half = 0; this.res = 2; this.cell = 2; this.h = new Float32Array(4); this.buildings = []; this.trees = new Float32Array(0); this.splatA = new ImageData(2, 2); this.splatB = new ImageData(2, 2); const far = v.far ?? { ...FAR }, none = { s: 0, x: 0, z: 0 };
     this.j = { half: 0, height: { res: 2, min: 0, max: 0 }, far, cliff: { pts: [], normal: [], foot: [], top: [], depth: 0, big: none, small: none }, gholghola: [], rivers: [], bridges: [], nodes: [], roads: [], places: [] };
-    this.far = un(f, far.min, far.max); this.farSeen = new Uint16Array(f); this.light = readLight(q, v); this.valley = v; this.end = new End(v.tiles); this.nodes = v.nodes; this.rivers = v.rivers; this.bridges = v.bridges; this.places = v.places; this.setRoads(v.roads); this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
+    this.far = un(f, far.min, far.max); this.farSeen = new Uint16Array(f); this.light = readLight(q, v); this.valley = v; this.end = new End(v.tiles); this.nodes = v.nodes; this.rivers = v.rivers; this.bridges = v.bridges; this.places = v.places; this.setRoads(v.roads); mainRoads(v.roads); this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }
   setRoads(roads: Road[]) {
     this.roads = roads; this.rg.clear(); roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });

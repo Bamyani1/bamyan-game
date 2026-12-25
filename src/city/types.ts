@@ -1,7 +1,7 @@
 /** One city of the game: where it lies on the earth, which files hold it and which parts of the game run in it. One city is loaded per page (index.ts). */
 import type { Pair } from '../core/read';
-/** grey: the speed test's Kabul, for trying the engine (grey/index.ts) */
-export type CityId = 'bamyan' | 'mazar' | 'herat' | 'kabul' | 'grey';
+/** The four cities of the story, and small places of their own that a mission plays in (malan: the bridge south of Herat). grey: the speed test's Kabul, for trying the engine (grey/index.ts). */
+export type CityId = 'bamyan' | 'mazar' | 'herat' | 'malan' | 'kabul' | 'grey';
 /** How much life a spot has. full: shops, doors, people, names. road: traffic between shut houses. quiet: houses and lanes, nothing else. */
 export type Level = 'full' | 'road' | 'quiet';
 export interface Spot { x: number; z: number; yaw: number }
@@ -20,4 +20,5 @@ export interface City {
   /** what the land picture of the map screen shows, metres */ map: Box;
   /** where somebody stands who arrives without a place of his own */ start: Spot;
   /** null: every spot is full */ streets: Street[] | null; places: Place[];
+  /** main roads that leave the playable ground: one closed post each */ edges: { id: string; x: number; z: number }[];
 }
