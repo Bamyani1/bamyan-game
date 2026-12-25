@@ -2236,6 +2236,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | وقت نشان گرفتن: شانه دیگر | While aiming: the other shoulder | menus |
 | تفنگ را تبدیل کردن | Change the gun | menus |
 | با دوربین تفنگ: نفست را بند کن | With a scope: hold your breath | menus |
+| لگد زدن به مردی که پیش رویت است | Kick a man right in front of you | menus |
+| به زمینش بزن | Take him down | fights |
 | فیر کردن | Shoot | menus |
 | پر کردن تفنگ | Load | menus |
 | اشاره دست: صدا | Arm sign: Noise | menus |

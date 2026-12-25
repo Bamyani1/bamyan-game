@@ -49,7 +49,7 @@ export class Man implements Soldier {
   private fallen(w: Blow | null) {
     const g = this.war.g, n = this.person, B = bodies(g); this.quit(); this.halt(); this.lies = true; this.busy = false; this.health = 0;
     if (this.onDown) { if (w) { n.health = 1; B.fell(n, w, false, { waits: true }); if (!n.limp) n.downT = 1e9; n.health = 0; } this.grab(); this.onDown(); return; }
-    const h = this.held; if (w) B.fell(n, w, true); void this.war.drops.drop(this.gun.id, this.rounds || Math.ceil(this.gun.mag / 3), h?.o ?? n.root, this.velocity, h?.m, this.grenades); this.held = null; Held.free(n.rig);
+    const h = this.held; if (w) B.fell(n, w, true); void this.war.drops.drop(this.gun.id, this.rounds || Math.ceil(this.gun.mag / 3), h?.o ?? n.root, h?.slung ? /* off his chest to the side */ V(cos(n.yaw) * 1.7, 0, -sin(n.yaw) * 1.7) : this.velocity, h?.m, this.grenades); this.held = null; Held.free(n.rig);
   }
   rise(health: number) { if (!this.lies || this.over) return; const n = this.person; this.lies = false; this.health = health; n.down = false; if (n.limp) bodies(this.war.g).rise(n); else if (n.downT > 0) n.downT = 0.01; }
   /** What he holds stays in his hand while he falls. */
@@ -93,6 +93,7 @@ export class Man implements Soldier {
   tick(dt: number) {
     const n = this.person, p = n.position, q = this.gun; if (n.gone) return this.remove(); if (dt <= 0) return; this.n++; this.velocity.subVectors(p, this.last).divideScalar(dt); if (this.velocity.lengthSq() > 400) this.velocity.set(0, 0, 0); this.last.copy(p);
     if (n.down && !this.lies) this.fallen(null); /* a car, or an arm round his neck */
+    if (n.caught && n.rig && !this.lies) this.held?.hang(n.rig, dt);
     if (this.grip) { const h = this.held; if (h && n.limp && n.rig) { n.rig.inHand(h.o, 'R_Hand', this.grip); h.o.visible = true; } else if (!n.floored && !this.lies && (this.regain -= dt) <= 0) { this.grip = null; if (h) h.o.matrixAutoUpdate = true; } } if (this.lies) return;
     this.cool -= dt; const up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss; this.k = clamp(this.k + (up ? dt : -dt * 1.2) / (q.aim.time * 1.25), 0, 1);
     if (this.loadT > 0) { const was = this.loadT; this.loadT -= dt; if (was > this.loadAt && this.loadT <= this.loadAt) { const m = q.load.each ? 1 : min(q.mag - this.rounds, this.spare); this.rounds += m; this.spare -= m; if (this.held) this.held.open = false; } if (this.loadT <= 0 && q.load.each && !this.up) this.reload(); }

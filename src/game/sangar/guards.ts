@@ -53,7 +53,7 @@ export class Squad {
   }
   private rule() { minds(this.m.g).set({ sight: SIGHT, hunt: HUNT, grenades: false, hot: this.hot, quiet: (p) => (this.noise.covers(p) ? 0 : 1), ...this.rules }, this.m.tries); }
   private get pack() { return minds(this.m.g).squads.find((q) => q.name === PACK); }
-  add(round: Stop[], y?: number) { const i = this.men.length, k = new Man(this, i % 2 ? 'looter_b' : 'looter_a', 50 + (i % 5), round, y); this.men.push(k); if (this.hot) k.head?.wake(0.1); return k; }
+  add(round: Stop[], y?: number) { const i = this.men.length, k = new Man(this, i % 2 ? 'looter_b' : 'looter_a', 50 + (i % 5), round, y); this.men.push(k); if (this.hot) { k.head?.wake(0.1); /* the first of them after all others have fallen: nobody is left to tell him where */ const q = this.pack; if (q?.phase === 'calm') q.call(k.head ?? null, combat(this.m.g).me, this.known, false); } return k; }
   get alive() { return this.men.filter((q) => !q.down); } get angry() { return this.alive.length > 0 && (this.hot || (this.pack?.phase ?? 'calm') !== 'calm'); } get sus() { return Math.max(0, ...this.alive.map((q) => q.sus)); }
   saw(p: V3) { this.known.copy(p); this.knownT = this.m.g.time; }
   /** Everybody within call takes up the fight. */
