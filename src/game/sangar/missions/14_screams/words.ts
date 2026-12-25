@@ -6,7 +6,7 @@ type Said = readonly [who: string, en: string, fa?: string];
 const n = (k: number) => digits(k);
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'City of Screams', dari: 'شهر غلغله', sub: ['Night and the first snow. The whole valley goes up to Shahr-e Gholghola.', 'شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود.'],
-  why: ['The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. We take his hill and bring him down alive.', 'مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم.'],
+  why: ['The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. Take his hill and bring him down alive.', 'مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم.'],
 };
 export const HINT: Pair = ['Qader sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground.', 'قادر سر شهر غلغله شیشته است. امشب دره از زیر زمین پشتش می‌آید.'];
 /** The friends who can go up with him, all grown men of the bazaar. */
