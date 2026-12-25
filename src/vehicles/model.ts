@@ -21,7 +21,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
     .replace('#include <map_fragment>', `
-    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=fa-2.*floor(fa*.5); /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
+    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=max(0.,fa-2.*floor(fa*.5+.005)); /* a hair more: 4 comes in as 3.9999 on some points, and a spotless car would be all dust there */ /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
       vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85); bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */

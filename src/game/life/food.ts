@@ -8,9 +8,10 @@ import { Act, type Info } from './act';
 import { GOODS } from './goods';
 import { Hands, V, ease, palmAt } from './hands';
 import { Puffs, apricotGeo, appleGeo, bolaniGeo, bolaniMat, bolaniPile, box, fruitMat, heap, item, lathe, mats, mesh, money, rod } from './things';
+import type { Pair } from '../../core/read';
 interface Ware { id: string; ask: number; low: number; top: number; tries: number; left: number }
 const R5 = (n: number) => Math.max(5, Math.round(n / 5) * 5), _v = new THREE.Vector3(), _a = new THREE.Vector3(), UP = V(0, 1, 0);
-const NO: [string, string][] = [['Less? My children eat too.', 'کمتر نمی‌شود، بیرار.'], ['For you, a little less.', 'برای تو، کمی ارزان.'], ['Good, good. A little less.', 'خوب، کمی کم می‌کنم.']];
+const NO: Pair[] = [['It is hard, brother. But all right, a little less.', 'سخت است، بیرار. مگر خیر است، کمی کم می‌کنم.'], ['For you, a little less.', 'از خاطر تو، یک کمی ارزانتر.'], ['Good, good. I take a little off.', 'خوب، خوب. کمی کم می‌کنم.']];
 /** A trader behind a table: choose with W and S, ask for less with Q, buy with E. The goods and the money change hands. */
 export abstract class Stall extends Act {
   abstract who: string; abstract model: NpcModel; abstract wares: string[]; protected list: Ware[] = []; sel = 0; protected seller: Person | null = null; protected sh = new Hands(); private deal: { t: number; id: string; o: THREE.Object3D; cash: THREE.Object3D; got: boolean; paid: boolean; price: number } | null = null;
@@ -20,7 +21,7 @@ export abstract class Stall extends Act {
   async build(root: THREE.Group) { const s = (this.seller = this.person(this.model, this.who, 0, 1.42)); s.act = (r, dt) => { this.serve(r, dt); this.sh.apply(r, dt); }; s.brain = () => { s.ts = 0; }; this.price(); await this.goods(root); }
   abstract goods(root: THREE.Group): void | Promise<void>;
   protected table(root: THREE.Group, w = 2.1, cloth = mats().red) { const M = mats(); mesh(box(w, 0.045, 0.66), M.wood, 0, 0.76, 0.74, root); for (const x of [-1, 1]) for (const z of [0.47, 1.01]) mesh(box(0.06, 1.15, 0.06), M.wood, x * (w / 2 - 0.08), 0.18, z, root); const c = mesh(box(w - 0.1, 0.012, 0.6), cloth, 0, 0.788, 0.74, root); c.castShadow = false; const drape = new THREE.PlaneGeometry(w - 0.1, 0.34, 40, 3); const p = drape.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 17) * 0.018 * (0.17 - p.getY(i)) * 5); drape.computeVertexNormals(); const d = mesh(drape, cloth, 0, 0.62, 0.4, root); d.rotation.y = Math.PI; this.solid(0, 0.4, 0.74, w / 2, 0.42, 0.33); }
-  begin() { this.price(); this.sel = 0; this.seen = -1; const f = this.L.friends[this.who] ?? 0; void this.g.ui.say(this.who, f < 0 ? 'You again. Prices are prices.' : f > 1 ? 'My friend! Come, come.' : 'Come, it is cheap.', f < 0 ? undefined : 'بیا که ارزان است.', 2.4); this.panel(); }
+  begin() { this.price(); this.sel = 0; this.seen = -1; const f = this.L.friends[this.who] ?? 0; void this.g.ui.say(this.who, f < 0 ? ['You again? For you there is no discount.', 'باز تو آمدی؟ برای تو ارزان نمی‌کنم.'] : f > 1 ? ['My friend! Come, come.', 'رفیقم! بیا، بیا.'] : ['Come, it is cheap.', 'بیا که ارزان است.'], undefined, 2.4); this.panel(); }
   /** The chosen ware is always in sight: the camera looks past him on the side where it lies. */
   private seen = -1; private aim() { if (this.seen === this.sel) return; const first = this.seen < 0; this.seen = this.sel; const p = this.place(this.list[this.sel].id), s = p.x > 0.25 ? 1 : -1; this.L.view(this.w(1.15 * s, 1.78, -1.15), this.w(p.x * 0.7 + 0.04 * s, 0.98, 0.9), 48, first ? 1 : 0.6); }
   private panel() {
@@ -29,10 +30,10 @@ export abstract class Stall extends Act {
   tick(dt: number) {
     const i = this.g.input, P = this.g.player, w = this.list[this.sel]; if (this.deal) this.trade(dt); else {
       if (i.pressed('KeyS') || i.pressed('ArrowDown')) this.sel = (this.sel + 1) % this.list.length; if (i.pressed('KeyW') || i.pressed('ArrowUp')) this.sel = (this.sel + this.list.length - 1) % this.list.length;
-      if (i.pressed('KeyQ')) this.haggle(w); else if (i.pressed('KeyE') && !P.vehicle) { if (this.L.spend(w.ask)) { const o = item(w.id), cash = money(); this.g.scene.add(o, cash); this.g.engine.adopt(o); this.g.engine.adopt(cash); o.visible = cash.visible = false; this.deal = { t: 0, id: w.id, o, cash, got: false, paid: false, price: w.ask }; } else void this.g.ui.say(this.who, 'Come back when your pocket is heavier.', 'خیر است، باز بیا.', 2.4); } } this.panel();
+      if (i.pressed('KeyQ')) this.haggle(w); else if (i.pressed('KeyE') && !P.vehicle) { if (this.L.spend(w.ask)) { const o = item(w.id), cash = money(); this.g.scene.add(o, cash); this.g.engine.adopt(o); this.g.engine.adopt(cash); o.visible = cash.visible = false; this.deal = { t: 0, id: w.id, o, cash, got: false, paid: false, price: w.ask }; } else void this.g.ui.say(this.who, ['You do not have enough money. Never mind, come again.', 'پیسه‌ات کم است. خیر است، باز بیا.'], undefined, 2.4); } } this.panel();
   }
   private haggle(w: Ware) {
-    const say = (a: string, b?: string) => { this.g.ui.hush(); void this.g.ui.say(this.who, a, b, 2.6); }; w.tries++; void this.seller?.rig?.play('talk_b', { upper: true, loop: false, to: 1.8, fade: 0.25 }); if (w.ask <= w.low) { if (w.tries > w.left + 2) { w.ask = w.top; w.left = 0; w.low = w.top; this.L.friend(this.who, -1); say('Enough! Now it is the full price.', 'بس است!'); } else say('That is my last price.', 'قیمت آخر همین است.'); return; }
+    const say = (a: string, b: string) => { this.g.ui.hush(); void this.g.ui.say(this.who, [a, b], undefined, 2.6); }; w.tries++; void this.seller?.rig?.play('talk_b', { upper: true, loop: false, to: 1.8, fade: 0.25 }); if (w.ask <= w.low) { if (w.tries > w.left + 2) { w.ask = w.top; w.left = 0; w.low = w.top; this.L.friend(this.who, -1); say('Enough! Now you pay the full price.', 'بس است! حالا قیمت پوره می‌دهی.'); } else say('That is my last price.', 'قیمت آخر همین است.'); return; }
     if (w.tries > w.left) { w.low = w.ask; say('That is my last price.', 'قیمت آخر همین است.'); return; } w.ask = Math.max(w.low, R5(w.ask - Math.max(5, (w.ask - w.low) * 0.55))); say(...NO[(w.tries - 1) % NO.length]);
   }
   /** Seconds: 0.75 the trader has it, 1.45 it changes hands, 2.1 it is in the bag. */
@@ -54,7 +55,7 @@ export abstract class Stall extends Act {
 
 const tray = (r: number) => lathe([[0, 0], [r * 0.86, 0], [r, 0.035], [r + 0.006, 0.037], [r * 0.87, 0.006], [0, 0.006]], 36);
 export class FruitCart extends Stall {
-  info: Info = { id: 'fruit', title: 'Fruit and water', dari: 'میوه', icon: 'fruit', note: 'Apricots, apples and water. Prices come down if you ask.', hours: [7, 19.5] }; who = 'The grocer'; model: NpcModel = 'man_b'; wares = ['apricot', 'apple', 'water'];
+  info: Info = { id: 'fruit', title: 'Fruit and water', dari: 'میوه و آب', icon: 'fruit', note: 'Apricots, apples and water. Prices come down if you ask.', hours: [7, 19.5] }; who = 'The grocer'; model: NpcModel = 'man_b'; wares = ['apricot', 'apple', 'water'];
   find() { return this.L.stand('grocer_counter', 340, -240); }
   place(id: string) { return id === 'apricot' ? V(0.62, 0.9, 0.7) : id === 'apple' ? V(-0.02, 0.9, 0.72) : V(-0.66, 0.92, 0.7); }
   async goods(root: THREE.Group) {
@@ -66,7 +67,7 @@ export class FruitCart extends Stall {
   protected work(_r: Rig, dt: number) { if (this.L.cur === this) { const p = this.place(this.list[this.sel].id); this.sh.bend(0.3); this.sh.world(p.x < -0.3 ? 0 : 1, this.w(p.x, p.y + 0.14, p.z + 0.12), { f: V(0, -0.3, -1), n: V(0, -1, 0), grip: 0.15 }); return; } /* his hand shows the chosen ware */ this.wt += dt; const c = this.wt % 7, h = this.sh; if (c < 3.4) { const k = Math.sin((c / 3.4) * Math.PI); h.bend(0.25 * k); if (k > 0.25) h.world(1, this.w(-0.02 + Math.sin(c * 2.2) * 0.1, 0.98, 0.76), { f: V(0, -0.3, 1), n: V(0, -1, 0), grip: 0.3, w: 0.95 }); } }
 }
 export class BolaniStall extends Stall {
-  info: Info = { id: 'bolani', title: 'Hot bolani', dari: 'بولانی', icon: 'bolani', note: 'Fried flatbread with potato or leek, straight from the pan.', hours: [9, 19] }; who = 'The bolani cook'; model: NpcModel = 'man_c'; wares = ['bolani', 'leek']; private smoke: Puffs | null = null; private pan: THREE.Mesh[] = []; private turner: THREE.Object3D | null = null; private wt = 0;
+  info: Info = { id: 'bolani', title: 'Hot bolani', dari: 'بولانی گرم', icon: 'bolani', note: 'Fried flatbread with potato or leek, straight from the pan.', hours: [9, 19] }; who = 'The bolani cook'; model: NpcModel = 'man_c'; wares = ['bolani', 'leek']; private smoke: Puffs | null = null; private pan: THREE.Mesh[] = []; private turner: THREE.Object3D | null = null; private wt = 0;
   find() { return this.L.stand('bolani_stall', 300, -238); }
   place(id: string) { return id === 'bolani' ? V(-0.5, 0.86, 0.72) : V(-0.82, 0.84, 0.76); }
   async goods(root: THREE.Group) {
@@ -94,7 +95,7 @@ export class Tea extends Act {
   begin() { this.n = 0; this.sip = -1; this.paid = false; void this.g.player.play('sit_ground', { loop: true }); this.frame(); this.order(); }
   /** Both men in the picture, seen across the cloth. */
   private frame() { const s = spot(this.g, 'tea_seat_uncle'), dx = s.x - this.spot.x, dz = s.z - this.spot.z, l = Math.hypot(dx, dz) || 1, c = Math.cos(this.spot.yaw), n = Math.sin(this.spot.yaw), X = dx * c - dz * n, Z = dx * n + dz * c, k = X > 0 ? 1 : -1, px = (-Z / l) * k, pz = (X / l) * k; const at = (f: number, y: number, o = 0): [number, number, number] => [X * (0.45 + o) + px * f, y, Z * (0.45 + o) + pz * f]; this.look([at(2.7, 1.25), at(2.5, 1.4, -0.4), at(2.5, 1.4, 0.4), at(2, 1.7), at(-2.6, 1.3)], at(0, 0.55), 50); }
-  private order() { if (!this.L.spend(20)) { void this.g.ui.say(this.host, 'No money? Then today you are my guest.', 'مهمان استی.'); } this.g.audio.play('pour', { vol: 0.9 }); this.set = 2.4; this.paid = true; this.n = 0; if (this.cup) this.cup.visible = true; void this.g.ui.say(this.host, (this.away ? ['Drink it hot. Kaka Qurban is in his field today.', 'Sit as long as you like. The road does not run away.', 'Twenty afghani. The view is free.'] : ['Drink. The world will still be broken when you finish.', 'You look better. You looked terrible.', 'Twenty afghani. Family price. Others pay ten.'])[(this.L.log.tea?.n ?? 0) % 3], 'بفرمایین.'); }
+  private order() { if (!this.L.spend(20)) { void this.g.ui.say(this.host, ['No money? Then today you are my guest.', 'پیسه نداری؟ خیر، امروز مهمان استی.']); } this.g.audio.play('pour', { vol: 0.9 }); this.set = 2.4; this.paid = true; this.n = 0; if (this.cup) this.cup.visible = true; void this.g.ui.say(this.host, ((this.away ? [['Drink it while it is hot. Kaka Qurban is in his field today.', 'گرمش را بخور. کاکا قربان امروز سر زمین خود است.'], ['Sit as long as you like.', 'هر قدر دلت شد بشین.'], ['Here is your tea.', 'بگیر، این هم چایت.']] : [['Drink your tea, my son. You have time.', 'چایت را بخور، بچیم. وقت داری.'], ['You look tired. Sit down and drink some tea.', 'مانده معلوم می‌شوی. بشین، چای بخور.'], ['Family price: twenty afghani. Everybody else pays ten!', 'نرخ قوم و خویش: بیست افغانی. دیگرها ده می‌دهند!']]) as Pair[])[(this.L.log.tea?.n ?? 0) % 3]); }
   tick(dt: number) {
     if (this.set > 0 && (this.set -= dt) <= 0) this.g.audio.play('glass_down', { vol: 0.8 }); const i = this.g.input, empty = this.n >= 4; this.g.player.heal(dt * 6); this.L.rest(dt * 0.5); if (this.sip >= 0) { const o = this.sip; this.sip += dt / 2.6; if (o < 0.5 && this.sip >= 0.5) { this.n++; this.L.rest(5); this.g.audio.play('sip', { vol: 0.9 }); if (this.n === 4) { this.L.done('tea'); this.L.friend(this.host, 1); this.g.vehicles.clearHeat(); this.g.player.heal(999); } } if (this.sip >= 1) this.sip = -1; } else if (i.pressed('KeyE')) { if (empty) this.order(); else this.sip = 0; }
     this.L.ui.panel({ title: 'Green tea', note: `Energy ${Math.round(this.L.energy)} of 100`, main: ['E', empty ? 'Another glass, 20 afghani' : 'Sip'], keys: [['X', 'Get up']] });

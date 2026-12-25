@@ -15,14 +15,14 @@ export class Tank {
   private money() { return this.x.g.missions?.money ?? 0; }
   private offer() { const c = this.x.player; if (!c) return ''; const n = this.cost(c), m = this.money(); return m >= n ? `Fill the tank for ${n} afghani` : m >= 5 ? `Fuel for ${m} afghani` : 'Fuel (no money)'; }
   private fill() {
-    const g = this.x.g, c = this.x.player; if (!c) return; const full = this.cost(c), n = Math.min(full, Math.floor(this.money())), life = (g.missions as unknown as { life?: { spend(n: number): boolean } }).life; if (n < 5 || !life?.spend(n)) { g.ui.toast('No money', 'Fuel is not free, not even here'); this.wait = 3; return; }
+    const g = this.x.g, c = this.x.player; if (!c) return; const full = this.cost(c), n = Math.min(full, Math.floor(this.money())), life = (g.missions as unknown as { life?: { spend(n: number): boolean } }).life; if (n < 5 || !life?.spend(n)) { g.ui.toast('No money', 'You need money to buy fuel.'); this.wait = 3; return; }
     this.goal = Math.min(1, c.fuel + ((1 - c.fuel) * n) / full); g.audio.play('ui_pay');
   }
   update(dt: number) {
     const c = this.x.player; if (this.wait > 0) this.wait -= dt; if (!c || c.mute || c.dead) { this.here = null; this.goal = 0; this.warned = false; return; } if (dt <= 0) return;
     const P = c.position, V = Math.abs(c.speed); this.here = null; if (V < 0.6 && c.fuel < 0.97) for (const p of this.pumps) if (Math.hypot(P.x - p.x, P.z - p.z) < 7.5 && Math.abs(P.y - p.y) < 3) this.here = p;
     if (this.goal) { /* he has paid: driving off early only saves the wait */ c.fuel = V > 1 ? this.goal : Math.min(this.goal, c.fuel + dt * 0.22); if (c.fuel >= this.goal - 1e-4) { if (this.goal > 0.95) this.x.g.ui.toast('Tank full'); this.goal = 0; this.warned = false; } return; }
-    const m = this.x.g.missions?.active, floor = m && m !== 'free' ? RESERVE : 0, use = ((V * (0.7 + 0.6 * Math.max(0, c.throttle))) / (RANGE * 1000) + 0.00004) * dt; if (c.fuel > floor) c.fuel = Math.max(floor, c.fuel - use);
+    const m = this.x.g.missions?.active, floor = m && m !== 'free' ? RESERVE : 0, use = ((V * (0.7 + 0.6 * Math.max(0, c.throttle))) / (RANGE * 1000) + 0.00004) * dt; c.fuel = Math.max(floor, c.fuel - use); /* also lifts a tank that was nearly empty when the mission began */
     if (c.fuel < LOW && !this.warned) { this.warned = true; this.x.g.ui.toast('Low on fuel', 'The fuel stations are on the map'); }
   }
 }
