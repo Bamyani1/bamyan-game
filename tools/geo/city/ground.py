@@ -50,8 +50,14 @@ def edge(g: Frame, H: np.ndarray, far: object) -> np.ndarray:
 def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[float]], first: int, W: list[dict], B: list[dict]) -> np.ndarray:
     """streets and rivers worked into the ground; writes the heights of roads (p), nodes, rivers (y) and bridges (y)"""
     k = edge(g, H, far); soft = blur(H, 4); at = g.at
-    for r in W:
-        p = r["p"]; t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; bank = np.min([at(soft, *(p + s * n * (r["w"] / 2 + 5)).T) for s in (1, -1)], 0); y = gaussian_filter1d(vg.fall(gaussian_filter1d(bank, 4), np.ones(len(p))), 5, mode="nearest"); r["y"] = np.minimum.accumulate(y) - (3.2 if r["w"] > 7 else .6)
+    for i, r in enumerate(W):                     # a river cut into pieces is one river: its water never runs up
+        if any(q.get("on") == i for q in W[:i]): continue
+        run = [r]
+        while "on" in run[-1]: run.append(W[run[-1]["on"]])
+        p = np.concatenate([q["p"] for q in run]); hw = np.concatenate([np.full(len(q["p"]), q["w"] / 2) for q in run]); keep = np.r_[True, np.hypot(*np.diff(p, axis=0).T) > .01]; p, hw = p[keep], hw[keep]
+        t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; bank = np.min([at(soft, *(p + s * n * (hw + 5)[:, None]).T) for s in (1, -1)], 0); y = gaussian_filter1d(vg.fall(gaussian_filter1d(bank, 4), np.ones(len(p))), 5, mode="nearest"); y = np.minimum.accumulate(y) - np.where(hw > 3.5, 3.2, .6); y = np.minimum.accumulate(y)
+        d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; o = 0.
+        for q in run: u = np.r_[0, np.cumsum(np.hypot(*np.diff(q["p"], axis=0).T))]; q["y"] = np.interp(o + u, d, y); o += u[-1]
     Q = np.concatenate([np.c_[q, np.interp(u, s, r["y"]), np.full(len(q), r["w"] / 2)] for r in W for q, u, s in [dense(r["p"], 1.5)]] or [np.array([[1e7, 1e7, 0, .1]])]); river = cKDTree(Q[:, :2])
     for b in B: d, i = river.query([b["x"], b["z"]]); b["y"] = round(max(float(at(soft, b["x"], b["z"])[0]), Q[i, 2] + (2.6 if Q[i, 3] > 3.5 else 1.)), 2)
     def deck(q: np.ndarray, y: np.ndarray) -> np.ndarray:
