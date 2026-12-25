@@ -26,7 +26,7 @@ export const clothPrice = (slot: Slot, c: Cloth, day: number, cold: number, frie
 /** How warm he is dressed, 0 to 1. */
 export const warmth = (w: Wear) => Math.min(1, ({ none: 0, brown: 0.2, black: 0.2, coat: 0.65, chapan: 0.75 } as Record<string, number>)[w.over] + (w.head === 'bare' ? 0 : 0.2) + (w.scarf === 'none' ? 0 : 0.1));
 /** The colours of vehicles and clothes in Dari. */
-export const COLOUR: Record<string, string> = { Beige: 'کریمی', White: 'سفید', 'Light blue': 'آبی روشن', Olive: 'زیتونی', Grey: 'خاکستری', Black: 'سیاه', Red: 'سرخ', Blue: 'آبی', Green: 'سبز', Yellow: 'زرد', Sand: 'ریگی', Silver: 'نقره‌ای', Turquoise: 'فیروزه‌ای', 'Dark green': 'سبز تیره', 'Dark red': 'سرخ تیره', 'Dark blue': 'آبی تیره', 'Pale grey': 'خاکستری روشن', 'Slate blue': 'آبی خاکستری', 'Rust red': 'سرخ زنگاری', 'Nothing over it': 'بی واسکت', 'No hat': 'سرلچ', 'No scarf': 'بی دستمال' };
+export const COLOUR: Record<string, string> = { Beige: 'کریمی', White: 'سفید', 'Light blue': 'آبی روشن', Olive: 'زیتونی', Grey: 'خاکستری', Black: 'سیاه', Red: 'سرخ', Blue: 'آبی', Green: 'سبز', Yellow: 'زرد', Sand: 'ریگی', Silver: 'نقره‌ای', Turquoise: 'فیروزه‌ای', 'Dark green': 'سبز تیره', 'Dark red': 'سرخ تیره', 'Dark blue': 'آبی تیره', 'Pale grey': 'خاکستری روشن', 'Slate blue': 'آبی خاکستری', 'Rust red': 'سرخ زنگاری', 'Nothing over it': 'بی واسکت', 'No hat': 'بی کلاه', 'No scarf': 'بی دستمال' };
 export interface Model { look: Look; name: string; dari: string; price: number; colors: [string, number][] }
 /** What the vehicle seller has. */
 export const MODELS: Model[] = [
@@ -55,14 +55,14 @@ export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(lo
 /** What can be added, and which vehicles it fits. The jeep has a bar from the factory, and a three-wheeler has nothing to fix one to. */
 export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => Pair; price: (l: string) => number; note: Pair }[] = [
   { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? ['Saddlebags', 'خورجین'] : ['Stronger springs', 'فنرهای محکم‌تر']), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: ['It carries more bags now, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'] },
-  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => ['Steel front bar', 'میله آهنی پیش روی'], price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: ['A knock at the front does half the damage and leaves smaller dents.', 'تکر از پیش روی نیم آن خرابی می‌کند و قُری‌اش خردتر است.'] },
+  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => ['Steel front bar', 'میله آهنی پیش روی'], price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: ['A knock at the front does half the damage and leaves smaller dents.', 'تکر از پیش روی نیم آن خرابی می‌کند و جای تکر خردتر می‌ماند.'] },
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
 /** Afghani for the house, and the part he can pay at a time. */ export const HOUSE = 18000, PART = 1000;
 /** What can be added to the house. */
 export const EXTRAS: { id: Extra; name: string; dari: string; price: number; note: Pair }[] = [
-  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: ['Room for 40 bags. Potatoes are cheap in autumn and expensive in winter.', 'جای ۴۰ بوجی. کچالو در تیرماه ارزان است و در زمستان قیمت.'] },
+  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: ['Room for 40 bags. Potatoes are cheap in autumn and expensive in winter.', 'جای ۴۰ بوجی. کچالو در خزان ارزان است و در زمستان قیمت.'] },
   { id: 'hens', name: 'Five hens', dari: 'پنج مرغ', price: 400, note: ['Fresh eggs while you are out.', 'تا که بیرون استی، تخم تازه.'] },
   { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: ['Travellers sleep in the store room and pay you.', 'مسافرها در گدام خو می‌شوند و پیسه می‌دهند.'] },
 ];
