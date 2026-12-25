@@ -18,6 +18,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
 - Setting: read `docs/research.md`. No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
 - UI and code comments short and plain. English text with optional Dari line in Persian script.
+- Every spoken line is a `Pair` `['English', 'دری']` (`core/read.ts`): both say the same and appear together. `ui.say(who, pair)` waits its turn and stays as long as the longer of the two takes to read; a third number only makes it longer. `ui.remark(who, pair)` is for what happens right now and is dropped while somebody speaks. Scenes start with `ui.hush()`. New lines go into `docs/dari_to_check.md`.
 
 ## Checking your work
 | What | Command | Time on an M4 | Without a graphics chip |
@@ -95,11 +96,11 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 
 ## Story
 Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and potato grower. Ustad Zahra: archaeologist. Basir: 12, cave-side boy who sees everything. The Broker (Dalal): buys looted pieces.
-1. **Chai Sabz**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
-2. **Kachalu**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
+1. **Green Tea**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
+2. **Potatoes**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
 3. **The Empty Niche**: Zahra at the big niche. Climb the stairs inside the cliff to the gallery above the head, find the fresh dig, photograph three pieces of evidence. The looters arrive, take the relic, run.
 4. **Dust**: chase their pickup east along the cliff road, over the north bridge, through the bazaar, to Gholghola. Ram it or keep up.
-5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat the Broker, take the relic back.
+5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
 
