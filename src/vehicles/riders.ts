@@ -23,7 +23,7 @@ const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], ta
 const floorOf = (look: Look, S: Spec) => FIT[look]?.[1] ?? S.seat[1] - 0.36;
 /** What somebody who gets in has to know of this vehicle: actors/board.ts. */
 export function cabinOf(look: Look, S: Spec, M: Model): Omit<Cabin, 'root' | 'open' | 'move'> {
-  const D = DOORS[S.file], O = OPEN[S.file], top = M.box.max.y; return { seat: S.seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? S.seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? Math.max(top, S.seat[1] + 1.2), floor: O?.sill ?? floorOf(look, S), door: D?.z ?? null, swing: SWING, tall: BASE[look] === 'truck', ...(O && { gap: O.gap, edge: O.edge, grab: O.grab }) };
+  const D = DOORS[S.file], O = OPEN[S.file], top = M.box.max.y; return { seat: S.seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? S.seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? Math.max(top, S.seat[1] + 1.2), floor: O?.floor ?? O?.sill ?? floorOf(look, S), door: D?.z ?? null, swing: SWING, tall: BASE[look] === 'truck', ...(O && { gap: O.gap, edge: O.edge, grab: O.grab }) };
 }
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
