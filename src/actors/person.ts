@@ -24,8 +24,8 @@ const LOOKS: Record<string, Look[]> = {
 /** Ways of sitting low: cross-legged, or on the heels with an arm on the knee. */
 export const low = () => pickOne(['sit_ground', 'sit_ground', 'squat', 'squat_talk']);
 /** Middle tone of the skin of each file, so that hands match a borrowed face. */
-const TONE: Record<string, [number, number, number]> = { man_a: [184, 136, 104], man_b: [176, 128, 97], man_c: [178, 131, 100], elder_man: [172, 124, 95], woman_a: [202, 156, 126], woman_b: [192, 144, 113], h_turban: [168, 120, 90], h_curly: [188, 140, 108], h_goatee: [172, 124, 94], h_beard: [176, 128, 96], h_dark: [166, 116, 86], h_short: [180, 132, 100], h_wool: [172, 124, 94], h_old: [160, 112, 84], w_young: [200, 152, 122], w_mother: [184, 134, 104], c_coat: [178, 131, 100], c_chapan: [178, 131, 100], c_plain: [172, 124, 95], c_dress: [192, 144, 113], c_dress2: [202, 156, 126] };
-const hands = (h: string, w: string) => { const a = TONE[h], b = TONE[w]; return a && b ? a.reduce((n, v, i) => (n << 8) | Math.min(255, Math.round((v / b[i]) * 240)), 0) : 0xffffff; };
+const TONE: Record<string, [number, number, number]> = { man_a: [177, 135, 104], man_b: [176, 134, 104], man_c: [178, 136, 105], elder_man: [168, 127, 98], woman_a: [196, 154, 123], woman_b: [187, 143, 111], h_turban: [161, 119, 95], h_curly: [182, 139, 108], h_goatee: [165, 126, 97], h_beard: [167, 126, 96], h_dark: [162, 119, 94], h_short: [177, 135, 104], h_wool: [171, 129, 100], h_old: [168, 127, 98], w_young: [191, 150, 120], w_mother: [180, 137, 106], c_coat: [173, 131, 103], c_chapan: [173, 131, 103], c_plain: [173, 131, 103], c_dress: [192, 144, 113], c_dress2: [202, 156, 126] };
+const hands = (h: string, w: string) => { const a = TONE[h], b = TONE[w]; return a && b ? a.reduce((n, v, i) => (n << 8) | Math.min(255, Math.round((v / b[i]) * 248)), 0) : 0xffffff; };
 const both = (a: number, b = 0xffffff) => [16, 8, 0].reduce((n, s) => (n << 8) | Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255), 0);
 /** Small differences of the skull and the face, the same for the same person: the borrowed heads are no twins. */
 function mould(r: Rig, k: string, child = false) {
