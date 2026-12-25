@@ -73,7 +73,7 @@ export class Wolf {
   /** he stands on all fours and can walk */ get up() { return this.mixF.stand > 0.6 && this.mixH.stand > 0.6; }
   /** Moves on his own feet: he turns only as fast as his pace allows, and leans into it. */
   go(dt: number, want: number, yaw: number) {
-    const v = this.speed, e = turn(yaw - this.yaw), most = v < 0.4 ? 2.6 : clamp(9 / max(1, v), 1.5, 4.2), sharp = want * (1 - 0.65 * sm(0.5, 1.9, abs(e))), up = v < 3 ? 4.5 : 6.5; this.speed += clamp(sharp - v, -9 * dt, up * dt); if (want < 0.01 && this.speed < 0.05) this.speed = 0; this.push = near(this.push, clamp((this.speed - this.last) / max(dt, 1e-3), -9, 7), 8, dt); this.last = this.speed;
+    const v = this.speed, e = turn(yaw - this.yaw), most = v < 0.4 ? 3 : clamp(11 / max(1, v), 1.5, 4.6), sharp = min(want, want * 0.12 + 1) * sm(0.45, 1.5, abs(e)) + want * (1 - sm(0.45, 1.5, abs(e))) /* he brakes, whips round and sets off again, no wide arc */, up = v < 3 ? 6 : 7.5; this.speed += clamp(sharp - v, -13 * dt, up * dt); if (want < 0.01 && this.speed < 0.05) this.speed = 0; this.push = near(this.push, clamp((this.speed - this.last) / max(dt, 1e-3), -9, 7), 8, dt); this.last = this.speed;
     this.spin = near(this.spin, clamp(e * 5, -most, most) * (want > 0.01 || abs(e) > 0.35 ? 1 : 0), 9, dt); this.yaw = turn(this.yaw + this.spin * dt); this.position.x += sin(this.yaw) * this.speed * dt; this.position.z += cos(this.yaw) * this.speed * dt;
   }
   /** Where a paw belongs under the body. */

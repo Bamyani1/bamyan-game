@@ -205,7 +205,8 @@ export interface AudioApi {
   loop(name: string, o?: SoundOpts): LoopHandle;
   music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void; /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
-  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
+  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
+  /** the player's own music folder, on this computer only */ readonly mine?: { state: 'none' | 'asleep' | 'ready'; name: string; count: number; choose(other?: boolean): Promise<string>; forget(): void };
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
   /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
