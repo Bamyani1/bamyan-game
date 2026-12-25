@@ -39,7 +39,7 @@ export class Belief {
   private draw() { const n = this.sum, [en, dari] = this.words.sum(n); this.text.textContent = en; this.fa.textContent = this.m.g.settings.dari ? dari : ''; this.bar.style.transform = `scaleX(${Math.min(1, n / this.most)})`; this.root.classList.toggle('enough', n >= this.need); }
 }
 export interface LookPlan {
-  model?: NpcModel; look?: number; name: string; /** the way he comes and goes back */ way: [number, number][]; /** what he looks at */ at: V3; /** how long */ secs: number; /** m/s */ pace?: number;
+  model?: NpcModel; look?: number; name: string; /** the way he comes and goes back */ way: [number, number][]; /** what he looks at */ at: V3; /** how long */ secs: number; /** m/s */ pace?: number; /** they wait for him already: he comes on faster */ hurry?: () => boolean;
   /** real people move about there now */ real: () => boolean; /** again and again while he sees none */ onFalse: () => void; /** seconds between two of these */ each?: number;
 }
 let serial = 0;
@@ -60,8 +60,8 @@ export class Scout {
   scare() { if (this.state === 'back' || this.state === 'gone') return; this.state = 'back'; this.i = Math.max(0, Math.min(this.i, this.plan.way.length) - 1); this.run = true; this.n.faceTo(null); }
   private run = false;
   private walk() {
-    const n = this.n, w = this.plan.way, p = n.position; if (this.state === 'look' || this.state === 'gone') { n.ts = 0; return; } const q = w[this.i]; if (!q) return; if (Math.hypot(q[0] - p.x, q[1] - p.z) < 0.8) { this.i += this.state === 'come' ? 1 : -1; if (this.i >= w.length) { this.state = 'look'; n.ts = 0; n.faceTo(this.plan.at); return; } if (this.i < 0) return this.remove(); }
-    const k = w[Math.max(0, Math.min(w.length - 1, this.i))]; n.tx = k[0]; n.tz = k[1]; n.ts = this.run ? 4.6 : this.pace;
+    const n = this.n, w = this.plan.way, p = n.position; n.through = 0.5; if (this.state === 'look' || this.state === 'gone') { n.ts = 0; return; } const q = w[this.i]; if (!q) return; if (Math.hypot(q[0] - p.x, q[1] - p.z) < 0.8) { this.i += this.state === 'come' ? 1 : -1; if (this.i >= w.length) { this.state = 'look'; n.ts = 0; n.faceTo(this.plan.at); return; } if (this.i < 0) return this.remove(); }
+    const k = w[Math.max(0, Math.min(w.length - 1, this.i))]; n.tx = k[0]; n.tz = k[1]; n.ts = this.run ? 4.6 : this.plan.hurry?.() ? this.pace * 1.55 : this.pace;
   }
   private update(dt: number) {
     if (this.state !== 'look') return; this.seen += dt; if (this.plan.real()) this.t = Math.min(this.t, 0.4); else { this.alone += dt; if ((this.t += dt) > (this.plan.each ?? 1.6)) { this.t = 0; this.plan.onFalse(); } }
