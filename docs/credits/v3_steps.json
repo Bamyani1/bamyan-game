@@ -1,0 +1,9 @@
+{
+ "note": "Recorded steps of real people in public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py; tools/characters/takes_list.py names the parts that are used. Player: src/actors/steps.ts, our own.",
+ "sources": [
+  { "source": "Open 3D Engine, Motion Matching gem, sample motion capture", "author": "Contributors to the Open 3D Engine", "licence": "MIT (offered as Apache-2.0 or MIT)", "url": "https://github.com/o3de/o3de/tree/development/Gems/MotionMatching", "used": "Walk1, WalkStopTurn1, WalkPivotTurn1, TurnOnSpot1, Acceleration1, Circles1, Run1, RunPivotTurn1, FreeRoaming2" },
+  { "source": "Environment-aware Motion Matching, motion capture data", "author": "Jose Luis Ponton, Sheldon Andrews, Carlos Andujar, Nuria Pelechano", "licence": "CC BY 4.0", "url": "https://zenodo.org/records/17220516", "used": "strafe" },
+  { "source": "Microsoft Rocketbox Avatar Library", "author": "Microsoft Corporation", "licence": "MIT", "url": "https://github.com/microsoft/Microsoft-Rocketbox", "used": "m_run_fast_01, m_run_fast_02" }
+ ],
+ "changes": "Turned onto our skeleton, scaled to the length of its legs, 30 moments a second, feet held still where they stand, parts with raised hands left out"
+}

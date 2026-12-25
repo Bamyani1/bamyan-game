@@ -9,7 +9,7 @@ import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
 import { frames } from './frames';
 import { pack, throng, type Far } from './throng';
-import { even } from './even'; import { blank, level } from '../core/plain';
+import { even } from './even'; import type { Steps } from './steps'; import { blank, level } from '../core/plain';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -728,9 +728,11 @@ export class Rig {
     const st = (c: Clip) => (c.speed * c.dur) / c.cycles; const mv = smooth(v / (walk.speed * 0.5)); let lo = walk, hi = walk, h = 0;
     const top = walk.speed * this.pace, brisk = L.get('walk'); if (top < 1.3 && v > top && brisk !== walk && this.scared <= 0.5) { /* a slow walker in a hurry walks briskly before he runs */ lo = walk; hi = brisk; h = smooth((v - top) / 0.4); if (v > brisk.speed * 1.25) { lo = brisk; hi = run; h = smooth((v - brisk.speed * 1.25) / (run.speed - brisk.speed * 1.25)); } } else if (v > top && run !== walk) { if (v < run.speed) { hi = run; h = smooth((v - top) / (run.speed - top)); } else { lo = run; hi = spr; h = Math.min(1, (v - run.speed) / Math.max(0.1, spr.speed - run.speed)); } }
     const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase, leap = this.over.some((x) => !x.out && LEAPS.has(x.c.name)), p1 = v * dt / len; this.phase += this.back ? (leap ? -0.35 : -1) * p1 : leap ? Math.min(p1 * 1.2, (Math.ceil(this.phase * 2 - 0.1) / 2 - this.phase) * dt * 8) : p1; /* in the air he takes one long step: the legs open and stay open until he lands on the front foot */
-    if (this.onStep && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
+    if (this.onStep && !this.steps && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
-    if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } }
+    const T = this.steps; if (T) this.follow(T, dt);
+    if (T && cw < 0.999) { this.sample(L.get('idle'), this.idleT, 1, null, coarse); T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1))); this.px = T.hx; this.py = T.hy; this.pz = T.hz; }
+    else if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } }
     if (cw > 0.001) { const ci = L.get('crouch_idle'), m = smooth(v / (cr.speed * 0.5)); this.sample(ci, this.idleT, cw, null, coarse); this.sample(cr, at(cr), cw * m, null, coarse); }
     if (this.fight > 0.001) { const w = this.fight * (1 - mv) * (1 - cw) * 0.94; this.sample(L.get('punch_l'), 0, w, null, coarse); this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w; }
     if (this.carry > 0.001) { this.sample(L.get('carry_idle'), this.idleT, this.carry, L.upper, coarse); this.sample(L.get('carry_walk'), at(L.get('carry_walk')), this.carry * mv, L.upper, coarse); }
@@ -742,7 +744,7 @@ export class Rig {
       if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
+    this.fk(); if (T && this.heading !== null) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
@@ -754,7 +756,7 @@ export class Rig {
     for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     this.jolt.bend(this.give);
     // whole body: walking direction, then lean about the feet
-    qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
+    qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const T = this.steps; if (T) qc.multiply(qa.setFromAxisAngle(UP, T.turn)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs; if (T) { bp.x += T.ox / this.root.scale.y; bp.z += T.oz / this.root.scale.y; }
     // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
     const { parent, pos } = this.def.flat!, hip = this.hip, mods = this.mods, n = parent.length;
     for (let i = 0, o = 0, h = 0; i < n; i++, o += 4, h += 3) {
@@ -807,6 +809,21 @@ export class Rig {
     }
     if (!any) return; for (let i = 0; i < 2; i++) sT[i].fromArray(mp, F[i] * 3); if (sink > 0.001) for (let i = 1; i < mp.length; i += 3) mp[i] -= sink / S;
     for (let i = 0; i < 2; i++) { const o = H[i], t = sT[i], n = i ? 'R' : 'L'; t.x += (o.x * c - o.z * s) / S; t.z += (o.x * s + o.z * c) / S; if (o.t < 1) t.y += Math.sin(Math.PI * o.t) * (0.045 + 0.08 * Math.hypot(o.sx, o.sz)) * this.bs; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t); qa.fromArray(this.mq, F[i] * 4).premultiply(tR.setFromAxisAngle(UP, o.a)).toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
+  }
+  /** Walks with recorded steps instead of the few walking clips. */ steps: Steps | null = null; private stepBone: Int16Array | null = null; /** where the way leads: fills steps.ahead; without it he goes on as he does now */ foresee: ((s: Steps) => void) | null = null;
+  private lastX = 0; private lastZ = 0; private vx = 0; private vz = 0; private lock = [0, 1].map(() => ({ on: false, lost: false, px: 0, pz: 0, x: 0, z: 0, was: false }));
+  private follow(T: Steps, dt: number) {
+    const P = this.root.position, h = this.heading ?? this.root.rotation.y, k = 1 - Math.exp(-20 * dt); if (dt > 0) { const x = (P.x - this.lastX) / dt, z = (P.z - this.lastZ) / dt; if (Math.hypot(x, z) < 20) { this.vx += (x - this.vx) * k; this.vz += (z - this.vz) * k; } } this.lastX = P.x; this.lastZ = P.z;
+    if (this.foresee) this.foresee(T); else T.drift(P.x, P.z, h, this.vx, this.vz, this.spin); T.update(dt, P.x, P.z, h, Math.hypot(this.vx, this.vz));
+  }
+  /** A foot that stands stays where it came down; the ball of the foot is what holds it, so the heel can lift. */
+  private tread(T: Steps, dt: number) {
+    const k = this.key, F = [k.L_Foot, k.R_Foot], O = [k.L_Toe0, k.R_Toe0], h = this.heading!, mp = this.mp; if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0 || dt <= 0) return; const P = this.root.position, S = this.root.scale.y || 1, c = Math.cos(h), s = Math.sin(h), busy = this.loose || this.crouch > 0.5 || this.over.some((x) => !x.upper && !x.out);
+    for (let i = 0; i < 2; i++) {
+      const o = this.lock[i], t = O[i] * 3, x = mp[t], z = mp[t + 2], wx = P.x + (x * c + z * s) * S, wz = P.z + (z * c - x * s) * S, on = T.down[i] && !busy; if (on && !o.was) { this.onStep?.(i === 0); o.lost = false; } o.was = on;
+      if (on && !o.on && !o.lost) { o.on = true; o.px = wx + o.x; o.pz = wz + o.z; } if (!on) o.on = false; if (o.on) { o.x = o.px - wx; o.z = o.pz - wz; if (Math.hypot(o.x, o.z) > 0.2) { o.on = false; o.lost = true; } } else { const e = Math.exp(-(busy ? 20 : 13) * dt); o.x *= e; o.z *= e; }
+    }
+    for (let i = 0; i < 2; i++) { const o = this.lock[i]; if (Math.hypot(o.x, o.z) < 0.001) continue; const n = i ? 'R' : 'L', t = sT[i].fromArray(mp, F[i] * 3); t.x += (o.x * c - o.z * s) / S; t.z += (o.x * s + o.z * c) / S; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t); this.refk(F[i], -1); }
   }
   private feet(dt: number) {
     const k = this.key, F = [k.L_Foot, k.R_Foot]; if (F[0] < 0 || k.L_Thigh < 0) return; const e = 1 - Math.exp(-14 * dt), w = this.ikOn; for (let i = 0; i < 2; i++) this.fy[i] += (Math.max(-0.45, Math.min(0.45, this.footY[i])) * w - this.fy[i]) * e;
