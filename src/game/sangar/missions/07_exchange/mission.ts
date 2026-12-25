@@ -1,6 +1,6 @@
 import type { Person } from '../../../../actors/person';
 import type { V3 } from '../../../../core/types';
-import { raise, spot, vec } from '../../../kit';
+import { lamp, raise, spot, vec } from '../../../kit';
 import { item } from '../../../life/things';
 import type { Beat, Run } from '../../../run';
 import { face, two } from '../../../story';
@@ -15,7 +15,7 @@ import { Order } from './order';
 import { CALL, DO, END, FAR, GOAL, HINT, LINES, MISSION, NOTE, ORDER, PAL, PHONES, RELIEF, ROAD, speaker, TEA, tries } from './words';
 /** The wire from the bazaar road to the corner of the exchange, and the places around the house. */
 const POLES: [number, number][] = [[-59, 178], [-62.4, 199], [-63.6, 219], [-54.5, 238]], WALL = { x: -40.9, z: 248.2, up: 6.3 };
-const START: [number, number] = [-66.5, 172], CORNER: [number, number] = [-64.5, 231], DOOR: [number, number] = [-43.4, 262], ROUND: [number, number][] = [[-45.6, 266], [-45.6, 242.5], [-22, 242.5], [-21, 260], [-22, 242.5], [-45.6, 242.5]];
+const START: [number, number] = [-62, 171], CORNER: [number, number] = [-64.5, 231], DOOR: [number, number] = [-43.4, 262], ROUND: [number, number][] = [[-45.6, 266], [-45.6, 242.5], [-22, 242.5], [-21, 260], [-22, 242.5], [-45.6, 242.5]];
 const KEYS: Row[] = [[['C'], 'Creep', ['B']], [['E'], 'Use, ring a line, knock out from behind', ['Y']], [['W', 'A', 'S', 'D'], 'Choose a lamp or a word', ['Left stick']], [['Left click'], 'Punch', ['RT']], [['Q'], 'Guard', ['LB']]];
 const say = (m: Run, l: Line, o: Beat = {}): Beat => ({ who: speaker(l[0], m.data.hero), text: l[1], dari: l[2], secs: l[3], ...o });
 /** The same line while the player goes on. */
@@ -35,7 +35,7 @@ function press(m: Run, id: string, p: V3, label: typeof DO.enter, name: typeof D
 
 const EXCHANGE: TaleMission = {
   id: 's07_exchange', ...MISSION, at: 'teahouse_door', hour: 20, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0,
-  tale: 'sangar', city: 'bamyan', order: 7, needs: ['s05_cellars'], hint: HINT, heroes: ['jan', 'latif'], keys: KEYS, warm: () => samples(),
+  tale: 'sangar', city: 'bamyan', order: 7, needs: ['s05_cellars'], hint: HINT, heroes: ['jan', 'latif'], keys: KEYS, warm: () => [...samples(), lamp()],
   steps: [
     { id: 'tea', back: (m) => { m.data.keep = {}; m.put('tea_seat_player'); m.g.audio.music('tense'); }, enter: async (m) => {
       const g = m.g, P = g.player, me = spot(g, 'tea_seat_player'), s = spot(g, 'tea_seat_uncle'), k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }), w = Math.atan2(s.x - me.x, s.z - me.z); P.teleport(me.x, me.z, w, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position);
@@ -52,7 +52,7 @@ const EXCHANGE: TaleMission = {
     } },
     { id: 'lines', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); const r = inside(m, SPOT.in, Math.PI / 2), at = r.at(SPOT.map), eye = r.mapAt; void g.ui.fade(0, 0.6); await m.use(...GOAL.board, () => eye, DO.look, 1.7, at);
-      const pose = () => { P.crouching = false; P.teleport(at.x, at.z, Math.PI, at.y); }, wall = { from: [eye.x - 1.1, r.y + 1.75, eye.z + 2.6], to: [eye.x - 0.8, r.y + 1.72, eye.z + 2.2], look: [eye.x + 0.1, eye.y, eye.z], fov: 48, dur: 8, ease: 'linear' } as const, hold = () => { P.setControl(false); void P.camera.cinematic([{ ...wall, from: [eye.x, eye.y, eye.z + 2.1], look: [eye.x, eye.y, eye.z], to: undefined, dur: 1 } as never], { hold: true }); }; pose();
+      const pose = () => { P.crouching = false; P.teleport(at.x, at.z, Math.PI, at.y); }, wall = { from: [eye.x - 1.1, r.y + 1.75, eye.z + 2.6], to: [eye.x - 0.8, r.y + 1.72, eye.z + 2.2], look: [eye.x + 0.1, eye.y, eye.z], fov: 48, dur: 8, ease: 'linear' } as const, hold = () => { P.setControl(false); void P.camera.cinematic([/* he stands left of the sheet, under the goal */ { from: [eye.x + 2, r.y + 1.55, eye.z + 3.7], look: [eye.x + 1.5, r.y + 1.3, eye.z + 0.9], fov: 48, dur: 1 }], { hold: true }); }; pose();
       await m.scene([say(m, LINES.torn, { cam: wall as never }), say(m, LINES.rule)]); hold(); m.after(() => { P.setControl(true); P.camera.release(); }, true);
       const b: Board = (m.data.board = new Board(m, r)); m.goal(...GOAL.find); await b.play('find'); m.data.keep.tries = b.tries; await m.wait(2.4); await m.say(...line(m, LINES.ours)); m.goal(...GOAL.join); await b.play('join'); await m.wait(1.2); b.close(); m.data.board = null;
       const ear = raise(P, handset()); ear.up(1e9, true); m.after(() => ear.end(), true); const me = () => P.position, near = m.shot(me, P.yaw, { az: 0.75, d: 1.7, h: 1.6, look: 1.5, fov: 38, push: 0.3 }), side = m.shot(me, P.yaw, { az: -0.8, d: 1.9, h: 1.5, look: 1.45, fov: 40, push: 0.3 });
@@ -68,7 +68,7 @@ const EXCHANGE: TaleMission = {
       const g = m.g, P = g.player; begin(m); const fresh = !m.data.room, r = inside(m, fresh ? SPOT.printer : [P.position.x - ROOM.x, P.position.z - ROOM.z], fresh ? -1.6 : P.yaw); if (fresh) { r.light(true); void g.ui.fade(0, 0.5); }
       chat(m, RELIEF.come); let t = 0, dark = false; m.goal(...GOAL.light); const s = press(m, 'xlight', r.at(SPOT.light, 0.2), DO.light, DO.switch, () => false); s.show(); await m.until((dt) => (t += dt) > 40 || s.done()); s.off(); if (s.done()) { dark = true; g.audio.play('switch', {}); r.light(false); } await m.wait(dark ? 4 : 0.5);
       const w = new Watch(m, { far: dark ? 6 : 9, keen: 0.6 }), way = ([[-4.6, 2.9], [-4.6, -2.6], [3, -2.6], [3, 2.9]] as const).map((q) => r.at(q)), door = r.at(SPOT.door); g.audio.play('door_creak', { pos: door }); const a = w.add('relief1', way), b = w.add('relief2', way); b.n.root.position.x -= 0.2; a.wait = 0.6; b.wait = 9; b.n.faceTo(r.at([0, 2.9], 1.4)); chat(m, RELIEF.dark, RELIEF.out);
-      /* the lamp in the hand of the first man is the only light in the dark room */ if (dark) m.each(() => { const n = (w.alive[0] ?? a).n; r.lend(n.position.x + Math.sin(n.yaw) * 0.5, r.y + 1.3, n.position.z + Math.cos(n.yaw) * 0.5); });
+      /* the lamp in the hand of the first man is the only light in the dark room */ const torch = lamp(); torch.traverse((o) => { o.castShadow = false; }); g.scene.add(torch); g.engine.adopt(torch); m.after(() => torch.removeFromParent(), true); m.each(() => { const n = (w.alive[0] ?? a).n, y = n.yaw; torch.position.set(n.position.x + Math.sin(y) * 0.3 + Math.cos(y) * 0.27, n.position.y + 0.62, n.position.z + Math.cos(y) * 0.3 - Math.sin(y) * 0.27); if (dark) r.lend(n.position.x + Math.sin(n.yaw) * 0.5, r.y + 1.3, n.position.z + Math.cos(n.yaw) * 0.5); });
       const e = press(m, 'xout', r.at(SPOT.door, 0.2), DO.out, DO.out, () => w.angry); await sneak(m, w, () => { m.goal(...GOAL.out); e.show(); }, e.done); e.off(); await m.guard(g.ui.fade(1, 0.4)); w.clear(); r.remove(); m.data.room = null; m.data.roomed = false;
     } },
     { id: 'end', back: begin, enter: async (m) => {

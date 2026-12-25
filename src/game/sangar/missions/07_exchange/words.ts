@@ -118,6 +118,7 @@ export const BOARD = {
   call: ['A call: two lamps light up. Every call leaves a red stroke under both.', 'یک زنگ: دو چراغ روشن می‌شود. هر زنگ زیر هر دو چراغ یک خط سرخ می‌ماند.'],
   wrong: ["This is not Qader's line. His lamp lights in every call: it has the most strokes.", 'این لین قادر نیست. چراغ او در هر زنگ روشن می‌شود: زیادترین خط‌ها را دارد.'],
   help: ['Look at the lamp with the ring. It was lit in nearly every call.', 'چراغ حلقه‌دار را ببین. تقریباً در هر زنگ روشن بود.'],
+  kaka: ['Qader is found. Now choose the lamp that blinks: Kaka.', 'قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا.'],
   notKaka: ["This is not Kaka's telephone. Kaka's lamp is the one that blinks.", 'این تیلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند.'],
 } satisfies Record<string, Pair>;
 export const PAPER = {
