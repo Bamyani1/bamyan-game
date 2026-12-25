@@ -94,7 +94,7 @@ export const TEACH = {
   load: ['{R} to load', '{R} برای پر کردن'] as Pair,
 };
 export const NUDGE = {
-  faults: [FRIEND, 'Go to the marked truck, on the side where the guard is not, and press E.', 'پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست، و {E} را بزن.'],
+  faults: [FRIEND, 'Go to the marked truck, on the side where the guard is not.', 'پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست.'],
   back: [FRIEND, 'Come back up to us. We are beside the street, above the trucks.', 'پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم.'],
   fight: [FRIEND, 'Follow the marker to the truck. Kneel behind a stone wall, then shoot the guards.', 'به طرف نشانی لاری برو. پشت دیوار سنگی خم شو، باز پیره‌دارها را بزن.'],
   gun: [FRIEND, 'The gun truck stands at the marker. When its gun is silent, stand up and shoot.', 'موتر ماشیندار پیش نشانی ایستاد است. وقتی ماشیندار خاموش شد، بالا شو و فیر کن.'],
