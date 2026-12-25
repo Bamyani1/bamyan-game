@@ -1,0 +1,5 @@
+[
+  { "what": "Blue Shrine of Mazar-e Sharif: outlines of the buildings, court, lawns, ways, pools and the garden wall (ways 633376524, 903003313, 140233019, 633376527 to 633389477, 1329684943 to 1329684945), December 2026", "author": "OpenStreetMap contributors", "link": "https://www.openstreetmap.org/copyright", "licence": "ODbL 1.0" },
+  { "what": "Heights, faces of the walls and the order of the colours were read from photos; no photo and no part of one is in the game. Heights are unsure by about 10 %, the inside of the gates and the pigeons' house are a guess", "looked_at": ["https://commons.wikimedia.org/wiki/File:Shrine_Hazrat_Ali.jpg", "https://commons.wikimedia.org/wiki/File:Hazrat_Ali_Shrine.jpg", "https://commons.wikimedia.org/wiki/File:Blue_Mosque_Shrine_of_Hazrat_Ali.jpg", "https://commons.wikimedia.org/wiki/File:Blue_Mosque_2011.jpg"] },
+  { "what": "Tile patterns, shapes, pigeons: own work, drawn by rule from geometry and flowers. Where the real walls carry writing, flowers stand in the game; nothing is written, and there are no flags" }
+]
