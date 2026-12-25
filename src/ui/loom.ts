@@ -39,7 +39,7 @@ const spent = (p: number) => { let a: [number, number] = [0, 0]; for (const b of
 /** How far the loading is, 0 to 1, and what is being made. Two moves that cancel each other uncover the rug: the browser runs them by itself, also while the game keeps the page busy. */
 export function weaving(p: number, t: string) {
   const now = performance.now(); if (!seen.length || p >= seen[seen.length - 1][0] + 0.02) seen.push([p, now]); const f = Math.max(far, spent(Math.min(1, p))), m = byId('load-msg'); if (seen.length > 1 && f < far + 0.004 && f < 1 && m?.textContent === t) return; /* called many times a second */ far = f; const y = (1 - far) * H; if (over && inner) { over.style.transform = `translateY(${-y}px)`; inner.style.transform = `translateY(${y}px)`; }
-  if (m && m.textContent !== t) { m.textContent = t; m.dataset.fa = DOING[t] ?? ''; } const l = byId('load'), n = byId('load-num'), q = Math.round(far * 100); l?.setAttribute('aria-valuenow', String(q)); if (!n || !l) return;
+  if (m && m.textContent !== t) { m.textContent = t; m.dataset.fa = DOING[t] ?? ''; /* a long line gets its Dari below it, not squeezed in behind */ m.classList.toggle('long', t.length > 26); } const l = byId('load'), n = byId('load-num'), q = Math.round(far * 100); l?.setAttribute('aria-valuenow', String(q)); if (!n || !l) return;
   /* what is left: from last time at first, then more and more from how fast it goes now */ const left = past ? ((1 - far) * (past.total * (1 - far) + (far > 0.05 ? now / far : past.total) * far)) / 1000 : 0; n.textContent = `${q}%` + (!past ? '. The first time takes longest.' : left > 4 ? `, about ${left < 12 ? Math.ceil(left) : Math.ceil(left / 5) * 5} seconds left` : '');
 }
 /** The picture of the game is there. */
