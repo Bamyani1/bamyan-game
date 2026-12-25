@@ -12,9 +12,10 @@ export function shared(image: ImageBitmap, mean: Float32Array): Shared {
 }
 const HEAD = /* glsl */ `varying vec4 vK; varying vec3 vSp; uniform float zLo,zHi; uniform vec3 uMean[${N}]; uniform float uTiles[16], uRough[${N}]; float sH(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float sV(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(sH(i),sH(i+vec2(1,0)),f.x),mix(sH(i+vec2(0,1)),sH(i+vec2(1,1)),f.x),f.y); } vec2 sTilt; int sId; float sFar;`;
 const PAINT = /* glsl */ `{ float zd=length(cameraPosition-vSp), zn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(zd<zLo*(.88+.12*zn)||zd>=zHi*(.88+.12*zn)) discard; }
-  sId=int(vK.x*255.+.5); vec2 sp=vMapUv, sx=dFdx(sp), sy=dFdy(sp); float fw=max(length(sx),length(sy)); sFar=smoothstep(.05,.15,fw); vec3 sc=uMean[sId]; sTilt=vec2(0.);
+  sId=int(vK.x*255.+.5); vec2 sp=vMapUv, sx=dFdx(sp), sy=dFdy(sp); float fw=max(length(sx),length(sy)); sFar=smoothstep(.07,.2,fw); vec3 sc=uMean[sId]; sTilt=vec2(0.);
   if(sId<16){ if(sFar<1.){ float g=min(1.,.083/max(fw,1e-6))*${(IN / (CELL * SIDE)).toFixed(6)}; vec2 at=(vec2(float(sId%${SIDE}),float(sId/${SIDE}))+(fract(sp)*${IN}.+${PAD}.)/${CELL}.)/${SIDE}.; sc=mix(textureGrad(map,at,sx*g,sy*g).rgb,sc,sFar); }
     vec2 q=sp*uTiles[sId], c=floor(q); float r=sH(c+float(sId)*17.), n=1.-smoothstep(.15,.5,fw*uTiles[sId]); sc*=1.+(r-.5)*.16*n; sTilt=(vec2(sH(c+3.7),sH(c+9.1))-.5)*.05*n; }
+  if(sId!=14&&sId<24){ /* sun, dust and age on the glaze */ float l=dot(sc,vec3(.25,.6,.15)); sc=mix(vec3(l),sc,.84)*vec3(.8,.78,.7); }
   sc*=.9+.2*sV(vSp.xz*.45+vSp.y*.31)*(.6+.8*sV(vSp.xz*1.7-vSp.y*2.3)); diffuseColor.rgb=sc;`;
 export function tileMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ map: s.map, roughness: 1, metalness: 0 }); m.name = 'shrine'; m.userData.snow = true;
