@@ -4,8 +4,8 @@ import { headless } from '../vehicles/cabin';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves'; import { ShutIn } from './shut';
-import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
-import { coats, Rig, character, dyed } from './rig';
+import { FIRST, colours, outfit, sameWear, type Wear } from './outfits'; import { CAST, type Who } from './cast'; import { apparel } from './person';
+import { coats, Rig, character, dyed, type CharDef } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
 import { Board, type Cabin } from './board';
@@ -44,10 +44,15 @@ export class Hero implements PlayerApi {
   }
   /** What he wears now. */ worn: Wear = { ...FIRST }; private dressing = 0;
   /** Other clothes: a new body on the same root. Its files and shaders are ready before it is swapped in, so nothing flickers. The last call wins. */
-  async wear(w: Wear) {
-    const old = this.rig, me = ++this.dressing; if (!old || sameWear(w, this.worn)) return; const g = this.g, def = await outfit(g, w); if (me !== this.dressing) return; const r = new Rig(def, old.lib, new THREE.Group()); r.setMaterial(colours(w)); g.engine.adopt(r.root); r.root.position.copy(this.root.position); g.scene.add(r.root); r.root.visible = false;
-    try { await g.engine.renderer.compileAsync(r.root, g.camera, g.scene); } catch { /* built on first sight then */ } r.root.removeFromParent(); if (me !== this.dressing) return; const now = this.rig!;
-    for (const m of [...now.full, ...now.low]) for (const x of [m.material].flat()) x.colorWrite = x.depthWrite = true; this.hidden = false; r.onStep = now.onStep; r.speed = now.speed; r.phase = now.phase; r.idle = now.idle; r.steps = now.steps; r.foresee = now.foresee; const mine = [...r.root.children], gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh); for (const o of gone) { o.removeFromParent(); (o as THREE.SkinnedMesh).skeleton.dispose(); } for (const o of mine) this.root.add(o); (r as { root: THREE.Object3D }).root = this.root; this.rig = r; this.worn = { ...w }; r.update(0);
+  async wear(w: Wear) { if (this.who !== 'jan') { this.worn = { ...w }; return; } if (sameWear(w, this.worn)) { this.dressing++; return; } if (await this.swap(() => outfit(this.g, w), (r) => r.setMaterial(colours(w)))) this.worn = { ...w }; }
+  /** Whom one plays: Jan Mohsen in the clothes of his wardrobe, or one of his friends as they stand in cast.ts. */ who: 'jan' | Who = 'jan';
+  async become(who: 'jan' | Who) {
+    if (who === this.who) return; const l = who === 'jan' ? null : CAST[who].is, w = this.worn; const ok = await this.swap(async () => (l ? (await character(this.g, l.m)).def : outfit(this.g, w)), (r) => { if (!l) return r.setMaterial(colours(w)); apparel(r, 'hero:' + who, l); r.setMaterial((m) => dyed(m, 'hero:' + who, m.userData.dye ?? {})); /* his alone: the camera hides him by them */ }); if (ok) this.who = who;
+  }
+  private async swap(load: () => Promise<CharDef>, dress: (r: Rig) => void) {
+    const old = this.rig, me = ++this.dressing; if (!old) return false; const g = this.g, def = await load(); if (me !== this.dressing) return false; const r = new Rig(def, old.lib, new THREE.Group()); dress(r); g.engine.adopt(r.root); r.root.position.copy(this.root.position); g.scene.add(r.root); r.root.visible = false;
+    try { await g.engine.renderer.compileAsync(r.root, g.camera, g.scene); } catch { /* built on first sight then */ } r.root.removeFromParent(); if (me !== this.dressing) return false; const now = this.rig!;
+    for (const m of [...now.full, ...now.low]) for (const x of [m.material].flat()) x.colorWrite = x.depthWrite = true; this.hidden = false; r.onStep = now.onStep; r.speed = now.speed; r.phase = now.phase; r.idle = now.idle; r.steps = now.steps; r.foresee = now.foresee; const mine = [...r.root.children], gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh); for (const o of gone) { o.removeFromParent(); (o as THREE.SkinnedMesh).skeleton.dispose(); } for (const o of mine) this.root.add(o); (r as { root: THREE.Object3D }).root = this.root; this.rig = r; r.update(0); return true;
   }
   /** In a vehicle, also while a scene has taken the controls away. */
   private get riding() { return !!this.vehicle && this.state !== 'dead'; }

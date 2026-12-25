@@ -139,7 +139,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
       vec4 dA = texture2D( pMap, vMapUv * 3.0 );
       #ifdef P_HAIR
-        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; pStrand = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 26.0; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 1.1 ), vec3( 2.3 ), lock ) + vec3( 0.022, 0.0145, 0.010 ) * ( 0.4 + lock ); } /* dark brown in the sun, not a black hole */
+        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; pStrand = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 26.0; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.8 ), vec3( 1.6 ), lock ) + vec3( 0.016, 0.011, 0.008 ) * ( 0.4 + lock ); } /* dark brown in the sun, not a black hole */
       #else
         pEyeK = step( 3.5, vBd.w ); float k1 = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ), k2 = step( 1.5, vBd.w ) * step( vBd.w, 2.5 ), k3 = step( 2.5, vBd.w ) * step( vBd.w, 3.5 );
         #ifdef P_BODY
@@ -149,7 +149,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         pSkin = k1;
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
-          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.7 + 1.5 * lock ) + vec3( 0.018, 0.012, 0.0083 ) * ( 0.4 + lock ), hr ); }
+          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.6 + 1.1 * lock ) + vec3( 0.014, 0.0096, 0.007 ) * ( 0.4 + lock ), hr ); }
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.085, 0.05 ), br * ( 0.25 + 0.45 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = k1 * step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );

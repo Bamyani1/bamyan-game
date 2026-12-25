@@ -1,4 +1,5 @@
 // One person on a plain ground, without the game: loads in seconds, so the way he moves can be looked at and measured.
+import { CAST, type Who } from '../../src/actors/cast'; import { apparel } from '../../src/actors/person';
 import * as THREE from 'three';
 import { Assets } from '../../src/core/assets';
 import { shadePass } from '../../src/core/shade';
@@ -27,7 +28,7 @@ const HV = 0.17, HY = 0.16; const o = [0, 0, 0], q = [0, 0];
 const v3 = new THREE.Vector3(), PARTS = ['L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0', 'L_Hand', 'R_Hand', 'Head', 'Pelvis'] as const;
 Object.assign(window, {
   THREE,
-  async __load(model: string) { const [{ def, lib }, s] = await Promise.all([character(g, model), steps(g)]); if (!s) throw new Error('no steps'); rig?.dispose(); rig = new Rig(def, lib); rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); T = new Steps(s); (window as any).rig = rig; (window as any).T = T; return s.parts; },
+  async __load(model: string) { const who = CAST[model as Who]?.is, [{ def, lib }, s] = await Promise.all([character(g, who?.m ?? model), steps(g)]); if (!s) throw new Error('no steps'); rig?.dispose(); rig = new Rig(def, lib); if (who) { apparel(rig, model, who); rig.root.scale.set(who.build![1], who.build![0], who.build![1]); } else rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); T = new Steps(s); (window as any).rig = rig; (window as any).T = T; return s.parts; },
   /** A moment of the store as it is. */
   __raw(at: number, mirror: boolean) { rig.steps = T; rig.heading = 0; rig.loose = true; rig.foresee = null; T.update = () => {}; T.at = at; T.mirror = mirror; const S = T as any; S.o.fill(0); S.raw(at, mirror, S.pose); const h = S.hips(at, mirror, [0, 0, 0]); T.hx = h[0]; T.hy = h[1]; T.hz = h[2]; T.ox = T.oz = T.turn = 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; rig.update(1 / 60); rig.root.updateMatrixWorld(true); },
   /** Plays keys at 60 steps a second; gives back the numbers of each step, and pictures at the times asked for. */
