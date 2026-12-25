@@ -1,5 +1,5 @@
 // Does he step the way a person does at this speed? Without the game, with the game's own speeds and the easing of player.ts.
-// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,pad,aim,turns,stops,reverse] [--pics] [--model hero] [--json]
+// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json]
 // Prints per scene: steps a second and step length (people: about 1.9 and 0.75 m at 1.5 m/s, 2.8 and 1.25 m at 3.6 m/s, 3.6 and 1.8 m at 6.4 m/s),
 // time in the air, time on both feet, how far a standing foot slides per step, key to first movement, way and steps after the key is let go, jumps of the pose.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
@@ -42,7 +42,7 @@ try {
   const sheet = async (name, pics, cols, labels) => { const d = await p.evaluate(async ({ pics, cols, labels }) => { const im = await Promise.all(pics.map(async (s) => { const i = new Image(); i.src = s; await i.decode(); return i; })), w = im[0].width, h = im[0].height, c = document.createElement('canvas'); c.width = w * Math.min(cols, im.length); c.height = h * Math.ceil(im.length / cols); const x = c.getContext('2d'); x.font = '13px sans-serif'; im.forEach((i, n) => { x.drawImage(i, (n % cols) * w, Math.floor(n / cols) * h); x.fillStyle = '#000'; x.fillText(labels[n], (n % cols) * w + 4, Math.floor(n / cols) * h + 14); }); return c.toDataURL('image/jpeg', 0.85); }, { pics, cols, labels }); fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(d.split(',')[1], 'base64')); };
   const X = (j) => 9 + j * 3, FOOT = [X(0), X(1)], TOE = [X(2), X(3)], HEAD = X(4), HIP = X(5);
   for (const name of want.split(',')) {
-    const [keys, secs, spans] = PLAY[name], shots = more.includes('--pics') ? Array.from({ length: 48 }, (_, i) => (i * secs) / 48) : []; const { log, pics } = await p.evaluate(lab, [keys, secs, shots, { w: 200, h: 240, from: 1.2, dist: 4.4, up: 1.3 }]);
+    const [keys, secs, spans] = PLAY[name], opt = (k, d) => (more.includes(k) ? +more[more.indexOf(k) + 1] : d), every = opt('--every', secs / 48), shots = more.includes('--pics') ? Array.from({ length: 48 }, (_, i) => opt('--from', 0) + i * every).filter((t) => t < secs) : []; /* --from 3 --every 0.05: a close look at one moment */ const { log, pics } = await p.evaluate(lab, [keys, secs, shots, { w: 200, h: 240, from: 1.2, dist: 4.4, up: 1.3 }]);
     if (pics.length) await sheet(name, pics, 12, shots.map((s) => s.toFixed(2)));
     const floor = TOE.map((c) => [...log.map((l) => l[c + 1])].sort((a, b) => a - b)[Math.floor(log.length * 0.05)]), sp = (i, c) => Math.hypot(log[i][c] - log[i - 1][c], log[i][c + 2] - log[i - 1][c + 2]) * 60, res = (all[name] = {});
     const used = (a, z) => { const u = {}; let n = 0; for (const l of log) if (l[0] >= a && l[0] < z) { const k = parts.find((x) => l[4] >= x.from && l[4] < x.to)?.name; u[k] = (u[k] ?? 0) + 1; n++; } return Object.entries(u).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `${k} ${Math.round((v / n) * 100)}%`).join(', '); };
