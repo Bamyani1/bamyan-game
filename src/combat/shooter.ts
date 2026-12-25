@@ -35,7 +35,7 @@ export class Shooter implements Cross {
   // ---- what he carries ----
   /** He has this gun from now on; with `draw` he takes it into his hands. */
   async give(id: GunId, o: { rounds?: number; spare?: number; draw?: boolean } = {}) {
-    let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 })), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; for (const on of [true, false]) { w.held.fine?.show(on); this.g.engine.adopt(m.o); } w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
+    let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; for (const on of [true, false]) { w.held.fine?.show(on); this.g.engine.adopt(m.o); } w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
   draw(w: Own | null) { if (w === this.now && !this.next) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
