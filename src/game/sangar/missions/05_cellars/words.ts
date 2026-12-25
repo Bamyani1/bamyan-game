@@ -13,7 +13,6 @@ export const KNOCK = {
   search: [K, `If ${THEM.group} searches my tea house, they take all of us.`, `اگر ${THEM.dari} چایخانه‌ام را بپالد، همه ما را می‌برد.`, 4],
   hush: [FRIEND, 'Quiet! Somebody is knocking. Behind that wall.', 'چپ باش! کسی تک‌تک می‌کند. پشت همان دیوار.', 3.6],
   earth: [K, 'Behind that wall is only earth.', 'پشت آن دیوار فقط خاک است.', 3],
-  go: [ME, 'I will find out who it is.', 'مه می‌بینم کی است.', 2.6],
   who: [H, "Qurban? It is me, Hawa, your neighbour. I am digging from my cellar to yours.", 'قربان؟ مه استم، حوا، همسایه‌ات. از زیرزمینی خود به طرف زیرزمینی تو می‌کنم.', 5],
   tax: [H, 'The taxman takes every third sack of potatoes. So I hide mine under the ground.', 'مأمور مالیه از هر سه بوجی کچالو یکی را می‌برد. مه از خود را زیر زمین پنهان می‌کنم.', 5],
   dig: [H, 'Come, dig from your side! But only while it thunders. A guard walks in the street above us.', 'بیا، تو هم از طرف خود بکن! مگر فقط وقتی آسمان می‌غرد. بالای سر ما در سرک یک پیره‌دار می‌گردد.', 5.4],
@@ -29,8 +28,7 @@ export const WALL = {
 } satisfies Record<string, Line>;
 export const MAP = {
   hello: [H, 'Salaam, Qurban. Now we have one big cellar, you and I.', 'سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم.', 3.8],
-  seven: [H, 'Seven families have a cellar between here and the potato market. If we join them, you can carry your rifles through the whole bazaar.', 'از اینجا تا بازار کچالو هفت خانواده زیرزمینی دارند. اگر آنها را به هم برسانیم، تفنگ‌هایت را زیر تمام بازار برده می‌توانی.', 7],
-  street: [ME, 'And nobody in the street sees us.', 'و در سرک هیچ‌کس ما را نمی‌بیند.', 3],
+  seven: [H, 'Seven families have a cellar on the way to the potato market. We join them. Then nobody sees you carry the rifles.', 'از اینجا تا بازار کچالو هفت خانواده زیرزمینی دارند. آنها را به هم می‌رسانیم. باز هیچ‌کس نمی‌بیند که تفنگ‌ها را می‌بری.', 7.5],
   day: [H, 'By day the bazaar is loud, then the families dig. The last piece is for you, at night, when it thunders.', 'روز بازار پرصدا است، باز خانواده‌ها می‌کنند. توته آخر از شما است، شب، وقتی آسمان می‌غرد.', 6],
   which: [H, 'Which cellar first? Each one has its trouble. Look at the map.', 'اول کدام زیرزمینی؟ هر کدام یک مشکل دارد. نقشه را ببین.', 4],
   next: [H, 'Good work. Now the next cellar. Look at the map again.', 'کارتان خوب بود. حالا زیرزمینی دیگر. باز نقشه را ببین.', 4],
@@ -68,7 +66,7 @@ export const NIGHT = {
 export const SACKS = {
   heap: [K, 'All this earth has to go. If they see it in the street, they know that we dig.', 'این همه خاک باید برود. اگر در سرک ببینندش، می‌فهمند که ما زمین را می‌کنیم.', 5],
   sacks: [H, 'We carry it out in potato sacks. But the taxman weighs every sack. No sack over 50 kilos.', 'در بوجی کچالو بیرونش می‌بریم. مگر مأمور مالیه هر بوجی را وزن می‌کند. هیچ بوجی بالاتر از ۵۰ کیلو نباشد.', 6],
-  heavy: [H, 'Earth is heavier than potatoes. So fill the sack only half with earth. Straw comes on it, and potatoes on top.', 'خاک از کچالو سنگین‌تر است. پس بوجی را فقط تا نیم خاک پر کن. بالایش کاه، و سر آن کچالو.', 6.4],
+  heavy: [H, 'Earth is heavy. Fill the sack only half with earth. Then straw, and potatoes on top.', 'خاک سنگین است. بوجی را فقط تا نیم خاک پر کن. باز کاه، و سرش کچالو.', 6],
   much: [H, 'Too heavy! That is no sack of potatoes. Tip it out and fill it again.', 'بسیار سنگین شد! این بوجی کچالو نیست. خالی‌اش کن و باز پر کن.', 4],
   good: [H, 'Good weight. Straw, potatoes... and nobody sees the earth.', 'وزنش خوب است. کاه، کچالو... و خاک را هیچ‌کس نمی‌بیند.', 3.8],
   three: [H, 'Our two sacks are through. Now yours. Put it on his scale and stay calm.', 'دو بوجی ما تیر شد. حالا نوبت تو است. سر ترازویش بمان و آرام باش.', 4.6],
@@ -94,10 +92,10 @@ export const FIGHT = {
   nmen: [FRIEND, 'They look at the sacks. Creep up behind one of them and knock him down.', 'آنها طرف بوجی‌ها می‌بینند. از پشت آهسته نزدیک یکی‌شان برو و بیندازش.', 5],
 } satisfies Record<string, Line>;
 export const END = {
-  last: [H, 'Behind this earth is the cellar of the potato market. It is the last piece.', 'پشت این خاک زیرزمینی بازار کچالو است. این توته آخر است.', 4.6],
+  last: [FRIEND, 'Behind this earth is the cellar of the potato market. It is the last piece.', 'پشت این خاک زیرزمینی بازار کچالو است. این توته آخر است.', 4.6],
   up: [FRIEND, 'We are in the market cellar!', 'به زیرزمینی بازار رسیدیم!', 2.2],
   here: [ME, 'The potato market. We walked under the whole bazaar, and nobody saw us.', 'بازار کچالو. از زیر تمام بازار آمدیم، و هیچ‌کس ما را ندید.', 4.8],
-  bring: [K, 'Then bring the rifles. This cellar is our store from today.', 'پس تفنگ‌ها را بیارید. این زیرزمینی از امروز گدام ما است.', 4.2],
+  bring: [K, 'This cellar is our store from today. That is the last crate.', 'این زیرزمینی از امروز گدام ما است. همین صندوق آخر است.', 4.2],
   under: [H, 'Forty rifles under forty sacks of potatoes. Let them count.', 'چهل تفنگ زیر چهل بوجی کچالو. بگذار حساب کنند.', 4],
   what: [FRIEND, 'A way under the whole bazaar. What do we do with it?', 'یک راه زیر تمام بازار. با این چه کنیم؟', 3.8],
   now: [ME, 'For now we hide. That is enough for today.', 'فعلاً پنهان می‌شویم. برای امروز بس است.', 3.6],
