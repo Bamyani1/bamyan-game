@@ -51,7 +51,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | محکم باشین کچالوها، محکم باشین! | Hold on, potatoes, hold on! | Green Tea |
 | کچالو | Potatoes | Potatoes |
 | شش بوجی را به بازار برسان و هیچ کدام را نینداز. | Drive six sacks to the bazaar without losing any. | Potatoes |
-| خوب شد آمدی. شاگردم رحیم دو بوجی را بار کرد، مگر حالا کمرش درد می‌کند. چار تای دیگر را تو بار کن. | Good, you are here. My helper Rahim loaded two sacks, but now his back hurts. Please load the other four. | Potatoes |
+| خوب شد آمدی. شاگردم دو بوجی را بار کرد، مگر حالا کمرش درد می‌کند. چار تای دیگر را تو بار کن. | Good, you are here. My helper loaded two sacks, but now his back hurts. Please load the other four. | Potatoes |
 | و تو، کاکا؟ | And you, Kaka? | Potatoes |
 | مه صاحب کار استم. صاحب کار بوجی نمی‌برد. | I am the boss. The boss does not carry sacks. | Potatoes |
 | بوجی در پیکپ: (…) از (…) | Sacks in the pickup: (…) of (…) | Potatoes |
@@ -61,7 +61,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | با {F} پایین شو، هنوز بوجی مانده | Press F to get out, there are sacks left | Potatoes |
 | پشت پیکپ ببرش | Carry it to the back of the pickup | Potatoes |
 | در پیکپ بمانش | Put it in the pickup | Potatoes |
-| زانوهایت را قات کن! مثل رحیم نکن! | Bend your knees! Not like Rahim! | Potatoes |
+| زانوهایت را قات کن، نی کمر تو هم درد می‌گیرد! | Bend your knees, or your back will hurt too! | Potatoes |
 | حالا به گدام حاجی مراد در بازار ببرش. چند دقیقه بعد بسته می‌کند، پس زود شو. | Now take them to Haji Murad at the depot in the bazaar. He closes in a few minutes, so be quick. | Potatoes |
 | مگر به جایی نزنی که بوجی‌ها می‌افتد. خدا همراهت! | But do not hit anything, or the sacks fall off. God be with you! | Potatoes |
 | در پیکپ بالا شو | Get in the pickup | Potatoes |
@@ -80,7 +80,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | مادرم همین‌طور می‌گوید، حاجی صاحب. | My mother says so, Haji Sahib. | Potatoes |
 | سرک خراب بود، حاجی صاحب. حق خود را گرفت. | The road was bad, Haji Sahib. It took its share. | Potatoes |
 | بگیر، (…) افغانی. کمانی آن موتر را جور کن. | Here, (…) afghani. Get the springs of that pickup repaired. | Potatoes |
-| جان محسن، مه بصیر استم! پیش صخره بیا! دیشب کسی در سموچ‌های پهلوی طاق کلان کندن‌کاری کرده. | Jan Mohsen, it is me, Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche. | Potatoes |
+| جان محسن، مه استم، رفیقت بصیر! پیش صخره بیا! دیشب کسی در سموچ‌های پهلوی طاق کلان کندن‌کاری کرده. | Jan Mohsen, it is me, your friend Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche. | Potatoes |
 | استاد زهرا هم اینجاست، همان که از نقاشی‌های کهنه نگهداری می‌کند. یک نفر کار دارد که بالا شده بتواند. | Ustad Zahra is here, the professor who takes care of the old paintings. She needs somebody who can climb. | Potatoes |
 | برایش بگو که آمدم. | Tell her I am coming. | Potatoes |
 | عکست رسید. زمین را کنده‌اند که پشت دیوار نقاشی برسند. این دیوار هزار و چارصد سال عمر دارد! | I got your picture. They dug a hole to get behind the painted wall. It is fourteen hundred years old! | Potatoes |
@@ -1134,7 +1134,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | هر دو دست؟ پس از ما را هم می‌خواهد! باید گل را پیش از او پیدا کنیم. | Both hands? Then he wants ours too! We must find Gul before he does. | The Clean Car |
 | نمبرم را سر دیوار بازار نوشته می‌کنم. آن دیوار را همه می‌خوانند. | I will write my number on the wall in the bazaar. Everybody reads that wall. | The Clean Car |
 | دیگر چی نوشته می‌کنی؟ | And what else will you write? | The Clean Car |
-| «برای گل که برف‌جنگی می‌کرد: کاکا قربان ترا بخشیده. لطفاً زنگ بزن.» | "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Please call." | The Clean Car |
+| «برای دختری که قربان را با برف می‌زد: او دیگر قهر نیست. لطفاً زنگ بزن.» | "To the girl who threw snowballs at Qurban: he is not angry any more. Please call." | The Clean Car |
 | در این سرپایینی در گیر سه باش. در گیر چهار لاری بسیار تیز می‌شود. | Stay in third gear on this hill. In fourth gear the truck gets too fast. | hot.ts |
 | گولایی دست راست! پیش از گولایی آهسته کن، نی در گولایی! | A bend to the right! Slow down before it, not in it! | hot.ts |
 | خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پت می‌کرد که کسی نبرد. | When I was small, there was war here. Everybody hid something, so that nobody could take it away. | hot.ts |
@@ -1504,7 +1504,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | مگر سرک بند است. | But the road is closed. | White Road |
 | می‌فهمم. پولیس امروز رسیده نمی‌تواند. تو پیکپ داری و راه را بلد استی. لطفاً کمکشان کن! | I know. The police cannot get there today. You have a pickup, and you know the road. Please help them! | White Road |
 | پیکپ را بگیر. ریسمان‌ها، دو بیل، تمام کمپل‌ها و ترموز کلان را ببر. | Take the pickup. Take ropes, two shovels, all the blankets and the big thermos. | White Road |
-| جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! | Jan Mohsen? Somebody was in my office last night. The tin with Gul's painted hand is gone! | White Road |
+| جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! تنها دست اول ما جور است، در خانه‌ام بود. | Jan Mohsen? Somebody was in my office last night. The tin with Gul's painted hand is gone! Only our first hand is safe, it was at my home. | White Road |
 | کار همان مهمان شهری است؟ | Was it the guest from the city? | White Road |
 | فکر می‌کنم. ساعت هشت از هوتل برآمد و موتر کابل را پرسان کرد. پس او هم در همان موتر است! | I think so. He left the hotel at eight and asked for the bus to Kabul. So he is on that bus! | White Road |
 | اول آدم‌ها را نجات بده. باز قطی را پرسان کن. | First you save the people. After that you ask about the tin. | White Road |
@@ -1569,7 +1569,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | ما خو یازده بودیم. | But we were eleven. | White Road |
 | بلی، همرای جان محسن دوازده استیم. | Yes, with Jan Mohsen we are twelve. | White Road |
 | خدا را شکر، همه پس آمدند. برای همه‌تان نان پخته کرده‌ام. | Everybody is back, thank God. I have cooked for all of you. | White Road |
-| این هم قطی. از دفتر گرفته بودمش. شما زندگی‌ام را نجات دادین، و هیچ‌کس پرسانم نکرد. | Here is the tin. I took it from the office. You saved my life, and nobody asked me about it. | White Road |
+| این هم قطی. از دفتر دزدیده بودمش. مگر شما زندگی‌ام را نجات دادین، و دیگر نمی‌خواهمش. | Here is the tin. I stole it from the office. But you saved my life, and I do not want it any more. | White Road |
 | خنک خورده بودی. آدم از قطی مهم‌تر است. | You were cold. A person is more important than a tin. | White Road |
 | چای چند است؟ | How much is the tea? | White Road |
 | تو همرای ما در برف بیل زدی. بنوش، پیسه نمی‌گیرم. | You dug with us in the snow. Drink, it is free. | White Road |
@@ -1581,7 +1581,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | تمام شب فکاهی گفت، که کسی در خنک خو نرود. | He told jokes all night, so that nobody fell asleep in the cold. | White Road |
 | کسی افگار شده؟ | Is anybody hurt? | White Road |
 | نی، هر یازده نفر زنده و جور است. مگر بسیار خنک است. | No, all eleven are alive and well. But it is very cold. | White Road |
-| آن نفر شهری بالاپوشش را به بچه‌ام داد. از آن وقت یک گپ هم نزده. | That man from the city gave his coat to my boy. Since then he has not said a word. | White Road |
+| مرد شهری بالاپوشش را به بچه‌ام داد. حالا فقط نشسته و هیچ گپ نمی‌زند. | The man from the city gave his coat to my boy. Now he only sits there and says nothing. | White Road |
 | بگیرین، چای. احتیاط، داغ است. | Here, tea. Careful, it is hot. | White Road |
 | موتر را چطور می‌کشیم؟ | And how do we get the bus out? | White Road |
 | بیل می‌زنیم. بیل دوم کجاست؟ | We dig. Where is the second shovel? | White Road |
@@ -1616,7 +1616,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | بسیار نزدیک استی! یک بار دیگر کوشش کن. | You are so near! Try once more. | shahmama.ts |
 | روشنایی شهمامه | The Light of Shahmama | The Light of Shahmama |
 | روشنی را از صلصال به شهمامه ببر. | Carry the light from Salsal to Shahmama. | The Light of Shahmama |
-| از شام در تمام دره برق نیست. پروژکتور کار نمی‌کند. | The whole valley has no power since sunset. The projector does not work. | The Light of Shahmama |
+| از شام در تمام دره برق نیست. ماشینی که صلصال را با روشنایی نشان می‌دهد کار نمی‌کند. | The whole valley has no power since sunset. The machine that shows Salsal in light does not work. | The Light of Shahmama |
 | کار نیست. امشب درازترین شب سال است و صلصال چراغ‌های خود را دارد. | We do not need it. It is the longest night of the year, and Salsal has his lamps. | The Light of Shahmama |
 | شهمامه چی؟ | And Shahmama? | The Light of Shahmama |
 | او هیچ چراغ ندارد. از اینجا یک شعله برش ببر، پیاده، یک کیلومتر پهلوی صخره. | She has no lamps. Take her a flame from here, on foot, one kilometre along the cliff. | The Light of Shahmama |
@@ -1647,7 +1647,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پس بیا. چراغ‌های صلصال هنوز می‌سوزد. | Come back. Salsal's lamps are still burning. | The Light of Shahmama |
 | روشنی را نزدیک بیار. می‌خواهم هر دو دست را یکجا ببینم. | Bring the light nearer. I want to see the two hands together. | The Light of Shahmama |
 | هشت ساله بودم. آن بالا پتش کردم که کسی فروخته نتواند. | I was eight. I hid it up there so that nobody could sell it. | The Light of Shahmama |
-| و هیچ وقت به کسی نگفتین؟ | And you never told anybody? | The Light of Shahmama |
+| و در پنجاه سال به هیچ‌کس نگفتین کجاست؟ | And in fifty years you told nobody where it was? | The Light of Shahmama |
 | هیچ‌کس از خودش پرسان نکرد. همه فقط قیمتش را پرسان کردند. | Nobody asked me about it. They only asked about the price. | The Light of Shahmama |
 | نقاشی را ببینین. صلصال چراغ خود را به شهمامه می‌دهد. | Look at the painting. Salsal gives Shahmama his lamp. | The Light of Shahmama |
 | یا شهمامه به دست او می‌دهد! | Or she gives it to him! | The Light of Shahmama |
