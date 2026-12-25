@@ -5,7 +5,9 @@ import type { Game, System, V3, Vehicle } from '../core/types';
 import { meet } from './body';
 import { Fx } from './fx';
 import { reach } from './guns';
+import { Sign } from './hud';
 import { Me } from './hero';
+import { Shooter } from './shooter';
 import { stuffOf } from './stuff';
 import type { Blow, Combat, Fighter, Fighters, Gun, Landed, Lob, Shot, Struck, Zone } from './types';
 export type * from './types';
@@ -26,8 +28,8 @@ class Ranks implements Fighters {
 }
 interface Flying extends Lob { p: V3; t: number; turns: number }
 class War implements Combat {
-  me: Me; fighters: Ranks; fx: Fx; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private flying: Flying[] = [];
-  constructor(public g: Game) { this.me = new Me(g); this.fighters = new Ranks(this.me); this.fx = new Fx(g); }
+  me: Me; fighters: Ranks; fx: Fx; /** the guns of the player */ guns: Shooter; private sign: Sign; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private flying: Flying[] = [];
+  constructor(public g: Game) { this.me = new Me(g); this.fighters = new Ranks(this.me); this.fx = new Fx(g); this.guns = new Shooter(this); this.sign = new Sign(this); }
   onNoise(f: (at: V3, loud: number, by: Fighter | null) => void) { this.ears.add(f); return () => void this.ears.delete(f); }
   calm(secs: number) { this.me.safe = Math.max(this.me.safe, this.g.time + secs); }
   flash(at: V3, dir: V3, gun?: Partial<Gun>, by: Fighter | null = null) { this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle); for (const f of this.ears) f(at, gun?.loud ?? 150, by); }
@@ -63,13 +65,13 @@ class War implements Combat {
   help(cam: { yaw: number; pitch: number }, eye: V3, dt: number, o: { zoom?: number; skip?: Vehicle | null } = {}) {
     const g = this.g, zoom = o.zoom ?? 0, m = g.input.mouse, began = zoom > 0.05 && this.wasZoom <= 0.05; this.wasZoom = zoom; if (!g.input.usingPad || dt <= 0) { this.held = null; return; }
     let best: Fighter | null = null, bs = 1, by = 0, bp = 0, size = 0; for (const f of this.fighters.foes(this.me, 90)) { f.chest(_a).sub(eye); const l = _a.length(); if (l < 1.5) continue; const y = wrap(Math.atan2(_a.x, _a.z) - cam.yaw), p = Math.asin(_a.y / l) - cam.pitch, wide = Math.min(0.2, 0.035 + 0.55 / l) * (1 + 0.6 * +began), s = Math.hypot(y, p * 0.8) / wide; if (s >= bs) continue; if (g.physics.raycast(_b.copy(eye).addScaledVector(_a.divideScalar(l), 1.2), _a, l - 1.8, SOLID)) continue; bs = s; best = f; by = y; bp = p; size = 0.28 / l; }
-    if (!best) { this.held = null; this.pull = 0; return; } const near = 1 - bs * bs, stick = Math.hypot(m.dx, m.dy) > 0.01 || Math.hypot(g.input.move.x, g.input.move.y) > 0.1;
-    m.dx *= 1 - near * (0.38 + 0.2 * zoom); m.dy *= 1 - near * (0.42 + 0.2 * zoom); if (began) this.pull = 0.13; if (this.pull > 0) { this.pull -= dt; const k = 1 - Math.exp(-15 * dt); cam.yaw += (by - Math.max(-size, Math.min(size, by))) * k; cam.pitch += (bp - Math.max(-size, Math.min(size, bp))) * k * 0.8; }
+    if (!best) { this.held = null; this.pull = 0; return; } const near = (1 - bs * bs) * (g.settings.help ?? 1), stick = Math.hypot(m.dx, m.dy) > 0.01 || Math.hypot(g.input.move.x, g.input.move.y) > 0.1;
+    m.dx *= 1 - near * (0.38 + 0.2 * zoom); m.dy *= 1 - near * (0.42 + 0.2 * zoom); if (began) this.pull = 0.26; if (this.pull > 0) { this.pull -= dt; const k = 1 - Math.exp(-15 * dt); cam.yaw += (by - Math.max(-size, Math.min(size, by))) * k; cam.pitch += (bp - Math.max(-size, Math.min(size, bp))) * k * 0.8; }
     /* he follows half of the way that a running man or his own steps move the target in the view */ const ay = cam.yaw + by, ap = cam.pitch + bp; if (this.held === best && stick && this.pull <= 0) { cam.yaw += Math.max(-0.03, Math.min(0.03, wrap(ay - this.wasY))) * near * (0.42 + 0.18 * zoom); cam.pitch += Math.max(-0.02, Math.min(0.02, ap - this.wasP)) * near * 0.35; } this.held = best; this.wasY = ay; this.wasP = ap;
   }
-  update(dt: number) { for (let i = this.flying.length - 1; i >= 0; i--) { const n = this.flying[i]; if (this.step(n, dt)) { this.flying.splice(i, 1); this.blast(n.p, n.radius, n.damage, n.by); } } this.fx.update(dt); for (const f of this.also) f(dt); }
+  update(dt: number) { for (let i = this.flying.length - 1; i >= 0; i--) { const n = this.flying[i]; if (this.step(n, dt)) { this.flying.splice(i, 1); this.blast(n.p, n.radius, n.damage, n.by); } } this.fx.update(dt); for (const f of this.also) f(dt); this.sign.draw(dt); }
   /** Whatever else has to run each frame while it lives: guns in hands, minds. */ also = new Set<(dt: number) => void>();
-  /** For the end of a mission: nobody left but the player. */ clear() { this.flying = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; }
+  /** For the end of a mission: nobody left but the player. */ clear() { this.flying = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; this.guns.clear(); this.sign.remove(); this.me.blows = []; }
 }
 const running = new WeakMap<Game, War>();
 /** The fight of this game. */
