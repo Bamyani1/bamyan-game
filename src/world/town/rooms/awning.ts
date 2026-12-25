@@ -4,11 +4,12 @@ import type { Unit } from '../layout';
 const q = (u: Unit, k: number) => (u.s * k) % 1;
 const CLOTHS = [0xc9703a, 0xb49a72, 0x4a7a5c, 0x3f6f9a, 0xcfcabd, 0xb96a72, 0xb49a72, 0x9a9a96, 0xc9703a, 0x8f3f34].map(hex), SHEETS: RGB[] = [[225, 222, 215], [196, 192, 186], [168, 118, 88], [150, 146, 138], [120, 150, 164]];
 /** 0 and 1 sheets, 2 cloth, 3 brush, 4 tarpaulin, 5 no roof at all. Six in ten are cloth of some kind. */
-export const kindOf = (u: Unit) => (u.awn < 2 ? (q(u, 77.7) < 0.5 ? u.awn : 4) : u.awn < 4 ? u.awn : q(u, 77.7) < 0.8 ? 4 : 5);
+/** Over the shops of a big city: mostly none, striped or plain canvas on iron arms, now and then a tarpaulin on poles. */ const URBAN = [5, 2, 5, 2, 5, 0, 5, 4, 2, 5];
+export const kindOf = (u: Unit) => (u.of ? URBAN[Math.floor(q(u, 77.7) * 10)] : u.awn < 2 ? (q(u, 77.7) < 0.5 ? u.awn : 4) : u.awn < 4 ? u.awn : q(u, 77.7) < 0.8 ? 4 : 5);
 export interface Roof { d: number; y0: number; l: number; r: number; at: (x: number, z: number) => number }
 /** Height of the roof: it falls from the wall to two front corners that differ. Nobody has to duck. */
 export function roofline(u: Unit, oh: number): Roof {
-  const d = 1.1 + 0.85 * q(u, 31.7), y0 = oh + 0.08, low = Math.min(2.08, oh - 0.1), l = Math.max(low, oh - 0.55 + 0.6 * q(u, 43.3)), r = Math.max(low, Math.min(oh + 0.05, l + (q(u, 59.1) - 0.5) * 0.34)); return { d, y0, l, r, at: (x, z) => y0 + (l + ((r - l) * x) / u.w - y0) * (z / d) };
+  const d = u.of ? 0.95 + 0.5 * q(u, 31.7) : 1.1 + 0.85 * q(u, 31.7), y0 = oh + 0.08, low = Math.min(2.08, oh - 0.1), l = Math.max(low, oh - 0.55 + 0.6 * q(u, 43.3)), r = Math.max(low, Math.min(oh + 0.05, l + (q(u, 59.1) - 0.5) * 0.34)); return { d, y0, l, r, at: (x, z) => y0 + (l + ((r - l) * x) / u.w - y0) * (z / d) };
 }
 function cloth(m: MB, u: Unit, R: Roof, lod: number) {
   const w = u.w, r = rng(q(u, 17.9)), tarp = kindOf(u) === 4, c = pick(r, CLOTHS), c2 = pick(r, CLOTHS), split = r() < 0.45 ? 2 + ((r() * 3) | 0) : 9, sag = lod ? 0 : tarp ? 0.16 + r() * 0.2 : 0.07 + r() * 0.1, nx = lod ? 1 : 6, nz = lod ? 1 : 4, wob = r() * 9, hang = !lod && Math.min(R.l, R.r) > 2.25 && r() < 0.65 ? 0.22 + r() * Math.min(0.5, Math.min(R.l, R.r) - 1.95) : 0.09;
@@ -30,6 +31,7 @@ function brush(m: MB, u: Unit, R: Roof, lod: number) {
 }
 export function awning(m: MB, u: Unit, oh: number, lod: number) {
   const k = kindOf(u); if (k === 5) return; const w = u.w, R = roofline(u, oh), r = rng(q(u, 37.9)); m.glow = u.open ? 60 : 0; (k < 2 ? sheets : k === 3 ? brush : cloth)(m, u, R, lod);
+  if (u.of && k !== 4) { /* arms to the wall instead of poles */ if (!lod) { m.mat(L.METAL, [132, 132, 128]); m.rod(0, R.l, R.d - 0.06, w, R.r, R.d - 0.06, 0.02, 5); for (const x of [0.08, w - 0.08]) { m.rod(x, R.at(x, R.d) - 0.01, R.d - 0.06, x, Math.max(1.95, R.at(x, R.d) - 0.4), 0.01, 0.014, 4); } } m.glow = 0; return; }
   if (!lod) { const c: RGB = [205 + r() * 45, 200 + r() * 45, 186 + r() * 45], z = R.d - 0.09, dy = k === 3 ? 0.1 : 0.06, y = (x: number) => R.at(x, z) - dy; m.mat(L.WOOD, c); if (k !== 4) { m.rod(-0.02, y(0), z, w + 0.02, y(w), z, 0.045, 6, 0.036); for (let x = 0.45 + r() * 0.2; x < w; x += 0.75 + r() * 0.3) m.rod(x, R.y0 - 0.07, 0.03, x + (r() - 0.5) * 0.14, R.at(x, R.d) - 0.05, R.d + r() * 0.12, 0.028, 5, 0.022); }
     for (const [x, s] of [[0.09, 1], [w - 0.09, -1]]) { const lean = s * r() * 0.07, top = R.at(x, z) + (r() < 0.35 && k !== 3 ? 0.1 + r() * 0.25 : -dy), mid = 0.9 + r() * 0.5, bow = (r() - 0.5) * 0.06; m.mat(L.WOOD, c, 0.88 + r() * 0.12).rod(x + lean, -0.02, z, x + lean / 2 + bow, mid, z, 0.05, 6, 0.045); m.rod(x + lean / 2 + bow, mid, z, x, top, z, 0.045, 6, 0.036); if (r() < 0.3) m.rod(x, mid + 0.55, z, x + s * 0.4, y(x) + 0.02, z, 0.022, 5); } }
   m.glow = 0;

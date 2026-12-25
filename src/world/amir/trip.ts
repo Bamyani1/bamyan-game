@@ -24,7 +24,7 @@ export class Trip {
   private held(): [Pair, Pair] | null {
     const g = this.g, m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } }; 
     if (m.active) return [['not during a mission', 'در وقت ماموریت نی'], ['Finish the mission first, or leave it from the pause menu.', 'اول ماموریت را خلاص کن، یا از لیست توقف از آن بیرون شو.']]; if (m.free?.fare) return [['not while you drive a taxi', 'در وقت تکسی‌رانی نی'], ['Press T to go off duty first.', 'اول با دکمه T کار تکسی را خلاص کن.']];
-    if (m.free?.life?.cur) return [['finish your job first', 'اول کارت را خلاص کن'], ['Finish what you are doing first.', 'اول همین کارت را خلاص کن.']]; if (g.vehicles.wanted > 0) return [['not while the police look for you', 'وقتی پولیس پشتت است، نی'], ['Get away from the police first.', 'اول از دست پولیس خلاص شو.']];
+    if (m.free?.life?.cur) return [['finish your job first', 'اول کارت را خلاص کن'], ['Finish what you are doing first.', 'اول همین کارت را خلاص کن.']]; if (g.vehicles.wanted > 0) return [['not while the police look for you', 'وقتی پولیس پشتت است، نی'], ['Get away from the police first.', 'اول از دست پولیس خلاص شو.']]; if (g.town?.hunted) return [['not while the soldiers are after you', 'وقتی عسکرها پشتت استند، نی'], ['Get away from the soldiers first.', 'اول از دست عسکرها خلاص شو.']];
     return null;
   }
   private text(out: boolean) {
@@ -33,7 +33,7 @@ export class Trip {
   }
   /** at: back to a place where he stood before, without the card and without the hours. */
   async go(out: boolean, at?: Back) {
-    if (this.busy) return; this.busy = true; const g = this.g, P = g.player, car = P.vehicle as Car | null, me = ++this.n, off = () => me !== this.n || this.away; P.setControl(false);
+    if (this.busy) return; this.busy = true; const g = this.g, P = g.player, car = P.vehicle as Car | null, me = ++this.n, off = () => me !== this.n || this.away; P.setControl(false); if (g.town) g.town.travelling = true;
     try {
       if (!at) this.text(out); await g.ui.fade(1, 0.8); if (off()) return; if (!at) { this.card.style.visibility = 'visible'; this.card.style.opacity = '1'; } const from = performance.now();
       if (out) await this.load(); if (off()) return; g.sky.set(at ? at.hour : g.sky.time + HOURS); this.show(out);
@@ -43,12 +43,22 @@ export class Trip {
       if (off()) return; put(); await Promise.race([g.engine.gate.all([g.scene], () => {}), nap(12000)]).catch((e) => console.warn('trip', e)); /* also what lies behind him: turning round must not halt */ await nap(Math.max(300, (at ? 0 : 2600) - (performance.now() - from)));
       if (off()) return; put(); P.camera.yaw = q.yaw; this.card.style.opacity = '0'; await nap(450); if (off()) return; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 1.2);
       if (out && this.first && !at) { this.first = false; g.ui.toast(['Band-e Amir', 'بند امیر'], car ? ['Follow the road down to the lakes. Come back here to drive home.', 'از سرک پایین طرف بندها برو. برای خانه رفتن پس اینجا بیا.'] : ['The lakes lie behind the wall of rock ahead. The minivan waits here for the way home.', 'بندها پشت دیوار سنگی پیش رویت است. مینی‌بس اینجا برای راه خانه منتظر است.']); }
-    } catch (e) { console.error('road trip', e); if (off()) return; if (out && !atLakes(P.position.z)) this.show(false); this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 0.6); g.ui.toast(['The road is closed', 'سرک بند است'], ['Something could not be loaded. Try again later.', 'یک چیز بار نشد. پسان باز کوشش کن.']); } finally { if (!off()) this.busy = false; }
+    } catch (e) { console.error('road trip', e); if (off()) return; if (out && !atLakes(P.position.z)) this.show(false); this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 0.6); g.ui.toast(['The road is closed', 'سرک بند است'], ['Something could not be loaded. Try again later.', 'یک چیز بار نشد. پسان باز کوشش کن.']); } finally { if (me === this.n) { if (this.away) this.stop(); else this.end(); } }
   }
   /** A mission has begun, he quit or he went down on the way: that takes him elsewhere, and this trip must not. */
-  private get away() { return !roams(this.g) || this.g.player.state === 'dead'; }
-  update() { if (!this.busy || !this.away) return; this.n++; this.busy = false; this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; }
+  private get away() { return !wanders(this.g) || this.g.player.state === 'dead'; }
+  private end() { this.busy = false; if (this.g.town) this.g.town.travelling = false; }
+  private stop() { this.n++; this.end(); this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; this.dark = 4; }
+  /** Seconds until this trip gives picture and control back itself. Whoever called it off does so sooner, as a rule. */
+  private dark = 0;
+  update(dt: number) {
+    if (this.busy) { if (this.away) this.stop(); return; } if (this.dark <= 0) return;
+    const g = this.g, m = g.missions as unknown as { run: unknown; busy: boolean }; if (m.run || m.busy || !g.started || g.player.state === 'foot' || g.player.state === 'vehicle') { this.dark = 0; return; } /* the story, the title or somebody else has given it back */
+    if (g.player.state === 'dead' || g.town?.held || (this.dark -= dt) > 0) return; g.player.setControl(true); void g.ui.fade(0, 0.6);
+  }
 }
 /** Free roam goes on: no mission, no title screen. */
 export const roams = (g: Game) => (g.missions as unknown as { free?: { active: boolean } }).free?.active !== false;
+/** The same, or Sangar's own free play, which has no work and no planes. */
+export const wanders = (g: Game) => roams(g) || (!!g.town?.state && !g.missions.active);
 const nap = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
