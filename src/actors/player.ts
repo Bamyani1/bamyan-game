@@ -63,6 +63,7 @@ export class Hero implements PlayerApi {
   peaceful = false;
   /** He carries a rifle: no fists. While he aims he walks slowly and faces where the view looks. The rifle itself is in game/sangar. */ gun: { aim: boolean } | null = null;
   /** On an animal's back, or with something in the hands that wants care: slower turns, no jumps, its own pace. */ mount: { walk: number; run: number; /** rad/s */ turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null = null;
+  /** The pose of daily life in free play; `lent` while something short, like stroking the wolf, poses him instead. */ daily: Hero['pose'] = null; lent = false;
   /** Sits in something small that carries him, a pedal boat: where his feet are and which way he looks. Whoever set it moves it, and is told by `off` when he is put somewhere else, by a mission for example. */ aboard: { p: THREE.Vector3; yaw: number; off?: () => void } | null = null;
   setControl(on: boolean) { if (this.state === 'dead') return; if (on) { if (this.state === 'scripted') this.state = this.vehicle ? 'vehicle' : 'foot'; } else { this.endAttack(); this.state = 'scripted'; } this.locked = !on; }
   private locked = false;
