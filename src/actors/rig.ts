@@ -883,7 +883,7 @@ export class Rig {
     for (let i = 0; i < 2; i++) { const o = this.lock[i]; if (Math.hypot(o.x, o.z) < 0.001) continue; const n = i ? 'R' : 'L', t = sT[i].fromArray(mp, F[i] * 3); t.x += (o.x * c - o.z * s) / S; t.z += (o.x * s + o.z * c) / S; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t); this.refk(F[i], -1); }
   }
   private feet(dt: number) {
-    const k = this.key, F = [k.L_Foot, k.R_Foot]; if (F[0] < 0 || k.L_Thigh < 0) return; const e = 1 - Math.exp(-14 * dt), w = this.ikOn; for (let i = 0; i < 2; i++) this.fy[i] += (Math.max(-0.45, Math.min(0.45, this.footY[i])) * w - this.fy[i]) * e;
+    const k = this.key, F = [k.L_Foot, k.R_Foot]; if (F[0] < 0 || k.L_Thigh < 0) return; const e = 1 - Math.exp(-14 * dt), w = this.ikOn; for (let i = 0; i < 2; i++) { const to = Math.max(-0.45, Math.min(0.45, this.footY[i])) * w; this.fy[i] += (to - this.fy[i]) * (to > this.fy[i] ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */ }
     const want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1])); this.drop += (want - this.drop) * e; if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat < 0.004) return;
     const mp = this.mp; const T = sT; T[0].fromArray(mp, F[0] * 3); T[1].fromArray(mp, F[1] * 3); for (let i = 1; i < mp.length; i += 3) mp[i] += this.drop - this.squat;
     for (let i = 0; i < 2; i++) { const t = T[i], low = 1 - smooth((t.y - 0.12) / 0.25); t.y += this.fy[i]; const s = i ? 'R' : 'L'; this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t); qc.setFromUnitVectors(UP, vd.copy(UP).lerp(this.footN[i], 0.85 * low * w).normalize()); qa.fromArray(this.mq, F[i] * 4).premultiply(qc).toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
