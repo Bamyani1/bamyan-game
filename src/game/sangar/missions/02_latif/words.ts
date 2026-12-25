@@ -56,7 +56,7 @@ export const AFTER = {
   voice: [K, "Forty years of guests who shout and don't pay. I know how they talk.", 'چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم.', 4.4],
   scratch: [K, 'Is that my rifle? You scratched it.', 'این تفنگ مه است؟ خط انداختی‌اش.', 3],
   late: [N, `${TAKEN.name} was here. They took him north at six. We came four hours too late.`, `${TAKEN.dari} اینجا بود. ساعت شش به شمال بردندش. ما چهار ساعت ناوقت رسیدیم.`, 4.6],
-  alive: [L, 'But he is alive. He built the telephones of this country, and he does not work for them. That is my brother.', 'مگر زنده است. تیلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است.', 4.2],
+  alive: [L, 'But he is alive. He built the telephones of this country, and he does not work for them. That is my brother.', 'مگر زنده است. تلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است.', 4.2],
   road: [L, 'So we go north and get him. But every town on the road has a post like this, and a commander like Qader.', 'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.', 6],
   every: [N, 'Then we free every town on the road.', 'پس هر شهر سر راه را آزاد می‌کنیم.', 3],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],
