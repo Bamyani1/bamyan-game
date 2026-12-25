@@ -13,8 +13,8 @@ const CSS = `.b-heroes{position:absolute;inset:0;display:flex;flex-direction:col
 .b-heroes .role{display:flex;justify-content:space-between;margin:.15rem 0 .7rem;font-size:1.22rem;color:#f2bd6b}.b-heroes .can{display:block;padding:.32rem 0;border-top:.07rem solid rgba(234,223,201,.2);font-size:1.14rem;line-height:1.32}.b-heroes .can .fa{display:block;text-align:right;font-size:1.02rem;line-height:1.6;color:#d8cdb5}
 @media (prefers-reduced-motion:reduce){.b-heroes,#ui .b-heroes .hero{animation:none;transition:none}}`;
 /** The page before a mission that more than one of the team may lead: a card for each who has joined, the one of last time in front. */
-export function heroes(root: HTMLElement, g: Game, mission: { title: string; dari: string }, list: HeroId[], last: HeroId, pick: (h: HeroId) => void, back: () => void) {
-  const m = el('div', 'b-heroes' + (list.length > 2 ? ' many' : ''), root), fa = g.settings.dari, two = (e: HTMLElement, t: readonly [string, string]) => { el('span', '', e, t[0]); if (fa) el('span', 'fa', e, t[1]); }; el('style', '', m, CSS);
+export function heroes(root: HTMLElement, g: Game, mission: { title: string; dari?: string }, list: HeroId[], last: HeroId, pick: (h: HeroId) => void, back: () => void) {
+  const m = el('div', 'b-heroes' + (list.length > 2 ? ' many' : ''), root), fa = g.settings.dari, two = (e: HTMLElement, t: readonly [string, string?]) => { el('span', '', e, t[0]); if (fa) el('span', 'fa', e, t[1]); }; el('style', '', m, CSS);
   const h = el('div', '', m); two(el('h2', '', h), ['Who leads?', 'کی پیش می‌رود؟']); two(el('p', 'for', h), [mission.title, mission.dari]); const row = el('div', 'row', h.parentElement!);
   for (const k of list) {
     const b = el('button', 'hero', row), T = TRAITS[k]; b.dataset.id = 'lead-' + k; b.style.backgroundImage = `url(${g.assets.base}ui/hero_${k}.jpg)`; b.setAttribute('aria-label', `${LEADS[k][0]}. ${T.role[0]}. ${T.can.map((c: Pair) => c[0]).join('. ')}`);

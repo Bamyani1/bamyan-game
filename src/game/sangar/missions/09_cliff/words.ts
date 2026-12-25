@@ -2,7 +2,7 @@ import { readTime, type Pair } from '../../../../core/read';
 import { HERO, MATE, THEM } from '../../words';
 /** Every text of this mission, English and Dari side by side. A spoken line: who, what, in Dari. */
 export type { Pair };
-export type Said = readonly [who: string, en: string, dari: string];
+export type Said = readonly [who: string, en: string, dari?: string];
 const N = HERO, L = MATE.name, B = THEM.boss, G = THEM.one;
 /** `slow` for the rules: whoever hears of the numbers for the first time also has to think. */
 export const secs = (l: Said, slow = false) => (slow ? 0.4 + 1.15 * readTime(l[1], l[2]) : readTime(l[1], l[2]));

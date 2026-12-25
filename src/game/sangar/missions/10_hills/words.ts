@@ -4,7 +4,7 @@ import { B, HERO, K, LEADS, MATE, THEM } from '../../words';
 /** All that is spoken and shown in Three Hills. Who leads is chosen by the player: ME and PAL stand for him and his friend. */
 export const ME = '@me', PAL = '@pal', SABUR = 'Sabur', NABI = 'Nabi', G = THEM.one, SPEAKER = `${B}, by loudspeaker`, WIRE = 'Voice on the telephone';
 export const names = (hero?: string): [me: string, pal: string, palFa: string] => (hero === 'latif' ? [HERO, LEADS.jan[0], LEADS.jan[1]] : [HERO, MATE.name, MATE.dari]);
-export type Said = readonly [who: string, en: string, fa: string];
+export type Said = readonly [who: string, en: string, fa?: string];
 export type HillId = 'view' | 'lib' | 'yurt';
 const n = (k: number | string) => digits(k), few = (k: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][k] ?? String(k);
 

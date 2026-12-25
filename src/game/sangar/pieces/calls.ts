@@ -59,7 +59,7 @@ export class Calls {
     if (this.note && dt && (this.note.t -= dt) <= 0) this.note = null; this.draw();
   }
   private heard() { const q = this.town!; this.quiet(); this.g.audio.play('tel_hang', { vol: 0.7 }); this.n++; this.t = 0; this.note = { text: CALLS.done(q.name), t: 3 }; this.onTown(this.n, q); if (!this.town) this.onDone(); }
-  private pair(e: HTMLElement, w: Pair) { const k = w[0] + this.g.settings.dari; if (this.seen.get(e) === k) return; this.seen.set(e, k); e.textContent = ''; el('span', 'en', e).textContent = w[0]; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.dir = 'rtl'; f.textContent = w[1]; } }
+  private pair(e: HTMLElement, w: Pair) { const k = w[0] + this.g.settings.dari; if (this.seen.get(e) === k) return; this.seen.set(e, k); e.textContent = ''; el('span', 'en', e).textContent = w[0]; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.dir = 'rtl'; f.textContent = w[1] ?? ''; } }
   private draw() {
     const V = this.o.van, q = this.town, [a, b, c] = this.rows; this.root.classList.toggle('off', this.hide || !!this.g.ui.titled); this.pair(a, CALLS.count(this.n, this.o.towns.length));
     this.pair(b, this.note && !this.busy ? this.note.text : !q ? CALLS.done(this.o.towns[this.n - 1].name) : this.state === 'rings' ? CALLS.rings(q.name) : this.busy ? CALLS.talks(q.name, max(1, ceil(this.secs - this.t))) : CALLS.next(q.name)); this.fill.style.transform = `scaleX(${min(1, this.t / this.secs).toFixed(3)})`;

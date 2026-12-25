@@ -34,7 +34,7 @@ export abstract class Stall extends Act {
   }
   private haggle(w: Ware) {
     const say = (a: string, b: string) => { this.g.ui.hush(); void this.g.ui.say(this.who, [a, b], undefined, 2.6); }; w.tries++; void this.seller?.rig?.play('talk_b', { upper: true, loop: false, to: 1.8, fade: 0.25 }); if (w.ask <= w.low) { if (w.tries > w.left + 2) { w.ask = w.top; w.left = 0; w.low = w.top; this.L.friend(this.who, -1); say('Enough! Now you pay the full price.', 'بس است! حالا قیمت پوره می‌دهی.'); } else say('That is my last price.', 'قیمت آخر همین است.'); return; }
-    if (w.tries > w.left) { w.low = w.ask; say('That is my last price.', 'قیمت آخر همین است.'); return; } w.ask = Math.max(w.low, R5(w.ask - Math.max(5, (w.ask - w.low) * 0.55))); say(...NO[(w.tries - 1) % NO.length]);
+    if (w.tries > w.left) { w.low = w.ask; say('That is my last price.', 'قیمت آخر همین است.'); return; } w.ask = Math.max(w.low, R5(w.ask - Math.max(5, (w.ask - w.low) * 0.55))); const [e, f = ''] = NO[(w.tries - 1) % NO.length]; say(e, f);
   }
   /** Seconds: 0.75 the trader has it, 1.45 it changes hands, 2.1 it is in the bag. */
   private trade(dt: number) {

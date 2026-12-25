@@ -9,6 +9,7 @@ export const CSS = /* css */ `
 @font-face{font-family:Alegreya Sans;src:url(${f('alegreya-sans-latin-800-normal')}) format('woff2');font-weight:800}
 @font-face{font-family:Vazirmatn;src:url(${f('vazirmatn-arabic-wght-normal')}) format('woff2');font-weight:100 900}
 html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
+html:not(.dari) .fa{display:none!important}
 #ui h1,#ui h2,#ui h3,#ui .b-item,.b-obj b,.b-prompt,.b-toast b,.b-place,.b-title-fa,.b-sub b{word-spacing:.14em}
 #ui{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;color:${C.plaster};font:400 1.125rem/1.35 'Alegreya Sans',Vazirmatn,sans-serif;-webkit-font-smoothing:antialiased;--sh:0 .06rem .12rem rgba(18,12,6,.95),0 0 .3rem rgba(18,12,6,.6),0 0 .8rem rgba(18,12,6,.6)}
 #ui *{box-sizing:border-box}

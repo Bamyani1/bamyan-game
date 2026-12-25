@@ -2,7 +2,7 @@ import { digits, type Pair } from '../../../../core/read';
 import { B, K, THEM } from '../../words';
 /** All that is spoken and shown in City of Screams. Who leads and who is his friend is chosen by the player: ME and PAL stand for their names, JAN and LATIF for the two whoever leads. */
 export const ME = '@me', PAL = '@pal', JAN = '@jan', LATIF = '@latif', H = 'Bibi Hawa', WOMAN = 'A woman of Joy-e Shahr', MARZIA = 'Marzia', TEACHER = 'The teacher', YUNUS = 'Yunus', MAN = THEM.one, VOICE = 'A voice on the telephone';
-type Said = readonly [who: string, en: string, fa: string];
+type Said = readonly [who: string, en: string, fa?: string];
 const n = (k: number) => digits(k);
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'City of Screams', dari: 'شهر غلغله', sub: ['Night and the first snow. The whole valley goes up to Shahr-e Gholghola.', 'شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود.'],

@@ -27,7 +27,7 @@ export const clothPrice = (slot: Slot, c: Cloth, day: number, cold: number, frie
 export const warmth = (w: Wear) => Math.min(1, ({ none: 0, brown: 0.2, black: 0.2, coat: 0.65, chapan: 0.75 } as Record<string, number>)[w.over] + (w.head === 'bare' ? 0 : 0.2) + (w.scarf === 'none' ? 0 : 0.1));
 /** The colours of vehicles and clothes in Dari. */
 export const COLOUR: Record<string, string> = { Beige: 'کریمی', White: 'سفید', 'Light blue': 'آبی روشن', Olive: 'زیتونی', Grey: 'خاکستری', Black: 'سیاه', Red: 'سرخ', Blue: 'آبی', Green: 'سبز', Yellow: 'زرد', Sand: 'ریگی', Silver: 'نقره‌ای', Turquoise: 'فیروزه‌ای', 'Dark green': 'سبز تیره', 'Dark red': 'سرخ تیره', 'Dark blue': 'آبی تیره', 'Pale grey': 'خاکستری روشن', 'Slate blue': 'آبی خاکستری', 'Rust red': 'سرخ زنگاری', 'Nothing over it': 'بی واسکت', 'No hat': 'بی کلاه', 'No scarf': 'بی دستمال' };
-export interface Model { look: Look; name: string; dari: string; price: number; colors: [string, number][] }
+export interface Model { look: Look; name: string; dari?: string; price: number; colors: [string, number][] }
 /** What the vehicle seller has. */
 export const MODELS: Model[] = [
   { look: 'bicycle', name: 'Bicycle', dari: 'بایسکل', price: 400, colors: [['Dark green', 0x14201a], ['Turquoise', 0x1f7f95], ['Dark red', 0x4a1512], ['Dark blue', 0x1c2b4a]] },

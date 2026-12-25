@@ -20,7 +20,7 @@ import { Ascent, dammed, DESK, GATE, PATH, TOWER, type P2 } from './climb';
 import { Coats, coatSamples, PLACE, type Stick } from './coats';
 import { Crew, type Who } from './crew';
 import { BELIEF, BELIEVED, CALL, CHAIN, COATS, END, GOAL, HANG, HINT, KEY, LAMP, LOOK, LOST, MAN, MARK, ME, MEN, METER, MISSION, MOST, MOTOR, NEED, NUDGE, PAL, PATH as SAID, PLACES, PLAN, START, TEACH, TIP, WALKOUT } from './words';
-type Said = readonly [who: string, en: string, fa: string];
+type Said = readonly [who: string, en: string, fa?: string];
 type Hero = Game['player'] & { crouching: boolean; rig: Rig | null };
 const { sin, cos, atan2, hypot, min, max, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => hypot(a.x - b.x, a.z - b.z), at = (p: P2) => ({ x: p[0], z: p[1] }), ground = (g: Game, x: number, z: number, up = 0) => V(x, g.world.floorAt(x, z) + up, z);
 /** Behind the houses of Shash Pul, where the old road leaves the highway. */
