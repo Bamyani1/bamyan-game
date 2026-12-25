@@ -32,7 +32,7 @@ const el = (tag: string, cls = '', parent?: Element | null, text = '') => { cons
 export class NightClock {
   /** minutes of the night in one second of play */ rate = 1 / 15; on = false; onCall: (p: Post, how: Rung, at: number) => void = () => {}; /** shown under the posts */ note: Pair | null = null; hide = false;
   private root = el('div', 'n-clock off'); private css = el('style'); private last = '';
-  constructor(private m: Run, readonly posts: Post[], readonly night: Night, private sun: number, private words: Words) {
+  constructor(private m: Run, readonly posts: Post[], readonly night: Night, private sun: number, private words: Words, /** the hour of the sky at this minute, if the story's night is not as long as the real one */ private hour = (min: number) => min / 60) {
     const g = m.g; for (const p of posts) p.state = night.state[p.id] ??= p.state; this.css.textContent = CSS; document.head.append(this.css); document.querySelector('.b-hud')?.append(this.root); g.sky.rate = 0; g.sky.frozen = false; this.sky(true);
     m.each((dt) => this.tick(dt), true); m.after(() => { this.root.remove(); this.css.remove(); });
   }
@@ -50,7 +50,7 @@ export class NightClock {
     const m = this.m, g = m.g, e = el('div', 'n-way', document.querySelector('#ui')), b = el('b', '', e, hhmm(this.min)), p = el('p', '', e); this.pair(p, name); m.after(() => e.remove(), true); const from = this.min; let t = 0;
     await m.until((dt) => { t = Math.min(1, t + Math.min(dt, 0.1) / secs); const k = t * t * (3 - 2 * t); pass(this.posts, this.night, Math.max(this.min, from + (to - from) * k), (q, how, at) => this.onCall(q, how, at)); b.textContent = hhmm(this.min); return t >= 1; }); this.sky(true); await m.wait(0.35); e.remove();
   }
-  private sky(now = false) { const S = this.m.g.sky, h = this.min / 60; if (now || Math.abs(S.time - h) > 0.03) S.set(h); }
+  private sky(now = false) { const S = this.m.g.sky, h = this.hour(this.min); if (now || Math.abs(S.time - h) > 0.03) S.set(h); }
   private tick(dt: number) {
     const g = this.m.g; if (this.on && !g.ui.titled && g.player.state !== 'scripted' && !g.ui.blocking && dt > 0) { pass(this.posts, this.night, this.min + dt * this.rate, (p, how, at) => this.onCall(p, how, at)); this.sky(); } this.draw();
   }

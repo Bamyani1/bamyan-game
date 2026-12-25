@@ -23,7 +23,7 @@ export function bots() {
   Object.assign(window.__ch2, {
     's10_hills/plan': (t) => { t.hold(); if (document.querySelector('.xb.hills')) { const p = D(t.B).plan, w = window.__order; /* window.__order: 'all' or three hills */ if (w === 'all' && p.phase === 'mode' && !p.sel) return void t.tap('KeyS', 1); t.tap('KeyE', 1.1); } },
     's10_hills/first': strike, 's10_hills/second': strike, 's10_hills/third': strike,
-    's10_hills/dig': (t) => { const { g, B, hold, tap } = t, o = B.obj(); g.input.mouse.right = false; if (press(t, /^Fill/.test(o) ? /^Take cart/ : /^Turn/)) return; if (/^Send your friends/.test(o)) { look(g, B.run().data.sideA ?? { x: -600, y: 58.4, z: 311.2 }, 0.1); hold(); return void tap('KeyZ', 1.6); } return false; },
+    's10_hills/dig': (t) => { const { g, B, hold, tap } = t, o = B.obj(); g.input.mouse.right = false; if (press(t, /^Fill/.test(o) ? /^Take cart/ : /^Switch/.test(o) ? /^Turn/ : /^$/)) return; if (/^Send your friends/.test(o)) { look(g, B.run().data.sideA ?? { x: -600, y: 58.4, z: 311.2 }, 0.1); hold(); return void tap('KeyZ', 1.6); } return false; },
     's10_hills/wave1': guard, 's10_hills/wave2': guard,
   });
 }

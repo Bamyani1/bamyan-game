@@ -84,6 +84,7 @@ export interface Soldier extends Fighter, Leash {
   /** No mind, gun low: in a car, in a scene, on the ground. */ rest(on: boolean): void; readonly resting: boolean;
   /** Called instead of dying, if set: he goes down, `alive` is false, nobody shoots at him. */ onDown: (() => void) | null; rise(health: number): void;
   // what the mind uses
+  /** metres still to go on his way */ readonly togo?: number;
   /** Along these points or straight there. True on arrival, false when something else came in between. */ go(way: { x: number; z: number }[], o?: { run?: boolean; stop?: number; /** he keeps looking there and walks sideways or backwards */ facing?: V3 | null }): Promise<boolean>; halt(): void; readonly moving: boolean;
   low(on: boolean): void; readonly crouching: boolean; /** out of cover to one side: -1 left, 1 right */ lean(side: -1 | 0 | 1): void;
   look(at: V3 | null): void; /** Gun up at this point; null: gun low. */ aim(at: V3 | null): void; /** 0..1: how well the gun lies on it. */ readonly steady: number;
