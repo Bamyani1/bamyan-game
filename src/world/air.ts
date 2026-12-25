@@ -3,7 +3,6 @@ import type { Game, System } from '../core/types';
 import { Probes } from '../core/post/probes';
 import { Rain } from '../core/post/rain';
 import { Snowfall } from '../core/post/snowfall';
-import type { ShopAt } from './town/rooms/plan';
 /** What moves in the air: hearth smoke over the houses, doves and raptors, dust blown off bare ground. Three draw calls, all motion on the GPU. */
 /** Colour and strength of the sun and of the sky on thin things in the air; also used by loose.ts. */
 export const light = { sun: { value: new THREE.Color() }, amb: { value: new THREE.Color() } };
@@ -91,7 +90,7 @@ class Air implements System {
     const bake = this.baking(h), grill = 0.35 + 0.65 * Math.max(this.span(h, 11, 14.2), this.span(h, 16.8, 20.6)), cold = Math.max(g.sky.look.cold, 0.5 * (1 - THREE.MathUtils.smoothstep(h, 6.5, 9))), low: { d: number; x: number; y: number; z: number; s: number; b: [number, number, number, number] }[] = [], add = (x: number, y: number, z: number, far: number, b: (s: number) => [number, number, number, number] | null) => { const d = Math.hypot(x - P.x, z - P.z); if (d > far) return; const s = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l = b(s); if (l) low.push({ d, x, y, z, s: (s * 7919) % 1, b: l }); };
     const steam = (): [number, number, number, number] => [0.22 + 0.4 * cold, 0.5 + 0.35 * cold, 0.13 + 0.09 * cold, -1];
     for (const f of g.world.fires.values()) for (let i = 0; i < f.length; i += 4) add(f[i], f[i + 1], f[i + 2], f[i + 3] ? 32 : 420, f[i + 3] ? () => (h > 5.4 && h < 21.4 ? steam() : null) : (s) => (s < bake ? [0.7 + 0.3 * s, 8 + 5 * s, 0.9 + 0.5 * s, -0.5] : null));
-    for (const u of (g.world as unknown as { shops?: ShopAt[] }).shops ?? []) { const t = u.trade, on = t === 'kebab' ? h > 10 && h < 20.9 : (t === 'tea' || t === 'hotel') && h > 5.8 && h < 21.2; if (!on || Math.hypot(u.x - P.x, u.z - P.z) > 170) continue; const w = (x: number, z: number): [number, number] => [u.x + u.ax * x - u.az * z, u.z + u.az * x + u.ax * z], y = u.fy; if (t === 'kebab') { const [x, z] = w(1.05, 0.5); add(x, y + 0.93, z, 160, () => [0.55 * grill, 2.6 + 1.2 * grill, 0.95, -0.5]); } else { const [x, z] = w(u.w - 0.7, -0.7); add(x, y + 1.57, z, 32, steam); } }
+    for (const L of g.world.live.all('shops')) for (const u of L) { const t = u.trade, on = t === 'kebab' ? h > 10 && h < 20.9 : (t === 'tea' || t === 'hotel') && h > 5.8 && h < 21.2; if (!on || Math.hypot(u.x - P.x, u.z - P.z) > 170) continue; const w = (x: number, z: number): [number, number] => [u.x + u.ax * x - u.az * z, u.z + u.az * x + u.ax * z], y = u.fy; if (t === 'kebab') { const [x, z] = w(1.05, 0.5); add(x, y + 0.93, z, 160, () => [0.55 * grill, 2.6 + 1.2 * grill, 0.95, -0.5]); } else { const [x, z] = w(u.w - 0.7, -0.7); add(x, y + 1.57, z, 32, steam); } }
     near.sort((a, b) => a.d - b.d); low.sort((a, b) => a.d - b.d); for (const q of low.slice(0, 40)) put(q.x, q.y, q.z, q.s, ...q.b); for (const q of near) put(q.x, q.y, q.z, q.s, 0.26 + 0.44 * q.s * q.s, 6 + 15 * q.s, 0.8 + 1.4 * q.s, 0);
     this.smoke.count = n; A.needsUpdate = B.needsUpdate = true;
   }
