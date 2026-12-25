@@ -2272,6 +2272,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | اشاره دست: صدا | Arm sign: Noise | menus |
 | اشاره دست: تاریکی | Arm sign: Dark | menus |
 | بگیر و با سنگ نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a stone, let go to throw | menus |
+| بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
+| گرفتن: (نام تفنگ) | Pick up: (name of the gun) | Guns on the ground |
 | گریز در حرکت | Dodge while moving | menus |
 | از پشت بی‌هوش کردن، سیم را کشیدن | Knock out from behind, pull a cable | menus |
 | زدن | Hit | menus |
@@ -3457,7 +3459,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
 | {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
 | {R} تفنگ را پر می‌کند | {R} loads the rifle | Latif's Roof |
-| وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو. | When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight. | Latif's Roof |
+| اگر ترا دیدند، زود پشت یک دیوار شو و از پیش چشم‌شان گم شو. وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. | If they see you, get behind a wall at once and out of their sight. When a light comes, get down behind a car or a wall and wait. | Latif's Roof |
 | اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
 | تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it loads. | Latif's Roof |
 | پوسته پولیس | Police post | Latif's Roof |

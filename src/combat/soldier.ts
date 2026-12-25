@@ -11,6 +11,7 @@ import { combat, type War } from './index';
 import { level } from './levels';
 import { minds, type Join } from './mind';
 import { gunModel } from './models';
+import { FRAG, LETS, THROW, cast, swing } from './throw';
 import type { Blow, Cry, Fighter, Gun, Hit, Landed, Leash, Side, Soldier, SoldierSpec, Struck } from './types';
 /** A man with a gun, on either side: he walks, crouches, leans out, aims, shoots, loads, throws, is hit and falls. What he wants to do comes from mind/, or from whoever leads him. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), c = V(), M = new THREE.Object3D(), ONE = new THREE.Matrix4(), { sin, cos, abs, min, max, hypot, atan2, exp, asin, PI } = Math;
@@ -18,7 +19,6 @@ const clamp = (x: number, l: number, h: number) => max(l, min(h, x)), wrap = (w:
 type P2 = { x: number; z: number };
 /** m/s */ const RUN = 4.6, WALK = 1.5, SIDE = 1.9, LOW = 1.25;
 /** How far he steps out to the left and to the right; the gun lies on his right shoulder. */ const LEAN = [0.52, 0.38];
-/** Seconds of a throw, and when it leaves the hand. */ const THROW = 0.95, LETS = 0.52;
 
 export class Man implements Soldier {
   readonly id: string; side: Side; readonly gun: Gun; rounds: number; spare: number; grenades: number; busy = false; lit = 1; safe = 0; readonly velocity = V(); near?: Fighter['near'];
@@ -49,7 +49,7 @@ export class Man implements Soldier {
   private fallen(w: Blow | null) {
     const g = this.war.g, n = this.person, B = bodies(g); this.quit(); this.halt(); this.lies = true; this.busy = false; this.health = 0;
     if (this.onDown) { if (w) { n.health = 1; B.fell(n, w, false, { waits: true }); if (!n.limp) n.downT = 1e9; n.health = 0; } this.grab(); this.onDown(); return; }
-    const h = this.held; if (w) B.fell(n, w, true); void this.war.drops.drop(this.gun.id, this.rounds || Math.ceil(this.gun.mag / 3), h?.o ?? n.root, this.velocity, h?.m); this.held = null; Held.free(n.rig);
+    const h = this.held; if (w) B.fell(n, w, true); void this.war.drops.drop(this.gun.id, this.rounds || Math.ceil(this.gun.mag / 3), h?.o ?? n.root, this.velocity, h?.m, this.grenades); this.held = null; Held.free(n.rig);
   }
   rise(health: number) { if (!this.lies || this.over) return; const n = this.person; this.lies = false; this.health = health; n.down = false; if (n.limp) bodies(this.war.g).rise(n); else if (n.downT > 0) n.downT = 0.01; }
   /** What he holds stays in his hand while he falls. */
@@ -109,21 +109,17 @@ export class Man implements Soldier {
     /* out of cover to one side, and back */ const to = this.spot, y = at ? atan2(at.x - to.x, at.z - to.z) : n.yaw, m = this.out ? this.out * LEAN[this.out > 0 ? 1 : 0] : 0, x = to.x - cos(y) * m, z = to.z + sin(y) * m, l = hypot(x - p.x, z - p.z); if (l > 0.05) { n.tx = x; n.tz = z; n.ts = this.knee > 0.4 && this.k < 0.1 ? 0 : min(1.7, 0.35 + l * 5); n.strafe = true; } else if (!this.out) this.spot = null;
   }
   private lob() {
-    const T = this.toss!, n = this.person, r = n.rig, o = V(); T.gone = true; this.bare(); if (r) r.bone('L_Hand', o); else o.copy(n.position).setY(n.position.y + 1.8); const l = flat(o, T.at), t = 0.5 + l * 0.045; this.war.lob({ from: o, vel: V((T.at.x - o.x) / t, (T.at.y + 0.1 - o.y) / t + 4.9 * t, (T.at.z - o.z) / t), by: this, fuse: 3.4, damage: 110, radius: 6 });
+    const T = this.toss!, n = this.person, r = n.rig, o = V(); T.gone = true; this.bare(); if (r) r.bone('L_Hand', o); else o.copy(n.position).setY(n.position.y + 1.8); this.war.lob({ from: o, vel: cast(o, T.at), by: this, ...FRAG });
   }
   /** Before his body is posed: legs, gun, hands and head. */
   private pose(r: Rig, dt: number) {
     const n = this.person, h = this.held, on = !this.lies && !this.over; this.sunk += ((this.crouch && on ? 1 : 0) - this.sunk) * (1 - exp(-8 * dt)); if (this.sunk < 0.01) this.sunk = 0; const own = r.steps?.duck(this.crouch) && r.stepping; r.crouch = own ? 0 : this.sunk;
     /* still and low: on one knee; still and aiming: one foot ahead */ const still = on && !this.resting && !this.way.length && !(this.spot && !this.out) && n.speed < 0.25 && hypot(this.velocity.x, this.velocity.z) < 0.25, was = this.knee, stood = this.stance; this.knee = clamp(was + (this.crouch && still ? dt / 0.42 : -dt / 0.34), 0, 1); if (this.knee || was) r.kneel = soft(this.knee); this.stance += ((still && this.up && !this.crouch ? 0.55 : 0) - stood) * (1 - exp(-7 * dt)); if (this.stance < 0.01) this.stance = 0; if (this.stance || stood) r.step = this.stance;
     if (!h) return; const away = !on || !!n.ride || !!n.aboard || n.floored; if (away) { h.o.visible = !!this.grip; Held.free(r); return; } h.o.visible = true; h.o.matrixAutoUpdate = true;
-    const D = n.camD, back = this.resting && r.kneel > 0.02 && !this.knee; h.drawn = clamp(h.drawn + (back ? -dt : dt) / 0.35, 0, 1); h.up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss; h.dir.copy(this.dir); h.run = n.speed > 3 ? 1 : 0; h.pace = n.speed; h.phase = r.phase; h.wall = this.wall; h.far(D > 18); this.late += dt; if (!this.put || D < 40 || (D < 90 && this.n & 1)) { h.step(this.late); h.place(r, this.late); this.late = 0; this.put = true; } if (this.toss) this.swing(r, this.toss.t / THROW); if (this.grip) { const k = soft(clamp(1 - this.regain / 0.4, 0, 1)); r.inHand(M, 'R_Hand', this.grip); M.matrix.decompose(M.position, M.quaternion, M.scale); h.o.position.lerpVectors(M.position, h.o.position, k); h.o.quaternion.slerpQuaternions(M.quaternion, h.o.quaternion, k); for (const q of r.palms) q.w *= k; }
+    const D = n.camD, back = this.resting && r.kneel > 0.02 && !this.knee; h.drawn = clamp(h.drawn + (back ? -dt : dt) / 0.35, 0, 1); h.up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss; h.dir.copy(this.dir); h.run = n.speed > 3 ? 1 : 0; h.pace = n.speed; h.phase = r.phase; h.wall = this.wall; h.far(D > 18); this.late += dt; if (!this.put || D < 40 || (D < 90 && this.n & 1)) { h.step(this.late); h.place(r, this.late); this.late = 0; this.put = true; } if (this.toss) swing(r, this.toss.t / THROW, this.egg); if (this.grip) { const k = soft(clamp(1 - this.regain / 0.4, 0, 1)); r.inHand(M, 'R_Hand', this.grip); M.matrix.decompose(M.position, M.quaternion, M.scale); h.o.position.lerpVectors(M.position, h.o.position, k); h.o.quaternion.slerpQuaternions(M.quaternion, h.o.quaternion, k); for (const q of r.palms) q.w *= k; }
     /* he looks along the barrel, else to where he watches */ const at = this.up ?? this.looks; if (!at) return; this.eyes(a); b.subVectors(at, a); const y = clamp(wrap(atan2(b.x, b.z) - n.yaw), -1.1, 1.1), p = clamp(atan2(b.y, hypot(b.x, b.z)), -0.4, 0.4), k = 1 - exp(-8 * dt); this.head[0] += (y - 0.12 * this.k - this.head[0]) * k; this.head[1] += (p - 0.2 * this.k - this.head[1]) * k; /* the cheek to the stock */ r.lookYaw = this.head[0]; r.lookPitch = this.head[1];
   }
   private head = [0, 0]; /** s since the gun was last put in its place: seldom from afar */ private late = 0; private put = false;
-  /** The left arm goes far back and over the shoulder. */
-  private swing(r: Rig, t: number) {
-    const o = r.palms[0], w = soft(clamp(min(t / 0.18, (1 - t) / 0.25), 0, 1)), back = soft(clamp(t / 0.42, 0, 1)), k = soft(clamp((t - 0.42) / 0.2, 0, 1)); r.local('Spine2', a); b.set(a.x + 0.34, a.y + 0.12 + 0.25 * back, a.z + 0.2 - 0.5 * back); c.set(a.x + 0.2, a.y + 0.22, a.z + 0.62); b.lerp(c, k); b.y += 0.28 * sin(PI * k); o.p.lerp(b, w); o.f.lerp(c.set(0.1, 0.9 - 0.7 * k, -0.3 + 1.1 * k).normalize(), w).normalize(); o.n.lerp(c.set(0, 0.3 - 1.1 * k, 0.95 - 0.4 * k).normalize(), w).normalize(); o.w = 1; o.grip = 0.8 - 0.5 * k; if (this.egg) { this.egg.visible = t > 0.1; this.egg.position.copy(o.p).addScaledVector(o.n, 0.035); } r.twist += (0.45 * back - 0.75 * k) * w;
-  }
 }
 /** Gives this man a gun and a mind, and puts him into the fight. Only grown men; `remove()` undoes it all. */
 export function soldier(g: Game, person: Person, spec: SoldierSpec, /** his squad and his round */ join: Join = {}): Soldier {
