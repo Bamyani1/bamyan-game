@@ -50,6 +50,7 @@ export const CLOCK: Words & { pins: Pair } = {
 };
 
 export const WAY = {
+  share: [PAL, 'Your gun is empty. Here, take my cartridges.', 'تفنگت خالی شد. بگیر، این مرمی‌ها از مه.'],
   first: [PAL, 'From here we go quietly. A shot can be heard on all three hills.', 'از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود.'],
   wait: (t: string): Said => [PAL, `They call at ${t}. If we take them after the call, nobody misses them for half an hour.`, `ساعت ${n(t)} زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود.`],
   now: [PAL, 'He has called. Now we have half an hour.', 'زنگ زد. حالا نیم ساعت وقت داریم.'],
@@ -119,7 +120,7 @@ export const GOAL = {
   light: [['Switch on the searchlight', 'چراغ کلان را روشن کن'], ['Look where it should shine, and press {E} at the lamp.', 'طرفی ببین که روشن شود، و پیش چراغ {E} را بزن.']],
   place: [['Send your friends behind the sandbags', 'رفیق‌هایت را پشت بوجی‌های ریگ روان کن'], ['Look at the side where two of them should stand, and press {Z}.', 'طرفی ببین که دو نفر آنجا باشند، و {Z} را بزن.']],
   hold: (left: number): [Pair, Pair] => [[`Hold Yurt Hill. ${left} of them left`, `تپه خرگاه را نگاه کن. ${n(left)} نفر مانده`], ['Stay behind the sandbags. {E} at the lamp turns the light.', 'پشت بوجی‌ها باش. {E} پیش چراغ، چراغ را دور می‌دهد.']],
-  truck: (left: number): [Pair, Pair] => [[`Stop the gun truck and ${few(left)} men`, `موتر ماشیندار و ${n(left)} نفر را ایستاد کن`], ['Shoot at the engine, or at the gunner when he stands up.', 'ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود.']],
+  truck: (left: number): [Pair, Pair] => [[`Stop the gun truck and ${few(left)} ${left === 1 ? 'man' : 'men'}`, `موتر ماشیندار و ${n(left)} نفر را ایستاد کن`], ['Shoot at the engine, or at the gunner when he stands up.', 'ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود.']],
   truckOnly: [['Stop the gun truck', 'موتر ماشیندار را ایستاد کن'], ['Shoot at the engine, or at the gunner when he stands up.', 'ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود.']],
   boxes: [['Fill up your ammunition', 'مرمی بگیر'], ['Press {E} at the boxes beside the gun.', 'پیش صندوق‌های پهلوی توپ {E} را بزن.']],
   back: [['Go back to the gun', 'پیش توپ پس برو'], ['They must not get to it.', 'نباید به توپ برسند.']],

@@ -44,7 +44,7 @@ export class NightClock {
   /** All who still sleep are awake, and nobody believes another voice any more. */
   wake() { this.night.cover = 0; let any = false; const s = this.night.state; for (const p of this.posts) if (s[p.id] === 'calls') { s[p.id] = 'awake'; any = true; } return any; }
   /** Time passes at once: a long way on foot, or waiting. */
-  skip(to: number) { pass(this.posts, this.night, to, (p, how, at) => this.onCall(p, how, at)); this.sky(true); }
+  skip(to: number, now = true) { pass(this.posts, this.night, to, (p, how, at) => this.onCall(p, how, at)); this.sky(now); }
   /** On the dark screen, while he walks: the place he goes to, and the hands of the clock run. */
   async travel(to: number, name: Pair, secs = 2.6) {
     const m = this.m, g = m.g, e = el('div', 'n-way', document.querySelector('#ui')), b = el('b', '', e, hhmm(this.min)), p = el('p', '', e); this.pair(p, name); m.after(() => e.remove(), true); const from = this.min; let t = 0;

@@ -1,0 +1,12 @@
+{
+  "about": "Main roads at the bridge Pul-e Malan (missions 23 and 28), chosen on 25 Dec 2026. The places are those of the mission plan.",
+  "streets": [
+    {"id": "R1", "show_en": "Malan Highway", "show_fa": "شاهراه مالان", "missions": "23 28", "via": [[34.29754, 62.19164], [34.28964, 62.19214], [34.28447, 62.1909]]},
+    {"id": "R2", "show_en": "Ziyaratjah Road", "show_fa": "جاده زیارتجاه", "missions": "23 28", "via": [[34.28447, 62.1909], [34.2784, 62.18888], [34.27262, 62.18802]]}
+  ],
+  "places": [
+    {"id": "B1", "tags": {"man_made": "bridge", "historic": "yes"}, "what": "Pul-e Malan, north end", "at": [34.28722, 62.19161], "radius": 150, "missions": "23 28", "rule": "landmark: walk on it and under it", "show_en": "Pul-e Malan", "show_fa": "پل مالان"},
+    {"id": "B2", "what": "Pul-e Malan, south end", "at": [34.28505, 62.19107], "radius": 150, "missions": "23 28", "rule": "landmark"},
+    {"id": "B3", "what": "Gravel banks west of the bridge, two hiding places", "at": [34.28623, 62.18817], "radius": 220, "missions": "28", "sure": "gravel bed traced from Sentinel-2, spot chosen by the planner", "rule": "open to the west for the evening sun"}
+  ]
+}

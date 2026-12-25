@@ -6,6 +6,7 @@ import { rng } from './mb';
 import { NAME0, NAMES } from './sites';
 import { goodsAtlas, T0 } from './rooms/atlas';
 import { EXTRA, EXTRA0, EXTRA_V } from './rooms/plan';
+import { here } from '../../city';
 const W = 512, H = 128;
 /** [headline, small line] versions per trade. Names are invented; phone numbers are plain dots. */
 const TXT: Record<string, [string, string][]> = {
@@ -53,7 +54,7 @@ export function signAtlas() {
     const nm = NAMES[id - NAME0]; if (nm) { const [b, f] = [['#1f4f86', '#fff'], ['#eef1ee', '#1d4a84'], ['#1f6b43', '#fff']][id % 3]; x.fillStyle = b; x.fillRect(0, 0, W, H); x.strokeStyle = f; x.lineWidth = 3; x.strokeRect(7, 7, W - 14, H - 14); x.fillStyle = f; fit(nm.fa, '"Geeza Pro"', 60, W - 50); x.fillText(nm.fa, W / 2, 48); x.direction = 'ltr'; fit(nm.en, 'Arial', 30, W - 50); x.fillText(nm.en, W / 2, 102); }
     else if (!trade) { const pol = id === 126; x.fillStyle = pol ? '#1f3f70' : bg; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; fit(pol ? 'پوسته پولیس' : 'بازار بامیان', '"Geeza Pro"', 62, 420); x.fillText(pol ? 'پوسته پولیس' : 'بازار بامیان', W / 2, 50); x.direction = 'ltr'; x.font = 'bold 30px Arial, sans-serif'; x.fillText(pol ? 'POLICE POST' : 'BAMYAN BAZAAR', W / 2, 104); }
     else {
-      const [t, sub] = (TXT[trade] ?? MORE[trade])[v], k = r(); if (k < 0.35) { x.strokeStyle = ac; x.lineWidth = 5; x.strokeRect(9, 9, W - 18, H - 18); } else if (k < 0.6) { x.fillStyle = ac; x.fillRect(0, H - 32, W, 32); } const bar = k >= 0.35 && k < 0.6; const pk = r(), pic = pk < 0.8, left = r() < 0.5, both = pk < 0.22, side = left ? 62 : W - 62; if (pk < 0.62) { wares(x, trade, side, r); if (both) wares(x, trade, W - side, r); } else if (pic) icon(x, trade, side, bar ? 48 : 64, ac, fg); const cx = both || !pic ? W / 2 : left ? W / 2 + 58 : W / 2 - 58, mw = both ? W - 266 : pic ? W - 150 : W - 56; const f = fonts[(ti + v * 3 + ((r() * 3) | 0)) % fonts.length], nast = f.includes('Nastaliq');
+      const [t, sub] = (TXT[trade] ?? MORE[trade])[v].map((q) => q.replace('بامیان', here.name[1])), k = r(); if (k < 0.35) { x.strokeStyle = ac; x.lineWidth = 5; x.strokeRect(9, 9, W - 18, H - 18); } else if (k < 0.6) { x.fillStyle = ac; x.fillRect(0, H - 32, W, 32); } const bar = k >= 0.35 && k < 0.6; const pk = r(), pic = pk < 0.8, left = r() < 0.5, both = pk < 0.22, side = left ? 62 : W - 62; if (pk < 0.62) { wares(x, trade, side, r); if (both) wares(x, trade, W - side, r); } else if (pic) icon(x, trade, side, bar ? 48 : 64, ac, fg); const cx = both || !pic ? W / 2 : left ? W / 2 + 58 : W / 2 - 58, mw = both ? W - 266 : pic ? W - 150 : W - 56; const f = fonts[(ti + v * 3 + ((r() * 3) | 0)) % fonts.length], nast = f.includes('Nastaliq');
       const en = EN[trade] && v % 2 === 0; fit(t, f, nast ? 46 : 64, mw); x.lineJoin = 'round'; if (r() < 0.45) { x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 7; x.strokeText(t, cx + 2, (bar ? 44 : 50) + 2); } x.fillStyle = fg; x.fillText(t, cx, bar ? 44 : 50); fit(sub, '"Geeza Pro"', 25, mw, 'normal'); x.fillStyle = bar ? (ac === '#fff' || ac.startsWith('#ff') ? '#222' : '#fff') : ac; if (en) { x.direction = 'ltr'; x.font = 'bold 21px Arial, sans-serif'; x.fillText(EN[trade], cx, bar ? H - 15 : 104); } else x.fillText(sub, cx, bar ? H - 16 : 102);
     }
     // sun-bleached paint, dust, scratches, rust at the screws
