@@ -1,5 +1,6 @@
 /** Keyboard, mouse and gamepad, polled once per frame. */
 import { standard } from './keymap';
+import { next } from './next';
 const PAD: Record<number, string> = {
   0: 'Space',
   1: 'KeyC',
@@ -104,8 +105,9 @@ export class Input {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
       if (this.locked) {
-        this.mouse.dx += Math.max(-200, Math.min(200, e.movementX));
-        this.mouse.dy += Math.max(-200, Math.min(200, e.movementY));
+        /* a quick turn of the hand is more than 200 in one picture; 2500 only a fault of the browser */ const top = next.on ? 2500 : 200;
+        this.mouse.dx += Math.max(-top, Math.min(top, e.movementX));
+        this.mouse.dy += Math.max(-top, Math.min(top, e.movementY));
       }
     });
     addEventListener(
@@ -117,13 +119,28 @@ export class Input {
     );
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === el;
+      if (!this.locked) this.raw = false;
       if (this.locked && !this.want) document.exitPointerLock(); /* a map or a menu opened while the browser was still answering */
     });
   }
   private want = false;
+  /** the mouse comes as the hand moves it, without the acceleration of the computer; and this browser or computer has no such way */ raw = false;
+  private never = false;
   lock() {
     this.want = true;
+    if (next.can && (next.on ? !this.never && !this.raw : this.raw || !this.locked)) return void this.plain(next.on);
     if (!this.locked) (this.el.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {});
+  }
+  /** Asked again while the mouse is held the browser only changes the kind: the lock is never lost. */
+  private async plain(raw: boolean) {
+    try {
+      await (this.el.requestPointerLock as (o?: { unadjustedMovement: boolean }) => Promise<void> | undefined)(raw ? { unadjustedMovement: true } : undefined);
+      this.raw = raw;
+    } catch (e) {
+      if (!raw || (e as Error).name !== 'NotSupportedError') return;
+      this.never = true;
+      if (!this.locked) this.lock();
+    }
   }
   unlock() {
     this.want = false;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { headless } from '../vehicles/cabin';
+import { next } from '../core/next';
+import { PACE, link } from '../combat/view/link';
 import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves';
@@ -16,6 +18,7 @@ import { Hold } from './hold';
 import type { Closer } from '../fight/close';
 import { wool } from './winter';
 import { Mind } from './mind';
+import { clamp } from './view_math';
 
 const R = 0.28,
   HH = 0.58,
@@ -94,6 +97,15 @@ export class Hero implements PlayerApi {
   private strafe = false;
   private wish = { x: 0, z: 0, m: 0 };
   private gait = JOG;
+  /** m/s of the version that is on */ private get jog() {
+    return next.on ? PACE.run : JOG;
+  }
+  private get dash() {
+    return next.on ? PACE.sprint : SPRINT;
+  }
+  /** 0..1 down on one knee, because he crouches and stands still */ private bow = 0;
+  private bowT = 0;
+  private sprinting = false;
   private walking = false;
   crouching = false;
   private low = 0;
@@ -144,6 +156,14 @@ export class Hero implements PlayerApi {
   constructor(private g: Game) {
     this.camera = new Camera(g);
     this.root.name = 'player';
+    if (next.can)
+      g.on('next:change', () => {
+        this.bow = this.bowT = 0;
+        if (this.rig && !this.knee) this.rig.kneel = 0;
+        this.limit = 1e9;
+        this.crouching = this.walking = this.tired = false;
+        this.stamina = 100;
+      });
     g.scene.add(this.root);
     const h = g.world.anchor('home', 60, -232);
     this.position.set(h.x, g.world.floorAt(h.x, h.z), h.z);
@@ -190,7 +210,16 @@ export class Hero implements PlayerApi {
     });
     this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k);
-    r.onStep = () => this.g.emit('footstep', { pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), run: this.real > 2.4, player: true });
+    r.onStep = (left) => {
+      this.camera.own.foot(left);
+      this.g.emit('footstep', {
+        pos: this.position.clone(),
+        surface: this.wade ? 'water' : this.surface(),
+        run: this.real > 2.4,
+        player: true,
+        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : this.real > 5 ? 'sprint' : this.real > 2.4 ? 'run' : 'walk' }),
+      });
+    };
     const h = this.g.world.anchors.get('home');
     if (h) this.teleport(h.x, h.z, h.yaw, h.y);
     else this.teleport(this.p.x, this.p.z, this.yaw);
@@ -560,7 +589,7 @@ export class Hero implements PlayerApi {
     return (on ? w >= 1 : w <= 0) ? Promise.resolve() : new Promise<void>((r) => (this.kneeDone = r));
   }
   get kneeling() {
-    return this.knee || (this.rig?.kneel ?? 0) > 0;
+    return this.knee || (!this.bow && (this.rig?.kneel ?? 0) > 0);
   }
   /** Takes somebody from behind without a sound and lets him down on his back: hold.ts. True once he lies there; false at once when it can't be done from here. */ private grab: {
     h: Hold;
@@ -1104,6 +1133,20 @@ export class Hero implements PlayerApi {
     this.s = Math.hypot(o.x, o.z);
   }
   /** how long a stop takes, set when the keys are let go: from a walk 0.3 m, from a jog 0.9 m, from a sprint 2 m, so that the braking steps of the recordings fit */ private halt = 0;
+  /** m/s in the direction he goes, seen from where he looks: in his eyes and over the sights nobody steps sideways or backwards as fast as ahead. */
+  private pace(ts: number, f: number, l: number) {
+    const k = link.gun.ads,
+      S = PACE.sights,
+      low = this.crouching,
+      at = (a: number, b: number) => Math.min(ts, a + (b - a) * k),
+      ahead = low ? at(PACE.crouch, PACE.lowSights) : at(ts, S[0]),
+      side = low ? ahead : at(PACE.hip[0], S[1]),
+      back = low ? ahead : at(PACE.hip[1], S[2]);
+    return 1 / Math.hypot(f / (f > 0 ? ahead : back) || 0, l / side || 0) || ts;
+  }
+  /** He looks where the view looks and steps any way. */ private get faces() {
+    return next.on && link.gun.eyes && this.camera.own.k > 0.3;
+  }
   private foresee = (A: Float32Array) => {
     const o = this.go,
       p = this.position,
@@ -1195,6 +1238,17 @@ export class Hero implements PlayerApi {
       this.mz += ((this.guide.z - this.p.z) * 4.5 - this.mz) * k;
       this.s = Math.hypot(this.mx, this.mz);
       this.yaw += wrap(this.guide.yaw - this.yaw) * k;
+    } else if (own && next.on && (this.faces || this.aimYaw !== null)) {
+      const to = this.aimYaw ?? this.camera.yaw,
+        s = Math.sin(to),
+        c = Math.cos(to),
+        v =
+          m <= 0.05
+            ? 0
+            : this.sprinting
+              ? Math.min(ts, Math.max(this.jog, this.s + 1.7))
+              : this.pace(ts, this.wish.x * s + this.wish.z * c, this.wish.x * c - this.wish.z * s);
+      this.walk(dt, this.wish.x * v, this.wish.z * v, to, !this.ground ? 0.45 : v ? (this.sprinting ? 0.17 : 0.12) : 0.09, 0.05);
     } else if (own && (this.strafe || this.aimYaw !== null)) {
       // the chest stays on the opponent while the feet go anywhere
       const l = this.lock,
@@ -1211,7 +1265,7 @@ export class Hero implements PlayerApi {
     } else if (own) {
       const on = m > 0.05,
         air = !this.ground,
-        top = ts > JOG ? Math.min(ts, Math.max(JOG, this.s + 1.6)) : ts /* a sprint is built on a run: nobody is at full speed in half a second */,
+        top = ts > this.jog ? Math.min(ts, Math.max(this.jog, this.s + 1.6)) : ts /* a sprint is built on a run: nobody is at full speed in half a second */,
         v = on ? (air ? Math.max(top * 0.9, this.s) : top) : 0;
       this.walk(
         dt,
@@ -1222,7 +1276,7 @@ export class Hero implements PlayerApi {
           ? 0.5
           : !on
             ? (this.halt = this.halt || 0.11 + 0.016 * this.s)
-            : ((this.halt = 0), top > JOG ? 0.2 : 0.1 + 0.04 * Math.min(1, Math.max(0, (ts - 1.5) / 1.5))) /* a walk answers at once */,
+            : ((this.halt = 0), top > this.jog ? 0.2 : 0.1 + 0.04 * Math.min(1, Math.max(0, (ts - 1.5) / 1.5))) /* a walk answers at once */,
         air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT),
       );
     } else if (this.strafe) {
@@ -1266,7 +1320,7 @@ export class Hero implements PlayerApi {
     if (this.jumpT >= 0) {
       this.jumpT -= dt;
       if (this.jumpT < 0) {
-        this.vy = 4.75;
+        this.vy = next.on ? Math.sqrt(2 * GRAV * PACE.jump) + GRAV * 0.5 * dt : 4.75;
         this.ground = false;
         this.air = 0.12;
         this.fallV = 0;
@@ -1478,8 +1532,14 @@ export class Hero implements PlayerApi {
       return;
     }
   }
+  /** Hands, feet or a knee on something, for whoever makes it heard. */
+  private touch(kind: 'vault' | 'climb' | 'land' | 'kneel', hard: number) {
+    if (next.on) this.g.emit('body:move', { kind, pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), hard: clamp(hard) });
+  }
   private land(v: number) {
     this.g.emit('player:land', { speed: v });
+    this.camera.own.land(v);
+    this.touch('land', (v - 1.5) / 7);
     const r = this.rig;
     this.knees.land(v);
     if (v > 9.4) this.damage((v - 9.4) * 11);
@@ -1562,6 +1622,7 @@ export class Hero implements PlayerApi {
     if (this.hang && this.rig) this.hang.free(this.rig);
     this.endAttack();
     this.vault = this.hang = new Climb(e);
+    this.touch(this.vault.high ? 'climb' : 'vault', this.vault.high ? 0.7 : 0.25 + 0.1 * this.s);
     this.after = this.vault.high ? 0 : e.over ? Math.max(this.s > 1 ? 2 : 0, this.s * 0.9) : Math.min(this.s, 1.5);
     this.yaw = yaw;
     return true;
@@ -1646,6 +1707,8 @@ export class Hero implements PlayerApi {
     if (f) {
       this.g.emit('player:land', { speed: 2.5 });
       this.knees.land(v.e.over ? 2.6 : 1.2);
+      this.camera.own.land(v.e.over ? 2.6 : 1.2);
+      this.touch('land', v.e.over ? 0.2 : 0.05);
     }
   }
 
@@ -1750,9 +1813,19 @@ export class Hero implements PlayerApi {
       if (inp.pressed('AltLeft') || inp.pressed('AltRight')) this.walking = !this.walking;
       if (inp.pressed('KeyC') && !this.load) this.crouching = !this.crouching || !this.headroom();
     }
-    const run = free && !photo && inp.down('ShiftLeft') && m > 0.4 && !this.tired && !this.load && !this.wade && !this.gun?.aim;
+    const run =
+      free &&
+      !photo &&
+      inp.down('ShiftLeft') &&
+      m > 0.4 &&
+      !this.tired &&
+      !this.load &&
+      !this.wade &&
+      (next.on ? !link.gun.still : !this.gun?.aim) &&
+      !(this.faces && !(my > 0 && Math.abs(mx) <= my * 1.01));
     if (run && this.crouching && this.headroom()) this.crouching = false;
-    const sprint = run && this.s > 2 && !this.strafe;
+    const sprint = run && this.s > 2 && !(this.strafe && !(next.on && this.gun));
+    this.sprinting = sprint;
     if (sprint) {
       this.stamina -= 9 * dt;
       this.rest = 0;
@@ -1768,17 +1841,19 @@ export class Hero implements PlayerApi {
     this.gait = photo
       ? 1.1
       : this.crouching
-        ? CROUCH
+        ? next.on
+          ? PACE.crouch
+          : CROUCH
         : this.load
           ? 1.45
           : run
-            ? SPRINT
+            ? this.dash
             : this.walking || (inp.usingPad && m < 0.55)
               ? WALK / (inp.usingPad ? Math.max(0.35, m) : 1)
               : this.tired
-                ? JOG * 0.9
-                : JOG;
-    if (this.gun?.aim) this.gait = this.crouching ? 1.7 : 2.8;
+                ? this.jog * 0.9
+                : this.jog;
+    if (this.gun?.aim && !next.on) this.gait = this.crouching ? 1.7 : 2.8;
     if (go) this.gait = Math.min(JOG, 0.8 + 2.1 * Math.hypot(go.x - this.p.x, go.z - this.p.z)); /* the last steps at a walk */
     if (this.mount) {
       this.crouching = false;
@@ -1795,7 +1870,7 @@ export class Hero implements PlayerApi {
       if (!this.tryVault() && !(this.crouching && !this.headroom())) {
         this.crouching = false;
         this.endAttack();
-        this.jumpT = this.s > 2 ? 0.05 : 0.11;
+        this.jumpT = this.s > 2 || next.on ? 0.05 : 0.11;
         this.knees.gather(this.s > 2 ? 1.1 : 2);
         const js = this.rig?.lib.get('jump_start');
         this.rig?.play('jump_start', { fade: 0.11, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 });
@@ -1927,7 +2002,7 @@ export class Hero implements PlayerApi {
       this.rig?.play('block', { upper: true, fade: 0.09 });
       this.stance = false;
     } else if (!this.guarding && g0) this.rig?.stop(true, 0.18);
-    const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > JOG);
+    const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > this.jog);
     this.strafe = (this.guarding || (near && !!this.lock)) && !this.load && !this.crouching;
     const st = near && !this.guarding && !this.atk && !this.busy && this.stun <= 0 && this.ground && !this.crouching;
     if (st && !this.stance) {
@@ -2095,6 +2170,7 @@ export class Hero implements PlayerApi {
     else if (this.slide) this.blend(this.slide, dt);
     this.seenP.copy(this.root.position);
     this.seenQ.copy(this.root.quaternion);
+    if (next.on) this.tell();
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.load && !this.lift) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
@@ -2132,6 +2208,34 @@ export class Hero implements PlayerApi {
         }
     }
   }
+  /** What the view has to know of him, before he is posed. */
+  private tell() {
+    const o = this.camera.me,
+      v = this.vault,
+      on = this.ground && !v;
+    o.pos.copy(this.position);
+    o.v.copy(this.velocity);
+    o.speed = this.real;
+    o.sprint = this.sprinting && this.real > this.jog - 0.6;
+    o.low = this.low;
+    o.bow = this.rig?.kneel ?? 0;
+    o.ground = on;
+    o.air = on ? 0 : this.air;
+    o.climb = v ? clamp(v.t) : -1;
+    o.gone = this.state === 'dead' || this.down > 0 || !!this.limp || !!this.grab || !!this.roped;
+    const t = on ? null : this.g.physics.raycast(_v.set(o.pos.x, o.pos.y + 0.4, o.pos.z), DOWN, 8, SOLID);
+    o.floor = t ? Math.min(o.pos.y, t.point.y) : on ? o.pos.y : o.pos.y - 8;
+  }
+  /** Crouched and still he goes down on one knee behind his wall, as the soldiers do; to aim or to go on he comes up. */
+  private stoop(dt: number, r: Rig, down: boolean) {
+    const on = next.on && down && this.ground && !this.vault && this.real < 0.3 && this.wish.m < 0.05 && this.stun <= 0 && this.ready && !this.mount,
+      was = this.bowT;
+    if (!on && !was) return;
+    this.bowT = clamp(was + (on ? dt / 0.42 : -dt / (this.wish.m > 0.05 ? 0.2 : 0.3)));
+    this.bow = ease(this.bowT);
+    r.kneel = this.bow;
+    if (on && was < 0.75 && this.bowT >= 0.75) this.touch('kneel', 0.3);
+  }
   /** On a rope or a wall: something else moves him. `lean` is how far he lies back from his feet. */ roped: {
     p: THREE.Vector3;
     yaw: number;
@@ -2153,6 +2257,7 @@ export class Hero implements PlayerApi {
     this.knees.step(dt);
     r.squat = this.riding || this.busy ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     {
+      this.stoop(dt, r, down);
       const act =
         (this.busy && !(this.sitting && this.sinkT <= 0)) ||
         this.riseT > 0 ||
@@ -2319,6 +2424,7 @@ export class Hero implements PlayerApi {
       r.play('photo', { upper: true });
     } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2);
     this.pose?.(r, dt);
+    if (next.on && !this.riding) this.camera.sight(dt);
     this.arms?.pose(r, dt);
     this.mind?.hands(r);
     if (this.hang && !this.riding && !this.hang.pose(r, this.root, this.hang.t, dt)) this.hang = null;
