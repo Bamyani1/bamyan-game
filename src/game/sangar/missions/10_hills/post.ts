@@ -59,10 +59,12 @@ export class Post {
     const m = this.m, g = m.g, P = hero(m), n = s.person; off(); s.rest(true); g.audio.play('cloth', { vol: 0.9 }); if (!(await m.guard(P.takeDown(n)))) { P.setControl(false); await m.guard(g.ui.fade(1, 0.3)); g.audio.play('grunt', { vol: 0.35, rate: 0.85 }); n.struck(999, P.position, false); await m.wait(0.7); P.setControl(true); await m.guard(g.ui.fade(0, 0.5)); }
     if (++this.held === 1) chat(m, WAY.held);
   }
-  wake() { if (this.alert) return; this.alert = true; minds(this.m.g).alarm(combat(this.m.g).me, 'them'); this.onAlert(); }
+  wake() { if (this.alert) return; this.alert = true; this.marks(); minds(this.m.g).alarm(combat(this.m.g).me, 'them'); this.onAlert(); }
+  /** In the fight a mark stays over each of them, as when the hill is held: the last one kneels in the dark behind his sandbags. */
+  private marks() { for (const s of this.men) this.m.g.ui.mark({ id: s.person.id, pos: () => s.position, kind: 'enemy', near: 60 }); }
   tick(dt: number) {
     const m = this.m, g = m.g, d = flat(g.camera.position, V(this.h.gun[0], 0, this.h.gun[1])), w = W(m), here = flat(g.player.position, V(this.h.gun[0], 0, this.h.gun[1])) < 95; this.big.visible = d < 26; this.low.visible = !this.big.visible; this.near = here; if (here && w.light) { w.light.pos.copy(this.lampAt); w.light.pos.y += 0.25; w.light.k = BRIGHT; } if (!dt || !here || !this.men.length) return;
-    if (this.alert) { if (this.shown) { this.shown = false; g.ui.meter(null); } return; } let s = 0; const M = minds(g), me = combat(g).me; for (const q of this.men) if (q.alive && !q.resting) { const t = M.of(q); if (!t) continue; s = Math.max(s, t.senses.of(me).sure); for (const r of t.senses.traces.values()) if (r.sees && r.sure >= 1) { this.wake(); return; } } if (M.squads.some((q) => q.side === 'them' && q.phase === 'fight' && q.up.length)) { this.wake(); return; }
+    if (this.alert) { for (const s of this.men) if (!s.alive) g.ui.unmark(s.person.id); if (this.shown) { this.shown = false; g.ui.meter(null); } return; } let s = 0; const M = minds(g), me = combat(g).me; for (const q of this.men) if (q.alive && !q.resting) { const t = M.of(q); if (!t) continue; s = Math.max(s, t.senses.of(me).sure); for (const r of t.senses.traces.values()) if (r.sees && r.sure >= 1) { this.wake(); return; } } if (M.squads.some((q) => q.side === 'them' && q.phase === 'fight' && q.up.length)) { this.wake(); return; }
     if (s > 0.06) { this.shown = true; g.ui.meter(LABEL.heard, s); } else if (this.shown) { this.shown = false; g.ui.meter(null); }
   }
   /** He kneels behind the gun and takes the pin out. */
@@ -72,5 +74,5 @@ export class Post {
     const view = { from: c(-0.75, -1.95, 1.35), to: c(-0.6, -1.8, 1.28), look: c(0, -0.98, 0.9), fov: 34, dur: 4, ease: 'linear' as const }; await m.scene([{ secs: 2.6, cam: view }, beat(m, { 1: PIN.one, 2: PIN.two, 3: PIN.three }[n], () => m.shot(P.position, P.yaw, { az: 0.6, d: 1.9, h: 1.55, look: 1.4, fov: 38 }))]); this.pin.visible = false;
   }
   fightHelp() { return line(this.m, NUDGE.fight); }
-  /** Everybody who is left here goes: a new crew comes, or another place begins. */ clear() { for (const s of this.men) { this.m.people.delete(s.person.id); if (s.alive) { s.remove(); s.person.remove(); } } this.men = []; }
+  /** Everybody who is left here goes: a new crew comes, or another place begins. */ clear() { for (const s of this.men) { this.m.g.ui.unmark(s.person.id); this.m.people.delete(s.person.id); if (s.alive) { s.remove(); s.person.remove(); } } this.men = []; }
 }
