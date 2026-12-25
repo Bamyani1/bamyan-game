@@ -4,14 +4,14 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 
 ## m4
 
-13495 triangles, far version 1683.
+13494 triangles, far version 1697.
 
 | part | pivot | movement |
 |---|---|---|
 | mag | 0 0.0165 0.122 | down, 0.10 |
 | bolt | -0.011 0.0935 0.117 | z -0.06 |
 | charge_handle | 0 0.114 -0.016 | z -0.07 |
-| trigger | 0 0.062 0.056 | x -0.2 rad |
+| trigger | 0 0.062 0.056 | x 0.22 rad |
 | iron | 0 0.1245 -0.004 | x -1.571 rad stands it up (now folded down before the red dot) |
 
 | place | x y z |
@@ -36,7 +36,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 | mag | 0 0.0165 0.122 | down, 0.10 |
 | bolt | -0.011 0.0935 0.117 | z -0.06 |
 | charge_handle | 0 0.114 -0.016 | z -0.07 |
-| trigger | 0 0.062 0.056 | x -0.2 rad |
+| trigger | 0 0.062 0.056 | x 0.22 rad |
 
 | place | x y z |
 |---|---|
@@ -58,7 +58,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 | part | pivot | movement |
 |---|---|---|
 | mag | 0 0.02 0.138 | down, 0.10 |
-| trigger | 0 0.053 0.05 | x -0.2 rad |
+| trigger | 0 0.053 0.05 | x 0.22 rad |
 | bolt | 0 0.106 0.16 | z -0.08, handle and bolt together |
 
 | place | x y z |
@@ -80,7 +80,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 
 | part | pivot | movement |
 |---|---|---|
-| trigger | 0 0.044 0.048 | x -0.2 rad |
+| trigger | 0 0.044 0.048 | x 0.22 rad |
 | safety | 0 0.063 0.03 | x 0 to 0.9 rad |
 | mag | 0 0.08 0.118 | down, 0.10, x -0.12 rad on the way |
 | charge_handle | 0.012 0.123 0.233 | z -0.07, only when pulled by hand |
@@ -101,15 +101,15 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 
 ## m249
 
-12785 triangles, far version 1820.
+12781 triangles, far version 1830.
 
 | part | pivot | movement |
 |---|---|---|
 | mag | 0 0.086 0.16 | down, 0.14 |
-| trigger | 0 0.06 0.07 | x -0.2 rad |
+| trigger | 0 0.06 0.07 | x 0.22 rad |
 | bolt | -0.036 0.126 0.027 | z -0.10, the handle; stays in front while firing |
 | bipod | 0 0.1 0.499 | x 0 to -1.5 rad, folded forward |
-| cover | 0 0.15 0.205 | x 0 to -1.1 rad, open |
+| cover | 0 0.15 0.205 | x 0 to 1.1 rad, open (its hinge is in front) |
 | belt | 0.03 0.11 0.153 | hide while loading |
 
 | place | x y z |
@@ -133,7 +133,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 |---|---|---|
 | mag | 0 0.0056 0.155 | down, 0.09 (the gun is loaded from above) |
 | safety | 0 0.03 0.066 | x 0 to 0.4 rad |
-| trigger | 0 0 0.071 | x -0.2 rad |
+| trigger | 0 0 0.071 | x 0.22 rad |
 | bolt | 0 0.029 0.1 | z turn 0 to -1.05 rad, then z -0.10 |
 | bipod | 0 -0.044 0.445 | x 0 to 1.571 rad, down (now folded forward) |
 | scope | -0.0006 0.0816 0.147 | fixed; hide it when the eye is at it |
@@ -159,7 +159,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 | part | pivot | movement |
 |---|---|---|
 | mag | 0 0.0695 0.182 | down, 0.12, x -0.1 rad on the way |
-| trigger | 0 0.04 0.072 | x -0.2 rad |
+| trigger | 0 0.04 0.072 | x 0.22 rad |
 | bolt | -0.02 0.108 0.165 | z -0.12 |
 | scope | 0 0.1835 0.19 | fixed; hide it when the eye is at it |
 | bipod | 0 0.055 0.524 | x 0 to -1.4 rad, folded forward (now down) |
@@ -186,7 +186,7 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 |---|---|---|
 | fore_end | 0 0.075 0.42 | z -0.09 |
 | bolt | 0 0.105 0.182 | z -0.08, with the fore end |
-| trigger | 0 0.065 0.06 | x -0.2 rad |
+| trigger | 0 0.065 0.06 | x 0.22 rad |
 
 | place | x y z |
 |---|---|
@@ -203,13 +203,13 @@ Nine guns and a shotgun shell (`shell12`), made by `tools/props/guns2.py`. Metre
 
 ## m1911
 
-8565 triangles, far version 826.
+8564 triangles, far version 826.
 
 | part | pivot | movement |
 |---|---|---|
 | slide | 0 0.0648 0 | z -0.035 |
 | trigger | 0 0.035 0.05 | z -0.003 |
-| hammer | 0 0.0465 -0.006 | x 0 (cocked, as it is) to 0.6 rad (down) |
+| hammer | 0 0.0465 -0.006 | x 0 (down) to -0.55 rad (cocked) |
 | safety | 0.012 0.045 0 | x 0 to 0.3 rad |
 | mag | 0 -0.045 0.008 | down, 0.07 |
 
