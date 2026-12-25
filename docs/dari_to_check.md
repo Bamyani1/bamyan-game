@@ -171,7 +171,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | از ۱۶۰ متر نزدیک‌تر باش. هر بار که به موترشان بزنی، آهسته‌تر می‌شوند. | Stay closer than 160 metres. Each time you hit them, they get slower. | Dust |
 | به شهر ویران بالا شدند. نامش شهر غلغله است، یعنی شهر چیغ و فریاد. | They went up into the old ruined city. Its name is Shahr-e Gholghola, the City of Screams. | Dust |
 | مادرکلانم می‌گوید شب‌ها هنوز صدای چیغ می‌آید. | My grandmother says you can still hear the screams at night. | Dust |
-| آن فقط باد است. مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
+| آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 | قفل‌ها خراب است. | The locks are broken. | Dust |
 | پس اگر کسی آمد، پنهان شو. | Then hide if somebody comes. | Dust |
 | کی است آنجا؟ | Who is there? | Dust |
@@ -4202,3 +4202,17 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
 | پایین شدن | Get off | menus |
 | پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
+
+### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
+
+- از حاجی مراد، برای کچالو : "from Haji Murad, for the potatoes" : after "Mission done. 500 afghani", story.ts
+- از استاد زهرا، برای عکس‌هایت : "from Ustad Zahra, for your pictures" : after "Mission done. 500 afghani", story.ts
+- از دفتر استاد زهرا، که نقاشی را پس آوردی : "from Ustad Zahra's office, because you brought the painting home" : after "Mission done. 500 afghani", story.ts
+- پیسه جایزه : "the prize money" : after "Mission done. 500 afghani", chapter2/race.ts
+- از استاد زهرا، برای جاهای کهنه که یافتی : "from Ustad Zahra, for the old places you found" : after "Mission done. 500 afghani", chapter2/photo.ts
+- از استاد زهرا، برای کار و تیلت : "from Ustad Zahra, for your work and your petrol" : after "Mission done. 500 afghani", chapter2/guest.ts
+- از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
+- از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
+- از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
+- دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
+- ماموریت خلاص شد. (…) افغانی … : "Mission done. (…) afghani …" : the card at the end of a mission, with one of the reasons above
