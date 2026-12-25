@@ -34,7 +34,7 @@ export class Guide {
   /** The step is over, and with it what only this step teaches. */
   clear() { this.lessons = []; if (this.now) this.g.ui.teach(null); this.now = null; }
   update(dt: number) {
-    const g = this.g; if (g.player.state === 'scripted') return void (this.now && (g.ui.teach(null), (this.now = null))); this.school(dt); if (!this.on || g.player.state === 'dead') return;
+    const g = this.g; if (g.player.state === 'scripted') return void (this.now && (g.ui.teach(null), (this.now = null))); this.school(dt); if (!this.on || g.player.state === 'dead' || g.ui.titled) return;
     this.t += dt; if (this.keys.length && used(g, this.keys)) this.tried = true; if (this.tried && this.t > 10) { this.tried = false; this.t = 0; g.ui.hint(false); }
     this.idle += dt; if ((this.look += dt) < 0.25) return; const q = this.look; this.look = 0;
     const { left } = this.help, now = left ? left() : g.ui.far(), step = left ? 1e-3 : NEARER;
