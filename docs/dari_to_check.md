@@ -2097,6 +2097,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
 | موسیقی | Music | menus |
+| موسیقی جنگ | Action music | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
 | موسیقی خودم | My music | menus |
 | آهنگ‌های یک پوشه این کمپیوتر، برای رادیوی موتر. همین‌جا می‌مانند، فقط خودت می‌شنوی | Songs from a folder on this computer, for the car radio. They stay here, only you hear them | menus |
 | انتخاب موسیقی خودم | Choose my music | menus |
