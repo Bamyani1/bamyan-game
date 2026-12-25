@@ -965,3 +965,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
+
+### passenger plane at the airport (tools/props/planes.py)
+
+- بامیان : "Bamyan" : name written on both sides of the plane

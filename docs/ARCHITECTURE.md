@@ -35,6 +35,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | The hero's other movements, 60 steps a second | `node tools/qa/body.mjs [jump drop over onto climb lift sit bike eat ...]`: key to movement, jumps of hands and feet, feet under the ground or sliding; `--pics` for sheets of pictures | not measured | works, 1 to 3 min |
 | Where climbing leads | `node tools/qa/walls.mjs [place or x,z ...]`: searches the ground around each named place with the game's own climbing; finds spots he cannot leave, roofs and yards only a climb reaches, and holes at the edge of the map | not measured | works, about 3 min for all places |
 | Getting on a swan boat | `node tools/qa/swan.mjs`: getting on at the rental of Band-e Haibat, pedalling, stepping off, in numbers and pictures | not measured | works, about 2 min |
+| Flying | `node tools/qa/fly.mjs [--plane 0\|1] [--url http://localhost:5199/]`: getting in, take-off, turns, stall, controller, mouse, landing, getting out, crash, edge of the map, in numbers and pictures | 2 min | works |
 | Drawing recipes in one picture (keep under 90) | `node tools/qa/recipes.mjs <built game> [--walk] [--list]` | 1 to 2 min | no |
 | How long each small place takes to build | `node tools/qa/places.mjs <built game>` | half a minute | no |
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
@@ -125,6 +126,15 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 
 ## Shared machine queue (required)
 The machine also runs the owner's own work. Every QA browser must come from `import { launch } from './browser.mjs'` (tools/qa); close it in `finally`. Every heavy job (Blender, long Python, ffmpeg batches) runs as `node tools/qa/heavy.mjs <command> args`. Never start parallel copies of a job; stop your own leftovers before starting a new run, and never touch processes you did not start.
+
+## Planes
+`src/planes`: two planes stand on the apron of the airport, a small one with four seats and a passenger plane with two engines. `g.interact` offers "Get in" beside the pilot's door.
+- Space of a plane: x left, y up, z nose, metres, y = 0 under the wheels. Yaw is `atan2(x, z)`, more is to the left. A new plane is a file from `tools/props/planes.py`, a `Kind` in `flight.ts` (weight, wing, power, wheels) and a `Type` in `index.ts` (seat, door, solid parts).
+- `flight.ts` moves it, 120 steps a second, with true weight, lift, drag, thrust, wind and wheels. The pilot asks for a bank and a climb, or for a direction (`aim`, the mouse), and the plane answers as fast as the air over its tail allows. Pulled too slow it stalls and drops its nose. Close to the ground it settles softly, which is kinder than the real thing.
+- `body.ts` moves the parts one sees, `air.ts` tells wind, ground and what is in the way, `dials.ts` speed, height and power on the screen, `sound.ts` engine, wind and stall horn.
+- `index.ts`: `Pilot` gets him in and out, reads keys, mouse and controller, holds the three cameras (V). He is carried with `P.aboard` and posed with `P.pose`, like on the swan boats. A mission that starts takes him out.
+- A crash (harder than 6.2 m/s, a wing or something solid) makes the screen dark; he stands at the airport again, unhurt, and so does the plane. More than 1,100 m past the last tile the plane turns back by itself. People run from a plane on the ground, and it stops for them.
+- Tiles keep up at 350 km/h: more than 1.3 km of finished ground around the plane, measured in the cloud with the files on the same computer.
 
 ## The week in the bazaar
 All of it is in the table `DAYS` at the top of `actors/week.ts`; change a number there and shops, stalls, crowd and school follow.
