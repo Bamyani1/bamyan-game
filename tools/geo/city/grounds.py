@@ -26,6 +26,15 @@ def ways(A: list[dict], R: list[dict], N: list, first: int) -> tuple[list[dict],
     for r in stay: r["a"], r["b"] = new[r["a"]], new[r["b"]]
     say("ways left out", len(R) - len(stay)); return stay, [N[o - first] for o in old]
 
+def trees(A: list[dict], g: Frame, T_: np.ndarray) -> np.ndarray:
+    """the trees of the canopy map outside; inside the builder's own list: latitude, longitude, kind, scale"""
+    T_ = T_[~inside(A, T_[:, 0], T_[:, 1])]
+    for p in A:
+        if "trees" not in p: continue
+        t = np.array(json.loads((Path(__file__).resolve().parents[1] / "cities" / p["trees"]).read_text()), float); q = g.xz(t[:, 1::-1]); size = np.array([12., 8., 5.])[t[:, 2].astype(int)] * t[:, 3]; turn = np.abs(np.sin(q[:, 0] * 12.9898 + q[:, 1] * 78.233) * 43758.5453) % 1 * 7.3 % 1
+        T_ = np.r_[T_, np.c_[q, t[:, 2], t[:, 3], turn, size]]; say("trees of", p["id"], len(t), "all inside:", bool(inside([p], q[:, 0], q[:, 1]).all()))
+    return T_
+
 def walls(A: list[dict], wall: list[dict]) -> list[dict]:
     return [w for w in wall if not any(not p["walls"] and p["q"].buffer(2).contains(LineString(np.reshape(w["p"], (-1, 2)))) for p in A)]
 
