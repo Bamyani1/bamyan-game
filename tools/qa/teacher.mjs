@@ -85,15 +85,16 @@ function herat() {
   const rad = Math.PI / 180, lat = 34.343, lon = 62.2, day = 271, hour = 16, zone = 4.5; // NOAA's short form
   const g = ((2 * Math.PI) / 365) * (day - 1 + (hour - 12) / 24), eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)), dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
   const solar = hour * 60 + eq + 4 * lon - 60 * zone, ha = (solar / 4 - 180) * rad, el = Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)), az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(lat * rad) - Math.sin(lat * rad) * Math.cos(ha)), sun = sunAt(az, el);
-  const W = [['1 citadel tower', -700, 1860], ['2 house in the east', -250, 2350], ['3 roof room over the crossing', -560, 2470], ['4 high room, Ibn Sina Street', -1000, 2490], ['5 wind tower north-west', -980, 2200], ['6 wind tower south-west', -930, 2425]], roofs = [['right roof', -600, 2300], ['roof B', -800, 2150], ['roof C', -640, 2150]];
+  const W = [['1 citadel tower', -700, 1860], ['2 house in the east', -250, 2350], ['3 roof room over the crossing', -560, 2470], ['4 high room, Ibn Sina Street', -1000, 2490], ['5 wind tower north-west', -980, 2200], ['6 wind tower south-west', -930, 2425]], roofs = [['right roof', -600, 2300], ['roof B', -709, 2194], ['roof C', -640, 2150]];
   console.log(`\nMission 29, sun on 28 September 16:00 in Herat: heading ${((az / rad + 360) % 360).toFixed(0)} degrees, ${(el / rad).toFixed(0)} degrees high (the plan says west-south-west, 26)`);
-  /* window 5 reads the wind only from the washing line at (-850, 2172): it has to hang within 25 m of his line to the target */ const cloth = { x: -850, z: 2172 }, reads = (i, x, z) => { if (i !== 4) return true; const ax = W[4][1], az = W[4][2], dx = x - ax, dz = z - az, k = Math.max(0, Math.min(1, ((cloth.x - ax) * dx + (cloth.z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + dx * k - cloth.x, az + dz * k - cloth.z) < 25; };
-  const out = []; for (const [name, x, z] of roofs) {
+  /* window 5 reads the wind only from the washing line at (-850, 2188): it has to hang within 25 m of his line to the target */ const cloth = { x: -850, z: 2188 }, reads = (i, x, z) => { if (i !== 4) return true; const ax = W[4][1], az = W[4][2], dx = x - ax, dz = z - az, k = Math.max(0, Math.min(1, ((cloth.x - ax) * dx + (cloth.z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + dx * k - cloth.x, az + dz * k - cloth.z) < 25; };
+  const out = [], near = []; for (const [name, x, z] of roofs) {
     const at = { x, y: 9, z }, wins = W.map(([n, wx, wz], i) => ({ id: n, at: { x: wx, y: 12, z: wz }, used: i === 3 /* his scratch of April */ })), offs = wins.map((w) => backSun(w.at, at, sun)), open = W.filter((_, i) => i !== 3 && offs[i] <= 45 && reads(i, x, z)).map((w) => w[0][0]);
     const m = new Mind(wins), ali = { id: 'ali', kind: 'grown', at, sun: true }, fired = []; for (let t = 0; t < 90; t += DT) for (const e of m.step(DT, { wind: 0, sun, sees: (a) => reads(wins.findIndex((w) => w.at === a), x, z) }, [ali])) if (e.what === 'fire') fired.push(e.shot.win.id[0]);
+    { const ax = W[4][1], az = W[4][2], dx = x - ax, dz = z - az, k = Math.max(0, Math.min(1, ((cloth.x - ax) * dx + (cloth.z - az) * dz) / (dx * dx + dz * dz))); near.push(`${name}: ${Math.hypot(ax + dx * k - cloth.x, az + dz * k - cloth.z).toFixed(0)} m`); }
     console.log(`  ${name.padEnd(10)} degrees off his back: ${offs.map((o, i) => `${i + 1}: ${o.toFixed(0)}`).join(', ')}   windows left: ${open.join(' and ') || 'none'}   he shoots from: ${fired.join(', ') || 'nowhere'}`); out.push([name, open, fired]);
   }
-  return out;
+  console.log(`  his line from window 5 passes the washing line at: ${near.join(', ')} (he reads the wind within 25 m)`); return out;
 }
 
 const t0 = Date.now(), each = (HOURS * 3600) / SEEDS; for (let s = 1; s <= SEEDS; s++) run(s, each, s % 2 === 0);

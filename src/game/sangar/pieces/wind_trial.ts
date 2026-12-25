@@ -23,7 +23,7 @@ async function street(m: Run) {
   const g = m.g, P = g.player, W = combat(g); m.put('teahouse_door'); P.camera.yaw = 1.45;
   const gust = new Gust(m, { first: 10 }), shade = new Shade(m), hero = shade.hero(), sign = new SunSign(m, gust, hero); for (const c of gust.span(AXIS, 7.6, 19)) shade.cover(c[0], c[1], c[2], c[3], true); gust.line(AXIS, 6.4, 27); for (const [x, z, long] of SAILS) shade.sail(x, z, TURN, { long });
   const teacher = new Teacher(m, { gust, shade, wins: roofs(shade, g, AXIS) }); teacher.hero(); for (const [x, z] of KETTLES) teacher.kettle(x, z, false);
-  const D: Trial = (m.data.trial = { gust, shade, teacher, sign, warned: 0, hits: 0, done: false, last: { x: P.position.x, z: P.position.z, yaw: P.yaw } }); let busy = false, told = false; const t0 = g.time;
+  const D: Trial = (m.data.trial = { gust, shade, teacher, sign, warned: 0, hits: 0, done: false, last: { x: P.position.x, z: P.position.z, yaw: P.camera.yaw } }); let busy = false, told = false; const t0 = g.time;
   m.goal(T.goal, T.how); W.me.saved = (b) => b.by === teacher.fighter; m.after(() => { W.me.saved = null; });
   const struck = async (l: Landed) => {
     busy = true; D.hits++; sign.note(WHY, 9); if (P.state === 'foot') P.tumble(0, new THREE.Vector3().copy(P.position).addScaledVector(l.normal ?? new THREE.Vector3(1, 0, 0), 3)); P.setControl(false); await m.wait(1.6); await m.guard(g.ui.fade(1, 0.45));
@@ -31,8 +31,8 @@ async function street(m: Run) {
   };
   teacher.onShot = (s: Fired, l: Landed) => { if (s.mark.id !== 'hero') { if (!told && s.mark.kind === 'thing') { told = true; sign.note(KETTLE, 6); } return; } if (!s.counts) { D.warned++; sign.note(WARNED, 6); } else if (l.who === W.me && !busy) void struck(l).catch(() => {}); };
   const done = async () => { busy = D.done = true; teacher.mind.on = false; const t = Math.round(g.time - t0); await m.guard(g.ui.card(`${T.title}|${T.dari}`, T.done, 'pass', { facts: [[T.facts.time[0], `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], [T.facts.warned[0], String(D.warned)], [T.facts.hit[0], String(D.hits)], [T.facts.shots[0], String(teacher.mind.shots.length)]], secs: 7 })); void (g.missions as unknown as { leave(): Promise<void> }).leave(); };
-  m.each(() => {
-    if (busy) return; const p = P.position; if (!hero.sun && hero.since > 0.4 && P.state === 'foot') { D.last.x = p.x; D.last.z = p.z; D.last.yaw = P.yaw; }
+  let look = 0; m.each((dt) => {
+    if (busy) return; const p = P.position; /* where he is brought back to: shade that stays, not the shadow of a cloth that will fly up again */ if ((look -= dt) <= 0 && !hero.sun && hero.since > 0.4 && P.state === 'foot') { look = 0.25; if (!shade.lit(p, 1.72, true)) { D.last.x = p.x; D.last.z = p.z; D.last.yaw = P.camera.yaw; } }
     for (const k of teacher.kettles as (typeof teacher.kettles[number] & { armed: boolean })[]) k.armed = hypot(k.position.x - p.x, k.position.z - p.z) < 34;
     if (hypot(p.x - END[0], p.z - END[1]) < 4.5) void done().catch(() => {});
   }, true);

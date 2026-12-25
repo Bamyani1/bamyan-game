@@ -13,9 +13,9 @@ export interface Facts { /** 0 still .. 1 full, the wind's clock */ wind: number
 export interface Habits {
   /** below this the wind rests */ rest: number; /** seconds of rest before he lifts the rifle */ calm: number; /** seconds in the sun before he has somebody */ seen: number;
   /** after the glint: seconds to the bird, and to the shot */ bird: number; lead: number; /** seconds to another window */ move: number; /** warnings before a shot counts */ grace: number;
-  /** degrees: how far off his back the sun may stand */ cone: number; /** metres: no child and no animal this close to the way of the bullet */ safe: number; /** seconds before he lifts it again after lowering it */ again: number;
+  /** degrees: how far off his back the sun may stand */ cone: number; /** metres: no child and no animal this close to the way of the bullet */ safe: number; /** seconds before he lifts it again after lowering it */ again: number; /** seconds nobody may have stood in the sun before he turns to a thing */ idle: number;
 }
-export const HABITS: Habits = { rest: 0.12, calm: 0.35, seen: 0.3, bird: 0.7, lead: 1.7, move: 9, grace: 1, cone: 45, safe: 2.2, again: 0.9 };
+export const HABITS: Habits = { rest: 0.12, calm: 0.35, seen: 0.3, bird: 0.7, lead: 1.7, move: 9, grace: 1, cone: 45, safe: 2.2, again: 0.9, idle: 2.5 };
 export interface Fired { /** his clock */ t: number; win: Win; mark: Mark; /** false: a warning, or a thing */ counts: boolean; /** where the bullet is sent */ aim: P3; /** what he knew when he pressed */ wind: number; /** degrees between his back and the sun */ off: number }
 export type Why = 'wind' | 'shade' | 'hidden' | 'sun' | 'near';
 export type Told = { what: 'glint' | 'bird'; win: Win; mark: Mark } | { what: 'fire'; shot: Fired } | { what: 'lower'; why: Why; win: Win; mark: Mark } | { what: 'there' };
@@ -26,7 +26,7 @@ export function off(win: P3, to: P3, sun: P3) { const lx = to.x - win.x, lz = to
 export function gap(p: P3, a: P3, b: P3, past = 8) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1, t = Math.max(0, Math.min(l + past, ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / l)); return Math.hypot(a.x + (dx / l) * t - p.x, a.y + (dy / l) * t - p.y, a.z + (dz / l) * t - p.z); }
 export class Mind {
   wins: Win[]; habits: Habits; /** his clock, seconds */ t = 0; state: 'watch' | 'aim' | 'move' = 'watch'; /** false: he only watches */ on = true; /** every shot he has fired */ shots: Fired[] = [];
-  private calm = 0; private wait = 0; private aimT = 0; private bird = false; private win: Win | null = null; private mark: Mark | null = null; private out = new Map<string, number>(); private warned = new Map<string, number>(); private side = 1;
+  private calm = 0; private wait = 0; private aimT = 0; private bird = false; private win: Win | null = null; private mark: Mark | null = null; private out = new Map<string, number>(); private warned = new Map<string, number>(); private side = 1; private empty = 9;
   constructor(wins: { id: string; at: P3; used?: boolean }[], habits: Partial<Habits> = {}) { this.wins = wins.map((w) => ({ id: w.id, at: w.at, used: !!w.used, cased: false })); this.habits = { ...HABITS, ...habits }; }
   /** Windows he has not shot from. When none is left he is beaten: rule 3. */ get free() { return this.wins.filter((w) => !w.used); }
   /** Whom he is looking at through the glass, and from where. */ get aiming() { return this.state === 'aim' && this.win && this.mark ? { win: this.win, mark: this.mark, left: this.habits.lead - this.aimT } : null; }
@@ -47,11 +47,11 @@ export class Mind {
   /** One step of his clock. Says what he did in it, in order. */
   step(dt: number, f: Facts, marks: Mark[]): Told[] {
     const H = this.habits, told: Told[] = []; this.t += dt; this.calm = f.wind < H.rest ? this.calm + dt : 0; this.wait -= dt;
-    for (const m of marks) this.out.set(m.id, m.sun ? (this.out.get(m.id) ?? 0) + dt : 0);
+    for (const m of marks) this.out.set(m.id, m.sun ? (this.out.get(m.id) ?? 0) + dt : 0); this.empty = marks.some((m) => m.kind === 'grown' && m.sun) ? 0 : this.empty + dt;
     if (this.state === 'move') { if (this.wait <= 0) { this.state = 'watch'; told.push({ what: 'there' }); } return told; }
     if (this.state === 'watch') {
       if (!this.on || this.wait > 0 || this.calm < H.calm) return told;
-      /* whoever has stood in the sun longest comes first; a thing only when nobody does */ const l = marks.filter((m) => this.fair(m)).sort((a, b) => +(a.kind === 'thing') - +(b.kind === 'thing') || (this.out.get(b.id) ?? 0) - (this.out.get(a.id) ?? 0));
+      /* whoever has stood in the sun longest comes first; a thing only when nobody has for a while, or he would waste the rest on a kettle while a man walks on */ const l = marks.filter((m) => this.fair(m) && (m.kind !== 'thing' || this.empty >= H.idle)).sort((a, b) => +(a.kind === 'thing') - +(b.kind === 'thing') || (this.out.get(b.id) ?? 0) - (this.out.get(a.id) ?? 0));
       for (const m of l) { const w = this.window(m, f, marks); if (!w) continue; this.state = 'aim'; this.win = w; this.mark = m; this.aimT = 0; this.bird = false; this.side = -this.side; told.push({ what: 'glint', win: w, mark: m }); break; }
       return told;
     }

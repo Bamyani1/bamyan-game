@@ -37,16 +37,16 @@ export class Shade {
   constructor(m: Run) { this.g = m.g; this.root.name = 'shade-sails'; m.g.scene.add(this.root); m.each((dt) => this.update(dt), true); m.after(() => this.end()); }
   /** Towards the sun, length 1. */ get sun() { return this.g.sky.sunDir; }
   /** The sun is down: nobody stands in it. */ get none() { return this.sun.y < LOW; }
-  /** Does sunlight reach this point? */
-  ray(p: V3) {
+  /** Does sunlight reach this point? steady: cloth that swings on a line does not count, only shade that stays. */
+  ray(p: V3, steady = false) {
     const s = this.sun; if (s.y < LOW) return false;
-    for (const q of this.quads) { /* far from where the light passes its height: not this one */ const t = max(0, (q.y - p.y) / s.y); if (hypot(p.x + s.x * t - q.x, p.z + s.z * t - q.z) > q.r + 0.5 + (q.h * hypot(s.x, s.z)) / s.y) continue; if (through(p, s, q.a, q.b, q.c) || through(p, s, q.a, q.c, q.d)) return false; }
+    for (const q of this.quads) { if (steady && q.live) continue; /* far from where the light passes its height: not this one */ const t = max(0, (q.y - p.y) / s.y); if (hypot(p.x + s.x * t - q.x, p.z + s.z * t - q.z) > q.r + 0.5 + (q.h * hypot(s.x, s.z)) / s.y) continue; if (through(p, s, q.a, q.b, q.c) || through(p, s, q.a, q.c, q.d)) return false; }
     if (this.awnings) for (let c = this.cloth, i = 0; i < c.length; i += 4) { const t = (c[i + 1] - p.y) / s.y; if (t > 0.25 && hypot(p.x + s.x * t - c[i], p.z + s.z * t - c[i + 2]) < c[i + 3]) return false; }
     return !this.g.physics.raycast(p, s, 170, SOLID | G.VEHICLE | G.PROP);
   }
   /** A person with his feet at p: in the sun only if all of him is. */
-  lit(p: V3, tall = 1.72) { const s = this.sun; if (s.y < LOW) return false; const l = hypot(s.x, s.z) || 1, ax = -s.z / l, az = s.x / l, { x, y, z } = p; for (const [side, up] of BODY) if (!this.ray(_p.set(x + ax * side, y + tall * up, z + az * side))) return false; return true; }
-  /** The same for a spot on the ground. */ at(x: number, z: number) { return this.lit(_a.set(x, this.g.world.floorAt(x, z), z)); }
+  lit(p: V3, tall = 1.72, steady = false) { const s = this.sun; if (s.y < LOW) return false; const l = hypot(s.x, s.z) || 1, ax = -s.z / l, az = s.x / l, { x, y, z } = p; for (const [side, up] of BODY) if (!this.ray(_p.set(x + ax * side, y + tall * up, z + az * side), steady)) return false; return true; }
+  /** The same for a spot on the ground. */ at(x: number, z: number, steady = false) { return this.lit(_a.set(x, this.g.world.floorAt(x, z), z), 1.72, steady); }
   /** Keeps an eye on somebody: four looks a second, or `every` seconds. Without a place he is out of the sun. */
   watch(id: string, at: () => V3 | null, o: { tall?: () => number; every?: number } = {}): Seen { const w: Watch = { sun: false, since: 0, k: 0, at, tall: o.tall ?? (() => 1.72), every: o.every ?? 0.25, t: (this.seen.size * 0.07) % 0.25 }; this.seen.set(id, w); const p = at(); if (p) { w.sun = this.lit(p, w.tall()); w.k = +w.sun; } return w; }
   /** The one the camera follows, looked at fifteen times a second; crouching he is smaller. */

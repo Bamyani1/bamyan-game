@@ -17,7 +17,7 @@ const CSS = `
 .w-row .sun .roof,.w-row .shade .rays{opacity:0}.w-row .roof,.w-row .rays{transition:opacity .2s}
 .w-note{font:500 1.2rem Kufi;max-width:44rem;text-align:center;opacity:0;transition:opacity .35s}.w-note.on{opacity:1}
 @keyframes w-beat{50%{transform:scale(1.08);filter:brightness(1.25)}}
-.w-glare{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 17vh 1.5vh rgba(255,208,132,.6)}.w-glare.bad{box-shadow:inset 0 0 22vh 4vh rgba(255,112,72,.8)}
+.w-glare{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 13vh 0 rgba(255,214,150,.5)}.w-glare.bad{box-shadow:inset 0 0 15vh .5vh rgba(255,104,64,.7)}
 `;
 const NS = 'http://www.w3.org/2000/svg', el = (tag: string, cls = '', parent?: Element | null) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.appendChild(e); return e; };
 const svg = (parent: Element, inner: string) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = inner; parent.appendChild(s); return s; };
@@ -36,7 +36,7 @@ export class SunSign {
   private update(dt: number) {
     const s = this.gust.s, still = this.gust.still, sun = this.hero.sun, bad = sun && still, k = this.hero.k; this.t += dt; this.root.classList.toggle('off', !this.on); this.root.classList.toggle('bad', bad && this.on);
     this.wind.className = still ? 'warm' : 'ok'; this.both(this.wt, still ? SIGN.still : SIGN.wind); this.sun.className = (sun ? 'sun warm' : 'shade ok'); this.both(this.st, sun ? SIGN.sun : SIGN.shade);
-    /* the glare of the sun on the eyes: soft while the wind hides him, hard and red while nothing does */ this.glare.classList.toggle('bad', bad); this.glare.style.opacity = this.on ? (k * (bad ? 0.8 + 0.2 * Math.sin(this.t * 12) : 0.34)).toFixed(3) : '0';
+    /* the glare of the sun on the eyes: soft while the wind hides him, hard and red while nothing does */ this.glare.classList.toggle('bad', bad); this.glare.style.opacity = this.on ? (k * (bad ? 0.72 + 0.28 * Math.sin(this.t * 11) : 0.3)).toFixed(3) : '0';
     if ((this.draw -= dt) <= 0) { this.draw = 0.05; let x = 5, y = 4.5, d = `M${x} ${y}`; for (let i = 1; i <= 4; i++) { const a = s * (1.36 + 0.3 * Math.sin(this.t * 11 - i * 1.3)) + (1 - s) * 0.05 * Math.sin(this.t * 1.7 + i); x += Math.sin(a) * 4.3; y += Math.cos(a) * 4.3; d += `L${x.toFixed(1)} ${y.toFixed(1)}`; } this.cloth.setAttribute('d', d); }
     if (this.noteT > 0 && (this.noteT -= dt) <= 0) this.line.classList.remove('on');
   }
