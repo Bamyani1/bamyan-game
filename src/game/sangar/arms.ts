@@ -20,7 +20,7 @@ export class Arms {
     if (mine) (this.sight ??= new Sight(g)).draw(dt, mine, !keys || g.player.camera.mode !== 'follow'); else if (this.sight) { this.sight.remove(); this.sight = null; }
   }
   private find() {
-    const g = this.g; for (const t of [...this.list]) if (!g.vehicles.list.includes(t.car)) this.drop(t); const v = g.vehicles.list.find((q) => q.look === 'buggy' && !q.dead && !this.of(q) && (q.driver === 'player' || q.position.distanceTo(g.player.position) < MOST)); if (!v || this.busy) return;
+    const g = this.g; for (const t of [...this.list]) if (!g.vehicles.list.includes(t.car)) this.drop(t); const P = g.player, bare = (q: Vehicle | null) => !!q && q.look === 'buggy' && !q.dead && !this.of(q), v = bare(P.vehicle) ? P.vehicle : g.vehicles.list.find((q) => bare(q) && q.position.distanceTo(P.position) < MOST); if (!v || this.busy) return;
     const o = this.made.pop(); if (o) return void this.list.push(new Turret(g, v, o, this.shots)); this.busy = true; void g.assets.instance(MODEL).then((m) => { this.busy = false; if (m) this.made.push(m); });
   }
   private drop(t: Turret) { t.remove(); const body = t.root.children[0]; if (body) { body.removeFromParent(); this.made.push(body); } this.list.splice(this.list.indexOf(t), 1); }
@@ -37,14 +37,14 @@ class Plain implements Shots {
   lob(from: V3, v: V3, _q: unknown, by: Vehicle) { this.nades.push({ p: from.clone(), v: v.clone(), by, t: 0 }); }
   flash(at: V3, _d: V3, gun: (typeof GUNS)[0]) { this.flares.push({ p: at.clone(), r: gun.speed ? 0.2 : 0.32, t: 0.05 }); }
   update(dt: number) {
-    const g = this.g; for (const n of [...this.nades]) { const step = n.v.length() * dt, h = g.physics.raycast(n.p, V().copy(n.v).normalize(), step, SOLID | G.VEHICLE | G.PROP, n.by.body); n.p.addScaledVector(n.v, dt); n.v.y -= 9.8 * dt; if (!h && (n.t += dt) < 9) continue; this.nades.splice(this.nades.indexOf(n), 1); const p = h?.point ?? n.p; if (g.npcs.list.every((q) => q.position.distanceTo(p) > 9)) g.vehicles.burst?.(p); else g.audio.play('bullet_earth', { pos: p }); }
+    const g = this.g; for (const n of [...this.nades]) { const step = n.v.length() * dt, h = g.physics.raycast(n.p, V().copy(n.v).normalize(), step, SOLID | G.VEHICLE | G.PROP, n.by.body); n.v.y -= 4.9 * dt; n.p.addScaledVector(n.v, dt); n.v.y -= 4.9 * dt; if (!h && (n.t += dt) < 9) continue; this.nades.splice(this.nades.indexOf(n), 1); const p = h?.point ?? n.p; if (g.npcs.list.every((q) => q.position.distanceTo(p) > 9)) g.vehicles.burst?.(p); else g.audio.play('bullet_earth', { pos: p }); }
     for (const l of [this.trails, this.flares]) for (let i = l.length - 1; i >= 0; i--) if ((l[i].t -= dt) <= 0) l.splice(i, 1); if (!this.trails.length && !this.flares.length && !this.nades.length) { if (this.glow) this.glow.mesh.visible = false; return; }
     if (!this.glow) { this.glow = new Glow(g); g.engine.adopt(this.glow.mesh); } if (!this.glow.mesh.parent) g.scene.add(this.glow.mesh); const l = this.glow; l.begin(); for (const t of this.trails) l.streak(t.a, t.b, 0.03, TONES.fire, t.t * 7); for (const f of this.flares) l.flash(f.p, f.r, TONES.fire, f.t * 14, 6, f.p.x * 7); for (const n of this.nades) l.flash(n.p, 0.12, TONES.spark, 1); l.end();
   }
   clear() { this.trails = []; this.flares = []; this.nades = []; this.glow?.mesh.removeFromParent(); }
 }
 const CSS = `.t-arms{position:absolute;inset:0}.t-arms.off{opacity:0}.t-arms canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-.t-belt{position:absolute;right:2.2rem;bottom:7.6rem;text-align:right;text-shadow:var(--sh);font:500 1.15rem/1.25 Kufi}.t-belt b{display:block;font:500 2.3rem/1 Kufi;font-variant-numeric:tabular-nums}.t-belt b.no{color:#ff8f73}.t-belt span+span{margin-left:.6rem;opacity:.8}.t-belt div{height:.3rem;width:9rem;margin:.45rem 0 0 auto;background:rgba(26,20,17,.65)}.t-belt i{display:block;height:100%;background:${C.ochre};transform-origin:right}.t-belt i.hot{background:#ff6a4d}`;
+.t-belt{position:absolute;right:2.2rem;bottom:7.6rem;text-align:right;text-shadow:var(--sh);font:500 1.15rem/1.25 Kufi;word-spacing:.14em}.t-belt b{display:block;font:500 2.3rem/1 Kufi;font-variant-numeric:tabular-nums}.t-belt b.no{color:#ff8f73}.t-belt span+span{margin-left:.6rem;opacity:.8}.t-belt div{height:.3rem;width:9rem;margin:.45rem 0 0 auto;background:rgba(26,20,17,.65)}.t-belt i{display:block;height:100%;background:${C.ochre};transform-origin:right}.t-belt i.hot{background:#ff6a4d}`;
 /** What stands on the screen while he drives the armed buggy. The cross is where he looks; the ring is where the barrel looks, and it lies on the cross when a shot will land there. */
 class Sight {
   private root = document.createElement('div'); private css = document.createElement('style'); private eye = document.createElement('canvas'); private x = this.eye.getContext('2d')!; private n = document.createElement('b'); private bar = document.createElement('i'); private names = [document.createElement('span'), document.createElement('span')]; private last = ''; private gap = 0.5;
