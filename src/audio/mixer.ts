@@ -1,8 +1,10 @@
 import type { LoopHandle, SoundOpts } from '../core/types';
-import { ALIAS, SOUNDS, type Bus } from './sounds';
+import { ALIAS, SOUNDS, type Bus, type Sound } from './sounds';
 
-export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number }
+export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number; /** where the file lies, if not beside the others */ url?: string }
 /** Decoded file. Loops run from `from` for `len` seconds; packed variations start at `at[i]`. */
+/** An entry of a mission's sounds.json: how the file is cut (Meta) and how it is played (see SOUNDS). */
+export type OwnSound = Meta & Partial<Omit<Sound, 'file' | 'set'>>;
 export interface Clip { buf: AudioBuffer; meta: Meta; from: number; len: number; at: number[]; dur: number }
 
 /** Audio parameter that skips changes too small to hear. */
@@ -76,9 +78,22 @@ export class Mixer {
   failed(name: string) { return this.missing.has(name); }
   meta(name: string) { return this.index[name]; }
   clip(name: string) { return this.clips.get(name); }
-  private async bytes(name: string) { let b = this.raw.get(name); if (!b) { const r = await fetch(`${this.base}${name}.m4a`); if (!r.ok) throw new Error(String(r.status)); b = await r.arrayBuffer(); } return b; }
+  private async bytes(name: string) { let b = this.raw.get(name); if (!b) { const r = await fetch(this.index[name]?.url ?? `${this.base}${name}.m4a`); if (!r.ok) throw new Error(String(r.status)); b = await r.arrayBuffer(); } return b; }
   /** Fetches without decoding (music is large once decoded). */
   async stash(name: string) { if (!this.has(name) || this.raw.has(name)) return; try { this.raw.set(name, await this.bytes(name)); } catch { this.missing.add(name); } }
+  private sets = new Map<string, { names: string[]; done: Promise<void> }>();
+  /** Sounds that only one mission has: known and fetched from now on, until `forget`. Refuses the whole list if a name is taken. Asking again for the same list changes nothing. */
+  add(id: string, list: Record<string, OwnSound>, base = this.base): Promise<void> {
+    const had = this.sets.get(id); if (had) return had.done; const names = Object.keys(list), set = { names: [] as string[], done: Promise.resolve() }; this.sets.set(id, set);
+    set.done = (async () => {
+      while (!this.ready) await new Promise((r) => setTimeout(r, 100)); if (this.sets.get(id) !== set) return;
+      const taken = names.filter((n) => this.has(n) || n in SOUNDS || n in ALIAS); if (taken.length) { this.sets.delete(id); throw new Error(`sounds of ${id}: name already taken: ${taken.join(', ')}`); }
+      for (const n of names) { const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', ...meta } = list[n]; this.index[n] = { ...meta, url: meta.url ?? `${base}${n}.m4a` }; SOUNDS[n] = { file: n, vol, ref, prio, jit, bus }; } set.names = names;
+      await this.loadAll(names); if (this.sets.get(id) !== set) for (const n of names) if (!this.has(n)) this.clips.delete(n);
+    })(); return set.done;
+  }
+  /** The mission is over: its sounds leave the memory. What still sounds may end. */
+  forget(id: string) { const s = this.sets.get(id); if (!s) return; this.sets.delete(id); for (const n of s.names) { delete this.index[n]; delete SOUNDS[n]; this.clips.delete(n); this.raw.delete(n); this.missing.delete(n); } }
   drop(name: string) { this.clips.delete(name); }
   async load(name: string): Promise<Clip | null> {
     const had = this.clips.get(name); if (had) return had; const m = this.index[name]; if (!m || this.missing.has(name)) return null;

@@ -8,7 +8,7 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, wayTo } from './places'; import { valleyPlaces } from './valleymap';
-import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { readTime, type Pair } from '../core/read'; import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { key as keyName, keyed } from './keys';
 
@@ -61,8 +61,9 @@ export class Hud implements UiApi {
     if (text !== was) { /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 }); } requestAnimationFrame(() => this.strip());
   }
   private goalT = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [string, string] { return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
-  say(who: string, text: string, dari?: string, secs?: number) { return new Promise<void>((done) => { this.q.push({ who, text, dari, secs: secs ?? Math.max(1.9, 1 + text.split(' ').length * 0.34), t: 0, done }); }); }
+  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const h = this.g.missions?.hero, name = (s: string) => (h && s.includes('{hero') ? s.replaceAll('{hero}', h[0]).replaceAll('{hero-dari}', h[1]) : s), t = name(text); who = name(who); if (dari) dari = name(dari); return new Promise<void>((done) => { this.q.push({ who, text: t, dari, secs: Math.max(secs, readTime(t, this.g.settings.dari ? dari : '')), t: 0, done }); }); }
   reword(text: string, dari = '') { if (!this.q[0]) return; this.q[0].text = text; this.q[0].dari = dari; if (this.q[0].t > 0) { this.subT.textContent = text; this.subD.textContent = dari; this.subD.hidden = !dari || !this.g.settings.dari; } }
+  remark(who: string, line: Pair) { if (!this.q.length) void this.say(who, line); }
   hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
   /** The same message is not shown twice at a time. */
   toast(title: string, body?: string) { const k = title + '|' + (body ?? ''); if (this.toastQ.some((q) => q[0] === title && q[1] === body) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
@@ -73,7 +74,7 @@ export class Hud implements UiApi {
     const L = lifeOf(this.g), loud = this.g.paused || this.banT > 0 || !!this.banQ.length || !!this.q.length || !!this.toasts.childElementCount || !!L?.guide?.fresh || !!this.newsN; this.calmT = loud ? 0 : this.calmT + dt;
     if (this.calmT < 7 || !this.laterQ.length || this.g.missions.active || L?.cur) return; const [t, b] = this.laterQ.shift()!; this.toast(t, b); this.calmT = 0;
   }
-  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); el('b', '', t, n[0]); if (n[1]) keyed(el('span', '', t), n[1], this.g.input.usingPad).dataset.t = n[1]; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
+  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); /* English|Dari */ const [h, hfa] = n[0].split('|'), [b, bfa] = (n[1] ?? '').split('|'); const T = el('b', '', t, h); if (hfa) el('span', 'fa', T, ' ' + hfa); if (b) keyed(el('span', '', t), b, this.g.input.usingPad).dataset.t = b; if (bfa) el('span', 'fa', t, bfa).dir = 'rtl'; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
   banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
   card(title: string, sub: string, kind: 'pass' | 'fail', o: { facts?: [string, string][]; key?: string; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
   /** Nothing waits for a title that will not be shown. */
@@ -158,19 +159,21 @@ export class Hud implements UiApi {
     for (let i = 0; i < 24; i++) { x.save(); x.translate((i + 0.5) * k, m); x.rotate(Math.PI / 4); const s = k * 0.34; x.fillStyle = i < a ? (a < 8 ? '#d8452f' : '#c4483a') : 'rgba(234,223,201,.2)'; x.fillRect(-s, -s, 2 * s, 2 * s); if (i < a) { x.fillStyle = C.plaster; x.fillRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6); } x.restore(); }
     x.fillStyle = 'rgba(234,223,201,.16)'; x.fillRect(k * 0.2, H * 0.76, W - k * 0.4, H * 0.12); x.fillStyle = C.ochre; x.fillRect(k * 0.2, H * 0.76, ((W - k * 0.4) * b) / 48, H * 0.12);
   }
+  /** What a mission shows in the lower right corner, in rem: marks keep clear of it. */
+  keptOff: [number, number] = [0, 0];
   private markers(ph: boolean) {
     const g = this.g, w = innerWidth, h = innerHeight, pad = 3 * rem(), v = this.v; g.camera.updateMatrixWorld();
     for (const m of this.marks.values()) {
       const p = this.goal(at(m.pos)), d = p.distanceTo(g.player.position); const enemy = m.kind === 'enemy'; v.copy(p); v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2; v.applyMatrix4(g.camera.matrixWorldInverse); const behind = v.z > 0; v.applyMatrix4(g.camera.projectionMatrix); let sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h; if (behind) { sx = w - sx; sy = h - sy; }
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad; const hide = m.map || (ph && !enemy) || (this.busy && m.kind === 'story') || d < (m.beam ? 5 : 2.5) || (enemy && (d > 90 || off)) || (m.kind === 'place' && off) || d > (m.near ?? 1e9); m.el.hidden = hide; if (hide) continue;
-      if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } /* nor on the speed */ if (!this.spd.hidden && sx > w - 15 * rem() && sy > h - 9 * rem()) { if (dx * dx > dy * dy) sy = h - 9 * rem(); else sx = w - 15 * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
+      if (off) { const cx = w / 2, cy = h / 2; let dx = sx - cx, dy = sy - cy; if (behind && Math.abs(dy) < h * 0.4) dy = h * 0.4; const k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), (h / 2 - pad) / Math.max(1, Math.abs(dy))); dx *= k; dy *= k; sx = cx + dx; sy = cy + dy; if (sx < 20 * rem() && sy > h - 25 * rem()) { if (dx * dx > dy * dy) sy = h - 25 * rem(); else sx = 20 * rem(); } /* nor on the goal */ if (sx < 28 * rem() && sy < 6.5 * rem()) { if (dx * dx > dy * dy) sy = 6.5 * rem(); else sx = 28 * rem(); } /* nor on the speed, or what else stands in that corner */ const [qx, qy] = this.spd.hidden ? this.keptOff : [15, 9]; if (sx > w - qx * rem() && sy > h - qy * rem()) { if (dx * dx > dy * dy) sy = h - qy * rem(); else sx = w - qx * rem(); } const a = Math.atan2(dy, dx); m.ar.style.transform = `translate(${Math.cos(a) * 1.5}rem,${Math.sin(a) * 1.5}rem) rotate(${a}rad)`; m.el.classList.toggle('up', Math.sin(a) > 0.35); } else m.el.classList.toggle('up', !!m.high);
       m.el.classList.toggle('l', !!m.label && sx < 5.5 * rem()); m.el.classList.toggle('r', !!m.label && sx > w - 5.5 * rem()); m.ar.hidden = !off; m.box.style.opacity = m.kind === 'place' ? '.85' : '1'; m.el.style.transform = `translate(${sx | 0}px,${sy | 0}px)`; const t = enemy ? '' : d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / (d > 60 ? 5 : 1)) * (d > 60 ? 5 : 1) + ' m'; if (m.d.textContent !== t) m.d.textContent = t;
     }
   }
   /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
   goal(p: V3): V3 { const w = this.g.world; if (!away(p, w)) return p; const q = wayTo(p, w, this.g.player.position); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
   private gate = new THREE.Vector3();
-  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
+  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k && !m.near /* only shown close by: nobody is sent there */) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
     this.routeT -= dt; const p = this.g.player.position, t = this.target(); if (!t || t.distanceTo(p) < 45) { this.route = []; return; } while (this.route.length > 2 && Math.hypot(this.route[1][0] - p.x, this.route[1][1] - p.z) < 14) this.route.shift();
     if (this.routeT > 0) return; this.routeT = 1.6; const r = this.g.vehicles.route(p, t) as unknown; this.route = Array.isArray(r) ? r : [];

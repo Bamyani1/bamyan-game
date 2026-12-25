@@ -32,12 +32,14 @@ export class World {
   /** the valleys around the square: what they hold, and their loaded ground */ valley: ValleyJson | null = null; light: Light | null = null; /** Band-e Amir (world/amir): its lakes and dams */ amir: AmirJson | null = null; /** the swan boats, once the lakes are loaded */ swans: SwanBoats | null = null; /** the player is there and not in the valley of Bamyan */ atLakes = false; /** metres of lake water over the ground there, 0 on land (filled by world/amir) */ lakeDepth: ((x: number, z: number) => number) | null = null; /** what is to be heard at the lakes (filled by world/amir) */ lakeSound: LakeSound | null = null; beyond: Beyond | null = null; /** holds the player back where the map ends */ end: End | null = null; /** of town and valleys together; `j` has only those of the town */ roads: Road[] = []; nodes: WorldJson['nodes'] = []; rivers: WorldJson['rivers'] = []; bridges: WorldJson['bridges'] = []; places: WorldJson['places'] = [];
   /** Extra walkable surfaces (cliff galleries, bridges, stairs) can register here so AI and spawns find their floor. */
   floors: ((x: number, z: number, y: number) => number | null)[] = [];
+  /** Rooms under the ground (cellars, tunnels): the floor at a point as `floors` give it, null outside. Asked only for somebody more than a metre below the ground, so build them 8 m down or more, make their colliders for good (not streamed), and let the answer reach half a metre into the walls: beside it he counts as standing on the ground above. */ deep: ((x: number, z: number, y: number) => number | null)[] = [];
+  /** What the hero walks on while he is under the ground; null above it. The town over his head then makes no sound and no water. */ below: Surface | null = null;
   /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** a lamp held up for somebody who looks closely, as when clothes are tried on */ glow?: { x: number; y: number; z: number } | null; /** rooms one can walk into and the places of people in them, see town/rooms/halls.ts */ halls?: import('./town/rooms/halls').Hall[]; seats?: import('./town/rooms/halls').Seat[]; /** the room he is in, kept up to date by actors/indoors.ts; the object stays the same */ roomSound?: RoomSound; /** front doors that open, see town/leaves.ts */ leaves?: { at(x: number, z: number): boolean; /** how far open, 0 to 1 */ far(x: number, z: number): number; /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; k: number } | null; open(x: number, z: number, s?: number): void };
   /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: { list: number[]; show(no: number, on: boolean): void; away(x: number, z: number): boolean }; /** The open door leaves of a shop (number in the town) are solid, or folded away. */ leaf?: (no: number, shut: boolean) => void;
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Yard ovens (0) and samovars (1): x, y, z, kind per town cell. */ fires = new Map<number, number[]>();
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
-  /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>(); /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
+  /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>(); /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false; /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
   /** What moves within hearing of the player: cloth (square metres), water of mapped channels (metres wide), kites. Changed in place by loose.ts. */ stirring: { kind: 'cloth' | 'water' | 'kite'; x: number; y: number; z: number; size: number }[] = [];
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
@@ -74,7 +76,12 @@ export class World {
   /** True where no far ground within hx, hz metres of the spot can be seen from the play area (odd values in far_height.bin mark ground that can). */
   farHidden(x: number, z: number, hx = Math.abs(x) > 7168 ? 330 : 64, hz = Math.abs(z) > 7168 ? 330 : 64) { const s = this.farSeen; if (!s) return false; const n = this.j.far.res, H = this.j.far.half, c = (2 * H) / (n - 1), i0 = Math.max(0, Math.floor((x - hx + H) / c) - 1), i1 = Math.min(n - 1, Math.ceil((x + hx + H) / c) + 1), k0 = Math.max(0, Math.floor((z - hz + H) / c) - 1), k1 = Math.min(n - 1, Math.ceil((z + hz + H) / c) + 1); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (s[k * n + i] & 1) return false; return true; }
   /** Highest registered floor at or below y + 1, or the terrain. */
-  floorAt(x: number, z: number, y = 1e9) { let b = this.heightAt(x, z); for (const f of this.floors) { const q = f(x, z, y); if (q !== null && q > b && q <= y + 1) b = q; } return b; }
+  floorAt(x: number, z: number, y = 1e9) {
+    let b = this.heightAt(x, z); if (this.deep.length && y < b - 1) { let d = -1e9; for (const f of this.deep) { const q = f(x, z, y); if (q !== null && q > d && q <= y + 1) d = q; } if (d > -1e9) return d; }
+    for (const f of this.floors) { const q = f(x, z, y); if (q !== null && q > b && q <= y + 1) b = q; } return b;
+  }
+  /** Is somebody at this height in the rooms under the ground? */
+  under(x: number, z: number, y: number) { return this.deep.length > 0 && y < this.heightAt(x, z) - 1; }
   /** True where the ground is there in full detail. */
   known(x: number, z: number) { const H = this.half; return (x < H && x > -H && z < H && z > -H) || !!this.beyond?.has(x, z); }
   slopeAt(x: number, z: number) { const e = 1.5; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
@@ -84,7 +91,7 @@ export class World {
   /** 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard (only meaningful where fieldAt > 0.5). */ cropAt(x: number, z: number) { return Math.round((this.px(this.splatB, x, z, 0) * 255) / 40); }
   /** Metres to the plot edge, up to 6. */ plotEdgeAt(x: number, z: number) { return this.px(this.splatB, x, z, 1) * 6; }
   /** Level of the lake over this point, set by world/amir. */ lakeLevel: ((x: number, z: number) => number | null) | null = null;
-  wetAt(x: number, z: number) { if (this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.04) return 1; return this.px(this.splatA, x, z, 2); }
+  wetAt(x: number, z: number) { if (this.below) return this.below === 'water' ? 1 : 0; if (this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.04) return 1; return this.px(this.splatA, x, z, 2); }
   urbanAt(x: number, z: number) { return this.px(this.splatB, x, z, 2); }
   nearestRoad(x: number, z: number, max = 40, minW = 0): { road: Road; index: number; k: number; dist: number } | null {
     let b = max, r: { road: Road; index: number; k: number; dist: number } | null = null; const n = Math.ceil(max / 32);
@@ -93,6 +100,7 @@ export class World {
   }
   /** the lakes carry a man */ frozen = false;
   surfaceAt(x: number, z: number): Surface {
+    if (this.below) return this.below;
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water'; if (this.px(this.splatA, x, z, 1) > 0.5) { const r = this.nearestRoad(x, z, 12); return r?.road.paved ? 'asphalt' : 'dirt'; }
     if (this.fieldAt(x, z) > 0.5) return this.cropAt(x, z) === 4 ? 'dirt' : 'grass'; if (this.wetAt(x, z) > 0.3) return 'gravel'; return this.slopeAt(x, z) > 0.55 ? 'rock' : 'dirt';
