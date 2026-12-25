@@ -134,7 +134,7 @@ const MARKET = { x: 523, z: -212 };
 const M: TaleMission = {
   id: 's05_cellars', ...TITLE, why: WHY, tale: 'sangar', city: 'bamyan', order: 5, needs: ['s04_road'], hint: HINT,
   at: 'teahouse_door', hour: 21, traffic: 0, ambient: 0, heat: false, kids: false, sky: { season: 'autumn', weather: 'storm' },
-  heroes: ['jan', 'latif'], keys: [[['E'], 'Hold: dig, fill a sack. Press: use', ['Y']], [['C'], 'Creep', ['B']], [['Left click'], 'Hit', ['X']], [['Right click'], 'Guard', ['LT']]],
+  heroes: ['jan', 'latif'], keys: [[['E'], 'Hold to dig or to fill a sack, press to use', ['Y']], [['C'], 'Crouch and walk quietly', ['B']], [['Left click'], 'Hit', ['RT']], [['Q'], 'Guard, or dodge while moving', ['LB']]],
   warm: () => { const pick = heap(tuber(), tuberM(), 0.3, 0.052, 2, [0xb8926a, 0x8d6a49]); return [new Balance().o, platform(), shelf(), shed(), crate(), shovel(), sack(), pick]; },
   steps: [
     { id: 'knock', back: (m) => stage(m, 'knock', () => tea(m)), enter: async (m) => {
@@ -206,10 +206,10 @@ async function wet(m: Run) {
 }
 /** He takes the outer edge of a shelf with both hands and walks sideways with it. */
 async function push(m: Run, o: THREE.Object3D, to: V3) {
-  const g = m.g, P = g.player as unknown as Mover, from = o.position.clone(), d = to.clone().sub(from).setY(0).normalize(), f = V(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)), h = new Hands(), left = f.x * d.z - f.z * d.x > 0 ? 1 : 0; let t = -0.7;
+  const g = m.g, P = g.player as unknown as Mover, from = o.position.clone(), d = to.clone().sub(from).setY(0).normalize(), f = V(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)), h = new Hands(), left = f.x * d.z - f.z * d.x > 0 ? 0 : 1; let t = -0.7, done = false;
   const spot = (a: number, b: number, y: number) => o.position.clone().addScaledVector(d, a).addScaledVector(f, b).setY(DEEP + y), end = () => { P.guide = P.pose = null; }; m.after(end, true);
-  P.pose = (r, dt) => { if (t > -0.35) { h.stance(1); h.bend(0.22); h.world(1 - left, spot(-0.93, 0.16, 1.22), { grip: 0.6 }); h.world(left, spot(-0.3, 0.19, 1.13), { grip: 0.7 }); } h.apply(r, dt); };
-  await m.until((dt) => { if (t < 0 && t + dt >= 0) g.audio.play('stone', { pos: from, vol: 0.8, rate: 0.7 }); t += dt; const k = Math.max(0, Math.min(1, t / 2.4)), e = k * k * (3 - 2 * k); o.position.lerpVectors(from, to, e); const q = spot(-0.62, 0.62, 0); P.guide = { x: q.x, z: q.z, yaw: Math.atan2(-f.x, -f.z), hand: null, side: 0 }; return k >= 1; }); g.audio.play('thud', { pos: to }); await m.wait(0.2); end();
+  P.pose = (r, dt) => { if (t > -0.35 && !done) { h.stance(1); h.bend(0.22); h.world(1 - left, spot(-0.93, 0.16, 1.22), { grip: 0.6 }); h.world(left, spot(-0.3, 0.19, 1.13), { grip: 0.7 }); } h.apply(r, dt); };
+  await m.until((dt) => { if (t < 0 && t + dt >= 0) g.audio.play('stone', { pos: from, vol: 0.8, rate: 0.7 }); t += dt; const k = Math.max(0, Math.min(1, t / 2.4)), e = k * k * (3 - 2 * k); o.position.lerpVectors(from, to, e); const q = spot(-0.62, 0.62, 0); P.guide = { x: q.x, z: q.z, yaw: Math.atan2(-f.x, -f.z), hand: null, side: 0 }; return k >= 1; }); g.audio.play('thud', { pos: to }); await m.wait(0.2); done = true; P.guide = null; await m.wait(0.7); end();
 }
 type Mover = { guide: { x: number; z: number; yaw: number; hand: V3 | null; side: number } | null; pose: ((r: Rig, dt: number) => void) | null };
 /** The tinsmith is afraid of a hole in his wall: first a word, then his hammer helps, then the shelf hides the hole. */
@@ -217,8 +217,8 @@ async function tin(m: Run) {
   const g = m.g, P = g.player, c = cell(m), F = wall(m), pal = m.people.get('mate')!, near = c.on('hawa-tin', -(BITE.tin[0] + 0.7) - 1.7, 0.25); P.teleport(near.x, near.z, near.yaw, DEEP); const T = (s: number, u: number, d: number, k: number): CameraShot => { const p = F.point(u, 1.55, -s), q = F.point(k, 1.3, d); return { from: [p.x, p.y, p.z], look: [q.x, q.y, q.z], to: [p.x + (q.x - p.x) * 0.05, p.y, p.z + (q.z - p.z) * 0.05], fov: 44, dur: 6, ease: 'linear' }; };
   if (!m.tries) await m.scene([say(m, NIGHT.last, { cam: T(4.4, 0.4, 0, 0) }), say(m, NIGHT.afraid, { cam: T(3.1, -0.5, 0.3, 0.1), do: () => g.audio.play('knock', { pos: F.point(0, 1.2, 1) }) }), say(m, NIGHT.shelf, { cam: T(0.35, -0.55, -2.2, 0.2) }), say(m, NIGHT.trust, { cam: T(3.1, -0.5, 0.3, 0.1) })]);
   await tunnel(m, { goal: digTo('tin'), covers: [thunder(g, SAFE.thunder, 16, [[1, 7.5]]), hammer(m, F.point(0, 1.2, 4))], nudge: NIGHT.nudge, helper: pal }); m.chat([chat(m, NIGHT.through)]);
-  const o = shelf(), from = c.spot('tin', -3.95, 1.75), to = c.at('tin', -3.95, 0); thing(m, o, from); await inside(m, 'tin', NIGHT.open); await m.use(...GOAL.shelf, c.at('tin', -3.8, 1.6, 1.3), DO.push, 2.4, c.at('tin', -3.6, 1.6, 1), { name: DO.shelf, nudge: chat(m, NIGHT.push) }); await push(m, o, to); await m.wait(0.4);
-  await m.scene([say(m, NIGHT.hidden, { cam: shot(c, 'tin', [0.6, -0.7, 1.6], [-3.9, 0.1, 1.1], 46) })]);
+  const o = shelf(), from = c.spot('tin', -4.05, 1.75), to = c.at('tin', -4.05, 0); thing(m, o, from); await inside(m, 'tin', NIGHT.open); await m.use(...GOAL.shelf, c.at('tin', -3.8, 1.6, 1.3), DO.push, 2.4, c.at('tin', -3.6, 1.6, 1), { name: DO.shelf, nudge: chat(m, NIGHT.push) }); await push(m, o, to);
+  await m.scene([say(m, NIGHT.hidden, { cam: shot(c, 'tin', [-0.3, -0.35, 1.6], [-3.9, 0.15, 1.1], 50) })]);
 }
 /** Bibi Hawa's cellar full of earth, with her scale. */
 async function store(m: Run) { await below(m, plan('tea', 'hawa'), (c) => c.spot('hawa', -0.4, 0.1, 0)); const c = cell(m), M = await m.guard(materials(m.g)); for (const [a, b, r, h] of [[3.1, -1.5, 0.95, 0.62], [3.4, -0.4, 0.7, 0.4]]) { const o = thing(m, mound(M.earth), c.spot('hawa', a, b, a)); o.scale.set(r, h, r); } const bal = (m.data.bal = new Balance()); thing(m, bal.o, c.spot('hawa', 1.2, -0.5, Math.PI)); const h = hawa(m, c.spot('hawa', 0.6, 1.0, Math.PI)), k = kaka(m, c.spot('hawa', 2.4, 1.1, Math.PI)); h.faceTo(m.g.player.position); k.faceTo(m.g.player.position); }

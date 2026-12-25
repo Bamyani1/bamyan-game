@@ -43,7 +43,7 @@ export function platform() {
 const made = new Map<string, Geo>(); const once2 = (k: string, f: () => Geo) => { let g = made.get(k); if (!g) made.set(k, (g = f())); return g; };
 /** The tinsmith's shelf, wide enough for a hole behind it. Front along +z. */
 export function shelf() {
-  const o = new THREE.Group(), M = mats(); mesh(once2('shelf', () => boards([...[-0.92, 0.92].map((x) => [0.05, 2.06, 0.36, x, 1.03, 0]), ...[0.12, 0.62, 1.12, 1.6, 2.04].map((y) => [1.86, 0.035, 0.36, 0, y, 0]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [0.182, 2.04, 0.02, -0.838 + i * 0.186, 1.03, -0.175])])), grain(), 0, 0, 0, o);
+  const o = new THREE.Group(), M = mats(); mesh(once2('shelf', () => boards([...[-0.92, 0.92].map((x) => [0.05, 2.06, 0.36, x, 1.03, 0]), ...[0.12, 0.62, 1.12, 1.6, 2.04].map((y) => [1.86, 0.035, 0.36, 0, y, 0]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [0.187, 2.04, 0.02, -0.838 + i * 0.186, 1.03, -0.175])])), grain(), 0, 0, 0, o);
   const pot = once2('tin', () => new THREE.LatheGeometry([[0.001, 0], [0.09, 0], [0.105, 0.05], [0.1, 0.15], [0.07, 0.19], [0.085, 0.215]].map(([a, b]) => new THREE.Vector2(a, b)), 20)), tin = once2('tins', () => one(...[0.14, 0.64, 1.14, 1.62].flatMap((y, i) => [-0.7, -0.38, -0.02, 0.34, 0.68].filter((_, k) => (k + i) % 4 !== 3).map((x, k) => { const s = 0.8 + ((k * 7 + i * 3) % 5) * 0.12; return pot.clone().scale(s, s, s).translate(x, y, 0.02); })))); mesh(tin, bright(), 0, 0, 0, o); return o;
 }
 const bright = once(() => std(0xa3abab, 0.38, { metalness: 0.75, side: THREE.DoubleSide }));
