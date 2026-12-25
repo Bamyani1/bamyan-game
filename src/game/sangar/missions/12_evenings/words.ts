@@ -131,7 +131,7 @@ export const FATE: { text: Pair; then: Pair }[] = [
   { text: ['He stays and carries one last lie to Qader.', 'می‌ماند و یک دروغ آخر به قادر می‌برد.'], then: ['It helps us on the night when we attack Shahr-e Gholghola.', 'در شبی کمک ما می‌کند که سر شهر غلغله حمله می‌کنیم.'] },
 ];
 export const GOAL = {
-  tell: (f: Friend): [Pair, Pair] => [[`Tell ${FRIENDS[f].name[0]} ${FRIENDS[f].job[0]} a wrong place`, `به ${f === 'sima' ? 'سیمای نرس' : `${FRIENDS[f].name[1]} ${FRIENDS[f].job[1]}`} یک جای دروغ بگو`], f === 'daud' ? ['He stands at his bus, near the tea house', 'پهلوی بسش ایستاده، نزدیک چایخانه'] : f === 'sima' ? ['She stands at the pharmacy, down the bazaar', 'پیش دواخانه ایستاده، پایین در بازار'] : ['He stands at his shop, further down the bazaar', 'پیش دکانش ایستاده، پایین‌تر در بازار']],
+  tell: (f: Friend): [Pair, Pair] => [[`Tell ${FRIENDS[f].name[0]} ${FRIENDS[f].job[0]} a wrong place`, `به ${f === 'sima' ? 'سیمای نرس' : `${FRIENDS[f].name[1]} ${FRIENDS[f].job[1]}`} یک جای دروغ بگو`], f === 'daud' ? ['He stands at his bus, across the road from the tea house', 'پهلوی بسش ایستاده، آن طرف سرک، روبه‌روی چایخانه'] : f === 'sima' ? ['She stands at the pharmacy, down the bazaar', 'پیش دواخانه ایستاده، پایین در بازار'] : ['He stands at his shop, further down the bazaar', 'پیش دکانش ایستاده، پایین‌تر در بازار']],
   watch: [['Watch where the soldiers go', 'ببین عسکرها کجا می‌روند'], ['Look down at the town. {RightClick} looks closer', 'پایین طرف شهر سیل کن. {RightClick} نزدیک‌تر نشان می‌دهد']] as [Pair, Pair],
   tell2: [['Tell Anwar a new wrong place', 'به انور یک جای دروغ نو بگو'], ['He is closing his shop', 'دکانش را بند می‌کند']] as [Pair, Pair],
   follow: [['Follow Anwar home. He must not see you', 'تا خانه پشت انور برو. نباید ببیندت'], ['Stay behind him. Stand still when he looks back', 'پشت سرش باش. وقتی پس سیل کرد، شور نخور']] as [Pair, Pair],
@@ -168,7 +168,7 @@ export const TEACH = {
 };
 /** Said when he is stuck. */
 export const NUDGE = {
-  daud: [K, 'Daud stands at his bus, just outside the door.', 'داوود پهلوی بسش ایستاده، پیش دروازه.'],
+  daud: [K, 'Daud stands at his bus, across the road.', 'داوود پهلوی بسش ایستاده، آن طرف سرک.'],
   sima: [K, 'Sima is at the pharmacy. Walk down the bazaar.', 'سیما پیش دواخانه است. در بازار پایین برو.'],
   anwar: [K, 'Anwar is at his shop, a little further down the bazaar.', 'انور پیش دکانش است، کمی پایین‌تر در بازار.'],
   watch: [PAL, 'Look for the lights of the cars on the road.', 'چراغ‌های موترها را سر سرک بپال.'],
