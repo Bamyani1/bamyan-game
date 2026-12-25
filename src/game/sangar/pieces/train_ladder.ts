@@ -7,17 +7,19 @@ import type { Game } from '../../../core/types';
 import type { Train, Wagon } from './train';
 import { type Ladder, RUNG, roofY } from './train_look';
 /** Climbing the ladders of the train: hands and feet go from rung to rung, at the top he pulls himself over the edge. Jump near one, or off a truck, and he catches it. */
-const { max, min, abs, floor, sin, atan2, PI, exp, sign } = Math, clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)), ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); }, V = () => new THREE.Vector3(), _v = V(), _w = V(), DOWN = new THREE.Vector3(0, -1, 0);
+const { max, min, abs, floor, sin, atan2, PI, exp } = Math, clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)), ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); }, V = () => new THREE.Vector3(), _v = V(), _w = V(), DOWN = new THREE.Vector3(0, -1, 0);
 /** His middle from the plane of the ladder. */ const OFF = 0.46, /** rungs stand this far from the wall */ GAP = 0.1, PACE = 1.05, HURRY = 1.7, CYCLE = RUNG * 2, HANDS = 1.6, /** feet this far below the edge when he lets go of the rungs */ TOP = 1.0;
 const SAY: Record<'up' | 'down', Pair> = { up: ['Climb up', 'بالا شو'], down: ['Climb down', 'پایین شو'] };
+type Pose = ((r: Rig, dt: number) => void) | null;
 interface Grip { w: Wagon; l: Ladder; /** his feet, above the plain */ y: number; v: number; /** 0..1 the way from where he was to the rungs, over so many seconds */ in: number; dur: number; from: THREE.Vector3; yaw: number; /** from the roof backwards */ over: boolean; /** swings after a catch: along the ladder's rungs and away from it */ swing: number; sv: number; t: number }
 
 export class Climber {
   on: Grip | null = null; private near: { w: Wagon; l: Ladder; top: boolean } | null = null; private rest = 0; private off: (() => void)[] = []; private p = V(); /** catches a ladder in the air by himself */ grabs = true; /** he has a ladder now */ caught?: (w: Wagon, l: Ladder) => void;
   constructor(private g: Game, private train: Train) {
-    const add = (id: 'up' | 'down') => { const item = { id: 'train-' + id, pos: () => this.spot(), r: 2.2, label: SAY[id], priority: 2, enabled: () => !this.on && !!this.near && this.near.top === (id === 'down') && this.train.hero().ground && !this.train.hero().aboard, run: () => { const n = this.near; if (n) this.take(n.w, n.l, n.top); } }; g.interact.add(item); this.off.push(() => g.interact.remove(item.id)); }; add('up'); add('down');
-    const pose = (r: Rig, dt: number) => this.pose(r, dt), P = train.hero(), was = P.pose; P.pose = (r, dt) => { was?.(r, dt); pose(r, dt); }; const mine = P.pose; this.off.push(() => { if (P.pose === mine) P.pose = was; });
+    const add = (id: 'up' | 'down') => { const item = { id: 'train-' + id, pos: () => this.spot(), r: 2.2, label: SAY[id], priority: 2, enabled: () => !this.on && !!this.near && this.near.top === (id === 'down') && this.train.hero().ground && !this.train.hero().aboard && (id === 'down' || this.train.faces({ x: this.train.x + this.near.l.x, z: this.near.w.z + this.near.l.z })), run: () => { const n = this.near; if (n) this.take(n.w, n.l, n.top); } }; g.interact.add(item); this.off.push(() => g.interact.remove(item.id)); }; add('up'); add('down');
   }
+  /** What posed him before he took the ladder. */ private was: Pose = null; private mine: Pose = (r) => this.pose(r);
+  private free() { const P = this.train.hero(), r = P.rig; this.on = null; P.aboard = null; if (P.pose === this.mine) P.pose = this.was; P.setControl(true); this.stow(false); if (r) for (let i = 0; i < 2; i++) r.palms[i].w = r.footW[i] = 0; }
   private spot() { const n = this.near; return n ? n.w.out(n.l.x, n.top ? n.l.y1 + 0.3 : max(n.l.y0 + 0.9, 1.6), n.l.z, this.p) : this.p.copy(this.train.hero().position); }
   /** Where he hangs with his feet at y. */ private hang(w: Wagon, l: Ladder, y: number, o = V(), out = OFF) { return w.out(l.x + l.nx * out, y, l.z + l.nz * out, o); }
   /** The ladder he could take from where he stands. */
@@ -27,14 +29,14 @@ export class Climber {
   }
   /** He takes hold: from below or from the air, or from the roof above, backwards over the edge. */
   take(w: Wagon, l: Ladder, over = false, o: { from?: THREE.Vector3; dur?: number; swing?: number; y?: number } = {}) {
-    const P = this.train.hero(), T = this.train; T.hold(w); const base = l.y0 - 0.3, y = o.y ?? (over ? l.y1 - TOP - 0.15 : clamp(P.p.y - T.y, base, l.y1 - TOP - 0.1)), n = floor((y - base) / RUNG); this.on = { w, l, y: base + n * RUNG, v: 0, in: 0, dur: o.dur ?? (over ? 1.25 : 0.42), from: o.from ?? P.p.clone(), yaw: P.yaw, over, swing: 0, sv: o.swing ?? 0, t: 0 }; this.stow(true); P.setControl(false); P.crouching = false; P.vault = null; P.aboard = { p: this.on.from.clone(), yaw: P.yaw, off: () => { this.on = null; this.stow(false); } }; this.g.audio.play?.('train_rung', { pos: this.hang(w, l, y + 1.4), vol: over ? 0.35 : 0.8 }); this.caught?.(w, l);
+    const P = this.train.hero(), T = this.train; T.hold(w); const base = l.y0 - 0.3, y = o.y ?? (over ? l.y1 - TOP - 0.15 : clamp(P.p.y - T.y, base, l.y1 - TOP - 0.1)), n = floor((y - base) / RUNG); this.on = { w, l, y: base + n * RUNG, v: 0, in: 0, dur: o.dur ?? (over ? 1.25 : 0.42), from: o.from ?? P.p.clone(), yaw: P.yaw, over, swing: 0, sv: o.swing ?? 0, t: 0 }; this.stow(true); P.setControl(false); P.crouching = false; P.vault = null; P.aboard = { p: this.on.from.clone(), yaw: P.yaw, off: () => this.free() }; if (P.pose !== this.mine) { this.was = P.pose; P.pose = this.mine; }; this.g.audio.play?.('train_rung', { pos: this.hang(w, l, y + 1.4), vol: over ? 0.35 : 0.8 }); this.caught?.(w, l);
   }
   /** Both hands are needed: the gun goes on his back. */ stow: (on: boolean) => void = () => {};
   /** Lets go. `up`: over the edge; `jump`: off it, backwards. */
   private leave(how: 'up' | 'step' | 'jump') {
-    const o = this.on!, P = this.train.hero(), { w, l } = o, T = this.train; this.on = null; P.aboard = null; P.setControl(true); this.stow(false); this.rest = how === 'jump' ? 0.7 : 0.3; for (let i = 0; i < 2; i++) { P.rig!.palms[i].w = 0; P.rig!.footW[i] = 0; } P.ground = how !== 'jump'; const e = this.hang(w, l, o.y); P.p.copy(e); P.pp.copy(e);
+    const o = this.on!, P = this.train.hero(), { w, l } = o; this.free(); this.rest = how === 'jump' ? 0.7 : 0.3; P.ground = how !== 'jump'; const e = this.hang(w, l, o.y); P.p.copy(e); P.pp.copy(e);
     if (how === 'up') { /* to a place on the roof half a metre in */ const hatch = l.id === 'hatch', q = hatch ? 0.5 : 0.52, x = l.x - l.nx * q, z = l.z - l.nz * q, to = w.out(x, roofY(x), z), dir = new THREE.Vector3(-l.nx, 0, -l.nz), edge = w.out(l.x, l.y1, l.z), E: Edge = { from: e.clone(), to, dir, edge, top: edge.y, thick: 1, over: false, speed: 0 }; P.vault = P.hang = new Climb(E); P.after = 0; P.yaw = o.yaw; }
-    else if (how === 'jump') { P.vy = 3.4; P.air = 0.12; P.kx = l.nx * 3.3; P.kz = l.nz * 3.3; P.knees.land(1.2); void T; }
+    else if (how === 'jump') { P.vy = 3.4; P.air = 0.12; P.kx = l.nx * 3.3; P.kz = l.nz * 3.3; P.knees.land(1.2); }
   }
   /** Is a ladder within reach of somebody in the air? Then he has it. */
   private snatch() {
@@ -54,15 +56,15 @@ export class Climber {
   }
   /** Something above his head on the way up? */ private under(o: Grip) { return o.l.id === 'hatch' ? false : !!this.g.physics.raycast(this.hang(o.w, o.l, o.y + 1.7, _v), _w.set(0, 1, 0), 0.25, G.STATIC); }
   /** Hands and feet from rung to rung: each stays on one for two thirds of the way and then goes two higher. */
-  private pose(r: Rig, dt: number) {
-    const o = this.on; if (!o) return; void dt; const { w, l } = o, P = this.train.hero(), root = P.root, k = ease(o.in * 1.3), base = l.y0, y = root.position.y - this.train.y, tx = l.nz, tz = -l.nx /* to his left */, count = floor((l.y1 - 0.06 - base) / RUNG); root.updateMatrixWorld(); r.loose = true; r.legYaw = 0;
+  private pose(r: Rig) {
+    const o = this.on; if (!o) return; const { w, l } = o, P = this.train.hero(), root = P.root, k = ease(o.in * 1.3), base = l.y0, y = root.position.y - this.train.y, tx = l.nz, tz = -l.nx /* to his left */, count = floor((l.y1 - 0.06 - base) / RUNG); root.updateMatrixWorld(); r.loose = true; r.legYaw = 0;
     const limb = (phase: number, odd: number, reach: number, lift: number) => { const c = (y + reach - base) / CYCLE + phase, n = floor(c), u = clamp((c - n - 0.62) / 0.38), a = clamp(2 * n + odd, 0, count), b = clamp(2 * n + 2 + odd, 0, count), s = ease(u); return { y: base + RUNG * (a + (b - a) * s), out: sin(PI * u) * lift * min(1, b - a), held: u <= 0.02 || a === b }; };
     for (let i = 0; i < 2; i++) {
       const side = i ? -1 : 1, h = limb(i ? 0.5 : 0, i ? 1 : 0, HANDS, 0.05), f = limb(i ? 0 : 0.5, i ? 0 : 1, 0.42, 0.09), q = r.palms[i];
       w.out(l.x + l.nx * (GAP + h.out) + tx * side * 0.15, h.y, l.z + l.nz * (GAP + h.out) + tz * side * 0.15, _v); root.worldToLocal(q.p.copy(_v)); q.f.set(0, 0.86, 0.5).normalize(); q.n.set(0, -0.5, 0.86).normalize(); q.dir = 1; q.grip = h.held ? 0.92 : 0.45; q.w = o.over ? ease((o.in - 0.45) / 0.3) : k;
       w.out(l.x + l.nx * (GAP + 0.1 + f.out) + tx * side * 0.11, f.y + 0.105, l.z + l.nz * (GAP + 0.1 + f.out) + tz * side * 0.11, _v); root.worldToLocal(r.footT[i].copy(_v)); r.footW[i] = o.over ? ease((o.in - 0.55) / 0.4) : k;
     }
-    r.bend = max(r.bend, 0.1 + (o.over ? 0.7 * sin(PI * clamp(o.in / 0.9)) : 0)); r.elbows = 0.35; r.roll += o.swing * 0.5; void sign;
+    r.bend = max(r.bend, 0.1 + (o.over ? 0.7 * sin(PI * clamp(o.in / 0.9)) : 0)); r.elbows = 0.35; r.roll += o.swing * 0.5;
   }
-  end() { if (this.on) { const P = this.train.hero(); this.on = null; P.aboard = null; P.setControl(true); } for (const f of this.off) f(); }
+  end() { if (this.on) this.free(); for (const f of this.off) f(); }
 }

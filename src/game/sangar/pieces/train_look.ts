@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Stuff } from '../../../combat/types';
 import type { Game } from '../../../core/types';
-import { mats } from '../../life/things';
+import { mats, std } from '../../life/things';
 import { sandbags } from '../props';
 import type { Wagon } from './train';
 /**
@@ -116,7 +116,7 @@ const bags = (root: THREE.Group, B: Box[], x: number, y: number, z: number, yaw:
 const COLOUR = [0x8d6552, 0x6f7a70, 0x94765a, 0x7c5f56, 0x7f8078];
 export async function builders(g: Game): Promise<(k: Kind, i: number) => Build> {
   const A = g.assets, [paint, roofing, boards, tarp, loco] = await Promise.all([A.pbr('wood_planks', { color: 0xffffff }), A.pbr('corrugated_metal', { color: 0x9a948c, metalness: 0.25, side: THREE.DoubleSide }), A.pbr('wood_planks', { color: 0xb9ab98 }), A.pbr('fabric', { color: 0x77745c }), A.instance('sangar/train/engine.glb')]);
-  const iron = mats().dark, paints = COLOUR.map((c) => { const m = paint.clone(); m.color.set(c); return m; }), axles = axleGeo(), turn = wheelGeo(), pull = leverGeo(), chain = chainGeo(), M = new THREE.Matrix4(), steel = mats().iron;
+  const iron = std(0x3a3530, 0.72, { metalness: 0.35 }), paints = COLOUR.map((c) => { const m = paint.clone(); m.color.set(c); return m; }), axles = axleGeo(), turn = wheelGeo(), pull = leverGeo(), chain = chainGeo(), M = new THREE.Matrix4(), steel = mats().iron;
   const rolling = (root: THREE.Group, at: number[], r: number) => { const o = new THREE.InstancedMesh(axles, steel, at.length); o.castShadow = true; root.add(o); let last = NaN; return (along: number) => { const a = (along / r) % (2 * PI); if (a === last) return; last = a; at.forEach((z, i) => o.setMatrixAt(i, M.makeRotationX(a + i).setPosition(0, RAIL + WHEEL, z))); o.instanceMatrix.needsUpdate = true; if (!o.boundingSphere) o.computeBoundingSphere(); }; };
   const engine = (): Build => {
     const root = new THREE.Group(); if (loco) { loco.traverse((o) => { o.castShadow = o.receiveShadow = true; }); root.add(loco); } const boxes: Box[] = [[0, 2.7, 0, 1.45, 1.75, ENGINE / 2 - 0.65, 'metal'], [0, 1.4, 0, 1.1, 0.45, ENGINE / 2 - 0.4, 'metal']]; return { root, shape: { mass: 1.16e5, boxes, meshes: [], ladders: [], floors: [(x, z) => (abs(x) < 1.4 && abs(z) < ENGINE / 2 - 0.7 ? 4.45 : null)] } };

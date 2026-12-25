@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Person } from '../../../actors/person';
 import type { Pair } from '../../../core/read';
-import type { Game } from '../../../core/types';
+import type { Game, Vehicle } from '../../../core/types';
 import { combat } from '../../../combat';
 import { soldier } from '../../../combat/soldier';
 import { Climber } from './train_ladder';
 import { BRAKE, FLOOR, HATCH, HOOK, type Kind, PLATFORM, roofY } from './train_look';
+import { TrainSound } from './train_sound';
 import { Train } from './train';
 /** A train on an empty plain to try out all that the mission with the last carriage needs; `?qa&train` in the address opens it. `train=roof`, `inside`, `hook`, `truck`, `fight` begins there. */
 const KINDS: Kind[] = ['engine', 'covered', 'covered', 'flat', 'covered', 'open', 'covered', 'flat', 'covered', 'last'], AT = { x: 0, y: 900, z: 0 }, FAST = 12.5, SLOW = 2.2;
@@ -17,12 +18,12 @@ const HELP: Record<string, [Pair, Pair]> = {
 const PULL: Pair = ['Pull the hook', 'چنگک را بکش'], TIGHT: Pair = ['It does not move. Wait until the carriages push together.', 'شور نمی‌خورد. صبر کن تا واگون‌ها به هم بخورند.'], TURN: Pair = ['Turn the brake', 'برک را تاب بده'], LOOSE: Pair = ['Let go of the brake', 'برک را رها کن'], OPEN: Pair = ['The hook is open!', 'چنگک باز شد!'];
 
 export class TrainRoom {
-  climber!: Climber; private off: (() => void)[] = []; private men: Person[] = []; private wait = 0; private next = 9; /** the driver brakes for a moment now and then, so that the hook can be tried */ signs = true; private back: THREE.Vector3 | null = null; private saved = 0; private fell = 0;
-  private constructor(readonly g: Game, readonly train: Train) {}
+  climber!: Climber; private sound: TrainSound; private off: (() => void)[] = []; private men: Person[] = []; /** all other vehicles are sent away */ cars = new Set<Vehicle>(); private wait = 0; private next = 9; /** the driver brakes for a moment now and then, so that the hook can be tried */ signs = true; private back: THREE.Vector3 | null = null; private saved = 0; private fell = 0;
+  private constructor(readonly g: Game, readonly train: Train) { this.sound = new TrainSound(g, train); }
   static async open(g: Game, where = '') {
     const w = g.world, h0 = w.heightAt.bind(w), s0 = w.surfaceAt.bind(w), X = AT.x, Y = AT.y; w.heightAt = () => Y; w.surfaceAt = (x: number) => (Math.abs(x - X) < 2.7 ? 'gravel' : 'dirt'); const wet = w.wetAt.bind(w); w.wetAt = () => 0;
     const train = await Train.make(g, KINDS, X, Y, AT.z, { speed: FAST, at: 1000 }), room = new TrainRoom(g, train); const hid = g.scene.children.filter((o) => o.visible && /^(terrain|far|ground|nature|trees|town|heritage|valley|valleys|water|river|amir|birds)/.test(o.name)); for (const o of hid) o.visible = false;
-    room.off.push(() => { w.heightAt = h0; w.surfaceAt = s0; w.wetAt = wet; for (const o of hid) o.visible = true; g.npcs.setAmbient(0.8); g.vehicles.setTraffic(0.6); }); g.npcs.setAmbient(0); g.vehicles.setTraffic(0); for (const n of [...g.npcs.list]) if (!(n as Person).story) n.remove(); room.start(where); return room;
+    room.off.push(() => { w.heightAt = h0; w.surfaceAt = s0; w.wetAt = wet; for (const o of hid) o.visible = true; g.npcs.setAmbient(0.8); g.vehicles.setTraffic(0.6); }); g.npcs.setAmbient(0); g.vehicles.setTraffic(0); for (const n of [...g.npcs.list]) n.remove(); g.ui.reset(); g.ui.chart(false); g.ui.way(false); room.start(where); return room;
   }
   private start(where: string) {
     const g = this.g, T = this.train, W = combat(g), last = T.last, c = (this.climber = new Climber(g, T)); let had: typeof W.guns.now = null; c.stow = (on) => { if (on) { had = W.guns.now; if (had) W.guns.draw(null); } else if (had) { W.guns.draw(had); had = null; } };
@@ -36,13 +37,13 @@ export class TrainRoom {
     const g = this.g, T = this.train; await Promise.all(spots.map(async ([i, x, z], k) => { const w = T.wagons[i], y = w.kind === 'covered' ? roofY(x) : FLOOR, p = w.out(x, y, z), n = (await g.npcs.spawn({ model: k % 2 ? 'looter_b' : 'looter_a', id: 'train' + k, x: p.x, z: p.z, y: p.y, yaw: Math.PI, story: true })) as unknown as Person; n.position.copy(p); T.crew.add(n); this.men.push(n); const near = 5.6; soldier(g, n, { side: 'them', gun: k % 3 ? 'ak' : 'mp5', post: { x: p.x, z: p.z, r: near } } as never); }));
   }
   private hook() {
-    const g = this.g, T = this.train, items: string[] = []; for (const w of T.wagons.slice(2)) { const id = 'hook' + w.i, p = new THREE.Vector3(); items.push(id); g.interact.add({ id, pos: () => w.out(HOOK.x, 1.95, HOOK.z, p), r: 1.05, label: PULL, priority: 3, enabled: () => w.held && !this.climber.on, run: () => { const before = T.wagons[w.i - 1]; if (T.unhook(before)) { g.audio.play?.('train_hook', { pos: p }); g.ui.toast(OPEN, HELP.brake[1]); T.want = Math.max(T.want, FAST); this.signs = false; T.brake = 0; } else { g.audio.play?.('train_tight', { pos: p }); g.ui.remark('Jan Mohsen', TIGHT); } } }); } this.off.push(() => items.forEach((i) => g.interact.remove(i)));
+    const g = this.g, T = this.train, items: string[] = []; for (const w of T.wagons.slice(2)) { const id = 'hook' + w.i, p = new THREE.Vector3(); items.push(id); g.interact.add({ id, pos: () => w.out(HOOK.x, 1.95, HOOK.z, p), r: 1.05, label: PULL, priority: 3, enabled: () => w.held && !this.climber.on && T.faces({ x: T.x + HOOK.x, z: w.z + HOOK.z + 0.4 }), run: () => { const before = T.wagons[w.i - 1]; if (T.unhook(before)) { g.audio.play?.('train_hook', { pos: p }); g.ui.toast(OPEN, HELP.brake[1]); T.want = Math.max(T.want, FAST); this.signs = false; T.brake = 0; } else { g.audio.play?.('train_tight', { pos: p }); g.ui.remark('Jan Mohsen', TIGHT); } } }); } this.off.push(() => items.forEach((i) => g.interact.remove(i)));
   }
   private brake() {
-    const g = this.g, T = this.train, items: string[] = []; for (const w of T.wagons.slice(2)) for (const on of [true, false]) { const id = `brake${w.i}${on}`, p = new THREE.Vector3(); items.push(id); g.interact.add({ id, pos: () => w.out(BRAKE.x, BRAKE.y - 0.2, BRAKE.z, p), r: 1.05, label: on ? TURN : LOOSE, priority: 1, enabled: () => !this.climber.on && (on ? w.hand < 0.99 : w.hand >= 0.99), run: () => { w.hand = on ? Math.min(1, w.hand + 0.25) : 0; g.audio.play?.('train_ratchet', { pos: p }); } }); } this.off.push(() => items.forEach((i) => g.interact.remove(i)));
+    const g = this.g, T = this.train, items: string[] = []; for (const w of T.wagons.slice(2)) for (const on of [true, false]) { const id = `brake${w.i}${on}`, p = new THREE.Vector3(); items.push(id); g.interact.add({ id, pos: () => w.out(BRAKE.x, BRAKE.y - 0.2, BRAKE.z, p), r: 1.05, label: on ? TURN : LOOSE, priority: 1, enabled: () => !this.climber.on && T.faces({ x: T.x + BRAKE.x, z: w.z + BRAKE.z }) && (on ? w.hand < 0.99 : w.hand >= 0.99), run: () => { w.hand = on ? Math.min(1, w.hand + 0.25) : 0; g.audio.play?.('train_ratchet', { pos: p }); } }); } this.off.push(() => items.forEach((i) => g.interact.remove(i)));
   }
   private update(dt: number) {
-    const g = this.g, T = this.train, P = T.hero(); this.climber.update(dt);
+    const g = this.g, T = this.train, P = T.hero(); this.climber.update(dt); this.sound.update(dt); for (const v of [...g.vehicles.list]) if (!this.cars.has(v)) v.remove();
     if (this.signs) { this.wait += dt; if (this.wait > this.next) { this.wait = 0; const go = T.want > SLOW + 1; if (T.brake > 0) { T.brake = 0; T.want = FAST; this.next = 14; } else if (go) { T.brake = 1; T.want = 0; this.next = 2.2; } } }
     /* where he stood last on the train: he is brought back there after a fall */ if (T.frame && P.ground && !P.aboard && P.state === 'foot' && (this.saved += dt) > 0.5) { const w = T.wagonAt(P.p); if (w) { this.saved = 0; this.back = P.p.clone().sub(w.out(0, 0, 0)); this.at = w; } }
     if (this.fell > 0 || (!T.frame && P.state === 'foot' && T.left > 2.5)) { this.fell += dt; if (this.fell > 2.6 && !this.busy) void this.again(); }
@@ -51,6 +52,6 @@ export class TrainRoom {
   private async again() {
     const g = this.g, T = this.train, P = T.hero(); this.busy = true; await g.ui.fade(1, 0.35); const w = (this.at as Train['wagons'][number] | null) ?? T.last, b = this.back ?? new THREE.Vector3(0, roofY(0), 0), p = w.out(b.x, b.y + 0.05, b.z); T.hold(w); P.health = P.maxHealth; P.teleport(p.x, p.z, P.yaw, p.y); this.fell = 0; T.left = 0; await g.ui.fade(0, 0.5); this.busy = false;
   }
-  end() { combat(this.g).clear(); for (const n of this.men) n.remove(); this.climber.end(); this.train.end(); for (const f of this.off) f(); }
+  end() { combat(this.g).clear(); for (const n of this.men) n.remove(); this.climber.end(); this.sound.end(); this.train.end(); for (const f of this.off) f(); }
 }
 export const open = (g: Game, where: string) => TrainRoom.open(g, where).then((r) => ((window as unknown as { __train: TrainRoom }).__train = r)); void HATCH;

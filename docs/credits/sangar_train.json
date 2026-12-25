@@ -1,0 +1,90 @@
+[
+ {
+  "what": "sangar/train/train_roll.m4a",
+  "title": "R29-12-Large Constant Train Moving By",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/Red_Library_Trains",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_inside.m4a",
+  "title": "R20-47-Interior of Moving Train",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/Red_Library_Trains",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_squeal.m4a",
+  "title": "TRNBrake Train wheels stopping hard rusty squeaks CS USC",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/SSE_Library_TRAINS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_click.m4a",
+  "title": "TRNClak Train wheels clicking  isolated sweetener CS USC",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/SSE_Library_TRAINS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_clank.m4a",
+  "title": "TRNMech Freight train car bumps & couples steam CS USC",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/SSE_Library_TRAINS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_clank.m4a",
+  "title": "R20-33-Train Cars Coupling",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/Red_Library_Trains",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_hook.m4a",
+  "title": "R20-33-Train Cars Coupling",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/Red_Library_Trains",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_tight.m4a",
+  "title": "R20-33-Train Cars Coupling",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/Red_Library_Trains",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_rung.m4a",
+  "title": "TRNClak Train wheels clicking  isolated sweetener CS USC",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/SSE_Library_TRAINS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/train_ratchet.m4a",
+  "title": "TRNClak Train wheels clicking  isolated sweetener CS USC",
+  "author": "USC Cinema and/or the Sunset Editorial Collection",
+  "link": "https://archive.org/details/SSE_Library_TRAINS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "sangar/train/engine.glb",
+  "title": "060 DA Diesel Locomotive",
+  "author": "aocrisan",
+  "link": "https://sketchfab.com/3d-models/7ec2fb3bf0664da5979a55a86f5cdbc5",
+  "licence": "CC BY 4.0",
+  "changes": "fewer triangles, scaled, name of the railway and flag colours painted over, recompressed"
+ }
+]

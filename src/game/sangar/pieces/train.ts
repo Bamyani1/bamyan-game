@@ -54,7 +54,7 @@ export class Train {
   /** `z` is where the middle of the last carriage stands. */
   static async make(g: Game, kinds: Kind[], x: number, y: number, z: number, o: { at?: number; speed?: number } = {}) {
     const t = new Train(g, x, y, z), make = await builders(g); let c = z; const spots: number[] = []; for (let i = kinds.length - 1; i >= 0; i--) { if (i < kinds.length - 1) c += (lengthOf(kinds[i]) + lengthOf(kinds[i + 1])) / 2; spots[i] = c; }
-    t.wagons = kinds.map((k, i) => new Wagon(t, i, k, spots[i], make(k, i))); t.frame = t.wagons[kinds.length - 1]; t.at = t.pat = o.at ?? 0; t.want = o.speed ?? 0; for (const w of t.wagons) w.v = t.want; t.land = await Land.make(g, x, y); t.root.add(t.land.root); g.engine.adopt(t.root); g.scene.add(t.root);
+    t.wagons = kinds.map((k, i) => new Wagon(t, i, k, spots[i], make(k, i))); t.frame = t.wagons[kinds.length - 1]; t.at = t.pat = o.at ?? 0; t.want = o.speed ?? 0; for (const w of t.wagons) { w.v = t.want; if (t.want) w.gap = SLACK; } t.land = await Land.make(g, x, y); t.root.add(t.land.root); g.engine.adopt(t.root); g.scene.add(t.root);
     const first = (dt: number) => t.fixed(dt), then = (dt: number) => t.draw(dt), floor = (px: number, pz: number, py: number) => t.floor(px, pz, py); g.physics.first.add(first); g.physics.then.add(then); g.world.floors.push(floor); const wind = () => t.wind(); g.engine.before.push(wind); t.off.push(() => g.engine.before.splice(g.engine.before.indexOf(wind), 1), () => g.physics.first.delete(first), () => g.physics.then.delete(then), () => g.world.floors.splice(g.world.floors.indexOf(floor), 1)); t.draw(0); return t;
   }
   get last() { return this.wagons[this.wagons.length - 1]; } get engine() { return this.wagons[0]; }
@@ -63,6 +63,8 @@ export class Train {
   /** The highest place to stand at or below y + 1, for people and enemies. */
   floor(x: number, z: number, y: number) { const X = x - this.x, Y = y - this.y; if (abs(X) > 1.7) return null; let b: number | null = null; for (const w of this.wagons) { const d = z - w.z; if (abs(d) > w.half) continue; for (const f of w.shape.floors) { const h = f(X, d); if (h !== null && h <= Y + 1 && (b === null || h > b)) b = h; } } return b === null ? null : b + this.y; }
   /** The carriage under or around this place. */ wagonAt(p: { x: number; y: number; z: number }) { if (abs(p.x - this.x) > 1.9 || p.y < this.y + 0.9) return null; return this.wagons.find((w) => abs(p.z - w.z) <= w.half) ?? null; }
+
+  /** Does he look that way? */ faces(p: { x: number; z: number }, least = 0.3) { const P = this.hero(), x = p.x - P.p.x, z = p.z - P.p.z, l = Math.hypot(x, z); return l < 0.25 || (x * sin(P.yaw) + z * cos(P.yaw)) / l > least; }
 
   // ---- the hook ----
   /** Can it be opened behind this carriage? Only while the carriages push together. */ loose(w: Wagon) { return w.joined && w !== this.last && w.gap < -SLACK * 0.75; }
@@ -121,7 +123,7 @@ export class Train {
       w.free += ((busy.has(w) || !this.frame ? 0 : 1) - w.free) * (1 - exp(-2.5 * dt)); const o = this.sway(w.i, s + w.z - this.z, k * w.free * min(1, abs(w.v) / 4), this.s0), r = w.root; r.position.set(this.x + o.x, this.y + o.y, w.pz + (w.z - w.pz) * a); r.rotation.z = o.roll;
       if (w.shape.show) w.shape.show(w, this.along(r.position.z), dt);
     }
-    this.land.draw(s, this.z, k); this.balance(dt, near, s, k);
+    this.land.draw(s, this.z); this.balance(dt, near, s, k);
   }
   /** The wind of the journey blows through cloth, smoke and dust. */
   private wind() { const w = this.g.engine.uniforms.gWind.value as THREE.Vector2, u = this.speed; if (u) w.y -= clamp(u * 0.22, -3.2, 3.2); }
