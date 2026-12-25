@@ -20,6 +20,8 @@ export class Fair {
   }
   free(s: Soldier) { for (const q of this.aimers.values()) q.delete(s); }
   aiming(f: Fighter) { return this.aimers.get(f)?.size ?? 0; }
+  /** Seconds he has been in sight of somebody. */
+  open(f: Fighter) { return this.state(f).open; }
   /** Told each frame who is in sight of the other side. */
   update(dt: number, seen: Set<Fighter>) {
     for (const f of this.w.fighters.list) { const b = this.state(f); if (seen.has(f)) { if (b.hidden > 0.7) { b.open = 0; b.shots = 0; } b.hidden = 0; b.open += dt; } else b.hidden += dt; }
