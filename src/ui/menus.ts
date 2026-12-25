@@ -22,19 +22,19 @@ import { book, lifeOf, type Tab } from './book';
 type Sheet = 'settings' | 'controls' | 'credits' | 'said' | 'sangar' | null;
 const KEYS: [string, [string[], string][]][] = [
   ['On foot', [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run'], [['Space'], 'Jump'], [['C'], 'Crouch and walk quietly'], [['E'], 'Talk, take, use, knock'], [['F'], 'Get in or out of a vehicle'], [['Z'], 'Sit down and rest'], [['Left click'], 'Punch'], [['Right click'], 'Heavy punch'], [['Q'], 'Guard, or dodge while moving']]],
-  ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['Z'], 'Next song of my music'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
-  ['Work and games', [[['E'], 'The main step, often held'], [['A', 'D'], 'Aim, turn, choose'], [['W', 'S'], 'Choose from a list'], [['Q', 'R'], 'Second step, shown on screen'], [['X'], 'Leave']]],
-  ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['Anywhere', [[['Mouse'], 'Look around'], [['V'], 'Change the view'], [['M'], 'Map'], [['Enter'], 'Next line of dialogue'], [['Esc'], 'Pause']]],
+  ['Work and games', [[['E'], 'The main step, often held'], [['A', 'D'], 'Aim, turn, choose'], [['W', 'S'], 'Choose from a list'], [['Q', 'R'], 'Second step, shown on screen'], [['X'], 'Leave']]],
   ['Between missions', [[['B'], 'Bag: food, drink and money'], [['J'], 'Journal: things to do'], [['G'], 'Guide book of real places'], [['T'], 'Taxi work, in a car']]],
+  ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['Z'], 'Next song of my music'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
+  ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['On the map', [[['Drag'], 'Move'], [['Wheel', '+', '-'], 'Zoom'], [['Click'], 'Set a marker and a route'], [['Right click'], 'Clear the marker']]],
 ];
 const PADS: typeof KEYS = [
   ['On foot', [[['Left stick'], 'Walk'], [['Right stick'], 'Look around'], [['L3'], 'Run'], [['A'], 'Jump'], [['B'], 'Crouch and walk quietly'], [['Y'], 'Talk, take, use, knock'], [['X'], 'Get in a vehicle'], [['RT'], 'Punch'], [['LT'], 'Heavy punch'], [['LB'], 'Guard, or dodge while moving'], [['D-pad down'], 'Sit down and rest']]],
-  ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio: on, next station, off'], [['D-pad down'], 'Next song of my music'], [['D-pad left'], 'Taxi work']]],
-  ['Work and games', [[['Y'], 'The main step, often held'], [['Left stick'], 'Aim, turn, choose'], [['LB', 'RT'], 'Second step, shown on screen'], [['B'], 'Leave']]],
   ['Camera', [[['D-pad right'], 'Raise or lower the camera'], [['RT'], 'Take the picture'], [['LB', 'RB'], 'Zoom'], [['D-pad down', 'D-pad up'], 'Turn the hours'], [['D-pad left'], 'Blur behind the subject']]],
+  ['Work and games', [[['Y'], 'The main step, often held'], [['Left stick'], 'Aim, turn, choose'], [['LB', 'RT'], 'Second step, shown on screen'], [['B'], 'Leave']]],
   ['Anywhere', [[['R3'], 'Change the view'], [['View'], 'Map'], [['Menu'], 'Pause'], [['D-pad up'], 'Journal, bag and guide book']]],
+  ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio: on, next station, off'], [['D-pad down'], 'Next song of my music'], [['D-pad left'], 'Taxi work']]],
   ['Menus and map', [[['A'], 'Select, next line of dialogue'], [['B'], 'Back'], [['LB', 'RB'], 'Next page'], [['LT', 'RT'], 'Zoom the map'], [['X'], 'Marker in the middle of the map']]],
 ];
 const SHOPS = ['fruit', 'bolani', 'clothes', 'seller', 'workshop', 'house'];
@@ -107,7 +107,8 @@ export class Menus {
   private controls(s: HTMLElement) {
     el('h2', '', s, 'Controls'); const pad = (this.hand ??= this.g.input.usingPad ? 'pad' : 'keys') === 'pad', t = el('div', 'b-tabs', s); t.setAttribute('role', 'tablist'); for (const [k, n] of [['keys', 'Keyboard and mouse'], ['pad', 'Controller'], ['own', 'Your own keys']] as ['keys' | 'pad' | 'own', string][]) { const b = el('button', '', t, n); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === this.hand)); b.onclick = () => { this.hand = k; this.draw('controls'); }; }
     if (this.hand === 'own') return ownKeys(s, this.g, () => this.draw('controls'));
-    const w = el('div', 'b-ctl' + (pad ? ' pad' : ''), s); const st = this.story, own = st.tale.keysOf(st.run?.mission.tale ? st.run.mission : undefined).filter((r) => (pad ? r[2] : r[0].length)), all: typeof KEYS = [...(pad ? PADS : KEYS)]; all.splice(1, 0, [STORY.title, own.map((r) => [pad ? r[2]! : r[0], r[1]])]); for (const [h, rows] of all) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, x] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, pad ? button(q) : cap(q)); el('dd', '', l, x); } }
+    const w = el('div', 'b-ctl' + (pad ? ' pad' : ''), s); const st = this.story, own = st.tale.keysOf(st.run?.mission.tale ? st.run.mission : undefined).filter((r) => (pad ? r[2] : r[0].length)), all: typeof KEYS = [...(pad ? PADS : KEYS)]; /* in this order the three columns are about equally long */ all.splice(2, 0, [STORY.title, own.map((r) => [pad ? r[2]! : r[0], r[1]])]); for (const [h, rows] of all) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, x] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, pad ? button(q) : cap(q)); el('dd', '', l, x); } }
+    /* all of it on one page: a little smaller where the window is low. The Dari lines come in just before the picture is drawn */ requestAnimationFrame(() => { for (let k = 1; k > 0.76; k -= 0.03) { w.style.fontSize = `${k}rem`; if (s.scrollHeight <= s.clientHeight) break; } });
   }
   /** The change stops the picture for a moment, so the message is drawn first and stays until the new picture is there. */
   private quality(v: Settings['quality']) {
@@ -244,6 +245,7 @@ export class Menus {
   private page(d: number) { const t = [...this.root.querySelectorAll<HTMLElement>('[role=tab]')]; if (!t.length) return; const i = t.findIndex((e) => e.getAttribute('aria-selected') === 'true'); t[(i + d + t.length) % t.length].click(); }
   private pad(dt: number) {
     const p = navigator.getGamepads?.().find((q) => q?.connected); if (!p) return; const b = this.g.input.button, y = p.axes[1] ?? 0, x = p.axes[0] ?? 0; const n = { u: b(12) || y < -0.6, d: b(13) || y > 0.6, l: b(14) || x < -0.6, r: b(15) || x > 0.6, a: b(0), b: b(1), p: b(4), n: b(5) }, o = this.padPrev; this.padPrev = n; if (this.mode === 'none') return;
+    const page = this.root.querySelector('.b-sheet'), roll = p.axes[3] ?? 0; if (page && Math.abs(roll) > 0.16) page.scrollTop += roll * 900 * dt;
     if (this.mode === 'map') { const q = (v: number) => (Math.abs(v) < 0.16 ? 0 : v); const rx = q(p.axes[2] ?? 0), ry = q(p.axes[3] ?? 0); if (rx || ry) this.pan((rx * 900 * dt) / this.view.s, (ry * 900 * dt) / this.view.s); const C = this.R * 12.5 * this.view.d!; if (b(7)) this.zoom(1 + 1.6 * dt, this.view.w / 2 + C); if (b(6)) this.zoom(1 - 1.6 * dt, this.view.w / 2 + C); if (b(2) && !this.padX) this.point(this.view.cx + (12.5 * this.R * this.view.d!) / this.view.s, this.view.cz); this.padX = b(2); }
     if (n.u && !o.u) this.move(-1); if (n.d && !o.d) this.move(1); if (n.l && !o.l) this.move(0, -1); if (n.r && !o.r) this.move(0, 1); if (n.a && !o.a) (document.activeElement as HTMLElement)?.click?.(); if (n.b && !o.b) this.back(); if (n.p && !o.p) this.page(-1); if (n.n && !o.n) this.page(1);
   }
