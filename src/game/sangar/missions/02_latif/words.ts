@@ -88,12 +88,13 @@ export const WAY: [Pair, Pair][] = [
   [GUARD, ['Stay down here until the guard turns his back', 'همین‌جا خم باش تا پیره‌دار پشتش را بگرداند']],
   [GUARD, ['Now go behind his back to the generator', 'حالا از پشت سرش پیش جنراتور برو']],
   [['Go to the generator', 'پیش جنراتور برو'], ['Its noise covers your steps', 'صدایش قدم‌هایت را می‌پوشاند']],
+  [['Get away from the guards', 'از پیره‌دارها دور شو'], ['Get out of their sight and stay low until they give up', 'از پیش چشم‌شان گم شو و خم بمان تا دست بکشند']],
 ];
 /** Said when he does not get on. */
 export const STUCK = {
   roof: [L, 'Follow the yellow light. The low roof is on this road, before the searchlight.', 'طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن.'],
   choose: [L, 'Come to the door, then I climb up here.', 'پیش دروازه بیا، باز مه اینجا بالا می‌شوم.'],
-  past: [[L, 'When the light turns away from you, go to the next dark place.', 'وقتی نور از طرفت گشت، به جای تاریک دیگر برو.'], [L, 'Wait behind the sandbags. When the guard turns his back, go. Or throw a stone, then he goes to look.', 'پشت بوجی‌های ریگ صبر کن. وقتی پیره‌دار پشتش را گشتاند، برو. یا یک سنگ بینداز، باز برای دیدن می‌رود.']],
+  past: [[L, 'When the light turns away from you, go to the next dark place.', 'وقتی نور از طرفت گشت، به جای تاریک دیگر برو.'], [L, 'Wait behind the sandbags. When the guard turns his back, go. Or throw a stone, then he goes to look.', 'پشت بوجی‌های ریگ صبر کن. وقتی پیره‌دار پشتش را گشتاند، برو. یا یک سنگ بینداز، باز برای دیدن می‌رود.'], [L, 'Get behind a house or a car, down, and wait. They forget you after a while.', 'پشت یک خانه یا موتر خم شو و صبر کن. بعد از مدتی از یادشان می‌روی.']],
   post: [N, 'The police post is at the end of this road. I go from one cover to the next, and wait when the light comes.', 'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم.'],
   rifle: [N, "Kaka's rifle is in the long wooden crate beside the hut.", 'تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است.'],
   hold: [[N, 'Somebody is still out there. I look over the sandbags and find him.', 'کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم.'], [L, 'They hide behind the corners of the houses. Wait until one comes out.', 'پشت کنج خانه‌ها پنهان می‌شوند. صبر کن تا یکی بیرون شود.']],

@@ -10,10 +10,28 @@
    "changes": "shapes built from our own measurement tables; photos were only looked at for proportions and colours, nothing was copied or traced"
   },
   {
+   "file": "animals/wolf_a.webp, wolf_n.webp, wolf_r.webp, wolf_f.webp, the hair in wolf.bin and src/world/animals/wolf.ts",
+   "title": "Coat, fur and movements of Gorgak the wolf",
+   "made with": "tools/props/wolf.py",
+   "author": "this project",
+   "licence": "own work"
+  },
+  {
    "file": "src/world/animals/loads.ts, small.ts, birds.ts, poultry.ts, clips.ts",
    "title": "Loads, poultry, small birds, insects and all animal movements",
    "author": "this project",
    "licence": "own work"
+  }
+ ],
+ "third_party": [
+  {
+   "file": "animals/wolf.bin (shape of the body, mouth, teeth and eyes)",
+   "title": "Fully Rigged IK/FK Wolf",
+   "author": "stephenmmichie",
+   "url": "https://sketchfab.com/3d-models/e96cb4ad45ef4766a02a305ce8d652b8",
+   "licence": "CC BY 4.0",
+   "changes": "sized to a real wolf, face made finer, new joints and joint weights, own eyelids; the model has no colours, fur or movements of its own",
+   "made with": "tools/props/wolf.py"
   }
  ],
  "note": "The old dog, donkey, goat, sheep and chicken models are no longer used. Facts and photos under 'looked at' were only read or seen; nothing of them is in the game. How often each kind is met, the numbers in a band and how near one can come are our own choice. Sparrow, magpie, hoopoe, crow, wagtail, swift, fox and cat are common animals of the region taken from general knowledge, not from the survey.",
