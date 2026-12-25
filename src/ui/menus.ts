@@ -1,4 +1,4 @@
-import { en, fa } from '../core/read';
+import { en, fa, type Pair } from '../core/read';
 import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 import { C, canvas, rug, teeth, weave } from './kilim';
@@ -7,6 +7,7 @@ import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, ty
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
 import { hang } from './loom';
+import { twin } from './dari';
 import { legend, now } from './now';
 import { settings, type SetTab } from './settings';
 import { shake } from '../core/rumble';
@@ -40,7 +41,7 @@ export class Menus {
   constructor(private g: Game, private hud: Hud) { this.root = el('div', '', hud.root); }
   get open() { return this.mode !== 'none' && this.mode !== 'credits'; }
   init() {
-    const g = this.g;
+    const g = this.g; new MutationObserver(() => twin(this.root, g.settings.dari)).observe(this.root, { childList: true, subtree: true });
     addEventListener('keydown', (e) => this.key(e), true); addEventListener('resize', () => { if (this.mode === 'title' || this.mode === 'pause') this.draw(); this.dirty = true; });
     document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === g.input.el; if (on) this.wanted = true; else if (this.wanted) { this.wanted = false; if (g.started && this.mode === 'none' && !this.leaveShop()) this.pause(); } });
     g.input.el.addEventListener('mousedown', () => { if (g.started && this.mode === 'none') g.input.lock(); });
@@ -113,7 +114,7 @@ export class Menus {
   /** The thing to do under the pointer. */
   private job1(X: number, Y: number) { const L = lifeOf(this.g), v = this.view, z = v.s / v.d!; if (!L?.on || !this.hud.art.layers.life) return null; let b = 13 * v.d!, r: (typeof L.list)[number] | null = null; for (const a of L.list) { if (z <= 0.45 && (a as { view?: boolean }).view) continue; const d = Math.hypot(v.w / 2 + (a.x - v.cx) * v.s - X, v.h / 2 + (a.z - v.cz) * v.s - Y); if (d < b) { b = d; r = a; } } return r; }
   private tag: HTMLElement | null = null; private told: unknown = null;
-  private tell(a: { title: string; dari: string; note: string } | null, x = 0, y = 0) { if (a !== this.told || (a && !this.tag?.isConnected)) { this.told = a; this.tag?.remove(); this.tag = null; if (a) { const t = (this.tag = el('div', 'b-tag', this.root.firstElementChild)), h = el('b', '', t, a.title); el('span', 'fa', h, a.dari); el('p', '', t, a.note); } } if (this.tag) this.tag.style.transform = `translate(${Math.min(x + 16, innerWidth - 22 * this.R)}px,${Math.min(y + 18, innerHeight - 9 * this.R)}px)`; }
+  private tell(a: { title: string; dari: string; note: Pair } | null, x = 0, y = 0) { if (a !== this.told || (a && !this.tag?.isConnected)) { this.told = a; this.tag?.remove(); this.tag = null; if (a) { const t = (this.tag = el('div', 'b-tag', this.root.firstElementChild)), h = el('b', '', t, a.title); el('span', 'fa', h, a.dari); el('p', '', t, a.note[0]); if (this.g.settings.dari) el('p', 'fa', t, a.note[1]); } } if (this.tag) this.tag.style.transform = `translate(${Math.min(x + 16, innerWidth - 22 * this.R)}px,${Math.min(y + 18, innerHeight - 9 * this.R)}px)`; }
   private way(p: Place) { return wayTo(p, this.g.world, this.g.player.position); }
   /** The place that was asked for, when the way there begins with the road trip. */ private beyond: Place | null = null;
   private pick(to: Place, go = true) { const p = this.way(to); this.point(p.x, p.z); this.picked = p; if (p !== to) { this.beyond = to; this.hud.setWaypoint(to.x, to.z); } if (go) { this.view.s = Math.max(this.view.s, 0.95 * this.view.d!); this.center(p.x, p.z); } this.cardText(); this.dirty = true; }
@@ -133,7 +134,7 @@ export class Menus {
       b.onclick = () => { this.tale = this.tale === q.id ? '' : q.id; if (this.tale) { this.shown = q.id; this.center(q.x, q.z); } w.textContent = ''; this.tales(w); w.querySelector('.b-more')?.scrollIntoView({ block: 'nearest' }); w.querySelector<HTMLElement>(`[data-id=${q.id}]`)?.focus({ preventScroll: true }); }; if (this.tale !== q.id) continue;
       const m = el('div', 'b-more', w); el('p', '', m, en(q.sub)); if (this.g.settings.dari && fa(q.sub)) el('p', 'fa', m, fa(q.sub)); if (on) continue; const f = (t: string, go: () => void) => { el('button', '', m, t).onclick = go; }; if (q.done && free) f('Play it again', () => { this.close(); g.missions.start(q.id); }); f('Set a marker', () => { this.point(q.x, q.z); this.center(q.x, q.z); });
     }
-    const inf = el('div', 'b-inf', w); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const L = lifeOf(g); if (L) el('div', '', inf, `${L.book.size} of ${PLACES.filter((p) => p.t).length} guide book places visited`); keyed(el('div', 'b-tip', w), 'Click the map to set a marker, right-click to clear it. Drag to move, scroll to zoom. M closes the map.', this.g.input.usingPad);
+    const inf = el('div', 'b-inf', w); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const L = lifeOf(g); if (L) el('div', '', inf, `${L.book.size} of ${PLACES.filter((p) => p.t).length} guide book places visited`); keyed(el('div', 'b-tip', w), 'Click the map to set a marker, right-click to clear it. Drag to move, scroll to zoom. M closes the map.', this.g.input.usingPad); if (g.settings.dari) keyed(el('div', 'b-tip fa', w), 'برای نشانی در نقشه {Click} بزن، با {RightClick} پاکش کن. {M} نقشه را بسته می‌کند.', g.input.usingPad);
   }
   private places(w: HTMLElement, find: string) {
     const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u200c' -]/g, ''), f = n(find.trim()), G = this.g.world, me = this.g.player.position, L = lifeOf(this.g), named = (p: Place) => n(p.en).includes(f) || n(p.fa).includes(f), kind = (p: Place) => f.length > 2 && (WORDS[p.k] ?? '').split(' ').some((q) => q.startsWith(f) || f === q + 's');

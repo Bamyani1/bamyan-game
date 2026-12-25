@@ -11,7 +11,7 @@ const BOY = 6, STONES = 3, LO = 0.7, HI = 0.86;
 interface Hop { x: number; z: number; t: number; far: number; high: number }
 /** A boy at Band-e Panir lets flat stones jump over the water. He remembers every number. */
 export class Skip extends Meet {
-  info: Info = { id: 'skip', title: 'Flat stones', dari: 'سنگ‌های هموار', icon: 'water', note: 'A boy at Band-e Panir lets stones jump over the water.', hours: [7, 19] };
+  info: Info = { id: 'skip', title: 'Flat stones', dari: 'سنگ‌های هموار', icon: 'water', note: ['A boy at Band-e Panir lets stones jump over the water.', 'یک بچه در بند پنیر سنگ‌ها را سر آب می‌پراند.'], hours: [7, 19] };
   r = 2.6; room: [number, number] = [2.2, 0]; mode: 'flat' | 'hard' | 'throw' | 'fly' = 'flat'; left = 0; best = 0; jumps = 0; private t = 0; private flat = 0; private hard = 0; private stone: THREE.Mesh | null = null; private spray: Puffs | null = null; private rings: { m: THREE.Mesh; t: number }[] = []; private hops: Hop[] = []; private k = 0; private p = V(0, 0, 0); private level = 0; private place: Spot | null = null;
   /** A level bank with open water in front. */
   find(): Spot {
@@ -34,12 +34,12 @@ export class Skip extends Meet {
   /** The marker goes up and down, faster for the second one. */ private swing(speed: number) { return 0.5 - 0.5 * Math.cos(this.t * speed); }
   /** 1 in the middle of the green, falling off on both sides. */ private good(v: number) { return clamp(1 - Math.max(0, Math.abs(v - (LO + HI) / 2) - 0.03) / 0.42); }
   tick(dt: number) {
-    const g = this.g, i = g.input, press = i.pressed('KeyE'); this.t += dt; this.ripple(dt); let v = 0, main: [string, string] | undefined, gauge: { t: string; lo: number; hi: number } | undefined;
-    if (this.mode === 'flat') { v = this.swing(2.1); main = ['E', 'Flat, like a plate']; gauge = { t: 'How flat it lies in the hand', lo: LO, hi: HI }; if (press && this.t > 0.3) { this.flat = this.good(v); this.mode = 'hard'; this.t = 0; } }
-    else if (this.mode === 'hard') { v = this.swing(3); main = ['E', 'Throw']; gauge = { t: 'How hard', lo: LO, hi: HI }; if (press && this.t > 0.25) { this.hard = this.good(v); this.mode = 'throw'; this.t = 0; g.audio.play('swing', { pos: g.player.position, vol: 0.5, rate: 1.3 }); } }
+    const g = this.g, i = g.input, press = i.pressed('KeyE'); this.t += dt; this.ripple(dt); let v = 0, main: [string, Pair] | undefined, gauge: { t: Pair; lo: number; hi: number } | undefined;
+    if (this.mode === 'flat') { v = this.swing(2.1); main = ['E', ['Flat, like a plate', 'هموار، مثل بشقاب']]; gauge = { t: ['How flat it lies in the hand', 'چقدر هموار در دست است'], lo: LO, hi: HI }; if (press && this.t > 0.3) { this.flat = this.good(v); this.mode = 'hard'; this.t = 0; } }
+    else if (this.mode === 'hard') { v = this.swing(3); main = ['E', ['Throw', 'بیندازش']]; gauge = { t: ['How hard', 'چقدر محکم'], lo: LO, hi: HI }; if (press && this.t > 0.25) { this.hard = this.good(v); this.mode = 'throw'; this.t = 0; g.audio.play('swing', { pos: g.player.position, vol: 0.5, rate: 1.3 }); } }
     else if (this.mode === 'throw') { if (this.t > 0.26) this.release(); }
     else { this.fly(dt); if (this.k >= this.hops.length && this.t > 1.5) { if (--this.left > 0) this.next(); else { this.finish(); return; } } }
-    this.L.ui.panel({ title: this.info.title, note: this.mode === 'fly' ? `${this.jumps} jumps` : `Stone ${STONES - this.left + 1} of ${STONES}${this.best ? `. Best today: ${this.best}` : ''}`, main, keys: [['X', 'Leave']], gauge }, v);
+    this.L.ui.panel({ title: [this.info.title, this.info.dari], note: this.mode === 'fly' ? [`${this.jumps} jumps`, `${digits(this.jumps)} خیز`] : [`Stone ${STONES - this.left + 1} of ${STONES}${this.best ? `. Best today: ${this.best}` : ''}`, `سنگ ${digits(STONES - this.left + 1)} از ${digits(STONES)}${this.best ? `. بهترین امروز: ${digits(this.best)}` : ''}`], main, keys: [['X', ['Leave', 'برو']]], gauge }, v);
   }
   private release() {
     const n = Math.max(1, Math.round(this.flat * this.hard * 9 + Math.pow(this.flat * this.hard, 6) * 2)); this.mode = 'fly'; this.t = 0; this.k = 0; this.hops = []; const o = this.stone!; o.visible = true; o.position.copy(this.w(-0.45, 0.75, 0.6, this.p)); let x = -0.2, z = 0.6, far = 4.6 + 3.4 * this.hard; const side = (Math.random() - 0.5) * 0.08;

@@ -8,7 +8,7 @@ import { Beams } from './beams';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, wayTo } from './places'; import { valleyPlaces } from './valleymap';
-import { en, fa, readTime, type Pair, type Words } from '../core/read'; import { textSize } from './loom'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { en, fa, readTime, type Pair, type Words } from '../core/read'; import { textSize } from './loom'; import { twin } from './dari'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { key as keyName, keyed } from './keys';
 
@@ -38,7 +38,7 @@ export class Hud implements UiApi {
   private q: Line[] = []; private own: { t: Words; k: string } | null = null; private timeLeft: number | null = null; private hudOn = true; private hurt = 0; private banT = 0; /** A mission title is up: speech waits for it. */ private shown = false; private banQ: Banner[] = []; private cache = canvas(16, 16); private cc = { x: 1e9, z: 0, s: 0 }; private routeT = 0; private lastBars = ''; private placeT = 0; private placeAge = 0; private placeN = ''; private hold = 0; private heatN = -1; private v = new THREE.Vector3(); private toastQ: [Words, Words | undefined][] = [];
 
   constructor(private g: Game) {
-    const st = document.createElement('style'); st.textContent = (woven() + CSS + ACT_CSS).replaceAll(':focus-visible', ':is(:focus-visible,.pad :focus)'); /* after a mouse click the browser hides the focus ring, and a controller needs it */ this.act = new ActPanel(this.hudEl); document.head.appendChild(st); this.beams = new Beams(g);
+    const st = document.createElement('style'); st.textContent = (woven() + CSS + ACT_CSS).replaceAll(':focus-visible', ':is(:focus-visible,.pad :focus)'); /* after a mouse click the browser hides the focus ring, and a controller needs it */ this.act = new ActPanel(this.hudEl, () => this.g.settings.dari); document.head.appendChild(st); this.beams = new Beams(g);
     const sm = el('small', '', this.spd, 'km/h'); void sm; this.spdH = el('i', '', el('div', '', this.spd)); this.spdF = el('i', '', el('div', 'fuel', this.spd)); for (let i = 0; i < 3; i++) el('i', '', this.heat);
     for (let i = 0; i < 4; i++) el('i', '', this.ph); el('u', '', this.ph); el('p', '', this.ph, 'Click or E to take the picture. Scroll to zoom. P to lower the camera.'); el('b', '', this.ph);
     el('span', 'b-key', this.skip, 'Enter'); el('span', '', this.skip, 'Next line, hold to skip'); for (const e of [this.obj, this.met, this.tim, this.spd, this.pr, this.look, this.ph, this.sub, this.ban, this.skip, this.heat, this.veil, this.cash]) e.hidden = true;
@@ -86,7 +86,7 @@ export class Hud implements UiApi {
   private showBanner(q: Banner) {
     const { title, sub, kind } = q, end = kind !== 'start', b = this.ban; this.cardOver(); this.now = q; b.textContent = ''; b.classList.remove('in'); b.classList.toggle('end', end); const k = Math.round((2.1 * rem() * dpr()) / 7), n = end ? 96 : 72; const c = el('canvas', '', b); c.width = k * n; c.height = k * 7; weave(c.getContext('2d')!, k, n, 0, 7, kind === 'pass' ? strip(n, 'ochre', 'night') : kind === 'fail' ? strip(n, 'madder', 'soot') : strip(n, 'lapis', 'ochre'));
     const [head, dari] = title.split('|'), d = this.g.settings.dari; el('h2', '', b, head); if (dari) el('div', 'fa', b, dari); if (sub) el('p', '', b, en(sub)); if (d && fa(sub)) el('p', 'fa', b, fa(sub)); if (q.facts?.length) { const d = el('dl', '', b); for (const [t, v] of q.facts) { const f = el('div', '', d); el('dt', '', f, t); el('dd', '', f, v); } } if (q.key) { const p = el('div', 'go', b); el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad)); p.append(en(q.key)); if (d && fa(q.key)) el('span', 'fa', p, fa(q.key)); }
-    b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.shown = !end; this.root.classList.add('titled'); this.banT = q.secs ?? (kind === 'fail' ? 3.4 : 4.4); this.veil.hidden = !end; this.root.classList.toggle('ended', end); this.lost = kind === 'fail';
+    twin(b, d); b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.shown = !end; this.root.classList.add('titled'); this.banT = q.secs ?? (kind === 'fail' ? 3.4 : 4.4); this.veil.hidden = !end; this.root.classList.toggle('ended', end); this.lost = kind === 'fail';
   }
   private now: Banner | null = null; /** the colours go when something went wrong */ private lost = false; private grey = 0;
   private cardOver() { const d = this.now?.done; this.now = null; d?.(); }

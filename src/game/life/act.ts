@@ -9,7 +9,7 @@ import type { Spot } from '../kit';
 import type { Life } from './index';
 import { Hands } from './hands';
 import { drop, share } from './things';
-export interface Info { id: string; title: string; dari: string; icon: string; /** one line for the journal */ note: string; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
+export interface Info { id: string; title: string; dari: string; icon: string; /** one line for the journal */ note: Pair; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
 export const hour = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 /** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
 export abstract class Act {
@@ -29,7 +29,7 @@ export abstract class Act {
   /** Said when there is nothing left to do here. */ protected spent: Pair = ['Finished for now, come back later', 'حالا خلاص است، پسان بیا'];
   /** Left half way and the player is gone: the place is cleared and set up again. */
   stale(_p: V3) { return false; }
-  /** What is new here today, for the journal. */ get news() { return ''; }
+  /** What is new here today, for the journal. */ get news(): Pair { return ['', '']; }
   /** Not there at all: no place on the map, nothing to do. */ get absent() { return false; }
   /** Runs now and then, also when the place is not built. */ onClock(_t: number) { const d = this.g.sky.day; if (d === this.day) return; this.day = d; this.newDay(); }
   private day = -1; /** Done for today: a night has to go by first. */ closed = false;

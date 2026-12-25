@@ -1,4 +1,4 @@
-import type { Pair } from '../../core/read';
+import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Rig } from '../../actors/rig';
 import type { Indoors } from '../../actors/indoors';
@@ -11,7 +11,7 @@ import { item } from './things';
 /** A cushion that stays free for the player in a room one can walk into: sit down with the family or the other guests, drink tea, let an hour go by. */
 export class Cushion extends Sit {
   small = true; r = 1.5; room: [number, number] = [0.01, 0]; sight = 30; within = 40; private cup: THREE.Object3D | null = null; private sip = -1; private n = 0; private public: boolean; private left = false;
-  constructor(L: Life, private group: string) { super(L); this.root = null; this.public = group.startsWith('teahouse'); this.info = { id: 'cushion_' + group, title: this.public ? 'The tea house' : 'A place on the cushions', dari: '', icon: 'tea', note: 'Sit down, drink tea, listen.' }; }
+  constructor(L: Life, private group: string) { super(L); this.root = null; this.public = group.startsWith('teahouse'); this.info = { id: 'cushion_' + group, title: this.public ? 'The tea house' : 'A place on the cushions', dari: '', icon: 'tea', note: ['Sit down, drink tea, listen.', 'بشین، چای بنوش، گوش کن.'] }; }
   private get rooms() { return (this.g.npcs as unknown as { ambient: { indoors: Indoors } }).ambient.indoors; }
   private get own() { return /^walk(4_|0_-329_-299)/.test(this.group); }
   get absent() { return this.rooms.abed(this.group) || !this.rooms.chair(this.group) || (this.group === 'walk0_-329_-299' && !this.L.save.own?.home); }
@@ -24,7 +24,7 @@ export class Cushion extends Sit {
   tick(dt: number) {
     const busy = this.flow(), i = this.g.input; if (this.sip >= 0) { const o = this.sip; this.sip += dt / 3; if (o < 0.35 && this.sip >= 0.35) { this.g.audio.play('sip', { pos: this.g.player.position, vol: 0.8 }); this.L.rest(4); this.g.player.heal(6); this.n++; } if (this.sip >= 1) this.sip = -1; }
     if (!busy) { this.L.rest(dt * 0.35); this.g.player.heal(dt * 2); if (i.pressed('KeyE')) { if (this.tea && this.sip < 0) this.sip = 0; else if (!this.tea) this.pass(1, 20); } else if (i.pressed('KeyQ')) this.pass(1, 20); }
-    this.L.ui.panel({ title: this.info.title, note: this.n > 2 ? 'They always fill your glass again.' : `Energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : this.tea ? ['E', 'Drink tea'] : ['E', 'Rest for an hour'], keys: this.tea && !busy ? [['Q', 'Rest for an hour'], ['X', 'Get up']] : [['X', 'Get up']] });
+    this.L.ui.panel({ title: [this.info.title, this.info.dari], note: this.n > 2 ? ['They always fill your glass again.', 'گیلاست را هر بار باز پر می‌کنند.'] : [`Energy ${Math.round(this.L.energy)} of 100`, `زور ${digits(Math.round(this.L.energy))} از ۱۰۰`], main: busy ? undefined : this.tea ? ['E', ['Drink tea', 'چای بنوش']] : ['E', ['Rest for an hour', 'یک ساعت دم بگیر']], keys: this.tea && !busy ? [['Q', ['Rest for an hour', 'یک ساعت دم بگیر']], ['X', ['Get up', 'بخیز']]] : [['X', ['Get up', 'بخیز']]] });
   }
   pose(r: Rig, h: Hands) {
     if (!this.cup?.visible) return; const u = this.sip, k = u < 0 ? 0 : ease(u < 0.3 ? u / 0.3 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.35), e = r.local('Head', _v), a = V(-0.13, e.y - 0.44, e.z + 0.28).lerp(V(-0.025, e.y - 0.035, e.z + 0.17), k); h.body(1, a, { f: V(0.75, 0.1, 0.65 - 0.4 * k), n: V(0.45, 0.05, -0.85), grip: 0.62 }); h.body(0, V(0.13, e.y - 0.52, e.z + 0.24), { f: V(-0.6, -0.1, 0.8), n: V(0, 1, 0), grip: 0.25 }); this.left = true;

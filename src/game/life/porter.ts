@@ -1,4 +1,4 @@
-import type { Pair } from '../../core/read';
+import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { NpcModel, Vehicle } from '../../core/types';
 import type { Person } from '../../actors/person';
@@ -12,17 +12,17 @@ interface Item { o: THREE.Object3D; at: 'pile' | 'hand' | 'move' | 'done'; slot:
 const _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = V(0, 1, 0);
 /** Carry things from a pile to their places, one by one. */
 abstract class Haul extends Act { sight = 90;
-  locks = false; r = 2.6; room: [number, number] = [3, 1.5]; protected items: Item[] = []; protected move: { i: Item; from: THREE.Vector3; t: number } | null = null; protected earned = 0; protected abstract each: number; protected abstract words: { lift: string; put: string; goal: string }; protected reach = 1.7; private far = 0;
+  locks = false; r = 2.6; room: [number, number] = [3, 1.5]; protected items: Item[] = []; protected move: { i: Item; from: THREE.Vector3; t: number } | null = null; protected earned = 0; protected abstract each: number; protected abstract words: { lift: Pair; put: Pair; goal: string }; protected reach = 1.7; private far = 0;
   protected abstract doneAll(): void;
   protected get left() { return this.items.filter((i) => i.at !== 'done').length; }
   protected target() { return this.items.find((i) => i.at === 'hand')?.slot ?? this.items.find((i) => i.at === 'pile')?.o.position ?? this.w(0, 0, 0, _a); }
   begin() { this.earned = 0; this.far = 0; this.g.ui.mark({ id: 'haul', pos: () => { const p = this.target(); return V(p.x, p.y + 0.9, p.z); }, kind: 'objective' }); }
   tick(dt: number) {
-    const g = this.g, P = this.L.hero, p = P.position, e = g.input.pressed('KeyE'); let main: [string, string] | undefined; const held = this.items.find((i) => i.at === 'hand');
+    const g = this.g, P = this.L.hero, p = P.position, e = g.input.pressed('KeyE'); let main: [string, Pair] | undefined; const held = this.items.find((i) => i.at === 'hand');
     if (this.move) { const m = this.move, i = m.i; m.t += dt / (0.8 + Math.max(0, i.slot.y - p.y - 1) * 0.4); const k = ease(m.t / 0.85), up = Math.max(0, i.slot.y - m.from.y); i.o.position.set(m.from.x + (i.slot.x - m.from.x) * ease((m.t - 0.25) / 0.6), m.from.y + (i.slot.y - m.from.y) * (up > 0.3 ? ease(m.t / 0.5) : k) + Math.sin(k * Math.PI) * 0.08, m.from.z + (i.slot.z - m.from.z) * ease((m.t - 0.25) / 0.6)); i.o.quaternion.slerp(_q.setFromEuler(_e.set(0, i.yaw, 0)), 1 - Math.exp(-7 * dt)); if (m.t >= 1) { i.o.position.copy(i.slot); i.at = 'done'; this.move = null; P.setControl(true); g.audio.play('load_down', { pos: i.slot }); this.earned += this.each; this.L.pay(this.each); this.L.rest(-1.6); if (!this.left) { this.L.done(this.info.id); this.doneAll(); return; } } }
     else if (held) { if (Math.hypot(p.x - held.slot.x, p.z - held.slot.z) < this.reach) { main = ['E', this.words.put]; if (e) { P.carry(null); held.at = 'move'; P.setControl(false); this.move = { i: held, from: held.o.position.clone(), t: 0 }; } } }
     else { let b: Item | null = null, d = 1.5; for (const i of this.items) if (i.at === 'pile') { const q = Math.hypot(i.o.position.x - p.x, i.o.position.z - p.z) - i.o.position.y * 0.001; if (q < d) { d = q; b = i; } } if (b) { main = ['E', this.words.lift]; if (e) { b.at = 'hand'; P.carry(b.o); g.audio.play('load_up'); } } }
-    const s = this.spot; this.far = Math.hypot(p.x - s.x, p.z - s.z) > 40 ? this.far + dt : 0; if (this.far > 2) { g.ui.toast([this.info.title, this.info.dari], ['You walked away from the work.', 'از کار رفتی.']); this.L.stop(); return; } this.L.ui.panel({ title: this.info.title, note: `${this.left} left, ${this.earned} afghani earned`, main, keys: [['X', 'Finish work']] });
+    const s = this.spot; this.far = Math.hypot(p.x - s.x, p.z - s.z) > 40 ? this.far + dt : 0; if (this.far > 2) { g.ui.toast([this.info.title, this.info.dari], ['You walked away from the work.', 'از کار رفتی.']); this.L.stop(); return; } this.L.ui.panel({ title: [this.info.title, this.info.dari], note: [`${this.left} left, ${this.earned} afghani earned`, `${digits(this.left)} مانده، ${digits(this.earned)} افغانی گرفتی`], main, keys: [['X', ['Finish work', 'کار را بس کن']]] });
   }
   pose(_r: Rig, h: Hands) { const m = this.move; if (!m) return; const o = m.i.o.position, y = this.L.hero.yaw, low = clamp((1.05 - (o.y - this.L.hero.position.y)) / 0.9); h.bend(0.75 * low); h.look = o.y - this.L.hero.position.y > 1.4 ? 0.4 : -0.3 * low; _q.setFromAxisAngle(UP, y); for (const k of [0, 1]) h.world(k, _a.set((k ? -1 : 1) * m.i.half, 0.12, -0.08).applyQuaternion(_q).add(o), { f: V(k ? 0.2 : -0.2, 0.1, 1), n: V(k ? 1 : -1, 0, 0.2), grip: 0.15, quick: 24 }); }
   end() { const P = this.L.hero, h = this.items.find((i) => i.at === 'hand'); if (h) { P.carry(null); h.at = 'pile'; h.o.position.y = this.g.world.heightAt(h.o.position.x, h.o.position.z); } if (this.move) { this.move.i.o.position.copy(this.move.i.slot); this.move.i.at = 'done'; this.move = null; P.setControl(true); this.earned += this.each; this.L.pay(this.each); if (!this.left) { this.L.done(this.info.id); this.doneAll(); } } this.g.ui.unmark('haul'); if (this.earned) this.L.friend(this.boss, 1); }
@@ -32,7 +32,7 @@ abstract class Haul extends Act { sight = 90;
 }
 /** Unload the traders' sacks and crates in the yard. */
 export class Porter extends Haul {
-  info: Info = { id: 'porter', title: 'Porter in the yard', dari: 'جوالی در سرای', icon: 'sack', note: 'Carry sacks and crates from the truck to the store. 15 afghani each.', hours: [6.5, 18] }; protected each = 15; protected words = { lift: 'Lift it', put: 'Stack it here', goal: 'the stack' }; protected boss = 'The yard clerk'; private truck: Vehicle | null = null;
+  info: Info = { id: 'porter', title: 'Porter in the yard', dari: 'جوالی در سرای', icon: 'sack', note: ['Carry sacks and crates from the truck to the store. 15 afghani each.', 'بوجی و کریت را از لاری به گدام ببر. هر کدام ۱۵ افغانی.'], hours: [6.5, 18] }; protected each = 15; protected words: { lift: Pair; put: Pair; goal: string } = { lift: ['Lift it', 'بالایش کن'], put: ['Stack it here', 'اینجا سر هم بمان'], goal: 'the stack' }; protected boss = 'The yard clerk'; private truck: Vehicle | null = null;
   find(): Spot { return this.L.stand('yard_load', 343, -178); }
   label(): Pair { return ['Carry loads, 15 afghani each', 'بار ببر، هر کدام ۱۵ افغانی']; }
   async build(root: THREE.Group) {
@@ -47,7 +47,7 @@ export class Porter extends Haul {
 }
 /** The shared minivan leaves for Kabul before the sun is high. */
 export class Minivan extends Haul {
-  info: Info = { id: 'minivan', title: 'The Kabul minivan', dari: 'مینی‌بوس کابل', icon: 'sack', note: 'Load the roof before it leaves for Kabul. 20 afghani a bag.', hours: [3.5, 7.5] }; protected each = 20; protected words = { lift: 'Lift the bag', put: 'Lift it onto the roof', goal: 'the roof' }; protected boss = 'The Kabul driver'; protected reach = 1.75; private van: Vehicle | null = null; private riders: Person[] = []; private leave = -1; private gone = false; private roof = 1.95;
+  info: Info = { id: 'minivan', title: 'The Kabul minivan', dari: 'مینی‌بس کابل', icon: 'sack', note: ['Load the roof before it leaves for Kabul. 20 afghani a bag.', 'پیش از رفتنش به کابل، سر بامش را بار کن. هر بوجی ۲۰ افغانی.'], hours: [3.5, 7.5] }; protected each = 20; protected words: { lift: Pair; put: Pair; goal: string } = { lift: ['Lift the bag', 'بوجی را بالا کن'], put: ['Lift it onto the roof', 'سر بام بالایش کن'], goal: 'the roof' }; protected boss = 'The Kabul driver'; protected reach = 1.75; private van: Vehicle | null = null; private riders: Person[] = []; private leave = -1; private gone = false; private roof = 1.95;
   find(): Spot { return this.L.stand('minivan_stand', 636, -208); }
   label(): Pair { return ['Load the minivan, 20 afghani a bag', 'مینی‌بس را بار کن، هر بوجی ۲۰ افغانی']; }
   can() { return super.can() && (!this.root || this.left > 0) && !this.gone; }

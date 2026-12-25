@@ -4,7 +4,7 @@ export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Finds the place of an old photograph with nothing but the hint on its edge, as a player does. */
   const look = ({ g, T, hold, tap, out }) => {
-    const c = g.player.camera, e = document.querySelector('.b-old'), M = (look.m ??= { t: 0, x: 0, z: 0, side: 0 }); if (!e || e.classList.contains('side') || document.querySelector('.b-lb')) return false; if (g.player.vehicle) { out(); return; } if (c.mode !== 'photo') { hold(); tap('KeyP', 1.2); return; } const h = e.querySelector('p')?.textContent ?? '', p = g.player.position;
+    const c = g.player.camera, e = document.querySelector('.b-old'), M = (look.m ??= { t: 0, x: 0, z: 0, side: 0 }); if (!e || e.classList.contains('side') || document.querySelector('.b-lb')) return false; if (g.player.vehicle) { out(); return; } if (c.mode !== 'photo') { hold(); tap('KeyP', 1.2); return; } const h = e.querySelector('p')?.firstChild?.textContent ?? '', p = g.player.position;
     if (T() - M.t > 2) { if (/Closer|back|More/.test(h) && Math.hypot(p.x - M.x, p.z - M.z) < 0.4) M.side = T() + 1.5; M.t = T(); M.x = p.x; M.z = p.z; } const key = { Closer: 'KeyW', 'Further back': 'KeyS', 'More to the right': 'KeyD', 'More to the left': 'KeyA' }[h]; if (key && T() < M.side) hold('KeyW', 'KeyD'); else hold(...(key ? [key] : []));
     if (/^Turn/.test(h)) c.yaw += /left/.test(h) ? 0.006 : -0.006; if (/^Look/.test(h)) c.pitch += /higher/.test(h) ? 0.004 : -0.004; if (/^Zoom/.test(h)) c.zoomT *= /in/.test(h.slice(5)) ? 1.006 : 1 / 1.006; if (/agree/.test(h)) tap('KeyE', 0.8);
   };
