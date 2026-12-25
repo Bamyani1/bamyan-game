@@ -120,7 +120,7 @@ class Clouds {
 
 export class Sky implements Weather {
   /** Hours, 0..24. */
-  time = 16.2; /** in-game minutes per real second */ rate = 0.5; frozen = false;
+  time = 16.2; /** in-game minutes per real second */ rate = 0.5; frozen = false; /** where on the earth: latitude in radians and the hour of the highest sun. Bamyan's; main.ts sets those of another city. */ lat = 0.6077; noon = 12.08;
   sunDir = new THREE.Vector3(); lightDir = new THREE.Vector3(); sunColor = new THREE.Color(); /** 0 day .. 1 night */ night = 0;
   private lut: THREE.WebGLRenderTarget; private lutScene = new THREE.Scene(); private lutCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private lutMat: THREE.ShaderMaterial;
   dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; /** turns a direction into one among the stars: x to right ascension 0, z to the celestial pole */ private cel = new THREE.Matrix3(); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); /** nights gone by */ day = 0; private now = [0.36, 0.5, 0.5];
@@ -197,7 +197,7 @@ export class Sky implements Weather {
   }
   /** What changes with the hour. The light itself follows every frame. The dear parts (sky table, fog colours, light map) are made again now and then, more often while the sun is low, and what they set glides. */
   private apply(force: boolean, dt = 0) {
-    const ha = ((this.time - 12.08) / 24) * Math.PI * 2, dec = this.look.dec, lat = 0.6077; /* 34.8 N, 67.8 E, clock UTC+4:30. On 15 July: noon at 12:05, sun 76.7 degrees high, up from 5:01 to 19:08 */
+    const ha = ((this.time - this.noon) / 24) * Math.PI * 2, dec = this.look.dec, lat = this.lat; /* 34.8 N, 67.8 E, clock UTC+4:30. On 15 July: noon at 12:05, sun 76.7 degrees high, up from 5:01 to 19:08 */
     const sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), east = -Math.cos(dec) * Math.sin(ha), north = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(ha);
     this.sunDir.set(east, sy, -north).normalize(); const a = this.air.now, now = a.storm * 3 + a.dust * 2 + a.haze + this.air.after + (a.fog + a.sand + a.snow) * 4 + this.air.lie * 3, st = a.storm, white = THREE.MathUtils.smoothstep(this.air.lie, 0.1, 0.8), veil = (this.murk() + this.dense) * this.fogBase * 1.1 * 420; /* as thick as the air over the ground, straight up */
     const E = this.e, U = E.uniforms, S = THREE.MathUtils.smoothstep; const el = this.sunDir.y, hi = S(el, 0.02, 0.5); this.night = S(-el, 0.005, 0.17); const night = this.night, glow = S(0.05 - el, 0, 0.09) * (1 - S(-el, 0.05, 0.22));

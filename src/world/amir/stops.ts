@@ -16,5 +16,7 @@ function stop(w: World, x: number, z: number, tx: number, tz: number, minW: numb
 }
 /* the number after the width: metres along the road to a place free of poles and yard walls */
 export const townStop = (w: World) => stop(w, -1950, -634, 0, -300, 8, -7);
+/** A second start just inside the end of the map in the west (x -2733 on this road), for whoever drove past the first one. */
+export const westStop = (w: World) => stop(w, -2690, -905, 0, -300, 8, 0);
 /** The passenger looks past the van at the dam of Band-e Haibat. */
 export const lakeStop = (w: World) => { const p = w.amir?.points.find((q) => q.k === 'bus_station') ?? { x: 174, z: 18755 }; return stop(w, p.x, p.z, 480, 18800, 4, 10, 1.75); };

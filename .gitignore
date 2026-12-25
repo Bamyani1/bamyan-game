@@ -14,3 +14,6 @@ CLAUDE.local.md
 AGENTS.md
 .claude
 .mcp.json
+
+# the grey Kabul of the speed test, fetched by tools/city/grey.mjs
+public/data/grey/

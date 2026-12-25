@@ -1,0 +1,72 @@
+layer,ids,name,name_en,name_fa,action,category,reason,suggested_en,suggested_fa
+road,way/1530028409,Andkhoi - Mazari-Sharif railway,,,hide,junk,"planned only, not built",,
+road,way/18248438,جاده هرات- مزارشریف,Herat to Mazar-i-Sharif road,,show,plain_street,,Herat-Mazar Highway,شاهراه هرات - مزار شریف
+road,way/151241868 way/430400444,بلوار مولانا جلال الدین محمد بلخی,,,care,historic,medieval poet,Mawlana Balkhi Boulevard,بلوار مولانا جلال‌الدین محمد بلخی
+road,way/18248438,میدان کفایت,,,replace,business,a company,Highway Square,چوک شاهراه
+road,way/430397066 way/430397069,بلوار سربازان قوای مسلح,,,replace,military_police,armed forces,North-West Ring Road,سرک حلقوی شمال‌غرب
+road,way/151238173 way/430429802,Char Rahi Qebadi to Chowk Zarat,,,replace,junk,project title of a road work; persons in it,West Highway,شاهراه غرب
+road,way/228244547,سرک اول,1st Street,,show,plain_street,,1st Street,سرک اول
+road,way/18248438,بزرگراه کابل - مزارشریف,Kabul Mazar Highway,,show,plain_street,highway name,Kabul-Mazar Highway,شاهراه کابل - مزار شریف
+road,way/151238172,میدان مولانا,,,care,historic,medieval poet,Mawlana Square,چوک مولانا
+road,way/430412182,درختی,,,show,geography,,Darakhti Road,سرک درختی
+road,way/151239109 way/430400455,بلوار دروازه بلخ,,,show,geography,,Balkh Gate Boulevard,بلوار دروازه بلخ
+road,way/430442459 way/430446969,سرک ۶,6th Street,,show,plain_street,,6th Street,سرک ۶
+road,way/1447105025 way/1447105026 way/430814693,Khair Abad Road,,,show,geography,,Khairabad Road,سرک خیرآباد
+road,way/430397064 way/430397065,بلوار منشی عظیم,Munshi Azim Street,,replace,real_person,"person, not sure who",Balkh Gate North Road,جاده شمالی دروازه بلخ
+road,way/18248438,میدان حاجی ایوب,,,replace,real_person,person,West Square,چوک غرب
+road,way/140487667 way/957824719,Shortakzar,,,show,geography,,,
+road,way/957824724 way/957824725,از جهارسرک-کودبرق الی پل بایو,,,show,geography,"project title of a road work, shortened",Kod-e Barq Road,سرک کود و برق
+road,way/430624361 way/595763396 way/957824728,Rehabilitation of 2 km road from Yolmarab raod to karta e sultan,,,replace,junk,project title of a road work,Yulmarab Road,سرک یولمرب
+road,way/140382076,سرک حلبی سازی,,,show,descriptive,craft street,Tinsmiths' Street,سرک حلبی‌سازی
+road,way/430427543,سرک آهنگری,,,show,descriptive,craft street,Blacksmiths' Street,سرک آهنگری
+road,way/140384086 way/27953614 way/429490344,Dasht-e-shor Road,,,show,geography,,Dasht-e Shor Road,جاده دشت شور
+road,way/140382051,كوجه مرغ فروشان,Chicken Sellers Street,,show,descriptive,,Chicken Sellers' Lane,کوچه مرغ‌فروشان
+road,way/919260443 way/921004846 way/921004847,کوچه غوربندی,,,replace,community_identity,people from one valley,Basket Sellers' Lane,کوچه سبدفروشان
+road,way/18248438,میدان صدیق یار,,,replace,real_person,person,North Square,چوک شمال
+road,way/151549979 way/1533924709 way/1533924711 way/1533924712 way/1533924713 way/1547402636 way/27953597 way/28464604 way/430400451 way/430400452 way/430400454 way/80176506,بلوار گرد روضه,,,show,geography,road round the shrine,Round the Shrine,گرد روضه
+road,way/1547402630,سرک کلالی,,,show,descriptive,craft street,Potters' Street,سرک کلالی
+road,way/1547402641 way/1547402642 way/1547402643 way/1547402644,چوک مندوی,,,show,descriptive,,Mandawi Square,چوک مندوی
+road,way/633382213,کوچه کفایت,Kefayat Alley,,replace,business,a company,Money Changers' Lane,کوچه صرافان
+road,way/229050039 way/515966498,Breshna Street,,,show,descriptive,electricity,Breshna Street,سرک برشنا
+road,way/430400447 way/430400450 way/80176131,كوچه ١٨ چمن,18 Chaman Street,,show,plain_street,,18 Chaman Lane,کوچه ۱۸ چمن
+road,way/1168467157 way/140487542 way/80176333,بلوار الکوزی,,,replace,business,"a company, also a tribe",North Road,جاده شمال
+road,way/151237543 way/1533917137 way/80176306,улица Шадиан,,,show,geography,same road as above,Shadian Road,جاده شادیان
+road,way/430427545,کوچه قصابها,,,show,descriptive,craft street,Butchers' Lane,کوچه قصاب‌ها
+road,way/960629970,کوچه زلال,,,show,plain_street,,Zulal Lane,کوچه زلال
+road,way/27953606,سرک شرشره,,,show,geography,,Sharshara Street,سرک شرشره
+road,way/154412745,سرک سید طوری,,,replace,real_person,private person,Garden Street,سرک باغ
+road,way/637043684 way/637043694,Dawlat Abad,,,show,geography,,Dawlatabad Road,سرک دولت‌آباد
+road,way/151520259,میدان شهید,,,replace,martyr_wording,,Old Gate Square,چوک دروازه کهنه
+road,way/140377180,میدان دروازه بلخ,,,show,geography,,Balkh Gate,دروازه بلخ
+road,way/163832431,نور خدا سرک بلاکهای 1 و 2,,,show,plain_street,,"Nur-e Khuda, blocks 1 and 2",نور خدا، سرک بلاک‌های 1 و 2
+road,way/28465607,سید آباد,,,show,geography,,Sayedabad,سیدآباد
+road,way/163831672 way/163832675,نور خدا سرک بلاکهای 2 و 3,,,show,plain_street,,"Nur-e Khuda, blocks 2 and 3",نور خدا، سرک بلاک‌های 2 و 3
+road,way/430412192,میدان سانچارکی(بندر تاشقرغان),,,replace,community_identity,keep the second name only,Tashqurghan Gate,بندر تاشقرغان
+road,way/140165934 way/140165936 way/1547402633 way/1547402635,بلوار مسعود شهید,Massoud Shahid Boulevard,,replace,political_figure,modern political figure,Tashqurghan Gate Road,جاده بندر تاشقرغان
+road,way/225451452 way/225451468,خیابان ابوریحان بیرونی,Abu Rayhan Al-Biruni Road,,care,historic,medieval scholar,Abu Rayhan al-Biruni Road,جاده ابوریحان بیرونی
+road,way/28464606,Etfaq Street,,,show,plain_street,,Etefaq Street,سرک اتفاق
+road,way/430442524,نوبهار نمبر1,,,show,plain_street,,Nawbahar No. 1,نوبهار نمبر ۱
+road,way/1409803586,Seven Street,Seven Street,سرک ۷,show,plain_street,,7th Street,سرک ۷
+road,way/163832665,بلاکهای 300 متره,,,show,plain_street,,Three Hundred Metre Blocks,بلاک‌های سه‌صد متره
+road,way/163832670 way/430442570,سرک بلاکهای هوایی,,,show,plain_street,,Hawayi Blocks Street,سرک بلاک‌های هوایی
+road,way/28465609,سرک بخدی,,,show,geography,old name of Balkh,Bakhdi Street,سرک بخدی
+road,way/430442549 way/430442554,نوبهار نمبر2,,,show,plain_street,,Nawbahar No. 2,نوبهار نمبر ۲
+road,way/28464608,کوچه میرزا قاسم,,,replace,real_person,private person,Old Bath Lane,کوچه حمام کهنه
+road,way/1547402634,سرک چینی فروشی,,,show,descriptive,,China Sellers' Street,سرک چینی‌فروشی
+road,way/430400453,قالین فروشی,,,show,descriptive,,Carpet Sellers' Street,سرک قالین‌فروشی
+road,way/1547402637 way/1547402638 way/1547402639 way/1547402640,چوک مخابرات,,,show,descriptive,,Telephone Square,چوک مخابرات
+road,way/28464609,سرک مخابرات,,,show,descriptive,,Telephone Street,سرک مخابرات
+road,way/163834283 way/163834295,بلوار شادیان,,,show,geography,,Shadian Road,جاده شادیان
+road,way/1547402628 way/430618132,سرک چوک ساعت تا قرارگاه جمعه اسک,,,hide,military_police,a person's base,,
+road,way/1085381466,کوچه خلیفه کبیر فلز کار,,,replace,real_person,private person,Metal Workers' Lane,کوچه فلزکاران
+road,way/430397062 way/430397063,بلوار خراسان,,,show,geography,,Khorasan Boulevard,بلوار خراسان
+road,way/163832688,نور خدا سرک بلاکهای 5 و 6,,,show,plain_street,,"Nur-e Khuda, blocks 5 and 6",نور خدا، سرک بلاک‌های 5 و 6
+road,way/1547437455,گذر حیات,,,show,geography,,Hayat Quarter Street,سرک گذر حیات
+road,way/789718879,Barmakian Road,,,care,historic,medieval family of Balkh,Barmakian Road,سرک برمکیان
+road,way/18248438,میدان فردوسی,,,care,historic,medieval poet,Ferdowsi Square,چوک فردوسی
+road,way/27953608 way/28464828 way/669657767,بلوار ساسانیان,Sasanian Boulevard,,show,plain_street,,Sasanian Boulevard,بلوار ساسانیان
+road,way/430412191,چوک جهاد,,,replace,slogan_commemoration,,South Square,چوک جنوب
+road,way/1547402627 way/981103878,Badam Bagh Road,,,show,geography,,Badam Bagh Road,سرک بادام‌باغ
+road,way/28464600,72 Asad,,,replace,junk,no plain name,Wheat Lane,کوچه گندم
+road,way/154415770 way/163832669,نور خدا سرک بلاکهای 3 و 4,,,show,plain_street,,"Nur-e Khuda, blocks 3 and 4",نور خدا، سرک بلاک‌های 3 و 4
+road,way/154415777,نور خدا سرک بلاکهای 4 و 5,,,show,plain_street,,"Nur-e Khuda, blocks 4 and 5",نور خدا، سرک بلاک‌های 4 و 5

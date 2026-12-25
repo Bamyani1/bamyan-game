@@ -28,7 +28,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | C | Crouch | |
 | R | | Get a stuck vehicle back on the road |
 | H | | Horn |
-| N | | Radio on or off |
+| N | | Radio: on, next station, off |
 | V | Change the view | Change the view |
 | P | Raise or lower the photo camera | |
 | X | | Look back |
@@ -39,6 +39,8 @@ For development, `npm run dev` serves the source on the same address. How to che
 | G | Guide book of real places | |
 | B | Bag: eat and drink what you carry | |
 | Z | Sit down anywhere | |
+
+In Sangar (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone.
 
 Every key can be changed under Controls, Your own keys. Your pictures (P) stay in the album in this browser, the last 60 of them.
 

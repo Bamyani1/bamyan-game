@@ -89,7 +89,7 @@ export const CEMETERY = [-744, -598, -697, -597, -667, -593, -628, -600, -605, -
 export const GRAVEWALL = [[-704, -598, -690, -596.6, -667, -595.6, -648, -596.6], [-644.8, -596.9, -628, -600.2, -612.4, -608.4, -612, -618]];
 export const LAWNS = [[-1074, 386, -1079, 396, -1088, 407, -1062, 398, -1071, 374], [-1048, 386, -1061, 378, -1053, 396, -1034, 390]];
 /** Signs that no other list has: Dari, English. */
-export const SIGNS: [string, string][] = [['هوتل بام بامیان', 'ROOF OF BAMYAN HOTEL'], ['پذیرش مسافران', 'CHECK-IN'], ['ثبت‌نام مریضان', 'REGISTRATION'], ['شورای ولایتی بامیان', 'PROVINCIAL COUNCIL'], ['مهمان‌خانه ولایت', "GOVERNOR'S GUEST HOUSE"], ['نوی کابل بانک', 'NEW KABUL BANK'], ['مرکز فرهنگی بامیان', 'CULTURAL CENTRE'], ['پولیس', 'POLICE'], ['چوک میر سید هاشم آغا', 'MIR SAYED HASHEM AQA SQUARE'], ['ایستگاه بس', 'BUS STATION']];
+export const SIGNS: [string, string][] = [['هوتل بام بامیان', 'ROOF OF BAMYAN HOTEL'], ['ثبت مسافرین', 'CHECK-IN'], ['ثبت‌نام مریضان', 'REGISTRATION'], ['شورای ولایتی بامیان', 'PROVINCIAL COUNCIL'], ['مهمان‌خانه ولایت', "GOVERNOR'S GUEST HOUSE"], ['نوی کابل بانک', 'NEW KABUL BANK'], ['مرکز فرهنگی بامیان', 'CULTURAL CENTRE'], ['پولیس', 'POLICE'], ['چوک میر سید هاشم آغا', 'MIR SAYED HASHEM AQA SQUARE'], ['ایستگاه بس', 'BUS STATION']];
 
 /** Car parks for the traffic: middle, direction of the cars, how many side by side. */
 export const PARKING: [number, number, number, number][] = [[-140, 1058, 0.337, 8], [350, 212, -0.27, 5], [548, -662, 0, 3], [628, -655, 0, 4], [-990, -605, 0.35, 8], [360, -188, 0, 6]];

@@ -1,7 +1,7 @@
 /** The valleys around the town: tiles of 1 x 1 km that are loaded ahead of the player and dropped behind (docs/BIGGER_MAP.md). */
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../plots';
-import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format'; import { FIT, TEST } from '../world';
+import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format'; import { here } from '../../city';
 import { feet } from '../amir/flats'; import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
 import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile, tidy } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
@@ -23,7 +23,7 @@ export function create(g: Game): System {
   /** Trunks that nobody can walk through; low growth (kind 3) gives way. */
   const trunks = (s: Spot) => { const T = s.tile!.d.trees; for (let q = 0; q < T.length; q += 6) { if (T[q + 3] === 3) continue; const x = T[q], y = T[q + 1], z = T[q + 2], r = 0.22 * T[q + 4]; g.physics.stream(x, z, 1, () => RAPIER.ColliderDesc.cylinder(2, r).setTranslation(x, y + 1.9, z).setCollisionGroups(groups(G.STATIC, 0xffff)), s); } };
   /** Which ground heights the light code sees: the picture repeats every 4 km, so each of its 16 squares shows the tile nearest to the camera. */
-  const core = g.engine.uniforms.tGroundH.value as THREE.DataTexture, low = J ? squares(core) : [], shown = Array.from({ length: 16 }, (_, q) => tileKey(q & 3, q >> 2)), one = new THREE.DataTexture(new Uint16Array(256 * 256), 256, 256, THREE.RedFormat, THREE.HalfFloatType), to = new THREE.Vector2();
+  const core = g.engine.uniforms.tGroundH.value as THREE.DataTexture, low = J ? squares(core) : [], shown = Array.from({ length: 16 }, (_, q) => (w.core ? tileKey(q & 3, q >> 2) : -1)), one = new THREE.DataTexture(new Uint16Array(256 * 256), 256, 256, THREE.RedFormat, THREE.HalfFloatType), to = new THREE.Vector2();
   const heights = () => { const a = tileAt(cam.x), b = tileAt(cam.z), near = (v: number, m: number) => v + ((((m - v) % 4) + 6) % 4) - 2; for (let q = 0; q < 16; q++) { const i = near(a, q & 3), k = near(b, q >> 2), key = tileKey(i, k); if (shown[q] === key) continue; const d = inCore(i, k) ? low[k * 4 + i] : spots.get(key)?.tile?.d.low; if (!d) continue; one.image = { data: d as Uint16Array<ArrayBuffer>, width: 256, height: 256 }; one.needsUpdate = true; g.engine.renderer.copyTextureToTexture(one, core, null, to.set((q & 3) * 256, (q >> 2) * 256)); shown[q] = key; return; } };
   const leave = (s: Spot) => { if (s.tile!.shown) g.emit('valley:leave', { i: s.i, k: s.k }); s.tile!.drop(); s.tile!.d.map.close(); g.physics.unstream(s); village?.leave(s.i, s.k); ground.delete(s.key); houses.delete(s.key); if (next === s) next = null; s.tile = null; s.state = 'none'; shown.forEach((q, n) => { if (q === s.key) shown[n] = -1; }); };
   /** Asks for tiles by where the camera will be, and lets go of those far behind. */
@@ -31,7 +31,7 @@ export function create(g: Game): System {
     const x = cam.x, z = cam.z; { const ux = (x - ox) / dt, uz = (z - oz) / dt, q = Math.hypot(ux, uz) > 60 ? 0 : 1; /* a jump is not a drive */ vx += (ux * q - vx) * 0.3; vz += (uz * q - vz) * 0.3; ox = x; oz = z; }
     let best: Spot | null = null, bd = NEAR; const now = performance.now();
     for (const s of list) {
-      const far = away(s, x, z); if (s.state === 'here') { if (far > DROP) leave(s); else if (village?.shown(s.i, s.k)) houses.add(s.key); else houses.delete(s.key); continue; } if (s.state === 'asked' || now < s.at) continue;
+      const far = away(s, x, z); if (s.state === 'here') { if (far > DROP) leave(s); else if (!houses.has(s.key) && village?.shown(s.i, s.k)) houses.add(s.key); continue; } if (s.state === 'asked' || now < s.at) continue;
       let d = far; for (let t = AHEAD / 3; t <= AHEAD; t += AHEAD / 3) d = Math.min(d, away(s, x + vx * t, z + vz * t) + 200); if (d < bd) { bd = d; best = s; }
     }
     if (best && asked < 2) { best.state = 'asked'; asked++; village?.enter(best.i, best.k); send({ t: 'load', i: best.i, k: best.k }); }
@@ -55,11 +55,11 @@ export function create(g: Game): System {
     name: 'valley',
     init() {
       if (!J || !w.light) return; W = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }); W.onmessage = (e: MessageEvent<GroundOut>) => inbox.push(e.data); W.onerror = (e) => console.error('valley worker', e.message);
-      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null, city: TEST }, [village.port]);
-      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses, FIT.has('hide') ? () => village!.hide : undefined); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caves = caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
+      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null, city: w.core ? null : here.tiles }, [village.port]);
+      const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caves = w.core ? caveMouths(g) : null; const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
       (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, ground, houses, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },
-    warm() { if (!caves) return []; bare = groundSample(g.terrain); return [bare.m, caves.warm()]; },
+    warm() { if (!W) return []; bare = groundSample(g.terrain); return caves ? [bare.m, caves.warm()] : [bare.m]; },
     warmed() { bare?.back(); bare = null; },
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); tidy(acc, list.every((s) => s.state === 'none')); acc = 0; } let ms = village!.update(dt);
