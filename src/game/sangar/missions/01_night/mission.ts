@@ -102,7 +102,7 @@ const NIGHT: TaleMission = {
     { id: 'wake', back: async (m) => { m.put('home'); await begin(m, false); }, enter: async (m) => {
       const g = m.g, P = g.player, n = await begin(m, false), h = P.position.clone(), D = n.dog; D.place(h.x + 2.6, h.z + 1.6, 1.0); D.body.rest = 'stand'; n.busy = true; const far = V(-60, 30, -190), e = (x: number, z: number, up: number): [number, number, number] => [h.x + x, g.world.heightAt(h.x + x, h.z + z) + up, h.z + z];
       await m.scene([
-        { secs: 2.1, cam: { from: e(4.5, 1.1, 0.75), to: e(4.3, 1.15, 0.78), look: e(2.6, 1.75, 0.78), fov: 36, dur: 2.4, ease: 'linear' }, do: () => n.growl(on(m, { x: -100, z: -160 }, 2)) },
+        { secs: 2.1, cam: { from: e(5.3, 1.05, 1.2), to: e(5.1, 1.1, 1.2), look: e(2.6, 2.3, 0.8), fov: 36, dur: 2.4, ease: 'linear' }, do: () => n.growl(on(m, { x: -100, z: -160 }, 2)) },
         /* over the wall: the whole valley, and the first big blast in it */
         { secs: 3, cam: { from: e(-9, -5, 6.2), to: e(-8, -4.4, 6.6), look: [far.x, h.y + 6, far.z], fov: 40, dur: 3.4, ease: 'linear' }, do: () => soon(m, 0.5, () => { n.fires.burst(far, 60); P.camera.shake(0.2, 0.9); g.audio.play('blast_far', { pos: V(h.x + 60, h.y + 5, h.z + 40) }); soon(m, 0.5, () => D.act('bark')); }) },
       ]); n.busy = false; D.heel(); g.audio.music('tense'); goal(m, GOAL.yard); m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard, true); m.teach('walk', TEACH.walk, { done: () => flat(P.position, h) > 2.5 }); m.teach('run', TEACH.run, { when: () => way > 0, done: () => flat(P.velocity, V()) > 4 }); n.roll(6, 60, 9);

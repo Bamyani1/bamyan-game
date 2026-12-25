@@ -15,13 +15,13 @@ export class Knees {
 }
 
 /** From A to B in an arc whose middle passes at the height `over`. */
-const arc = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: THREE.Vector3) => { const c = Math.max(2 * over - (A.y + B.y) / 2, (A.y + B.y) / 2), i = 1 - k; out.lerpVectors(A, B, k); out.y = i * i * A.y + 2 * i * k * c + k * k * B.y; return out; };
+const arc = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: THREE.Vector3, late = 1) => { const c = Math.max(2 * over - (A.y + B.y) / 2, (A.y + B.y) / 2); out.lerpVectors(A, B, k); k = Math.pow(k, late); const i = 1 - k; out.y = i * i * A.y + 2 * i * k * c + k * k * B.y; return out; };
 
 export interface Edge { /** where he stands */ from: THREE.Vector3; /** where he ends */ to: THREE.Vector3; /** the way he goes, level */ dir: THREE.Vector3; /** the near edge of the wall */ edge: THREE.Vector3; /** height of its top */ top: number; thick: number; /** down on the other side */ over: boolean; speed: number }
 /** Over a low wall with a foot and a hand on it, onto a ledge, or up a wall as high as he can reach. */
 export class Climb {
-  t = 0; dur: number; readonly high: boolean; private foot: [THREE.Vector3, THREE.Vector3] | null = null; private lead = 0; private side = V(); private h: number; private out = 0; private ankle = 0.1;
-  constructor(public e: Edge) { this.h = e.top - e.from.y; this.high = this.h > 1.15; this.dur = this.high ? 0.76 + 0.38 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022); this.side.set(e.dir.z, 0, -e.dir.x); }
+  t = 0; dur: number; readonly high: boolean; private foot: [THREE.Vector3, THREE.Vector3] | null = null; private lead = 0; private side = V(); private h: number; private out = 0; private ankle = 0.1; /** 0 out of a stand, 1 out of a run: then the foot needs longer up to the wall and rises late, under the hip and not through it */ private fast: number;
+  constructor(public e: Edge) { this.h = e.top - e.from.y; this.high = this.h > 1.15; this.dur = this.high ? 0.76 + 0.38 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022); this.side.set(e.dir.z, 0, -e.dir.x); this.fast = clamp((e.speed - 1.5) / 2.5); }
   /** Where he is, at the time u from 0 to 1. */
   at(u: number, out: THREE.Vector3) {
     const { from, to, edge, dir, top, over } = this.e; if (!this.high) { const peak = over ? top - 0.14 : to.y, up = over ? 0.52 : 0.72; out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3); out.y = u < up ? from.y + (peak - from.y) * part(u, Math.max(0.2 * Math.min(1, this.h / 0.8), 0.18 * Math.max(0, 1.2 - this.h)), up) /* the foot is up there first, then it lifts him */ : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6); return out; }
@@ -33,15 +33,15 @@ export class Climb {
     const { e, h } = this; root.updateMatrixWorld(); if (!this.foot) { this.foot = [r.bone('L_Foot', V()), r.bone('R_Foot', V())]; const d = (i: number) => this.foot![i].dot(e.dir); this.lead = d(0) > d(1) + 0.12 ? 1 : 0; /* the rear foot swings up, the front one pushes off */ this.ankle = r.lib.ankle * r.bs; }
     if (u >= 1) this.out += dt / 0.13; const keep = 1 - ease(this.out); if (this.out >= 1) { this.free(r); return false; }
     for (let i = 0; i < 2; i++) {
-      const s = i ? -0.11 : 0.11, first = i === this.lead, A = this.foot[i], on = Math.min(0.16, e.thick / 2), P = _b;
+      const s = i ? -0.11 : 0.11, first = i === this.lead, A = this.foot[i], on = Math.min(0.16, e.thick / 2), P = _b, q = this.fast; if (q > 0 && u * 12 + 0.25 < 1) r.bone(i ? 'R_Foot' : 'L_Foot', A); /* a foot still on its way is caught, not pulled back */
       if (this.high) {
         const F = first ? [0.1, 0.3, 0.5, 0.78, 0.36] : [0.2, 0.44, 0.66, 0.96, 0.58]; this.spot(-0.17, s, e.from.y + h * F[4] - 0.12, _a); if (u < F[2]) arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P); else { if (first) this.spot(on, s, e.top, _c); else this.land(s, 0, _c); arc(_a, _c, e.top + this.ankle + 0.1, part(u, F[2], F[3]), P); }
         if (first && e.over && u > 0.84) { this.land(s, 0.1, _a); arc(_c, _a, _c.y, part(u, 0.84, 1), P); }
-      } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.34), P); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
+      } else if (first) { this.spot(on, s, e.top, _c); arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.34 + 0.1 * q), P, 1 + 0.8 * q); if (e.over && u > 0.66) { this.land(s, 0.3, _a); arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P); } }
       else { this.land(s, e.over ? -0.02 : 0, _c); arc(A, _c, e.top + this.ankle + 0.16, part(u, 0.33, 0.92), P); }
-      const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it, and up in front of it */ f.y = Math.min(f.y, _c.y - near + (z * z) / near); r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
+      const f = root.worldToLocal(r.footT[i].copy(P)); r.local(i ? 'R_Thigh' : 'L_Thigh', _c); const z = f.z - _c.z, near = 0.42 * r.bs; /* never through the hip: under it, and up in front of it */ { const lim = _c.y - near + (z * z) / near, d = lim - f.y, m = 0.08 * q; f.y = d >= m ? f.y : d <= -m ? lim : lim - ((d + m) * (d + m)) / (4 * m); } r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
       // hands on the edge: one for a low wall, both for a high one
-      const both = h > 0.6, w = h < 0.5 ? 0 : this.high ? part(u, 0, 0.14) * (1 - part(u, 0.82, 0.94)) : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2) * (1 - part(u, 0.5, 0.68)); this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a); root.worldToLocal(r.handT[i].copy(_a)); r.handW[i] = w;
+      const both = h > 0.6, w = h < 0.5 ? 0 : this.high ? part(u, 0, 0.14) * (1 - part(u, 0.82, 0.94)) : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2 + 0.1 * q) * (1 - part(u, 0.5, 0.68)); this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a); root.worldToLocal(r.handT[i].copy(_a)); r.handW[i] = w;
     }
     r.bend = Math.max(r.bend, (this.high ? 1.15 * part(u, 0.24, 0.5) * (1 - part(u, 0.78, 1)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)))); return true;
   }
