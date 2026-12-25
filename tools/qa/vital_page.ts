@@ -42,6 +42,14 @@ Object.assign(window, {
         if (shots.some((x) => x >= t && x < t + dt - 1e-9)) views.forEach((V, k) => pics[k].push(shot(V))); }
       return { pics, log };
     },
+    /** Milliseconds per frame: the whole pose of one near body, and of that the signs of life alone (breath, bends, face). */
+    cost(n = 4000) {
+      const r = W.rig, dt = 1 / 60, v = r.vital, live = (r as unknown as { live(dt: number): void }), none = () => undefined; stand(r); v.air = 0.6; v.cold = 0.5; for (let i = 0; i < 200; i++) r.update(dt);
+      let t = performance.now(); for (let i = 0; i < n; i++) r.update(dt); const all = (performance.now() - t) / n;
+      t = performance.now(); for (let i = 0; i < n * 5; i++) { v.step(dt, 0); v.bend(none, none); } const vital = (performance.now() - t) / (n * 5);
+      t = performance.now(); for (let i = 0; i < n * 5; i++) live.live(dt); const face = (performance.now() - t) / (n * 5);
+      return { all: +all.toFixed(4), vital: +vital.toFixed(4), face: +face.toFixed(4) };
+    },
     /** One picture of each face. */
     faces(V: View) {
       const r = W.rig, dt = 1 / 60, pics: string[] = [];
