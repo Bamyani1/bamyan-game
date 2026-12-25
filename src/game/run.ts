@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import type { CameraShot, Game, Npc, NpcModel, V3, Vehicle, VehicleKind } from '../core/types';
-import { spot, vec, type Spot } from './kit';
+import { readTime } from '../core/read'; import { spot, vec, type Spot } from './kit';
 import type { TaleInfo } from './sangar/info';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
 export interface Step { id: string; back?(m: Run): void | Promise<void>; enter?(m: Run): void | Promise<void>; update?(m: Run, dt: number): boolean | void; exit?(m: Run): void }
 export interface Mission extends Partial<TaleInfo> { id: string; title: string; dari: string; sub: string; at: string; hour: number; traffic: number; ambient: number; heat: boolean; /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0]; next?: string; pay?: number; steps: Step[] }
+/** Who speaks, the English line, the Dari line. */
+export type Said = [who: string, en: string, /** a few lines of chapter two still wait for theirs */ fa?: string];
 export interface Beat { who?: string; text?: string; dari?: string; secs?: number; cam?: CameraShot | (() => CameraShot); do?: () => void }
 /** Jan Mohsen's motorbike, the same red one in every mission. */
 export const BIKE = 0x7a1512;
@@ -42,7 +44,9 @@ export class Run {
   goal(text: string | null, detail?: string) { this.g.ui.objective(text, detail); }
   say(who: string, text: string, dari?: string, secs?: number) { return this.guard(this.g.ui.say(who, text, dari, secs)); }
   /** Lines that play while the action goes on. */
-  chat(lines: [string, string, string?][]) { for (const l of lines) void this.g.ui.say(...l); }
+  chat(lines: Said[]) { for (const l of lines) void this.g.ui.say(...l); }
+  /** A word about this very moment; left out while somebody speaks. */
+  remark([who, en, fa = '']: Said) { this.g.ui.remark(who, [en, fa]); }
   mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: string, beam = false) { this.g.ui.mark({ id, pos: typeof w === 'function' ? w : this.at(w), kind, label, beam }); this.after(() => this.g.ui.unmark(id), true); }
   /** Goal with a marker, done when Jan Mohsen is there. `car` keeps him in that vehicle. */
   async reach(text: string, detail: string | undefined, w: Where, o: { r?: number; foot?: boolean; stop?: boolean; car?: Vehicle; carName?: string; beam?: boolean; label?: string } = {}) {
@@ -64,8 +68,8 @@ export class Run {
   still() { const g = this.g, s = this.last; if (!s || g.time - this.ended > 0.1) return; g.ui.hud(false); g.ui.letterbox(true); g.player.setControl(false); void g.player.camera.cinematic([{ ...s, from: s.to ?? s.from, to: undefined, look: s.lookTo ?? s.look, lookTo: undefined, fov: s.fovTo ?? s.fov, fovTo: undefined, dur: 1 }], { hold: true }); }
   /** Cutscene. Enter goes to the next line, holding it skips the rest. */
   async scene(beats: Beat[]) {
-    const g = this.g, cam = g.player.camera; this.skipAll = false; g.ui.hud(false); g.ui.letterbox(true); g.player.setControl(false); const end = () => { this.ended = g.time; g.ui.letterbox(false); g.ui.hud(true); g.player.setControl(true); cam.release(); };
-    try { for (const b of beats) { b.do?.(); if (this.skipAll) continue; const secs = b.secs ?? (b.text ? Math.max(2.1, 1.2 + b.text.split(' ').length * 0.35) : 2.5); if (b.cam) { const s = typeof b.cam === 'function' ? b.cam() : b.cam; this.last = s; const card = b === beats[0] && this.step === 0 && b.text ? 4.6 : 0; void cam.cinematic([{ ...s, dur: Math.max(secs, 0.1) + card }], { hold: true }); } if (b.text) await this.guard(g.ui.say(b.who ?? '', b.text, b.dari, secs)); else { let t = 0; await this.until((dt) => (t += dt) >= secs || this.skipAll || (t > 0.3 && (g.input.pressed('Enter') || g.input.pressed('Space')))); } } } finally { end(); }
+    const g = this.g, cam = g.player.camera; this.skipAll = false; /* nothing said on the road runs on into the pictures of the scene */ g.ui.hush(); g.ui.hud(false); g.ui.letterbox(true); g.player.setControl(false); const end = () => { this.ended = g.time; g.ui.letterbox(false); g.ui.hud(true); g.player.setControl(true); cam.release(); };
+    try { for (const b of beats) { b.do?.(); if (this.skipAll) continue; const secs = Math.max(b.secs ?? (b.text ? 0 : 2.5), b.text ? readTime(b.text, g.settings.dari ? b.dari : '') : 0); if (b.cam) { const s = typeof b.cam === 'function' ? b.cam() : b.cam; this.last = s; const card = b === beats[0] && this.step === 0 && b.text ? 4.6 : 0; void cam.cinematic([{ ...s, dur: Math.max(secs, 0.1) + card }], { hold: true }); } if (b.text) await this.guard(g.ui.say(b.who ?? '', b.text, b.dari, secs)); else { let t = 0; await this.until((dt) => (t += dt) >= secs || this.skipAll || (t > 0.3 && (g.input.pressed('Enter') || g.input.pressed('Space')))); } } } finally { end(); }
   }
 }
 export const safe = (f: () => void) => { try { f(); } catch (e) { console.warn('clean-up', e); } };

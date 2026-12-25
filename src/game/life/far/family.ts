@@ -6,6 +6,7 @@ import type { Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { Hands, V, clamp } from '../hands';
 import { gap, housesBy, inside, treesBy } from './land';
+import type { Pair } from '../../../core/read';
 /** Who stands in the picture: place across, and how long they keep still. */
 const FOLK: { m: NpcModel; n: string; x: number; tall: number; still: [number, number]; runs?: boolean }[] = [
   { m: 'boy', n: 'The son', x: 1.5, tall: 1.2, still: [2.2, 4], runs: true }, { m: 'man_c', n: 'The father', x: 0.8, tall: 1.68, still: [6, 12] }, { m: 'woman_c', n: 'The grandmother', x: 0.05, tall: 1.5, still: [4, 8] }, { m: 'woman_a', n: 'The mother', x: -0.7, tall: 1.6, still: [5, 9] }, { m: 'boy', n: 'The nephew', x: -1.4, tall: 1.2, still: [2.6, 5], runs: true },
@@ -36,19 +37,19 @@ export class Family extends Act {
   }
   private hold(s: Sitter) { const [a, b] = s.f.still; return a + Math.random() * (b - a); }
   /** Looks at the camera now. */ private eyes(s: Sitter) { const d = this.spot.yaw + Math.PI - s.p.yaw; return s.at === 'still' && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.35; }
-  begin() { this.cx = 1.6; this.cz = -0.6; this.t = this.wait = this.call = 0; this.earned = 0; this.frame(0.9); void this.g.ui.say('The father', 'All five of us, please, and the falling water. My mother says the water can wait if there is no room.', 'لطفاً یک عکس.', 4.2); }
+  begin() { this.cx = 1.6; this.cz = -0.6; this.t = this.wait = this.call = 0; this.earned = 0; this.frame(0.9); void this.g.ui.say('The father', ['Please take a picture of us. All five of us, with the waterfall behind us.', 'لطفاً یک عکس ما را بگیر. هر پنج نفر ما، با آبشار پشت سر ما.'], undefined, 4.2); }
   private frame(dur: number) { /* seen from his own place he is not in his own picture */ this.L.hero.camera.eyes = Math.hypot(this.cx, this.cz + 0.4) < 0.9; const e = this.w(this.cx, 1.56, 0.45 + this.cz, _a), t = this.w(this.cx * 0.55, 1.12, AWAY, _b); t.y = this.folk.reduce((a, s) => a + s.home.y, 0) / this.folk.length + 1.12; this.L.view(e.clone(), t.clone(), this.fov, dur); }
   /** How the picture would be now. */
   private judge() { const c = this.g.camera; c.updateMatrixWorld(); let inn = 0, eyes = 0, lo = 9, hi = -9; for (const s of this.folk) { _v.copy(s.p.position).setY(s.p.position.y + s.f.tall).project(c); const f = _b.copy(s.p.position).setY(s.p.position.y + 0.1).project(c); if (Math.abs(_v.x) < 0.9 && Math.abs(_v.y) < 0.9 && f.y > -1.02 && _v.z < 1) { inn++; if (this.eyes(s)) eyes++; } lo = Math.min(lo, _v.x); hi = Math.max(hi, _v.x); } this.seen = { inn, eyes, size: (hi - lo) / 2 }; }
   tick(dt: number) {
     const i = this.g.input, g = this.g; this.t += dt; this.call -= dt; this.wait -= dt; const x = (i.down('KeyA') ? 1 : 0) - (i.down('KeyD') ? 1 : 0), z = (i.down('KeyW') ? 1 : 0) - (i.down('KeyS') ? 1 : 0); if (this.t > 0.95 && (x || z)) { this.cx = clamp(this.cx + x * dt * 1.1, -2.2, 2.2); this.cz = clamp(this.cz + z * dt * 1.1, -1.6, 2.4); this.frame(0.02); }
-    if (i.pressed('KeyQ') && this.call <= 0) { this.call = 6.5; void g.ui.say('Jan Mohsen', ['Everybody, look here!', 'One, two, and look at me!', 'Whoever looks away does the dishes!'][Math.floor(Math.random() * 3)], undefined, 1.8); for (const s of this.folk) { s.at = 'still'; /* the boys come running, stand for a moment and are gone */ s.t = s.f.runs ? 1.7 + Math.random() * 0.9 : 1.6 + this.hold(s) * 0.75; } }
+    if (i.pressed('KeyQ') && this.call <= 0) { this.call = 6.5; void g.ui.say('Jan Mohsen', ([['Everybody, look here!', 'همه اینجا را ببینین!'], ['One, two, three, look at me!', 'یک، دو، سه، طرف مه ببینین!'], ['Whoever looks away washes the dishes!', 'هر کس طرف دیگر دید، ظرف‌ها را می‌شوید!']] as Pair[])[Math.floor(Math.random() * 3)], undefined, 1.8); for (const s of this.folk) { s.at = 'still'; /* the boys come running, stand for a moment and are gone */ s.t = s.f.runs ? 1.7 + Math.random() * 0.9 : 1.6 + this.hold(s) * 0.75; } }
     this.judge(); const S = this.seen; if (i.pressed('KeyE') && this.t > 1 && this.wait <= 0) { this.shoot(); if (!this.on) return; }
     this.L.ui.panel({ title: this.info.title, note: `Picture ${Math.min(SHOTS, this.n + 1)} of ${SHOTS}. ${S.inn < 5 ? `${S.inn} of 5 are in it` : S.size < 0.36 ? 'All five, but small. Go closer' : `${S.eyes} of 5 look at you`}`, main: ['E', 'Take the picture'], keys: [['A D', 'Step aside'], ['W S', 'Closer, back'], ['Q', this.call > 0 ? 'They have just heard you' : 'Look here!'], ['X', 'Leave']] });
   }
   private shoot() {
     const g = this.g, { inn, eyes, size } = this.seen, pay = inn < 5 ? 5 : 10 + eyes * 2 + (eyes === 5 ? 5 : 0) + (size >= 0.36 ? 5 : 0); this.wait = 2.6; this.n++; this.best = Math.max(this.best, pay); this.earned += pay; this.blink(); g.audio.play('ui_click', { vol: 1, rate: 0.7 }); this.L.pay(pay); this.L.rest(-0.3);
-    void g.ui.say(inn < 5 ? 'The mother' : eyes === 5 ? 'The grandmother' : 'The father', inn < 5 ? 'Where is the rest of us? This is a picture of a family with a hole in it.' : eyes === 5 ? 'Everybody looks! Even my son! This one goes on the wall.' : eyes > 2 ? 'Good, good. One of us looks at a bird. There is always a bird.' : 'We look as if we heard something.', undefined, 3);
+    void g.ui.say(inn < 5 ? 'The mother' : eyes === 5 ? 'The grandmother' : 'The father', inn < 5 ? ['Somebody is missing in this picture!', 'در این عکس یک کس نیست!'] : eyes === 5 ? ['Everybody is looking, even my son! This one goes on the wall.', 'همه سیل می‌کنند، حتی بچیم! این را در دیوار می‌زنیم.'] : eyes > 2 ? ['Good, good. But one of us is looking away.', 'خوب، خوب است. مگر یکی ما طرف دیگر سیل می‌کند.'] : ['Nobody is looking at the camera!', 'هیچ کس طرف کمره سیل نمی‌کند!'], undefined, 3);
     if (this.n < SHOTS) return; this.closed = true; this.L.done('family', this.best); this.L.friend('The father', 1); g.ui.toast(this.info.title, `${this.earned} afghani for ${SHOTS} pictures.`); this.L.stop();
   }
   /** The shutter: the picture goes dark for a moment. */
