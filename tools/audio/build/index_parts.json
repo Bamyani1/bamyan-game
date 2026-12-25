@@ -1238,5 +1238,17 @@
 "wolf_paws": {
 "slot": 0.2,
 "takes": 10
+},
+"stamp": {
+"slot": 0.48,
+"takes": 4
+},
+"speaker_on": {
+"slot": 1.38,
+"takes": 3
+},
+"speaker_off": {
+"slot": 0.29,
+"takes": 2
 }
 }

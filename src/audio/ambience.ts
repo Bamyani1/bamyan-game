@@ -107,7 +107,7 @@ export class Ambience {
     this.set('gust', (0.85 * step(0.25, 0.9, blow) + 0.12 * high) * (1 - 0.7 * ind), e); this.set('wind_holes', nearCliff * (0.22 + 0.7 * blow) * gust * (1 - 0.5 * ind), e);
     this.set('leaves', (1 - 0.92 * bare) * (0.6 * tree + 0.25 * pop) * gust * (0.55 + 1.3 * force), e, 0.96 + 0.16 * force); this.set('wheat', 1.5 * wheat * step(0.4, 0.8, g.sky.look.crop) * (0.35 + 1.1 * force) * (1 - clamp(rain * 2)), e, 0.95 + 0.1 * force);
     this.set('crickets', 1.05 * night * (1 - step(0.08, 0.3, cold)) * clamp(field * 1.2 + tree * 0.4) * (1 - 0.6 * urban) * calm, e); const din = hours(H, 7.3, 18.8) * (1 - 0.5 * clamp(rain + dust)), amid = 1 - step(8, 60, bz); this.set('bazaar', (1.1 * market * amid * (1 - 0.5 * clamp(rain + dust)) + 0.12 * ward) * out, e); this.murmur(e, clamp(x, -46, 1274), zr, bz, din * (1 - amid) * out); this.set('birds', 0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm, e);
-    this.set('kids_far', 0.3 * lanes * hours(H, 13.3, 18.6) * calm * out, e);
+    this.set('kids_far', this.silenced ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * calm * out, e);
     const sheltered = ind > 0.35; this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e); this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e); this.set('rain_leaves', 1.2 * rain * tree * (1 - ind), e); this.set('dust_hiss', 0.8 * dust * (1 - 0.8 * ind), e);
     // River: one place at the nearest point of the water, a slow and a fast voice mixed by how the water runs there.
     let bd = 1e9, bi = -1; const R = this.river; for (let i = 0; i < R.length; i += 5) { const d = (R[i] - x) ** 2 + (R[i + 2] - z) ** 2; if (d < bd) { bd = d; bi = i; } } bd = Math.sqrt(bd);
@@ -123,12 +123,14 @@ export class Ambience {
     this.stir.update(e, x, o.y, z, blow, out, !!this.dv);
     // Band-e Amir has its own water and no town.
     const lake = !!(w as unknown as { atLakes?: boolean }).atLakes; if (lake) this.lakes.update(e, x, z, blow, out); else if (this.wasLake) this.lakes.stop(); this.wasLake = lake; this.flock(e, x, z, out, hush);
-    // Loops at fixed places.
-    for (const k of this.spots) { const d = Math.hypot(k.x - x, k.z - z), open = H > k.a && H < k.b; if (open && d < k.reach && !k.h) { if (m.live < CAP - 6) k.h = m.loop(k.name, { pos: new THREE.Vector3(k.x, k.y, k.z), vol: k.vol, ref: k.ref }); } else if (k.h && (!open || d > k.reach * 1.25)) { k.h.stop(1.5); k.h = null; } }
+    // Loops at fixed places. In a town under the Dark Army no music plays and no child is out.
+    for (const k of this.spots) { const d = Math.hypot(k.x - x, k.z - z), open = H > k.a && H < k.b && !(this.silenced && (k.name === 'radio' || k.name === 'kids_far')); if (open && d < k.reach && !k.h) { if (m.live < CAP - 6) k.h = m.loop(k.name, { pos: new THREE.Vector3(k.x, k.y, k.z), vol: k.vol, ref: k.ref }); } else if (k.h && (!open || d > k.reach * 1.25)) { k.h.stop(1.5); k.h = null; } }
     for (let i = this.movers.length - 1; i >= 0; i--) { const v = this.movers[i]; v.t -= e; v.pos.x += v.vx * e; v.pos.z += v.vz * e; v.h.set({ vol: v.vol * clamp(v.t / 3), pos: v.pos }); if (Math.hypot(v.pos.x - x, v.pos.z - z) > 600) v.t = 0; if (v.t <= 0) { v.h.stop(1); this.movers.splice(i, 1); } }
     this.events(e, H, { day, night, field, tree, urban, market, lanes, high, nearCliff, cd, ci, bd, airport, air, calm, out, rain, blow, cold });
     const n = this.info; n.high = high; n.tree = tree; n.poplar = pop; n.field = field; n.wheat = wheat; n.urban = urban; n.market = market; n.lanes = lanes; n.river = bd; n.fast = bi >= 0 ? R[bi + 4] : 0; n.cliff = cd; n.airport = airport; n.hospital = ward; n.ditch = q.on ? 1 : 0; n.indoor = ind; n.cave = this.cave; n.niche = this.niche; n.rain = rain; n.wind = blow; n.dust = dust; for (const b of BEDS) n[b] = this.lev[b];
   }
+  /** Schools are closed and music is forbidden (game/town). */
+  private get silenced() { const s = (this.g as { town?: { state: string | null } }).town?.state; return s === 'occupied' || s === 'retaken'; }
   /** From outside, the bazaar is heard from where it lies. */
   private bm: LoopHandle | null = null; private bp = new THREE.Vector3(); private bq = { vol: 0, pos: this.bp };
   private murmur(e: number, x: number, z: number, d: number, v: number) {
@@ -193,7 +195,7 @@ export class Ambience {
     if (p.rain > 0.35 && this.g.sky.kind !== 'storm' /* there every clap has its flash, see air.ts */ && this.due('thunder', e, 55)) this.far('thunder', 350, 800, 0.55 + rnd() * 0.35, 120);
     // The school bell rings as the hour passes it.
     if (this.schools.some((s) => Math.hypot(s.x - x, s.z - z) < 400)) this.want('school_bell'); // loaded before it is due, or the first ring is dropped
-    if (this.lastH >= 0 && H > this.lastH && H - this.lastH < 0.3) for (const b of BELLS) if (this.lastH < b && H >= b) for (const s of this.schools) if (Math.hypot(s.x - x, s.z - z) < 300) { const y = w.heightAt(s.x, s.z) + 3; m.shot('school_bell', 0.9, 1, true, s.x, y, s.z); break; }
+    if (this.lastH >= 0 && H > this.lastH && H - this.lastH < 0.3 && !this.silenced) for (const b of BELLS) if (this.lastH < b && H >= b) for (const s of this.schools) if (Math.hypot(s.x - x, s.z - z) < 300) { const y = w.heightAt(s.x, s.z) + 3; m.shot('school_bell', 0.9, 1, true, s.x, y, s.z); break; }
     this.lastH = H;
   }
 }
