@@ -22,6 +22,8 @@ const say = (m: Run, l: Line, o: Beat = {}): Beat => ({ who: speaker(l[0], m.dat
 const chat = (m: Run, ...l: Line[]) => m.chat(l.map((q) => [speaker(q[0], m.data.hero), q[1], q[2]]));
 /** A scene during which nobody looks for him. */
 const scene = async (m: Run, b: Beat[]) => { m.data.scene = true; try { await m.scene(b); } finally { m.data.scene = false; } };
+/** A soft light between two people who talk in the night, so that their faces can be seen. */
+const faces = (m: Run, a: V3, b: V3) => { m.g.world.glow = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 3, z: (a.z + b.z) / 2 }; return () => { m.g.world.glow = null; }; };
 const ground = (m: Run, [x, z]: readonly [number, number]): V3 => vec({ x, z, y: m.g.world.floorAt(x, z, m.g.world.heightAt(x, z) + 1) });
 const pal = (m: Run, p: V3, yaw: number) => { const jan = m.data.hero !== 'latif'; return m.person('pal', jan ? MATE.model : 'hero', speaker(PAL, m.data.hero), { x: p.x, y: p.y, z: p.z, yaw }, jan ? { look: MATE.look } : {}) as Person; };
 /** What every part needs: quiet music, the wire outside, and a limit to how far he may go. */
@@ -47,7 +49,7 @@ const EXCHANGE: TaleMission = {
     { id: 'street', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); m.data.out = true; const s = ground(m, START), to = ground(m, CORNER); m.put({ x: s.x, y: s.y, z: s.z, yaw: 0.1 }); const r = pal(m, ground(m, [START[0] + 1.8, START[1] - 0.8]), 0.1); r.follow(P.position, 2); void g.ui.fade(0, 0.6); chat(m, ROAD.wire); await m.reach(...GOAL.follow, to, { r: 4.5, beam: true });
       r.follow(null); const w = new Watch(m, { far: 14, keen: 0.75 }), way = ROUND.map((q) => ground(m, q)); w.add('guard', way); const door = ground(m, DOOR); r.faceTo(door);
-      await scene(m, [{ cam: { from: [CORNER[0] - 1, to.y + 3.4, CORNER[1] - 3], to: [CORNER[0] + 2, to.y + 3.2, CORNER[1] - 1], look: [-44, door.y + 1.6, 256], fov: 44, dur: 6, ease: 'linear' }, ...say(m, ROAD.guard) }, say(m, ROAD.stay, { cam: two(m, () => P.position, () => r.position).b })]);
+      let dim = () => {}; m.after(() => dim(), true); await scene(m, [{ cam: { from: [-58, door.y + 2.2, 247], to: [-56, door.y + 2.1, 248.5], look: [-45.2, door.y + 1.5, 256.5], fov: 46, dur: 7, ease: 'linear' }, ...say(m, ROAD.guard) }, say(m, ROAD.stay, { do: () => { dim = faces(m, P.position, r.position); }, cam: two(m, () => P.position, () => r.position).b })]); dim();
       const e = press(m, 'xdoor', door, DO.enter, DO.door, () => w.angry); await sneak(m, w, () => { m.goal(...GOAL.door); e.show(); }, e.done); e.off(); g.audio.play('door_creak', { pos: door }); await m.guard(g.ui.fade(1, 0.4)); w.clear(); r.remove(); m.people.delete('pal');
     } },
     { id: 'lines', back: begin, enter: async (m) => {
@@ -73,7 +75,7 @@ const EXCHANGE: TaleMission = {
     } },
     { id: 'end', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); m.data.out = true; const door = ground(m, [DOOR[0] - 1.4, DOOR[1]]), to = ground(m, CORNER); m.put({ x: door.x, y: door.y, z: door.z, yaw: -2.6 }); const r = pal(m, to, 0.6); face(m, r); void g.ui.fade(0, 0.6); await m.reach(...GOAL.friend, to, { r: 3.2, foot: true, beam: true });
-      P.crouching = false; const c = two(m, () => P.position, () => r.position), latif = m.data.hero === 'latif' ? c.a : c.b, jan = m.data.hero === 'latif' ? c.b : c.a; await m.scene([say(m, END.copper, { cam: c.b }), say(m, END.know, { cam: c.a }), say(m, END.mine, { cam: latif }), say(m, END.first, { cam: jan })]);
+      P.crouching = false; const c = two(m, () => P.position, () => r.position), latif = m.data.hero === 'latif' ? c.a : c.b, jan = m.data.hero === 'latif' ? c.b : c.a; m.after(faces(m, P.position, r.position)); await m.scene([say(m, END.copper, { cam: c.b }), say(m, END.know, { cam: c.a }), say(m, END.mine, { cam: latif }), say(m, END.first, { cam: jan })]);
       const s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], ['Lines tried', tries(k.tries ?? 0)], ['Seen by a guard', m.data.seen ? 'yes' : 'no']];
     } },
   ],
