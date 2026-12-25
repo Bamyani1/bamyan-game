@@ -4,119 +4,127 @@ import { HERO, MATE, THEM } from '../../words';
 export type { Pair };
 export type Said = readonly [who: string, en: string, dari: string];
 const N = HERO, L = MATE.name, B = THEM.boss, G = THEM.one;
-export const secs = (l: Said) => readTime(l[1], l[2]);
+/** Longer than the game's own reading time: whoever hears of the numbers for the first time also has to think. */
+export const secs = (l: Said) => 0.4 + 1.15 * readTime(l[1], l[2]);
 
 export const TITLE: Pair = ['Fifty-Five and Thirty-Eight', 'پنجاه و پنج و سی و هشت'];
-export const SUB: Pair = ['Take the charges off the cliff. Not one shot.', 'صندوق‌ها را از کوه خنثا کن. حتی یک مرمی هم نی.'];
-export const HINT: Pair = [`${L} is waiting at the foot of the great niche, after midnight`, `${MATE.dari} بعد از نیم شب پای تاق کلان منتظر است`];
+export const SUB: Pair = ['Take the explosives out of the Buddha cliff at night, without one shot.', 'مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی.'];
+export const HINT: Pair = [`The Dark Army has put explosives in the Buddha cliff. ${L} waits for you at the great niche.`, `${THEM.dari} در کوه بودا مواد انفجاری مانده است. ${MATE.dari} پیش تاق کلان منتظر توست.`];
 
 export const FOOT = [
-  [L, 'One in the morning. Three men are on the stairs, each with a lantern. And in the rock are the boxes.', 'یک بجهٔ شب است. سه نفر در زینه‌ها هستند، هر کدام با یک چراغ. و در دل کوه، صندوق‌ها.'],
-  [N, `If the valley rises, ${B} brings the cliff down. As long as he can do that, nobody dares.`, `اگر مردم بخیزند، ${THEM.bossDari} کوه را می‌پرانه. تا وقتی این کار از دستش می‌آید، هیچ کس جرئت نمی‌کنه.`],
-  [L, 'So tonight we take it out of his hand.', 'پس امشب از دستش می‌گیریم.'],
-  [N, 'Without one shot. These walls have heard enough.', 'بی یک مرمی. این دیوارها بس شنیده‌اند.'],
-  [L, 'Then leave me the rifle. How will you know the right cords?', 'پس تفنگ را به من بان. تارهای درست را چطور می‌شناسی؟'],
-  [N, `${B} numbered them himself. He has only ever known one game.`, `${THEM.bossDari} خودش نمبر زده. او در زندگی فقط یک بازی را یاد دارد.`],
-  [L, 'I stay here with Gorgak. When his ears go up, I tell you.', 'من با گرگک همینجا می‌مانم. گوش‌هایش که تیز شد، برایت می‌گویم.'],
+  [L, 'Qader has put five boxes of explosives in this cliff.', 'قادر پنج صندوق مواد انفجاری در این کوه مانده است.'],
+  [N, 'He says: if the valley rises, I blow up the cliff. So nobody dares to fight him.', 'می‌گوید: اگر مردم بخیزند، کوه را می‌پرانم. به همین خاطر هیچ کس با او جنگ نمی‌کند.'],
+  [L, 'Then we make the boxes harmless tonight. He must not notice, so nobody shoots.', 'پس امشب صندوق‌ها را بی‌خطر می‌کنیم. او نباید خبر شود، پس هیچ کس فیر نمی‌کند.'],
+  [N, 'I go up the stairs in the rock. You help me on the radio.', 'من از زینهٔ داخل کوه بالا می‌روم. تو در رادیو کمکم کن.'],
 ] as const satisfies readonly Said[];
 
 export const STAIRS = {
-  first: [L, 'The first one walks from landing to landing. At each end he stops and looks at the wall.', 'اولی از یک صفه تا صفهٔ دیگر می‌رود. در هر سر می‌ایستد و دیوار را سیل می‌کنه.'],
-  cable: [N, 'Old rock, new cable. It goes up.', 'سنگ کهنه، سیم نو. بالا می‌رود.'],
-  held: [N, 'Sleep. In the morning somebody will untie you.', 'خواب شو. صبح کسی بازت می‌کنه.'],
-  asleep: [N, 'This one guards his dreams.', 'این یکی از خواب‌هایش پهره می‌کنه.'],
-  third: [L, 'Gorgak lifts his ears. Somebody is at the windows, up behind the head.', 'گرگک گوش‌هایش را تیز کرد. کسی پیش کلکین‌هاست، بالا پشت سر.'],
+  first: [L, 'Three guards are inside. The first is right above you. Wait until he turns his back.', 'سه پهره‌دار داخل است. اولی بالای سرت است. صبر کن تا پشتش را بگرداند.'],
+  cable: [N, 'This black cable goes from box to box. I follow it.', 'این سیم سیاه از یک صندوق به صندوق دیگر می‌رود. از پشتش می‌روم.'],
+  held: [N, 'Quiet. Nothing happens to you. In the morning somebody unties you.', 'آرام باش. چیزی نمی‌شود. صبح کسی دست‌هایت را باز می‌کند.'],
+  asleep: [L, 'The second one is asleep. Stay crouched and walk past him.', 'دومی خواب است. خمیده از پیشش تیر شو.'],
+  third: [L, 'Now the third guard. He looks out of the windows. Walk behind his back.', 'حالا پهره‌دار سوم. از کلکین بیرون را می‌بیند. از پشت سرش برو.'],
 } as const satisfies Record<string, Said>;
 
 export const BOX = {
-  first: [
-    [N, 'A number on the lid: fifty-five. And a number on every cord.', 'سر سرپوش یک نمبر است: پنجاه و پنج. و سر هر تار هم یک نمبر.'],
-    [L, "Fifty-five. That is Salsal's height in metres.", 'پنجاه و پنج. قد صلصال به متر.'],
-    [N, 'We played this in the caves. Two stones that make the number are friends. The one left over is a liar.', 'این را در سموچ‌ها بازی می‌کردیم. دو سنگ که نمبر را پوره کنند، رفیق‌اند. آن که می‌ماند، دروغگو است.'],
-    [L, 'And whoever touched the liar had to ring the school bell.', 'و هر که به دروغگو دست می‌زد، باید زنگ مکتب را می‌زد.'],
+  /** The rules, told in pictures before his first box. */
+  rules: [
+    [N, 'The first box. The number on its lid is fifty-five, and every cord has a number too.', 'این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد.'],
+    [N, 'It is our old game. When we were boys, Qader, you and I played it with stones.', 'این بازی قدیم ماست. وقتی بچه بودیم، قادر و تو و من با سنگ بازی می‌کردیم.'],
+    [L, 'I remember. Two numbers together make the number on the lid. Those two cords are right.', 'یادم است. دو نمبر یکجا نمبر سرپوش می‌شود. همان دو تار درست است.'],
+    [N, 'The other cord is a trap. It rings a bell at the guard post. I leave it alone.', 'تار دیگر دام است. در پوسته زنگ می‌زند. به آن دست نمی‌زنم.'],
+    [L, 'And work only while the red lamp is dark. When it lights up, let go.', 'و فقط وقتی کار کن که چراغ سرخ گل است. وقتی روشن شد، ایلا کن.'],
   ],
-  firstDone: [
-    [N, 'Both friends are loose. Now my own battery, so that the lamp keeps blinking.', 'هر دو رفیق باز شد. حالا بتری خودم، که چراغ همانطور چشمک بزنه.'],
-    [L, 'From down here it looks alive.', 'از پایین زنده معلوم می‌شود.'],
-  ],
-  second: [[N, 'Four cords. He is getting careful.', 'چهار تار. محتاط شده.']],
-  secondDone: [[L, 'How many more?', 'چند تای دیگر مانده؟'], [N, 'The cable goes on up, to the head.', 'سیم هنوز بالا می‌رود، تا سر.']],
-  third: [[N, "Thirty-eight? Up here, behind Salsal's head?", 'سی و هشت؟ اینجا بالا، پشت سر صلصال؟'], [L, 'They carried the boxes up in the dark. Maybe they mixed them up.', 'صندوق‌ها را در تاریکی بالا بردند. شاید گد کرده باشند.'], [N, 'Then I believe the lid, not the place.', 'پس گپ سرپوش را باور می‌کنم، نی جای را.']],
-  fourth: [[N, "Thirty-eight. Shahmama's own number.", 'سی و هشت. نمبر خود شهمامه.']],
-  fifth: [[N, 'And here is the lost fifty-five.', 'و اینجا پنجاه و پنجِ گم شده.']],
-  last: [[N, 'No number on the lid. And five cords.', 'سر سرپوش نمبر نیست. و پنج تار دارد.'], [L, 'We only ever had two numbers, you and I and he.', 'ما هر سه همیشه فقط دو نمبر داشتیم.'], [N, 'Then he wants both. Fifty-five and thirty-eight.', 'پس هر دو را می‌خواهد. پنجاه و پنج و سی و هشت.']],
-  lies: [N, 'It pulls back. This one is the liar.', 'پس می‌کشد. دروغگو همین است.'],
-  again: [N, 'Fifty-five and thirty-eight together. Ninety-three.', 'پنجاه و پنج و سی و هشت یکجا. نود و سه.'],
-} as const satisfies Record<string, Said | readonly Said[]>;
+  /** At the first box a mistake costs nothing. */
+  learn: {
+    cord: [N, 'This cord does not fit. I need the two that make fifty-five together.', 'این تار جور نمی‌آید. دو تایی کار است که یکجا پنجاه و پنج شود.'],
+    lamp: [L, 'Let go of E while the lamp is on. Pull again when it is dark.', 'وقتی چراغ روشن است E را ایلا کن. وقتی گل شد باز بکش.'],
+  },
+  firstDone: [[N, 'The first box is harmless. My battery keeps its lamp blinking, so nobody notices.', 'صندوق اول بی‌خطر است. با بتری من چراغش چشمک می‌زند، پس کسی خبر نمی‌شود.'], [L, 'Good. Follow the cable to the second one.', 'خوب است. از پشت سیم تا صندوق دوم برو.']],
+  second: [[N, 'Four cords now. Again two of them make fifty-five.', 'حالا چهار تار است. باز دو تایش پنجاه و پنج می‌شود.']],
+  secondDone: [[N, 'Two boxes are harmless. The third is higher, behind the head of the Buddha.', 'دو صندوق بی‌خطر است. سومی بالاتر است، پشت سر بودا.']],
+  third: [[N, 'Careful. The number on this lid is thirty-eight, not fifty-five.', 'احتیاط. نمبر این سرپوش سی و هشت است، نی پنجاه و پنج.']],
+  fourth: [[N, 'Box four. Thirty-eight again.', 'صندوق چهارم. باز سی و هشت.']],
+  fifth: [[N, 'Box five, the last one. Fifty-five.', 'صندوق پنجم، آخری. پنجاه و پنج.']],
+  last: [[N, 'There is no number on this lid. And it has five cords.', 'سر این سرپوش نمبر نیست. و پنج تار دارد.'], [L, 'We only ever used two numbers: fifty-five and thirty-eight.', 'ما همیشه فقط دو نمبر داشتیم: پنجاه و پنج و سی و هشت.'], [N, 'Then he wants both together. That is ninety-three, with three cords.', 'پس هر دو را یکجا می‌خواهد. می‌شود نود و سه، با سه تار.']],
+  lies: [N, 'Wrong cord. That was the trap. Once more, and the bell rings.', 'تار غلط است. این دام بود. یک بار دیگر، و زنگ می‌زند.'],
+} as const satisfies Record<string, Said | readonly Said[] | Record<string, Said>>;
 
 export const HEAD = [
-  [N, 'Every box up here is dead. But the needle still moves.', 'هر صندوق اینجا مرده است. مگر سوزن هنوز شور می‌خورد.'],
-  [L, 'Where does the cable go?', 'سیم کجا می‌رود؟'],
-  [N, 'East. To Shahmama.', 'طرف آفتاب‌برآمد. پیش شهمامه.'],
-  [L, 'I take the rope. We meet on top of the rock.', 'من ریسمان را می‌گیرم. سر کوه می‌بینیم.'],
+  [N, 'The three boxes in the great niche are harmless. Two are left, at the small niche.', 'سه صندوق تاق کلان بی‌خطر است. دو تای دیگر در تاق خرد مانده است.'],
+  [L, 'Two guards sit at the foot of the small niche. You cannot go in from below.', 'دو پهره‌دار پای تاق خرد نشسته‌اند. از پایین رفته نمی‌توانی.'],
+  [N, 'Then I climb down from the top. Bring your rope.', 'پس از بالا پایین می‌شوم. ریسمانت را بیاور.'],
 ] as const satisfies readonly Said[];
 
 export const EDGE = [
-  [L, 'Two men sit at her feet. So we come from above.', 'دو نفر پیش پایش شیشته‌اند. پس ما از بالا می‌آییم.'],
-  [N, 'Is that rope good?', 'این ریسمان خوب است؟'],
-  [L, "It pulled your uncle's pickup out of the river.", 'موتر کاکایت را از دریا کشید.'],
-  [N, 'The pickup went back in.', 'موتر پس در دریا رفت.'],
-  [L, 'That was the brakes. Where a red ribbon hangs, a foot finds a hold. The dark rock is loose, and the men down there have ears.', 'آن گناه برک بود. جایی که فیتهٔ سرخ است، پای جای دارد. سنگ سیاه سست است، و آن دو نفر گوش دارند.'],
+  [L, 'This is the rock beside the small niche. One box hangs halfway down, the other stands on a ledge below it.', 'این سنگ پهلوی تاق خرد است. یک صندوق در نیم راه آویزان است، دیگری پایین‌تر سر یک لبه است.'],
+  [N, 'Is that rope strong enough?', 'این ریسمان محکم است؟'],
+  [L, "It pulled your uncle's pickup out of the river. Your hands get tired before the rope does, so rest at the red ribbons.", 'موتر کاکایت را از دریا کشید. دست‌هایت پیش از ریسمان مانده می‌شود، پس پیش فیته‌های سرخ دم بگیر.'],
+  [L, 'Keep away from the dark rock. It breaks, and the guards hear it. If their torch comes, do not move.', 'از سنگ سیاه دور باش. می‌شکند، و پهره‌دارها می‌شنوند. اگر چراغ‌شان آمد، شور نخور.'],
 ] as const satisfies readonly Said[];
 export const ROPE = {
   stone: [G, 'Who is up there?', 'کی آنجا بالا است؟'],
-  still: [L, 'Do not move until the light is gone.', 'تا چراغ نرفته، شور نخور.'],
-  slip: [L, 'The knot holds. Rest at the next ribbon.', 'گره محکم است. پیش فیتهٔ دیگر دم بگیر.'],
+  still: [L, 'They heard you. Do not move until the light is gone.', 'صدایت را شنیدند. تا چراغ نرفته، شور نخور.'],
+  slip: [L, 'I hold you. Rest at the next red ribbon.', 'محکمت گرفته‌ام. پیش فیتهٔ سرخ دیگر دم بگیر.'],
 } as const satisfies Record<string, Said>;
 
 export const CAVE = {
   needle: [
-    [N, 'Five boxes are dead, and the needle still moves. He has a second hand on this.', 'پنج صندوق مرده، و سوزن هنوز شور می‌خورد. یک دست دیگر هم در کار است.'],
-    [L, 'Where would he hide it?', 'کجا پتش می‌کنه؟'],
-    [N, 'Where he hid everything. In our cave.', 'جایی که همه چیز را پت می‌کرد. در سموچ ما.'],
+    [N, 'All five boxes are harmless, but my tester still shows current. There must be a sixth box.', 'هر پنج صندوق بی‌خطر است، مگر آلهٔ من هنوز برق نشان می‌دهد. باید یک صندوق ششم باشد.'],
+    [L, 'Where would he hide it?', 'کجا پتش کرده باشد؟'],
+    [N, 'Where we hid everything as boys: in our old cave. It is close. A guard walks in front of it.', 'جایی که ما در بچگی همه چیز را پت می‌کردیم: در سموچ کهنهٔ ما. نزدیک است. یک پهره‌دار پیش رویش می‌گردد.'],
   ],
-  stone: [
-    [N, 'Three marks on one stone. Mine, yours and his. It is still here.', 'سه نشان سر یک سنگ. از من، از تو و از او. هنوز اینجاست.'],
-    [L, 'He always made his the biggest.', 'او همیشه از خود را کلان‌تر می‌کشید.'],
-  ],
+  stone: [[N, 'Our three hands on the stone: mine, yours and his. He came back to our cave.', 'سه دست ما سر سنگ: از من، از تو و از قادر. او به سموچ ما پس آمده است.']],
   done: [
-    [N, 'Now it is quiet. He has not forgotten the game.', 'حالا آرام شد. بازی را فراموش نکرده.'],
-    [L, 'Then he has not forgotten us either.', 'پس ما را هم فراموش نکرده.'],
+    [N, 'The tester shows nothing now. All six boxes are harmless. The cliff is safe.', 'حالا آله هیچ نشان نمی‌دهد. هر شش صندوق بی‌خطر است. کوه در امان است.'],
+    [L, 'Come down. I am waiting in front of the great niche.', 'پایین بیا. پیش روی تاق کلان منتظرت هستم.'],
   ],
 } as const satisfies Record<string, readonly Said[]>;
 
 export const END = [
-  [G, 'Cliff to Gholghola. All the lamps are blinking.', 'از کوه به غلغله. همهٔ چراغ‌ها چشمک می‌زنند.'],
-  [B, 'Good. As long as they blink, nobody in this valley stands up.', 'خوب است. تا وقتی که چشمک می‌زنند، در این دره هیچ کس نمی‌خیزد.'],
-  [L, 'They blink on my batteries. Until Friday, if it does not get colder.', 'با بتری‌های من چشمک می‌زنند. تا جمعه، اگر هوا سردتر نشود.'],
-  [N, 'Sunrise is enough. Now the three guns on the hills.', 'تا آفتاب‌برآمد بس است. حالا آن سه توپ سر تپه‌ها.'],
+  [G, 'Cliff to Commander Qader. All the lamps on the boxes are blinking.', `از کوه به ${THEM.bossDari}. چراغ همهٔ صندوق‌ها چشمک می‌زند.`],
+  [B, 'Good. As long as they blink, nobody in this valley will fight me.', 'خوب است. تا وقتی چشمک می‌زنند، در این دره هیچ کس با من جنگ نمی‌کند.'],
+  [L, 'He does not know. He cannot hurt the cliff with those boxes any more.', 'او خبر ندارد. دیگر با آن صندوق‌ها به کوه ضرر رسانده نمی‌تواند.'],
+  [N, 'But three big guns stand on the hills, and they can still hit it. We silence them before sunrise.', 'مگر سه توپ کلان سر تپه‌هاست، و هنوز کوه را زده می‌تواند. پیش از آفتاب‌برآمد خاموش‌شان می‌کنیم.'],
 ] as const satisfies readonly Said[];
 
 /** Goals and hints: what to do, and how. */
 export const GOAL = {
-  stairs: [['Go to the stairs in the cliff', 'The opening is to the right of the great niche'], ['به زینه‌های کوه برو', 'دروازه‌اش طرف راست تاق کلان است']],
-  climb: [['Climb past the guards', 'C to creep. Get behind a man with a lantern, or let him walk away'], ['از پیش پهره‌دارها بالا برو', 'با C خمیده برو. از پشت نفر چراغ‌دار بیا، یا بان که دور شود']],
-  gallery: [['Go through the gallery to the first box', 'The third man looks out of the windows. Pass behind him'], ['از دهلیز تا صندوق اول برو', 'نفر سوم از کلکین بیرون را سیل می‌کنه. از پشتش تیر شو']],
-  box: [['Follow the cable to the next box', 'It runs along the wall'], ['سیم را تا صندوق دیگر بگیر و برو', 'سیم سر دیوار است']],
-  open: [['Kneel down at the box', 'E'], ['پیش صندوق زانو بزن', 'E']],
-  rope: [['Tie yourself to the rope', 'It lies at the edge'], ['خود را به ریسمان بسته کن', 'لب کوه است']],
-  down: [['Climb down to the box on the rock', 'S down, W up, A and D sideways. Rest at the red ribbons'], ['تا صندوق روی سنگ پایین شو', 'S پایین، W بالا، A و D پهلو. پیش فیته‌های سرخ دم بگیر']],
-  shelf: [['Climb down to the box on the ledge', 'It stands below you, to the right'], ['تا صندوق لب سنگ پایین شو', 'پایین، طرف راستت است']],
-  needle: [['Follow the needle', 'It rises when you look and walk the right way. One man walks here'], ['از پشت سوزن برو', 'وقتی راه درست باشد، سوزن بالا می‌رود. اینجا یک نفر می‌گردد']],
-  cave: [['Look at the box in the old cave', 'E'], ['صندوق را در سموچ کهنه ببین', 'E']],
+  stairs: [['Go to the stairs in the cliff', 'The door is in the rock, to the right of the great niche'], ['به زینه‌های کوه برو', 'دروازه‌اش در سنگ است، طرف راست تاق کلان']],
+  climb: [['Climb the stairs without being seen', 'C: crouch. When a guard turns his back, walk up close behind him and press E'], ['بی آن که دیده شوی از زینه بالا برو', 'C: خم شو. وقتی پهره‌دار پشتش را گرداند، از پشت نزدیکش شو و E را بزن']],
+  gallery: [['Go through the tunnel to box 1 of 5', 'Crouch and pass behind the guard at the windows, or press E at his back'], ['از دهلیز تا صندوق ۱ از ۵ برو', 'خمیده از پشت پهره‌دار پیش کلکین تیر شو، یا از پشتش E را بزن']],
+  first: [['Kneel at box 1 of 5', 'Go to the box and press E'], ['پیش صندوق ۱ از ۵ زانو بزن', 'پیش صندوق برو و E را بزن']],
+  second: [['Go to box 2 of 5', 'Follow the black cable on the wall'], ['تا صندوق ۲ از ۵ برو', 'از پشت سیم سیاه سر دیوار برو']],
+  third: [['Go to box 3 of 5', 'Up the slope, behind the head of the Buddha'], ['تا صندوق ۳ از ۵ برو', 'از سربالایی بالا، پشت سر بودا']],
+  rope: [['Tie yourself to the rope', 'Go to the edge of the rock and press E'], ['خود را به ریسمان بسته کن', 'لب سنگ برو و E را بزن']],
+  down: [['Climb down to box 4 of 5', 'S: down, W: up, A and D: sideways. Rest at the red ribbons'], ['تا صندوق ۴ از ۵ پایین شو', 'S: پایین، W: بالا، A و D: پهلو. پیش فیته‌های سرخ دم بگیر']],
+  shelf: [['Climb down to box 5 of 5', 'It stands on a ledge below you, to the right'], ['تا صندوق ۵ از ۵ پایین شو', 'سر یک لبه پایین‌تر از توست، طرف راست']],
+  fifth: [['Kneel at box 5 of 5', 'Press E'], ['پیش صندوق ۵ از ۵ زانو بزن', 'E را بزن']],
+  needle: [['Find the sixth box in the old cave', 'The needle rises as you come closer. Keep away from the guard'], ['صندوق ششم را در سموچ کهنه پیدا کن', 'هر چه نزدیک شوی، سوزن بالا می‌رود. از پهره‌دار دور باش']],
+  last: [['Kneel at the sixth box', 'It is at the back of the cave. Press E'], ['پیش صندوق ششم زانو بزن', 'در آخر سموچ است. E را بزن']],
 } as const satisfies Record<string, readonly [readonly [string, string], readonly [string, string]]>;
 export const WORK = {
-  goal: (n: number | null): Pair => (n === null ? ['Loosen the cords that make both numbers together', 'تارهایی را باز کن که هر دو نمبر را یکجا پوره می‌کنند'] : [`Loosen the two cords that together make ${n}`, `دو تاری را باز کن که یکجا ${n.toLocaleString('fa-AF')} می‌شوند`]),
-  keys: ['A and D choose a cord. Hold E only while the lamp is dark. S to step back', 'با A و D تار را انتخاب کن. E را فقط وقتی محکم بگیر که چراغ گل است. با S پس شو'],
-  dark: ['The lamp is dark. Work', 'چراغ گل است. کار کن'], lit: ['The lamp is on. Let go!', 'چراغ روشن است. ایلا کن!'], wait: ['The lamp is on. Wait', 'چراغ روشن است. صبر کن'],
-  lies: ['The cord pulls back', 'تار پس می‌کشد'], done: ['This box is dead', 'این صندوق مرده است'],
+  goal: (n: number | null): Pair => (n === null ? ['Pull the three cords that together make 93 (55 + 38)', 'سه تاری را بکش که یکجا ۹۳ می‌شوند (۵۵ + ۳۸)'] : [`Pull the two cords that together make ${n}`, `دو تاری را بکش که یکجا ${n.toLocaleString('fa-AF')} می‌شوند`]),
+  keys: ['The other cords ring a bell. A and D: choose a cord. Hold E while the lamp is dark, let go when it lights up. S: step back', 'تارهای دیگر زنگ می‌زنند. A و D: تار را انتخاب کن. وقتی چراغ گل است E را محکم بگیر، وقتی روشن شد ایلا کن. S: پس شو'],
+  dark: ['The lamp is dark: hold E', 'چراغ گل است: E را محکم بگیر'], lit: ['The lamp is on: let go!', 'چراغ روشن است: ایلا کن!'], wait: ['The lamp is on: wait', 'چراغ روشن است: صبر کن'],
+  lies: ['Wrong cord', 'تار غلط'], done: ['This box is harmless', 'این صندوق بی‌خطر است'],
 } as const;
-export const LABEL = { box: ['Kneel at the box', 'پیش صندوق زانو بزن'], hold: ['Hold him quietly', 'آرام محکمش بگیر'], heard: ['He is listening', 'گوش گرفته است'], rope: ['Take the rope', 'ریسمان را بگیر'], needle: ['The needle', 'سوزن'], cave: ['Our old cave', 'سموچ کهنهٔ ما'], next: ['Box', 'صندوق'] } as const satisfies Record<string, Pair>;
+/** What a friend says when he gets no nearer for a while: where to go, or what to do. */
+export const NUDGE = {
+  stairs: [L, 'The door to the stairs is in the rock, to the right of the great niche.', 'دروازهٔ زینه در سنگ است، طرف راست تاق کلان.'],
+  climb: [L, 'Go up the stairs. If a guard looks your way, step back and wait. If he turns his back, walk up behind him.', 'از زینه بالا برو. اگر پهره‌دار طرفت دید، پس شو و صبر کن. اگر پشتش را گرداند، از پشت نزدیکش شو.'],
+  gallery: [L, 'The third guard is at the windows. Crouch, get behind him and hold him. Then go on to the end of the tunnel.', 'پهره‌دار سوم پیش کلکین‌هاست. خم شو، از پشت محکمش بگیر. بعد تا آخر دهلیز برو.'],
+  box: [L, 'Follow the black cable on the wall. It ends at the next box.', 'از پشت سیم سیاه سر دیوار برو. آخرش صندوق دیگر است.'],
+  rope: [L, 'The rope is tied at the edge. Go there and take it.', 'ریسمان لب سنگ بسته است. آنجا برو و بگیرش.'],
+  down: [L, 'The box is below you. Let the rope out with S, and rest at the red ribbons.', 'صندوق پایین‌تر از توست. با S پایین شو، و پیش فیته‌های سرخ دم بگیر.'],
+  cave: [L, 'Our cave is at the foot of the cliff, to the east. Go round the guard, along the trees.', 'سموچ ما پای کوه است، طرف آفتاب‌برآمد. پهره‌دار را دور بزن، از پهلوی درخت‌ها برو.'],
+} as const satisfies Record<string, Said>;
+export const LABEL = { up: ['Up the stairs', 'از زینه بالا'], stairs: ['Stairs', 'زینه'], edge: ['Rope', 'ریسمان'], box: ['Kneel at the box', 'پیش صندوق زانو بزن'], hold: ['Hold him from behind', 'از پشت محکمش بگیر'], heard: ['A guard notices you', 'پهره‌دار متوجه می‌شود'], rope: ['Take the rope', 'ریسمان را بگیر'], needle: ['The tester', 'آله'], cave: ['Our old cave', 'سموچ کهنهٔ ما'], next: ['Box', 'صندوق'], way: ['This way', 'از این راه'] } as const satisfies Record<string, Pair>;
 export const HANDS = { rest: ['Good foothold. The hands rest', 'پای جای دارد. دست‌ها دم می‌گیرند'], fresh: ['Your hands are fresh', 'دست‌هایت تازه است'], tired: ['Your hands are getting tired', 'دست‌هایت مانده می‌شود'], burn: ['Your hands burn. Find a red ribbon', 'دست‌هایت می‌سوزد. یک فیتهٔ سرخ پیدا کن'], still: ['The torch is searching. Hang still', 'چراغ دستی می‌پالد. شور نخور'] } as const satisfies Record<string, Pair>;
 export const LOST = {
-  seen: ['He saw you and rang the post. Before morning every box would be changed. Go more quietly.', 'ترا دید و به پوسته زنگ زد. تا صبح همهٔ صندوق‌ها تبدیل می‌شود. آرام‌تر برو.'],
-  bell: ['A bell rang at the guard post, and men came running. The cord that does not fit must stay where it is.', 'در پوسته زنگ خورد و نفرها دویدند. تاری که نمی‌خواند باید در جایش بماند.'],
-  rock: ['The men below saw you on the rock. When their torch searches, hang still.', 'نفرهای پایین ترا سر سنگ دیدند. وقتی چراغ‌شان می‌پالد، شور نخور.'],
+  seen: ['A guard saw you and called the others. Stay crouched, and move only when he looks away.', 'پهره‌دار ترا دید و دیگران را صدا کرد. خمیده باش، و فقط وقتی برو که او طرف دیگر می‌بیند.'],
+  bell: ['The bell rang and the guards came. Pull only the cords that make the number on the lid, and only while the lamp is dark.', 'زنگ زد و پهره‌دارها آمدند. فقط تارهایی را بکش که نمبر سرپوش می‌شوند، و فقط وقتی چراغ گل است.'],
+  rock: ['The guards below saw you on the rock. When their torch comes, do not move.', 'پهره‌دارهای پایین ترا سر سنگ دیدند. وقتی چراغ‌شان آمد، شور نخور.'],
   hands: [`Your hands gave up, and ${L} pulled you up. Rest at every red ribbon.`, `دست‌هایت دیگر تاب نیاورد و ${MATE.dari} بالایت کشید. پیش هر فیتهٔ سرخ دم بگیر.`],
 } as const satisfies Record<string, Pair>;
 export const FACTS = { boxes: ['Boxes', 'صندوق‌ها'], shots: ['Shots', 'مرمی'], lamps: ['Lamps still blinking', 'چراغ‌هایی که چشمک می‌زنند'] } as const satisfies Record<string, Pair>;

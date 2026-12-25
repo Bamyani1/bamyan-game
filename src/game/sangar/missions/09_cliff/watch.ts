@@ -16,7 +16,7 @@ export class Watchman {
   constructor(private m: Run, private w: Ways, id: string, private round: Stand[], look: number, private asleep = false) {
     const p = round[0], g = m.g; this.t = p.wait; this.n = m.person(id, look % 2 ? 'looter_b' : 'looter_a', THEM.one, p, { look: 50 + (look % 5), anim: asleep ? 'sit_ground' : undefined }) as unknown as Person; (this.n as { foe?: boolean }).foe = true;
     this.lamp = lantern(m, this.n as unknown as Npc); if (asleep) { this.lamp.end(); this.n.act = (r) => { r.bend = 0.42; }; }
-    g.interact.add({ id, pos: () => this.n.position, r: 1.7, label: w.hold, priority: 6, enabled: () => !this.out && !asleep && this.behind() && g.player.state === 'foot' && this.sus < 0.6, run: () => this.hold() }); g.ui.mark({ id, pos: () => this.n.position, kind: 'enemy', facing: () => this.n.yaw, sight: asleep ? 0 : SIGHT, near: 14 }); m.after(() => this.off());
+    g.interact.add({ id, pos: () => this.n.position, r: 1.7, label: w.hold, priority: 6, enabled: () => !this.out && !asleep && this.behind() && g.player.state === 'foot' && this.sus < 0.6, run: () => this.hold() }); g.ui.mark({ id, pos: () => this.n.position, kind: 'enemy', facing: () => this.n.yaw, sight: asleep ? 0 : SIGHT, near: 14 }); m.after(() => this.off(), true);
   }
   private off() { this.m.g.interact.remove(this.n.id); this.m.g.ui.unmark(this.n.id); }
   private behind() { const P = this.m.g.player.position, p = this.n.position; return Math.sin(this.n.yaw) * (P.x - p.x) + Math.cos(this.n.yaw) * (P.z - p.z) < 0.1 && Math.abs(P.y - p.y) < 1.3; }
