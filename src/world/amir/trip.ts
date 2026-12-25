@@ -23,7 +23,7 @@ export class Trip {
   private wait(): [Pair, Pair] | null { return this.held() ?? (Math.abs(this.g.player.vehicle?.speed ?? 0) > 17 ? [['slow down', 'آهسته شو'], ['Drive slower to start the trip.', 'برای شروع سفر آهسته‌تر برو.']] : null); }
   private held(): [Pair, Pair] | null {
     const g = this.g, m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } }; 
-    if (m.active) return [['not during a mission', 'در وقت ماموریت نی'], ['Finish the mission first, or leave it from the pause menu.', 'اول ماموریت را خلاص کن، یا از لیست ایستاد بمانش.']]; if (m.free?.fare) return [['not while you drive a taxi', 'در وقت تکسی‌رانی نی'], ['Press T to go off duty first.', 'اول با دکمه T کار تکسی را خلاص کن.']];
+    if (m.active) return [['not during a mission', 'در وقت ماموریت نی'], ['Finish the mission first, or leave it from the pause menu.', 'اول ماموریت را خلاص کن، یا از لیست توقف از آن بیرون شو.']]; if (m.free?.fare) return [['not while you drive a taxi', 'در وقت تکسی‌رانی نی'], ['Press T to go off duty first.', 'اول با دکمه T کار تکسی را خلاص کن.']];
     if (m.free?.life?.cur) return [['finish your job first', 'اول کارت را خلاص کن'], ['Finish what you are doing first.', 'اول همین کارت را خلاص کن.']]; if (g.vehicles.wanted > 0) return [['not while the police look for you', 'وقتی پولیس پشتت است، نی'], ['Get away from the police first.', 'اول از دست پولیس خلاص شو.']];
     return null;
   }
