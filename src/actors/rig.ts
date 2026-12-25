@@ -150,7 +150,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
           { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0045, 0.0031, 0.0023 ) * ( 0.4 + lock ), hr ); }
-          { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.08 + 0.40 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
+          { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.05 + 0.20 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
           diffuseColor.rgb *= 1.0 - 0.45 * mouth;
@@ -162,7 +162,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           }
         #endif
         diffuseColor.rgb *= mix( vec3( 1.0 ), pTone, pSkin ) * mix( vec3( 1.0 ), pCloth, ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 ) * ( 1.0 - pEyeK ) ) * mix( vec3( 1.0 ), pTrou, k3 );
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.20 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.66, 0.565, 0.54 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.28 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.69, 0.615, 0.585 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
         #ifdef P_BODY
         diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.80, 0.70 ), pSkin ); /* the hands were painted pinker than the faces */
         {
@@ -261,7 +261,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #else
           float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near * ( 1.0 - smoothstep( 0.25, 0.6, 40.0 * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
           #ifdef P_BODY
-          { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float low = ( 1.0 - smoothstep( 0.85, 1.12, B.y ) ); vec2 f0 = vec2( atan( B.x, B.z + 0.02 ) * 0.62 + pAge.w, B.y * 0.16 ), fx = vec2( atan( B.x + Bx.x, B.z + Bx.z + 0.02 ) * 0.62 + pAge.w, ( B.y + Bx.y ) * 0.16 ), fy = vec2( atan( B.x + By.x, B.z + By.z + 0.02 ) * 0.62 + pAge.w, ( B.y + By.y ) * 0.16 ); if ( abs( fx.x - f0.x ) > 1.0 || abs( fy.x - f0.x ) > 1.0 ) { fx = f0; fy = f0; }
+          if ( pLady > 0.5 ) { /* the men's cloth has its own folds; round the inner leg these became stripes */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float low = ( 1.0 - smoothstep( 0.85, 1.12, B.y ) ); vec2 f0 = vec2( atan( B.x, B.z + 0.02 ) * 0.62 + pAge.w, B.y * 0.16 ), fx = vec2( atan( B.x + Bx.x, B.z + Bx.z + 0.02 ) * 0.62 + pAge.w, ( B.y + Bx.y ) * 0.16 ), fy = vec2( atan( B.x + By.x, B.z + By.z + 0.02 ) * 0.62 + pAge.w, ( B.y + By.y ) * 0.16 ); if ( abs( fx.x - f0.x ) > 1.0 || abs( fy.x - f0.x ) > 1.0 ) { fx = f0; fy = f0; }
             float g = textureLod( pMap, f0, 3.6 ).b; b += ( vec2( textureLod( pMap, fx, 3.6 ).b, textureLod( pMap, fy, 3.6 ).b ) - g ) * 0.022 * low * c * ( 1.0 - k2 );
             vec2 w0 = vec2( B.x * 1.3 + B.z * 0.7, B.y * 2.1 - B.x * 0.8 ), wx = vec2( ( B.x + Bx.x ) * 1.3 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 2.1 - ( B.x + Bx.x ) * 0.8 ), wy = vec2( ( B.x + By.x ) * 1.3 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 2.1 - ( B.x + By.x ) * 0.8 ); float r = textureLod( pMap, w0, 3.0 ).b; b += ( vec2( textureLod( pMap, wx, 3.0 ).b, textureLod( pMap, wy, 3.0 ).b ) - r ) * 0.010 * c * ( 1.0 - k2 ); }
           #endif
@@ -285,7 +285,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       outgoingLight -= totalSpecular * 0.75 * pHairK;
         #endif
         #if defined( P_HEAD ) && !defined( P_FAR )
-      { vec3 oc = pow( vec3( pOcc ), vec3( 0.8, 1.0, 1.1 ) ); outgoingLight -= totalSpecular * 0.35 * pSkin + reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.4 * ( 1.0 - oc ) + reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) * ( 1.0 - pHairK ); } /* no sky light in the corners of eyes and nose, under the chin and under the hair; what is left there is red */
+      { vec3 oc = pow( vec3( pOcc ), vec3( 0.96, 1.0, 1.02 ) ); outgoingLight -= totalSpecular * 0.5 * pSkin + reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.4 * ( 1.0 - oc ) + reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) * ( 1.0 - pHairK ); } /* no sky light in the corners of eyes and nose, under the chin and under the hair; what is left there is red */
+      #ifdef P_HEAD
+        if ( pEyeK > 0.5 ) { vec3 see = reflect( - normalize( vViewPosition ), normalize( vNormal ) ); outgoingLight += irradiance * 0.6 * smoothstep( 0.982, 0.992, dot( see, vec3( - 0.24, 0.29, 0.927 ) ) ); } /* the sky in a wet eye: without it a look is dead */
+      #endif
         #endif
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
       #endif
@@ -455,7 +458,7 @@ function tuck(meshes: MeshDef[]) {
     const top = [...mix].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top.reduce((p, q) => p + q[1], 0) || 1; top.forEach(([j, w], c) => { ni[i * 4 + c] = j; nw[i * 4 + c] = w / sum; }); if (k > 0.2 && bn) { const byNeck = Math.min(1, Math.max(0, ((bp.getY(i) - v0) / (v1 - v0) - 0.72) / 0.1)) * Math.min(1, Math.max(0, (0.12 - Math.abs(bp.getX(i)) / u) / 0.04)); /* the skin of the neck lies right behind the shirt */ const d = 0.012 * u * Math.min(1, (k - 0.2) / 0.5) * (1 - byNeck); np[i * 3] -= bn.getX(i) * d; np[i * 3 + 1] -= bn.getY(i) * d; np[i * 3 + 2] -= bn.getZ(i) * d; }
   }
   // Trousers under the tunic: the inner of two layers of cloth at the hips is drawn a little further away too.
-  if (bn) { let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } const BN = flat(bn); for (const i of sel) { const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2], a = BN[i * 3], b = BN[i * 3 + 1], c = BN[i * 3 + 2]; for (const j of sel) { const dx = BP[j * 3] - x, dy = BP[j * 3 + 1] - y, dz = BP[j * 3 + 2] - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * BN[j * 3] + b * BN[j * 3 + 1] + c * BN[j * 3 + 2] > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
+  if (bn) { const own = Int32Array.from(id), piece = (i: number) => { while (own[i] !== i) i = own[i] = own[own[i]]; return i; }; for (let e = 0; e < links.length; e += 2) own[piece(links[e])] = piece(links[e + 1]); /* a fold of the tunic is no second layer: only another piece of cloth is */ let y0 = 1e9; for (let i = 0; i < n; i++) y0 = Math.min(y0, bp.getY(i)); const H = 1.764 * u, sel: number[] = []; for (let i = 0; i < n; i++) { const h = (bp.getY(i) - y0) / H; if (h > 0.36 && h < 0.66 && Math.abs(bp.getX(i)) < 0.24 * u) sel.push(i); } const BN = flat(bn); for (const i of sel) { const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2], a = BN[i * 3], b = BN[i * 3 + 1], c = BN[i * 3 + 2]; for (const j of sel) { const dx = BP[j * 3] - x, dy = BP[j * 3 + 1] - y, dz = BP[j * 3 + 2] - z, o = (dx * a + dy * b + dz * c) / u; if (o < 0.004 || o > 0.07 || piece(i) === piece(j)) continue; if (dx * dx + dy * dy + dz * dz - (o * u) ** 2 < (0.022 * u) ** 2 && a * BN[j * 3] + b * BN[j * 3 + 1] + c * BN[j * 3 + 2] > 0.4) { back[i] = Math.max(back[i], 0.8); break; } } } }
   body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1)); body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3)); body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4)); body.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
 /** Sleeves of the shirt under a coat lie closer to the arm: at a bent elbow they came out through the coat. */
@@ -470,7 +473,9 @@ function straight(def: CharDef): CharDef {
     const A = m.geo.attributes, p = A.position, n = A.normal, bd = A.aBd; if (!/_body$/.test(([m.mat].flat()[0] as THREE.Material).name) || !n || !bd) return m; const o = new Float32Array(p.count * 3), at = new Map<string, number[]>(); let top = 0, a0 = -1, b0 = -1;
     for (let i = 0; i < p.count; i++) { top = Math.max(top, bd.getY(i)); if (a0 < 0) a0 = i; else if (b0 < 0 && Math.abs(bd.getY(i) - bd.getY(a0)) > 0.3) b0 = i; o[i * 3] = p.getX(i); o[i * 3 + 1] = p.getY(i); o[i * 3 + 2] = p.getZ(i); if (bd.getW(i) !== TROUSER) continue; const q = `${Math.round(bd.getX(i) * 2000)},${Math.round(bd.getY(i) * 2000)},${Math.round(bd.getZ(i) * 2000)}`; (at.get(q) ?? at.set(q, []).get(q)!).push(i); }
     if (b0 < 0) return m; const V = (i: number, t: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => new THREE.Vector3(t.getX(i), t.getY(i), t.getZ(i)), unit = V(a0, p).distanceTo(V(b0, p)) / V(a0, bd).distanceTo(V(b0, bd)), tall = top / 1.54;
-    for (const L of at.values()) { let x = 0, y = 0, z = 0; for (const i of L) { x += n.getX(i); y += n.getY(i); z += n.getZ(i); } const l = Math.hypot(x, y, z) || 1, h = bd.getY(L[0]) / tall, d = unit * tall * (0.004 + 0.022 * Math.min(1, Math.max(0, (0.82 - h) / 0.3)) * Math.min(1, Math.max(0, (h - 0.07) / 0.1))); for (const i of L) { o[i * 3] -= (x / l) * d; o[i * 3 + 1] -= (y / l) * d; o[i * 3 + 2] -= (z / l) * d; } }
+    const rings = new Float32Array(2 * 40 * 3), ring = (i: number, h: number) => (bd.getX(i) > 0 ? 40 : 0) + Math.min(39, Math.max(0, Math.round(h * 60))); /* the middle of each leg, every 2.5 cm: below the knee the cloth goes towards it, for along its own folds it would tear */
+    for (const [i] of at.values()) { const k = ring(i, bd.getY(i) / tall) * 3; rings[k] += p.getX(i); rings[k + 1] += p.getZ(i); rings[k + 2]++; }
+    for (const L of at.values()) { let x = 0, y = 0, z = 0; for (const i of L) { x += n.getX(i); y += n.getY(i); z += n.getZ(i); } let l = Math.hypot(x, y, z) || 1; const h = bd.getY(L[0]) / tall; { const k = ring(L[0], h) * 3, c = rings[k + 2] || 1, a = p.getX(L[0]) - rings[k] / c, b = p.getZ(L[0]) - rings[k + 1] / c, e = Math.hypot(a, b) || 1, w = Math.min(1, Math.max(0, (0.46 - h) / 0.1)); x = (x / l) * (1 - w) + (a / e) * w; y = (y / l) * (1 - w); z = (z / l) * (1 - w) + (b / e) * w; l = 1; } const d = unit * tall * (0.004 + 0.022 * Math.min(1, Math.max(0, (0.82 - h) / 0.3)) * Math.min(1, Math.max(0, (h - 0.16) / 0.12))); for (const i of L) { o[i * 3] -= (x / l) * d; o[i * 3 + 1] -= (y / l) * d; o[i * 3 + 2] -= (z / l) * d; } }
     const share = (g: THREE.BufferGeometry) => { const c = new THREE.BufferGeometry(); for (const k in g.attributes) c.setAttribute(k, k === 'position' ? pos : g.attributes[k]); c.setIndex(g.index); c.boundingSphere = g.boundingSphere; c.boundingBox = g.boundingBox; return c; }, pos = new THREE.BufferAttribute(o, 3); return { ...m, geo: share(m.geo), ...(m.mid ? { mid: share(m.mid) } : {}) };
   };
   return { ...def, meshes: def.meshes.map(take), low: def.low.map(take) };
@@ -580,6 +585,8 @@ function join(h: CharDef, w: CharDef): CharDef {
   const f = h.face, k = (i: number) => (i < 0 ? i : at.get(h.bones[i].name)!); const face = f && { ...f, head: k(f.head), eyes: f.eyes.map(k), top: f.top.map(k), low: f.low.map(k), jaw: k(f.jaw), lip: k(f.lip), corner: f.corner.map(k), cheek: f.cheek.map(k), brow: f.brow.map(k), nose: k(f.nose), all: f.all.map(k) };
   return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face, girth: w.girth };
 }
+/** One more thing on him, such as glasses: a file of its own on the same bones. */
+function extra(d: CharDef, x: CharDef): CharDef { const at = new Map(d.bones.map((b, i) => [b.name, i])), on = (l: MeshDef[]) => l.map((m) => ({ ...m, joints: m.joints.map((j) => at.get(x.bones[j].name) ?? 0), skin: undefined, flat: undefined })); return { ...d, meshes: [...d.meshes, ...on(x.meshes)], low: [...d.low, ...on(x.low)] }; }
 /** Across the bones: trousers like barrels, thick sleeves and a large head made a child of every man. */
 const WIDTH: [RegExp, number][] = [[/Thigh$/, 0.89], [/Calf$/, 0.85], [/Spine$/, 0.95], [/Spine1$/, 0.98], [/Spine2$/, 1.025], [/Forearm$/, 0.9], [/UpperArm$/, 0.98]], HEAD = 0.94, COLLAR = 1.08;
 function grown(d: CharDef) {
@@ -600,7 +607,7 @@ export function library(g: Game) {
 let standLib: Library | null = null;
 export function character(g: Game, model: string): Promise<{ def: CharDef; lib: Library }> {
   let p = defs.get(model); Hang.air ??= (g.engine.uniforms?.gWind?.value as THREE.Vector2 | undefined) ?? null;
-  if (!p && model.includes('+')) { const [a, b] = model.split('+'); defs.set(model, (p = Promise.all([character(g, a), character(g, b)]).then(([h, w]) => ({ def: join(h.def, w.def), lib: h.lib })))); }
+  if (!p && model.includes('+')) { defs.set(model, (p = Promise.all(model.split('+').map((f) => character(g, f))).then(([h, w, ...more]) => ({ def: more.reduce((d, m) => extra(d, m.def), join(h.def, w.def)), lib: h.lib })))); }
   if (!p && model.endsWith('~')) defs.set(model, (p = character(g, model.slice(0, -1)).then(({ def, lib }) => ({ def: straight(def), lib }))));
   if (!p) defs.set(model, (p = (async () => {
     const L = await library(g);
@@ -755,12 +762,12 @@ export class Rig {
     if ((this.bk -= dt) < 0) { this.bt = 0; this.bk = Math.random() < 0.15 ? 0.3 : 2 + Math.random() * 4.5; } this.bt += dt; const b = this.asleep ? 1 : this.bt < 0.07 ? this.bt / 0.07 : this.bt < 0.11 ? 1 : Math.max(0, 1 - (this.bt - 0.11) / 0.13);
     if ((this.gz[4] -= dt) < 0) { this.gz[4] = 0.5 + Math.random() * 2.4; const far = Math.random() < 0.3 ? 2.2 : 1; this.gz[2] = (Math.random() - 0.5) * 0.16 * far; this.gz[3] = (Math.random() - 0.5) * 0.09 * far; } const e = 1 - Math.exp(-38 * dt); this.gz[0] += (this.gz[2] - this.gz[0]) * e; this.gz[1] += (this.gz[3] - this.gz[1]) * e;
     const ey = Math.max(-0.42, Math.min(0.42, this.eyeYaw + this.gz[0])), ep = Math.max(-0.2, Math.min(0.2, this.eyePitch + this.gz[1])); const q = tR.setFromAxisAngle(UP, ey).multiply(qb.setFromAxisAngle(X, -ep)); q.premultiply(H).multiply(qc.copy(H).invert()); for (const i of F.eyes) qa.fromArray(mq, i * 4).premultiply(q).toArray(mq, i * 4);
-    const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
+    const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - 0.0022 * this.smile * (1 - b) - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
     // speech: syllables of uneven length and strength
     const t = this.ft, w = this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : this.chew > 0.01 ? this.chew * (0.2 + 0.2 * Math.sin(t * 9.4)) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt)); const m = this.open;
     { q.setFromAxisAngle(X, m * 0.115 - 0.014 + 0.012 * this.smile).premultiply(H).multiply(qc.copy(H).invert()); qa.fromArray(mq, F.jaw * 4).premultiply(q).toArray(mq, F.jaw * 4); this.refk(F.jaw, -1); put(F.lip, 0, m * 0.0012, m * 0.001); const n = Math.sin(t * 6.1) * m * 0.0022; put(F.corner[0], -n, -m * 0.001, 0); put(F.corner[1], n, -m * 0.001, 0); }
-    const sm = this.smile; if (sm > 0.01) { put(F.corner[0], 0.003 * sm, 0.0042 * sm, -0.001 * sm); put(F.corner[1], -0.003 * sm, 0.0042 * sm, -0.001 * sm); put(F.cheek[0], 0, 0.003 * sm, 0.002 * sm); put(F.cheek[1], 0, 0.003 * sm, 0.002 * sm); }
-    const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006; for (const i of F.brow) put(i, 0, br, 0); if (sm > 0.01) for (let k = 0; k < 3; k++) put(F.brow[k], 0, 0.003 * sm, 0);
+    const sm = this.smile; if (sm > 0.01) { put(F.corner[0], 0.003 * sm, 0.0056 * sm, -0.001 * sm); put(F.corner[1], -0.003 * sm, 0.0056 * sm, -0.001 * sm); put(F.cheek[0], 0, 0.003 * sm, 0.002 * sm); put(F.cheek[1], 0, 0.003 * sm, 0.002 * sm); }
+    const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006; for (const i of F.brow) put(i, 0, br, 0); if (sm > 0.01) for (let k = 0; k < 5; k++) put(F.brow[k], 0, (k < 3 ? 0.0056 : 0.0034) * sm, 0);
     for (const i of F.all) { const k = i * 3; va.set(o[k], o[k + 1], o[k + 2]).applyQuaternion(H); mp[k] += va.x; mp[k + 1] += va.y; mp[k + 2] += va.z; }
   }
   /** Lasting differences of a face; cheap enough for everybody. */

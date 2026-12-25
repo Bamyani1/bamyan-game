@@ -65,8 +65,8 @@ export function create(g: Game): System {
     if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
     const wait = made && made.c === c && !made.done; if (wait) { q.t = 0; if (c.brain) c.brain.stopped = 1; if (c.cabin()!.open(q.side) > 0.6) c.door[i] = 1; /* it stays open for him */ } const [bx, b0] = beside(c), bz = b0 - (wait ? 0.95 : 0), flat = _f.set(c.fwd.x, 0, c.fwd.z).normalize(), left = _l.crossVectors(up, flat); w.subVectors(H.position, c.position); const l = w.dot(left) * q.side, z = w.dot(flat); let tl = bx, tz = bz; /* round the corner of the car first */ if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3);
     const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = saddle(c) ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
-    if (wait) return; if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
-    if (D && q.t < 0.24) { gd.hand = c.root.localToWorld(_h.set(q.side * c.model.hw, D.y[1] - 0.1, D.z[0] + 0.14)); return; }
+    if (wait) return; if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 2.2 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; } else if (q.t > 2.8) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
+    if (D && q.t < 0.46) { gd.hand = c.cabin(); if (q.t > 0.18) c.door[i] = 1; return; }
     H.guide = null; if (!H.climb(c, q.side > 0 ? 1 : -1)) H.glide(c, saddle(c) ? 0.86 : 0.55, !saddle(c)); api.enter(c); if (H.board) lock = g.time + H.board.dur; q.step = 'shut'; q.t = 0;
   }
   /** A hard crash: hurts, and throws him off a motorbike. */
@@ -138,12 +138,12 @@ const grumble = () => { const t = GRUMBLES[(Math.random() * GRUMBLES.length) | 0
       if (g.started) { traffic.update(dt); police.update(dt); } if (traffic.shown) traffic.rows.draw(); if ((bridgeT -= dt) < 0) { bridgeT = 0.7; deckCheck(); }
       g.camera.getWorldPosition(camP); const night = g.engine.uniforms.gNight.value; x.fx.begin(); for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
       const s = x.fx.spot, p = x.player; if (p?.lights && !p.mute) { const h = p.model.heads; v.copy(h[0]); if (h[1]) v.add(h[1]).multiplyScalar(0.5); v.applyMatrix4(p.root.matrixWorld); s.position.copy(v); s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(p.up, -0.1); s.target.updateMatrixWorld(); s.intensity = POWER * clamp((night - 0.1) * 3, 0, 1); } else s.intensity = 0; x.fx.end(dt);
-      tank.update(dt); dash.update(dt, p, night, !!p && p.camD < 14);
+      tank.update(dt); dash.update(dt, p, night, !!p && (g.player.camera.first || p.camD < 1.5)); /* from outside it is a black box in the windscreen */
     },
   };
   /** Something in his arms, or still on the ground after a fall: no getting in. */
   function full() { const p = g.player as unknown as { load?: unknown; busy?: boolean }; return !!p.load || !!p.busy; }
   function tryEnter(c: Car) { if (c.locked) { g.ui.toast(['Locked', 'قفل است']); lock = g.time + 0.3; return; } getIn(c); }
 }
-const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _h = new THREE.Vector3();
+const _f = new THREE.Vector3(), _l = new THREE.Vector3();
 const rnd = (s: number) => (Math.random() * 2 - 1) * s; const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
