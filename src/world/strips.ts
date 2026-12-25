@@ -41,7 +41,7 @@ export function roadStrips(all: Laid[], own?: Own) {
     const hw = r.w / 2; let L = r.from ?? 0, key = '', s!: Strip, prev = -1;
     for (let i = 0; i < P.length; i++) {
       const [nx, nz] = side[i]; if (i) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-      const ring = (q: Strip) => { const o = q.p.length / 3; off.forEach((d, k) => { const x = P[i][0] + nx * d, z = P[i][1] + nz * d; q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z); q.uv.push(d, L); q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw); }); return o; };
+      const ring = (q: Strip) => { const o = q.p.length / 3; off.forEach((d, k) => { const x = P[i][0] + nx * d, z = P[i][1] + nz * d; q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z); q.uv.push(d, L); q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw + (r.s === 'concrete' ? 4 : 0) /* the road shader lays slabs there */); }); return o; };
       const k = `${Math.floor(P[i][0] / 256)},${Math.floor(P[i][1] / 256)},${r.paved ? 1 : 0}`; const link = (q: Strip, u: number, v: number) => { for (let c = 0; c < 6; c++) q.ix.push(u + c, u + c + 1, v + c, u + c + 1, v + c + 1, v + c); };
       if (prev >= 0) { const o = ring(s); link(s, prev, o); prev = o; } if (own && !own(P[i][0], P[i][1])) { prev = -1; continue; } if (k !== key || prev < 0) { key = k; if (!cells.has(k)) cells.set(k, new Strip()); s = cells.get(k)!; prev = ring(s); }
     }

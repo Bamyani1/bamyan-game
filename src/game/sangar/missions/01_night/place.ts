@@ -24,15 +24,15 @@ export const MEN: { x: number; z: number; yaw: number }[] = [{ x: -43.4, z: -159
 /** The column comes down the main road, over the bridge and into the bazaar. */
 export const COLUMN: P2[] = [[-333, -620], [-318, -330], [-301, -120], [-262, -82], [-232, -76], [-157, -129], [-69, -190], [20, -209]];
 export const AWAY: P2[] = [[-42.8, -165], [-46.5, -175], [-50.5, -187], [-43, -197], [20, -209], [150, -223]];
-/** What burns in the bazaar. The numbers are the fronts of real houses along the road. */
+/** What burns in the bazaar, at the fronts of the shops along the road (street/west.ts). */
 export const FIRES: (Blaze & { roof?: number })[] = [
-  { x: -158, z: -135.2, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160, z: -139, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
-  { x: -149.8, z: -121.2, yaw: 0.44, wide: 6, size: 2.6 }, { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 }, { x: -111, z: -167.3, yaw: 0.68, wide: 8, size: 3.6, sky: 70 }, { x: -113, z: -171, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
-  { x: -111.8, z: -142.7, yaw: 0.58, wide: 5, size: 2.4 }, { x: -83, z: -167.7, yaw: 0.58, wide: 9, size: 3.2 }, { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
+  { x: -159.5, z: -137.5, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160.5, z: -139.8, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
+  { x: -150.4, z: -122.0, yaw: 0.44, wide: 6, size: 2.6 }, { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 }, { x: -112.5, z: -169.5, yaw: 0.68, wide: 8, size: 3.6, sky: 70 }, { x: -113.6, z: -171.8, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
+  { x: -114.4, z: -146.7, yaw: 0.58, wide: 5, size: 2.4 }, { x: -83.2, z: -168.0, yaw: 0.58, wide: 9, size: 3.2 }, { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
   { x: -38.6, z: -161.4, wide: 1.8, size: 2.3, smoke: 0.7 }, { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 }, { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
-export const BLAST = { x: -122.4, z: -159, yaw: 0.56, wide: 6, size: 3.6 };
+export const BLAST = { x: -124.1, z: -161.6, yaw: 0.56, wide: 6, size: 3.6 };
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
   { model: 'man_b', look: 3, from: [-617, -548], way: [[-624, -574], [-640, -596], [-668, -650]] }, { model: 'woman_a', look: 2, from: [-615, -545], way: [[-622, -572], [-638, -594], [-666, -650]], at: 0.5 }, { model: 'elder_man', look: 2, from: [-606, -484], way: [[-619, -506], [-622, -560], [-640, -600]], at: 1.4, name: 'A neighbour' },
