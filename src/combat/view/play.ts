@@ -61,7 +61,8 @@ export class Play {
   private lastY = 0;
   private lastP = 0;
   private sights = false;
-  private hid: { m: THREE.Mesh; was: THREE.Material | THREE.Material[] }[] = [];
+  private inside: Own | null = null;
+  private shades: THREE.Mesh[] = [];
   private flame = 0;
   private near = V();
   /** what the last shot did, for tests */ log: { t: number; at: THREE.Vector3 }[] = [];
@@ -476,15 +477,25 @@ export class Play {
   }
   /** The gun on his body: while one sees it from inside his head only its shadow is left. */
   private show(w: Own | null) {
-    if (!!w === this.hid.length > 0) return;
-    for (const { m, was } of this.hid) m.material = was;
-    this.hid = [];
-    w?.held.o.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      this.hid.push({ m, was: m.material });
-      m.material = SHADE;
-    });
+    if (w === this.inside) return;
+    const layer = (g: Own | null, mask: number) =>
+      g?.held.o.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.material !== SHADE) m.layers.mask = mask;
+      });
+    layer(this.inside, 1);
+    for (const q of this.shades) q.removeFromParent();
+    this.shades = [];
+    this.inside = w;
+    if (!w) return;
+    layer(w, 0);
+    for (const p of w.held.m.parts.values()) {
+      const q = new THREE.Mesh((p.o as THREE.Mesh).geometry, SHADE);
+      q.castShadow = true;
+      q.raycast = () => {};
+      p.o.add(q);
+      this.shades.push(q);
+    }
   }
   private shoot(w: Own, eyes: boolean) {
     const { s, g, P } = this,

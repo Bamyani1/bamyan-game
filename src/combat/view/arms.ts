@@ -120,7 +120,10 @@ export class Arms {
         this.skin = s;
         this.show1(s);
       } else {
-        if (q.parent?.name === 'base') post(q.geometry);
+        if (q.parent?.name === 'base') {
+          post(q.geometry);
+          /* its steel is brighter than that of the other guns */ m.color.multiplyScalar(0.62);
+        }
         const to = new THREE.Mesh(q.geometry, m);
         to.name = q.name;
         q.visible = false;
