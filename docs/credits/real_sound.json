@@ -192,6 +192,38 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/bolt.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_3",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bolt.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_4",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bolt.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_5",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/bolt.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/bolt_back.m4a",
   "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_4",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -708,6 +740,30 @@
   "title": "VEHDoor_Car door movement",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/dry.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_7",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/dry.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_10",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/dry.m4a",
+  "title": "The Free Firearm Sound Effects Library: Walther PPQ, X_19",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -1376,6 +1432,22 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/gun_ready.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_4",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/gun_ready.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/gun_rifle.m4a",
   "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_22",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -1736,6 +1808,14 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/line_ring.m4a",
+  "title": "ALRMClok_Mechanical alarm clock ringing; two different",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ALARMS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/mag_in.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_10",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -1748,6 +1828,22 @@
   "title": "The Free Firearm Sound Effects Library: AK-47, C_11",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/metal_hit.m4a",
+  "title": "BLLTImpt_Shooting gallery; hitting metal targets",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_BULLETS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/metal_hit.m4a",
+  "title": "METLImpt_Man falling on car hood; foley",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -1872,6 +1968,62 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/power_off.m4a",
+  "title": "MECHSwtch_Footsteps; turning off several light switches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/power_off.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/power_off.m4a",
+  "title": "R21-41-Electric Light Hum",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/power_on.m4a",
+  "title": "MECHSwtch_Footsteps; turning off several light switches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/power_on.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/power_on.m4a",
+  "title": "COMStatic_Shortwave radio with electrical noises &",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_COMMUNICATIONS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/power_on.m4a",
+  "title": "R21-41-Electric Light Hum",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/rain_ground.m4a",
   "title": "R22-22-Rain Falls on Wet Surface",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -1892,6 +2044,118 @@
   "title": "R22-21-Rain on Hard Surface",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Nature_Rain",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/reload.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_4",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/reload.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_1",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/reload.m4a",
+  "title": "R28-36-Handling and Rattling Rifle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Guns_Misc",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/ricochet.m4a",
+  "title": "G26-04-Bricks Fall",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/ricochet.m4a",
+  "title": "BLLTRico_Rifle ricochets",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_BULLETS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/ricochet.m4a",
+  "title": "DIRTMvmt_Falling rock & dirt debris",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_DIRT_SAND",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_28",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_29",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_26",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_22",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_24",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle_far.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_22",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle_far.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_24",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/rifle_far.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_23",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -2104,6 +2368,38 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/shot_grey.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_42",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/shot_grey.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_28",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/shot_grey.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_31",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/shot_grey.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_37",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/shutter_roll.m4a",
   "title": "G31-40-Rumbling Door",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2172,6 +2468,70 @@
   "title": "The Free Firearm Sound Effects Library: AK-47, C_13",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/speaker_off.m4a",
+  "title": "COMStatic_Shortwave radio with electrical noises &",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_COMMUNICATIONS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/speaker_off.m4a",
+  "title": "R21-41-Electric Light Hum",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/speaker_on.m4a",
+  "title": "R21-41-Electric Light Hum",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/speaker_on.m4a",
+  "title": "COMStatic_Shortwave radio with electrical noises &",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_COMMUNICATIONS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/speaker_on.m4a",
+  "title": "R17-04-Delayed Feedback",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/stamp.m4a",
+  "title": "R17-47-Typewriter and Paper",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Communications",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/stamp.m4a",
+  "title": "R09-14-Wooden Bangs",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Doors",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/stamp.m4a",
+  "title": "R15-14-Soft Punches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -2376,6 +2736,14 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/stone.m4a",
+  "title": "G26-04-Bricks Fall",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_26_Crashes",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/stove.m4a",
   "title": "R09-67-Small Crackling Fire",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2464,6 +2832,54 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/tin_blow.m4a",
+  "title": "METLImpt_Metal barrel being hit with wooden hammer;",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/tin_blow.m4a",
+  "title": "METLImpt_Blacksmith hitting anvil with hammer; two",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/truck_gun.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_22",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/truck_gun.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_28",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/truck_gun.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_26",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/truck_gun.m4a",
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_24",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/tyre_burst.m4a",
   "title": "VEHTire_Car tire blows out; very sharp like gun",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2488,6 +2904,38 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
+  "what": "audio/whizz.m4a",
+  "title": "R21-43-Whip Cracks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Weapons_Misc",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/whizz.m4a",
+  "title": "R24-10-Whip Cracks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Weapons_Misc",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/whizz.m4a",
+  "title": "G39-20-Whip Cracks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_39_Miscellaneous",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/whizz.m4a",
+  "title": "WEAPWhip_Whip swishes; several",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WEAPONS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
   "what": "audio/wind.m4a",
   "title": "G55-13-Steady Wind",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2508,6 +2956,94 @@
   "title": "G55-06-Desolate Wind",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wire_cut.m4a",
+  "title": "R28-36-Handling and Rattling Rifle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Guns_Misc",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wire_cut.m4a",
+  "title": "MECHSwtch_Footsteps; turning off several light switches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wire_cut.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_7",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wire_cut.m4a",
+  "title": "CHAINMvmt_Rattling chains or spurs; high metal clinks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CHAINS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_bark.m4a",
+  "title": "R01-52-Large Dog Barking",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_growl.m4a",
+  "title": "G12-46-Growls and Snarls",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_12_Animals",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_howl.m4a",
+  "title": "ANMLWdog_Wolf howls with reverb",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ANIMALS",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_pant.m4a",
+  "title": "R24-17-Fast Dog Panting",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_paws.m4a",
+  "title": "R10-48-Light but Quick Steps on Ground",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_paws.m4a",
+  "title": "R10-40-Muffled Running or Jogging",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
+ },
+ {
+  "what": "audio/wolf_yelp.m4a",
+  "title": "R01-13-Dog Whimpering",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
