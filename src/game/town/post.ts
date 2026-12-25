@@ -34,17 +34,20 @@ export class Post extends Party {
   override update(dt: number) {
     this.light.visible = (this.T.g.engine.uniforms.gNight.value as number) > 0.15; const to = this.open || this.openT > 0 ? 1 : 0; this.openT -= dt; if (this.k !== to) { this.k += Math.max(-dt * 0.8, Math.min(dt * 0.8, to - this.k)); this.shut(); } const e = this.k * this.k * (3 - 2 * this.k); this.pole.rotation.z = e * TALL; if (!this.open) super.update(dt);
   }
-  protected calm() {
-    const T = this.T, g = T.g, { u, v } = this.seen(), near = Math.abs(u) < this.W / 2 + 8 && Math.abs(v) < 12, was = this.side, [gate] = this.up; /* he may come round to the table, but not go on from there */ this.side = !near ? 0 : Math.abs(v) > 3.2 ? Math.sign(v) : was; if (!near) { for (const m of this.up) m.n.faceTo(null); return; } if (T.strict) return;
+  /** He looks the way his place asks for, not to where he last saw somebody. */
+  private ahead(i: number) { const m = this.men[i], y = this.yaw + this.spots[i][2], v = (this.aims[i] ??= new THREE.Vector3()); m.n.faceTo(v.set(m.pos.x + Math.sin(y) * 5, m.pos.y, m.pos.z + Math.cos(y) * 5)); }
+  private aims: THREE.Vector3[] = []; /** seconds in which they still notice that he has just gone past */ private slip = 0;
+  protected calm(dt: number) {
+    const T = this.T, g = T.g, { u, v } = this.seen(), near = Math.abs(u) < this.W / 2 + 8 && Math.abs(v) < 12, was = this.side, [gate] = this.up; /* he may come round to the table, but not go on from there */ this.side = !near ? 0 : Math.abs(v) > 3.2 ? Math.sign(v) : was; this.slip = near ? this.slip - dt : 0; this.men.forEach((m, i) => { if (!m.down && !m.gone && !(near && m === gate && m.sees)) this.ahead(i); }); if (!near) return; if (T.strict) return;
     if (gate.sees) gate.n.faceTo(g.player.position); if (T.paper) { this.openT = 6; if (g.time - this.told > 60 && gate.sees) { this.told = g.time; this.say(SAY.pass, 1.8); } return; }
-    if (was && this.side && was !== this.side && (this.up.some((m) => m.sees) || Math.abs(u) < this.W / 2)) return this.halt(); if (Math.abs(v) < 9 && gate.sees && g.time - this.told > 40) { this.told = g.time; this.say(SAY.paper); T.hint('post'); }
+    if (was && this.side && was !== this.side) this.slip = 1.5; if (this.slip > 0 && (this.up.some((m) => m.sees) || Math.abs(u) < this.W / 2)) { this.slip = 0; return this.halt(); } if (Math.abs(v) < 9 && gate.sees && g.time - this.told > 40) { this.told = g.time; this.say(SAY.paper); T.hint('post'); }
   }
   get ready() { return !this.open && this.mode === 'calm' && this.up.length > 0; }
   /** The stamp comes down on his paper, and the pole goes up. */
   pass() { this.told = this.T.g.time; this.openT = 14; this.T.g.audio.play('gear', { pos: this.desk, vol: 0.5 }); }
-  protected home() { let there = true; this.men.forEach((m, i) => { if (m.down || m.gone) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); if (Math.hypot(m.pos.x - x, m.pos.z - z) > 0.7) { there = false; if (this.t % 6 < 0.05) void m.n.walkTo(x, z, { stop: 0.4 }); } else { const y = this.yaw + this.spots[i][2]; m.n.faceTo(new THREE.Vector3(m.pos.x + Math.sin(y) * 5, m.pos.y, m.pos.z + Math.cos(y) * 5)); } }); return there; }
+  protected home() { let there = true; this.men.forEach((m, i) => { if (m.down || m.gone) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); if (Math.hypot(m.pos.x - x, m.pos.z - z) > 0.7) { there = false; if (this.t % 6 < 0.05) void m.n.walkTo(x, z, { stop: 0.4 }); } else this.ahead(i); }); return there; }
   /** At once back at their places, while the screen is black. */
-  place() { this.men.forEach((m, i) => { if (m.gone || m.down) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); m.pos.set(x, this.T.g.world.floorAt(x, z), z); m.n.yaw = this.yaw + this.spots[i][2]; }); this.set('calm'); this.side = 0; }
+  place() { this.men.forEach((m, i) => { if (m.gone || m.down) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); m.pos.set(x, this.T.g.world.floorAt(x, z), z); m.n.yaw = this.yaw + this.spots[i][2]; }); this.set('calm'); this.side = this.slip = 0; }
   /** A free place on the road, some steps before the pole. */
   get before() { const [x, z] = this.at(0.3, 5.5); return { x, z, yaw: this.yaw }; }
   override remove() { super.remove(); const g = this.T.g, w = g.physics.world; for (const c of this.cols) w.removeCollider(c, false); if (this.bar) w.removeCollider(this.bar, false); this.cols = []; this.bar = null; this.root.removeFromParent(); this.T.amb.keepOff(this.id, null); }

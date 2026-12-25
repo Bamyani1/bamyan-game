@@ -34,7 +34,7 @@ interface Flying extends Lob { p: V3; t: number; turns: number }
 class War implements Combat {
   me: Me; fighters: Ranks; fx: Fx; /** the guns of the player */ guns: Shooter; /** guns on the ground */ drops: Drops; /** everybody with a gun and a mind: soldier.ts */ men = new Set<Man>(); private sign: Sign; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private lobs: Flying[] = [];
   constructor(public g: Game) { this.me = new Me(g); this.fighters = new Ranks(this.me); this.fx = new Fx(g); this.guns = new Shooter(this); this.sign = new Sign(this); bodies(g); minds(g, this); this.drops = new Drops(g, (id, rounds) => { const had = this.guns.own.some((w) => w.gun.id === id); void this.guns.give(id, had ? { spare: rounds, draw: false } : { rounds, spare: 0 }); }); }
-  /** What was thrown and has not burst yet: where it is, seconds left (from a launcher: until it lands, not known, 0), how far it reaches. */ get flying() { return this.lobs.map((n) => ({ at: n.p, left: n.fuse === undefined ? 0 : n.fuse - n.t, radius: n.radius, by: n.by })); }
+  /** What was thrown and has not burst yet: where it is, seconds left (from a launcher: until it lands, not known, 0), how far it reaches. */ get flying() { return this.lobs.map((n) => ({ at: n.p, age: n.t, left: n.fuse === undefined ? 0 : n.fuse - n.t, radius: n.radius, by: n.by })); }
   onNoise(f: (at: V3, loud: number, by: Fighter | null) => void) { this.ears.add(f); return () => void this.ears.delete(f); }
   calm(secs: number) { this.me.safe = Math.max(this.me.safe, this.g.time + secs); }
   flash(at: V3, dir: V3, gun?: Partial<Gun>, by: Fighter | null = null) { this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle); for (const f of this.ears) f(at, gun?.loud ?? 150, by); }
@@ -89,7 +89,7 @@ export const mounted = (g: Game) => {
   return {
     bullet: (from: V3, dir: V3, gun: Plain, by: Vehicle): Struck => { const l = w.shoot({ from, dir, gun: { damage: gun.damage, range: gun.range, speed: 850 }, by: mine(by), skip: by.body }); return l.struck; },
     lob: (from: V3, vel: V3, gun: Plain, by: Vehicle) => w.lob({ from, vel, by: mine(by), skip: by.body, damage: gun.damage, radius: 6.5 }),
-    flash: (at: V3, dir: V3, gun: Plain) => w.flash(at, dir, { loud: gun.speed ? 150 : 260 }, w.me),
+    flash: (at: V3, dir: V3, gun: Plain) => w.flash(at, dir, { loud: gun.speed ? 150 : 260, kick: { up: 0, side: 0, back: 1, push: gun.speed ? 2.6 : 1.6 } }, w.me),
     help: (cam: { yaw: number; pitch: number }, from: V3, dt: number, by: Vehicle) => w.help(cam, from, dt, { zoom: (cam as { scope?: number }).scope, skip: by }),
   };
 };

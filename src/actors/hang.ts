@@ -5,7 +5,7 @@ import type { BoneDef, CharDef, MeshDef } from './rig';
 
 const DEG = Math.PI / 180, ROUND = [-70, -25, 25, 70, 110, 155, -155, -110].map((a) => a * DEG), STRIPS = ROUND.length + 2;
 /** Strips that hold on to the next one; at the sides the shirt is open. */
-const LINKS = [0, 1, 2, 4, 5, 6];
+const LINKS = [0, 1, 2, 4, 5, 6], MID = LINKS.map((a) => { const m = Math.atan2(Math.sin(ROUND[a]) + Math.sin(ROUND[a + 1]), Math.cos(ROUND[a]) + Math.cos(ROUND[a + 1])); return { sin: Math.sin(m), cos: Math.cos(m) }; }), half = new Float64Array(3);
 /** Bind height over the ground, half width and half depth (front, back) of the skirt at the belt, in the middle and at the hem, for hips 0.864 m high. */
 const SHAPE = [[0.87, 0.19, 0.15, 0.13], [0.705, 0.212, 0.175, 0.155], [0.54, 0.232, 0.19, 0.18]], ENDS = [[1.4, 0.125], [1.27, 0.15], [1.14, 0.155]];
 const THIGH = 0.116, CALF = 0.088, H0 = 0.864;
@@ -83,9 +83,10 @@ export class Hang {
     this.px = P.x; this.py = P.y; this.pz = P.z; this.yaw = yaw; if (dt <= 0) return; mx /= -dt; my /= -dt; mz /= -dt;
     for (let e = 0; e < n; e++) {
       const old = (this.was ??= new Float64Array(x.length)); old.set(x);
-      for (let i = 0; i < x.length; i += 3) { const end = (i / 3) & 1, scarf = i >= ROUND.length * 6, k = scarf ? 20 : end ? 18 : 40, air = 1.1, own = scarf ? 4.5 : 5, q = 1 / (1 + h * (air + own)); v[i] = (v[i] + h * (k * (t[i] - x[i]) + air * wx + own * mx)) * q; v[i + 1] = (v[i + 1] + h * (k * (t[i + 1] - x[i + 1]) * 0.5 - 12 + own * my)) * q; v[i + 2] = (v[i + 2] + h * (k * (t[i + 2] - x[i + 2]) + air * wz + own * mz)) * q; x[i] += v[i] * h; x[i + 1] += v[i + 1] * h; x[i + 2] += v[i + 2] * h; }
+      for (let i = 0; i < x.length; i += 3) { const end = (i / 3) & 1, scarf = i >= ROUND.length * 6, k = scarf ? 20 : end ? 18 : 40, air = 1.1, own = scarf ? 7.5 : 5, q = 1 / (1 + h * (air + own)); v[i] = (v[i] + h * (k * (t[i] - x[i]) + air * wx + own * mx)) * q; v[i + 1] = (v[i + 1] + h * (k * (t[i + 1] - x[i + 1]) * 0.5 - 12 + own * my)) * q; v[i + 2] = (v[i + 2] + h * (k * (t[i + 2] - x[i + 2]) + air * wz + own * mz)) * q; x[i] += v[i] * h; x[i + 1] += v[i + 1] * h; x[i + 2] += v[i + 2] * h; }
       for (let pass = 0; pass < 2; pass++) {
         for (const a of LINKS) for (let k = 0; k < 2; k++) { const p = (a * 2 + k) * 3, q = p + 6, dx = x[q] - x[p], dy = x[q + 1] - x[p + 1], dz = x[q + 2] - x[p + 2], l = Math.hypot(dx, dy, dz) || 1e-6, r = v1.copy(strips[a].p[k + 1]).distanceTo(strips[a + 1].p[k + 1]), w = l > r * 1.12 ? r * 1.12 : l < r * 0.5 ? r * 0.5 : l; if (w === l) continue; const f = ((l - w) / l) * 0.5; x[p] += dx * f; x[p + 1] += dy * f; x[p + 2] += dz * f; x[q] -= dx * f; x[q + 1] -= dy * f; x[q + 2] -= dz * f; }
+        /* a knee that comes between two strips takes both along */ LINKS.forEach((a, i) => { for (let k = 0; k < 2; k++) { const p = (a * 2 + k) * 3, q = p + 6; for (let c = 0; c < 3; c++) half[c] = (x[p + c] + x[q + c]) * 0.5; const X0 = half[0], Y0 = half[1], Z0 = half[2]; this.legs(half, 0, MID[i], 0.004); const dx = half[0] - X0, dy = half[1] - Y0, dz = half[2] - Z0; if (!dx && !dy && !dz) continue; x[p] += dx; x[q] += dx; x[p + 1] += dy; x[q + 1] += dy; x[p + 2] += dz; x[q + 2] += dz; } });
         for (let i = 0; i < STRIPS; i++) { const s = strips[i]; for (let k = 0; k < 2; k++) {
           const p = (i * 2 + k) * 3; if (i < ROUND.length) { this.legs(x, p, s); if (s.back && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit; } else { const d = (x[p] - t[p]) * F.x + (x[p + 1] - t[p + 1]) * F.y + (x[p + 2] - t[p + 2]) * F.z; if (d < 0) { x[p] -= F.x * d; x[p + 1] -= F.y * d; x[p + 2] -= F.z * d; } }
           if (x[p + 1] < 0.015) x[p + 1] = 0.015; const A = k ? x : o0, a = k ? p - 3 : i * 3, D = i < ROUND.length ? U : V, up = Math.max(0, (x[p] - A[a]) * D.x + (x[p + 1] - A[a + 1]) * D.y + (x[p + 2] - A[a + 2]) * D.z + (i < ROUND.length ? 0.1 : -0.2) * s.len[k]) /* never over the belt */, dx = x[p] - A[a] - D.x * up, dy = x[p + 1] - A[a + 1] - D.y * up, dz = x[p + 2] - A[a + 2] - D.z * up, f = s.len[k] / (Math.hypot(dx, dy, dz) || 1e-6); x[p] = A[a] + dx * f; x[p + 1] = A[a + 1] + dy * f; x[p + 2] = A[a + 2] + dz * f;
@@ -97,7 +98,7 @@ export class Hang {
   }
   private was: Float64Array | null = null; private last = new THREE.Vector3();
   /** Each strip stays on its own side of both legs, however they swing. */
-  private legs(x: Float64Array, p: number, s: Strip) {
-    for (const L of LEG) { v3.set(x[p] - L.a.x, x[p + 1] - L.a.y, x[p + 2] - L.a.z); const along = v3.dot(L.d); if (along < -0.02 || along > L.l + 0.04) continue; const f = v3.dot(L.n), l = v3.dot(L.s), side = l * s.cos - f * s.sin, out = l * s.sin + f * s.cos, need = Math.sqrt(Math.max(0, L.r * L.r - side * side)); if (out >= need || need === 0) continue; const m = need - out; x[p] += (L.s.x * s.sin + L.n.x * s.cos) * m; x[p + 1] += (L.s.y * s.sin + L.n.y * s.cos) * m; x[p + 2] += (L.s.z * s.sin + L.n.z * s.cos) * m; }
+  private legs(x: Float64Array, p: number, s: { sin: number; cos: number }, less = 0) {
+    for (const L of LEG) { v3.set(x[p] - L.a.x, x[p + 1] - L.a.y, x[p + 2] - L.a.z); const along = v3.dot(L.d); if (along < -0.02 || along > L.l + 0.04) continue; const f = v3.dot(L.n), l = v3.dot(L.s), side = l * s.cos - f * s.sin, out = l * s.sin + f * s.cos, r = L.r - less, need = Math.sqrt(Math.max(0, r * r - side * side)); if (out >= need || need === 0) continue; const m = need - out; x[p] += (L.s.x * s.sin + L.n.x * s.cos) * m; x[p + 1] += (L.s.y * s.sin + L.n.y * s.cos) * m; x[p + 2] += (L.s.z * s.sin + L.n.z * s.cos) * m; }
   }
 }

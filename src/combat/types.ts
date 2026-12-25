@@ -60,7 +60,7 @@ export interface Combat {
   fighters: Fighters;
   shoot(s: Shot): Landed;
   /** Once per shot, whatever flies out of it: light and smoke at a barrel, in somebody's hands or on a car, and everybody around hears it. The sound itself is played by who fires. */ flash(at: V3, dir: V3, gun?: Partial<Gun>, by?: Fighter | null): void;
-  readonly flying: { at: V3; left: number; radius: number; by: Fighter | null }[]; lob(l: Lob): void; blast(at: V3, radius: number, damage: number, by: Fighter | null): void;
+  readonly flying: { at: V3; /** seconds since it was thrown */ age: number; left: number; radius: number; by: Fighter | null }[]; lob(l: Lob): void; blast(at: V3, radius: number, damage: number, by: Fighter | null): void;
   /** Soft help for a thumb on a stick: slows the view over a foe and turns it a little with him. */ help(cam: { yaw: number; pitch: number }, eye: V3, dt: number, o?: { zoom?: number; skip?: Vehicle | null }): void;
   /** Told of every shot and burst, for those who listen. */ onNoise(f: (at: V3, loud: number, by: Fighter | null) => void): () => void;
   /** Nobody sees the player or shoots at him for this long. */ calm(secs: number): void;
