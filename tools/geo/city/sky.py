@@ -16,9 +16,10 @@ GAP = 9                                      # days between two pictures at leas
 
 def search(box: tuple, a: str, b: str, cloud: int) -> list[dict]:
     """the pictures made before the format of 2022, whose numbers need no correction"""
-    q = dict(collections=["sentinel-2-l2a"], bbox=box, datetime=f"{a}T00:00:00Z/{b}T23:59:59Z", limit=300, query={"eo:cloud_cover": {"lt": cloud}})
-    F = json.load(urllib.request.urlopen(urllib.request.Request(FIND, json.dumps(q).encode(), {"content-type": "application/json"}), timeout=60))["features"]
-    return [f for f in F if float(f["properties"].get("s2:processing_baseline") or 9) < 4]
+    q = dict(collections=["sentinel-2-l2a"], bbox=box, datetime=f"{a}T00:00:00Z/{b}T23:59:59Z", limit=100, query={"eo:cloud_cover": {"lt": cloud}}); F: list[dict] = []
+    while q:                                 # more than 100 at once and the server breaks off (Herat has 308)
+        J = json.load(urllib.request.urlopen(urllib.request.Request(FIND, json.dumps(q).encode(), {"content-type": "application/json"}), timeout=60)); F += J["features"]; q = next((v["body"] for v in J["links"] if v["rel"] == "next"), None)
+    return [f for f in F if float(f["properties"].get("s2:processing_baseline") or 9) < 4 and f["assets"]["red"]["href"].startswith("https")]
 
 def read(url: str, crs: object, t: object, shape: tuple[int, int], how: Resampling) -> np.ndarray:
     """a picture on the net laid onto our grid; only the pieces and the size that are needed are sent"""

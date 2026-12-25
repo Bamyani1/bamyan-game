@@ -46,19 +46,21 @@ def crops(y: Year, low_trees: np.ndarray, lawn: np.ndarray) -> np.ndarray:
     a, ju, d, hi = y.of(3, 4, 5).max(0), np.median(y.of(6, 7), 0), y.of(8, 9).max(0), np.sort(y.green, 0)[-2]; c = np.full(a.shape, 3, F32); c[(a < .5) & (d > .42) & (d > a + .12)] = 1; c[(a > .36) & (ju < a - .2) & (ju < .42)] = 2; c[hi < .34] = 4
     out = y.up(c, 0).round().astype(np.int32); out[low_trees > .16] = 5; out[lawn] = 3; return out
 
-def cover(g: Frame, raw: Path, H: np.ndarray, R: list[dict], W: list[dict], ring: list[np.ndarray], built: np.ndarray) -> dict[str, np.ndarray]:
+def cover(g: Frame, raw: Path, H: np.ndarray, R: list[dict], W: list[dict], ring: list[np.ndarray], built: np.ndarray, by_hand: list[dict]) -> dict[str, np.ndarray]:
     """field, road, wet, crop, edge, urban, kind, dir, rnd and colour of the ground on the 2 m grid"""
     y = Year(g, raw); every = np.ones(g.shape, bool); rd = line_distance(g, [(r["w"] / 2, r["q"]) for r in R], 14, every); rv = line_distance(g, [(r["w"] / 2, r["p"]) for r in W], 16, every); im = raster(g, ring, 2); hd = edt_near(im); pad = im[::2, ::2] > 0; del im
     tree = g.picture(raw / "canopy.tif", g.xs, g.zs); low = blur(((tree > 1.8) & (tree < 6.5)).astype(F32), 5); wood = blur(tree, .7) > 2.6; top = y.up(np.sort(y.green, 0)[-3], 3); Hb = blur(H, 2.5); slope = np.empty(g.shape, F32)
     for r in strips(g.h): slope[r] = np.hypot(*tilt(Hb, r, C))
     L = [q for q in g.shapes([t for _, t, c in rows(raw / "land_use.parquet", "id, g, class", "g LIKE '%POLYGON%'") if c in LAWN])]; lawn = raster(g, [np.array(p.exterior.coords) for q in L for p in getattr(q, "geoms", [q]) if p.geom_type == "Polygon"]) > 0 if L else np.zeros(g.shape, bool)
-    can = (blur(top, 1) > .3) & (rd > .4) & (rv > .8) & ~pad & (slope < .385); whole(can, slope); crop = crops(y, low, lawn); july = y.up(sum(y.ground(b) for b in ("red", "green", "blue")) / 3); tone = np.zeros(g.shape, np.int32)
+    can = (blur(top, 1) > .3) & (rd > .4) & (rv > .8) & ~pad & (slope < .385) & (raster(g, [np.array(p["q"].exterior.coords) for p in by_hand]) == 0); whole(can, slope); crop = crops(y, low, lawn); july = y.up(sum(y.ground(b) for b in ("red", "green", "blue")) / 3); tone = np.zeros(g.shape, np.int32)
     for k in range(1, 6):
         m = can & (crop == k)
         if m.any(): tone[m] = np.clip(np.rint((july[m] - np.median(july[m])) / max(july[m].std(), 1) * 8), -12, 12)
     share = np.bincount(crop[can], minlength=6) / max(1, can.sum()); say("green ground", round(float(can.mean()), 3), "of it summer crop %.2f wheat %.2f clover and grass %.2f fallow %.2f orchard %.2f" % tuple(share[1:]))
     n = 126; kind = np.repeat(np.arange(6), 25)[24:]; shade = np.tile(np.arange(-12, 13), 6)[24:]; kind[0] = shade[0] = 0      # a number for each crop with each tone, 0 for none
-    lab = np.where(can, (crop - 1) * 25 + tone + 13, 0).astype(np.int32); red = np.r_[0, kind[1:n] * 40 + shade[1:n]].astype(np.uint8); lab, red = recut(lab, kind[:n].astype(np.uint8), red, can & (crop != 5) & ~lawn, H, g); cr = red[lab]; cr[can & wood] = 200; n = len(red)
+    lab = np.where(can, (crop - 1) * 25 + tone + 13, 0).astype(np.int32); red = np.r_[0, kind[1:n] * 40 + shade[1:n]].astype(np.uint8); own = can & (crop != 5) & ~lawn
+    if own.sum() > 250: lab, red = recut(lab, kind[:n].astype(np.uint8), red, own, H, g)
+    cr = red[lab]; cr[can & wood] = 200; n = len(red)
     edge = np.empty(g.shape, np.uint8); mix = np.where(can, np.where(wood, n + 5, np.where(lawn | (cr // 40 == 5), n + 6, lab)), -1).astype(np.int32)
     for a, b, c in chunks(g.h, 200, 24): q = np.repeat(np.repeat(mix[a], 2, 0), 2, 1)[:-1, :-1]; bd = np.zeros(q.shape, bool); bd[:, 1:] |= q[:, 1:] != q[:, :-1]; bd[1:] |= q[1:] != q[:-1]; edge[c] = u8(np.clip(blur(np.minimum(distance_transform_edt(~bd), 40).astype(F32), 1.)[::2, ::2] - .45, 0, 6)[b] / 6)
     field = each(lambda a, rd, rv, hd, s: np.clip(a * 2 - .5, 0, 1) * np.clip(rd / 1.8, 0, 1) * np.clip((rv - .5) / 3, 0, 1) * np.clip((hd - 1.2) / 1.5, 0, 1) * (1 - ss((s - .33) / .07)), blur(can.astype(F32), .8), rd, rv, hd, slope)
@@ -68,8 +70,8 @@ def cover(g: Frame, raw: Path, H: np.ndarray, R: list[dict], W: list[dict], ring
     out["kind"] = np.where(pid > 0, out["kind"], np.floor(cr / 40 + .5)).astype(np.uint8); out["color"] = colour(g, y, H, top, rd, hd, rv); return out
 
 def colour(g: Frame, y: Year, H: np.ndarray, top: np.ndarray, rd: np.ndarray, hd: np.ndarray, rv: np.ndarray) -> np.ndarray:
-    """light of open ground without the light on the slopes; plants, roads and roofs are filled from around"""
-    sun = np.radians([64., 125.]); Hb = blur(H, 4); wide = [4, 14, 50, 160]; open_ = (maximum_filter(top, 9) < .2) & (rd > 4) & (hd > 5) & (rv > 9); wt = blur(open_.astype(F32), 1.5) * open_ + 1e-5; m = np.clip(blur(open_.astype(F32), 2) * 2 - 1, 0, 1); out = np.empty((*g.shape, 3), F32); den = [Soft(lambda r: wt[r], g.shape, q) for q in wide]; light = np.empty(g.shape, F32)
+    """light of open ground without the light on the slopes; plants, roads and roofs are filled from around, but never with marble or a tin roof: what is much brighter than its surroundings colours only its own place"""
+    sun = np.radians([64., 125.]); Hb = blur(H, 4); wide = [4, 14, 50, 160]; open_ = (maximum_filter(top, 9) < .2) & (rd > 4) & (hd > 5) & (rv > 9); bright = y.up(sum(y.ground(b) for b in ("red", "green", "blue"))); wt = blur(open_.astype(F32), 1.5) * open_ * (bright < 1.25 * blur(bright, 60)) + 1e-5; m = np.clip(blur(open_.astype(F32), 2) * 2 - 1, 0, 1); out = np.empty((*g.shape, 3), F32); den = [Soft(lambda r: wt[r], g.shape, q) for q in wide]; light = np.empty(g.shape, F32)
     for r in strips(g.h): gz, gx = tilt(Hb, r, 2.); k = 1 / np.sqrt(1 + gx**2 + gz**2); light[r] = np.clip(1 + .8 * (k * (math.sin(sun[0]) + math.cos(sun[0]) * (-gx * math.sin(sun[1]) + gz * math.cos(sun[1]))) / math.sin(sun[0]) - 1), .55, 1.4)
     for j, b in enumerate(("red", "green", "blue")):
         a = y.up(y.ground(b)) / light; v_ = [Soft(lambda r: a[r] * wt[r], g.shape, q) for q in wide]
