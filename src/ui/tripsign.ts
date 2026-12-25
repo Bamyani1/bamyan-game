@@ -1,0 +1,26 @@
+/** The road sign on the drawn map that leads to the other land: to Band-e Amir from the town, back to Bamyan from the lakes. It stands where the minivan waits. When that spot is outside the picture, the sign stays at its edge and points there. */
+import type { World } from '../world/world'; import { lakeStop, townStop, westStop } from '../world/amir/stops'; import { badge } from './mapdraw'; import type { Place } from './places';
+const INK = '#f2efe2', BLUE = '#1b4f9b';
+/** How to get there, in both languages. The key itself stands beside the minivan. */
+export const HOW: [string, string] = ['Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job.', 'پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن.'];
+let made: Place[] | null = null;
+/** The sign of the land the player is in, at the start that is nearer to him, or null when the lakes are not there. */
+export function tripSign(w: World, me: { x: number; z: number }): Place | null {
+  if (!w.amir) return null; made ??= [townStop(w).van, westStop(w).van, lakeStop(w).van].map((p, i): Place => ({ id: 'trip', en: i < 2 ? 'Band-e Amir' : 'Bamyan', fa: i < 2 ? 'بند امیر' : 'بامیان', x: p.x, z: p.z, k: 'bus', imp: 3, r: 0 }));
+  const far = (p: Place) => Math.hypot(p.x - me.x, p.z - me.z); return w.atLakes ? made[2] : far(made[1]) < far(made[0]) ? made[1] : made[0];
+}
+export type Box = [number, number, number, number];
+export interface Board { p: Place; /** the board */ box: Box; /** the spot, or null when it is outside the picture */ foot: [number, number] | null; /** the way to the spot, seen from the board */ turn: number }
+/** Finds room for the sign: x,y is its spot in the picture, room the part of the picture nothing else covers, R the size of a letter. */
+export function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: number, room: Box, R: number): Board {
+  x.save(); x.font = `600 ${1.12 * R}px Kufi`; const w = Math.max(x.measureText(p.en).width + 5.2 * R, 11 * R), h = 3.5 * R; x.restore();
+  const seen = X > room[0] && X < room[2] && Y > room[1] && Y < room[3], keep = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), cx = keep(X, room[0] + w / 2 + 1.4 * R, room[2] - w / 2 - 1.4 * R), cy = keep(seen && Y - h - 2.6 * R < room[1] ? Y + 2.2 * R + h / 2 : seen ? Y - 2.2 * R - h / 2 : Y, room[1] + h / 2 + 1.4 * R, room[3] - h / 2 - 1.4 * R);
+  return { p, box: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], foot: seen ? [X, Y] : null, turn: Math.atan2(Y - cy, X - cx) };
+}
+export function drawBoard(x: CanvasRenderingContext2D, b: Board, R: number) {
+  const [x0, y0, x1, y1] = b.box, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; x.save(); x.lineJoin = 'round';
+  if (b.foot) { x.strokeStyle = '#4b3a2a'; x.lineWidth = 0.28 * R; x.beginPath(); x.moveTo(Math.max(x0 + R, Math.min(x1 - R, b.foot[0])), cy); x.lineTo(b.foot[0], b.foot[1]); x.stroke(); x.save(); x.translate(b.foot[0], b.foot[1]); badge(x, 'bus', 0.8 * R, false, BLUE); x.restore(); }
+  else { /* an arrow on the edge of the board, towards the spot */ const c = Math.cos(b.turn), s = Math.sin(b.turn), k = Math.min((x1 - x0) / 2 / Math.max(Math.abs(c), 1e-3), (y1 - y0) / 2 / Math.max(Math.abs(s), 1e-3)); x.save(); x.translate(cx + c * k, cy + s * k); x.rotate(b.turn); x.beginPath(); x.moveTo(1.25 * R, 0); x.lineTo(-0.2 * R, -0.95 * R); x.lineTo(-0.2 * R, 0.95 * R); x.closePath(); x.fillStyle = BLUE; x.strokeStyle = INK; x.lineWidth = 0.14 * R; x.fill(); x.stroke(); x.restore(); }
+  x.shadowColor = 'rgba(18,12,6,.45)'; x.shadowBlur = 0.6 * R; x.shadowOffsetY = 0.2 * R; x.fillStyle = BLUE; x.beginPath(); x.roundRect(x0, y0, x1 - x0, y1 - y0, 0.25 * R); x.fill(); x.shadowColor = 'transparent'; x.strokeStyle = INK; x.lineWidth = 0.12 * R; x.beginPath(); x.roundRect(x0 + 0.18 * R, y0 + 0.18 * R, x1 - x0 - 0.36 * R, y1 - y0 - 0.36 * R, 0.16 * R); x.stroke();
+  x.fillStyle = INK; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `600 ${1.12 * R}px Kufi`; x.fillText(b.p.en, x0 + 0.7 * R, cy - 0.12 * R); x.font = `600 ${1.08 * R}px Vazirmatn`; x.fillText(b.p.fa, x0 + 0.7 * R, cy + 1.22 * R); x.textAlign = 'right'; x.font = `700 ${1.12 * R}px 'Alegreya Sans'`; x.fillText('75 km', x1 - 0.7 * R, cy + 0.36 * R); x.restore();
+}
