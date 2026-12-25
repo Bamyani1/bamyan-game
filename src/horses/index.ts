@@ -4,7 +4,7 @@ import type { Game, System } from '../core/types'; import type { Pair } from '..
 import type { Hero } from '../actors/player'; import type { Hud } from '../ui'; import { button } from '../ui/keys';
 import { combat } from '../combat'; import { roams } from '../world/amir/trip';
 import { COATS, Horse, PACE, horseFile, type Coat } from '../world/animals/horse';
-import { post } from './post'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
+import { post } from './post'; import { Troop, type Front } from './riders'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
 const { sin, cos, abs, min, max, hypot, atan2 } = Math, clamp = THREE.MathUtils.clamp, turn = (a: number) => atan2(sin(a), cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V();
 /** Seconds to get on and off. */ const ON = 2.3, OFF = 1.9;
 type State = 'none' | 'walk' | 'on' | 'ride' | 'off';
@@ -41,6 +41,11 @@ export class Riding {
     const s = this.cur, g = this.g; if (!s || this.state !== 'ride') return; let left = true; const spot = (x: number) => s.body.at('spine2', _a.set(x, 0, 0), V()), ok = (p: THREE.Vector3) => { const h = g.world.floorAt(p.x, p.z, s.p.y + 1); return abs(h - s.p.y) < 0.6 && g.world.slopeAt(p.x, p.z) < 0.9 && !g.physics.raycast(_b.set(s.p.x, s.p.y + 1.7, s.p.z), V(p.x - s.p.x, -0.6, p.z - s.p.z).normalize(), 1); };
     if (!ok(spot(0.72))) { if (!ok(spot(-0.72))) return void g.ui.toast(['No room to get off', 'جای پایین شدن نیست'], ['Ride a little farther.', 'کمی پیشتر برو.']); left = false; } this.state = 'off'; this.seat.side = left ? 1 : -1; this.panel(null); g.audio.play('cloth', { pos: s.p }); await this.until(() => this.u <= 0, 5); if (this.cur !== s) return; const p = this.seat.ground(V()); this.leave(false); this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, this.seat.yaw);
   }
+  /** The horse shies and he falls beside it, unhurt. It runs off a little way and comes when he whistles. Only a mission asks for this. */
+  thrown(from: THREE.Vector3) {
+    const s = this.cur; if (!s || this.state !== 'ride') return false; const side = turn(atan2(from.x - s.p.x, from.z - s.p.z) - s.body.yaw) > 0 ? -1 : 1, p = s.body.at('spine2', _a.set(0.95 * side, 0, -0.35), V()), y = this.g.world.floorAt(p.x, p.z, s.p.y + 0.6), P = this.hero; if (abs(y - s.p.y) > 1.2 || this.g.physics.raycast(V(s.p.x, s.p.y + 1.2, s.p.z), _b.copy(p).sub(s.p).setY(0).normalize(), 1.2)) return false;
+    const at = s.p.clone(), yaw = s.body.yaw; this.leave(false); P.place(p.x, y + 0.35, p.z, yaw); P.knock(at, 2.2); s.bolt(from); return true;
+  }
   /** Ends it at once. gone: something else took him away, a mission or a teleport. */
   leave(gone: boolean) {
     const s = this.cur, P = this.hero, g = this.g; if (!s) return; this.cur = null; const was = this.state; this.state = 'none'; this.u = 0; this.panel(null); g.ui.prompt(null); s.body.hands = null; s.body.rider = s.body.rein = 0; s.bumps(true); s.mind = 'stand'; if (was === 'walk') P.guide = null; else { P.aboard = null; P.pose = null; P.posed = null; this.seat.end(P.rig); if (P.state !== 'dead' && (!g.missions.active || s.story || !gone)) { void P.play(null); P.setControl(true); } if (gone) P.camera.reset(); } const w = this.wait; this.wait = null; w?.r();
@@ -55,6 +60,9 @@ export class Riding {
   private seen(s: Steed) { _a.copy(s.p).sub(this.g.camera.position); const d = _a.length(); return d < 160 && _a.normalize().dot(this.g.camera.getWorldDirection(_b)) > 0.4; }
   /** From far away he comes into the picture out of sight, behind the view or some way off. */
   private nearer(s: Steed) { const g = this.g, P = g.player.position, back = (g.player.camera?.yaw ?? 0) + Math.PI; for (const r of [55, 42, 70, 30]) for (const o of [0.5, -0.5, 0.9, -0.9, 0, 1.3, -1.3]) { const x = P.x + sin(back + o) * r, z = P.z + cos(back + o) * r; if (!g.world.isClear(x, z, 2) || g.world.slopeAt(x, z) > 0.5 || g.world.wetAt(x, z) > 0.4 || abs(g.world.heightAt(x, z) - P.y) > 9 || (g.world.end && g.world.end.room(x, z) < 6)) continue; s.put(x, z, atan2(P.x - x, P.z - z)); return; } }
+
+  /** People on horses, in rows, who go where `front` says. */
+  troop(front: () => Front) { return new Troop(this.g, this, front); }
 
   // the reins
   private reins(dt: number) {
