@@ -3537,6 +3537,29 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
 | پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
 
+### Herat: shade, wind and the Teacher (src/game/sangar/pieces/wind_words.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| باد | Wind | sign at the top of the screen |
+| آرام | Still | sign at the top of the screen |
+| آفتاب | Sun | sign at the top of the screen |
+| سایه | Shade | sign at the top of the screen |
+| در آفتاب ایستاده بودی، و باد آرام بود. | You stood in the sun, and the wind was still. | after every hit |
+| این اخطار او بود. بعدی حساب است. | That was his warning. The next one counts. | after his warning shot |
+| چایجوش را زد. او طرف آفتاب خوابیده. | He shot the kettle. He lies towards the sun. | the first kettle he shoots |
+| سایه و باد | Shade and Wind | trial street, title |
+| نُه بجه صبح، بازار. از چایخانه تا نانوایی برو. | Nine in the morning, the bazaar. Cross from the tea house to the bakery. | trial street |
+| یک مرد با تفنگ دراز سر یک بام طرف آفتاب خوابیده. او فقط وقتی فیر می‌کند که باد آرام است، و فقط بالای کسی که در آفتاب ایستاده. | A man with a long rifle lies on a roof towards the sun. He shoots only when the wind is still, and only at those who stand in the sun. | trial street |
+| خود را به نانوایی برسان | Reach the bakery | trial street, goal |
+| تا تکه‌ها در باد است برو. وقتی آویزان شد در سایه ایستاد شو. | Walk while the cloth flies. Stand in the shade when it hangs. | trial street, goal |
+| پس در سایه استی. | You are back in the shade. | trial street, after a hit |
+| از کوچه تیر شدی | You crossed the street | trial street, end |
+| وقت | Time | trial street, end |
+| اخطارها | Warnings | trial street, end |
+| بار که خوردی | Times hit | trial street, end |
+| فیرهای او | Shots he fired | trial street, end |
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
