@@ -33,13 +33,13 @@ export const DOWN = {
     water: ['Shouting driver', 'The engine is dying!', 'ماشین گل می‌شود!', 2.2],
   } as Record<Fault, Line>,
   stand: (n: number, at: Pair): Line => [FRIEND, `Truck ${n} has stopped: ${at[0]}.`, `لاری ${digits(n)} ایستاد شد: ${at[1]}.`, 2.6],
-  nobody: [G, 'Nobody leaves his truck! The gun truck is coming, in four minutes.', 'هیچ‌کس از لاری خود دور نرود! موتر ماشیندار چهار دقیقه بعد می‌رسد.', 4.6],
+  nobody: [G, 'Stay at your trucks! The gun truck comes in four minutes!', 'پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد!', 4.6],
 } satisfies Record<string, Line | ((...a: never[]) => Line) | Record<Fault, Line>>;
 export const FIGHT = {
   go: [FRIEND, 'Now. Go from wall to wall, and take one truck at a time.', 'حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن.', 4],
   runs: [HERO, 'He is running away. Let him run.', 'می‌گریزد. بمانش که بگریزد.', 2.4],
   free: (n: number): Line => [M, n ? `This truck is free. We are coming for the sacks! ${n === 1 ? 'One truck is' : 'Two trucks are'} still guarded.` : 'All three trucks are free!', n ? `این لاری آزاد شد. پشت بوجی‌ها می‌آییم! ${n === 1 ? 'یک لاری' : 'دو لاری'} هنوز پیره‌دار دارد.` : 'هر سه لاری آزاد شد!', 4],
-  engine: [FRIEND, 'The gun truck! Neighbours, into the houses! You, behind a wall!', 'موتر ماشیندار آمد! همسایه‌ها، به خانه‌ها! تو پشت دیوار شو!', 4],
+  engine: [FRIEND, 'The gun truck! Neighbours, go inside! You, behind a wall!', 'موتر ماشیندار آمد! همسایه‌ها، داخل بروید! تو پشت دیوار شو!', 4],
   over: [FRIEND, 'The gun truck is finished. Now the rest of the sacks, before they send more.', 'کار موتر ماشیندار خلاص شد. حالا باقی بوجی‌ها، پیش از این که دیگران را روان کنند.', 4.6],
 } satisfies Record<string, Line | ((...a: never[]) => Line) | Record<Fault, Line>>;
 export const END = {
