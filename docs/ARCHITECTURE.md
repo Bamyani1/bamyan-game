@@ -158,6 +158,15 @@ A story of its own beside the first one, with its own entry in the title menu an
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
 - Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-folk-guests`, `life-street`.
 
+## Horses
+`src/horses`: horses that Jan Mohsen rides, in free roam and in missions. Not the animals of the street (`world/animals/index.ts`).
+- `world/animals/horse.ts`: the body. The hooves stand still in the world; between two steps they swing as measured from three recorded horses (`PACE`: walk 1.7, trot 3.8, canter 6.6, gallop 12 m/s). `go()` moves him, `step()` moves his legs, `at('spine2', p, out)` gives a place on a joint. Mane, tail, forelock and stirrups hang on springs. Built by `tools/props/horse.py`, sounds by `tools/audio/horses.py`.
+- `horses/steed.ts`: one horse in the world. He looks along his way (`ahead`): stops before walls, drops, deep water and the end of the map, jumps walls up to 1.1 m and ditches up to about 3 m, slows uphill, on wet ground and on steep banks. A shot (`combat.onNoise`) makes him shy; he can't be hurt. `loud`: metres at which his hooves are heard now.
+- `horses/seat.ts`: the rider's body on `Hero.pose` and `Hero.aboard`: up from his left side, posting in a trot, out of the saddle in a gallop, hands on the reins.
+- `horses/index.ts`: getting on and off, reins, the whistle, the panel. For missions `riding()`: `add({ x, z, yaw, coat, nature, story: true })`, `board(horse, true)` sits him up at once, `leave(false)`, `remove(horse)`. `nature`: even, calm, fast or strong. While a mission runs only horses with `story` can be ridden. `thrown(from)`: the horse shies, he falls unhurt, it runs off and comes when called; nothing does this by itself. For guns: `oneHand(true)` takes both reins into the left hand, `shake` (0..1) says how much the saddle moves his arm.
+- `horses/riders.ts`: `riding().troop(() => ({ x, z, yaw, speed }))` leads people on horses in rows behind that moving place; `add(person, horse)`, `drop(person)`. Each horse still looks for its own way round walls and drops.
+- Checks: `node tools/qa/horse.mjs <dir> walk,gallop,jump,…` shows the body alone in seconds, `node tools/qa/riding.mjs <dir>` rides in the game. `window.__horses` in the console.
+
 ## Rooms one can walk into
 - `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.
 - Daylight: `rooms/daylight.ts` works out for every vertex how much sky the windows and the door show it. It is baked into the mesh (`MB.day`) and the town material adds it by day; no lamp is needed for it.
