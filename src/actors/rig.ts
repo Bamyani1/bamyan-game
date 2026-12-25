@@ -785,7 +785,7 @@ export class Rig {
       if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
+    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); if (T && !coarse && this.own > 0.01) this.loosely(v); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
@@ -905,6 +905,11 @@ export class Rig {
   private collar(i: number, t: THREE.Vector3, w: number) {
     if (this.clav[i] === -2) this.clav[i] = this.def.bones.findIndex((b) => b.name.endsWith(i ? 'R_Clavicle' : 'L_Clavicle')); const c = this.clav[i], a = this.key[i ? 'R_UpperArm' : 'L_UpperArm']; if (c < 0 || a < 0 || !this.shrug) return; const { mp, mq } = this;
     const C = sA.fromArray(mp, c * 3), u = sB.fromArray(mp, a * 3).sub(C).normalize(), d = sC.copy(t).sub(C).normalize(), an = u.angleTo(d); if (an < 0.35) return; qc.setFromUnitVectors(u, d); qb.identity().slerp(qc, (Math.min(0.5, (an - 0.35) * 0.45) / an) * w * this.shrug); qa.fromArray(mq, c * 4).premultiply(qb).normalize().toArray(mq, c * 4); this.refk(c, -1, this.hf[i]!.h);
+  }
+  /** Empty hands of somebody who walks: fingers a little bent, half a fist in a run. The recorded steps have none. */
+  private loosely(v: number) {
+    let w = this.own * (1 - this.carry); for (const x of this.over) if (x.upper) w *= 1 - smooth(x.w); if (w < 0.01) return; const c = 0.2 + 0.55 * smooth((v - 1.7) / 1.7);
+    for (let i = 0; i < 2; i++) { const F = this.frameOf(i); if (!F || this.palms[i].w > 0.999) continue; F.joints.forEach((k, n) => { qa.setFromAxisAngle(k.ax, c * (0.8 + 0.15 * ((n / 3) | 0)) * (n % 3 === 1 ? 1.25 : 0.9)).multiply(k.bind); qb.fromArray(this.lq, k.j * 4).slerp(qa, w).toArray(this.lq, k.j * 4); }); this.refk(F.h, -1); }
   }
   /** Puts a palm on its target, turns it and curls the fingers. */
   private touch(i: number) {
