@@ -1,0 +1,10 @@
+{
+  "about": "Pul-e Malan, 9 tiles of 1024 m: the old brick bridge over the Hari south of Herat, its banks and fields",
+  "corner": [34.30000, 62.17460],
+  "size": [3, 3],
+  "base": 910,
+  "far_dem": ["N33_00_E061_00", "N33_00_E062_00", "N34_00_E061_00", "N34_00_E062_00"],
+  "canopy": "123013022",
+  "main_rivers": {},
+  "place_in_bamyan": [8, 4]
+}
