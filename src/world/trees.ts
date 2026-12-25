@@ -142,7 +142,7 @@ const CARD_FRAG_PARS = /* glsl */ `
 /** Pick one of the four nearest pictures per pixel with noise, slide by stored depth, read colour and normal: 4 texture reads. */
 const CARD_FRAG = /* glsl */ `
   { float n = ign(gl_FragCoord.xy);
-    #ifdef STANDARD
+    #if defined(STANDARD) || defined(FAR_FIRST)
     if (n >= smoothstep(uFade.x, uFade.y, vFar.x) || n < smoothstep(uFade.z, uFade.w, vFar.x)) discard;
     #endif
     n = fract(n * 5.7 + .37);
@@ -155,7 +155,7 @@ const CARD_FRAG = /* glsl */ `
     vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
     cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); float stems = 1. - pow(1. - min(tx.a, 1.), 1.5); /* how much of this pixel the stems of a clump cover: from afar the ground shows between them */ if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
     fruit = ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(mix(.95, 1.45, smoothstep(0., 1.5, lod)), 1., solid) /* close by as dark as the twigs of the near trees */; /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < .06) discard;
-      #ifndef STANDARD
+      #if !defined(STANDARD) && !defined(FAR_FIRST)
       if (haze < ign(gl_FragCoord.xy + vec2(37., 11.))) discard;
       #endif
       twig = true; cardLeaf = 0.; tx = vec4(bt.rgb / max(bt.a, .05), 1.); } }
@@ -164,6 +164,9 @@ const CARD_FRAG = /* glsl */ `
     a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (twig) a = haze; else a = min(a, mix(stems, 1., cardLeaf)); if (a < .08) discard;
     #else
     if (a * (1. + .25 * lod) < mix(.5, n2.y, .5)) discard; a = twig ? haze : mix(stems, 1., cardLeaf);
+    #endif
+    #ifdef FAR_FIRST
+    if (a < .99) discard;
     #endif
     diffuseColor = vec4(tx.rgb * diffuseColor.rgb, a);
     #ifdef STANDARD
@@ -180,7 +183,7 @@ const CARD_FRAG = /* glsl */ `
 
 /** Far pictures are drawn after everything solid: bare crowns let through what stands behind them. */ const LAST = 40;
 /** Far pictures for one atlas. table = manifest.atlases[i]; one mesh draws every tree in it in one call: an InstancedMesh with attribute aKind, or rows from farRows(). */
-function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, bare: THREE.IUniform, shared: Shared, fade: THREE.Vector4, coverage: boolean, rows?: THREE.Texture): Mats {
+function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, bare: THREE.IUniform, shared: Shared, fade: THREE.Vector4, coverage: boolean, rows?: THREE.Texture): Mats & { first: THREE.Material } {
   const pad = (a: THREE.Vector4[], n: number) => { while (a.length < n) a.push(new THREE.Vector4(1, 1, 1, 1)); return a; };
   const own = { tCol: { value: tCol }, tNrm: { value: tNrm }, uFade: { value: fade }, uPic: { value: new THREE.Vector2(...table.picture) }, uSelf, tBare: bare,
     uTree: { value: pad(table.trees.map((t) => new THREE.Vector4(t.radius, t.height, table.columns, table.name === 'group' ? 1 : 0)), MAXV) }, uCell: { value: pad(table.trees.map((t) => new THREE.Vector4(t.block[0], t.block[1], table.picture[0], table.picture[1])), MAXV) } };
@@ -194,7 +197,9 @@ function cardMaterial(table: Table, tCol: THREE.Texture, tNrm: THREE.Texture, ba
   const m = new THREE.MeshStandardMaterial({ name: 'tree_far', roughness: 0.85, metalness: 0, envMapIntensity: 0.9 }); m.userData.leaves = m.userData.snow = true; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = coverage; m.onBeforeCompile = patch(true); m.customProgramCacheKey = () => (rows ? 'treeCardRows' : 'treeCard'); if (rows) m.defines = { ...m.defines, FAR_ROWS: '' };
   /* bare crowns are laid over what is behind them; everything else in these pictures stays solid. They come last of all solid things, see LAST */ m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
   const depth = new THREE.MeshDepthMaterial(); depth.onBeforeCompile = patch(false); depth.customProgramCacheKey = () => 'treeCardDepth';
-  return { material: m, depth };
+  // Depth only, before the ground: of the crowns behind each other just the front one is then lit, and no ground is worked out behind it. Stems that let the ground through are left out.
+  const first = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 1 }); first.defines = { FAR_ROWS: '', FAR_FIRST: '' }; first.onBeforeCompile = patch(false); first.customProgramCacheKey = () => 'treeCardFirst';
+  return { material: m, depth, first };
 }
 
 /** One far tree. m: its matrix, sixteen numbers from `at` on; r, h: how far it reaches to the sides and up, in metres; from, to: the distances between which it is seen */
@@ -207,7 +212,9 @@ function farRows(g: Game, n: number, get: (i: number) => FarTree) {
     for (const t of l) { const e = o * 16; for (let r = 0; r < 3; r++) { const v = t.m[t.at + 12 + r], [a, b] = r === 1 ? [2, t.h] : [t.r, t.r]; for (let k = 0; k < 4; k++) D[e + r * 4 + k] = t.m[t.at + k * 4 + r]; B[r] = Math.min(B[r], v - a); B[r + 3] = Math.max(B[r + 3], v + b); } for (let k = 0; k < 3; k++) D[e + 12 + k] = t.dye[t.dyeAt + k]; D[e + 15] = t.kind; P.set([-1, -1, 0, 1, 1, -1, 0, 1, 1, 1, 0, 1, -1, 1, 0, 1], e); I.set([0, 1, 2, 0, 2, 3].map((v) => o * 4 + v), o * 6); o++; } parts.box.set(B, c++ * 6); }
   const rows = new THREE.DataTexture(D, 1024, high, THREE.RGBAFormat, THREE.FloatType); rows.needsUpdate = true; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 4)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.userData.parts = parts; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
   const cam = g.camera.position, box = parts.box, near = (k: number) => { const b = k * 6, x = Math.max(box[b] - cam.x, cam.x - box[b + 3]), z = Math.max(box[b + 2] - cam.z, cam.z - box[b + 5]), [from, to] = reach[k]; if (Math.max(x, 0) ** 2 + Math.max(z, 0) ** 2 > to * to) return false; return !from || Math.max(cam.x - box[b], box[b + 3] - cam.x) ** 2 + Math.max(cam.z - box[b + 2], box[b + 5] - cam.z) ** 2 > from * from; };
-  return { rows, mesh(mt: THREE.Material, name: string) { const m = new THREE.Mesh(geo, mt); m.name = name; m.renderOrder = LAST; m.receiveShadow = true; m.visible = n > 0; g.engine.view.divide(m, near, false); return m; } };
+  const mesh = (mt: THREE.Material, name: string, order: number) => { const m = new THREE.Mesh(geo, mt); m.name = name; m.renderOrder = order; m.visible = n > 0; g.engine.view.divide(m, near, false); return m; };
+  return { rows, /** the trees, and their first pass. Where that was drawn the depth is settled, and a stem in front must not hide the crown behind it. */ meshes(lit: THREE.Material, early: THREE.Material, name: string) { const m = mesh(lit, name, LAST), f = mesh(early, name + '_first', 1), endM = m.onAfterRender, endF = f.onAfterRender; m.receiveShadow = true;
+    f.onAfterRender = (...a) => { endF.apply(f, a); lit.depthWrite = false; }; m.onAfterRender = (...a) => { endM.apply(m, a); lit.depthWrite = true; }; return [m, f]; } };
 }
 
 /** A normal map without any bumps. */ function flat() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t.needsUpdate = true; return t; }
@@ -287,8 +294,8 @@ export async function createTrees(g: Game) {
   const gr = groupTrees(T), solo = new Set<number>(gr.single);
   // Trees that belong to a row or grove hand over to it past D.group; the others keep their own card to the horizon.
   // Low growth in the town: from LOW on it is two points high and stands behind the crowns.
-  const LOW = 1100, low = (i: number) => T[i * 6 + 3] === 3 && Math.max(Math.abs(T[i * 6]), Math.abs(T[i * 6 + 2])) < g.world.half;
-  const rows = (n: number, get: (i: number) => FarTree, a: number, fd: THREE.Vector4) => { const at = pack.atlases[a], far = farRows(g, n, get); root.add(far.mesh(cardMaterial(at.table, at.col, at.nrm, books[a], shared, fd, coverage, far.rows).material, 'far_' + at.table.name)); };
+  const firsts: THREE.Mesh[] = [], LOW = 1100, low = (i: number) => T[i * 6 + 3] === 3 && Math.max(Math.abs(T[i * 6]), Math.abs(T[i * 6 + 2])) < g.world.half;
+  const rows = (n: number, get: (i: number) => FarTree, a: number, fd: THREE.Vector4) => { const at = pack.atlases[a], far = farRows(g, n, get), mt = cardMaterial(at.table, at.col, at.nrm, books[a], shared, fd, coverage, far.rows), [m, f] = far.meshes(mt.material, mt.first, 'far_' + at.table.name); root.add(m); if (!coverage && n) { root.add(f); firsts.push(f); } };
   for (const [l, a, to] of [[lists[0].filter((i) => !solo.has(i)), 0, D.group], [lists[0].filter((i) => solo.has(i)), 0, SEEN], [lists[1], 1, SEEN]] as [number[], number, number][]) rows(l.length, (k) => { const i = l[k], e = i * 16, kind = where[V[i]].index, t = pack.atlases[a].table.trees[kind]; return { m: M, at: e, dye: C, dyeAt: i * 3, kind, r: t.radius * Math.max(M[e], Math.hypot(M[e], M[e + 2])) * 1.4 + 1, h: t.height * M[e + 5] * 1.15 + 1, from: 0, to: a && low(i) ? LOW : to }; }, a, to === D.group ? fade.card : fade.lone);
     for (const a of [0, 1]) { const at = pack.atlases[a], geo = cardGeometry(), cap = Math.min(4000, Math.max(1, lists[a].length)), kind = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); geo.setAttribute('aKind', kind); farCast.push({ s: shadowOnly(inst(geo, cardMaterial(at.table, at.col, at.nrm, books[a], shared, F(-2, -1, 1e8, 1e9), coverage), cap)), kind, atlas: a }); }
     rows(gr.groups.length, (i) => { const e = gr.groups[i], kind = (e.type === 'poplar_row' ? 0 : 3) + e.dense, t = pack.atlases[2].table.trees[kind], v = 0.9 + rnd(i, 5) * 0.2; o.position.set(e.x, e.y - 0.1, e.z); o.rotation.set(0, e.yaw + (rnd(i, 9) < 0.5 ? Math.PI : 0), 0); o.scale.set(e.sx, e.sy, e.type === 'poplar_row' ? 1 : e.sx); o.updateMatrix(); return { m: o.matrix.toArray(), at: 0, dye: [v, v, v * 0.95], dyeAt: 0, kind, r: t.radius * Math.max(1, e.sx) * 1.4 + 1, h: t.height * e.sy * 1.15 + 1, from: D.group * 0.96, to: SEEN }; }, 2, F(D.group * 0.96, D.group, 1e6, 2e6));
@@ -303,7 +310,7 @@ export async function createTrees(g: Game) {
   const hurry = async () => { loading = true; if (!begun) await grow(); while (!L.ready) { paintSome(8, 1e12); await breath(); } L.cap = 1; loading = false; };
   const paintSome = (n: number, work: number) => { const a = atlases?.find((q) => !q.done); if (a) a.draw(n, work); else if (atlases) { atlases.forEach((q, i) => (books[i].value = q.rt.texture)); L.ready = true; } };
   const leaves = (dt: number) => { for (const f of waiting.splice(0)) f(); if (loading) return; if (g.sky.look.bare > 0 && !L.ready) { if (!begun) void grow(); else if (atlases) paintSome(L.rush ? 40 : g.engine.tight ? 3 : 6, L.rush ? 1.2e7 : 7e5); } if (L.ready && L.cap < 1) L.cap = L.rush ? 1 : Math.min(1, L.cap + dt / 3); if (L.ready) L.rush = false;
-    const b = Math.min(L.cap, g.sky.look.bare); if (b > 0.01 !== bareNow > 0.01) last.set(1e9, 0, 0); bareNow = b; };
+    const b = Math.min(L.cap, g.sky.look.bare); if (b > 0.01 !== bareNow > 0.01) last.set(1e9, 0, 0); bareNow = b; for (const f of firsts) f.visible = b <= 0.01; /* bare crowns are a haze: nothing of them is solid */ };
   g.scene.add(root); g.engine.adopt(root);
   let lv = g.engine.level, t0 = 0, first = true; return { update: () => { if (lv !== g.engine.level) { lv = g.engine.level; D.near = 30 * SIZE[lv]; D.mid = 85 * SIZE[lv]; lastFar.set(1e9, 0, 0); last.set(1e9, 0, 0); } shared.uEye.value.copy(g.camera.position); leaves(Math.min(0.1, g.engine.uniforms.gTime.value - t0)); t0 = g.engine.uniforms.gTime.value; if (first) { place(); placeFar(); first = false; } else if (!placeFar()) place(); glide(false); }, 
     /** Under the loading screen: the shaders of bare trees, and the trees themselves if it is the time of the year. */
