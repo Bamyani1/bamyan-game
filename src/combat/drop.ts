@@ -27,7 +27,12 @@ export class Drops {
   gone(L: Lying) { this.rest(L); L.m.o.removeFromParent(); this.g.interact.remove(L.key); this.list = this.list.filter((x) => x !== L); }
   update(dt: number) {
     for (const L of this.list) { L.t += dt; const B = L.body; if (!B) continue; const p = B.translation(), v = B.linvel(); q.copy(B.rotation() as THREE.Quaternion); L.m.o.quaternion.copy(q); L.m.o.position.copy(p as THREE.Vector3).sub(b.copy(L.mid).applyQuaternion(q));
-      /* it struck something: the way down ended at once */ L.knock -= dt; if (v.y - L.fall > 1.1 && L.knock <= 0) { this.g.audio.play('gun_down', { pos: L.m.o.position, vol: Math.min(1, (v.y - L.fall) * 0.28) }); L.knock = 0.12; } L.fall = v.y; if (B.isSleeping() || L.t > 7) this.rest(L); }
+      /* it struck something: the way down ended at once */ L.knock -= dt; if (v.y - L.fall > 1.1 && L.knock <= 0) { this.g.audio.play('gun_down', { pos: L.m.o.position, vol: Math.min(1, (v.y - L.fall) * 0.28) }); L.knock = 0.12; } L.fall = v.y; const over = this.topple(B, dt); if ((B.isSleeping() && !over) || L.t > 7) this.rest(L); }
+  }
+  /** No gun stays on its muzzle, its stock or its magazine: it tips over onto its side. True while it still has to. */
+  private topple(B: NonNullable<Lying['body']>, dt: number) {
+    a.copy(B.linvel() as THREE.Vector3); if (a.lengthSq() > 0.5) return false; a.set(0, 0, 1).applyQuaternion(q); b.set(0, 1, 0).applyQuaternion(q); const w = B.angvel(), end = Math.abs(a.y) > 0.4, edge = Math.abs(b.y) > 0.45; if (!end && !edge) return false;
+    if (end) { b.set(a.x || 1e-3, 0, a.z).normalize(); a.cross(b).normalize(); } else if ((a.z * b.x - a.x * b.z) * b.y > 0) a.negate(); if (w.x * a.x + w.y * a.y + w.z * a.z > (end ? 2 : 4)) return true; const k = (end ? 50 : 70) * dt; B.setAngvel({ x: w.x + a.x * k, y: w.y + a.y * k, z: w.z + a.z * k }, true); return true;
   }
   /** For the end of a mission. */ clear() { for (const L of [...this.list]) this.gone(L); }
 }
