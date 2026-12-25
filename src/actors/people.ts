@@ -80,19 +80,19 @@ export const ARMY = {
   ],
   /** the guard of every post: an ink pakol, a short soot coat */
   soldier: [
-    be(50, 'looter_a', 'Guard', { m: 'man_a+c_coat', shirt: 0x4c5048, legs: 0x57503f, over: SOOT, hat: INK, stubble: 0.9, age: 0.5, build: [1, 1.04] }),
-    be(51, 'looter_b', 'Guard', { m: 'man_c+c_coat', shirt: 0x7a6f58, legs: 0x45423a, over: SOOT, hat: INK, age: 0.3 }),
-    be(52, 'looter_a', 'Guard', { m: 'man_c+c_coat', shirt: 0x6a6048, legs: 0x6a6048, over: SOOT, hat: INK, stubble: 0.7, age: 0.35, build: [1, 1.06] }),
-    be(53, 'looter_b', 'Guard', { m: 'man_a+c_coat~', shirt: 0x5c666e, legs: 0x3a4a68, over: SOOT, hat: INK, stubble: 0.5, age: 0.15, build: [1.02, 0.96] }),
-    be(54, 'looter_a', 'Guard', { m: 'man_a+c_coat', shirt: 0x8a7f68, legs: 0x8a7f68, over: SOOT, hat: INK, stubble: 0.3, age: 0.3, build: [0.98, 1] }),
-    be(55, 'looter_b', 'Guard', { m: 'man_c+c_coat~', shirt: 0x55524c, legs: 0x3c3a36, over: SOOT, hat: INK, stubble: 0.8, age: 0.3, build: [1.03, 1.02] }),
-    be(56, 'looter_a', 'Guard', { m: 'man_a+c_coat', shirt: 0x6e6a5e, legs: 0x4a4436, over: SOOT, hat: INK, age: 0.45, build: [0.99, 1.03] }),
-    be(57, 'looter_b', 'Guard', { m: 'man_c+c_coat~', shirt: 0x4e5a52, legs: 0x2c3648, over: SOOT, hat: INK, stubble: 0.9, age: 0.35, build: [1.01, 1] }),
+    be(50, 'looter_a', 'Guard', { m: 'man_a+c_coat+b_coat', shirt: 0x4c5048, legs: 0x57503f, over: SOOT, hat: INK, stubble: 0.9, age: 0.5, build: [1, 1.04] }),
+    be(51, 'looter_b', 'Guard', { m: 'man_c+c_coat+b_coat', shirt: 0x7a6f58, legs: 0x45423a, over: SOOT, hat: INK, age: 0.3 }),
+    be(52, 'looter_a', 'Guard', { m: 'man_c+c_coat+b_coat', shirt: 0x6a6048, legs: 0x6a6048, over: SOOT, hat: INK, stubble: 0.7, age: 0.35, build: [1, 1.06] }),
+    be(53, 'looter_b', 'Guard', { m: 'man_a+c_coat+b_coat~', shirt: 0x5c666e, legs: 0x3a4a68, over: SOOT, hat: INK, stubble: 0.5, age: 0.15, build: [1.02, 0.96] }),
+    be(54, 'looter_a', 'Guard', { m: 'man_a+c_coat+b_coat', shirt: 0x8a7f68, legs: 0x8a7f68, over: SOOT, hat: INK, stubble: 0.3, age: 0.3, build: [0.98, 1] }),
+    be(55, 'looter_b', 'Guard', { m: 'man_c+c_coat+b_coat~', shirt: 0x55524c, legs: 0x3c3a36, over: SOOT, hat: INK, stubble: 0.8, age: 0.3, build: [1.03, 1.02] }),
+    be(56, 'looter_a', 'Guard', { m: 'man_a+c_coat+b_coat', shirt: 0x6e6a5e, legs: 0x4a4436, over: SOOT, hat: INK, age: 0.45, build: [0.99, 1.03] }),
+    be(57, 'looter_b', 'Guard', { m: 'man_c+c_coat+b_coat~', shirt: 0x4e5a52, legs: 0x2c3648, over: SOOT, hat: INK, stubble: 0.9, age: 0.35, build: [1.01, 1] }),
   ],
   /** leads about ten: a long grey coat */
   sergeant: [
-    be(58, 'looter_a', 'Sergeant', { m: 'man_c+c_chapan', shirt: 0x6a6048, legs: 0x4a4436, over: 0x74767a, hat: INK, age: 0.6, dust: 0.1, build: [1.02, 1.06] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
-    be(59, 'looter_a', 'Sergeant', { m: 'man_a+c_chapan', shirt: 0x55524c, legs: 0x3c3a36, over: 0x74767a, hat: INK, stubble: 0.9, age: 0.55, dust: 0.1, build: [1, 1.04] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
+    be(58, 'looter_a', 'Sergeant', { m: 'man_c+c_chapan+b_chapan', shirt: 0x6a6048, legs: 0x4a4436, over: 0x74767a, hat: INK, age: 0.6, dust: 0.1, build: [1.02, 1.06] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
+    be(59, 'looter_a', 'Sergeant', { m: 'man_a+c_chapan+b_chapan', shirt: 0x55524c, legs: 0x3c3a36, over: 0x74767a, hat: INK, stubble: 0.9, age: 0.55, dust: 0.1, build: [1, 1.04] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
   ],
   /** one in every garrison: the ink shawl of command over one shoulder, the telephone never far */
   captain: [be(92, 'looter_a', 'The captain', { m: 'man_b+man_c', shirt: 0x5c5e64, legs: 0x4a4b50, over: SOOT, wrap: INK, hat: INK, age: 0.65, dust: 0.05, build: [1.03, 1] }, calm)],
