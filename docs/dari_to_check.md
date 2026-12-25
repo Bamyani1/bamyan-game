@@ -3131,6 +3131,356 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."
 - داستان‌تان می‌ماند. : "Your story is kept." : under Free play in the title menu, shorter now
 
+### streets and places of Mazar-e Sharif (tools/geo/cities/mazar_names.csv, mazar_streets.json)
+
+- شاهراه هرات - مزار شریف : "Herat-Mazar Highway" : on the map
+- بلوار مولانا جلال‌الدین محمد بلخی : "Mawlana Balkhi Boulevard" : on the map
+- چوک شاهراه : "Highway Square" : new name, the map has a private or political one
+- سرک حلقوی شمال‌غرب : "North-West Ring Road" : new name, the map has a private or political one
+- شاهراه غرب : "West Highway" : new name, the map has a private or political one
+- سرک اول : "1st Street" : on the map
+- شاهراه کابل - مزار شریف : "Kabul-Mazar Highway" : on the map
+- چوک مولانا : "Mawlana Square" : on the map
+- سرک درختی : "Darakhti Road" : on the map
+- بلوار دروازه بلخ : "Balkh Gate Boulevard" : on the map
+- سرک ۶ : "6th Street" : on the map
+- سرک خیرآباد : "Khairabad Road" : on the map
+- جاده شمالی دروازه بلخ : "Balkh Gate North Road" : new name, the map has a private or political one
+- چوک غرب : "West Square" : new name, the map has a private or political one
+- سرک کود و برق : "Kod-e Barq Road" : on the map
+- سرک یولمرب : "Yulmarab Road" : new name, the map has a private or political one
+- سرک حلبی‌سازی : "Tinsmiths' Street" : on the map
+- سرک آهنگری : "Blacksmiths' Street" : on the map
+- جاده دشت شور : "Dasht-e Shor Road" : on the map
+- کوچه مرغ‌فروشان : "Chicken Sellers' Lane" : on the map
+- کوچه سبدفروشان : "Basket Sellers' Lane" : new name, the map has a private or political one
+- چوک شمال : "North Square" : new name, the map has a private or political one
+- گرد روضه : "Round the Shrine" : on the map
+- سرک کلالی : "Potters' Street" : on the map
+- چوک مندوی : "Mandawi Square" : on the map
+- کوچه صرافان : "Money Changers' Lane" : new name, the map has a private or political one
+- سرک برشنا : "Breshna Street" : on the map
+- کوچه ۱۸ چمن : "18 Chaman Lane" : on the map
+- جاده شمال : "North Road" : new name, the map has a private or political one
+- جاده شادیان : "Shadian Road" : on the map
+- کوچه قصاب‌ها : "Butchers' Lane" : on the map
+- کوچه زلال : "Zulal Lane" : on the map
+- سرک شرشره : "Sharshara Street" : on the map
+- سرک باغ : "Garden Street" : new name, the map has a private or political one
+- سرک دولت‌آباد : "Dawlatabad Road" : on the map
+- چوک دروازه کهنه : "Old Gate Square" : new name, the map has a private or political one
+- دروازه بلخ : "Balkh Gate" : on the map
+- نور خدا، سرک بلاک‌های 1 و 2 : "Nur-e Khuda, blocks 1 and 2" : on the map
+- سیدآباد : "Sayedabad" : on the map
+- نور خدا، سرک بلاک‌های 2 و 3 : "Nur-e Khuda, blocks 2 and 3" : on the map
+- بندر تاشقرغان : "Tashqurghan Gate" : new name, the map has a private or political one
+- جاده بندر تاشقرغان : "Tashqurghan Gate Road" : new name, the map has a private or political one
+- جاده ابوریحان بیرونی : "Abu Rayhan al-Biruni Road" : on the map
+- سرک اتفاق : "Etefaq Street" : on the map
+- نوبهار نمبر ۱ : "Nawbahar No. 1" : on the map
+- سرک ۷ : "7th Street" : on the map
+- بلاک‌های سه‌صد متره : "Three Hundred Metre Blocks" : on the map
+- سرک بلاک‌های هوایی : "Hawayi Blocks Street" : on the map
+- سرک بخدی : "Bakhdi Street" : on the map
+- نوبهار نمبر ۲ : "Nawbahar No. 2" : on the map
+- کوچه حمام کهنه : "Old Bath Lane" : new name, the map has a private or political one
+- سرک چینی‌فروشی : "China Sellers' Street" : on the map
+- سرک قالین‌فروشی : "Carpet Sellers' Street" : on the map
+- چوک مخابرات : "Telephone Square" : on the map
+- سرک مخابرات : "Telephone Street" : on the map
+- کوچه فلزکاران : "Metal Workers' Lane" : new name, the map has a private or political one
+- بلوار خراسان : "Khorasan Boulevard" : on the map
+- نور خدا، سرک بلاک‌های 5 و 6 : "Nur-e Khuda, blocks 5 and 6" : on the map
+- سرک گذر حیات : "Hayat Quarter Street" : on the map
+- سرک برمکیان : "Barmakian Road" : on the map
+- چوک فردوسی : "Ferdowsi Square" : on the map
+- بلوار ساسانیان : "Sasanian Boulevard" : on the map
+- چوک جنوب : "South Square" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : on the map
+- کوچه گندم : "Wheat Lane" : new name, the map has a private or political one
+- نور خدا، سرک بلاک‌های 3 و 4 : "Nur-e Khuda, blocks 3 and 4" : on the map
+- نور خدا، سرک بلاک‌های 4 و 5 : "Nur-e Khuda, blocks 4 and 5" : on the map
+- روضه شریف : "The Blue Shrine" : place or main street
+- مندوی گندم : "Grain Market" : place or main street
+- قالین‌فروشی : "Carpet Sellers" : place or main street
+- پوهنتون بلخ : "Balkh University" : place or main street
+- دشت شور : "Dasht-e Shor" : place or main street
+- جاده دروازه بلخ : "Balkh Gate Road" : place or main street
+- سرک حلبی‌سازی و کلالی : "Tinsmiths' and Potters' Street" : place or main street
+- چوک مندوی تا کوچه مرغ‌فروشان : "Mandawi Square to Chicken Sellers' Lane" : place or main street
+
+### streets and places of Herat and Pul-e Malan (tools/geo/cities/herat_names.csv, malan_names.csv, herat_streets.json, malan_streets.json; numbered lanes once each)
+
+- بلوار خواجه علی موفق : "Khwaja Ali Mowaffaq Boulevard" : new name, the map has a private or political one
+- جاده جوی نو : "New Canal Road" : new name, the map has a private or political one
+- سرک حلقوی شرق : "Eastern Ring Road" : new name, the map has a private or political one
+- جاده میدان هوایی : "Airport Road" : new name, the map has a private or political one
+- شاهراه رودکی : "Rudaki Highway" : on the map
+- بلوار مهری هروی : "Mehri Herawi Boulevard" : on the map
+- بلوار طاهر فوشنجی : "Tahir Foshanji Boulevard" : on the map
+- بلوار احمد شاه بابا : "Ahmad Shah Baba Boulevard" : on the map
+- بلوار سنایی : "Sanayi Boulevard" : on the map
+- بلوار سیفی هروی : "Sayfi Herawi Boulevard" : on the map
+- بلوار شاهزادگان : "Shahzadagan Boulevard" : on the map
+- شاهراه هرات - اسلام‌قلعه : "Herat-Islam Qala Highway" : on the map
+- خیابان نوایی : "Nawayi Street" : on the map
+- خیابان فکری سلجوقی : "Fekri Saljuqi Street" : on the map
+- خیابان امام شش نور : "Imam Shish Nur Street" : on the map
+- جاده محله نو : "Mahalla-ye Naw Road" : on the map
+- جاده شفاخانه : "Hospital Road" : new name, the map has a private or political one
+- جاده غوریان : "Ghoryan Road" : new name, the map has a private or political one
+- جاده مهتاب : "Mahtab Road" : on the map
+- خیابان مولانا بنایی : "Mawlana Banayi Street" : on the map
+- شاهراه هرات : "Herat Highway" : on the map
+- جاده کارته : "Karta Road" : on the map
+- جاده گازرگاه : "Gazargah Road" : on the map
+- بلوار جامی : "Jami Boulevard" : on the map
+- بلوار استاد خلیلی : "Khalili Boulevard" : on the map
+- جاده انصاری : "Ansari Road" : on the map
+- خیابان خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- خیابان باغ آزادی : "Bagh-e Azadi Street" : on the map
+- خیابان فردوسی : "Ferdowsi Street" : on the map
+- بلوار استاد مشعل : "Mashal Boulevard" : on the map
+- جاده دروازه قندهار : "Qandahar Gate Road" : on the map
+- بلوار لقمان حکیم : "Luqman Hakim Boulevard" : on the map
+- شاهراه تورغندی : "Torghundi Highway" : on the map
+- خیابان مولوی : "Molawi Street" : on the map
+- خیابان بهارستان : "Baharestan Street" : on the map
+- خیابان حنظله بادغیسی : "Hanzala Badghisi Street" : on the map
+- سرک باغ مراد : "Bagh-e Murad Road" : on the map
+- خیابان بهزاد : "Behzad Street" : on the map
+- جاده تخت سفر : "Takht-e Safar Road" : on the map
+- جاده ابریشم : "Silk Road" : on the map
+- جاده آیینه : "Ayina Road" : on the map
+- کوچه مایل هروی ۱۲ : "Mayel Herawi Lane 12" : on the map
+- خیابان ابن سینا : "Ibn Sina Street" : on the map
+- بازار مسگرها : "Coppersmiths Bazaar" : on the map
+- کوچه اندیشه ۱ : "Andisha Lane 1" : on the map
+- بلوار شرق : "East Boulevard" : new name, the map has a private or political one
+- خیابان چهارباغ : "Chahar Bagh Street" : on the map
+- سرک کبابیان : "Kababian Road" : on the map
+- جاده قلعه نوی : "Qala-e Nawi Road" : on the map
+- جاده پوهنتون : "University Road" : on the map
+- کوچه فکری سلجوقی ۱۶ : "Fekri Saljuqi Lane 16" : on the map
+- خیابان عیدگاه : "Eidgah Street" : on the map
+- خیابان استاد خلیلی : "Khalili Street" : on the map
+- خیابان سلطان غیاث‌الدین غوری : "Ghiyas al-Din Ghuri Street" : on the map
+- کوچه کج : "Crooked Lane" : on the map
+- کوچه بازارچه : "Bazarcha Lane" : on the map
+- جاده دروازه ملک : "Malik Gate Road" : new name, the map has a private or political one
+- جاده جنوبی مسجد جامع : "Friday Mosque South Road" : on the map
+- جاده شمالی مسجد جامع : "Friday Mosque North Road" : on the map
+- جاده باغ مستوفی : "Bagh-e Mostawfi Road" : on the map
+- کوچه مولانا بنایی ۴ : "Mawlana Banayi Lane 4" : on the map
+- خیابان پای حصار : "Pay-e Hesar Street" : on the map
+- کوچه رباط : "Rabat Lane" : on the map
+- خیابان گوهرشاد : "Gawharshad Street" : on the map
+- خیابان اندیشه : "Andisha Street" : on the map
+- سرک گدام : "Godam Road" : on the map
+- خیابان شرافت : "Sherafat Street" : on the map
+- کوچه عیدگاه ۲ : "Eidgah Lane 2" : on the map
+- شاهراه مالان : "Malan Highway" : on the map
+- چوک گل‌ها : "Flower Square" : on the map
+- جاده غربی مسجد جامع : "Friday Mosque West Road" : on the map
+- چوک مستوفی : "Mostawfi Square" : on the map
+- چوک پایان آب : "Payan Ab Square" : on the map
+- کوچه معلم : "Teacher Lane" : on the map
+- دروازه عراق : "Iraq Gate" : on the map
+- سرک ۲۴ : "24th Street" : on the map
+- دروازه خوش : "Khush Gate" : on the map
+- کوچه اتفاق : "Ettefaq Lane" : on the map
+- چوک سینما : "Cinema Square" : on the map
+- دروازه قندهار : "Qandahar Gate" : on the map
+- چوک شهر نو : "Shahr-e Naw Square" : on the map
+- چوک بکرآباد : "Bakrabad Square" : on the map
+- دروازه ملک : "Malik Gate" : on the map
+- پل کاربار : "Karbar Bridge" : on the map
+- چوک خواجه کله : "Khwaja Kalla Square" : on the map
+- کوچه ابن سینا ۷ : "Ibn Sina Lane 7" : on the map
+- چوک معارف : "Maaref Square" : on the map
+- گرد مسجد جامع : "Round the Friday Mosque" : main street or place
+- گرد ارگ : "Round the Citadel" : main street or place
+- دروازه ملک تا چوک سینما : "Malik Gate to Cinema Square" : main street or place
+- شرق شهر کهنه : "East side of the old city" : main street or place
+- راه تخت سفر : "Road to Takht-e Safar" : main street or place
+- چهارسو : "Chahar Suq" : main street or place
+- بازار مسگرها : "Coppersmiths" : main street or place
+- شیشه آبی : "Blue Glass" : main street or place
+- ارگ هرات : "The Citadel" : main street or place
+- مسجد جامع : "Friday Mosque" : main street or place
+- منارها : "The Minarets" : main street or place
+- تخت سفر : "Takht-e Safar" : main street or place
+- جاده لب دریا : "Riverside Road" : new name, the map has a private or political one
+- جاده زیارتجاه : "Ziyaratjah Road" : on the map
+- جاده پل مالان : "Pul-e Malan Road" : on the map
+- چوک معانی هروی : "Maani Herawi Square" : on the map
+- پل مالان : "Pul-e Malan" : main street or place
+
+### streets and places of Kabul (tools/geo/cities/kabul_names.csv, kabul_streets.json)
+
+- سرک‌ اول : "Street First" : on the map
+- سرک چنداول : "Chindawol Street" : spelling chosen here
+- جاده میوند : "Jada-e Maiwand" : spelling chosen here
+- سرک بی‌بی مهرو : "Bibi Mahro Road" : spelling chosen here
+- سرک علی آبا : "Ali Abad Road" : on the map
+- سرک پوهنتون : "University Street" : spelling chosen here
+- سرک پهلوی سالنگ وات : "Salang Side Road" : new name, the map has a private or political one
+- سرک وزیر محمد اکبرخان : "Wazir Mohammad Akbar Khan Road" : spelling chosen here
+- سرک پشته غربی : "Western Ridge Road" : new name, the map has a private or political one
+- سرک ۲ الف : "Street 2 A" : on the map
+- سرک گذرگاه : "Guzargah Street" : on the map
+- کوچه شرقی دارالامان : "Darulaman East Lane" : new name, the map has a private or political one
+- سرک پل سرخ : "Pul-e Surkh Road" : spelling chosen here
+- سرک غربی تایمنی : "Taimani West Road" : new name, the map has a private or political one
+- جاده نجات : "Nejat Road" : spelling chosen here
+- سرک 15 : "Street 15" : on the map
+- خوشحال‌خان مینه : "Khushal Khan Mena" : spelling chosen here
+- جاده شمالی تپه تلویزیون : "TV Hill North Avenue" : new name, the map has a private or political one
+- 11 سرک : "Street 11" : on the map
+- جاده علی‌آباد : "Ali Abad Road" : spelling chosen here
+- سرک کلوله پشته : "Kolola Pushta Street" : spelling chosen here
+- کوچه قصابی : "Butcher Street" : on the map
+- سرک مزار سخی : "Sakhi Shrine Road" : spelling chosen here
+- سرک اول کارته پروان : "Sarak-E- Awal-E- Kartai Parwan" : on the map
+- سرک مکروریان سوم : "3rd Macrorayan Road" : spelling chosen here
+- کوچه چنداول : "Chindawol Lane" : new name, the map has a private or political one
+- سرک عمومی چهلستون : "Chehel Sotun Main Road" : spelling chosen here
+- سرک ۴ : "Taimani Street 4" : on the map
+- سرک چهل متره : "Forty Metre Road" : spelling chosen here
+- سرک شهرآرا : "Shahrara Road" : new name, the map has a private or political one
+- سرک تایمنی : "Main Taimani Street" : on the map
+- سرک اول : "First Street" : on the map
+- جاده آسمایی : "Asmayi Road" : spelling chosen here
+- سرک پهلوی بلوار دارالامان : "Darulaman Side Road" : spelling chosen here
+- بلوار دارالامان : "Darulaman Road" : on the map
+- جاده انقره : "Ankara Street" : spelling chosen here
+- سرک ۳ : "Taimani Street 3" : on the map
+- چهارراهی پل سرخ : "Pul-e Surkh Crossroads" : spelling chosen here
+- سرک شاه‌بوبوجان (بی‌بی حلیمه) : "Shah Bobo Jan St" : on the map
+- سرک عمومی کلوله پشته : "Main Kulola Pushta Road" : on the map
+- سرک مکروریان : "Macrorayan Road" : spelling chosen here
+- سرک کارته نو : "Karte Naw Road" : spelling chosen here
+- سرک پایین باغ بالا : "Bagh-e Bala Lower Road" : new name, the map has a private or political one
+- سرک 3 : "Street 3" : on the map
+- سرک 9 : "Street 9" : on the map
+- کوچه پای تپه تلویزیون : "TV Hill Foot Lane" : new name, the map has a private or political one
+- سرک 13 : "Street 13" : on the map
+- شیرپور : "Sherpur" : on the map
+- سرک تپه تلویزیون : "TV Hill Road" : spelling chosen here
+- جاده شهرنو : "Shahr-e Naw Avenue" : new name, the map has a private or political one
+- سرک شمالی زرنگار : "Zarnegar North Road" : new name, the map has a private or political one
+- سرک تپه کلوله پشته : "Kolola Pushta Hill Road" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : spelling chosen here
+- سرک ۵ : "Sarak-e Panj (5th)" : on the map
+- جاده میدان هوایی : "Airport Road" : on the map
+- جاده محمد جان خان : "Mohammad Jan Khan Road" : spelling chosen here
+- سرک ۷ : "Sarak-e Haft (7th)" : on the map
+- جاده خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Avenue" : on the map
+- 12 سرک : "Street 12" : on the map
+- کوچه قلعه موسی : "Qala-e Musa Lane" : new name, the map has a private or political one
+- سرک غربی دریای پغمان : "Paghman River West Road" : new name, the map has a private or political one
+- سرک ۴ الف : "Street 4 A" : on the map
+- جاده تپه تلویزیون : "TV Hill Road" : on the map
+- عنصری بلخی : "Onsori Balkhi" : on the map
+- سرک 2 : "Street 2" : on the map
+- سرک چهاردهی : "Chahardehi Road" : on the map
+- خیابان نهم : "9th Street" : on the map
+- سرک شش‌درک : "Shash Darak Road" : spelling chosen here
+- سرک صلح : "Sulh Road" : spelling chosen here
+- سرک آمودریا : "Amu Darya Road" : spelling chosen here
+- سرک باغچه شهرنو : "Shahr-e Naw Garden Street" : new name, the map has a private or political one
+- چهارراهی شمالی چنداول : "Chindawol North Crossroads" : new name, the map has a private or political one
+- کوچه پل سرخ : "Pul-e Surkh Lane" : new name, the map has a private or political one
+- سرک خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- کوچه دامنه علی‌آباد : "Ali Abad Slope Lane" : new name, the map has a private or political one
+- سرک بالای شهرنو : "Upper Shahr-e Naw Road" : new name, the map has a private or political one
+- سرک 10 : "Street 10" : on the map
+- سرک امام موفق هروی : "Imam Mo'afaq Herawi Street" : on the map
+- سرک قلعه فتح‌الله : "Qualla-e-Fatullah Street" : on the map
+- جاده بازار شاهی : "Bazar Shahi" : on the map
+- سرک پای تپه بی‌بی مهرو : "Bibi Mahro Foot Road" : new name, the map has a private or political one
+- سرک 6 : "Street 6" : on the map
+- سرک گوهرشاد بیگم : "Gawharshad Begum Road" : spelling chosen here
+- سرک میدان هوایی : "Airport Road" : spelling chosen here
+- سرک 14 : "Street 14" : on the map
+- سرک ۶ : "Sarak-e Shash (6th)" : on the map
+- جاده وزیر اکبر خان : "Wazir Akbar Khan Road" : spelling chosen here
+- کوچه مرغ‌ها : "Chicken Street" : on the map
+- 13 سرک : "Street 13" : on the map
+- سرک استقلال : "Esteqlal Road" : spelling chosen here
+- سرک باغچه کارته سه : "Karte Seh Garden Road" : new name, the map has a private or political one
+- سرک ابوعبید جوزجانی : "Abu Obaid Jawzjani Street" : on the map
+- سرک گل‌فروشی، کوچۀ ۱ : "Gul Froshi St Ln 1" : on the map
+- سرک ۷ ب : "Street 7 B" : on the map
+- جاده واصل کابلی : "Vasel Kabuli road" : on the map
+- سرک ۲ : "Taimani Street 2" : on the map
+- سرک 1 : "Street 1" : on the map
+- کوچه گل فروشی : "Flower Street" : on the map
+- کوچه اتصالی سالنگ : "Salang Link Lane" : new name, the map has a private or political one
+- سرک شمالی بوستان سرای : "Boostan Saray North Road" : new name, the map has a private or political one
+- سرک 4 : "Street 4" : on the map
+- سرک مندوی : "Mandawi Road" : spelling chosen here
+- کوچه ۱ جاده شهرنو : "Shahr-e Naw Avenue, Lane 1" : new name, the map has a private or political one
+- سرک ۱ : "Street 1" : on the map
+- سرک شیخ محمد روحانی : "Shaikh Mohammad Rohani St" : on the map
+- سرک چهارآسیاب : "Chahar Asyab Road" : spelling chosen here
+- کوچه خدماتی بوستان سرای : "Boostan Saray Service Lane" : new name, the map has a private or political one
+- سرک شرقی شهرنو : "Shahr-e Naw East Road" : new name, the map has a private or political one
+- سرک چمن حضوری : "Chaman-e Hozori Road" : spelling chosen here
+- سرک 5 : "Street 5" : on the map
+- سرک ۶ الف : "Street 6 A" : on the map
+- سرک شمال پارک : "Park North Road" : new name, the map has a private or political one
+- کوچه غربی شیرپور : "Sherpur West Alley" : new name, the map has a private or political one
+- سرک شرقی چمن حضوری : "Chaman-e Hozori East Road" : spelling chosen here
+- سرک 8 : "Street 8" : on the map
+- سرک قلعه موسی : "Qala-e Musa Road" : new name, the map has a private or political one
+- سرک اتصالی بادام باغ : "Badam Bagh Link Road" : new name, the map has a private or political one
+- سرک جنوبی زرنگار : "Zarnegar South Road" : new name, the map has a private or political one
+- جاده انصاری، سرک ۱ : "Ansari Ave St 1" : on the map
+- سرک 7 : "Street 7" : on the map
+- سرک شرقی سرای شهزاده : "Sarai Shahzada East Road" : new name, the map has a private or political one
+- سرک ۴ شهرنو : "Shahr-e Naw Street 4" : new name, the map has a private or political one
+- سرک ۸ : "Street 8" : on the map
+- سرک ۷ شرقی : "7 Street East" : on the map
+- کوچه آزادی : "Azadi Alley" : on the map
+- سرک شرقی چمن : "East Meadow Road" : new name, the map has a private or political one
+- سرک دامنه غربی : "Western Slope Road" : new name, the map has a private or political one
+- کوچه خدماتی چنداول : "Chindawol Service Lane" : new name, the map has a private or political one
+- سرک جنوبی کارته سه : "Karte Seh South Road" : new name, the map has a private or political one
+- سرک دارالامان : "Darulaman Road" : on the map
+- جاده جوی شیر : "Joy-e Shir Road" : spelling chosen here
+- سرک 11 : "Street 11" : on the map
+- سرک پارک شهرنو : "Shahr-e Naw Park Road" : new name, the map has a private or political one
+- سرک کابل ننداری : "Kabul Theatre Road" : spelling chosen here
+- سرک بید شهرنو : "Shahr-e Naw Willow Street" : new name, the map has a private or political one
+- جاده صحت عامه : "Sehate Ama Ave" : on the map
+- سرک دامنه شیرپور : "Sherpur Slope Road" : new name, the map has a private or political one
+- جادۀ انصاری، سرک ۲ الف : "Ansari Ave St 2 A" : on the map
+- سرک پسته خانه مکروریان اول : "Poste Khane Makruriyane Awal Street" : on the map
+- پل سوخته : "Pul-e Sokhta" : place
+- کوته سنگی : "Kote Sangi" : place
+- سیلوی قدیم : "Old Grain Silo" : place
+- ده بوری : "Deh Buri" : place
+- چهارراهی دهمزنگ : "Deh Mazang Square" : place
+- بازار مندوی : "Mandawi Market" : place
+- بازار کاه‌فروشی : "Ka Faroshi Bazaar" : place
+- مسجد پل خشتی : "Pul-e Khishti Mosque" : place
+- مرادخانی : "Murad Khani" : place
+- چنداول : "Chindawol" : place
+- دیوار قدیم شهر : "Old City Wall" : place
+- کوه آسمایی : "Koh-e Asmai" : place
+- پارک زرنگار : "Zarnegar Park" : place
+- پارک شهر نو : "Shahr-e Naw Park" : place
+- ارگ : "The Arg" : place
+- بالاحصار : "Bala Hissar" : place
+
+### shop signs in other cities (src/world/town/signs.ts)
+
+- نانوایی کابل, دواخانه کابل, مبایل سنتر کابل : the signs of the Bamyan bazaar that name Bamyan carry the name of the city they stand in
+| فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
+| دشت خط آهن | Railway plain | name of the place, src/city/rail |
+| بلخ | Balkh | name of the town, src/city/balkh |
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -3251,7 +3601,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | موتر در کوچه پهلو است | The van is in the next lane | The Listening Van |
 | موتر بسیار نزدیک است | The van is very near | The Listening Van |
 | یک تلفون را می‌شنود | It hears a telephone | The Listening Van |
-| نزدیک است پیدایت کند | It has almost found you | The Listening Van |
+| عقربه آرام‌تر می‌گردد | The arrow swings less and less | The Listening Van |
 | عقربه ایستاد. گوشی را بگذار! | The arrow stands still. Hang up! | The Listening Van |
 | تلفون دیگر را می‌شنود | It hears the other telephone | The Listening Van |
 | موتر شنود | The Listening Van | The Listening Van |
@@ -3978,6 +4328,118 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
+| چهل خانه | Forty Families | Forty Families |
+| سه لاری را در سرک سرپایین ایستاد کن و آرد را به خانه‌ها پس ببر. | Stop three trucks on the steep street, and bring the flour home. | Forty Families |
+| زمستان می‌آید و لشکر تاریک آرد چهل خانه را می‌برد. هر سه لاری را ایستاد کن. راننده‌ها همسایه‌های ما استند، به آن‌ها آسیب نرسان. | Winter is coming, and the Dark Army takes the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours. | Forty Families |
+| لشکر تاریک آرد زمستان قریه بالا را در سه لاری بار کرده. ساعت هفت صبح حرکت می‌کنند. | the Dark Army loads the winter flour of the upper village on three trucks. At seven in the morning they drive. | Forty Families |
+| مه مرضیه استم. کتاب آرد این قریه پیش مه است: چهل خانه، چهل بوجی. | I am Marzia. I keep the flour book of this village: forty families, forty sacks. | Forty Families |
+| این نان تمام زمستان ماست. لشکر تاریک آن را در همین سه لاری بار کرده. | It is our bread for the whole winter. The Dark Army has put it on these three trucks. | Forty Families |
+| راننده‌ها همسایه‌های ما استند، به زور می‌رانند. پس لاری‌ها را ایستاد کن، مگر به راننده‌ها آسیب نرسان. | The drivers are our neighbours. They are forced to drive. So stop the trucks, but hurt no driver. | Forty Families |
+| ساعت هفت از همین سرک سرپایین می‌روند. اگر حالا در هر لاری یک چیز را خراب کنیم، در نیم راه می‌ماند. | They drive at seven, down this steep street. If we break something on each truck now, it stops half way. | Forty Families |
+| یک پیره‌دار با چراغ دور لاری‌ها می‌گردد. آن طرف لاری باش که نبیندت. | One guard walks around the trucks with a lamp. Stay on the other side of the truck, and he does not see you. | Forty Families |
+| یک. این لاری که ایستاد شود، لاری‌های پشت سرش تیر شده نمی‌توانند. | One. When this truck stops, the ones behind it cannot pass. | Forty Families |
+| دو. یکی دیگر مانده. | Two. One more. | Forty Families |
+| سه. حالا پس پیش مرضیه. | Three. Now back to Marzia. | Forty Families |
+| خو خوب. فکر می‌کنند که مانده بودی. | Sleep well. They will think you were tired. | Forty Families |
+| کی است؟ کسی پیش لاری‌هاست! | Who is there? Somebody is at the trucks! | Forty Families |
+| خوب شد. پایین، پشت یک دیوار سنگی منتظر باش. مه همین‌جا پیش مرضیه می‌مانم و در مخابره همرایت گپ می‌زنم. | Good. Wait below, behind a stone wall. I stay up here with Marzia and talk to you by radio. | Forty Families |
+| وقتی پیره‌دارها را از یک لاری دور کردی، ما می‌براییم و بوجی‌ها را به خانه می‌بریم. | When you have driven the guards off a truck, we come out and carry the sacks home. | Forty Families |
+| ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش. | Seven o'clock. They are coming. Stay low until all three stand. | Forty Families |
+| برک نیست! برک نیست! | No brakes! No brakes! | Forty Families |
+| تایرها دود می‌کند! | The wheels are burning! | Forty Families |
+| ماشین گل می‌شود! | The engine is dying! | Forty Families |
+| لاری (…) ایستاد شد: …. | Truck (…) has stopped: (. | Forty Families |
+| لاری ۱ ایستاد شد: undefined. | Truck 1 has stopped: undefined. | Forty Families |
+| پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد! | Stay at your trucks! The gun truck comes in four minutes! | Forty Families |
+| حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن. | Now. Go from wall to wall, and take one truck at a time. | Forty Families |
+| می‌گریزد. بمانش که بگریزد. | He is running away. Let him run. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! دو لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! Two trucks are still guarded. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! یک لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! One truck is still guarded. | Forty Families |
+| هر سه لاری آزاد شد! | All three trucks are free! | Forty Families |
+| موتر ماشیندار آمد! همسایه‌ها، داخل بروید! تو پشت دیوار شو! | The gun truck! Neighbours, go inside! You, behind a wall! | Forty Families |
+| کار موتر ماشیندار خلاص شد. حالا باقی بوجی‌ها، پیش از این که دیگران را روان کنند. | The gun truck is finished. Now the rest of the sacks, before they send more. | Forty Families |
+| سی و هشت، سی و نه، چهل. دو بار حساب کردم، چون خوشم آمد. | Thirty-eight, thirty-nine, forty. I counted twice, because I liked it. | Forty Families |
+| لاری مه کم از کم یک هفته خراب است. افسوس: حالا هیچ‌کس مرا به زور برای آن‌ها رانده نمی‌تواند. | My truck is broken for a week at least. What a pity: now nobody can make me drive for them. | Forty Families |
+| سرک را سیل کن. دیشب هر دروازه قفل بود. حالا باز است، برای تو هم. | Look at the street. Last night every door was locked. Now they are open, and for you too. | Forty Families |
+| قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید. | Commander Qader here. You took my flour. Do this once more, and look at your cliff. | Forty Families |
+| صخره ما؟ به صخره چی کرده؟ | Our cliff? What has he done to it? | Forty Families |
+| او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم. | He gives his orders by telephone. So we must hear his telephone. | Forty Families |
+| سر یخ | on the ice | Forty Families |
+| پیش خانه آخر | at the last house | Forty Families |
+| در ریگ | in the sand | Forty Families |
+| یخ | The ice | Forty Families |
+| خانه آخر | The last house | Forty Families |
+| ریگ | The sand | Forty Families |
+| لاری (…): undefined | Truck (…): undefined | Forty Families |
+| لاری ۱: پیش می‌رود | Truck 1: it drives in front | Forty Families |
+| چی را خراب می‌کنی؟ نقشه نشان می‌دهد که این لاری کجا می‌ماند. | What do you break? The map shows where this truck will stop. | Forty Families |
+| برک دستی را سخت کش کن | Pull the hand brake tight | Forty Families |
+| تایرها داغ می‌شود و بند می‌ماند. سر یخ ایستاد می‌شود. | The wheels get hot and lock. It stops on the ice. | Forty Families |
+| در تیل آب بینداز | Pour water into the fuel | Forty Families |
+| ماشین گل می‌شود. پیش خانه آخر ایستاد می‌شود. | The engine dies. It stops at the last house. | Forty Families |
+| پیپ برک را ببر | Cut the brake hose | Forty Families |
+| بی برک در ریگ نرم می‌رود. هیچ‌کس افگار نمی‌شود. | No brakes: it rolls into the soft sand. Nobody is hurt. | Forty Families |
+| لاری (…) راه را بند می‌کند: لاری (…) پشت سرش می‌ماند. | Truck (…) blocks the street: truck (…) stops behind it. | Forty Families |
+| لاری ۱ راه را بند می‌کند: لاری ۱ پشت سرش می‌ماند. | Truck 1 blocks the street: truck 1 stops behind it. | Forty Families |
+| سر این لاری (…) پیره‌دار است. دور از هم آسان‌تر است. | (…) guards ride on this truck. Far apart is easier. | Forty Families |
+| سر این لاری ۱ پیره‌دار است. دور از هم آسان‌تر است. | 1 guards ride on this truck. Far apart is easier. | Forty Families |
+| {1} {2} {3} انتخاب | {1} {2} {3} choose | Forty Families |
+| {E} همین کار را بکن | {E} do it | Forty Families |
+| {X} پس | {X} back | Forty Families |
+| قریه بالا | Upper village | Forty Families |
+| سرک دره | Valley road | Forty Families |
+| لاری | Truck | Forty Families |
+| (…) پیره‌دار | (…) guards | Forty Families |
+| ۱ پیره‌دار | 1 guard | Forty Families |
+| در هر لاری یک چیز را خراب کن | Break something on each truck | Forty Families |
+| (…) از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | (…) of 3 done. Press {E} beside the marked truck. | Forty Families |
+| ۱ از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | 1 of 3 done. Press {E} beside the marked truck. | Forty Families |
+| پس پیش مرضیه برو | Go back to Marzia | Forty Families |
+| با {E} هنوز می‌توانی یک لاری را تغییر بدهی | You can still change a truck with {E} | Forty Families |
+| تا ایستاد شدن لاری‌ها پشت دیوار باش | Stay behind the wall until the trucks stand | Forty Families |
+| (…) از ۳ لاری ایستاد شده | (…) of 3 trucks have stopped | Forty Families |
+| ۱ از ۳ لاری ایستاد شده | 1 of 3 trucks have stopped | Forty Families |
+| پیره‌دارها را از لاری (…) دور کن | Drive the guards off truck (…) | Forty Families |
+| پیره‌دارها را از لاری ۱ دور کن | Drive the guards off truck 1 | Forty Families |
+| … ایستاد است. اینجا (…) پیره‌دار، همگی (…). | It stands (. (…) guards here, (…) in all. | Forty Families |
+| undefined ایستاد است. اینجا ۱ پیره‌دار، همگی ۱. | It stands undefined. 1 guard here, 1 in all. | Forty Families |
+| نزدیک جای نشانی‌شده پشت یک دیوار شو | Get behind a wall near the marked place | Forty Families |
+| موتر ماشیندار آنجا ایستاد می‌شود | The gun truck will stop there | Forty Families |
+| موتر ماشیندار را از کار بینداز | Stop the gun truck | Forty Families |
+| نفر ماشیندار را وقتی ایستاد شد بزن، یا ماشین موتر را | Shoot the gunner when he stands up, or the engine | Forty Families |
+| از لاری یک بوجی بگیر | Take a sack from the truck | Forty Families |
+| پشت لاری {E} را بزن | Press {E} at the back of the truck | Forty Families |
+| بوجی را به دروازه باز ببر | Carry the sack to the open door | Forty Families |
+| پیش دروازه {E} را بزن | Press {E} at the door | Forty Families |
+| یک چیز را خراب کن | Break something | Forty Families |
+| از سر انتخاب کن | Choose again | Forty Families |
+| یک بوجی بگیر | Take a sack | Forty Families |
+| بوجی را بمان | Put the sack down | Forty Families |
+| دروازه باز | Open door | Forty Families |
+| دیوار سنگی | Stone wall | Forty Families |
+| مرضیه | Marzia | Forty Families |
+| موتر ماشیندار اینجا می‌ماند | The gun truck stops here | Forty Families |
+| لاری (…) | Truck (…) | Forty Families |
+| لاری ۱ | Truck 1 | Forty Families |
+| موتر ماشیندار تا (…) می‌رسد | The gun truck comes in (…) | Forty Families |
+| موتر ماشیندار تا ۱ می‌رسد | The gun truck comes in 1 | Forty Families |
+| بوجی در خانه‌ها: (…) از ۴۰ | Sacks at home: (…) of 40 | Forty Families |
+| بوجی در خانه‌ها: ۱ از ۴۰ | Sacks at home: 1 of 40 | Forty Families |
+| پیره‌دار یک چیز را می‌بیند | The guard sees something | Forty Families |
+| {C} برای خم شدن. لاری ترا از چراغش پت می‌کند. | {C} to crouch. The truck hides you from his lamp. | Forty Families |
+| {C} برای خم شدن پشت دیوار | {C} to crouch behind the wall | Forty Families |
+| {R} برای پر کردن | {R} to load | Forty Families |
+| پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست. | Go to the marked truck, on the side where the guard is not. | Forty Families |
+| پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم. | Come back up to us. We are beside the street, above the trucks. | Forty Families |
+| به طرف نشانی لاری برو. پشت دیوار سنگی خم شو، باز پیره‌دارها را بزن. | Follow the marker to the truck. Kneel behind a stone wall, then shoot the guards. | Forty Families |
+| موتر ماشیندار پیش نشانی ایستاد است. وقتی ماشیندار خاموش شد، بالا شو و فیر کن. | The gun truck stands at the marker. When its gun is silent, stand up and shoot. | Forty Families |
+| بوجی‌ها پشت لاری است. یکی را بگیر و به دروازه باز ببر. | The sacks are at the back of the truck. Take one and bring it to the open door. | Forty Families |
+| پیره‌دار ترا پیش لاری‌ها دید. آنچه خراب کردی، خراب می‌ماند. | The guard saw you at the trucks. What you broke stays broken. | Forty Families |
+| لاری را بین خود و چراغش نگاه کن. خم شو، و وقتی پشتش طرف توست، برو. | Keep a truck between you and his lamp. Crouch, and go when he turns his back. | Forty Families |
+| بسیار دور رفتی و لاری‌ها بی تو رفتند. | You went too far away, and the trucks drove on without you. | Forty Families |
+| نزدیک نشانی باش. | Stay near the marker. | Forty Families |
+| در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو. | Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again. | Forty Families |
+| پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است. | Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent. | Forty Families |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
@@ -4421,6 +4883,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | قادر فهمید | Qader misses them | Three Hills |
 | بیدار | awake | Three Hills |
 | سیم بریده | line cut | Three Hills |
+| تفنگت خالی شد. بگیر، این مرمی‌ها از مه. | Your gun is empty. Here, take my cartridges. | Three Hills |
 | از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود. | From here we go quietly. A shot can be heard on all three hills. | Three Hills |
 | ساعت (…) زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at (…). If we take them after the call, nobody misses them for half an hour. | Three Hills |
 | ساعت ۱ زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at 1. If we take them after the call, nobody misses them for half an hour. | Three Hills |
@@ -4493,7 +4956,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تپه خرگاه را نگاه کن. ۱ نفر مانده | Hold Yurt Hill. 1 of them left | Three Hills |
 | موتر ماشیندار و (…) نفر را ایستاد کن | Stop the gun truck and (…) men | Three Hills |
 | ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود. | Shoot at the engine, or at the gunner when he stands up. | Three Hills |
-| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one men | Three Hills |
+| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one man | Three Hills |
 | مرمی بگیر | Fill up your ammunition | Three Hills |
 | پیش صندوق‌های پهلوی توپ {E} را بزن. | Press {E} at the boxes beside the gun. | Three Hills |
 | پیش توپ پس برو | Go back to the gun | Three Hills |
