@@ -1,10 +1,10 @@
-// A PlayStation controller played by a script: node tools/qa/pad.mjs <menu|foot|car|photo> [--shots dir]   URL_BASE picks the server
+// A PlayStation controller played by a script: node tools/qa/pad.mjs <menu|foot|car|ride|photo> [--shots dir]   URL_BASE picks the server
 import fs from 'fs';
 import { launch } from './browser.mjs';
 const part = process.argv[2] ?? 'menu', si = process.argv.indexOf('--shots'), dir = si > 0 ? process.argv[si + 1] : null, base = process.env.URL_BASE ?? 'http://localhost:5199';
 if (dir) fs.mkdirSync(dir, { recursive: true });
 const B = { cross: 0, circle: 1, square: 2, triangle: 3, l1: 4, r1: 5, l2: 6, r2: 7, create: 8, options: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
-const url = { menu: '/', foot: '/?qa&mission=gholghola&step=0', car: '/?qa&mission=dust&step=0', photo: '/?qa&mission=niche&step=3' }[part];
+const url = { menu: '/', foot: '/?qa&mission=gholghola&step=0', car: '/?qa&mission=dust&step=0', ride: '/?qa&notraffic&crowd=0&t=10&off=nature,npcs,heritage,animals', photo: '/?qa&mission=niche&step=3' }[part];
 const b = await launch(); let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', n, more); };
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => check('no page error', false, e.message));
@@ -26,6 +26,18 @@ try {
   } else if (part === 'car') {
     await until(() => !!__game.player.vehicle); await stick(0, 0, 0, 0); await set(B.r2, 1); await p.waitForTimeout(2500); const v = await ev(() => __game.player.vehicle.speed); check('R2 drives', v > 5, `${Math.round(v * 3.6)} km/h`); const y0 = await ev(() => __game.player.vehicle.yaw); await stick(1, 0, 0, 0); await p.waitForTimeout(700); await stick(0, 0, 0, 0); const y1 = await ev(() => __game.player.vehicle.yaw); check('left stick steers', Math.abs(y1 - y0) > 0.08);
     await set(B.circle, 1); await p.waitForTimeout(150); check('Circle looks back', await ev(() => __game.input.down('KeyX'))); await set(B.circle, 0); check('no punch while driving', !(await ev(() => __game.input.mouse.left))); await set(B.r2, 0); await set(B.l2, 1); check('L2 brakes', await until(() => __game.player.vehicle.speed < 1, 6000)); await set(B.l2, 0); await shot('drive'); await set(B.l1, 1); await p.waitForTimeout(100); check('L1 frees a stuck car', await ev(() => __game.input.down('KeyR'))); await set(B.l1, 0); await p.waitForTimeout(1200); await tap(B.cross, 400); await tap(B.square); check('Square gets out', await until(() => !__game.player.vehicle, 5000)); await p.waitForTimeout(800); await tap(B.square); check('Square gets in', await until(() => !!__game.player.vehicle, 5000));
+  } else if (part === 'ride') {
+    // in and out of everything that can be driven: Square, Square again while he still climbs out, and Triangle
+    const inside = () => until(() => !!__game.player.vehicle, 6000), outside = () => until(() => !__game.player.vehicle, 6000);
+    for (const [kind, look] of [['corolla'], ['hilux'], ['van'], ['truck'], ['motorbike'], ['hilux', 'buggy'], ['truck', 'tractor']]) {
+      const n = look ?? kind; await ev(([kind, look]) => { const g = __game, r = g.world.nearestRoad(1500, -330, 200, 8), q = r.road.p, k = r.k, v = g.vehicles.spawn(kind, { x: q[k], z: q[k + 2], yaw: 0, id: 'ride', look }); window.__v = v; const o = v.model.hw + 1; g.player.teleport(v.position.x + o, v.position.z + 0.3, -Math.PI / 2); }, [kind, look]); await p.waitForTimeout(1200);
+      await tap(B.square); check(`${n}: Square gets in`, await inside()); await p.waitForTimeout(2200); await tap(B.square); check(`${n}: Square gets out`, await outside()); await p.waitForTimeout(800); await tap(B.square); check(`${n}: Square again at once gets in`, await inside());
+      await p.waitForTimeout(2200); await tap(B.square); await outside(); await p.waitForTimeout(2500); await tap(B.triangle); check(`${n}: Triangle gets in`, await inside()); await p.waitForTimeout(2200); await tap(B.square); await outside(); await p.waitForTimeout(1500);
+    }
+    for (const [name, i] of [['Square', B.square], ['Triangle', B.triangle]]) {
+      await ev(() => { const o = __planes.pilot.planes[0], q = o.to(o.t.seat.stand, __v.position.clone()), a = o.f.yaw; __game.player.teleport(q.x + Math.cos(a) * 1.2, q.z - Math.sin(a) * 1.2, a - Math.PI / 2); }); await p.waitForTimeout(2500);
+      await tap(i); check(`plane: ${name} gets in`, await until(() => __planes.pilot.state === 'fly', 20000)); await p.waitForTimeout(3500); await tap(i); check(`plane: ${name} gets out`, await until(() => __planes.pilot.state === 'none', 15000)); await p.waitForTimeout(800);
+    }
   } else {
     await until(() => __game.player.camera.mode === 'follow'); await tap(B.right); check('D-pad right raises the camera', await until(() => __game.player.camera.mode === 'photo', 3000)); await shot('raised'); const z0 = await ev(() => __game.player.camera.zoomed); await set(B.r1, 1); await p.waitForTimeout(700); await set(B.r1, 0); const z1 = await ev(() => __game.player.camera.zoomed); await set(B.l1, 1); await p.waitForTimeout(1200); await set(B.l1, 0); const z2 = await ev(() => __game.player.camera.zoomed); check('R1 zooms in, L1 zooms out', z1 > z0 + 0.3 && z2 < z1 - 0.3, [z0, z1, z2].map((v) => v.toFixed(2)).join(' '));
     await ev(() => { window.__n = 0; __game.on('photo', () => __n++); }); await tap(B.r2); await p.waitForTimeout(900); check('R2 takes one picture', (await ev(() => __n)) === 1, String(await ev(() => __n))); check('the frame names PlayStation buttons', /R2 (to )?take/.test(await text())); await shot('shutter'); await tap(B.right); check('D-pad right lowers the camera', await until(() => __game.player.camera.mode === 'follow', 3000));
