@@ -1764,5 +1764,29 @@
   "licence": "CC0 1.0",
   "item": "GOLD_TAPE_03_Aircraft-Light_Planes",
   "file": "G03-09-Light Plane Cessna Idles.flac"
+ },
+ "siren1": {
+  "title": "G44-07-Emergency Siren",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_44_Sirens",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_44_Sirens",
+  "file": "G44-07-Emergency Siren.flac"
+ },
+ "coin1": {
+  "title": "R15-81-Metal Clanking Coins",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_1",
+  "file": "R15-81-Metal Clanking Coins.flac"
+ },
+ "buggy": {
+  "title": "VEHAtv_VW dune buggy starts & drives around",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "ATV/VEHAtv_VW dune buggy starts & drives around_CS_USC.flac"
  }
 }
