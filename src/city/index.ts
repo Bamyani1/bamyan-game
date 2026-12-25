@@ -1,7 +1,7 @@
 /** Which city this page shows: one build holds all, one page load shows one (docs/ARCHITECTURE.md, Cities). */
 import type { City, CityId, Level, Spot } from './types';
 export type { City, CityId, Level, Spot } from './types';
-const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = { bamyan: () => import('./bamyan/index'), kabul: () => import('./kabul/index'), mazar: () => import('./mazar/index'), herat: () => import('./herat/index'), malan: () => import('./malan/index'), grey: () => import('./grey/index') };
+const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = { bamyan: () => import('./bamyan/index'), kabul: () => import('./kabul/index'), mazar: () => import('./mazar/index'), works: () => import('./works/index'), rail: () => import('./rail/index'), balkh: () => import('./balkh/index'), herat: () => import('./herat/index'), malan: () => import('./malan/index'), grey: () => import('./grey/index') };
 const TRIP = 'bamyan.trip';
 /** A journey that goes on after the page has loaded again. at: where he gets out. */
 export interface Trip { city: CityId; from: CityId; at: Spot | null; hour: number }
