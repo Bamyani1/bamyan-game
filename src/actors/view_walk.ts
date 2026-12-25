@@ -15,7 +15,8 @@ const UP = new THREE.Vector3(0, 1, 0),
 /** top of his head from the upper edge, share of the picture */ const HEAD = 0.32,
   /** × each second: how fast the view catches up; it stays speed / this behind him */ PULL = 41,
   /** in a small room: degrees, metres */ ROOM = [66, 1.9] as const,
-  TOP = 1.75,
+  /** × the distances: so near that he himself, bent as he runs, has his 57 % of the picture */ CLOSE = 0.97,
+  TOP = 1.76,
   LOW = 1.45;
 const tan = (deg: number) => Math.tan((deg * Math.PI) / 360);
 
@@ -72,9 +73,9 @@ export class Behind {
     if (cut) {
       this.y = this.goal = floor;
       this.yv.v = this.climb = 0;
-    } else if (dt > 0) this.climb = damp(this.climb, b.ground ? clamp((floor - this.goal) / dt, -3, 3) : 0, 6, dt);
+    } else if (dt > 0) this.climb = damp(this.climb, b.ground || off >= 0.6 ? clamp((floor - this.goal) / dt, -7, 3) : 0, b.ground ? 6 : 12, dt);
     this.goal = floor;
-    this.y = spring(this.y, this.yv, floor + 0.6 * this.climb * 0.16, 0.16, dt);
+    this.y = spring(this.y, this.yv, floor + (b.ground ? 0.6 : 0.35) * this.climb * 0.16, 0.16, dt);
     // lens and distance
     {
       const R = c.roomSound,
@@ -93,7 +94,7 @@ export class Behind {
       I = this.inside,
       far = mix(mix(VIEW.walk[1], VIEW.crouch[1], b.low) + (VIEW.sprint[1] - VIEW.walk[1]) * Q, VIEW.ready[1], this.ready),
       f = mix(mix(VIEW.walk[0], VIEW.crouch[0], b.low), VIEW.ready[0], this.ready) + (VIEW.sprint[0] - VIEW.walk[0]) * Q;
-    const back = mix(far, Math.min(far, ROOM[1]), I) + s.aim * 0.55 + (s.far ?? 0) + frame.far;
+    const back = CLOSE * mix(far, Math.min(far, ROOM[1]), I) + s.aim * 0.55 + (s.far ?? 0) + frame.far;
     this.fov = mix(f, ROOM[0], I) - s.aim * 3;
     // what he is ahead of the view does not make him smaller, only his start does
     const sy = Math.sin(yaw),
@@ -101,7 +102,7 @@ export class Behind {
       ahead = clamp((T.x - at.x) * sy + (T.z - at.z) * cy, -0.1, 0.25);
     this.lag = cut ? 0 : damp(this.lag, ahead, 5, dt);
     const want0 = (back * frame.tight - this.lag) * (pitch > 0.1 ? 1 - Math.min(0.45, (pitch - 0.1) * 0.7) : 1),
-      top = mix(TOP, LOW, b.low),
+      top = mix(TOP, LOW, b.low) - 0.45 * this.lag /* he leans into a run */,
       /* the height the picture turns about: with it his head stays at the same place in the picture whatever lens and distance */ h =
         top - (0.5 - HEAD) * 2 * back * tan(this.fov) + 0.45 * clamp(pitch, 0, 0.6);
     // over which shoulder, and in a small room from which side

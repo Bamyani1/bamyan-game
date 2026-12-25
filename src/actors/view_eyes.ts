@@ -30,10 +30,11 @@ export const body = (): Body => ({
   climb: -1,
   gone: false,
 });
-const DEG = Math.PI / 180,
+const _v = new THREE.Vector3(),
+  DEG = Math.PI / 180,
   /** eyes above the ground: standing, crouched, on one knee */ TALL = 1.62,
   CROUCHED = 1.22,
-  KNELT = 0.97,
+  KNELT = 0.9,
   /** seconds in which stairs and kerbs are smoothed */ STAIR = 0.13;
 /** Speed, metres up and down, metres to the sides: from one end to the other. */
 const STEPS = [
@@ -69,7 +70,14 @@ export class Eyes {
   private off = 0;
   private offV = { v: 0 };
   private climb = 0;
-  private stood = 9;
+  /** what is left of a hard change of his way, at the start and the end of a climb: metres and m/s to each side */ private rest = [0, 1, 2].map(() => ({
+    x: 0,
+    v: 0,
+  }));
+  private seen = new THREE.Vector3();
+  private going = new THREE.Vector3();
+  private hung = false;
+  private hard = 0;
   private up = 0;
   private sway = 0;
   private side = 0;
@@ -127,8 +135,18 @@ export class Eyes {
     this.y = p.y;
     if (this.fresh || Math.abs(dy) > 1.5) dy = 0;
     if (dt > 0) {
-      /* the last bit of a fall is no step down */ this.stood = firm ? this.stood + dt : 0;
-      this.off -= dy * (b.climb >= 0 ? 0.5 : firm && this.stood > 0.04 ? 1 : 0);
+      const now = _v.subVectors(p, this.seen).divideScalar(dt),
+        hung = b.climb >= 0;
+      if (this.fresh || now.lengthSq() > 400) this.rest.forEach((r) => (r.x = r.v = 0));
+      else {
+        if (hung !== this.hung) this.hard = 0.07; /* the new way shows a picture or two later */
+        if ((this.hard -= dt) > -dt) this.rest.forEach((r, i) => (r.v += this.going.getComponent(i) - now.getComponent(i)));
+        this.rest.forEach((r) => (r.x = spring(r.x, r, 0, 0.17, dt)));
+      }
+      this.hung = hung;
+      this.going.copy(now);
+      this.seen.copy(p);
+      if (firm) this.off -= dy;
       this.climb = damp(this.climb, firm ? clamp(dy / dt, -3, 3) : 0, 6, dt);
       this.off = clamp(spring(this.off, this.offV, 0.6 * this.climb * STAIR, STAIR, dt), -0.5, 0.5);
     }
@@ -159,7 +177,12 @@ export class Eyes {
     this.side = spring(this.side, this.sideV, v > 0.2 ? to : 0, 0.09, dt);
     this.roll = -bob * DEG * clamp((x / 0.0075) * 0.4 + this.side, -1, 1);
     this.nod = -bob * DEG * Math.min(3.5, (this.dip.x / 0.04) * 1.5);
-    this.eye.set(p.x - c * x * bob + s * 0.08, p.y + this.h + this.off + (y - 1.25 * this.dip.x) * bob, p.z + s * x * bob + c * 0.08);
+    const R = this.rest;
+    this.eye.set(
+      p.x + R[0].x - c * x * bob + s * 0.08,
+      p.y + R[1].x + this.h + this.off + (y - 1.25 * this.dip.x) * bob,
+      p.z + R[2].x + s * x * bob + c * 0.08,
+    );
     // what the gun reads
     const L = link.cam;
     if (dt > 0 && !this.fresh) {

@@ -105,6 +105,7 @@ export class Hero implements PlayerApi {
   }
   /** 0..1 down on one knee, because he crouches and stands still */ private bow = 0;
   private bowT = 0;
+  private stood = 9;
   private sprinting = false;
   private walking = false;
   crouching = false;
@@ -1246,9 +1247,9 @@ export class Hero implements PlayerApi {
           m <= 0.05
             ? 0
             : this.sprinting
-              ? Math.min(ts, Math.max(this.jog, this.s + 1.7))
+              ? Math.min(ts, Math.max(this.jog, this.s + 1.2))
               : this.pace(ts, this.wish.x * s + this.wish.z * c, this.wish.x * c - this.wish.z * s);
-      this.walk(dt, this.wish.x * v, this.wish.z * v, to, !this.ground ? 0.45 : v ? (this.sprinting ? 0.17 : 0.12) : 0.09, 0.05);
+      this.walk(dt, this.wish.x * v, this.wish.z * v, to, !this.ground ? 0.45 : v ? (this.sprinting ? 0.22 : 0.12) : 0.09, 0.05);
     } else if (own && (this.strafe || this.aimYaw !== null)) {
       // the chest stays on the opponent while the feet go anywhere
       const l = this.lock,
@@ -1276,7 +1277,8 @@ export class Hero implements PlayerApi {
           ? 0.5
           : !on
             ? (this.halt = this.halt || 0.11 + 0.016 * this.s)
-            : ((this.halt = 0), top > this.jog ? 0.2 : 0.1 + 0.04 * Math.min(1, Math.max(0, (ts - 1.5) / 1.5))) /* a walk answers at once */,
+            : ((this.halt = 0),
+              top > this.jog ? 0.2 : (next.on ? 0.085 : 0.1) + 0.04 * Math.min(1, Math.max(0, (ts - 1.5) / 1.5))) /* a walk answers at once */,
         air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT),
       );
     } else if (this.strafe) {
@@ -2170,7 +2172,7 @@ export class Hero implements PlayerApi {
     else if (this.slide) this.blend(this.slide, dt);
     this.seenP.copy(this.root.position);
     this.seenQ.copy(this.root.quaternion);
-    if (next.on) this.tell();
+    if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.load && !this.lift) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
@@ -2209,10 +2211,12 @@ export class Hero implements PlayerApi {
     }
   }
   /** What the view has to know of him, before he is posed. */
-  private tell() {
+  private tell(dt: number) {
     const o = this.camera.me,
       v = this.vault,
-      on = this.ground && !v;
+      down = this.ground && !v;
+    this.stood = down ? this.stood + dt : 0;
+    /* the last bit of a fall, still in the picture, is no step down */ const on = down && this.stood > 0.04;
     o.pos.copy(this.position);
     o.v.copy(this.velocity);
     o.speed = this.real;
