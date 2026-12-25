@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type RAPIER_T from '@dimforge/rapier3d-compat';
 import type { Game, Surface, Vehicle, VehicleAi, VehicleKind, VehicleSpawn } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
+import { cabinOf } from './riders';
+import type { Cabin } from '../actors/board';
 import { BASE, SPECS, GRIP, SLIP, clamp, wrap, type Look, type Spec } from './specs';
 import { TURNS, Visual, type Model, type Models } from './model';
 import type { Rig } from '../actors/rig';
@@ -163,6 +165,8 @@ export class Car implements Vehicle {
     if (!this.kin) { const t = this.body.translation(), r = this.body.rotation(); this.cp.set(t.x, t.y, t.z); this.cq.set(r.x, r.y, r.z, r.w); } this.root.position.lerpVectors(this.pp, this.cp, alpha); this.root.quaternion.slerpQuaternions(this.pq, this.cq, alpha); if (this.spec.bike) this.root.quaternion.multiply(q2.setFromAxisAngle(ZA, -(this.leanP + (this.lean - this.leanP) * alpha))); this.position.copy(this.root.position); this.root.updateMatrixWorld();
   }
   /** front doors, left and right: 1 to open, 0 to shut */ door = [0, 0];
+  private room: Cabin | null = null; /** for whoever gets in: actors/board.ts. Nothing for what one sits astride. */
+  cabin() { if (this.spec.bike || this.kind === 'zarang') return null; const i = (s: number) => (s > 0 ? 0 : 1); return (this.room ??= { root: this.root, ...cabinOf(this.look, this.spec, this.model), open: (s) => this.vis.open[i(s)], move: (s, o) => { this.door[i(s)] = o ? 1 : 0; } }); }
   private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 2; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door', { pos: this.position, vol: 0.35, rate: 1.5 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
   /** wet earth on the lower body, 0 to 1 */ mud = 0; /** how much of the snow that lies everywhere is off this vehicle, 0 to 1 */ bare = -1;
   /** Mud flies up from wet ground, dries to dust and washes off in rain and water. Snow stays on what is parked and blows off what drives. */
