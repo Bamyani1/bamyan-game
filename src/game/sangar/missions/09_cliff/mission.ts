@@ -67,7 +67,7 @@ const drop = (m: Run, id: string) => { m.people.get(id)?.remove(); m.people.dele
 const words = (id: string): Work['words'] => ({ goal: WORK.goal(BOXES[id].lid)[0], keys: WORK.keys[0], dark: WORK.dark[0], lit: WORK.lit[0], wait: WORK.wait[0], lies: WORK.lies[0], done: WORK.done[0] });
 
 /** Goes to a box, kneels, and stays with it until it is dead. */
-async function take(m: Run, id: string, first: readonly Said[], after: readonly Said[], go: keyof typeof GOAL = 'box', kneel: [number, number] = [-0.12, 0.74]) {
+async function take(m: Run, id: string, first: readonly Said[], after: readonly Said[], go: keyof typeof GOAL = 'box', kneel: [number, number] = [-0.5, 0.55]) {
   const g = m.g, c = boxes(m).get(id)!, P = g.player, W = () => m.data.watch as Watch | undefined; let told = false, use = false; const key = 'box-' + id, at = V(c.at.x, c.at.y + 0.4, c.at.z); m.after(() => g.interact.remove(key), true);
   while (!c.dead) {
     goal(m, go); m.mark('goal', at, 'objective', LABEL.next[0]); use = false; g.interact.add({ id: key, pos: at, r: 2.1, label: LABEL.box[0], priority: 5, enabled: () => P.state === 'foot', run: () => { use = true; } }); if (!told) void m.until(() => P.position.distanceTo(at) < 5 || use).then(() => { if (!told) { told = true; chat(m, ...first); } }).catch(() => {});
@@ -98,7 +98,7 @@ const cliff: TaleMission = {
       goal(m, 'stairs'); await m.reach(GOAL.stairs[0][0], GOAL.stairs[0][1], 'big_stairs', { r: 3, foot: true, beam: false }); n.faceTo(null);
     } },
     { id: 'stairs', back: (m) => { great(m, 0); if (m.dist('big_stairs') > 6) m.put('big_stairs'); }, enter: async (m) => {
-      const g = m.g, w = (m.data.watch = guards(m)), E: [number, number] = [1, 0], O: [number, number] = [-1, 0], st = (s: Spot, wait: number): Stand => ({ ...s, wait }); g.audio.music('tense'); w.add('one', [st(pad(m, 1, E, 0.35), 5), st(pad(m, 2, O), 0), st(pad(m, 3, O, -0.35), 5.5), st(pad(m, 2, E), 0)], 0); w.add('two', [st(pad(m, 6, [-0.75, -0.66], 0.62, 0.62), 0)], 1, true); chat(m, STAIRS.first); m.data.nook = (p: V3) => ({ x: p.x, y: p.y, z: p.z, yaw: w.men[0].n.yaw + Math.PI, wait: 0 });
+      const g = m.g, w = (m.data.watch = guards(m)), E: [number, number] = [1, 0], O: [number, number] = [-1, 0], st = (s: Spot, wait: number): Stand => ({ ...s, wait }); g.audio.music('tense'); w.add('one', [st(pad(m, 1, E, 0.35), 5), st(pad(m, 2, O), 0), st(pad(m, 3, O, -0.35), 5.5), st(pad(m, 2, E), 0)], 0); w.add('two', [st(pad(m, 6, [-0.75, -0.66], 0.62, 0.62), 0)], 1, true); chat(m, STAIRS.first); /* never on the steps: on the nearest landing, in its corner */ m.data.nook = (p: V3) => { const q = [pad(m, 1, E, 0.62, -0.5), pad(m, 2, E, 0.62, 0.62), pad(m, 3, O, -0.62, 0.62)].sort((c, d) => vec(c).distanceTo(p) - vec(d).distanceTo(p))[0]; return { ...q, yaw: q.yaw + Math.PI, wait: 0 }; };
       goal(m, 'climb'); const end = pad(m, 12, O), y0 = g.player.position.y; m.mark('goal', () => vec(end)); let said = 0; await m.until(() => { const P = g.player.position; if (said === 0 && P.y > y0 + 2.5) { said = 1; chat(m, STAIRS.cable); } if (said === 1 && P.distanceTo(w.men[1].n.position) < 4) { said = 2; chat(m, STAIRS.asleep); } return Math.hypot(P.x - end.x, P.z - end.z) < 2.6 && Math.abs(P.y - end.y) < 1.5; });
     } },
     { id: 'gallery', back: (m) => { great(m, 0); const s = pad(m, 11, [0, 1]); if (m.dist(s) > 6) m.put(s); }, enter: async (m) => {
@@ -122,7 +122,7 @@ const cliff: TaleMission = {
         await work(m, c, { line: line(m), words: words('fourth'), lies: () => chat(m, BOX.lies), bell: () => lose(m, LOST.bell), shake: () => 0.2, reach: (p) => { reach = p; }, eye: { from: [0.1, 1.05, 0.98], look: [0.06, 0.4, 0], fov: 46 } }); free(); P.setControl(false); P.camera.yaw = Math.PI + 1; P.camera.pitch = -0.35; since = 0;
       }
       const e = boxes(m).get('fifth')!; goal(m, 'shelf'); m.mark('goal', () => e.root.position, 'objective', LABEL.next[0]); await descend(m, a, f, t, { ...way, done: () => Math.abs(a.x - S.x) < 2 && a.y < S.y + 1.5 }); if (m.over) return; await m.guard(g.ui.fade(1, 0.45)); a.end(); P.setControl(true); const x = SHELF.x - 0.75, y = g.physics.groundY(x, S.y + 2.5, SHELF.z, 6) ?? S.y; P.teleport(x, SHELF.z, Math.PI / 2, y); void g.ui.fade(0, 0.5);
-      await take(m, 'fifth', BOX.fifth, [], 'open', [0, 0.72]); await m.guard(g.ui.fade(1, 0.6));
+      await take(m, 'fifth', BOX.fifth, [], 'open'); await m.guard(g.ui.fade(1, 0.6));
     } },
     { id: 'needle', back: (m) => m.put(up(m, -141, -927, 1.5)), enter: async (m) => {
       const g = m.g, P = g.player; for (const id of ['latif', 'foot0', 'foot1']) drop(m, id); if (m.dist(up(m, -141, -927, 0)) > 6) m.put(up(m, -141, -927, 1.5)); const d = den(m), door = d.at(0, 0.6); box(m, 'last', { ...d.at(0.15, -4.7), yaw: d.out }); const w = (m.data.watch = guards(m)), st = (x: number, z: number, yaw: number, wait: number): Stand => ({ ...up(m, x, z, yaw), wait }); w.add('four', [st(-122, -931, 0.3, 5), st(-104, -931, 0.2, 6)], 3); m.data.nook = undefined; void g.ui.fade(0, 0.8); g.audio.music('tense'); chat(m, ...CAVE.needle); goal(m, 'needle'); let t = 0, shown = false;
