@@ -72,7 +72,7 @@ export const GOAL = {
   wait: ['Stay behind the wall until the trucks stand', 'تا ایستاد شدن لاری‌ها پشت دیوار باش'] as Pair,
   standing: (n: number): Pair => [`${n} of 3 trucks have stopped`, `${digits(n)} از ۳ لاری ایستاد شده`],
   fight: (n: number): Pair => [`Drive the guards off truck ${n}`, `پیره‌دارها را از لاری ${digits(n)} دور کن`],
-  where: (at: Pair, k: number, all: number): Pair => [`It stands ${at[0]}. ${k} guards here, ${all} in all.`, `${at[1]} ایستاد است. اینجا ${digits(k)} پیره‌دار، همگی ${digits(all)}.`],
+  where: (at: Pair, k: number, all: number): Pair => [`It stands ${at[0]}. ${k} ${k === 1 ? 'guard' : 'guards'} here, ${all} in all.`, `${at[1]} ایستاد است. اینجا ${digits(k)} پیره‌دار، همگی ${digits(all)}.`],
   ready: [['Get behind a wall near the marked place', 'نزدیک جای نشانی‌شده پشت یک دیوار شو'], ['The gun truck will stop there', 'موتر ماشیندار آنجا ایستاد می‌شود']] as [Pair, Pair],
   gun: [['Stop the gun truck', 'موتر ماشیندار را از کار بینداز'], ['Shoot the gunner when he stands up, or the engine', 'نفر ماشیندار را وقتی ایستاد شد بزن، یا ماشین موتر را']] as [Pair, Pair],
   take: [['Take a sack from the truck', 'از لاری یک بوجی بگیر'], ['Press {E} at the back of the truck', 'پشت لاری {E} را بزن']] as [Pair, Pair],
