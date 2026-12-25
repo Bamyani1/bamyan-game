@@ -1,7 +1,7 @@
 /** The buildings of the shrine, in metres along the shrine's own east (x) and south (z), 0 at its middle. Ground plan: OpenStreetMap; heights and faces: read from photos (docs/credits). No writing, no flags: where the real walls carry words, flowers stand here. */
-import { lay } from './plan'; import { bow, Mesh, Wall, type Lod, type MeshData } from './mesh'; import { skin, type Skin } from './tiles';
+import { court, garden } from './court'; import { lay } from './plan'; import { bow, Mesh, Wall, type Lod, type MeshData } from './mesh'; import { skin, type Skin } from './tiles';
 type P = [number, number];
-export const BLOCKS = ['shrine', 'south', 'north', 'east', 'west'] as const;
+export const BLOCKS = ['shrine', 'south', 'north', 'east', 'west', 'court', 'garden'] as const;
 export type Block = (typeof BLOCKS)[number];
 const FOOT = -1.2;
 
@@ -153,4 +153,4 @@ function west(m: Mesh) {
 /** The same mesh, everything drawn into it raised by y. */
 function lift(m: Mesh, y: number): Mesh { return new Proxy(m, { get: (t, k) => (k === 'v' ? (a: number, b: number, ...r: [number, number, number, number, number, number, number, number?]) => Mesh.prototype.v.call(t, a, b + y, ...r) : (t as never)[k]) }); }
 
-export function build(block: Block, lod: Lod): MeshData { const m = new Mesh(lod); ({ shrine, south, north, east, west })[block](m); return m.data(); }
+export function build(block: Block, lod: Lod): MeshData { const m = new Mesh(lod); ({ shrine, south, north, east, west, court, garden })[block](m); return m.data(); }

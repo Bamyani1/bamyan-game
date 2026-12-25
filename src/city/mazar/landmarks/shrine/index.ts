@@ -1,7 +1,7 @@
 /** The Blue Shrine of Mazar-e Sharif: buildings, court and garden. Holy ground: no weapon is drawn here and nobody fights (HOLY). Built beside the game by shrine.worker.ts, each block in four levels that take over from each other dot by dot. */
 import * as THREE from 'three';
 import type { Game, System } from '../../../../core/types'; import { G, groups, RAPIER } from '../../../../core/physics';
-import { shared, tileMaterial, type Range } from './material'; import type { Lod, MeshData } from './mesh'; import { MID, toWorld, YAW } from './plan'; import { BLOCKS, type Block } from './shape'; import type { Ask } from './shrine.worker';
+import { shared, tileMaterial, type Range } from './material'; import type { Lod, MeshData } from './mesh'; import { BENCH, lay, MID, PIGEONS, rise, toOwn, toWorld, YAW } from './plan'; import { BLOCKS, type Block } from './shape'; import type { Ask } from './shrine.worker';
 /** Metres from the eye up to which a level is drawn, and from which distance to a block it is asked for. */
 const REACH = [42, 150, 620], ASK = [130, 420], FAR = 9000;
 interface Part { b: Block; box: THREE.Box3; at: (THREE.Mesh | null | 'asked')[] }
@@ -21,7 +21,9 @@ export function create(g: Game): System {
     async init() {
       const s = await ask<{ image: ImageBitmap; mean: Float32Array }>({ job: 'sheet' }), sh = shared(s.image, s.mean); mats = ranges.map((r) => { const m = tileMaterial(sh, r); g.engine.adoptMaterial(m); return m; });
       await Promise.all(parts.flatMap((p) => ([3, 2] as Lod[]).map(async (lod) => { const { d, m } = await get(p, lod); if (lod === 2) solid(d); put(p, lod, m); }))); g.scene.add(group);
-      for (const [name, u, v, yaw] of [['shrine_front', 0, 40, Math.PI], ['shrine_south_gate', -1.3, 66, Math.PI], ['shrine_north_gate', 0, -72, 0], ['shrine_east_gate', 72, -16, -Math.PI / 2]] as const) { const [x, z] = toWorld(u, v); g.world.setAnchor(name, x, z, yaw + YAW); }
+      g.world.floors.push((x, z, y) => { const [u, v] = toOwn(x, z), r = rise(u, v); if (r === null) return null; const h = MID.y + lay(u, v) + r; return h <= y + 1 ? h : null; }); const at = (name: string, u: number, v: number, yaw: number) => { const [x, z] = toWorld(u, v); g.world.setAnchor(name, x, z, yaw + YAW, MID.y + lay(u, v) + (rise(u, v) ?? 0)); };
+      for (const [name, u, v, yaw] of [['shrine_front', 0, 40, Math.PI], ['shrine_south_gate', -1.3, 66, Math.PI], ['shrine_north_gate', 0, -72, 0], ['shrine_east_gate', 72, -16, -Math.PI / 2]] as const) { at(name, u, v, yaw); }
+      at('shrine_bench', BENCH.u, BENCH.v, Math.PI); at('shrine_pigeons', PIGEONS.u, PIGEONS.v + PIGEONS.r, Math.PI);
       if (g.q.has('qa')) (window as unknown as { __shrine: unknown }).__shrine = { group, parts, ranges };
     },
     update() {
