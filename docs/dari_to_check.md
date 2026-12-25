@@ -2774,6 +2774,59 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سلاح روی بام موتر | Guns on the roof | names |
 | کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند. | Left click shoots, right click aims, Q changes the gun. | names |
 | {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
+| پیشم بیایین | Come to me | Friends |
+| همین‌جا باشین | Stay here | Friends |
+| آنجا بروین | Go there | Friends |
+| آتش نکنین | Hold fire | Friends |
+| آتش کنین | Open fire | Friends |
+| همه | Everybody | Friends |
+| همراهت | with you | Friends |
+| ایستاده | stays | Friends |
+| در راه | on his way | Friends |
+| کمک می‌کند | helps | Friends |
+| در موتر | in the car | Friends |
+| زخمی است | is hurt | Friends |
+| برده شد | carried off | Friends |
+| (…) را بلند کن | Help (…) up | Friends |
+| 1 را بلند کن | Help 1 up | Friends |
+| (…) زخمی است | (…) is hurt | Friends |
+| 1 زخمی است | 1 is hurt | Friends |
+| پیشش برو و {E} را بزن. | Go to him and press {E}. | Friends |
+| (…) را بردند | (…) was carried off | Friends |
+| 1 را بردند | 1 was carried off | Friends |
+| زنده است، ولی امروز ادامه داده نمی‌تواند. | He lives, but he cannot go on today. | Friends |
+| آنجا | There | Friends |
+| {Z}: اشارهٔ دست به رفیق‌ها. {Z} را بگیر و انتخاب کن | {Z}: arm sign to your friends. Hold {Z} to choose | Friends |
+| آمدم. | Coming. | Friends |
+| پشتت هستم. | Right behind you. | Friends |
+| من همین‌جا هستم. | I stay here. | Friends |
+| اینجا را نگاه می‌کنم. | I keep watch here. | Friends |
+| رفتم. | Going. | Friends |
+| آنجا می‌روم. | I am on my way there. | Friends |
+| رسیدم. | I am in place. | Friends |
+| رسیدم. آرام است. | I am there. All quiet. | Friends |
+| برای من راه نیست. | There is no way through for me. | Friends |
+| تا نگویی، فیر نمی‌کنم. | Not a shot until you say so. | Friends |
+| حالا می‌بینند! | Now they get it! | Friends |
+| مرمی خوردم! بلندم کن! | I am hit! Help me up! | Friends |
+| افتادم! اینجا هستم! | I am down! Over here! | Friends |
+| طاقت کن، پیشت می‌آیم. | Hold on, I am coming to you. | Friends |
+| تشکر برادر. رفته می‌توانم. | Thank you, brother. I can go on. | Friends |
+| سر پای شدم. برو. | I am on my feet. Go on. | Friends |
+| صبر کن، دور مانده‌ام. | Wait, I am far behind. | Friends |
+| بسیار دور رفتی. از پشتت می‌آیم. | You are too far. I come after you. | Friends |
+| برای من جای نیست. از پشتت می‌آیم. | No seat for me. I come after you. | Friends |
+| کسی آنجاست. آرام. | Somebody is there. Quiet. | Friends |
+| ما را دیدند! | They have seen us! | Friends |
+| دیگر نمی‌بینمش. | I cannot see him any more. | Friends |
+| اینجا گیرم کرده‌اند! | They have me pinned here! | Friends |
+| از پهلو می‌روم. | I go round the side. | Friends |
+| سرشان را پایین نگه دار! | Keep them down for me! | Friends |
+| پر می‌کنم! | Loading! | Friends |
+| بم دستی! دور شو! | Grenade! Get away! | Friends |
+| یکی کم شد. | One less. | Friends |
+| زیاد هستند. کمی پس می‌روم. | Too many. I go back a little. | Friends |
+| اینجا کسی نماند. | Nobody left here. | Friends |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
 | لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Latif's brother Enayat. Look for him in the police post, and bring back Kaka's rifle. | Latif's Roof |
@@ -2899,7 +2952,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | (…) از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | (…) of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
 | undefined گل شد | undefined is dark | Latif's Roof |
 | ۱ از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | 1 of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
-| false از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | false of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
 | وقتی نور سرت نباشد، بدتر فیر می‌کنند. | They shoot worse when no light is on you. | Latif's Roof |
 | یک موتر ماشیندار در راه است | A gun truck is on its way | Latif's Roof |
 | سه دقیقه بعد می‌رسد. به جایی می‌رود که بار آخر ترا دیدند. | It needs three minutes. It drives to where they last saw you. | Latif's Roof |
@@ -2915,7 +2967,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. (…) تا کار می‌کند. | Each pickup that still runs brings two more. (…) still run. | Latif's Roof |
 | ۱ پیره‌دار می‌آید | 1 guards are coming | Latif's Roof |
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ۱ تا کار می‌کند. | Each pickup that still runs brings two more. 1 still runs. | Latif's Roof |
-| false پیره‌دار می‌آید | false guards are coming | Latif's Roof |
 | هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید. | None of their pickups runs any more. Nobody else comes. | Latif's Roof |
 | مرمی کم مانده | Few bullets left | Latif's Roof |
 | در صندوق پهلوی اتاقک زیادتر است. | There are more in the crate beside the hut. | Latif's Roof |
@@ -2929,7 +2980,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از بامش تا صد متر را می‌بیند. | He sees about a hundred metres from his roof. | Latif's Roof |
 | لشکر تاریک: (…) نفر مانده | Dark Army: (…) left | Latif's Roof |
 | لشکر تاریک: ۱ نفر مانده | Dark Army: 1 left | Latif's Roof |
-| لشکر تاریک: false نفر مانده | Dark Army: false left | Latif's Roof |
 | کسی چیزی را می‌بیند | Somebody sees something | Latif's Roof |
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پت استی | Hidden from the light | Latif's Roof |
