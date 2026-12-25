@@ -11,7 +11,7 @@ const KG = [11, 10, 20, 5.5, 2.2, 1.6, 1, 2.2, 1.6, 1, 8.5, 3.6, 1.5, 8.5, 3.6, 
 const ON = [HIPS, BELLY, CHEST, CHEST, 4, 5, CHEST, 7, 8, HIPS, 10, 11, HIPS, 13, 14];
 /** Middle of what a joint can do (turn of the piece seen from the one before), and how far it goes from there: twist, and the two ways it swings. Measured over all recordings of the game. Left side; the right one is its mirror. */
 type Reach = [number, number, number, number, /** twist */ number, number, number];
-const SHOULDER: Reach = [0.4, 0.22, 0.87, 0.2, 0.9, 1.05, 1.1], ELBOW: Reach = [0, 0, -0.588, 0.809, 0.4, 0.22, 1.13], WRIST: Reach = [-0.74, -0.03, 0.02, 0.67, 0.75, 0.35, 0.75], HIP: Reach = [-0.372, -0.815, -0.44, 0.03, 0.6, 0.5, 0.95], KNEE: Reach = [0, 0, -0.575, 0.818, 0.16, 0.12, 1.19], ANKLE: Reach = [0.02, -0.04, 0.05, 0.998, 0.35, 0.28, 0.55];
+const SHOULDER: Reach = [0.4, 0.22, 0.87, 0.2, 0.9, 1.05, 1.1], ELBOW: Reach = [0, 0, -0.588, 0.809, 0.4, 0.22, 1.13], WRIST: Reach = [-0.74, -0.03, 0.02, 0.67, 0.75, 0.35, 0.75], HIP: Reach = [-0.372, -0.815, -0.44, 0.03, 0.75, 0.5, 0.95], KNEE: Reach = [0, 0, -0.575, 0.818, 0.3, 0.14, 1.19], ANKLE: Reach = [0.02, -0.04, 0.05, 0.998, 0.35, 0.28, 0.55];
 const mirror = (r: Reach): Reach => [-r[0], -r[1], r[2], r[3], r[4], r[5], r[6]];
 const REACH: Reach[] = [[0, 0, 0.18, 0.984, 0.26, 0.2, 0.55], [0, 0, 0.1, 0.995, 0.26, 0.2, 0.32], [0, 0, 0.11, 0.994, 1.05, 0.42, 0.62], SHOULDER, ELBOW, WRIST, mirror(SHOULDER), ELBOW, mirror(WRIST), HIP, KNEE, ANKLE, mirror(HIP), KNEE, mirror(ANKLE)];
 /** Round points that touch the world: piece, along the bone (parts of its length for limbs, metres otherwise), forward, to the side, thickness, grip */
@@ -24,13 +24,14 @@ export const NB = BALLS.length;
 /** Bars for pieces that must not go through each other: from, to (as above), thickness */
 const BARS: ([number, number, number, number, number, number, number])[] = Array.from({ length: N }, (_, b) => b === HIPS ? [0.02, 0, 0.07, 0.02, 0, -0.07, 0.105] : b === BELLY ? [0, 0.01, 0.05, 0, 0.01, -0.05, 0.115] : b === CHEST ? [0.06, 0.01, 0.07, 0.06, 0.01, -0.07, 0.12] : b === HEAD ? [0.03, 0.01, 0, 0.1, 0.01, 0, 0.098] : b === 6 || b === 9 ? [0, 0, 0, 0.14, 0, 0, 0.03] : b === 12 || b === 15 ? [0.05, -0.03, 0, 0.07, 0.16, 0, 0.034] : [b === 10 || b === 13 ? 0.25 : 0, 0, 0, 1, 0, 0, THICK[b] - (b === 10 || b === 13 ? 0.012 : 0.005)]);
 const PAIRS = [0, 1].flatMap((s) => { const o = 1 - s; return [[FORE[s], HIPS], [FORE[s], BELLY], [FORE[s], CHEST], [FORE[s], HEAD], [HAND[s], HIPS], [HAND[s], BELLY], [HAND[s], CHEST], [HAND[s], HEAD], [HAND[s], THIGH[0]], [HAND[s], THIGH[1]], [FORE[s], THIGH[0]], [FORE[s], THIGH[1]], [CALF[s], THIGH[o]], [FOOT[s], CALF[o]], [CALF[s], HIPS], ...(s ? [] : [[THIGH[0], THIGH[1]], [CALF[0], CALF[1]], [FORE[0], FORE[1]], [HAND[0], FORE[1]], [HAND[1], FORE[0]], [FOOT[0], FOOT[1]]])]; });
+/** N·m a radian a second of a limp joint */ const DAMP = [9, 9, 1.6, 2, 1, 0.12, 2, 1, 0.12, 6, 3.2, 0.5, 6, 3.2, 0.5];
 const KEEP = 3, G = 9.81;
 
 export class Doll {
   /** place of the weight, turn, speed, spin */ p = new Float64Array(N * 3); q = new Float64Array(N * 4); v = new Float64Array(N * 3); w = new Float64Array(N * 3);
   private p0 = new Float64Array(N * 3); private q0 = new Float64Array(N * 4); private im = new Float64Array(N); private ii = new Float64Array(N * 3); /** from the start of the bone to the middle of its weight */ mid = new Float64Array(N * 3); readonly len = new Float64Array(N);
   private ja = new Float64Array(15 * 3); private jb = new Float64Array(15 * 3); private reach = new Float64Array(15 * 7); /** how much further than allowed each joint may still be, because he was like that when he fell */ private over = new Float64Array(15);
-  /** muscles: where each joint wants to be (seen from the piece before), how stiff (N·m a radian), how strong at most (N·m), how much it slows (0..1 a second × 10) */ want = new Float64Array(15 * 4); stiff = new Float64Array(15); strong = new Float64Array(15).fill(1e9); slow = new Float64Array(15).fill(1);
+  /** muscles: where each joint wants to be (seen from the piece before), how stiff (N·m a radian), how strong at most (N·m), how much flesh and will slow it (1 = DAMP) */ want = new Float64Array(15 * 4); stiff = new Float64Array(15); strong = new Float64Array(15).fill(1e9); slow = new Float64Array(15).fill(1);
   private br = new Float64Array(NB * 3); readonly rad = new Float64Array(NB); /** planes near each ball: normal, distance, speed there, where it was found, age */ private pl = new Float64Array(NB * KEEP * 11); private on = new Uint8Array(NB); private ln = new Float64Array(NB * KEEP); private vn = new Float64Array(NB * KEEP); private bar = new Float64Array(N * 7);
   /** how well he grips the ground, per piece */ grip = new Float64Array(N).fill(0.7); /** touched this step, per piece: the hardest knock in m/s */ knock = new Float64Array(N); touch = new Uint8Array(N); /** slows everything, 1/s */ drag = 0; private pairs: number[] = []; private near = new Float64Array(7); /** others who lie or fall here */ others: Doll[] = []; still = false; lowest = 0;
   /** `at`: starts of the sixteen bones in the world, `turns`: their turns, `u`: size against a man of 1.76 m */
@@ -98,12 +99,12 @@ export class Doll {
   private beyond(j: number) {
     const { q, reach: R } = this, a = ON[j] * 4, c = (j + 1) * 4, o = j * 7; mul(q[a], q[a + 1], q[a + 2], q[a + 3], R[o], R[o + 1], R[o + 2], R[o + 3]); const mx = QX, my = QY, mz = QZ, mw = QW; mul(-mx, -my, -mz, mw, q[c], q[c + 1], q[c + 2], q[c + 3]); if (QW < 0) { QX = -QX; QY = -QY; QZ = -QZ; QW = -QW; }
     // first the twist about the bone, then the swing of the bone
-    const l = Math.hypot(QX, QW) || 1, tx = QX / l, tw = QW / l, dx = QX, dy = QY, dz = QZ, dw = QW, sy = dy * tw - dz * tx, sz = dz * tw + dy * tx, sw = dw * tw + dx * tx, n = Math.hypot(sy, sz), f = n > 1e-6 ? (2 * Math.atan2(n, sw)) / n : 2, y = sy * f, z = sz * f, t = 2 * Math.atan2(tx, tw), slack = this.over[j], ty = R[o + 5], tz = R[o + 6], e = Math.hypot(y / ty, z / tz), T = R[o + 4] + slack; let most = 0; EX = EY = EZ = 0;
-    if (e > 1) { /* back to the rim of the reach */ const g = Math.max(0, 1 - 1 / e - slack / (Math.hypot(y, z) || 1)); most = Math.hypot(y, z) * (1 - 1 / e); EY = -y * g; EZ = -z * g; }
+    const l = Math.hypot(QX, QW) || 1, tx = QX / l, tw = QW / l, dx = QX, dy = QY, dz = QZ, dw = QW, sy = dy * tw - dz * tx, sz = dz * tw + dy * tx, sw = dw * tw + dx * tx, n = Math.hypot(sy, sz), f = n > 1e-6 ? (2 * Math.atan2(n, sw)) / n : 2, y = sy * f, z = sz * f, t = 2 * Math.atan2(tx, tw), slack = this.over[j], ty = R[o + 5] + slack, tz = R[o + 6] + slack, e = (y / ty) ** 2 + (z / tz) ** 2 - 1, T = R[o + 4] + slack; let most = 0; EX = EY = EZ = 0;
+    if (e > 0) { /* the shortest way back to the rim of the reach, as a turn of the bone where it is now */ const gy = y / (ty * ty), gz = z / (tz * tz), g = -e / (2 * (gy * gy + gz * gz)), a = gy * g, b = gz * g, r = Math.hypot(y, z), ay = y / r, az = z / r, s = Math.sin(r) / r, d = (1 - s) * (ay * a + az * b); most = Math.hypot(a, b); EX = ((1 - Math.cos(r)) / r) * (ay * b - az * a); EY = s * a + d * ay; EZ = s * b + d * az; }
     const over = Math.abs(t) - T; if (over > 0) { const g = -Math.sign(t) * over; most = Math.max(most, over); /* the twist turns about the bone as it lies now */ const r = Math.hypot(y, z), s = r > 1e-6 ? Math.sin(r) / r : 1, cx = Math.cos(r); EX += cx * g; EY += z * s * g; EZ += -y * s * g; }
     if (most > 0) { spinBy(mx, my, mz, mw, EX, EY, EZ); EX = X; EY = Y; EZ = Z; } return most;
   }
-  private limits() { for (let j = 0; j < 15; j++) if (this.beyond(j) > this.over[j] + 1e-4 || EX || EY || EZ) this.bend(ON[j], j + 1, EX, EY, EZ, 0); }
+  private limits() { for (let j = 0; j < 15; j++) if (this.beyond(j) > 1e-5) this.bend(ON[j], j + 1, EX, EY, EZ, 0); }
   private joints() {
     const { p, q, ja, jb, im, ii } = this; for (let j = 0; j < 15; j++) {
       const a = ON[j], c = j + 1, A = a * 3, C = c * 3, o = j * 3; rot(q, a, ja[o], ja[o + 1], ja[o + 2]); const ax = X, ay = Y, az = Z; rot(q, c, jb[o], jb[o + 1], jb[o + 2]); const cx = X, cy = Y, cz = Z; let x = p[A] + ax - p[C] - cx, y = p[A + 1] + ay - p[C + 1] - cy, z = p[A + 2] + az - p[C + 2] - cz; const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-9) continue; x /= l; y /= l; z /= l;
@@ -138,7 +139,7 @@ export class Doll {
     }
   }
   /** Flesh slows each joint. */
-  private calm(h: number) { const { w, ii } = this; for (let j = 0; j < 15; j++) { const f = 1 - Math.exp(-10 * this.slow[j] * h); if (f <= 0) continue; const a = ON[j] * 3, c = (j + 1) * 3, ia = 1 / ii[a + 1], ic = 1 / ii[c + 1], t = ia + ic; for (let k = 0; k < 3; k++) { const d = (w[c + k] - w[a + k]) * f; w[c + k] -= (d * ia) / t; w[a + k] += (d * ic) / t; } } }
+  private calm(h: number) { const { w, ii } = this; for (let j = 0; j < 15; j++) { const a = ON[j] * 3, c = (j + 1) * 3, ia = 1 / ii[a + 1], ic = 1 / ii[c + 1], t = ia + ic, f = 1 - Math.exp(-DAMP[j] * this.slow[j] * (ii[a + 1] + ii[c + 1]) * h); for (let k = 0; k < 3; k++) { const d = (w[c + k] - w[a + k]) * f; w[c + k] -= (d * ia) / t; w[a + k] += (d * ic) / t; } } }
   /** The fastest point, m/s. */
   pace() { let m = 0; for (let b = 0; b < N; b++) { const k = b * 3; m = Math.max(m, Math.hypot(this.v[k], this.v[k + 1], this.v[k + 2]) + 0.12 * Math.hypot(this.w[k], this.w[k + 1], this.w[k + 2])); } return m; }
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { KeyBone, Rig } from '../actors/rig';
 import { G, type Physics } from '../core/physics';
 import type { V3 } from '../core/types';
-import { ARM, BELLY, CALF, CHEST, Doll, FOOT, FORE, HAND, HEAD, HIPS, N, THIGH, type Near } from './doll';
+import { ARM, BELLY, CHEST, Doll, FOOT, HAND, HEAD, HIPS, N, type Near } from './doll';
 import type { Zone } from './types';
 
 /** Who can fall: a person of the street, a soldier, the hero. */
@@ -30,9 +30,9 @@ export function ground(ph: Physics): Near {
 /** One body on its way to the ground, on the ground, and on its feet again. */
 export class Fall {
   doll: Doll; t = 0; /** 0 falls, 1 lies still, 2 gets up, 3 over */ stage: 0 | 1 | 2 | 3 = 0; /** seconds since he came to rest */ rest = 0;
-  private readonly rig: Rig; private readonly S: number; private order: Int16Array; private on: Int16Array; private loc: Float32Array; private easy: Float32Array; private wide: number; private girth: Float32Array | null; private calm = 0; private down = -1; private tone: Float64Array; private go: Float64Array; private want0: Float64Array; private want1 = new Float64Array(15 * 4); private hush: number; private readonly tuck = Math.random(); private floor = 0; private hit = 0; private seed = Math.random(); private pose = new Float32Array(16 * 7); private bind: THREE.Quaternion[];
+  private readonly rig: Rig; private readonly S: number; private on: Int16Array; private loc: Float32Array; private easy: Float32Array; private wide: number; private girth: Float32Array | null; private calm = 0; private down = -1; private tone: Float64Array; private go: Float64Array; private want0: Float64Array; private want1 = new Float64Array(15 * 4); private hush: number; private floor = 0; private hit = 0; private seed = Math.random(); private bind: THREE.Quaternion[];
   constructor(private ph: Physics, private near: Near, readonly who: Faller, private blow: Blown = {}, private o: FallOpts = {}) {
-    const g = (this.rig = who.rig!), B = g.def.bones, n = B.findIndex((x) => x.name.startsWith('cloth_')), all = n < 0 ? B.length : n; this.S = who.root.scale.y || 1; this.wide = who.root.scale.x / this.S; this.on = new Int16Array(all).fill(-1); PIECES.forEach((k, i) => (this.on[g.key[k]] = i)); this.order = Int16Array.from({ length: all }, (_, i) => i); this.loc = new Float32Array(all * 4); this.easy = new Float32Array(all * 4);
+    const g = (this.rig = who.rig!), B = g.def.bones, n = B.findIndex((x) => x.name.startsWith('cloth_')), all = n < 0 ? B.length : n; this.S = who.root.scale.y || 1; this.wide = who.root.scale.x / this.S; this.on = new Int16Array(all).fill(-1); PIECES.forEach((k, i) => (this.on[g.key[k]] = i)); this.loc = new Float32Array(all * 4); this.easy = new Float32Array(all * 4);
     // how he stands, and how he will in a moment: that gives every part its speed
     const at = new Float64Array(N * 3), turns = new Float64Array(N * 4), at2 = new Float64Array(N * 3), turns2 = new Float64Array(N * 4), dt = 1 / 60, vel = o.vel ?? { x: 0, y: 0, z: 0 }; this.read(at, turns); g.loose = true; const P = who.root.position, x = P.x, y = P.y, z = P.z; P.x += vel.x * dt; P.y += vel.y * dt; P.z += vel.z * dt; g.limp = null; g.update(dt); this.read(at2, turns2); P.set(x, y, z);
     this.doll = new Doll(at, turns, (B[g.key.Pelvis].pos.y * g.bs * this.S) / 0.864); this.doll.moving(at2, turns2, dt); const idle = g.lib.get('idle'), m = g.mq; for (let i = 0; i < all; i++) { const p = B[i].parent, l = g.lib.idx.get(B[i].name) ?? -1; q.fromArray(m, i * 4); if (p >= 0) q.premultiply(r.fromArray(m, p * 4).invert()); q.toArray(this.loc, i * 4); if (/Finger|Toe/.test(B[i].name) && l >= 0) q.fromArray(idle.q, l * 4); q.toArray(this.easy, i * 4); }
@@ -52,7 +52,7 @@ export class Fall {
   }
   /** The push: most of it on the part that is hit, some on all of him, for he is one body. */
   private strike() {
-    const { dir, at, zone = 'chest', bone = 'Spine2', power = 1 } = this.blow, D = this.doll; if (!dir || power <= 0) return; const i = Math.max(0, PIECES.indexOf(bone as KeyBone)), big = power > 2; const J = 21 * Math.min(power, 3.2), heavy = [11, 10, 20, 5.5, 2.2, 1.6, 1, 2.2, 1.6, 1, 8.5, 3.6, 1.5, 8.5, 3.6, 1.5][i], own = Math.min(J * 0.6, heavy * (zone === 'head' ? 4 : 5)); a.fromArray(D.p, i * 3); if (at) b.copy(at); else b.copy(a); if (b.distanceTo(a) > 0.35) b.copy(a);
+    const { dir, at, zone = 'chest', bone = 'Spine2', power = 1 } = this.blow, D = this.doll; if (!dir || power <= 0) return; const i = Math.max(0, PIECES.indexOf(bone as KeyBone)), big = power > 2; const J = 30 * Math.min(power, 3.2), heavy = [11, 10, 20, 5.5, 2.2, 1.6, 1, 2.2, 1.6, 1, 8.5, 3.6, 1.5, 8.5, 3.6, 1.5][i], own = Math.min(J * 0.6, heavy * (zone === 'head' ? 4 : 5)); a.fromArray(D.p, i * 3); if (at) b.copy(at); else b.copy(a); if (b.distanceTo(a) > 0.35) b.copy(a);
     D.push(i, b.x, b.y, b.z, dir.x * own, dir.y * own * 0.5, dir.z * own); const left = (J - own) / 75, up = big ? 1.5 * (power - 2) : 0; D.shove(dir.x * left * 1.6, dir.y * left * 0.5 + up * 0.6, dir.z * left * 1.6, (k) => (k <= HEAD ? 1.5 : k < 10 ? 1.2 : big ? 1 : 0.35)); const tw = (Math.random() - 0.5) * 1.4; for (const k of [HIPS, BELLY, CHEST]) D.w[k * 3 + 1] += tw;
   }
   /** Parts that reach through a wall as he falls belong on this side of it. */
@@ -61,19 +61,19 @@ export class Fall {
   /** One picture. */
   step(dt: number): boolean {
     if (this.stage === 3) return false; const g = this.rig, D = this.doll; this.t += dt;
-    if (this.stage === 0) { let left = Math.min(dt, 0.07); while (left > 1e-4) { const h = Math.min(left, 1 / 50); this.strength(h); D.step(h, this.near); left -= h; this.thud(); } this.settle(dt); this.place(dt); g.update(dt); }
+    if (this.stage === 0) { let left = Math.min(dt, 0.07); while (left > 1e-4) { const h = Math.min(left, 1 / 50); this.strength(); D.step(h, this.near); left -= h; this.thud(); } this.settle(dt); this.place(dt); g.update(dt); }
     else if (this.stage === 1) { this.rest += dt; if (this.rest < 1.2) g.update(dt); /* the shirt comes to rest too */ }
     return true;
   }
   /** How much strength is left in each joint, and what the arms do. */
-  private strength(dt: number) {
+  private strength() {
     const D = this.doll, t = this.t, { want0: A, want1: B } = this, fallen = this.down >= 0 ? t - this.down : 0;
     for (let j = 0; j < 15; j++) {
-      const k = Math.max(this.hush, (1 - ease((t - this.go[j] * 0.35) / (this.go[j] + 0.02))) * (1 - ease(fallen / 0.7) * 0.9)); this.tone[j] = k; D.stiff[j] = STIFF[j] * k; D.strong[j] = STRONG[j] * k; D.slow[j] = 0.22 + 0.5 * k + (fallen > 0.4 ? 0.35 : 0);
+      const k = Math.max(this.hush * (1 - 0.9 * ease(fallen / 0.8)), (1 - ease((t - this.go[j] * 0.35) / (this.go[j] + 0.02))) * (1 - ease(fallen / 0.7) * 0.9)); this.tone[j] = k; D.stiff[j] = STIFF[j] * k; D.strong[j] = STRONG[j] * k; D.slow[j] = 1 + k - 0.45 * ease(fallen);
       const w = ease(t / (this.go[j] + 0.25)); q.fromArray(A, j * 4).slerp(r.fromArray(B, j * 4), w).toArray(D.want, j * 4);
     }
     if (!this.o.slack && this.blow.zone !== 'head') for (let s = 0; s < 2; s++) this.reach(s);
-    D.grip.fill(0.75); for (const k of [...FOOT]) D.grip[k] = 0.95; for (const k of HAND) D.grip[k] = 0.6; D.grip[HEAD] = 0.5; const hx = D.v[0], hz = D.v[2]; void hx; void hz; void dt;
+    D.grip.fill(0.75); for (const k of [...FOOT]) D.grip[k] = 0.95; for (const k of HAND) D.grip[k] = 0.6; D.grip[HEAD] = 0.5;
   }
   /** An arm goes to where the ground comes from. */
   private reach(s: number) {
@@ -84,7 +84,7 @@ export class Fall {
   private tmp = [0, 0, 0];
   private thud() { const D = this.doll, k = Math.max(D.knock[HIPS], D.knock[BELLY], D.knock[CHEST], D.knock[HEAD]); if (this.down < 0 && (D.touch[HIPS] || D.touch[CHEST] || D.touch[BELLY]) && this.t > 0.15) this.down = this.t; if (k > 1.6 && this.t - this.hit > 0.25) { this.hit = this.t; this.o.onThud?.(k); } }
   private settle(dt: number) {
-    const D = this.doll, f = this.down < 0 ? 0 : this.t - this.down; D.drag = f <= 0 ? 0 : Math.min(9, 0.3 + f * f * 1.6); const p = D.pace(); this.calm = this.down >= 0 && p < 0.16 ? this.calm + dt : 0; if (this.calm > 0.3 || this.t > 7) { this.stage = 1; D.still = true; D.v.fill(0); D.w.fill(0); }
+    const D = this.doll, f = this.down < 0 ? 0 : this.t - this.down; D.drag = f <= 0 ? 0 : Math.min(6, 0.2 + Math.max(0, f - 0.7) ** 2 * 0.9); const p = D.pace(); this.calm = this.down >= 0 && p < 0.16 ? this.calm + dt : 0; if (this.calm > 0.3 || this.t > 7) { this.stage = 1; D.still = true; D.v.fill(0); D.w.fill(0); }
   }
   /** The root goes with him, so that he is drawn, lit and found where he lies. */
   private place(dt: number) {
@@ -105,4 +105,4 @@ export class Fall {
   /** Gives the body back as it was before. */
   end() { const g = this.rig; this.stage = 3; g.limp = null; g.girth = this.girth; this.who.root.scale.set(this.S * this.wide, this.S, this.S * this.wide); g.loose = false; }
 }
-const d4 = new THREE.Quaternion(), d5 = new THREE.Quaternion(); void CALF; void FORE; void THIGH;
+const d4 = new THREE.Quaternion(), d5 = new THREE.Quaternion();
