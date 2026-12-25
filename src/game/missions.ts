@@ -15,7 +15,7 @@ import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugM
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
 /** what the activities bring out when somebody comes near */
-const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'sack_potatoes_open', 'shovel', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
+const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'sack_potatoes_open', 'shovel', 'pickaxe', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
 const KEY = 'bamyan.save';
 class Missions implements MissionsApi {
   run: Run | null = null; /** who leads: his body and his skill */ lead: Leader; private saveData: Save; free: Free; private token = 0; private busy = false;
