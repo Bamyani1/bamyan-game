@@ -31,7 +31,7 @@ export default M;
 - **at**: a place name from `src/game/kit.ts`, or `[x, z]`. An unknown name is an error in the console.
 - **places**: `m.put`, `m.reach`, `m.person` and the like take the same: a name, `[x, z]` or a spot with a height.
 - **kids: false**: no boys or girls in the street and in the houses. Every mission with a fight needs it.
-- **heroes**: who may lead it. When more than one of them has joined (`team` in the saved game), the player is asked before it starts; `m.data.hero` says who it is. As speaker or inside a line take `HERO` and `HERO_DARI` from `../../words`: the game puts the name in. `N` is always Jan Mohsen.
+- **heroes**: who may lead it. When more than one of them has joined (`team` in the saved game), the player is asked before it starts; `m.data.hero` says who it is. As speaker or inside a line take `HERO` and `HERO_DARI` from `../../words`: the game puts the name in. `N` is always Jan Mohsen. The friend who comes along is the other one: `const mate = m.data.hero === 'latif' ? 'jan' : 'latif'`, his name `LEADS[mate]`, never `HERO`. Work on wires and engines goes faster for Latif: multiply the seconds of an `m.wait` or of a held key by `haste(m.data.hero)` from `src/game/team/heroes.ts` (the number in `m.use` is a distance). `LEAD=latif` in front of a replay lets him lead it, and reports a line in which he speaks to himself.
 - **brings**: what passing it changes in the saved game, the first time only. It may be a function: `brings: (m) => ({ past: { trucks: m.data.keep.through } })`.
 - **past**: numbers that a later mission asks for. It reads them as `m.data.past.trucks ?? 0`. Less is better: played again, a mission makes its number smaller, never bigger. Names are shared by all missions.
 - **steps**: a step with `back` is a checkpoint. `back` puts everything in order when play goes on there, also after loading. What must be remembered goes into `m.data.keep` (plain data).
@@ -54,6 +54,9 @@ m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 
 - **Stuck**: after 35 seconds without getting nearer, or 30 m in the wrong direction, goal and marker light up, the hint comes back and `nudge` is said. It waits while somebody speaks. Several nudges come one after the other.
 - **Way**: arrows on the ground lead to a goal more than 45 m away, along the roads. `way: false` draws none, also on the small map; `way: [[x, z], ...]` is a way of your own, for example from cover to cover.
+- **Dark places**: before a searchlight or a guard the first time, lead him from cover to cover: a marker behind something, "stay down here until ...", and "now go" only when somebody who creeps really gets through (`Light.open`, `Man.rest`, see `road` in 02_latif). `away` lets a light rest at one side. Lights and guards do not see through cars.
+- **Hunted**: a marker half way must not hold him while guards are after him: tell him to get away, or send him on.
+- **On the screen**: one hint box at a time, the others wait. Names of markers move or give way by themselves, the goal comes first; nothing lies over the hero.
 - **Done**: `reach`, `use`, `ride`, `leave` and the end of a step give the tick. After a goal that you wait for yourself, call `m.did()`.
 - **Buttons** stand in braces in both languages: `{E}`, `{Click}`, `{RightClick}`, `{Mouse}`, `{W}{A}{S}{D}`, `{1}`. A controller shows its own. `teach` shows one at a time in the middle, until `done`, or until one of its keys was used.
 - **Time**: the title hides the goal while it stands (`g.ui.titled`). No danger and no clock begins before it has gone, also when he comes back to a checkpoint from a saved game.
