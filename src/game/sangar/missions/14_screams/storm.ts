@@ -61,12 +61,12 @@ class Roofs {
 /** Everything of the night above the ground: the friends, Gorgak, his men, the trucks, the light at the gate, the lamps far away. It only puts the pieces of src/combat and src/game/team where the story wants them. */
 export class Storm {
   readonly g: Game; team: Team; signs: Signs; glow: Glow; wolf: Gorgak | null = null; pal!: Mate; men: Soldier[] = []; trucks: GunTruck[] = []; far: Far; roofs: Roofs | null = null; lights: Lights | null = null; light: Light | null = null;
-  /** seconds since it began, friends carried off, trucks that were stopped */ t = 0; carried = 0; stopped = 0; /** Gorgak may be sent with the key */ sends = false; /** lamps that burn near by */ lamps: V3[] = []; /** the family of Joy-e Shahr gave bandages */ bandages = false; private bound = new Set<string>(); private prey: Prey[] = []; private n = 0; private rest = 0; private lens: (() => void) | null = null; /** the beam is on him */ get lit() { return !!this.lights?.lit; }
+  /** seconds since it began, friends carried off, trucks that were stopped */ t = 0; carried = 0; stopped = 0; /** Gorgak may be sent with the key */ sends = false; /** lamps that burn near by */ lamps: V3[] = []; /** the family of Joy-e Shahr gave bandages */ bandages = false; private bound = new Set<string>(); private prey: Prey[] = []; private n = 0; private rest = 0; private lens: (() => void) | null = null; /** the beam is on him */ get lit() { return !!this.lights?.lit; } /** the shooting has begun: muzzle fire shows everybody */ hot = false; /** 0..1: how well the night hides one of ours */ get seen() { return this.lit ? 1 : this.hot ? 0.85 : 1 - 0.72 * this.g.sky.night; }
   constructor(private m: Run, readonly H: Hill, readonly c: Choice) {
     const g = (this.g = m.g), W = combat(g), M = minds(g), gun = (id: string): GunId => (id === 'daud' && c.with === 'two' ? 'pkm' : 'ak');
     this.team = new Team(g, { arm: (n, q) => soldier(g, n, { side: 'us', gun: gun(q.id), skill: q.id === 'mate' ? 0.6 : 0.5, press: 0.45, grenades: 0 }), bleed: 60, onLost: () => { this.carried++; }, onDown: (q) => this.fell(q), guard: (p, s) => M.guard(p, s) });
     this.signs = giveSigns(m, this.team); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); this.far = new Far(g, c.where);
-    /* in the dark one is seen badly, in the beam very well */ W.me.light(() => (this.lit ? 1 : 1 - 0.72 * g.sky.night));
+    /* in the dark one is seen badly, in the beam very well, and whoever shoots shows where he is */ W.me.light(() => this.seen);
     m.each((dt) => this.update(dt), true); m.after(() => { this.team.remove(); W.me.light(null); W.clear(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); });
   }
   /** With a bandage from Joy-e Shahr a friend gets up again by himself, once. */
@@ -111,7 +111,7 @@ export class Storm {
 
   private update(dt: number) {
     const g = this.g, l = this.glow; this.t += dt; this.rest -= dt; this.team.update(dt); this.lights?.update(dt); this.far.update(dt, this.c.where === 'west' || this.trucks.length === 0);
-    const night = g.sky.night; for (const q of this.team.mates) if (q.soldier) (q.soldier as unknown as { lit: number }).lit = 1 - 0.72 * night;
+    const seen = this.hot ? 0.85 : 1 - 0.72 * g.sky.night; for (const q of this.team.mates) if (q.soldier) (q.soldier as unknown as { lit: number }).lit = seen;
     if (this.sends && g.input.pressed('Digit1') && g.player.state === 'foot' && !g.ui.blocking) this.send();
     l.begin(); this.far.draw(l, this.t); this.lights?.draw(l); this.roofs?.draw(l, this.t); const e = g.camera.position; for (const p of this.lamps) { const d = p.distanceTo(e); l.flash(p, 0.3 + d * 0.006, TONES.lamp, 1); l.flash(p, 1.5 + d * 0.01, TONES.lamp, 0.14); } l.end();
   }
