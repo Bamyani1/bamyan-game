@@ -117,6 +117,12 @@ class Chart {
     }
     return best;
   }
+  /** The nearest place he can step to from where he stands, which may be close beside a corner. */
+  start(p: { x: number; y: number; z: number }) {
+    const i = Math.round(p.x / STEP), k = Math.round(p.z / STEP), l: [number, number][] = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const m = this.find(i + a, k + b, p.y, 1); if (m >= 0 && this.open[m]) l.push([Math.hypot((i + a) * STEP - p.x, (k + b) * STEP - p.z), m]); }
+    l.sort((x, y) => x[0] - y[0]); let best = -1, at = 1e9; for (const [d, m] of l) { if (d >= at) break; const v = d + this.g.tight(p, this.i[m] * STEP, this.k[m] * STEP) * 2; if (v < at) { at = v; best = m; } }
+    return best < 0 ? this.near(p, 3) : best;
+  }
   /** Can he go straight from one place to the other, with his shoulders? */
   straight(a: number, b: number) { const u = this.k[b] - this.k[a], v = this.i[a] - this.i[b], l = Math.hypot(u, v) || 1, w = 0.36 / l; return this.line(a, b, 0, 0) && (!u || !v || (this.line(a, b, u * w, v * w) && this.line(a, b, -u * w, -v * w))); }
   private line(a: number, b: number, u: number, v: number) {
@@ -144,18 +150,21 @@ export class View {
 
 export class Ground {
   private chart: Chart; private spare: Chart; private building: Chart | null = null; private seeds: () => Iterable<V3> = () => []; private seedT = 0;
-  private body = new RAPIER.Capsule(0.35, 0.3); private dir: ReturnType<Physics['aim']>; private jobs: { job: Job<unknown>; run: Generator<void, unknown, void> }[] = [];
+  private body = new RAPIER.Capsule(0.35, 0.3); private slim = new RAPIER.Capsule(0.35, 0.2); private dir: ReturnType<Physics['aim']>; private jobs: { job: Job<unknown>; run: Generator<void, unknown, void> }[] = [];
   private cost = new Float32Array(MAX); private from = new Int32Array(MAX); private mark = new Uint16Array(MAX); private round = 0; private heap: number[] = []; private keys: number[] = [];
   /** `now` counts milliseconds; a test without a clock of its own gives another. */
   constructor(private physics: Physics, readonly floor: (x: number, z: number, y: number) => number, private now: () => number = () => performance.now()) { this.dir = physics.aim(0, 0, 1); this.chart = new Chart(this, 1e4, 1e4); this.spare = new Chart(this, 1e4, 1e4); }
   get size() { return this.chart.n; } get ready() { return this.chart.ready; } get busy() { return this.jobs.length; }
 
   // ---- what stands where ----
-  fits(x: number, y: number, z: number) { return !this.physics.world.intersectionWithShape({ x, y: y + 1.05, z }, TURN, this.body, undefined, groups(0xffff, G.STATIC | G.VEHICLE)); }
+  fits(x: number, y: number, z: number, body = this.body) { return !this.physics.world.intersectionWithShape({ x, y: y + 1.05, z }, TURN, body, undefined, groups(0xffff, G.STATIC | G.VEHICLE)); }
   /** Distance to what stands that way, or -1. */
   ray(x: number, y: number, z: number, u: number, v: number, w: number, max: number) { const d = this.dir; d.x = u; d.y = v; d.z = w; return this.physics.far(x, y, z, d, max, COVER); }
   /** Is something solid between these two? */
   wall(ax: number, ay: number, az: number, bx: number, by: number, bz: number) { const u = bx - ax, v = by - ay, w = bz - az, l = Math.hypot(u, v, w); return l > 0.05 && this.ray(ax, ay, az, u / l, v / l, w / l, l - 0.05) >= 0; }
+
+  /** How many metres of the straight step from here to there are narrow, endless if there is no getting through. Only for a few steps. */
+  tight(p: { x: number; y: number; z: number }, x: number, z: number) { const l = Math.hypot(x - p.x, z - p.z); let n = 0; for (let s = 0.15; s < Math.min(l, 1.8); s += 0.15) { const a = p.x + ((x - p.x) * s) / l, b = p.z + ((z - p.z) * s) / l; if (this.fits(a, p.y, b)) continue; if (!this.fits(a, p.y, b, this.slim)) return Infinity; n += 0.15; } return n; }
 
   // ---- keeping the map up to date ----
   /** The fight is here now; `men` gives those who take part, for the map grows from them. */
@@ -180,19 +189,19 @@ export class Ground {
   place(p: { x: number; y: number; z: number }, wide = 4) { const c = this.chart, m = c.near(p, wide); return m < 0 ? null : { x: c.i[m] * STEP, y: c.y[m], z: c.k[m] * STEP }; }
   /** A way there; the nearest point to it if it cannot be reached. */
   way(a: V3, b: { x: number; y: number; z: number }, o: { fear?: number; foes?: View[] } = {}) { return this.ask(function* (this: Ground) {
-    const c = this.chart, s = c.near(a, 3), foes = o.foes ?? [], fear = o.fear ?? 0; if (s < 0) return null; const gi = b.x / STEP, gk = b.z / STEP; let best = s, near = 1e9;
+    const c = this.chart, s = c.start(a), foes = o.foes ?? [], fear = o.fear ?? 0; if (s < 0) return null; const gi = b.x / STEP, gk = b.z / STEP; let best = s, near = 1e9;
     for (const m of this.flood(c, s, 400, foes, fear, (n) => Math.hypot(c.i[n] - gi, c.k[n] - gk) * STEP)) { if (m < 0) { yield; continue; } const l = Math.hypot(c.i[m] - gi, c.k[m] - gk) + Math.abs(c.y[m] - b.y) * 2; if (l < near) { near = l; best = m; } if (l < 1) break; }
     return { way: yield* this.trail(c, best, foes, a), left: near * STEP };
   }.bind(this)); }
   /** Places he can get to within `reach`, best first by `like`, at most `n`. */
   places(a: V3, reach: number, n: number, like: (x: number, y: number, z: number, cost: number) => number, o: { fear?: number; foes?: View[] } = {}) { return this.ask(function* (this: Ground) {
-    const c = this.chart, s = c.near(a, 3), top: { m: number; s: number }[] = []; if (s < 0) return [];
+    const c = this.chart, s = c.start(a), top: { m: number; s: number }[] = []; if (s < 0) return [];
     for (const m of this.flood(c, s, reach, o.foes ?? [], o.fear ?? 0)) { if (m < 0) { yield; continue; } const v = like(c.i[m] * STEP, c.y[m], c.k[m] * STEP, this.cost[m]); if (v > -1e8) put(top, m, v, n); }
     const out: Place[] = []; for (const t of top) out.push({ x: c.i[t.m] * STEP, y: c.y[t.m], z: c.k[t.m] * STEP, score: t.s, way: yield* this.trail(c, t.m, o.foes ?? [], a) }); return out;
   }.bind(this)); }
   /** The best place to fight or to hide from these foes. */
   cover(a: V3, w: Want) { return this.ask(function* (this: Ground) {
-    const c = this.chart, s = c.near(a, 3), foe = w.foes[0], top: { m: number; s: number }[] = []; if (s < 0 || !foe) return null;
+    const c = this.chart, s = c.start(a), foe = w.foes[0], top: { m: number; s: number }[] = []; if (s < 0 || !foe) return null;
     for (const m of this.flood(c, s, w.reach, w.foes, w.fear)) { if (m < 0) { yield; continue; } const v = this.rate(c, m, w); if (v > -1e8) put(top, m, v, 14); }
     let best: Spot | null = null, at = -1; for (const t of top) { if (best && t.s < best.score) break; const q = this.fine(c, t.m, w, t.s); yield; if (q && (!best || q.score > best.score)) { best = q; at = t.m; } }
     if (best) { best.way = yield* this.trail(c, at, w.foes, a); best.way.push({ x: best.x, z: best.z }); } return best;
@@ -239,7 +248,7 @@ export class Ground {
   private *trail(c: Chart, m: number, foes: View[], p: V3): Generator<void, { x: number; z: number }[]> {
     const raw: number[] = []; for (let q = m; q >= 0; q = this.from[q]) raw.push(q); raw.reverse(); const bare = (q: number) => foes.some((f) => f.sees(c, c.lead[q], true)), out: { x: number; z: number }[] = []; let a = 0;
     while (a < raw.length - 1) { let b = Math.min(raw.length - 1, a + 26); for (; b > a + 1; b--) { if ((b & 3) === 0) yield; if (c.straight(raw[a], raw[b]) && (!foes.length || !this.crosses(c, raw, a, b, bare))) break; } out.push({ x: c.i[raw[b]] * STEP, z: c.k[raw[b]] * STEP }); a = b; yield; }
-    /* he stands beside the grid, close to a wall maybe: first back to it if there is no room straight on */ const q = out[0]; if (q) { const l = Math.hypot(q.x - p.x, q.z - p.z) || 1; for (let s = 0.3; s < Math.min(l, 1.6); s += 0.3) if (!this.fits(p.x + ((q.x - p.x) * s) / l, p.y, p.z + ((q.z - p.z) * s) / l)) { out.unshift({ x: c.i[raw[0]] * STEP, z: c.k[raw[0]] * STEP }); break; } } return out;
+    /* he stands beside the grid, close to a wall maybe: first back to it if there is no room straight on */ const q = out[0], f = { x: c.i[raw[0]] * STEP, z: c.k[raw[0]] * STEP }; if (q) { const n = this.tight(p, q.x, q.z); if (n > 0 && n >= this.tight(p, f.x, f.z)) out.unshift(f); } return out;
   }
   private crosses(c: Chart, raw: number[], a: number, b: number, bare: (m: number) => boolean) { for (let q = a; q <= b; q++) if (bare(raw[q])) return false; const n = Math.max(1, Math.round((b - a) / 3)); for (let s = 1; s < n; s++) { const m = c.find(Math.round(c.i[raw[a]] + ((c.i[raw[b]] - c.i[raw[a]]) * s) / n), Math.round(c.k[raw[a]] + ((c.k[raw[b]] - c.k[raw[a]]) * s) / n), c.y[raw[a]], 1.5); if (m >= 0 && bare(m)) return true; } return false; }
 }
