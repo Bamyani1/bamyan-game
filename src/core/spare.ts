@@ -24,6 +24,10 @@ export class Spare {
   private done(id: number, small: ImageBitmap | null) { const s = this.busy.get(id); this.busy.delete(id); if (s && small) { (s.data as ImageBitmap).close(); s.data = small; } this.rush(this.hurry, this.held); }
 }
 /** The data of this picture is needed by the graphics chip alone: it is let go as soon as it has arrived there, whoever else still points to it. */
-export function once<T extends THREE.DataArrayTexture>(t: T): T {
+export function once<T extends THREE.DataArrayTexture | THREE.DataTexture>(t: T): T {
   t.onUpdate = () => { t.onUpdate = null; const b = (t.image.data as Uint8Array).buffer as ArrayBuffer & { transfer?(n: number): ArrayBuffer }; try { b.transfer?.(0); } catch (e) { console.warn('layers kept', e); } }; return t;
+}
+/** The same for shapes: their lists are let go once the graphics chip has them. The bounding sphere must be known by then, and nothing may measure, copy or ray-test the shape afterwards. */
+export function sent<T extends THREE.BufferGeometry>(g: T): T {
+  if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) (a as THREE.BufferAttribute | null)?.onUpload(function (this: { array: THREE.TypedArray }) { this.array = new (this.array.constructor as new (n: number) => THREE.TypedArray)(0); } as never); return g;
 }
