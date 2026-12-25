@@ -22,7 +22,7 @@ const anew = (step: number): Keep => { const night = fresh(), order: HillId[] = 
 export function checkpoint(m: Run, step: string) { const k = keep(m); if (k.snap?.step === step) { if (m.data.world) return; Object.assign(k, JSON.parse(k.snap.was)); } else { const { snap: _, ...rest } = k; k.snap = { step, was: JSON.stringify(rest) }; } }
 export const W = (m: Run) => m.data.world as World;
 const who = (m: Run) => names(m.data.hero);
-export const line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = who(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
+export const line = (m: Run, l: Said): [string, string, string?] => { const [me, pal] = who(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
 export const chat = (m: Run, ...l: Said[]) => m.chat(l.map((q) => line(m, q)));
 export const beat = (m: Run, l: Said, cam?: Beat['cam'], more: Partial<Beat> = {}): Beat => { const [w, text, dari] = line(m, l); return { who: w, text, dari, cam, ...more }; };
 export const hero = (m: Run) => m.g.player as unknown as Hero & { crouching: boolean };

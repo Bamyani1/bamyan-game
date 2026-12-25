@@ -8,7 +8,8 @@ import { two } from '../../../story';
 import type { TaleMission } from '../../info';
 import { ask, Gate, List, Road, type Fare } from '../../pieces/ask';
 import { samples } from '../../props';
-import { MATE, N, THEM } from '../../words';
+import { num, took, type Fact } from '../../../../core/read';
+import { COUNT, MATE, N, THEM } from '../../words';
 import type { GunTruck } from '../../../../combat/truck';
 import { aside, block, fight, greyVan, parked, Van } from './chase';
 import { load, samples as dusty, Trail } from './dust';
@@ -156,7 +157,7 @@ const M: TaleMission = {
       await m.guard(g.ui.fade(1, 0.4)); run.remove(); const at = (x: number, z: number): Spot => { const q = side(v, x, z); return { x: q.x, z: q.z, y: g.world.floorAt(q.x, q.z), yaw: 0 }; }, me = at(5.6, 0.4), to = at(3.4, 0.4); ps.forEach((p, i) => { p.ride?.out(); const s = at(3.3, 1.7 - i * 1.25); p.position.set(s.x, s.y, s.z); p.yaw = Math.atan2(me.x - s.x, me.z - s.z); p.faceTo(vec(me)); }); P.teleport(me.x, me.z, Math.atan2(to.x - me.x, to.z - me.z), me.y); const f = at(5.7, -0.9); pl.follow(null); pl.position.set(f.x, f.y, f.z); pl.yaw = Math.atan2(to.x - f.x, to.z - f.z); pl.faceTo(ps[1].position); await m.wait(0.3); void g.ui.fade(0, 0.5);
       const lead = m.data.hero === 'latif', jan = () => (lead ? pl.position : P.position), lat = () => (lead ? P.position : pl.position), nurse = two(m, () => P.position, () => ps[0].position), post = two(m, () => P.position, () => ps[1].position), old = two(m, () => P.position, () => ps[2].position), us = two(m, jan, lat);
       await m.scene([{ ...beat(FREE.three), cam: nurse.b }, { ...beat(FREE.not), cam: post.b, do: () => void ps[1].play('talk_a') }, { ...beat(FREE.path), cam: old.b, do: () => void ps[2].play('talk_b') }, { ...beat(FREE.boys), cam: us.b, do: () => { pl.faceTo(P.position); P.teleport(P.position.x, P.position.z, Math.atan2(pl.position.x - P.position.x, pl.position.z - P.position.z), P.position.y); } }, { ...beat(FREE.chose), cam: us.a }, { ...beat(FREE.three2), cam: us.both }]);
-      const K = keep(m), s = Math.round(K.t); m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [FACTS.way[0], K.way === 'van' ? FACTS.van : FACTS.truck], ...(K.way === 'van' ? [[FACTS.wrong[0], String(K.wrong)]] : []), [FACTS.free[0], '3']];
+      const K = keep(m); m.facts = [[COUNT.time, took(K.t)], [FACTS.way, K.way === 'van' ? FACTS.van : FACTS.truck], ...(K.way === 'van' ? [[FACTS.wrong, num(K.wrong)] as Fact] : []), [FACTS.free, num(3)]];
     } },
   ],
 };

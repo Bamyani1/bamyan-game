@@ -16,4 +16,4 @@ const bad = wrong(v); if (!file || !fs.existsSync(file)) bad.unshift('no recordi
 if (!name) bad.push('the English title needs letters'); if (fs.existsSync(ASSETS + what)) bad.push(`${what} is there already`); if (bad.length) { console.log(bad.join('\n')); process.exit(1); }
 fs.mkdirSync(ASSETS + 'radio', { recursive: true }); run('ffmpeg', ['-v', 'error', ...(v.from ? ['-ss', v.from] : []), ...(v.to ? ['-to', v.to] : []), '-i', file, '-vn', '-map_metadata', '-1', '-ac', '2', '-ar', '44100', '-c:a', 'aac', '-b:a', '112k', '-movflags', '+faststart', ASSETS + what]);
 const { station, title, titleFa, author, authorFa, instrument, instrumentFa, licence, link } = v; all.push({ what, station, title, titleFa, author, authorFa, instrument, instrumentFa, ...measure(ASSETS + what), licence, link, changes: v.from || v.to ? 'cut and converted' : 'converted' });
-fs.writeFileSync(LIST, '[\n' + all.map((t) => '  ' + JSON.stringify(t)).join(',\n') + '\n]\n'); console.log(`${what} is on ${station}. Add its Dari to docs/dari_to_check.md.`);
+fs.writeFileSync(LIST, '[\n' + all.map((t) => '  ' + JSON.stringify(t)).join(',\n') + '\n]\n'); console.log(`${what} is on ${station}.`);

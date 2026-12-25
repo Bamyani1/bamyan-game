@@ -118,3 +118,5 @@ export const STUCK = {
 } satisfies Record<string, Said | Said[]>;
 export const LATER: Line = ['', 'One hour later, two kilometres further west', 'یک ساعت بعد، دو کیلومتر دورتر، طرف غرب', 3];
 export const KEYS = { shout: 'Shout at the sheep, talk, give', call: 'Call Gorgak', look: 'Gorgak looks ahead', bark: 'Gorgak barks and lures them away', seize: 'Gorgak pulls a man down' };
+/** What the card at the end counts. */
+export const FACTS = { tracks: ['Tracks found', 'جای پاهایی که یافتی'], men: ['The two hunters', 'دو شکارچی'], out: ['knocked out', 'بی‌هوش شدند'], tricked: ['tricked', 'فریب خوردند'] } satisfies Record<string, [string, string]>;

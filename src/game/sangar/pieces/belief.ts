@@ -36,7 +36,7 @@ export class Belief {
   /** They have seen through it. */
   drop(id: string) { const n = this.things.get(id); if (!n) return; this.things.delete(id); this.draw(); this.float(`−${n}`, 'less'); }
   private float(t: string, cls = '') { const e = el('em', cls, this.root, t); e.addEventListener('animationend', () => e.remove()); }
-  private draw() { const n = this.sum, [en, dari] = this.words.sum(n); this.text.textContent = en; this.fa.textContent = this.m.g.settings.dari ? dari : ''; this.bar.style.transform = `scaleX(${Math.min(1, n / this.most)})`; this.root.classList.toggle('enough', n >= this.need); }
+  private draw() { const n = this.sum, [en, dari] = this.words.sum(n); this.text.textContent = en; this.fa.textContent = this.m.g.settings.dari ? dari ?? '' : ''; this.bar.style.transform = `scaleX(${Math.min(1, n / this.most)})`; this.root.classList.toggle('enough', n >= this.need); }
 }
 export interface LookPlan {
   model?: NpcModel; look?: number; name: string; /** the way he comes and goes back */ way: [number, number][]; /** what he looks at */ at: V3; /** how long */ secs: number; /** m/s */ pace?: number; /** they wait for him already: he comes on faster */ hurry?: () => boolean;

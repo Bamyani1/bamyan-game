@@ -2,7 +2,7 @@ import { digits, type Pair } from '../../../../core/read';
 import { LEADS, MATE, TAKEN, THEM } from '../../words';
 /** All that is spoken and shown in The Thousand of Zuhak. Who leads and who is his friend is chosen by the player: ME and PAL stand for their names. */
 export const ME = '@me', PAL = '@pal', MAN = THEM.one, CAPTAIN = 'Captain', PLACES = 5, COATS = 6, LAMP = 8, MOTOR = 25, NEED = 300, MOST = 340;
-type Said = readonly [who: string, en: string, fa: string];
+type Said = readonly [who: string, en: string, fa?: string];
 const n = (k: number) => digits(k);
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'The Thousand of Zuhak', dari: 'هزار نفر ضحاک', sub: ['Evening, the old fort at the road from Kabul. Twelve people must look like three hundred.', 'شام، قلعه کهنه سر راه کابل. دوازده نفر باید مثل سه‌صد نفر معلوم شوند.'],
@@ -129,4 +129,4 @@ export const TIP = {
   chain: ['Stay down behind the sandbags while the gun shoots. Stand up when it is quiet.', 'تا ماشیندار فیر می‌کند پشت سنگر خم باش. وقتی چپ شد، بخیز.'] as Pair,
 };
 /** After the end, for the card with the numbers. */
-export const FACTS = { believe: 'They believed', trucks: 'Gun trucks stopped' };
+export const BELIEVED: Pair = ['They believed', 'به فکر آن‌ها'], MEN = (k: number): Pair => [`${k} men`, `${n(k)} نفر`];

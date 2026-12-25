@@ -34,7 +34,7 @@ class Screen {
     v.set(p.x, p.y + up, p.z).project(this.g.camera); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return; const e = (this.dots[this.n] ??= el('i', 'k-dot', this.root)); this.n++; e.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - v.y) / 2) * innerHeight).toFixed(1)}px) scale(${size.toFixed(2)})`; e.style.opacity = k.toFixed(2);
   }
   done() { for (let i = this.n; i < this.dots.length; i++) this.dots[i].style.opacity = '0'; }
-  words(e: HTMLElement, p: Pair, tag = 'span') { el(tag, '', e).textContent = p[0]; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.textContent = p[1]; f.dir = 'rtl'; } }
+  words(e: HTMLElement, p: Pair, tag = 'span') { el(tag, '', e).textContent = p[0]; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.textContent = p[1] ?? ''; f.dir = 'rtl'; } }
   end() { this.root.remove(); this.css.remove(); }
 }
 /** Roya: her hand radio hears what they call to each other, and once in a fight they hear her. */

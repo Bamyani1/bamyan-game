@@ -4,7 +4,7 @@ import { B, HERO, K, LEADS, MATE, THEM } from '../../words';
 /** All that is spoken and shown in Three Hills. Who leads is chosen by the player: ME and PAL stand for him and his friend. */
 export const ME = '@me', PAL = '@pal', SABUR = 'Sabur', NABI = 'Nabi', G = THEM.one, SPEAKER = `${B}, by loudspeaker`, WIRE = 'Voice on the telephone';
 export const names = (hero?: string): [me: string, pal: string, palFa: string] => (hero === 'latif' ? [HERO, LEADS.jan[0], LEADS.jan[1]] : [HERO, MATE.name, MATE.dari]);
-export type Said = readonly [who: string, en: string, fa: string];
+export type Said = readonly [who: string, en: string, fa?: string];
 export type HillId = 'view' | 'lib' | 'yurt';
 const n = (k: number | string) => digits(k), few = (k: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][k] ?? String(k);
 
@@ -156,4 +156,4 @@ export const TEACH = {
   sign: ['Look at the mark and press {Z}: your friends go there', 'طرف نشان ببین و {Z} را بزن: رفیق‌هایت آنجا می‌روند'],
   come: ['Look at nothing near and press {Z}: they come back to you', 'باز {Z} را بزن: پس پیش تو می‌آیند'],
 } satisfies Record<string, Pair>;
-export const FACTS = { plan: ['Plan', 'نقشه'], quiet: ['Crews that saw you', 'توپ‌هایی که ترا دیدند'], time: ['Time', 'وقت'] } satisfies Record<string, Pair>;
+export const FACTS = { plan: ['Plan', 'نقشه'], quiet: ['Crews that saw you', 'توپ‌هایی که ترا دیدند'] } satisfies Record<string, Pair>;

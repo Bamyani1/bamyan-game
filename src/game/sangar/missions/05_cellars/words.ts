@@ -134,3 +134,5 @@ export const LOST = {
   tunnel: [['The two men found the tunnel and called the guards.', 'آن دو نفر تونل را پیدا کردند و پیره‌دارها را صدا زدند.'], ['Put out the lamps at once. Then come from behind.', 'زود چراغ‌ها را گل کن. باز از پشت بیا.']],
   fists: [['The two men knocked you down.', 'آن دو نفر ترا انداختند.'], ['Creep up from behind in the dark and press {E}. Then you need no fists.', 'در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست.']],
 } satisfies Record<string, [Pair, Pair]>;
+/** What the card at the end counts. */
+export const FACTS = { rifles: ['Rifles hidden', 'تفنگ‌های پنهان‌شده'], heard: ['Blows that somebody heard', 'ضربه‌هایی که کسی شنید'] } satisfies Record<string, [string, string]>;
