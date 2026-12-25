@@ -403,11 +403,11 @@
   },
   "h_ali": {
    "file": "h_ali.glb",
-   "triangles": 20412,
+   "triangles": 20542,
    "height": 1.75,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 569,
+   "sizeKB": 584,
    "lod1": {
     "file": "h_ali_lod1.glb",
     "triangles": 1257,

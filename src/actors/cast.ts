@@ -13,10 +13,13 @@ export const CAST = {
   qader: role(62, 'man_c', { m: 'h_beard+c_coat', shirt: 0x4c5048, legs: 0x3f3d36, over: 0x4a3826, hat: 0x6a6258, age: 0.45, build: [1.04, 1.1] }),
   /** the leader: tall, clean, educated; grey in the beard, a long plain chapan */
   sardar: role(63, 'man_c', { m: 'man_c+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x4a4c56, hat: 0x3a3c42, age: 0.65, build: [1.06, 0.99] }),
-  /** the marksman from Herat: young, a dark cap and an old field jacket */
+  /** the marksman from Herat: young, an old field jacket, a checked scarf, a blanket rolled over his shoulder */
   ali: role(64, 'man_a', { m: 'h_ali+c_coat2', shirt: 0x8a8578, legs: 0x5c564a, stubble: 0.55, age: 0.2, dust: 0.45, build: [0.99, 0.96] }),
-  /** ran a secret school in Kabul: dark blue tunic, sand-coloured scarf */
+  /** ran a secret school in Kabul: dark blue dress to the knee, field jacket, sand-coloured scarf, a hand radio */
   roya: role(65, 'woman_a', { m: 'w_roya+c_dress3', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0xc8b08a, dust: 0.12, fringe: true, age: 0.12, build: [1, 1] }),
+  /** the same two when one meets them first: she in a grey scarf in Mazar, he as a porter in Herat, without jacket and scarf */
+  roya_grey: role(66, 'woman_a', { m: 'w_roya+c_dress3', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0x7d7f84, dust: 0.12, fringe: true, age: 0.12, build: [1, 1] }),
+  ali_porter: role(67, 'man_a', { m: 'h_ali+c_plain', shirt: 0x7d7460, legs: 0x6a6252, stubble: 0.55, age: 0.2, dust: 0.7, build: [0.99, 0.96] }),
 };
 export type Who = keyof typeof CAST;
 export const as = (who: Who) => { const { model, look } = CAST[who]; return { model, look, story: true }; };
