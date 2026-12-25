@@ -25,7 +25,7 @@ export const CLIPS = { /** the player's kick with the gun in his hands */ boot: 
 /** What the grab from behind is called on the screen. */ export const GRAB: Pair = ['Take him down', 'به زمینش بزن'];
 /** m: a soldier kicks whoever stands this near; a wall this far behind a man stops him; so far a kick with the gun sends a man; from his middle to his back */ const ARM = 1.5, WALL = 1.3, BACK = 2.4, GIRTH = 0.3;
 /** Health that a soldier's kick takes, and the player's with the gun in his hands. */ const KICK = 10, BOOT = 16;
-/** m: from so far behind a man he can be taken. Within 1.6 m a man feels somebody at his back and is sure of it in under a second (mind/senses.ts): the offer begins a step before that. */ const REACH = 1.85;
+/** m: from so far behind a man he can be taken. Within 1.6 m a man feels somebody at his back and is sure of it in under a second (mind/senses.ts): the offer begins a step before that. */ const REACH = 1.85, KEEP = 0.95;
 
 export interface Landing { damage: number; heavy: boolean; by: 'kick' | 1 | -1; /** the fist or the foot, world */ at: V3; /** with the gun in his hands */ boot: boolean }
 export interface Boot { clip: string; /** s into the clip when the foot is there */ hit: number; /** how far from the other man he stands then */ off: number; limb: 'L_Hand' | 'R_Hand' | 'L_Foot' | 'R_Foot'; damage: number }
@@ -33,11 +33,11 @@ export interface Boot { clip: string; /** s into the clip when the foot is there
 export interface Closer {
   /** One with a gun who is in the fight: the fists lock on him as on one who fights with his own. */ foe(n: FighterNpc): boolean;
   /** A blow of the player's has landed on him. True: dealt with here; false: his own struck() does the rest. */ blow(n: FighterNpc, b: Landing): boolean;
-  boot(r: Rig): Boot;
+  boot(r: Rig, t?: FighterNpc): Boot;
   /** A heavy blow has landed on the player. True: a wall is behind him, he is thrown against it and not onto his back. */ took(h: Hero, from: V3): boolean;
 }
 interface Wall { dist: number; at: V3; n: V3; low: boolean }
-interface Slam { who: Person | Hero; man: Man | null; dx: number; dz: number; w: Wall; t: number; far: number; gone: number; /** s since he met it; -1 before */ met: number; daze: number; folded: boolean }
+interface Slam { who: Person | Hero; man: Man | null; dx: number; dz: number; w: Wall; t: number; far: number; gone: number; /** s since he met it; -1 before */ met: number; daze: number; folded: boolean; stopped: boolean }
 interface Kick { m: Man; clip: string; t: number; hit: number; end: number; off: number; done: boolean; swung: boolean; room: boolean; /** turned aside: until then he stands open */ open: number }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _d = V(), NONE = V(0, -1e6, 0), { sin, cos, abs, min, max, hypot, atan2 } = Math;
@@ -47,20 +47,23 @@ const all = new WeakMap<Game, Close>();
 /** The close combat of this game. */ export const close = (g: Game) => all.get(g) ?? new Close(g);
 
 export class Close implements Closer {
-  private war: War | null = null; private of = new Map<unknown, Man>(); private hot = new Set<unknown>(); /** men who can do nothing, and until when */ private dazed = new Map<Man, number>(); private kick: Kick | null = null; /** nobody kicks before this, and each man not before his own time */ private turn = 0; private next = new WeakMap<Man, number>(); private booted = new WeakMap<Man, number>(); private slams: Slam[] = []; private prey: Man | null = null; private mine = false; private kept = true;
+  private war: War | null = null; private of = new Map<unknown, Man>(); private hot = new Set<unknown>(); /** men who can do nothing, and until when */ private dazed = new Map<Man, number>(); private kick: Kick | null = null; /** nobody kicks before this, and each man not before his own time */ private turn = 0; private next = new WeakMap<Man, number>(); private booted = new WeakMap<Man, number>(); private slams: Slam[] = []; private prey: Man | null = null; private mine = false; private kept = true; private aim: Person | null = null;
   constructor(readonly g: Game) { all.set(g, this); }
   private get P() { return this.g.player as unknown as Hero; }
   init() { const g = this.g; this.war = combat(g); Hero.close = this; g.interact.add({ id: 'fight-grab', r: REACH, priority: 6, label: GRAB, pos: () => this.prey?.position ?? NONE, enabled: () => !!(this.prey = this.unaware()), run: () => void this.grab() }); }
 
   // ---- the player's blows ----
   foe(n: FighterNpc) { return this.hot.has(n); }
-  boot(r: Rig): Boot { return { ...timing(r, CLIPS.boot), damage: BOOT }; }
+  boot(r: Rig, t?: FighterNpc): Boot { this.aim = (t as unknown as Person) ?? null; return { ...timing(r, CLIPS.boot), damage: BOOT }; }
+  /** One who runs at him while the leg comes up is held off at the length of that leg: two men are never in one place. */
+  private hold(n: Person, dt: number) { const p = n.position, q = this.P.position; let dx = p.x - q.x, dz = p.z - q.z; const d = hypot(dx, dz) || 1; if (n.gone || n.floored || n.limp || d >= KEEP || abs(p.y - q.y) > 1) return; dx /= d; dz /= d; const step = min(KEEP - d, 5 * dt); if (this.behind(p, dx, dz, step + GIRTH + 0.1, true)) return; p.x += dx * step; p.z += dz * step; }
   blow(n: FighterNpc, b: Landing): boolean {
     const g = this.g, P = this.P, w = this.war, m = this.of.get(n), p = n.position, kick = b.by === 'kick'; let dx = p.x - P.position.x, dz = p.z - P.position.z; const l = hypot(dx, dz) || 1; dx /= l; dz /= l;
     /* how far it would send him: only so far a wall counts */ const wall = this.behind(p, dx, dz, b.boot ? WALL + 0.3 : b.heavy ? WALL : 0.7); if (!w || !m || m.side !== 'them') return this.fists(n as unknown as Person, b, dx, dz, wall); if (!m.alive) return true;
-    const now = g.time, again = b.boot && now - (this.booted.get(m) ?? -9) < 3, down = !wall && (b.boot ? again || this.edge(p, dx, dz) : b.heavy); if (b.boot) this.booted.set(m, now);
-    const got = m.take({ at: b.at.clone(), dir: V(dx, kick ? 0.12 : 0.04, dz).normalize(), zone: kick ? 'belly' : 'head', bone: kick ? 'Spine1' : 'Head', damage: b.damage, power: down ? 2.6 : kick ? 1.6 : b.heavy ? 1.5 : 1.1, by: w.me }); if (!got) return true;
-    const M = n as unknown as Person, fell = !m.alive || M.floored || !!M.limp; g.audio.play(fell ? 'hit_hard' : 'hit', { pos: b.at, vol: 1 }); if (fell || Math.random() < 0.4) g.audio.play('hurt', { pos: b.at, vol: 0.9 }); g.emit('fight:blow', { at: b.at.clone(), who: n, by: P, kind: kick ? 'kick' : 'fist', heavy: b.heavy, got: fell ? 'down' : 'hit' }); if (fell) return true;
+    /* on one knee a kick throws him over, wall or not */ const now = g.time, M = n as unknown as Person, low = kick && m.crouching, again = b.boot && now - (this.booted.get(m) ?? -9) < 3, /* one who runs at him is stopped and sent back; a fall would carry him on, into the one who kicked */ rush = M.speed > 1.5 && sin(M.yaw) * dx + cos(M.yaw) * dz < -0.5, down = low || (!wall && !rush && (b.boot ? again || this.edge(p, dx, dz) : b.heavy)); if (b.boot) this.booted.set(m, now);
+    M.speed = 0; /* a fall keeps the speed he had */
+    const got = m.take({ at: b.at.clone(), dir: V(dx, kick ? 0.12 : 0.04, dz).normalize(), zone: kick ? 'belly' : down ? 'chest' : 'head', bone: kick ? 'Spine1' : down ? 'Spine2' : 'Head', damage: b.damage, power: down ? (kick ? 2.6 : 2.25) : kick ? 1.6 : b.heavy ? 1.5 : 1.1, by: w.me }); if (!got) return true;
+    const fell = !m.alive || M.floored || !!M.limp; g.audio.play(fell ? 'hit_hard' : 'hit', { pos: b.at, vol: 1 }); if (fell || Math.random() < 0.4) g.audio.play('hurt', { pos: b.at, vol: 0.9 }); g.emit('fight:blow', { at: b.at.clone(), who: n, by: P, kind: kick ? 'kick' : 'fist', heavy: b.heavy, got: fell ? 'down' : 'hit' }); if (fell) return true;
     // still on his feet: back with him, and for a moment he can do nothing
     if (wall) this.slam(M, m, dx, dz, wall, b.boot || b.heavy ? 1.3 : 0.8);
     else if (b.boot && this.daze(m, 1)) { const room = this.behind(p, dx, dz, BACK + 0.8, true), far = min(BACK, (room?.dist ?? 9) - 0.7); M.shove(dx * 6, dz * 6); if (far > 0.9) void m.go([{ x: p.x + dx * far, z: p.z + dz * far }], { facing: P.position.clone() }); }
@@ -83,28 +86,28 @@ export class Close implements Closer {
   private edge(p: V3, dx: number, dz: number) { return this.g.world.floorAt(p.x + dx * 1.6, p.z + dz * 1.6, p.y + 0.5) < p.y - 1.1; }
   private slam(who: Person | Hero, man: Man | null, dx: number, dz: number, w: Wall, daze: number) {
     const far = max(0, w.dist - (w.low ? 0.22 : GIRTH)), r = who.rig, y = who.yaw; if (who instanceof Hero) { who.shove(dx * far * 8.2, dz * far * 8.2, 0.3); r?.jolt.hit(dx * cos(y) - dz * sin(y), dx * sin(y) + dz * cos(y), 1, 'body'); } else if (man) this.daze(man, daze + 0.3); else who.stagger(daze + 0.2);
-    this.slams.push({ who, man, dx, dz, w, t: 0, far, gone: 0, met: -1, daze, folded: false });
+    this.slams.push({ who, man, dx, dz, w, t: 0, far, gone: 0, met: -1, daze, folded: false, stopped: false });
   }
   private slamming(dt: number) {
     for (let i = this.slams.length - 1; i >= 0; i--) {
-      const s = this.slams[i], who = s.who, p = who.position, hero = who instanceof Hero; s.t += dt; if (hero ? who.state !== 'foot' || !!who.limp : who.gone || who.floored || !!who.limp) { this.slams.splice(i, 1); continue; }
+      const s = this.slams[i], who = s.who, p = who.position, hero = who instanceof Hero, r = who.rig; if (hero ? who.state !== 'foot' || !!who.limp : who.gone || who.floored || !!who.limp) { this.slams.splice(i, 1); continue; } /* while the picture stands still for the blow, he does too */ if (r && r.freeze > 0) continue; s.t += dt;
       if (s.met < 0) {
         if (hero) { const left = (s.w.at.x - p.x) * s.dx + (s.w.at.z - p.z) * s.dz; if (left > GIRTH + 0.16 && s.t < 0.3) continue; if (left > 0.75) { this.slams.splice(i, 1); continue; } /* something else stopped him */ }
         else { const step = min(s.far - s.gone, 7.5 * dt); p.x += s.dx * step; p.z += s.dz * step; s.gone += step; if (s.gone < s.far - 1e-3) continue; }
         s.met = 0; this.meets(s);
       } else {
-        s.met += dt; const r = who.rig, y = who.yaw, lx = s.dx * cos(y) - s.dz * sin(y), lz = s.dx * sin(y) + s.dz * cos(y);
-        /* over a table he stays bent back for a moment; from a wall he comes off winded, the chest first */ if (r && s.w.low && s.met < 0.32) r.jolt.hit(lx, lz, 13 * dt, 'lean'); if (r && !s.w.low && !s.folded && s.met > 0.13) { s.folded = true; r.jolt.hit(lx, lz, 0.75, 'body'); }
-        if (s.met > 0.4) this.slams.splice(i, 1);
+        /* he is drawn at the wall first, then the picture halts on it */ if (!s.stopped) { s.stopped = true; if (r) r.freeze = 0.06; continue; } s.met += dt; const y = who.yaw, lx = s.dx * cos(y) - s.dz * sin(y), lz = s.dx * sin(y) + s.dz * cos(y);
+        /* over a table he stays bent back for a moment; from a wall he comes off winded, the chest first */ if (r && s.w.low && s.met < 0.36) r.jolt.hit(lx, lz, 20 * dt, 'lean'); if (r && !s.w.low && !s.folded && s.met > 0.13) { s.folded = true; r.jolt.hit(lx, lz, 0.75, 'body'); } if (r && s.folded && s.met < s.daze - 0.35) r.jolt.hit(lx, lz, 2.4 * dt, 'body');
+        if (s.met > max(0.4, s.daze - 0.3)) this.slams.splice(i, 1);
       }
     }
   }
   /** His back meets it. */
   private meets(s: Slam) {
-    const g = this.g, who = s.who, p = who.position, w = s.w, r = who.rig, y = who.yaw, lx = s.dx * cos(y) - s.dz * sin(y), lz = s.dx * sin(y) + s.dz * cos(y), hero = who instanceof Hero, at = V(w.at.x, p.y + (w.low ? 0.8 : 1.3), w.at.z);
-    if (r) { r.jolt.hit(lx, lz, w.low ? 2.6 : 1.3, w.low ? 'lean' : 'head'); r.freeze = 0.06; } if (hero) who.shove(0, 0, s.daze); else if (s.man) this.daze(s.man, s.daze); else who.stagger(s.daze);
+    const g = this.g, who = s.who, p = who.position, w = s.w, r = who.rig, y = who.yaw, lx = s.dx * cos(y) - s.dz * sin(y), lz = s.dx * sin(y) + s.dz * cos(y), hero = who instanceof Hero, top = r ? r.bone('Spine2', _b).y - p.y : 1.25, at = V(w.at.x, p.y + (w.low ? 0.8 : top), w.at.z);
+    if (r) { if (w.low) { /* over the edge his back goes the other way than a kick in the belly folds him */ bodies(g).flinch(r).off(); r.jolt.hit(lx, lz, 2.2, 'lean'); r.jolt.hit(lx, lz, 1.1, 'head'); } else r.jolt.hit(lx, lz, 1.3, 'head'); } if (hero) who.shove(0, 0, s.daze); else if (s.man) this.daze(s.man, s.daze); else who.stagger(s.daze);
     g.audio.play('body_fall', { pos: at, vol: 0.9, rate: 1.12 }); g.audio.play('thud', { pos: at, vol: 0.8 }); const eye = g.camera.position.distanceTo(at); if (hero || eye < 12) this.P.camera.shake(hero ? 0.6 : 0.42 * (1 - eye / 14), 0.26);
-    for (const h of w.low ? [0.75] : [1.35, 0.95]) this.war?.fx.land({ dist: 0, at: _a.set(w.at.x, p.y + h, w.at.z), normal: w.n, stuff: 'cloth', who: null, car: null, zone: null, struck: null }, _d.set(s.dx, 0, s.dz), 1.8);
+    for (const h of w.low ? [0.75] : [top + 0.1, top - 0.3]) this.war?.fx.land({ dist: 0, at: _a.set(w.at.x, p.y + h, w.at.z), normal: w.n, stuff: 'cloth', who: null, car: null, zone: null, struck: null }, _d.set(s.dx, 0, s.dz), 1.8);
     g.emit('fight:slam', { at, normal: w.n.clone(), who: who as unknown as Npc | PlayerApi, low: w.low });
   }
   /** He can do nothing for so long: no mind, gun low. Not one whom somebody else leads just now. */
@@ -147,7 +150,7 @@ export class Close implements Closer {
   }
 
   update(dt: number) {
-    const w = this.war, P = this.P; if (!w) return; /* his hands are off the trigger while he kicks */ const boot = !!P.booting; if (boot !== this.mine) { if (boot) { this.kept = w.guns.free; w.guns.free = false; } else w.guns.free = this.kept; this.mine = boot; }
+    const w = this.war, P = this.P; if (!w) return; /* his hands are off the trigger while he kicks */ const boot = !!P.booting; if (boot !== this.mine) { if (boot) { this.kept = w.guns.free; w.guns.free = false; } else w.guns.free = this.kept; this.mine = boot; } if (!boot) this.aim = null; else if (this.aim && dt > 0) this.hold(this.aim, dt);
     this.of.clear(); this.hot.clear(); if (dt <= 0) return; const now = this.g.time; if (w.men.size) { const M = minds(this.g); for (const m of w.men) { this.of.set(m.person, m); if (m.side === 'them' && m.alive && (this.dazed.has(m) || M.of(m)?.awake)) this.hot.add(m.person); } }
     for (const [m, till] of this.dazed) { const n = m.person; if (!m.alive || !w.men.has(m)) this.dazed.delete(m); else if (now >= till && !n.floored && !n.limp && this.kick?.m !== m && !this.slams.some((s) => s.man === m && s.met < 0)) { this.dazed.delete(m); m.rest(false); } }
     if (w.men.size || this.kick) this.kicks(dt, now); if (this.slams.length) this.slamming(dt);

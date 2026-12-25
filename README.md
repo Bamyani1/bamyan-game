@@ -22,7 +22,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | Shift | Sprint | |
 | Space | Jump | Handbrake |
 | E | Talk, take, use, knock at a door | |
-| F | Enter vehicle | Get out |
+| F | Enter vehicle. In Sangar with a gun in his hands: kick a man right in front of you | Get out |
 | Left / right click | Light / heavy punch | |
 | Q | Block, dodge | |
 | C | Crouch | |

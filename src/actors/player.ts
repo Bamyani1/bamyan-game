@@ -168,7 +168,7 @@ export class Hero implements PlayerApi {
   }
   /** `boot`: a kick at this man with the gun in his hands. */
   private attack(heavy: boolean, boot: FighterNpc | null = null) {
-    const r = this.rig; if (!r || this.load) return; const B = boot ? Hero.close?.boot(r) : null, third = this.combo === 2 && !heavy && !B, kick = !!B || (heavy && this.combo % 2 === 0); const clip = B ? B.clip : kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l'; const big = heavy || third; const hit = B?.hit ?? this.times[clip] ?? 0.2, off = B?.off ?? standOff(clip);
+    const r = this.rig; if (!r || this.load) return; const B = boot ? Hero.close?.boot(r, boot) : null, third = this.combo === 2 && !heavy && !B, kick = !!B || (heavy && this.combo % 2 === 0); const clip = B ? B.clip : kick ? 'kick' : heavy || third ? 'punch_r' : this.combo % 2 ? 'punch_r' : 'punch_l'; const big = heavy || third; const hit = B?.hit ?? this.times[clip] ?? 0.2, off = B?.off ?? standOff(clip);
     const target = boot ?? this.pick(true, 4.5) ?? this.pick(false, 1.7), gap = target ? Math.hypot(target.position.x - this.p.x, target.position.z - this.p.z) - off : 0;
     // the blow lands when he is there: a long way makes it later, never the arm shorter. The clip begins just late enough for that; the first tenth of a second of the punches is only the guard.
     const least = kick ? 0.24 : heavy ? 0.2 : third ? 0.16 : 0.13, time = Math.max(least, Math.min(0.36, gap / 7)), rate = Math.max(kick ? 1.1 : 0.62, Math.min(1.1, hit / time)), from = Math.max(0, hit - time * rate);
