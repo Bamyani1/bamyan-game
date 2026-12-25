@@ -25,3 +25,5 @@ export function rows(roads: Road[], trees: Float32Array, plots: number[][]): Flo
   for (const side of [-1, 1]) { let i = side + 2; along(r, 3.1, (x, z, tx, tz, s) => { i++; if (s < FREE || hash(i, side) < 0.07) return; const d = r.w / 2 + 1.75 + hash(i, 3) * 0.8, q = (hash(i, 5) - 0.5) * 1.3; add.push(x - tz * side * d + tx * q, 0, z + tx * side * d + tz * q, 0, 0.92 + hash(i, 7) * 0.45, hash(i, 9) * 6.283); }); }
   return new Float32Array([...keep, ...add]);
 }
+/** The lamp square is laid with the same slabs as the road to the cliff. */
+export function slabs(roads: Road[]) { for (const r of roads) { let all = true; for (let k = 0; k < r.p.length; k += 3) if (Math.hypot(r.p[k] + 296, r.p[k + 2] + 91) > 24) { all = false; break; } if (all) r.s = 'concrete'; } }
