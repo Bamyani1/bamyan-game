@@ -96,4 +96,4 @@ export const mounted = (g: Game) => {
     help: (cam: { yaw: number; pitch: number }, from: V3, dt: number, by: Vehicle) => w.help(cam, from, dt, { zoom: (cam as { scope?: number }).scope, skip: by }),
   };
 };
-export function create(g: Game): System { const w = combat(g); return { name: 'combat', warm: async () => { await bodies(g).warm(); const egg = w.frags.take(new THREE.Group()); return [...(await w.fx.warm()), egg]; }, update: (dt) => w.update(dt) }; }
+export function create(g: Game): System { const w = combat(g); if (g.q.has('qa')) (window as unknown as { __battle: unknown }).__battle = async (men: number, people: number) => (await import('./battle')).battle(g, men, people); return { name: 'combat', warm: async () => { await bodies(g).warm(); const egg = w.frags.take(new THREE.Group()); return [...(await w.fx.warm()), egg]; }, update: (dt) => w.update(dt) }; }
