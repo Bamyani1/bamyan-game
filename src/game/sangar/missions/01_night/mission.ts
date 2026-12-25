@@ -38,7 +38,7 @@ interface Guard { n: Person; gun: THREE.Group; aim: ReturnType<typeof aim0>; way
 class Night {
   fires: Fires; dog: Gorgak; eyes: Eyes; lights: Lights; glow: Glow; folk: Panic; guards: Guard[] = []; column: Vehicle[] = []; lamp: Light | null = null; busy = false; private hp = 100; private calm = 0; private boom = 6; private heat = 0; private told = false; roofs: Flame[] = [];
   constructor(public m: Run) {
-    const g = m.g, P = g.player.position; this.fires = new Fires(g); for (const f of FIRES) this.fires.add({ ...f, y: f.roof ? g.world.heightAt(f.x, f.z) + f.roof : undefined }); this.dog = new Gorgak(g, P.x - 1.5, P.z - 1, g.player.yaw); this.eyes = new Eyes(m); this.lights = new Lights(m); this.lights.onFound = () => this.eyes.raise(); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); this.folk = new Panic(m); m.each((dt) => this.update(dt), true);
+    const g = m.g, P = g.player.position; void g.audio.prepare?.('guns'); this.fires = new Fires(g); for (const f of FIRES) this.fires.add({ ...f, y: f.roof ? g.world.heightAt(f.x, f.z) + f.roof : undefined }); this.dog = new Gorgak(g, P.x - 1.5, P.z - 1, g.player.yaw); this.eyes = new Eyes(m); this.lights = new Lights(m); this.lights.onFound = () => this.eyes.raise(); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); this.folk = new Panic(m); m.each((dt) => this.update(dt), true);
     m.after(() => { this.fires.clear(); this.dog.vanish(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); g.sky.power = 1; g.ui.meter(null); for (const v of this.column) v.remove(); });
   }
   /** The whole valley goes dark but for the fires. */
@@ -62,9 +62,9 @@ class Night {
     const l = this.glow; l.begin(); if (!scene) this.lights.draw(l); this.eyes.draw(l); l.end();
   }
 }
-const night = (m: Run) => m.data.night as Night;
+const night = (m: Run) => m.data.s01 as Night;
 /** The night, if he has come in the middle of it. */
-const begin = (m: Run, dark = true) => { if (!m.data.night) { m.data.night = new Night(m); if (dark) night(m).dark(); } m.g.audio.music('tense'); return night(m); };
+const begin = (m: Run, dark = true) => { if (!m.data.s01) { m.data.s01 = new Night(m); if (dark) night(m).dark(); } m.g.audio.music('tense'); return night(m); };
 /** A cut to another place, a little later. */
 async function later(m: Run, f: () => void) { await m.guard(m.g.ui.fade(1, 0.7)); f(); await m.wait(0.5); void m.g.ui.fade(0, 0.8); }
 const near = (m: Run, p: { x: number; z: number }, r: number) => flat(m.g.player.position, p) < r;
