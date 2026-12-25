@@ -7,7 +7,7 @@ import { COLD, coatSamples, character } from './rig';
 import { shared, vehicles } from './shared';
 import { frames } from './frames';
 import { openThrong } from './throng';
-import type { Pair } from '../core/read';
+import { readTime, type Pair } from '../core/read'; import { senses } from './mind';
 
 export function create(g: Game): System {
   const nav = new Nav(g), people: Person[] = []; let cost = 0; const next: Record<string, number> = {};
@@ -17,8 +17,8 @@ export function create(g: Game): System {
     let b: [NpcModel, number] = [model, k0 + off], bd = -1; for (const m of MEN.includes(model) ? [model, ...MEN.filter((q) => q !== model)] : model === 'elder_man' ? [model, ...MEN] : [model]) { for (let i = 0; i < n; i++) { const k = ((k0 + i) % n) + off, h = headOf(m, k); let d = 1e9; for (const p of people) if (p.head === h) d = Math.min(d, Math.hypot(p.position.x - x, p.position.z - z)); if (d > 15) return [m, k]; if (d > bd) { bd = d; b = [m, k]; } } } return b;
   };
   const amb = new Ambient(g, nav, c, (want, x, z, yaw, kind = '') => { /* '#3': exactly this look, somebody known */ const own = kind[0] === '#' ? +kind.slice(1) : -1, n = kind === 'school' ? 3 : 5, q = want + kind, k0 = (next[q] = ((next[q] ?? Math.floor(Math.random() * n)) + 1) % n), [model, k] = own >= 0 ? [want, own] : choose(want, x, z, k0, n, kind === 'school' ? 5 : kind === 'girl' ? 8 : 0), id = (v: number) => `${model}:${k}` + (v ? ':' + v : ''), v0 = Math.floor(Math.random() * 4), v = own >= 0 ? 0 : [0, 1, 2, 3].map((i) => (i + v0) % 4).find((i) => !people.some((q) => q.who === id(i))) ?? v0, p = new Person(c, { model, x, z, yaw }, k + v * 100); p.ambient = true; p.who = id(v); p.head = headOf(model, k + v * 100); people.push(p); return p; });
-  const api: NpcApi & { cost: number; ambient: Ambient } = {
-    list: people as Npc[], ambient: amb, get cost() { return cost; },
+  const api: NpcApi & { cost: number; ambient: Ambient; nav: Nav } = {
+    list: people as Npc[], ambient: amb, nav, get cost() { return cost; },
     spawn(o: NpcSpawn) { if (o.id) people.find((p) => p.id === o.id)?.remove(); const p = new Person(c, o, o.look ?? 0); people.push(p); return p; },
     get: (id) => people.find((p) => p.id === id),
     setAmbient(d) { amb.density = Math.max(0, Math.min(1, d)); if (d <= 0) amb.clear(); },
@@ -35,7 +35,7 @@ export function create(g: Game): System {
     async warm() { const p = g.camera.position; everyPart().forEach(({ model, look, story }, i) => trial.push(api.spawn({ model, look, story, x: p.x + i, z: p.z + 30, id: `warm_${model}_${look}${story ? 's' : ''}` } as NpcSpawn) as Person)); for (let t = 0; t < 100 && trial.some((n) => !n.rig); t++) await new Promise((r) => setTimeout(r, 50)); return [...((await amb.kit()) ?? []), ...(await coatSamples((await character(g, 'man_a')).def))]; },
     warmed() { for (const n of trial.splice(0)) n.remove(); },
     update(dt) { COLD.value = g.sky.look.cold > 0.45 ? 1 : 0;
-      const t = performance.now(); c.frame++; nav.step(); c.turnT -= dt; if (c.turn && (c.turn.gone || c.turn.down)) c.turn = null; c.movers = vehicles(g).filter((v) => Math.abs(v.speed) > 1.5); if (g.started) amb.update(dt); /* whoever has the line on screen moves the mouth */ const line = (g.ui as unknown as { q?: { who: string; t: number; secs: number }[] }).q?.[0]; shared.says = line && line.t > 0 && line.t < line.secs - 0.3 ? line.who : ''; if (shared.says) { let b: Person | null = null, bd = 900; for (const p of people) if (p.name === shared.says || p.said === shared.says) { const d = p.position.distanceToSquared(g.player.position); if (d < bd) { bd = d; b = p; } } if (b) b.talkT = g.time + 0.12; }
+      const t = performance.now(); c.frame++; nav.step(); c.turnT -= dt; if (c.turn && (c.turn.gone || c.turn.down)) c.turn = null; c.movers = vehicles(g).filter((v) => Math.abs(v.speed) > 1.5); if (g.started) amb.update(dt); /* whoever has the line on screen moves the mouth */ const line = (g.ui as unknown as { talk?: { q?: { who: string; text: string; dari: string; t: number; secs: number }[] } }).talk?.q?.[0] ?? null, W = senses.words; shared.says = W.step(line, line ? Math.max(line.secs, readTime(line.text, g.settings.dari ? line.dari : '')) : 0, dt) && line ? line.who : ''; senses.speaker = null; if (shared.says) { let b: Person | null = null, bd = 900; for (const p of people) if (p.name === shared.says || p.said === shared.says) { const d = p.position.distanceToSquared(g.player.position); if (d < bd) { bd = d; b = p; } } if (b) { b.talkT = g.time + 0.12; if (b.rig) b.rig.words = W.mouth; senses.speaker = b; } }
       for (const s of amb.souls) if (!brains.has(s.p)) brains.set(s.p, (d) => amb.think(s, d)); for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (p) p.update(dt, p.brain ?? brains.get(p)); } if (c.frame % 120 === 0) for (const p of brains.keys()) if (p.gone) brains.delete(p); cost += (performance.now() - t - cost) * 0.05;
     },
   };

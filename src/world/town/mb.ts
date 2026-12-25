@@ -2,14 +2,14 @@
 export const L = {
   MUD: 0, BRICKMUD: 1, PLASTER: 2, PLANKS: 3, SHUTTER: 4, CORR: 5, CONCRETE: 6, BRICK: 7, STONE: 8, ROOF: 9, CARPET: 10, WINWOOD: 11, WINALU: 12, DOORWOOD: 13, DOORMETAL: 14, CLOTH: 15,
   PACKS: 16, BOTTLES: 17, BOXES: 18, FABRIC: 19, PHONES: 20, APRICOT: 21, GREENS: 22, SACK: 23, STRAW: 24, BREAD: 25, METAL: 26, SOLAR: 27, WOOD: 28, MEAT: 29, EMIT: 30, PLAIN: 31, MUDFAC: 32, NUTS: 33, POTATO: 34, REDFRUIT: 35,
-  PAKHSA: 36, DAUB: 37, BRUSH: 38, DUNG: 39, WINCASE: 40, WINPLAST: 41, DOORPLANK: 42, GATE: 43, KILIM: 44, LEAVES: 45, QUILT: 46, CHEST: 47, VELVET: 48, STRIPE: 49, SIGN: 100,
+  PAKHSA: 36, DAUB: 37, BRUSH: 38, DUNG: 39, WINCASE: 40, WINPLAST: 41, DOORPLANK: 42, GATE: 43, KILIM: 44, LEAVES: 45, QUILT: 46, CHEST: 47, VELVET: 48, STRIPE: 49, BUFF: 50, SIGN: 100,
 } as const;
 /** Prop models that can stand in for generated goods close by. */
 export const K = { TEASET: 0, TEAPOT: 1, BREAD: 2, POTATO: 3, TOMATO: 4, ONION: 5, CRATE: 6, GAS: 7, BUCKET: 8, TYRES: 9, RUG: 10, RUGHUNG: 11, RUGROLL: 12, CART: 13, KETTLE: 14, SAMOVAR: 15, THERMOS: 16, POT: 17, DAMBURA: 18, JUG: 19 } as const;
 /** kind, x, y, z, turn, scale x y z, tilt */
 export type Prop = [number, number, number, number, number?, number?, number?, number?, number?];
 /** Metres covered by one repeat of each layer. */
-export const TILE: number[] = [2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8, 2.4, 1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1, 1, 1.5];
+export const TILE: number[] = [2.4, 1.9, 2.4, 1.2, 1.2, 1.1, 2.4, 1.3, 1.7, 3.7, 2, 1, 1, 1, 1, 0.8, 1.4, 1.2, 1.4, 1.4, 1, 1, 1, 0.7, 1.1, 0.8, 1, 1, 0.6, 0.8, 1, 1, 3, 0.8, 0.8, 0.8, 2.4, 1.7, 1, 0.9, 1, 1, 1, 1, 1.6, 0.9, 0.9, 1, 1, 1.5, 1.3];
 export type RGB = readonly [number, number, number];
 export const hex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 export function rng(seed: number) { let a = (seed * 4294967296) >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -34,7 +34,7 @@ export class MB {
   layer = 0; r = 255; g = 255; b = 255; glow = 0; /** inside a room: less light from the sky */ indoor = false; /** how far cloth gives way to the wind at a point of the local frame: 0 where it is tied, 1 where it hangs free. Only the CLOTH layer moves (see CLOTH in material.ts). */ slack: ((x: number, y: number, z: number) => number) | null = null; /** openings that let daylight into the room being built, see rooms/daylight.ts */ day: Daylight | null = null; /** weathering range in world y; hb < -1e8 turns it off */ hb = -1e9; ht = 1e9; cx = 0; cz = 0; seed = 0;
   /** frame: origin, right, up, forward */ f: F = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]; private st: F[] = []; /** record prop swaps (full detail only) */ rec = false; private sw: number[] = [];
   lo = [1e9, 1e9, 1e9]; hi = [-1e9, -1e9, -1e9];
-  reset() { this.vn = this.tn = this.tn1 = this.tn2 = 0; this.cast = 2; this.st.length = 0; this.sw.length = 0; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; this.world(); this.weather(); this.glow = 0; this.indoor = false; this.day = null; this.slack = null; }
+  reset() { this.vn = this.tn = this.tn1 = this.tn2 = 0; this.cast = 2; this.st.length = 0; this.sw.length = 0; this.covers = []; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; this.world(); this.weather(); this.glow = 0; this.indoor = false; this.day = null; this.slack = null; }
   world() { this.f = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]; return this; }
   /** Local x along (ax, az), y up, z = outward. */
   frame(x: number, y: number, z: number, ax: number, az: number) { this.f = [x, y, z, ax, 0, az, 0, 1, 0, -az, 0, ax]; return this; }
@@ -49,6 +49,7 @@ export class MB {
     list.forEach(([k, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0], i) => { this.push().move(x, y, z).ry(ry).rx(rx); const f = this.f; this.sw.push(k, f[0], f[1], f[2], f[3] * sx, f[4] * sx, f[5] * sx, f[6] * sy, f[7] * sy, f[8] * sy, f[9] * sz, f[10] * sz, f[11] * sz, c[0], c[1], c[2], this.glow + 256 * this.seed, g, a, i ? 0 : n); this.pop(); });
   }
   /** Where the next vertex and the next triangles will be, for takeIn. */
+  /** what only the camera minds, see rooms/covers.ts */ covers: number[] = [];
   here() { return [this.vn, this.tn, this.tn1, this.tn2]; }
   /** Things drawn since `a` that go into shop `id` when it closes (see fronts.ts): by(box of one connected thing in the shop's frame) says how many metres, 0 for what stays; `fold` pulls every point to the plane of the front instead. */
   takeIn(a: number[], id: number, at: [number, number, number, number, number], by: (lo: number[], hi: number[]) => number, fold = false) {

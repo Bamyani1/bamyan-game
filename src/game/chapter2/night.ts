@@ -1,3 +1,4 @@
+import { type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Rig } from '../../actors/rig';
 import type { Game, Npc, PlayerApi, V3 } from '../../core/types';
@@ -47,7 +48,7 @@ export class Ear {
   show(yaw: number, half: number, secs = 3) { this.yaw = yaw; this.secs = secs; this.t = 0; this.el.style.setProperty('--w', `${(half * 180) / Math.PI}deg`); }
 }
 /** "Behind you, on the right": the same in words. */
-export function where(from: number, to: number) { const a = (((from - to) * 180) / Math.PI + 540) % 360 - 180, b = Math.abs(a), s = a > 0 ? 'right' : 'left'; return b < 22 ? 'straight ahead' : b < 65 ? `ahead, a little ${s}` : b < 115 ? `on the ${s}` : b < 158 ? `behind you, on the ${s}` : 'behind you'; }
+export function where(from: number, to: number): Pair { const a = (((from - to) * 180) / Math.PI + 540) % 360 - 180, b = Math.abs(a), s = a > 0 ? ['right', 'راست'] : ['left', 'چپ']; return b < 22 ? ['straight ahead', 'پیش رویت'] : b < 65 ? [`ahead, a little ${s[0]}`, `پیش رو، کمی به ${s[1]}`] : b < 115 ? [`on the ${s[0]}`, `طرف ${s[1]}`] : b < 158 ? [`behind you, on the ${s[0]}`, `پشت سرت، طرف ${s[1]}`] : ['behind you', 'پشت سرت']; }
 const wool = once(() => std(0x35518a, 1)), bark = once(() => std(0x8a6a45, 0.9));
 /** A boy's scarf, lost and stepped on. */
 export function scarf() { const o = new THREE.Group(), q = new THREE.PlaneGeometry(0.95, 0.24, 40, 8), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * (1 - 0.12 * Math.sin(x * 5)), y + 0.14 * Math.sin(x * 4.2), 0.03 + 0.03 * Math.sin(x * 13 + y * 9) + 0.022 * Math.sin(y * 26 + x * 4)); } q.computeVertexNormals(); q.rotateX(-Math.PI / 2); mesh(q, new THREE.MeshStandardMaterial({ color: wool().color, roughness: 1, side: THREE.DoubleSide }), 0, 0, 0, o); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) mesh(new THREE.CapsuleGeometry(0.006, 0.07, 3, 5).rotateZ(Math.PI / 2), wool(), s * 0.5, 0.028, -0.11 + i * 0.027 + 0.14 * Math.sin(s * 2) * -1, o); return o; }

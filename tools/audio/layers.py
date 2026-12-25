@@ -50,16 +50,23 @@ def out(name, takes, lu, keys, ceil=-1.0, kbps=None, gap=.05):
     save(name, level(o, lu, ceil), slot=round(L / SR, 6), takes=len(takes), kbps=kbps); use(name, *keys)
 
 
+def alike(takes, at=.055):
+    """One gun, several takes: what follows the crack gets the same share in all of them, so that a burst does not flicker."""
+    e = lambda y, a, b: np.sqrt((y[n(a):n(b)] ** 2).mean()) + 1e-9; q = np.array([e(y, at, .2) / e(y, 0, at) for y in takes]); m = np.median(q); return [y * (1 + (m / v - 1) / (1 + np.exp(-(np.arange(len(y)) / SR - at) / .006))) for y, v in zip(takes, q)]
+
+
 # ---------- guns: every shot in three parts, so that the game can place them by distance ----------
-def gun(name, near, far, tail, lu=-13, body=.42, low=1.0, sub=None, nmax=7):
+def gun(name, near, far, tail, lu=-13, body=.42, low=1.0, sub=None, nmax=7, nf=4, nt=3, same=False):
     """near / far / tail: recordings of the same gun. Body: the shot at the ear. Far: the same shot from down the range. Tail: how the land answers."""
     pick = lambda ks, c: [(k, t) for k in ks for t in onsets(k)][:c]
     # recorded behind the shooter, the bank of the shooting range answers after a tenth of a second: that part is taken back, the game has its own echo
     back = lambda y: y * np.minimum(1, np.exp(-(np.arange(len(y)) / SR - .085) / .05))
-    B = [stack((0, back(bit(k, t, body, 45, 17000, low, a=.0006, b=body * .75))), (0, bit(k, t, .2, 32, 170, low, .5, a=.001, b=.16)), *([(0, bit(sub, onsets(sub)[i % len(onsets(sub))], .35, 28, 160, .8, .55, b=.28))] if sub else [])) for i, (k, t) in enumerate(pick(near, nmax))]
+    B = [stack((0, back(bit(k, t, body, 45, 17000 if low > .8 else 9000, low, a=.0006, b=body * .75))), (0, bit(k, t, .2, 32, 170, low, .5, a=.001, b=.16)), *([(0, bit(k, t, .05, 1500, 16000, 1, .35, a=.0006, b=.045))] if low < .8 else []), *([(0, bit(sub, onsets(sub)[i % len(onsets(sub))], .35, 28, 160, .8, .55, b=.28))] if sub else [])) for i, (k, t) in enumerate(pick(near, nmax))]
+    if same: B = alike(B)
     out('gun_' + name, B, lu, near + ([sub] if sub else []), kbps=96, gap=.03)
-    out(f'gun_{name}_far', [bit(k, t, 1.5, 60, 7000, low, a=.002, b=1.2) for k, t in pick(far, 4)], lu - 4, far, ceil=-2, kbps=64)
-    out(f'gun_{name}_tail', [bit(k, t + .035, 2.3, 60, 6000, low, a=.05, b=2.0) for k, t in pick(tail, 3)], lu - 7, tail, ceil=-4, kbps=56)
+    F = [bit(k, t, 1.5, 60, 7000, low, a=.002, b=1.2) for k, t in pick(far, nf)]
+    out(f'gun_{name}_far', alike(F) if same else F, lu - 4, far, ceil=-2, kbps=64)
+    out(f'gun_{name}_tail', [bit(k, t + .035, 2.3, 60, 6000, low, a=.05, b=2.0) for k, t in pick(tail, nt)], lu - 7, tail, ceil=-4, kbps=56)
 
 
 def gun_auto(): gun('auto', ['g_C_42', 'g_C_28'], ['g_C_17', 'g_C_23', 'g_C_24'], ['g_C_31', 'g_C_37', 'g_C_38'], body=.34)
@@ -70,6 +77,18 @@ def gun_shotgun(): gun('shotgun', ['g_K_21', 'g_K_19', 'g_K_22'], ['g_K_16', 'g_
 def gun_machine(): gun('machine', ['g_M_20', 'g_M_22'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.3, low=1.07)
 def gun_heavy(): gun('heavy', ['g_M_22', 'g_W_28'], ['g_M_25', 'g_W_25'], ['g_M_26', 'g_W_24'], -12, .5, .72, sub='ex10')
 
+
+
+# ---------- the ten known guns: the real one where it was recorded, else its nearest relative in calibre ----------
+def gun_m4(): gun('m4', ['g_D_31', 'g_D_32'], ['g_D_23', 'g_D_24'], ['g_D_25', 'g_D_26'], -13.5, .28, 1.04, nf=3, nt=2, same=True)
+def gun_m16(): gun('m16', ['g_D_27', 'g_D_29'], ['g_D_24', 'g_D_23'], ['g_D_26', 'g_D_25'], -13, .42, .92, nf=3, nt=2, same=True)
+def gun_m249(): gun('m249', ['g_D_28', 'g_D_30'], ['g_D_23', 'g_D_24'], ['g_D_25', 'g_D_26'], -12.5, .3, .82, nf=3, nt=2, same=True)
+def gun_scar(): gun('scar', ['g_B_17', 'g_B_18', 'g_B_24'], ['g_B_15', 'g_B_16'], ['g_B_21', 'g_B_22'], -12.5, .42, 1.06, nf=3, nt=2, same=True)
+def gun_mp5(): gun('mp5', ['g_G_25', 'g_G_31'], ['g_G_14', 'g_G_20'], ['g_G_13', 'g_G_19'], -15, .24, 1.05, nf=3, nt=2, same=True)
+def gun_m24(): gun('m24', ['g_W_26', 'g_W_27'], ['g_W_25', 'g_W_23'], ['g_W_24', 'g_W_22'], -12.5, .7, .93, nf=3, nt=2, same=True)
+def gun_m82(): gun('m82', ['g_B_24', 'g_B_23'], ['g_B_16', 'g_B_15'], ['g_B_22', 'g_B_21'], -11, .95, .62, sub='ex10', nf=3, nt=2, same=True)
+def gun_pump(): gun('pump', ['g_O_18', 'g_O_20', 'g_O_19'], ['g_O_14', 'g_O_16'], ['g_O_15', 'g_O_17'], -12.5, .55, nf=3, nt=2, same=True)
+def gun_m1911(): gun('m1911', ['g_A_41', 'g_A_42', 'g_A_35'], ['g_A_33', 'g_A_34'], ['g_A_39', 'g_A_40'], -13.5, .4, .95, nf=3, nt=2, same=True)
 
 # ---------- hands on the gun ----------
 def hand(name, parts, lu=-21, sec=.3, lo=90, hi=16000):
@@ -90,6 +109,14 @@ def slide_fwd(): hand('slide_fwd', [('g_C_1', .28, .4), ('g_C_13', .15, .4)])
 def pistol_mag_out(): hand('pistol_mag_out', [('g_X_3', .7, .6)], -23)
 def pistol_mag_in(): hand('pistol_mag_in', [('g_X_2', .6, .5)], -23)
 def pistol_slide(): hand('pistol_slide', [('g_X_21', .65, .4), ('g_X_21', 2.59, .4)], -23)
+def pump_back(): hand('pump_back', [('g_O_0', 1.27, .42), ('g_O_0', 3.66, .42), ('g_O_4', .95, .42)], -20)
+def pump_fwd(): hand('pump_fwd', [('g_O_1', 1.4, .42), ('g_O_5', .99, .42)], -20)
+def shell_in(): hand('shell_in', [('g_O_3', 1.27, .72), ('g_O_3', 6.71, .76), ('g_O_3', 11.52, .8), ('g_B_14', 1.08, .5), ('g_T_10', .57, .4)], -22)
+def breath_in(): out('breath_in', [bit('hbr2', a, d, 250, 8000, a=.12, b=.15, clean=1.2) for a, d in ((1.66, 1.02), (5.05, .92), (8.27, 1.15))], -30, ['hbr2'], -8)
+def breath_out(): out('breath_out', [bit('hbr2', a, d, 200, 8000, a=.05, b=.5, clean=1.2) for a, d in ((2.76, 1.05), (6.08, 1.1), (9.75, 1.2))], -29, ['hbr2'], -8)
+def scope_up(): out('scope_up', [stack((0, bit('clo4', t, .26, 200, 9000, g=.8, a=.05, clean=1)), (.17, bit('g_C_6', .35, .07, 900, 14000, r, .5, a=.001, b=.05))) for t, r in ((3, 1.3), (8, 1.4), (13, 1.25))], -30, ['clo4', 'g_C_6'], -8)
+def hit_tick(): out('hit_tick', [bit(k, t, .045, 1800, 14000, r, a=.0005, b=.035) for k, t, r in (('g_C_3', .352, 1.25), ('g_C_3', 1.18, 1.25), ('g_C_6', .352, 1.2))], -24, ['g_C_3', 'g_C_6'], -4)
+def hit_down(): out('hit_down', [stack((0, bit('g_C_3', t, .05, 1200, 12000, .95, .8, a=.0005, b=.04)), (.055, bit('g_C_6', .352, .06, 900, 12000, .75, 1, a=.0005, b=.05)), (.055, bit('softpunch', onsets('softpunch', 60, 3000, .3)[0], .09, 80, 500, 1.2, .7, a=.001, b=.07))) for t in (.352, 1.18)], -22, ['g_C_3', 'g_C_6', 'softpunch'], -3)
 def bolt_back(): hand('bolt_back', [('g_M_4', .78, .5), ('g_M_3', .6, .5)])
 def bolt_fwd(): hand('bolt_fwd', [('g_M_6', .7, .5), ('g_M_5', .76, .5)])
 def clip_in(): hand('clip_in', [('g_M_1', 3.2, 1.15), ('g_M_1', 5.8, 1.1)], -23)
@@ -276,6 +303,60 @@ def dust_hiss(): loop('dust_hiss', -28, 14, [('gwdry', 20, 900, 13000, 1), ('cli
 def siren(): loop('siren', -20, .2971 * 14, [('siren1', 3, 350, 9000, 1)], .2971 * 2, flat=.8)
 def coins(): at('coins', -26, [('coin1', .32, .55), ('coin1', .8, 1.1), ('coin1', 2.8, .9)], -4, lo=600)
 
+
+
+# ---------- the wolf ----------
+def wolf_howl(): at('wolf_howl', -21, [('wolfh', t, 4.7) for t in (1.15, 6.95, 12.4, 17.15)], -3, 80, lo=180, hi=12000, a=.05)
+def wolf_growl(): out('wolf_growl', [bit('growl3', t, d, 45, 8000, .9, a=.2, b=.7, lead=0, clean=1.1) for t, d in ((12.4, 2.5), (16.7, 2.3), (20.9, 2.4), (47.6, 2.4))], -23, ['growl3'], -4)
+def wolf_bark(): out('wolf_bark', [bit('big1', t, .42, 70, 11000, .84, a=.004, b=.2, lead=.02, clean=1) for t in (.18, 3.78, 4.38, 5.14, 7.92)], -19, ['big1'], -3)
+def wolf_yelp(): out('wolf_yelp', [bit('whim1', t, d, 250, 12000, .9, a=.01, b=.1, lead=.01, clean=1.1) for t, d in ((1.02, .36), (1.88, .28), (2.38, .4), (3.6, .3))], -21, ['whim1'], -4)
+def wolf_pant(): loop('wolf_pant', -29, 9, [('pant1', 5, 150, 6500, 1)], .8, flat=.5)
+def wolf_paws(): walk('wolf_paws', [('light', .2, 7, 10)], -31, .25, sec=.16, lo=110, hi=5000)
+
+
+
+# ---------- the first fights of Sangar: guns that play as one sound, and what belongs to its nights ----------
+def whole(k, t, body, tail, tt, low=1.0, g=.3): return stack((0, bit(k, t, body, 40, 17000, low, a=.0006, b=body * .7)), (0, bit(k, t, .2, 32, 170, low, .5, a=.001, b=.16)), (.03, bit(tail, tt + .035, 1.9, 60, 6000, low, g, a=.05, b=1.7)))
+
+
+def shots(name, near, tail, lu, body, low=1.0, g=.3, c=5):
+    N = [(k, t) for k in near for t in onsets(k)][:c]; T = [(k, t) for k in tail for t in onsets(k)]
+    out(name, [whole(k, t, body, *T[i % len(T)], low, g) for i, (k, t) in enumerate(N)], lu, near + tail, kbps=88)
+
+
+def rifle(): shots('rifle', ['g_W_28', 'g_W_29', 'g_W_26'], ['g_W_22', 'g_W_24'], -13, .5)
+def shot_grey(): shots('shot_grey', ['g_C_42', 'g_C_28'], ['g_C_31', 'g_C_37'], -14, .34, g=.35)
+def truck_gun(): shots('truck_gun', ['g_M_22', 'g_W_28'], ['g_M_26', 'g_W_24'], -12, .45, .72, .25)
+def rifle_far(): out('rifle_far', [bit(k, t, 3, 50, 3200, .9, a=.02, b=2.5) for k in ('g_W_22', 'g_W_24', 'g_W_23') for t in onsets(k)[:1]], -21, ['g_W_22', 'g_W_24', 'g_W_23'], -4, 56)
+def bolt(): out('bolt', [stack((0, bit('g_M_4', .78, .42, 90, 16000, 1.1, b=.1)), (.36, bit('g_M_6', .7, .42, 90, 16000, 1.1, b=.1))), stack((0, bit('g_M_3', .6, .42, 90, 16000, 1.1, b=.1)), (.36, bit('g_M_5', .76, .42, 90, 16000, 1.1, b=.1)))], -21, ['g_M_3', 'g_M_4', 'g_M_5', 'g_M_6'], -3)
+def reload(): out('reload', [stack((0, bit('g_M_4', .78, .5, 90, 16000, b=.1)), (.6, bit('g_M_1', a, 1.15, 90, 16000, b=.2)), (1.65, bit('gunhand', q, .4, 150, 12000, g=.5, a=.02, clean=1.2))) for a, q in ((3.2, 4), (5.8, 9))], -22, ['g_M_4', 'g_M_1', 'gunhand'], -3)
+def dry(): hand('dry', [('g_C_7', 0), ('g_M_10', 0), ('g_X_19', 0)], -24, .16)
+def gun_ready(): out('gun_ready', [stack((0, bit('g_M_4', .78, .5, 60, 12000, .72, b=.12)), (.42, bit('g_M_6', .7, .55, 60, 12000, .72, b=.2)))], -18, ['g_M_4', 'g_M_6'], -2)
+def whizz(): w = onsets('whsw', 500, 9000, .8, 6, 14); c = [(k, t) for k in ('whip2', 'whip3', 'whip4') for t in onsets(k, 800, 16000, .4, 14, 12)][:6]; out('whizz', [stack((0, bit(k, t, .09, 900, 18000, 1.2, 1, a=.0004, b=.06)), (.004, bit('whsw', w[i % len(w)], .3, 1000, 12000, 1.5, .3, a=.004))) for i, (k, t) in enumerate(c)], -20, ['whip2', 'whip3', 'whip4', 'whsw'])
+def ricochet(): a = grains('deb4', 300); r = onsets('bul5', 300, 11000, .5, 10, 20); out('ricochet', [stack((0, bit('deb4', a[i * 2 % len(a)], .16, 500, 16000, 1.5, .8, a=.0006)), (0, bit('bul5', t, .8, 500, 12000, 1.05, .8, a=.001, b=.7)), (.03, bit('deb1', 5.7 + i * .9, .6, 900, 14000, 1.2, .25, a=.01))) for i, t in enumerate(r[:7])], -20, ['deb4', 'bul5', 'deb1'])
+def metal_hit(): a = onsets('bul7', 300, 15000, 1.2, 14, 14); c = onsets('crsh10', 60, 9000, 1.2, 12, 14); out('metal_hit', [stack((0, bit('bul7', t, .5, 250, 16000, b=.4, a=.0006)), (0, bit('crsh10', c[i % len(c)], .5, 80, 5000, 1.25, .55, a=.001))) for i, t in enumerate(a[:6])], -19, ['bul7', 'crsh10'])
+def stone(): a = grains('deb4', 200, 9000); out('stone', [stack((0, bit('deb4', a[(i * 3 + 1) % len(a)], .2, 200, 12000, 1.2, 1, a=.001)), (.2 + .03 * i, bit('deb4', a[(i * 3 + 2) % len(a)], .15, 300, 13000, 1.45, .5, a=.001)), (.33 + .04 * i, bit('deb4', a[(i * 3 + 4) % len(a)], .12, 400, 14000, 1.6, .28, a=.001))) for i in range(5)], -21, ['deb4'])
+def tin_blow(): c, a = onsets('barrel', 150, 9000, .45, 10, 14), onsets('anvil', 300, 14000, .4, 10, 14); out('tin_blow', [stack((0, bit('barrel', c[i], .5, 200, 8000, 1.35, 1, a=.001, b=.35)), (0, bit('anvil', a[i * 3], .45, 500, 9000, .75, .6, a=.001, b=.35))) for i in range(6)], -17, ['barrel', 'anvil'], -2)
+def wire_cut(): out('wire_cut', [stack((0, bit('gunhand', q, .35, 300, 9000, g=.3, a=.05, clean=1.2)), (.4, bit('msw', t, .14, 300, 16000, 1.5, 1, a=.0008)), (.41, bit('g_C_7', onsets('g_C_7', 200, 15000, .05, 12, 20)[0], .12, 400, 16000, 1.2, .8, a=.0008)), (.55, bit('chain1', c, .4, 1500, 14000, 1.1, .16, a=.002, b=.3))) for q, t, c in ((4, 1.55, 2.72), (9, 2.27, 5.1))], -23, ['gunhand', 'msw', 'g_C_7', 'chain1'], -3)
+def line_ring(): out('line_ring', [stack((0, bit('alarm', 4, .75, 300, 9000, .85, 1, a=.008, b=.05)), (1.1, bit('alarm', 9.72, 1.35, 300, 9000, .85, 1, a=.008, b=.7)))], -22, ['alarm'], -3)
+def relay(t, low): return stack((0, bit('msw', t, .3, 60, 12000, low, 1, a=.0008)), (0, bit('g_M_6', .95, .25, 60, 5000, .6, .5, a=.001)))
+def power_off(): h = bit('ehum', 3, .5, 60, 1500, g=.45, a=.02, b=.02); out('power_off', [stack((0, h), (.45, relay(1.55, .7)), (.47, bit('ehum', 5, .5, 60, 700, .8, .35, a=.01, b=.45)))], -22, ['msw', 'g_M_6', 'ehum'], -3)
+def power_on(): out('power_on', [stack((0, relay(2.27, .75)), (.05, bit('stat', 6.3, .12, 600, 5000, g=.3, a=.002)), (.06, bit('ehum', 3, 1.6, 60, 2500, g=.5, a=.25, b=.7)), (.31, bit('stat', 8.1, .08, 600, 5000, g=.22, a=.002)))], -22, ['msw', 'g_M_6', 'stat', 'ehum'], -3)
+
+
+# ---------- a checkpoint: the stamp on a paper, the loudspeaker on its pole ----------
+def stamp(): out('stamp', [stack((0, bit('typap', p, .14, 500, 11000, a=.02, g=.3, clean=1)), (.1, bit('tapes', t, .16, 90, 5000, 1.3, 1, a=.001, b=.12)), (.1, bit('softpunch', q[0], .14, 60, 700, 1.15, .6, a=.001)), (.27, bit('typap', p + .1, .16, 700, 11000, a=.02, g=.2, clean=1))) for p, t, q in zip((4.2, 4.35, 9.4, 1.6), (.63, 1.38, 3.77, 5.78), spots('softpunch', .3, 11, 4, .4, 60, 3000))], -22, ['typap', 'tapes', 'softpunch'], -3)
+CLICK = .545
+def speaker_on(): out('speaker_on', [stack((0, bit('ehum', CLICK, .05, 300, 5000, g=.8, a=.0005, lead=.002)), (.02, bit('stat', t, 1.3, 450, 3600, g=.5, a=.01, b=.7)), (.03, bit('ehum', 3 + i, 1.3, 200, 2500, g=.35, a=.05, b=.5)), (.12, bit('feed', .22, .9, 500, 3800, 1.25 + .1 * i, .4, a=.05, b=.6))) for i, t in enumerate((6.05, 7.4, 9.2))], -21, ['ehum', 'stat', 'feed'])
+def speaker_off(): out('speaker_off', [stack((0, bit('stat', t, .2, 450, 3600, g=.5, a=.01, b=.06)), (.18, bit('ehum', CLICK, .06, 200, 5000, r, a=.0005, lead=.002))) for t, r in ((6.3, 1), (8.1, .85))], -24, ['stat', 'ehum'])
+
+
+# ---------- a fight around him: men who call out without words, and his own body ----------
+def call(): c = 'act_cattle2'; at('call', -22, [(c, a - .02, b - a + .12) for a, b in ((.16, .58), (1.58, 1.94), (5.28, 5.6), (9.76, 10.14), (10.82, 11.2), (11.34, 11.66), (15.3, 15.64), (16.18, 16.56), (17.94, 18.3), (20.72, 21.1))], -3, lo=130, hi=9000, a=.008)
+def call_long(): at('call_long', -22, [('act_cattle', 7.34, .56), ('act_cattle', 8.9, .72), ('act_cattle', 10.26, .8), ('act_men', 7.55, 1.2)], -3, lo=130, hi=8000, a=.01)
+def call_hurt(): at('call_hurt', -22, [('act_groan', .4, .5), ('act_groan', 2.9, 1.0), ('act_groan', 9.54, .95), ('act_pain', 13.52, .5), ('act_pain', 17.24, .55), ('act_grunts', 3.22, .5), ('act_mgrunt', 2.0, .7)], -3, lo=110, hi=8000, a=.01)
+def heart(): out('heart', [bit('act_heart', t, .62, 28, 260, a=.012, b=.15, lead=.02, clean=1) for t in (.74, 1.8, 3.96, 5.02, 7.16)], -20, ['act_heart'], -4)
+def breath_hard(): out('breath_hard', [bit('act_puff', t, d, 250, 8000, a=.08, b=.25, lead=0, clean=1.1) for t, d in ((5.36, 1.4), (6.76, 1.6), (2.9, 1.1), (1.74, 1.2))], -28, ['act_puff'], -6)
 
 if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and k != 'stack' and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0}

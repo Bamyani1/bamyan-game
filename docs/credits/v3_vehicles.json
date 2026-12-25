@@ -22,5 +22,41 @@
     "author": "made for this project (Blender script)",
     "link": "",
     "licence": "project"
+  },
+  {
+    "what": "Buggy (buggy.glb): engine, two seats and steering wheel; rocket launcher, stickers and body of the original are not used",
+    "author": "MoraAzul (Mora), \"Buggy War Beach\"",
+    "link": "https://sketchfab.com/3d-models/buggy-war-beach-72063c7c59834894a4f4c95f2b93474e",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Buggy (buggy.glb): wheels, simplified and resized",
+    "author": "vinish.dev, \"Sand Buggy\"",
+    "link": "https://vinish.dev/free-3d-models/offroad-4x4s",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Buggy (buggy.glb): frame, panels, arms, springs, lamps and load, because no free model had two seats, separate moving arms and springs and room to get in",
+    "author": "made for this project (tools/props/v_buggy.py)",
+    "link": "",
+    "licence": "project"
+  },
+  {
+    "what": "Guns of the buggy (buggy_gun.glb): M2 machine gun; the painted figure on it is removed",
+    "author": "emilevdb, \"M2 browning\"",
+    "link": "https://sketchfab.com/3d-models/m2-browning-63062e60f98a4818a218383968f593d3",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Guns of the buggy (buggy_gun.glb): Mk 19 grenade launcher with its box",
+    "author": "ToporEnterprise, \"MK19 Low-Poly\"",
+    "link": "https://sketchfab.com/3d-models/mk19-low-poly-9965461e257f4240a86b15a784d78fb2",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Guns of the buggy (buggy_gun.glb): turning mount, ammunition box, belt and sight, because no free model carries both guns",
+    "author": "made for this project (tools/props/v_buggy_gun.py)",
+    "link": "",
+    "licence": "project"
   }
 ]

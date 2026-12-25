@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Run } from './run';
 import { twoFaced, white } from '../core/plain';
 import type { Game, Npc, PlayerApi } from '../core/types';
 import type { Rig } from '../actors/rig';
@@ -10,7 +11,8 @@ const FALL: Record<string, [number, number, number?]> = {
   ghol_parking: [736, 745, 1], ghol_gate: [752, 716, 2.6], ghol_yard: [800, 655, 2.6], ghol_top: [880, 566, 2.6], relic_spot: [886, 560, 0], ghol_guard_1: [765, 700, 2], ghol_guard_2: [786, 668, 3], ghol_guard_3: [815, 640, 2], ghol_guard_4: [838, 610, 3], ghol_guard_5: [860, 588, 3.6], ghol_guard_6: [874, 578, 4],
 };
 export interface Spot { x: number; y: number; z: number; yaw: number }
-export const spot = (g: Game, n: string): Spot => { const a = g.world.anchors.get(n); if (a) return a; const [x, z, yaw] = FALL[n] ?? [0, 0]; return { x, z, y: g.world.heightAt(x, z), yaw: yaw ?? 0 }; };
+export type At = string | readonly [x: number, z: number];
+export const spot = (g: Game, n: At): Spot => { const a = typeof n === 'string' && g.world.anchors.get(n); if (a) return a; if (typeof n === 'string' && !FALL[n]) console.error('no such place: ' + n); const [x, z, yaw = 0] = (typeof n === 'string' ? FALL[n] : n) ?? [0, 0]; return { x, z, y: g.world.heightAt(x, z), yaw: yaw ?? 0 }; };
 export const vec = (s: { x: number; y: number; z: number }) => new THREE.Vector3(s.x, s.y, s.z);
 /** Nearest wide road to a point, with the road's direction. */
 export function onRoad(g: Game, x: number, z: number, minW = 0, max = 260): Spot {
@@ -81,3 +83,5 @@ export const raise = (who: PlayerApi | Npc, o: THREE.Object3D, glass = false) =>
 /** Turquoise-glazed sherd for the free-roam hunt. */
 let shG: THREE.BufferGeometry | undefined, shM: THREE.MeshStandardMaterial | undefined;
 export function sherd() { if (!shG) { shG = twoFaced(new THREE.CylinderGeometry(0.16, 0.13, 0.17, 10, 1, true, 0, 1.5)); shM = new THREE.MeshStandardMaterial({ color: 0x2f9d90, roughness: 0.18, metalness: 0.05, map: white(), emissive: 0x0d4a44, emissiveIntensity: 0.9 }); } const m = new THREE.Mesh(shG, shM); m.rotation.set(1.25, 0, 0.3); m.castShadow = true; return m; }
+/** Waits until what is being said has been read: at least three seconds, at most `max`. */
+export const heard = (m: Run, max: number) => { let t = 0; return m.until((dt) => (t += dt) > 3 && (t > max || !m.g.ui.talking)); };

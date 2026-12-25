@@ -10,10 +10,69 @@
    "changes": "shapes built from our own measurement tables; photos were only looked at for proportions and colours, nothing was copied or traced"
   },
   {
+   "file": "animals/wolf_a.webp, wolf_n.webp, wolf_r.webp, wolf_f.webp, the hair in wolf.bin and src/world/animals/wolf.ts",
+   "title": "Coat, fur and movements of Gorgak the wolf",
+   "made with": "tools/props/wolf.py",
+   "author": "this project",
+   "licence": "own work"
+  },
+  {
    "file": "src/world/animals/loads.ts, small.ts, birds.ts, poultry.ts, clips.ts",
    "title": "Loads, poultry, small birds, insects and all animal movements",
    "author": "this project",
    "licence": "own work"
+  },
+  {
+   "file": "animals/horse_{h,t,tn,tr}.webp, the hair, saddle and bridle in horse_ride.bin, src/horses",
+   "title": "Mane, tail, saddle, bridle, reins and all riding movements",
+   "made with": "tools/props/horse.py",
+   "author": "this project",
+   "licence": "own work",
+   "note": "no free model of an Afghan saddle was found"
+  }
+ ],
+ "third_party": [
+  {
+   "file": "animals/wolf.bin (shape of the body, mouth, teeth and eyes)",
+   "title": "Fully Rigged IK/FK Wolf",
+   "author": "stephenmmichie",
+   "url": "https://sketchfab.com/3d-models/e96cb4ad45ef4766a02a305ce8d652b8",
+   "licence": "CC BY 4.0",
+   "changes": "sized to a real wolf, face made finer, new joints and joint weights, own eyelids; the model has no colours, fur or movements of its own",
+   "made with": "tools/props/wolf.py"
+  },
+  {
+   "file": "animals/horse_ride.bin (shape of the body), animals/horse_{bay,grey,dark,n,r}.webp",
+   "title": "Horse",
+   "author": "nikita",
+   "url": "https://sketchfab.com/3d-models/29a679df4a014b55a9476b520b430895",
+   "licence": "CC BY 4.0",
+   "changes": "stood straight, sized to a small Afghan horse, new joints and joint weights, new coat colours, own mane, tail, eyes and movements",
+   "made with": "tools/props/horse.py"
+  },
+  {
+   "file": "src/world/animals/horse.ts (table of how the hooves swing)",
+   "title": "Horse Walk",
+   "author": "Amitesh Nandan",
+   "url": "https://sketchfab.com/3d-models/93b53ddcec414592842753d1819f3133",
+   "licence": "CC BY 4.0",
+   "changes": "only the ways of the hooves and the timing were measured; no model or picture is used"
+  },
+  {
+   "file": "src/world/animals/horse.ts (table of how the hooves swing)",
+   "title": "Horse Trot",
+   "author": "Amitesh Nandan",
+   "url": "https://sketchfab.com/3d-models/7e24b8c46d284b519d416035e6445903",
+   "licence": "CC BY 4.0",
+   "changes": "only the ways of the hooves and the timing were measured; no model or picture is used"
+  },
+  {
+   "file": "src/world/animals/horse.ts (table of how the hooves swing)",
+   "title": "Horse Run Cycle On Place",
+   "author": "Amitesh Nandan",
+   "url": "https://sketchfab.com/3d-models/8451f03cb1564436bfaa3964dd619a86",
+   "licence": "CC BY 4.0",
+   "changes": "only the ways of the hooves and the timing were measured; no model or picture is used"
   }
  ],
  "note": "The old dog, donkey, goat, sheep and chicken models are no longer used. Facts and photos under 'looked at' were only read or seen; nothing of them is in the game. How often each kind is met, the numbers in a band and how near one can come are our own choice. Sparrow, magpie, hoopoe, crow, wagtail, swift, fox and cat are common animals of the region taken from general knowledge, not from the survey.",

@@ -1,0 +1,7 @@
+{
+  "note": "The field gun and the field telephone of the story Sangar, made smaller for the game with tools/props/field.mjs. All writing on the telephone is taken out.",
+  "sources": [
+    { "name": "ZiS-2 57mm anti-tank gun", "author": "Sergey Filin (sergey.s.filin)", "licence": "CC BY 4.0", "url": "https://sketchfab.com/3d-models/zis-2-57mm-anti-tank-gun-61e3cb4b62ad48b186596b0cd88fc156", "via": "Sketchfab", "changes": "turned straight and set to its real size; fewer triangles, a plain copy for the distance; red light taken out of the colours", "used_in": ["guns/field.glb"] },
+    { "name": "German Field Telephone", "author": "rayferric", "licence": "CC BY 4.0", "url": "https://sketchfab.com/3d-models/german-field-telephone-bccb73645bfa4925b76d4d52a5be3711", "via": "Sketchfab", "changes": "fewer triangles; smaller pictures; writing taken out", "used_in": ["guns/field.glb"] }
+  ]
+}

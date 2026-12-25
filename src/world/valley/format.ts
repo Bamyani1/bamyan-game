@@ -2,7 +2,8 @@
 import type { Building, WorldJson } from '../world';
 /** Side of a tile, the strip of its neighbours around it, spacing and number of its samples, half of its whole grid. */
 export const TILE = 1024, PAD = 64, STEP = 2, N = 577, HALF = 576;
-/** The town square is tiles 0 to 3. */ const T0 = -2048, CORE = 4;
+/** The town square is tiles 0 to 3. A city of tiles alone has none (src/city): bare() says so, once in each thread that uses this file. */ const T0 = -2048; let CORE = 4;
+export const bare = () => { CORE = 0; };
 export const tileKey = (i: number, k: number) => (k + 64) * 256 + i + 64;
 export const tileAt = (v: number) => Math.floor((v - T0) / TILE);
 /** West or north edge of a tile, and its middle. */

@@ -1,3 +1,4 @@
+import { type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Rig } from '../../actors/rig';
 import type { Npc, Vehicle } from '../../core/types';
@@ -5,7 +6,7 @@ import { onRoad, outside, phone, raise, spot, vec } from '../kit';
 import { Hands, V } from '../life/hands';
 import { item } from '../life/things';
 import type { Beat, Mission, Run } from '../run';
-import { B, K, N, Z, face, turn, two } from '../story';
+import { B, K, N, Z, face, shade, turn, two } from '../story';
 import { develop, eyeOf, judge, shotOf, type Print, type Stand } from './print';
 import { bundle, cairn, holding, tape } from './props';
 const F = 'Farid';
@@ -30,17 +31,17 @@ function girl(m: Run) {
 }
 const third = (m: Run) => (m.data.foot ? Promise.resolve(m.data.foot as Print) : develop(m, FOOT, 'شهمامه، ۱۳۵۲', () => girl(m)).then((p) => (m.data.foot = p)));
 /** The search: hold the picture up, walk until its edges run on in the world behind it, press the shutter. */
-async function match(m: Run, t: Stand, p: Print, o: { goal: string; stones?: boolean; late: string }) {
+async function match(m: Run, t: Stand, p: Print, o: { goal: Pair; stones?: boolean; late: Pair }) {
   const g = m.g, cam = g.player.camera, hero = g.player as unknown as { peaceful: boolean }, e = eyeOf(g, t); let done = false, last = g.time, clock = 0, told = 0, up = false, away = false; e.y -= 1.62;
   if (o.stones) { const c = cairn(g, t.x - Math.cos(t.yaw) * -0.75, t.z + Math.sin(t.yaw) * -0.75); m.after(() => c.removeFromParent()); }
-  const shoot = () => { if (g.time - last < 0.6) return; last = g.time; const j = judge(g, t); if (!j.good) { g.audio.play('ui_click'); g.ui.toast('Not yet', 'The edges of the picture must run on in the view behind it.'); return; } done = true; };
+  const shoot = () => { if (g.time - last < 0.6) return; last = g.time; const j = judge(g, t); if (!j.good) { g.audio.play('ui_click'); g.ui.toast(['Not yet', 'هنوز نی'], ['The edges of the picture must join the view behind it.', 'کنارهای عکس باید با منظره پشت سرش یکی شود.']); return; } done = true; };
   const lay = (on: boolean) => { up = on; hero.peaceful = on; if (!on) p.show('gone'); }; m.after(() => { lay(false); m.data.shoot = null; g.ui.over(null); if (cam.mode === 'photo') cam.photo(false); }, true);
-  g.ui.over(p.el); m.data.shoot = shoot; m.goal(o.goal, 'P holds the picture up. Q looks through it.');
+  g.ui.over(p.el); m.data.shoot = shoot; m.goal(o.goal, ['P holds the picture up. Q looks through it.', '{P} عکس را بالا می‌گیرد. با {Q} از میانش سیل می‌کنی.']);
   await m.until((dt) => {
     clock += dt; const on = cam.mode === 'photo', far = near(m, t); if (on !== up) lay(on);
-    if (far > 70 !== away) { away = far > 70; if (away) { m.goal('Go back to the place of the picture'); m.mark('goal', e, 'objective'); } else { m.goal(o.goal, 'P holds the picture up. Q looks through it.'); if (told < 2) g.ui.unmark('goal'); } }
-    if (on) { const j = judge(g, t); p.show(g.input.down('KeyQ') ? 'thin' : 'full', j.good); g.ui.photoGood(j.good); p.tell(j.good ? 'The edges agree. Click!' : j.hint, j.score); if (g.input.pressed('KeyE')) shoot(); }
-    if (told === 0 && clock > 45) { told = 1; g.ui.toast('The picture', o.late); } else if (told === 1 && clock > 90) { told = 2; m.mark('goal', e, 'objective'); g.ui.toast('The picture', 'The place is marked now.'); } return done;
+    if (far > 70 !== away) { away = far > 70; if (away) { m.goal(['Go back to the place of the picture', 'پس به جای عکس برو']); m.mark('goal', e, 'objective'); } else { m.goal(o.goal, ['P holds the picture up. Q looks through it.', '{P} عکس را بالا می‌گیرد. با {Q} از میانش سیل می‌کنی.']); if (told < 2) g.ui.unmark('goal'); } }
+    if (on) { const j = judge(g, t); p.show(g.input.down('KeyQ') ? 'thin' : 'full', j.good); g.ui.photoGood(j.good); p.tell(j.good ? ['The edges agree. Click!', 'کنارها یکی شد. عکس بگیر!'] : j.hint, j.score, g.settings.dari); if (g.input.pressed('KeyE')) shoot(); }
+    if (told === 0 && clock > 45) { told = 1; g.ui.toast(['The picture', 'عکس'], o.late); } else if (told === 1 && clock > 90) { told = 2; m.mark('goal', e, 'objective'); g.ui.toast(['The picture', 'عکس'], ['The place is marked now.', 'حالا جایش نشانی شده.']); } return done;
   });
 }
 /** The shutter: the old picture in its own colours, and then what is there today. */
@@ -53,88 +54,88 @@ const cut = (m: Run, x: number, z: number, yaw: number) => { m.g.player.teleport
 /** Basir from below, so that the cliff stands behind him. */
 const kid = (m: Run, b: Npc) => { const p = m.g.player.position; return m.shot(() => b.position, Math.atan2(p.x - b.position.x, p.z - b.position.z), { az: -0.5, d: 1.75, h: 0.85, look: 1.28, fov: 46, push: 0.12 }); };
 export const photo: Mission = {
-  id: 'photo', title: 'The Old Photograph', dari: 'عکس کهنه', sub: 'Stand where he stood.', at: 'office', hour: 8.6, traffic: 0.5, ambient: 0.7, heat: false, sky: { season: 'autumn', weather: 'fair' }, pay: 300,
+  id: 'photo', title: 'The Old Photograph', dari: 'عکس کهنه', sub: ['Stand where he stood.', 'همانجا ایستاد شو که او ایستاده بود.'], why: ['Old pictures of the cliff may show where the second painted hand was. Find the places where they were taken.', 'شاید عکس‌های کهنه نشان بدهد که دست دوم نقاشی کجا بود. جایی را پیدا کن که عکس‌ها گرفته شده.'], at: 'office', hour: 8.6, traffic: 0.5, ambient: 0.7, heat: false, sky: { season: 'autumn', weather: 'fair' }, pay: 300, paid: ['from Ustad Zahra, for the old places you found', 'از استاد زهرا، برای جاهای کهنه که یافتی'],
   steps: [
     { id: 'office', back: (m) => { m.put(at(m, OFFICE.x, OFFICE.z, OFFICE.yaw)); park(m, BIKE_AT.x, BIKE_AT.z, BIKE_AT.yaw); }, enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const yaw = CLIFF.yaw + 1.2, q = { x: OFFICE.x + Math.sin(yaw) * 1.55, z: OFFICE.z + Math.cos(yaw) * 1.55 }; cut(m, OFFICE.x, OFFICE.z, yaw); const z = m.person('zahra', 'woman_a', Z, at(m, q.x, q.z, yaw + Math.PI)); face(m, z); const c = two(m, () => P.position, () => z.position); const cards = prints(); z.root.add(cards); m.after(holding(z, cards)); m.after(() => cards.removeFromParent());
       const Y = (d: number, r: number, h: number): [number, number, number] => { const a = CLIFF.yaw, x = OFFICE.x + Math.sin(a) * d - Math.cos(a) * r, zz = OFFICE.z + Math.cos(a) * d + Math.sin(a) * r; return [x, g.world.heightAt(x, zz) + h, zz]; };
       await m.scene([
-        { cam: { from: Y(-9, 5, 3.4), to: Y(-6.5, 3.6, 2.5), look: Y(30, -4, 3), lookTo: Y(6, -0.6, 1.5), fov: 48, fovTo: 42, dur: 8, ease: 'inout' }, who: Z, text: 'My teacher took these three. Fifty years ago, with a camera as heavy as a goat.', dari: 'این سه عکس را استادم گرفته بود، پنجاه سال پیش.', secs: 5.6 },
-        { cam: c.a, who: N, text: 'Is something written on the back?', dari: 'پشتش چیزی نوشته است؟' },
-        { cam: c.b, who: Z, text: '"Stand where I stood." That is all. He never wrote a page when he could make you walk.', dari: '«همانجا ایستاد شو که من ایستاده بودم.»', secs: 5.2 },
-        { who: Z, text: 'A second hand was cut to fit ours. He knew that cliff better than anybody. If it was still there in those days, one of these pictures saw it.', dari: 'اگر دست دوم هنوز همانجا بود، یکی از این عکس‌ها آن را دیده.', secs: 7.2 },
-        { cam: c.a, who: N, text: 'And how do I find where he stood?', dari: 'جایش را چطور پیدا کنم؟' },
-        { cam: c.b, who: Z, text: 'He left three stones, one on top of the other. So that he could find his own feet again.', dari: 'سه سنگ را سر به سر می‌ماند.', secs: 5.2 },
-        { cam: c.a, who: N, text: 'And you, Ustad?', dari: 'و شما، استاد؟', secs: 2.2 },
-        { cam: c.b, who: Z, text: 'I have knees, Jan Mohsen. You have a motorbike. The first one he took right here, before breakfast.', dari: 'مه زانو درد دارم، تو موترسایکل داری. اولش از همینجا است.', secs: 5.6 },
+        { cam: { from: Y(-9, 5, 3.4), to: Y(-6.5, 3.6, 2.5), look: Y(30, -4, 3), lookTo: Y(6, -0.6, 1.5), fov: 48, fovTo: 42, dur: 8, ease: 'inout' }, who: Z, text: 'My teacher took these three pictures of the cliff fifty years ago.', dari: 'این سه عکس صخره را استادم پنجاه سال پیش گرفته بود.', secs: 5.6 },
+        { cam: c.a, who: N, text: 'Can they help us to find the second hand?', dari: 'با این‌ها دست دوم را یافته می‌توانیم؟' },
+        { cam: c.b, who: Z, text: 'Perhaps. In those days the second hand was maybe still in the cliff. Then one of the pictures shows it.', dari: 'شاید. آن وقت دست دوم شاید هنوز در صخره بود. پس در یکی از عکس‌ها معلوم می‌شود.', secs: 5.2 },
+        { who: Z, text: 'Stand where he stood, and compare each picture with the cliff. Then you see what was there.', dari: 'همانجا ایستاد شو که او ایستاده بود، و هر عکس را با صخره برابر کن. باز می‌بینی آنجا چی بود.', secs: 7.2 },
+        { cam: c.a, who: N, text: 'How do I find the place where he stood?', dari: 'جایی را که ایستاده بود، چطور پیدا کنم؟' },
+        { cam: c.b, who: Z, text: 'At each place he left three stones, one on top of the other.', dari: 'در هر جای سه سنگ را سر به سر ماند.', secs: 5.2 },
+        { cam: c.a, who: N, text: 'Are you not coming, Ustad?', dari: 'شما نمی‌آیید، استاد؟', secs: 2.2 },
+        { cam: c.b, who: Z, text: 'My knees hurt, Jan Mohsen, and you have a motorbike. He took the first picture right here, on this hill.', dari: 'زانوهایم درد می‌کند، جان محسن، و تو موترسایکل داری. عکس اول را همینجا گرفت، سر همین تپه.', secs: 5.6 },
       ]); m.still(); await m.guard(g.ui.fade(1, 0.35));
     } },
     { id: 'cliff', back: async (m) => { m.put(at(m, OFFICE.x, OFFICE.z, CLIFF.yaw)); park(m, BIKE_AT.x, BIKE_AT.z, BIKE_AT.yaw); }, enter: async (m) => {
       const g = m.g, P = g.player; await m.guard(g.ui.fade(1, 0.2)); const print = await develop(m, CLIFF, 'دره بامیان، ۱۳۵۲'); cut(m, OFFICE.x - 1.6, OFFICE.z - 5.4, CLIFF.yaw);
       const f = m.person('farid', 'man_a', F, at(m, OFFICE.x - 3.4, OFFICE.z - 6.4), { look: 2 }); face(m, f); f.yaw = Math.atan2(P.position.x - f.position.x, P.position.z - f.position.z); turn(m, f.position); const roll = tape(g, { x: f.position.x + 0.15, z: f.position.z + 0.1 }, { x: P.position.x - 0.05, z: P.position.z }); m.after(roll); const c = two(m, () => P.position, () => f.position); void g.ui.fade(0, 0.5);
       await m.scene([
-        { cam: c.b, who: F, text: 'Please do not move! You are standing on the end of my tape.', dari: 'لطفاً شور نخور! سر مترم ایستاده‌ای.', do: () => void f.play('talk_a', { loop: true }) },
-        { cam: c.a, who: N, text: 'Are you building something?', dari: 'چیزی جور می‌کنی؟' },
-        { cam: c.b, who: F, text: 'Measuring. Farid, from the university. This hill is four metres shorter than my book says.', dari: 'اندازه می‌گیرم. فرید، از پوهنتون.', secs: 5 },
-        { cam: c.a, who: N, text: 'Then you can help me. Somebody stood here with a camera, fifty years ago.', dari: 'یک کس پنجاه سال پیش اینجا ایستاده بود.' },
-        { cam: c.b, who: F, text: 'Hold the picture up in front of you. When a wall in the picture runs on in the real one, on every side, your feet are where his feet were.', dari: 'عکس را پیش رویت بگیر. وقتی کنارهایش با کوه یکی شد، جایت درست است.', secs: 7 },
-      ]); void f.play(null); f.faceTo(null); g.ui.toast('The old picture', 'P holds it up and puts it down. Walk and turn until its edges run on in the view.');
-      await match(m, CLIFF, print, { goal: 'Stand where the first picture was taken', stones: true, late: 'He left three stones, one on top of the other, at the edge of the hill.' }); roll();
+        { cam: c.b, who: F, text: 'Please do not move! You are standing on my tape measure.', dari: 'لطفاً شور نخور! سر فیته مترم ایستاده‌ای.', do: () => void f.play('talk_a', { loop: true }) },
+        { cam: c.a, who: N, text: 'Are you building something?', dari: 'چیزی آباد می‌کنی؟' },
+        { cam: c.b, who: F, text: 'No, I am measuring the hill. I am Farid, from the university.', dari: 'نی، تپه را اندازه می‌گیرم. مه فرید استم، از پوهنتون.', secs: 5 },
+        { cam: c.a, who: N, text: 'Then help me. Fifty years ago somebody took a picture here. I am looking for the exact place.', dari: 'پس کمکم کن. پنجاه سال پیش کسی اینجا عکس گرفته. جای دقیقش را می‌پالم.' },
+        { cam: c.b, who: F, text: 'Hold the picture up in front of you. When the picture and the real cliff fit together, you are in the right place.', dari: 'عکس را پیش رویت بگیر. وقتی عکس و صخره راستی به هم جور آمد، جایت درست است.', secs: 7 },
+      ]); void f.play(null); f.faceTo(null); g.ui.toast(['The old picture', 'عکس کهنه'], ['P holds it up and puts it down. Walk and turn until its edges join the view.', '{P} آن را بالا و پایین می‌کند. راه برو و دور بخور تا کنارهایش با منظره یکی شود.']);
+      await match(m, CLIFF, print, { goal: ['Stand where the first picture was taken', 'جایی ایستاد شو که عکس اول گرفته شده'], stones: true, late: ['Look for three stones, one on top of the other, at the edge of the hill.', 'در لب تپه سه سنگ را بپال که سر به سر مانده شده.'] }); roll();
       await then(m, CLIFF, print, [
-        { who: F, text: 'There they are, both of them. I have only ever measured the holes.', dari: 'هردو ایستاده! مه تنها جای خالی‌شان را اندازه کرده‌ام.', secs: 5 },
-        { cam: () => { const p = P.position; f.root.position.set(p.x + 1.3, g.world.floorAt(p.x + 1.3, p.z - 0.6), p.z - 0.6); turn(m, f.position); face(m, f); f.yaw = Math.atan2(p.x - f.position.x, p.z - f.position.z); return two(m, () => P.position, () => f.position).a(); }, who: N, text: 'Everything in it is far away. If somebody is hiding a hand in this one, I cannot see it.', dari: 'همه چیز دور است. در این عکس دست معلوم نمی‌شود.', secs: 5 },
-        { cam: () => two(m, () => P.position, () => f.position).b(), who: F, text: 'Where are the other two from? No, do not tell me. From closer. I will come and measure.', dari: 'دو تای دیگر از نزدیک است؟ مه هم میایم.', secs: 5 },
+        { who: F, text: 'In this picture both statues are still there! I only know the empty niches.', dari: 'در این عکس هر دو پیکره هنوز است! مه فقط طاق‌های خالی را دیده‌ام.', secs: 5 },
+        { cam: () => { const p = P.position; f.root.position.set(p.x + 1.3, g.world.floorAt(p.x + 1.3, p.z - 0.6), p.z - 0.6); turn(m, f.position); face(m, f); f.yaw = Math.atan2(p.x - f.position.x, p.z - f.position.z); return two(m, () => P.position, () => f.position).a(); }, who: N, text: 'Everything is too far away here. I cannot see the hand in this one.', dari: 'اینجا همه چیز بسیار دور است. در این عکس دست معلوم نمی‌شود.', secs: 5 },
+        { cam: () => two(m, () => P.position, () => f.position).b(), who: F, text: 'Were the other two taken from nearer? Then I will come and measure there too.', dari: 'دو عکس دیگر از نزدیک گرفته شده؟ پس مه هم می‌آیم و آنجا را اندازه می‌گیرم.', secs: 5 },
       ]);
     } },
     { id: 'niche', back: (m) => { m.put(at(m, OFFICE.x, OFFICE.z, 0.9)); park(m, BIKE_AT.x, BIKE_AT.z, BIKE_AT.yaw); }, enter: async (m) => {
-      const g = m.g, P = g.player, my = bike(m), r = onRoad(g, -899, -568, 5); m.chat([[B + ' (phone)', 'Jan Mohsen! Ustad Zahra says I must look for three stones. I have found four hundred.', 'جان محسن! سه سنگ؟ مه چارصد تا یافتم!']]);
-      await m.reach('Ride to the road below the great niche', 'Basir is waiting there', () => vec(r), { r: 14, stop: true, car: my, carName: 'the saddle' }); await m.guard(g.ui.fade(1, 0.4)); m.people.get('farid')?.remove(); m.people.delete('farid'); m.people.get('zahra')?.remove(); m.people.delete('zahra');
+      const g = m.g, P = g.player, my = bike(m), r = onRoad(g, -899, -568, 5); m.chat([[B + ' (phone)', 'Jan Mohsen! Ustad Zahra says I must look for three stones. There are hundreds of stones here!', 'جان محسن! استاد زهرا می‌گوید سه سنگ را بپالم. اینجا صدها سنگ است!']]);
+      await m.reach(['Ride to the road below the great niche', 'به سرک پایین طاق کلان برو'], ['Basir is waiting there', 'بصیر آنجا منتظر است'], () => vec(r), { r: 14, stop: true, car: my, carName: ['on the motorbike', 'به موترسایکل'] }); await m.guard(g.ui.fade(1, 0.4)); m.people.get('farid')?.remove(); m.people.delete('farid'); m.people.get('zahra')?.remove(); m.people.delete('zahra');
       const print = await develop(m, NICHE, 'صلصال، ۱۳۵۲'); const s = { x: r.x + 6, z: r.z - 8 }; park(m, r.x + 11, r.z - 6.5, r.yaw); cut(m, s.x, s.z, NICHE.yaw); const b = m.person('basir', 'boy', B, at(m, s.x - 0.9, s.z - 1.1)); face(m, b); b.yaw = Math.atan2(s.x - b.position.x, s.z - b.position.z); turn(m, b.position); const c = two(m, () => P.position, () => b.position); void g.ui.fade(0, 0.5);
       await m.scene([
-        { cam: () => kid(m, b), who: B, text: 'Is he in it? Really in it? Show me!', dari: 'خودش در عکس است؟ راستی؟ نشان بته!', do: () => void b.play('talk_b', { loop: true }) },
-        { cam: c.a, who: N, text: 'First we find the place. This one was taken with a long lens.', dari: 'اول جایش را پیدا می‌کنیم.' },
+        { cam: () => kid(m, b), who: B, text: 'Is Salsal really in this picture? Show me!', dari: 'راستی صلصال در این عکس است؟ نشانم بده!', do: () => void b.play('talk_b', { loop: true }) },
+        { cam: c.a, who: N, text: 'Yes, but first we must find the place. This picture was taken from far away, with a long lens.', dari: 'بلی، مگر اول باید جایش را پیدا کنیم. این عکس را از دور گرفته، با لنز دراز.' },
         { cam: () => kid(m, b), who: B, text: 'What is a long lens?', dari: 'لنز دراز چیست؟', secs: 2.2 },
-        { cam: c.a, who: N, text: 'It makes you walk back first, and then it brings you closer.', dari: 'اول پس می‌روی، باز نزدیک می‌آوری.', secs: 4 },
-      ]); void b.play(null); b.follow(P.position, 3.2); g.ui.toast('Long lens', 'Scroll to zoom while you hold the picture up.');
-      await match(m, NICHE, print, { goal: 'Find the place of the second picture', stones: true, late: 'Not far from the road, on the side of the cliff. Three stones, one on top of the other.' }); b.follow(null);
+        { cam: c.a, who: N, text: 'It makes faraway things look near.', dari: 'چیزهای دور را نزدیک نشان می‌دهد.', secs: 4 },
+      ]); void b.play(null); b.follow(P.position, 3.2); g.ui.toast(['Long lens', 'لنز دراز'], ['Scroll to zoom while you hold the picture up.', 'وقتی عکس بالا است، با {Scroll} نزدیک و دور کن.']);
+      await match(m, NICHE, print, { goal: ['Find the place of the second picture', 'جای عکس دوم را پیدا کن'], stones: true, late: ['It is near the road, on the side of the cliff. Look for three stones, one on top of the other.', 'نزدیک سرک است، طرف کوه. سه سنگ را بپال که سر به سر مانده شده.'] }); b.follow(null);
       await then(m, NICHE, print, [
-        { secs: 0.8 }, { who: B, text: 'Do it again.', dari: 'یک بار دیگر.', secs: 3 },
-        { cam: () => { const p = P.position; const a = NICHE.yaw + 0.3, x = p.x + Math.sin(a) * 1.5, z = p.z + Math.cos(a) * 1.5; b.root.position.set(x, g.world.floorAt(x, z), z); turn(m, b.position); face(m, b); b.yaw = Math.atan2(p.x - b.position.x, p.z - b.position.z); return two(m, () => P.position, () => b.position).a(); }, who: N, text: 'He was tired, Basir. He stood there for fifteen hundred years.', dari: 'مانده شده بود، بصیر. یک‌ونیم هزار سال ایستاد.', secs: 4.6 },
-        { cam: () => kid(m, b), who: B, text: 'My grandmother says she used to say salaam to him. Every morning. I thought she meant the postman.', dari: 'بی‌بی‌ام هر صبح برایش سلام می‌داد.', secs: 5.6 },
-        { cam: () => two(m, () => P.position, () => b.position).a(), who: N, text: 'No hand in this one. One more. Shahmama.', dari: 'در این هم دست نیست. یک عکس دیگر: شهمامه.' },
+        { secs: 0.8 }, { who: B, text: 'He is so big! Show me again.', dari: 'چقدر کلان است! باز نشانم بده.', secs: 3 },
+        { cam: () => { const p = P.position; const a = NICHE.yaw + 0.3, x = p.x + Math.sin(a) * 1.5, z = p.z + Math.cos(a) * 1.5; b.root.position.set(x, g.world.floorAt(x, z), z); turn(m, b.position); face(m, b); b.yaw = Math.atan2(p.x - b.position.x, p.z - b.position.z); return two(m, () => P.position, () => b.position).a(); }, who: N, text: 'The statue stood there for fourteen hundred years, Basir.', dari: 'پیکره هزار و چارصد سال آنجا ایستاد بود، بصیر.', secs: 4.6 },
+        { cam: () => kid(m, b), who: B, text: 'My grandmother said hello to him every morning when she was a girl.', dari: 'بی‌بی‌ام وقتی دختر بود، هر صبح به او سلام می‌داد.', secs: 5.6 },
+        { cam: () => two(m, () => P.position, () => b.position).a(), who: N, text: 'The second hand is not in this one either. The last picture shows Shahmama, the smaller statue.', dari: 'در این هم دست دوم نیست. عکس آخر از شهمامه است، پیکره خردتر.' },
       ]);
     } },
     { id: 'foot', back: (m) => { const r = onRoad(m.g, -899, -568, 5); m.put(at(m, r.x + 6, r.z - 8, NICHE.yaw)); park(m, r.x + 11, r.z - 6.5, r.yaw); }, enter: async (m) => {
-      const g = m.g, P = g.player; await m.reach('Go to the foot of the small niche', 'Eight hundred metres along the cliff, then up the path', () => vec(at(m, FOOT.x + 1, FOOT.z + 1)), { r: 13 }); await m.guard(g.ui.fade(1, 0.4)); m.people.get('basir')?.remove(); m.people.delete('basir'); const v = P.vehicle; if (v) { g.vehicles.exit(); if (v === bike(m)) (v as Body).place(FOOT.x + 9, FOOT.z + 6, 1.2); }
+      const g = m.g, P = g.player; await m.reach(['Go to the foot of the small niche', 'به پای طاق خرد برو'], ['Eight hundred metres along the cliff, then up the path', 'هشتصد متر پهلوی کوه، باز از راه بالا'], () => vec(at(m, FOOT.x + 1, FOOT.z + 1)), { r: 13 }); await m.guard(g.ui.fade(1, 0.4)); m.people.get('basir')?.remove(); m.people.delete('basir'); const v = P.vehicle; if (v) { g.vehicles.exit(); if (v === bike(m)) (v as Body).place(FOOT.x + 9, FOOT.z + 6, 1.2); }
       const print = await m.guard(third(m)); cut(m, FOOT.x + 7, FOOT.z + 1.6, FOOT.yaw); const ring = raise(P, phone()); m.after(() => ring.end()); ring.up(1e9, true); void g.ui.fade(0, 0.5);
       await m.scene([
-        { cam: () => m.shot(() => P.position, P.yaw, { az: 0.6, d: 2.2, h: 1.6, look: 1.45, fov: 38 }), who: N, text: 'Ustad, I am at Shahmama. I see many stones. No three of them are friends.', dari: 'استاد، پیش شهمامه استم. سه سنگ نیست.', secs: 4.8 },
-        { who: Z + ' (phone)', text: 'The goats knocked them over in the first winter. He complained about those goats for thirty years.', dari: 'بزها چپه کرده بودند. سی سال از بزها گله داشت.', secs: 5.4 },
-        { who: Z + ' (phone)', text: 'You must do it with your own eyes. And exactly, please. One step is too much.', dari: 'با چشم خود پیدا کن. یک قدم هم زیاد است.', secs: 4.8 },
+        { cam: () => m.shot(() => P.position, P.yaw, { az: 0.6, d: 2.2, h: 1.6, look: 1.45, fov: 38 }), who: N, text: 'Ustad, I am at Shahmama. I cannot find the three stones.', dari: 'استاد، پیش شهمامه استم. سه سنگ را پیدا نمی‌کنم.', secs: 4.8 },
+        { who: Z + ' (phone)', text: 'They are not there any more. Goats knocked them over long ago.', dari: 'دیگر نیست. بزها بسیار سال پیش چپه‌اش کردند.', secs: 5.4 },
+        { who: Z + ' (phone)', text: 'You must find the place yourself. Walk slowly, and compare the picture with the cliff.', dari: 'باید جایش را خودت پیدا کنی. آهسته راه برو و عکس را با صخره برابر کن.', secs: 4.8 },
       ]); ring.down();
-      await match(m, FOOT, print, { goal: 'Find the place of the third picture', late: 'Look at the edge of the niche: how much rock is there between it and the caves on the left?' });
+      await match(m, FOOT, print, { goal: ['Find the place of the third picture', 'جای عکس سوم را پیدا کن'], late: ['Compare how much rock is between the niche and the caves on the left.', 'ببین بین طاق و مغاره‌های طرف چپ چقدر سنگ است.'] });
       const ring2 = raise(P, phone()); m.after(() => ring2.end());
       await then(m, FOOT, print, [
-        { cam: () => { ring2.up(1e9, true); return m.shot(() => P.position, P.yaw, { az: 0.5, d: 2, h: 1.6, look: 1.5, fov: 34 }); }, who: N, text: 'Ustad. There is a girl in it.', dari: 'استاد، یک دختر در عکس است.', secs: 3.4 },
-        { who: Z + ' (phone)', text: 'There was always a girl. Or a goat. What about her?', dari: 'همیشه یک دختر بود، یا یک بز. چی شده؟', secs: 4 },
-        { do: () => card(m, print, true), secs: 1.4 }, { who: N, text: 'She is ten, perhaps. She holds something in a scarf. Like bread. But nobody holds bread like that.', dari: 'ده‌ساله است. یک چیز در چادرش پیچیده. مثل نان، مگر نان را کسی همیطو نمی‌گیرد.', secs: 6 },
+        { cam: () => { ring2.up(1e9, true); return m.shot(() => P.position, P.yaw, { az: 0.5, d: 2, h: 1.6, look: 1.5, fov: 34 }); }, who: N, text: 'Ustad, there is a girl in this picture.', dari: 'استاد، در این عکس یک دختر است.', secs: 3.4 },
+        { who: Z + ' (phone)', text: 'Children often stood in his pictures. What about her?', dari: 'در عکس‌هایش بسیار وقت اولادها ایستاده بودند. این دختر چی؟', secs: 4 },
+        { do: () => card(m, print, true), secs: 1.4 }, { who: N, text: 'She is eight or nine. She is holding something in a scarf, very carefully.', dari: 'هشت یا نه ساله است. یک چیز را در دستمال پیچانده و بسیار به احتیاط گرفته.', secs: 6 },
         { who: Z + ' (phone)', text: 'How big is it?', dari: 'چقدر کلان است؟', secs: 2.4 }, { who: N, text: 'As big as a hand.', dari: 'به اندازه یک دست.', secs: 3 }, { do: () => card(m, print, false), secs: 0.8 },
       ]); ring2.down(); await m.wait(0.6);
     } },
     { id: 'tea', back: (m) => { m.put(at(m, FOOT.x + 7, FOOT.z + 2, 0.6)); park(m, FOOT.x + 9, FOOT.z + 6, 1.2); }, enter: async (m) => {
-      const g = m.g, P = g.player; m.chat([[Z + ' (phone)', 'Ask your uncle. He is old enough, and he forgets nothing that is not his business.', 'از کاکایت پرسان کو. او همه را می‌شناسد.']]);
-      /* two rides are enough: the third is a cut */ const s = spot(g, 'tea_seat_uncle'), o = outside(g), r = onRoad(g, o.x, o.z, 3.4, 80); await m.wait(4.6); await m.guard(g.ui.fade(1, 0.6)); park(m, r.x + Math.cos(r.yaw) * 3.2, r.z - Math.sin(r.yaw) * 3.2, r.yaw); m.put(o); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); await m.wait(0.5); void g.ui.fade(0, 0.6); await m.use('Sit down with Kaka Qurban', 'Walk to him and press E', 'tea_seat_player', 'Sit down for tea', 4.5);
+      const g = m.g, P = g.player; m.chat([[Z + ' (phone)', 'Then that may be the second hand! We must find this girl. Ask your uncle, he knows everybody here.', 'پس شاید همان دست دوم باشد! باید این دختر را پیدا کنیم. از کاکایت پرسان کن، او همه را می‌شناسد.']]);
+      /* two rides are enough: the third is a cut */ const s = spot(g, 'tea_seat_uncle'), o = outside(g), r = onRoad(g, o.x, o.z, 3.4, 80); await m.wait(4.6); await m.guard(g.ui.fade(1, 0.6)); park(m, r.x + Math.cos(r.yaw) * 3.2, r.z - Math.sin(r.yaw) * 3.2, r.yaw); m.put(o); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); await m.wait(0.5); void g.ui.fade(0, 0.6); await m.use(['Sit down with Kaka Qurban', 'پیش کاکا قربان بشین'], ['Walk to him and press E', 'پیشش برو و {E} را بزن'], 'tea_seat_player', ['Sit down for tea', 'برای چای بشین'], 4.5);
       const me = spot(g, 'tea_seat_player'); await m.guard(g.ui.fade(1, 0.4)); const print = await m.guard(third(m)); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position); m.after(() => g.ui.over(null), true); await m.wait(0.5); void g.ui.fade(0, 0.5);
-      const c = two(m, () => vec(me), () => vec(s), true, true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
+      shade(m, vec(me), vec(s)); const c = two(m, () => vec(me), () => vec(s), true, true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
       await m.scene([
-        { cam: c.both, who: N, text: 'Kaka, look at this one. Do you know her?', dari: 'کاکا، این را سیل کو. می‌شناسی؟', do: () => { mine.up(1.5); g.audio.play('sip', { vol: 0.8 }); } },
-        { cam: c.b, do: () => card(m, print, true), secs: 1.2 }, { who: K, text: 'Where are my glasses? I do not need my glasses. That is Gul!', dari: 'عینکم کجاست؟ عینک کار نیست. ای خو گل است!', secs: 4.6 },
-        { who: K, text: 'She once hit me with a snowball. It had a stone in it. Here. You can still feel it when it rains.', dari: 'یک بار با برف زد مرا. در بینش سنگ بود!', secs: 5.4, do: () => card(m, print, false) },
-        { cam: c.a, who: N, text: 'Where is she now?', dari: 'حالی کجاست؟', secs: 2.2 },
-        { cam: c.b, who: K, text: 'They left in the hard years. Everybody left. Some came back and did not say so.', dari: 'در سال‌های سخت رفتند. هرکس پس آمد، چیزی نگفت.', secs: 5 },
-        { who: K, text: 'You are the second one today who asks. A man was here this morning. A guest, from the city. Clean car. In this valley! He wants copies of the same picture, and he pays before he drinks.', dari: 'امروز نفر دوم استی. صبح یک مهمان از شهر آمده بود، موترش پاک پاک!', secs: 8, do: () => { his.up(1.6); g.audio.play('sip', { pos: k.position }); } },
-        { cam: c.a, who: N, text: 'Nobody has seen this picture for fifty years.', dari: 'پنجاه سال این عکس را کسی ندیده.', secs: 3.6 },
-        { cam: c.b, who: K, text: 'That is what I told him. He smiled. I did not like how his shoes looked. Like nobody had ever walked in them.', dari: 'همین را گفتم. خنده کرد. بوت‌هایش هیچ راه نرفته بود.', secs: 6 }, { cam: c.both, secs: 1.8 },
+        { cam: c.both, who: N, text: 'Kaka, look at this picture. Do you know this girl?', dari: 'کاکا، این عکس را سیل کن. این دختر را می‌شناسی؟', do: () => { mine.up(1.5); g.audio.play('sip', { vol: 0.8 }); } },
+        { cam: c.b, do: () => card(m, print, true), secs: 1.2 }, { who: K, text: 'Where are my glasses? No, I do not need them. That is Gul!', dari: 'عینکم کجاست؟ نی، کار نیست. این خو گل است!', secs: 4.6 },
+        { who: K, text: 'She once hit me with a snowball, and there was a stone in it! It still hurts when it rains.', dari: 'یک بار مرا با گلوله برفی زد، در بینش سنگ بود! هنوز وقت باران درد می‌کند.', secs: 5.4, do: () => card(m, print, false) },
+        { cam: c.a, who: N, text: 'Where is she now?', dari: 'حالا کجاست؟', secs: 2.2 },
+        { cam: c.b, who: K, text: 'In the war her family left the valley, like many others. Perhaps she has come back. I do not know.', dari: 'در جنگ فامیلش از دره رفت، مثل بسیار مردم. شاید پس آمده باشد. نمی‌فهمم.', secs: 5 },
+        { who: K, text: 'But you are the second one today who asks me about her!', dari: 'مگر تو امروز نفر دوم استی که از او پرسان می‌کنی!', secs: 8, do: () => { his.up(1.6); g.audio.play('sip', { pos: k.position }); } }, { who: K, text: 'This morning a guest from the city was here, with a very clean car. He showed me the same picture.', dari: 'صبح یک مهمان از شهر آمده بود، با یک موتر بسیار پاک. همین عکس را نشانم داد.' },
+        { cam: c.a, who: N, text: 'Why does he have this picture? What does he want from her?', dari: 'این عکس پیش او چی می‌کند؟ از او چی می‌خواهد؟', secs: 3.6 },
+        { cam: c.b, who: K, text: 'I asked him that too. He only smiled. I do not trust him.', dari: 'مه هم همین را پرسان کردم. فقط خنده کرد. سرش باور ندارم.', secs: 6 }, { cam: c.both, secs: 1.8 },
       ]);
     } },
   ],

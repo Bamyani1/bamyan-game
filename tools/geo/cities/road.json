@@ -1,0 +1,12 @@
+{
+  "about": "The road from Islam Qala to Herat near the station Rozanak (mission 27), 18 tiles of 1024 m in a strip: road, small bridges over dry streams, the railway beside it",
+  "corner": [34.455, 61.468],
+  "size": [9, 2],
+  "base": 780,
+  "far_dem": ["N33_00_E060_00", "N33_00_E061_00", "N34_00_E060_00", "N34_00_E061_00"],
+  "dry_beds": true,
+  "embankment": 1.2,
+  "canopy": "123012133",
+  "above": {"year": 2020, "colour": [8, 9]},
+  "main_rivers": {}
+}

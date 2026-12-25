@@ -1,5 +1,5 @@
 /** Houses, yard walls, poles and bridges of the valley tiles near the camera. A worker plans and builds them with the code of the town; here finished arrays go to the graphics card, one mesh in a frame. */
-import * as THREE from 'three';
+import * as THREE from 'three'; import { here } from '../../city'; import type { Lists } from '../live'; import { Evening, rebase } from './evening';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
@@ -13,18 +13,18 @@ const CS = 64, ROW = WRAP * CELLS, /** colliders for one frame */ SOLIDS = 160;
 interface Slot { t: Tile; lod: number; cx: number; cz: number; x0: number; z0: number; state: 0 | 1 | 2; mesh: THREE.Mesh | null; /** kind, x, y, z, yaw, tint of parked bikes, in the world */ parked: number[]; p: number }
 type Floor = (x: number, z: number, y: number) => number | null;
 /** Also the tag of its colliders. */
-interface Tile { i: number; k: number; L: LayoutOut | null; slots: Slot[][]; /** colliders handed over so far */ solid: number; /** any near or middle mesh here or on its way */ live: boolean; wires: THREE.Mesh | null; lights: THREE.Points | null }
+interface Tile { i: number; k: number; L: LayoutOut | null; slots: Slot[][]; /** colliders handed over so far */ solid: number; /** any near or middle mesh here or on its way */ live: boolean; wires: THREE.Mesh | null; lights: THREE.Points | null; /** where the numbers of its shops begin (evening.ts) */ base?: number }
 const first = (a: Slot, b: Slot) => a.p - b.p;
 export class Village {
   /** The other end goes to the ground worker: it sends each unpacked tile here itself (TileIn in village.types.ts). */ readonly port: MessagePort;
   /** The materials are there. Tiles may be entered before. */ ready: Promise<void>;
   private W = new Worker(new URL('./village.worker.ts', import.meta.url), { type: 'module' }); private root = new THREE.Group(); private tiles = new Map<number, Tile>(); private floors = new Map<number, { t: Tile; f: Floor }[]>();
   private mask = new Uint8Array(ROW * ROW); private maskTex = new THREE.DataTexture(this.mask, ROW, ROW, THREE.RedFormat); private mats: THREE.MeshStandardMaterial[] = []; private deps: THREE.MeshDepthMaterial[] = []; private wireMat = wireMaterial(); private lightMat: THREE.PointsMaterial | null = null;
-  private pending = new Map<number, Slot>(); private inbox: { s: Slot; d: CellOut }[] = []; private solids: Tile[] = []; private want: Slot[] = []; private busy = 0; private n = 0; private broken = false;
+  private evening: Evening; private pending = new Map<number, Slot>(); private inbox: { s: Slot; d: CellOut }[] = []; private solids: Tile[] = []; private want: Slot[] = []; private busy = 0; private n = 0; private broken = false;
   private acc = 1; private lack = 0; /** where the camera is going, metres per second */ private vx = 0; private vz = 0; private ox = 1e9; private oz = 0; private fast = false; /** metres of the camera above the houses */ private hy = 0;
   constructor(private g: Game, j: ValleyJson) {
-    const c = new MessageChannel(), w = g.world, M = this.maskTex; this.port = c.port1; M.minFilter = M.magFilter = THREE.NearestFilter; M.needsUpdate = true; this.root.name = 'villages'; g.scene.add(this.root); g.engine.adoptMaterial(this.wireMat);
-    const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2 }; this.W.postMessage(hello, [c.port2]);
+    const c = new MessageChannel(), w = g.world, M = this.maskTex; this.port = c.port1; this.evening = new Evening(g); M.minFilter = M.magFilter = THREE.NearestFilter; M.needsUpdate = true; this.root.name = 'villages'; g.scene.add(this.root); g.engine.adoptMaterial(this.wireMat);
+    const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2, city: here }; this.W.postMessage(hello, [c.port2]);
     this.W.onerror = (e) => { this.broken = true; console.error('village worker: ' + e.message); }; this.W.onmessage = (e: MessageEvent<LayoutOut | CellOut>) => { const d = e.data; if (d.t === 'layout') this.plan(d); else { const s = this.pending.get(d.key); this.pending.delete(d.key); this.busy--; if (s) this.inbox.push({ s, d }); } };
     w.floors.push((x, z, y) => { const L = this.floors.get(tileKey(tileAt(x), tileAt(z))); if (!L) return null; let r: number | null = null; for (const q of L) { const v = q.f(x, z, y); if (v !== null && v <= y + 1 && (r === null || v > r)) r = v; } return r; });
     this.ready = townTex.then((t) => { const T = { ...t, mask: M }; this.mats = [0, 1, 2].map((l) => townMaterial(T, l)); this.deps = [0, 1, 2].map((l) => townDepth(T, l, g.engine.uniforms.gSeason)); this.mats.forEach((m) => g.engine.adoptMaterial(m)); });
@@ -34,7 +34,7 @@ export class Village {
   leave(i: number, k: number) {
     const q = tileKey(i, k), t = this.tiles.get(q); if (!t) return; this.tiles.delete(q); const bye: In = { t: 'drop', i, k }; this.W.postMessage(bye); if (!t.L) return;
     for (const L of t.slots) for (const s of L) this.drop(s); for (const [key, s] of this.pending) if (s.t === t) this.pending.delete(key); this.inbox = this.inbox.filter((d) => d.s.t !== t); this.solids = this.solids.filter((d) => d !== t);
-    for (const [key, L] of this.floors) { const r = L.filter((f) => f.t !== t); if (r.length) this.floors.set(key, r); else this.floors.delete(key); } for (const o of [t.wires, t.lights]) if (o) { this.root.remove(o); o.geometry.dispose(); } this.g.physics.unstream(t); this.g.world.flues.delete(-2 - q); this.g.world.fires.delete(-2 - q); this.refresh();
+    for (const [key, L] of this.floors) { const r = L.filter((f) => f.t !== t); if (r.length) this.floors.set(key, r); else this.floors.delete(key); } for (const o of [t.wires, t.lights]) if (o) { this.root.remove(o); o.geometry.dispose(); } this.g.physics.unstream(t); this.g.world.flues.delete(-2 - q); this.g.world.fires.delete(-2 - q); this.g.world.live.drop(-2 - q); this.refresh();
   }
   /** The far houses of the tile are in the scene: the light layer may go. True as well for a tile without houses. */
   shown(i: number, k: number) { const t = this.tiles.get(tileKey(i, k)); return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || through(this.g, s.mesh))); }
@@ -45,13 +45,15 @@ export class Village {
   /** Meshes near the camera, and plans of tiles near it, that are still missing. */
   get missing() { return this.broken ? 0 : this.lack; }
   /** At most one mesh goes to the scene. Returns the milliseconds spent. */
+  /** What the shops of tiles are closed with, to be drawn once while loading. */
+  kit() { return this.evening.kit(); }
   update(dt: number): number {
-    if (!this.tiles.size) return 0; const t0 = performance.now(); if (this.mats.length) { const d = this.inbox.shift(); if (d) this.show(d.s, d.d); } const t = this.solids[0]; if (t && this.harden(t)) this.solids.shift();
+    if (!this.tiles.size) return 0; this.evening.update(dt); const t0 = performance.now(); if (this.mats.length) { const d = this.inbox.shift(); if (d) this.show(d.s, d.d); } const t = this.solids[0]; if (t && this.harden(t)) this.solids.shift();
     const e = this.g.engine; this.acc += dt; if (this.acc > 0.15) { this.choose(this.acc); this.acc = 0; for (const q of this.tiles.values()) if (q.wires) q.wires.visible = q.wires.geometry.boundingBox!.distanceToPoint(this.g.camera.position) < 425; }
     const px = this.wireMat.userData.px as { value: number } | undefined; if (px) px.value = (2 * Math.tan((this.g.camera.fov * Math.PI) / 360)) / Math.max(1, e.renderer.domElement.height); const night = e.uniforms.gNight.value > 0.05; for (const q of this.tiles.values()) if (q.lights) q.lights.visible = night; return performance.now() - t0;
   }
   private plan(L: LayoutOut) {
-    const q = tileKey(L.i, L.k), t = this.tiles.get(q); if (!t) { const bye: In = { t: 'drop', i: L.i, k: L.k }; this.W.postMessage(bye); return; } if (t.L) return; t.L = L; this.solids.push(t); this.acc = 1; if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues); if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
+    const q = tileKey(L.i, L.k), t = this.tiles.get(q); if (!t) { const bye: In = { t: 'drop', i: L.i, k: L.k }; this.W.postMessage(bye); return; } if (t.L) return; t.L = L; this.solids.push(t); this.acc = 1; if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues); if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires); { const { doors, doorSize, shops, halls, seats } = L, l: Partial<Lists> = {}; if (doors.length) l.doors = doors; if (doorSize) l.doorSize = doorSize; if (shops) { t.base = this.evening.take(-2 - q, shops.length); l.shops = shops; } if (halls) l.halls = halls; if (seats) l.seats = seats; this.g.world.live.add(-2 - q, l); }
     for (let l = 0; l < 3; l++) { const n = SPAN[l]; for (let k = 0; k < CELLS; k += n) for (let i = 0; i < CELLS; i += n) { let any = false; for (let a = 0; a < n && !any; a++) for (let b = 0; b < n; b++) if (L.occ[(k + a) * CELLS + i + b]) { any = true; break; } if (any) t.slots[l].push({ t, lod: l, cx: i, cz: k, x0: edgeOf(L.i) + i * CS, z0: edgeOf(L.k) + k * CS, state: 0, mesh: null, parked: [], p: 0 }); } }
     for (const s of t.slots[2]) this.request(s);
     const F = L.floors; for (let o = 0; o < F.length; o += 7) { const [x, z, ax, az, hw, hd, y] = F.subarray(o, o + 7), e = Math.hypot(hw, hd); this.addFloor(t, x - e, z - e, x + e, z + e, (a, b) => { const dx = a - x, dz = b - z; return Math.abs(dx * ax + dz * az) <= hw && Math.abs(dz * ax - dx * az) <= hd ? y : null; }); } for (const R of L.ramps) this.addRamp(t, R);
@@ -96,7 +98,7 @@ export class Village {
   private request(s: Slot) { s.state = 1; if (s.lod < 2) s.t.live = true; this.busy++; const key = ++this.n, q: In = { t: 'cell', key, i: s.t.i, k: s.t.k, lod: s.lod, cx: s.cx, cz: s.cz, span: SPAN[s.lod] }; this.pending.set(key, s); this.W.postMessage(q); }
   private show(s: Slot, d: CellOut) {
     if (d.gone) { s.state = 0; return; } const c = d.g; s.state = 2; s.parked = d.parked; if (c) {
-      const q = toGeometry(c), m = new THREE.Mesh(q, this.mats[s.lod]), V = this.g.engine.view, cam = this.g.camera.position, M = this.mask, over = s.lod ? 2.5 - s.lod : 9; m.name = `village${s.lod}`; m.castShadow = s.lod < 2; m.receiveShadow = true; m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k)); m.matrixAutoUpdate = false; m.updateMatrix();
+      if (s.t.base) rebase(c.e, s.t.base); const q = toGeometry(c), m = new THREE.Mesh(q, this.mats[s.lod]), V = this.g.engine.view, cam = this.g.camera.position, M = this.mask, over = s.lod ? 2.5 - s.lod : 9; m.name = `village${s.lod}`; m.castShadow = s.lod < 2; m.receiveShadow = true; m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k)); m.matrixAutoUpdate = false; m.updateMatrix();
       q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z) && through(this.g, m); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
     if (s.lod < 2) this.refresh();
   }

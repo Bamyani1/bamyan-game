@@ -1788,5 +1788,573 @@
   "licence": "CC0 1.0",
   "item": "SSE_Library_VEHICLES",
   "file": "ATV/VEHAtv_VW dune buggy starts & drives around_CS_USC.flac"
+ },
+ "light": {
+  "title": "R10-48-Light but Quick Steps on Ground",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_2",
+  "file": "R10-48-Light but Quick Steps on Ground.flac"
+ },
+ "wolfh": {
+  "title": "ANMLWdog_Wolf howls with reverb",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ANIMALS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_ANIMALS",
+  "file": "DOG WILD/ANMLWdog_Wolf howls with reverb_CS_USC.flac"
+ },
+ "pant1": {
+  "title": "R24-17-Fast Dog Panting",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Dogs",
+  "file": "R24-17-Fast Dog Panting.flac"
+ },
+ "growl3": {
+  "title": "G12-46-Growls and Snarls",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_12_Animals",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_12_Animals",
+  "file": "G12-46-Growls and Snarls.flac"
+ },
+ "big1": {
+  "title": "R01-52-Large Dog Barking",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Dogs",
+  "file": "R01-52-Large Dog Barking.flac"
+ },
+ "whim1": {
+  "title": "R01-13-Dog Whimpering",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Dogs",
+  "file": "R01-13-Dog Whimpering.flac"
+ },
+ "feed": {
+  "title": "R17-04-Delayed Feedback",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Sci-Fi",
+  "file": "R17-04-Delayed Feedback.flac"
+ },
+ "ehum": {
+  "title": "R21-41-Electric Light Hum",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Sci-Fi",
+  "file": "R21-41-Electric Light Hum.flac"
+ },
+ "stat": {
+  "title": "COMStatic_Shortwave radio with electrical noises &",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_COMMUNICATIONS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_COMMUNICATIONS",
+  "file": "STATIC/COMStatic_Shortwave radio with electrical noises &_CS_USC.flac"
+ },
+ "typap": {
+  "title": "R17-47-Typewriter and Paper",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Communications",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Communications",
+  "file": "R17-47-Typewriter and Paper.flac"
+ },
+ "chain1": {
+  "title": "CHAINMvmt_Rattling chains or spurs; high metal clinks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CHAINS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_CHAINS",
+  "file": "MOVEMENT/CHAINMvmt_Rattling chains or spurs; high metal clinks_CS_USC.flac"
+ },
+ "alarm": {
+  "title": "ALRMClok_Mechanical alarm clock ringing; two different",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ALARMS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_ALARMS",
+  "file": "CLOCK/ALRMClok_Mechanical alarm clock ringing; two different_CS_USC.flac"
+ },
+ "msw": {
+  "title": "MECHSwtch_Footsteps; turning off several light switches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_MECHANICAL",
+  "file": "SWITCH/MECHSwtch_Footsteps; turning off several light switches_CS_USC.flac"
+ },
+ "barrel": {
+  "title": "METLImpt_Metal barrel being hit with wooden hammer;",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Metal barrel being hit with wooden hammer;_CS_USC.flac"
+ },
+ "anvil": {
+  "title": "METLImpt_Blacksmith hitting anvil with hammer; two",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Blacksmith hitting anvil with hammer; two_CS_USC.flac"
+ },
+ "hbr2": {
+  "title": "R15-52-Man Breathing In and Out",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-52-Man Breathing In and Out.flac"
+ },
+ "g_W_27": {
+  "title": "The Free Firearm Sound Effects Library: Tikka, W_27",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Tikka/W_27.wav"
+ },
+ "g_D_26": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_26",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_26.wav"
+ },
+ "g_O_15": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_15",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_15.wav"
+ },
+ "g_B_16": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_16",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_16.wav"
+ },
+ "g_O_5": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_5",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_5.wav"
+ },
+ "g_O_1": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_1",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_1.wav"
+ },
+ "g_D_31": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_31",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_31.wav"
+ },
+ "g_O_17": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_17",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_17.wav"
+ },
+ "g_A_39": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_39",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_39.wav"
+ },
+ "g_O_4": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_4",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_4.wav"
+ },
+ "g_B_23": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_23",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_23.wav"
+ },
+ "g_A_41": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_41",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_41.wav"
+ },
+ "g_D_25": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_25",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_25.wav"
+ },
+ "g_O_20": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_20",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_20.wav"
+ },
+ "g_B_17": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_17",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_17.wav"
+ },
+ "g_A_33": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_33",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_33.wav"
+ },
+ "g_D_24": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_24",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_24.wav"
+ },
+ "g_O_0": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_0",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_0.wav"
+ },
+ "g_G_20": {
+  "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_20",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Carl Gustav M45/G_20.wav"
+ },
+ "g_O_18": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_18",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_18.wav"
+ },
+ "g_B_18": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_18",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_18.wav"
+ },
+ "g_T_10": {
+  "title": "The Free Firearm Sound Effects Library: Savage 10, T_10",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Savage 10/T_10.wav"
+ },
+ "g_A_40": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_40",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_40.wav"
+ },
+ "g_O_16": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_16",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_16.wav"
+ },
+ "g_A_35": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_35",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_35.wav"
+ },
+ "g_G_13": {
+  "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_13",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Carl Gustav M45/G_13.wav"
+ },
+ "g_D_29": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_29",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_29.wav"
+ },
+ "g_B_14": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_14",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_14.wav"
+ },
+ "g_G_31": {
+  "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_31",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Carl Gustav M45/G_31.wav"
+ },
+ "g_O_19": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_19",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_19.wav"
+ },
+ "g_B_22": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_22",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_22.wav"
+ },
+ "g_G_19": {
+  "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_19",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Carl Gustav M45/G_19.wav"
+ },
+ "g_D_23": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_23",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_23.wav"
+ },
+ "g_B_24": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_24",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_24.wav"
+ },
+ "g_D_32": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_32",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_32.wav"
+ },
+ "g_A_34": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_34",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_34.wav"
+ },
+ "g_O_14": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_14",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_14.wav"
+ },
+ "g_D_28": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_28",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_28.wav"
+ },
+ "g_B_15": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_15",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_15.wav"
+ },
+ "g_G_25": {
+  "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_25",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Carl Gustav M45/G_25.wav"
+ },
+ "g_B_21": {
+  "title": "The Free Firearm Sound Effects Library: Springfield 1917, B_21",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Springfield 1917/B_21.wav"
+ },
+ "g_A_42": {
+  "title": "The Free Firearm Sound Effects Library: 1911, A_42",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/1911/A_42.wav"
+ },
+ "g_G_14": {
+  "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_14",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Carl Gustav M45/G_14.wav"
+ },
+ "g_O_3": {
+  "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_3",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/Benelli Nova/O_3.wav"
+ },
+ "g_D_30": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_30",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_30.wav"
+ },
+ "g_D_27": {
+  "title": "The Free Firearm Sound Effects Library: AR-15, D_27",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_27.wav"
+ },
+ "act_men": {
+  "title": "R24-03-Several Men Shouting Individually",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_2",
+  "file": "R24-03-Several Men Shouting Individually.flac"
+ },
+ "act_grunts": {
+  "title": "R15-27-Men Grunting",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-27-Men Grunting.flac"
+ },
+ "act_pain": {
+  "title": "R15-29-Man Grunting in Pain",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-29-Man Grunting in Pain.flac"
+ },
+ "act_heart": {
+  "title": "R15-45-Heart Beat",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Mixed",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Mixed",
+  "file": "R15-45-Heart Beat.flac"
+ },
+ "act_mgrunt": {
+  "title": "R19-16-Male Grunts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_2",
+  "file": "R19-16-Male Grunts.flac"
+ },
+ "act_cattle": {
+  "title": "R21-19-Man Shout for Cattle Drive",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-19-Man Shout for Cattle Drive.flac"
+ },
+ "act_puff": {
+  "title": "R15-33-Man Out of Breath",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-33-Man Out of Breath.flac"
+ },
+ "act_cattle2": {
+  "title": "R21-22-Cowboy Shouts at Cattle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-22-Cowboy Shouts at Cattle.flac"
+ },
+ "act_groan": {
+  "title": "R21-08-Man Moans",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-08-Man Moans.flac"
  }
 }

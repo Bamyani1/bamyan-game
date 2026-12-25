@@ -1,6 +1,6 @@
 /** Paints every town surface into two texture arrays (colour + tint mask, normal + roughness + AO). Runs once in a worker. */
 import { L, rng, hex } from './mb';
-const S = 512, N = S * S, NL = 50;
+const S = 512, N = S * S, NL = 51;
 const lat = (P: number, seed: number) => { const r = rng(seed); return Float32Array.from({ length: P * P }, () => r()); };
 /** Tileable fractal noise, 0..1, mean about 0.5. */
 function fbm(P: number, oct: number, seed: number, gain = 0.5) {
@@ -13,7 +13,7 @@ let A: Float32Array, B: Float32Array, C: Float32Array, W: Float32Array;
 const ss = (a: number, b: number, x: number) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** Bakes height H and roughness R into the normal layer. */
 function bake(l: number, k: number) {
-  const o = l * N * 4; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, dx = (H[y * S + ((x + 1) & (S - 1))] - H[y * S + ((x + S - 1) & (S - 1))]) * k, dy = (H[((y + 1) & (S - 1)) * S + x] - H[((y + S - 1) & (S - 1)) * S + x]) * k; const q = 1 / Math.sqrt(dx * dx + dy * dy + 1); const j = o + i * 4; nor[j] = 127.5 - dx * q * 127.5; nor[j + 1] = 127.5 + dy * q * 127.5; nor[j + 2] = Math.max(0, Math.min(255, R[i] * 255)); const av = (H[((y + 5) & (S - 1)) * S + x] + H[((y + S - 5) & (S - 1)) * S + x] + H[y * S + ((x + 5) & (S - 1))] + H[y * S + ((x + S - 5) & (S - 1))]) / 4; nor[j + 3] = 255 * Math.max(0.35, Math.min(1, 1 - (av - H[i]) * k * 0.09)); }
+  const o = l * N * 4; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, dx = (H[y * S + ((x + 1) & (S - 1))] - H[y * S + ((x + S - 1) & (S - 1))]) * k, dy = (H[((y + 1) & (S - 1)) * S + x] - H[((y + S - 1) & (S - 1)) * S + x]) * k; const q = 1 / Math.sqrt(dx * dx + dy * dy + 1); const j = o + i * 4; nor[j] = 127.5 - dx * q * 127.5; nor[j + 1] = 127.5 - dy * q * 127.5; nor[j + 2] = Math.max(0, Math.min(255, R[i] * 255)); const av = (H[((y + 5) & (S - 1)) * S + x] + H[((y + S - 5) & (S - 1)) * S + x] + H[y * S + ((x + 5) & (S - 1))] + H[y * S + ((x + S - 5) & (S - 1))]) / 4; nor[j + 3] = 255 * Math.max(0.35, Math.min(1, 1 - (av - H[i]) * k * 0.09)); }
 }
 type Px = (i: number, x: number, y: number, o: number[]) => void;
 /** o: r, g, b (0..255), mask 0..1, height, roughness */
@@ -40,7 +40,7 @@ function generate() {
   per(L.SHUTTER, 6, (i, _x, y, o) => { const p = (y % 32) / 32, h = Math.sin(p * Math.PI); const rust = ss(0.6, 0.72, A[i] * 0.6 + B[i] * 0.45 + (p < 0.12 ? 0.08 : 0)); const n = (W[i] - 0.5) * 14 + (A[i] - 0.5) * 30; const s = 0.72 + h * 0.28; o[0] = (214 + n) * s * (1 - rust) + 128 * rust; o[1] = (214 + n) * s * (1 - rust) + 82 * rust; o[2] = (212 + n) * s * (1 - rust) + 52 * rust; o[3] = 1 - rust * 0.9; o[4] = h * 1.2; o[5] = 0.5 + rust * 0.4 + A[i] * 0.15; });
   per(L.CORR, 7, (i, x, _y, o) => { const h = 0.5 + 0.5 * Math.cos(((x % 42.667) / 42.667) * Math.PI * 2); const rust = ss(0.52, 0.7, A[i] * 0.6 + B[(i * 3) % N] * 0.45); const n = (A[i] - 0.5) * 34; const s = 0.78 + h * 0.22; o[0] = ((200 + n) * (1 - rust) + 138 * rust) * s; o[1] = ((202 + n) * (1 - rust) + 88 * rust) * s; o[2] = ((202 + n) * (1 - rust) + 58 * rust) * s; o[3] = 1 - rust * 0.8; o[4] = h * 1.5; o[5] = 0.42 + rust * 0.5; });
   per(L.CONCRETE, 3, (i, x, y, o) => { const seam = ss(3, 0, Math.min(y % 128, 128 - (y % 128))) * 0.5 + (((x % 256) - 30) ** 2 + ((y % 128) - 64) ** 2 < 36 ? 1 : 0); const pit = ss(0.72, 0.8, W[i]) * 0.5, n = (A[i] - 0.5) * 44 + (C[i] - 0.5) * 20; o[0] = 158 + n - seam * 26 - pit * 26; o[1] = 154 + n - seam * 26 - pit * 26; o[2] = 146 + n - seam * 26 - pit * 25; o[4] = B[i] * 0.25 - seam * 0.2 - pit * 0.12; o[5] = 0.9; });
-  per(L.BRICK, 5, (i, x, y, o) => { const [q, id] = brick(x, y, 85.34, 32, 2.6, 2); const n = (W[i] - 0.5) * 34 + (A[i] - 0.5) * 26, t = (id - 0.5) * 44; o[0] = (174 + n + t) * q + 156 * (1 - q); o[1] = (118 + n + t * 0.7) * q + 146 * (1 - q); o[2] = (84 + n * 0.9 + t * 0.5) * q + 130 * (1 - q); o[4] = q * 0.55 + W[i] * 0.12; o[5] = 0.92; });
+  per(L.BRICK, 5, (i, x, y, o) => { const [q, id] = brick(x, y, 85.34, 32, 2.6, 2); const n = (W[i] - 0.5) * 34 + (A[i] - 0.5) * 26, t = (id - 0.5) * 44; o[0] = (188 + n + t) * q + 156 * (1 - q); o[1] = (134 + n + t * 0.7) * q + 146 * (1 - q); o[2] = (98 + n * 0.9 + t * 0.5) * q + 130 * (1 - q); o[4] = q * 0.55 + W[i] * 0.12; o[5] = 0.92; });
   { // rubble: uneven round stones of two sizes sticking out of mud
     const sd = rng(0.55), sets = ([[8, 0.6, 1], [17, 0.54, 0.6]] as const).map(([P, R, up]) => ({ P, up, c: S / P, q: Array.from({ length: P * P }, (_v, k) => { const a = (sd() - 0.5) * 1.3, rx = (S / P) * R * (0.72 + sd() * 0.42); return [((k % P) + 0.5 + (sd() - 0.5) * 0.62) * (S / P), (Math.floor(k / P) + 0.5 + (sd() - 0.5) * 0.62) * (S / P), Math.cos(a), Math.sin(a), 1 / rx, 1 / (rx * (0.58 + sd() * 0.3)), sd(), sd()]; }) }));
     const wrap = (d: number) => (d > S / 2 ? d - S : d < -S / 2 ? d + S : d);
@@ -123,17 +123,58 @@ function generate() {
   col.copyWithin(L.MUDFAC * N * 4, L.MUD * N * 4, (L.MUD + 1) * N * 4); nor.copyWithin(L.MUDFAC * N * 4, L.MUD * N * 4, (L.MUD + 1) * N * 4);
 }
 /** Photo textures replace the painted ones when the asset pack has them; brightness is matched so tints keep working. */
-const USE: [number, string[], boolean][] = [[L.MUD, ['mud_plaster', 'mudplaster', 'straw_plaster', 'mud_wall'], false], [L.BRICKMUD, ['mudbrick', 'mud_brick'], false], [L.PLASTER, ['plaster', 'painted_plaster'], true], [L.PLANKS, ['planks', 'wood_planks'], false], [L.SHUTTER, ['shutter'], true], [L.CORR, ['corrugated', 'corrugated_iron'], true], [L.CONCRETE, ['concrete'], false], [L.BRICK, ['brick', 'bricks'], false], [L.STONE, ['stone_wall', 'rubble', 'stone'], false], [L.ROOF, ['roof_mud'], false], [L.SACK, ['burlap', 'sack'], true], [L.WOOD, ['bark', 'wood', 'old_wood'], false]];
+const USE: [number, string[], boolean][] = [[L.MUD, ['mud_plaster', 'mudplaster', 'straw_plaster', 'mud_wall'], false], [L.BRICKMUD, ['mudbrick', 'mud_brick'], false], [L.PLASTER, ['plaster', 'painted_plaster'], true], [L.PLANKS, ['planks', 'wood_planks'], false], [L.SHUTTER, ['painted_shutter'], true], [L.CORR, ['corrugated_metal'], true], [L.CONCRETE, ['concrete'], false], [L.BRICK, ['brick', 'bricks'], false], [L.STONE, ['stone_wall', 'rubble', 'stone'], false], [L.ROOF, ['roof_mud'], false], [L.SACK, ['burlap', 'sack'], true], [L.WOOD, ['bark', 'wood', 'old_wood'], false]];
 /** Blends the far edges of a layer into the near ones so it repeats without a break, and lifts black stains. */
 function seamless(o: number) {
   const B = S >> 3; for (let i = 0; i < N * 4; i += 4) { const l = (col[o + i] + col[o + i + 1] + col[o + i + 2]) / 3; if (l < 92) { const k = (92 + l) / (2 * Math.max(l, 6)); for (let c = 0; c < 3; c++) col[o + i + c] = Math.min(255, col[o + i + c] * k); } }
   for (const A of [col, nor]) { const mix = (a: number, b: number, t: number) => { for (let c = 0; c < 4; c++) A[a + c] = A[a + c] * (1 - t) + A[b + c] * t; }; for (let q = 0; q < B; q++) { const t = (q + 1) / B; for (let x = 0; x < S; x++) mix(o + ((S - B + q) * S + x) * 4, o + ((B - 1 - q) * S + x) * 4, t); } for (let q = 0; q < B; q++) { const t = (q + 1) / B; for (let y = 0; y < S; y++) mix(o + (y * S + S - B + q) * 4, o + (y * S + B - 1 - q) * 4, t); } }
 }
-async function photos(base: string, names: Record<string, string>) {
-  const get = async (u: string) => { const f = await fetch(base + u); if (!f.ok) throw 0; const b = await createImageBitmap(await f.blob(), { colorSpaceConversion: 'none', resizeWidth: S, resizeHeight: S, resizeQuality: 'high' }); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.drawImage(b, 0, 0); return cx.getImageData(0, 0, S, S).data; };
-  const got: string[] = []; for (const [l, ns, grey] of USE) { const n = ns.find((q) => names[q]); if (!n) continue; try {
-    const c = await get(`textures/${n}_col.${names[n]}`), m = await get(`textures/${n}_nor.${names[n]}`).catch(() => null), a = await get(`textures/${n}_arm.${names[n]}`).catch(() => null); const o = l * N * 4; const mean = [0, 0, 0], tgt = [0, 0, 0]; for (let i = 0; i < N * 4; i += 64) for (let k = 0; k < 3; k++) { mean[k] += c[i + k]; tgt[k] += col[o + i + k]; } const t = mean.map((q, k) => tgt[k] / Math.max(1, q)); const gm = (tgt[0] + tgt[1] + tgt[2]) / (mean[0] + mean[1] + mean[2]);
-    for (let i = 0; i < N * 4; i += 4) { if (grey) { const g = ((c[i] + c[i + 1] + c[i + 2]) / 3) * gm; col[o + i] = col[o + i + 1] = col[o + i + 2] = Math.min(255, g); col[o + i + 3] = 255; } else { for (let k = 0; k < 3; k++) col[o + i + k] = Math.min(255, c[i + k] * (t[k] * 0.75 + gm * 0.25)); col[o + i + 3] = 255; } if (m) { nor[o + i] = m[i]; nor[o + i + 1] = m[i + 1]; } if (a) { nor[o + i + 3] = a[i]; nor[o + i + 2] = a[i + 1]; } }
-    got.push(n); } catch { /* keep the painted one */ } } return got;
+/** Sheet metal: the part of the photo that holds as many ridges as the painted layer, because material.ts shifts panels by whole ridges. `up`: the ridges run up the sheet; `n`: ridges in the whole photo. */
+const SHEET: Record<number, { keep: number; n: number; up: boolean }> = { [L.SHUTTER]: { keep: 16, n: 31, up: false }, [L.CORR]: { keep: 12, n: 16, up: true } };
+const F = S >> 3, SF = S + F, sc = new OffscreenCanvas(SF, SF).getContext('2d', { willReadFrequently: true })!;
+/** Cuts `part` of the photo, first row at the bottom, and fades its far edges into what lies one tile earlier, so that ridge meets ridge. */
+function cut(b: ImageBitmap) {
+  sc.drawImage(b, 0, 0); const a = sc.getImageData(0, 0, SF, SF).data, o = new Uint8ClampedArray(N * 4), at = (x: number, y: number, c: number) => a[((SF - 1 - y) * SF + x) * 4 + c];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = Math.max(0, (x - S + F) / F), v = Math.max(0, (y - S + F) / F), X = x + F, Y = y + F; for (let c = 0; c < 4; c++) { let q = at(X, Y, c); if (u) q += (at(X - S, Y, c) - q) * u; if (v) { let w = at(X, Y - S, c); if (u) w += (at(X - S, Y - S, c) - w) * u; q += (w - q) * v; } o[(y * S + x) * 4 + c] = q; } } return o;
 }
-self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string> }>) => { const t = performance.now(); generate(); const t1 = performance.now(); const got = await photos(e.data.base, e.data.names); seamless(L.WOOD * N * 4); (self as unknown as Worker).postMessage({ col, nor, S, NL, ms: Math.round(t1 - t), got }, [col.buffer, nor.buffer]); };
+/** Evens the picture out along the slats: the grit in their joints looks like dots from two steps away. */
+function along(d: Uint8ClampedArray, r = 9) { const o = new Uint8ClampedArray(d.length); for (let y = 0; y < S; y++) for (let c = 0; c < 4; c++) { const up = ((y + 1) & (S - 1)) * S, dn = ((y + S - 1) & (S - 1)) * S, at = (x: number) => { const X = (x + S) & (S - 1); return d[(y * S + X) * 4 + c] * 0.5 + (d[(up + X) * 4 + c] + d[(dn + X) * 4 + c]) * 0.25; }; let q = 0; for (let x = -r; x <= r; x++) q += at(x); for (let x = 0; x < S; x++) { o[(y * S + x) * 4 + c] = q / (2 * r + 1); q += at(x + r + 1) - at(x - r); } } return o; }
+/** Bare or painted sheet from the photo: grey, so that the tint gives the colour. Rust runs along the fall of the water and starts where the paint has come off. */
+function metal(l: number, c: Uint8ClampedArray, m: Uint8ClampedArray, a: Uint8ClampedArray) {
+  const corr = l === L.CORR, o = l * N * 4, lum = new Float32Array(N); let sum = 0; for (let i = 0; i < N; i++) sum += lum[i] = (c[i * 4] + c[i * 4 + 1] + c[i * 4 + 2]) / 3; sum /= N;
+  for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) {
+    const j = i * 4, d = lum[i] / sum, run = corr ? A[y * S + ((x * 2) & 511)] : A[((y * 4) & 511) * S + x], chip = ss(corr ? 0.62 : 0.55, 0.9, a[j + 1] / 255), rust = ss(corr ? 0.45 : 0.5, corr ? 0.62 : 0.68, run * 0.55 + B[i] * 0.4 + chip * 0.16 + (1 - d) * 0.2), g = (corr ? 188 : 205) * (1 + (d - 1) * (corr ? 1 : 1.15)) + (B[i] - 0.5) * 26, dust = corr ? 0.03 + A[(i + 4321) % N] * 0.09 : 0;
+    const r = 0.62 + d * 0.38 + (W[i] - 0.5) * 0.3; col[o + j] = Math.min(255, g * (1 - rust) + 132 * r * rust); col[o + j + 1] = Math.min(255, g * (1 - dust * 0.45) * (1 - rust) + 84 * r * rust); col[o + j + 2] = Math.min(255, g * (1 - dust * 1.2) * (1 - rust) + 56 * r * rust); col[o + j + 3] = 255 * (1 - rust * 0.85);
+    for (let k = 0; k < 2; k++) nor[o + j + k] = 127.5 + Math.max(-86, Math.min(86, (m[j + k] - 127.5) * (corr ? 1 : 1.4))); /* steeper than this the light on it breaks up into dots */ nor[o + j + 2] = Math.min(255, a[j + 1] * (corr ? 0.9 : 0.95) * (1 - rust) + 235 * rust); nor[o + j + 3] = a[j] * (corr ? 0.4 + 0.6 * Math.min(1, d) : Math.min(1, 0.3 + 0.7 * d));
+  }
+}
+/** Plaster that has come off: the mud of the wall lies bare, a little deeper, with an edge that catches the light. The tint leaves it alone (alpha). */
+function chips(o: number, c: Float32Array) {
+  const M = L.MUD * N * 4; for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) {
+    const at = (a: number, b: number) => c[((y + b) & (S - 1)) * S + ((x + a) & (S - 1))], k = c[i], j = o + i * 4, m = M + i * 4, shade = 1 - 0.45 * k * (1 - at(0, 4)); for (let q = 0; q < 3; q++) col[j + q] = (col[j + q] * (1 - k) + col[m + q] * 0.94 * k) * shade; col[j + 3] = 255 * (1 - k * 0.85);
+    const gx = (at(1, 0) - at(-1, 0)) * 90, gy = (at(0, 1) - at(0, -1)) * 90; for (let q = 0; q < 2; q++) nor[j + q] = Math.max(24, Math.min(231, nor[j + q] * (1 - k) + nor[m + q] * k + (q ? gy : gx))); nor[j + 2] = nor[j + 2] * (1 - k) + 247 * k; nor[j + 3] *= shade;
+  }
+}
+/** Rammed and thrown mud keep their painted courses and lumps, with the grain of the photographed mud on them. */
+function grain(l: number) {
+  const o = l * N * 4, M = L.MUD * N * 4; let sum = 0; for (let i = 0; i < N * 4; i += 4) sum += col[M + i] + col[M + i + 1] + col[M + i + 2]; sum /= N;
+  for (let i = 0; i < N * 4; i += 4) { const k = 1 + ((col[M + i] + col[M + i + 1] + col[M + i + 2]) / sum - 1) * 0.9; for (let q = 0; q < 3; q++) col[o + i + q] = Math.min(255, col[o + i + q] * k); for (let q = 0; q < 2; q++) nor[o + i + q] = Math.max(8, Math.min(247, nor[o + i + q] + (nor[M + i + q] - 127.5) * 0.6)); }
+}
+/** The yellow-grey burnt brick of Herat: the photographed brick in another clay, the light and the joints as they are. */
+function buff() {
+  const o = L.BUFF * N * 4, b = L.BRICK * N * 4, mean = [0, 0, 0], to = [193, 170, 138]; for (let i = 0; i < N * 4; i += 64) for (let k = 0; k < 3; k++) mean[k] += (col[b + i + k] * 64) / (N * 4); const all = (mean[0] + mean[1] + mean[2]) / 3;
+  for (let i = 0; i < N * 4; i += 4) { const g = (col[b + i] + col[b + i + 1] + col[b + i + 2]) / 3 / all; for (let k = 0; k < 3; k++) { col[o + i + k] = Math.min(255, to[k] * (0.72 * g + (0.28 * col[b + i + k]) / mean[k])); nor[o + i + k] = nor[b + i + k]; } col[o + i + 3] = 255; nor[o + i + 3] = nor[b + i + 3]; }
+}
+const pics = async (base: string, names: Record<string, string>) => Promise.all(USE.map(async ([l, ns, grey]) => {
+  const n = ns.find((q) => names[q]), h = SHEET[l]; if (!n) return null;
+  const get = async (k: string) => { const f = await fetch(`${base}textures/${n}_${k}.${names[n]}`); if (!f.ok) throw 0; const b = await f.blob(), as = { colorSpaceConversion: 'none', resizeQuality: 'high' } as const; if (!h) return createImageBitmap(b, { ...as, resizeWidth: S, resizeHeight: S }); const w = await createImageBitmap(b, as), q = Math.round((w.width * h.keep * SF) / (h.n * S)); try { return await createImageBitmap(w, 0, 0, q, q, { ...as, resizeWidth: SF, resizeHeight: SF }); } finally { w.close(); } };
+  try { const [c, m, a] = await Promise.all([get('col'), h ? get('nor') : get('nor').catch(() => null), h ? get('arm') : get('arm').catch(() => null)]); return { l, n, grey, c, m, a }; } catch { return null; /* keep the painted one */ }
+}));
+function photos(list: Awaited<ReturnType<typeof pics>>) {
+  /* first row at the bottom, as the walls count it, or the light would fall on every joint from below */ const read = (b: ImageBitmap) => { cx.setTransform(1, 0, 0, -1, 0, S); cx.globalAlpha = 1; cx.drawImage(b, 0, 0); return cx.getImageData(0, 0, S, S).data; };
+  const got: string[] = []; for (const p of list) { if (!p) continue; const { l, grey } = p; if (SHEET[l]) { const soft = SHEET[l].up ? (d: Uint8ClampedArray) => d : along; metal(l, soft(cut(p.c)), soft(cut(p.m!)), soft(cut(p.a!))); got.push(p.n); continue; }
+    const c = read(p.c), m = p.m && read(p.m), a = p.a && read(p.a); const o = l * N * 4; const mean = [0, 0, 0], tgt = [0, 0, 0]; for (let i = 0; i < N * 4; i += 64) for (let k = 0; k < 3; k++) { mean[k] += c[i + k]; tgt[k] += col[o + i + k]; } const chip = l === L.PLASTER ? Float32Array.from({ length: N }, (_v, i) => ss(0.12, 0.42, 1 - col[o + i * 4 + 3] / 255)) : null, t = mean.map((q, k) => tgt[k] / Math.max(1, q)); const gm = (tgt[0] + tgt[1] + tgt[2]) / (mean[0] + mean[1] + mean[2]);
+    for (let i = 0; i < N * 4; i += 4) { if (grey) { const g = ((c[i] + c[i + 1] + c[i + 2]) / 3) * gm; for (let k = 0; k < 3; k++) col[o + i + k] = Math.min(255, (g * tgt[k] * 3) / (tgt[0] + tgt[1] + tgt[2])); col[o + i + 3] = 255; } else { for (let k = 0; k < 3; k++) col[o + i + k] = Math.min(255, c[i + k] * (t[k] * 0.75 + gm * 0.25)); col[o + i + 3] = 255; } if (m) { nor[o + i] = m[i]; nor[o + i + 1] = m[i + 1]; } if (a) { nor[o + i + 3] = a[i]; nor[o + i + 2] = a[i + 1]; } }
+    if (chip) chips(o, chip); got.push(p.n); } if (got.length) for (const l of [L.PAKHSA, L.DAUB]) grain(l); for (const p of list) if (p) { p.c.close(); p.m?.close(); p.a?.close(); } return got;
+}
+self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string> }>) => { const t = performance.now(), list = pics(e.data.base, e.data.names); /* they come in while the rest is painted */ generate(); const t1 = performance.now(); const got = photos(await list); buff(); seamless(L.WOOD * N * 4); (self as unknown as Worker).postMessage({ col, nor, S, NL, ms: Math.round(t1 - t), got }, [col.buffer, nor.buffer]); };
