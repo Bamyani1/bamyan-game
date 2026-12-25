@@ -4,6 +4,8 @@ import { canvasTex, once, std } from '../../life/things';
 const { random } = Math;
 /** Plain cloth, washed out: madder, indigo, straw, undyed, walnut. No two colours side by side in one piece, so nothing looks like a flag. */
 export const DYES = [0x9c4a34, 0x3d5878, 0xc2a368, 0xd8cdb6, 0x6b5a48];
+/** The same dyes fresh from the vat, for lengths that hang on a dyer's line: the sun and the bright weave take much of the colour away again. */
+export const DEEP = [0x7e2416, 0x1b3560, 0xb47a1c, 0xd8cdb6, 0x47362a];
 const threads = (x: CanvasRenderingContext2D, w: number, h: number) => { for (let i = 0; i < w; i += 2) { x.fillStyle = `rgba(60,48,36,${0.1 + 0.1 * random()})`; x.fillRect(i, 0, 1, h); } for (let i = 0; i < h; i += 2) { x.fillStyle = `rgba(255,250,240,${0.08 + 0.1 * random()})`; x.fillRect(0, i, w, 1); } };
 const stains = (x: CanvasRenderingContext2D, w: number, h: number, n: number) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(70,52,34,${0.05 + 0.1 * random()})`; x.beginPath(); x.ellipse(random() * w, random() * h, 3 + random() * 9, 2 + random() * 5, random() * 3, 0, 7); x.fill(); } };
 /** Undyed weave; the colour comes from the corners of the mesh. */

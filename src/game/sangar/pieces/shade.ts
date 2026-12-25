@@ -16,7 +16,7 @@ const { sin, hypot, min, max, exp, sqrt, floor, ceil, abs, PI } = Math, V = (x =
 const BODY: [number, number][] = [[0, 0.95], [0.24, 0.78], [-0.24, 0.78], [0, 0.5]], CELL = 48, NX = 8, NZ = 6, LOW = 0.06;
 export interface Seen { /** in the sun now */ sun: boolean; /** seconds since that changed */ since: number; /** 0 shade .. 1 sun, a little behind: for pictures and sound */ k: number }
 interface Watch extends Seen { at: () => V3 | null; tall: () => number; every: number; t: number }
-interface Quad { a: V3; b: V3; c: V3; d: V3; x: number; y: number; z: number; r: number }
+interface Quad { a: V3; b: V3; c: V3; d: V3; /** middle on the ground, lowest corner, reach round the middle, and how high it stands */ x: number; y: number; z: number; r: number; h: number; /** its corners move: cloth on a line */ live: boolean }
 interface Sail { mesh: THREE.Mesh; rest: Float32Array; seed: number; x: number; z: number; poles: THREE.Mesh[] }
 export interface SailOpts { /** metres across, and along its yaw */ long?: number; deep?: number; /** metres above the ground at the back and at the front */ high?: number; low?: number; /** which of the dyes */ dye?: number }
 /** Does the ray from o along d go through the triangle, from either side? */
@@ -40,7 +40,7 @@ export class Shade {
   /** Does sunlight reach this point? */
   ray(p: V3) {
     const s = this.sun; if (s.y < LOW) return false;
-    for (const q of this.quads) { const t = (q.y - p.y) / s.y; if (t <= 0 || hypot(p.x + s.x * t - q.x, p.z + s.z * t - q.z) > q.r + 1) continue; if (through(p, s, q.a, q.b, q.c) || through(p, s, q.a, q.c, q.d)) return false; }
+    for (const q of this.quads) { /* far from where the light passes its height: not this one */ const t = max(0, (q.y - p.y) / s.y); if (hypot(p.x + s.x * t - q.x, p.z + s.z * t - q.z) > q.r + 0.5 + (q.h * hypot(s.x, s.z)) / s.y) continue; if (through(p, s, q.a, q.b, q.c) || through(p, s, q.a, q.c, q.d)) return false; }
     if (this.awnings) for (let c = this.cloth, i = 0; i < c.length; i += 4) { const t = (c[i + 1] - p.y) / s.y; if (t > 0.25 && hypot(p.x + s.x * t - c[i], p.z + s.z * t - c[i + 2]) < c[i + 3]) return false; }
     return !this.g.physics.raycast(p, s, 170, SOLID | G.VEHICLE | G.PROP);
   }
@@ -53,14 +53,14 @@ export class Shade {
   hero(): Seen { const P = this.g.player as Game['player'] & { crouching?: boolean }; return this.seen.get('hero') ?? this.watch('hero', () => P.position, { tall: () => (P.crouching ? 1.15 : 1.72), every: 1 / 15 }); }
   of(id: string): Seen | undefined { return this.seen.get(id); }
   drop(id: string) { this.seen.delete(id); }
-  /** A patch that gives shade exactly: four corners in order round it. */
-  cover(a: V3, b: V3, c: V3, d: V3) { const x = (a.x + b.x + c.x + d.x) / 4, y = (a.y + b.y + c.y + d.y) / 4, z = (a.z + b.z + c.z + d.z) / 4, q: Quad = { a, b, c, d, x, y, z, r: max(...[a, b, c, d].map((v) => hypot(v.x - x, v.z - z))) }; this.quads.push(q); return () => { const i = this.quads.indexOf(q); if (i >= 0) this.quads.splice(i, 1); }; }
+  /** A patch that gives shade exactly: four corners in order round it. live: the corners move, as those of cloth on a line (gust.ts), and are read again in every frame. */
+  cover(a: V3, b: V3, c: V3, d: V3, live = false) { const q: Quad = { a, b, c, d, x: 0, y: 0, z: 0, r: 0, h: 0, live }; place(q); this.quads.push(q); return () => { const i = this.quads.indexOf(q); if (i >= 0) this.quads.splice(i, 1); }; }
   /** A cloth roof on four poles: it is drawn, moves in the wind, throws its shadow, and is shade exactly where it hangs. yaw: where its low front looks. */
   sail(x: number, z: number, yaw = 0, o: SailOpts = {}) {
     const g = this.g, long = o.long ?? 5, deep = o.deep ?? 3.4, hi = o.high ?? 3.15, lo = o.low ?? 2.55, n = this.sails.length, y0 = g.world.floorAt(x, z), cs = Math.cos(yaw), sn = sin(yaw);
     const at = (u: number, v: number, out = V()) => out.set(x + cs * u + sn * v, y0 + hi + ((lo - hi) * (v + deep / 2)) / deep, z - sn * u + cs * v), q = new THREE.PlaneGeometry(1, 1, NX, NZ), P = q.attributes.position as THREE.BufferAttribute, rest = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) { const fu = (i % (NX + 1)) / NX - 0.5, fv = floor(i / (NX + 1)) / NZ - 0.5, p = at(fu * long, fv * deep, _p), bow = 1 - 4 * fu * fu, dip = 1 - 4 * fv * fv; rest.set([p.x, p.y - 0.26 * bow * dip - 0.07 * (bow + dip), p.z], i * 3); P.setXYZ(i, rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]); } q.computeVertexNormals();
-    const mesh = new THREE.Mesh(q, striped(o.dye ?? n * 2 + 1)), poles: THREE.Mesh[] = []; mesh.castShadow = true; mesh.frustumCulled = false; this.root.add(mesh);
+    const mesh = new THREE.Mesh(q, striped(o.dye ?? [1, 0, 2, 4][n % 4])), poles: THREE.Mesh[] = []; mesh.castShadow = true; mesh.frustumCulled = false; this.root.add(mesh);
     for (const [u, v] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { const c = at(u * long, v * deep), f = g.world.floorAt(c.x, c.z), l = c.y - f + 0.18, p = new THREE.Mesh(rod(0.028, l, 7), pole()); p.position.set(c.x, f + l / 2, c.z); p.rotation.set(0.02 * sin(n + u * 7), 0, 0.025 * sin(n * 3 + v * 5)); p.castShadow = true; this.root.add(p); poles.push(p); }
     g.engine.adopt(this.root); this.sails.push({ mesh, rest, seed: n * 1.7, x, z, poles }); this.cover(at(-long / 2, -deep / 2), at(long / 2, -deep / 2), at(long / 2, deep / 2), at(-long / 2, deep / 2));
   }
@@ -75,7 +75,7 @@ export class Shade {
   /** The mapped houses that stand in a circle, for whoever looks for roofs. */
   houses(x: number, z: number, r: number) { const H = (this.hash ??= this.index()), out = new Set<Building>(); for (let cx = floor((x - r) / CELL); cx <= floor((x + r) / CELL); cx++) for (let cz = floor((z - r) / CELL); cz <= floor((z + r) / CELL); cz++) for (const B of H.get(cx * 4096 + cz) ?? []) out.add(B); return [...out]; }
   private update(dt: number) {
-    const g = this.g, P = g.camera.position; this.t += dt;
+    const g = this.g, P = g.camera.position; this.t += dt; for (const q of this.quads) if (q.live) place(q);
     if ((this.clothT -= dt) <= 0) { this.clothT = 1.5; const c = (this.cloth.length = 0, this.cloth); for (const l of g.world.cloth.values()) for (let i = 0; i < l.length; i += 4) if (l[i + 3] > 1.2 && hypot(l[i] - P.x, l[i + 2] - P.z) < 150) c.push(l[i], l[i + 1], l[i + 2], min(2.5, sqrt(l[i + 3] / PI) * 1.12)); }
     for (const w of this.seen.values()) { if ((w.t -= dt) <= 0) { w.t += w.every; if (w.t < 0) w.t = 0; const p = w.at(), sun = !!p && this.lit(p, w.tall()); if (sun !== w.sun) { w.sun = sun; w.since = 0; } } w.since += dt; w.k += (+w.sun - w.k) * (1 - exp(-7 * dt)); }
     /* the cloth roofs breathe with the wind: the corners hold, the middle lifts and beats */ const wind = g.sky.air.now.wind, t = this.t; for (const s of this.sails) { if (hypot(s.x - P.x, s.z - P.z) > 110) continue; const A = s.mesh.geometry.attributes.position as THREE.BufferAttribute, r = s.rest;
@@ -85,3 +85,4 @@ export class Shade {
   private end() { this.root.removeFromParent(); for (const s of this.sails) { s.mesh.geometry.dispose(); for (const p of s.poles) p.geometry.dispose(); } this.sails = []; this.quads = []; this.seen.clear(); }
 }
 const key = (x: number, z: number) => floor(x / CELL) * 4096 + floor(z / CELL);
+function place(q: Quad) { const { a, b, c, d } = q; q.x = (a.x + b.x + c.x + d.x) / 4; q.y = min(a.y, b.y, c.y, d.y); q.h = max(a.y, b.y, c.y, d.y) - q.y; q.z = (a.z + b.z + c.z + d.z) / 4; q.r = max(hypot(a.x - q.x, a.z - q.z), hypot(b.x - q.x, b.z - q.z), hypot(c.x - q.x, c.z - q.z), hypot(d.x - q.x, d.z - q.z)); }

@@ -21,7 +21,7 @@ const KETTLES: [number, number][] = [[-25.5, -202.2], [3, -205.2], [24.5, -208],
 export interface Trial { gust: Gust; shade: Shade; teacher: Teacher; sign: SunSign; warned: number; hits: number; done: boolean; last: { x: number; z: number; yaw: number } }
 async function street(m: Run) {
   const g = m.g, P = g.player, W = combat(g); m.put('teahouse_door'); P.camera.yaw = 1.45;
-  const gust = new Gust(m, { first: 10 }), shade = new Shade(m), hero = shade.hero(), sign = new SunSign(m, gust, hero); gust.line(AXIS, 6.6, 13); for (const [x, z, long] of SAILS) shade.sail(x, z, TURN, { long });
+  const gust = new Gust(m, { first: 10 }), shade = new Shade(m), hero = shade.hero(), sign = new SunSign(m, gust, hero); for (const c of gust.span(AXIS, 7.6, 19)) shade.cover(c[0], c[1], c[2], c[3], true); gust.line(AXIS, 6.4, 27); for (const [x, z, long] of SAILS) shade.sail(x, z, TURN, { long });
   const teacher = new Teacher(m, { gust, shade, wins: roofs(shade, g, AXIS) }); teacher.hero(); for (const [x, z] of KETTLES) teacher.kettle(x, z, false);
   const D: Trial = (m.data.trial = { gust, shade, teacher, sign, warned: 0, hits: 0, done: false, last: { x: P.position.x, z: P.position.z, yaw: P.yaw } }); let busy = false, told = false; const t0 = g.time;
   m.goal(T.goal, T.how); W.me.saved = (b) => b.by === teacher.fighter; m.after(() => { W.me.saved = null; });
