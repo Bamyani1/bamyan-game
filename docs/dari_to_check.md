@@ -3131,6 +3131,356 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."
 - داستان‌تان می‌ماند. : "Your story is kept." : under Free play in the title menu, shorter now
 
+### streets and places of Mazar-e Sharif (tools/geo/cities/mazar_names.csv, mazar_streets.json)
+
+- شاهراه هرات - مزار شریف : "Herat-Mazar Highway" : on the map
+- بلوار مولانا جلال‌الدین محمد بلخی : "Mawlana Balkhi Boulevard" : on the map
+- چوک شاهراه : "Highway Square" : new name, the map has a private or political one
+- سرک حلقوی شمال‌غرب : "North-West Ring Road" : new name, the map has a private or political one
+- شاهراه غرب : "West Highway" : new name, the map has a private or political one
+- سرک اول : "1st Street" : on the map
+- شاهراه کابل - مزار شریف : "Kabul-Mazar Highway" : on the map
+- چوک مولانا : "Mawlana Square" : on the map
+- سرک درختی : "Darakhti Road" : on the map
+- بلوار دروازه بلخ : "Balkh Gate Boulevard" : on the map
+- سرک ۶ : "6th Street" : on the map
+- سرک خیرآباد : "Khairabad Road" : on the map
+- جاده شمالی دروازه بلخ : "Balkh Gate North Road" : new name, the map has a private or political one
+- چوک غرب : "West Square" : new name, the map has a private or political one
+- سرک کود و برق : "Kod-e Barq Road" : on the map
+- سرک یولمرب : "Yulmarab Road" : new name, the map has a private or political one
+- سرک حلبی‌سازی : "Tinsmiths' Street" : on the map
+- سرک آهنگری : "Blacksmiths' Street" : on the map
+- جاده دشت شور : "Dasht-e Shor Road" : on the map
+- کوچه مرغ‌فروشان : "Chicken Sellers' Lane" : on the map
+- کوچه سبدفروشان : "Basket Sellers' Lane" : new name, the map has a private or political one
+- چوک شمال : "North Square" : new name, the map has a private or political one
+- گرد روضه : "Round the Shrine" : on the map
+- سرک کلالی : "Potters' Street" : on the map
+- چوک مندوی : "Mandawi Square" : on the map
+- کوچه صرافان : "Money Changers' Lane" : new name, the map has a private or political one
+- سرک برشنا : "Breshna Street" : on the map
+- کوچه ۱۸ چمن : "18 Chaman Lane" : on the map
+- جاده شمال : "North Road" : new name, the map has a private or political one
+- جاده شادیان : "Shadian Road" : on the map
+- کوچه قصاب‌ها : "Butchers' Lane" : on the map
+- کوچه زلال : "Zulal Lane" : on the map
+- سرک شرشره : "Sharshara Street" : on the map
+- سرک باغ : "Garden Street" : new name, the map has a private or political one
+- سرک دولت‌آباد : "Dawlatabad Road" : on the map
+- چوک دروازه کهنه : "Old Gate Square" : new name, the map has a private or political one
+- دروازه بلخ : "Balkh Gate" : on the map
+- نور خدا، سرک بلاک‌های 1 و 2 : "Nur-e Khuda, blocks 1 and 2" : on the map
+- سیدآباد : "Sayedabad" : on the map
+- نور خدا، سرک بلاک‌های 2 و 3 : "Nur-e Khuda, blocks 2 and 3" : on the map
+- بندر تاشقرغان : "Tashqurghan Gate" : new name, the map has a private or political one
+- جاده بندر تاشقرغان : "Tashqurghan Gate Road" : new name, the map has a private or political one
+- جاده ابوریحان بیرونی : "Abu Rayhan al-Biruni Road" : on the map
+- سرک اتفاق : "Etefaq Street" : on the map
+- نوبهار نمبر ۱ : "Nawbahar No. 1" : on the map
+- سرک ۷ : "7th Street" : on the map
+- بلاک‌های سه‌صد متره : "Three Hundred Metre Blocks" : on the map
+- سرک بلاک‌های هوایی : "Hawayi Blocks Street" : on the map
+- سرک بخدی : "Bakhdi Street" : on the map
+- نوبهار نمبر ۲ : "Nawbahar No. 2" : on the map
+- کوچه حمام کهنه : "Old Bath Lane" : new name, the map has a private or political one
+- سرک چینی‌فروشی : "China Sellers' Street" : on the map
+- سرک قالین‌فروشی : "Carpet Sellers' Street" : on the map
+- چوک مخابرات : "Telephone Square" : on the map
+- سرک مخابرات : "Telephone Street" : on the map
+- کوچه فلزکاران : "Metal Workers' Lane" : new name, the map has a private or political one
+- بلوار خراسان : "Khorasan Boulevard" : on the map
+- نور خدا، سرک بلاک‌های 5 و 6 : "Nur-e Khuda, blocks 5 and 6" : on the map
+- سرک گذر حیات : "Hayat Quarter Street" : on the map
+- سرک برمکیان : "Barmakian Road" : on the map
+- چوک فردوسی : "Ferdowsi Square" : on the map
+- بلوار ساسانیان : "Sasanian Boulevard" : on the map
+- چوک جنوب : "South Square" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : on the map
+- کوچه گندم : "Wheat Lane" : new name, the map has a private or political one
+- نور خدا، سرک بلاک‌های 3 و 4 : "Nur-e Khuda, blocks 3 and 4" : on the map
+- نور خدا، سرک بلاک‌های 4 و 5 : "Nur-e Khuda, blocks 4 and 5" : on the map
+- روضه شریف : "The Blue Shrine" : place or main street
+- مندوی گندم : "Grain Market" : place or main street
+- قالین‌فروشی : "Carpet Sellers" : place or main street
+- پوهنتون بلخ : "Balkh University" : place or main street
+- دشت شور : "Dasht-e Shor" : place or main street
+- جاده دروازه بلخ : "Balkh Gate Road" : place or main street
+- سرک حلبی‌سازی و کلالی : "Tinsmiths' and Potters' Street" : place or main street
+- چوک مندوی تا کوچه مرغ‌فروشان : "Mandawi Square to Chicken Sellers' Lane" : place or main street
+
+### streets and places of Herat and Pul-e Malan (tools/geo/cities/herat_names.csv, malan_names.csv, herat_streets.json, malan_streets.json; numbered lanes once each)
+
+- بلوار خواجه علی موفق : "Khwaja Ali Mowaffaq Boulevard" : new name, the map has a private or political one
+- جاده جوی نو : "New Canal Road" : new name, the map has a private or political one
+- سرک حلقوی شرق : "Eastern Ring Road" : new name, the map has a private or political one
+- جاده میدان هوایی : "Airport Road" : new name, the map has a private or political one
+- شاهراه رودکی : "Rudaki Highway" : on the map
+- بلوار مهری هروی : "Mehri Herawi Boulevard" : on the map
+- بلوار طاهر فوشنجی : "Tahir Foshanji Boulevard" : on the map
+- بلوار احمد شاه بابا : "Ahmad Shah Baba Boulevard" : on the map
+- بلوار سنایی : "Sanayi Boulevard" : on the map
+- بلوار سیفی هروی : "Sayfi Herawi Boulevard" : on the map
+- بلوار شاهزادگان : "Shahzadagan Boulevard" : on the map
+- شاهراه هرات - اسلام‌قلعه : "Herat-Islam Qala Highway" : on the map
+- خیابان نوایی : "Nawayi Street" : on the map
+- خیابان فکری سلجوقی : "Fekri Saljuqi Street" : on the map
+- خیابان امام شش نور : "Imam Shish Nur Street" : on the map
+- جاده محله نو : "Mahalla-ye Naw Road" : on the map
+- جاده شفاخانه : "Hospital Road" : new name, the map has a private or political one
+- جاده غوریان : "Ghoryan Road" : new name, the map has a private or political one
+- جاده مهتاب : "Mahtab Road" : on the map
+- خیابان مولانا بنایی : "Mawlana Banayi Street" : on the map
+- شاهراه هرات : "Herat Highway" : on the map
+- جاده کارته : "Karta Road" : on the map
+- جاده گازرگاه : "Gazargah Road" : on the map
+- بلوار جامی : "Jami Boulevard" : on the map
+- بلوار استاد خلیلی : "Khalili Boulevard" : on the map
+- جاده انصاری : "Ansari Road" : on the map
+- خیابان خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- خیابان باغ آزادی : "Bagh-e Azadi Street" : on the map
+- خیابان فردوسی : "Ferdowsi Street" : on the map
+- بلوار استاد مشعل : "Mashal Boulevard" : on the map
+- جاده دروازه قندهار : "Qandahar Gate Road" : on the map
+- بلوار لقمان حکیم : "Luqman Hakim Boulevard" : on the map
+- شاهراه تورغندی : "Torghundi Highway" : on the map
+- خیابان مولوی : "Molawi Street" : on the map
+- خیابان بهارستان : "Baharestan Street" : on the map
+- خیابان حنظله بادغیسی : "Hanzala Badghisi Street" : on the map
+- سرک باغ مراد : "Bagh-e Murad Road" : on the map
+- خیابان بهزاد : "Behzad Street" : on the map
+- جاده تخت سفر : "Takht-e Safar Road" : on the map
+- جاده ابریشم : "Silk Road" : on the map
+- جاده آیینه : "Ayina Road" : on the map
+- کوچه مایل هروی ۱۲ : "Mayel Herawi Lane 12" : on the map
+- خیابان ابن سینا : "Ibn Sina Street" : on the map
+- بازار مسگرها : "Coppersmiths Bazaar" : on the map
+- کوچه اندیشه ۱ : "Andisha Lane 1" : on the map
+- بلوار شرق : "East Boulevard" : new name, the map has a private or political one
+- خیابان چهارباغ : "Chahar Bagh Street" : on the map
+- سرک کبابیان : "Kababian Road" : on the map
+- جاده قلعه نوی : "Qala-e Nawi Road" : on the map
+- جاده پوهنتون : "University Road" : on the map
+- کوچه فکری سلجوقی ۱۶ : "Fekri Saljuqi Lane 16" : on the map
+- خیابان عیدگاه : "Eidgah Street" : on the map
+- خیابان استاد خلیلی : "Khalili Street" : on the map
+- خیابان سلطان غیاث‌الدین غوری : "Ghiyas al-Din Ghuri Street" : on the map
+- کوچه کج : "Crooked Lane" : on the map
+- کوچه بازارچه : "Bazarcha Lane" : on the map
+- جاده دروازه ملک : "Malik Gate Road" : new name, the map has a private or political one
+- جاده جنوبی مسجد جامع : "Friday Mosque South Road" : on the map
+- جاده شمالی مسجد جامع : "Friday Mosque North Road" : on the map
+- جاده باغ مستوفی : "Bagh-e Mostawfi Road" : on the map
+- کوچه مولانا بنایی ۴ : "Mawlana Banayi Lane 4" : on the map
+- خیابان پای حصار : "Pay-e Hesar Street" : on the map
+- کوچه رباط : "Rabat Lane" : on the map
+- خیابان گوهرشاد : "Gawharshad Street" : on the map
+- خیابان اندیشه : "Andisha Street" : on the map
+- سرک گدام : "Godam Road" : on the map
+- خیابان شرافت : "Sherafat Street" : on the map
+- کوچه عیدگاه ۲ : "Eidgah Lane 2" : on the map
+- شاهراه مالان : "Malan Highway" : on the map
+- چوک گل‌ها : "Flower Square" : on the map
+- جاده غربی مسجد جامع : "Friday Mosque West Road" : on the map
+- چوک مستوفی : "Mostawfi Square" : on the map
+- چوک پایان آب : "Payan Ab Square" : on the map
+- کوچه معلم : "Teacher Lane" : on the map
+- دروازه عراق : "Iraq Gate" : on the map
+- سرک ۲۴ : "24th Street" : on the map
+- دروازه خوش : "Khush Gate" : on the map
+- کوچه اتفاق : "Ettefaq Lane" : on the map
+- چوک سینما : "Cinema Square" : on the map
+- دروازه قندهار : "Qandahar Gate" : on the map
+- چوک شهر نو : "Shahr-e Naw Square" : on the map
+- چوک بکرآباد : "Bakrabad Square" : on the map
+- دروازه ملک : "Malik Gate" : on the map
+- پل کاربار : "Karbar Bridge" : on the map
+- چوک خواجه کله : "Khwaja Kalla Square" : on the map
+- کوچه ابن سینا ۷ : "Ibn Sina Lane 7" : on the map
+- چوک معارف : "Maaref Square" : on the map
+- گرد مسجد جامع : "Round the Friday Mosque" : main street or place
+- گرد ارگ : "Round the Citadel" : main street or place
+- دروازه ملک تا چوک سینما : "Malik Gate to Cinema Square" : main street or place
+- شرق شهر کهنه : "East side of the old city" : main street or place
+- راه تخت سفر : "Road to Takht-e Safar" : main street or place
+- چهارسو : "Chahar Suq" : main street or place
+- بازار مسگرها : "Coppersmiths" : main street or place
+- شیشه آبی : "Blue Glass" : main street or place
+- ارگ هرات : "The Citadel" : main street or place
+- مسجد جامع : "Friday Mosque" : main street or place
+- منارها : "The Minarets" : main street or place
+- تخت سفر : "Takht-e Safar" : main street or place
+- جاده لب دریا : "Riverside Road" : new name, the map has a private or political one
+- جاده زیارتجاه : "Ziyaratjah Road" : on the map
+- جاده پل مالان : "Pul-e Malan Road" : on the map
+- چوک معانی هروی : "Maani Herawi Square" : on the map
+- پل مالان : "Pul-e Malan" : main street or place
+
+### streets and places of Kabul (tools/geo/cities/kabul_names.csv, kabul_streets.json)
+
+- سرک‌ اول : "Street First" : on the map
+- سرک چنداول : "Chindawol Street" : spelling chosen here
+- جاده میوند : "Jada-e Maiwand" : spelling chosen here
+- سرک بی‌بی مهرو : "Bibi Mahro Road" : spelling chosen here
+- سرک علی آبا : "Ali Abad Road" : on the map
+- سرک پوهنتون : "University Street" : spelling chosen here
+- سرک پهلوی سالنگ وات : "Salang Side Road" : new name, the map has a private or political one
+- سرک وزیر محمد اکبرخان : "Wazir Mohammad Akbar Khan Road" : spelling chosen here
+- سرک پشته غربی : "Western Ridge Road" : new name, the map has a private or political one
+- سرک ۲ الف : "Street 2 A" : on the map
+- سرک گذرگاه : "Guzargah Street" : on the map
+- کوچه شرقی دارالامان : "Darulaman East Lane" : new name, the map has a private or political one
+- سرک پل سرخ : "Pul-e Surkh Road" : spelling chosen here
+- سرک غربی تایمنی : "Taimani West Road" : new name, the map has a private or political one
+- جاده نجات : "Nejat Road" : spelling chosen here
+- سرک 15 : "Street 15" : on the map
+- خوشحال‌خان مینه : "Khushal Khan Mena" : spelling chosen here
+- جاده شمالی تپه تلویزیون : "TV Hill North Avenue" : new name, the map has a private or political one
+- 11 سرک : "Street 11" : on the map
+- جاده علی‌آباد : "Ali Abad Road" : spelling chosen here
+- سرک کلوله پشته : "Kolola Pushta Street" : spelling chosen here
+- کوچه قصابی : "Butcher Street" : on the map
+- سرک مزار سخی : "Sakhi Shrine Road" : spelling chosen here
+- سرک اول کارته پروان : "Sarak-E- Awal-E- Kartai Parwan" : on the map
+- سرک مکروریان سوم : "3rd Macrorayan Road" : spelling chosen here
+- کوچه چنداول : "Chindawol Lane" : new name, the map has a private or political one
+- سرک عمومی چهلستون : "Chehel Sotun Main Road" : spelling chosen here
+- سرک ۴ : "Taimani Street 4" : on the map
+- سرک چهل متره : "Forty Metre Road" : spelling chosen here
+- سرک شهرآرا : "Shahrara Road" : new name, the map has a private or political one
+- سرک تایمنی : "Main Taimani Street" : on the map
+- سرک اول : "First Street" : on the map
+- جاده آسمایی : "Asmayi Road" : spelling chosen here
+- سرک پهلوی بلوار دارالامان : "Darulaman Side Road" : spelling chosen here
+- بلوار دارالامان : "Darulaman Road" : on the map
+- جاده انقره : "Ankara Street" : spelling chosen here
+- سرک ۳ : "Taimani Street 3" : on the map
+- چهارراهی پل سرخ : "Pul-e Surkh Crossroads" : spelling chosen here
+- سرک شاه‌بوبوجان (بی‌بی حلیمه) : "Shah Bobo Jan St" : on the map
+- سرک عمومی کلوله پشته : "Main Kulola Pushta Road" : on the map
+- سرک مکروریان : "Macrorayan Road" : spelling chosen here
+- سرک کارته نو : "Karte Naw Road" : spelling chosen here
+- سرک پایین باغ بالا : "Bagh-e Bala Lower Road" : new name, the map has a private or political one
+- سرک 3 : "Street 3" : on the map
+- سرک 9 : "Street 9" : on the map
+- کوچه پای تپه تلویزیون : "TV Hill Foot Lane" : new name, the map has a private or political one
+- سرک 13 : "Street 13" : on the map
+- شیرپور : "Sherpur" : on the map
+- سرک تپه تلویزیون : "TV Hill Road" : spelling chosen here
+- جاده شهرنو : "Shahr-e Naw Avenue" : new name, the map has a private or political one
+- سرک شمالی زرنگار : "Zarnegar North Road" : new name, the map has a private or political one
+- سرک تپه کلوله پشته : "Kolola Pushta Hill Road" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : spelling chosen here
+- سرک ۵ : "Sarak-e Panj (5th)" : on the map
+- جاده میدان هوایی : "Airport Road" : on the map
+- جاده محمد جان خان : "Mohammad Jan Khan Road" : spelling chosen here
+- سرک ۷ : "Sarak-e Haft (7th)" : on the map
+- جاده خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Avenue" : on the map
+- 12 سرک : "Street 12" : on the map
+- کوچه قلعه موسی : "Qala-e Musa Lane" : new name, the map has a private or political one
+- سرک غربی دریای پغمان : "Paghman River West Road" : new name, the map has a private or political one
+- سرک ۴ الف : "Street 4 A" : on the map
+- جاده تپه تلویزیون : "TV Hill Road" : on the map
+- عنصری بلخی : "Onsori Balkhi" : on the map
+- سرک 2 : "Street 2" : on the map
+- سرک چهاردهی : "Chahardehi Road" : on the map
+- خیابان نهم : "9th Street" : on the map
+- سرک شش‌درک : "Shash Darak Road" : spelling chosen here
+- سرک صلح : "Sulh Road" : spelling chosen here
+- سرک آمودریا : "Amu Darya Road" : spelling chosen here
+- سرک باغچه شهرنو : "Shahr-e Naw Garden Street" : new name, the map has a private or political one
+- چهارراهی شمالی چنداول : "Chindawol North Crossroads" : new name, the map has a private or political one
+- کوچه پل سرخ : "Pul-e Surkh Lane" : new name, the map has a private or political one
+- سرک خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- کوچه دامنه علی‌آباد : "Ali Abad Slope Lane" : new name, the map has a private or political one
+- سرک بالای شهرنو : "Upper Shahr-e Naw Road" : new name, the map has a private or political one
+- سرک 10 : "Street 10" : on the map
+- سرک امام موفق هروی : "Imam Mo'afaq Herawi Street" : on the map
+- سرک قلعه فتح‌الله : "Qualla-e-Fatullah Street" : on the map
+- جاده بازار شاهی : "Bazar Shahi" : on the map
+- سرک پای تپه بی‌بی مهرو : "Bibi Mahro Foot Road" : new name, the map has a private or political one
+- سرک 6 : "Street 6" : on the map
+- سرک گوهرشاد بیگم : "Gawharshad Begum Road" : spelling chosen here
+- سرک میدان هوایی : "Airport Road" : spelling chosen here
+- سرک 14 : "Street 14" : on the map
+- سرک ۶ : "Sarak-e Shash (6th)" : on the map
+- جاده وزیر اکبر خان : "Wazir Akbar Khan Road" : spelling chosen here
+- کوچه مرغ‌ها : "Chicken Street" : on the map
+- 13 سرک : "Street 13" : on the map
+- سرک استقلال : "Esteqlal Road" : spelling chosen here
+- سرک باغچه کارته سه : "Karte Seh Garden Road" : new name, the map has a private or political one
+- سرک ابوعبید جوزجانی : "Abu Obaid Jawzjani Street" : on the map
+- سرک گل‌فروشی، کوچۀ ۱ : "Gul Froshi St Ln 1" : on the map
+- سرک ۷ ب : "Street 7 B" : on the map
+- جاده واصل کابلی : "Vasel Kabuli road" : on the map
+- سرک ۲ : "Taimani Street 2" : on the map
+- سرک 1 : "Street 1" : on the map
+- کوچه گل فروشی : "Flower Street" : on the map
+- کوچه اتصالی سالنگ : "Salang Link Lane" : new name, the map has a private or political one
+- سرک شمالی بوستان سرای : "Boostan Saray North Road" : new name, the map has a private or political one
+- سرک 4 : "Street 4" : on the map
+- سرک مندوی : "Mandawi Road" : spelling chosen here
+- کوچه ۱ جاده شهرنو : "Shahr-e Naw Avenue, Lane 1" : new name, the map has a private or political one
+- سرک ۱ : "Street 1" : on the map
+- سرک شیخ محمد روحانی : "Shaikh Mohammad Rohani St" : on the map
+- سرک چهارآسیاب : "Chahar Asyab Road" : spelling chosen here
+- کوچه خدماتی بوستان سرای : "Boostan Saray Service Lane" : new name, the map has a private or political one
+- سرک شرقی شهرنو : "Shahr-e Naw East Road" : new name, the map has a private or political one
+- سرک چمن حضوری : "Chaman-e Hozori Road" : spelling chosen here
+- سرک 5 : "Street 5" : on the map
+- سرک ۶ الف : "Street 6 A" : on the map
+- سرک شمال پارک : "Park North Road" : new name, the map has a private or political one
+- کوچه غربی شیرپور : "Sherpur West Alley" : new name, the map has a private or political one
+- سرک شرقی چمن حضوری : "Chaman-e Hozori East Road" : spelling chosen here
+- سرک 8 : "Street 8" : on the map
+- سرک قلعه موسی : "Qala-e Musa Road" : new name, the map has a private or political one
+- سرک اتصالی بادام باغ : "Badam Bagh Link Road" : new name, the map has a private or political one
+- سرک جنوبی زرنگار : "Zarnegar South Road" : new name, the map has a private or political one
+- جاده انصاری، سرک ۱ : "Ansari Ave St 1" : on the map
+- سرک 7 : "Street 7" : on the map
+- سرک شرقی سرای شهزاده : "Sarai Shahzada East Road" : new name, the map has a private or political one
+- سرک ۴ شهرنو : "Shahr-e Naw Street 4" : new name, the map has a private or political one
+- سرک ۸ : "Street 8" : on the map
+- سرک ۷ شرقی : "7 Street East" : on the map
+- کوچه آزادی : "Azadi Alley" : on the map
+- سرک شرقی چمن : "East Meadow Road" : new name, the map has a private or political one
+- سرک دامنه غربی : "Western Slope Road" : new name, the map has a private or political one
+- کوچه خدماتی چنداول : "Chindawol Service Lane" : new name, the map has a private or political one
+- سرک جنوبی کارته سه : "Karte Seh South Road" : new name, the map has a private or political one
+- سرک دارالامان : "Darulaman Road" : on the map
+- جاده جوی شیر : "Joy-e Shir Road" : spelling chosen here
+- سرک 11 : "Street 11" : on the map
+- سرک پارک شهرنو : "Shahr-e Naw Park Road" : new name, the map has a private or political one
+- سرک کابل ننداری : "Kabul Theatre Road" : spelling chosen here
+- سرک بید شهرنو : "Shahr-e Naw Willow Street" : new name, the map has a private or political one
+- جاده صحت عامه : "Sehate Ama Ave" : on the map
+- سرک دامنه شیرپور : "Sherpur Slope Road" : new name, the map has a private or political one
+- جادۀ انصاری، سرک ۲ الف : "Ansari Ave St 2 A" : on the map
+- سرک پسته خانه مکروریان اول : "Poste Khane Makruriyane Awal Street" : on the map
+- پل سوخته : "Pul-e Sokhta" : place
+- کوته سنگی : "Kote Sangi" : place
+- سیلوی قدیم : "Old Grain Silo" : place
+- ده بوری : "Deh Buri" : place
+- چهارراهی دهمزنگ : "Deh Mazang Square" : place
+- بازار مندوی : "Mandawi Market" : place
+- بازار کاه‌فروشی : "Ka Faroshi Bazaar" : place
+- مسجد پل خشتی : "Pul-e Khishti Mosque" : place
+- مرادخانی : "Murad Khani" : place
+- چنداول : "Chindawol" : place
+- دیوار قدیم شهر : "Old City Wall" : place
+- کوه آسمایی : "Koh-e Asmai" : place
+- پارک زرنگار : "Zarnegar Park" : place
+- پارک شهر نو : "Shahr-e Naw Park" : place
+- ارگ : "The Arg" : place
+- بالاحصار : "Bala Hissar" : place
+
+### shop signs in other cities (src/world/town/signs.ts)
+
+- نانوایی کابل, دواخانه کابل, مبایل سنتر کابل : the signs of the Bamyan bazaar that name Bamyan carry the name of the city they stand in
+| فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
+| دشت خط آهن | Railway plain | name of the place, src/city/rail |
+| بلخ | Balkh | name of the town, src/city/balkh |
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -4305,6 +4655,176 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
+| سه تپه | Three Hills | Three Hills |
+| سه توپ طرف کوه است. پیش از آفتاب‌برآمد خاموش‌شان کن. | Three guns point at the cliff. Silence them before sunrise. | Three Hills |
+| بارودها دیگر کار نمی‌کند. مگر سه توپ هنوز طرف کوه است، و اگر ما را ببیند، در آفتاب‌برآمد فیر می‌کند. | The charges are dead. But three guns still point at the cliff, and he fires them at sunrise if he sees us. | Three Hills |
+| سه توپ سر سه تپه طرف کوه است. پیش از آفتاب‌برآمد سوزن هر سه را بکش. | Three guns on three hills point at the cliff. Take their firing pins before the sun comes up. | Three Hills |
+| تپه دیدگاه | Viewpoint | Three Hills |
+| لب کتابخانه | Library edge | Three Hills |
+| تپه خرگاه | Yurt Hill | Three Hills |
+| سه توپ سر سه تپه است: تپه دیدگاه، لب کتابخانه و تپه خرگاه. هر سه طرف همین کوه است. | Three guns on three hills: the viewpoint, the edge near the library, and Yurt Hill. All three point at this cliff. | Three Hills |
+| توپ بی سوزن فیر کرده نمی‌تواند. سوزنش یک انگشت است. هر سه سوزن را می‌کشیم، و توپ‌ها از دور هنوز جور معلوم می‌شوند. | A gun cannot fire without its firing pin. It is as long as a finger. We take all three pins, and from far the guns still look ready. | Three Hills |
+| گوش کنید. مه در تیلفون خود می‌شنوم. هر نیم ساعت نفرهای هر توپ به قادر زنگ می‌زنند و می‌گویند: خیریت است. اگر یکی زنگ نزند، او دیگرها را بیدار می‌کند. | Listen. I hear them on my telephone. Every half hour each crew calls Qader and says: all quiet. If one crew does not call, he wakes the others. | Three Hills |
+| مه به جای یک توپ گپ زده می‌توانم. فقط یکی. اگر همین آواز پیر دو بار بیاید، می‌فهمد. | I can answer for one crew. Only for one. If the same old voice calls twice, he knows. | Three Hills |
+| لاری آن‌ها را از مجبوری می‌راندم. امشب به خوشی خود همراه شما می‌روم. | I drove their truck because I had to. Tonight I walk with you because I want to. | Three Hills |
+| این هم نقشه. تو فیصله کن. | Here is the map. You decide. | Three Hills |
+| نقشه امشب | The plan for tonight | Three Hills |
+| انتخاب | Choose | Three Hills |
+| همین | Take this | Three Hills |
+| از سر | Start again | Three Hills |
+| برویم | Go | Three Hills |
+| چطور کنیم؟ | How do we do it? | Three Hills |
+| اول کدام تپه؟ | Which hill first? | Three Hills |
+| باز کدام؟ | And then? | Three Hills |
+| هر سه در یک وقت. تو کدام تپه را می‌گیری؟ | All three at the same time. Which hill do you take? | Three Hills |
+| همین طور کنیم؟ | So we do it like this? | Three Hills |
+| کوه | The cliff | Three Hills |
+| تو | You | Three Hills |
+| آفتاب‌برآمد | Sunrise | Three Hills |
+| یکی پشت دیگر | One after the other | Three Hills |
+| همه با هم و آرام می‌رویم. کاکا به جای یک توپ گپ می‌زند. | All of us go together, and quietly. Kaka answers for one crew. | Three Hills |
+| هر سه در یک وقت | All three at once | Three Hills |
+| سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند. | We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader knows, and he sends more men. | Three Hills |
+| ساعت (…) و (…) زنگ می‌زند | calls at (…) and (…) | Three Hills |
+| ساعت ۱ و ۱ زنگ می‌زند | calls at 1 and 1 | Three Hills |
+| (…) دقیقه | (…) min | Three Hills |
+| ۱ دقیقه | 1 min | Three Hills |
+| ساعت (…) می‌رسی | You are there at (…) | Three Hills |
+| ساعت ۱ می‌رسی | You are there at 1 | Three Hills |
+| ساعت (…) کاکا به جای‌شان گپ می‌زند | Kaka answers for them at (…) | Three Hills |
+| ساعت ۱ کاکا به جای‌شان گپ می‌زند | Kaka answers for them at 1 | Three Hills |
+| بگذار ساعت (…) زنگ بزنند، باز بگیر | Let them call at (…), then strike | Three Hills |
+| بگذار ساعت ۱ زنگ بزنند، باز بگیر | Let them call at 1, then strike | Three Hills |
+| ساعت (…) قادر می‌فهمد که زنگ نزدند | At (…) Qader misses their call | Three Hills |
+| ساعت ۱ قادر می‌فهمد که زنگ نزدند | At 1 Qader misses their call | Three Hills |
+| هنوز خبر ندارند: ۴ نفر | They know nothing yet: 4 men | Three Hills |
+| بیدار استند و منتظر تو: ۶ نفر | They are awake and wait for you: 6 men | Three Hills |
+| سیم‌ها بریده، ساعت ۴:۱۶ می‌زنی | Lines cut, you strike at 4:16 | Three Hills |
+| … و دو همسایه | ( and two neighbours | Three Hills |
+| undefined و دو همسایه | undefined and two neighbours | Three Hills |
+| نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی. | A good plan. Qader notices it only when you are on the last hill. | Three Hills |
+| می‌شود، مگر نفرهای توپ آخر بیدار می‌باشند. | It can be done, but the last crew will be awake. | Three Hills |
+| زود می‌شود، مگر در آخر نفر زیادتر به تپه خرگاه می‌آید. | Fast, but at the end more men come to Yurt Hill. | Three Hills |
+| اگر از مه پرسان می‌کنی: اول تپه دیدگاه، باز لب کتابخانه. باز پیش از آن که کسی خبر شود، سر تپه خرگاه استی. | If you ask me: first the viewpoint, then the library edge. Then you are on Yurt Hill before anybody misses them. | Three Hills |
+| حالا | Now | Three Hills |
+| سوزن‌ها | Firing pins | Three Hills |
+| (…) دقیقه بعد زنگ می‌زند | calls in (…) min | Three Hills |
+| ۱ دقیقه بعد زنگ می‌زند | calls in 1 min | Three Hills |
+| گرفته شد | taken | Three Hills |
+| کاکا گپ می‌زند | Kaka answers | Three Hills |
+| قادر فهمید | Qader misses them | Three Hills |
+| بیدار | awake | Three Hills |
+| سیم بریده | line cut | Three Hills |
+| تفنگت خالی شد. بگیر، این مرمی‌ها از مه. | Your gun is empty. Here, take my cartridges. | Three Hills |
+| از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود. | From here we go quietly. A shot can be heard on all three hills. | Three Hills |
+| ساعت (…) زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at (…). If we take them after the call, nobody misses them for half an hour. | Three Hills |
+| ساعت ۱ زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at 1. If we take them after the call, nobody misses them for half an hour. | Three Hills |
+| زنگ زد. حالا نیم ساعت وقت داریم. | He has called. Now we have half an hour. | Three Hills |
+| از تپه دیدگاه گپ می‌زنم. خیریت است. | Viewpoint here. All quiet. | Three Hills |
+| از لب کتابخانه گپ می‌زنم. خیریت است. | Library edge here. All quiet. | Three Hills |
+| از تپه خرگاه گپ می‌زنم. خیریت است. | Yurt Hill here. All quiet. | Three Hills |
+| باور کرد. مگر دیگر این کار را کرده نمی‌توانم. | He believed me. But I cannot do that again. | Three Hills |
+| قادر چیغ می‌زند: «…، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Qader is shouting: "(, why do you not call?" Now the others wake up. | Three Hills |
+| قادر چیغ می‌زند: «undefined، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Qader is shouting: "undefined, why do you not call?" Now the others wake up. | Three Hills |
+| آواز فیرتان تا شهر آمد. حالا دیگرها بیدار استند. | They heard your shots down in the town. The others are awake now. | Three Hills |
+| کی است؟ بخیزید! همه! | Who is there? Up! All of you! | Three Hills |
+| ما پشت همان دیوار استیم. اگر دیدندت، ما فیر می‌کنیم. | We wait at that wall. If they see you, we shoot. | Three Hills |
+| کسی نماند. پیش توپ! | Nobody left. To the gun! | Three Hills |
+| به اندازه یک انگشت. بی این، توپ فقط آهن است. | As long as a finger. Without it this gun is only iron. | Three Hills |
+| این دوم. پس بسته‌اش کن که جور معلوم شود. | The second one. Close it again, so that it looks ready. | Three Hills |
+| سه. حالا هر قدر که می‌خواهد چیغ بزند. | Three. Now he can shout as loud as he wants. | Three Hills |
+| مه و نبی دو تپه دیگر را می‌گیریم. ساعت ۴:۱۶ سیم‌ها را می‌بریم، و همه با هم می‌زنیم. | Nabi and I take the other two hills. At 4:16 we cut the lines, and all of us strike. | Three Hills |
+| … از ما شد. سوزن پیش مه است. | ( is ours. I have the pin. | Three Hills |
+| undefined از ما شد. سوزن پیش مه است. | undefined is ours. I have the pin. | Three Hills |
+| ما پیش … استیم. بیدار شدند! بیایید، کمک کنید! | We are at (. They woke up! Come and help us! | Three Hills |
+| ما پیش undefined استیم. بیدار شدند! بیایید، کمک کنید! | We are at undefined. They woke up! Come and help us! | Three Hills |
+| این آخرش است، و خبر ندارند. یک جای خوب نشان بده، ما آنجا می‌رویم. | The last one, and they know nothing. Show us a good place, and we go there. | Three Hills |
+| بیدار استند. پشت بوجی‌های ریگ استند و ما را می‌پالند. | They are awake. They stand behind the sandbags and look for us. | Three Hills |
+| چرا هیچ‌کس زنگ نمی‌زند؟ همه‌تان بخیزید! سر تپه‌ها آمده‌اند! | Why does nobody call me? Get up, all of you! They are on the hills! | Three Hills |
+| حالا خبر شدند. پشت چیزی شو! | Now they know. Get behind something! | Three Hills |
+| همین آخرش بود. | That was the last crew. | Three Hills |
+| حالا خبر شد. نفر روان می‌کند، با سوزن‌های نو و یک موتر ماشیندار. فقط یک راه است، و آن هم سر تپه خرگاه می‌رود. | He knows now. He sends men with new firing pins, in a truck with a machine gun. There is only one road, and it goes up Yurt Hill. | Three Hills |
+| پس تپه خرگاه را تا آفتاب‌برآمد نگاه می‌کنیم. در روشنی تمام دره او را می‌بیند. | Then we hold Yurt Hill until the sun is up. In daylight the whole valley sees him. | Three Hills |
+| چراغ کلان‌شان کار می‌کند. طرفی دورش بده که از آنجا می‌آیند. کسی که روشنی در چشمش باشد، خوب نشان گرفته نمی‌تواند. | Their searchlight works. Turn it to where they come from. A man who looks into it shoots badly. | Three Hills |
+| از دو طرف آمده می‌توانند: از سرک و از بین خرگاه‌ها. دو نفر ما کجا باشند و یک نفر کجا؟ | They can come from two sides: from the road and from the yurts. Where do two of us stand, and where one? | Three Hills |
+| پس مه آن طرف را می‌گیرم. | Then I take the other side. | Three Hills |
+| دیدم‌شان! از بین خرگاه‌ها می‌آیند! | I see them! Between the yurts! | Three Hills |
+| پس می‌روند. تفنگت را پر کن. در صندوق‌ها مرمی است. | They go back. Load your gun. There is more in the boxes. | Three Hills |
+| حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها. | Now the rest of them, with the truck. They come up the road, from the houses. | Three Hills |
+| موتر آمد! وقتی فیر می‌کند، پشت بوجی‌ها باش. وقتی نفرش برای پر کردن بلند شد، بزنش. | The truck! Stay behind the bags when it shoots. Shoot the man when he stands up to load. | Three Hills |
+| کار موتر خلاص شد! | The truck is finished! | Three Hills |
+| می‌گریزند! سوزن‌ها را می‌مانند و می‌گریزند! | They run! They leave the firing pins and run! | Three Hills |
+| مردم بامیان! گفته بودم. صخره‌تان را بار آخر ببینید. | People of Bamyan! I warned you. Look at your cliff for the last time. | Three Hills |
+| هر سه توپ: فیر! | All three guns: fire! | Three Hills |
+| فیر کنید! چرا هیچ‌کس فیر نمی‌کند؟ | Fire! Why does nobody fire? | Three Hills |
+| صبح به خیر، بامیان. | Good morning, Bamyan. | Three Hills |
+| سه پارچه آهن خورد. سوزن‌های مادرم کلان‌تر است. | Three small pieces of iron. My mother has bigger needles. | Three Hills |
+| بچه‌ها، خانه بیایید. مردم در سرک ایستاد استند، و هیچ‌کس نمی‌ترسد. | Children, come home. People are standing in the street, and nobody is afraid. | Three Hills |
+| …: نفرهای توپ را آرام بگیر. (…) نفر مانده | (: take the crew quietly. (…) left | Three Hills |
+| با {C} خم شو، پشت سر یک نفر برو و {E} را بزن. | Crouch with {C}, get behind a man and press {E}. | Three Hills |
+| undefined: نفرهای توپ را آرام بگیر. ۱ نفر مانده | undefined: take the crew quietly. 1 left | Three Hills |
+| …: دیدندت. جنگ کن! (…) نفر مانده | (: they saw you. Fight! (…) left | Three Hills |
+| {RightClick} نشان می‌گیرد، {Click} فیر می‌کند. پشت چیزی باش. | {RightClick} aims, {Click} shoots. Stay behind something. | Three Hills |
+| undefined: دیدندت. جنگ کن! ۱ نفر مانده | undefined: they saw you. Fight! 1 left | Three Hills |
+| رفیق‌هایت را پشت دیوار روان کن | Send your friends to the wall | Three Hills |
+| طرف نشان ببین و {Z} را بزن. | Look at the mark and press {Z}. | Three Hills |
+| سوزن توپ را بکش | Take the firing pin out of the gun | Three Hills |
+| پشت توپ برو و {E} را بزن. | Go behind the gun and press {E}. | Three Hills |
+| طرف … برو | Go on to ( | Three Hills |
+| طرف نشان برو. ساعت در راه هم تیر می‌شود. | Follow the mark. The clock runs on while you walk. | Three Hills |
+| طرف undefined برو | Go on to undefined | Three Hills |
+| …: رفیق‌هایت را به جای خوب روان کن | (: send your friends to a good place | Three Hills |
+| طرف یک دیوار نزدیک توپ ببین و {Z} را بزن. باز خودت نزدیک شو. | Look at a wall near the gun and press {Z}. Then get close yourself. | Three Hills |
+| undefined: رفیق‌هایت را به جای خوب روان کن | undefined: send your friends to a good place | Three Hills |
+| …: نفرهای توپ آخر را دور کن. (…) نفر مانده | (: drive off the last crew. (…) left | Three Hills |
+| از یک پناه به پناه دیگر برو. {Z} رفیق‌هایت را روان می‌کند. | Go from cover to cover. {Z} sends your friends. | Three Hills |
+| undefined: نفرهای توپ آخر را دور کن. ۱ نفر مانده | undefined: drive off the last crew. 1 left | Three Hills |
+| چراغ کلان را روشن کن | Switch on the searchlight | Three Hills |
+| طرفی ببین که روشن شود، و پیش چراغ {E} را بزن. | Look where it should shine, and press {E} at the lamp. | Three Hills |
+| رفیق‌هایت را پشت بوجی‌های ریگ روان کن | Send your friends behind the sandbags | Three Hills |
+| طرفی ببین که دو نفر آنجا باشند، و {Z} را بزن. | Look at the side where two of them should stand, and press {Z}. | Three Hills |
+| تپه خرگاه را نگاه کن. (…) نفر مانده | Hold Yurt Hill. (…) of them left | Three Hills |
+| پشت بوجی‌ها باش. {E} پیش چراغ، چراغ را دور می‌دهد. | Stay behind the sandbags. {E} at the lamp turns the light. | Three Hills |
+| تپه خرگاه را نگاه کن. ۱ نفر مانده | Hold Yurt Hill. 1 of them left | Three Hills |
+| موتر ماشیندار و (…) نفر را ایستاد کن | Stop the gun truck and (…) men | Three Hills |
+| ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود. | Shoot at the engine, or at the gunner when he stands up. | Three Hills |
+| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one man | Three Hills |
+| مرمی بگیر | Fill up your ammunition | Three Hills |
+| پیش صندوق‌های پهلوی توپ {E} را بزن. | Press {E} at the boxes beside the gun. | Three Hills |
+| پیش توپ پس برو | Go back to the gun | Three Hills |
+| نباید به توپ برسند. | They must not get to it. | Three Hills |
+| سوزن را بکش | Take the firing pin | Three Hills |
+| توپ | Gun | Three Hills |
+| اینجا روان‌شان کن | Send them here | Three Hills |
+| چراغ را دور بده | Turn the searchlight | Three Hills |
+| چراغ کلان | Searchlight | Three Hills |
+| بوجی‌های طرف سرک | Sandbags by the road | Three Hills |
+| بوجی‌های طرف خرگاه‌ها | Sandbags by the yurts | Three Hills |
+| مرمی بگیر | Take cartridges | Three Hills |
+| مرمی | Cartridges | Three Hills |
+| صبر کن تا روی خود را دور بدهد. باز آهسته پشت سرش برو و محکمش بگیر. | Wait until he turns round. Then go up behind him, slowly, and hold him. | Three Hills |
+| نشان بده که کجا برویم. طرف نشان ببین و اشاره کن. | Show us where to go. Look at the mark and give the sign. | Three Hills |
+| سوزن در آخر توپ است، بین دو پایه‌اش. | The pin is at the back end of the gun, between its two legs. | Three Hills |
+| باید برویم. نشان راه را نشان می‌دهد. | We must go on. The mark shows the way. | Three Hills |
+| پشت بوجی‌ها پنهان استند. از پهلو دور بزن. | They hide behind the sandbags. Go round to the side. | Three Hills |
+| چراغ کلان سر پایه‌اش است، پشت توپ. | The searchlight stands on its post, behind the gun. | Three Hills |
+| یک طرف را نشان بده. طرف بوجی‌های آنجا ببین و اشاره کن. | Show us a side. Look at the sandbags there and give the sign. | Three Hills |
+| یک دیوار نزدیک توپ را نشان بده، ما آنجا می‌رویم. | Show us a wall near the gun, and we go there. | Three Hills |
+| صندوق‌های مرمی پهلوی توپ است. | The boxes with cartridges are beside the gun. | Three Hills |
+| از سر بوجی‌ها ببین. نزدیک خانه‌ها استند. | Look over the sandbags. They are close to the houses. | Three Hills |
+| به توپ رسیدند و سوزن نو ماندند. | They reached the gun and put a new firing pin in. | Three Hills |
+| نزدیک توپ باش، و اول کسی را بزن که نزدیک‌تر آمده. | Stay near the gun, and stop those who come closest first. | Three Hills |
+| پیش از آن که هر سه توپ خاموش شود، آفتاب برآمد. | The sun came up before all three guns were silent. | Three Hills |
+| وقتی سوزن را گرفتی، راست طرف تپه دیگر برو. | Go straight to the next hill when you have the pin. | Three Hills |
+| خمیده باش و از پشت سر بیا. اگر دیدندت، پشت دیوار شو و بگذار رفیق‌هایت فیر کنند. | Stay crouched and come from behind. If they see you, get behind a wall and let your friends shoot. | Three Hills |
+| در جای باز ایستاد نشو. رفیق‌هایت را به یک طرف روان کن و خودت از طرف دیگر دور بزن. | Do not stand in the open. Send your friends to one side and go round the other. | Three Hills |
+| پشت بوجی‌ها خم شو. اگر چند ثانیه مرمی نخوری، جور می‌شوی. | Crouch behind the sandbags. When nobody hits you for some seconds, you get better. | Three Hills |
+| {C} خم رفتن: کمتر می‌بینند و می‌شنوند | {C} to crouch: they hear and see you less | Three Hills |
+| طرف نشان ببین و {Z} را بزن: رفیق‌هایت آنجا می‌روند | Look at the mark and press {Z}: your friends go there | Three Hills |
+| باز {Z} را بزن: پس پیش تو می‌آیند | Look at nothing near and press {Z}: they come back to you | Three Hills |
+| نقشه | Plan | Three Hills |
+| توپ‌هایی که ترا دیدند | Crews that saw you | Three Hills |
+| وقت | Time | Three Hills |
 | داوود | Daud | Three Wrong Evenings |
 | دریور | the driver | Three Wrong Evenings |
 | سیما | Sima | Three Wrong Evenings |
