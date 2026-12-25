@@ -49,7 +49,7 @@ def roads(g: Frame, raw: Path, houses: np.ndarray, first: int, called: dict[str,
                 v = smooth(np.array(resample(p, 5))); w = 7 if one and cls in ("trunk", "primary", "secondary") else WIDE[cls]
                 if cls in LEAST and q.length > 24:
                     at = shapely.points([q.interpolate(s).coords[0] for s in np.arange(8, q.length - 8, 4)]); d = shapely.distance(at, houses[tree.nearest(at)]); w = min(w, max(LEAST[cls], round(2 * float(np.percentile(d, 15)) - .6, 1)))
-                keys = [(i, "in", a["at"]) if ends[0] else a["connector_id"], (i, "out", b["at"]) if ends[1] else b["connector_id"]]
+                keys = [(i, *p[0]) if ends[0] else a["connector_id"], (i, *p[-1]) if ends[1] else b["connector_id"]]
                 deck = [tuple((min(max(v, a["at"]), b["at"]) - a["at"]) / (b["at"] - a["at"]) * q.length for v in t) for n, t in fl if n == "is_bridge" and t[1] > a["at"] and t[0] < b["at"]] if not any(ends) else []
                 out.append(dict(cls=NAME.get(cls, cls), map=cls, w=w, paved=paved, oneway=one, name=fa, en=en, a=node(keys[0], v[0]), b=node(keys[1], v[-1]), q=v, out=[int(e) for e in ends], deck=deck))
     say("roads", len(out), "km", round(sum(LineString(r["q"]).length for r in out) / 1000), "nodes", len(nodes), dict(stat)); return out, nodes
@@ -96,6 +96,10 @@ def rivers(g: Frame, raw: Path) -> list[dict]:
     for b in wild:                               # low water in a wide bed of gravel, both drawn after the satellite picture: the map has only a rough line
         q = shapely.transform(LineString(b["line"]), g.xz).intersection(g.zone); out.append(dict(w=b["w"], p=smooth(np.array(resample(np.array(q.coords), 6))), way=b["ways"][0], n=1, bed=shapely.transform(shapely.Polygon(b["bed"]), g.xz)))
     say("water", [(r["way"], r["w"], round(LineString(r["p"]).length)) for r in out if r["w"] > 4], "small", sum(r["w"] <= 4 for r in out), "km", round(sum(LineString(r["p"]).length for r in out if r["w"] <= 4) / 1000, 1), "joined of", sum(r["n"] for r in out if r["w"] <= 4), "ways"); return out
+
+def lakes(g: Frame, raw: Path) -> list:
+    """still water of more than 2000 m2 inside the city"""
+    Q = [shapely.make_valid(q).intersection(g.zone) for _, t in rows(raw / "water.parquet", "id, g", "subtype IN ('lake', 'pond', 'reservoir', 'water') AND g LIKE '%POLYGON%'") for q in g.shapes([t])]; return [p for q in Q for p in shapely.get_parts(q) if p.geom_type == "Polygon" and p.area > 2000]
 
 def bridges(R: list[dict], W: list[dict]) -> list[dict]:
     """where a road crosses water, lying along the road; as long as the map says, where the bridge is straight"""

@@ -18,5 +18,6 @@ export interface City {
   /** null: all of main.ts */ modules: string[] | null;
   map: Box; start: Spot;
   /** null: every spot is full */ streets: Street[] | null; places: Place[];
+  /** the streets whose houses have shops by now, all if absent */ shops?: string[];
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }

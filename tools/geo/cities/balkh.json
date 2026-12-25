@@ -1,0 +1,10 @@
+{
+  "about": "Balkh with its old walls and the power line that comes from the works (mission 19), 24 tiles of 1024 m",
+  "corner": [36.759, 66.875],
+  "size": [4, 6],
+  "base": 340,
+  "far_dem": ["N36_00_E066_00", "N36_00_E067_00", "N37_00_E066_00", "N37_00_E067_00"],
+  "canopy": "123011333",
+  "above": {"year": 2020, "colour": [7, 8]},
+  "main_rivers": {}
+}

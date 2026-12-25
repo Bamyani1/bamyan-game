@@ -1,0 +1,293 @@
+{
+ "about": "Places of Kabul the game shows on its map: positions from OpenStreetMap (places.csv of the planning), names as everybody in Kabul says them.",
+ "places": [
+  {
+   "id": "P1",
+   "tags": {
+    "man_made": "bridge"
+   },
+   "what": "Pul-e Sokhta bridge and the river bed below it",
+   "at": [
+    34.50573,
+    69.11684
+   ],
+   "radius": 200,
+   "missions": "35 38 45 46a",
+   "rule": "no drugs, no rubbish as decoration",
+   "show_en": "Pul-e Sokhta",
+   "show_fa": "پل سوخته"
+  },
+  {
+   "id": "P2",
+   "tags": {
+    "place": "square"
+   },
+   "what": "Kote Sangi crossing with the long road bridge",
+   "at": [
+    34.51249,
+    69.11783
+   ],
+   "radius": 220,
+   "missions": "35 39",
+   "rule": "",
+   "show_en": "Kote Sangi",
+   "show_fa": "کوته سنگی"
+  },
+  {
+   "id": "P3",
+   "tags": {
+    "man_made": "silo"
+   },
+   "what": "Old Grain Silo, whole compound",
+   "at": [
+    34.5233,
+    69.12095
+   ],
+   "radius": 230,
+   "missions": "37",
+   "rule": "no government name (names.csv)",
+   "show_en": "Old Grain Silo",
+   "show_fa": "سیلوی قدیم"
+  },
+  {
+   "id": "P4",
+   "tags": {
+    "place": "suburb"
+   },
+   "what": "Deh Buri, lanes south of the crossing",
+   "at": [
+    34.51015,
+    69.12699
+   ],
+   "radius": 220,
+   "missions": "36",
+   "rule": "school long empty of pupils",
+   "show_en": "Deh Buri",
+   "show_fa": "ده بوری"
+  },
+  {
+   "id": "P5",
+   "tags": {
+    "place": "square"
+   },
+   "what": "Deh Mazang roundabout",
+   "at": [
+    34.51049,
+    69.15389
+   ],
+   "radius": 250,
+   "missions": "39 46b",
+   "rule": "the garrison is an unnamed real hall, never the traffic police compound beside it",
+   "show_en": "Deh Mazang Square",
+   "show_fa": "چهارراهی دهمزنگ"
+  },
+  {
+   "id": "P6",
+   "tags": {
+    "place": "square"
+   },
+   "what": "The gap between the two hills, with its bridges",
+   "at": [
+    34.5097,
+    69.16014
+   ],
+   "radius": 150,
+   "missions": "45 46b",
+   "rule": "",
+   "show_en": "",
+   "show_fa": ""
+  },
+  {
+   "id": "P7",
+   "tags": {
+    "amenity": "marketplace"
+   },
+   "what": "Mandawi market",
+   "at": [
+    34.5161,
+    69.17683
+   ],
+   "radius": 300,
+   "missions": "39 40",
+   "rule": "",
+   "show_en": "Mandawi Market",
+   "show_fa": "بازار مندوی"
+  },
+  {
+   "id": "P8",
+   "tags": {
+    "amenity": "marketplace"
+   },
+   "what": "Ka Faroshi, the bird market lane",
+   "at": [
+    34.51484,
+    69.17955
+   ],
+   "radius": 150,
+   "missions": "40",
+   "rule": "no weapon among people",
+   "show_en": "Ka Faroshi Bazaar",
+   "show_fa": "بازار کاه‌فروشی"
+  },
+  {
+   "id": "P9",
+   "tags": {
+    "amenity": "place_of_worship"
+   },
+   "what": "Pul-e Khishti bridge and mosque",
+   "at": [
+    34.51612,
+    69.18105
+   ],
+   "radius": 120,
+   "missions": "45 46d",
+   "rule": "mosque: no fight, no damage",
+   "show_en": "Pul-e Khishti Mosque",
+   "show_fa": "مسجد پل خشتی"
+  },
+  {
+   "id": "P10",
+   "tags": {
+    "place": "suburb"
+   },
+   "what": "Murad Khani, inside the river bend",
+   "at": [
+    34.51826,
+    69.18228
+   ],
+   "radius": 170,
+   "missions": "46d",
+   "rule": "shrine of Abul Fazl: no fight, no damage",
+   "show_en": "Murad Khani",
+   "show_fa": "مرادخانی"
+  },
+  {
+   "id": "P11",
+   "tags": {
+    "place": "suburb"
+   },
+   "what": "Chindawol lanes up to the last houses",
+   "at": [
+    34.50907,
+    69.1741
+   ],
+   "radius": 260,
+   "missions": "41",
+   "rule": "",
+   "show_en": "Chindawol",
+   "show_fa": "چنداول"
+  },
+  {
+   "id": "P12",
+   "tags": {
+    "historic": "citywalls"
+   },
+   "what": "Old city wall on Sher Darwaza, about 890 m, 300 m above the last lane",
+   "at": [
+    34.50078,
+    69.17094
+   ],
+   "radius": 450,
+   "missions": "41",
+   "rule": "Babur garden below: no fight",
+   "show_en": "Old City Wall",
+   "show_fa": "دیوار قدیم شهر"
+  },
+  {
+   "id": "P13",
+   "tags": {
+    "natural": "peak"
+   },
+   "what": "Mast on Koh-e Asmai",
+   "at": [
+    34.51739,
+    69.16145
+   ],
+   "radius": 120,
+   "missions": "43 46c",
+   "rule": "",
+   "show_en": "Koh-e Asmai",
+   "show_fa": "کوه آسمایی"
+  },
+  {
+   "id": "P14",
+   "tags": {
+    "place": "square"
+   },
+   "what": "Old nameless office by Pul-e Bagh-e Omomi, the tape room",
+   "at": [
+    34.5188,
+    69.17574
+   ],
+   "radius": 80,
+   "missions": "42",
+   "rule": "today's broadcasting house is on the hide list",
+   "show_en": "",
+   "show_fa": ""
+  },
+  {
+   "id": "P15",
+   "tags": {
+    "leisure": "park"
+   },
+   "what": "Zarnegar park and its grand mosque",
+   "at": [
+    34.52196,
+    69.17521
+   ],
+   "radius": 170,
+   "missions": "42 46",
+   "rule": "mosque: no fight",
+   "show_en": "Zarnegar Park",
+   "show_fa": "پارک زرنگار"
+  },
+  {
+   "id": "P16",
+   "tags": {
+    "leisure": "park"
+   },
+   "what": "Shahr-e Naw park and the lanes around it",
+   "at": [
+    34.53251,
+    69.16974
+   ],
+   "radius": 330,
+   "missions": "44",
+   "rule": "no likeness of a real house",
+   "show_en": "Shahr-e Naw Park",
+   "show_fa": "پارک شهر نو"
+  },
+  {
+   "id": "P17",
+   "tags": {
+    "historic": "castle"
+   },
+   "what": "The Arg, walls and garden",
+   "at": [
+    34.52349,
+    69.17939
+   ],
+   "radius": 220,
+   "missions": "46e",
+   "rule": "only the old citadel, no real sign or guard",
+   "show_en": "The Arg",
+   "show_fa": "ارگ"
+  },
+  {
+   "id": "P18",
+   "tags": {
+    "historic": "fort"
+   },
+   "what": "Bala Hissar, old walls",
+   "at": [
+    34.5051,
+    69.19101
+   ],
+   "radius": 200,
+   "missions": "free play",
+   "rule": "nothing of the military land beside it",
+   "show_en": "Bala Hissar",
+   "show_fa": "بالاحصار"
+  }
+ ]
+}
