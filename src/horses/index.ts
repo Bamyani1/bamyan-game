@@ -4,7 +4,7 @@ import type { Game, System } from '../core/types'; import type { Pair } from '..
 import type { Hero } from '../actors/player'; import type { Hud } from '../ui'; import { button } from '../ui/keys';
 import { combat } from '../combat'; import { roams } from '../world/amir/trip';
 import { COATS, Horse, PACE, horseFile, type Coat } from '../world/animals/horse';
-import { Dust } from '../world/animals'; import { post } from './post'; import { Troop, type Front } from './riders'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
+import { Dust } from '../world/animals'; import { post } from './post'; import type { Person } from '../actors/person'; import { Troop, dismount, mount, type Front } from './riders'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
 const { sin, cos, abs, min, max, hypot, atan2 } = Math, clamp = THREE.MathUtils.clamp, turn = (a: number) => atan2(sin(a), cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V();
 /** Seconds to get on and off. */ const ON = 2.3, OFF = 1.9;
 type State = 'none' | 'walk' | 'on' | 'ride' | 'off';
@@ -62,6 +62,12 @@ export class Riding {
   private seen(s: Steed) { _a.copy(s.p).sub(this.g.camera.position); const d = _a.length(); return d < 160 && _a.normalize().dot(this.g.camera.getWorldDirection(_b)) > 0.4; }
   /** From far away he comes into the picture out of sight, behind the view or some way off. */
   private nearer(s: Steed) { const g = this.g, P = g.player.position, back = (g.player.camera?.yaw ?? 0) + Math.PI; for (const r of [55, 42, 70, 30]) for (const o of [0.5, -0.5, 0.9, -0.9, 0, 1.3, -1.3]) { const x = P.x + sin(back + o) * r, z = P.z + cos(back + o) * r; if (!g.world.isClear(x, z, 2) || g.world.slopeAt(x, z) > 0.5 || g.world.wetAt(x, z) > 0.4 || abs(g.world.heightAt(x, z) - P.y) > 9 || (g.world.end && g.world.end.room(x, z) < 6)) continue; s.put(x, z, atan2(P.x - x, P.z - z)); return; } }
+
+  private backs = new Map<Person, Steed>();
+  /** Somebody of the story sits up behind the rider of this horse, for one or for all of the way. */
+  behind(who: Person, s: Steed) { const seat = new Seat(); seat.start({ root: who.root }, s.body, true, true); this.backs.set(who, s); mount(who, s, seat); who.act = (r, dt) => seat.pose(r, dt, 1, false); }
+  /** He gets down again, beside the horse. */
+  down(who: Person) { const s = this.backs.get(who); if (!s) return; this.backs.delete(who); dismount(this.g, who, s, -0.4); }
 
   /** People on horses, in rows, who go where `front` says. */
   troop(front: () => Front) { return new Troop(this.g, this, front); }
