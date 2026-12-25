@@ -1,0 +1,35 @@
+/** One material for everything built of brick in a city: pictures of pictures.ts, weather from height above ground and below the top, and which distances it is seen from. */
+import * as THREE from 'three';
+import { once } from '../../core/spare'; import { noise } from '../../core/noise'; import { LAYERS, S, SIZE, type Pictures } from './pictures';
+export interface Range { lo: { value: number }; hi: { value: number } }
+export interface Shared { col: THREE.DataArrayTexture; nor: THREE.DataArrayTexture; mean: { value: THREE.Vector3[] } }
+/** dark, iron, glass, white: colour in linear light, roughness */
+const PLAIN = [[0.012, 0.011, 0.01, 0.95], [0.56, 0.5, 0.38, 0.45], [0.03, 0.035, 0.04, 0.12], [0.6, 0.58, 0.53, 0.8]];
+export function shared(p: Pictures): Shared {
+  const tex = (d: Uint8Array, srgb: boolean) => { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, LAYERS); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return once(t); };
+  return { col: tex(p.col, true), nor: tex(p.nor, false), mean: { value: Array.from({ length: LAYERS }, (_, i) => new THREE.Vector3(...p.mean.slice(i * 3, i * 3 + 3))) } };
+}
+const PAINT = /* glsl */ `float cd=length(vViewPosition); { float zn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(cd<zLo*(.88+.12*zn)||cd>=zHi*(.88+.12*zn)) discard; }
+  bId=int(vK.x*255.+.5); vec3 bp=vBp, bc; bn=vec4(.5,.5,.9,1.); bGx=dFdx(vBu); bGy=dFdy(vBu);
+  if(bId<${LAYERS}){ float sz=bSize[bId]; vec2 u=vec2(vBu.x,-vBu.y)/sz; vec2 gx=bGx/sz,gy=bGy/sz; gx.y=-gx.y; gy.y=-gy.y; float blur=smoothstep(.12,.45,max(length(gx),length(gy)));
+    if(bId<2||(bId>3&&bId<7)){ /* a second cut of the same bricks takes over in patches, so nothing repeats */ float q=smoothstep(.47,.53,bns(vBu*vec2(.23,.31)+vK.z*37.)); vec4 a=textureGrad(tBc,vec3(u,bId),gx,gy),na=textureGrad(tBn,vec3(u,bId),gx,gy); vec2 u2=u+vec2(.37,.35); vec4 b=textureGrad(tBc,vec3(u2,bId),gx,gy),nb=textureGrad(tBn,vec3(u2,bId),gx,gy); bc=mix(a.rgb,b.rgb,q); bn=mix(na,nb,q); }
+    else { bc=textureGrad(tBc,vec3(u,bId),gx,gy).rgb; bn=textureGrad(tBn,vec3(u,bId),gx,gy); } bc=mix(bc,bMean[bId],blur);
+    float along=dot(bp.xz,vec2(.7,.71)), m1=bns(vec2(along*.19,bp.y*.23)+bp.xz*.05), m2=bns(vec2(along*.9,bp.y*1.1)+vK.z*17.), m3=bns(bp.xz*.33+bp.y*.27);
+    if(bId<2||bId==8||bId==6){ bc*=.84+.32*m1; bc=mix(bc,bc*vec3(1.06,.95,.84),smoothstep(.5,.8,m3)*.6); /* newer courses beside old ones */ bc*=.93+.14*bns(vec2(along*.05,bp.y*3.3));
+      float run=smoothstep(.5,.85,bns(vec2(along*3.1,bp.y*.13+vK.z*9.))*.6+bns(vec2(along*.8,3.))*.45)*smoothstep(4.5,.1,vW.y); bc*=1.-.3*run; float damp=smoothstep(1.5,-.4,vW.x-m2*1.1); bc=mix(bc,bc*vec3(.72,.68,.63),damp*.75); }
+    else if(bId==5){ float far=bns(bp.xz*.07); bc*=mix(vec3(1.12,.98,.92),vec3(.74,.96,.72),smoothstep(.35,.65,m3*.45+far*.55)); bc*=.8+.4*m2; }
+    else if(bId<9){ bc*=.82+.36*m3; bc*=.9+.2*m2; } else bc*=.9+.2*m2; }
+  else { bc=bPlain[bId-${LAYERS}].rgb; if(bId==14){ vec2 g=abs(fract(vBu*vec2(4.,6.))-.5); float f=max(g.x,g.y), w=fwidth(vBu.x)*4.; bc=mix(bc,vec3(.09,.045,.022),smoothstep(.4-w,.42+w,f)); bn.z=mix(.12,.7,step(.41,f)); } }
+  diffuseColor.rgb=bc;`;
+export function brickMaterial(s: Shared, r: Range): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'brick'; m.userData.snow = true;
+  m.onBeforeCompile = (c) => {
+    Object.assign(c.uniforms, { zLo: r.lo, zHi: r.hi, tBc: { value: s.col }, tBn: { value: s.nor }, bMean: s.mean, bSize: { value: SIZE }, bPlain: { value: PLAIN.map((p) => new THREE.Vector4(...p)) } }); const put = (k: 'vertexShader' | 'fragmentShader', a: string, b: string) => { if (!c[k].includes(a)) console.error('brick shader: missing', a); c[k] = c[k].replace(a, () => b); };
+    put('vertexShader', '#include <common>', '#include <common>\nattribute vec4 k; attribute vec2 w, bu; varying vec4 vK; varying vec2 vW,vBu; varying vec3 vBp;'); put('vertexShader', '#include <begin_vertex>', '#include <begin_vertex>\n vK=k; vW=w; vBu=bu; vBp=(modelMatrix*vec4(position,1.)).xyz;');
+    put('fragmentShader', '#include <common>', `#include <common>\nvarying vec4 vK; varying vec2 vW,vBu; varying vec3 vBp; uniform float zLo,zHi,bSize[${LAYERS}]; uniform mediump sampler2DArray tBc,tBn; uniform vec3 bMean[${LAYERS}]; uniform vec4 bPlain[4]; int bId; vec4 bn; vec2 bGx,bGy;\n${noise('bns')}`); put('fragmentShader', '#include <map_fragment>', PAINT);
+    put('fragmentShader', '#include <roughnessmap_fragment>', `float roughnessFactor=bId<${LAYERS}||bId==14?clamp(bn.z,.08,1.):bPlain[bId-${LAYERS}].a;`);
+    put('fragmentShader', '#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>\n if(bId<9&&cd<90.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),q1p=cross(q1,normal),q0p=cross(normal,q0),T=q1p*bGx.x+q0p*bGy.x,B=q1p*bGx.y+q0p*bGy.y; float dt=max(dot(T,T),dot(B,B)),sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(bn.xy*2.-1.)*vec2(1.,-1.)*smoothstep(90.,45.,cd); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*sqrt(max(.1,1.-dot(nn,nn)))); }`);
+    put('fragmentShader', '#include <aomap_fragment>', '{ float ao=vK.y*mix(1.,bn.w,step(float(bId),8.5)); reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=.55+.45*ao; }');
+  };
+  m.customProgramCacheKey = () => 'brick'; return m;
+}
