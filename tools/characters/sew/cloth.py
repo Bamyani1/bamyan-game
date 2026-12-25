@@ -11,7 +11,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 from matplotlib.path import Path
-from scipy.sparse import coo_matrix
+from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
@@ -195,8 +195,9 @@ def unbend(x, w, hinge, lever, stiff, dt):
 
 
 @nb.njit(fastmath=True, cache=True)
-def lean_on(x, old, w, near, bp, bn, bv, thick, rub):
+def lean_on(x, old, w, near, bp, bn, bv, thick, rub, most):
     """Keeps every point outside the nearest place of the body and of the clothes below."""
+    slip = np.zeros(3)
     for i in range(len(x)):
         k = near[i]
         if k < 0 or w[i] == 0.0:
@@ -204,9 +205,9 @@ def lean_on(x, old, w, near, bp, bn, bv, thick, rub):
         d = -thick[i]
         for a in range(3):
             d += (x[i, a] - bp[k, a]) * bn[k, a]
-        if d >= 0 or d < -0.05:
+        if d >= 0 or d < -0.06:
             continue
-        slip = np.zeros(3)
+        d = max(d, -most)
         along = 0.0
         for a in range(3):
             x[i, a] -= d * bn[k, a]
@@ -269,10 +270,23 @@ class Under:
     """What lies below: the moving body and finished garments, each with its place in every frame."""
 
     def __init__(self):
-        self.parts = []
+        self.parts, self.skip = [], np.zeros(0, bool)
 
-    def add(self, frames, tris):
+    def add(self, frames, tris, skip=None, soft=0):
+        """skip: places that only sleeves can touch, so that a hand does not drag the shirt along.
+        soft: how often a garment is smoothed; cloth on top catches in sharp folds."""
+        if soft:
+            n = frames.shape[1]
+            i, j = tris.ravel(), np.roll(tris, 1, 1).ravel()
+            links = coo_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), shape=(n, n)).tocsr()
+            links.data[:] = 1
+            links = diags(1 / np.maximum(np.asarray(links.sum(1)).ravel(), 1)) @ links
+            frames = frames.astype(np.float64)
+            for at in frames:
+                for _ in range(soft):
+                    at[:] = (at + links @ at) / 2
         self.parts.append((np.asarray(frames), tris))
+        self.skip = np.r_[self.skip, np.zeros(frames.shape[1], bool) if skip is None else skip]
 
     def at(self, f):
         P, N = [], []
@@ -283,12 +297,28 @@ class Under:
         return np.concatenate(P), np.concatenate(N)
 
 
-def drape(c, under, sewing, total, hold=None, every=None, log=""):
+def nearest(places, x, reach):
+    d, i = cKDTree(places).query(x, distance_upper_bound=reach, workers=4)
+    return np.where(np.isfinite(d), i, -1)
+
+
+def air(x, t):
+    """Slow uneven air, so that the left side does not fall like the right one."""
+    s = np.zeros_like(x)
+    for k, (a, b, d) in enumerate(((5.1, 2.3, 7.7), (9.7, 6.1, 4.3), (15.1, 11.3, 13.9))):
+        p = x[:, 0] * a + x[:, 1] * b + x[:, 2] * d + t * (2.1 + k) + k
+        s += np.c_[np.sin(p), 0 * p, np.cos(1.3 * p + 2)] / (k + 1)
+    return s
+
+
+def drape(c, under, sewing, total, hold=None, start=None, over=None, inside=None, sleeve=None, blow=(0, 0, 0), log=""):
     """Sews for `sewing` frames, then lets the cloth fall and follow until `total`. Returns its place in every frame.
 
-    hold(frame) -> (points, places): what a drawn waist or a hand keeps in place."""
+    hold(frame) -> (points, places): what a drawn waist or a hand keeps in place.
+    sleeve: the points that also touch the forearms.
+    over: finished clothes on top; they press down the points `inside`, the others lie on them. blow: air in m/s2 and its first and last frame."""
     dt = 1 / FPS / SUBSTEPS
-    x, v, w = c.x.copy(), np.zeros_like(c.x), 1 / c.mass
+    x, v, w = (c.x if start is None else start).astype(float).copy(), np.zeros_like(c.x), 1 / c.mass
     flat = np.zeros((c.n, 2))
     flat[c.weld] = c.flat
     r, film, t0 = c.h * 0.8, [], time.time()
@@ -297,16 +327,25 @@ def drape(c, under, sewing, total, hold=None, every=None, log=""):
     for f in range(total):
         p0, _ = under.at(f - 1)
         p1, pn = under.at(f)
+        if over:
+            o1, on = over.at(f)
         step = (p1 - p0) / SUBSTEPS
-        g = -9.81 * np.clip((f / sewing - 0.5) / 0.3, 0, 1)
+        g = -9.81 * (np.clip((f / sewing - 0.5) / 0.3, 0, 1) if sewing else 1)
+        wind = blow[0] * air(x, f / FPS) if blow[1] <= f < blow[2] else 0
         for s in range(SUBSTEPS):
             body = p0 + step * (s + 1)
             if s % 5 == 0:
-                d, near = cKDTree(body).query(x, distance_upper_bound=0.05, workers=4)
-                near = np.where(np.isfinite(d), near, -1)
+                near = nearest(body, x, 0.05)
+                bare = np.flatnonzero(~under.skip)
+                rest = nearest(body[bare], x, 0.05)
+                near = np.where(sleeve, near, np.where(rest < 0, -1, bare[rest]))
+                if over:
+                    lid = nearest(o1, x, 0.06)
+                    out_, in_ = np.where(inside, -1, lid), np.where(inside, lid, -1)
                 pairs = close_pairs(x, c.h * 1.35, c.h * 1.35, flat, c.of, c.h, c.n * 24)
             old = x.copy()
             v[:, 1] += g * dt
+            v += wind * dt
             v *= 0.9994 if f > sewing else 0.97
             speed = np.linalg.norm(v, axis=1)
             fast = speed > 3
@@ -320,10 +359,12 @@ def drape(c, under, sewing, total, hold=None, every=None, log=""):
             unbend(x, w, c.hinge, c.lever, c.stiff, dt)
             if f > sewing * 0.25:
                 apart(x, old, pairs, r, w, 0.15)
-            lean_on(x, old, w, near, body, pn, step, c.thick, c.rub)
+            if over:
+                still = np.zeros_like(o1)
+                lean_on(x, old, w, in_, o1, -on, still, c.thick, c.rub, 0.0004)
+                lean_on(x, old, w, out_, o1, on, still, c.thick, c.rub, 0.0004)
+            lean_on(x, old, w, near, body, pn, step, c.thick, c.rub, 0.05)
             v = (x - old) / dt
-        if every:
-            every(f, c)
         film.append(x.astype(np.float32))
         if f % 30 == 0 or f == total - 1:
             print(f"{log} frame {f} {time.time() - t0:.0f} s, speed {np.linalg.norm(v, axis=1).mean():.3f}", flush=True)

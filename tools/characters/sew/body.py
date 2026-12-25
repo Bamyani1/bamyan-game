@@ -1,6 +1,6 @@
 """The body that the clothes are sewn around: a free MakeHuman body (CC0) with Jan's own joints.
 
-python body.py <mpfb data folder> <joints.json> <out.npz>
+python body.py <mpfb data folder> <joints.json> <shoes.npz> <out.npz>
 joints.json holds {"bind": {name: [x, y, z]}, "stand": {...}} in metres. The result has the body in
 STEPS + 1 poses, from the arms spread (as clothes are cut) to how he stands. The legs stand from the start.
 """
@@ -59,7 +59,7 @@ def turn(a, b):
     return Rotation.from_rotvec(axis / max(s, 1e-9) * np.arctan2(s, c))
 
 
-def main(data, joints_file, out):
+def main(data, joints_file, shoes_file, out):
     points, faces = read_body(data)
     shape(points, data)
     rig = json.load(open(f"{data}/rigs/standard/rig.game_engine.json"))
@@ -140,7 +140,12 @@ def main(data, joints_file, out):
                 if part in LIMBS:
                     q = q + np.outer(q @ axis, axis) * (np.linalg.norm(ends[0]) / np.linalg.norm(along) - 1)
                 else:
-                    q = q + along * (np.linalg.norm(ends[0]) / np.linalg.norm(along) - 1)
+                    # The hand is a smooth cone, on which a cuff stops; fingers would tear it.
+                    past = np.maximum(0, q @ axis - np.linalg.norm(along))
+                    side_on = q - np.outer(q @ axis, axis)
+                    side_on /= np.maximum(np.linalg.norm(side_on, axis=1, keepdims=True), 1e-6)
+                    wide_at = np.interp(past, [0, 0.03, 0.08, 0.2], [0.029, 0.046, 0.05, 0.02])
+                    q = np.outer(np.linalg.norm(ends[0]) + past, axis) + side_on * wide_at[:, None]
                 if part in ("foot", "ball"):
                     foot = of("bind", S, "Foot") * (1 - t) + of("stand", S, "Foot") * t
                     moved = v[on] - head[f"foot_{side}"] + foot
@@ -148,7 +153,12 @@ def main(data, joints_file, out):
                     moved = origin + r.apply(q)
             at[on] += w[on, None] * moved
         frames.append(at)
-    np.savez(out, frames=np.array(frames, np.float32), tris=tris)
+    shoes = np.load(shoes_file)
+    lower = [i for i, n in enumerate(names) if n.startswith(("lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky"))]
+    forearm = np.r_[skin[:, lower].sum(1) > 0.5, np.zeros(len(shoes["x"]), bool)]
+    tris = np.r_[tris, shoes["tris"] + len(v)]
+    frames = [np.r_[at, shoes["x"]] for at in frames]
+    np.savez(out, frames=np.array(frames, np.float32), tris=tris, forearm=forearm)
     last = frames[-1]
     print("body", len(v), "points; stands", last.min(0).round(3), last.max(0).round(3))
 
