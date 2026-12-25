@@ -34,5 +34,7 @@ export function travel(to: CityId, hour: number, at: Spot | null = null) {
   try { sessionStorage.setItem(TRIP, JSON.stringify({ city: to, from: here.id, at, hour } satisfies Trip)); } catch { /* no room: he arrives at the city's own spot, through the title */ }
   const u = new URL(location.href); if (to === 'bamyan') u.searchParams.delete('city'); else u.searchParams.set('city', to); for (const k of ['mission', 'step', 'cam']) u.searchParams.delete(k); location.assign(u.href);
 }
+/** Is somebody on his way to this city? Asked by the menu, which then shows no title. */
+export const coming = () => note()?.city === here.id;
 /** The journey that ends in this page; told once. */
 export function arrived(): Trip | null { const t = note(); if (!t) return null; try { sessionStorage.removeItem(TRIP); } catch { /* stays; harmless */ } return t.city === here.id ? t : null; }
