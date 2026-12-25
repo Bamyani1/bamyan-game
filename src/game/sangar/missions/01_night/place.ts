@@ -6,7 +6,9 @@ type P2 = [x: number, z: number];
 /** Out through the gate of the yard, round its wall, to the edge of the fields. */
 export const GATEWAY = { x: -643.5, z: -583.4 }, CORNER = { x: -626.5, z: -582 }, EDGE = { x: -622, z: -503 }, RIDGE = { x: -560, z: -420 };
 /** West of the main road, behind the houses there, the corner from which he sees the road, and where he comes out beyond it. */
-export const WEST = { x: -362, z: -196, yaw: 1.0 }, NOOK = { x: -317, z: -163.3 }, EAST = { x: -284, z: -134 };
+export const WEST = { x: -362, z: -196, yaw: 1.0 }, NOOK = { x: -317, z: -163.3 };
+/** Behind the big house and out to the river road: its yard is closed on every side. */
+export const DETOUR = [{ x: -274, z: -164.5 }, { x: -245.5, z: -157.3 }, { x: -226, z: -143 }, { x: -226.5, z: -135 }];
 /** On the track above the river, from where he sees the bridge, the far bank, and a gap between the shop houses. */
 export const BANK = { x: -246.5, z: -129.5, yaw: 0.2 }, SHORE = { x: -213, z: -112.5 }, GAP = { x: -199.8, z: -112.8 }, ROADSIDE = { x: -197.5, z: -108.5 };
 /** The pickup with the lamp on the west bridge. It looks along the river. */

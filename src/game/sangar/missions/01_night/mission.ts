@@ -16,7 +16,7 @@ import { Panic } from '../../pieces/panic';
 import { rifle, samples } from '../../props';
 import { MATE, TAKEN, THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { AWAY, BANK, BARK, BLAST, COLUMN, CORNER, DOOR, DOWN, EAST, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, NOOK, RIDGE, ROADSIDE, ROUNDS, SAT, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
+import { AWAY, BANK, BARK, BLAST, COLUMN, CORNER, DETOUR, DOOR, DOWN, EDGE, FIRES, GAP, GATEWAY, HAJI, LAMP, LANE, MEN, NOOK, RIDGE, ROADSIDE, ROUNDS, SAT, SHORE, STREET, STREET2, TRUCK, UPHILL, WEST } from './place';
 import type { Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { CALL, DEAD, END, FIRE, FLEE, GATE, GOAL, HINT, LABEL, LATER, MISSION, NOTE, RIVER, TAKE, TEACH, TIP, TRUCKS, WHO, WHY } from './words';
@@ -113,7 +113,7 @@ const NIGHT: TaleMission = {
       const n = await begin(m), g = m.g, D = n.dog; if (!near(m, WEST, 20)) await later(m, () => { n.folk.clear(); at(m, WEST); D.place(WEST.x - 2, WEST.z - 1, WEST.yaw); }); n.column.splice(0).forEach((v) => { m.cars.delete(v.id); v.remove(); }); n.eyes.list = []; goal(m, GOAL.corner); m.mark('goal', on(m, NOOK), 'objective', LABEL.bridge, true); await m.until(() => near(m, NOOK, 4.5));
       n.roll(5, 398, 8.5); goal(m, GOAL.trucks); m.tip = TIP.trucks; m.teach('crouch', TEACH.down, { done: () => m.g.player.crouching }); n.growl(on(m, { x: -306, z: -200 })); chat(m, TRUCKS.growl); m.mark('goal', on(m, NOOK), 'objective', LABEL.corner); let t = 0, told = false;
       await m.until((dt) => { t += dt; if (!told && t > 5) { told = true; chat(m, TRUCKS.many); } return t > 34 || (t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16)); });
-      goal(m, GOAL.road); m.mark('goal', on(m, EAST), 'objective', LABEL.bridge, true); chat(m, TRUCKS.now); await m.until(() => near(m, EAST, 8)); m.mark('goal', on(m, BANK), 'objective', LABEL.bridge, true); await m.until(() => near(m, BANK, 5));
+      goal(m, GOAL.road); chat(m, TRUCKS.now); for (const q of DETOUR) { m.mark('goal', on(m, q), 'objective', LABEL.bridge, true); await m.until(() => near(m, q, 5) || near(m, BANK, 5)); if (q === DETOUR[0]) goal(m, GOAL.round); } m.mark('goal', on(m, BANK), 'objective', LABEL.bridge, true); await m.until(() => near(m, BANK, 5));
     } },
     { id: 'river', back: async (m) => { at(m, BANK); (await begin(m)).dog.place(BANK.x - 1.5, BANK.z - 1); }, enter: async (m) => {
       const n = await begin(m), g = m.g, D = n.dog; n.lamp = n.lights.add(LAMP); ROUNDS.forEach((r, i) => n.guard('bridge' + i, i, r.map(([x, z]) => ({ x, z })), 15)); goal(m, GOAL.send); m.tip = TIP.river; m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true); chat(m, RIVER.bridge); let sent = false;
