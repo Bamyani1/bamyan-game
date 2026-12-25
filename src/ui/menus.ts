@@ -96,7 +96,7 @@ export class Menus {
   /** The missions of Sangar city by city: a passed one can be played again. */
   private sangar(s: HTMLElement) {
     const T = this.story.tale; el('h2', '', s, `${STORY.title} `).append(el('span', 'fa', undefined, STORY.dari)); let city = '';
-    if (this.story.taleFree) { const b = el('button', 'b-ms', s); b.dataset.id = 'tale-free'; el('i', '', b); el('span', 'fa', el('span', '', b, 'Free play'), 'بازی آزاد'); el('em', '', b, 'Play'); b.onclick = () => this.begin('tale-free'); const p = el('p', 'b-hint', s, 'Bamyan, after your missions.'); el('span', 'fa', p, 'بامیان، پس از ماموریت‌های‌تان.'); }
+    if (this.story.taleFree) { const b = el('button', 'b-ms', s); b.dataset.id = 'tale-free'; el('i', '', b); el('span', 'fa', el('span', '', b, 'Free play'), 'بازی آزاد'); el('em', '', b, 'Play'); b.onclick = () => this.begin('tale-free'); const p = el('p', 'b-hint', s, 'Bamyan, after your missions.'); el('span', 'fa', p, 'بامیان، بعد از ماموریت‌هایت.'); }
     for (const m of T.list) {
       if (m.city !== city) { city = m.city; const [en, fa] = CITIES[m.city]; el('h3', 'b-city', s, `${en} `).append(el('span', 'fa', undefined, fa)); }
       const b = el('button', 'b-ms' + (m.done ? ' done' : ''), s); b.dataset.id = 'tale-' + m.id; el('i', m.done ? 'on' : '', b); const n = el('span', '', b, m.title); el('span', 'fa', n, m.dari); el('em', '', b, m.done ? 'Play again' : m.open ? 'Play' : 'Later'); b.disabled = !m.open; b.onclick = () => this.lead(m.id);

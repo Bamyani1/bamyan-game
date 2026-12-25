@@ -81,6 +81,7 @@ export class Hud implements UiApi {
   reword(line: Pair) { this.talk.reword(line); }
   hush() { this.talk.hush(); }
   get talking() { return this.talk.busy; }
+  get titled() { return this.banT > 0.5; }
   /** The same message is not shown twice at a time. */
   toast(title: Words, body?: Words) { const k = en(title) + '|' + en(body); if (this.toastQ.some((q) => en(q[0]) + '|' + en(q[1]) === k) || [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))) return; this.toastQ.push([title, body]); this.pump(); }
   /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
