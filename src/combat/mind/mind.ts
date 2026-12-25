@@ -1,0 +1,170 @@
+import type { Cry, Fighter, Soldier } from '../types';
+import { LOW, TALL, turn, type Job, type Spot, type View, type Want } from './ground';
+import { Senses } from './senses';
+import { Squad, type Known, type Role } from './squad';
+import { V, flat, type Sign, type Stage, type V3 } from './stage';
+
+export interface Stop { x: number; z: number; /** seconds he stands there, and which way he looks */ wait?: number; yaw?: number }
+/** Something he does; every `yield` is one frame. */
+type Deed<T = void> = Generator<void, T, void>;
+/** Metres from which each kind of gun likes to work. */
+const BEST = { rifle: 20, smg: 13, sniper: 36, shotgun: 11, pistol: 13, machine: 26 };
+const a = V(), b = V(), d = V();
+
+/** What one man with a gun decides. He never knows more than he saw, heard or was told. */
+export class Mind {
+  readonly senses: Senses; squad!: Squad; awake = false; role: Role = 'hold'; spot: Spot | null = null; /** where he is going */ goal: { x: number; z: number } | null = null;
+  /** 1 calm, 0 pinned down: every bullet that passes takes some of it */ nerve = 1; /** the sign of his that is on the screen */ sign: Sign | null = null; pointed: Fighter | null = null; home: Stop; doing = '';
+  private deed: Deed | null = null; private foe: Fighter | null = null; private rest = 0; private wakeT = -1; private spotT = 0; private bareT = 0; private blindT = 0; private noCover = 0; private hitT = -9; private quietT = -9; private bad: { x: number; z: number; r: number; t: number }[] = []; private heard: V3 | null = null; private stuck = 0; private i = 0; private mark = V(); private hurt: Fighter | null = null; private cryT = new Map<Cry, number>();
+  constructor(readonly w: Stage, readonly s: Soldier, private round: Stop[] = []) { this.senses = new Senses(w, s); this.home = round[0] ?? { x: s.position.x, z: s.position.z, yaw: s.yaw }; }
+  get able() { return this.s.alive && !this.s.resting; }
+  get best() { return BEST[this.s.gun.kind] - this.s.press * 5 + 2; }
+  /** He sits behind something and is not on the way elsewhere. */
+  get settled() { return !!this.spot && !this.goal; }
+  get ours() { return this.s.side === 'us'; }
+  sees(f: Fighter) { const t = this.senses.traces.get(f); return !!t && t.sees && t.sure >= 1; }
+  off(k: Known, from: number) { return Squad.off(this.s.position, k, from); }
+  say(c: Cry, late = 0) { const now = this.w.time(); if (now < (this.cryT.get(c) ?? -9) + 6) return; this.cryT.set(c, now + late); if (late <= 0) this.s.cry(c); else this.late.push({ c, t: now + late }); }
+  private late: { c: Cry; t: number }[] = [];
+
+  // ---- what happens to him ----
+  wake(after: number) { if (!this.awake && this.wakeT < 0) this.wakeT = this.w.time() + after; }
+  calm() { this.awake = false; this.wakeT = -1; this.role = 'hold'; this.senses.forget(); this.clear(); }
+  take(r: Role) { this.role = r; if (r !== 'hold') this.begin(this.fight()); }
+  /** A bullet went by, or landed beside him. */
+  passed(gap: number, by: Fighter | null) { this.nerve = Math.max(0, this.nerve - (gap < 0.8 ? 0.3 : 0.16)); this.hurt = by ?? this.hurt; this.alarmed(by); }
+  struck(by: Fighter | null) { this.nerve = Math.max(0, this.nerve - 0.45); this.hitT = this.w.time(); this.hurt = by; this.alarmed(by); if (this.awake && this.able && !this.goal) this.begin(this.fight()); }
+  private alarmed(by: Fighter | null) { if (!this.able || !by || by.side === this.s.side) return; this.squad.call(this, by, this.rough(by.position, 0.1), false); this.wake(0.1); }
+  /** A noise is only roughly where he takes it to be. */
+  rough(p: V3, k: number) { const r = flat(p, this.s.position) * k, w = this.w; return V(p.x + (w.random() - 0.5) * 2 * r, p.y, p.z + (w.random() - 0.5) * 2 * r); }
+  /** A shot, a stone, a door. */
+  hear(at: V3, loud: number, by: Fighter | null) {
+    if (!this.able || by === this.s) return; const l = flat(at, this.s.position); if (l > loud) return; const shot = loud >= 60, foe = by && by.side !== this.s.side && by.side !== 'none';
+    if (this.awake) { if (foe && shot && !this.squad.known.get(by)?.seen) this.squad.learn(by, this.rough(at, 0.06), false); return; }
+    if (shot && foe && l < 55) return this.squad.call(this, by, this.rough(at, 0.08), false); if (!this.ours) { this.heard = this.rough(at, 0.05); if (this.doing !== 'look') this.begin(this.look()); }
+  }
+
+  // ---- each frame ----
+  update(dt: number, foes: Fighter[]) {
+    const now = this.w.time(), s = this.s; if (!this.able) { if (this.deed || this.goal || this.spot) this.clear(); s.busy = false; return; }
+    this.nerve = Math.min(1, this.nerve + dt * (now < this.squad.shaken ? 0.12 : 0.24)); this.senses.update(dt, foes, this.awake); for (let i = this.late.length - 1; i >= 0; i--) if (now >= this.late[i].t) s.cry(this.late.splice(i, 1)[0].c); if (this.bad.length && this.bad[0].t < now) this.bad.shift();
+    if (!this.awake) this.notice(now); if (this.wakeT >= 0 && now >= this.wakeT) { this.wakeT = -1; this.awake = true; this.rest = now + 0.4 + this.w.random() * 0.8; this.begin(this.fight()); }
+    if (!this.deed) this.begin(this.awake ? (this.squad.phase === 'search' ? this.search() : this.fight()) : this.ours ? this.stand() : this.rounds());
+    if (this.awake && this.doing !== 'flee') this.dodge(); s.busy = this.awake || (!this.ours && !!this.deed); if (this.deed!.next().done) this.deed = null; if (this.sign && this.sign.till < now) this.sign = null;
+  }
+  private begin(q: Deed) { this.clear(); this.deed = q; }
+  private clear() { const s = this.s; this.deed = null; this.goal = null; this.sign = null; this.job?.job && (this.job.job.dropped = true); this.job = null; this.w.fair.free(s); if (s.moving) s.halt(); s.lean(0); if (!s.alive || s.resting) this.spot = null; }
+  /** Not in a fight yet: who is that over there? */
+  private notice(now: number) {
+    for (const t of this.senses.traces.values()) { if (t.sure >= 1) { if (this.quietT < 0) { this.quietT = now + 0.35 + this.w.random() * 0.4; this.s.look(t.at); } else if (now > this.quietT) { this.quietT = -9; this.say('seen'); this.squad.call(this, t.foe, t.foe.position); } return; } if (t.sure > 0.35 && !this.heard && !this.ours) { this.heard = t.at.clone(); if (this.doing !== 'look') this.begin(this.look()); } } this.quietT = -9;
+  }
+  /** Something round and hissing beside him: away. */
+  private dodge() { for (const f of this.w.flying()) { const l = flat(f.p, this.s.position); if (l < f.radius + 1.5 && f.t > 0.45) { this.say('grenade'); this.begin(this.flee(f.p.clone())); return; } } }
+
+  // ---- small steps ----
+  private *wait(secs: number, until?: () => boolean): Deed<boolean> { const t = this.w.time() + secs; while (this.w.time() < t) { if (until?.()) return true; yield; } return false; }
+  private job: { job: Job<unknown> } | null = null;
+  private *answer<T>(j: Job<T>): Deed<T | null> { this.job = { job: j }; while (!j.done) yield; this.job = null; return j.out; }
+  /** Goes there. False when something held him up. */
+  private *walk(way: { x: number; z: number }[], o: { run?: boolean; facing?: V3 | null; until?: () => boolean } = {}): Deed<boolean> {
+    const s = this.s, end = way[way.length - 1]; if (!end) return true; this.goal = end; s.lean(0); s.low(false); void s.go(way, { run: o.run ?? true, stop: 0.25, facing: o.facing ?? null }); const p = V().copy(s.position); let t = this.w.time(); yield;
+    while (s.moving) { if (o.until?.()) { s.halt(); break; } if (flat(p, s.position) > 0.5) { p.copy(s.position); t = this.w.time(); } else if (this.w.time() - t > 1.4) { s.halt(); break; } yield; }
+    this.goal = null; const ok = flat(s.position, end) < 0.8; if (!ok && !o.until?.()) { this.stuck++; this.bad.push({ x: s.position.x, z: s.position.z, r: 0, t: this.w.time() + 1 }); } else if (ok) this.stuck = 0; return ok;
+  }
+
+  // ---- the fight ----
+  private pick(): Known | null {
+    let best: Known | null = null, m = -1e9; const now = this.w.time(); for (const k of this.squad.known.values()) { if (!k.foe.alive || now - k.t > 12) continue; let v = -flat(k.at, this.s.position) * 0.06 - (now - k.t) * 0.25 + (this.sees(k.foe) ? 2.5 : 0); if (k.foe === this.hurt) v += 1.5; if (k.foe === this.pointed) v += 10; if (k.foe === this.foe) v += 1; if (k.foe === this.w.fighters.player) v += 0.6; v -= this.w.fair.aiming(k.foe) * 0.7; if (v > m) { m = v; best = k; } } this.foe = best?.foe ?? null; return best;
+  }
+  private want(k: Known): Want {
+    const w = this.w, s = this.s, foes: View[] = [k.view, ...[...this.squad.known.values()].filter((o) => o !== k && w.time() - o.t < 8).map((o) => o.view)], l = flat(s.position, k.at), r = this.role, best = r === 'near' ? Math.max(this.best, l - 9) : r === 'back' ? l + 16 : Math.max(this.best, Math.min(l, this.best + 12));
+    const o: Want = { foes, near: r === 'back' ? l + 4 : 8, best, far: 70, reach: r === 'back' ? 90 : this.squad.known.size && l > 55 ? 90 : 42, fear: 1.2, post: s.post, taken: [...this.squad.taken(this), ...this.bad.filter((q) => q.r > 0)] }; if (this.ours) o.like = this.aside(); if (r === 'flank') Object.assign(o, { round: { from: this.squad.bearing(k), least: 0.95 }, reach: 190, fear: 3.5, best: 15, far: 32 }); return o;
+  }
+  /** Out of the hero's line of fire. */
+  private aside() { const c = this.w.camera(), p = this.w.fighters.player.position; if (!c) return undefined; const u = Math.hypot(c.d.x, c.d.z) || 1, x0 = p.x, z0 = p.z, dx = c.d.x / u, dz = c.d.z / u; return (x: number, _y: number, z: number) => { const f = (x - x0) * dx + (z - z0) * dz, q = Math.abs((x - x0) * dz - (z - z0) * dx); return f > 0.5 && f < 45 && q < 1.3 + f * 0.1 ? -1e9 : f > 0 && q < 3 + f * 0.1 ? -2 : 0; }; }
+  private *fight(): Deed {
+    const w = this.w, s = this.s; this.doing = 'fight';
+    for (;;) {
+      const k = this.pick(), now = w.time(); if (this.squad.phase === 'search' || !k) { if (this.squad.phase === 'search') return; s.low(true); s.aim(null); yield; continue; }
+      if (this.role === 'toss') { yield* this.toss(k); this.role = 'hold'; continue; } if (this.role !== 'hold' || !this.good(k, now)) { yield* this.settle(k); continue; }
+      const hot = this.nerve < 0.35 || now - this.hitT < 0.8; if (s.rounds <= Math.min(3, s.gun.mag * 0.12) && s.spare > 0) { yield* this.load(); continue; }
+      if (!hot && now > this.rest && s.fire === 'free' && s.rounds > 0 && !s.loading && this.chance(k, now) && w.fair.ask(s, k.foe)) { yield* this.shoot(k); continue; }
+      s.low(true); s.lean(0); s.aim(null); s.look(k.at); /* a lull: fill up */ if (s.rounds < s.gun.mag * 0.45 && s.spare > 0 && !s.loading && now < this.rest) s.reload(); yield;
+    }
+  }
+  /** Is the place he has still worth staying at? */
+  private good(k: Known, now: number) {
+    const q = this.spot, s = this.s; if (!q) return this.noCover > now; if (s.post && Math.hypot(q.x - s.post.x, q.z - s.post.z) > s.post.r * 1.25 + 1) return false; if (Math.hypot(q.x - s.position.x, q.z - s.position.z) > 1.9) return false; if (now < this.spotT) return this.bareT < 3; this.spotT = now + 0.3;
+    const h = this.w.ground.holds(q, k.view); this.bareT = h.hidden ? 0 : this.bareT + 1; if (this.bareT >= 2 || flat(q, k.at) < 6) return false; this.blindT = h.shoots ? now : this.blindT || now; if (now - this.blindT > 7 && this.role === 'hold' && this.noCover < now) { this.bad.push({ x: q.x, z: q.z, r: 2.5, t: now + 25 }); return false; } return true;
+  }
+  /** Behind something, by the way they see least of. */
+  private *settle(k: Known): Deed {
+    const w = this.w, s = this.s, now = w.time(), r = this.role, q = yield* this.answer(w.ground.cover(s.position, this.want(k))); this.role = r === 'back' ? 'back' : 'hold'; this.bareT = 0; this.blindT = 0; this.spotT = 0;
+    if (r === 'back') this.role = 'hold'; if (!q || (r === 'flank' && q.kind === 'hide')) { if (r !== 'hold') return; this.spot = null; yield* this.open(k); return; }
+    this.spot = q; if (r === 'flank') { this.say('flank'); this.show('flank', s.position, 12); const m = this.squad.up.find((o) => o !== this && o.settled); m?.say('cover_me', 0.8); } else if (r === 'near') this.say('cover_me');
+    const l = q.way.reduce((n, p, i) => n + (i ? flat(p, q.way[i - 1]) : flat(p, s.position)), 0); this.doing = r === 'flank' ? 'flank' : 'fight'; if (l < 0.4) return;
+    s.aim(null); const from = w.time(), gone = () => w.time() - from > 1 && !k.foe.alive; const ok = yield* this.walk(q.way, { run: l > 2.5, until: gone }); this.doing = 'fight';
+    if (!ok) { this.bad.push({ x: q.x, z: q.z, r: 1.5, t: now + 12 }); this.spot = null; if (this.stuck > 3) yield* this.free(); return; } s.low(true); s.look(k.at); this.rest = Math.max(this.rest, w.time() + 0.3 + w.random() * 0.7);
+  }
+  /** Nothing to hide behind: he kneels, shoots, and is somewhere else after that. */
+  private *open(k: Known): Deed {
+    const w = this.w, s = this.s, l = flat(s.position, k.at), far = l > this.best + 16; this.noCover = w.time() + 3 + w.random() * 2; if (l < 55 && !far && this.sees(k.foe) && w.random() < 0.6) { s.low(true); s.look(k.at); return; }
+    const p = k.at, side = w.random() < 0.5 ? -1 : 1, want = far ? l - 12 : Math.max(this.best * 0.8, Math.min(l, this.best + 8)), post = s.post, like = this.ours ? this.aside() : undefined;
+    const q = (yield* this.answer(w.ground.places(s.position, far ? 24 : 9, 1, (x, y, z, c) => { if (c < 2.5 || (post && Math.hypot(x - post.x, z - post.z) > post.r)) return -1e9; const e = Math.hypot(x - p.x, z - p.z), t = turn(Math.atan2(x - p.x, z - p.z) - Math.atan2(s.position.x - p.x, s.position.z - p.z)) * side; if (e < 9) return -1e9; return -Math.abs(e - want) * 0.3 + Math.min(0.4, t) * 3 + (like?.(x, y, z) ?? 0) + w.random(); }, { foes: [k.view], fear: 0.4 })))?.[0];
+    if (q) yield* this.walk(q.way, { until: () => !k.foe.alive }); else yield* this.wait(0.5); s.low(true); s.look(k.at);
+  }
+  /** Is there anything to shoot at? Him, or the wall he went behind a moment ago. */
+  private chance(k: Known, now: number) { const p = this.spot; if (this.sees(k.foe)) return true; if (now - k.t > 7) return false; if (!p) return k.seen; if (p.kind === 'hide') return false; const o = p.peek ?? p; return k.view.clear(o.x, p.y + TALL, o.z); }
+  private lane(from: V3, to: V3) {
+    d.subVectors(to, from); const l = d.length() || 1; d.divideScalar(l); for (const f of this.w.fighters.list) { if (f === this.s || f.side !== this.s.side || !f.alive) continue; f.chest(b).sub(from); const t = b.dot(d); if (t < 0.2 || t > l + 1) continue; if (b.addScaledVector(d, -t).length() < (f === this.w.fighters.player ? 0.9 : 0.65)) return false; } return this.s.clear?.(from, d, l) ?? true;
+  }
+  private show(kind: Sign['kind'], at: V3, secs: number) { this.sign = { kind, who: this.s, at, k: 0, till: this.w.time() + secs }; }
+  /** Out of cover, gun up where everybody can see it, a breath, a few shots, and down again. */
+  private *shoot(k: Known): Deed {
+    const w = this.w, s = this.s, q = this.spot, f = k.foe, me = f === w.fighters.player, out = q?.kind === 'side' && q.peek; this.doing = 'shoot'; if (this.ours === false && me) this.show('aim', s.position, 6);
+    const aim = () => { if (this.sees(f)) f.chest(this.mark); else this.mark.copy(k.at).setY(k.at.y + 1.05); s.aim(this.mark); }, down = () => this.nerve < 0.25 || w.time() - this.hitT < 0.5 || !f.alive;
+    s.low(false); if (out) { if (flat(q.peek!, q) < 0.55) s.lean(q.side); else yield* this.walk([q.peek!], { run: false, facing: k.at, until: down }); this.goal = null; } else if (!q) s.low(true);
+    const began = w.time(), bursts = 1 + Math.floor(w.random() * (0.8 + s.skill) + 0.5);
+    for (let n = 0; n < bursts && !down(); n++) {
+      const tell = (n ? 0.4 + w.random() * 0.4 : 0.75 + w.random() * 0.35) * w.rules.react, t = w.time(); while (w.time() - t < tell || (s.steady < 0.6 && w.time() - t < tell + 1)) { aim(); if (this.sign) this.sign.k = Math.min(1, (w.time() - t) / tell); if (down()) break; yield; } if (down()) break;
+      s.eyes(a); const seen = this.sees(f); if (!seen && (w.time() - k.t > 7 || n > 0)) break; if (!this.lane(a, this.mark)) { yield* this.wait(0.5); if (n) break; continue; }
+      const g = s.gun, shots = g.fire === 'bolt' || g.fire === 'pump' ? 1 : g.fire === 'single' ? 1 + Math.floor(w.random() * 2) : g.kind === 'machine' ? 5 + Math.floor(w.random() * 5) : 2 + Math.floor(w.random() * 3), gap = g.fire === 'single' ? 0.3 + w.random() * 0.25 : g.gap;
+      for (let i = 0; i < shots && s.rounds > 0 && !down(); i++) { aim(); yield* this.wait(0.5, () => s.ready); s.shoot(this.sees(f) ? w.fair.shot(s, f) : 0.5 + w.random() * 0.8); if (i < shots - 1) yield* this.wait(gap); }
+      if (s.rounds <= 0 || w.time() - began > 4) break; yield;
+    }
+    this.sign = null; w.fair.free(s); s.aim(null); s.lean(0); this.rest = w.time() + (1.3 + w.random() * 1.9) * (1.25 - 0.5 * s.skill); if (out && flat(s.position, q) > 0.5) yield* this.walk([q], { run: false, facing: k.at }); s.low(true); this.doing = 'fight'; if (!q) this.noCover = Math.min(this.noCover, w.time() + w.random() * 2);
+  }
+  private *load(): Deed { const s = this.s; s.lean(0); s.low(true); s.aim(null); this.say('loading'); s.reload(); yield* this.wait(9, () => !s.loading); }
+  canToss(at: V3) { const s = this.s, l = flat(at, s.position); if (l < 11 || l > 30 || !this.w.ground.stands(s.position)) return false; a.copy(s.position); a.y += 1.8; b.set((at.x - a.x) / l, 1, (at.z - a.z) / l).multiplyScalar(4).add(a); return !this.w.wall(a, b); }
+  private *toss(k: Known): Deed { const s = this.s, w = this.w, far = 1.4 + w.random() * 1.6, r = w.random() * 6.28, at = k.anchor.clone(); /* beside him: it drives him out, it does not kill him at once */ at.x += Math.sin(r) * far; at.z += Math.cos(r) * far; this.say('grenade'); this.show('grenade', at, 4); s.low(false); s.look(at); yield* this.wait(1.1, () => this.nerve < 0.2); if (this.nerve >= 0.2 && s.grenades > 0) s.throw(at); yield* this.wait(0.9); s.low(true); this.rest = w.time() + 1.5; }
+  private *flee(p: V3): Deed {
+    this.doing = 'flee'; const w = this.w, s = this.s, q = (yield* this.answer(w.ground.places(s.position, 13, 1, (x, y, z, c) => { const l = Math.hypot(x - p.x, z - p.z); return Math.min(l, 10) - c * 0.35 + (l > 3 && w.ground.wall(p.x, p.y + 0.3, p.z, x, y + LOW, z) ? 5 : 0); })))?.[0]; this.spot = null; if (q) yield* this.walk(q.way); s.low(true); yield* this.wait(1.2); this.doing = 'fight';
+  }
+  /** Shut in somewhere without a way out: while nobody looks he comes from another side. */
+  private *free(): Deed {
+    const w = this.w, s = this.s, c = w.camera(), P = w.fighters.player, hid = (p: V3) => { if (!c) return true; a.copy(p); a.y += 1.2; b.subVectors(a, c.p); return b.dot(c.d) < 0.4 * b.length() || w.wall(c.p, a); }; if (!hid(s.position) || flat(s.position, P.position) < 14) { yield* this.wait(1.5); return; }
+    const q = (yield* this.answer(w.ground.places(P.position, 60, 12, (x, _y, z) => { const l = Math.hypot(x - P.position.x, z - P.position.z); return l < 20 ? -1e9 : -Math.abs(l - 28) + w.random() * 6; }))) ?? []; for (const o of q) { const p = V(o.x, o.y, o.z); if (hid(p)) { s.position.copy(p); this.stuck = 0; this.spot = null; return; } } yield* this.wait(2);
+  }
+
+  // ---- before and after ----
+  /** He has lost him: gun up, slowly from place to place, first where nobody has looked yet. */
+  private *search(): Deed {
+    this.doing = 'search'; const w = this.w, s = this.s; this.spot = null; s.lean(0); if (this.ours) { s.low(true); while (this.squad.phase === 'search') yield; return; } yield* this.wait(0.3 + w.random() * 2.2);
+    while (this.squad.phase === 'search') { const j = this.squad.next(this), q = j && (yield* this.answer(j))?.[0]; if (!q) { yield* this.wait(1); continue; } s.low(false); const ok = yield* this.walk(q.way, { run: q.way.length > 0 && flat(s.position, q) > 26, until: () => this.squad.phase !== 'search' }); if (ok) this.squad.searched(q.x, q.z); const y = s.yaw; for (const o of [0.9, -0.9]) { s.look(V(s.position.x + Math.sin(y + o) * 6, s.position.y + 1.4, s.position.z + Math.cos(y + o) * 6)); if (yield* this.wait(0.9, () => this.squad.phase !== 'search')) break; } }
+  }
+  /** Something was there: he looks, goes there, looks round, and goes back. */
+  private *look(): Deed {
+    this.doing = 'look'; const w = this.w, s = this.s; this.say('who'); while (this.heard) {
+      const p = this.heard; this.heard = null; s.look(p.clone().setY(p.y + 1.4)); if (yield* this.wait(1 + w.random() * 0.6, () => !!this.heard)) continue; const first = !this.squad.men.some((m) => m !== this && m.able && m.doing === 'look' && m.goal && flat(m.goal, p) < 5); if (!first) { yield* this.wait(3, () => !!this.heard); continue; }
+      const r = yield* this.answer(w.ground.way(s.position, p)); if (r?.way.length) yield* this.walk(r.way, { run: false, until: () => !!this.heard || flat(s.position, p) < 1.8 }); for (let i = 0; i < 3 && !this.heard; i++) { const y = s.yaw + 1.7 + w.random() * 1.4; s.look(V(s.position.x + Math.sin(y) * 6, s.position.y + 1.4, s.position.z + Math.cos(y) * 6)); yield* this.wait(1.3 + w.random(), () => !!this.heard); }
+    } s.look(null); this.doing = '';
+  }
+  private *rounds(): Deed {
+    this.doing = 'round'; const s = this.s, w = this.w; s.low(false); s.aim(null); for (;;) {
+      const q = this.round.length ? this.round[(this.i = this.i % this.round.length)] : this.home; if (flat(s.position, q) > 1) { const r = yield* this.answer(w.ground.way(s.position, V(q.x, s.position.y, q.z))); yield* this.walk(r && r.left < 3 && r.way.length ? r.way : [q], { run: false }); }
+      const y = q.yaw ?? s.yaw, t = w.time() + (q.wait ?? 3 + w.random() * 3); while (w.time() < t) { const o = y + (w.random() - 0.5) * 1.4; s.look(V(s.position.x + Math.sin(o) * 6, s.position.y + 1.4, s.position.z + Math.cos(o) * 6)); yield* this.wait(2 + w.random() * 2); } this.i++;
+    }
+  }
+  /** A friend without a fight: whoever leads him walks him. */
+  private *stand(): Deed { this.doing = ''; while (!this.awake) yield; }
+}
