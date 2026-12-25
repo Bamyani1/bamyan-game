@@ -9,17 +9,14 @@ export const speaker = (who: string, hero: HeroId) => (who === ME ? (hero === 'l
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Wrong Number', dari: 'نمبر غلط', sub: ["Qader threatens the cliff. His telephone knows what he has done to it.", 'قادر صخره را تهدید می‌کند. تیلفونش می‌داند که با آن چه کرده.'], why: ['Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out.', 'قادر گفت: طرف صخره‌تان سیل کنید. هیچکس نمی‌داند با آن چه کرده. به تیلفونش گوش کن و بفهم.'] };
 export const HINT: Pair = ['Qader said: look at your cliff. Listen to his telephone and find out what he means.', 'قادر گفت: طرف صخره‌تان سیل کنید. به تیلفونش گوش کن تا بفهمی مقصدش چیست.'];
 export const TEA = {
-  heard: [K, 'You heard Qader on the loudspeaker: "Do this once more, and look at your cliff."', 'گپ قادر را از بلندگو شنیدید: «یک بار دیگر این کار را کنید، باز طرف صخره‌تان سیل کنید.»', 6],
-  what: [PAL, 'Our cliff, with the two great niches. What has he done to it?', 'صخره ما، با دو طاق کلانش. با آن چه کرده؟', 4.4],
-  phone: [K, 'I do not know. But he gives all his orders by telephone.', 'نمی‌دانم. مگر همه امرهایش را با تیلفون می‌دهد.', 4],
-  house: [LATIF, 'All the telephone wires of Bamyan end in one house, the exchange.', 'همه سیم‌های تیلفون بامیان به یک خانه می‌رسد، به مخابرات.', 4.6],
-  plan: [ME, "Then we go in, find Qader's line, and join it to Kaka's telephone. After that, Kaka hears every order.", 'پس داخل می‌شویم، لین قادر را پیدا می‌کنیم و با تیلفون کاکا وصل می‌کنیم. بعد از آن کاکا هر امر را می‌شنود.', 7],
-  sit: [K, 'Good. I sit here and ring, so you can find my line.', 'خوب است. من اینجا می‌شینم و زنگ می‌زنم تا لین مرا پیدا کنید.', 4],
+  heard: [K, 'Qader said on the loudspeaker: "Look at your cliff." What has he done to it?', 'قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چه کرده؟', 5],
+  house: [LATIF, 'He gives his orders by telephone. And all the wires end in one house: the exchange.', 'او امرهایش را با تیلفون می‌دهد. و همه سیم‌ها به یک خانه می‌رسد: به مخابرات.', 6],
+  plan: [ME, "Then we go in and join Qader's line to Kaka's telephone. So Kaka hears every order.", 'پس داخل می‌شویم و لین قادر را با تیلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود.', 6],
 } satisfies Record<string, Line>;
 export const ROAD = {
   wire: [LATIF, 'See the wire on the poles? It goes to the exchange. Follow it.', 'سیم سر پایه‌ها را می‌بینی؟ به مخابرات می‌رود. از پشتش برو.', 4.6],
   news: [JAN, `${MATE.name}, is there any news of your brother ${TAKEN.name}?`, `${MATE.dari}، از برادرت ${TAKEN.dari} احوالی است؟`, 3.6],
-  spell: [LATIF, 'No. They took him north. But he never writes a wrong letter. If one is wrong, he means it. So I will know when he writes to us.', 'نی. به شمال بردندش. مگر او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط بود، قصدی است. پس اگر به ما بنویسد، من می‌فهمم.', 9],
+  spell: [LATIF, 'No, they took him north. But he never writes a wrong letter. If one is wrong, he means it.', 'نی، به شمال بردندش. مگر او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط بود، قصدی است.', 7],
   guard: [PAL, 'One guard. He has no rifle. He walks to the corner and comes back, again and again.', 'یک پیره‌دار است. تفنگ ندارد. تا کنج خانه می‌رود و پس می‌آید، باز و باز.', 5],
   stay: [PAL, 'I stay out here and watch the road. When somebody comes, I tell you on the radio.', 'من بیرون می‌مانم و سرک را می‌بینم. اگر کسی آمد، در مخابره برایت می‌گویم.', 5.4],
 } satisfies Record<string, Line>;
@@ -50,6 +47,7 @@ export const ORDER = {
 export const RELIEF = {
   come: [PAL, 'Two men are coming with a lamp. They are too early! Put out the light and hide.', 'دو نفر با چراغ می‌آیند. وقت‌شان نیست! چراغ را گل کن و پت شو.', 5.4],
   dark: [GUARD, 'Why is it dark in here? Look between the shelves.', 'چرا اینجا تاریک است؟ بین الماری‌ها را ببین.', 4],
+  bright: [GUARD, 'The light is on. Is somebody in here? Look between the shelves.', 'چراغ روشن است. کسی اینجاست؟ بین الماری‌ها را ببین.', 4.6],
   out: [PAL, 'They walk round the shelves. When their backs are turned, go to the door.', 'دور الماری‌ها می‌گردند. وقتی پشت‌شان طرفت شد، طرف دروازه برو.', 5.4],
 } satisfies Record<string, Line>;
 export const END = {
@@ -150,4 +148,4 @@ export const PAPER = {
   should: ['It should be', 'باید باشد'], is: ['He wrote', 'او نوشته'],
 } satisfies Record<string, Pair>;
 /** The facts on the last card. */
-export const tries = (n: number) => (n ? String(n) : '0');
+export const FACT = { tried: ['Lines tried', 'لین‌هایی که زنگ زدی'], seen: ['Seen by a guard', 'پیره‌دار ترا دید'], yes: ['Yes', 'بلی'], no: ['No', 'نی'] } satisfies Record<string, Pair>;
