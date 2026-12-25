@@ -14,5 +14,8 @@ export const N = LEADS.jan[0], K = 'Kaka Qurban', B = THEM.boss;
 export const MATE = { name: 'Latif', dari: 'لطیف', model: 'man_a' as const, look: 60 };
 /** His brother, a grown man: the engineer who built the telephones and the radio of the country. They took him on the night they came. */
 export const TAKEN = { name: 'Enayat', dari: 'عنایت' };
+/** The guns on the roll cage of the buggy. */
+export const ARMS = { m2: ['Machine gun', 'ماشیندار'], mk19: ['Grenade launcher', 'بم‌انداز'], full: ['Ammunition is full again', 'مرمی دوباره پوره شد'],
+  title: ['Guns on the roof', 'سلاح روی بام موتر'], keys: ['Left click shoots, right click aims, Q changes the gun.', 'کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند.'], pad: ['{RB} shoots, {LB} aims, {Y} changes the gun.', '{RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند.'] } as const;
 /** Who, what, in Dari, and how many seconds it stands. */
 export type Line = [who: string, text: string, dari: string, secs: number];

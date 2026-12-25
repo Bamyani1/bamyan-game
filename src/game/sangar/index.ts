@@ -2,6 +2,7 @@ import type { Object3D } from 'three';
 import type { OwnSound } from '../../audio/mixer';
 import type { Mission } from '../run';
 import type { HeroId, Row, TaleMission } from './info';
+import { MOUNT } from './keys';
 import { blank, change, mend, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
@@ -34,7 +35,7 @@ export class Tale {
   choice(id?: string): HeroId[] { const f = this.from, m = id ? SANGAR.find((q) => q.id === id) : f.step ? undefined : f.m, l = m ? this.leads(m) : []; return l.length > 1 ? l : []; }
   choose(h: HeroId) { this.data.hero = h; this.save(); }
   leader(m: Mission): HeroId { const h = this.leads(m); return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan'); }
-  keysOf(m: Mission = this.next): Row[] { return m.keys ?? []; }
+  keysOf(m: Mission = this.next): Row[] { return [...(m.keys ?? []), ...MOUNT]; }
   /** For the menu, in the order of the story. */
   get list() { return SANGAR.map((m) => ({ id: m.id, title: m.title, dari: m.dari, city: m.city, hint: m.hint, done: this.isDone(m.id), open: this.isDone(m.id) || this.open(m) })); }
   /** A mission played again does not push out the checkpoint of one he has not finished. */
