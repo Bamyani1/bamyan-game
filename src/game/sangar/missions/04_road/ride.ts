@@ -81,7 +81,7 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
   m.teach('road-shoot', TEACH.shoot, { done: () => bed.rifle.shots > 0 }); m.teach('road-sacks', TEACH.sacks, { when: () => list.some((f) => f.t.warn > 0), done: () => P.crouching });
   const change = (lull = 0) => { turnT = -lull; if (!list[1 - turn].out) turn = 1 - turn; };
   const stop = (f: Foe) => { f.out = true; f.time = 0; f.t.still = true; war.fighters.remove(f.t); g.ui.unmark(f.t.id); if (!f.t.fate || f.t.fate === 'gunner') limp(f.v, road); change(7); if (left()) { m.remark(CHASE.one); show(); } };
-  m.on('combat:land', (e) => {
+  const deaf = m.on('combat:land', (e) => {
     if (e.by !== war.me) return; const from = g.camera.position; if (grey(van.v, e.at)) { if (++bad > 2) m.fail(...LOST.shot); else m.chat([RIDE.van]); return; }
     for (const f of list) { if (f.out) continue; const k = met(f.v, from, e.at); if (!k) continue; if (!Q.includes(k)) { if (t - low > 14) { low = t; m.remark(RIDE.lower); } return; } f.need--; g.audio.play(k === 'tyre' ? 'tyre_burst' : 'crash_light', { pos: f.v.position }); f.v.body.applyTorqueImpulse({ x: 0, y: (Math.random() < 0.5 ? -1 : 1) * 1300, z: 0 }, true); if (k === 'front') (f.v as { health: number }).health = 150; if (f.need <= 0) return stop(f); f.rest = 6; change(3); if (++talk < 3) m.remark(k === 'tyre' ? CHASE.tyre : RIDE.front); return show(); }
   });
@@ -92,13 +92,13 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
       /* on the left lane, where nobody drives before it: behind the truck it would keep its distance */ const by = last && Math.abs(f.s - van.s) < 11; f.ai.race.lane = mine || by ? -3.2 : 0; f.ai.speed = clamp(own + (d - want) * 0.32, 5, 27); f.t.still = g.ui.titled || !mine || d > 36; f.t.learn(P.position);
     });
     if (at < end) m.fail(...LOST.gone); return left() === 0;
-  }); m.did(); m.chat([RIDE.both]);
+  }); deaf(); m.did(); m.chat([RIDE.both]);
 }
 /** Has a bullet hit the van with the prisoners? */
 const grey = (v: Vehicle, at: V3) => { v.root.updateWorldMatrix(true, false); v.root.worldToLocal(c.copy(at)); return Math.abs(c.x) < 1.15 && Math.abs(c.z) < (v as Body).model.hl + 0.2 && c.y > 0 && c.y < 2.7; };
 /** The truck slows down before the van, and one shot over its roof is enough. */
 export async function overVan(m: Run, bed: Bed, road: Road, van: Van, end: number) {
   const g = m.g, car = bed.truck, war = combat(g); let at = road.s(car.position), bad = 0, done = false, speed = Math.max(9, Math.abs(car.speed)), gap = 99; const drive: VehicleAi = { mode: 'path', points: road.part(at, end), speed: 24 }; car.setAi(drive); drive.speed = speed; m.goal(...GOAL.over, { way: false, nudge: NUDGE.over, left: () => (done ? 0 : 1) }); m.mark('grey', () => van.v.position, 'objective', MARK.grey);
-  m.on('combat:land', (e) => { if (e.by !== war.me || done) return; if (grey(van.v, e.at)) { if (++bad > 1) m.fail(...LOST.shot); else m.chat([RIDE.van]); } else if (gap < 24 && Math.abs(van.v.speed) < 3) done = true; });
-  await m.until((dt) => { at = road.s(car.position, at); van.update(dt, car, at, 15); gap = van.s - at; if (gap < 46) speed = Math.max(0, speed - 3.2 * dt); drive.speed = speed; van.most((gap - 14.5) * 0.6); return done; }); g.ui.hush(); await m.wait(0.5); car.setAi({ mode: 'park' }); van.v.setAi({ mode: 'park' }); g.ui.unmark('grey'); m.did();
+  const deaf = m.on('combat:land', (e) => { if (e.by !== war.me || done) return; if (grey(van.v, e.at)) { if (++bad > 1) m.fail(...LOST.shot); else m.chat([RIDE.van]); } else if (gap < 24 && Math.abs(van.v.speed) < 3) done = true; });
+  await m.until((dt) => { at = road.s(car.position, at); van.update(dt, car, at, 15); gap = van.s - at; if (gap < 46) speed = Math.max(0, speed - 3.2 * dt); drive.speed = speed; van.most((gap - 14.5) * 0.6); return done; }); deaf(); g.ui.hush(); await m.wait(0.5); car.setAi({ mode: 'park' }); van.v.setAi({ mode: 'park' }); g.ui.unmark('grey'); m.did();
 }
