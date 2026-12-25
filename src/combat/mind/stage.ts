@@ -30,5 +30,6 @@ export interface Stage {
   /** Something solid between two points? */ wall(a: V3, b: V3): boolean;
   /** Where the player looks from and to. */ camera(): { p: V3; d: V3 } | null;
   flying(): readonly Flying[]; random(): number;
+  /** Where one of ours is being helped up: his friends stay round it. */ guarded(): { x: number; z: number; r: number } | null;
 }
 export type { Cry, Fighter, Landed, Soldier, V3 };

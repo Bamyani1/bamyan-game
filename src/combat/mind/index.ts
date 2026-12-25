@@ -13,7 +13,7 @@ const mid = V();
 
 /** All who think in this fight. */
 export class Minds implements Stage {
-  readonly men: Mind[] = []; readonly squads: Squad[] = []; readonly fair: Fair; rules: Rules = { ...RULES }; ground: Ground; private set0: Partial<Rules> = {}; private cars = new Map<object, { x: number; z: number; moving: boolean }>(); private carT = 0; private seen = new Set<Fighter>(); private guards: { x: number; z: number; till: number }[] = [];
+  readonly men: Mind[] = []; readonly squads: Squad[] = []; readonly fair: Fair; rules: Rules = { ...RULES }; ground: Ground; private set0: Partial<Rules> = {}; private cars = new Map<object, { x: number; z: number; moving: boolean }>(); private carT = 0; private seen = new Set<Fighter>(); private place: { x: number; z: number; r: number; till: number } | null = null;
   /** Milliseconds a frame for the map and all ways. */ budget = 0.9;
   constructor(private world: World, private combat: Combat & { flying?: readonly Flying[] }) { this.ground = world.ground; this.fair = new Fair(this); combat.onNoise((at, loud, by) => this.hear(at, loud, by)); }
   get fighters() { return this.combat.fighters; } time() { return this.world.time(); } wall(a: V3, b: V3) { return this.world.wall(a, b); } camera() { return this.world.camera(); } flying() { return this.combat.flying ?? []; } random() { return this.world.random?.() ?? Math.random(); }
@@ -38,9 +38,11 @@ export class Minds implements Stage {
   alarm(foe: Fighter = this.fighters.player, side: Side = 'them') { for (const q of this.squads) if (q.side === side && q.up.length) q.call(q.up[0], foe, foe.position); }
   /** That one there first; null: he chooses himself. */
   point(s: Soldier, foe: Fighter | null) { const m = this.of(s); if (!m) return; m.pointed = foe; if (foe) m.squad.call(m, foe, foe.position); }
+  /** The friends stay round this place and shoot more, for so many seconds. */
+  guard(at: { x: number; z: number }, secs: number) { this.place = { x: at.x, z: at.z, r: 9, till: this.time() + secs }; } guarded() { return this.place && this.place.till > this.time() ? this.place : null; }
   get angry() { return this.squads.some((q) => q.side === 'them' && q.phase === 'fight' && q.up.length > 0); }
   /** What he should see and hear coming, nearest to a shot first. */
-  get signs(): Sign[] { const o: Sign[] = []; for (const m of this.men) if (m.sign && m.s.side === 'them' && m.able) o.push(m.sign); return o.sort((p, q) => q.k - p.k); }
+  get signs(): Sign[] { const o: Sign[] = []; for (const m of this.men) if (m.sign && m.s.side === 'them' && m.able) o.push(m.sign); if (this.fair.from && this.fair.from.till > this.time()) o.push(this.fair.from); return o.sort((p, q) => q.k - p.k); }
 
   // ---- each frame ----
   update(dt: number) {

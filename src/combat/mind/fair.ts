@@ -1,4 +1,4 @@
-import type { Fighter, Soldier, Stage } from './stage';
+import type { Fighter, Sign, Soldier, Stage } from './stage';
 import { V, flat } from './stage';
 import { clamp } from './ground';
 
@@ -10,7 +10,7 @@ interface Bare { /** seconds in sight of somebody */ open: number; hidden: numbe
 
 /** Keeps a fight fair: how many aim at one man, and which of their shots may meet him. All the others go by, close enough to be heard. */
 export class Fair {
-  private aimers = new Map<Fighter, Set<Soldier>>(); private bare = new Map<Fighter, Bare>(); private oursT = -9;
+  private aimers = new Map<Fighter, Set<Soldier>>(); private bare = new Map<Fighter, Bare>(); private oursT = -9; /** where the last hit on the player came from */ from: Sign | null = null;
   constructor(private w: Stage) {}
   private state(f: Fighter) { let b = this.bare.get(f); if (!b) this.bare.set(f, (b = { open: 0, hidden: 9, shots: 0, hitT: -9 })); return b; }
   /** Who may aim now. */

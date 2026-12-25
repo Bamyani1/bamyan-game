@@ -1,6 +1,6 @@
 // Fights without pictures: the real minds (src/combat/mind) on real pieces of the town, against a player who does nothing, runs, or shoots back from cover.
 //   node tools/qa/minds.mjs [100]            so many fights of each kind, side by side on all processors
-//     --play still,run,cover  --place post,bazaar,village  --men 6  --friends 0  --tries 0  --calm (they do not know yet that he is there)
+//     --play still,run,cover  --place post,bazaar,village  --men 6  --friends 0  --tries 0  --secs 90  --calm (they do not know yet that he is there)
 //     --log <seed>            one fight, line by line: who calls what and when (with one --play and one --place)
 //   node tools/qa/minds.mjs --take x,z <name>    takes a new piece of the town out of the running game (BLIND=1)
 // It ends with an error when somebody gets stuck, too many aim at once, they run at his gun, or a fight is over too soon.
@@ -26,7 +26,7 @@ async function take(at, name) {
 if (process.send) process.on('message', async (jobs) => { await work(jobs); process.exit(0); });
 else if (has('take')) { await take(opt('take'), av.at(-1)); process.exit(0); }
 else {
-  const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), plays = opt('play', 'still,run,cover').split(','), places = opt('place', 'post,bazaar,village').split(','), more = { men: +opt('men', 6), friends: +opt('friends', 0), tries: +opt('tries', 0), calm: has('calm') };
+  const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), plays = opt('play', 'still,run,cover').split(','), places = opt('place', 'post,bazaar,village').split(','), more = { men: +opt('men', 6), friends: +opt('friends', 0), tries: +opt('tries', 0), secs: +opt('secs', 90), calm: has('calm') };
   if (has('log')) { await work([{ seed: +opt('log'), play: plays[0], place: places[0], log: true, ...more }]); process.exit(0); }
   const jobs = plays.flatMap((play) => Array.from({ length: n }, (_, i) => ({ seed: i + 1, play, place: places[i % places.length], ...more }))), cores = Math.min(jobs.length, availableParallelism()), all = [], t0 = Date.now();
   await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((ok, no) => { const k = fork(import.meta.filename, { stdio: 'inherit' }); k.on('message', (r) => all.push(r)); k.on('exit', (e) => (e ? no(new Error('a worker stopped')) : ok())); k.send(jobs.filter((_, i) => i % cores === c)); })));
