@@ -38,13 +38,13 @@ def bare(g: Frame, dem: Dem, built: np.ndarray) -> np.ndarray:
     low = blur(minimum_filter(h, 3), 1.4); share = g.at(built, *(v.ravel() for v in np.meshgrid(x, z))).reshape(h.shape); w = ss((share - .05) / .15) * (1 - ss((s - .05) / .10)); say("roofs taken out of the heights: lowered by up to", ((soft - low) * w).max().round(1), "m, mean", ((soft - low) * w).mean().round(2))
     return stretch(soft + (low - soft) * w, (g.zs - z[0]) / CELL, (g.xs - x[0]) / CELL, 3)
 
-def edge(g: Frame, H: np.ndarray, far: object) -> np.ndarray:
-    """the ground bent so that it ends on the lines of the far ground, over 150 m; 0 to 1: how far from that edge"""
+def edge(g: Frame, H: np.ndarray, far: object, over: float = 150) -> np.ndarray:
+    """the ground bent so that it ends on the lines of the far ground, over 150 m or as told; 0 to 1: how far from that edge"""
     x1, z1 = g.wx + g.wide, g.wz + g.deep; dx, dz = np.minimum(np.abs(g.xs - g.wx), np.abs(g.xs - x1)), np.minimum(np.abs(g.zs - g.wz), np.abs(g.zs - z1)); out_x, out_z = (g.xs < g.wx) | (g.xs > x1), (g.zs < g.wz) | (g.zs > z1)
     cx, cz = np.clip(g.xs, g.wx, x1), np.clip(g.zs, g.wz, z1); k = np.zeros(g.shape, F32)
     for s in strips(g.h):
-        X, Z = np.meshgrid(g.xs, g.zs[s]); d = np.minimum(dx[None], dz[s][:, None]); d = np.where(out_x[None] | out_z[s][:, None], 0, d); k[s] = ss(d / 150)
-        m = d < 150; near_x = dx[None] <= dz[s][:, None]; qx = np.where(near_x, np.where(np.abs(X - g.wx) < np.abs(X - x1), g.wx, x1), np.broadcast_to(cx, X.shape)); qz = np.where(near_x, np.broadcast_to(cz[s][:, None], X.shape), np.where(np.abs(Z - g.wz) < np.abs(Z - z1), g.wz, z1)); beyond = out_x[None] | out_z[s][:, None]
+        X, Z = np.meshgrid(g.xs, g.zs[s]); d = np.minimum(dx[None], dz[s][:, None]); d = np.where(out_x[None] | out_z[s][:, None], 0, d); k[s] = ss(d / over)
+        m = d < over; near_x = dx[None] <= dz[s][:, None]; qx = np.where(near_x, np.where(np.abs(X - g.wx) < np.abs(X - x1), g.wx, x1), np.broadcast_to(cx, X.shape)); qz = np.where(near_x, np.broadcast_to(cz[s][:, None], X.shape), np.where(np.abs(Z - g.wz) < np.abs(Z - z1), g.wz, z1)); beyond = out_x[None] | out_z[s][:, None]
         lift = np.zeros(X.shape); lift[m] = far.mesh(np.where(beyond, X, qx)[m], np.where(beyond, Z, qz)[m]) - g.at(H, np.where(beyond, X, qx)[m], np.where(beyond, Z, qz)[m]); H[s] += (lift * (1 - k[s])).astype(F32)
     return k
 
@@ -90,7 +90,7 @@ def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[floa
         (x0, z0, x1, z1), low = r["bed"].bounds, cKDTree(r["p"]); X, Z = np.meshgrid(np.flatnonzero((g.xs > x0) & (g.xs < x1)), np.flatnonzero((g.zs > z0) & (g.zs < z1))); m = shapely.contains_xy(r["bed"], g.xs[X], g.zs[Z]); X, Z = X[m], Z[m]; p = np.c_[g.xs[X], g.zs[Z]]; rim = shapely.distance(shapely.points(p), r["bed"].exterior); d, i = low.query(p, workers=-1); y = r["y"][i]; h = H[Z, X]; free = hold[Z, X] <= .9
         for b in B: dx, dz = p[:, 0] - b["x"], p[:, 1] - b["z"]; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); free |= (np.abs(dx * s + dz * c) < b["len"] / 2 - 1) & (np.abs(dx * c - dz * s) < b["w"] / 2 + 3)
         aim = y + np.clip(.35 + .012 * d + .35 * (at(soft, *p.T) - y), .35, 2.4); H[Z, X] = np.where(free & (d > r["w"] / 2 + 2), h + (np.minimum(h, aim) - h) * ss(rim / 14) * k[Z, X], h); say("bed of gravel, ha", round(len(p) * C * C / 1e4, 1))
-    H[:] = each(lambda a: np.rint(a * 100) / 100, H)
+    edge(g, H, far, 24); H[:] = each(lambda a: np.rint(a * 100) / 100, H)
     for r in R:
         q = r["q"]; u, y = r.pop("_y"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; r["p"] = [round(float(v), 2) for t in zip(q[:, 0], np.interp(s, u, y), q[:, 1]) for v in t]
     for i, n in enumerate(N): N[i] = [n[0], round(ny[first + i], 2), n[1]]
