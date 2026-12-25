@@ -21,6 +21,8 @@ const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], ta
 const FEET: Partial<Record<Look, [number, number, number]>> = { buggy: [0.1, 0.45, 0.66] };
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
+/** The driver's ankle in an open car, vehicle space. */
+export const floorAt = (look: Look, i: number, x: number, out: THREE.Vector3) => { const f = FEET[look]; return f ? out.set(x + (i ? -1 : 1) * f[0], f[1], f[2]) : null; };
 /** Middle of the grip, vehicle space, bars straight. */
 export const gripAt = (look: Look, i: number, out: THREE.Vector3) => { const g = GRIPS[look]; return g ? out.set((i ? -1 : 1) * g[0], g[1], g[2]) : null; };
 /** Ankle over the footrest of the motorbike. */
