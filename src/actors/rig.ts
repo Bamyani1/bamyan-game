@@ -245,6 +245,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           #endif
         #endif
         #ifdef P_CLOTH
+          if ( pWear == 0.0 && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = textureLod( pMap, k0, 3.0 ).b; b += ( vec2( textureLod( pMap, kx, 3.0 ).b, textureLod( pMap, ky, 3.0 ).b ) - r ) * 0.02 * near; }
           if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = textureLod( pMap, vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3.0 ).b; b += ( vec2( textureLod( pMap, vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3.0 ).b, textureLod( pMap, vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3.0 ).b ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
@@ -397,10 +398,15 @@ export class Library {
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 /** Three numbers a corner, as they are read: many times faster to go through than the attribute itself, which is packed in the file. */
 const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const o = new Float64Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
+/** The edge of the armhole lies close on the shirt and ends on the shoulder. As it was, it stood off a hanging arm like cardboard. */
+function armhole(g: THREE.BufferGeometry, u: number, y0: number) {
+  const p = g.attributes.position, n = g.attributes.normal, o = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), f = u * smooth((Math.abs(x) / u - 0.12) / 0.07) * smooth(((y - y0) / u - 1.14) / 0.16); o[i * 3] = x - n.getX(i) * 0.008 * f - Math.sign(x) * 0.02 * f; o[i * 3 + 1] = y - n.getY(i) * 0.008 * f; o[i * 3 + 2] = p.getZ(i) - n.getZ(i) * 0.008 * f; } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
+}
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 function tuck(meshes: MeshDef[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
-  const bp = body.geo.attributes.position, vp = vest.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764;
+  const bp = body.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764; armhole(vest.geo, u, y0); const vp = vest.geo.attributes.position;
   const ni = new Uint16Array(bi.count * 4), nw = new Float32Array(bi.count * 4), mix = new Map<number, number>(); let v0 = 1e9, v1 = -1e9; for (let i = 0; i < vp.count; i++) { v0 = Math.min(v0, vp.getY(i)); v1 = Math.max(v1, vp.getY(i)); }
   // Weld the seams, then find how firmly each point follows the waistcoat and smooth that over the cloth, so no single point is left behind as a spike.
   const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
