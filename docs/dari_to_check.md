@@ -150,7 +150,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | خاک نشست و دزدها رفته بودند. | The dust settled, and the thieves were gone. | Dust |
 | به شهر ویران بالا شدند. نامش شهر غلغله است، یعنی شهر چیغ و فریاد. | They went up into the old ruined city. Its name is Shahr-e Gholghola, the City of Screams. | Dust |
 | مادرکلانم می‌گوید شب‌ها هنوز صدای چیغ می‌آید. | My grandmother says you can still hear the screams at night. | Dust |
-| آن فقط باد است. مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
+| آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 | قفل‌ها خراب است. | The locks are broken. | Dust |
 | پس اگر کسی آمد، پنهان شو. | Then hide if somebody comes. | Dust |
 | کی است آنجا؟ | Who is there? | Dust |
@@ -3813,5 +3813,5 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 - از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
 - از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
 - از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
-- دزدها تا تاریکی سر تپه می‌مانند. وقت داری: نان بخور، دم بگیر، بگرد : "The thieves stay on the hill until dark. You have time: eat, rest, look around" : over the small map, before City of Screams
+- دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
 - ماموریت خلاص شد. (…) افغانی … : "Mission done. (…) afghani …" : the card at the end of a mission, with one of the reasons above
