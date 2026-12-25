@@ -1,5 +1,6 @@
 // The main streets and important places of a city, from the two files the planners write (plan/city-format.md, section 8), into src/city/<id>/level.json.
 //   node tools/city/level.mjs kabul /mnt/project-files/sangar/kabul
+//   node tools/city/level.mjs works /mnt/project-files/sangar/mazar --box 36.6560,66.9280,3,3     a small place that shares the table of a city: only what lies in its tiles (corner lat, lon, tiles east, tiles south)
 // Degrees stay degrees: the game turns them into metres with the frame of the city, so a moved frame needs no new run.
 import fs from 'fs'; import path from 'path';
 const [id, dir] = process.argv.slice(2); if (!id || !dir) { console.error('level: node tools/city/level.mjs <id> <folder with streets.geojson and places.csv>'); process.exit(2); }
@@ -10,5 +11,6 @@ const cells = (s) => { const o = []; let c = '', q = false; for (let i = 0; i < 
 const [head, ...rows] = fs.readFileSync(path.join(dir, 'places.csv'), 'utf8').split(/\r?\n/).filter(Boolean).map(cells), col = (n) => head.indexOf(n), places = [], edges = [];
 /* one table may hold several places of their own (column frame); without a column kind, X is a closed road and everything else a place */
 for (const r of rows) { const e = { id: r[col('id')], lat: r6(+r[col('lat')]), lon: r6(+r[col('lon')]), r: +r[col('radius_m')] || 0 }, kind = col('kind') < 0 ? (/^X/.test(e.id) ? 'edge' : 'place') : r[col('kind')]; if (!Number.isFinite(e.lat) || !Number.isFinite(e.lon) || (col('frame') >= 0 && r[col('frame')] !== id)) continue; if (kind === 'place') places.push(e); else if (kind === 'edge') edges.push({ id: e.id, lat: e.lat, lon: e.lon }); }
+{ const b = process.argv.indexOf('--box'); if (b > 0) { const [lat, lon, nx, nz] = process.argv[b + 1].split(',').map(Number), m = 200 / 110940, lat0 = lat - (nz * 1024) / 110940 - m, lon1 = lon + (nx * 1024) / (111320 * Math.cos((lat * Math.PI) / 180)) + m, inside = (a, o) => a >= lat0 && a <= lat + m && o >= lon - m && o <= lon1; const keep = (l) => { const k = l.filter((e) => inside(e.lat, e.lon)); l.length = 0; l.push(...k); }; keep(places); keep(edges); const s = streets.filter((q) => q.p.some((v, i) => !(i & 1) && inside(v, q.p[i + 1]))); streets.length = 0; streets.push(...s); } }
 const out = path.resolve(import.meta.dirname, `../../src/city/${id}/level.json`); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify({ streets, places, edges }) + '\n');
 console.log(`${id}: ${streets.length} lines of ${new Set(streets.map((s) => s.id)).size} streets, ${places.length} places, ${edges.length} edges -> ${path.relative(process.cwd(), out)}`);

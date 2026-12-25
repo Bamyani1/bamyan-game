@@ -3147,6 +3147,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | کابل (آزمایش) | Kabul (speed test) | name of the test city, src/city/grey |
 | هرات | Herat | name of the city, src/city/herat |
 | پل مالان | Pul-e Malan | name of the place, src/city/malan |
+| فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
+| دشت خط آهن | Railway plain | name of the place, src/city/rail |
+| بلخ | Balkh | name of the town, src/city/balkh |
 
 ### streets and places of Mazar-e Sharif (tools/geo/cities/mazar_names.csv, mazar_streets.json)
 
