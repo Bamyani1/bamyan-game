@@ -5,7 +5,7 @@ import type { Nav } from './nav';
 import { coats, Rig, character, library, type PlayOpts, dyed, seated, socks } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
-import { Steps, steps, type Store } from './steps'; import { roleOf, type Look } from './cast'; import { wool } from './winter'; import type { Hold } from './hold';
+import { Steps, steps, type Store } from './steps'; import { FACES, roleOf, type Look } from './cast'; import { wool } from './winter'; import type { Hold } from './hold';
 import { Ride } from './ride'; import { even } from './even';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
@@ -24,7 +24,7 @@ const LOOKS: Record<string, Look[]> = {
 /** Ways of sitting low: cross-legged, or on the heels with an arm on the knee. */
 export const low = () => pickOne(['sit_ground', 'sit_ground', 'squat', 'squat_talk']);
 /** Middle tone of the skin of each file, so that hands match a borrowed face. */
-const TONE: Record<string, [number, number, number]> = { man_a: [177, 135, 104], man_b: [176, 134, 104], man_c: [178, 136, 105], elder_man: [168, 127, 98], woman_a: [196, 154, 123], woman_b: [187, 143, 111], h_turban: [161, 119, 95], h_curly: [182, 139, 108], h_goatee: [165, 126, 97], h_beard: [167, 126, 96], h_dark: [162, 119, 94], h_short: [177, 135, 104], h_wool: [171, 129, 100], h_old: [168, 127, 98], w_young: [191, 150, 120], w_mother: [180, 137, 106], c_coat: [173, 131, 103], c_chapan: [173, 131, 103], c_plain: [173, 131, 103], c_dress: [192, 144, 113], c_dress2: [202, 156, 126] };
+const TONE: Record<string, [number, number, number]> = { man_a: [177, 135, 104], man_b: [176, 134, 104], man_c: [178, 136, 105], elder_man: [168, 127, 98], woman_a: [196, 154, 123], woman_b: [187, 143, 111], h_turban: [161, 119, 95], h_curly: [182, 139, 108], h_goatee: [165, 126, 97], h_beard: [167, 126, 96], h_dark: [162, 119, 94], h_short: [177, 135, 104], h_wool: [171, 129, 100], h_old: [168, 127, 98], w_young: [191, 150, 120], w_mother: [180, 137, 106], c_coat: [173, 131, 103], c_chapan: [173, 131, 103], c_plain: [173, 131, 103], c_dress: [192, 144, 113], c_dress2: [202, 156, 126], ...FACES };
 const hands = (h: string, w: string) => { const a = TONE[h], b = TONE[w]; return a && b ? a.reduce((n, v, i) => (n << 8) | Math.min(255, Math.round((v / b[i]) * 248)), 0) : 0xffffff; };
 const both = (a: number, b = 0xffffff) => [16, 8, 0].reduce((n, s) => (n << 8) | Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255), 0);
 /** Small differences of the skull and the face, the same for the same person: the borrowed heads are no twins. */
