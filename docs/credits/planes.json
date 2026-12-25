@@ -1,0 +1,14 @@
+[
+  {
+    "what": "planes/small.glb: small high-wing propeller plane",
+    "title": "Plane",
+    "author": "osmosikum (Sketchfab)",
+    "link": "https://sketchfab.com/3d-models/cedc8a07370747f7b0d14400cdf2faf9",
+    "copied from": "Objaverse, https://huggingface.co/datasets/allenai/objaverse",
+    "licence": "CC BY 4.0",
+    "licence link": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "brought to real size; pilot's door, ailerons, flaps, wheels and nose leg cut free so that they move; four seats and two control yokes instead of one wide place in each row; rods at wing and tail tips left out; six materials packed into one; new glass",
+    "made with": "tools/props/planes.py",
+    "retrieved": "2026-12-25"
+  }
+]
