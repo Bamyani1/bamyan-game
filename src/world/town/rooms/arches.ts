@@ -2,7 +2,7 @@
 import { fill, reveal, wallGrid, type Op } from '../house';
 import type { Unit } from '../layout';
 import { L, TILE, hex, type MB, type RGB } from '../mb';
-/** Front and back of the arches, and half the width of a pier. */ export const OUT = 2.05, INN = 1.76, PIER = 0.17;
+/** Front and back of the arches, and half the width of a pier. */ export const OUT = 2.05, INN = 1.76, PIER = 0.17; /** Floor of a terrace over the ceiling of the walk, and steps of the stairs. */ export const HEAD = 0.14, STEPS = 15;
 const CREAM: RGB[] = [0xf2dfbb, 0xe6cfa6, 0xf6e9cf, 0xdcc49b, 0xeed6b4, 0xd2b88e, 0xf4e6c6, 0xe9d8bc].map(hex);
 /** Aluminium of the glazed rooms: blue, brown, white, green. */ const ALU: RGB[] = [0x2f64a4, 0x5a4636, 0xd8d8d2, 0x2f64a4, 0x3c7460, 0x8a3f52].map(hex);
 export const cream = (u: Unit) => CREAM[(u.tint * CREAM.length) | 0];
@@ -30,5 +30,12 @@ export function arches(m: MB, u: Unit, lo: number, up: Op[], lod: number) {
   m.push().move(0, 0, F); m.mat(brick ? L.BRICK : L.PLASTER, brick ? [255, 240, 226] : c, g ? 0.94 : 1).weather(u.gy, u.top); wallGrid(m, w, y0, top, up, lod ? 1e3 : 1.8, lod ? 1e3 : 1.4, () => 0); m.weather();
   m.cast = 0; for (const p of up) { if (!lod) { m.mat(L.PLASTER, c, 0.9); reveal(m, p, g ? 0.05 : 0.14, () => 0); } fill(m, p, P, lod ? 0.02 : g ? 0.05 : 0.14, lod, 0, 2); } m.cast = 2; m.pop(); m.mat(L.PLASTER, c); if (F) end(h, top);
   if (F) return; // terrace: floor, kerb, thin steel rail
-  m.mat(L.CONCRETE, [226, 212, 190]).tq(0, head - 0.03, OUT, w, head - 0.03, OUT, w, head - 0.03, 0, 0, head - 0.03, 0); const z = OUT - 0.08; m.mat(L.METAL, alu); m.rod(0, head + 0.95, z, w, head + 0.95, z, 0.024, lod ? 3 : 6); if (lod) return; m.rod(0, head + 0.5, z, w, head + 0.5, z, 0.014, 5); for (let i = 0; i < 4; i++) m.rod((w * i) / 3, head - 0.02, z, (w * i) / 3, head + 0.95, z, 0.018, 5);
+  m.mat(L.CONCRETE, [226, 212, 190]).tq(0, head - 0.03, OUT, w, head - 0.03, OUT, w, head - 0.03, 0, 0, head - 0.03, 0); if (u.stair === 1 && lod < 2) stairs(m, u, lod); const z = OUT - 0.08, x0 = u.stair === 2 ? 0.85 : 0; m.mat(L.METAL, alu); m.rod(x0, head + 0.95, z, w, head + 0.95, z, 0.024, lod ? 3 : 6); if (lod) return; m.rod(x0, head + 0.5, z, w, head + 0.5, z, 0.014, 5); for (let i = 0; i < 4; i++) { const X = x0 + ((w - x0) * i) / 3; m.rod(X, head - 0.02, z, X, head + 0.95, z, 0.018, 5); }
+}
+/** Steel or timber stairs along the front, from the ground to the terrace of the next bay. */
+function stairs(m: MB, u: Unit, lod: number) {
+  const y0 = u.gy - u.fy - 0.05, H = u.h1 + HEAD - y0, a = 0.1, l = u.w - 0.2, z0 = OUT + 0.06, z1 = OUT + 0.86, steel = (u.s * 19.3) % 1 < 0.45, c: RGB = steel ? [112, 110, 104] : [206, 180, 142], t = steel ? L.METAL : L.PLANKS;
+  m.mat(t, c); for (const z of [z0, z1 - 0.05]) { m.tq(a, y0 - 0.12, z + 0.05, a + l, y0 + H - 0.12, z + 0.05, a + l, y0 + H + 0.08, z + 0.05, a, y0 + 0.08, z + 0.05); m.tq(a + l, y0 + H - 0.12, z, a, y0 - 0.12, z, a, y0 + 0.08, z, a + l, y0 + H + 0.08, z); m.tq(a, y0 + 0.08, z + 0.05, a + l, y0 + H + 0.08, z + 0.05, a + l, y0 + H + 0.08, z, a, y0 + 0.08, z); }
+  for (let i = 0; i < STEPS; i++) { const x = a + (l * i) / STEPS, y = y0 + (H * (i + 1)) / STEPS; m.box(x, y - 0.04, z0, x + l / STEPS + 0.03, y, z1); } m.box(u.w - 0.1, y0 + H - 0.08, OUT - 0.02, u.w + 0.8, y0 + H, z1); const X = u.w + 0.74; for (const x of [u.w - 0.05, X]) m.box(x - 0.045, y0 - 0.2, z1 - 0.1, x + 0.045, y0 + H - 0.08, z1 - 0.01, 51);
+  const rail = (d: number, r: number) => { m.rod(a, y0 + d, z1 - 0.03, a + l, y0 + H + d, z1 - 0.03, r, lod ? 3 : 5); m.rod(a + l, y0 + H + d, z1 - 0.03, X, y0 + H + d, z1 - 0.03, r, lod ? 3 : 5); m.rod(X, y0 + H + d, z1 - 0.03, X, y0 + H + d, OUT, r, lod ? 3 : 5); }; rail(0.95, 0.024); if (lod) return; rail(0.5, 0.015); for (let i = 0; i <= 5; i++) { const x = a + (l * i) / 5, y = y0 + (H * i) / 5; m.rod(x, y, z1 - 0.03, x, y + 0.95, z1 - 0.03, 0.02, 5); }
 }
