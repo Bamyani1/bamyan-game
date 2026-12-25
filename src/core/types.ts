@@ -177,7 +177,7 @@ export interface UiApi {
   hud(on: boolean): void;
   readonly blocking: boolean;
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
-  reset(): void;
+  reset(hints?: boolean): void;
   /** Other words for the line that is on the screen now. */
   reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
