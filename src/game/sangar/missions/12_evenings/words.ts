@@ -18,15 +18,15 @@ export const TEA = {
   waited: [PAL, `Last night we went to fetch our hidden rifles. ${B}'s soldiers were already waiting for us.`, 'دیشب پشت تفنگ‌های پت‌شده خود رفتیم. عسکرهای قومندان قادر از پیش منتظر ما بودند.', 6.7],
   knew: [ME, 'So somebody told him our plan. And only three friends knew it.', 'پس کسی نقشه ما را برایش گفته. و تنها سه رفیق خبر داشتند.', 5.4],
   three: [K, 'Daud the driver, Sima the nurse and Anwar the tailor. All three are good people!', 'داوود دریور، سیمای نرس و انور خیاط. هر سه آدم‌های خوب استند!', 6.3],
-  plan: [ME, 'I tell each of them a different new hiding place for our rifles. All three are lies.', 'به هر کدام یک جای نو و جدا می‌گویم که تفنگ‌ها آنجا پت است. هر سه دروغ است.', 7],
-  see: [ME, 'Tonight we watch where the soldiers search. Then we know which friend was heard.', 'امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده.', 6],
+  plan: [ME, 'I will tell each of them a different new hiding place for our rifles. All three are lies.', 'به هر کدام یک جای نو و جدا می‌گویم که تفنگ‌ها آنجا پت است. هر سه دروغ است.', 7.3],
+  see: [ME, 'Tonight we will watch where the soldiers search. Then we will know which friend was heard.', 'امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده.', 6.7],
   sleep: [K, 'Good. But tell me nothing. I talk in my sleep!', 'خوب است. مگر به مه هیچ نگو. مه در خو گپ می‌زنم!', 4.7],
 } satisfies Record<string, Line>;
 /** What each friend says when he is met, and when he has heard the lie. */
 export const TALK: Record<Friend, { hello: Line; bye: Line }> = {
-  daud: { hello: [D, `Salaam, ${H}. My bus is ready. Where are our rifles now?`, `سلام، ${HD}. بسم تیار است. تفنگ‌های ما حالا کجاست؟`, 5], bye: [D, 'Good. I tell nobody. I sleep here in my bus tonight, all alone.', 'خوب است. به هیچ‌کس نمی‌گویم. امشب همین‌جا در بسم خو می‌کنم، تنهای تنها.', 5.7] },
-  sima: { hello: [S, `Quick, ${H}, my work begins soon. Where are our rifles now?`, `زود شو، ${HD}، کارم زود شروع می‌شود. تفنگ‌های ما حالا کجاست؟`, 5], bye: [S, 'Good. I tell nobody. I work all night, and my patients are asleep.', 'خوب است. به هیچ‌کس نمی‌گویم. تمام شب کار می‌کنم، و مریض‌هایم خواب استند.', 5.7] },
-  anwar: { hello: [A, `Come in, ${H}. Your jacket is not ready yet. Where are our rifles now?`, `بیا، ${HD}. جاکتت هنوز تیار نیست. تفنگ‌های ما حالا کجاست؟`, 6], bye: [A, 'Good. I tell no stranger. I go straight home now, my brother Musa is cooking.', 'خوب است. به هیچ بیگانه نمی‌گویم. حالا راست خانه می‌روم، بیادرم موسی نان پخته می‌کند.', 6.3] },
+  daud: { hello: [D, `Salaam, ${H}. My bus is ready. Where are our rifles now?`, `سلام، ${HD}. بسم تیار است. تفنگ‌های ما حالا کجاست؟`, 5], bye: [D, 'Good. I will tell nobody. My bus is my home. I will sleep in it tonight, all alone.', 'خوب است. به هیچ‌کس نمی‌گویم. خانه‌ام همین بس است. امشب هم در آن خو می‌کنم، تنهای تنها.', 7.3] },
+  sima: { hello: [S, `Quick, ${H}, my work begins soon. Where are our rifles now?`, `زود شو، ${HD}، کارم زود شروع می‌شود. تفنگ‌های ما حالا کجاست؟`, 5], bye: [S, 'Good. I will tell nobody. I work all night, and my patients will be asleep.', 'خوب است. به هیچ‌کس نمی‌گویم. تمام شب کار می‌کنم، و مریض‌هایم خواب می‌باشند.', 6.3] },
+  anwar: { hello: [A, `Come in, ${H}. Your jacket is not ready yet. Where are our rifles now?`, `بیا، ${HD}. جاکتت هنوز تیار نیست. تفنگ‌های ما حالا کجاست؟`, 6], bye: [A, 'Good. I will tell no stranger. I am going straight home now, my brother Musa is cooking.', 'خوب است. به هیچ بیگانه نمی‌گویم. حالا راست خانه می‌روم، بیادرم موسی نان پخته می‌کند.', 7] },
 };
 export const lie = (p: Place): Line => [ME, `Our rifles are ${IN[p][0]} tonight. Please stay at home and tell nobody.`, `تفنگ‌های ما امشب ${IN[p][1]} است. لطفاً خانه باش و به هیچ‌کس نگو.`, 5.4];
 export const HILL = {
@@ -41,21 +41,21 @@ export const SEARCH: Record<Place, Line> = {
 };
 export const WHO = {
   sad: [PAL, 'Anwar? He would never help Qader!', 'انور؟ او هیچ‌وقت به قادر کمک نمی‌کند!', 3.4],
-  home: [ME, 'No. But he goes home and talks there. Perhaps somebody at home hears it. Tomorrow I follow him.', 'نی. مگر خانه می‌رود و آنجا گپ می‌زند. شاید کسی در خانه می‌شنود. صبا پشتش می‌روم.', 7.3],
+  home: [ME, 'No. But he goes home and talks there. Perhaps somebody at home hears it. Tomorrow I will follow him.', 'نی. مگر خانه می‌رود و آنجا گپ می‌زند. شاید کسی در خانه می‌شنود. صبا پشتش می‌روم.', 7.7],
 } satisfies Record<string, Line>;
 export const SECOND = {
   school: [ME, 'Anwar, tomorrow night our rifles are in the empty school. Tell nobody.', 'انور، صبا شب تفنگ‌های ما در یک مکتب خالی پت است. به هیچ‌کس نگو.', 5.4],
-  home: [A, 'In the school. Good. I go home now. Musa does not like cold soup.', 'در مکتب. خوب است. حالا خانه می‌روم. موسی شوربای یخ را خوش ندارد.', 6],
+  home: [A, 'In the school. Good. I am going home now. Musa does not like cold soup.', 'در مکتب. خوب است. حالا خانه می‌روم. موسی شوربای یخ را خوش ندارد.', 6.3],
   back: [A, 'Hm? Is somebody there?', 'هه؟ کسی است؟', 2.7],
 } satisfies Record<string, Line>;
 export const WINDOW = {
   secret: [A, 'Musa, I must tell you something. But it stays between us two.', 'موسی، یک گپ برت دارم. مگر بین ما و تو باشد.', 5.4],
   eat: [M, 'Of course, brother. Sit down and eat.', 'خاطرت جمع، بیادر. بشین، نان بخور.', 3.7],
   school: [A, 'Tomorrow night our rifles are in the empty school.', 'صبا شب تفنگ‌های ما در یک مکتب خالی پت است.', 4.4],
-  bread: [M, 'In the school? Hm. I go out and buy bread.', 'در مکتب؟ هممم. مه بیرون می‌روم که نان بخرم.', 4.7],
+  bread: [M, 'In the school? Hm. I am going out to buy bread.', 'در مکتب؟ هممم. مه بیرون می‌روم که نان بخرم.', 5],
   there: [A, 'But there is bread on the table!', 'مگر نان سر دسترخوان است!', 3.7],
-  more: [M, 'Then I buy more bread.', 'پس دیگر هم می‌خرم.', 3],
-  hero: [ME, 'Anwar tells his brother Musa everything. And now Musa goes out into the dark.', 'انور همه چیز را به بیادرش موسی می‌گوید. و حالا موسی در تاریکی بیرون می‌رود.', 6],
+  more: [M, 'Then I will buy more bread.', 'پس دیگر هم می‌خرم.', 3.4],
+  hero: [ME, 'Anwar tells his brother Musa everything. And now Musa is going out into the dark.', 'انور همه چیز را به بیادرش موسی می‌گوید. و حالا موسی در تاریکی بیرون می‌رود.', 6.3],
 } satisfies Record<string, Line>;
 export const GUARD = {
   who: [G, 'Who is there? Ah, Musa. You are late. What did your brother tell you?', 'کیست؟ ها، موسی. ناوقت آمدی. بیادرت برت چی گفت؟', 6],
@@ -64,14 +64,14 @@ export const GUARD = {
   son: [M, 'Please, let me see my son. Yunus has been a soldier on Shahr-e Gholghola for two months.', 'لطفاً، بگذار بچه‌ام را ببینم. یونس دو ماه است که سر شهر غلغله عسکر است.', 7],
   stays: [G, 'Yunus stays up there. Bring us news, and nothing happens to him.', 'یونس همان بالا می‌ماند. برای ما خبر بیار، باز برایش هیچ نمی‌شود.', 5.4],
   hands: [G, `And find out where ${H} is. Commander Qader wants to catch ${H} himself, with his own hands.`, `و بفهم که ${HD} کجاست. قومندان قادر می‌خواهد ${HD} را خودش بگیرد، با دست‌های خودش.`, 7],
-  hero: [ME, 'So it is Musa. They hold his son, so he gives them our secrets. Now I know enough.', 'پس موسی است. بچه‌اش پیش‌شان است، پس رازهای ما را به آن‌ها می‌دهد. همین‌قدر بس است.', 7.3],
+  hero: [ME, 'So it is Musa. They hold his son, so he gives them our secrets. Now I know enough.', 'پس موسی است. بچه‌اش پیش‌شان است، از همین خاطر رازهای ما را برایشان می‌گوید. همین‌قدر بس است.', 7.3],
 } satisfies Record<string, Line>;
 export const THIRD = {
   every: [ME, 'Musa tells Qader everything he hears. So tonight we choose what he hears.', 'موسی هر چه بشنود، به قادر می‌رساند. پس امشب ما می‌گوییم که چی بشنود.', 5.7],
-  want: [PAL, 'I want Qader to come himself. With few soldiers, and far away from all houses.', 'می‌خواهم قادر خودش بیاید. همرای عسکر کم، و دور از خانه‌ها.', 6.3],
-  bait: [ME, 'He wants to catch me himself. So he comes himself. We both know that path from when we were boys, and no house is near.', 'می‌خواهد مرا خودش بگیرد. پس خودش می‌آید. آن راه را هر دو از بچگی بلد استیم، و هیچ خانه نزدیکش نیست.', 9.7],
-  ready: [PAL, 'And his other soldiers search the empty school! We are on the path before him.', 'و عسکرهای دیگرش مکتب خالی را می‌پالند! ما پیش از او سر راه استیم.', 6.3],
-  tell: [ME, 'Anwar, tonight I walk alone on the old path behind Shahr-e Gholghola.', 'انور، امشب تک و تنها از راه کهنه پشت شهر غلغله می‌روم.', 5.4],
+  want: [PAL, 'I want Qader to come himself. With few soldiers, and far away from all houses.', 'می‌خواهم قادر خودش بیاید. همرای چند عسکر، و در یک جای دور از خانه‌ها.', 6.3],
+  bait: [ME, 'He wants to catch me himself. So he will come himself. Qader and I know that path from when we were boys, and no house is near.', 'می‌خواهد مرا خودش بگیرد. پس خودش می‌آید. مه و قادر هر دو آن راه را از بچگی بلد استیم، و هیچ خانه نزدیکش نیست.', 10.3],
+  ready: [PAL, 'And his other soldiers will search the empty school! We will get to the path first.', 'و عسکرهای دیگرش مکتب خالی را می‌پالند! ما پیش از او آنجا می‌باشیم.', 6.7],
+  tell: [ME, 'Anwar, tonight I will walk alone on the old path behind Shahr-e Gholghola.', 'انور، امشب تک و تنها از راه کهنه پشت شهر غلغله می‌روم.', 5.7],
   care: [A, 'Alone? Take care of yourself!', 'تنها؟ هوشت باشد!', 3],
 } satisfies Record<string, Line>;
 export const PATH = {
@@ -80,21 +80,21 @@ export const PATH = {
   call: [B, `${H}! I know you are here. I showed you this path when we were boys.`, `${HD}! می‌دانم که اینجا استی. این راه را در بچگی مه برت نشان دادم.`, 6.3],
   goat: [ME, 'No, I showed it to you. And you were afraid of the goats.', 'نی، مه برت نشان دادم. و تو از بزها می‌ترسیدی.', 5.7],
   take: [B, `Soldiers, catch ${H}! Alive!`, `عسکرها، ${HD} را بگیرید! زنده!`, 2.7],
-  back: [B, 'A trap! Hold them here! I go back up!', 'دام است! همین‌جا بگیریدشان! مه پس بالا می‌روم!', 4.4],
-  run: [PAL, 'He is running away! Let him go. One day he must answer to all the people he hurt.', 'می‌گریزد! بگذارش. یک روز باید به همه مردمی جواب بدهد که آزارشان داده.', 7.3],
+  back: [B, 'A trap! Hold them here! I am going back up!', 'دام است! همین‌جا بگیریدشان! مه پس بالا می‌روم!', 4.7],
+  run: [PAL, 'He is running away! Let him go. One day he will stand before a judge.', 'می‌گریزد! بمانش که برود. یک روز پیش قاضی ایستاد می‌شود.', 7.3],
   fell: [PAL, 'It is quiet. Look, he lost something on the path.', 'آرام شد. سیل کن، چیزی از پیشش سر راه افتاده.', 4.7],
-  map: [ME, 'His map! We look at it in the tea house.', 'نقشه‌اش! در چایخانه سیلش می‌کنیم.', 4.7],
+  map: [ME, 'His map! We will look at it in the tea house.', 'نقشه‌اش! در چایخانه سیلش می‌کنیم.', 5],
 } satisfies Record<string, Line>;
 export const LAST = {
-  map: [ME, "Look at Qader's map. He knows every path from when we were boys, and now he puts a guard on each one.", 'نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند.', 8.7],
-  cellar: [PAL, 'But the cellars, the old rooms under the bazaar, are not on it. He does not know them!', 'مگر زیرخانه‌ها، همان اتاق‌های کهنه زیر بازار، در آن نیست. از آن‌ها خبر ندارد!', 7.3],
-  keep: [ME, 'Good. One day we go that way.', 'خوب است. یک روز از همان راه می‌رویم.', 3.7],
+  map: [ME, "Look at Qader's map. He knows all our old paths, and now he puts a guard on each one.", 'نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند.', 8.7],
+  cellar: [PAL, 'But the cellars, the old rooms under the bazaar, are not on his map. He does not know them!', 'مگر زیرخانه‌ها، همان اتاق‌های کهنه زیر بازار، در نقشه‌اش نیست. از آن‌ها خبر ندارد!', 7.7],
+  keep: [ME, 'Good. When we attack Shahr-e Gholghola, we will go that way.', 'خوب است. وقتی سر شهر غلغله حمله کنیم، از همان راه می‌رویم.', 5],
   anwar: [A, 'This is my brother. He wants to tell you something himself.', 'این بیادرم است. می‌خواهد خودش یک گپ برتان بگوید.', 5],
   me: [M, 'It was me. They took my grown son Yunus and made him a soldier on Shahr-e Gholghola.', 'مه بودم. بچه جوانم یونس را بردند و سر شهر غلغله عسکرش ساختند.', 7],
-  lamp: [M, 'For every secret they let me stand below the hill and see the lamp of my son. I am ashamed.', 'برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و چراغ بچه‌ام را ببینم. می‌شرمم.', 8],
-  bring: [ME, 'We bring Yunus home, Musa. But no more secrets for Qader.', 'یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر.', 5],
-  village: [M, 'Thank you. I tell the guard that I am ill, and tonight I go. Bring me my boy, and I cook for all of you.', 'تشکر. به پیره‌دار می‌گویم که مریض استم، و امشب می‌روم. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم.', 9.7],
-  carry: [M, 'Qader still believes me. You really were on that path! One more lie? With pleasure!', 'قادر هنوز سرم باور دارد. تو راستی سر همان راه بودی! یک دروغ دیگر؟ به چشم، با خوشی!', 6.3],
+  lamp: [M, "For every secret they let me stand below the hill and see my son's light up there. I am ashamed.", 'برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و از دور چراغ پیره‌داری بچه‌ام را ببینم. می‌شرمم.', 8],
+  bring: [ME, 'We will bring Yunus home, Musa. But no more secrets for Qader.', 'یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر.', 5.4],
+  village: [M, 'Thank you. Bring me my boy, and I will cook for all of you.', 'تشکر. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم.', 9.7],
+  carry: [M, 'You really were on that path, so Qader still believes me. One more lie? With pleasure!', 'تو راستی سر همان راه بودی، پس قادر هنوز سرم باور دارد. یک دروغ دیگر؟ به سر و چشم!', 6.7],
   nobody: [K, 'And why did nobody tell me anything?', 'و چرا به مه هیچ‌کس چیزی نگفت؟', 3.7],
   sleep: [PAL, 'You talk in your sleep, Kaka.', 'تو در خو گپ می‌زنی، کاکا.', 3.4],
 } satisfies Record<string, Line>;
@@ -106,29 +106,29 @@ export const PAGE = {
 };
 export const NOTES: Record<'anwar' | 'musa' | 'hands' | 'bait', Pair> = {
   anwar: ['Anwar tells his brother Musa everything.', 'انور همه چیز را به بیادرش موسی می‌گوید.'],
-  musa: ["Musa tells it all to Qader's guard. They hold his son Yunus.", 'موسی همه چیز را به پیره‌دار قادر می‌گوید. بچه‌اش یونس پیش‌شان است.'],
+  musa: ["Musa tells it all to Qader's guard. They hold his son Yunus.", 'موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است.'],
   hands: [`Qader wants to catch ${H} himself.`, `قادر می‌خواهد ${HD} را خودش بگیرد.`],
-  bait: [`Qader now thinks: ${H} walks alone on the old path tonight.`, `قادر حالا فکر می‌کند: ${HD} امشب تک و تنها از راه کهنه می‌رود.`],
+  bait: [`Qader now thinks: ${H} will walk alone on the old path tonight.`, `قادر حالا فکر می‌کند: ${HD} امشب تک و تنها از راه کهنه می‌رود.`],
 };
 export const ASK = {
   place: (f: Friend): Pair => [`Which hiding place do you tell ${FRIENDS[f].name[0]}?`, `به ${FRIENDS[f].name[1]} کدام جای را می‌گویی؟`],
   who: (p: Place): Pair => [`The soldiers searched ${IN[p][0]}. Which friend did you tell this place?`, `عسکرها ${IN[p][1]} پالیدند. این جای را به کدام رفیق گفته بودی؟`],
   bait: ['Musa carries your next words to Qader. What shall Qader hear?', 'موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟'] as Pair,
-  want: ['It must bring: Qader himself, few soldiers, no houses near.', 'این گپ باید خود قادر را بیارد، همرای عسکر کم، و دور از خانه‌ها.'] as Pair,
+  want: ['It must bring: Qader himself, few soldiers, no houses near.', 'این گپ باید خود قادر را بیارد، همرای چند عسکر، در یک جای دور از خانه‌ها.'] as Pair,
   musa: ['What happens to Musa?', 'همرای موسی چی کنیم؟'] as Pair,
 };
 export const TWICE = (p: Place, f: Friend): Pair => [`${FRIENDS[f].name[0]} already heard "${PLACES[p][0]}". If two friends hear the same place, we do not learn who talked. Take another one.`, `${FRIENDS[f].name[1]} پیش از این «${PLACES[p][1]}» را شنیده. اگر دو رفیق یک جای را بشنوند، نمی‌فهمیم گپ از کی رسیده. یکی دیگر را بگیر.`];
-export const NOT = (f: Friend, p: Place, raid: Place): Pair => [`No. ${FRIENDS[f].name[0]} heard "${PLACES[p][0]}", and nobody came there. The soldiers were ${IN[raid][0]}. Look at the page: who heard that place?`, `نی. ${FRIENDS[f].name[1]} «${PLACES[p][1]}» را شنید، و آنجا هیچ‌کس نیامد. عسکرها ${IN[raid][1]} بودند. صفحه را ببین: آن جای را کی شنید؟`];
+export const NOT = (f: Friend, p: Place, raid: Place): Pair => [`No. ${FRIENDS[f].name[0]} heard "${PLACES[p][0]}", and nobody came there. The soldiers were ${IN[raid][0]}. Look at the page: whom did you tell about that place?`, `نی. ${FRIENDS[f].name[1]} «${PLACES[p][1]}» را شنید، و آنجا هیچ‌کس نیامد. عسکرها ${IN[raid][1]} بودند. صفحه را ببین: آن جای را به کی گفته بودی؟`];
 export const YES = (p: Place): Pair => [`Right. Only Anwar heard "${PLACES[p][0]}".`, `درست است. تنها انور «${PLACES[p][1]}» را شنید.`];
 /** What Qader could hear. The second one is right. */
 export const BAITS: { text: Pair; why: Pair | null }[] = [
-  { text: ['"The rifles are in the tea house."', '«تفنگ‌ها در چایخانه است.»'], why: ['No. For rifles he sends forty soldiers and stays on his hill. And houses are all around the tea house. What does Qader want to do himself?', 'نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و دور چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟'] },
+  { text: ['"The rifles are in the tea house."', '«تفنگ‌ها در چایخانه است.»'], why: ['No. To get rifles, he sends forty soldiers and stays on his hill himself. And houses are all around the tea house. What does Qader want to do himself?', 'نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و چارطرف چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟'] },
   { text: [`"${H} walks alone on the old path behind Shahr-e Gholghola."`, `«${HD} تک و تنها از راه کهنه پشت شهر غلغله می‌رود.»`], why: null },
-  { text: ['"The whole team sleeps at the bus station."', '«تمام گروه در ترمینل خو می‌کند.»'], why: ['No. Against the whole team he sends all his soldiers. We want few. Look at the page: whom does Qader want to catch himself?', 'نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. ما عسکر کم می‌خواهیم. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟'] },
+  { text: ['"The whole team sleeps at the bus station."', '«تمام گروه در ترمینل خو می‌کند.»'], why: ['No. Against the whole team he sends all his soldiers. We want few. Look at the page: whom does Qader want to catch himself?', 'نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. می‌خواهیم همرای چند عسکر بیاید. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟'] },
 ];
 export const FATE: { text: Pair; then: Pair }[] = [
-  { text: ['He goes to a safe village tonight.', 'امشب به یک قریه امن می‌رود.'], then: ['More families trust us.', 'فامیل‌های زیادتر سر ما باور می‌کنند.'] },
-  { text: ['He stays and carries one last lie to Qader.', 'می‌ماند و یک دروغ آخر به قادر می‌برد.'], then: ['It helps us on the night when we attack Shahr-e Gholghola.', 'در شبی کمک ما می‌کند که سر شهر غلغله حمله می‌کنیم.'] },
+  { text: ['He tells the guard he is ill, and goes to a safe village.', 'به پیره‌دار می‌گوید مریض است، و به یک قریه امن می‌رود.'], then: ['A family below the hill will trust us. When we attack, they will help our hurt friends.', 'یک فامیل پای تپه سر ما باور می‌کند. وقتی حمله کنیم، زخم رفیق‌های ما را بسته می‌کند.'] },
+  { text: ['Qader still believes him. He stays and carries one last lie.', 'قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد.'], then: ['Qader will send guards to the wrong place. When we attack, fewer men will stand at his gate.', 'قادر پیره‌دارها را به جای غلط روان می‌کند. وقتی حمله کنیم، پیش دروازه‌اش نفر کمتر می‌باشد.'] },
 ];
 export const GOAL = {
   tell: (f: Friend): [Pair, Pair] => [[`Tell ${FRIENDS[f].name[0]} ${FRIENDS[f].job[0]} a wrong place`, `به ${f === 'sima' ? 'سیمای نرس' : `${FRIENDS[f].name[1]} ${FRIENDS[f].job[1]}`} یک جای دروغی بگو`], f === 'daud' ? ['He stands at his bus, across the road from the tea house', 'پهلوی بسش ایستاده، آن طرف سرک، روبه‌روی چایخانه'] : f === 'sima' ? ['She stands at the pharmacy, down the bazaar', 'پیش دواخانه ایستاده، پایین در بازار'] : ['He stands at his shop, further down the bazaar', 'پیش دکانش ایستاده، پایین‌تر در بازار']],
@@ -173,7 +173,7 @@ export const NUDGE = {
   anwar: [K, 'Anwar is at his shop, a little further down the bazaar.', 'انور پیش دکانش است، کمی پایین‌تر در بازار.'],
   watch: [PAL, 'Look for the lights of the cars on the road.', 'چراغ‌های موترها را سر سرک بپال.'],
   behind: [ME, 'I must walk after him, or I lose him.', 'باید پشتش بروم، اگر نه گمش می‌کنم.'],
-  window: [ME, 'I go to the window and crouch.', 'پیش کلکین می‌روم و خم می‌شوم.'],
+  window: [ME, 'I must go to the window and crouch.', 'باید پیش کلکین بروم و خم شوم.'],
   corner: [ME, 'Behind that corner I can hear them.', 'پشت آن کنج صدایشان می‌آید.'],
   stones: [PAL, 'Here, behind the stones. Get down.', 'اینجا، پشت سنگ‌ها. خم شو.'],
   fight: [PAL, 'Look for their lamps up the path.', 'چراغ‌هایشان را بالا سر راه بپال.'],
@@ -184,5 +184,5 @@ export const EVENING: Pair[] = [['The first evening', 'شام اول'], ['The se
 export const FACTS = { wrong: 'Wrong guesses', musa: 'Musa', fates: ['in a safe village', 'carries one last lie'] };
 /** Written on Qader's map. */
 export const CHART = {
-  title: ["Qader's map", 'نقشه قادر'] as Pair, fort: ['Shahr-e Gholghola', 'شهر غلغله'] as Pair, guard: ['a guard on every path', 'سر هر راه یک پیره‌دار'] as Pair, bazaar: ['Bazaar', 'بازار'] as Pair, none: ['the cellars are missing!', 'زیرخانه‌ها نیست!'] as Pair,
+  title: ["Qader's map", 'نقشه قادر'] as Pair, fort: ['Shahr-e Gholghola', 'شهر غلغله'] as Pair, guard: ['a guard on every path', 'سر هر راه یک پیره‌دار'] as Pair, bazaar: ['Bazaar', 'بازار'] as Pair, none: ['He does not know the cellars!', 'از زیرخانه‌ها خبر ندارد!'] as Pair,
 };
