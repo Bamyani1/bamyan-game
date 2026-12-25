@@ -14,8 +14,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v: numbe
 /** Something loud. `now` stands on the sign while it sounds, `start` makes the sound. */
 export interface Cover { id: string; now: Pair; /** one round in seconds, and when it is loud in it */ round: number; spans: [number, number][]; start?: (secs: number) => void }
 export const SIGN = {
-  quiet: ['Quiet. Stop digging', 'خاموشی است، کندن را بس کن'] as Pair, above: ['He stands right above you. Stop digging', 'درست بالای سرت ایستاده، کندن را بس کن'] as Pair,
-  heard: (n: number, of: number): Pair => [`They heard you ${n} of ${of} times`, `${digits(n)} بار از ${digits(of)} بار شنیدند`], none: ['Nobody has heard you', 'هیچ‌کس نشنیده'] as Pair,
+  quiet: ['Quiet. Stop digging', 'خاموشی است، کندن را بس کن'] as Pair, above: ['He is right above you. Stop digging', 'درست بالای سرت ایستاده، کندن را بس کن'] as Pair,
+  heard: (n: number, of: number): Pair => [`They heard you: ${n} of ${of}`, `${digits(n)} بار از ${digits(of)} بار شنیدند`], none: ['Nobody has heard you', 'هیچ‌کس نشنیده'] as Pair,
 };
 const CSS = `
 .d-ear{position:absolute;left:53%;top:15%;transform:translateX(-50%);display:flex;align-items:center;gap:1.1rem;padding:.75rem 1.5rem .8rem 1.1rem;border-radius:.5rem;background:rgba(18,12,6,.72);border:.16rem solid var(--c);min-width:24rem;transition:border-color .15s,opacity .3s}

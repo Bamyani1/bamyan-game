@@ -42,7 +42,7 @@ function press(m: Run, id: string, p: V3, label: typeof DO.enter, name: typeof D
 
 const EXCHANGE: TaleMission = {
   id: 's07_exchange', ...MISSION, at: 'teahouse_door', hour: 20, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0,
-  tale: 'sangar', city: 'bamyan', order: 7, needs: ['s05_cellars'], hint: HINT, heroes: ['jan', 'latif'], keys: KEYS, warm: () => [...samples(), ...roomSamples(), lamp()],
+  tale: 'sangar', city: 'bamyan', order: 7, needs: ['s06_families'], hint: HINT, heroes: ['jan', 'latif'], keys: KEYS, warm: () => [...samples(), ...roomSamples(), lamp()],
   steps: [
     { id: 'tea', back: (m) => { m.data.keep = {}; m.put('tea_seat_player'); m.g.audio.music('tense'); }, enter: async (m) => {
       const g = m.g, P = g.player, me = spot(g, 'tea_seat_player'), s = spot(g, 'tea_seat_uncle'), k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }), w = Math.atan2(s.x - me.x, s.z - me.z); P.teleport(me.x, me.z, w, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position);

@@ -2,11 +2,11 @@
 type L = [string, string];
 export const LINES: Record<string, L[]> = {
   any: [['Peace be upon you.', 'سلام علیکم.'], ['Hello. How are you?', 'سلام! چطور استین؟'], ['Are you well? In good health?', 'خوب استی؟ جور استی؟'], ['May you never be tired.', 'مانده نباشی.'], ['Where are you going?', 'کجا می‌روی؟'], ['If you have no worries, buy a goat!', 'غم نداری، بز بخر!'], ['May you live long.', 'زنده باشی.'], ['Goodbye. God be with you.', 'خداحافظ. به خیر بروی.']],
-  shop: [['Come, it is cheap.', 'بیا که ارزان است.'], ['Please, come in.', 'بفرمایین، بیایین داخل.'], ['Have a look.', 'سیل کن.'], ['Bamyan potatoes!', 'کچالوی بامیان!'], ['Fresh tea!', 'چای تازه‌دم!']],
-  farm: [['I am worn out.', 'بسیار مانده شده‌ام.'], ['Brother, give me a hand.', 'برادر، کمک کن.'], ['Bring some water.', 'آب بیار.'], ['I am fine, thank you.', 'خوب استم، تشکر.']],
+  shop: [['Come, it\'s cheap.', 'بیا که ارزان است.'], ['Please, come in.', 'بفرمایین، بیایین داخل.'], ['Have a look.', 'سیل کن.'], ['Bamyan potatoes!', 'کچالوی بامیان!'], ['Fresh tea!', 'چای تازه‌دم!']],
+  farm: [['I\'m worn out.', 'بسیار مانده شده‌ام.'], ['Brother, give me a hand.', 'برادر، کمک کن.'], ['Bring some water.', 'آب بیار.'], ['I\'m fine, thank you.', 'خوب استم، تشکر.']],
   boy: [['Look!', 'ببین!'], ['Really?', 'راستی؟'], ['Well done!', 'شاباش!'], ['What is your name?', 'نامت چیست؟']],
-  woman: [['Hello.', 'سلام.'], ['I am fine, thank you.', 'خوب استم، تشکر.'], ['Hot bread!', 'نان گرم!'], ['Goodbye.', 'خداحافظ.']],
-  herd: [['Watch out for the sheep!', 'گوسفندها را احتیاط کن!'], ['I am worn out.', 'بسیار مانده شده‌ام.'], ['Where are you going?', 'کجا می‌روی؟']],
+  woman: [['Hello.', 'سلام.'], ['I\'m fine, thank you.', 'خوب استم، تشکر.'], ['Hot bread!', 'نان گرم!'], ['Goodbye.', 'خداحافظ.']],
+  herd: [['Watch out for the sheep!', 'گوسفندها را احتیاط کن!'], ['I\'m worn out.', 'بسیار مانده شده‌ام.'], ['Where are you going?', 'کجا می‌روی؟']],
 };
 const last = new Map<string, number>(); let lastText = '';
 /** A line for a role; never the one that was just spoken. */

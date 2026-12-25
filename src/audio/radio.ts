@@ -68,7 +68,7 @@ export class Radio {
   async choose(other = false): Promise<Chosen> {
     const r = await this.mine.choose(other), t = this.g.ui; if (r === 'ok') { this.keep('mine'); if (this.tuned === 'mine' && this.heldAt < 0) this.mine.play(); }
     else if (r === 'empty') t.toast(['No songs in this folder', 'در این پوشه آهنگی نیست'], ['The radio plays mp3, m4a, ogg, wav and flac.', 'رادیو mp3، m4a، ogg، wav و flac را می‌خواند.']);
-    else if (r === 'click') t.toast(['Once with the mouse', 'یک بار با ماوس'], ['The browser opens your folder only after a mouse click or a key: Settings, Sound, Choose my music.', 'مرورگر پوشه‌ات را فقط با کلیک ماوس یا کیبورد باز می‌کند: تنظیمات، صدا، انتخاب موسیقی خودم.']);
+    else if (r === 'click') t.toast(['Click with the mouse first', 'یک بار با ماوس'], ['The browser opens your folder only after a mouse click or a key: Settings, Sound, Choose my music.', 'مرورگر پوشه‌ات را فقط با کلیک ماوس یا کیبورد باز می‌کند: تنظیمات، صدا، انتخاب موسیقی خودم.']);
     return r;
   }
   off() { this.tuned = null; this.tried = 0; this.car?.off(); this.mine.hold(); this.slow = 1; }
