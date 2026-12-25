@@ -3,8 +3,8 @@ import { MATE, N, TAKEN, THEM, type Line } from '../../words';
 /** All that is spoken and shown on the night they came. English and Dari say the same. */
 const L = MATE.name, LP = `${L} (phone)`;
 export const WOLF = { name: 'Gorgak', dari: 'گرگک' };
-export const MISSION: { title: string; dari: string; sub: Pair } = { title: 'The Night They Came', dari: 'شبی که آمدند', sub: [`Two in the morning. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in the valley`, `ساعت دوی شب. ${THEM.dari} به دره رسیده`] };
-export const HINT: Pair = [`${L} calls at two in the morning: ${THEM.group} is at his gate.`, `${MATE.dari} ساعت دوی شب زنگ می‌زند: ${THEM.dari} پیش دروازه‌اش است.`];
+export const MISSION: { title: string; dari: string; sub: Pair } = { title: 'The Night They Came', dari: 'شبی که آمدند', sub: [`Past midnight. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in the valley`, `شب از نیم گذشته. ${THEM.dari} به دره رسیده`] };
+export const HINT: Pair = [`${L} calls after midnight: ${THEM.group} is at his gate.`, `${MATE.dari} بعد از نیم‌شب زنگ می‌زند: ${THEM.dari} پیش دروازه‌اش است.`];
 /** On the telephone, while he runs. */
 export const CALL = [
   [LP, `Jan! Wake up. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in the town. They are at our gate!`, `جان! بیدار شو. ${THEM.dari} به شهر آمده. پیش دروازه ما استند!`, 4.6],
@@ -23,7 +23,8 @@ export const FLEE = {
 } satisfies Record<string, Line>;
 export const TRUCKS = {
   growl: [N, `What is it, ${WOLF.name}?`, `چی شده، ${WOLF.dari}؟`, 2],
-  many: [N, 'Five. And more behind them.', 'پنج تا. و پشت سرشان باز هم.', 2.6],
+  many: [N, 'Five trucks. They all go to the bazaar.', 'پنج موتر. همه طرف بازار می‌روند.', 2.8],
+  now: [N, 'They are past. Now!', 'تیر شدند. حالا!', 2],
 } satisfies Record<string, Line>;
 export const RIVER = {
   bridge: [N, 'They hold the bridge. Then we go through the water.', 'پل را گرفته‌اند. پس از بین آب می‌رویم.', 3.4],
@@ -63,7 +64,9 @@ export const LATER: Line = ['', 'Eleven nights later', 'یازده شب بعد',
 export const GOAL = {
   yard: [['Go to the west bridge', 'به پل غربی برو'], ['W A S D to move, mouse to look. The gate is in front of you', 'با {W}{A}{S}{D} برو، با ماوس ببین. دروازه پیش رویت است']],
   run: [['Go to the west bridge', 'به پل غربی برو'], ['Hold Shift to run', '{Shift} را محکم بگیر و بدو']],
-  road: [['Go to the west bridge', 'به پل غربی برو'], ['Trucks on the road. C to get down behind the wall, then cross when they are past', 'سر سرک موتر است. با {C} پشت دیوار خم شو. وقتی تیر شدند، از سرک بگذر']],
+  corner: [['Go to the west bridge', 'به پل غربی برو'], ['The main road is behind these houses', 'سرک عمومی پشت این خانه‌هاست']],
+  trucks: [['Let the trucks pass', 'بگذار موترها تیر شوند'], ['Stay behind the corner. C to get down', 'پشت کنج بمان. با {C} خم شو']],
+  road: [['Go to the west bridge', 'به پل غربی برو'], ['Cross the road', 'از سرک بگذر']],
   river: [['Get across the river', 'از دریا بگذر'], ['The bridge is guarded. Wade through when the light turns away. E sends Gorgak to bark', 'پل پیره‌دار دارد. وقتی چراغ دور خورد، از بین آب برو. با {E} گرگک را روان کن که عو بزند']],
   bazaar: [[`Go to ${L}'s house`, `به خانه ${MATE.dari} برو`], ['Through the bazaar. Keep away from the flames', 'از بین بازار. از آتش دور باش']],
   beam: [['Help Haji Murad', 'حاجی مراد را کمک کن'], ['Go to him and press E to lift the beam', 'پیشش برو و با {E} دستک را بالا کن']],
@@ -75,5 +78,5 @@ export const NOTE = {
   hot: [['Too hot', 'بسیار گرم است'], ['Go round the fire.', 'از دور آتش برو.']],
 } satisfies Record<string, [Pair, Pair]>;
 export const LABEL = {
-  yard: ['The gate', 'دروازه'], bridge: ['To the west bridge', 'طرف پل غربی'], home: [`${L}'s house`, `خانه ${MATE.dari}`], far: ['Other bank', 'آن طرف دریا'], send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`], lift: ['Lift the beam', 'دستک را بالا کن'], knock: ['Knock him out', 'بی‌هوشش کن'], eyes: ['Somebody sees something', 'کسی چیزی می‌بیند'],
+  yard: ['The gate', 'دروازه'], bridge: ['To the west bridge', 'طرف پل غربی'], corner: ['Behind the corner', 'پشت کنج'], home: [`${L}'s house`, `خانه ${MATE.dari}`], far: ['Other bank', 'آن طرف دریا'], send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`], lift: ['Lift the beam', 'دستک را بالا کن'], knock: ['Knock him out', 'بی‌هوشش کن'], eyes: ['Somebody sees something', 'کسی چیزی می‌بیند'],
 } satisfies Record<string, Pair>;

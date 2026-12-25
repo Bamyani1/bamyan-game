@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game, LoopHandle, V3 } from '../core/types';
 /** Something that burns: `size` is how high the flames stand, `wide` how long the burning edge is, along `yaw`. */
-export interface Blaze { x: number; z: number; y?: number; size: number; wide?: number; yaw?: number; /** 0 a clean flame, 1 a burning shop */ smoke?: number }
+export interface Blaze { x: number; z: number; y?: number; size: number; wide?: number; yaw?: number; /** 0 a clean flame, 1 a burning shop */ smoke?: number; /** how wide the red light over it is, seen from far away */ sky?: number }
 /** What the picture of a card is, in the first number of `aQ`. The same number is asked for in the shader. */
 const FLAME = 0, SMOKE = 1, EMBER = 2, HALO = 3, BURST = 4, MOST = 1400, SHEET = 'fx/fire.webp';
 const vertex = /* glsl */ `
@@ -62,7 +62,7 @@ export class Fires {
     const c = this.g.camera.position, all = [...this.list].sort((a, b) => b.at.distanceToSquared(c) - a.at.distanceToSquared(c)); let n = 0; const P = this.p, Q = this.q, put = (x: number, y: number, z: number, s: number, kind: number, size: number, life: number, k: number) => { if (n >= MOST) return; P.setXYZW(n, x, y, z, s); Q.setXYZW(n++, kind, size, life, k); };
     for (const { at, b, k, seed } of all) {
       if (k <= 0.01) continue; const w = b.wide ?? 0, a = b.yaw ?? 0, far = at.distanceTo(c), r = (i: number) => { const q = Math.sin((i + seed * 97) * 78.233) * 43758.5453; return q - Math.floor(q); }, on = (i: number, u: number, d: number): [number, number, number] => [at.x + Math.cos(a) * u * w + Math.sin(a) * (r(i) - 0.5) * d, at.y, at.z - Math.sin(a) * u * w + Math.cos(a) * (r(i) - 0.5) * d]; const s = b.size, sm = b.smoke ?? 1, F = Math.min(12, Math.max(3, Math.round((w / s) * 3) + 3)), few = far > 260 ? 0.5 : 1;
-      put(at.x, at.y + s * 0.6, at.z, seed, HALO, s * 2.2 + w * 0.7, 0, k); if (sm > 0) for (let i = 0; i < Math.round((6 + w * 0.6) * few); i++) { const [x, y, z] = on(i + 40, r(i) - 0.5, s * 0.4); put(x, y, z, r(i + 9), SMOKE, s * (0.6 + r(i + 3) * 0.5), 6 + s * 1.3 + r(i + 5) * 3, sm * k); }
+      put(at.x, at.y + s * 0.6, at.z, seed, HALO, s * 2.2 + w * 0.7, 0, k); if (b.sky) put(at.x, at.y + b.sky * 0.12, at.z, seed, HALO, b.sky, 0, k * 1.6); if (sm > 0) for (let i = 0; i < Math.round((6 + w * 0.6) * few); i++) { const [x, y, z] = on(i + 40, r(i) - 0.5, s * 0.4); put(x, y, z, r(i + 9), SMOKE, s * (0.6 + r(i + 3) * 0.5), 6 + s * 1.3 + r(i + 5) * 3, sm * k); }
       for (let i = 0; i < F; i++) { const [x, y, z] = on(i, F > 1 ? (i + 0.5) / F - 0.5 : 0, s * 0.35); put(x, y, z, r(i + 20), FLAME, s * (0.72 + r(i + 30) * 0.55) * Math.sqrt(k), 0, k); } if (far < 130) for (let i = 0; i < 9 + w * 1.5; i++) { const [x, y, z] = on(i + 70, r(i + 60) - 0.5, s * 0.3); put(x, y, z, r(i + 50), EMBER, s, 1.7 + r(i + 8) * 2.2, k); }
     }
     for (const b of this.bursts) put(b.at.x, b.at.y, b.at.z, 0.5, BURST, b.size, b.t, 1); this.geo.instanceCount = n; this.mesh.visible = n > 0; for (const x of [P, Q]) { x.clearUpdateRanges(); x.addUpdateRange(0, n * 4); x.needsUpdate = true; }

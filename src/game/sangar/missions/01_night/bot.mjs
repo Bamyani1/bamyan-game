@@ -6,8 +6,7 @@ export function bots() {
   Object.assign((window.__ch2 ??= {}), {
     's01_night/wake': (t) => { const q = t.B.goal(); if (!q) return t.hold(); t.walk(q, 'wake'); },
     's01_night/road': (t) => {
-      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = B.goal(); if (!q || !n) return hold(); const comes = n.column.some((v) => flat(v.position, p) < 85 && v.position.z < p.z + 14 && v.driver === 'ai');
-      if ((comes || n.eyes.hot > 0) && p.x < -322 && p.x > -350) { low(t, true); return hold(); } low(t, false); walk(q, 'road');
+      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = B.goal(); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/trucks pass/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } const M = (B.riv ??= {}); if (B.rivN !== n) { B.rivN = n; M.at = 0; } if (!M.at) { low(t, true); hold(); if (n.barked) M.at = g.time + 1.2; return; } if (g.time < M.at) return hold(); low(t, false); walk(q, 'river');
