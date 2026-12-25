@@ -3250,6 +3250,163 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پنهان استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
+| نمبر غلط | Wrong Number | Wrong Number |
+| قادر صخره را تهدید می‌کند. تیلفونش می‌داند که با آن چه کرده. | Qader threatens the cliff. His telephone knows what he has done to it. | Wrong Number |
+| قادر گفت: طرف صخره‌تان سیل کنید. هیچکس نمی‌داند با آن چه کرده. به تیلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
+| قادر گفت: طرف صخره‌تان سیل کنید. به تیلفونش گوش کن تا بفهمی مقصدش چیست. | Qader said: look at your cliff. Listen to his telephone and find out what he means. | Wrong Number |
+| قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چه کرده؟ | Qader said on the loudspeaker: "Look at your cliff." What has he done to it? | Wrong Number |
+| او امرهایش را با تیلفون می‌دهد. و همه سیم‌ها به یک خانه می‌رسد: به مخابرات. | He gives his orders by telephone. And all the wires end in one house: the exchange. | Wrong Number |
+| پس داخل می‌شویم و لین قادر را با تیلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود. | Then we go in and join Qader's line to Kaka's telephone. So Kaka hears every order. | Wrong Number |
+| سیم سر پایه‌ها را می‌بینی؟ به مخابرات می‌رود. از پشتش برو. | See the wire on the poles? It goes to the exchange. Follow it. | Wrong Number |
+| لطیف، از برادرت عنایت احوالی است؟ | Latif, is there any news of your brother Enayat? | Wrong Number |
+| نی، به شمال بردندش. مگر او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط بود، قصدی است. | No, they took him north. But he never writes a wrong letter. If one is wrong, he means it. | Wrong Number |
+| یک پیره‌دار است. تفنگ ندارد. تا کنج خانه می‌رود و پس می‌آید، باز و باز. | One guard. He has no rifle. He walks to the corner and comes back, again and again. | Wrong Number |
+| من بیرون می‌مانم و سرک را می‌بینم. اگر کسی آمد، در مخابره برایت می‌گویم. | I stay out here and watch the road. When somebody comes, I tell you on the radio. | Wrong Number |
+| دوازده لین، و هیچ نام رویش نیست. همه این‌ها را برادرم ساخته. او نام‌ها را کند تا لشکر تاریک راهش را پیدا نکند. | Twelve lines, and no names on them. My brother built all this. He tore the names off, so that the Dark Army would not find its way. | Wrong Number |
+| آسان است: شبانه همه پیره‌دارها به قادر زنگ می‌زنند. در هر زنگ دو چراغ روشن می‌شود. چراغی که از همه زیادتر روشن می‌شود، از او است. | It is easy: in the evening all the guards call Qader. In each call two lamps light up. The lamp that lights most often is his. | Wrong Number |
+| قادر استم. کی استی؟ گپ بزن! | Qader here. Who is this? Speak! | Wrong Number |
+| لین او همین است. حالا با تیلفون کاکا وصلش می‌کنم. کاکا زنگ می‌زند: چراغش چشمک می‌زند. | That is his line. Now I join it to Kaka's telephone. Kaka is ringing: his lamp blinks. | Wrong Number |
+| تپه اول، قادر استم. صخره را می‌بینی؟ | First hill, Qader here. Do you see the cliff? | Wrong Number |
+| بلی، قومندان صاحب. توپ ما طرف طاق کلان است. توپ‌های دو تپه دیگر هم آماده است. | Yes, Commander. Our big gun points at the big niche. The guns on the other two hills are ready too. | Wrong Number |
+| و مواد انفجاری؟ | And the explosives? | Wrong Number |
+| در هر دو طاق است. سیم‌هایش آماده است. | They lie in both niches. The wires are ready. | Wrong Number |
+| خوب. اگر این دره بر ضد ما خیست، من در همین تیلفون یک کلمه می‌گویم. باز صخره می‌افتد. | Good. If this valley rises against us, I say one word on this telephone. Then the cliff falls. | Wrong Number |
+| پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد. | So that is what he did: explosives in both niches, three big guns on the hills. One word from him, and our cliff falls. | Wrong Number |
+| من هم شنیدم. از حالا هر امرش را می‌شنوم. | I heard it too. From now on I hear every order he gives. | Wrong Number |
+| صبر کن. ماشین گوشه اتاق نوشته می‌کند. این یک امر از شمال است، از مزار شریف. | Wait. The machine in the corner is typing. That is an order from the north, from Mazar-e Sharif. | Wrong Number |
+| در آن غلطی املایی است. | There are spelling mistakes in it. | Wrong Number |
+| غلطی؟ عنایت را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است. | Mistakes? They made Enayat work for them, and he never writes a wrong letter. If one is wrong, he means it. We need the wrong letters. | Wrong Number |
+| ز، ن، د. این «زنده» است، بی حرف آخرش. | A, L, I, V. That is "alive", without its last letter. | Wrong Number |
+| حرف آخر را فراموش کرده. | He forgot the last letter. | Wrong Number |
+| برادرم هیچ حرف را فراموش نمی‌کند. کسی به اتاق آمده، و او مجبور شده بس کند. | My brother never forgets a letter. Somebody came into the room, and he had to stop. | Wrong Number |
+| مگر زنده است. عنایت زنده است، و در مزار است. | But he is alive. Enayat is alive, and he is in Mazar. | Wrong Number |
+| دو نفر با چراغ می‌آیند. وقت‌شان نیست! چراغ را گل کن و پت شو. | Two men are coming with a lamp. They are too early! Put out the light and hide. | Wrong Number |
+| چرا اینجا تاریک است؟ بین الماری‌ها را ببین. | Why is it dark in here? Look between the shelves. | Wrong Number |
+| چراغ روشن است. کسی اینجاست؟ بین الماری‌ها را ببین. | The light is on. Is somebody in here? Look between the shelves. | Wrong Number |
+| دور الماری‌ها می‌گردند. وقتی پشت‌شان طرفت شد، طرف دروازه برو. | They walk round the shelves. When their backs are turned, go to the door. | Wrong Number |
+| از حویلی یک حلقه سیم مس گرفتم. حالا فکر می‌کنند دزد آمده بود، و لین‌ها را سیل نمی‌کنند. | I took a roll of copper wire from the yard. Now they think a thief was here, and they will not look at the lines. | Wrong Number |
+| حالا همه چیز را می‌دانیم. در صخره مواد انفجاری است، و سه توپ طرفش است. قادر تنها یک کلمه کار دارد. | Now we know it all. There are explosives in the cliff, and three big guns point at it. Qader needs only one word. | Wrong Number |
+| و برادرم زنده است. | And my brother is alive. | Wrong Number |
+| اول صخره را نجات می‌دهیم. بعد به مزار می‌رویم و عنایت را می‌آریم. | First we save the cliff. Then we go to Mazar and get Enayat. | Wrong Number |
+| او! تو کی استی؟ | Hey! Who are you? | Wrong Number |
+| ایستاد شو! دزد! | Stop! Thief! | Wrong Number |
+| کی است آنجا؟ | Who is there? | Wrong Number |
+| توپ تپه اول | Gun on the first hill | Wrong Number |
+| تپه اول. بلی، قومندان صاحب؟ | First hill. Yes, Commander? | Wrong Number |
+| کلینیک | Clinic | Wrong Number |
+| کلینیک است. کسی مریض است؟ | This is the clinic. Is somebody ill? | Wrong Number |
+| پوسته پولیس. خیریت است، قومندان صاحب. | Police post. All quiet, Commander. | Wrong Number |
+| شفاخانه | Hospital | Wrong Number |
+| شفاخانه است. آرام گپ بزنید، مردم خو استند. | Hospital. Please speak quietly, people sleep. | Wrong Number |
+| نانوایی | Bakery | Wrong Number |
+| نانوایی است. نان ساعت پنج تیار می‌شود. | Bakery. The bread is ready at five. | Wrong Number |
+| چایخانه کاکا | Kaka's tea house | Wrong Number |
+| منم، کاکا! اول قادر را پیدا کن، باز با من وصلش کن. | It is me, Kaka! First find Qader, then join him to me. | Wrong Number |
+| توپ تپه دوم | Gun on the second hill | Wrong Number |
+| تپه دوم. بیدار استیم، قومندان صاحب! | Second hill. We are awake, Commander! | Wrong Number |
+| قادر | Qader | Wrong Number |
+| هوتل | Hotel | Wrong Number |
+| هوتل است. مهمان نداریم، تنها عسکر داریم. | Hotel. We have no guests, only soldiers. | Wrong Number |
+| پیره‌دارهای میدان هوایی | Guards at the airport | Wrong Number |
+| میدان هوایی. گپی نیست، قومندان صاحب. | Airport. Nothing to report, Commander. | Wrong Number |
+| توپ تپه سوم | Gun on the third hill | Wrong Number |
+| تپه سوم. توپ آماده است، قومندان صاحب. | Third hill. The gun is ready, Commander. | Wrong Number |
+| مکتب | School | Wrong Number |
+| کسی جواب نمی‌دهد. مکتب بسته است. | Nobody answers. The school is closed. | Wrong Number |
+| از مزار شریف به بامیان |  | Wrong Number |
+| فرزا |  | Wrong Number |
+| صبن | فرزا | Wrong Number |
+| ده | صبن | Wrong Number |
+| لاری | ده | Wrong Number |
+| نان | لاری | Wrong Number |
+| از | نان | Wrong Number |
+| شماد | از | Wrong Number |
+| می‌رسد | شماد | Wrong Number |
+| قومندان | . | Wrong Number |
+| قادر | قومندان | Wrong Number |
+| باید | قادر | Wrong Number |
+| پیره‌دار | باید | Wrong Number |
+| روان | پیره‌دار | Wrong Number |
+| کند | روان | Wrong Number |
+| د |  | Wrong Number |
+| ح |  | Wrong Number |
+| ل |  | Wrong Number |
+| زند |  | Wrong Number |
+| از پشت سیم تیلفون تا مخابرات برو | Follow the telephone wire to the exchange | Wrong Number |
+| پایه‌های سیم راه را نشان می‌دهد | The poles with the wire lead you there | Wrong Number |
+| خود را به دروازه برسان، پیره‌دار ترا نبیند | Get to the door without the guard seeing you | Wrong Number |
+| صبر کن تا از تو دور شود، باز برو | Wait until he walks away from you, then go | Wrong Number |
+| پیش نقشه دیوار با چراغ‌ها برو | Go to the wall map with the lamps | Wrong Number |
+| هر چراغ یک لین تیلفون است | Every lamp is a telephone line | Wrong Number |
+| لین قادر را پیدا کن | Find Qader's line | Wrong Number |
+| همه پیره‌دارها به او زنگ می‌زنند، پس چراغش زیادترین خط‌های سرخ را می‌گیرد. انتخابش کن و {E} را بزن | All his guards call him, so his lamp gets the most red strokes. Choose it and press {E} | Wrong Number |
+| لین قادر را با تیلفون کاکا وصل کن | Join Qader's line to Kaka's telephone | Wrong Number |
+| کاکا زنگ می‌زند. چراغی را که چشمک می‌زند انتخاب کن و {E} را بزن | Kaka is ringing. Choose the lamp that blinks and press {E} | Wrong Number |
+| امر گوشه اتاق را بخوان | Read the order in the corner | Wrong Number |
+| پیش ماشین نوشته برو و {E} را بزن | Go to the typing machine and press {E} | Wrong Number |
+| کلمه‌هایی را پیدا کن که یک حرف‌شان غلط است | Find the words with a wrong letter | Wrong Number |
+| یک کلمه را انتخاب کن و {E} را بزن. حرف‌های غلط یک کلمه نو می‌سازد | Choose a word and press {E}. The wrong letters make a new word | Wrong Number |
+| چراغ را گل کن | Put out the light | Wrong Number |
+| سویچ سر دیوار است. {E} را بزن | The switch is on the wall. Press {E} | Wrong Number |
+| خود را به دروازه برسان. ترا نبینند | Get to the door. Do not be seen | Wrong Number |
+| الماری‌ها بین تو و چراغ‌شان باشد | Keep the shelves between you and their lamp | Wrong Number |
+| ترا دیدند. بزن‌شان | They have seen you. Knock them down | Wrong Number |
+| باز راه آزاد است | Then the way is free | Wrong Number |
+| پیش رفیقت برو | Go back to your friend | Wrong Number |
+| آنجا که سیم از سرک می‌آید، منتظر است | He waits where the wire comes from the road | Wrong Number |
+| مخابرات | The exchange | Wrong Number |
+| رفیقت | Your friend | Wrong Number |
+| پس طرف مخابرات برو | Go back to the exchange | Wrong Number |
+| دروازه مخابرات | The door of the exchange | Wrong Number |
+| داخل شو | Go in | Wrong Number |
+| نقشه دیوار | Wall map | Wrong Number |
+| چراغ‌ها را ببین | Look at the lamps | Wrong Number |
+| امر را بخوان | Read the order | Wrong Number |
+| بیرون شو | Go out | Wrong Number |
+| ماشین نوشته | Typing machine | Wrong Number |
+| سویچ چراغ | Light switch | Wrong Number |
+| در سرک پایین برو، پهلوی پایه‌ها. مخابرات همان خانه کلان سفید دست چپ است. | Go down the road, along the poles. The exchange is the big white house on the left. | Wrong Number |
+| وقتی طرف کنج خانه می‌رود، پشتش طرفت است. همان وقت طرف دروازه برو. | When he walks to the corner, his back is turned. Then go to the door. | Wrong Number |
+| یا بی‌صدا از پشتش برو و بی‌هوشش کن. | Or go behind him quietly and knock him out. | Wrong Number |
+| نقشه با چراغ‌ها سر دیوار است، پشت الماری‌ها. | The map with the lamps hangs on the wall, behind the shelves. | Wrong Number |
+| ماشین نوشته در گوشه اتاق است. ببین چه می‌نویسد. | The typing machine stands in the corner of the room. Read what it writes. | Wrong Number |
+| سویچ سر دیوار است، پهلوی ماشین نوشته. زود شو! | The switch is on the wall, beside the typing machine. Quick! | Wrong Number |
+| دور الماری‌ها می‌گردند. تو از طرف دیگر برو، تا دروازه. | They walk round the shelves. Go the other way round, to the door. | Wrong Number |
+| اگر یکی پشتش را گشتاند، می‌توانی از پشت بی‌هوشش کنی. | If one turns his back, you can knock him out from behind. | Wrong Number |
+| من در کنج استم، آنجا که سیم از سرک می‌آید. بیا! | I am at the corner, where the wire comes from the road. Come! | Wrong Number |
+| {C} را بزن و خم و بی‌صدا برو. باز پیره‌دارها ترا کمتر می‌بینند و می‌شنوند | Press {C} to creep. Then the guards see and hear you less | Wrong Number |
+| {Click} مشت، {RightClick} مشت محکم، {Q} را بگیر تا خود را نگاه کنی | {Click} to punch, {RightClick} to hit hard, hold {Q} to guard | Wrong Number |
+| پشت درخت‌ها صبر کن تا پیره‌دار دور شود. اگر ترا دید، {Q} را بگیر و خود را نگاه کن، باز بزنش. | Wait behind the trees until the guard walks away. If he sees you, hold {Q} to guard, then hit him. | Wrong Number |
+| اول چراغ را گل کن. باز الماری‌ها بین تو و آن دو نفر باشد. | Put out the light first. Then keep the shelves between you and the two men. | Wrong Number |
+| نزدیک مخابرات باش. | Stay near the exchange. | Wrong Number |
+| پیره‌دار شکی می‌شود | The guard grows suspicious | Wrong Number |
+| خط زرد | The yellow bar | Wrong Number |
+| تا وقتی پیره‌دار ترا می‌بیند پر می‌شود. پیش از پر شدن از چشمش گم شو. | It fills while a guard sees you. Get out of his sight before it is full. | Wrong Number |
+| در تیلفون چه گفتند | What the call said | Wrong Number |
+| در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد. | Explosives in both niches. Three big guns on the hills. One word from Qader, and the cliff falls. | Wrong Number |
+| عنایت زنده است | Enayat is alive | Wrong Number |
+| این کلمه را در یک امر از مزار شریف پت کرده بود. | He hid this word in an order from Mazar-e Sharif. | Wrong Number |
+| از مخابرات زیاد دور رفتی | You went too far from the exchange | Wrong Number |
+| لین‌های تیلفون بامیان | Telephone lines of Bamyan | Wrong Number |
+| به این لین زنگ بزن | Ring this line | Wrong Number |
+| با این لین وصل کن | Join it to this line | Wrong Number |
+| یک چراغ را انتخاب کن | Choose a lamp | Wrong Number |
+| یک زنگ: دو چراغ روشن می‌شود. هر زنگ زیر هر دو چراغ یک خط سرخ می‌ماند. | A call: two lamps light up. Every call leaves a red stroke under both. | Wrong Number |
+| این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد. | This is not Qader's line. Look for the lamp with the most red strokes. | Wrong Number |
+| چراغ حلقه‌دار را ببین. زیادترین خط‌های سرخ را دارد. | Look at the lamp with the ring. It has the most red strokes. | Wrong Number |
+| قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا. | Qader is found. Now choose the lamp that blinks: Kaka. | Wrong Number |
+| این تیلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند. | This is not Kaka's telephone. Kaka's lamp is the one that blinks. | Wrong Number |
+| امر از مزار | The order from Mazar | Wrong Number |
+| یک کلمه را انتخاب کن | Choose a word | Wrong Number |
+| این کلمه غلط است | This word is wrong | Wrong Number |
+| حرف‌های غلط | The wrong letters | Wrong Number |
+| هر دو ورق یک چیز می‌گوید، یکی کافی است: انگلیسی طرف چپ، دری طرف راست. | Both sheets say the same, one is enough: English on the left, Dari on the right. | Wrong Number |
+| این کلمه درست نوشته شده. کلمه‌ای را پیدا کن که یک حرفش جایش نیست. | This word is written correctly. Look for a word with one letter that does not belong. | Wrong Number |
+| کلمه‌ای را ببین که زیرش خط است. | Look at the word with the line under it. | Wrong Number |
+| باید باشد | It should be | Wrong Number |
+| عنایت نوشته | Enayat wrote | Wrong Number |
+| لین‌هایی که زنگ زدی | Lines tried | Wrong Number |
+| چند بار ترا دیدند | Times seen | Wrong Number |
 | پنجاه و پنج و سی و هشت | Fifty-Five and Thirty-Eight | 09_cliff |
 | مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی. | Take the explosives out of the Buddha cliff at night, without one shot. | 09_cliff |
 | قادر می‌گوید: اگر مردم بخیزند، کوه بودا را می‌پراند. امشب باید مواد انفجاری او بی‌خطر شود، بی یک مرمی. | Qader says: if the valley rises, he blows up the Buddha cliff. Tonight his explosives must become harmless, without a shot. | 09_cliff |
