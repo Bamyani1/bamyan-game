@@ -4,7 +4,9 @@ import type { Person } from '../../actors/person';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { bodies } from '../../combat/bodies';
-import type { Cry, Soldier } from '../../combat/types';
+import { minds } from '../../combat/mind';
+import { soldier } from '../../combat/soldier';
+import type { Cry, GunId, Soldier } from '../../combat/types';
 import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
 import type { Game, NpcModel, V3, Vehicle } from '../../core/types';
@@ -14,12 +16,11 @@ import { GONE, GONE_HOW, HURT, HURT_HOW, LINES, UP, type Sign, type Word } from 
 
 export type Deed = 'come' | 'stay' | 'go' | 'help' | 'ride' | 'down' | 'gone';
 type P2 = { x: number; z: number };
-export interface MateSpec { id: string; name: Pair; model: NpcModel; look?: number; at?: P2 & { y?: number; yaw?: number }; health?: number }
+export interface MateSpec { id: string; name: Pair; model: NpcModel; look?: number; at?: P2 & { y?: number; yaw?: number }; health?: number; /** armed, with the mind of src/combat */ gun?: GunId; /** 0..1 */ skill?: number }
 export interface TeamOptions {
-  /** gives him a gun and the mind of src/combat; without it he has bare hands */ arm?: (person: Person, mate: Mate) => Soldier;
+  /** makes a man with a gun of him in some other way than `gun` does */ arm?: (person: Person, mate: Mate) => Soldier;
   /** seconds a friend can lie there before he is carried off */ bleed?: number;
   /** he was carried off: the mission says what that costs */ onLost?: (mate: Mate) => void; onDown?: (mate: Mate) => void; onUp?: (mate: Mate) => void;
-  /** while somebody is helped up the others cover him: `minds(g).guard` */ guard?: (place: V3, secs: number) => void;
   /** nobody talks by himself, in a scene for example */ mute?: boolean;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V();
@@ -30,9 +31,9 @@ const STEP = 0.6, KEEP = 170, FEW = 4;
 const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7, BREAK = 25, /** metres behind the hero where the footsteps begin: behind the camera, so that no back fills the picture */ BEHIND = 4.2;
 
 export class Mate {
-  deed: Deed = 'come'; soldier: Soldier | null = null; health: number; /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
+  deed: Deed = 'come'; /** his gun and his mind away, his old brain back */ dismiss: () => void = () => {}; soldier: Soldier | null = null; private hp: number; get health() { return this.soldier ? this.n.health : this.hp; } set health(v) { this.hp = v; if (this.soldier) this.n.health = v; } /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
   private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; /** the fight has left him far behind: he breaks off and runs after the hero */ private away = false; /** his place is beside the hero, not in his footsteps */ private flank = false; private waited = 0;
-  constructor(private team: Team, public n: Person, readonly id: string, readonly name: Pair, readonly max = 100) { this.health = max; }
+  constructor(private team: Team, public n: Person, readonly id: string, readonly name: Pair, readonly max = 100) { this.hp = max; }
   get pos(): V3 { return this.n.position; }
   /** On his feet and free to do something. */ get able() { return this.deed !== 'down' && this.deed !== 'gone'; }
   get riding() { return this.deed === 'ride'; }
@@ -52,7 +53,7 @@ export class Mate {
   // ---- hurt, down and up again
   /** A blow or a bullet from there. True when it brings him down. */
   hurt(damage: number, from: V3): boolean {
-    if (!this.able) return false; this.hurtT = 0; this.health -= damage; if (this.health > 0) { if (!this.riding) this.n.stagger(0.25); return false; } this.from.copy(from); this.drop(); return true;
+    if (!this.able) return false; this.hurtT = 0; if (this.soldier) { const p = this.pos, d = V(p.x - from.x, 0, p.z - from.z).normalize(); return this.soldier.take({ at: V(p.x, p.y + 1.2, p.z), dir: d, zone: 'chest', bone: 'Spine2', damage, power: 1, by: null }) === 'down'; } this.health -= damage; if (this.health > 0) { if (!this.riding) this.n.stagger(0.25); return false; } this.from.copy(from); this.drop(); return true;
   }
   /** Down, but alive. The fall is the same as that of everybody else. */
   drop(fallen = false) {
@@ -62,9 +63,9 @@ export class Mate {
     g.interact.add({ id: 'mate:' + this.id, pos: () => this.chest, r: NEAR, label: UP(...this.name), priority: 8, enabled: () => this.deed === 'down' && !T.helping && g.player.state === 'foot' && !g.player.vehicle, run: () => T.help(this) }); T.o.onDown?.(this);
   }
   private get chest(): V3 { const r = this.n.rig; return r ? r.bone('Spine1', V()) : V().copy(this.pos); }
-  rise(health = 0.6) { if (this.deed !== 'down') return; this.mend(); const T = this.team; this.health = this.max * health; this.helped = 0; this.soldier?.rise(this.health); if (this.n.limp) { this.n.health = this.n.max * health; bodies(T.g).rise(this.n); } else this.n.rise(health); this.fresh(); this.deed = this.wanted; this.spot = this.deed === 'come' ? null : { x: this.pos.x, z: this.pos.z }; this.hurtT = 3; this.waited = -1.6; T.say('up', this); T.o.onUp?.(this); }
+  rise(health = 0.6) { if (this.deed !== 'down') return; this.mend(); const T = this.team; const n = this.n; this.helped = 0; if (this.soldier) this.soldier.rise(this.max * health); else { this.hp = this.max * health; n.health = n.max * health; if (n.limp) bodies(T.g).rise(n); else n.rise(health); } this.fresh(); this.deed = this.wanted; this.spot = this.deed === 'come' ? null : { x: this.pos.x, z: this.pos.z }; this.hurtT = 3; this.waited = -1.6; T.say('up', this); T.o.onUp?.(this); }
   private mend() { const g = this.team.g; g.ui.unmark('mate:' + this.id); g.interact.remove('mate:' + this.id); }
-  private lost() { const T = this.team; this.mend(); this.deed = 'gone'; this.soldier?.remove(); this.n.remove(); T.g.ui.toast(GONE(...this.name), GONE_HOW); T.o.onLost?.(this); }
+  private lost() { const T = this.team; this.mend(); this.deed = 'gone'; this.dismiss(); this.n.remove(); T.g.ui.toast(GONE(...this.name), GONE_HOW); T.o.onLost?.(this); }
   /** Somebody else looks after him now, or nobody. */ leave(who: Mate) { if (this.carer === who) this.carer = null; } carer: Mate | null = null;
   tend(m: Mate) { this.cared = m; m.carer = this; this.wanted = this.deed === 'stay' || this.deed === 'go' ? 'stay' : 'come'; this.fresh(); this.deed = 'help'; this.soldier?.rest(true); this.team.say('helping', this, true); }
 
@@ -86,7 +87,7 @@ export class Mate {
   }
   private helps(dt: number) {
     const m = this.cared; if (!m || m.deed !== 'down' || this.team.helping === m) { if (this.cared) this.cared.leave(this); this.cared = null; this.kneel = false; this.waited += dt; if (this.waited > 0.7) { this.deed = this.wanted; this.fresh(); this.n.faceTo(null); } return; }
-    this.waited = 0; const c = m.chest, d = flat(this.pos, c); if (this.kneel || d < 0.95) { if (!this.kneel) this.team.o.guard?.(m.pos, HELP_MATE + 1.5); this.kneel = true; this.n.faceTo(c); return; } this.walk(c.x, c.z, 5, 0.85, dt, true);
+    this.waited = 0; const c = m.chest, d = flat(this.pos, c); if (this.kneel || d < 0.95) { if (!this.kneel) this.team.guard(m.pos, HELP_MATE + 1.5); this.kneel = true; this.n.faceTo(c); return; } this.walk(c.x, c.z, 5, 0.85, dt, true);
   }
   private posted(dt: number) {
     const s = this.spot!, T = this.team, d = flat(this.pos, s); if (flat(s, T.hero) > 85) { this.order('come'); T.say('after', this, true); return; } if (this.makeWay()) return;
@@ -127,7 +128,7 @@ export class Mate {
 
   // ---- on his feet
   private steer(x: number, z: number, v: number) { this.gx = x; this.gz = z; this.gs = v; } private gx = 0; private gz = 0; private gs = 0;
-  /** Called by his body each frame: where his feet go. */ step() { const n = this.n; n.tx = this.gx; n.tz = this.gz; n.ts = this.gs; }
+  /** Called by his body each frame: where his feet go. */ step() { const n = this.n; n.tx = this.gx; n.tz = this.gz; n.ts = this.gs; n.strafe = false; }
   /** On the way there; true when he has arrived. `lead`: in the hero's steps when no straight way is open. */
   private walk(x: number, z: number, v: number, stop: number, dt: number, lead = false): boolean {
     const T = this.team, n = this.n, p = this.pos; if (hypot(x - p.x, z - p.z) < stop) { this.way = []; this.wayT = 0; return true; } n.faceTo(null); this.wayT -= dt;
@@ -189,10 +190,11 @@ export class Team {
   get hero(): V3 { return this.g.player.position; }
   /** Those who walk with him. */ get with() { return this.mates.filter((m) => m.deed === 'come'); }
   /** Few enough that each may look for a way of his own. */ few = true;
-  add(n: Person, s: { id: string; name: Pair; health?: number }) {
-    const m = new Mate(this, n, s.id, s.name, s.health); m.row = this.mates.length; if (this.o.arm) { const S = (m.soldier = this.o.arm(n, m)); S.onDown = () => { m.drop(true); }; S.onCry = (c: Cry) => this.say(c, m); } const mind = n.brain; n.brain = (dt) => (m.fights && mind ? mind(dt) : m.step()); this.mates.push(m); return m;
+  add(n: Person, s: Pick<MateSpec, 'id' | 'name' | 'health' | 'gun' | 'skill'>) {
+    const m = new Mate(this, n, s.id, s.name, s.health); m.row = this.mates.length; const was = n.brain; m.dismiss = () => { m.soldier?.remove(); n.brain = was; }; const S = this.o.arm ? this.o.arm(n, m) : s.gun ? soldier(this.g, n, { side: 'us', gun: s.gun, skill: s.skill ?? 0.55, health: m.max }) : null; if (S) { m.soldier = S; S.onDown = () => { m.drop(true); }; S.onCry = (c: Cry) => this.say(c, m); } const mind = n.brain; n.brain = (dt) => (m.fights && mind ? mind(dt) : m.step()); this.mates.push(m); return m;
   }
-  remove() { this.release(); for (const m of this.mates) { this.g.ui.unmark('mate:' + m.id); this.g.interact.remove('mate:' + m.id); m.soldier?.remove(); } this.mates = []; }
+  remove() { this.release(); for (const m of this.mates) { this.g.ui.unmark('mate:' + m.id); this.g.interact.remove('mate:' + m.id); m.dismiss(); } this.mates = []; }
+  /** While somebody is helped up the others cover him. */ guard(place: V3, secs: number) { if (this.mates.some((m) => m.soldier)) minds(this.g).guard(place, secs); }
   /** A sign for one of them or for all. */
   sign(s: Sign, at?: P2, who: Mate[] = this.mates) {
     if (s === 'hold' || s === 'fire') { this.fire = s === 'hold' ? 'hold' : 'free'; const m = this.nearest(who); if (m) this.say(s, m, true); return; } const l = who.filter((m) => m.able && !m.riding), to = s === 'go' && at ? this.spread(at, l.length) : null; l.forEach((m, i) => m.order(s, to?.[i])); const m = this.nearest(l); if (m) this.say(s, m, true);
@@ -258,7 +260,7 @@ export class Team {
 
   // ---- helping up
   /** The hero kneels down beside him. */
-  help(m: Mate) { const P = this.g.player as unknown as Hero; if (this.helping || m.deed !== 'down' || P.state !== 'foot') return; this.helping = m; this.push = 0; this.helpT = 0; m.carer?.leave(m); void P.kneel(true); this.o.guard?.(m.pos, HELP + 1.5); const old = P.pose, me: Hero['pose'] = (r, dt) => { old?.(r, dt); this.hands(r, m); }; P.pose = me; P.lent = true; this.undo = () => { P.lent = false; if (P.pose === me) P.pose = old; for (const p of P.rig?.palms ?? []) p.w = 0; void P.kneel(false); }; }
+  help(m: Mate) { const P = this.g.player as unknown as Hero; if (this.helping || m.deed !== 'down' || P.state !== 'foot') return; this.helping = m; this.push = 0; this.helpT = 0; m.carer?.leave(m); void P.kneel(true); this.guard(m.pos, HELP + 1.5); const old = P.pose, me: Hero['pose'] = (r, dt) => { old?.(r, dt); this.hands(r, m); }; P.pose = me; P.lent = true; this.undo = () => { P.lent = false; if (P.pose === me) P.pose = old; for (const p of P.rig?.palms ?? []) p.w = 0; void P.kneel(false); }; }
   private undo: (() => void) | null = null;
   private hands(r: Rig, m: Mate) { const k = r.kneel, c = m.n.rig?.bone('Spine2', a); if (!c) return; for (let i = 0; i < 2; i++) { const o = r.palms[i]; (this.g.player.root).worldToLocal(o.p.copy(c)); o.p.x += i ? -0.11 : 0.11; o.p.y += 0.13; o.f.set(0, -0.35, 0.94).normalize(); o.n.set(0, -1, -0.2).normalize(); o.dir = 1; o.grip = 0.2; o.w = k; } }
   private release() { this.helping = null; const u = this.undo; this.undo = null; u?.(); }
