@@ -1572,5 +1572,37 @@
 "breath_hard": {
 "slot": 1.65,
 "takes": 4
+},
+"hoof_dirt": {
+"slot": 0.39,
+"takes": 6
+},
+"hoof_grass": {
+"slot": 0.39,
+"takes": 5
+},
+"hoof_gravel": {
+"slot": 0.45,
+"takes": 6
+},
+"hoof_hard": {
+"slot": 0.41,
+"takes": 5
+},
+"hoof_water": {
+"slot": 0.51,
+"takes": 4
+},
+"hoof_wood": {
+"slot": 0.45,
+"takes": 5
+},
+"horse_breath": {
+"slot": 1.79,
+"takes": 3
+},
+"horse_call": {
+"slot": 1.54,
+"takes": 2
 }
 }

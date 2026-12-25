@@ -4145,3 +4145,20 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
+| اسپ | Horse | horses |
+| سوار شو | Ride (get on the horse) | horses |
+| راندن | Ride (steer the horse) | horses |
+| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
+| تاخت، بعد چارنعل | Canter, then gallop | horses |
+| قدم یا لُکه | Walk or trot | horses |
+| خیز | Jump | horses |
+| پایین شو | Get off | horses |
+| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
+| جای پایین شدن نیست | No room to get off | horses |
+| کمی پیشتر برو. | Ride a little farther. | horses |
+| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
+| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پایین شدن | Get off | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
