@@ -2575,6 +2575,31 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - گرگک را نوازش کن : "Stroke Gorgak" : beside the wolf
 - به موتر صحرایی : "in the buggy" : a taxi guest or helper says where he sits
 
+### planes (src/planes/index.ts, tools/props/planes.py)
+
+- بامیان : "Bamyan" : name written on both sides of the plane
+- بالا شو : "Get in"
+- از اینجا راه پیش نیست : "No way on from here"
+- از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن. : "Nobody can walk away from this place. Take off again."
+- پرواز همینجا خلاص شد : "That was the end of the flight"
+- هیچ کس اوگار نشد. طیاره باز در میدان هوایی ایستاد است. : "Nobody was hurt. The plane stands at the airport again."
+- نقشه همینجا خلاص می‌شود : "The map ends here"
+- طیاره پس طرف دره دور می‌خورد. : "The plane turns back to the valley."
+- قوت ماشین : "Power"
+- قوت ماشین، برک : "Power, brake"
+- دور بخور، نول بالا و پایین : "Turn, nose up and down"
+- رخ بگردان : "Steer"
+- دور بخور : "Turn"
+- کش کن که نولش بالا شود : "Pull to lift the nose"
+- نول بالا، نول پایین : "Nose up, nose down"
+- طرفی که می‌بینی پرواز کن : "Fly to where you look"
+- پیش از نشستن نولش را بالا بگیر : "Nose up before you touch"
+- دید : "View"
+- پایین شو : "Get out"
+- طیاره : "Plane"
+- در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن. : "Lift the nose at ${this.cur!.t.lift} km/h."
+- قوت کم، بال‌ها برابر، آهسته طرف خط رنوی پایین شو. : "Little power, wings level, slowly down to the runway."
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
