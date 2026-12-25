@@ -1,4 +1,5 @@
 import { digits, type Pair } from '../../../../core/read';
+import type { Words } from '../../pieces/clock';
 import { B, HERO, K, LEADS, MATE, THEM } from '../../words';
 /** All that is spoken and shown in Three Hills. Who leads is chosen by the player: ME and PAL stand for him and his friend. */
 export const ME = '@me', PAL = '@pal', SABUR = 'Sabur', NABI = 'Nabi', G = THEM.one, SPEAKER = `${B}, by loudspeaker`, WIRE = 'Voice on the telephone';
@@ -30,23 +31,23 @@ export const MAP = {
   cliff: ['The cliff', 'کوه'], here: ['You', 'تو'], sun: ['Sunrise', 'آفتاب‌برآمد'],
   one: [['One after the other', 'یکی پشت دیگر'], ['All of us go together, and quietly. Kaka answers for one crew.', 'همه با هم و آرام می‌رویم. کاکا به جای یک توپ گپ می‌زند.']],
   all: [['All three at once', 'هر سه در یک وقت'], ['We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader knows, and he sends more men.', 'سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند.']],
-  calls: (t: string): Pair => [`calls at ${t}`, `ساعت ${n(t)} زنگ می‌زند`],
+  calls: (a: string, b: string): Pair => [`calls at ${a} and ${b}`, `ساعت ${n(a)} و ${n(b)} زنگ می‌زند`],
   walk: (k: number): Pair => [`${k} min`, `${n(k)} دقیقه`],
   arrive: (t: string): Pair => [`You are there at ${t}`, `ساعت ${n(t)} می‌رسی`],
   kaka: (t: string): Pair => [`Kaka answers for them at ${t}`, `ساعت ${n(t)} کاکا به جای‌شان گپ می‌زند`],
   wait: (t: string): Pair => [`Let them call at ${t}, then strike`, `بگذار ساعت ${n(t)} زنگ بزنند، باز بگیر`],
   missed: (t: string): Pair => [`At ${t} Qader misses their call`, `ساعت ${n(t)} قادر می‌فهمد که زنگ نزدند`],
   asleep: ['They know nothing yet: 4 men', 'هنوز خبر ندارند: ۴ نفر'], awake: ['They are awake and wait for you: 6 men', 'بیدار استند و منتظر تو: ۶ نفر'], cut: ['Lines cut, you strike at 4:16', 'سیم‌ها بریده، ساعت ۴:۱۶ می‌زنی'], group: (who: Pair): Pair => [`${who[0]} and two neighbours`, `${who[1]} و دو همسایه`],
-  good: ['A good plan. Nobody misses anybody in time.', 'نقشه خوب است. تا آن وقت هیچ‌کس خبر نمی‌شود.'], late: ['It can be done, but the last crew will be awake.', 'می‌شود، مگر نفرهای توپ آخر بیدار می‌باشند.'], loud: ['Fast, but at the end more men come to Yurt Hill.', 'زود می‌شود، مگر در آخر نفر زیادتر به تپه خرگاه می‌آید.'],
+  good: ['A good plan. Qader notices it only when you are on the last hill.', 'نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی.'], late: ['It can be done, but the last crew will be awake.', 'می‌شود، مگر نفرهای توپ آخر بیدار می‌باشند.'], loud: ['Fast, but at the end more men come to Yurt Hill.', 'زود می‌شود، مگر در آخر نفر زیادتر به تپه خرگاه می‌آید.'],
   advice: [K, 'If you ask me: first the viewpoint, then the library edge. Then you are on Yurt Hill before anybody misses them.', 'اگر از مه پرسان می‌کنی: اول تپه دیدگاه، باز لب کتابخانه. باز پیش از آن که کسی خبر شود، سر تپه خرگاه استی.'],
 } as const;
 
 /** The small clock on the right. */
-export const CLOCK = {
+export const CLOCK: Words & { pins: Pair } = {
   now: ['Now', 'حالا'], sun: ['Sunrise', 'آفتاب‌برآمد'], pins: ['Firing pins', 'سوزن‌ها'],
-  calls: (t: string, m: number): Pair => [`calls at ${t}, in ${m} min`, `ساعت ${n(t)} زنگ می‌زند، ${n(m)} دقیقه بعد`],
+  calls: (t, m) => (m > 10 ? [`calls at ${t}`, `${n(t)} زنگ می‌زند`] : [`calls in ${m} min`, `${n(m)} دقیقه بعد زنگ می‌زند`]),
   silent: ['taken', 'گرفته شد'], kaka: ['Kaka answers', 'کاکا گپ می‌زند'], missed: ['Qader misses them', 'قادر فهمید'], awake: ['awake', 'بیدار'], cut: ['line cut', 'سیم بریده'],
-} as const;
+};
 
 export const WAY = {
   first: [PAL, 'From here we go quietly. A shot can be heard on all three hills.', 'از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود.'],
@@ -76,7 +77,7 @@ export const GROUPS = {
 } satisfies Record<string, Said | ((...a: never[]) => Said)>;
 
 export const THIRD = {
-  asleep: [PAL, 'The last one, and they know nothing. Look at a good place and send us there with {Z}.', 'این آخرش است، و خبر ندارند. طرف یک جای خوب ببین و با {Z} ما را آنجا روان کن.'],
+  asleep: [PAL, 'The last one, and they know nothing. Show us a good place, and we go there.', 'این آخرش است، و خبر ندارند. یک جای خوب نشان بده، ما آنجا می‌رویم.'],
   awake: [PAL, 'They are awake. They stand behind the sandbags and look for us.', 'بیدار استند. پشت بوجی‌های ریگ استند و ما را می‌پالند.'],
   ring: [WIRE, 'Why does nobody call me? Get up, all of you! They are on the hills!', 'چرا هیچ‌کس زنگ نمی‌زند؟ همه‌تان بخیزید! سر تپه‌ها آمده‌اند!'],
   fight: [PAL, 'Now they know. Get behind something!', 'حالا خبر شدند. پشت چیزی شو!'],
@@ -86,8 +87,9 @@ export const THIRD = {
 export const HOLD = {
   come: [K, 'He knows now. He sends men with new firing pins, in a truck with a machine gun. There is only one road, and it goes up Yurt Hill.', 'حالا خبر شد. نفر روان می‌کند، با سوزن‌های نو و یک موتر ماشیندار. فقط یک راه است، و آن هم سر تپه خرگاه می‌رود.'],
   until: [ME, 'Then we hold Yurt Hill until the sun is up. In daylight the whole valley sees him.', 'پس تپه خرگاه را تا آفتاب‌برآمد نگاه می‌کنیم. در روشنی تمام دره او را می‌بیند.'],
-  light: [PAL, 'Their searchlight works. Turn it to where they come from. Who looks into it shoots badly.', 'چراغ کلان‌شان کار می‌کند. طرفی دورش بده که از آنجا می‌آیند. کسی که روشنی در چشمش باشد، خوب نشان گرفته نمی‌تواند.'],
-  place: [PAL, 'And where do we stand? Look at the sandbags and show us with {Z}.', 'و ما کجا ایستاد شویم؟ طرف بوجی‌های ریگ ببین و با {Z} نشان بده.'],
+  light: [PAL, 'Their searchlight works. Turn it to where they come from. A man who looks into it shoots badly.', 'چراغ کلان‌شان کار می‌کند. طرفی دورش بده که از آنجا می‌آیند. کسی که روشنی در چشمش باشد، خوب نشان گرفته نمی‌تواند.'],
+  place: [PAL, 'They can come from two sides: from the road and from the yurts. Where do two of us stand, and where one?', 'از دو طرف آمده می‌توانند: از سرک و از بین خرگاه‌ها. دو نفر ما کجا باشند و یک نفر کجا؟'],
+  other: [SABUR, 'Then I take the other side.', 'پس مه آن طرف را می‌گیرم.'],
   east: [SABUR, 'I see them! Between the yurts!', 'دیدم‌شان! از بین خرگاه‌ها می‌آیند!'],
   pause: [PAL, 'They go back. Load your gun. There is more in the boxes.', 'پس می‌روند. تفنگت را پر کن. در صندوق‌ها مرمی است.'],
   south: [K, 'Now the rest of them, with the truck. They come up the road, from the houses.', 'حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها.'],
@@ -114,8 +116,8 @@ export const GOAL = {
   leave: (h: Pair): [Pair, Pair] => [[`Go on to ${h[0]}`, `طرف ${h[1]} برو`], ['Follow the mark. The clock runs on while you walk.', 'طرف نشان برو. ساعت در راه هم تیر می‌شود.']],
   third: (h: Pair): [Pair, Pair] => [[`${h[0]}: send your friends to a good place`, `${h[1]}: رفیق‌هایت را به جای خوب روان کن`], ['Look at a wall near the gun and press {Z}. Then get close yourself.', 'طرف یک دیوار نزدیک توپ ببین و {Z} را بزن. باز خودت نزدیک شو.']],
   beat: (h: Pair, left: number): [Pair, Pair] => [[`${h[0]}: drive off the last crew. ${left} left`, `${h[1]}: نفرهای توپ آخر را دور کن. ${n(left)} نفر مانده`], ['Go from cover to cover. {Z} sends your friends.', 'از یک پناه به پناه دیگر برو. {Z} رفیق‌هایت را روان می‌کند.']],
-  light: [['Switch on the searchlight', 'چراغ کلان را روشن کن'], ['Press {E} at the lamp. Press again to turn it.', 'پیش چراغ {E} را بزن. باز بزن که دور بخورد.']],
-  place: (k: number): [Pair, Pair] => [[`Send your friends to the sandbags: ${k} of 2`, `رفیق‌هایت را پشت بوجی‌ها روان کن: ${n(k)} از ۲`], ['Look at one friend and press {Z}, then look at the sandbags and press {Z}.', 'طرف یک رفیق ببین و {Z} را بزن، باز طرف بوجی‌ها ببین و {Z} را بزن.']],
+  light: [['Switch on the searchlight', 'چراغ کلان را روشن کن'], ['Look where it should shine, and press {E} at the lamp.', 'طرفی ببین که روشن شود، و پیش چراغ {E} را بزن.']],
+  place: [['Send your friends behind the sandbags', 'رفیق‌هایت را پشت بوجی‌های ریگ روان کن'], ['Look at the side where two of them should stand, and press {Z}.', 'طرفی ببین که دو نفر آنجا باشند، و {Z} را بزن.']],
   hold: (left: number): [Pair, Pair] => [[`Hold Yurt Hill. ${left} of them left`, `تپه خرگاه را نگاه کن. ${n(left)} نفر مانده`], ['Stay behind the sandbags. {E} at the lamp turns the light.', 'پشت بوجی‌ها باش. {E} پیش چراغ، چراغ را دور می‌دهد.']],
   truck: (left: number): [Pair, Pair] => [[`Stop the gun truck and ${few(left)} men`, `موتر ماشیندار و ${n(left)} نفر را ایستاد کن`], ['Shoot at the engine, or at the gunner when he stands up.', 'ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود.']],
   truckOnly: [['Stop the gun truck', 'موتر ماشیندار را ایستاد کن'], ['Shoot at the engine, or at the gunner when he stands up.', 'ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود.']],
@@ -127,13 +129,14 @@ export const LABEL = {
   light: ['Turn the searchlight', 'چراغ را دور بده'], lamp: ['Searchlight', 'چراغ کلان'], bagsA: ['Sandbags by the road', 'بوجی‌های طرف سرک'], bagsB: ['Sandbags by the yurts', 'بوجی‌های طرف خرگاه‌ها'], boxes: ['Take cartridges', 'مرمی بگیر'], box: ['Cartridges', 'مرمی'], truck: ['Gun truck', 'موتر ماشیندار'],
 } satisfies Record<string, Pair>;
 export const NUDGE = {
-  creep: [PAL, 'Wait until he turns round. Then go up behind him, slowly, and press {E}.', 'صبر کن تا روی خود را دور بدهد. باز آهسته پشت سرش برو و {E} را بزن.'],
-  send: [PAL, 'Show us where to go: look at the mark and press {Z}.', 'نشان بده که کجا برویم: طرف نشان ببین و {Z} را بزن.'],
+  creep: [PAL, 'Wait until he turns round. Then go up behind him, slowly, and hold him.', 'صبر کن تا روی خود را دور بدهد. باز آهسته پشت سرش برو و محکمش بگیر.'],
+  send: [PAL, 'Show us where to go. Look at the mark and give the sign.', 'نشان بده که کجا برویم. طرف نشان ببین و اشاره کن.'],
   pin: [PAL, 'The pin is at the back end of the gun, between its two legs.', 'سوزن در آخر توپ است، بین دو پایه‌اش.'],
   leave: [PAL, 'We must go on. The mark shows the way.', 'باید برویم. نشان راه را نشان می‌دهد.'],
   fight: [PAL, 'They hide behind the sandbags. Go round to the side.', 'پشت بوجی‌ها پنهان استند. از پهلو دور بزن.'],
-  light: [PAL, 'The lamp stands beside the gun. Press {E} there.', 'چراغ پهلوی توپ است. آنجا {E} را بزن.'],
-  place: [PAL, 'One of us to the road, one to the yurts. Look at a mark and press {Z}.', 'یکی ما طرف سرک، یکی طرف خرگاه‌ها. طرف نشان ببین و {Z} را بزن.'],
+  light: [PAL, 'The searchlight stands on its post, behind the gun.', 'چراغ کلان سر پایه‌اش است، پشت توپ.'],
+  place: [PAL, 'Show us a side. Look at the sandbags there and give the sign.', 'یک طرف را نشان بده. طرف بوجی‌های آنجا ببین و اشاره کن.'],
+  third: [PAL, 'Show us a wall near the gun, and we go there.', 'یک دیوار نزدیک توپ را نشان بده، ما آنجا می‌رویم.'],
   boxes: [PAL, 'The boxes with cartridges are beside the gun.', 'صندوق‌های مرمی پهلوی توپ است.'],
   hold: [PAL, 'Look over the sandbags. They are close to the houses.', 'از سر بوجی‌ها ببین. نزدیک خانه‌ها استند.'],
 } satisfies Record<string, Said>;
@@ -144,7 +147,7 @@ export const LOST = {
 } satisfies Record<string, [why: Pair, tip: Pair]>;
 export const TIP = {
   creep: ['Stay crouched and come from behind. If they see you, get behind a wall and let your friends shoot.', 'خمیده باش و از پشت سر بیا. اگر دیدندت، پشت دیوار شو و بگذار رفیق‌هایت فیر کنند.'],
-  fight: ['Do not stand in the open. Send your friends to one side with {Z} and go round the other.', 'در جای باز ایستاد نشو. با {Z} رفیق‌هایت را به یک طرف روان کن و خودت از طرف دیگر دور بزن.'],
+  fight: ['Do not stand in the open. Send your friends to one side and go round the other.', 'در جای باز ایستاد نشو. رفیق‌هایت را به یک طرف روان کن و خودت از طرف دیگر دور بزن.'],
   hold: ['Crouch behind the sandbags. When nobody hits you for some seconds, you get better.', 'پشت بوجی‌ها خم شو. اگر چند ثانیه مرمی نخوری، جور می‌شوی.'],
 } satisfies Record<string, Pair>;
 export const TEACH = {

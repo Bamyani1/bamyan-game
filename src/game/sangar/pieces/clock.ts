@@ -21,11 +21,11 @@ export function pass(posts: Post[], n: Night, to: number, tell: (p: Post, how: R
 }
 export interface Words { now: Pair; sun: Pair; calls(t: string, m: number): Pair; silent: Pair; kaka: Pair; missed: Pair; awake: Pair; cut: Pair }
 const CSS = `
-.n-clock{position:absolute;right:2.2rem;top:1.9rem;display:grid;gap:.5rem;text-align:right;text-shadow:var(--sh);transition:opacity .3s;font-size:1.02rem}.n-clock.off{opacity:0}
+.n-clock{position:absolute;right:2.2rem;top:1.9rem;display:grid;gap:.5rem;text-align:right;text-shadow:var(--sh);transition:opacity .3s;font-size:1.05rem}.n-clock.off{opacity:0}
 .n-clock::before{content:'';position:absolute;inset:-2rem -2.2rem -2rem -4rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.55),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}
-.n-clock .t{display:flex;justify-content:flex-end;align-items:baseline;gap:.9rem}.n-clock .t b{font:500 2.3rem/1 Kufi;font-variant-numeric:tabular-nums}.n-clock .t span{font:500 1.02rem Kufi;color:#ffd592}
+.n-clock .t{display:flex;justify-content:flex-end;align-items:baseline;gap:.9rem}.n-clock .t b{font:500 2.3rem/1 Kufi;font-variant-numeric:tabular-nums}.n-clock .t>span{font:500 1.02rem Kufi;color:#ffd592}
 .n-clock p{margin:0;line-height:1.3;white-space:nowrap}.n-clock p b{font:500 1.05rem Kufi}.n-clock p i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-left:.5rem;background:#ffd592}.n-clock p u{text-decoration:none;display:block;opacity:.9;margin-right:1.1rem}
-.n-clock .done i{background:#8fe3c5}.n-clock .done{opacity:.8}.n-clock .bad i{background:#ff6a4d}.n-clock .bad u{color:#ffb39e}.n-clock .soon u{color:#ffd592;font-weight:700}.n-clock .fa{margin-right:.7rem;color:#e5d6b6}
+.n-clock .done i{background:#8fe3c5}.n-clock .done{opacity:.8}.n-clock .bad i{background:#ff6a4d}.n-clock .bad u{color:#ffb39e}.n-clock .soon u{color:#ffd592;font-weight:700}.n-clock .en,.n-clock .fa{unicode-bidi:isolate}.n-clock .fa{margin-left:.7rem;color:#e5d6b6}.n-clock .bad .fa,.n-clock .soon .fa,.n-clock .t .fa{color:inherit}.n-clock p i{vertical-align:.08rem}
 .n-way{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:.6rem;color:#f3e6cc;font:500 1.5rem Kufi}.n-way b{font:500 5rem/1 Kufi;font-variant-numeric:tabular-nums;color:#ffd592}.n-way p{margin:0}.n-way .fa{margin-left:1rem}`;
 const el = (tag: string, cls = '', parent?: Element | null, text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; parent?.appendChild(e); return e; };
 
@@ -54,9 +54,9 @@ export class NightClock {
   private tick(dt: number) {
     const g = this.m.g; if (this.on && !g.ui.titled && g.player.state !== 'scripted' && !g.ui.blocking && dt > 0) { pass(this.posts, this.night, this.min + dt * this.rate, (p, how, at) => this.onCall(p, how, at)); this.sky(); } this.draw();
   }
-  private pair(e: Element, w: Pair) { e.append(w[0]); if (this.m.g.settings.dari) { const f = el('span', 'fa', e, w[1]); f.dir = 'rtl'; } }
+  private pair(e: Element, w: Pair) { el('span', 'en', e, w[0]); if (this.m.g.settings.dari) { const f = el('span', 'fa', e, w[1]); f.dir = 'rtl'; } }
   private draw() {
-    this.root.classList.toggle('off', this.hide); const t = Math.floor(this.min), k = [t, this.note?.[0], this.m.g.settings.dari, ...this.posts.map((p) => this.state(p.id))].join('|'); if (k === this.last) return; this.last = k; const r = this.root, W = this.words; r.textContent = '';
+    this.root.classList.toggle('off', this.hide || this.m.g.ui.titled); const t = Math.floor(this.min), k = [t, this.note?.[0], this.m.g.settings.dari, ...this.posts.map((p) => this.state(p.id))].join('|'); if (k === this.last) return; this.last = k; const r = this.root, W = this.words; r.textContent = '';
     const top = el('div', 't', r), sun = el('span', '', top); this.pair(sun, [`${W.sun[0]} ${hhmm(this.sun)}`, `${W.sun[1]} ${digits(hhmm(this.sun))}`]); el('b', '', top, hhmm(t));
     for (const p of this.posts) { const s = this.state(p.id), in_ = Math.ceil(nextCall(p, t) - t), e = el('p', s === 'calls' ? (in_ <= 5 ? 'soon' : '') : s === 'awake' ? 'bad' : 'done', r), h = el('b', '', e); this.pair(h, p.name); el('i', '', e); const u = el('u', '', e); this.pair(u, s === 'calls' ? W.calls(hhmm(nextCall(p, t)), in_) : s === 'silent' ? W.silent : s === 'covered' ? W.kaka : s === 'missed' ? W.missed : s === 'cut' ? W.cut : W.awake); }
     if (this.note) { const e = el('p', 'done', r); this.pair(e, this.note); }

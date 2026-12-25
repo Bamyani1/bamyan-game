@@ -7,7 +7,7 @@ import { HILL, type HillId } from './words';
 export type P2 = [x: number, z: number];
 export interface Bags { at: P2; /** the long side turns with it; 0: along x */ yaw: number; n: number }
 /** Metres from the gun: to its side, and ahead towards the cliff. */
-export interface Watch { stops: { s: number; f: number; wait: number; /** 0 looks to the cliff, 1 to the side, 2 back */ look: number }[]; gun?: 'ak' | 'enfield' | 'mosin' }
+export interface Watch { stops: { s: number; f: number; wait: number; /** 0 looks to the cliff, 1 to the side, 2 back */ look: number }[]; gun?: 'ak' | 'enfield' }
 export interface Hill { id: HillId; gun: P2; /** what it points at */ aim: P2; start: { x: number; z: number; yaw: number }; way: P2[]; /** where the friends wait: a wall from where they see the gun */ wall: P2; bags: Bags[]; men: Watch[]; /** two more, when they are awake */ more: P2[] }
 const NEAR: Watch[] = [
   { stops: [{ s: 2.4, f: -3.3, wait: 9, look: 0 }] },
@@ -16,7 +16,7 @@ const NEAR: Watch[] = [
   { stops: [{ s: -8.4, f: -1.5, wait: 9, look: 1 }, { s: -7.6, f: 4.5, wait: 7, look: 0.5 }], gun: 'enfield' },
 ];
 export const HILLS: Record<HillId, Hill> = {
-  view: { id: 'view', gun: [28, 111], aim: [-216, -949], start: { x: -10, z: 170, yaw: 2.9 }, way: [[-10, 146], [-3, 126]], wall: [2, 121], bags: [{ at: [19, 118], yaw: 0.35, n: 5 }, { at: [30, 122], yaw: -0.2, n: 5 }], men: NEAR, more: [[18, 113], [33, 117]] },
+  view: { id: 'view', gun: [28, 111], aim: [-216, -949], start: { x: -10, z: 157, yaw: 2.95 }, way: [[-9, 142], [-3, 126]], wall: [2, 121], bags: [{ at: [19, 118], yaw: 0.35, n: 5 }, { at: [30, 122], yaw: -0.2, n: 5 }], men: NEAR, more: [[18, 113], [33, 117]] },
   lib: { id: 'lib', gun: [-372, 893], aim: [-1001.8, -714.6], start: { x: -386, z: 960, yaw: 3.0 }, way: [[-383, 948], [-382, 930]], wall: [-380, 922], bags: [{ at: [-377, 905], yaw: 0.15, n: 6 }, { at: [-366, 906], yaw: -0.2, n: 5 }], men: NEAR.map((w) => ({ ...w, stops: w.stops.map((q) => ({ ...q, s: -q.s, look: -q.look })) })), more: [[-382, 900], [-362, 901]] },
   yurt: { id: 'yurt', gun: [-606, 296], aim: [-1001.8, -714.6], start: { x: -588, z: 380, yaw: 3.1 }, way: [[-589, 356], [-592, 336]], wall: [-589, 325], bags: [{ at: [-612, 309], yaw: 0, n: 6 }, { at: [-600, 309], yaw: 0, n: 6 }, { at: [-590, 300], yaw: Math.PI / 2, n: 6 }], men: NEAR, more: [[-614, 304], [-593, 296]] },
 };
