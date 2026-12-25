@@ -27,7 +27,7 @@ export class Village {
     const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2 }; this.W.postMessage(hello, [c.port2]);
     this.W.onerror = (e) => { this.broken = true; console.error('village worker: ' + e.message); }; this.W.onmessage = (e: MessageEvent<LayoutOut | CellOut>) => { const d = e.data; if (d.t === 'layout') this.plan(d); else { const s = this.pending.get(d.key); this.pending.delete(d.key); this.busy--; if (s) this.inbox.push({ s, d }); } };
     w.floors.push((x, z, y) => { const L = this.floors.get(tileKey(tileAt(x), tileAt(z))); if (!L) return null; let r: number | null = null; for (const q of L) { const v = q.f(x, z, y); if (v !== null && v <= y + 1 && (r === null || v > r)) r = v; } return r; });
-    this.ready = townTex.then((t) => { const T = { ...t, mask: M }; this.mats = [0, 1, 2].map((l) => townMaterial(T, l)); this.deps = [0, 1, 2].map((l) => townDepth(T, l)); this.mats.forEach((m) => g.engine.adoptMaterial(m)); });
+    this.ready = townTex.then((t) => { const T = { ...t, mask: M }; this.mats = [0, 1, 2].map((l) => townMaterial(T, l)); this.deps = [0, 1, 2].map((l) => townDepth(T, l, g.engine.uniforms.gSeason)); this.mats.forEach((m) => g.engine.adoptMaterial(m)); });
   }
   /** The tile is loaded or being loaded: its houses come as soon as the ground worker has sent it. */
   enter(i: number, k: number) { const q = tileKey(i, k); if (this.tiles.has(q)) return; this.tiles.set(q, { i, k, L: null, slots: [[], [], []], solid: 0, live: false, wires: null, lights: null }); this.acc = 1; }
@@ -97,7 +97,7 @@ export class Village {
   private show(s: Slot, d: CellOut) {
     if (d.gone) { s.state = 0; return; } const c = d.g; s.state = 2; s.parked = d.parked; if (c) {
       const q = toGeometry(c), m = new THREE.Mesh(q, this.mats[s.lod]), V = this.g.engine.view, cam = this.g.camera.position, M = this.mask, over = s.lod ? 2.5 - s.lod : 9; m.name = `village${s.lod}`; m.castShadow = s.lod < 2; m.receiveShadow = true; m.position.set(middleOf(s.t.i), 0, middleOf(s.t.k)); m.matrixAutoUpdate = false; m.updateMatrix();
-      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); if (s.lod) m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z) && through(this.g, m); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
+      q.userData.parts = c.parts; /* parts in view, without those that a finer mesh shows already; small things cast only close by */ V.divide(m, (cell, group, pass) => (pass < 0 || group === 0 || (group === 1 && this.dist(s, cam.x, cam.z) < 25)) && (V.all || M[cell] < over)); m.customDepthMaterial = this.deps[s.lod]; m.visible = this.due(s, cam.x, cam.z) && through(this.g, m); this.root.add(m); m.updateMatrixWorld(true); s.mesh = m; }
     if (s.lod < 2) this.refresh();
   }
   private drop(s: Slot) { if (s.mesh) { this.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; } s.parked = []; s.state = 0; }
