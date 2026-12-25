@@ -1868,5 +1868,45 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Communications",
   "file": "R17-47-Typewriter and Paper.flac"
+ },
+ "chain1": {
+  "title": "CHAINMvmt_Rattling chains or spurs; high metal clinks",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CHAINS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_CHAINS",
+  "file": "MOVEMENT/CHAINMvmt_Rattling chains or spurs; high metal clinks_CS_USC.flac"
+ },
+ "alarm": {
+  "title": "ALRMClok_Mechanical alarm clock ringing; two different",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ALARMS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_ALARMS",
+  "file": "CLOCK/ALRMClok_Mechanical alarm clock ringing; two different_CS_USC.flac"
+ },
+ "msw": {
+  "title": "MECHSwtch_Footsteps; turning off several light switches",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_MECHANICAL",
+  "file": "SWITCH/MECHSwtch_Footsteps; turning off several light switches_CS_USC.flac"
+ },
+ "barrel": {
+  "title": "METLImpt_Metal barrel being hit with wooden hammer;",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Metal barrel being hit with wooden hammer;_CS_USC.flac"
+ },
+ "anvil": {
+  "title": "METLImpt_Blacksmith hitting anvil with hammer; two",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Blacksmith hitting anvil with hammer; two_CS_USC.flac"
  }
 }
