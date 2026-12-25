@@ -10,7 +10,7 @@ import { flat, V } from '../../noise';
 import { Rifle } from '../../rifle';
 import { THEM } from '../../words';
 /** The fight between the walls: who guards which truck, and when one of them gives up. How they think, shoot and fall is src/combat. */
-const EASY = 4, /** metres round his truck that a guard keeps to */ POST = 17, RULES = { sight: 38, grenades: false, flank: false, back: false } as const;
+const EASY = 4, /** metres round his truck that a guard keeps to */ POST = 17, RULES = { sight: 45, grenades: false, flank: false, back: false } as const;
 let serial = 0;
 interface Man { n: Person; s: Soldier; id: string; round: Stop[]; readonly pos: Person['position']; readonly low: boolean }
 /** The guards of one truck. They tell each other what they see, and nobody else. */
