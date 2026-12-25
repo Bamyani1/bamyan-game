@@ -5,7 +5,8 @@ import type { Nav } from './nav';
 import { coats, Rig, character, library, type PlayOpts, dyed, seated, socks } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
-import { Steps, steps, type Store } from './steps'; import { roleOf, type Look } from './cast'; import { wool } from './winter'; import type { Hold } from './hold'; import { even } from './even';
+import { Steps, steps, type Store } from './steps'; import { roleOf, type Look } from './cast'; import { wool } from './winter'; import type { Hold } from './hold';
+import { Ride } from './ride'; import { even } from './even';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 /** The people of the street. Same `model:k`, same person, always. */
@@ -186,7 +187,7 @@ export class Person implements FighterNpc {
   hit(dmg: number, from: THREE.Vector3) { const v = carAt(this.c.g, from); if (v) this.crushed(v, dmg); else this.struck(dmg, from, dmg >= 20); }
   /** Friends of the story can be shoved but not beaten. */
   private get spared() { return this.story && !this.hostile && !this.model.startsWith('looter'); }
-  remove() { if (this.gone) return; this.interrupt(); this.freeTurn(); this.gone = true; Person.striding.delete(this); this.held?.o.removeFromParent(); this.rig?.dispose(); this.root.removeFromParent(); const l = this.c.people, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); }
+  remove() { if (this.gone) return; this.ride?.end(false); this.interrupt(); this.freeTurn(); this.gone = true; Person.striding.delete(this); this.held?.o.removeFromParent(); this.rig?.dispose(); this.root.removeFromParent(); const l = this.c.people, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); }
 
   // ---- being hit ----
   get floored() { return this.down || this.downT > 0; }
@@ -195,7 +196,7 @@ export class Person implements FighterNpc {
   private sway(from: THREE.Vector3, power: number, by: 'kick' | 1 | -1 | 0) { const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.rig?.jolt.hit((dx * c - dz * s) / l, (dx * s + dz * c) / l, power, by === 'kick' ? 'body' : 'head', by === 'kick' ? 0 : by); }
   private turnTo: number | null = null; private thud = 0;
   struck(dmg: number, from: THREE.Vector3, heavy: boolean, crime = false, by: 'kick' | 1 | -1 = 1) {
-    if (this.down || this.gone) return; const g = this.c.g, dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; const away = (v: number) => { this.kx += (dx / l) * v; this.kz += (dz / l) * v; };
+    if (this.down || this.gone) return; if (this.ride?.inside) return this.shot(dmg); const g = this.c.g, dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; const away = (v: number) => { this.kx += (dx / l) * v; this.kz += (dz / l) * v; };
     if (this.hostile && !heavy && this.downT <= 0 && this.stun <= 0 && (this.mode === 'circle' || this.mode === 'chase') && Math.random() < 0.22) { this.rig?.play('block', { upper: true, fade: 0.05 }); this.sway(from, 0.4, 0); setTimeout(() => { this.rig?.stop(true, 0.2); this.stance = false; }, 420); away(0.8); dmg *= 0.2; this.health = Math.max(1, this.health - dmg); g.emit('npc:hit', { npc: this, pos: this.position.clone(), blocked: true }); return; }
     const spared = this.spared; if (!spared) this.health -= dmg; this.alert = true; if (g.time - this.struckT > 2.5) this.struckN = 0; this.struckT = g.time; this.struckN++; this.interrupt(); if (this.busy && !this.sat) this.play(null); g.emit('npc:hit', { npc: this, pos: this.position.clone() }); if (crime && !spared) g.emit('crime', { kind: 'assault', heat: 0.5 }); this.c.panic(this.position, 16, this);
     if (this.health <= 0) { this.sway(from, 1.3, by); this.fall(from, heavy ? 3.4 : 2.4, true, heavy ? 0.45 : 0.42); return; } if (heavy && !spared && (this.struckN > 1 || Math.random() < 0.45)) { this.sway(from, 1.2, by); this.fall(from, 3.4, false, 0.45); return; }
@@ -205,6 +206,20 @@ export class Person implements FighterNpc {
   private fall(from: THREE.Vector3, v: number, forGood: boolean, at = 0.3) {
     this.freeTurn(); this.guard(false); const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; this.turnTo = Math.atan2(-dx, -dz); this.kx += (dx / l) * v; this.kz += (dz / l) * v; this.rig?.stop(true, 0.15); this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 }); this.thud = (0.86 - at) / 1.15; this.busy = this.sat = false; const d = ((this.rig?.lib.get('knockdown').dur ?? 1.4) - at) / 1.15; this.downT = d + (forGood ? 1e9 : 0.6 + Math.random() * 0.6); this.fleeT = 0; this.interrupt(); this.lead = null;
     if (forGood) { this.health = 0; this.down = true; this.hostile = false; this.c.g.emit('npc:down', { npc: this }); if (this.ambient) this.downT = d + 9; }
+  }
+  // ---- in a car: ride.ts ----
+  /** On his way into a car, in it or on his way out. */ ride: Ride | null = null; get scene() { return this.c.g.scene; } get vehicles() { return this.c.g.vehicles; } floorAt(p: THREE.Vector3) { return this.c.g.world.floorAt(p.x, p.z, p.y + 0.6); }
+  /** Walks to his door and gets in; true once he sits. Seats: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him. `now`: he sits there already. */
+  getIn(v: Vehicle, seat = 1, o: { run?: boolean; now?: boolean } = {}): Promise<boolean> { if (this.down || this.gone) return Promise.resolve(false); this.ride?.end(false); const r = Ride.to(this, v, seat, o.run); if (!r) return Promise.resolve(false); this.interrupt(); this.err = null; this.lead = null; if (this.busy) this.play(null); this.ride = r; if (o.now) r.jump(); return r.sits; }
+  /** Gets out by his door as soon as the car stands. */ getOut() { return this.ride?.out() ?? Promise.resolve(); }
+  /** Put down here, at rest. */ stands(p: THREE.Vector3, yaw: number) { this.position.copy(p); this.gy = p.y; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = this.vy = this.speed = 0; this.sat = this.busy = false; this.loopC = null; this.rig?.stop(undefined, 0.3); }
+  private peek = 0; private peekT = 0;
+  /** Hit in his seat: there he stays. */ private shot(dmg: number) { const g = this.c.g; if (!this.spared) this.health -= dmg; this.rig?.jolt.hit(0, 1, 0.6, 'head', 0); g.emit('npc:hit', { npc: this, pos: this.position.clone() }); if (this.health <= 0) { this.health = 0; this.down = true; this.hostile = false; g.emit('npc:down', { npc: this }); } }
+  /** In a car head, mouth and eyes are all that is his own: he looks where they drive, now and then out of his window or at whoever sits beside him. */
+  private rides(dt: number) {
+    const r = this.rig!, g = this.c.g, D = this.camD, e = (k: number) => 1 - Math.exp(-k * dt); r.setLod(D > 165 ? 2 : D > 19 && r.low.length > 0 ? 1 : 0); r.setNear(D < 7); r.cast(D < 24); if (r.lod === 2) return; const q = this.ride!, side = (q.car as unknown as { spec: { seat: number[] } }).spec.seat[0] * (q.seat & 1 ? -1 : 1) > 0 ? 1 : -1;
+    if ((this.peekT -= dt) < 0) { const k = Math.random(); this.peekT = 1.5 + Math.random() * 4; this.peek = k < 0.5 ? 0 : k < 0.8 ? side * (0.5 + Math.random() * 0.6) : -side * 0.8; } let y = g.time < this.talkT ? -side * 0.7 : this.peek, p = 0; if (this.look && q.stage === 'sit') { _v.copy(this.look).sub(this.position); y = Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(_v.x, _v.z) - this.yaw))); p = Math.atan2(_v.y - 0.6, Math.hypot(_v.x, _v.z)); } if (q.stage !== 'sit') y = 0; if (this.down) { y = side * 0.5; p = -0.4; r.bend = 0.35; r.roll = side * -0.2; }
+    this.lookYw += (y - this.lookYw) * e(3.5); this.lookP += (Math.max(-0.4, Math.min(0.4, p)) - this.lookP) * e(3.5); r.lookYaw = this.lookYw; r.lookPitch = this.lookP; r.eyeYaw = Math.max(-0.4, Math.min(0.4, y - this.lookYw)); r.talk += ((g.time < this.talkT ? 1 : 0) - r.talk) * e(8); r.speed = r.legYaw = r.carry = r.fight = 0; r.ikOn = 0; r.update(dt);
   }
   /** Somebody has an arm round his neck: hold.ts moves him. */ private taken: Hold | null = null;
   /** From now on he can do nothing but be let down. */
@@ -302,7 +317,7 @@ export class Person implements FighterNpc {
   }
 
   update(dt: number, brain?: (dt: number) => void) {
-    const c = this.c, g = c.g, pos = this.position; this.n++; this.camD = pos.distanceTo(g.camera.position); const near = this.camD < 45; this.stun = Math.max(0, this.stun - dt); this.heedT -= dt; if (this.rig && this.rig.freeze > 0) { this.rig.update(dt); return; } if (this.taken && this.rig) { const h = this.taken; h.guard(dt); this.rig.setLod(0); this.rig.update(dt); this.root.updateMatrixWorld(true); pos.copy(this.root.position); if (h.laid) this.laid(h); return; } this.ts = 0; this.wantYaw = null; this.strafe = false; let scared = false;
+    const c = this.c, g = c.g, pos = this.position; this.n++; this.camD = pos.distanceTo(g.camera.position); const near = this.camD < 45; this.stun = Math.max(0, this.stun - dt); this.heedT -= dt; if (this.rig && this.rig.freeze > 0) { this.rig.update(dt); return; } if (this.ride && this.ride.step(dt)) { if (this.ride) this.rides(dt); return; } if (this.taken && this.rig) { const h = this.taken; h.guard(dt); this.rig.setLod(0); this.rig.update(dt); this.root.updateMatrixWorld(true); pos.copy(this.root.position); if (h.laid) this.laid(h); return; } this.ts = 0; this.wantYaw = null; this.strafe = false; let scared = false;
     if (this.scareT > 0 && (this.scareT -= dt) <= 0 && !this.down && this.downT <= 0) { if (this.brave && !this.rooted) { const p = this.scareP, a = Math.atan2(pos.x - p.x, pos.z - p.z), x = pos.x + Math.sin(a) * 2.5, z = pos.z + Math.cos(a) * 2.5; if (c.free(pos, x, z) && !this.ray(a, 2.7)) this.aside2(x, z, 1.9, 5 + this.seed * 4, null); } else this.flee(this.scareP); }
     if (this.thud > 0 && (this.thud -= dt) <= 0) { settle(this.rig); g.emit('body:fall', { pos: pos.clone() }); }
     if (this.downT > 0) { this.downT -= dt; if (this.downT <= 0) { this.down = false; if (this.health <= 0) this.health = this.max * 0.4; const me = (this.token = {}); this.stun = (this.rig?.lib.get('getup').dur ?? 1.5) / 1.15; this.busy = false; void this.rig?.play('getup', { speed: 1.15, fade: 0.15, fadeOut: 0.3 }).then(() => { if (this.token === me && this.ambient) this.flee(g.player.position); }); } }

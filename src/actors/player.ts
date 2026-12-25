@@ -60,11 +60,11 @@ export class Hero implements PlayerApi {
 
   // ---- contract ----
   teleport(x: number, z: number, yaw?: number, y?: number) { this.aboard?.off?.(); if (this.board && this.board.t > 0) this.unboard(); this.guide = null; /* nobody leads him on to where he was going */ this.walked.length = 0; this.shut = null; this.vain.again = false;
-    const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.velocity.set(0, 0, 0);
+    const w = this.g.world; const yy = y ?? w.floorAt(x, z); this.p.set(x, yy + 0.03, z); this.pp.copy(this.p); this.position.copy(this.p); this.vy = 0; this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0; this.air = 0; this.ground = true; this.fallV = 0; this.vault = null; if (this.hang && this.rig) this.hang.free(this.rig); this.hang = null; if (yaw !== undefined) this.yaw = yaw; this.go.at = -9; /* a turn he had begun is forgotten */ this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
   /** Glides the body to a spot without touching the camera; for the start of an activity. */
-  place(x: number, y: number, z: number, yaw: number, /** the body follows over a moment */ soft = false) { if (soft) this.trail.add(_v.copy(this.p).sub(_w.set(x, y + 0.02, z))); this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.go.at = -9; /* a turn he had begun is forgotten */ this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
+  place(x: number, y: number, z: number, yaw: number, /** the body follows over a moment */ soft = false) { if (soft) this.trail.add(_v.copy(this.p).sub(_w.set(x, y + 0.02, z))); this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.go.at = -9; this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
   private trail = new THREE.Vector3(); private feel = 0; private felt = false;
   /** No punches while a ball or a tool is in play. */
   peaceful = false;

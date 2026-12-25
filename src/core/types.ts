@@ -89,6 +89,9 @@ export interface Npc {
   /** Walks there on the ground, avoiding walls. false if it was interrupted. */
   walkTo(x: number, z: number, opts?: { run?: boolean; stop?: number }): Promise<boolean>;
   follow(target: V3 | null, dist?: number): void;
+  /** Walks to his door, gets in and rides along; true once he sits, false when the car left. Seats: 1 beside the driver, 2 behind him, 3 behind seat 1; 0 is the wheel. now: he sits there already. */
+  getIn(v: Vehicle, seat?: number, opts?: { run?: boolean; now?: boolean }): Promise<boolean>;
+  /** Gets out by his door as soon as the car stands. */ getOut(): Promise<void>;
   faceTo(p: V3 | null): void;
   setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
   flee(from: V3): void;
@@ -139,6 +142,8 @@ export interface VehiclesApi {
   parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
   /** Keeps a place free of parked rows. r: metres. */
   keepClear(x: number, z: number, r: number): void;
+  /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
+  stand(v: Vehicle, left: number, front: number): V3 | null;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }
