@@ -1,0 +1,83 @@
+import type { Person } from '../../../../actors/person';
+import type { V3 } from '../../../../core/types';
+import { raise, spot, vec } from '../../../kit';
+import { item } from '../../../life/things';
+import type { Beat, Run } from '../../../run';
+import { face, two } from '../../../story';
+import type { Row, TaleMission } from '../../info';
+import { ExchangeRoom, ROOM, SPOT } from '../../pieces/exchange_room';
+import { poles } from '../../pieces/lines';
+import { handset, samples } from '../../props';
+import { K, MATE, type Line } from '../../words';
+import { Board } from './board';
+import { sneak, Watch } from './men';
+import { Order } from './order';
+import { CALL, DO, END, FAR, GOAL, HINT, LINES, MISSION, NOTE, ORDER, PAL, PHONES, RELIEF, ROAD, speaker, TEA, tries } from './words';
+/** The wire from the bazaar road to the corner of the exchange, and the places around the house. */
+const POLES: [number, number][] = [[-59, 178], [-62.4, 199], [-63.6, 219], [-54.5, 238]], WALL = { x: -40.9, z: 248.2, up: 6.3 };
+const START: [number, number] = [-66.5, 172], CORNER: [number, number] = [-64.5, 231], DOOR: [number, number] = [-43.4, 262], ROUND: [number, number][] = [[-45.6, 266], [-45.6, 242.5], [-22, 242.5], [-21, 260], [-22, 242.5], [-45.6, 242.5]];
+const KEYS: Row[] = [[['C'], 'Creep', ['B']], [['E'], 'Use, ring a line, knock out from behind', ['Y']], [['W', 'A', 'S', 'D'], 'Choose a lamp or a word', ['Left stick']], [['Left click'], 'Punch', ['RT']], [['Q'], 'Guard', ['LB']]];
+const say = (m: Run, l: Line, o: Beat = {}): Beat => ({ who: speaker(l[0], m.data.hero), text: l[1], dari: l[2], secs: l[3], ...o });
+/** The same line while the player goes on. */
+const chat = (m: Run, ...l: Line[]) => m.chat(l.map((q) => [speaker(q[0], m.data.hero), q[1], q[2]]));
+/** A scene during which nobody looks for him. */
+const scene = async (m: Run, b: Beat[]) => { m.data.scene = true; try { await m.scene(b); } finally { m.data.scene = false; } };
+const ground = (m: Run, [x, z]: readonly [number, number]): V3 => vec({ x, z, y: m.g.world.floorAt(x, z, m.g.world.heightAt(x, z) + 1) });
+const pal = (m: Run, p: V3, yaw: number) => { const jan = m.data.hero !== 'latif'; return m.person('pal', jan ? MATE.model : 'hero', speaker(PAL, m.data.hero), { x: p.x, y: p.y, z: p.z, yaw }, jan ? { look: MATE.look } : {}) as Person; };
+/** What every part needs: quiet music, the wire outside, and a limit to how far he may go. */
+function begin(m: Run) {
+  m.g.audio.music('tense'); if (m.data.wire) return; m.data.wire = true; m.data.t0 = m.g.time; m.data.keep ??= {}; m.after(poles(m.g, POLES, WALL)); m.each(() => { const p = m.g.player.position; if (m.data.out && Math.hypot(p.x - ROOM.x, p.z - ROOM.z) > 190) m.fail(FAR); }, true);
+}
+/** Puts him into the switch room, which is made the first time. */
+function inside(m: Run, at: readonly [number, number], yaw: number) { const r: ExchangeRoom = (m.data.room ??= new ExchangeRoom(m.g, PHONES)), p = r.at(at); if (!m.data.roomed) { m.data.roomed = true; m.after(() => r.remove()); } m.data.out = false; m.put({ x: p.x, y: p.y, z: p.z, yaw }); return r; }
+/** A goal with a mark that ends with E at a place; for `sneak`, which may have to ask for it twice. */
+function press(m: Run, id: string, p: V3, label: typeof DO.enter, name: typeof DO.enter, busy: () => boolean) { let hit = false; const g = m.g; g.interact.add({ id, pos: p, r: 2, label, priority: 5, enabled: () => !busy(), run: () => { hit = true; } }); const off = () => { g.interact.remove(id); g.ui.unmark('goal'); }; m.after(off, true); return { show: () => m.mark('goal', p, 'objective', name, !m.data.room), done: () => hit, off }; }
+
+const EXCHANGE: TaleMission = {
+  id: 's07_exchange', ...MISSION, at: 'teahouse_door', hour: 20, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0,
+  tale: 'sangar', city: 'bamyan', order: 7, needs: ['s05_cellars'], hint: HINT, heroes: ['jan', 'latif'], keys: KEYS, warm: () => samples(),
+  steps: [
+    { id: 'tea', back: (m) => { m.data.keep = {}; m.put('tea_seat_player'); m.g.audio.music('tense'); }, enter: async (m) => {
+      const g = m.g, P = g.player, me = spot(g, 'tea_seat_player'), s = spot(g, 'tea_seat_uncle'), k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }), w = Math.atan2(s.x - me.x, s.z - me.z); P.teleport(me.x, me.z, w, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position);
+      const x = (me.x + s.x) / 2 + Math.cos(w) * 1.15, z = (me.z + s.z) / 2 - Math.sin(w) * 1.15, r = pal(m, vec({ x, y: me.y, z }), w - Math.PI / 2); r.floor = me.y; void r.play('sit_ground', { loop: true }); const mine = raise(P, item('tea'), true); m.after(() => mine.end(), true);
+      const c = two(m, () => vec(me), () => vec(s), true, true), d = two(m, () => vec(me), () => r.position, true, false), latif = m.data.hero === 'latif' ? d.a : d.b;
+      await m.scene([say(m, TEA.heard, { cam: c.both }), say(m, TEA.what, { cam: d.b }), say(m, TEA.phone, { cam: c.b }), say(m, TEA.house, { cam: latif }), say(m, TEA.plan, { cam: c.a }), say(m, TEA.sit, { cam: c.b, do: () => mine.up(1.4) }), say(m, TEA.news), say(m, TEA.spell, { cam: latif })]);
+      await m.guard(g.ui.fade(1, 0.4)); k.remove(); m.people.delete('kaka'); r.remove(); m.people.delete('pal');
+    } },
+    { id: 'street', back: begin, enter: async (m) => {
+      const g = m.g, P = g.player; begin(m); m.data.out = true; const s = ground(m, START), to = ground(m, CORNER); m.put({ x: s.x, y: s.y, z: s.z, yaw: 0.1 }); const r = pal(m, ground(m, [START[0] + 1.8, START[1] - 0.8]), 0.1); r.follow(P.position, 2); void g.ui.fade(0, 0.6); chat(m, ROAD.wire); await m.reach(...GOAL.follow, to, { r: 4.5, beam: true });
+      r.follow(null); const w = new Watch(m, { far: 14, keen: 0.75 }), way = ROUND.map((q) => ground(m, q)); w.add('guard', way); const door = ground(m, DOOR); r.faceTo(door);
+      await scene(m, [{ cam: { from: [CORNER[0] - 1, to.y + 3.4, CORNER[1] - 3], to: [CORNER[0] + 2, to.y + 3.2, CORNER[1] - 1], look: [-44, door.y + 1.6, 256], fov: 44, dur: 6, ease: 'linear' }, ...say(m, ROAD.guard) }, say(m, ROAD.stay, { cam: two(m, () => P.position, () => r.position).b })]);
+      const e = press(m, 'xdoor', door, DO.enter, DO.door, () => w.angry); await sneak(m, w, () => { m.goal(...GOAL.door); e.show(); }, e.done); e.off(); g.audio.play('door_creak', { pos: door }); await m.guard(g.ui.fade(1, 0.4)); w.clear(); r.remove(); m.people.delete('pal');
+    } },
+    { id: 'lines', back: begin, enter: async (m) => {
+      const g = m.g, P = g.player; begin(m); const r = inside(m, SPOT.in, Math.PI / 2), at = r.at(SPOT.map), eye = r.mapAt; void g.ui.fade(0, 0.6); await m.use(...GOAL.board, () => eye, DO.look, 1.7, at);
+      const pose = () => { P.crouching = false; P.teleport(at.x, at.z, Math.PI, at.y); }, wall = { from: [eye.x - 1.1, r.y + 1.75, eye.z + 2.6], to: [eye.x - 0.8, r.y + 1.72, eye.z + 2.2], look: [eye.x + 0.1, eye.y, eye.z], fov: 48, dur: 8, ease: 'linear' } as const, hold = () => { P.setControl(false); void P.camera.cinematic([{ ...wall, from: [eye.x, eye.y, eye.z + 2.1], look: [eye.x, eye.y, eye.z], to: undefined, dur: 1 } as never], { hold: true }); }; pose();
+      await m.scene([say(m, LINES.torn, { cam: wall as never }), say(m, LINES.rule)]); hold(); m.after(() => { P.setControl(true); P.camera.release(); }, true);
+      const b: Board = (m.data.board = new Board(m, r)); m.goal(...GOAL.find); await b.play('find'); m.data.keep.tries = b.tries; await m.wait(2.4); await m.say(...line(m, LINES.ours)); m.goal(...GOAL.join); await b.play('join'); await m.wait(1.2); b.close(); m.data.board = null;
+      const ear = raise(P, handset()); ear.up(1e9, true); m.after(() => ear.end(), true); const me = () => P.position, near = m.shot(me, P.yaw, { az: 0.75, d: 1.7, h: 1.6, look: 1.5, fov: 38, push: 0.3 }), side = m.shot(me, P.yaw, { az: -0.8, d: 1.9, h: 1.5, look: 1.45, fov: 40, push: 0.3 });
+      await m.scene([say(m, CALL.hill, { cam: near }), say(m, CALL.gun, { cam: wall as never }), say(m, CALL.charge, { cam: side }), say(m, CALL.both), say(m, CALL.word, { cam: near }), say(m, CALL.sum, { cam: side, do: () => ear.down() }), say(m, CALL.kaka)]); g.ui.toast(...NOTE.know);
+    } },
+    { id: 'order', back: begin, enter: async (m) => {
+      const g = m.g, P = g.player; begin(m); const fresh = !m.data.room, r = inside(m, fresh ? SPOT.map : [P.position.x - ROOM.x, P.position.z - ROOM.z], fresh ? 0.6 : P.yaw); if (fresh) void g.ui.fade(0, 0.5); const at = r.at(SPOT.printer), top = r.at([5.45, 2.6], 1.2), hum = g.audio.loop('sewing', { pos: top, vol: 0.55 }); let on = true; const quiet = () => { if (on) hum.stop(0.2); on = false; }; m.after(quiet, true); chat(m, ORDER.types); await m.use(...GOAL.order, () => top, DO.order, 1.7, at); quiet();
+      P.crouching = false; P.teleport(at.x, at.z, Math.PI / 2, at.y); const sheet = { from: [top.x - 1.5, r.y + 1.75, top.z - 0.9], to: [top.x - 1.25, r.y + 1.65, top.z - 0.75], look: [top.x, r.y + 1.2, top.z], fov: 40, dur: 7, ease: 'linear' } as never, mine = m.shot(() => P.position, P.yaw, { az: 2.5, d: 1.6, h: 1.6, look: 1.45, fov: 42, push: 0.2 });
+      await m.scene([say(m, ORDER.wrong, { cam: sheet }), say(m, ORDER.means, { cam: mine })]); P.setControl(false); void P.camera.cinematic([sheet], { hold: true }); m.after(() => { P.setControl(true); P.camera.release(); }, true);
+      const o: Order = (m.data.order = new Order(m)); m.goal(...GOAL.spell); await o.play(); m.data.keep.misses = o.misses; await m.wait(2.6); await m.say(...line(m, ORDER.read)); o.close(); m.data.order = null; await m.scene([say(m, ORDER.forgot, { cam: mine }), say(m, ORDER.never), say(m, ORDER.lives, { cam: sheet })]); g.ui.toast(...NOTE.alive);
+    } },
+    { id: 'relief', back: begin, enter: async (m) => {
+      const g = m.g, P = g.player; begin(m); const fresh = !m.data.room, r = inside(m, fresh ? SPOT.printer : [P.position.x - ROOM.x, P.position.z - ROOM.z], fresh ? -1.6 : P.yaw); if (fresh) { r.light(true); void g.ui.fade(0, 0.5); }
+      chat(m, RELIEF.come); let t = 0, dark = false; m.goal(...GOAL.light); const s = press(m, 'xlight', r.at(SPOT.light, 0.2), DO.light, DO.switch, () => false); s.show(); await m.until((dt) => (t += dt) > 40 || s.done()); s.off(); if (s.done()) { dark = true; g.audio.play('switch', {}); r.light(false); } await m.wait(dark ? 4 : 0.5);
+      const w = new Watch(m, { far: dark ? 6 : 9, keen: 0.6 }), way = ([[-4.6, 2.9], [-4.6, -2.6], [3, -2.6], [3, 2.9]] as const).map((q) => r.at(q)), door = r.at(SPOT.door); g.audio.play('door_creak', { pos: door }); const a = w.add('relief1', way), b = w.add('relief2', way); b.n.root.position.x -= 0.2; a.wait = 0.6; b.wait = 9; b.n.faceTo(r.at([0, 2.9], 1.4)); chat(m, RELIEF.dark, RELIEF.out);
+      /* the lamp in the hand of the first man is the only light in the dark room */ if (dark) m.each(() => { const n = (w.alive[0] ?? a).n; g.world.glow = { x: n.position.x + Math.sin(n.yaw) * 0.5, y: r.y + 1.3, z: n.position.z + Math.cos(n.yaw) * 0.5 }; });
+      const e = press(m, 'xout', r.at(SPOT.door, 0.2), DO.out, DO.out, () => w.angry); await sneak(m, w, () => { m.goal(...GOAL.out); e.show(); }, e.done); e.off(); await m.guard(g.ui.fade(1, 0.4)); w.clear(); r.remove(); m.data.room = null; m.data.roomed = false;
+    } },
+    { id: 'end', back: begin, enter: async (m) => {
+      const g = m.g, P = g.player; begin(m); m.data.out = true; const door = ground(m, [DOOR[0] - 1.4, DOOR[1]]), to = ground(m, CORNER); m.put({ x: door.x, y: door.y, z: door.z, yaw: -2.6 }); const r = pal(m, to, 0.6); face(m, r); void g.ui.fade(0, 0.6); await m.reach(...GOAL.friend, to, { r: 3.2, foot: true, beam: true });
+      P.crouching = false; const c = two(m, () => P.position, () => r.position), latif = m.data.hero === 'latif' ? c.a : c.b, jan = m.data.hero === 'latif' ? c.b : c.a; await m.scene([say(m, END.copper, { cam: c.b }), say(m, END.know, { cam: c.a }), say(m, END.mine, { cam: latif }), say(m, END.first, { cam: jan })]);
+      const s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], ['Lines tried', tries(k.tries ?? 0)], ['Seen by a guard', m.data.seen ? 'yes' : 'no']];
+    } },
+  ],
+};
+/** A line for `m.say`. */
+function line(m: Run, l: Line): [string, string, string, number] { return [speaker(l[0], m.data.hero), l[1], l[2], l[3]]; }
+export default EXCHANGE;
