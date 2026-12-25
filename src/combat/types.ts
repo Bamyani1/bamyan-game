@@ -1,10 +1,13 @@
 /** Who can be seen, shot at and hit, and what a bullet is. Everything about fighting with guns talks through these types; `combat(g)` in index.ts gives the one that runs. */
 import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Person } from '../actors/person';
 import type { V3, Vehicle } from '../core/types';
 
 export type Side = 'us' | 'them' | 'none';
 export type Zone = 'head' | 'chest' | 'belly' | 'arm' | 'leg';
 export type Struck = 'down' | 'hurt' | null;
+/** What men call to each other. The mind says when, the mission or friends/ says the words. */
+export type Cry = 'who' | 'seen' | 'lost_him' | 'help' | 'flank' | 'cover_me' | 'loading' | 'grenade' | 'down' | 'back' | 'clear';
 /** What a bullet lands in; the sounds are called bullet_<stuff>. */
 export type Stuff = 'stone' | 'mudbrick' | 'earth' | 'wood' | 'metal' | 'water' | 'cloth' | 'glass' | 'leaves' | 'body';
 export type GunId = 'ak' | 'm4' | 'm16' | 'scar' | 'mp5' | 'm249' | 'm24' | 'm82' | 'pump' | 'm1911' | 'enfield' | 'svd' | 'pkm' | 'double' | 'makarov' | 'dshk';
@@ -63,3 +66,27 @@ export interface Combat {
 }
 /** The cross in the middle of the screen; a mounted gun sets the same fields as the one in his hands. */
 export interface Cross { on: boolean; /** half angle in radians */ wide: number; /** 0..1, -1 when not loading */ load: number; blocked: boolean; /** somebody of theirs in the middle */ foe: boolean; hit(s: Struck, head?: boolean): void }
+
+/** What whoever leads him may set. */
+export interface Leash {
+  /** He takes cover and moves only within r of it; null: anywhere. */ post: { x: number; z: number; r: number } | null;
+  /** hold: he keeps down and shoots only when told. */ fire: 'free' | 'hold';
+  /** 0..1: how well and how often he hits. */ skill: number; /** 0..1: how far forward he goes. */ press: number;
+  /** Asked before each shot; false while somebody of ours is in between. */ clear?(from: V3, dir: V3, dist: number): boolean;
+}
+/** A man with a gun in his hands, on either side. The mind (mind/) decides, this carries it out: the same calls for enemies and friends. */
+export interface Soldier extends Fighter, Leash {
+  readonly person: Person; readonly gun: Gun; /** in the gun, and with him */ rounds: number; spare: number;
+  /** The mind moves him now; otherwise whoever leads him may walk him. */ busy: boolean;
+  /** No mind, gun low: in a car, in a scene, on the ground. */ rest(on: boolean): void; readonly resting: boolean;
+  /** Called instead of dying, if set: he goes down, `alive` is false, nobody shoots at him. */ onDown: (() => void) | null; rise(health: number): void;
+  // what the mind uses
+  /** Along these points or straight there. True on arrival, false when something else came in between. */ go(way: { x: number; z: number }[], o?: { run?: boolean; stop?: number; /** he keeps looking there and walks sideways or backwards */ facing?: V3 | null }): Promise<boolean>; halt(): void; readonly moving: boolean;
+  low(on: boolean): void; readonly crouching: boolean; /** out of cover to one side: -1 left, 1 right */ lean(side: -1 | 0 | 1): void;
+  look(at: V3 | null): void; /** Gun up at this point; null: gun low. */ aim(at: V3 | null): void; /** 0..1: how well the gun lies on it. */ readonly steady: number;
+  /** One shot, if the gun is ready. `miss`: metres beside him on purpose. */ shoot(miss?: number): Landed | null; readonly ready: boolean;
+  reload(): void; readonly loading: boolean; throw(at: V3): void; grenades: number;
+  cry(c: Cry): void; onCry: ((c: Cry, by: Soldier) => void) | null; /** out of the fight for good */ remove(): void;
+}
+/** `soldier(g, person, o)` in soldier.ts makes one and puts him among the fighters. */
+export interface SoldierSpec extends Partial<Leash> { side: Side; gun: GunId; id?: string; health?: number; spare?: number; grenades?: number }
