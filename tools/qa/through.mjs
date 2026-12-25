@@ -55,7 +55,7 @@ async function stage() {
   };
   window.__through = { names: Object.keys(S), pics: Object.keys(PIC), async run(n, v) { next.version = v; const o = {}; await S[n](o); await begin(); return o; }, async pic(n, v) { next.version = v; return PIC[n](); } };
 }
-const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: +(process.env.PORT ?? 5341), host: 'localhost', hmr: false, watch: null } }); await server.listen(); const b = await launch();
+const server = await createServer({ root: ROOT, /* its own, or it spoils the prepared packages of another server that runs */ cacheDir: path.join(OUT, '.vite'), logLevel: 'error', server: { port: +(process.env.PORT ?? 5341), host: 'localhost', hmr: false, watch: null } }); await server.listen(); const b = await launch();
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }), t0 = Date.now(); p.on('pageerror', (x) => console.log('ERROR', x.message)); p.on('console', (m) => { if (m.type() === 'error') console.log('error:', m.text().slice(0, 300)); }); await p.addInitScript(clock);
   await p.goto(`${server.resolvedUrls.local[0]}?qa&try=post&v=new&t=${PICS ? 17 : 21.6}&crowd=0&quality=${PICS ? 'high' : 'low'}${PICS ? '' : '&off=nature,heritage,animals,air,tracks,audio'}`); await p.waitForFunction('window.__ready', null, { timeout: 900000 }); console.log('ready after', Math.round((Date.now() - t0) / 1000), 's'); await p.evaluate(() => __clock.take()); await p.evaluate(stage);
