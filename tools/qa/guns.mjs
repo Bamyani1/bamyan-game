@@ -11,9 +11,9 @@ const SIZE = { auto: [0.02, 0.15, 0.95], rifle: [-0.02, 0.255, 1.2], long: [0.04
 /** how the parts move: x, y, z, turn about x, turn about z */
 const MOVES = {
   auto: { mag: [0, -0.1, 0.03, -0.35], bolt: [0, 0, -0.1], safety: [0, 0, 0, 0.25] }, rifle: { mag: [0, -0.1, 0], bolt: [0, 0, -0.09, 0, -1.15] }, long: { mag: [0, -0.1, 0.02, -0.3], bolt: [0, 0, -0.1] }, pistol: { mag: [0, -0.07, -0.02], slide: [0, 0, -0.03], hammer: [0, 0, 0, -0.6] },
-  machine: { mag: [0, -0.12, 0], belt: [-0.05, -0.03, 0], cover: [0, 0, 0, -1.2], bolt: [0, 0, -0.12] }, shotgun: { barrels: [0, 0, 0, 0.6] }, heavy: { cradle: [0, 0, 0, 0.2] }, grenade: { pin: [-0.03, 0, 0], lever: [-0.03, 0.01, 0, 0, -0.5] },
+  machine: { mag: [0, -0.12, 0], belt: [-0.05, -0.03, 0], cover: [0, 0, 0, 1.2], bolt: [0, 0, -0.12] }, shotgun: { barrels: [0, 0, 0, 0.6] }, heavy: { cradle: [0, 0, 0, 0.2] }, grenade: { pin: [-0.03, 0, 0], lever: [-0.03, 0.01, 0, 0, -0.5] },
   m4: { mag: [0, -0.1, 0], bolt: [0, 0, -0.06], charge_handle: [0, 0, -0.07], iron: [0, 0, 0, -1.571] }, m16: { mag: [0, -0.1, 0], bolt: [0, 0, -0.06], charge_handle: [0, 0, -0.07] }, scar: { mag: [0, -0.1, 0], bolt: [0, 0, -0.08] }, mp5: { mag: [0, -0.1, 0.02, -0.12], bolt: [0, 0, -0.05], charge_handle: [0, 0, -0.07] },
-  m249: { mag: [0, -0.14, 0], cover: [0, 0, 0, -1.1], bolt: [0, 0, -0.1], bipod: [0, 0, 0, -1.5] }, m24: { bolt: [0, 0, -0.1, 0, -1.05], mag: [0, -0.09, 0], bipod: [0, 0, 0, 1.571] }, m82: { mag: [0, -0.12, 0, -0.1], bolt: [0, 0, -0.12], bipod: [0, 0, 0, -1.4] }, pump: { fore_end: [0, 0, -0.09], bolt: [0, 0, -0.08] }, m1911: { mag: [0, -0.07, -0.02], slide: [0, 0, -0.035], hammer: [0, 0, 0, 0.6] },
+  m249: { mag: [0, -0.14, 0], cover: [0, 0, 0, 1.1], bolt: [0, 0, -0.1], bipod: [0, 0, 0, -1.5] }, m24: { bolt: [0, 0, -0.1, 0, -1.05], mag: [0, -0.09, 0], bipod: [0, 0, 0, 1.571] }, m82: { mag: [0, -0.12, 0, -0.1], bolt: [0, 0, -0.12], bipod: [0, 0, 0, -1.4] }, pump: { fore_end: [0, 0, -0.09], bolt: [0, 0, -0.08] }, m1911: { mag: [0, -0.07, -0.02], slide: [0, 0, -0.035], hammer: [0, 0, 0, -0.55] },
 };
 const names = only?.split(',') ?? Object.keys(SIZE), srv = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch();
 try {
