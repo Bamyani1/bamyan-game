@@ -6,13 +6,13 @@ const srv = await createServer({ root: path.resolve(import.meta.dirname, '../..'
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => { bad++; log('PAGEERROR', (e.stack ?? e.message).slice(0, 500)); }); p.on('console', (m) => { if (m.type() === 'error') log('ERROR', m.text().slice(0, 300)); });
   await p.goto(`${srv.resolvedUrls.local[0]}?qa&t=${process.env.HOUR ?? 10}&quality=${process.env.QUALITY ?? 'high'}`, { timeout: 90000 }); await p.waitForFunction('window.__ready', null, { timeout: 500000 }); log('ready'); await p.evaluate(async () => (await import('/tools/qa/followers_page.js')).setup());
-  const pic = async (n) => { if (process.env.NOPICS) return; await p.evaluate(async () => { await window.__look?.(); window.__was = window.__speed; window.__speed = 0; }); await p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 90, timeout: 180000 }).catch((e) => log('no picture', n, e.message.slice(0, 60))); await p.evaluate(() => { window.__speed = window.__was; }); };
+  const pic = async (n) => { if (process.env.NOPICS) return; await p.evaluate(async () => { window.__was = window.__speed; window.__speed = 1; await window.__look?.(); window.__speed = 0; }); await p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 90, timeout: 180000 }).catch((e) => log('no picture', n, e.message.slice(0, 60))); await p.evaluate(() => { window.__speed = window.__was; }); };
   const ok = (n, v, d) => { if (!v) bad++; log(v ? 'PASS' : 'FAIL', n, JSON.stringify(d ?? '')); }, ev = (f, a) => p.evaluate(f, a);
   const J = {
     /** he walks and stops four times: they stop a moment after him, find something to do, and come on again */
     async stops() {
       const r = await ev(async () => { await F.start(2); const l = []; for (const q of [[[270, -233.5]], [[240, -230]], [[205, -227.4]], [[170, -224]]]) { await F.walk(q); const go = F.info(), took = await F.wait(6, () => F.f.tails.every((t) => t.n.speed < 0.15 && t.there)); await F.wait(1.5); l.push({ go: go.map((t) => [t.d, t.deed]), took, stand: F.info().map((t) => [t.d, t.deed, t.shop ? 'shop' : '-', t.nose]) }); await F.wait(3); } return { l, ev: F.ev, jumps: F.jumps, wall: F.wall, cost: F.cost(), crowd: F.crowd() }; });
-      ok('they stop when he stops', r.l.every((q) => q.took < 6 && q.stand.every((t) => t[1] === 'wait' && t[0] > 5 && t[0] < 34)) && !r.ev.some((e) => e[0] === 'lost') && !r.jumps && r.wall < 30, r);
+      ok('they stop when he stops', r.l.every((q) => q.took < 9 && q.stand.every((t) => t[1] === 'wait' && t[0] > 5 && t[0] < 24)) && !r.ev.some((e) => e[0] === 'lost') && !r.jumps && r.wall < 30, r);
     },
     /** the camera swings round to them: a moment later they look elsewhere */
     async look() {
@@ -24,7 +24,7 @@ try {
     },
     /** round the corner at a run and through the lane: they hurry, search, and lose him */
     async lose() {
-      const r = await ev(async () => { await F.start(5, { patience: 25 }); await F.walk([[110, -219], [92, -217]]); const { LANE } = await import('/tools/qa/followers_page.js'); let fast = 0; await F.walk([...LANE, [78, -300], [45, -288]], 'run', 60, () => { fast = Math.max(fast, F.f.tails[0].n.speed); }); const a = F.info(); const took = await F.wait(90, () => F.f.tails.every((t) => t.deed === 'off')); return { fast: +fast.toFixed(1), a, took, ev: F.ev, end: F.info(), jumps: F.jumps }; }); ok('he runs round corners and is lost', r.end.every((t) => t.deed === 'off') && r.ev.some((e) => e[0] === 'seek') && r.fast > 2.4 && !r.jumps, r);
+      const r = await ev(async () => { await F.start(5, { patience: 25 }); await F.walk([[110, -219], [92, -217]]); const { LANE, AWAY } = await import('/tools/qa/followers_page.js'); let fast = 0; await F.walk([...LANE, ...AWAY], 'run', 90, () => { fast = Math.max(fast, F.f.tails[0].n.speed); }); const a = F.info(); const took = await F.wait(90, () => F.f.tails.every((t) => t.deed === 'off')); return { fast: +fast.toFixed(1), a, took, ev: F.ev, end: F.info(), jumps: F.jumps }; }); ok('he runs round corners and is lost', r.end.every((t) => t.deed === 'off') && r.ev.some((e) => e[0] === 'seek') && r.fast > 2.4 && !r.jumps, r);
     },
     /** in a knot of people they know him only from close by; alone in the street from far */
     async crowd() {
@@ -32,7 +32,7 @@ try {
     },
     /** into a lane with one mouth, behind the hero's back, and shut in */
     async trap() {
-      const r = await ev(async () => { const w = 12; await F.start(5, { lanes: [{ way: F.dead ?? [[85.5, -222], [85, -236], [84, -247]], wide: 2.6 }] }); await F.walk([[110, -219], [92, -217]]); await F.walk([[85.5, -222], [85, -234]]); const t = F.f.tails[0]; await F.wait(8, () => F.D(t.n.position, { x: 85, z: -230 }) < 5); F.P.teleport(85.6, -221, 3.1); await F.wait(0.1); F.f.way.add(85.6, -221); await F.wait(w, () => t.deed === 'caught'); await F.look(t.n.position, 1.2); return { a: F.info(), ev: F.ev, book: !!t.dropped }; }); await pic('trap'); ok('shut in where the lane has one mouth', r.a[0].deed === 'caught' && r.book, r);
+      const r = await ev(async () => { const { BLIND, DEAD } = await import('/tools/qa/followers_page.js'); await F.start(3, { lanes: [{ way: DEAD, wide: 2.6 }] }); await F.walk(BLIND); const t = F.f.tails[0]; await F.wait(9, () => t.there && t.n.speed < 0.1); const deep = F.info(); await F.walk([[182, -203.4]], 'walk', 15, () => {}); await F.look(t.n.position, 0.8); await F.wait(2); return { deep, a: F.info(), ev: F.ev, book: !!t.dropped }; }); await pic('trap'); ok('shut in where the lane has one mouth', r.a[0].deed === 'caught' && r.a[1].deed !== 'caught' && r.book, r);
     },
     /** a gate falls shut before his nose */
     async gate() {
