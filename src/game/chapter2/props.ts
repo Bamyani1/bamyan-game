@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rugs } from '../../world/nature';
 import type { Game, Npc } from '../../core/types';
 import { appleGeo, apricotGeo, canvasTex, fruitMat, fuse, heap, item, mats, mesh, naanGeo, naanMat, once, std } from '../life/things';
 /** Things made in code for chapter two. */
@@ -65,9 +66,9 @@ export function tape(g: Game, a: { x: number; z: number }, b: { x: number; z: nu
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(ix); q.computeVertexNormals(); const o = new THREE.Mesh(q, tapeMat()); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { o.removeFromParent(); q.dispose(); };
 }
 const tapeMat = once(() => { const t = canvasTex(256, 16, (x) => { x.fillStyle = '#d9b62e'; x.fillRect(0, 0, 256, 16); x.fillStyle = '#2a2418'; for (let i = 0; i < 32; i++) x.fillRect(i * 8, 0, 1.5, i % 8 ? 6 : 16); }); t.wrapS = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }); });
-/** A flat-woven rug that lies on uneven ground, `w` across and `l` along `yaw`: whole bands of about half a metre side by side. */
-export function gelim(g: Game, at: { x: number; z: number; yaw: number }, w: number, l: number) {
-  const rows = Math.max(1, Math.round(w / 0.52)), q = new THREE.PlaneGeometry(w, l, 16, 24).rotateX(-Math.PI / 2), p = q.attributes.position, u = q.attributes.uv, c = Math.cos(at.yaw), s = Math.sin(at.yaw); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), x = at.x + a * c + b * s, z = at.z - a * s + b * c; u.setXY(i, b / 2.1, (a / w + 0.5) * rows); p.setXYZ(i, x - at.x, g.world.floorAt(x, z) + 0.02 + 0.012 * Math.sin(a * 5 + b * 3), z - at.z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, wovenMat()); o.position.set(at.x, 0, at.z); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { o.removeFromParent(); q.dispose(); };
+/** A flat-woven rug that lies on uneven ground, `w` across and `l` along `yaw`: whole bands of about half a metre side by side. No plant stands on it, nor within `clear` metres of its middle. */
+export function gelim(g: Game, at: { x: number; z: number; yaw: number }, w: number, l: number, clear = 0) {
+  const spot = { x: at.x, z: at.z, r: Math.max(clear, Math.hypot(w, l) / 2) }; rugs.push(spot); const rows = Math.max(1, Math.round(w / 0.52)), q = new THREE.PlaneGeometry(w, l, 16, 24).rotateX(-Math.PI / 2), p = q.attributes.position, u = q.attributes.uv, c = Math.cos(at.yaw), s = Math.sin(at.yaw); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), x = at.x + a * c + b * s, z = at.z - a * s + b * c; u.setXY(i, b / 2.1, (a / w + 0.5) * rows); p.setXYZ(i, x - at.x, g.world.floorAt(x, z) + 0.02 + 0.012 * Math.sin(a * 5 + b * 3), z - at.z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, wovenMat()); o.position.set(at.x, 0, at.z); o.receiveShadow = true; g.scene.add(o); g.engine.adopt(o); return () => { rugs.splice(rugs.indexOf(spot), 1); o.removeFromParent(); q.dispose(); };
 }
 const enamel = once(() => std(0x2f5f86, 0.32));
 /** An enamel teapot, blue, with a chipped lid. */
