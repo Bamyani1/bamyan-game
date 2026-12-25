@@ -7,9 +7,9 @@ import { Jolt } from './jolt';
 import { HEM, LONG, jacket } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
 import { standinDef, standinClips } from './standin';
-import { frames } from './frames';
+import { frames } from './frames'; import { Hang, hang, outward } from './hang';
 import { pack, throng, type Far } from './throng';
-import { even } from './even'; import { blank, level } from '../core/plain';
+import { even } from './even'; import type { Steps } from './steps'; import { blank, level } from '../core/plain';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -33,6 +33,21 @@ function detailMap() {
 }
 
 const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * directLight.color;').replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
+const GLOSS = /* glsl */`
+      #if ( defined( P_HAIR ) || defined( P_HEAD ) ) && !defined( P_FAR )
+      /* Strands lie from the crown down: the sun runs over them as a band (Kajiya and Kay). A round spot would make a helmet of it. */
+      vec3 pGloss( vec3 N, vec3 V, vec3 sun ) {
+        #if NUM_DIR_LIGHTS > 0
+          vec3 T = normalize( ( viewMatrix * vec4( 0.12, -1.0, 0.09, 0.0 ) ).xyz ); T = normalize( T - N * dot( N, T ) ); vec3 H = normalize( directionalLights[ 0 ].direction + V ); float k = clamp( pStrand, 0.0, 1.6 ) - 0.6, a = dot( normalize( T + N * ( 0.10 + 0.35 * k ) ), H ), c = dot( normalize( T + N * ( -0.12 + 0.5 * k ) ), H );
+          return sun * ( vec3( 0.050, 0.043, 0.037 ) * pow( max( 0.0, 1.0 - a * a ), 34.0 ) + vec3( 0.040, 0.022, 0.012 ) * pow( max( 0.0, 1.0 - c * c ), 9.0 ) ) * ( 0.35 + 0.8 * clamp( pStrand, 0.0, 1.4 ) );
+        #else
+          return vec3( 0.0 );
+        #endif
+      }
+      #else
+      vec3 pGloss( vec3 N, vec3 V, vec3 sun ) { return vec3( 0.0 ); }
+      #endif
+`;
 if (!PHYS.includes('pWrap')) console.warn('skin light not patched');
 const VERT = /* glsl */`
 attribute vec4 aBd; varying vec4 vBd;
@@ -45,7 +60,7 @@ const FRAG = /* glsl */`
 #define vMapUv vec2( 0.0 )
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -119,12 +134,12 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     if (p.kind === 'head') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the hem of the scarf lies on the sleeves, it does not sink into them */\nif (pLady > 0.5) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.08 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif');
     if (p.kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif');
     if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (pCold + pSock > 0.5 && dot(aShoeN, aShoeN) > 0.5) objectNormal = aShoeN;').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* in the cold a jacket lies over the shirt: what is under it stays behind the wool, also when the back bends */\nif (pCold > 0.5 && (aBd.w < 0.5 || aBd.w > 2.5 && aBd.w < 3.5) && aBd.y > 0.75) { float mid = 1.0 - smoothstep(0.13, 0.20, abs(aBd.x)); vec4 bj = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.05 * (1.0 - mid * (1.0 - smoothstep(0.82, 0.90, aBd.y) * (1.0 - smoothstep(1.30, 1.36, aBd.y)))) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bj.z / bj.w * gl_Position.w; }\n#endif\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pLady > 0.5 && pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.11 * smoothstep(0.20, 0.34, aBd.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* on the ground: of a woman shoes and ankles too, but never behind the ground */\nif (pSat > 0.5 && aBd.w < 3.5 && (aBd.w > 2.5 || pLady > 0.5 && (aBd.w > 1.5 || (aBd.w > 0.5 && aBd.y < 0.4)))) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + (pLady > 0.5 ? min(0.34, 1.6 * max(0.0, transformed.y)) : 0.16) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (p.kind === 'body' ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n' : '') + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (p.kind === 'body' ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n' : '') + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS + GLOSS)
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
       vec4 dA = texture2D( pMap, vMapUv * 3.0 );
       #ifdef P_HAIR
-        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.55 ), vec3( 1.15 ), lock ) + vec3( 0.020, 0.013, 0.009 ) * lock; } /* dark brown in the sun, not a black hole */
+        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; pStrand = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 26.0; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.8 ), vec3( 1.6 ), lock ) + vec3( 0.016, 0.011, 0.008 ) * ( 0.4 + lock ); } /* dark brown in the sun, not a black hole */
       #else
         pEyeK = step( 3.5, vBd.w ); float k1 = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ), k2 = step( 1.5, vBd.w ) * step( vBd.w, 2.5 ), k3 = step( 2.5, vBd.w ) * step( vBd.w, 3.5 );
         #ifdef P_BODY
@@ -134,7 +149,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         pSkin = k1;
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
-          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; diffuseColor.rgb *= mix( 1.0, 0.45 + 1.1 * texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a, hr ); }
+          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.6 + 1.1 * lock ) + vec3( 0.014, 0.0096, 0.007 ) * ( 0.4 + lock ), hr ); }
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.085, 0.05 ), br * ( 0.25 + 0.45 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = k1 * step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
@@ -196,7 +211,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #if defined( P_BODY ) || defined( P_CLOTH )
         {
           float c = 1.0 - pSkin, f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, hem = ( 1.0 - smoothstep( 0.05, 0.62, vBd.y ) ), kn = exp( -pow( ( vBd.y - 0.50 ) / 0.09, 2.0 ) ) * 0.5;
-          float dust = clamp( ( hem + kn * k3 + 0.12 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * c * ( 1.0 - 0.75 * pCold * k2 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.75 );
+          float dust = clamp( ( hem + kn * k3 + 0.12 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * c * ( 1.0 - max( 0.55, 0.75 * pCold ) * k2 ); /* leather is wiped, wool in the snow stays dark */ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.75 );
           #ifdef P_CLOTH
           if ( pWear == 4.0 ) { vec2 s = pSew( vBd.xyz ); diffuseColor.rgb *= ( 0.68 + 0.32 * s.x ) * ( 0.85 + 0.3 * f ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.025, 0.02 ), s.y ); }
           #endif
@@ -245,6 +260,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           #endif
         #endif
         #ifdef P_CLOTH
+          if ( pWear == 0.0 && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = textureLod( pMap, k0, 3.0 ).b; b += ( vec2( textureLod( pMap, kx, 3.0 ).b, textureLod( pMap, ky, 3.0 ).b ) - r ) * 0.02 * near; }
           if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = textureLod( pMap, vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3.0 ).b; b += ( vec2( textureLod( pMap, vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3.0 ).b, textureLod( pMap, vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3.0 ).b ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
@@ -253,9 +269,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif`)
       .replace('#include <opaque_fragment>', /* glsl */`
       #ifdef P_HAIR
-      outgoingLight -= totalSpecular * 0.55;
+      outgoingLight += pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.8;
       #else
-      outgoingLight -= totalSpecular * 0.75 * pHairK; /* the painted hair shows between the cards: no brighter than they are */
+      
+        #ifdef P_HEAD
+      if ( pHairK > 0.0 ) outgoingLight += pHairK * ( pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.85 );
+        #else
+      outgoingLight -= totalSpecular * 0.75 * pHairK;
+        #endif
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
       #endif
       #ifdef USE_CSM
@@ -307,7 +328,7 @@ function press(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, ha
 /** Hair cards get the normals of a round head: with their own flat ones each card mirrored sky and sun as a grey flake. */
 function round(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, mid: THREE.Vector3, size: number) {
   const n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), N = new THREE.Matrix3().setFromMatrix4(M).transpose(), cx = mid.x, cy = mid.y + 0.015 * size, cz = mid.z - 0.085 * size;
-  for (let i = 0; i < n; i++) v.set(bind[i * 4] - cx, bind[i * 4 + 1] - cy, bind[i * 4 + 2] - cz).normalize().applyMatrix3(N).normalize().toArray(o, i * 3); g.setAttribute('normal', new THREE.BufferAttribute(o, 3));
+  for (let i = 0; i < n; i++) { const y = bind[i * 4 + 1] - cy; v.set(bind[i * 4] - cx, y < 0 ? y * 0.3 : y /* a beard is lit from the front, not from below */, bind[i * 4 + 2] - cz).normalize().applyMatrix3(N).normalize().toArray(o, i * 3); } g.setAttribute('normal', new THREE.BufferAttribute(o, 3));
 }
 
 /** Winter shoes: where each point of the front of a foot goes when a closed shoe (the smooth hull around all toes) is drawn over it, and which way it faces there. */
@@ -372,7 +393,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
+export interface CharDef { bones: BoneDef[]; /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** how wide the body is along each bone, three numbers a bone */ girth?: Float32Array; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -397,10 +418,15 @@ export class Library {
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 /** Three numbers a corner, as they are read: many times faster to go through than the attribute itself, which is packed in the file. */
 const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const o = new Float64Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
+/** The edge of the armhole lies close on the shirt and ends on the shoulder. As it was, it stood off a hanging arm like cardboard. */
+function armhole(g: THREE.BufferGeometry, u: number, y0: number) {
+  const p = g.attributes.position, n = g.attributes.normal, o = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), f = u * smooth((Math.abs(x) / u - 0.12) / 0.07) * smooth(((y - y0) / u - 1.14) / 0.16); o[i * 3] = x - n.getX(i) * 0.008 * f - Math.sign(x) * 0.02 * f; o[i * 3 + 1] = y - n.getY(i) * 0.008 * f; o[i * 3 + 2] = p.getZ(i) - n.getZ(i) * 0.008 * f; } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
+}
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 function tuck(meshes: MeshDef[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
-  const bp = body.geo.attributes.position, vp = vest.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764;
+  const bp = body.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764; armhole(vest.geo, u, y0); const vp = vest.geo.attributes.position;
   const ni = new Uint16Array(bi.count * 4), nw = new Float32Array(bi.count * 4), mix = new Map<number, number>(); let v0 = 1e9, v1 = -1e9; for (let i = 0; i < vp.count; i++) { v0 = Math.min(v0, vp.getY(i)); v1 = Math.max(v1, vp.getY(i)); }
   // Weld the seams, then find how firmly each point follows the waistcoat and smooth that over the cloth, so no single point is left behind as a spike.
   const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
@@ -500,7 +526,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     let p: THREE.Object3D | null = m.parent; while (p && !by.has(p.name)) p = p.parent; if (!p) return; const n = m.geometry.attributes.position.count, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
     const geo = m.geometry.clone(); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); r.push({ geo, mat: m.material, joints: [by.get(p.name)!], inv: [p.matrixWorld.clone().invert().multiply(m.matrixWorld)] });
   }); return r; };
-  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world); if (skinned) { meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ for (const m of [...meshes, ...far]) for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name)); } const box = new THREE.Box3().setFromObject(scene); return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
+  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world), box = new THREE.Box3().setFromObject(scene); if (skinned) { for (const m of [...meshes, ...far]) if (/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name)) outward(m.geo); hang(bones, meshes, world, CLOTH); meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ for (const m of [...meshes, ...far]) for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name)); } return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
 
 function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Library {
@@ -537,12 +563,21 @@ const defs = new Map<string, Promise<{ def: CharDef; lib: Library }>>(); let lib
 const TOP = /_(head|hat|cap|opacity|hair|beard)/;
 /** The head of one file on the clothes of another. Both must stand on the same bones. */
 function join(h: CharDef, w: CharDef): CharDef {
-  const at = new Map(w.bones.map((b, i) => [b.name, i])); for (const b of h.bones) { const i = at.get(b.name), c = i === undefined ? null : w.bones[i]; if (!c || (!/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name) && c.pos.distanceTo(b.pos) > 0.012)) { console.info('people: skeletons differ, kept whole', b.name); return h; } }
+  const at = new Map(w.bones.map((b, i) => [b.name, i])); for (const b of h.bones) { const i = at.get(b.name), c = i === undefined ? null : w.bones[i]; if (!c || (!/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue|cloth_/.test(b.name) && c.pos.distanceTo(b.pos) > 0.012)) { console.info('people: skeletons differ, kept whole', b.name); return h; } }
   const name = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name, go = (m: MeshDef): MeshDef => ({ ...m, joints: m.joints.map((j) => at.get(h.bones[j].name)!), skin: undefined, flat: undefined }); const mix = (a: MeshDef[], b: MeshDef[]) => [...b.filter((m) => !TOP.test(name(m))), ...a.filter((m) => TOP.test(name(m))).map(go)];
   // the face keeps the bones of its own head
   const bones = w.bones.map((b) => ({ ...b })); for (const b of h.bones) if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name)) { const c = bones[at.get(b.name)!]; c.pos = b.pos; c.quat = b.quat; }
   const f = h.face, k = (i: number) => (i < 0 ? i : at.get(h.bones[i].name)!); const face = f && { ...f, head: k(f.head), eyes: f.eyes.map(k), top: f.top.map(k), low: f.low.map(k), jaw: k(f.jaw), lip: k(f.lip), corner: f.corner.map(k), cheek: f.cheek.map(k), brow: f.brow.map(k), nose: k(f.nose), all: f.all.map(k) };
-  return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face };
+  return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face, girth: w.girth };
+}
+/** Across the bones: trousers like barrels, thick sleeves and a large head made a child of every man. */
+const WIDTH: [RegExp, number][] = [[/Thigh$/, 0.89], [/Calf$/, 0.85], [/Spine$/, 0.95], [/Spine1$/, 0.98], [/Spine2$/, 1.025], [/Forearm$/, 0.9], [/UpperArm$/, 0.98]], HEAD = 0.94, COLLAR = 1.08;
+function grown(d: CharDef) {
+  const B = d.bones, g = (d.girth = new Float32Array(B.length * 3).fill(1)), top = B.findIndex((b) => b.name === 'Bip01_Head');
+  B.forEach((b, i) => {
+    const w = WIDTH.find(([k]) => k.test(b.name)); if (w) g[i * 3 + 1] = g[i * 3 + 2] = w[1]; if (/UpperArm$/.test(b.name)) b.pos.multiplyScalar(COLLAR);
+    let k = i; while (k > top) k = B[k].parent; if (k !== top || b.name.startsWith('cloth_')) return; g.fill(HEAD, i * 3, i * 3 + 3); if (i > top) b.pos.multiplyScalar(HEAD);
+  });
 }
 /** Real clips when the files exist, otherwise procedural ones on the stand-in skeleton. */
 export function library(g: Game) {
@@ -554,12 +589,12 @@ export function library(g: Game) {
 }
 let standLib: Library | null = null;
 export function character(g: Game, model: string): Promise<{ def: CharDef; lib: Library }> {
-  let p = defs.get(model);
+  let p = defs.get(model); Hang.air ??= (g.engine.uniforms?.gWind?.value as THREE.Vector2 | undefined) ?? null;
   if (!p && model.includes('+')) { const [a, b] = model.split('+'); defs.set(model, (p = Promise.all([character(g, a), character(g, b)]).then(([h, w]) => ({ def: join(h.def, w.def), lib: h.lib })))); }
   if (!p && model.endsWith('~')) defs.set(model, (p = character(g, model.slice(0, -1)).then(({ def, lib }) => ({ def: straight(def), lib }))));
   if (!p) defs.set(model, (p = (async () => {
     const L = await library(g);
-    if (L.real) { const [a, b] = await Promise.all([g.assets.model(`characters/${model}.glb`), model === 'hero' || model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1') ? null : g.assets.model(`characters/${model}_lod1.glb`)]); await MeshoptSimplifier.ready; const def = a && readDef(a.scene, b?.scene); if (def) return { def, lib: L.lib }; if (model !== 'man_a') return character(g, 'man_a'); }
+    if (L.real) { const [a, b] = await Promise.all([g.assets.model(`characters/${model}.glb`), model === 'hero' || model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1') ? null : g.assets.model(`characters/${model}_lod1.glb`)]); await MeshoptSimplifier.ready; const def = a && readDef(a.scene, b?.scene); if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model)) grown(def); if (def) return { def, lib: L.lib }; if (model !== 'man_a') return character(g, 'man_a'); }
     const def = standinDef(model); if (!L.real) return { def, lib: L.lib };
     if (!standLib) { standLib = new Library(def.bones.map((b) => b.name), 0); for (const c of standinClips(standLib.names)) standLib.clips.set(c.name, { ...c, loop: LOOPS.has(c.name) }); measureGaits(standLib, def); } return { def, lib: standLib };
   })())); return p;
@@ -603,22 +638,23 @@ export class Rig {
   ikOn = 0; footY = [0, 0]; footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)]; private fy = [0, 0]; private drop = 0;
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0]; /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()]; footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
-  onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
+  /** skirt and scarf, on bones after the last one of the body */ private cloth: Hang | null; private body: number;
+  onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0; /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
-  /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
+  /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; /** something else moves his body, into a car: with recorded steps he just stands */ still = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
   /** for each foot, all in the world: how far from its place in the clip (x, z, turn a), held to a spot (px, pz, pa), and a step from (sx, sz, sa), t 0..1 */ private held = [0, 1].map(() => ({ x: 0, z: 0, a: 0, on: false, t: 1, px: 0, pz: 0, pa: 0, wx: 0, wz: 0, sx: 0, sz: 0, sa: 0 }));
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
-    const n = def.bones.length; this.mp = new Float32Array(n * 3); this.mq = new Float32Array(n * 4); this.lq = new Float32Array(n * 4); this.li = Int16Array.from(def.bones, (b) => lib.idx.get(b.name) ?? -1); this.pose = new Float32Array(lib.names.length * 4);
+    const n = def.bones.length, first = def.bones.findIndex((b) => b.name.startsWith('cloth_')); this.cloth = Hang.of(def); this.body = first < 0 ? n : first; this.mp = new Float32Array(n * 3); this.mq = new Float32Array(n * 4); this.lq = new Float32Array(n * 4); this.li = Int16Array.from(def.bones, (b) => lib.idx.get(b.name) ?? -1); this.pose = new Float32Array(lib.names.length * 4);
     def.bones.forEach((b, i) => b.quat.toArray(this.lq, i * 4)); this.hip = Math.max(0, def.bones.findIndex((b) => b.name === lib.names[lib.hip])); this.bones = def.bones.map(() => new THREE.Bone()); /* only to count them: matrices() works them out */ def.flat ??= { parent: Int16Array.from(def.bones, (b) => b.parent), pos: Float32Array.from(def.bones.flatMap((b) => b.pos.toArray())) };
     for (const k of K) this.key[k] = def.bones.findIndex((b) => b.name === 'Bip01_' + k || b.name === k); const s = new THREE.Vector3(); def.base.decompose(this.bp, this.bq, s); this.bs = s.y || 1;
-    for (let i = 0; i < n; i++) { const r: number[] = []; for (let j = i + 1; j < n; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
+    for (let i = 0; i < this.body; i++) { const r: number[] = []; for (let j = i + 1; j < this.body; j++) { let p = def.bones[j].parent; while (p > i) p = def.bones[p].parent; if (p === i) r.push(j); } this.kids.push(Int16Array.from(r)); }
     this.skip = Uint8Array.from(lib.names, (x) => (/Finger|Eye|Jaw|Lip|lip|Tongue|Mouth|Masseter|Caninus|Cheek|Nose|Toe/.test(x) ? 1 : 0));
     // one skeleton for all parts with the same joints, else every garment would send the same bones to the graphics chip again
     const parts = [...def.meshes, ...def.low], made = new Map<MeshDef, THREE.Skeleton>(), skeleton = (m: MeshDef) => { const d = (m.skin ??= parts.find((o) => o === m || sameSkin(o, m))!); let sk = made.get(d); if (sk) return sk; made.set(d, (sk = new THREE.Skeleton(d.joints.map((j) => this.bones[j]), d.inv))); const i = this.sk.length, one = sk; this.sk.push(sk); this.dirty.push(true); frames.join(() => this.root, sk, () => { if (!this.dirty[i]) return false; this.dirty[i] = false; this.matrices(d, one.boneMatrices!); return true; }); return sk; };
     const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); frames.bind(me, skeleton(m)); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
     mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
     def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; frames.bind(me, L[0].skeleton); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
-    this.setLod(0);
+    if (def.girth) this.girth = def.girth.slice(); this.setLod(0);
   }
   private shade: (THREE.SkinnedMesh | null)[] = [null, null];
   /** Hair made of cards is cut out by its picture, so it casts its own shadow. */
@@ -716,6 +752,11 @@ export class Rig {
   }
   /** Lasting differences of a face; cheap enough for everybody. */
   private mould() { const F = this.def.face, o = this.shape; if (!F || !o) return; const H = tQ.fromArray(this.mq, F.head * 4).multiply(F.inv), mp = this.mp; for (const i of F.all) { const k = i * 3; va.set(o[k], o[k + 1], o[k + 2]).multiplyScalar(F.size).applyQuaternion(H); mp[k] += va.x; mp[k + 1] += va.y; mp[k + 2] += va.z; } }
+  /** From a clip over to the recorded steps, or back. */
+  private blend(T: Steps, w: number) {
+    const P = this.pose, K = (this.kept ??= new Float32Array(P.length)), to = (this.stepBone ??= Int16Array.from(T.s.bones, (n) => this.lib.idx.get(n) ?? -1)); K.set(P); T.write(P, to); this.px += (T.hx - this.px) * w; this.py += (T.hy - this.py) * w; this.pz += (T.hz - this.pz) * w;
+    for (const j of to) { if (j < 0) continue; const k = j * 4, f = K[k] * P[k] + K[k + 1] * P[k + 1] + K[k + 2] * P[k + 2] + K[k + 3] * P[k + 3] < 0 ? w - 1 : 1 - w; let l = 0; for (let c = k; c < k + 4; c++) { P[c] = P[c] * w + K[c] * f; l += P[c] * P[c]; } l = 1 / Math.sqrt(l || 1); for (let c = k; c < k + 4; c++) P[c] *= l; }
+  }
   /** Bare pose of one clip, used for measuring. */
   poseAt(c: Clip, t: number) { this.sample(c, t, 1, null, false); this.fk(); }
 
@@ -725,12 +766,14 @@ export class Rig {
     const size = this.bs * this.root.scale.y, v = Math.max(0, this.speed) / size; /* short legs take more steps */ const cw = this.crouch;
     // gait: blend the two clips around the current speed, and advance the cycle by distance so that feet stay planted
     const walk = this.scared > 0.5 ? L.get('scared_run') : L.get(this.walk), run = this.scared > 0.5 ? walk : L.get('run'), spr = this.scared > 0.5 ? walk : L.get('sprint'), cr = L.get('crouch_walk');
-    const st = (c: Clip) => (c.speed * c.dur) / c.cycles; const mv = smooth(v / (walk.speed * 0.5)); let lo = walk, hi = walk, h = 0;
+    if (this.heading === null || !this.steps) this.stepW = this.stepping ? 1 : 0; else { if (this.stepW <= 0 && this.stepping) { const k = this.bs * this.root.scale.y, p = this.root.position; this.steps.reset(p.x / k, p.z / k, this.heading); this.lastX = p.x; this.lastZ = p.z; this.vx = this.vz = 0; } this.stepW = Math.min(1, Math.max(0, this.stepW + (this.stepping ? 3 : -3) * dt)); } const sw = this.stepW, T = this.heading === null || sw <= 0 ? null : this.steps; if (!T) this.own = 0; const st = (c: Clip) => (c.speed * c.dur) / c.cycles; const mv = smooth(v / (walk.speed * 0.5)); let lo = walk, hi = walk, h = 0;
     const top = walk.speed * this.pace, brisk = L.get('walk'); if (top < 1.3 && v > top && brisk !== walk && this.scared <= 0.5) { /* a slow walker in a hurry walks briskly before he runs */ lo = walk; hi = brisk; h = smooth((v - top) / 0.4); if (v > brisk.speed * 1.25) { lo = brisk; hi = run; h = smooth((v - brisk.speed * 1.25) / (run.speed - brisk.speed * 1.25)); } } else if (v > top && run !== walk) { if (v < run.speed) { hi = run; h = smooth((v - top) / (run.speed - top)); } else { lo = run; hi = spr; h = Math.min(1, (v - run.speed) / Math.max(0.1, spr.speed - run.speed)); } }
     const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw; const len = Math.max(0.25, stride * Math.max(0.45, mv)); const p0 = this.phase, leap = this.over.some((x) => !x.out && LEAPS.has(x.c.name)), p1 = v * dt / len; this.phase += this.back ? (leap ? -0.35 : -1) * p1 : leap ? Math.min(p1 * 1.2, (Math.ceil(this.phase * 2 - 0.1) / 2 - this.phase) * dt * 8) : p1; /* in the air he takes one long step: the legs open and stay open until he lands on the front foot */
-    if (this.onStep && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
+    if (this.onStep && (!T || cw > 0.5) && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
-    if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } }
+    if (T) { this.follow(T, dt); let o = 1 - cw; for (const x of this.over) if (!x.upper) o *= 1 - smooth(x.w); this.own = o * sw; }
+    if (T && sw >= 1 && cw < 0.999) { this.sample(L.get('idle'), this.idleT, 1, null, coarse); T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1))); this.px = T.hx; this.py = T.hy; this.pz = T.hz; }
+    else if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } if (T) this.blend(T, smooth(sw)); }
     if (cw > 0.001) { const ci = L.get('crouch_idle'), m = smooth(v / (cr.speed * 0.5)); this.sample(ci, this.idleT, cw, null, coarse); this.sample(cr, at(cr), cw * m, null, coarse); }
     if (this.fight > 0.001) { const w = this.fight * (1 - mv) * (1 - cw) * 0.94; this.sample(L.get('punch_l'), 0, w, null, coarse); this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w; }
     if (this.carry > 0.001) { this.sample(L.get('carry_idle'), this.idleT, this.carry, L.upper, coarse); this.sample(L.get('carry_walk'), at(L.get('carry_walk')), this.carry * mv, L.upper, coarse); }
@@ -742,7 +785,7 @@ export class Rig {
       if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); this.write();
+    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
@@ -754,9 +797,9 @@ export class Rig {
     for (let i = 0; i < 2; i++) { const t = this.kick[i], s = i ? 'R' : 'L', on = t > 0 && t < 1; this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity()); this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity()); }
     this.jolt.bend(this.give);
     // whole body: walking direction, then lean about the feet
-    qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs;
+    qc.setFromAxisAngle(Z, this.roll).multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step))).multiply(qa.setFromAxisAngle(UP, this.legYaw)); const T = this.steps, own = this.own; if (T && own > 0) qc.multiply(qa.setFromAxisAngle(UP, T.turn * own)); const bp = vb.copy(this.bp).applyQuaternion(qc), bq = qc.multiply(this.bq), s = this.bs; if (T) { bp.x += T.ox * s * own; bp.z += T.oz * s * own; }
     // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
-    const { parent, pos } = this.def.flat!, hip = this.hip, mods = this.mods, n = parent.length;
+    const { parent, pos } = this.def.flat!, hip = this.hip, mods = this.mods, n = this.body;
     for (let i = 0, o = 0, h = 0; i < n; i++, o += 4, h += 3) {
       const l = li[i] * 4; if (l >= 0) { lq[o] = pose[l]; lq[o + 1] = pose[l + 1]; lq[o + 2] = pose[l + 2]; lq[o + 3] = pose[l + 3]; }
       const p = parent[i], k = p * 4, r = p * 3, top = p < 0, ax = top ? bq.x : mq[k], ay = top ? bq.y : mq[k + 1], az = top ? bq.z : mq[k + 2], aw = top ? bq.w : mq[k + 3]; let x = pos[h], y = pos[h + 1], z = pos[h + 2]; if (i === hip) { x += this.px; y += this.py; z += this.pz; } x *= s; y *= s; z *= s;
@@ -808,6 +851,22 @@ export class Rig {
     if (!any) return; for (let i = 0; i < 2; i++) sT[i].fromArray(mp, F[i] * 3); if (sink > 0.001) for (let i = 1; i < mp.length; i += 3) mp[i] -= sink / S;
     for (let i = 0; i < 2; i++) { const o = H[i], t = sT[i], n = i ? 'R' : 'L'; t.x += (o.x * c - o.z * s) / S; t.z += (o.x * s + o.z * c) / S; if (o.t < 1) t.y += Math.sin(Math.PI * o.t) * (0.045 + 0.08 * Math.hypot(o.sx, o.sz)) * this.bs; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t); qa.fromArray(this.mq, F[i] * 4).premultiply(tR.setFromAxisAngle(UP, o.a)).toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
   }
+  /** Walks with recorded steps instead of the few walking clips. */ steps: Steps | null = null; private stepBone: Int16Array | null = null; /** off: back to the clips, for people who only stand there; it takes a third of a second either way */ stepping = true; private stepW = 1; private kept: Float32Array | null = null; /** how much of the pose is theirs: less while a clip moves the whole body */ private own = 0; /** where the way leads: place (x, z) and direction in the world at each of Steps.times; without it he goes on as he does now */ foresee: ((ahead: Float32Array) => void) | null = null;
+  private lastX = 0; private lastZ = 0; private vx = 0; private vz = 0; private lock = [0, 1].map(() => ({ on: false, lost: false, px: 0, pz: 0, x: 0, z: 0, was: false }));
+  private follow(T: Steps, dt: number) {
+    const P = this.root.position, h = this.heading ?? this.root.rotation.y, S = this.bs * this.root.scale.y, k = 1 - Math.exp(-20 * dt);
+    if (this.still) { const f = Math.exp(-8 * dt), c = Math.cos(h), s = Math.sin(h), x = P.x / S, z = P.z / S; T.x = x + (T.ox * c + T.oz * s) * f; T.z = z + (T.oz * c - T.ox * s) * f; T.yaw = h + T.turn * f; for (let i = 0; i < T.ahead.length; i += 3) { T.ahead[i] = x; T.ahead[i + 1] = z; T.ahead[i + 2] = h; } this.vx = this.vz = 0; this.lastX = P.x; this.lastZ = P.z; T.update(dt, x, z, h, 0); return; } if (dt > 0) { const x = (P.x - this.lastX) / dt, z = (P.z - this.lastZ) / dt; if (Math.hypot(x, z) < 20) { this.vx += (x - this.vx) * k; this.vz += (z - this.vz) * k; } } this.lastX = P.x; this.lastZ = P.z;
+    if (this.foresee) this.foresee(T.ahead); else T.drift(P.x, P.z, h, this.vx, this.vz, this.spin); const A = T.ahead; for (let i = 0; i < A.length; i += 3) { A[i] /= S; A[i + 1] /= S; } T.update(dt, P.x / S, P.z / S, h, Math.hypot(this.vx, this.vz) / S);
+  }
+  /** A foot that stands stays where it came down; the ball of the foot is what holds it, so the heel can lift. */
+  private tread(T: Steps, dt: number) {
+    const k = this.key, F = [k.L_Foot, k.R_Foot], O = [k.L_Toe0, k.R_Toe0], h = this.heading!, mp = this.mp; if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0 || dt <= 0) return; const P = this.root.position, S = this.root.scale.y || 1, c = Math.cos(h), s = Math.sin(h), busy = this.loose || this.still || this.kneel > 0.05 || this.crouch > 0.5 || this.over.some((x) => !x.upper && !x.out);
+    for (let i = 0; i < 2; i++) {
+      const o = this.lock[i], t = O[i] * 3, x = mp[t], z = mp[t + 2], wx = P.x + (x * c + z * s) * S, wz = P.z + (z * c - x * s) * S, on = T.down[i] && !busy; if (on && !o.was) { this.onStep?.(i === 0); o.lost = false; } o.was = on;
+      if (on && !o.on && !o.lost) { o.on = true; o.px = wx + o.x; o.pz = wz + o.z; } if (!on) o.on = false; if (o.on) { o.x = o.px - wx; o.z = o.pz - wz; const d = Math.hypot(o.x, o.z); if (d > 0.2) { o.on = false; o.lost = true; if (d > 0.6) o.x = o.z = 0; } } else { const e = Math.exp(-(busy ? 20 : 13) * dt); o.x *= e; o.z *= e; }
+    }
+    for (let i = 0; i < 2; i++) { const o = this.lock[i]; if (Math.hypot(o.x, o.z) < 0.001) continue; const n = i ? 'R' : 'L', t = sT[i].fromArray(mp, F[i] * 3); t.x += (o.x * c - o.z * s) / S; t.z += (o.x * s + o.z * c) / S; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t); this.refk(F[i], -1); }
+  }
   private feet(dt: number) {
     const k = this.key, F = [k.L_Foot, k.R_Foot]; if (F[0] < 0 || k.L_Thigh < 0) return; const e = 1 - Math.exp(-14 * dt), w = this.ikOn; for (let i = 0; i < 2; i++) this.fy[i] += (Math.max(-0.45, Math.min(0.45, this.footY[i])) * w - this.fy[i]) * e;
     const want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1])); this.drop += (want - this.drop) * e; if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat < 0.004) return;
@@ -819,6 +878,14 @@ export class Rig {
     for (let i = 1; i < mp.length; i += 3) mp[i] -= 0.12 * s * w; for (let i = 0; i < 2; i++) { const n = i ? 'R' : 'L'; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], sT[i].clone(), true);
       // Sole flat on the ground: the foot turns back to how it stands in the bind pose.
       qb.identity(); for (let b = F[i]; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat); qa.fromArray(this.mq, F[i] * 4).slerp(qb, w).normalize().toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
+  }
+  /** The left foot goes ahead, the right one back onto its toes, and the hips come down between them. */
+  private genuflect() {
+    const k = this.key, F = [k.L_Foot, k.R_Foot], O = [k.L_Toe0, k.R_Toe0], w = Math.min(1, this.kneel), s = this.bs, mp = this.mp, hip = this.hip * 3; if (F[0] < 0 || k.L_Thigh < 0) return;
+    const y = this.lib.ankle * s, hx = mp[hip], hz = mp[hip + 2], a = smooth(w / 0.55), b = smooth((w - 0.22) / 0.6), down = 0.425 * s * smooth((w - 0.08) / 0.92);
+    sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y, hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s; sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s, hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
+    for (let i = 1; i < mp.length; i += 3) mp[i] -= down;
+    for (let i = 0; i < 2; i++) { const n = i ? 'R' : 'L'; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], sT[i].clone(), true); this.level(F[i], i ? b : a); if (!i || b < 0.01) continue; const tip = (f: number, x: number) => { qa.fromArray(this.mq, f * 4).premultiply(qb.setFromAxisAngle(X, x * b)).toArray(this.mq, f * 4); this.refk(f, -1); }; tip(F[1], 1.05); if (O[1] >= 0) tip(O[1], -1.05); }
   }
   /** A foot on a pedal, a peg or the ground beside the bike. */
   private rest(i: number) {
