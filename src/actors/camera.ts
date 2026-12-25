@@ -9,19 +9,26 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 const ease = (x: number, v: { v: number }, to: number, time: number, dt: number) => { const o = 2 / time, q = o * dt, e = 1 / (1 + q + 0.48 * q * q + 0.235 * q * q * q), c = x - to, m = (v.v + o * c) * dt; v.v = (v.v - o * m) * e; return to + (c + m) * e; };
 export const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _l = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0);
-/** turn, rise and shoulder (1 right, -1 left) */ const AROUND = [[0, 0, -1], [0, 0.3, 1], [0.35, 0.1, 1], [-0.35, 0.1, 1], [0, 0.6, 1], [0.7, 0.2, 1], [-0.7, 0.2, 1], [0, 0.9, 1], [1.15, 0.25, 1], [-1.15, 0.25, 1]];
-const ID = { x: 0, y: 0, z: 0, w: 1 };
+/** turn, rise and shoulder (1 right, -1 left) */ const AROUND = [[0, 0, -1], [0, -0.2, 1], [0, 0.3, 1], [0, -0.42, 1], [0.35, 0.1, 1], [-0.35, 0.1, 1], [0, 0.6, 1], [0.7, 0.2, 1], [-0.7, 0.2, 1], [0, 0.9, 1], [1.15, 0.25, 1], [-1.15, 0.25, 1], [1.6, 0.2, 1], [-1.6, 0.2, 1], [2.2, 0.2, 1], [-2.2, 0.2, 1]];
+/** The same for a vehicle, from the easiest view to the farthest round. */ const ROUND = [[0, -0.12, 1], [0, 0.3, 1], [0.5, 0.05, 1], [-0.5, 0.05, 1], [0.95, 0.08, 1], [-0.95, 0.08, 1], [0, 0.7, 1], [1.45, 0.1, 1], [-1.45, 0.1, 1], [2.1, 0.1, 1], [-2.1, 0.1, 1], [2.8, 0.1, 1]];
+/** Places on a vehicle that should be seen: along its length, and up to its roof. */ const BODY = [[-0.38, 0.5], [0, 0.5], [0.38, 0.5], [-0.38, 0.88], [0, 0.88], [0.38, 0.88]];
+const HIDES = SOLID | G.COVER, ID = { x: 0, y: 0, z: 0, w: 1 };
 
 export class Camera implements CameraRig {
   yaw = 0; pitch = -0.12; mode: CameraRig['mode'] = 'follow';
   /** Extra step to the right, to see past something carried or led. */ beside = 0;
   /** 0..1: over the shoulder and closer, along the barrel of a rifle. */ scope = 0;
+  /** 1 while he drives with guns on the roof: the view stands higher, over them. */ mount = 0; private high = 0; /** Somebody aims: the view does not swing back behind the car. */ stay() { this.idle = 0; }
+  /** The view while he aims on foot: metres behind the shoulder, to its side, above, and the angle of view. */ aimed = { back: 1.7, side: 0.62, up: 0, fov: 39 }; /** 1 right shoulder, -1 left */ shoulder = 1; over = 1; private overT = 0;
+  /** Out of his own eyes while he holds a gun: where they are in the world, how far the view has gone there, the angle of view. */ eye: { p: THREE.Vector3; k: number; fov: number } | null = null; /** where the view would be without that */ third = new THREE.Vector3();
+  /** Added to where he looks: the jump of a shot, an unsteady hand; and a roll. */ off = { yaw: 0, pitch: 0, roll: 0 }; /** × speed of mouse and stick; null: by `scope` */ speed: number | null = null; /** V does something else now */ keep = false;
   /** 0 near, 1 far, 2 first person */ view = 1; private ball = new RAPIER.Ball(0.2); private feeler = new RAPIER.Ball(0.12);
   private sy = 0; private sp = -0.12; private pivot = new THREE.Vector3(); private dist = 3.4; private clear = 3.4; private fov = 60; private side = 0.45; private idle = 0; private snap = true; private lag = 0; private ph = 0;
   private trauma = 0; private decay = 1; private shots: CameraShot[] = []; private si = 0; private st = 0; private hold = false; private done: (() => void) | null = null; private age = 0;
   private zoom = 1; private zoomT = 1; private onShot: (() => void) | null = null; private before = 1; private wasV = false; private lastSpeed = 0; /** 1 just after he got into or out of a vehicle, 0 a second later: the view glides over */ private glide = 0; private tilt = 0; private vd = { v: 0 }; private vt = { v: 0 }; private vl = { v: 0 }; private vs = { v: 0 }; private follow = new THREE.Vector3(); private shift = new THREE.Vector3(); private want = 3.5; private want0 = 3.5; private lastYaw = 0; private spin = 0;
   constructor(private g: Game) { if (g.q.get('cam')) this.mode = 'free'; }
-  get first() { return this.mode === 'photo' || (this.mode === 'follow' && this.view === 2); }
+  get first() { return this.mode === 'photo' || (this.mode === 'follow' && this.view === 2 && !this.eye); }
+  /** Free metres behind the shoulder. */ get room3() { return this.clear; }
   get zoomed() { return this.zoom; }
   shake(amp: number, secs: number) { if (amp >= this.trauma) { this.trauma = Math.min(1.5, amp); this.decay = this.trauma / Math.max(0.05, secs); } }
   /** Jump straight behind the subject. */
@@ -39,69 +46,99 @@ export class Camera implements CameraRig {
   private thin(c: InstanceType<typeof RAPIER.Collider>) {
     let v = this.slim.get(c.handle); if (v === undefined) { const s = c.shape as unknown as { halfExtents?: { x: number; z: number }; radius?: number; halfHeight?: number }; v = s.halfExtents ? s.halfExtents.x < 0.3 && s.halfExtents.z < 0.3 : s.radius !== undefined && s.halfHeight !== undefined && s.radius < 0.32; if (this.slim.size > 4000) this.slim.clear(); this.slim.set(c.handle, v); } return v;
   }
-  private wide = (c: InstanceType<typeof RAPIER.Collider>) => !this.thin(c); private car = false;
+  /** A shelf he leans against does not hold the view inside him. */ private start = { x: 0, y: 0, z: 0 };
+  private wide = (c: InstanceType<typeof RAPIER.Collider>) => { if (c.collisionGroups() >>> 16 !== G.SHELF) return !this.thin(c); const q = c.projectPoint(this.start, true), p = q?.point; return !!q && !q.isInside && Math.hypot(p!.x - this.start.x, p!.y - this.start.y, p!.z - this.start.z) > 0.21; }; /** the last sweep met something the view may pass for a moment: a car, a roof of cloth or goods */ private car = false;
   /** Free distance along a ray for a small ball. */
-  private sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball) { /* on foot the view also stays out of cars and trucks */
-    const h = this.g.physics.world.castShape({ x: from.x, y: from.y, z: from.z }, ID, { x: dir.x, y: dir.y, z: dir.z }, shape, 0, max, true, undefined, groups(0xffff, this.wasV ? SOLID : SOLID | G.VEHICLE), undefined, undefined, this.wide); this.car = !!h && (h.collider.collisionGroups() >>> 16 & G.VEHICLE) !== 0; return h ? Math.max(0, h.time_of_impact - 0.02) : max;
+  private sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball, mask: number = this.wasV ? HIDES : HIDES | G.SHELF | G.VEHICLE) { /* on foot the view also stays out of cars and trucks */
+    const o = this.start; o.x = from.x; o.y = from.y; o.z = from.z; const h = this.g.physics.world.castShape(o, ID, { x: dir.x, y: dir.y, z: dir.z }, shape, 0, max, true, undefined, groups(0xffff, mask), undefined, undefined, this.wide); this.car = !!h && (h.collider.collisionGroups() >>> 16 & (G.VEHICLE | G.COVER | G.SHELF)) !== 0; return h ? Math.max(0, h.time_of_impact - 0.02) : max;
   }
   /** Free length from the hero's head to a place `len` behind the shoulder: the boom starts inside him, never in what he brushes past. Its direction stays in _l. */
   private boom(yaw: number, pitch: number, side: number, len: number, from = this.pivot) { const c = Math.cos(pitch); _l.set(-Math.sin(yaw) * c * len - Math.cos(yaw) * side, -Math.sin(pitch) * len, -Math.cos(yaw) * c * len + Math.sin(yaw) * side); const L = _l.length(); _l.multiplyScalar(1 / L); return this.sweep(from, _l, L) * (len / L); }
   /** 1 in a small room, 0 outside and in halls: closer to him and wider, so that the walls seldom push. */ private inside = 0; private rear = 0; private turn = 0; private lift = 0; private turnTo = 0; private liftTo = 0; private hand = 1; private probe = 0;
   /** Where his head will be in the next moment: the view is already turned when he steps behind something. */ private soon = new THREE.Vector3();
   /** Free length of the boom for a view turned by `t` and raised by `l`. */
-  private room(yaw: number, t: number, l: number, need: number, s = 1) { return this.boom(yaw + t, Math.max(-1.2, this.sp - l), 0.42 * s, need, this.soon); }
+  private room(yaw: number, t: number, l: number, need: number, s = 1) { return this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, this.soon); }
   /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. */
   private avoid(yaw: number) {
     const need = 2.5 - 1.1 * this.inside, was = this.turnTo || this.liftTo || this.hand < 0; if (this.room(yaw, 0, 0, need + (was ? 0.3 : 0)) >= need - 0.05 + (was ? 0.3 : 0)) { this.turnTo = this.liftTo = 0; this.hand = 1; return; } const now = this.room(yaw, this.turnTo, this.liftTo, need, this.hand); if (was && now >= need - 0.05) return;
     let b = now + 0.4; for (const [t, l, s] of AROUND) { const d = this.room(yaw, t, l, need, s); if (d > b) { b = d; this.turnTo = t; this.liftTo = l; this.hand = s; if (d >= need - 0.05) return; b += 0.1; } }
   }
+  /** Getting in beside a wall or under a roof: how well a view shows the vehicle, 1 when all of it is seen from far enough. */
+  private shows(yaw: number, t: number, l: number, s: Subject) {
+    const need = this.want * 0.62, d = this.boom(yaw + t, Math.max(-1.2, Math.min(0.1, this.sp - l)), 0, this.want), P = this.g.physics, c = Math.sin(s.yaw), e = Math.cos(s.yaw); _a.copy(this.pivot).addScaledVector(_l, d); let n = 0;
+    for (const [a, h] of BODY) { _r.copy(s.pos); _r.x += c * a * s.len; _r.y += h * s.top; _r.z += e * a * s.len; _r.sub(_a); const L = _r.length(); if (!P.raycast(_a, _r.multiplyScalar(1 / L), L, HIDES)) n++; } return Math.min(1, d / need) * 0.5 + (n / BODY.length) * 0.5;
+  }
+  private round(yaw: number, s: Subject) {
+    if (Math.abs(s.speed) > 7) { this.turnTo = this.liftTo = 0; return; } const was = this.turnTo || this.liftTo, free = this.shows(yaw, 0, 0, s); if (free > (was ? 0.97 : 0.88)) { this.turnTo = this.liftTo = 0; return; }
+    const now = was ? this.shows(yaw, this.turnTo, this.liftTo, s) : free; if (was && now > 0.88) return; let b = now + 0.08; for (const [t, l] of ROUND) { const d = this.shows(yaw, t, l, s); if (d > b) { b = d + 0.02; this.turnTo = t; this.liftTo = l; if (d > 0.93) return; } }
+  }
+  private turned = false;
+  /** Mouse and stick turn the view. Whoever poses the hero by it calls this first, so that the gun does not come a frame late. */
+  steer(dt: number) {
+    const g = this.g, inp = g.input, m = inp.mouse, blocked = g.ui.blocking === true || !g.started, k = 0.0021 * (g.settings.sens || 1) * (this.mode === 'photo' ? 1 / this.zoom : this.speed ?? 1 - 0.42 * this.scope);
+    if (!blocked) { if (m.dx || m.dy) this.idle = 0; else this.idle += dt; this.yaw -= m.dx * k; this.pitch -= m.dy * k * (g.settings.invertY ? -1 : 1); if (inp.pressed('KeyV') && this.mode === 'follow' && !this.keep) { this.view = (this.view + 1) % 3; this.snap = this.view !== 1; } } this.pitch = Math.max(-1.25, Math.min(this.first || this.eye ? 1.25 : 0.85, this.pitch));
+  }
+  /** Light smoothing: enough to hide mouse steps, not enough to feel late. */
+  private settle(dt: number) { const k = this.view === 2 || this.eye ? 60 : 32 + 28 * this.scope; this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-k * dt)); this.sp = damp(this.sp, this.pitch, k, dt); if (this.snap) { this.sy = this.yaw; this.sp = this.pitch; } }
+  /** The view of this frame, before anything is posed; `look()` tells where it goes. */
+  ahead(dt: number) { if (this.mode !== 'follow') return; this.steer(dt); this.settle(dt); this.turned = true; }
+  get lookYaw() { return this.sy + this.off.yaw; } get lookPitch() { return this.sp + this.off.pitch; }
+  /** Turns the view by so much at once, without smoothing. */ nudge(yaw: number, pitch: number) { this.yaw += yaw; this.sy += yaw; this.pitch += pitch; this.sp += pitch; }
   update(dt: number, s: Subject) {
     const g = this.g, inp = g.input, cam = g.camera; inp.photo = this.mode === 'photo'; if (this.mode === 'free') return; this.age += dt;
     if (this.mode === 'cinematic') { this.cine(dt); this.applyShake(dt); return; }
-    const m = inp.mouse, blocked = g.ui.blocking === true || !g.started, k = 0.0021 * (g.settings.sens || 1) * (this.mode === 'photo' ? 1 / this.zoom : 1 - 0.42 * this.scope);
-    if (!blocked) { if (m.dx || m.dy) this.idle = 0; else this.idle += dt; this.yaw -= m.dx * k; this.pitch -= m.dy * k * (g.settings.invertY ? -1 : 1); if (inp.pressed('KeyV') && this.mode === 'follow') { this.view = (this.view + 1) % 3; this.snap = this.view !== 1; } }
-    this.pitch = Math.max(-1.25, Math.min(this.first ? 1.25 : 0.85, this.pitch));
+    this.ride(dt, s);
+    const blocked = g.ui.blocking === true || !g.started, ready = this.turned; this.turned = false; if (!ready) this.steer(dt);
     if (s.vehicle !== this.wasV) { this.wasV = s.vehicle; this.idle = 9; this.before = this.view; if (s.vehicle) this.lag = 0; this.glide = this.snap ? 0 : 1; this.want0 = this.want; } else this.glide = this.snap ? 0 : Math.max(0, this.glide - dt * 1.5); const over = this.glide * this.glide * (3 - 2 * this.glide);
     if (this.mode === 'photo') { this.photoCam(dt, s, blocked); this.applyShake(dt); return; }
     /* backing out of a spot keeps the view; only a long way backwards turns it round */ this.rear = s.vehicle && s.speed < -1 && !inp.down('KeyW') ? this.rear + dt : 0;
     const back = inp.down('KeyX') && !blocked ? Math.PI : 0; const v = Math.abs(s.speed);
-    if (s.vehicle && this.idle > 2 && v > 1.5) { const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0); this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt); }
-    // light smoothing: enough to hide mouse steps, not enough to feel late
-    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-(this.view === 2 ? 60 : 32) * dt)); this.sp = damp(this.sp, this.pitch, this.view === 2 ? 60 : 32, dt); if (this.snap) { this.sy = this.yaw; this.sp = this.pitch; }
-    if (this.view === 2) { const yaw = this.sy + back; cam.position.copy(s.head); cam.position.x += Math.sin(s.eyeYaw) * 0.12; cam.position.z += Math.cos(s.eyeYaw) * 0.12; cam.position.y += 0.07; this.dry(); this.look(yaw, this.sp); this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) : 68 - 26 * this.scope, 6 + 8 * this.scope, dt)); this.snap = false; this.applyShake(dt); return; }
+    if (s.vehicle && this.idle > (this.mount ? 5 : 2) && v > 1.5) { const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0); this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt); }
+    if (!ready) this.settle(dt); const E = !s.vehicle && this.mode === 'follow' ? this.eye : null, ek = E ? E.k : 0;
+    if (this.view === 2 && E) { cam.position.copy(E.p); this.dry(); this.look(this.lookYaw, this.lookPitch); this.setFov(E.fov, 0.05); this.snap = false; this.applyShake(dt); return; }
+    if (this.view === 2) { const yaw = this.sy + back; cam.position.copy(s.head); cam.position.x += Math.sin(s.eyeYaw) * 0.12; cam.position.z += Math.cos(s.eyeYaw) * 0.12; cam.position.y += 0.07; this.dry(); this.look(yaw, this.sp); this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) * (1 - this.scope) - 30 * this.scope : 68 - 26 * this.scope, 6 + 8 * this.scope, dt)); this.base = this.fov; this.snap = false; this.applyShake(dt); return; }
     const yaw = this.sy + back, near = this.view === 0;
     // pivot: follows closely sideways, softly in height so that stairs and kerbs do not shake the view
-    const h = s.aim * 0.14 + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42); const acc = dt > 0 ? (v - this.lastSpeed) / dt : 0; this.lastSpeed = v; this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * 0.07 + v * 0.012)) : 0, 3, dt);
-    _a.copy(s.pos); _a.y += h; const p = this.follow; if (this.glide === 1) { this.shift.copy(this.pivot).sub(_a); p.copy(_a); } if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a); else { const kx = s.vehicle ? 26 : 20; p.x = damp(p.x, _a.x, kx, dt); p.z = damp(p.z, _a.z, kx, dt); p.y = damp(p.y, _a.y, s.vehicle ? 9 : 10, dt); }
+    this.high = this.snap ? this.mount : damp(this.high, this.mount, 4, dt); const lens = s.vehicle ? 0 : this.scope, h = this.high * 0.75 + s.aim * 0.14 + this.aimed.up * lens + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42); const acc = dt > 0 ? (v - this.lastSpeed) / dt : 0; this.lastSpeed = v; this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * 0.07 + v * 0.012)) : 0, 3, dt);
+    _a.copy(s.pos).add(this.lean); _a.y += h; const p = this.follow; if (this.glide === 1) { this.shift.copy(this.pivot).sub(_a); p.copy(_a); } if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a); else { const kx = s.vehicle ? 26 : 20; p.x = damp(p.x, _a.x, kx, dt); p.z = damp(p.z, _a.z, kx, dt); p.y = damp(p.y, _a.y, s.vehicle ? 9 : 10, dt); }
     _b.copy(this.pivot); this.pivot.copy(p).addScaledVector(this.shift, over); /* its way in the next moment */ if (dt > 0) _b.subVectors(this.pivot, _b).multiplyScalar(Math.min(1, 0.16 / dt)); if (_b.lengthSq() > 4) _b.setLength(2); if (this.snap || this.glide === 1) _b.set(0, 0, 0);
     const pinch = !s.vehicle && this.clear < 1.3 && this.clear < this.dist + 0.3; /* squeezed against something: step out quickly */
     { const R = g.world.roomSound, to = R?.kind && !s.vehicle ? Math.max(0, Math.min(1, (7.5 - Math.min(R.w, R.d)) / 3.5)) : 0; this.inside = this.snap ? to : damp(this.inside, to, 2.6, dt); }
-    if (s.vehicle || s.aim > 0.3 || this.scope > 0.3) { this.turnTo = this.liftTo = 0; this.hand = 1; } else if (--this.probe <= 0) { this.probe = pinch ? 2 : 6; const L = _b.length() * 1.6; this.soon.copy(this.pivot); if (L > 0.05) { _a.copy(_b).normalize(); this.soon.addScaledVector(_a, this.sweep(this.pivot, _a, L)); } this.avoid(yaw); }
-    if (this.snap) { this.turn = this.turnTo; this.lift = this.liftTo; this.vd.v = this.vt.v = this.vl.v = 0; } else { const time = pinch ? 0.12 : 0.32; this.turn = ease(this.turn, this.vt, this.turnTo, time, dt); this.lift = ease(this.lift, this.vl, this.liftTo, time, dt); } const vy = yaw + this.turn, vp = Math.max(-1.2, this.sp - this.lift);
+    if (s.vehicle && !s.bike && this.scope < 0.3) { this.hand = 1; if (--this.probe <= 0) { this.probe = 6; this.round(yaw, s); } } else if (s.vehicle || s.aim > 0.3 || this.scope > 0.3) { this.turnTo = this.liftTo = 0; this.hand = 1; if (lens > 0.3) this.choose(yaw, dt); } else if (--this.probe <= 0) { this.probe = pinch ? 2 : 6; const L = _b.length() * 1.6; this.soon.copy(this.pivot); if (L > 0.05) { _a.copy(_b).normalize(); this.soon.addScaledVector(_a, this.sweep(this.pivot, _a, L)); } this.avoid(yaw); }
+    if (this.snap) { this.turn = this.turnTo; this.lift = this.liftTo; this.vd.v = this.vt.v = this.vl.v = 0; } else { const way = Math.abs(this.turnTo - this.turn), time = pinch ? 0.12 * Math.max(1, way * 2.2) : (s.vehicle ? (this.turnTo || this.liftTo ? 0.9 : 1.4) : 0.32) * Math.max(1, way); this.turn = ease(this.turn, this.vt, this.turnTo, time, dt); this.lift = ease(this.lift, this.vl, this.liftTo, time, dt); } const vy = yaw + this.turn, vp = Math.max(-1.2, this.sp - this.lift);
     _f.set(Math.sin(vy) * Math.cos(vp), Math.sin(vp), Math.cos(vy) * Math.cos(vp));
     const base = s.vehicle ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) + Math.min(1.6, v * 0.055) + this.lag : (near ? 2.05 - 0.4 * this.inside : 3.5 - 1.55 * this.inside) + Math.min(0.45, v * 0.07) * (1 - this.inside) + s.aim * 0.55 + (s.far ?? 0);
-    let want = base * (this.sp > 0.1 ? 1 - Math.min(0.45, (this.sp - 0.1) * 0.7) : 1); if (this.scope > 0.01 && !s.vehicle) want += (1.7 - want) * this.scope; want = this.want = want + (this.want0 - want) * over; this.side = ease(this.side, this.vs, s.vehicle ? 0 : ((near ? 0.52 : 0.42 + s.aim * 0.12) + 0.2 * this.scope) * this.hand + this.beside, 0.35 - 0.2 * this.scope, dt);
-    /* also free behind the place it wants, while it is still further away: then it can glide in instead of jumping */ const far = Math.max(want, this.snap ? 0 : Math.min(this.dist, 14)), free = this.boom(vy, vp, (this.side * far) / want, far), car = this.car && free < far - 0.05, K = Math.hypot(this.side, want) / want; _r.copy(_l);
+    let want = base * (this.sp > 0.1 ? 1 - Math.min(0.45, (this.sp - 0.1) * 0.7) : 1); if (this.scope > 0.01) want += ((s.vehicle ? want * 0.8 : this.aimed.back) - want) * this.scope; want = this.want = want + (this.want0 - want) * over; this.side = ease(this.side, this.vs, s.vehicle ? 0 : (near ? 0.52 : 0.42 + s.aim * 0.12) * (1 - lens) * this.hand + this.aimed.side * lens * this.over + this.beside, 0.35 - 0.24 * this.scope, dt);
+    /* also free behind the place it wants, while it is still further away: then it can glide in instead of jumping */ const far = Math.max(want, this.snap ? 0 : Math.min(this.dist, 14)), free = this.boom(vy, vp, (this.side * far) / want, far), car = this.car && free < far - 0.05, K = Math.hypot(this.side, want) / want; _r.copy(_l); /* a wall behind them stops it all the same */ const wall = car ? this.sweep(this.pivot, _r, far * K, this.ball, SOLID) / K : free;
     // feelers beside the boom ease the camera in before the wall arrives
     let soft = want; if (free >= want - 0.05) for (const a of [-0.32, 0.32]) { _a.copy(_l).applyAxisAngle(_u, a); const d = this.sweep(this.pivot, _a, want, this.feeler); if (d < want) soft = Math.min(soft, Math.max(d * 1.25, want * 0.72)); }
     /* and what the view swings or walks behind in the next moment: it moves in before that is in between */
     const spin = dt > 0 && !this.snap ? wrap(vy - this.lastYaw) / dt : 0; this.lastYaw = vy; this.spin = damp(this.spin, spin, 20, dt); let ahead = want; if (!this.snap && !car && (Math.abs(this.spin) > 0.15 || _b.lengthSq() > 0.01)) { _a.copy(_r).applyAxisAngle(_u, Math.max(-0.6, Math.min(0.6, this.spin * 0.16))); _b.add(this.pivot); const L = want * K, d = this.sweep(_b, _a, L, this.feeler) / K; if (d < want - 0.05) ahead = Math.max(d - 0.1, 0.9); }
-    const goal = Math.min(free, soft, want, ahead); if (this.snap) this.dist = goal; else if (free < this.dist - 0.01 && car) this.dist = ease(this.dist, this.vd, Math.min(free, want), 0.14 + Math.min(0.4, (this.dist - free) * 0.06), dt); else if (free < this.dist - 0.01) this.dist = Math.max(free < 0.5 ? free : 0.35, Math.min(this.dist, damp(this.dist, free, 45, dt), free + 0.12)), this.vd.v = 0; else this.dist = ease(this.dist, this.vd, goal, goal < this.dist || this.dist < 1.3 ? (ahead < want ? 0.1 : 0.2) : 0.5, dt); this.clear = free;
-    /* a wall in between: at once. A car: a moment later, and never into the hero's head. */ if (this.dist > free && !car) { this.dist = free; this.vd.v = Math.min(0, this.vd.v); } if (car) this.dist = Math.max(this.dist, 0.95); cam.position.copy(this.pivot).addScaledVector(_r, this.dist * K);
+    const goal = Math.min(free, soft, want, ahead); if (this.snap) this.dist = goal; else if (free < this.dist - 0.01 && car) this.dist = ease(this.dist, this.vd, Math.min(free, want), 0.14 + Math.min(0.4, (this.dist - free) * 0.06), dt); else if (free < this.dist - 0.01) this.dist = Math.max(free < 0.5 ? free : 0.35, Math.min(this.dist, damp(this.dist, free, 45, dt), free + 0.12)), this.vd.v = 0; else { const T = lens > 0.02 ? 0.09 : goal < this.dist || this.dist < 1.3 ? (ahead < want ? 0.1 : 0.2) : 0.5, left = goal - this.dist; /* coming fast it has to brake in time, or it runs past and stops dead at the end of its room */ this.dist = ease(this.dist, this.vd, goal, this.vd.v > 0 && left > 0 ? Math.max(0.04, Math.min(T, (2 * left) / this.vd.v)) : T, dt); } this.clear = free;
+    /* a wall in between: at once. A car: a moment later, and never into the hero's head. */ if (this.dist > free && !car) { this.dist = free; this.vd.v = Math.min(0, this.vd.v); } if (car) this.dist = Math.min(wall, Math.max(this.dist, 0.95)); cam.position.copy(this.pivot).addScaledVector(_r, this.dist * K);
     const w = g.world; if (s.pos.y > w.heightAt(s.pos.x, s.pos.z) - 0.4) { const gy = w.heightAt(cam.position.x, cam.position.z) + 0.28; if (cam.position.y < gy) cam.position.y = gy; } this.dry();
-    this.tilt = this.snap ? (s.vehicle ? 0.03 : 0) : damp(this.tilt, s.vehicle ? 0.03 : s.aim * 0.05, 6, dt); this.look(vy, vp - this.tilt); this.setFov(damp(this.fov, s.vehicle ? 60 + Math.min(20, Math.max(0, v - 5) * 0.72) : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3 - 19 * this.scope, 4 + 9 * this.scope, dt)); this.snap = false; this.applyShake(dt);
+    this.tilt = this.snap ? (s.vehicle ? 0.03 : 0) : damp(this.tilt, s.vehicle ? 0.03 : s.aim * 0.05, 6, dt); this.third.copy(cam.position); if (ek > 0) this.into(E!, cam.position); this.look(vy + this.off.yaw, vp - this.tilt + this.off.pitch);
+    this.base = damp(this.base, s.vehicle ? 60 + Math.min(20, Math.max(0, v - 5) * 0.72) * (1 - this.scope) - 26 * this.scope : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3, 4 + 9 * this.scope, dt); let f = this.base + (this.aimed.fov - this.base) * lens; if (E) f += (E.fov - f) * ek; this.setFov(f, 0.2 - 0.15 * Math.min(1, ek * 1.6)); this.snap = false; this.applyShake(dt);
+  }
+  /** The way from behind him into his eyes goes round beside his head, not through it. */
+  into(E: { p: THREE.Vector3; k: number }, out: THREE.Vector3) { const k = E.k, y = this.lookYaw, s = 1.2 * k * k * (1 - k) * this.over; out.lerpVectors(this.third, E.p, k); out.x -= Math.cos(y) * s; out.z += Math.sin(y) * s; return out; }
+  /** He leans out from behind a wall: how far he is from where he stands, and on which side the view goes with him. */ readonly lean = new THREE.Vector3(); leanTo = 0;
+  private base = 58;
+  /** Which shoulder the view goes over while he aims: the one he chose, or the other when something stands there. */
+  private choose(yaw: number, dt: number) {
+    if ((this.overT -= dt) > 0) return; this.overT = 0.12; const L = this.aimed.back, room = (s: number) => this.boom(yaw, this.sp, this.aimed.side * s, L) / L, own = this.leanTo || this.shoulder, mine = room(own); if (this.over === own ? mine < 0.6 && room(-own) > mine + 0.3 : mine > 0.92) { this.over = this.over === own ? -own : own; this.overT = 0.5; }
   }
   /** Never below a lake: its surface can only be seen from above. */
   private dry() { const w = this.g.world; if (!w.atLakes) return; const c = this.g.camera.position, y = w.lakeLevel?.(c.x, c.z); if (y != null && c.y < y + 0.25) c.y = y + 0.25; }
   /** True when the camera sits so close that the hero would fill the screen. */
   /** Work looks out of his own eyes for a while. */ eyes = false;
-  get tight() { return this.eyes || (this.mode === 'follow' && this.view !== 2 && this.dist < 0.75); }
+  get tight() { return this.eyes || (this.mode === 'follow' && this.view !== 2 && this.dist < 0.75 && !(this.eye && this.eye.k > 0.3)); }
   private look(yaw: number, pitch: number) { const c = this.g.camera; c.up.set(0, 1, 0); _l.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).add(c.position); c.lookAt(_l); }
-  private setFov(f: number) { this.fov = f; if (this.mode === 'follow') f += this.g.settings.fov ?? 0; const c = this.g.camera; if (Math.abs(c.fov - f) > 0.02) { c.fov = f; c.updateProjectionMatrix(); } }
+  private setFov(f: number, near = 0.2) { this.fov = f; if (this.mode === 'follow') f += (this.g.settings.fov ?? 0) * Math.min(1, Math.max(0, (f - 12) / 46)); const c = this.g.camera; if (Math.abs(c.fov - f) > 0.02 || c.near !== near) { c.fov = f; c.near = near; c.updateProjectionMatrix(); } }
   private photoCam(dt: number, s: Subject, blocked: boolean) {
     const m = this.g.input.mouse, c = this.g.camera; this.ph += dt; if (!blocked) { this.zoomT = Math.max(1, Math.min(6, this.zoomT * Math.exp(-m.wheel * 0.16))); if (m.right) this.zoomT = Math.min(6, this.zoomT * Math.exp(dt * 1.4)); } this.zoom = damp(this.zoom, this.zoomT, 8, dt);
     this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-14 * dt)); this.sp = damp(this.sp, this.pitch, 14, dt); c.position.copy(s.pos); c.position.y += 1.62 - s.crouch * 0.45 + Math.sin(this.ph * 1.3) * 0.006; this.dry(); const sw = 0.0035;
-    this.look(this.sy + Math.sin(this.ph * 0.9) * sw + Math.sin(this.ph * 2.3) * sw * 0.4, this.sp + Math.cos(this.ph * 1.1) * sw); this.setFov(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(29)) / this.zoom) * THREE.MathUtils.RAD2DEG);
+    this.look(this.sy + Math.sin(this.ph * 0.9) * sw + Math.sin(this.ph * 2.3) * sw * 0.4, this.sp + Math.cos(this.ph * 1.1) * sw); this.setFov(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(29)) / this.zoom) * THREE.MathUtils.RAD2DEG); this.base = this.fov;
     if (m.leftHit && !blocked && this.age > 0.3) { this.age = 0; const dir = c.getWorldDirection(new THREE.Vector3()); this.g.emit('photo', { pos: c.position.clone(), dir }); this.onShot?.(); this.shake(0.05, 0.12); }
   }
   private cine(dt: number) {
@@ -109,11 +146,17 @@ export class Camera implements CameraRig {
     if (this.done && this.age > 0.35 && (inp.pressed('Space') || inp.pressed('Enter'))) { this.si = this.shots.length - 1; s = this.shots[this.si]; this.st = s.dur; } else this.st += dt;
     while (this.st >= s.dur && this.si < this.shots.length - 1) { this.st -= s.dur; s = this.shots[++this.si]; }
     const t = Math.min(1, this.st / Math.max(0.01, s.dur)), e = s.ease === 'linear' ? t : t * t * t * (t * (6 * t - 15) + 10); const L = (a: number[], b: number[] | undefined, i: number) => a[i] + ((b ?? a)[i] - a[i]) * e;
-    c.position.set(L(s.from, s.to, 0), L(s.from, s.to, 1), L(s.from, s.to, 2)); c.up.set(0, 1, 0); c.lookAt(L(s.look, s.lookTo, 0), L(s.look, s.lookTo, 1), L(s.look, s.lookTo, 2)); const f = s.fov ?? 50; this.setFov(f + ((s.fovTo ?? f) - f) * e);
+    c.position.set(L(s.from, s.to, 0), L(s.from, s.to, 1), L(s.from, s.to, 2)); c.up.set(0, 1, 0); c.lookAt(L(s.look, s.lookTo, 0), L(s.look, s.lookTo, 1), L(s.look, s.lookTo, 2)); const f = s.fov ?? 50; this.setFov(f + ((s.fovTo ?? f) - f) * e); this.base = this.fov;
     if (t >= 1 && this.si === this.shots.length - 1 && this.done) { if (this.hold) this.finish(); else this.release(); }
   }
   private applyShake(dt: number) {
-    if (this.trauma <= 0) return; this.ph += dt; const c = this.g.camera, a = this.trauma * this.trauma * 0.5 + this.trauma * 0.25, t = performance.now() / 1000; const n = (k: number) => Math.sin(t * 37 * k + k * 5) * 0.6 + Math.sin(t * 61 * k + k * 11) * 0.4;
+    if (this.off.roll) this.g.camera.rotateZ(this.off.roll); if (this.trauma <= 0) return; this.ph += dt; const c = this.g.camera, a = this.trauma * this.trauma * 0.5 + this.trauma * 0.25, t = performance.now() / 1000; const n = (k: number) => Math.sin(t * 37 * k + k * 5) * 0.6 + Math.sin(t * 61 * k + k * 11) * 0.4;
     c.rotateX(n(1) * 0.035 * a); c.rotateY(n(1.13) * 0.035 * a); c.rotateZ(n(0.87) * 0.03 * a); c.position.y += n(1.31) * 0.05 * a; this.trauma = Math.max(0, this.trauma - this.decay * dt);
+  }
+  /** While he drives and the view follows by itself: in a slide it looks where the car goes, not where the nose points, and it tilts with the road on a climb and a descent. Loose ground at speed trembles a little in the picture, an eighth of a degree at most. */
+  private ride(dt: number, s: Subject) {
+    const c = this.g.player.vehicle as unknown as { slip?: number; fwd?: THREE.Vector3; surface?: string } | null, v = Math.abs(s.speed); if (!c || !s.vehicle || this.mode !== 'follow') return;
+    if (this.idle > (this.mount ? 5 : 2) && v > 1.5) { const rev = this.rear > 1.6; if (!rev && s.speed > 4) this.yaw += 0.6 * Math.max(-0.6, Math.min(0.6, c.slip ?? 0)) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch += Math.max(-0.3, Math.min(0.3, c.fwd?.y ?? 0)) * (rev ? -0.5 : 0.5) * (1 - Math.exp(-1.6 * dt)); }
+    if (this.view !== 2 && v > 8 && !this.mount && this.scope < 0.01 /* never while he aims */) this.shake(Math.min(1, (v - 8) / 22) * (c.surface !== 'asphalt' && c.surface !== 'wood' ? 0.2 : 0.09), 0.15);
   }
 }

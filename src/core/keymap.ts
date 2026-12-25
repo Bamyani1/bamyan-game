@@ -3,7 +3,7 @@ export type Own = Record<string, string>;
 declare module './types' { interface Settings { /** own keys: standard code to the code that does it now */ keys?: Own } }
 /** What can be moved to another key, by its standard code. */
 export const MOVABLE: [string, [string, string][]][] = [
-  ['Moving', [['KeyW', 'Forward, accelerate'], ['KeyS', 'Back, brake'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['ShiftLeft', 'Run'], ['Space', 'Jump, handbrake'], ['KeyC', 'Crouch'], ['KeyZ', 'Sit down and rest']]],
+  ['Moving', [['KeyW', 'Forward, accelerate'], ['KeyS', 'Back, brake'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['ShiftLeft', 'Run'], ['Space', 'Jump, handbrake'], ['KeyC', 'Crouch'], ['KeyZ', 'Sit down, next song']]],
   ['Doing', [['KeyE', 'Talk, take, use'], ['KeyF', 'Get in or out'], ['KeyQ', 'Guard, second step'], ['KeyR', 'Upright a vehicle, third step'], ['KeyX', 'Leave, look back'], ['KeyH', 'Horn'], ['KeyN', 'Radio'], ['KeyT', 'Taxi work, blur']]],
   ['Looking', [['KeyM', 'Map'], ['KeyJ', 'Journal'], ['KeyB', 'Bag'], ['KeyG', 'Guide book'], ['KeyP', 'Camera'], ['KeyV', 'Change the view']]],
 ];
