@@ -34,6 +34,8 @@ function stage({ PW, PH, EVERY, COLS, FEW, NEAR, SIDE }) {
       keys(s > 0.3 && s < 0.5 ? ['KeyF'] : s > 7 && s < 9 ? ['KeyW'] : s >= 9 && s < 10.6 ? ['KeyS'] : s > 11.2 && s < 11.4 ? ['KeyF'] : []); } },
     /** somebody drives it: he and his passenger get out before he gets in */
     jack: { secs: 8, set: () => { const v = ride('corolla', 'corolla', 3, -1.5); v.setAi({ mode: 'park' }); v.pass = 1; }, hands: plan([[0.3, 'KeyF'], [0.5, '']]) },
+    /** a shared taxi stops and somebody gets out of it */
+    drop: { secs: 6, set: () => { const v = ride('taxi', 'taxi', 3, -2); v.setAi({ mode: 'park' }); v.pass = 1; g.vehicles.ctx.dropOff(v); }, hands: plan([[0, '']]) },
     /** the friends one can play, one after the other */
     friends: { secs: 8, set: () => street(60, -232, 700, -262), hands: (s, i) => { const l = ['latif', 'roya', 'ali', 'jan']; if (i % 120 === 0) void g.player.become(l[i / 120]); keys(i % 120 > 40 ? ['KeyW'] : []); } },
     /** straight into the nearest wall, then along it with the view turning against it */
