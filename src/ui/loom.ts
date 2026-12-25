@@ -1,6 +1,6 @@
 /** The hanging rug of the menus, and the loading screen on which it is woven. */
 import { canvas, rug, weave } from './kilim'; import { dropped } from '../core/lost';
-import { cap, useKeys } from '../core/keymap';
+import { cap, useKeys } from '../core/keymap'; import { button } from './keys';
 const dpr = () => Math.min(2, devicePixelRatio || 1), byId = (id: string) => document.getElementById(id);
 /** Size of the text on the whole screen; 1 is normal. */
 export const textSize = (t = 1) => { document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`; };
@@ -22,8 +22,11 @@ export function loom() {
   let t = 1, en = false; try { const s = JSON.parse(localStorage.getItem('bamyan.settings') ?? '{}'); t = s.text ?? 1; en = s.dari === false; useKeys(s.keys); } catch { /* unreadable settings */ } textSize(t); if (en) byId('load')?.classList.add('en'); try { const l = JSON.parse(localStorage.getItem('bamyan.load') ?? 'null'); if (l?.total > 0 && Array.isArray(l.at)) past = l; } catch { /* first time */ }
   for (const k of document.querySelectorAll('#load kbd')) k.textContent = cap(k.textContent!);
   over = byId('load-rug'); inner = byId('load-in'); if (!over || !inner) return; let plain = true; try { plain = localStorage.getItem('bamyan.rug') !== 'arches'; } catch { /* no store */ } const r = hang(true, plain); H = r.h; over.style.width = r.w + 'px'; over.style.height = H + 'px'; inner.prepend(r.c); const n = byId('load-name')!, w = byId('load-warp')!; n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${25 * r.K}px`; w.style.width = r.w + 'px'; w.style.backgroundSize = `${2 * r.K}px 100%`; byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`; weaving(0.02, 'Setting up the loom'); void over.offsetWidth; byId('load')!.classList.add('on');
-  let i = Math.floor(Math.random() * TIPS.length); const tip = byId('load-tip'), next = () => { if (tip) [tip.textContent, tip.dataset.fa] = TIPS[i++ % TIPS.length]; }; next(); tips = setInterval(next, 7000);
+  let i = Math.floor(Math.random() * TIPS.length); const tip = byId('load-tip'), next = () => { pads(); if (tip) [tip.textContent, tip.dataset.fa] = TIPS[i++ % TIPS.length]; }; next(); tips = setInterval(next, 7000); addEventListener('gamepadconnected', pads);
 }
+/** A controller in the hand: the loading screen names its buttons, in the order of the keys in index.html. A browser shows a controller only after its first button, so it is asked again with every tip. */
+let padded = false; const PAD = [['Left stick'], ['L3'], ['Y'], ['X'], ['View'], ['Menu']];
+function pads() { if (padded || !navigator.getGamepads?.().some((p) => p?.connected)) return; padded = true; document.querySelectorAll('#load .keys span').forEach((s, i) => { if (!PAD[i]) return; s.querySelectorAll('kbd').forEach((e) => e.remove()); for (const b of [...PAD[i]].reverse()) { const e = document.createElement('kbd'); e.textContent = button(b); s.prepend(e); } }); }
 /** One at a time, while it takes long. */
 const TIPS: [string, string][] = [['Shops close in the evening. Sleep at home to get to the morning.', 'دکان‌ها شام بسته می‌شود. در خانه خواب کن تا صبح شود.'], ['The journal lists what there is to do, with the nearest first.', 'در ژورنال همه کارها نوشته است، نزدیک‌ترین اول.'], ['Walk up to a place and its page opens in the guide book.', 'نزدیک یک جای برو، صفحه‌اش در کتاب راهنما باز می‌شود.'], ['Ask for a lower price at the food stalls before you buy.', 'پیش از خریدن خوردنی بگو که ارزان‌تر بدهد.'],
   ['Hard knocks throw sacks off, and passengers pay less for them.', 'تکر سخت بوجی‌ها را می‌اندازد، و مسافرها کمتر پیسه می‌دهند.'], ['The donkey can be ridden when its back is free.', 'وقتی پشت خر خالی باشد، سوارش شده می‌توانی.'], ['Click anywhere on the big map to be shown the way.', 'در نقشه کلان هر جا را بزنی، راهش را نشان می‌دهد.']];
@@ -36,7 +39,7 @@ const spent = (p: number) => { let a: [number, number] = [0, 0]; for (const b of
 /** How far the loading is, 0 to 1, and what is being made. Two moves that cancel each other uncover the rug: the browser runs them by itself, also while the game keeps the page busy. */
 export function weaving(p: number, t: string) {
   const now = performance.now(); if (!seen.length || p >= seen[seen.length - 1][0] + 0.02) seen.push([p, now]); const f = Math.max(far, spent(Math.min(1, p))), m = byId('load-msg'); if (seen.length > 1 && f < far + 0.004 && f < 1 && m?.textContent === t) return; /* called many times a second */ far = f; const y = (1 - far) * H; if (over && inner) { over.style.transform = `translateY(${-y}px)`; inner.style.transform = `translateY(${y}px)`; }
-  if (m && m.textContent !== t) { m.textContent = t; m.dataset.fa = DOING[t] ?? ''; } const l = byId('load'), n = byId('load-num'), q = Math.round(far * 100); l?.setAttribute('aria-valuenow', String(q)); if (!n || !l) return;
+  if (m && m.textContent !== t) { m.textContent = t; m.dataset.fa = DOING[t] ?? ''; /* a long line gets its Dari below it, not squeezed in behind */ m.classList.toggle('long', t.length > 26); } const l = byId('load'), n = byId('load-num'), q = Math.round(far * 100); l?.setAttribute('aria-valuenow', String(q)); if (!n || !l) return;
   /* what is left: from last time at first, then more and more from how fast it goes now */ const left = past ? ((1 - far) * (past.total * (1 - far) + (far > 0.05 ? now / far : past.total) * far)) / 1000 : 0; n.textContent = `${q}%` + (!past ? '. The first time takes longest.' : left > 4 ? `, about ${left < 12 ? Math.ceil(left) : Math.ceil(left / 5) * 5} seconds left` : '');
 }
 /** The picture of the game is there. */

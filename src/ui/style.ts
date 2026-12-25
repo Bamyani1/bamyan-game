@@ -25,7 +25,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-bars{width:14.5rem;height:1.7rem;margin-top:.3rem}
 .b-vital{position:absolute;left:15rem;font-size:.95rem;line-height:1;text-shadow:var(--sh);opacity:0;transition:opacity .4s}.b-vital.on{opacity:.92}.b-vital.h{bottom:.72rem}.b-vital.s{bottom:-.18rem}
 .b-place{position:absolute;left:0;bottom:calc(100% + .45rem);font:500 1.05rem Kufi;text-shadow:var(--sh);white-space:nowrap;opacity:0;transition:opacity .6s}
-.b-place::before{content:'';position:absolute;inset:-1.1rem -2.6rem -.9rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.28) 55%,rgba(18,12,6,0))}.b-place.on{opacity:1}.b-place.on.old{opacity:.84}.b-place b{font-weight:500}.b-place .fa{margin-left:.6rem;font-size:.95em;color:#e5d6b6}.b-place small{display:block;font:500 1rem/1.3 'Alegreya Sans';color:#e5d6b6}
+.b-place::before{content:'';position:absolute;inset:-1.1rem -2.6rem -.9rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.28) 55%,rgba(18,12,6,0))}.b-place.on{opacity:1}.b-place.on.old{opacity:.84}.b-place b{font-weight:500}.b-place .fa{margin-left:.6rem;font-size:.95em;color:#e5d6b6}.b-place small{display:block;font:500 1rem/1.3 'Alegreya Sans';color:#e5d6b6}.b-place small.by{margin-top:.15rem;color:#f2bd6b}.b-place small.by .fa{font-size:.95em}
 .b-place .nw{color:#ffd592}
 .b-heat{position:absolute;left:calc(100% + .9rem);bottom:0;display:flex;gap:.35rem;align-items:center;text-shadow:var(--sh);white-space:nowrap;font-weight:700}
 .b-heat i{width:1.05rem;height:1.05rem;transform:rotate(45deg);background:rgba(26,20,17,.55);border:.12rem solid ${C.plaster};margin:0 .15rem}
@@ -110,7 +110,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-print small{display:block;color:#7a6248;font-size:.95rem}.b-print canvas{width:100%;display:block;margin-bottom:.4rem}.b-print.pre{opacity:0;transform:translateY(5rem) rotate(4deg)}
 /* banner */
 .b-banner{position:absolute;left:2rem;bottom:min(23.5rem,100vh - 13.7rem);max-width:34rem;text-align:left;text-shadow:0 .1rem .3rem rgba(18,12,6,.9),0 0 1.6rem rgba(18,12,6,.8);transition:opacity .5s}
-.b-banner::before{content:'';position:absolute;inset:-3rem -9rem -3rem -7rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.62),rgba(18,12,6,.4) 50%,rgba(18,12,6,0))}
+.b-banner{isolation:isolate}.b-banner::before{content:'';position:absolute;inset:-4rem -11rem -3.4rem -7rem;z-index:-1;background:linear-gradient(90deg,rgba(18,12,6,.8),rgba(18,12,6,.66) 52%,rgba(18,12,6,0));-webkit-mask-image:linear-gradient(180deg,transparent,#000 24%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent,#000 24%,#000 80%,transparent)}
 .b-banner.lb{left:4rem;bottom:calc(11vh + 2.2rem)}
 /* the end of a mission, in the middle, on the dark */
 .b-veil{position:absolute;inset:0;background:radial-gradient(ellipse 62% 46% at 50% 47%,rgba(12,8,4,.72),rgba(12,8,4,.34));animation:b-show .5s}
@@ -128,6 +128,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 #ui:has(.b-act:not([hidden])) .b-sub{left:17.5rem;right:24.5rem;width:fit-content;max-width:none;margin:0 auto;transform:none}#ui:has(.b-act:not([hidden])):has(.b-sub:not([hidden])) .b-main{bottom:calc(7.5% + 9.4rem)}
 .b-lb .b-sub{left:50%;right:auto;width:max-content;max-width:min(46rem,80vw);margin:0;transform:translateX(-50%);bottom:12.5%}
 .b-fade{position:absolute;inset:0;background:#0d0906;opacity:0}
+.b-hold{display:none;position:absolute;right:2.6rem;bottom:2.4rem;gap:.8rem}.b-fade.on .b-hold{display:flex;animation:b-show .6s 1.5s both}#ui:has(.b-banner:not([hidden])) .b-hold{display:none}.b-hold i{width:.66rem;height:.66rem;transform:rotate(45deg);background:${C.ochre};animation:b-hold 1.3s infinite both}.b-hold i:nth-child(2){animation-delay:.22s}.b-hold i:nth-child(3){animation-delay:.44s}@keyframes b-hold{0%,65%,100%{opacity:.22}30%{opacity:1}}.calm .b-hold i{animation:none;opacity:.7}
 .b-look{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:1.15rem;text-shadow:var(--sh)}
 .b-skip{position:absolute;right:2.2rem;bottom:3.4vh;display:flex;gap:.6rem;align-items:center;font-size:1.05rem;color:#d8cdb5}
 .b-skip .b-key{height:1.7rem;font-size:.95rem}
