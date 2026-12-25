@@ -15,7 +15,8 @@ import { flat, Noise, V, type Source } from './noise';
 import { Orders } from './orders';
 import { barrier, generator, radio, sandbags } from './props';
 import { Rifle, type Target } from './rifle';
-import { EAR, LIGHTS, MATE, NOTE } from './words';
+import { EAR, LIGHTS, NOTE } from './missions/02_latif/words';
+import { MATE } from './words';
 type V3 = THREE.Vector3;
 export type Roof = 'low' | 'tall';
 export interface Keep { roof?: Roof; cut?: string[]; down?: number[]; shots?: number; hits?: number; t?: number; /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean }

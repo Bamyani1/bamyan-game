@@ -1,4 +1,5 @@
 import type { LoopHandle, SoundOpts } from '../core/types';
+import { CUTS } from './folders';
 import { ALIAS, SOUNDS, type Bus } from './sounds';
 
 export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number }
@@ -69,7 +70,7 @@ export class Mixer {
   panner(ref: number) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.15; return p; }
 
   // ---- files ----
-  async start() { try { const r = await fetch(this.base + 'manifest.json'); if (r.ok) this.index = (await r.json()) as Record<string, Meta>; } catch { /* no manifest: stay silent */ } this.ready = true; }
+  async start() { try { const r = await fetch(this.base + 'manifest.json'); if (r.ok) this.index = { ...((await r.json()) as Record<string, Meta>), ...CUTS }; } catch { /* no manifest: stay silent */ } this.ready = true; }
   has(name: string) { return name in this.index; }
   failed(name: string) { return this.missing.has(name); }
   meta(name: string) { return this.index[name]; }

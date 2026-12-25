@@ -1,0 +1,28 @@
+// The mission folders of Sangar and how the robot plays them. Each folder's bot.mjs exports
+//   bots()         runs inside the page and fills window.__ch2['<id>/<step>'], as in chapter2.mjs
+//   limit          seconds until the robot gives up, 900 without it
+//   look(t, s, seen)  called again and again while it plays: for pictures at the right moment
+//   half           the step where the robot leaves and goes on later; without it the checkpoint in the middle
+//   lose, why      async (t) => loses on purpose, and what the game must say then (a pattern)
+//   jobs           { name: async (t) => ... } more tests of its own
+// The jobs: <id> (start to end), back-<id> (leaves half way, goes on from the title), fail-<id>; <nn>_<id> stands for all of them.
+import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
+const DIR = path.resolve(import.meta.dirname, '../../src/game/sangar/missions');
+const play = (id, b) => async (t) => {
+  let n = 0; const seen = new Set(); await t.mission(id, b.limit ?? 900, async (s) => { if (!n++) await t.autopilot(b.bots); await b.look?.(t, s, seen); }, process.env.STEP ? '&step=' + process.env.STEP : '');
+  const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok('never lost on the way', !a.fails.length, a.fails.map((f) => f.join(': ')).join(' | '));
+  t.ok(id + ' is saved', await t.ev((i) => !!JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').done?.includes(i), id));
+};
+const back = (id, b) => async (t) => {
+  await t.open('qa'); const step = await t.ev(([id, half]) => { const S = __game.missions.tale.steps(id), c = S.map((s, i) => (s.back ? i : -1)).filter((i) => i > 0), h = S.findIndex((s) => s.id === half); return h >= 0 ? h : (c[c.length >> 1] ?? 0); }, [id, b.half ?? '']); await t.open(`qa&mission=${id}&step=${step}`);
+  const at = await t.until('in the middle', () => { const r = __bot.run(), a = JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at; return r && !r.over && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1 && a?.id === r.mission.id && a.step; }, 60); if (!at) return; await t.open(''); await t.nap(1); await t.p.click('[data-id=sangar]');
+  const s = await t.until('goes on', () => { const r = __bot.run(); return r && !r.over && __bot.step(); }, 60); t.ok(`goes on in ${id}/${at}`, s === `${id}/${at}`, s); await t.nap(3); t.ok('and plays', await t.ev(() => !!__bot.run() && !__bot.run().over));
+};
+const fail = (id, b) => async (t) => { await b.lose(t); await t.failure('fail-' + id, 120, b.why ?? /./); };
+/** Folder name to its jobs. */
+export const FOLDERS = {};
+for (const f of fs.existsSync(DIR) ? fs.readdirSync(DIR).sort() : []) {
+  const file = path.join(DIR, f, 'bot.mjs'), id = f.replace(/^\d+_/, ''); if (!fs.existsSync(file)) continue; const b = await import(pathToFileURL(file).href);
+  FOLDERS[f] = { [id]: play(id, b), ['back-' + id]: back(id, b), ...(b.lose ? { ['fail-' + id]: fail(id, b) } : {}), ...b.jobs };
+}
+export const JOBS = Object.assign({}, ...Object.values(FOLDERS));
