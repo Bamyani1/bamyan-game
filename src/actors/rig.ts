@@ -630,7 +630,7 @@ const smooth = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * 
 
 /** Where a palm should be: point, finger direction and palm normal in model space. `miss` is how far off it ended. */
 export interface Palm { p: THREE.Vector3; f: THREE.Vector3; n: THREE.Vector3; w: number; dir: number; grip: number; miss: number; /** how far a target is cut back while the body still turns to it */ held: number; /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3 }
-const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.7, -0.55, -0.45)];
+const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
 interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; /** the turns `to` are for this grip */ grip: number; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[] }
 const tQ = new THREE.Quaternion(), tR = new THREE.Quaternion(), tM = new THREE.Matrix4(), tN = new THREE.Vector3(), tC = new THREE.Vector3();
@@ -943,7 +943,7 @@ export class Rig {
     const busy = v > 0.12 || this.over.length > 0 || this.crouch > 0.05 || this.fight > 0.01 || this.carry > 0.01 || this.step > 0.01 || this.kneel > 0.01 || this.scared > 0.2 || this.handW[0] + this.handW[1] + this.palms[0].w + this.palms[1].w > 0.01;
     this.easeW = Math.max(-0.6, Math.min(1, this.easeW + (busy ? -4 : 1.5) * dt)); if (busy && this.easeW < 0) this.easeW = -0.6; if (this.easeW <= 0) return; const w = smooth(this.easeW), E = (this.eased ??= [palm(), palm()]), back = this.atEase === 'back'; this.local('Pelvis', sT[1]);
     for (let i = 0; i < (back ? 2 : 1); i++) {
-      const o = E[i], x = i ? -1 : 1, c = sT[1]; o.dir = 1; o.w = w; if (back) { o.p.set(c.x + x * 0.025, c.y + 0.02 + i * 0.03, c.z - 0.2 - i * 0.03); o.f.set(-x * 0.86, -0.5, 0).normalize(); o.n.set(0, 0, i ? 1 : -1); o.grip = 0.35; o.elbow = REST[i]; } else { o.p.set(c.x + 0.155, c.y + 0.13, c.z + 0.15); o.f.set(-0.8, 0.12, 0.35).normalize(); o.n.set(-0.2, -0.1, -0.97).normalize(); o.grip = 0.65; o.elbow = REST[2]; }
+      const o = E[i], x = i ? -1 : 1, c = sT[1]; o.dir = 1; o.w = w; if (back) { o.p.set(c.x + x * 0.025, c.y + 0.02 + i * 0.03, c.z - 0.2 - i * 0.03); o.f.set(-x * 0.86, -0.5, 0).normalize(); o.n.set(0, 0, i ? 1 : -1); o.grip = 0.35; o.elbow = REST[i]; } else { o.p.set(c.x + 0.125, c.y + 0.07, c.z + 0.125); o.f.set(-0.72, -0.38, 0.3).normalize(); o.n.set(-0.25, -0.1, -0.96).normalize(); o.grip = 0.6; o.elbow = REST[2]; }
       const keep = this.palms[i]; this.palms[i] = o; this.touch(i); this.palms[i] = keep;
     }
   }

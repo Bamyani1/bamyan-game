@@ -51,7 +51,7 @@ try {
     /* evening sun on their faces, the hills behind */ const x = 60, z = -205, to = oi > 0 ? out : 'public/assets/ui';
     await open(`qa&t=16.6&notraffic&only=player`); await p.addStyleTag({ content: '#ui{display:none}' }); await ev(() => __game.npcs?.setAmbient?.(0));
     for (const h of (process.env.WHO ?? 'jan,latif,roya,ali').split(',')) {
-      await ev(([h, x, z, a]) => { const g = __game, P = g.player; return P.become(h).then(() => { P.teleport(x, z, a); const y = P.position.y, s = h === 'jan' ? 0.42 : -0.42, d = 2.9; void P.camera.cinematic([{ from: [x + Math.sin(a + s) * d, y + 1.5, z + Math.cos(a + s) * d], look: [x, y + 1.16, z], fov: 28, dur: 900 }]); }); }, [h, x, z, h === 'jan' || h === 'ali' ? 2.6 : 4.2]);
+      await ev(([h, x, z, a]) => { const g = __game, P = g.player; return P.become(h).then(() => { P.teleport(x, z, a); const y = P.position.y, k = h === 'roya' ? 0.93 : 1, s = h === 'jan' ? 0.42 : -0.42, d = 2.9; void P.camera.cinematic([{ from: [x + Math.sin(a + s) * d, y + 1.5 * k, z + Math.cos(a + s) * d], look: [x, y + 1.16 * k, z], fov: 28, dur: 900 }]); }); }, [h, x, z, h === 'jan' ? 2.6 : 4.2]);
       await nap(8); await p.screenshot({ path: `${to}/hero_${h}.jpg`, type: 'jpeg', quality: 86 }); console.log(`${to}/hero_${h}.jpg`);
     }
   }
