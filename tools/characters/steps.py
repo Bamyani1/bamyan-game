@@ -2,7 +2,7 @@
 python steps.py <work folder>    clips/ in it comes from takes.py, `motion` holds the bvh files (docs/credits/v3_steps.json says where all of it comes from).
 python steps.py <work folder> <motion folder> --renew <folder of an older store>    takes that store without the takes of DROP, brings its runners to one posture and puts the takes of NEW behind it (docs/credits/v3_steps.json names the commit with the older store).
 python steps.py <work folder> <motion folder> --add    keeps the store as it is and puts the takes of MORE behind it, measured by the same mean and spread: needs only the files of MORE."""
-import sys
+import sys, functools
 from markers import *
 W = sys.argv[1]; MO = sys.argv[2] if len(sys.argv) > 2 else f'{W}/motion'; OUT = f'{HERE}/../../public/assets/characters'
 E = f'{MO}/emm/ex/DataEMM/emm'; A = f'{MO}/accad'
@@ -13,6 +13,9 @@ def acc(n, f):
     m = n.split('_')[0]; t = read_bvh(f'{A}/{m}_bvh/{n}.bvh', 0.01, f)
     if m[0] == 'M': s = read_bvh(f'{A}/{m}_bvh/{m}_A1_Stand.bvh', 0.01); t['R0'], t['p0'] = s['R'][0], s['P'][0]   # the men's files have no upright rest pose of their own, so it is taken from a man who stands still
     return t, ACCAD, False
+SPRINTER = dict(Pelvis='root', Spine='lowerback', Spine1='upperback', Spine2='thorax', Neck='neck', Head='head', **sides(dict(side=dict(L='l', R='r'), limb=dict(Clavicle='*shoulderjoint', UpperArm='*humerus', Forearm='*radius', Hand='*hand', Thigh='*femur', Calf='*tibia', Foot='*foot', Toe0='*toes'))))
+eric = lambda n, f: (read_bvh(f'{A}/old/{n}.bvh', 0.01, f), SPRINTER, False)
+@functools.lru_cache(8)
 def bath(n, f):
     who, what = n.split('_', 1); belt = BELT[who][what]; d = f'{MO}/bath/{who}'; t = read_markers(f'{d}_{what}_1.c3d', f'{d}_Static_1.c3d', f, belt); return t, SELF, False
 from takes_list import TAKES, MORE, NEW, DROP, POSTURE, BELT, BENDS
@@ -47,6 +50,28 @@ def bend(R, hip, rate):
     way = np.cumsum(d, axis=0); tilt = -np.arctan(v * a * FPS / 9.81); ahead = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); L = q2m(np.concatenate([ahead * np.sin(tilt / 2)[:, None], np.cos(tilt / 2)[:, None]], 1)); up = np.einsum('fij,fj->fi', L, np.stack([0 * yaw, hip[:, 1], 0 * yaw], 1))
     return np.einsum('fij,fbjk->fbik', L @ T, R), hip[:1] * [1, 0, 1] + way + up
 
+def local(sk, R): return np.stack([R[:, 0]] + [np.swapaxes(R[:, sk.par[i]], -1, -2) @ R[:, i] for i in range(1, len(BODY))], 1)
+def joined(sk, L):
+    R = L.copy()
+    for i in range(1, len(BODY)): R[:, i] = R[:, sk.par[i]] @ L[:, i]
+    return R
+
+def quicker(sk, slow, fast, more):
+    """A sprint nobody recorded: what one man changes from his easy run to his fast one, carried on `more` times as far, over the steps of the fast run with all that differs from one to the next. slow, fast: (R, hip) of the same man."""
+    def cycles(R, hip):
+        X = sk.fk(R, hip); g = X[:, I['L_Foot'], 2] - X[:, I['R_Foot'], 2]; k = np.flatnonzero((g[:-1] < 0) & (g[1:] >= 0)); return k + g[k] / (g[k] - g[k + 1])
+    grid = np.arange(40) / 40
+    def usual(R, hip):
+        q = m2q(local(sk, R)); at = cycles(R, hip); q *= np.where((q * q[:1]).sum(-1, keepdims=True) < 0, -1, 1); T = np.concatenate([a + (b - a) * grid for a, b in zip(at, at[1:])]); i = T.astype(int); f = (T - i)[:, None, None]; y = hip[:, 1]
+        return q2m(unit((q[i] * (1 - f) + q[i + 1] * f).reshape(-1, 40, len(BODY), 4).mean(0))), (y[i] * (1 - f[:, 0, 0]) + y[i + 1] * f[:, 0, 0]).reshape(-1, 40).mean(0), np.diff(at).mean()
+    (A, ya, na), (B, yb, nb) = usual(*slow), usual(*fast); step = m2q(np.swapaxes(A, -1, -2) @ B); step *= np.where(step[..., 3:] < 0, -1, 1); turn = 2 * step[..., :3]; R, hip = fast[0], fast[1].copy(); at = cycles(R, hip); k = np.interp(np.arange(len(R)), at, np.arange(len(at)), left=np.nan, right=np.nan); ok = np.isfinite(k); k = (k[ok] % 1) * 40; i = k.astype(int) % 40; f = k - k.astype(int); j = (i + 1) % 40
+    w = (turn[i] * (1 - f)[:, None, None] + turn[j] * f[:, None, None]) * more; a = np.linalg.norm(w, axis=-1, keepdims=True); d = q2m(np.concatenate([w / np.maximum(a, 1e-9) * np.sin(a / 2), np.cos(a / 2)], -1)); rise = (yb - ya) * more; R = joined(sk, local(sk, R[ok]) @ d); v = lambda h: (h[-1, 2] - h[0, 2]) / (len(h) - 1)
+    hip = hip[ok]; hip[:, 1] += rise[i] * (1 - f) + rise[j] * f; hip[:, 2] += np.arange(len(hip)) * ((v(fast[1]) * nb + (v(fast[1]) * nb - v(slow[1]) * na) * more) / nb - v(fast[1])); return R, hip, nb / (nb + (nb - na) * more)   # as far as his longer steps carry him, in steps as quick as before; the last number says how much quicker they come
+
+@functools.lru_cache(4)
+def sprint(sk, more, f):
+    piece = lambda n, f: tuple(x[int(8 * f):int(75 * f)] for x in retarget(sk, *bath(n, f))[:2]); at = lambda f: (piece('P006_flatrun_slow', f), piece('P006_flatrun_fast', f)); pace = quicker(sk, *at(f), more)[2]; return quicker(sk, *at(f / pace), more)[:2]
+
 def features(X, hip, p, yaw):
     """What a moment is known by: feet (place, speed), speed of the hips, and the way ahead in 1/3, 2/3 and one second."""
     n = len(X); c, s = np.cos(yaw), np.sin(yaw); loc = lambda v, c=c, s=s: np.stack([v[..., 0] * c - v[..., -1] * s, v[..., 0] * s + v[..., -1] * c], -1)
@@ -58,9 +83,11 @@ def features(X, hip, p, yaw):
 def gather(takes, at=0):
     Q, H, V, C, F, parts = [], [], [], [], [], []
     for n, read, a, b, times, tag, pace, curve in ((*x, *(1, 0)[len(x) - 6:]) for x in takes):
-        t, table, same = globals()[read](n, FPS / pace); a, b = a / pace, b and b / pace
-        R, hip, k = retarget(sk, t, table, same)
-        if read == 'bath': x, y = int(a * FPS), int(b * FPS); R, hip = R[x:y], hip[x:y]; a, b = 0, None   # minutes of running: only the piece that is asked for
+        a, b = a / pace, b and b / pace
+        if read == 'sprint': R, hip = (x.copy() for x in sprint(sk, float(n.split('_sprint')[1]), FPS / pace)); k = 1
+        else: t, table, same = globals()[read](n, FPS / pace); R, hip, k = retarget(sk, t, table, same)
+        late = 0
+        if read in ('bath', 'sprint'): late = a; x, y = int(a * FPS), int(b * FPS); R, hip = R[x:y], hip[x:y]; a, b = 0, None   # minutes of running: only the piece that is asked for
         look_up(sk, R)
         if times > 1: R, hip = loop(R, hip, times)
         if curve: R, hip = bend(R, hip, curve); n = f'{n}_curve{curve:g}'
@@ -74,7 +101,7 @@ def gather(takes, at=0):
         dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
         v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
         sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= gaussian_filter1d(odd.astype(float), 6) < 0.02   # hands that wave, scratch or hold something: not for walking
-        for x, y in ((int(a), int(b)) for a, b in runs(ok, 30)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS, 1))); at += y - x
+        for x, y in ((int(a), int(b)) for a, b in runs(ok, 30)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS + late, 1))); at += y - x
         print(f'kept {ok.sum() / max(1, hi - lo):.2f}', end=' '); print(f'{n:26s} {hi - lo:5d} frames  speed {np.median(sp):.2f} / {np.percentile(sp, 95):.2f}  size {k:.3f}', flush=True)
     return (*(np.concatenate(x) for x in (Q, H, V, C, F)), parts)
 
