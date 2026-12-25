@@ -21,7 +21,7 @@ const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.m
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
 const tail = (d: number, ref: number) => { const k = Math.min(1, Math.max(0, (d - 12) / 90)); return 1.1 * k * Math.pow(ref / Math.max(ref, d), 0.8); };
 /** Loud enough to come back off the great cliff. */
-const LOUD = /^(blast|wolf_howl|gun_[a-z]+_tail|crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
+const LOUD = /^(blast|wolf_howl|gun_[a-z0-9]+_tail|crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
 /** A single toot held on: two places in its middle where the wave looks the same. */
 function seam(b: AudioBuffer): [number, number] { const d = b.getChannelData(0), r = b.sampleRate, n = d.length, a = Math.floor(n * 0.3), W = 900; let best = -1e9, z = Math.floor(n * 0.6); for (let i = Math.floor(n * 0.5); i < n * 0.72; i++) { let s = 0; for (let k = 0; k < W; k += 6) { const e = d[a + k] - d[i + k]; s -= e * e; } if (s > best) { best = s; z = i; } } return [a / r, z / r]; }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
