@@ -2,11 +2,11 @@
 import { build } from '../town/build';
 import { houseFlues, plan } from '../town/house';
 import { siteFires, siteFlues } from '../town/extras';
-import { NC, Town, type House, type Pole } from '../town/layout'; import { plain } from '../town/yards/hotel';
+import { NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
-import { HALF, N, STEP, TILE, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
+import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24, IN = TILE / 2;
 interface Line { x0: number; z0: number; x1: number; z1: number }
@@ -66,7 +66,8 @@ const post = (d: LayoutOut | CellOut, t: Transferable[] = []) => (self as unknow
 self.onmessage = (e: MessageEvent<In>) => {
   const d = e.data; if (d.t === 'drop') { towns.delete(tileKey(d.i, d.k)); return; }
   if (d.t === 'init') {
-    plain.far = d.plain; J = d.j; side = d.edge; list = new Set(J.tiles.map(([i, k]) => tileKey(i, k))); boxOf = J.roads.map((r) => reach(r.p, 3)); riverBox = J.rivers.map((r) => reach(r.p, 2)); lines = J.roads.map(poleLine).filter((l) => l.length > 1);
+    if (d.bare) bare();
+    J = d.j; side = d.edge; list = new Set(J.tiles.map(([i, k]) => tileKey(i, k))); boxOf = J.roads.map((r) => reach(r.p, 3)); riverBox = J.rivers.map((r) => reach(r.p, 2)); lines = J.roads.map(poleLine).filter((l) => l.length > 1);
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => { const o: ValleyJson['walls'] = []; for (let q = 0; q < w.p.length - 2; q += 2) { const [a, b, c, e] = w.p.slice(q, q + 4), n = Math.max(1, Math.round(Math.hypot(c - a, e - b) / 6)), at = (s: number) => [a + ((c - a) * s) / n, b + ((e - b) * s) / n]; for (let s = 0; s < n; s++) o.push({ ...w, p: [...at(s), ...at(s + 1)] }); } return o; });
     d.port.onmessage = (q: MessageEvent<TileIn>) => lay(q.data); return;

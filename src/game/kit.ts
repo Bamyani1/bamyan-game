@@ -10,7 +10,8 @@ const FALL: Record<string, [number, number, number?]> = {
   ghol_parking: [736, 745, 1], ghol_gate: [752, 716, 2.6], ghol_yard: [800, 655, 2.6], ghol_top: [880, 566, 2.6], relic_spot: [886, 560, 0], ghol_guard_1: [765, 700, 2], ghol_guard_2: [786, 668, 3], ghol_guard_3: [815, 640, 2], ghol_guard_4: [838, 610, 3], ghol_guard_5: [860, 588, 3.6], ghol_guard_6: [874, 578, 4],
 };
 export interface Spot { x: number; y: number; z: number; yaw: number }
-export const spot = (g: Game, n: string): Spot => { const a = g.world.anchors.get(n); if (a) return a; const [x, z, yaw] = FALL[n] ?? [0, 0]; return { x, z, y: g.world.heightAt(x, z), yaw: yaw ?? 0 }; };
+export type At = string | readonly [x: number, z: number];
+export const spot = (g: Game, n: At): Spot => { const a = typeof n === 'string' && g.world.anchors.get(n); if (a) return a; if (typeof n === 'string' && !FALL[n]) console.error('no such place: ' + n); const [x, z, yaw = 0] = (typeof n === 'string' ? FALL[n] : n) ?? [0, 0]; return { x, z, y: g.world.heightAt(x, z), yaw: yaw ?? 0 }; };
 export const vec = (s: { x: number; y: number; z: number }) => new THREE.Vector3(s.x, s.y, s.z);
 /** Nearest wide road to a point, with the road's direction. */
 export function onRoad(g: Game, x: number, z: number, minW = 0, max = 260): Spot {
