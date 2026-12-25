@@ -9,8 +9,8 @@ export function change(s: TaleSave, c: Change = {}) { Object.assign(s.team, c.te
 const pick = <T extends object>(v: unknown, base: T, ok: readonly string[]): T => ({ ...base, ...(isBag(v) ? Object.fromEntries(Object.entries(v).filter(([k, q]) => k in base && ok.includes(q as string))) : {}) });
 /** Any saved game in today's shape. Version 1 knew only the passed missions and the checkpoint: what they changed in the country is worked out from the list. */
 export function mend(raw: unknown, list: TaleMission[]): TaleSave {
-  const s = blank(); if (!isBag(raw) || typeof raw.v !== 'number') return s; const done = Array.isArray(raw.done) ? [...new Set(raw.done.filter((d): d is string => typeof d === 'string'))] : [], a = raw.at;
-  const at = isBag(a) && typeof a.id === 'string' && typeof a.step === 'string' ? { id: a.id, step: a.step, keep: isBag(a.keep) ? a.keep : undefined } : undefined;
+  const s = blank(), now = (id: string) => (id === 'latif' ? 's02_latif' : id); /* its name in version 1 */ if (!isBag(raw) || typeof raw.v !== 'number') return s; const done = Array.isArray(raw.done) ? [...new Set(raw.done.filter((d): d is string => typeof d === 'string').map(now))] : [], a = raw.at;
+  const at = isBag(a) && typeof a.id === 'string' && typeof a.step === 'string' ? { id: now(a.id), step: a.step, keep: isBag(a.keep) ? a.keep : undefined } : undefined;
   if (raw.v < 2) { for (const m of list) if (done.includes(m.id)) change(s, m.brings); } else {
     Object.assign(s, raw, { v: 2, hero: HEROES.includes(raw.hero as HeroId) ? raw.hero : s.hero, team: pick(raw.team, s.team, ['away', 'with', 'captive']), wolf: raw.wolf === 'away' ? 'away' : 'with', city: (raw.city as string) in CITIES ? raw.city : s.city, towns: pick(raw.towns, s.towns, ['occupied', 'free', 'retaken']) });
   }

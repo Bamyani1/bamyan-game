@@ -1,7 +1,7 @@
 import { B, K, MATE, N, TAKEN, TEAM, THEM, type Line } from '../../words';
 /** All that is spoken and shown in Latif's Roof. */
 const L = MATE.name;
-export const MISSION = { title: `${MATE.name}'s Roof`, dari: `بام ${MATE.dari}`, sub: 'The first night. Past the checkpoint and the searchlights, to the police post.' };
+export const MISSION = { title: `${MATE.name}'s Roof`, dari: `بام ${MATE.dari}`, sub: 'Eleven nights later. Past the checkpoint and the searchlights, to the police post.' };
 export const HINT = [`They took ${TAKEN.name} to the police post. The town's rifles are there too.`, `${TAKEN.dari} را به پوسته بردند. تفنگ‌های شهر هم آنجاست.`] as const;
 export const TEA = {
   came: [K, `Eleven nights since ${THEM.group} came over the pass. A checkpoint on every road, and at the end of the bazaar they sit in our police post.`, `یازده شب شد که ${THEM.dari} از پشت کوه آمد. سر هر راه ایستاده‌اند.`, 7],

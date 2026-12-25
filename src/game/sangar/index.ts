@@ -1,13 +1,16 @@
 import type { Object3D } from 'three';
+import type { OwnSound } from '../../audio/mixer';
 import type { Mission } from '../run';
 import type { HeroId, Row, TaleMission } from './info';
 import { blank, change, mend, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
+/** Mission id to the sounds only it has. The files lie in public/assets/sangar/<folder>/. */
+export const SOUNDS = Object.fromEntries(Object.entries(import.meta.glob<Record<string, OwnSound>>('./missions/*/sounds.json', { eager: true, import: 'default' })).map(([f, l]) => ['s' + f.split('/')[2], l]));
 export const SANGAR = Object.values(FOUND).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
-if (import.meta.env.DEV) for (const [f, m] of Object.entries(FOUND)) {
-  const lost = (['id', 'title', 'dari', 'city', 'order', 'needs', 'hint', 'heroes'] as const).filter((k) => m?.[k] === undefined); if (lost.length) console.error(`${f} lacks ${lost.join(', ')}`);
-  if (m && !f.endsWith(`_${m.id}/mission.ts`)) console.error(`${f}: the folder must end in _${m.id}`); if (SANGAR.some((q) => q !== m && q.id === m.id)) console.error(`${f}: the id ${m.id} exists twice`);
+for (const [f, m] of Object.entries(FOUND)) {
+  const lost = (['id', 'title', 'dari', 'city', 'order', 'needs', 'hint', 'heroes'] as const).filter((k) => m?.[k] === undefined); if (lost.length) throw new Error(`${f} lacks ${lost.join(', ')}`);
+  if (m.id !== 's' + f.split('/')[2]) throw new Error(`${f}: its id must be s${f.split('/')[2]}, not ${m.id}`);
 }
 /** What the missions show for the first time in play, drawn once while the game loads. */
 export const kitOf = async (): Promise<Object3D[]> => (await Promise.all(SANGAR.map((m) => m.warm?.() ?? []))).flat();
