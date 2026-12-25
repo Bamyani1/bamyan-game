@@ -84,7 +84,7 @@ export class Mind {
   private avertT = 0; private avert = false; private ay = 0; private ap = 0; private idleT = 2; private iy = 0; private ip = 0; private scanT = 0; private skyT = 0; private carScan = 0;
   // head and hands
   private nodT = 9; private nodA = 0; private nodD = 0.4; private nods = 0; private smiles = 0; private heard = false; private mine = ''; private said = false;
-  private sg: Sign = 0; private next: Sign = 0; private nextEnd = 0; private hips = 0; private su = 0; private sw = 0; private sEnd = 0; private held = false; private habit = 6 + R() * 6; private heartT = -9; private heartAt = -1;
+  private sg: Sign = 0; private next: Sign = 0; private nextEnd = 0; private hips = 0; private su = 0; private sw = 0; private sEnd = 0; private held = false; private habit = 12 + R() * 10; private heartT = -9; private heartAt = -1;
   constructor(private g: Game) {
     senses.hail = (who, warm) => this.hailed(who, warm);
     void import('../combat/index').then(({ combat }) => { const w = combat(g); w.onNoise((p, loud, by) => { if (by !== w.me) this.hear(p, loud); }); }).catch(() => undefined);
@@ -115,28 +115,28 @@ export class Mind {
     const D = this.due; if (D && t >= D.t) { this.due = null; const dx = D.x - pos.x, dz = D.z - pos.z, sn = Math.sin(s.yaw), cs = Math.cos(s.yaw), k = s.fight || s.armed ? 0.4 : 1; V.startle(dx * cs - dz * sn, dx * sn + dz * cs, D.power * k); r.blink(); this.fear = Math.min(1, this.fear + D.power * 0.6 * k); this.calm *= 0.55; this.alarmP.set(D.x, D.y, D.z); this.alarmT = t + 1.1 + D.power * 1.6; }
     if ((this.carScan -= dt) < 0) { this.carScan = 0.1; this.cars(pos, s, V); } if ((this.scanT -= dt) < 0) { this.scanT = 0.4; this.scan(pos, s); }
     const talk = shared.says === s.voice && senses.words.on, sp = senses.speaker, hears = !!shared.says && !talk && !!sp && sp.position.distanceToSquared(pos) < 200; if (hears) { this.partner = sp; this.partnerT = t + 9; }
-    let ty = 0, tp = 0, eyeY = 0, eyeP = 0, brisk = false, share = 1;
+    let ty = 0, tp = 0, eyeY = 0, eyeP = 0, brisk = false, share = 1, o_ = false;
     if (!s.off) {
       let o = this.pick(s, pos, talk, hears); brisk = t < this.alarmT || !!s.lock; /* what is behind him he lets go, he does not walk on with his head turned back */ if (o && !brisk && Math.abs(wrap(Math.atan2(o.x - pos.x, o.z - pos.z) - s.yaw)) > s.reach + (still ? 1.2 : 0.35)) o = null;
-      if (o) { const dx = o.x - pos.x, dz = o.z - pos.z; ty = wrap(Math.atan2(dx, dz) - s.yaw); tp = Math.atan2(o.y - pos.y - 1.55, Math.max(0.6, Math.hypot(dx, dz))); if (talk || hears) { if (t > this.avertT) { this.avert = !this.avert; const m = this.avert ? (talk ? 0.93 : 0.43) : talk ? 3.1 : 7.9; this.avertT = t + m * (0.5 + R()); if (this.avert) { this.ay = (R() < 0.5 ? -1 : 1) * (0.2 + R() * 0.2); this.ap = -0.05 - R() * 0.14; } } if (this.avert) { eyeY = this.ay; eyeP = this.ap; } } else this.avert = false; }
+      if (o) { o_ = true; const dx = o.x - pos.x, dz = o.z - pos.z; ty = wrap(Math.atan2(dx, dz) - s.yaw); tp = Math.atan2(o.y - pos.y - 1.55, Math.max(0.6, Math.hypot(dx, dz))); if (talk || hears) { if (t > this.avertT) { this.avert = !this.avert; const m = this.avert ? (talk ? 0.93 : 0.43) : talk ? 3.1 : 7.9; this.avertT = t + m * (0.5 + R()); if (this.avert) { this.ay = (R() < 0.5 ? -1 : 1) * (0.2 + R() * 0.2); this.ap = -0.05 - R() * 0.14; } } if (this.avert) { eyeY = this.ay; eyeP = this.ap; } } else this.avert = false; }
       else if (!s.cine) {
         ty = wrap(cam.yaw - s.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; share = 0.9;
         // nothing to look at: the eyes wander, more when he stands
-        if (!s.aim && (this.idleT -= dt) < 0) { const away = this.iy === 0 && this.ip === 0; this.idleT = away ? 0.7 + R() * 1.6 : still ? 1.6 + R() * 3.4 : 3 + R() * 5; const wide = still ? 0.7 : 0.3; this.iy = away ? (R() < 0.5 ? -1 : 1) * (0.18 + R() * wide) : 0; this.ip = away ? (R() - 0.6) * 0.25 : 0; }
+        if (!s.aim && (this.idleT -= dt) < 0) { const away = this.iy === 0 && this.ip === 0; this.idleT = away ? 1.4 + R() * 2.2 : still ? 4 + R() * 6 : 7 + R() * 8; const wide = still ? 0.33 : 0.14; this.iy = away ? (R() < 0.5 ? -1 : 1) * (0.12 + R() * wide) : 0; this.ip = away ? (R() - 0.6) * 0.14 : 0; }
         if (s.aim) this.iy = this.ip = 0; ty += this.iy; tp += this.ip;
       }
       ty = clamp(ty, -s.reach, s.reach); tp = clamp(tp, -0.5, 0.45);
     }
     // the eyes are there at once, the head follows like a weight on a spring
-    const w = brisk ? 11 : 7.5, gy = ty * share, gp = tp * share; this.hv += (w * w * (gy - this.hy) - 2 * w * this.hv) * dt; this.hy += this.hv * dt; this.hpv += (w * w * (gp - this.hp) - 2 * w * this.hpv) * dt; this.hp += this.hpv * dt;
+    const w = brisk ? 11 : o_ ? 7 : 4.5, gy = ty * share, gp = tp * share; this.hv += (w * w * (gy - this.hy) - 2 * w * this.hv) * dt; this.hy += this.hv * dt; this.hpv += (w * w * (gp - this.hp) - 2 * w * this.hpv) * dt; this.hp += this.hpv * dt;
     r.lookYaw = this.hy - (s.riding ? r.twist : 0); r.lookPitch = this.hp + (s.riding ? r.bend * 0.8 : 0); r.eyeYaw = clamp(ty - this.hy + eyeY, -0.45, 0.45); r.eyePitch = clamp(tp - this.hp + eyeP, -0.35, 0.3);
 
     // ---- speech: his own words move his mouth, head and hands; the words of others get a nod ----
     const W = senses.words; r.talk += ((shared.says === s.voice ? 1 : 0) - r.talk) * e(8); if (talk) r.words = W.mouth;
-    if (talk && !this.said && s.free && !s.armed && s.speed < 2.6 && !r.playing() && this.sg === 0) { const n = ['talk_a', 'talk_b', 'talk_c', 'talk_d', 'talk_e'].filter((x) => r.lib.clips.has(x)); if (n.length && R() < 0.75) { this.mine = n[Math.floor(R() * n.length)]; void r.play(this.mine, { upper: true, loop: false, fade: 0.35, fadeOut: 0.5, speed: 0.9 }); } }
+    if (talk && !this.said && s.free && !s.armed && s.speed < 2.6 && !r.playing() && this.sg === 0) { const n = ['talk_a', 'talk_b', 'talk_c', 'talk_d', 'talk_e'].filter((x) => r.lib.clips.has(x)); if (n.length && R() < 0.5) { this.mine = n[Math.floor(R() * n.length)]; void r.play(this.mine, { upper: true, loop: false, fade: 0.35, fadeOut: 0.5, speed: 0.9 }); } }
     if (!talk && this.said && this.mine && r.playing(this.mine)) r.stop(true, 0.45); if (!talk && !r.playing(this.mine)) this.mine = ''; this.said = talk;
-    if (talk && W.beat > 0.96 && this.nodT > 0.5 && R() < 0.4) this.nod(W.loud ? 0.07 : 0.045, 0.3);
-    if (hears) { if (!this.heard) this.nods = t + 1.6 + R() * 2.5; if (t > this.nods) { this.nods = t + 2.2 + R() * 3.5; this.nod(0.09, 0.45); } } else if (this.heard && !talk && this.partner && this.partner.position.distanceToSquared(pos) < 40 && R() < 0.7) this.nod(0.12, 0.5, 0.15); this.heard = hears;
+    if (talk && W.beat > 0.96 && this.nodT > 0.9 && R() < 0.16) this.nod(W.loud ? 0.06 : 0.04, 0.36);
+    if (hears) { if (!this.heard) this.nods = t + 2 + R() * 3; if (t > this.nods) { this.nods = t + 4 + R() * 5; this.nod(0.08, 0.5); } } else if (this.heard && !talk && this.partner && this.partner.position.distanceToSquared(pos) < 40 && R() < 0.7) this.nod(0.12, 0.5, 0.15); this.heard = hears;
     this.nodT += dt; const nu = clamp(this.nodT / this.nodD), bump = this.nodT > 0 && nu < 1 ? Math.sin(nu * Math.PI) ** 2 * this.nodA : 0;
     V.nod = bump + (this.wet + sky.dust * out) * 0.1 + this.ache * 0.08; V.tilt = talk && W.ask ? 0.05 : 0; V.heed = clamp((s.aim ? 0.7 : s.fight ? 0.6 : 0) + (hears ? 0.18 : 0) + (t < this.alarmT ? 0.45 : 0));
     const glad = t < this.smiles ? 0.75 : s.fight || s.hurtT < 6 || this.fear > 0.2 || s.aim ? 0 : this.air > 0.5 || this.cold > 0.5 ? 0.14 : 0.32; r.smile += (glad - r.smile) * e(2);
@@ -147,7 +147,7 @@ export class Mind {
     if (this.spent > 0.25) this.hips = 2.6; this.hips = still && this.air > 0.22 ? this.hips - dt : 0;
     const want: Sign = !can ? 0 : this.spent > 0.25 || this.hips > 0 ? 3 : this.ache > 0.45 && s.speed < 2.6 ? 4 : 0; if (want !== this.sg && (this.sg === 0 || posture) && this.next !== want) { if (want) this.begin(want, 1e9); else this.sEnd = 0; }
     // waiting: now and then he rubs his cold hands and blows into them, or scratches himself
-    if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) { this.habit = 7 + R() * 9; if (this.cold > 0.4) this.begin(5, 3.5); else if (this.air < 0.3) { const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x)); if (n.length) void r.play(n[Math.floor(R() * n.length)], { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); } }
+    if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) { this.habit = 14 + R() * 16; if (this.cold > 0.4) this.begin(5, 3.5); else if (this.air < 0.3) { const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x)); if (n.length) void r.play(n[Math.floor(R() * n.length)], { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); } }
     if (!still && this.sg >= 5) this.sEnd = 0;
     if (!can && this.sg !== 0) { this.sg = this.next = 0; this.sw = 0; } /* something else has his hands now */
     const live = this.sg !== 0 && this.su < this.sEnd; this.su += dt; this.sw += ((live ? 1 : 0) - this.sw) * e(live ? (this.sg === 1 ? 7 : 5) : 6); if (this.sg !== 0 && !live && this.sw < 0.02) { this.sg = this.next; this.su = 0; this.sEnd = this.nextEnd; this.next = 0; this.sw = 0; }
@@ -177,7 +177,7 @@ export class Mind {
     const t = this.t, list = this.g.npcs?.list; if (t < this.nextSee || !Array.isArray(list) || s.riding) return; let best: At | null = null, bd = 12;
     for (const n of list) { if (n.down || (n === this.last && t < this.againT)) continue; const dx = n.position.x - pos.x, dz = n.position.z - pos.z, d2 = dx * dx + dz * dz; if (d2 > bd || d2 < 0.1 || Math.abs(wrap(Math.atan2(dx, dz) - s.yaw)) > 1.35) continue; bd = d2; best = n; }
     if (!best) for (const w of senses.sights) if (w.position.distanceToSquared(pos) < 100 && R() < 0.25) best = w;
-    if (best) { this.seen = this.last = best; this.seenT = t + 0.8 + R() * 1.1; this.againT = t + 9; this.nextSee = this.seenT + 1.5 + R() * 3; if (!this.partner || t > this.partnerT) { this.partner = best; this.partnerT = t + 4; } }
+    if (best) { this.seen = this.last = best; this.seenT = t + 0.9 + R() * 1.1; this.againT = t + 12; this.nextSee = this.seenT + 4 + R() * 5; if (!this.partner || t > this.partnerT) { this.partner = best; this.partnerT = t + 4; } }
   }
   /** Twice a second: is there a roof over him, how cold is it, does sun, dust or rain get into his eyes. */
   private weather(pos: THREE.Vector3, s: Self) {
