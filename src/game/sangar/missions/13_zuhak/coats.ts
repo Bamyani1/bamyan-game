@@ -39,8 +39,11 @@ export class Coats {
   at(place: number) { return this.sticks.filter((s) => s.place === place); }
   burning(place: number) { return this.at(place).filter((s) => s.on).length; }
   flame(s: Stick, o = new THREE.Vector3()) { this.o.rotation.set(0, s.yaw, 0); return o.copy(HOOK).applyEuler(this.o.rotation).add(s.p).setY(s.p.y + HOOK.y + 0.13); }
+  /** Every lamp that burns, for the real light round it. */
+  private lit: V3[] = []; private litN = -1;
+  get flames() { const l = this.sticks.filter((s) => s.on); if (l.length !== this.litN) { this.litN = l.length; this.lit = l.map((s) => this.flame(s)); } return this.lit; }
   /** The light on the coat and on the ground, seen from the other side of the valley too. */
-  draw(l: Glow, t: number) { const c = this.g.camera.position; for (const s of this.sticks) { if (!s.on) continue; const p = this.flame(s, this.v), d = p.distanceTo(c), k = 0.92 + 0.08 * Math.sin(t * 9 + s.i * 2.7) * Math.sin(t * 5.3 + s.i); l.flash(p, 0.34 + d * 0.0045, TONES.lamp, 0.95 * k); l.flash(p, 1.5 + d * 0.006, TONES.lamp, 0.11 * k); if (d < 70) l.field(s.p.x, s.p.z, 0, Math.PI, 3.4, TONES.lamp, 0.16 * k, false); } }
+  draw(l: Glow, t: number) { const c = this.g.camera.position; for (const s of this.sticks) { if (!s.on) continue; const p = this.flame(s, this.v), d = p.distanceTo(c), k = 0.92 + 0.08 * Math.sin(t * 9 + s.i * 2.7) * Math.sin(t * 5.3 + s.i); l.flash(p, 0.2 + d * 0.0045, TONES.lamp, 0.9 * k); l.flash(p, 0.8 + d * 0.007, TONES.lamp, 0.07 * k); } }
   remove() { this.group.removeFromParent(); for (const q of [...this.worn, ...this.lamps]) q.dispose(); }
 }
 /** For the loading screen. */
