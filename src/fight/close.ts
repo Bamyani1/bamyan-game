@@ -47,7 +47,7 @@ const all = new WeakMap<Game, Close>();
 /** The close combat of this game. */ export const close = (g: Game) => all.get(g) ?? new Close(g);
 
 export class Close implements Closer {
-  private war: War | null = null; private of = new Map<unknown, Man>(); private hot = new Set<unknown>(); /** men who can do nothing, and until when */ private dazed = new Map<Man, number>(); private kick: Kick | null = null; /** nobody kicks before this, and each man not before his own time */ private turn = 0; private next = new WeakMap<Man, number>(); private booted = new WeakMap<Man, number>(); private slams: Slam[] = []; private prey: Man | null = null; private mine = false; private kept = true; private aim: Person | null = null;
+  private war: War | null = null; private of = new Map<unknown, Man>(); private hot = new Set<unknown>(); /** men who can do nothing, and until when */ private dazed = new Map<Man, number>(); private kick: Kick | null = null; /** nobody kicks before this, and each man not before his own time */ private turn = 0; private next = new WeakMap<Man, number>(); private booted = new WeakMap<Man, number>(); private slams: Slam[] = []; private prey: Man | null = null; private aim: Person | null = null;
   constructor(readonly g: Game) { all.set(g, this); }
   private get P() { return this.g.player as unknown as Hero; }
   init() { const g = this.g; this.war = combat(g); Hero.close = this; g.interact.add({ id: 'fight-grab', r: REACH, priority: 6, label: GRAB, pos: () => this.prey?.position ?? NONE, enabled: () => !!(this.prey = this.unaware()), run: () => void this.grab() }); }
@@ -150,7 +150,7 @@ export class Close implements Closer {
   }
 
   update(dt: number) {
-    const w = this.war, P = this.P; if (!w) return; /* his hands are off the trigger while he kicks */ const boot = !!P.booting; if (boot !== this.mine) { if (boot) { this.kept = w.guns.free; w.guns.free = false; } else w.guns.free = this.kept; this.mine = boot; } if (!boot) this.aim = null; else if (this.aim && dt > 0) this.hold(this.aim, dt);
+    const w = this.war, P = this.P; if (!w) return; if (!P.booting) this.aim = null; else if (this.aim && dt > 0) this.hold(this.aim, dt);
     this.of.clear(); this.hot.clear(); if (dt <= 0) return; const now = this.g.time; if (w.men.size) { const M = minds(this.g); for (const m of w.men) { this.of.set(m.person, m); if (m.side === 'them' && m.alive && (this.dazed.has(m) || M.of(m)?.awake)) this.hot.add(m.person); } }
     for (const [m, till] of this.dazed) { const n = m.person; if (!m.alive || !w.men.has(m)) this.dazed.delete(m); else if (now >= till && !n.floored && !n.limp && this.kick?.m !== m && !this.slams.some((s) => s.man === m && s.met < 0)) { this.dazed.delete(m); m.rest(false); } }
     if (w.men.size || this.kick) this.kicks(dt, now); if (this.slams.length) this.slamming(dt);
