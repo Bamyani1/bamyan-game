@@ -1405,3 +1405,10 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
+
+### free play and leaving a mission (src/ui/menus.ts, src/game/missions.ts)
+
+- بازی آزاد : "Free play" : line in the title menu
+- در بازار، بدون ماموریت. داستان‌تان می‌ماند. : "In the bazaar, with no mission. Your story is kept." : under it
+- حالی ماموریت نیست. J سفر، کار و بازی را نشان می‌دهد. M نقشه را باز می‌کند. : "No mission now. J shows trips, work and games. M opens the map." : hint when free play begins
+- بیرون شدن از ماموریت : "Leave mission" : line in the pause menu
