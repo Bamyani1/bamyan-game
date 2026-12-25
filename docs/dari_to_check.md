@@ -3143,3 +3143,165 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پت استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
+| راه شمال | The Road North | The Road North |
+| شام. از سه پوسته تیر شو و دروازه شهر ضحاک را ببین. | Dusk. Drive past three posts and look at the gate of the Red City. | The Road North |
+| عنایت را ساعت شش طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی. | They took Enayat north at six. We drive to the Red City and look whether the road is open. | The Road North |
+| سه پوسته در راه پایین دره، و در هر کدام یک سوال. | Three posts on the road down the valley, and one question at each of them. | The Road North |
+| عنایت را طرف شمال بردند. چرا اینجا ایستاد استیم؟ همین حالا طرف مزار! | They drove north with Enayat. Why do we stand here? To Mazar, now! | The Road North |
+| اول می‌بینیم که راه باز است یا نی. دروازه شهر ضحاک این را نشان می‌دهد. | First we look whether the road is open. The gate at the Red City decides that. | The Road North |
+| پیش از دروازه سه پوسته است. در هر کدام پیره‌دار می‌پرسد: این مسافر در کجا زندگی می‌کند؟ | Before the gate there are three posts. At each one a guard asks: where does this passenger live? | The Road North |
+| دو راه است. یا موتر مسافرها را می‌رانیم و یاد می‌گیریم که هر کس در کجا زندگی می‌کند. | There are two ways. We drive the van with real passengers, and remember where each one lives. | The Road North |
+| یا موتر خرد را می‌گیریم و بی‌چراغ پشت لاری کچالو می‌مانیم، پت در گردش. | Or we take the car and stay behind the potato truck, without lights, hidden in its dust. | The Road North |
+| چهار نفر، پایین دره. جای است؟ | Four people, down the valley. Is there room? | The Road North |
+| همه بالا شوید. هر کس را خانه‌اش می‌رسانیم. | Get in, all of you. We take everybody home. | The Road North |
+| مستری یک قطی میخ کهنه برایم داد. کی می‌داند به چی درد می‌خورد. | The mechanic gave me a box of old nails. Who knows what they are good for. | The Road North |
+| کچالویم راست از زمین می‌آید، پر از خاک خشک. پشت سرم کسی دست خود را هم نمی‌بیند. | My potatoes come straight from the field, full of dry earth. Behind me nobody sees his own hand. | The Road North |
+| نزدیک پشتم بمان. میله را برای من بالا می‌کنند، و زود پایین می‌آید. | Stay close behind me. They open the pole for me, and it comes down fast. | The Road North |
+| چراغ‌ها گل. حالا دیگر کسی ما را نمی‌بیند. | Lights off. From now on nobody sees us. | The Road North |
+| ملایان | Mollayan | The Road North |
+| دهن آهنگران | Dahan Ahangaran | The Road North |
+| توپچی | Toopchi | The Road North |
+| جرستوقی | Jarastooghi | The Road North |
+| سوماره | Sumara | The Road North |
+| دهقان | The farmer | The Road North |
+| معلم | The teacher | The Road North |
+| گلکار | The mason | The Road North |
+| بی‌بی | The grandmother | The Road North |
+| مه در ملایان پایین می‌شوم. گاوم از صبح تنها است. | I get out in Mollayan. My cow has been alone since the morning. | The Road North |
+| مه در دهن آهنگران زندگی می‌کنم، پهلوی مکتبم. زنگ را از جای خو می‌شنوم. | I live in Dahan Ahangaran, right beside my school. I hear the bell in bed. | The Road North |
+| در دهن آهنگران صبا چهل و یک شاگرد منتظرم است. اگر بمانند که تیر شویم. | In Dahan Ahangaran forty-one children wait for me tomorrow. If they let us through. | The Road North |
+| خانه‌ام در توپچی است. خودم ساخته‌ام، و راست ایستاد است. | My house is in Toopchi. I built it myself, and it stands straight. | The Road North |
+| دیوار راست را که دیدی، در توپچی استی. همان از من است. | When you see a straight wall, you are in Toopchi. That one is mine. | The Road North |
+| دیوارم آنجاست. لطفاً در توپچی ایستاد کن. | There is my wall. Stop in Toopchi, please. | The Road North |
+| مه به جرستوقی می‌روم، بچیم. دروازه خانه‌ام آبی است. | I go to Jarastooghi, my son. My door is the blue one. | The Road North |
+| به دخترم زردآلو بردم. حالا با سبد خالی پس به خانه‌ام در جرستوقی می‌روم. | I brought my daughter apricots. Now I go home to Jarastooghi with an empty basket. | The Road North |
+| جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه من است، و با من در جرستوقی زندگی می‌کند. | They look for young men. If they ask about Jan, say: he is my son, and he lives with me in Jarastooghi. | The Road North |
+| جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه من است، و با من در جرستوقی زندگی می‌کند. | They look for young men. If they ask about Latif, say: he is my son, and he lives with me in Jarastooghi. | The Road North |
+| ایستاد شو! یک سوال، باز برو. | Stop! One question, then you drive on. | The Road North |
+| آن مرد پیر. در کجا زندگی می‌کند؟ | The old man there. Where does he live? | The Road North |
+| آن زن جوان. در کجا زندگی می‌کند؟ | The young woman there. Where does she live? | The Road North |
+| آن مرد با دست‌های خاک‌پر. در کجا زندگی می‌کند؟ | The man with the dusty hands. Where does he live? | The Road North |
+| آن زن پیر. در کجا زندگی می‌کند؟ | The old woman there. Where does she live? | The Road North |
+| و این جوان پهلویت؟ در کجا زندگی می‌کند؟ | And the young man beside you? Where does he live? | The Road North |
+| خوب. میله را بالا کنید! | Good. Open the pole! | The Road North |
+| از پشت چیز دیگر می‌شنوم. یک بار دیگر می‌پرسم. | That is not what I hear from the back. I ask once more. | The Road North |
+| خو استی؟ یک بار دیگر می‌پرسم. | Do you sleep? I ask once more. | The Road North |
+| بچیم است! و همیشه گشنه. شما نان دارید برایش؟ | My son! And always hungry. Do you have bread for him? | The Road North |
+| خیر ببینید. اونه، ایستاد است و منتظرم است! | God bless you. There she stands and waits for me! | The Road North |
+| تشکر. به دروازه شهر ضحاک باور نکنید. امروز هیچ‌کس از آن تیر نشد. | Thank you. Do not trust the gate at the Red City. Nobody came through it today. | The Road North |
+| اگر روزی دیوار محکم کار داشتید، مرا پرسان کنید. | If you ever need a wall that holds, ask for me. | The Road North |
+| حالا هر دوی شما بچه‌هایم استید. زنده پس بیایید. | You are both my sons now. Come home alive. | The Road North |
+| تا که در گردش باشیم، کسی ما را نمی‌بیند. زیاد نزدیک نی، که صدای ما را می‌شنود. | As long as we are in his dust, nobody sees us. Not too close, or he hears us. | The Road North |
+| پوسته! حالا نزدیک پشتش بمان. | The post! Close behind him now. | The Road North |
+| تیر شدیم. یک لاری حساب کردند. | We are through. They counted one truck. | The Road North |
+| این آخری بود. حالا تنها دروازه مانده. | That was the last one. Now only the gate. | The Road North |
+| او بچه! این لاری مه است، دیوار نیست! | Hey! That is my truck, not a wall! | The Road North |
+| از ما دور می‌شود. تیزتر! | He gets away from us. Faster! | The Road North |
+| این شهر ضحاک است. با موتر پیشتر نی. از اینجا می‌بینیم. | That is the Red City. No further with the car. We look from here. | The Road North |
+| دروازه بسته است. دو پیکپ با توپ، و یک موتر خاکستری. | The gate is shut. Two pickups with guns, and a grey van. | The Road North |
+| در آن موتر آدم است! شاید عنایت هم باشد. همین حالا تیر می‌شویم! | There are people in the van! Enayat could be in it. We drive through, now! | The Road North |
+| دو توپ در برابر یک موتر. پیش از میله می‌مردیم. نی. | Two guns against one car. We would be dead before the pole. No. | The Road North |
+| او برادر من است، جان. نی از تو. | He is my brother, Jan. Not yours. | The Road North |
+| آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید! | There, on the road! Who is that? Bring me that car! | The Road North |
+| ما را دیدند. در موتر، و خانه! | They have seen us. Into the car, and home! | The Road North |
+| فیر نمی‌کنند. موتر خودشان با بندی‌ها پشت سرشان است. | They do not shoot. Their own van is right behind them, with the prisoners. | The Road North |
+| میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر پیش آن موتر هیچ وقت نی! | The nails! Let a pickup come close, then throw. But never in front of the van! | The Road North |
+| یک تایرش کفید! پس می‌ماند. باز می‌آید. | One tyre burst! It falls back. It will come again. | The Road North |
+| این یکی ایستاد شد! حالا پیکپ دیگر. | That one stands! Now the other pickup. | The Road North |
+| هر دو ایستاد شدند. حالا آن موتر. پیشش شو و آهسته برک بگیر. در آن آدم است. | Both stand still. Now the van. Get in front of it and brake slowly. There are people in it. | The Road North |
+| بسیار دور است. باید نزدیک پشت ما باشند، ورنه از پهلوی میخ‌ها تیر می‌شوند. | Too far. They must be close behind us, or they drive round the nails. | The Road North |
+| میله بالا است! برای موتر خود باز کرده‌اند. | The pole is up! They opened it for their own van. | The Road North |
+| مه تنها موتروان استم! هیچ کار نکرده‌ام! رفتم! | I only drive! I did nothing! I am going! | The Road North |
+| عنایت؟ عنایت! | Enayat? Enayat! | The Road North |
+| ما سه نفر استیم. یک نرس، یک پسته‌رسان و یک چوپان. کس دیگر اینجا نیست. | We are three. A nurse, a postman and a shepherd. There is nobody else in here. | The Road North |
+| عنایت را می‌شناسم. ما او را ندیده‌ایم، نی در این موتر و نی پیش دروازه. | I know Enayat. We have not seen him, not in this van and not at the gate. | The Road North |
+| مه از راه چوپان‌ها از سر کوه رفتم. آنجا هم پیره‌دار بود. کی برای‌شان گفته؟ | I went over the hills, on the shepherds' path. Guards stood there too. Who told them of it? | The Road North |
+| سه بچه آن راه را بلد بودند. تو، مه، و قومندان قادر. یادش بود. | Three boys knew that path. You, I, and Commander Qader. He remembered it. | The Road North |
+| می‌توانستیم تیر شویم. تو دره را گرفتی. | We could have driven through. You chose the valley. | The Road North |
+| مه سه نفر را گرفتم. و او را فراموش نکرده‌ام. | I chose three people. And I have not forgotten him. | The Road North |
+| یک موتر را بگیر | Choose a car | The Road North |
+| موتر مسافرها: مسافرها را یاد بگیر. موتر خرد: در گرد پت شو. {F}: بالا شو | Van: remember the passengers. Small car: hide in the dust. {F}: get in | The Road North |
+| صبر کن تا همه بنشینند | Wait until everybody sits | The Road North |
+| از پهلو بالا می‌شوند | They get in at the side | The Road North |
+| تا پوسته (…) بران | Drive to post (…) | The Road North |
+| گوش کن که در کجا زندگی می‌کنند. {T}: لست | Listen where they live. {T}: the list | The Road North |
+| تا پوسته ۱ بران | Drive to post 1 | The Road North |
+| تا پوسته false بران | Drive to post false | The Road North |
+| بگو که مسافر در کجا زندگی می‌کند | Say where the passenger lives | The Road North |
+| {T}: لست را ببین | {T}: look at the list | The Road North |
+| در … ایستاد کن | Stop in ( | The Road North |
+| یک نفر اینجا پایین می‌شود | Somebody gets out here | The Road North |
+| در undefined ایستاد کن | Stop in undefined | The Road North |
+| از پشت لاری از پوسته (…) تیر شو | Follow the truck past post (…) | The Road North |
+| در گردش بمان، ۸ تا ۲۰ متر پشتش | Stay in its dust, 8 to 20 m behind it | The Road North |
+| از پشت لاری از پوسته ۱ تیر شو | Follow the truck past post 1 | The Road North |
+| از پشت لاری از پوسته false تیر شو | Follow the truck past post false | The Road North |
+| در گولایی آخر پیش از دروازه ایستاد کن | Stop at the last bend before the gate | The Road North |
+| دروازه پایین شهر ضحاک است | The gate stands below the Red City | The Road North |
+| از لب سرک دروازه را ببین | Look at the gate from the roadside | The Road North |
+| پیش نشانی {E} را بزن | Press {E} at the mark | The Road North |
+| پس به موتر بالا شو | Get back in the car | The Road North |
+| پهلویش {F} | {F} beside it | The Road North |
+| هر دو پیکپ را ایستاد کن | Stop the two pickups | The Road North |
+| {Q}: وقتی یکی نزدیک پشتت است میخ پرتاب کن. تایر مانده: (…) | {Q}: throw nails when one is close behind you. Tyres left: (…) | The Road North |
+| {Q}: وقتی یکی نزدیک پشتت است میخ پرتاب کن. تایر مانده: ۱ | {Q}: throw nails when one is close behind you. Tyres left: 1 | The Road North |
+| {Q}: وقتی یکی نزدیک پشتت است میخ پرتاب کن. تایر مانده: false | {Q}: throw nails when one is close behind you. Tyres left: false | The Road North |
+| موتر خاکستری را ایستاد کن | Stop the grey van | The Road North |
+| پیش رویش بران و آهسته برک بگیر | Drive in front of it and brake slowly | The Road North |
+| موتر خاکستری را باز کن | Open the grey van | The Road North |
+| پیش دروازه پهلویش {E} را بزن | Press {E} at its side door | The Road North |
+| بگو | Say it | The Road North |
+| انتخاب کن | Choose | The Road North |
+| لست | The list | The Road North |
+| لست را بمان | Put the list away | The Road North |
+| ببین | Look | The Road North |
+| دروازه را باز کن | Open the door | The Road North |
+| کی در کجا زندگی می‌کند | Who lives where | The Road North |
+| هنوز کسی نگفته | Nobody has said it yet | The Road North |
+| … زندگی می‌کند در ... | ( lives in ... | The Road North |
+| undefined زندگی می‌کند در ... | undefined lives in ... | The Road North |
+| {T}: لست که کی در کجا زندگی می‌کند | {T}: the list of who lives where | The Road North |
+| {W} {S}: انتخاب کن، {E}: بگو | {W} {S}: choose, {E}: say it | The Road North |
+| {Q}: حالا میخ پرتاب کن | {Q}: throw nails now | The Road North |
+| پیره‌دار منتظر است | The guard waits | The Road North |
+| گرد: پت‌تان می‌کند | Dust: it hides you | The Road North |
+| دست‌شان به دروازه‌ات می‌رسد | They reach for your door | The Road North |
+| موتر مسافرها | Van with passengers | The Road North |
+| موتر خرد | Small car | The Road North |
+| لاری کچالو | Potato truck | The Road North |
+| پوسته (…) | Post (…) | The Road North |
+| پوسته ۱ | Post 1 | The Road North |
+| پوسته false | Post false | The Road North |
+| اینجا ایستاد کن | Stop here | The Road North |
+| از اینجا ببین | Look from here | The Road North |
+| پیکپ | Pickup | The Road North |
+| موتر خاکستری | Grey van | The Road North |
+| دروازه پهلو | Side door | The Road North |
+| موتر مسافرها این طرف است، موتر خرد پشت لاری. یکی‌اش را بگیر. | The van stands on the right, the small car behind the truck. Take one of them. | The Road North |
+| تیرها را بگیر و برو، همیشه پایین دره. | Follow the arrows, always down the valley. | The Road North |
+| نزدیک رسیده‌ایم. پیش نشانی ایستاد کن و بمان که پایین شوند. | We are nearly there. Stop at the mark and let them out. | The Road North |
+| پیاده پیش نشانی لب سرک برو. از آنجا دروازه معلوم می‌شود. | Walk to the mark at the roadside. From there we see the gate. | The Road North |
+| کمی آهسته‌تر بران که یک پیکپ نزدیک پشتت شود. باز پرتاب کن. | Drive a little slower, so that a pickup comes close behind you. Then throw. | The Road North |
+| آن موتر نشانی دارد. از پهلویش تیر شو، باز پیش رویش آهسته ایستاد کن. | The van is the mark. Go past it, then stop slowly in front of it. | The Road North |
+| دروازه پهلوی موتر! بازش کن. | The side door of the van! Open it. | The Road North |
+| دو جواب غلط. همه را از موتر پایین کردند. | Two wrong answers. They took everybody out of the van. | The Road North |
+| در راه می‌گویند که در کجا زندگی می‌کنند. {T} را بزن و باز بخوان. | They say on the way where they live. Press {T} to read it again. | The Road North |
+| به میله زدی. | You drove into the pole. | The Road North |
+| پیش از میله ایستاد شو. پیره‌دار پیش کلکینت می‌آید. | Stop before the pole. The guard comes to your window. | The Road North |
+| پیره‌دارها یک موتر بی‌چراغ را دیدند. | The guards saw a car without lights. | The Road North |
+| پیش پوسته ۸ تا ۲۰ متر پشت لاری بمان. آنجا گرد غلیظ است. | At a post stay 8 to 20 m behind the truck. There the dust is thick. | The Road North |
+| لاری رفت، و گردش هم. | The truck is gone, and the dust with it. | The Road North |
+| پشتش بمان. خط نشان می‌دهد که گرد چقدر پت‌ات می‌کند. | Stay behind it. The bar shows how well the dust hides you. | The Road North |
+| لاری‌وان ایستاد شد، و پیره‌دارها به دیدن آمدند. | The truck driver stopped, and the guards came to look. | The Road North |
+| به لاری نزن. ۸ متر دور بمان. | Do not touch the truck. Keep 8 m away from it. | The Road North |
+| موترت شکست، و آن‌ها پشتت بودند. | Your car is broken, and they were behind you. | The Road North |
+| سر سرک بمان و نمان که تیله‌ات کنند. | Stay on the road and do not let them push you. | The Road North |
+| از موتر کشیدندت. | They pulled you out of the car. | The Road North |
+| ایستاد نشو. وقتی روان باشی، دروازه‌ات را باز نمی‌توانند. | Do not stop. They cannot open your door while you drive. | The Road North |
+| میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد. | The nails lay in front of the van, and it went off the road with the prisoners in it. | The Road North |
+| تنها وقتی پرتاب کن که پیکپ پشتت باشد، نی موتر خاکستری. | Throw only when a pickup is right behind you, not the grey van. | The Road North |
+| موتر خاکستری با بندی‌ها گریخت. | The grey van got away with the prisoners. | The Road North |
+| در سرک نزدیکش بمان. راه او هم همین است. | Stay near it on the road. It follows the same way home. | The Road North |
+| راه | Way | The Road North |
+| جواب‌های غلط | Wrong answers | The Road North |
+| آزادشده | Freed | The Road North |

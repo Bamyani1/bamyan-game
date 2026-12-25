@@ -87,13 +87,13 @@ async function window_(m: Run, k: number) {
 /** Behind the potato truck: near enough to be hidden, not so near that he hears it. */
 async function inDust(m: Run, k: number) {
   const g = m.g, t = T(m), { road, car } = t, gate = t.gate!, L = LEGS[k], truck = t.truck!, ai = m.data.lorry as { speed: number }, trail = new Trail(); g.scene.add(trail.o); m.after(() => { trail.drop(); g.ui.meter(null); }, true); wreck(m);
-  let at = road.s(car.position), ts = road.s(truck.position), bare = 0, away = 0, bumps = 0, hit = -9, time = 0, warned = -20, near = false, past = false; if (k === 0) m.chat([BOARD.lights, BOARD.nails, DUST.how]); m.goal(...GOAL.truck(k + 1), { left: () => Math.round((L.gate + 130 - at) / 20), way: false, nudge: DUST.far }); m.mark('truck', () => truck.position, 'vehicle', MARK.truck);
+  let at = road.s(car.position), ts = road.s(truck.position), bare = 0, away = 0, bumps = 0, hit = -9, time = 0, warned = -20, near = false, past = false, talked = k === 0; if (k === 0) m.chat([BOARD.lights, BOARD.nails, DUST.how]); m.goal(...GOAL.truck(k + 1), { left: () => Math.round((L.gate + 130 - at) / 20), way: false, nudge: DUST.far }); m.mark('truck', () => truck.position, 'vehicle', MARK.truck);
   m.on('vehicle:crash', (e) => { if (e.v !== car || time - hit < 1.5 || e.power < 1.2 || at < ts - 14) return; hit = time; if (++bumps > 2) m.fail(...LOST.bump); else m.chat([DUST.bump]); });
   await m.until((dt) => {
     time += dt; at = road.s(car.position, at); ts = road.s(truck.position, ts); trail.update(dt, g, truck, 3.9); const gap = ts - at - 5.8, by = ts > L.gate - 75 && ts < L.gate + 40;
     ai.speed = g.ui.titled || (time < 2.5 && Math.abs(car.speed) < 1) ? 0 : by ? 5.5 : gap > 55 ? 7 : gap > 24 ? 10.5 : 13; const cover = gap < 0 ? 0 : Math.max(0, Math.min(1, (34 - gap) / 12)); g.ui.meter(METER.dust, Math.max(0.02, cover), 1);
     if (gap > 30 && time - warned > 14) { warned = time; m.remark(DUST.far); } away = gap > 95 ? away + dt : 0; if (away > 5) m.fail(...LOST.lost);
-    const zone = at > L.gate - 70 && at < L.gate + 45; if (!near && ts > L.gate - 190) { near = true; g.ui.hush(); m.chat([DUST.post]); } bare = zone && cover < (m.tries > 1 ? 0.12 : 0.3) ? bare + dt : Math.max(0, bare - dt); if (bare > 1.3) { g.audio.play('whistle', { pos: gate.men[0].pos }); m.fail(...LOST.seen); }
+    if (!talked && at > L.from + 330 && !g.ui.talking) { talked = true; m.chat(k === 1 ? [DUST.on, DUST.first] : [DUST.hungry, DUST.eat]); } const zone = at > L.gate - 70 && at < L.gate + 45; if (!near && ts > L.gate - 190) { near = true; g.ui.hush(); m.chat([DUST.post]); } bare = zone && cover < (m.tries > 1 ? 0.12 : 0.3) ? bare + dt : Math.max(0, bare - dt); if (bare > 1.3) { g.audio.play('whistle', { pos: gate.men[0].pos }); m.fail(...LOST.seen); }
     gate.open(ts > L.gate - 60 && (ts < L.gate + 34 || Math.abs(at - L.gate) < 7)); if (!past && at > L.gate + 12) { past = true; m.chat([k === 2 ? DUST.third : DUST.past]); } return at > L.gate + 130;
   }); m.did(); await m.until(() => !g.ui.talking);
 }
