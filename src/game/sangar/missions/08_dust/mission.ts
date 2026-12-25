@@ -11,7 +11,7 @@ import { GUN } from '../../keys';
 import { before, hideout, hideoutKit, inRoom, ROOM } from '../../pieces/hideout';
 import { flat, Lead, nest, Way, type Who } from '../../pieces/lead';
 import { samples } from '../../props';
-import { HERO, MATE } from '../../words';
+import { HERO, LEADS, MATE } from '../../words';
 import { Patrol } from './fight';
 import { Gun, pole, Poles, Storm, Trucks, veil } from './storm';
 import { ALL, BELL, CAVE, CLIMB, DOCTOR, FACTS, FIELD, GOAL, HABIB, HINT, KEY, LOST, MARK, ME, METER, MISSION, NUDGE, PAL, PARWIN, PATROL, ROAD, TEACH, TIP, WALK, YARD } from './words';
@@ -30,7 +30,7 @@ interface Dust { lead: Lead; storm: Storm; poles: Poles; gun: Gun; wolf: Gorgak;
 const D = (m: Run) => m.data.dust as Dust, keep = (m: Run) => (m.data.keep ??= { t: 0, shots: 0 }) as { t: number; shots: number };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ground = (g: Game, x: number, z: number) => V(x, g.world.floorAt(x, z), z);
 /** Whoever leads and whoever goes last: each of the two friends can be either. */
-const names = (m: Run) => (m.data.hero === 'latif' ? [MATE.name, HERO] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
+const names = (m: Run) => (m.data.hero === 'latif' ? [HERO, LEADS.jan[0]] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
 const chat = (m: Run, ...l: Said[]) => m.chat(l.map((q) => line(m, q))), beat = (m: Run, l: Said) => { const [who, text, dari] = line(m, l); return { who, text, dari }; };
 type Hero = Game['player'] & { crouching: boolean };
 /** The key for sitting down and for getting up again, each only while it is the right thing to do. */
@@ -40,7 +40,7 @@ const bell = once(() => lathe([[0.001, 0.1], [0.02, 0.1], [0.035, 0.085], [0.045
 /** Everything that lasts from the first step to the last, made once. */
 async function begin(m: Run): Promise<Dust> {
   if (m.data.dust) return D(m); const g = m.g, P = g.player, storm = new Storm(m), foes: Prey[] = []; g.ui.chart(false); m.after(() => { g.ui.chart(true); P.mount = null; g.ui.meter(null); });
-  const mate: Who = m.data.hero === 'latif' ? { model: 'hero', look: 0, name: HERO } : { model: MATE.model, look: MATE.look, name: MATE.name }, lead = new Lead(m, [...FOLK, mate], [8, 8, 8]), poles = new Poles(m, POLES, storm), gun = new Gun(m, storm, HILL), wolf = await joinWolf(m, { x: P.position.x + 2, z: P.position.z }, { foes: () => foes });
+  const mate: Who = m.data.hero === 'latif' ? { model: 'hero', look: 0, name: LEADS.jan[0] } : { model: MATE.model, look: MATE.look, name: MATE.name }, lead = new Lead(m, [...FOLK, mate], [8, 8, 8]), poles = new Poles(m, POLES, storm), gun = new Gun(m, storm, HILL), wolf = await joinWolf(m, { x: P.position.x + 2, z: P.position.z }, { foes: () => foes });
   const d: Dust = (m.data.dust = { lead, storm, poles, gun, wolf, foes, low: false }), b = mesh(bell(), mats().steel); lead.folk[H].n.root.add(b); b.position.set(-0.27, 0.72, 0.3); g.engine.adopt(b);
   let howl = 7, by = -1; m.each((dt) => { keep(m).t += dt; keep(m).shots = Math.max(keep(m).shots, gun.shots); lead.wind = storm.gust; const i = poles.next; /* he runs ahead to the next pole, sits down there and is heard */ if (i !== by) { by = i; howl = 7; if (i >= 0) { const p = poles.list[i].p; void wolf.stay(p.x + 1.5, p.z + 1.1); } else wolf.heel(); } if (i >= 0 && (howl -= dt) < 0 && flat(wolf.position, poles.list[i].p) < 4) { howl = 11; if (flat(P.position, wolf.position) > 13) wolf.act('howl'); } }, true); return d;
 }
