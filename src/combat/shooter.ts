@@ -19,7 +19,7 @@ export interface Own { gun: Gun; held: Held; rounds: number; spare: number }
 const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _a = V(), _b = V(), _c = V(), _q = new THREE.Quaternion(), soft = (x: number) => x * x * (3 - 2 * x), clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), rand = () => Math.random() * 2 - 1;
 const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 const slung = (rx: number, rz: number, x: number, y: number) => worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz, 'ZXY')).setPosition(x, y, -0.15));
-/** A long gun on his back: muzzle down and within his outline, so that it never lies over the picture; in the saddle muzzle up, clear of the horse. */ const BACK = slung(Math.PI / 2, 0.25, -0.03, -0.05), SADDLE = slung(-Math.PI / 2, 0.42, 0.075, -0.3);
+/** A long gun on his back: muzzle down and within his outline, so that it never lies over the picture; in the saddle muzzle up, clear of the horse. */ const BACK = slung(Math.PI / 2, -0.15, -0.1, -0.17), SADDLE = slung(-Math.PI / 2, 0.42, 0.075, -0.3);
 const TAN = Math.tan(THREE.MathUtils.degToRad(29)), HOLDS = 4.5;
 
 /** What carries him while he shoots from a saddle (horses/index.ts). */
