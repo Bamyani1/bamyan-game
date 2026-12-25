@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { CameraShot, Game, Npc, NpcModel, V3, Vehicle, VehicleKind } from '../core/types';
-import { readTime } from '../core/read'; import { spot, vec, type Spot } from './kit';
+import { readTime } from '../core/read'; import { spot, vec, type At, type Spot } from './kit';
 import type { TaleInfo } from './sangar/info';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
 export interface Step { id: string; back?(m: Run): void | Promise<void>; enter?(m: Run): void | Promise<void>; update?(m: Run, dt: number): boolean | void; exit?(m: Run): void }
-export interface Mission extends Partial<TaleInfo> { id: string; title: string; dari: string; sub: string; at: string; hour: number; traffic: number; ambient: number; heat: boolean; /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0]; next?: string; pay?: number; steps: Step[] }
+export interface Mission extends Partial<TaleInfo> { id: string; title: string; dari: string; sub: string; /** a place by its name in kit.ts, or [x, z] */ at: At; hour: number; traffic: number; ambient: number; heat: boolean; /** false: no children in the street, for every mission with a fight */ kids?: boolean; /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0]; next?: string; pay?: number; steps: Step[] }
 /** Who speaks, the English line, the Dari line. */
 export type Said = [who: string, en: string, /** a few lines of chapter two still wait for theirs */ fa?: string];
 export interface Beat { who?: string; text?: string; dari?: string; secs?: number; cam?: CameraShot | (() => CameraShot); do?: () => void }
