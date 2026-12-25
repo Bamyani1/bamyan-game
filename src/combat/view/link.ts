@@ -29,6 +29,7 @@ export const link = {
     /** × speed of the mouse */ speed: 1,
     /** radians added to where he looks, without moving the aim for good */ kick: { yaw: 0, pitch: 0, roll: 0 },
     /** he may not sprint: he fires or aims */ still: false,
+    /** m in the world he leans out from behind a wall */ lean: new THREE.Vector3(),
   },
   cam: {
     /** 0 behind him, 1 in his eyes */ into: 0,
