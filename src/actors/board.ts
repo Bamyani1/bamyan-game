@@ -6,7 +6,7 @@ export interface Cabin {
   root: THREE.Object3D; seat: [number, number, number]; /** half its width */ hw: number;
   /** the edge he steps over, the foot of the window and the edge of the roof, heights */ sill: number; belt: number; roof: number; /** where the soles stand inside */ floor: number;
   /** rear edge and hinge of the door, lengthways; null: it has none */ door: [number, number] | null; /** widest opening, radians */ swing: number;
-  /** without a door: where he steps through, lengthways, how far out the edge is, and what a hand holds on to */ gap?: number; edge?: number; grab?: [number, number, number]; /** room enough to sit up straight */ tall?: boolean;
+  /** without a door: where he steps through, lengthways, how far out the edge is, and what a hand holds on to */ gap?: number; edge?: number; grab?: [number, number, number]; /** room enough to sit up straight */ tall?: boolean; /** how he sits there: at the wheel unless said */ clip?: string;
   /** how far the door on that side stands open, 0 to 1 */ open(side: number): number; /** opens or shuts it */ move(side: number, open: boolean): void;
 }
 const V = () => new THREE.Vector3(), a = V(), b = V(), h = V(), q = new THREE.Quaternion(), up1 = new THREE.Vector3(0, 1, 0), e = new THREE.Euler();
@@ -60,11 +60,11 @@ export class Board {
   private when(u: number, back = false) { if (!this.across) return u; const k = 0.74; return this.out ? (back ? 1 - k + u * k : (u - 1 + k) / k) : back ? u * k : u / k; }
   /** Hips and feet of somebody who sits there, in the car's space. */
   static sitting(r: Rig, c: Cabin, hip: THREE.Vector3, feet: THREE.Vector3[]) {
-    r.poseAt(r.lib.get('drive'), 0); const p = r.local('Pelvis', V()), low = c.tall ? 0 : Math.max(0, r.local('Head', V()).y - p.y - 0.5); hip.set(c.seat[0], c.seat[1] + 0.1 - low, c.seat[2]); (['L_Foot', 'R_Foot'] as const).forEach((k, i) => { r.local(k, feet[i]).sub(p).add(hip); feet[i].y = Math.max(feet[i].y, c.floor + r.lib.ankle * r.bs); });
+    r.poseAt(r.lib.get(c.clip ?? 'drive'), 0); const p = r.local('Pelvis', V()), low = c.tall ? 0 : Math.max(0, r.local('Head', V()).y - p.y - 0.5); hip.set(c.seat[0], c.seat[1] + 0.1 - low, c.seat[2]); (['L_Foot', 'R_Foot'] as const).forEach((k, i) => { r.local(k, feet[i]).sub(p).add(hip); feet[i].y = Math.max(feet[i].y, c.floor + r.lib.ankle * r.bs); });
   }
   /** Moves on; call once before place(). True while he still sits or stands outside of it. */
   step(dt: number, r: Rig) {
-    this.t += dt; const u = this.when(this.t / this.dur); if (this.out ? u > 0.3 : u > 0.24) if (!this.sat) { this.sat = true; if (this.out) r.stop(false, this.dur * 0.55); else void r.play('drive', { fade: this.dur * 0.5, loop: true }); }
+    this.t += dt; const u = this.when(this.t / this.dur); if (this.out ? u > 0.3 : u > 0.24) if (!this.sat) { this.sat = true; if (this.out) r.stop(false, this.dur * 0.55); else void r.play(this.c.clip ?? 'drive', { fade: this.dur * 0.5, loop: true }); }
     if (!this.shut && u > (this.out ? 1.02 : 0.72)) { this.shut = true; this.c.move(this.side, false); } if (this.t > this.dur + 0.35) this.done = true; return this.t < this.dur;
   }
   /** Puts the body where it belongs now. Out of the car the last moments belong to his own feet, only a hand is still on the door. */
