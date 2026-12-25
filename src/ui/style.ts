@@ -39,6 +39,10 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-obj canvas{position:absolute;left:0;top:.25rem;width:.55rem;height:calc(100% - .4rem)}
 .b-obj.new{animation:b-side-in .45s cubic-bezier(.2,.8,.2,1)}.b-obj.new canvas{animation:b-weave .7s cubic-bezier(.3,.1,.1,1)}@keyframes b-weave{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}.b-obj b{display:block;font:500 1.32rem/1.25 Kufi}
 .b-obj>span{display:block;font-size:1.1rem;line-height:1.55;margin-top:.2rem}
+#ui .two{font:400 .82em/1.3 Vazirmatn;color:#c5b999;word-spacing:0;margin-left:.6rem;display:inline-block}#ui .b-item .two{font-size:1.05rem}#ui .b-item small .two,#ui .b-row small .two,#ui .b-ask b .two,#ui .b-ctl dd .two,#ui .b-map .b-tabs .two{display:block;margin:.1rem 0 0;font-size:.95rem;width:max-content;max-width:100%}#ui .b-tabs .two,#ui .b-book .tab .two{font-size:.72em;margin-left:.45rem;opacity:.85}#ui .b-ctl dd .two{font-size:.86em;margin:0}.b-leg div{flex-wrap:wrap;row-gap:0}#ui .b-leg .two{flex-basis:100%;margin:-.15rem 0 0 1.75rem}.b-act h4 .fa{font:500 1.05rem/1.4 Vazirmatn;color:#e5d6b6;margin-left:.7rem;display:inline-block}.b-act p.fa,.b-book small.fa,.b-now p.fa,.b-more p.fa{font-size:.98rem;line-height:1.55;width:max-content;max-width:100%}.b-act .keys .fa{flex:1;font-size:.95rem;color:#c5b999}.b-main .go .fa{font:500 1.1rem Vazirmatn;color:#f0e6d0}.b-gauge .fa{font-weight:500;font-size:.98rem;margin-top:-.3rem}.b-book .foot .fa{margin-left:1.2rem;font-size:.98rem}.b-tip.fa{margin-top:.3rem}
+.b-said{max-width:46rem;display:grid;gap:1.1rem}.b-said b{font:500 1.05rem/1.3 Kufi;color:#f2bd6b}.b-said p{margin:.15rem 0 0;font-size:1.25rem;line-height:1.35}.b-said p.fa{font-size:1.12rem;line-height:1.7;color:#d8cdb5;width:max-content;max-width:100%}
+/* Dari under the English: goals, notices, prompts, marks */
+.b-obj .fa,.b-toast .fa,.b-mk .fa{width:max-content;max-width:100%}.b-obj>.fa{font-size:1.02rem;line-height:1.6;margin-top:0;color:#f0e6d0}.b-obj>b+.fa{font-weight:600;font-size:1.14rem;color:#fff}.b-meter .fa{display:block;font-weight:500;font-size:.98rem;line-height:1.6}#ui .b-toast b.fa{font:600 1.06rem/1.6 Vazirmatn}.b-toast>span.fa{font-size:1rem;line-height:1.6;margin-top:.15rem;color:#e8dcc2}.b-prompt .fa{font-size:1.14rem;color:#f0e6d0}.b-mk .fa{font-weight:500;font-size:.95rem;line-height:1.4}.b-banner p.fa{font:500 1.2rem/1.7 Vazirmatn;color:#e5d6b6}.b-banner .go .fa{font:500 1.05rem/1.4 Vazirmatn;color:#e5d6b6}
 .b-meter{margin-top:.6rem;font-weight:700;font-size:1rem}
 .b-meter div{height:.42rem;width:13rem;margin-top:.25rem;background:rgba(26,20,17,.7);outline:.1rem solid rgba(234,223,201,.75)}
 .b-meter div i{display:block;height:100%;background:${C.ochre};transform-origin:left}
@@ -68,7 +72,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-sub p.fa{font-size:calc(1.26rem*var(--subs,1));line-height:1.7;color:#f0e6d0}
 .subbox .b-sub{background:rgba(14,9,5,.86)}.subbox .b-sub::before{display:none}
 /* toasts */
-.b-toasts{position:absolute;right:2.2rem;top:1.8rem;width:21rem;display:grid;gap:.7rem}
+.b-toasts{position:absolute;right:2.2rem;top:1.8rem;width:21rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem}
 .b-toast{background:var(--wv) 0 0/.55rem auto repeat-y,rgba(18,34,63,.92);padding:.75rem 1rem .8rem 1.45rem;animation:b-in .32s cubic-bezier(.2,.8,.2,1);transition:opacity .5s,transform .5s}
 .b-toast b{display:block;font:500 1.15rem/1.3 Kufi}.b-toast>span{display:block;font-size:1.08rem;line-height:1.32}
 .b-toast.out{opacity:0;transform:translateX(1.5rem)}
