@@ -106,6 +106,8 @@ def halves(V, far):
 G0 = straight(BV, BW); HV = straight(HV, HW); f, good = halves(G0, .2); aim = np.zeros((len(WV), 3)); np.add.at(aim, back, G0 + f); aim /= np.bincount(back)[:, None]; loose = sm(1.0, 1.12, WV[:, 2]) * sm(.72, .86, WV[:, 1]) * (1 - sm(.0, .10, al)); hind = (1 - sm(.4, .5, WV[:, 2])) * sm(.62, .75, WV[:, 1]); hold = .6 - .52 * np.maximum(loose, hind * .8); NV = settle(WV, aim, hold)[back]; g, good = halves(NV, .2); NV = NV + g; fix = NV - G0; BV = G0
 d, i = cKDTree(BV).query(HV, k=8); w = 1 / (d + .01); tw = lambda W: W[:, ID['tail1']:ID['tail5'] + 1].sum(1)[:, None]; HV = HV + (fix[i] * w[..., None]).sum(1) / w.sum(1)[:, None] * (1 - tw(HW)); BV = BV + fix * (1 - tw(BW))
 swap = np.array([ID[n.replace('L_', '#').replace('R_', 'L_').replace('#', 'R_') if '_' in n and not n.startswith('ear') else {'ear_L': 'ear_R', 'ear_R': 'ear_L'}.get(n, n)] for n in ID]); BW = np.where(good[:, None], (BW + BW[MIR][:, swap]) / 2, BW); s = np.zeros((len(WV), len(JN))); np.add.at(s, back, BW); BW = (s / s.sum(1, keepdims=True))[back]
+# the breast stays with the trunk when he lifts or turns his neck
+for n in ('neck1', 'neck2', 'neck3', 'head'): k = (1 - sm(1.02, 1.30, BV[:, 1])) * (BV[:, 2] > .6) * (BV[:, 2] < 1.42) * BW[:, ID[n]]; BW[:, ID[n]] -= k; BW[:, ID['chest']] += k
 P1 = (P1 + P1[swap] * [-1, 1, 1]) / 2; low = BV[:, 1].min(); BV, HV, P1 = [(p - [0, low, 0.62]) * GROW for p in (BV, HV, P1)]
 
 # ---- hair swings: the lower end of each strip hangs on joints of its own, which a spring moves
@@ -205,7 +207,8 @@ for g, b in ((1, 'stir_L'), (-1, 'stir_R')):
     a = np.linspace(-.15, np.pi + .15, 17); R0 = .062; tube(np.stack([bot[0] + R0 * np.cos(a), bot[1] - .075 + .085 * np.sin(a), 0 * a + .17], 1), .0055, 'metal', b, 7); w = np.stack(np.meshgrid(np.linspace(-1, 1, 5), np.linspace(-1, 1, 5), indexing='ij'), -1).reshape(-1, 2)
     for y, fl in ((.004, 1), (-.004, -1)): TK.add(np.stack([bot[0] + w[:, 0] * .06, bot[1] - .092 + y - .006 * w[:, 0] ** 2 * 0, .17 + w[:, 1] * .028 * np.sqrt(np.clip(1.3 - w[:, 0] ** 2, .3, 1))], 1), grid(5, 5)[:, ::-fl], sheet('metal', (w[:, 0] + 1) / 2, (w[:, 1] + 1) / 2), fixed(25, b))
     STIR[b] = [bot[0], bot[1] - .088, .17]
-KV, KT, KU, KW, KN = TK.done()
+KV, KT, KU, KW, KN = TK.done(); KW = np.array(KW, float)
+for n in ('neck1', 'neck2', 'neck3', 'head'): k = (KV[:, 1] < 1.25) * (KV[:, 2] > .3) * (KV[:, 2] < 1.1) * KW[:, ID[n]]; KW[:, ID[n]] -= k; KW[:, ID['chest']] += k
 # faces look outward
 def outward(V, T, N): f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); bad = (f * N[T].sum(1)).sum(1) < 0; T = T.copy(); T[bad] = T[bad][:, ::-1]; return T
 c = np.array([0, 1.12, 0]) + KV * [0, 0, 1]
