@@ -9,7 +9,7 @@ DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
 # top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips
 S = {'hero': dict(top=.038, side=.021, back=.027, nape=.012, sweep=-.95, up=.34, curl=0, n=1760, w=.0054, flat=.62),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
-     'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.006, n=1000, w=.0078)}[STYLE]
+     'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.0055, n=640, w=.0098)}[STYLE]
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); unit = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
 def noise(p, seed):
     T = np.random.default_rng(seed).random((32, 32, 32)); i = np.floor(p).astype(int); f = p - i; f = f * f * (3 - 2 * f); r = 0
@@ -41,17 +41,17 @@ for q in rest:
     if taken[q]: continue
     i.append(q); taken[hair.query_ball_point(P[q], gap)] = True
 i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); L0 = length(p) * (.75 + .4 * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
-lift = (.16 + .2 * rng.random(k)) * S.get('flat', 1) + .35 * front * S['up'] + .10 * up; high = S.get('flat', 1) * (.0016 + .005 * rng.random(k) * sm(.008, .03, L0)) * (1 + .7 * up); rows = 4; line = [p - n * .002]; q = line[0]; dirs = []
+lift = (.16 + .2 * rng.random(k)) * S.get('flat', 1) + .35 * front * S['up'] + .10 * up; high = S.get('flat', 1) * (.0016 + .005 * rng.random(k) * sm(.008, .03, L0)) * (1 + .7 * up); rows = 6 if S['curl'] else 4; bend = lambda v: np.interp(np.linspace(0, 1, rows), np.linspace(0, 1, 4), v); line = [p - n * .002]; q = line[0]; dirs = []
 for r in range(1, rows):
     u = r / (rows - 1); _, j = skin.query(q); nn = unit(N[j] + n * .6); fl = flow(q.copy(), nn) * .55 + f * .45; tilt = lift * (1.25 - 1.5 * u); step = unit(fl * np.cos(tilt)[:, None] + nn * np.sin(tilt)[:, None]); q = q + step * (L0 / (rows - 1))[:, None]
     dist, j = skin.query(q); s = ((q - V[j]) * N[j]).sum(1); need = high * (.35 + .65 * np.sin(u * 2.6)); q = q + N[j] * np.maximum(0, need - s)[:, None]; line.append(q); dirs.append(step)
 line = np.stack(line, 1)
 # locks: tips that stand together lean to each other
-cl = cKDTree(line[rng.permutation(k)[:max(60, k // 9)], 2]); _, j = cl.query(line[:, 2]); mid = np.stack([np.stack([np.bincount(j, line[:, r, c], cl.n) / np.maximum(1, np.bincount(j, minlength=cl.n)) for c in range(3)], -1)[j] for r in range(rows)], 1); pull = np.array([0, .1, .26, .42])[None, :, None] * (.6 + .6 * rng.random(k))[:, None, None]; line = line + (mid - line) * pull * 1.0
+cl = cKDTree(line[rng.permutation(k)[:max(60, k // 9)], 2]); _, j = cl.query(line[:, 2]); mid = np.stack([np.stack([np.bincount(j, line[:, r, c], cl.n) / np.maximum(1, np.bincount(j, minlength=cl.n)) for c in range(3)], -1)[j] for r in range(rows)], 1); pull = bend([0, .1, .26, .42])[None, :, None] * (.6 + .6 * rng.random(k))[:, None, None]; line = line + (mid - line) * pull * 1.0
 if S['curl']:
-    ph = rng.random(k) * 6.28; tw = np.cross(f, n); e = np.arange(rows)[None] * 2.2 + ph[:, None]; k1 = S['curl'] * np.array([0, .8, 1, .9])[None] * (.35 + .65 * sm(.02, .04, L0))[:, None]; line = line + (tw[:, None] * np.cos(e)[..., None] + n[:, None] * np.sin(e)[..., None] * .7 + n[:, None] * .4) * k1[..., None]
+    ph = rng.random(k) * 6.28; tw = np.cross(f, n); e = np.linspace(0, 1, rows)[None] * 5.2 + ph[:, None]; k1 = S['curl'] * bend([0, .8, 1, .9])[None] * (.35 + .65 * sm(.02, .04, L0))[:, None]; line = line + (tw[:, None] * np.cos(e)[..., None] + n[:, None] * np.sin(e)[..., None] * .7 + n[:, None] * .4) * k1[..., None]
 tan = unit(np.gradient(line, axis=1)); roll = (rng.random(k) - .5) * .7; nr = unit(np.stack([N[skin.query(line[:, r])[1]] for r in range(rows)], 1) + n[:, None] * .5); side = unit(np.cross(tan, nr)); side = unit(side * np.cos(roll)[:, None, None] + nr * np.sin(roll)[:, None, None]); wd = S['w'] * (.75 + .5 * rng.random(k)) * (.6 + .4 * sm(.01, .03, L0))
-shape = np.array([.85, 1, .97, .75]); a = line - side * (wd[:, None] * shape)[..., None]; b = line + side * (wd[:, None] * shape)[..., None]; pos = np.stack([a, b], 2); nor = np.stack([unit(nr - side * .32), unit(nr + side * .32)], 2)
+shape = bend([.85, 1, .97, .75]); a = line - side * (wd[:, None] * shape)[..., None]; b = line + side * (wd[:, None] * shape)[..., None]; pos = np.stack([a, b], 2); nor = np.stack([unit(nr - side * .32), unit(nr + side * .32)], 2)
 rim = edge(p); lock = np.where(rim < .007, rng.integers(5, 8, k), np.where((rim < .018) | (rng.random(k) < .3), rng.integers(3, 7, k), rng.integers(0, 5, k))); u0 = (lock / 8 + .004)[:, None, None] + np.array([0, .117])[None, None]; vv = (1 - np.linspace(.01, .99, rows))[None, :, None]; tex = np.stack(np.broadcast_arrays(u0, vv), -1) * np.ones((k, rows, 2, 1))
 # what lies nearer the crown lies on top
 o = np.argsort(-np.linalg.norm((p - CROWN) * [1, 1.3, 1], axis=1) + .02 * front); pos, nor, tex = pos[o], nor[o], tex[o]; ix = np.concatenate([np.array([[0, 1, 2], [2, 1, 3]]) + 2 * r for r in range(rows - 1)]); ix = (ix[None] + (np.arange(k) * rows * 2)[:, None, None]).ravel()
@@ -62,14 +62,14 @@ def lashes(w, sx, low):
     for v in e:
         if keep and abs(V[v, 0] - V[keep[-1], 0]) < .0022: keep[-1] = max(keep[-1], v, key=lambda q: V[q, 2])
         else: keep.append(v)
-    M = V[keep]; ball = np.array([.0309 * sx, M[:, 1].mean() - (-.003 if low else .003), .0908]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(M, axis=0), axis=1))]; k = 9 if low else 17
+    M = V[keep]; ball = np.array([M[:, 0].mean(), M[:, 1].mean() - (-.003 if low else .003), M[:, 2].max() - .0183]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(M, axis=0), axis=1))]; k = 9 if low else 17
     for q in np.linspace(.10, .97, k):
         s = np.clip(q + rng.normal(0, .012), 0, 1) * d[-1]; i = min(len(d) - 2, np.searchsorted(d, s, 'right') - 1); t = float((s - d[i]) / (d[i + 1] - d[i])); r = M[i] * (1 - t) + M[i + 1] * t; along = unit(M[i + 1] - M[i]); g = unit(r - ball); fan = (q - .42) * 1.1; up = np.array([0, -1. if low else 1., 0]); long = (.0042 if low else .0066 + .0032 * np.sin(np.pi * min(1, q * .75 + .1))) * rng.uniform(.88, 1.12); wide = .0019 if low else .0023
         a = unit(g + along * fan + up * (.25 if low else -.05)); b = unit(g * .8 + along * fan * 1.2 + up * (.7 if low else .95)); line = [r - g * .0004, r + a * long * .5, r + a * long * .5 + b * long * .5]; o = sum(len(x) for x in lp); u = (rng.integers(6, 8) / 8 + .004) + np.array([0, .117])[:: rng.choice([-1, 1])]
         for z, c in enumerate(line):
             for side in (0, 1): lp.append([c + along * wide * (side * 2 - 1) * (1 + .25 * z)]); ln.append([g]); lu.append([[u[side], .99 - .30 - .33 * z]]); bind.append([int(keep[i]), int(keep[i + 1]), t])
         li.extend([o + 0, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4, o + 4, o + 3, o + 5])
-if 'flat' in S:
+if max(h['top']) > .2:
     for sx in (-1, 1): lashes(h['top'], sx, False)  # the lower ones are painted: from two steps away they became loose dots
     n0 = pos.reshape(-1, 3).shape[0]; pos = np.concatenate([pos.reshape(-1, 3), np.concatenate(lp)]); nor = np.concatenate([nor.reshape(-1, 3), np.concatenate(ln)]); tex = np.concatenate([tex.reshape(-1, 2), np.concatenate(lu)]); ix = np.concatenate([ix, np.array(li) + n0]); print(len(li) // 3, 'triangles of lashes')
 json.dump(dict(bind=bind, pos=np.round(pos.reshape(-1, 3), 5).ravel().tolist(), nor=np.round(nor.reshape(-1, 3), 3).ravel().tolist(), uv=np.round(tex.reshape(-1, 2), 4).ravel().tolist(), ix=ix.tolist()), open(f'{DIR}/hair.json', 'w')); print(len(ix) // 3, 'triangles')
