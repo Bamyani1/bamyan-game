@@ -16,7 +16,7 @@ const HOLD = new THREE.Matrix4(), OUT = 1.3, LEG = 17;
 export class Porters {
   /** sacks that are safe */ home = 0; hands: Hand[] = []; /** they stay in the houses while the gun truck shoots */ hidden = false; doors: Door[][] = []; mine: THREE.Object3D | null = null; onHome: (n: number) => void = () => {}; private serial = 0;
   constructor(private m: Run, private loads: Flour[], at: number[]) {
-    const D = m.g.world.doors as Float32Array | undefined; this.doors = loads.map((_, i) => { const c = this.back(i), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0 }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
+    const D = (m.g.world as unknown as { doors?: Float32Array }).doors; this.doors = loads.map((_, i) => { const c = this.back(i), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0 }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
     m.each((dt) => this.tick(dt), true); m.after(() => { for (const h of this.hands) if (h.ass) crowd(m.g).drop(h.ass); });
   }
   /** Behind the open back of truck `i`. */
@@ -52,6 +52,8 @@ export class Porters {
     const drop = () => { if (!this.mine) return; P.carry(null); this.mine = null; carry(false); }; g.interact.add({ id: 'flour-take', pos: () => near()?.p ?? none, r: 2.3, label: DO.take, priority: 4, enabled: () => ok() && !this.mine && P.state === 'foot' && !!near(), run: () => { const o = this.loads[near().i].take() ?? null; if (!o) return; this.mine = o; carry(true); P.crouching = false; P.carry(o); g.audio.play('load_up', { pos: P.position }); } });
     g.interact.add({ id: 'flour-put', pos: () => { const d = door(); return d ? V(d.x, d.y + 0.4, d.z) : none; }, r: 3, label: DO.put, priority: 5, enabled: () => !!this.mine, run: () => { const o = this.mine!, d = door(); drop(); this.lay(o, d); } }); m.after(() => { g.interact.remove('flour-take'); g.interact.remove('flour-put'); drop(); }); return { near, door };
   }
+  /** Whatever is still on the way is home now. */
+  finish() { for (const h of this.hands) { for (const o of h.load.splice(0)) this.lay(o, h.door); h.n.held = null; h.n.carry = 0; } this.loads.forEach((l, i) => { for (let o = l.take(); o; o = l.take()) this.lay(o, this.doors[i][this.home % 3]); }); }
   /** After a checkpoint: `n` sacks lie at the doors already. */
   resume(n: number) { let k = 0; const f = this.onHome; this.onHome = () => {}; const d = this.doors.flat(); for (; k < n; k++) this.lay(sack(), d[k % d.length]); this.onHome = f; }
 }
