@@ -1,6 +1,6 @@
 // WATCH=1 writes down what he does.
 // The robot in Forty Families: spoils the trucks on the side where the guard is not, waits, shoots from behind the walls, carries sacks. PLAN=hose,water,drum chooses the faults of truck 1, 2, 3.
-export const limit = 1500, half = 'second', why = /search every truck/;
+export const limit = 1500, half = 'second', why = /The guard saw you/;
 const PLAN = (process.env.PLAN ?? 'hose,water,drum').split(',');
 export function bots() {
   const g = window.__game, P = g.player, KEY = { drum: 'Digit1', water: 'Digit2', hose: 'Digit3' }, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), D = () => g.missions.run?.data ?? {}; const v = P.position.clone(), c = P.position.clone(); let last = 0; const plan = ['hose', 'water', 'drum'];
@@ -14,7 +14,7 @@ export function bots() {
   /* while the card is open he has no control, and the robot that steers him rests */ setInterval(() => { const card = document.querySelector('.f-card'); if (!card) return; const i = +/\d/.exec(card.querySelector('h3').textContent)[0] - 1, on = [...card.querySelectorAll('.f-row')].findIndex((r) => r.classList.contains('on')), k = KEY[(window.__plan ?? plan)[i]]; press(on === +k.slice(-1) - 1 ? 'KeyE' : k, 0.6); }, 150);
   const TOP = [66, 48, 30], GAPS = [75, 57, 39, 21];
   const spoil = ({ walk, hold }) => {
-    const K = D().keep, man = g.npcs.list.find((n) => /^guard/.test(n.id) && !n.down), i = [0, 1, 2].filter((k) => !K.faults[k]).sort((a, b) => Math.abs(TOP[a] - along(P.position).s) - Math.abs(TOP[b] - along(P.position).s))[0]; if (i === undefined) { low(false); const o = along(P.position); if (o.s > 24) walk(at(o.s - 9, o.r < 0 ? -2.6 : 2.6), 'up' + Math.round(o.s / 7), true, 1); else walk(g.ui.marks.get('goal')?.pos ?? at(13, 2.2), 'back', true, 1.2); return; }
+    const K = D().keep, man = g.npcs.list.find((n) => /^guard/.test(n.id) && !n.down), i = [0, 1, 2].filter((k) => !K.faults[k]).sort((a, b) => Math.abs(TOP[a] - along(P.position).s) - Math.abs(TOP[b] - along(P.position).s))[0]; if (i === undefined) { const away = man ? dist(man.position, P.position) : 99; low(away < 26); const o = along(P.position); if (o.s > 24) walk(at(o.s - 9, o.r < 0 ? -2.6 : 2.6), 'up' + Math.round(o.s / 7), away > 40, 1); else walk(g.ui.marks.get('goal')?.pos ?? at(13, 2.2), 'back', away > 40, 1.2); return; }
     const me = along(P.position), his = man ? along(man.position) : { s: 999, r: 0 }, d = man ? dist(man.position, P.position) : 99, mine = me.r >= 0 ? 1 : -1; let side = his.r > 1.2 ? -1 : his.r < -1.2 ? 1 : mine; low(d < 34); if (g.interact.current?.id === 'spoil' + i && (d > 9 || side === mine)) { hold(); press('KeyE'); return; }
     if (side !== mine && Math.abs(me.r) > 0.6 && me.s > 24) { const q = GAPS.sort((a, b) => Math.abs(a - me.s) - Math.abs(b - me.s))[0]; walk(Math.abs(me.s - q) > 1.4 ? at(q, 2.1 * mine) : at(q, 2.4 * side), 'cross' + q + side, false, 0.4); return; } if (Math.abs(me.s - TOP[i]) > 5 && me.s < 24 && his.s < 40 && d < 24) { hold(); return; } walk(at(TOP[i], 1.95 * side), 'truck' + i + side, false, 0.4);
   };

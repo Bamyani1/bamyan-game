@@ -101,7 +101,7 @@ export const NUDGE = {
   sacks: [M, 'The sacks are at the back of the truck. Take one and bring it to the open door.', 'بوجی‌ها پشت لاری است. یکی را بگیر و به دروازه باز ببر.'],
 } satisfies Record<string, [string, string, string]>;
 export const LOST = {
-  caught: [['The guard saw you at the trucks. Now they search every truck.', 'پیره‌دار ترا پیش لاری‌ها دید. حالا هر لاری را می‌پالند.'], ['Keep a truck between you and his lamp. Crouch, and go when he turns his back.', 'لاری را بین خود و چراغش نگاه کن. خم شو، و وقتی پشتش طرف توست، برو.']] as [Pair, Pair],
+  caught: [['The guard saw you at the trucks. What you broke stays broken.', 'پیره‌دار ترا پیش لاری‌ها دید. آنچه خراب کردی، خراب می‌ماند.'], ['Keep a truck between you and his lamp. Crouch, and go when he turns his back.', 'لاری را بین خود و چراغش نگاه کن. خم شو، و وقتی پشتش طرف توست، برو.']] as [Pair, Pair],
   left: [['You went too far away, and the trucks drove on without you.', 'بسیار دور رفتی و لاری‌ها بی تو رفتند.'], ['Stay near the marker.', 'نزدیک نشانی باش.']] as [Pair, Pair],
   fight: ['Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again.', 'در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو.'] as Pair,
   gun: ['Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent.', 'پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است.'] as Pair,
