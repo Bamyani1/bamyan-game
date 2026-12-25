@@ -84,7 +84,7 @@ def flow(p, n):
 BLACK, DARK, GREY, WARM, TAN, CREAM, WHITE = map(srgb, (0x1d1c1d, 0x403e3c, 0x88837d, 0xa89e92, 0xab9073, 0xd2c8b8, 0xe6e0d5))
 def coat(p, n):
     """Colour of the lower hair, and how dark the tips are."""
-    x, y, z, head, tail, leg = zones(p); d = dorsal(p) + 0.22 * (noise(p * 0.10, 1) - 0.5) + 0.16 * (noise(p * 0.3, 2) - 0.5); c = mix(CREAM, WARM, sm(-0.75, -0.2, d)); c = mix(c, GREY, sm(-0.15, 0.5, d)); tip = sm(-0.35, 0.65, d) * 0.85
+    x, y, z, head, tail, leg = zones(p); d = dorsal(p) + 0.22 * (noise(p * 0.10, 1) - 0.5) + 0.16 * (noise(p * 0.3, 2) - 0.5); c = mix(CREAM, WARM, sm(-0.75, -0.2, d)); c = mix(c, GREY, sm(-0.15, 0.5, d)); tip = sm(-0.2, 0.75, d) * 0.85
     c = mix(c, WHITE, sm(60, 100, z) * (1 - sm(-0.95, -0.25, d)) * 0.8); band = np.exp(-(((z - 52 + (y - 180) * 0.25) / 13) ** 2)) * sm(0.0, 0.6, d); c = mix(c, CREAM, band * 0.4); tip = np.clip(tip + 0.45 * np.exp(-(((z - 88 + (y - 190) * 0.2) / 16) ** 2)) * sm(0.05, 0.7, d) - band * 0.25, 0, 1)
     out = sm(-0.1, 0.5, n[..., 0] * np.sign(p[..., 0])); lc = mix(CREAM, TAN, out * sm(30, 95, y) * 0.75); lc = mix(lc, WARM, out * sm(70, 125, y) * 0.5); lc = mix(lc, WHITE, 0.55 * (1 - sm(8, 34, y))); c = mix(c, lc, leg); tip = tip * (1 - leg)
     streak = leg * np.exp(-((x - 21) / 5.0) ** 2) * sm(0.2, 0.7, n[..., 2]) * sm(38, 60, y) * (z > 0); c = mix(c, DARK, streak * 0.55)
@@ -98,7 +98,7 @@ def coat(p, n):
 def length(p, n):
     """Length of the hair in units; 0 where nothing grows."""
     x, y, z, head, tail, leg = zones(p); d = dorsal(p); l = 13 + 5 * sm(0.1, 0.8, d) + 9 * sm(50, 95, z) + 2 * sm(-60, -95, z) + 5 * sm(-0.4, -0.9, d); l = l * (1 - leg) + leg * (2.6 + 8 * sm(78, 122, y)); l = l + 5 * leg * sm(0.2, 0.7, -n[..., 2]) * sm(70, 105, y); l = l * (1 - tail) + tail * (17 - 6 * sm(-108, -92, z) - 3 * sm(-200, -228, z))
-    cheek = sm(17, 26, x) * (1 - sm(222, 236, y)); f = 1.7 + 4.5 * sm(158, 134, z) + 9 * cheek * sm(160, 142, z) + 6 * sm(140, 128, z); ear = sm(229, 237, y) * sm(9, 14, x); f = f * (1 - ear) + ear * (2.4 + 2.5 * sm(0.2, 0.6, n[..., 2])); l = l * (1 - 0.62 * sm(100, 124, z) * sm(212, 236, y)); return l * (1 - head) + f * head
+    cheek = sm(17, 26, x) * (1 - sm(222, 236, y)); f = 1.7 + 4.5 * sm(158, 134, z) + 9 * cheek * sm(160, 142, z) + 6 * sm(140, 128, z); f = f * (1 - 0.6 * np.exp(-((y - 231) / 5) ** 2) * sm(8, 14, x)); ear = sm(229, 237, y) * sm(9, 14, x); f = f * (1 - ear) + ear * (2.4 + 2.5 * sm(0.2, 0.6, n[..., 2])); l = l * (1 - 0.62 * sm(100, 124, z) * sm(212, 236, y)); return l * (1 - head) + f * head
 
 # ---- skin
 FV, FW, FT, FU = part('Object_19', 1); BV, BW, BT, BU = part('Object_20'); PV = {}
@@ -150,7 +150,7 @@ def fur_skin(V, N, T, U, kind, sel=None):
     else: c = mix(c, c * 0.72, sm(4, 12, length(p, n))); pad = sm(0.55, 0.8, -n[:, 1]) * (1 - sm(4, 8, p[:, 1])); c = mix(c, srgb(0x2b2624), pad); claw = (1 - sm(2.0, 3.5, np.minimum(np.abs(p[:, 2] - 88), 9))) * 0; r = r - 0.1 * claw
     img[y, x] = c; hgt[y, x] = h; rough[y, x] = r; got[y, x] = True
 INNER = cKDTree(FV[FT[inside]].reshape(-1, 3))
-def lips(p): d, _ = INNER.query(p); return 1 - sm(0.5, 1.5, d + 0.5 * (noise(p * 0.9, 8) - 0.5))
+def lips(p): d, _ = INNER.query(p); return 1 - sm(0.4, 1.0, d + 0.5 * (noise(p * 0.9, 8) - 0.5))
 fur_skin(BV, BN, BT, BU, 'body'); fur_skin(FV, FN, FT, FU, 'face', ~inside)
 x, y, p = raster(sheet(FU[inside], 'face'), FV[FT[inside]]); img[y, x] = mix(srgb(0x6d3a3a), srgb(0x3a2224), noise(p * 0.5, 6)); hgt[y, x] = noise(p * 1.2, 7); rough[y, x] = 0.38; got[y, x] = True
 MOUTH = []
@@ -187,20 +187,22 @@ def grow(count, wide, seed):
     col, tip = coat(p, n); clump = strokes(p, f, 8.0, 16, 23); k = np.clip(tip * (0.5 + 0.75 * sm(0.25, 0.8, clump)), 0, 1) * sm(1.8, 6, l); light = (0.97 + 0.06 * R.random(count) + 0.18 * (noise(p * 0.12, 51) - 0.5))[:, None]; long = sm(2.5, 9, l)[:, None]; rows = []; q = p - n * 0.3
     for r, (u, up, dk, br) in enumerate(((0, 0, 0.12, 0.88), (0.5, 1, 0.4, 1.0), (1, 1.15, 0.8, 1.05))):
         if r: q = q + unit(f * np.cos(lift * (1.1 - 0.75 * u))[:, None] + n * np.sin(lift * (1.1 - 0.75 * u))[:, None] + np.array([0, -0.22 * u, 0])) * (l * 0.5)[:, None]
-        c = mix(col, DARK, k * dk) * (1 + (br - 1) * long) * light; c = lin(np.clip(c, 0, 1)); ww = wd * (1.0 if r < 2 else 0.8); rows += [(q - side * ww[:, None], 0, u, c), (q + side * ww[:, None], 1, u, c)]
-    lock = R.integers(0, 8, count); P = np.stack([r[0] for r in rows], 1); U = np.stack([np.stack([(lock + 0.03 + 0.94 * r[1]) / 8, np.full(count, 0.01 + 0.98 * r[2])], -1) for r in rows], 1); C = np.stack([r[3] for r in rows], 1); nn = unit(n + 0.12 * (R.random((count, 3)) - 0.5)); NN = np.repeat(nn[:, None], 6, 1); WW = np.repeat(wt[:, None], 6, 1); i = np.arange(count)[:, None] * 6; tri = np.concatenate([i + np.array(q) for q in ((0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4), (0, 2, 1), (1, 2, 3), (2, 4, 3), (3, 4, 5))], 1).reshape(-1, 3)
-    return P.reshape(-1, 3), NN.reshape(-1, 3), U.reshape(-1, 2), C.reshape(-1, 3), WW.reshape(-1, len(J)), tri
+        c = mix(col, DARK, k * dk) * (1 + (br - 1) * long) * light; c = lin(np.clip(c, 0, 1)); ww = wd * (1.0 if r < 2 else 0.8); rows += [(q - side * ww[:, None], c), (q + side * ww[:, None], c)]
+    lock = R.integers(0, 8, count); P = np.stack([r[0] for r in rows], 1); C = np.stack([r[1] for r in rows], 1); nn = unit(n + 0.12 * (R.random((count, 3)) - 0.5));
+    return P, nn, lock, C[:, ::2], wt
 
 # ---- file
-blob = bytearray(); head = {'bones': [[n, p, [round(v, 5) for v in ((q[0]) * S, (q[1] + UP) * S, (q[2] + FWD) * S)]] for n, p, q in J], 'parts': {}}
+blob = bytearray(); head = {'bones': [[n, p, [round(v, 5) for v in ((q[0]) * S, (q[1] + UP) * S, (q[2] + FWD) * S)]] for n, p, q in J], 'parts': {}, 'hair': {}}
 def put(a):
     while len(blob) % 4: blob.append(0)
     o = len(blob); blob.extend(a.tobytes()); return [o, a.size, a.dtype.name]
 def four(Wt):
     i = np.argsort(-Wt, 1)[:, :4]; w = np.take_along_axis(Wt, i, 1); w = w / np.maximum(1e-6, w.sum(1, keepdims=True)); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i = np.where(q > 0, i, 0); return i.astype(np.uint8), q.astype(np.uint8)
-def write(name, P, N, U, Wt, T, C=None):
+def strips(name, P, n, lock, C, Wt):
+    """60 bytes for each strip: six corners, direction, which lock, joints, weights, three colours; the game makes the corners from them."""
+    i, w = four(Wt); a = np.zeros(len(P), [('p', '<i2', 18), ('n', 'i1', 3), ('lock', 'u1'), ('i', 'u1', 4), ('w', 'u1', 4), ('c', 'u1', 9), ('_', 'u1', 3)]); a['p'] = np.round((P + np.array([0, UP, FWD])) * S * 16000).reshape(-1, 18); a['n'] = np.round(n * 127); a['lock'] = lock; a['i'] = i; a['w'] = w; a['c'] = to8(C).reshape(-1, 9); head['hair'][name] = [put(a)[0], len(P)]; print(name, len(P) * 4, 'triangles')
+def write(name, P, N, U, Wt, T):
     i, w = four(Wt); P = (P + np.array([0, UP, FWD])) * S; N16 = np.zeros((len(P), 4), np.int16); N16[:, :3] = np.round(N * 32767); d = {'position': put(P.astype(np.float32)), 'normal': put(N16), 'uv': put(U.astype(np.float32)), 'skinIndex': put(i), 'skinWeight': put(w), 'index': put(T.astype(np.uint32 if len(P) > 65535 else np.uint16).reshape(-1))}
-    if C is not None: d['color'] = put(to8(np.concatenate([C, np.ones((len(C), 1))], 1)))
     head['parts'][name] = d; print(name, len(P), 'points', len(T), 'triangles')
 def flat(items):
     """Corners that share place and picture become one."""
@@ -210,7 +212,7 @@ def flat(items):
     return [np.concatenate(q) for q in (Ps, Ns, Us, Ws, Ts)]
 MO = [(V, N, Wt, T, sheet(U, k)) for V, Wt, T, U, N, k in MOUTH]; EY = (EV, EN, EW, ET, sheet(EU, 'eye'))
 write('skin', *flat([(BV, BN, BW, BT, sheet(BU, 'body')), (FV, FN, FW, FT, sheet(FU, 'face')), *MO, EY]))
-P, N, U, C, Wt, T = grow(int(sys.argv[3]) if len(sys.argv) > 3 else 13000, 1.0, 1); write('fur', P, N, U, Wt, T, C)
-P, N, U, C, Wt, T = grow(2200, 2.1, 2); write('fur_far', P, N, U, Wt, T, C)
+strips('fur', *grow(int(sys.argv[3]) if len(sys.argv) > 3 else 13000, 1.0, 1))
+strips('fur_far', *grow(2200, 2.1, 2))
 low = [(lambda V, Wt, T, U: (V + normals(V, T) * 1.5, normals(V, T), weigh(V, Wt), T, sheet(U, k)))(*part(o, 0, r)) for o, k, r in (('Object_20', 'body', 0.3), ('Object_19', 'face', 0.3))]; write('shade', *flat(low))
 h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(f'{OUT}/wolf.bin', 'wb').write(struct.pack('<I', len(h)) + h + bytes(blob)); print('wolf.bin', (len(blob) + len(h)) // 1024, 'KB')

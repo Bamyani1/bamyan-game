@@ -8,7 +8,7 @@ type V = THREE.Vector3; type Q = THREE.Quaternion;
 const TAU = Math.PI * 2, { sin, cos, abs, min, max, exp, hypot, atan2, PI } = Math, clamp = (v: number, a: number, b: number) => min(b, max(a, v)), sm = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t, turn = (a: number) => atan2(sin(a), cos(a)), near = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - exp(-k * dt)), wrap = (p: number) => p - Math.floor(p);
 export type Rest = 'stand' | 'sit' | 'lie' | 'sleep';
 /** Things he does once, in seconds. */
-export const ACTS = { howl: 5.2, shake: 1.3, sniff: 2.6, growl: 2.4, bark: 0.5, bite: 0.55, tug: 2.6, yelp: 0.6, scratch: 2.6, stretch: 2.8, yawn: 1.9 } as const;
+export const ACTS = { howl: 5.2, shake: 1.3, sniff: 2.6, growl: 2.4, bark: 0.5, bite: 0.55, tug: 2.6, yelp: 0.6, stretch: 2.8, yawn: 1.9 } as const;
 export type Act = keyof typeof ACTS;
 
 interface File { bones: [string, number, [number, number, number]][]; geo: Record<'skin' | 'fur' | 'fur_far' | 'shade', THREE.BufferGeometry>; skin: THREE.MeshStandardMaterial; fur: THREE.MeshStandardMaterial }
@@ -16,10 +16,18 @@ let file: Promise<File | null> | null = null;
 /** Read once; asked for while the game loads. */
 export const wolfFile = (g: Game) => (file ??= read(g).catch((e) => { console.warn('missing wolf', e); return null; }));
 async function read(g: Game): Promise<File> {
-  const r = await fetch(`${g.assets.base}animals/wolf.bin`); if (!r.ok) throw new Error(String(r.status)); const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as { bones: File['bones']; parts: Record<string, Record<string, [number, number, string]>> }, TYPE = { float32: Float32Array, int16: Int16Array, uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array } as unknown as Record<string, typeof Float32Array>, SIZE: Record<string, [number, boolean]> = { position: [3, false], normal: [4, true], uv: [2, false], skinIndex: [4, false], skinWeight: [4, true], color: [4, true] };
+  const r = await fetch(`${g.assets.base}animals/wolf.bin`); if (!r.ok) throw new Error(String(r.status)); const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as { bones: File['bones']; parts: Record<string, Record<string, [number, number, string]>>; hair: Record<string, [number, number]> }, TYPE = { float32: Float32Array, int16: Int16Array, uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array } as unknown as Record<string, typeof Float32Array>, SIZE: Record<string, [number, boolean]> = { position: [3, false], normal: [4, true], uv: [2, false], skinIndex: [4, false], skinWeight: [4, true], color: [4, true] };
   const geo = {} as File['geo']; for (const [k, p] of Object.entries(h.parts)) { const q = new THREE.BufferGeometry(); for (const [a, [o, c, t]] of Object.entries(p)) { const d = new TYPE[t](buf, 4 + n + o, c); if (a === 'index') q.setIndex(new THREE.BufferAttribute(d, 1)); else q.setAttribute(a, new THREE.BufferAttribute(d, SIZE[a][0], SIZE[a][1])); } q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.6); geo[k as 'skin'] = even(q); }
+  geo.fur = strips(buf, 4 + n, h.hair.fur); geo.fur_far = strips(buf, 4 + n, h.hair.fur_far);
   const [a, nm, ro, f] = await Promise.all([g.assets.texture('animals/wolf_a.webp', true, false, false), g.assets.texture('animals/wolf_n.webp', false, false, false), g.assets.texture('animals/wolf_r.webp', false, false, false), g.assets.texture('animals/wolf_f.webp', true, false, true)]);
   const skin = new THREE.MeshStandardMaterial({ map: a, normalMap: nm, roughnessMap: ro, roughness: 1, metalness: 0 }), fur = new THREE.MeshStandardMaterial({ map: f, vertexColors: true, alphaTest: 0.35, roughness: 0.82, metalness: 0 }); skin.name = 'wolf_skin'; fur.name = 'wolf_fur'; return { bones: h.bones, geo, skin, fur };
+}
+
+/** Hair is kept as one record for each strip: six corners, then what all six share. */
+function strips(buf: ArrayBuffer, at: number, [o, n]: [number, number]) {
+  const S = 60, d = new DataView(buf, at + o, n * S), P = new Float32Array(n * 18), N = new Int16Array(n * 24), U = new Float32Array(n * 12), J = new Uint8Array(n * 24), W = new Uint8Array(n * 24), C = new Uint8Array(n * 24), I = n * 6 > 65535 ? new Uint32Array(n * 24) : new Uint16Array(n * 24), T = [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5];
+  for (let i = 0; i < n; i++) { const a = i * S; for (let k = 0; k < 18; k++) P[i * 18 + k] = d.getInt16(a + k * 2, true) / 16000; for (let c = 0; c < 6; c++) { const v = (i * 6 + c) * 4, r = c >> 1; for (let k = 0; k < 4; k++) { J[v + k] = d.getUint8(a + 40 + k); W[v + k] = d.getUint8(a + 44 + k); C[v + k] = k < 3 ? d.getUint8(a + 48 + r * 3 + k) : 255; N[v + k] = k < 3 ? d.getInt8(a + 36 + k) * 258 : 0; } U[(i * 6 + c) * 2] = (d.getUint8(a + 39) + 0.03 + 0.94 * (c & 1)) / 8; U[(i * 6 + c) * 2 + 1] = 0.01 + 0.49 * r; } for (let k = 0; k < 24; k++) I[i * 24 + k] = i * 6 + T[k]; }
+  const g = new THREE.BufferGeometry(), set = (k: string, a: ArrayLike<number> & ArrayBufferView, s: number, u = false) => g.setAttribute(k, new THREE.BufferAttribute(a as unknown as Float32Array, s, u)); set('position', P, 3); set('normal', N, 4, true); set('uv', U, 2); set('skinIndex', J, 4); set('skinWeight', W, 4, true); set('color', C, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.6); return even(g);
 }
 
 /** One way of holding himself; angles in radians, + tips forward or to his left, lengths in metres. */
@@ -109,7 +117,7 @@ export class Wolf {
     const T = ACTS[a], w = sm(0, 0.35, t) * (1 - sm(T - 0.4, T, t)), S = (hz: number) => sin(t * hz * TAU); this.free = 1;
     if (a === 'howl') { const k = sm(0, 0.8, t) * (1 - sm(T - 0.9, T, t)); o.neck1 -= k * 0.5; o.neck2 -= k * 0.45; o.head -= k * (0.35 + 0.03 * S(0.6)); o.jaw += 0.3 * sm(0.7, 1.1, t) * (1 - sm(T - 1.1, T - 0.6, t)); o.earB += k * 0.8; o.lid = max(o.lid, k * 0.75); o.chest -= 0.06 * k; this.free = 1 - k; }
     else if (a === 'shake') { const e = sm(0, 0.18, t) * (1 - sm(T - 0.35, T, t)); o.roll += e * 0.13 * S(5.5); o.tilt += e * 0.5 * sin((t * 5.5 - 0.12) * TAU); o.bend += e * 0.08 * S(5.5); o.wag += e * 0.6 * sin((t * 5.5 + 0.2) * TAU); o.earO += e * 0.6 * S(5.5); o.neck1 += e * 0.3; o.lid = max(o.lid, e); this.free = 1 - e; }
-    else if (a === 'sniff') { o.neck1 += w * 1.0 * (st || 0.4); o.neck2 += w * 0.42 * (st || 0.4); o.head += w * (-0.42 + 0.05 * S(1.3)) * (st || 0.4); o.chest += w * 0.12 * st; o.look += w * 0.35 * S(0.55); o.y -= 0.01 * w; this.free = 1 - w; }
+    else if (a === 'sniff') { o.neck1 += w * 1.12 * (st || 0.4); o.neck2 += w * 0.5 * (st || 0.4); o.head += w * (-0.5 + 0.06 * S(1.3)) * (st || 0.4); o.chest += w * 0.22 * st; o.pitch += w * 0.14 * st; o.y -= 0.035 * w * st; o.look += w * 0.35 * S(0.55); o.y -= 0.01 * w; this.free = 1 - w; }
     else if (a === 'growl') { o.neck1 += w * 0.42 * st; o.head -= w * 0.3 * st; o.snarl += w; o.jaw += w * (0.1 + 0.015 * S(17)); o.earB += w * 0.75; o.tail += w * 0.35; }
     else if (a === 'bark') { const k = sin((t / T) * PI); o.jaw += 0.5 * sm(0.3, 0.9, k); o.neck1 -= 0.14 * k; o.head -= 0.12 * k; o.y += 0.012 * k; }
     else if (a === 'bite') { const k = sm(0, 0.16, t) * (1 - sm(0.3, T, t)); o.neck1 += 0.35 * k; o.head -= 0.25 * k; o.z += 0.08 * k * st; o.jaw += 0.75 * sm(0, 0.12, t) * (1 - sm(0.2, 0.27, t)); o.snarl += k; o.earB += k * 0.9; }
@@ -117,11 +125,10 @@ export class Wolf {
     else if (a === 'yelp') { const k = sin((t / T) * PI); o.y -= 0.05 * k; o.neck1 += 0.3 * k; o.tilt += 0.35 * k; o.jaw += 0.4 * k; o.earB += k; o.lid = max(o.lid, k); }
     else if (a === 'stretch') { o.pitch += 0.34 * w * st; o.loin -= 0.12 * w; o.back -= 0.12 * w; o.neck1 -= 0.55 * w; o.head -= 0.1 * w; o.tail += 0.5 * w; o.jaw += 0.55 * sm(0.9, 1.5, t) * (1 - sm(1.9, 2.4, t)); o.lid = max(o.lid, sm(0.9, 1.5, t) * (1 - sm(1.9, 2.4, t))); this.bow = w * st; }
     else if (a === 'yawn') { o.jaw += 0.8 * w; o.head -= 0.35 * w; o.lid = max(o.lid, w); o.earB += 0.6 * w; }
-    else if (a === 'scratch') { o.tilt += 0.4 * w; o.head += 0.1 * w; o.look += 0.35 * w; o.roll += 0.1 * w + 0.015 * w * S(7); this.claw = w; this.free = 1 - w; }
   }
-  /** how far the head is free to look about */ private free = 1; private bow = 0; private claw = 0;
+  /** how far the head is free to look about */ private free = 1; private bow = 0;
   /** The leap: gathered, stretched out with the paws ahead, then reaching for the ground. */
-  private fly(o: Pose, u: number) { const k = sin(PI * u); o.pitch += mix(-0.42, 0.34, sm(0.1, 0.95, u)); o.loin += -0.14 * k + 0.12 * sm(0.75, 1, u); o.back += -0.1 * k; o.neck1 += 0.3; o.head -= 0.25; o.earB += 0.8; o.jaw += 0.5 * sm(0.35, 0.7, u); o.snarl += sm(0.3, 0.7, u); o.tail += 0.5; }
+  private fly(o: Pose, u: number) { const k = sin(PI * u); o.pitch += mix(-0.42, 0.1, sm(0.1, 0.95, u)); o.loin += -0.14 * k + 0.12 * sm(0.75, 1, u); o.back += -0.1 * k; o.neck1 += 0.3; o.head -= 0.25; o.earB += 0.8; o.jaw += 0.5 * sm(0.35, 0.7, u); o.snarl += sm(0.3, 0.7, u); o.tail += 0.5; }
   private gaze(dt: number, o: Pose) {
     let y = 0, p = 0; if (this.eye) { const dx = this.eye.x - this.position.x, dz = this.eye.z - this.position.z, a = turn(atan2(dx, dz) - this.yaw); if (abs(a) < 2.5) { y = clamp(a, -1.45, 1.45); const head = this.p[this.id.get('head')!].y * this.scale + this.position.y; p = clamp(atan2(head - this.eye.y, max(0.5, hypot(dx, dz) - 0.4)), -0.7, 0.75); } } y *= this.free; p *= this.free; if (this.act !== 'tug') this.free = 1;
     // quick, but the head has weight: a spring just short of swinging over
@@ -130,7 +137,7 @@ export class Wolf {
   /** Height, slope and leaning of the body from the ground under his paws. */
   private settle(dt: number, o: Pose) {
     if (this.air === null) { const s = sin(this.yaw) * 0.32 * this.scale, c = cos(this.yaw) * 0.32 * this.scale, { x, y, z } = this.position, a = this.ground(x + s, z + c, y + 0.6), b = this.ground(x - s, z - c, y + 0.6), h = (a + b) / 2, sl = atan2(b - a, 0.64 * this.scale); this.position.y = dt ? near(y, h, abs(h - y) > 0.5 ? 40 : 13, dt) : h; this.tip = dt ? near(this.tip, sl, 8, dt) : sl; }
-    this.bank = near(this.bank, clamp(-this.spin * this.speed * 0.045, -0.3, 0.3), 7, dt); o.roll += this.bank; o.bend += clamp(this.spin * 0.12, -0.3, 0.3); o.look += clamp(this.spin * 0.16, -0.4, 0.4) * this.free; o.pitch += this.tip * (1 - 0.4 * this.seat) - this.push * 0.012; o.yaw -= clamp(this.spin * 0.05, -0.12, 0.12);
+    this.bank = near(this.bank, clamp(-this.spin * this.speed * 0.045, -0.3, 0.3), 7, dt); o.roll += this.bank; o.bend += clamp(this.spin * 0.12, -0.3, 0.3); o.look += clamp(this.spin * 0.16, -0.4, 0.4) * this.free; o.pitch += this.tip * (1 - 0.4 * this.seat) - this.push * 0.012; /* the hips stand behind the middle */ o.y += Math.tan(this.tip) * 0.18 - 0.06 * abs(this.tip); o.yaw -= clamp(this.spin * 0.05, -0.12, 0.12);
   }
   /** The tail follows the hips late, joint after joint. */
   private wagging(dt: number, o: Pose) { const w = this.glad * (0.42 + 0.2 * this.seat) * sin(this.time * TAU * 2.4) + o.wag + 0.05 * sin(this.time * 0.9); let pull = -this.spin * 0.14 + w; if (dt > 0) { const n = max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let q = 0; q < n; q++) { let lead = pull; for (let i = 0; i < 5; i++) { this.tailV[i] += ((lead - this.tail[i]) * 130 - this.tailV[i] * 13) * h; this.tail[i] += this.tailV[i] * h; lead = this.tail[i]; } } } }
@@ -142,11 +149,11 @@ export class Wolf {
     for (const [s, k, i] of [['L', 1, 0], ['R', -1, 1]] as const) { this.set(`ear_${s}`, 'head', -0.35 * o.earB, k * (0.75 * o.earB) + this.tw[i], -k * (0.3 * o.earB) + this.tw[i] * 0.5 + o.earO * 0.6); this.set(`lid_${s}`, 'head', 0.62 * o.lid + 0.16 * o.snarl, 0, 0); }
     for (let i = 0; i < 5; i++) this.set(`tail${i + 1}`, i ? `tail${i}` : 'hips', i ? o.curl : o.tail - o.pitch * 0.6 * this.seat, i ? this.tail[i] - this.tail[i - 1] * 0.4 : this.tail[0], 0);
     const inv = _q2.setFromAxisAngle(Y, -this.yaw).clone(); this.legs.forEach((l) => {
-      const M = l.fore ? F : H, w = M.find(([r]) => r === 'stand')?.[1] ?? 0; let lean = l.lean, paw = l.paw; const T = _w; if (this.air !== null) { const u = this.air, r = sm(0.05, 0.5, u) * (1 - 0.35 * sm(0.75, 1, u)); T.copy(l.at); T.y += l.fore ? 0.16 * r + 0.03 : 0.1 * sin(PI * u) + 0.05 * u; T.z += l.fore ? 0.3 * r : mix(-0.38, 0.16, sm(0.25, 1, u)); lean = l.fore ? 1.1 * (1 - sm(0.1, 0.55, u)) - 0.1 : mix(0.75, 0, sm(0.3, 0.9, u)); paw = l.fore ? 0.4 * (1 - u) : 0.7 * (1 - u); }
+      const M = l.fore ? F : H, w = M.find(([r]) => r === 'stand')?.[1] ?? 0; let lean = l.lean, paw = l.paw; const T = _w; if (this.air !== null) { const u = this.air, r = sm(0.05, 0.5, u) * (1 - 0.35 * sm(0.75, 1, u)); T.copy(l.at); T.y += l.fore ? 0.16 * r * (1 - sm(0.6, 1, u)) + 0.02 : 0.1 * sin(PI * u) + 0.05 * u; T.z += l.fore ? 0.3 * r : mix(-0.38, 0.16, sm(0.25, 1, u)); lean = l.fore ? 1.1 * (1 - sm(0.1, 0.55, u)) - 0.1 : mix(0.75, 0, sm(0.3, 0.9, u)); paw = l.fore ? 0.4 * (1 - u) : 0.7 * (1 - u); }
       else { this.paw(l, T).sub(this.position).applyQuaternion(inv).divideScalar(this.scale); T.y += l.at.y; if (w < 1) { const c = _c.set(0, 0, 0); let ln = 0, pw = 0, s = 0; for (const [r, k] of M) { if (r === 'stand') continue; const q = STILL[r][l.fore ? 'f' : 'h']; c.x += (l.at.x + l.left * q[4]) * k; c.y += (l.at.y + q[1]) * k; c.z += (l.at.z + q[0]) * k; ln += q[2] * k; pw += q[3] * k; s += k; } c.divideScalar(s); if (this.rest !== 'stand' && w < 0.35) { l.up = false; this.home(l, l.plant); } const arc = sin(PI * w) * 0.05; T.lerp(c, 1 - w); T.y += arc; lean = lean * w + ln; paw = paw * w + pw; } if (this.limp > 0 && l.fore && l.left > 0) { const k = this.limp * (0.55 + 0.45 * sin(PI * l.u)); T.y += 0.07 * k; lean += 0.5 * k; paw += 0.4 * k; } }
-      if (this.claw > 0 && !l.fore && l.left > 0) { const k = this.claw, j = sin(this.actT * 7 * TAU); T.x = mix(T.x, 0.15, k); T.y = mix(T.y, 0.55 + 0.04 * j, k); T.z = mix(T.z, 0.2 + 0.03 * j, k); lean = mix(lean, -0.4, k); } if (this.bow > 0 && l.fore) T.z += 0.14 * this.bow;
+      if (this.bow > 0 && l.fore) T.z += 0.14 * this.bow;
       this.reach(l, T, lean, paw);
-    }); this.bow = this.claw = 0;
+    }); this.bow = 0;
   }
   private reach(l: Leg, T: V, lean: number, paw: number) {
     const B = this.bind, P = this.p, Q = this.q, i = l.i, k = l.fore ? i + 1 : i, body = this.q[this.id.get(l.fore ? 'chest' : 'hips')!], host = this.id.get(l.fore ? 'chest' : 'hips')!;
