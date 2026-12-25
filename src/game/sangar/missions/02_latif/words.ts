@@ -84,7 +84,7 @@ export const STUCK = {
   roof: [L, 'Follow the yellow light. The low roof is on this road, before the searchlight.', 'طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن.'],
   choose: [L, 'Come to the door, then I climb up here.', 'پیش دروازه بیا، باز مه اینجا بالا می‌شوم.'],
   past: [[L, 'When the light turns away from you, go. Keep close to the houses, as far as the generator.', 'وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور.'], [L, 'If the light comes, get down behind something and do not move.', 'اگر نور آمد، پشت چیزی خم شو و شور نخور.']],
-  post: [N, 'The police post is at the end of this road. From one cover to the next, and wait when the light comes.', 'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم.'],
+  post: [N, 'The police post is at the end of this road. I go from one cover to the next, and wait when the light comes.', 'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم.'],
   rifle: [N, "Kaka's rifle is in the long wooden crate beside the hut.", 'تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است.'],
   hold: [[N, 'Somebody is still out there. I look over the sandbags and find him.', 'کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم.'], [L, 'They hide behind the corners of the houses. Wait until one comes out.', 'پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود.']],
   stop: [[L, 'Shoot at the engine, in front, while they load the gun!', 'وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن!'], [L, 'Or shoot the man who stands behind the big gun.', 'یا نفری را بزن که پشت ماشیندار ایستاد است.']],
