@@ -69,6 +69,18 @@ export function townMaterial(t: TownTex, lv: number) {
   }; return m;
 }
 export function townDepth(t: TownTex, lv: number, season: THREE.IUniform) { const m = new THREE.MeshDepthMaterial(); m.customProgramCacheKey = () => 'towndepth'; m.onBeforeCompile = (s) => { s.uniforms.uLv = { value: lv }; s.uniforms.tMask = { value: t.mask }; s.uniforms.tIn = { value: takenIn }; s.uniforms.gSeason = season; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aD,aE; uniform float uLv; uniform vec4 gSeason; uniform highp sampler2D tIn,tMask;\n${CLOTH}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${GOES_IN} ${BLOW} ${COLLAPSE} if(gSeason.y>.5&&abs(aD.x*255.-${L.LEAVES}.)<.5) transformed=vec3(0.,-9000.,0.); /* fallen leaves cast no shade */`); }; return m; }
+/** Sends the corners of a new shape to the graphics chip in pieces, one at each call, and says when all are there. A whole street block at once, up to 7 MB, halted the game for 40 ms. The numbers of the corners stay as they are, because props.ts changes them. */
+export function feed(b: THREE.BufferGeometry, gl: WebGL2RenderingContext) {
+  const to = gl.COPY_WRITE_BUFFER, L = Object.entries(b.attributes as Record<string, THREE.BufferAttribute>).map(([name, a]) => ({ name, a, d: a.array as Float32Array | Int8Array | Uint8Array, buf: gl.createBuffer()! })); let i = 0, at = 0;
+  b.addEventListener('dispose', () => { for (const q of L) gl.deleteBuffer(q.buf); });
+  return (room: number) => {
+    while (i < L.length && room > 0) {
+      const { d, buf } = L[i], size = d.BYTES_PER_ELEMENT, n = Math.min(d.length - at, Math.ceil(room / size)); gl.bindBuffer(to, buf); if (!at) gl.bufferData(to, d.byteLength, gl.STATIC_DRAW); gl.bufferSubData(to, at * size, d, at, n); at += n; room -= n * size; if (at >= d.length) { i++; at = 0; }
+    }
+    gl.bindBuffer(to, null); if (i < L.length) return false;
+    for (const { name, a, d, buf } of L) b.setAttribute(name, new THREE.GLBufferAttribute(buf, d instanceof Float32Array ? gl.FLOAT : d instanceof Int8Array ? gl.BYTE : gl.UNSIGNED_BYTE, a.itemSize, d.BYTES_PER_ELEMENT as 1 | 4, a.count, a.normalized) as unknown as THREE.BufferAttribute); return true;
+  };
+}
 export function toGeometry(g: Geo) { const b = new THREE.BufferGeometry(); const A = (a: Float32Array | Int8Array | Uint8Array, n: number, norm = false) => { const q = new THREE.BufferAttribute(a, n, norm); q.onUpload(function (this: { array: unknown }) { this.array = null; } as never); return q; }; b.setAttribute('position', A(g.p, 3)); b.setAttribute('normal', A(g.n, 4, true)); b.setAttribute('aUv', A(g.uv, 2)); b.setAttribute('aC', A(g.c, 4, true)); b.setAttribute('aD', A(g.d, 4, true)); b.setAttribute('aE', A(g.e, 4, true)); const ix = g.p.length / 3 < 65536 ? new Uint16Array(g.i) : g.i; b.setIndex(new THREE.BufferAttribute(ix, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(g.box[0], g.box[1], g.box[2]), new THREE.Vector3(g.box[3], g.box[4], g.box[5])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b; }
 /** Sagging wires drawn as ribbons that never get thinner than a pixel. seg: x0,y0,z0,x1,y1,z1,drop */
 export function wireMesh(seg: number[], N = 8) {
