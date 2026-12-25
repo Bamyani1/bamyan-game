@@ -23,7 +23,7 @@ export function outfit(g: Game, w: Wear): Promise<CharDef> {
     const [h, b, c] = await Promise.all([character(g, 'hero'), character(g, over.file), hat ? character(g, hat.file) : null]); const H = h.def, B = b.def, num = new Map(H.bones.map((q, i) => [q.name, i]));
     const take = (d: CharDef, k: RegExp) => d.meshes.filter((m) => k.test(nameOf(m))).map((m) => (d === H ? m : { ...m, joints: m.joints.map((j) => num.get(d.bones[j].name) ?? 0) }));
     // hair stands out through a hat; under one the painted hair of the head shows
-    return { bones: H.bones, base: H.base, height: H.height, face: H.face, low: [], meshes: [...(own ? take(H, /_(body|vest)/) : take(B, /_(body|vest|coat)/)), ...take(H, scarf ? /_(head|cowl)/ : /_head/), ...(hat ? take(c!.def, hat.part) : take(H, /_opacity/))] };
+    return { bones: H.bones, base: H.base, height: H.height, face: H.face, girth: H.girth, low: [], meshes: [...(own ? take(H, /_(body|vest)/) : take(B, /_(body|vest|coat)/)), ...take(H, scarf ? /_(head|cowl)/ : /_head/), ...(hat ? take(c!.def, hat.part) : take(H, /_opacity/))] };
   })(); made.set(key, p); return p;
 }
 /** The colours of an outfit on the materials of its parts. */
