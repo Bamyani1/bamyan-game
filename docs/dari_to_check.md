@@ -4305,7 +4305,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
-<<<<<<< HEAD
 | اسپ | Horse | horses |
 | سوار شو | Ride (get on the horse) | horses |
 | راندن | Ride (steer the horse) | horses |
@@ -4323,7 +4322,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
 | پایین شدن | Get off | menus |
 | پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
-=======
 | داوود | Daud | Three Wrong Evenings |
 | دریور | the driver | Three Wrong Evenings |
 | سیما | Sima | Three Wrong Evenings |
@@ -4605,4 +4603,3 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | وقتی نزدیک بالاپوش‌ها آمد، {1} را بزن. گرگک او را می‌ترساند. | When he comes up to the coats, press {1}. Gorgak frightens him away. | The Thousand of Zuhak |
 | با {C} خم برو و وقتی پیره‌دار دور می‌شود از پشتش برو. اگر یکی در راهت بود، با {1} گرگک را روان کن. | Go low with {C} and follow a guard when he walks away. If one is in your way, {1} sends Gorgak. | The Thousand of Zuhak |
 | تا ماشیندار فیر می‌کند پشت سنگر خم باش. وقتی چپ شد، بخیز. | Stay down behind the sandbags while the gun shoots. Stand up when it is quiet. | The Thousand of Zuhak |
->>>>>>> 7a95011acff8b3d0417ad3abd6d72dc6aaa98999
