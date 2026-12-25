@@ -26,11 +26,11 @@
  "characters": {
   "hero": {
    "file": "hero.glb",
-   "triangles": 28900,
+   "triangles": 36283,
    "height": 1.764,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 2789,
+   "sizeKB": 2715,
    "lod1": {
     "file": "hero_lod1.glb",
     "triangles": 2450,
@@ -260,11 +260,11 @@
   },
   "h_curly": {
    "file": "h_curly.glb",
-   "triangles": 3752,
+   "triangles": 9180,
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 280,
+   "sizeKB": 433,
    "lod1": {
     "file": "h_curly_lod1.glb",
     "triangles": 949,
@@ -286,11 +286,11 @@
   },
   "h_short": {
    "file": "h_short.glb",
-   "triangles": 3212,
+   "triangles": 9528,
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 269,
+   "sizeKB": 442,
    "lod1": {
     "file": "h_short_lod1.glb",
     "triangles": 949,
