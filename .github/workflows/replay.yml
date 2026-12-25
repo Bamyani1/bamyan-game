@@ -1,12 +1,12 @@
-# Plays missions on GitHub's free computers, each on its own, 20 at a time; GitHub gives the whole account 40. Start it with tools/qa/cloud.mjs.
-# Nothing is drawn (BLIND=1): this proves the rules of a mission, never its looks or its speed.
+# Plays missions on GitHub's free computers, each on its own; GitHub gives the whole account 40 at a time. Start it with tools/qa/cloud.mjs.
+# Nothing is drawn (BLIND=1), and the game's own clock runs as fast as the computer can (FAST=1): this proves the rules of a mission, never its looks or its speed.
 name: replay
 run-name: "${{ inputs.branch || github.ref_name }}: ${{ inputs.missions || 'dust' }}"
 on:
   workflow_dispatch:
     inputs:
       branch: { description: Branch or commit to test, required: true, default: next }
-      missions: { description: 'Names as for npm run replay, "all" for everything', required: true, default: all }
+      missions: { description: 'Names as for npm run replay, "all" for everything, "changed" for what the branch can have touched since next', required: true, default: all }
       fast: { description: '1: the game has its own clock, as fast as the computer can. 0: the real clock', default: '1' }
 permissions: { contents: read }
 env: { BRANCH: '${{ inputs.branch || github.sha }}', MISSIONS: "${{ inputs.missions || 'dust' }}" }
@@ -26,19 +26,21 @@ jobs:
       # the list comes from this workflow's all.mjs, the missions in it from the branch
       - id: list
         working-directory: game
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cp ../tool/tools/qa/all.mjs tools/qa/list.mjs
+          cp ../tool/tools/qa/all.mjs tools/qa/list.mjs; cp ../tool/tools/qa/touched.mjs tools/qa/reach.mjs
+          if [ "$MISSIONS" = changed ]; then gh api "repos/$GITHUB_REPOSITORY/compare/next...$(git rev-parse HEAD)" --jq '.files[].filename' > ../files.txt; MISSIONS=$(node tools/qa/reach.mjs --files ../files.txt); echo "::notice::touched: ${MISSIONS:-no mission}"; fi
           read -ra NAMES <<< "$MISSIONS"; [ "$MISSIONS" = all ] && NAMES=()
-          LIST=$(node tools/qa/list.mjs --list "${NAMES[@]}"); rm tools/qa/list.mjs; echo "$LIST"
+          LIST='[]'; [ -n "$MISSIONS" ] && LIST=$(node tools/qa/list.mjs --list "${NAMES[@]}"); rm tools/qa/list.mjs tools/qa/reach.mjs; echo "$LIST"
           echo "jobs=$LIST" >> "$GITHUB_OUTPUT"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - run: npm run typecheck && npm run build
         working-directory: game
   play:
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.jobs }}
+    if: ${{ !cancelled() && needs.plan.outputs.jobs && needs.plan.outputs.jobs != '[]' }}
     name: ${{ matrix.job }}
-    runs-on: ubuntu-24.04-arm # loads the game twice as fast as ubuntu-latest, 86 s against 160
-    timeout-minutes: 85 # the longest mission, s04_road, needs about 20
+    runs-on: ubuntu-24.04-arm # twice as fast as ubuntu-latest
+    timeout-minutes: 45 # the longest mission, s04_road, needs about 6
     strategy: { fail-fast: false, max-parallel: 40, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
     steps:
       - uses: actions/checkout@v4
@@ -50,8 +52,9 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: .tool, sparse-checkout: tools/qa/browser.mjs, sparse-checkout-cone-mode: false }
       - run: cp .tool/tools/qa/browser.mjs tools/qa/browser.mjs
-      - run: npx playwright-core install --with-deps chromium --no-shell > /dev/null && echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -1)" >> "$GITHUB_ENV"
-      - env: { JOB: '${{ matrix.job }}', BLIND: '1', DARK: '1', FAST: "${{ inputs.fast || '1' }}", LONG: '40', SLOW: '6' }
+      # without --with-deps: the computer has all it needs, and it saves 25 s
+      - run: npx playwright-core install chromium --no-shell > /dev/null && echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - env: { JOB: '${{ matrix.job }}', BLIND: '1', DARK: '1', FAST: "${{ inputs.fast || '1' }}", LONG: '15', SLOW: '6' }
         run: |
           # one more try after a failure, said openly: these computers are shared and now and then slow
           for TRY in 1 2; do

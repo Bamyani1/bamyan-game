@@ -1,5 +1,5 @@
 // Which missions a change can touch: follows the imports from every changed file up to the missions that use it. Whatever reaches the game itself (engine, people, guns, screen) touches them all.
-// Usage: node tools/qa/touched.mjs <commit to compare with, usual: origin/next>     npm run cloud -- <branch> changed does the same on GitHub
+// Usage: node tools/qa/touched.mjs [commit to compare with, else origin/next]     npm run cloud -- <branch> changed does the same on GitHub
 import { execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { FOLDERS } from './folders.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), rel = (f) => path.relative(ROOT, f).replaceAll('\\', '/'), TALES = 'src/game/sangar/missions/', LISTS = new Set(['src/game/sangar/index.ts', 'src/game/chapter2/index.ts', 'src/game/chapters.ts']);
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
@@ -22,5 +22,7 @@ export function touched(files, two) {
   return { names: why ? ['all'] : [...out], why };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const base = process.argv[2] ?? 'origin/next', files = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean), t = touched(files, ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race']); console.log(files.length, 'files changed:', t.names.join(' ') || 'no mission', t.why && `(${t.why})`);
+  const two = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'];
+  if (process.argv[2] === '--files') { const l = fs.readFileSync(process.argv[3], 'utf8').split('\n').filter(Boolean), t = touched(l, two); console.error(t.why); console.log(l.length >= 300 ? 'all' : t.names.join(' ')); /* GitHub names at most 300 files */ process.exit(0); }
+  const base = process.argv[2] ?? 'origin/next', files = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean), t = touched(files, two); console.log(files.length, 'files changed:', t.names.join(' ') || 'no mission', t.why && `(${t.why})`);
 }
