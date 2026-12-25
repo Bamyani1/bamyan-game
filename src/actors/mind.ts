@@ -101,13 +101,13 @@ export class Mind {
     dt = Math.min(dt, 0.05); const s = this.self, g = this.g, V = r.vital, t = (this.t += dt), e = (k: number) => 1 - Math.exp(-k * dt), still = s.speed < 0.3 && !s.riding; this.stood = still ? this.stood + dt : 0;
     // ---- what the body has been through ----
     const sprint = !s.riding && s.speed > 6.2, run = !s.riding && s.speed > 3, debt = 1 - s.stamina / 100;
-    this.fast += sprint ? (1 - this.fast) * e(0.2) : -this.fast * e(run ? 0.1 : 0.22); this.slow += sprint ? (1 - this.slow) * e(0.04) : ((run ? 0.3 : 0) - this.slow) * e(0.033); this.air = clamp(Math.max(0.75 * this.fast + 0.35 * this.slow, debt * 0.85) + s.strain * 0.1);
+    this.fast += sprint ? (1 - this.fast) * e(0.2) : -this.fast * e(run ? 0.07 : 0.12); this.slow += sprint ? (1 - this.slow) * e(0.04) : ((run ? 0.3 : 0) - this.slow) * e(0.033); this.air = clamp(Math.max(0.75 * this.fast + 0.35 * this.slow, debt * 0.85) + s.strain * 0.1);
     if (s.hurtT < this.hurtWas) { V.startle(0, 1, 0.75); r.blink(); } this.hurtWas = s.hurtT; const sharp = Math.exp(-s.hurtT / 1.1); this.ache += (smooth((0.62 - s.health) / 0.45) - this.ache) * e(1.5);
     this.calm = Math.min(1, this.calm + dt * 0.12); this.fear *= Math.exp(-dt / 2.6);
     if ((this.skyT -= dt) < 0) this.weather(pos, s);
     const out = this.open, sky = g.sky, chill = senses.chill * out + this.wet * 0.25; this.cold += (clamp(chill * (1 - this.air) * (s.riding ? 0.4 : 1)) - this.cold) * e(0.5);
     // out of breath he stands bent with his hands on his hips, then upright
-    const bent = s.tired && still && !s.off && !s.fight; this.spent += ((bent ? 1 : 0) - this.spent) * e(bent ? 3 : 4.5);
+    const bent = (s.tired || this.air > (this.spent > 0.3 ? 0.52 : 0.62)) && still && !s.off && !s.fight && !s.armed; this.spent += ((bent ? 1 : 0) - this.spent) * e(bent ? 3 : 4.5);
     V.auto = false; V.air = this.air; V.cold = this.cold; V.pain = clamp(sharp * 0.9 + this.ache * 0.5); V.effort = clamp(s.strain * 0.8 + (sprint ? 0.22 : 0)); V.fear = clamp(this.fear); V.squint = clamp(this.glare * out); V.spent = this.spent; V.bow = this.ache * 0.13 * (1 - this.spent);
     V.onBreath = this.puff;
 
@@ -117,7 +117,7 @@ export class Mind {
     const talk = shared.says === s.voice && senses.words.on, sp = senses.speaker, hears = !!shared.says && !talk && !!sp && sp.position.distanceToSquared(pos) < 200; if (hears) { this.partner = sp; this.partnerT = t + 9; }
     let ty = 0, tp = 0, eyeY = 0, eyeP = 0, brisk = false, share = 1;
     if (!s.off) {
-      const o = this.pick(s, pos, talk, hears); brisk = t < this.alarmT || !!s.lock;
+      let o = this.pick(s, pos, talk, hears); brisk = t < this.alarmT || !!s.lock; /* what is behind him he lets go, he does not walk on with his head turned back */ if (o && !brisk && Math.abs(wrap(Math.atan2(o.x - pos.x, o.z - pos.z) - s.yaw)) > s.reach + (still ? 1.2 : 0.35)) o = null;
       if (o) { const dx = o.x - pos.x, dz = o.z - pos.z; ty = wrap(Math.atan2(dx, dz) - s.yaw); tp = Math.atan2(o.y - pos.y - 1.55, Math.max(0.6, Math.hypot(dx, dz))); if (talk || hears) { if (t > this.avertT) { this.avert = !this.avert; const m = this.avert ? (talk ? 0.93 : 0.43) : talk ? 3.1 : 7.9; this.avertT = t + m * (0.5 + R()); if (this.avert) { this.ay = (R() < 0.5 ? -1 : 1) * (0.2 + R() * 0.2); this.ap = -0.05 - R() * 0.14; } } if (this.avert) { eyeY = this.ay; eyeP = this.ap; } } else this.avert = false; }
       else if (!s.cine) {
         ty = wrap(cam.yaw - s.yaw); tp = cam.pitch * 0.6; if (Math.abs(ty) > 1.9) ty = 0; share = 0.9;
@@ -139,7 +139,7 @@ export class Mind {
     if (hears) { if (!this.heard) this.nods = t + 1.6 + R() * 2.5; if (t > this.nods) { this.nods = t + 2.2 + R() * 3.5; this.nod(0.09, 0.45); } } else if (this.heard && !talk && this.partner && this.partner.position.distanceToSquared(pos) < 40 && R() < 0.7) this.nod(0.12, 0.5, 0.15); this.heard = hears;
     this.nodT += dt; const nu = clamp(this.nodT / this.nodD), bump = this.nodT > 0 && nu < 1 ? Math.sin(nu * Math.PI) ** 2 * this.nodA : 0;
     V.nod = bump + (this.wet + sky.dust * out) * 0.1 + this.ache * 0.08; V.tilt = talk && W.ask ? 0.05 : 0; V.heed = clamp((s.aim ? 0.7 : s.fight ? 0.6 : 0) + (hears ? 0.18 : 0) + (t < this.alarmT ? 0.45 : 0));
-    const glad = t < this.smiles ? 0.75 : s.fight || s.hurtT < 6 || this.air > 0.5 || this.cold > 0.5 || this.fear > 0.2 || s.aim ? 0 : 0.32; r.smile += (glad - r.smile) * e(2);
+    const glad = t < this.smiles ? 0.75 : s.fight || s.hurtT < 6 || this.fear > 0.2 || s.aim ? 0 : this.air > 0.5 || this.cold > 0.5 ? 0.14 : 0.32; r.smile += (glad - r.smile) * e(2);
 
     // ---- hands that are free say something ----
     const can = s.free && !s.armed && !s.off && !s.riding && !s.fight, posture = this.sg === 3 || this.sg === 4;

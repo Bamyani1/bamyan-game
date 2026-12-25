@@ -42,7 +42,7 @@ export class Vital {
     // cold comes in bursts of a few seconds
     const c = clamp(this.cold); this.burst = c < 0.3 ? 0 : smooth((Math.sin(this.t * 0.9) + Math.sin(this.t * 0.37 + 1.3) - 0.5 + c) / 0.8) * smooth((c - 0.3) / 0.4);
     // the face: breath, cold and what he feels, and on top the word he speaks
-    const F = this.face, S = this.say, s = this.started * this.sp, p = clamp(this.pain), e = clamp(this.effort), fr = clamp(this.fear + s * 0.5), h = clamp(this.heed), pant = smooth((a - 0.42) / 0.3);
+    const F = this.face, S = this.say, s = this.started * this.sp, p = clamp(this.pain), e = clamp(this.effort), fr = clamp(this.fear + s * 0.5), h = clamp(this.heed), pant = smooth((a - 0.3) / 0.3);
     F.up = clamp(S.up + fr * 0.8 + pant * 0.25 * this.chest); F.knit = clamp(S.knit + p * 0.9 + e * 0.6 + fr * 0.5 + h * 0.4 + c * 0.3); F.down = clamp(S.down + p * 0.5 + e * 0.45 + h * 0.35);
     F.squint = clamp(S.squint + this.squint + p * 0.75 + e * 0.4 + c * 0.25 + h * 0.15); F.wide = clamp(S.wide + fr * 0.9 - this.squint);
     F.open = clamp(S.open + pant * (0.3 + 0.25 * this.chest) + fr * 0.2 + p * 0.12); F.spread = clamp(S.spread + p * 0.6 + e * 0.5 + fr * 0.3 + this.burst * 0.3); F.round = clamp(S.round + pant * 0.12 * (1 - this.chest));
