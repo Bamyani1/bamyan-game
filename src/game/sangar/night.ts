@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../actors/person';
+import { combat } from '../../combat';
+import { GunTruck } from '../../combat/truck';
 import type { Rig } from '../../actors/rig';
 import type { Front, Fronts } from '../../world/town/fronts';
 import { spot } from '../kit';
@@ -7,14 +9,14 @@ import { mats, mesh } from '../life/things';
 import type { Run } from '../run';
 import { Glow, TONES } from './glow';
 import { CHEST } from './hold';
-import { BANG, Bottle, GunTruck, stopFor } from './guntruck';
 import { Squad } from './guards';
 import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
 import { flat, Noise, V, type Source } from './noise';
 import { Orders } from './orders';
 import { barrier, generator, radio, sandbags } from './props';
-import { Rifle, type Target } from './rifle';
+import { Rifle } from './rifle';
+import { BANG, Bottle, stopFor } from './trap';
 import { DO, EAR, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
 import { MATE } from './words';
 type V3 = THREE.Vector3;
@@ -22,36 +24,35 @@ export type Roof = 'low' | 'tall';
 export interface Keep { roof?: Roof; cut?: string[]; down?: number[]; shots?: number; hits?: number; t?: number; /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean }
 export const SEES = 110;
 export const SITES: Site[] = [
-  { id: 'light1', name: LIGHTS.light1, x: 88, z: -222, yaw: -1.45, base: -1.35, swing: 0.75, round: 15, /* the door of the low roof is just outside: there he can watch it first */ reach: 27 },
+  { id: 'light1', name: LIGHTS.light1, x: 88, z: -222, yaw: -1.45, base: -1.35, swing: 0.75, round: 15, away: 6, /* the door of the low roof is just outside: there he can watch it first */ reach: 27 },
   { id: 'light2', name: LIGHTS.light2, x: 240, z: -258, yaw: -1.62, base: -1.55, swing: 0.5, round: 12 },
   { id: 'light3', name: LIGHTS.light3, x: 266, z: -236.5, yaw: -1.7, base: -1.5, swing: 0.7, round: 17 },
 ];
+/** Two dark places on the way past the checkpoint: behind a parked car, from the light, and behind sandbags, from the guard. */
+export const CAR = { x: 73.2, z: -212.4, yaw: -1.46 }, DARK = [{ x: 69.9, z: -210.4 }, { x: 95.4, z: -219 }];
 /** Walls of sandbags: x, z, yaw, bags long. At the checkpoint, on the way, and round the post. */
 const BAGS: [number, number, number, number][] = [[96.5, -219.6, 1.5, 4], [95.5, -208.6, 1.62, 3], [139, -222.6, 1.45, 4], [206, -223.4, 1.5, 4], [229, -231.6, 1.35, 4], [245.4, -233.2, 1.45, 5], [259.6, -232.4, 1.45, 5], [250.6, -230.9, 0.02, 4]];
 const POLE = { x: 97.6, z: -219.4, yaw: -Math.PI / 2 + 0.05, l: 4.5 };
 type Way = { x: number; z: number; wait?: number; yaw?: number }[];
 const ROUNDS: Way[] = [
-  [{ x: 110, z: -215, wait: 5 }, { x: 84, z: -212.4, wait: 3 }],
+  /* he looks into the lane for a long time: the moment to pass behind him */ [{ x: 109, z: -208, wait: 12 }, { x: 104, z: -213.5, wait: 2 }],
   [{ x: 185, z: -224 }, { x: 140, z: -219, wait: 4 }],
   [{ x: 122, z: -251 }, { x: 180, z: -255, wait: 5 }],
   [{ x: 246, z: -233.5 }, { x: 277, z: -236.5, wait: 4 }],
   [{ x: 251, z: -235.3, yaw: -1.3 }],
   [{ x: 240, z: -181 }, { x: 212, z: -186, wait: 5 }],
 ];
-/** The openings between the houses on this road, from the checkpoint to the post. */
-const GATES: [number, number][] = [[87.5, -236], [109, -207], [201, -212], [242, -214], [245, -246]];
 /** Where more of them come from when the bazaar wakes. */
 const DOORS: [number, number][] = [[318, -240], [188, -224], [302, -243], [209, -196], [326, -243], [180, -223], [240, -272], [239, -203], [334, -241], [170, -221]];
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
 export class Night {
   noise: Noise; squad: Squad; lights: Lights; rifle: Rifle; orders: Orders; glow: Glow; hud: Hud; truck: GunTruck | null = null; bottle: Bottle | null = null; mate: Person | null = null; roof: V3 | null = null; /** seconds until the gun truck, null while nobody has called it */ clock: number | null = null; private held = false; private calm = 0; private hp = 100; private told = new Set<string>(); fight = false; private dropped = false; time = 0; onTruck: () => void = () => {}; busy = false;
   constructor(public m: Run, public keep: Keep) {
-    const g = m.g; this.noise = new Noise(g); this.squad = new Squad(m, this.noise); this.squad.gates = GATES; this.squad.doors = DOORS; this.lights = new Lights(m); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); this.hud = new Hud(g); this.rifle = new Rifle(g, () => this.targets, (p) => this.shot(p)); this.orders = new Orders(m, this.noise, this.squad, this.lights, () => this.roof); this.time = keep.t ?? 0; this.rifle.shots = keep.shots ?? 0; this.rifle.hits = keep.hits ?? 0; this.bags();
+    const g = m.g; this.noise = new Noise(g); combat(g).calm(4); this.squad = new Squad(m, this.noise); this.squad.doors = DOORS; this.lights = new Lights(m); this.glow = new Glow(g); g.scene.add(this.glow.mesh); g.engine.adopt(this.glow.mesh); this.hud = new Hud(g); this.rifle = new Rifle(g, () => this.shot(g.player.position)); this.orders = new Orders(m, this.noise, this.squad, this.lights, () => this.roof); this.time = keep.t ?? 0; this.rifle.shots = keep.shots ?? 0; this.rifle.hits = keep.hits ?? 0; this.bags();
     this.squad.reach = (q) => (this.sees(q.pos) ? 160 : 24); this.squad.onRaise = (p, _by, seen) => this.raised(p, seen); this.squad.onFallen = (q) => { const i = q.no; if (i >= 0) this.keep.down = [...new Set([...(this.keep.down ?? []), i])]; }; this.lights.onFound = (h, p, twice) => this.found(h, p, twice); this.lights.onCut = (h, shot) => { this.keep.cut = [...(this.keep.cut ?? []), h.p.id]; const [t, s] = shot ? NOTE.shotOut(h.p.name) : NOTE.dark(h.p.name, 3 - this.lights.live.length); g.ui.toast(t, s); };
-    m.on('npc:hit', ({ npc }) => { const q = this.squad.men.find((o) => o.n === npc); if (q && !q.down && !q.mute && !this.rifle.out) this.squad.raise(g.player.position, q, true); }); m.each((dt) => this.update(dt), true); g.input.use = 'gun';
-    m.after(() => { this.rifle.drop(); this.noise.clear(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); this.hud.remove(); (g.player.camera as unknown as { scope: number }).scope = 0; if (g.input.use === 'gun') g.input.use = ''; g.ui.timer(null); g.ui.meter(null); const f = this.shops(); if (f) { for (const q of f.list) q.held = false; f.free = false; f.now(); } });
+    m.on('npc:hit', ({ npc }) => { const q = this.squad.men.find((o) => o.n === npc); if (q && !q.down && !q.mute && !this.rifle.out) this.squad.raise(g.player.position, q); }); m.each((dt) => this.update(dt), true); g.input.use = 'gun'; g.sky.nightFill = 0.9;
+    m.after(() => { g.sky.nightFill = 0; this.rifle.drop(); combat(g).guns.free = true; this.noise.clear(); this.glow.mesh.removeFromParent(); this.glow.mesh.geometry.dispose(); this.hud.remove(); if (g.input.use === 'gun') g.input.use = ''; g.ui.timer(null); g.ui.meter(null); const f = this.shops(); if (f) { for (const q of f.list) q.held = false; f.free = false; f.now(); } });
   }
-  private get targets(): Target[] { const o: Target[] = [...this.squad.men, ...this.lights.live]; if (this.truck) o.push(this.truck); if (this.bottle) o.push(this.bottle); return o; }
   /** The bazaar has gone home: its shutters are down. Free roaming opens them all a moment after it ends, so this looks again. */
   private homes() { const f = this.shops(); if (!f || f.free) return; f.free = true; f.now(); if (this.door) this.door.held = true; }
   private door: Front | null = null;
@@ -75,7 +76,7 @@ export class Night {
     for (const [x, z, yaw, n] of BAGS) { const o = put(sandbags(n), x, z, yaw); wall(x, o.position.y + 0.44, z, n * 0.25, 0.46, 0.2, yaw); }
     const { x, z, yaw, l } = POLE, o = put(barrier(l), x, z, yaw), X = x + (Math.cos(yaw) * l) / 2, Z = z - (Math.sin(yaw) * l) / 2; wall(x, o.position.y + 0.43, z, 0.28, 0.43, 0.28, 0); wall(X, o.position.y + 1.0, Z, l / 2, 0.14, 0.05, yaw);
   }
-  trucks() { for (const p of SITES) this.lights.add(p, !!this.keep.cut?.includes(p.id)); }
+  trucks() { this.m.car('dark', 'corolla', { ...CAR, y: this.m.g.world.heightAt(CAR.x, CAR.z) }, { locked: true }); for (const p of SITES) this.lights.add(p, !!this.keep.cut?.includes(p.id)); }
   /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) { ROUNDS.forEach((r, i) => { if (!this.keep.down?.includes(i) && !(free && r.some((q) => flat(q, free) < 16))) this.squad.add(r).no = i; }); }
   lookout(p: V3, yaw: number) { const m = this.m, g = m.g; this.roof = p.clone(); this.firm = false; const n = (this.mate = this.friend('mate', { x: p.x, y: p.y, z: p.z, yaw })); n.floor = p.y; void n.play('sit_ground', { loop: true }); this.hud.orders = true; g.ui.mark({ id: 'mate', pos: () => p, kind: 'place', label: [MATE.name, MATE.dari], near: 60 }); m.after(() => g.ui.unmark('mate')); return n; }
@@ -90,37 +91,44 @@ export class Night {
     const g = this.m.g; this.squad.saw(p); if (this.fight) return; /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 }); const n = this.squad.rouse(p, 85); if (twice) { if (g.time - this.rang < 20) return; this.rang = g.time; this.call(25); g.ui.toast(...NOTE.known(h.p.name)); } else g.ui.toast(...NOTE.found(h.p.name, n));
   }
   private raised(p: V3, seen: boolean) { const g = this.m.g; this.squad.saw(p); if (this.fight) return; g.audio.music('chase'); this.call(20); if (seen) this.once('seen', () => g.ui.toast(...NOTE.seen)); }
-  private shot(p: V3) { this.keep.shots = this.rifle.shots; this.keep.hits = this.rifle.hits; this.squad.raise(p, null, false, 70); this.lights.turn(p, 170, 9); this.noise.knock(30); }
+  private shot(p: V3) { this.keep.shots = this.rifle.shots; this.keep.hits = this.rifle.hits; this.lights.turn(p, 170, 9); this.noise.knock(30); }
   /** His friend in his ear: a light that is about to come over him, a man who turns to him, and when it is over. Never two things at once. */
   private ear = { t: 0, was: false, n: 0 };
+  /** Which of the two dark places is next, is he in it, and is this the moment to go on, also for somebody who creeps and thinks a little first? */
+  dark = { i: 0, at: false, open: false };
+  private hide() {
+    const p = this.m.g.player.position, d = this.dark, was = d.open, h = this.lights.list[0], q = this.squad.men.find((o) => o.no === 0), on = (v: number, late: number) => h.open({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }, v, late);
+    const i = h && !h.cut && p.x < 79 ? 0 : q && !q.down && p.x < 104 ? 1 : 2; if (i > d.i || p.x < 66) d.i = i; d.at = d.i < 2 && flat(p, DARK[d.i]) < 2.2; d.open = d.at && (d.i ? q!.i === 0 && q!.rest > 12 : on(1.25, 4.5) && on(1.25, 6) && on(3.6, 1.5)); if (!d.open || was || this.squad.angry) return;
+    const r = this.m.people.get('mate'); this.ear.t = 7; this.ear.was = false; if (this.sees(p) || (r && flat(r.position, p) < 9)) this.m.g.ui.remark(MATE.name, [...EAR.now[0]]);
+  }
   private warn(dt: number) {
-    const e = this.ear, g = this.m.g, P = g.player; e.t -= dt; if (this.fight || !this.sees(P.position) || this.squad.angry || e.t > 0) return; const say = (k: keyof typeof EAR, rest: number) => { const [t, d] = EAR[k][e.n++ % EAR[k].length]; e.t = rest; g.ui.remark(MATE.name, [t, d]); };
+    const e = this.ear, g = this.m.g, P = g.player; e.t -= dt; if (this.fight || this.dark.at || !this.sees(P.position) || this.squad.angry || e.t > 0) return; const say = (k: keyof typeof EAR, rest: number) => { const [t, d] = EAR[k][e.n++ % EAR[k].length]; e.t = rest; g.ui.remark(MATE.name, [t, d]); };
     if (this.lights.list.some((h) => h.soon !== null && h.soon < 1.5)) { e.was = true; return say('light', 9); } if (e.was && !this.lights.list.some((h) => h.inside)) { e.was = false; return say('now', 7); }
     const v = Math.hypot(P.velocity.x, P.velocity.z); if (v > 0.4 && this.squad.men.some((q) => !q.down && q.sus > 0.12 && q.sus < 0.6 && q.sees)) say('turns', 11);
   }
   /** They all come: four men, and two more for every pickup that still runs. */
-  wake(p: V3) { this.fight = this.lights.over = true; const S = this.squad; S.hot = true; const all = 4 + 2 * this.lights.live.length, more = Math.max(0, all - S.alive.length), free = DOORS.map((d) => ({ x: d[0], z: d[1] })).filter((d) => flat(d, this.m.g.player.position) > 30); for (let i = 0; i < more; i++) { const d = free[i % free.length], late = i < Math.ceil(more / 2) ? 0 : 1; this.later.push({ t: late * 16 + i * 0.7, d }); } S.saw(p); for (const q of S.alive) { q.mark(); q.set('hunt'); } this.total = S.alive.length + more; }
+  wake(p: V3) { this.fight = this.lights.over = true; const S = this.squad, all = 4 + 2 * this.lights.live.length, more = Math.max(0, all - S.alive.length), free = DOORS.map((d) => ({ x: d[0], z: d[1] })).filter((d) => flat(d, this.m.g.player.position) > 30); for (let i = 0; i < more; i++) { const d = free[i % free.length], late = i < Math.ceil(more / 2) ? 0 : 1; this.later.push({ t: late * 16 + i * 0.7, d }); } S.rally(p); this.total = S.alive.length + more; }
   total = 0; private later: { t: number; d: { x: number; z: number } }[] = []; get left() { return this.squad.alive.length + this.later.length; }
-  roll(from: [number, number] = [436, -262]) { if (this.truck) return this.truck; this.clock = null; const g = this.m.g; g.ui.timer(null); if (this.squad.knownT < 0) this.squad.saw(g.player.position); const t = (this.truck = new GunTruck(this.squad, from, this.trap)); g.audio.play('horn_truck', { pos: t.car.position }); this.onTruck(); return t; }
+  roll(from: [number, number] = [436, -262]) { if (this.truck) return this.truck; this.clock = null; const g = this.m.g; g.ui.timer(null); if (this.squad.knownT < 0) this.squad.saw(g.player.position); const t = (this.truck = new GunTruck(this.m, { from: { x: from[0], z: from[1] }, to: this.trap ?? stopFor(g, this.squad.known), known: this.squad.known })); g.audio.play('horn_truck', { pos: t.car.position }); this.onTruck(); return t; }
   /** Where the gun truck will stop: fixed when he takes the bottle, so that he can set his trap. */
   trap: { x: number; z: number } | null = null;
   private plan() { const g = this.m.g, p = (this.trap = stopFor(g, this.squad.known)), at = V(p.x, g.world.floorAt(p.x, p.z), p.z); g.ui.mark({ id: 'trap', pos: () => at, kind: 'objective', label: DO.here, near: 200 }); this.m.after(() => g.ui.unmark('trap')); g.ui.toast(...NOTE.trap); }
   dismiss(now = false) { const t = this.truck; this.lost = 0; if (now) this.clock = null; if (!t || t.fate) return; this.truck = null; t.leave(now); } private lost = 0;
   async gas() {
-    const m = this.m, g = m.g, s = spot(g, 'bolani_stall'), o = await g.assets.instance('props/gas_bottle.glb'); if (m.over) return; const x = s.x + Math.sin(s.yaw) * 1.6 + Math.cos(s.yaw) * 1.7, z = s.z + Math.cos(s.yaw) * 1.6 - Math.sin(s.yaw) * 1.7; const b = (this.bottle = new Bottle(m, o ?? new THREE.Group(), V(x, g.world.floorAt(x, z, s.y + 0.8), z), (p) => { this.truck?.blast(p, BANG); for (const q of this.squad.alive) { const l = q.pos.distanceTo(p); if (l < BANG) q.n.struck(l < 5 ? 999 : 50, p, true); } this.squad.raise(p, null, false, 80); this.noise.knock(40); }));
+    const m = this.m, g = m.g, s = spot(g, 'bolani_stall'), o = await g.assets.instance('props/gas_bottle.glb'); if (m.over) return; const x = s.x + Math.sin(s.yaw) * 1.6 + Math.cos(s.yaw) * 1.7, z = s.z + Math.cos(s.yaw) * 1.6 - Math.sin(s.yaw) * 1.7; const b = (this.bottle = new Bottle(m, o ?? new THREE.Group(), V(x, g.world.floorAt(x, z, s.y + 0.8), z)));
     g.interact.add({ id: 'bottle-put', pos: () => g.player.position, r: 3, label: DO.put, priority: 1, enabled: () => b.held, run: () => b.put() }); m.after(() => g.interact.remove('bottle-put')); return b;
   }
   update(dt: number) {
-    const m = this.m, g = m.g, P = g.player; if (!dt) return; const scene = P.state === 'scripted' || this.busy, free = P.state === 'foot' && !scene && !g.ui.blocking; this.homes(); this.settle(); this.shake(g.time); if (!scene) this.time += dt; this.keep.t = this.time; this.noise.update(dt); if (this.bottle) { this.bottle.update(); if (this.bottle.held !== this.held) { this.held = this.bottle.held; this.rifle.sling(this.held); if (this.held && this.fight && !this.truck && !this.trap) this.plan(); } } this.rifle.update(dt, free); this.orders.update(dt, free);
-    if (!scene) { this.lights.update(dt); this.squad.lit = this.lights.lit; this.squad.update(dt); this.warn(dt); this.truck?.update(dt); if (this.clock !== null) { if ((this.clock -= dt) <= 0) this.roll(); else g.ui.timer(this.clock); } if (this.truck && !this.fight && !this.truck.fate) { this.lost = this.truck.sees || this.squad.angry || this.truck.mode === 'come' ? 0 : this.lost + dt; if (this.lost > 30) { this.dismiss(); g.ui.toast(...NOTE.leaves); } } for (const l of this.later) l.t -= dt; for (const l of this.later.filter((q) => q.t <= 0)) { this.later.splice(this.later.indexOf(l), 1); const q = this.squad.add([l.d]); q.set('hunt'); } }
+    const m = this.m, g = m.g, P = g.player; if (!dt) return; const scene = P.state === 'scripted' || this.busy, free = P.state === 'foot' && !scene && !g.ui.blocking; this.homes(); this.settle(); this.shake(g.time); if (!scene) this.time += dt; this.keep.t = this.time; this.noise.update(dt); if (this.bottle) { this.bottle.update(); if (this.bottle.held !== this.held) { this.held = this.bottle.held; this.rifle.sling(this.held); if (this.held && this.fight && !this.truck && !this.trap) this.plan(); } } const guns = combat(g).guns; if (this.rifle.out) guns.free = !this.busy; else if (free) g.input.use = 'gun'; if (this.truck) this.truck.still = scene; this.orders.update(dt, free);
+    if (!scene) { this.lights.update(dt); this.squad.lit = this.lights.lit; this.squad.update(dt); this.hide(); this.warn(dt); if (this.clock !== null) { if ((this.clock -= dt) <= 0) this.roll(); else g.ui.timer(this.clock); } if (this.truck && !this.fight && !this.truck.fate) { this.lost = this.truck.sees || this.squad.angry || this.truck.mode === 'come' ? 0 : this.lost + dt; if (this.lost > 30) { this.dismiss(); g.ui.toast(...NOTE.leaves); } } for (const l of this.later) l.t -= dt; for (const l of this.later.filter((q) => q.t <= 0)) { this.later.splice(this.later.indexOf(l), 1); this.squad.add([l.d]); } }
     /* his breath comes back when nobody has hit him for a while */ if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 3.6 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(11 * dt); this.hp = P.health;
     if (!this.fight) { const e = this.lights.ear, s = this.squad.sus; if (this.squad.angry && !this.dropped) this.dropped = true; if (this.dropped && !this.squad.angry && P.state !== 'dead') { this.dropped = false; g.audio.music('tense'); g.ui.toast(NOTE.lost, this.clock !== null ? NOTE.still : undefined); } g.ui.meter(e && e.ear > 0.05 ? e.p.name : s > 0.05 ? NOTE.sees : null, Math.max(e?.ear ?? 0, s), 1); }
-    this.draw(); this.hud.update(dt, { rifle: this.rifle, orders: this.orders, noise: this.noise, lights: this.lights, squad: this.squad, fight: this.fight, clear: this.sees(P.position), busy: scene || P.state === 'dead', truck: this.truck && !this.truck.fate ? { warn: this.truck.warn, pos: this.truck.car.position } : null });
+    this.draw(); this.hud.update(dt, { rifle: this.rifle, orders: this.orders, noise: this.noise, lights: this.lights, fight: this.fight, clear: this.sees(P.position), busy: scene || P.state === 'dead' });
   }
   private draw() {
     const l = this.glow, g = this.m.g, P = g.player; l.begin(); if (P.state !== 'scripted' && !this.busy) {
-      const n = this.noise, r = n.ring; /* in the fight they know where he is: no rings */ if (!this.fight) { if (r > 0.3 && P.state === 'foot') l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y); for (const s of n.sources) { const d = flat(s.plan.at, P.position); if (d > s.plan.r + 45) continue; const on = s.sounding, b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4; l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 1.3, TONES.noise, on ? 0.5 + b * 0.7 : 0.12); } }
+      const n = this.noise, r = n.ring; /* in the fight they know where he is: no rings */ if (!this.fight) { if (r > 0.3 && P.state === 'foot') l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y); for (const s of n.sources) { const d = flat(s.plan.at, P.position); if (d > s.plan.r + 45) continue; const on = s.sounding, b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4; l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 0.45, TONES.noise, on ? 0.45 + b * 0.45 : 0.12); } }
       this.lights.draw(l); this.orders.draw(l); if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
-    } this.rifle.draw(l); this.squad.draw(l); this.truck?.draw(l); l.end();
+    } this.squad.draw(l); l.end();
   }
 }

@@ -6,7 +6,7 @@ import { onRoad, outside, phone, raise, spot, vec } from '../kit';
 import { Hands, V } from '../life/hands';
 import { item } from '../life/things';
 import type { Beat, Mission, Run } from '../run';
-import { B, K, N, Z, face, turn, two } from '../story';
+import { B, K, N, Z, face, shade, turn, two } from '../story';
 import { develop, eyeOf, judge, shotOf, type Print, type Stand } from './print';
 import { bundle, cairn, holding, tape } from './props';
 const F = 'Farid';
@@ -54,7 +54,7 @@ const cut = (m: Run, x: number, z: number, yaw: number) => { m.g.player.teleport
 /** Basir from below, so that the cliff stands behind him. */
 const kid = (m: Run, b: Npc) => { const p = m.g.player.position; return m.shot(() => b.position, Math.atan2(p.x - b.position.x, p.z - b.position.z), { az: -0.5, d: 1.75, h: 0.85, look: 1.28, fov: 46, push: 0.12 }); };
 export const photo: Mission = {
-  id: 'photo', title: 'The Old Photograph', dari: 'عکس کهنه', sub: ['Stand where he stood.', 'همانجا ایستاد شو که او ایستاده بود.'], at: 'office', hour: 8.6, traffic: 0.5, ambient: 0.7, heat: false, sky: { season: 'autumn', weather: 'fair' }, pay: 300,
+  id: 'photo', title: 'The Old Photograph', dari: 'عکس کهنه', sub: ['Stand where he stood.', 'همانجا ایستاد شو که او ایستاده بود.'], why: ['Old pictures of the cliff may show where the second painted hand was. Find the places where they were taken.', 'شاید عکس‌های کهنه نشان بدهد که دست دوم نقاشی کجا بود. جایی را پیدا کن که عکس‌ها گرفته شده.'], at: 'office', hour: 8.6, traffic: 0.5, ambient: 0.7, heat: false, sky: { season: 'autumn', weather: 'fair' }, pay: 300, paid: ['from Ustad Zahra, for the old places you found', 'از استاد زهرا، برای جاهای کهنه که یافتی'],
   steps: [
     { id: 'office', back: (m) => { m.put(at(m, OFFICE.x, OFFICE.z, OFFICE.yaw)); park(m, BIKE_AT.x, BIKE_AT.z, BIKE_AT.yaw); }, enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const yaw = CLIFF.yaw + 1.2, q = { x: OFFICE.x + Math.sin(yaw) * 1.55, z: OFFICE.z + Math.cos(yaw) * 1.55 }; cut(m, OFFICE.x, OFFICE.z, yaw); const z = m.person('zahra', 'woman_a', Z, at(m, q.x, q.z, yaw + Math.PI)); face(m, z); const c = two(m, () => P.position, () => z.position); const cards = prints(); z.root.add(cards); m.after(holding(z, cards)); m.after(() => cards.removeFromParent());
@@ -113,7 +113,7 @@ export const photo: Mission = {
         { who: Z + ' (phone)', text: 'They are not there any more. Goats knocked them over long ago.', dari: 'دیگر نیست. بزها بسیار سال پیش چپه‌اش کردند.', secs: 5.4 },
         { who: Z + ' (phone)', text: 'You must find the place yourself. Walk slowly, and compare the picture with the cliff.', dari: 'باید جایش را خودت پیدا کنی. آهسته راه برو و عکس را با صخره برابر کن.', secs: 4.8 },
       ]); ring.down();
-      await match(m, FOOT, print, { goal: ['Find the place of the third picture', 'جای عکس سوم را پیدا کن'], late: ['Compare how much rock is between the niche and the caves on the left.', 'ببین بین طاق و سموچ‌های طرف چپ چقدر سنگ است.'] });
+      await match(m, FOOT, print, { goal: ['Find the place of the third picture', 'جای عکس سوم را پیدا کن'], late: ['Compare how much rock is between the niche and the caves on the left.', 'ببین بین طاق و مغاره‌های طرف چپ چقدر سنگ است.'] });
       const ring2 = raise(P, phone()); m.after(() => ring2.end());
       await then(m, FOOT, print, [
         { cam: () => { ring2.up(1e9, true); return m.shot(() => P.position, P.yaw, { az: 0.5, d: 2, h: 1.6, look: 1.5, fov: 34 }); }, who: N, text: 'Ustad, there is a girl in this picture.', dari: 'استاد، در این عکس یک دختر است.', secs: 3.4 },
@@ -126,7 +126,7 @@ export const photo: Mission = {
       const g = m.g, P = g.player; m.chat([[Z + ' (phone)', 'Then that may be the second hand! We must find this girl. Ask your uncle, he knows everybody here.', 'پس شاید همان دست دوم باشد! باید این دختر را پیدا کنیم. از کاکایت پرسان کن، او همه را می‌شناسد.']]);
       /* two rides are enough: the third is a cut */ const s = spot(g, 'tea_seat_uncle'), o = outside(g), r = onRoad(g, o.x, o.z, 3.4, 80); await m.wait(4.6); await m.guard(g.ui.fade(1, 0.6)); park(m, r.x + Math.cos(r.yaw) * 3.2, r.z - Math.sin(r.yaw) * 3.2, r.yaw); m.put(o); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); await m.wait(0.5); void g.ui.fade(0, 0.6); await m.use(['Sit down with Kaka Qurban', 'پیش کاکا قربان بشین'], ['Walk to him and press E', 'پیشش برو و {E} را بزن'], 'tea_seat_player', ['Sit down for tea', 'برای چای بشین'], 4.5);
       const me = spot(g, 'tea_seat_player'); await m.guard(g.ui.fade(1, 0.4)); const print = await m.guard(third(m)); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position); m.after(() => g.ui.over(null), true); await m.wait(0.5); void g.ui.fade(0, 0.5);
-      const c = two(m, () => vec(me), () => vec(s), true, true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
+      shade(m, vec(me), vec(s)); const c = two(m, () => vec(me), () => vec(s), true, true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
       await m.scene([
         { cam: c.both, who: N, text: 'Kaka, look at this picture. Do you know this girl?', dari: 'کاکا، این عکس را سیل کن. این دختر را می‌شناسی؟', do: () => { mine.up(1.5); g.audio.play('sip', { vol: 0.8 }); } },
         { cam: c.b, do: () => card(m, print, true), secs: 1.2 }, { who: K, text: 'Where are my glasses? No, I do not need them. That is Gul!', dari: 'عینکم کجاست؟ نی، کار نیست. این خو گل است!', secs: 4.6 },

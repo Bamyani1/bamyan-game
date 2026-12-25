@@ -17,8 +17,8 @@ function pairs(v, put, seen = new Set()) {
 async function sangar() {
   const vite = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } }), rows = [], known = new Set();
   try {
-    const M = path.join(NEW, 'missions'), list = [path.join(NEW, 'info.ts'), path.join(NEW, 'words.ts'), ...fs.readdirSync(M).sort().map((f) => path.join(M, f, 'words.ts')).filter((f) => fs.existsSync(f))];
-    for (const f of list) { const w = await vite.ssrLoadModule(f), where = Object.values(w).find((v) => v?.title && v.sub)?.title ?? (f.includes('missions') ? path.basename(path.dirname(f)) : 'names'); pairs({ ...w }, (fa, en) => { const k = fa + '|' + en; if (known.has(k)) return; known.add(k); rows.push(`| ${cell(fa)} | ${cell(en)} | ${where} |`); }); }
+    const M = path.join(NEW, 'missions'), list = [path.join(NEW, 'info.ts'), path.join(NEW, 'words.ts'), path.join(NEW, '../team/words.ts'), ...fs.readdirSync(M).sort().map((f) => path.join(M, f, 'words.ts')).filter((f) => fs.existsSync(f))];
+    for (const f of list) { const w = await vite.ssrLoadModule(f), where = Object.values(w).find((v) => v?.title && v.sub)?.title ?? (f.includes('missions') ? path.basename(path.dirname(f)) : f.includes('team') ? 'Friends' : 'names'); pairs({ ...w }, (fa, en) => { const k = fa + '|' + en; if (known.has(k) || /\bfalse\b/.test(k)) return; known.add(k); rows.push(`| ${cell(fa)} | ${cell(en)} | ${where} |`); }); }
   } finally { await vite.close(); }
   return `${HEAD}\n\n${NOTE}\n\n| Dari | English | Where |\n|---|---|---|\n${rows.join('\n')}\n`;
 }

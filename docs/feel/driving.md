@@ -10,6 +10,36 @@
 
 - Buggy: 720 kg, engine behind the seats, rear-wheel drive, 30 cm of soft spring travel and knobbly tyres that hold 14 percent better on loose ground (`Spec.loose`). It is quicker than every other vehicle on dirt and its tail slides out about 11 degrees in a fast bend there. No source gives figures for such a home-built car: its ranges in `drive-real.mjs` are estimates from weight and power. Its arms and springs are drawn by `vehicles/links.ts` from numbers in the model file. The wheels stand free, so its solid shape is a narrow body with a bar over each axle (`Spec.open`).
 
+## What hands and eyes get
+`node tools/qa/drive-feel.mjs` measures what the 40 figures above leave out, on the same test ground: how soon the car answers a key, a stick and a trigger, how calm it is near its top speed, what the camera does, and whether a stuck car gets free. Its ranges are not from real cars but from what finished driving games do; they stand at the top of the script. What was wrong in December 2026, worst first, and what it is now (Corolla unless said):
+
+| | Before | Now |
+|---|---|---|
+| R with the belly on a block, wheels in the air, no road within 40 m | nothing, all 7 vehicles | back 5 to 9 m, to where it last drove |
+| Nose jammed in a narrowing gap at 40 km/h, then reverse for 4 s | 0 m: Corolla, pickup, truck, zarang | 9 to 20 m, all |
+| Stick half way: share of the full turn | 0.89 to 1.04 | 0.44 to 0.52 |
+| Stick a tenth past its dead middle | 0.5 to 0.63 | 0.05 to 0.07 |
+| A key tapped for 0.12 s at 100 km/h turns the car by | 4.5 deg, 17 deg/s | 0.8 deg, 3.5 deg/s |
+| Steering answers at 50 km/h after | 0.17 s | 0.23 s |
+| In a slide the camera follows | the nose | the nose and, by 60 percent of the slide, the way it goes |
+| On a climb or a descent the camera | keeps its angle | tilts by half the slope (measured: 5° on a 10° climb, all seven) |
+| Picture trembles on loose ground at speed | not at all | a little from 30 km/h on, an eighth of a degree at 110 km/h |
+| Horns around a walker in the bazaar, 6 minutes | 34.5 | 16 |
+| Dry dirt, 60 km/h, gas and full lock: tail out | pickup 7 deg, buggy 15 | pickup 10, buggy 23, no spin |
+| Controller in the hand | shakes in a crash only | also on loose ground and while tyres slide |
+| Wheels in the air, foot down | revs of the road speed | it revs up |
+
+Found good and left alone: time to speed, stopping distance, turning circle and lean (all within the real ranges), the gas answers in 0.07 to 0.18 s and the brake in 0.05 s, the camera hangs 7 to 13 degrees behind in a bend and never turns faster than 33 degrees a second, the angle of view opens from 60 to between 64 and 76 degrees.
+
+- Steering (`car.ts`): the player's arm turns the wheel in 0.2 s when slow and in 0.36 s at 110 km/h, a stick twice as fast, a truck and a motorbike slower; back to the middle 1.7 times quicker. The angle grows evenly with the arm: first what the bend needs at that speed, then, with the square of the arm, the extra angle that makes the front tyres slide. A full key gives the same lock as before. Other drivers steer as they did.
+- A stick (`index.ts`) has nothing in its dead middle of 0.16, then a soft start (power 1.5) and full lock at 0.86, well before the rim: a thumb pushed up and sideways at once reaches only 0.71 there and still turns hard.
+- Getting free (`Car.free`, the R key): on its roof with room around, it is turned over where it lies. Else it goes back along its own way: the car notes every 3 m where it drove with all wheels down, and R takes the newest such place that is more than a car's length away and free now (24 places, also the trail of a slide into a ditch). Without one: the nearest road, as before. `place()` and a new driver forget the trail.
+- Jammed (`Car.heed`): foot down and no movement for half a second, and something touches the body: its sides lose their friction, and it is moved 6 cm at a time towards the gas if there is room for a slightly smaller body 30 cm further. So it backs out of a gap, and never goes through a wall.
+- Camera (`ride()` in `actors/camera.ts`, lines of its own): the slide, the slope and the tremble are added to what the view did before; its distance, lag and angle of view are unchanged. The tremble uses the shake of a crash at a seventh of its strength, so a crash still shows.
+- On dry loose ground the pickups and the buggy ease off the gas later (15 degrees of slide instead of 8), and a pickup at speed sends up to 75 percent of its pull to the back wheels instead of 55. Vans, cars, trucks, the zarang and two wheels are as before; so is everything in snow.
+- Not judged by a person yet: all of it. Numbers prove the answer of the car, not its feel. The motorbike on dirt still slides only 5 degrees; that was left, a fall costs more than a slide gives.
+- Looked at for method, nothing copied: ArcadeCarPhysics by Sergey Makeev (MIT; Ackermann steering, a speed curve) and the steering input of BeamNG.drive (its own licence; different rates for keys and stick, countersteer from the angle between heading and travel). Both do what is done here.
+
 ## Help for the player that real cars do not give
 Brakes never lock (only the handbrake locks the rear wheels), the driver eases off the gas while the tail is out, the rear holds 5 percent more than the front, a climb gives a little more pull, and past 12 degrees of lean the body is eased back. Other drivers hold 10 percent better, and in snow more, as if with chains.
 
