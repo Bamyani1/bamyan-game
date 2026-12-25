@@ -55,7 +55,7 @@ export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(lo
 /** What can be added, and which vehicles it fits. The jeep has a bar from the factory, and a three-wheeler has nothing to fix one to. */
 export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => Pair; price: (l: string) => number; note: Pair }[] = [
   { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? ['Saddlebags', 'خورجین'] : ['Stronger springs', 'فنرهای محکم‌تر']), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: ['It carries more bags now, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'] },
-  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => ['Steel front bar', 'میله آهنی پیش روی'], price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: ['A knock at the front does half the damage and leaves smaller dents.', 'تکر از پیش روی نیم آن خرابی می‌کند و قُری‌اش خردتر است.'] },
+  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => ['Steel front bar', 'میله آهنی پیش روی'], price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: ['A knock at the front does half the damage and leaves smaller dents.', 'تکر از پیش روی نیم آن خرابی می‌کند و جای تکر خردتر می‌ماند.'] },
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
