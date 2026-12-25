@@ -1294,7 +1294,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | باز کاکا را صدا می‌کنم. | Then I call Kaka. | The Ledge |
 | فرید هر جا که پای محکم می‌شود، فیته سرخ بسته کرده. سر سنگ سیاه پای نمان، می‌شکند. | Farid tied red ribbons where the foot finds a hold. Do not step on the dark rock, it breaks. | The Ledge |
 | ریسمان پنجاه متر است و کوه هشتاد متر. پس از پیشش پایین‌تر نرو. | The rope is fifty metres long, and the cliff is eighty metres high. So do not go past him. | The Ledge |
-| دست نقاشی هم در همین صخره است، زیر گل. مگر اول فرید را می‌آوریم. | The painted hand that Gul hid is in this rock too. But first we get Farid. | The Ledge |
+| دست نقاشی که گل پنهان کرده هم در همین صخره است. مگر اول فرید را می‌آوریم. | The painted hand that Gul hid is in this rock too. But first we get Farid. | The Ledge |
 | خود را به ریسمان بسته کن | Tie yourself to the rope | The Ledge |
 | در لب کوه افتاده | It lies at the edge | The Ledge |
 | ریسمان را بگیر | Take the rope | The Ledge |
