@@ -614,10 +614,28 @@
    ]
   },
   {
-   "name": "Concrete Wall 008",
-   "author": "Dario Barresi, Charlotte Baglioni",
+   "name": "Red Brick",
+   "author": "Rob Tuytel",
    "licence": "CC0 1.0",
-   "url": "https://polyhaven.com/a/concrete_wall_008",
+   "url": "https://polyhaven.com/a/red_brick",
+   "used_in": [
+    "textures/brick"
+   ]
+  },
+  {
+   "name": "Painted Plaster Wall",
+   "author": "Amal Kumar",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/painted_plaster_wall",
+   "used_in": [
+    "textures/plaster"
+   ]
+  },
+  {
+   "name": "Concrete Wall 007",
+   "author": "Dario Barresi, Rico Cilliers, Charlotte Baglioni",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/concrete_wall_007",
    "used_in": [
     "textures/concrete"
    ]

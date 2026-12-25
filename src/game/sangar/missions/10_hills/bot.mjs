@@ -1,0 +1,36 @@
+// How the robot plays Three Hills, with real keys only. An entry that returns false leaves the moment to the autopilot, which walks to the marker.
+export function bots() {
+  window.__ch2 ??= {}; const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), label = (g) => String(g.interact.current?.label ?? ''), D = (B) => B.run()?.data;
+  const press = ({ g, hold, tap }, re) => { if (!re.test(label(g))) return false; hold(); tap('KeyE', 0.9); return true; };
+  const look = (g, p, up = 1.15) => { const c = g.camera.position, dx = p.x - c.x, dz = p.z - c.z; g.player.camera.yaw = Math.atan2(dx, dz); g.player.camera.pitch = Math.atan2(p.y + up - c.y, Math.hypot(dx, dz)); };
+  const sees = (g, p, up = 1.15) => { const c = g.camera.position.clone(), d = c.clone().set(p.x, p.y + up, p.z).sub(c), l = d.length(); return !g.physics.raycast(c, d.divideScalar(l), l - 0.6); };
+  /** Along the way that the mission shows, until he is near the gun; true while he walks. */
+  const come = (t, post) => { const { g, walk } = t, P = g.player.position, h = post.h, gun = { x: h.gun[0], z: h.gun[1] }; if (come.id !== h.id) { come.id = h.id; come.i = 0; } const q = h.way[come.i]; if (!q || flat(P, gun) < 14) return false; const p = { x: q[0], y: P.y, z: q[1] }; if (flat(P, p) < 2.5) { come.i++; return true; } walk(p, 'way' + come.i, !g.player.crouching, 0.5); return true; };
+  /** Round the gun and the sandbags, not into them: the next point on the way to `q`. */
+  const round = (post, p, q) => { for (const [x, z] of post ? [post.h.gun, ...post.h.bags.map((b) => b.at)] : []) { const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1, t = ((x - p.x) * dx + (z - p.z) * dz) / l, side = ((x - p.x) * dz - (z - p.z) * dx) / l; if (t < 0.3 || t > Math.min(9, l - 0.4) || Math.abs(side) > 2.4) continue; const k = side > 0 ? 1 : -1; return { x: x - (k * dz * 4) / l, y: q.y, z: z + (k * dx * 4) / l }; } return q; };
+  /** From where he stands if he sees one, else nearer. */
+  const shoot = (t, men, stay = false, post = null) => {
+    const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < (stay ? 62 : 32) && sees(g, q.position)); if (!s) { g.input.mouse.right = false; if (stay || !l.length || P.health < 65) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'foe', false, 3); }
+    /* neither hits the other round the corner: as a person would, he goes to another place */ if (shoot.n !== l.length) { shoot.n = l.length; shoot.since = T(); } if (!stay && T() - shoot.since > 14) { if (T() - shoot.since > 18) shoot.since = T(); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'other', false, 3); }
+    look(g, s.position); g.input.mouse.right = true; hold(); if (P.gun?.reloading) return; if (T() - (shoot.t ?? 0) > 1.3) { shoot.t = T(); g.input.mouse.leftHit = true; }
+  };
+  /** Behind his back, slowly, and then the key. */
+  const creep = (t, post) => {
+    if (come(t, post)) return; const { g, hold, tap, walk } = t, P = g.player, s = post.men.filter((q) => q.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position))[0]; g.input.mouse.right = false; if (!s) return hold(); if (press(t, /^Hold him/)) return; if (!P.crouching) { tap('KeyC', 0.9); return; } if (flat(s.position, P.position) > 6) { const y = s.person.yaw; return void walk({ x: s.position.x - Math.sin(y) * 4, y: s.position.y, z: s.position.z - Math.cos(y) * 4 }, 'near', false, 0.6); } const y = s.person.yaw; walk({ x: s.position.x - Math.sin(y) * 1.1, y: s.position.y, z: s.position.z - Math.cos(y) * 1.1 }, 'back', false, 0.25);
+  };
+  const strike = (t) => {
+    const { g, B, hold, tap, walk } = t, d = D(B), o = B.obj(), P = g.player, post = [...(d.world?.posts.values() ?? [])].find((p) => p.near); if (!post) return false; if (/^Send your friends/.test(o)) { const q = B.goal(); if (!q) return hold(); if (flat(q, P.position) > 50) { if (!come(t, post)) walk(q, 'wall'); return; } look(g, q, 0.05); hold(); tap('KeyZ', 1.5); return; }
+    if (/^(Take the firing pin|Go on to)/.test(o)) g.input.mouse.right = false; if (/^Take the firing pin/.test(o)) { if (P.crouching) return void tap('KeyC', 0.9); if (press(t, /pin/)) return; const q = B.goal(), r = q && round(post, P.position, q); return r && r !== q ? void walk(r, 'round', false, 0.6) : false; } if (/^Go on to/.test(o)) return false; if (!post.left) return hold(); if (post.alert || window.__loud) { const seen = post.men.some((q) => q.alive && flat(q.position, P.position) < 32 && sees(g, q.position)); if (!seen && P.health >= 65 && come(t, post)) return; return shoot(t, post.men, false, post); } return creep(t, post);
+  };
+  const guard = (t) => { const { g, B, hold, walk } = t, h = D(B).hold, P = g.player, at = { x: -590, z: 311.4, y: P.position.y }; if (!h) return hold(); if (h.truck && !h.truck.fate && h.truck.mode === 'hold' && !h.men.some((s) => s.alive && flat(s.position, P.position) < 22)) { const c = h.truck.car.position; look(g, c, 0.7); g.input.mouse.right = true; hold(); if (t.T() - (guard.t ?? 0) > 1.3) { guard.t = t.T(); g.input.mouse.leftHit = true; } return; } if (flat(P.position, at) > 3) { g.input.mouse.right = false; return void walk(at, 'bags', true, 1); } shoot(t, h.men, true); };
+  Object.assign(window.__ch2, {
+    's10_hills/plan': (t) => { t.hold(); if (document.querySelector('.xb.hills')) { const p = D(t.B).plan, w = window.__order; /* window.__order: 'all' or three hills */ if (w === 'all' && p.phase === 'mode' && !p.sel) return void t.tap('KeyS', 1); t.tap('KeyE', 1.1); } },
+    's10_hills/first': strike, 's10_hills/second': strike, 's10_hills/third': strike,
+    's10_hills/dig': (t) => { const { g, B, hold, tap } = t, o = B.obj(); g.input.mouse.right = false; if (press(t, /^Fill/.test(o) ? /^Take cart/ : /^Switch/.test(o) ? /^Turn/ : /^$/)) return; if (/^Send your friends/.test(o)) { look(g, B.run().data.sideA ?? { x: -600, y: 58.4, z: 311.2 }, 0.1); hold(); return void tap('KeyZ', 1.6); } return false; },
+    's10_hills/wave1': guard, 's10_hills/wave2': guard,
+  });
+}
+export const limit = 2400, half = 'third';
+/** He stands in the open and does nothing. */
+export const lose = async (t) => { await t.open('qa&mission=s10_hills&step=5'); await t.until('the first wave', () => __bot.step() === 's10_hills/wave1' && __bot.run().data.hold?.left, 90); await t.ev(() => { for (const q of __bot.run().data.world.team.mates) q.soldier.rest(true); __game.player.teleport(-560, 318, 1.5); }); };
+export const why = /badly hurt|too far away|reached the gun|firing pin/;

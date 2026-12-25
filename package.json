@@ -9,10 +9,12 @@
     "preview": "vite preview",
     "play": "vite build && vite preview --port 5199 --strictPort --host localhost",
     "replay": "node tools/qa/all.mjs",
+    "same": "node tools/qa/same.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "music-metadata": "^13.7.0",
     "n8ao": "^2.1.2",
     "postprocessing": "^6.39.6",
     "three": "^0.187.0",

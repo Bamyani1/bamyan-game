@@ -1,0 +1,252 @@
+layer,ids,name,name_en,name_fa,action,category,suggested_en,suggested_fa
+road,way/1337099874,Ch.R.Ariana,,,care,sensitive_site,,
+road,way/28580186,Khushal Khan Mena,,,care,historic,Khushal Khan Mena,خوشحال‌خان مینه
+road,way/425671090 way/200228155 way/200228135,Mohammad Jan Khan Watt,,,care,historic,Mohammad Jan Khan Road,جاده محمد جان خان
+road,way/199518020,Sukhta Bridge,,,care,sensitive_site,West Canal Bridge,پل غربی کانال
+road,way/200282460,جاده خواجه عبدالله انصاری,Khwaja Abdullah Ansari Avenue,,care,historic,,
+road,way/425671099,جاده محمد جان خان,Mohammad Jaan Khan,,care,historic,,
+road,way/820174745 way/820174744,جاده مولانا جلال‌الدین بلخی,,,care,historic,Mawlana Jalaluddin Balkhi Road,جاده مولانا جلال‌الدین بلخی
+road,way/700289764,جاده واصل کابلی,Vasel Kabuli road,,care,historic,,
+road,way/612210163,جاده وزیر اکبر خان,,,care,historic,Wazir Akbar Khan Road,جاده وزیر اکبر خان
+road,way/200237109,د وزیر محمد اکبرخان سړک,Wazir Mohammad Akbar Khan Road,سرک وزیر محمد اکبرخان,care,historic,Wazir Mohammad Akbar Khan Road,سرک وزیر محمد اکبرخان
+road,way/200237097,د وزیر محمد اکبرخان سړک,,سرک وزیر محمد اکبرخان,care,historic,Wazir Mohammad Akbar Khan Road,سرک وزیر محمد اکبرخان
+road,way/1388258813,سرک ابوعبید جوزجانی,Abu Obaid Jawzjani Street,سرک ابوعبید جوزجانی,care,historic,,
+road,way/549376837,سرک امام موفق هروی,Imam Mo'afaq Herawi Street,سرک امام موفق هروی,care,historic,,
+road,way/33818975,سرک خواجه عبدالله انصاری,Khwaja Abdullah Ansari Street,,care,historic,,
+road,way/25866585,سرک شاه‌بوبوجان (بی‌بی حلیمه),Shah Bobo Jan St,سرک شاه‌بوبوجان (بی‌بی حلیمه),care,historic,,
+road,way/4317641,سرک شاه‌بوبوجان (بی‌بی حلیمه)، کوچۀ ۱,,,care,historic,,
+road,way/201198477,سرک شیخ محمد روحانی,Shaikh Mohammad Rohani St,,care,historic,,
+road,way/199999724,سرک مزار سخی,,,care,shrine,Sakhi Shrine Road,سرک مزار سخی
+road,way/909260331,سرک ۱,Ansari Ave St 1,جاده انصاری، سرک ۱,care,historic,,
+road,way/1388260398,سرک ۲,Ansari Ave St 2 A,جادۀ انصاری، سرک ۲ الف,care,historic,,
+road,way/199999748,عنصری بلخی,Onsori Balkhi,,care,historic,,
+road,way/198680937 way/198680933 way/198680966 way/198680963,میوند واټ,Maiwand Rd,,care,historic,Jada-e Maiwand,جاده میوند
+road,way/200364417 way/700289761 way/700289766 way/932845224 way/784243485 way/812884143,گوهرشاد بیگم,,,care,historic,Gawharshad Begum Road,سرک گوهرشاد بیگم
+road,way/176313849,,,,replace,government,Salang Link Lane,کوچه اتصالی سالنگ
+road,way/7982063,,,,replace,community_identity,Chindawol Service Lane,کوچه خدماتی چنداول
+road,way/524708489,,,,replace,political_figure,Darulaman East Lane,کوچه شرقی دارالامان
+road,way/784148609 way/784148610 way/784148616,,,,replace,business,Chindawol North Crossroads,چهارراهی شمالی چنداول
+road,way/814267710,,,,replace,real_person,Shahr-e Naw Garden Street,سرک باغچه شهرنو
+road,way/198680943,,,,replace,community_identity,Chindawol Lane,کوچه چنداول
+road,way/818074769,,,,replace,slogan_commemoration,Qala-e Musa Road,سرک قلعه موسی
+road,way/7983330,,,,replace,real_person,Bagh-e Bala Lower Road,سرک پایین باغ بالا
+road,way/247183411,,,,replace,real_person,Bagh-e Bala Lower Road,سرک پایین باغ بالا
+road,way/200364421,,,,replace,political_figure,Shahr-e Naw Avenue,جاده شهرنو
+road,way/823575770,,,,replace,political_figure,"Shahr-e Naw Avenue, Lane 1",کوچه ۱ جاده شهرنو
+road,way/11681092 way/180723861 way/784243478,,,,replace,martyr_wording,Karte Parwan East Road,سرک شرقی کارته پروان
+road,way/965690938 way/200364399 way/965690937,,,,replace,military_police,Salang Side Road,سرک پهلوی سالنگ وات
+road,way/900716071,,,,replace,real_person,Ali Abad Slope Lane,کوچه دامنه علی‌آباد
+road,way/28580260 way/201205118,,,,replace,military_police,Western Slope Road,سرک دامنه غربی
+road,way/758315749 way/758315747 way/758315748 way/11681218,,,,replace,military_police,Shahrara Road,سرک شهرآرا
+road,way/25893064,,,,replace,real_person,Karte Seh South Road,سرک جنوبی کارته سه
+road,way/908657800 way/7981262,,,,replace,foreign_reference,Qala-e Musa Lane,کوچه قلعه موسی
+road,way/669472561,,,,replace,junk,Boostan Saray Service Lane,کوچه خدماتی بوستان سرای
+road,way/7981969,,,,replace,political_figure,Airport Road,سرک میدان هوایی
+road,way/180723862,,,,replace,political_figure,Sarai-e Shamali Road,سرک سرای شمالی
+road,way/938528061 way/751809148 way/198613074 way/751761671 way/751761672 way/784170235 way/784170228 way/784170234,,,,replace,slogan_commemoration,Dehbori Park Road,سرک پارک دهبوری
+road,way/200514956,,,,replace,real_person,Sherpur Slope Road,سرک دامنه شیرپور
+road,way/200364392 way/820213645,,,,replace,military_police,Shahr-e Naw East Road,سرک شرقی شهرنو
+road,way/7983807,,,,replace,real_person,Shahr-e Naw Willow Street,سرک بید شهرنو
+road,way/292826355,,,,replace,junk,Kota Sangi Bridge,پل کوته سنگی
+road,way/200357157,,,,replace,junk,TV Hill Foot Lane,کوچه پای تپه تلویزیون
+road,way/200364402,,,,replace,slogan_commemoration,Kolola Pushta Hill Road,سرک تپه کلوله پشته
+road,way/425671082,,,,replace,real_person,Asmayi Highway,بزرگراه آسمایی
+road,way/198613064 way/7982057,,,,replace,slogan_commemoration,Dehmazang Highway,بزرگراه دهمزنگ
+road,way/199518015 way/199518014,,,,replace,political_figure,Paghman River West Road,سرک غربی دریای پغمان
+road,way/770815502 way/770817218,,,,replace,slogan_commemoration,Bibi Mahro Foot Road,سرک پای تپه بی‌بی مهرو
+road,way/784296510,,,,replace,real_person,Zarnegar South Road,سرک جنوبی زرنگار
+road,way/198613068,,,,replace,slogan_commemoration,Old Bazaar Road,جاده بازار کهنه
+road,way/9934155,,,,replace,slogan_commemoration,Dehmazang West Road,سرک غربی دهمزنگ
+road,way/772351238 way/814852307,,,,replace,martyr_wording,Upper Shahr-e Naw Road,سرک بالای شهرنو
+road,way/425190991,,,,replace,martyr_wording,Park North Road,سرک شمال پارک
+road,way/425671097 way/932845651 way/965690074,,,,replace,political_figure,Zarnegar North Road,سرک شمالی زرنگار
+road,way/784161410,,,,replace,political_figure,TV Hill North Avenue,جاده شمالی تپه تلویزیون
+road,way/199518012 way/416227284,,,,replace,community_identity,Western Ridge Road,سرک پشته غربی
+road,way/783916548 way/784325791 way/784325787 way/784325786 way/864543391 way/425402022 way/784325804 way/784325805 way/784325806,,,,replace,military_police,East Meadow Road,سرک شرقی چمن
+road,way/1476595739,,,,replace,real_person,Chardehi South Road,سرک جنوبی چهاردهی
+road,way/1343486402,,,,replace,political_figure,Shahr-e Naw Avenue,جاده شهرنو
+road,way/198683675 way/198683670,,,,replace,real_person,Zarnegar South Road,سرک جنوبی زرنگار
+road,way/756951683,,,,replace,real_person,Shahr-e Naw Park Road,سرک پارک شهرنو
+road,way/620545504 way/1047092360 way/620545503,,,,replace,government,Darulaman South Lane,کوچه جنوبی دارالامان
+road,way/784243482 way/784243483 way/1537088029,,,,replace,business,Taimani West Road,سرک غربی تایمنی
+road,way/140356138,,,,replace,government,Karte Seh Garden Road,سرک باغچه کارته سه
+road,way/1018377461 way/4568123 way/425015232,,,,replace,political_figure,Badam Bagh Link Road,سرک اتصالی بادام باغ
+road,way/1343486403,,,,replace,political_figure,Shahr-e Naw Street 4,سرک ۴ شهرنو
+road,way/181548231 way/1537088030,,,,replace,business,Taimani West Road,سرک غربی تایمنی
+road,way/426237032,,,,replace,martyr_wording,Karte Naw Hillside Street 1A,سرک ۱ الف کارته نو
+road,way/200364411,,,,replace,military_police,Boostan Saray North Road,سرک شمالی بوستان سرای
+road,way/425671111 way/784296516,,,,replace,slogan_commemoration,Zarnegar West Highway,بزرگراه غربی زرنگار
+road,way/23841186,,,,replace,military_police,Shahrara Road,سرک شهرآرا
+road,way/784170230,,,,replace,martyr_wording,Dehmazang Square,میدان دهمزنگ
+road,way/200277861,,,,replace,junk,Kolola Pushta Side Lane,کوچه فرعی کلوله پشته
+road,way/198674925,,,,replace,political_figure,Sarai Shahzada East Road,سرک شرقی سرای شهزاده
+road,way/199999721,,,,replace,slogan_commemoration,Pul-e Surkh Lane,کوچه پل سرخ
+road,way/200170770,,,,replace,martyr_wording,Dehmazang South Bridge,پل جنوبی دهمزنگ
+road,way/200514969,,,,replace,real_person,Sherpur West Alley,کوچه غربی شیرپور
+road,way/158905443,,Sehate Ama Ave,جاده صحت عامه,show,plain_street,,
+road,way/200234949,,,آمودریا,show,geography,Amu Darya Road,سرک آمودریا
+road,way/200234938 way/200234882,,Street 13,13 سرک,show,plain_street,,
+road,way/803419029 way/200237128,,Street 11,11 سرک,show,plain_street,,
+road,way/803419028,,Street 12,12 سرک,show,plain_street,,
+road,way/7985906,,Gul Froshi St Ln 1,سرک گل‌فروشی، کوچۀ ۱,show,descriptive,,
+road,way/741162355 way/784243468,,Ankara Street,,show,geography,Ankara Street,جاده انقره
+road,way/1409607675,,5th Street,سرک پنجم,show,plain_street,,
+road,way/425671081 way/7983465,,Asmayi Bridge,,show,geography,,
+road,way/783595399 way/783595402,,Esteolal road,,show,descriptive,Esteqlal Road,سرک استقلال
+road,way/198683671,,Pol-e Yak Paisagi,,show,geography,,
+road,way/425671092 way/425671094 way/425671080 way/784325777 way/198680965 way/784148614 way/784325776 way/425671088 way/425671089,,Sulh road,,show,descriptive,Sulh Road,سرک صلح
+road,way/670533539 way/670541634,11.3 km Asphalt road from Band-e-Qargha to Chahr Rahe Baraki,,,show,descriptive,,
+road,way/661839842 way/1430872983 way/1430872984 way/1552280159 way/663985270 way/743712402 way/661839841 way/663985269,13.4km Gulbagh Road from Chahar Rahi Pul Takhnic to Pul Gulbagh,,,show,descriptive,,
+road,way/562609034 way/419542352,2nd Street,,,show,plain_street,,
+road,way/895425009 way/895424761,3 km Gravelling Road From Kutai Sangi to Baghbanan Village,,,show,descriptive,,
+road,way/159065596,3rd Microrayan Road,,,show,plain_street,3rd Macrorayan Road,سرک مکروریان سوم
+road,way/4291841 way/7981194,4th Microrayan Road,,,show,plain_street,4th Macrorayan Road,سرک مکروریان چهارم
+road,way/199047714,7th District Road,,,show,descriptive,,
+road,way/23841319,9 Street,,,show,plain_street,,
+road,way/425156809,90 Family Road,,,show,descriptive,,
+road,way/784300359,Airport Road,,,show,plain_street,Airport Road,سرک میدان هوایی
+road,way/140356134 way/200170766 way/200170767,Alauddin,,,show,geography,,
+road,way/701666655 way/1563102676 way/1563102673,Badam Bagh Road,,,show,geography,Badam Bagh Road,سرک بادام‌باغ
+road,way/200228174,Bibi Mahru Road,,,show,geography,Bibi Mahro Road,سرک بی‌بی مهرو
+road,way/4292038 way/416227279,Biscuit,,,show,descriptive,,
+road,way/416229158,Chahar Qala-e-Chahardihi Road,,,show,geography,,
+road,way/7984127 way/7981949 way/419551528 way/419551531 way/1066040021,Chehilsoton Main Road,,,show,geography,Chehel Sotun Main Road,سرک عمومی چهلستون
+road,way/7983001 way/1413533623 way/1413534085 way/1413533624,Chilsitun Road,,,show,geography,Chehel Sotun Road,سرک چهلستون
+road,way/426497426 way/425678959 way/1052588169 way/784296467 way/784296466 way/784148611,City Road From Chwak Company to Chwok Botkhak,,,show,geography,,
+road,way/28730597 way/28730565 way/756958030 way/754015926 way/28730605 way/28730608,Kolola Pushta Street,,,show,geography,Kolola Pushta Street,سرک کلوله پشته
+road,way/25893114,Markazi Wat,Central Boulevard,,show,descriptive,,
+road,way/426606821 way/426606817 way/38131653,"Markazi Wat, Gharbi",Central Boulevard W,,show,descriptive,,
+road,way/38131652,"Markazi Wat, Sharqi",Central Boulevard E,,show,descriptive,,
+road,way/425671093,Pul e Bagh e Omomi,,,show,geography,Pul-e Bagh-e Omomi,پل باغ عمومی
+road,way/348679496,Pul khishti subway,,,show,geography,,
+road,way/699782556 way/25893220,Pul-e-Surkh Road,,,show,geography,Pul-e Surkh Road,سرک پل سرخ
+road,way/426497341,Pul-e-Surkh bridge,,,show,geography,Pul-e Surkh,پل سرخ
+road,way/469439775,Qualla-e-Fatullah Street 1,,,show,geography,,
+road,way/469439777,Qualla-e-Fatullah Street 2,,,show,geography,,
+road,way/469439782,Qualla-e-Fatullah Street 3,,,show,geography,,
+road,way/469439790,Qualla-e-Fatullah Street 4,,,show,geography,,
+road,way/25893194,Sarak-e Dah (10th),,,show,plain_street,,
+road,way/25893222,Sarak-e Dwazdah (12th),,,show,plain_street,,
+road,way/25893204,Sarak-e Noh (9th),,,show,plain_street,,
+road,way/25893092,Sarak-e Panj (5th),,سرک ۵,show,plain_street,,
+road,way/426497343 way/25893142,Sarak-e Seh,,,show,plain_street,,
+road,way/7982181,Sarak-e Shash,,,show,plain_street,,
+road,way/25893246,Sarak-e Yawzdah (11th),,,show,plain_street,,
+road,way/7983322,School Street,,,show,descriptive,School Street,سرک مکتب
+road,way/33848441,Sharwali,,,show,descriptive,,
+road,way/7982880,Street 3,,,show,plain_street,,
+road,way/25867249 way/28730568 way/25888524,Street 7 Kolula Pushta,,,show,geography,,
+road,way/200234884,Sulh Road,,,show,descriptive,,
+road,way/201198516,Taimani Lane way,,,show,geography,,
+road,way/905850716,Taimani Street 1,,,show,geography,,
+road,way/201198481,Taimani Street 1,,سرک ۱,show,geography,,
+road,way/28730551,Taimani Street 10,,,show,geography,,
+road,way/28730456,Taimani Street 11,,,show,geography,,
+road,way/7983793,Taimani Street 12,,,show,geography,,
+road,way/7983791,Taimani Street 13,,,show,geography,,
+road,way/28730487 way/754593210 way/770209717,Taimani Street 14,,,show,geography,,
+road,way/201198520,Taimani Street 2,,سرک ۲,show,geography,,
+road,way/201198521 way/625461273,Taimani Street 3,,سرک ۳,show,geography,,
+road,way/201198511,Taimani Street 5,,سرک ۵,show,geography,,
+road,way/201198518,Taimani Street 6,,سرک ۶,show,geography,,
+road,way/201198503,Taimani Street 7,,سرک ۷,show,geography,,
+road,way/201198535,Taimani Street 8,,سرک ۸,show,geography,,
+road,way/198613063,آسمایی جاده,,,show,geography,Asmayi Road,جاده آسمایی
+road,way/419787263 way/416223727 way/198613078 way/784161439 way/198614113 way/200357151 way/416223726,بزرگراه آسمایی,Asmayi Road,,show,geography,,
+road,way/34046386 way/34046394 way/181211661,بزرگراه کابل - مزارشریف,Kabul Mazar Highway,,show,geography,,
+road,way/167675380 way/7983185 way/419784407 way/419784408 way/167675395 way/7983186,بلوار دارالامان,Darulaman Road,,show,geography,,
+road,way/200160369 way/1348252840,تلوېزيون غونډۍ سړک,TV Hill Road,,show,descriptive,TV Hill Road,سرک تپه تلویزیون
+road,way/198614106 way/425671085 way/198613073 way/7982061 way/425671086,جاده آسمایی,Asmayi Road,,show,geography,,
+road,way/756951684,جاده انقره,Ankara,جاده انقره,show,geography,,
+road,way/33818976 way/200364397 way/1256612263 way/33905281,جاده انقره,Ankara Street,,show,geography,,
+road,way/784296515,جاده بازار شاهی,Bazar Shahi,,show,geography,,
+road,way/198683661 way/198683665,جاده بوستان سرای,Boostan Saray Road,,show,geography,,
+road,way/917018053,جاده تپه تلویزیون,TV Hill Road,,show,descriptive,,
+road,way/201198495,جاده جوی شیر,,,show,geography,Joy-e Shir Road,جاده جوی شیر
+road,way/419787262 way/419787251 way/784296505 way/425671083 way/784296506,جاده نجات,Nejat,,show,descriptive,Nejat Road,جاده نجات
+road,way/425162362 way/181381404 way/34047244 way/34047240,جاده پروژه تایمنی,Taimani Project Road,,show,geography,,
+road,way/200279218 way/200277848,جاده چهل متره,,,show,descriptive,Forty Metre Road,جاده چهل متره
+road,way/198597458 way/198597449,جاده کمپنی,Company Road,,show,geography,,
+road,way/813912963,جادہ انقرہ,Ankara Street,جاده انقره,show,geography,,
+road,way/1203976777,خیابان نهم,9th Street,,show,plain_street,,
+road,way/200237100 way/200228133,د هوایی ډګر سړک,Airport Road,جاده میدان هوایی,show,plain_street,,
+road,way/200000501 way/813823421,د پوهنتون کوڅه,University Street,,show,descriptive,University Street,سرک پوهنتون
+road,way/26131987,د کابل منډوي سړک,Mandawi Road,,show,descriptive,Mandawi Road,سرک مندوی
+road,way/23841158 way/11681352 way/784161438 way/770100801,سالنگ جاده,,,show,geography,Salang Road,جاده سالنگ
+road,way/7981250,سرك ٩ قلعه فتح الله,Qala-e Fathullah Street 9,,show,geography,,
+road,way/25866467,سرک 1,Street 1,سرک 1,show,plain_street,,
+road,way/26152532,سرک 1,,سرک 1,show,plain_street,,
+road,way/553573100,سرک 10,Street 10,سرک 10,show,plain_street,,
+road,way/803419027,سرک 11,Street 11,سرک 11,show,plain_street,,
+road,way/200365680 way/772351239,سرک 13,Street 13,سرک 13,show,plain_street,,
+road,way/200237117 way/1444347449 way/12697746 way/1444344539,سرک 14,Street 14,سرک 14,show,plain_street,,
+road,way/200237112 way/200237099,سرک 15,Street 15,سرک 15,show,plain_street,,
+road,way/12697533 way/7983803,سرک 2,Street 2,سرک 2,show,plain_street,,
+road,way/606524677,سرک 2,,سرک 2,show,plain_street,,
+road,way/12697551 way/7981259,سرک 3,Street 3,سرک 3,show,plain_street,,
+road,way/606524672,سرک 3,,سرک 3,show,plain_street,,
+road,way/12697586,سرک 4,Street 4,سرک 4,show,plain_street,,
+road,way/26154833,سرک 4,,سرک 4,show,plain_street,,
+road,way/12697608 way/4317660,سرک 5,Street 5,سرک 5,show,plain_street,,
+road,way/200514962 way/26154807,سرک 5,,سرک 5,show,plain_street,,
+road,way/200514977 way/782048916,سرک 6,Street 6,سرک ۶,show,plain_street,,
+road,way/201198539,سرک 6,,سرک 6,show,plain_street,,
+road,way/200511496,سرک 6,Street 6,سرک 6,show,plain_street,,
+road,way/200514997 way/200514967 way/1204797904 way/425402021,سرک 7,,سرک 7,show,plain_street,,
+road,way/873357519 way/873357518,سرک 7,Street 7,سرک 7,show,plain_street,,
+road,way/7985708 way/909261704 way/909348285 way/909348478 way/908657801,سرک 8,Street 8,سرک 8,show,plain_street,,
+road,way/803419030,سرک 9,,سرک 9,show,plain_street,,
+road,way/803421537,سرک 9,Street 9,سرک 9,show,plain_street,,
+road,way/23841403,سرک اول پروان سوم,Parwan 3 First Street,,show,geography,,
+road,way/25887975 way/25891102 way/170786027,سرک اول کارته پروان,Sarak-E- Awal-E- Kartai Parwan,,show,geography,,
+road,way/754015925 way/756958031,سرک تایمنی,Main Taimani Street,,show,geography,,
+road,way/7982058 way/784170232 way/426497337 way/419784409 way/419784410 way/426497339,سرک دارالامان,Darulaman Road,,show,geography,,
+road,way/882032927,سرک سوم,Third Street,,show,plain_street,,
+road,way/1392863372 way/4296995,سرک شرق چمن حضوری,,,show,geography,Chaman-e Hozori East Road,سرک شرقی چمن حضوری
+road,way/199999749,سرک علی آبا,Ali Abad Road,سرک علی آبا,show,geography,,
+road,way/784243484 way/200282461 way/34047023,سرک عمومی کلوله پشته,Main Kulola Pushta Road,,show,geography,,
+road,way/201198486 way/784243487 way/782049333,سرک قلعه فتح‌الله,Qualla-e-Fatullah Street,سرک قلعه فتح‌الله,show,geography,,
+road,way/199421872,سرک پسته خانه مکروریان اول,Poste Khane Makruriyane Awal Street,,show,descriptive,,
+road,way/1250466544 way/198680968,سرک چنداول,,,show,geography,Chindawol Street,سرک چنداول
+road,way/25893043,سرک چهاردهی,Chahardehi Road,,show,geography,,
+road,way/784325798 way/784325799 way/784325797 way/199422520 way/305639442,سرک کارته نو,,,show,geography,Karte Naw Road,سرک کارته نو
+road,way/9934472 way/38131644 way/38131643 way/7983731,سرک گذرگاه,Guzargah Street,,show,geography,,
+road,way/201198532,سرک ۱,Street 1,,show,plain_street,,
+road,way/25911016 way/426606851,سرک ۱۳,,,show,plain_street,,
+road,way/425402036,سرک ۱۶ د,,,show,plain_street,,
+road,way/200514958,سرک ۱۶ م,,,show,plain_street,,
+road,way/803416171,سرک ۲ الف,Street 2 A,,show,plain_street,,
+road,way/25867220,سرک ۴,Taimani Street 4,,show,geography,,
+road,way/25893008,سرک ۴,Sarak-e Char (4th),,show,plain_street,,
+road,way/201198506 way/201198519,سرک ۴ الف,Street 4 A,,show,plain_street,,
+road,way/25893102,سرک ۶,Sarak-e Shash (6th),,show,plain_street,,
+road,way/7983804,سرک ۶ الف,Street 6 A,سرک ۶ الف,show,plain_street,,
+road,way/140356139,سرک ۷,Sarak-e Haft (7th),,show,plain_street,,
+road,way/201198515,سرک ۷ ب,Street 7 B,سرک ۷ ب,show,plain_street,,
+road,way/1028089405,سرک ۷ شرقی,7 Street East,,show,plain_street,,
+road,way/11679039,سرک ۸,Street 8,,show,plain_street,,
+road,way/25910805,سرک۱۷,,,show,plain_street,,
+road,way/28580096,سرک‌ اول,Street First,,show,plain_street,,
+road,way/26227725,سړک 4,Street 4,سرک 4,show,plain_street,,
+road,way/200228148,شش درک سړک,,,show,geography,Shash Darak Road,سرک شش‌درک
+road,way/425376999 way/425376997 way/606524679,شیرپور,Sherpur,,show,geography,,
+road,way/199999732,علی آباد سړک,Ali Abad Road,جاده علی‌آباد,show,geography,Ali Abad Road,جاده علی‌آباد
+road,way/426497411,علی آباد سړک,,جاده علی‌آباد,show,geography,Ali Abad Road,جاده علی‌آباد
+road,way/200083164,لومړی سړک,First Street,سرک اول,show,plain_street,,
+road,way/1162911634 way/159071676 way/784300355,مکروریان,,مکروریان,show,geography,Macrorayan Road,سرک مکروریان
+road,way/784161412,ټلوېزيون غونډۍ سړک,TV Hill Road,,show,descriptive,TV Hill Road,سرک تپه تلویزیون
+road,way/612620876,پل سرای شهزاده,,,show,geography,Shahzada Bridge,پل سرای شهزاده
+road,way/200277860 way/1536827041 way/200279221,څلویښت متره سړک,,,show,descriptive,Forty Metre Road,سرک چهل متره
+road,way/784325800 way/1371930025,چمن حضوری,,,show,geography,Chaman-e Hozori Road,سرک چمن حضوری
+road,way/1266845519 way/1266571269 way/783635424,چهار آسیاب,Esteolal road,,show,geography,Chahar Asyab Road,سرک چهارآسیاب
+road,way/699782552 way/699782553,چهارراهی پل سرخ,,,show,geography,Pul-e Surkh Crossroads,چهارراهی پل سرخ
+road,way/783953367 way/783953366 way/909227025 way/199421893,کابل ننداری,Kabul Nandary,,show,descriptive,Kabul Theatre Road,سرک کابل ننداری
+road,way/784325802,کابل ننداری,Kabul Nandary,کابل ننداری,show,descriptive,Kabul Theatre Road,سرک کابل ننداری
+road,way/1483343672 way/419784411 way/419784412 way/199348592 way/199348584,کنارگذر بلوار دارالامان,,,show,geography,Darulaman Side Road,سرک پهلوی بلوار دارالامان
+road,way/200514954,کوچه آزادی,Azadi Alley,,show,descriptive,,
+road,way/201338300,کوچه بوت آهو,,,show,descriptive,,
+road,way/200514975,کوچه قصابی,Butcher Street,,show,descriptive,,
+road,way/25890890,کوچه قصابی بهارستان,,,show,descriptive,,
+road,way/327718913,کوچه لیسه موزیک,,,show,descriptive,,
+road,way/92378151,کوچه مرغ‌ها,Chicken Street,,show,descriptive,,
+road,way/4317639,کوچه گل فروشی,Flower Street,,show,descriptive,,

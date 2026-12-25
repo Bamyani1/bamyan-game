@@ -52,7 +52,7 @@ export const PLACES = (id: (en: string) => number): Place[] => [
   { n: 'GARZANDOI GUEST HOUSE', x: -312.5, z: 281, yaw: -0.33, front: 2.5, c: civ(11, 8.4, 1, sk(SAND, GREEN, 0.7), { h: 3.7, win: [1.2, 1.3, 0.95, 2.4], door: [5.5, 1.2, 2.2], sign: ['GARZANDOI GUEST HOUSE', 3.6], top: [['solar', 3, -3]] }) },
   { n: 'HIGHLAND GUEST HOUSE', x: -60.2, z: -168.7, yaw: 2.06, front: 2.5, c: civ(21.8, 13, 2, sk(SAND, BROWN, 0.9), { win: [1.4, 1.5, 0.9, 2.7], gallery: true, sign: ['HIGHLAND GUEST HOUSE', 4.6], top: top(21, 13, 1) }) },
   { n: 'BAMYAN HOTEL', x: -319, z: 345, yaw: 1.24, front: 4, c: civ(47.8, 11.4, 2, sk(CREAM, BROWN, 0.8), { win: [1.4, 1.5, 0.9, 2.9], gallery: true, sign: ['BAMYAN HOTEL', 5.6], top: top(47, 11) }) },
-  { n: 'ROOF OF BAMYAN HOTEL', x: -562, z: 295, yaw: N, front: 4, beds: true, c: civ(26, 11, 1, sk([226, 200, 160], BROWN, 0.7), { h: 3.9, win: [1.3, 1.4, 0.95, 2.6], sign: ['ROOF OF BAMYAN HOTEL', 4.4, 2.7], porch: [4, 2], top: [['yurt', 4.5, -5.5], ['yurt', 20.5, -5.5], ['hut', 12.5, -7.5], ['tank', 24.4, -9]] }) },
+  { n: 'ROOF OF BAMYAN HOTEL', x: -562, z: 295, yaw: N, front: 4, beds: true, c: civ(26, 11, 1, sk([226, 200, 160], BROWN, 0.7), { h: 3.9, win: [1.3, 1.4, 0.95, 2.6], sign: ['ROOF OF BAMYAN HOTEL', 4.4, 2.7], porch: [4, 2], top: [['hut', 12.5, -7.5], ['tank', 24.4, -9]] }) },
   { n: 'SILK ROAD HOTEL', x: -524.7, z: 102, yaw: N, front: 4, beds: true, c: civ(22, 11, 2, sk(SAND, BROWN, 0.8), { win: [1.4, 1.5, 0.9, 2.8], gallery: true, sign: ['SILK ROAD HOTEL', 4.6], top: top(22, 11) }) },
   { n: 'MAHDI HOSPITAL', x: 852.1, z: -267.2, yaw: N - 0.262, front: 4, beds: true, c: civ(42.6, 21.6, 1, sk(WH, GREEN), { h: 4, win: [1.5, 1.5, 0.95, 2.9], porch: [6, 2.6], sign: ['MAHDI HOSPITAL', 5.6], band: [120, 170, 150], top: top(42, 20, 1) }) },
   // police and fire station: outlines mapped
@@ -89,7 +89,7 @@ export const CEMETERY = [-744, -598, -697, -597, -667, -593, -628, -600, -605, -
 export const GRAVEWALL = [[-704, -598, -690, -596.6, -667, -595.6, -648, -596.6], [-644.8, -596.9, -628, -600.2, -612.4, -608.4, -612, -618]];
 export const LAWNS = [[-1074, 386, -1079, 396, -1088, 407, -1062, 398, -1071, 374], [-1048, 386, -1061, 378, -1053, 396, -1034, 390]];
 /** Signs that no other list has: Dari, English. */
-export const SIGNS: [string, string][] = [['هوتل بام بامیان', 'ROOF OF BAMYAN HOTEL'], ['پذیرش مسافران', 'CHECK-IN'], ['ثبت‌نام مریضان', 'REGISTRATION'], ['شورای ولایتی بامیان', 'PROVINCIAL COUNCIL'], ['مهمان‌خانه ولایت', "GOVERNOR'S GUEST HOUSE"], ['نوی کابل بانک', 'NEW KABUL BANK'], ['مرکز فرهنگی بامیان', 'CULTURAL CENTRE'], ['پولیس', 'POLICE'], ['چوک میر سید هاشم آغا', 'MIR SAYED HASHEM AQA SQUARE'], ['ایستگاه بس', 'BUS STATION']];
+export const SIGNS: [string, string][] = [['هوتل بام بامیان', 'ROOF OF BAMYAN HOTEL'], ['ثبت مسافرین', 'CHECK-IN'], ['ثبت‌نام مریضان', 'REGISTRATION'], ['شورای ولایتی بامیان', 'PROVINCIAL COUNCIL'], ['مهمان‌خانه ولایت', "GOVERNOR'S GUEST HOUSE"], ['نوی کابل بانک', 'NEW KABUL BANK'], ['مرکز فرهنگی بامیان', 'CULTURAL CENTRE'], ['پولیس', 'POLICE'], ['چوک میر سید هاشم آغا', 'MIR SAYED HASHEM AQA SQUARE'], ['ایستگاه بس', 'BUS STATION']];
 
 /** Car parks for the traffic: middle, direction of the cars, how many side by side. */
 export const PARKING: [number, number, number, number][] = [[-140, 1058, 0.337, 8], [350, 212, -0.27, 5], [548, -662, 0, 3], [628, -655, 0, 4], [-990, -605, 0.35, 8], [360, -188, 0, 6]];

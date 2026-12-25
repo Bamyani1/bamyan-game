@@ -28,7 +28,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | C | Crouch | |
 | R | | Get a stuck vehicle back on the road |
 | H | | Horn |
-| N | | Radio on or off |
+| N | | Radio: on, next station, off |
 | V | Change the view | Change the view |
 | P | Raise or lower the photo camera | |
 | X | | Look back |
@@ -38,7 +38,13 @@ For development, `npm run dev` serves the source on the same address. How to che
 | J | Journal: things to do, and where | |
 | G | Guide book of real places | |
 | B | Bag: eat and drink what you carry | |
-| Z | Sit down anywhere | |
+| Z | Sit down anywhere | Next song of your own music |
+
+On a horse: W A S D ride, Shift canter and then gallop, Alt walk or trot, Space jump, E or F get off. On foot, F or E beside his left side gets on, and H whistles for the horse you rode last. With a controller: left stick (a little for a walk), L3 canter and gallop, A jump, Y get off, RB whistle.
+
+In Sangar (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load, the mouse wheel to change the gun. While aiming, V changes between shoulder and sights, and Q the shoulder. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone, or a hand grenade where he has some.
+
+Every key can be changed under Controls, Your own keys. Your pictures (P) stay in the album in this browser, the last 60 of them.
 
 A PS5 or Xbox controller works too; the Controls page in the menu shows the buttons. Tested with a simulated controller, not yet with a real one.
 
@@ -46,7 +52,7 @@ A PS5 or Xbox controller works too; the Controls page in the menu shows the butt
 
 - `src/core`: engine, physics, input, shared contract (`types.ts`)
 - `src/world`: terrain, sky, roads, river, plants, `heritage` (cliff, niches, Gholghola), `town`
-- `src/actors`, `src/vehicles`, `src/game` (missions; `life` holds the activities), `src/ui`, `src/audio`
+- `src/actors`, `src/vehicles`, `src/game` (missions; `life` holds the activities), `src/ui`, `src/audio`. Ask `Input` for standard keys (`KeyE`), never for `e.code`: `src/core/keymap.ts` knows the player's own keys, and `keyed()` in `src/ui/keys.ts` draws them in a hint
 - `tools/geo`: builds `public/data` from OpenStreetMap, elevation and satellite data (`all3.sh` runs all steps)
 - `tools/qa`: screenshot and playthrough scripts (`npm run replay` plays everything again)
 - `tools/characters`, `tools/props`, `tools/audio`: how the models and sounds were made (Blender, Python); their work files go to `work/`

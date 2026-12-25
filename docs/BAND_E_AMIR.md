@@ -1,0 +1,60 @@
+# Band-e Amir
+
+The blue lakes are the second place of the game. The way there is a road trip: from the road to Yakawlang at the west end of the town, by car or in a minivan, about 75 km. A card covers the drive while the lakes load.
+
+## What is real
+
+| What | Source |
+|---|---|
+| Five lakes, dams, streams, roads, houses, yurts, view points, minivan stop, boat rental | OpenStreetMap (ODbL). Lakes: ways 101201532 Zulfiqar, 1446876871 Pudina, 1446876870 Panir, 101201528 Haibat, 101201530 Ghulaman; 1446876880 Qanbar is wet ground |
+| Heights | Copernicus DEM GLO-30, made finer with the Sentinel-2 pictures |
+| Colours of ground and fields | Sentinel-2 L2A, 23 July, 18 September and 21 October 2020 |
+| Trees | Canopy height map of Meta and WRI (CC BY 4.0) |
+| Names and their order | Encyclopaedia Iranica, "Band-e Amir"; Wikipedia, "Band-e Amir National Park" |
+| 75 km, frozen lakes in winter, first national park (2009) | Wikipedia, the same page |
+| Largest lake 28 m deep, water mills, dams built up by plants | Encyclopaedia Iranica |
+| Swan pedal boats | Euronews, 8 October 2021 |
+
+Photos of Wikimedia Commons (category Band-e Amir National Park) were used to look at only. None is in the game.
+
+## What is a guess
+
+- Depth between the shore and the middle: only the greatest depth is known.
+- Height profile of the dams, the number of their waterfalls and the willow bushes on them, which stand in belts with gaps to walk through. They follow photos of the Haibat dam.
+- Look of the yurts, the boat man, the price of a boat ride and the road signs. The boats lie at the bank nearest to the mapped rental, 11 m from it.
+- The start of the road trip in the town (x -1950), the second one just inside the end of the map (x -2690), their parked minivans and the four blue signs beside the road.
+- The level terrace of lime along the water (2 to 11 m wide, up to 20 m at the boats): the photos show it, the 30 m heights do not. `amir.py` lowers the ground there, never raises it.
+- Houses on ground that drops 2 m or more under them stand on a level shelf in the slope, up to 13 m wide around them. The 30 m heights show no such shelves.
+- Bright water counts as a shoal only 45 m or more from the shore: nearer than that, the lake outline and the satellite picture do not lie exactly on each other.
+- The bare lime, the shallow streams and the islands of grass below the dams (`flats.ts`), and where reeds stand in the meadows. They follow photos.
+- Grey-green and rust slopes and the red-brown wall under the ridges: colours and place on the slope follow photos, the hills themselves are data.
+- The Dari spelling of Pudina, Panir, Haibat and Qanbar (see `dari_to_check.md`).
+
+## How it is built
+
+1. `tools/geo/amir_fetch.py <work>` gets the open data, `tools/geo/amir.py <work> <out>` makes the tiles, `tools/geo/amir_map.py <work>` the picture for the map screen. The files lie in `public/data/amir`.
+2. The lakes are tiles 0..8, 16..21 of the valley loader, on the same plane as Bamyan, 12 km and more to the south. The land between the two is not there. `w.atLakes` says which of the two is shown.
+3. At the start only `amir.json` and `light.bin` load (370 kB). Hills, depth map and walls come with the first trip, ground tiles with the distance.
+
+| File in `src/world/amir` | What |
+|---|---|
+| `index.ts` | shows one of the two places, ice, lets go of the far hills after the trip home |
+| `sound.ts` | tells the sound part where falls, shore and boat are (`g.world.lakeSound`); it plays nothing itself |
+| `data.ts` | lists of the lakes, joined with those of the valley |
+| `trip.ts` | the road trip and where it starts |
+| `far.ts` | hills up to the horizon |
+| `water.ts` | lakes, ice, the line where wading ends |
+| `dam.ts` | travertine walls, waterfalls, lime flats |
+| `boats.ts` | swan boats |
+| `camp.ts` | yurts |
+| `edge.ts` | nobody goes into the deep: a wall at the shore, a way out for whoever still lands in deep water, and ice that carries in winter |
+| `flats.ts` | lime crust, streams and grass islands painted into the ground tiles below the dams |
+| `signs.ts` | road signs |
+
+The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (colours), one dot every 12 m: the shader follows the mirrored ray over them in 15 steps. Whoever dies at the lakes wakes at the minivan stop there. In Sangar's free play of the occupied town the trip works as well: no soldiers and no curfew at the lakes, but it waits while soldiers are after him, and whoever goes down there is taken to a post in the town. A trip that is called off on the way gives back picture and control itself if nobody else does (`Trip.update`); `node tools/qa/trip.mjs tale` tries all of it.
+
+The mapped minivan stop (174, 18755) lies in a gap between two walled yards. So the parked minivan, its prompt and the place of arrival are at the road beside it, 18 m away; `src/world/amir/stops.ts` holds both stops, and that the vans stand exactly there is a guess. The camera never goes below a lake (`lakeLevel` in `world.ts`), because the surface can only be seen from above.
+
+In winter the lakes freeze as soon as the weather gives the cold (`g.sky.look.cold`). Snow lies on the ice, the walls, the tents and the boats, no boats are rented out, and the boat man stays at home.
+
+For tests: `__amir.trip.go(true)` drives there, `go(false)` back.

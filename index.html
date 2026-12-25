@@ -4,17 +4,29 @@
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Bamyan: The Light of Salsal</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <style>
+      @font-face { font-family: 'Load Dari'; src: url('./assets/fonts/vazirmatn-arabic-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
       @font-face { font-family: 'Load Kufi'; src: url('./assets/fonts/reem-kufi-latin-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
       @font-face { font-family: 'Load Kufi'; src: url('./assets/fonts/reem-kufi-arabic-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFF; }
-      html, body { margin: 0; height: 100%; background: #14100c; overflow: hidden; font-family: system-ui, sans-serif; }
+      html { font-size: clamp(14.5px, min(1vw, 1.7778vh), 48px); }
+      html, body { margin: 0; height: 100%; background: #14100c; overflow: hidden; } body { font-family: system-ui, sans-serif; }
       #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-      #load { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: 1fr auto; padding: 9vh 8vw 8vh; background: #14100c; color: #e9d9bd; transition: opacity .9s; font-family: 'Load Kufi', system-ui, sans-serif; }
+      /* the loading screen: the title picture in the dark, and the rug of the title being woven */
+      #load { position: fixed; inset: 0; z-index: 90; background: #14100c url('./assets/ui/valley.webp') center / cover; color: #eadfc9; font: 400 1.1rem/1.4 'Load Kufi', system-ui, sans-serif; transition: opacity .9s; overflow: hidden; }
+      #load * { box-sizing: border-box; } #load::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14,9,5,.9), rgba(14,9,5,.62) 45%, rgba(14,9,5,.7)); }
       #load.done { opacity: 0; pointer-events: none; }
-      #load::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 22px; background: repeating-conic-gradient(from 45deg at 50% 50%, #8f2b22 0 90deg, #e6dcc6 0 180deg) 0 0 / 22px 22px; opacity: .85; }
-      #load h1 { margin: 0; align-self: center; font-weight: 500; font-size: clamp(40px, 7vw, 104px); line-height: 1; letter-spacing: .02em; } #load h1 span { display: block; margin-top: .5em; font-size: .28em; font-weight: 400; color: #d99a4e; letter-spacing: 0; word-spacing: .1em; } #load h1 bdi { margin-left: .8em; }
-      #load-keys { margin: 0 0 22px; color: #a9977b; font-size: 17px; line-height: 1.7; word-spacing: .16em; } #load-keys b { color: #e9d9bd; font-weight: 500; }
-      #load-track { width: min(420px, 70vw); height: 2px; background: #3a2f22; margin-top: 14px; } #load-bar { height: 100%; background: #d99a4e; transform: scaleX(0); transform-origin: left; transition: transform .4s; }
+      #load-warp { position: absolute; left: 5vw; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(226,211,177,.34) 1px, transparent 1px) 0 0 / 10px 100%; }
+      #load-rug { position: absolute; left: 5vw; top: 0; overflow: hidden; } #load-in { position: absolute; inset: 0; } #load-rug::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: .28rem; background: #dc9a35; transition: opacity .5s; }
+      #load.on #load-rug, #load.on #load-in { transition: transform .8s cubic-bezier(.35, 0, .3, 1); } #load.done #load-rug::after { opacity: 0; }
+      #load-name { position: absolute; display: flex; justify-content: space-between; align-items: baseline; padding: 0 .1rem; font-weight: 500; font-size: 1.55rem; line-height: 1.5; word-spacing: .14em; }
+      #load-foot { position: absolute; right: 4rem; bottom: 4.2rem; } #load-msg { font-weight: 500; font-size: 2rem; line-height: 1.2; word-spacing: .14em; }
+      #load-num { margin-top: .3rem; color: #f2bd6b; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+      #load #load-tip { line-height: 1.45; min-height: 2.9em; color: #eadfc9; } #load.bad #load-num, #load.bad #load-tip { display: none; }
+      #load-foot p { margin: .8rem 0 0; max-width: 40rem; color: #d8cdb5; line-height: 2.1; word-spacing: .1em; } #load-foot span { margin-right: 1.5rem; white-space: nowrap; }
+      /* the Dari beside the English */ #load:not(.en) [data-fa]::after { content: attr(data-fa); font: 400 .86em/1.5 'Load Dari', sans-serif; word-spacing: 0; color: #c5b999; margin-left: .55rem; direction: rtl; unicode-bidi: isolate; } #load:not(.en) #load-msg::after { font-size: .62em; margin-left: 1rem; } #load:not(.en) #load-tip::after { display: block; margin: 0; width: max-content; max-width: 100%; } #load:not(.en) #load-msg.long::after { display: block; margin: .2rem 0 0; width: max-content; max-width: 100%; } #load-msg.long { font-size: 1.7rem; }
+      #load kbd { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .42rem; margin-right: .3rem; background: #eadfc9; color: #1a1411; font: 700 .95rem system-ui, sans-serif; border-radius: .2rem; box-shadow: 0 .16rem 0 #8d7650; }
+      #load.bad .keys { display: none; } #load button { margin-top: 1.2rem; padding: .6rem 1.2rem; border: 0; background: #eadfc9; color: #1a1411; font: 500 1.15rem 'Load Kufi', sans-serif; cursor: pointer; }
+      @media (max-width: 760px) { #load-foot { left: 5vw !important; bottom: 1.2rem; } #load-foot .keys { display: none; } }
     </style>
   </head>
-  <body><canvas id="game" tabindex="0"></canvas><div id="ui"></div><div id="load"><h1>Bamyan<span>The Light of Salsal<bdi lang="fa">بامیان</bdi></span></h1><div><p id="load-keys"><b>W A S D</b> walk or drive, <b>Shift</b> run, <b>E</b> talk and take<br><b>F</b> get in or out of a vehicle, <b>M</b> map, <b>Esc</b> pause</p><div id="load-msg">Loading</div><div id="load-track"><div id="load-bar"></div></div></div></div><script type="module" src="/src/main.ts"></script></body>
+  <body><canvas id="game" tabindex="0"></canvas><div id="ui"></div><div id="load" role="progressbar" aria-label="Loading"><div id="load-warp"></div><div id="load-rug"><div id="load-in"><div id="load-name"><span>The Light of Salsal</span><span lang="fa">بامیان</span></div></div></div><div id="load-foot"><div id="load-msg">Loading</div><div id="load-num"></div><p class="keys"><span data-fa="رفتن و راندن"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>walk and drive</span><span data-fa="دویدن"><kbd>Shift</kbd>run</span><span data-fa="گپ زدن، گرفتن، کار"><kbd>E</kbd>talk, take, use</span><span data-fa="بالا یا پایین شدن"><kbd>F</kbd>get in or out</span><span data-fa="نقشه"><kbd>M</kbd>map</span><span data-fa="ایستاد کردن"><kbd>Esc</kbd>pause</span></p><p id="load-tip"></p></div></div><script type="module" src="/src/start.ts"></script></body>
 </html>

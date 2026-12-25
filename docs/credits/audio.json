@@ -621,10 +621,73 @@
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source": "https://archive.org/details/SSE_Library_BELLS",
    "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
+  },
+  {
+   "file": "audio/hoof_dirt.m4a",
+   "title": "R13-09-Horse on Ground",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_1",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
+  },
+  {
+   "file": "audio/hoof_grass.m4a",
+   "title": "R14-02-Slow Trot on Grass",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_2",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
+  },
+  {
+   "file": "audio/hoof_gravel.m4a",
+   "title": "R13-21-Horse on Gravel",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_1",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
+  },
+  {
+   "file": "audio/hoof_hard.m4a",
+   "title": "R13-17-Horse on Stone",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_1",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
+  },
+  {
+   "file": "audio/hoof_water.m4a",
+   "title": "R13-58-Horses Fording Stream",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_2",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
+  },
+  {
+   "file": "audio/hoof_wood.m4a",
+   "title": "R13-28-Horse on Rickety Wooden Bridge",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_1",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
+  },
+  {
+   "file": "audio/horse_breath.m4a",
+   "title": "R13-05-Horse Breathing",
+   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://archive.org/details/Red_Library_Animals_Horses_1",
+   "changes": "cut into single beats, filtered, denoised, a low thump under it, loudness matched"
   }
  ],
  "synthetic": {
-  "files": "every other file in public/assets/audio, including all music",
+  "files": "every file in public/assets/audio that is not listed here, in real_sound.json or in another credits file, including all music (music_* and calm_*)",
   "by": "rendered by tools/audio/*.py for this game",
   "music": "original compositions",
   "licence": "same as the project"

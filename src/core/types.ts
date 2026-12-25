@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type * as THREE from 'three';
+import type { Beside } from './beside'; import type { Pair } from './read'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -7,6 +7,7 @@ import type { Input } from './input';
 import type { Assets } from './assets';
 import type { World } from '../world/world';
 import type { Sky } from '../world/sky';
+import type { Terrain } from '../world/terrain';
 
 export type V3 = THREE.Vector3;
 export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water' | 'wood';
@@ -27,7 +28,7 @@ export interface Interactable {
   id: string;
   pos: V3 | (() => V3);
   r: number;
-  label: string;
+  label: Pair;
   /** Higher wins when several are in range. */
   priority?: number;
   enabled?: () => boolean;
@@ -46,11 +47,12 @@ export interface CameraShot {
 }
 export interface CameraRig {
   yaw: number; pitch: number;
-  mode: 'follow' | 'cinematic' | 'photo' | 'free';
+  mode: 'follow' | 'cinematic' | 'photo' | 'free';  /** seen from his own eyes */ readonly first?: boolean;
   shake(amp: number, secs: number): void;
-  /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. */
-  cinematic(shots: CameraShot[], opts?: { hold?: boolean }): Promise<void>;
-  release(): void;
+  /** A short push of the view along a way in the world; power 1 is a hard blow. */ kick(dir: { x: number; y: number; z: number }, power: number): void;
+  /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. From play it glides into a first shot that begins near the present view; `cut` forbids that. */
+  cinematic(shots: CameraShot[], opts?: { hold?: boolean; cut?: boolean }): Promise<void>;
+  /** Back to play: a short glide when the view of play is near and in sight, a cut otherwise or with `cut`. */ release(opts?: { cut?: boolean }): void;
   /** Handheld camera (first person, zoomable). `onShot` fires on left click. */
   photo(on: boolean, onShot?: () => void): void;
 }
@@ -65,7 +67,9 @@ export interface PlayerApi {
   camera: CameraRig;
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
-  readonly crouching: boolean;
+  crouching: boolean;
+  /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
+  mount: { walk: number; run: number; turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null;
   setControl(on: boolean): void;
   /** Plays a clip from anims.glb. Resolves at the end of a one-shot, at once for loops. null returns to locomotion. */
   play(clip: string | null, opts?: { loop?: boolean; upper?: boolean; speed?: number }): Promise<void>;
@@ -78,7 +82,7 @@ export interface PlayerApi {
 }
 
 export type NpcModel = 'elder_man' | 'man_a' | 'man_b' | 'man_c' | 'woman_a' | 'woman_b' | 'woman_c' | 'boy' | 'looter_a' | 'looter_b' | 'police' | 'hero';
-export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean }
+export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean; /** which of the clothes and faces of this model, see LOOKS in person.ts; 0 is the plain one */ look?: number }
 export interface Npc {
   id: string; name: string; model: NpcModel; root: THREE.Object3D;
   position: V3; yaw: number; health: number; down: boolean; hostile: boolean;
@@ -86,6 +90,10 @@ export interface Npc {
   /** Walks there on the ground, avoiding walls. false if it was interrupted. */
   walkTo(x: number, z: number, opts?: { run?: boolean; stop?: number }): Promise<boolean>;
   follow(target: V3 | null, dist?: number): void;
+  /** Walks to his door, gets in and rides along; true once he sits, false when the car left. Seats: 1 beside the driver, 2 behind him, 3 behind seat 1; 0 is the wheel. now: he sits there already. */
+  getIn(v: Vehicle, seat?: number, opts?: { run?: boolean; now?: boolean }): Promise<boolean>;
+  /** Gets out by his door as soon as the car stands. */ getOut(): Promise<void>;
+  /** The car he sits in. */ readonly seated: Vehicle | null;
   faceTo(p: V3 | null): void;
   setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
   flee(from: V3): void;
@@ -103,9 +111,13 @@ export interface NpcApi {
 export type VehicleKind = 'corolla' | 'taxi' | 'hilux' | 'police' | 'van' | 'truck' | 'motorbike' | 'zarang';
 export interface VehicleSpawn { x: number; z: number; y?: number; yaw?: number; color?: number; id?: string; locked?: boolean; health?: number; story?: boolean; /** body on the same base: wagon, jeep, minibus, jingle, tanker, cargo, tractor, bicycle */ look?: string }
 export interface VehicleAi {
-  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. */
+  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. `speed` of 'path' may get less while he drives, never more than at the start. */
   mode: 'path' | 'flee' | 'chase' | 'park';
   points?: [number, number][]; loop?: boolean; speed?: number; target?: () => V3;
+  /** flee only: a race rider. Never waits for the player, rides round people and slower riders. grip: 1 = brakes as late as a careful thief, lane: metres right of the middle. `speed` and these may change while he rides. */
+  race?: { grip: number; lane: number };
+  /** path only: goes round slow ones in front, a bicycle or a donkey cart, when nobody comes the other way. */
+  passes?: boolean;
 }
 export interface Vehicle {
   id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody; /** the body it wears, see VehicleSpawn.look */ look?: string; /** no engine: bicycles */ mute?: boolean;
@@ -132,83 +144,121 @@ export interface VehiclesApi {
   parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
   /** Keeps a place free of parked rows. r: metres. */
   keepClear(x: number, z: number, r: number): void;
+  /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
+  stand(v: Vehicle, left: number, front: number): V3 | null;
+  /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }
 
-export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: Pair; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
 export interface UiApi {
-  prompt(text: string | null, key?: string): void;
-  objective(text: string | null, detail?: string): void;
-  /** One spoken line; resolves when done or skipped. dari is Persian script. */
-  say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
-  toast(title: string, body?: string): void;
-  banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
+  prompt(text: Pair | null, key?: string): void;
+  objective(text: Pair | null, detail?: Pair): void;
+  /** The goal on the screen is reached: a tick, then it makes room for the next one. */ did(): void;
+  /** Shows or hides how the goal is done, once that is known. */ hint(on: boolean): void;
+  /** The goal, its hint and its marker light up again. */ remind(): void;
+  /** One button to press now, in the middle below the hero. With `done` it goes with a tick. */ teach(text: Pair | null, done?: boolean): void;
+  /** The way to a far goal, on the ground and on the small map: along the roads (true), by these points, or none (false). null: only on the map, as between missions. */ way(w: boolean | [number, number][] | null): void;
+  /** Metres still to go to the goal, along its way; null without a place. */ far(): number | null;
+  /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */
+  say(speaker: string, text: string | Pair, dari?: string, secs?: number): Promise<void>;
+  /** A word about what is happening right now: left out while somebody else is still speaking. */ remark(speaker: string, line: Pair): void;
+  toast(title: Pair, body?: Pair): void;
+  /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
+  banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<boolean>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
-  meter(label: string | null, v?: number, max?: number): void;
+  /** One big word in the middle for a moment: 3, 2, 1, go. */
+  count(text: string, secs?: number): void;
+  meter(label: Pair | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
   letterbox(on: boolean): void;
   hud(on: boolean): void;
   readonly blocking: boolean;
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
-  reset(): void;
+  reset(hints?: boolean): void;
+  /** Other words for the line that is on the screen now. */
+  reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
-  hush(): void;
+  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean; /** the title of a mission stands on the screen, and hides the goal */ readonly titled: boolean;
+  /** Something laid over the view, under everything else on the screen. null takes it away. */
+  over(e: HTMLElement | null): void;
+  /** The map in the corner; off where nobody could read one. A new mission has it back. */
+  chart(on: boolean): void;
+  /** The frame of the raised camera turns gold when the picture would be right. */
+  photoGood(good: boolean): void;
   /** Shutter flash and a print of the current frame. */
-  snap(caption: string): void;
+  /** the flash, a print in the corner and a picture in the album; place: its page in the guide book */ snap(caption: string, place?: string): void;
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }
-export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void;
+export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean; /** name of whoever leads the mission, English and Dari */ readonly hero: readonly [string, string];
   /** Story missions in order, for the map and the title screen. */
-  readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
-export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
+  readonly list: MissionInfo[]; /** why he is doing this, while a mission runs */ readonly why: Pair | null; readonly hasSave: boolean; newGame(): void; resume(): void; /** saves and goes to another city (src/city); at: where he gets out there */ depart(to: import('../city/types').CityId, at?: import('../city/types').Spot | null): void; readonly sherds: number; readonly money: number }
+export interface MissionInfo { id: string; title: string; dari: string; sub: Pair; x: number; z: number; done: boolean; open: boolean }
 
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
+export type ActionMood = 'hide' | 'search' | 'fight' | 'chase' | 'sad' | 'won' | 'lost';
+export type Volume = 'master' | 'music' | 'action' | 'sfx';
 export interface AudioApi {
-  play(name: string, o?: SoundOpts): void;
+  play(name: string, o?: SoundOpts): void; /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void; /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
-  /** the car radio plays: the score is silent */ radio(on: boolean): void;
-  setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
+  /** the player's own music folder, on this computer only */ readonly mine?: { state: 'none' | 'asleep' | 'ready'; name: string; count: number; choose(other?: boolean): Promise<string>; forget(): void };
+  /** Sangar's score. Without this call it follows the fight by itself. 'auto': by itself again; null: silence. won and lost play once. front 0..1: how much other fighting is heard far off. */ action?(mood: ActionMood | 'auto' | null, o?: { front?: number }): void;
+  setVolume(kind: Volume, v: number): void;
+  /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
 }
 
 export interface HeritageApi {
   /** 0 off .. 1 full: the light projection of Salsal in the big niche (finale). */
   setProjection(v: number): void;
+  /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
+  old(on: boolean): Promise<void>;
+  /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
+  lantern(on: boolean): { pos: V3; k: number } | null;
 }
 
 export interface Events {
   'vehicle:enter': { v: Vehicle }; 'vehicle:exit': { v: Vehicle };
   'vehicle:crash': { v: Vehicle; power: number; pos: V3 }; 'vehicle:dead': { v: Vehicle }; 'vehicle:hit': { a: Vehicle; b: Vehicle; power: number };
-  'npc:hit': { npc: Npc; pos: V3 }; 'npc:down': { npc: Npc }; 'npc:talk': { npc: Npc };
-  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; 'player:land': { speed: number };
+  'npc:hit': { npc: Npc; pos: V3; /** he had his arms up */ blocked?: boolean }; 'npc:down': { npc: Npc }; /** his blow is on its way */ 'npc:swing': { pos: V3 }; 'npc:talk': { npc: Npc }; /** the player lent somebody a hand */ 'folk:helped': { who: string };
+  'player:damage': { n: number }; 'player:dead': Record<string, never>; 'player:punch': { pos: V3; hit: boolean }; /** the fist starts */ 'player:swing': { pos: V3 }; /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean }; /** a falling body reaches the ground */ 'body:fall': { pos: V3 }; 'player:land': { speed: number };
   footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
   'mission:start': { id: string; title: string }; 'mission:pass': { id: string; title: string }; 'mission:fail': { id: string; reason: string };
   'game:start': Record<string, never>; 'game:pause': { on: boolean }; 'game:end': Record<string, never>;
   wanted: { level: number }; photo: { pos: V3; dir: V3 }; crime: { kind: string; heat: number }; /** caught by the police */ busted: Record<string, never>;
   /** The player held Enter to skip a whole cutscene. */
   'scene:skip': Record<string, never>;
+  /** A tile of the valleys outside the town (world/valley) was loaded or dropped. */
+  'valley:enter': { i: number; k: number }; 'valley:leave': { i: number; k: number };
 }
 export type EventKey = keyof Events;
 
-export type WeatherKind = 'clear' | 'fair' | 'windy' | 'shower' | 'fresh';
+/** storm: thunder and lightning; dust: a dust storm; blizzard: snow with hard wind */
+export type WeatherKind = 'clear' | 'fair' | 'windy' | 'shower' | 'fresh' | 'storm' | 'fog' | 'dust' | 'snow' | 'blizzard';
+export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
 /** On `g.sky`. Changes by itself in free roam only; missions always get dry, calm weather. All numbers run smoothly from 0 to 1. */
-export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
+export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** falling now */ snow: number; /** snow on the ground */ lie: number; readonly season: SeasonName; /** the numbers of the season */ readonly look: import('../world/season').Look; /** share of the tyres' and shoes' hold that is left here: 1 on dry ground */ grip(s: Surface): number; /** What a mission plays in. null: free roam, by the calendar and the settings. With no season given a mission is in summer. */ scene(s: { season?: SeasonName; weather?: WeatherKind } | null): void; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
 
-export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; sfx: number; dari: boolean }
+export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; /** the score of a fight */ action: number; sfx: number; dari: boolean; /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName }
 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
+  /** Long sums about the whole map, only while the game loads. */ beside: Beside; terrain: Terrain;
   interact: InteractApi;
-  player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
+  /** how the town lives in Sangar's free play (game/town) */ town: import('../game/town/types').TownApi; player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;
   /** Seconds of unpaused play. */
   time: number; paused: boolean; started: boolean;
+  /** Speed of the game's clock, 1 is normal. Only fight/direct.ts sets it, for the slow moment at the end of a fight. */ rate: number;
   /** URL parameters, used by the QA tools. */
   q: URLSearchParams;
   on<K extends EventKey>(k: K, f: (e: Events[K]) => void): () => void;

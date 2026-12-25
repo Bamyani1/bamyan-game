@@ -1,10 +1,13 @@
 /** Heavy geometry, off the main thread. Each job returns plain buffers in world space. */
+import { kakrak, type KakrakIn } from './kakrak.shape';
+import { zohak, type ZohakIn } from './zohak.shape';
 import { Buf, buffers, clamp, fb, Field, lerp, n3, pack, Path, smooth, toLocal, toWorld, type FieldData, type Frame, type MeshData, type PathData } from './lib';
 import { openDist, radius, rough, type Cave } from './caves';
 import { grad, nets, range, nicheBig, nicheSmall, relief, statue, voidBig, voidSmall, type Sdf } from './sdf';
 import { BIG, cell, inZone, SMALL, smoke, T as DOOR, WALK, walkCell, zone, type Cell } from './cells';
 import { DIG, GAL, HW, LAMPS, PLAT, pads, pieces } from './route';
 import { citadel, type CitadelIn } from './citadel';
+import { bazaar, type RuinJob } from './ruin';
 export interface Init { path: PathData; field: FieldData; caves: Cave[]; big: Frame; small: Frame }
 export const CW = 40; let S: Init, path: Path, F: Field;
 /** Point on the face. */
@@ -23,19 +26,20 @@ function faceMesh(o: FaceOpt): MeshData {
   const tri = (p: number, q: number, r: number) => { const c = (cut[p] < 0 ? 1 : 0) + (cut[q] < 0 ? 1 : 0) + (cut[r] < 0 ? 1 : 0); if (c === 3) return; if (c === 0) return b.tri(p, q, r); while (!(c === 1 ? cut[p] < 0 : cut[p] >= 0)) [p, q, r] = [q, r, p]; const x = edge(p, q), y = edge(p, r); if (c === 1) { b.tri(x, q, r); b.tri(x, r, y); } else b.tri(p, x, y); };
   for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const p = i * m + j, q = p + m; if (b.t[p * 2 + 1] === b.t[p * 2 + 3] && b.t[q * 2 + 1] === b.t[q * 2 + 3]) continue; if ((i + j) & 1) { tri(p, q, q + 1); tri(p, q + 1, p + 1); } else { tri(p, q, p + 1); tri(q, q + 1, p + 1); } }
   if (!o.col) for (const i of [0, n]) { const s = b.count; for (let j = 0; j < m; j++) put(b.t[(i * m + j) * 2], b.t[(i * m + j) * 2 + 1], o.du * 1.1 + 0.4); for (let j = 0; j < m - 1; j++) { const p = i * m + j; if (cut[p] < 0 || cut[p + 1] < 0) continue; if (i) b.quad(p, s + j, s + j + 1, p + 1); else b.quad(s + j, p, p + 1, s + j + 1); } }
-  if (!o.col) for (const c of caves) if (c.room === undefined && c.u >= o.u0 && c.u < o.u1) loft(b, c, o.lod === 0 ? 26 : 16);
+  if (!o.col) for (const c of caves) if (c.room === undefined && c.u >= o.u0 && c.u < o.u1) loft(b, c, c.seat ? 44 : o.lod === 0 ? 26 : 16);
   return b.data();
 }
 interface Ring { d: number; a: number; lo: number; hi: number; e: number }
 /** Tunnel and chamber behind an opening: rings from the face inwards, closed at the back. */
 function loft(b: Buf, c: Cave, n: number, rings?: Ring[], back = true) {
   const cy = c.H / 2, a = c.w / 2, k = c.big, foot = path.a('foot', c.u); const R: Ring[] = rings ?? (c.seat ? [{ d: 0, a, lo: cy, hi: cy, e: c.e }, { d: c.dep * 0.4, a: a * 0.97, lo: cy, hi: cy * 0.98, e: c.e }, { d: c.dep * 0.8, a: a * 0.9, lo: cy * 0.99, hi: cy * 0.93, e: c.e }, { d: c.dep, a: a * 0.74, lo: cy * 0.9, hi: cy * 0.8, e: c.e }, { d: c.dep * 1.02, a: a * 0.5, lo: cy * 0.62, hi: cy * 0.56, e: 2 }, { d: c.dep * 0.98, a: a * 0.25, lo: cy * 0.32, hi: cy * 0.28, e: 2 }]
+    : c.rec ? [{ d: 0, a, lo: cy, hi: cy, e: 7 }, { d: c.dep * 0.6, a: a * 0.98, lo: cy, hi: cy * 0.98, e: 7 }, { d: c.dep, a: a * 0.95, lo: cy, hi: cy * 0.94, e: 7 }, { d: c.dep + 0.04, a: Math.min(0.75, a * 0.3), lo: cy, hi: cy * 0.42, e: 5 }, { d: c.dep + 0.9, a: Math.min(0.75, a * 0.3), lo: cy, hi: cy * 0.42, e: 5 }, { d: c.dep + 2.6, a: a * 0.6, lo: cy * 1.02, hi: cy, e: 3 }]
     : [{ d: 0, a, lo: cy, hi: cy, e: c.e }, { d: c.dep * 0.5, a: a * 0.96, lo: cy, hi: cy * 0.97, e: c.e }, { d: c.dep, a: a * 0.95, lo: cy, hi: cy * 0.96, e: c.e }, { d: c.dep * 1.25, a: a * k, lo: cy * 1.05, hi: cy * 1.15, e: 3 }, { d: c.dep + 1.6, a: a * k * 1.05, lo: cy * 1.05, hi: cy * 1.25, e: 3 }, { d: c.dep + 1.6 + a, a: a * k * 0.9, lo: cy, hi: cy, e: 3 }]);
   let Dc = 1e9; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2831853, r = radius(Math.cos(t), Math.sin(t), a, cy, c.e, c.s, rough(c)); Dc = Math.min(Dc, F.at(c.u + Math.cos(t) * r, c.h + cy + Math.sin(t) * r)); }
   const s = b.count, st = b.i.length; const all = [{ ...R[0], d: -1 }, ...R]; // the first ring is a flange behind the face that seals small cracks
   all.forEach((g, j) => { for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n) * 6.2831853, co = Math.cos(t), si = Math.sin(t); let r = radius(co, si, g.a, si < 0 ? g.lo : g.hi, g.e, c.s, rough(c)); if (j === 0) r += 0.22; const x = co * r, y = cy + si * r, u = c.u + x, h = c.h + y, dv = F.at(u, h); const w = smooth(0, 1.2, g.d);
     let o = j === 0 ? dv - 0.25 : lerp(dv + (j === 1 ? 0.03 : 0), Dc, w) - g.d; if (j > 1) o += fb(u * 0.9, h * 0.9, g.d, 2) * (c.room === undefined ? 0.3 : 0.12); if (c.seat && j >= 4) o += seat(x / a, y / c.H) * (0.6 + n3(u, h, 3) * 0.9);
-    const [X, Z] = path.at(u, o); const sky = c.seat ? 1 - 0.13 * j : Math.exp(-g.d / (c.room === undefined ? 2.2 : 3)); const soot = (1 - c.soot * (c.room === undefined ? 0.95 : 0.5) * smooth(0.2, 1.4, g.d + (si > 0 ? 0.5 : 0)) * (si > -0.3 ? 1 : 0.35)) * 0.5; b.v(X, foot + lerp(path.a('foot', u) - foot, 0, w) + h, Z, 0, 0, 0, u, h, 1, Math.min(c.seat ? 0.97 : 1, sky * (0.55 + 0.45 * (1 - Math.max(0, si))) + 0.02), c.room !== undefined && WALK[c.room % WALK.length].use === 'home' ? 0.62 * smooth(1.8, 3.4, g.d) : 0, c.seat ? 0.5 + 0.28 * smooth(3, 5, j) : soot); } });
+    const [X, Z] = path.at(u, o); const sky = c.seat ? Math.max(0.2, 1 - 0.19 * j) : c.rec && j < 5 ? [1, 1, 0.8, 0.55, 0.4][j] : (c.room === undefined ? 0.07 + 0.93 * Math.exp(-g.d / 3.3) : Math.exp(-g.d / 3)); const soot = (1 - c.soot * (c.room === undefined ? 0.7 : 0.5) * smooth(0.2, 1.4, g.d + (si > 0 ? 0.5 : 0)) * (si > -0.3 ? 1 : 0.35)) * 0.5; b.v(X, foot + lerp(path.a('foot', u) - foot, 0, w) + h, Z, 0, 0, 0, u, h, 1, Math.min(c.seat ? 0.97 : 1, sky * (0.55 + 0.45 * (1 - Math.max(0, si))) + 0.02), c.room !== undefined && WALK[c.room % WALK.length].use === 'home' ? 0.62 * smooth(1.8, 3.4, g.d) : 0, c.seat ? 0.5 - 0.06 * smooth(2, 4, j) : soot); } });
   for (let j = 0; j < all.length - 1; j++) for (let i = 0; i < n; i++) { const p = s + j * n + i, q = s + j * n + ((i + 1) % n); b.quad(p, q, q + n, p + n); }
   if (back) { const l = s + (all.length - 1) * n; let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { x += b.p[(l + i) * 3]; y += b.p[(l + i) * 3 + 1]; z += b.p[(l + i) * 3 + 2]; } const q = b.v(x / n, y / n, z / n, 0, 0, 0, c.u, c.h + cy, 1, b.k[l * 4 + 1] / 255, 0, b.k[l * 4 + 3] / 255); for (let i = 0; i < n; i++) b.tri(l + i, l + ((i + 1) % n), q); }
   b.smooth(s, st);
@@ -90,7 +94,7 @@ function voidMesh(j: VoidJob): MeshData {
 }
 /** Rock-cut steps and floors, worn in the middle. */
 function treads(b: Buf, vis: Vis, y0: number, y1: number) {
-  const f = S.big; const put = (x: number, y: number, z: number, n: number[], o = 0.9) => { const w = toWorld(f, x, y, z), [s, l] = look(vis, x, y + 0.75, z); return b.v(w[0], w[1], w[2], f.tx * n[0] - f.nx * n[2], n[1], f.tz * n[0] - f.nz * n[2], f.u + x, y, 1, s * o, l * Math.min(1, o + 0.1), 0.7); };
+  const f = S.big; const put = (x: number, y: number, z: number, n: number[], o = 0.9) => { const w = toWorld(f, x, y, z), [s, l] = look(vis, x, y + 0.75, z); return b.v(w[0], w[1], w[2], f.tx * n[0] - f.nx * n[2], n[1], f.tz * n[0] - f.nz * n[2], f.u + x, y, 1, Math.max(s, 0.34) * o, Math.max(l, 0.3) * Math.min(1, o + 0.1), 0.95); }; // pale worn plaster, never quite dark: the climb must be readable
   const slab = (xa: number, xb: number, za: number, zb: number, y: number) => { const nx = Math.max(1, Math.round((xb - xa) / 0.4)), nz = Math.max(1, Math.round((zb - za) / 0.4)), s = b.count; for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) { const x = lerp(xa, xb, i / nx), z = lerp(za, zb, k / nz); put(x, y + fb(x * 1.7, y, z * 1.7, 2) * 0.05, z, [0, 1, 0]); } for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const p = s + i * (nz + 1) + k, q = p + nz + 1; b.quad(p, q, q + 1, p + 1); } };
   const has = (y: number) => y >= y0 && y < y1;
   for (const p of pads) if (has(p.y) && p.y > 0.1) slab(p.x - 1.45, p.x + 1.45, p.z - 1.45, p.z + 1.45, p.y);
@@ -101,7 +105,7 @@ function treads(b: Buf, vis: Vis, y0: number, y1: number) {
     for (let i = 0; i <= n; i++) {
       const y = i === n ? p.y1 : p.y0 + (i + 0.5) * r, a = A + dir * run * i, e = i === n ? a : a + dir * run, M = 6, s = b.count; const at = (v: number, c: number, yy: number, nn: number[], o: number) => (al ? put(v, yy, c, nn, o) : put(c, yy, v, nn, o)); const rn = al ? [-dir, 0.15, 0] : [0, 0.15, -dir];
       for (let k = 0; k <= M; k++) { const c = o + lerp(-w, w, k / M), g = Math.max(0, 1 - Math.abs(c - o) / w), wear = g * 0.035 + (n3(c * 3, i, y) - 0.5) * 0.03, no = a - dir * ((n3(c * 2.3, i * 3, 1) - 0.5) * 0.05 - g * 0.02); at(no, c, prev - 0.05, rn, 0.2); at(no, c, y - wear, rn, 0.55); at(no, c, y - wear, [0, 1, 0], 1); at(e + dir * 0.06, c, y - wear * 0.6, [0, 1, 0], 0.5); }
-      const fl = al ? dir < 0 : dir > 0; for (let k = 0; k < M; k++) { const q = s + k * 4; if (fl) { b.quad(q, q + 1, q + 5, q + 4); if (i < n) b.quad(q + 2, q + 3, q + 7, q + 6); } else { b.quad(q, q + 4, q + 5, q + 1); if (i < n) b.quad(q + 2, q + 6, q + 7, q + 3); } } prev = y;
+      const fl = al ? dir > 0 : dir < 0; /* x east, z into the rock is a left-handed frame: this order turns treads up and risers towards who climbs */ for (let k = 0; k < M; k++) { const q = s + k * 4; if (fl) { b.quad(q, q + 1, q + 5, q + 4); if (i < n) b.quad(q + 2, q + 3, q + 7, q + 6); } else { b.quad(q, q + 4, q + 5, q + 1); if (i < n) b.quad(q + 2, q + 6, q + 7, q + 3); } } prev = y;
     }
   }
   if (has(DIG.y)) slab(DIG.x - 3.4, DIG.x + 3.4, DIG.z - 3.4, DIG.z + 3.4, DIG.y); if (has(PLAT.y)) slab(-PLAT.hw - 0.4, PLAT.hw + 0.4, PLAT.z0 + 0.25, PLAT.z1 + 0.4, PLAT.y);
@@ -112,14 +116,14 @@ function figure(h: number, lo: number[], hi: number[]): MeshData { const f: Fram
 const RL = [{ du: 0.4, r: (h: number) => (h < 9 ? 0.32 : h < 24 ? 0.45 : 0.65) }, { du: 1, r: (h: number) => (h < 12 ? 0.8 : 1.15) }, { du: 2.2, r: () => 2.4 }, { du: 5, r: () => 5 }];
 const rowsFor = (r: (h: number) => number, H: number) => { const o: number[] = []; for (let h = -5; h < H; h += r(h)) o.push(h); o.push(H + 1); return o; };
 const colRows = (H: number) => { const o: number[] = []; for (let h = -4; h < H; h += h < 10 ? 0.7 : 5) o.push(h); o.push(H + 1); return o; };
-export type Job = { t: 'face'; c: number; lod: number } | ({ t: 'void' } & VoidJob) | { t: 'rooms' } | ({ t: 'cell' } & CellJob) | { t: 'col' } | { t: 'figure'; head: boolean } | ({ t: 'citadel' } & CitadelIn);
+export type Job = { t: 'face'; c: number; lod: number } | ({ t: 'void' } & VoidJob) | { t: 'rooms' } | ({ t: 'cell' } & CellJob) | { t: 'col' } | { t: 'figure'; head: boolean } | ({ t: 'citadel' } & CitadelIn) | ({ t: 'bazaar'; step: number } & RuinJob) | ({ t: 'zohak' } & ZohakIn) | ({ t: 'kakrak' } & KakrakIn);
 function run(j: Job): unknown {
   range(-9, 99); switch (j.t) {
-    case 'face': { let l = j.lod; const u0 = j.c * CW, u1 = Math.min(path.U, u0 + CW); const special = (u0 < S.big.u + 34 && u1 > S.big.u - 34) || (u0 < S.small.u + 16 && u1 > S.small.u - 16); const R = RL[l]; const du = special ? [0.33, 0.5, 1.25, 1.25][l] : R.du; const rr = special && l ? (l === 1 ? (h: number) => (h < 62 ? 0.55 : 1.1) : () => 1.4) : R.r; return faceMesh({ u0, u1, du, rows: (H) => rowsFor(rr, H), lod: l }); }
+    case 'face': { let l = j.lod; const u0 = j.c * CW, u1 = Math.min(path.U, u0 + CW); const special = (u0 < S.big.u + 34 && u1 > S.big.u - 34) || (u0 < S.small.u + 16 && u1 > S.small.u - 16) || S.caves.some((c) => c.seat && c.u + 6 > u0 && c.u - 6 < u1); const R = RL[l]; const du = special ? [0.33, 0.5, 1.25, 1.25][l] : R.du; const rr = special && l ? (l === 1 ? (h: number) => (h < 62 ? 0.55 : 1.1) : () => 1.4) : R.r; return faceMesh({ u0, u1, du, rows: (H) => rowsFor(rr, H), lod: l }); }
     case 'void': return voidMesh(j); case 'rooms': return mouths(); case 'cell': return cellMesh(j); case 'figure': return j.head ? figure(0.17, [-5, 43.4, -5], [5, 56.5, 6]) : figure(0.34, [-12, -0.7, -5], [12, 43.9, 9]);
     case 'col': { const out: MeshData[] = []; for (let u = 0; u < path.U; u += 100) { const u1 = Math.min(path.U, u + 100); out.push(faceMesh({ u0: u, u1, du: 0.9, rows: colRows, lod: 0, col: true })); } return out; }
-    case 'citadel': return citadel(j);
+    case 'citadel': return citadel(j); case 'bazaar': return bazaar(j, j.step); case 'zohak': return zohak(j); case 'kakrak': return kakrak(j);
   }
 }
-self.onmessage = (e: MessageEvent) => { const { id, init, job } = e.data as { id: number; init?: Init; job?: Job }; if (init) { S = init; path = new Path(S.path); F = new Field(S.field); return; } try { const t = performance.now(), r = run(job!); (self as unknown as Worker).postMessage({ id, r, ms: performance.now() - t, t: job!.t }, buffers(r)); } catch (x) { (self as unknown as Worker).postMessage({ id, err: String((x as Error).stack ?? x) }); } };
+self.onmessage = async (e: MessageEvent) => { const { id, init, job } = e.data as { id: number; init?: Init; job?: Job }; if (init) { S = init; path = new Path(S.path); F = new Field(S.field); return; } try { const t = performance.now(), r = await run(job!); (self as unknown as Worker).postMessage({ id, r, ms: performance.now() - t, t: job!.t }, buffers(r)); } catch (x) { (self as unknown as Worker).postMessage({ id, err: String((x as Error).stack ?? x) }); } };
 export { pack };
