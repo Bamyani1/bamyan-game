@@ -15,7 +15,7 @@ export class Spring extends Meet {
   constructor(L: Life, id: string, private at0_: [number, number], private lines: Pair[]) { super(L); this.info = { id, title: id === 'shafa' ? 'Shafa spring' : 'A spring', dari: '', icon: 'fountain', note: 'Cold water out of the ground.' }; }
   find(): Spot { const [x, z] = this.at0_, w = this.g.world, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (!w.known(x, z)) return here; const s = this.L.clearing('spring_' + this.info.id, x, z); return s; }
   can() { return this.g.sky.look.cold < 0.75; }
-  label() { return 'Drink from the spring'; }
+  label(): Pair { return ['Drink from the spring', 'از چشمه آب بنوش']; }
   build(root: THREE.Group) {
     const M = [0x8d8272, 0xa3988a, 0x776c5e].map((c) => std(c, 0.95)), y = (x: number, z: number) => { const p = this.w(x, 0, z); return this.g.world.heightAt(p.x, p.z) - this.spot.y; }; let low = 9; for (let i = 0; i < 12; i++) low = Math.min(low, y(Math.sin(i * 0.524) * 0.42, 0.95 + Math.cos(i * 0.524) * 0.42)); let high = y(0, 0.95); for (let i = 0; i < 12; i++) high = Math.max(high, y(Math.sin(i * 0.524) * 0.42, 0.95 + Math.cos(i * 0.524) * 0.42));
     for (let i = 0; i < 26; i++) { const a = i * 0.2417 * 2, ring = i % 2, d = 0.52 + ring * 0.13 + rnd(i) * 0.05, g = new THREE.SphereGeometry(0.095 + 0.05 * rnd(i, 2), 18, 12), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.42 * (fb(X * 9 + i * 3, Y * 9, Z * 9, 2) - 0.1); p.setXYZ(k, X * n * 1.25, Math.max(-0.07, Y * n * 0.72), Z * n); } g.computeVertexNormals(); const x = Math.sin(a) * d, z = 0.95 + Math.cos(a) * d, o = mesh(g, M[i % 3], x, Math.max(y(x, z), high - 0.06) + (ring ? -0.01 : 0.05), z, root); o.rotation.y = rnd(i, 7) * 6; }

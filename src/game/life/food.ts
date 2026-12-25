@@ -17,7 +17,7 @@ export abstract class Stall extends Act {
   abstract who: string; abstract model: NpcModel; abstract wares: string[]; protected list: Ware[] = []; sel = 0; protected seller: Person | null = null; protected sh = new Hands(); private deal: { t: number; id: string; o: THREE.Object3D; cash: THREE.Object3D; got: boolean; paid: boolean; price: number } | null = null;
   /** Where each ware lies on the table, stage space. */ abstract place(id: string): THREE.Vector3;
   private price() { const f = this.L.friends[this.who] ?? 0; this.list = this.wares.map((id) => { const p = GOODS[id].price; const top = R5(p * (1.55 - 0.05 * f)); return { id, top, ask: top, low: R5(p * (f > 3 ? 0.85 : 1)), tries: 0, left: 2 + Math.floor(Math.random() * 2) + (f > 1 ? 1 : 0) }; }); }
-  label() { return this.info.title; }
+  label(): Pair { return [this.info.title, this.info.dari]; }
   async build(root: THREE.Group) { const s = (this.seller = this.person(this.model, this.who, 0, 1.42)); s.act = (r, dt) => { this.serve(r, dt); this.sh.apply(r, dt); }; s.brain = () => { s.ts = 0; }; this.price(); await this.goods(root); }
   abstract goods(root: THREE.Group): void | Promise<void>;
   protected table(root: THREE.Group, w = 2.1, cloth = mats().red) { const M = mats(); mesh(box(w, 0.045, 0.66), M.wood, 0, 0.76, 0.74, root); for (const x of [-1, 1]) for (const z of [0.47, 1.01]) mesh(box(0.06, 1.15, 0.06), M.wood, x * (w / 2 - 0.08), 0.18, z, root); const c = mesh(box(w - 0.1, 0.012, 0.6), cloth, 0, 0.788, 0.74, root); c.castShadow = false; const drape = new THREE.PlaneGeometry(w - 0.1, 0.34, 40, 3); const p = drape.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 17) * 0.018 * (0.17 - p.getY(i)) * 5); drape.computeVertexNormals(); const d = mesh(drape, cloth, 0, 0.62, 0.4, root); d.rotation.y = Math.PI; this.solid(0, 0.4, 0.74, w / 2, 0.42, 0.33); }
@@ -38,7 +38,7 @@ export abstract class Stall extends Act {
   }
   /** Seconds: 0.75 the trader has it, 1.45 it changes hands, 2.1 it is in the bag. */
   private trade(dt: number) {
-    const d = this.deal!; d.t += dt; d.o.visible = d.t > 0.7; d.cash.visible = d.t > 0.35 && d.t < 2.1; if (!d.got && d.t > 1.45) { d.got = true; this.g.audio.play('ui_pay'); } if (d.t > 2.15) { d.o.removeFromParent(); d.cash.removeFromParent(); this.deal = null; this.L.put(d.id); this.L.done(this.info.id); this.L.friend(this.who, d.price > GOODS[d.id].price ? 1 : 0); this.g.audio.play('pickup'); this.g.ui.toast(`In your bag: ${GOODS[d.id].name.toLowerCase()}`, 'Press B to eat or drink.'); }
+    const d = this.deal!; d.t += dt; d.o.visible = d.t > 0.7; d.cash.visible = d.t > 0.35 && d.t < 2.1; if (!d.got && d.t > 1.45) { d.got = true; this.g.audio.play('ui_pay'); } if (d.t > 2.15) { d.o.removeFromParent(); d.cash.removeFromParent(); this.deal = null; this.L.put(d.id); this.L.done(this.info.id); this.L.friend(this.who, d.price > GOODS[d.id].price ? 1 : 0); this.g.audio.play('pickup'); this.g.ui.toast([`In your bag: ${GOODS[d.id].name.toLowerCase()}`, `در خریطه‌ات: ${GOODS[d.id].dari}`], ['Press B to eat or drink.', 'برای خوردن و نوشیدن {B} را بزن.']); }
   }
   /** The trader's hands: work when nobody buys, hand over when somebody does. */
   protected serve(r: Rig, dt: number) {
@@ -87,7 +87,7 @@ export class Tea extends Act {
   private get away() { return (this.L.g.missions.index ?? 0) === 1; } /** Kaka Qurban is in his field: another man pours. */ private get host() { return this.away ? 'The tea house man' : 'Kaka Qurban'; }
   info: Info = ((t: Tea): Info => ({ id: 'tea', get title() { return t.away ? 'Tea at the tea house' : 'Tea with Kaka Qurban'; }, dari: 'چای سبز', icon: 'tea', note: 'Sit down for a glass of green tea. Gives energy and health.', hours: [5, 23] }))(this); private cup: THREE.Object3D | null = null; private sip = -1; private n = 0; private paid = false; /** time until the full glass is put down */ private set = 0; r = 2.6;
   find(): Spot { return spot(this.g, 'tea_seat_player'); }
-  label() { return 'Drink tea, 20 afghani'; }
+  label(): Pair { return ['Drink tea, 20 afghani', 'چای بنوش، ۲۰ افغانی']; }
   async build(root: THREE.Group) {
     const M = mats(); mesh(tray(0.2), M.steel, 0, 0.01, 0.62, root); this.cup = item('tea'); this.cup.position.set(-0.08, 0.062, 0.6); root.add(this.cup); await this.prop('teapot', 0.09, 0.018, 0.66, 0.6, 0.72);
     { const s = spot(this.g, 'tea_seat_uncle'); const p = this.g.npcs.spawn({ model: this.away ? 'man_b' : 'elder_man', name: this.host, x: s.x, z: s.z, y: s.y, yaw: s.yaw, story: true, anim: 'sit_ground' }) as unknown as Person; this.people.push(p); }

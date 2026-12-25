@@ -1,3 +1,4 @@
+import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Rig } from '../../actors/rig';
 import type { Spot } from '../kit';
@@ -37,7 +38,7 @@ export class KiteFly extends Act { sight = 999;
     const good = (x: number, z: number) => { const r = w.nearestRoad(x, z, 14); if (r && r.dist < r.road.w / 2 + 3) return false; for (let i = 0; i < 9; i++) { const q = i ? 6 : 0, X = x + Math.sin(i * 0.785) * q, Z = z + Math.cos(i * 0.785) * q; if (w.fieldAt(X, Z) > 0.3 || w.wetAt(X, Z) > 0.2 || Math.abs(y0(X, Z) - y0(x, z)) > 1.2) return false; } for (const b of near) for (let i = 0; i < b.p.length; i += 2) if (Math.hypot(b.p[i] - x, b.p[i + 1] - z) < 13) return false; for (let i = 0; i < trees.length; i += 2) if (Math.hypot(trees[i] - x, trees[i + 1] - z) < 8) return false; return true; };
     let x = X0, z = Z0; search: for (let r = 0; r < 160; r += 5) for (let i = 0; i < 20; i++) { const a = i * 0.314 + r; if (good(X0 + Math.sin(a) * r, Z0 + Math.cos(a) * r)) { x = X0 + Math.sin(a) * r; z = Z0 + Math.cos(a) * r; break search; } } return (this.open = { x, z, y: y0(x, z), yaw: DOWN });
   }
-  label() { return 'Fly a kite'; }
+  label(): Pair { return ['Fly a kite', 'گدی‌پران بپران']; }
   build(root: THREE.Group) {
     root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.updateMatrixWorld(true); this.mine = new Kite(root, ['#f3ead2', '#1f8a8c', '#e07a1f'], 0); this.other = new Kite(root, ['#d9472b', '#f1c24a', '#f7f0de'], 2.1); this.other.up = true; this.other.len = 42; this.other.el = 0.8; this.other.az = 0.45;
     const r = (this.reel = new THREE.Group()), M = mats(); mesh(rod(0.045, 0.16, 16).rotateZ(Math.PI / 2), std(0xefe6d0, 0.9), 0, 0, 0, r); for (const s of [-1, 1]) mesh(rod(0.07, 0.012, 18).rotateZ(Math.PI / 2), M.wood, s * 0.085, 0, 0, r); mesh(rod(0.012, 0.36, 8).rotateZ(Math.PI / 2), M.wood, 0, 0, 0, r); root.add(r); this.rest(); const b = this.person('boy', 'Boy with a kite', 3.4, 0.9, 0.15); b.brain = () => { b.ts = 0; }; const h = new Hands(); b.act = (R, dt) => { const s = 0.5 + 0.5 * Math.sin(this.g.time * 1.7); R.lookPitch = 0.5; h.body(1, V(-0.08, 1.02 - 0.16 * s, 0.34), { f: V(0.3, 0.5, 0.8), n: V(0.8, -0.4, 0), grip: 0.85 }); h.body(0, V(0.16, 0.82, 0.24), { f: V(-0.4, 0, 0.9), n: V(-0.4, 0.9, 0), grip: 0.7 }); h.look = 0.5; h.apply(R, dt); R.root.localToWorld(R.palm(1, this.boy)); }; const o = this.w(3.4, 1.1, 1.2); this.boy.copy(o);
@@ -58,6 +59,6 @@ export class KiteFly extends Act { sight = 999;
     const s = this.stroke < 0.55 ? ease(this.stroke / 0.55) : 1 - ease((this.stroke - 0.55) / 0.45); h.body(1, V(-0.05, 1.34 - 0.34 * s, 0.44 - 0.16 * s), { f: V(0.45, 0.45, 0.7), n: V(0.75, -0.5, 0), grip: this.stroke > 0.55 ? 0.45 : 0.9, quick: 22 });
   }
   posed(r: Rig) { palmAt(r, 1, this.hand); if (this.reel) { palmAt(r, 0, this.reel.position); this.reel.rotation.set(0, this.L.hero.yaw, 0); this.reel.rotateX(this.spin); this.reel.position.y += 0.02; } }
-  end() { this.hush(); this.at = null; this.pull = 0; if (this.air > 5) { this.L.done('kite', Math.round(this.best)); this.g.ui.toast('Kite', `Your best is ${Math.round(this.best)} m.`); } this.rest(); }
+  end() { this.hush(); this.at = null; this.pull = 0; if (this.air > 5) { this.L.done('kite', Math.round(this.best)); this.g.ui.toast(['Kite', 'گدی‌پران'], [`Your best is ${Math.round(this.best)} m.`, `بلندترینت ${digits(Math.round(this.best))} متر است.`]); } this.rest(); }
   hide() { this.mine = this.other = null; this.reel = null; super.hide(); }
 }

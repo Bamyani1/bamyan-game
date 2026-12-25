@@ -1,3 +1,4 @@
+import { en, fa } from '../core/read';
 import * as THREE from 'three';
 import type { Game, Settings } from '../core/types';
 import { C, canvas, rug, teeth, weave } from './kilim';
@@ -129,8 +130,8 @@ export class Menus {
   private tales(w: HTMLElement) {
     const g = this.g, free = !g.missions.active; for (const q of g.missions.list) {
       const on = g.missions.active === q.id, b = el('button', 'b-ms' + (q.done ? ' done' : ''), w); b.dataset.id = q.id; el('i', on ? 'me' : q.done ? 'on' : '', b); const n = el('span', '', b, q.title); el('span', 'fa', n, q.dari); el('em', '', b, on ? 'Playing' : q.done ? 'Done' : q.open ? 'Next' : 'Later'); b.disabled = !q.open; b.setAttribute('aria-expanded', String(this.tale === q.id));
-      b.onclick = () => { this.tale = this.tale === q.id ? '' : q.id; if (this.tale) { this.shown = q.id; this.center(q.x, q.z); } w.textContent = ''; this.tales(w); w.querySelector<HTMLElement>(`[data-id=${q.id}]`)?.focus({ preventScroll: true }); }; if (this.tale !== q.id) continue;
-      const m = el('div', 'b-more', w); el('p', '', m, q.sub); if (on) continue; const f = (t: string, go: () => void) => { el('button', '', m, t).onclick = go; }; if (q.done && free) f('Play it again', () => { this.close(); g.missions.start(q.id); }); f('Set a marker', () => { this.point(q.x, q.z); this.center(q.x, q.z); });
+      b.onclick = () => { this.tale = this.tale === q.id ? '' : q.id; if (this.tale) { this.shown = q.id; this.center(q.x, q.z); } w.textContent = ''; this.tales(w); w.querySelector('.b-more')?.scrollIntoView({ block: 'nearest' }); w.querySelector<HTMLElement>(`[data-id=${q.id}]`)?.focus({ preventScroll: true }); }; if (this.tale !== q.id) continue;
+      const m = el('div', 'b-more', w); el('p', '', m, en(q.sub)); if (this.g.settings.dari && fa(q.sub)) el('p', 'fa', m, fa(q.sub)); if (on) continue; const f = (t: string, go: () => void) => { el('button', '', m, t).onclick = go; }; if (q.done && free) f('Play it again', () => { this.close(); g.missions.start(q.id); }); f('Set a marker', () => { this.point(q.x, q.z); this.center(q.x, q.z); });
     }
     const inf = el('div', 'b-inf', w); el('div', '', inf, `${g.missions.money} afghani in your pocket`); el('div', '', inf, `${g.missions.sherds} of 12 pottery sherds found`); const L = lifeOf(g); if (L) el('div', '', inf, `${L.book.size} of ${PLACES.filter((p) => p.t).length} guide book places visited`); keyed(el('div', 'b-tip', w), 'Click the map to set a marker, right-click to clear it. Drag to move, scroll to zoom. M closes the map.', this.g.input.usingPad);
   }
@@ -153,7 +154,7 @@ export class Menus {
   }
   private get R() { return parseFloat(getComputedStyle(document.documentElement).fontSize); }
   /** How far the map goes, in metres. */ private get edge() { const w = this.g.world, A = landOf(w); return w.atLakes ? { ...A } : w.light ? { x0: A.x0 + 1000, x1: A.x1 - 1000, z0: A.z0 + 2000, z1: A.z1 - 1000 } : { x0: -2000, x1: 2000, z0: -2000, z1: 2000 }; }
-  private point(x: number | null, z = 0) { const e = this.edge; this.hud.setWaypoint(x === null ? null : Math.max(e.x0 + 10, Math.min(e.x1 - 10, x)), Math.max(e.z0 + 10, Math.min(e.z1 - 10, z))); this.picked = this.beyond = null; const t = this.hud.target(); const r = t ? (this.g.vehicles.route(this.g.player.position, t) as unknown) : []; this.keepRoute = Array.isArray(r) ? r : []; this.cardText(); this.dirty = true; }
+  private point(x: number | null, z = 0) { const e = this.edge, [a, b] = this.g.world.end?.near(x ?? 0, z) ?? [Math.max(e.x0 + 10, Math.min(e.x1 - 10, x ?? 0)), Math.max(e.z0 + 10, Math.min(e.z1 - 10, z))]; this.hud.setWaypoint(x === null ? null : a, b); this.picked = this.beyond = null; const t = this.hud.target(); const r = t ? (this.g.vehicles.route(this.g.player.position, t) as unknown) : []; this.keepRoute = Array.isArray(r) ? r : []; this.cardText(); this.dirty = true; }
   private fit() { const D = Math.min(2, devicePixelRatio || 1), v = this.view; v.d = D; v.w = Math.round(innerWidth * D); v.h = Math.round(innerHeight * D); this.mapC!.width = v.w; this.mapC!.height = v.h; }
   private pan(dx: number, dz: number) { const v = this.view, e = this.edge, o = Math.min(v.w / 2 / v.s, (12.5 * this.R * v.d!) / v.s); v.cx = Math.max(e.x0 - o, Math.min(e.x1 - o, v.cx + dx)); /* the middle of the open part stays on the map */ v.cz = Math.max(e.z0, Math.min(e.z1, v.cz + dz)); this.dirty = true; }
   private zoom(f: number, px = this.view.w / 2, py = this.view.h / 2) { const v = this.view, D = v.w / innerWidth, o = v.s; v.s = Math.max((this.g.world.light ? 0.045 : 0.2) * D, Math.min(6 * D, v.s * f)); const dx = px - v.w / 2, dy = py - v.h / 2; this.pan(dx / o - dx / v.s, dy / o - dy / v.s); }
@@ -198,7 +199,7 @@ export class Menus {
   back() { if (this.asking) { const q = this.asking.id; this.asking = null; this.draw(q); } else if (this.mode === 'credits') this.endCredits(); else if (this.sheet) { const s = this.sheet; this.sheet = null; this.draw(s); } else if (this.mode === 'pause' || this.mode === 'map' || this.mode === 'book') this.close(); }
   /** Opens the bag, journal or guide book, or says why not. */
   private tryBook(t: Tab) {
-    const g = this.g, L = lifeOf(g); if (L?.cur && ['fruit', 'bolani'].includes(L.cur.info.id)) L.stop(); /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t); if (g.player.state === 'scripted' && !L?.cur) return; if (g.missions.active) g.ui.toast('Not during a mission', 'Bag, journal and guide book are for the time between missions.'); else if (L?.cur) g.ui.toast('Not now', g.player.vehicle ? 'Finish this first.' : 'Press X to leave this first.');
+    const g = this.g, L = lifeOf(g); if (L?.cur && ['fruit', 'bolani'].includes(L.cur.info.id)) L.stop(); /* what was bought can be eaten at once */ if (L?.on && !L.cur) return this.book(t); if (g.player.state === 'scripted' && !L?.cur) return; if (g.missions.active) g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['Bag, journal and guide book are for the time between missions.', 'خریطه، ژورنال و کتاب راهنما برای وقت بین ماموریت‌هاست.']); else if (L?.cur) g.ui.toast(['Not now', 'حالا نی'], g.player.vehicle ? ['Finish this first.', 'اول این را خلاص کن.'] : ['Press X to leave this first.', 'اول با {X} از این بیرون شو.']);
   }
   /** Escape at a counter walks away from it, as X does. Elsewhere, or when the window lost the keyboard, it pauses. */
   private leaveShop() { const L = lifeOf(this.g); if (!L?.cur || !SHOPS.includes(L.cur.info.id) || !document.hasFocus() || this.g.player.vehicle) return false; L.stop(); return true; }
