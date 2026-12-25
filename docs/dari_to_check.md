@@ -3484,6 +3484,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
 | دشت خط آهن | Railway plain | name of the place, src/city/rail |
 | بلخ | Balkh | name of the town, src/city/balkh |
+| سرک اسلام‌قلعه | Islam Qala road | name of the place, src/city/road |
 
 ### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
 

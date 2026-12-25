@@ -52,6 +52,7 @@ def roads(g: Frame, raw: Path, houses: np.ndarray, first: int, called: dict[str,
                     at = shapely.points([q.interpolate(s).coords[0] for s in np.arange(8, q.length - 8, 4)]); d = shapely.distance(at, houses[tree.nearest(at)]); w = min(w, max(LEAST[cls], round(2 * float(np.percentile(d, 15)) - .6, 1)))
                 keys = [(i, *p[0]) if ends[0] else a["connector_id"], (i, *p[-1]) if ends[1] else b["connector_id"]]
                 deck = [tuple((min(max(v, a["at"]), b["at"]) - a["at"]) / (b["at"] - a["at"]) * q.length for v in t) for n, t in fl if n == "is_bridge" and t[1] > a["at"] and t[0] < b["at"]] if not any(ends) else []
+                if any(ends) and g.city.get("dry_beds"): deck = [tuple(q.project(L.interpolate(v, normalized=True)) for v in t) for n, t in fl if n == "is_bridge" and a["at"] <= t[0] and t[1] <= b["at"] and q.distance(L.interpolate(t[0], normalized=True)) < .1]
                 out.append(dict(cls=NAME.get(cls, cls), map=cls, w=w, paved=paved, oneway=one, name=fa, en=en, a=node(keys[0], v[0]), b=node(keys[1], v[-1]), q=v, out=[int(e) for e in ends], deck=deck))
     say("roads", len(out), "km", round(sum(LineString(r["q"]).length for r in out) / 1000), "nodes", len(nodes), dict(stat)); return out, nodes
 
