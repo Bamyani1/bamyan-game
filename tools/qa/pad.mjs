@@ -4,7 +4,7 @@ import { launch } from './browser.mjs';
 const part = process.argv[2] ?? 'menu', si = process.argv.indexOf('--shots'), dir = si > 0 ? process.argv[si + 1] : null, base = process.env.URL_BASE ?? 'http://localhost:5199';
 if (dir) fs.mkdirSync(dir, { recursive: true });
 const B = { cross: 0, circle: 1, square: 2, triangle: 3, l1: 4, r1: 5, l2: 6, r2: 7, create: 8, options: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
-const url = { menu: '/', foot: '/?qa&mission=gholghola&step=0', car: '/?qa&mission=dust&step=0', ride: '/?qa&notraffic&crowd=0&t=10&off=nature,npcs,heritage,animals', photo: '/?qa&mission=niche&step=3' }[part];
+const url = { menu: '/', foot: '/?qa&mission=gholghola&step=0', car: '/?qa&mission=dust&step=0', ride: '/?qa&notraffic&crowd=0&t=10&off=nature,heritage,animals', photo: '/?qa&mission=niche&step=3' }[part];
 const b = await launch(); let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', n, more); };
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => check('no page error', false, e.message));
@@ -29,11 +29,12 @@ try {
   } else if (part === 'ride') {
     // in and out of everything that can be driven: Square, Square again while he still climbs out, and Triangle
     const inside = () => until(() => !!__game.player.vehicle, 6000), outside = () => until(() => !__game.player.vehicle, 6000);
-    for (const [kind, look] of [['corolla'], ['hilux'], ['van'], ['truck'], ['motorbike'], ['hilux', 'buggy'], ['truck', 'tractor']]) {
-      const n = look ?? kind; await ev(([kind, look]) => { const g = __game, r = g.world.nearestRoad(1500, -330, 200, 8), q = r.road.p, k = r.k, v = g.vehicles.spawn(kind, { x: q[k], z: q[k + 2], yaw: 0, id: 'ride', look }); window.__v = v; const o = v.model.hw + 1; g.player.teleport(v.position.x + o, v.position.z + 0.3, -Math.PI / 2); }, [kind, look]); await p.waitForTimeout(1200);
+    await ev(() => __game.vehicles.setTraffic(0)); for (const [kind, look] of [['corolla'], ['hilux'], ['van'], ['truck'], ['motorbike'], ['hilux', 'buggy'], ['truck', 'tractor']]) {
+      const n = look ?? kind; await ev(([kind, look]) => { const g = __game, r = g.world.nearestRoad(1500, -330, 200, 8), q = r.road.p, k = r.k; for (const c of [...g.vehicles.list]) if (Math.hypot(c.position.x - q[k], c.position.z - q[k + 2]) < 30) c.remove(); /* no other car within reach */ const v = g.vehicles.spawn(kind, { x: q[k], z: q[k + 2], yaw: 0, id: 'ride', look }); window.__v = v; const o = v.model.hw + 1; g.player.teleport(v.position.x + o, v.position.z + 0.3, -Math.PI / 2); }, [kind, look]); await p.waitForTimeout(1200);
       await tap(B.square); check(`${n}: Square gets in`, await inside()); await p.waitForTimeout(2200); await tap(B.square); check(`${n}: Square gets out`, await outside()); await p.waitForTimeout(800); await tap(B.square); check(`${n}: Square again at once gets in`, await inside());
       await p.waitForTimeout(2200); await tap(B.square); await outside(); await p.waitForTimeout(2500); await tap(B.triangle); check(`${n}: Triangle gets in`, await inside()); await p.waitForTimeout(2200); await tap(B.square); await outside(); await p.waitForTimeout(1500);
     }
+    await ev(() => { const g = __game, q = __v.position, v = g.vehicles.spawn('taxi', { x: q.x, z: q.z, yaw: 0, id: 'ride' }); v.setAi({ mode: 'park' }); window.__v = v; g.player.teleport(q.x + v.model.hw + 1, q.z + 0.3, -Math.PI / 2); }); await p.waitForTimeout(1200); const ai = await ev(() => __v.driver); await tap(B.square); check('a taxi with its driver: he gets out and leaves the seat', ai === 'ai' && (await until(() => __game.player.vehicle === __v, 15000)), ai); await p.waitForTimeout(2200); await tap(B.square); await outside(); await p.waitForTimeout(1500);
     for (const [name, i] of [['Square', B.square], ['Triangle', B.triangle]]) {
       await ev(() => { const o = __planes.pilot.planes[0], q = o.to(o.t.seat.stand, __v.position.clone()), a = o.f.yaw; __game.player.teleport(q.x + Math.cos(a) * 1.2, q.z - Math.sin(a) * 1.2, a - Math.PI / 2); }); await p.waitForTimeout(2500);
       await tap(i); check(`plane: ${name} gets in`, await until(() => __planes.pilot.state === 'fly', 20000)); await p.waitForTimeout(3500); await tap(i); check(`plane: ${name} gets out`, await until(() => __planes.pilot.state === 'none', 15000)); await p.waitForTimeout(800);

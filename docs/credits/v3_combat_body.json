@@ -1,0 +1,6 @@
+{
+  "note": "Getting up from the belly comes from a recording, moved onto our skeleton with tools/characters/getup.py. How bodies fall is our own code; the method is from the paper 'Detailed Rigid Body Simulation with Extended Position Based Dynamics' (Müller, Macklin, Chentanez, Jeschke, Kim, 2020).",
+  "sources": [
+    { "name": "Motion capture: Male1_A10_LieToCrouch, Male1_A7_Crouch", "author": "Open Motion Project by ACCAD/The Ohio State University", "licence": "CC BY 3.0", "url": "https://accad.osu.edu/research/motion-lab/mocap-system-and-data", "via": "ACCAD", "changes": "joined, shortened and moved onto our skeleton", "used_in": ["characters/getup.bin"] }
+  ]
+}
