@@ -1,7 +1,7 @@
 import { C } from '../../../../ui/kilim';
 /** How the wall map and the order look on the screen: right of the goal, above the spoken lines. */
 export const CSS = /* css */ `
-.xb{position:absolute;left:29rem;right:2.2rem;top:1.7rem;bottom:15.2rem;display:flex;flex-direction:column;gap:.7rem;padding:1rem 1.3rem 1.1rem 1.9rem;background:var(--wv) 0 0/.7rem auto repeat-y,rgba(18,26,44,.95);box-shadow:0 1rem 2.6rem rgba(12,8,4,.5);animation:b-in .3s cubic-bezier(.2,.8,.2,1)}
+.xb{position:absolute;left:29rem;right:2.2rem;top:1.7rem;bottom:15.2rem;display:flex;flex-direction:column;gap:.7rem;padding:1rem 1.3rem 1.1rem 1.9rem;background:var(--wv) 0 0/.7rem auto repeat-y,rgba(18,26,44,.95);box-shadow:0 0 0 200vmax rgba(12,9,7,.5);animation:b-in .3s cubic-bezier(.2,.8,.2,1)}
 .xb h4{margin:0;font:500 1.45rem/1.2 Kufi;word-spacing:.14em;display:flex;justify-content:space-between;gap:1rem}.xb h4 .fa{font-size:1.3rem;color:#e5d6b6}
 .xb .say{min-height:3.7rem;display:flex;justify-content:space-between;align-items:center;gap:1.6rem;font-size:1.28rem;line-height:1.3}.xb .say>*{flex:1}.xb .say .fa{line-height:1.6;font-size:1.2rem}.xb .say.bad{color:#ffc9b5}.xb .say.good{color:#a9ecd2}
 .xb .keys{display:flex;gap:1.8rem;align-items:center;font-size:1.12rem}.xb .keys div{display:flex;align-items:center;gap:.35rem}.xb .keys .fa{color:#d8cdb5;margin-left:.5rem}
