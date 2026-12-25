@@ -12,7 +12,7 @@ const GOODS = ['cloth', 'pharmacy', 'mobile', 'cloth', 'tailor', 'shoes', 'groce
 const sign = (t: string, v: number) => { const e = EXTRA.indexOf(t); return e < 0 ? TRADES.indexOf(t) * SIGN_V + (v % SIGN_V) : EXTRA0 + e * EXTRA_V + (v % EXTRA_V); };
 /** Metres of walk that shops need before them, and how far off the road may be. */ const WALK = 2.6, FAR = 26;
 export function arcades(T: Town, X: number, Z: number) {
-  const S: number[] = []; for (const s of here.streets ?? []) if (!here.shops || here.shops.includes(s.id)) for (let q = 0; q < s.p.length - 3; q += 2) { const [a, b, c, d] = [s.p[q] - X, s.p[q + 1] - Z, s.p[q + 2] - X, s.p[q + 3] - Z]; if (Math.min(a, c) < 640 && Math.max(a, c) > -640 && Math.min(b, d) < 640 && Math.max(b, d) > -640) S.push(a, b, c, d); }
+  const S: number[] = []; for (const s of here?.streets ?? []) if (!here.shops || here.shops.includes(s.id)) for (let q = 0; q < s.p.length - 3; q += 2) { const [a, b, c, d] = [s.p[q] - X, s.p[q + 1] - Z, s.p[q + 2] - X, s.p[q + 3] - Z]; if (Math.min(a, c) < 640 && Math.max(a, c) > -640 && Math.min(b, d) < 640 && Math.max(b, d) > -640) S.push(a, b, c, d); }
   const off = (x: number, z: number) => { let o = 99; for (let q = 0; q < S.length; q += 4) { const dx = S[q + 2] - S[q], dz = S[q + 3] - S[q + 1], t = Math.max(0, Math.min(1, ((x - S[q]) * dx + (z - S[q + 1]) * dz) / (dx * dx + dz * dz || 1))); o = Math.min(o, Math.hypot(S[q] + dx * t - x, S[q + 1] + dz * t - z)); } return o; };
   if (S.length) T.houses.forEach((H, id) => { if (H.t && SHOPS.test(H.t) && off(H.cx, H.cz) < 60) house(T, H, id, off); }); T.who = null;
 }
