@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
+import { minds } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import { MADE } from '../../../../combat/stuff';
 import { GunTruck, type Fate } from '../../../../combat/truck';
