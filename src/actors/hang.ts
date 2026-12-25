@@ -8,7 +8,7 @@ const DEG = Math.PI / 180, ROUND = [-70, -25, 25, 70, 110, 155, -155, -110].map(
 const LINKS = [0, 1, 2, 4, 5, 6];
 /** Bind height over the ground, half width and half depth (front, back) of the skirt at the belt, in the middle and at the hem, for hips 0.864 m high. */
 const SHAPE = [[0.87, 0.19, 0.15, 0.13], [0.705, 0.212, 0.175, 0.155], [0.54, 0.232, 0.19, 0.18]], ENDS = [[1.4, 0.125], [1.27, 0.15], [1.14, 0.155]];
-const THIGH = 0.128, CALF = 0.1, H0 = 0.864;
+const THIGH = 0.116, CALF = 0.088, H0 = 0.864;
 /** Where strip i starts, bends and ends in the bind pose. */
 const points = (i: number, u: number) => i < ROUND.length ? SHAPE.map(([y, rx, f, b]) => new THREE.Vector3(Math.sin(ROUND[i]) * rx, y, Math.cos(ROUND[i]) * (Math.abs(ROUND[i]) < 1.6 ? f : b)).multiplyScalar(u)) : ENDS.map(([y, z]) => new THREE.Vector3(i === ROUND.length ? 0.055 : -0.055, y, z).multiplyScalar(u));
 const step = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
