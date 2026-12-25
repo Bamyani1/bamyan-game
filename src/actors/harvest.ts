@@ -31,9 +31,10 @@ function dug(w: Game['world'], x: number, z: number, yaw: number) {
   for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), e = Math.min(1, Math.max(0, (1 - Math.hypot(a / (L / 2), b / (B / 2)) ** 3 + 0.16 * n2(a, b)) * 2.4)), X = x + c * a - s * b, Z = z + s * a + c * b, q = clod(a, b), up = 0.022 * Math.sin(b * 8.4 + 0.6 * n2(a, b)) + 0.035 * q + 0.012 * n2(a * 2.3, b * 2.1) + 0.03; p.setXYZ(i, X - x, w.heightAt(X, Z) - w.heightAt(x, z) + up * e - 0.07 * (1 - e), Z - z); v.set(EARTH).multiplyScalar(1.25 + 0.35 * q + 3 * (up - 0.04)).toArray(col, i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
+let cloth: THREE.MeshStandardMaterial | null = null; export const sackcloth = () => (cloth ??= new THREE.MeshStandardMaterial({ name: 'sackcloth', vertexColors: true, map: fine(), bumpMap: fine(), bumpScale: 0.8, roughness: 1, side: THREE.DoubleSide }));
 interface Crew { o: THREE.Group; earth: THREE.Mesh; bare: { x: number; z: number; r: number }[]; x: number; z: number; t: number }
 export class Harvest {
-  crews: Crew[] = []; private geo: THREE.BufferGeometry[][] | null = null; private cloth = new THREE.MeshStandardMaterial({ name: 'sackcloth', vertexColors: true, map: fine(), bumpMap: fine(), bumpScale: 0.8, roughness: 1, side: THREE.DoubleSide }); private soil = new THREE.MeshStandardMaterial({ name: 'dug earth', vertexColors: true, map: crumbs(), bumpMap: crumbs(), bumpScale: 3, roughness: 1 }); private mat = new THREE.MeshStandardMaterial({ name: 'harvest', vertexColors: true, roughness: 0.95 });
+  crews: Crew[] = []; private geo: THREE.BufferGeometry[][] | null = null; private cloth = sackcloth(); private soil = new THREE.MeshStandardMaterial({ name: 'dug earth', vertexColors: true, map: crumbs(), bumpMap: crumbs(), bumpScale: 3, roughness: 1 }); private mat = new THREE.MeshStandardMaterial({ name: 'harvest', vertexColors: true, roughness: 0.95 });
   constructor(private g: Game, private amb: Ambient) {}
   private get kits() { return (this.geo ??= [[heap()], sack(true), sack(false)]); }
   private parts(i: number) { return this.kits[i].map((q, k) => { const m = new THREE.Mesh(q, i && !k ? this.cloth : this.mat); m.castShadow = m.receiveShadow = true; return m; }); }

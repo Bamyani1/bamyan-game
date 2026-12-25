@@ -3108,6 +3108,29 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | نقشه اینجا خلاص می‌شود | The map ends here | world/end.ts |
 | دره پیش می‌رود، بازی نی. پس بگرد. | The valley goes on, the game does not. Turn back. | world/end.ts |
 
+### guns: names, signs on the screen, settings, shooting range, practice fight (src/combat, src/ui)
+
+- کلاشینکوف, ام‌۴, ام‌۱۶, سکار, ام‌پی‌۵, ام‌۲۴۹, ام‌۲۴, بَرِت, تفنگ ساچمه‌یی, ام‌۱۹۱۱, تفنگ کاکا, دراگونوف, پیکا, تفنگ دومیله, مکروف, دهشکه : names of the guns: "AK-47, M4A1, M16A4, SCAR-H, MP5, M249, M24, Barrett M82, Pump shotgun, M1911, Kaka's rifle, Dragunov, PKM, Hunting gun, Makarov, Heavy machine gun"
+- {R} مرمی می‌ماند : "{R} loads"
+- مرمی خلاص است : "No ammunition"
+- نشان گرفتن با تفنگ : "Aiming a gun"; از سر شانه : "Over the shoulder"; از نشانگاه : "Through the sights"
+- وقتی نشان می‌گیری هم تبدیل کرده می‌توانی : "You can also change it while you aim"
+- تیزی نشان گرفتن : "Aiming speed"; وقتی نشان می‌گیری، دید چقدر تیز می‌گردد : "How fast the view turns while you aim a gun"
+- کمک در نشان گرفتن : "Aim help"; زیاد : "Strong"; با کنترولر، دید سر دشمن آهسته می‌شود : "With a controller, the view slows down on an enemy"
+- وقت نشان گرفتن: نشانگاه یا شانه : "While aiming: sights or shoulder"; وقت نشان گرفتن: شانه دیگر : "While aiming: the other shoulder"; تفنگ را تبدیل کردن : "Change the gun"; با دوربین تفنگ: نفست را بگیر : "With a scope: hold your breath"
+- میدان نشان‌زنی : "Shooting range"
+- جنگ تمرینی : "Practice fight"; تخته‌های دست چپت دشمنانی را صدا می‌کند که پس فیر می‌کنند. : "The boards on your left call enemies who shoot back."
+- ۳ دشمن : "3 enemies"; رفیق: نیست : "Friends: none"; رفیق: دو نفر : "Friends: two"; درجه: آسان / عادی / سخت : "Level: easy / normal / hard"
+- ۳ دشمن را صدا کن : "Call 3 enemies"; دو رفیق را صدا کن : "Call two friends"; رفیق‌ها را رخصت کن : "Send the friends away"; درجه را سخت کن : "Change the level to hard"
+- دشمن مانده: ۳ : "Enemies left: 3"; ۶۰ ثانیه، ۵ مرمی خوردی : "60 seconds, hit 5 times"
+- زیاد مرمی خوردی : "You were hit too often"; باز کوشش کن، یا در تخته درجه دیگر را انتخاب کن. : "Try again, or choose another level on the board."
+- جنگ تمرینی خلاص شد : "The practice fight is over"; بسیار دور رفتی. : "You went too far away."
+- جنگ با تفنگ : "Gun fights"; دشمن چقدر تیز و دقیق است : "How quick and how sure the enemies are"; آسان : "Easy"; عادی : "Normal"; سخت : "Hard"
+- با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن. : "{RightClick} to aim, {Click} to shoot, {R} to load."
+- تمام تفنگ‌ها از تو است : "All the guns are yours"; با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد. : "{NextGun} brings the next one. {V} while you aim: through the sights."
+- از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."
+- داستان‌تان می‌ماند. : "Your story is kept." : under Free play in the title menu, shorter now
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -3444,7 +3467,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بالون گاز | The gas bottle | Latif's Roof |
 | یکی پیش کراچی بولانی است. بگیرش، باز می‌بینی موتر ماشیندار کجا ایستاد می‌شود. | One stands at the bolani stall. Take it, and you will see where the gun truck is going to stop. | Latif's Roof |
 | موتر ماشیندار | The gun truck | Latif's Roof |
-| خط سرخ نشان می‌دهد کجا فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو. | A red line shows where it will shoot. Get behind a wall. Run when it stops shooting. | Latif's Roof |
+| یک کمان سرخ گرد نشان می‌گوید که از کدام طرف فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو. | A red arc round the cross shows where it is about to shoot from. Get behind a wall. Run when it stops shooting. | Latif's Roof |
 | حلبی‌ساز از اینجا ترا نمی‌بیند | The tinsmith cannot see you from here | Latif's Roof |
 | نزدیک دروازه‌اش بیا. | Come nearer to his door. | Latif's Roof |
 | لطیف از اینجا ترا نمی‌بیند | Latif cannot see you from here | Latif's Roof |
