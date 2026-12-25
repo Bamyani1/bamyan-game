@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game, Npc, NpcModel, Vehicle } from '../../core/types';
 import { phone, raise, vec, via } from '../kit';
 import { BIKE, type Mission, type Run } from '../run';
-import { B, K, N, Z, carWatch, face, two, turn } from '../story';
+import { B, K, N, Z, carWatch, face, rings, two, turn } from '../story';
 import { drop } from '../life/things';
 import { Line } from './line';
 import { gate, horn, plate, toMouth, type Gate } from './props';
@@ -115,7 +115,7 @@ export const race: Mission = {
         { cam: cn.b, who: G, text: 'You are third. Between the bends you were quite fast.', dari: 'سوم شدی. در راه راست تیز بودی.' }, { cam: cn.a, who: N, text: 'I was looking at the view.', dari: 'منظره را سیل می‌کردم.' },
         { cam: ck.b, who: K, text: 'The third prize is one tyre. One! What shall I do with one tyre?', dari: 'جایزه سوم یک تایر است. یک تایر را چی کنم؟' }];
       await m.scene([{ ...won[0], do: () => { turn(m, n.position); face(m, n); void n.play('talk_a', { loop: true }); } }, ...won.slice(1, -1), { ...won[won.length - 1], do: () => { void n.play(null); turn(m, k.position); face(m, k); void k.play('talk_b', { loop: true }); } },
-        { cam: () => m.shot(() => P.position, P.yaw, { az: -0.5, d: 2, h: 1.6, look: 1.5, fov: 36 }), who: Z + ' (phone)', text: 'Jan Mohsen, it is Zahra. What is that noise?', dari: 'جان محسن، مه زهرا استم. این چی غالمغال است؟', do: () => { void k.play(null); ring.up(1e9); g.audio.music(null); } },
+        { cam: () => m.shot(() => P.position, P.yaw, { az: -0.5, d: 2, h: 1.6, look: 1.5, fov: 36 }), secs: 2, do: () => { void k.play(null); g.audio.music(null); rings(m, ring).do!(); } }, { who: Z + ' (phone)', text: 'Jan Mohsen, it is Zahra. What is that noise?', dari: 'جان محسن، مه زهرا استم. این چی غالمغال است؟' },
         { who: N, text: 'A race, Ustad. What is the matter?', dari: 'مسابقه است، استاد. خیریت است؟' },
         { cam: () => m.shot(() => P.position, P.yaw, { az: 0.45, d: 1.7, h: 1.62, look: 1.54, fov: 32, push: 0.2 }), who: Z + ' (phone)', text: 'Today I cleaned the painted hand that you took back from Dalal. On one side it was cut straight, on purpose.', dari: 'امروز همان دست نقاشی را که از دلال پس گرفتی پاک کردم. یک طرفش را قصداً راست بریده‌اند.', secs: 6.2 },
         { who: Z + ' (phone)', text: 'So there must be a second piece: another painted hand that fits beside it. Come to my office, we must find it!', dari: 'پس باید یک توته دیگر باشد: یک دست دیگر که پهلویش جور بیاید. به دفترم بیا، باید پیدایش کنیم!', secs: 5.6 }, { secs: 1.6 }]); ring.down();
