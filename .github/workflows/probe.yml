@@ -1,30 +1,19 @@
-# Try-out: does a free GitHub Mac draw the game with its graphics chip?
+# Try-out: why does loading take so long on GitHub's computers?
 name: probe
 on: { push: { branches: [ma/project-thread-m6w0ob], paths: [.github/workflows/probe.yml] } }
 permissions: { contents: read }
 jobs:
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { q: ['quality=low&', ''] } }
+  load:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, ubuntu-24.04-arm], chrome: [google, chromium, shell], exclude: [{ os: ubuntu-24.04-arm, chrome: google }] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci --no-audit --no-fund
-      - run: |
-          export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; sysctl -n machdep.cpu.brand_string hw.memsize
-          (npx vite --port 5199 --host localhost > vite.txt 2>&1 &) ; sleep 5
-          cat > p.mjs <<'X'
-          import { launch } from './tools/qa/browser.mjs';
-          const b = await launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), t = Date.now(); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('crash', () => console.log('PAGE CRASHED'));
-          await p.goto(`http://localhost:5199/?qa&${process.env.Q}t=10`); console.log(await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); return g ? g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL) : 'no webgl'; }));
-          await p.waitForFunction('window.__ready', null, { timeout: 300000 }); console.log('::notice::ready after', (Date.now() - t) / 1000, 's');
-          await p.waitForTimeout(8000); const r = await p.evaluate(() => new Promise((f) => { let n = 0; const t = performance.now(), d = []; let l = t; const k = (q) => { n++; d.push(q - l); l = q; if (q - t > 15000) { d.sort((a, b) => a - b); f({ fps: n / 15, p99: d[Math.floor(d.length * 0.99)], scale: __game.engine.scale }); } else requestAnimationFrame(k); }; requestAnimationFrame(k); }));
-          console.log('::notice::' + JSON.stringify(r)); await p.screenshot({ path: 'shot.png' }); await b.close();
-          X
-          node p.mjs; vm_stat | head -4
-        env: { Q: '${{ matrix.q }}', LONG: '12' }
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'mac-${{ strategy.job-index }}', path: shot.png, retention-days: 3 }
+      - env: { KIND: '${{ matrix.chrome }}', BLIND: '1', FAST: '4', LONG: '10' }
+        run: |
+          if [ $KIND = chromium ]; then npx playwright-core install --with-deps chromium --no-shell >/dev/null; export CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -1); fi
+          if [ $KIND = shell ]; then npx playwright-core install --with-deps --only-shell chromium >/dev/null; export CHROME_PATH=$(find ~/.cache/ms-playwright -type f \( -name 'chrome-headless-shell' -o -name headless_shell \) | head -1); fi
+          echo "$KIND $CHROME_PATH"; lscpu | grep 'Model name'; npm run replay -- fail-s01_night; echo "::notice::$KIND $(grep -h 'ready' work/replay/*.txt | head -2 | tr '\n' '|') $(tail -1 work/replay/*.txt)"
