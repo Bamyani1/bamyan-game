@@ -639,7 +639,7 @@ export class Rig {
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()]; handW = [0, 0]; /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()]; footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
   /** skirt and scarf, on bones after the last one of the body */ private cloth: Hang | null; private body: number;
-  onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
+  onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0; /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
   /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; /** something else moves his body, into a car: with recorded steps he just stands */ still = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
   /** for each foot, all in the world: how far from its place in the clip (x, z, turn a), held to a spot (px, pz, pa), and a step from (sx, sz, sa), t 0..1 */ private held = [0, 1].map(() => ({ x: 0, z: 0, a: 0, on: false, t: 1, px: 0, pz: 0, pa: 0, wx: 0, wz: 0, sx: 0, sz: 0, sa: 0 }));
@@ -785,7 +785,7 @@ export class Rig {
       if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
+    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
@@ -860,7 +860,7 @@ export class Rig {
   }
   /** A foot that stands stays where it came down; the ball of the foot is what holds it, so the heel can lift. */
   private tread(T: Steps, dt: number) {
-    const k = this.key, F = [k.L_Foot, k.R_Foot], O = [k.L_Toe0, k.R_Toe0], h = this.heading!, mp = this.mp; if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0 || dt <= 0) return; const P = this.root.position, S = this.root.scale.y || 1, c = Math.cos(h), s = Math.sin(h), busy = this.loose || this.still || this.crouch > 0.5 || this.over.some((x) => !x.upper && !x.out);
+    const k = this.key, F = [k.L_Foot, k.R_Foot], O = [k.L_Toe0, k.R_Toe0], h = this.heading!, mp = this.mp; if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0 || dt <= 0) return; const P = this.root.position, S = this.root.scale.y || 1, c = Math.cos(h), s = Math.sin(h), busy = this.loose || this.still || this.kneel > 0.05 || this.crouch > 0.5 || this.over.some((x) => !x.upper && !x.out);
     for (let i = 0; i < 2; i++) {
       const o = this.lock[i], t = O[i] * 3, x = mp[t], z = mp[t + 2], wx = P.x + (x * c + z * s) * S, wz = P.z + (z * c - x * s) * S, on = T.down[i] && !busy; if (on && !o.was) { this.onStep?.(i === 0); o.lost = false; } o.was = on;
       if (on && !o.on && !o.lost) { o.on = true; o.px = wx + o.x; o.pz = wz + o.z; } if (!on) o.on = false; if (o.on) { o.x = o.px - wx; o.z = o.pz - wz; const d = Math.hypot(o.x, o.z); if (d > 0.2) { o.on = false; o.lost = true; if (d > 0.6) o.x = o.z = 0; } } else { const e = Math.exp(-(busy ? 20 : 13) * dt); o.x *= e; o.z *= e; }
@@ -878,6 +878,14 @@ export class Rig {
     for (let i = 1; i < mp.length; i += 3) mp[i] -= 0.12 * s * w; for (let i = 0; i < 2; i++) { const n = i ? 'R' : 'L'; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], sT[i].clone(), true);
       // Sole flat on the ground: the foot turns back to how it stands in the bind pose.
       qb.identity(); for (let b = F[i]; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat); qa.fromArray(this.mq, F[i] * 4).slerp(qb, w).normalize().toArray(this.mq, F[i] * 4); this.refk(F[i], -1); }
+  }
+  /** The left foot goes ahead, the right one back onto its toes, and the hips come down between them. */
+  private genuflect() {
+    const k = this.key, F = [k.L_Foot, k.R_Foot], O = [k.L_Toe0, k.R_Toe0], w = Math.min(1, this.kneel), s = this.bs, mp = this.mp, hip = this.hip * 3; if (F[0] < 0 || k.L_Thigh < 0) return;
+    const y = this.lib.ankle * s, hx = mp[hip], hz = mp[hip + 2], a = smooth(w / 0.55), b = smooth((w - 0.22) / 0.6), down = 0.425 * s * smooth((w - 0.08) / 0.92);
+    sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y, hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s; sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s, hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
+    for (let i = 1; i < mp.length; i += 3) mp[i] -= down;
+    for (let i = 0; i < 2; i++) { const n = i ? 'R' : 'L'; this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], sT[i].clone(), true); this.level(F[i], i ? b : a); if (!i || b < 0.01) continue; const tip = (f: number, x: number) => { qa.fromArray(this.mq, f * 4).premultiply(qb.setFromAxisAngle(X, x * b)).toArray(this.mq, f * 4); this.refk(f, -1); }; tip(F[1], 1.05); if (O[1] >= 0) tip(O[1], -1.05); }
   }
   /** A foot on a pedal, a peg or the ground beside the bike. */
   private rest(i: number) {

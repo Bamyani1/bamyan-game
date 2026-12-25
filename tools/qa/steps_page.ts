@@ -1,5 +1,5 @@
 // One person on a plain ground, without the game: loads in seconds, so the way he moves can be looked at and measured.
-import { CAST, type Who } from '../../src/actors/cast'; import { apparel } from '../../src/actors/person';
+import { CAST, type Who } from '../../src/actors/cast'; import { apparel } from '../../src/actors/person'; import { Hold } from '../../src/actors/hold';
 import * as THREE from 'three';
 import { Assets } from '../../src/core/assets';
 import { shadePass } from '../../src/core/shade';
@@ -58,6 +58,11 @@ Object.assign(window, {
       log.push([B.t, ...PARTS.flatMap((k) => { rig.bone(k, F); return [F.x, F.y, F.z]; })]); if (shots.some((s) => s >= n * dt && s < (n + 1) * dt - 1e-9)) pics.push(shoot(S.seat[0] * 0.5 + side * 0.35, S.seat[2] + 0.15, view.from, view.dist, view.up, view.w, view.h, Math.max(0.85, S.seat[1] * 0.85)));
     }
     return { log, pics };
+  },
+  /** A man is taken from behind. */
+  async __hold(model: string, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }) {
+    const { def, lib } = await character(g, model), he = new Rig(def, lib); scene.add(he.root); he.root.position.set(0, 0, 0); rig.root.position.set(0.15, 0, -0.85); rig.root.rotation.y = 0.15; rig.steps = T = new Steps(T.s); rig.heading = 0.15; he.heading = 0; const dt = 1 / 60, pics: string[] = []; for (let n = 0; n < 40; n++) { he.update(dt); rig.update(dt); }
+    const H = new Hold({ root: rig.root, rig }, { root: he.root, rig: he }); for (let n = 0; !H.done; n++) { H.guard(dt); he.update(dt); he.root.updateMatrixWorld(true); H.man(dt); rig.update(dt); rig.root.updateMatrixWorld(true); if (shots.some((s) => s >= n * dt && s < (n + 1) * dt - 1e-9)) pics.push(shoot(0, -0.45, view.from, view.dist, view.up, view.w, view.h, 0.8)); } H.end(); scene.remove(he.root); he.dispose(); return pics;
   },
   /** A car straight from the side, so that its edges can be read: 160 dots a metre, the ground at the lower edge, z 0 in the middle. */
   async __side(look: Look, w: number, h: number) {
