@@ -66,7 +66,7 @@ async function ask<T extends string>(m: Run, H: Hill, q: Pair, a: T, b: T, set: 
 async function storm(m: Run, spots: (i: number) => { x: number; z: number; yaw?: number; y?: number }): Promise<Storm> {
   const g = m.g, W = combat(g); let s = m.data.storm as Storm | undefined; if (s) { s.place(spots); return s; }
   const H = await theHill(m); s = m.data.storm = new Storm(m, H, choice(m)); void g.audio.prepare?.('guns'); for (const id of CAST) { m.people.get(id)?.remove(); m.people.delete(id); } s.join(spots); s.bandages = past(m)?.musa === 2;
-  const rate = g.sky.rate; g.sky.rate = 0.1; m.after(() => { g.sky.rate = rate; W.guns.clear(); }); m.each((dt) => { keep(m).t += dt; }, true); if (!W.guns.own.some((w) => w.gun.id === 'ak')) await m.guard(W.guns.give('ak', { rounds: 30, spare: 180, draw: true })); return s;
+  const rate = g.sky.rate; g.sky.rate = 0.1; m.after(() => { g.sky.rate = rate; W.guns.clear(); }); let dry = 0; m.each((dt) => { keep(m).t += dt; /* nobody storms a hill with an empty rifle: a friend hands him two magazines */ const w = W.guns.own.find((q) => q.gun.id === 'ak'); if (w && !w.rounds && !w.spare && S(m)?.hot && m.data.stage !== 'end' && !m.over) { if ((dry += dt) > 2.5) { dry = 0; void W.guns.give('ak', { spare: 60 }); chat(m, CLIMB.empty); } } else dry = 0; }, true); if (!W.guns.own.some((w) => w.gun.id === 'ak')) await m.guard(W.guns.give('ak', { rounds: 30, spare: 180, draw: true })); return s;
 }
 /** The last piece of the tunnel, and the cellar under the house. */
 async function tunnel(m: Run) { const g = m.g, c = cell(m); await c.dig({ rooms: [ROOM], ways: [LAST] }); c.down(true); g.sky.scene({ season: 'autumn', weather: 'fair' }); g.sky.time = 22; g.audio.music('tense'); m.put(c.on(LAST.id, -DEPTH)); await storm(m, (i) => ({ ...c.on(LAST.id, -DEPTH - 2.4 - i * 1.5, i % 2 ? 0.28 : -0.28), y: DEEP + 1 })); }
@@ -82,8 +82,10 @@ function light(m: Run) {
   const s = S(m), H = s.H, K = keep(m); if (s.light) return s.light; const k = H.near(H.gate) - 3, p = H.on(k), L = s.beam({ id: 'gate-light', name: MARK.light, x: p.x, z: p.z, yaw: H.yaw(k) + PI, base: turnTo(p, at(DITCH)) + 0.3, swing: 0.5, round: 11, reach: 100 });
   if (K.cut) L.silence(); s.lights!.onFound = () => { if (K.loud) return; K.loud = true; chat(m, BEAM.found); }; s.lights!.onCut = () => { K.cut = true; }; return L;
 }
+/** The flatter side of the path there: the sandbags lie beside the path, and the path itself stays open. */
+const beside = (H: Hill, k: number) => (Math.abs(H.on(k, 3).y - H.on(k).y) <= Math.abs(H.on(k, -3).y - H.on(k).y) ? 1 : -1);
 /** His men at one row of sandbags. Far away they wait; near, they are soldiers. */
-function sangar(m: Run, k: number, n: number, rest: boolean) { const s = S(m), H = s.H, c = H.on(k), men: Soldier[] = []; bags(m, H.on(k - 2), H.yaw(k - 2), 7); for (let i = 0; i < n; i++) { const p = H.on(k + 0.6 + (i % 2) * 1.4, (((i * 3) % 5) - 2) * 0.95); men.push(s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 8 }, rest })); } return men; }
+function sangar(m: Run, k: number, n: number, rest: boolean) { const s = S(m), H = s.H, c = H.on(k), men: Soldier[] = [], e = beside(H, k - 2); bags(m, H.on(k - 2, e * 2.7), H.yaw(k - 2), 7); for (let i = 0; i < n; i++) { const p = H.on(k + 0.6 + (i % 2) * 1.4, (((i * 3) % 5) - 2) * 0.95 + e * 2.5); men.push(s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 8 }, rest })); } return men; }
 /** A goal that ends when none of these men stands. */
 async function clear(m: Run, men: Soldier[], goal: (left: number) => [Pair, Pair], label: Pair, spot: V3, way: P2[], nudge: Said) {
   const g = m.g, s = S(m), P = g.player, up = () => men.filter((q) => q.alive).length; let shown = -1, woke = false, quiet = 0, pushed = false; m.mark('goal', spot, 'objective', label, true);
@@ -128,25 +130,25 @@ const M: TaleMission = {
       await m.reach(...GOAL.foot, ground(g, ...DITCH), { r: 5, label: MARK.ditch, way: FOOT, nudge: line(m, NUDGE.foot) });
     } },
     { id: 'light', back: (m) => resume(m, { x: DITCH[0], z: DITCH[1], yaw: turnTo(at(DITCH), at(OFFICE)) }, 22.6), enter: async (m) => {
-      const g = m.g, s = S(m), Q = keep(m), L = light(m), off = ground(g, ...OFFICE), there = { r: 4, label: MARK.office, way: [DITCH, OFFICE] as P2[], nudge: line(m, NUDGE.cross) }; m.tip = TIP.foot; m.after(() => { m.tip = null; g.ui.meter(null); }, true); chat(m, WALK.ditch);
+      const g = m.g, s = S(m), Q = keep(m), L = light(m), off = ground(g, ...OFFICE), there = { r: 4, label: MARK.office, way: [DITCH, OFFICE] as P2[], nudge: line(m, NUDGE.cross) }; let on = true; m.tip = TIP.foot; m.after(() => { on = false; m.tip = null; g.ui.meter(null); }, true); chat(m, WALK.ditch);
       if (L.cut) return m.reach(...GOAL.office, off, there);
       if (s.c.light === 'wolf') {
         const w = s.wolf!, T = m.tries > 2 ? 55 : 36; let t = 0, k = 0; const run = () => { const [x, z] = LURE[k++ % LURE.length]; void w.goTo(x, z, { run: true, stop: 1 }).then(() => { if (t < T && !m.over) run(); }, () => {}); }; run(); chat(m, BEAM.go); void m.wait(2.5).then(() => chat(m, BEAM.follows), () => {});
-        m.each((dt) => { t += dt; if (t < T && !L.cut) { L.turn(w.position, 1.2); g.ui.meter(METER.light, T - t, T); } else g.ui.meter(null); }); await m.reach(...GOAL.cross, off, there); void w.stay(LURE[3][0] - 26, LURE[3][1] + 6, 0); return;
+        m.each((dt) => { if (!on) return; t += dt; if (t < T && !L.cut) { L.turn(w.position, 1.2); g.ui.meter(METER.light, T - t, T); } else g.ui.meter(null); }); await m.reach(...GOAL.cross, off, there); void w.stay(LURE[3][0] - 26, LURE[3][1] + 6, 0); return;
       }
       const p = s.pal, T = 7; let t = 0; m.goal(...GOAL.wait, { way: false }); chat(m, BEAM.still); p.order('go', { x: DITCH[0] + 2.5, z: DITCH[1] + 3.5 }); await m.until((dt) => { t += dt; g.ui.meter(METER.aim, t, T); return t >= T || L.cut; }); g.ui.meter(null);
       if (!L.cut) { g.audio.play('gun_long', { pos: p.pos.clone().setY(p.pos.y + 1.4) }); L.hit(L.lens.clone()); } Q.loud = true; m.did(); chat(m, BEAM.out); p.order('come'); await m.reach(...GOAL.office, off, there);
     } },
     { id: 'yard', back: (m) => resume(m, { x: OFFICE[0], z: OFFICE[1], yaw: 1.1 }, 22.8, keep(m).light === 'wolf' ? 'far' : 'heel'), enter: async (m) => {
-      const g = m.g, P = g.player, s = S(m), H = s.H, Q = keep(m), W = combat(g), L = light(m), I = [0, 1, 2].map((i) => H.near(H.guards[i])), all = trucks(past(m)), west = s.c.where === 'west'; rules(m); m.tip = TIP.yard; m.after(() => { m.tip = null; }, true); for (const k of I) bags(m, H.on(k - 1), H.yaw(k - 1), 6);
+      const g = m.g, P = g.player, s = S(m), H = s.H, Q = keep(m), W = combat(g), L = light(m), I = [0, 1, 2].map((i) => H.near(H.guards[i])), all = trucks(past(m)), west = s.c.where === 'west'; rules(m); m.tip = TIP.yard; m.after(() => { m.tip = null; }, true); const E = I.map((k) => beside(H, k - 1)); I.forEach((k, j) => bags(m, H.on(k - 1, E[j] * 2.4), H.yaw(k - 1), 6));
       let n = HILL.gate; if (!west) n = ceil(n / 2); if (lied(past(m))) n = max(3, n - 2); if (m.tries > 2) n = max(3, n - 2); let made = 0, woke = false, t = 0, sent = 0, due = west ? 40 : 8, shown = -1, was: GunTruck | null = null; const live: { t: GunTruck | null } = { t: null };
-      const one = (late = false) => { const i = made++, k = I[late ? 2 : i % 3], side = (((i * 7) % 5) - 2) * 0.7, p = late ? H.on(I[2] + 16 + (i % 3) * 2, side) : H.on(k + 1 + (i % 2), side), c = H.on(k); return s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 10 }, rest: !late }); }; for (let i = 0; i < min(n, AT_ONCE.foes); i++) one();
+      const one = (late = false) => { const i = made++, k = I[late ? 2 : i % 3], side = (((i * 7) % 5) - 2) * 0.7 + (late ? 0 : E[i % 3] * 2.2), p = late ? H.on(I[2] + 16 + (i % 3) * 2, side) : H.on(k + 1 + (i % 2), side), c = H.on(k); return s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 10 }, rest: !late }); }; for (let i = 0; i < min(n, AT_ONCE.foes); i++) one();
       const left = () => s.up.length + (n - made), show = () => (live.t ? m.goal(...GOAL.truck(sent, all), { left: () => live.t?.car.health ?? 0, nudge: line(m, NUDGE.truck), way: false }) : m.goal(...GOAL.yard(left()), { left, nudge: line(m, NUDGE.yard), way: false }));
       const wake = () => { if (woke) return; woke = true; Q.loud = true; s.hot = true; s.wake(); s.sends = !!s.wolf && s.wolf.deed === 'heel'; g.audio.music('chase'); if (!L.cut) void m.wait(3).then(() => { if (!L.cut) { L.hit(L.lens.clone()); chat(m, BEAM.out); } }, () => {}); }; m.after(W.onNoise((p, _l, by) => { if (by && by.side === 'us' && flat(p, H.gate) < 160) wake(); }), true);
       chat(m, YARD.gate); if (lied(past(m))) chat(m, YARD.lie); m.mark('goal', V(H.gate.x, H.gate.y + 1.6, H.gate.z), 'objective', MARK.gate, true); show(); m.teach('m14-cover', TEACH.cover, { when: () => woke, done: () => (P as unknown as { crouching: boolean }).crouching }); if (s.sends || (s.wolf && s.c.light === 'shot')) m.teach('m14-guard', TEACH.guard, { when: () => woke && t > 12 });
       await m.until((dt) => {
         if (!woke) { if (Q.loud || s.up.some((q) => flat(q.position, P.position) < 13)) wake(); return false; } t += dt; while (made < n && s.up.length < AT_ONCE.foes - 2) one(true);
-        if (!live.t && sent < all && t > due) { sent++; live.t = s.truck(WATCH[s.c.where], [H.parking.x, H.parking.z], () => { live.t = null; Q.stopped++; due = t + (west ? 20 : 12); if (sent >= all) chat(m, YARD.last); }); chat(m, sent === 1 ? YARD.truck : YARD.more); }
+        if (!live.t && sent < all && t > due) { sent++; live.t = s.truck(WATCH[s.c.where], [H.parking.x, H.parking.z], () => { live.t = null; Q.stopped++; void W.guns.give('ak'); due = t + (west ? 20 : 12); if (sent >= all) chat(m, YARD.last); }); chat(m, sent === 1 ? YARD.truck : YARD.more); }
         const l = left(); if (l !== shown || live.t !== was) { shown = l; was = live.t; show(); } return l === 0 && !live.t && sent >= all;
       });
       g.ui.unmark('goal'); m.did(); g.audio.music('tense'); chat(m, YARD.ours); await m.wait(2.5);

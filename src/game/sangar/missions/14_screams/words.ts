@@ -107,6 +107,7 @@ export const CLIMB = {
   wolf: [ME, 'Gorgak! You found us.', 'گرگک! پیدا کردی ما را.'],
   push: [PAL, 'They sit tight. We go in. Cover us!', 'از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر!'],
   bullets: [PAL, 'Take their magazines. You will need them.', 'شاجورهای‌شان را بگیر. به کارت می‌آید.'],
+  empty: [PAL, 'Empty? Here, take two of mine!', 'خالی شد؟ بگیر، دو شاجور از مه!'],
 } satisfies Record<string, Said>;
 
 export const TOP = {

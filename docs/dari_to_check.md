@@ -3874,3 +3874,202 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
+| شهر غلغله | City of Screams | City of Screams |
+| شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود. | Night and the first snow. The whole valley goes up to Shahr-e Gholghola. | City of Screams |
+| مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم. | The charges are dead, the guns are silent and the road is shut. Tonight nobody can help Qader, and he can threaten nothing. We take his hill and bring him down alive. | City of Screams |
+| قادر سر شهر غلغله شیشته است. امشب دره از زیر زمین پشتش می‌آید. | Qader sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground. | City of Screams |
+| یوسف | Yusuf | City of Screams |
+| ستار | Sattar | City of Screams |
+| داوود | Daud | City of Screams |
+| انور | Anwar | City of Screams |
+| همه بشینید. یک بار می‌گویم، باز می‌رویم. | Sit down, all of you. I say it once, and then we go. | City of Screams |
+| مواد انفجاری صخره از کار افتاده. دیگر به صخره بودا ضرر رسانده نمی‌تواند. | The charges in the cliff are dead. He cannot hurt the cliff of the Buddhas any more. | City of Screams |
+| سه توپ سر تپه‌ها خاموش است. سر شهر فیر کرده نمی‌تواند. | The three guns on the hills are silent. He cannot shoot at the town. | City of Screams |
+| سرک کابل بسته است. هیچ‌کس به کمکش نمی‌آید. | The road from Kabul is shut. Nobody comes to help him. | City of Screams |
+| پس امشب سر تپه‌اش تنها است، و هیچ چیز را تهدید کرده نمی‌تواند. | So tonight he is alone on his hill, and he can threaten nothing. | City of Screams |
+| هر راه آن تپه را بلد است. هر سه ما در خوردی همان‌جا بازی می‌کردیم. | He knows every path up that hill. We played there as boys, the three of us. | City of Screams |
+| کچالوی مره نمی‌شناسد. تونل ما زیر جوی شهر تمام می‌شود، پشت سر او. | He does not know my potatoes. Our tunnel ends under Joy-e Shahr, behind his back. | City of Screams |
+| هر گیلاس سر قالین شش نفر ما است. سه چیز هنوز معلوم نیست، و تو فیصله می‌کنی. | Each glass on the carpet is six of us. Three things are still open, and you decide them. | City of Screams |
+| پس گپ خلاص شد. ساعت هشت زیر زمین می‌رویم. | Then it is said. At eight we go down into the earth. | City of Screams |
+| یک گپ دیگر. قادر از آن تپه زنده پایین می‌آید. دره سرش فیصله می‌کند، نه مرمی. | One thing more. Qader comes down that hill alive. The valley will judge him, not a bullet. | City of Screams |
+| زنده. مه فقط می‌خواهم پرسان کنم که برادرم کجاست. | Alive. I only want to ask him where my brother is. | City of Screams |
+| پلان امشب | The plan for tonight | City of Screams |
+| قیمت | Price | City of Screams |
+| همین را انتخاب کن | Choose this | City of Screams |
+| فیصله شد | Decided | City of Screams |
+| ۱. چراغ‌ها و سر و صدای ما کجا باشد؟ | 1. Where do our lamps and our noise go? | City of Screams |
+| ۲. نورافگن دروازه را کی از کار می‌اندازد؟ | 2. Who takes the searchlight at the gate? | City of Screams |
+| ۳. کی با تو از راه بالا می‌رود؟ | 3. Who goes up the path with you? | City of Screams |
+| سه چیز را فیصله کن | Decide the three open things | City of Screams |
+| پیش یک گیلاس سر قالین برو و {E} را بزن | Go to a glass on the carpet and press {E} | City of Screams |
+| دو گیلاس سر قالین است. بخوان که هر کدام چه قیمت دارد، پیش یکی برو و بگیرش. | Two glasses stand on the carpet. Read what each one costs, go to one and take it. | City of Screams |
+| غرب، سر سرک سیدآباد | West, on the Sayedabad road | City of Screams |
+| موترهای ماشیندارش آنجا می‌روند، دور از دروازه. | His gun trucks drive there, away from the gate. | City of Screams |
+| از نزدیک راه ما تیر می‌شوند، و وقتی جنگ شروع شد پس می‌آیند. | They pass close to our way, and they come back when the shooting begins. | City of Screams |
+| جنوب، پایین پارکینگ | South, below the car park | City of Screams |
+| نیم پیره‌دارها از دروازه پایین می‌دوند. | Half of the guards run down from the gate. | City of Screams |
+| موترهای ماشیندار در پارکینگ می‌مانند، صد قدم از دروازه. | The gun trucks stay at the car park, a hundred steps from the gate. | City of Screams |
+| در روشنی می‌دود و نور از پشتش می‌رود. هیچ‌کس صدای فیر را نمی‌شنود. | He runs in the beam and it follows him. Nobody hears a shot. | City of Screams |
+| باز فقط بالای تپه پیشت پس می‌آید. | He comes back to you only up on the hill. | City of Screams |
+| رفیقت، با تفنگ دراز | Your friend, with the long rifle | City of Screams |
+| یک فیر از دور، و برای همیشه تاریک می‌شود. | One shot from far, and it is dark for good. | City of Screams |
+| دروازه صدای فیر را می‌شنود و بیدار می‌شود. | The gate hears the shot and is awake. | City of Screams |
+| یوسف، ستار، داوود و انور: چهار تفنگ | Yusuf, Sattar, Daud and Anwar: four rifles | City of Screams |
+| پنج تفنگ پیش دروازه پهلویت است. | Five guns beside you at the gate. | City of Screams |
+| تمام سنگرهای سر راه پر است. | Every sangar on the path is full. | City of Screams |
+| داوود و انور، با ماشیندار | Daud and Anwar, with the machine gun | City of Screams |
+| یوسف و ستار از پشت تپه بالا می‌شوند و سنگر بالا را از پشت می‌گیرند. | Yusuf and Sattar climb the back of the hill and take the upper sangar from behind. | City of Screams |
+| پیش دروازه فقط سه تفنگ پهلویت است. | Only three guns beside you at the gate. | City of Screams |
+| دو ساعت بعد، زیر کشتزارهای جوی شهر | Two hours later, under the fields of Joy-e Shahr | City of Screams |
+| شش‌صد متر زیر زمین کچالو. و هر بوجی این خاک از پیش ترازوی مالیه‌گیر او بیرون رفته. | Six hundred metres under the potato fields. And every sack of this earth went out past the scale of his taxman. | City of Screams |
+| حالا چپ باشید. سرک او بالای سر ما است. | Quiet now. His road is over our heads. | City of Screams |
+| یک چیز سر دریچه را می‌خراشد. | Something scratches at the hatch. | City of Screams |
+| گرگک است. خودش از سر کشتزارها آمده. | Gorgak. He came over the fields by himself. | City of Screams |
+| پس نرو. دیگران از پشت ما می‌آیند. | Not back. The others come behind us. | City of Screams |
+| برف اول. | The first snow. | City of Screams |
+| خوب است. برف هر صدا را می‌خورد. | Good. Snow eats every sound. | City of Screams |
+| آنه! سی بالاپوش سر سی چوب، و چکش سر حلبی. امشب کاکا سه‌صد نفر است. | There! Thirty coats on thirty sticks, and hammers on tin. Tonight Kaka is three hundred men. | City of Screams |
+| بام‌ها اشاره را تیر می‌کنند. یک چراغ پشت دیگر. | The roofs pass it on. One lamp after the other. | City of Screams |
+| موسی را به جای امن رساندید. بیایید داخل! | You brought Musa to safety. Come in! | City of Screams |
+| امشب نی. مگر پتی‌هایت را با خود سر تپه می‌بریم. | Not tonight. But we take your bandages up the hill with us. | City of Screams |
+| سرک را سیل کن. موترهایش طرف چراغ‌ها می‌روند. | Look at the road. His trucks drive to the lamps. | City of Screams |
+| در جنوب فیر است. پیره‌دارهایش آنجا پایین می‌دوند. مگر صدای ماشین نیست: موترها ایستاد است. | Shooting in the south. His guards run down there. But I hear no engine: the trucks stay. | City of Screams |
+| چراغ سر سرک! خم شو و شور نخور. | Lights on the road! Down, and do not move. | City of Screams |
+| هیچ چیز ندیدند. برو. | They saw nothing. Go on. | City of Screams |
+| کسی در کشتزار است! دور بخور! | Somebody is in the field! Turn round! | City of Screams |
+| یکی‌شان ما را دید. پس طرف دروازه می‌رود. | One of them has seen us. It drives back to the gate. | City of Screams |
+| از اینجا به بعد نورافگن همه چیز را می‌بیند. در همین جویچه صبر کن. | From here the searchlight sees everything. Wait in this ditch. | City of Screams |
+| گرگک. بدو! | Gorgak. Run! | City of Screams |
+| نور از پشتش رفت. حالا، تا طرف دیگر سیل می‌کند! | The light goes after him. Now, while it looks away! | City of Screams |
+| دست آرام کار دارم. پشت سر مه باش. | I need a quiet hand. Stay behind me. | City of Screams |
+| تاریک شد. مگر حالا همه‌شان شنیدند. | Dark. But now they all heard it. | City of Screams |
+| آنه، پیش دیوار! همه بیرون! | There, at the wall! Everybody out! | City of Screams |
+| نورافگن! همه پشت سنگر! | The light! Everybody to the sandbags! | City of Screams |
+| دروازه. پشت بوجی‌های ریگ استند، یک قطار پشت دیگر. | The gate. They lie behind sandbags, one row behind the other. | City of Screams |
+| از فکرم کمتر استند. دروغ آخر موسی چند نفر را به طرف غلط تپه روان کرده. | Fewer than I thought. Musa's last lie sent some to the wrong side of the hill. | City of Screams |
+| صدای ماشین! یک موتر ماشیندار طرف پارکینگ می‌آید. | An engine! A gun truck comes to the car park. | City of Screams |
+| و یکی دیگر از پشتش. | And another one behind it. | City of Screams |
+| همین آخرین موترش بود. | That was his last truck. | City of Screams |
+| حویلی از ما شد. | The yard is ours. | City of Screams |
+| فیر نکنید! مه یونس استم، بچه موسی. هیچ وقت نمی‌خواستم اینجا باشم. | Do not shoot! I am Yunus, the son of Musa. I never wanted to stand here. | City of Screams |
+| به پدرت وعده داده بودم که خانه می‌برمت. پایین به جوی شهر برو. منتظرت است. | I promised your father to bring you home. Go down to Joy-e Shahr. He waits. | City of Screams |
+| حالا راه. دو سنگر، و باز سر تپه. | Now the path. Two sangars, and then the top. | City of Screams |
+| سنگر پایین خالی شد. بالا! | The lower one is empty. Up! | City of Screams |
+| از پشت‌شان فیر است. یوسف است! از پشت تپه بالا شده‌اند. | Shots behind them. That is Yusuf! They came up the back of the hill. | City of Screams |
+| سنگر بالا هم. فقط خودش مانده. | The upper one too. Only he is left. | City of Screams |
+| گرگک! پیدا کردی ما را. | Gorgak! You found us. | City of Screams |
+| از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر! | They sit tight. We go in. Cover us! | City of Screams |
+| شاجورهای‌شان را بگیر. به کارت می‌آید. | Take their magazines. You will need them. | City of Screams |
+| خالی شد؟ بگیر، دو شاجور از مه! | Empty? Here, take two of mine! | City of Screams |
+| جان محسن! لطیف! این تپه را مه در خوردی به شما نشان دادم. می‌دانم پای‌تان را کجا می‌مانید. | Jan Mohsen! Latif! I showed you this hill when you were boys. I know where you put your feet. | City of Screams |
+| اول دیوار، باز رخنه. ده‌ساله که بودی همین کار را می‌کردی. | First the wall, then the gap. You did that when you were ten. | City of Screams |
+| هر کاری که در خوردی می‌کردیم یادش است. یک کاری کن که هیچ وقت نکرده باشیم. | He knows everything we did as boys. Do something we never did. | City of Screams |
+| ما هیچ وقت از کسی کمک نخواستیم. | We never asked anybody for help. | City of Screams |
+| پس بخواه. مره به سنگر خالی دست راست روان کن. دو طرف را یک‌جا دیده نمی‌تواند. | Then ask. Send me to the empty sangar on the right. He cannot look two ways. | City of Screams |
+| رفتم. تا مه می‌رسم، چشمش را طرف خود نگاه کن. | Going. Keep his eyes on you until I am there. | City of Screams |
+| تو؟ طرف راست مه؟ از کی شما دو نفر... | You? On my right? Since when do you two... | City of Screams |
+| مرمی‌هایت در بوجی‌هایش می‌ماند. و ما او را زنده می‌خواهیم. | Your bullets stay in his sandbags. And we want him alive. | City of Screams |
+| طرف مه سیل می‌کند. حالا، گرگ! | He looks at me. Now, the wolf! | City of Screams |
+| دورش کنید! گرگ را از سرم دور کنید! | Take him off! Take the wolf off me! | City of Screams |
+| خلاص شد، قادر. | It is over, Qader. | City of Screams |
+| تو تنها هیچ وقت این‌قدر هوشیار نبودی. | You were never this clever alone. | City of Screams |
+| نه. و امشب تنها نبودم. | No. And tonight I was not alone. | City of Screams |
+| قادر. تو به صخره بودا مواد انفجاری بسته کردی و گفتی این دره گروگان تو است. | Qader. You tied explosives to the cliff of the Buddhas and called this valley your hostage. | City of Screams |
+| آرد چهل خانواده را پیش از زمستان بردی. همه‌اش در کتابچه‌ام نوشته است، بوجی به بوجی. | You took the flour of forty families before the winter. It is all in my book, sack by sack. | City of Screams |
+| نام مره در لست نوشتی، چون معلم استم. بیست و سه نفر ما در مغاره زندگی کردیم. | You wrote my name on a list because I teach. Twenty-three of us lived in a cave. | City of Screams |
+| و برادرم؟ عنایت کجاست؟ | And my brother? Where is Enayat? | City of Screams |
+| در شمال. زنده است. او را از مه کرده زیادتر کار دارند. | In the north. Alive. They need him more than they ever needed me. | City of Screams |
+| نفرهایت برای هر بوجی که بردند یک رسید دادند. این هم رسید تو. تسلیم شد: یک قومندان. | Your men gave us a paper for every sack they took. Here is yours. Received: one commander. | City of Screams |
+| اینجا هیچ‌کس تو را نمی‌زند. در زیرزمینی می‌شینی و کچالوی ما را می‌خوری، تا دره سرت فیصله کند. | Nobody here shoots you. You sit in a cellar and eat our potatoes, until the valley can judge you. | City of Screams |
+| تیلفون او. | His telephone. | City of Screams |
+| بامیان؟ ... بامیان، جواب بده! | Bamyan? ... Bamyan, answer! | City of Screams |
+| هیچ‌کس جواب نمی‌دهد. | Nobody answers. | City of Screams |
+| پایین را سیل کن. سر هر بام یک چراغ. | Look down. A lamp on every roof. | City of Screams |
+| گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم. | After Gholghola, I said. Now I drive. | City of Screams |
+| شمال. | North. | City of Screams |
+| از تونل تا زیرزمینی جوی شهر برو | Follow the tunnel to the cellar under Joy-e Shahr | City of Screams |
+| رفیق‌هایت از پشتت می‌آیند | Your friends walk behind you | City of Screams |
+| به جوی شهر بالا شو | Climb up into Joy-e Shahr | City of Screams |
+| پیش زینه برو و {E} را بزن | Go to the ladder and press {E} | City of Screams |
+| با چراغت به کاکا قربان اشاره بده | Give Kaka Qurban the sign with your lamp | City of Screams |
+| تا لب خانه‌ها برو و {E} را بزن | Go to the edge of the houses and press {E} | City of Screams |
+| از پای تپه تا جویچه آخر برو | Go along the foot of the hill to the last ditch | City of Screams |
+| از خط روی زمین برو. {Shift} را بگیر و بدو | Follow the line on the ground. Hold {Shift} to run | City of Screams |
+| تا تیر شدن موترها خم باش | Keep down until the trucks have passed | City of Screams |
+| با {C} خم شو. شور نخور | {C} to crouch. Do not move | City of Screams |
+| تا نور پشت گرگک است، به دفتر تکت برس | Reach the ticket office while the light follows Gorgak | City of Screams |
+| بدو، و در روشنی نیا | Run, and keep out of the beam | City of Screams |
+| منتظر فیر باش | Wait for the shot | City of Screams |
+| در جویچه بمان | Stay in the ditch | City of Screams |
+| به دفتر تکت برس | Reach the ticket office | City of Screams |
+| حالا تاریک است. بدو | It is dark now. Run | City of Screams |
+| دروازه و حویلی را بگیر | Take the gate and the yard | City of Screams |
+| پیره‌دار مانده: (…). از پشت پناه فیر کن. {Z} رفیق‌ها را پیش روان می‌کند | Guards left: (…). Shoot from behind cover. {Z} sends your friends ahead | City of Screams |
+| پیره‌دار مانده: ۱. از پشت پناه فیر کن. {Z} رفیق‌ها را پیش روان می‌کند | Guards left: 1. Shoot from behind cover. {Z} sends your friends ahead | City of Screams |
+| موتر (…) از (…). مرد پشت ماشیندار را وقت پر کردن بزن، یا خود موتر را | Truck (…) of (…). Shoot the man at the gun while he loads, or the truck itself | City of Screams |
+| موتر ۱ از ۱. مرد پشت ماشیندار را وقت پر کردن بزن، یا خود موتر را | Truck 1 of 1. Shoot the man at the gun while he loads, or the truck itself | City of Screams |
+| سنگر پایین را بگیر | Take the lower sangar | City of Screams |
+| پیره‌دار مانده: (…). راه از پشتش بالا می‌رود | Guards left: (…). The path goes on behind it | City of Screams |
+| پیره‌دار مانده: ۱. راه از پشتش بالا می‌رود | Guards left: 1. The path goes on behind it | City of Screams |
+| سنگر بالا را بگیر | Take the upper sangar | City of Screams |
+| پیره‌دار مانده: (…). بعد از آن سر تپه است | Guards left: (…). After it comes the top | City of Screams |
+| پیره‌دار مانده: ۱. بعد از آن سر تپه است | Guards left: 1. After it comes the top | City of Screams |
+| پیش مردی برو که دست‌هایش بالا است | Go to the man with his hands up | City of Screams |
+| در حویلی ایستاده و فیر نمی‌کند | He stands in the yard and does not shoot | City of Screams |
+| سر تپه پیش قادر برو | Get to Qader at the top | City of Screams |
+| خوب فیر می‌کند. پشت دیوارها باش | He shoots well. Keep behind the walls | City of Screams |
+| رفیقت را به سنگر خالی دست راست روان کن | Send your friend to the empty sangar on the right | City of Screams |
+| {Z} را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و «آنجا بروین» را انتخاب کن | Hold {Z}, look at the marked sandbags and choose Go there | City of Screams |
+| گرگک را سر قادر روان کن | Send Gorgak at Qader | City of Screams |
+| تا قادر طرف رفیقت سیل می‌کند، {1} را بزن | Press {1} while Qader looks at your friend | City of Screams |
+| تفنگ قادر را بگیر | Take Qader's rifle | City of Screams |
+| افتاده و زنده است. پیشش برو و {E} را بزن | He is down and alive. Go to him and press {E} | City of Screams |
+| تیلفون او را جواب بده | Answer his telephone | City of Screams |
+| در سنگر زنگ می‌زند. {E} را بزن | It rings in the sangar. Press {E} | City of Screams |
+| بالا شو | Climb up | City of Screams |
+| چراغ را بالا کن | Raise the lamp | City of Screams |
+| تفنگش را بگیر | Take his rifle | City of Screams |
+| گوشی را بردار | Lift the handset | City of Screams |
+| مستقیم برو. همین یک راه است. | Straight on. There is only this one way. | City of Screams |
+| زینه در کنج است، زیر دریچه. | The ladder is in the corner, under the hatch. | City of Screams |
+| از خانه آخر تیر شو، جایی که دره تو را می‌بیند، و چراغ را بالا کن. باز کاکا شروع می‌کند. | Go past the last house, where the valley sees you, and raise the lamp. Then Kaka begins. | City of Screams |
+| تپه را طرف دست چپ بگیر و برو. نشانی جویچه را نشان می‌دهد. | Keep the hill on your left and go on. The mark shows the ditch. | City of Screams |
+| حالا طرف دفتر تکت بدو. نور پس می‌آید. | Run to the ticket office now. The light comes back. | City of Screams |
+| پشت یک چیز باش و وقتی سر بالا می‌کنند فیر کن. مه هم با تو فیر می‌کنم. | Stay behind something and shoot when they come up to look. I shoot with you. | City of Screams |
+| وقتی ماشیندار کلان چپ شد، برای پر کردن می‌خیزد. همان وقت فیر کن! | When the big gun is quiet he stands up to load. Then shoot! | City of Screams |
+| یکی‌شان در حویلی دست‌بالا ایستاده. برو ببین کی است. | One of them stands in the yard with his hands up. Go and see who he is. | City of Screams |
+| از راه بالا برو. اگر نگذاشتند سر بالا کنی، با اشاره دست ما را پیش روان کن. | Follow the path up. Send us ahead with the arm sign if they keep you down. | City of Screams |
+| دکمه اشاره را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و مره آنجا روان کن. | Hold the sign key, look at the sandbags with the mark, and send me there. | City of Screams |
+| حالا! گرگک را روان کن، طرف تو سیل نمی‌کند! | Now! Send Gorgak, he does not look at you! | City of Screams |
+| افتاد. برو و تفنگش را بگیر. | He is down. Go and take his rifle. | City of Screams |
+| پشت بوجی‌ها، سر صندوق زنگ می‌زند. | It rings behind the sandbags, on the crate. | City of Screams |
+| گیلاس ۱ | Glass 1 | City of Screams |
+| گیلاس ۲ | Glass 2 | City of Screams |
+| همین‌جا اشاره بده | Give the sign here | City of Screams |
+| جویچه آخر | Last ditch | City of Screams |
+| زیرزمینی جوی شهر | Cellar under Joy-e Shahr | City of Screams |
+| دفتر تکت | Ticket office | City of Screams |
+| دروازه | Gate | City of Screams |
+| سنگر پایین | Lower sangar | City of Screams |
+| سنگر بالا | Upper sangar | City of Screams |
+| سر تپه | The top | City of Screams |
+| سنگر خالی | Empty sangar | City of Screams |
+| تیلفون | Telephone | City of Screams |
+| نورافگن | Searchlight | City of Screams |
+| پیره‌دار | Guard | City of Screams |
+| {C}: خم شو. کسی که در تاریکی شور نخورد دیده نمی‌شود | {C}: crouch. Whoever does not move in the dark is not seen | City of Screams |
+| {RightClick} را بگیر تا نشانه بگیری، {Click} فیر، {R} پر کردن | Hold {RightClick} to aim, {Click} to shoot, {R} to load | City of Screams |
+| پشت بوجی یا دیوار {C}: آنجا به تو نمی‌خورد | {C} behind sandbags or a wall: they cannot hit you there | City of Screams |
+| رفیقت افتاده: پیشش برو و {E} را بزن تا بلند شود | A friend is down: go to him and press {E} to help him up | City of Screams |
+| {Z} را بگیر، طرف یک جا سیل کن و «آنجا بروین» را انتخاب کن | Hold {Z}, look at a place and choose Go there | City of Screams |
+| {1}: گرگک قادر را می‌اندازد | {1}: Gorgak pulls Qader down | City of Screams |
+| {1}: گرگک نزدیک‌ترین پیره‌دار را می‌اندازد | {1}: Gorgak pulls the nearest guard down | City of Screams |
+| نور پشت گرگک است | The light follows Gorgak | City of Screams |
+| رفیقت نشانه می‌گیرد | Your friend aims | City of Screams |
+| وقتی چراغ نزدیک می‌شود با {C} خم شو، و تا تیر نشده شور نخور. | Keep down with {C} when lights come near, and do not move until they have passed. | City of Screams |
+| پشت بوجی‌ها باش و بگذار رفیق‌هایت هم فیر کنند. مرد سر موتر را وقت پر کردن زده می‌توانی. | Stay behind the sandbags and let your friends shoot with you. The man on the truck can be hit while he loads. | City of Screams |
+| با {Z} رفیق‌هایت را پیش روان کن، و تا پیره‌دارها طرف آن‌ها سیل می‌کنند فیر کن. | Send your friends ahead with {Z}, and shoot while the guards look at them. | City of Screams |
+| تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را. | Do not go up to Qader alone. Send your friend to the empty sangar on the right with {Z}, then Gorgak with {1}. | City of Screams |
+| قادر تیزتر بود. می‌داند که تو چطور می‌آیی. | Qader was faster. He knows how you come. | City of Screams |
+| سر تپه افتادی. | You fell on the hill. | City of Screams |
+| دم صبح، سر شهر غلغله | At dawn, on top of Shahr-e Gholghola | City of Screams |
