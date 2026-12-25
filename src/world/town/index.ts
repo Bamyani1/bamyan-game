@@ -17,7 +17,7 @@ export const SPAN = [1, 4, 16], DROP0 = 170, DROP1 = 900;
 /** How far full and middle detail reach, metres. */ export const REACH = { low: [14, 380], medium: [22, 500], high: [32, 640], ultra: [32, 640] };
 interface Slot { lod: number; cx: number; cz: number; state: 0 | 1 | 2; mesh: THREE.Mesh | null; parked: number[]; items: Item[] }
 interface LayoutMsg { t: 'layout'; /** see street/goes.ts */ stalls: number[]; solid: number[]; flaps: number[]; /** front doors: x, y, z, yaw outwards */ doors: Float32Array; /** their width and height */ doorSize: Float32Array; /** front doors that open, see leaves.ts */ leaves: Float32Array; flues: number[]; fires: number[]; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; shops: Float32Array; rooms: Float32Array; soft: number[]; halls: Hall[]; seats: Seat[]; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
-let give: (t: TownTex) => void; /** The pictures of the town, for the villages too: they are big. */ export const townTex = new Promise<TownTex>((ok) => (give = ok));
+let give: (t: TownTex) => void; /** The pictures of the town, for the villages too: they are big. */ export const townTex = new Promise<TownTex>((ok) => (give = ok)); /** For a city without this town (bare.ts). */ export const giveTex = (t: TownTex) => give(t);
 export function create(g: Game): System {
   const w = g.world, root = new THREE.Group(); root.name = 'town'; g.scene.add(root);
   // kept free of trees and parked cars; the story places are fixed in layout.ts
