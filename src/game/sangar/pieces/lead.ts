@@ -23,10 +23,10 @@ export interface Soul { i: number; n: Person; band: number; does: Does; /** metr
 const GAP = 1.15, PACE = 3.3, _p = { x: 0, z: 0 }, _a = V(), _b = V(), UP = V(0, 1, 0), HANDS = 96;
 export class Lead {
   folk: Soul[] = []; way = new Way(); /** down on the ground, all who are on the rope */ halt = false; /** how fast they go hand over hand, m/s */ pace = PACE; /** places where nobody stops, not even when told to: the middle of a road */ open: (p: P2) => boolean = () => false;
-  onThere: (s: Soul) => void = () => {}; private head: (() => V3 | null) | null = null; private back = 1.7; private cord: Cord; private pts = Array.from({ length: HANDS }, () => V()); private hold: (() => V3) | null = null; private tied: { a: V3; b: V3 | (() => V3) } | null = null; private t = 0; /** 0..1, how hard the wind blows */ wind = 0.5;
+  onThere: (s: Soul) => void = () => {}; private head: (() => V3 | null) | null = null; /** metres from him to the first of them */ back = 1.7; private cord: Cord; private pts = Array.from({ length: HANDS }, () => V()); private hold: (() => V3) | null = null; private tied: { a: V3; b: V3 | (() => V3) } | null = null; private t = 0; /** 0..1, how hard the wind blows */ wind = 0.5;
   constructor(private m: Run, who: Who[], bands: number[]) {
     const g = m.g; let k = 0, left = bands[0]; who.forEach((w, i) => { if (left-- <= 0) { k++; left = (bands[k] ?? 99) - 1; } const n = m.person('soul' + i, w.model, w.name, { x: g.player.position.x, z: g.player.position.z, y: g.player.position.y, yaw: 0 }, { look: w.look }) as unknown as Person; const s: Soul = { i, n, band: k, does: 'rest', s: 0, home: { x: 0, z: 0, yaw: 0 }, low: false, lag: 0, clip: null, grip: 0 }; n.brain = (dt) => this.walk(s, dt); n.act = (r, dt) => this.hand(s, r, dt); this.folk.push(s); });
-    this.cord = new Cord(g, HANDS, 0.016); this.cord.o.visible = false; m.each((dt) => this.update(dt), true); m.after(() => { this.cord.end(); this.take(null); });
+    this.cord = new Cord(g, HANDS, 0.012); this.cord.o.visible = false; m.each((dt) => this.update(dt), true); m.after(() => { this.cord.end(); this.take(null); });
   }
   get line() { return this.folk.filter((s) => s.does === 'line'); }
   /** Everybody of these at his place at once, sitting low. */
@@ -50,7 +50,7 @@ export class Lead {
   /** One group goes along the tied rope. `home`: where each of them sits down at the other end. */
   send(band: number, home: (i: number) => { x: number; z: number; yaw: number }) { let s = -0.4; const last = this.line.reduce((k, q) => min(k, q.s), 99); if (last < 2) s = last - 2.4; for (const q of this.folk.filter((o) => o.band === band && o.does === 'rest').sort((a, b) => flat(a.n.position, this.way.start) - flat(b.n.position, this.way.start))) { q.home = home(q.i); q.does = 'line'; q.s = s; s -= GAP; } }
   /** His hand on the rope; null gives it back. */
-  take(at: (() => V3) | null) { const P = this.m.g.player as unknown as Posed; if (!!at === !!this.hold) return; this.hold = at; let w = 0; if (!at) { P.pose = null; const r = P.rig; if (r) r.palms[0].w = r.palms[1].w = 0; return; } P.pose = (r, dt) => { w = min(1, w + dt * 3); grab(r, w, false); }; }
+  take(at: (() => V3) | null) { const P0 = this.m.g.player as unknown as { crouching: boolean }, P = this.m.g.player as unknown as Posed; if (!!at === !!this.hold) return; this.hold = at; let w = 0; if (!at) { P.pose = null; const r = P.rig; if (r) r.palms[0].w = r.palms[1].w = 0; return; } P.pose = (r, dt) => { w = min(1, w + dt * 3); grab(r, w, false, P0.crouching); }; }
   /** Where his fist is. */
   fist(o = V()) { const P = this.m.g.player, r = (P as unknown as Posed).rig; return r ? r.root.localToWorld(r.palm(1, o)) : o.copy(P.position).setY(P.position.y + 1); }
   private walk(s: Soul, dt: number) {
@@ -63,7 +63,7 @@ export class Lead {
   /** How far the one before him is. */
   private front(s: Soul) { let k = 1e9; for (const q of this.folk) if (q !== s && q.does === 'line' && q.s > s.s && q.s < k) k = q.s; return k; }
   private pose(s: Soul, clip: string | null) { if (s.clip === clip) return; s.clip = clip; void s.n.play(clip, clip ? { loop: true } : undefined); }
-  private hand(s: Soul, r: Rig, dt: number) { const on = s.does === 'line' && s.s > -0.3; s.grip += ((on ? 1 : 0) - s.grip) * (1 - exp(-6 * dt)); if (s.grip < 0.01 && r.palms[1].w < 0.01) return; grab(r, s.grip, s.i % 3 === 1 && on && !s.low && this.wind > 0.45); }
+  private hand(s: Soul, r: Rig, dt: number) { const on = s.does === 'line' && s.s > -0.3; s.grip += ((on ? 1 : 0) - s.grip) * (1 - exp(-6 * dt)); if (s.grip < 0.01 && r.palms[1].w < 0.01) return; grab(r, s.grip, s.i % 3 === 1 && on && !s.low && this.wind > 0.45, s.clip === 'crouch_idle'); }
   private update(dt: number) {
     this.t += dt; const h = this.head?.(); if (h) this.way.add(h.x, h.z); const o = this.cord.o, W = this.m.g.world, pts = this.pts, sway = (i: number) => sin(this.t * 2.6 + i * 0.7) * 0.05 * this.wind; let n = 0; const put = (p: V3) => { if (n < HANDS) pts[n++].copy(p); };
     if (h) { const l = this.line.filter((s) => s.s > -0.3).sort((a, b) => b.s - a.s); put(this.fist(_a)); let last = _b.copy(_a).clone(); for (const s of l) { const p = palm(s.n, V()), y = min(0.22, 0.05 + last.distanceTo(p) * 0.05); for (const f of [0.33, 0.67]) { _a.lerpVectors(last, p, f); _a.y -= y; _a.x += sway(n); put(_a); } put(p); last = p; } }
@@ -74,8 +74,8 @@ export class Lead {
 /** The fist of somebody on the rope; far off his side is enough. */
 function palm(n: Person, o: V3) { const r = n.rig; if (r && n.camD < 30) return r.root.localToWorld(r.palm(1, o)); return o.set(n.position.x - cos(n.yaw) * 0.24, n.position.y + 0.9, n.position.z + sin(n.yaw) * 0.24); }
 /** The right hand round the rope at the hip; `shield`: the other arm before the eyes. */
-function grab(r: Rig, w: number, shield: boolean) {
-  const [l, k] = r.palms; k.p.set(-0.24, 0.96, 0.3); k.f.set(0.35, 0.1, 0.93).normalize(); k.n.set(0.93, -0.1, -0.35).normalize(); k.dir = 0.8; k.grip = 0.95; k.w = w; const to = shield ? w : 0; l.w += (to - l.w) * 0.12; if (l.w < 0.01) { l.w = 0; return; } l.p.set(-0.02, 1.6, 0.27); l.f.set(-0.95, 0.15, 0.1).normalize(); l.n.set(-0.1, 0, -1); l.dir = 0.8; l.grip = 0.15;
+function grab(r: Rig, w: number, shield: boolean, low: boolean) {
+  const [l, k] = r.palms; k.p.x = -0.24; k.p.z = 0.3; k.p.y += ((low ? 0.6 : 0.96) - k.p.y) * (w < 0.1 ? 1 : 0.15); k.f.set(0.35, 0.1, 0.93).normalize(); k.n.set(0.93, -0.1, -0.35).normalize(); k.dir = 0.8; k.grip = 0.95; k.w = w; const to = shield ? w : 0; l.w += (to - l.w) * 0.12; if (l.w < 0.01) { l.w = 0; return; } l.p.set(-0.02, 1.6, 0.27); l.f.set(-0.95, 0.15, 0.1).normalize(); l.n.set(-0.1, 0, -1); l.dir = 0.8; l.grip = 0.15;
 }
 /** Places round a stone, on the side of `yaw`, in rows. */
 export const nest = (x: number, z: number, yaw: number) => (i: number) => { const row = i % 3, k = (i / 3) | 0, a = yaw + (k - 3.5) * 0.34 + row * 0.13, r = 2.2 + row * 1.25; return { x: x + sin(a) * r, z: z + cos(a) * r, yaw: atan2(-sin(a), -cos(a)) }; };
