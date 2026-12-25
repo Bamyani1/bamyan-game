@@ -6,9 +6,10 @@ import type { Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { Hands, V, clamp, ease, palmAt } from '../hands';
 import { mesh, std } from '../things';
-import type { Pair } from '../../../core/read';
+import { digits, type Pair } from '../../../core/read';
 const rnd = (a: number, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 /** What visitors leave behind: how many of each, and afghani for a piece. */
+const KINDS_FA = ['بوتل', 'قوطی', 'پاکت', 'خریطه'];
 const KINDS = ['bottle', 'can', 'packet', 'bag'] as const, SET: number[] = [0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3], EACH = 10, /** metres on foot from the warden to the last piece */ WALK = 58;
 /** Creased foil or thin plastic: a ball pressed out of shape. */
 function crease(r: number, flat: number, seed: number, long = 1) { const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, n = 0.72 + 0.32 * Math.abs(Math.sin(x * 7 + seed) * Math.cos(z * 6 + y * 5 + seed * 2)); p.setXYZ(i, x * r * n * long, (y * n * flat + flat * 0.8) * r, z * r * n); } g.computeVertexNormals(); return g; }
@@ -17,11 +18,11 @@ const MATS = () => [std(0xa9cfe0, 0.18, { transparent: true, opacity: 0.62, side
 interface Bit { o: THREE.Object3D; k: number; p: THREE.Vector3; v: THREE.Vector3; t: number; got: boolean; lost: boolean }
 /** With a warden of the national park along the bank of Band-e Haibat: find what visitors left, and catch the bags before the wind has them in the lake. */
 export class Shore extends Act {
-  info: Info = { id: 'shore', title: 'A clean shore', dari: 'پاک کردن لب بند', icon: 'bag', note: 'Help the warden of the national park at Band-e Haibat: find what visitors left at the water. The wind takes the bags, so be quick. 10 afghani a piece.', hours: [7, 18.5] };
+  info: Info = { id: 'shore', title: 'A clean shore', dari: 'پاک کردن لب بند', icon: 'bag', note: ['Help the warden of the national park at Band-e Haibat: find what visitors left at the water. The wind takes the bags, so be quick. 10 afghani a piece.', 'با نگهبان پارک ملی در بند هیبت کمک کن: چیزهایی را که مهمان‌ها لب آب مانده‌اند پیدا کن. باد خریطه‌ها را می‌برد، زود باش. هر توته ۱۰ افغانی.'], hours: [7, 18.5] };
   locks = false; r = 2.6; room: [number, number] = [2, 1.2]; sight = 130; bits: Bit[] = []; n = 0; private lost = 0; /** pieces he has the money for */ private paid = 0; private grab = -1; private cur: Bit | null = null; private sack: THREE.Mesh | null = null; private hint = 0; private gust = 6; private far = 0; private told = 0;
-  protected spent = 'The shore is clean, come back tomorrow';
+  protected spent: Pair = ['The shore is clean, come back tomorrow', 'لب آب پاک است، صبا باز بیا'];
   find(): Spot { const w = this.g.world, q = w.amir?.points.find((p) => p.k === 'boat_rental') ?? { x: 300, z: 18700 }, here = { x: q.x, z: q.z, y: w.heightAt(q.x, q.z), yaw: 0 }; if (!w.known(q.x, q.z)) return here; const s = this.L.clearing('shore_warden', q.x + 14, q.z + 10); return s; }
-  label() { return 'Help clean the shore, 10 afghani a piece'; }
+  label(): Pair { return ['Help clean the shore, 10 afghani a piece', 'لب آب را پاک کن، هر توته ۱۰ افغانی']; }
   private dry(x: number, z: number) { const w = this.g.world; return w.known(x, z) && w.wetAt(x, z) < 0.2 && w.slopeAt(x, z) < 0.35; }
   /** Metres to the water, up to r. */
   private toWater(x: number, z: number, r = 26) { const w = this.g.world; for (let d = 1; d < r; d += 1.5) for (let i = 0; i < 12; i++) if (w.wetAt(x + Math.sin(i * 0.5236) * d, z + Math.cos(i * 0.5236) * d) > 0.5) return d; return r; }
@@ -58,20 +59,20 @@ export class Shore extends Act {
   near(p: V3) { let d = 1e9, r: Bit | null = null; for (const b of this.bits) if (!b.got && !b.lost) { const q = Math.hypot(b.p.x - p.x, b.p.z - p.z); if (q < d) { d = q; r = b; } } return r && { b: r, d }; }
   get left() { return this.bits.filter((b) => !b.got && !b.lost).length; }
   tick(dt: number) {
-    if (dt <= 0) return; const g = this.g, P = this.L.hero, p = P.position, i = g.input; this.blow(dt); let main: [string, string] | undefined; const q = this.near(p);
+    if (dt <= 0) return; const g = this.g, P = this.L.hero, p = P.position, i = g.input; this.blow(dt); let main: [string, Pair] | undefined; const q = this.near(p);
     if (this.grab >= 0) { const o = this.grab; this.grab += dt / 0.95; const b = this.cur!; if (o < 0.45 && this.grab >= 0.45) { b.got = true; g.audio.play('cloth', { pos: p }); } if (this.grab >= 1) { b.o.visible = false; this.cur = null; this.grab = -1; this.n++; P.setControl(true); this.L.rest(-0.4); this.word(); } }
-    else if (q && q.d < 1.5) { main = ['E', `Pick up the ${KINDS[q.b.k]}`]; if (i.pressed('KeyE')) { this.grab = 0; this.cur = q.b; q.b.v.set(0, 0, 0); P.setControl(false); } }
+    else if (q && q.d < 1.5) { main = ['E', [`Pick up the ${KINDS[q.b.k]}`, `${KINDS_FA[q.b.k]} را بگیر`]]; if (i.pressed('KeyE')) { this.grab = 0; this.cur = q.b; q.b.v.set(0, 0, 0); P.setControl(false); } }
     if (this.hint > 0 && (this.hint -= dt) <= 0) g.ui.unmark('shore'); if (i.pressed('KeyQ') && q && this.hint <= 0 && this.grab < 0) { this.hint = 5; const s = this.first(p)!, b = s.b; g.ui.mark({ id: 'shore', pos: () => _v.copy(b.p).setY(b.p.y + 0.8), kind: 'objective' }); void g.ui.say('The park warden', s.d < 20 ? ['There, do you see it?', 'آنجا، می‌بینی؟'] : ['There is another one further along the shore.', 'یکی دیگر پیشتر لب آب است.'], undefined, 2); }
     if (this.sack) this.sack.scale.setScalar(0.5 + 0.5 * clamp(this.n / 9)); this.far = Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 125 ? this.far + dt : 0; if (this.far > 3) { this.L.stop(); return; } if (!this.left && this.grab < 0) { this.finish(); return; }
-    this.L.ui.panel({ title: this.info.title, note: `${this.n} in the sack, ${this.left} still lie on the shore${this.lost ? `, ${this.lost} in the lake` : ''}`, main, keys: [['Q', 'Ask the warden where'], ['X', 'Stop and be paid']] });
+    this.L.ui.panel({ title: [this.info.title, this.info.dari], note: [`${this.n} in the sack, ${this.left} still lie on the shore${this.lost ? `, ${this.lost} in the lake` : ''}`, `${digits(this.n)} در بوجی، ${digits(this.left)} هنوز لب آب است${this.lost ? `، ${digits(this.lost)} در بند` : ''}`], main, keys: [['Q', ['Ask the warden where', 'از نگهبان پرسان کن کجاست']], ['X', ['Stop and be paid', 'بس کن و پیسه‌ات را بگیر']]] });
   }
   /** What she tells on the way. */
   private word() { const T: Pair[] = [['This is the first national park of the country, since 2009.', 'اینجا اولین پارک ملی وطن است، از سال ۲۰۰۹.'], ['The lakes build their own walls. The stone in the water makes them grow a little every year.', 'بندها دیوار خود را خودشان می‌سازند. از سنگی که در آب است، هر سال یک کمی بلندتر می‌شود.'], ['People come from far away to see this blue water. But some of them leave their rubbish here.', 'مردم از راه دور می‌آیند که این آب آبی را ببینند. مگر بعضی‌ها کثافت خود را همینجا می‌مانند.']]; if (this.n % 3 === 0 && this.told < T.length) void this.g.ui.say('The park warden', T[this.told++]); }
-  private finish() { this.closed = true; const pay = (this.n - this.paid) * EACH + (this.lost ? 0 : 30); this.paid = this.n; this.L.pay(pay, this.lost ? 'A clean shore' : 'A clean shore, and nothing in the lake'); this.L.done('shore', this.n); this.L.friend('The park warden', 1); void this.g.ui.say('The park warden', ['Look how clean it is now. Thank you.', 'ببین چقدر پاک شد. تشکر.'], undefined, 4); this.L.stop(); }
+  private finish() { this.closed = true; const pay = (this.n - this.paid) * EACH + (this.lost ? 0 : 30); this.paid = this.n; this.L.pay(pay, this.lost ? ['A clean shore', 'لب آب پاک شد'] : ['A clean shore, and nothing in the lake', 'لب آب پاک شد و هیچ چیز در بند نیفتاد']); this.L.done('shore', this.n); this.L.friend('The park warden', 1); void this.g.ui.say('The park warden', ['Look how clean it is now. Thank you.', 'ببین چقدر پاک شد. تشکر.'], undefined, 4); this.L.stop(); }
   pose(_r: Rig, h: Hands) { h.body(1, V(-0.29, 0.78, 0.08), { f: V(0, -1, 0.05), n: V(1, 0, 0), grip: 0.95 }); if (this.grab < 0) return; const k = ease(this.grab / 0.42) * (1 - ease((this.grab - 0.5) / 0.4)); h.crouch(0.75 * k); h.bend(0.55 * k); h.look = -0.5 * k; const u = ease((this.grab - 0.5) / 0.3); h.body(0, V(0.2, 0.75, 0.25).lerp(V(0.12, 0.1, 0.5), k).lerp(V(-0.16, 0.8, 0.22), u), { f: V(-0.2, -0.85, 0.5), n: V(-0.3, -0.5, -0.6), grip: this.grab > 0.42 ? 0.85 : 0.25, quick: 22 }); }
   posed(r: Rig) { if (this.sack) { palmAt(r, 1, this.sack.position); this.sack.rotation.y = this.L.hero.yaw; } if (this.cur && this.grab > 0.42) palmAt(r, 0, this.cur.o.position); }
   knocked() { return true; }
-  end() { if (this.grab >= 0) { this.L.hero.setControl(true); if (this.cur) { this.cur.got = true; this.cur.o.visible = false; this.n++; } } this.grab = -1; this.cur = null; this.hint = 0; this.g.ui.unmark('shore'); if (this.sack) this.sack.visible = false; /* he stops early: the pieces in the sack are paid */ const n = this.n - this.paid; if (n > 0) { this.paid = this.n; this.L.pay(n * EACH, `${n} piece${n === 1 ? '' : 's'} from the shore`); } }
+  end() { if (this.grab >= 0) { this.L.hero.setControl(true); if (this.cur) { this.cur.got = true; this.cur.o.visible = false; this.n++; } } this.grab = -1; this.cur = null; this.hint = 0; this.g.ui.unmark('shore'); if (this.sack) this.sack.visible = false; /* he stops early: the pieces in the sack are paid */ const n = this.n - this.paid; if (n > 0) { this.paid = this.n; this.L.pay(n * EACH, [`${n} piece${n === 1 ? '' : 's'} from the shore`, `${digits(n)} توته از لب آب`]); } }
   hide() { if (this.n) this.closed = true; for (const b of this.bits) { b.o.removeFromParent(); (b.o as THREE.Mesh).geometry.dispose(); } this.bits = []; if (this.sack) { this.sack.removeFromParent(); this.sack.geometry.dispose(); } this.sack = null; super.hide(); }
 }
 const _v = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);

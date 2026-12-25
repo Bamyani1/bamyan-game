@@ -419,12 +419,6 @@
 "slot": 3.030091,
 "takes": 5
 },
-"radio": {
-"loop": [
-0.12,
-19.862063
-]
-},
 "rooster": {
 "slot": 3.29,
 "takes": 6
@@ -1279,6 +1273,68 @@
 "loop": [
 0.12,
 3.385556
+]
+},
+"wolf_howl": {
+"slot": 4.75,
+"takes": 4
+},
+"wolf_growl": {
+"slot": 2.55,
+"takes": 4
+},
+"wolf_bark": {
+"slot": 0.47,
+"takes": 5
+},
+"wolf_yelp": {
+"slot": 0.45,
+"takes": 4
+},
+"wolf_pant": {
+"loop": [
+0.12,
+9.0
+]
+},
+"wolf_paws": {
+"slot": 0.2,
+"takes": 10
+},
+"plane_horn": {
+"loop": [
+0.12,
+2.0
+]
+},
+"plane_run": {
+"rpm": 2275,
+"loop": [
+0.12,
+13.977891
+]
+},
+"plane_start": {},
+"plane_idle": {
+"rpm": 720,
+"loop": [
+0.12,
+8.992086
+]
+},
+"plane_low": {
+"rpm": 1170,
+"loop": [
+0.12,
+4.185646
+]
+},
+"plane_touch": {},
+"plane_in": {
+"rpm": 2350,
+"loop": [
+0.12,
+20.000794
 ]
 }
 }

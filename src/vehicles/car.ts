@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type RAPIER_T from '@dimforge/rapier3d-compat';
 import type { Game, Surface, Vehicle, VehicleAi, VehicleKind, VehicleSpawn } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
+import { cabinOf, doorOf, seatAt } from './riders';
+import type { Cabin } from '../actors/board';
 import { BASE, SPECS, GRIP, SLIP, clamp, wrap, type Look, type Spec } from './specs';
 import { TURNS, Visual, type Model, type Models } from './model';
 import type { Rig } from '../actors/rig';
@@ -69,7 +71,7 @@ export class Car implements Vehicle {
   barTurn(o: THREE.Vector3) { const f = this.model.fork; return f ? o.applyAxisAngle(f.axis, this.steer) : o; }
   handAt(i: number, out: THREE.Vector3) { const o = gripAt(this.look, i, out), f = this.model.fork; return o && f ? this.barTurn(o.sub(f.pos)).add(f.pos) : o; }
   private crew(dt: number, V: number) {
-    const R = this.x.models.riders; if (!R.ready) return; const S = this.spec, D = this.vis.driver; if (D.rotation.x) { D.rotation.x = 0; D.position.set(...S.seat); } let pose: Pose = S.bike || this.kind === 'zarang' ? 'ride' : 'drive', st = 0, k = 0; if (S.bike) { this.stand = V < 0.6 ? this.stand + dt : 0; if (this.stand > 0.25) { pose = 'foot'; k = 1; } else if (this.mute) { pose = 'pedal'; this.turns = (this.turns + 1 - ((V * dt) / 4.7) % 1) % 1; st = (this.turns * TURN) | 0; k = 2 + st; } }
+    const R = this.x.models.riders; if (!R.ready) return; const S = this.spec, D = this.vis.driver; if (D.rotation.x) { D.rotation.x = 0; D.position.set(...S.seat); } let pose: Pose = S.bike || this.look === 'cargo' ? 'ride' : 'drive', st = 0, k = 0; if (S.bike) { this.stand = V < 0.6 ? this.stand + dt : 0; if (this.stand > 0.25) { pose = 'foot'; k = 1; } else if (this.mute) { pose = 'pedal'; this.turns = (this.turns + 1 - ((V * dt) / 4.7) % 1) % 1; st = (this.turns * TURN) | 0; k = 2 + st; } }
     if (pose === 'drive' && this.model.wheel && this.camD < 18) { /* close by, his hands go along with the wheel */ const w = (this.steer * TURNS) / WIND, now = this.pose1 >= 8 && this.pose1 < 8e3 ? (this.pose1 >> 3) - 50 : 0; st = Math.abs(w - now) > 0.7 ? clamp(Math.round(w), -4, 4) : now; k = 50 + st; }
     k = k * 8 + this.pass; if (k === this.pose1) return; const g = R.crew(this.look, S.seat, this.kind === 'police' ? -1 : this.who, pose, st, pose === 'drive' ? this.pass : 0, this.model.wheel); if (g) { this.pose1 = k; this.vis.rider(g); }
   }
@@ -118,7 +120,7 @@ export class Car implements Vehicle {
     const P = this.body.translation(), l = this.body.linvel(), hw = this.model.hw, hl = this.model.hl, R = this.x.roads; let vx = l.x, vz = l.z;
     for (const k of [0, 1]) {
       const v = k ? vz : vx, s = Math.sign(v), half = Math.abs(k ? this.fwd.z : this.fwd.x) * hl + Math.abs(k ? this.left.z : this.left.x) * hw + 0.3, far = (v * v) / 14 + Math.abs(v) / 30; if (Math.abs(v) < 0.05) continue; const at = (d: number) => (k ? R.has(P.x, P.z + s * (d + 15.5)) : R.has(P.x + s * (d + 15.5), P.z)); /* the unseen wall stands 14 m inside the edge (world/terrain.ts, fence): stop before it, and do not crash into nothing */ if (at(half + far)) continue;
-      let a = -half, b = half + far; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (at(m)) a = m; else b = m; } const most = Math.sqrt(14 * Math.max(0, a - half)); if (Math.abs(v) <= most) continue; if (k) vz = s * most; else vx = s * most; if (this.driver === 'player' && this.x.g.time > this.told) { this.told = this.x.g.time + 60; this.x.g.ui.toast('End of the map', 'No road leads further here'); }
+      let a = -half, b = half + far; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (at(m)) a = m; else b = m; } const most = Math.sqrt(14 * Math.max(0, a - half)); if (Math.abs(v) <= most) continue; if (k) vz = s * most; else vx = s * most; if (this.driver === 'player' && this.x.g.time > this.told) { this.told = this.x.g.time + 60; this.x.g.ui.toast(['End of the map', 'آخر نقشه'], ['No road leads further here', 'از اینجا پیش سرک نیست']); }
     }
     if (vx !== l.x || vz !== l.z) this.body.setLinvel({ x: vx, y: l.y, z: vz }, true);
   }
@@ -167,8 +169,11 @@ export class Car implements Vehicle {
   sync(alpha: number) {
     if (!this.kin) { const t = this.body.translation(), r = this.body.rotation(); this.cp.set(t.x, t.y, t.z); this.cq.set(r.x, r.y, r.z, r.w); } this.root.position.lerpVectors(this.pp, this.cp, alpha); this.root.quaternion.slerpQuaternions(this.pq, this.cq, alpha); if (this.spec.bike) this.root.quaternion.multiply(q2.setFromAxisAngle(ZA, -(this.leanP + (this.lean - this.leanP) * alpha))); this.position.copy(this.root.position); this.root.updateMatrixWorld();
   }
-  /** front doors, left and right: 1 to open, 0 to shut */ door = [0, 0];
-  private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 2; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door_open', { pos: this.position, vol: 0.8 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
+  /** the four doors, front left and right, behind left and right: 1 to open, 0 to shut */ door = [0, 0, 0, 0]; private rooms: (Cabin | null)[] = [];
+  /** For whoever gets in, by seat (seatAt): actors/board.ts. Nothing for what one sits astride. */
+  cabin(k = 0) { if (this.spec.bike || this.look === 'cargo') return null; if (this.rooms[k] !== undefined) return this.rooms[k]; const at = seatAt(this.look, this.spec, k), row = k > 1 ? 2 : 0, i = (s: number) => row + (s > 0 ? 0 : 1); return (this.rooms[k] = at && { root: this.root, ...cabinOf(this.look, this.spec, this.model, k), open: (s) => this.vis.open[i(s)], move: (s, o) => { this.door[i(s)] = o ? 1 : 0; } }); }
+  /** The door to that seat, 0 to 3. */ way(k: number) { const at = seatAt(this.look, this.spec, k); return at && doorOf(this.spec, k, at); }
+  private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 4; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door_open', { pos: this.position, vol: 0.8 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
   /** wet earth on the lower body, 0 to 1 */ mud = 0; /** how much of the snow that lies everywhere is off this vehicle, 0 to 1 */ bare = -1;
   /** Mud flies up from wet ground, dries to dust and washes off in rain and water. Snow stays on what is parked and blows off what drives. */
   private soil(dt: number, V: number) {

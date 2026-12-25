@@ -59,8 +59,6 @@ export class Ambience {
     const spot = (name: string, p: { x: number; y: number; z: number }, vol: number, ref: number, reach: number, a: number, b: number) => this.spots.push({ name, x: p.x, y: p.y, z: p.z, vol, ref, reach, a, b, h: null });
     for (const [name, x, z, up, vol, ref, reach, a, b] of WORK) spot(name, { x, z, y: w.heightAt(x, z) + up }, vol, ref, reach, a, b);
     for (const [name, at, vol, ref, reach, a, b] of AT) { const p = w.anchors.get(at); if (p) spot(name, { x: p.x, y: p.y + 0.9, z: p.z }, vol, ref, reach, a, b); }
-    for (const x of [120, 610, 1010]) spot('radio', by(x, -245), 0.42, 3, 60, 7, 21);
-    const th = w.anchors.get('teahouse_door'); if (th) spot('radio', { x: th.x, y: th.y + 2, z: th.z }, 0.42, 3, 60, 7, 21);
     const tin = w.anchors.get('tinsmith_seat'); this.forges.push(tin ? { x: tin.x, y: tin.y + 0.5, z: tin.z } : by(300, -250), by(820, -250));
     // the named buildings: what is heard outdoors stands in front of the house, a hospital's generator in its yard or behind it
     for (const q of PLACES(nameId)) {
