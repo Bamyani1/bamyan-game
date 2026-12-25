@@ -7,7 +7,7 @@ import { freeSpot, lamp, onRoad, outside, phone, relic, sack, spot, vec } from '
 import { BIKE, Run, Stop, type Mission } from './run';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
-import { kitOf, SANGAR, Tale } from './sangar';
+import { kitOf, SANGAR, Tale } from './sangar'; import { wolfKit } from './team/wolf';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -101,4 +101,4 @@ class Missions implements MissionsApi {
   private wasBusy = false;
 }
 const NEXT: Record<string, string> = { chai: 'Go home', kachalu: 'Kaka Qurban is waiting in the potato field', niche: 'Ustad Zahra is waiting at the great niche', dust: 'Go back to the great niche', gholghola: 'The thieves are at Shahr-e Gholghola', light: 'The pickup is at Gholghola', race: 'Six motorbikes stand on the road below the cliff', photo: 'Ustad Zahra is waiting at the cultural centre', guest: 'Kaka Qurban wants to show you a very clean car', lamb: 'Your number is on the wall. Somebody may call tonight', hot: 'A painted truck waits in the upper village in the west, full of potatoes', ledge: 'Nilofar is waiting under Shahmama, with a rope', road: 'It snowed all night. Kaka Qurban has made tea, and the telephone is ringing', flame: 'The valley has no power tonight. Ustad Zahra is waiting at the great niche' };
-export function create(g: Game): System { const m = new Missions(g); g.missions = m; return { name: 'missions', init: () => m.init(), warm: async () => { const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`))); return [...l.filter((o) => !!o), mesh(naanGeo(), naanMat()), mesh(rugGeo(), rugMat()), item('bolani'), item('leek'), mesh(football().geo, football().mat), ...wares(), ...ovenware(), ...Object.values(mats()).map((k) => mesh(note(), k as Material)), sack(), relic(), lamp(), phone(), item('tea'), new Puffs(1, 0xffffff, 0.3, 0.3, 1, 0.3).o, ...(await kitOf())]; }, update: (dt) => m.update(dt) }; }
+export function create(g: Game): System { const m = new Missions(g); g.missions = m; return { name: 'missions', init: () => m.init(), warm: async () => { const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`))); return [...l.filter((o) => !!o), mesh(naanGeo(), naanMat()), mesh(rugGeo(), rugMat()), item('bolani'), item('leek'), mesh(football().geo, football().mat), ...wares(), ...ovenware(), ...Object.values(mats()).map((k) => mesh(note(), k as Material)), sack(), relic(), lamp(), phone(), item('tea'), new Puffs(1, 0xffffff, 0.3, 0.3, 1, 0.3).o, ...(await wolfKit(g)), ...(await kitOf())]; }, update: (dt) => m.update(dt) }; }
