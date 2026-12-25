@@ -3131,6 +3131,15 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."
 - داستان‌تان می‌ماند. : "Your story is kept." : under Free play in the title menu, shorter now
 
+### the whole experience: pause card, end of a mission, free play (src/ui/now.ts, src/game/missions.ts, src/ui/index.ts)
+
+New text, needs a Dari check:
+- Sangar: mission 1 of 7 / سنگر: ماموریت ۱ از ۷
+- Sangar: the next mission / سنگر: ماموریت بعدی
+- Sangar: all missions done / سنگر: همه ماموریت‌ها خلاص شد
+- Next: (name of the mission), on the card at the end of a mission / بعدی: (نام ماموریت)
+- Close by: (name of a thing to do) / نزدیک: (نام کار)
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
