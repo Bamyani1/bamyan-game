@@ -20,5 +20,6 @@ export interface City {
   /** null: every spot is full */ streets: Street[] | null; places: Place[];
   /** the streets whose houses have shops by now, all if absent */ shops?: string[];
   /** dust that always hangs in the air: 0 (default) none, 1 as brown as the ground */ haze?: number;
+  /** burnt brick is yellow-grey there, not red */ buff?: boolean;
   /** main roads closed at the edge */ edges: { id: string; x: number; z: number }[];
 }

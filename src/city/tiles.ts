@@ -9,7 +9,7 @@ export function levelOf(f: Frame, L: { streets: { id: string; en: string; fa: st
   return { streets: L.streets.map((s) => ({ id: s.id, name: s.en && s.fa ? [s.en, s.fa] : null, p: s.p.flatMap((v, q) => (q & 1 ? [] : xz(f, v, s.p[q + 1]).map((m) => Math.round(m * 10) / 10))) })), places: L.places.map((p) => { const [x, z] = xz(f, p.lat, p.lon); return { id: p.id, x, z, r: p.r }; }), edges: (L.edges ?? []).map((e) => { const [x, z] = xz(f, e.lat, e.lon); return { id: e.id, x, z }; }) };
 }
 /** The record of a city whose tiles begin at (i, k) and are n by m. */
-export function tileCity(c: Pick<City, 'id' | 'name' | 'frame' | 'base' | 'start'> & { size: [number, number]; folder?: string } & Pick<City, 'streets' | 'places'> & Partial<Pick<City, 'edges' | 'shops' | 'haze'>>): City {
+export function tileCity(c: Pick<City, 'id' | 'name' | 'frame' | 'base' | 'start'> & { size: [number, number]; folder?: string } & Pick<City, 'streets' | 'places'> & Partial<Pick<City, 'edges' | 'shops' | 'haze' | 'buff'>>): City {
   const f = c.frame, x0 = -2048 + 1024 * f.i, z0 = -2048 + 1024 * f.k, d = c.folder ?? c.id;
-  return { id: c.id, name: c.name, frame: f, base: c.base, start: c.start, streets: c.streets, places: c.places, edges: c.edges ?? [], shops: c.shops, haze: c.haze, core: 0, data: d + '/', tiles: d, modules: MODULES, map: { x0, z0, x1: x0 + 1024 * c.size[0], z1: z0 + 1024 * c.size[1] } };
+  return { id: c.id, name: c.name, frame: f, base: c.base, start: c.start, streets: c.streets, places: c.places, edges: c.edges ?? [], shops: c.shops, haze: c.haze, buff: c.buff, core: 0, data: d + '/', tiles: d, modules: MODULES, map: { x0, z0, x1: x0 + 1024 * c.size[0], z1: z0 + 1024 * c.size[1] } };
 }
