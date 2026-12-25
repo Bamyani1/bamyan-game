@@ -9,7 +9,7 @@ export interface Cabin {
   /** without a door: where he steps through, lengthways, how far out the edge is, and what a hand holds on to */ gap?: number; edge?: number; grab?: [number, number, number]; /** room enough to sit up straight */ tall?: boolean;
   /** how far the door on that side stands open, 0 to 1 */ open(side: number): number; /** opens or shuts it */ move(side: number, open: boolean): void;
 }
-const V = () => new THREE.Vector3(), a = V(), b = V(), h = V(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), e = new THREE.Euler();
+const V = () => new THREE.Vector3(), a = V(), b = V(), h = V(), q = new THREE.Quaternion(), up1 = new THREE.Vector3(0, 1, 0), e = new THREE.Euler();
 const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x), smooth = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); }, span = (t: number, from: number, to: number) => smooth((t - from) / (to - from)), wrap = (x: number) => x - Math.PI * 2 * Math.floor((x + Math.PI) / (Math.PI * 2));
 /** A smooth way through points [time, ...numbers]; it rests at both ends and never swings past a point. */
 function way(K: number[][], t: number, out: number[]) {
@@ -31,15 +31,17 @@ export class Board {
     if (!out) { stand[0].copy(here('L_Foot')); stand[1].copy(here('R_Foot')); hip.copy(here('Pelvis')); y0 = wrap(e.setFromQuaternion(q.copy(c.root.quaternion).invert().multiply(body.quaternion), 'YXZ').y); }
     else { hip.set(spot.x, spot.y + 0.86 * r.bs, spot.z); for (let i = 0; i < 2; i++) { const x = i ? -0.1 : 0.1; stand[i].set(spot.x + Math.cos(yaw) * x + Math.sin(yaw) * (i === near ? 0.02 : 0.14), spot.y + ankle, spot.z - Math.sin(yaw) * x + Math.cos(yaw) * (i === near ? 0.02 : 0.14)); } }
     this.low = r.local('Pelvis', V()); Board.sitting(r, c, F, sf); /* it bends the body for a moment, so it comes after the look at where he stands */
-    const seat = F.clone(), feet = sf.map((x) => x.clone()); this.across = F.x * s < -0.12; if (this.across) { F.x *= -1; for (const x of feet) x.x -= 2 * seat.x; } const floor = stand[far].y, gap = c.gap ?? (c.door ? (c.door[0] + c.door[1]) / 2 : S[2] + 0.25), edge = s * (hw + 0.04), over = Math.max(c.sill, floor) + ankle + 0.07, high = F.y - hip.y; this.climb = high > 0.3;
-    this.dur = (out ? 1.3 : 1.45) + (this.climb ? (out ? 0.3 : 0.55) : 0) + (this.across ? 0.5 : 0); const G = feet.map((x) => x.toArray()), st = [stand[0].toArray(), stand[1].toArray()], mid = (hip.z + F.z) / 2;
+    const seat = F.clone(), feet = sf.map((x) => x.clone()); this.across = F.x * s < -0.12; if (this.across) { F.x *= -1; for (const x of feet) x.x -= 2 * seat.x; } const floor = (out ? spot.y : c.root.worldToLocal(a.copy(body.position)).y) + ankle, gap = c.gap ?? (c.door ? (c.door[0] + c.door[1]) / 2 : S[2] + 0.25), edge = s * (hw + 0.04), over = Math.max(c.sill, floor) + ankle + 0.07, high = F.y - hip.y; this.climb = high > 0.3;
+    this.dur = (out ? 1.3 : 1.45) + (this.climb ? (out ? 0.3 : 0.55) : 0) + (this.across ? 0.5 : 0); const G = feet.map((x) => x.toArray()), st = stand.map((x) => x.toArray()), mid = (hip.z + F.z) / 2;
     // how far the back has to bend to get the head under the roof
     const tilt = Math.acos(Math.max(0.45, Math.min(1, (c.roof - 0.05 - (F.y + 0.2)) / (0.8 * r.bs)))), bow = Math.max(0.3, tilt * 1.15), rung = [s * (hw + 0.07), floor + (c.sill + ankle - floor) * 0.52, gap - 0.06], up = (c.gap === undefined ? rung[1] : (rung[1] = c.sill + ankle)) + 0.7 * r.bs; if (c.gap !== undefined) rung[0] = s * (hw - 0.06);
+    // he may come in the middle of a long step: the foot that has to carry him first gets under him
+    const under = new THREE.Vector3(near ? -0.1 : 0.1, 0, 0).applyAxisAngle(up1, y0).add(hip).setY(floor), far2 = stand[near].distanceTo(under) > 0.16, first = [[0, ...st[near]], ...(far2 && !out ? [[0.05, (stand[near].x + under.x) / 2, Math.max(floor + 0.06, stand[near].y * 0.7 + floor * 0.3), (stand[near].z + under.z) / 2], [0.1, ...under.toArray()], [0.17, ...under.toArray()]] : [[0.05, stand[near].x, floor, stand[near].z], [0.14, stand[near].x, floor, stand[near].z]])];
     if (!out && !this.climb) {
       const step = [s * (hw + 0.3), floor, Math.min(gap - 0.12, S[2] + 0.12)];
       this.hips = [[0, hip.x, hip.y, hip.z, y0], [0.26, s * (hw + 0.3), hip.y - 0.03 + Math.max(0, high) * 0.15, mid, y0 + wrap(-0.85 * s - y0) * 0.75], [0.52, s * (hw - 0.04), Math.max(F.y + 0.17, (hip.y + F.y) / 2), F.z + 0.05, -0.3 * s], [0.72, F.x + 0.05 * s, F.y + 0.02, F.z + 0.02, 0.16 * s], [1, F.x, F.y, F.z, 0]];
       this.lean = [[0, 0, 0, 0], [0.26, bow * 0.45, 0.05, 0.04 * s], [0.5, bow, tilt * 0.4, 0.13 * s], [0.7, bow * 0.7, tilt * 0.22, 0.03 * s], [1, 0, 0, 0]];
-      this.feet[near] = [[0.14, ...st[near]], [0.31, edge + 0.05 * s, over, gap], [0.5, ...G[near]]]; this.feet[far] = [[0, ...st[far]], [0.09, (stand[far].x + step[0]) / 2, floor + 0.06, (stand[far].z + step[2]) / 2], [0.17, ...step], [0.64, ...step], [0.78, edge + 0.04 * s, over, gap + 0.06], [0.95, ...G[far]]];
+      this.feet[near] = [...first, [0.33, edge + 0.05 * s, over, gap], [0.51, ...G[near]]]; this.feet[far] = [[0, ...st[far]], [0.09, (stand[far].x + step[0]) / 2, floor + 0.06, (stand[far].z + step[2]) / 2], [0.17, ...step], [0.64, ...step], [0.78, edge + 0.04 * s, over, gap + 0.06], [0.95, ...G[far]]];
     } else if (!out) { const foot = [s * (hw + 0.36), floor, gap - (c.gap === undefined ? 0.28 : 0.08)]; // one foot on the step, the hands pull him up, the other foot goes in
       this.hips = [[0, hip.x, hip.y, hip.z, y0], [0.17, s * (hw + 0.36), hip.y - 0.04, mid + 0.04, y0 + wrap(-1.2 * s - y0) * 0.6], [0.42, s * (hw + 0.2), Math.max(up, hip.y + 0.1), gap - 0.1, -1.0 * s], [0.6, s * (hw - 0.08), F.y + 0.2, F.z + 0.1, -0.35 * s], [0.78, F.x + 0.05 * s, F.y + 0.02, F.z + 0.02, 0.12 * s], [1, F.x, F.y, F.z, 0]];
       this.lean = [[0, 0, 0, 0], [0.18, 0.3, 0.06, 0], [0.4, 0.22, 0.05, 0], [0.6, bow, tilt * 0.4, 0.1 * s], [0.78, bow * 0.6, tilt * 0.2, 0.02 * s], [1, 0, 0, 0]];
@@ -68,9 +70,9 @@ export class Board {
   /** Puts the body where it belongs now. Out of the car the last moments belong to his own feet, only a hand is still on the door. */
   place(body: THREE.Object3D, r: Rig) {
     const { c } = this, u = clamp(this.t / this.dur); way(this.hips, u, _o); const yaw = _o[3], p = this.low ?? r.local('Pelvis', h); this.low = null; a.set(_o[0], _o[1], _o[2]);
-    q.setFromAxisAngle(up, yaw); b.copy(p).applyQuaternion(q); body.position.copy(a).sub(b); c.root.localToWorld(body.position); c.root.getWorldQuaternion(body.quaternion).multiply(q);
+    q.setFromAxisAngle(up1, yaw); b.copy(p).applyQuaternion(q); body.position.copy(a).sub(b); c.root.localToWorld(body.position); c.root.getWorldQuaternion(body.quaternion).multiply(q);
     // outside he stands upright, whatever the car stands on
-    const k = this.out ? 1 - span(u, 0.35, 0.8) : span(u, 0.2, 0.6); if (k < 1) { e.setFromQuaternion(body.quaternion, 'YXZ'); q.setFromAxisAngle(up, e.y); q.slerp(body.quaternion, k); c.root.localToWorld(a); body.quaternion.copy(q); body.position.copy(a).sub(b.copy(p).applyQuaternion(q)); } body.updateMatrixWorld();
+    const k = this.out ? 1 - span(u, 0.35, 0.8) : span(u, 0.2, 0.6); if (k < 1) { e.setFromQuaternion(body.quaternion, 'YXZ'); q.setFromAxisAngle(up1, e.y); q.slerp(body.quaternion, k); c.root.localToWorld(a); body.quaternion.copy(q); body.position.copy(a).sub(b.copy(p).applyQuaternion(q)); } body.updateMatrixWorld();
   }
   /** Back, feet and hands. `wheel`: his palms are already set to the wheel, here they only find their way to it. */
   pose(body: THREE.Object3D, r: Rig, wheel: boolean) {
@@ -78,7 +80,7 @@ export class Board {
     for (let i = 0; i < 2; i++) { const K = this.feet[i]; way(K, inU, _o); a.set(_o[0], _o[1], _o[2]); body.worldToLocal(c.root.localToWorld(a)); r.footT[i].copy(a); r.footW[i] = this.out ? 1 - span(U, 1, 1.12) : 1; }
     // the hand on the door: near its top edge, further in as it shuts; without a door it holds the frame
     const P = r.palms, D = c.door, o = c.open(s), ang = o * o * (3 - 2 * o) * c.swing, late = this.across ? 0.86 : 0; if (D || c.grab) {
-      if (D) { const len = D[1] - D[0], at = len * (this.out ? 0.62 : 0.72); h.set(s * (c.hw - 0.05 + Math.sin(ang) * at), Math.min(c.belt - 0.02, 1.75), D[1] - Math.cos(ang) * at); /* on the inner side */ h.x -= Math.cos(ang) * s * 0.07; h.z -= Math.sin(ang) * 0.07; b.set(Math.cos(ang) * s, -0.15, Math.sin(ang)); a.set(-0.25 * b.x, -0.95, -0.25 * b.z); } else { h.set(s * c.grab![0], c.grab![1], c.grab![2]); b.set(-0.3 * s, 0.9, 0.3); a.set(-0.6 * s, 0, 0.8); } body.worldToLocal(c.root.localToWorld(h));
+      if (D) { const len = D[1] - D[0], at = len * (this.out ? 0.62 : 0.72); h.set(s * (c.hw - 0.05 + Math.sin(ang) * at), Math.min(c.belt - 0.02, Math.max(1.3, c.sill + 0.12)), D[1] - Math.cos(ang) * at); /* on the inner side */ h.x -= Math.cos(ang) * s * 0.07; h.z -= Math.sin(ang) * 0.07; b.set(Math.cos(ang) * s, -0.15, Math.sin(ang)); a.set(-0.25 * b.x, -0.95, -0.25 * b.z); } else { h.set(s * c.grab![0], c.grab![1], c.grab![2]); b.set(-0.3 * s, 0.9, 0.3); a.set(-0.6 * s, 0, 0.8); } body.worldToLocal(c.root.localToWorld(h));
       const w = this.out ? span(u, 0.04, 0.2) * (1 - (D ? span(u, 1.16, 1.3) : span(u, 0.7, 0.9))) : span(u, 0, 0.14) * (1 - (!D ? span(u, 0.6, 0.8) : wheel && !late ? span(u, 0.86, 1.04) : span(u, 0.86, 1))), H = P[far], n = a; toBody(c.root, body, b); toBody(c.root, body, n);
       if (wheel && w < 1) { H.p.lerp(h, w); H.f.lerp(b, w).normalize(); H.n.lerp(n, w).normalize(); H.w = Math.max(w, this.out ? 1 - span(U, 0, 0.1) : span(U, Math.max(late, D ? 0.86 : 0.62), 1)); } else { H.p.copy(h); H.f.copy(b); H.n.copy(n); H.w = w; } H.dir = H.w; H.grip = w > 0.5 ? 0.55 : H.grip;
     }
