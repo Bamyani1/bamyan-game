@@ -9,7 +9,7 @@ import { Lanes, type Leg } from './van_lanes';
 import { Gear, TIP } from './van_look';
 export type { Wire } from './van_ear';
 type P2 = [number, number]; type Spot = { x: number; z: number };
-const { hypot, sin, cos, atan2, min, max, abs } = Math, GREY = 0x6b6e66;
+const { hypot, sin, cos, atan2, min, max, abs } = Math, GREY = 0x8b8e84;
 /** m/s: looking round, following a wire, and hurrying to a place somebody named. */
 const PACE = { look: 5.2, hear: 2.4, go: 6.4 };
 /** m: how far the lamp on the arrow shines, from where its loudspeaker is heard well, and from where its glow is not drawn any more. */
@@ -32,10 +32,10 @@ export class ListeningVan {
   /** it has begun to hear a wire */ onHear: (w: Wire) => void = () => {}; /** it knows the house. Once, until `lost()` */ onFound: (w: Wire) => void = () => {}; /** the arrow stands still and points at its own people */ onOwn: (w: Wire) => void = () => {}; /** nothing left of what it knew */ onLose: () => void = () => {}; /** it stands before the place it was sent to */ onThere: () => void = () => {};
   /** the tip of the arrow, where the lamp is */ readonly tip = V(); /** false: it stands where it is */ on = true;
   private leg!: Leg; private after!: Leg; private ai: { mode: 'path'; points: P2[]; speed: number } | null = null; private sent: { x: number; z: number; secs: number; there: boolean } | null = null; private g; private own: Glow | null = null; private glow: Glow;
-  private hiss: LoopHandle | null = null; private tone: LoopHandle | null = null; private pip = 0; private was: Hearing = 'silent'; private told = false; private think = 0; private look = 0; private wall = BEAM; private stood = 0; private dir = V(); private hit = V(); private ended = false; private loud = 0; private mouth = V();
+  private hiss: LoopHandle | null = null; private tone: LoopHandle | null = null; private pip = 0; private was: Hearing = 'silent'; private told = false; private think = 0; private look = 0; private wall = BEAM; private face = V(); private stood = 0; private dir = V(); private hit = V(); private ended = false; private loud = 0; private mouth = V();
   constructor(private m: Run, private o: VanOpts) {
     const g = (this.g = m.g), id = o.id ?? 'van_ear'; this.wires = o.wires; this.ear = new Ear(o.ear); this.lanes = new Lanes(g.world.roads, o.centre, o.r); const leg = this.lanes.near(o.at.x, o.at.z); if (!leg) throw new Error('no lanes here for the listening van'); this.leg = leg; vanSounds(m);
-    const p = this.lanes.points(leg), s = along(p, o.at.x, o.at.z).s, a = place(p, s), y = g.world.heightAt(a.x, a.z); this.car = m.car(id, 'van', { x: a.x, y, z: a.z, yaw: a.yaw }, { color: GREY, locked: true, health: 4000 }); this.car.story = true; this.gear.o.position.set(0, 1.37, 1.02); this.car.cargo.add(this.gear.o); g.engine.adopt(this.gear.o);
+    const p = this.lanes.points(leg), s = along(p, o.at.x, o.at.z).s, a = place(p, s), y = g.world.heightAt(a.x, a.z); this.car = m.car(id, 'van', { x: a.x, y, z: a.z, yaw: a.yaw }, { color: GREY, locked: true, health: 4000 }); this.car.story = true; this.gear.o.position.set(0, 1.17, 1.02); this.car.cargo.add(this.gear.o); g.engine.adopt(this.gear.o);
     this.glow = o.glow ?? (this.own = new Glow(g)); if (this.own) g.scene.add(this.own.mesh); this.ear.yaw = a.yaw; this.lanes.enter(leg); this.choose(); this.drive(); m.each((dt) => this.update(dt), true); m.after(() => this.end());
   }
   /** Metres from the van to a place. */
@@ -45,7 +45,7 @@ export class ListeningVan {
   send(p: Spot, secs = 20) { this.sent = { x: p.x, z: p.z, secs, there: false }; this.choose(); this.drive(); }
   get sentTo() { return this.sent; }
   /** They did not find anybody in the house: the search begins again. */
-  lost() { this.ear.clear(); this.told = false; this.sent = null; this.onLose(); }
+  lost() { this.ear.clear(); this.told = false; this.was = 'silent'; this.onLose(); }
   private get goal(): Spot | null { return this.sent ?? this.ear.last; }
   private choose() { this.after = this.lanes.next(this.leg, this.goal); }
   /** Metres left of this lane. */
@@ -71,11 +71,11 @@ export class ListeningVan {
     this.show(dt); this.sound(dt);
   }
   private show(dt: number) {
-    const G = this.gear, e = this.ear, c = this.car, t = this.g.time, still = e.lock >= 1; G.head.rotation.y = wrap(e.yaw - c.yaw); G.burn(still ? (t % 0.5 < 0.34 ? 'red' : 'off') : 'pale'); c.root.updateWorldMatrix(true, true); G.head.getWorldPosition(this.tip); this.mouth.copy(this.tip); const s = sin(e.yaw), k = cos(e.yaw); this.tip.x += s * (TIP + 0.1); this.tip.z += k * (TIP + 0.1);
+    const G = this.gear, e = this.ear, c = this.car, t = this.g.time, still = e.lock >= 1; G.head.rotation.y = wrap(e.yaw - c.yaw); const lit = !still || t % 0.5 < 0.34; G.burn(!still ? 'pale' : lit ? 'red' : 'off'); c.root.updateWorldMatrix(true, true); G.head.getWorldPosition(this.tip); this.mouth.copy(this.tip); const s = sin(e.yaw), k = cos(e.yaw); this.tip.x += s * (TIP + 0.1); this.tip.z += k * (TIP + 0.1);
     const own = this.own, L = this.glow; own?.begin(); const cam = this.g.camera.position, d = cam.distanceTo(this.tip);
     if (d < SEEN) {
-      const dip = 0.05; this.dir.set(s * cos(dip), -sin(dip), k * cos(dip)); if ((this.look -= dt) <= 0) { this.look = 0.07; const h = this.g.physics.raycast(this.tip, this.dir, BEAM, SOLID); this.wall = h ? h.dist : BEAM; }
-      const dark = 0.35 + 0.65 * this.g.sky.night, tone = still ? TONES.found : TONES.lamp, far = this.wall; L.cone(this.tip, e.yaw, dip, min(far, 16), 0.13, tone, 0.3 * dark); if (far < BEAM) { this.hit.copy(this.tip).addScaledVector(this.dir, far - 0.25); L.flash(this.hit, 0.8 + far * 0.1, tone, (still ? 0.85 : 0.6) * dark * (1 - far / (BEAM * 1.25))); }
+      const dip = 0.12; this.dir.set(s * cos(dip), -sin(dip), k * cos(dip)); if ((this.look -= dt) <= 0) { this.look = 0.07; const h = this.g.physics.raycast(this.tip, this.dir, BEAM, SOLID); this.wall = h ? h.dist : BEAM; if (h) this.face.copy(h.normal); }
+      const dark = (0.35 + 0.65 * this.g.sky.night) * (lit ? 1 : 0.22), tone = still ? TONES.found : TONES.lamp, far = this.wall; L.cone(this.tip, e.yaw, dip, min(far, 16), 0.13, tone, 0.3 * dark); if (far < BEAM) { this.hit.copy(this.tip).addScaledVector(this.dir, far).addScaledVector(this.face, 0.06); L.spot(this.hit, this.face, 0.7 + far * 0.07, tone, (still ? 1 : 0.75) * dark * (1 - far / (BEAM * 1.25))); }
       /* the arrow points at him: the lamp dazzles */ const at = max(0, ((cam.x - this.tip.x) * s + (cam.z - this.tip.z) * k) / (d || 1)); L.flash(this.tip, 0.3 + 0.9 * at ** 6, tone, 0.7 * dark); for (const z of [-0.5, 0.05]) { this.hit.copy(this.mouth); this.hit.x += s * z; this.hit.z += k * z; L.flash(this.hit, 0.34, tone, 0.34 * dark); }
     } own?.end();
   }

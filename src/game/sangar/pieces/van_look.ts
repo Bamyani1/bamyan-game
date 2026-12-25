@@ -33,5 +33,14 @@ const tel = once(() => ({
 export const handset = () => mesh(tel().set, paint().black);
 /** An old black telephone with a crank, front along +z. `set` lies on it. */
 export function telephone() { const o = new THREE.Group(), T = tel(), P = paint(); mesh(T.body, P.black, 0, 0, 0, o); mesh(T.steel, mats().steel, 0, 0, 0, o); mesh(T.knob, P.black, 0, 0, 0, o); const set = handset(); set.position.y = 0.158; o.add(set); return { o, set }; }
+const TURNS = 60;
+/** The cord between the two, a thin curled line that hangs a little; `to` lays it anew. */
+export class Cord {
+  o: THREE.Line; private p = new THREE.BufferAttribute(new Float32Array(TURNS * 3), 3);
+  constructor() { const g = new THREE.BufferGeometry(); this.p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); this.o = new THREE.Line(g, wire()); this.o.frustumCulled = false; }
+  to(a: THREE.Vector3, b: THREE.Vector3) { for (let i = 0; i < TURNS; i++) { const k = i / (TURNS - 1), e = Math.min(1, 6 * Math.min(k, 1 - k)) * 0.012, w = i * 1.7; this.p.setXYZ(i, a.x + (b.x - a.x) * k + Math.cos(w) * e, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 0.22 + Math.sin(w) * e, a.z + (b.z - a.z) * k + Math.sin(w * 0.7) * e); } this.p.needsUpdate = true; }
+  end() { this.o.removeFromParent(); this.o.geometry.dispose(); }
+}
+const wire = once(() => new THREE.LineBasicMaterial({ color: 0x141416 }));
 /** One of each, to be prepared while the game loads. */
-export function vanSamples() { const a = new Gear(), b = new Gear(), c = new Gear(); a.burn('red'); b.burn('off'); return [a.o, b.o, c.o, telephone().o]; }
+export function vanSamples() { const a = new Gear(), b = new Gear(), c = new Gear(); a.burn('red'); b.burn('off'); return [a.o, b.o, c.o, telephone().o, new Cord().o]; }

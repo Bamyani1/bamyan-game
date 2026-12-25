@@ -39,6 +39,11 @@ export class Glow {
     const N = spikes ? spikes * 2 : 14; if (k <= 0.004 || this.full(N + 1, N)) return; const e = this.g.camera.matrixWorld.elements; this.right.set(e[0], e[1], e[2]); this.up.set(e[4], e[5], e[6]); const o = this.v(p.x, p.y, p.z, t, k);
     for (let i = 0; i < N; i++) { const a = turn + (i / N) * Math.PI * 2, q = spikes && i % 2 ? r * 0.3 : r, c = Math.cos(a) * q, s = Math.sin(a) * q; this.v(p.x + this.right.x * c + this.up.x * s, p.y + this.right.y * c + this.up.y * s, p.z + this.right.z * c + this.up.z * s, t, 0); } for (let i = 0; i < N; i++) this.tri(o, o + 1 + i, o + 1 + ((i + 1) % N));
   }
+  /** The light of a lamp on a wall: a soft round spot that lies flat on it. `n`: where the wall faces. */
+  spot(p: V3, n: V3, r: number, t: Tone, k: number) {
+    const N = 18; if (k <= 0.004 || this.full(N * 2 + 1, N * 3)) return; this.right.set(n.z, 0, -n.x); if (this.right.lengthSq() < 0.01) this.right.set(1, 0, 0); this.right.normalize(); this.up.copy(n).cross(this.right); const o = this.v(p.x, p.y, p.z, t, k), a = this.right, b = this.up;
+    for (const [q, f] of [[r * 0.5, 0.55], [r, 0]]) for (let i = 0; i < N; i++) { const c = Math.cos((i / N) * Math.PI * 2) * q, s = Math.sin((i / N) * Math.PI * 2) * q; this.v(p.x + a.x * c + b.x * s, p.y + b.y * s, p.z + a.z * c + b.z * s, t, k * f); } for (let i = 0; i < N; i++) { const j = (i + 1) % N, u = o + 1 + i, w = o + 1 + j; this.tri(o, u, w); this.tri(u, u + N, w); this.tri(w, u + N, w + N); }
+  }
   /** A thin line of light from a to b, seen from the side. */
   streak(a: V3, b: V3, wide: number, t: Tone, k: number) {
     if (k <= 0.004 || this.full(6, 4)) return; const c = this.g.camera.position; this.right.subVectors(b, a); this.a.subVectors(a, c); this.right.cross(this.a).normalize().multiplyScalar(wide); const o = this.n, r = this.right;

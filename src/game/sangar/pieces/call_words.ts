@@ -22,7 +22,7 @@ export const CALLS = {
 export const VAN = {
   name: ['Listening van', 'موتر شنود'] as Pair,
   far: ['The van is far away', 'موتر دور است'] as Pair, lanes: ['The van is a few lanes away', 'موتر چند کوچه دورتر است'] as Pair, next: ['The van is in the next lane', 'موتر در کوچه پهلو است'] as Pair, here: ['The van is very near', 'موتر بسیار نزدیک است'] as Pair,
-  hears: ['It hears a telephone', 'یک تلفون را می‌شنود'] as Pair, close: ['It has almost found you', 'نزدیک است پیدایت کند'] as Pair, still: ['The arrow stands still. Hang up!', 'عقربه ایستاد. گوشی را بگذار!'] as Pair, other: ['It hears the other telephone', 'تلفون دیگر را می‌شنود'] as Pair,
+  hears: ['It hears a telephone', 'یک تلفون را می‌شنود'] as Pair, close: ['The arrow swings less and less', 'عقربه آرام‌تر می‌گردد'] as Pair, still: ['The arrow stands still. Hang up!', 'عقربه ایستاد. گوشی را بگذار!'] as Pair, other: ['It hears the other telephone', 'تلفون دیگر را می‌شنود'] as Pair,
 };
 /** The trial in Bamyan's lanes, see van_trial.ts. */
 export const TRIAL = {

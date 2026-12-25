@@ -5,7 +5,7 @@ import { raise, type Raise } from '../../kit';
 import type { Run } from '../../run';
 import { CALLS, VAN, type Town } from './call_words';
 import { nearness, vanSounds, type ListeningVan, type Wire } from './van';
-import { handset } from './van_look';
+import { Cord, handset } from './van_look';
 export { TOWNS, type Town } from './call_words';
 /** A telephone he can call from: its wire is what the van hears. `set`: the handset that lies on it. */
 export interface Phone { wire: Wire; pos: THREE.Vector3; set?: THREE.Object3D }
@@ -26,7 +26,7 @@ const el = (tag: string, cls = '', parent?: Element | null) => { const e = docum
 export class Calls {
   n: number; /** seconds spoken with this town */ t = 0; state: 'down' | 'rings' | 'talks' = 'down'; cuts = 0; /** the counter can be used */ on = true; hide = false; readonly secs: number;
   /** a town has heard everything */ onTown: (n: number, town: Town) => void = () => {}; onDone: () => void = () => {}; onCut: (town: Town) => void = () => {}; onCall: (town: Town) => void = () => {};
-  private phones: Phone[] = []; private at: Phone | null = null; private g; private ring = 0; private far = 0; private noise: LoopHandle | null = null; private arm: Raise | null = null; private root = el('div', 't-calls off'); private css = el('style'); private dial: SVGSVGElement; private arrow: Element; private rows: HTMLElement[]; private fill: HTMLElement; private note: { text: Pair; t: number } | null = null; private seen = new WeakMap<Element, string>();
+  private phones: Phone[] = []; private at: Phone | null = null; private g; private ring = 0; private far = 0; private noise: LoopHandle | null = null; private arm: Raise | null = null; private held: THREE.Object3D | null = null; private cord: Cord | null = null; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private root = el('div', 't-calls off'); private css = el('style'); private dial: SVGSVGElement; private arrow: Element; private rows: HTMLElement[]; private fill: HTMLElement; private note: { text: Pair; t: number } | null = null; private seen = new WeakMap<Element, string>();
   constructor(private m: Run, private o: CallOpts) {
     const g = (this.g = m.g); this.n = o.from ?? 0; this.secs = o.secs ?? 15; vanSounds(m); this.css.textContent = CSS; document.head.append(this.css); document.querySelector('.b-hud')?.append(this.root);
     this.dial = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.dial.setAttribute('viewBox', '0 0 100 58'); this.dial.innerHTML = DIAL; this.arrow = this.dial.querySelector('.a')!; if (o.van) this.root.append(this.dial); const box = el('div', '', this.root); this.rows = [el('p', 'n', box), el('p', '', box)]; const bar = el('div', 'bar', box); this.fill = el('i', '', bar); this.rows.push(el('p', 'v', box));
@@ -42,19 +42,20 @@ export class Calls {
   /** A telephone nobody uses any more. */
   drop(p: Phone) { if (this.at === p) this.hang(); this.phones = this.phones.filter((q) => q !== p); this.g.interact.remove('tel-' + p.wire.id); }
   call(p: Phone) {
-    if (this.busy || !this.town || !this.on) return; const A = this.g.audio; this.at = p; this.state = 'rings'; this.t = 0; this.ring = RING; this.far = 0.75; this.note = null; A.play('tel_crank'); if (p.set) p.set.visible = false; this.arm?.end(); const h = new THREE.Group(), s = handset(); s.rotation.z = Math.PI / 2; h.add(s); this.arm = raise(this.g.player, h); this.arm.up(); this.onCall(this.town);
+    if (this.busy || !this.town || !this.on) return; const A = this.g.audio; this.at = p; this.state = 'rings'; this.t = 0; this.ring = RING; this.far = 0.75; this.note = null; A.play('tel_crank'); if (p.set) p.set.visible = false; this.arm?.end(); const h = new THREE.Group(), s = handset(); s.rotation.z = Math.PI / 2; h.add(s); this.arm = raise(this.g.player, h); this.arm.up(); this.held = s; this.cord = new Cord(); this.g.scene.add(this.cord.o); this.g.engine.adopt(this.cord.o); this.onCall(this.town);
   }
   /** The handset goes down. Before the time is over that town has not heard everything. */
   hang(why?: Pair) {
     if (!this.busy) return; const q = this.town, cut = this.state === 'talks' && this.t > 0; this.quiet(); this.g.audio.play('tel_hang'); this.t = 0; if (cut && q) { this.cuts++; this.note = { text: why ?? CALLS.cut(q.name), t: 5 }; this.onCut(q); }
   }
-  private quiet() { this.noise?.stop(0.08); this.noise = null; this.state = 'down'; if (this.at) { this.at.wire.live = false; if (this.at.set) this.at.set.visible = true; } this.at = null; this.arm?.down(); }
+  private quiet() { this.noise?.stop(0.08); this.noise = null; this.state = 'down'; if (this.at) { this.at.wire.live = false; if (this.at.set) this.at.set.visible = true; } this.at = null; this.cord?.end(); this.cord = null; this.arm?.down(); }
   private update(dt: number) {
     const g = this.g, P = g.player, V = this.o.van; if (dt && this.busy) {
       const p = this.at!; if (P.state !== 'foot') this.hang(); else if (Math.hypot(P.position.x - p.pos.x, P.position.z - p.pos.z) > CORD) this.hang(CALLS.cord);
       else if (this.state === 'rings') { if ((this.far -= dt) <= 0) { this.far = 9; g.audio.play('tel_far'); } if ((this.ring -= dt) <= 0) { this.state = 'talks'; p.wire.live = true; this.noise = g.audio.loop('line_noise', { vol: 0.2 }); } }
       else { this.t += dt; /* the van's receiver sings along in the line: the nearer it is, the louder */ const k = V ? max(0, 1 - V.far(p.wire) / V.ear.k.reach) : 0; this.noise?.set({ vol: 0.12 + 1.1 * k * k, rate: 1 + 0.12 * (V?.ear.wire === p.wire ? V.ear.lock : 0) }); if (this.t >= this.secs) this.heard(); }
     }
+    if (this.cord && this.held) { this.cord.o.visible = this.ring < RING - 0.4; this.held.getWorldPosition(this.b); this.b.y -= 0.09; this.cord.to(this.a.copy(this.at!.pos).setY(this.at!.pos.y + 0.02), this.b); }
     if (this.note && dt && (this.note.t -= dt) <= 0) this.note = null; this.draw();
   }
   private heard() { const q = this.town!; this.quiet(); this.g.audio.play('tel_hang', { vol: 0.7 }); this.n++; this.t = 0; this.note = { text: CALLS.done(q.name), t: 3 }; this.onTown(this.n, q); if (!this.town) this.onDone(); }

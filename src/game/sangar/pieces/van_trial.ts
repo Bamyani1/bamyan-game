@@ -24,7 +24,7 @@ async function lanes(m: Run) {
   const [a] = PHONES, D: VanTrial = (m.data.van = { van, calls, phones, decoy, tricks: 2 }), t0 = g.time; for (const p of phones) calls.phone(p); calls.drop(phones[1]); const sx = a[0] + Math.sin(a[2]) * 1.3, sz = a[1] + Math.cos(a[2]) * 1.3; m.put({ x: sx, y: g.world.heightAt(sx, sz), z: sz, yaw: a[2] + Math.PI }); P.camera.yaw = a[2] + Math.PI; m.goal(T.first, T.how); m.tip = T.tip; let trick = 0;
   calls.onTown = (n) => { if (n !== HALF) return; calls.drop(phones[0]); calls.phone(phones[1]); m.goal(T.move, T.moveHow); g.ui.mark({ id: 'tel', pos: phones[1].pos, kind: 'objective', label: T.phone, beam: true }); m.after(() => g.ui.unmark('tel')); };
   calls.onCall = () => { g.ui.unmark('tel'); if (calls.n >= HALF) m.goal(T.second, T.how); if (calls.n === 1 && D.tricks === 2) m.teach('trick', T.trick); };
-  van.onFound = (w) => { if (w !== decoy) return m.fail(T.lost, T.tip); van.send(w, 12); setTimeout(() => van.lost(), 0); };
+  van.onFound = (w) => { if (w !== decoy) return m.fail(T.lost, T.tip); trick = 0; decoy.live = false; van.lost(); van.send(w, 12); };
   m.each((dt) => { if ((trick -= dt) <= 0) decoy.live = false; if (D.tricks && trick <= 0 && g.input.pressed('Digit2')) { D.tricks--; trick = TRICK; decoy.live = true; g.audio.play('tel_crank', { vol: 0.4 }); } }, true);
   await new Promise<void>((ok) => (calls.onDone = ok)); const s = Math.round(g.time - t0); calls.hide = true; m.goal(null);
   await m.guard(g.ui.card(`${T.title}|${T.dari}`, T.done, 'pass', { facts: [[T.facts.time[0], `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [T.facts.cut[0], String(calls.cuts)]], secs: 7 })); void (g.missions as unknown as { leave(): Promise<void> }).leave();
