@@ -40,19 +40,22 @@ export class Ascent {
   get prey() { const p = this.m.g.player.position; return this.squad.alive.filter((q) => q !== this.phone && flat(q.pos, p) < CALL && Math.abs(q.pos.y - p.y) < 8 /* not up the rock */).sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null; }
   private send() { const q = this.prey; if (!q || this.wolf.gone) return; if (this.rest > 0) { this.line(this.breath); return; } this.rest = this.m.tries > 2 ? REST * 0.6 : REST; this.sent++; void this.m.g.player.play('point', { upper: true }); void this.wolf.seize(q.n).then((ok) => { if (!ok) this.rest = Math.min(this.rest, 4); this.wolf.heel(); }); }
   private update(dt: number) {
-    if (!dt || !this.on) return; const g = this.m.g, P = g.player, S = this.squad, O = this.orders, free = P.state === 'foot' && !g.ui.blocking; this.noise.update(dt); this.rest = Math.max(0, this.rest - dt); /* the two arm signs of the bazaar mean nothing here */ O.cool.noise = O.cool.dark = 99; if (free && g.input.pressed('Digit1')) this.send(); O.update(dt, free); S.gloom = 0.8; if (g.ui.titled) combat(g).calm(0.5); S.update(dt); g.ui.meter(S.sus > 0.05 && !S.angry && free ? this.sees : null, S.sus, 1); this.raise(); if (free) this.caught(dt);
+    if (!dt || !this.on) return; const g = this.m.g, P = g.player, S = this.squad, O = this.orders, free = P.state === 'foot' && !g.ui.blocking; this.noise.update(dt); this.rest = Math.max(0, this.rest - dt); /* the two arm signs of the bazaar mean nothing here */ O.cool.noise = O.cool.dark = 99; if (free && g.input.pressed('Digit1')) this.send(); O.update(dt, free); S.gloom = 0.8; if (g.ui.titled) combat(g).calm(0.5); S.update(dt); g.ui.meter(S.sus > 0.05 && !S.angry && free ? this.sees : null, S.sus, 1); this.raise(); this.leap(dt); if (free) this.caught(dt);
     if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 4 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt); this.hp = P.health; if (this.calm > 8 && !S.angry && g.audio.mood === 'chase') g.audio.music('tense');
     const l = this.glow; l.begin(); O.draw(l); S.draw(l); l.end();
   }
   /** The path is a dam up to eight metres high that loads later than the men do: whoever stands under it comes up onto it. */
   private raise() { const W = this.m.g.world; for (const { n } of this.squad.men) { const p = n.position, y = W.floorAt(p.x, p.z, p.y + 12); if (y - p.y > 1.2) p.y = y + 0.02; } }
-  private fell = 0; private helping = false;
+  /** The nearest point of the path's middle, if it is within 6 m, and how far this place lies below it. */
+  private beside(p: V3) { const W = this.m.g.world; let l = 6, dam = false, at: P2 | null = null; for (let i = 10; i < 32; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < l) { l = d; at = [x, z]; dam = i > 24; } } return at && { x: at[0], z: at[1], low: W.floorAt(at[0], at[1]) - p.y, l, dam }; }
+  private fell = 0; private helping = false; private lost = 0;
   /** Over the edge of the dam and on its steep side in the dark, he would not get up again: he comes back to the middle of the path. */
   private caught(dt: number) {
-    const g = this.m.g, W = g.world, P = g.player, p = P.position; let l = 6, dam = false, b: P2 | null = null; for (let i = 10; i < 32; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < l) { l = d; b = [x, z]; dam = i > 24; } }
-    const low = b ? W.floorAt(b[0], b[1]) - p.y : 0; this.fell = b && !this.helping && (low > 2.6 || (dam && l > 2.2 && low > 1.2)) ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; const [x, z] = b; this.helping = true; this.fell = 0;
-    void g.ui.fade(1, 0.3).then(() => { if (this.on && P.state === 'foot') { P.teleport(x, z, P.yaw, W.floorAt(x, z)); this.line(this.slip); } return g.ui.fade(0, 0.4); }).finally(() => { this.helping = false; });
+    const g = this.m.g, W = g.world, P = g.player, b = this.beside(P.position); this.fell = b && !this.helping && (b.low > 2.6 || (b.dam && b.l > 2.2 && b.low > 1.2)) ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; this.helping = true; this.fell = 0;
+    void g.ui.fade(1, 0.3).then(() => { if (this.on && P.state === 'foot') { P.teleport(b.x, b.z, P.yaw, W.floorAt(b.x, b.z)); this.line(this.slip); } return g.ui.fade(0, 0.4); }).finally(() => { this.helping = false; });
   }
+  /** Gorgak walks beside him, and there is no room for that on the dam: he leaps up again. */
+  private leap(dt: number) { const p = this.wolf.position, b = this.beside(p); this.lost = b?.dam && b.low > 1.2 ? this.lost + dt : 0; if (this.lost < 0.4 || !b) return; this.lost = 0; p.set(b.x, this.m.g.world.floorAt(b.x, b.z), b.z); }
   /** Everybody is off the path. */
   clear() { this.on = false; this.foes.length = 0; for (const q of this.squad.men) { q.leave(); this.m.people.delete(q.id); } combat(this.m.g).guns.clear(); combat(this.m.g).drops.clear(); this.end(); }
   private ended = false;
