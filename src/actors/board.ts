@@ -17,11 +17,20 @@ function way(K: number[][], t: number, out: number[]) {
   for (let k = 1; k < A.length; k++) { const x = B[k] - A[k], m0 = P && (A[k] - P[k]) * x > 0 ? ((B[k] - P[k]) / (B[0] - P[0])) * d : 0, m1 = N && (N[k] - B[k]) * x > 0 ? ((N[k] - A[k]) / (N[0] - A[0])) * d : 0; out[k - 1] = (2 * u3 - 3 * u2 + 1) * A[k] + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * B[k] + (u3 - u2) * m1; } return out;
 }
 const _o: number[] = [];
+/** Where a hand is while the door comes open, into h, a (palm) and b (fingers), in the car's space: it pulls the handle from outside, then slips round to the rear edge. */
+function atDoor(c: Cabin, s: number) {
+  const D = c.door!, o = c.open(s), ang = o * o * (3 - 2 * o) * c.swing, k = smooth((o - 0.3) / 0.5), len = D[1] - D[0], sn = Math.sin(ang), cs = Math.cos(ang), turn = Math.sin(Math.PI * k), out = c.hw - 0.03 - c.skin, at = len - 0.16 + 0.18 * k + 0.07 * turn, deep = (out - 0.075) * (1 - k) + (out + 0.03) * k;
+  h.set(s * (c.hw - 0.03 + sn * at - cs * deep), (c.belt - 0.1) * (1 - k) + Math.min(c.belt + 0.04, 1.3) * k, D[1] - cs * at - sn * deep); const n = -0.5 * (1 - k), f = 2 * k - 1; a.set(s * (cs * n - sn * k), -0.85 * (1 - k), sn * n + cs * k); b.set(s * cs * f, -0.3 * (1 - k) + 0.8 * turn, sn * f); return k;
+}
+/** He stands outside and opens the door; w: how far the hand is there. */
+export function openDoor(c: Cabin, side: number, r: Rig, body: THREE.Object3D, w: number) {
+  const P = r.palms[side > 0 ? 0 : 1]; if (!c.door) return; const k = atDoor(c, side); body.updateMatrixWorld(); P.p.copy(body.worldToLocal(c.root.localToWorld(h))); P.f.copy(toBody(c.root, body, b.normalize())); P.n.copy(toBody(c.root, body, a.normalize())); P.w = P.dir = w; P.grip = 0.8 - 0.25 * k;
+}
 
 /** Into a car and out of it, as people do it: the leg next to the car goes over the sill, the head ducks under the roof, the hips sink onto the seat, then the other leg follows and the hand pulls the door shut. Out: the other way round.
  *  No recording of this is free to use, so the way of hips, feet and hands is worked out for each car; recordings of standing, of steps and of sitting lie under it. */
 export class Board {
-  /** seconds since the start */ t = 0; done = false; readonly dur: number; private hips!: number[][]; private lean!: number[][]; private feet: number[][][] = []; private near: 0 | 1; private shut = false; private sat = false; private seatFeet = [V(), V()]; /** the hips of the pose he comes with */ private low: THREE.Vector3 | null;
+  /** seconds since the start */ t = 0; /** the hand is on the door already, 0..1 */ held = 0; done = false; readonly dur: number; private hips!: number[][]; private lean!: number[][]; private feet: number[][][] = []; private near: 0 | 1; private shut = false; private sat = false; private seatFeet = [V(), V()]; /** the hips of the pose he comes with */ private low: THREE.Vector3 | null;
   /** he climbs over a step */ private climb: boolean; /** he comes in by the far door and moves across */ private across: boolean;
   /** `body`: where he stands or sits now; `spot`: where he stands outside, in the car's space, feet; `yaw`: which way he looks there, in the car's space. */
   constructor(readonly c: Cabin, readonly out: boolean, r: Rig, body: THREE.Object3D, readonly side: 1 | -1, spot: THREE.Vector3, yaw: number) {
@@ -82,8 +91,8 @@ export class Board {
     const P = r.palms, D = c.door, o = c.open(s), ang = o * o * (3 - 2 * o) * c.swing, late = this.across ? 0.86 : 0; if (D || c.grab) {
       if (D) { // the rear edge of the open door while he stands in it, the handle on its inner side, under the glass, to pull it shut or push it open; never across the glass
         const len = D[1] - D[0], g = this.out ? 1 - span(u, 0.5, 0.68) : span(u, 0.3, 0.48), f = this.out ? 1 - span(u, 0.62, 0.72) : span(u, 0.25, 0.34) /* the fingers leave the edge before the hand moves along the glass */, at = len * (1 + g * ((this.out ? 0.62 : 0.72) - 1)) + 0.02 * (1 - g), deep = c.hw - c.skin + 0.12 * f + 0.05 * Math.sin(Math.PI * g), low = Math.min(c.belt - 0.15, Math.max(1.25, c.sill + 0.12)), sn = Math.sin(ang), cs = Math.cos(ang);
-        h.set(s * (c.hw - 0.03 + sn * at - cs * deep), low + (1 - g) * (Math.min(c.belt + 0.04, 1.3) - low), D[1] - cs * at - sn * deep); a.set(s * (cs * f - sn * (1 - f)), 0, sn * f + cs * (1 - f)); b.set(s * (cs * (1 - f) - sn * f), 0.3 * f, sn * (1 - f) + cs * f); } else { h.set(s * c.grab![0], c.grab![1], c.grab![2]); b.set(-0.3 * s, 0.9, 0.3); a.set(-0.6 * s, 0, 0.8); } body.worldToLocal(c.root.localToWorld(h));
-      const w = this.out ? span(u, 0.04, 0.2) * (1 - (D ? span(u, 1.16, 1.3) : span(u, 0.7, 0.9))) : span(u, 0, 0.14) * (1 - (!D ? span(u, 0.6, 0.8) : wheel && !late ? span(u, 0.86, 1.04) : span(u, 0.86, 1))), H = P[far], n = a; toBody(c.root, body, b); toBody(c.root, body, n);
+        h.set(s * (c.hw - 0.03 + sn * at - cs * deep), low + (1 - g) * (Math.min(c.belt + 0.04, 1.3) - low), D[1] - cs * at - sn * deep); a.set(s * (cs * f - sn * (1 - f)), 0, sn * f + cs * (1 - f)); b.set(s * (cs * (1 - f) - sn * f), 0.3 * f, sn * (1 - f) + cs * f); if (!this.out && u < 0.25 && o < 0.8) atDoor(c, s); } else { h.set(s * c.grab![0], c.grab![1], c.grab![2]); b.set(-0.3 * s, 0.9, 0.3); a.set(-0.6 * s, 0, 0.8); } body.worldToLocal(c.root.localToWorld(h));
+      const w = this.out ? span(u, 0.04, 0.2) * (1 - (D ? span(u, 1.16, 1.3) : span(u, 0.7, 0.9))) : Math.max(this.held, span(u, 0, 0.14)) * (1 - (!D ? span(u, 0.6, 0.8) : wheel && !late ? span(u, 0.86, 1.04) : span(u, 0.86, 1))), H = P[far], n = a; toBody(c.root, body, b); toBody(c.root, body, n);
       if (wheel && w < 1) { H.p.lerp(h, w); H.f.lerp(b, w).normalize(); H.n.lerp(n, w).normalize(); H.w = Math.max(w, this.out ? 1 - span(U, 0, 0.1) : span(U, Math.max(late, D ? 0.86 : 0.62), 1)); } else { H.p.copy(h); H.f.copy(b); H.n.copy(n); H.w = w; } H.dir = H.w; H.grip = w > 0.5 ? 0.55 : H.grip;
     }
     // the other hand takes the wheel before he sits, and lets go of it when he is up; he pulls himself up by the frame behind the door
