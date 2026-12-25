@@ -1,4 +1,4 @@
-import { digits, type Pair } from '../../../../core/read';
+import { type Pair } from '../../../../core/read';
 import type { HeroId } from '../../info';
 import { B, HERO, K, MATE, TAKEN, THEM, type Line } from '../../words';
 /** All that is spoken and shown in Wrong Number. ME is whoever leads, PAL the friend outside; what only one of the two can say carries his own name. */
@@ -129,4 +129,4 @@ export const PAPER = {
   should: ['It should be', 'باید باشد'], is: ['He wrote', 'او نوشته'],
 } satisfies Record<string, Pair>;
 /** The facts on the last card. */
-export const tries = (n: number) => (n ? String(n) : 'none'), count = (n: number): Pair => [String(n), digits(n)], ENEMY = THEM.group;
+export const tries = (n: number) => (n ? String(n) : 'none');
