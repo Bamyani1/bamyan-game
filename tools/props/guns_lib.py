@@ -127,33 +127,42 @@ def spread(a,have):
     """empty dots take the value of the nearest filled one"""
     i=distance_transform_edt(~have,return_distances=False,return_indices=True);return a[i[0],i[1]]
 def fit(A,g,grid=1024,start=.72):
-    """lays the groups g of flat triangles A on the unit square, all at one scale, biggest first, each at the lowest free place, turned a quarter if that fits better"""
-    o=np.argsort(g,kind='stable');parts=np.split(o,np.nonzero(np.diff(g[o]))[0]+1);low=np.array([A[f].reshape(-1,2).min(0) for f in parts]);span=np.array([A[f].reshape(-1,2).max(0) for f in parts])-low;e,h=A[:,1]-A[:,0],A[:,2]-A[:,0];scale=grid*math.sqrt(start/(abs(e[:,0]*h[:,1]-e[:,1]*h[:,0]).sum()/2))
+    """lays the groups g of flat triangles A on the unit square, all at one scale, biggest first, each at the lowest free place, turned a quarter if that fits better; four scales are tried side by side"""
+    import multiprocessing as mp
+    e,h=A[:,1]-A[:,0],A[:,2]-A[:,0];scale=grid*math.sqrt(start/(abs(e[:,0]*h[:,1]-e[:,1]*h[:,0]).sum()/2))
+    with mp.get_context('fork').Pool(4) as p:
+        while True:
+            R=p.map(lay,[(A,g,grid,scale*.97**k) for k in range(4)],1);best=next((r for r in R if r is not None),None)
+            if best is not None: return best
+            scale*=.97**4
+def lay(job):
+    A,g,grid,scale=job;o=np.argsort(g,kind='stable');parts=np.split(o,np.nonzero(np.diff(g[o]))[0]+1);low=np.array([A[f].reshape(-1,2).min(0) for f in parts]);span=np.array([A[f].reshape(-1,2).max(0) for f in parts])-low
     def mask(q,w,h):
         i=Image.new('L',(w,h));d=ImageDraw.Draw(i)
         for t in q: d.polygon([tuple(x) for x in t+1.5],fill=1,outline=1)
         return np.asarray(i)>0
-    while True:
-        full=np.zeros((grid,grid),'f4');full[[0,-1]]=full[:,[0,-1]]=1;F=None;out=A.copy();ok=True
-        for i in np.argsort(-span.max(1)*(span.min(1)+.002)):
-            q=(A[parts[i]]-low[i])*scale;best=None
-            for turn in(0,1):
-                r=q[...,::-1]*[-1,1]+[span[i][1]*scale,0] if turn else q;w,h=np.ceil(r.reshape(-1,2).max(0)).astype(int)+4
-                if max(w,h)>=grid: continue
-                M=mask(r,w,h)
-                if max(w,h)>14:
-                    if F is None: F=rfft2(full)
-                    free=irfft2(F*np.conj(rfft2(M.astype('f4'),(grid,grid))),(grid,grid))[:grid-h,:grid-w]<.5
-                else: c=np.pad(full,((1,0),(1,0))).cumsum(0).cumsum(1);free=(c[h:,w:]-c[:-h,w:]-c[h:,:-w]+c[:-h,:-w]<.5)
-                free[0]=free[:,0]=False;k=np.argmax(free)
-                if free.flat[k]:
-                    y,x=divmod(int(k),free.shape[1])
-                    if best is None or y+h<best[0]: best=(y+h,x,y,M,r)
-            if best is None: ok=False;break
-            _,x,y,M,r=best;full[y-1:y+M.shape[0]+1,x-1:x+M.shape[1]+1][binary_dilation(np.pad(M,1),np.ones((3,3)))]=1;out[parts[i]]=(r+1.5+[x,y])/grid;F=None
-        print('scale',round(scale),'filled',round(float(full.mean()),3),'fits' if ok else 'too big',flush=True)
-        if ok: return out
-        scale*=.97
+    full=np.zeros((grid,grid),'f4');full[[0,-1]]=full[:,[0,-1]]=1;F=None;out=A.copy();rows={}
+    for n,i in enumerate(np.argsort(-span.max(1)*(span.min(1)+.002))):
+        q=(A[parts[i]]-low[i])*scale;best=None
+        for turn in(0,1):
+            r=q[...,::-1]*[-1,1]+[span[i][1]*scale,0] if turn else q;w,h=np.ceil(r.reshape(-1,2).max(0)).astype(int)+4
+            if max(w,h)>=grid: continue
+            M=mask(r,w,h);at=None
+            if max(w,h)>14:
+                if F is None: F=rfft2(full)
+                free=irfft2(F*np.conj(rfft2(M.astype('f4'),(grid,grid))),(grid,grid))[:grid-h,:grid-w]<.5;free[0]=free[:,0]=False;k=np.argmax(free)
+                if free.flat[k]: at=divmod(int(k),free.shape[1])
+            else:  # a small one as a plain box: no smaller box found room further down, so neither will this one
+                y=max([1]+[v for (a,b),v in rows.items() if a<=w and b<=h])
+                while y<grid-h and at is None:
+                    c=np.pad(full[y:y+h+63],((1,0),(1,0))).cumsum(0).cumsum(1);free=(c[h:,w:]-c[:-h,w:]-c[h:,:-w]+c[:-h,:-w]<.5)[:grid-h-y,:grid-w];free[:,0]=False;k=np.argmax(free)
+                    if free.flat[k]: a,b=divmod(int(k),free.shape[1]);at=(y+a,b)
+                    y+=len(free)
+                rows[w,h]=at[0] if at else grid
+            if at and (best is None or at[0]+h<best[0]): best=(at[0]+h,at[1],at[0],M,r)
+        if best is None: print('scale',round(scale),'filled',round(float(full.mean()),3),'too big at',n,'of',len(parts),flush=True);return None
+        _,x,y,M,r=best;full[y-1:y+M.shape[0]+1,x-1:x+M.shape[1]+1][binary_dilation(np.pad(M,1),np.ones((3,3)))]=1;out[parts[i]]=(r+1.5+[x,y])/grid;F=None
+    print('scale',round(scale),'filled',round(float(full.mean()),3),'fits',flush=True);return out
 RND=np.random.default_rng(7).random((64,64,64)).astype('f4')
 def noise(p,f,octaves=3,rough=.5):
     """soft noise 0..1 in space; f: waves per metre, one number or three"""

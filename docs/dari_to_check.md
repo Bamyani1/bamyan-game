@@ -2971,6 +2971,22 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | نقشه اینجا خلاص می‌شود | The map ends here | world/end.ts |
 | دره پیش می‌رود، بازی نی. پس بگرد. | The valley goes on, the game does not. Turn back. | world/end.ts |
 
+### guns: names, signs on the screen, settings, shooting range (src/combat, src/ui)
+
+- کلاشینکوف, ام‌۴, ام‌۱۶, سکار, ام‌پی‌۵, ام‌۲۴۹, ام‌۲۴, بَرِت, تفنگ ساچمه‌یی, ام‌۱۹۱۱, تفنگ کاکا, دراگونوف, پیکا, تفنگ دومیله, مکروف, دهشکه : names of the guns: "AK-47, M4A1, M16A4, SCAR-H, MP5, M249, M24, Barrett M82, Pump shotgun, M1911, Kaka's rifle, Dragunov, PKM, Hunting gun, Makarov, Heavy machine gun"
+- {R} مرمی می‌ماند : "{R} loads"
+- مرمی خلاص است : "No ammunition"
+- نشان گرفتن با تفنگ : "Aiming a gun"; از سر شانه : "Over the shoulder"; از نشانگاه : "Through the sights"
+- وقتی نشان می‌گیری هم تبدیل کرده می‌توانی : "You can also change it while you aim"
+- تیزی نشان گرفتن : "Aiming speed"; وقتی نشان می‌گیری، دید چقدر تیز می‌گردد : "How fast the view turns while you aim a gun"
+- کمک در نشان گرفتن : "Aim help"; زیاد : "Strong"; با کنترولر، دید سر دشمن آهسته می‌شود : "With a controller, the view slows down on an enemy"
+- وقت نشان گرفتن: نشانگاه یا شانه : "While aiming: sights or shoulder"; وقت نشان گرفتن: شانه دیگر : "While aiming: the other shoulder"; تفنگ را تبدیل کردن : "Change the gun"; با دوربین تفنگ: نفست را بگیر : "With a scope: hold your breath"
+- میدان انداخت : "Shooting range"
+- با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن. : "{RightClick} to aim, {Click} to shoot, {R} to load."
+- تمام تفنگ‌ها از تو است : "All the guns are yours"; با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد. : "{NextGun} brings the next one. {V} while you aim: through the sights."
+- از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."
+- داستان‌تان می‌ماند. : "Your story is kept." : under Free play in the title menu, shorter now
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -2994,8 +3010,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ماشیندار | Machine gun | names |
 | بم‌انداز | Grenade launcher | names |
 | مرمی دوباره پوره شد | Ammunition is full again | names |
-| سلاح روی بام موتر | Guns on the roof | names |
-| کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند. | Left click shoots, right click aims, Q changes the gun. | names |
+| سلاح موتر صحرایی | Guns on the buggy | names |
+| {Click} فیر می‌کند، {RightClick} نشان می‌گیرد، {Q} سلاح را تبدیل می‌کند. | {Click} shoots, {RightClick} aims, {Q} changes the gun. | names |
 | {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
 | پیشم بیایین | Come to me | Friends |
 | همین‌جا باشین | Stay here | Friends |
