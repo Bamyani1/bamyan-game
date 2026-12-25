@@ -25,7 +25,7 @@ const boards = (l: number[][]): Geo => one(...l.map(([w, h, d, x, y, z, turn = 0
 /** An open crate of boards with ropes at its ends and ten rifles in it, 1.36 m long. */
 export function crate() {
   const o = new THREE.Group(), M = mats(); mesh(once2('crate', () => boards([...[-0.235, 0.235].flatMap((z) => [[1.36, 0.165, 0.022, 0, 0.09, z], [1.36, 0.165, 0.022, 0, 0.262, z]]), ...[-0.669, 0.669].flatMap((x) => [[0.022, 0.165, 0.448, x, 0.09, 0], [0.022, 0.165, 0.448, x, 0.262, 0]]), ...[-0.5, 0.5].flatMap((x) => [-0.254, 0.254].map((z) => [0.09, 0.345, 0.018, x, 0.176, z])), [1.31, 0.02, 0.448, 0, 0.02, 0]])), grain(), 0, 0, 0, o);
-  mesh(once2('straw', () => new THREE.BoxGeometry(1.31, 0.22, 0.446).translate(0, 0.14, 0)), M.weave, 0, 0, 0, o); mesh(once2('ropes', () => one(...[-1, 1].map((s) => new THREE.TorusGeometry(0.085, 0.011, 7, 16, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(s * 0.69, 0.25, 0)))), M.cloth, 0, 0, 0, o);
+  mesh(once2('straw', () => new THREE.BoxGeometry(1.31, 0.22, 0.446).translate(0, 0.14, 0)), M.plaster, 0, 0, 0, o); mesh(once2('ropes', () => one(...[-1, 1].map((s) => new THREE.TorusGeometry(0.085, 0.011, 7, 16, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(s * 0.69, 0.25, 0)))), M.cloth, 0, 0, 0, o);
   for (let i = 0; i < 5; i++) { const r = rifle(); r.position.set(-0.24 + (i % 2) * 0.03, 0.285 + (i % 3) * 0.008, -0.16 + i * 0.08); r.rotation.set(0, Math.PI / 2 + (i - 2) * 0.012, Math.PI / 2); o.add(r); } return o;
 }
 /** Bibi Hawa's scale: three poles, a dial and a hook; the sack hangs on it. Front along +z. */
