@@ -15,7 +15,7 @@ const a = V(), b = V(), d = V();
 export class Mind {
   readonly senses: Senses; squad!: Squad; awake = false; role: Role = 'hold'; spot: Spot | null = null; /** where he is going */ goal: { x: number; z: number } | null = null;
   /** 1 calm, 0 pinned down: every bullet that passes takes some of it */ nerve = 1; /** the sign of his that is on the screen */ sign: Sign | null = null; pointed: Fighter | null = null; home: Stop; doing = '';
-  private deed: Deed | null = null; private foe: Fighter | null = null; private rest = 0; private wakeT = -1; private spotT = 0; private bareT = 0; private blindT = 0; private noCover = 0; private hitT = -9; private quietT = -9; private bad: { x: number; z: number; r: number; t: number }[] = []; private heard: V3 | null = null; private stuck = 0; private i = 0; private mark = V(); private hurt: Fighter | null = null; private cryT = new Map<Cry, number>();
+  private deed: Deed | null = null; private foe: Fighter | null = null; private rest = 0; private wakeT = -1; private spotT = 0; private bareT = 0; private blindT = 0; private noCover = 0; private hitT = -9; private quietT = -9; private bad: { x: number; z: number; r: number; t: number }[] = []; private heard: V3 | null = null; private stuck = 0; /** the stop of his round he goes to or stands at, and until when he stays there */ i = 0; until = 0; private mark = V(); private hurt: Fighter | null = null; private cryT = new Map<Cry, number>();
   constructor(readonly w: Stage, readonly s: Soldier, private round: Stop[] = []) { this.senses = new Senses(w, s); this.home = round[0] ?? { x: s.position.x, z: s.position.z, yaw: s.yaw }; }
   get able() { return this.s.alive && !this.s.resting; }
   get best() { return BEST[this.s.gun.kind] - this.s.press * 5 + 2; }
@@ -179,7 +179,7 @@ export class Mind {
   private *rounds(): Deed {
     this.doing = 'round'; const s = this.s, w = this.w; s.low(false); s.aim(null); for (;;) {
       const q = this.round.length ? this.round[(this.i = this.i % this.round.length)] : this.home; if (flat(s.position, q) > 1) { const r = yield* this.answer(w.ground.way(s.position, V(q.x, s.position.y, q.z))); yield* this.walk(r && r.left < 3 && r.way.length ? r.way : [q], { run: false }); }
-      const y = q.yaw ?? s.yaw, t = w.time() + (q.wait ?? 3 + w.random() * 3); while (w.time() < t) { const o = y + (w.random() - 0.5) * 1.4; s.look(V(s.position.x + Math.sin(o) * 6, s.position.y + 1.4, s.position.z + Math.cos(o) * 6)); yield* this.wait(2 + w.random() * 2); } this.i++;
+      const y = q.yaw ?? s.yaw, t = (this.until = w.time() + (q.wait ?? 3 + w.random() * 3)); while (w.time() < t) { const o = y + (w.random() - 0.5) * 1.4; s.look(V(s.position.x + Math.sin(o) * 6, s.position.y + 1.4, s.position.z + Math.cos(o) * 6)); yield* this.wait(Math.min(t - w.time(), 2 + w.random() * 2)); } this.i++;
     }
   }
   /** A friend without a fight: whoever leads him walks him. */

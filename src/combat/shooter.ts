@@ -22,7 +22,7 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(29)), HOLDS = 4.5;
 
 /** The guns of the player: what the buttons do, where the barrel points, how a shot shakes the view, and through what he looks. */
 export class Shooter implements Cross {
-  own: Own[] = []; now: Own | null = null; /** a mission or a scene keeps his hands off the trigger */ free = true;
+  own: Own[] = []; now: Own | null = null; /** told of each shot of his, and what it did */ onShot: ((s: Struck) => void) | null = null; /** a mission or a scene keeps his hands off the trigger */ free = true;
   /** 0..1 aiming, over the shoulder or through the sights */ k = 0; /** 0..1 looking out of his own eyes */ e = 0;
   // for the screen
   on = false; wide = 0.04; load = -1; blocked = false; foe = false; /** seconds since the last hit */ hitT = 9; hitHead = false; hitDown = false; /** 0..1 the glass before the eye */ glass = 0; /** air left while he holds it */ breath = 1; holding = false; /** where a wall in between stops the bullet */ stop = V(); dry = 9;
@@ -41,7 +41,7 @@ export class Shooter implements Cross {
   draw(w: Own | null) { if (w === this.now && !this.next) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
   /** The next in the row. */ turn(by = 1) { if (this.own.length < 2) return; const i = this.own.indexOf(this.next ?? this.now!); this.draw(this.own[(i + by + this.own.length) % this.own.length]); }
   /** Without guns again: for the end of a mission. */
-  clear() { for (const w of this.own) w.held.o.removeFromParent(); this.own = []; this.now = this.next = null; this.away(); const P = this.P; if (P.arms === this) P.arms = null; P.gun = null; this.g.input.use = ''; }
+  clear() { for (const w of this.own) w.held.o.removeFromParent(); this.own = []; this.now = this.next = null; this.onShot = null; this.away(); const P = this.P; if (P.arms === this) P.arms = null; P.gun = null; this.g.input.use = ''; }
   private hook() { const P = this.P; P.arms = this; if (!P.gun) P.gun = { aim: false }; }
   private cancel() { this.now?.held.stop(); this.loading = 0; this.burst = 0; }
   /** Hands, view and speed as if he had no gun. */
@@ -87,8 +87,9 @@ export class Shooter implements Cross {
   }
   /** Finds what lies in the middle of the picture, whether it is one of them, and whether something nearer stops the bullet. */
   private look(q: Gun, e: number) {
-    const g = this.g, own = e > 0.5, o = _b.copy(own ? this.world : g.camera.position), skip = own ? 0 : Math.max(0.2, _a.copy(this.from).sub(o).dot(this.dir) + 0.25); o.addScaledVector(this.dir, skip); const h = g.physics.raycast(o, this.dir, q.range, SOLID | G.VEHICLE | G.PROP); let d = h ? h.dist : q.range, foe: Fighter | null = null; const all = this.war.fighters, me = all.player; for (const f of all.list) { if (f === me || !f.alive || f.side === 'us') continue; const x = f.meet(o, this.dir, d + 0.2); if (x) { d = x.dist; foe = f; } } this.far = d + skip; this.aim.copy(o).addScaledVector(this.dir, d); this.foe = !!foe && foe.side === 'them' && d < q.fall[1] * 1.6;
+    const g = this.g, own = e > 0.5, o = _b.copy(own ? this.world : g.camera.position), skip = own ? 0 : Math.max(0.2, _a.copy(this.from).sub(o).dot(this.dir) + 0.25); o.addScaledVector(this.dir, skip); const h = g.physics.raycast(o, this.dir, q.range, SOLID | G.VEHICLE | G.PROP); let d = h ? h.dist : q.range, foe: Fighter | null = null; const all = this.war.fighters, me = all.player; for (const f of all.list) { if (f === me || !f.alive || f.side === 'us') continue; const x = f.meet(o, this.dir, d + 0.2); if (x) { d = x.dist; foe = f; } } this.far = d + skip; this.aim.copy(o).addScaledVector(this.dir, d); this.foe = !!foe && foe.side === 'them' && d < q.fall[1] * 1.6; /* a gun truck is worth a bullet wherever it is hit */ if (!foe && h?.collider && this.war.trucks.size) { const v = g.physics.owners.get(h.collider.handle) as unknown; for (const t of this.war.trucks) if (t.car === v && !t.fate) this.foe = true; }
     if (own) { this.blocked = false; return; } const l = _a.copy(this.aim).sub(this.from).length(), b = g.physics.raycast(this.from, _a.divideScalar(l), l - 0.4, SOLID | G.VEHICLE | G.PROP); this.blocked = !!b && b.dist < l - 0.5; if (b) this.stop.copy(b.point);
+    /* somebody stands in the way of the bullet though the cross is past him */ let n = this.blocked ? b!.dist : l - 0.3; for (const f of all.list) { if (f === me || f === foe || !f.alive || f.side === 'us') continue; const x = f.meet(this.from, _a, n); if (x) { n = x.dist; this.blocked = true; this.stop.copy(this.from).addScaledVector(_a, n); this.foe = f.side === 'them'; } }
   }
   /** An unsteady hand: breath, weight, and what holding the breath does about it. */
   private steady(dt: number, q: Gun, k: number, glass: boolean) {
@@ -109,7 +110,7 @@ export class Shooter implements Cross {
     const g = this.g, P = this.P, q = w.gun, H = w.held, k = this.k, own = this.e > 0.5; w.rounds--; this.cool = q.gap; this.shots = this.since < q.gap * 2.6 ? this.shots + 1 : 0; this.since = 0; if (q.fire !== 'auto') this.hot = 0.9;
     const o = own ? this.world : this.from, d = own ? this.dir : _c.copy(this.aim).sub(this.from).normalize(), R = V().crossVectors(UP, d).normalize(), U = V().crossVectors(d, R), mouth = H.mark('muzzle', V()), n = q.pellets ?? 1; let best: Struck = null, head = false;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, l = this.wide * Math.sqrt(Math.random()), dir = d.clone().addScaledVector(R, Math.cos(a) * l).addScaledVector(U, Math.sin(a) * l).normalize(), hit = this.war.shoot({ from: o.clone(), dir, gun: q, by: this.war.me, mouth, dark: i > 3 }); if (hit.struck) { if (best !== 'down') best = hit.struck; head ||= hit.zone === 'head'; } }
-    this.hit(best, head); this.war.flash(mouth, d.clone(), q, this.war.me); g.audio.play(q.sound, { pos: mouth, rate: 0.985 + Math.random() * 0.03 }); if (w.rounds < 6 && w.rounds > 0 && q.mag > 9) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
+    this.hit(best, head); this.onShot?.(best); this.war.flash(mouth, d.clone(), q, this.war.me); g.audio.play(q.sound, { pos: mouth, rate: 0.985 + Math.random() * 0.03 }); if (w.rounds < 6 && w.rounds > 0 && q.mag > 9) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
     H.fire(); H.open = !w.rounds && !!H.ways.slide; if (H.ways.work) { if (w.rounds || q.fire === 'pump') H.work('work', q.gap * 0.96, (e) => e === 'shell' && this.shell(w)); } else if (q.id !== 'double') this.shell(w);
     const K = q.kick, L = K.path, i = this.shots, [sx, sy] = L ? L[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1] : [0, 1], f = (1.25 - 0.25 * k) * (P.crouching ? 0.82 : 1), p = K.up * sy * f * (0.92 + Math.random() * 0.16), y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f; this.jump.p += p * K.back; this.jump.y += y * K.back; this.pend.p += p * (1 - K.back); this.pend.y += y * (1 - K.back); this.bloom = Math.min(q.wide.hip * 1.2, this.bloom + q.wide.shot); this.rollV += rand() * 0.22 * Math.sqrt(K.push); this.cam.shake(Math.min(0.34, 0.09 * K.push), 0.12);
   }
