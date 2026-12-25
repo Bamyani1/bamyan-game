@@ -10,7 +10,9 @@ const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.castShadow = true; su
 { // a sky and hills to be mirrored in the metal
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d')!, g = x.createLinearGradient(0, 0, 0, 256); for (const [a, b] of [[0, '#5d86b8'], [0.42, '#b9cbd8'], [0.5, '#d9d6cb'], [0.51, '#8d7a5f'], [1, '#6d5c45']] as const) g.addColorStop(a, b); x.fillStyle = g; x.fillRect(0, 0, 512, 256); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; const p = new THREE.PMREMGenerator(r); scene.environment = p.fromEquirectangular(t).texture; scene.environmentIntensity = 0.5;
 }
-const file = await new Assets().model('guns/guns.glb'), all = file!.scene, mat = (all.getObjectByProperty('isMesh', true) as THREE.Mesh).material as THREE.MeshStandardMaterial, plain = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.6 }), dots = new THREE.Group(), press = new Press(r); scene.add(dots); press.send(mat.map!); // packed as in the game
+const assets = new Assets(), all = new THREE.Group(), press = new Press(r); let mat!: THREE.MeshStandardMaterial;
+for (const f of ['guns', 'guns2']) { const file = await assets.model(`guns/${f}.glb`); if (!file) continue; mat = (file.scene.getObjectByProperty('isMesh', true) as THREE.Mesh).material as THREE.MeshStandardMaterial; press.send(mat.map!); all.add(...file.scene.children); } // packed as in the game
+const plain = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.6 }), dots = new THREE.Group(); scene.add(dots);
 /** g: name of the gun, move: part: x, y, z, turn about x, about z; at: place; yaw. */
 interface Put { g: string; move?: Record<string, number[]>; hide?: string[]; at?: number[]; yaw?: number; grey?: boolean; spots?: boolean }
 /** The loader numbers names that come twice; the name in the file stays in userData. */

@@ -4,7 +4,7 @@ import type { GunId } from './types';
 /** A gun as an object: its moving parts and the places on it, in metres from the middle of the right palm; barrel +z, up +y. */
 export interface Model { o: THREE.Group; low: THREE.Object3D | null; parts: Map<string, Part>; at(name: string): THREE.Vector3 | null }
 export interface Part { o: THREE.Object3D; home: THREE.Vector3 }
-const FILES = ['guns/guns.glb'];
+const FILES = ['guns/guns.glb', 'guns/guns2.glb'];
 /** Names in the first file; in the second each gun is called by its id. */
 const NODE: Partial<Record<GunId, string>> = { ak: 'auto', enfield: 'rifle', makarov: 'pistol', pkm: 'machine', svd: 'long', double: 'shotgun', dshk: 'heavy' };
 /** Until a gun has its own form, the one that is held the same way. */

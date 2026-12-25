@@ -18,7 +18,7 @@ RULES={'auto':[('-','Remen|Smotka|Puly|Magazin1',None),('mag','Magazin2',None),(
  'heavy':[('-','Object_4',[*range(9),23,24,*range(31,35),41,50,51,*range(61,69)]),('-','Object_7',[0,1,23,24,72,73]),('cradle','Object_8',None),('cradle','Object_4',[9,14,15,52,58,59,60]),('cradle','Object_6',[55]),('cradle','Object_7',[2,*range(7,18),71]),('cradle','Object_3',[0]),('trigger','Object_4',[21])],
  'grenade':[('-','001',None),('lever','007',[0]),('pin','007',[2,4])]}
 WANT={'auto':12500,'rifle':12500,'pistol':3950,'machine':13300,'long':12850,'shotgun':5000,'heavy':8600,'grenade':980};LOW={'auto':1500,'rifle':1520,'pistol':870,'machine':1480,'long':1530,'shotgun':1230,'heavy':1625,'grenade':270}
-SETS=[];MADE={k:-i for i,k in enumerate(['steel','brass','copper','paint','dark','glass','rubber'],2)}  # below 0: colour made here, without a source picture
+SETS=[];NAME='guns';MADE={k:-i for i,k in enumerate(['steel','brass','copper','paint','dark','glass','rubber','','polymer','tan','cloth','alloy','red'],2)}  # below 0; -9 is FAR: colour made here, without a source picture
 FAR=-9  # the plain meshes for the distance: they take their colours from the near ones
 def parts(gun):
     f,A,s,palm=SRC[gun];objs,j,_=read(f'{RAW}/{f}/m.glb');L=[]
@@ -197,14 +197,14 @@ def pack():
 FULL=4096
 CLEAN={'5c5c30e6':[(630,662,722,681),(172,583,184,646),(903,505,973,521),(903,525,973,536)],'fc8763e7':[(423,0,544,27),(394,574,472,616),(344,718,552,773),(322,870,384,896)],'886637c9':[(598,556,652,724),(448,813,602,864),(310,632,430,668),(444,52,470,102),(86,42,116,250)]}
 STARS=[(95,130),(281,133)]
-def cleaned(f,a):
-    """a source picture without its writing: places filled in from their rims; the stars on the grips give way to the pattern beside them"""
+def cleaned(f,a,c=None):
+    """a source picture without its writing: places filled in from their rims (c: number of the colour picture, where a file has several sets); the stars on the grips give way to the pattern beside them"""
     a=a.copy();k=a.shape[0]/1024
     if f=='fc8763e7':
         y,x=np.mgrid[-34:35,-34:35];w=smooth(34,29,np.hypot(x,y))[...,None]
         for cx,cy in STARS:
             ring=(np.hypot(x,y)>28)&(np.hypot(x,y)<34);here=a[cy-34:cy+35,cx-34:cx+35];_,dx,dy=min((float(((a[cy+dy-34:cy+dy+35,cx+dx-34:cx+dx+35]-here)[ring]**2).sum()),dx,dy) for dx in range(-9,10) for dy in range(56,72));here[:]=here*(1-w)+a[cy+dy-34:cy+dy+35,cx+dx-34:cx+dx+35]*w
-    for x0,y0,x1,y1 in CLEAN.get(f,[]):
+    for x0,y0,x1,y1 in CLEAN.get((f,c),CLEAN.get(f,[])):
         x0,y0,x1,y1=[int(v*k) for v in(x0,y0,x1,y1)];h,w=y1-y0,x1-x0;b=lambda r:np.median(r,axis=0);y=((np.arange(h)+.5)/h)[:,None,None];x=((np.arange(w)+.5)/w)[None,:,None]
         top=a[max(y0-2,0):max(y0,1),x0:x1].mean(0)[None];low=a[y1:y1+2,x0:x1].mean(0)[None];le=a[y0:y1,max(x0-2,0):x0].mean(1)[:,None];ri=a[y0:y1,x1:x1+2].mean(1)[:,None]
         a[y0:y1,x0:x1]=((top*(1-y)+low*y)*np.minimum(x,1-x)+(le*(1-x)+ri*x)*np.minimum(y,1-y))/(np.minimum(x,1-x)+np.minimum(y,1-y))
@@ -243,13 +243,13 @@ def shade(guns,size,rays):
 def bake():
     """everything the paint needs to know about each dot of the sheet: place, directions, colours of the source, edges, openness"""
     guns,sets=pickle.load(open(WORK+'/pack.pkl','rb'));near={k:v for k,v in guns.items() if not k.endswith('_low')};M=join([{**m,'own':m['own']*0+i} for i,(_,m) in enumerate(near.values())]);M['at']=np.concatenate([m['at'] for _,m in near.values()])
-    P=M['p'][M['t']];key=np.unique(np.round(P.mean(1)/1e-6).astype(np.int64),axis=0,return_index=True)[1];first=np.zeros(len(P),bool);first[key]=True;draw=first&(M['src']!=MADE['dark']);who,bar=raster({**M,'t':M['t'][draw]},FULL);ids=np.nonzero(draw)[0];y,x=np.nonzero(who>=0);T=ids[who[y,x]];b=bar[y,x].astype('f8');b=np.c_[b,1-b.sum(1)];mix=lambda v:np.einsum('nk,nkj->nj',b,v[M['t'][T]]).astype('f4');print('dots',len(T),round(len(T)/FULL**2,3),flush=True)
+    P=M['p'][M['t']];key=np.unique(np.c_[np.round(P.mean(1)/1e-6),M['own']].astype(np.int64),axis=0,return_index=True)[1];first=np.zeros(len(P),bool);first[key]=True;draw=first&(M['src']!=MADE['dark']);who,bar=raster({**M,'t':M['t'][draw]},FULL);ids=np.nonzero(draw)[0];y,x=np.nonzero(who>=0);T=ids[who[y,x]];b=bar[y,x].astype('f8');b=np.c_[b,1-b.sum(1)];mix=lambda v:np.einsum('nk,nkj->nj',b,v[M['t'][T]]).astype('f4');print('dots',len(T),round(len(T)/FULL**2,3),flush=True)
     p=mix(M['p']);n=unit(mix(M['n']));uv=mix(M['uv']);src=M['src'][T];gun=M['own'][T];Gs=slopes(P,M['uv'][M['t']]);Ga=slopes(P,M['at'][M['t']]);flat=lambda g:unit(g-(g*n).sum(1,keepdims=True)*n)
     col=np.full((len(T),3),.5,'f4');mr=np.full((len(T),2),np.nan,'f4');N=n.copy()
     for s in range(len(sets)):
         f=np.nonzero(src==s)[0]
         if not len(f): continue
-        file,c,r,nn,_=sets[s];pic=read(f'{RAW}/{file}/m.glb')[2];look=lambda i:(lambda a:np.stack([map_coordinates(a[...,k],[uv[f,1]*a.shape[0]-.5,uv[f,0]*a.shape[1]-.5],order=1,mode='grid-wrap') for k in range(3)],1))(cleaned(file,pic(i)))
+        file,c,r,nn,_=sets[s];pic=read(f'{RAW}/{file}/m.glb')[2];look=lambda i:(lambda a:np.stack([map_coordinates(a[...,k],[uv[f,1]*a.shape[0]-.5,uv[f,0]*a.shape[1]-.5],order=1,mode='grid-wrap') for k in range(3)],1))(cleaned(file,pic(i),c))
         if c is not None: col[f]=look(c)
         if r is not None: mr[f]=look(r)[:,1:]
         if nn is not None: q=look(nn)*2-1;N[f]=unit(flat(Gs[T,:,0])[f]*q[:,:1]-flat(Gs[T,:,1])[f]*q[:,1:2]+n[f]*np.maximum(q[:,2:],.05))
@@ -276,7 +276,7 @@ def scars(size,n,seed,long):
     return np.asarray(i,'f4')/255
 def paint():
     guns,sets=pickle.load(open(WORK+'/pack.pkl','rb'));D={k:v for k,v in np.load(WORK+'/bake.npz').items()};y,x,p,src,col,ao,out,inn=[D[k] for k in('y','x','p','src','col','ao','out','inn')];n=len(y);names=[k for k in guns if not k.endswith('_low')];gun=np.array(names)[D['gun']];L=col@C(.3,.59,.11);sat=(col.max(1)-col.min(1))/(col.max(1)+.02);red=col[:,0]-col[:,2];ns=lambda f,o=3,r=.55,at=0.:noise(p+at,f,o,r)
-    kind=np.full(n,0,'i1');K={k:i for i,k in enumerate(['steel','wood','bakelite','rubber','brass','copper','paint','glass','leather'])}  # what each dot is made of
+    kind=np.full(n,0,'i1');K={k:i for i,k in enumerate(['steel','wood','bakelite','rubber','brass','copper','paint','glass','leather','polymer','tan','cloth','alloy','red'])}  # what each dot is made of
     for k,v in MADE.items():
         if k in K: kind[src==v]=K[k]
     t=np.zeros(n,'f4')
@@ -305,6 +305,7 @@ def paint():
         if not f.any(): return
         e=np.clip(smooth(.3,.8,edge*(.4+.8*mid))*amt+s1*.5*amt+s2*.3*amt+np.clip(t,0,1.2)*.25*amt,0,1);v=mixin(c0*(1+.35*(big-.5)+.25*(mid-.5)+.12*np.clip(t,-1.5,1))[:,None],worn,e);base[f]=v[f];rough[f]=(r0+.2*(big-.5)+.2*(mid-.5)+.08*s2)[f];metal[f]=m0 if k!='paint' else (.9*smooth(.55,.8,e))[f];H[f]=((-s1-.5*s2)*h+(fine-.5)*h)[f]
     plain('bakelite',C(.25,.135,.105),C(.38,.24,.18),.46,0);plain('rubber',C(.075,.073,.07),C(.16,.15,.14),.78,0);plain('brass',C(.52,.405,.225),C(.68,.565,.37),.45,1);plain('copper',C(.46,.295,.205),C(.6,.42,.31),.46,1);plain('paint',C(.235,.255,.165),C(.40,.39,.36),.62,0,1.3,2e-5);plain('glass',C(.03,.05,.06),C(.05,.07,.08),.1,0,.1,0);plain('leather',C(.27,.18,.11),C(.4,.29,.2),.7,0)
+    plain('polymer',C(.205,.204,.201),C(.32,.315,.30),.62,0,.5);plain('tan',C(.50,.415,.305),C(.62,.545,.44),.62,0,.55);plain('cloth',C(.36,.335,.235),C(.48,.45,.35),.88,0,.7);plain('alloy',C(.255,.257,.26),C(.52,.51,.485),.47,.6,.8);plain('red',C(.50,.085,.07),C(.62,.24,.2),.5,0)
     f=(src>=0)&np.array([s[3] is None for s in sets]+[False]*12)[src];H[f]+=np.clip(t[f],-1,1)*1.2e-5
     # dust of the road lies in the corners, thin on what looks up; soot and oil under it
     soot=smooth(.25,.85,grime);base*=(1-.45*soot)[:,None];inner=np.clip(1-inn/.0022,0,1);glass=is_('glass');dust=np.clip(smooth(.30,.85,inner*.7+grime*.55+.35*(mid-.5))*.42+up*smooth(.5,.75,big)*.10+.05*mid,0,.6)*~glass;base=mixin(base,C(.43,.36,.275),dust);rough=rough+(.88-rough)*np.clip(dust*1.5,0,1);metal*=1-np.clip(dust*1.15,0,1);rough=np.clip(rough,.06,.97)
@@ -350,8 +351,8 @@ def write():
         kids=[];spots=SPOTS.get(gun,{})
         for i,k in enumerate(names): at=np.array(PIVOT.get(gun,{}).get(k,(0,0,0)),float);kids.append(node(dict(name=k,mesh=mesh(cut(m,i),at,f'{gun}_{k}'),translation=at.tolist())))
         kids+=[node(dict(name=k,translation=list(map(float,v)))) for k,v in spots.items()];tops.append(node(dict(name=gun,children=kids)))
-    open(WORK+'/guns.bin','wb').write(b''.join(blob));tex=lambda i:dict(index=i);g=dict(asset=dict(version='2.0',generator='tools/props/guns.py'),scene=0,scenes=[dict(nodes=tops)],nodes=nodes,meshes=meshes,extensionsUsed=['EXT_meshopt_compression','EXT_texture_webp'],extensionsRequired=['EXT_meshopt_compression','EXT_texture_webp'],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)],textures=[dict(sampler=0,extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(3)],materials=[dict(name='guns',pbrMetallicRoughness=dict(baseColorTexture=tex(0),metallicRoughnessTexture=tex(2)),normalTexture=tex(1),occlusionTexture=tex(2))])
-    json.dump(dict(bin=WORK+'/guns.bin',out=OUT+'/guns.glb',images=[[k,f'{WORK}/{k}.webp'] for k in('guns_col','guns_nor','guns_orm')],gltf=g),open(WORK+'/write.json','w'));os.makedirs(OUT,exist_ok=True);glb('write',WORK+'/write.json')
+    open(WORK+'/guns.bin','wb').write(b''.join(blob));tex=lambda i:dict(index=i);g=dict(asset=dict(version='2.0',generator=f'tools/props/{NAME}.py'),scene=0,scenes=[dict(nodes=tops)],nodes=nodes,meshes=meshes,extensionsUsed=['EXT_meshopt_compression','EXT_texture_webp'],extensionsRequired=['EXT_meshopt_compression','EXT_texture_webp'],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)],textures=[dict(sampler=0,extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(3)],materials=[dict(name='guns',pbrMetallicRoughness=dict(baseColorTexture=tex(0),metallicRoughnessTexture=tex(2)),normalTexture=tex(1),occlusionTexture=tex(2))])
+    json.dump(dict(bin=WORK+'/guns.bin',out=f'{OUT}/{NAME}.glb',images=[[k,f'{WORK}/{k}.webp'] for k in('guns_col','guns_nor','guns_orm')],gltf=g),open(WORK+'/write.json','w'));os.makedirs(OUT,exist_ok=True);glb('write',WORK+'/write.json')
 def cut(m,i):
     """one part, with places on the sheet; points that agree in everything are one"""
     q=keep(m,m['own']==i) if i is not None else m;k=np.c_[np.round(q['p']/1e-6),np.round(q['n']*127),np.round(q['at']*65535)].astype(np.int64);_,a,v=np.unique(k,axis=0,return_index=True,return_inverse=True);return dict(p=q['p'][a],n=q['n'][a],at=q['at'][a],t=v.ravel()[q['t']])
