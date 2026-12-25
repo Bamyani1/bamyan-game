@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { Game, V3 } from '../core/types';
 import type { Pair } from '../core/read';
 import { GUNS } from './guns';
+import { sandbags } from '../game/sangar/props';
 import { combat } from './index';
+import { MADE } from './stuff';
 import type { Blow, Fighter, GunId, Hit, Struck, Zone } from './types';
 /** The shooting range in the title menu; `?qa&range` in the address opens it at once, `range=ak,m24` with some of the guns only. Wooden men stand 8 to 120 m away, fall when they are hit enough and get up again; two of them are pulled to and fro. */
 const X = -973, Z = -373, YAW = (3 * Math.PI) / 4, _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -25,8 +27,9 @@ const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], 
 /** Opens it and gives back what closes it. */
 export async function range(g: Game, only?: string) {
   const w = combat(g), at = (d: number, r: number) => { const x = X + Math.sin(YAW) * d - Math.cos(YAW) * r, z = Z + Math.cos(YAW) * d + Math.sin(YAW) * r; return new THREE.Vector3(x, g.world.heightAt(x, z), z); };
+  /* something to shoot from behind: a low wall and the end of a high one */ const bags: THREE.Object3D[] = [], solid = [[3.2, 3, 0], [2.4, -3.6, 0], [2.4, -3.6, 0.88]].map(([d, r, up]) => { const o = sandbags(6), p = at(d, r); o.position.copy(p).setY(p.y + up); o.rotation.y = YAW; o.castShadow = o.receiveShadow = true; g.engine.adopt(o); g.scene.add(o); bags.push(o); const c = g.physics.staticBox(p.x, p.y + up + 0.44, p.z, 1.5, 0.46, 0.2, YAW); MADE.set(c.handle, 'earth'); return c; });
   /* nobody walks in between */ g.npcs.setAmbient(0); g.player.teleport(X, Z, YAW); (g.player.camera as unknown as { reset(y: number): void }).reset(YAW); const geo = new THREE.ExtrudeGeometry(shape(), { depth: 0.03, bevelEnabled: false }), mat = new THREE.MeshStandardMaterial({ color: 0xe0cda6, roughness: 0.9 }), boards = ROW.map(([d, r, pull = 0, pace = 0], i) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; const b = new Board('board' + i, at(d, r), YAW + Math.PI, pull, pace, m); g.engine.adopt(b.o); g.scene.add(b.o); w.fighters.add(b); return b; });
   let told = false, t = 0; const step = (dt: number) => { for (const b of boards) b.step(dt); /* the keys have their names once a gun is in his hands */ if (w.guns.on && t < 1 && (t += dt) >= 1) for (const h of HELP) g.ui.toast(...h); if (!told && w.guns.glass > 0.5) { told = true; g.ui.toast(...AIR); } for (const q of w.guns.own) q.spare = Math.max(q.spare, q.gun.mag * 3); }; w.also.add(step); g.audio.prepare?.('guns');
-  let open = true; const ids = (only ? only.split(',') : Object.keys(GUNS).filter((k) => k !== 'dshk')) as GunId[], end = () => { open = false; w.also.delete(step); for (const b of boards) { w.fighters.remove(b); b.o.removeFromParent(); } geo.dispose(); mat.dispose(); w.clear(); };
+  let open = true; const ids = (only ? only.split(',') : Object.keys(GUNS).filter((k) => k !== 'dshk')) as GunId[], end = () => { open = false; w.also.delete(step); for (const b of boards) { w.fighters.remove(b); b.o.removeFromParent(); } for (const o of bags) o.removeFromParent(); for (const c of solid) { MADE.delete(c.handle); g.physics.world.removeCollider(c, false); } geo.dispose(); mat.dispose(); w.clear(); };
   void (async () => { for (const id of ids) if (GUNS[id] && open) await w.guns.give(id, { draw: id === ids[0] }); if (!open) w.guns.clear(); })(); return end;
 }

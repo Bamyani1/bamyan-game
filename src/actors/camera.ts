@@ -17,7 +17,7 @@ export class Camera implements CameraRig {
   /** Extra step to the right, to see past something carried or led. */ beside = 0;
   /** 0..1: over the shoulder and closer, along the barrel of a rifle. */ scope = 0;
   /** 1 while he drives with guns on the roof: the view stands higher, over them. */ mount = 0; private high = 0; /** Somebody aims: the view does not swing back behind the car. */ stay() { this.idle = 0; }
-  /** The view while he aims on foot: metres behind the shoulder, to its side, above, and the angle of view. */ aimed = { back: 1.7, side: 0.62, up: 0, fov: 39 }; /** 1 right shoulder, -1 left */ shoulder = 1; private over = 1; private overT = 0;
+  /** The view while he aims on foot: metres behind the shoulder, to its side, above, and the angle of view. */ aimed = { back: 1.7, side: 0.62, up: 0, fov: 39 }; /** 1 right shoulder, -1 left */ shoulder = 1; over = 1; private overT = 0;
   /** Out of his own eyes while he holds a gun: where they are in the world, how far the view has gone there, the angle of view. */ eye: { p: THREE.Vector3; k: number; fov: number } | null = null; /** where the view would be without that */ third = new THREE.Vector3();
   /** Added to where he looks: the jump of a shot, an unsteady hand; and a roll. */ off = { yaw: 0, pitch: 0, roll: 0 }; /** × speed of mouse and stick; null: by `scope` */ speed: number | null = null; /** V does something else now */ keep = false;
   /** 0 near, 1 far, 2 first person */ view = 1; private ball = new RAPIER.Ball(0.2); private feeler = new RAPIER.Ball(0.12);
@@ -87,7 +87,7 @@ export class Camera implements CameraRig {
     const yaw = this.sy + back, near = this.view === 0;
     // pivot: follows closely sideways, softly in height so that stairs and kerbs do not shake the view
     this.high = this.snap ? this.mount : damp(this.high, this.mount, 4, dt); const lens = s.vehicle ? 0 : this.scope, h = this.high * 0.75 + s.aim * 0.14 + this.aimed.up * lens + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42); const acc = dt > 0 ? (v - this.lastSpeed) / dt : 0; this.lastSpeed = v; this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * 0.07 + v * 0.012)) : 0, 3, dt);
-    _a.copy(s.pos); _a.y += h; const p = this.follow; if (this.glide === 1) { this.shift.copy(this.pivot).sub(_a); p.copy(_a); } if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a); else { const kx = s.vehicle ? 26 : 20; p.x = damp(p.x, _a.x, kx, dt); p.z = damp(p.z, _a.z, kx, dt); p.y = damp(p.y, _a.y, s.vehicle ? 9 : 10, dt); }
+    _a.copy(s.pos).add(this.lean); _a.y += h; const p = this.follow; if (this.glide === 1) { this.shift.copy(this.pivot).sub(_a); p.copy(_a); } if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a); else { const kx = s.vehicle ? 26 : 20; p.x = damp(p.x, _a.x, kx, dt); p.z = damp(p.z, _a.z, kx, dt); p.y = damp(p.y, _a.y, s.vehicle ? 9 : 10, dt); }
     _b.copy(this.pivot); this.pivot.copy(p).addScaledVector(this.shift, over); /* its way in the next moment */ if (dt > 0) _b.subVectors(this.pivot, _b).multiplyScalar(Math.min(1, 0.16 / dt)); if (_b.lengthSq() > 4) _b.setLength(2); if (this.snap || this.glide === 1) _b.set(0, 0, 0);
     const pinch = !s.vehicle && this.clear < 1.3 && this.clear < this.dist + 0.3; /* squeezed against something: step out quickly */
     { const R = g.world.roomSound, to = R?.kind && !s.vehicle ? Math.max(0, Math.min(1, (7.5 - Math.min(R.w, R.d)) / 3.5)) : 0; this.inside = this.snap ? to : damp(this.inside, to, 2.6, dt); }
@@ -107,10 +107,11 @@ export class Camera implements CameraRig {
     this.tilt = this.snap ? (s.vehicle ? 0.03 : 0) : damp(this.tilt, s.vehicle ? 0.03 : s.aim * 0.05, 6, dt); this.third.copy(cam.position); if (ek > 0) cam.position.lerp(E!.p, ek); this.look(vy + this.off.yaw, vp - this.tilt + this.off.pitch);
     this.base = damp(this.base, s.vehicle ? 60 + Math.min(20, Math.max(0, v - 5) * 0.72) * (1 - this.scope) - 26 * this.scope : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3, 4 + 9 * this.scope, dt); let f = this.base + (this.aimed.fov - this.base) * lens; if (E) f += (E.fov - f) * ek; this.setFov(f, 0.2 - 0.15 * Math.min(1, ek * 1.6)); this.snap = false; this.applyShake(dt);
   }
+  /** He leans out from behind a wall: how far he is from where he stands, and on which side the view goes with him. */ readonly lean = new THREE.Vector3(); leanTo = 0;
   private base = 58;
   /** Which shoulder the view goes over while he aims: the one he chose, or the other when something stands there. */
   private choose(yaw: number, dt: number) {
-    if ((this.overT -= dt) > 0) return; this.overT = 0.12; const L = this.aimed.back, room = (s: number) => this.boom(yaw, this.sp, this.aimed.side * s, L) / L, mine = room(this.shoulder); if (this.over === this.shoulder ? mine < 0.6 && room(-this.shoulder) > mine + 0.3 : mine > 0.92) { this.over = this.over === this.shoulder ? -this.shoulder : this.shoulder; this.overT = 0.5; }
+    if ((this.overT -= dt) > 0) return; this.overT = 0.12; const L = this.aimed.back, room = (s: number) => this.boom(yaw, this.sp, this.aimed.side * s, L) / L, own = this.leanTo || this.shoulder, mine = room(own); if (this.over === own ? mine < 0.6 && room(-own) > mine + 0.3 : mine > 0.92) { this.over = this.over === own ? -own : own; this.overT = 0.5; }
   }
   /** Never below a lake: its surface can only be seen from above. */
   private dry() { const w = this.g.world; if (!w.atLakes) return; const c = this.g.camera.position, y = w.lakeLevel?.(c.x, c.z); if (y != null && c.y < y + 0.25) c.y = y + 0.25; }

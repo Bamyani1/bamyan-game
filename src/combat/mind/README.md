@@ -24,6 +24,8 @@ M.point(friend, foe);   // that one first
 M.guard(place, 8);      // friends stay round somebody who is being helped up
 ```
 
+`rest(true)`: somebody else leads him (a car, a walk beside the hero); after `rest(false)` he begins anew where he stands then. `remove()` gives the person back as he was. `combat(g).clear()` does it for all.
+
 `m.tries` from the third on: one aims at a time, they notice later and hit less.
 
 ## What the player can count on
@@ -39,3 +41,5 @@ M.guard(place, 8);      // friends stay round somebody who is being helped up
 `node tools/qa/minds.mjs 60` (half a minute, no browser): real walls of the bazaar, the police post and a village, a player who stands, runs, or shoots back. `--log <seed>` tells one fight line by line. After a change here all three must pass.
 
 Read for ideas, nothing copied: yuka and dive (MIT) have no cover and no squads; `@alife-sdk/ai` (MIT) wants cover points set by hand; recast (MIT) adds 340 KB for a map that knows no cover. The numbers follow talks about Uncharted 2, F.E.A.R., Halo and The Last of Us.
+
+`node tools/qa/soldiers.mjs --place post|bazaar|village` (some minutes, a browser): the same in the running game with `../soldier.ts`, six against three and the hero. What each did, what it costs, and pictures from 4 m; `--bare` leaves the pictures out.

@@ -195,14 +195,14 @@
   },
   "c_coat": {
    "file": "c_coat.glb",
-   "triangles": 16000,
+   "triangles": 15074,
    "height": 1.536,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 542,
+   "sizeKB": 539,
    "lod1": {
     "file": "c_coat_lod1.glb",
-    "triangles": 1499,
+    "triangles": 1438,
     "sizeKB": 68
    }
   },
