@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Npc, V3 } from '../../../../core/types';
 import { toWorld, type Frame } from '../../../../world/heritage/lib';
 import { DIG, DIGY, GAL, line as ROUTE, pads, TOP } from '../../../../world/heritage/route';
+import { lantern } from '../../../chapter2/night';
 import { spot, vec, type Spot } from '../../../kit';
 import { canvasTex, mats, mesh, once } from '../../../life/things';
 import type { Mission, Run } from '../../../run';
@@ -61,7 +62,7 @@ const guards = (m: Run) => { const w = new Watch(m, { hold: LABEL.hold[0], heard
 async function held(m: Run, w: Watch, q: Watchman) {
   const g = m.g, P = g.player; w.quiet = true; P.setControl(false); g.audio.play('cloth', { vol: 0.9 }); await m.guard(g.ui.fade(1, 0.35)); g.audio.play('grunt', { vol: 0.35, rate: 0.85 }); const p = q.n.position, y = q.n.yaw; q.sleep(m.data.nook?.(p) ?? { x: p.x, y: p.y, z: p.z, yaw: y, wait: 0 }); await m.wait(0.7); P.setControl(true); await m.guard(g.ui.fade(0, 0.5)); w.quiet = false; if (!m.data.told) { m.data.told = 1; chat(m, STAIRS.held); }
 }
-const latif = (m: Run, at: Spot) => { const n = m.people.get('latif') ?? m.person('latif', MATE.model, L, at, { look: MATE.look }); n.position.set(at.x, at.y, at.z); n.yaw = at.yaw; return n; };
+const latif = (m: Run, at: Spot) => { const n = m.people.get('latif') ?? m.person('latif', MATE.model, L, at, { look: MATE.look }); n.position.set(at.x, at.y, at.z); n.yaw = at.yaw; if (m.data.lit !== n) { m.data.lit = n; lantern(m, n); } return n; };
 const front = (m: Run, d: number, s: number, yaw = 0): Spot => { const b = spot(m.g, 'big_base'), x = b.x + Math.sin(b.yaw) * d + Math.cos(b.yaw) * s, z = b.z + Math.cos(b.yaw) * d - Math.sin(b.yaw) * s; return { x, z, y: m.g.world.floorAt(x, z, b.y + 1), yaw: b.yaw + yaw }; };
 const drop = (m: Run, id: string) => { m.people.get(id)?.remove(); m.people.delete(id); };
 const words = (id: string): Work['words'] => ({ goal: WORK.goal(BOXES[id].lid)[0], keys: WORK.keys[0], dark: WORK.dark[0], lit: WORK.lit[0], wait: WORK.wait[0], lies: WORK.lies[0], done: WORK.done[0] });

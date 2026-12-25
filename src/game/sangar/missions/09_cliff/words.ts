@@ -1,9 +1,10 @@
+import { readTime, type Pair } from '../../../../core/read';
 import { HERO, MATE, THEM } from '../../words';
-/** Every text of this mission, English and Dari side by side. A spoken line: who, what, in Dari. Both stand as long as the longer one takes to read. */
-export type Pair = readonly [en: string, dari: string];
+/** Every text of this mission, English and Dari side by side. A spoken line: who, what, in Dari. */
+export type { Pair };
 export type Said = readonly [who: string, en: string, dari: string];
 const N = HERO, L = MATE.name, B = THEM.boss, G = THEM.one;
-export const secs = (l: Said) => Math.max(2.2, 1.2 + 0.34 * Math.max(l[1].split(' ').length, l[2].split(' ').length));
+export const secs = (l: Said) => readTime(l[1], l[2]);
 
 export const TITLE: Pair = ['Fifty-Five and Thirty-Eight', 'پنجاه و پنج و سی و هشت'];
 export const SUB: Pair = ['Take the charges off the cliff. Not one shot.', 'صندوق‌ها را از کوه خنثا کن. حتی یک مرمی هم نی.'];
