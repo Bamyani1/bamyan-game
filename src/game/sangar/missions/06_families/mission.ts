@@ -72,6 +72,8 @@ function clock(m: Run) {
 }
 /** Back at a checkpoint of the morning: behind a wall, his face to the nearest guarded truck. */
 function again(m: Run) { m.g.audio.music('tense'); if (m.data.day) return; const K = keep(m), S = where(m); if (m.tries > 1) K.clock = Math.max(K.clock, 150); morning(m, false); const l = S.filter((_, i) => !K.free[i]); m.put(hideout(m, l.length ? l : [Math.max(...S)], l.length ? 46 : 24)); }
+/** At least `n` trucks are free at this checkpoint. */
+function begin(m: Run, n: number) { const f = keep(m).free; for (const i of [1, 0, 2]) if (f.filter(Boolean).length < n) f[i] = true; again(m); }
 /** One guarded truck, the nearest: until nobody guards it. */
 async function drive(m: Run) {
   clock(m); const g = m.g, P = g.player, { a } = day(m), K = keep(m), E = ends(m), S = where(m), f = plan(m), shots = a.rifle.shots, held = () => [0, 1, 2].filter((k) => !K.free[k] && a.left(k)).sort((p, q) => a.near(p) - a.near(q)), n0 = held().length; if (!n0) return; let i = held()[0], was = ''; m.tip = LOST.fight;
@@ -97,8 +99,8 @@ const FAMILIES: TaleMission = {
       await m.until(() => n() === 3); await m.wait(1); chat(m, DOWN.nobody); await m.wait(6); m.did();
     } },
     { id: 'fight', back: again, enter: async (m) => { chat(m, FIGHT.go); await drive(m); } },
-    { id: 'second', back: again, enter: drive },
-    { id: 'third', back: again, enter: drive },
+    { id: 'second', back: (m) => begin(m, 1), enter: drive },
+    { id: 'third', back: (m) => begin(m, 2), enter: drive },
     { id: 'truck', back: (m) => { keep(m).free = [true, true, true]; again(m); }, enter: async (m) => {
       const g = m.g, K = keep(m), d = day(m); clock(m); if (K.gun) return; m.tip = LOST.gun; const p = post(m); if (!d.a.gun) { K.clock = Math.min(K.clock, 25); m.goal(...GOAL.ready, { nudge: hint(m, NUDGE.gun) }); m.mark('goal', p, 'objective', DO.stop, true); await m.until(() => !!d.a.gun || !!K.gun); g.ui.unmark('goal'); } if (K.gun) return;
       m.goal(...GOAL.gun, { nudge: hint(m, NUDGE.gun), left: () => flat(p, g.player.position) > 70 ? 1e3 + flat(p, g.player.position) : d.a.gun!.car.health }); g.ui.unmark('guntruck'); m.mark('goal', () => d.a.gun!.car.position, 'objective', DO.gun); await m.until(() => !!K.gun); g.ui.unmark('goal'); m.did(); await m.wait(1.5);
