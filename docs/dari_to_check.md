@@ -3801,3 +3801,17 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
+
+### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
+
+- از حاجی مراد، برای کچالو : "from Haji Murad, for the potatoes" : after "Mission done. 500 afghani", story.ts
+- از استاد زهرا، برای عکس‌هایت : "from Ustad Zahra, for your pictures" : after "Mission done. 500 afghani", story.ts
+- از دفتر استاد زهرا، که نقاشی را پس آوردی : "from Ustad Zahra's office, because you brought the painting home" : after "Mission done. 500 afghani", story.ts
+- پیسه جایزه : "the prize money" : after "Mission done. 500 afghani", chapter2/race.ts
+- از استاد زهرا، برای جاهای کهنه که یافتی : "from Ustad Zahra, for the old places you found" : after "Mission done. 500 afghani", chapter2/photo.ts
+- از استاد زهرا، برای کار و تیلت : "from Ustad Zahra, for your work and your petrol" : after "Mission done. 500 afghani", chapter2/guest.ts
+- از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
+- از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
+- از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
+- دزدها تا تاریکی سر تپه می‌مانند. وقت داری: نان بخور، دم بگیر، بگرد : "The thieves stay on the hill until dark. You have time: eat, rest, look around" : over the small map, before City of Screams
+- ماموریت خلاص شد. (…) افغانی … : "Mission done. (…) afghani …" : the card at the end of a mission, with one of the reasons above
