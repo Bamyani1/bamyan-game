@@ -1,7 +1,8 @@
 /** The covered walk of the bazaar: one flat arch before every shop, a room, a terrace or a parapet above it. Local frame as in shop.ts. */
 import { fill, reveal, wallGrid, type Op } from '../house';
 import type { Unit } from '../layout';
-import { L, TILE, hex, type MB, type RGB } from '../mb';
+import { L, TILE, hex, type Daylight, type MB, type RGB } from '../mb';
+/** Light thrown back from the street into the walk. */ const BACK: Daylight = { w: [], base: 0.26 };
 /** Front and back of the arches, and half the width of a pier. */ export const OUT = 2.05, INN = 1.76, PIER = 0.17; /** Floor of a terrace over the ceiling of the walk, and steps of the stairs. */ export const HEAD = 0.14, STEPS = 15;
 const CREAM: RGB[] = [0xf2dfbb, 0xe6cfa6, 0xf6e9cf, 0xdcc49b, 0xeed6b4, 0xd2b88e, 0xf4e6c6, 0xe9d8bc].map(hex);
 /** Aluminium of the glazed rooms: blue, brown, white, green. */ const ALU: RGB[] = [0x2f64a4, 0x5a4636, 0xd8d8d2, 0x2f64a4, 0x3c7460, 0x8a3f52].map(hex);
@@ -18,11 +19,11 @@ export function upper(u: Unit, lit: (i: number) => number): Op[] {
 export function arches(m: MB, u: Unit, lo: number, up: Op[], lod: number) {
   const w = u.w, top = u.top - u.fy, h = u.h1, c = cream(u), n = lod ? 6 : 14, spring = 1.95, crown = h - 0.22, a = PIER, b = w - PIER, r = (b - a) / 2, x = (i: number) => w / 2 - r * Math.cos((i / n) * Math.PI), y = (i: number) => spring + (crown - spring) * Math.pow(Math.sin((i / n) * Math.PI), 0.8), head = h + 0.16;
   m.mat(L.PLASTER, c).weather(u.gy, u.top); const k = 1 / TILE[L.PLASTER], o = (u.s * 7) % 3, flat = (z: number, s: number, p: number[][]) => { const v = p.map(([X, Y]) => m.v(X, Y, z, 0, 0, s, (X * s + o) * k, Y * k)); if (s > 0) { m.t(v[0], v[1], v[2]); m.t(v[0], v[2], v[3]); } else { m.t(v[0], v[2], v[1]); m.t(v[0], v[3], v[2]); } };
-  for (const [z, s, t] of [[OUT, 1, head], [INN, -1, h]] as const) { if (s < 0 && lod) continue; flat(z, s, [[0, lo], [a, lo], [a, t], [0, t]]); flat(z, s, [[b, lo], [w, lo], [w, t], [b, t]]); for (let i = 0; i < n; i++) flat(z, s, [[x(i), y(i)], [x(i + 1), y(i + 1)], [x(i + 1), t], [x(i), t]]); }
+  for (const [z, s, t] of [[OUT, 1, head], [INN, -1, h]] as const) { if (s < 0 && lod) continue; if (s < 0) { m.indoor = true; m.day = BACK; } flat(z, s, [[0, lo], [a, lo], [a, t], [0, t]]); flat(z, s, [[b, lo], [w, lo], [w, t], [b, t]]); for (let i = 0; i < n; i++) flat(z, s, [[x(i), y(i)], [x(i + 1), y(i + 1)], [x(i + 1), t], [x(i), t]]); m.indoor = false; m.day = null; }
   // inside of the arch and of the piers
   m.mat(L.PLASTER, c, 0.86); m.tq(a, 0, OUT, a, 0, INN, a, spring, INN, a, spring, OUT); m.tq(b, 0, INN, b, 0, OUT, b, spring, OUT, b, spring, INN); for (let i = 0; i < n; i++) m.tq(x(i), y(i), INN, x(i + 1), y(i + 1), INN, x(i + 1), y(i + 1), OUT, x(i), y(i), OUT); m.weather();
   if (u.first) m.tq(0, lo, INN, 0, lo, OUT, 0, head, OUT, 0, head, INN); if (u.last) m.tq(w, lo, OUT, w, lo, INN, w, head, INN, w, head, OUT);
-  m.mat(L.PLASTER, c, 0.6).tq(0, h, 0, w, h, 0, w, h, INN, 0, h, INN); // ceiling of the walk
+  m.indoor = true; m.day = BACK; m.mat(L.PLASTER, c, 0.7).tq(0, h, 0, w, h, 0, w, h, INN, 0, h, INN); m.indoor = false; m.day = null; // ceiling of the walk
   const F = front(u), end = (Y: number, T: number) => { if (u.first) m.tq(0, Y, 0, 0, Y, F, 0, T, F, 0, T, 0); if (u.last) m.tq(w, Y, F, w, Y, 0, w, T, 0, w, T, F); };
   if (!lod) { m.mat(L.PLASTER, c, 0.97).box(-0.005, head - 0.12, OUT, w + 0.005, head, OUT + 0.07, 4 | 8 | 16); m.box(0, lo, OUT, a + 0.03, 0.32, OUT + 0.03, 1 | 4 | 16); m.box(b - 0.03, lo, OUT, w, 0.32, OUT + 0.03, 2 | 4 | 16); }
   if (!u.two) { m.mat(L.PLASTER, c).weather(u.gy, u.top).tq(0, head, OUT, w, head, OUT, w, top, OUT, 0, top, OUT); end(h, top); m.weather(); return; }
