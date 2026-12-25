@@ -1554,11 +1554,8 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | فقط یک ریسمان دیگر داریم! | We have only one more rope! | White Road |
 | هر سه ریسمان کنده شد. آهسته کش کن، بی تکان. | All three ropes have snapped. Pull slowly, without a jerk. | White Road |
 | پیکپ شکست. موتر را کشیده نمی‌توانی. | The pickup is broken. You cannot pull the bus out. | White Road |
-| پس سر سرک استیم! | We are on the road again! | White Road |
-| همه بالا شوین. رحیم، نفرها را حساب کن. | Everybody get in. Rahim, count the people. | White Road |
-| دوازده. | Twelve. | White Road |
-| ما خو یازده بودیم. | But we were eleven. | White Road |
-| بلی، همرای جان محسن دوازده استیم. | Yes, with Jan Mohsen we are twelve. | White Road |
+| همه بالا شوین. رحیم، نفرها را حساب کن. یازده نفر بودیم. | Everybody get in. Rahim, count the people. We were eleven. | White Road |
+| دوازده. همرای جان محسن دوازده نفر استیم. | Twelve. With Jan Mohsen we are twelve. | White Road |
 | خدا را شکر، همه پس آمدند. برای همه‌تان نان پخته کرده‌ام. | Everybody is back, thank God. I have cooked for all of you. | White Road |
 | این هم قطی. از دفتر دزدیده بودمش. مگر شما زندگی‌ام را نجات دادین، و دیگر نمی‌خواهمش. | Here is the tin. I stole it from the office. But you saved my life, and I do not want it any more. | White Road |
 | خنک خورده بودی. آدم از قطی مهم‌تر است. | You were cold. A person is more important than a tin. | White Road |
@@ -2730,7 +2727,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | (…): حالا (…).(…) | (…) is now (…).(…) | ui/ownkeys.ts |
 | کلینیک لقمان حکیم | Loqman-i Hakim clinic | ui/places.ts |
 | کمپس جدید پوهنتون بامیان | The new campus | ui/places.ts |
-| جای نشستن طیاره | The runway | ui/places.ts |
 | گوروانا | Gorwana | ui/places.ts |
 | چوک میر سید هاشم آغا | Hashem Aqa square | ui/places.ts |
 | چوک شهدا | Martyrs square | ui/places.ts |
