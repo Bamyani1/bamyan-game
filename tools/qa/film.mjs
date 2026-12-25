@@ -33,7 +33,7 @@ function stage({ PW, PH, EVERY, COLS, FEW, NEAR, SIDE }) {
       const v = g.vehicles.list.find((c) => c.id === 'film'), l = [0, 1, 2].map((k) => g.npcs.list.find((c) => c.id === 'film' + k)); if (i === 6) l.forEach((p, k) => void p.getIn(v, k + 1).then((ok) => console.log('sits', k + 1, ok, p.rig.root.parent === v.root))); if (i === 660) l.forEach((p, k) => void p.getOut().then(() => console.log('out', k + 1, p.position.distanceTo(v.position).toFixed(2))));
       keys(s > 0.3 && s < 0.5 ? ['KeyF'] : s > 7 && s < 9 ? ['KeyW'] : s >= 9 && s < 10.6 ? ['KeyS'] : s > 11.2 && s < 11.4 ? ['KeyF'] : []); } },
     /** somebody drives it: he and his passenger get out before he gets in */
-    jack: { secs: 8, set: () => { const v = ride('corolla', 'corolla', 3, -1.5); v.setAi({ mode: 'park' }); v.pass = 1; }, hands: plan([[0.3, 'KeyF'], [0.5, '']]) },
+    jack: { secs: 8, set: () => { const v = ride('corolla', 'corolla', 2.4, -0.6); v.setAi({ mode: 'park' }); v.pass = 1; }, hands: plan([[0.3, 'KeyF'], [0.5, '']]) },
     /** a shared taxi stops and somebody gets out of it */
     drop: { secs: 6, set: () => { const v = ride('taxi', 'taxi', 3, -2); v.setAi({ mode: 'park' }); v.pass = 1; g.vehicles.ctx.dropOff(v); }, hands: plan([[0, '']]) },
     /** the friends one can play, one after the other */
