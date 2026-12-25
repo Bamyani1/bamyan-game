@@ -12,7 +12,11 @@ export function bots() {
     's04_road/first': follow, 's04_road/second': follow, 's04_road/third': follow, 's04_road/gate': (t) => (press(t, /^Look/) ? undefined : false),
     's04_road/home': ({ g, B, tap, drive }) => { const t = trip(B), v = g.player.vehicle; if (!v) return false; const at = t.road.s(v.position), q = t.road.at(at - 130, -2), near = ['pick0', 'pick1'].map((k) => B.run().cars.get(k)).filter((c) => c && g.ui.marks.has(c.id)).map((c) => (v.position.x - c.position.x) * Math.sin(v.yaw) + (v.position.z - c.position.z) * Math.cos(v.yaw)); drive(q, 0, 17); if (near.some((d) => d > 5 && d < 19)) tap('KeyQ', 1.2); },
     's04_road/van': (t) => {
-      const { g, B, hold, drive, out } = t, T = trip(B), v = g.player.vehicle; if (/^Open/.test(B.obj())) return v ? out() : press(t, /^Open/) ? undefined : false; if (!v) return false; const at = T.road.s(v.position), lead = T.road.s(T.van.v.position) - at; if (lead < 3) stop = false; else if (lead > 14) stop = true; if (!stop) return drive(lead > -30 && lead < 2 ? { ...T.road.at(at - 13, 3.2), v: T.van.v } : T.road.at(at - 60, -1.2), 0, 21); if (lead > 46) return drive(T.road.at(at - 90, -2), 0, 8); hold(v.speed > 0.6 ? 'KeyS' : '');
+      const { g, B, hold, drive, out, walk } = t, T = trip(B), v = g.player.vehicle; if (!T?.van) return false; if (/^Open/.test(B.obj())) {
+        if (v) return out(); if (press(t, /^Open/)) return; /* the door is on its right side: round it if he stands on the other */
+        const w = T.van.v, p = g.player.position, dx = p.x - w.position.x, dz = p.z - w.position.z, left = dx * Math.cos(w.yaw) - dz * Math.sin(w.yaw), on = dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw), at = (k, f) => ({ x: w.position.x + Math.cos(w.yaw) * k + Math.sin(w.yaw) * f, y: p.y, z: w.position.z - Math.sin(w.yaw) * k + Math.cos(w.yaw) * f });
+        return left > -1.6 ? walk(at(on > 3 || left < 0 ? -2.6 : 1, 3.6), 'round') : false;
+      } if (!v) return false; const at = T.road.s(v.position), lead = T.road.s(T.van.v.position) - at; if (lead < 3) stop = false; else if (lead > 14) stop = true; if (!stop) return drive(lead > -30 && lead < 2 ? { ...T.road.at(at - 13, 3.2), v: T.van.v } : T.road.at(at - 60, -1.2), 0, 21); if (lead > 46) return drive(T.road.at(at - 90, -2), 0, 8); hold(v.speed > 0.6 ? 'KeyS' : '');
     },
   });
 }
