@@ -53,7 +53,7 @@ export class Turret {
   }
   private pivot(out: V3) { return out.copy(this.cradle.getWorldPosition(out)); }
   /** The rise that brings a slow round down at the aim. */
-  private rise(d: number, h: number) { const v = this.gun.speed; if (!v) return Math.atan2(h, d); const v2 = v * v, k = v2 * v2 - FALL * (FALL * d * d + 2 * h * v2); return k < 0 ? 0.7 : Math.atan2(v2 - Math.sqrt(k), FALL * d); }
+  private rise(d: number, h: number) { const v = this.gun.speed; if (!v) return Math.atan2(h, d); d = Math.max(3, d - 0.53); /* it leaves at the end of the barrel */ const v2 = v * v, k = v2 * v2 - FALL * (FALL * d * d + 2 * h * v2); return k < 0 ? 0.7 : Math.atan2(v2 - Math.sqrt(k), FALL * d); }
   private turn(dt: number) {
     const car = this.car; car.root.updateWorldMatrix(true, true); const p = this.pivot(_c); _a.subVectors(this.aim, p); const d = Math.max(3, Math.hypot(_a.x, _a.z)), ty = Math.atan2(_a.x, _a.z), tp = this.rise(d, _a.y), k = 1 - Math.exp(-17 * dt), step = TURN * dt;
     const ey = wrap(ty - this.wy), ep = tp - this.wp; this.wy = wrap(this.wy + Math.max(-step, Math.min(step, ey * k))); this.wp += Math.max(-step, Math.min(step, ep * k));
@@ -66,7 +66,7 @@ export class Turret {
   private dir(out: V3) { return out.set(0, 0, 1).applyQuaternion(this.cradle.getWorldQuaternion(_q)); }
   private fire() {
     const g = this.g, q = this.gun, car = this.car, cam = this.cam; this.next += q.gap; this.ammo[this.sel]--; this.shots++; this.quiet = 0; this.back = 1; this.heat += q.heat; if (this.heat >= 1) { this.heat = 1; this.hot = true; g.audio.play('steam', { pos: car.position, vol: 0.5 }); }
-    const from = this.tips[this.sel].getWorldPosition(V()), d = this.dir(V()); if (this.ready && !q.speed) d.subVectors(this.aim, from).normalize(); const w = q.wide + q.loose * this.heat * this.heat, a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * w; _a.set(d.z, 0, -d.x).normalize(); _b.crossVectors(d, _a); d.addScaledVector(_a, Math.cos(a) * r).addScaledVector(_b, Math.sin(a) * r).normalize();
+    const from = this.tips[this.sel].getWorldPosition(V()), d = this.dir(V()); if (this.ready) if (q.speed) d.set(Math.sin(this.wy) * Math.cos(this.wp), Math.sin(this.wp), Math.cos(this.wy) * Math.cos(this.wp)); else d.subVectors(this.aim, from).normalize(); const w = q.wide + q.loose * this.heat * this.heat, a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * w; _a.set(d.z, 0, -d.x).normalize(); _b.crossVectors(d, _a); d.addScaledVector(_a, Math.cos(a) * r).addScaledVector(_b, Math.sin(a) * r).normalize();
     g.audio.play(q.sound, { pos: from, rate: (q.speed ? 0.62 : 1) * (0.98 + Math.random() * 0.04) }); this.with_.flash(from, d, q); if (q.speed) this.with_.lob(from, d.clone().multiplyScalar(q.speed).add(car.body.linvel() as V3), q, car); else this.hit(this.with_.bullet(from, d, q, car));
     /* the car feels it, the view only a little */ const n = -6 * q.kick; car.body.applyImpulseAtPoint({ x: d.x * n, y: 0, z: d.z * n }, from, true); cam.shake(0.05 * q.kick, 0.12); cam.pitch += 0.0011 * q.kick * (1 - 0.4 * cam.scope); cam.yaw += (Math.random() - 0.5) * 0.0016 * q.kick;
   }
