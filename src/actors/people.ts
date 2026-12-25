@@ -102,7 +102,9 @@ export const ARMY = {
 export type Folk = keyof typeof FOLK; export type Rank = keyof typeof ARMY;
 const LOOKS = new Map<number, Being>(); for (const b of [...Object.values(FOLK), ...Object.values(ARMY).flat()]) if (b.look) LOOKS.set(b.look, b);
 /** The person behind a look from 40 to 99, if it is one of these. */
-export const being = (look: number) => LOOKS.get(look);
+/** How the four of cast.ts carry themselves; their clothes stand there. Qader walks fast and never looks down, Sardar stands still and lets others come. */
+const LEAD: Record<number, How> = { 60: { swing: 1.1 }, 61: { stoop: 0.05, swing: 0.8 }, 62: { walk: 'walk_fast', pace: 1.5 }, 63: { ...calm, swing: 0.5, pace: 1.05 } };
+export const being = (look: number): { is?: Look; name?: string; how?: How } | undefined => LOOKS.get(look) ?? (LEAD[look] && { how: LEAD[look] });
 /** One of a rank: `{ ...rank('soldier', i) }` gives the same man for the same i. */
 export const rank = (r: Rank, i = 0) => { const L = ARMY[r], { model, look } = L[((i % L.length) + L.length) % L.length]; return { model, look, story: true }; };
 type Stage<W, R> = { person(id: string, model: NpcModel, name: string, w: W, o?: { anim?: string; health?: number; dx?: number; dz?: number; yaw?: number; look?: number }): R };
