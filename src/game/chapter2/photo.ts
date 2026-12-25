@@ -113,7 +113,7 @@ export const photo: Mission = {
         { who: Z + ' (phone)', text: 'They are not there any more. Goats knocked them over long ago.', dari: 'دیگر نیست. بزها بسیار سال پیش چپه‌اش کردند.', secs: 5.4 },
         { who: Z + ' (phone)', text: 'You must find the place yourself. Walk slowly, and compare the picture with the cliff.', dari: 'باید جایش را خودت پیدا کنی. آهسته راه برو و عکس را با صخره برابر کن.', secs: 4.8 },
       ]); ring.down();
-      await match(m, FOOT, print, { goal: ['Find the place of the third picture', 'جای عکس سوم را پیدا کن'], late: ['Compare how much rock is between the niche and the caves on the left.', 'ببین بین طاق و سموچ‌های طرف چپ چقدر سنگ است.'] });
+      await match(m, FOOT, print, { goal: ['Find the place of the third picture', 'جای عکس سوم را پیدا کن'], late: ['Compare how much rock is between the niche and the caves on the left.', 'ببین بین طاق و مغاره‌های طرف چپ چقدر سنگ است.'] });
       const ring2 = raise(P, phone()); m.after(() => ring2.end());
       await then(m, FOOT, print, [
         { cam: () => { ring2.up(1e9, true); return m.shot(() => P.position, P.yaw, { az: 0.5, d: 2, h: 1.6, look: 1.5, fov: 34 }); }, who: N, text: 'Ustad, there is a girl in this picture.', dari: 'استاد، در این عکس یک دختر است.', secs: 3.4 },

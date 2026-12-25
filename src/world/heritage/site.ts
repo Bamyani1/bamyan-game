@@ -53,7 +53,7 @@ export function anchors(P: Props, m: THREE.Matrix4, small: boolean) {
 const TEXT: [string, string[], string, string[]][] = [
   ['طاق غربی، بودای بزرگ (صلصال)', ['بلندی مجسمه حدود ۵۵ متر، قرن ششم میلادی', 'در مارچ ۲۰۰۱ ویران شد', 'از سال ۲۰۰۳ میراث جهانی'], 'Western niche, the great Buddha (Salsal)', ['Statue about 55 m high, 6th century', 'Destroyed in March 2001', 'World Heritage since 2003']],
   ['طاق شرقی، بودای خرد (شهمامه)', ['بلندی مجسمه حدود ۳۸ متر، قرن ششم میلادی', 'در مارچ ۲۰۰۱ ویران شد', 'دیوار بالا با سیخ‌های فولادی محکم شده'], 'Eastern niche, the smaller Buddha (Shahmama)', ['Statue about 38 m high, 6th century', 'Destroyed in March 2001', 'Steel anchors hold the upper wall']],
-  ['سموچ‌های بامیان', ['راهبان بودایی این سموچ‌ها را در سنگ کنده‌اند', 'بعدها مردم اینجا زندگی کردند، سیاهی از دود است', 'لطفاً روی دیوارها ننویسید'], 'The caves of Bamyan', ['Cut into the rock by Buddhist monks', 'Later people lived here, the black is soot', 'Please do not write on the walls']],
+  ['مغاره‌های بامیان', ['راهبان بودایی این مغاره‌ها را در سنگ کنده‌اند', 'بعدها مردم اینجا زندگی کردند، سیاهی از دود است', 'لطفاً روی دیوارها ننویسید'], 'The caves of Bamyan', ['Cut into the rock by Buddhist monks', 'Later people lived here, the black is soot', 'Please do not write on the walls']],
   ['توته‌های مجسمه‌ها', ['از سال ۲۰۰۲ جمع و شماره‌گذاری شده', 'لطفاً دست نزنید'], 'Fragments of the statues', ['Sorted and numbered since 2002', 'Please do not touch']],
   ['شهر غلغله', ['شهر و قلعه، در سال ۱۲۲۱ میلادی ویران شد', 'لطفاً از راه نشانی‌شده بیرون نروید'], 'Shahr-e Gholghola', ['Fortified town, destroyed in 1221', 'Please stay on the marked path']]];
 /** All boards in one mesh. Each: which text, x, y, z, yaw it faces. */

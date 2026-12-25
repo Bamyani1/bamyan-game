@@ -20,7 +20,7 @@ export const WHO = [
   [N, `${TAKEN.name} built the telephones of this whole country. What do they want from him?`, `${TAKEN.dari} تلفون‌های تمام این وطن را ساخته. از او چی می‌خواهند؟`, 4.8],
 ] satisfies Line[];
 export const FLEE = {
-  caves: ['A neighbour', 'Not that way, son! To the caves, everybody to the caves!', 'آن طرف نرو بچیم! طرف سموچ‌ها، همه طرف سموچ‌ها!', 3.8],
+  caves: ['A neighbour', 'Not that way, son! To the caves, everybody to the caves!', 'آن طرف نرو بچیم! طرف مغاره‌ها، همه طرف مغاره‌ها!', 3.8],
   friend: [N, `${L} is down there.`, `${MATE.dari} آنجاست.`, 2.2],
 } satisfies Record<string, Line>;
 export const TRUCKS = {
@@ -39,7 +39,7 @@ export const FIRE = {
   help: ['Haji Murad', 'Here! My leg is under the beam.', 'اینجا! پایم زیر چوب سقف مانده.', 3],
   up: ['Haji Murad', 'Forty years I have said this roof must be repaired.', 'چهل سال است می‌گویم این بام ترمیم کار دارد.', 3.8],
   list: ['Haji Murad', `They did not ask for money. They want ${TAKEN.name}, the telephone engineer. They want him alive.`, `پیسه نخواستند. ${TAKEN.dari} را می‌خواهند، انجنیر تلفون را. زنده می‌خواهندش.`, 5],
-  thanks: [N, 'To the caves, Haji. Can you walk?', 'طرف سموچ‌ها برو، حاجی. رفته می‌توانی؟', 2.6],
+  thanks: [N, 'To the caves, Haji. Can you walk?', 'طرف مغاره‌ها برو، حاجی. رفته می‌توانی؟', 2.6],
   run: ['Haji Murad', 'Tonight I can run.', 'امشب دویده هم می‌توانم.', 2.2],
 } satisfies Record<string, Line>;
 export const GATE = {
