@@ -28,7 +28,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | C | Crouch | |
 | R | | Get a stuck vehicle back on the road |
 | H | | Horn |
-| N | | Radio on or off |
+| N | | Radio: on, next station, off |
 | V | Change the view | Change the view |
 | P | Raise or lower the photo camera | |
 | X | | Look back |

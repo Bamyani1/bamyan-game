@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type { Beside } from './beside'; import type * as THREE from 'three';
+import type { Beside } from './beside'; import type { Pair } from './read'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -147,8 +147,9 @@ export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; 
 export interface UiApi {
   prompt(text: string | null, key?: string): void;
   objective(text: string | null, detail?: string): void;
-  /** One spoken line; resolves when done or skipped. dari is Persian script. */
-  say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
+  /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */
+  say(speaker: string, text: string | Pair, dari?: string, secs?: number): Promise<void>;
+  /** A word about what is happening right now: left out while somebody else is still speaking. */ remark(speaker: string, line: Pair): void;
   toast(title: string, body?: string): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: string, body: string): void;
   banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
@@ -191,8 +192,9 @@ export interface AudioApi {
   loop(name: string, o?: SoundOpts): LoopHandle;
   music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
   duck(on: boolean): void;
-  /** the car radio plays: the score is silent */ radio(on: boolean): void;
+  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;
 }
 
 export interface HeritageApi {

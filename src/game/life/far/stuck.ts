@@ -12,7 +12,7 @@ const CATCH = 2.3, FREE = 48;
 type Car = Vehicle & { place(x: number, z: number, yaw: number, y?: number, lift?: number): void; setKin(on: boolean, v?: number): void; model: { box: THREE.Box3 } };
 /** A car that will not start, beside the road: two people push until the engine catches. Another place every day. */
 export class Stuck extends Act {
-  info: Info = { id: 'stuck', title: 'A push for the car', dari: '', icon: 'tyre', note: 'A car on the valley road does not start.', hours: [6, 19] };
+  info: Info = { id: 'stuck', title: 'A push for the car', dari: 'تیله کردن موتر', icon: 'tyre', note: 'A car on the valley road does not start.', hours: [6, 19] };
   small = true; sight = 140; within = 170; r = 3.6; car: Car | null = null; v = 0; breath = 1; private spentAt = -1; private s = 0; private weary = false; private path: { x: number; z: number; yaw: number }[] = []; private smoke: Puffs | null = null; private t = 0; private gone = 0; private back = 2.2; private hh = new Hands(); private lean = 0; private said = false;
   /** One car a day. */
   get absent() { return this.spentAt === this.g.sky.day && !this.root; }
@@ -41,7 +41,7 @@ export class Stuck extends Act {
   /** The cousin waves until somebody comes, then pushes beside the player. */
   private mate(r: Rig, dt: number) { const h = this.hh; if (this.gone) return; if (this.on) this.push(r, h, this.lean, true); else { this.t += dt; const near = this.g.player.position.distanceTo(this.people[0]?.position ?? this.g.player.position) < 45; if (near) h.body(1, V(-0.42 + 0.14 * Math.sin(this.t * 7), 1.72, 0.18), { f: V(0, 1, 0), n: V(0, 0, 1), grip: 0 }); } h.apply(r, dt); }
   private push(r: Rig, h: Hands, k: number, other = false) { const y = 0.98 - 0.06 * k; h.bend(0.28 + 0.38 * k); h.look = -0.1 - 0.15 * k; h.stance(this.v > 0.15 ? 0.2 : 1); if (this.v > 0.05) r.speed = Math.max(r.speed, this.v); for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * 0.2, y, 0.46 + (other ? 0.02 : 0)), { f: V(q * 0.15, 0.9, 0.35), n: V(0, 0.25, 1), grip: 0.05, quick: 24 }); } }
-  begin() { this.breath = 1; this.weary = false; const c = this.g.player.camera; c.yaw = this.car!.yaw + 0.55; c.pitch = -0.16; const k = this.people[0]; if (k) k.yaw = this.car!.yaw; void this.g.ui.say('The driver', 'It only needs a push. It has only needed a push for eleven years.', undefined, 3.6); }
+  begin() { this.breath = 1; this.weary = false; const c = this.g.player.camera; c.yaw = this.car!.yaw + 0.55; c.pitch = -0.16; const k = this.people[0]; if (k) k.yaw = this.car!.yaw; void this.g.ui.say('The driver', ['It only needs a push. It needs one every morning.', 'فقط تیله کار دارد. هر صبح کار دارد.'], undefined, 3.6); }
   idle(dt: number) {
     const c = this.car; if (!c) return; if (this.smoke && this.root) { this.smoke.o.position.copy(this.root.worldToLocal(_v.set(c.position.x + Math.sin(c.yaw) * 1.5, c.position.y + 0.95, c.position.z + Math.cos(c.yaw) * 1.5))); this.smoke.update(dt, !this.gone, 0.2); }
     if (this.gone) { this.gone += dt; const k = this.people[0]; if (k && this.gone > 1.5 && !this.said) { this.said = true; void k.walkTo(k.position.x - Math.cos(c.yaw) * 6, k.position.z + Math.sin(c.yaw) * 6); } }
@@ -55,9 +55,9 @@ export class Stuck extends Act {
   }
   /** The engine catches and the car drives off, or the road is at its end and it stands again. */
   private start(ok: boolean) {
-    const c = this.car!, g = this.g; if (!ok) { g.ui.toast(this.info.title, 'Too slow, it stands again. They roll it back.'); this.s = this.v = 0; const q = this.on_(0); c.place(q.x, q.z, q.yaw); this.L.stop(); return; }
+    const c = this.car!, g = this.g; if (!ok) { g.ui.toast(this.info.title, 'Too slow, the car has stopped. They roll it back so you can try again.'); this.s = this.v = 0; const q = this.on_(0); c.place(q.x, q.z, q.yaw); this.L.stop(); return; }
     this.gone = 0.01; this.spentAt = g.sky.day; g.audio.play('starter', { pos: c.position }); const p = c.position, r = g.world.nearestRoad(p.x, p.z, 20, 6), pts: [number, number][] = this.path.slice(Math.floor(this.s) + 3).filter((_, i) => i % 6 === 0).map((o) => [o.x, o.z]); if (r) { const R = r.road.p, o = r.road.w / 2 - 1.3; let from = 0; const e = this.path[this.path.length - 1]; for (let i = 0, b = 1e9; i < R.length; i += 3) { const d = Math.hypot(R[i] - e.x, R[i + 2] - e.z); if (d < b) { b = d; from = i; } } for (let i = from + 3, l = 0; i < R.length - 3 && l < 420; i += 3) { const dx = R[i + 3] - R[i], dz = R[i + 5] - R[i + 2], m = Math.hypot(dx, dz) || 1; l += m; pts.push([R[i] - (dz / m) * o, R[i + 2] + (dx / m) * o]); } }
-    c.setAi({ mode: 'path', points: pts, speed: 11 }); c.horn(); this.L.put('apple', 2); this.L.done('stuck'); void g.ui.say('The driver', 'It lives! I cannot stop now, or we begin again. Apples, on the wall, take them!', undefined, 4); g.ui.toast('Two apples', 'In your bag. The car is already far away.'); this.L.stop();
+    c.setAi({ mode: 'path', points: pts, speed: 11 }); c.horn(); this.L.put('apple', 2); this.L.done('stuck'); void g.ui.say('The driver', ['It is running! I cannot stop now. Take the apples on the wall, they are for you!', 'چالان شد! حالا ایستاد کرده نمی‌توانم. سیب‌های سر دیوار از تو، بگیرشان!'], undefined, 4); g.ui.toast('Two apples', 'A present from the driver. They are in your bag.'); this.L.stop();
   }
   pose(r: Rig, h: Hands) { this.push(r, h, this.lean); }
   end() { if (this.car && !this.gone) { this.v = 0; } const k = this.people[0]; if (k && !this.gone) k.yaw = (this.car?.yaw ?? 0) + 2.6; }

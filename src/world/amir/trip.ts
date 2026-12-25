@@ -14,16 +14,17 @@ export class Trip {
     // the road to Yakawlang where it leaves the town; the lakes' road where it leaves the map; the minivan stop at the lakes
     const w = g.world, town = townStop(w), west = westStop(w), lake = lakeStop(w), pass = lane(w, 5960, 20090, 1300, 18980, 6); this.foot = { town: town.foot, van: lake.foot };
     this.gates = [{ id: 'town', x: town.x, z: town.z, yaw: town.yaw, out: true, car: true, foot: true, r: 45 }, { id: 'west', x: west.x, z: west.z, yaw: west.yaw, out: true, car: true, foot: true, r: 60 }, { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, car: true, foot: true, r: 30 }, { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, car: true, foot: true, r: 18 }];
-    const why = () => this.wait(); for (const q of this.gates) { const at = new THREE.Vector3(); g.interact.add({ id: 'trip-' + q.id, r: q.r, get priority() { return why() ? -1 : 1; }, pos: () => at.set(q.x, g.player.position.y, q.z), get label() { const to = q.out ? 'Band-e Amir' : 'Bamyan', no = why(); return no ? `${to}, 75 km: ${no[0]}` : g.player.vehicle ? `Drive to ${to}, 75 km` : `Ride to ${to} in a minivan`; }, enabled: () => !this.busy && !g.player.vehicle?.dead, run: () => { const no = why(); if (no) g.ui.toast('The trip has to wait', no[1]); else void this.go(q.out); } }); }
+    const why = () => this.wait(); for (const q of this.gates) { const at = new THREE.Vector3(); g.interact.add({ id: 'trip-' + q.id, r: q.r, get priority() { return why() ? -1 : 1; }, pos: () => at.set(q.x, g.player.position.y, q.z), get label() { const to = q.out ? 'Band-e Amir' : 'Bamyan', no = why(); return no ? `${to}, 75 km: ${no[0]}` : g.player.vehicle ? `Drive to ${to}, 75 km` : `Ride to ${to} in a minivan`; }, enabled: () => !this.busy && !g.player.vehicle?.dead && (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14), run: () => { const no = why(); if (no) g.ui.toast('The trip has to wait', no[1]); else void this.go(q.out); } }); }
     const c = this.card; c.className = 'b-trip'; c.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;z-index:30;opacity:0;transition:opacity .5s;pointer-events:none;color:#f0e4c8;text-align:center;visibility:hidden';
     (document.getElementById('ui') ?? document.body).append(c);
   }
   /** Between missions only, with nothing else in hand: what keeps him here, in a few words beside the key and in a sentence. */
-  private wait(): [string, string] | null {
+  private wait() { return this.held() ?? (Math.abs(this.g.player.vehicle?.speed ?? 0) > 17 ? ['slow down', 'Drive slower to start the trip.'] : null); }
+  private held(): [string, string] | null {
     const g = this.g, m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } }; 
     if (m.active) return ['not during a mission', 'Finish the mission first, or leave it from the pause menu.']; if (m.free?.fare) return ['not while you drive a taxi', 'Press T to go off duty first.'];
     if (m.free?.life?.cur) return ['finish your job first', 'Finish what you are doing first.']; if (g.vehicles.wanted > 0) return ['not while the police look for you', 'Get away from the police first.'];
-    return Math.abs(g.player.vehicle?.speed ?? 0) > 17 ? ['slow down', 'Drive slower to start the trip.'] : null;
+    return null;
   }
   private text(out: boolean) {
     const c = this.card; c.textContent = ''; const line = (t: string, css: string, cls = '') => { const e = document.createElement('div'); e.textContent = t; e.className = cls; e.style.cssText = css; c.append(e); };
