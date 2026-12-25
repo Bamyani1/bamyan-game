@@ -2094,6 +2094,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | زیادش کن تا لب طاق‌های تاریک کمی معلوم شود | Turn it up until you can just see the edges of the dark niches | menus |
 | پهنای دید | Width of the view | menus |
 | پهن‌تر، دو طرف زیادتر معلوم می‌شود | Wider shows more to the sides | menus |
+| لرزیدن کمره | Camera shake | menus |
+| در ضربه، فیر و انفجار، دید چقدر بلرزد | How hard the view shakes at blows, shots and blasts | menus |
 | حرکت مینو | Menu movement | menus |
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
