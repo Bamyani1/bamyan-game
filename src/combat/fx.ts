@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game, V3, Vehicle } from '../core/types';
 import { light } from '../world/air';
 import { FACE, seen as wall } from './stuff';
-import type { Gun, Landed, Stuff } from './types';
+import type { Gun, Landed, Rides, Stuff } from './types';
 
 const MAX = 1500, W = 40, HOLES = 200, BURNS = 10, MARKS = HOLES + BURNS;
 /** Rows of the sheet; from SPARK on drawn without a picture. */
@@ -41,7 +41,7 @@ const across = (n: V3) => { _u.set(0, 1, 0); if (Math.abs(n.y) > 0.9) _u.set(1, 
 export class Fx {
   private p = new Float32Array((MAX + 1) * W); private free = new Uint16Array(MAX); private left = MAX; private live = new Uint16Array(MAX); private n = 0; private far = new Float32Array(MAX + 1);
   private air!: THREE.Mesh; private geo!: THREE.InstancedBufferGeometry; private at: THREE.InstancedBufferAttribute[] = []; private U!: Record<string, THREE.IUniform>;
-  private marks!: THREE.InstancedMesh; private cell!: THREE.InstancedBufferAttribute; private how!: THREE.InstancedBufferAttribute; private on: { v: Vehicle; m: THREE.Matrix4 }[] = []; private rides: (Vehicle | null)[] = Array(MARKS).fill(null); private hole = 0; private burnt = 0; private dirty = false;
+  private marks!: THREE.InstancedMesh; private cell!: THREE.InstancedBufferAttribute; private how!: THREE.InstancedBufferAttribute; private on: { v: Rides; m: THREE.Matrix4 }[] = []; private rides: (Rides | null)[] = Array(MARKS).fill(null); private hole = 0; private burnt = 0; private dirty = false;
   private made: Promise<THREE.Object3D[]> | null = null; private ready = false; private busy = 0; private carRays = 0; private t = 0;
   private down: ReturnType<Game['physics']['aim']> | null = null; private toSun: ReturnType<Game['physics']['aim']> | null = null;
   constructor(private g: Game) { for (let i = 0; i < MAX; i++) this.free[i] = MAX - 1 - i; }
@@ -125,8 +125,8 @@ export class Fx {
   land(l: Landed, dir: V3, power = 1) {
     if (!this.ready || !l.stuff) return; let k = K[l.stuff], bare = true; const n = _n.copy(l.normal ?? _d.copy(dir).negate()).normalize(), at = _c.copy(l.at), far = this.g.camera.position.distanceTo(at); if (far > 320) return; this.spot.copy(at); if (l.car && !this.skin(l.car, at, n, dir)) return;
     if (l.stuff === 'stone' && n.y > 0.7 && this.g.world.surfaceAt(at.x, at.z) === 'asphalt') k = TAR;
-    else if (!l.car && l.stuff !== 'body' && Math.abs(n.y) < 0.5 && this.g.world.made) { const f = wall(this.g, at, dir.x, dir.y, dir.z); if (f > 0) { at.addScaledVector(dir, FACE.d); n.set(FACE.x, 0, FACE.z); if (FACE.kind === 8) k = BRICK; } else bare = f < 0; }
-    if (k.mark && bare && l.stuff !== 'cloth') this.mark(k, at, n, 0.8 + 0.25 * Math.min(2.4, power), l.car);
+    else if (!l.car && !l.who && l.stuff !== 'body' && Math.abs(n.y) < 0.5 && this.g.world.made) { const f = wall(this.g, at, dir.x, dir.y, dir.z); if (f > 0) { at.addScaledVector(dir, FACE.d); n.set(FACE.x, 0, FACE.z); if (FACE.kind === 8) k = BRICK; } else bare = f < 0; }
+    if (k.mark && bare && l.stuff !== 'cloth') this.mark(k, at, n, 0.8 + 0.25 * Math.min(2.4, power), l.car ?? l.who?.board ?? null);
     const p = this.p, few = this.busy > 2 ? 0.4 : 1, f = Math.sqrt(Math.min(2.2, Math.max(0.6, power))), sun = this.sunny(at, n), ground = n.y > 0.7, floor = ground ? at.y : this.floor(at.x + n.x * 0.25, at.y + 0.1, at.z + n.z * 0.25), lod = far > 90 ? 0.25 : 1; this.busy++; across(n); const ax = _r.x, ay = _r.y, az = _r.z, bx = _u.x, by = _u.y, bz = _u.z;
     /* back out of the hole: between the way it came and straight off the wall */ const out = _d.copy(dir).addScaledVector(n, -2 * dir.dot(n)).multiplyScalar(0.35).addScaledVector(n, 0.8).normalize(), wide = k.wide * f, seen = 1 + Math.min(1, far / 90);
     const spray = (o: number, v: number, cone: number) => { const a = rnd(0, 6.283), r = cone * Math.sqrt(Math.random()), c = Math.cos(a) * r, s = Math.sin(a) * r; p[o + VX] = (out.x + ax * c + bx * s) * v; p[o + VY] = (out.y + ay * c + by * s) * v; p[o + VZ] = (out.z + az * c + bz * s) * v; };
@@ -147,10 +147,10 @@ export class Fx {
   // ---- marks ----
   /** The place of a square that lies flat at `at`. */
   private lay(at: V3, n: V3, size: number, turn: number) { across(n); const c = Math.cos(turn), s = Math.sin(turn); _q.copy(_r).multiplyScalar(c).addScaledVector(_u, s); _u.multiplyScalar(c).addScaledVector(_r, -s); M.makeBasis(_q.multiplyScalar(size), _u.multiplyScalar(size), _r.copy(n).multiplyScalar(size)); M.setPosition(at.x + n.x * 0.004, at.y + n.y * 0.004, at.z + n.z * 0.004); }
-  private set(i: number, u: number, v: number, w: number, c: RGB, dull: number, metal: number, deep: number, car: Vehicle | null) {
+  private set(i: number, u: number, v: number, w: number, c: RGB, dull: number, metal: number, deep: number, car: Rides | null) {
     this.marks.setMatrixAt(i, M); this.marks.instanceColor!.setXYZ(i, c[0], c[1], c[2]); this.cell.setXYZW(i, u, v, w, 1); this.how.setXYZW(i, dull, metal, deep, this.t); this.rides[i] = car; if (car) { car.root.updateWorldMatrix(true, false); this.on[i].v = car; this.on[i].m.copy(I.copy(car.root.matrixWorld).invert()).multiply(M); } this.dirty = true;
   }
-  private mark(k: Kind, at: V3, n: V3, f: number, car: Vehicle | null) {
+  private mark(k: Kind, at: V3, n: V3, f: number, car: Rides | null) {
     const [first, many, size, dull, metal, deep] = k.mark!, q = first + pick(many), pane = first === 40, i = this.hole; this.hole = (i + 1) % HOLES; /* the oldest go softly */ for (let j = 1; j < 9; j++) { const o = (i + j) % HOLES; if (this.cell.getW(o) > j / 9) this.cell.setW(o, j / 9); }
     this.lay(at, n, size * f * rnd(0.8, 1.2) * 1.25, first === 18 ? rnd(-0.06, 0.06) : rnd(0, 6.283)); const x = pane ? 0.875 : 0.25 + (q % 10) / 16, y = pane ? 0.75 + (q - 40) / 8 : 0.75 + ((q / 10) | 0) / 16; this.set(i, x, y, pane ? 0.125 : 0.0625, k.hole, dull, metal, deep, car);
   }

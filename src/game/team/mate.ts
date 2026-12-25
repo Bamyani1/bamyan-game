@@ -3,6 +3,7 @@ import type { Nav } from '../../actors/nav';
 import type { Person } from '../../actors/person';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
+import { bodies } from '../../combat/bodies';
 import type { Cry, Soldier } from '../../combat/types';
 import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
@@ -56,12 +57,12 @@ export class Mate {
   /** Down, but alive. The fall is the same as that of everybody else. */
   drop(fallen = false) {
     if (!this.able) return; const n = this.n, T = this.team; if (this.cared) { this.cared.leave(this); this.cared = null; } this.wanted = this.deed === 'stay' || this.deed === 'go' ? 'stay' : 'come'; if (this.riding) { this.unseat(); } this.deed = 'down'; this.health = 0; this.left = T.o.bleed ?? 60; this.helped = 0; this.kneel = false; this.soldier?.rest(true);
-    if (!fallen) { const foe = n.foe; n.foe = true; n.struck(n.health + 1, this.from, false); n.foe = foe; } if (this.from.lengthSq() === 0) this.from.copy(this.pos);
+    if (!fallen) { n.health = 1; bodies(T.g).fell(n, { at: V(this.pos.x, this.pos.y + 1.2, this.pos.z), dir: V().subVectors(this.pos, this.from).setY(0).normalize(), power: 1 } as Parameters<ReturnType<typeof bodies>['fell']>[1], false, { waits: true }); if (!n.limp) n.downT = 1e9; n.health = 0; } if (this.from.lengthSq() === 0) this.from.copy(this.pos);
     const g = T.g; T.say('hit', this, true); g.ui.toast(HURT(...this.name), HURT_HOW); g.ui.mark({ id: 'mate:' + this.id, pos: () => this.chest, kind: 'objective', label: HURT(...this.name) });
     g.interact.add({ id: 'mate:' + this.id, pos: () => this.chest, r: NEAR, label: UP(...this.name), priority: 8, enabled: () => this.deed === 'down' && !T.helping && g.player.state === 'foot' && !g.player.vehicle, run: () => T.help(this) }); T.o.onDown?.(this);
   }
   private get chest(): V3 { const r = this.n.rig; return r ? r.bone('Spine1', V()) : V().copy(this.pos); }
-  rise(health = 0.6) { if (this.deed !== 'down') return; this.mend(); const T = this.team; this.health = this.max * health; this.helped = 0; this.soldier?.rise(this.health); this.n.rise(health); this.fresh(); this.deed = this.wanted; this.spot = this.deed === 'come' ? null : { x: this.pos.x, z: this.pos.z }; this.hurtT = 3; this.waited = -1.6; T.say('up', this); T.o.onUp?.(this); }
+  rise(health = 0.6) { if (this.deed !== 'down') return; this.mend(); const T = this.team; this.health = this.max * health; this.helped = 0; this.soldier?.rise(this.health); if (this.n.limp) { this.n.health = this.n.max * health; bodies(T.g).rise(this.n); } else this.n.rise(health); this.fresh(); this.deed = this.wanted; this.spot = this.deed === 'come' ? null : { x: this.pos.x, z: this.pos.z }; this.hurtT = 3; this.waited = -1.6; T.say('up', this); T.o.onUp?.(this); }
   private mend() { const g = this.team.g; g.ui.unmark('mate:' + this.id); g.interact.remove('mate:' + this.id); }
   private lost() { const T = this.team; this.mend(); this.deed = 'gone'; this.soldier?.remove(); this.n.remove(); T.g.ui.toast(GONE(...this.name), GONE_HOW); T.o.onLost?.(this); }
   /** Somebody else looks after him now, or nobody. */ leave(who: Mate) { if (this.carer === who) this.carer = null; } carer: Mate | null = null;
@@ -136,7 +137,7 @@ export class Mate {
 
   // ---- in the car
   private board(dt: number) {
-    const T = this.team, v = T.car!, n = this.n; if (n.ride) { if (n.seated) this.deed = 'ride'; return; } if (n.down || n.floored) return; const gap = flat(this.pos, v.position), moves = abs(v.speed) > 2; if ((this.rideT -= dt) <= 0) { this.rideT = 0.6; this.seat = T.free(this); }
+    const T = this.team, v = T.car!, n = this.n; if (n.ride) { if (n.seated) this.deed = 'ride'; else if (abs(v.speed) > 2 && flat(this.pos, v.position) > 6) n.ride.end(false); return; } if (n.down || n.floored) return; const gap = flat(this.pos, v.position), moves = abs(v.speed) > 2; if ((this.rideT -= dt) <= 0) { this.rideT = 0.6; this.seat = T.free(this); }
     if (this.seat < 0) { if (T.g.time - this.told > 60) { this.told = T.g.time; T.say('full', this); } if (gap > 6 && !moves && !T.seen(this.pos)) return; this.beside(dt); return; }
     if (this.seat >= BED) { const hid = !T.seen(this.pos), e = v.root.localToWorld(b.set(0, 0, -3.1)); this.rideT = min(this.rideT, 0.6); if (T.mates.some((q) => q !== this && q.bedded && !q.off && q.hop < 0.5) && flat(e, this.pos) < 2.2) return; if ((flat(e, this.pos) < 0.9 && !moves) || (gap > 30 && hid)) { this.climb(v, hid); this.rideT = 0.4 * (this.seat - BED); } else this.steerTo(v, dt); return; }
     if (gap > 22 && !T.seen(this.pos)) { void n.getIn(v, this.seat, { now: true }); return; } if (moves) { this.steerTo(v, dt); return; } void n.getIn(v, this.seat, { run: true });

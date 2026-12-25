@@ -26,8 +26,9 @@ export class Noise {
   constructor(private g: Game) { this.off.push(g.on('player:land', ({ speed }) => { if (speed > 1.6) this.knock(Math.min(16, 5 + speed * 1.6)); })); }
   add(p: Plan, start = 0) { const s = new Source(p, start); this.sources.push(s); return s; }
   get(id: string) { return this.sources.find((s) => s.plan.id === id); }
-  knock(r: number) { this.pulse = Math.max(this.pulse, r); }
-  covers(p: V3): Source | null { for (const s of this.sources) if (Math.hypot(p.x - s.plan.at.x, p.z - s.plan.at.z) < s.plan.r && s.sounding) return s; return null; }
+  /** Whoever listens for more than his steps. */ onKnock: (r: number) => void = () => {};
+  knock(r: number) { this.pulse = Math.max(this.pulse, r); this.onKnock(r); }
+  covers(p: { x: number; z: number }): Source | null { for (const s of this.sources) if (Math.hypot(p.x - s.plan.at.x, p.z - s.plan.at.z) < s.plan.r && s.sounding) return s; return null; }
   update(dt: number) {
     for (const s of this.sources) s.update(dt); const P = this.g.player, v = Math.hypot(P.velocity.x, P.velocity.z), foot = P.state === 'foot'; const want = !foot || v < 0.35 ? 0 : P.crouching ? 2.6 : v < 1.9 ? 6 : v < 4.4 ? 12 : 21;
     this.ring += (want - this.ring) * (1 - Math.exp(-(want > this.ring ? 9 : 5) * dt)); if (this.pulse > this.ring) this.ring = this.pulse; this.pulse = Math.max(0, this.pulse - 26 * dt); if (this.ring < 0.05) this.ring = 0; this.cover = this.covers(P.position);
