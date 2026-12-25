@@ -61,7 +61,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | با {F} پایین شو، هنوز بوجی مانده | Press F to get out, there are sacks left | Potatoes |
 | پشت پیکپ ببرش | Carry it to the back of the pickup | Potatoes |
 | در پیکپ بمانش | Put it in the pickup | Potatoes |
-| زانوهایت را قات کن، نی کمر تو هم درد می‌گیرد! | Bend your knees, or your back will hurt too! | Potatoes |
+| زانوهایت را خم کن، نی کمر تو هم درد می‌گیرد! | Bend your knees, or your back will hurt too! | Potatoes |
 | حالا به گدام حاجی مراد در بازار ببرش. چند دقیقه بعد بسته می‌کند، پس زود شو. | Now take them to Haji Murad at the depot in the bazaar. He closes in a few minutes, so be quick. | Potatoes |
 | مگر به جایی نزنی که بوجی‌ها می‌افتد. خدا همراهت! | But do not hit anything, or the sacks fall off. God be with you! | Potatoes |
 | در پیکپ بالا شو | Get in the pickup | Potatoes |
@@ -130,7 +130,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | خورد! مه دیدم! | We hit them! I saw it! | The Empty Niche |
 | این از خاطر دیوار صخره بود! | That was for the wall in the cliff! | The Empty Niche |
 | یکی دیگر بزنی، پیاده می‌روند! | One more and they will have to walk! | The Empty Niche |
-| چشم‌هایم را پت کردم. مردیم؟ | I closed my eyes. Are we dead? | The Empty Niche |
+| چشم‌هایم را بسته کردم. مردیم؟ | I closed my eyes. Are we dead? | The Empty Niche |
 | جای بود. مگر کم بود. | There was room. Not much. | The Empty Niche |
 | آن آدم یک گپ زد که مه گفته نمی‌توانم. | That man shouted a word that I am not allowed to say. | The Empty Niche |
 | ما را دید. فکر کنم. | He saw us. I think. | The Empty Niche |
@@ -141,8 +141,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | پشت دزدها برو. گمشان نکن. | Follow the thieves. Do not lose them. | Dust |
 | پیکپ از کار ماند. به احتیاط‌تر بران. | The pickup gave up. Drive more carefully. | Dust |
 | بصیر! پایین شو، خطر دارد! | Basir! Get out, this is dangerous! | Dust |
-| موتر روان است! حالا پایین شده نمی‌توانم! | We are already driving! I can't get out now! | Dust |
-| پس محکم بگیر! باید نقاشی را پس بگیریم. | Then hold on tight! We must get the painting back. | Dust |
+| ناوقت شد، موتر روان است! باید نقاشی را پس بگیریم! | Too late, we are driving! We must get the painting back! | Dust |
 | پشت دزدها باش | Stay with the thieves | Dust |
 | نزدیکشان باش. به موترشان بزن تا آهسته شوند. | Keep them close. Ram them to slow them down. | Dust |
 | پس به پیکپ بالا شو | Get back in the pickup | Dust |
@@ -153,14 +152,14 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | مادرکلانم می‌گوید شب‌ها هنوز صدای چیغ می‌آید. | My grandmother says you can still hear the screams at night. | Dust |
 | آن فقط باد است. مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 | قفل‌ها خراب است. | The locks are broken. | Dust |
-| پس اگر کسی آمد، پت شو. | Then hide if somebody comes. | Dust |
+| پس اگر کسی آمد، پنهان شو. | Then hide if somebody comes. | Dust |
 | کی است آنجا؟ | Who is there? | Dust |
 | او بچه! ایستاد شو! | Hey, you! Stop! | Dust |
 | همو دریور است! بگیرینش! | It is the driver! Get him! | Dust |
 | بی‌هوشش کن | Knock him out | Dust |
 | شک می‌کنند | They are getting suspicious | Dust |
 | شهر غلغله | City of Screams | City of Screams |
-| دزدها در شهر ویران پت شده‌اند. نقاشی را پس بگیر. | The thieves are hiding in the ruined city. Get the painting back. | City of Screams |
+| دزدها در شهر ویران پنهان شده‌اند. نقاشی را پس بگیر. | The thieves are hiding in the ruined city. Get the painting back. | City of Screams |
 | سیلشان کردم. شش نفر راه را پیره می‌کنند. صاحبشان با نقاشی سر قله نشسته. دلال صدایش می‌کنند. | I watched them. Six men guard the way up. Their boss sits at the top with the painting. They call him Dalal. | City of Screams |
 | تاریک که شد، یک نفر می‌آید و از پیشش می‌خرد. | When it is dark, somebody comes and buys it from him. | City of Screams |
 | پس باید پیش از خریدار برسم. | Then I must be there before the buyer. | City of Screams |
@@ -274,7 +273,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | هوا را نگاه کرد. کارت خوب بود. | It holds the air. Good work. | craft |
 | خر تو را خوش دارد. هر کس را خوش ندارد. | The donkey likes you. He does not like many people. | donkey |
 | این دو بوجی را به دکاندار ببر. تو پیش برو، خر از پشتت می‌آید. | Bring these two sacks to the grocer. Walk in front and the donkey follows you. | donkey |
-| سخت است، بیرار. مگر خیر است، کمی کم می‌کنم. | It is hard, brother. But all right, a little less. | food |
 | از خاطر تو، یک کمی ارزانتر. | For you, a little less. | food |
 | خوب، خوب. کمی کم می‌کنم. | Good, good. I take a little off. | food |
 | باز تو آمدی؟ برای تو ارزان نمی‌کنم. | You again? For you there is no discount. | food |
@@ -415,7 +413,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | مه این را نخواسته بودم. | This is not what I ordered. | far/tea |
 | درست همین. خوب گوش کرده بودی. | Exactly right. You listened well. | far/tea |
 | نی، بچیم. گوش نکرده بودی. | No, my son. You did not listen. | far/tea |
-| بسیار چای خوب است. سنویم را هم یاد بده. | Very good tea. You must teach my daughter-in-law. | far/tea |
 | نی، مه چیز دیگر گفته بودم. | No, I said something else. | far/tea |
 | برای مه (…)، لطفاً. | (…). | far/tea |
 | مه یک کمی دم می‌گیرم. گوش کن هر مهمان چی می‌خواهد، باز چای بنداز. | I need a rest. Listen to what every guest wants, then pour the tea. | far/tea |
@@ -548,20 +545,13 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | سلام! چطور استین؟ | Hello. How are you? | street, greeting |
 | خوب استی؟ جور استی؟ | Are you well? In good health? | street, greeting |
 | مانده نباشی. | May you never be tired. | street, greeting |
-| کجا موری؟ | Where are you going? | street, greeting |
 | غم نداری، بز بخر! | If you have no worries, buy a goat! | street, greeting |
 | زنده باشی. | May you live long. | street, greeting |
 | خداحافظ. به خیر بروی. | Goodbye. God be with you. | street, greeting |
 | بفرمایین، بیایین داخل. | Please, come in. | street, greeting |
-| سیل کو. | Have a look. | street, greeting |
 | کچالوی بامیان! | Bamyan potatoes! | street, greeting |
 | چای تازه‌دم! | Fresh tea! | street, greeting |
-| مندخسو استم. | I am worn out. | street, greeting |
-| بیرار، کمک کو. | Brother, give me a hand. | street, greeting |
-| آو بیار. | Bring some water. | street, greeting |
 | خوب استم، تشکر. | I am fine, thank you. | street, greeting |
-| توخ کو! | Look! | street, greeting |
-| قه ره؟ | Really? | street, greeting |
 | شاباش! | Well done! | street, greeting |
 | نامت چیست؟ | What is your name? | street, greeting |
 | سلام. | Hello. | street, greeting |
@@ -649,7 +639,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | رفیقم! چطور استی؟ | My friend! How are you? | street |
 | باز تو؟ از مه دور باش. | You again? Stay away from me. | street |
 | آمدی! بیا، با ما چای بخور. | There you are! Come and drink tea with us. | street |
-| دروازه باز بند مانده. بیرار، کمک کو! | The shutter is stuck again. Brother, help me! | shopkeepers, porters |
 | حالا پایین شد. تشکر، زنده باشی! | Now it is down. Thank you, may you live long! | shopkeepers, porters |
 | حالا بالا شد. تشکر، زنده باشی! | Now it is up. Thank you, may you live long! | shopkeepers, porters |
 | وای، بارم افتاد! | Oh no, my load fell down! | shopkeepers, porters |
@@ -867,6 +856,16 @@ Real places, name from the open map; the English is shown under it.
 - میدان فوتبال: FOOTBALL
 - بازار سرپوشیده: COVERED MARKET
 
+## Answers from a native speaker
+
+Sound right, stay as they are: پیپ برک ترقیده! / ریسمان بسیار سخت است. گاز را ایلا کن! / خیشاوه کچالو.
+
+Did not sound right, now in plain words: قه ره؟ → راستی؟, قُری (dent) → جای تکر, خط رانوی (runway) → جای نشستن طیاره. For the same reason, not yet read by them: مندخسو استم → بسیار مانده شده‌ام, کجا موری؟ → کجا می‌روی؟, بیرار → برادر, آو → آب, توخ کو → ببین, سیل کو → سیل کن, کرکره → دروازه دکان, برف‌کوچ (drift) → تپه برف, پت (hidden) → پنهان, گرنگ (heavy) → سنگین, قات (bend) → خم, سنو (daughter-in-law) → عروس, تلک (trap) → دام, سرلچ (bareheaded) → بی کلاه, تیرماه (autumn) → خزان.
+
+The rule was confirmed: plain words everywhere.
+
+Rule: where a rare local word and a plain one both fit, take the plain one.
+
 ## New in version 3
 
 Two proofreading passes (by AI, not by a native speaker) corrected 24 plain spelling mistakes. They were not sure about these. Settled since then, with the better spelling now in the game: بوت پامیر، بوت‌فروشی رهرو، زغال، مصاله، ثبت مسافرین، مجسمه، سموچ، شاباش، کتاب‌فروشی و قرطاسیه، جوالی، طاق خالی، گرد و خاک. Still open:
@@ -874,10 +873,7 @@ Two proofreading passes (by AI, not by a native speaker) corrected 24 plain spel
 | Now in the game | Maybe better | Why | Where |
 |---|---|---|---|
 | هتل شاهی بامیان | هوتل شاهی بامیان | هتل is the Iranian spelling; all other hotels in the game are هوتل. The notes say the hotel's own website writes it this way, so the owner should choose between the real name and one spelling. | src/ui/places.ts, id 'royal', and src/world/town/sites.ts: 'هتل شاهی بامیان' |
-| خط رانوی | خط رنوی میدان هوایی | Unusual spelling of 'runway'; Afghan news usually writes رنوی. | src/ui/places.ts, id 'runway': fa: 'خط رانوی' |
 | ساحه ادارات | ساحه ادارات دولتی | Sounds unfinished; one expects to hear which offices. | src/ui/places.ts, QUARTERS: ['Government quarter', 'ساحه ادارات', ...] |
-| مندخسو استم. | مانده شدیم. (or: بسیار مانده استم.) | I do not recognise this form of 'worn out', and other Dari readers may not either. A Hazaragi speaker from Bamyan should confirm it. | src/actors/lines.ts, farm and herd: ['I am worn out.', 'مندخسو استم.'] |
-| قه ره؟ | راستی؟ | Not understandable to me as 'Really?'. It may be Hazaragi in an unclear spelling, so a local speaker should confirm it. | src/actors/lines.ts, boy: ['Really?', 'قه ره؟'] |
 | ترمینل / ایستگاه بس | ترمینل بس‌ها | Map and sign name the bus station differently. ایستگاه بس also suggests a single bus stop. One name should serve both. | src/ui/places.ts: ['Bus station', 'ترمینل'], against src/world/town/places/list.ts, SIGNS: |
 | مکتب آینده | مرکز آموزشی آینده | The building's sign says school, the player's map and the open map say learning centre. | src/world/town/sites.ts: { fa: 'مکتب آینده', en: 'AAYENDA SCHOOL' }, against src/ui/places |
 | هوتل زهاک | هوتل ضحاک | The name of the king and of the nearby Shahr-e Zuhak is spelled ضحاک. Keep زهاک only if the real hotel writes it so. Already in the player's version. | src/world/town/sites.ts: { fa: 'هوتل زهاک', en: 'ZUHAK HOTEL' } |
@@ -1030,7 +1026,7 @@ Already in the game and used again: میدان هوایی بامیان, شفاخ
 ### play
 
 Map and guide book (src/ui/places.ts), my own wording, not found on the open map:
-سموچ‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; خط رانوی = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
+سموچ‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; جای نشستن طیاره = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
 Things to do (journal titles):
 رهنمای مهمانان = guide of the guests; سفال‌های کهنه = old pottery; توشله‌بازی = marble game; قالین‌بافی = carpet weaving; دیوار پخسه = mud wall; پنچری = puncture; رساندن بسته‌ها = delivering parcels
 Small things: بمبه آب = hand pump; دوربین = viewer; کیست؟ = who is it? (behind a door)
@@ -1103,10 +1099,10 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | موتر پاک حرکت کرد | The clean car is driving away | The Clean Car |
 | سیل می‌کند | He looks | The Clean Car |
 | ایستاد شد. دور باش، یا از پیشش تیر شو | He has stopped. Stay far back, or ride past him | The Clean Car |
-| سیل می‌کند. لاری پتت می‌کند | He looks. The truck hides you | The Clean Car |
+| سیل می‌کند. لاری پنهانت می‌کند | He looks. The truck hides you | The Clean Car |
 | در آیینه سیل می‌کند! | He looks in the mirror! | The Clean Car |
 | موتر پاک دیگر معلوم نمی‌شود. گمش کردی. | The clean car is out of sight. You have lost him. | The Clean Car |
-| جای پت شدن | Cover | The Clean Car |
+| جای پنهان شدن | Cover | The Clean Car |
 | پشت لاری نقاشی‌دار دیده نمی‌تواندت. | Behind the painted truck he cannot see you. | The Clean Car |
 | کجا می‌رود؟ | Where is he going? | The Clean Car |
 | طرف جنوب، آهسته. حتی برای بزها ایستاد می‌شود. | South, and slowly. He even stops for goats. | The Clean Car |
@@ -1137,10 +1133,10 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | «برای دختری که قربان را با برف می‌زد: او دیگر قهر نیست. لطفاً زنگ بزن.» | "To the girl who threw snowballs at Qurban: he is not angry any more. Please call." | The Clean Car |
 | در این سرپایینی در گیر سه باش. در گیر چهار لاری بسیار تیز می‌شود. | Stay in third gear on this hill. In fourth gear the truck gets too fast. | hot.ts |
 | گولایی دست راست! پیش از گولایی آهسته کن، نی در گولایی! | A bend to the right! Slow down before it, not in it! | hot.ts |
-| خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پت می‌کرد که کسی نبرد. | When I was small, there was war here. Everybody hid something, so that nobody could take it away. | hot.ts |
-| پدرم آرد را پت کرد، مادرم کتاب‌هایش را. | My father hid flour, and my mother hid her books. | hot.ts |
+| خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پنهان می‌کرد که کسی نبرد. | When I was small, there was war here. Everybody hid something, so that nobody could take it away. | hot.ts |
+| پدرم آرد را پنهان کرد، مادرم کتاب‌هایش را. | My father hid flour, and my mother hid her books. | hot.ts |
 | شما چی را، خاله؟ | And you, Khala? | hot.ts |
-| مه طفل بودم. یک چیز خرد را پت کردم که برده می‌توانستم. | I was a child. I hid something small that I could carry. | hot.ts |
+| مه طفل بودم. یک چیز خرد را پنهان کردم که برده می‌توانستم. | I was a child. I hid something small that I could carry. | hot.ts |
 | در سایه یخ است! پیش از یخ برک بگیر، نی سر یخ! | There is ice in the shade! Brake before it, not on it! | hot.ts |
 | حالا کجاست، خاله؟ | Where is it now, Khala? | hot.ts |
 | اول کچالو را پایین می‌بریم. باز برت می‌گویم. | First we bring the potatoes down. Then I will tell you. | hot.ts |
@@ -1191,8 +1187,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | باز هیچ کار نمی‌کند. پس آهسته بران! | Then they do not work at all. So drive slowly! | Hot Brakes |
 | گیرها | Gears | Hot Brakes |
 | {Q} گیر را پایین می‌کند، {E} بالا. پایین فقط وقتی می‌شود که آهسته باشی. | Q shifts down, E shifts up. Down only works when she is slow enough. | Hot Brakes |
-| لاری ایستاد شد! | The truck has stopped! | Hot Brakes |
-| خدا را شکر. هیچ‌کس افگار نشد. | Thank God. Nobody is hurt. | Hot Brakes |
+| لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد. | The truck has stopped! Thank God, nobody is hurt. | Hot Brakes |
 | (…) بوجی را از یخ‌زدگی نجات دادیم، (…) بوجی افتاد. از همه‌تان تشکر که بار کشیدین! | We have saved (…) sacks from the frost, and (…) (…) fallen off. Thank you all for carrying! | Hot Brakes |
 | هر یک‌صد و چهل بوجی از یخ‌زدگی نجات یافت. از همه‌تان تشکر که بار کشیدین! | All hundred and forty sacks are saved from the frost. Thank you all for carrying! | Hot Brakes |
 | کچالو جور رسید. حالا پرسان کن. | The potatoes are safe. Now you may ask. | Hot Brakes |
@@ -1200,7 +1195,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | تو نواسه‌ام را خانه آوردی، کچالوی ما را هم. پس به تو می‌گویم، نی به نفر موتر پاک. | You brought my grandson home, and our potatoes too. So I will tell you, and not the man with the clean car. | Hot Brakes |
 | در جنگ مردم از نقاشی‌های کهنه توته می‌شکستاندند و می‌فروختند. مه یک دست نقاشی را در خاک یافتم. | In the war, people broke pieces out of the old paintings and sold them. I found a painted hand in the dust. | Hot Brakes |
 | باز؟ | And then? | Hot Brakes |
-| در دستمالم پیچاندمش و بالا در صخره پتش کردم، پهلوی طاق شهمامه. هنوز آنجاست، مگر مه پیر استم و بالا شده نمی‌توانم. | I wrapped it in my scarf and hid it high in the cliff beside Shahmama's niche. It is still there, but I am too old to climb. | Hot Brakes |
+| در دستمالم پیچاندمش و بالا در صخره پنهانش کردم، پهلوی طاق شهمامه. هنوز آنجاست، مگر مه پیر استم و بالا شده نمی‌توانم. | I wrapped it in my scarf and hid it high in the cliff beside Shahmama's niche. It is still there, but I am too old to climb. | Hot Brakes |
 | صبا یک پیپ برک می‌خرم. | Tomorrow I will buy a brake hose. | Hot Brakes |
 | در بهار هم همین گپ را زده بود. | He said the same thing in spring. | Hot Brakes |
 | برهٔ گم‌شده | The Lost Lamb | The Lost Lamb |
@@ -1259,23 +1254,20 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | تو همان نفر استی که سر دیوار نوشته کرد؟ | Are you the man who wrote on the wall? | The Lost Lamb |
 | بلی، نمبرم را سرش نوشته کردم. | Yes, I wrote my number on it. | The Lost Lamb |
 | بی‌بی چهار دفعه خواندش. نان از یادش رفت و سوخت. | Grandmother read it four times. She forgot the bread, and it burned. | The Lost Lamb |
-| بره برت گرنگ نیست؟ | Is the lamb too heavy for you? | The Lost Lamb |
+| بره برت سنگین نیست؟ | Is the lamb too heavy for you? | The Lost Lamb |
 | بره سبک است. مگر تو امروز چی خوردی؟ | The lamb is light. But what did you eat today? | The Lost Lamb |
 | هر چیز! | Everything! | The Lost Lamb |
 | بره هنوز نام ندارد. | The lamb has no name yet. | The Lost Lamb |
-| با روشنی راه را یافتیم. نامش را روشنا بان. | We found our way with a light. Call her Roshana, that means light. | The Lost Lamb |
+| با روشنی راه را یافتیم. نامش را روشنا بمان. | We found our way with a light. Call her Roshana, that means light. | The Lost Lamb |
 | روشنا. خوشش آمد. | Roshana. She likes it. | The Lost Lamb |
-| بی‌بی بسیار سال پیش یک چیز را در صخره پت کرده. مگر نباید بگویم. | Grandmother hid something in the cliff long ago. But I must not talk about it. | The Lost Lamb |
+| بی‌بی بسیار سال پیش یک چیز را در صخره پنهان کرده. مگر نباید بگویم. | Grandmother hid something in the cliff long ago. But I must not talk about it. | The Lost Lamb |
 | پس نگو. از خودش پرسان می‌کنم. | Then do not tell me. I will ask her myself. | The Lost Lamb |
-| خوب است. مگر مه نگفتم، خو؟ | Good. But it was not me who told you! | The Lost Lamb |
-| نی، تو نگفتی. | No, it was not you. | The Lost Lamb |
-| تشکر! | Thank you! | The Lost Lamb |
 | محکم ایستاده‌ای | You stand firm | The Lost Lamb |
 | باد تیله می‌کند. ایستاد شو! | The wind pushes. Stand still! | The Lost Lamb |
 | سربالایی است. ایستاد شو و کمی دم بگیر | Steep. Stop and rest a moment | The Lost Lamb |
 | پس محکم شدی | You find your feet again | The Lost Lamb |
 | دم بگیر | Get your breath back | The Lost Lamb |
-| امید از آنکه معلوم می‌شود، گرنگ‌تر است | Omid is heavier than he looks | The Lost Lamb |
+| امید از آنکه معلوم می‌شود، سنگین‌تر است | Omid is heavier than he looks | The Lost Lamb |
 | کاکا، لطفاً آهسته‌تر برو. بره می‌ترسد. | Kaka, please go slower. The lamb is afraid. | The Lost Lamb |
 | امید! خدا را شکر. امشب بره در طویله خو می‌شود و تو در خانه. | Omid! Thank God. The lamb sleeps in the stable tonight, and you sleep in the house. | The Lost Lamb |
 | نامش روشنا است، بی‌بی. پهلوی مه خو شده نمی‌تواند؟ | Her name is Roshana, Bibi. Can she not sleep beside me? | The Lost Lamb |
@@ -1302,7 +1294,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | باز کاکا را صدا می‌کنم. | Then I call Kaka. | The Ledge |
 | فرید هر جا که پای محکم می‌شود، فیته سرخ بسته کرده. سر سنگ سیاه پای نمان، می‌شکند. | Farid tied red ribbons where the foot finds a hold. Do not step on the dark rock, it breaks. | The Ledge |
 | ریسمان پنجاه متر است و کوه هشتاد متر. پس از پیشش پایین‌تر نرو. | The rope is fifty metres long, and the cliff is eighty metres high. So do not go past him. | The Ledge |
-| دست نقاشی که گل پت کرده هم در همین صخره است. مگر اول فرید را می‌آوریم. | The painted hand that Gul hid is in this rock too. But first we get Farid. | The Ledge |
+| دست نقاشی که گل پنهان کرده هم در همین صخره است. مگر اول فرید را می‌آوریم. | The painted hand that Gul hid is in this rock too. But first we get Farid. | The Ledge |
 | خود را به ریسمان بسته کن | Tie yourself to the rope | The Ledge |
 | در لب کوه افتاده | It lies at the edge | The Ledge |
 | ریسمان را بگیر | Take the rope | The Ledge |
@@ -1344,7 +1336,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | این دستمال را می‌شناسم. همان است که در عکس است! پس این همان دست گل است. | I know this scarf. It is the one in the photograph! So this is Gul's painted hand. | The Ledge |
 | استاد؟ پهلوی دست ما جور می‌آید؟ | Ustad? Does it fit beside our hand? | The Ledge |
 | بلی! هر دو توته یک نقاشی است. یک دست چراغ را به دست دیگر می‌دهد. | Yes! The two pieces are one painting. One hand gives the lamp to the other hand. | The Ledge |
-| گل هشت ساله بود که اینجا پتش کرد. پنجاه سال هیچ‌کس نیافتش. | Gul was eight years old when she hid it here. For fifty years nobody found it. | The Ledge |
+| گل هشت ساله بود که اینجا پنهانش کرد. پنجاه سال هیچ‌کس نیافتش. | Gul was eight years old when she hid it here. For fifty years nobody found it. | The Ledge |
 | برای پوهنتون از این نوشته کرده می‌توانم؟ | May I write about it for the university? | The Ledge |
 | اول پیش داکتر می‌روی. | First you go to the doctor. | The Ledge |
 | راست | right | night.ts |
@@ -1512,8 +1504,8 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | اگر زیاد صبر کنم، چی؟ | And if I wait too long? | White Road |
 | باز ماشین یخ می‌زند. پس زیادتر از ضرورت ایستاد نشو. | Then the engine freezes. So do not stop longer than you must. | White Road |
 | سرک سفید | White road | White Road |
-| در بین پایه‌ها باش. برف‌کوچ خرد تیز رفتن می‌خواهد، کلانش یک طرف پایین‌تر دارد. اگر بند ماندی: کمی پس برو، باز پیش. | Stay between the poles. A low drift needs speed, a high one has a lower side. When you are stuck: back a little, and again. | White Road |
-| از پشت پایه‌ها تا مینی‌بس برو | Follow the poles to the minibus | White Road |
+| در بین پایه‌ها باش. تپه خرد برف تیز رفتن می‌خواهد، تپه کلان یک طرف پایین‌تر دارد. اگر بند ماندی: کمی پس برو، باز پیش. | Stay between the poles. A low drift needs speed, a high one has a lower side. When you are stuck: back a little, and again. | White Road |
+| از پشت پایه‌ها تا موتر کابل برو | Follow the poles to the bus | White Road |
 | پس به پیکپ بالا شو | Get back in the pickup | White Road |
 | پهلویش {F} را بزن | Press F next to it | White Road |
 | سر چهارراهی دست راست برو. آنجا پایه نیست: آهسته بران. | Turn right at the crossing. No poles stand there: drive slowly. | White Road |
@@ -1532,7 +1524,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پنجاه متر است. با آن راه پس آمدن را می‌یابی. | It is fifty metres long. With it you find the way back. | White Road |
 | ریسمان را بسته کن | Tie the rope | White Road |
 | تا آخر ریسمان برو و دور پیکپ یک حلقه بگرد. کسی تق‌تق می‌کند. | Go to the end of the rope and walk in a circle round the pickup. Somebody is knocking. | White Road |
-| مینی‌بس را پیدا کن | Find the minibus | White Road |
+| موتر کابل را پیدا کن | Find the bus | White Road |
 | با ریسمان | On the rope | White Road |
 | برو تا ریسمان سخت شود، باز به حلقه بگرد. حلقه روی زمین نشان می‌دهد که تق‌تق از کجا می‌آید. | Walk out until the rope is tight, then round in a circle. The ring shows where the knocking comes from. | White Road |
 | جواب تق‌تق را بده | Knock back | White Road |
@@ -1553,7 +1545,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | آن طرف کی بیل می‌زند؟ | Who is digging on the other side? | White Road |
 | همان نفر شهری. بمانش، خوب می‌زند. | The man from the city. Let him, he does it well. | White Road |
 | هر چهار تایر خلاص شد. حالا شما را کش کرده می‌توانم. | All four wheels are free. Now I can pull you out. | White Road |
-| مینی‌بس را پس به سرک کش کن | Pull the minibus back to the road | White Road |
+| موتر کابل را پس به سرک کش کن | Pull the bus back to the road | White Road |
 | آرام، وقتی تیله می‌کنند. (…) ریسمان مانده | Gently, when they push. (…) (…) left | White Road |
 | ریسمان | The rope | White Road |
 | آهسته سختش کن. وقتی تیله می‌کنند کش کن، در بینش ایلا کن. با تکان تیز کنده می‌شود. | Tighten it slowly. Pull when they push, let go in between. A jerk snaps it. | White Road |
@@ -1563,11 +1555,8 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | فقط یک ریسمان دیگر داریم! | We have only one more rope! | White Road |
 | هر سه ریسمان کنده شد. آهسته کش کن، بی تکان. | All three ropes have snapped. Pull slowly, without a jerk. | White Road |
 | پیکپ شکست. موتر را کشیده نمی‌توانی. | The pickup is broken. You cannot pull the bus out. | White Road |
-| پس سر سرک استیم! | We are on the road again! | White Road |
-| همه بالا شوین. رحیم، نفرها را حساب کن. | Everybody get in. Rahim, count the people. | White Road |
-| دوازده. | Twelve. | White Road |
-| ما خو یازده بودیم. | But we were eleven. | White Road |
-| بلی، همرای جان محسن دوازده استیم. | Yes, with Jan Mohsen we are twelve. | White Road |
+| همه بالا شوین. رحیم، نفرها را حساب کن. یازده نفر بودیم. | Everybody get in. Rahim, count the people. We were eleven. | White Road |
+| دوازده. همرای جان محسن دوازده نفر استیم. | Twelve. With Jan Mohsen we are twelve. | White Road |
 | خدا را شکر، همه پس آمدند. برای همه‌تان نان پخته کرده‌ام. | Everybody is back, thank God. I have cooked for all of you. | White Road |
 | این هم قطی. از دفتر دزدیده بودمش. مگر شما زندگی‌ام را نجات دادین، و دیگر نمی‌خواهمش. | Here is the tin. I stole it from the office. But you saved my life, and I do not want it any more. | White Road |
 | خنک خورده بودی. آدم از قطی مهم‌تر است. | You were cold. A person is more important than a tin. | White Road |
@@ -1646,7 +1635,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | وقتی تیز می‌روی، شعله کم می‌شود | The flame gets thin when you hurry | The Light of Shahmama |
 | پس بیا. چراغ‌های صلصال هنوز می‌سوزد. | Come back. Salsal's lamps are still burning. | The Light of Shahmama |
 | روشنی را نزدیک بیار. می‌خواهم هر دو دست را یکجا ببینم. | Bring the light nearer. I want to see the two hands together. | The Light of Shahmama |
-| هشت ساله بودم. آن بالا پتش کردم که کسی فروخته نتواند. | I was eight. I hid it up there so that nobody could sell it. | The Light of Shahmama |
+| هشت ساله بودم. آن بالا پنهانش کردم که کسی فروخته نتواند. | I was eight. I hid it up there so that nobody could sell it. | The Light of Shahmama |
 | و در پنجاه سال به هیچ‌کس نگفتین کجاست؟ | And in fifty years you told nobody where it was? | The Light of Shahmama |
 | هیچ‌کس از خودش پرسان نکرد. همه فقط قیمتش را پرسان کردند. | Nobody asked me about it. They only asked about the price. | The Light of Shahmama |
 | نقاشی را ببینین. صلصال چراغ خود را به شهمامه می‌دهد. | Look at the painting. Salsal gives Shahmama his lamp. | The Light of Shahmama |
@@ -1878,6 +1867,227 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | پایین‌ترین بند، کلان و آرام، با کوه‌های لچ و خاکی دورش. آبی که از آن می‌برآید دریای بلخ می‌شود و در شمال به دشت‌های بلخ می‌رود. | The lowest lake, wide and quiet, with bare pale mountains around it. The water that leaves it becomes the Balkh River and flows north to the plains of Balkh. | ghulaman |
 | نقشه باز امروز اینجا بند نشان نمی‌دهد، تنها زمین نمناک. در نوشته‌های کهنه هم یکی از بندها خشک گفته شده. | The open map shows no lake here today, only wet ground. Older descriptions already call one of the basins a dry lake bed. | qanbar |
 
+### Fixed words of the menus (src/ui/dari.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| ایستاد شد | Paused | menus |
+| ادامه بازی | Resume | menus |
+| نقشه | Map | menus |
+| ژورنال و خریطه | Journal and bag | menus |
+| تنظیمات | Settings | menus |
+| دکمه‌ها | Controls | menus |
+| سازندگان | Credits | menus |
+| برآمدن از بازی | Quit to title | menus |
+| پیشرفتت نگاه شده | Your progress is saved | menus |
+| با «ادامه» به آخرین جای نگاه‌شده می‌روی | Continue goes back to the last checkpoint | menus |
+| آخرین جای نگاه‌شده | Last checkpoint | menus |
+| ماموریت از سر | Restart mission | menus |
+| ماندن ماموریت | Leave mission | menus |
+| بازی نو | New game | menus |
+| ادامه | Continue | menus |
+| نی، پس برو | No, go back | menus |
+| از سر شروع کن | Start again | menus |
+| از سر شروع کن | Restart | menus |
+| برو | Leave | menus |
+| از سر شروع می‌کنی؟ | Start again? | menus |
+| ماموریت را از سر شروع می‌کنی؟ | Restart the mission? | menus |
+| ماموریت را می‌مانی؟ | Leave the mission? | menus |
+| ماموریت | Mission | menus |
+| بعدی در داستان | Next in the story | menus |
+| داستان خلاص شد | The story is finished | menus |
+| آزاد بگرد | Explore freely | menus |
+| ساعت | Time of day | menus |
+| در جیبت | In your pocket | menus |
+| توته‌های سفال | Pottery sherds | menus |
+| جاهای کتاب راهنما | Guide book places | menus |
+| داستان | Story | menus |
+| پیسه | Earned | menus |
+| وقت | Time | menus |
+| تصویر | Picture | menus |
+| صدا | Sound | menus |
+| بازی | Game | menus |
+| کیفیت تصویر | Picture quality | menus |
+| اگر بازی بند بند می‌رود، کمش کن | Lower it if the game stutters | menus |
+| پنجره | Window | menus |
+| روشنی | Brightness | menus |
+| زیادش کن تا لب طاق‌های تاریک کمی معلوم شود | Turn it up until you can just see the edges of the dark niches | menus |
+| پهنای دید | Width of the view | menus |
+| پهن‌تر، دو طرف زیادتر معلوم می‌شود | Wider shows more to the sides | menus |
+| حرکت مینو | Menu movement | menus |
+| آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
+| بلندی تمام صدا | Overall volume | menus |
+| موسیقی | Music | menus |
+| صداها | Sounds | menus |
+| تیزی ماوس | Mouse sensitivity | menus |
+| بالا و پایین | Up and down | menus |
+| برای ماوس و کنترولر | For mouse and controller | menus |
+| تیزی دید با کنترولر | Controller look speed | menus |
+| لرزیدن کنترولر | Controller vibration | menus |
+| تکر، افتادن و مشت | Knocks, falls and punches | menus |
+| اندازه نوشته | Text size | menus |
+| تیزی نوشته | Text speed | menus |
+| گپ‌ها و خبرها تا چه وقت می‌مانند | How long spoken lines and notices stay | menus |
+| گپ‌هایی که گفته شد | What was said | menus |
+| گپ‌های آخر را باز بخوان | Read the last lines again | menus |
+| هنوز کسی چیزی نگفته. | Nobody has said anything yet. | menus |
+| اندازه زیرنویس | Subtitle size | menus |
+| زمینه زیرنویس | Subtitle background | menus |
+| زیرنویس دری | Dari subtitles | menus |
+| زیر خط انگلیسی نوشته می‌شود | Written under the English line | menus |
+| نقشه خرد | Small map | menus |
+| نام جاها | Place names | menus |
+| محله، سرک یا جایی که در آن استی | The quarter, road or place you are in | menus |
+| فصل | Season | menus |
+| برای بازی آزاد. خود داستان در تابستان است | For free play. The story itself plays in summer | menus |
+| پس به تنظیمات اول | Back to the standard settings | menus |
+| پس به دکمه‌های اول | Back to the standard keys | menus |
+| کیبورد و ماوس | Keyboard and mouse | menus |
+| کنترولر | Controller | menus |
+| دکمه‌های خودت | Your own keys | menus |
+| پیاده | On foot | menus |
+| موترانی | Driving | menus |
+| کار و بازی | Work and games | menus |
+| کمره | Camera | menus |
+| هر جا | Anywhere | menus |
+| بین ماموریت‌ها | Between missions | menus |
+| در نقشه | On the map | menus |
+| مینو و نقشه | Menus and map | menus |
+| حرکت | Moving | menus |
+| کارها | Doing | menus |
+| دیدن | Looking | menus |
+| راه رفتن | Walk | menus |
+| دویدن | Run | menus |
+| خیز زدن | Jump | menus |
+| خم شدن | Crouch | menus |
+| خم و بی‌صدا رفتن | Crouch and walk quietly | menus |
+| گپ زدن، گرفتن، کار، تک‌تک | Talk, take, use, knock | menus |
+| گپ زدن، گرفتن، کار | Talk, take, use | menus |
+| بالا و پایین شدن از موتر | Get in or out of a vehicle | menus |
+| بالا شدن در موتر | Get in a vehicle | menus |
+| بالا یا پایین شدن | Get in or out | menus |
+| پایین شدن | Get out | menus |
+| نشستن و دم گرفتن | Sit down and rest | menus |
+| مشت | Punch | menus |
+| مشت محکم | Heavy punch | menus |
+| نگاه کردن خود، یا گریز در حرکت | Guard, or dodge while moving | menus |
+| سیل کردن | Look around | menus |
+| گاز | Accelerate | menus |
+| گاز، برک و پس رفتن | Accelerate, brake and reverse | menus |
+| برک و پس رفتن | Brake and reverse | menus |
+| دور دادن | Steer | menus |
+| برک دستی | Handbrake | menus |
+| هارن | Horn | menus |
+| رادیو | Radio | menus |
+| رادیو: چالان، ایستگاه بعدی، گل | Radio: on, next station, off | menus |
+| موتر بندمانده را راست کردن | Put a stuck vehicle back on its wheels | menus |
+| پشت سر دیدن | Look back | menus |
+| تکسی‌رانی | Taxi work | menus |
+| تکسی‌رانی، در موتر | Taxi work, in a car | menus |
+| کار اصلی، زیادتر وقت دکمه را بگیر | The main step, often held | menus |
+| نشان گرفتن، دور دادن، انتخاب | Aim, turn, choose | menus |
+| انتخاب از لست | Choose from a list | menus |
+| کار دوم، روی پرده نوشته است | Second step, shown on screen | menus |
+| بالا و پایین کردن کمره | Raise or lower the camera | menus |
+| عکس گرفتن | Take the picture | menus |
+| دور و نزدیک | Focal length | menus |
+| دور و نزدیک | Zoom | menus |
+| ساعت را پس یا پیش بردن | Turn the hours back or on | menus |
+| ساعت را پس یا پیش بردن | Turn the hours | menus |
+| تار کردن پشت سر | Blur behind the subject | menus |
+| بدل کردن دید | Change the view | menus |
+| خط بعدی گپ | Next line of dialogue | menus |
+| ایستاد کردن بازی | Pause | menus |
+| خریطه: خوردنی، نوشیدنی و پیسه | Bag: food, drink and money | menus |
+| ژورنال: کارها | Journal: things to do | menus |
+| کتاب راهنمای جاهای واقعی | Guide book of real places | menus |
+| بردن نقشه | Move | menus |
+| نشانی و راه ماندن | Set a marker and a route | menus |
+| پاک کردن نشانی | Clear the marker | menus |
+| ژورنال، خریطه و کتاب راهنما | Journal, bag and guide book | menus |
+| انتخاب، خط بعدی گپ | Select, next line of dialogue | menus |
+| پس | Back | menus |
+| صفحه بعدی | Next page | menus |
+| دور و نزدیک کردن نقشه | Zoom the map | menus |
+| نشانی در میان نقشه | Marker in the middle of the map | menus |
+| پیش، گاز | Forward, accelerate | menus |
+| پس، برک | Back, brake | menus |
+| چپ | Left | menus |
+| راست | Right | menus |
+| خیز، برک دستی | Jump, handbrake | menus |
+| نگاه کردن خود، کار دوم | Guard, second step | menus |
+| راست کردن موتر، کار سوم | Upright a vehicle, third step | menus |
+| برآمدن، پشت سر دیدن | Leave, look back | menus |
+| تکسی‌رانی، تار کردن | Taxi work, blur | menus |
+| با تفنگ نشان گرفتن | Aim the rifle | menus |
+| فیر کردن | Shoot | menus |
+| پر کردن تفنگ | Load | menus |
+| اشاره دست: صدا | Arm sign: Noise | menus |
+| اشاره دست: تاریکی | Arm sign: Dark | menus |
+| بگیر و با سنگ نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a stone, let go to throw | menus |
+| گریز در حرکت | Dodge while moving | menus |
+| از پشت بی‌هوش کردن، سیم را کشیدن | Knock out from behind, pull a cable | menus |
+| خریطه | Bag | menus |
+| ژورنال | Journal | menus |
+| کتاب راهنما | Guide book | menus |
+| عکس‌ها | Pictures | menus |
+| زور | Energy | menus |
+| خریطه‌ات خالی است. از بازار خوردنی بخر. | Your bag is empty. Buy food in the bazaar. | menus |
+| کسانی که ترا می‌شناسند | People who know you | menus |
+| نزدیک تو | Close to you | menus |
+| کار برای پیسه | Work for money | menus |
+| بازی و همنشینی | Games and company | menus |
+| دکان و خوردنی | Shops and food | menus |
+| جای خو | A place to sleep | menus |
+| منظره برای عکس | Views to photograph | menus |
+| سفر یک‌روزه | Days out | menus |
+| برای پیدا کردن | To find | menus |
+| اینجا پیش بندها | Here at the lakes | menus |
+| در بامیان | In Bamyan | menus |
+| داستان از اینجا پیش می‌رود. | The story goes on here. | menus |
+| در نقشه نشان بده | Show on the map | menus |
+| نشانی در جای عکس بمان | Set a marker at the view point | menus |
+| همه عکس‌ها | All pictures | menus |
+| کهنه‌تر | Older | menus |
+| نوتر | Newer | menus |
+| به فایل نگاه کن | Save as a file | menus |
+| دور بینداز | Throw away | menus |
+| راستی دور می‌اندازی؟ | Really throw it away? | menus |
+| جاها | Places | menus |
+| نشانی‌ها | Key and layers | menus |
+| باز بازی کن | Play it again | menus |
+| نشانی بمان | Set a marker | menus |
+| در کتاب راهنما بخوان | Read in the guide book | menus |
+| نشانی را پاک کن | Clear marker | menus |
+| نشانی تو | Your marker | menus |
+| هدف تو | Your goal | menus |
+| تپه و بلندی | Hills and heights | menus |
+| خانه‌ها | Buildings | menus |
+| درخت‌ها | Trees | menus |
+| نام‌ها | Names | menus |
+| کارها | Things to do | menus |
+| تو | You | menus |
+| هدف | Goal | menus |
+| حریف | Rival | menus |
+| موترت | Your vehicle | menus |
+| نشانی | Marker | menus |
+| جاهای کهنه | Old sites | menus |
+| دکان و جای خو | Shops and beds | menus |
+| سرک عمومی | Main road | menus |
+| سرک دوم | Second road | menus |
+| کوچه | Street | menus |
+| راه خامه | Track | menus |
+| راه پیاده | Footpath | menus |
+| دریا، جوی | River, stream | menus |
+| راه تو | Route | menus |
+| خط بلندی | Height line | menus |
+| زمین‌ها | Fields | menus |
+| خانه | House | menus |
+| دکان | Shop | menus |
+| مکتب | School | menus |
+| شفاخانه | Hospital | menus |
+| مسجد | Mosque | menus |
+
 ### Goals, hints, buttons, menus and notes
 
 Texts on the screen that are not in the lists above. Words in braces are keys and must stay as they are.
@@ -1886,11 +2096,15 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 |---|---|---|
 | بخشش بخواه | Say sorry | actors/day.ts |
 | سلام بده | Greet | actors/day.ts |
-| در پایین کردن کرکره کمک کن | Help with the shutter | actors/folk.ts |
+| دروازه باز بند مانده. برادر، کمک کن! | The shutter is stuck again. Brother, help me! | actors/folk.ts |
+| در پایین کردن دروازه دکان کمک کن | Help with the shutter | actors/folk.ts |
 | کار خوب | A good deed | actors/folk.ts |
 | کمکت یادش می‌ماند. | He will remember your help. | actors/folk.ts |
 | برش بگیر | Pick it up for him | actors/folk.ts |
 | پسش بده | Give it back | actors/folk.ts |
+| بسیار مانده شده‌ام. | I am worn out. | actors/lines.ts |
+| برادر، کمک کن. | Brother, give me a hand. | actors/lines.ts |
+| آب بیار. | Bring some water. | actors/lines.ts |
 | بندها هنوز در این نسخه نیست. | The lakes are not in this version yet. | audio/listen.ts |
 | اول پایین شو | Get out first | audio/listen.ts |
 | {F} را بزن، باز جای دیگر را انتخاب کن. | Press F, then choose the next place. | audio/listen.ts |
@@ -2055,7 +2269,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | (…) افغانی. در راه تقریباً یک قطره هم نریخت. | (…) afghani. Hardly a drop on the way. | game/life/far/cans.ts |
 | (…) افغانی. (…) لیتر در راه ریخت. | (…) afghani. (…) litres were spilled on the way. | game/life/far/cans.ts |
 | بیل را پهلوی بته بزن، نی در کچالو، باز جویه را جمع کن. کچالوی بریده تا آخر زمستان نمی‌ماند. | Put the shovel in beside the plant, not into the potatoes, then gather the row. A cut potato does not keep through the winter. | game/life/far/dig.ts |
-| کچالو را تیرماه می‌کشند | Potatoes are dug out in autumn | game/life/far/dig.ts |
+| کچالو را در خزان می‌کشند | Potatoes are dug out in autumn | game/life/far/dig.ts |
 | یک جویه کچالو | One row of potatoes | game/life/far/dig.ts |
 | کچالو بکش | Dig out the potatoes | game/life/far/dig.ts |
 | زمین خالی است، کچالو در گدام است | The plot is empty, the potatoes are in the store | game/life/far/dig.ts |
@@ -2116,10 +2330,10 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | حالا، همه یکجا! | Together, now! | game/life/far/stuck.ts |
 | می‌رود. تیزتر! | It rolls. Faster! | game/life/far/stuck.ts |
 | بگیر و تیله کن | Hold to push | game/life/far/stuck.ts |
-| تیزی | Speed | game/life/far/stuck.ts |
 | بسیار آهسته بود، موتر ایستاد شد. پسش می‌برند که باز کوشش کنی. | Too slow, the car has stopped. They roll it back so you can try again. | game/life/far/stuck.ts |
 | دو سیب | Two apples | game/life/far/stuck.ts |
 | تحفه موتروان. در خریطه‌ات است. | A present from the driver. They are in your bag. | game/life/far/stuck.ts |
+| بسیار چای خوب است. عروسم را هم یاد بده. | Very good tea. You must teach my daughter-in-law. | game/life/far/tea.ts |
 | چای‌والا در سرک زیر شهر ضحاک دم می‌گیرد. یادت باشد هر مهمان چی می‌خواهد و برایش بریز. برای هر گیلاس درست ۱۵ افغانی. | The tea man on the road below Shahr-e Zuhak needs a break. Remember what every guest wants and pour it. 15 afghani for a glass as it was ordered. | game/life/far/tea.ts |
 | چای ببر، هر گیلاس ۱۵ افغانی | Serve tea, 15 afghani a glass | game/life/far/tea.ts |
 | مهمان‌ها چای بس نوشیدند، صبا باز بیا | The guests have drunk enough, come back tomorrow | game/life/far/tea.ts |
@@ -2169,6 +2383,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | آب به هر جویه رسید | The water reached every furrow | game/life/farm.ts |
 | آب زیاد شد! مه کچالو می‌کارم، نی ماهی! | Too much water! I grow potatoes, not fish! | game/life/farm.ts |
 | قطار آخر هنوز خشک است. یک بار دیگر کوشش کن. | The last row is still dry. Try once more. | game/life/farm.ts |
+| سخت است، برادر. مگر خیر است، کمی کم می‌کنم. | It is hard, brother. But all right, a little less. | game/life/food.ts |
 | (…) افغانی داری | You have (…) afghani | game/life/food.ts |
 | بگو ارزان‌تر بدهد | Ask for a lower price | game/life/food.ts |
 | به (…) افغانی بخر | Buy for (…) afghani | game/life/food.ts |
@@ -2201,7 +2416,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | گیلاست را هر بار باز پر می‌کنند. | They always fill your glass again. | game/life/guest.ts |
 | چای بنوش | Drink tea | game/life/guest.ts |
 | یک ساعت دم بگیر | Rest for an hour | game/life/guest.ts |
-| کتاب راهنما | Guide book | game/life/guide.ts |
 | هر جای واقعی که بروی، یک صفحه باز می‌شود. {G} کتاب را باز می‌کند. | Every real place you visit opens a page. G opens the book. | game/life/guide.ts |
 | تمام صفحه‌های کتاب راهنما. هوتل یک کاپی‌اش را می‌خواهد. | Every page of the guide book. The hotel wants a copy. | game/life/guide.ts |
 | (…) از (…) صفحه. هوتل برای یادداشت‌هایت پیسه می‌دهد. | (…) of (…) pages. The hotel pays for your notes. | game/life/guide.ts |
@@ -2229,7 +2443,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | باد خوب است | The wind is good | game/life/kite.ts |
 | طرف باد بیندازش | Throw it into the wind | game/life/kite.ts |
 | بلندترینت (…) متر است. | Your best is (…) m. | game/life/kite.ts |
-| یک پیرزن در راه قلعه دادر یک بغچه گرنگ چوب سوخت می‌برد. | An old woman on the way to Qal'ah-ye Dadar carries a heavy bundle of firewood. | game/life/meet/bundle.ts |
+| یک پیرزن در راه قلعه دادر یک بغچه سنگین چوب سوخت می‌برد. | An old woman on the way to Qal'ah-ye Dadar carries a heavy bundle of firewood. | game/life/meet/bundle.ts |
 | به پیرزن سلام بده | Greet the old woman | game/life/meet/bundle.ts |
 | باز بغچه‌اش را ببر | Carry her bundle again | game/life/meet/bundle.ts |
 | بغچه‌اش را برایش ببر | Carry the bundle for her | game/life/meet/bundle.ts |
@@ -2307,7 +2521,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | مینی‌بس رفته، صبا صبح بیا | The van has left, come tomorrow morning | game/life/porter.ts |
 | تمام بوجی‌ها سر بام است. مینی‌بس طرف کابل می‌رود. | All the bags are on the roof. The minivan leaves for Kabul. | game/life/porter.ts |
 | با {Z} هر جا نشسته می‌توانی. | Z sits down anywhere. | game/life/quiet.ts |
-| دم گرفتن | Resting | game/life/quiet.ts |
 | (…)، زور (…) از ۱۰۰ | (…), energy (…) of 100 | game/life/quiet.ts |
 | اینجا دم بگیر، یک شب (…) افغانی | Rest here, (…) afghani a night | game/life/quiet.ts |
 | در خانه دم بگیر یا خو شو | Rest or sleep at home | game/life/quiet.ts |
@@ -2369,7 +2582,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | نوبت توست | Your turn | game/life/town.ts |
 | نوبت اوست | His turn | game/life/town.ts |
 | بگیر، باز ایلا کن | Hold, then let go | game/life/town.ts |
-| باز بازی کن | Play again | game/life/town.ts |
 | ضربه | Flick | game/life/town.ts |
 | سه پارسل برای سه آدرس در شهر. از راه نقشه برو، پیاده یا با موتر. هر کدام ۳۵ افغانی. | Three parcels for three addresses in the town. Follow the route on the map, on foot or on wheels. 35 afghani each. | game/life/town.ts |
 | پارسل برسان، هر کدام ۳۵ افغانی | Deliver parcels, 35 afghani each | game/life/town.ts |
@@ -2420,8 +2632,8 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | فنرهای محکم‌تر | Stronger springs | game/own/list.ts |
 | حالا زیادتر بوجی می‌برد، و بهتر می‌برد. | It carries more bags now, and carries them better. | game/own/list.ts |
 | میله آهنی پیش روی | Steel front bar | game/own/list.ts |
-| تکر از پیش روی نیم آن خرابی می‌کند و قُری‌اش خردتر است. | A knock at the front does half the damage and leaves smaller dents. | game/own/list.ts |
-| جای ۴۰ بوجی. کچالو در تیرماه ارزان است و در زمستان قیمت. | Room for 40 bags. Potatoes are cheap in autumn and expensive in winter. | game/own/list.ts |
+| تکر از پیش روی نیم آن خرابی می‌کند و جای تکر خردتر می‌ماند. | A knock at the front does half the damage and leaves smaller dents. | game/own/list.ts |
+| جای ۴۰ بوجی. کچالو در خزان ارزان است و در زمستان قیمت. | Room for 40 bags. Potatoes are cheap in autumn and expensive in winter. | game/own/list.ts |
 | تا که بیرون استی، تخم تازه. | Fresh eggs while you are out. | game/own/list.ts |
 | مسافرها در گدام خو می‌شوند و پیسه می‌دهند. | Travellers sleep in the store room and pay you. | game/own/list.ts |
 | موتر دیگر | Another vehicle | game/own/trade.ts |
@@ -2566,6 +2778,40 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | اسپ را نوازش کن | Stroke the horse | world/animals/index.ts |
 | نقشه اینجا خلاص می‌شود | The map ends here | world/end.ts |
 | دره پیش می‌رود، بازی نی. پس بگرد. | The valley goes on, the game does not. Turn back. | world/end.ts |
+| {W}{A}{S}{D} راه رفتن، {Mouse} سیل کردن | {W}{A}{S}{D} to walk, {Mouse} to look around | game/story.ts |
+| {Shift} را بگیر و بدو | Hold {Shift} to run | game/story.ts |
+| پهلوی خانه‌ات ایستاد است | It stands beside your house | game/story.ts |
+| طرف روشنی زرد برو. موترسایکلت زیرش ایستاد است. | Go to the yellow light. Your motorbike stands under it. | game/story.ts |
+| {H} هارن است. مردم اینجا با هارن سلام می‌دهند | {H} is the horn. People here use it to say hello | game/story.ts |
+| {V} دید را بدل می‌کند، {M} نقشه را باز می‌کند | {V} changes the view, {M} opens the map | game/story.ts |
+| تیرهای زرد سر سرک را بگیر و برو | Follow the yellow arrows on the road | game/story.ts |
+| کجا استی؟ تیرهای زرد سر سرک را بگیر و بیا. تا چایخانه مه می‌رسد. | Where are you? Follow the yellow arrows on the road. They lead to my tea house. | game/story.ts |
+| پیش روی چایخانه نشسته است | He sits in front of the tea house | game/story.ts |
+| جان محسن! مه اینجا استم. بیا پهلویم بشین. | Jan Mohsen! Here I am. Come and sit beside me. | game/story.ts |
+| کچالوی کاکا باید امروز در بازار فروخته شود. بوجی‌ها را بار کن و پیش از نان چاشت حاجی مراد برسان. | Kaka's potatoes must be sold in the bazaar today. Load the sacks and bring them there before Haji Murad goes to lunch. | game/story.ts |
+| بوجی‌ها پهلوی پیکپ است. یکی را بگیر و پشت پیکپ بمان. | The sacks lie beside the pickup. Take one and put it in the back. | game/story.ts |
+| تیرهای زرد را بگیر و به بازار برو. حاجی مراد در گدام منتظر است. | Follow the yellow arrows to the bazaar. Haji Murad is waiting at the depot. | game/story.ts |
+| دیشب کسی در داخل کوه کندن‌کاری کرده. با بصیر بالا برو و برای پولیس عکس بگیر. | Somebody was digging inside the cliff last night. Climb up with Basir and take pictures for the police. | game/story.ts |
+| بیا، زینه‌ها از زیر روشنی زرد شروع می‌شود! | Come, the stairs begin under the yellow light! | game/story.ts |
+| بالا، همیشه بالا! زینه‌ها تا سر صلصال می‌رود. | Up, always up! The stairs go all the way to the head. | game/story.ts |
+| اتاق خاک‌پر پایین‌تر است. از پیشش تیر شدیم. | The room with the dust is further down. We came past it. | game/story.ts |
+| نزدیک یک نشانی زرد برو، {P} را بزن و عکس بگیر. | Go near a yellow mark, press P, and take the picture. | game/story.ts |
+| دزدها یک نقاشی کهنه را از کوه بریده‌اند. پشت پیکپشان برو و گمش نکن. | The thieves have cut an old painting out of the cliff. Follow their pickup and do not lose it. | game/story.ts |
+| از ۱۶۰ متر نزدیک‌تر باش. هر بار که به موترشان بزنی، آهسته‌تر می‌شوند. | Stay closer than 160 metres. Each time you hit them, they get slower. | game/story.ts |
+| تمام قریه پیش طاق کلان منتظر است. نقاشی را پس ببر و نمان که دزدها باز بگیرندش. | The whole village is waiting at the great niche. Bring the painting back, and do not let the thieves take it again. | game/story.ts |
+| ایستاد نشو. وقتی روان باشی، گرفته نمی‌توانند. | Do not stop. They cannot take it while you drive. | game/story.ts |
+| تیرهای زرد را بگیر و برو! تا طاق کلان می‌رسد. | Follow the yellow arrows! They lead to the great niche. | game/story.ts |
+| (…) ثانیه مانده | (…) seconds left | game/run.ts |
+| حالا ماموریت نیست. ماموریت بعدی در مینو است. | No mission now. The next one is in the menu. | game/missions.ts |
+| بامیان، بعد از ماموریت‌هایت. | Bamyan, after your missions. | ui/menus.ts |
+| یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد. | A stranger from the city asks everybody about Gul. Follow him and find out what he wants. | game/chapter2/guest.ts |
+| کچالوی تمام قریه در این لاری است. پیش از یخ‌زدگی امشب پایینش ببر. | The potatoes of the whole village are on this truck. Bring them down before the frost comes tonight. | game/chapter2/hot.ts |
+| امید، نواسه گل، پشت یک بره گم‌شده به کوه رفته و پس نیامده. پیدایش کن. | Gul's grandson Omid went up the mountain for a lost lamb and has not come home. Find him. | game/chapter2/lamb.ts |
+| فرید در کوه لخشیده و بالا شده نمی‌تواند. با ریسمان پایین برو و پس بیارش. | Farid slipped on the cliff and cannot climb up. Go down on the rope and bring him back. | game/chapter2/ledge.ts |
+| شاید عکس‌های کهنه نشان بدهد که دست دوم نقاشی کجا بود. جایی را پیدا کن که عکس‌ها گرفته شده. | Old pictures of the cliff may show where the second painted hand was. Find the places where they were taken. | game/chapter2/photo.ts |
+| پیکپ کاکا تایر نو کار دارد و جایزه تایر است. یک دور، شش موترسایکل. | Kaka's pickup needs new tyres, and tyres are the prize. One round, six motorbikes. | game/chapter2/race.ts |
+| موتر کابل با یازده نفر در برف‌باد گم شده و پولیس رسیده نمی‌تواند. پیدایش کن. | The bus to Kabul is lost in the snowstorm with eleven people, and the police cannot get there. Find it. | game/chapter2/road.ts |
+| امشب دره برق ندارد و شهمامه چراغ ندارد. از پیش صلصال پیاده برایش شعله ببر. | The valley has no light tonight, and Shahmama has no lamp. Carry her a flame from Salsal, on foot. | game/chapter2/shahmama.ts |
 
 ### Sangar
 
@@ -2652,28 +2898,29 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لطیف را اینجا بالا کن، یا تا خانه بلند برو | Send Latif up here, or go on to the tall house | Latif's Roof |
 | از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند | From here he sees half of the way. From the tall house he sees the police post | Latif's Roof |
 | از نورافگن اول تیر شو | Get past the first searchlight | Latif's Roof |
-| پشت یک موتر یا دیوار باش تا نور تیر شود، باز پیش جنراتور برو | Wait behind a car or a wall until the light has gone by, then go to the generator | Latif's Roof |
+| از نورش پت شو، باز پیش جنراتور برو | Hide from its light, then go to the generator | Latif's Roof |
 | تفنگ کاکا را پس بگیر | Take back Kaka's rifle | Latif's Roof |
 | در صندوق پهلوی اتاقک است | It lies in the crate beside the hut | Latif's Roof |
 | پشت بوجی‌های ریگ برو | Get behind the sandbags | Latif's Roof |
 | پیره‌دارها از دو طرف سرک می‌آیند | The guards come from both sides of the road | Latif's Roof |
 | از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Beat the guards from behind the sandbags | Latif's Roof |
 | ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد | The clock above shows when the gun truck comes | Latif's Roof |
-| پیش از رسیدن موتر ماشیندار پشت یک دیوار شو | Get behind a wall before the gun truck comes | Latif's Roof |
-| از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت | It comes from the east. The clock above shows when | Latif's Roof |
+| پشت دیوار شو | Get behind the wall | Latif's Roof |
+| موتر ماشیندار می‌آید. ساعت بالا وقتش را نشان می‌دهد | The gun truck is coming. The clock above shows when | Latif's Roof |
 | موتر ماشیندار را ایستاد کن | Stop the gun truck | Latif's Roof |
 | تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it loads, shoot at the engine in front | Latif's Roof |
 | طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Latif's Roof |
 | پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I climb up here. | Latif's Roof |
 | وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور. | When the light turns away from you, go. Keep close to the houses, as far as the generator. | Latif's Roof |
 | اگر نور آمد، پشت چیزی خم شو و شور نخور. | If the light comes, get down behind something and do not move. | Latif's Roof |
-| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر، و وقتی نور آمد صبر. | The police post is at the end of this road. From one cover to the next, and wait when the light comes. | Latif's Roof |
+| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم. | The police post is at the end of this road. I go from one cover to the next, and wait when the light comes. | Latif's Roof |
 | تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Latif's Roof |
 | کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody is still out there. I look over the sandbags and find him. | Latif's Roof |
 | پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود. | They hide behind the corners of the houses. Wait until one comes out. | Latif's Roof |
 | وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن! | Shoot at the engine, in front, while they load the gun! | Latif's Roof |
 | یا نفری را بزن که پشت ماشیندار ایستاد است. | Or shoot the man who stands behind the big gun. | Latif's Roof |
 | {C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند | {C} to crouch. The ring shows how far the guards hear you | Latif's Roof |
+| در داخل حلقه سبز سر و صدا قدم‌هایت را پت می‌کند. کسی نمی‌شنودت | Inside the green ring the noise covers your steps. Nobody hears you | Latif's Roof |
 | {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند | {2}: Latif puts out the street lamps for a while | Latif's Roof |
 | {3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد | Hold {3}, aim and let go: the guards go where the stone falls | Latif's Roof |
 | {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
@@ -2685,6 +2932,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پوسته پولیس | Police post | Latif's Roof |
 | تفنگ کاکا | Kaka's rifle | Latif's Roof |
 | بوجی‌های ریگ | Sandbags | Latif's Roof |
+| دیوار | Wall | Latif's Roof |
 | تفنگ را بگیر | Take the rifle | Latif's Roof |
 | مرمی بگیر | Take bullets | Latif's Roof |
 | سیم بطری را بکش | Pull the battery cable | Latif's Roof |
@@ -2697,7 +2945,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن | Two guards stand there. Come up from behind, or lead them away with a stone | Latif's Roof |
 | از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن | Go from cover to cover. Wait when a light comes | Latif's Roof |
 | پیکپ نورافگن | The pickup with the light | Latif's Roof |
-| سیم پشتش را بکش، باز این نورافگن بیخی گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
+| سیم پشتش را بکش، باز این نورافگن برای همیشه گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
 | … ترا دید | (: it sees you | Latif's Roof |
 | دو نفر برای دیدن می‌آید. از آنجا دور شو. | Two men come to look. Do not be there. | Latif's Roof |
 | undefined ترا دید | undefined: it sees you | Latif's Roof |
@@ -2720,7 +2968,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | موتر ماشیندار باز هم می‌آید. | The gun truck still comes. | Latif's Roof |
 | موتر ماشیندار رفت | The gun truck drives off | Latif's Roof |
 | ترا پیدا نکردند. | They did not find you. | Latif's Roof |
-| تلک بمان | Set a trap | Latif's Roof |
+| دام بمان | Set a trap | Latif's Roof |
 | موتر ماشیندار در حلقه ایستاد می‌شود. بالون گاز را آنجا بمان، دور شو، و وقتی پهلویش ایستاد شدند فیر کن. | The gun truck will stop in the ring. Put the gas bottle there, get away, and shoot it when they stand beside it. | Latif's Roof |
 | (…) پیره‌دار می‌آید | (…) guards are coming | Latif's Roof |
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. (…) تا کار می‌کند. | Each pickup that still runs brings two more. (…) still run. | Latif's Roof |
@@ -2743,7 +2991,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لشکر تاریک: false نفر مانده | Dark Army: false left | Latif's Roof |
 | کسی چیزی را می‌بیند | Somebody sees something | Latif's Roof |
 | نور سر تو است | The light is on you | Latif's Roof |
-| از نور پت استی | Hidden from the light | Latif's Roof |
+| از نور پنهان استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
 | نان برای یک گرگ | Bread for a Wolf | Bread for a Wolf |
 | گرگک زنده است. پیش از شکارچی‌ها پیدایش کن. | Gorgak the wolf is alive. Find him before the hunters do. | Bread for a Wolf |
@@ -2843,7 +3091,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {E} صدا کن: گوسفندها می‌دوند | {E} to shout: the sheep run | Bread for a Wolf |
 | {H} گرگک را صدا کن | {H} to call Gorgak | Bread for a Wolf |
 | {1} گرگک می‌بیند نفرها کجا استند | {1} Gorgak looks where the men are | Bread for a Wolf |
-| چوپان پیش رویم سر سرک ایستاد است. باید از نان پرسانش کنم. | The shepherd stands on the road ahead. I should ask him about the bread. | Bread for a Wolf |
+| چوپان سر سرک است، در غرب پل. باید از نان پرسانش کنم. | The shepherd is on the road, west of the bridge. I should ask him about the bread. | Bread for a Wolf |
 | باید زمین را ببینم. جای پای بعدی نارنجی می‌درخشد. | I must look at the ground. The next track shines orange. | Bread for a Wolf |
 | باید دور گوسفندها بگردم و به طرف دیگرشان برسم. | I must walk round the sheep, to their far side. | Bread for a Wolf |
 | باید پشت گوسفندها باشم و طرف جای پاهای درخشان راه بروم. | I must stand behind the sheep and walk towards the shining tracks. | Bread for a Wolf |
