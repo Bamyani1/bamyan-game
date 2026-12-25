@@ -3159,15 +3159,15 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دیشب پشت تفنگ‌های پت‌شده خود رفتیم. عسکرهای قومندان قادر از پیش منتظر ما بودند. | Last night we went to fetch our hidden rifles. Commander Qader's soldiers were already waiting for us. | Three Wrong Evenings |
 | پس کسی نقشه ما را برایش گفته. و تنها سه رفیق خبر داشتند. | So somebody told him our plan. And only three friends knew it. | Three Wrong Evenings |
 | داوود دریور، سیمای نرس و انور خیاط. هر سه آدم‌های خوب استند! | Daud the driver, Sima the nurse and Anwar the tailor. All three are good people! | Three Wrong Evenings |
-| به هر کدام یک جای نو و جدا می‌گویم که تفنگ‌ها آنجا پت است. هر سه دروغ است. | I tell each of them a different new hiding place for our rifles. All three are lies. | Three Wrong Evenings |
-| امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده. | Tonight we watch where the soldiers search. Then we know which friend was heard. | Three Wrong Evenings |
+| به هر کدام یک جای نو و جدا می‌گویم که تفنگ‌ها آنجا پت است. هر سه دروغ است. | I will tell each of them a different new hiding place for our rifles. All three are lies. | Three Wrong Evenings |
+| امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده. | Tonight we will watch where the soldiers search. Then we will know which friend was heard. | Three Wrong Evenings |
 | خوب است. مگر به مه هیچ نگو. مه در خو گپ می‌زنم! | Good. But tell me nothing. I talk in my sleep! | Three Wrong Evenings |
 | سلام، {hero-dari}. بسم تیار است. تفنگ‌های ما حالا کجاست؟ | Salaam, {hero}. My bus is ready. Where are our rifles now? | Three Wrong Evenings |
-| خوب است. به هیچ‌کس نمی‌گویم. امشب همین‌جا در بسم خو می‌کنم، تنهای تنها. | Good. I tell nobody. I sleep here in my bus tonight, all alone. | Three Wrong Evenings |
+| خوب است. به هیچ‌کس نمی‌گویم. خانه‌ام همین بس است. امشب هم در آن خو می‌کنم، تنهای تنها. | Good. I will tell nobody. My bus is my home. I will sleep in it tonight, all alone. | Three Wrong Evenings |
 | زود شو، {hero-dari}، کارم زود شروع می‌شود. تفنگ‌های ما حالا کجاست؟ | Quick, {hero}, my work begins soon. Where are our rifles now? | Three Wrong Evenings |
-| خوب است. به هیچ‌کس نمی‌گویم. تمام شب کار می‌کنم، و مریض‌هایم خواب استند. | Good. I tell nobody. I work all night, and my patients are asleep. | Three Wrong Evenings |
+| خوب است. به هیچ‌کس نمی‌گویم. تمام شب کار می‌کنم، و مریض‌هایم خواب می‌باشند. | Good. I will tell nobody. I work all night, and my patients will be asleep. | Three Wrong Evenings |
 | بیا، {hero-dari}. جاکتت هنوز تیار نیست. تفنگ‌های ما حالا کجاست؟ | Come in, {hero}. Your jacket is not ready yet. Where are our rifles now? | Three Wrong Evenings |
-| خوب است. به هیچ بیگانه نمی‌گویم. حالا راست خانه می‌روم، بیادرم موسی نان پخته می‌کند. | Good. I tell no stranger. I go straight home now, my brother Musa is cooking. | Three Wrong Evenings |
+| خوب است. به هیچ بیگانه نمی‌گویم. حالا راست خانه می‌روم، بیادرم موسی نان پخته می‌کند. | Good. I will tell no stranger. I am going straight home now, my brother Musa is cooking. | Three Wrong Evenings |
 | از اینجا هر سه جای معلوم می‌شود. شب خالی استند، پس به کسی چیزی نمی‌شود. | From here we see all three places. At night they are empty, so nobody gets hurt. | Three Wrong Evenings |
 | اونه، چراغ‌ها! موترهای لشکر تاریک است. ببین کجا می‌روند. | There, lights! Those are cars of the Dark Army. Watch where they go. | Three Wrong Evenings |
 | ایستاد شدند. | They have stopped. | Three Wrong Evenings |
@@ -3175,48 +3175,48 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تفنگ نیست، صاحب. تنها یک توپ بی‌باد است! | No rifles here, sir. Only a flat football! | Three Wrong Evenings |
 | تفنگ نیست، صاحب. تنها کچالو است! | No rifles here, sir. Only potatoes! | Three Wrong Evenings |
 | انور؟ او هیچ‌وقت به قادر کمک نمی‌کند! | Anwar? He would never help Qader! | Three Wrong Evenings |
-| نی. مگر خانه می‌رود و آنجا گپ می‌زند. شاید کسی در خانه می‌شنود. صبا پشتش می‌روم. | No. But he goes home and talks there. Perhaps somebody at home hears it. Tomorrow I follow him. | Three Wrong Evenings |
+| نی. مگر خانه می‌رود و آنجا گپ می‌زند. شاید کسی در خانه می‌شنود. صبا پشتش می‌روم. | No. But he goes home and talks there. Perhaps somebody at home hears it. Tomorrow I will follow him. | Three Wrong Evenings |
 | انور، صبا شب تفنگ‌های ما در یک مکتب خالی پت است. به هیچ‌کس نگو. | Anwar, tomorrow night our rifles are in the empty school. Tell nobody. | Three Wrong Evenings |
-| در مکتب. خوب است. حالا خانه می‌روم. موسی شوربای یخ را خوش ندارد. | In the school. Good. I go home now. Musa does not like cold soup. | Three Wrong Evenings |
+| در مکتب. خوب است. حالا خانه می‌روم. موسی شوربای یخ را خوش ندارد. | In the school. Good. I am going home now. Musa does not like cold soup. | Three Wrong Evenings |
 | هه؟ کسی است؟ | Hm? Is somebody there? | Three Wrong Evenings |
 | موسی، یک گپ برت دارم. مگر بین ما و تو باشد. | Musa, I must tell you something. But it stays between us two. | Three Wrong Evenings |
 | خاطرت جمع، بیادر. بشین، نان بخور. | Of course, brother. Sit down and eat. | Three Wrong Evenings |
 | صبا شب تفنگ‌های ما در یک مکتب خالی پت است. | Tomorrow night our rifles are in the empty school. | Three Wrong Evenings |
-| در مکتب؟ هممم. مه بیرون می‌روم که نان بخرم. | In the school? Hm. I go out and buy bread. | Three Wrong Evenings |
+| در مکتب؟ هممم. مه بیرون می‌روم که نان بخرم. | In the school? Hm. I am going out to buy bread. | Three Wrong Evenings |
 | مگر نان سر دسترخوان است! | But there is bread on the table! | Three Wrong Evenings |
-| پس دیگر هم می‌خرم. | Then I buy more bread. | Three Wrong Evenings |
-| انور همه چیز را به بیادرش موسی می‌گوید. و حالا موسی در تاریکی بیرون می‌رود. | Anwar tells his brother Musa everything. And now Musa goes out into the dark. | Three Wrong Evenings |
+| پس دیگر هم می‌خرم. | Then I will buy more bread. | Three Wrong Evenings |
+| انور همه چیز را به بیادرش موسی می‌گوید. و حالا موسی در تاریکی بیرون می‌رود. | Anwar tells his brother Musa everything. And now Musa is going out into the dark. | Three Wrong Evenings |
 | کیست؟ ها، موسی. ناوقت آمدی. بیادرت برت چی گفت؟ | Who is there? Ah, Musa. You are late. What did your brother tell you? | Three Wrong Evenings |
 | صبا شب تفنگ‌ها در یک مکتب خالی پت است. | Tomorrow night the rifles are in the empty school. | Three Wrong Evenings |
 | دیشب هیچ نیافتیم! قومندان قادر قهر است. | Last night we found nothing! Commander Qader is angry. | Three Wrong Evenings |
 | لطفاً، بگذار بچه‌ام را ببینم. یونس دو ماه است که سر شهر غلغله عسکر است. | Please, let me see my son. Yunus has been a soldier on Shahr-e Gholghola for two months. | Three Wrong Evenings |
 | یونس همان بالا می‌ماند. برای ما خبر بیار، باز برایش هیچ نمی‌شود. | Yunus stays up there. Bring us news, and nothing happens to him. | Three Wrong Evenings |
 | و بفهم که {hero-dari} کجاست. قومندان قادر می‌خواهد {hero-dari} را خودش بگیرد، با دست‌های خودش. | And find out where {hero} is. Commander Qader wants to catch {hero} himself, with his own hands. | Three Wrong Evenings |
-| پس موسی است. بچه‌اش پیش‌شان است، پس رازهای ما را به آن‌ها می‌دهد. همین‌قدر بس است. | So it is Musa. They hold his son, so he gives them our secrets. Now I know enough. | Three Wrong Evenings |
+| پس موسی است. بچه‌اش پیش‌شان است، از همین خاطر رازهای ما را برایشان می‌گوید. همین‌قدر بس است. | So it is Musa. They hold his son, so he gives them our secrets. Now I know enough. | Three Wrong Evenings |
 | موسی هر چه بشنود، به قادر می‌رساند. پس امشب ما می‌گوییم که چی بشنود. | Musa tells Qader everything he hears. So tonight we choose what he hears. | Three Wrong Evenings |
-| می‌خواهم قادر خودش بیاید. همرای عسکر کم، و دور از خانه‌ها. | I want Qader to come himself. With few soldiers, and far away from all houses. | Three Wrong Evenings |
-| می‌خواهد مرا خودش بگیرد. پس خودش می‌آید. آن راه را هر دو از بچگی بلد استیم، و هیچ خانه نزدیکش نیست. | He wants to catch me himself. So he comes himself. We both know that path from when we were boys, and no house is near. | Three Wrong Evenings |
-| و عسکرهای دیگرش مکتب خالی را می‌پالند! ما پیش از او سر راه استیم. | And his other soldiers search the empty school! We are on the path before him. | Three Wrong Evenings |
-| انور، امشب تک و تنها از راه کهنه پشت شهر غلغله می‌روم. | Anwar, tonight I walk alone on the old path behind Shahr-e Gholghola. | Three Wrong Evenings |
+| می‌خواهم قادر خودش بیاید. همرای چند عسکر، و در یک جای دور از خانه‌ها. | I want Qader to come himself. With few soldiers, and far away from all houses. | Three Wrong Evenings |
+| می‌خواهد مرا خودش بگیرد. پس خودش می‌آید. مه و قادر هر دو آن راه را از بچگی بلد استیم، و هیچ خانه نزدیکش نیست. | He wants to catch me himself. So he will come himself. Qader and I know that path from when we were boys, and no house is near. | Three Wrong Evenings |
+| و عسکرهای دیگرش مکتب خالی را می‌پالند! ما پیش از او آنجا می‌باشیم. | And his other soldiers will search the empty school! We will get to the path first. | Three Wrong Evenings |
+| انور، امشب تک و تنها از راه کهنه پشت شهر غلغله می‌روم. | Anwar, tonight I will walk alone on the old path behind Shahr-e Gholghola. | Three Wrong Evenings |
 | تنها؟ هوشت باشد! | Alone? Take care of yourself! | Three Wrong Evenings |
 | از همین راه پایین می‌آیند. پشت سنگ‌ها برو و خم باش. | They come down this path. Get behind the stones and stay low. | Three Wrong Evenings |
 | چراغ‌ها را می‌بینم. آن که پیش‌پیش می‌آید، قادر است. راستی خودش آمده! | I see lamps. The man in front is Qader. He really comes himself! | Three Wrong Evenings |
 | {hero-dari}! می‌دانم که اینجا استی. این راه را در بچگی مه برت نشان دادم. | {hero}! I know you are here. I showed you this path when we were boys. | Three Wrong Evenings |
 | نی، مه برت نشان دادم. و تو از بزها می‌ترسیدی. | No, I showed it to you. And you were afraid of the goats. | Three Wrong Evenings |
 | عسکرها، {hero-dari} را بگیرید! زنده! | Soldiers, catch {hero}! Alive! | Three Wrong Evenings |
-| دام است! همین‌جا بگیریدشان! مه پس بالا می‌روم! | A trap! Hold them here! I go back up! | Three Wrong Evenings |
-| می‌گریزد! بگذارش. یک روز باید به همه مردمی جواب بدهد که آزارشان داده. | He is running away! Let him go. One day he must answer to all the people he hurt. | Three Wrong Evenings |
+| دام است! همین‌جا بگیریدشان! مه پس بالا می‌روم! | A trap! Hold them here! I am going back up! | Three Wrong Evenings |
+| می‌گریزد! بمانش که برود. یک روز پیش قاضی ایستاد می‌شود. | He is running away! Let him go. One day he will stand before a judge. | Three Wrong Evenings |
 | آرام شد. سیل کن، چیزی از پیشش سر راه افتاده. | It is quiet. Look, he lost something on the path. | Three Wrong Evenings |
-| نقشه‌اش! در چایخانه سیلش می‌کنیم. | His map! We look at it in the tea house. | Three Wrong Evenings |
-| نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند. | Look at Qader's map. He knows every path from when we were boys, and now he puts a guard on each one. | Three Wrong Evenings |
-| مگر زیرخانه‌ها، همان اتاق‌های کهنه زیر بازار، در آن نیست. از آن‌ها خبر ندارد! | But the cellars, the old rooms under the bazaar, are not on it. He does not know them! | Three Wrong Evenings |
-| خوب است. یک روز از همان راه می‌رویم. | Good. One day we go that way. | Three Wrong Evenings |
+| نقشه‌اش! در چایخانه سیلش می‌کنیم. | His map! We will look at it in the tea house. | Three Wrong Evenings |
+| نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند. | Look at Qader's map. He knows all our old paths, and now he puts a guard on each one. | Three Wrong Evenings |
+| مگر زیرخانه‌ها، همان اتاق‌های کهنه زیر بازار، در نقشه‌اش نیست. از آن‌ها خبر ندارد! | But the cellars, the old rooms under the bazaar, are not on his map. He does not know them! | Three Wrong Evenings |
+| خوب است. وقتی سر شهر غلغله حمله کنیم، از همان راه می‌رویم. | Good. When we attack Shahr-e Gholghola, we will go that way. | Three Wrong Evenings |
 | این بیادرم است. می‌خواهد خودش یک گپ برتان بگوید. | This is my brother. He wants to tell you something himself. | Three Wrong Evenings |
 | مه بودم. بچه جوانم یونس را بردند و سر شهر غلغله عسکرش ساختند. | It was me. They took my grown son Yunus and made him a soldier on Shahr-e Gholghola. | Three Wrong Evenings |
-| برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و چراغ بچه‌ام را ببینم. می‌شرمم. | For every secret they let me stand below the hill and see the lamp of my son. I am ashamed. | Three Wrong Evenings |
-| یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر. | We bring Yunus home, Musa. But no more secrets for Qader. | Three Wrong Evenings |
-| تشکر. به پیره‌دار می‌گویم که مریض استم، و امشب می‌روم. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم. | Thank you. I tell the guard that I am ill, and tonight I go. Bring me my boy, and I cook for all of you. | Three Wrong Evenings |
-| قادر هنوز سرم باور دارد. تو راستی سر همان راه بودی! یک دروغ دیگر؟ به چشم، با خوشی! | Qader still believes me. You really were on that path! One more lie? With pleasure! | Three Wrong Evenings |
+| برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و از دور چراغ پیره‌داری بچه‌ام را ببینم. می‌شرمم. | For every secret they let me stand below the hill and see my son's light up there. I am ashamed. | Three Wrong Evenings |
+| یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر. | We will bring Yunus home, Musa. But no more secrets for Qader. | Three Wrong Evenings |
+| تشکر. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم. | Thank you. Bring me my boy, and I will cook for all of you. | Three Wrong Evenings |
+| تو راستی سر همان راه بودی، پس قادر هنوز سرم باور دارد. یک دروغ دیگر؟ به سر و چشم! | You really were on that path, so Qader still believes me. One more lie? With pleasure! | Three Wrong Evenings |
 | و چرا به مه هیچ‌کس چیزی نگفت؟ | And why did nobody tell me anything? | Three Wrong Evenings |
 | تو در خو گپ می‌زنی، کاکا. | You talk in your sleep, Kaka. | Three Wrong Evenings |
 | به کی چی گفتیم؟ | Who was told what? | Three Wrong Evenings |
@@ -3224,21 +3224,21 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هیچ‌کس اینجا نیامد | Nobody came here | Three Wrong Evenings |
 | چی می‌دانیم | What we know | Three Wrong Evenings |
 | انور همه چیز را به بیادرش موسی می‌گوید. | Anwar tells his brother Musa everything. | Three Wrong Evenings |
-| موسی همه چیز را به پیره‌دار قادر می‌گوید. بچه‌اش یونس پیش‌شان است. | Musa tells it all to Qader's guard. They hold his son Yunus. | Three Wrong Evenings |
+| موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است. | Musa tells it all to Qader's guard. They hold his son Yunus. | Three Wrong Evenings |
 | قادر می‌خواهد {hero-dari} را خودش بگیرد. | Qader wants to catch {hero} himself. | Three Wrong Evenings |
-| قادر حالا فکر می‌کند: {hero-dari} امشب تک و تنها از راه کهنه می‌رود. | Qader now thinks: {hero} walks alone on the old path tonight. | Three Wrong Evenings |
+| قادر حالا فکر می‌کند: {hero-dari} امشب تک و تنها از راه کهنه می‌رود. | Qader now thinks: {hero} will walk alone on the old path tonight. | Three Wrong Evenings |
 | موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟ | Musa carries your next words to Qader. What shall Qader hear? | Three Wrong Evenings |
-| این گپ باید خود قادر را بیارد، همرای عسکر کم، و دور از خانه‌ها. | It must bring: Qader himself, few soldiers, no houses near. | Three Wrong Evenings |
+| این گپ باید خود قادر را بیارد، همرای چند عسکر، در یک جای دور از خانه‌ها. | It must bring: Qader himself, few soldiers, no houses near. | Three Wrong Evenings |
 | همرای موسی چی کنیم؟ | What happens to Musa? | Three Wrong Evenings |
 | «تفنگ‌ها در چایخانه است.» | "The rifles are in the tea house." | Three Wrong Evenings |
-| نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و دور چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟ | No. For rifles he sends forty soldiers and stays on his hill. And houses are all around the tea house. What does Qader want to do himself? | Three Wrong Evenings |
+| نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و چارطرف چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟ | No. To get rifles, he sends forty soldiers and stays on his hill himself. And houses are all around the tea house. What does Qader want to do himself? | Three Wrong Evenings |
 | «{hero-dari} تک و تنها از راه کهنه پشت شهر غلغله می‌رود.» | "{hero} walks alone on the old path behind Shahr-e Gholghola." | Three Wrong Evenings |
 | «تمام گروه در ترمینل خو می‌کند.» | "The whole team sleeps at the bus station." | Three Wrong Evenings |
-| نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. ما عسکر کم می‌خواهیم. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟ | No. Against the whole team he sends all his soldiers. We want few. Look at the page: whom does Qader want to catch himself? | Three Wrong Evenings |
-| امشب به یک قریه امن می‌رود. | He goes to a safe village tonight. | Three Wrong Evenings |
-| فامیل‌های زیادتر سر ما باور می‌کنند. | More families trust us. | Three Wrong Evenings |
-| می‌ماند و یک دروغ آخر به قادر می‌برد. | He stays and carries one last lie to Qader. | Three Wrong Evenings |
-| در شبی کمک ما می‌کند که سر شهر غلغله حمله می‌کنیم. | It helps us on the night when we attack Shahr-e Gholghola. | Three Wrong Evenings |
+| نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. می‌خواهیم همرای چند عسکر بیاید. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟ | No. Against the whole team he sends all his soldiers. We want few. Look at the page: whom does Qader want to catch himself? | Three Wrong Evenings |
+| به پیره‌دار می‌گوید مریض است، و به یک قریه امن می‌رود. | He tells the guard he is ill, and goes to a safe village. | Three Wrong Evenings |
+| یک فامیل پای تپه سر ما باور می‌کند. وقتی حمله کنیم، زخم رفیق‌های ما را بسته می‌کند. | A family below the hill will trust us. When we attack, they will help our hurt friends. | Three Wrong Evenings |
+| قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد. | Qader still believes him. He stays and carries one last lie. | Three Wrong Evenings |
+| قادر پیره‌دارها را به جای غلط روان می‌کند. وقتی حمله کنیم، پیش دروازه‌اش نفر کمتر می‌باشد. | Qader will send guards to the wrong place. When we attack, fewer men will stand at his gate. | Three Wrong Evenings |
 | ببین عسکرها کجا می‌روند | Watch where the soldiers go | Three Wrong Evenings |
 | پایین طرف شهر سیل کن. {RightClick} نزدیک‌تر نشان می‌دهد | Look down at the town. {RightClick} looks closer | Three Wrong Evenings |
 | به انور یک جای دروغی نو بگو | Tell Anwar a new wrong place | Three Wrong Evenings |
@@ -3289,7 +3289,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | انور پیش دکانش است، کمی پایین‌تر در بازار. | Anwar is at his shop, a little further down the bazaar. | Three Wrong Evenings |
 | چراغ‌های موترها را سر سرک بپال. | Look for the lights of the cars on the road. | Three Wrong Evenings |
 | باید پشتش بروم، اگر نه گمش می‌کنم. | I must walk after him, or I lose him. | Three Wrong Evenings |
-| پیش کلکین می‌روم و خم می‌شوم. | I go to the window and crouch. | Three Wrong Evenings |
+| باید پیش کلکین بروم و خم شوم. | I must go to the window and crouch. | Three Wrong Evenings |
 | پشت آن کنج صدایشان می‌آید. | Behind that corner I can hear them. | Three Wrong Evenings |
 | اینجا، پشت سنگ‌ها. خم شو. | Here, behind the stones. Get down. | Three Wrong Evenings |
 | چراغ‌هایشان را بالا سر راه بپال. | Look for their lamps up the path. | Three Wrong Evenings |
@@ -3300,4 +3300,4 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | شهر غلغله | Shahr-e Gholghola | Three Wrong Evenings |
 | سر هر راه یک پیره‌دار | a guard on every path | Three Wrong Evenings |
 | بازار | Bazaar | Three Wrong Evenings |
-| زیرخانه‌ها نیست! | the cellars are missing! | Three Wrong Evenings |
+| از زیرخانه‌ها خبر ندارد! | He does not know the cellars! | Three Wrong Evenings |

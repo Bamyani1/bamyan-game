@@ -12,7 +12,7 @@ import type { TaleMission } from '../../info';
 import { CREEP, GUN } from '../../keys';
 import { Rumour, type Icon, type Row } from '../../pieces/rumour';
 import { samples } from '../../props';
-import { B, HERO, K, MATE } from '../../words';
+import { B, HERO, N, K, MATE } from '../../words';
 import { Escort } from './fight';
 import { Shadow, type P2 } from './follow';
 import { ASK, BAITS, CHART, DO, EVENING, FACTS, FATE, FRIENDS, GOAL, GUARD, HILL, HINT, LAST, MARK, ME, MISSION, NOT, NOTES, NUDGE, PAGE, PAL, PATH, PLACES, SEARCH, SECOND, TALK, TEA, TEACH, THIRD, TIP, TWICE, WHO, WINDOW, YES, lie, type Friend, type Place } from './words';
@@ -29,7 +29,7 @@ const DOOR: P2 = [-51.7, -272.4], WINDOW_AT: P2 = [-54.1, -274.8], OUT: P2 = [-0
 const NEWS: P2[] = [[-54.2, -271.2], [-55.2, -269.7], [-56.7, -268.9], [-59, -268.4], [-70, -268], [-86, -274], [-102, -279], [-118, -283], [-133, -283.5], [-143, -285], [-144.8, -290.4]], GUARD_AT: P2 = [-146, -291.6], CORNER: P2 = [-137.4, -286];
 /** The boys' path behind Shahr-e Gholghola, and the stones where the two friends wait. */
 const PATH_AT: P2[] = [[1000, 698], [1022, 708], [1040, 718], [1060, 733]], POST: P2 = [1083.4, 752], WALLS: [number, number, number][] = [[1081.4, 750.2, 0.87], [1086.6, 743.4, 0.87], [1076.6, 756.4, 0.87]];
-const names = (m: Run) => (m.data.hero === 'latif' ? [MATE.name, HERO] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
+const names = (m: Run) => [HERO, m.data.hero === 'latif' ? N : MATE.name], line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
 const chat = (m: Run, ...l: Said[]) => m.chat(l.map((q) => line(m, q))), beat = (m: Run, l: Said, o: Beat = {}): Beat => { const [who, text, dari] = line(m, l); return { who, text, dari, secs: l[3], ...o }; };
 const ground = (m: Run, p: P2, yaw = 0): Spot => ({ x: p[0], z: p[1], y: m.g.world.floorAt(p[0], p[1]), yaw }), to = (a: P2, b: P2) => Math.atan2(b[0] - a[0], b[1] - a[1]), above = (n: { position: V3 }, up = 1.2) => () => V(n.position.x, n.position.y + up, n.position.z);
 /** The hour of each evening. */
