@@ -6,17 +6,19 @@ import { TONES, type Glow } from './glow';
 import { flat, V, wrap } from './noise';
 import { battery, searchlight } from './props';
 import type { Target } from './rifle';
+import { DO } from './missions/02_latif/words';
+import type { Pair } from '../../core/read';
 type V3 = THREE.Vector3;
 /** Half the width of the beam, and how far it shows a man. */
 export const HALF = 0.2, REACH = 44; const PAINT = 0x5d5646, u0 = V(), u1 = V();
-export interface Site { id: string; name: string; x: number; z: number; /** the pickup stands like this */ yaw: number; /** where the light looks, how far it swings to each side, and how long one swing there and back takes */ base: number; swing: number; round: number; /** metres, `REACH` if not said */ reach?: number }
+export interface Site { id: string; name: Pair; x: number; z: number; /** the pickup stands like this */ yaw: number; /** where the light looks, how far it swings to each side, and how long one swing there and back takes */ base: number; swing: number; round: number; /** metres, `REACH` if not said */ reach?: number }
 /** A searchlight on the bed of a pickup. It swings to and fro. Whoever stands in it is found at once, who lies low and does not move only slowly, and who is behind something not at all. */
 export class Light implements Target {
   o = searchlight(); private head: THREE.Object3D; car: Vehicle; box = battery(); wire = V(); cut = false; /** 0..1: how nearly it has found him */ ear = 0; yaw: number; private t = Math.random() * 6; private rest = 0; private aim: V3 | null = null; private aimT = 0; pos = V(); lens = V(); /** he is in the beam, whether it sees him or not */ inside = false; /** and nothing stands in between */ lit = false; private eyeT = Math.random() * 0.1; private clear = false; private pitch = 0.1; private last = 0;
   constructor(private s: Lights, public p: Site, cut = false) {
     const m = s.m, g = m.g; this.yaw = p.base; this.head = this.o.getObjectByName('head')!; const y = g.world.heightAt(p.x, p.z); this.car = m.car(p.id, 'hilux', { x: p.x, y, z: p.z, yaw: p.yaw }, { color: PAINT, locked: true, health: 400 }); this.car.cargo.add(this.o); g.engine.adopt(this.o); this.pos.set(p.x, y, p.z);
     const L = 3.15, X = p.x - Math.sin(p.yaw) * L, Z = p.z - Math.cos(p.yaw) * L; this.wire.set(X, g.world.floorAt(X, Z, y + 0.6), Z); this.box.position.copy(this.wire); this.box.rotation.y = p.yaw + Math.PI; g.scene.add(this.box); g.engine.adopt(this.box); this.cut = cut; if (cut) this.pitch = 0.62;
-    g.interact.add({ id: 'wire-' + p.id, pos: this.wire, r: 1.9, label: 'Pull the battery cable', priority: 5, enabled: () => !this.cut && !s.busy && !s.over && g.player.state === 'foot', run: () => void this.snip() }); if (!cut) g.ui.mark({ id: p.id, pos: () => this.head0(), kind: 'enemy', facing: () => this.yaw, sight: (p.reach ?? REACH) * 0.7, near: 70, label: p.name });
+    g.interact.add({ id: 'wire-' + p.id, pos: this.wire, r: 1.9, label: DO.cable, priority: 5, enabled: () => !this.cut && !s.busy && !s.over && g.player.state === 'foot', run: () => void this.snip() }); if (!cut) g.ui.mark({ id: p.id, pos: () => this.head0(), kind: 'enemy', facing: () => this.yaw, sight: (p.reach ?? REACH) * 0.7, near: 70, label: p.name });
     m.after(() => { this.o.removeFromParent(); this.box.removeFromParent(); g.interact.remove('wire-' + p.id); g.ui.unmark(p.id); });
   }
   private top = V(); private head0() { return this.top.copy(this.pos).setY(this.pos.y + 2.4); }

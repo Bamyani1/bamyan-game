@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import type { Pair } from '../../core/read';
 import type { Game, V3 } from '../../core/types';
 /** Something loud to walk behind. It goes round and round in the same order, so that a patient ear can learn it. */
-export interface Plan { id: string; name: string; at: V3; /** how far it covers, m */ r: number; /** length of one round, s */ round: number; /** when it sounds: from, to */ spans: [number, number][]; /** single blows of a hammer */ blows?: number[]; /** called when a span or a blow begins */ on?: (k: 'begin' | 'end' | 'blow', s: Source) => void }
+export interface Plan { id: string; name: Pair; at: V3; /** how far it covers, m */ r: number; /** length of one round, s */ round: number; /** when it sounds: from, to */ spans: [number, number][]; /** single blows of a hammer */ blows?: number[]; /** called when a span or a blow begins */ on?: (k: 'begin' | 'end' | 'blow', s: Source) => void }
 export class Source {
   t = 0; private was = false; quiet = false; constructor(public plan: Plan, start = 0) { this.t = start; }
   private in(t: number) { const u = ((t % this.plan.round) + this.plan.round) % this.plan.round; return this.plan.spans.some(([a, b]) => u >= a && u < b); }

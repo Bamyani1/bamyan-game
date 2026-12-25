@@ -56,7 +56,7 @@ export class Gate {
   /** While the game loads: hands over the pictures of finished things whenever the page waits for a file or a helper anyway, so that the loading screen has less left to do at its end. */
   early(root: THREE.Object3D) {
     const l = this.ahead, was = l.length, seen = new Set<THREE.Material>(); root.traverse((o) => { for (const m of list((o as Drawn).material)) if (!seen.has(m)) { seen.add(m); for (const v of Object.values(m)) if (!((v as THREE.Texture)?.image instanceof HTMLImageElement)) this.picture(v, l, m.alphaTest > 0 || m.transparent); } });
-    const turn = (d: IdleDeadline) => { while (l.length && d.timeRemaining() > 5) { const t = l.pop()!; if (!this.props(t).__webglTexture) try { this.press.send(t); } catch (e) { console.warn('texture', t.name, e); } } if (l.length) requestIdleCallback(turn); }; if (!was && l.length) requestIdleCallback(turn);
+    const turn = (d: IdleDeadline) => { while (l.length && d.timeRemaining() > 5) { const t = l.pop()!; if (!this.props(t).__webglTexture) try { this.press.send(t); this.spare.note(t); } catch (e) { console.warn('texture', t.name, e); } } if (l.length) requestIdleCallback(turn); }; if (!was && l.length) requestIdleCallback(turn);
   }
   /** Before each picture. ms: how long this may take. */
   step(ms = 2.5) {
@@ -100,12 +100,13 @@ export class Gate {
   }
   /** Under the loading screen: everything in these groups at once. */
   async all(roots: THREE.Object3D[], step: (k: number) => void) {
-    this.ahead.length = 0; this.loading = this.spare.hurry = true; const on = this.isOn, lives = this.lives, mine = new Set(roots), nap = () => new Promise((r) => setTimeout(r, 0)); this.isOn = true; this.lives = (o) => { while (o && !mine.has(o)) o = o.parent; return !!o; }; for (const r of roots) r.traverse((o) => this.enter(o as Drawn));
+    this.ahead.length = 0; this.loading = true; const on = this.isOn, lives = this.lives, mine = new Set(roots), nap = () => new Promise((r) => setTimeout(r, 0)); this.isOn = true; this.lives = (o) => { while (o && !mine.has(o)) o = o.parent; return !!o; }; for (const r of roots) r.traverse((o) => this.enter(o as Drawn));
     const q = this.q, all = [...q], slice = async () => { if (performance.now() - t > 30) { await nap(); t = performance.now(); } }; let t = performance.now();
     for (let i = 0; i < q.length; i++) { try { this.compile(q[i], false); } catch (e) { console.warn('warm-up', q[i].o.name, e); q[i].need = []; } step((0.2 * i) / q.length); await slice(); }
     // pictures are unpacked beside each other, a few ahead of the one being handed over
     const tex = [...new Set(q.flatMap((i) => i.tex))], open = tex.map(() => null as Promise<unknown> | null), look = (i: number) => (open[i] ??= Promise.resolve((tex[i].image as HTMLImageElement | null)?.decode?.()).catch(() => null));
-    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); try { this.press.send(tex[i]); this.spare.note(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
-    for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30); await this.first(all, (k) => step(0.7 + 0.3 * k)); this.lives = lives; this.isOn = on; this.stats = { wait: 0, held: 0 }; this.loading = this.spare.hurry = false;
+    const left = new Map<THREE.Texture['source'], number>(); for (const t of tex) left.set(t.source, (left.get(t.source) ?? 0) + 1); this.spare.rush(true, left);
+    for (let i = 0; i < tex.length; i++) { for (let k = i; k < Math.min(tex.length, i + 12); k++) void look(k); await look(i); const s = tex[i].source, n = left.get(s)! - 1; try { this.press.send(tex[i]); if (n) left.set(s, n); else left.delete(s); this.spare.note(tex[i]); } catch (e) { console.warn('texture', tex[i].name, e); } step(0.2 + (0.5 * i) / tex.length); await slice(); }
+    for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30); await this.first(all, (k) => step(0.7 + 0.3 * k)); this.lives = lives; this.isOn = on; this.stats = { wait: 0, held: 0 }; this.loading = false; this.spare.rush(false);
   }
 }
