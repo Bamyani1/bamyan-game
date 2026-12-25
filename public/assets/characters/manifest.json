@@ -387,6 +387,162 @@
     "triangles": 949,
     "sizeKB": 55
    }
+  },
+  "w_soft": {
+   "file": "w_soft.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 248,
+   "lod1": {
+    "file": "w_soft_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 42
+   }
+  },
+  "w_slim": {
+   "file": "w_slim.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 248,
+   "lod1": {
+    "file": "w_slim_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "w_wide": {
+   "file": "w_wide.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 248,
+   "lod1": {
+    "file": "w_wide_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "w_firm": {
+   "file": "w_firm.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 248,
+   "lod1": {
+    "file": "w_firm_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 42
+   }
+  },
+  "w_gran": {
+   "file": "w_gran.glb",
+   "triangles": 3358,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 248,
+   "lod1": {
+    "file": "w_gran_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 42
+   }
+  },
+  "h_thin": {
+   "file": "h_thin.glb",
+   "triangles": 5014,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 304,
+   "lod1": {
+    "file": "h_thin_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 44
+   }
+  },
+  "h_stout": {
+   "file": "h_stout.glb",
+   "triangles": 3293,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 327,
+   "lod1": {
+    "file": "h_stout_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 59
+   }
+  },
+  "h_grey": {
+   "file": "h_grey.glb",
+   "triangles": 5464,
+   "height": 1.768,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 352,
+   "lod1": {
+    "file": "h_grey_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 44
+   }
+  },
+  "h_white": {
+   "file": "h_white.glb",
+   "triangles": 6209,
+   "height": 1.769,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 474,
+   "lod1": {
+    "file": "h_white_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 43
+   }
+  },
+  "h_hawk": {
+   "file": "h_hawk.glb",
+   "triangles": 9568,
+   "height": 1.758,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 472,
+   "lod1": {
+    "file": "h_hawk_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 38
+   }
+  },
+  "h_jaw": {
+   "file": "h_jaw.glb",
+   "triangles": 9994,
+   "height": 1.758,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 464,
+   "lod1": {
+    "file": "h_jaw_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 39
+   }
+  },
+  "h_broad": {
+   "file": "h_broad.glb",
+   "triangles": 3246,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 324,
+   "lod1": {
+    "file": "h_broad_lod1.glb",
+    "triangles": 949,
+    "sizeKB": 46
+   }
   }
  },
  "animations": {
