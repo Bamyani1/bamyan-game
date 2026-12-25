@@ -23,7 +23,7 @@ export const FOUND = {
   first: [N, 'A big paw. One foot hardly touches the ground: he is limping.', 'یک پنجه کلان. یک پایش به زمین کم می‌رسد: می‌لنگد.', 4.2],
   wool: [N, 'Grey hair on the thorns. He came through here.', 'موی خاکستری در خار. از اینجا تیر شده.', 3.4],
   crumbs: [N, "The shepherd's bread. I am on the right way.", 'نان چوپان. راهم درست است.', 3],
-  west: [N, 'He always goes west. There are the old caves of Qoul-i Akram. A good place to hide.', 'همیشه طرف غرب می‌رود. آنجا مغاره‌های کهنه قول اکرم است. جای خوب برای پت شدن.', 5.6],
+  west: [N, 'He always goes west. There are the old caves of Qoul-i Akram. A good place to hide.', 'همیشه طرف غرب می‌رود. آنجا مغاره‌های کهنه قول اکرم است. جای خوب برای پنهان شدن.', 5.6],
   bed: [N, 'The grass is flat. He slept here, near the sheep, to keep warm.', 'سبزه خوابیده. اینجا پهلوی گوسفندها خواب کرده تا گرم بماند.', 4.4],
   fresh: [N, 'These tracks are fresh. He was here this morning.', 'این جای پاها تازه است. امروز صبح اینجا بوده.', 3.6],
   caves: [N, 'There are the caves.', 'مغاره‌ها آنجاست.', 2.4],
@@ -76,7 +76,7 @@ type Goal = [goal: Pair, detail: Pair];
 export const GOAL = {
   talk: [['Talk to the shepherd', 'با چوپان گپ بزن'], ['He stands on the road, west of the bridge.', 'سر سرک ایستاد است، در غرب پل.']],
   track: [["Follow Gorgak's tracks", 'رد پای گرگک را دنبال کن'], ['Walk from track to track. The next one shines orange.', 'از یک جای پا به دیگرش برو. جای پای بعدی نارنجی می‌درخشد.']],
-  behind: [['Go round behind the sheep', 'دور بزن و پشت گوسفندها برو'], ['Walk to the marker. From there the sheep can hide the tracks from the hunters.', 'پیش نشانی برو. از آنجا گوسفندها می‌توانند جای پا را از شکارچی‌ها پت کنند.']],
+  behind: [['Go round behind the sheep', 'دور بزن و پشت گوسفندها برو'], ['Walk to the marker. From there the sheep can hide the tracks from the hunters.', 'پیش نشانی برو. از آنجا گوسفندها می‌توانند جای پا را از شکارچی‌ها پنهان کنند.']],
   sheep: [['Drive the sheep over the tracks', 'گوسفندها را سر جای پا ببر'], ['Walk towards the sheep: they go away from you, over the shining tracks.', 'طرف گوسفندها راه برو: از تو دور می‌روند، از سر جای پاهایی که می‌درخشد.']],
   hill: [['Follow the tracks to the caves', 'رد پا را تا مغاره‌ها دنبال کن'], ['Be there before the hunters. The next track shines orange.', 'پیش از شکارچی‌ها برس. جای پای بعدی نارنجی می‌درخشد.']],
   call: [['Call Gorgak', 'گرگک را صدا کن'], ['Press {H} to call. Then stand still and listen.', '{H} را بزن و صدا کن. باز آرام ایستاد شو و گوش بگیر.']],
@@ -92,7 +92,7 @@ export const GOAL = {
 export const LABEL = {
   herder: ['The shepherd', 'چوپان'], ask: ['Talk to the shepherd', 'با چوپان گپ بزن'], track: ['Next track', 'جای پای بعدی'], here: ['Stand here, behind the sheep', 'اینجا ایستاد شو، پشت گوسفندها'], over: ['Track', 'جای پا'], hunters: ['Hunters', 'شکارچی‌ها'], hunter: ['Hunter', 'شکارچی'], wolf: ['Gorgak', 'گرگک'], bread: ['Give him the bread', 'نان را برایش بده'], crates: ['Crates', 'صندوق‌ها'], wheels: ['Truck tracks', 'جای تایر موتر'], smell: ['Let him smell it', 'بمان که بوی بگیرد'], knock: ['Knock him out', 'بی‌هوشش کن'],
 } satisfies Record<string, Pair>;
-export const count = (n: number, all: number): Pair => [`Tracks covered: ${n} of ${all}`, `جای پای پت‌شده: ${digits(n)} از ${digits(all)}`];
+export const count = (n: number, all: number): Pair => [`Tracks covered: ${n} of ${all}`, `جای پای پنهان‌شده: ${digits(n)} از ${digits(all)}`];
 export const LOST: [why: Pair, tip: Pair] = [['The hunters saw the tracks and went after Gorgak.', 'شکارچی‌ها جای پا را دیدند و پشت گرگک رفتند.'], ['Go round behind the sheep first. Then walk towards them and shout.', 'اول دور بزن و پشت گوسفندها برو. باز طرفشان راه برو و صدا کن.']];
 /** For the one who was beaten by the hunters. */
 export const TIP: Pair = ['Let Gorgak lure the hunters away. Then you need not fight.', 'بمان که گرگک شکارچی‌ها را دور ببرد. باز جنگ لازم نیست.'];

@@ -3007,7 +3007,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یک پنجه کلان. یک پایش به زمین کم می‌رسد: می‌لنگد. | A big paw. One foot hardly touches the ground: he is limping. | Bread for a Wolf |
 | موی خاکستری در خار. از اینجا تیر شده. | Grey hair on the thorns. He came through here. | Bread for a Wolf |
 | نان چوپان. راهم درست است. | The shepherd's bread. I am on the right way. | Bread for a Wolf |
-| همیشه طرف غرب می‌رود. آنجا مغاره‌های کهنه قول اکرم است. جای خوب برای پت شدن. | He always goes west. There are the old caves of Qoul-i Akram. A good place to hide. | Bread for a Wolf |
+| همیشه طرف غرب می‌رود. آنجا مغاره‌های کهنه قول اکرم است. جای خوب برای پنهان شدن. | He always goes west. There are the old caves of Qoul-i Akram. A good place to hide. | Bread for a Wolf |
 | سبزه خوابیده. اینجا پهلوی گوسفندها خواب کرده تا گرم بماند. | The grass is flat. He slept here, near the sheep, to keep warm. | Bread for a Wolf |
 | این جای پاها تازه است. امروز صبح اینجا بوده. | These tracks are fresh. He was here this morning. | Bread for a Wolf |
 | مغاره‌ها آنجاست. | There are the caves. | Bread for a Wolf |
@@ -3047,7 +3047,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | رد پای گرگک را دنبال کن | Follow Gorgak's tracks | Bread for a Wolf |
 | از یک جای پا به دیگرش برو. جای پای بعدی نارنجی می‌درخشد. | Walk from track to track. The next one shines orange. | Bread for a Wolf |
 | دور بزن و پشت گوسفندها برو | Go round behind the sheep | Bread for a Wolf |
-| پیش نشانی برو. از آنجا گوسفندها می‌توانند جای پا را از شکارچی‌ها پت کنند. | Walk to the marker. From there the sheep can hide the tracks from the hunters. | Bread for a Wolf |
+| پیش نشانی برو. از آنجا گوسفندها می‌توانند جای پا را از شکارچی‌ها پنهان کنند. | Walk to the marker. From there the sheep can hide the tracks from the hunters. | Bread for a Wolf |
 | گوسفندها را سر جای پا ببر | Drive the sheep over the tracks | Bread for a Wolf |
 | طرف گوسفندها راه برو: از تو دور می‌روند، از سر جای پاهایی که می‌درخشد. | Walk towards the sheep: they go away from you, over the shining tracks. | Bread for a Wolf |
 | رد پا را تا مغاره‌ها دنبال کن | Follow the tracks to the caves | Bread for a Wolf |
@@ -3082,9 +3082,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | جای تایر موتر | Truck tracks | Bread for a Wolf |
 | بمان که بوی بگیرد | Let him smell it | Bread for a Wolf |
 | بی‌هوشش کن | Knock him out | Bread for a Wolf |
-| جای پای پت‌شده: (…) از (…) | Tracks covered: (…) of (…) | Bread for a Wolf |
-| جای پای پت‌شده: ۱ از ۱ | Tracks covered: 1 of 1 | Bread for a Wolf |
-| جای پای پت‌شده: false از false | Tracks covered: false of false | Bread for a Wolf |
+| جای پای پنهان‌شده: (…) از (…) | Tracks covered: (…) of (…) | Bread for a Wolf |
+| جای پای پنهان‌شده: ۱ از ۱ | Tracks covered: 1 of 1 | Bread for a Wolf |
+| جای پای پنهان‌شده: false از false | Tracks covered: false of false | Bread for a Wolf |
 | شکارچی‌ها جای پا را دیدند و پشت گرگک رفتند. | The hunters saw the tracks and went after Gorgak. | Bread for a Wolf |
 | اول دور بزن و پشت گوسفندها برو. باز طرفشان راه برو و صدا کن. | Go round behind the sheep first. Then walk towards them and shout. | Bread for a Wolf |
 | بمان که گرگک شکارچی‌ها را دور ببرد. باز جنگ لازم نیست. | Let Gorgak lure the hunters away. Then you need not fight. | Bread for a Wolf |
