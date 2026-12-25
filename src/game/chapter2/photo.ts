@@ -6,7 +6,7 @@ import { onRoad, outside, phone, raise, spot, vec } from '../kit';
 import { Hands, V } from '../life/hands';
 import { item } from '../life/things';
 import type { Beat, Mission, Run } from '../run';
-import { B, K, N, Z, face, turn, two } from '../story';
+import { B, K, N, Z, face, shade, turn, two } from '../story';
 import { develop, eyeOf, judge, shotOf, type Print, type Stand } from './print';
 import { bundle, cairn, holding, tape } from './props';
 const F = 'Farid';
@@ -126,7 +126,7 @@ export const photo: Mission = {
       const g = m.g, P = g.player; m.chat([[Z + ' (phone)', 'Then that may be the second hand! We must find this girl. Ask your uncle, he knows everybody here.', 'پس شاید همان دست دوم باشد! باید این دختر را پیدا کنیم. از کاکایت پرسان کن، او همه را می‌شناسد.']]);
       /* two rides are enough: the third is a cut */ const s = spot(g, 'tea_seat_uncle'), o = outside(g), r = onRoad(g, o.x, o.z, 3.4, 80); await m.wait(4.6); await m.guard(g.ui.fade(1, 0.6)); park(m, r.x + Math.cos(r.yaw) * 3.2, r.z - Math.sin(r.yaw) * 3.2, r.yaw); m.put(o); const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); await m.wait(0.5); void g.ui.fade(0, 0.6); await m.use(['Sit down with Kaka Qurban', 'پیش کاکا قربان بشین'], ['Walk to him and press E', 'پیشش برو و {E} را بزن'], 'tea_seat_player', ['Sit down for tea', 'برای چای بشین'], 4.5);
       const me = spot(g, 'tea_seat_player'); await m.guard(g.ui.fade(1, 0.4)); const print = await m.guard(third(m)); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position); m.after(() => g.ui.over(null), true); await m.wait(0.5); void g.ui.fade(0, 0.5);
-      const c = two(m, () => vec(me), () => vec(s), true, true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
+      shade(m, vec(me), vec(s)); const c = two(m, () => vec(me), () => vec(s), true, true), his = raise(k, item('tea'), true), mine = raise(P, item('tea'), true); m.after(() => { his.end(); mine.end(); }, true); g.audio.music('explore');
       await m.scene([
         { cam: c.both, who: N, text: 'Kaka, look at this picture. Do you know this girl?', dari: 'کاکا، این عکس را سیل کن. این دختر را می‌شناسی؟', do: () => { mine.up(1.5); g.audio.play('sip', { vol: 0.8 }); } },
         { cam: c.b, do: () => card(m, print, true), secs: 1.2 }, { who: K, text: 'Where are my glasses? No, I do not need them. That is Gul!', dari: 'عینکم کجاست؟ نی، کار نیست. این خو گل است!', secs: 4.6 },
