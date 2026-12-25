@@ -4,7 +4,7 @@ import type { Npc, NpcModel, V3 } from '../../core/types';
 import { heard, lamp, phone, raise, spot, vec, via } from '../kit';
 import { item } from '../life/things';
 import type { Mission, Run, Said } from '../run';
-import { K, N, Z, face, turn } from '../story';
+import { K, N, Z, face, rings, turn } from '../story';
 import type { Truck } from './brakes';
 import { Line } from './line';
 import { Ear, lantern, where } from './night';
@@ -76,11 +76,11 @@ export const road: Mission = {
       const g = m.g, P = g.player, me = inn(m, -0.95, 10.5, -Math.PI / 2 - 0.45); g.audio.music('tense'); const k = m.person('kaka', 'elder_man', K, inn(m, 0.95, 10.5, Math.PI / 2 + 0.45), { anim: 'sit_ground' }); void k.play('sit_ground', { loop: true }); P.teleport(me.x, me.z, me.yaw, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position);
       const ring = raise(P, phone()), glass = raise(k, item('tea'), true); ring.up(1e9, true); m.after(() => { ring.end(); glass.end(); }, true); const him = sat(m, P, -0.62), old = sat(m, k, 0.5), both = () => m.shot(() => vec(inn(m, 0)), inn(m, 0, 10, Math.PI).yaw, { az: 0.22, d: 3.5, h: 1.35, look: 0.72, fov: 42, push: 0.4 });
       await m.scene([
-        { cam: both, who: L2 + ' (phone)', text: 'Are you awake?', dari: 'بیدار استی؟', secs: 2.6 }, { who: N, text: 'Now I am.', dari: 'حالا بیدار شدم.', secs: 1.6 },
+        { cam: both, ...rings(m) }, { who: L2 + ' (phone)', text: 'Are you awake?', dari: 'بیدار استی؟', secs: 2.6 }, { who: N, text: 'Now I am.', dari: 'حالا بیدار شدم.', secs: 1.6 },
         { cam: him, who: L2 + ' (phone)', text: 'The bus to Kabul left last night at nine. It has not reached the next village. Eleven people are in it, and nobody answers the phone.', dari: 'موتر کابل دیشب ساعت نه حرکت کرد. به قریه دیگر نرسیده. یازده نفر در آن است و هیچ‌کس تلفون را جواب نمی‌دهد.', secs: 7.4 },
         { who: N, text: 'But the road is closed.', dari: 'مگر سرک بند است.', secs: 2.2 }, { who: L2 + ' (phone)', text: 'I know. The police cannot get there today. You have a pickup, and you know the road. Please help them!', dari: 'می‌فهمم. پولیس امروز رسیده نمی‌تواند. تو پیکپ داری و راه را بلد استی. لطفاً کمکشان کن!', secs: 3.4 },
         { cam: old, who: K, text: 'Take the pickup. Take ropes, two shovels, all the blankets and the big thermos.', dari: 'پیکپ را بگیر. ریسمان‌ها، دو بیل، تمام کمپل‌ها و ترموز کلان را ببر.', secs: 6 },
-        { cam: him, who: Z + ' (phone)', text: 'Jan Mohsen? Somebody was in my office last night. The tin with Gul\'s painted hand is gone! Only our first hand is safe, it was at my home.', dari: 'جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! تنها دست اول ما جور است، در خانه‌ام بود.', secs: 5, do: () => g.audio.play('ui_toast', { vol: 0.35 }) },
+        { cam: him, ...rings(m) }, { who: Z + ' (phone)', text: 'Jan Mohsen? Somebody was in my office last night. The tin with Gul\'s painted hand is gone! Only our first hand is safe, it was at my home.', dari: 'جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! تنها دست اول ما جور است، در خانه‌ام بود.', secs: 5 },
         { who: N, text: 'Was it the guest from the city?', dari: 'کار همان مهمان شهری است؟', secs: 2 }, { who: Z + ' (phone)', text: 'I think so. He left the hotel at eight and asked for the bus to Kabul. So he is on that bus!', dari: 'فکر می‌کنم. ساعت هشت از هوتل برآمد و موتر کابل را پرسان کرد. پس او هم در همان موتر است!', secs: 5 },
         { cam: both, secs: 1.8, do: () => ring.down() },
         { cam: old, who: K, text: 'First you save the people. After that you ask about the tin.', dari: 'اول آدم‌ها را نجات بده. باز قطی را پرسان کن.', secs: 3.2 },
@@ -154,7 +154,7 @@ export const road: Mission = {
         { cam: uncle, who: K, text: 'You were cold. A person is more important than a tin.', dari: 'خنک خورده بودی. آدم از قطی مهم‌تر است.', secs: 3.6, do: () => k.faceTo(w.position) },
         { cam: on(-0.35, 1.45), secs: 2.6 }, { cam: on(0.4), who: W, text: 'How much is the tea?', dari: 'چای چند است؟', secs: 2.8 },
         { cam: uncle, who: K, text: 'You dug with us in the snow. Drink, it is free.', dari: 'تو همرای ما در برف بیل زدی. بنوش، پیسه نمی‌گیرم.', secs: 4 },
-        { cam: him, who: Z + ' (phone)', text: 'Jan Mohsen! Did you find the tin?', dari: 'جان محسن! قطی را یافتی؟', secs: 2.8, do: () => { mine.end(); const p = raise(P, phone()); p.up(1e9, true); m.after(() => p.end()); } },
+        { cam: him, ...rings(m, { up: () => { mine.end(); const p = raise(P, phone()); p.up(1e9, true); m.after(() => p.end()); } }) }, { who: Z + ' (phone)', text: 'Jan Mohsen! Did you find the tin?', dari: 'جان محسن! قطی را یافتی؟', secs: 2.8 },
         { who: N, text: 'Yes, Ustad. The guest gave it back himself. He is drinking tea with us.', dari: 'بلی، استاد. مهمان خودش پس داد. حالا همرای ما چای می‌نوشد.', secs: 3.6 }, { cam: wide, secs: 2.4 },
       ]);
     } },

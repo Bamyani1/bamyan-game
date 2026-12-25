@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
 import { rel, shared, vehicles } from '../../actors/shared';
-/** The last horn, for everything with ears. */
-export const alarm = { x: 0, z: 0, at: -99 };
+/** The last horn or shot, for everything with ears. `k`: how many times further than a horn it frightens; `bang`: it was a shot or a blast. */
+export const alarm = { x: 0, z: 0, at: -99, k: 1, bang: false };
 let ears = false;
 /** Animals hear the player's horn, besides the people who already do. */
-export function listen(g: Game) { if (ears) return; ears = true; const old = shared.horn; shared.horn = (v) => { old?.(v); alarm.x = v.position.x; alarm.z = v.position.z; alarm.at = g.time; }; }
+export function listen(g: Game) { if (ears) return; ears = true; const old = shared.horn; shared.horn = (v) => { old?.(v); alarm.x = v.position.x; alarm.z = v.position.z; alarm.at = g.time; alarm.k = 1; alarm.bang = false; }; }
+/** A shot or a blast that frightens as far as `r` metres. */
+export function bang(g: Game, p: { x: number; z: number }, r: number) { alarm.x = p.x; alarm.z = p.z; alarm.at = g.time; alarm.k = Math.max(1, r / 16); alarm.bang = true; }
+/** A shot fell a moment ago and this place is within its reach. */
+export const banged = (g: Game, x: number, z: number) => alarm.bang && heard(g, x, z, 16) < 0.4;
 /** Seconds since a horn within reach of this place; large when there was none. */
-export const heard = (g: Game, x: number, z: number, r: number) => (Math.hypot(alarm.x - x, alarm.z - z) < r ? g.time - alarm.at : 1e9);
+export const heard = (g: Game, x: number, z: number, r: number) => (Math.hypot(alarm.x - x, alarm.z - z) < r * alarm.k ? g.time - alarm.at : 1e9);
 /** The nearest car that comes by at some speed. */
 export function passing(g: Game, x: number, z: number, r: number, min: number): Vehicle | null { let best: Vehicle | null = null; for (const v of vehicles(g)) { if (Math.abs(v.speed) < min) continue; const d = Math.hypot(v.position.x - x, v.position.z - z); if (d < r) { r = d; best = v; } } return best; }
 /** A dog runs along with a passing car for a few seconds, barks, gives up and trots home. It keeps two metres to the side and behind the front wheels, so nothing can happen to it. */
