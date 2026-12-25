@@ -197,14 +197,14 @@ def pack():
 FULL=4096
 CLEAN={'5c5c30e6':[(630,662,722,681),(172,583,184,646),(903,505,973,521),(903,525,973,536)],'fc8763e7':[(423,0,544,27),(394,574,472,616),(344,718,552,773),(322,870,384,896)],'886637c9':[(598,556,652,724),(448,813,602,864),(310,632,430,668),(444,52,470,102),(86,42,116,250)]}
 STARS=[(95,130),(281,133)]
-def cleaned(f,a):
-    """a source picture without its writing: places filled in from their rims; the stars on the grips give way to the pattern beside them"""
+def cleaned(f,a,c=None):
+    """a source picture without its writing: places filled in from their rims (c: number of the colour picture, where a file has several sets); the stars on the grips give way to the pattern beside them"""
     a=a.copy();k=a.shape[0]/1024
     if f=='fc8763e7':
         y,x=np.mgrid[-34:35,-34:35];w=smooth(34,29,np.hypot(x,y))[...,None]
         for cx,cy in STARS:
             ring=(np.hypot(x,y)>28)&(np.hypot(x,y)<34);here=a[cy-34:cy+35,cx-34:cx+35];_,dx,dy=min((float(((a[cy+dy-34:cy+dy+35,cx+dx-34:cx+dx+35]-here)[ring]**2).sum()),dx,dy) for dx in range(-9,10) for dy in range(56,72));here[:]=here*(1-w)+a[cy+dy-34:cy+dy+35,cx+dx-34:cx+dx+35]*w
-    for x0,y0,x1,y1 in CLEAN.get(f,[]):
+    for x0,y0,x1,y1 in CLEAN.get((f,c),CLEAN.get(f,[])):
         x0,y0,x1,y1=[int(v*k) for v in(x0,y0,x1,y1)];h,w=y1-y0,x1-x0;b=lambda r:np.median(r,axis=0);y=((np.arange(h)+.5)/h)[:,None,None];x=((np.arange(w)+.5)/w)[None,:,None]
         top=a[max(y0-2,0):max(y0,1),x0:x1].mean(0)[None];low=a[y1:y1+2,x0:x1].mean(0)[None];le=a[y0:y1,max(x0-2,0):x0].mean(1)[:,None];ri=a[y0:y1,x1:x1+2].mean(1)[:,None]
         a[y0:y1,x0:x1]=((top*(1-y)+low*y)*np.minimum(x,1-x)+(le*(1-x)+ri*x)*np.minimum(y,1-y))/(np.minimum(x,1-x)+np.minimum(y,1-y))
@@ -249,7 +249,7 @@ def bake():
     for s in range(len(sets)):
         f=np.nonzero(src==s)[0]
         if not len(f): continue
-        file,c,r,nn,_=sets[s];pic=read(f'{RAW}/{file}/m.glb')[2];look=lambda i:(lambda a:np.stack([map_coordinates(a[...,k],[uv[f,1]*a.shape[0]-.5,uv[f,0]*a.shape[1]-.5],order=1,mode='grid-wrap') for k in range(3)],1))(cleaned(file,pic(i)))
+        file,c,r,nn,_=sets[s];pic=read(f'{RAW}/{file}/m.glb')[2];look=lambda i:(lambda a:np.stack([map_coordinates(a[...,k],[uv[f,1]*a.shape[0]-.5,uv[f,0]*a.shape[1]-.5],order=1,mode='grid-wrap') for k in range(3)],1))(cleaned(file,pic(i),c))
         if c is not None: col[f]=look(c)
         if r is not None: mr[f]=look(r)[:,1:]
         if nn is not None: q=look(nn)*2-1;N[f]=unit(flat(Gs[T,:,0])[f]*q[:,:1]-flat(Gs[T,:,1])[f]*q[:,1:2]+n[f]*np.maximum(q[:,2:],.05))
