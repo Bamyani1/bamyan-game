@@ -5,7 +5,7 @@ import { N, THEM, type Line } from '../../words';
 /** All that is spoken and shown in Bread for a Wolf. English and Dari say the same. */
 export const SHEPHERD = 'The shepherd', ONE = 'First hunter', TWO = 'Second hunter';
 const ARMY = THEM.group, BOSS = THEM.boss;
-export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Bread for a Wolf', dari: 'نان برای یک گرگ', sub: ['Gorgak the wolf is alive. Find him before the hunters do.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'], why: [`Your wolf Gorgak ran away hurt the night ${ARMY} came. Two hunters with nets are looking for him. Find him before they do.`, `گرگت گرگک همان شبی که ${THEM.dari} آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن.`] };
+export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Bread for a Wolf', dari: 'نان برای یک گرگ', sub: ['Gorgak the wolf is alive. Find him before the hunters do.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'], why: [`Your wolf Gorgak ran away hurt the night ${ARMY} came. Two hunters with nets are looking for him. Find him before they do.`, `گرگت، گرگک، همان شبی که ${THEM.dari} آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن.`] };
 export const HINT: Pair = ['A shepherd misses bread, but no sheep. Follow the tracks of Gorgak to the caves of Qoul-i Akram.', 'نان یک چوپان گم می‌شود، مگر گوسفندش نی. جای پای گرگک را تا مغاره‌های قول اکرم بگیر.'];
 /** On the bridge: why he is out here. */
 export const WHY = {
