@@ -33,6 +33,8 @@ class Missions implements MissionsApi {
   resume() { const b = wayBack(); this.g.started = true; this.g.emit('game:start', {}); const a = this.saveData.at, m = this.middle; if (a && m) { const i = m.steps.findIndex((s) => s.id === a.step); return void this.go(m, m.steps[i]?.back ? i : 0, { from: a.from, seen: a.seen }); } this.town(true, !b); if (b) void this.g.world.travel?.(b); }
   /** From the title straight into the bazaar, with no mission. The place in the story stays as it is: Continue still leads there. */
   explore() { wayBack(); this.g.started = true; this.g.emit('game:start', {}); this.easy = true; this.town(); this.g.ui.toast(['Free play', 'بازی آزاد'], ['No mission now. J shows trips, work and games. M opens the map.', 'حالا ماموریت نیست. {J} سفر، کار و بازی را نشان می‌دهد. {M} نقشه را باز می‌کند.']); }
+  /** The shooting range: free play with every gun; its end takes them away again. */
+  range(only?: string) { wayBack(); this.g.started = true; this.g.emit('game:start', {}); this.easy = true; this.town(); void import('../combat/range').then(async (m) => { this.aims?.(); this.aims = await m.range(this.g, only); }); } private aims: (() => void) | null = null;
   /** Sangar's own free play: Bamyan as its story has left it. Nothing done there goes into the save of chapter one, which lies aside meanwhile. */
   exploreTale() { wayBack(); this.g.started = true; this.g.emit('game:start', {}); this.easy = true; this.occupied(true); this.town(); this.g.ui.toast(['Free play', 'بازی آزاد'], ['No mission now. The next one is in the menu.', 'حالا ماموریت نیست. ماموریت بعدی در مینو است.']); }
   get taleFree() { return this.tale.isDone('s02_latif'); }
@@ -70,7 +72,7 @@ class Missions implements MissionsApi {
   private kept(r: Run) { const gone = r.data.gone as number | undefined; return { from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined, keep: r.check > 0 ? r.data.keep : undefined }; }
   /** Out of the game, back to the title, without loading everything again. The save stays as it is. */
   async quit() {
-    const g = this.g, P = g.player, old = this.run, me = ++this.token; this.save(); this.busy = false; old?.stop(); await g.ui.fade(1, 0.5); if (me !== this.token) return; g.interact.remove('story-start'); this.free.leave(); this.free.life.wheels.hide(); this.occupied(false); old?.clean(); this.sounds(null); g.sky.free = true; g.sky.scene(null); this.run = null; g.ui.reset();
+    const g = this.g, P = g.player, old = this.run, me = ++this.token; this.save(); this.busy = false; old?.stop(); await g.ui.fade(1, 0.5); if (me !== this.token) return; g.interact.remove('story-start'); this.aims?.(); this.aims = null; this.free.leave(); this.free.life.wheels.hide(); this.occupied(false); old?.clean(); this.sounds(null); g.sky.free = true; g.sky.scene(null); this.run = null; g.ui.reset();
     if (P.vehicle) g.vehicles.exit(); const h = spot(g, 'home'); if (P.state === 'dead' || P.health < P.maxHealth) P.respawn(h.x, h.z, h.yaw); P.carry(null); void P.play(null); P.teleport(h.x, h.z, h.yaw, h.y); P.setControl(true); P.camera.release(); g.started = false;
   }
   /** Sounds that only this mission has come with it and go when another one starts, or none. */ private own: string | null = null;
