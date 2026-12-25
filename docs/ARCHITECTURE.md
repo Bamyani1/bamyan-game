@@ -18,6 +18,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
 - Setting: read `docs/research.md`. No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
 - UI and code comments short and plain. English text with optional Dari line in Persian script.
+- Every spoken line is a `Pair` `['English', 'دری']` (`core/read.ts`): both say the same and appear together. `ui.say(who, pair)` waits its turn and stays as long as the longer of the two takes to read; a third number only makes it longer. `ui.remark(who, pair)` is for what happens right now and is dropped while somebody speaks. Scenes start with `ui.hush()`. New lines go into `docs/dari_to_check.md`.
 
 ## Checking your work
 | What | Command | Time on an M4 | Without a graphics chip |
@@ -28,6 +29,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
 | Can every vehicle reach every place | `node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]` | 1 to 2 min | works |
 | Crashes, jams and people hit in traffic | `node tools/qa/drive-traffic.mjs [--seeds 1,2,3] [--minutes 10] [--snow] [--where]` | 25 s a run | works |
+| Sangar | `npm run replay -- sangar` or one folder, `02_latif`. Latif's Roof: `sangar:play` creeps past the checkpoint to the police post, `:fight` the fight alone, `:loud` a player who runs and is caught, `:title` the entry in the title menu, `:saves` old and broken saves. Every other mission: `s08_dust`, `back-s08_dust`, `fail-s08_dust` (`tools/qa/folders.mjs`) | not measured | works with `BLIND=1` |
 | Everything | `npm run replay` | about 12 min | too slow |
 | Speed and slowest frames | `node tools/qa/feel.mjs [load walk dusk drive area fight]`, `--against docs/feel/baseline.json` to compare, `--profile` to name the functions behind slow frames | under 1 min a scene | no |
 | Fights, 60 steps a second | `node tools/qa/fight.mjs [light kick hurt block parry fell ...]`: key to movement, blow to reaction, jumps of hands and feet; `--pics` for sheets of pictures | not measured | works, 1 to 2 min |
@@ -96,13 +98,23 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 
 ## Story
 Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and potato grower. Ustad Zahra: archaeologist. Basir: 12, cave-side boy who sees everything. The Broker (Dalal): buys looted pieces.
-1. **Chai Sabz**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
-2. **Kachalu**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
+1. **Green Tea**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
+2. **Potatoes**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
 3. **The Empty Niche**: Zahra at the big niche. Climb the stairs inside the cliff to the gallery above the head, find the fresh dig, photograph three pieces of evidence. The looters arrive, take the relic, run.
 4. **Dust**: chase their pickup east along the cliff road, over the north bridge, through the bazaar, to Gholghola. Ram it or keep up.
-5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat the Broker, take the relic back.
+5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
+
+## Sangar (the second story)
+A story of its own beside the first one, with its own entry in the title menu and its own save (`bamyan.sangar`); it never touches `bamyan.save`. Four friends, Gorg-e Khakestari (the Grey Wolf), led by Jan Mohsen, against the Dark Army, an invented armed movement that has taken the country. Everything about it is in `game/sangar`; a mission that has `tale: 'sangar'` belongs to it.
+- `missions/<nn>_<name>/` one folder per mission with its texts, sounds and robot, found by itself; `missions/README.md` says how to write one. `02_latif` is Latif's Roof, eight steps, each with a `back` that sets the night up again.
+- `words.ts` every name (story, team, enemy, friend). A name that changes is changed there and nowhere else. After new Dari: `node tools/qa/dari.mjs --write`, which lists all texts of Sangar in `docs/dari_to_check.md`.
+- `index.ts` finds the missions, checks their fields and holds the story (`Tale`: what is passed, open and next). `save.ts` the saved game: passed missions, team, wolf, city, towns, and the checkpoint with what was done on the way, so dark searchlights and men who are down stay so. Older saves are mended when they load; what a build does not know stays in them. `info.ts` the fields of a mission, `keys.ts` shared rows of the key help.
+- `night.ts` holds one night together: noises, searchlights, guards, sandbags and the barrier, the fight, the gun truck, what the friend on the roof sees and says. `noise.ts` how far the hero is heard and what covers his steps: a source has a round and spans in which it sounds.
+- `lights.ts` the searchlights on the pickups. The beam swings; standing in it he is found in about a second, crouching and still only after five, behind anything solid never. Found once, two men come to look; found again within 22 s starts the clock of the gun truck. Pulling the battery cable behind the pickup, or a bullet in the glass, puts it out.
+- `guards.ts` the men: they walk rounds, look, hunt, fight from shelter, two shoot at a time; one who is stuck behind the houses in the fight comes round by a door (`Squad.wayRound`). `rifle.ts` the hero's rifle, `hold.ts` hands on a gun and things worn on the back or breast, `guntruck.ts` the truck and the gas bottle, `orders.ts` arm signs and the stone, `glow.ts` all rings, fields, beams and streaks in one draw, `hud.ts` what stands on the screen, `props.ts` its things, made in code from the shared materials.
+- `player.gun` switches fists to a gun; `person.foe`, `person.aboard` and `NpcSpawn.look` are for its enemies and friends; `world.blackout` puts out every lamp.
 
 ## Daily lives (free roam)
 `sky.time` is the only clock: 24 hours take 48 minutes. In a mission every shop stands open and nobody follows a day.

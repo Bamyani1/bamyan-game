@@ -15,7 +15,7 @@ export class Tank {
   private money() { return this.x.g.missions?.money ?? 0; }
   private offer() { const c = this.x.player; if (!c) return ''; const n = this.cost(c), m = this.money(); return m >= n ? `Fill the tank for ${n} afghani` : m >= 5 ? `Fuel for ${m} afghani` : 'Fuel (no money)'; }
   private fill() {
-    const g = this.x.g, c = this.x.player; if (!c) return; const full = this.cost(c), n = Math.min(full, Math.floor(this.money())), life = (g.missions as unknown as { life?: { spend(n: number): boolean } }).life; if (n < 5 || !life?.spend(n)) { g.ui.toast('No money', 'Fuel is not free, not even here'); this.wait = 3; return; }
+    const g = this.x.g, c = this.x.player; if (!c) return; const full = this.cost(c), n = Math.min(full, Math.floor(this.money())), life = (g.missions as unknown as { life?: { spend(n: number): boolean } }).life; if (n < 5 || !life?.spend(n)) { g.ui.toast('No money', 'You need money to buy fuel.'); this.wait = 3; return; }
     this.goal = Math.min(1, c.fuel + ((1 - c.fuel) * n) / full); g.audio.play('ui_pay');
   }
   update(dt: number) {

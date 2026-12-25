@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type { Beside } from './beside'; import type * as THREE from 'three';
+import type { Beside } from './beside'; import type { Pair } from './read'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -66,7 +66,7 @@ export interface PlayerApi {
   camera: CameraRig;
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
-  readonly crouching: boolean;
+  crouching: boolean;
   /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
   mount: { walk: number; run: number; turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null;
   setControl(on: boolean): void;
@@ -139,6 +139,7 @@ export interface VehiclesApi {
   parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
   /** Keeps a place free of parked rows. r: metres. */
   keepClear(x: number, z: number, r: number): void;
+  /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }
@@ -147,8 +148,9 @@ export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; 
 export interface UiApi {
   prompt(text: string | null, key?: string): void;
   objective(text: string | null, detail?: string): void;
-  /** One spoken line; resolves when done or skipped. dari is Persian script. */
-  say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
+  /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */
+  say(speaker: string, text: string | Pair, dari?: string, secs?: number): Promise<void>;
+  /** A word about what is happening right now: left out while somebody else is still speaking. */ remark(speaker: string, line: Pair): void;
   toast(title: string, body?: string): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: string, body: string): void;
   banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
@@ -179,7 +181,7 @@ export interface UiApi {
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }
-export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void;
+export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean; /** name of whoever leads the mission, English and Dari */ readonly hero: readonly [string, string];
   /** Story missions in order, for the map and the title screen. */
   readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
 export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
@@ -193,6 +195,7 @@ export interface AudioApi {
   duck(on: boolean): void;
   /** the car radio plays: the score is silent */ radio(on: boolean): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+  /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
   /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;
 }
 
