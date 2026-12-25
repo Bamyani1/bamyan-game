@@ -19,5 +19,5 @@ const held = (shut: number, from: number, patrols: number): Rules => ({
 export const RULES: Record<Town, Rules> = {
   occupied: held(17.5, 22, 1),
   retaken: held(17.5, 20, 2),
-  free: { order: { hours: ([a, b], trade) => [a - 0.3, b + (EATING.test(trade) ? 1.5 : 1)], crowd: (h) => (h > 18 && h < 23 ? 2 : 1.12), school: true, kids: true, parks: true }, mood: mood(GLAD, 19), curfew: null, patrols: 0, loud: [] },
+  free: { order: { hours: ([a, b], trade) => [a - 0.3, Math.min(23, b + (EATING.test(trade) ? 2.5 : 2.2))], /* the evening is theirs again */ crowd: (h) => (h > 19 && h < 22.5 ? 3 : h > 17.5 && h < 23 ? 1.6 : 1.12), school: true, kids: true, parks: true }, mood: mood(GLAD, 19), curfew: null, patrols: 0, loud: [] },
 };
