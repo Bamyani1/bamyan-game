@@ -15,7 +15,7 @@ const mid = V();
 export class Minds implements Stage {
   readonly men: Mind[] = []; readonly squads: Squad[] = []; readonly fair: Fair; rules: Rules = { ...RULES }; ground: Ground; private set0: Partial<Rules> = {}; private cars = new Map<object, { x: number; z: number; moving: boolean }>(); private carT = 0; private seen = new Set<Fighter>(); private place: { x: number; z: number; r: number; till: number } | null = null;
   /** Milliseconds a frame for the map and all ways. */ budget = 0.9;
-  constructor(private world: World, private combat: Combat & { flying?: readonly Flying[] }) { this.ground = world.ground; this.fair = new Fair(this); combat.onNoise((at, loud, by) => this.hear(at, loud, by)); }
+  constructor(private world: World, private combat: Combat & { flying?: readonly Flying[] }) { this.ground = world.ground; this.fair = new Fair(this); combat.onNoise((at, loud, by) => { if (by === this.fighters.player) this.follow(); this.hear(at, loud, by); }); }
   get fighters() { return this.combat.fighters; } time() { return this.world.time(); } wall(a: V3, b: V3) { return this.world.wall(a, b); } camera() { return this.world.camera(); } flying() { return this.combat.flying ?? []; } random() { return this.world.random?.() ?? Math.random(); }
 
   // ---- for missions ----
@@ -31,7 +31,7 @@ export class Minds implements Stage {
   remove(s: Soldier) { const i = this.men.findIndex((m) => m.s === s); if (i < 0) return; const [m] = this.men.splice(i, 1); m.squad.drop(m); if (!m.squad.men.length) this.squads.splice(this.squads.indexOf(m.squad), 1); this.fair.free(s); }
   of(s: Soldier) { return this.men.find((m) => m.s === s); }
   /** Nobody left; for the end of a mission. */
-  clear() { for (const m of [...this.men]) this.remove(m.s); this.squads.length = 0; this.set0 = {}; this.rules = { ...RULES }; }
+  clear() { for (const m of [...this.men]) this.remove(m.s); this.squads.length = 0; this.aimed = this.place = null; this.set0 = {}; this.rules = { ...RULES }; }
   /** A noise that is no shot: a stone, a door, a bark. */
   hear(at: V3, loud: number, by: Fighter | null = null) { for (const m of this.men) m.hear(at, loud, by); }
   /** Everybody of this side knows that he is there. */
@@ -40,6 +40,9 @@ export class Minds implements Stage {
   point(s: Soldier, foe: Fighter | null) { const m = this.of(s); if (!m) return; m.pointed = foe; if (foe) m.squad.call(m, foe, foe.position); }
   /** The friends stay round this place and shoot more, for so many seconds. */
   guard(at: { x: number; z: number }, secs: number) { this.place = { x: at.x, z: at.z, r: 9, till: this.time() + secs }; } guarded() { return this.place && this.place.till > this.time() ? this.place : null; }
+  aimed: Fighter | null = null;
+  /** He shoots: at the one nearest to the middle of his picture. */
+  private follow() { const c = this.camera(); if (!c) return; let m = 0.985; for (const f of this.fighters.foes(this.fighters.player, 120)) { f.chest(mid).sub(c.p); const q = mid.dot(c.d) / (mid.length() || 1); if (q > m) { m = q; this.aimed = f; } } }
   get angry() { return this.squads.some((q) => q.side === 'them' && q.phase === 'fight' && q.up.length > 0); }
   /** What he should see and hear coming, nearest to a shot first. */
   get signs(): Sign[] { const o: Sign[] = []; for (const m of this.men) if (m.sign && m.s.side === 'them' && m.able) o.push(m.sign); if (this.fair.from && this.fair.from.till > this.time()) o.push(this.fair.from); return o.sort((p, q) => q.k - p.k); }

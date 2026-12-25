@@ -43,7 +43,8 @@ export class Squad {
     for (const m of this.men) if (m.awake && m.able) for (const t of m.senses.traces.values()) if (t.sees && t.sure >= 1) this.learn(t.foe, t.foe.position, true);
     for (const k of this.known.values()) if (!k.seen && now - k.t < 0.9 && k.foe.alive) { /* they guess for a moment where he runs */ k.at.addScaledVector(k.vel, dt * 0.7); }
     if (this.phase === 'calm') return; const k = this.main, last = k ? now - k.t : 1e9;
-    if (this.phase === 'fight' && last > 6.5) { this.phase = 'search'; this.lostT = now; this.there = false; this.seenAt = []; if (k) (this.up[0] ?? null)?.say('lost_him'); }
+    /* friends do not search, they go on with the hero */ if (this.side === 'us' && last > 8) return this.end();
+    if (this.phase === 'fight' && last > 6.5 && this.side !== 'us') { this.phase = 'search'; this.lostT = now; this.there = false; this.seenAt = []; if (k) (this.up[0] ?? null)?.say('lost_him'); }
     else if (this.phase === 'search') { if (k && last < 1) { this.phase = 'fight'; this.up.find((m) => m.sees(k.foe))?.say('seen'); } else if (!k || (!this.w.rules.hot && now - this.lostT > this.w.rules.hunt * (this.there ? 1 : 2.5))) this.end(); else if (!this.there && this.up.some((m) => flat(m.s.position, k.at) < 14)) { /* only now they begin to count */ this.there = true; this.lostT = now; } }
     if ((this.planT -= dt) <= 0) { this.planT = 0.7 + this.w.random() * 0.4; if (this.phase === 'fight' && k) this.plan(k, now); }
   }

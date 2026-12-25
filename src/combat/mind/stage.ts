@@ -28,5 +28,6 @@ export interface Stage {
   camera(): { p: V3; d: V3 } | null;
   flying(): readonly Flying[]; random(): number;
   /** Where one of ours is being helped up. */ guarded(): { x: number; z: number; r: number } | null;
+  /** Whom the player shoots at. */ aimed: Fighter | null;
 }
 export type { Cry, Fighter, Landed, Soldier, V3 };
