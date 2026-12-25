@@ -8,7 +8,7 @@ export async function setup(fresh = '') {
     clear() { for (const k of ['KeyW', 'ShiftLeft', 'KeyC', 'KeyZ']) i.sim(k, false); if (P.vehicle) g.vehicles.exit(); T.signs?.remove(); const t = T.team; t?.remove(); t?.mates.forEach?.(() => {}); for (const n of T.men ?? []) n.remove(); T.men = []; T.team = T.signs = null; run = null; },
     /** `n` friends round the hero at this place */
     start(x, z, yaw, n = 5, o = {}) {
-      T.clear(); P.crouching = false; P.gun = null; P.teleport(x, z, yaw); P.camera.yaw = yaw; P.camera.pitch = -0.12; T.ms = []; T.said = []; T.jumps = []; T.ev = []; T.m = {};
+      T.clear(); P.setControl(true); P.camera.release(); P.crouching = false; P.gun = null; P.teleport(x, z, yaw); P.camera.yaw = yaw; P.camera.pitch = -0.12; T.ms = []; T.said = []; T.jumps = []; T.ev = []; T.m = {};
       T.team = new Team(g, { onLost: (m) => T.ev.push(['lost', m.id]), onDown: (m) => T.ev.push(['down', m.id]), onUp: (m) => T.ev.push(['up', m.id]), ...o }); T.team.onSay = (w, m) => T.said.push([+g.time.toFixed(1), m.id, w]); T.signs = new Signs(g, T.team);
       for (const [id, name, model, look] of MEN.slice(0, n)) { const k = T.men.length, s = k & 1 ? -1 : 1, X = x - sin(yaw) * (1.2 + (k >> 1)) + cos(yaw) * 0.8 * s, Z = z - cos(yaw) * (1.2 + (k >> 1)) - sin(yaw) * 0.8 * s, p = g.npcs.spawn({ id, name: name[0], model, look, x: X, z: Z, y: g.world.floorAt(X, Z, P.position.y + 0.6), yaw, story: true }); T.men.push(p); T.team.add(p, { id, name }); } T.reset(); return T.team;
     },
@@ -24,5 +24,5 @@ export async function setup(fresh = '') {
     /** ahead of the hero, and to his left */ rel: ([x, z]) => { const p = P.position, y = P.yaw; return [+((x - p.x) * sin(y) + (z - p.z) * cos(y)).toFixed(1), +((x - p.x) * cos(y) - (z - p.z) * sin(y)).toFixed(1)]; },
     info: () => T.team.mates.map((m) => ({ id: m.id, deed: m.deed, d: +D(m.pos, P.position).toFixed(1), v: +m.n.speed.toFixed(1), dy: +(m.pos.y - P.position.y).toFixed(2), row: m.row, st: +m.n.stuck.toFixed(1), at: [+m.pos.x.toFixed(1), +m.pos.z.toFixed(1)] })),
   });
-  g.npcs.setAmbient(+(window.CROWD ?? 0)); g.vehicles.setTraffic(0); if (!window.__death) { window.__death = 1; g.on('player:dead', () => console.error('the hero died')); } return true;
+  if (g.missions.life) g.missions.life.blocked = () => true; /* Z sits down in free roam */ g.npcs.setAmbient(+(window.CROWD ?? 0)); g.vehicles.setTraffic(0); if (!window.__death) { window.__death = 1; g.on('player:dead', () => console.error('the hero died')); } return true;
 }

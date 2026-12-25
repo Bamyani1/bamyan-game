@@ -21,7 +21,7 @@ export interface TeamOptions {
   /** nobody talks by himself, in a scene for example */ mute?: boolean;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V();
-const { sin, cos, abs, min, max, hypot, atan2, exp, sign } = Math;
+const { sin, cos, abs, min, max, hypot, atan2, exp, sign, PI } = Math;
 const wrap = (w: number) => atan2(sin(w), cos(w)), flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z), soft = (k: number) => k * k * (3 - 2 * k);
 /** Metres between two of the hero's footsteps that are kept, how many of them, and more friends than this walk in his steps. */
 const STEP = 0.6, KEEP = 170, FEW = 4;
@@ -96,7 +96,7 @@ export class Mate {
   private beside(dt: number) {
     const T = this.team, n = this.n, p = this.pos, h = T.hero; if (this.waited < 0) { this.waited += dt; return; } if ((this.slotT -= dt) <= 0) { this.slotT = 0.22 + 0.05 * this.row; T.slot(this.row, this.slot); } else if (T.few) { this.slot.x += T.vx * dt; this.slot.z += T.vz * dt; }
     if (T.aims && this.outOfLine(dt)) return; if (this.makeWay()) return; const s = this.slot, d = flat(p, s), gap = flat(p, h), standing = T.speed < 0.35, at = n.speed < 0.2;
-    if (standing && d < (at ? 1.15 : 0.4)) { this.near = 0; this.lateT = 0; this.watch(dt); return; } n.faceTo(null); this.calmT = 0;
+    if (standing && d < (at ? (T.still > 0.6 ? 0.55 : 1.15) : 0.35)) { this.near = 0; this.lateT = 0; this.watch(dt); return; } n.faceTo(null); this.calmT = 0;
     const far = this.way.length > 1 ? this.length() : d; let v = standing ? min(3.8, max(0.75, far * 1.35)) : max(0.6, min(FAST, T.speed + (far - 0.3) * 0.95)), x = s.x, z = s.z;
     /* side by side: he aims at where his place will be, and is as fast as the hero, a little more or less */ if (!standing && this.clear && T.few) { const u = T.vx / T.speed, w = T.vz / T.speed, e = (s.x - p.x) * u + (s.z - p.z) * w, l = (s.x - p.x) * w - (s.z - p.z) * u; v = max(0.5, min(FAST, hypot(T.speed + e * 1.1, l * 0.9))); x += T.vx * 0.9; z += T.vz * 0.9; }
     this.walk(x, z, v, 0.2, dt, true); this.keepUp(dt, gap);
@@ -119,7 +119,7 @@ export class Mate {
   }
   /** Standing: each looks another way, and nobody stays in a door. */
   private watch(dt: number) {
-    const T = this.team, n = this.n, p = this.pos; this.calmT += dt; if (this.calmT > 0.5 && this.calmT - dt <= 0.5 && !this.spot && T.narrow(p)) { const q = T.back(4.2 + this.row * 0.9, a); if (q && !T.narrow(q)) this.slot.copy(q); }
+    const T = this.team, n = this.n, p = this.pos; this.calmT += dt; 
     if (this.calmT < 0.7 || (this.glanceT -= dt) > 0) return; this.glanceT = 3.5 + Math.random() * 5; const out = atan2(p.x - T.hero.x, p.z - T.hero.z), y = (this.spot ? out : wrap(T.yaw + (this.row & 1 ? -1 : 1) * (0.7 + 0.5 * (this.row >> 1)))) + (Math.random() - 0.5) * 0.9; n.faceTo(Math.random() < 0.2 && !this.spot ? T.hero : V(p.x + sin(y) * 9, p.y + 1.5, p.z + cos(y) * 9));
   }
 
@@ -135,22 +135,28 @@ export class Mate {
 
   // ---- in the car
   private board(dt: number) {
-    const T = this.team, v = T.car!, n = this.n; if (n.ride) { if (n.seated) { this.deed = 'ride'; return; } return; } if ((this.rideT -= dt) > 0) return; this.rideT = 0.6; const gap = flat(this.pos, v.position), moves = abs(v.speed) > 2; this.seat = T.free(this);
+    const T = this.team, v = T.car!, n = this.n; if (n.ride) { if (n.seated) this.deed = 'ride'; return; } if (n.down || n.floored) return; const gap = flat(this.pos, v.position), moves = abs(v.speed) > 2; if ((this.rideT -= dt) <= 0) { this.rideT = 0.6; this.seat = T.free(this); }
     if (this.seat < 0) { if (T.g.time - this.told > 60) { this.told = T.g.time; T.say('full', this); } if (gap > 6 && !moves && !T.seen(this.pos)) return; this.beside(dt); return; }
-    if (this.seat >= BED) { if (gap < 3 || (gap > 30 && !T.seen(this.pos))) this.climb(v); else this.steerTo(v, dt); return; }
+    if (this.seat >= BED) { const hid = !T.seen(this.pos), e = v.root.localToWorld(b.set(0, 0, -3.1)); this.rideT = min(this.rideT, 0.6); if (T.mates.some((q) => q !== this && q.bedded && !q.off && q.hop < 0.5) && flat(e, this.pos) < 2.2) return; if ((flat(e, this.pos) < 0.9 && !moves) || (gap > 30 && hid)) { this.climb(v, hid); this.rideT = 0.4 * (this.seat - BED); } else this.steerTo(v, dt); return; }
     if (gap > 22 && !T.seen(this.pos)) { void n.getIn(v, this.seat, { now: true }); return; } if (moves) { this.steerTo(v, dt); return; } void n.getIn(v, this.seat, { run: true });
   }
-  private steerTo(v: Vehicle, dt: number) { this.walk(v.position.x - sin(v.yaw) * 3, v.position.z - cos(v.yaw) * 3, FAST, 0.6, dt); this.rideT = 0; }
-  /** Onto the open bed of a pickup, two on each side with their backs to the wall. */
-  private climb(v: Vehicle) {
-    const k = this.seat - BED, l = (k & 1 ? -1 : 1) * 0.42, f = (k >> 1) * 0.85 - 0.1; this.deed = 'ride'; this.bedded = true; this.n.aboard = (p) => { v.root.localToWorld(p.copy(v.cargo.position).add(a.set(l, 0.02, f))); return v.yaw - sign(l) * 1.57; }; void this.n.play('sit_ground', { loop: true });
+  private steerTo(v: Vehicle, dt: number) { this.walk(v.position.x - sin(v.yaw) * 3, v.position.z - cos(v.yaw) * 3, FAST, 0.6, dt); }
+  /** Onto the open bed of a pickup, two on each side with their backs to the wall: a hop over the tailgate, unless nobody sees it. */
+  private climb(v: Vehicle, now: boolean) {
+    const k = this.seat - BED, l = (k & 1 ? -1 : 1) * 0.5, f = (k >> 1) * 0.75 - 0.2, n = this.n, from = v.root.worldToLocal(V().copy(this.pos)), yaw = wrap(n.yaw - v.yaw), side = -sign(l) * 1.57; this.deed = 'ride'; this.bedded = true; this.hop = now ? 1 : 0; this.off = false;
+    n.aboard = (p) => { const u = soft(this.hop), to = a.copy(v.cargo.position).add(b.set(l, 0.02, f)), g = this.off ? b.set(l, 0, -3.1) : b.copy(from); p.lerpVectors(g, to, u); p.y = g.y + (to.y - g.y) * min(1, u * 1.7) + 0.32 * sin(u * PI); v.root.localToWorld(p); return v.yaw + (this.off ? PI + wrap(side - PI) * u : yaw + wrap(side - yaw) * max(0, u * 2 - 1)); }; void n.play(now ? 'sit_ground' : 'jump_start', { loop: now });
   }
+  private hop = 1; private off = false;
   private rides(dt: number) {
-    const T = this.team, v = this.bedded ? T.last : this.n.seated; if (this.bedded) { if (T.car && T.car === v && !v!.dead) return; if (v && !v.dead && abs(v.speed) > 1.2) return; this.unseat(); this.deed = 'come'; this.fresh(); return; }
+    const T = this.team, v = this.bedded ? T.last : this.n.seated;
+    if (this.bedded) {
+      const was = this.hop; if (!this.off) { this.hop = min(1, was + dt / 0.95); if (was < 0.62 && this.hop >= 0.62) void this.n.play('sit_ground', { loop: true }); if (T.car && T.car === v && !v!.dead) return; if (v && !v.dead && (abs(v.speed) > 1.2 || (this.rideT -= dt) > 0)) return; this.off = true; void this.n.play('jump_start'); if (v && !v.dead) return; }
+      if (v && !v.dead && (this.hop = max(0, was - dt / 0.85)) > 0) return; this.unseat(); void this.n.play('land'); this.deed = 'come'; this.fresh(); return;
+    }
     if (!this.n.ride) { this.deed = 'come'; this.fresh(); return; } if (T.car === v && v && !v.dead) { this.rideT = 0.15 * this.row; return; } if ((this.rideT -= dt) < 0) { this.rideT = 1e9; void this.n.getOut(); }
   }
   private unseat() {
-    const n = this.n; if (this.bedded) { this.bedded = false; n.aboard = null; void n.play(null); const v = this.team.last; if (v) { const p = v.root.localToWorld(V(this.row & 1 ? 0.5 : -0.5, 0, -3.2)); n.stands(p.setY(this.team.g.world.floorAt(p.x, p.z, p.y + 1)), v.yaw + Math.PI); } } else if (n.ride) n.ride.end(false); if (this.riding) this.deed = 'come';
+    const n = this.n; if (this.bedded) { this.bedded = false; n.aboard = null; void n.play(null); const v = this.team.last; if (v) { const p = this.off ? V().copy(this.pos) : v.root.localToWorld(V(this.row & 1 ? 0.5 : -0.5, 0, -3.2)); n.stands(p.setY(this.team.g.world.floorAt(p.x, p.z, p.y + 1)), v.yaw + PI); } } else if (n.ride) n.ride.end(false); if (this.riding) this.deed = 'come';
   }
 
   // ---- what his body does besides walking
@@ -176,7 +182,7 @@ export class Mate {
 export class Team {
   mates: Mate[] = []; fire: 'free' | 'hold' = 'free'; /** a scene has them: nobody walks by himself */ held = false; /** whom the hero helps up now */ helping: Mate | null = null; onSay: ((w: Word, m: Mate) => void) | null = null;
   // the hero, as they see him
-  speed = 0; yaw = 0; vx = 0; vz = 0; view = 0; aims = false; low = false; car: Vehicle | null = null; last: Vehicle | null = null; nav: Nav; private trail: V3[] = []; private was = V(1e9); private orderT = 0; private helpT = 0; private sayT = 0; private turnT = 0; private turns: Partial<Record<Word, number>> = {}; private still = 0; private push = 0;
+  speed = 0; yaw = 0; vx = 0; vz = 0; view = 0; aims = false; low = false; car: Vehicle | null = null; last: Vehicle | null = null; nav: Nav; private trail: V3[] = []; private was = V(1e9); private orderT = 0; private helpT = 0; private sayT = 0; private turnT = 0; private turns: Partial<Record<Word, number>> = {}; still = 0; private push = 0;
   constructor(readonly g: Game, public o: TeamOptions = {}) { this.nav = (g.npcs as unknown as { nav: Nav }).nav; this.yaw = this.view = g.player.yaw; }
   get hero(): V3 { return this.g.player.position; }
   /** Those who walk with him. */ get with() { return this.mates.filter((m) => m.deed === 'come'); }
@@ -197,19 +203,28 @@ export class Team {
   say(w: Word, m: Mate, now = false) { const t = this.g.time; if (this.o.mute || this.held || (!now && t < this.sayT)) return; const l = LINES[w] as Pair[], i = (this.turns[w] = ((this.turns[w] ?? -1) + 1) % l.length); this.sayT = t + 6; this.g.ui.remark(m.name[0], l[i]); this.onSay?.(w, m); }
 
   update(dt: number) {
-    if (!dt) return; const g = this.g, P = g.player as unknown as Hero, h = P.position, jump = h.distanceTo(this.was) > 12 && this.was.x < 1e8 && !P.vehicle && !this.car; this.was.copy(h); const v = P.vehicle, foot = P.state === 'foot' || P.state === 'scripted'; if (v && v !== this.car) this.last = v; this.car = v; this.vx = v ? 0 : P.velocity.x; this.vz = v ? 0 : P.velocity.z; const now = hypot(this.vx, this.vz); this.speed += (now - this.speed) * (1 - exp(-7 * dt)); this.still = now < 0.3 ? this.still + dt : 0;
+    if (!dt) return; const g = this.g, P = g.player as unknown as Hero, h = P.position, jump = h.distanceTo(this.was) > 12 && this.was.x < 1e8 && !P.vehicle && !this.car; this.was.copy(h); const v = P.vehicle, foot = P.state === 'foot' || P.state === 'scripted'; if (v && v !== this.car) this.last = v; this.car = v; this.vx = v ? sin(v.yaw) * v.speed : P.velocity.x; this.vz = v ? cos(v.yaw) * v.speed : P.velocity.z; const now = hypot(this.vx, this.vz); this.speed += (now - this.speed) * (1 - exp(-7 * dt)); this.still = now < 0.3 ? this.still + dt : 0; if (v || (!this.still && now > 0.6)) this.camp.length = 0; if (v) this.still = 0;
     const cam = P.camera as unknown as { yaw: number; scope?: number }; this.view = cam.yaw; this.aims = !!P.gun && (P.gun.aim || (cam.scope ?? 0) > 0.3) && foot; this.low = P.crouching && foot && !v; if (this.aims) this.yaw = wrap(this.yaw + wrap(this.view - this.yaw) * (1 - exp(-3 * dt))); else if (now > 0.6) this.yaw = wrap(this.yaw + wrap(atan2(this.vx, this.vz) - this.yaw) * (1 - exp(-3.2 * dt)));
-    if (jump) this.gather(); if (foot && !v) { const l = this.trail.at(-1); if (!l || l.distanceTo(h) > STEP) { this.trail.push(V().copy(h)); if (this.trail.length > KEEP) this.trail.shift(); } } else if (v) this.trail.length = 0;
+    if (jump) this.gather(); if (foot || v) { const l = this.trail.at(-1); if (!l || l.distanceTo(h) > (v ? 3 : STEP)) { this.trail.push(V().copy(h)); if (this.trail.length > KEEP) this.trail.shift(); } }
     if ((this.orderT -= dt) <= 0) { this.orderT = 0.8; this.arrange(); } this.assist(dt); this.nurse(dt); for (const m of this.mates) m.update(dt);
   }
   /** Who walks where: those further ahead in front, the left ones left, so that no two cross. */
   private arrange() {
-    const l = this.with, s = sin(this.yaw), c = cos(this.yaw), h = this.hero, f = (m: Mate) => (m.pos.x - h.x) * s + (m.pos.z - h.z) * c, k = (m: Mate) => (m.pos.x - h.x) * c - (m.pos.z - h.z) * s; this.few = l.length <= FEW; l.sort((p, q) => f(q) - p.row * 0.01 - f(p) + q.row * 0.01); if (!this.few) l.sort((p, q) => flat(p.pos, h) - flat(q.pos, h) + (p.row - q.row) * 0.4); else for (let i = 0; i + 1 < l.length; i += 2) if (k(l[i]) < k(l[i + 1])) [l[i], l[i + 1]] = [l[i + 1], l[i]]; l.forEach((m, i) => (m.row = i));
+    const l = this.with, s = sin(this.yaw), c = cos(this.yaw), h = this.hero, f = (m: Mate) => (m.pos.x - h.x) * s + (m.pos.z - h.z) * c, k = (m: Mate) => (m.pos.x - h.x) * c - (m.pos.z - h.z) * s; this.few = l.length <= FEW; if (this.still > 0.6 && this.camp.length >= l.length) return; this.camp.length = 0; l.sort((p, q) => f(q) - p.row * 0.01 - f(p) + q.row * 0.01); if (!this.few) l.sort((p, q) => flat(p.pos, h) - flat(q.pos, h) + (p.row - q.row) * 0.4); else for (let i = 0; i + 1 < l.length; i += 2) if (k(l[i]) < k(l[i + 1])) [l[i], l[i + 1]] = [l[i + 1], l[i]]; l.forEach((m, i) => (m.row = i));
   }
   /** The place of number i: the first two a little ahead at his sides, where he sees them; the next two behind. In a narrow place, and with many, in his footsteps. */
   slot(i: number, out: V3): V3 {
-    const h = this.hero, s = sin(this.yaw), c = cos(this.yaw), y = i & 1 ? -1 : 1, back = i >> 1; if (this.few) for (const [f, l] of back ? [[-3.4, 1.5], [-2.9, 0.9]] : this.aims || this.low ? [[-1.5, 1.7], [-1.7, 1.2]] : [[0.5, 1.95], [-0.9, 1.35]]) { const x = h.x + s * f + c * l * y, z = h.z + c * f - s * l * y, w = this.g.world.floorAt(x, z, h.y + 0.6); if (abs(w - h.y) < 0.9 && !this.nav.solid(x, z, w) && this.nav.open(h.x, h.z, x, z, h.y)) return out.set(x, w, z); }
+    if (this.still > 0.6) { const c = (this.camp[i] ??= this.rest(i)); if (c) return out.copy(c); }
+    const h = this.hero, s = sin(this.yaw), c = cos(this.yaw), y = i & 1 ? -1 : 1, back = i >> 1; if (this.few) for (const [f, l] of back ? [[-4.7, 1.5], [-4.4, 0.8]] : this.aims || this.low ? [[-1.5, 1.7], [-1.7, 1.2]] : [[0.5, 1.95], [-0.9, 1.35]]) { const x = h.x + s * f + c * l * y, z = h.z + c * f - s * l * y, w = this.g.world.floorAt(x, z, h.y + 0.6); if (abs(w - h.y) < 0.9 && !this.nav.solid(x, z, w) && this.nav.open(h.x, h.z, x, z, h.y)) return out.set(x, w, z); }
     const q = this.back(1.7 + i * 1.15, out); return q ?? out.set(h.x - s * (1.5 + i), h.y, h.z - c * (1.5 + i));
+  }
+  /** Where number i stands while the hero waits: near him, not before his eyes, never in a door. */
+  private camp: (V3 | null)[] = [];
+  private rest(i: number): V3 | null {
+    const h = this.hero, me = this.with.find((m) => m.row === i)?.pos ?? h, l: { q: V3; k: number }[] = [], w = this.g.world, add = (x: number, z: number, more: number) => { const d = hypot(x - h.x, z - h.z), f = ((x - h.x) * sin(this.view) + (z - h.z) * cos(this.view)) / (d || 1); if (this.camp.some((q) => q && hypot(q.x - x, q.z - z) < 1.05)) return; l.push({ q: V(x, h.y, z), k: hypot(x - me.x, z - me.z) + (f > 0.75 ? 2 : 0) + more }); };
+    add(me.x, me.z, hypot(me.x - h.x, me.z - h.z) > 3.6 || flat(me, h) < 1.2 ? 9 : 0); for (const r of [1.9, 2.7, 3.5]) for (let k = 0; k < 12; k++) add(h.x + sin(this.yaw + k * 0.524 + r) * r, h.z + cos(this.yaw + k * 0.524 + r) * r, r * 0.3); l.sort((p, q) => p.k - q.k);
+    for (const { q } of l) { q.y = w.floorAt(q.x, q.z, h.y + 0.6); if (abs(q.y - h.y) < 0.6 && !this.nav.solid(q.x, q.z, q.y) && this.nav.open(h.x, h.z, q.x, q.z, h.y) && !this.inDoor(q)) return q; }
+    for (let d = 2; d < 14; d += 0.6) { const q = this.back(d, V()); if (q && this.camp.every((c) => !c || c.distanceTo(q) > 1.05) && !this.inDoor(q)) return q; } return null;
   }
   /** The point so many metres back on his way. */
   back(d: number, out: V3): V3 | null { const T = this.trail; let l = 0, p: V3 = this.hero; for (let i = T.length - 1; i >= 0; i--) { const q = T[i], e = p.distanceTo(q); if (l + e >= d) return out.lerpVectors(p, q, (d - l) / e); l += e; p = q; } return T.length ? out.copy(T[0]) : null; }
@@ -218,6 +233,8 @@ export class Team {
     const T = this.trail; let e = -1, d = 2.6; for (let i = T.length - 1; i >= 0 && i > T.length - 24; i--) { const q = hypot(T[i].x - x, T[i].z - z); if (q < d - 0.05) { d = q; e = i; } } if (e < 0) return null;
     for (let i = e, n = 0; i >= 0 && n < 18; i -= 1 + (n >> 1), n++) if (abs(T[i].y - p.y) < 3 && this.nav.open(p.x, p.z, T[i].x, T[i].z, p.y)) { const o: [number, number][] = []; for (let k = i; k <= e; k++) o.push([T[k].x, T[k].z]); if (d < 0.9) o.push([x, z]); return o; } return null;
   }
+  /** In a door or a step before it. */
+  private inDoor(q: V3) { for (const h of this.g.world.halls ?? []) if (hypot(h.door[0] - q.x, h.door[2] - q.z) < 1.2) return true; const d = flat(q, this.hero) || 1, x = ((this.hero.x - q.x) / d) * 0.6, z = ((this.hero.z - q.z) / d) * 0.6; for (const k of [0, 1, -1]) if (this.narrow(V(q.x + x * k, q.y, q.z + z * k))) return true; return false; }
   /** Walls close on both sides: a door, a passage. */
   narrow(p: V3) { b.set(p.x, p.y + 0.9, p.z); for (const y of [0, 0.79, 1.57, 2.36]) { let n = 0; for (const s of [1, -1]) if (this.g.physics.raycast(b, V(sin(y) * s, 0, cos(y) * s), 0.8, SOLID)) n++; if (n === 2) return true; } return false; }
   /** Does the picture show this place? */
@@ -233,12 +250,12 @@ export class Team {
   }
   /** The seat this one takes: the nearest first; -1 when all are taken. */
   free(m: Mate): number {
-    const v = this.car!, C = v as unknown as { cabin?(k: number): unknown }, l = this.mates.filter((q) => q.able && q.deed === 'come' && !q.n.ride || q === m), used = new Set(this.mates.filter((q) => q !== m).map((q) => q.taken(v))), seats: number[] = []; for (let k = 1; k < 8; k++) if (!used.has(k) && C.cabin?.(k)) seats.push(k); for (let k = 0; k < (v.look ? 0 : BEDS[v.kind] ?? 0); k++) if (!used.has(BED + k)) seats.push(BED + k); l.sort((p, q) => p.row - q.row); return seats[l.indexOf(m)] ?? -1;
+    const v = this.car!, C = v as unknown as { cabin?(k: number): unknown }, l = this.mates.filter((q) => q.able && q.deed === 'come' && !q.n.ride || q === m), used = new Set(this.mates.filter((q) => q !== m).map((q) => q.taken(v))), seats: number[] = []; for (let k = 1; k < 8; k++) if (!used.has(k) && C.cabin?.(k)) seats.push(k); for (let k = 0; k < (v.look && v.look !== v.kind || v.cargo.children.length ? 0 : BEDS[v.kind] ?? 0); k++) if (!used.has(BED + k)) seats.push(BED + k); l.sort((p, q) => p.row - q.row); return seats[l.indexOf(m)] ?? -1;
   }
 
   // ---- helping up
   /** The hero kneels down beside him. */
-  help(m: Mate) { const P = this.g.player as unknown as Hero; if (this.helping || m.deed !== 'down' || P.state !== 'foot') return; this.helping = m; this.push = 0; this.helpT = 0; m.carer?.leave(m); void P.kneel(true); const old = P.pose, me: Hero['pose'] = (r, dt) => { old?.(r, dt); this.hands(r, m); }; P.pose = me; this.undo = () => { if (P.pose === me) P.pose = old; for (const p of P.rig?.palms ?? []) p.w = 0; void P.kneel(false); }; }
+  help(m: Mate) { const P = this.g.player as unknown as Hero; if (this.helping || m.deed !== 'down' || P.state !== 'foot') return; this.helping = m; this.push = 0; this.helpT = 0; m.carer?.leave(m); void P.kneel(true); const old = P.pose, me: Hero['pose'] = (r, dt) => { old?.(r, dt); this.hands(r, m); }; P.pose = me; P.lent = true; this.undo = () => { P.lent = false; if (P.pose === me) P.pose = old; for (const p of P.rig?.palms ?? []) p.w = 0; void P.kneel(false); }; }
   private undo: (() => void) | null = null;
   private hands(r: Rig, m: Mate) { const k = r.kneel, c = m.n.rig?.bone('Spine2', a); if (!c) return; for (let i = 0; i < 2; i++) { const o = r.palms[i]; (this.g.player.root).worldToLocal(o.p.copy(c)); o.p.x += i ? -0.11 : 0.11; o.p.y += 0.13; o.f.set(0, -0.35, 0.94).normalize(); o.n.set(0, -1, -0.2).normalize(); o.dir = 1; o.grip = 0.2; o.w = k; } }
   private release() { this.helping = null; const u = this.undo; this.undo = null; u?.(); }
