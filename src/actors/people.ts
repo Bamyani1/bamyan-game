@@ -17,15 +17,15 @@ export const FOLK = {
   /** 55, small and wiry, dark from the wind, a heavy brown coat */
   herder: be(67, 'man_c', 'The shepherd', { m: 'h_wool+c_coat', skin: 0xdcc4a8, shirt: 0x6e6a5e, legs: 0x6e6a5e, over: 0x5a4632, stubble: 0.9, age: 0.85, dust: 0.75, build: [0.94, 1] }, { walk: 'walk_b', idle: 'idle_look', stoop: 0.07, swing: 0.75, hands: 5 }),
   /** 48, headmistress: upright, dark blue-grey dress, a large cream scarf */
-  parwin: be(68, 'woman_a', 'Ustad Parwin', { m: 'w_mother+c_dress2', shirt: 0x4c566c, legs: 0x3a3c44, wrap: 0xece2cc, age: 0.6, dust: 0.2, build: [1.03, 0.96] }, lady),
+  parwin: be(68, 'woman_a', 'Ustad Parwin', { m: 'w_firm+c_dress2', shirt: 0x4c566c, legs: 0x3a3c44, wrap: 0xece2cc, age: 0.6, dust: 0.2, build: [1.03, 0.96] }, lady),
   /** 45, the doctor: bare head going grey, a grey jacket over a white shirt */
   sohrab: be(69, 'man_b', 'Doctor Sohrab', { m: 'h_curly+c_coat~', shirt: 0xf4f2ec, legs: 0x33343a, over: 0x74767a, stubble: 0.3, age: 0.6, dust: 0.25, build: [1, 0.98] }, { walk: 'walk_fast', swing: 0.8, hands: 4 }),
   /** 72, rang the school bell: small and bent, a grey coat too big for him */
-  habib: be(70, 'elder_man', 'Baba Habib', { m: 'h_turban+c_coat', shirt: 0xd6cfc0, legs: 0xd6cfc0, over: 0x62646a, hat: 0x9a9ea4, stubble: 0.8, age: 1, build: [0.9, 0.97] }, { ...old, stoop: 0.22, hands: 1 }),
+  habib: be(70, 'elder_man', 'Baba Habib', { m: 'h_thin+c_coat', shirt: 0xd6cfc0, legs: 0xd6cfc0, over: 0x62646a, hat: 0x9a9ea4, stubble: 0.8, age: 1, build: [0.9, 0.97] }, { ...old, stoop: 0.22, hands: 1 }),
   /** 36, keeps the flour book: strong, a madder-red dress, the scarf tied back */
   marzia: be(71, 'woman_b', 'Marzia', { m: 'woman_b+c_dress', pattern: 1, shirt: 0xb03a48, legs: 0xf0e8dc, wrap: 0x3f5a48, age: 0.35, dust: 0.4, build: [1, 1.05] }, { idle: 'idle_f2', hands: 4 }),
   /** 41, forced to drive their trucks: heavy, a dark blue work jacket and jeans */
-  sabur: be(72, 'man_b', 'Sabur', { m: 'man_c+c_coat~', shirt: 0x5c666e, legs: 0x46587a, over: 0x2c3a52, hat: 0x6d6f74, stubble: 0.7, age: 0.4, dust: 0.3, build: [1, 1.1] }, { idle: 'idle_wait', stoop: 0.08, swing: 0.8, hands: 3 }),
+  sabur: be(72, 'man_b', 'Sabur', { m: 'h_jaw+c_coat~', shirt: 0x5c666e, legs: 0x46587a, over: 0x2c3a52, hat: 0x6d6f74, stubble: 0.7, age: 0.4, dust: 0.3, build: [1, 1.1] }, { idle: 'idle_wait', stoop: 0.08, swing: 0.8, hands: 3 }),
   /** 58, the neighbour who digs: stout, a brown dress with earth on it */
   hawa: be(73, 'woman_a', 'Bibi Hawa', { m: 'woman_a+c_dress2', shirt: 0x8a5a44, legs: 0x8a8378, wrap: 0xdccca4, age: 0.9, dust: 0.7, build: [0.96, 1.12] }, { idle: 'idle_f2', hands: 2 }),
   /** 30, lean, walks ahead and says little */
@@ -45,10 +45,10 @@ export const FOLK = {
   baker: be(81, 'man_c', 'The baker', { m: 'man_b+c_plain', shirt: 0xe6dfd0, legs: 0xe6dfd0, hat: 0xf2ece0, age: 0.4, dust: 0.1, build: [0.99, 1.08] }, { hands: 4 }),
   driver: be(82, 'man_c', 'The driver', { m: 'h_curly+c_plain~', shirt: 0x55524c, legs: 0x2c3648, knit: 0x5a5a60, stubble: 0.6, age: 0.3, build: [1.02, 1] }, { idle: 'idle_wait' }),
   /** 50, weighs every sack for the army: thin, buttoned up, never looks at a face */
-  taxman: be(83, 'man_b', 'The taxman', { m: 'h_goatee+c_coat', shirt: 0xe0dcd0, legs: 0x4a4b50, over: SOOT, hat: INK_PALE, age: 0.65, dust: 0.05, build: [1, 0.88] }, calm),
+  taxman: be(83, 'man_b', 'The taxman', { m: 'h_broad+c_coat', shirt: 0xe0dcd0, legs: 0x4a4b50, over: SOOT, hat: INK_PALE, age: 0.65, dust: 0.05, build: [1, 0.88] }, calm),
   /** the people of the minibus: 68, 27, 40 and 70 */
   farmer: be(84, 'elder_man', 'The old farmer', { m: 'h_turban+c_chapan', shirt: 0xe0d8c8, legs: 0xe0d8c8, over: 0x7a5a48, hat: 0xe8e0d0, stubble: 0.7, age: 1, dust: 0.6, build: [0.97, 0.98] }, { ...old, hands: 1 }),
-  teacher: be(85, 'woman_a', 'The teacher', { m: 'w_young+c_dress', pattern: 3, shirt: 0x5a7ab8, legs: 0xf0e8dc, wrap: 0xe0a050, age: 0.15, build: [0.99, 0.96] }, lady),
+  teacher: be(85, 'woman_a', 'The teacher', { m: 'w_wide+c_dress', pattern: 3, shirt: 0x5a7ab8, legs: 0xf0e8dc, wrap: 0xe0a050, age: 0.15, build: [0.99, 0.96] }, lady),
   mason: be(86, 'man_c', 'The mason', { m: 'man_c+c_plain', shirt: 0x9a9488, legs: 0x9a9488, hat: 0x9c8f80, stubble: 0.7, age: 0.4, dust: 0.9, build: [1.02, 1.12] }, { hands: 3 }),
   granny: be(87, 'woman_c', 'The grandmother', { m: 'woman_c', shirt: 0xd8d0c0, age: 1, build: [0.92, 1] }, { walk: 'walk_f2', stoop: 0.12 }),
   trucker: be(88, 'man_b', 'The truck driver', { m: 'h_dark+c_coat~', shirt: 0x6e6a5e, legs: 0x4a4438, over: 0x5a4a38, hat: 0x8f7d5e, stubble: 0.8, age: 0.5, dust: 0.8, build: [1, 1.08] }, { hands: 5 }),
@@ -60,28 +60,28 @@ export const FOLK = {
   /** bookseller, sixty: keeps two printers behind the school books; half glasses, grey beard, a brown cardigan, stooped from low shelves */
   kabir: be(1001, 'elder_man', 'Ustad Kabir', { m: 'h_old+c_coat+g_old', shirt: 0xd8d0bc, legs: 0x6a6456, over: 0x8a6c48, hat: 0xa89878, stubble: 0.6, age: 0.85, dust: 0.1, build: [0.97, 0.9] }, { ...old, stoop: 0.16, hands: 5 }),
   /** follows the team with a small book and writes everything down: no ink on him, he must not be known */
-  writer: be(1002, 'man_b', 'The man with the book', { m: 'h_goatee+c_coat', shirt: 0x8a8272, legs: 0x3c3a36, over: 0x4a3424, hat: 0x3a3632, stubble: 0.4, age: 0.35, dust: 0.15, build: [1.01, 0.9] }, { idle: 'idle_look', hands: 2, swing: 0.7, walk: 'walk_b' }),
+  writer: be(1002, 'man_b', 'The man with the book', { m: 'h_jaw+c_coat', shirt: 0x8a8272, legs: 0x3c3a36, over: 0x4a3424, hat: 0x3a3632, stubble: 0.4, age: 0.35, dust: 0.15, build: [1.01, 0.9] }, { idle: 'idle_look', hands: 2, swing: 0.7, walk: 'walk_b' }),
   /** Kaka's friend in the grain market: broad, loud, flour on his coat */
-  grain: be(1003, 'man_b', "Kaka's friend", { m: 'man_b+c_chapan', shirt: 0xe4dcc8, legs: 0xe4dcc8, over: 0x8a6a3a, hat: 0xc8b890, age: 0.6, dust: 0.5, build: [1, 1.13] }, { hands: 3, swing: 1 }),
+  grain: be(1003, 'man_b', "Kaka's friend", { m: 'h_grey+c_chapan', shirt: 0xe4dcc8, legs: 0xe4dcc8, over: 0x8a6a3a, hat: 0xc8b890, age: 0.6, dust: 0.5, build: [1, 1.13] }, { hands: 3, swing: 1 }),
   /** night shift at Kod-e Barq: shares his bread with the new man */
   worker: be(1004, 'man_c', 'Worker', { m: 'h_wool+c_plain~', knit: 0x2f3e55, shirt: 0x55524c, legs: 0x3a3c40, stubble: 0.8, age: 0.45, dust: 0.7, build: [1, 1.08] }, { hands: 4 }),
   /** night shift at Kod-e Barq: his wife lies in the clinic that hangs on the great switch */
   worker2: be(1005, 'man_a', 'Worker', { m: 'h_curly+c_coat~', shirt: 0x6e7278, legs: 0x33363c, over: 0x4a5560, skin: 0xe6d0be, stubble: 0.6, age: 0.3, dust: 0.6, build: [1.02, 0.97] }, { idle: 'idle_wait', swing: 0.9 }),
   /** "the Clerk", commander of Mazar: believes paper more than his eyes; narrow, pale, clean-shaven, bare head, the long coat buttoned, the band on his arm */
-  nazem: be(1006, 'man_b', 'Nazem', { m: 'h_short+c_chapan+b_chapan', skin: 0xf2e6dc, shirt: 0xe6e2d8, legs: 0x3c3c3e, over: SOOT, hat: INK, age: 0.55, dust: 0, build: [1.01, 0.88] }, { idle: 'idle', hands: 2, swing: 0.5, walk: 'walk_b', pace: 1.1, stoop: 0.06 }),
+  nazem: be(1006, 'man_b', 'Nazem', { m: 'h_hawk+c_chapan+b_chapan', skin: 0xf2e6dc, shirt: 0xe6e2d8, legs: 0x3c3c3e, over: SOOT, hat: INK, age: 0.55, dust: 0, build: [1.01, 0.88] }, { idle: 'idle', hands: 2, swing: 0.5, walk: 'walk_b', pace: 1.1, stoop: 0.06 }),
   /** speaks for the eleven technicians of the carriage: work-blue dress, grey scarf, arms crossed */
-  nasrin: be(1007, 'woman_a', 'Engineer Nasrin', { m: 'w_young+c_dress2', shirt: 0x6e7278, legs: 0x2e3038, wrap: 0x2c3c60, age: 0.4, dust: 0.3, build: [1, 1] }, { idle: 'idle_f', hands: 4 }),
+  nasrin: be(1007, 'woman_a', 'Engineer Nasrin', { m: 'w_slim+c_dress2', shirt: 0x6e7278, legs: 0x2e3038, wrap: 0x2c3c60, age: 0.4, dust: 0.3, build: [1, 1] }, { idle: 'idle_f', hands: 4 }),
   /** owns the horses at Balkh, seventy, decides alone: straight back, hands on her hips */
-  shirin: be(1008, 'woman_a', 'Bibi Shirin', { m: 'w_mother+c_dress2', shirt: 0x6a2e2a, legs: 0x4a3a30, wrap: 0xf0ece4, age: 1, dust: 0.3, build: [0.92, 1.02] }, { walk: 'walk_f2', idle: 'idle_f2', hands: 3, stoop: 0 }),
+  shirin: be(1008, 'woman_a', 'Bibi Shirin', { m: 'w_gran+c_dress2', shirt: 0x6a2e2a, legs: 0x4a3a30, wrap: 0xf0ece4, age: 1, dust: 0.3, build: [0.92, 1.02] }, { walk: 'walk_f2', idle: 'idle_f2', hands: 3, stoop: 0 }),
   /** her son, the best of the riders, talks little: lean, the rider's long coat */
   rustam: be(1009, 'man_c', 'Rustam', { m: 'h_wool+c_chapan', skin: 0xe0c8ae, shirt: 0x8a8272, legs: 0x4a4438, over: 0x5e3a30, stubble: 0.7, age: 0.12, dust: 0.5, build: [1.06, 0.95] }, { hands: 4, swing: 0.9 }),
   // Herat, missions 23 to 29 (looks from 1100 on)
   /** "the Teacher": one man above the roofs instead of a hundred guards; slim, straight, silver beard, light grey clothes, no ink on him */
-  shahbaz: be(1101, 'man_c', 'Shahbaz', { m: 'h_old+c_plain', shirt: 0xb6b8ba, legs: 0xb6b8ba, hat: 0xa4a6a8, stubble: 0.5, age: 0.8, dust: 0.15, build: [1.04, 0.92] }, { idle: 'idle', hands: 1, swing: 0.5, pace: 1.1, stoop: 0 }),
+  shahbaz: be(1101, 'man_c', 'Shahbaz', { m: 'h_stout+c_plain', shirt: 0xb6b8ba, legs: 0xb6b8ba, hat: 0xa4a6a8, stubble: 0.5, age: 0.8, dust: 0.15, build: [1.04, 0.92] }, { idle: 'idle', hands: 1, swing: 0.5, pace: 1.1, stoop: 0 }),
   /** owns the glass workshop, about fifty: mixes the colour and decides */
-  golnar: be(1102, 'woman_b', 'Golnar', { m: 'w_mother+c_dress2', shirt: 0x33363c, legs: 0x2e3038, wrap: 0x3e8a94, age: 0.6, dust: 0.25, build: [1, 1.1] }, { idle: 'idle_f2', hands: 3 }),
+  golnar: be(1102, 'woman_b', 'Golnar', { m: 'w_soft+c_dress2', shirt: 0x33363c, legs: 0x2e3038, wrap: 0x3e8a94, age: 0.6, dust: 0.25, build: [1, 1.1] }, { idle: 'idle_f2', hands: 3 }),
   /** twenty-four, leads the city's helpers, angry with good reason */
-  farid: be(1103, 'man_a', 'Farid', { m: 'man_a+c_plain', shirt: 0xdcd6c8, legs: 0x8a8478, hat: 0x8a7a60, stubble: 0.3, age: 0.03, dust: 0.3, build: [1.02, 0.92] }, { idle: 'idle_look', walk: 'walk_fast', swing: 1.1 }),
+  farid: be(1103, 'man_a', 'Farid', { m: 'h_broad+c_plain', shirt: 0xdcd6c8, legs: 0x8a8478, hat: 0x8a7a60, stubble: 0.3, age: 0.03, dust: 0.3, build: [1.02, 0.92] }, { idle: 'idle_look', walk: 'walk_fast', swing: 1.1 }),
 };
 /** The Dark Army by rank, looks 40 to 59 and 92 to 96. No uniform: each man in the clothes he came in, from any province. */
 export const ARMY = {
