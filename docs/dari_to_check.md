@@ -4460,3 +4460,18 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سر هر راه یک پیره‌دار | a guard on every path | Three Wrong Evenings |
 | بازار | Bazaar | Three Wrong Evenings |
 | از زیرخانه‌ها خبر ندارد! | He does not know the cellars! | Three Wrong Evenings |
+| سر ریل | On the train | the train (test room) |
+| راه برو، خیز بزن، با {E} از زینه‌ها بالا شو. از میان واگون‌ها می‌توانی خیز بزنی. | Walk, jump, climb the ladders with {E}. The gaps between the carriages can be jumped. | the train (test room) |
+| چنگک | The hook | the train (test room) |
+| چنگک تنها وقتی باز می‌شود که واگون‌ها به هم بخورند. وقتی ریل کمی برک می‌کند، به هم می‌خورند. | It opens only when the carriages push together. That is when the train brakes a little. | the train (test room) |
+| واگون تنها می‌رود | The carriage rolls alone | the train (test room) |
+| چرخ برک دستی را تاب بده تا ایستاد شود. | Turn the wheel of the hand brake to stop it. | the train (test room) |
+| چنگک را بکش | Pull the hook | the train (test room) |
+| شور نمی‌خورد. صبر کن تا واگون‌ها به هم بخورند. | It does not move. Wait until the carriages push together. | the train (test room) |
+| برک را تاب بده | Turn the brake | the train (test room) |
+| برک را رها کن | Let go of the brake | the train (test room) |
+| چنگک باز شد! | The hook is open! | the train (test room) |
+| محکم بگیر، کمی نزدیک‌تر | Hold on, a little closer | the train (test room) |
+| با {Space} خیز بزن! | Jump with {Space}! | the train (test room) |
+| بالا شو | Climb up | the train (test room) |
+| پایین شو | Climb down | the train (test room) |

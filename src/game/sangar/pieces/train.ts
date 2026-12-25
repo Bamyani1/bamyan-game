@@ -84,9 +84,12 @@ export class Train {
     if (hit) for (let i = 0; i < hit.length; i += 2) this.news.knock?.(W[hit[i]], hit[i + 1] > 0 ? 'pull' : 'push', abs(hit[i + 1]));
     this.support(dt); const u = this.speed; this.pat = this.at; this.at += u * dt;
     for (const w of W) { w.pz = w.z; const d = (w.v - u) * dt; if (abs(d) > 1e-7) { w.z += d; w.body.setTranslation({ x: this.x, y: this.y, z: w.z }, false); } }
-    for (const p of this.crew) { if (p.down && !p.limp) continue; const w = this.wagonAt(p.position); if (w && w !== this.frame && !p.limp) p.position.z += w.z - w.pz; else if (!w && p.position.y < this.y + 1.2) this.leave(p, u * dt); }
+    for (const p of this.crew) { if (p.down && !p.limp) continue; if (p.limp || p.down) this.posts.delete(p); else this.keep(p); const w = this.wagonAt(p.position); if (w && w !== this.frame && !p.limp) p.position.z += w.z - w.pz; else if (!w && p.position.y < this.y + 1.2) this.leave(p, u * dt); }
     this.sweep(u);
   }
+  private posts = new Map<Person, Wagon>();
+  /** Nobody steps off by himself: only a hit or a fall takes a man over the edge. */
+  private keep(p: Person) { const w = this.posts.get(p) ?? this.wagonAt(p.position); if (!w) return; this.posts.set(p, w); const q = p.position, l = w.half - 0.7; q.x = clamp(q.x, this.x - 1.25, this.x + 1.25); q.z = clamp(q.z, w.z - l, w.z + l); }
   /** What has fallen beside the line stays behind with the ground. */
   private leave(p: Person, d: number) {
     const L = p.limp as unknown as { pos?: THREE.Vector3; fall?: { doll: { p: Float64Array; x?: Float64Array }; who: { position: THREE.Vector3 } } } | null, D = L?.fall?.doll; if (D) for (let i = 2; i < D.p.length; i += 3) D.p[i] -= d; if (L?.pos && L.pos !== p.position) L.pos.z -= d; p.position.z -= d; if (!D) p.root.position.z -= d;
@@ -134,5 +137,5 @@ export class Train {
     const P = this.hero(), r = P.rig; if (!r || dt <= 0) return; const u = near ? near.v : this.speed, acc = clamp((u - this.wasV) / dt, -3, 3); this.wasV = u; this.leanA += (acc - this.leanA) * (1 - exp(-6 * dt)); if (!near || P.aboard || P.vehicle || !P.ground) return;
     /* rig.roll and pitch go back to rest at 7 and 6 a second (player.ts), so this much each picture holds them at the lean */ const side = this.sway(3, s, k, this.s0).roll * 2.4, back = this.leanA * 0.05, c = cos(P.yaw), n = sin(P.yaw); r.roll += (side * c - back * n) * (1 - exp(-7 * dt)); r.pitch += (back * c + side * n) * (1 - exp(-6 * dt));
   }
-  end() { for (const f of this.off) f(); for (const w of this.wagons) w.end(); this.land.end(); this.root.removeFromParent(); this.crew.clear(); this.props.clear(); }
+  end() { for (const f of this.off) f(); for (const w of this.wagons) w.end(); this.land.end(); this.root.removeFromParent(); this.crew.clear(); this.posts.clear(); this.props.clear(); }
 }
