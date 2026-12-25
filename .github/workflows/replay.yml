@@ -13,7 +13,7 @@ permissions: { contents: read }
 env: { BRANCH: '${{ inputs.branch || github.sha }}', MISSIONS: "${{ inputs.missions || 'dust' }}" }
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     outputs: { jobs: '${{ steps.list.outputs.jobs }}', sha: '${{ steps.list.outputs.sha }}' }
     steps:
       - uses: actions/checkout@v4
