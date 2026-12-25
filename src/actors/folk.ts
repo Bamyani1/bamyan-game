@@ -13,6 +13,7 @@ import { Meals } from './meals';
 import { Week } from './week';
 import { Shelter } from './shelter';
 import { Harvest } from './harvest';
+import type { Pair } from '../core/read';
 
 /** One thing after another; true when it is done. t: seconds since it began. While somebody walks to a place his steps wait. */
 export type Step = (dt: number, t: number) => boolean;
@@ -91,8 +92,8 @@ export class Folk {
   /** Moves the front; sometimes it jams, and the player can lend a hand. */
   private roller(s: Soul, f: Front, shut: boolean): Step[] {
     const F = this.fronts!; let jam = false, freed = false; /* the hero helps from the street: the keeper of a shallow shop stands inside, behind his goods */ const [hx, hz] = this.mid(f, 0.5, f.way ?? undefined), hold = new THREE.Vector3(hx, f.u.fy, hz); return [this.run(() => { this.hold(s, f, shut ? 1 : -1); F.shut(f, shut); const P = this.g.player; jam = !this.need && this.cool <= 0 && P.state === 'foot' && P.position.distanceTo(s.p.position) < 15 && this.amb.day.feel(s.p) >= 0 && !this.amb.day.quiet() && !this.g.ui.blocking; }),
-      (_d, t) => { if (jam && !freed && !this.need && f.to === (shut ? 1 : 0) && Math.abs(f.k - 0.45) < 0.08) { f.to = f.k; this.g.audio.play('gear', { pos: s.p.position, vol: 0.5 }); this.cool = 150; this.say(s, 'It is stuck again. Brother, give me a hand!', 'بیرار، کمک کو.');
-          const go = () => { freed = true; F.shut(f, shut); }; this.need = { s, label: 'Help with the shutter', at: () => hold, r: 2.6, t: 16, over: go, help: () => void this.lend(1.4, hold, () => { go(); this.thank(s, 'lift', shut ? 'Down it goes. God give you strong arms.' : 'Up it goes. God give you strong arms.', 'زنده باشی.'); }) }; }
+      (_d, t) => { if (jam && !freed && !this.need && f.to === (shut ? 1 : 0) && Math.abs(f.k - 0.45) < 0.08) { f.to = f.k; this.g.audio.play('gear', { pos: s.p.position, vol: 0.5 }); this.cool = 150; this.say(s, ['The shutter is stuck again. Brother, help me!', 'دروازه باز بند مانده. بیرار، کمک کو!']);
+          const go = () => { freed = true; F.shut(f, shut); }; this.need = { s, label: 'Help with the shutter', at: () => hold, r: 2.6, t: 16, over: go, help: () => void this.lend(1.4, hold, () => { go(); this.thank(s, 'lift', shut ? ['Now it is down. Thank you, may you live long!', 'حالا پایین شد. تشکر، زنده باشی!'] : ['Now it is up. Thank you, may you live long!', 'حالا بالا شد. تشکر، زنده باشی!']); }) }; }
         return (f.k === (shut ? 1 : 0) && (!jam || freed || f.to === (shut ? 1 : 0))) || t > 26; }, this.run(() => { s.p.act = null; if (f.to !== (shut ? 1 : 0)) F.shut(f, shut); })];
   }
   /** Locks up: out by the free way, shutter down, cover over the goods, home. */
@@ -119,17 +120,17 @@ export class Folk {
   // ---- the player lends a hand ----
   /** The hero bends to it for a moment. */
   async lend(secs: number, to: THREE.Vector3, then: () => void, lost?: () => void) { const P = this.g.player; P.setControl(false); P.yaw = Math.atan2(to.x - P.position.x, to.z - P.position.z); void P.play('pickup'); this.g.audio.play('cloth', { vol: 0.6 }); let off = false; const done = () => { if (off) return; off = true; this.lent = null; if (P.state === 'foot' || P.state === 'scripted') { void P.play(null); P.setControl(true); } }; this.lent = done; await new Promise((r) => setTimeout(r, secs * 1000)); if (off || P.state === 'dead') { done(); lost?.(); return; } done(); then(); }
-  thank(s: Soul, deed: string, en: string, fa?: string) { const D = this.amb.day; if (s.p.gone) return; D.turn(s.p, 2); D.note(s.p, deed); this.say(s, en, fa); s.p.greet(1.8); this.g.audio.play('chime', { vol: 0.5 }); this.g.ui.toast(D.name(s.p, s), 'He will remember your help.'); this.g.emit('folk:helped', { who: D.key(s.p) }); }
-  say(s: Soul, en: string, fa?: string) { const n = this.amb.day.name(s.p, s); s.p.said = n; void this.g.ui.say(n, en, this.g.settings.dari ? fa : undefined, 2.8); }
+  thank(s: Soul, deed: string, line: Pair) { const D = this.amb.day; if (s.p.gone) return; D.turn(s.p, 2); D.note(s.p, deed); this.say(s, line); s.p.greet(1.8); this.g.audio.play('chime', { vol: 0.5 }); this.g.ui.toast(D.name(s.p, s), 'He will remember your help.'); this.g.emit('folk:helped', { who: D.key(s.p) }); }
+  say(s: Soul, line: Pair) { const n = this.amb.day.name(s.p, s); s.p.said = n; void this.g.ui.say(n, line, undefined, 2.8); }
   /** A man with a load stumbles close by, and it lies in the road. */
   private spill() {
     const g = this.g, P = g.player.position, D = this.amb.day; const s = this.amb.souls.find((q) => q.job === 'carry' && !!q.p.held && !q.p.model.startsWith('woman') && !q.steps && D.feel(q.p) >= 0 && q.p.position.distanceTo(P) > 4 && q.p.position.distanceTo(P) < 12 && !q.p.fleeing && g.world.slopeAt(q.p.position.x, q.p.position.z) < 0.25); if (!s) return false; const p = s.p, o = p.held!.o as THREE.Mesh, a = p.yaw, x = p.position.x + Math.sin(a) * 1.1, z = p.position.z + Math.cos(a) * 1.1; if (this.amb.solid(x, z)) return false;
-    p.held = null; p.carry = 0; g.scene.attach(o); const y = g.world.floorAt(x, z, p.position.y + 0.3) + 0.14, from = o.position.clone(); let fall = 0, taken = false; this.cool = 170; void p.rig?.play('hit', { upper: true, speed: 1.1, fade: 0.1, fadeOut: 0.3 }); g.audio.play('sack', { pos: p.position, vol: 0.6 }); this.say(s, 'Ah! There goes my load.');
+    p.held = null; p.carry = 0; g.scene.attach(o); const y = g.world.floorAt(x, z, p.position.y + 0.3) + 0.14, from = o.position.clone(); let fall = 0, taken = false; this.cool = 170; void p.rig?.play('hit', { upper: true, speed: 1.1, fade: 0.1, fadeOut: 0.3 }); g.audio.play('sack', { pos: p.position, vol: 0.6 }); this.say(s, ['Oh no, my load fell down!', 'وای، بارم افتاد!']);
     const back = () => { g.scene.remove(o); p.root.add(o); o.rotation.set(0, 0, 0); p.held = { o, k: 'both', off: new THREE.Matrix4() }; p.carry = 1; s.job = 'carry'; s.road = -1; s.steps = undefined; };
     const again = () => { if (!taken) this.plan2(s, [this.walk(s, x, z, 0.55), this.run(() => void p.play('pickup')), this.wait(1), this.run(back)]); };
     this.plan(s, [(dt) => { fall = Math.min(1, fall + dt * 2.2); o.position.set(from.x + (x - from.x) * fall, from.y + (y - from.y) * fall * fall, from.z + (z - from.z) * fall); return fall >= 1; }, () => { p.look = o.position; return p.gone || !this.need; }]);
     this.need = { s, label: 'Pick it up for him', at: () => o.position, r: 1.9, t: 14, over: () => { if (p.gone) o.removeFromParent(); else again(); }, help: () => { taken = true; void this.lend(0.9, o.position, () => { if (p.gone) { o.removeFromParent(); return; } const H = g.player; H.carry(o); s.steps = [(_d, t) => { p.faceTo(H.position); return t > 60; }]; s.st = 0;
-      const drop = () => { taken = false; H.carry(null); if (p.gone) o.removeFromParent(); else { o.position.y = g.world.floorAt(o.position.x, o.position.z, o.position.y) + 0.14; this.plan2(s, [this.walk(s, o.position.x, o.position.z, 0.55), this.run(back)]); } }; this.need = { s, label: 'Give it back', at: () => p.position, r: 2.2, t: 40, over: drop, help: () => { H.carry(null); p.faceTo(null); if (p.gone) { o.removeFromParent(); return; } back(); this.thank(s, 'load', 'You have saved my back and my dinner.', 'تشکر، زنده باشی.'); } }; }, () => { taken = false; if (p.gone || !this.free) o.removeFromParent(); else again(); }); } };
+      const drop = () => { taken = false; H.carry(null); if (p.gone) o.removeFromParent(); else { o.position.y = g.world.floorAt(o.position.x, o.position.z, o.position.y) + 0.14; this.plan2(s, [this.walk(s, o.position.x, o.position.z, 0.55), this.run(back)]); } }; this.need = { s, label: 'Give it back', at: () => p.position, r: 2.2, t: 40, over: drop, help: () => { H.carry(null); p.faceTo(null); if (p.gone) { o.removeFromParent(); return; } back(); this.thank(s, 'load', ['Thank you for helping me, may you live long!', 'از کمکت تشکر، زنده باشی!']); } }; }, () => { taken = false; if (p.gone || !this.free) o.removeFromParent(); else again(); }); } };
     return true;
   }
   /** New steps for somebody who has some already. */
@@ -147,7 +148,7 @@ export class Folk {
     for (const s of [...this.amb.souls]) { const f = this.front(s); if (!f || s.job !== 'shop') continue; const away = P.distanceTo(s.p.position);
       if (!F.open(f, h) && !f.held && this.jobs < 7 && !(away < 9 && this.insideOf(f, P))) { this.close(s, f); continue; } if (!s.ate && !s.p.act && !f.held && h > 12.1 + roll(f.u, 47) * 1 && h < 13.6) this.lunch(s);
       // He has not forgiven the player: the shutter comes down when he is seen, and goes up again when he has left.
-      const cross = this.amb.day.feel(s.p) <= -3 && !this.insideOf(f, P); if (cross && away < 9 && f.to === 0 && !f.held && !this.need) { f.held = true; this.wary.add(f); F.shut(f, true); this.say(s, 'Not you. We are closed.'); } }
+      const cross = this.amb.day.feel(s.p) <= -3 && !this.insideOf(f, P); if (cross && away < 9 && f.to === 0 && !f.held && !this.need) { f.held = true; this.wary.add(f); F.shut(f, true); this.say(s, ['Not you! We are closed.', 'تو نی! دکان بسته است.']); } }
     /* down to his chest only: his goods stand outside, and others may still come */ for (const f of this.wary) if (f.to === 1 && f.k > 0.58) f.to = f.k;
     for (const f of this.wary) if (Math.hypot(P.x - f.u.x, P.z - f.u.z) > 26) { this.wary.delete(f); f.held = false; if (F.open(f, h)) F.shut(f, false); }
     if (this.jobs < 5) { const near: [number, Front][] = []; for (const f of F.list) { const d = Math.hypot(f.u.x - P.x, f.u.z - P.z), dh = f.hours[0] - h; if (d < NEAR && !f.held && f.k > 0.95 && dh < 0.35 && h < f.hours[1] && (dh > -0.4 || f.late > 0)) near.push([d, f]); }

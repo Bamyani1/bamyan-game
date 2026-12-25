@@ -7,11 +7,12 @@ import { fb } from '../../../world/heritage/lib';
 import type { Life } from '../index';
 import { mesh, std } from '../things';
 import { Meet } from './meet';
+import type { Pair } from '../../../core/read';
 const rnd = (a: number, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 /** The two springs that the open map shows beside Band-e Haibat (OpenStreetMap, natural=spring). A ring of stones and cold water: kneel down and drink. */
 export class Spring extends Meet {
   info: Info; r = 1.9; room: [number, number] = [1.4, 0.8]; private u = -1; private sips = 0; private water: THREE.Mesh | null = null; private said = false;
-  constructor(L: Life, id: string, private at0_: [number, number], private lines: string[]) { super(L); this.info = { id, title: id === 'shafa' ? 'Shafa spring' : 'A spring', dari: '', icon: 'fountain', note: 'Cold water out of the ground.' }; }
+  constructor(L: Life, id: string, private at0_: [number, number], private lines: Pair[]) { super(L); this.info = { id, title: id === 'shafa' ? 'Shafa spring' : 'A spring', dari: '', icon: 'fountain', note: 'Cold water out of the ground.' }; }
   find(): Spot { const [x, z] = this.at0_, w = this.g.world, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (!w.known(x, z)) return here; const s = this.L.clearing('spring_' + this.info.id, x, z); return s; }
   can() { return this.g.sky.look.cold < 0.75; }
   label() { return 'Drink from the spring'; }
@@ -23,7 +24,7 @@ export class Spring extends Meet {
   idle(_dt: number, d: number) { this.hum('ditch', d < 14 ? 0.35 : 0, this.w(0, 0.1, 0.95)); if (this.water) this.water.position.y += Math.sin(this.g.time * 2.4) * 0.00003; }
   begin() { this.u = 0; this.sips = 0; this.said = false; this.at = { x: 0, z: 0.1, yaw: 0 }; this.look([[1.5, 1.25, -0.7], [-1.5, 1.25, -0.7], [1.6, 1.4, 1.6]], [0, 0.45, 0.7], 46); }
   tick(dt: number) {
-    if (this.u >= 0) { const o = this.u; this.u += dt / 2.1; if (o < 0.3 && this.u >= 0.3) this.g.audio.play('step_water', { pos: this.w(0, 0.1, 0.9), vol: 0.35, rate: 1.4 }); if (o < 0.66 && this.u >= 0.66) { this.g.audio.play('sip', { pos: this.g.player.position }); this.sips++; this.L.rest(6); this.g.player.heal(12); } if (this.u >= 1) { this.u = -1; if (!this.said) { this.said = true; const n = this.mem.n; void this.g.ui.say('Jan Mohsen', this.lines[Math.min(n, this.lines.length - 1)], undefined, 4); if (!this.closed) this.remember(); } } } else if (this.g.input.pressed('KeyE')) this.u = 0;
+    if (this.u >= 0) { const o = this.u; this.u += dt / 2.1; if (o < 0.3 && this.u >= 0.3) this.g.audio.play('step_water', { pos: this.w(0, 0.1, 0.9), vol: 0.35, rate: 1.4 }); if (o < 0.66 && this.u >= 0.66) { this.g.audio.play('sip', { pos: this.g.player.position }); this.sips++; this.L.rest(6); this.g.player.heal(12); } if (this.u >= 1) { this.u = -1; if (!this.said) { this.said = true; const n = this.mem.n; void this.g.ui.say('Jan Mohsen', this.lines[Math.min(n, this.lines.length - 1)]); if (!this.closed) this.remember(); } } } else if (this.g.input.pressed('KeyE')) this.u = 0;
     this.L.ui.panel({ title: this.info.title, note: `Energy ${Math.round(this.L.energy)} of 100`, main: this.u < 0 ? ['E', 'Drink again'] : undefined, keys: [['X', 'Get up']] });
   }
   pose(_r: Rig, h: Hands) { h.crouch(0.95); const u = this.u < 0 ? 0 : this.u, down = ease(u / 0.25) * (1 - ease((u - 0.38) / 0.2)), k = ease((u - 0.42) / 0.2) * (1 - ease((u - 0.85) / 0.15)); h.bend(0.35 + 0.4 * down); h.look = -0.45 + 0.4 * k; for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * (0.16 - 0.11 * Math.max(down, k)), 0.5 - 0.34 * down + 0.42 * k, 0.42 + 0.14 * down - 0.17 * k), { f: V(-q * 0.35, 0.1, 1), n: V(-q * 0.35, 1, 0), grip: 0.35, quick: 14 }); } }

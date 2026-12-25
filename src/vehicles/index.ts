@@ -17,7 +17,7 @@ import { clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = { wagon: 'Corolla estate', jeep: 'jeep', surf: 'Hilux Surf', minibus: 'minibus', jingle: 'painted truck', tanker: 'water tanker', tractor: 'tractor', bicycle: 'bicycle', roller: 'road roller' };
 const name = (c: Car) => (c.kind === 'taxi' ? NAMES.taxi : LOOKS[c.look] ?? NAMES[c.kind]);
 const NAMES: Record<VehicleKind, string> = { corolla: 'Corolla', taxi: 'taxi', hilux: 'pickup', police: 'patrol pickup', van: 'van', truck: 'truck', motorbike: 'motorbike', zarang: 'zarang' };
-const GRUMBLES: [string, string][] = [['Hey! Where are you going with my car?', 'او بچه! موتر مرا کجا می‌بری؟'], ['Brother, that is my bread! Bring it back!', 'برادر، نان من از همین است! پس بیارش!'], ['Have you no shame? Stop!', 'شرم نداری؟ ایستاد شو!'], ['By God, not a scratch on it!', 'به خدا، یک خط هم نیفتد!']];
+const GRUMBLES: [string, string][] = [['Hey! Where are you going with my car?', 'او بچه! موترم را کجا می‌بری؟'], ['Brother, I earn my bread with it! Bring it back!', 'برادر، نان مه از همین است! پس بیارش!'], ['Have you no shame? Stop!', 'شرم نداری؟ ایستاد شو!'], ['Be careful with it! Not one scratch!', 'احتیاطش کن! یک خط هم سرش نیفتد!']];
 export function create(g: Game): System {
   let dash!: Dash, tank!: Tank;
   const list: Car[] = []; const v = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); const camP = new THREE.Vector3(); let ready = false;

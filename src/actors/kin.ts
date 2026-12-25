@@ -3,6 +3,10 @@ import type { Folk } from './folk';
 interface One { key: string; name: string; x: number; z: number; s: number; trade: string }
 /** `they` is what somebody calls the other one: "my brother Daud". */
 export interface Tie { to: One; they: string }
+const TIES: Record<string, string> = { brother: 'برادرم', cousin: 'بچه کاکایم', father: 'پدرم', son: 'پسرم', 'old friend': 'رفیقم', neighbour: 'همسایه‌ام' };
+const NAMES: Record<string, string> = { Karim: 'کریم', Nabi: 'نبی', Hamid: 'حمید', Yasin: 'یاسین', Latif: 'لطیف', Rahim: 'رحیم', Anwar: 'انور', Sabir: 'صابر', Jawad: 'جواد', Zaman: 'زمان', Esmat: 'عصمت', Qasim: 'قاسم', Habib: 'حبیب', Naim: 'نعیم', Daud: 'داوود', 'Baba Sher': 'بابه شیر', 'Baba Gul': 'بابه گل', 'Baba Ewaz': 'بابه عوض', 'Baba Juma': 'بابه جمعه', 'Baba Nur': 'بابه نور' };
+/** "my brother Daud" in Dari, from "brother Daud". */
+export function kinFa(who: string) { const t = Object.keys(TIES).find((k) => who.startsWith(k + ' ')); return t ? `${TIES[t]} ${NAMES[who.slice(t.length + 1)] ?? ''}`.trim() : who; }
 const old = (n: string) => n.startsWith('Baba');
 export class Kin {
   private ties: Map<string, Tie[]> | null = null;
