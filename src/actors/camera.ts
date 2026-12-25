@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
+import { link } from '../combat/view/link';
+import { next } from '../core/next';
 import type { CameraRig, CameraShot, Game } from '../core/types';
+import { Eyes, body } from './view_eyes';
+import { clamp, lens as between } from './view_math';
+import { Behind } from './view_walk';
 
 /** What the camera follows this frame. */
 export interface Subject {
@@ -81,7 +86,8 @@ const _a = new THREE.Vector3(),
 const HIDES = SOLID | G.COVER,
   ID = { x: 0, y: 0, z: 0, w: 1 },
   _k = new THREE.Vector3(),
-  _kq = new THREE.Quaternion();
+  _kq = new THREE.Quaternion(),
+  _kf = new THREE.Vector3();
 /** Smooth noise between -1 and 1: the same for the same time, so that a shake is the same in every test. */
 const hash = (i: number, s: number) => {
     const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453;
@@ -126,12 +132,12 @@ export class Camera implements CameraRig {
   /** V does something else now */ keep = false;
   /** 0 near, 1 far, 2 first person */ view = 1;
   private ball = new RAPIER.Ball(0.2);
-  private feeler = new RAPIER.Ball(0.12);
+  feeler = new RAPIER.Ball(0.12);
   private sy = 0;
   private sp = -0.12;
-  private pivot = new THREE.Vector3();
-  private dist = 3.4;
-  private clear = 3.4;
+  pivot = new THREE.Vector3();
+  dist = 3.4;
+  clear = 3.4;
   private fov = 60;
   private side = 0.45;
   private idle = 0;
@@ -184,14 +190,42 @@ export class Camera implements CameraRig {
   private vs = { v: 0 };
   private follow = new THREE.Vector3();
   private shift = new THREE.Vector3();
-  private want = 3.5;
+  want = 3.5;
   private want0 = 3.5;
   private lastYaw = 0;
   private spin = 0;
+  /** The new version (core/next.ts): what the hero tells, his eyes, the view behind him. */ readonly me = body();
+  readonly own = new Eyes();
+  private back = new Behind(this);
   constructor(private g: Game) {
     if (g.q.get('cam')) this.mode = 'free';
+    if (next.can) g.on('next:change', () => this.anew());
+  }
+  private anew() {
+    this.own.reset();
+    this.view = 1;
+    this.eye = null;
+    this.scope = 0;
+    this.speed = null;
+    this.keep = false;
+    this.off.yaw = this.off.pitch = this.off.roll = 0;
+    this.lean.set(0, 0, 0);
+    this.leanTo = this.turnTo = this.liftTo = 0;
+    this.hand = 1;
+    this.kp.set(0, 0, 0);
+    this.kv.set(0, 0, 0);
+    this.kz = this.kzv = this.trauma = 0;
+    this.snap = true;
+  }
+  get world() {
+    return this.g.world;
+  }
+  /** the smaller side of the room he is in, metres; 0 outside */ get roomSound() {
+    const R = this.g.world.roomSound;
+    return R?.kind ? Math.min(R.w, R.d) : 0;
   }
   get first() {
+    if (next.on && !this.wasV && this.mode === 'follow') return this.own.k >= 1;
     return this.mode === 'photo' || (this.mode === 'follow' && this.view === 2 && !this.eye);
   }
   /** Free metres behind the shoulder. */ get room3() {
@@ -292,7 +326,10 @@ export class Camera implements CameraRig {
       this.gNew = false;
       this.gRound = null;
       const L = c.position.distanceTo(this.gp);
-      if (this.gOut && (this.first || (this.eye && this.eye.k > 0.3) || L > 12 || this.g.player.position.distanceToSquared(this.gHero) > 2.25)) {
+      if (
+        this.gOut &&
+        (this.first || (this.eye && this.eye.k > 0.3) || (next.on && this.own.k > 0) || L > 12 || this.g.player.position.distanceToSquared(this.gHero) > 2.25)
+      ) {
         this.gl = 0;
         return;
       }
@@ -380,9 +417,9 @@ export class Camera implements CameraRig {
       p = q?.point;
     return !!q && !q.isInside && Math.hypot(p!.x - this.start.x, p!.y - this.start.y, p!.z - this.start.z) > 0.21;
   };
-  /** the last sweep met something the view may pass for a moment: a car, a roof of cloth or goods */ private car = false;
+  /** the last sweep met something the view may pass for a moment: a car, a roof of cloth or goods */ car = false;
   /** Free distance along a ray for a small ball. */
-  private sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball, mask: number = this.wasV ? HIDES : HIDES | G.SHELF | G.VEHICLE) {
+  sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball, mask: number = this.wasV ? HIDES : HIDES | G.SHELF | G.VEHICLE) {
     /* on foot the view also stays out of cars and trucks */
     const o = this.start;
     o.x = from.x;
@@ -406,7 +443,7 @@ export class Camera implements CameraRig {
     return h ? Math.max(0, h.time_of_impact - 0.02) : max;
   }
   /** Free length from the hero's head to a place `len` behind the shoulder: the boom starts inside him, never in what he brushes past. Its direction stays in _l. */
-  private boom(yaw: number, pitch: number, side: number, len: number, from = this.pivot) {
+  boom(yaw: number, pitch: number, side: number, len: number, from = this.pivot) {
     const c = Math.cos(pitch);
     _l.set(-Math.sin(yaw) * c * len - Math.cos(yaw) * side, -Math.sin(pitch) * len, -Math.cos(yaw) * c * len + Math.sin(yaw) * side);
     const L = _l.length();
@@ -417,17 +454,17 @@ export class Camera implements CameraRig {
   private rear = 0;
   private turn = 0;
   private lift = 0;
-  private turnTo = 0;
-  private liftTo = 0;
-  private hand = 1;
+  turnTo = 0;
+  liftTo = 0;
+  hand = 1;
   private probe = 0;
-  /** Where his head will be in the next moment: the view is already turned when he steps behind something. */ private soon = new THREE.Vector3();
+  /** Where his head will be in the next moment: the view is already turned when he steps behind something. */ soon = new THREE.Vector3();
   /** Free length of the boom for a view turned by `t` and raised by `l`. */
   private room(yaw: number, t: number, l: number, need: number, s = 1) {
     return this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, this.soon);
   }
   /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. */
-  private avoid(yaw: number) {
+  avoid(yaw: number) {
     const need = 2.5 - 1.1 * this.inside,
       was = this.turnTo || this.liftTo || this.hand < 0;
     if (this.room(yaw, 0, 0, need + (was ? 0.3 : 0)) >= need - 0.05 + (was ? 0.3 : 0)) {
@@ -501,21 +538,30 @@ export class Camera implements CameraRig {
       inp = g.input,
       m = inp.mouse,
       blocked = g.ui.blocking === true || !g.started,
-      k = 0.0021 * (g.settings.sens || 1) * (this.mode === 'photo' ? 1 / this.zoom : (this.speed ?? 1 - 0.42 * this.scope));
+      fresh = next.on && !this.wasV && this.mode === 'follow',
+      k =
+        0.0021 *
+        (g.settings.sens || 1) *
+        (fresh ? (link.gun.out ? link.gun.speed : 1) : this.mode === 'photo' ? 1 / this.zoom : (this.speed ?? 1 - 0.42 * this.scope));
     if (!blocked) {
       if (m.dx || m.dy) this.idle = 0;
       else this.idle += dt;
       this.yaw -= m.dx * k;
       this.pitch -= m.dy * k * (g.settings.invertY ? -1 : 1);
-      if (inp.pressed('KeyV') && this.mode === 'follow' && !this.keep) {
+      if (inp.pressed('KeyV') && this.mode === 'follow' && !this.keep && !fresh) {
         this.view = (this.view + 1) % 3;
         this.snap = this.view !== 1;
       }
     }
-    this.pitch = Math.max(-1.25, Math.min(this.first || this.eye ? 1.25 : 0.85, this.pitch));
+    this.pitch = Math.max(-1.25, Math.min(this.first || this.eye || (fresh && this.own.k > 0) ? 1.25 : 0.85, this.pitch));
   }
   /** Light smoothing: enough to hide mouse steps, not enough to feel late. */
   private settle(dt: number) {
+    if (next.on && !this.g.input.usingPad) {
+      /* a mouse is steady by itself */ this.sy = this.yaw;
+      this.sp = this.pitch;
+      return;
+    }
     dt /= this.g.rate || 1;
     /* the hand turns the view at its own speed in a slow moment */ const k = this.view === 2 || this.eye ? 60 : 32 + 28 * this.scope;
     this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-k * dt));
@@ -527,16 +573,16 @@ export class Camera implements CameraRig {
   }
   /** The view of this frame, before anything is posed; `look()` tells where it goes. */
   ahead(dt: number) {
-    if (this.mode !== 'follow') return;
+    if (this.mode !== 'follow' || (next.on && this.turned)) return;
     this.steer(dt);
     this.settle(dt);
     this.turned = true;
   }
   get lookYaw() {
-    return this.sy + this.off.yaw;
+    return this.sy + (next.on ? link.gun.kick.yaw : this.off.yaw);
   }
   get lookPitch() {
-    return this.sp + this.off.pitch;
+    return this.sp + (next.on ? link.gun.kick.pitch : this.off.pitch);
   }
   /** Turns the view by so much at once, without smoothing. */ nudge(yaw: number, pitch: number) {
     this.yaw += yaw;
@@ -544,7 +590,100 @@ export class Camera implements CameraRig {
     this.pitch += pitch;
     this.sp += pitch;
   }
+  /** New version, on foot, before arms and body are posed: hand, view, and where his eyes are (link.cam). */
+  sight(dt: number) {
+    if (this.mode !== 'follow') return this.own.reset();
+    this.ahead(dt);
+    if (this.snap) this.own.settle();
+    this.own.step(dt, this.me, this.sy, this.sp);
+  }
+  /** Way from the view behind him to his eyes, 0..1: round beside the ear on the side where the view stands. */
+  private path(k: number, eye: THREE.Vector3, out: THREE.Vector3) {
+    const A = this.back.pos;
+    if (k <= 0) return out.copy(A);
+    if (k >= 1) return out.copy(eye);
+    const s = Math.sin(this.sy),
+      c = Math.cos(this.sy),
+      o = (eye.x - A.x) * -c + (eye.z - A.z) * s > 0.05 ? -1 : 1,
+      i = 1 - k,
+      a = i * i * i,
+      b = 3 * i * i * k,
+      d = 3 * i * k * k,
+      e = k * k * k + d;
+    /* a curve over two points beside him: 0.27 m out where it is 40 % on its way, 0.32 at the ear */ const x = b * 0.27 + d * 0.32,
+      z = -d * 0.12;
+    out.set(
+      A.x * (a + 0.6 * b) + eye.x * (e + 0.4 * b) - c * o * x + s * z,
+      A.y * (a + 0.6 * b) + eye.y * (e + 0.4 * b),
+      A.z * (a + 0.6 * b) + eye.z * (e + 0.4 * b) + s * o * x + c * z,
+    );
+    /* never through a wall: from his neck, which the view behind him sees, and more and more from his eyes */ const from = _kf.lerpVectors(
+        this.back.neck,
+        eye,
+        k,
+      ),
+      n = _k.subVectors(out, from),
+      l = n.length();
+    return l < 0.02 ? out : out.copy(from).addScaledVector(n.multiplyScalar(1 / l), this.sweep(from, n, l, this.feeler));
+  }
+  private hop = 0;
+  private hopP = new THREE.Vector3();
+  private hopF = 50;
+  private unseen = true;
+  private near = 9;
+  /** The picture of the new version on foot. */
+  private fresh(dt: number, s: Subject, back: number) {
+    const cam = this.g.camera,
+      E = this.own,
+      B = this.back,
+      gun = link.gun,
+      k = E.k,
+      eye = _a.copy(E.eye).add(gun.lean);
+    if (k < 1) B.step(dt, this.me, s, this.sy + back, this.sp, this.snap || this.unseen);
+    this.unseen = k >= 1;
+    if (k >= 1) this.dist = 3;
+    /* on the way what lies in the middle of the picture stays there */ if (k !== E.was) {
+      const o = this.path(E.was, eye, _b),
+        t = B.turn * (1 - E.was),
+        y = this.sy + t,
+        p = this.sp - B.lift * (1 - E.was),
+        d = _f.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)),
+        skip = Math.max(0, _r.subVectors(eye, o).dot(d) + 0.15),
+        hit = this.g.physics.raycast(_r.copy(o).addScaledVector(d, skip), d, 200, SOLID | G.VEHICLE | G.PROP | G.NPC),
+        A = d.multiplyScalar(skip + (hit ? hit.dist : 200)).add(o);
+      if (A.distanceToSquared(eye) > 1) {
+        const to = A.sub(this.path(k, eye, _r)),
+          dy = wrap(Math.atan2(to.x, to.z) - B.turn * (1 - k) - this.sy),
+          dp = Math.asin(clamp(to.y / to.length(), -1, 1)) + B.lift * (1 - k) - this.sp;
+        if (Math.abs(dy) < 0.6 && Math.abs(dp) < 0.6) {
+          this.nudge(dy, dp);
+          E.shifted(dy, dp);
+        }
+      }
+    }
+    this.path(k, eye, cam.position);
+    this.near = cam.position.distanceTo(eye);
+    let f = between(B.fov, between(next.lens, gun.lens, gun.ads), k);
+    if (this.hop > 0) {
+      /* out of a car it glides over */ this.hop = this.snap ? 0 : Math.max(0, this.hop - dt / 0.7);
+      const h = this.hop * this.hop * (3 - 2 * this.hop);
+      cam.position.lerp(this.hopP, h);
+      f += (this.hopF - f) * h;
+    }
+    this.dry();
+    this.look(this.sy + back * (1 - k) + B.turn * (1 - k) + gun.kick.yaw, this.sp - B.lift * (1 - k) + gun.kick.pitch + E.nod * k);
+    this.setFov(f, 0.2 - 0.15 * Math.min(1, k * 1.6));
+    this.base = f;
+    cam.rotateZ(gun.kick.roll + E.roll * k);
+    this.third.copy(B.pos);
+    this.snap = false;
+    this.applyShake(dt);
+  }
   update(dt: number, s: Subject) {
+    this.frameOf(dt, s);
+    if (next.on) link.placed?.(dt);
+  }
+  private frameOf(dt: number, s: Subject) {
     const g = this.g,
       inp = g.input,
       cam = g.camera;
@@ -565,6 +704,13 @@ export class Camera implements CameraRig {
       this.wasV = s.vehicle;
       this.idle = 9;
       this.before = this.view;
+      if (next.on) {
+        this.own.reset();
+        this.unseen = true;
+        this.hop = this.snap || s.vehicle ? 0 : 1;
+        this.hopP.copy(cam.position);
+        this.hopF = cam.fov;
+      }
       if (s.vehicle) this.lag = 0;
       this.glide = this.snap ? 0 : 1;
       this.want0 = this.want;
@@ -585,6 +731,7 @@ export class Camera implements CameraRig {
       this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt);
     }
     if (!ready) this.settle(dt);
+    if (next.on && !s.vehicle) return this.fresh(dt, s, back);
     const E = !s.vehicle && this.mode === 'follow' ? this.eye : null,
       ek = E ? E.k : 0;
     if (this.view === 2 && E) {
@@ -809,6 +956,7 @@ export class Camera implements CameraRig {
   /** True when the camera sits so close that the hero would fill the screen. */
   /** Work looks out of his own eyes for a while. */ eyes = false;
   get tight() {
+    if (next.on && !this.wasV && this.mode === 'follow') return this.eyes || this.near < (this.own.k > 0 ? 0.5 : 0.62);
     return this.eyes || (this.mode === 'follow' && this.view !== 2 && this.dist < 0.75 && !(this.eye && this.eye.k > 0.3));
   }
   private look(yaw: number, pitch: number) {
@@ -893,10 +1041,10 @@ export class Camera implements CameraRig {
   /** The last word on the picture of this frame: the glide between a scene and play, the push, the shake. The settings scale push and shake; at Off nothing of them is left. */
   private applyShake(dt: number) {
     const c = this.g.camera,
-      S = Math.max(0, Math.min(1, this.g.settings.shake ?? 1));
+      S = Math.max(0, Math.min(1, this.g.settings.shake ?? 1)) * (next.on ? next.bob : 1);
     if (this.gl > 0) this.arrive(dt);
     this.shot = false;
-    if (this.off.roll) c.rotateZ(this.off.roll);
+    if (this.off.roll && !next.on) c.rotateZ(this.off.roll);
     let df = this.frame.fov * (1 - this.scope);
     if (this.kp.lengthSq() + this.kv.lengthSq() + this.kz * this.kz + this.kzv * this.kzv > 1e-9) {
       /* a spring that is stiff on the way out and soft on the way back */ for (let left = dt; left > 1e-5;) {
