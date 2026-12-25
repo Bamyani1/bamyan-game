@@ -3213,6 +3213,62 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یکی کم شد. | One less. | Friends |
 | زیاد استند. کمی پس می‌روم. | Too many. I go back a little. | Friends |
 | اینجا کسی نماند. | Nobody left here. | Friends |
+| کندز | Kunduz | The Listening Van |
+| تالقان | Taloqan | The Listening Van |
+| فیض‌آباد | Faizabad | The Listening Van |
+| پل خمری | Pul-e Khumri | The Listening Van |
+| ایبک | Aybak | The Listening Van |
+| شبرغان | Sheberghan | The Listening Van |
+| میمنه | Maimana | The Listening Van |
+| قلعه نو | Qala-e Naw | The Listening Van |
+| فراه | Farah | The Listening Van |
+| زرنج | Zaranj | The Listening Van |
+| لشکرگاه | Lashkargah | The Listening Van |
+| قندهار | Kandahar | The Listening Van |
+| غزنی | Ghazni | The Listening Van |
+| گردیز | Gardez | The Listening Van |
+| جلال‌آباد | Jalalabad | The Listening Van |
+| چاریکار | Charikar | The Listening Van |
+| زنگ زده: (…) شهر از (…) شهر | Towns called: (…) of (…) | The Listening Van |
+| زنگ زده: ۱ شهر از ۱ شهر | Towns called: 1 of 1 | The Listening Van |
+| به … زنگ بزن | Call ( | The Listening Van |
+| به undefined زنگ بزن | Call undefined | The Listening Van |
+| گوشی را بگذار | Hang up | The Listening Van |
+| …: زنگ می‌خورد | (: it rings | The Listening Van |
+| undefined: زنگ می‌خورد | undefined: it rings | The Listening Van |
+| …: (…) ثانیه دیگر | (: (…) seconds more | The Listening Van |
+| undefined: ۱ ثانیه دیگر | undefined: 1 seconds more | The Listening Van |
+| بعدی: … | Next: ( | The Listening Van |
+| بعدی: undefined | Next: undefined | The Listening Van |
+| … خبر شد | ( knows it now | The Listening Van |
+| undefined خبر شد | undefined knows it now | The Listening Van |
+| … همه گپ را نشنید. باز زنگ بزن. | ( did not hear everything. Call again. | The Listening Van |
+| undefined همه گپ را نشنید. باز زنگ بزن. | undefined did not hear everything. Call again. | The Listening Van |
+| سیم گوشی تا همین‌جا می‌رسد. زنگ قطع شد. | The cord ends here. The call is cut. | The Listening Van |
+| موتر شنود | Listening van | The Listening Van |
+| موتر دور است | The van is far away | The Listening Van |
+| موتر چند کوچه دورتر است | The van is a few lanes away | The Listening Van |
+| موتر در کوچه پهلو است | The van is in the next lane | The Listening Van |
+| موتر بسیار نزدیک است | The van is very near | The Listening Van |
+| یک تلفون را می‌شنود | It hears a telephone | The Listening Van |
+| نزدیک است پیدایت کند | It has almost found you | The Listening Van |
+| عقربه ایستاد. گوشی را بگذار! | The arrow stands still. Hang up! | The Listening Van |
+| تلفون دیگر را می‌شنود | It hears the other telephone | The Listening Van |
+| موتر شنود | The Listening Van | The Listening Van |
+| یک آزمایش در کوچه‌های بامیان | A trial in the lanes of Bamyan | The Listening Van |
+| یک موتر لشکر تاریک تلفون ترا می‌پالد. پیش از این که پیدایت کند، به ده شهر زنگ بزن. | A van of the Dark Army looks for your telephone. Call ten towns before it finds you. | The Listening Van |
+| از این تلفون به پنج شهر زنگ بزن | Call five towns from this telephone | The Listening Van |
+| وقتی عقربه سر موتر بایستد، ترا یافته است. پیش از آن گوشی را بگذار و باش تا موتر برود. | When the arrow on the van stands still, it has found you. Hang up before that, and wait until it drives on. | The Listening Van |
+| برو پیش تلفون دوم | Go to the second telephone | The Listening Van |
+| حالا این کوچه را می‌شناسند. تلفون بعدی دورتر در شرق است. | They know this lane now. The next telephone stands farther east. | The Listening Van |
+| به پنج شهر آخر زنگ بزن | Call the last five towns | The Listening Van |
+| {2} را بزن: یک رفیق از تلفون دیگر گپ می‌زند و عقربه آن طرف می‌گردد | Press {2}: a friend speaks on another telephone, and the arrow turns there | The Listening Van |
+| تلفون | Telephone | The Listening Van |
+| موتر تلفون ترا یافت | The van has found your telephone | The Listening Van |
+| به صدای موتر گوش کن. هرچه تیزتر صدا بدهد، زودتر پیدایت می‌کند. به وقت گوشی را بگذار و پسان باز زنگ بزن. | Listen to the van. The quicker it pips, the nearer it is to finding you. Hang up in time, then call again. | The Listening Van |
+| هر ده شهر خبر شدند | All ten towns know it | The Listening Van |
+| وقت | Time | The Listening Van |
+| زنگ‌های قطع‌شده | Calls cut | The Listening Van |
 | گرگک | Gorgak | The Night They Came |
 | شبی که آمدند | The Night They Came | The Night They Came |
 | شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
@@ -4473,7 +4529,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | باز {Z} را بزن: پس پیش تو می‌آیند | Look at nothing near and press {Z}: they come back to you | Three Hills |
 | نقشه | Plan | Three Hills |
 | توپ‌هایی که ترا دیدند | Crews that saw you | Three Hills |
-| وقت | Time | Three Hills |
 | داوود | Daud | Three Wrong Evenings |
 | دریور | the driver | Three Wrong Evenings |
 | سیما | Sima | Three Wrong Evenings |
