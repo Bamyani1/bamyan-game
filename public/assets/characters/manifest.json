@@ -394,7 +394,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 248,
+   "sizeKB": 258,
    "lod1": {
     "file": "w_soft_lod1.glb",
     "triangles": 949,
@@ -407,7 +407,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 248,
+   "sizeKB": 255,
    "lod1": {
     "file": "w_slim_lod1.glb",
     "triangles": 949,
@@ -420,7 +420,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 248,
+   "sizeKB": 252,
    "lod1": {
     "file": "w_wide_lod1.glb",
     "triangles": 949,
@@ -433,7 +433,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 248,
+   "sizeKB": 253,
    "lod1": {
     "file": "w_firm_lod1.glb",
     "triangles": 949,
@@ -446,7 +446,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 248,
+   "sizeKB": 276,
    "lod1": {
     "file": "w_gran_lod1.glb",
     "triangles": 949,
@@ -459,7 +459,7 @@
    "height": 1.768,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 304,
+   "sizeKB": 327,
    "lod1": {
     "file": "h_thin_lod1.glb",
     "triangles": 949,
@@ -472,7 +472,7 @@
    "height": 1.757,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 327,
+   "sizeKB": 337,
    "lod1": {
     "file": "h_stout_lod1.glb",
     "triangles": 949,
@@ -481,11 +481,11 @@
   },
   "h_grey": {
    "file": "h_grey.glb",
-   "triangles": 5464,
+   "triangles": 5014,
    "height": 1.768,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 352,
+   "sizeKB": 312,
    "lod1": {
     "file": "h_grey_lod1.glb",
     "triangles": 949,
@@ -498,7 +498,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 474,
+   "sizeKB": 497,
    "lod1": {
     "file": "h_white_lod1.glb",
     "triangles": 949,
@@ -511,7 +511,7 @@
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 472,
+   "sizeKB": 462,
    "lod1": {
     "file": "h_hawk_lod1.glb",
     "triangles": 949,
@@ -524,7 +524,7 @@
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 464,
+   "sizeKB": 471,
    "lod1": {
     "file": "h_jaw_lod1.glb",
     "triangles": 949,
@@ -537,7 +537,7 @@
    "height": 1.757,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 324,
+   "sizeKB": 317,
    "lod1": {
     "file": "h_broad_lod1.glb",
     "triangles": 949,
