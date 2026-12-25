@@ -9,7 +9,7 @@ import { ARMS } from './words';
 const MODEL = 'vehicles/buggy_gun.glb', MOST = 260;
 /** In Sangar every buggy near the player carries its two guns; in the old story none does. */
 export class Arms {
-  list: Turret[] = []; private made: THREE.Object3D[] = []; private busy = false; private sight: Sight | null = null; private t = 0;
+  list: Turret[] = []; private made: THREE.Object3D[] = []; private busy = false; private sight: Sight | null = null; private t = 0; private told = false;
   constructor(private g: Game, private shots: Shots & { update?(dt: number): void; clear?(): void } = new Plain(g)) {}
   /** One pair, prepared while the game loads. */
   async warm() { const o = await this.g.assets.instance(MODEL); if (o) this.made.push(o); return o ? [o] : []; }
@@ -17,6 +17,7 @@ export class Arms {
   update(dt: number, on: boolean) {
     const g = this.g; if (!on) { if (this.list.length) this.clear(); return; } if ((this.t -= dt) <= 0) { this.t = 0.4; this.find(); }
     const v = g.player.vehicle, mine = this.of(v), keys = !!mine && g.player.state === 'vehicle' && !g.ui.blocking; g.input.armed = !!mine; if (mine && mine.low && Math.abs(v!.speed) < 1 && v!.position.distanceTo(mine.home) < 9) { mine.fill(); g.audio.play('belt_in', { pos: v!.position }); g.ui.toast(ARMS.full.join('|')); } if (dt > 0) { for (const t of this.list) t.update(dt, keys && t === mine); this.shots.update?.(dt); }
+    if (keys && !this.told) { this.told = true; g.ui.toast(ARMS.title.join('|'), ARMS[g.input.usingPad ? 'pad' : 'keys'].join('|')); }
     if (mine) (this.sight ??= new Sight(g)).draw(dt, mine, !keys || g.player.camera.mode !== 'follow'); else if (this.sight) { this.sight.remove(); this.sight = null; }
   }
   private find() {
