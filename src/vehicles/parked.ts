@@ -22,6 +22,8 @@ const STANDS = [[389, -184, 6, 0], [391, -172, 5, Math.PI], [655, -209, 5, 0]];
 const ROOM: Record<string, number> = { bakery_oven: 8 };
 /** The Surf that always waits by the road west of the gate of the hero's home: x, z, heading. */
 const HOME_SURF: [number, number, number] = [-661, -583.6, 1.61];
+/** The buggy a few metres behind it. */
+const HOME_BUGGY: [number, number, number] = [-670, -583.4, 1.61];
 /** Places kept free on request: x, z, radius. */
 export const KEEP: [number, number, number][] = [];
 /** The square of 10 m a place lies in, as one number: this is asked for every person at every step. */
@@ -50,7 +52,7 @@ export class ParkedRows {
     const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
     for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
     const put = (x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5) => !!this.put(x, z, yaw, kind, onRoad, gap);
-    { const s = this.seed, e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf'); this.seed = s; if (e) { e.hex = SURF_BLUE; e.color.setHex(SURF_BLUE); e.dust = 0.06; } }
+    { const s = this.seed, e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf'); this.seed = s; if (e) { e.hex = SURF_BLUE; e.color.setHex(SURF_BLUE); e.dust = 0.06; } this.seed = 37; const o = this.put(...HOME_BUGGY, 'hilux', 0, 0.5, 'buggy'); this.seed = s; if (o) { o.hex = SPECS.buggy.colors[1]; o.color.setHex(o.hex); o.dust = 0.45; } }
     if (W.amir) this.waiting(townStop(W).van);
     // shared taxis and vans wait side by side in the yard for passengers
     for (const [x0, z0, n, turn] of STANDS) for (let i = 0; i < n; i++) put(x0 + i * 2.75, z0 + (rnd() - 0.5) * 0.5, turn + (rnd() - 0.5) * 0.08, pick([['taxi', 0.55], ['van', 0.45]]), 0, 0.5);
