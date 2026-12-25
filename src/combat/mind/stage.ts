@@ -11,7 +11,7 @@ export const flat = (a: { x: number; z: number }, b: { x: number; z: number }) =
 export interface Rules {
   /** How many aim at the player at the same time. */ most: number;
   /** × chance of a hit on him; × seconds until they notice and shoot. */ hit: number; react: number;
-  /** Seconds between two hits on him at least; × what a hit of theirs takes from him. */ gap: number; harm: number;
+  /** Seconds between two hits on him at least; × what a hit of theirs takes from him and his friends. */ gap: number; harm: number;
   /** Metres at which a calm man sees somebody standing in full light. */ sight: number;
   /** Seconds they search before they go back to their rounds; `hot`: they never do. */ hunt: number; hot: boolean;
   /** They may go round the side, throw grenades, fall back. */ flank: boolean; grenades: boolean; back: boolean;
