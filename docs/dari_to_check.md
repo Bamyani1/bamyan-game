@@ -1418,6 +1418,108 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - کی سرگروه باشد؟ : "Who leads?" : question before a mission of Sangar
 - جان محسن، لطیف، رویا، علی : "Jan Mohsen, Latif, Roya, Ali" : the answers
 
+### Sangar's free play: the occupied and the free town (src/game/town/words.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| بامیان اشغال است | Bamyan is occupied | rule in short words |
+| پوسته‌ها سرک‌ها را بسته‌اند. از ده شب کسی بیرون بوده نمی‌تواند. | Posts bar the roads. From ten at night nobody may be outside. | rule in short words |
+| پس آمده‌اند | They are back | rule in short words |
+| حالا گزمه زیاد است. قیود شبگردی ساعت هشت شروع می‌شود. | There are more patrols now. Curfew begins at eight. | rule in short words |
+| بامیان آزاد است | Bamyan is free | rule in short words |
+| پوسته‌ها خالی است. شب سر هر بام یک چراغ می‌سوزد. | The posts are empty. At night a lamp burns on every roof. | rule in short words |
+| پوسته | A post | rule in short words |
+| کاغذت را سر میز نشان بده، یا از راه دیگر برو. | Show your paper at the table, or find another way round. | rule in short words |
+| مهر شد | Stamped | rule in short words |
+| این مهر تا قیود شبگردی در هر پوسته کار می‌دهد. | The stamp is good at every post until curfew. | rule in short words |
+| ایستاد شو | Stand still | rule in short words |
+| صبر کن تا کارشان خلاص شود. هر کس برود، پشتش می‌دوند. | Wait until they have finished. Whoever walks away is chased. | rule in short words |
+| از پیش چشم‌شان گم شو | Get out of their sight | rule in short words |
+| دور یک کنج بدو. اگر ترا نبینند، پس می‌روند. | Run round a corner. They give up when they do not see you. | rule in short words |
+| قیود شبگردی نزدیک است | Curfew is near | rule in short words |
+| به چایخانه برو و همانجا خواب کن، یا خود را پنهان کن. | Go to the tea house and sleep there, or stay out of sight. | rule in short words |
+| قیود شبگردی | Curfew | rule in short words |
+| اگر حالا ترا ببینند، می‌برندت. از روشنی چراغ‌شان دور باش. | If they see you now, they take you. Stay out of their lamps. | rule in short words |
+| یک شب در پوسته | One night at the post | rule in short words |
+| نامت را در کتاب نوشتند و رسید دادند. | They wrote your name in the book and gave you a receipt. | rule in short words |
+| چند ساعت در پوسته | Some hours at the post | rule in short words |
+| صبح | Morning | rule in short words |
+| در چایخانه خواب کردی. | You slept in the tea house. | rule in short words |
+| کاغذت. | Your paper. | street, posts, loudspeaker |
+| کاغذ. سر میز بان. | Paper. On the table. | street, posts, loudspeaker |
+| مهر شد. تا قیود شبگردی. | Stamped. Until curfew. | street, posts, loudspeaker |
+| برو. | Go on. | street, posts, loudspeaker |
+| مهر دارد. برو. | Stamped. Go. | street, posts, loudspeaker |
+| تو. ایستاد شو. | You. Stand still. | street, posts, loudspeaker |
+| همانجا ایستاد شو. | Stop there. | street, posts, loudspeaker |
+| کجا می‌روی؟ | Where are you going? | street, posts, loudspeaker |
+| اینجا چی می‌کنی؟ | What are you doing here? | street, posts, loudspeaker |
+| چایخانه می‌روم. | To the tea house. | street, posts, loudspeaker |
+| خانه. | Home. | street, posts, loudspeaker |
+| پشت نان می‌روم. | To buy bread. | street, posts, loudspeaker |
+| خوب. برو. | Good. Go. | street, posts, loudspeaker |
+| مهر دارد. برو. | It has a stamp. Go. | street, posts, loudspeaker |
+| مهر ندارد. امروز به پوسته برو. | No stamp. Go to a post today. | street, posts, loudspeaker |
+| ایستاد شو! | Stop! | street, posts, loudspeaker |
+| بگیرش! | Hold him! | street, posts, loudspeaker |
+| کی است؟ ایستاد شو! | Who is there? Stop! | street, posts, loudspeaker |
+| قیود شبگردی است! شور نخور! | Curfew! Stay where you are! | street, posts, loudspeaker |
+| گم شد. | He is gone. | street, posts, loudspeaker |
+| بانش. رویش را دیدیم. | Leave him. We have his face. | street, posts, loudspeaker |
+| نامش را در کتاب نوشته کن. | Into the book with him. | street, posts, loudspeaker |
+| همراه ما بیا. | Come with us. | street, posts, loudspeaker |
+| این رسیدت. از یک شب. | Here is your receipt. For one night. | street, posts, loudspeaker |
+| این رسیدت. خانه برو. | Here is your receipt. Go home. | street, posts, loudspeaker |
+| توجه. دکان‌ها پنج و نیم بسته می‌شود. ساز و مکتب بند است. | Attention. The shops shut at half past five. Music and school stay closed. | street, posts, loudspeaker |
+| توجه. هر کس از پوسته تیر می‌شود، کاغذش را نشان بدهد. | Attention. Whoever passes a post shows his paper. | street, posts, loudspeaker |
+| توجه. دکان‌ها را بسته کنید. | Attention. Close the shops. | street, posts, loudspeaker |
+| توجه. نیم ساعت به قیود شبگردی مانده. به خانه‌های خود بروید. | Attention. Half an hour until curfew. Go home. | street, posts, loudspeaker |
+| قیود شبگردی شروع شد. سرک بند است. | Curfew. The street is closed. | street, posts, loudspeaker |
+| همه جا آرام است. | All quiet. | street, posts, loudspeaker |
+| خوب. صبا همین وقت. | Good. Tomorrow at the same time. | street, posts, loudspeaker |
+| اینجا نی. سیل می‌کنند. | Not here. They are looking. | street, posts, loudspeaker |
+| سلام. باید بروم. | Peace. I have to go. | street, posts, loudspeaker |
+| آهسته گپ بزن. | Talk quietly. | street, posts, loudspeaker |
+| کاغذت مهر دارد؟ | Is your paper stamped? | street, posts, loudspeaker |
+| پیش از ده خانه باش. | Be home before ten. | street, posts, loudspeaker |
+| زود بخر، بیرار. وقت بسته می‌کنم. | Buy quickly, brother. I shut early. | street, posts, loudspeaker |
+| دو بوجی بردند و یک رسید ماندند. | They took two sacks and left a receipt. | street, posts, loudspeaker |
+| نان همان نان است. روزها همان نیست. | The bread is the same. The days are not. | street, posts, loudspeaker |
+| خانه برو، بچیم. | Go home, my son. | street, posts, loudspeaker |
+| اولادهایم هر صبح مکتب را پرسان می‌کنند. | My children ask about the school every morning. | street, posts, loudspeaker |
+| خانه برو. قیود شبگردی نزدیک است. | Go home. It is nearly curfew. | street, posts, loudspeaker |
+| هنوز بیرون چی می‌کنی؟ | What are you still doing outside? | street, posts, loudspeaker |
+| خرم را هم در کتاب نوشتند. | They wrote down my donkey. | street, posts, loudspeaker |
+| و کی از طرفش امضا می‌کند؟ | And who signs for him? | street, posts, loudspeaker |
+| صدای ساز می‌آید؟ | Do you hear any music? | street, posts, loudspeaker |
+| تنها در سر خودم. | Only in my head. | street, posts, loudspeaker |
+| چند رسید داری؟ | How many receipts do you have? | street, posts, loudspeaker |
+| آنقدر که بخاری را در بدهم. | Enough to light the stove. | street, posts, loudspeaker |
+| ساعت ده تلیفون‌شان زنگ می‌زند. | At ten their telephone rings. | street, posts, loudspeaker |
+| هر شب. ساعت را از رویش جور کن. | Every night. You can set a clock by it. | street, posts, loudspeaker |
+| بچه پرسید مکتب چی وقت باز می‌شود. | The boy asked me when school opens. | street, posts, loudspeaker |
+| چی گفتی؟ | What did you say? | street, posts, loudspeaker |
+| سلام! هر قدر بلند که می‌خواهی بگو. | Peace! Say it as loud as you like. | street, posts, loudspeaker |
+| دیشب چراغ‌ها را دیدی؟ | Did you see the lamps last night? | street, posts, loudspeaker |
+| نیم شب پیاده خانه رفتم. تنها به خاطری که می‌توانم. | I walked home at midnight. Just because I can. | street, posts, loudspeaker |
+| زنده باشی. | May you live long. | street, posts, loudspeaker |
+| بیا داخل! تا ناوقت باز استیم. | Come in! We are open until late. | street, posts, loudspeaker |
+| اینجا رسید نیست. تنها پول میده است. | No receipts here. Only change. | street, posts, loudspeaker |
+| زنگ مکتب بیدارم کرد. چقدر خوب بود! | The school bell woke me. How good it was! | street, posts, loudspeaker |
+| سلام، بچیم. | Hello, my son. | street, posts, loudspeaker |
+| گوش کو، کسی می‌نوازد. | Listen, somebody is playing. | street, posts, loudspeaker |
+| کمی باش. شب از خود ما است. | Stay a while. The night belongs to us. | street, posts, loudspeaker |
+| چوب پوسته‌شان را چی کنیم؟ | What do we do with their pole? | street, posts, loudspeaker |
+| برای خشک کردن قالین خوب است. | It is good for drying carpets. | street, posts, loudspeaker |
+| رسیدهایم را سوختاندم. | I burned my receipts. | street, posts, loudspeaker |
+| مه یکی را ماندم. برای نواسه‌هایم. | I kept one. For my grandchildren. | street, posts, loudspeaker |
+| چراغت تمام شب دود می‌کرد. | Your lamp smoked all night. | street, posts, loudspeaker |
+| بان که دود کند. می‌سوزد. | Let it smoke. It is burning. | street, posts, loudspeaker |
+| بچه باز مکتب می‌رود. | The boy is at school again. | street, posts, loudspeaker |
+| و از مه کار خانگی هم دارد. | And mine already has homework. | street, posts, loudspeaker |
+| به امر بسته است | Closed by order | street, posts, loudspeaker |
+| بامیان؟ | Bamyan? | telephone |
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.

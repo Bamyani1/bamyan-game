@@ -26,8 +26,9 @@ export class Post extends Party {
   private block(x: number, z: number, hx: number, hy: number, hz: number) { const [X, y, Z] = this.world(x, z, hy); this.cols.push(this.T.g.physics.staticBox(X, y, Z, hx, hy, hz, this.yaw)); }
   /** The pole is solid while it is down. */
   private shut() { const g = this.T.g, want = this.k < 0.3; if (want === !!this.bar) return; if (!want) { g.physics.world.removeCollider(this.bar!, false); this.bar = null; return; } const [x, y, z] = this.world(-this.W / 2 + 0.35 + this.barL / 2, 0, 0.95); this.bar = g.physics.staticBox(x, y, z, this.barL / 2, 0.2, 0.06, this.yaw); }
-  /** Tea where the guards stood. */
-  private neighbours() { const A = this.T.amb, ux = this.W / 2 - 1.2; for (const [x, z] of [[ux - 0.7, 0.75], [ux + 0.45, 0.8]]) { const s = A.add('sit', A.model(['elder_man', 'man_a', 'man_c']), ...this.at(x, z), this.yaw + (x > ux ? -0.35 : 0.35), { t: 1e6 }); void s.p.play('sit_ground', { loop: true }); } }
+  /** Tea before the sandbags of the guards. */
+  private neighbours() { const A = this.T.amb, g = this.T.g, ux = this.W / 2 - 1.2; for (const x of [ux - 0.75, ux + 0.5]) { const s = A.add('sit', A.model(['elder_man', 'man_a', 'man_c']), ...this.at(x, -0.62), this.yaw + Math.PI + (x > ux ? 0.4 : -0.4), { t: 1e6 }); void s.p.play('sit_ground', { loop: true }); } void g.assets.instance('props/tea_set.glb').then((m) => { if (!m || !this.root.parent) return; const [X, Z] = this.at(ux - 0.1, -1.35); m.position.set(ux - 0.1, g.world.floorAt(X, Z) - this.y, -1.35); this.root.add(m); g.engine.adopt(m); }); }
+  /** the light of the lamp on the sandbags */ get lampAt() { const [x, z] = this.at(this.W / 2 - 1.7, 0); return { x, z, yaw: this.yaw }; }
   /** Where the hero is, seen from the post: x across the road, z along it. */
   private seen() { const p = this.T.g.player.position, dx = p.x - this.x, dz = p.z - this.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { u: c * dx - s * dz, v: s * dx + c * dz }; }
   override update(dt: number) {
