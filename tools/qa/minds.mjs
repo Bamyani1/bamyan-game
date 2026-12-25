@@ -3,7 +3,7 @@
 //     --play still,run,cover  --place post,bazaar,village  --men 6  --friends 0  --tries 0  --secs 90  --calm (they do not know yet that he is there)
 //     --log <seed>            one fight, line by line: who calls what and when (with one --play and one --place)
 //   node tools/qa/minds.mjs --take x,z <name>    takes a new piece of the town out of the running game (BLIND=1)
-// It ends with an error when somebody gets stuck, too many aim at once, they run at his gun, or a fight is over too soon.
+// It ends with an error when somebody gets stuck, too many aim at once, hits follow each other without a pause, or a fight is over too soon.
 import { fork } from 'child_process'; import { availableParallelism } from 'os'; import fs from 'fs'; import path from 'path'; import { gzipSync } from 'zlib'; import { createServer } from 'vite';
 const ROOT = path.resolve(import.meta.dirname, '../..'), DIR = path.join(ROOT, 'tools/qa/minds'), av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf('--' + k); return i < 0 ? d : av[i + 1]; }, has = (k) => av.includes('--' + k);
 
@@ -38,7 +38,8 @@ else {
     console.log(`  first shot after ${mid(l.map((r) => r.first), 0.1)} / ${mid(l.map((r) => r.first))} s, shots ${sum(l.map((r) => r.shots))}, hits ${sum(l.map((r) => r.hits))} (${((100 * sum(l.map((r) => r.hits))) / Math.max(1, sum(l.map((r) => r.shots)))).toFixed(0)} %), from outside the picture ${sum(l.map((r) => r.offscreen))}, bursts ${sum(l.map((r) => r.burnt))}; he shoots ${sum(l.map((r) => r.mine))} and hits ${sum(l.map((r) => r.mineHit))}; he sees ${mid(l.map((r) => r.shown)).toFixed?.(1)} of them`);
     console.log(`  round the side in ${l.filter((r) => r.flanked).length} fights, grenades ${sum(l.map((r) => r.tossed))}, at most ${Math.max(...l.map((r) => r.most))} aimed at him, ran at him ${sum(l.map((r) => r.rushed))}, own men in the way ${sum(l.map((r) => r.gone))}, stuck ${stuck}${more.friends ? `, friends left ${(sum(l.map((r) => r.friends)) / l.length).toFixed(1)}, men down by him ${sum(l.map((r) => r.kills))} and by them ${sum(l.map((r) => r.pals))}, their shots through him ${sum(l.map((r) => r.inLine))}` : ''}`);
     console.log(`  cries ${Object.entries(cries).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`); console.log(`  ${mid(l.map((r) => r.ms))} ms for a fight, slowest step ${mid(l.map((r) => r.worst))} ms`);
-    if (stuck) faults.push(`${play}: stuck in ${l.filter((r) => r.stuck).map((r) => `${r.place} ${r.seed}`).slice(0, 8).join(', ')}`); if (l.some((r) => r.most > 2)) faults.push(`${play}: more than two aimed at him`); if (play === 'still' && mid(l.map((r) => r.died), 0.1) < 6) faults.push('still: dead too soon');
+    if (stuck) faults.push(`${play}: stuck in ${l.filter((r) => r.stuck).map((r) => `${r.place} ${r.seed}`).slice(0, 8).join(', ')}`); if (l.some((r) => r.most > 2)) faults.push(`${play}: more than two aimed at him`); const hits = sum(l.map((r) => r.hits)), fast = sum(l.map((r) => r.fast)), early = sum(l.map((r) => r.early)); if (fast > hits * 0.03 + 1) faults.push(`${play}: ${fast} hits right after another`); if (early > hits * 0.03 + 1) faults.push(`${play}: ${early} hits just as he came out`); if (more.men === 6 && !more.friends && l.length > 20 && sum(l.map((r) => r.flanked)) < l.length / 6 && !more.calm) faults.push(`${play}: nobody goes round`);
+    if (play === 'still' && mid(l.map((r) => r.died), 0.1) < 6) faults.push('still: dead too soon');
   }
   console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s. ${faults.length ? 'FAILED\n  ' + faults.join('\n  ') : 'all passed'}`); process.exit(faults.length ? 1 : 0);
 }
