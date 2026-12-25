@@ -1,6 +1,7 @@
 /** What hides the hero from the camera without stopping anybody: roofs over the walk, parapets, balconies, and goods on shelves and hooks. */
 import type { MB } from '../mb';
 import type { Unit } from '../layout';
+import { front, OUT } from './arches';
 import { kindOf, roofline } from './awning';
 type Y = (x: number, z: number) => number;
 /** Adds a piece to the list: 1 for goods, then its eight corners in the world, x y z each. */
@@ -9,7 +10,7 @@ function put(out: number[], u: Unit, goods: boolean, x0: number, x1: number, z0:
 }
 export function covers(out: number[], u: Unit) {
   const w = u.w, k = kindOf(u), top = u.top - u.fy; if (k !== 5) { const R = roofline(u, Math.min(2.55, u.h1 - 0.7)), sag = k === 4 ? 0.2 : 0.08; put(out, u, false, 0, w, 0.03, R.d + 0.1, (x, z) => R.at(x, z) - sag, (x, z) => R.at(x, z) + 0.12); if (k === 2 || k === 4) put(out, u, false, 0, w, R.d - 0.06, R.d + 0.06, (x) => R.at(x, R.d) - 0.3, (x) => R.at(x, R.d)); }
-  put(out, u, false, 0, w, -u.d, 0.05, () => top - 0.35, () => top + 0.1); if (u.two && u.accent > 0.55) put(out, u, false, 0, w, 0, 1.05, () => u.h1 - 0.12, () => u.h1 + 1);
+  if (u.face === 2) put(out, u, false, 0, w, 0, OUT, () => u.h1 - 0.1, () => u.h1 + 0.15); put(out, u, false, 0, w, -u.d, front(u) + 0.05, () => top - 0.35, () => top + 0.1); if (u.two && u.face !== 2 && u.accent > 0.55) put(out, u, false, 0, w, 0, 1.05, () => u.h1 - 0.12, () => u.h1 + 1);
 }
 /** Goods at the height of the eyes, taken from what was just drawn (`a`: m.here() before it): columns of 20 cm that are filled, joined to boxes. A single string or tin is left out. */
 export function goodsCover(m: MB, u: Unit, a: number[]) {

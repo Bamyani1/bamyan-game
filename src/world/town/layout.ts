@@ -12,6 +12,8 @@ import { roofSolids } from './yards/dome';
 import { roomColliders } from './yards/rooms';
 import { flight, isTall, porch } from './yards/hotel';
 import { arcades } from './street/arcade';
+import { west } from './street/west';
+import { INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { cutBack, fill } from './yards/cut';
 import { named } from './street/named';
@@ -24,7 +26,7 @@ const WAY = [741, 742, 746.5, 739.9, 752.4, 739.1, 764.4, 739, 770.2, 738.4, 775
 const NICHE_WAY = [-1008, -576, -1062, -652];
 const onWay = (x: number, z: number, r: number) => { for (const W of [WAY, NICHE_WAY]) for (let i = 0; i < W.length - 2; i += 2) { const ax = W[i], az = W[i + 1], dx = W[i + 2] - ax, dz = W[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r) return true; } return false; };
 export interface House { p: number[]; k: string; h: number; y: number; lo: number; hi: number; s: number; id: number; cx: number; cz: number; /** outward dir of the front */ fx: number; fz: number; fe: number; yard: boolean; n: string; blind: number; /** name sign, 0 = none */ sign?: number; gate?: boolean; /** name board on the roof */ high?: boolean; /** raised end or upper room standing on a roof */ part?: boolean; /** old fortified house with corner towers */ qala?: boolean; /** low outbuilding in a yard */ shed?: boolean; /** half built, not fallen */ raw?: boolean; /** house to walk into: plan number */ walk?: number; /** middle of the door along the front, and its sill */ door?: [number, number]; /** colliders of its door steps */ steps?: number; /** no room to stand before its door: it is left out */ nodoor?: boolean; /** where its colliders start */ col?: [number, number]; /** kind of house in a city of tiles */ t?: string; /** its rooms lie under domes, see yards/dome.ts */ dome?: boolean; /** shops in its ground floor, see street/arcade.ts */ shops?: import('./street/arcade').Arcade[] }
-export interface Unit { /** which open shop this is, counted from 0 */ no?: number; x: number; z: number; ax: number; az: number; w: number; d: number; fy: number; gy: number; lo: number; h1: number; top: number; two: boolean; trade: string; style: number; tint: number; accent: number; sign: number; open: boolean; /** shallow open front, nobody walks in */ lite?: boolean; /** the room behind the shop */ back?: import('./rooms/back').Back; awn: number; s: number; first: boolean; last: boolean; near: boolean; upSign: number; /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House; walk?: number }
+export interface Unit { /** which open shop this is, counted from 0 */ no?: number; x: number; z: number; ax: number; az: number; w: number; d: number; fy: number; gy: number; lo: number; h1: number; top: number; two: boolean; trade: string; style: number; tint: number; accent: number; sign: number; open: boolean; /** shallow open front, nobody walks in */ lite?: boolean; /** the room behind the shop */ back?: import('./rooms/back').Back; awn: number; s: number; first: boolean; last: boolean; near: boolean; upSign: number; /** 1 under a flat roof with an orange front, 2 behind an arch: see rooms/arches.ts */ face?: number; /** the house it is the ground floor of, and the metres from its wall to the road */ of?: House; walk?: number }
 export interface Wall { x0: number; z0: number; x1: number; z1: number; h: number; t: number; k: number; s: number }
 export interface Gate { x: number; z: number; ax: number; az: number; w: number; h: number; s: number; y: number }
 export interface Pole { x: number; z: number; y: number; h: number; k: number; yaw: number; lamp: boolean }
@@ -82,7 +84,7 @@ export class Town {
     const { j, tile } = this.m; [...j.roads, ...(tile?.roads ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 3; k += 3) this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i); }); [...j.rivers, ...(tile?.rivers ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 2; k += 2) this.addSeg(this.rv, r.p[k], r.p[k + 1], r.p[k + 2], r.p[k + 3], r.w / 2, i); });
   }
   run() {
-    this.lines(); this.axis(); this.reserve(); this.rows(); this.laneRows(); this.market(); this.fitHouses(); nameHouses(this); this.walkIns(); this.compounds(); this.forecourts(); this.mapWalls(); this.poles(); this.offPoles(); this.fronts2(); this.fields(); this.bridges(); this.story(); buildSites(this); this.lane(); this.colliders(); this.nights(); this.shutBarred(); return this.out;
+    this.lines(); this.axis(); this.reserve(); this.rows(); this.laneRows(); this.market(); this.apart(() => west(this)); this.fitHouses(); nameHouses(this); this.walkIns(); this.compounds(); this.forecourts(); this.mapWalls(); this.poles(); this.offPoles(); this.fronts2(); this.fields(); this.bridges(); this.story(); buildSites(this); this.lane(); this.colliders(); this.nights(); this.shutBarred(); return this.out;
   }
   // ---- bazaar ----
   private bzIds = new Set<number>();
@@ -133,10 +135,10 @@ export class Town {
   }
   private tr = rng(0.4242); private recent: string[] = [];
   /** Sets one shop bay on the ground and gives it a trade, a sign and colliders. */
-  private bay(f: Frame, d: number, prev: Unit | null, last: boolean, o: { h1: number; two: boolean; style: number; tint: number; accent: number; near: boolean; shut: number; trades?: string[]; /** higher top */ up?: number; /** draws an upper sign from the same row of numbers */ luck?: boolean }) {
+  bay(f: Frame, d: number, prev: Unit | null, last: boolean, o: { h1: number; two: boolean; style: number; tint: number; accent: number; near: boolean; shut: number; trades?: string[]; /** higher top */ up?: number; /** see Unit */ face?: number; /** draws an upper sign from the same row of numbers */ luck?: boolean }) {
     const r = this.tr, trades = o.trades ?? TRADES; let gy = -1e9, lo = 1e9, inn = -1e9; for (let a = 0; a <= 4; a++) for (let b = -2; b <= 4; b++) { const [x, z] = Town.pt(f, (f.w * a) / 4, -(d * b) / 4), y = this.height(x, z); lo = Math.min(lo, y); if (b <= 0) gy = Math.max(gy, y); else if (b <= 2) inn = Math.max(inn, y); } const fy = Math.max(gy + 0.2, Math.min(inn + 0.06, gy + 0.55));
     let trade = pick(r, trades); for (let g = 0; g < 12 && this.recent.includes(trade); g++) trade = pick(r, trades); this.recent.push(trade); if (this.recent.length > 9) this.recent.shift();
-    const un: Unit = { ...f, d, fy, gy, lo: Math.min(lo, this.foot([0, 0, f.w, 0, f.w, -d, 0, -d].flatMap((_, i, a) => (i % 2 ? [] : Town.pt(f, a[i], a[i + 1]))))) - 0.7, h1: o.h1, top: fy + o.h1 + (o.two ? 3.1 : 0) + 0.45 + (o.up ?? 0), two: o.two, trade, style: o.style, tint: o.tint, accent: o.accent, sign: TRADES.indexOf(trade) * SIGN_V + ((r() * SIGN_V) | 0), open: r() > o.shut, awn: (r() * 5) | 0, s: r(), first: !prev || Math.abs(prev.fy - fy) > 0.12 || Math.abs(prev.d - d) > 0.3, last, near: o.near, upSign: (o.luck ?? o.two) && r() < 0.4 ? ((r() * TRADES.length) | 0) * SIGN_V : -1 }; if (!o.two) un.upSign = -1;
+    const un: Unit = { ...f, d, fy, gy, lo: Math.min(lo, this.foot([0, 0, f.w, 0, f.w, -d, 0, -d].flatMap((_, i, a) => (i % 2 ? [] : Town.pt(f, a[i], a[i + 1]))))) - 0.7, h1: o.h1, top: fy + o.h1 + (o.two ? 3.1 : 0) + 0.45 + (o.up ?? 0), two: o.two, trade, style: o.style, tint: o.tint, accent: o.accent, sign: TRADES.indexOf(trade) * SIGN_V + ((r() * SIGN_V) | 0), open: r() > o.shut, awn: (r() * 5) | 0, s: r(), first: !prev || Math.abs(prev.fy - fy) > 0.12 || Math.abs(prev.d - d) > 0.3, last, near: o.near, upSign: (o.luck ?? o.two) && r() < 0.4 ? ((r() * TRADES.length) | 0) * SIGN_V : -1, face: o.face }; if (!o.two) un.upSign = -1;
     const [cx, cz] = Town.pt(f, f.w / 2, -d / 2); // by day eight in ten are open and no two shut ones stand together; the light open front stands in for a third of them
     const before = this.shops[this.shops.length - 1], beside = before && Math.hypot(before.x - un.x, before.z - un.z) < 9 && before.ax * un.ax + before.az * un.az > 0.9, q = (un.s * 97.3) % 1; if (!un.open) { if ((beside && !before.open) || q < 0.45) { un.open = true; un.lite = trade !== 'flour'; } } else if (q < 0.32 && trade !== 'flour') un.lite = true;
     this.shops.push(un); this.cellAt(cx, cz).units.push(un); this.unitCol(un); return un;
@@ -163,6 +165,14 @@ export class Town {
     for (const back of [0, 1]) { let prev: Unit | null = null; for (let i = 0; i < n; i++) { if (i === (n >> 1)) { if (prev) prev.last = true; prev = null; continue; } /* side entrance */ const x0 = 1 + i * bw, a = back ? Town.pt(f, x0, -d + bd) : Town.pt(f, x0 + bw, -bd), q: Frame = back ? { x: a[0], z: a[1], ax: f.ax, az: f.az, w: bw } : { x: a[0], z: a[1], ax: -f.ax, az: -f.az, w: bw }; prev = this.bay(q, bd - 0.1, prev, i === n - 1, { h1: 2.8, two: false, style: 1, tint: 0.3, accent: ((i * 7 + back * 3) % 10) / 10, near: false, shut: 0.14, trades: MT }); this.rowRects.push(this.rectOf(q, bd)); prev.awn = 9; prev.first = true; k++; } }
     this.out.stats.units += k; this.out.stats.market = k;
   }
+  /** Lets fn draw from its own row of numbers, so that what comes later in the town stays as it was. */
+  private apart(fn: () => void) { const { tr, recent } = this; this.tr = rng(0.5171); this.recent = []; fn(); this.tr = tr; this.recent = recent; }
+  /** Room for a bay in place of whatever house the map has there: off roads, river and reserved ground, and nearly level. */
+  fits(f: Frame, d: number, front: number) {
+    const R = this.rectOf(f, d, front); if (this.res.some((c) => overlap(c, R, -0.05)) || this.rowRects.some((c) => overlap(c, { ...R, hw: R.hw - 0.12 }))) return false; let lo = 1e9, hi = -1e9;
+    for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) { const [x, z] = Town.pt(f, (f.w * a) / 4, front - ((d + front) * b) / 4); if (this.edge(x, z).d < 0.3 || this.river(x, z) < 1.5) return false; const y = this.height(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); } return hi - lo < 2.2;
+  }
+  taken(f: Frame, d: number) { this.rowRects.push(this.rectOf(f, d, 0)); }
   /** True when a bay fits: no road, river, field, real building, site or other shop, and nearly level ground. */
   private clear(f: Frame, d: number, front: number, road: number, beside = false) {
     const R = this.rectOf(f, d, front); if (this.res.some((c) => overlap(c, R, -0.05))) return false; const S = this.rectOf(f, d, front - 0.3); S.hw -= 0.12; if (this.rowRects.some((c, i) => !(beside && i === this.rowRects.length - 1) && overlap(c, S)) || this.onReal(this.rectOf(f, d, 1))) return false; let lo = 1e9, hi = -1e9;
@@ -174,7 +184,7 @@ export class Town {
     if (!wide && room < 0.4) return; if (this.edge(px, pz).d < 1 && wide) return; const c = this.add(t, px, pz, yaw + (t === 'cart' || t === 'stall' ? (r() - 0.5) * 0.5 : (r() - 0.5) * 1 + (t === 'zarang' ? 0.3 : 0)), r()); if (t === 'cart' || t === 'stall') this.box(px, c.y + 0.6, pz, 0.9, 0.6, 0.55, c.yaw); if (t === 'zarang') this.box(px, c.y + 0.75, pz, 0.65, 0.75, 1.5, c.yaw); if (t === 'barrels') this.box(px, c.y + 0.45, pz, 0.6, 0.45, 0.35, c.yaw);
   }
   private unitCol(u: Unit) {
-    const w = u.w; this.fbox(u, 0, u.lo, -u.d, w, u.fy, 2.05); { const [sx, sz] = Town.pt(u, w * 0.5, 2.3); if (u.fy - this.height(sx, sz) > 0.32) this.fbox(u, w * 0.3, u.lo, 2.05, w * 0.75, u.fy - 0.17, 2.4); } 
+    const w = u.w; this.fbox(u, 0, u.lo, -u.d, w, u.fy, 2.05); { const [sx, sz] = Town.pt(u, w * 0.5, 2.3); if (u.fy - this.height(sx, sz) > 0.32) this.fbox(u, w * 0.3, u.lo, 2.05, w * 0.75, u.fy - 0.17, 2.4); } if (u.face === 2) for (const x of u.last ? [0, w] : [0]) this.fbox(u, x - PIER, u.fy, INN, x + PIER, u.fy + 2.2, OUT);
   }
   /** A shop with a building or another shop across the free end of its front gets a closed shutter: nobody is invited to a door that cannot be reached. */
   private shutBarred() {
