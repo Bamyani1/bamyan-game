@@ -1,7 +1,6 @@
 import type { Hero } from '../../../../actors/player';
 import type { Person } from '../../../../actors/person';
 import { combat } from '../../../../combat';
-
 import { soldier } from '../../../../combat/soldier';
 import type { Soldier } from '../../../../combat/types';
 import type { V3 } from '../../../../core/types';
