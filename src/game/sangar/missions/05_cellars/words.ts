@@ -127,7 +127,7 @@ export const DO = {
   ladder: ['Ladder', 'زینه'], climb: ['Go up', 'بالا برو'], tax: ["Taxman's scale", 'ترازوی مأمور مالیه'], put: ['Put the sack on it', 'بوجی را بمان'], cart: ['Cart', 'کراچی'], load: ['Load the sack', 'بوجی را بار کن'], lamp: ['Lamp', 'چراغ'], out: ['Put it out', 'گلش کن'], down: ['Knock him down', 'بیندازش'], man: ['He counts sacks', 'بوجی حساب می‌کند'], crates: ['Rifles', 'تفنگ‌ها'], set: ['Put the crate down', 'صندوق را بمان'],
 } satisfies Record<string, Pair>;
 export const SAFE = { thunder: ['Thunder! Dig now', 'آسمان می‌غرد! حالا بکن'], hammer: ['The hammer rings! Dig now', 'چکش می‌زند! حالا بکن'], truck: ['A truck passes! Dig now', 'لاری تیر می‌شود! حالا بکن'] } satisfies Record<string, Pair>;
-export const TEACH = { dig: ['Green: hold {E} and dig. Red: let go', 'سبز: {E} را بگیر و بکن. سرخ: ایلایش کن'] as Pair, creep: ['{C} to creep up on him', 'با {C} خم شو و آهسته نزدیکش برو'] as Pair, hit: ['{Click} to hit, {RightClick} to guard', '{Click} زدن، {RightClick} دفاع'] as Pair };
+export const TEACH = { dig: ['Green: hold {E} and dig. Red: let go', 'سبز: {E} را بگیر و بکن. سرخ: ایلایش کن'] as Pair, creep: ['{C} to creep up on him', 'با {C} خم شو و آهسته نزدیکش برو'] as Pair, hit: ['{Click} to hit, {Q} to guard', '{Click} زدن، {Q} دفاع'] as Pair };
 export const SCALE = { title: ['The scale', 'ترازو'] as Pair, limit: ['Taxman: no sack over 50 kg', 'مأمور مالیه: هیچ بوجی بالاتر از ۵۰ کیلو نباشد'] as Pair, kg: ['kg', 'کیلو'] as Pair };
 export const LOST = {
   heard: [['They heard the pick three times and came down.', 'صدای کلنگ را سه بار شنیدند و پایین آمدند.'], ['Let go of {E} before the green bar is empty, and wait for the next thunder.', 'پیش از خلاص شدن خط سبز {E} را ایلا کن، و تا غرش دیگر صبر کن.']],
