@@ -53,7 +53,7 @@ async function aboard(m: Run, car: Vehicle, ids: Id[]) {
 /** Without lights: the switch is off for as long as he follows the truck. */
 function dark(m: Run, v: Vehicle) { Object.defineProperty(v, 'lights', { configurable: true, get: () => false, set: () => {} }); m.after(() => { delete (v as { lights?: boolean }).lights; }); }
 const smallCar = (m: Run, at: Spot) => m.car('car', 'corolla', at, { color: 0x4c4a40, health: 260 }), bigVan = (m: Run, at: Spot) => m.car('car', 'van', at, { color: 0xe0ddd2, health: 300 });
-function lorry(m: Run, s: number, to: number) { const t = T(m), v = (t.truck = m.car('potatoes', 'truck', t.road.at(s, 2.1), { color: 0x8a3a24, locked: true, health: 9e3 })); load(v); m.g.engine.adopt(v.cargo); const ai = { mode: 'path' as const, points: t.road.part(s, to), speed: 14 }; v.setAi(ai); ai.speed = 0; m.data.lorry = ai; return v; }
+function lorry(m: Run, s: number, to: number) { const t = T(m), v = (t.truck = m.car('potatoes', 'truck', t.road.at(s, 2.1), { color: 0x8a3a24, locked: true, health: 9e3 })); load(v); m.g.engine.adopt(v.cargo); const ai = { mode: 'path' as const, points: t.road.part(s, to), speed: 19 }; v.setAi(ai); ai.speed = 0; m.data.lorry = ai; return v; }
 /** One part of the way, from its first metre. */
 async function begin(m: Run, k: number) {
   const g = m.g, t = trip(m), L = LEGS[k], K = keep(m); clear(m); t.leg = k; m.data.night?.(L.hour); await land(m, t.road.at(L.from, 2)); t.gate = new Gate(m, t.road, L.gate); t.car = (K.way === 'van' ? bigVan : smallCar)(m, t.road.at(L.from, 2)); if (K.way === 'dust') { lorry(m, L.from + 17, L.gate + 620); dark(m, t.car); }
@@ -101,7 +101,7 @@ const leg = (k: number) => async (m: Run) => { if (trip(m).leg !== k) await cut(
 
 /** Three vehicles before the car repair, and four people who want to go home. */
 async function yard(m: Run) {
-  const g = m.g, t = trip(m), R = t.road; clear(m); t.leg = 9; const at = R.at(9.5, 3.4); m.put(at); await land(m, at); m.car('van', 'van', R.at(18, 2.2), { color: 0xe0ddd2 }); lorry(m, 54, 3400); m.data.lorry.speed = 0; m.car('small', 'corolla', R.at(41, 2.2), { color: 0x4c4a40 });
+  const g = m.g, t = trip(m), R = t.road; clear(m); t.leg = 9; const at = R.at(9.5, 3.4); m.put(at); await land(m, at); m.car('van', 'van', R.at(18, 2.2), { color: 0xe0ddd2, health: 300 }); lorry(m, 54, LEGS[0].gate + 620); m.data.lorry.speed = 0; m.car('small', 'corolla', R.at(41, 2.6), { color: 0x4c4a40, health: 260 });
   const f = pal(m), n = m.person('pal', f.model, f.name, R.at(11.2, 4.6), { look: f.look }); void n; Object.keys(RIDERS).forEach((id, i) => { const r = RIDERS[id as Id], p = R.at(20 + i * 1.1, 4.9 + (i % 2) * 0.6), q = m.person(id, r.model, r.name, p, { look: r.look }); q.faceTo(m.cars.get('van')!.position); }); m.person('trucker', 'man_b', TRUCKER, R.at(47, 5), { look: 3 }); m.put(at);
 }
 /** Below the Red City: the shut gate, both pickups and the grey van before it. */
@@ -130,6 +130,9 @@ const M: TaleMission = {
       if (way === 'van') { m.goal(...GOAL.wait, { way: false, left: () => 0 }); m.chat([BOARD.all, BOARD.in]); const ids = Object.keys(RIDERS) as Id[], ps = ids.map((id) => m.people.get(id) as unknown as Person); ps.forEach((p, i) => { p.faceTo(null); void m.wait(i * 1.3).then(() => p.getIn(car, RIDERS[ids[i]].seat), () => {}); }); await m.until((dt) => (w += dt) > 22 || (ps.every((p) => p.seated) && !!n.seated)); m.did(); g.audio.play('van_close', { pos: car.position }); }
       else { m.chat([BOARD.trucker, BOARD.close]); await m.until((dt) => (w += dt) > 22 || (!g.ui.talking && !!n.seated)); }
       /* the truck starts its engine, and the way begins */ g.audio.play('starter', { pos: way === 'van' ? car.position : truck.position }); await m.wait(0.6);
+      /* no black screen here: the first part begins where he sits */ t.leg = 0; t.gate = new Gate(m, R, LEGS[0].gate); void (driver as unknown as Person).getIn(truck, 0, { now: true });
+      if (way === 'van') { t.fares = (Object.keys(RIDERS) as Id[]).map((id) => ({ id, who: WHO[id], home: PLACE[RIDERS[id].home], n: m.people.get(id) as unknown as Person, said: false })); m.data.lorry.speed = 19; m.each(() => { if (t.truck && (truck.position.distanceTo(car.position) > 330 || R.s(truck.position) > 2600)) { t.truck = null; driver.remove(); m.people.delete('trucker'); truck.remove(); m.cars.delete('potatoes'); } }, true); }
+      else dark(m, car);
     } },
     { id: 'first', back: (m) => begin(m, 0), enter: leg(0) }, { id: 'second', back: (m) => begin(m, 1), enter: leg(1) }, { id: 'third', back: (m) => begin(m, 2), enter: leg(2) },
     { id: 'gate', back: below, enter: async (m) => {
