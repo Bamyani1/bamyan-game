@@ -1,3 +1,4 @@
+import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game, System } from '../../core/types';
@@ -34,7 +35,7 @@ class Zoo {
   /** Game hour, 0..24. */ get hour() { return (this.g.sky as unknown as { time: number }).time; }
   init() {
     const g = this.g; listen(g); g.on('valley:enter', ({ i, k }) => { this.huts.set(tileKey(i, k), plots(g.world, i, k)); }); g.on('valley:leave', ({ i, k }) => { const t = tileKey(i, k); this.huts.delete(t); this.tried.delete(t); this.flocks = this.flocks.filter((f) => { if (f.tile !== t) return true; f.clear(); return false; }); }); this.dust = new Dust(g); this.ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 5, 1, true), new THREE.MeshStandardMaterial({ color: 0xa8956c, roughness: 1 }), 8 * 24); this.ropes.count = 0; this.ropes.frustumCulled = false; this.ropes.name = 'tethers'; g.scene.add(this.ropes); this.plan(); const self = this;
-    g.interact.add({ id: 'animal_pat', pos: () => { const b = self.pet?.b; return b ? _p.set(b.x + Math.sin(b.yaw) * 0.4, b.y + 0.6, b.z + Math.cos(b.yaw) * 0.4) : _p.set(0, -1e4, 0); }, r: 1.9, get label() { const k = self.pet?.b.kind; return k === 'dog' ? 'Stroke the dog' : k === 'cat' ? 'Stroke the cat' : k === 'cow' ? 'Stroke the cow' : k === 'goat' ? 'Scratch the goat' : k === 'horse' ? 'Stroke the horse' : 'Stroke the donkey'; }, priority: 0.02, enabled: () => !!self.pet && self.petT <= 0 && g.player.state === 'foot', run: () => self.stroke() });
+    g.interact.add({ id: 'animal_pat', pos: () => { const b = self.pet?.b; return b ? _p.set(b.x + Math.sin(b.yaw) * 0.4, b.y + 0.6, b.z + Math.cos(b.yaw) * 0.4) : _p.set(0, -1e4, 0); }, r: 1.9, get label(): Pair { const k = self.pet?.b.kind; return k === 'dog' ? ['Stroke the dog', 'سگ را نوازش کن'] : k === 'cat' ? ['Stroke the cat', 'پشک را نوازش کن'] : k === 'cow' ? ['Stroke the cow', 'گاو را نوازش کن'] : k === 'goat' ? ['Scratch the goat', 'بز را بخار'] : k === 'horse' ? ['Stroke the horse', 'اسپ را نوازش کن'] : ['Stroke the donkey', 'خر را نوازش کن']; }, priority: 0.02, enabled: () => !!self.pet && self.petT <= 0 && g.player.state === 'foot', run: () => self.stroke() });
   }
   private patting: { h: Head; t: number; side: number; low: boolean; pose: (r: Rig, dt: number) => void; hands: Hands } | null = null;
   /** The hero steps beside the neck and strokes from there down to the shoulders, twice. */

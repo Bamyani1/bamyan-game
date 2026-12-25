@@ -6,7 +6,7 @@ import type { Squad } from './guards';
 import type { Lights } from './lights';
 import { flat, V, type Noise } from './noise';
 import { pebble } from './props';
-import { MATE } from './words';
+import { NOTE } from './missions/02_latif/words';
 type V3 = THREE.Vector3;
 export type Order = 'noise' | 'dark' | 'stone';
 const REST: Record<Order, number> = { noise: 24, dark: 55, stone: 2.2 }, DARK = 14, FAR = 24, LOUD = 15;
@@ -18,7 +18,7 @@ export class Orders {
   no(o: Order): string | null { const p = this.m.g.player.position; if (this.cool[o] > 0) return 'wait'; if (o === 'noise') { const s = this.noise.get('hammer'); return !s || flat(p, s.plan.at) > 95 ? 'too far' : null; } if (o === 'dark') { const r = this.mate(); return !r || flat(p, r) > 115 ? 'too far' : null; } return null; }
   rest(o: Order) { return this.cool[o] <= 0 ? 0 : this.cool[o] / REST[o]; }
   give(o: Order) {
-    const g = this.m.g; if (this.no(o)) { if (this.no(o) === 'too far') g.ui.toast(o === 'noise' ? 'The tinsmith cannot see you from here' : `${MATE.name} cannot see you from here`, o === 'noise' ? 'Come nearer to his door.' : 'He looks out about a hundred metres from his roof.'); g.audio.play('ui_hover', { vol: 0.5 }); return false; } this.cool[o] = REST[o]; this.used++; if (o !== 'stone') void g.player.play('point', { upper: true });
+    const g = this.m.g; if (this.no(o)) { if (this.no(o) === 'too far') g.ui.toast(...(o === 'noise' ? NOTE.far : NOTE.roofFar)); g.audio.play('ui_hover', { vol: 0.5 }); return false; } this.cool[o] = REST[o]; this.used++; if (o !== 'stone') void g.player.play('point', { upper: true });
     if (o === 'noise') this.noise.get('hammer')!.begin(0.9); if (o === 'dark') { this.darkT = DARK; (g.world as { blackout?: boolean }).blackout = true; g.audio.play('power_off', { pos: g.player.position }); } return true;
   }
   private look() {
