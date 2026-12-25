@@ -1398,7 +1398,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | دیگر نیست. بزها بسیار سال پیش چپه‌اش کردند. | They are not there any more. Goats knocked them over long ago. | The Old Photograph |
 | باید جایش را خودت پیدا کنی. آهسته راه برو و عکس را با صخره برابر کن. | You must find the place yourself. Walk slowly, and compare the picture with the cliff. | The Old Photograph |
 | جای عکس سوم را پیدا کن | Find the place of the third picture | The Old Photograph |
-| ببین بین طاق و سموچ‌های طرف چپ چقدر سنگ است. | Compare how much rock is between the niche and the caves on the left. | The Old Photograph |
+| ببین بین طاق و مغاره‌های طرف چپ چقدر سنگ است. | Compare how much rock is between the niche and the caves on the left. | The Old Photograph |
 | استاد، در این عکس یک دختر است. | Ustad, there is a girl in this picture. | The Old Photograph |
 | در عکس‌هایش بسیار وقت اولادها ایستاده بودند. این دختر چی؟ | Children often stood in his pictures. What about her? | The Old Photograph |
 | هشت یا نه ساله است. یک چیز را در دستمال پیچانده و بسیار به احتیاط گرفته. | She is eight or nine. She is holding something in a scarf, very carefully. | The Old Photograph |
