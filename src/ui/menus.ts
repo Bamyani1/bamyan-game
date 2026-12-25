@@ -10,7 +10,7 @@ import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdr
 import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, type Place } from './places'; import { HOW, board, drawBoard, tripSign, type Board } from './tripsign'; import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
-import { hang, measure } from './loom';
+import { hang, measure } from './loom'; import { roams } from '../world/amir/trip';
 import { twin } from './dari';
 import { legend, now } from './now';
 import { settings, type SetTab } from './settings';
@@ -26,6 +26,7 @@ const KEYS: [string, [string[], string][]][] = [
   ['Work and games', [[['E'], 'The main step, often held'], [['A', 'D'], 'Aim, turn, choose'], [['W', 'S'], 'Choose from a list'], [['Q', 'R'], 'Second step, shown on screen'], [['X'], 'Leave']]],
   ['Between missions', [[['B'], 'Bag: food, drink and money'], [['J'], 'Journal: things to do'], [['G'], 'Guide book of real places'], [['T'], 'Taxi work, in a car']]],
   ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['Z'], 'Next song of my music'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
+  ['On a horse', [[['W', 'A', 'S', 'D'], 'Ride'], [['Shift'], 'Canter, then gallop'], [['Alt'], 'Walk or trot'], [['Space'], 'Jump over a wall or a ditch'], [['E'], 'Get off'], [['H'], 'On foot: whistle for your horse']]],
   ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['On the map', [[['Drag'], 'Move'], [['Wheel', '+', '-'], 'Zoom'], [['Click'], 'Set a marker and a route'], [['Right click'], 'Clear the marker']]],
 ];
@@ -35,6 +36,7 @@ const PADS: typeof KEYS = [
   ['Work and games', [[['Y'], 'The main step, often held'], [['Left stick'], 'Aim, turn, choose'], [['LB', 'RT'], 'Second step, shown on screen'], [['B'], 'Leave']]],
   ['Anywhere', [[['R3'], 'Change the view'], [['View'], 'Map'], [['Menu'], 'Pause'], [['D-pad up'], 'Journal, bag and guide book']]],
   ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio: on, next station, off'], [['D-pad down'], 'Next song of my music'], [['D-pad left'], 'Taxi work']]],
+  ['On a horse', [[['Left stick'], 'Ride, a little for a walk'], [['L3'], 'Canter, then gallop'], [['A'], 'Jump over a wall or a ditch'], [['Y'], 'Get off'], [['RB'], 'On foot: whistle for your horse']]],
   ['Menus and map', [[['A'], 'Select, next line of dialogue'], [['B'], 'Back'], [['LB', 'RB'], 'Next page'], [['LT', 'RT'], 'Zoom the map'], [['X'], 'Marker in the middle of the map']]],
 ];
 const SHOPS = ['fruit', 'bolani', 'clothes', 'seller', 'workshop', 'house'];
@@ -114,7 +116,7 @@ export class Menus {
   private controls(s: HTMLElement) {
     el('h2', '', s, 'Controls'); const pad = (this.hand ??= this.g.input.usingPad ? 'pad' : 'keys') === 'pad', t = el('div', 'b-tabs', s); t.setAttribute('role', 'tablist'); for (const [k, n] of [['keys', 'Keyboard and mouse'], ['pad', 'Controller'], ['own', 'Your own keys']] as ['keys' | 'pad' | 'own', string][]) { const b = el('button', '', t, n); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === this.hand)); b.onclick = () => { this.hand = k; this.draw('controls'); }; }
     if (this.hand === 'own') return ownKeys(s, this.g, () => this.draw('controls'));
-    const w = el('div', 'b-ctl' + (pad ? ' pad' : ''), s); const st = this.story, own = st.tale.keysOf(st.run?.mission.tale ? st.run.mission : undefined).filter((r) => (pad ? r[2] : r[0].length)), all: typeof KEYS = [...(pad ? PADS : KEYS)]; /* in this order the three columns are about equally long */ all.splice(2, 0, [STORY.title, own.map((r) => [pad ? r[2]! : r[0], r[1]])]); for (const [h, rows] of all) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, x] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, pad ? button(q) : cap(q)); el('dd', '', l, x); } }
+    const w = el('div', 'b-ctl' + (pad ? ' pad' : ''), s); const st = this.story, own = st.tale.keysOf(st.run?.mission.tale ? st.run.mission : undefined).filter((r) => (pad ? r[2] : r[0].length)), /* horses stand in Bamyan's free play only; elsewhere the page needs the room for Sangar */ rides = this.mode === 'pause' && !this.g.missions.active && roams(this.g), all: typeof KEYS = (pad ? PADS : KEYS).filter(([h]) => rides || h !== 'On a horse'); /* in this order the three columns are about equally long */ if (!rides) all.splice(2, 0, [STORY.title, own.map((r) => [pad ? r[2]! : r[0], r[1]])]); for (const [h, rows] of all) { const d = el('section', '', w); el('h3', '', d, h); const l = el('dl', '', d); for (const [k, x] of rows) { const dt = el('dt', '', l); for (const q of k) el('span', 'b-key', dt, pad ? button(q) : cap(q)); el('dd', '', l, x); } }
     /* all of it on one page: a little smaller where the window is low, then with the Dari on the line of the English. The Dari lines come in just before the picture is drawn */ requestAnimationFrame(() => { for (const [near, least] of [[false, 0.88], [true, 0.78]] as [boolean, number][]) { s.classList.toggle('near', near); for (let k = 1; k > least; k -= 0.03) { w.style.fontSize = `${k}rem`; if (s.scrollHeight <= s.clientHeight) return; } } });
   }
   /** The change stops the picture for a moment, so the message is drawn first and stays until the new picture is there. */
