@@ -5,7 +5,7 @@ import { digs, shovel } from '../../../chapter2/snow';
 import { onRoad, sack, type Spot } from '../../../kit';
 import { Hands } from '../../../life/hands';
 import { heap, Puffs, share } from '../../../life/things';
-import type { Rig } from '../../../../actors/rig';
+import type { Rig } from '../../../../actors/rig'; import { rank } from '../../../../actors/people';
 import type { Beat, Run, Said } from '../../../run';
 import { two } from '../../../story';
 import type { TaleMission } from '../../info';
@@ -110,7 +110,7 @@ async function fight(m: Run) {
   const lamps = () => { m.goal(...lampsLeft(...n2(left)), { left: () => left, nudge: chat(m, FIGHT.nlamp) }); }; lamps();
   for (const id of ['hawa0', 'hawa1']) { const l = c.lamps.get(id)!; m.mark(id, l.pos, 'objective', DO.lamp); g.interact.add({ id, pos: V(l.pos.x, DEEP + 1.2, l.pos.z), r: 1.9, label: DO.out, priority: 6, enabled: () => l.on, run: () => { c.light(id, false); g.audio.play('cloth', { pos: l.pos }); g.ui.unmark(id); left--; if (left) lamps(); else m.did(); } }); m.after(() => g.interact.remove(id), true); }
   void pal.walkTo(...xz(c.at('hawa', 3.4, 0.2)), { stop: 0.3 }); await m.until((dt) => (clock += dt) > (m.tries ? 40 : 28) || left === 0); await m.wait(1); for (const id of ['hawa0', 'hawa1']) g.ui.unmark(id);
-  const men = ([['one', FIRST, 'looter_a', [-1.5, -1.45], 0], ['two', SECOND, 'looter_b', [1.5, -1.5], 1]] as const).map(([id, name, model, to, i]) => ({ id, i, to: c.at('hawa', to[0], to[1]), n: cast(m, id, model, name, c.spot('hawa', -0.6 + 0.4 * i, 1.1 - 0.5 * i, Math.PI), 0) }));
+  const men = ([['one', FIRST, [-1.5, -1.45], 0], ['two', SECOND, [1.5, -1.5], 3]] as const).map(([id, name, to, r], i) => ({ id, i, to: c.at('hawa', to[0], to[1]), n: cast(m, id, rank('raider', r).model, name, c.spot('hawa', -0.6 + 0.4 * i, 1.1 - 0.5 * i, Math.PI), rank('raider', r).look) }));
   g.audio.play('door_creak', { pos: foot }); for (let i = 0; i < 5; i++) window.setTimeout(() => m.over || g.audio.play('step_wood', { pos: foot, vol: 0.8 }), i * 420); m.chat([chat(m, dark() ? FIGHT.dark : FIGHT.count)]); if (dark()) m.chat([chat(m, FIGHT.count)]);
   const up = () => men.filter((q) => !q.n.down), show = () => m.goal(...menLeft(...n2(up().length)), { left: () => up().length, nudge: chat(m, FIGHT.nmen) }); show(); let hot = false, t = 0, seen = 0, off = false, help = 0;
   m.teach('creep05', TEACH.creep, { when: () => !hot, done: () => P.crouching }); m.teach('hit05', TEACH.hit, { when: () => hot });

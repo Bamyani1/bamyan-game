@@ -1866,13 +1866,43 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - موتر خراب را خودش ترمیم می‌کند : "Repairs a broken car himself" : what Latif can do
 - وقتی او می‌راند، موتر دو برابر دوام می‌کند : "A car lasts twice as long when he drives" : what Latif can do
 - در دویدن زودتر مانده می‌شود : "Gets tired sooner when he runs" : what Latif does worse
-- نقشه‌کش و مخابره‌چی : "Planner and radio" : under Roya, not shown yet
-- نشان‌زن : "Marksman" : under Ali, not shown yet
 - بگیر و موتر را ترمیم کن : "Hold to repair the car" : beside a broken car, Latif only
 - ترمیم موتر : "Repairing the car" : while he works
 - ترمیم شد : "Repaired" : notice
 - باز خوب می‌رود. جاهای خورده‌اش می‌ماند. : "It drives well again. The dents stay." : under it
 | بگیر و بکن یا بوجی را پر کن، یک بار بزن تا کار بگیری | Hold to dig or to fill a sack, press to use | ui/dari.ts |
+
+
+### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
+
+- نقشه‌کش و مخابره‌چی : "Planner and radio" : on the page before a mission, under Roya
+- گپ دشمن را از مخابره می‌شنود : "Hears what the enemy says on the radio" : on the page before a mission, under Roya
+- در هر جنگ یک فرمان دروغ : "One false order in every fight" : on the page before a mission, under Roya
+- تنها یک تفنگچه و مرمی کم دارد : "Only a pistol and few bullets" : on the page before a mission, under Roya
+- نشان‌زن : "Marksman" : on the page before a mission, under Ali
+- تفنگ دوربین‌دار و دست آرام‌تر : "A long rifle, and a calmer hand" : on the page before a mission, under Ali
+- هر که نزدیک هدفش باشد، دلش می‌لرزد : "Men near his target lose heart" : on the page before a mission, under Ali
+- می‌بیند پهره‌دار بعد کجا می‌رود : "Sees where a guard walks next" : on the page before a mission, under Ali
+- کسی صدایی شنیده : "Somebody heard a noise" : fights led by Roya, what she hears and says on the radio
+- ما را دیدند : "They have seen us" : fights led by Roya, what she hears and says on the radio
+- ما را گم کردند : "They have lost us" : fights led by Roya, what she hears and says on the radio
+- کمک می‌خواهند : "They are calling for help" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان دور می‌زند : "One of them is going round us" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان نزدیک می‌آید : "One of them is coming closer" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان تفنگ را پر می‌کند : "One of them is loading" : fights led by Roya, what she hears and says on the radio
+- بم دستی : "A grenade" : fights led by Roya, what she hears and says on the radio
+- سرگروه‌شان افتاد : "They have lost their leader" : fights led by Roya, what she hears and says on the radio
+- پس می‌روند : "They are falling back" : fights led by Roya, what she hears and says on the radio
+- فکر می‌کنند ما رفته‌ایم : "They think we have gone" : fights led by Roya, what she hears and says on the radio
+- پیش رو : "Ahead" : fights led by Roya, what she hears and says on the radio
+- راست : "Right" : fights led by Roya, what she hears and says on the radio
+- پشت سر : "Behind" : fights led by Roya, what she hears and says on the radio
+- چپ : "Left" : fights led by Roya, what she hears and says on the radio
+- فرمان دروغ : "False order" : fights led by Roya, what she hears and says on the radio
+- بار دوم باور نمی‌کنند : "They will not believe a second one" : fights led by Roya, what she hears and says on the radio
+- آن‌جا هستند! همه دنبال‌شان! : "They are over there! Everybody after them!" : fights led by Roya, what she hears and says on the radio
+- پس بروید! همه پس! : "Fall back! All of you, back!" : fights led by Roya, what she hears and says on the radio
+- (…)، (…) متر : "Ahead, 40 m" : where a call on the radio came from
 
 ### Sangar's free play: the occupied and the free town (src/game/town/words.ts)
 
@@ -2097,6 +2127,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
 | موسیقی | Music | menus |
+| موسیقی جنگ | Action music | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
 | موسیقی خودم | My music | menus |
 | آهنگ‌های یک پوشه این کمپیوتر، برای رادیوی موتر. همین‌جا می‌مانند، فقط خودت می‌شنوی | Songs from a folder on this computer, for the car radio. They stay here, only you hear them | menus |
 | انتخاب موسیقی خودم | Choose my music | menus |
@@ -3769,6 +3801,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
+| یک ساعت بعد، دو کیلومتر بیشتر به طرف غرب | One hour later, two kilometres further west | Bread for a Wolf |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
@@ -4152,3 +4185,20 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
+| اسپ | Horse | horses |
+| سوار شو | Ride (get on the horse) | horses |
+| راندن | Ride (steer the horse) | horses |
+| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
+| تاخت، بعد چارنعل | Canter, then gallop | horses |
+| قدم یا لُکه | Walk or trot | horses |
+| خیز | Jump | horses |
+| پایین شو | Get off | horses |
+| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
+| جای پایین شدن نیست | No room to get off | horses |
+| کمی پیشتر برو. | Ride a little farther. | horses |
+| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
+| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پایین شدن | Get off | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |

@@ -1,5 +1,6 @@
 /** Decides where everything in the town stands, from the real map data. Pure: runs in the worker. */
 import { backSolids } from './rooms/back';
+import { covers } from './rooms/covers';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
 import { cornersOf, plan, roomFor, wooden } from './house';
@@ -29,7 +30,7 @@ export interface Cell { houses: House[]; units: Unit[]; walls: Wall[]; gates: Ga
 /** Grid from the deck edge (row 0) down into the road, x z y per point, nu + 1 points per row. Row k = nv is the end, one more row sinks into the ground. */
 export interface Ramp { p: number[]; nu: number; nv: number }
 const hash = (a: number, k: number) => { const q = Math.sin(a * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); };
-export interface Layout { cells: Map<number, Cell>; boxes: number[]; hulls: number[][]; /** bridge ramps: see Ramp */ ramps: Ramp[]; floors: number[]; wires: number[]; night: number[]; lamps: number[]; /** open shops with a lamp: x, floor, z, ax, az, width, seed */ shops: number[]; /** lamps inside walk-in rooms, lit by day too */ rooms: number[]; /** which of them hang where daylight comes in: by day they are only a faint cool light */ soft: number[]; /** rooms one can walk into, and the places of people in them */ halls: Hall[]; seats: Seat[]; street: number[]; anchors: [string, number, number, number, number][]; stats: Record<string, number> }
+export interface Layout { cells: Map<number, Cell>; boxes: number[]; hulls: number[][]; /** what only the camera minds, see rooms/covers.ts */ covers: number[]; /** bridge ramps: see Ramp */ ramps: Ramp[]; floors: number[]; wires: number[]; night: number[]; lamps: number[]; /** open shops with a lamp: x, floor, z, ax, az, width, seed */ shops: number[]; /** lamps inside walk-in rooms, lit by day too */ rooms: number[]; /** which of them hang where daylight comes in: by day they are only a faint cool light */ soft: number[]; /** rooms one can walk into, and the places of people in them */ halls: Hall[]; seats: Seat[]; street: number[]; anchors: [string, number, number, number, number][]; stats: Record<string, number> }
 export const CS = 64, NC = 64, HALF = 2048;
 export const cellId = (x: number, z: number) => Math.min(NC - 1, Math.max(0, Math.floor((z + HALF) / CS))) * NC + Math.min(NC - 1, Math.max(0, Math.floor((x + HALF) / CS)));
 export const inPoly = (x: number, z: number, p: number[]) => { let c = false; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if (zi > z !== zj > z && x < ((p[j] - p[i]) * (z - zi)) / (zj - zi) + p[i]) c = !c; } return c; };
@@ -43,7 +44,7 @@ export const TRADES = ['bakery', 'grocer', 'tailor', 'mobile', 'carpet', 'butche
 export const SIGN_V = 4;
 
 export class Town {
-  segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], ramps: [], floors: [], wires: [], night: [], lamps: [], shops: [], rooms: [], halls: [], seats: [], soft: [], street: [], anchors: [], stats: {} };
+  segs = new Map<number, number[]>(); private rv = new Map<number, number[]>(); out: Layout = { cells: new Map(), boxes: [], hulls: [], covers: [], ramps: [], floors: [], wires: [], night: [], lamps: [], shops: [], rooms: [], halls: [], seats: [], soft: [], street: [], anchors: [], stats: {} };
   houses: House[] = []; private hg = new Map<number, number[]>(); private rects: Rect[] = []; private cg = new Map<number, number[]>(); private rowRects: Rect[] = []; private res: Rect[] = [];
   bz: { x: number; z: number; s: number }[] = [];
   constructor(public m: InitMsg) {}
@@ -178,7 +179,7 @@ export class Town {
     }
   }
   /** Walls and walkable floor of the shops. Called after run(), because the trades still open some bays and make others deeper. */
-  bays() { for (const u of this.shops) this.bayWalls(u); this.tidy(); }
+  bays() { for (const u of this.shops) { this.bayWalls(u); covers(this.out.covers, u); } this.tidy(); }
   /** Last look over the finished town: a house right before a row of shops or in a gateway is taken away, a heap before a house door too, and a door against a wall is left out. Nothing is moved or drawn from the seeds here, so everything else stays where it was. */
   private tidy() {
     const O = this.out, B = O.boxes, gone = new Set<House>(), dead = new Set<number>(), hulls = new Set<number>(), next = new Map<House, [number, number]>(); this.houses.forEach((H, i) => next.set(H, this.houses[i + 1]?.col ?? this.colEnd));
