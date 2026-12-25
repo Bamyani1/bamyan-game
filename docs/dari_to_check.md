@@ -5059,8 +5059,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | همه با هم و آرام می‌رویم. کاکا به جای یک توپ گپ می‌زند. | We all go together, quietly. Kaka makes the call for one crew. | Three Hills |
 | هر سه در یک وقت | All three at once | Three Hills |
 | سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند. | We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader will know, and he will send more men. | Three Hills |
-| ساعت (…) و (…) زنگ می‌زند | calls at (…) and (…) | Three Hills |
-| ساعت ۱ و ۱ زنگ می‌زند | calls at 1 and 1 | Three Hills |
+| ساعت (…) و (…) زنگ می‌زند | Calls at (…) and (…) | Three Hills |
+| ساعت ۱ و ۱ زنگ می‌زند | Calls at 1 and 1 | Three Hills |
 | (…) دقیقه | (…) min | Three Hills |
 | ۱ دقیقه | 1 min | Three Hills |
 | ساعت (…) می‌رسی | You get there at (…) | Three Hills |
@@ -5487,7 +5487,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ۱ نفر | 1 men | The Thousand of Zuhak |
 | شهر غلغله | City of Screams | City of Screams |
 | شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود. | Night and the first snow. The whole valley goes up to Shahr-e Gholghola. | City of Screams |
-| مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم. | The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. We take his hill and bring him down alive. | City of Screams |
+| مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم. | The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. Take his hill and bring him down alive. | City of Screams |
 | قادر سر شهر غلغله شیشته است. امشب دره از زیر زمین پشتش می‌آید. | Qader sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground. | City of Screams |
 | یوسف | Yusuf | City of Screams |
 | ستار | Sattar | City of Screams |
