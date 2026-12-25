@@ -3009,16 +3009,16 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نی، به شمال بردندش. مگر او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط بود، قصدی است. | No, they took him north. But he never writes a wrong letter. If one is wrong, he means it. | Wrong Number |
 | یک پیره‌دار است. تفنگ ندارد. تا کنج خانه می‌رود و پس می‌آید، باز و باز. | One guard. He has no rifle. He walks to the corner and comes back, again and again. | Wrong Number |
 | من بیرون می‌مانم و سرک را می‌بینم. اگر کسی آمد، در مخابره برایت می‌گویم. | I stay out here and watch the road. When somebody comes, I tell you on the radio. | Wrong Number |
-| دوازده لین، و هیچ نام رویش نیست. این خانه را برادرم ساخته. او نام‌ها را کند تا آن‌ها راه‌شان را پیدا نکنند. | Twelve lines, and no names on them. My brother built this house. He tore the names off, so that they would not find their way. | Wrong Number |
-| آسان است: شبانه هر پوسته به قادر زنگ می‌زند. در هر زنگ دو چراغ روشن می‌شود. چراغ قادر در هر زنگ است. | It is easy: in the evening every post calls Qader. In each call two lamps light up. Qader's lamp is in every call. | Wrong Number |
+| دوازده لین، و هیچ نام رویش نیست. همه این‌ها را برادرم ساخته. او نام‌ها را کند تا لشکر تاریک راهش را پیدا نکند. | Twelve lines, and no names on them. My brother built all this. He tore the names off, so that the Dark Army would not find its way. | Wrong Number |
+| آسان است: شبانه همه پیره‌دارها به قادر زنگ می‌زنند. در هر زنگ دو چراغ روشن می‌شود. چراغی که از همه زیادتر روشن می‌شود، از او است. | It is easy: in the evening all the guards call Qader. In each call two lamps light up. The lamp that lights most often is his. | Wrong Number |
 | قادر استم. کی استی؟ گپ بزن! | Qader here. Who is this? Speak! | Wrong Number |
 | لین او همین است. حالا با تیلفون کاکا وصلش می‌کنم. کاکا زنگ می‌زند: چراغش چشمک می‌زند. | That is his line. Now I join it to Kaka's telephone. Kaka is ringing: his lamp blinks. | Wrong Number |
 | تپه اول، قادر استم. صخره را می‌بینی؟ | First hill, Qader here. Do you see the cliff? | Wrong Number |
-| بلی، قومندان صاحب. توپ ما طرف طاق کلان است. توپ‌های دو تپه دیگر هم آماده است. | Yes, Commander. Our gun points at the big niche. The guns on the other two hills are ready too. | Wrong Number |
+| بلی، قومندان صاحب. توپ ما طرف طاق کلان است. توپ‌های دو تپه دیگر هم آماده است. | Yes, Commander. Our big gun points at the big niche. The guns on the other two hills are ready too. | Wrong Number |
 | و مواد انفجاری؟ | And the explosives? | Wrong Number |
 | در هر دو طاق است. سیم‌هایش آماده است. | They lie in both niches. The wires are ready. | Wrong Number |
 | خوب. اگر این دره بر ضد ما خیست، من در همین تیلفون یک کلمه می‌گویم. باز صخره می‌افتد. | Good. If this valley rises against us, I say one word on this telephone. Then the cliff falls. | Wrong Number |
-| پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد. | So that is what he did: explosives in both niches, three guns on the hills. One word from him, and our cliff falls. | Wrong Number |
+| پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد. | So that is what he did: explosives in both niches, three big guns on the hills. One word from him, and our cliff falls. | Wrong Number |
 | من هم شنیدم. از حالا هر امرش را می‌شنوم. | I heard it too. From now on I hear every order he gives. | Wrong Number |
 | صبر کن. ماشین گوشه اتاق نوشته می‌کند. این یک امر از شمال است، از مزار شریف. | Wait. The machine in the corner is typing. That is an order from the north, from Mazar-e Sharif. | Wrong Number |
 | در آن غلطی املایی است. | There are spelling mistakes in it. | Wrong Number |
@@ -3031,8 +3031,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | چرا اینجا تاریک است؟ بین الماری‌ها را ببین. | Why is it dark in here? Look between the shelves. | Wrong Number |
 | چراغ روشن است. کسی اینجاست؟ بین الماری‌ها را ببین. | The light is on. Is somebody in here? Look between the shelves. | Wrong Number |
 | دور الماری‌ها می‌گردند. وقتی پشت‌شان طرفت شد، طرف دروازه برو. | They walk round the shelves. When their backs are turned, go to the door. | Wrong Number |
-| از حویلی یک کلاف سیم مس گرفتم. حالا فکر می‌کنند دزد آمده بود، و لین‌ها را نمی‌بینند. | I took a roll of copper wire from the yard. Now they think a thief was here, and they will not look at the lines. | Wrong Number |
-| حالا همه چیز را می‌دانیم. در صخره مواد انفجاری است، و سه توپ طرفش است. قادر تنها یک کلمه کار دارد. | Now we know it all. There are explosives in the cliff, and three guns point at it. Qader needs only one word. | Wrong Number |
+| از حویلی یک حلقه سیم مس گرفتم. حالا فکر می‌کنند دزد آمده بود، و لین‌ها را سیل نمی‌کنند. | I took a roll of copper wire from the yard. Now they think a thief was here, and they will not look at the lines. | Wrong Number |
+| حالا همه چیز را می‌دانیم. در صخره مواد انفجاری است، و سه توپ طرفش است. قادر تنها یک کلمه کار دارد. | Now we know it all. There are explosives in the cliff, and three big guns point at it. Qader needs only one word. | Wrong Number |
 | و برادرم زنده است. | And my brother is alive. | Wrong Number |
 | اول صخره را نجات می‌دهیم. بعد به مزار می‌رویم و عنایت را می‌آریم. | First we save the cliff. Then we go to Mazar and get Enayat. | Wrong Number |
 | او! تو کی استی؟ | Hey! Who are you? | Wrong Number |
@@ -3086,7 +3086,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیش نقشه دیوار با چراغ‌ها برو | Go to the wall map with the lamps | Wrong Number |
 | هر چراغ یک لین تیلفون است | Every lamp is a telephone line | Wrong Number |
 | لین قادر را پیدا کن | Find Qader's line | Wrong Number |
-| چراغ او در هر زنگ پوسته‌هایش روشن می‌شود. انتخابش کن و {E} را بزن | His lamp lights in every call of his posts. Choose it and press {E} | Wrong Number |
+| همه پیره‌دارها به او زنگ می‌زنند، پس چراغش زیادترین خط‌های سرخ را می‌گیرد. انتخابش کن و {E} را بزن | All his guards call him, so his lamp gets the most red strokes. Choose it and press {E} | Wrong Number |
 | لین قادر را با تیلفون کاکا وصل کن | Join Qader's line to Kaka's telephone | Wrong Number |
 | کاکا زنگ می‌زند. چراغی را که چشمک می‌زند انتخاب کن و {E} را بزن | Kaka is ringing. Choose the lamp that blinks and press {E} | Wrong Number |
 | امر گوشه اتاق را بخوان | Read the order in the corner | Wrong Number |
@@ -3122,7 +3122,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دور الماری‌ها می‌گردند. تو از طرف دیگر برو، تا دروازه. | They walk round the shelves. Go the other way round, to the door. | Wrong Number |
 | اگر یکی پشتش را گشتاند، می‌توانی از پشت بی‌هوشش کنی. | If one turns his back, you can knock him out from behind. | Wrong Number |
 | من در کنج استم، آنجا که سیم از سرک می‌آید. بیا! | I am at the corner, where the wire comes from the road. Come! | Wrong Number |
-| {C} خم و بی‌صدا رفتن. باز ترا کمتر می‌بیند و می‌شنود | {C} to creep. Then he hears and sees you less | Wrong Number |
+| {C} را بزن و خم و بی‌صدا برو. باز پیره‌دارها ترا کمتر می‌بینند و می‌شنوند | Press {C} to creep. Then the guards see and hear you less | Wrong Number |
 | {Click} مشت، {RightClick} مشت محکم، {Q} را بگیر تا خود را نگاه کنی | {Click} to punch, {RightClick} to hit hard, hold {Q} to guard | Wrong Number |
 | پشت درخت‌ها صبر کن تا پیره‌دار دور شود. اگر ترا دید، {Q} را بگیر و خود را نگاه کن، باز بزنش. | Wait behind the trees until the guard walks away. If he sees you, hold {Q} to guard, then hit him. | Wrong Number |
 | اول چراغ را گل کن. باز الماری‌ها بین تو و آن دو نفر باشد. | Put out the light first. Then keep the shelves between you and the two men. | Wrong Number |
@@ -3131,27 +3131,27 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | خط زرد | The yellow bar | Wrong Number |
 | تا وقتی پیره‌دار ترا می‌بیند پر می‌شود. پیش از پر شدن از چشمش گم شو. | It fills while a guard sees you. Get out of his sight before it is full. | Wrong Number |
 | در تیلفون چه گفتند | What the call said | Wrong Number |
-| در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد. | Explosives in both niches. Three guns on the hills. One word from Qader, and the cliff falls. | Wrong Number |
+| در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد. | Explosives in both niches. Three big guns on the hills. One word from Qader, and the cliff falls. | Wrong Number |
 | عنایت زنده است | Enayat is alive | Wrong Number |
-| این کلمه را در یک امر از مزار شریف پت کرده بود. | He hid the word in an order from Mazar-e Sharif. | Wrong Number |
+| این کلمه را در یک امر از مزار شریف پت کرده بود. | He hid this word in an order from Mazar-e Sharif. | Wrong Number |
 | از مخابرات زیاد دور رفتی | You went too far from the exchange | Wrong Number |
 | لین‌های تیلفون بامیان | Telephone lines of Bamyan | Wrong Number |
 | به این لین زنگ بزن | Ring this line | Wrong Number |
 | با این لین وصل کن | Join it to this line | Wrong Number |
 | یک چراغ را انتخاب کن | Choose a lamp | Wrong Number |
 | یک زنگ: دو چراغ روشن می‌شود. هر زنگ زیر هر دو چراغ یک خط سرخ می‌ماند. | A call: two lamps light up. Every call leaves a red stroke under both. | Wrong Number |
-| این لین قادر نیست. چراغ او در هر زنگ روشن می‌شود: زیادترین خط‌ها را دارد. | This is not Qader's line. His lamp lights in every call: it has the most strokes. | Wrong Number |
-| چراغ حلقه‌دار را ببین. تقریباً در هر زنگ روشن بود. | Look at the lamp with the ring. It was lit in nearly every call. | Wrong Number |
+| این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد. | This is not Qader's line. Look for the lamp with the most red strokes. | Wrong Number |
+| چراغ حلقه‌دار را ببین. زیادترین خط‌های سرخ را دارد. | Look at the lamp with the ring. It has the most red strokes. | Wrong Number |
 | قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا. | Qader is found. Now choose the lamp that blinks: Kaka. | Wrong Number |
 | این تیلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند. | This is not Kaka's telephone. Kaka's lamp is the one that blinks. | Wrong Number |
 | امر از مزار | The order from Mazar | Wrong Number |
 | یک کلمه را انتخاب کن | Choose a word | Wrong Number |
 | این کلمه غلط است | This word is wrong | Wrong Number |
 | حرف‌های غلط | The wrong letters | Wrong Number |
-| هر دو ورق یک چیز می‌گوید. یکی کافی است. | Both sheets say the same. One of them is enough. | Wrong Number |
+| هر دو ورق یک چیز می‌گوید، یکی کافی است: انگلیسی طرف چپ، دری طرف راست. | Both sheets say the same, one is enough: English on the left, Dari on the right. | Wrong Number |
 | این کلمه درست نوشته شده. کلمه‌ای را پیدا کن که یک حرفش جایش نیست. | This word is written correctly. Look for a word with one letter that does not belong. | Wrong Number |
 | کلمه‌ای را ببین که زیرش خط است. | Look at the word with the line under it. | Wrong Number |
 | باید باشد | It should be | Wrong Number |
-| او نوشته | He wrote | Wrong Number |
+| عنایت نوشته | Enayat wrote | Wrong Number |
 | لین‌هایی که زنگ زدی | Lines tried | Wrong Number |
 | چند بار ترا دیدند | Times seen | Wrong Number |

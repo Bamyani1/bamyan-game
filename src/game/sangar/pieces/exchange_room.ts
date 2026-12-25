@@ -9,6 +9,8 @@ export const ROOM = { x: -33.5, z: 262, up: 34, w: 6, d: 4, h: 3.1 };
 /** Where things are in it, and where one stands to use them. */
 export const SPOT = { door: [-5.1, 2.9], map: [2.6, -2.75], printer: [4.5, 2.6], light: [5.2, 0.2], in: [-3, 2.95] } as const;
 const DOOR = { z: 2.9, w: 0.55, h: 2.1 }, RACKS = [-2.6, 0.6], RZ = [-1.35, 1.75] as const, LAMPS = [[-4.3, 0.2], [-1, 0.2], [3.2, 0.2]] as const, MAP = { x: 2.6, y: 1.72, w: 1.5, h: 0.86 };
+/** The two kinds of surface that only this room has, for `warm` of a mission. */
+export function roomSamples() { const c = document.createElement('canvas'); c.width = c.height = 4; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const g = new THREE.SphereGeometry(0.05, 4, 3); return [{ map, roughness: 0.95 }, { color: 0xffc070, emissive: 0xff9a3c, roughness: 0.4 }].map((q) => new THREE.Mesh(g, new THREE.MeshStandardMaterial(q))); }
 export type Lamp = 'off' | 'on' | 'found';
 export class ExchangeRoom {
   y: number; lit = true; private o = new THREE.Group(); private sets: THREE.Mesh[] = []; private holds; private floor; private bulbs = new Map<string, THREE.Mesh>(); private kinds; private made: { dispose(): void }[] = [];
