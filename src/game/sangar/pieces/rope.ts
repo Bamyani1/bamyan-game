@@ -66,8 +66,8 @@ export async function descend(m: Run, a: Abseil, f: Face, torch: Torch, o: Way) 
   }); g.ui.meter(null);
 }
 /** Hangs quietly in one place while the hands do something else: `at` is where the right hand works, in the world. Call the result to let him climb on. */
-export function hang(m: Run, a: Abseil, torch: Torch, at: () => V3 | null) {
-  let on = true; const p = V(), none: Will = { down: 0, up: 0, side: 0, push: false }, root = m.g.player.root; m.each((dt) => { if (on) { a.vx *= Math.exp(-4 * dt); a.tick(dt, none); torch.tick(dt); } }); a.more = null; const pose = (m.g.player as unknown as { pose: ((r: Rig, dt: number) => void) | null }), was = pose.pose;
+export function hang(m: Run, a: Abseil, torch: Torch, at: () => V3 | null, /** eases him to this place on the wall */ to?: { x: number; y: number }) {
+  let on = true; const p = V(), none: Will = { down: 0, up: 0, side: 0, push: false }, root = m.g.player.root; m.each((dt) => { if (on) { a.vx *= Math.exp(-4 * dt); if (to) { const k = 1 - Math.exp(-2.2 * dt); a.x += (to.x - a.x) * k; a.l += (Math.hypot(a.x - a.edge.x, a.edge.y - to.y) - a.l) * k; } a.tick(dt, none); torch.tick(dt); } }); a.more = null; const pose = (m.g.player as unknown as { pose: ((r: Rig, dt: number) => void) | null }), was = pose.pose;
   pose.pose = (r, dt) => { was?.(r, dt); const t = at(); if (!t) return; const q = r.palms[0]; root.worldToLocal(q.p.copy(p.copy(t))); q.w = q.dir = 1; q.grip = 0.6; q.f.set(0, 0.1, 1).normalize(); q.n.set(0, -1, 0.1).normalize(); }; return () => { on = false; if (pose.pose) pose.pose = was; };
 }
 export const ropeSamples = () => [new THREE.Mesh(new THREE.PlaneGeometry(1, 1), disc()), new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shaft())];
