@@ -20,7 +20,7 @@ export const keep = (m: Run) => (m.data.keep ??= anew(m.step)) as Keep;
 /** Without anything kept: the advice of Kaka was followed up to here. */
 const anew = (step: number): Keep => { const night = fresh(), order: HillId[] = ['view', 'lib', 'yurt']; night.min = [T.start, 231, 252, 269][step] ?? 280; if (step > 1) night.cover = 0; const pins = order.slice(0, Math.max(0, Math.min(3, step - 1))); for (const id of pins) night.state[id] = 'silent'; return { night, mode: 'one', order, pins, loud: [], heard: false, taught: step > 1, t: 0 }; };
 /** What was true at the beginning of this step comes back after a loss; the first time it is written down. */
-export function checkpoint(m: Run, step: string) { const k = keep(m); if (k.snap?.step === step) Object.assign(k, JSON.parse(k.snap.was)); else { const { snap: _, ...rest } = k; k.snap = { step, was: JSON.stringify(rest) }; } }
+export function checkpoint(m: Run, step: string) { const k = keep(m); if (k.snap?.step === step) { if (m.data.world) return; Object.assign(k, JSON.parse(k.snap.was)); } else { const { snap: _, ...rest } = k; k.snap = { step, was: JSON.stringify(rest) }; } }
 export const W = (m: Run) => m.data.world as World;
 const who = (m: Run) => names(m.data.hero);
 export const line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = who(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };

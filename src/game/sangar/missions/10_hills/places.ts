@@ -12,13 +12,13 @@ export interface Hill { id: HillId; gun: P2; /** what it points at */ aim: P2; s
 const NEAR: Watch[] = [
   { stops: [{ s: 2.4, f: -3.3, wait: 9, look: 0 }] },
   { stops: [{ s: -4.6, f: -6.2, wait: 7, look: 0.4 }, { s: 5.6, f: -6.8, wait: 7, look: -0.5 }] },
-  { stops: [{ s: 4.8, f: 5, wait: 9, look: 0 }, { s: -3.6, f: 5.4, wait: 8, look: 0.2 }], gun: 'enfield' },
-  { stops: [{ s: -8.4, f: -1.5, wait: 9, look: 1 }, { s: -7.6, f: 4.5, wait: 7, look: 0.5 }], gun: 'enfield' },
+  { stops: [{ s: 4.8, f: 3.5, wait: 9, look: 0 }, { s: -3.6, f: 3.6, wait: 8, look: 0.2 }], gun: 'enfield' },
+  { stops: [{ s: -8.4, f: -1.5, wait: 9, look: 1 }, { s: -7.6, f: 2.4, wait: 7, look: 0.5 }], gun: 'enfield' },
 ];
 export const HILLS: Record<HillId, Hill> = {
-  view: { id: 'view', gun: [28, 111], aim: [-216, -949], start: { x: -10, z: 157, yaw: 2.95 }, way: [[-9, 142], [-3, 126]], wall: [2, 121], bags: [{ at: [19, 118], yaw: 0.35, n: 5 }, { at: [30, 122], yaw: -0.2, n: 5 }], men: NEAR, more: [[18, 113], [33, 117]] },
-  lib: { id: 'lib', gun: [-372, 893], aim: [-1001.8, -714.6], start: { x: -386, z: 960, yaw: 3.0 }, way: [[-383, 948], [-382, 930]], wall: [-380, 922], bags: [{ at: [-377, 905], yaw: 0.15, n: 6 }, { at: [-366, 906], yaw: -0.2, n: 5 }], men: NEAR.map((w) => ({ ...w, stops: w.stops.map((q) => ({ ...q, s: -q.s, look: -q.look })) })), more: [[-382, 900], [-362, 901]] },
-  yurt: { id: 'yurt', gun: [-606, 296], aim: [-1001.8, -714.6], start: { x: -588, z: 380, yaw: 3.1 }, way: [[-589, 356], [-592, 336]], wall: [-589, 325], bags: [{ at: [-612, 309], yaw: 0, n: 6 }, { at: [-600, 309], yaw: 0, n: 6 }, { at: [-590, 300], yaw: Math.PI / 2, n: 6 }], men: NEAR, more: [[-614, 304], [-593, 296]] },
+  view: { id: 'view', gun: [28, 111], aim: [-216, -949], start: { x: 22, z: 153, yaw: -2.57 }, way: [[13, 139], [2, 124]], wall: [2, 121], bags: [{ at: [19, 118], yaw: 0.35, n: 5 }, { at: [30, 122], yaw: -0.2, n: 5 }], men: NEAR, more: [[18, 113], [33, 117]] },
+  lib: { id: 'lib', gun: [-372, 893], aim: [-1001.8, -714.6], start: { x: -394, z: 957, yaw: 2.06 }, way: [[-377, 948], [-377, 932]], wall: [-380, 922], bags: [{ at: [-377, 905], yaw: 0.15, n: 6 }, { at: [-366, 906], yaw: -0.2, n: 5 }], men: NEAR.map((w) => ({ ...w, stops: w.stops.map((q) => ({ ...q, s: -q.s, look: -q.look })) })), more: [[-382, 900], [-362, 901]] },
+  yurt: { id: 'yurt', gun: [-594, 300], aim: [-1001.8, -714.6], start: { x: -600, z: 382, yaw: 3.05 }, way: [[-600, 364], [-598.5, 349], [-597, 341]], wall: [-598, 335], bags: [{ at: [-600, 313], yaw: 0, n: 6 }, { at: [-588, 313], yaw: 0, n: 6 }, { at: [-580, 303], yaw: Math.PI / 2, n: 6 }], men: NEAR, more: [[-602, 308], [-582, 300]] },
 };
 export const IDS: HillId[] = ['view', 'lib', 'yurt'];
 export const yawOf = (h: Hill) => Math.atan2(h.aim[0] - h.gun[0], h.aim[1] - h.gun[1]);
@@ -37,5 +37,5 @@ export interface Look { id: HillId; arrive: number; /** let them call first */ w
 /** What will happen in this order, if everything goes quietly. The same rules as in play. */
 export function foresee(order: HillId[]): Look[] {
   const P = posts(), n = fresh(), o: Look[] = []; let from: HillId | 'start' = 'start'; const tell = (p: Post, how: string, at: number) => { const l = o.find((q) => q.id === p.id); if (l && how !== 'quiet') { if (how === 'covered') l.covered ??= at; else l.missed ??= at; } };
-  for (const id of order) { pass(P, n, n.min + walk(from, id), tell); const l: Look = { id, arrive: n.min, strike: 0, awake: n.state[id] === 'awake' }, c = nextCall(P.find((p) => p.id === id)!, n.min); if (!l.awake && c - n.min < T.soon) { l.wait = c; pass(P, n, c + 0.5, tell); } o.push(l); pass(P, n, n.min + T.strike, tell); l.strike = n.min; l.awake = n.state[id] === 'awake'; n.state[id] = l.awake ? 'missed' : 'silent'; from = id; } return o;
+  for (const id of order) { pass(P, n, n.min + walk(from, id), tell); const l: Look = { id, arrive: n.min, strike: 0, awake: n.state[id] === 'awake' }, c = nextCall(P.find((p) => p.id === id)!, n.min); if (!l.awake && c - n.min < T.soon) { l.wait = c; pass(P, n, c + 0.5, tell); } o.push(l); pass(P, n, n.min + T.strike, tell); l.strike = n.min; l.awake = n.state[id] === 'awake'; n.state[id] = 'silent'; from = id; } return o;
 }
