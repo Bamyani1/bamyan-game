@@ -328,7 +328,7 @@ function press(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, ha
 /** Hair cards get the normals of a round head: with their own flat ones each card mirrored sky and sun as a grey flake. */
 function round(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, mid: THREE.Vector3, size: number) {
   const n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), N = new THREE.Matrix3().setFromMatrix4(M).transpose(), cx = mid.x, cy = mid.y + 0.015 * size, cz = mid.z - 0.085 * size;
-  for (let i = 0; i < n; i++) v.set(bind[i * 4] - cx, bind[i * 4 + 1] - cy, bind[i * 4 + 2] - cz).normalize().applyMatrix3(N).normalize().toArray(o, i * 3); g.setAttribute('normal', new THREE.BufferAttribute(o, 3));
+  for (let i = 0; i < n; i++) { const y = bind[i * 4 + 1] - cy; v.set(bind[i * 4] - cx, y < 0 ? y * 0.3 : y /* a beard is lit from the front, not from below */, bind[i * 4 + 2] - cz).normalize().applyMatrix3(N).normalize().toArray(o, i * 3); } g.setAttribute('normal', new THREE.BufferAttribute(o, 3));
 }
 
 /** Winter shoes: where each point of the front of a foot goes when a closed shoe (the smooth hull around all toes) is drawn over it, and which way it faces there. */
