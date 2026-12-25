@@ -28,6 +28,8 @@ const MENU: Record<string, string> = {
   /* map */
   Places: 'جاها', 'Key and layers': 'نشانی‌ها', 'Play it again': 'باز بازی کن', 'Set a marker': 'نشانی بمان', 'Read in the guide book': 'در کتاب راهنما بخوان', 'Clear marker': 'نشانی را پاک کن', 'Your marker': 'نشانی تو', 'Your goal': 'هدف تو', 'Hills and heights': 'تپه و بلندی', Buildings: 'خانه‌ها', Trees: 'درخت‌ها', Names: 'نام‌ها', 'Things to do': 'کارها',
   You: 'تو', Goal: 'هدف', Rival: 'حریف', 'Your vehicle': 'موترت', Marker: 'نشانی', 'Old sites': 'جاهای کهنه', 'Shops and beds': 'دکان و جای خو', 'Main road': 'سرک عمومی', 'Second road': 'سرک دوم', Street: 'کوچه', Track: 'راه خامه', Footpath: 'راه پیاده', 'River, stream': 'دریا، جوی', Route: 'راه تو', 'Height line': 'خط بلندی', Fields: 'زمین‌ها', House: 'خانه', Shop: 'دکان', School: 'مکتب', Hospital: 'شفاخانه', Mosque: 'مسجد',
+  /* City of Screams */
+  'Gorgak: pull a guard down': 'گرگک: یک پیره‌دار را می‌اندازد', 'Gun trucks stopped': 'موترهای ماشیندار که ایستاد شد', 'Friends carried off': 'رفیق‌هایی که برده شدند', 'Asked for help': 'کمک خواستی',
 };
 /** The Dari of a fixed word, or nothing. */ export const twinOf = (t: string) => MENU[t] ?? '';
 /** Puts the Dari beside every fixed word under `root`. Words that only the page knows are left alone. */
