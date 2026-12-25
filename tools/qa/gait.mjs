@@ -1,5 +1,5 @@
 // Does he step the way a person does at this speed? Without the game, with the game's own speeds and the easing of player.ts.
-// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,dash,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before]
+// node tools/qa/gait.mjs <outdir> [walk,jog,sprint,dash,crouch,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before]
 // Prints per scene: steps a second and step length (people: about 1.9 and 0.75 m at 1.5 m/s, 2.8 and 1.25 m at 3.6 m/s, 3.6 and 1.8 m at 6.4 m/s),
 // time in the air, time on both feet, how far a standing foot slides per step, key to first movement, way and steps after the key is let go, jumps of the pose.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
@@ -11,6 +11,7 @@ const PLAY = {
   jog: [go([0, 0], [1, JOG], [7, 0]), 9, [['jog 3.6', 2.5, 7]]],
   sprint: [go([0, 0], [1, JOG], [2.5, SPRINT], [8, 0]), 10, [['sprint 6.4', 4, 8]]],
   dash: [go([0, 0], [1, SPRINT], [5, 0]), 7, [['first 2 s of a dash', 1, 3], ['dash 6.4', 3, 5]]],
+  crouch: [go([0, 0], [1, 1.25], [6, 1.25, 90], [9, 0, 90]).map((k) => ({ ...k, low: true })), 11, [['crouched 1.25', 2.5, 6], ['crouched after a turn', 7, 9]]],
   pad: [go([0, 0], [1, 0.8], [5, 1.1], [9, 2], [13, 2.8], [17, 0]), 19, [['stick 0.8', 2.5, 5], ['stick 1.1', 6.5, 9], ['stick 2.0', 10.5, 13], ['stick 2.8', 14.5, 17]]],
   aim: [go([0, 0, 0, 0], [1, 2.8, 0, 0], [5, 2.8, 90, 0], [9, 2.8, 180, 0], [13, 0, 0, 0]), 15, [['aim ahead', 2.5, 5], ['aim sideways', 6.5, 9], ['aim backwards', 10.5, 13]]],
   turns: [go([0, 0], [1, JOG], [4, JOG, 90], [7, JOG, 270], [10, 0, 270], [11, 0, 270, 90], [13, 0, 270, 270]), 15, [['jog after a turn', 5, 7]]],
@@ -23,7 +24,7 @@ function lab([keys, secs, shots, view]) {
   const ease = (v, a, goal, half, t, o) => { const y = (2 * Math.LN2) / half, j0 = v - goal, j1 = a + j0 * y, e = Math.exp(-y * t); o[0] = e * (-j1 / (y * y) + (-j0 - j1 * t) / y) + j1 / (y * y) + j0 / y + goal * t; o[1] = e * (j0 + j1 * t) + goal; o[2] = e * (a - j1 * y * t); return o; };
   const turn = (a, w, goal, half, t, o) => { const y = (2 * Math.LN2) / half, j0 = wrap(a - goal), j1 = w + j0 * y, e = Math.exp(-y * t); o[0] = goal + e * (j0 + j1 * t); o[1] = e * (w - j1 * y * t); return o; };
   const P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }, o = [0, 0, 0], q = [0, 0], dt = 1 / 60, log = [], pics = [], PARTS = ['L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0', 'Head', 'Pelvis', 'L_Hand', 'R_Hand', 'Spine2'];
-  rig.squat = 0; T.duck(false); rig.steps = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; let want = { x: 0, z: 0, yaw: 0 }, half = 0.14, round = 0.11, halt = 0; const more = view;
+  rig.squat = keys[0].low ? 0.13 : 0; T.duck(!!keys[0].low); rig.steps = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; let want = { x: 0, z: 0, yaw: 0 }, half = 0.14, round = 0.11, halt = 0; const more = view;
   rig.foresee = (A) => { times.forEach((t, i) => { ease(P.vx, P.ax, want.x, half, t, o); A[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, half, t, o); A[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, want.yaw, round, t, q); A[i * 3 + 2] = q[0]; }); };
   for (let n = 0; n < secs * 60; n++) {
     const t = n * dt; let k = keys[0]; for (const e of keys) if (e.t <= t) k = e; const on = k.v > 0.05, aim = k.look !== undefined, s = Math.hypot(P.vx, P.vz);
