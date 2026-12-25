@@ -1,4 +1,4 @@
-// Glasses for one head, as a part of their own: node tools/characters/glasses.mjs <nodeModulesDir> public/assets/characters/h_goatee.glb public/assets/characters/g_goatee.glb [thick|thin]
+// Glasses for one head, as a part of their own: node tools/characters/glasses.mjs <nodeModulesDir> public/assets/characters/h_goatee.glb public/assets/characters/g_goatee.glb [thick|thin|scarf]
 // A look names them as a third part: 'h_goatee+c_coat+g_goatee'. Rims, bridge and arms only, no glass: a see-through part would be a new kind of material.
 // They are measured on the head they are made for (eyes, lids, the side of the skull), so every head needs its own file. nodeModulesDir holds @gltf-transform/core, @gltf-transform/extensions and meshoptimizer.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
@@ -23,7 +23,7 @@ function rod(line, closed, w = rad, h = rad) {
 }
 for (const sx of [1, -1]) {
   const cx = sx * ex, rim = Array.from({ length: 24 }, (_, i) => { const t = (i / 24) * Math.PI * 2, p = 2 / (thick ? 3.2 : 2.3), x = cx + A * Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** p, y = cy + B * Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** p; return [x, y, back(x)]; }); rod(rim, true, rad, rad * 0.8);
-  if (style === 'thin') continue; /* under a scarf the arms cannot be seen */
+  if (style === 'scarf') continue; /* under a scarf the arms cannot be seen */
   const hx = sx * (ex + A - 0.0015), hy = cy + B * 0.45, ear = Math.max(0, at('Head')[2] + 0.012), arm = [0, 0.25, 0.5, 0.75, 1].map((k) => { const z = back(hx) + (ear - back(hx)) * k, y = hy + 0.002 * k; return [sx * Math.max(Math.abs(hx) + (0.004 * k), side(z, y) + 0.0035 * Math.min(1, k * 3)), y, z]; }), end = arm[arm.length - 1]; arm.push([end[0] - sx * 0.001, end[1] - 0.008, end[2] - 0.012], [end[0] - sx * 0.003, end[1] - 0.022, end[2] - 0.016]); rod(arm, false, rad * 0.75, rad * 1.1);
 }
 { const x0 = ex - A + 0.002, y = cy + B * 0.45; rod([-1, -0.5, 0, 0.5, 1].map((k) => [k * x0, y + 0.0025 * (1 - k * k), back(0) + 0.0015 * (1 - k * k)]), false, rad * 0.9, rad * 0.9); }
