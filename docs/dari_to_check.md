@@ -1400,6 +1400,46 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - بند قنبر : "Band-e Qanbar" : lake name, no written Dari source found
 - بند غلامان : "Band-e Ghulaman" : lake name
 
+
+
+### Work in the valleys and at the lakes
+
+- موتر دره : "Valley vehicle" : journal, name of the job "Drive the valley minivan"
+- بامیان, قریه ملایان, قریه فاطمستی, قریه سوماره, قریه دهن آهنگران, قریه توپچی, قریه جرستوقی, شهر ضحاک : stops of the valley minivan, spelled as in the table of the valleys
+- هیزم‌شکنی : "splitting wood" : journal, name of the job "Split firewood"
+- آب برای خانه : "water for the house" : journal, name of the job
+- مانده نباشی. : "may you not be tired" : the woman of the house greets
+- کچالو کشیدن : "pulling out potatoes" : journal, name of the job "Dig out the potatoes"
+- ساحل پاک : "a clean shore" : journal, name of the job
+- سماوار : "samovar, tea stop" : journal, name of the job "Serve tea at the Red City"
+- عکس خانوادگی : "family picture"; لطفاً یک عکس. : "a picture, please" : journal and what the father says
+- قایق‌های گم‌شده : "the lost boats" : journal, name of the job "Three swans adrift"
+- خدا نگهدار. : "God keep you (goodbye)" : the old man of Kakrak
+- خیر ببینی. : "may good come to you (thank you)" : the woman with the bundle, the shepherd, the minivan driver
+- بفرما. : "please, come in and take" : the woman with the bundle offers food
+- قروت : "qurut (dried yogurt)" : food in the bag
+
+### shops, vehicles and house (src/game/own)
+
+- لباس‌فروشی : "clothes shop" : name of the shop in the journal
+- واسکت : "waistcoat"; بالاپوش : "coat"; چپن : "chapan"; پکول : "pakol"; دستمال : "scarf" : list of clothes
+- بفرمایین. : "please, go ahead"; خیر است، باز بیا. : "never mind, come again"; مبارک باشد. : "may it be blessed (congratulations)" : the tailor
+- موترفروشی : "vehicle seller"; بایسکل : "bicycle"; موترسایکل : "motorbike"; زرنج : "zarang (three-wheeler)"; کرولا استیشن : "Corolla estate"; جیپ : "jeep"; سرف : "Surf (Toyota Hilux Surf)" : list of the vehicle seller
+- موتر صحرایی : "buggy (open off-road car)" : list of the vehicle seller
+- ورکشاپ موتر : "car workshop" : journal
+- خانه فروشی : "house for sale"; خانه خودت : "your own house"; لباس‌هایت : "your clothes" : the house to buy
+
+### trade by the bag (src/game/own/market.ts)
+
+- کچالو : "potatoes"; پیاز : "onions"; آرد : "flour"; چوب سوخت : "firewood"; کشته زردآلو : "dried apricots" : price list of the traders
+- عمده‌فروشی : "wholesale"; گدام کچالو : "potato store"; دکان قریه : "village shop" : journal
+
+### house and yard (src/game/own/yard.ts)
+
+- حویلی : "house and yard" : journal
+- زیرزمینی کچالو : "potato cellar"; مرغ : "hens"; اتاق مسافر : "room for travellers" : what can be added to the house
+- تخم مرغ : "eggs" : in the bag
+
 ### map and journal: lakes and valleys (src/ui/places.ts)
 
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
