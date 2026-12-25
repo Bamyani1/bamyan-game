@@ -91,8 +91,6 @@ if want("crop_field"):
     save("crop_field",c,cn(n,nfh(gf(h,6,mode="wrap"),2.0),.7),lerp(a["arm"],g["arm"],T3(m)),2.0,["farm_soil","acg:Grass004"],note="planted rows along V, 0.4 m apart")
 if want("river_pebbles"):
     a=ph("ganges_river_pebbles");save("river_pebbles",grade(a["col"],(142,134,122),.85,1),a["nor"],a["arm"],2.2,["ganges_river_pebbles"])
-if want("concrete"):
-    a=ph("concrete_wall_008");save("concrete",grade(flatten(a["col"]),(158,152,140),.8,1),a["nor"],a["arm"],2.7,["concrete_wall_008"])
 if want("painted_shutter"):
     a=ph("painted_metal_shutter");save("painted_shutter",grade(a["col"],(196,196,192),.3,1.1),a["nor"],a["arm"],2.0,["painted_metal_shutter"],note="neutral paint: tint with material colour (blue, green...)")
 if want("corrugated_metal"):
