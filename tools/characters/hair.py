@@ -8,6 +8,7 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt
 DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
 # top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips
 S = {'hero': dict(top=.038, side=.021, back=.027, nape=.012, sweep=-.95, up=.34, curl=0, n=1700, w=.0058, flat=.62),
+     'h_ali': dict(top=.046, side=.020, back=.028, nape=.012, sweep=.55, up=.40, curl=.0035, n=1500, w=.0062, flat=.8),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
      'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.006, n=1000, w=.0078)}[STYLE]
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); unit = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))

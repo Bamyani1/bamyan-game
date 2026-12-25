@@ -14,9 +14,9 @@ export const CAST = {
   /** the leader: tall, clean, educated; grey in the beard, a long plain chapan */
   sardar: role(63, 'man_c', { m: 'man_c+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x4a4c56, hat: 0x3a3c42, age: 0.65, build: [1.06, 0.99] }),
   /** the marksman from Herat: young, a dark cap and an old field jacket */
-  ali: role(64, 'man_a', { m: 'h_curly+c_coat', shirt: 0x7a7c74, legs: 0x4e4a40, over: 0x4d5440, stubble: 0.55, age: 0.15, build: [0.99, 0.96] }),
+  ali: role(64, 'man_a', { m: 'h_ali+c_coat2', shirt: 0x8a8578, legs: 0x5c564a, stubble: 0.55, age: 0.2, dust: 0.45, build: [0.99, 0.96] }),
   /** ran a secret school in Kabul: dark blue tunic, sand-coloured scarf */
-  roya: role(65, 'woman_a', { m: 'w_young+c_dress2', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0xc8b08a, dust: 0.12, fringe: true, age: 0.12, build: [1, 1] }),
+  roya: role(65, 'woman_a', { m: 'w_roya+c_dress3', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0xc8b08a, dust: 0.12, fringe: true, age: 0.12, build: [1, 1] }),
 };
 export type Who = keyof typeof CAST;
 export const as = (who: Who) => { const { model, look } = CAST[who]; return { model, look, story: true }; };

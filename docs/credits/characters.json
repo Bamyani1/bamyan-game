@@ -80,7 +80,8 @@
     "wool cap",
     "face scarf",
     "ring",
-    "hair of the hero, h_short and h_curly (tools/characters/hair.py)"
+    "hair of the hero, h_short, h_curly and h_ali (tools/characters/hair.py)",
+    "Roya and Ali: field jackets, satchel, hand radio, desmal, rolled blanket, reshaped faces (tools/characters/friends)"
    ],
    "textures": [
     "check, wool and turban fabrics",
