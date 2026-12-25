@@ -3839,7 +3839,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تپه خرگاه را نگاه کن. ۱ نفر مانده | Hold Yurt Hill. 1 of them left | Three Hills |
 | موتر ماشیندار و (…) نفر را ایستاد کن | Stop the gun truck and (…) men | Three Hills |
 | ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود. | Shoot at the engine, or at the gunner when he stands up. | Three Hills |
-| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one men | Three Hills |
+| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one man | Three Hills |
 | مرمی بگیر | Fill up your ammunition | Three Hills |
 | پیش صندوق‌های پهلوی توپ {E} را بزن. | Press {E} at the boxes beside the gun. | Three Hills |
 | پیش توپ پس برو | Go back to the gun | Three Hills |
