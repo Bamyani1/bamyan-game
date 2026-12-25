@@ -45,7 +45,7 @@ export function create(g: Game): System {
   /** The player's own way into a vehicle or out of it: to the door, open it, sit down, shut it. Missions put him in and out at once. */
   let way: { c: Car; out: boolean; side: number; t: number; step: 'walk' | 'door' | 'shut' } | null = null; const hero = () => g.player as unknown as Hero;
   /** beside the seat, and clear of the door that swings open */ const beside = (c: Car): [number, number] => { const D = DOORS[c.spec.file]; return [OPEN[c.spec.file]?.stand ?? c.model.hw + (c.spec.bike ? 0.42 : 0.5), D ? Math.min(D.z[0] - 0.12, c.spec.seat[2] - 0.2) : OPEN[c.spec.file]?.gap ?? c.spec.seat[2]]; };
-  const drop = () => { if (!way) return; way.c.door[0] = way.c.door[1] = 0; way = null; hero().guide = null; };
+  const drop = () => { if (!way) return; way.c.door[way.side > 0 ? 0 : 1] = 0; way = null; hero().guide = null; };
   function getIn(c: Car) {
     const H = hero(), p = me(); w.subVectors(p, c.position); const l = w.dot(c.left), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = Math.abs(l) > c.model.hw * 0.6 ? Math.sign(l) : sd, [bx, bz] = beside(c);
     if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };

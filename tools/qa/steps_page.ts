@@ -8,10 +8,10 @@ import { Rig, character, dyed } from '../../src/actors/rig';
 import { Steps, ease, steps, turn } from '../../src/actors/steps';
 import { Board, type Cabin } from '../../src/actors/board';
 import { Hands } from '../../src/vehicles/cabin';
-import { DOORS } from '../../src/vehicles/doors';
+import { DOORS, REAR } from '../../src/vehicles/doors';
 import { Models, Visual } from '../../src/vehicles/model';
 import type { Look } from '../../src/vehicles/specs';
-import { cabinOf } from '../../src/vehicles/riders';
+import { cabinOf, doorOf, seatAt } from '../../src/vehicles/riders';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;'; // the game's own light brings it; here no snow lies
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; shadePass(r); document.body.append(r.domElement);
@@ -45,17 +45,17 @@ Object.assign(window, {
     return { log, pics };
   },
   /** Into a car or out of it: a car on this ground, he beside its door or in it. Pictures from `from`, radians around the car. */
-  async __board(look: Look, out: boolean, side: 1 | -1, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }) {
-    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); v.root.position.y = 0; v.root.updateMatrixWorld(true); const D = DOORS[M.spec.file], S = M.spec, want = [0, 0], hands = new Hands();
-    const c: Cabin = { root: v.root, ...cabinOf(look, S, M), open: (s) => v.open[s > 0 ? 0 : 1], move: (s, o) => { want[s > 0 ? 0 : 1] = o ? 1 : 0; } };
-    const i = side > 0 ? 0 : 1, bx = side * (M.hw + 0.5), bz = D ? Math.min(D.z[0] - 0.12, S.seat[2] - 0.2) : c.gap ?? S.seat[2], spot = new THREE.Vector3(bx, 0, bz), dt = 1 / 60, pics: string[] = [], log: number[][] = [], hold = () => { if (M.wheel) { hands.update(dt, 0); hands.hold(rig, M.wheel, v.root, rig.root); } };
+  async __board(look: Look, out: boolean, side: 1 | -1, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }, k = 0) {
+    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); v.root.position.y = 0; v.root.updateMatrixWorld(true); const S = M.spec, seat = seatAt(look, S, k)!, D = (k > 1 ? REAR : DOORS)[S.file], di = k ? doorOf(S, k, seat) : side > 0 ? 0 : 1, want = [0, 0, 0, 0], hands = new Hands();
+    const c: Cabin = { root: v.root, ...cabinOf(look, S, M, k), open: () => v.open[di], move: (_, o) => { want[di] = o ? 1 : 0; } }; if (k) side = di % 2 ? -1 : 1;
+    const i = di, bx = side * (M.hw + 0.5), bz = c.door ? Math.min(D.z[0] - 0.12, seat[2] - 0.2) : c.gap ?? seat[2], spot = new THREE.Vector3(bx, 0, bz), dt = 1 / 60, pics: string[] = [], log: number[][] = [], hold = () => { if (M.wheel && !k) { hands.update(dt, 0); hands.hold(rig, M.wheel, v.root, rig.root); } };
     rig.steps = null; rig.stop(undefined, 0.01); rig.bend = rig.pitch = rig.roll = 0; for (const o of rig.palms) o.w = 0; rig.footW[0] = rig.footW[1] = 0; rig.loose = false; let B: Board; const body = rig.root;
-    if (out) { rig.heading = null; void rig.play('drive', { fade: 0.01, loop: true }); body.position.set(0, 0, 0); body.rotation.y = 0; for (let n = 0; n < 5; n++) rig.update(dt); const hip = rig.local('Pelvis', new THREE.Vector3()), low = Math.max(0, rig.local('Head', new THREE.Vector3()).y - hip.y - 0.5); body.position.set(S.seat[0] - hip.x, S.seat[1] + 0.1 - low - hip.y, S.seat[2] - hip.z); body.updateMatrixWorld(true); hold(); for (let n = 0; n < 5; n++) rig.update(dt); want[i] = 1; }
+    if (out) { rig.heading = null; void rig.play(c.clip ?? 'drive', { fade: 0.01, loop: true }); body.position.set(0, 0, 0); body.rotation.y = 0; for (let n = 0; n < 5; n++) rig.update(dt); const hip = rig.local('Pelvis', new THREE.Vector3()), low = Math.max(0, rig.local('Head', new THREE.Vector3()).y - hip.y - 0.5); body.position.set(seat[0] - hip.x, seat[1] + 0.1 - low - hip.y, seat[2] - hip.z); body.updateMatrixWorld(true); hold(); for (let n = 0; n < 5; n++) rig.update(dt); want[i] = 1; }
     else { body.position.copy(spot); body.rotation.set(0, (-side * Math.PI) / 2, 0); rig.heading = null; for (let n = 0; n < 20; n++) rig.update(dt); body.updateMatrixWorld(true); want[i] = 1; for (let n = 0; n < 14; n++) v.open[i] = Math.min(1, v.open[i] + dt / 0.3); }
     B = new Board(c, out, rig, body, side, spot, out ? side * 0.8 : body.rotation.y); const F = new THREE.Vector3();
     for (let n = 0; !B.done; n++) {
-      for (let k = 0; k < 2; k++) v.open[k] = want[k] > v.open[k] ? Math.min(1, v.open[k] + dt / 0.3) : Math.max(0, v.open[k] - dt / 0.26); v.state(0.1, 0, 0, 0, 0); const riding = out ? B.t < B.dur * 0.5 : true; B.step(dt, rig); if (riding || !out) hold(); else for (const o of rig.palms) o.w = 0; if (B.t < B.dur) B.place(body, rig); B.pose(body, rig, riding || !out); rig.update(dt); body.updateMatrixWorld(true);
-      log.push([B.t, ...PARTS.flatMap((k) => { rig.bone(k, F); return [F.x, F.y, F.z]; })]); if (shots.some((s) => s >= n * dt && s < (n + 1) * dt - 1e-9)) pics.push(shoot(S.seat[0] * 0.5 + side * 0.35, S.seat[2] + 0.15, view.from, view.dist, view.up, view.w, view.h, Math.max(0.85, S.seat[1] * 0.85)));
+      for (let q = 0; q < 4; q++) v.open[q] = want[q] > v.open[q] ? Math.min(1, v.open[q] + dt / 0.3) : Math.max(0, v.open[q] - dt / 0.26); v.state(0.1, 0, 0, 0, 0); const riding = out ? B.t < B.dur * 0.5 : true; B.step(dt, rig); if (riding || !out) hold(); else for (const o of rig.palms) o.w = 0; if (B.t < B.dur) B.place(body, rig); B.pose(body, rig, !k && (riding || !out)); rig.update(dt); body.updateMatrixWorld(true);
+      log.push([B.t, ...PARTS.flatMap((k) => { rig.bone(k, F); return [F.x, F.y, F.z]; })]); if (shots.some((s) => s >= n * dt && s < (n + 1) * dt - 1e-9)) pics.push(shoot(seat[0] * 0.5 + side * 0.35, seat[2] + 0.15, view.from, view.dist, view.up, view.w, view.h, Math.max(0.85, S.seat[1] * 0.85)));
     }
     return { log, pics };
   },
