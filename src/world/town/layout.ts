@@ -272,7 +272,7 @@ export class Town {
   private storeys() {
     if (here.id !== 'bamyan') return; for (const H of this.houses) {
       if (H.n || H.sign || H.gate || H.walk !== undefined || H.t || H.shops || H.shed || H.qala || H.dome || H.raw) continue; const x = H.cx + this.ox, z = H.cz + this.oz, q = (H.s * 211.7) % 1, v = (H.s * 389.3) % 1; if (Math.hypot(x + 642, z + 569.5) < 70) continue;
-      const E = extent(H), w = E.u1 - E.u0, d = E.v1 - E.v0, a = w * d; if (Math.min(w, d) < 4) continue; if (H.k === 'mud') { if (H.h <= 5 && a > 32 && a < 260 && q < 0.17) H.h = 5.15 + v * 0.8; continue; } if (H.k !== 'modern' || H.p.length > 16) continue;
+      const E = extent(H), w = E.u1 - E.u0, d = E.v1 - E.v0, a = w * d; if (Math.min(w, d) < 4) continue; if (H.k === 'mud' && a > 45 && x > -1300 && x < 500 && z > 1180 && (H.s * 97.3) % 1 < 0.6) H.k = 'modern'; /* the new town is of concrete and brick, the map calls most of it only a house */ if (H.k === 'mud') { if (H.h <= 5 && a > 32 && a < 260 && q < 0.17) H.h = 5.15 + v * 0.8; continue; } if (H.k !== 'modern' || H.p.length > 16) continue;
       const big = Math.min(w, d) > 8 && a > 110; if (big && q < (z > 700 ? 0.24 : 0.1)) H.h = q < 0.03 ? 12.8 : 9.6; else if (H.h < 4.3 && a > 60 && q < 0.62) H.h = 6.3 + v * 0.5; if (z > 700 && big && v < 0.09) { H.k = 'construction'; H.h = v < 0.05 ? 9.6 : 6.4; }
     }
   }
