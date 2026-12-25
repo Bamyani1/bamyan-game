@@ -2827,10 +2827,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یک بار کش کن: همه بشینید | Pull once: everybody down | Twenty-Three in the Dust |
 | بالایش کن | Help him up | Twenty-Three in the Dust |
 | طرف نشانی پیش رویت برو. پایه آنجاست، و گرگ هم آنجا منتظر است. | Go to the light mark ahead of you. There stands the pole, and the wolf waits there. | Twenty-Three in the Dust |
-| پیش پایه برو و سر ریسمان را با {E} بگیر. | Go to the pole and take the end of the rope with {E}. | Twenty-Three in the Dust |
-| پیش پایه استی. ریسمان را با {E} بسته کن. | You are at the pole. Tie the rope with {E}. | Twenty-Three in the Dust |
-| پیش پایه ایستاد شو و ریسمان را با {E} کش کن. گروپ تنها وقتی می‌آید که دو بار کش کنی. | Stand at the pole and pull the rope with {E}. The group comes only when you pull twice. | Twenty-Three in the Dust |
-| پیش نشانی نشسته و زنگ می‌زند. پیشش برو و با {E} بالایش کن. | He sits at the mark, and he rings. Go to him and help him up with {E}. | Twenty-Three in the Dust |
+| پیش پایه برو و سر ریسمان را بگیر. | Go to the pole and take the end of the rope. | Twenty-Three in the Dust |
+| پیش پایه استی. ریسمان را به آن بسته کن. | You are at the pole. Tie the rope to it. | Twenty-Three in the Dust |
+| پیش پایه ایستاد شو و ریسمان را دو بار کش کن. باز گروپ دیگر می‌آید. | Stand at the pole and pull the rope twice. Then the next group comes. | Twenty-Three in the Dust |
+| پیش نشانی نشسته و زنگ می‌زند. پیشش برو و بالایش کن. | He sits at the mark, and he rings. Go to him and help him up. | Twenty-Three in the Dust |
 | با او پس به پایه سوم بیا. | Come back to pole three with him. | Twenty-Three in the Dust |
 | پشت سنگ‌های پایه بمان. نشانی‌های سرخ پیره‌دارها استند. | Stay behind the stones of the pole. The red marks are the guards. | Twenty-Three in the Dust |
 | در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست. | Up the slope to the mark! The door of the cave is there. | Twenty-Three in the Dust |
