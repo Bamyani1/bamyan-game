@@ -217,7 +217,8 @@ export class Horse {
   at(joint: string, p: V, out: V) { const i = this.id.get(joint)!; return this.world(_a.copy(p).sub(this.bind[i]).applyQuaternion(this.q[i]).add(this.p[i]), out); }
   /** Turning of a joint in the world. */
   turned(joint: string, out: Q) { return out.setFromAxisAngle(Y, this.yaw).multiply(this.q[this.id.get(joint)!]); }
-  get seat() { return this.f.seat; }
+  joint(n: string, out: V) { return this.world(this.p[this.id.get(n)!], out); }
+  /** Where he is in his stride, 0..1. */ get beat() { return this.phase; }
   /** The tread of a stirrup in the world. */
   stirrup(i: number, out: V) { return this.at(i ? 'stir_R' : 'stir_L', _b.copy(this.f.stirrup).setX(this.f.stirrup.x * (i ? -1 : 1)), out); }
   /** Holds a stirrup under a foot. */
