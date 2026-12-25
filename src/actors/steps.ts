@@ -44,7 +44,8 @@ export class Steps {
   /** where he will be and look in 1/3, 2/3 and one second, in the world */ ahead = new Float32Array(9); /** hips, from their place in the rest pose */ hx = 0; hy = 0; hz = 0; /** left and right foot on the ground */ down = [false, false];
   /** how far the body may be from the game's place, metres and radians */ slack = 0.16; turnSlack = 0.75; /** how badly the shown moment fits, for tests */ cost = 0; jumps = 0;
   private B: number; private wait = 0; private fresh = true; private o: Float64Array; private w: Float64Array; private ho = [0, 0, 0]; private hw = [0, 0, 0]; private pose: Float64Array; private k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
-  constructor(readonly s: Store) { this.B = s.bones.length; this.o = new Float64Array(this.B * 3); this.w = new Float64Array(this.B * 3); this.pose = new Float64Array(this.B * 4); }
+  constructor(readonly s: Store) { this.B = s.bones.length; this.o = new Float64Array(this.B * 3); this.w = new Float64Array(this.B * 3); this.pose = new Float64Array(this.B * 4); this.low = s.only('crouch'); this.allow = 0xff & ~this.low; }
+  private low: number; /** Crouched or upright. False: there are no crouched steps. */ duck(on: boolean) { this.allow = on ? this.low : 0xff & ~this.low; if (!this.low) this.allow = 0xff; return !!this.low; }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) { this.x = x; this.z = z; this.yaw = yaw; this.ox = this.oz = this.turn = 0; this.fresh = true; this.wait = 0; this.o.fill(0); this.w.fill(0); this.ho.fill(0); this.hw.fill(0); }
   /** Somebody whose next steps are not known goes on as he does now. */

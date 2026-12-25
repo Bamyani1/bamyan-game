@@ -22,7 +22,7 @@ const assets = new Assets(), g = { scene, camera: cam, assets, engine: { adopt()
 let ms: Models | null = null, car: Visual | null = null;
 let rig: Rig, T: Steps; const P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 };
 /** What the player presses: t seconds, a speed, the direction to go and to look, radians. */
-interface Key { t: number; v: number; dir: number; look?: number }
+interface Key { t: number; v: number; dir: number; look?: number; /** crouched */ low?: boolean }
 const HV = 0.17, HY = 0.16; const o = [0, 0, 0], q = [0, 0];
 const v3 = new THREE.Vector3(), PARTS = ['L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0', 'L_Hand', 'R_Hand', 'Head', 'Pelvis'] as const;
 Object.assign(window, {
@@ -32,7 +32,7 @@ Object.assign(window, {
   __raw(at: number, mirror: boolean) { rig.steps = T; rig.heading = 0; rig.loose = true; rig.foresee = null; T.update = () => {}; T.at = at; T.mirror = mirror; const S = T as any; S.o.fill(0); S.raw(at, mirror, S.pose); const h = S.hips(at, mirror, [0, 0, 0]); T.hx = h[0]; T.hy = h[1]; T.hz = h[2]; T.ox = T.oz = T.turn = 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; rig.update(1 / 60); rig.root.updateMatrixWorld(true); },
   /** Plays keys at 60 steps a second; gives back the numbers of each step, and pictures at the times asked for. */
   __play(keys: Key[], secs: number, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number; turn?: boolean }) {
-    Object.assign(P, { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }); T = new Steps(T.s); T.allow = T.s.only('walk', 'run', 'turn', 'any', 'strafe', 'stand'); rig.steps = T; (window as any).T = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); const dt = 1 / 60, log: number[][] = [], pics: string[] = []; let want = { x: 0, z: 0, yaw: 0 };
+    Object.assign(P, { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }); T = new Steps(T.s); rig.squat = keys[0].low ? 0.13 : 0; T.duck(!!keys[0].low); rig.steps = T; (window as any).T = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); const dt = 1 / 60, log: number[][] = [], pics: string[] = []; let want = { x: 0, z: 0, yaw: 0 };
     rig.foresee = (A) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, HV, t, o); A[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, HV, t, o); A[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, want.yaw, HY, t, q); A[i * 3 + 2] = q[0]; }); };
     for (let n = 0; n < secs * 60; n++) {
       const t = n * dt; let k = keys[0]; for (const e of keys) if (e.t <= t) k = e; want = { x: Math.sin(k.dir) * k.v, z: Math.cos(k.dir) * k.v, yaw: k.look ?? (k.v > 0.1 ? k.dir : want.yaw) };
