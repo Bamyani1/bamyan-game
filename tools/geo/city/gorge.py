@@ -14,7 +14,7 @@ def carve(g: Frame, H: np.ndarray, conf: dict | None, R: list[dict], W: list[dic
     """cuts the gorge into H, takes away the houses that would hang in its walls, and returns the ground without the walls: from that the heights of road and river are read"""
     if not conf: return H
     a, b = (Point(g.xz(np.array([p[::-1]]))[0]) for p in (conf["from"], conf["to"])); road = min((LineString(r["q"]) for r in R if r["map"] in ("trunk", "primary")), key=lambda q: q.distance(a) + q.distance(b)); s0, s1 = road.project(a), road.project(b); L = abs(s1 - s0); way = shapely.ops.substring(road, s0, s1)
-    p, u, _ = dense(np.array(way.coords), 2.); near = [LineString(r["p"]).intersection(way.buffer(70)).buffer(RIVER) for r in W]; low = shapely.union_all([way.buffer(ROAD), *near]).buffer(14).buffer(-14)
+    p, u, _ = dense(np.array(way.coords), 2.); near = [LineString(r["p"]).intersection(way.buffer(70)).buffer(RIVER) for r in W]; low = shapely.union_all([way.buffer(ROAD), *near]).buffer(32).buffer(-32)
     gone = [e for e, q in enumerate(P) if q is not None and q.distance(way) < 110 and not low.contains(q)];
     for e in gone: P[e] = None
     x0, z0, x1, z1 = way.buffer(230).bounds; i = np.flatnonzero((g.xs > x0) & (g.xs < x1)); k = np.flatnonzero((g.zs > z0) & (g.zs < z1)); at = np.ix_(k, i); X, Z = np.meshgrid(g.xs[i], g.zs[k]); q = shapely.points(X, Z)
