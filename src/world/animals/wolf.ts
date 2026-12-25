@@ -20,7 +20,7 @@ async function read(g: Game): Promise<File> {
   const geo = {} as File['geo']; for (const [k, p] of Object.entries(h.parts)) { const q = new THREE.BufferGeometry(); for (const [a, [o, c, t]] of Object.entries(p)) { const d = new TYPE[t](buf, 4 + n + o, c); if (a === 'index') q.setIndex(new THREE.BufferAttribute(d, 1)); else q.setAttribute(a, new THREE.BufferAttribute(d, SIZE[a][0], SIZE[a][1])); } q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.6); geo[k as 'skin'] = even(q); }
   geo.fur = strips(buf, 4 + n, h.hair.fur); geo.fur_far = strips(buf, 4 + n, h.hair.fur_far);
   const [a, nm, ro, f] = await Promise.all([g.assets.texture('animals/wolf_a.webp', true, false, false), g.assets.texture('animals/wolf_n.webp', false, false, false), g.assets.texture('animals/wolf_r.webp', false, false, false), g.assets.texture('animals/wolf_f.webp', true, false, true)]);
-  const skin = new THREE.MeshStandardMaterial({ map: a, normalMap: nm, roughnessMap: ro, roughness: 1, metalness: 0 }), fur = new THREE.MeshStandardMaterial({ map: f, vertexColors: true, alphaTest: 0.35, roughness: 0.82, metalness: 0 }); skin.name = 'wolf_skin'; fur.name = 'wolf_fur'; return { bones: h.bones, geo, skin, fur };
+  const skin = new THREE.MeshStandardMaterial({ map: a, normalMap: nm, roughnessMap: ro, roughness: 1, metalness: 0 }), fur = new THREE.MeshStandardMaterial({ map: f, vertexColors: true, alphaTest: 0.16, transparent: true, depthWrite: true, roughness: 0.86, metalness: 0 }); skin.name = 'wolf_skin'; fur.name = 'wolf_fur'; return { bones: h.bones, geo, skin, fur };
 }
 
 /** Hair is kept as one record for each strip: six corners, then what all six share. */
