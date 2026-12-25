@@ -1,0 +1,56 @@
+# Plays missions on GitHub's free computers, each on its own, up to 20 at a time. Start it with tools/qa/cloud.mjs.
+# Nothing is drawn (BLIND=1): this proves the rules of a mission, never its looks or its speed.
+name: replay
+run-name: "${{ inputs.branch || github.ref_name }}: ${{ inputs.missions || 'dust' }}"
+on:
+  push: { branches: [ma/project-thread-m6w0ob], paths: [.github/workflows/replay.yml] }
+  workflow_dispatch:
+    inputs:
+      branch: { description: Branch or commit to test, required: true, default: next }
+      missions: { description: 'Names as for npm run replay, "all" for everything', required: true, default: all }
+      fast: { description: Game steps at a time, default: '4' }
+permissions: { contents: read }
+env: { BRANCH: '${{ inputs.branch || github.sha }}', MISSIONS: "${{ inputs.missions || 'dust' }}" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { jobs: '${{ steps.list.outputs.jobs }}', sha: '${{ steps.list.outputs.sha }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, sparse-checkout: tools/qa }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.BRANCH }}', path: game }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+        working-directory: game
+      # the list comes from this workflow's all.mjs, the missions in it from the branch
+      - id: list
+        working-directory: game
+        run: |
+          cp ../tool/tools/qa/all.mjs tools/qa/list.mjs
+          read -ra NAMES <<< "$MISSIONS"; [ "$MISSIONS" = all ] && NAMES=()
+          LIST=$(node tools/qa/list.mjs --list "${NAMES[@]}"); rm tools/qa/list.mjs; echo "$LIST"
+          echo "jobs=$LIST" >> "$GITHUB_OUTPUT"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - run: npm run typecheck && npm run build
+        working-directory: game
+  play:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.jobs }}
+    name: ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.plan.outputs.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - env: { JOB: '${{ matrix.job }}', BLIND: '1', FAST: "${{ inputs.fast || '4' }}", LONG: '18' }
+        run: |
+          npm run replay -- "$JOB" | tee out.txt; CODE=${PIPESTATUS[0]}
+          LINE=$(grep -E '^(PASS|FAILED) ' out.txt | tr -s ' '); if [ $CODE = 0 ]; then echo "::notice::$LINE"; else echo "::error::$LINE $(grep -hE 'FAIL|Error|STOPPED' work/replay/*.txt | head -6 | cut -c1-250 | tr '\n' '|')"; tail -60 work/replay/*.txt; fi; exit $CODE
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: 'log-${{ strategy.job-index }}', path: work/replay, retention-days: 3 }
