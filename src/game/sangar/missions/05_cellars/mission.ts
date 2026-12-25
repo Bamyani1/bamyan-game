@@ -9,10 +9,9 @@ import { two } from '../../../story';
 import type { TaleMission } from '../../info';
 import { between, Cellars, DEEP, materials, SEVEN, tuber, tuberM, type Plan, type Way } from '../../pieces/cellar';
 import { dig, Ears, Face, mound, thunder, type Cover } from '../../pieces/dig';
-import { rack, rifle } from '../../props';
 import { K, MATE, THEM, type Line } from '../../words';
 import { chart, Gauge } from './screen';
-import { Balance, full, place, platform, shed, shelf } from './things';
+import { Balance, crate, full, place, platform, shed, shelf } from './things';
 import { BAKER, CELLAR, CHART, digTo, DO, DRIVER, END, FIGHT, fill, FIRST, GOAL, H, HINT, KNOCK, lampsLeft, LOST, MAP, menLeft, NAMES, NIGHT, SACKS, SAFE, SATTAR, SECOND, TAX, TEACH, TITLE, WALL, WHY, YUSUF, type Pick } from './words';
 type V3 = THREE.Vector3; type P3 = [a: number, b: number, up: number];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -47,8 +46,13 @@ const mate = (m: Run, at: Spot, anim?: string) => { const p = pair(m); return ca
 const hawa = (m: Run, at: Spot) => cast(m, 'hawa', 'woman_a', H, at, 5);
 /** A shot inside a room, in its own metres. */
 const shot = (c: Cellars, id: string, a: P3, b: P3, fov = 42, to?: P3): CameraShot => { const p = c.at(id, a[0], a[1], a[2]), q = c.at(id, b[0], b[1], b[2]), t = to ? c.at(id, to[0], to[1], to[2]) : p.clone().lerp(q, 0.06); return { from: [p.x, p.y, p.z], to: [t.x, t.y, t.z], look: [q.x, q.y, q.z], fov, dur: 6, ease: 'linear' }; };
-/** Forty rifles, ten to a crate; the uppermost can be seen. */
-function crate() { const o = rack(); for (let i = 0; i < 5; i++) { const r = rifle(true); r.position.set(-0.12 + (i % 2) * 0.05, 0.44 + (i % 3) * 0.01, -0.17 + i * 0.085); r.rotation.set(0, Math.PI / 2 + (i - 2) * 0.04, Math.PI / 2); o.add(r); } return o; }
+/** Something in his arms that goes with the picture. */
+const hold = <T extends THREE.Object3D>(m: Run, o: T) => { m.g.player.carry(o); lose(m, () => o.removeFromParent()); return o; };
+/** He puts down what he carries: his hands go with it to its place. */
+async function lay(m: Run, o: THREE.Object3D, to: { x: number; y: number; z: number; yaw: number }, sound: string, tilt = 0) {
+  const P = m.g.player, g = m.g; P.setControl(false); P.carry(null); const a = o.position.clone(), q = o.quaternion.clone(), b = V(to.x, to.y, to.z), turn = Math.round((P.yaw - to.yaw) / Math.PI) * Math.PI, e = new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, to.yaw + (tilt ? 0 : turn), 0, 'YXZ')); let t = 0;
+  await m.until((dt) => { t += dt / 0.8; const k = Math.min(1, t), s = k * k * (3 - 2 * k); o.position.lerpVectors(a, b, s); o.position.y += 0.12 * Math.sin(k * Math.PI) * (b.y > a.y ? 1 : 0); o.quaternion.slerpQuaternions(q, e, s); return k >= 1; }); g.audio.play(sound, { pos: o.position }); await m.wait(0.55); P.setControl(true);
+}
 
 const wall = (m: Run) => m.data.face as Face;
 /** Earth that closes a way, `s` metres from its start (or from its end). */
@@ -146,12 +150,12 @@ const M: TaleMission = {
     { id: 'first', back: (m) => stage(m, 'first', () => night(m, 'hawa', first(m))), enter: async (m) => { await stage(m, 'first', () => night(m, 'hawa', first(m)), CHART.three); await (first(m) === 'wet' ? wet(m) : tin(m)); } },
     { id: 'sacks', back: (m) => stage(m, 'sacks', () => store(m)), enter: async (m) => {
       await stage(m, 'sacks', () => store(m), CHART.earth); const g = m.g, P = g.player, c = cell(m), h = m.people.get('hawa')!, k = m.people.get('kaka')!, bal = m.data.bal as Balance, at = c.at('hawa', 1.2, -0.5, 0.6), T = two(m, () => k.position, () => h.position);
-      await m.scene([say(m, SACKS.heap, { cam: shot(c, 'hawa', [1.5, 0.75, 1.5], [3.2, -1.2, 0.35], 50) }), say(m, SACKS.sacks, { cam: T.b }), say(m, SACKS.heavy, { cam: shot(c, 'hawa', [0.0, 0.7, 1.5], [1.4, -0.7, 0.95], 46) })]); await sacks(m, bal, at); m.chat([chat(m, SACKS.three)]); P.carry(sack());
+      await m.scene([say(m, SACKS.heap, { cam: shot(c, 'hawa', [1.5, 0.75, 1.5], [3.2, -1.2, 0.35], 50) }), say(m, SACKS.sacks, { cam: T.b }), say(m, SACKS.heavy, { cam: shot(c, 'hawa', [0.0, 0.7, 1.5], [1.4, -0.7, 0.95], 46) })]); await sacks(m, bal, at); m.chat([chat(m, SACKS.three)]); hold(m, sack());
       await m.use(...GOAL.up, c.at('hawa', -0.6, 1.4, 1.3), DO.climb, 2.2, c.at('hawa', -0.6, 1.2, 1), { name: DO.ladder, nudge: chat(m, SACKS.nup) });
-      await stage(m, 'street', () => street(m)); const tax = m.people.get('tax')!, o = m.data.plate as THREE.Object3D, top = o.position.clone().add(V(0, 0.19, 0)), b = sack(); P.carry(sack());
-      await m.use(...GOAL.scale, o.position.clone().add(V(0, 1, 0)), DO.put, 2.6, o.position, { name: DO.tax, nudge: chat(m, SACKS.three) }); P.carry(null); const w = thing(m, b, { x: top.x + Math.sin(o.rotation.y) * 0.1, y: top.y + 0.16, z: top.z + Math.cos(o.rotation.y) * 0.1, yaw: o.rotation.y + 1.4 }); g.audio.play('sack', { pos: top }); const nd = o.getObjectByName('needle')!; let kg = 0; m.each((dt) => { kg += (46 - kg) * (1 - Math.exp(-4 * dt)); nd.rotation.z = Math.PI * 0.75 - (kg / 90) * Math.PI * 1.5; }); tax.faceTo(P.position); await m.wait(1.1); const S = two(m, () => P.position, () => tax.position);
-      await m.scene([say(m, SACKS.put, { cam: S.b }), say(m, SACKS.kilos, { cam: m.shot(top, o.rotation.y, { az: 0.35, d: 2.1, h: 1.15, look: 0.75, fov: 40 }) }), say(m, SACKS.poor, { cam: S.a }), say(m, SACKS.off, { cam: S.b })]); w.removeFromParent(); P.carry(sack());
-      const cart = m.data.cart as V3; await m.use(...GOAL.cart, cart.clone().add(V(0, 0.9, 0)), DO.load, 2.6, cart, { name: DO.cart, nudge: chat(m, SACKS.ncart) }); P.carry(null); thing(m, sack(), { x: cart.x, y: cart.y + 1.08, z: cart.z, yaw: 1.5 }); g.audio.play('sack', { pos: cart }); await m.wait(0.5); await m.scene([say(m, SACKS.river, { cam: two(m, () => P.position, () => m.people.get('hawa')!.position).b })]);
+      await stage(m, 'street', () => street(m)); const tax = m.people.get('tax')!, o = m.data.plate as THREE.Object3D, top = o.position.clone().add(V(0, 0.19, 0)), b = hold(m, sack());
+      await m.use(...GOAL.scale, o.position.clone().add(V(0, 1, 0)), DO.put, 2.6, o.position, { name: DO.tax, nudge: chat(m, SACKS.three) }); tax.faceTo(P.position); await lay(m, b, { x: top.x + Math.sin(o.rotation.y) * 0.1, y: top.y + 0.16, z: top.z + Math.cos(o.rotation.y) * 0.1, yaw: o.rotation.y + 1.4 }, 'sack'); const nd = o.getObjectByName('needle')!; let kg = 0, on = 46; m.each((dt) => { kg += (on - kg) * (1 - Math.exp(-4 * dt)); nd.rotation.z = Math.PI * 0.75 - (kg / 90) * Math.PI * 1.5; }); await m.wait(0.7); const S = two(m, () => P.position, () => tax.position);
+      await m.scene([say(m, SACKS.put, { cam: S.b }), say(m, SACKS.kilos, { cam: m.shot(top, o.rotation.y, { az: 0.35, d: 2.1, h: 1.15, look: 0.75, fov: 40 }) }), say(m, SACKS.poor, { cam: S.a }), say(m, SACKS.off, { cam: S.b })]); hold(m, b); on = 0;
+      const cart = m.data.cart as V3; await m.use(...GOAL.cart, cart.clone().add(V(0, 0.9, 0)), DO.load, 2.6, cart, { name: DO.cart, nudge: chat(m, SACKS.ncart) }); await lay(m, b, { x: cart.x, y: cart.y + 1.08, z: cart.z, yaw: 1.5 }, 'sack'); await m.scene([say(m, SACKS.river, { cam: two(m, () => P.position, () => m.people.get('hawa')!.position).b })]);
     } },
     { id: 'choose', back: (m) => stage(m, 'choose', () => meet(m)), enter: async (m) => {
       await stage(m, 'choose', () => meet(m)); const c = cell(m), r = first(m), h = m.people.get('hawa')!, S = two(m, () => m.g.player.position, () => h.position); await m.scene([say(m, MAP.next, { cam: S.b })]); keep(m).second = await choose(m, r, ['tea', 'hawa', r], 'post', 'road', (s) => c.at(r, 3.6, s * 0.95, 1.1));
@@ -171,9 +175,9 @@ const M: TaleMission = {
       await m.scene([say(m, END.here, { cam: { from: [p.x + 5.2, p.y + 1.7, p.z + 7.6], to: [p.x + 4.4, p.y + 1.75, p.z + 6.9], look: [p.x - 0.3, p.y + 1.15, p.z], fov: 44, dur: 6, ease: 'linear' } })]);
     } },
     { id: 'store', back: (m) => stage(m, 'store', () => arms(m)), enter: async (m) => {
-      await stage(m, 'store', () => arms(m)); const g = m.g, P = g.player, c = cell(m), k = m.people.get('kaka')!, h = m.people.get('hawa')!, pal = m.people.get('mate')!, last = c.spot('market', 0.9, -2.2, Math.PI / 2); m.chat([chat(m, END.bring)]);
-      await m.use(...GOAL.store, V(last.x, last.y + 0.8, last.z), DO.set, 2.3, V(last.x, last.y + 0.6, last.z), { name: DO.crates, nudge: chat(m, END.nput) }); P.carry(null); thing(m, crate(), last); g.audio.play('load_down', { pos: P.position, vol: 0.8 }); await m.wait(0.8); const T = two(m, () => k.position, () => h.position), S = two(m, () => P.position, () => pal.position); pal.faceTo(P.position);
-      await m.scene([say(m, END.under, { cam: shot(c, 'market', [1.9, 0.6, 1.5], [-0.3, -2.3, 0.4], 50) }), say(m, END.what, { cam: S.b }), say(m, END.now, { cam: S.a }), say(m, END.tea, { cam: T.a })]);
+      await stage(m, 'store', () => arms(m)); const g = m.g, P = g.player, c = cell(m), k = m.people.get('kaka')!, h = m.people.get('hawa')!, pal = m.people.get('mate')!, last = c.spot('market', -0.08, 2.2, Math.PI / 2); m.chat([chat(m, END.bring)]);
+      await m.use(...GOAL.store, V(last.x, last.y + 0.8, last.z), DO.set, 2.3, V(last.x, last.y + 0.6, last.z), { name: DO.crates, nudge: chat(m, END.nput) }); await lay(m, m.data.box as THREE.Object3D, last, 'load_down'); const S = two(m, () => P.position, () => pal.position); pal.faceTo(P.position);
+      await m.scene([say(m, END.under, { cam: shot(c, 'market', [-3.1, 0.2, 1.65], [-0.9, 2.1, 0.4], 50) }), say(m, END.what, { cam: S.b }), say(m, END.now, { cam: S.a }), say(m, END.tea, { cam: shot(c, 'market', [0.25, 0.35, 1.55], [1.6, -1.0, 1.42], 38) })]);
       const q = keep(m), t = Math.round(g.time - (q.t0 ?? g.time)); m.data.facts = [['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], ['Rifles hidden', '40'], ['Blows that somebody heard', String(q.heard ?? 0)]];
     } },
   ],
@@ -217,8 +221,8 @@ async function meet(m: Run) { const r = first(m); await below(m, plan('hawa', r)
 /** Both ways stand open behind the sacks when the two men come. */
 async function visit(m: Run) { await below(m, plan('tea', 'hawa', first(m)), (c) => c.spot('hawa', 1.9, -0.1, Math.PI)); const c = cell(m); mate(m, c.spot('hawa', 1.4, 0.8, Math.PI)); for (let i = 0; i < 3; i++) thing(m, await full(m), c.spot('hawa', -0.35 - i * 0.55, -1.75 + 0.1 * (i % 2), i)); }
 /** First light at the potato market. */
-async function dawn(m: Run) { above(m, 6.1, 'fresh', ground(m, [MARKET.x - 0.2, MARKET.z + 2.4], 0.3)); const o = thing(m, shed(), ground(m, [MARKET.x, MARKET.z], 0)); o.position.y -= 0.05; for (let i = 0; i < 4; i++) thing(m, await full(m), ground(m, [MARKET.x - 1.6 + (i % 2) * 0.5, MARKET.z - 1.2 + (i > 1 ? 0.55 : 0)], i)); mate(m, ground(m, [MARKET.x + 1.3, MARKET.z + 1.5], 0.4)); }
+async function dawn(m: Run) { above(m, 6.7, 'fresh', ground(m, [MARKET.x - 0.2, MARKET.z + 2.4], 0.3)); const o = thing(m, shed(), ground(m, [MARKET.x, MARKET.z], 0)); o.position.y -= 0.05; for (let i = 0; i < 4; i++) thing(m, await full(m), ground(m, [MARKET.x - 1.6 + (i % 2) * 0.5, MARKET.z - 1.2 + (i > 1 ? 0.55 : 0)], i)); mate(m, ground(m, [MARKET.x + 1.3, MARKET.z + 1.5], 0.4)); }
 /** The market cellar becomes the store. */
-async function arms(m: Run) { await below(m, plan(second(m), 'market'), (c) => c.spot('market', -3.1, 0.2, 0)); const c = cell(m); for (const [a, up] of [[-1.9, 0], [-0.5, 0], [-1.2, 0.46]]) thing(m, crate(), { ...c.spot('market', a, -2.2, Math.PI / 2), y: DEEP + up }); m.g.player.carry(crate()); kaka(m, c.spot('market', 1.6, 0.9, -2.4)).faceTo(m.g.player.position); hawa(m, c.spot('market', 0.6, 1.5, -2.2)).faceTo(m.g.player.position); mate(m, c.spot('market', 2.2, -0.6, -2)); }
+async function arms(m: Run) { await below(m, plan(second(m), 'market'), (c) => c.spot('market', -3.1, 0.2, 0)); const c = cell(m); for (const [a, up] of [[-2.95, 0], [-1.5, 0], [-2.2, 0.35]]) thing(m, crate(), { ...c.spot('market', a, 2.2, Math.PI / 2), y: DEEP + up }); m.data.box = hold(m, crate()); kaka(m, c.spot('market', 1.6, -1.0, -0.7)).faceTo(m.g.player.position); hawa(m, c.spot('market', 0.6, -1.5, -0.9)).faceTo(m.g.player.position); mate(m, c.spot('market', 2.2, 0.4, -1.4)); }
 void THEM;
 export default M;
