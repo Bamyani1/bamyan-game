@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Hero } from '../actors/player';
-import type { Game, LoopHandle, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
+import type { Game, LoopHandle, Npc, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
@@ -45,10 +45,10 @@ export function create(g: Game): System {
   /** The player's own way into a vehicle or out of it: to the door, open it, sit down, shut it. Missions put him in and out at once. */
   let way: { c: Car; out: boolean; side: number; t: number; step: 'walk' | 'door' | 'shut' } | null = null; const hero = () => g.player as unknown as Hero;
   /** beside the seat, and clear of the door that swings open */ const beside = (c: Car): [number, number] => { const D = DOORS[c.spec.file]; return [OPEN[c.spec.file]?.stand ?? c.model.hw + (c.spec.bike ? 0.42 : 0.5), D ? Math.min(D.z[0] - 0.12, c.spec.seat[2] - 0.2) : OPEN[c.spec.file]?.gap ?? c.spec.seat[2]]; };
-  const drop = () => { if (!way) return; way.c.door[way.side > 0 ? 0 : 1] = 0; way = null; hero().guide = null; };
+  const drop = () => { if (!way) return; if (!made || made.c !== way.c || made.done) way.c.door[way.side > 0 ? 0 : 1] = 0; way = null; hero().guide = null; };
   function getIn(c: Car) {
     const H = hero(), p = me(); w.subVectors(p, c.position); const l = w.dot(c.left), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = Math.abs(l) > c.model.hw * 0.6 ? Math.sign(l) : sd, [bx, bz] = beside(c);
-    if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
+    if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) { H.glide(c, 0.45, !c.spec.bike); api.enter(c); return; } if (c.brain) c.brain.stopped = 2.5; /* whoever drives sees him come */ if (c.driver === 'ai' && !c.story && !c.spec.bike && DOORS[c.spec.file] && !made) oust(c); lock = g.time + 0.3; way = { c, out: false, side, t: 0, step: 'walk' };
   }
   function getOut(c: Car) { const [bx, bz] = beside(c), sd = c.spec.seat[0] >= -0.05 ? 1 : -1, side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0; if (!side) { drop(); H0(c); api.exit(); return; } way = { c, out: true, side, t: 0, step: 'door' }; if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1; else way.t = 9; }
   const H0 = (c: Car) => hero().glide(c, c.spec.bike ? 0.68 : 0.4, !c.spec.bike);
@@ -57,9 +57,9 @@ export function create(g: Game): System {
     if (q.step === 'shut') { if (H.board) return; if (q.t > (q.out ? 0.5 : 0.4)) drop(); return; }
     if (q.out) { if (x.player !== c) return drop(); if (q.t < 0.1) return; const [bx, bz] = beside(c), p = stand(c, q.side * bx, bz), turn = q.side * 0.8; if (p && H.climb(c, q.side > 0 ? 1 : -1, p, turn)) leave(p, turn); else { H0(c); leave(p ?? door(c)); } if (!DOORS[c.spec.file]) g.audio.play('door', { pos: c.position }); q.step = 'shut'; q.t = 0; return; }
     if (x.player || H.state !== 'foot' || full() || H.resist > 0.15 || Math.abs(c.speed) > 2.5 || boxDist(c, H.position) > 4.5 /* a scene took him elsewhere */) return drop();
-    const [bx, bz] = beside(c), flat = _f.set(c.fwd.x, 0, c.fwd.z).normalize(), left = _l.crossVectors(up, flat); w.subVectors(H.position, c.position); const l = w.dot(left) * q.side, z = w.dot(flat); let tl = bx, tz = bz; /* round the corner of the car first */ if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3);
+    const wait = made && made.c === c && !made.done; if (wait) { q.t = 0; if (c.brain) c.brain.stopped = 1; if (c.cabin()!.open(q.side) > 0.6) c.door[i] = 1; /* it stays open for him */ } const [bx, b0] = beside(c), bz = b0 - (wait ? 0.95 : 0), flat = _f.set(c.fwd.x, 0, c.fwd.z).normalize(), left = _l.crossVectors(up, flat); w.subVectors(H.position, c.position); const l = w.dot(left) * q.side, z = w.dot(flat); let tl = bx, tz = bz; /* round the corner of the car first */ if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3);
     const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i }); gd.x = c.position.x + left.x * tl * q.side + flat.x * tz; gd.z = c.position.z + left.z * tl * q.side + flat.z * tz; gd.side = i; gd.yaw = c.spec.bike ? c.yaw : c.yaw - (q.side * Math.PI) / 2; const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
-    if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
+    if (wait) return; if (q.step === 'walk') { if ((near < 0.16 && tz === bz) || (q.t > 1.5 && near < 1)) { q.step = 'door'; q.t = D ? 0 : 9; if (D) c.door[i] = 1; } else if (q.t > 2) { /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop(); q.step = 'door'; q.t = 9; if (D) c.door[i] = 1; } if (q.step === 'walk' || q.t < 9) return; }
     if (D && q.t < 0.24) { gd.hand = c.root.localToWorld(_h.set(q.side * c.model.hw, D.y[1] - 0.1, D.z[0] + 0.14)); return; }
     H.guide = null; if (!H.climb(c, q.side > 0 ? 1 : -1)) H.glide(c, c.spec.bike ? 0.86 : 0.55, !c.spec.bike); api.enter(c); if (H.board) lock = g.time + H.board.dur; q.step = 'shut'; q.t = 0;
   }
@@ -81,10 +81,23 @@ export function create(g: Game): System {
     route: (a, b) => (x.roads ? x.roads.route(a.x, a.z, b.x, b.z) : [[a.x, a.z], [b.x, b.z]]),
   };
   let pendingDensity = 1; g.vehicles = api; Object.defineProperty(api, 'ctx', { value: x }); /* for the tests */
-  function complain(p: THREE.Vector3) { const t = GRUMBLES[(Math.random() * GRUMBLES.length) | 0]; try { const n = g.npcs.spawn({ model: DRIVERS[(Math.random() * DRIVERS.length) | 0], x: p.x, z: p.z, y: p.y }); n?.faceTo?.(me()); void g.ui.say('Driver', t[0], t[1], 2.6); setTimeout(() => { try { n?.faceTo?.(null); n?.flee?.(me()); } catch { /* gone */ } }, 5000); } catch (e) { console.warn('driver', e); } }
+const grumble = () => { const t = GRUMBLES[(Math.random() * GRUMBLES.length) | 0]; void g.ui.say('Driver', t[0], t[1], 2.6); }, off = (n: Npc) => setTimeout(() => { if (n.down) return; n.faceTo(null); n.flee(me()); }, 5000);
+  function complain(p: THREE.Vector3) { try { const n = g.npcs.spawn({ model: DRIVERS[(Math.random() * DRIVERS.length) | 0], x: p.x, z: p.z, y: p.y }); n.faceTo(me()); grumble(); off(n); } catch (e) { console.warn('driver', e); } }
+  /** Whoever sits in it gets out by himself; the player waits beside the car till the door is free. */
+  let made: { c: Car; all: Npc[]; seats: number[]; t: number; out: boolean; done: boolean } | null = null;
+  function oust(c: Car) {
+    const l = c.spec.seat[0] > 0, seats = [0]; for (const [bit, k] of [[1, 1], [2, l ? 2 : 3], [4, l ? 3 : 2]]) if (c.pass & bit && c.way(k) !== null) seats.push(k);
+    made = { c, seats, t: 0, out: false, done: false, all: seats.map((_, i) => g.npcs.spawn({ model: DRIVERS[(c.who + i) % DRIVERS.length], x: c.position.x, z: c.position.z, y: c.position.y, story: true, id: 'ousted' + i })) };
+  }
+  function ousting(dt: number) {
+    const m = made!, { c, all } = m, gone = () => { all.forEach((n) => n.remove()); made = null; }; m.t += dt; if (m.done) { if (c.dead || all.every((n) => n.position.distanceTo(me()) > 80)) gone(); return; }
+    if (m.out) return; if (m.t > 4 || c.driver !== 'ai') return gone(); if (Math.abs(c.speed) > 1) return; const s = c.spec.seat[0] >= -0.05 ? 1 : -1; if (all.some((n, i) => !n.seated && (void n.getIn(c, m.seats[i], { now: true }), !n.seated))) return; /* real figures take the place of the plain ones */
+    m.out = true; c.brain?.stop(); c.brain = null; c.setKin(false, 0); c.driver = null; c.pass = 0; c.traffic = false; c.touched = g.time; c.ctl = { gas: 0, brake: 1, steer: 0, hand: true }; g.emit('crime', { kind: 'theft', heat: 0.6 });
+    all.forEach((n, i) => void n.getOut().then(() => { if (!i) m.done = true; if (n.down) return; const p = n.position, k = Math.sign((p.x - c.position.x) * c.left.x + (p.z - c.position.z) * c.left.z) || s; void n.walkTo(p.x + c.left.x * k * 1.6 + c.fwd.x * 1.1, p.z + c.left.z * k * 1.6 + c.fwd.z * 1.1).then(() => { n.faceTo(me()); if (!i) grumble(); off(n); }); }));
+  }
   // ---- people in the way
   function people() {
-    for (const c of list) { const V = Math.abs(c.speed); if (V < 2.4) continue; const isMe = c === x.player; if (!isMe && c.camD > 150) continue; for (const n of g.npcs.list) { if (n.down) continue; const p = n.position; if (Math.abs(p.x - c.position.x) > 6 || Math.abs(p.z - c.position.z) > 6) continue; if (boxDist(c, p) > 0.32 || (hitAt.get(n) ?? -9) > g.time - 1.2) continue; w.subVectors(p, c.position); if (w.dot(c.fwd) * c.speed < 0) continue; hitAt.set(n, g.time); n.hit(V * 6.5, c.position); if (isMe) { g.emit('crime', { kind: 'hit', heat: clamp(V / 14, 0.4, 1) }); g.player.camera.shake(0.12, 0.2); } c.body.applyImpulse({ x: -c.vel.x * 0.07 * c.spec.mass, y: 0, z: -c.vel.z * 0.07 * c.spec.mass }, true); }
+    for (const c of list) { const V = Math.abs(c.speed); if (V < 2.4) continue; const isMe = c === x.player; if (!isMe && c.camD > 150) continue; for (const n of g.npcs.list) { if (n.down || n.seated) continue; const p = n.position; if (Math.abs(p.x - c.position.x) > 6 || Math.abs(p.z - c.position.z) > 6) continue; if (boxDist(c, p) > 0.32 || (hitAt.get(n) ?? -9) > g.time - 1.2) continue; w.subVectors(p, c.position); if (w.dot(c.fwd) * c.speed < 0) continue; hitAt.set(n, g.time); n.hit(V * 6.5, c.position); if (isMe) { g.emit('crime', { kind: 'hit', heat: clamp(V / 14, 0.4, 1) }); g.player.camera.shake(0.12, 0.2); } c.body.applyImpulse({ x: -c.vel.x * 0.07 * c.spec.mass, y: 0, z: -c.vel.z * 0.07 * c.spec.mass }, true); }
       if (!isMe && !x.player && g.player.state === 'foot' && boxDist(c, me()) < 0.3 && V > 3 && (hitAt.get(api) ?? -9) < g.time - 1.2) { w.subVectors(me(), c.position); if (w.dot(c.fwd) * c.speed > 0) { hitAt.set(api, g.time); g.player.damage(V * 3.2, c.position); } } }
   }
   function drive() {
@@ -111,7 +124,7 @@ export function create(g: Game): System {
     warmed() { for (const l of x.pool.values()) for (const v of l) v.root.removeFromParent(); dash.put(); },
     fixed(dt) { if (!ready) return; drive(); for (const c of list) c.capture(); for (let i = list.length - 1; i >= 0; i--) { const c = list[i]; if (!c) continue; c.settleContacts(); c.brain?.update(dt); c.fixed(dt); } people(); },
     update(dt) {
-      if (!ready) return; if (way) steps(dt); if (blow) hurt(); if (x.player && g.player.vehicle === null) leave(null); /* the player module put him elsewhere */ const I = g.input, c = x.player, blocked = g.ui.blocking === true;
+      if (!ready) return; if (made) ousting(dt); if (way) steps(dt); if (blow) hurt(); if (x.player && g.player.vehicle === null) leave(null); /* the player module put him elsewhere */ const I = g.input, c = x.player, blocked = g.ui.blocking === true;
       if (c && !blocked && g.player.state !== 'scripted') { if (I.pressed('KeyH') && c.mute) c.horn(); else if (I.pressed('KeyH') && !c.dead && !toot) { toot = g.audio.loop('horn', { pos: c.position, vol: 0.8 }); tootT = g.time + 0.28; } if (toot) c.horn(); /* silent now, but people hear it */ if (I.pressed('KeyN') && !c.spec.bike && c.look !== 'tractor') { if (radio) radioOff(); else { radio = g.audio.loop('radio', { vol: 1.3 }); g.audio.radio(true); } g.audio.play('ui_click', { vol: 0.4 }); } if (I.pressed('KeyR')) { if (c.flipped) c.recover(); else if (Math.abs(c.speed) < 2) c.recover(true); } if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box /* there it is the next gear */)) && g.time > lock) exitWait = !exitWait; if (exitWait && Math.abs(c.speed) < 2.2 && !way) getOut(c); } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') { const n = free(me(), 1.9); if (n && !full()) tryEnter(n); }
       if (c && !blocked && Math.abs(c.ctl.gas) > 0.4 && Math.abs(c.speed) < 0.7 && g.time - (g.world.end?.held ?? -9) > 1) { if ((jam += dt) > 3.5) { jam = -25; g.ui.toast('Stuck?', 'Press R to get back on the road'); } } else if (jam > 0) jam = 0; else if (jam < 0) jam = Math.min(0, jam + dt);
       if (radio && (!c || c.dead)) radioOff(); if (toot) { if (!c || c.dead || (!I.down('KeyH') && g.time > tootT)) { toot.stop(0.1); toot = null; } else toot.set({ pos: c.position }); }

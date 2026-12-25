@@ -92,6 +92,7 @@ export interface Npc {
   /** Walks to his door, gets in and rides along; true once he sits, false when the car left. Seats: 1 beside the driver, 2 behind him, 3 behind seat 1; 0 is the wheel. now: he sits there already. */
   getIn(v: Vehicle, seat?: number, opts?: { run?: boolean; now?: boolean }): Promise<boolean>;
   /** Gets out by his door as soon as the car stands. */ getOut(): Promise<void>;
+  /** The car he sits in. */ readonly seated: Vehicle | null;
   faceTo(p: V3 | null): void;
   setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
   flee(from: V3): void;

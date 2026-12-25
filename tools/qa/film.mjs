@@ -32,6 +32,8 @@ function stage({ PW, PH, EVERY, COLS, FEW, NEAR, SIDE }) {
     mates: { secs: 14, set: () => { const v = ride('corolla', 'corolla', 2.4, 0.5), c = Math.cos(v.yaw), n = Math.sin(v.yaw); [['man_a', 60, 2.6, -1.8], ['woman_a', 65, 3.4, -2.6], ['man_a', 64, -2.4, -3]].forEach(([model, look, l, f], i) => g.npcs.spawn({ model, look, story: true, id: 'film' + i, x: v.position.x + c * l + n * f, z: v.position.z - n * l + c * f, yaw: v.yaw })); }, hands: (s, i) => {
       const v = g.vehicles.list.find((c) => c.id === 'film'), l = [0, 1, 2].map((k) => g.npcs.list.find((c) => c.id === 'film' + k)); if (i === 6) l.forEach((p, k) => void p.getIn(v, k + 1).then((ok) => console.log('sits', k + 1, ok, p.rig.root.parent === v.root))); if (i === 660) l.forEach((p, k) => void p.getOut().then(() => console.log('out', k + 1, p.position.distanceTo(v.position).toFixed(2))));
       keys(s > 0.3 && s < 0.5 ? ['KeyF'] : s > 7 && s < 9 ? ['KeyW'] : s >= 9 && s < 10.6 ? ['KeyS'] : s > 11.2 && s < 11.4 ? ['KeyF'] : []); } },
+    /** somebody drives it: he and his passenger get out before he gets in */
+    jack: { secs: 8, set: () => { const v = ride('corolla', 'corolla', 3, -1.5); v.setAi({ mode: 'park' }); v.pass = 1; }, hands: plan([[0.3, 'KeyF'], [0.5, '']]) },
     /** the friends one can play, one after the other */
     friends: { secs: 8, set: () => street(60, -232, 700, -262), hands: (s, i) => { const l = ['latif', 'roya', 'ali', 'jan']; if (i % 120 === 0) void g.player.become(l[i / 120]); keys(i % 120 > 40 ? ['KeyW'] : []); } },
     /** straight into the nearest wall, then along it with the view turning against it */

@@ -28,7 +28,7 @@ export class Ride {
     if (clear(l, f, tl, tf)) return [tl, tf, true]; let best = 1e9, x = tl, z = tf;
     for (const e of [1, -1]) { const X = hw + 0.65, Z = e * (hl + 0.65), near: [number, number] = [this.side * X, Z], far: [number, number] = [-this.side * X, Z], direct = clear(l, f, near[0], near[1]), g = direct ? near : far, d = Math.hypot(g[0] - l, g[1] - f) + (direct ? 0 : 2 * X) + Math.hypot(near[0] - tl, near[1] - tf); if (d < best) { best = d; x = g[0]; z = g[1]; } } return [x, z, false];
   }
-  /** At once into the seat, as a scene begins. */ jump() { const r = this.p.rig!; Board.sitting(r, this.c, this.hip, this.feet); void r.play(this.c.clip ?? 'drive', { loop: true, fade: 0.01 }); this.stage = 'sit'; this.told(true); return this; }
+  /** At once into the seat, as a scene begins. */ jump() { const r = this.p.rig!; Board.sitting(r, this.c, this.hip, this.feet); void r.play(this.c.clip ?? 'drive', { loop: true, fade: 0.01 }); r.update(0.02); this.stage = 'sit'; this.hold(); this.told(true); return this; }
   /** Out again, as soon as the car stands. */
   out(): Promise<void> { if (!this.inside) { this.end(false); return Promise.resolve(); } this.leave = true; return new Promise((ok) => this.left.push(ok)); }
   private board(out: boolean) {
