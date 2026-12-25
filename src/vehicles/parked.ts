@@ -6,7 +6,7 @@ import { SIGN, cluster, signTop } from './model';
 import { SPECS, SURF_BLUE, type Look } from './specs';
 import { PARKING } from '../world/town/places/list';
 import { middleOf, tileKey } from '../world/valley/format';
-import { lakeStop, townStop } from '../world/amir/stops';
+import { lakeStop, townStop, westStop } from '../world/amir/stops';
 /** Rows of parked vehicles. Far ones are cheap copies; each becomes a real, drivable car shortly before the player reaches it. */
 interface Spot { x: number; z: number; yaw: number; kind: VehicleKind; look: Look; color: THREE.Color; hex: number; dust: number; m: THREE.Matrix4; car: Car | null; /** 0 not checked yet, 1 free, 2 blocked by a wall or stall */ ok: 0 | 1 | 2; /** driven away or wrecked */ gone: boolean; hide: boolean; /** times moved along the row to find room */ tries: number; /** tile of the valleys it stands in */ tile?: number }
 interface List { mesh: THREE.InstancedMesh; a: THREE.InstancedBufferAttribute; b: THREE.InstancedBufferAttribute; n: number; cap: number; /** which vehicle the buffers hold in each place, and whether that is new for the graphics chip */ has: (Spot | null)[]; fresh: boolean }
@@ -22,6 +22,8 @@ const STANDS = [[389, -184, 6, 0], [391, -172, 5, Math.PI], [655, -209, 5, 0]];
 const ROOM: Record<string, number> = { bakery_oven: 8 };
 /** The Surf that always waits by the road west of the gate of the hero's home: x, z, heading. */
 const HOME_SURF: [number, number, number] = [-661, -583.6, 1.61];
+/** The buggy a few metres behind it. */
+const HOME_BUGGY: [number, number, number] = [-670, -583.4, 1.61];
 /** Places kept free on request: x, z, radius. */
 export const KEEP: [number, number, number][] = [];
 /** The square of 10 m a place lies in, as one number: this is asked for every person at every step. */
@@ -34,7 +36,7 @@ export class ParkedRows {
   /** A tile of the valleys appeared: beside a few of its houses a car or a motorbike waits at the edge of the road. */
   private village(i: number, k: number) {
     const W = this.x.g.world, key = tileKey(i, k), H = W.light?.tiles.get(key)?.houses, X = middleOf(i), Z = middleOf(k);
-    if (W.amir) { const v = lakeStop(W).van; if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) { const s = this.waiting(v); if (s) s.tile = key; } }
+    if (W.amir) for (const { van: v } of [lakeStop(W), westStop(W)]) if (Math.abs(v.x - X) < 512 && Math.abs(v.z - Z) < 512) { const s = this.waiting(v); if (s) s.tile = key; }
     if (!H) return; const seed = this.seed; this.seed = 1 + Math.abs((i * 7919 + k * 104729) % 1e6);
     const inside = (x: number, z: number, r: number) => { for (let e = 0; e < H.length; e += 7) { const dx = x - X - H[e] / 16, dz = z - Z - H[e + 1] / 16, a = H[e + 2] / 16 + r, b = H[e + 3] / 16 + r; if (dx * dx + dz * dz > a * a + b * b) continue; const t = (H[e + 4] / 1e4) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); if (Math.abs(dx * c + dz * s) < a && Math.abs(dz * c - dx * s) < b) return true; } return false; };
     for (let e = 0; e < H.length; e += 7) {
@@ -50,7 +52,7 @@ export class ParkedRows {
     const W = this.x.g.world, R = this.x.roads; const rnd = this.rnd; const pick = (l: [VehicleKind, number][]) => { let t = rnd() * l.reduce((s, e) => s + e[1], 0); for (const [k, w] of l) if ((t -= w) <= 0) return k; return l[0][0]; };
     for (const r of W.j.roads) if (r.w >= 3 && !(r.w >= 9 && r.paved)) for (const k of [0, r.p.length - 3]) this.mouths.push([r.p[k], r.p[k + 2], r.w / 2 + 3.6]);
     const put = (x: number, z: number, yaw: number, kind: VehicleKind, onRoad: number, gap = 0.5) => !!this.put(x, z, yaw, kind, onRoad, gap);
-    { const s = this.seed, e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf'); this.seed = s; if (e) { e.hex = SURF_BLUE; e.color.setHex(SURF_BLUE); e.dust = 0.06; } }
+    { const s = this.seed, e = this.put(...HOME_SURF, 'hilux', 0, 0.5, 'surf'); this.seed = s; if (e) { e.hex = SURF_BLUE; e.color.setHex(SURF_BLUE); e.dust = 0.06; } this.seed = 37; const o = this.put(...HOME_BUGGY, 'hilux', 0, 0.5, 'buggy'); this.seed = s; if (o) { o.hex = SPECS.buggy.colors[1]; o.color.setHex(o.hex); o.dust = 0.45; } }
     if (W.amir) this.waiting(townStop(W).van);
     // shared taxis and vans wait side by side in the yard for passengers
     for (const [x0, z0, n, turn] of STANDS) for (let i = 0; i < n; i++) put(x0 + i * 2.75, z0 + (rnd() - 0.5) * 0.5, turn + (rnd() - 0.5) * 0.08, pick([['taxi', 0.55], ['van', 0.45]]), 0, 0.5);

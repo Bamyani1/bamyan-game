@@ -7,7 +7,7 @@ await MeshoptEncoder.ready;await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const [i,o,j]=process.argv.slice(2);const c=JSON.parse(j||'{}');const d=await io.read(i);const R=d.getRoot();const T={};
 const tex=f=>{if(!T[f]){const p=f.startsWith('/')?f:process.env.PROPS_W+'/build/'+f;T[f]=d.createTexture(f.split('/').pop().replace(/\.\w+$/,'')).setImage(fs.readFileSync(p)).setMimeType(/png$/.test(p)?'image/png':/webp$/.test(p)?'image/webp':'image/jpeg');}return T[f];};
-for(const m of R.listMaterials()){const n=m.getName();const t=(c.tex||{})[n]||((c.tex||{})['*']&&!(c.skip||[]).includes(n)?c.tex['*']:null);if(!t)continue;
+for(const m of R.listMaterials()){const n=m.getName();const t=(c.tex||{})[n]||((c.tex||{})['*']&&!(c.skip||[]).includes(n)&&!(c.skipEnd&&n.endsWith(c.skipEnd))?c.tex['*']:null);if(!t)continue;
  if(t.col){m.setBaseColorTexture(tex(t.col));}
  if(t.white)m.setBaseColorFactor([1,1,1,m.getBaseColorFactor()[3]]);
  if(t.arm){m.setOcclusionTexture(tex(t.arm)).setMetallicRoughnessTexture(tex(t.arm)).setMetallicFactor(1).setRoughnessFactor(1);}
@@ -18,7 +18,7 @@ for(const m of R.listMaterials()){if((c.mask||[]).includes(m.getName())||((c.mas
  if((c.single||[]).includes(m.getName()))m.setDoubleSided(false);
  if(m.getAlphaMode()==='OPAQUE'&&m.getBaseColorFactor()[3]<1){const f=m.getBaseColorFactor();m.setBaseColorFactor([f[0],f[1],f[2],1]);}}
 for(const m of R.listMeshes())for(const p of m.listPrimitives())for(const s of p.listSemantics()){if(/^COLOR_/.test(s)&&!c.keepColor)p.setAttribute(s,null);}
-const st=[F.dedup({keepUniqueNames:true}),F.prune({keepLeaves:true}),F.weld()];if(c.resample)st.push(F.resample());
+const st=[F.dedup({keepUniqueNames:true}),F.prune({keepLeaves:true,keepAttributes:!!c.keepUv}),F.weld()];if(c.resample)st.push(F.resample());
 if(c.mod){const done=new Set();for(const m of R.listMaterials()){const x=m.getBaseColorTexture();if(!x||done.has(x)||(c.modOnly&&!c.modOnly.includes(m.getName())))continue;done.add(x);let q=sharp(x.getImage()).modulate({saturation:c.mod.saturation,brightness:c.mod.brightness,hue:c.mod.hue||0});if(c.mod.tint)q=q.linear(c.mod.tint,[0,0,0]);x.setImage(new Uint8Array(await q.png().toBuffer())).setMimeType('image/png');}}
 // cut-out textures keep their colour under transparent pixels, otherwise mipmaps get dark leaf edges
 for(const t of R.listTextures()){if(!/^cut_/.test(t.getName())&&!/cut_/.test(t.getURI()))continue;const m=await sharp(t.getImage()).metadata();if(!m.hasAlpha)continue;const n=c.cmax||c.max||1024;

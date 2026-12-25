@@ -141,8 +141,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | پشت دزدها برو. گمشان نکن. | Follow the thieves. Do not lose them. | Dust |
 | پیکپ از کار ماند. به احتیاط‌تر بران. | The pickup gave up. Drive more carefully. | Dust |
 | بصیر! پایین شو، خطر دارد! | Basir! Get out, this is dangerous! | Dust |
-| موتر روان است! حالا پایین شده نمی‌توانم! | We are already driving! I can't get out now! | Dust |
-| پس محکم بگیر! باید نقاشی را پس بگیریم. | Then hold on tight! We must get the painting back. | Dust |
+| ناوقت شد، موتر روان است! باید نقاشی را پس بگیریم! | Too late, we are driving! We must get the painting back! | Dust |
 | پشت دزدها باش | Stay with the thieves | Dust |
 | نزدیکشان باش. به موترشان بزن تا آهسته شوند. | Keep them close. Ram them to slow them down. | Dust |
 | پس به پیکپ بالا شو | Get back in the pickup | Dust |
@@ -745,6 +744,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | کرولا استیشن | Corolla estate | game/own/list |
 | جیپ | Jeep | game/own/list |
 | سرف | Hilux Surf | game/own/list |
+| موتر صحرایی | Buggy | game/own/list, vehicles/index.ts |
 | زیرزمینی کچالو | Potato cellar | game/own/list |
 | پنج مرغ | Five hens | game/own/list |
 | اتاق مسافر | Room for travellers | game/own/list |
@@ -1793,6 +1793,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 
 - رادیو چاینک : "Teapot Radio"; رادیو چارمغز : "Walnut Radio"; قصه‌های صندلی : "Sandali Stories" (sandali: the heated table of winter evenings) : invented stations
 - رادیو خاموش : "Radio off"
+- فقط خش‌خش : "Only noise"; هیچ ایستگاهی روی موج نیست. : "No station is on the air." : car radio while the Dark Army holds the town
 - صبح در کشتزار : "Morning in the fields"; سایهٔ چاشت : "Noon shade"; در راه : "On the road"; آب آرام : "Still water"; دود شام : "Evening smoke"; شب دره : "Night in the valley"; پای صخره : "Below the cliff"; تاق خالی : "The empty niche" : names of the pieces
 - ساختهٔ همین بازی : "made for this game" : maker of our own pieces, in the list only
 
@@ -1807,6 +1808,108 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ماموریت بعدی : "Next mission" : pause menu, under the name of the mission
 - کی سرگروه باشد؟ : "Who leads?" : question before a mission of Sangar
 - جان محسن، لطیف، رویا، علی : "Jan Mohsen, Latif, Roya, Ali" : the answers
+
+### Sangar's free play: the occupied and the free town (src/game/town/words.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| بامیان اشغال است | Bamyan is occupied | rule in short words |
+| پوسته‌ها سرک‌ها را بسته‌اند. از ده شب کسی بیرون بوده نمی‌تواند. | Posts bar the roads. From ten at night nobody may be outside. | rule in short words |
+| پس آمده‌اند | They are back | rule in short words |
+| حالا گزمه زیاد است. قیود شبگردی ساعت هشت شروع می‌شود. | There are more patrols now. Curfew begins at eight. | rule in short words |
+| بامیان آزاد است | Bamyan is free | rule in short words |
+| پوسته‌ها خالی است. شب سر هر بام یک چراغ می‌سوزد. | The posts are empty. At night a lamp burns on every roof. | rule in short words |
+| پوسته | A post | rule in short words |
+| کاغذت را سر میز نشان بده، یا از راه دیگر برو. | Show your paper at the table, or find another way round. | rule in short words |
+| مهر شد | Stamped | rule in short words |
+| این مهر تا قیود شبگردی در هر پوسته کار می‌دهد. | The stamp is good at every post until curfew. | rule in short words |
+| ایستاد شو | Stand still | rule in short words |
+| صبر کن تا کارشان خلاص شود. هر کس برود، پشتش می‌دوند. | Wait until they have finished. Whoever walks away is chased. | rule in short words |
+| از پیش چشم‌شان گم شو | Get out of their sight | rule in short words |
+| دور یک کنج بدو. اگر ترا نبینند، پس می‌روند. | Run round a corner. They give up when they do not see you. | rule in short words |
+| قیود شبگردی نزدیک است | Curfew is near | rule in short words |
+| به چایخانه برو و همانجا خواب کن، یا خود را پنهان کن. | Go to the tea house and sleep there, or stay out of sight. | rule in short words |
+| قیود شبگردی | Curfew | rule in short words |
+| اگر حالا ترا ببینند، می‌برندت. از روشنی چراغ‌شان دور باش. | If they see you now, they take you. Stay out of their lamps. | rule in short words |
+| یک شب در پوسته | One night at the post | rule in short words |
+| نامت را در کتاب نوشتند و رسید دادند. | They wrote your name in the book and gave you a receipt. | rule in short words |
+| چند ساعت در پوسته | Some hours at the post | rule in short words |
+| صبح | Morning | rule in short words |
+| در چایخانه خواب کردی. | You slept in the tea house. | rule in short words |
+| کاغذت. | Your paper. | street, posts, loudspeaker |
+| کاغذ. سر میز بان. | Paper. On the table. | street, posts, loudspeaker |
+| مهر شد. تا قیود شبگردی. | Stamped. Until curfew. | street, posts, loudspeaker |
+| برو. | Go on. | street, posts, loudspeaker |
+| مهر دارد. برو. | Stamped. Go. | street, posts, loudspeaker |
+| تو. ایستاد شو. | You. Stand still. | street, posts, loudspeaker |
+| همانجا ایستاد شو. | Stop there. | street, posts, loudspeaker |
+| کجا می‌روی؟ | Where are you going? | street, posts, loudspeaker |
+| اینجا چی می‌کنی؟ | What are you doing here? | street, posts, loudspeaker |
+| چایخانه می‌روم. | To the tea house. | street, posts, loudspeaker |
+| خانه. | Home. | street, posts, loudspeaker |
+| پشت نان می‌روم. | To buy bread. | street, posts, loudspeaker |
+| خوب. برو. | Good. Go. | street, posts, loudspeaker |
+| مهر دارد. برو. | It has a stamp. Go. | street, posts, loudspeaker |
+| مهر ندارد. امروز به پوسته برو. | No stamp. Go to a post today. | street, posts, loudspeaker |
+| ایستاد شو! | Stop! | street, posts, loudspeaker |
+| بگیرش! | Hold him! | street, posts, loudspeaker |
+| کی است؟ ایستاد شو! | Who is there? Stop! | street, posts, loudspeaker |
+| قیود شبگردی است! شور نخور! | Curfew! Stay where you are! | street, posts, loudspeaker |
+| گم شد. | He is gone. | street, posts, loudspeaker |
+| بانش. رویش را دیدیم. | Leave him. We have his face. | street, posts, loudspeaker |
+| نامش را در کتاب نوشته کن. | Into the book with him. | street, posts, loudspeaker |
+| همراه ما بیا. | Come with us. | street, posts, loudspeaker |
+| این رسیدت. از یک شب. | Here is your receipt. For one night. | street, posts, loudspeaker |
+| این رسیدت. خانه برو. | Here is your receipt. Go home. | street, posts, loudspeaker |
+| توجه. دکان‌ها پنج و نیم بسته می‌شود. ساز و مکتب بند است. | Attention. The shops shut at half past five. Music and school stay closed. | street, posts, loudspeaker |
+| توجه. هر کس از پوسته تیر می‌شود، کاغذش را نشان بدهد. | Attention. Whoever passes a post shows his paper. | street, posts, loudspeaker |
+| توجه. دکان‌ها را بسته کنید. | Attention. Close the shops. | street, posts, loudspeaker |
+| توجه. نیم ساعت به قیود شبگردی مانده. به خانه‌های خود بروید. | Attention. Half an hour until curfew. Go home. | street, posts, loudspeaker |
+| قیود شبگردی شروع شد. سرک بند است. | Curfew. The street is closed. | street, posts, loudspeaker |
+| همه جا آرام است. | All quiet. | street, posts, loudspeaker |
+| خوب. صبا همین وقت. | Good. Tomorrow at the same time. | street, posts, loudspeaker |
+| اینجا نی. سیل می‌کنند. | Not here. They are looking. | street, posts, loudspeaker |
+| سلام. باید بروم. | Peace. I have to go. | street, posts, loudspeaker |
+| آهسته گپ بزن. | Talk quietly. | street, posts, loudspeaker |
+| کاغذت مهر دارد؟ | Is your paper stamped? | street, posts, loudspeaker |
+| پیش از ده خانه باش. | Be home before ten. | street, posts, loudspeaker |
+| زود بخر، بیرار. وقت بسته می‌کنم. | Buy quickly, brother. I shut early. | street, posts, loudspeaker |
+| دو بوجی بردند و یک رسید ماندند. | They took two sacks and left a receipt. | street, posts, loudspeaker |
+| نان همان نان است. روزها همان نیست. | The bread is the same. The days are not. | street, posts, loudspeaker |
+| خانه برو، بچیم. | Go home, my son. | street, posts, loudspeaker |
+| اولادهایم هر صبح مکتب را پرسان می‌کنند. | My children ask about the school every morning. | street, posts, loudspeaker |
+| خانه برو. قیود شبگردی نزدیک است. | Go home. It is nearly curfew. | street, posts, loudspeaker |
+| هنوز بیرون چی می‌کنی؟ | What are you still doing outside? | street, posts, loudspeaker |
+| خرم را هم در کتاب نوشتند. | They wrote down my donkey. | street, posts, loudspeaker |
+| و کی از طرفش امضا می‌کند؟ | And who signs for him? | street, posts, loudspeaker |
+| صدای ساز می‌آید؟ | Do you hear any music? | street, posts, loudspeaker |
+| تنها در سر خودم. | Only in my head. | street, posts, loudspeaker |
+| چند رسید داری؟ | How many receipts do you have? | street, posts, loudspeaker |
+| آنقدر که بخاری را در بدهم. | Enough to light the stove. | street, posts, loudspeaker |
+| ساعت ده تلیفون‌شان زنگ می‌زند. | At ten their telephone rings. | street, posts, loudspeaker |
+| هر شب. ساعت را از رویش جور کن. | Every night. You can set a clock by it. | street, posts, loudspeaker |
+| بچه پرسید مکتب چی وقت باز می‌شود. | The boy asked me when school opens. | street, posts, loudspeaker |
+| چی گفتی؟ | What did you say? | street, posts, loudspeaker |
+| سلام! هر قدر بلند که می‌خواهی بگو. | Peace! Say it as loud as you like. | street, posts, loudspeaker |
+| دیشب چراغ‌ها را دیدی؟ | Did you see the lamps last night? | street, posts, loudspeaker |
+| نیم شب پیاده خانه رفتم. تنها به خاطری که می‌توانم. | I walked home at midnight. Just because I can. | street, posts, loudspeaker |
+| زنده باشی. | May you live long. | street, posts, loudspeaker |
+| بیا داخل! تا ناوقت باز استیم. | Come in! We are open until late. | street, posts, loudspeaker |
+| اینجا رسید نیست. تنها پول میده است. | No receipts here. Only change. | street, posts, loudspeaker |
+| زنگ مکتب بیدارم کرد. چقدر خوب بود! | The school bell woke me. How good it was! | street, posts, loudspeaker |
+| سلام، بچیم. | Hello, my son. | street, posts, loudspeaker |
+| گوش کو، کسی می‌نوازد. | Listen, somebody is playing. | street, posts, loudspeaker |
+| کمی باش. شب از خود ما است. | Stay a while. The night belongs to us. | street, posts, loudspeaker |
+| چوب پوسته‌شان را چی کنیم؟ | What do we do with their pole? | street, posts, loudspeaker |
+| برای خشک کردن قالین خوب است. | It is good for drying carpets. | street, posts, loudspeaker |
+| رسیدهایم را سوختاندم. | I burned my receipts. | street, posts, loudspeaker |
+| مه یکی را ماندم. برای نواسه‌هایم. | I kept one. For my grandchildren. | street, posts, loudspeaker |
+| چراغت تمام شب دود می‌کرد. | Your lamp smoked all night. | street, posts, loudspeaker |
+| بان که دود کند. می‌سوزد. | Let it smoke. It is burning. | street, posts, loudspeaker |
+| بچه باز مکتب می‌رود. | The boy is at school again. | street, posts, loudspeaker |
+| و از مه کار خانگی هم دارد. | And mine already has homework. | street, posts, loudspeaker |
+| به امر بسته است | Closed by order | street, posts, loudspeaker |
+| بامیان؟ | Bamyan? | telephone |
 
 ### Guide book (src/ui/guidedari.ts)
 
@@ -1878,6 +1981,227 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | پایین‌ترین بند، کلان و آرام، با کوه‌های لچ و خاکی دورش. آبی که از آن می‌برآید دریای بلخ می‌شود و در شمال به دشت‌های بلخ می‌رود. | The lowest lake, wide and quiet, with bare pale mountains around it. The water that leaves it becomes the Balkh River and flows north to the plains of Balkh. | ghulaman |
 | نقشه باز امروز اینجا بند نشان نمی‌دهد، تنها زمین نمناک. در نوشته‌های کهنه هم یکی از بندها خشک گفته شده. | The open map shows no lake here today, only wet ground. Older descriptions already call one of the basins a dry lake bed. | qanbar |
 
+### Fixed words of the menus (src/ui/dari.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| ایستاد شد | Paused | menus |
+| ادامه بازی | Resume | menus |
+| نقشه | Map | menus |
+| ژورنال و خریطه | Journal and bag | menus |
+| تنظیمات | Settings | menus |
+| دکمه‌ها | Controls | menus |
+| سازندگان | Credits | menus |
+| برآمدن از بازی | Quit to title | menus |
+| پیشرفتت نگاه شده | Your progress is saved | menus |
+| با «ادامه» به آخرین جای نگاه‌شده می‌روی | Continue goes back to the last checkpoint | menus |
+| آخرین جای نگاه‌شده | Last checkpoint | menus |
+| ماموریت از سر | Restart mission | menus |
+| ماندن ماموریت | Leave mission | menus |
+| بازی نو | New game | menus |
+| ادامه | Continue | menus |
+| نی، پس برو | No, go back | menus |
+| از سر شروع کن | Start again | menus |
+| از سر شروع کن | Restart | menus |
+| برو | Leave | menus |
+| از سر شروع می‌کنی؟ | Start again? | menus |
+| ماموریت را از سر شروع می‌کنی؟ | Restart the mission? | menus |
+| ماموریت را می‌مانی؟ | Leave the mission? | menus |
+| ماموریت | Mission | menus |
+| بعدی در داستان | Next in the story | menus |
+| داستان خلاص شد | The story is finished | menus |
+| آزاد بگرد | Explore freely | menus |
+| ساعت | Time of day | menus |
+| در جیبت | In your pocket | menus |
+| توته‌های سفال | Pottery sherds | menus |
+| جاهای کتاب راهنما | Guide book places | menus |
+| داستان | Story | menus |
+| پیسه | Earned | menus |
+| وقت | Time | menus |
+| تصویر | Picture | menus |
+| صدا | Sound | menus |
+| بازی | Game | menus |
+| کیفیت تصویر | Picture quality | menus |
+| اگر بازی بند بند می‌رود، کمش کن | Lower it if the game stutters | menus |
+| پنجره | Window | menus |
+| روشنی | Brightness | menus |
+| زیادش کن تا لب طاق‌های تاریک کمی معلوم شود | Turn it up until you can just see the edges of the dark niches | menus |
+| پهنای دید | Width of the view | menus |
+| پهن‌تر، دو طرف زیادتر معلوم می‌شود | Wider shows more to the sides | menus |
+| حرکت مینو | Menu movement | menus |
+| آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
+| بلندی تمام صدا | Overall volume | menus |
+| موسیقی | Music | menus |
+| صداها | Sounds | menus |
+| تیزی ماوس | Mouse sensitivity | menus |
+| بالا و پایین | Up and down | menus |
+| برای ماوس و کنترولر | For mouse and controller | menus |
+| تیزی دید با کنترولر | Controller look speed | menus |
+| لرزیدن کنترولر | Controller vibration | menus |
+| تکر، افتادن و مشت | Knocks, falls and punches | menus |
+| اندازه نوشته | Text size | menus |
+| تیزی نوشته | Text speed | menus |
+| گپ‌ها و خبرها تا چه وقت می‌مانند | How long spoken lines and notices stay | menus |
+| گپ‌هایی که گفته شد | What was said | menus |
+| گپ‌های آخر را باز بخوان | Read the last lines again | menus |
+| هنوز کسی چیزی نگفته. | Nobody has said anything yet. | menus |
+| اندازه زیرنویس | Subtitle size | menus |
+| زمینه زیرنویس | Subtitle background | menus |
+| زیرنویس دری | Dari subtitles | menus |
+| زیر خط انگلیسی نوشته می‌شود | Written under the English line | menus |
+| نقشه خرد | Small map | menus |
+| نام جاها | Place names | menus |
+| محله، سرک یا جایی که در آن استی | The quarter, road or place you are in | menus |
+| فصل | Season | menus |
+| برای بازی آزاد. خود داستان در تابستان است | For free play. The story itself plays in summer | menus |
+| پس به تنظیمات اول | Back to the standard settings | menus |
+| پس به دکمه‌های اول | Back to the standard keys | menus |
+| کیبورد و ماوس | Keyboard and mouse | menus |
+| کنترولر | Controller | menus |
+| دکمه‌های خودت | Your own keys | menus |
+| پیاده | On foot | menus |
+| موترانی | Driving | menus |
+| کار و بازی | Work and games | menus |
+| کمره | Camera | menus |
+| هر جا | Anywhere | menus |
+| بین ماموریت‌ها | Between missions | menus |
+| در نقشه | On the map | menus |
+| مینو و نقشه | Menus and map | menus |
+| حرکت | Moving | menus |
+| کارها | Doing | menus |
+| دیدن | Looking | menus |
+| راه رفتن | Walk | menus |
+| دویدن | Run | menus |
+| خیز زدن | Jump | menus |
+| خم شدن | Crouch | menus |
+| خم و بی‌صدا رفتن | Crouch and walk quietly | menus |
+| گپ زدن، گرفتن، کار، تک‌تک | Talk, take, use, knock | menus |
+| گپ زدن، گرفتن، کار | Talk, take, use | menus |
+| بالا و پایین شدن از موتر | Get in or out of a vehicle | menus |
+| بالا شدن در موتر | Get in a vehicle | menus |
+| بالا یا پایین شدن | Get in or out | menus |
+| پایین شدن | Get out | menus |
+| نشستن و دم گرفتن | Sit down and rest | menus |
+| مشت | Punch | menus |
+| مشت محکم | Heavy punch | menus |
+| نگاه کردن خود، یا گریز در حرکت | Guard, or dodge while moving | menus |
+| سیل کردن | Look around | menus |
+| گاز | Accelerate | menus |
+| گاز، برک و پس رفتن | Accelerate, brake and reverse | menus |
+| برک و پس رفتن | Brake and reverse | menus |
+| دور دادن | Steer | menus |
+| برک دستی | Handbrake | menus |
+| هارن | Horn | menus |
+| رادیو | Radio | menus |
+| رادیو: چالان، ایستگاه بعدی، گل | Radio: on, next station, off | menus |
+| موتر بندمانده را راست کردن | Put a stuck vehicle back on its wheels | menus |
+| پشت سر دیدن | Look back | menus |
+| تکسی‌رانی | Taxi work | menus |
+| تکسی‌رانی، در موتر | Taxi work, in a car | menus |
+| کار اصلی، زیادتر وقت دکمه را بگیر | The main step, often held | menus |
+| نشان گرفتن، دور دادن، انتخاب | Aim, turn, choose | menus |
+| انتخاب از لست | Choose from a list | menus |
+| کار دوم، روی پرده نوشته است | Second step, shown on screen | menus |
+| بالا و پایین کردن کمره | Raise or lower the camera | menus |
+| عکس گرفتن | Take the picture | menus |
+| دور و نزدیک | Focal length | menus |
+| دور و نزدیک | Zoom | menus |
+| ساعت را پس یا پیش بردن | Turn the hours back or on | menus |
+| ساعت را پس یا پیش بردن | Turn the hours | menus |
+| تار کردن پشت سر | Blur behind the subject | menus |
+| بدل کردن دید | Change the view | menus |
+| خط بعدی گپ | Next line of dialogue | menus |
+| ایستاد کردن بازی | Pause | menus |
+| خریطه: خوردنی، نوشیدنی و پیسه | Bag: food, drink and money | menus |
+| ژورنال: کارها | Journal: things to do | menus |
+| کتاب راهنمای جاهای واقعی | Guide book of real places | menus |
+| بردن نقشه | Move | menus |
+| نشانی و راه ماندن | Set a marker and a route | menus |
+| پاک کردن نشانی | Clear the marker | menus |
+| ژورنال، خریطه و کتاب راهنما | Journal, bag and guide book | menus |
+| انتخاب، خط بعدی گپ | Select, next line of dialogue | menus |
+| پس | Back | menus |
+| صفحه بعدی | Next page | menus |
+| دور و نزدیک کردن نقشه | Zoom the map | menus |
+| نشانی در میان نقشه | Marker in the middle of the map | menus |
+| پیش، گاز | Forward, accelerate | menus |
+| پس، برک | Back, brake | menus |
+| چپ | Left | menus |
+| راست | Right | menus |
+| خیز، برک دستی | Jump, handbrake | menus |
+| نگاه کردن خود، کار دوم | Guard, second step | menus |
+| راست کردن موتر، کار سوم | Upright a vehicle, third step | menus |
+| برآمدن، پشت سر دیدن | Leave, look back | menus |
+| تکسی‌رانی، تار کردن | Taxi work, blur | menus |
+| با تفنگ نشان گرفتن | Aim the rifle | menus |
+| فیر کردن | Shoot | menus |
+| پر کردن تفنگ | Load | menus |
+| اشاره دست: صدا | Arm sign: Noise | menus |
+| اشاره دست: تاریکی | Arm sign: Dark | menus |
+| بگیر و با سنگ نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a stone, let go to throw | menus |
+| گریز در حرکت | Dodge while moving | menus |
+| از پشت بی‌هوش کردن، سیم را کشیدن | Knock out from behind, pull a cable | menus |
+| خریطه | Bag | menus |
+| ژورنال | Journal | menus |
+| کتاب راهنما | Guide book | menus |
+| عکس‌ها | Pictures | menus |
+| زور | Energy | menus |
+| خریطه‌ات خالی است. از بازار خوردنی بخر. | Your bag is empty. Buy food in the bazaar. | menus |
+| کسانی که ترا می‌شناسند | People who know you | menus |
+| نزدیک تو | Close to you | menus |
+| کار برای پیسه | Work for money | menus |
+| بازی و همنشینی | Games and company | menus |
+| دکان و خوردنی | Shops and food | menus |
+| جای خو | A place to sleep | menus |
+| منظره برای عکس | Views to photograph | menus |
+| سفر یک‌روزه | Days out | menus |
+| برای پیدا کردن | To find | menus |
+| اینجا پیش بندها | Here at the lakes | menus |
+| در بامیان | In Bamyan | menus |
+| داستان از اینجا پیش می‌رود. | The story goes on here. | menus |
+| در نقشه نشان بده | Show on the map | menus |
+| نشانی در جای عکس بمان | Set a marker at the view point | menus |
+| همه عکس‌ها | All pictures | menus |
+| کهنه‌تر | Older | menus |
+| نوتر | Newer | menus |
+| به فایل نگاه کن | Save as a file | menus |
+| دور بینداز | Throw away | menus |
+| راستی دور می‌اندازی؟ | Really throw it away? | menus |
+| جاها | Places | menus |
+| نشانی‌ها | Key and layers | menus |
+| باز بازی کن | Play it again | menus |
+| نشانی بمان | Set a marker | menus |
+| در کتاب راهنما بخوان | Read in the guide book | menus |
+| نشانی را پاک کن | Clear marker | menus |
+| نشانی تو | Your marker | menus |
+| هدف تو | Your goal | menus |
+| تپه و بلندی | Hills and heights | menus |
+| خانه‌ها | Buildings | menus |
+| درخت‌ها | Trees | menus |
+| نام‌ها | Names | menus |
+| کارها | Things to do | menus |
+| تو | You | menus |
+| هدف | Goal | menus |
+| حریف | Rival | menus |
+| موترت | Your vehicle | menus |
+| نشانی | Marker | menus |
+| جاهای کهنه | Old sites | menus |
+| دکان و جای خو | Shops and beds | menus |
+| سرک عمومی | Main road | menus |
+| سرک دوم | Second road | menus |
+| کوچه | Street | menus |
+| راه خامه | Track | menus |
+| راه پیاده | Footpath | menus |
+| دریا، جوی | River, stream | menus |
+| راه تو | Route | menus |
+| خط بلندی | Height line | menus |
+| زمین‌ها | Fields | menus |
+| خانه | House | menus |
+| دکان | Shop | menus |
+| مکتب | School | menus |
+| شفاخانه | Hospital | menus |
+| مسجد | Mosque | menus |
+
 ### Goals, hints, buttons, menus and notes
 
 Texts on the screen that are not in the lists above. Words in braces are keys and must stay as they are.
@@ -1916,6 +2240,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | به کرولا استیشن | in the Corolla estate | game/free.ts |
 | به جیپ | in the jeep | game/free.ts |
 | به سرف | in the Hilux Surf | game/free.ts |
+| به موتر صحرایی | in the buggy | game/free.ts |
 | به مینی‌بس | in the minibus | game/free.ts |
 | توته سفال را بگیر | Pick up the sherd | game/free.ts |
 | توته سفال، (…) از ۱۲ | Pottery sherd, (…) of 12 | game/free.ts |
@@ -2116,7 +2441,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | حالا، همه یکجا! | Together, now! | game/life/far/stuck.ts |
 | می‌رود. تیزتر! | It rolls. Faster! | game/life/far/stuck.ts |
 | بگیر و تیله کن | Hold to push | game/life/far/stuck.ts |
-| تیزی | Speed | game/life/far/stuck.ts |
 | بسیار آهسته بود، موتر ایستاد شد. پسش می‌برند که باز کوشش کنی. | Too slow, the car has stopped. They roll it back so you can try again. | game/life/far/stuck.ts |
 | دو سیب | Two apples | game/life/far/stuck.ts |
 | تحفه موتروان. در خریطه‌ات است. | A present from the driver. They are in your bag. | game/life/far/stuck.ts |
@@ -2201,7 +2525,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | گیلاست را هر بار باز پر می‌کنند. | They always fill your glass again. | game/life/guest.ts |
 | چای بنوش | Drink tea | game/life/guest.ts |
 | یک ساعت دم بگیر | Rest for an hour | game/life/guest.ts |
-| کتاب راهنما | Guide book | game/life/guide.ts |
 | هر جای واقعی که بروی، یک صفحه باز می‌شود. {G} کتاب را باز می‌کند. | Every real place you visit opens a page. G opens the book. | game/life/guide.ts |
 | تمام صفحه‌های کتاب راهنما. هوتل یک کاپی‌اش را می‌خواهد. | Every page of the guide book. The hotel wants a copy. | game/life/guide.ts |
 | (…) از (…) صفحه. هوتل برای یادداشت‌هایت پیسه می‌دهد. | (…) of (…) pages. The hotel pays for your notes. | game/life/guide.ts |
@@ -2307,7 +2630,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | مینی‌بس رفته، صبا صبح بیا | The van has left, come tomorrow morning | game/life/porter.ts |
 | تمام بوجی‌ها سر بام است. مینی‌بس طرف کابل می‌رود. | All the bags are on the roof. The minivan leaves for Kabul. | game/life/porter.ts |
 | با {Z} هر جا نشسته می‌توانی. | Z sits down anywhere. | game/life/quiet.ts |
-| دم گرفتن | Resting | game/life/quiet.ts |
 | (…)، زور (…) از ۱۰۰ | (…), energy (…) of 100 | game/life/quiet.ts |
 | اینجا دم بگیر، یک شب (…) افغانی | Rest here, (…) afghani a night | game/life/quiet.ts |
 | در خانه دم بگیر یا خو شو | Rest or sleep at home | game/life/quiet.ts |
@@ -2369,7 +2691,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | نوبت توست | Your turn | game/life/town.ts |
 | نوبت اوست | His turn | game/life/town.ts |
 | بگیر، باز ایلا کن | Hold, then let go | game/life/town.ts |
-| باز بازی کن | Play again | game/life/town.ts |
 | ضربه | Flick | game/life/town.ts |
 | سه پارسل برای سه آدرس در شهر. از راه نقشه برو، پیاده یا با موتر. هر کدام ۳۵ افغانی. | Three parcels for three addresses in the town. Follow the route on the map, on foot or on wheels. 35 afghani each. | game/life/town.ts |
 | پارسل برسان، هر کدام ۳۵ افغانی | Deliver parcels, 35 afghani each | game/life/town.ts |
@@ -2600,6 +2921,47 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | پیکپ کاکا تایر نو کار دارد و جایزه تایر است. یک دور، شش موترسایکل. | Kaka's pickup needs new tyres, and tyres are the prize. One round, six motorbikes. | game/chapter2/race.ts |
 | موتر کابل با یازده نفر در برف‌باد گم شده و پولیس رسیده نمی‌تواند. پیدایش کن. | The bus to Kabul is lost in the snowstorm with eleven people, and the police cannot get there. Find it. | game/chapter2/road.ts |
 | امشب دره برق ندارد و شهمامه چراغ ندارد. از پیش صلصال پیاده برایش شعله ببر. | The valley has no light tonight, and Shahmama has no lamp. Carry her a flame from Salsal, on foot. | game/chapter2/shahmama.ts |
+
+### joined in batch six (src/world/amir/trip.ts, src/game/team/wolf.ts, src/game/free.ts)
+
+- موتر صحرایی : "buggy (open off-road car)" : list of the vehicle seller
+- پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن. : "Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job." : the sign to the other land on the map (src/ui/tripsign.ts)
+- سفر باید صبر کند : "The trip has to wait" : over the reasons below
+- در وقت ماموریت نی : "not during a mission"; اول ماموریت را خلاص کن، یا از لیست توقف از آن بیرون شو. : "Finish the mission first, or leave it from the pause menu."
+- در وقت تکسی‌رانی نی : "not while you drive a taxi"; اول با دکمه T کار تکسی را خلاص کن. : "Press T to go off duty first."
+- اول کارت را خلاص کن : "finish your job first"; اول همین کارت را خلاص کن. : "Finish what you are doing first."
+- وقتی پولیس پشتت است، نی : "not while the police look for you"; اول از دست پولیس خلاص شو. : "Get away from the police first."
+- آهسته شو : "slow down"; برای شروع سفر آهسته‌تر برو. : "Drive slower to start the trip."
+- گرگک را نوازش کن : "Stroke Gorgak" : beside the wolf
+- به موتر صحرایی : "in the buggy" : a taxi guest or helper says where he sits
+
+### planes (src/planes/index.ts, tools/props/planes.py)
+
+- بامیان : "Bamyan" : name written on both sides of the plane
+- بالا شو : "Get in"
+- از اینجا راه پیش نیست : "No way on from here"
+- از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن. : "Nobody can walk away from this place. Take off again."
+- پرواز همینجا خلاص شد : "That was the end of the flight"
+- هیچ کس افگار نشد. طیاره باز در میدان هوایی ایستاد است. : "Nobody was hurt. The plane stands at the airport again."
+- نقشه همینجا خلاص می‌شود : "The map ends here"
+- طیاره پس طرف دره دور می‌خورد. : "The plane turns back to the valley."
+- قوت ماشین : "Power"
+- قوت ماشین، برک : "Power, brake"
+- دور بخور، نول بالا و پایین : "Turn, nose up and down"
+- دور بده : "Steer"
+- دور بخور : "Turn"
+- کش کن که نولش بالا شود : "Pull to lift the nose"
+- نول بالا، نول پایین : "Nose up, nose down"
+- طرفی که می‌بینی پرواز کن : "Fly to where you look"
+- پیش از نشستن نولش را بالا بگیر : "Nose up before you touch"
+- دید : "View"
+- پایین شو : "Get out"
+- طیاره : "Plane"
+- در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن. : "Lift the nose at ${this.cur!.t.lift} km/h."
+- قوت کم، بال‌ها برابر، آهسته طرف خط رنوی پایین شو. : "Little power, wings level, slowly down to the runway."
+- بسیار آهسته است، نول پایین : "Too slow, nose down"
+- پس دور می‌خورد : "Turning back"
+- متر از زمین بالا : "m above ground"
 
 ### Sangar
 
