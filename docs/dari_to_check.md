@@ -965,3 +965,4 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
+- پهلوی مینی‌بوس ایستاده شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول مأموریت یا کارت را تمام کن. : "Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job." : the sign to the other land on the map (src/ui/tripsign.ts)
