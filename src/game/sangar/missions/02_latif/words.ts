@@ -5,7 +5,7 @@ import { B, K, MATE, N, TAKEN, TEAM, THEM, type Line } from '../../words';
 /** All that is spoken and shown in Latif's Roof. */
 const L = MATE.name;
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: `${MATE.name}'s Roof`, dari: `بام ${MATE.dari}`, sub: ['Eleven nights later. Past the checkpoint and the searchlights, to the police post.', 'یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس.'], why: [`${THEM.group.replace(/^the/, 'The')} took ${MATE.name}'s brother ${TAKEN.name}. Look for him in the police post, and bring back Kaka's rifle.`, `${THEM.dari} ${TAKEN.dari}، برادر ${MATE.dari} را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار.`] };
-export const HINT: Pair = [`${THEM.group} took ${MATE.name}'s brother ${TAKEN.name} to the police post. The town's rifles are there too.`, `${THEM.dari} ${TAKEN.dari}، برادر ${MATE.dari} را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست.`];
+export const HINT: Pair = [`${THEM.Group} took ${MATE.name}'s brother ${TAKEN.name} to the police post. The town's rifles are there too.`, `${THEM.dari} ${TAKEN.dari}، برادر ${MATE.dari} را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست.`];
 export const TEA = {
   came: [K, `Eleven nights ago ${THEM.group} took our town. They closed the school, and they forbid music.`, `یازده شب پیش ${THEM.dari} شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند.`, 5],
   took: [L, `And they took my brother ${TAKEN.name}. He is an engineer, and they want him to work for them.`, `برادرم ${TAKEN.dari} را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند.`, 5],

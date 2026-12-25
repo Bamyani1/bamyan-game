@@ -18,7 +18,7 @@ class Board implements Fighter {
   step(dt: number) { this.down -= dt; if (this.down > 0) this.health = 100; const to = this.down > 0 ? 1.5 : 0; this.lean += (to - this.lean) * (1 - Math.exp(-(to ? 11 : 5) * dt)); if (this.pull && this.down <= 0) { const w = this.pace / this.pull; this.t += dt; const s = Math.sin(this.t * w) * this.pull; this.velocity.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(Math.cos(this.t * w) * this.pace); this.position.copy(this.home).addScaledVector(_a.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), s); } else this.velocity.set(0, 0, 0); this.o.position.copy(this.position); this.o.rotation.x = -this.lean; }
 }
 const HELP: [Pair, Pair][] = [
-  [['Shooting range', 'میدان انداخت'], ['{RightClick} to aim, {Click} to shoot, {R} to load.', 'با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن.']],
+  [['Shooting range', 'میدان نشان‌زنی'], ['{RightClick} to aim, {Click} to shoot, {R} to load.', 'با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن.']],
   [['All the guns are yours', 'تمام تفنگ‌ها از تو است'], ['{NextGun} brings the next one. {V} while you aim: through the sights.', 'با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد.']],
 ];
 const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند.']];
