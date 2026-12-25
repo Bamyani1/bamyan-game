@@ -38,10 +38,10 @@ export const ROAD = {
 } satisfies Record<string, Said>;
 export const BELL = {
   count: [PAL, 'Wait. I count twenty-two. Baba Habib is missing.', 'صبر کن. بیست‌ودو نفر می‌شمارم. بابه حبیب نیست.'],
-  who: [PARWIN, 'He has rung the bell of our school for forty years. He has it with him. Listen, he rings it!', 'چهل سال زنگ مکتب ما را زده. زنگ پیشش است. گوش کن، می‌زند!'],
+  who: [PARWIN, 'He has our school bell with him. Listen, he rings it!', 'زنگ مکتب ما پیشش است. گوش کن، می‌زند!'],
   here: [HABIB, 'I am here! The book fell out of my hand, and then the rope was gone.', 'مه اینجا استم! کتاب از دستم افتاد، باز ریسمان گم شد.'],
   up: [ME, 'Hold my arm, Baba. Leave the bell quiet now.', 'بازویم را بگیر، بابه. حالا زنگ را نزن.'],
-  knee: [HABIB, 'My knee is old, but it hurries for you.', 'زانویم پیر است، مگر به خاطر تو تیز می‌رود.'],
+  knee: [HABIB, 'Forty years I rang it for the school. My knee is old, but I come.', 'چهل سال برای مکتب زدمش. زانویم پیر است، مگر می‌آیم.'],
 } satisfies Record<string, Said>;
 export const PATROL = {
   heard: [PAL, 'Four guards heard the bell. They are lost in the dust and come this way. Sit down and keep still!', 'چهار پیره‌دار صدای زنگ را شنیدند. در گرد راه را گم کرده‌اند و این طرف می‌آیند. بشین و شور نخور!'],
