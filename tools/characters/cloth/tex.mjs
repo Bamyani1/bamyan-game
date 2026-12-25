@@ -1,0 +1,2 @@
+// node tex.mjs file.glb name=image.webp ... : puts pictures in place of the ones with that name
+import { io } from './io.mjs'; import fs from 'fs'; const [, , file, ...put] = process.argv, d = await io.read(file); for (const a of put) { const [n, f] = a.split('='), t = d.getRoot().listTextures().find((t) => t.getName() === n); if (!t) throw new Error('no ' + n); t.setImage(fs.readFileSync(f)); } await io.write(file, d); console.log(file, fs.statSync(file).size);
