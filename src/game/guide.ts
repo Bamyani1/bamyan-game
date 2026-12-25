@@ -12,8 +12,8 @@ export interface Lesson { /** shown only while this holds */ when?: () => boolea
 /** Seconds without getting nearer, before the first reminder and before the later ones. */
 const STUCK = [35, 45, 60], AWAY = 30, NEARER = 3, KEY = 'bamyan.learned';
 const CODE: Record<string, string> = { Shift: 'ShiftLeft' }, code = (k: string) => CODE[k] ?? (/^[A-Z]$/.test(k) ? 'Key' + k : /^\d$/.test(k) ? 'Digit' + k : k);
-/** The keys that a hint names, from its Dari side, where each stands in braces. */
-const keysIn = (t?: Pair) => [...(t?.[1] ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+/** The keys that a hint names, where each stands in braces, in either language. */
+const keysIn = (t?: Pair) => [...`${t?.[0] ?? ''} ${t?.[1] ?? ''}`.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 const used = (g: Game, keys: string[]) => { const i = g.input, m = i.mouse; return keys.some((k) => (k === 'Click' ? m.leftHit : k === 'RightClick' ? m.right : k === 'Scroll' ? !!m.wheel : k === 'Mouse' ? !!(m.dx || m.dy) : i.pressed(code(k)))); };
 /** Lesson to the mission that taught it. Playing that mission anew teaches it anew. */
 let learned: Record<string, string> = {}; try { learned = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { /* unreadable: he learns again */ }

@@ -30,7 +30,7 @@ export class Light {
   /** A bullet in the glass. */
   hit(at: V3) { this.s.m.g.audio.play('power_off', { pos: at, vol: 0.6 }); this.silence(); this.s.onCut(this, true); return 'hurt' as const; }
   /** Seconds until the beam comes over him if he stays, or null when it does not within two. His friend tells him. */
-  get soon() { if (this.cut || this.inside || !this.clear || this.dist > this.full) return null; const w = this.off * Math.sign(this.last || 1); if (w <= 0) return null; const t = (w - HALF) / Math.max(0.02, Math.abs(this.last)); return t < 2 ? t : null; }
+  get soon() { if (this.cut || this.inside || !this.clear || this.dist > this.full) return null; const w = this.off * Math.sign(this.last || 1); if (w <= 0) return null; const t = (w - HALF) / Math.max(0.02, Math.abs(this.last)); return t < 3 ? t : null; }
   /** Where it looks at a time of its own clock when nothing disturbs it. */
   private at(t: number) { const { base, swing, round, away = 0 } = this.p, k = t % (round + away), far = round * 0.75; return base + Math.sin(((k < far ? k : Math.max(far, k - away)) * Math.PI * 2) / round) * swing; }
   /** Can he go from `a` to `b` without the beam coming over him, when he starts in `late` seconds and goes `v` metres a second? */

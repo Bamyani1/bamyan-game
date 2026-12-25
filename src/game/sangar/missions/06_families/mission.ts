@@ -69,7 +69,7 @@ function post(m: Run): V3 { const S = where(m), E = ends(m), on = S.filter((s) =
 function clock(m: Run) {
   if (m.data.clock) return; m.data.clock = true; const g = m.g, K = keep(m), d = day(m); d.a.start(); let was = -1; m.each((dt) => {
     if (!dt || g.ui.titled || d.a.busy || K.gun || g.player.state === 'dead') return; if (d.a.gun) { g.ui.meter(DO.gun, d.a.gun.car.health, d.a.gun.car.maxHealth); return; } K.clock -= dt; const s = Math.max(0, Math.ceil(K.clock)); if (s !== was) { was = s; g.ui.meter(METER.clock(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`), Math.max(0, K.clock), CLOCK); }
-    if (K.clock <= 0) { K.before = d.folk.home; g.ui.meter(null); d.folk.hide(true); chat(m, FIGHT.engine); const p = post(m), t = d.a.roll(KM, p, m.tries > 1 ? 160 : 240, () => { K.gun = true; g.ui.meter(null); g.ui.unmark('stop'); d.folk.hide(false); g.audio.music('tense'); chat(m, FIGHT.over); }); m.mark('stop', p, 'enemy', DO.stop); let near = false; m.each(() => { if (!near && flat(t.car.position, p) < 45) { near = true; g.ui.unmark('stop'); g.audio.music('chase'); } }, true); }
+    if (K.clock <= 0) { K.before = d.folk.home; g.ui.meter(null); d.folk.hide(true); m.warn([who(m, FIGHT.engine[0]), FIGHT.engine[1], FIGHT.engine[2]]); const p = post(m), t = d.a.roll(KM, p, m.tries > 1 ? 160 : 240, () => { K.gun = true; g.ui.meter(null); g.ui.unmark('stop'); d.folk.hide(false); g.audio.music('tense'); chat(m, FIGHT.over); }); m.mark('stop', p, 'enemy', DO.stop); let near = false; m.each(() => { if (!near && flat(t.car.position, p) < 45) { near = true; g.ui.unmark('stop'); g.audio.music('chase'); } }, true); }
   }, true);
 }
 /** Back at a checkpoint of the morning: behind a wall, his face to the nearest guarded truck. */

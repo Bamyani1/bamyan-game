@@ -43,7 +43,7 @@ export class Riding {
   }
   async alight() {
     const s = this.cur, g = this.g; if (!s || this.state !== 'ride') return; let left = true; const spot = (x: number) => s.body.at('spine2', _a.set(x, 0, 0), V()), ok = (p: THREE.Vector3) => { const h = g.world.floorAt(p.x, p.z, s.p.y + 1); return abs(h - s.p.y) < 0.6 && g.world.slopeAt(p.x, p.z) < 0.9 && !g.physics.raycast(_b.set(s.p.x, s.p.y + 1.7, s.p.z), V(p.x - s.p.x, -0.6, p.z - s.p.z).normalize(), 1); };
-    if (!ok(spot(0.72))) { if (!ok(spot(-0.72))) return void g.ui.toast(['No room to get off', 'جای پایین شدن نیست'], ['Ride a little farther.', 'کمی پیشتر برو.']); left = false; } this.state = 'off'; this.seat.side = left ? 1 : -1; this.panel(null); g.audio.play('cloth', { pos: s.p }); await this.until(() => this.u <= 0, 5); if (this.cur !== s) return; const p = this.seat.ground(V()); this.leave(false); this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, this.seat.yaw);
+    if (!ok(spot(0.72))) { if (!ok(spot(-0.72))) return void g.ui.toast(['No room to get off', 'جای پایین شدن نیست'], ['Ride a little further.', 'کمی پیشتر برو.']); left = false; } this.state = 'off'; this.seat.side = left ? 1 : -1; this.panel(null); g.audio.play('cloth', { pos: s.p }); await this.until(() => this.u <= 0, 5); if (this.cur !== s) return; const p = this.seat.ground(V()); this.leave(false); this.hero.place(p.x, g.world.floorAt(p.x, p.z, p.y + 0.6), p.z, this.seat.yaw);
   }
   /** The horse shies and he falls beside it, unhurt. It runs off a little way and comes when he whistles. Only a mission asks for this. */
   thrown(from: THREE.Vector3) {
@@ -58,7 +58,7 @@ export class Riding {
 
   /** Whistles; the horse he rode last comes. */
   call() {
-    const g = this.g, P = g.player, s = this.mine; if (g.time - this.whistled < 2.5) return; this.whistled = g.time; g.audio.play('horse_call', { pos: P.position }); void P.play('wave', { upper: true }); if (!s || s.taken || s.mind === 'held') return void g.ui.toast(['No horse hears you', 'هیچ اسپ صدایت را نمی‌شنود'], ['Ride one first, then it comes when you whistle.', 'اول سوارش شو، بعد با اشپلاق می‌آید.']);
+    const g = this.g, P = g.player, s = this.mine; if (g.time - this.whistled < 2.5) return; this.whistled = g.time; g.audio.play('horse_call', { pos: P.position }); void P.play('wave', { upper: true }); if (!s || s.taken || s.mind === 'held') return void g.ui.toast(['No horse can hear you', 'هیچ اسپ صدایت را نمی‌شنود'], ['Ride one first, then he\'ll come when you whistle.', 'اول سوارش شو، بعد با اشپلاق می‌آید.']);
     const d = hypot(s.p.x - P.position.x, s.p.z - P.position.z); if (d > 110 && !this.seen(s)) this.nearer(s); g.audio.play('horse', { pos: s.p, vol: 1 }); s.come(() => P.position);
   }
   private seen(s: Steed) { _a.copy(s.p).sub(this.g.camera.position); const d = _a.length(); return d < 160 && _a.normalize().dot(this.g.camera.getWorldDirection(_b)) > 0.4; }
@@ -95,7 +95,7 @@ export class Riding {
   }
   private panel(on: boolean | null) {
     const g = this.g, ui = g.ui as unknown as Hud; if (!on) { if (this.told) { ui.panel(null); this.told = ''; } return; } const pad = g.input.usingPad, k = `${pad}${this.known < 22}`; if (k === this.told) return; this.told = k; const b = (n: string) => button(n);
-    if (this.known >= 22) return ui.panel(null); const keys: [string, Pair][] = pad ? [['Stick', ['Ride, a little for a walk', 'راندن، کم فشار بده که قدم برود']], [b('L3'), ['Canter, then gallop', 'تاخت، بعد چارنعل']], [b('A'), ['Jump', 'خیز']], [b('Y'), ['Get off', 'پایین شو']]] : [['W A S D', ['Ride', 'راندن']], ['Shift', ['Canter, then gallop', 'تاخت، بعد چارنعل']], ['Alt', ['Walk or trot', 'قدم یا لُکه']], ['Space', ['Jump', 'خیز']], ['E', ['Get off', 'پایین شو']]];
+    if (this.known >= 22) return ui.panel(null); const keys: [string, Pair][] = pad ? [['Stick', ['Ride, push gently to walk', 'راندن، کم فشار بده که قدم برود']], [b('L3'), ['Canter, then gallop', 'تاخت، بعد چارنعل']], [b('A'), ['Jump', 'خیز']], [b('Y'), ['Get off', 'پایین شو']]] : [['W A S D', ['Ride', 'راندن']], ['Shift', ['Canter, then gallop', 'تاخت، بعد چارنعل']], ['Alt', ['Walk or trot', 'قدم یا لُکه']], ['Space', ['Jump', 'خیز']], ['E', ['Get off', 'پایین شو']]];
     ui.panel({ title: ['Horse', 'اسپ'], keys, note: pad ? ['On foot, RB whistles for him.', 'پیاده که باشی، با {RB} اشپلاق کن، می‌آید.'] : ['On foot, H whistles for him.', 'پیاده که باشی، با {H} اشپلاق کن، می‌آید.'] });
   }
   update(dt: number) {

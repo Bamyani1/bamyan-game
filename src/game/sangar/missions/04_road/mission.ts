@@ -72,10 +72,10 @@ async function withPeople(m: Run, k: number) {
   m.each(() => { at = road.s(car.position, at); L.tell.forEach(([id, i, s], n) => { if (at > s && !told.has(n)) { told.add(n); m.chat([TELL[id][i]]); const q = t.fares.find((o) => o.id === id); if (q) q.said = true; if (!n && !k) m.teach('road-list', TEACH.list, { when: () => told.size > 1 && !g.ui.talking, done: () => t.list.open }); } }); if (last && at > 11420 && !told.has(9)) { told.add(9); m.chat([SON[f.id as 'jan' | 'latif']]); t.fares.push({ id: 'pal', who: WHO[f.id], home: PLACE.jarastooghi, said: true }); } });
   const drop = async ([id, s]: [Id, number]) => {
     const n = m.people.get(id) as unknown as Person, p = P3(road.at(s, 2.2)); await m.reach(...GOAL.drop(PLACE[RIDERS[id].home]), p, { r: 15, stop: true, car, label: PLACE[RIDERS[id].home], nudge: NUDGE.drop }); g.player.setControl(false); m.after(() => g.player.setControl(true), true); g.audio.play('van_open', { pos: car.position }); m.chat([BYE[id]]); await m.guard(n.getOut());
-    const q = side(car, 7, 9), a = freeSpot(g, q.x, q.z, 0.6); void n.walkTo(a.x, a.z); t.fares = t.fares.filter((o) => o.id !== id); g.audio.play('van_close', { pos: car.position }); await m.wait(0.7); g.player.setControl(true); await m.until(() => !g.ui.talking);
+    const q = side(car, 7, 9), a = freeSpot(g, q.x, q.z, 0.6); void n.walkTo(a.x, a.z); t.fares = t.fares.filter((o) => o.id !== id); g.audio.play('van_close', { pos: car.position }); await m.wait(0.7); g.player.setControl(true); let w = 0; await m.until((dt) => (w += dt) > 3 || !g.ui.talking);
   };
   for (const s of L.stops) if (s[1] < L.gate) await drop(s);
-  let shouted = false; m.each(() => { if (!shouted && L.gate - at < 46 && L.gate > at) { shouted = true; g.audio.play('whistle', { pos: gate!.men[0].pos }); m.remark(ASK.stop); } if (!gate!.up && at > L.gate - 1 && at < L.gate + 12) m.fail(...LOST.ram); });
+  let shouted = false; m.each(() => { if (!shouted && L.gate - at < 46 && L.gate > at) { shouted = true; g.audio.play('whistle', { pos: gate!.men[0].pos }); m.warn(ASK.stop); } if (!gate!.up && at > L.gate - 1 && at < L.gate + 12) m.fail(...LOST.ram); });
   await m.reach(...GOAL.post(k + 1), P3(road.at(L.gate - 7, 2)), { r: 6.5, stop: true, car, label: MARK.post(k + 1), nudge: NUDGE.drive }); await window_(m, k); for (const s of L.stops) if (s[1] > L.gate) await drop(s);
 }
 /** The guard at the window: one question about one of them. */

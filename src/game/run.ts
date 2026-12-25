@@ -56,14 +56,16 @@ export class Run {
   stay(w: Where, r: number, back: Pair, o: { secs?: number; why?: Pair; tip?: Pair } = {}) {
     const g = this.g, most = o.secs ?? 15; let out = 0, said = -1; this.after(() => g.ui.unmark('back'), true); this.each((dt) => {
       const p = g.player.position, t = this.at(w), far = Math.hypot(p.x - t.x, p.z - t.z) > (this.aside ? r - 2 : r); if (far && !this.aside) { this.aside = true; out = 0; said = -1; this.g.ui.mark({ id: 'back', pos: () => this.at(w), kind: 'objective', label: ['Here', 'اینجا'], beam: true }); } else if (!far && this.aside) { this.aside = false; g.ui.unmark('back'); const [a, b, c] = this.aim; g.ui.objective(a, b); this.guide.aim(a, b, c ?? {}, false); return; }
-      if (!this.aside) return; out += dt; const left = Math.max(0, Math.ceil(most - out)); if (left !== said) { said = left; g.ui.objective(back, left < 1e3 ? [`${left} seconds left`, `${digits(left)} ثانیه مانده`] : undefined); } if (out >= most) this.fail(o.why ?? ['You went too far away.', 'بسیار دور رفتی.'], o.tip);
+      if (!this.aside) return; out += dt; const left = Math.max(0, Math.ceil(most - out)); if (left !== said) { said = left; g.ui.objective(back, left < 1e3 ? [`${left} ${left === 1 ? 'second' : 'seconds'} left`, `${digits(left)} ثانیه مانده`] : undefined); } if (out >= most) this.fail(o.why ?? ['You went too far away.', 'بسیار دور رفتی.'], o.tip);
     });
   }
   say(who: string, text: string, dari?: string, secs?: number) { return this.guard(this.g.ui.say(who, text, dari, secs)); }
   /** Lines that play while the action goes on. */
   chat(lines: Said[]) { for (const l of lines) void this.g.ui.say(...l); }
   /** A word about this very moment; left out while somebody speaks. */
-  remark([who, en, fa]: Said) { this.g.ui.remark(who, [en, fa]); }
+  remark([who, en, fa]: Said) { return this.g.ui.remark(who, [en, fa]); }
+  /** A warning, or the one thing he must know now. It comes at once, whatever is being said. */
+  warn([who, en, fa]: Said) { this.g.ui.warn(who, [en, fa]); }
   mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: Pair, beam = false) { this.g.ui.mark({ id, pos: typeof w === 'function' ? w : this.at(w), kind, label, beam }); this.after(() => this.g.ui.unmark(id), true); }
   /** Goal with a marker, done when Jan Mohsen is there. `car` keeps him in that vehicle. */
   async reach(text: Pair, detail: Pair | undefined, w: Where, o: Help & { r?: number; foot?: boolean; stop?: boolean; car?: Vehicle; carName?: Pair; beam?: boolean; label?: Pair } = {}) {

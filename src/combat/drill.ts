@@ -17,7 +17,7 @@ const LEVEL: Record<Level, Pair> = { easy: ['easy', 'آسان'], normal: ['norma
 const T: Record<string, Pair> = {
   title: ['Practice fight', 'جنگ تمرینی'], three: ['3 enemies', '۳ دشمن'], six: ['6 enemies', '۶ دشمن'], alone: ['Friends: none', 'رفیق: نیست'], with: ['Friends: two', 'رفیق: دو نفر'],
   call3: ['Call 3 enemies', '۳ دشمن را صدا کن'], call6: ['Call 6 enemies', '۶ دشمن را صدا کن'], come: ['Call two friends', 'دو رفیق را صدا کن'], go: ['Send the friends away', 'رفیق‌ها را رخصت کن'],
-  hide: ['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'], lost: ['You were hit too often', 'زیاد مرمی خوردی'], again: ['Try again, or choose another level on the board.', 'باز کوشش کن، یا در تخته درجه دیگر را انتخاب کن.'], left: ['The practice fight is over', 'جنگ تمرینی خلاص شد'], away: ['You went too far away.', 'بسیار دور رفتی.'],
+  hide: ['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'], lost: ['You were hit too many times', 'زیاد مرمی خوردی'], again: ['Try again, or choose another level on the board.', 'باز کوشش کن، یا در تخته درجه دیگر را انتخاب کن.'], left: ['The practice fight is over', 'جنگ تمرینی خلاص شد'], away: ['You went too far away.', 'بسیار دور رفتی.'],
 };
 interface Foe { n: Person; s: Soldier | null }
 export async function drill(g: Game) {

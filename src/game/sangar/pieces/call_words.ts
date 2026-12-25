@@ -13,11 +13,11 @@ export const CALLS = {
   call: (q: Pair): Pair => [`Call ${q[0]}`, `به ${q[1]} زنگ بزن`],
   hang: ['Hang up', 'گوشی را بگذار'] as Pair,
   rings: (q: Pair): Pair => [`${q[0]}: it rings`, `${q[1]}: زنگ می‌خورد`],
-  talks: (q: Pair, s: number): Pair => [`${q[0]}: ${s} seconds more`, `${q[1]}: ${digits(String(s))} ثانیه دیگر`],
+  talks: (q: Pair, s: number): Pair => [`${q[0]}: ${s} s more`, `${q[1]}: ${digits(String(s))} ثانیه دیگر`],
   next: (q: Pair): Pair => [`Next: ${q[0]}`, `بعدی: ${q[1]}`],
-  done: (q: Pair): Pair => [`${q[0]} knows it now`, `${q[1]} خبر شد`],
+  done: (q: Pair): Pair => [`${q[0]} knows now`, `${q[1]} خبر شد`],
   cut: (q: Pair): Pair => [`${q[0]} did not hear everything. Call again.`, `${q[1]} همه گپ را نشنید. باز زنگ بزن.`],
-  cord: ['The cord ends here. The call is cut.', 'سیم گوشی تا همین‌جا می‌رسد. زنگ قطع شد.'] as Pair,
+  cord: ['The cord is too short. The call was cut.', 'سیم گوشی تا همین‌جا می‌رسد. زنگ قطع شد.'] as Pair,
 };
 export const VAN = {
   name: ['Listening van', 'موتر شنود'] as Pair,
@@ -26,10 +26,10 @@ export const VAN = {
 };
 /** The trial in Bamyan's lanes, see van_trial.ts. */
 export const TRIAL = {
-  title: 'The Listening Van', dari: 'موتر شنود', sub: ['A trial in the lanes of Bamyan', 'یک آزمایش در کوچه‌های بامیان'] as Pair, why: ['A van of the Dark Army looks for your telephone. Call ten towns before it finds you.', 'یک موتر لشکر تاریک تلفون ترا می‌پالد. پیش از این که پیدایت کند، به ده شهر زنگ بزن.'] as Pair,
+  title: 'The Listening Van', dari: 'موتر شنود', sub: ['A trial in the lanes of Bamyan', 'یک آزمایش در کوچه‌های بامیان'] as Pair, why: ['A Dark Army van is looking for your telephone. Call ten towns before it finds you.', 'یک موتر لشکر تاریک تلفون ترا می‌پالد. پیش از این که پیدایت کند، به ده شهر زنگ بزن.'] as Pair,
   first: ['Call five towns from this telephone', 'از این تلفون به پنج شهر زنگ بزن'] as Pair, how: ['When the arrow on the van stands still, it has found you. Hang up before that, and wait until it drives on.', 'وقتی عقربه سر موتر بایستد، ترا یافته است. پیش از آن گوشی را بگذار و باش تا موتر برود.'] as Pair,
-  move: ['Go to the second telephone', 'برو پیش تلفون دوم'] as Pair, moveHow: ['They know this lane now. The next telephone stands farther east.', 'حالا این کوچه را می‌شناسند. تلفون بعدی دورتر در شرق است.'] as Pair, second: ['Call the last five towns', 'به پنج شهر آخر زنگ بزن'] as Pair,
-  trick: ['Press {2}: a friend speaks on another telephone, and the arrow turns there', '{2} را بزن: یک رفیق از تلفون دیگر گپ می‌زند و عقربه آن طرف می‌گردد'] as Pair, phone: ['Telephone', 'تلفون'] as Pair,
-  lost: ['The van has found your telephone', 'موتر تلفون ترا یافت'] as Pair, tip: ['Listen to the van. The quicker it pips, the nearer it is to finding you. Hang up in time, then call again.', 'به صدای موتر گوش کن. هرچه تیزتر صدا بدهد، زودتر پیدایت می‌کند. به وقت گوشی را بگذار و پسان باز زنگ بزن.'] as Pair,
-  done: ['All ten towns know it', 'هر ده شهر خبر شدند'] as Pair, facts: { time: ['Time', 'وقت'] as Pair, cut: ['Calls cut', 'زنگ‌های قطع‌شده'] as Pair },
+  move: ['Go to the second telephone', 'برو پیش تلفون دوم'] as Pair, moveHow: ['They know this lane now. The next telephone is further east.', 'حالا این کوچه را می‌شناسند. تلفون بعدی دورتر در شرق است.'] as Pair, second: ['Call the last five towns', 'به پنج شهر آخر زنگ بزن'] as Pair,
+  trick: ['Press {2}: a friend talks on another telephone, and the arrow turns that way', '{2} را بزن: یک رفیق از تلفون دیگر گپ می‌زند و عقربه آن طرف می‌گردد'] as Pair, phone: ['Telephone', 'تلفون'] as Pair,
+  lost: ['The van has found your telephone', 'موتر تلفون ترا یافت'] as Pair, tip: ['Listen to the van. The faster it beeps, the closer it is to finding you. Hang up in time, then call again.', 'به صدای موتر گوش کن. هرچه تیزتر صدا بدهد، زودتر پیدایت می‌کند. به وقت گوشی را بگذار و پسان باز زنگ بزن.'] as Pair,
+  done: ['All ten towns know', 'هر ده شهر خبر شدند'] as Pair, facts: { time: ['Time', 'وقت'] as Pair, cut: ['Calls cut', 'زنگ‌های قطع‌شده'] as Pair },
 };

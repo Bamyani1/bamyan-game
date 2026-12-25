@@ -22,7 +22,7 @@ export function bots() {
 export const limit = 1500, half = 'bell';
 /** He stays on his feet while the dust is thin. */
 export const lose = async (t) => { await t.open('qa&mission=s08_dust&step=2'); await t.until('at the pole', () => __bot.step() === 's08_dust/field', 60); await t.ev(() => { window.__stand = true; }); await t.autopilot(bots); };
-export const why = /somebody was standing/;
+export const why = /someone was standing/;
 /** One picture of every moment that matters. */
 const MOMENTS = {
   scene: "B.scene() && S === 'school'", walk: "S === 'walk' && far(30)", drop: "S === 'walk' && D.storm.dropping", down: "S === 'walk' && D.storm.air < 0.2", carry: "S === 'field' && far(25) && !D.lead.line.length", group: "S === 'field' && D.lead.line.some((s) => s.s > 55)", crowd: "S === 'field' && /(8|16) of 23/.test(B.obj())", truck: "S === 'road' && D.trucks?.car && D.trucks.far > 0 && D.trucks.far < 40",
