@@ -10,7 +10,7 @@ import { standinDef, standinClips } from './standin';
 import { frames } from './frames'; import { Hang, hang, outward } from './hang';
 import { pack, throng, type Far } from './throng';
 import { even } from './even'; import type { Steps } from './steps'; import { blank, level } from '../core/plain';
-import { Vital } from './alive';
+import { Vital, type Mien } from './alive';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -654,7 +654,7 @@ export class Rig {
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()]; bend = 0; /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0; /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0]; private hf: (HandFrame | null)[] = [null, null];
   /** skirt and scarf, on bones after the last one of the body */ private cloth: Hang | null; private body: number;
   /** Takes over the finished pose, before face and skirt: a body that falls (combat/fall.ts). */ limp: ((dt: number) => void) | null = null;
-  /** breath, cold, a start and what the face shows: actors/alive.ts */ vital = new Vital(); private fine = false;
+  /** breath, cold, a start and what the face shows: actors/alive.ts */ vital = new Vital(); private fine = false; /** mouth shapes of the words he speaks, handed in anew each frame */ words: Mien | null = null;
   onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0; /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
   /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; /** something else moves his body, into a car: with recorded steps he just stands */ still = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
@@ -763,16 +763,17 @@ export class Rig {
     const ey = Math.max(-0.42, Math.min(0.42, this.eyeYaw + this.gz[0])), ep = Math.max(-0.2, Math.min(0.2, this.eyePitch + this.gz[1])); const q = tR.setFromAxisAngle(UP, ey).multiply(qb.setFromAxisAngle(X, -ep)); q.premultiply(H).multiply(qc.copy(H).invert()); for (const i of F.eyes) qa.fromArray(mq, i * 4).premultiply(q).toArray(mq, i * 4);
     const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }, sm = this.smile * (1 - 0.7 * Math.max(M.sad, M.sneer)), sq = Math.min(1, M.squint + 0.35 * sm);
     const shut = b * 0.0115 + (0.0022 + 0.0034 * sq - 0.0024 * M.wide - ep * 0.01) * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, (b * 0.0016 + sq * 0.002 * (1 - b)) * F.lid, 0);
-    // speech without words: syllables of uneven length and strength. With words, `vital.say` has the shapes.
-    const t = this.ft, w = this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : this.chew > 0.01 ? this.chew * (0.2 + 0.2 * Math.sin(t * 9.4)) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt));
-    const m = Math.min(1, this.open + M.open), n = Math.sin(t * 6.1) * this.open * 0.0022, ch = M.chatter * Math.max(0, Math.sin(t * 69)) * 0.02, L = F.lips, sp = M.spread, ro = M.round, pr = M.press * (1 - m), sn = M.sneer;
+    // speech without words: syllables of uneven length and strength. With words, whoever owns him hands in their shapes each frame.
+    const W = this.words, tk = W ? Math.min(1, this.talk * 1.6) : 0; this.words = null;
+    const t = this.ft, w = W ? 0 : this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : this.chew > 0.01 ? this.chew * (0.2 + 0.2 * Math.sin(t * 9.4)) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt));
+    const m = Math.min(1, this.open + M.open + (W ? W.open * tk : 0)), n = Math.sin(t * 6.1) * this.open * 0.0022, ch = M.chatter * Math.max(0, Math.sin(t * 69)) * 0.02, L = F.lips, sp = Math.min(1, M.spread + (W ? W.spread * tk : 0)), ro = Math.min(1, M.round + (W ? W.round * tk : 0)), pr = Math.min(1, M.press + (W ? W.press * tk : 0)) * (1 - m), sn = M.sneer, bi = Math.min(1, M.bite + (W ? W.bite * tk : 0));
     { q.setFromAxisAngle(X, m * 0.115 - 0.016 - 0.006 * pr + ch).premultiply(H).multiply(qc.copy(H).invert()); qa.fromArray(mq, F.jaw * 4).premultiply(q).toArray(mq, F.jaw * 4); this.refk(F.jaw, -1); }
     put(F.lip, 0, m * 0.0012 + sn * 0.0026 - pr * 0.0007, m * 0.001 + ro * 0.003); put(L[3], 0, sn * 0.003, ro * 0.002); put(L[4], 0, sn * 0.003, ro * 0.002); put(L[5], sp * 0.001, sn * 0.003, 0); put(L[6], -sp * 0.001, sn * 0.003, 0);
-    put(L[0], 0, pr * 0.0016 + M.bite * 0.003 - m * 0.0008, ro * 0.003 - M.bite * 0.002); put(L[1], 0, pr * 0.0012 + M.bite * 0.002, ro * 0.002); put(L[2], 0, pr * 0.0012 + M.bite * 0.002, ro * 0.002);
+    put(L[0], 0, pr * 0.0016 + bi * 0.003 - m * 0.0008, ro * 0.003 - bi * 0.002); put(L[1], 0, pr * 0.0012 + bi * 0.002, ro * 0.002); put(L[2], 0, pr * 0.0012 + bi * 0.002, ro * 0.002);
     for (let i = 0; i < 2; i++) { const x = i ? -1 : 1; put(F.corner[i], x * (0.003 * sm + 0.0045 * sp - 0.004 * ro) - x * n, 0.0042 * sm - m * 0.001 - 0.0028 * M.sad, -0.001 * sm + 0.0025 * ro); put(F.cheek[i], 0, 0.003 * sm + 0.0022 * M.squint + 0.0015 * sn, 0.002 * sm); }
     put(F.nose, 0, sn * 0.0012, 0);
     // brows: a small lift now and then, more so while he speaks; never more than 6 mm, or the skin above the eye folds
-    const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006, B = F.brow, lim = (v: number) => Math.max(-0.0058, Math.min(0.0058, v)), up = M.up, kn = M.knit, dn = M.down;
+    const br = Math.max(0, Math.sin(t * 0.37 + Math.sin(t * 0.21) * 3) - 0.6) * (0.4 + this.talk) * 0.006, B = F.brow, lim = (v: number) => Math.max(-0.0058, Math.min(0.0058, v)), up = Math.min(1, M.up + (W ? W.up * tk : 0)), kn = M.knit, dn = M.down;
     put(B[0], -0.0022 * kn, lim(br + 0.003 * sm + 0.0045 * up - 0.0012 * kn - 0.003 * dn), 0); put(B[1], 0.0022 * kn, lim(br + 0.003 * sm + 0.0045 * up - 0.0012 * kn - 0.003 * dn), 0); put(B[2], 0, lim(br + 0.003 * sm + 0.004 * up - 0.001 * kn - 0.0025 * dn), 0); put(B[3], 0, lim(br + 0.0038 * up - 0.0012 * dn), 0); put(B[4], 0, lim(br + 0.0038 * up - 0.0012 * dn), 0);
     for (const i of F.all) { const k = i * 3; va.set(o[k], o[k + 1], o[k + 2]).applyQuaternion(H); mp[k] += va.x; mp[k + 1] += va.y; mp[k + 2] += va.z; }
   }
@@ -817,7 +818,7 @@ export class Rig {
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
   private lay = (k: KeyBone, q: THREE.Quaternion) => this.mod(k, q);
   /** Near enough to see him breathe: the chest gets deeper, and the shoulders are let go again when he is far. */
-  private breathe(dt: number, on: boolean) { if (on) this.vital.step(dt); else if (this.fine) for (const k of SHOULDERS) this.mod(k, qa.identity()); const g = this.girth, b = this.def.girth; if (g && b && (on || this.fine)) { const i = this.key.Spine2 * 3 + DEEP, j = this.key.Spine1 * 3 + DEEP, w = on ? this.vital.swell : 1; g[i] = b[i] * w; g[j] = b[j] * (1 + (w - 1) * 0.6); } this.fine = on; }
+  private breathe(dt: number, on: boolean) { if (on) this.vital.step(dt, this.speed); else if (this.fine) for (const k of SHOULDERS) this.mod(k, qa.identity()); const g = this.girth, b = this.def.girth; if (g && b && (on || this.fine)) { const i = this.key.Spine2 * 3 + DEEP, j = this.key.Spine1 * 3 + DEEP, w = on ? this.vital.swell : 1; g[i] = b[i] * w; g[j] = b[j] * (1 + (w - 1) * 0.6); } this.fine = on; }
   private fk() {
     const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w); const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw)), up = this.lookPitch + 0.12 * this.stepW; /* the recorded men look at the ground before them */
