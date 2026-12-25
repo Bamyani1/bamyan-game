@@ -1,7 +1,7 @@
 # The ground of a city on the 2 m grid: Copernicus 30 m heights without the roofs in them, streets level across, rivers cut in, the outer edge on the lines of the far ground.
 import math
-import numpy as np
-from scipy.ndimage import gaussian_filter1d, minimum_filter
+import numpy as np, shapely
+from scipy.ndimage import distance_transform_edt, gaussian_filter1d, minimum_filter
 from scipy.spatial import cKDTree
 import valley_ground as vg
 from valley_lib import C, CURVE, F32, FH, FHI, FLO, FR, Far, T, blur, dense, each, say, ss, stretch, strips
@@ -49,7 +49,7 @@ def edge(g: Frame, H: np.ndarray, far: object) -> np.ndarray:
 
 def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[float]], first: int, W: list[dict], B: list[dict]) -> np.ndarray:
     """streets and rivers worked into the ground; writes the heights of roads (p), nodes, rivers (y) and bridges (y)"""
-    k = edge(g, H, far); soft = blur(H, 4); at = g.at
+    k = edge(g, H, far); soft = blur(H, 4); at = g.at; rim = np.minimum(1, k / ss(16 / 150))      # nothing moves the outermost ground: it lies on the lines of the far ground
     for i, r in enumerate(W):                     # a river cut into pieces is one river: its water never runs up
         if any(q.get("on") == i for q in W[:i]): continue
         run = [r]
@@ -78,15 +78,32 @@ def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[floa
     for s in strips(g.h):                         # streets hold the ground; what lies between them follows softly
         X, Z = np.meshgrid(g.xs, g.zs[s]); D, I = tree.query(np.c_[X.ravel(), Z.ravel()], k=6, distance_upper_bound=16, workers=-1); ok = np.isfinite(D); I = np.where(ok, I, 0); e = np.where(ok, D - S[I, 3], 99); w = np.where(ok, 1 / (np.maximum(e, 0) + .35)**3, 0); t = w.sum(1); y = (w * S[I, 2]).sum(1) / np.maximum(t, 1e-9)
         lift[s] = np.where(t > 0, y - H[s].ravel(), 0).reshape(X.shape); hold[s] = np.where(t > 0, 1 - ss((e.min(1) - 1.2) / 4), 0).reshape(X.shape)
-    m = (hold > .5).astype(F32); wide = blur(lift * m, 8) / np.maximum(blur(m, 8), .02) * ss(blur(m, 8) / .06); H += (hold * lift + (1 - hold) * wide) * np.maximum(k, hold); say("streets level", "p95 of the shift", np.percentile(np.abs(lift[m > 0]), 95).round(2))
+    m = (hold > .5).astype(F32); wide = blur(lift * m, 8) / np.maximum(blur(m, 8), .02) * ss(blur(m, 8) / .06); H += (hold * lift + (1 - hold) * wide) * np.maximum(k, hold) * rim; say("streets level", "p95 of the shift", np.percentile(np.abs(lift[m > 0]), 95).round(2))
     under = np.zeros(g.shape, bool)
     f = np.flatnonzero(g.around(Q[:, :2], 34)); p = np.c_[g.xs[f % g.w], g.zs[f // g.w]]; d, i = river.query(p, workers=-1); q = Q[i]; h = H.ravel()[f]; out = np.maximum(d - q[:, 3], 0); big = q[:, 3] > 3.5
     aim = q[:, 2] - .5 * (1 - ss(d / np.maximum(q[:, 3], .1))) + np.where(big, np.maximum(out - 2, 0) * 1.1, out * .5) + np.where(out > 0, .15, 0); street = hold.ravel()[f] > .9; near = np.zeros(len(f), bool)
     for b in B: dx, dz = p[:, 0] - b["x"], p[:, 1] - b["z"]; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); near |= (np.abs(dx * s + dz * c) < b["len"] / 2 - 1) & (np.abs(dx * c - dz * s) < b["w"] / 2 + 3)
-    H.ravel()[f] = np.where((~street | near) & (out < 26), np.minimum(h, np.maximum(aim, q[:, 2] - .5)), h); say("rivers cut")
+    H.ravel()[f] = h + (np.where((~street | near) & (out < 26), np.minimum(h, np.maximum(aim, q[:, 2] - .5)), h) - h) * rim.ravel()[f]; say("rivers cut")
     H[:] = each(lambda a: np.rint(a * 100) / 100, H)
     for r in R:
         q = r["q"]; u, y = r.pop("_y"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; r["p"] = [round(float(v), 2) for t in zip(q[:, 0], np.interp(s, u, y), q[:, 1]) for v in t]
     for i, n in enumerate(N): N[i] = [n[0], round(ny[first + i], 2), n[1]]
     for r in W: r["y"] = [round(float(v), 2) for v in r["y"]]
     return H
+
+ROW = 60.                                     # a lake is laid out as rows of still water beside each other, as wide as this
+def lakes(g: Frame, H: np.ndarray, L: list) -> list[dict]:
+    """sinks the lakes into the ground, 2 m deep at most and with a low shore all round, and gives their water in the form of rivers"""
+    out = []
+    for q in L:
+        x0, z0, x1, z1 = q.buffer(60).bounds; a, b = (slice(max(0, int((v0 - o) // C)), max(0, int((v1 - o) // C) + 2)) for v0, v1, o in ((z0, z1, g.zs[0]), (x0, x1, g.xs[0]))); X, Z = np.meshgrid(g.xs[b], g.zs[a]); shapely.prepare(q); inside = shapely.contains_xy(q, X, Z)
+        if not inside.any(): continue
+        deep, away = (distance_transform_edt(m) * C for m in (inside, ~inside)); h = H[a, b]; y = float(np.percentile(h[inside], 30)); w = 1 - ss((away - 12) / 40)
+        H[a, b] = np.rint(np.where(inside, np.minimum(h, y - np.clip(deep * .08, .1, 2)), h + (np.maximum(h, y + .1 + away * .03) - h) * w) * 100) / 100; n = 0; wet = q.buffer(12).intersection(g.zone)
+        for z in np.arange(z0 + ROW / 2, z1, ROW):
+            for p in shapely.get_parts(wet.intersection(shapely.box(x0, z - ROW / 2, x1, z + ROW / 2))):
+                if p.is_empty: continue
+                u0, _, u1, _ = p.bounds; m = max(2, int((u1 - u0) / 30) + 1)
+                if u1 - u0 > 6: out.append(dict(w=ROW + 4, p=np.c_[np.linspace(u0, u1, m), np.full(m, z)], y=[round(y, 2)] * m, jui=1)); n += 1
+        say("lake of", round(q.area / 1e4, 1), "hectares at", round(y, 1), "m, rows", n)
+    return out
