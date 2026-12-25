@@ -7,7 +7,7 @@ import { V, wrap } from './noise';
 export interface MountGun { id: 'm2' | 'mk19'; /** seconds between two shots */ gap: number; /** rounds with it */ full: number; /** share of the heat one shot brings; at 1 it must cool */ heat: number; /** metres a second, for what flies in an arc */ speed?: number; damage: number; range: number; /** half angle in radians: cold, and more when hot */ wide: number; loose: number; sound: string; kick: number }
 export const GUNS: MountGun[] = [
   { id: 'm2', gap: 0.11, full: 600, heat: 0.011, damage: 60, range: 420, wide: 0.0012, loose: 0.006, sound: 'gun_heavy', kick: 1 },
-  { id: 'mk19', gap: 0.42, full: 48, heat: 0.05, speed: 78, damage: 120, range: 300, wide: 0.003, loose: 0.01, sound: 'gun_shotgun', kick: 2.2 },
+  { id: 'mk19', gap: 0.42, full: 48, heat: 0.05, speed: 78, damage: 120, range: 300, wide: 0.0012, loose: 0.01, sound: 'gun_shotgun', kick: 2.2 },
 ];
 export type Struck = 'down' | 'hurt' | null;
 /** Whoever knows bullets does the rest: what they meet, the light, the marks, the sound where they strike. */
