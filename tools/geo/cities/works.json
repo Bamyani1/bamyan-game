@@ -1,0 +1,10 @@
+{
+  "about": "The power and fertiliser works Kod-e Barq south-west of Mazar-e Sharif (mission 18): halls, pond, switchyard, the first poles of the line to Balkh, 9 tiles of 1024 m",
+  "corner": [36.656, 66.928],
+  "size": [3, 3],
+  "base": 390,
+  "far_dem": ["N36_00_E066_00", "N36_00_E067_00", "N37_00_E066_00", "N37_00_E067_00"],
+  "canopy": "123011333",
+  "above": {"year": 2020, "colour": [7, 8]},
+  "main_rivers": {}
+}
