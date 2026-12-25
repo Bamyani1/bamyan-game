@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Npc, V3 } from '../../../../core/types';
 import { SOLID } from '../../../../core/physics';
 import type { Run } from '../../../run';
-import { GUARD, HEY, NOTE, NOTICED, DO, GOAL } from './words';
+import { GUARD, HEY, NOTE, NOTICED, DO, GOAL, TEACH } from './words';
 /** Men without rifles who walk a round and look about. Whoever is seen too long has to fight them with his fists. */
 export interface Man { n: Npc; way: V3[]; k: number; sus: number; walking: boolean; wait: number }
 export interface Eyes { /** how far they see somebody upright, in metres */ far: number; /** how fast they grow sure */ keen: number }
@@ -29,7 +29,7 @@ export class Watch {
     } g.ui.meter(top > 0.04 ? NOTE.wary : null, top, 1); if (this.angry) this.calm = 0; else this.calm += dt;
   }
   /** The place for the fight: the old fist fight, until the work on fighting has something better for bare hands. Over when nobody stands any more. */
-  async fight() { const { m } = this, g = m.g; if (!this.angry) return; m.goal(...GOAL.fight); const off = () => g.ui.unmark('goal'); off(); await m.until(() => !this.angry); g.audio.music('tense'); }
+  async fight() { const { m } = this, g = m.g; if (!this.angry) return; m.goal(...GOAL.fight, { left: () => this.alive.length, way: false }); m.teach('punch7', TEACH.punch, { when: () => this.angry }); const off = () => g.ui.unmark('goal'); off(); await m.until(() => !this.angry); m.did(); g.audio.music('tense'); }
 }
 /** Brings him to a place; when he is seen on the way, the fight comes first and then the same goal again. */
 export async function sneak(m: Run, w: Watch, goal: () => void, done: () => boolean) { for (;;) { goal(); await m.until(() => w.angry || done()); if (!w.angry) return; await w.fight(); } }
