@@ -2753,7 +2753,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | اگر لشکر تاریک چایخانه‌ام را بپالد، همه ما را می‌برد. | If the Dark Army searches my tea house, they take all of us. | What the Potatoes Cover |
 | چپ باش! کسی تک‌تک می‌کند. پشت همان دیوار. | Quiet! Somebody is knocking. Behind that wall. | What the Potatoes Cover |
 | پشت آن دیوار فقط خاک است. | Behind that wall is only earth. | What the Potatoes Cover |
-| مه می‌بینم کی است. | I will find out who it is. | What the Potatoes Cover |
 | قربان؟ مه استم، حوا، همسایه‌ات. از زیرزمینی خود به طرف زیرزمینی تو می‌کنم. | Qurban? It is me, Hawa, your neighbour. I am digging from my cellar to yours. | What the Potatoes Cover |
 | مأمور مالیه از هر سه بوجی کچالو یکی را می‌برد. مه از خود را زیر زمین پنهان می‌کنم. | The taxman takes every third sack of potatoes. So I hide mine under the ground. | What the Potatoes Cover |
 | بیا، تو هم از طرف خود بکن! مگر فقط وقتی آسمان می‌غرد. بالای سر ما در سرک یک پیره‌دار می‌گردد. | Come, dig from your side! But only while it thunders. A guard walks in the street above us. | What the Potatoes Cover |
@@ -2765,8 +2764,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صدای کلنگت را می‌شنوم! خاک کم مانده. | I hear your pick! Not much earth is left. | What the Potatoes Cover |
 | پیش خاک آخر زیرزمینی برو و تا نشان سبز است بکن. | Go to the earth at the end of the cellar and dig while the sign is green. | What the Potatoes Cover |
 | سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم. | Salaam, Qurban. Now we have one big cellar, you and I. | What the Potatoes Cover |
-| از اینجا تا بازار کچالو هفت خانواده زیرزمینی دارند. اگر آنها را به هم برسانیم، تفنگ‌هایت را زیر تمام بازار برده می‌توانی. | Seven families have a cellar between here and the potato market. If we join them, you can carry your rifles through the whole bazaar. | What the Potatoes Cover |
-| و در سرک هیچ‌کس ما را نمی‌بیند. | And nobody in the street sees us. | What the Potatoes Cover |
+| از اینجا تا بازار کچالو هفت خانواده زیرزمینی دارند. آنها را به هم می‌رسانیم. باز هیچ‌کس نمی‌بیند که تفنگ‌ها را می‌بری. | Seven families have a cellar on the way to the potato market. We join them. Then nobody sees you carry the rifles. | What the Potatoes Cover |
 | روز بازار پرصدا است، باز خانواده‌ها می‌کنند. توته آخر از شما است، شب، وقتی آسمان می‌غرد. | By day the bazaar is loud, then the families dig. The last piece is for you, at night, when it thunders. | What the Potatoes Cover |
 | اول کدام زیرزمینی؟ هر کدام یک مشکل دارد. نقشه را ببین. | Which cellar first? Each one has its trouble. Look at the map. | What the Potatoes Cover |
 | کارتان خوب بود. حالا زیرزمینی دیگر. باز نقشه را ببین. | Good work. Now the next cellar. Look at the map again. | What the Potatoes Cover |
@@ -2817,10 +2815,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | الماری پهلوی سوراخ است. پیشش برو و تیله‌اش کن. | The shelf stands beside the hole. Go to it and push it. | What the Potatoes Cover |
 | این همه خاک باید برود. اگر در سرک ببینندش، می‌فهمند که ما زمین را می‌کنیم. | All this earth has to go. If they see it in the street, they know that we dig. | What the Potatoes Cover |
 | در بوجی کچالو بیرونش می‌بریم. مگر مأمور مالیه هر بوجی را وزن می‌کند. هیچ بوجی بالاتر از ۵۰ کیلو نباشد. | We carry it out in potato sacks. But the taxman weighs every sack. No sack over 50 kilos. | What the Potatoes Cover |
-| خاک از کچالو سنگین‌تر است. پس بوجی را فقط تا نیم خاک پر کن. بالایش کاه، و سر آن کچالو. | Earth is heavier than potatoes. So fill the sack only half with earth. Straw comes on it, and potatoes on top. | What the Potatoes Cover |
+| خاک سنگین است. بوجی را فقط تا نیم خاک پر کن. باز کاه، و سرش کچالو. | Earth is heavy. Fill the sack only half with earth. Then straw, and potatoes on top. | What the Potatoes Cover |
 | بسیار سنگین شد! این بوجی کچالو نیست. خالی‌اش کن و باز پر کن. | Too heavy! That is no sack of potatoes. Tip it out and fill it again. | What the Potatoes Cover |
 | وزنش خوب است. کاه، کچالو... و خاک را هیچ‌کس نمی‌بیند. | Good weight. Straw, potatoes... and nobody sees the earth. | What the Potatoes Cover |
-| سه بوجی شد. دو تایش را ما می‌بریم، یکی را تو. آهسته از پیش مأمور مالیه تیر شو. | Three sacks. We take two, you take one. Walk slowly past the taxman. | What the Potatoes Cover |
+| دو بوجی ما تیر شد. حالا نوبت تو است. سر ترازویش بمان و آرام باش. | Our two sacks are through. Now yours. Put it on his scale and stay calm. | What the Potatoes Cover |
+| مأمور مالیه پیش رویت پهلوی ترازویش ایستاده است. بوجی‌ات را سر آن بمان. | The taxman stands in front of you, beside his scale. Put your sack on it. | What the Potatoes Cover |
 | ایستاد شو. ترازو را می‌خوانم. | Stand still. I read the scale. | What the Potatoes Cover |
 | چهل و شش کیلو. بازش کن... کچالو. هر روز فقط کچالو! | Forty-six kilos. Open it... Potatoes. Every day only potatoes! | What the Potatoes Cover |
 | امسال کچالو خوب شد. | It was a good year for potatoes. | What the Potatoes Cover |
@@ -2839,9 +2838,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | اول هر دو چراغ را گل کن. در دیوار آویزان است، یکی در هر سر. | Put out both lamps first. They hang on the wall, one at each end. | What the Potatoes Cover |
 | آنها طرف بوجی‌ها می‌بینند. از پشت آهسته نزدیک یکی‌شان برو و بیندازش. | They look at the sacks. Creep up behind one of them and knock him down. | What the Potatoes Cover |
 | پشت این خاک زیرزمینی بازار کچالو است. این توته آخر است. | Behind this earth is the cellar of the potato market. It is the last piece. | What the Potatoes Cover |
-| زیرزمینی بازار! بالا برو و ببین کجا رسیدیم. | The market cellar! Go up and look where we are. | What the Potatoes Cover |
+| به زیرزمینی بازار رسیدیم! | We are in the market cellar! | What the Potatoes Cover |
 | بازار کچالو. از زیر تمام بازار آمدیم، و هیچ‌کس ما را ندید. | The potato market. We walked under the whole bazaar, and nobody saw us. | What the Potatoes Cover |
-| پس تفنگ‌ها را بیارید. این زیرزمینی از امروز گدام ما است. | Then bring the rifles. This cellar is our store from today. | What the Potatoes Cover |
+| این زیرزمینی از امروز گدام ما است. همین صندوق آخر است. | This cellar is our store from today. That is the last crate. | What the Potatoes Cover |
 | چهل تفنگ زیر چهل بوجی کچالو. بگذار حساب کنند. | Forty rifles under forty sacks of potatoes. Let them count. | What the Potatoes Cover |
 | یک راه زیر تمام بازار. با این چه کنیم؟ | A way under the whole bazaar. What do we do with it? | What the Potatoes Cover |
 | فعلاً پنهان می‌شویم. برای امروز بس است. | For now we hide. That is enough for today. | What the Potatoes Cover |
@@ -2908,7 +2907,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لاری تیر می‌شود! حالا بکن | A truck passes! Dig now | What the Potatoes Cover |
 | سبز: {E} را بگیر و بکن. سرخ: ایلایش کن | Green: hold {E} and dig. Red: let go | What the Potatoes Cover |
 | با {C} خم شو و آهسته نزدیکش برو | {C} to creep up on him | What the Potatoes Cover |
-| {Click} زدن، {RightClick} دفاع | {Click} to hit, {RightClick} to guard | What the Potatoes Cover |
+| {Click} زدن، {Q} دفاع | {Click} to hit, {Q} to guard | What the Potatoes Cover |
 | ترازو | The scale | What the Potatoes Cover |
 | مأمور مالیه: هیچ بوجی بالاتر از ۵۰ کیلو نباشد | Taxman: no sack over 50 kg | What the Potatoes Cover |
 | کیلو | kg | What the Potatoes Cover |
