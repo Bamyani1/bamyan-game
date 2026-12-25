@@ -112,7 +112,7 @@ export const TEACH = {
 } satisfies Record<string, Pair>;
 /** After a loss: what to do next time. */
 export const TIP = {
-  road: ['When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight.', 'وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو.'],
+  road: ['If they see you, get behind a wall at once and out of their sight. When a light comes, get down behind a car or a wall and wait.', 'اگر ترا دیدند، زود پشت یک دیوار شو و از پیش چشم‌شان گم شو. وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن.'],
   fight: ['Get down behind the sandbags first. Stand up only to shoot, then get down again.', 'اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو.'],
   truck: ['Stay behind a wall while the gun truck shoots. Shoot while it loads.', 'تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن.'],
 } satisfies Record<string, Pair>;
