@@ -1806,8 +1806,22 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - بامیان، پس از ماموریت‌های‌تان. : "Bamyan, after your missions." : under Free play on the page of Sangar
 - حالی ماموریت نیست. ماموریت بعدی در مینو است. : "No mission now. The next one is in the menu." : hint when free play of Sangar begins
 - ماموریت بعدی : "Next mission" : pause menu, under the name of the mission
-- کی سرگروه باشد؟ : "Who leads?" : question before a mission of Sangar
-- جان محسن، لطیف، رویا، علی : "Jan Mohsen, Latif, Roya, Ali" : the answers
+
+### who leads a mission of Sangar (src/ui/heroes.ts, src/game/team/heroes.ts)
+
+- کی پیش می‌رود؟ : "Who leads?" : page before a mission
+- هر راه را بلد است : "He knows every path" : under Jan Mohsen
+- دور می‌دود و زود مانده نمی‌شود : "Runs far before he gets tired" : what Jan Mohsen can do
+- مستری و دریور : "Mechanic and driver" : under Latif
+- موتر خراب را خودش ترمیم می‌کند : "Repairs a broken car himself" : what Latif can do
+- وقتی او می‌راند، موتر دو برابر دوام می‌کند : "A car lasts twice as long when he drives" : what Latif can do
+- در دویدن زودتر مانده می‌شود : "Gets tired sooner when he runs" : what Latif does worse
+- نقشه‌کش و مخابره‌چی : "Planner and radio" : under Roya, not shown yet
+- نشان‌زن : "Marksman" : under Ali, not shown yet
+- بگیر و موتر را ترمیم کن : "Hold to repair the car" : beside a broken car, Latif only
+- ترمیم موتر : "Repairing the car" : while he works
+- ترمیم شد : "Repaired" : notice
+- باز خوب می‌رود. جاهای خورده‌اش می‌ماند. : "It drives well again. The dents stay." : under it
 
 ### Sangar's free play: the occupied and the free town (src/game/town/words.ts)
 

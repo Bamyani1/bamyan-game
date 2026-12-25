@@ -11,7 +11,7 @@ export interface Trait {
   /** running tires him so many times as fast as Jan Mohsen */ tires: number; /** time he needs for wires, engines and other machines, 1 is normal: see `haste` */ machine: number; /** repairs cars with his own hands, and they last twice as long when he drives */ mends: boolean;
 }
 export const TRAITS: Record<HeroId, Trait> = {
-  jan: { role: ['He knows every path', 'هر راه را بلد است'], can: [['Runs far before he gets tired', 'دور می‌دود تا مانده شود']], tires: 1, machine: 1, mends: false },
+  jan: { role: ['He knows every path', 'هر راه را بلد است'], can: [['Runs far before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']], tires: 1, machine: 1, mends: false },
   latif: { role: ['Mechanic and driver', 'مستری و دریور'], can: [['Repairs a broken car himself', 'موتر خراب را خودش ترمیم می‌کند'], ['A car lasts twice as long when he drives', 'وقتی او می‌راند، موتر دو برابر دوام می‌کند'], ['Gets tired sooner when he runs', 'در دویدن زودتر مانده می‌شود']], tires: 1.8, machine: 0.5, mends: true },
   /* Roya joins in Mazar-e Sharif and Ali in Herat: what they can do is built with those missions */
   roya: { role: ['Planner and radio', 'نقشه‌کش و مخابره‌چی'], can: [], tires: 1.3, machine: 1, mends: false },
