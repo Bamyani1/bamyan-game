@@ -66,7 +66,7 @@ def eyes(tone=1., old=0.):  # iris with fibres and a dark rim, white without las
 def skin():  # the scans are more orange than skin is: in the shade of a street the cheek went red
     global a; g0, b0 = mean[1] / mean[0], mean[2] / mean[0]; up = np.array([-.03, np.clip(.53 / g0 - 1, 0, .08), np.clip(.30 / b0 - 1, 0, .28)], np.float32); print(NAME, 'green', g0.round(2), 'blue', b0.round(2), up.round(2))
     l = lum(a); g = a[..., 1] / np.maximum(a[..., 0], 1e-3); w = np.clip((l - .03) / .05, 0, 1) * np.clip((g - .30) / .08, 0, 1) * np.clip((.72 - g) / .08, 0, 1) * (y < 1420); a *= 1 + w[..., None] * up
-young, hero = NAME in ('h_curly', 'h_dark', 'looter_a'), NAME == 'hero'; bar = NAME in ('h_short', 'man_a'); woman = NAME[:2] in ('w_', 'wo', 'gi'); old = NAME in ('elder_man', 'elder_b', 'h_old', 'h_turban')
+young, hero = NAME in ('h_curly', 'h_dark', 'looter_a'), NAME == 'hero'; bar = NAME in ('h_short', 'man_a'); woman = NAME[:2] in ('w_', 'wo', 'gi'); old = NAME in ('elder_man', 'elder_b', 'h_old', 'h_turban', 'h_thin', 'h_stout', 'h_white', 'w_gran')
 if hero: corners()
 lids()
 if bar: shaved()
@@ -74,5 +74,5 @@ if hero: brows()
 if bar: brows(1.05, 900, 1., 7, 1.7)
 if hero: edge()
 if hero or bar or young: beard(1. if hero else .55 if bar else .75)
-eyes({'h_curly': 1.25, 'h_goatee': .8, 'h_turban': .75, 'man_b': .85, 'w_young': 1.2, 'woman_c': .8, 'police': 1.15, 'h_beard': .8, 'w_roya': .8, 'h_ali': .9}.get(NAME, 1.), float(old)); skin()
+eyes({'h_curly': 1.25, 'h_goatee': .8, 'h_turban': .75, 'man_b': .85, 'w_young': 1.2, 'woman_c': .8, 'police': 1.15, 'h_beard': .8, 'w_roya': .8, 'h_ali': .9, 'w_slim': 1.3, 'w_wide': .7, 'w_firm': .85, 'w_gran': .8, 'h_thin': 1.2, 'h_stout': .8, 'h_grey': .75, 'h_white': 1.15, 'h_hawk': 1.25, 'h_jaw': .75, 'h_broad': .8}.get(NAME, 1.), float(old)); skin()
 im = Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8)); (im.resize(size, Image.LANCZOS) if size[0] != 2048 else im).save(sys.argv[2], quality=91, method=6)

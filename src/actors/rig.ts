@@ -10,7 +10,7 @@ import { standinDef, standinClips } from './standin';
 import { frames } from './frames'; import { Hang, hang, outward } from './hang';
 import { pack, throng, type Far } from './throng';
 import { even } from './even'; import type { Steps } from './steps'; import { blank, level } from '../core/plain';
-import { Vital, type Mien } from './alive';
+import { Vital, type Mien } from './alive'; import { jumper } from './knit';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -18,6 +18,8 @@ export const CLOTH = 0, SKIN = 1, SHOE = 2, TROUSER = 3, EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
 export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; /** printed cloth: 1 small flowers, 2 stripes, 3 large flowers, 4 checks */ pattern?: number; /** colour of a knitted sweater over the shirt */ knit?: number; /** the shirt ends at the hip */ short?: boolean; /** no shoes, for the carpets of a room */ sock?: boolean; /** a woman's hair shows under the front of the scarf */ fringe?: boolean; /** in a long dress, 1 cross-legged or 2 on the heels: the trousers lie behind the cloth */ sat?: 1 | 2; /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean }
 interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number }
+/** The lower edge of a jumper over the ground, in metres. */
+const hemOf = (p: Part) => (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585;
 
 let detail: THREE.DataTexture | null = null;
 /** One tiling picture: r weave, g pores, b soft folds, a grain. */
@@ -33,7 +35,7 @@ function detailMap() {
   detail = new THREE.DataTexture(d, n, n); detail.wrapS = detail.wrapT = THREE.RepeatWrapping; detail.magFilter = THREE.LinearFilter; detail.minFilter = THREE.LinearMipmapLinearFilter; detail.generateMipmaps = true; detail.anisotropy = 4; detail.needsUpdate = true; return detail;
 }
 
-const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * directLight.color;').replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
+const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */').replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
 const GLOSS = /* glsl */`
       #if ( defined( P_HAIR ) || defined( P_HEAD ) ) && !defined( P_FAR )
       /* Strands lie from the crown down: the sun runs over them as a band (Kajiya and Kay). A round spot would make a helmet of it. */
@@ -61,7 +63,7 @@ const FRAG = /* glsl */`
 #define vMapUv vec2( 0.0 )
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0, pUp = 0.0; vec3 pGeo = vec3( 0.0 ); float pNeck( vec3 p, float hem ) { float a = 0.09 * ( 1.0 - length( vec2( p.x / 0.088, ( p.z + 0.005 ) / 0.11 ) ) ), b = p.y - hem * 1.523 + 0.28 * p.z, h = clamp( 0.5 + ( b - a ) / 0.07, 0.0, 1.0 ); return mix( b, a, h ) - 0.035 * h * ( 1.0 - h ); } /* over 0 inside the round neck of a jumper */ const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -106,7 +108,7 @@ const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
-  const u = { pCold: COLD, pSock: { value: dye.sock ? 1 : 0 }, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pFringe: { value: dye.fringe ? 1 : 0 }, pLady: { value: lady(m.name, p.kind) ? 1 : 0 }, pWear: { value: wear(m.name) }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585 } };
+  const u = { pCold: COLD, pSock: { value: dye.sock ? 1 : 0 }, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pFringe: { value: dye.fringe ? 1 : 0 }, pLady: { value: lady(m.name, p.kind) ? 1 : 0 }, pWear: { value: wear(m.name) }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : hemOf(p) } };
   if (/_(hat|cap)/.test(m.name) || (p.kind === 'cloth' && !p.far)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ if (p.kind === 'cloth' && !p.far && !m.alphaTest) { m.map ??= blank(); m.normalMap ??= level(); } m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); /* everything else that differs is a number, not another program: see even() */
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); m.alphaToCoverage = true; if (/_hair$/.test(m.name)) m.alphaTest = 0.4; /* thin strips: soft edges without mixing, so no sky shows through them */ }
   m.onBeforeCompile = (s) => {
@@ -155,7 +157,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           /* painted hair is not skin: dull, with strands */
           { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0130, 0.0092, 0.0070 ) * ( 0.4 + lock ), hr ); }
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.05 + 0.20 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
-          float mouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
+          float mouth = pMouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
           diffuseColor.rgb *= 1.0 - 0.45 * mouth;
         #endif
@@ -179,8 +181,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           vec2 m = pMotif( pq, pPrint );
           if ( vViewPosition.z < 9.0 && ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) ) { vec2 sp = pMotif( pq * 2.0 + 0.37, pPrint ); m = mix( vec2( mix( sp.x * 0.5, 0.1, smoothstep( 7.0, 9.0, vViewPosition.z ) ), 1.0 - sp.y ), m, step( 0.3, m.x ) ); } else if ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) m.x = max( m.x, 0.1 ); /* small sprigs between the flowers; from 9 m on only their mean colour */ float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
             if ( pLady > 0.5 && pSat > 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, pTrou * 0.6, 0.75 * k3 * step( min( pTrou.r, min( pTrou.g, pTrou.b ) ), 0.98 ) ); /* what shows between the folds has the colour of the skirt, without the black cuffs */
-          float up = ( pHem < 0.0 ? max( cl, k3 ) : cl ) * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ); if ( pHem < 0.0 ) g = 0.65 + 0.5 * g; float rib = vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
-          diffuseColor.rgb *= 1.0 - 0.45 * cl * smoothstep( pHem - 0.035, pHem - 0.002, vBd.y ) * ( 1.0 - smoothstep( pHem - 0.002, pHem + 0.002, vBd.y ) ); /* the shirt lies in the shade of the hem */
+          float up = ( pHem < 0.0 ? max( cl, k3 ) : cl ) * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); float neck = pHem < 0.0 || pLady > 0.5 ? -1.0 : vBd.y < pHem * 1.4 ? -1.0 : pNeck( vBd.xyz, pHem ); up *= 1.0 - smoothstep( -0.0015, 0.0015, neck ); /* the collar of the shirt looks out at the neck */ pUp = up; if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ); g = pHem < 0.0 ? 0.65 + 0.5 * g : mix( g, 0.82, 0.55 ); float rib = neck > -0.022 && neck < 0.0 && abs( vBd.x ) < 0.12 ? 0.5 + 0.5 * sin( atan( vBd.x, vBd.z ) * 90.0 ) : vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
+          diffuseColor.rgb *= 1.0 - 0.6 * cl * smoothstep( pHem - 0.03, pHem - 0.003, vBd.y ) * ( 1.0 - smoothstep( pHem - 0.003, pHem, vBd.y ) ); if ( neck > -0.024 ) diffuseColor.rgb *= 1.0 - cl * ( 0.5 * exp( - pow( ( neck - 0.002 ) / 0.004, 2.0 ) ) + 0.3 * exp( - pow( ( neck + 0.022 ) / 0.002, 2.0 ) ) ); /* the shirt lies in the shade of the hem and of the neckband */
         }
         #endif
         #ifdef P_HEAD
@@ -238,6 +240,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         roughnessFactor = mix( mix( roughnessFactor, 0.58, pSkin ), 0.9, pHairK );
       #endif`)
       .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
+      pGeo = normal;
       #ifdef P_HAIR
         normal = nonPerturbedNormal = normalize( vNormal ); /* cards are lit like the round head, front and back alike */
       #endif
@@ -252,6 +255,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #if !defined( P_FAR ) && !defined( P_HAIR )
       {
         vec2 q = vMapUv, qx = dFdx( q ), qy = dFdy( q ); vec2 b = vec2( 0.0 ); float near = ( 1.0 - smoothstep( 1.5, 7.0, vViewPosition.z ) );
+        if ( pUp > 0.5 && pHem > 0.0 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.6 ) ); /* wool hides the buttons and small creases of the shirt */
         #ifdef P_HEAD
           if ( pLady > 0.5 && vBd.w < 0.5 ) { /* the painted folds do not meet at the seams of the texture and broke the cloth into plates: soft folds of our own */
             normal = nonPerturbedNormal; vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k = vec2( 0.55, 0.30 ); float r = pSoft( vec2( B.x + 0.5 * B.z + 0.35 * B.y, B.y - 0.45 * B.x ) * k, 2 );
@@ -295,6 +299,9 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif
         #endif
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
+        #ifdef P_HEAD
+      if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
+        #endif
       #endif
       #ifdef USE_CSM
       outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ); /* light walls close by: no black figures in rooms */
@@ -326,7 +333,7 @@ export function dyed(m: THREE.Material, key: string, d: Dye) {
 export interface FaceDef { head: number; inv: THREE.Quaternion; size: number; /** how much an eyelid bone must move for one metre of lid */ lid: number; eyes: number[]; top: number[]; low: number[]; jaw: number; lip: number; corner: number[]; cheek: number[]; brow: number[]; nose: number; /** lower lip middle, left, right; upper lip left, right; beside the nose left, right */ lips: number[]; all: number[]; mid: THREE.Vector3 }
 
 /** Hats that stand too high on their heads: metres down, and radians to the front. */
-const LOW: [RegExp, number, number][] = [[/^h_goatee_cap/, 0.024, 0.1], [/^h_old_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04], [/^h_beard_hat/, 0.022, 0.05]];
+const LOW: [RegExp, number, number][] = [[/^h_(goatee|broad)_cap/, 0.024, 0.1], [/^h_(old|stout)_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04], [/^h_(beard|white)_hat/, 0.022, 0.05]];
 function lower(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, down: number, tip: number) {
   const I = M.clone().invert(), n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tip); for (let i = 0; i < n; i++) c.add(v.fromArray(bind, i * 4)); c.divideScalar(n);
   for (let i = 0; i < n; i++) { v.fromArray(bind, i * 4).sub(c).applyQuaternion(q).add(c); v.y -= down; v.toArray(bind, i * 4); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
@@ -410,6 +417,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
 /** One clip resampled to 30 fps. q: frames x bones x 4 (local), p: frames x 3 (offset of the hip bone from rest). */
 export interface Clip { name: string; dur: number; n: number; loop: boolean; q: Float32Array; p: Float32Array; /** natural ground speed, m/s */ speed: number; /** gait cycles in the clip */ cycles: number; /** cycle phase where the left foot is furthest forward */ phase: number }
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
+interface Cloth { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
 export interface CharDef { bones: BoneDef[]; /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** how wide the body is along each bone, three numbers a bone */ girth?: Float32Array; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
@@ -437,10 +445,21 @@ export class Library {
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 /** Three numbers a corner, as they are read: many times faster to go through than the attribute itself, which is packed in the file. */
 const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const o = new Float64Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
+/** A waistcoat hangs on the shoulders and the chest, not on the arms: with the weights of the shirt its side was torn into spikes behind a lifted arm. */
+function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number) {
+  const p = m.geo.attributes.position, si = m.geo.attributes.skinIndex, sw = m.geo.attributes.skinWeight, find = (k: RegExp) => m.joints.findIndex((j) => k.test(bones[j].name)), chest = find(/Spine2$/), side = m.joints.map((j) => /_([LR])_?(UpperArm|Clavicle)$/.exec(bones[j].name)), col = { L: find(/L_?Clavicle$/), R: find(/R_?Clavicle$/) }; if (chest < 0 || col.L < 0 || col.R < 0) return;
+  const ni = new Uint16Array(p.count * 4), nw = new Float32Array(p.count * 4), W = new Map<number, number>(), add = (j: number, w: number) => { if (w > 0) W.set(j, (W.get(j) ?? 0) + w); };
+  for (let i = 0; i < p.count; i++) {
+    /* 0 under the arm, 1 on the shoulder */ const h = Math.min(1, Math.max(0, ((p.getY(i) - y0) / u - 1.42) / 0.16)); W.clear();
+    for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c), w = sw.getComponent(i, c), s = side[j]; if (!s) add(j, w); else { const keep = s[2] === 'Clavicle' ? 0.35 + 0.65 * h : 0.35 * h, up = s[2] === 'Clavicle' ? 0 : (1 - keep) * 0.8 * h; add(j, w * keep); add(col[s[1] as 'L' | 'R'], w * up); add(chest, w * (1 - keep - up)); } }
+    const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, b) => a + b[1], 0) || 1; top.forEach(([j, w], c) => { ni[i * 4 + c] = j; nw[i * 4 + c] = w / sum; });
+  }
+  m.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4)); m.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
+}
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
-function tuck(meshes: MeshDef[]) {
+function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
-  const bp = body.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764; const vp = vest.geo.attributes.position;
+  const bp = body.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight; if (!vn || !bi || !vest.geo.attributes.skinIndex) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764; sleeveless(vest, bones, u, y0); const vp = vest.geo.attributes.position, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight;
   const ni = new Uint16Array(bi.count * 4), nw = new Float32Array(bi.count * 4), mix = new Map<number, number>(); let v0 = 1e9, v1 = -1e9; for (let i = 0; i < vp.count; i++) { v0 = Math.min(v0, vp.getY(i)); v1 = Math.max(v1, vp.getY(i)); }
   // Weld the seams, then find how firmly each point follows the waistcoat and smooth that over the cloth, so no single point is left behind as a spike.
   const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
@@ -510,14 +529,14 @@ const crowds = new Map<string, THREE.BufferGeometry | null>();
 function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour: number; hem: number } | null): THREE.BufferGeometry | null {
   const L = low.map((d, i) => ({ d, m: mats[i] as THREE.MeshStandardMaterial })).filter((q) => !cutout(q.d)); if (!L.length || L[0].d !== low[0]) return null; const at = new Map(low[0].joints.map((j, i) => [j, i])), v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), c = new THREE.Color(), t = new THREE.Color(); const P: number[] = [], Q: number[] = [], C: number[] = [], J: number[] = [], W: number[] = [], I: number[] = [];
   for (const { d, m } of L) {
-    const eye = (m.userData.part as Part | undefined)?.eye.y ?? 0, hem = (eye > 0.5 ? eye : 1.64) * 0.585; const px = pixels(m.map), dye = (m.userData.dye ?? {}) as Dye, g = d.geo.attributes, uv = g.uv, bd = g.aBd; if (!px || !uv || !bd || d.joints.some((j) => !at.has(j))) return null;
+    const part = m.userData.part as Part | undefined, hem = part ? hemOf(part) : 0.96; const px = pixels(m.map), dye = (m.userData.dye ?? {}) as Dye, g = d.geo.attributes, uv = g.uv, bd = g.aBd; if (!px || !uv || !bd || d.joints.some((j) => !at.has(j))) return null;
     M.copy(low[0].inv[at.get(d.joints[0])!]).invert().multiply(d.inv[0]); N.getNormalMatrix(M); const o = P.length / 3, n = g.position.count;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(g.position, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(g.normal, i).applyMatrix3(N).normalize(); Q.push(v.x, v.y, v.z); for (let k = 0; k < 4; k++) { J.push(at.get(d.joints[g.skinIndex.getComponent(i, k)]) ?? 0); W.push(g.skinWeight.getComponent(i, k)); }
       const w = (x: number) => Math.min(PX - 1, Math.floor((x - Math.floor(x)) * PX)), e = (w(uv.getY(i)) * PX + w(uv.getX(i))) * 4; c.setRGB(px[e] / 255, px[e + 1] / 255, px[e + 2] / 255, THREE.SRGBColorSpace); const kind = bd.getW(i), h = kind === SKIN ? dye.skin : kind === CLOTH && dye.knit !== undefined && bd.getY(i) > hem ? dye.knit : kind === CLOTH ? dye.cloth : kind === TROUSER ? (dye.trouser ?? dye.cloth) : undefined; if (coat && kind === CLOTH && bd.getY(i) > coat.hem && !/_head|_hat|_cap|_ring|_cowl|_shawl/.test(m.name)) c.set(coat.colour); else if (h !== undefined) c.multiply(t.set(h)); if (kind === SKIN) { /* as close by, see dress() */ const g = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; c.lerp(t.setRGB(g * 1.06, g * 0.99, g * 0.93), 0.24); c.r *= 0.92; c.g *= 0.87; c.b *= 0.82; }
       if (kind !== SKIN && kind !== EYE) c.lerp(t.setRGB(0.34, 0.26, 0.18), 0.5 * (dye.dust ?? 0.35) * (1 - Math.min(1, Math.max(0, bd.getY(i) / 0.62)))); C.push(c.r, c.g, c.b);
     }
-    const x = d.geo.index, cut = dye.short && /_body/.test(m.name) ? (eye > 0.5 ? eye : 1.64) * 0.525 : -1, below = (i: number) => bd.getW(i) === CLOTH && bd.getY(i) < cut, edge = new Map<string, number>();
+    const x = d.geo.index, cut = dye.short && /_body/.test(m.name) ? hem * 0.525 / 0.585 : -1, below = (i: number) => bd.getW(i) === CLOTH && bd.getY(i) < cut, edge = new Map<string, number>();
     /* the point where the edge from u down to d meets the hem */
     const snip = (u: number, d: number) => { const key = u + ',' + d; let j = edge.get(key); if (j !== undefined) return j; j = P.length / 3; edge.set(key, j); const t = Math.min(1, Math.max(0, (bd.getY(u) - cut) / Math.max(1e-4, bd.getY(u) - bd.getY(d)))), A = o + u, B = o + d; for (const [L, c] of [[P, 3], [Q, 3], [C, 3]] as [number[], number][]) for (let k = 0; k < c; k++) L.push(L[A * c + k] + (L[B * c + k] - L[A * c + k]) * t); const F = t < 0.5 ? A : B; for (let k = 0; k < 4; k++) { J.push(J[F * 4 + k]); W.push(W[F * 4 + k]); } return j; };
     for (let i = 0, k = x ? x.count : n; i + 2 < k; i += 3) {
@@ -542,7 +561,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
     let p: THREE.Object3D | null = m.parent; while (p && !by.has(p.name)) p = p.parent; if (!p) return; const n = m.geometry.attributes.position.count, w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1;
     const geo = m.geometry.clone(); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); r.push({ geo, mat: m.material, joints: [by.get(p.name)!], inv: [p.matrixWorld.clone().invert().multiply(m.matrixWorld)] });
   }); return r; };
-  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes); tuck(far); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world), box = new THREE.Box3().setFromObject(scene); if (skinned) { for (const m of [...meshes, ...far]) if (/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name)) outward(m.geo); hang(bones, meshes, world, CLOTH); meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ for (const m of [...meshes, ...far]) for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name)); } return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
+  const meshes = read(scene), far = low ? read(low) : []; tuck(meshes, bones); tuck(far, bones); slim(meshes, bones); slim(far, bones); const world = new Map<string, THREE.Matrix4>(); scene.traverse((o) => { if (by.has(o.name)) world.set(o.name, o.matrixWorld); }); const face = prepare(bones, meshes, far, world), box = new THREE.Box3().setFromObject(scene); if (skinned) { for (const m of [...meshes, ...far]) if (/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name)) outward(m.geo); hang(bones, meshes, world, CLOTH); meshes.forEach((m) => thin(m)); far.forEach((m) => thin(m, 0.55)); /* the far version: under 1500 */ for (const m of [...meshes, ...far]) for (const g of [m.geo, m.mid]) if (g?.attributes.aBd) even(g, /_body/.test(([m.mat].flat()[0] as THREE.Material).name)); } return { bones, meshes, low: far, base, height: Math.min(2, Math.max(1.1, box.max.y || 1.75)), face };
 }
 
 function bake(anims: THREE.AnimationClip[], def: CharDef, speeds: (n: string) => number | undefined): Library {
@@ -690,20 +709,20 @@ export class Rig {
   private crowd: Far | null = null;
   /** From now on drawn with everybody else when far away. Call it when the clothes are on; `id` names file and colours. */
   asCrowd(id: string) {
-    const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool) id += ':' + this.wool.colour; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low, L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
+    const L = this.low; if (!L.length || this.crowd) return; let g: THREE.BufferGeometry | null | undefined; if (this.wool) id += ':' + this.wool.colour; g = crowds.get(id); if (g === undefined) crowds.set(id, (g = crowdGeo(this.def.low.map((d, i) => ({ ...d, geo: this.clothOf(i, 1).geo })), L.map((m) => [m.material].flat()[0]), this.wool))); if (!g) return;
     const d = this.def.low[0].skin!; this.crowd = throng()?.join(id, g, this.root, (out, at) => this.matrices(d, out, at)) ?? null; if (!this.crowd) return; const l = this.lod; this.lod = -1; this.setLod(l);
   }
   /** Drawn on his own again when far away: for clothes that nobody else wears. */
   apart() { if (!this.crowd) return; this.crowd.leave(); this.crowd = null; const l = this.lod; this.lod = -1; this.setLod(l); }
   private near = true;
   /** Every triangle for a person close by, the thinner body a few steps away. */
-  setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((d, i) => { const m = this.full[i]; if (d.mid && (m.geometry === (on ? d.mid : d.geo) || (this.lap && i === this.lapBody))) m.geometry = on ? d.geo : d.mid; }); for (const w of this.worn) w.m.geometry = on ? w.geo : w.mid ?? w.geo; this.bareLap(); }
+  setNear(on: boolean) { if (on === this.near) return; this.near = on; this.def.meshes.forEach((_, i) => { const m = this.full[i], d = this.clothOf(i); if (d.mid && (m.geometry === (on ? d.mid : d.geo) || (this.lap && i === this.lapBody))) m.geometry = on ? d.geo : d.mid; }); for (const w of this.worn) w.m.geometry = on ? w.geo : w.mid ?? w.geo; this.bareLap(); }
   /** the jacket and the body under it, which has lost what nobody can see */ private worn: { m: THREE.SkinnedMesh; geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }[] = [];
   private wool: { colour: number; hem: number } | null = null; private coat: THREE.SkinnedMesh[] = []; private bare: THREE.SkinnedMesh[] = [];
   /** Puts a thick jacket on over the shirt, or a long coat over a dress, or takes it off (null). Before asCrowd() it also shows far away. The jacket has to be there already: see coats(). */
   warm(colour: number | null, long = false) {
     this.wool = colour === null ? null : { colour, hem: long ? LONG : HEM };
-    for (const m of this.coat) frames.strip(m); this.coat.length = 0; for (const { m } of this.worn) { const d = this.def.meshes[this.full.indexOf(m)]; if (d) m.geometry = this.near ? d.geo : d.mid ?? d.geo; } this.worn.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
+    for (const m of this.coat) frames.strip(m); this.coat.length = 0; for (const { m } of this.worn) { const i = this.full.indexOf(m), d = i < 0 ? null : this.clothOf(i); if (d) m.geometry = this.near ? d.geo : d.mid ?? d.geo; } this.worn.length = 0; for (const m of this.bare) m.layers.set(0); this.bare.length = 0; if (colour === null) return;
     [this.full, this.low].forEach((L, far) => { const [i, own] = bodyOf(this.def, !!far), d = own?.coats?.[cutOf(long)]; if (!d) return; const v = woolen(colour, !!far, this.def.face?.mid);
       const m = new THREE.SkinnedMesh(d.geo, v); m.name = 'jacket'; frames.bind(m, L[i].skeleton); m.matrixAutoUpdate = false; m.receiveShadow = true; /* the body under it throws the shadow */ m.boundingSphere = L[i].boundingSphere; m.boundingBox = L[i].boundingBox; L[i].add(m); this.coat.push(m); if (!far) { this.worn.push({ m, geo: d.geo, mid: d.mid }); if (d.under) this.worn.push({ m: L[i], ...d.under }); for (const w of this.worn) w.m.geometry = this.near ? w.geo : w.mid ?? w.geo; this.bareLap(); } });
     for (const m of this.full) if (/_vest/.test([m.material].flat()[0].name)) { m.layers.disableAll(); this.bare.push(m); }
@@ -713,7 +732,7 @@ export class Rig {
   private bareLap() { const m = this.full[this.lapBody]; if (!this.lap || !m) return; m.geometry = unskirted(m.geometry); for (const w of this.worn) if (w.m !== m) w.m.geometry = unskirted(w.m.geometry, WAIST - 0.12); /* the skirt of her coat came through too */ }
   /** Lays the skirt over crossed legs (1) or the knees of somebody on her heels (2), or takes it away (0). After setMaterial(): it wears the cloth of the body. False while the cloth is not ready. */
   cover(on: 0 | 1 | 2): boolean {
-    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { frames.strip(this.lap); this.lap = null; const d = this.def.meshes[this.lapBody], w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }
+    if (!on) { const m = this.full[this.lapBody]; if (this.lap) { frames.strip(this.lap); this.lap = null; const d = this.clothOf(this.lapBody), w = this.worn.find((q) => q.m === m) ?? { geo: d.geo, mid: d.mid }; m.geometry = this.near ? w.geo : w.mid ?? w.geo; for (const q of this.worn) q.m.geometry = this.near ? q.geo : q.mid ?? q.geo; } return true; }
     if (this.lap) return true; const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))), m = this.full[i], d = this.def; if (!m) return true;
     const g = d.laps?.[on]; if (!g) return false;
     const me = (this.lap = new THREE.SkinnedMesh(g, m.material)); me.name = 'lap'; frames.bind(me, m.skeleton); me.matrixAutoUpdate = false; me.boundingSphere = m.boundingSphere; me.boundingBox = m.boundingBox; me.receiveShadow = true; me.castShadow = false; m.add(me); this.bareLap(); return true;
@@ -733,7 +752,17 @@ export class Rig {
     const j = def.meshes[body].joints.findIndex((b) => def.bones[b].name === 'Bip01_Pelvis' || def.bones[b].name === 'Pelvis'), hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, Math.max(0, j) * 16).invert(); r.dispose();
     return worn(yield* drape(ring, L, on === 2), g, Math.max(0, j), hip);
   }
-  setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); }
+  setMaterial(f: (m: THREE.Material) => THREE.Material) { for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); this.wear(); }
+  /** Bodies in a jumper that is cloth of its own, by their place in `full` and `low`. */ private knits: [Cloth[], Cloth[]] = [[], []];
+  private clothOf(i: number, far = 0): Cloth { return this.knits[far][i] ?? (far ? this.def.low : this.def.meshes)[i]; }
+  /** Puts the jumper on, or takes it off, as the colours of the body say. */
+  private wear() {
+    [this.full, this.low].forEach((L, far) => L.forEach((m, i) => {
+      const u = [m.material].flat()[0].userData as { part?: Part; dye?: Dye }, on = u.part?.kind === 'body' && u.dye?.knit !== undefined && !u.dye.lap; if (!on && !this.knits[far][i]) return;
+      const d = (far ? this.def.low : this.def.meshes)[i], h = hemOf(u.part!); if (on) this.knits[far][i] = { geo: jumper(d.geo, h), mid: d.mid && jumper(d.mid, h) }; else delete this.knits[far][i];
+      if (!far && (this.lap && i === this.lapBody || this.worn.some((w) => w.m === m))) return; const b = this.clothOf(i, far); m.geometry = far || this.near ? b.geo : b.mid ?? b.geo;
+    }));
+  }
   dispose() { this.crowd?.leave(); for (const s of this.sk) s.dispose(); this.root.removeFromParent(); }
 
   play(name: string, o: PlayOpts = {}): Promise<void> {
