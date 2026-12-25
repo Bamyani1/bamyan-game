@@ -10,7 +10,7 @@ import type { Fx } from './fx';
 import type { Path, Roads } from './roads';
 import type { Brain } from './ai';
 import type { Tank } from './fuel';
-import { CRANKS, TURN, WIND, gripAt, pedalAt, pegAt, type Pose } from './riders';
+import { CRANKS, TURN, WIND, floorAt, gripAt, pedalAt, pegAt, type Pose } from './riders';
 import { shared } from '../actors/shared';
 import { prop } from './stand';
 import { Trailer } from './trailer';
@@ -63,8 +63,8 @@ export class Car implements Vehicle {
   /** Bicycle without a street rider: only the pedals are drawn, turned by the road. */
   private cranks(dt: number, V: number) { this.stand = V < 0.6 ? this.stand + dt : 0; this.turns = (this.turns + 1 - ((V * dt) / 4.7) % 1) % 1; const st = Math.round(this.turns * TURN) % TURN, rest = (this.turns - Math.round(this.turns * TURN) / TURN) * 6.2832, D = this.vis.driver, S = this.spec.seat, y = CRANKS[0] - S[1], z = CRANKS[1] - S[2], c = Math.cos(rest), s = Math.sin(rest); /* between two pictures the cranks turn about their axle */ D.rotation.x = -rest; D.position.set(S[0], S[1] + y - (y * c + z * s), S[2] + z - (z * c - y * s)); if (this.pose1 === 1e4 + st) return; this.pose1 = 1e4 + st; this.vis.rider(this.x.models.riders.cranks(S, st)); }
   /** 0 riding, 1 the left foot stands on the ground */ foot = 0; /** somebody left the headlights on */ beam = false;
-  /** Two wheels: where the rider's foot (0 left, 1 right) goes, vehicle space. Left foot down when it stands. */
-  footAt(i: number, out: THREE.Vector3) { if (!this.spec.bike) return null; if (this.mute) pedalAt(i, this.turns, out); else pegAt(i, out); const f = i ? 0 : this.foot; if (f > 0.001) { out.lerp(a.set(this.mute ? 0.3 : 0.27, 0.09, this.spec.seat[2] + 0.14), f); out.x += 0.1 * Math.sin(f * Math.PI); } return out; }
+  /** Two wheels: where the rider's foot (0 left, 1 right) goes, vehicle space. Left foot down when it stands. In an open car: on the pedals. */
+  footAt(i: number, out: THREE.Vector3) { if (!this.spec.bike) return floorAt(this.look, i, this.spec.seat[0], out); if (this.mute) pedalAt(i, this.turns, out); else pegAt(i, out); const f = i ? 0 : this.foot; if (f > 0.001) { out.lerp(a.set(this.mute ? 0.3 : 0.27, 0.09, this.spec.seat[2] + 0.14), f); out.x += 0.1 * Math.sin(f * Math.PI); } return out; }
   /** Turns a direction with the bars. */
   barTurn(o: THREE.Vector3) { const f = this.model.fork; return f ? o.applyAxisAngle(f.axis, this.steer) : o; }
   handAt(i: number, out: THREE.Vector3) { const o = gripAt(this.look, i, out), f = this.model.fork; return o && f ? this.barTurn(o.sub(f.pos)).add(f.pos) : o; }
@@ -187,8 +187,8 @@ export class Car implements Vehicle {
     if (dt <= 0 || D > 320) return; this.effects(dt, D, asleep);
   }
   /** the lamp bits of this frame, for the arrows on the dashboard */ blinking = 0; /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6; /** how the people inside lean */ sway = new Sway(); hands: Hands | null = null;
-  /** The player's hands go along with the wheel. */
-  hold(r: Rig, root: THREE.Object3D, dt: number) { const w = this.model.wheel; if (!w || this.spec.bike || this.kind === 'zarang') return false; (this.hands ??= new Hands()).update(dt, this.steer * TURNS); this.hands.hold(r, w, this.root, root); r.roll = this.sway.x * -0.8; r.bend = this.sway.z * 0.8; return true; }
+  /** The player's hands go along with the wheel; in an open car his feet are on the pedals. */
+  hold(r: Rig, root: THREE.Object3D, dt: number) { const w = this.model.wheel; if (!w || this.spec.bike || this.kind === 'zarang') return false; (this.hands ??= new Hands()).update(dt, this.steer * TURNS); this.hands.hold(r, w, this.root, root); r.roll = this.sway.x * -0.8; r.bend = this.sway.z * 0.8; for (let i = 0; i < 2; i++) if (this.footAt(i, a)) { this.root.localToWorld(a); root.worldToLocal(r.footT[i].copy(a)); r.footW[i] = 1; } return true; }
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0; private blinkT = 0;
   /** Lamp bits for the shader: 2 left indicator, 4 right, 8 reverse. The player's indicator follows a held steering key at town speed. */
   private signals(dt: number, V: number) {
