@@ -15,7 +15,7 @@ const FROM: Record<Fault, number> = { hose: 230, drum: 150, water: 125 };
 const LONG = 90, _v = new THREE.Vector3();
 /** Closed off for bullets and eyes: a standing truck is cover. */
 export function park(m: Run, v: Truck) {
-  const g = m.g, p = v.position; v.setAi(null); v.setKin(true); const a: Collider = g.physics.staticBox(p.x, p.y + 1.75, p.z, 1.12, 1.3, 3.45, v.yaw); let on = true; const off = () => { if (!on) return; on = false; g.physics.world.removeCollider(a, false); }; m.after(off); return off;
+  const g = m.g, p = v.position; v.setAi(null); (v as unknown as { setKin(on: boolean): void }).setKin(true); const a: Collider = g.physics.staticBox(p.x, p.y + 1.75, p.z, 1.12, 1.3, 3.45, v.yaw); let on = true; const off = () => { if (!on) return; on = false; g.physics.world.removeCollider(a, false); }; m.after(off); return off;
 }
 export class Faulty {
   stood = false; /** the fault has begun */ begun = false; onBegin: () => void = () => {}; onStand: () => void = () => {}; private t = 0; private still = 0; private puffT = 0; private beat = 0; private cough = 0; private ai: { mode: 'path'; points: [number, number][]; speed: number }; private s: number; private done = false;
