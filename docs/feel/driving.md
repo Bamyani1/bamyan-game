@@ -28,6 +28,11 @@
 | Dry dirt, 60 km/h, gas and full lock: tail out | pickup 7 deg, buggy 15 | pickup 10, buggy 23, no spin |
 | Controller in the hand | shakes in a crash only | also on loose ground and while tyres slide |
 | Wheels in the air, foot down | revs of the road speed | it revs up |
+| Dry dirt: tail out, then all keys let go but the gas | buggy and van went on turning for 3 s and more, the zarang spun | all seven straight again in 0.55 to 1.25 s |
+| Motorbike on dry dirt, gas in a bend from 28 km/h: tail out | 5 deg | 12 deg, straight again 0.8 s after, leans 32 deg |
+| Motorbike on dry dirt, rear wheel locked for 0.7 s at 45 km/h | 10 deg | 21 deg, straight again 0.8 s after, no spin |
+| Camera at 100 km/h, compared with standing | 2 m further away, the car half as large | as near (0.3 m), the view opens to 76 deg as before |
+| Camera moves in when braking hard from 50 km/h | 1.8 m | 0.85 m |
 
 Found good and left alone: time to speed, stopping distance, turning circle and lean (all within the real ranges), the gas answers in 0.07 to 0.18 s and the brake in 0.05 s, the camera hangs 7 to 13 degrees behind in a bend and never turns faster than 33 degrees a second, the angle of view opens from 60 to between 64 and 76 degrees.
 
@@ -37,7 +42,13 @@ Found good and left alone: time to speed, stopping distance, turning circle and 
 - Jammed (`Car.heed`): foot down and no movement for half a second, and something touches the body: its sides lose their friction, and it is moved 6 cm at a time towards the gas if there is room for a slightly smaller body 30 cm further. So it backs out of a gap, and never goes through a wall.
 - Camera (`ride()` in `actors/camera.ts`, lines of its own): the slide, the slope and the tremble are added to what the view did before; its distance, lag and angle of view are unchanged. The tremble uses the shake of a crash at a seventh of its strength, so a crash still shows.
 - On dry loose ground the pickups and the buggy ease off the gas later (15 degrees of slide instead of 8), and a pickup at speed sends up to 75 percent of its pull to the back wheels instead of 55. Vans, cars, trucks, the zarang and two wheels are as before; so is everything in snow.
-- Not judged by a person yet: all of it. Numbers prove the answer of the car, not its feel. The motorbike on dirt still slides only 5 degrees; that was left, a fall costs more than a slide gives.
+- Hands off (`car.ts`): with no steering key held, the front wheels turn the way the car is going (0.8 of the slide angle, at most 29 degrees), as a real steering does by its caster. A slide ends by itself; with a key held nothing changes.
+- Motorbike on a dry track: while he holds the gas or the rear brake, the rider lets the tail hang out (he catches it from 10 degrees on instead of 2, with the rear brake from 16), eases off the gas later like the pickups, and the locked rear wheel may bring the bike round faster. On tar, in snow and for other riders nothing changes.
+- Camera distance (one term in the line that sets it in `camera.ts`): the 1.6 m it moved away at speed became 1.1 m nearer, which the slower follow of its pivot eats up again. So the car keeps its place while the view widens, and the roadside passes faster.
+- A crash, measured and left alone: into a wall at 50 km/h a car stops within its nose, comes back 0.9 to 1.75 m (a tenth of its speed, as in crash tests), turns less than 3 degrees, stays on its wheels and loses 7 to 45 percent of its health; with the reverse key it is 3 m away after 0.9 to 1.4 s. With half its nose on the wall it turns 18 to 60 degrees and steers again after 0.75 to 1.4 s. A motorbike throws its rider.
+- Wind, tyre and body sound, dust and dents were found to follow speed, ground and load already.
+- Pictures: `node tools/qa/film.mjs dirt_buggy roll_truck --few` films any of the seven on the most open bare earth of the map, with the game's camera (`dirt_`) or from in front of the nose (`roll_`): full gas, a bend, the rear wheels locked, gas again.
+- Not judged by a person yet: all of it. Numbers prove the answer of the car, not its feel.
 - Looked at for method, nothing copied: ArcadeCarPhysics by Sergey Makeev (MIT; Ackermann steering, a speed curve) and the steering input of BeamNG.drive (its own licence; different rates for keys and stick, countersteer from the angle between heading and travel). Both do what is done here.
 
 ## Help for the player that real cars do not give
