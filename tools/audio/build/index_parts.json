@@ -1337,15 +1337,6 @@
 20.000794
 ]
 },
-<<<<<<< HEAD
-"radio": {
-"loop": [
-0.12,
-19.862063
-]
-},
-=======
->>>>>>> origin/ma/project-thread-0i4tm3
 "stamp": {
 "slot": 0.48,
 "takes": 4
@@ -1357,7 +1348,6 @@
 "speaker_off": {
 "slot": 0.29,
 "takes": 2
-<<<<<<< HEAD
 },
 "gun_m4": {
 "slot": 0.31,
@@ -1498,7 +1488,5 @@
 "hit_down": {
 "slot": 0.195011,
 "takes": 2
-=======
->>>>>>> origin/ma/project-thread-0i4tm3
 }
 }
