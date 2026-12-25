@@ -43,10 +43,10 @@ export class Vital {
     const c = clamp(this.cold); this.burst = c < 0.3 ? 0 : smooth((Math.sin(this.t * 0.9) + Math.sin(this.t * 0.37 + 1.3) - 0.5 + c) / 0.8) * smooth((c - 0.3) / 0.4);
     // the face: breath, cold and what he feels, and on top the word he speaks
     const F = this.face, S = this.say, s = this.started * this.sp, p = clamp(this.pain), e = clamp(this.effort), fr = clamp(this.fear + s * 0.5), h = clamp(this.heed), pant = smooth((a - 0.3) / 0.3);
-    F.up = clamp(S.up + fr * 0.8 + pant * 0.25 * this.chest); F.knit = clamp(S.knit + p * 0.9 + e * 0.6 + fr * 0.5 + h * 0.4 + c * 0.3); F.down = clamp(S.down + p * 0.5 + e * 0.45 + h * 0.35);
-    F.squint = clamp(S.squint + this.squint + p * 0.75 + e * 0.4 + c * 0.25 + h * 0.15); F.wide = clamp(S.wide + fr * 0.9 - this.squint);
-    F.open = clamp(S.open + pant * (0.3 + 0.25 * this.chest) + fr * 0.2 + p * 0.12); F.spread = clamp(S.spread + p * 0.6 + e * 0.5 + fr * 0.3 + this.burst * 0.3); F.round = clamp(S.round + pant * 0.12 * (1 - this.chest));
-    F.press = clamp(S.press + (e * 0.5 + h * 0.25 + c * 0.3) * (1 - pant)); F.sneer = clamp(S.sneer + p * 0.7 + e * 0.3 + this.squint * 0.2); F.sad = clamp(S.sad + p * 0.3); F.bite = S.bite; F.chatter = this.burst;
+    F.up = clamp(S.up + fr * 0.8 + pant * 0.25 * this.chest); F.knit = clamp(S.knit + p * 0.9 + e * 0.85 + fr * 0.5 + h * 0.55 + c * 0.3); F.down = clamp(S.down + p * 0.5 + e * 0.65 + h * 0.5);
+    F.squint = clamp(S.squint + this.squint + p * 0.75 + e * 0.55 + c * 0.25 + h * 0.3); F.wide = clamp(S.wide + fr * 0.9 - this.squint);
+    F.open = clamp(S.open + pant * (0.3 + 0.25 * this.chest) + fr * 0.2 + p * 0.12); F.spread = clamp(S.spread + p * 0.6 + e * 0.65 + fr * 0.3 + this.burst * 0.3); F.round = clamp(S.round + pant * 0.12 * (1 - this.chest));
+    F.press = clamp(S.press + (e * 0.8 + h * 0.35 + c * 0.3) * (1 - pant)); F.sneer = clamp(S.sneer + p * 0.7 + e * 0.3 + this.squint * 0.2); F.sad = clamp(S.sad + p * 0.3); F.bite = S.bite; F.chatter = this.burst;
   }
 
   /** Bends for chest, shoulders, neck and head, added to whatever pose he is in. `put` adds to a bone that is set anew each frame, `set` is for those nobody else bends. */
