@@ -66,7 +66,7 @@ export interface PlayerApi {
   camera: CameraRig;
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
-  readonly crouching: boolean;
+  crouching: boolean;
   /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
   mount: { walk: number; run: number; turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null;
   setControl(on: boolean): void;
@@ -139,6 +139,7 @@ export interface VehiclesApi {
   parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
   /** Keeps a place free of parked rows. r: metres. */
   keepClear(x: number, z: number, r: number): void;
+  /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }
