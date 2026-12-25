@@ -74,7 +74,7 @@ export class Mind {
 
   // ---- the fight ----
   private pick(): Known | null {
-    let best: Known | null = null, m = -1e9; const now = this.w.time(); for (const k of this.squad.known.values()) { if (!k.foe.alive || now - k.t > 12) continue; let v = -flat(k.at, this.s.position) * 0.06 - (now - k.t) * 0.25 + (this.sees(k.foe) ? 2.5 : 0); if (k.foe === this.hurt) v += 1.5; if (k.foe === this.pointed) v += 10; if (k.foe === this.foe) v += 1; if (k.foe === this.w.fighters.player) v += 0.6; v -= this.w.fair.aiming(k.foe) * 0.7; if (v > m) { m = v; best = k; } } this.foe = best?.foe ?? null; return best;
+    let best: Known | null = null, m = -1e9; const now = this.w.time(); for (const k of this.squad.known.values()) { if (!k.foe.alive || now - k.t > 12) continue; let v = -flat(k.at, this.s.position) * 0.06 - (now - k.t) * 0.25 + (this.sees(k.foe) ? 2.5 : 0); if (k.foe === this.hurt) v += 1.5; if (k.foe === this.pointed) v += 10; if (k.foe === this.foe) v += 1; if (this.ours && k.foe === this.w.aimed) v += 3; if (k.foe === this.w.fighters.player) v += 0.6; v -= this.w.fair.aiming(k.foe) * 0.7; if (v > m) { m = v; best = k; } } this.foe = best?.foe ?? null; return best;
   }
   private want(k: Known): Want {
     const w = this.w, s = this.s, foes: View[] = [k.view, ...[...this.squad.known.values()].filter((o) => o !== k && w.time() - o.t < 8).map((o) => o.view)], l = flat(s.position, k.at), r = this.role, best = r === 'near' ? Math.max(this.squad.retreated ? 14 : this.best, l - 9) : r === 'back' ? l + 16 : Math.max(this.best, Math.min(l, this.best + 12));
@@ -99,7 +99,9 @@ export class Mind {
   }
   /** Behind something, by the way they see least of. */
   private *settle(k: Known): Deed {
-    const w = this.w, s = this.s, now = w.time(), r = this.role, q = yield* this.answer(w.ground.cover(s.position, this.want(k))); this.role = r === 'back' ? 'back' : 'hold'; this.bareT = 0; this.blindT = 0; this.spotT = 0;
+    const w = this.w, s = this.s, now = w.time(), r = this.role, home = s.post; if (home && flat(s.position, home) > home.r * 1.3) { /* the hero is somewhere else by now */
+      const t = yield* this.answer(w.ground.way(s.position, V(home.x, s.position.y, home.z), { fear: 0.4, foes: [k.view] })); this.spot = null; if (t?.way.length) yield* this.walk(t.way, { until: () => !s.post || flat(s.position, s.post) < s.post.r * 0.7 || flat(home, s.post) > s.post.r }); else yield* this.wait(0.5); return; }
+    const q = yield* this.answer(w.ground.cover(s.position, this.want(k))); this.role = r === 'back' ? 'back' : 'hold'; this.bareT = 0; this.blindT = 0; this.spotT = 0;
     if (r === 'back') this.role = 'hold'; if (!q || (r === 'flank' && q.kind === 'hide')) { if (r !== 'hold') return; this.spot = null; yield* this.open(k); return; }
     /* houses in between: from there he would never see him */ if (q.kind === 'hide' && r === 'hold' && !k.seen && !this.ours && !s.post && (yield* this.close(k))) return;
     /* two asked at the same time and got the same corner */ if (this.squad.men.some((m) => m !== this && m.able && m.spot && flat(m.spot, q) < 1.1)) { yield; return; }
@@ -125,6 +127,10 @@ export class Mind {
   private lane(from: V3, to: V3) {
     d.subVectors(to, from); const l = d.length() || 1; d.divideScalar(l); for (const f of this.w.fighters.list) { if (f === this.s || f.side !== this.s.side || !f.alive) continue; f.chest(b).sub(from); const t = b.dot(d), me = f === this.w.fighters.player; /* it also flies on behind the one it was meant for */ if (t < 0.2 || t > l + (me ? 25 : 6)) continue; /* a shot that goes by on purpose spreads out on its way */ if (b.addScaledVector(d, -t).length() < (me ? 0.8 : 0.5) + (t / l) * 0.9) return false; } return this.s.clear?.(from, d, l) ?? true;
   }
+  /** A shot meant for somebody else, or for the wall he hides behind, must not meet the player by chance. */
+  private stray(from: V3, f: Fighter) {
+    const P = this.w.fighters.player, seen = f === P && this.sees(P); if (this.ours || seen || !P.alive) return false; d.subVectors(this.mark, from).normalize(); P.chest(b).sub(from); const t = b.dot(d); if (t < 0.3) return false; const gap = b.addScaledVector(d, -t).length(); return gap < 1.8 && (f !== P || gap > 0.3) && this.w.fair.shot(this.s, P) > 0;
+  }
   private show(kind: Sign['kind'], at: V3, secs: number) { this.sign = { kind, who: this.s, at, k: 0, till: this.w.time() + secs }; }
   /** Out of cover, gun up where everybody can see it, a breath, a few shots, and down again. */
   private *shoot(k: Known): Deed {
@@ -136,7 +142,7 @@ export class Mind {
       const tell = (n ? 0.4 + w.random() * 0.4 : 0.75 + w.random() * 0.35) * w.rules.react, t = w.time(); while (w.time() - t < tell || (s.steady < 0.6 && w.time() - t < tell + 1)) { aim(); if (this.sign) this.sign.k = Math.min(1, (w.time() - t) / tell); if (down()) break; yield; } if (down()) break;
       s.eyes(a); const seen = this.sees(f); if (!seen && (w.time() - k.t > 7 || n > 0)) break; if (!this.lane(a, this.mark)) { yield* this.wait(0.5); if (n) break; continue; }
       const g = s.gun, shots = g.fire === 'bolt' || g.fire === 'pump' ? 1 : g.fire === 'single' ? 1 + Math.floor(w.random() * 2) : g.kind === 'machine' ? 5 + Math.floor(w.random() * 5) : 2 + Math.floor(w.random() * 3), gap = g.fire === 'single' ? 0.3 + w.random() * 0.25 : g.gap;
-      for (let i = 0; i < shots && s.rounds > 0 && !down(); i++) { aim(); yield* this.wait(0.5, () => s.ready); if (!this.lane(s.eyes(a), this.mark)) break; const l = s.shoot(this.sees(f) ? w.fair.shot(s, f) : 0.5 + w.random() * 0.8); if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 }; if (i < shots - 1) yield* this.wait(gap); }
+      for (let i = 0; i < shots && s.rounds > 0 && !down(); i++) { aim(); yield* this.wait(0.5, () => s.ready); if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f)) break; const l = s.shoot(this.sees(f) ? w.fair.shot(s, f) : 0.5 + w.random() * 0.8); if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 }; if (i < shots - 1) yield* this.wait(gap); }
       if (s.rounds <= 0 || w.time() - began > 4) break; yield;
     }
     this.sign = null; w.fair.free(s); s.aim(null); s.lean(0); this.rest = w.time() + (1.3 + w.random() * 1.9) * (1.25 - 0.5 * s.skill) * (this.ours && w.guarded() ? 0.5 : 1); if (out && flat(s.position, q) > 0.5) yield* this.walk([q], { run: false, facing: k.at }); s.low(true); this.doing = 'fight'; if (!q) this.noCover = Math.min(this.noCover, w.time() + w.random() * 2);
