@@ -343,7 +343,7 @@ export class Hero implements PlayerApi {
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null; posed: ((r: Rig) => void) | null = null;
   private animate(dt: number, r: Rig) {
-    const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = this.low; if (this.lift) r.carry = this.lift.held; else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9); this.knees.step(dt); r.squat = this.riding || this.busy ? 0 : this.knees.x;
+    const g = this.g, e = (k: number) => 1 - Math.exp(-k * dt); this.low += ((this.crouching ? 1 : 0) - this.low) * e(9); r.crouch = r.steps?.duck(this.crouching && !this.riding && !this.mount) && !this.mount ? 0 : this.low; if (this.lift) r.carry = this.lift.held; else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9); this.knees.step(dt); r.squat = this.riding || this.busy ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     r.heading = (this.riding && !this.boarding) || this.mount ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {
