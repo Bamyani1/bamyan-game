@@ -2898,7 +2898,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از زینهٔ داخل کوه بالا برو. من در رادیو کمکت می‌کنم. | Go up the stairs in the rock. I help you on the radio. | 09_cliff |
 | سه پیره‌دار داخل است. اولی بالای سرت است. صبر کن تا پشتش را بگرداند. | Three guards are inside. The first is right above you. Wait until he turns his back. | 09_cliff |
 | این سیم سیاه از یک صندوق به صندوق دیگر می‌رود. از پشتش می‌روم. | This black cable goes from box to box. I follow it. | 09_cliff |
-| آرام باش. چیزی نمی‌شود. صبح کسی دست‌هایت را باز می‌کند. | Quiet. Nothing happens to you. In the morning somebody unties you. | 09_cliff |
+| آرام باش. چیزی نمی‌شود. صبح کسی پیدایت می‌کند. | Quiet. Nothing happens to you. In the morning somebody finds you. | 09_cliff |
 | دومی خواب است. خمیده از پیشش تیر شو. | The second one is asleep. Stay crouched and walk past him. | 09_cliff |
 | حالا پیره‌دار سوم. از کلکین بیرون را می‌بیند. از پشت سرش برو. | Now the third guard. He looks out of the windows. Walk behind his back. | 09_cliff |
 | این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد. | The first box. The number on its lid is fifty-five, and every cord has a number too. | 09_cliff |
@@ -2977,6 +2977,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دار سوم پیش کلکین‌هاست. خم شو، از پشت محکمش بگیر. بعد تا آخر دهلیز برو. | The third guard is at the windows. Crouch, get behind him and hold him. Then go on to the end of the tunnel. | 09_cliff |
 | از پشت سیم سیاه سر دیوار برو. آخرش صندوق دیگر است. | Follow the black cable on the wall. It ends at the next box. | 09_cliff |
 | صندوق پهلویت است. زانو بزن و نمبرها را ببین. | The box is right beside you. Kneel down and look at the numbers. | 09_cliff |
+| نمبرهای تارها را جمع کن. دو تایش نمبر سرپوش می‌شود. یکی از همان‌ها را وقتی چراغ گل است محکم بگیر. | Add up the numbers on the cords. Two of them make the number on the lid. Hold one of these while the lamp is dark. | 09_cliff |
+| این بار سه تار. نمبرها را جمع کن تا نود و سه شود. | Three cords this time. Add up the numbers until they make ninety-three. | 09_cliff |
 | ریسمان لب سنگ بسته است. آنجا برو و بگیرش. | The rope is tied at the edge. Go there and take it. | 09_cliff |
 | صندوق پایین‌تر از توست. آهسته پایین شو، و پیش فیته‌های سرخ دم بگیر. | The box is below you. Let yourself down slowly, and rest at the red ribbons. | 09_cliff |
 | سموچ ما پای کوه است، طرف آفتاب‌برآمد. پیره‌دار را دور بزن، از پهلوی درخت‌ها برو. | Our cave is at the foot of the cliff, to the east. Go round the guard, along the trees. | 09_cliff |

@@ -22,7 +22,7 @@ export const FOOT = [
 export const STAIRS = {
   first: [L, 'Three guards are inside. The first is right above you. Wait until he turns his back.', 'سه پیره‌دار داخل است. اولی بالای سرت است. صبر کن تا پشتش را بگرداند.'],
   cable: [N, 'This black cable goes from box to box. I follow it.', 'این سیم سیاه از یک صندوق به صندوق دیگر می‌رود. از پشتش می‌روم.'],
-  held: [N, 'Quiet. Nothing happens to you. In the morning somebody unties you.', 'آرام باش. چیزی نمی‌شود. صبح کسی دست‌هایت را باز می‌کند.'],
+  held: [N, 'Quiet. Nothing happens to you. In the morning somebody finds you.', 'آرام باش. چیزی نمی‌شود. صبح کسی پیدایت می‌کند.'],
   asleep: [L, 'The second one is asleep. Stay crouched and walk past him.', 'دومی خواب است. خمیده از پیشش تیر شو.'],
   third: [L, 'Now the third guard. He looks out of the windows. Walk behind his back.', 'حالا پیره‌دار سوم. از کلکین بیرون را می‌بیند. از پشت سرش برو.'],
 } as const satisfies Record<string, Said>;
@@ -117,6 +117,8 @@ export const NUDGE = {
   gallery: [L, 'The third guard is at the windows. Crouch, get behind him and hold him. Then go on to the end of the tunnel.', 'پیره‌دار سوم پیش کلکین‌هاست. خم شو، از پشت محکمش بگیر. بعد تا آخر دهلیز برو.'],
   box: [L, 'Follow the black cable on the wall. It ends at the next box.', 'از پشت سیم سیاه سر دیوار برو. آخرش صندوق دیگر است.'],
   kneel: [L, 'The box is right beside you. Kneel down and look at the numbers.', 'صندوق پهلویت است. زانو بزن و نمبرها را ببین.'],
+  cords: [L, 'Add up the numbers on the cords. Two of them make the number on the lid. Hold one of these while the lamp is dark.', 'نمبرهای تارها را جمع کن. دو تایش نمبر سرپوش می‌شود. یکی از همان‌ها را وقتی چراغ گل است محکم بگیر.'],
+  three: [L, 'Three cords this time. Add up the numbers until they make ninety-three.', 'این بار سه تار. نمبرها را جمع کن تا نود و سه شود.'],
   rope: [L, 'The rope is tied at the edge. Go there and take it.', 'ریسمان لب سنگ بسته است. آنجا برو و بگیرش.'],
   down: [L, 'The box is below you. Let yourself down slowly, and rest at the red ribbons.', 'صندوق پایین‌تر از توست. آهسته پایین شو، و پیش فیته‌های سرخ دم بگیر.'],
   cave: [L, 'Our cave is at the foot of the cliff, to the east. Go round the guard, along the trees.', 'سموچ ما پای کوه است، طرف آفتاب‌برآمد. پیره‌دار را دور بزن، از پهلوی درخت‌ها برو.'],

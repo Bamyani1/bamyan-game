@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Hero } from '../../../actors/player';
 import type { Rig } from '../../../actors/rig';
 import type { Pair } from '../../../core/read';
 import type { Game, V3 } from '../../../core/types';
 import type { Posed } from '../../chapter2/carry';
 import { lamp } from '../../kit';
 import { canvasTex, mats, mesh, once, std } from '../../life/things';
-import type { Run } from '../../run';
+import type { Run, Said } from '../../run';
 
 /**
  * The boxes of the Dark Army, as a game of numbers and nothing else: a number in chalk on the lid, a number on every cord.
@@ -109,6 +110,7 @@ export interface Work {
   words: Record<'goal' | 'keys' | 'dark' | 'lit' | 'wait' | 'lies' | 'done', Pair>;
   /** For somebody's first box: one button at a time, until he has used it. */
   teach?: Record<'cord' | 'pull', Pair>;
+  /** A friend, when no cord has come loose for a while. */ nudge?: Said;
   /** The first touch of a cord that lies. */
   lies?: () => void;
   /** Nothing can go wrong here: a mistake only brings this advice. */
@@ -125,13 +127,13 @@ export interface Work {
 }
 /** Hands on the box until it is dead (true) or he steps back (false). Hold only while the lamp is dark. */
 export async function work(m: Run, c: Charge, o: Work) {
-  const g = m.g, P = g.player, I = g.input as typeof g.input & { use: string }, B = P as unknown as Posed, n = c.p.cords.length, need = answer(c.p).length; let i = Math.floor(n / 2), k = 0, strain = 0, held = 0, turn = 0, back = 0, over: 'done' | 'left' | null = null; while (c.loose.has(i)) i = (i + 1) % n;
-  o.line.beat = c.p.beat; P.setControl(false); g.ui.hud(true); const e = o.eye ?? { from: [0.2, 1.3, 0.62], look: [0.11, 0.25, 0], fov: 50 }, a = c.spot(...e.from), b = c.spot(...e.look), hold = V();
+  const g = m.g, P = g.player as unknown as Hero, I = g.input as typeof g.input & { use: string }, B = P as unknown as Posed, n = c.p.cords.length, need = answer(c.p).length; let i = Math.floor(n / 2), k = 0, strain = 0, held = 0, turn = 0, back = 0, over: 'done' | 'left' | null = null; while (c.loose.has(i)) i = (i + 1) % n;
+  o.line.beat = c.p.beat; /* on one knee he stays by himself, on the rope he is held */ if (!o.kneel) P.setControl(false); g.ui.hud(true); const e = o.eye ?? { from: [0.2, 1.3, 0.62], look: [0.11, 0.25, 0], fov: 50 }, a = c.spot(...e.from), b = c.spot(...e.look), hold = V();
   const own = lamp(true), light = g.heritage.lantern(true); own.position.copy(c.spot(-0.52, o.kneel ? 0 : 0.05, 0.42)); if (o.kneel) { g.scene.add(own); g.engine.adopt(own); } if (light) { light.k = 0.42; light.pos.copy(c.spot(-0.35, 0.85, 0.6)); }
-  if (o.kneel) { const p = c.spot(o.kneel[0], 0, o.kneel[1]), y = Math.atan2(c.at.x - p.x, c.at.z - p.z); P.teleport(p.x, p.z, y, c.at.y); void P.play('squat', { loop: true }); B.pose = (r: Rig) => { r.bend = 0.3; for (const s of [0, 1]) { const q = r.palms[s]; c.hand(s ? i : Math.max(0, Math.min(n - 1, i - 1)), q.p); if (!s) c.spot(-0.3, TOP + 0.03, 0.12, q.p); B.root.worldToLocal(q.p); q.p.y += s ? 0.03 : 0; q.w = q.dir = 1; q.grip = s ? 0.55 + 0.3 * Math.min(1, held * 4) : 0.15; q.f.set(0, -0.35, 0.94).normalize(); q.n.set(0, -0.94, -0.35).normalize(); } }; }
-  void P.camera.cinematic([{ from: [a.x, a.y, a.z], look: [b.x, b.y, b.z], fov: e.fov ?? 44, dur: 1 }], { hold: true }); I.use = 'hands'; g.audio.play('cloth', { vol: 0.5 }); m.goal(o.words.goal, o.words.keys);
+  if (o.kneel) { const p = c.spot(o.kneel[0], 0, o.kneel[1]), y = Math.atan2(c.at.x - p.x, c.at.z - p.z); P.teleport(p.x, p.z, y, c.at.y); void P.kneel(true); B.pose = (r: Rig) => { r.bend = 0.3; for (const s of [0, 1]) { const q = r.palms[s]; c.hand(s ? i : Math.max(0, Math.min(n - 1, i - 1)), q.p); if (!s) c.spot(-0.3, TOP + 0.03, 0.12, q.p); B.root.worldToLocal(q.p); q.p.y += s ? 0.03 : 0; q.w = q.dir = 1; q.grip = s ? 0.55 + 0.3 * Math.min(1, held * 4) : 0.15; q.f.set(0, -0.35, 0.94).normalize(); q.n.set(0, -0.94, -0.35).normalize(); } }; }
+  void P.camera.cinematic([{ from: [a.x, a.y, a.z], look: [b.x, b.y, b.z], fov: e.fov ?? 44, dur: 1 }], { hold: true }); I.use = 'hands'; g.audio.play('cloth', { vol: 0.5 }); m.goal(o.words.goal, o.words.keys, { way: false, left: () => need - c.loose.size, nudge: o.nudge });
   let lesson = 0; const teach = (k: number) => { if (!o.teach || k <= lesson) return; const more = k < 3; if (lesson) g.ui.teach(null, true); lesson = k; if (more) g.ui.teach(k === 1 ? o.teach.cord : o.teach.pull); }; teach(1);
-  const stop = () => { I.use = ''; if (o.teach) g.ui.teach(null); g.ui.meter(null); own.removeFromParent(); g.heritage.lantern(false); o.reach?.(null); if (o.kneel) { B.pose = null; const r = B.rig; if (r) r.palms[0].w = r.palms[1].w = r.bend = 0; void P.play(null); } P.camera.release(); P.setControl(true); c.lift(-1, 0); }; let on = true; const off = () => { if (on) { on = false; stop(); } }; m.after(off, true);
+  const stop = () => { I.use = ''; if (o.teach) g.ui.teach(null); g.ui.meter(null); own.removeFromParent(); g.heritage.lantern(false); o.reach?.(null); if (o.kneel) { B.pose = null; const r = B.rig; if (r) r.palms[0].w = r.palms[1].w = r.bend = 0; void P.kneel(false); } P.camera.release(); P.setControl(true); c.lift(-1, 0); }; let on = true; const off = () => { if (on) { on = false; stop(); } }; m.after(off, true);
   let ready = 0.35; await m.until((dt) => {
     if (g.ui.blocking) return false; ready -= dt; turn -= dt; const x = I.move.x; if (Math.abs(x) < 0.3) turn = 0; if (Math.abs(x) > 0.5 && turn <= 0 && !held) { turn = 0.32; const d = Math.sign(x); let j = i; do j += d; while (j >= 0 && j < n && c.loose.has(j)); if (j >= 0 && j < n) { i = j; k = 0; teach(2); g.audio.play('cloth', { vol: 0.3, rate: 1.4 }); } }
     back = I.move.y < -0.6 || I.down('KeyX') ? back + dt : 0; if (back > 0.45 && ready < 0) { over = 'left'; return true; }
