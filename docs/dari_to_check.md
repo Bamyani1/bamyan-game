@@ -91,7 +91,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | مادرم همین‌طور می‌گوید، حاجی صاحب. | My mother says so, Haji Sahib. | Potatoes |
 | سرک خراب بود، حاجی صاحب. حق خود را گرفت. | The road was bad, Haji Sahib. It took its share. | Potatoes |
 | بگیر، (…) افغانی. کمانی آن موتر را جور کن. | Here, (…) afghani. Get the springs of that pickup repaired. | Potatoes |
-| جان محسن، مه استم، رفیقت بصیر! پیش صخره بیا! دیشب کسی در سموچ‌های پهلوی طاق کلان کندن‌کاری کرده. | Jan Mohsen, it is me, your friend Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche. | Potatoes |
+| جان محسن، مه استم، رفیقت بصیر! پیش صخره بیا! دیشب کسی در مغاره‌های پهلوی طاق کلان کندن‌کاری کرده. | Jan Mohsen, it is me, your friend Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche. | Potatoes |
 | استاد زهرا هم اینجاست، همان که از نقاشی‌های کهنه نگهداری می‌کند. یک نفر کار دارد که بالا شده بتواند. | Ustad Zahra is here, the professor who takes care of the old paintings. She needs somebody who can climb. | Potatoes |
 | برایش بگو که آمدم. | Tell her I am coming. | Potatoes |
 | عکست رسید. زمین را کنده‌اند که پشت دیوار نقاشی برسند. این دیوار هزار و چارصد سال عمر دارد! | I got your picture. They dug a hole to get behind the painted wall. It is fourteen hundred years old! | Potatoes |
@@ -353,7 +353,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | خرد بودم که خبرش را شنیدم. کدام سال ویران شد؟ | I remember the news as a child. Which year was it destroyed? | town |
 | بلی، ۲۰۰۱. همراه پدرم از رادیو شنیدم. | Yes, 2001. I heard it on the radio with my father. | town |
 | نی، ۲۰۰۱ بود. آن روز یادم است. | No, it was 2001. I remember the day. | town |
-| نقاشی‌های داخل سموچ‌ها چرا اینقدر خاص است؟ | And the paintings in the caves. What is so special about them? | town |
 | رنگ روغنی، در آن زمان؟ باید به استادم بگویم. | Oil paint, so long ago? I must tell my teacher. | town |
 | نی، بعضی‌هایش با رنگ روغنی است، از کهنه‌ترین‌های دنیا. | No, some are oil paintings, among the oldest in the world. | town |
 | یک سوال دیگر. سنگ‌های سفید لب راه چی معنا دارد؟ | One more. What do white stones beside a path mean here? | town |
@@ -467,8 +466,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | بعد از هزار و چارصد سال هنوز معلوم است که مردم کجا خواب می‌کردند. | After fourteen hundred years you can still see where people slept. | meet/climb |
 | در سال ۱۲۲۱ مغل‌ها اینجا بالا شدند. بعد از آن دیگر کسی اینجا زندگی نکرد. | In 1221 the Mongols came up here. After that, nobody lived here again. | meet/climb |
 | آن پایین دو دریا یکجا می‌شود، دریای بامیان و دریای کالو. از اینجا هر کسی را که می‌آمد می‌دیدند. | Two rivers meet down there, the Bamyan and the Kalu. From here they saw everybody who came. | meet/climb |
-| باز تو استی! چک‌چک کن، سموچ‌ها جواب می‌دهند. | It is you again! Clap your hands, the caves will answer. | meet/echo |
-| سموچ‌ها را گوش می‌کنم. یک بار چک‌چک کن و حساب کن. هر قدر دورتر باشی، دیرتر جواب می‌دهند. | I am listening to the caves. Clap once and count. The further away you are, the later they answer. | meet/echo |
 | سلام! | Salaam! | meet/echo |
 | ... لام! ... ام ... | ... laam! ... aam ... | meet/echo |
 | لام! | laam! | meet/echo |
@@ -486,7 +483,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | آن بالا در طاق یک مجسمه ایستاده بود، مثل آن دو مجسمه کلان شهر، مگر خردتر. به بلندی چار آدم. | Up there in the niche stood a statue, like the two big ones in the town, only smaller. As tall as four men. | meet/niche |
 | هزار و سه صد سال کشت‌های ما را سیل می‌کرد. در سال ۲۰۰۱ ویرانش کردند. | It looked over our fields for thirteen hundred years. In 2001 it was destroyed. | meet/niche |
 | حالا طاق خالی است. مگر هر کس که تیر می‌شود، هنوز بالا را سیل می‌کند. | Now the niche is empty. But everybody who passes still looks up. | meet/niche |
-| پس آمدی. خوب شد، باقی‌اش را هم می‌گویم. یک سموچ آن بالا نقاشی داشت. تمام سقفش پر از دایره بود. | You came back. Good, then I will tell you the rest. One cave up there was painted. The whole ceiling was full of circles. | meet/niche |
 | در سال ۱۹۳۰ مردم از فرانسه آمدند و نقاشی‌ها را توته توته کندند. بعضی به کابل رفت، بعضی به پاریس. | In 1930 people came from France and took the paintings down, piece by piece. Some went to Kabul, some to Paris. | meet/niche |
 | حالا یک توته ککرک در پاریس است. مه خودم هیچ آنجا نرفته‌ام. | So a part of Kakrak is in Paris now. I have never been there. | meet/niche |
 | هر چی می‌فهمیدم برایت گفتم. امروز فقط می‌شینیم. | I have told you everything I know. Today we only sit. | meet/niche |
@@ -725,7 +721,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | گدی‌پران‌بازی | Fly a kite | game/life/kite |
 | پشته چوب | The bundle | game/life/meet/bundle |
 | راه کهنه | The old path | game/life/meet/climb |
-| سموچ‌ها جواب می‌دهند | The caves answer | game/life/meet/echo |
+| مغاره‌ها جواب می‌دهند | The caves answer | game/life/meet/echo |
 | سنگ در سم | A stone in the hoof | game/life/meet/hoof |
 | مرد روبه‌روی طاق | The man opposite the niche | game/life/meet/niche |
 | سنگ‌های هموار | Flat stones | game/life/meet/skip |
@@ -918,7 +914,7 @@ Sound right, stay as they are: پیپ برک ترقیده! / ریسمان بسی
 
 Did not sound right, now in plain words: قه ره؟ → راستی؟, قُری (dent) → جای تکر, خط رانوی (runway) → جای نشستن طیاره. For the same reason, not yet read by them: مندخسو استم → بسیار مانده شده‌ام, کجا موری؟ → کجا می‌روی؟, بیرار → برادر, آو → آب, توخ کو → ببین, سیل کو → سیل کن, کرکره → دروازه دکان, برف‌کوچ (drift) → تپه برف, پت (hidden) → پنهان, گرنگ (heavy) → سنگین, قات (bend) → خم, سنو (daughter-in-law) → عروس, تلک (trap) → دام, سرلچ (bareheaded) → بی کلاه, تیرماه (autumn) → خزان.
 
-The rule was confirmed: plain words everywhere.
+The rule was confirmed: plain words everywhere. The caves are مغاره, not سموچ; only real place names keep it, such as سموچ‌های ککرک.
 
 Rule: where a rare local word and a plain one both fit, take the plain one.
 
@@ -1051,8 +1047,8 @@ Boards at the old sites (src/world/heritage/site.ts). Both languages say the sam
 | در مارچ ۲۰۰۱ ویران شد | Destroyed in March 2001 |
 | از سال ۲۰۰۳ میراث جهانی | World Heritage since 2003 |
 | دیوار بالا با سیخ‌های فولادی محکم شده | Steel anchors hold the upper wall |
-| سموچ‌های بامیان | The caves of Bamyan |
-| راهبان بودایی این سموچ‌ها را در سنگ کنده‌اند | Cut into the rock by Buddhist monks |
+| مغاره‌های بامیان | The caves of Bamyan |
+| راهبان بودایی این مغاره‌ها را در سنگ کنده‌اند | Cut into the rock by Buddhist monks |
 | بعدها مردم اینجا زندگی کردند، سیاهی از دود است | Later people lived here, the black is soot |
 | لطفاً روی دیوارها ننویسید | Please do not write on the walls |
 | توته‌های مجسمه‌ها | Fragments of the statues |
@@ -1082,7 +1078,7 @@ Already in the game and used again: میدان هوایی بامیان, شفاخ
 ### play
 
 Map and guide book (src/ui/places.ts), my own wording, not found on the open map:
-سموچ‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; جای نشستن طیاره = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
+مغاره‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; جای نشستن طیاره = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
 Things to do (journal titles):
 رهنمای مهمانان = guide of the guests; سفال‌های کهنه = old pottery; توشله‌بازی = marble game; قالین‌بافی = carpet weaving; دیوار پخسه = mud wall; پنچری = puncture; رساندن بسته‌ها = delivering parcels
 Small things: بمبه آب = hand pump; دوربین = viewer; کیست؟ = who is it? (behind a door)
@@ -1458,7 +1454,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | دیگر نیست. بزها بسیار سال پیش چپه‌اش کردند. | They are not there any more. Goats knocked them over long ago. | The Old Photograph |
 | باید جایش را خودت پیدا کنی. آهسته راه برو و عکس را با صخره برابر کن. | You must find the place yourself. Walk slowly, and compare the picture with the cliff. | The Old Photograph |
 | جای عکس سوم را پیدا کن | Find the place of the third picture | The Old Photograph |
-| ببین بین طاق و سموچ‌های طرف چپ چقدر سنگ است. | Compare how much rock is between the niche and the caves on the left. | The Old Photograph |
+| ببین بین طاق و مغاره‌های طرف چپ چقدر سنگ است. | Compare how much rock is between the niche and the caves on the left. | The Old Photograph |
 | استاد، در این عکس یک دختر است. | Ustad, there is a girl in this picture. | The Old Photograph |
 | در عکس‌هایش بسیار وقت اولادها ایستاده بودند. این دختر چی؟ | Children often stood in his pictures. What about her? | The Old Photograph |
 | هشت یا نه ساله است. یک چیز را در دستمال پیچانده و بسیار به احتیاط گرفته. | She is eight or nine. She is holding something in a scarf, very carefully. | The Old Photograph |
@@ -1987,7 +1983,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | در طاق شرقی یک پیکره ایستاده بودا به بلندی ۳۸ متر بود. کاهی که در گل آن بود از قرن ششم است، چند ده سال پیش از پیکره کلان. زینه‌ها در داخل صخره از هر دو طرف تا برابر سر بالا می‌رود. | The eastern niche held a standing Buddha of 38 metres. Straw from its clay coat was dated to the sixth century, a few decades before the great one. Stairs cut inside the rock climb both sides to the level of the head. | shahmama |
 | آفتاب صبح داخل طاق را روشن می‌کند. | Morning sun lights the inside of the arch. | shahmama, picture |
 | بین دو طاق، راهبان صدها اتاق، تالار و زینه در صخره کندند. در بعضی اتاق‌ها هنوز نشان نقاشی‌های دیواری مانده. آزمایش‌هایی که در سال ۲۰۰۸ نشر شد در چند نقاشی روغن یافت. این‌ها از کهنه‌ترین نقاشی‌های روغنی جهان است. | Between the two niches monks cut hundreds of cells, halls and stairs into the cliff. Some rooms still show traces of wall paintings. Tests published in 2008 found drying oils in a few of them, among the oldest oil paintings known. | caves |
-| نزدیک‌نما کن: دهن سموچ‌ها در عکس نزدیک بهتر معلوم می‌شود. | Zoom in: the cave mouths look best in a tight frame. | caves, picture |
+| نزدیک‌نما کن: دهن مغاره‌ها در عکس نزدیک بهتر معلوم می‌شود. | Zoom in: the cave mouths look best in a tight frame. | caves, picture |
 | این صخره از سنگ‌های گرد است که در گل سخت گیر مانده، مثل میوه در شیرینی. آنقدر نرم است که با افزار دستی تراشیده می‌شود. باران و آب برف بدترین دشمن آن است و جرهای چقری را می‌سازد که از سرک می‌بینی. | The cliff is made of round pebbles held in hard clay, like fruit in a pudding. It is soft enough to carve with hand tools. Rain and melting snow are its worst enemies, and they cut the deep grooves you see from the road. | rock |
 | بین سال‌های ۲۰۰۴ و ۲۰۰۸ نزدیک ۱۰٬۰۰۰ توته از خاک زیر دو طاق بیرون شد. توته‌های کلان نمبر خورد و نگاه شد تا هیچ چیز گم نشود. دره از سال ۲۰۰۳ میراث جهانی است. | Between 2004 and 2008 about 10,000 fragments were recovered from the rubble under the two niches. The larger pieces were numbered and stored so that nothing is lost. The valley has been a World Heritage site since 2003. | store |
 | در ۷ جون ۲۰۱۵ برای یک شام پیکره‌ای که تنها از روشنایی بود طاق خالی را پر کرد. پیکره سه‌بعدی بود و مردم شهر برای دیدنش آمدند. به صخره دست نزدند. | On 7 June 2015 a figure made only of light filled the empty niche for one evening. It was projected in three dimensions, and people of the town came to watch. The rock was not touched. | light |
@@ -1997,8 +1993,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | از بالا تمام دره را می‌بینی: صخره با هر دو طاق، زمین‌ها، دریا و شهر. برج‌ها و دیوارها از هر طرف زینه زینه پایین می‌رفت. حالا تنها دیوارهای کلفت گلی و طاق‌ها مانده. | From the top you see the whole valley: the cliff with both niches, the fields, the river and the town. Watchtowers and walls stepped down the slope on every side. Only thick mud walls and arches are left. | gholtop |
 | طرف شمال‌غرب سیل کن: هر دو طاق در یک عکس می‌آید. | Look north-west: both niches fit in one picture. | gholtop, picture |
 | تکت برای مهمان‌ها ۳۰۰ افغانی بود. یک تکت برای طاق‌ها، شهر غلغله و شهر ضحاک در پایین دره بس بود. سنگ‌های سفید راه امن را نشان می‌دهد. سنگ سرخ یعنی پیش نرو. | Visitors have paid 300 afghani for a ticket. One ticket was good for the niches, Gholghola and the red city of Zohak further down the valley. Stones painted white mark the safe path, and red stones mean stay out. | tickets |
-| ککرک یک دره پهلویی است، نزدیک ۳ کیلومتر در جنوب‌شرق صخره کلان. بیشتر از صد سموچ کهنه در سنگ آن کنده شده. در یک طاق اینجا هم یک پیکره خردتر بودا ایستاد بود. در سال ۲۰۰۱ ویران شد و طاق خالی است. | Kakrak is a side valley about 3 km south-east of the great cliff, with more than a hundred old caves cut into the rock. A smaller standing Buddha once looked out from a niche here. It was destroyed in 2001 and the niche is empty. | kakrakniche |
-| آب این دره از کوه بابا می‌آید و پهلوی شهر به دریای بامیان می‌ریزد. پایین‌تر، در کنار دره، دو جای سموچ‌های کهنه راهبان است: قول اکرم و قلعه غمی. هر دو جزء میراث جهانی است. | The stream of this valley comes down from the Koh-e Baba range and meets the Bamyan river beside the town. Lower down, in the side of the valley, are two groups of old monks' caves, Qoul-i Akram and Kalai Ghamai, both part of the World Heritage site. | folady |
+| ککرک یک دره پهلویی است، نزدیک ۳ کیلومتر در جنوب‌شرق صخره کلان. بیشتر از صد مغاره کهنه در سنگ آن کنده شده. در یک طاق اینجا هم یک پیکره خردتر بودا ایستاد بود. در سال ۲۰۰۱ ویران شد و طاق خالی است. | Kakrak is a side valley about 3 km south-east of the great cliff, with more than a hundred old caves cut into the rock. A smaller standing Buddha once looked out from a niche here. It was destroyed in 2001 and the niche is empty. | kakrakniche |
+| آب این دره از کوه بابا می‌آید و پهلوی شهر به دریای بامیان می‌ریزد. پایین‌تر، در کنار دره، دو جای مغاره‌های کهنه راهبان است: قول اکرم و قلعه غمی. هر دو جزء میراث جهانی است. | The stream of this valley comes down from the Koh-e Baba range and meets the Bamyan river beside the town. Lower down, in the side of the valley, are two groups of old monks' caves, Qoul-i Akram and Kalai Ghamai, both part of the World Heritage site. | folady |
 | این اتاق‌ها از یک صومعه بودایی بود که در کنار دره فولادی کنده شده. بعضی جاها در دره چهار یا پنج منزل بالا می‌رود. در چند اتاق سقف مثل سقف چوبی تراشیده شده، چهارکنج در بین چهارکنج. | These rooms belonged to a Buddhist monastery dug into the slopes of the Foladi Valley. Some groups in the valley climb four or five storeys up the slope. In a few rooms the ceiling is carved like a wooden roof, with squares turned inside squares. | akram |
 | در اتاق‌هایی مثل این، توته‌های نقاشی دیواری از قرن پنجم تا نهم مانده است. معلوم نیست خود اتاق‌ها چه وقت کنده شده. این جا و قول اکرم جزء میراث جهانی دره بامیان است. | Pieces of wall painting survived in rooms like these, painted between the fifth and the ninth century. When the rooms themselves were dug is not known. Together with Qoul-i Akram they are part of the World Heritage site of the Bamyan valley. | ghamai |
 | این قلعه سر یک تپه تند بین دریای بامیان و دریای کالو است، ۱۵ کیلومتر در شرق شهر. فکر می‌کنند در قرن ششم یا هفتم ساخته شده و از قرن دهم تا سیزدهم باز محکم شده. در یک افسانه نامش از ضحاک پادشاه است. | This fortress stands on a steep hill between the Bamyan and Kalu rivers, 15 km east of the town. It is believed to have been founded in the sixth or seventh century, and it was fortified again between the tenth and the thirteenth. One of its legends names it after King Zuhak. | zuhak |
@@ -2099,6 +2095,14 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
 | موسیقی | Music | menus |
+| موسیقی خودم | My music | menus |
+| آهنگ‌های یک پوشه این کمپیوتر، برای رادیوی موتر. همین‌جا می‌مانند، فقط خودت می‌شنوی | Songs from a folder on this computer, for the car radio. They stay here, only you hear them | menus |
+| انتخاب موسیقی خودم | Choose my music | menus |
+| انتخاب پوشه دیگر | Choose another folder | menus |
+| موسیقی‌ام را باز بیار | Bring my music back | menus |
+| موسیقی‌ام را از رادیو بردار | Take my music off the radio | menus |
+| با ماوس کلیک کن. مرورگر پوشه‌ات را فقط همین‌طور باز می‌کند | Click it with the mouse. The browser opens your folder only that way | menus |
+| در این پوشه آهنگی نیست | No songs in this folder | menus |
 | صداها | Sounds | menus |
 | تیزی ماوس | Mouse sensitivity | menus |
 | بالا و پایین | Up and down | menus |
@@ -2158,6 +2162,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | بالا یا پایین شدن | Get in or out | menus |
 | پایین شدن | Get out | menus |
 | نشستن و دم گرفتن | Sit down and rest | menus |
+| نشستن، آهنگ بعدی | Sit down, next song | menus |
+| آهنگ بعدی از موسیقی خودم | Next song of my music | menus |
 | مشت | Punch | menus |
 | مشت محکم | Heavy punch | menus |
 | نگاه کردن خود، یا گریز در حرکت | Guard, or dodge while moving | menus |
@@ -2371,6 +2377,13 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | بندها هنوز در این نسخه نیست. | The lakes are not in this version yet. | audio/listen.ts |
 | اول پایین شو | Get out first | audio/listen.ts |
 | {F} را بزن، باز جای دیگر را انتخاب کن. | Press F, then choose the next place. | audio/listen.ts |
+| موسیقی خودم | My music | audio/radio.ts |
+| {Z} را بزن تا آهنگ‌هایت باز بیاید. | Press Z to bring your songs back. | audio/radio.ts |
+| {Z} را بزن و پوشه آهنگ‌هایت را انتخاب کن. | Press Z to choose the folder with your songs. | audio/radio.ts |
+| در این پوشه آهنگی نیست | No songs in this folder | audio/radio.ts |
+| رادیو mp3، m4a، ogg، wav و flac را می‌خواند. | The radio plays mp3, m4a, ogg, wav and flac. | audio/radio.ts |
+| یک بار با ماوس | Once with the mouse | audio/radio.ts |
+| مرورگر پوشه‌ات را فقط با کلیک ماوس یا کیبورد باز می‌کند: تنظیمات، صدا، انتخاب موسیقی خودم. | The browser opens your folder only after a mouse click or a key: Settings, Sound, Choose my music. | audio/radio.ts |
 | گرفتن: (…) | Pick up: (…) | combat/drop.ts |
 | {R} پر می‌کند | {R} loads | combat/hud.ts |
 | میدان نشان‌زنی | Shooting range | combat/range.ts |
@@ -2723,12 +2736,15 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | در راه بالا طرف شهر ضحاک. | On the way up to Shahr-e Zuhak. | game/life/meet/climb.ts |
 | جای (…) از (…) در راه | (…) of (…) places on the path | game/life/meet/climb.ts |
 | تمام راه کهنه در کتاب راهنمایت رسم شد. هوتل یک کاپی‌اش را می‌خرد. | The whole old path, drawn into your guide book. The hotel buys a copy. | game/life/meet/climb.ts |
-| سموچ‌های قلعه غمی هر صدا را پس می‌دهد. | The caves at Qal'ah-ye Ghamay give every sound back. | game/life/meet/echo.ts |
+| مغاره‌ها جواب می‌دهند | The caves answer | game/life/meet/echo.ts |
+| مغاره‌های قلعه غمی هر صدا را پس می‌دهد. | The caves at Qal'ah-ye Ghamay give every sound back. | game/life/meet/echo.ts |
 | پیش پیرمرد بشین و گوش بگیر | Sit with the old man and listen | game/life/meet/echo.ts |
 | پرسان کن که چی را گوش می‌گیرد | Ask what he is listening to | game/life/meet/echo.ts |
+| باز تو استی! چک‌چک کن، مغاره‌ها جواب می‌دهند. | It is you again! Clap your hands, the caves will answer. | game/life/meet/echo.ts |
+| مغاره‌ها را گوش می‌کنم. یک بار چک‌چک کن و حساب کن. هر قدر دورتر باشی، دیرتر جواب می‌دهند. | I am listening to the caves. Clap once and count. The further away you are, the later they answer. | game/life/meet/echo.ts |
 | کف بزن و گوش بگیر | Clap and listen | game/life/meet/echo.ts |
 | کف بزن | Clap | game/life/meet/echo.ts |
-| سموچ‌ها جواب می‌دهند. کف بزن، باز وقت را اندازه کرده می‌توانی | The caves answer. Clap, then you can measure the time | game/life/meet/echo.ts |
+| مغاره‌ها جواب می‌دهند. کف بزن، باز وقت را اندازه کرده می‌توانی | The caves answer. Clap, then you can measure the time | game/life/meet/echo.ts |
 | همان جواب. بیست قدم نزدیک‌تر یا دورتر برو | The same answer. Walk twenty steps nearer or further away | game/life/meet/echo.ts |
 | (…) ثانیه. حالا از یک جای دیگر | (…) seconds. Now from another place | game/life/meet/echo.ts |
 | سه جای، سه جواب | Three places, three answers | game/life/meet/echo.ts |
@@ -2740,6 +2756,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | بگیر و نوازشش کن | Hold to stroke her | game/life/meet/hoof.ts |
 | چقدر ناآرام است | How restless she is | game/life/meet/hoof.ts |
 | در خریطه‌ات است. | Dried yogurt. It is in your bag. | game/life/meet/hoof.ts |
+| پس آمدی. خوب شد، باقی‌اش را هم می‌گویم. یک مغاره آن بالا نقاشی داشت. تمام سقفش پر از دایره بود. | You came back. Good, then I will tell you the rest. One cave up there was painted. The whole ceiling was full of circles. | game/life/meet/niche.ts |
 | یک پیرمرد در ککرک طرف یک طاق خالی سیل می‌کند. | An old man in Kakrak looks at an empty niche. | game/life/meet/niche.ts |
 | باز پیشش بشین | Sit down with him again | game/life/meet/niche.ts |
 | پهلوی پیرمرد بشین | Sit down beside the old man | game/life/meet/niche.ts |
@@ -2821,7 +2838,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | کاهگل | Mud mixed with straw | game/life/town.ts |
 | ۱۹۷۸ | 1978 | game/life/town.ts |
 | ۱۹۳۵ | 1935 | game/life/town.ts |
-| سموچ‌های پهلویش | the caves beside it | game/life/town.ts |
+| مغاره‌های پهلویش | the caves beside it | game/life/town.ts |
 | شب روشنی می‌دهد | They glow at night | game/life/town.ts |
 | بعضی‌اش رنگ روغنی است | Some are done in oil paint | game/life/town.ts |
 | چاپی است | They are printed | game/life/town.ts |
@@ -2849,7 +2866,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | رساندن پارسل | Deliver parcels | game/life/town.ts |
 | (…) از (…) رسید | (…) of (…) delivered | game/life/town.ts |
 | بعدی: (…)، (…) | Next: (…), (…) | game/life/town.ts |
-| برایش بده | Hand it over | game/life/town.ts |
 | پایین شو و برایش بده | Get out and hand it over | game/life/town.ts |
 | هر سه پارسل رسید. | All three parcels are delivered. | game/life/town.ts |
 | از سرک پایین، طرف بالا. | From the road below, looking up. | game/life/views.ts |
@@ -2946,7 +2962,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | بشویش | Wash it | game/own/wheels.ts |
 | شسته شد | Washed | game/own/wheels.ts |
 | رنگش باز معلوم می‌شود. مسافر در موتر پاک زیادتر پیسه می‌دهد. | You can see the colour again. Passengers pay more in a clean car. | game/own/wheels.ts |
-| ترمیم شد | Repaired | game/own/wheels.ts |
 | مثل نو شد. | It is as good as new. | game/own/wheels.ts |
 | هر دو جای پر است. اول یکی را بیرون کن. | Both places are taken. Drive one out first. | game/own/wheels.ts |
 | زیرزمینی برای کچالو، مرغ، اتاق برای مسافر. تخم و کرایه را اینجا بگیر. | A cellar for potatoes, hens, a room for travellers. Collect eggs and rent here. | game/own/yard.ts |
@@ -2966,19 +2981,6 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | یک بوجی را بالا بیار، (…) خریده بودی | Bring a bag up, you paid (…) | game/own/yard.ts |
 | (…) ثانیه مانده | (…) seconds left | game/run.ts |
 | پس (…) بالا شو | Get back (…) | game/run.ts |
-| فیر نکنین | Hold fire | game/team/words.ts |
-| فیر کنین | Open fire | game/team/words.ts |
-| زنده است، مگر زخمش سخت است و امروز رفته نمی‌تواند. | Alive, but too badly hurt to go on today. | game/team/words.ts |
-| {Z}: اشاره دست به رفیق‌ها. {Z} را بگیر و انتخاب کن | {Z}: arm sign to your friends. Hold {Z} to choose | game/team/words.ts |
-| پشتت استم. | Right behind you. | game/team/words.ts |
-| مه همین‌جا استم. | I stay here. | game/team/words.ts |
-| برای مه راه نیست. | There is no way through for me. | game/team/words.ts |
-| حالا فیر می‌کنم! | Now I shoot! | game/team/words.ts |
-| افتادم! اینجا استم! | I am down! Over here! | game/team/words.ts |
-| برای مه جای نیست. از پشتت می‌آیم. | No seat for me. I come after you. | game/team/words.ts |
-| سرم فیر می‌کنند، شور خورده نمی‌توانم! | They shoot at me, I cannot move! | game/team/words.ts |
-| سرشان فیر کن که مه رفته بتوانم! | Shoot at them, so that I can move! | game/team/words.ts |
-| زیاد استند. کمی پس می‌روم. | Too many. I go back a little. | game/team/words.ts |
 | کاغذ را نشان بده | Show the paper | game/town/index.ts |
 | پوسته‌ها سرک‌ها را بسته‌اند. بعد از ده شب هیچ‌کس نباید بیرون باشد. | Posts bar the roads. From ten at night nobody may be outside. | game/town/words.ts |
 | کاغذ. سر میز بمان. | Paper. On the table. | game/town/words.ts |
@@ -2998,8 +3000,8 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | ۶۰ عکس آخر در همین براوزر می‌ماند. {Esc} عکس‌ها را بسته می‌کند. | The last 60 pictures stay in this browser. Esc closes the album. | ui/book.ts |
 | یک خط را انتخاب کن، نقشه راه را نشانت می‌دهد. {J} ژورنال را بسته می‌کند. | Choose a line and the map shows you the way. J closes the journal. | ui/book.ts |
 | آب‌ها پشت بندهای سنگ طبیعی، و قایق‌های قو برای پیدل زدن. با موتر، یا با مینی‌بس از سرک غرب. | Lakes behind dams of natural stone, and swan boats to pedal. By car, or by minivan from the road west. | ui/book.ts |
-| یک دره زیر کوه‌های بلند، با سموچ‌های کهنه در راه. | A side valley under the high mountains, with old caves on the way. | ui/book.ts |
-| زیادتر از صد سموچ و یک طاق خالی، شرق شهر. | More than a hundred caves and an empty niche, east of the town. | ui/book.ts |
+| یک دره زیر کوه‌های بلند، با مغاره‌های کهنه در راه. | A side valley under the high mountains, with old caves on the way. | ui/book.ts |
+| زیادتر از صد مغاره و یک طاق خالی، شرق شهر. | More than a hundred caves and an empty niche, east of the town. | ui/book.ts |
 | قلعه سرخ سر تپه، پایین دریا. | The red fortress on its hill, down the river. | ui/book.ts |
 | در بند هیبت با قایق پیدل بزن. | Pedal a boat out on Band-e Haibat. | ui/book.ts |
 | یکی از بندها. | One of the lakes. | ui/book.ts |
@@ -3026,6 +3028,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | هیچ چیز بدل نشد. | Nothing was changed. | ui/ownkeys.ts |
 | این دکمه نمی‌شود. یک دکمه دیگر یا Esc را بزن. | This key cannot be used. Press another one, or Esc. | ui/ownkeys.ts |
 | (…): حالا (…).(…) | (…) is now (…).(…) | ui/ownkeys.ts |
+| مغاره‌های نقاشی‌شده | The painted caves | ui/places.ts |
 | کلینیک لقمان حکیم | Loqman-i Hakim clinic | ui/places.ts |
 | کمپس جدید پوهنتون بامیان | The new campus | ui/places.ts |
 | گوروانا | Gorwana | ui/places.ts |
@@ -3033,6 +3036,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | چوک شهدا | Martyrs square | ui/places.ts |
 | حوزه پولیس بامیان | Police station | ui/places.ts |
 | مرکز اطفائیه | Fire station | ui/places.ts |
+| مغاره‌های قدیمی | Old caves | ui/places.ts |
 | سرک شیبر - یکاولنگ | Shibar to Yakawlang road | ui/places.ts |
 | سرک کارته صلح | Kart-e Sulh road | ui/places.ts |
 | آخر نقشه | End of the map | vehicles/car.ts |
@@ -3164,7 +3168,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لطیف؟ لطیف! | Latif? Latif! | The Night They Came |
 | لطیف و برادرش عنایت پهلوی ترمینل زندگی می‌کنند. بیا، گرگک. | Latif and his brother Enayat live by the bus station. Come, Gorgak. | The Night They Came |
 | عنایت تلفون‌های تمام این وطن را ساخته. از او چی می‌خواهند؟ | Enayat built the telephones of this whole country. What do they want from him? | The Night They Came |
-| آن طرف نرو بچیم! طرف سموچ‌ها، همه طرف سموچ‌ها! | Not that way, son! To the caves, everybody to the caves! | The Night They Came |
+| آن طرف نرو بچیم! طرف مغاره‌ها، همه طرف مغاره‌ها! | Not that way, son! To the caves, everybody to the caves! | The Night They Came |
 | لطیف آنجاست. | Latif is down there. | The Night They Came |
 | چی شده، گرگک؟ | What is it, Gorgak? | The Night They Came |
 | پنج موتر. همه طرف بازار می‌روند. | Five trucks. They all go to the bazaar. | The Night They Came |
@@ -3177,7 +3181,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | اینجا! پایم زیر چوب سقف مانده. | Here! My leg is under the beam. | The Night They Came |
 | چهل سال است می‌گویم این بام ترمیم کار دارد. | Forty years I have said this roof must be repaired. | The Night They Came |
 | پیسه نخواستند. عنایت را می‌خواهند، انجنیر تلفون را. زنده می‌خواهندش. | They did not ask for money. They want Enayat, the telephone engineer. They want him alive. | The Night They Came |
-| طرف سموچ‌ها برو، حاجی. رفته می‌توانی؟ | To the caves, Haji. Can you walk? | The Night They Came |
+| طرف مغاره‌ها برو، حاجی. رفته می‌توانی؟ | To the caves, Haji. Can you walk? | The Night They Came |
 | امشب دویده هم می‌توانم. | Tonight I can run. | The Night They Came |
 | قومندان گفت نزدیک انجنیر فیر نکنید. او را بی یک خراش می‌خواهد. | The commander said no shooting near the engineer. He wants him without a scratch. | The Night They Came |
 | و پیسه بوت مرا کی می‌دهد؟ از بین دریا تیر شدم. | And who pays for my shoes? I walked through a river. | The Night They Came |
@@ -3677,12 +3681,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لین‌هایی که زنگ زدی | Lines tried | Wrong Number |
 | چند بار ترا دیدند | Times seen | Wrong Number |
 | بیست‌وسه نفر در گرد و خاک | Twenty-Three in the Dust | Twenty-Three in the Dust |
-| چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر. | Noon, a dust storm. Lead twenty-three wanted people from the school to the caves. | Twenty-Three in the Dust |
-| نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. سموچ‌های صخره را هیچ‌کس نمی‌پالد. | Commander Qader's men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff. | Twenty-Three in the Dust |
-| نفرهای قومندان قادر خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر. | Commander Qader's men search house by house. Take 23 people through the dust to the caves. | Twenty-Three in the Dust |
+| چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا مغاره‌ها ببر. | Noon, a dust storm. Lead twenty-three wanted people from the school to the caves. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. مغاره‌های صخره را هیچ‌کس نمی‌پالد. | Commander Qader's men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به مغاره‌ها ببر. | Commander Qader's men search house by house. Take 23 people through the dust to the caves. | Twenty-Three in the Dust |
 | نفرهای قومندان قادر هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های مه، یک داکتر. | Commander Qader's men search every house for twenty-three people: my teachers, a doctor. | Twenty-Three in the Dust |
 | همه اینجا استند. کجا پنهان شویم؟ | They are all here. Where can we hide? | Twenty-Three in the Dust |
-| در سموچ‌ها. آنجا را هیچ‌کس نمی‌پالد. | In the caves. Nobody searches there. | Twenty-Three in the Dust |
+| در مغاره‌ها. آنجا را هیچ‌کس نمی‌پالد. | In the caves. Nobody searches there. | Twenty-Three in the Dust |
 | توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر در این گرد کور است. | Their gun on Yurt Hill sees the whole field. But in this dust it is blind. | Twenty-Three in the Dust |
 | همه این ریسمان را می‌گیرند. تو پیش برو. | Everybody holds this rope. You go first. | Twenty-Three in the Dust |
 | دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید. | Last night I put up six poles with empty tins. The wind shakes them. Go where it rattles. | Twenty-Three in the Dust |
@@ -3711,11 +3715,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یک ریسمان. اینجا ریسمان است! کسی اینجاست! | A rope. Here is a rope! Somebody is here! | Twenty-Three in the Dust |
 | ما را یافتند! تفنگ را بگیر. گرگک بوی‌شان را می‌گیرد، طرفی سیل کن که او می‌بیند! | They have found us! Take the rifle. Gorgak smells them, look where he looks! | Twenty-Three in the Dust |
 | این آخری‌شان بود. کسی افگار است؟ نی؟ پس همه بخیزید. | That was the last one. Is anybody hurt? No? Then up, all of you. | Twenty-Three in the Dust |
-| حالا همه با هم سر یک ریسمان. سموچ‌ها آن بالاست، پشت سه پایه دیگر. | All together on one rope now. The caves are up there, behind three more poles. | Twenty-Three in the Dust |
+| حالا همه با هم سر یک ریسمان. مغاره‌ها آن بالاست، پشت سه پایه دیگر. | All together on one rope now. The caves are up there, behind three more poles. | Twenty-Three in the Dust |
 | گرد و خاک خلاص می‌شود! آسمان که آبی شد، توپ تمام این بلندی را می‌بیند. زود شو! | The storm is ending! When the sky is blue, the gun sees this whole slope. Hurry! | Twenty-Three in the Dust |
-| دروازه سموچ آنجاست! داخل شوید، همه داخل! | There is the door of the cave! In, all of you, in! | Twenty-Three in the Dust |
+| دروازه مغاره آنجاست! داخل شوید، همه داخل! | There is the door of the cave! In, all of you, in! | Twenty-Three in the Dust |
 | بیست‌وسه. هر نام را خواندم، و هر کس گفت: حاضر. | Twenty-three. I have read out every name, and every one said: here. | Twenty-Three in the Dust |
-| ما در سموچ‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است. | We sleep in the caves next to this one. And tomorrow at eight there is school. | Twenty-Three in the Dust |
+| ما در مغاره‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است. | We sleep in the caves next to this one. And tomorrow at eight there is school. | Twenty-Three in the Dust |
 | و این اتاق از ماست. از اینجا می‌جنگیم. | And this room is ours. From here we fight. | Twenty-Three in the Dust |
 | در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود. | We played here as boys, you and I and Qader. He was always the king. | Twenty-Three in the Dust |
 | این سیم از کیست؟ نو است. از بین سنگ بالا می‌رود. | Whose wire is this? It is new. It goes up through the rock. | Twenty-Three in the Dust |
@@ -3740,11 +3744,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دارها را ایستاد کن | Stop the guards | Twenty-Three in the Dust |
 | (…) نفر مانده | (…) left | Twenty-Three in the Dust |
 | ۱ نفر مانده | 1 left | Twenty-Three in the Dust |
-| آن‌ها را به سموچ‌ها ببر | Lead them up to the caves | Twenty-Three in the Dust |
+| آن‌ها را به مغاره‌ها ببر | Lead them up to the caves | Twenty-Three in the Dust |
 | اول ریسمان را با {E} بگیر | First take the rope with {E} | Twenty-Three in the Dust |
 | پایه (…) از ۶ | Pole (…) of 6 | Twenty-Three in the Dust |
 | پایه ۱ از ۶ | Pole 1 of 6 | Twenty-Three in the Dust |
-| همه را داخل سموچ ببر | Get everybody into the cave | Twenty-Three in the Dust |
+| همه را داخل مغاره ببر | Get everybody into the cave | Twenty-Three in the Dust |
 | در امان: (…) از ۲۳ نفر | Safe: (…) of 23 | Twenty-Three in the Dust |
 | در امان: ۱ از ۲۳ نفر | Safe: 1 of 23 | Twenty-Three in the Dust |
 | ریسمان را بسته کن | Tie the rope | Twenty-Three in the Dust |
@@ -3760,11 +3764,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیش نشانی نشسته و زنگ می‌زند. پیشش برو و بالایش کن. | He sits at the mark, and he rings. Go to him and help him up. | Twenty-Three in the Dust |
 | با او پس به پایه سوم بیا. | Come back to pole three with him. | Twenty-Three in the Dust |
 | پشت سنگ‌های پایه بمان. نشانی‌های سرخ پیره‌دارها استند. | Stay behind the stones of the pole. The red marks are the guards. | Twenty-Three in the Dust |
-| در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست. | Up the slope to the mark! The door of the cave is there. | Twenty-Three in the Dust |
+| در بلندی طرف نشانی بالا برو! دروازه مغاره آنجاست. | Up the slope to the mark! The door of the cave is there. | Twenty-Three in the Dust |
 | پایه (…) | Pole (…) | Twenty-Three in the Dust |
 | پایه ۱ | Pole 1 | Twenty-Three in the Dust |
 | زنگ | The bell | Twenty-Three in the Dust |
-| سموچ | The cave | Twenty-Three in the Dust |
+| مغاره | The cave | Twenty-Three in the Dust |
 | {C}: بشین. هر کس که پشتت است هم می‌شیند | {C}: sit down. Everybody behind you does the same | Twenty-Three in the Dust |
 | {C}: بخیز و برو | {C}: stand up and go on | Twenty-Three in the Dust |
 | {Shift} را بگیر تا تیزتر بروی | Hold {Shift} to go faster | Twenty-Three in the Dust |
@@ -3777,10 +3781,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | باد که کم شد، زود همه را بنشان. | When the wind drops, sit everybody down at once. | Twenty-Three in the Dust |
 | موتر سر سرک با نفرهایت روبه‌رو شد. | The truck met your people on the road. | Twenty-Three in the Dust |
 | صدای موتر را که شنیدی، تا تیر شدنش هیچ‌کس را سر سرک نمان. | When you hear an engine, keep everybody off the road until it is past. | Twenty-Three in the Dust |
-| پیش از آنکه همه داخل سموچ شوند هوا صاف شد. | The air was clear before all were in the cave. | Twenty-Three in the Dust |
+| پیش از آنکه همه داخل مغاره شوند هوا صاف شد. | The air was clear before all were in the cave. | Twenty-Three in the Dust |
 | در بلندی آخر ایستاد نشو. {Shift} را بگیر تا تیزتر بروی. | Do not stop on the last slope. Hold {Shift} to go faster. | Twenty-Three in the Dust |
 | پشت سنگ‌های پایه بمان و بگذار بیایند. آن‌ها هم دورتر از تو نمی‌بینند. | Stay behind the stones of the pole and let them come. They see no further than you. | Twenty-Three in the Dust |
-| در سموچ‌ها در امان | Safe in the caves | Twenty-Three in the Dust |
+| در مغاره‌ها در امان | Safe in the caves | Twenty-Three in the Dust |
 | فیرهای توپ | Shots of the gun | Twenty-Three in the Dust |
 | پنجاه و پنج و سی و هشت | Fifty-Five and Thirty-Eight | 09_cliff |
 | مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی. | Take the explosives out of the Buddha cliff at night, without one shot. | 09_cliff |
@@ -3824,8 +3828,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | محکمت گرفته‌ام. پیش فیته سرخ دیگر دم بگیر. | I hold you. Rest at the next red ribbon. | 09_cliff |
 | هر پنج صندوق بی‌خطر است، مگر آله مه هنوز برق نشان می‌دهد. باید یک صندوق ششم باشد. | All five boxes are harmless, but my tester still shows current. There must be a sixth box. | 09_cliff |
 | کجا پنهانش کرده باشد؟ | Where would he hide it? | 09_cliff |
-| جایی که ما در بچگی همه چیز را پنهان می‌کردیم: در سموچ کهنه ما. نزدیک است. یک پیره‌دار پیش رویش می‌گردد. | Where we hid everything as boys: in our old cave. It is close. A guard walks in front of it. | 09_cliff |
-| سه دست ما سر سنگ: از مه، از تو و از قادر. او به سموچ ما پس آمده است. | Our three hands on the stone: mine, yours and his. He came back to our cave. | 09_cliff |
+| جایی که ما در بچگی همه چیز را پنهان می‌کردیم: در مغاره کهنه ما. نزدیک است. یک پیره‌دار پیش رویش می‌گردد. | Where we hid everything as boys: in our old cave. It is close. A guard walks in front of it. | 09_cliff |
+| سه دست ما سر سنگ: از مه، از تو و از قادر. او به مغاره ما پس آمده است. | Our three hands on the stone: mine, yours and his. He came back to our cave. | 09_cliff |
 | حالا آله هیچ نشان نمی‌دهد. هر شش صندوق بی‌خطر است. کوه در امان است. | The tester shows nothing now. All six boxes are harmless. The cliff is safe. | 09_cliff |
 | پایین بیا. پیش روی تاق کلان منتظرت استم. | Come down. I am waiting in front of the great niche. | 09_cliff |
 | از کوه به قومندان قادر. چراغ همه صندوق‌ها چشمک می‌زند. | Cliff to Commander Qader. All the lamps on the boxes are blinking. | 09_cliff |
@@ -3852,10 +3856,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سر یک لبه پایین‌تر از توست، طرف راست | It stands on a ledge below you, to the right | 09_cliff |
 | پیش صندوق ۵ از ۵ زانو بزن | Kneel at box 5 of 5 | 09_cliff |
 | {E} را بزن | Press {E} | 09_cliff |
-| صندوق ششم را در سموچ کهنه پیدا کن | Find the sixth box in the old cave | 09_cliff |
+| صندوق ششم را در مغاره کهنه پیدا کن | Find the sixth box in the old cave | 09_cliff |
 | هر چه نزدیک شوی، سوزن بالا می‌رود. از پیره‌دار دور باش | The needle rises as you come closer. Keep away from the guard | 09_cliff |
 | پیش صندوق ششم زانو بزن | Kneel at the sixth box | 09_cliff |
-| در آخر سموچ است. {E} را بزن | It is at the back of the cave. Press {E} | 09_cliff |
+| در آخر مغاره است. {E} را بزن | It is at the back of the cave. Press {E} | 09_cliff |
 | دو تاری را بکش که یکجا (…) می‌شوند | Pull the two cords that together make (…) | 09_cliff |
 | دو تاری را بکش که یکجا ۱ می‌شوند | Pull the two cords that together make 1 | 09_cliff |
 | {A} {D}: تار را انتخاب کن. وقتی چراغ گل است {E} را محکم بگیر. {S}: پس شو | {A} {D}: choose a cord. Hold {E} while the lamp is dark. {S}: step back | 09_cliff |
@@ -3873,7 +3877,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | این بار سه تار. نمبرها را جمع کن تا نود و سه شود. | Three cords this time. Add up the numbers until they make ninety-three. | 09_cliff |
 | ریسمان لب سنگ بسته است. آنجا برو و بگیرش. | The rope is tied at the edge. Go there and take it. | 09_cliff |
 | صندوق پایین‌تر از توست. آهسته پایین شو، و پیش فیته‌های سرخ دم بگیر. | The box is below you. Let yourself down slowly, and rest at the red ribbons. | 09_cliff |
-| سموچ ما پای کوه است، طرف آفتاب‌برآمد. پیره‌دار را دور بزن، از پهلوی درخت‌ها برو. | Our cave is at the foot of the cliff, to the east. Go round the guard, along the trees. | 09_cliff |
+| مغاره ما پای کوه است، طرف آفتاب‌برآمد. پیره‌دار را دور بزن، از پهلوی درخت‌ها برو. | Our cave is at the foot of the cliff, to the east. Go round the guard, along the trees. | 09_cliff |
 | از زینه بالا | Up the stairs | 09_cliff |
 | زینه | Stairs | 09_cliff |
 | ریسمان | Rope | 09_cliff |
@@ -3881,7 +3885,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از پشت محکمش بگیر | Hold him from behind | 09_cliff |
 | پیره‌دار متوجه می‌شود | A guard notices you | 09_cliff |
 | آله | The tester | 09_cliff |
-| سموچ کهنه ما | Our old cave | 09_cliff |
+| مغاره کهنه ما | Our old cave | 09_cliff |
 | صندوق | Box | 09_cliff |
 | از این راه | This way | 09_cliff |
 | پایت جای خوب دارد. دست‌ها دم می‌گیرند | Good foothold. The hands rest | 09_cliff |

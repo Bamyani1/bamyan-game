@@ -5,13 +5,13 @@ export const ME = '@me', PAL = '@pal', ALL = 23;
 export const PARWIN = 'Ustad Parwin', DOCTOR = 'Doctor Sohrab', HABIB = 'Baba Habib', MAN = THEM.one;
 type Said = readonly [who: string, en: string, fa: string];
 const n = (k: number) => digits(k);
-export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Twenty-Three in the Dust', dari: 'بیست‌وسه نفر در گرد و خاک', sub: ['Noon, a dust storm. Lead twenty-three wanted people from the school to the caves.', 'چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر.'], why: [`${B}'s men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff.`, `نفرهای ${THEM.bossDari} خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. سموچ‌های صخره را هیچ‌کس نمی‌پالد.`] };
-export const HINT: Pair = [`${B}'s men search house by house. Take 23 people through the dust to the caves.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر.`];
+export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Twenty-Three in the Dust', dari: 'بیست‌وسه نفر در گرد و خاک', sub: ['Noon, a dust storm. Lead twenty-three wanted people from the school to the caves.', 'چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا مغاره‌ها ببر.'], why: [`${B}'s men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff.`, `نفرهای ${THEM.bossDari} خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. مغاره‌های صخره را هیچ‌کس نمی‌پالد.`] };
+export const HINT: Pair = [`${B}'s men search house by house. Take 23 people through the dust to the caves.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به مغاره‌ها ببر.`];
 /** In the yard of the school: why, where to, and how. */
 export const YARD = {
   list: [PARWIN, `${B}'s men search every house for twenty-three people: my teachers, a doctor.`, `نفرهای ${THEM.bossDari} هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های مه، یک داکتر.`],
   here: [PARWIN, 'They are all here. Where can we hide?', 'همه اینجا استند. کجا پنهان شویم؟'],
-  caves: [ME, 'In the caves. Nobody searches there.', 'در سموچ‌ها. آنجا را هیچ‌کس نمی‌پالد.'],
+  caves: [ME, 'In the caves. Nobody searches there.', 'در مغاره‌ها. آنجا را هیچ‌کس نمی‌پالد.'],
   gun: [PAL, 'Their gun on Yurt Hill sees the whole field. But in this dust it is blind.', 'توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر در این گرد کور است.'],
   rope: [PAL, 'Everybody holds this rope. You go first.', 'همه این ریسمان را می‌گیرند. تو پیش برو.'],
 } satisfies Record<string, Said>;
@@ -52,14 +52,14 @@ export const PATROL = {
   end: [PAL, 'That was the last one. Is anybody hurt? No? Then up, all of you.', 'این آخری‌شان بود. کسی افگار است؟ نی؟ پس همه بخیزید.'],
 } satisfies Record<string, Said>;
 export const CLIMB = {
-  on: [PAL, 'All together on one rope now. The caves are up there, behind three more poles.', 'حالا همه با هم سر یک ریسمان. سموچ‌ها آن بالاست، پشت سه پایه دیگر.'],
+  on: [PAL, 'All together on one rope now. The caves are up there, behind three more poles.', 'حالا همه با هم سر یک ریسمان. مغاره‌ها آن بالاست، پشت سه پایه دیگر.'],
   ends: [PAL, 'The storm is ending! When the sky is blue, the gun sees this whole slope. Hurry!', 'گرد و خاک خلاص می‌شود! آسمان که آبی شد، توپ تمام این بلندی را می‌بیند. زود شو!'],
-  door: [PARWIN, 'There is the door of the cave! In, all of you, in!', 'دروازه سموچ آنجاست! داخل شوید، همه داخل!'],
+  door: [PARWIN, 'There is the door of the cave! In, all of you, in!', 'دروازه مغاره آنجاست! داخل شوید، همه داخل!'],
 } satisfies Record<string, Said>;
 /** In the cave: they are safe, this is the team's place from now on, and somebody has pulled a wire through it. */
 export const CAVE = {
   all: [PARWIN, 'Twenty-three. I have read out every name, and every one said: here.', 'بیست‌وسه. هر نام را خواندم، و هر کس گفت: حاضر.'],
-  school: [PARWIN, 'We sleep in the caves next to this one. And tomorrow at eight there is school.', 'ما در سموچ‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است.'],
+  school: [PARWIN, 'We sleep in the caves next to this one. And tomorrow at eight there is school.', 'ما در مغاره‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است.'],
   stay: [ME, 'And this room is ours. From here we fight.', 'و این اتاق از ماست. از اینجا می‌جنگیم.'],
   boys: [PAL, 'We played here as boys, you and I and Qader. He was always the king.', 'در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود.'],
   wire: [HABIB, 'Whose wire is this? It is new. It goes up through the rock.', 'این سیم از کیست؟ نو است. از بین سنگ بالا می‌رود.'],
@@ -77,9 +77,9 @@ export const GOAL = {
   back: [['Bring him to the others', 'او را پیش دیگرها ببر'], ['He walks behind you', 'از پشتت می‌آید']],
   still: [['Sit down and keep still until the guards are past', 'بشین و شور نخور تا پیره‌دارها تیر شوند'], ['{C}: sit down', '{C}: بشین']],
   fight: (k: number): [Pair, Pair] => [['Stop the guards', 'پیره‌دارها را ایستاد کن'], [`${k} left`, `${n(k)} نفر مانده`]],
-  up: [['Lead them up to the caves', 'آن‌ها را به سموچ‌ها ببر'], ['First take the rope with {E}', 'اول ریسمان را با {E} بگیر']],
-  climb: (k: number): [Pair, Pair] => [['Lead them up to the caves', 'آن‌ها را به سموچ‌ها ببر'], [`Pole ${k} of 6`, `پایه ${n(k)} از ۶`]],
-  cave: (k: number): [Pair, Pair] => [['Get everybody into the cave', 'همه را داخل سموچ ببر'], [`Safe: ${k} of ${ALL}`, `در امان: ${n(k)} از ${n(ALL)} نفر`]],
+  up: [['Lead them up to the caves', 'آن‌ها را به مغاره‌ها ببر'], ['First take the rope with {E}', 'اول ریسمان را با {E} بگیر']],
+  climb: (k: number): [Pair, Pair] => [['Lead them up to the caves', 'آن‌ها را به مغاره‌ها ببر'], [`Pole ${k} of 6`, `پایه ${n(k)} از ۶`]],
+  cave: (k: number): [Pair, Pair] => [['Get everybody into the cave', 'همه را داخل مغاره ببر'], [`Safe: ${k} of ${ALL}`, `در امان: ${n(k)} از ${n(ALL)} نفر`]],
 } satisfies Record<string, [Pair, Pair] | ((k: number) => [Pair, Pair])>;
 export const KEY = {
   tie: ['Tie the rope', 'ریسمان را بسته کن'], take: ['Take the rope', 'ریسمان را بگیر'], come: ['Pull twice: the next group comes', 'دو بار کش کن: گروپ دیگر بیاید'], on: ['Pull twice: go on', 'دو بار کش کن: بروید'], stop: ['Pull once: everybody down', 'یک بار کش کن: همه بشینید'], help: ['Help him up', 'بالایش کن'],
@@ -93,10 +93,10 @@ export const NUDGE = {
   bell: [PAL, 'He sits at the mark, and he rings. Go to him and help him up.', 'پیش نشانی نشسته و زنگ می‌زند. پیشش برو و بالایش کن.'],
   back: [PAL, 'Come back to pole three with him.', 'با او پس به پایه سوم بیا.'],
   fight: [PAL, 'Stay behind the stones of the pole. The red marks are the guards.', 'پشت سنگ‌های پایه بمان. نشانی‌های سرخ پیره‌دارها استند.'],
-  cave: [PAL, 'Up the slope to the mark! The door of the cave is there.', 'در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست.'],
+  cave: [PAL, 'Up the slope to the mark! The door of the cave is there.', 'در بلندی طرف نشانی بالا برو! دروازه مغاره آنجاست.'],
 } satisfies Record<string, Said>;
 /** Names on the map and in the picture. */
-export const MARK = { pole: (k: number): Pair => [`Pole ${k}`, `پایه ${n(k)}`], bell: ['The bell', 'زنگ'] as Pair, cave: ['The cave', 'سموچ'] as Pair };
+export const MARK = { pole: (k: number): Pair => [`Pole ${k}`, `پایه ${n(k)}`], bell: ['The bell', 'زنگ'] as Pair, cave: ['The cave', 'مغاره'] as Pair };
 /** The key for the moment it is needed. */
 export const TEACH = {
   down: ['{C}: sit down. Everybody behind you does the same', '{C}: بشین. هر کس که پشتت است هم می‌شیند'], up: ['{C}: stand up and go on', '{C}: بخیز و برو'], run: ['Hold {Shift} to go faster', '{Shift} را بگیر تا تیزتر بروی'], aim: ['Hold {RightClick} to aim, {Click} to shoot', '{RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی'],
@@ -106,8 +106,8 @@ export const METER = { dust: ['Dust: it hides you', 'گرد: پنهان‌تان
 export const LOST = {
   gun: [['The dust was thin, somebody was standing, and the gun on Yurt Hill saw it.', 'گرد کم بود، یک نفر ایستاد بود، و توپ تپه خرگاه‌ها او را دید.'], ['When the wind drops, sit everybody down at once.', 'باد که کم شد، زود همه را بنشان.']],
   road: [['The truck met your people on the road.', 'موتر سر سرک با نفرهایت روبه‌رو شد.'], ['When you hear an engine, keep everybody off the road until it is past.', 'صدای موتر را که شنیدی، تا تیر شدنش هیچ‌کس را سر سرک نمان.']],
-  late: [['The air was clear before all were in the cave.', 'پیش از آنکه همه داخل سموچ شوند هوا صاف شد.'], ['Do not stop on the last slope. Hold {Shift} to go faster.', 'در بلندی آخر ایستاد نشو. {Shift} را بگیر تا تیزتر بروی.']],
+  late: [['The air was clear before all were in the cave.', 'پیش از آنکه همه داخل مغاره شوند هوا صاف شد.'], ['Do not stop on the last slope. Hold {Shift} to go faster.', 'در بلندی آخر ایستاد نشو. {Shift} را بگیر تا تیزتر بروی.']],
 } satisfies Record<string, [Pair, Pair]>;
 export const TIP = { fight: ['Stay behind the stones of the pole and let them come. They see no further than you.', 'پشت سنگ‌های پایه بمان و بگذار بیایند. آن‌ها هم دورتر از تو نمی‌بینند.'] as Pair };
 /** After the end, for the card with the numbers. */
-export const FACTS = { people: ['Safe in the caves', 'در سموچ‌ها در امان'], seen: ['Shots of the gun', 'فیرهای توپ'] } satisfies Record<string, Pair>;
+export const FACTS = { people: ['Safe in the caves', 'در مغاره‌ها در امان'], seen: ['Shots of the gun', 'فیرهای توپ'] } satisfies Record<string, Pair>;
