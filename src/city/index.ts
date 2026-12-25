@@ -13,6 +13,8 @@ export async function pick(q: URLSearchParams): Promise<City> {
   const asked = q.get('city') as CityId | null, id = asked && LIST[asked] ? asked : 'bamyan'; if (asked && !LIST[asked]) console.warn(`no city "${asked}" in this build: Bamyan instead`);
   here = (await (LIST[id] ?? LIST.bamyan)!()).default; return here;
 }
+/** In a helper thread: the record the page picked, handed over in the first message, so that `here` and level() answer there too. */
+export function use(c: City, roads?: Parameters<typeof mainRoads>[0]) { here = c; if (roads) mainRoads(roads); }
 /** Degrees to the metres of a city, and back. The same two lines as Frame.xz in tools/geo/city/frame.py. */
 export function toXZ(c: City, lat: number, lon: number): [number, number] { const f = c.frame; return [(lon - f.lon) * 111320 * Math.cos((f.lat * Math.PI) / 180) - 2048 + 1024 * f.i, (f.lat - lat) * 110940 - 2048 + 1024 * f.k]; }
 export function toDegrees(c: City, x: number, z: number): [number, number] { const f = c.frame; return [f.lat - (z + 2048 - 1024 * f.k) / 110940, f.lon + (x + 2048 - 1024 * f.i) / (111320 * Math.cos((f.lat * Math.PI) / 180))]; }
