@@ -33,8 +33,8 @@ export function townMaterial(t: TownTex, lv: number) {
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU);
         // sheets: shift every panel by whole ridges so rust never repeats side by side
-        if(tL==${L.CORR}.){ float q=floor(vU.x)+vD.w*7.; tu+=vec2(floor(th(vec2(q,3.))*12.)/12.,th(vec2(q,9.))); }
-        else if(tL==${L.SHUTTER}.){ float q=floor(vU.y)+vD.w*5.; tu+=vec2(th(vec2(q,5.)),floor(th(vec2(q,2.))*16.)/16.); }
+        if(tL==${L.CORR}.){ float q=floor(vU.x)+floor(vD.w+.5)*7.; tu+=vec2(floor(th(vec2(q,3.))*12.)/12.,th(vec2(q,9.))); }
+        else if(tL==${L.SHUTTER}.){ float q=floor(vU.y)+floor(vD.w+.5)*5.; tu+=vec2(th(vec2(q,5.)),floor(th(vec2(q,2.))*16.)/16.); }
         tk=textureGrad(tCol,vec3(tu,tL),gx,gy); tn=textureGrad(tNor,vec3(tu,tL),gx,gy);
         if(tL==${L.SHUTTER}.){ // rust taken across the slats at another scale, so it does not repeat with them
           float ru=1.-texture(tCol,vec3(vU.yx*.41+vec2(vD.w*.37,vD.w*.11),tL)).a; ru*=smoothstep(.4,.75,tns(vec2(dot(vWp.xz,vec2(.31,.27)),vWp.y*.35)+vD.w)); tk=vec4(mix(vec3(.6),vec3(.2,.08,.035),ru),1.-ru); }
