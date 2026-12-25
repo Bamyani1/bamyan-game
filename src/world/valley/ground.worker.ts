@@ -25,6 +25,11 @@ function roadsIn(cx: number, cz: number) {
   }
   return out;
 }
+/** A road with its rows for parked cars: one strip of tar, wider and, where the row is on the right alone, further to the right. */
+function tar<R extends Road>(r: R): R {
+  if (!r.row) return r; if (!r.oneway) return { ...r, w: r.w + 2 * r.row }; const p = r.p, n = p.length, o = p.slice();
+  for (let q = 0; q < n; q += 3) { const a = Math.max(0, q - 3), b = Math.min(n - 3, q + 3), dx = p[b] - p[a], dz = p[b + 2] - p[a + 2], l = Math.hypot(dx, dz) || 1; o[q] -= (dz / l) * r.row / 2; o[q + 2] += (dx / l) * r.row / 2; } return { ...r, w: r.w + r.row, p: o };
+}
 async function picture(webp: Uint8Array<ArrayBuffer>) { const b = await createImageBitmap(new Blob([webp], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0, N, N); b.close(); return new Uint8Array(x.getImageData(0, 0, N, N).data.buffer); }
 /** Metres as a half float, for the picture of the ground heights. */
 function half(v: number) { const s = v < 0 ? 0x8000 : 0, a = Math.abs(v); if (a < 6.2e-5) return s; const e = Math.floor(Math.log2(a)); return s | ((e + 15) << 10) | Math.min(1023, Math.round((a / 2 ** e - 1) * 1024)); }
@@ -44,7 +49,7 @@ function straw(d: TileData, w: World): Harvest {
 async function load(i: number, k: number) {
   const r = await fetch(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`); if (!r.ok || !r.body) throw new Error(String(r.status)); const raw = await inflate(r), t0 = performance.now(), d = unpack(raw), cx = middleOf(i), cz = middleOf(k), lime = feet && k >= ROW ? crust(d, feet) : null;
   if (port) { const h = d.h.slice(), field = new Uint8Array(S); for (let q = 0; q < S; q++) field[q] = d.A[q * 4]; port.postMessage({ t: 'tile', i, k, h, field, own: d.own, near: d.near }, [h.buffer, field.buffer]); }
-  const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz); w.setRoads(mine); pave(d.A, N, STEP, -HALF, -HALF, mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
+  const w = new World(); w.res = N; w.half = HALF; w.cell = STEP; w.h = d.h; const mine = roadsIn(cx, cz).map(tar); w.setRoads(mine); pave(d.A, N, STEP, -HALF, -HALF, mine); const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
   const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })), strips: StripGeo[] = [];
   for (const [key, s] of roadStrips(layRoads(w, mine, bridges, true), own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) { let near = false; for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF; if (!near) continue; const s = riverStrip(w, { ...q, p: q.p.map((v, a) => v - (a & 1 ? cz : cx)) }, own); if (s.ix.length) strips.push(pack(s, q.jui ? 'calm' : 'river')); }

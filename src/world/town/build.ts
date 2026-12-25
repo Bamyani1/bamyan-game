@@ -4,12 +4,13 @@ import { NC, type Town } from './layout';
 import { gate, house, wall } from './house';
 import { unit } from './shop';
 import { misc, pole } from './extras';
+import { walk } from './street/avenue';
 import { yardThing } from './yards/things';
 import { FAR, SITES } from './sites_build';
 const BIG = new Set(['teahouse', 'depot', 'garage', 'police', 'bridge', ...Object.keys(SITES)]);
 /** span: cells per side merged into one mesh (1 for full detail). ex, ez: the cell number that the mesh carries for the detail mask, if it is another one. */
 export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span: number, ex = cx, ez = cz) {
   m.reset(); m.rec = !lod; const parked: number[] = []; const t = performance.now(); for (let k = cz; k < cz + span; k++) for (let i = cx; i < cx + span; i++) { const c = T.out.cells.get(k * NC + i); if (!c) continue; m.cx = i - cx + ex; m.cz = k - cz + ez; const safe = (f: () => void) => { try { f(); } catch (e) { console.error('town build', i, k, e); } m.weather(); m.glow = 0; m.cast = 2; m.world(); };
-    for (const h of c.houses) safe(() => house(m, h, T, lod)); for (const w of c.walls) if (lod < 2 || w.k !== 4) safe(() => wall(m, w, T, lod)); for (const g of c.gates) if (lod < 2) safe(() => gate(m, g, lod)); for (const u of c.units) safe(() => unit(m, u, T, lod)); for (const o of c.misc) { m.cast = BIG.has(o.t) ? 2 : 1; if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || FAR.has(o.t)) { const a = m.vn; safe(() => yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)); /* a stall that goes home at night */ if (o.no) m.owned(a, o.no); } m.cast = 2; } for (const p of c.poles) if (lod < 2) safe(() => pole(m, p, lod)); }
+    for (const h of c.houses) safe(() => house(m, h, T, lod)); for (const w of c.walls) if (lod < 2 || w.k !== 4) safe(() => wall(m, w, T, lod)); for (const g of c.gates) if (lod < 2) safe(() => gate(m, g, lod)); for (const u of c.units) safe(() => unit(m, u, T, lod)); if (lod < 2) for (const w of c.walks ?? []) safe(() => walk(m, w, lod)); for (const o of c.misc) { m.cast = BIG.has(o.t) ? 2 : 1; if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || FAR.has(o.t)) { const a = m.vn; safe(() => yardThing(m, o, T, lod) || misc(m, o, T, SITES[o.t] ? lod : Math.min(1, lod), parked)); /* a stall that goes home at night */ if (o.no) m.owned(a, o.no); } m.cast = 2; } for (const p of c.poles) if (lod < 2) safe(() => pole(m, p, lod)); }
   const g = m.take(); return { g, parked, ms: performance.now() - t };
 }

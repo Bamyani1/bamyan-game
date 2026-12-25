@@ -1,7 +1,7 @@
 /** Which city this page shows: one build holds all, one page load shows one (docs/ARCHITECTURE.md, Cities). */
 import type { City, CityId, Level, Spot } from './types';
 export type { City, CityId, Level, Spot } from './types';
-const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = { bamyan: () => import('./bamyan/index'), kabul: () => import('./kabul/index'), mazar: () => import('./mazar/index'), herat: () => import('./herat/index'), malan: () => import('./malan/index'), grey: () => import('./grey/index') };
+const LIST: Record<CityId, (() => Promise<{ default: City }>) | null> = { bamyan: () => import('./bamyan/index'), kabul: () => import('./kabul/index'), mazar: () => import('./mazar/index'), works: () => import('./works/index'), rail: () => import('./rail/index'), balkh: () => import('./balkh/index'), herat: () => import('./herat/index'), malan: () => import('./malan/index'), grey: () => import('./grey/index') };
 const TRIP = 'bamyan.trip';
 /** A journey that goes on after the page has loaded again. at: where he gets out. */
 export interface Trip { city: CityId; from: CityId; at: Spot | null; hour: number }
@@ -26,6 +26,11 @@ const lay = (lines: number[][]) => { const m = new Map<number, number[]>(); for 
 const close = (m: Map<number, number[]>, x: number, z: number, r: number) => { const l = m.get(key(x, z)); if (l) for (let q = 0; q < l.length; q += 4) { const dx = l[q + 2] - l[q], dz = l[q + 3] - l[q + 1], t = Math.max(0, Math.min(1, ((x - l[q]) * dx + (z - l[q + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - l[q] - dx * t, z - l[q + 1] - dz * t) < r) return true; } return false; };
 /** The other main roads, from the map: called when the roads are read. */
 export function mainRoads(roads: { cls: string; w: number; p: number[] }[]) { main = here.streets ? lay(roads.filter((r) => /^(primary|secondary|tertiary)$/.test(r.cls)).map((r) => r.p.filter((_, q) => q % 3 !== 1))) : null; }
+/** Marks the roads of the streets with shops: they have a row for parked cars, kerbs and pavements (world/town/street/avenue.ts). */
+export function rows(roads: { cls: string; w: number; paved: boolean; row?: number; p: number[] }[], wide = 2.6) {
+  const S = here.shops && here.streets?.filter((s) => here.shops!.includes(s.id)).map((s) => s.p); if (!S?.length) return; const m = lay(S);
+  for (const r of roads) { if (!r.paved || r.w < 6 || !/^(primary|secondary)$/.test(r.cls)) continue; const n = r.p.length, k = Math.floor(n / 6) * 3, ax = r.p[k - 3] ?? r.p[0], az = r.p[k - 1] ?? r.p[2], dx = r.p[k] - ax, dz = r.p[k + 2] - az, l = Math.hypot(dx, dz) || 1, along = (m.get(key(ax, az)) ?? []).length ? S.some((s) => { for (let q = 0; q + 3 < s.length; q += 2) { const ex = s[q + 2] - s[q], ez = s[q + 3] - s[q + 1], e = Math.hypot(ex, ez) || 1, t = ((ax - s[q]) * ex + (az - s[q + 1]) * ez) / e; if (t > -9 && t < e + 9 && Math.abs((ax - s[q]) * ez - (az - s[q + 1]) * ex) / e < 11 && Math.abs(dx * ex + dz * ez) / l / e > 0.85) return true; } return false; }) : false; if (along) r.row = wide; }
+}
 /** How much life a spot has; Bamyan is full everywhere. */
 export function level(x: number, z: number): Level {
   const c = here; if (!c.streets) return 'full'; grid ??= lay(c.streets.map((s) => s.p));

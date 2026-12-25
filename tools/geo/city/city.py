@@ -22,9 +22,9 @@ def run(name: str, x: object) -> object: return SHARE[name](x)
 def tile(t: tuple[int, int]) -> tuple: return run("f", t)
 
 def trees(g: object, raw: Path, H: np.ndarray, R: list[dict], P: np.ndarray) -> np.ndarray:
-    """one tree on each crown of the canopy map that is 3 m or higher: x, z, kind, scale, turn, height"""
-    x, z = np.arange(g.wx + 1, g.wx + g.wide), np.arange(g.wz + 1, g.wz + g.deep); a = np.concatenate([g.picture(raw / "canopy.tif", x, z[s], 0) for s in strips(len(z), 512)]); top = blur(a, 1.); k, i = np.nonzero((a >= 3) & (top == maximum_filter(top, 7))); q = np.c_[x[i], z[k]]; h = a[k, i]
-    far = cKDTree(np.concatenate([dense(r["q"], 2.)[0] for r in R])).query(q, workers=-1)[0]; on = raster(g, P)[np.rint((q[:, 1] - g.z0) / C).astype(int), np.rint((q[:, 0] - g.x0) / C).astype(int)]; ok = (far > 3) & (on == 0); q, h = q[ok], h[ok]
+    """one tree on each crown of the canopy map that is 3 m or higher, along the streets looked up in the city's file 2 m: x, z, kind, scale, turn, height"""
+    x, z = np.arange(g.wx + 1, g.wx + g.wide), np.arange(g.wz + 1, g.wz + g.deep); a = np.concatenate([g.picture(raw / "canopy.tif", x, z[s], 0) for s in strips(len(z), 512)]); top = blur(a, 1.); k, i = np.nonzero((a >= 2) & (top == maximum_filter(top, 7))); q = np.c_[x[i], z[k]]; h = a[k, i]
+    far = cKDTree(np.concatenate([dense(r["q"], 2.)[0] for r in R])).query(q, workers=-1)[0]; on = raster(g, P)[np.rint((q[:, 1] - g.z0) / C).astype(int), np.rint((q[:, 0] - g.x0) / C).astype(int)]; main = [dense(r["q"], 2.)[0] for r in R if r["name"] in g.city.get("widths", {})]; side = cKDTree(np.concatenate(main)).query(q, workers=-1)[0] if main else np.full(len(q), 99.); ok = (far > 3) & (on == 0) & (side > 7) & ((h >= 3) | (side < 22)); q, h = q[ok], h[ok]
     rnd = np.abs(np.sin(q[:, 0] * 12.9898 + q[:, 1] * 78.233) * 43758.5453) % 1; kind = np.where(h > 9, 0, np.where(rnd < .35, 1, 2)); size = np.choose(kind, [12., 8., 5.]); say("trees", len(q), "of", len(ok), "crowns"); return np.c_[q, kind, np.clip(h / size, .5, 1.4), rnd * 7.3 % 1, h]
 
 def main() -> None:

@@ -78,7 +78,7 @@ function stepUp(m: MB, u: Unit, lo: number) {
 }
 /** Paved walk from the step to the kerb of the road, on the ground as it lies. */
 function pavement(m: MB, u: Unit, T: Town, lod: number) {
-  const R = Math.min(u.walk! - 0.35, 9), n = lod ? 1 : 3, y = (x: number, z: number) => T.height(...Town.pt(u, x, z)) - u.fy + 0.05; if (R < 2.6) return; m.weather(); m.cast = 0; m.mat(L.CONCRETE, [226, 216, 200], 0.86 + u.s * 0.1);
+  const R = T.paved ? 0 : Math.min(u.walk! - 0.35, 9), n = lod ? 1 : 3, y = (x: number, z: number) => T.height(...Town.pt(u, x, z)) - u.fy + 0.05; if (R < 2.6) return; m.weather(); m.cast = 0; m.mat(L.CONCRETE, [226, 216, 200], 0.86 + u.s * 0.1);
   for (let i = 0; i < n; i++) { const a = 2.04 + ((R - 2.04) * i) / n, b = 2.04 + ((R - 2.04) * (i + 1)) / n; m.tq(0, y(0, b), b, u.w, y(u.w, b), b, u.w, y(u.w, a), a, 0, y(0, a), a); }
   const k = Math.max(y(0, R), y(u.w, R)); m.mat(L.CONCRETE, [240, 232, 218]).box(0, k - 0.5, R, u.w, k + 0.07, R + 0.2, lod ? 4 | 16 : 1 | 2 | 4 | 16); m.cast = 2;
 }
