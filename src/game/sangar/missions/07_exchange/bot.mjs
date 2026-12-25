@@ -1,0 +1,29 @@
+/** How the robot plays Wrong Number: it hides from the guard, reads the wall map and the order as the screen shows them, and leaves in the dark. */
+const ID = 's07_exchange';
+export const limit = 1100, half = 'order', why = /doctor/;
+export const bots = () => {
+  const K = (window.__ch2 ??= {}), id = 's07_exchange', X0 = -33.5, Z0 = 262, man = (g, n) => g.npcs.list.find((q) => q.id === n && !q.down);
+  /* Walks a choice on the screen towards the one that is wanted, then presses E. */
+  const choose = (at, to, p, tap) => { if (at === to) return tap('KeyE', 1.2); const dx = p[to].x - p[at].x, dy = p[to].y - p[at].y, tries = Math.abs(dx) > Math.abs(dy) ? [dx > 0 ? 'KeyD' : 'KeyA', dy > 0 ? 'KeyS' : 'KeyW'] : [dy > 0 ? 'KeyS' : 'KeyW', dx > 0 ? 'KeyD' : 'KeyA']; const st = (choose.s ??= { at: -1, n: 0 }); if (st.at !== at) Object.assign(st, { at, n: 0 }); if (tap(tries[st.n % 2], 0.35)) st.n++; };
+  const creep = (g, on, tap) => { if (g.player.crouching !== on) tap('KeyC', 0.7); };
+  K[id + '/street'] = ({ g, tap, walk, hold }) => {
+    const n = man(g, 'guard'), door = { x: -43.4, y: g.player.position.y, z: 262 }; if (n?.hostile) return false; if (!n && !g.npcs.list.some((q) => q.id === 'guard')) return false;
+    if (g.interact.current?.id === 'xdoor') { hold(); return tap('KeyE', 0.8); } const P = g.player.position, hide = { x: -62, y: P.y, z: 257 }; if (!n || (n.position.x > -34 && n.position.z < 262) || Math.hypot(P.x + 43.4, P.z - 262) < 6) return walk(door, 'door'); if (walk(hide, 'hide', false, 1.2) < 1.2) hold();
+  };
+  K[id + '/lines'] = ({ g, tap, walk, hold }) => { const b = g.missions.run.data.board?.state; if (!b) return false; hold(); if (b.busy || b.phase === 'off' || b.phase === 'end') return; if (b.phase === 'find' && b.calls < 4) return; choose(b.at, b.phase === 'find' ? b.best : b.kaka, b.p.map((q) => ({ x: q.x * 160, y: q.y * 90 })), tap); };
+  K[id + '/order'] = ({ g, tap, hold }) => { const o = g.missions.run.data.order?.state; if (!o) return false; hold(); if (!o.on) return; const fa = window.__sheet === 'fa', to = o.words.findIndex((w) => w.fa === fa && w.bad >= 0 && !w.got); if (to >= 0) choose(o.at, to, o.words.map((w) => w.r), tap); };
+  K[id + '/relief'] = ({ g, tap, walk, hold }) => {
+    const P = g.player.position, men = ['relief1', 'relief2'].map((n) => man(g, n)).filter(Boolean), at = (x, z) => ({ x: X0 + x, y: P.y, z: Z0 + z }); if (men.some((n) => n.hostile)) return false; if (!g.ui.marks.get('goal') || g.interact.current?.id === 'xlight') return g.interact.current?.id === 'xlight' ? tap('KeyE', 0.8) : hold();
+    if (document.querySelector('.b-obj').innerText.startsWith('Put out')) return walk(at(4.9, 0.2), 'light', false, 0.4); if (g.interact.current?.id === 'xout') { hold(); return tap('KeyE', 0.8); }
+    const S = (window.__out ??= { k: 0 }), way = [[3, -2.6], [-1, -2.6], [-1, 0.2]]; if (S.k < 3) { if (walk(at(...way[S.k]), 'aisle' + S.k, true, 0.5) < 0.5) S.k++; return; } creep(g, true, tap); if (S.k === 3) { hold(); if (men.length < 2 || men.some((n) => n.position.z - Z0 > 0.6) || Math.hypot(men[1].position.x - X0 + 4.6, men[1].position.z - Z0 - 2.9) < 1) return; S.k = 4; } if (S.k === 4) { if (walk(at(-1, 2.8), 'aisle4', false, 0.5) < 0.5) S.k = 5; return; } walk(at(-5, 2.9), 'aisle5', false, 0.4);
+  };
+};
+/** Pictures of the moments that count, once each. */
+export const look = async (t, s, seen) => { const k = await t.ev(() => { const r = window.__bot.run(), b = r?.data.board?.state, o = r?.data.order?.state; return b ? 'map-' + b.phase + Math.min(4, b.calls) : o ? 'order' + o.words.filter((w) => w.got).length : window.__game.npcs.list.some((n) => n.id === 'relief1') ? 'relief' : ''; }); const n = k || s.s.replace('/', '-') + '-' + s.o.slice(0, 14).replace(/\W/g, ''); if (seen.has(n)) return; seen.add(n); await t.shot(n); };
+/** He is beaten in the dark room. */
+export const lose = async (t) => { await t.open(`qa&mission=${ID}&step=4`); await t.until('the men are there', () => window.__game.npcs.list.some((n) => n.id === 'relief1'), 90); await t.ev(() => window.__game.player.damage(999)); };
+/** Extra tests: he runs away from the exchange; the Dari sheet alone solves the order; Latif leads. */
+export const jobs = {
+  ['far-' + ID]: async (t) => { await t.open(`qa&mission=${ID}&step=1`); await t.until('the street', () => window.__game.missions.run?.data.out, 60); await t.nap(2); await t.ev(() => window.__game.player.teleport(-60, -20, 0)); await t.failure('far', 40, /too far/); },
+  ['dari-' + ID]: async (t) => { await t.open(`qa&mission=${ID}&step=3`); await t.autopilot(bots); await t.ev(() => { window.__sheet = 'fa'; }); const ok = await t.until('the Dari sheet is enough', () => { if (window.__bot.scene()) window.__bot.tap('Enter'); return window.__bot.step().endsWith('/relief'); }, 200); t.ok('solved with the Dari sheet', !!ok); },
+};

@@ -34,7 +34,7 @@ export class Board {
   private end() { if (!this.call) return; for (const q of this.call) this.light(q, false); this.svg.textContent = ''; this.call = null; this.left = 1.5; }
   private know(c: (typeof this.cells)[0]) { if (c.known) return; c.known = true; c.n.textContent = c.p.name[0]; if (this.m.g.settings.dari) { const f = el('span', 'fa', c.e, c.p.name[1]); f.style.marginTop = '-1px'; } }
   /** Lets him play; resolves when the line is found, or the two are joined. */
-  async play(phase: 'find' | 'join') { this.phase = phase; this.t = this.wrong = 0; if (phase === 'join') { this.s.tell(null); this.s.keys([[WASD, BOARD.choose], [['E'], BOARD.join]]); this.cell('kaka').e.classList.add('ring'); this.know(this.cell('kaka')); } await this.m.guard(new Promise<void>((ok) => (this.done = ok))); this.phase = 'off'; }
+  async play(phase: 'find' | 'join') { this.phase = phase; this.t = this.wrong = 0; if (phase === 'join') { this.s.tell(BOARD.kaka, 'good'); this.s.keys([[WASD, BOARD.choose], [['E'], BOARD.join]]); this.cell('kaka').e.classList.add('ring'); this.know(this.cell('kaka')); } await this.m.guard(new Promise<void>((ok) => (this.done = ok))); this.phase = 'off'; }
   private tick(dt: number) {
     const { m, s } = this, g = m.g; s.tick(); if (g.paused || g.ui.blocking) return; this.t += this.phase === 'off' ? 0 : dt; this.hold = Math.max(0, this.hold - dt);
     /* the calls go on by themselves while Qader is looked for */
