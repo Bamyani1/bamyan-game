@@ -1,3 +1,4 @@
+import type { Pair } from '../../core/read';
 import type { Slot, Wear } from '../../actors/outfits';
 import type { Look } from '../../vehicles/specs';
 import { lot, type Bags } from './market';
@@ -9,11 +10,11 @@ export interface Ride { id: string; look: Look; color: number; hp: number; x: nu
 export type Kit = 'bags' | 'bar';
 export interface Cloth { id: string; name: string; dari?: string; /** afghani; 0: his from the start */ price: number }
 /** Clothes, by the part of the body. Prices are the game's own, like the wages in it. The ids are those of actors/outfits.ts. */
-export const CLOTHES: { slot: Slot; title: string; list: Cloth[] }[] = [
-  { slot: 'suit', title: 'Shirt and trousers', list: [{ id: 'beige', name: 'Beige', price: 0 }, { id: 'white', name: 'White', price: 350 }, { id: 'blue', name: 'Light blue', price: 350 }, { id: 'olive', name: 'Olive', price: 350 }, { id: 'grey', name: 'Grey', price: 400 }] },
-  { slot: 'over', title: 'Waistcoat and coat', list: [{ id: 'none', name: 'Nothing over it', price: 0 }, { id: 'brown', name: 'Brown waistcoat', dari: 'واسکت نصواری', price: 0 }, { id: 'black', name: 'Black waistcoat', dari: 'واسکت سیاه', price: 300 }, { id: 'coat', name: 'Wool coat', dari: 'بالاپوش پشمی', price: 650 }, { id: 'chapan', name: 'Striped chapan', dari: 'چپن راه‌راه', price: 1200 }] },
-  { slot: 'head', title: 'Hat', list: [{ id: 'bare', name: 'No hat', price: 0 }, { id: 'pakol', name: 'Brown pakol', dari: 'پکول نصواری', price: 180 }, { id: 'pakol_grey', name: 'Grey pakol', dari: 'پکول خاکستری', price: 200 }] },
-  { slot: 'scarf', title: 'Scarf', list: [{ id: 'none', name: 'No scarf', price: 0 }, { id: 'check', name: 'Checked', dari: 'دستمال چارخانه', price: 0 }, { id: 'wine', name: 'Wine red', dari: 'دستمال سرخ تیره', price: 120 }, { id: 'green', name: 'Green', dari: 'دستمال سبز', price: 120 }, { id: 'dark', name: 'Dark grey', dari: 'دستمال خاکستری', price: 120 }] },
+export const CLOTHES: { slot: Slot; title: string; dari: string; list: Cloth[] }[] = [
+  { slot: 'suit', title: 'Shirt and trousers', dari: 'پیراهن و تنبان', list: [{ id: 'beige', name: 'Beige', price: 0 }, { id: 'white', name: 'White', price: 350 }, { id: 'blue', name: 'Light blue', price: 350 }, { id: 'olive', name: 'Olive', price: 350 }, { id: 'grey', name: 'Grey', price: 400 }] },
+  { slot: 'over', title: 'Waistcoat and coat', dari: 'واسکت و بالاپوش', list: [{ id: 'none', name: 'Nothing over it', price: 0 }, { id: 'brown', name: 'Brown waistcoat', dari: 'واسکت نصواری', price: 0 }, { id: 'black', name: 'Black waistcoat', dari: 'واسکت سیاه', price: 300 }, { id: 'coat', name: 'Wool coat', dari: 'بالاپوش پشمی', price: 650 }, { id: 'chapan', name: 'Striped chapan', dari: 'چپن راه‌راه', price: 1200 }] },
+  { slot: 'head', title: 'Hat', dari: 'کلاه', list: [{ id: 'bare', name: 'No hat', price: 0 }, { id: 'pakol', name: 'Brown pakol', dari: 'پکول نصواری', price: 180 }, { id: 'pakol_grey', name: 'Grey pakol', dari: 'پکول خاکستری', price: 200 }] },
+  { slot: 'scarf', title: 'Scarf', dari: 'دستمال', list: [{ id: 'none', name: 'No scarf', price: 0 }, { id: 'check', name: 'Checked', dari: 'دستمال چارخانه', price: 0 }, { id: 'wine', name: 'Wine red', dari: 'دستمال سرخ تیره', price: 120 }, { id: 'green', name: 'Green', dari: 'دستمال سبز', price: 120 }, { id: 'dark', name: 'Dark grey', dari: 'دستمال خاکستری', price: 120 }] },
 ];
 export const hasCloth = (o: Own | undefined, slot: Slot, c: Cloth) => !c.price || !!o?.closet?.includes(`${slot}:${c.id}`);
 /** Friends pay a little less: 2 % for each step of friendship, 10 % at most. */
@@ -24,6 +25,8 @@ export function clothOffer(day: number): string { if (day < 1) return ''; const 
 export const clothPrice = (slot: Slot, c: Cloth, day: number, cold: number, friend: number) => forFriend(c.price * (clothOffer(day) === `${slot}:${c.id}` ? 0.75 : 1) * (slot === 'over' && c.price > 500 && cold < 0.1 && day > 0 ? 0.85 : 1), friend);
 /** How warm he is dressed, 0 to 1. */
 export const warmth = (w: Wear) => Math.min(1, ({ none: 0, brown: 0.2, black: 0.2, coat: 0.65, chapan: 0.75 } as Record<string, number>)[w.over] + (w.head === 'bare' ? 0 : 0.2) + (w.scarf === 'none' ? 0 : 0.1));
+/** The colours of vehicles and clothes in Dari. */
+export const COLOUR: Record<string, string> = { Beige: 'کریمی', White: 'سفید', 'Light blue': 'آبی روشن', Olive: 'زیتونی', Grey: 'خاکستری', Black: 'سیاه', Red: 'سرخ', Blue: 'آبی', Green: 'سبز', Yellow: 'زرد', Sand: 'ریگی', Silver: 'نقره‌ای', Turquoise: 'فیروزه‌ای', 'Dark green': 'سبز تیره', 'Dark red': 'سرخ تیره', 'Dark blue': 'آبی تیره', 'Pale grey': 'خاکستری روشن', 'Slate blue': 'آبی خاکستری', 'Rust red': 'سرخ زنگاری', 'Nothing over it': 'بی واسکت', 'No hat': 'سرلچ', 'No scarf': 'بی دستمال' };
 export interface Model { look: Look; name: string; dari: string; price: number; colors: [string, number][] }
 /** What the vehicle seller has. */
 export const MODELS: Model[] = [
@@ -50,17 +53,17 @@ export const paintCost = (look: string) => Math.max(50, Math.round((modelOf(look
 export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(look).price * 0.015) / 10) * 10);
 /** Afghani for a wash. With less dirt than CLEAN passengers pay more. */ export const WASH = 20, CLEAN = 0.4;
 /** What can be added, and which vehicles it fits. The jeep has a bar from the factory, and a three-wheeler has nothing to fix one to. */
-export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => string; price: (l: string) => number; note: string }[] = [
-  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? 'Saddlebags' : 'Stronger springs'), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: 'It carries more bags now, and carries them better.' },
-  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => 'Steel front bar', price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: 'A knock at the front does half the damage and leaves smaller dents.' },
+export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => Pair; price: (l: string) => number; note: Pair }[] = [
+  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? ['Saddlebags', 'خورجین'] : ['Stronger springs', 'فنرهای محکم‌تر']), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: ['It carries more bags now, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'] },
+  { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => ['Steel front bar', 'میله آهنی پیش روی'], price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: ['A knock at the front does half the damage and leaves smaller dents.', 'تکر از پیش روی نیم آن خرابی می‌کند و قُری‌اش خردتر است.'] },
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 /** Afghani to have one of his vehicles brought to the workshop. */ export const FETCH = 100;
 /** Afghani for the house, and the part he can pay at a time. */ export const HOUSE = 18000, PART = 1000;
 /** What can be added to the house. */
-export const EXTRAS: { id: Extra; name: string; dari: string; price: number; note: string }[] = [
-  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: 'Room for 40 bags. Potatoes are cheap in autumn and expensive in winter.' },
-  { id: 'hens', name: 'Five hens', dari: 'پنج مرغ', price: 400, note: 'Fresh eggs while you are out.' },
-  { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: 'Travellers sleep in the store room and pay you.' },
+export const EXTRAS: { id: Extra; name: string; dari: string; price: number; note: Pair }[] = [
+  { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: ['Room for 40 bags. Potatoes are cheap in autumn and expensive in winter.', 'جای ۴۰ بوجی. کچالو در تیرماه ارزان است و در زمستان قیمت.'] },
+  { id: 'hens', name: 'Five hens', dari: 'پنج مرغ', price: 400, note: ['Fresh eggs while you are out.', 'تا که بیرون استی، تخم تازه.'] },
+  { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: ['Travellers sleep in the store room and pay you.', 'مسافرها در گدام خو می‌شوند و پیسه می‌دهند.'] },
 ];
 /** One round at home, in seconds that he plays: eggs and rent, and how much waits for him at most. */ export const ROUND = 600, EGGS = 3, RENT = 80, LIMIT = 5;
