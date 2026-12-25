@@ -3407,6 +3407,117 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | عنایت نوشته | Enayat wrote | Wrong Number |
 | لین‌هایی که زنگ زدی | Lines tried | Wrong Number |
 | چند بار ترا دیدند | Times seen | Wrong Number |
+| بیست‌وسه نفر در گرد و خاک | Twenty-Three in the Dust | Twenty-Three in the Dust |
+| چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر. | Noon, a dust storm. Lead twenty-three wanted people from the school to the caves. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لیست است. سموچ‌های صخره را هیچ‌کس نمی‌پالد. | Commander Qader's men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر. | Commander Qader's men search house by house. Take 23 people through the dust to the caves. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های من، یک داکتر. | Commander Qader's men search every house for twenty-three people: my teachers, a doctor. | Twenty-Three in the Dust |
+| همه اینجا استند. کجا پت شویم؟ | They are all here. Where can we hide? | Twenty-Three in the Dust |
+| در سموچ‌ها. آنجا را هیچ‌کس نمی‌پالد. | In the caves. Nobody searches there. | Twenty-Three in the Dust |
+| توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر در این گرد کور است. | Their gun on Yurt Hill sees the whole field. But in this dust it is blind. | Twenty-Three in the Dust |
+| همه این ریسمان را می‌گیرند. تو پیش برو. | Everybody holds this rope. You go first. | Twenty-Three in the Dust |
+| دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید. | Last night I put up six poles with empty tins. The wind shakes them. Go where it rattles. | Twenty-Three in the Dust |
+| گرگک پیش از ما به هر پایه می‌رود و زوزه می‌کشد. از پشتش می‌رویم. | Gorgak runs ahead to every pole and howls. We follow him. | Twenty-Three in the Dust |
+| باد کم شد. گرد تُنُک می‌شود! همه بشینید! | The wind drops. The dust gets thin! Everybody down! | Twenty-Three in the Dust |
+| گرد پس آمد. بخیزید، برویم! | The dust is back. Up, and on! | Twenty-Three in the Dust |
+| توپ کسی را دید. بشینید، بشینید! | The gun has seen somebody. Down, down! | Twenty-Three in the Dust |
+| به یک دست ریسمان را گرفته‌ام، به دست دیگر کتاب حاضری را. | I hold the rope with one hand and the class book with the other. | Twenty-Three in the Dust |
+| از اینجا دشت باز است. بیست‌وسه نفر سر یک ریسمان بسیار است. در سه گروپ تیر می‌شویم. | From here the field is open. Twenty-three people on one rope are too many. We cross in three groups. | Twenty-Three in the Dust |
+| تو ریسمان را تا پایه دیگر ببر و بسته کن. باز گروپ‌ها را یکی پس از دیگر صدا کن. | You take the rope to the next pole and tie it. Then you call the groups, one after the other. | Twenty-Three in the Dust |
+| ریسمان را دو بار کش کن: یک گروپ می‌آید. یک بار کش کن: می‌شینند. | Pull the rope twice: a group comes. Pull it once: they lie down. | Twenty-Three in the Dust |
+| گرد تنک می‌شود و هنوز سر ریسمان استند. یک بار کش کن! | It gets thin and they are still on the rope. Pull once! | Twenty-Three in the Dust |
+| این گروپ اول بود. هشت نفر، و کفش هیچ‌کس گم نشد. | That was the first group. Eight people, and nobody lost his shoes. | Twenty-Three in the Dust |
+| مه نفر آخر استم. هر بیست‌وسه نفر اینجاست. | I am the last. All twenty-three are here. | Twenty-Three in the Dust |
+| حالا سرک می‌آید. موترهای‌شان در آن می‌گردد. پیش از دیدن صدایش را می‌شنوی. | Now comes the road. Their trucks drive on it. You hear them before you see them. | Twenty-Three in the Dust |
+| صدای موتر! حالا هیچ‌کس سر سرک نباشد! | An engine! Nobody on the road now! | Twenty-Three in the Dust |
+| تیر شد. برو. | It is past. Go on. | Twenty-Three in the Dust |
+| صبر کن. بیست‌ودو نفر می‌شمارم. بابه حبیب نیست. | Wait. I count twenty-two. Baba Habib is missing. | Twenty-Three in the Dust |
+| زنگ مکتب ما پیشش است. گوش کن، می‌زند! | He has our school bell with him. Listen, he rings it! | Twenty-Three in the Dust |
+| مه اینجا استم! کتاب از دستم افتاد، باز ریسمان گم شد. | I am here! The book fell out of my hand, and then the rope was gone. | Twenty-Three in the Dust |
+| بازویم را بگیر، بابه. حالا زنگ را نزن. | Hold my arm, Baba. Leave the bell quiet now. | Twenty-Three in the Dust |
+| چهل سال برای مکتب زدمش. زانویم پیر است، مگر می‌آیم. | Forty years I rang it for the school. My knee is old, but I come. | Twenty-Three in the Dust |
+| چهار پیره‌دار صدای زنگ را شنیدند. در گرد راه را گم کرده‌اند و این طرف می‌آیند. بشین و شور نخور! | Four guards heard the bell. They are lost in the dust and come this way. Sit down and keep still! | Twenty-Three in the Dust |
+| سرک کجاست؟ هیچ چیز نمی‌بینم! | Where is the road? I see nothing! | Twenty-Three in the Dust |
+| صدای یک زنگ بود. همین‌جاها. | There was a bell. Here, somewhere. | Twenty-Three in the Dust |
+| یک ریسمان. اینجا ریسمان است! کسی اینجاست! | A rope. Here is a rope! Somebody is here! | Twenty-Three in the Dust |
+| ما را یافتند! تفنگ را بگیر. گرگک بوی‌شان را می‌گیرد، طرفی سیل کن که او می‌بیند! | They have found us! Take the rifle. Gorgak smells them, look where he looks! | Twenty-Three in the Dust |
+| این آخری‌شان بود. کسی افگار است؟ نی؟ پس همه بخیزید. | That was the last one. Is anybody hurt? No? Then up, all of you. | Twenty-Three in the Dust |
+| حالا همه با هم سر یک ریسمان. سموچ‌ها آن بالاست، پشت سه پایه دیگر. | All together on one rope now. The caves are up there, behind three more poles. | Twenty-Three in the Dust |
+| گرد و خاک خلاص می‌شود! آسمان که آبی شد، توپ تمام این بلندی را می‌بیند. زود شو! | The storm is ending! When the sky is blue, the gun sees this whole slope. Hurry! | Twenty-Three in the Dust |
+| دروازه سموچ آنجاست! درون شوید، همه درون! | There is the door of the cave! In, all of you, in! | Twenty-Three in the Dust |
+| بیست‌وسه. هر نام را خواندم، و هر کس گفت: حاضر. | Twenty-three. I have read out every name, and every one said: here. | Twenty-Three in the Dust |
+| ما در سموچ‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است. | We sleep in the caves next to this one. And tomorrow at eight there is school. | Twenty-Three in the Dust |
+| و این خانه از ماست. از اینجا می‌جنگیم. | And this room is ours. From here we fight. | Twenty-Three in the Dust |
+| در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود. | We played here as boys, you and I and Qader. He was always the king. | Twenty-Three in the Dust |
+| این سیم از کیست؟ نو است. از بین سنگ بالا می‌رود. | Whose wire is this? It is new. It goes up through the rock. | Twenty-Three in the Dust |
+| آن بالا تنها سنگ است، تا طاق کلان. | Up there is only rock, as far as the great niche. | Twenty-Three in the Dust |
+| پس قادر سیم را چی می‌کند؟ | Then what does Qader need a wire for? | Twenty-Three in the Dust |
+| آن‌ها را تا پایه اول ببر | Lead them to the first pole | Twenty-Three in the Dust |
+| ۲۳ نفر از پشتت ریسمان را گرفته‌اند | 23 people hold the rope behind you | Twenty-Three in the Dust |
+| ریسمان را تا پایه دیگر ببر | Take the rope to the next pole | Twenty-Three in the Dust |
+| طرف صدای قطی‌ها برو | Go where the tins rattle | Twenty-Three in the Dust |
+| اول سرش را با {E} بگیر | First take its end with {E} | Twenty-Three in the Dust |
+| ریسمان را به پایه بسته کن | Tie the rope to the pole | Twenty-Three in the Dust |
+| پیش پایه {E} را بزن | Press {E} at the pole | Twenty-Three in the Dust |
+| هر سه گروپ را تیر کن | Bring the three groups over | Twenty-Three in the Dust |
+| اینجا: (…) از ۲۳ نفر | Here: (…) of 23 | Twenty-Three in the Dust |
+| اینجا: ۱ از ۲۳ نفر | Here: 1 of 23 | Twenty-Three in the Dust |
+| اینجا: false از ۲۳ نفر | Here: false of 23 | Twenty-Three in the Dust |
+| بابه حبیب را پیدا کن | Find Baba Habib | Twenty-Three in the Dust |
+| طرف صدای زنگش برو | Follow the sound of his bell | Twenty-Three in the Dust |
+| او را پیش دیگرها ببر | Bring him to the others | Twenty-Three in the Dust |
+| از پشتت می‌آید | He walks behind you | Twenty-Three in the Dust |
+| بشین و شور نخور تا پیره‌دارها تیر شوند | Sit down and keep still until the guards are past | Twenty-Three in the Dust |
+| {C}: بشین | {C}: sit down | Twenty-Three in the Dust |
+| پیره‌دارها را ایستاد کن | Stop the guards | Twenty-Three in the Dust |
+| (…) نفر مانده | (…) left | Twenty-Three in the Dust |
+| ۱ نفر مانده | 1 left | Twenty-Three in the Dust |
+| false نفر مانده | false left | Twenty-Three in the Dust |
+| آن‌ها را به سموچ‌ها ببر | Lead them up to the caves | Twenty-Three in the Dust |
+| اول ریسمان را با {E} بگیر | First take the rope with {E} | Twenty-Three in the Dust |
+| پایه (…) از ۶ | Pole (…) of 6 | Twenty-Three in the Dust |
+| پایه ۱ از ۶ | Pole 1 of 6 | Twenty-Three in the Dust |
+| پایه false از ۶ | Pole false of 6 | Twenty-Three in the Dust |
+| همه را درون سموچ ببر | Get everybody into the cave | Twenty-Three in the Dust |
+| در امان: (…) از ۲۳ نفر | Safe: (…) of 23 | Twenty-Three in the Dust |
+| در امان: ۱ از ۲۳ نفر | Safe: 1 of 23 | Twenty-Three in the Dust |
+| در امان: false از ۲۳ نفر | Safe: false of 23 | Twenty-Three in the Dust |
+| ریسمان را بسته کن | Tie the rope | Twenty-Three in the Dust |
+| ریسمان را بگیر | Take the rope | Twenty-Three in the Dust |
+| دو بار کش کن: گروپ دیگر بیاید | Pull twice: the next group comes | Twenty-Three in the Dust |
+| دو بار کش کن: بروید | Pull twice: go on | Twenty-Three in the Dust |
+| یک بار کش کن: همه بشینید | Pull once: everybody down | Twenty-Three in the Dust |
+| بالایش کن | Help him up | Twenty-Three in the Dust |
+| طرف نشانی پیش رویت برو. پایه آنجاست، و گرگ هم آنجا منتظر است. | Go to the light mark ahead of you. There stands the pole, and the wolf waits there. | Twenty-Three in the Dust |
+| پیش پایه برو و سر ریسمان را بگیر. | Go to the pole and take the end of the rope. | Twenty-Three in the Dust |
+| پیش پایه استی. ریسمان را به آن بسته کن. | You are at the pole. Tie the rope to it. | Twenty-Three in the Dust |
+| پیش پایه ایستاد شو و ریسمان را دو بار کش کن. باز گروپ دیگر می‌آید. | Stand at the pole and pull the rope twice. Then the next group comes. | Twenty-Three in the Dust |
+| پیش نشانی نشسته و زنگ می‌زند. پیشش برو و بالایش کن. | He sits at the mark, and he rings. Go to him and help him up. | Twenty-Three in the Dust |
+| با او پس به پایه سوم بیا. | Come back to pole three with him. | Twenty-Three in the Dust |
+| پشت سنگ‌های پایه بمان. نشانی‌های سرخ پیره‌دارها استند. | Stay behind the stones of the pole. The red marks are the guards. | Twenty-Three in the Dust |
+| در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست. | Up the slope to the mark! The door of the cave is there. | Twenty-Three in the Dust |
+| پایه (…) | Pole (…) | Twenty-Three in the Dust |
+| پایه ۱ | Pole 1 | Twenty-Three in the Dust |
+| پایه false | Pole false | Twenty-Three in the Dust |
+| زنگ | The bell | Twenty-Three in the Dust |
+| سموچ | The cave | Twenty-Three in the Dust |
+| {C}: بشین. هر کس که پشتت است هم می‌شیند | {C}: sit down. Everybody behind you does the same | Twenty-Three in the Dust |
+| {C}: بخیز و برو | {C}: stand up and go on | Twenty-Three in the Dust |
+| {Shift} را بگیر تا تیزتر بروی | Hold {Shift} to go faster | Twenty-Three in the Dust |
+| {RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی | Hold {RightClick} to aim, {Click} to shoot | Twenty-Three in the Dust |
+| گرد: پت‌تان می‌کند | Dust: it hides you | Twenty-Three in the Dust |
+| توپ یک نفر ایستاد را می‌بیند | The gun sees somebody standing | Twenty-Three in the Dust |
+| یک موتر می‌آید | A truck comes | Twenty-Three in the Dust |
+| گرد و خاک خلاص می‌شود | The storm is ending | Twenty-Three in the Dust |
+| گرد تنک بود، یک نفر ایستاد بود، و توپ تپه خرگاه‌ها او را دید. | The dust was thin, somebody was standing, and the gun on Yurt Hill saw it. | Twenty-Three in the Dust |
+| باد که کم شد، زود همه را بنشان. | When the wind drops, sit everybody down at once. | Twenty-Three in the Dust |
+| موتر سر سرک با نفرهایت روبه‌رو شد. | The truck met your people on the road. | Twenty-Three in the Dust |
+| صدای موتر را که شنیدی، تا تیر شدنش هیچ‌کس را سر سرک نمان. | When you hear an engine, keep everybody off the road until it is past. | Twenty-Three in the Dust |
+| پیش از آنکه همه درون سموچ شوند هوا صاف شد. | The air was clear before all were in the cave. | Twenty-Three in the Dust |
+| در بلندی آخر ایستاد نشو. {Shift} را بگیر تا تیزتر بروی. | Do not stop on the last slope. Hold {Shift} to go faster. | Twenty-Three in the Dust |
+| پشت سنگ‌های پایه بمان و بگذار بیایند. آن‌ها هم دورتر از تو نمی‌بینند. | Stay behind the stones of the pole and let them come. They see no further than you. | Twenty-Three in the Dust |
+| در سموچ‌ها در امان | Safe in the caves | Twenty-Three in the Dust |
+| فیرهای توپ | Shots of the gun | Twenty-Three in the Dust |
 | پنجاه و پنج و سی و هشت | Fifty-Five and Thirty-Eight | 09_cliff |
 | مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی. | Take the explosives out of the Buddha cliff at night, without one shot. | 09_cliff |
 | قادر می‌گوید: اگر مردم بخیزند، کوه بودا را می‌پراند. امشب باید مواد انفجاری او بی‌خطر شود، بی یک مرمی. | Qader says: if the valley rises, he blows up the Buddha cliff. Tonight his explosives must become harmless, without a shot. | 09_cliff |
@@ -3506,7 +3617,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیش صندوق زانو بزن | Kneel at the box | 09_cliff |
 | از پشت محکمش بگیر | Hold him from behind | 09_cliff |
 | پیره‌دار متوجه می‌شود | A guard notices you | 09_cliff |
-| ریسمان را بگیر | Take the rope | 09_cliff |
 | آله | The tester | 09_cliff |
 | سموچ کهنه ما | Our old cave | 09_cliff |
 | صندوق | Box | 09_cliff |
