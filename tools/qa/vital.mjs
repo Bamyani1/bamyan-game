@@ -1,4 +1,4 @@
-// Signs of life on one person, without the game: node tools/qa/vital.mjs <outdir> [faces,rest,pant,cold,start,hurt,heart,thighs,hips,side,rub,brow,words] [--model hero] [--every 0.25]
+// Signs of life on one person, without the game: node tools/qa/vital.mjs <outdir> [faces,rest,pant,cold,start,hurt,heart,hips,side,rub,words] [--model hero] [--every 0.25]
 // A sheet of pictures for each scene: the face from near and the whole body; `faces` shows every expression once.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const [, , out = 'work/vital', want = 'faces,rest,pant,cold,start,hurt', ...more] = process.argv; fs.mkdirSync(out, { recursive: true }); const ROOT = path.resolve(import.meta.dirname, '../..'), opt = (n, d) => { const i = more.indexOf('--' + n); return i < 0 ? d : more[i + 1] ?? true; };

@@ -18,13 +18,11 @@ const SCENES: Record<string, { secs: number; each(t: number, dt: number, r: Rig)
   cold: { secs: 8, each(_t, _dt, r) { r.vital.cold = 1; } },
   start: { secs: 3, each(t, dt, r) { if (t >= 0.5 && t < 0.5 + dt) r.vital.startle(1, 0.3, 1); } },
   hurt: { secs: 5, each(t, dt, r) { const v = r.vital; if (t >= 0.5 && t < 0.5 + dt) v.pain = 1; v.pain *= Math.exp(-dt / 1.6); } },
-  /** hands that say something: on the heart, on the thighs, on the hips, on the hurt side, rubbed and blown into, across the brow */
+  /** hands that say something: on the heart, on the hips, on the hurt side, rubbed and blown into */
   heart: { secs: 3, each(t, _dt, r) { const w = env(t, 0.4, 1.9); sign(r, 1, w, t - 0.4); r.vital.bow = 0.1 * w; r.vital.nod = 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.7) / 0.6))) ** 2; } },
-  thighs: { secs: 4, each(t, _dt, r) { const w = env(t, 0.3, 3); r.vital.air = 1; r.vital.spent = w; sign(r, 2, w, t); } },
   hips: { secs: 4, each(t, _dt, r) { r.vital.air = 0.6; sign(r, 3, env(t, 0.3, 3), t); } },
   side: { secs: 4, each(t, _dt, r) { const w = env(t, 0.3, 3); r.vital.pain = 0.5 * w; r.vital.bow = 0.13 * w; sign(r, 4, w, t); } },
   rub: { secs: 4.5, each(t, _dt, r) { r.vital.cold = 0.8; const w = env(t, 0.3, 3.8), u = t - 0.3, b = sm((u - 1.7) / 0.5) * (1 - sm((u - 3.1) / 0.4)) * w; sign(r, 5, w, u); r.vital.say.round = b * 0.85; r.vital.say.open = b * 0.2; } },
-  brow: { secs: 3, each(t, _dt, r) { sign(r, 6, env(t, 0.3, 1.8), t - 0.3); } },
   /** a line of Dari, letter by letter */
   words: { secs: 5, each(t, dt, r) { const l = { text: 'Peace, uncle. Is the bread fresh today?', dari: 'سلام کاکا. نان امروز تازه است؟', t }; r.talk = said.step(l, 4.6, dt) ? 1 : 0; r.words = said.mouth; } },
 };

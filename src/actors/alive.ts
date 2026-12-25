@@ -52,7 +52,7 @@ export class Vital {
   /** Bends for chest, shoulders, neck and head, added to whatever pose he is in. `put` adds to a bone that is set anew each frame, `set` is for those nobody else bends. */
   bend(put: Give, set: Give) {
     const a = clamp(this.air), amp = 0.3 + 0.7 * a, c = this.chest - 0.45, cold = clamp(this.cold), s = this.started * this.sp, sp = this.spent, t = this.t;
-    const tr = this.burst * (0.6 + 0.4 * Math.sin(t * 3.1)), sh = tr * Math.sin(t * TAU * 9.3), sh2 = tr * Math.sin(t * TAU * 11.1 + 1);
+    const tr = this.burst * (0.6 + 0.4 * Math.sin(t * 3.1)), sh = tr * Math.sin(t * TAU * 6.3), sh2 = tr * Math.sin(t * TAU * 7.6 + 1);
     // the chest opens when he breathes in; neck and head hold against it, less so when he pants
     const s1 = -0.02 * amp * c + cold * 0.05 + s * 0.05 + sp * 0.14 + this.bow * 0.5, s2 = -0.042 * amp * c + cold * 0.06 + s * 0.11 + sp * 0.12 + this.bow * 0.5, nk = 0.03 * amp * c * (1 - 0.3 * a) + cold * 0.05 + s * 0.1 - sp * 0.02 + this.nod * 0.4, hd = 0.026 * amp * c * (1 - 0.6 * a) + s * 0.08 - sp * 0.1 + a * 0.05 * (1 - sp) + this.nod * 0.6;
     const away = s * 0.16, roll = -this.sx * away, yaw = sh * 0.012;
