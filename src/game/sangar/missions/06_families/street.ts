@@ -37,7 +37,7 @@ export function truck(m: Run, i: number, s: number, left = SACKS[i]) { const v =
 const wallGeo = once(() => {
   const o: THREE.BufferGeometry[] = [], r = (k: number) => { const q = Math.sin(k * 127.1) * 43758.5; return q - Math.floor(q); }; let k = 1; for (let row = 0; row < 5; row++) for (const side of [-1, 1]) for (let x = -1.7 + r(k) * 0.12; x < 1.62; ) { const w = 0.24 + r(k++) * 0.24, h = 0.13 + r(k++) * 0.03, b = new THREE.IcosahedronGeometry(1, 1), p = b.attributes.position; for (let i = 0; i < p.count; i++) { const f = (v: number) => Math.sign(v) * Math.abs(v) ** 0.55; p.setXYZ(i, f(p.getX(i)), f(p.getY(i)), f(p.getZ(i))); } b.computeVertexNormals(); b.scale(w / 1.85, h, 0.17 + r(k++) * 0.04).rotateY((r(k++) - 0.5) * 0.3).rotateZ((r(k++) - 0.5) * 0.12).translate(x + w / 2, 0.1 + row * 0.215, side * 0.14); o.push(b); x += w * 0.98; } return mergeGeometries(o)!;
 });
-export const wall = () => mesh(wallGeo(), mats().stone);
+export const wall = () => mesh(wallGeo(), mats().plaster);
 /** No house, no water and no steep ground at this point. */
 const open = (g: Game, x: number, z: number) => { const f = freeSpot(g, x, z, 2.2); return f.x === x && f.z === z; };
 /** Stone walls beside the street round every place where a truck can stand: from one to the next a crouching man is covered. Kept for the search for cover. */
@@ -47,6 +47,6 @@ export function walls(m: Run) {
   } return out;
 }
 /** Behind which wall he waits: near the guarded trucks, but not so near that they see him. `from`: metres down the road of what is guarded. */
-export function hideout(m: Run, from: number[], near = 48): Spot {
-  const L = line(m), W = walls(m), P = from.map((s) => L.at(s)), far = (q: Spot) => Math.min(...P.map((p) => flat(p, q))); const w = [...W].filter((q) => far(q) >= near).sort((a, b) => far(a) - far(b))[0] ?? W[0], t = P.sort((a, b) => flat(a, w) - flat(b, w))[0] ?? L.at(0), a = Math.atan2(t.x - w.x, t.z - w.z), side = Math.cos(a - w.yaw) > 0 ? -1 : 1; const x = w.x + Math.sin(w.yaw) * 0.95 * side, z = w.z + Math.cos(w.yaw) * 0.95 * side; return { x, z, y: m.g.world.floorAt(x, z), yaw: a };
+export function hideout(m: Run, from: number[], near = 48, to: { x: number; z: number } | null = null): Spot {
+  const L = line(m), W = walls(m), P = from.map((s) => L.at(s)), far = (q: Spot) => Math.min(...P.map((p) => flat(p, q))), most = (q: Spot) => Math.max(...P.map((p) => flat(p, q))); const w = [...W].filter((q) => far(q) >= near).sort((a, b) => most(a) - most(b))[0] ?? W[0], t = to ?? P.sort((a, b) => flat(a, w) - flat(b, w))[0] ?? L.at(0), a = Math.atan2(t.x - w.x, t.z - w.z), side = Math.cos(a - w.yaw) > 0 ? -1 : 1; const x = w.x + Math.sin(w.yaw) * 0.95 * side, z = w.z + Math.cos(w.yaw) * 0.95 * side; return { x, z, y: m.g.world.floorAt(x, z), yaw: a };
 }
