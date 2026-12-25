@@ -2,3 +2,6 @@
 set -e; D=$(cd "$(dirname "$0")" && pwd); A=$D/../../../public/assets/characters; mkdir -p "$WORK/ao"; export WORK NODE_LIBS
 for f in ${*:-h_short h_curly h_dark h_goatee h_old h_beard h_turban h_wool man_a man_b man_c elder_man looter_a looter_b police boy girl w_young w_mother woman_a woman_b woman_c}; do node "$D/open.mjs" "$SRC/$f.glb" "$WORK/ao/$f"; "$BPY" -I "$D/heads.py" "$f" 512 32; python3 -I "$D/gloss.py" "$f" 512; node "$D/tex.mjs" "$A/$f.glb" head_orm="$WORK/ao/${f}_orm.webp"
   case $f in elder_man|police) python3 -I "$D/tone.py" "$WORK/ao/${f}_head_c.webp" "$WORK/ao/${f}_c.webp" 0.6; node "$D/tex.mjs" "$A/$f.glb" head_c="$WORK/ao/${f}_c.webp";; esac; done
+# felt for the caps, woven wool for the shawls; needs the files as they were before
+for f in man_a man_c looter_a h_beard; do O=$WORK/ao/$f; node "$D/open.mjs" "$SRC/$f.glb" "$O"; case $f in man_*) python3 -I "$D/wool.py" "$O.json" shawl "${O}_shawl_c.webp" "${O}_s.webp" "${O}_w.webp"; node "$D/tex.mjs" "$A/$f.glb" shawl_c="${O}_s.webp" shawl_n="${O}_w.webp";; esac
+  python3 -I "$D/wool.py" "$O.json" hat "${O}_hat_c.webp" "${O}_h.webp" "${O}_w.webp"; node "$D/tex.mjs" "$A/$f.glb" hat_c="${O}_h.webp" $([ $f = h_beard ] && echo hat_n="${O}_w.webp"); [ $f = looter_a ] || node "$D/tuck.mjs" "$A/$f.glb" $([ $f = man_c ] && echo 0.034); done

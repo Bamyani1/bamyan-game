@@ -43,7 +43,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 633,
+   "sizeKB": 698,
    "lod1": {
     "file": "man_a_lod1.glb",
     "triangles": 2449,
@@ -82,7 +82,7 @@
    "height": 1.757,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 686,
+   "sizeKB": 699,
    "lod1": {
     "file": "looter_a_lod1.glb",
     "triangles": 2450,
@@ -108,7 +108,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 693,
+   "sizeKB": 752,
    "lod1": {
     "file": "man_c_lod1.glb",
     "triangles": 2449,
@@ -225,7 +225,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 408,
+   "sizeKB": 454,
    "lod1": {
     "file": "h_beard_lod1.glb",
     "triangles": 949,
