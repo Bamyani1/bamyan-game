@@ -35,6 +35,9 @@ export const SOUNDS: Record<string, Sound> = {
   rooster: s('rooster', 0.8, 26, 2, 0.06, 'amb'), dog: s('dog', 0.8, 26, 2, 0.08, 'amb'), sheep: s('sheep', 0.7, 14, 2, 0.08, 'amb'), donkey: s('donkey', 0.8, 26, 2, 0.05, 'amb'),
   ...of('town', { stamp: s('stamp', 0.7, 3, 6, 0.04), speaker_on: s('speaker_on', 0.8, 14, 8, 0.02), speaker_off: s('speaker_off', 0.7, 12, 6, 0.02) }),
   ...of('wolf', { wolf_howl: s('wolf_howl', 1, 30, 9, 0.03), wolf_growl: s('wolf_growl', 0.9, 5, 8, 0.04), wolf_bark: s('wolf_bark', 1, 16, 8, 0.05), wolf_yelp: s('wolf_yelp', 0.8, 8, 8, 0.05), wolf_pant: s('wolf_pant', 0.8, 2.5, 3, 0), wolf_paws: s('wolf_paws', 0.6, 2.5, 1, 0.1) }),
+  // Sangar: guns, wire and tin. A shot carries over half the valley
+  rifle: s('rifle', 1, 0, 10, 0.03), rifle_far: s('rifle_far', 0.75, 40, 8, 0.05), shot_grey: s('shot_grey', 1, 22, 9, 0.05), truck_gun: s('truck_gun', 1, 26, 9, 0.05), bolt: s('bolt', 0.7, 3, 7, 0.04), reload: s('reload', 0.75, 3, 7, 0.02), dry: s('dry', 0.7, 3, 7, 0.03),
+  ricochet: s('ricochet', 0.8, 9, 6, 0.1), whizz: s('whizz', 0.9, 4, 7, 0.1), metal_hit: s('metal_hit', 0.9, 10, 8, 0.08), gun_ready: s('gun_ready', 1, 16, 9, 0.02), wire_cut: s('wire_cut', 0.8, 4, 8, 0.03), line_ring: s('line_ring', 0.8, 7, 9, 0), power_off: s('power_off', 0.8, 0, 8, 0), power_on: s('power_on', 0.7, 0, 8, 0), stone: s('stone', 0.9, 10, 7, 0.08), tin_blow: s('tin_blow', 1, 20, 8, 0.02),
   // Sangar: guns, where bullets land, blasts
   ...of('guns', {
     ...gun('gun_auto', 9, 9), ...gun('gun_rifle', 11, 9), ...gun('gun_long', 12, 9), ...gun('gun_pistol', 7, 9), ...gun('gun_shotgun', 10, 9), ...gun('gun_machine', 11, 9), ...gun('gun_heavy', 15, 9),
