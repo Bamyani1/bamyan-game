@@ -2991,6 +2991,65 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | رویا | Roya | names |
 | علی | Ali | names |
 | عنایت | Enayat | names |
+| ماشیندار | Machine gun | names |
+| بم‌انداز | Grenade launcher | names |
+| مرمی دوباره پوره شد | Ammunition is full again | names |
+| سلاح روی بام موتر | Guns on the roof | names |
+| کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند. | Left click shoots, right click aims, Q changes the gun. | names |
+| {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
+| پیشم بیایین | Come to me | Friends |
+| همین‌جا باشین | Stay here | Friends |
+| آنجا بروین | Go there | Friends |
+| آتش نکنین | Hold fire | Friends |
+| آتش کنین | Open fire | Friends |
+| همه | Everybody | Friends |
+| همراهت | with you | Friends |
+| ایستاده | stays | Friends |
+| در راه | on his way | Friends |
+| کمک می‌کند | helps | Friends |
+| در موتر | in the car | Friends |
+| زخمی است | is hurt | Friends |
+| برده شد | carried off | Friends |
+| (…) را بلند کن | Help (…) up | Friends |
+| 1 را بلند کن | Help 1 up | Friends |
+| (…) زخمی است | (…) is hurt | Friends |
+| 1 زخمی است | 1 is hurt | Friends |
+| پیشش برو و {E} را بزن. | Go to him and press {E}. | Friends |
+| (…) را بردند | (…) was carried off | Friends |
+| 1 را بردند | 1 was carried off | Friends |
+| زنده است، ولی امروز ادامه داده نمی‌تواند. | He lives, but he cannot go on today. | Friends |
+| آنجا | There | Friends |
+| {Z}: اشارهٔ دست به رفیق‌ها. {Z} را بگیر و انتخاب کن | {Z}: arm sign to your friends. Hold {Z} to choose | Friends |
+| آمدم. | Coming. | Friends |
+| پشتت هستم. | Right behind you. | Friends |
+| من همین‌جا هستم. | I stay here. | Friends |
+| اینجا را نگاه می‌کنم. | I keep watch here. | Friends |
+| رفتم. | Going. | Friends |
+| آنجا می‌روم. | I am on my way there. | Friends |
+| رسیدم. | I am in place. | Friends |
+| رسیدم. آرام است. | I am there. All quiet. | Friends |
+| برای من راه نیست. | There is no way through for me. | Friends |
+| تا نگویی، فیر نمی‌کنم. | Not a shot until you say so. | Friends |
+| حالا می‌بینند! | Now they get it! | Friends |
+| مرمی خوردم! بلندم کن! | I am hit! Help me up! | Friends |
+| افتادم! اینجا هستم! | I am down! Over here! | Friends |
+| طاقت کن، پیشت می‌آیم. | Hold on, I am coming to you. | Friends |
+| تشکر برادر. رفته می‌توانم. | Thank you, brother. I can go on. | Friends |
+| سر پای شدم. برو. | I am on my feet. Go on. | Friends |
+| صبر کن، دور مانده‌ام. | Wait, I am far behind. | Friends |
+| بسیار دور رفتی. از پشتت می‌آیم. | You are too far. I come after you. | Friends |
+| برای من جای نیست. از پشتت می‌آیم. | No seat for me. I come after you. | Friends |
+| کسی آنجاست. آرام. | Somebody is there. Quiet. | Friends |
+| ما را دیدند! | They have seen us! | Friends |
+| دیگر نمی‌بینمش. | I cannot see him any more. | Friends |
+| اینجا گیرم کرده‌اند! | They have me pinned here! | Friends |
+| از پهلو می‌روم. | I go round the side. | Friends |
+| سرشان را پایین نگه دار! | Keep them down for me! | Friends |
+| پر می‌کنم! | Loading! | Friends |
+| بم دستی! دور شو! | Grenade! Get away! | Friends |
+| یکی کم شد. | One less. | Friends |
+| زیاد هستند. کمی پس می‌روم. | Too many. I go back a little. | Friends |
+| اینجا کسی نماند. | Nobody left here. | Friends |
 | گرگک | Gorgak | The Night They Came |
 | شبی که آمدند | The Night They Came | The Night They Came |
 | شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
@@ -3215,7 +3274,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | (…) از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | (…) of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
 | undefined گل شد | undefined is dark | Latif's Roof |
 | ۱ از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | 1 of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
-| false از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | false of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
 | وقتی نور سرت نباشد، بدتر فیر می‌کنند. | They shoot worse when no light is on you. | Latif's Roof |
 | یک موتر ماشیندار در راه است | A gun truck is on its way | Latif's Roof |
 | سه دقیقه بعد می‌رسد. به جایی می‌رود که بار آخر ترا دیدند. | It needs three minutes. It drives to where they last saw you. | Latif's Roof |
@@ -3231,7 +3289,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. (…) تا کار می‌کند. | Each pickup that still runs brings two more. (…) still run. | Latif's Roof |
 | ۱ پیره‌دار می‌آید | 1 guards are coming | Latif's Roof |
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ۱ تا کار می‌کند. | Each pickup that still runs brings two more. 1 still runs. | Latif's Roof |
-| false پیره‌دار می‌آید | false guards are coming | Latif's Roof |
 | هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید. | None of their pickups runs any more. Nobody else comes. | Latif's Roof |
 | مرمی کم مانده | Few bullets left | Latif's Roof |
 | در صندوق پهلوی اتاقک زیادتر است. | There are more in the crate beside the hut. | Latif's Roof |
@@ -3245,7 +3302,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از بامش تا صد متر را می‌بیند. | He sees about a hundred metres from his roof. | Latif's Roof |
 | لشکر تاریک: (…) نفر مانده | Dark Army: (…) left | Latif's Roof |
 | لشکر تاریک: ۱ نفر مانده | Dark Army: 1 left | Latif's Roof |
-| لشکر تاریک: false نفر مانده | Dark Army: false left | Latif's Roof |
 | کسی چیزی را می‌بیند | Somebody sees something | Latif's Roof |
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پنهان استی | Hidden from the light | Latif's Roof |
@@ -3462,7 +3518,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هر سه گروپ را تیر کن | Bring the three groups over | Twenty-Three in the Dust |
 | اینجا: (…) از ۲۳ نفر | Here: (…) of 23 | Twenty-Three in the Dust |
 | اینجا: ۱ از ۲۳ نفر | Here: 1 of 23 | Twenty-Three in the Dust |
-| اینجا: false از ۲۳ نفر | Here: false of 23 | Twenty-Three in the Dust |
 | بابه حبیب را پیدا کن | Find Baba Habib | Twenty-Three in the Dust |
 | طرف صدای زنگش برو | Follow the sound of his bell | Twenty-Three in the Dust |
 | او را پیش دیگرها ببر | Bring him to the others | Twenty-Three in the Dust |
@@ -3472,16 +3527,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دارها را ایستاد کن | Stop the guards | Twenty-Three in the Dust |
 | (…) نفر مانده | (…) left | Twenty-Three in the Dust |
 | ۱ نفر مانده | 1 left | Twenty-Three in the Dust |
-| false نفر مانده | false left | Twenty-Three in the Dust |
 | آن‌ها را به سموچ‌ها ببر | Lead them up to the caves | Twenty-Three in the Dust |
 | اول ریسمان را با {E} بگیر | First take the rope with {E} | Twenty-Three in the Dust |
 | پایه (…) از ۶ | Pole (…) of 6 | Twenty-Three in the Dust |
 | پایه ۱ از ۶ | Pole 1 of 6 | Twenty-Three in the Dust |
-| پایه false از ۶ | Pole false of 6 | Twenty-Three in the Dust |
 | همه را درون سموچ ببر | Get everybody into the cave | Twenty-Three in the Dust |
 | در امان: (…) از ۲۳ نفر | Safe: (…) of 23 | Twenty-Three in the Dust |
 | در امان: ۱ از ۲۳ نفر | Safe: 1 of 23 | Twenty-Three in the Dust |
-| در امان: false از ۲۳ نفر | Safe: false of 23 | Twenty-Three in the Dust |
 | ریسمان را بسته کن | Tie the rope | Twenty-Three in the Dust |
 | ریسمان را بگیر | Take the rope | Twenty-Three in the Dust |
 | دو بار کش کن: گروپ دیگر بیاید | Pull twice: the next group comes | Twenty-Three in the Dust |
@@ -3498,7 +3550,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست. | Up the slope to the mark! The door of the cave is there. | Twenty-Three in the Dust |
 | پایه (…) | Pole (…) | Twenty-Three in the Dust |
 | پایه ۱ | Pole 1 | Twenty-Three in the Dust |
-| پایه false | Pole false | Twenty-Three in the Dust |
 | زنگ | The bell | Twenty-Three in the Dust |
 | سموچ | The cave | Twenty-Three in the Dust |
 | {C}: بشین. هر کس که پشتت است هم می‌شیند | {C}: sit down. Everybody behind you does the same | Twenty-Three in the Dust |
@@ -3594,7 +3645,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | در آخر سموچ است. {E} را بزن | It is at the back of the cave. Press {E} | 09_cliff |
 | دو تاری را بکش که یکجا (…) می‌شوند | Pull the two cords that together make (…) | 09_cliff |
 | دو تاری را بکش که یکجا ۱ می‌شوند | Pull the two cords that together make 1 | 09_cliff |
-| دو تاری را بکش که یکجا false می‌شوند | Pull the two cords that together make false | 09_cliff |
 | {A} {D}: تار را انتخاب کن. وقتی چراغ گل است {E} را محکم بگیر. {S}: پس شو | {A} {D}: choose a cord. Hold {E} while the lamp is dark. {S}: step back | 09_cliff |
 | چراغ گل است: حالا بکش | The lamp is dark: pull now | 09_cliff |
 | چراغ روشن است: ایلا کن! | The lamp is on: let go! | 09_cliff |

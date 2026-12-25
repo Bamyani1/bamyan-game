@@ -5,7 +5,7 @@ import { el, looks } from './index';
 declare module '../core/types' { interface Settings { /** light of the whole picture, 1 is normal */ bright?: number; /** degrees added to the view on foot and in a car */ fov?: number; /** turning speed of the right stick */ pad?: number; /** the controller shakes */ rumble?: boolean; /** spoken lines: size, and a dark ground behind them */ subs?: number; subsBox?: boolean; /** how long lines and notices stay: 1 is normal, more is longer */ pace?: number; /** arrows on the ground to a far goal */ way?: boolean } }
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
 export const SET_TABS: [SetTab, string][] = [['picture', 'Picture'], ['sound', 'Sound'], ['controls', 'Controls'], ['game', 'Game']];
-const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, sfx: 0.9, dari: true, text: 1, map: 'turn', names: true, still: false, way: true, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, subs: 1, subsBox: false, pace: 1, keys: {} };
+const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, sfx: 0.9, dari: true, text: 1, map: 'turn', names: true, still: false, way: true, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, aim: 1, help: 1, sights: false, subs: 1, subsBox: false, pace: 1, keys: {} };
 /** quality: changes the picture quality, which takes a moment. redraw: the sheet again, after a change of its size. */
 export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: SetTab): void; quality(v: Settings['quality']): void; redraw(): void; feel(): void }) {
   const S = g.settings, save = () => { looks(S); g.saveSettings(); }; el('h2', '', s, 'Settings');
@@ -25,6 +25,7 @@ export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: Set
   } else if (tab === 'controls') {
     rng('Mouse sensitivity', 0.2, 3, 0.05, () => S.sens, (v) => (S.sens = v), pct); seg('Up and down', [['Normal', false], ['Inverted', true]], () => S.invertY, (v) => (S.invertY = v), 'For mouse and controller');
     rng('Controller look speed', 0.3, 2.5, 0.05, () => S.pad ?? 1, (v) => (S.pad = v), pct); seg('Controller vibration', on, () => S.rumble !== false, (v) => { S.rumble = v; if (v) act.feel(); }, 'Knocks, falls and punches');
+    seg('Aiming a gun', [['Over the shoulder', false], ['Through the sights', true]], () => !!S.sights, (v) => (S.sights = v), 'You can also change it while you aim'); rng('Aiming speed', 0.3, 2, 0.05, () => S.aim ?? 1, (v) => (S.aim = v), pct, 'How fast the view turns while you aim a gun'); seg('Aim help', [['Off', 0], ['Normal', 1], ['Strong', 1.5]], () => S.help ?? 1, (v) => (S.help = v), 'With a controller, the view slows down on an enemy');
   } else {
     seg('Text size', [['Small', 0.9], ['Normal', 1], ['Large', 1.15]], () => S.text ?? 1, (v) => { S.text = v; looks(S); act.redraw(); });
     seg('Text speed', [['Slow', 1.45], ['Normal', 1], ['Fast', 0.7]], () => S.pace ?? 1, (v) => (S.pace = v), 'How long spoken lines and notices stay');
