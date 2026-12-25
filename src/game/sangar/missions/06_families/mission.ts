@@ -1,4 +1,5 @@
 import type { Person } from '../../../../actors/person';
+import { combat } from '../../../../combat';
 import type { V3 } from '../../../../core/types';
 import type { Truck } from '../../../chapter2/brakes';
 import type { Beat, Run } from '../../../run';
@@ -44,7 +45,7 @@ function watch(m: Run) {
 }
 /** From one truck to the next, in any order; what is chosen can be chosen anew until he is back with Marzia. */
 async function spoil(m: Run) {
-  const g = m.g, P = g.player, K = keep(m), v = m.data.lorries as Truck[], q = watch(m); let caught = false, asked = -1; m.tip = LOST.caught[1]; q.onRaise = () => { if (caught) return; caught = true; chat(m, NIGHT.caught); g.audio.music('chase'); let t = 0; m.each((dt) => { if ((t += dt) > 3.6) m.fail(...LOST.caught); }); }; q.onFallen = () => chat(m, NIGHT.asleep);
+  const g = m.g, P = g.player, K = keep(m), v = m.data.lorries as Truck[], q = watch(m); let caught = false, asked = -1; m.tip = LOST.caught[1]; q.onRaise = () => { if (caught) return; caught = true; /* his words count, not his bullets */ combat(g).calm(9); chat(m, NIGHT.caught); g.audio.music('chase'); let t = 0; m.each((dt) => { if ((t += dt) > 9 || (t > 3 && !g.ui.talking)) m.fail(...LOST.caught); }); }; q.onFallen = () => chat(m, NIGHT.asleep);
   const side = (i: number) => { const t = v[i], s = Math.sin(t.yaw), c = Math.cos(t.yaw), dx = P.position.x - t.position.x, dz = P.position.z - t.position.z, f = Math.max(-4, Math.min(3.4, dx * s + dz * c)), l = Math.max(-1.2, Math.min(1.2, dx * c - dz * s)); return V(t.position.x + s * f + c * l, t.position.y + 0.4, t.position.z + c * f - s * l); };
   v.forEach((_, i) => { g.interact.add({ id: 'spoil' + i, pos: () => side(i), r: 2.3, get label() { return K.faults[i] ? DO.change : DO.choose; }, priority: 5, enabled: () => !caught && P.state === 'foot' && asked < 0, run: () => { asked = i; } }); m.after(() => g.interact.remove('spoil' + i), true); });
   m.teach('creep', TEACH.creep, { when: () => !K.faults[0] || v.some((t) => flat(t.position, P.position) < 12), done: () => P.crouching }); const next = () => v.map((_, i) => i).filter((i) => !K.faults[i]).sort((a, b) => flat(v[a].position, P.position) - flat(v[b].position, P.position))[0] ?? -1; let shown = -2;
