@@ -2813,7 +2813,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | گرگک را روان کن که نفرها را ببیند | Send Gorgak to look at the men | Bread for a Wolf |
 | {1} را بزن. پیش می‌دود، پس می‌آید، و تو می‌بینی کجا استند. | Press {1}. He runs ahead, comes back, and you see where they are. | Bread for a Wolf |
 | انتخاب کن که چطور از پیش دو شکارچی تیر شوی | Choose how to get past the two hunters | Bread for a Wolf |
-| {2} گرگک دورتر عو می‌زند و آن‌ها دنبالش می‌دوند: جنگ نیست. {3} گرگک یک نفر را می‌اندازد و تو با دیگرش می‌جنگی. | {2} Gorgak barks far away and they run after him: no fight. {3} Gorgak pulls one man down and you fight the other. | Bread for a Wolf |
+| {2} گرگک دورشان می‌برد: جنگ نیست. {3} گرگک یکی را می‌اندازد: تو با دیگرش می‌جنگی. | {2} Gorgak lures them away: no fight. {3} Gorgak pulls one down: you fight the other. | Bread for a Wolf |
 | پیش جای تایرها برو | Go to the wheel tracks | Bread for a Wolf |
 | شکارچی‌ها آن طرف گرگک را می‌پالند. حالا برو. | The hunters are looking for Gorgak on the other side. Go now. | Bread for a Wolf |
 | دو شکارچی را بزن | Beat the two hunters | Bread for a Wolf |
