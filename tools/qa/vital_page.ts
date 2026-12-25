@@ -1,0 +1,44 @@
+// One person on a plain ground with the signs of life of actors/alive.ts: breath, cold, a start, faces. Loads in seconds.
+import './steps_page';
+import type { Rig } from '../../src/actors/rig';
+import { Mien } from '../../src/actors/alive';
+
+type View = { a: number; dist: number; up: number; w: number; h: number; mid: number; bone?: 'Head' | 'Spine2' };
+import * as THREE from 'three';
+const hv = new THREE.Vector3();
+/** A view that names a bone looks at that bone, `mid` and `up` above it. */
+const shot = (V: View & { bone?: 'Head' | 'Spine2' }) => { const y = V.bone ? W.rig.bone(V.bone, hv).y : 0; return W.__near(V.a, V.dist, V.up + y, V.w, V.h, V.mid + y); };
+const W = window as unknown as { rig: Rig; T: unknown; __near(a: number, dist: number, up: number, w: number, h: number, mid: number): string };
+/** What happens in each scene, frame by frame: t seconds, dt. */
+const SCENES: Record<string, { secs: number; each(t: number, dt: number, r: Rig): void }> = {
+  rest: { secs: 12, each() {} },
+  /** out of breath after a sprint, getting it back */
+  pant: { secs: 16, each(t, dt, r) { const v = r.vital; v.air = t < 1 ? 1 : v.air * Math.exp(-dt / 9); v.spent = Math.max(0, Math.min(1, (v.air - 0.55) / 0.25)); } },
+  cold: { secs: 8, each(_t, _dt, r) { r.vital.cold = 1; } },
+  start: { secs: 3, each(t, dt, r) { if (t >= 0.5 && t < 0.5 + dt) r.vital.startle(1, 0.3, 1); } },
+  hurt: { secs: 5, each(t, dt, r) { const v = r.vital; if (t >= 0.5 && t < 0.5 + dt) v.pain = 1; v.pain *= Math.exp(-dt / 1.6); } },
+};
+const FACES: [string, Partial<Mien> & { smile?: number; pain?: number; effort?: number; fear?: number; heed?: number; cold?: number; air?: number }][] = [
+  ['rest', {}], ['smile', { smile: 0.55 }], ['big smile', { smile: 1 }], ['pain', { pain: 1 }], ['effort', { effort: 1 }], ['fear', { fear: 1 }], ['heed', { heed: 1 }], ['cold', { cold: 1 }], ['panting', { air: 1 }],
+  ['up', { up: 1 }], ['knit', { knit: 1 }], ['down', { down: 1 }], ['squint', { squint: 1 }], ['wide', { wide: 1 }], ['open', { open: 1 }], ['spread', { spread: 1 }], ['round', { round: 1 }], ['press', { press: 1 }], ['sneer', { sneer: 1 }], ['sad', { sad: 1 }], ['bite', { bite: 1 }],
+];
+function stand(r: Rig) { r.steps = W.T as Rig['steps']; r.heading = 0; r.loose = false; r.foresee = (A) => A.fill(0); r.root.position.set(0, 0, 0); r.root.rotation.y = 0; r.smile = 0.42; const v = r.vital; v.air = v.cold = v.pain = v.effort = v.fear = v.heed = v.squint = v.spent = v.nod = v.tilt = 0; v.say.clear(); }
+Object.assign(window, {
+  __vital: {
+    names: Object.keys(SCENES),
+    /** Plays a scene at 60 steps a second and takes a picture at each of `shots` (seconds), from each view. */
+    run(name: string, shots: number[], views: View[]) {
+      const r = W.rig, s = SCENES[name], dt = 1 / 60, pics: string[][] = views.map(() => []), log: number[][] = []; stand(r); for (let i = 0; i < 60; i++) r.update(dt);
+      for (let n = 0; n < s.secs * 60; n++) { const t = n * dt; s.each(t, dt, r); r.update(dt); r.root.updateMatrixWorld(true); const v = r.vital; const mm = (k: 'L_UpperArm' | 'Head' | 'L_Hand' | 'Spine2') => { r.local(k, hv); return [Math.round(hv.x * 1000), Math.round(hv.y * 1000), Math.round(hv.z * 1000)]; }; log.push([+t.toFixed(3), +v.air.toFixed(3), +v.chest.toFixed(3), +v.drawing, ...mm('L_UpperArm'), ...mm('Head'), ...mm('L_Hand')]);
+        if (shots.some((x) => x >= t && x < t + dt - 1e-9)) views.forEach((V, k) => pics[k].push(shot(V))); }
+      return { pics, log };
+    },
+    /** One picture of each face. */
+    faces(V: View) {
+      const r = W.rig, dt = 1 / 60, pics: string[] = [];
+      for (const [, f] of FACES) { stand(r); const v = r.vital; r.smile = f.smile ?? 0; for (const k of ['pain', 'effort', 'fear', 'heed', 'cold', 'air'] as const) v[k] = f[k] ?? 0; for (const k of Object.keys(v.say) as (keyof Mien)[]) if (typeof v.say[k] === 'number') (v.say[k] as number) = (f as Record<string, number>)[k] ?? 0;
+        (r as unknown as { bk: number }).bk = 9; for (let i = 0; i < 40; i++) { (r as unknown as { gz: number[] }).gz.fill(0); (r as unknown as { gz: number[] }).gz[4] = 9; r.update(dt); } r.root.updateMatrixWorld(true); pics.push(shot(V)); }
+      return { pics, names: FACES.map((f) => f[0]) };
+    },
+  },
+});
