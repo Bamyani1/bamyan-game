@@ -1433,7 +1433,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لشکر تاریک | the Dark Army | names |
 | سردار | Sardar | names |
 | قومندان قادر | Commander Qader | names |
+| جان محسن | Jan Mohsen | names |
 | لطیف | Latif | names |
+| رویا | Roya | names |
+| علی | Ali | names |
 | عنایت | Enayat | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | عنایت را به پوسته بردند. تفنگ‌های شهر هم آنجاست. | They took Enayat to the police post. The town's rifles are there too. | Latif's Roof |
