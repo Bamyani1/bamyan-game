@@ -119,7 +119,7 @@ export class Night {
   }
   private draw() {
     const l = this.glow, g = this.m.g, P = g.player; l.begin(); if (P.state !== 'scripted' && !this.busy) {
-      const n = this.noise, r = n.ring; /* in the fight they know where he is: no rings */ if (!this.fight) { if (r > 0.3 && P.state === 'foot') l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y); for (const s of n.sources) { const d = flat(s.plan.at, P.position); if (d > s.plan.r + 45) continue; const on = s.sounding, b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4; l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 1.3, TONES.noise, on ? 0.5 + b * 0.7 : 0.12); } }
+      const n = this.noise, r = n.ring; /* in the fight they know where he is: no rings */ if (!this.fight) { if (r > 0.3 && P.state === 'foot') l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y); for (const s of n.sources) { const d = flat(s.plan.at, P.position); if (d > s.plan.r + 45) continue; const on = s.sounding, b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4; l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 0.45, TONES.noise, on ? 0.45 + b * 0.45 : 0.12); } }
       this.lights.draw(l); this.orders.draw(l); if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
     } this.rifle.draw(l); this.squad.draw(l); this.truck?.draw(l); l.end();
   }

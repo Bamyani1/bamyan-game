@@ -72,11 +72,11 @@ export const ROOFS: Record<'low' | 'tall', { name: Pair; note: Pair; send: Pair 
 export const GOAL = {
   roof: [[`Take ${L} to the low roof`, `${MATE.dari} را به بام پست ببر`], ['From up there he sees the road and warns you by radio', 'از آن بالا سرک را می‌بیند و در مخابره خبرت می‌کند']],
   choose: [[`Send ${L} up here, or go on to the tall house`, `${MATE.dari} را اینجا بالا کن، یا تا خانه بلند برو`], ['From here he sees half of the way. From the tall house he sees the police post', 'از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند']],
-  past: [['Get past the first searchlight', 'از نورافگن اول تیر شو'], ['Wait behind a car or a wall until the light has gone by, then go to the generator', 'پشت یک موتر یا دیوار باش تا نور تیر شود، باز پیش جنراتور برو']],
+  past: [['Get past the first searchlight', 'از نورافگن اول تیر شو'], ['Hide from its light, then go to the generator', 'از نورش پت شو، باز پیش جنراتور برو']],
   rifle: [["Take back Kaka's rifle", 'تفنگ کاکا را پس بگیر'], ['It lies in the crate beside the hut', 'در صندوق پهلوی اتاقک است']],
   cover: [['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'], ['The guards come from both sides of the road', 'پیره‌دارها از دو طرف سرک می‌آیند']],
   hold: [['Beat the guards from behind the sandbags', 'از پشت بوجی‌های ریگ پیره‌دارها را شکست بده'], ['The clock above shows when the gun truck comes', 'ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد']],
-  ready: [['Get behind a wall before the gun truck comes', 'پیش از رسیدن موتر ماشیندار پشت یک دیوار شو'], ['It comes from the east. The clock above shows when', 'از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت']],
+  ready: [['Get behind the wall', 'پشت دیوار شو'], ['The gun truck is coming. The clock above shows when', 'موتر ماشیندار می‌آید. ساعت بالا وقتش را نشان می‌دهد']],
   stop: [['Stop the gun truck', 'موتر ماشیندار را ایستاد کن'], ['Stay behind a wall while it shoots. While it loads, shoot at the engine in front', 'تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن']],
 } satisfies Record<string, [Pair, Pair]>;
 /** Said when he does not get on. */
@@ -84,7 +84,7 @@ export const STUCK = {
   roof: [L, 'Follow the yellow light. The low roof is on this road, before the searchlight.', 'طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن.'],
   choose: [L, 'Come to the door, then I climb up here.', 'پیش دروازه بیا، باز مه اینجا بالا می‌شوم.'],
   past: [[L, 'When the light turns away from you, go. Keep close to the houses, as far as the generator.', 'وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور.'], [L, 'If the light comes, get down behind something and do not move.', 'اگر نور آمد، پشت چیزی خم شو و شور نخور.']],
-  post: [N, 'The police post is at the end of this road. From one cover to the next, and wait when the light comes.', 'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر، و وقتی نور آمد صبر.'],
+  post: [N, 'The police post is at the end of this road. I go from one cover to the next, and wait when the light comes.', 'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم.'],
   rifle: [N, "Kaka's rifle is in the long wooden crate beside the hut.", 'تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است.'],
   hold: [[N, 'Somebody is still out there. I look over the sandbags and find him.', 'کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم.'], [L, 'They hide behind the corners of the houses. Wait until one comes out.', 'پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود.']],
   stop: [[L, 'Shoot at the engine, in front, while they load the gun!', 'وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن!'], [L, 'Or shoot the man who stands behind the big gun.', 'یا نفری را بزن که پشت ماشیندار ایستاد است.']],
@@ -92,6 +92,7 @@ export const STUCK = {
 /** The buttons, each at the moment he needs it. */
 export const TEACH = {
   creep: ['{C} to crouch. The ring shows how far the guards hear you', '{C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند'],
+  noise: ['Inside the green ring the noise covers your steps. Nobody hears you', 'در داخل حلقه سبز سر و صدا قدم‌هایت را پت می‌کند. کسی نمی‌شنودت'],
   dark: [`{2}: ${L} puts out the street lamps for a while`, `{2}: ${MATE.dari} چراغ‌های سرک را برای مدتی گل می‌کند`],
   stone: ['Hold {3}, aim and let go: the guards go where the stone falls', '{3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد'],
   down: ['{C} to get down behind the sandbags', '{C} پشت بوجی‌های ریگ خم شدن'],
@@ -106,14 +107,14 @@ export const TIP = {
 } satisfies Record<string, Pair>;
 /** What E does, and the names on the marks and bars. */
 export const DO = {
-  post: ['Police post', 'پوسته پولیس'], past: ['Generator', 'جنراتور'], crate: ["Kaka's rifle", 'تفنگ کاکا'], bags: ['Sandbags', 'بوجی‌های ریگ'], rifle: ['Take the rifle', 'تفنگ را بگیر'], bullets: ['Take bullets', 'مرمی بگیر'], cable: ['Pull the battery cable', 'سیم بطری را بکش'], bottle: ['Take the gas bottle', 'بالون گاز را بگیر'], put: ['Put the bottle down', 'بالون را بمان'], gas: ['Gas bottle', 'بالون گاز'], here: ['It will stop here', 'اینجا ایستاد می‌شود'], truck: ['Gun truck', 'موتر ماشیندار'],
+  post: ['Police post', 'پوسته پولیس'], past: ['Generator', 'جنراتور'], crate: ["Kaka's rifle", 'تفنگ کاکا'], bags: ['Sandbags', 'بوجی‌های ریگ'], wall: ['Wall', 'دیوار'], rifle: ['Take the rifle', 'تفنگ را بگیر'], bullets: ['Take bullets', 'مرمی بگیر'], cable: ['Pull the battery cable', 'سیم بطری را بکش'], bottle: ['Take the gas bottle', 'بالون گاز را بگیر'], put: ['Put the bottle down', 'بالون را بمان'], gas: ['Gas bottle', 'بالون گاز'], here: ['It will stop here', 'اینجا ایستاد می‌شود'], truck: ['Gun truck', 'موتر ماشیندار'],
 } satisfies Record<string, Pair>;
 const men = (n: number): Pair => (n === 1 ? ['One man comes', 'یک نفر'] : ['Two men come', 'دو نفر']);
 type Note = [title: Pair, text: Pair];
 const note = (a: string, b: string, c: string, d: string): Note => [[a, b], [c, d]];
 export const NOTE = {
   goal: (k: number, near: boolean): Note => [['Get to the police post', 'خود را به پوسته پولیس برسان'], near ? ['Two guards stand there. Come up from behind, or lead them away with a stone', 'دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن'] : k ? [`${k} of 3 searchlights are dark`, `${digits(k)} از ۳ نورافگن گل است`] : ['Go from cover to cover. Wait when a light comes', 'از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن']],
-  cable: note('The pickup with the light', 'پیکپ نورافگن', 'Pull the cable behind it, and this light goes out for good.', 'سیم پشتش را بکش، باز این نورافگن بیخی گل می‌شود.'),
+  cable: note('The pickup with the light', 'پیکپ نورافگن', 'Pull the cable behind it, and this light goes out for good.', 'سیم پشتش را بکش، باز این نورافگن برای همیشه گل می‌شود.'),
   /** a searchlight has found him: once, and again soon after */
   found: (name: Pair, n: number): Note => [[`${name[0]}: it sees you`, `${name[1]} ترا دید`], n ? [`${men(n)[0]} to look. Do not be there.`, `${men(n)[1]} برای دیدن می‌آید. از آنجا دور شو.`] : ['Nobody is near enough to look.', 'کسی نزدیک نیست که بیاید.']],
   known: (name: Pair): Note => [[`${name[0]}: they know where you are`, `${name[1]}: جایت را یاد گرفتند`], ['It saw you twice. Get away from here.', 'دو بار ترا دید. از اینجا دور شو.']],
