@@ -34,6 +34,8 @@ export class Input {
   /** Key went down this frame. */
   pressed(code: string) { return this.hit.has(code); }
   released(code: string) { return this.up.has(code); }
+  /** Went down this frame, and whoever asks after this does not see it any more: one press, one deed. */
+  take(code: string) { return this.hit.delete(code); }
   /** For QA scripts. */
   sim(code: string, on: boolean) { if (on) { if (!this.keys.has(code)) this.hit.add(code); this.keys.add(code); } else { this.keys.delete(code); this.up.add(code); } }
   poll() {
