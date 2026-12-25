@@ -76,29 +76,30 @@ def dorsal(p):
     return d / 42
 NOSE = np.array([0, 197, 186.0]); EYE = np.array([10, 218.5, 154.5])
 def zones(p):
-    x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]; head = sm(128, 142, z + (y - 205) * 0.35); tail = sm(-90, -104, z) * sm(165, 176, y); leg = (1 - sm(98, 128, y)) * (1 - head); return x, y, z, head, tail, leg
+    x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]; head = sm(120, 146, z + (y - 205) * 0.35); tail = sm(-90, -104, z) * sm(165, 176, y); at = np.maximum(np.maximum(sm(36, 54, z) * (1 - sm(98, 112, z)), sm(-34, -52, z)), 1 - sm(92, 106, y)); leg = (1 - sm(76, 142, y)) * at * (1 - sm(100, 116, y) * (1 - sm(4, 14, x))) * (1 - head) * (1 - tail); return x, y, z, head, tail, leg
+def ears(p): return sm(229, 237, p[..., 1]) * sm(9, 14, np.abs(p[..., 0])) * sm(119, 126, p[..., 2])
 def flow(p, n):
     x, y, z, head, tail, leg = zones(p); sgn = np.sign(p[..., 0]); f = np.zeros_like(p) + np.array([0, -0.34, -1.0]); f = mix(f, np.stack([0 * x, 0 * x - 1, 0 * x - 0.12], -1), leg); neck = sm(80, 118, z) * (1 - head); f = mix(f, np.stack([0.12 * sgn, 0 * x - 0.75, 0 * x - 0.75], -1), neck * 0.8)
-    away = unit(p - NOSE - np.array([0, 4, 6.0])) + np.stack([sgn * 0.25, 0 * x + 0.10, 0 * x], -1); f = mix(f, away, head); ear = sm(228, 236, y) * sm(9, 14, x); f = mix(f, np.stack([0.15 * sgn, 0 * x + 1, 0 * x], -1), ear); f = mix(f, np.stack([0 * x, 0 * x - 0.12, 0 * x - 1], -1), tail)
+    away = unit(p - NOSE - np.array([0, 4, 6.0])) + np.stack([sgn * 0.25, 0 * x + 0.10, 0 * x], -1); f = mix(f, away, head); ear = ears(p); f = mix(f, np.stack([0.15 * sgn, 0 * x + 1, 0 * x], -1), ear); f = mix(f, np.stack([0 * x, 0 * x - 0.12, 0 * x - 1], -1), tail)
     f = f + 0.35 * (np.stack([noise(p * 0.07, s) for s in (11, 12, 13)], -1) - 0.5); return unit(f - (f * n).sum(-1, keepdims=True) * n)
-BLACK, DARK, GREY, WARM, TAN, CREAM, WHITE = map(srgb, (0x1d1c1d, 0x403e3c, 0x88837d, 0xa89e92, 0xab9073, 0xd2c8b8, 0xe6e0d5))
+BLACK, DARK, GREY, WARM, TAN, CREAM, WHITE = map(srgb, (0x1d1b1b, 0x2f2b29, 0x77706a, 0x9a8a74, 0x9c7f58, 0xc4b398, 0xd8cebc))
 def coat(p, n):
     """Colour of the lower hair, and how dark the tips are."""
-    x, y, z, head, tail, leg = zones(p); d = dorsal(p) + 0.22 * (noise(p * 0.10, 1) - 0.5) + 0.16 * (noise(p * 0.3, 2) - 0.5); c = mix(CREAM, WARM, sm(-0.75, -0.2, d)); c = mix(c, GREY, sm(-0.15, 0.5, d)); tip = sm(-0.2, 0.75, d) * 0.85
-    c = mix(c, WHITE, sm(60, 100, z) * (1 - sm(-0.95, -0.25, d)) * 0.8); band = np.exp(-(((z - 52 + (y - 180) * 0.25) / 13) ** 2)) * sm(0.0, 0.6, d); c = mix(c, CREAM, band * 0.4); tip = np.clip(tip + 0.45 * np.exp(-(((z - 88 + (y - 190) * 0.2) / 16) ** 2)) * sm(0.05, 0.7, d) - band * 0.25, 0, 1)
-    out = sm(-0.1, 0.5, n[..., 0] * np.sign(p[..., 0])); lc = mix(CREAM, TAN, out * sm(30, 95, y) * 0.75); lc = mix(lc, WARM, out * sm(70, 125, y) * 0.5); lc = mix(lc, WHITE, 0.55 * (1 - sm(8, 34, y))); c = mix(c, lc, leg); tip = tip * (1 - leg)
-    streak = leg * np.exp(-((x - 21) / 5.0) ** 2) * sm(0.2, 0.7, n[..., 2]) * sm(38, 60, y) * (z > 0); c = mix(c, DARK, streak * 0.55)
+    x, y, z, head, tail, leg = zones(p); d = dorsal(p) + 0.22 * (noise(p * 0.10, 1) - 0.5) + 0.16 * (noise(p * 0.3, 2) - 0.5); c = mix(CREAM, WARM, sm(-0.6, 0.15, d)); c = mix(c, GREY, sm(0.05, 0.8, d) * 0.8); tip = 0.22 * sm(-0.5, 0.1, d) + 0.85 * sm(0.15, 0.8, d)
+    c = mix(c, WHITE, sm(60, 100, z) * (1 - sm(-0.8, 0.05, d)) * 0.8); band = np.exp(-(((z - 52 + (y - 180) * 0.25) / 13) ** 2)) * sm(0.0, 0.6, d); c = mix(c, CREAM, band * 0.4); tip = np.clip(tip + 0.45 * np.exp(-(((z - 88 + (y - 190) * 0.2) / 16) ** 2)) * sm(0.05, 0.7, d) - band * 0.25, 0, 1)
+    out = sm(-0.1, 0.5, n[..., 0] * np.sign(p[..., 0])); lc = mix(CREAM, TAN, out * sm(10, 80, y) * 0.65); lc = mix(lc, WARM, out * sm(60, 130, y) * 0.6); lc = mix(lc, WHITE, 0.15 * (1 - sm(8, 60, y))); c = mix(c, lc, leg); tip = tip * (1 - leg)
+    streak = leg * np.exp(-((x - 21) / 5.0) ** 2) * sm(0.2, 0.7, n[..., 2]) * sm(38, 60, y) * (z > 0); c = mix(c, DARK, streak * 0.3)
     tt = sm(-110, -205, z); top = sm(-0.1, 0.8, n[..., 1]); tc = mix(mix(CREAM, TAN, 0.45), GREY, top * 0.85); tc = mix(tc, DARK, np.exp(-(((z + 128) / 9) ** 2)) * top * 0.8); tc = mix(tc, BLACK, sm(-188, -206, z + 7 * (noise(p * 0.2, 5) - 0.5))); c = mix(c, tc, tail); tip = tip * (1 - tail) + tail * np.clip(0.35 + 0.5 * top + tt * 0.2, 0, 1)
     # face: grey bridge and brow, pale cheeks and chin, pale spots over the eyes, a dark line from the inner corner of the eye
-    side = sm(3.5, 9.5, x) * sm(-0.1, 0.5, n[..., 0] * np.sign(p[..., 0])); jn = (noise(p * 0.35, 3) - 0.5); low = 1 - sm(203, 214, y + jn * 7 - np.clip(z - 150, -20, 40) * -0.12); f = mix(mix(GREY, TAN, 0.32), GREY, sm(214, 232, y)); f = mix(f, mix(TAN, DARK, 0.2), 0.6 * sm(150, 160, z) * (1 - side)); ft = 0.7 * sm(208, 228, y)
-    white = np.clip(low * np.maximum(side, sm(0.2, -0.3, n[..., 1])) + 0.9 * sm(18, 25, x) * (1 - sm(216, 230, y + jn * 6)), 0, 1); f = mix(f, WHITE, white); ft = ft * (1 - white); r = lambda c, a: np.exp(-(((x - c[0]) / a[0]) ** 2 + ((y - c[1]) / a[1]) ** 2 + ((z - c[2]) / a[2]) ** 2))
+    side = sm(3.5, 9.5, x) * sm(-0.1, 0.5, n[..., 0] * np.sign(p[..., 0])); jn = (noise(p * 0.35, 3) - 0.5); low = 1 - sm(203, 214, y + jn * 2.5 - np.clip(z - 150, -20, 40) * -0.12); f = mix(mix(GREY, TAN, 0.32), GREY, sm(214, 232, y)); f = mix(f, mix(TAN, DARK, 0.2), 0.6 * sm(150, 160, z) * (1 - side)); ft = 0.7 * sm(208, 228, y)
+    white = np.clip(low * np.maximum(side, sm(0.2, -0.3, n[..., 1])) + 0.85 * sm(12, 24, x) * (1 - sm(204, 230, y + jn * 3)), 0, 1); f = mix(f, WHITE, white); ft = ft * (1 - white); r = lambda c, a: np.exp(-(((x - c[0]) / a[0]) ** 2 + ((y - c[1]) / a[1]) ** 2 + ((z - c[2]) / a[2]) ** 2))
     f = mix(f, CREAM, 0.75 * r((8.5, 225.5, 150), (3.6, 2.4, 9))); f = mix(f, DARK, 0.65 * r((14.5, 221.5, 149), (5, 2.0, 7))); f = mix(f, CREAM, 0.6 * r((12.5, 213.5, 152), (5, 2.2, 8))); f = mix(f, DARK, 0.5 * r((7.0, 213.5, 157), (1.6, 3.6, 5)))
-    f = mix(f, BLACK, 0.95 * np.exp(-((np.linalg.norm((np.stack([x, y, z], -1) - EYE) / np.array([1.35, 1.0, 1.4]), axis=-1) / 2.9) ** 4))); ear = sm(229, 237, y) * sm(9, 14, x); inner = sm(0.15, 0.55, n[..., 2]); f = mix(f, mix(mix(TAN, DARK, 0.25), mix(CREAM, WARM, 0.35), inner), ear); f = mix(f, DARK, ear * (1 - inner) * sm(243, 254, y) * 0.8); ft = ft * (1 - ear)
+    f = mix(f, BLACK, 0.95 * np.exp(-((np.linalg.norm((np.stack([x, y, z], -1) - EYE) / np.array([1.35, 1.0, 1.4]), axis=-1) / 2.9) ** 4))); ear = ears(p); inner = sm(0.15, 0.55, n[..., 2]); f = mix(f, mix(mix(TAN, DARK, 0.25), mix(CREAM, WARM, 0.35), inner), ear); f = mix(f, DARK, ear * (1 - inner) * sm(243, 254, y) * 0.8); ft = ft * (1 - ear)
     return mix(c, f, head), tip * (1 - head) + ft * head
 def length(p, n):
     """Length of the hair in units; 0 where nothing grows."""
-    x, y, z, head, tail, leg = zones(p); d = dorsal(p); l = 13 + 5 * sm(0.1, 0.8, d) + 9 * sm(50, 95, z) + 2 * sm(-60, -95, z) + 5 * sm(-0.4, -0.9, d); l = l * (1 - leg) + leg * (2.6 + 8 * sm(78, 122, y)); l = l + 5 * leg * sm(0.2, 0.7, -n[..., 2]) * sm(70, 105, y); l = l * (1 - tail) + tail * (17 - 6 * sm(-108, -92, z) - 3 * sm(-200, -228, z))
-    cheek = sm(17, 26, x) * (1 - sm(222, 236, y)); f = 1.7 + 4.5 * sm(158, 134, z) + 9 * cheek * sm(160, 142, z) + 6 * sm(140, 128, z); f = f * (1 - 0.6 * np.exp(-((y - 231) / 5) ** 2) * sm(8, 14, x)); ear = sm(229, 237, y) * sm(9, 14, x); f = f * (1 - ear) + ear * (2.4 + 2.5 * sm(0.2, 0.6, n[..., 2])); l = l * (1 - 0.62 * sm(100, 124, z) * sm(212, 236, y)); return l * (1 - head) + f * head
+    x, y, z, head, tail, leg = zones(p); d = dorsal(p); l = 12 + 4 * sm(0.1, 0.8, d) + 8 * sm(50, 95, z) + 2 * sm(-60, -95, z) + 3 * sm(-0.4, -0.9, d); l = l * (1 - leg) + leg * (2.8 + 2.4 * sm(10, 60, y) + 5 * sm(50, 130, y)); l = l + 3 * leg * sm(0.2, 0.7, -n[..., 2]) * sm(50, 105, y); l = l * (1 - tail) + tail * (17 - 6 * sm(-108, -92, z) - 3 * sm(-200, -228, z))
+    cheek = sm(17, 26, x) * (1 - sm(222, 236, y)); f = 1.9 + 4.5 * sm(160, 134, z) + 9 * cheek * sm(160, 142, z) + 6 * sm(140, 128, z); f = f * (1 - 0.6 * np.exp(-((y - 231) / 5) ** 2) * sm(8, 14, x)); ear = ears(p); f = f * (1 - ear) + ear * (2.4 + 2.5 * sm(0.2, 0.6, n[..., 2])) * (1 - 0.5 * sm(242, 256, y)); l = l * (1 - 0.62 * sm(100, 124, z) * sm(212, 236, y)); return l * (1 - head) + f * head
 
 # ---- skin
 FV, FW, FT, FU = part('Object_19', 1); BV, BW, BT, BU = part('Object_20'); PV = {}
@@ -124,6 +125,16 @@ def smooth(V, T, n):
     for _ in range(n): q = np.zeros_like(Q); np.add.at(q, I, Q[K]); Q = q / np.maximum(1, m)
     return Q
 FW, BW = weigh(FV, FW), weigh(BV, BW); FN, BN = normals(FV, FT), normals(BV, BT); t = cKDTree(BV); d, i = t.query(FV); m = d < 0.35; a = unit(FN[m] + BN[i[m]]); FN[m] = a; BN[i[m]] = a; FW[m] = BW[i[m]]
+def rim(T): e, n = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0, return_counts=True); return e[n == 1]
+E = rim(BT); a, d = BV[E[:, 0]], BV[E[:, 1]] - BV[E[:, 0]]
+for i in np.unique(rim(FT)):  # the finer edge of the face is laid on the edge of the neck, or the sky shows through behind the ears
+    t = np.clip(((FV[i] - a) * d).sum(1) / np.maximum(1e-9, (d * d).sum(1)), 0, 1); r = np.linalg.norm(a + t[:, None] * d - FV[i], axis=1); k = r.argmin(); q = t[k]
+    if r[k] < 3: FV[i] = a[k] + q * d[k]; FN[i] = unit(BN[E[k, 0]] * (1 - q) + BN[E[k, 1]] * q); FW[i] = BW[E[k, 0]] * (1 - q) + BW[E[k, 1]] * q
+def area(a, b): return np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+e, g = BV[BT[:, 1:]] - BV[BT[:, :1]], BU[:, 1:] - BU[:, :1]; k = area(g[:, 0], g[:, 1]) / np.maximum(1e-9, np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)); bad = np.where((k < 0.12 * np.median(k)) & (np.linalg.norm(e, axis=2).max(1) > 6))[0]; print('without a place in the picture', len(bad), BV[BT[bad]].mean(1).round().tolist())
+for t in bad:  # a few corners of the source share one point of the picture: they take the places their neighbours use
+    c = [[BU[q, m] for q, m in zip(*np.where(BT == v)) if q not in bad] for v in BT[t]]
+    if all(c): BU[t] = min(((a, b, d) for a in c[0] for b in c[1] for d in c[2]), key=lambda z: np.ptp(np.array(z), 0).sum())
 fi = islands(FT, FU); inside = np.zeros(len(FT), bool)
 for r in np.unique(fi):
     q = fi == r; c = FV[FT[q]].reshape(-1, 3); inside[q] = c[:, 1].max() < 210 and FU[q][..., 0].max() < 0.36
@@ -142,16 +153,17 @@ def strokes(p, f, cell, reach, seed):
     for k in K: r = r + noise((p + f * k * reach) / cell, seed) * (1 - abs(k) * 0.6)
     r = r / sum(1 - abs(k) * 0.6 for k in K); return np.clip((r - 0.5) * 3.4 + 0.5, 0, 1)
 def fur_skin(V, N, T, U, kind, sel=None):
-    sel = np.ones(len(T), bool) if sel is None else sel; half = (V[T][..., 0].mean(1) >= -1e-6) & sel; x, y, p, n = raster(sheet(U[half], kind), V[T[half]], N[T[half]]); n = unit(n); f = flow(p, n); c, tip = coat(p, n); fine = kind == 'face'; h = 0.62 * strokes(p, f, 0.5 if fine else 0.9, 2.2 if fine else 5, 21) + 0.38 * strokes(p, f, 1.3 if fine else 2.4, 5 if fine else 9, 22); dark = tip * sm(0.45, 0.8, strokes(p, f, 1.6 if fine else 3.0, 5 if fine else 9, 23)); c = mix(c, DARK, dark * 0.75); c = c * (0.62 + 0.62 * h)[:, None]
+    sel = np.ones(len(T), bool) if sel is None else sel; half = (V[T][..., 0].mean(1) >= -1e-6) & sel; x, y, p, n = raster(sheet(U[half], kind), V[T[half]], N[T[half]]); n = unit(n); f = flow(p, n); c, tip = coat(p, n); fine = kind == 'face'; h = 0.62 * strokes(p, f, 0.45 if fine else 0.6, 1.8 if fine else 3, 21) + 0.38 * strokes(p, f, 0.8 if fine else 1.2, 2.6 if fine else 5, 22); dark = tip * (0.35 + 0.5 * strokes(p, f, 0.6 if fine else 1.0, 2.2 if fine else 5, 23)); c = mix(c, DARK, dark * 0.75); c = c * (0.75 + 0.24 * h)[:, None]
     r = np.full(len(p), 0.86)
     if fine:
         k = nose(p); c = mix(c, srgb(0x1a1819) * (0.8 + 0.5 * noise(p * 1.6, 31))[:, None], k); h = h * (1 - k) + k * (0.35 + 0.5 * noise(p * 1.5, 32)); r = r - 0.42 * k
         lip = lips(p); c = mix(c, srgb(0x231e1f), lip); r = r - 0.35 * lip; e = np.linalg.norm((np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], -1) - EYE) / np.array([1.3, 1.0, 1.6]), axis=-1); r = r - 0.35 * (1 - sm(2.4, 3.4, e))
-    else: c = mix(c, c * 0.72, sm(4, 12, length(p, n))); pad = sm(0.55, 0.8, -n[:, 1]) * (1 - sm(4, 8, p[:, 1])); c = mix(c, srgb(0x2b2624), pad); claw = (1 - sm(2.0, 3.5, np.minimum(np.abs(p[:, 2] - 88), 9))) * 0; r = r - 0.1 * claw
+    else: c = mix(c, c * 0.9, sm(4.5, 12, length(p, n))); pad = sm(0.55, 0.8, -n[:, 1]) * (1 - sm(4, 8, p[:, 1])); c = mix(c, srgb(0x2b2624), pad); claw = (1 - sm(2.0, 3.5, np.minimum(np.abs(p[:, 2] - 88), 9))) * 0; r = r - 0.1 * claw
     img[y, x] = c; hgt[y, x] = h; rough[y, x] = r; got[y, x] = True
 INNER = cKDTree(FV[FT[inside]].reshape(-1, 3))
-def lips(p): d, _ = INNER.query(p); return 1 - sm(0.4, 1.0, d + 0.5 * (noise(p * 0.9, 8) - 0.5))
-fur_skin(BV, BN, BT, BU, 'body'); fur_skin(FV, FN, FT, FU, 'face', ~inside)
+def lips(p): d, _ = INNER.query(p); return (1 - sm(0.4, 1.0, d + 0.5 * (noise(p * 0.9, 8) - 0.5)))
+g = BU[:, 1:] - BU[:, :1]; k = area(g[:, 0], g[:, 1]) / np.maximum(1e-9, np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)); fur_skin(BV, BN, BT, BU, 'body', k < 4 * np.median(k))  # a few tiny corners behind the ears are spread over the shoulder's place
+fur_skin(FV, FN, FT, FU, 'face', ~inside)
 x, y, p = raster(sheet(FU[inside], 'face'), FV[FT[inside]]); img[y, x] = mix(srgb(0x6d3a3a), srgb(0x3a2224), noise(p * 0.5, 6)); hgt[y, x] = noise(p * 1.2, 7); rough[y, x] = 0.38; got[y, x] = True
 MOUTH = []
 for name, kind in (('Object_11', 'upper'), ('Object_7', 'lower'), ('Object_17', 'tongue')):
@@ -164,7 +176,7 @@ yy, xx = np.mgrid[0:H, 0:W]; uu, vv = (((xx + 0.5) / W - 0.5) * 2 - 0.74) / 0.2,
 ray = noise(np.stack([a * 9, r * 0.8, 0 * r], -1), 41); iris = mix(mix(srgb(0xb98834), srgb(0x7a4e1c), ray), srgb(0x3b2310), sm(1.7, 2.15, r)); iris = mix(iris, srgb(0xd9b45e), 0.45 * np.exp(-((r - 1.0) / 0.3) ** 2)); eye = mix(iris, srgb(0x050404), 1 - sm(0.62, 0.78, r)); eye = mix(eye, srgb(0x2a1a14), sm(2.05, 2.3, r)); img[q] = eye[q]; hgt[q] = 0.5; rough[q] = 0.08; got |= q
 # colours run on past the edges of the pieces, so that no seam shows when the picture is seen small
 i = distance_transform_edt(~got, return_distances=False, return_indices=True); img, hgt, rough = img[i[0], i[1]], hgt[i[0], i[1]], rough[i[0], i[1]]
-gy, gx = np.gradient(gaussian_filter(hgt, 0.6)); nm = unit(np.stack([-gx * 2.6, gy * 2.6, np.ones_like(gx)], -1))
+gy, gx = np.gradient(gaussian_filter(hgt, 0.6)); nm = unit(np.stack([-gx * 1.5, gy * 1.5, np.ones_like(gx)], -1))
 to8 = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
 Image.fromarray(to8(img)).save(f'{OUT}/wolf_a.webp', quality=90, method=6); Image.fromarray(to8(nm * 0.5 + 0.5)).save(f'{OUT}/wolf_n.webp', quality=88, method=6); Image.fromarray(to8(np.stack([np.zeros_like(rough), rough, np.zeros_like(rough)], -1))[::2, ::2]).save(f'{OUT}/wolf_r.webp', quality=80)
 
@@ -172,24 +184,24 @@ Image.fromarray(to8(img)).save(f'{OUT}/wolf_a.webp', quality=90, method=6); Imag
 def locks(N=8, w=128, h=256):
     a = np.zeros((h, w * N)); l = np.zeros((h, w * N)); yy = np.arange(h)
     for k in range(N):
-        n = [34, 28, 40, 24, 32, 26, 20, 36][k]
+        n = [44, 36, 50, 32, 40, 34, 28, 46][k]; ticked = k < 4  # the first four have dark guard hairs among the pale ones
         for s in range(n):
-            x0 = w * (0.5 + 0.43 * (2 * rng.random() - 1)); start = h * 0.22 * rng.random() ** 2 * abs(x0 / w - 0.5) * 2.2; tip = h * (0.5 + 0.49 * rng.random()) if s else h * 0.99; bend = (rng.random() - 0.5) * 26; gather = 0.35 + 0.4 * rng.random(); t = yy / tip; x = x0 + (w / 2 - x0) * gather * t ** 1.6 + bend * t * t; r = 3.0 * np.clip(1 - t, 0, 1) ** 0.7 + 0.55; br = 0.74 + 0.26 * rng.random()
+            x0 = w * (0.5 + 0.44 * (rng.random() + rng.random() - 1)); start = h * 0.22 * rng.random() ** 2 * abs(x0 / w - 0.5) * 2.2; tip = h * (0.5 + 0.49 * rng.random()) if s else h * 0.99; bend = (rng.random() - 0.5) * 26; gather = 0.1 + 0.4 * rng.random(); t = yy / tip; x = x0 + (w / 2 - x0) * gather * t ** 1.6 + bend * t * t; r = 1.5 * np.clip(1 - t, 0, 1) ** 0.6 + 0.35; br = 0.8 + 0.2 * rng.random(); g = ticked and rng.random() < 0.34; shade = br * (1 - (0.55 * sm(0.35, 0.8, t) if g else 0 * t))
             for dx in range(-5, 6):
-                X = np.round(x).astype(int) + dx; e = np.clip(r - np.abs(X - x) + 0.5, 0, 1) * (t < 1) * (yy >= start) * (X >= 2) * (X < w - 2); X = np.clip(X, 0, w - 1) + k * w; m = e > a[yy, X]; l[yy[m], X[m]] = br * (1 - 0.22 * (np.abs(X[m] - k * w - x[m]) / 3)); a[yy, X] = np.maximum(a[yy, X], e)
+                X = np.round(x).astype(int) + dx; e = np.clip(r - np.abs(X - x) + 0.5, 0, 1) * sm(-0.02, 0.36, yy / h) * (1 - 0.45 * t) * (t < 1) * (yy >= start) * (X >= 2) * (X < w - 2); X = np.clip(X, 0, w - 1) + k * w; m = e > a[yy, X] * 1.0; l[yy[m], X[m]] = shade[m]; a[yy, X] = np.maximum(a[yy, X], e)
     l = np.where(a > 0, l, 0); i = distance_transform_edt(a <= 0, return_distances=False, return_indices=True); l = l[i[0], i[1]]; return np.dstack([to8(l)] * 3 + [to8(a)])[::-1]
 Image.fromarray(locks()).save(f'{OUT}/wolf_f.webp', lossless=True)
 lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
-def grow(count, wide, seed):
+def grow(count, wide, seed, fine=True):
     """Strips of hair over the skin, thickest where the hair is long. Each keeps the joints of its root."""
-    R = np.random.default_rng(seed); V = np.concatenate([BV, FV]); N = np.concatenate([BN, FN]); Wt = np.concatenate([BW, FW]); T = np.concatenate([BT, FT[~inside] + len(BV)]); A = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2; c = V[T].mean(1); L = length(c, unit(N[T].mean(1))); bare = nose(c) + lips(c); eye = np.linalg.norm((np.stack([np.abs(c[:, 0]), c[:, 1], c[:, 2]], -1) - EYE) / np.array([1.3, 1.0, 1.6]), axis=-1) < 3.6; ok = (bare < 0.4) & ~eye & ~((c[:, 1] < 5) | ((c[:, 1] < 9) & (N[T].mean(1)[:, 1] < -0.3))); w = A * ok / np.maximum(1.6, L) * (0.02 + 0.98 * sm(2.8, 6, L))  # short hair is only painted: strips that small are dots
-    t = R.choice(len(T), count, p=w / w.sum()); a, b = R.random(count), R.random(count); s = a + b > 1; a[s], b[s] = 1 - a[s], 1 - b[s]; g = np.stack([1 - a - b, a, b], -1); p = (V[T[t]] * g[..., None]).sum(1); n = unit((N[T[t]] * g[..., None]).sum(1)); wt = (Wt[T[t]] * g[..., None]).sum(1); l = length(p, n) * (0.75 + 0.5 * R.random(count)); f = unit(flow(p, n) + 0.22 * (R.random((count, 3)) - 0.5)); f = unit(f - (f * n).sum(-1, keepdims=True) * n); side = np.cross(f, n); roll = (R.random(count) - 0.5) * 1.1; side = unit(side * np.cos(roll)[:, None] + n * np.sin(roll)[:, None]); lift = (0.22 + 0.34 * R.random(count)) * (1 - 0.35 * sm(9, 2.5, l)); wd = wide * (0.25 * l + 0.9) * (0.8 + 0.4 * R.random(count)) * 0.5
-    col, tip = coat(p, n); clump = strokes(p, f, 8.0, 16, 23); k = np.clip(tip * (0.5 + 0.75 * sm(0.25, 0.8, clump)), 0, 1) * sm(1.8, 6, l); light = (0.97 + 0.06 * R.random(count) + 0.18 * (noise(p * 0.12, 51) - 0.5))[:, None]; long = sm(2.5, 9, l)[:, None]; rows = []; q = p - n * 0.3
-    for r, (u, up, dk, br) in enumerate(((0, 0, 0.12, 0.88), (0.5, 1, 0.4, 1.0), (1, 1.15, 0.8, 1.05))):
+    R = np.random.default_rng(seed); V = np.concatenate([BV, FV]); N = np.concatenate([BN, FN]); Wt = np.concatenate([BW, FW]); T = np.concatenate([BT, FT[~inside] + len(BV)]); A = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2; c = V[T].mean(1); L = length(c, unit(N[T].mean(1))); bare = nose(c) + lips(c); eye = np.linalg.norm((np.stack([np.abs(c[:, 0]), c[:, 1], c[:, 2]], -1) - EYE) / np.array([1.3, 1.0, 1.6]), axis=-1) < 3.6; ok = (bare < 0.4) & ~eye & ~((c[:, 1] < 5) | ((c[:, 1] < 9) & (N[T].mean(1)[:, 1] < -0.3))); w = A * ok / (np.maximum(2, L) * (0.22 * L + 0.9)) * (0.3 + 0.7 * sm(3, 12, L)) * (sm(2.2, 3.4, L) if fine else sm(2.8, 6, L))
+    t = R.choice(len(T), count, p=w / w.sum()); a, b = R.random(count), R.random(count); s = a + b > 1; a[s], b[s] = 1 - a[s], 1 - b[s]; g = np.stack([1 - a - b, a, b], -1); p = (V[T[t]] * g[..., None]).sum(1); n = unit((N[T[t]] * g[..., None]).sum(1)); wt = (Wt[T[t]] * g[..., None]).sum(1); l = length(p, n) * (0.75 + 0.5 * R.random(count)); f = unit(flow(p, n) + 0.3 * (R.random((count, 3)) - 0.5)); f = unit(f - (f * n).sum(-1, keepdims=True) * n); side = np.cross(f, n); roll = (R.random(count) - 0.5) * 0.5; side = unit(side * np.cos(roll)[:, None] + n * np.sin(roll)[:, None]); lift = (0.12 + 0.2 * R.random(count)) * (1 - 0.35 * sm(9, 2.5, l)); wd = wide * (0.22 * l + 0.9) * (0.8 + 0.4 * R.random(count)) * 0.5
+    col, tip = coat(p, n); clump = strokes(p, f, 5.0, 12, 23); k = np.clip(tip * (0.7 + 0.5 * clump), 0, 1); light = (0.98 + 0.04 * R.random(count) + 0.14 * (noise(p * 0.12, 51) - 0.5))[:, None]; long = sm(2.5, 9, l)[:, None]; rows = []; q = p - n * 0.3
+    for r, (u, up, dk, br) in enumerate(((0, 0, 0.45, 0.95), (0.5, 1, 0.6, 1.0), (1, 1.15, 0.85, 1.03))):
         if r: q = q + unit(f * np.cos(lift * (1.1 - 0.75 * u))[:, None] + n * np.sin(lift * (1.1 - 0.75 * u))[:, None] + np.array([0, -0.22 * u, 0])) * (l * 0.5)[:, None]
         c = mix(col, DARK, k * dk) * (1 + (br - 1) * long) * light; c = lin(np.clip(c, 0, 1)); ww = wd * (1.0 if r < 2 else 0.8); rows += [(q - side * ww[:, None], c), (q + side * ww[:, None], c)]
-    lock = R.integers(0, 8, count); P = np.stack([r[0] for r in rows], 1); C = np.stack([r[1] for r in rows], 1); nn = unit(n + 0.12 * (R.random((count, 3)) - 0.5));
-    return P, nn, lock, C[:, ::2], wt
+    lock = np.where(R.random(count) < sm(0.08, 0.35, tip), R.integers(0, 4, count), R.integers(4, 8, count)); P = np.stack([r[0] for r in rows], 1); C = np.stack([r[1] for r in rows], 1); nn = unit(n + 0.07 * (R.random((count, 3)) - 0.5)); leg = zones(p)[5]; o = np.argsort((p[:, 2] + 0.34 * p[:, 1]) * (1 - leg) + (p[:, 1] - 200) * leg)  # hair that lies on other hair is drawn after it, so its soft edges mix with what is below
+    return P[o], nn[o], lock[o], C[o, ::2], wt[o]
 
 # ---- file
 blob = bytearray(); head = {'bones': [[n, p, [round(v, 5) for v in ((q[0]) * S, (q[1] + UP) * S, (q[2] + FWD) * S)]] for n, p, q in J], 'parts': {}, 'hair': {}}
@@ -213,6 +225,6 @@ def flat(items):
 MO = [(V, N, Wt, T, sheet(U, k)) for V, Wt, T, U, N, k in MOUTH]; EY = (EV, EN, EW, ET, sheet(EU, 'eye'))
 write('skin', *flat([(BV, BN, BW, BT, sheet(BU, 'body')), (FV, FN, FW, FT, sheet(FU, 'face')), *MO, EY]))
 strips('fur', *grow(int(sys.argv[3]) if len(sys.argv) > 3 else 13000, 1.0, 1))
-strips('fur_far', *grow(2200, 2.1, 2))
-low = [(lambda V, Wt, T, U: (V + normals(V, T) * 1.5, normals(V, T), weigh(V, Wt), T, sheet(U, k)))(*part(o, 0, r)) for o, k, r in (('Object_20', 'body', 0.3), ('Object_19', 'face', 0.3))]; write('shade', *flat(low))
+strips('fur_far', *grow(2200, 2.1, 2, False))
+low = [(lambda V, Wt, T, U: (lambda n: (V - n * mix(np.clip(0.22 * length(V, n) - 1.6, -1.2, 3)[:, None], np.full((len(V), 1), 0.0 if k == 'body' else -1.0), sm(96, 104, V[:, 2]) if k == 'body' else np.ones(len(V))) + 1.0 * (k == 'body') * n * sm(110, 118, V[:, 2])[:, None], n, weigh(V, Wt), T, sheet(U, k)))(normals(V, T)))(*part(o, 0, r)) for o, k, r in (('Object_20', 'body', 0.3), ('Object_19', 'face', 0.3))]; write('shade', *flat(low))
 h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(f'{OUT}/wolf.bin', 'wb').write(struct.pack('<I', len(h)) + h + bytes(blob)); print('wolf.bin', (len(blob) + len(h)) // 1024, 'KB')
