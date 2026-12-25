@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
-import type { Game, V3 } from '../../core/types';
+import type { Game, LoopHandle, V3 } from '../../core/types';
 import type { Nav } from '../../actors/nav';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
@@ -22,8 +22,6 @@ export interface WolfOptions {
 }
 export type Deed = 'heel' | 'go' | 'stay' | 'scout' | 'track' | 'lure' | 'seize' | 'away';
 const NOSE = 26, SEES = 48, LEAP = 3.1, AIR = 0.4;
-/** Which sound, and what is played until the real one is there. */
-const VOICE: Record<string, [string, number]> = { wolf_howl: ['dog', 0.55], wolf_growl: ['dog', 0.5], wolf_bark: ['dog', 0.72], wolf_yelp: ['dog', 1.5] };
 const { sin, cos, abs, min, max, hypot, atan2, exp } = Math, turn = (a: number) => atan2(sin(a), cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V(), h0 = V(), h1 = V(), DOWN = V(0, -1, 0);
 type P2 = { x: number; z: number }; const flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z), sm = (e: number, f: number, x: number) => { const t = min(1, max(0, (x - e) / (f - e))); return t * t * (3 - 2 * t); };
 
@@ -36,7 +34,7 @@ export class Gorgak {
   deed: Deed = 'heel'; /** men he knows of, and since when */ known = new Map<Prey, number>(); /** he has run off, out of sight */ gone = false;
   private job: Generator<void, boolean> | null = null; private end: ((ok: boolean) => void) | null = null; private dt = 0; private nav: Nav; private want = 0; private wish = 0; private way: [number, number][] = []; private wayT = 0; private goal = V(1e9); private clear = false; private trail: V3[] = []; private side = 1; private hv = 0; private hyaw = 0; private still = 0; private senseT = 0; private warnT = 0; private stare: Prey | null = null; private near: Prey | null = null; private glance: V3 | null = null; private glanceT = 2; private errand: { x: number; z: number; t: number } | null = null; private errandT = 14; private sore = 0; private stuckT = 0; private hold = false; private pat: { t: number; side: number; pose: (r: Rig, dt: number) => void } | null = null; private patT = 0; private marked = new Map<Prey, { id: string; till: number }>(); private serial = 0; private growlT = 0; private stepped = false;
   constructor(private g: Game, public body: Wolf, at: P2 & { yaw?: number }, public o: WolfOptions = {}) {
-    this.nav = (g.npcs as unknown as { nav: Nav }).nav; body.ground = (x, z, y) => g.world.floorAt(x, z, y); g.scene.add(body.root); g.engine.adopt(body.root); body.put(at.x, at.z, at.yaw ?? 0, g.world.floorAt(at.x, at.z)); this.wish = body.yaw; const self = this;
+    this.nav = (g.npcs as unknown as { nav: Nav }).nav; body.ground = (x, z, y) => g.world.floorAt(x, z, y); g.scene.add(body.root); g.engine.adopt(body.root); void g.audio.prepare?.('wolf'); body.put(at.x, at.z, at.yaw ?? 0, g.world.floorAt(at.x, at.z)); this.wish = body.yaw; const self = this;
     g.interact.add({ id: 'gorgak', pos: () => body.joint('neck1', a), r: 1.9, label: 'Stroke Gorgak', priority: 0.02, enabled: () => !this.gone && this.deed === 'heel' && this.patT <= 0 && !this.near && g.player.state === 'foot' && this.still > 0.6 && body.speed < 0.2, run: () => self.stroke() });
   }
   get position() { return this.body.position; }
@@ -56,7 +54,7 @@ export class Gorgak {
   /** Runs at a man, springs and pulls him down. */
   seize(f: Prey) { return this.start('seize', this.seizing(f)); }
   /** Something he does once where he stands, with its sound. */
-  act(k: Act) { this.body.do(k); if (k === 'howl') this.voice('wolf_howl', 1, 90); else if (k === 'growl') this.voice('wolf_growl', 0.6, 0); else if (k === 'bark') this.voice('wolf_bark', 0.9, 30); else if (k === 'yelp') this.voice('wolf_yelp', 0.9, 12); }
+  act(k: Act) { this.body.do(k); if (k === 'howl') this.howlT = 0.6; /* his head goes up first */ else if (k === 'growl') this.voice('wolf_growl', 0.6, 0); else if (k === 'bark') this.voice('wolf_bark', 0.9, 30); else if (k === 'yelp') this.voice('wolf_yelp', 0.9, 12); }
   /** Looks there for a moment. */
   look(p: V3, secs = 2.5) { this.glance = p.clone(); this.glanceT = secs; }
   /** A bullet or a blow. He yelps and runs off; no other order reaches him before he is back. */
@@ -67,20 +65,23 @@ export class Gorgak {
   place(x: number, z: number, yaw = this.body.yaw, y?: number) { this.stop(); this.appear(); this.sore = 0; this.trail = []; this.body.rest = 'stand'; this.body.put(x, z, yaw, this.g.world.floorAt(x, z, y ?? 1e9)); this.wish = yaw; }
   /** Held still by a scene: he looks and breathes but goes nowhere. */
   freeze(on: boolean) { this.hold = on; }
-  remove() { this.stop(); this.g.interact.remove('gorgak'); for (const m of this.marked.values()) this.g.ui.unmark(m.id); this.marked.clear(); if (this.pat) this.letBe(); this.body.remove(); }
+  remove() { this.stop(); this.g.interact.remove('gorgak'); for (const m of this.marked.values()) this.g.ui.unmark(m.id); this.marked.clear(); if (this.pat) this.letBe(); this.pant?.stop(0.1); this.body.remove(); }
 
   private start(d: Deed, j: Generator<void, boolean>): Promise<boolean> { if (this.deed === 'away') return Promise.resolve(false); this.stop(); this.deed = d; this.job = j; if (this.body.rest !== 'stand') this.body.rest = 'stand'; return new Promise((ok) => (this.end = ok)); }
   private stop(ok = false) { const e = this.end; this.job = null; this.end = null; this.deed = 'heel'; this.errand = null; this.body.low = 0; this.body.air = null; e?.(ok); }
   private appear() { this.gone = false; this.body.root.visible = true; }
-  private voice(k: string, vol: number, r: number) { const [s, rate] = VOICE[k], has = !!(this.g.audio as unknown as { has?(n: string): boolean }).has?.(k); this.g.audio.play(has ? k : s, { pos: this.body.joint('head', V()), vol, rate: has ? 0.97 + Math.random() * 0.06 : rate }); if (r) this.o.onNoise?.(this.position, r); }
+  private voice(k: 'wolf_howl' | 'wolf_growl' | 'wolf_bark' | 'wolf_yelp', vol: number, r: number) { this.g.audio.play(k, { pos: this.body.joint('head', V()), vol, rate: 0.97 + Math.random() * 0.06 }); if (r) this.o.onNoise?.(this.position, r); }
+  /** After running one hears him breathe. */
+  private breath() { const B = this.body, on = !this.gone && B.breath > 0.4 && B.alert < 0.5; if (on && !this.pant) this.pant = this.g.audio.loop('wolf_pant', { pos: B.joint('head', V()), vol: 0 }); if (this.pant) { this.pant.set({ vol: on ? sm(0.35, 0.8, B.breath) * 0.8 : 0, pos: B.joint('head', a) }); if (!on) { this.pant.stop(0.4); this.pant = null; } } }
+  private pant: LoopHandle | null = null; private howlT = 0;
 
   update(dt: number) {
-    if (!dt) return; this.dt = dt; this.hero(dt); this.sense(dt); this.patT -= dt; this.sore = max(0, this.sore - dt / 45); this.want = 0; this.stepped = false; const B = this.body, P = this.g.player;
+    if (!dt) return; const g = this.g; this.dt = dt; this.hero(dt); this.sense(dt); this.patT -= dt; this.sore = max(0, this.sore - dt / 45); this.want = 0; this.stepped = false; const B = this.body, P = this.g.player;
     if (this.job) { const r = this.job.next(); if (r.done) this.stop(r.value); } else if (!this.hold) this.beside(dt);
-    if (this.gone) return; if (this.pat) this.patting(dt); if (this.hold) this.want = 0;
+    if (this.gone) { this.pant?.stop(0.4); this.pant = null; return; } if (this.pat) this.patting(dt); if (this.hold) this.want = 0;
     B.limp = this.sore > 0.15 ? 0.75 * sm(0.1, 0.6, this.sore) : 0; if (this.stare && this.stare.down) this.stare = null; const on = !!this.near && this.deed !== 'seize' && this.deed !== 'away'; B.alert += ((this.stare ? 1 : on ? 0.65 : 0) - B.alert) * (1 - exp(-4 * dt)); B.meek += ((this.deed === 'away' ? 1 : this.sore * 0.5) - B.meek) * (1 - exp(-3 * dt)); B.glad += ((this.pat ? 1 : 0) - B.glad) * (1 - exp(-3 * dt));
     if (B.air === null) { const x = B.position.x, z = B.position.z; if (B.rest !== 'stand' && this.want > 0) B.rest = 'stand'; const up = B.rest === 'stand' && B.up; B.go(dt, up ? this.want : 0, up ? this.wish : B.yaw); this.bounds(x, z, dt); }
-    this.eyes(dt); B.step(dt); B.detail(B.position.distanceTo(this.g.camera.position)); for (const s of B.steps) if (s.fore && B.speed > 5 && B.position.distanceTo(P.position) < 30) this.g.emit('footstep', { pos: V(s.x, s.y, s.z), surface: this.g.world.surfaceAt?.(s.x, s.z) ?? 'dirt', run: false, player: false } as never);
+    this.eyes(dt); B.step(dt); B.detail(B.position.distanceTo(this.g.camera.position)); if (this.howlT > 0 && (this.howlT -= dt) <= 0) this.voice('wolf_howl', 1, 90); this.breath(); if (B.position.distanceTo(P.position) < 18) for (const s of B.steps) if (s.fore) g.audio.play('wolf_paws', { pos: a.set(s.x, s.y, s.z), vol: 0.45 + 0.55 * sm(1, 7, B.speed) });
   }
   /** Where the hero goes, how fast, and his footsteps. */
   private hero(dt: number) { const P = this.g.player, p = P.position, v = hypot(P.velocity.x, P.velocity.z); this.hv += (v - this.hv) * (1 - exp(-6 * dt)); if (v > 0.6) this.hyaw = turn(this.hyaw + turn(atan2(P.velocity.x, P.velocity.z) - this.hyaw) * (1 - exp(-4 * dt))); this.still = v < 0.3 ? this.still + dt : 0; const l = this.trail.at(-1); if (!l || l.distanceTo(p) > 0.7) { if (l && l.distanceTo(p) > 12) this.trail = []; this.trail.push(p.clone()); if (this.trail.length > 90) this.trail.shift(); } }
