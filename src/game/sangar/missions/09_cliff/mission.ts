@@ -51,8 +51,19 @@ const beat = (l: Said, cam?: Parameters<Run['scene']>[0][number]['cam']) => ({ w
 function nudge(m: Run, at: () => V3, l: Said) { let best = 1e9, t = 0; m.each((dt) => { const d = at().distanceTo(m.g.player.position); if (d < best - 1.5 || (m.g.input as { use?: string }).use === 'hands') { best = Math.min(best, d); t = 0; } else if ((t += dt) > 35) { t = 0; best = d; chat(m, l); } }); }
 /** A mark that goes ahead through the rock, from corner to corner, and ends at the place itself. */
 function ahead(m: Run, end: V3): () => V3 {
-  const f = rock(m).big, way = ROUTE.map(([x, y, z]) => V(...toWorld(f, x, y + 1.1, z))), near = (p: V3) => { let b = 0, d = 1e9; way.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.z - p.z, (q.y - 1.1 - p.y) * 2.5); if (e < d) { d = e; b = i; } }); return b; }, last = near(end); let i = near(m.g.player.position);
-  return () => { const p = m.g.player.position; while (i < last && Math.hypot(way[i].x - p.x, way[i].z - p.z) < 2.6 && Math.abs(way[i].y - 1.1 - p.y) < 1.6) i++; const k = near(p); if (k > i || k < i - 2) i = Math.min(last, k + 1); return i >= last ? end : way[i]; };
+  const f = rock(m).big, way = ROUTE.map(([x, y, z]) => V(...toWorld(f, x, y, z)));
+  const gap = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z, (a.y - b.y) * 2.5);
+  const near = (p: V3) => way.reduce((b, q, i) => (gap(q, p) < gap(way[b], p) ? i : b), 0);
+  const last = near(end), marks = way.map((q) => q.clone().setY(q.y + 1.1)), line = new THREE.Line3(), on = V();
+  /* the route goes in and out of the room by the same corner: only one who left his stretch is sent anew */
+  const off = (i: number, p: V3) => i > 0 && gap(line.set(way[i - 1], way[i]).closestPointToPoint(p, true, on), p) > 5;
+  let i = near(m.g.player.position);
+  return () => {
+    const p = m.g.player.position;
+    if (i < last && off(i, p)) i = Math.min(last, near(p));
+    while (i < last && Math.hypot(way[i].x - p.x, way[i].z - p.z) < 2.6 && Math.abs(way[i].y - p.y) < 1.6) i++;
+    return i >= last ? end : marks[i];
+  };
 }
 
 const line = (m: Run) => (m.data.line ??= new Line(m)) as Line;
@@ -125,7 +136,7 @@ const cliff: TaleMission = {
       goal(m, 'stairs'); nudge(m, () => vec(spot(g, 'big_stairs')), NUDGE.stairs); await m.reach(GOAL.stairs[0][0], GOAL.stairs[0][1], 'big_stairs', { r: 3, foot: true, beam: false, label: LABEL.stairs[0] }); n.faceTo(null);
     } },
     { id: 'stairs', back: (m) => { great(m, 0); if (m.dist('big_stairs') > 6) m.put('big_stairs'); }, enter: async (m) => {
-      const g = m.g, w = (m.data.watch = guards(m)), E: [number, number] = [1, 0], O: [number, number] = [-1, 0], st = (s: Spot, wait: number): Stand => ({ ...s, wait }); g.audio.music('tense'); w.add('one', [st(pad(m, 1, E, 0.35), 5), st(pad(m, 2, O), 0), st(pad(m, 3, O, -0.35), 5.5), st(pad(m, 2, E), 0)], 0); w.add('two', [st(pad(m, 6, [-0.75, -0.66], 0.62, 0.62), 0)], 1, true); chat(m, STAIRS.first); /* never on the steps: on the nearest landing, in its corner */ m.data.nook = (p: V3) => { const q = [pad(m, 1, E, 0.62, -0.5), pad(m, 2, E, 0.62, 0.62), pad(m, 3, O, -0.62, 0.62)].sort((c, d) => vec(c).distanceTo(p) - vec(d).distanceTo(p))[0]; return { ...q, yaw: q.yaw + Math.PI, wait: 0 }; };
+      const g = m.g, w = (m.data.watch = guards(m)), E: [number, number] = [1, 0], O: [number, number] = [-1, 0], st = (s: Spot, wait: number): Stand => ({ ...s, wait }); g.audio.music('tense'); w.add('one', [st(pad(m, 1, E, 0.35), 8), st(pad(m, 2, [0, 1], 0, 0.35), 9)], 0); w.add('two', [st(pad(m, 6, [-0.75, -0.66], 0.62, 0.62), 0)], 1, true); chat(m, STAIRS.first); /* never on the steps: on the nearest landing, in its corner */ m.data.nook = (p: V3) => { const q = [pad(m, 1, E, 0.62, -0.5), pad(m, 2, E, 0.62, 0.62), pad(m, 3, O, -0.62, 0.62)].sort((c, d) => vec(c).distanceTo(p) - vec(d).distanceTo(p))[0]; return { ...q, yaw: q.yaw + Math.PI, wait: 0 }; };
       goal(m, 'climb'); const end = pad(m, 12, O), y0 = g.player.position.y; m.mark('goal', ahead(m, vec(end)), 'objective', LABEL.up[0]); nudge(m, () => vec(end), NUDGE.climb); let said = 0; await m.until(() => { const P = g.player.position; if (said === 0 && P.y > y0 + 2.5) { said = 1; chat(m, STAIRS.cable); } if (said === 1 && P.distanceTo(w.men[1].n.position) < 4) { said = 2; chat(m, STAIRS.asleep); } return Math.hypot(P.x - end.x, P.z - end.z) < 2.6 && Math.abs(P.y - end.y) < 1.5; });
     } },
     { id: 'gallery', back: (m) => { great(m, 0); const s = pad(m, 11, [0, 1]); if (m.dist(s) > 6) m.put(s); }, enter: async (m) => {
