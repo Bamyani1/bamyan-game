@@ -11,6 +11,7 @@ export function bots() {
   /** From where he stands if he sees one, else nearer. */
   const shoot = (t, men, stay = false, post = null) => {
     const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < (stay ? 62 : 32) && sees(g, q.position)); if (!s) { g.input.mouse.right = false; if (stay || !l.length || P.health < 65) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'foe', false, 3); }
+    /* neither hits the other round the corner: as a person would, he goes to another place */ if (shoot.n !== l.length) { shoot.n = l.length; shoot.since = T(); } if (!stay && T() - shoot.since > 14) { if (T() - shoot.since > 18) shoot.since = T(); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'other', false, 3); }
     look(g, s.position); g.input.mouse.right = true; hold(); if (P.gun?.reloading) return; if (T() - (shoot.t ?? 0) > 1.3) { shoot.t = T(); g.input.mouse.leftHit = true; }
   };
   /** Behind his back, slowly, and then the key. */
