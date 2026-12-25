@@ -2284,5 +2284,77 @@
   "licence": "CC0 1.0",
   "item": "the-free-firearm-sound-effects-library-by-still-north-media",
   "file": "Raw Master Tracks.zip/Master Tracks/AR-15/D_27.wav"
+ },
+ "act_men": {
+  "title": "R24-03-Several Men Shouting Individually",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_2",
+  "file": "R24-03-Several Men Shouting Individually.flac"
+ },
+ "act_grunts": {
+  "title": "R15-27-Men Grunting",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-27-Men Grunting.flac"
+ },
+ "act_pain": {
+  "title": "R15-29-Man Grunting in Pain",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Fights",
+  "file": "R15-29-Man Grunting in Pain.flac"
+ },
+ "act_heart": {
+  "title": "R15-45-Heart Beat",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Mixed",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Mixed",
+  "file": "R15-45-Heart Beat.flac"
+ },
+ "act_mgrunt": {
+  "title": "R19-16-Male Grunts",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_2",
+  "file": "R19-16-Male Grunts.flac"
+ },
+ "act_cattle": {
+  "title": "R21-19-Man Shout for Cattle Drive",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-19-Man Shout for Cattle Drive.flac"
+ },
+ "act_puff": {
+  "title": "R15-33-Man Out of Breath",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R15-33-Man Out of Breath.flac"
+ },
+ "act_cattle2": {
+  "title": "R21-22-Cowboy Shouts at Cattle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-22-Cowboy Shouts at Cattle.flac"
+ },
+ "act_groan": {
+  "title": "R21-08-Man Moans",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Voices_Men_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Voices_Men_1",
+  "file": "R21-08-Man Moans.flac"
  }
 }

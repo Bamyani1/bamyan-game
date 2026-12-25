@@ -13,6 +13,9 @@ export class Music {
   /** Which piece fits the place and the hour while the player walks about; `last` was heard before, `first` is true when the game has just asked for music. */
   suits: ((last: string, first: boolean) => string) | null = null; private last = ''; private asked = false;
   constructor(private m: Mixer) {}
+  private quiet = false; private get goal() { return this.quiet ? null : this.want; }
+  /** Another score plays: this one waits, and comes back by itself. */
+  hush(on: boolean) { if (on === this.quiet) return; this.quiet = on; this.rest = 0; void this.turn(); }
   get playing() { return this.deck?.state ?? null; }
   set(s: MusicState | null) { if (s === this.want) return; this.want = s; this.rest = 0; this.asked = true; void this.turn(); }
   /** Next bar line at least 60 ms away, but never more than 1.6 s off (slow pieces also change on the half bar). */
@@ -22,8 +25,8 @@ export class Music {
   private async turn() {
     if (this.busy) return; this.busy = true;
     try {
-      while (this.want !== (this.deck?.state ?? null)) {
-        const s = this.want, m = this.m, got = s ? await this.find(s) : null, clip = got?.c; if (s !== this.want) continue; const old = this.deck, now = m.ctx.currentTime, at = old ? this.line(old) : now + 0.03;
+      while (this.goal !== (this.deck?.state ?? null)) {
+        const s = this.goal, m = this.m, got = s ? await this.find(s) : null, clip = got?.c; if (s !== this.goal) continue; const old = this.deck, now = m.ctx.currentTime, at = old ? this.line(old) : now + 0.03;
         if (old) { const len = s === 'chase' ? 0.5 : s ? Math.min(2, old.bar) : old.state === 'explore' ? 5 : 2.6; const p = old.gain.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now); else p.cancelScheduledValues(now); old.gain.gain.setTargetAtTime(0, at, len / 4); old.src.stop(at + len * 1.6); this.deck = null; }
         if (!s) break; if (!got || !clip) { if (m.ready) this.want = null; break; } // the list of sounds may still be on its way: update() asks again
         const quiet = got.f.startsWith('calm_'), L = quiet ? CALM : LEVEL[s], loop = !!clip.meta.loop, src = m.source(clip, loop), gain = m.ctx.createGain(), fast = s === 'chase' || s === 'finale' || !old; gain.gain.value = 0; src.connect(gain); gain.connect(m.bus.music); gain.gain.setValueAtTime(0, at); const rise = quiet ? 0.5 : s === 'explore' ? 6 : fast ? 0.03 : 0.6; gain.gain.linearRampToValueAtTime(L, at + rise); src.start(at, clip.from);
@@ -38,6 +41,6 @@ export class Music {
     if (d && now >= d.end) { // after a piece for walking about there is a rest, then another one; after the finale the title piece plays for the credits
       this.deck = null; this.rest = d.state === 'explore' ? REST[0] + Math.random() * (REST[1] - REST[0]) : 0; if (d.state === 'finale' && this.want === 'finale') this.want = 'title';
     }
-    if (!this.deck && this.want && !this.busy) { this.rest -= dt; if (this.rest <= 0) void this.turn(); }
+    if (!this.deck && this.goal && !this.busy) { this.rest -= dt; if (this.rest <= 0) void this.turn(); }
   }
 }

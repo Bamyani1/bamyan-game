@@ -2138,11 +2138,23 @@
    "arm": "assets/textures/river_pebbles_arm.webp",
    "tile_m": 2.2
   },
+  "brick": {
+   "col": "assets/textures/brick_col.webp",
+   "nor": "assets/textures/brick_nor.webp",
+   "arm": "assets/textures/brick_arm.webp",
+   "tile_m": 1.4
+  },
+  "plaster": {
+   "col": "assets/textures/plaster_col.webp",
+   "nor": "assets/textures/plaster_nor.webp",
+   "arm": "assets/textures/plaster_arm.webp",
+   "tile_m": 2
+  },
   "concrete": {
    "col": "assets/textures/concrete_col.webp",
    "nor": "assets/textures/concrete_nor.webp",
    "arm": "assets/textures/concrete_arm.webp",
-   "tile_m": 2.7
+   "tile_m": 2.16
   },
   "painted_shutter": {
    "col": "assets/textures/painted_shutter_col.webp",
