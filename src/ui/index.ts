@@ -61,7 +61,7 @@ export class Hud implements UiApi {
     if (text !== was) { /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 }); } requestAnimationFrame(() => this.strip());
   }
   private goalT = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [string, string] { return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
-  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const t = text; return new Promise<void>((done) => { this.q.push({ who, text: t, dari, secs: Math.max(secs, readTime(t, this.g.settings.dari ? dari : '')), t: 0, done }); }); }
+  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const h = this.g.missions?.hero, name = (s: string) => (h && s.includes('{hero') ? s.replaceAll('{hero}', h[0]).replaceAll('{hero-dari}', h[1]) : s), t = name(text); who = name(who); if (dari) dari = name(dari); return new Promise<void>((done) => { this.q.push({ who, text: t, dari, secs: Math.max(secs, readTime(t, this.g.settings.dari ? dari : '')), t: 0, done }); }); }
   reword(text: string, dari = '') { if (!this.q[0]) return; this.q[0].text = text; this.q[0].dari = dari; if (this.q[0].t > 0) { this.subT.textContent = text; this.subD.textContent = dari; this.subD.hidden = !dari || !this.g.settings.dari; } }
   remark(who: string, line: Pair) { if (!this.q.length) void this.say(who, line); }
   hush() { const q = this.q; this.q = []; this.sub.hidden = true; this.g.audio.duck(false); q.forEach((l) => l.done()); }
