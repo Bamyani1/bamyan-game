@@ -27,8 +27,9 @@ class Body implements Fighter {
   take(b: Blow): Struck { if (!this.alive || this.sim.t < this.safe) return null; this.health -= b.damage * (this.side === 'us' ? this.sim.minds.rules.harm : 1); this.onHurt(b); if (!this.alive && b.by) this.sim.kills.set(b.by.id, (this.sim.kills.get(b.by.id) ?? 0) + 1); return this.alive ? 'hurt' : 'down'; }
   move(dt: number) {
     const p = this.position, s = this.sim, n = this.way[0]; this.velocity.set(0, 0, 0); if (n && this.alive) {
-      const l = flat(p, n); if (l < 0.22) this.way.shift(); else { const v = Math.min(this.pace, l / dt), u = (n.x - p.x) / l, w = (n.z - p.z) / l; let mx = u * v, mz = w * v; for (const o of s.all) if (o !== this && o.alive) { const q = flat(o.position, p); if (q < 0.55 && q > 0.01) { mx += ((p.x - o.position.x) / q) * 1.6 + w * 0.8; mz += ((p.z - o.position.z) / q) * 1.6 - u * 0.8; } }
-        const ok = (x: number, z: number) => s.place.fits(x, p.y, z); const X = p.x + mx * dt, Z = p.z + mz * dt; if (ok(X, Z)) { p.x = X; p.z = Z; } else if (ok(X, p.z)) p.x = X; else if (ok(p.x, Z)) p.z = Z; this.velocity.set(mx, 0, mz); if (!this.face) this.yaw = Math.atan2(u, w); p.y = s.place.height(p.x, p.z); }
+      const l = flat(p, n); if (l < 0.22) this.way.shift(); else { const v = Math.min(this.pace, l / dt), u = (n.x - p.x) / l, w = (n.z - p.z) / l; let mx = u * v, mz = w * v; const ok = (x: number, z: number) => s.place.fits(x, p.y, z);
+        /* past the others on the side where there is room */ for (const o of s.all) if (o !== this && o.alive) { const q = flat(o.position, p); if (q < 0.55 && q > 0.01) { const a = (p.x - o.position.x) / q, b = (p.z - o.position.z) / q, k = ok(p.x + w * 0.3, p.z - u * 0.3) ? 0.8 : -0.8; mx += a * 1.6 + w * k; mz += b * 1.6 - u * k; } }
+        const X = p.x + mx * dt, Z = p.z + mz * dt; if (ok(X, Z)) { p.x = X; p.z = Z; } else if (ok(X, p.z)) p.x = X; else if (ok(p.x, Z)) p.z = Z; this.velocity.set(mx, 0, mz); if (!this.face) this.yaw = Math.atan2(u, w); p.y = s.place.height(p.x, p.z); }
     } if (this.face) { const q = wrap(Math.atan2(this.face.x - p.x, this.face.z - p.z) - this.yaw); this.yaw += Math.sign(q) * Math.min(Math.abs(q), 6 * dt); }
   }
 }
