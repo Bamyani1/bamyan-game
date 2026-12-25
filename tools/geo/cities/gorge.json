@@ -1,0 +1,19 @@
+{
+  "about": "The gorge of Tashqurghan on the road from Kabul to Mazar-e Sharif (mission 15), 9 tiles of 1024 m",
+  "corner": [36.66, 67.686],
+  "size": [3, 3],
+  "base": 500,
+  "far_dem": ["N36_00_E067_00", "N36_00_E068_00", "N37_00_E067_00", "N37_00_E068_00"],
+  "canopy": "123100222",
+  "above": {"year": 2020, "colour": [7, 8]},
+  "gorge": {
+    "from": [36.6443, 67.6993], "to": [36.6528, 67.6990],
+    "benches": [
+      {"at": [36.6452, 67.6968], "side": 1, "up": 30, "deep": 13, "long": 34},
+      {"at": [36.6487, 67.6961], "side": 1, "up": 30, "deep": 13, "long": 34},
+      {"at": [36.6460, 67.6957], "side": 1, "up": 30, "deep": 5, "long": 170},
+      {"at": [36.6478, 67.6960], "side": 1, "up": 30, "deep": 5, "long": 170}
+    ]
+  },
+  "main_rivers": {}
+}

@@ -1,0 +1,11 @@
+{
+  "about": "Open plain at the railway from Hairatan to Mazar-e Sharif, kilometre 28 (mission 20), 6 tiles of 1024 m",
+  "corner": [36.8862, 67.343],
+  "size": [2, 3],
+  "base": 310,
+  "far_dem": ["N36_00_E066_00", "N36_00_E067_00", "N37_00_E066_00", "N37_00_E067_00"],
+  "embankment": 1.2,
+  "canopy": "123011333",
+  "above": {"year": 2020, "colour": [7, 8]},
+  "main_rivers": {}
+}
