@@ -48,11 +48,11 @@ type Nudge = [who: string, en: string, fa: string];
 const chat = (m: Run, ...l: Said[]) => { for (const q of l) void m.g.ui.say(q[0], q[1], q[2], secs(q)); };
 const goal = (m: Run, k: keyof typeof GOAL, o: Parameters<Run['goal']>[2] = {}) => m.goal(...(GOAL[k] as [Pair, Pair]), { way: false, ...o });
 const lose = (m: Run, [why, tip]: [Pair, Pair]) => m.fail(why, tip);
-const beat = (l: Said, cam?: Parameters<Run['scene']>[0][number]['cam']) => ({ who: l[0], text: l[1], dari: l[2], secs: secs(l), cam });
+const beat = (l: Said, cam?: Parameters<Run['scene']>[0][number]['cam'], slow = false) => ({ who: l[0], text: l[1], dari: l[2], secs: secs(l, slow), cam });
 
 /** On the rope the common guide is silent, as the climbing moves him: after 35 seconds without getting nearer his friend helps from here. */
 function stuck(m: Run, at: () => V3, l: Said) { let best = 1e9, t = 0; m.each((dt) => { const d = at().distanceTo(m.g.player.position); if (d < best - 1.5 || (m.g.input as { use?: string }).use === 'hands') { best = Math.min(best, d); t = 0; } else if ((t += dt) > 35) { t = 0; best = d; m.remark([...l]); } }); }
-/** A mark that goes ahead through the rock, from corner to corner, and ends at the place itself; and how many metres of the way are left. */
+/** A mark that goes ahead through the rock, from corner to corner, and ends at the place itself; and how many whole metres of the way are left. */
 function ahead(m: Run, end: V3): { pos: () => V3; left: () => number } {
   const f = rock(m).big, way = ROUTE.map(([x, y, z]) => V(...toWorld(f, x, y, z)));
   const gap = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z, (a.y - b.y) * 2.5);
@@ -67,7 +67,7 @@ function ahead(m: Run, end: V3): { pos: () => V3; left: () => number } {
     while (i < last && Math.hypot(way[i].x - p.x, way[i].z - p.z) < 2.6 && Math.abs(way[i].y - p.y) < 1.6) i++;
     return i >= last ? end : marks[i];
   };
-  const left = () => { let l = pos().distanceTo(m.g.player.position); for (let k = i; k < last; k++) l += way[k].distanceTo(way[k + 1]); return l; };
+  const left = () => { let l = pos().distanceTo(m.g.player.position); for (let k = i; k < last; k++) l += way[k].distanceTo(way[k + 1]); return Math.round(l); };
   return { pos, left };
 }
 
@@ -106,14 +106,14 @@ const words = (id: string): Work['words'] => ({ ...WORK, goal: WORK.goal(BOXES[i
 async function rules(m: Run, c: Charge, says: readonly Said[], view: ('lid' | 'cords' | 'lamp')[]) {
   const at = (a: [number, number, number], b: [number, number, number], fov: number) => { const p = c.spot(...a), q = c.spot(...b); return { from: [p.x, p.y, p.z] as [number, number, number], look: [q.x, q.y, q.z] as [number, number, number], fov, dur: 9, ease: 'linear' as const }; };
   const cam = { lid: at([0.5, 0.85, 1.05], [0.3, 0.25, 0], 46), cords: at([0.02, 1.02, 0.5], [-0.03, 0.42, 0.03], 44), lamp: at([0.5, 0.95, 0.55], [0.2, 0.45, -0.1], 42) }, P = m.g.player, k = c.spot(-0.75, 0, 0.75); P.teleport(k.x, k.z, c.at.yaw + Math.PI - 0.6, c.at.y);
-  const H = m.g.heritage; m.data.shown = 1; const l = H.lantern(true), end = () => { m.data.shown = 0; if (l) H.lantern(false); }; if (l) { l.k = 0.4; l.pos.copy(c.spot(-0.35, 0.9, 0.7)); } m.after(end, true); await m.scene(says.map((q, i) => beat(q, cam[view[i]]))); end();
+  const H = m.g.heritage; m.data.shown = 1; const l = H.lantern(true), end = () => { m.data.shown = 0; if (l) H.lantern(false); }; if (l) { l.k = 0.4; l.pos.copy(c.spot(-0.35, 0.9, 0.7)); } m.after(end, true); await m.scene(says.map((q, i) => beat(q, cam[view[i]], true))); end();
 }
 
 /** Goes to a box, kneels, and stays with it until it is dead. */
 async function take(m: Run, id: string, first: readonly Said[], after: readonly Said[], go: keyof typeof GOAL = id as keyof typeof GOAL, kneel: [number, number] = [-0.5, 0.55]) {
   const g = m.g, c = boxes(m).get(id)!, P = g.player, W = () => m.data.watch as Watch | undefined; let told = false, use = false; const key = 'box-' + id, at = V(c.at.x, c.at.y + 0.4, c.at.z); m.after(() => g.interact.remove(key), true);
   while (!c.dead) {
-    const way = c.at.y > 80 && ahead(m, at), help = { nudge: [...NUDGE.box] as Nudge }; goal(m, go, way ? { ...help, left: way.left } : help); m.mark('goal', way ? way.pos : at, 'objective', LABEL.next); use = false; g.interact.add({ id: key, pos: at, r: 2.1, label: LABEL.box, priority: 5, enabled: () => P.state === 'foot', run: () => { use = true; } }); if (!told) void m.until(() => P.position.distanceTo(at) < 5 || use).then(() => { if (!told) { told = true; chat(m, ...first); } }).catch(() => {});
+    const way = c.at.y > 80 && ahead(m, at), help = { nudge: [...NUDGE[id === 'second' || id === 'third' ? 'box' : 'kneel']] as Nudge }; goal(m, go, way ? { ...help, left: way.left } : help); m.mark('goal', way ? way.pos : at, 'objective', LABEL.next); use = false; g.interact.add({ id: key, pos: at, r: 2.1, label: LABEL.box, priority: 5, enabled: () => P.state === 'foot', run: () => { use = true; } }); if (!told) void m.until(() => P.position.distanceTo(at) < 5 || use).then(() => { if (!told) { told = true; chat(m, ...first); } }).catch(() => {});
     await m.until(() => use); g.interact.remove(key); g.ui.unmark('goal'); const w = W(); if (w) w.quiet = true; if (!m.data['told-' + id]) { m.data['told-' + id] = 1; if (id === 'first') await rules(m, c, BOX.rules, ['lid', 'cords', 'cords', 'cords', 'lamp']); if (id === 'last') await rules(m, c, BOX.last, ['lid', 'cords', 'cords']); } await work(m, c, { line: line(m), words: words(id), kneel, teach: id === 'first' ? TEACH : undefined, learn: id === 'first' ? (q) => { g.ui.hush(); chat(m, BOX.learn[q]); } : undefined, lies: () => { g.ui.hush(); chat(m, BOX.lies); }, bell: () => { g.audio.play('bell', { vol: 0.35, rate: 1.2 }); lose(m, LOST.bell); } }); if (w) w.quiet = false;
   }
   chat(m, ...after);
@@ -146,7 +146,7 @@ const cliff: TaleMission = {
   steps: [
     { id: 'foot', back: (m) => { m.put('big_base'); great(m, 0); }, enter: async (m) => {
       const g = m.g, P = g.player, n = latif(m, front(m, 1.9, 0.5, Math.PI)); looks(m, n); turn(m, n.position); g.audio.music('tense'); const c = two(m, () => P.position, () => n.position), b = spot(g, 'big_base'), far = (d: number, s: number, y: number): [number, number, number] => { const p = front(m, -d, s); return [p.x, Math.max(b.y + y, g.world.heightAt(p.x, p.z) + 3), p.z]; };
-      await lit(m, n, () => m.scene([beat(FOOT[0], { from: far(74, -24, 9), to: far(62, -16, 8), look: [b.x, b.y + 21, b.z], lookTo: [b.x, b.y + 25, b.z], fov: 52, dur: 7, ease: 'linear' }), beat(FOOT[1], c.a), beat(FOOT[2], c.b), beat(FOOT[3], c.both)]));
+      await lit(m, n, () => m.scene([beat(FOOT[0], { from: far(74, -24, 9), to: far(62, -16, 8), look: [b.x, b.y + 21, b.z], lookTo: [b.x, b.y + 25, b.z], fov: 52, dur: 7, ease: 'linear' }), beat(FOOT[1], c.a), beat(FOOT[2], c.both)]));
       await m.reach(...GOAL.stairs, 'big_stairs', { r: 3, foot: true, beam: false, label: LABEL.stairs, way: false, nudge: [...NUDGE.stairs] }); n.faceTo(null);
     } },
     { id: 'stairs', back: (m) => { great(m, 0); if (m.dist('big_stairs') > 6) m.put('big_stairs'); }, enter: async (m) => {
@@ -164,7 +164,7 @@ const cliff: TaleMission = {
     } },
     { id: 'edge', back: atop, enter: async (m) => {
       const g = m.g, P = g.player; await atop(m); const n = latif(m, up(m, LIP.x + 0.6, -967, -1.6)); looks(m, n); turn(m, n.position); void g.ui.fade(0, 0.8); const c = two(m, () => P.position, () => n.position);
-      await lit(m, n, () => m.scene([beat(TOPTALK[0], { from: [LIP.x + 30, 96, -912], to: [LIP.x + 24, 99, -916], look: [LIP.x - 2, 101, -958], fov: 48, dur: 6, ease: 'linear' }), ...TOPTALK.slice(1).map((l, i) => beat(l, [c.a, c.b, c.b][i]))])); n.faceTo(null); const lip = () => V(LIP.x, g.world.floorAt(LIP.x, -964.6), -964.6); await m.use(...GOAL.rope, lip, LABEL.rope, 2.2, lip, { name: LABEL.edge, way: false, nudge: [...NUDGE.rope] }); await m.guard(g.ui.fade(1, 0.4));
+      await lit(m, n, () => m.scene([beat(TOPTALK[0], { from: [LIP.x + 30, 96, -912], to: [LIP.x + 24, 99, -916], look: [LIP.x - 2, 101, -958], fov: 48, dur: 6, ease: 'linear' }), ...TOPTALK.slice(1).map((l, i) => beat(l, [c.b, c.a, c.b][i]))])); n.faceTo(null); const lip = () => V(LIP.x, g.world.floorAt(LIP.x, -964.6), -964.6); await m.use(...GOAL.rope, lip, LABEL.rope, 2.2, lip, { name: LABEL.edge, way: false, nudge: [...NUDGE.rope] }); await m.guard(g.ui.fade(1, 0.4));
     } },
     { id: 'rope', back: atop, enter: async (m) => {
       const P = m.g.player, t = m.data.torch as Torch, c = boxes(m).get('fourth')!, a = await tie(m); let since = 9; m.each((dt) => { since += dt; }); stuck(m, () => c.root.position, NUDGE.down);

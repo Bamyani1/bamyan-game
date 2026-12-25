@@ -4,8 +4,8 @@ import { HERO, MATE, THEM } from '../../words';
 export type { Pair };
 export type Said = readonly [who: string, en: string, dari: string];
 const N = HERO, L = MATE.name, B = THEM.boss, G = THEM.one;
-/** Longer than the game's own reading time: whoever hears of the numbers for the first time also has to think. */
-export const secs = (l: Said) => 0.4 + 1.15 * readTime(l[1], l[2]);
+/** `slow` for the rules: whoever hears of the numbers for the first time also has to think. */
+export const secs = (l: Said, slow = false) => (slow ? 0.4 + 1.15 * readTime(l[1], l[2]) : readTime(l[1], l[2]));
 
 export const TITLE: Pair = ['Fifty-Five and Thirty-Eight', 'پنجاه و پنج و سی و هشت'];
 export const SUB: Pair = ['Take the explosives out of the Buddha cliff at night, without one shot.', 'مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی.'];
@@ -14,10 +14,9 @@ export const WHY: Pair = ['Qader says: if the valley rises, he blows up the Budd
 export const HINT: Pair = [`The Dark Army has put explosives in the Buddha cliff. ${L} waits for you at the great niche.`, `${THEM.dari} در کوه بودا مواد انفجاری مانده است. ${MATE.dari} پیش تاق کلان منتظر توست.`];
 
 export const FOOT = [
-  [L, 'Qader has put five boxes of explosives in this cliff.', 'قادر پنج صندوق مواد انفجاری در این کوه مانده است.'],
-  [N, 'He says: if the valley rises, I blow up the cliff. So nobody dares to fight him.', 'می‌گوید: اگر مردم بخیزند، کوه را می‌پرانم. به همین خاطر هیچ کس با او جنگ نمی‌کند.'],
-  [L, 'Then we make the boxes harmless tonight. He must not notice, so nobody shoots.', 'پس امشب صندوق‌ها را بی‌خطر می‌کنیم. او نباید خبر شود، پس هیچ کس فیر نمی‌کند.'],
-  [N, 'I go up the stairs in the rock. You help me on the radio.', 'من از زینهٔ داخل کوه بالا می‌روم. تو در رادیو کمکم کن.'],
+  [L, 'Qader has put five boxes of explosives in this cliff. If the valley rises, he blows it up.', 'قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند.'],
+  [N, 'Then we make them harmless tonight, without a shot. He must not notice.', 'پس امشب آنها را بی‌خطر می‌کنیم، بی یک مرمی. او نباید خبر شود.'],
+  [L, 'Go up the stairs in the rock. I help you on the radio.', 'از زینهٔ داخل کوه بالا برو. من در رادیو کمکت می‌کنم.'],
 ] as const satisfies readonly Said[];
 
 export const STAIRS = {
@@ -59,10 +58,10 @@ export const HEAD = [
 ] as const satisfies readonly Said[];
 
 export const EDGE = [
-  [L, 'This is the rock beside the small niche. One box hangs halfway down, the other stands on a ledge below it.', 'این سنگ پهلوی تاق خرد است. یک صندوق در نیم راه آویزان است، دیگری پایین‌تر سر یک لبه است.'],
-  [N, 'Is that rope strong enough?', 'این ریسمان محکم است؟'],
-  [L, "It pulled your uncle's pickup out of the river. Your hands get tired before the rope does, so rest at the red ribbons.", 'موتر کاکایت را از دریا کشید. دست‌هایت پیش از ریسمان مانده می‌شود، پس پیش فیته‌های سرخ دم بگیر.'],
-  [L, 'Keep away from the dark rock. It breaks, and the guards hear it. If their torch comes, do not move.', 'از سنگ سیاه دور باش. می‌شکند، و پیره‌دارها می‌شنوند. اگر چراغ‌شان آمد، شور نخور.'],
+  [L, 'One box hangs halfway down this rock. The other stands on a ledge below it.', 'یک صندوق در نیم راه این سنگ آویزان است. دیگری پایین‌تر سر یک لبه است.'],
+  [L, 'I hold the rope. Your hands get tired, so rest at every red ribbon.', 'من ریسمان را می‌گیرم. دست‌هایت مانده می‌شود، پس پیش هر فیتهٔ سرخ دم بگیر.'],
+  [N, 'And the two guards below?', 'و دو پیره‌دار پایین؟'],
+  [L, 'If their torch comes, do not move. And keep away from the dark rock: it breaks, and they hear it.', 'اگر چراغ‌شان آمد، شور نخور. و از سنگ سیاه دور باش: می‌شکند، و صدایش را می‌شنوند.'],
 ] as const satisfies readonly Said[];
 export const ROPE = {
   stone: [G, 'Who is up there?', 'کی آنجا بالا است؟'],
@@ -117,6 +116,7 @@ export const NUDGE = {
   climb: [L, 'Go up the stairs. If a guard looks your way, step back and wait. If he turns his back, walk up behind him.', 'از زینه بالا برو. اگر پیره‌دار طرفت دید، پس شو و صبر کن. اگر پشتش را گرداند، از پشت نزدیکش شو.'],
   gallery: [L, 'The third guard is at the windows. Crouch, get behind him and hold him. Then go on to the end of the tunnel.', 'پیره‌دار سوم پیش کلکین‌هاست. خم شو، از پشت محکمش بگیر. بعد تا آخر دهلیز برو.'],
   box: [L, 'Follow the black cable on the wall. It ends at the next box.', 'از پشت سیم سیاه سر دیوار برو. آخرش صندوق دیگر است.'],
+  kneel: [L, 'The box is right beside you. Kneel down and look at the numbers.', 'صندوق پهلویت است. زانو بزن و نمبرها را ببین.'],
   rope: [L, 'The rope is tied at the edge. Go there and take it.', 'ریسمان لب سنگ بسته است. آنجا برو و بگیرش.'],
   down: [L, 'The box is below you. Let yourself down slowly, and rest at the red ribbons.', 'صندوق پایین‌تر از توست. آهسته پایین شو، و پیش فیته‌های سرخ دم بگیر.'],
   cave: [L, 'Our cave is at the foot of the cliff, to the east. Go round the guard, along the trees.', 'سموچ ما پای کوه است، طرف آفتاب‌برآمد. پیره‌دار را دور بزن، از پهلوی درخت‌ها برو.'],
