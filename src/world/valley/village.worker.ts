@@ -1,12 +1,13 @@
 /** Houses, walls, poles and bridges of the valley tiles: plans a tile once, then builds the geometry of one cell after the other. Same code as the town. */
 import { build } from '../town/build';
 import { houseFlues, plan } from '../town/house';
+import { tileShops } from '../town/rooms/plan';
 import { siteFires, siteFlues } from '../town/extras';
 import { NC, Town, type House, type Pole } from '../town/layout';
 import { MB, type Geo } from '../town/mb';
 import { sort, type Cut } from '../town/order';
 import type { Building, Road, WorldJson } from '../world';
-import { HALF, N, STEP, TILE, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format';
+import { HALF, N, STEP, TILE, bare, edgeOf, inCore, middleOf, tileAt, tileKey, type ValleyJson } from './format'; import { use } from '../../city';
 import { CELLS, FIRST, WRAP, wrap, type CellOut, type Edge, type In, type LayoutOut, type TileIn } from './village.types';
 /** How far past its middle a tile looks for roads. */ const REACH = HALF + 24, IN = TILE / 2;
 interface Line { x0: number; z0: number; x1: number; z1: number }
@@ -53,19 +54,20 @@ function lay(d: TileIn) {
   const here = (x: number, z: number) => (T.who ? mine(T.who) : mineAt(x, z)); T.cellAt = (x, z) => (here(x, z) ? cellAt.call(T, rim(x), rim(z)) : cellAt.call(T, -2047, -2047)); T.box = (x, y, z, a, b, c, q) => { own.push(here(x, z)); box.call(T, x, y, z, a, b, c, q); }; T.addHouse = (H, r) => { if (T.who) kin.set(H, T.who); addHouse.call(T, H, r); };
   T.village(() => { for (const C of O.cells.values()) C.houses.length = 0; for (const H of T.houses) { if (L[H.id].c) town.add(H); /* the place in the list differs from tile to tile */ H.id = Math.floor(H.s * 99991); T.who = H; T.cellAt(H.cx, H.cz).houses.push(H); } T.who = null; }, () => poles(T, X, Z, me));
   const id = (q: number) => { const b = O.boxes; return `${b[q]},${b[q + 1]},${b[q + 2]},${b[q + 3]}`; }, foreign = new Set<string>(), far = new Set<number[]>(), dark = new Set<string>(); own.forEach((v, q) => { if (!v) foreign.add(id(q * 7)); }); T.houses.forEach((H, q) => { if (mine(H)) return; for (const h of O.hulls.slice(H.col![1], T.houses[q + 1]?.col![1])) far.add(h); dark.add(`${H.cx + H.fx * 4},${H.cz + H.fz * 4}`); });
-  T.bays(); O.cells.delete(0);
+  T.shops = T.shops.filter((u) => mine(u.of!)); const shops = tileShops(T, X, Z); T.bays(); O.cells.delete(0);
   const shift = (a: number[], n: number, xs: number[], zs: number[], keep?: (q: number) => boolean) => { const o: number[] = []; for (let q = 0; q < a.length; q += n) if (!keep || keep(q)) for (let e = 0; e < n; e++) o.push(a[q + e] + (xs.includes(e) ? X : zs.includes(e) ? Z : 0)); return new Float32Array(o); };
   const boxes = shift(O.boxes, 7, [0], [2], (q) => !foreign.has(id(q))), bridge = T.m.j.bridges.map((b) => mineAt(b.x, b.z));
   const hulls = O.hulls.filter((h) => !far.has(h)).map((h) => (h.length === 25 ? h.map((v, q) => (q === 24 ? v : q % 3 === 0 ? v + X : q % 3 === 2 ? v + Z : v)) : h.map((v, q) => (q < 2 ? v : q % 2 ? v + Z : v + X)))), ramps = O.ramps.filter((_, q) => bridge[q >> 1]).map((r) => ({ ...r, p: r.p.map((v, q) => (q % 3 === 0 ? v + X : q % 3 === 1 ? v + Z : v)) }));
   const flues: number[] = [], fires: number[] = [], doors: number[] = [], occ = new Uint8Array(CELLS * CELLS); for (const [c, C] of O.cells) { occ[(Math.floor(c / NC) - FIRST) * CELLS + (c % NC) - FIRST] = 1; houseFlues(C.houses, flues); siteFlues(C.misc, flues); siteFires(C.misc, fires); for (const H of C.houses) { const e = plan(H, T).edges[H.fe], q = e?.ops.find((v) => v.t === 'd'); if (!q || H.shed || H.nodoor) continue; const [x, z] = Town.pt(e, (q.x0 + q.x1) / 2, 0); doors.push(x, q.y0, z, Math.atan2(-e.az, e.ax)); } }
   for (let q = 0; q < flues.length; q += 3) { flues[q] += X; flues[q + 2] += Z; } for (let q = 0; q < fires.length; q += 4) { fires[q] += X; fires[q + 2] += Z; } towns.set(me, T); let houses = 0; for (const C of O.cells.values()) houses += C.houses.length;
-  const out: LayoutOut = { t: 'layout', i, k, boxes, hulls, ramps, floors: shift(O.floors, 7, [0], [1], (q) => bridge[q / 7]), wires: shift(O.wires, 7, [0, 3], [2, 5]), night: shift(O.night, 4, [0], [2], (q) => !dark.has(`${O.night[q]},${O.night[q + 2]}`)), lamps: shift(O.lamps, 3, [0], [2]), doors: shift(doors, 4, [0], [2]), flues, fires, occ, stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) } };
-  post(out, [boxes, out.floors, out.wires, out.night, out.lamps, out.doors, occ].map((a) => a.buffer as ArrayBuffer));
+  const out: LayoutOut = { t: 'layout', i, k, boxes, hulls, ramps, floors: shift(O.floors, 7, [0], [1], (q) => bridge[q / 7] !== false), wires: shift(O.wires, 7, [0, 3], [2, 5]), night: shift(O.night, 4, [0], [2], (q) => !dark.has(`${O.night[q]},${O.night[q + 2]}`)), lamps: shift(O.lamps, 3, [0], [2]), doors: shift(doors, 4, [0], [2]), flues, fires, occ, stats: { ...O.stats, own: houses, ms: Math.round(performance.now() - t0) } };
+  if (shops.length) out.shops = shops; post(out, [boxes, out.floors, out.wires, out.night, out.lamps, out.doors, occ].map((a) => a.buffer as ArrayBuffer));
 }
 const post = (d: LayoutOut | CellOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
 self.onmessage = (e: MessageEvent<In>) => {
   const d = e.data; if (d.t === 'drop') { towns.delete(tileKey(d.i, d.k)); return; }
   if (d.t === 'init') {
+    if (d.city) { use(d.city, d.j.roads); if (!d.city.core) bare(); }
     J = d.j; side = d.edge; list = new Set(J.tiles.map(([i, k]) => tileKey(i, k))); boxOf = J.roads.map((r) => reach(r.p, 3)); riverBox = J.rivers.map((r) => reach(r.p, 2)); lines = J.roads.map(poleLine).filter((l) => l.length > 1);
     // walls in pieces of 6 m, so that their joints do not depend on the tile
     walls = J.walls.flatMap((w) => { const o: ValleyJson['walls'] = []; for (let q = 0; q < w.p.length - 2; q += 2) { const [a, b, c, e] = w.p.slice(q, q + 4), n = Math.max(1, Math.round(Math.hypot(c - a, e - b) / 6)), at = (s: number) => [a + ((c - a) * s) / n, b + ((e - b) * s) / n]; for (let s = 0; s < n; s++) o.push({ ...w, p: [...at(s), ...at(s + 1)] }); } return o; });

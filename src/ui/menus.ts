@@ -9,7 +9,7 @@ import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
 import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, type Place } from './places'; import { HOW, board, drawBoard, tripSign, type Board } from './tripsign'; import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
-import { creditLines } from './credits';
+import { creditLines } from './credits'; import { coming, here } from '../city';
 import { hang } from './loom';
 import { twin } from './dari';
 import { legend, now } from './now';
@@ -50,9 +50,11 @@ export class Menus {
     document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === g.input.el; if (on) this.wanted = true; else if (this.wanted) { this.wanted = false; if (g.started && this.mode === 'none' && !this.leaveShop()) this.pause(); } });
     g.input.el.addEventListener('mousedown', () => { if (g.started && this.mode === 'none') g.input.lock(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && g.started && this.mode === 'none') this.pause(); });
-    if (!g.q.has('qa') && !g.q.get('cam')) this.title();
+    if (!g.q.has('qa') && !g.q.get('cam')) { if (coming() || !here.core) this.arrive(); else this.title(); }
   }
   title() { const g = this.g; this.mode = 'title'; g.audio.music('title'); portraits(g, ['jan', 'latif']); if (!g.q.get('t')) { g.sky.set(14.8); g.sky.frozen = true; } g.input.unlock(); this.draw(); }
+  /** In another city, or back from one (src/city): no title. The browser wants one key before it gives sound and the mouse, so the name of the city waits for it. */
+  private arrive() { const g = this.g, c = el('button', '', document.body), [name, dari] = here.name; c.id = 'arrive'; c.style.cssText = "position:fixed;inset:0;z-index:60;border:0;background:linear-gradient(#14100c00 40%,#14100cd9);color:#eadfc9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3rem;padding:0 2rem 12vh;font:500 2.6rem/1.25 'Load Kufi',system-ui,sans-serif;cursor:pointer"; el('span', '', c, name); el('span', 'fa', c, dari); const p = el('span', '', c, 'Press a key'); p.style.cssText = 'font-size:1.05rem;font-weight:400;margin-top:1rem;color:#d8cdb5'; el('span', 'fa', c, 'یک دکمه را بزن').style.cssText = 'font-size:1.05rem;font-weight:400;color:#d8cdb5'; const go = () => { removeEventListener('keydown', go, true); c.remove(); g.input.lock(); g.input.el.focus({ preventScroll: true }); g.missions.resume(); }; c.onclick = go; addEventListener('keydown', go, true); c.focus(); }
   pause() { if (this.mode !== 'none' || !this.g.started) return; this.mode = 'pause'; this.g.setPaused(true); this.g.input.unlock(); this.draw(); }
   close() { this.mode = 'none'; this.sheet = this.sheetWas = null; this.drawn = ''; this.asking = null; this.mapC = null; this.root.textContent = ''; this.g.setPaused(!!this.job); this.g.input.lock(); this.g.input.el.focus({ preventScroll: true }); this.g.input.flush(); }
   private begin(fresh: boolean | 'tale' | 'free' | 'tale-free' | 'range', id?: string) { const g = this.g; if (this.leaving) return; /* a second click while the screen goes dark */ this.leaving = true; const go = async () => { await this.hud.fade(1, 0.7); await this.job; this.mode = 'none'; this.root.textContent = ''; if (!g.q.get('t')) g.sky.frozen = false; g.input.el.focus({ preventScroll: true }); if (fresh === 'tale') this.story.playTale(id); else if (fresh === 'free') this.story.explore(); else if (fresh === 'range') this.story.range(); else if (fresh === 'tale-free') this.story.exploreTale(); else if (fresh) g.missions.newGame(); else g.missions.resume(); }; g.input.lock(); void go(); }
