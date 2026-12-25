@@ -16,7 +16,7 @@ export const TEA = {
   receipt: [K, 'Mine too. They even gave me a receipt.', 'از مرا هم. رسید هم دادند.', 3],
   tonight: [N, `Then we go tonight. We look for ${TAKEN.name}, and we take back your rifle.`, `پس امشب می‌رویم. ${TAKEN.dari} را می‌پالیم و تفنگت را پس می‌گیریم.`, 4],
   teapot: [K, 'Past a checkpoint and three searchlights? With what? With my teapot?', 'از پیش تلاشی و سه نورافگن؟ با چی؟ با چاینک من؟', 4],
-  roof: [L, 'With me. I sit on a roof and watch the road. You walk, and on the radio I tell you when it is safe.', 'با من. من سر یک بام می‌شینم و سرک را می‌بینم. تو پیاده برو، و من در مخابره می‌گویم چه وقت امن است.', 6],
+  roof: [L, 'With me. I sit on a roof and watch the road. You walk, and on the radio I tell you when it is safe.', 'با مه. مه سر یک بام می‌شینم و سرک را می‌بینم. تو پیاده برو، و مه در مخابره می‌گویم چه وقت امن است.', 6],
 } satisfies Record<string, Line>;
 export const ROAD = {
   radio: [L, "Keep the radio in your ear, but don't talk: the guards would hear you. Make a sign with your arm.", 'مخابره در گوشت باشد، مگر گپ نزن: پیره‌دارها می‌شنوند. با دست اشاره کن.', 5],
@@ -36,7 +36,7 @@ export const POST = {
   north: [N, `"Taken north at six, by order of ${THEM.leader}." That is the head of ${THEM.group}. ${TAKEN.name} is not here any more.`, `«ساعت شش به امر ${THEM.leaderDari} به شمال برده شد.» او کلان ${THEM.dari} است. ${TAKEN.dari} دیگر اینجا نیست.`, 6.4],
   call: [B, `Commander Qader here. Why did you not call me at ten?`, `قومندان قادر استم. چرا ساعت ده زنگ نزدی؟`, 3.6],
   asleep: [N, 'Everybody here is asleep.', 'اینجا همه خو استند.', 2.4],
-  mine: [B, `You are not my guard. Listen, boy: this country has only one voice now, the voice of ${THEM.leader}.`, `تو پیره‌دار من نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای ${THEM.leaderDari}.`, 5.6],
+  mine: [B, `You are not my guard. Listen, boy: this country has only one voice now, the voice of ${THEM.leader}.`, `تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای ${THEM.leaderDari}.`, 5.6],
   truck: [B, 'My gun truck is on its way. In three minutes it is with you, and then', 'موتر ماشیندارم در راه است. سه دقیقه بعد پیش تو است، و آن وقت', 3.8],
   wrong: [N, 'Wrong number.', 'نمبر غلط است.', 2.2],
   /** he took the rifle with them behind him: the radio of a guard calls them all */
@@ -53,9 +53,9 @@ export const AFTER = {
   quiet: [K, 'All quiet here.', 'اینجا خیریت است.', 2.2],
   like: [N, 'You sound just like one of their guards.', 'بیخی مثل پیره‌دارهای‌شان گپ می‌زنی.', 3],
   voice: [K, "Forty years of guests who shout and don't pay. I know how they talk.", 'چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم.', 4.4],
-  scratch: [K, 'Is that my rifle? You scratched it.', 'این تفنگ من است؟ خط انداختی‌اش.', 3],
+  scratch: [K, 'Is that my rifle? You scratched it.', 'این تفنگ مه است؟ خط انداختی‌اش.', 3],
   late: [N, `${TAKEN.name} was here. They took him north at six. We came four hours too late.`, `${TAKEN.dari} اینجا بود. ساعت شش به شمال بردندش. ما چهار ساعت ناوقت رسیدیم.`, 4.6],
-  alive: [L, 'But he is alive, and he corrects their spelling. That is my brother.', 'مگر زنده است، و املای‌شان را اصلاح می‌کند. برادر من همین است.', 4.2],
+  alive: [L, 'But he is alive, and he corrects their spelling. That is my brother.', 'مگر زنده است، و املای‌شان را اصلاح می‌کند. برادر مه همین است.', 4.2],
   road: [L, 'So we go north and get him. But every town on the road has a post like this, and a commander like Qader.', 'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.', 6],
   every: [N, 'Then we free every town on the road.', 'پس هر شهر سر راه را آزاد می‌کنیم.', 3],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],
