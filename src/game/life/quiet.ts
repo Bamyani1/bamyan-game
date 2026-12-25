@@ -1,3 +1,4 @@
+import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { LoopHandle, NpcModel } from '../../core/types';
 import { shape, type Shape } from '../../actors/animals';
@@ -24,7 +25,7 @@ export class Sit extends Pause {
   info: Info = { id: 'sit', title: 'Sit down', dari: '', icon: 'seat', note: 'Z sits down anywhere.' };
   constructor(L: Life) { super(L); this.root = new THREE.Group(); }
   find(): Spot { const p = this.g.player.position; return { x: p.x, y: p.y, z: p.z, yaw: (this.g.player as unknown as { yaw: number }).yaw }; }
-  label() { return 'Sit'; } build(_root: THREE.Group): void | Promise<void> {}
+  label(): Pair { return ['Sit', 'بشین']; } build(_root: THREE.Group): void | Promise<void> {}
   tick(dt: number) { const busy = this.flow(); if (!busy) { this.L.rest(dt * 0.35); this.g.player.heal(dt * 2); if (this.g.input.pressed('KeyE')) this.pass(1, 20); } this.L.ui.panel({ title: 'Resting', note: `${hour(this.g.sky.time)}, energy ${Math.round(this.L.energy)} of 100`, main: busy ? undefined : ['E', 'Rest for an hour'], keys: [['X', 'Get up']] }); }
 }
 /** When he wakes up: the first shops, the workshop and the day's work are open. */ const MORNING = 7;
@@ -41,7 +42,7 @@ export class Bed extends Pause {
   private paid = false; r = 2; room: [number, number] = [1.2, 0];
   constructor(L: Life, public info: Info, private place: string, private fall: [number, number], private price: number) { super(L); }
   find() { return this.L.stand(this.place, this.fall[0], this.fall[1]); }
-  label() { return this.price ? `Rest here, ${this.price} afghani a night` : 'Rest or sleep at home'; }
+  label(): Pair { return this.price ? [`Rest here, ${this.price} afghani a night`, `اینجا دم بگیر، یک شب ${digits(this.price)} افغانی`] : ['Rest or sleep at home', 'در خانه دم بگیر یا خو شو']; }
   build(root: THREE.Group) { const g = new THREE.BoxGeometry(0.8, 0.1, 1.9, 8, 1, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.05 + 0.012 * Math.sin(p.getZ(i) * 13) + 0.008 * Math.cos(p.getX(i) * 11)); g.computeVertexNormals(); mesh(g, quilt(), 0.15, 0, -0.5, root); mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 14).rotateZ(Math.PI / 2), std(0xd9c9a4, 1), 0.15, 0.13, -1.28, root); }
   begin() { super.begin(); this.paid = false; }
   tick() {
@@ -54,7 +55,7 @@ export class Bed extends Pause {
 export class Listen extends Act {
   info: Info = { id: 'dambura', title: 'Dambura evening', dari: 'شب دمبوره', icon: 'dambura', note: 'An old man plays in the tea house after sunset. Sit and listen.', hours: [17, 23] }; r = 2.4; room: [number, number] = [2.6, 1.2]; private snd: LoopHandle | null = null; private inst: THREE.Object3D | null = null; private t = 0; private clap = false; private beat = 0; private heard = 0; private hh = new Hands(); private said = 0;
   find() { return this.L.stand('teahouse2_seat', 652, -260); }
-  label() { return 'Sit and listen to the dambura'; }
+  label(): Pair { return ['Sit and listen to the dambura', 'بشین و دمبوره گوش کن']; }
   async build(root: THREE.Group) {
     const m = this.g.npcs.spawn({ model: 'elder_man', name: 'The dambura player', ...this.xz(DX, DZ), yaw: this.spot.yaw + Math.PI, story: true, anim: 'sit_ground' }) as unknown as import('../../actors/person').Person; this.people.push(m); m.act = (r, dt) => this.play(r, dt); for (const [k, x, z, y] of [['man_c', -1.35, 1.2, 1.9], ['man_a', 1.4, 1.3, -2]] as [NpcModel, number, number, number][]) { const n = this.g.npcs.spawn({ model: k, name: 'Listener', ...this.xz(x, z), yaw: this.spot.yaw + y, story: true, anim: 'sit_ground' }) as unknown as import('../../actors/person').Person, h = new Hands(); this.people.push(n); n.act = (r, dt) => { if (this.on && this.clap) this.clapping(r, h); h.apply(r, dt); }; }
     this.snd = this.g.audio.loop('dambura', { pos: this.w(DX, 0.6, DZ), vol: 0.9, ref: 3.5 }); const o = share(await this.g.assets.instance('props/dambura.glb')); if (!o || !this.root) return; this.inst = o; root.add(o);
@@ -68,7 +69,7 @@ export class Listen extends Act {
   private orient(o: THREE.Object3D, p: THREE.Vector3, neck: THREE.Vector3, face: THREE.Vector3) { const x = _w.crossVectors(neck, face).normalize(); _m.makeBasis(x, neck, face); const inv = new THREE.Matrix4().copy(this.root!.matrixWorld).invert(); _m.setPosition(p).premultiply(inv); o.position.setFromMatrixPosition(_m); o.quaternion.setFromRotationMatrix(_m); }
   begin() { this.heard = 0; this.clap = false; this.said = 0; void this.g.player.play('sit_ground', { loop: true }); this.look([[-2.3, 1.7, -0.7], [2.3, 1.7, -0.7], [-1, 1.7, -0.85]], [0.05, 0.6, 1.05], 52); this.g.audio.music(null); }
   end() { this.g.audio.music('explore'); }
-  tick(dt: number) { this.heard += dt; this.beat += dt; this.L.rest(dt * 0.6); this.g.player.heal(dt * 3); if (this.g.input.pressed('KeyE')) this.clap = !this.clap; if (this.clap && this.beat > 0.93) { this.beat = 0; this.g.audio.play('clap', { pos: this.g.player.position, vol: 0.7 }); for (const x of [-1.35, 1.4]) this.g.audio.play('clap', { pos: this.w(x, 0.7, 1.25), vol: 0.35 }); } if (this.said < 1 && this.heard > 9) { this.said = 1; void this.g.ui.say('The dambura player', ['The dambura has only two strings. It does not need more.', 'دمبوره فقط دو تار دارد. زیادتر کار ندارد.'], undefined, 3.4); } if (this.heard > 20 && this.said < 2) { this.said = 2; this.L.done('dambura'); this.L.friend('The dambura player', 1); this.g.ui.toast('Dambura evening', 'You stayed until the end of the song.'); } this.L.ui.panel({ title: 'Dambura evening', note: `Energy ${Math.round(this.L.energy)} of 100`, main: ['E', this.clap ? 'Stop clapping' : 'Clap along'], keys: [['X', 'Get up']] }); }
+  tick(dt: number) { this.heard += dt; this.beat += dt; this.L.rest(dt * 0.6); this.g.player.heal(dt * 3); if (this.g.input.pressed('KeyE')) this.clap = !this.clap; if (this.clap && this.beat > 0.93) { this.beat = 0; this.g.audio.play('clap', { pos: this.g.player.position, vol: 0.7 }); for (const x of [-1.35, 1.4]) this.g.audio.play('clap', { pos: this.w(x, 0.7, 1.25), vol: 0.35 }); } if (this.said < 1 && this.heard > 9) { this.said = 1; void this.g.ui.say('The dambura player', ['The dambura has only two strings. It does not need more.', 'دمبوره فقط دو تار دارد. زیادتر کار ندارد.'], undefined, 3.4); } if (this.heard > 20 && this.said < 2) { this.said = 2; this.L.done('dambura'); this.L.friend('The dambura player', 1); this.g.ui.toast(['Dambura evening', 'شب دمبوره'], ['You stayed until the end of the song.', 'تا آخر خواندن نشستی.']); } this.L.ui.panel({ title: 'Dambura evening', note: `Energy ${Math.round(this.L.energy)} of 100`, main: ['E', this.clap ? 'Stop clapping' : 'Clap along'], keys: [['X', 'Get up']] }); }
   pose(r: Rig, h: Hands) { if (this.clap) this.clapping(r, h); }
   private clapping(r: Rig, h: Hands) { const y = r.local('Pelvis', _w).y + 0.42, o = 0.02 + 0.11 * Math.abs(Math.sin((this.beat / 0.93) * Math.PI)); for (const k of [0, 1]) h.body(k, V((k ? -1 : 1) * o, y, 0.34), { f: V(k ? 0.25 : -0.25, 0.7, 0.6), n: V(k ? 1 : -1, 0, 0), grip: 0.05, quick: 36 }); }
   hide() { this.snd?.stop(0.6); this.snd = null; this.inst = null; super.hide(); }
@@ -79,7 +80,7 @@ export class Herd extends Act { sight = 130;
   info: Info = { id: 'herd', title: 'Bring the sheep home', dari: 'بردن رمه به خانه', icon: 'sheep', note: 'Walk behind the sheep and drive them into the fold. 80 afghani when all are in.', hours: [15.5, 20] }; locks = false; r = 3; room: [number, number] = [9, -4]; private flock: Sheep[] = []; private shout = 0; private far = 0; private paid = false; static N = 8;
   /** Fold: centre and half size, gate on the near side. */ private fx = 0; private fz = 34; private half = 3.6;
   find(): Spot { const x = -326, z = 232; return { x, z, y: this.g.world.heightAt(x, z), yaw: 0.6 }; }
-  label() { return 'Bring the sheep home, 80 afghani'; }
+  label(): Pair { return ['Bring the sheep home, 80 afghani', 'گوسفندها را خانه بیار، ۸۰ افغانی']; }
   can() { return super.can() && !this.paid; }
   build(root: THREE.Group) {
     this.flock = []; this.paid = false; const wall = std(0xa88a64, 1), H = this.half, y = (x: number, z: number) => { const p = this.w(x, 0, z); return this.g.world.heightAt(p.x, p.z) - this.spot.y; }; const seg = (x0: number, z0: number, x1: number, z1: number) => { const n = 10, L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.BoxGeometry(0.42, 1, L, 2, 4, n), p = g.attributes.position; const a = Math.atan2(x1 - x0, z1 - z0), s = Math.sin(a), c = Math.cos(a), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; for (let i = 0; i < p.count; i++) { const h = p.getY(i) + 0.5, l = p.getZ(i), w = p.getX(i) * (1.15 - 0.45 * h) + 0.03 * Math.sin(l * 5 + h * 7), X = mx + l * s + w * c, Z = mz + l * c - w * s; p.setXYZ(i, X, y(X, Z) - 0.1 + h * (0.98 + 0.07 * Math.sin(l * 2.3 + x0)), Z); } g.computeVertexNormals(); mesh(g, wall, 0, 0, 0, root); const c0 = this.w(mx, 0, mz); void c0; this.solid(mx, y(mx, mz) + 0.4, mz, Math.abs(x1 - x0) / 2 + 0.18, 0.5, Math.abs(z1 - z0) / 2 + 0.18); };
@@ -102,7 +103,7 @@ export class Herd extends Act { sight = 130;
   }
   tick(dt: number) {
     this.run(dt); const n = this.flock.filter((o) => o.in).length, i = this.g.input; if (i.pressed('KeyE') && this.shout <= 0) { this.shout = 0.9; void this.g.player.play('wave', { upper: true }); this.g.audio.play('sheep', { pos: this.flock[0].p, vol: 0.8 }); void this.g.ui.say('Jan Mohsen', ['Hey, hey! Go home!', 'هی، هی! خانه برین!'], undefined, 1.2); } const p = this.g.player.position; this.far = Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 85 ? this.far + dt : 0; if (this.far > 3) { this.L.stop(); return; }
-    if (n === this.flock.length) { this.paid = true; this.L.pay(80, 'All the sheep are home'); this.L.done('herd'); this.L.friend('The shepherd', 1); this.L.stop(); return; } this.L.ui.panel({ title: 'Bring the sheep home', note: `${n} of ${this.flock.length} in the fold`, main: ['E', 'Call out to move them'], keys: [['X', 'Leave them']] });
+    if (n === this.flock.length) { this.paid = true; this.L.pay(80, ['All the sheep are home', 'تمام گوسفندها خانه رسید']); this.L.done('herd'); this.L.friend('The shepherd', 1); this.L.stop(); return; } this.L.ui.panel({ title: 'Bring the sheep home', note: `${n} of ${this.flock.length} in the fold`, main: ['E', 'Call out to move them'], keys: [['X', 'Leave them']] });
   }
   end() { this.g.ui.unmark('fold'); }
   hide() { for (const o of this.flock) { o.root.removeFromParent(); drop(o.root); } this.flock = []; super.hide(); }

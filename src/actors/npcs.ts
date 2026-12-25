@@ -19,7 +19,7 @@ export function create(g: Game): System {
   const amb = new Ambient(g, nav, c, (want, x, z, yaw, kind = '') => { /* '#3': exactly this look, somebody known */ const own = kind[0] === '#' ? +kind.slice(1) : -1, n = kind === 'school' ? 3 : 5, q = want + kind, k0 = (next[q] = ((next[q] ?? Math.floor(Math.random() * n)) + 1) % n), [model, k] = own >= 0 ? [want, own] : choose(want, x, z, k0, n, kind === 'school' ? 5 : kind === 'girl' ? 8 : 0), id = (v: number) => `${model}:${k}` + (v ? ':' + v : ''), v0 = Math.floor(Math.random() * 4), v = own >= 0 ? 0 : [0, 1, 2, 3].map((i) => (i + v0) % 4).find((i) => !people.some((q) => q.who === id(i))) ?? v0, p = new Person(c, { model, x, z, yaw }, k + v * 100); p.ambient = true; p.who = id(v); p.head = headOf(model, k + v * 100); people.push(p); return p; });
   const api: NpcApi & { cost: number; ambient: Ambient } = {
     list: people as Npc[], ambient: amb, get cost() { return cost; },
-    spawn(o: NpcSpawn) { if (o.id) people.find((p) => p.id === o.id)?.remove(); const p = new Person(c, o, (o as { look?: number }).look ?? 0); people.push(p); return p; },
+    spawn(o: NpcSpawn) { if (o.id) people.find((p) => p.id === o.id)?.remove(); const p = new Person(c, o, o.look ?? 0); people.push(p); return p; },
     get: (id) => people.find((p) => p.id === id),
     setAmbient(d) { amb.density = Math.max(0, Math.min(1, d)); if (d <= 0) amb.clear(); },
   };

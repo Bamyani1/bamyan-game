@@ -5,7 +5,7 @@ import type { Info } from '../act';
 import { Hands, V, clamp, ease, palmAt } from '../hands';
 import { Puffs, mesh, std } from '../things';
 import { Meet } from './meet';
-import { digits } from '../../../core/read';
+import { digits, type Pair } from '../../../core/read';
 /** What the boy claims to have done, stones for one visit, and the green part of the swing. */
 const BOY = 6, STONES = 3, LO = 0.7, HI = 0.86;
 interface Hop { x: number; z: number; t: number; far: number; high: number }
@@ -20,7 +20,7 @@ export class Skip extends Meet {
     if (!best) return here; w.clear.push([best.x, best.z, 3.5]); return (this.place = best);
   }
   can() { return super.can() && !this.g.world.swans?.frozen; }
-  label() { return this.mem.n ? 'Skip stones again' : 'Skip a stone'; }
+  label(): Pair { return this.mem.n ? ['Skip stones again', 'باز سنگ‌پرانی کن'] : ['Skip a stone', 'سنگ را سر آب بپران']; }
   build() {
     const b = this.person('boy', 'The boy with the stones', -2.3, 0.8, 0.35, undefined, 104); b.brain = () => { b.ts = 0; }; const g = new THREE.SphereGeometry(0.045, 14, 8).scale(1, 0.24, 0.82); this.stone = mesh(g, std(0x8b8378, 0.8)); this.stone.visible = false; this.g.scene.add(this.stone); this.g.engine.adopt(this.stone);
     this.spray = new Puffs(6, 0xffffff, 0.5, 0.55, 0.4, 0.95); this.spray.o.renderOrder = 7; this.g.scene.add(this.spray.o);
@@ -54,7 +54,7 @@ export class Skip extends Meet {
   private ripple(dt: number) { this.spray?.update(dt, false); for (const r of this.rings) { r.t += dt; const k = r.t / 1.5; r.m.scale.setScalar(0.18 + k * 1.7 * (r.m.userData.size ?? 1)); (r.m.material as THREE.MeshBasicMaterial).opacity = k < 1 ? 0.9 * (1 - k) : 0; } }
   idle(dt: number) { this.ripple(dt); }
   private finish() {
-    const old = this.mem.best ?? 0, n = this.best, first = !this.mem.n; this.remember(n); this.L.friend('The boy with the stones', 1); if (n > BOY && old <= BOY) { this.L.put('apricot', 1); this.g.ui.toast('Apricots', `${n} jumps. The boy gives you his apricots.`); void this.g.ui.say('The boy', [`${n}! You have won. Here, take my apricots.`, `${digits(n)}! تو بردی. بگیر، زردآلوهایم از تو.`], undefined, 3.4); }
+    const old = this.mem.best ?? 0, n = this.best, first = !this.mem.n; this.remember(n); this.L.friend('The boy with the stones', 1); if (n > BOY && old <= BOY) { this.L.put('apricot', 1); this.g.ui.toast(['Apricots', 'زردآلو'], [`${n} jumps. The boy gives you his apricots.`, `${digits(n)} خیز. بچه زردآلوهایش را برت می‌دهد.`]); void this.g.ui.say('The boy', [`${n}! You have won. Here, take my apricots.`, `${digits(n)}! تو بردی. بگیر، زردآلوهایم از تو.`], undefined, 3.4); }
     else void this.g.ui.say('The boy', n > old && !first ? [`${n}! That is better than last time.`, `${digits(n)}! از دفعه پیش بهتر است.`] : ['Come again tomorrow. I will keep some good stones for you.', 'صبا باز بیا. سنگ‌های خوب را برایت نگاه می‌کنم.'], undefined, 3.2); this.L.rest(4); this.L.stop();
   }
   pose(_r: Rig, h: Hands) {

@@ -1,3 +1,4 @@
+import type { Pair } from '../../../core/read';
 import * as THREE from 'three';
 import type { Vehicle } from '../../../core/types';
 import type { Rig } from '../../../actors/rig';
@@ -15,7 +16,7 @@ export class Steam extends Meet {
   r = 2.6; room: [number, number] = [2, 1]; sight = 150; within = 170; mode: 'wait' | 'open' | 'pour' | 'lift' = 'wait'; heat = 1; water = 0; private t = 0; private burst = 0; private car: Car | null = null; private jug: THREE.Object3D | null = null; private puffs: Puffs | null = null; private jet: Puffs | null = null; private going = false; private friend_ = false; private burned = 0;
   /** He stands at the nose of the van and looks at it. */
   find(): Spot { const n = this.mem.n % 2, w = this.g.world, [x0, z0] = AT[n], r = w.known(x0, z0) ? w.nearestRoad(x0, z0, 300, 6) : null, x = r ? r.road.p[r.k] : x0, z = r ? r.road.p[r.k + 2] : z0, s = this.L.stand('steam' + n, x, z); this.friend_ = n === 1; if (!w.known(x, z)) return s; const a = s.yaw + Math.PI / 2, X = s.x + Math.sin(s.yaw) * 0.5 + Math.sin(a) * 3.1, Z = s.z + Math.cos(s.yaw) * 0.5 + Math.cos(a) * 3.1; w.clear.push([X, Z, 2.2], [X - Math.sin(a) * 3.1, Z - Math.cos(a) * 3.1, 2.6]); return { x: X, z: Z, y: w.heightAt(X, Z), yaw: a + Math.PI }; }
-  label() { return this.friend_ ? 'Greet the minivan driver' : 'Look what is wrong'; }
+  label(): Pair { return this.friend_ ? ['Greet the minivan driver', 'به دریور مینی‌بس سلام بده'] : ['Look what is wrong', 'ببین چی خراب است']; }
   build(root: THREE.Group) {
     this.mode = this.friend_ ? 'lift' : 'wait'; this.heat = 1; this.water = 0; this.going = false; const c = this.w(0, 0, 3.1); this.g.vehicles.keepClear(c.x, c.z, 6); this.car = this.g.vehicles.spawn('van', { x: c.x, z: c.z, yaw: this.spot.yaw + Math.PI, story: true, locked: true, color: 0x8fa9b8, id: 'steam-van' }) as Car;/* nobody sits in it, he stands beside it */
     const d = this.person('man_c', 'The minivan driver', 1.05, 0.55, -2.2, undefined, 107); d.brain = () => { d.ts = 0; }; if (!this.friend_) { const a = this.person('elder_man', 'A passenger', 2.3, 3.2, -1.2, 'sit_ground', 108), b = this.person('woman_b', 'A passenger', 2.5, 4.3, -1.5, undefined, 102); a.brain = () => { a.ts = 0; }; b.brain = () => { b.ts = 0; }; }

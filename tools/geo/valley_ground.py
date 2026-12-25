@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 from valley_lib import C, F32, HALF, T, Far, Grid, Keep, Town, blur, dense, each, say, ss, stretch, tilt, strips
 
 FADE_OUT, FADE_TOWN = 150.0, 120.0
+ROAD, LANE = (.17, 5.5), (.21, 3.5)          # steepest slope of a road (from 5 m width on) and of a lane, and how deep they may be cut or filled for it
 
 @njit(parallel=True, cache=False)
 def join(px, pz, dmin, qx, qz, qv, start, items, nx, nz, x0, z0, cell):
@@ -42,10 +43,30 @@ def smooth(y: np.ndarray, s: float) -> np.ndarray: n = len(y); return gaussian_f
 def ease(y: np.ndarray, u: np.ndarray, cap: float) -> np.ndarray:
     """a profile near y that keeps its ends and is nowhere steeper than cap; the cap grows until no cut or fill is deeper than 6 m"""
     l = u[-1]; mn, mx = np.minimum.accumulate, np.maximum.accumulate
-    for c in (cap, cap * 1.25, cap * 1.6, cap * 2.):
+    for c in cap * np.array([1, 1.1, 1.22, 1.4, 1.65, 2.]):
         c = max(c, 1.02 * abs(y[-1] - y[0]) / max(l, .1)); v = np.clip(y, np.maximum(y[0] - c * u, y[-1] - c * (l - u)), np.minimum(y[0] + c * u, y[-1] + c * (l - u))); top = np.minimum(mn(v - c * u) + c * u, mn((v + c * u)[::-1])[::-1] - c * u); low = np.maximum(mx(v + c * u) - c * u, mx((v - c * u)[::-1])[::-1] + c * u); v = .5 * (top + low)
         if np.abs(v - y).max() <= 6: return v
     return y
+@njit(cache=False)
+def _relax(a, b, most, z, t, lim, rounds):
+    for n in range(rounds):
+        for q in range(a.size):
+            e = a.size - 1 - q if n & 1 else q; i, j = a[e], b[e]; d = z[j] - z[i]; over = abs(d) - most[e]
+            if over <= 0: continue
+            wi, wj = lim[i], lim[j]
+            if wi + wj <= 0: continue
+            m = over * (1 if d > 0 else -1) / (wi + wj); z[i] += m * wi; z[j] -= m * wj
+        for i in range(z.size): z[i] = min(max(z[i], t[i] - lim[i]), t[i] + lim[i])
+def level(roads: list[tuple[int, int, np.ndarray, np.ndarray, np.ndarray, float]], ny: dict[int, float], fixed: set[int]) -> list[np.ndarray]:
+    """heights for all roads together, near the ground but not steeper than each may be. A road: its two nodes, points along it (m), the ground there, how far it may be cut or filled there, steepest slope.
+    Moves the nodes that are not fixed (ny); gives the heights along each road"""
+    no = {k: n for n, k in enumerate(ny)}; z = list(ny.values()); lim = [0. if k in fixed else 9. for k in ny]; a, b, most, own = [], [], [], []
+    for r0, r1, u, t, l, cap in roads:
+        i = [no[r0], *range(len(z), len(z) + len(u) - 2), no[r1]]; z += t[1:-1].tolist(); lim += l[1:-1].tolist(); own.append(np.array(i)); a += i[:-1]; b += i[1:]; most += (cap * np.diff(u)).tolist()
+        for n, v in ((i[0], l[0]), (i[-1], l[-1])): lim[n] = min(lim[n], float(v))
+    t = np.array(z); z = t.copy(); _relax(np.array(a), np.array(b), np.array(most), z, t, np.array(lim), 4000); d = np.abs(z - t); say("roads levelled, nodes moved up to", d[:len(ny)].max().round(1), "m, points p95", np.percentile(d, 95).round(2))
+    for k, n in no.items(): ny[k] = float(z[n])
+    return [z[i] for i in own]
 def fall(y: np.ndarray, w: np.ndarray) -> np.ndarray:
     """the line nearest to y that never rises (pool adjacent violators)"""
     v, k, n = [], [], []
@@ -134,10 +155,15 @@ def carve(base: dict, L: dict, s: Shape, town: Town, far: Far, urban: np.ndarray
         return y
     for k, p in nx.items():
         if k >= n0 and k not in rimn: ny[k] = float(pull(p[:1], p[1:], np.array([ny[k]]))[0])
-    pts = []
+    pts = []; line = []; todo = []
     for r, p in zip(RD, wide):
-        q, u, _ = dense(p, 2.0); y = at(HR, *q.T); sg = 12 if r["paved"] or r["w"] >= 7 else 7 if r["w"] >= 4 else 3; l = u[-1]; y0, y1 = ny[r["a"]], ny[r["b"]]
-        y = smooth(y, sg / 2); w0, w1 = 1 - ss(u / min(30, l)), 1 - ss((l - u) / min(30, l)); y = y + (y0 - y[0]) * w0 + (y1 - y[-1]) * w1; y = ease(y, u, .24 if r["w"] >= 5 else .34) if r["w"] >= 3 else y; z = pull(q[:, 0], q[:, 1], y); z[0], z[-1] = y0, y1; pts.append(np.c_[q, z, np.full(len(q), r["w"] / 2)])
+        q, u, _ = dense(p, 2.0); sg = 12 if r["paved"] or r["w"] >= 7 else 7 if r["w"] >= 4 else 3; y = smooth(at(HR, *q.T), sg / 2); line.append((q, u, y, sg / 2))
+        if r["w"] >= 3 and len(q) > 2: cap, deep_ = ROAD if r["w"] >= 5 else LANE; t = pull(q[:, 0], q[:, 1], y); todo.append((r["a"], r["b"], u, t, deep_ * (pull(q[:, 0], q[:, 1], y + 1) - t), cap))
+    even = iter(level(todo, ny, {k for k in ny if k < n0} | rimn))
+    for r, (q, u, y, sg) in zip(RD, line):
+        l = u[-1]; big = r["w"] >= 3
+        if big and len(q) > 2: y = smooth(next(even), sg)
+        y0, y1 = ny[r["a"]], ny[r["b"]]; w0, w1 = 1 - ss(u / min(30, l)), 1 - ss((l - u) / min(30, l)); y = y + (y0 - y[0]) * w0 + (y1 - y[-1]) * w1; y = ease(y, u, (ROAD if r["w"] >= 5 else LANE)[0]) if big else y; z = pull(q[:, 0], q[:, 1], y); z[0], z[-1] = y0, y1; pts.append(np.c_[q, z, np.full(len(q), r["w"] / 2)])
     for r, p in tr: q, u, v = dense(p[:, ::2], 2.0); m = np.abs(q).max(1) > HALF - 60; pts.append(np.c_[q, np.interp(u, v, p[:, 1]), np.full(len(q), r["w"] / 2)][m])
     R = np.concatenate(pts); near = np.flatnonzero((dw < 34) & s.tiles); P = np.c_[g.xs[near % g.w], g.zs[near // g.w]]; D, I = cKDTree(R[:, :2]).query(P, k=12, distance_upper_bound=34, workers=4); ok = np.isfinite(D); I = np.where(ok, I, 0)
     hw = R[I, 3]; ed = np.where(ok, D - hw, 99); wg = np.where(ok, 1 / (np.maximum(ed, 0) + .35)**3 * hw, 0); yy = (wg * R[I, 2]).sum(1) / np.maximum(wg.sum(1), 1e-9); e = ed.min(1); wall = np.zeros(g.shape, bool); wall.ravel()[near[np.where(hw >= 2.25, ed, 99).min(1) < 1.2]] = True; lane = np.zeros(g.shape, bool); lane.ravel()[near[e < 1.5]] = True; nar = np.where(hw[np.arange(len(near)), ed.argmin(1)] < 1.4, .6, 1); del D, wg

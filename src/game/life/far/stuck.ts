@@ -1,3 +1,4 @@
+import type { Pair } from '../../../core/read';
 import * as THREE from 'three';
 import type { V3, Vehicle } from '../../../core/types';
 import type { Rig } from '../../../actors/rig';
@@ -29,7 +30,7 @@ export class Stuck extends Act {
   /** Behind the car, a little to one side. */
   private behind(side: number, out = new THREE.Vector3()) { const c = this.car!, y = c.yaw, b = this.back + 0.42; return out.set(c.position.x - Math.sin(y) * b + Math.cos(y) * side, 0, c.position.z - Math.cos(y) * b - Math.sin(y) * side); }
   get stand(): Spot { if (!this.car) return this.spot; const p = this.behind(0.42); return { x: p.x, z: p.z, y: this.g.world.heightAt(p.x, p.z), yaw: this.car.yaw }; }
-  label() { return 'Help push the car'; }
+  label(): Pair { return ['Help push the car', 'در تیله کردن موتر کمک کن']; }
   can() { return super.can() && !!this.car && !this.gone; }
   keep(p: V3) { return !!this.car && this.car.position.distanceTo(p) < 200; }
   stale(p: V3) { return this.gone > 0 && (!this.car || this.car.position.distanceTo(p) > 160) && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 90; }
@@ -55,9 +56,9 @@ export class Stuck extends Act {
   }
   /** The engine catches and the car drives off, or the road is at its end and it stands again. */
   private start(ok: boolean) {
-    const c = this.car!, g = this.g; if (!ok) { g.ui.toast(this.info.title, 'Too slow, the car has stopped. They roll it back so you can try again.'); this.s = this.v = 0; const q = this.on_(0); c.place(q.x, q.z, q.yaw); this.L.stop(); return; }
+    const c = this.car!, g = this.g; if (!ok) { g.ui.toast([this.info.title, this.info.dari], ['Too slow, the car has stopped. They roll it back so you can try again.', 'بسیار آهسته بود، موتر ایستاد شد. پسش می‌برند که باز کوشش کنی.']); this.s = this.v = 0; const q = this.on_(0); c.place(q.x, q.z, q.yaw); this.L.stop(); return; }
     this.gone = 0.01; this.spentAt = g.sky.day; g.audio.play('starter', { pos: c.position }); const p = c.position, r = g.world.nearestRoad(p.x, p.z, 20, 6), pts: [number, number][] = this.path.slice(Math.floor(this.s) + 3).filter((_, i) => i % 6 === 0).map((o) => [o.x, o.z]); if (r) { const R = r.road.p, o = r.road.w / 2 - 1.3; let from = 0; const e = this.path[this.path.length - 1]; for (let i = 0, b = 1e9; i < R.length; i += 3) { const d = Math.hypot(R[i] - e.x, R[i + 2] - e.z); if (d < b) { b = d; from = i; } } for (let i = from + 3, l = 0; i < R.length - 3 && l < 420; i += 3) { const dx = R[i + 3] - R[i], dz = R[i + 5] - R[i + 2], m = Math.hypot(dx, dz) || 1; l += m; pts.push([R[i] - (dz / m) * o, R[i + 2] + (dx / m) * o]); } }
-    c.setAi({ mode: 'path', points: pts, speed: 11 }); c.horn(); this.L.put('apple', 2); this.L.done('stuck'); void g.ui.say('The driver', ['It is running! I cannot stop now. Take the apples on the wall, they are for you!', 'چالان شد! حالا ایستاد کرده نمی‌توانم. سیب‌های سر دیوار از تو، بگیرشان!'], undefined, 4); g.ui.toast('Two apples', 'A present from the driver. They are in your bag.'); this.L.stop();
+    c.setAi({ mode: 'path', points: pts, speed: 11 }); c.horn(); this.L.put('apple', 2); this.L.done('stuck'); void g.ui.say('The driver', ['It is running! I cannot stop now. Take the apples on the wall, they are for you!', 'چالان شد! حالا ایستاد کرده نمی‌توانم. سیب‌های سر دیوار از تو، بگیرشان!'], undefined, 4); g.ui.toast(['Two apples', 'دو سیب'], ['A present from the driver. They are in your bag.', 'تحفه موتروان. در خریطه‌ات است.']); this.L.stop();
   }
   pose(r: Rig, h: Hands) { this.push(r, h, this.lean); }
   end() { if (this.car && !this.gone) { this.v = 0; } const k = this.people[0]; if (k && !this.gone) k.yaw = (this.car?.yaw ?? 0) + 2.6; }

@@ -914,6 +914,377 @@ Places: نگین هوتل و رستورانت = Negin hotel and restaurant; مخ
 - خانه : "Home" : the place name over the small map at the hero's house
 - چایخانه کاکا قربان : "Kaka Qurban's tea house" : the place name at the tea house
 
+### chapter two
+
+Subtitles of missions 7 to 14, all my own wording. `node tools/qa/dari.mjs` lists lines that are missing here.
+
+| Dari | English | Where |
+|---|---|---|
+| مسابقه دره | The Valley Race | The Valley Race, mission title |
+| سلام بامیان! شش موترسایکل، یک دور! | Salaam, Bamyan! Six motorbikes! One round! Can you hear me at the back? | The Valley Race |
+| جایزه اول چار تایر نو است. به موتر گفته‌ام. | First prize is four new tyres. I have already told the pickup. | The Valley Race |
+| اگر دوم شدم؟ | And if I come second? | The Valley Race |
+| باز خودت برایش بگو. | Then you tell her yourself. | The Valley Race |
+| موترسایکل سرخ از تو است؟ | So you are the one with the red motorbike. I only know it from my mirror. | The Valley Race |
+| امروز از پشت می‌بینی. | Today you will know it from the back. | The Valley Race |
+| مه نیلوفر استم. ورکشاپ از پدرم است. | Nilofar. My father has the workshop by the bridge. If something falls off, bring it to him. Bring all the pieces. | The Valley Race |
+| از هر دروازه تیر شوید! | Through every gate! Whoever forgets one goes back and says sorry to it! | The Valley Race |
+| سه! دو! یک! | Three! Two! One! | The Valley Race |
+| افتاد! خیست! | He is down! He is up! He is looking for his shoe! | The Valley Race |
+| دروازه ماند! پس برو! | The gate is crying! Go back! | The Valley Race |
+| نیلوفر رسید! | Nilofar! Nilofar is home! | The Valley Race |
+| سلام! آیینه‌ات چتل است! | Salaam! Your mirror is dirty! | The Valley Race |
+| صبر کو، راه دراز است! | Enjoy it. The road is long! | The Valley Race |
+| یوسف پشت سرش سیل کرد! | Yusuf looked back! | The Valley Race |
+| تایر کریم پنچر شد! | Karim is standing! His tyre is lying down! | The Valley Race |
+| از بام می‌بینمت! | I see you from the roof! You are the small dust behind the big dust! | The Valley Race |
+| آهسته! نان هنوز خام است! | Slowly! The bread is still sleeping! | The Valley Race |
+| پل غربی! احتیاط! | The west bridge! Hold your breath, it is narrow! | The Valley Race |
+| رسیدند! کاکا به تایرها دعا می‌کند! | I see dust! Kaka is praying for the tyres! | The Valley Race |
+| زنجیرم سست بود. | My chain was loose. | The Valley Race |
+| نی. سال آینده باز می‌بینیم. | No. But next year it will be tight. | The Valley Race |
+| چار تایر! دست بزن، نو نو است! | Four tyres! Feel this one. Feel it! It has edges! | The Valley Race |
+| دوم شدی. شاباش! | Second. That is what they call the first of all the others. | The Valley Race |
+| سال آینده. | Next year. | The Valley Race |
+| جایزه دوم دو تایر است. | Second prize is two tyres. The pickup will drive in circles, but in new ones. | The Valley Race |
+| سوم شدی. | Third. You were quite fast between the falls. | The Valley Race |
+| سرک را سیل می‌کردم. | I was admiring the road. | The Valley Race |
+| یک تایر؟ یک تایر را چه کنم؟ | Third prize is one tyre. One! What does a man do with one tyre? | The Valley Race |
+| جان محسن، این چی صداست؟ | Jan Mohsen, what is that noise? Are you at a wedding? | The Valley Race |
+| همیطو یک چیز، استاد. | Something like that, Ustad. | The Valley Race |
+| لب این توته شکسته نیست. بریده شده. | I cleaned the edge of the relic today. It is not broken there. It is cut, very straight, so that something fits against it. | The Valley Race |
+| یک توته دیگر هم بوده. دفتر من بیا. | There was a second piece, Jan Mohsen. A second hand. Come to my office. Slowly, please. | The Valley Race |
+| شهمامه، ۱۳۵۲ | Shahmama, 1973 (pencil on the picture) | The Old Photograph |
+| عکس کهنه | The Old Photograph | The Old Photograph, mission title |
+| این سه عکس را استادم گرفته بود، پنجاه سال پیش. | My teacher took these three. Fifty years ago, with a camera as heavy as a goat. | The Old Photograph |
+| پشتش چیزی نوشته است؟ | Is something written on the back? | The Old Photograph |
+| «همانجا ایستاد شو که من ایستاده بودم.» | "Stand where I stood." That is all. He never wrote a page when he could make you walk. | The Old Photograph |
+| اگر دست دوم هنوز همانجا بود، یکی از این عکس‌ها آن را دیده. | A second hand was cut to fit ours. He knew that cliff better than anybody. If it was still there in those days, one of these pictures saw it. | The Old Photograph |
+| جایش را چطور پیدا کنم؟ | And how do I find where he stood? | The Old Photograph |
+| سه سنگ را سر به سر می‌ماند. | He left three stones, one on top of the other. So that he could find his own feet again. | The Old Photograph |
+| و شما، استاد؟ | And you, Ustad? | The Old Photograph |
+| مه زانو درد دارم، تو موترسایکل داری. اولش از همینجا است. | I have knees, Jan Mohsen. You have a motorbike. The first one he took right here, before breakfast. | The Old Photograph |
+| دره بامیان، ۱۳۵۲ | Bamyan valley, 1973 (pencil on the picture) | The Old Photograph |
+| لطفاً شور نخور! سر مترم ایستاده‌ای. | Please do not move! You are standing on the end of my tape. | The Old Photograph |
+| چیزی جور می‌کنی؟ | Are you building something? | The Old Photograph |
+| اندازه می‌گیرم. فرید، از پوهنتون. | Measuring. Farid, from the university. This hill is four metres shorter than my book says. | The Old Photograph |
+| یک کس پنجاه سال پیش اینجا ایستاده بود. | Then you can help me. Somebody stood here with a camera, fifty years ago. | The Old Photograph |
+| عکس را پیش رویت بگیر. وقتی کنارهایش با کوه یکی شد، جایت درست است. | Hold the picture up in front of you. When a wall in the picture runs on in the real one, on every side, your feet are where his feet were. | The Old Photograph |
+| هردو ایستاده! مه تنها جای خالی‌شان را اندازه کرده‌ام. | There they are, both of them. I have only ever measured the holes. | The Old Photograph |
+| همه چیز دور است. در این عکس دست معلوم نمی‌شود. | Everything in it is far away. If somebody is hiding a hand in this one, I cannot see it. | The Old Photograph |
+| دو تای دیگر از نزدیک است؟ مه هم میایم. | Where are the other two from? No, do not tell me. From closer. I will come and measure. | The Old Photograph |
+| جان محسن! سه سنگ؟ مه چارصد تا یافتم! | Jan Mohsen! Ustad Zahra says I must look for three stones. I have found four hundred. | The Old Photograph |
+| صلصال، ۱۳۵۲ | Salsal, 1973 (pencil on the picture) | The Old Photograph |
+| خودش در عکس است؟ راستی؟ نشان بته! | Is he in it? Really in it? Show me! | The Old Photograph |
+| اول جایش را پیدا می‌کنیم. | First we find the place. This one was taken with a long lens. | The Old Photograph |
+| لنز دراز چیست؟ | What is a long lens? | The Old Photograph |
+| اول پس می‌روی، باز نزدیک می‌آوری. | It makes you walk back first, and then it brings you closer. | The Old Photograph |
+| یک بار دیگر. | Do it again. | The Old Photograph |
+| مانده شده بود، بصیر. یک‌ونیم هزار سال ایستاد. | He was tired, Basir. He stood there for fifteen hundred years. | The Old Photograph |
+| بی‌بی‌ام هر صبح برایش سلام می‌داد. | My grandmother says she used to say salaam to him. Every morning. I thought she meant the postman. | The Old Photograph |
+| در این هم دست نیست. یک عکس دیگر: شهمامه. | No hand in this one. One more. Shahmama. | The Old Photograph |
+| استاد، پیش شهمامه استم. سه سنگ نیست. | Ustad, I am at Shahmama. I see many stones. No three of them are friends. | The Old Photograph |
+| بزها چپه کرده بودند. سی سال از بزها گله داشت. | The goats knocked them over in the first winter. He complained about those goats for thirty years. | The Old Photograph |
+| با چشم خود پیدا کن. یک قدم هم زیاد است. | You must do it with your own eyes. And exactly, please. One step is too much. | The Old Photograph |
+| استاد، یک دختر در عکس است. | Ustad. There is a girl in it. | The Old Photograph |
+| همیشه یک دختر بود، یا یک بز. چی شده؟ | There was always a girl. Or a goat. What about her? | The Old Photograph |
+| ده‌ساله است. یک چیز در چادرش پیچیده. مثل نان، مگر نان را کسی همیطو نمی‌گیرد. | She is ten, perhaps. She holds something in a scarf. Like bread. But nobody holds bread like that. | The Old Photograph |
+| چقدر کلان است؟ | How big is it? | The Old Photograph |
+| به اندازه یک دست. | As big as a hand. | The Old Photograph |
+| از کاکایت پرسان کو. او همه را می‌شناسد. | Ask your uncle. He is old enough, and he forgets nothing that is not his business. | The Old Photograph |
+| کاکا، این را سیل کو. می‌شناسی؟ | Kaka, look at this one. Do you know her? | The Old Photograph |
+| عینکم کجاست؟ عینک کار نیست. ای خو گل است! | Where are my glasses? I do not need my glasses. That is Gul! | The Old Photograph |
+| یک بار با برف زد مرا. در بینش سنگ بود! | She once hit me with a snowball. It had a stone in it. Here. You can still feel it when it rains. | The Old Photograph |
+| حالی کجاست؟ | Where is she now? | The Old Photograph |
+| در سال‌های سخت رفتند. هرکس پس آمد، چیزی نگفت. | They left in the hard years. Everybody left. Some came back and did not say so. | The Old Photograph |
+| امروز نفر دوم استی. صبح یک مهمان از شهر آمده بود، موترش پاک پاک! | You are the second one today who asks. A man was here this morning. A guest, from the city. Clean car. In this valley! He wants copies of the same picture, and he pays before he drinks. | The Old Photograph |
+| پنجاه سال این عکس را کسی ندیده. | Nobody has seen this picture for fifty years. | The Old Photograph |
+| همین را گفتم. خنده کرد. بوت‌هایش هیچ راه نرفته بود. | That is what I told him. He smiled. I did not like how his shoes looked. Like nobody had ever walked in them. | The Old Photograph |
+| این را ده دانه کاپی کو. کلان‌تر. | Can you copy this? Ten times. Bigger, if you can. | The Clean Car |
+| ای کیست؟ | Who is she? | The Clean Car |
+| همین را می‌خواهم بدانم. برای نامش پیسه می‌تم. | That is what I would like to know. I pay for a name. | The Clean Car |
+| نام بسیار دارم. کدامش خوش‌ات میایه؟ | I have many names. Which one do you like? | The Clean Car |
+| این دختر حالی شصت‌ساله است. فامیلش را می‌شناسی؟ | This girl. She must be sixty now. Do you know the family? | The Clean Car |
+| شصت؟ هنوز جوان است! یک قالین بخر. | Sixty? Then she is still young. Buy a carpet. | The Clean Car |
+| کسی یک چیز کهنه برای فروش آورده؟ | Did anybody come back to the valley with something old to sell? | The Clean Car |
+| اینجه همه چیز کهنه است. خشو هم دارم! | Everything here is old. I have a mother-in-law, very good condition. | The Clean Car |
+| اگر نامش را شنیدی، اول به مه بگو. | If you hear her name, tell me first. Not the police. Not the woman from the museum. Me. | The Clean Car |
+| نام امروز چند است؟ | And what does a name cost today? | The Clean Car |
+| از این نانوایی زیادتر. | More than this bakery. | The Clean Car |
+| باز نان پخته نمی‌تانم. مه نان پختن را خوش دارم. | Then I would have to stop baking. I like baking. | The Clean Car |
+| نی، نامش را کسی نمی‌فهمد. همه قالین می‌فروشند. | No. Nobody knows her name. They sell me carpets. | The Clean Car |
+| گفتم چقدر می‌تم. یک نفر خربوزه داد. | I told them what I pay. One of them gave me a melon. | The Clean Car |
+| عکس راست است. همان چیز در بغلش است. | The picture is real. The thing is in it. She has it in her arms. | The Clean Car |
+| اگر پس آمده باشد، نزدیک کوه است. | If she came back, she lives near the cliff. They always go back to where they were children. | The Clean Car |
+| یادم است: یا جوره، یا هیچ. | Yes, I remember what your buyer said. The pair, or nothing. | The Clean Car |
+| پیش از برف. بعد از برف، سرک هم گم می‌شود. | Before the snow. After the snow nobody finds anything here. Not even the road. | The Clean Car |
+| موتر پاک | The Clean Car | The Clean Car, mission title |
+| این موتر را سیل کو. چارصد کیلومتر راه، یک ذره خاک ندارد! | You see that car? Four hundred kilometres of dust, and none of it stayed. | The Clean Car |
+| خودش است. سیل نکو! سیل کو، مگر مثل کسی که خرش گم شده. | And that is him. Do not look. Look, but like a man who has lost a donkey. | The Clean Car |
+| تمام روز چی می‌کند؟ | What does he do all day? | The Clean Car |
+| دکان به دکان پرسان می‌کند. همه گپ زدند، هیچ‌کس چیزی نگفت. | He asks. From shop to shop, with your picture in his hand. Everybody told him something. Nobody told him anything. | The Clean Car |
+| پرسان کردن گناه نیست. مه می‌خواهم بدانم چی می‌خواهد. | A man may ask questions, Jan Mohsen. I would like to know who he asks. And what he pays. | The Clean Car |
+| گوش بگیر. وقتی پشت سرش را دید، شور نخور. | So listen. When he turns round, stand still. Everybody stands still in this bazaar, nobody will notice. | The Clean Car |
+| کجا می‌رود؟ | Where is he going? | The Clean Car |
+| طرف جنوب. آهسته. برای بزها ایستاد می‌شود. | South. Slowly. He stops for goats. | The Clean Car |
+| آدم باادب است. باور ندارم. | A polite man. I do not trust him. | The Clean Car |
+| تو عجله نداری. تو یک خر استی که همین راه می‌رود. | You are not in a hurry. You are a donkey that happens to go the same way. | The Clean Car |
+| بالا طرف خرگاه‌ها می‌رود. | He goes up to the yurts. The hotel on the hill. | The Clean Car |
+| از آنجا همه چیز معلوم می‌شود. تو هم. | From there one sees everything. Also you, Jan Mohsen. | The Clean Car |
+| چی؟ صدا نمی‌آید. گفتم: | What? The line is bad. I said: | The Clean Car |
+| نامش را نمی‌فهمد، استاد. مگر می‌فهمد در بغلش چی بود. | He does not know who she is, Ustad. But he knows what she had in her arms. | The Clean Car |
+| چی کارش دارد؟ | And what does he want with it? | The Clean Car |
+| یک نفر جوره‌اش را می‌خرد. پیش از برف. | Somebody pays for the pair, or for nothing. Before the snow. | The Clean Car |
+| پس باید اول ما پیدایش کنیم. | Then we must find her first. And she does not know that we are the nice ones. | The Clean Car |
+| نمبرم را روی دیوار بازار نوشته می‌کنم. | I will write my number on the wall in the bazaar. Everybody reads that wall. | The Clean Car |
+| دیگر چی نوشته می‌کنی؟ | And what else will you write? | The Clean Car |
+| «برای گل: کاکا قربان ترا بخشید. زنگ بزن.» | "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Call." | The Clean Car |
+| برهٔ گم‌شده | The Lost Lamb | The Lost Lamb, mission title |
+| ای همو نمبر روی دیوار است؟ | Is this the number on the wall? | The Lost Lamb |
+| بلی. شما گل استین؟ که برف‌جنگی می‌کد؟ | Yes. Is this Gul? Who throws snowballs? | The Lost Lamb |
+| وقت برف‌جنگی نیست. بچه خانه نامده. گوسفندها را حساب کرد، پس بالا رفت. | I have no time for snowballs. The boy has not come home. He came down with the sheep, counted them, and went up again. | The Lost Lamb |
+| چند تا کم بود؟ | How many were missing? | The Lost Lamb |
+| یکی. خردترینش. نه‌ساله است و خوب حساب می‌کند. | One. The smallest. He is nine years old and he counts very well. | The Lost Lamb |
+| کجا استین، خاله؟ | Where are you, Khala? | The Lost Lamb |
+| پشت کوه، جایی که سرک نیست. چراغ بیار. ما پنج تا داریم، کوه کلان است. | Behind the cliff, where the road does not go. Bring a lamp. We have five, and it is a big mountain. | The Lost Lamb |
+| همو نفر دیوار تو استی؟ خوب. پنج چراغ داشتیم، حالی شش شد. | You are the man from the wall? Good. Five lamps for a whole mountain. Now we are six. | The Lost Lamb |
+| از کدام طرف بالا رفت؟ | Where did he go up? | The Lost Lamb |
+| صدایش کو، باز ایستاد شو. کسی که می‌دود، فقط بوت خود را می‌شنود. | We asked the sheep. They do not agree. Call him. Then stand still: a man who runs hears only his own shoes. | The Lost Lamb |
+| وقتی باد آمد، با چراغ ندو. | And when the wind comes, do not run with the flame. It does not like that. | The Lost Lamb |
+| دستمال گردن. خرد است، آبی. از خودش است. | A scarf. Small, blue, and somebody has wiped his nose with it. This is his. | The Lost Lamb |
+| چوبش است. هر دو دستش بند بوده. | His stick. He needed both hands for something. | The Lost Lamb |
+| پای بره. پهلویش بوت خرد. | Small hoofs. And next to them small shoes. | The Lost Lamb |
+| باد گوگرد را گل کد. | The wind has better matches than I have. | The Lost Lamb |
+| یکی یکی. | One thing after the other. | The Lost Lamb |
+| امیــــد! | Omiiid! | The Lost Lamb |
+| امید! یک چیز بگو! | Omid! Say something! | The Lost Lamb |
+| امیــــد! اینجه نیست! | Omiiid! Nothing here! | The Lost Lamb |
+| باد بوی برف می‌ته. زود شوین! | The wind smells of snow. Hurry! | The Lost Lamb |
+| آهسته! تازه لرزش‌اش بند شده. | Not so loud. She has only just stopped shaking. | The Lost Lamb |
+| تو امید استی. | You are Omid. | The Lost Lamb |
+| خانه میایم، وقتی که بره راه رفته بتانه. | I am coming home. As soon as she can walk. She is three weeks old, so it may take a while. | The Lost Lamb |
+| پایت چی شده؟ | And your foot? | The Lost Lamb |
+| پای خو پای است. مه بره را اینجه نمی‌مانم. | My foot is only a foot. I will not leave her here. | The Lost Lamb |
+| هیچ‌کس هیچ‌کس را نمی‌مانه. مه ترا می‌برم، تو بره را. چراغ را هم. | Nobody leaves anybody. I carry you, you carry her. And the lamp. | The Lost Lamb |
+| تو همو نفر دیوار استی؟ | Are you the man from the wall? | The Lost Lamb |
+| مه فقط نوشته کدیم. | I only wrote on it. | The Lost Lamb |
+| بی‌بی چهار دفعه خواند. نان سوخت. | Grandmother read it four times. Then the bread was black. | The Lost Lamb |
+| بره گرنگ است؟ | Is the lamb too heavy? | The Lost Lamb |
+| بره خوب است. تو امروز چی خوردی؟ | The lamb is fine. What did you eat today? | The Lost Lamb |
+| هر چیز. | Everything. | The Lost Lamb |
+| هنوز نام نداره. | She has no name yet. | The Lost Lamb |
+| با یک چراغ راه یافت. نامش را روشنا بان. | She found the way with one lamp. Call her Roshana. | The Lost Lamb |
+| روشنا. میگه بلی. | Roshana. She says yes. | The Lost Lamb |
+| بی‌بی هم از کوه یک چیز داره. نباید بگویم. | Grandmother has something from the cliff as well. I am not allowed to talk about it. | The Lost Lamb |
+| پس نگو. | Then do not talk about it. | The Lost Lamb |
+| مه خو چیزی نگفتم. | I did not say anything. | The Lost Lamb |
+| کدام چیز؟ | What thing? | The Lost Lamb |
+| آفرین. | Exactly. | The Lost Lamb |
+| کاکا، بره میگه: آهسته. | Uncle, the lamb says: slower. | The Lost Lamb |
+| امید، بره در طویله خو می‌شه، تو در خانه. حالی گفتم. | Omid. The lamb sleeps in the stable. You sleep in the house. I say it now, so that nobody is surprised. | The Lost Lamb |
+| نامش روشنا است، بی‌بی. کم مانده آدم شوه. | Her name is Roshana, Bibi. She is nearly a person. | The Lost Lamb |
+| چای بخو. گرم است. دیگر چیزی ندارم که تشکر کنم. | Drink. It is hot, and there is nothing else to say thank you with. | The Lost Lamb |
+| پیاده آمدی. خوب. | You came on foot. Good. | The Lost Lamb |
+| خاله، او نفر موترپاک هم گل را پرسان می‌کنه. مه از خاطر عکس آمدم. | Khala. The man with the clean car also asks for Gul. I ask because of the photograph. | The Lost Lamb |
+| می‌فهمم چرا. مه دیوار می‌خوانم. راستی مرا بخشیده؟ | I know why you ask. I read walls. Is it true that he has forgiven me? | The Lost Lamb |
+| کاکا قربان همه را می‌بخشه. فقط شصت سال کار داره. | forgives everybody. It only takes him sixty years. | The Lost Lamb |
+| هوم. وقتی کچالو جمع شد، باز پرسان کو. | Hm. Ask me again when the potatoes are in. | The Lost Lamb |
+| گیر سه نگاهش می‌کنه. در گیر چهار می‌افته، ما هم همرایش. | Third gear holds her on this hill. In fourth she falls, and we fall with her. | Hot Brakes |
+| گولایی! دست راست. پیش از گولایی آهسته، نی در گولایی! | Bend! It goes right. Slow down before it, not in it! | Hot Brakes |
+| وقتی خرد بودم، اینجه راه خر بود. در زمستان‌های سخت هر کس یک چیز پت می‌کد. | When I was small, this was a donkey path. And in the hard winters everybody hid something. | Hot Brakes |
+| پدرم آرد پت کد، مادرم کتاب‌هایش را. | My father hid flour. My mother hid her books. | Hot Brakes |
+| تو چی، خاله؟ | And you, Khala? | Hot Brakes |
+| مه طفل بودم. همو یک چیز را گرفتم که خرد بود. | I was a child. I took the one thing that was small enough. | Hot Brakes |
+| در سایه یخ است. پیش از یخ برک بگیر، سر یخ هیچ کار نکو. | There is ice in the shade. Brake before it. On it, do nothing at all. | Hot Brakes |
+| حالی کجاست، خاله؟ | Where is it now, Khala? | Hot Brakes |
+| اول کچالو. | First the potatoes. | Hot Brakes |
+| اینجه سرک یادش رفت کجا می‌رفت. سر چهارراهی دست چپ، آهسته! | Here the road forgot where it was going. Left at the crossing, and slowly! | Hot Brakes |
+| حالی سرپایان می‌شه. | Now it gets steep. | Hot Brakes |
+| پیشتر چی بود؟ | And before, what was that? | Hot Brakes |
+| گیر را پرتاب کد! آهسته‌اش کو، باز بینداز! | She threw the gear out! Slow her down, then push it in again! | Hot Brakes |
+| او از مه بود. | That was one of mine. | Hot Brakes |
+| کوه هم نان می‌خوایه. | The hill also wants to eat. | Hot Brakes |
+| مه حساب می‌کنم، بچیم. | I count, boy. I count. | Hot Brakes |
+| تیز است! اول برک، باز گیر! | Too fast for second gear! First the pedal, then the stick! | Hot Brakes |
+| گوسفند! هارن کو! پیسهٔ هارن را برای چی دادم؟ | Sheep on the road! The horn! What did I pay for that horn? | Hot Brakes |
+| شنیدی؟ از قندهار تا اینجه ای هارن را می‌شناسن. | You hear that? From Kandahar to here they know this horn. | Hot Brakes |
+| برک گوسفندها از تو بهتر است. | The sheep have better brakes than you. | Hot Brakes |
+| پیدل برک به زمین رسید. | The pedal is on the floor. | Hot Brakes |
+| پیپ برک است. می‌خواستم یک پیپ بخرم. | That is the hose. I wanted to buy a hose. | Hot Brakes |
+| خی ماشین نگاهش کنه. خر مه هم برک نداره. | Then let the engine do it. My donkey has no brakes either. | Hot Brakes |
+| گولایی نی! راست برو، در ریگ! | Not the bend! Straight on, into the sand! | Hot Brakes |
+| برک داغ | Hot Brakes | Hot Brakes, mission title |
+| رنگش نو است، هارنش نو است. برک از خود موتر است. | The paint is new. The horn is new. The brakes came with the truck. | Hot Brakes |
+| دستت چی شده؟ | And your hand? | Hot Brakes |
+| هارن را پاک می‌کدم، افتادم. چهل خانه، یک‌صد و چهل بوجی. امشب یخ می‌زنه، کچالوی یخ‌زده سیاه می‌شه. | I polished the horn and fell off. Forty families, a hundred and forty sacks. Tonight comes the first frost, and a frozen potato is a black potato. | Hot Brakes |
+| یازده‌تایش از مه است. مه پیش می‌شینم. | Eleven of them are mine. I sit in front. | Hot Brakes |
+| خاله گل، گفته بودی وقتی کچالو جمع شد پرسان کنم. | Khala Gul. You said I should ask again when the potatoes are in. | Hot Brakes |
+| جمع شده؟ | Are they in? | Hot Brakes |
+| گوش کو. هر قدر برک بگیری داغ می‌شه، داغ که شد نمی‌گیره. برک کوتاه، گیر پایان. بان که ماشین نگاهش کنه. | Listen. The more you brake, the hotter they get. The hotter they get, the less they brake. Short on the pedal. A low gear. Let the engine hold her. | Hot Brakes |
+| اگر بسیار داغ شد؟ | And when they are too hot? | Hot Brakes |
+| باز هارن کو. هارنش بسیار خوب است. | Then sound the horn. It is a very good horn. | Hot Brakes |
+| حالی نفس بکش، شیرآغا. | You may breathe now, Shir Agha. | Hot Brakes |
+| یک بوجی هم سیاه نشد. باقی از کوه است. | 136 sacks, and not one of them black. The other 4 belong to the hill. (the numbers change) | Hot Brakes |
+| یک‌صد و چهل بوجی، یکیش هم سیاه نشد. تمام کوچه بار کشید. | A hundred and forty sacks, and not one of them black. The whole street carried. | Hot Brakes |
+| کچالو جمع شد. حالی پرسان کو. | The potatoes are in. Now you may ask. | Hot Brakes |
+| کجاست، خاله؟ | Where is it, Khala? | Hot Brakes |
+| تو می‌گویی کجاست. نفر موترپاک می‌گویه چند است. | You ask where. The man with the clean car asks how much. | Hot Brakes |
+| او زمستان مردم می‌شکستند و توته‌هایش را می‌فروختند. یک دست در خاک افتاده بود، کلانی دست خودم. در دستمالم پیچاندم. | That winter people broke things and sold the pieces. A hand lay in the dust, no bigger than mine. I wrapped it in my scarf. | Hot Brakes |
+| باز؟ | And then? | Hot Brakes |
+| باز بالا شدم. هنوز در کوه است، پهلوی شهمامه. جایی که یک دختر بالا شده می‌تانه، یک پیرزن نی. | Then I climbed. It is still in the cliff, beside Shahmama. Where a girl could climb, and an old woman cannot. | Hot Brakes |
+| صبا یک پیپ برک می‌خرم. | Tomorrow I buy a hose. | Hot Brakes |
+| ای گپ را در بهار هم زده بود. | He said that in spring. | Hot Brakes |
+| سنگ سیاه را نی! هزار سال منتظر تو بوده! | Not the dark rock! It has waited a thousand years for you! | The Ledge |
+| گره‌ام محکم است! | The knot holds! My knots always hold! | The Ledge |
+| باز هم محکم است. عادت نکو! | It still holds. Do not make a habit of it! | The Ledge |
+| لب صخره | The Ledge | The Ledge, mission title |
+| تنها رفته؟ با چی؟ | He went down there alone? With what? | The Ledge |
+| با ریسمان. مادرم کالای تر را هم سر ریسمان بهتر می‌اندازه. | With a rope. My mother hangs wet shirts on better ones. | The Ledge |
+| مه موتروان استم! صدا کدی، کش می‌کنم. کاکا گفته: فقط پیش. | And I drive! When you shout, I pull. Kaka says I may. Only forwards. | The Ledge |
+| اگر پس رفتن لازم شد؟ | And if you have to go backwards? | The Ledge |
+| باز کاکا را صدا می‌کنم. | Then I call Kaka. | The Ledge |
+| فیته‌های سرخ از فرید است. آنجا پای جای داره. سنگ سیاه را دست نزن. | The red ribbons are his. Where one hangs, a foot finds a hold. Where the rock is dark, do not touch it. | The Ledge |
+| ریسمان پنجاه متر است، کوه هشتاد. از پیشش تیر نشو. | The rope is fifty metres long. The cliff is eighty. So do not walk past him. | The Ledge |
+| بلند است؟ | Is it high? | The Ledge |
+| سیل نمی‌کنم. | I am not looking. | The Ledge |
+| صبح بخیر! از پوهنتون استین؟ | Good morning! Are you from the university? | The Ledge |
+| مه موتروان استم! | I am a driver! | The Ledge |
+| پس کی موتروانی می‌کنه؟ | Then who is driving? | The Ledge |
+| یک بچه. فقط پیش. | A boy. Only forwards. | The Ledge |
+| کلاه خوب دارم. در خانه است. | I have a very good helmet. It is at home. | The Ledge |
+| سنگ! یک طرف شو! | Stone! Get away! | The Ledge |
+| پایم خوب نیست. مگر سیل کو، پشت سنگ چی بود! از اندازه‌ها فهمیدم: یک سانتی زیاد بود. | My foot is not good. But look what was behind the stone! I knew it from my measurements. There was one centimetre too much. | The Ledge |
+| بازش کدی؟ | Did you open it? | The Ledge |
+| از مه نیست. هر دو دستم هم بند افتادن بود. | It is not mine. And I had both hands full with falling. | The Ledge |
+| تو قطی را بگیر، مه ترا. | You hold the box. I hold you. | The Ledge |
+| ترا کی می‌گیره؟ | And who holds you? | The Ledge |
+| یک بچه با موتر. | A boy with a pickup. | The Ledge |
+| کش کو، بصیر! | Pull, Basir! | The Ledge |
+| پیش! | Forwards! | The Ledge |
+| می‌ترسی؟ | Are you afraid? | The Ledge |
+| دستم بند است، وقت ترس ندارم. | I have no hand free for that. | The Ledge |
+| از اینجه هفتادونه متر و چهل سانتی است. | From here it is seventy-nine metres and forty. | The Ledge |
+| فرید. | Farid. | The Ledge |
+| فقط چون درست است. | I only say it because it is correct. | The Ledge |
+| ای خو پایان بود. | That was downwards. | The Ledge |
+| ببخشی! گیرش یک چوب است! | Sorry! It is the same stick! | The Ledge |
+| به هیچ چیز دست نزدم. فقط سرش افتادم. | I touched nothing. I only fell on it. | The Ledge |
+| ای قطی کلچه است. | This is a biscuit tin. | The Ledge |
+| بینش یک دستمال است. دستمال یک طفل. | With a scarf in it. A child's scarf. | The Ledge |
+| ای دستمال را می‌شناسم. در عکس است. | I know this scarf. It is in the photograph. | The Ledge |
+| استاد؟ هیچ نمی‌گویه! همیشه یک چیز می‌گویه! | Ustad? She says nothing. She always says something! | The Ledge |
+| لبه‌ها جور می‌آیند. چراغ را به دست یک دیگر می‌تن. | The edges fit. He gives her the lamp. Or she gives it to him. After fifteen hundred years one could ask them both. | The Ledge |
+| «جایی که یک دختر بالا شده می‌تانه، یک پیرزن نی.» هشت‌ساله بود. | "Where a girl could climb, and an old woman cannot." She was eight. | The Ledge |
+| در دیپلومم حساب می‌شه؟ | Will it count for my diploma? | The Ledge |
+| اول عصا می‌گیری. | First you get a crutch. | The Ledge |
+| کلچه | Biscuits (painted on the tin) | The Ledge |
+| چی می‌بینی؟ | What do you see? | White Road |
+| یک پایه. و یک چیز که می‌خواهد پایهٔ دوم شوه. | One pole. And something that wants to be a second pole. | White Road |
+| سر چهارراهی دست راست. دست چپ دریا است و امروز به دریا نمی‌مانه. | At the crossing turn right. Left is the river, and it does not look like a river today. | White Road |
+| دریور رحیم است. از اینجه تا کابل یک‌ریز گپ می‌زنه. اگر ایستادی و گپ نشنیدی، موتر او نیست. | The driver is Rahim. He talks from here to Kabul without a comma. If you stop and hear nobody talking, it is not his bus. | White Road |
+| حالی برف از پهلو میایه. | The snow comes from the side now. | White Road |
+| باز سرک تو همو پایه‌ها است. سرک را یادت بره. اگر تلفون قطع شد، تو … | Then the poles are your road. Forget the road. If the phone goes, you … | White Road |
+| اگر تلفون قطع شد، چی؟ | If the phone goes, what? | White Road |
+| سرک سفید | White Road | White Road, mission title |
+| بیدار استی؟ | Are you awake? | White Road |
+| موتر کابل دیشب ساعت نه حرکت کد. از قریهٔ آخر تیر نشده. یازده نفر، و هیچ‌کس گوشی را نمی‌گیره. | The bus to Kabul left last night at nine. It has not passed the last village. Eleven people, and nobody picks up. | White Road |
+| سرک بند است. | The road is closed. | White Road |
+| برای همی به تو زنگ زدم، نی به موتر. | That is why I am calling you, and not a bus. | White Road |
+| موتر را بگیر. ریسمان، دو بیل، هر چی کمپل در خانه است. و ترموز کلان. | Take the pickup. A rope, two shovels, every blanket in the house. And the big thermos. | White Road |
+| جان محسن؟ دیشب کسی در دفترم بود. قطی نیست. | Jan Mohsen? Somebody was in my office last night. The tin is gone. | White Road |
+| و مهمان؟ | And the Guest? | White Road |
+| ساعت هشت پیسهٔ اتاق را داد. در هوتل گفتند پشت موتر می‌گشت. | He paid for his room at eight. The hotel says he asked for a bus. | White Road |
+| اول آدم‌ها، باز قطی. | First the people. Then the tin. | White Road |
+| پایه‌های او سرک را مه زدیم. سرش سرخ، هر دو طرف. یک پایه پیش رویت بود، برو. نبود، ایستاد شو تا ببینی. | I put up the poles on that road. Red on top, both sides. One pole in front of you: drive. No pole: stop, and wait until you see one. | White Road |
+| اگر زیاد منتظر شوم؟ | And if I wait too long? | White Road |
+| باز ماشین یخ می‌زنه و مه باید بیایم. مه پیر استم. مرا نیار. | Then the engine freezes, and I have to come. I am old. Do not make me come. | White Road |
+| گفت پایه نبود، ایستاد شو. نگفت باز چی. | He said: no pole, stop. He did not say what comes after stop. | White Road |
+| اول بخاری رفت، باز بطری، باز فکاهی‌هایم. | The heater went first, then the battery, then my jokes. | White Road |
+| فکاهی‌ها پیش از بخاری رفته بود. | The jokes went before the heater. | White Road |
+| یکی شد! مه هم کنده می‌تانم، مگر کسی باید چراغ را بگیره. | One! I could dig too, but somebody must hold the lamp. | White Road |
+| او طرف کی کنده میره؟ | Who is digging over there? | White Road |
+| بانش. خوب می‌کنه. | Leave him. He does it well. | White Road |
+| چهار تایر. حالی می‌تانه بره، اگر یادش نرفته باشه. | Four wheels. Now it can roll, if it still remembers how. | White Road |
+| یک، دو، سه، سر چهار تیله می‌کنیم. حساب کدن را یاد دارم. | One, two, three, and on four we push. I count, that I can do. | White Road |
+| خوبش همو بود. | That was the good one. | White Road |
+| یک دانه دگه داریم. باز یک دستمال داریم. | We have one more. After that we have a scarf. | White Road |
+| سر سرک است! سرک را حس می‌کنم، مثل همیشه سخت! | It stands on the road! I can feel the road, it is as hard as ever! | White Road |
+| همه بالا شوین. بینی‌ها را حساب کنین. | Everybody in. Count the noses. | White Road |
+| دوازده. | Twelve. | White Road |
+| یازده بودیم. | We were eleven. | White Road |
+| همو که ریسمان داره حالی از ما است. | The one with the rope belongs to us now. | White Road |
+| یازده نفر رفت، دوازده نفر آمد. خوب است، مه برای سیزده نفر پخته بودم. | Eleven went out and twelve came in. Good. I cooked for thirteen. | White Road |
+| هیچ‌کس مرا پرسان نکد که در بکسم چی است. | Nobody asked me what was in my bag. | White Road |
+| ما دیدیم که خنک خورده بودی. | We could see that you were cold. | White Road |
+| چای چند است؟ | What does the tea cost? | White Road |
+| برای کسی که بیل می‌زنه؟ بنوش، سرد می‌شه. | For somebody who digs? Drink. It gets cold. | White Road |
+| جان محسن! پیدایش کدی؟ | Jan Mohsen! Did you find it? | White Road |
+| ها استاد. همرای ما چای می‌نوشه. | Yes, Ustad. It is drinking tea with us. | White Road |
+| تمام شب تق‌تق کدیم. تو اولین کسی استی که جواب دادی. | We knocked all night. You are the first one who knocks back. | White Road |
+| گفتند تو هیچ‌وقت از گپ نمی‌مانی. | They told me you never stop talking. | White Road |
+| ساعت دو دهنم یخ زد. | At two o'clock my mouth froze. | White Road |
+| بهترین ساعت سفر همو بود. | That was the best hour of the journey. | White Road |
+| کسی افگار شده؟ | Is anybody hurt? | White Road |
+| یازده نفر، یازده بینی. هر ساعت حساب می‌کنیم که کس خو نره. | Eleven people, eleven noses. We count them every hour, so that nobody falls asleep. | White Road |
+| بالاپوشش را به بچه داد. از او وقت یک گپ هم نزده. | He gave his coat to the boy. Since then he has not said a word. | White Road |
+| چای. احتیاط، گرم است. | Tea. Careful, it is hot. | White Road |
+| و موتر؟ | And the bus? | White Road |
+| موتر چای نداره. بیل دوم کجاست؟ | The bus gets no tea. Where is the second shovel? | White Road |
+| احتیاط با آتش! پیپم نو است. | Careful with the fire! I have a new hose. | The Light of Shahmama |
+| برک چطور؟ | And the brakes? | The Light of Shahmama |
+| برک هم نو. حالی همه چیز نو است، بی از خودم. | Also new. Now everything is new except me. | The Light of Shahmama |
+| گل شد؟ هارن بهتر کار داری. | Blown out? You need a better horn. | The Light of Shahmama |
+| روشنا خواست بیایه. دگه از تاریکی نمی‌ترسه. | Roshana wanted to come. She is not afraid of the dark any more. | The Light of Shahmama |
+| و تو؟ | And you? | The Light of Shahmama |
+| مه از او محکم می‌گیرم. | I hold on to her. | The Light of Shahmama |
+| روشنا میگه: آهسته. | Roshana says: slower. | The Light of Shahmama |
+| برای همی راه شصت افغانی می‌گیرم. | For this distance I take sixty afghani. | The Light of Shahmama |
+| مه پیاده استم. | I am on foot. | The Light of Shahmama |
+| می‌بینم. شعله نیم کرایه می‌ته. | I see it. The flame would pay half. | The Light of Shahmama |
+| مادرم در ای باد کالا خشک می‌کنه. تو شعله می‌بری. | My mother dries shirts in this wind. You carry a flame. | The Light of Shahmama |
+| دقیق در نیم راه استی. چهارصد و هشتاد و پنج متر از او، چهارصد و هشتاد و پنج تا او. | You stand exactly in the middle. Four hundred and eighty-five metres from him, four hundred and eighty-five to her. | The Light of Shahmama |
+| با پای اندازه گرفتی؟ | Did you measure it with your foot? | The Light of Shahmama |
+| با پای خوبش. | With the good one. | The Light of Shahmama |
+| شعله دقیق بعد از همی قدم‌ها گل شد. نوشته کدم. | The flame went out after exactly this many steps. I wrote it down. | The Light of Shahmama |
+| در موتر یازده نفر بودیم و یک چراغ. | In the bus we were eleven people and one lamp. | The Light of Shahmama |
+| امشب یازده چراغ آوردیم، گوگرد پیش هیچ‌کس نبود. | Tonight we brought eleven lamps, and nobody had a match. | The Light of Shahmama |
+| آهسته. ما از ای زیادتر انتظار کشیدیم. | Take your time. We have waited longer than this. | The Light of Shahmama |
+| مه چراغ نیاوردیم. | I did not bring a lamp. | The Light of Shahmama |
+| مه دو تا دارم. | I have two. | The Light of Shahmama |
+| راست بگیرش. | Hold it straight. | The Light of Shahmama |
+| از مه هنوز می‌سوزه. از همی بگیر. | Mine still burns. Take from it. | The Light of Shahmama |
+| منتظرت است. میگه منتظر نیستم. | She is waiting for you. She says she is not waiting. | The Light of Shahmama |
+| کی؟ | Who? | The Light of Shahmama |
+| هر دویش. | Both of them. | The Light of Shahmama |
+| ایقه نزدیک! بیا، یک بار دگه. | So near! Come, once more. | The Light of Shahmama |
+| روشنایی شهمامه | The Light of Shahmama | The Light of Shahmama, mission title |
+| برق نیست! تمام دره، از شام. دکمهٔ پروژکتور را چهل دفعه زدم. | No power! The whole valley, since sunset. I pressed the button of the projector forty times. | The Light of Shahmama |
+| بگذارش. درازترین شب سال است و او چراغ‌های خود را داره. | Leave it. It is the longest night of the year, and he has his lamps. | The Light of Shahmama |
+| و او؟ | And she? | The Light of Shahmama |
+| او هیچ نداره. یک کیلومتر، پیاده، پهلوی کوه. بی‌بی گل پیش از ما آنجاست. با دست دوم. | She has none. One kilometre, on foot, along the cliff. Bibi Gul is already there. With the second hand. | The Light of Shahmama |
+| شعله در دست؟ در ای باد؟ | A flame in my hand? In this wind? | The Light of Shahmama |
+| پشتت را به باد کو و دستت را پیش شعله بگیر. مادرکلانم هر زمستان همیطور تا طویله می‌رفت. | Turn your back to it and hold your hand in front of the flame. My grandmother went to the stable like that every winter. | The Light of Shahmama |
+| یک چراغ دگه هم بگیر. همیشه یکی از یادش می‌ره. | And take a second lamp. Somebody always forgets his. | The Light of Shahmama |
+| پس بیا. او زیاد داره. | Come back. He has more of it. | The Light of Shahmama |
+| نزدیک بیار. می‌خواهم ببینم ای دست از کیست. | Bring it nearer. I want to see whose hand this is. | The Light of Shahmama |
+| هشت ساله بودم. بالا بردمش که کس فروخته نتانه. | I was eight. I carried it up, so that nobody could sell it. | The Light of Shahmama |
+| و هیچ‌کس را نگفتی؟ | And you never told anybody? | The Light of Shahmama |
+| هیچ‌کس مرا پرسان نکد. همه پرسان کدند چند است. | Nobody asked me. They asked how much. | The Light of Shahmama |
+| او چراغ را به دست شهمامه می‌ته. | He gives her the lamp. | The Light of Shahmama |
+| یا شهمامه به دست او! | Or she gives it to him! | The Light of Shahmama |
+| گل. | Gul. | The Light of Shahmama |
+| قربان. پیر شدی. | Qurban. You got old. | The Light of Shahmama |
+| مرا سنگ زده بود. ای یکی سنگ نداره. | I was hit by a stone. This one has none. | The Light of Shahmama |
+| بته. | Give it here. | The Light of Shahmama |
+| حالی برابر شدیم. | Now we are even. | The Light of Shahmama |
+| خاله، چراغ را کجا بانم؟ | Khala, where should I put the lamp? | The Light of Shahmama |
+| پیش پایش. یکی هم برای او، و یکی برای کسی که ناوقت میایه. | At her feet. And one for him, and one for whoever comes late. | The Light of Shahmama |
+| مردم میگن معنای نامش ای است: روشنایی از کائنات می‌تابد. | People say his name means: the light shines through the universe. | The Light of Shahmama |
+| امشب تا دکان مه می‌رسه. بس است. | Tonight it goes as far as my shop. That is enough. | The Light of Shahmama |
+| تیز است! اول برک دستی، باز گیر! | Too fast! First the hand brake, then the stick! | Hot Brakes |
+| نامش فرید است. کوه را برای دیپلوم اندازه می‌گیره. امروز صبح با پای اندازه گرفت. حالی سر یک لب سنگ شیشته، بالا شده نمی‌تانه. | His name is Farid. He measures the cliff for his diploma. This morning he measured it with his foot. Now he sits on a shelf down there and cannot climb up. | The Ledge |
+| بی‌بی گل دست دوم را در همی کوه پت کده. مگر اول محصل. | Bibi Gul hid the second hand somewhere in this rock. But first the student. | The Ledge |
+
 ### number plates
 
 - بامیان : "Bamyan" : on the number plates of cars, above BMN, with an invented number in Dari digits (۰۱۲۳۴۵۶۷۸۹)

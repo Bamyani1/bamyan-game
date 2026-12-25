@@ -6,7 +6,7 @@ import type { Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { Hands, V, clamp } from '../hands';
 import { gap, housesBy, inside, treesBy } from './land';
-import type { Pair } from '../../../core/read';
+import { digits, type Pair } from '../../../core/read';
 /** Who stands in the picture: place across, and how long they keep still. */
 const FOLK: { m: NpcModel; n: string; x: number; tall: number; still: [number, number]; runs?: boolean }[] = [
   { m: 'boy', n: 'The son', x: 1.5, tall: 1.2, still: [2.2, 4], runs: true }, { m: 'man_c', n: 'The father', x: 0.8, tall: 1.68, still: [6, 12] }, { m: 'woman_c', n: 'The grandmother', x: 0.05, tall: 1.5, still: [4, 8] }, { m: 'woman_a', n: 'The mother', x: -0.7, tall: 1.6, still: [5, 9] }, { m: 'boy', n: 'The nephew', x: -1.4, tall: 1.2, still: [2.6, 5], runs: true },
@@ -17,8 +17,8 @@ interface Sitter { p: Person; f: (typeof FOLK)[0]; t: number; at: 'still' | 'awa
 export class Family extends Act {
   info: Info = { id: 'family', title: 'A picture for the family', dari: 'عکس خانوادگی', icon: 'camera', note: 'A family at the view point of Band-e Amir wants one picture with everybody in it. Call them, wait for the boys, and press at the right moment. Up to 30 afghani a picture.', hours: [7, 18] };
   r = 2.6; room: [number, number] = [3.5, 5]; sight = 130; folk: Sitter[] = []; n = 0; best = 0; private earned = 0; private cx = 0; private cz = 0; private fov = 44; private t = 0; private call = 0; private flash: HTMLDivElement | null = null; private wait = 0; /** what the last look through the camera showed */ seen = { inn: 0, eyes: 0, size: 0 };
-  protected spent = 'The family has its pictures';
-  label() { return 'Take a family picture'; }
+  protected spent: Pair = ['The family has its pictures', 'فامیل عکس‌هایش را دارد'];
+  label(): Pair { return ['Take a family picture', 'از فامیل عکس بگیر']; }
   /** Near the view point of the open map, where the ground is even, no house, tent or tree stands between them or close by, and most of the lake lies behind the family. */
   find(): Spot {
     const w = this.g.world, x = 601, z = 18636, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (this.place) return this.place; if (!w.known(x, z)) return here; const tents = (w.amir?.points ?? []).filter((p) => p.k === 'yurt').map((p) => ({ p: [p.x - 3, p.z - 3, p.x + 3, p.z - 3, p.x + 3, p.z + 3, p.x - 3, p.z + 3] })), homes = [...housesBy(w, x, z, 170), ...tents], trunks = treesBy(w, x, z, 90); let bs = -1e9, best: Spot | null = null;
@@ -50,7 +50,7 @@ export class Family extends Act {
   private shoot() {
     const g = this.g, { inn, eyes, size } = this.seen, pay = inn < 5 ? 5 : 10 + eyes * 2 + (eyes === 5 ? 5 : 0) + (size >= 0.36 ? 5 : 0); this.wait = 2.6; this.n++; this.best = Math.max(this.best, pay); this.earned += pay; this.blink(); g.audio.play('ui_click', { vol: 1, rate: 0.7 }); this.L.pay(pay); this.L.rest(-0.3);
     void g.ui.say(inn < 5 ? 'The mother' : eyes === 5 ? 'The grandmother' : 'The father', inn < 5 ? ['Somebody is missing in this picture!', 'در این عکس یک کس نیست!'] : eyes === 5 ? ['Everybody is looking, even my son! This one goes on the wall.', 'همه سیل می‌کنند، حتی بچیم! این را در دیوار می‌زنیم.'] : eyes > 2 ? ['Good, good. But one of us is looking away.', 'خوب، خوب است. مگر یکی ما طرف دیگر سیل می‌کند.'] : ['Nobody is looking at the camera!', 'هیچ کس طرف کمره سیل نمی‌کند!'], undefined, 3);
-    if (this.n < SHOTS) return; this.closed = true; this.L.done('family', this.best); this.L.friend('The father', 1); g.ui.toast(this.info.title, `${this.earned} afghani for ${SHOTS} pictures.`); this.L.stop();
+    if (this.n < SHOTS) return; this.closed = true; this.L.done('family', this.best); this.L.friend('The father', 1); g.ui.toast([this.info.title, this.info.dari], [`${this.earned} afghani for ${SHOTS} pictures.`, `${digits(this.earned)} افغانی برای ${digits(SHOTS)} عکس.`]); this.L.stop();
   }
   /** The shutter: the picture goes dark for a moment. */
   private blink() { const d = (this.flash ??= document.createElement('div')); d.style.cssText = 'position:fixed;inset:0;background:#000;pointer-events:none;z-index:5;opacity:.85;transition:opacity .35s'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => (d.style.opacity = '0'))); setTimeout(() => d.remove(), 450); }

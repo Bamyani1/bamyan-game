@@ -1,3 +1,4 @@
+import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { twoFaced } from '../../core/plain';
@@ -24,7 +25,7 @@ export function ovenware() { const g = lathe([[0.3, 0.1], [0.2, 0]], 8), glow = 
 export class Bakery extends Act {
   info: Info = { id: 'bakery', title: 'Bake naan', dari: 'نان پختن', icon: 'oven', note: 'Shape dough, bake it on the oven wall and sell it hot. Paid by the loaf.', hours: [5, 19.5] }; private mode: 'shape' | 'aim' | 'slap' | 'pull' | 'sell' = 'shape'; private t = 0; private time = 0; private taps = 0; private side = 0; private press = [0, 0]; private dough: THREE.Mesh | null = null; private loaves: Loaf[] = []; private pile: THREE.Mesh[] = []; private good = 0; private earned = 0; private sold = 0; private slot = 0; private aim = 0; private luck = 1; private hook: THREE.Object3D | null = null; private now: Loaf | null = null; private coal: THREE.MeshBasicMaterial | null = null; private jar: THREE.MeshBasicMaterial | null = null; private heat: Puffs | null = null; private guest: Person | null = null; private guestAt = false; private guestT = 6; private cash: THREE.Object3D | null = null; private gh = new Hands(); private bh = new Hands(); private bt = 0; private told = false;
   find() { return this.L.stand('bakery_oven', 120, -230); }
-  label() { return 'Help the baker'; }
+  label(): Pair { return ['Help the baker', 'با نانوا کمک کن']; }
   async build(root: THREE.Group) {
     const M = mats(), plaster = std(0xffffff, 0.98, { map: clay() }), w = 2.9, cx = 0.02; const top = new THREE.Shape([[cx - w / 2, F0], [cx + w / 2, F0], [cx + w / 2, F1], [cx - w / 2, F1]].map(([a, b]) => new THREE.Vector2(a, -b))); const hole = new THREE.Path(); hole.absarc(MX, -MZ, 0.33, 0, Math.PI * 2, true); top.holes.push(hole); mesh(new THREE.ExtrudeGeometry(top, { depth: TOP - 0.03, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4, curveSegments: 40 }).rotateX(-Math.PI / 2), plaster, 0, 0, 0, root);
     /* worn kilims where the men sit, an iron tray for the hot bread, the bowl of dough */ const rug = std(0xffffff, 1, { map: rugMap() }); for (const [x, z, a, b, t] of [[SX + 0.1, SZ - 0.02, 1.15, 0.56, 0.02], [0.72, 1.82, 1.2, 0.62, -0.05]]) { const o = mesh(box(a, 0.012, b), rug, x, TOP + 0.008, z, root); o.rotation.y = t; o.castShadow = false; } mesh(lathe([[0, 0], [0.15, 0], [0.24, 0.13], [0.255, 0.135], [0.25, 0.142], [0.235, 0.135], [0.145, 0.012], [0, 0.012]], 32), M.steel, 1.17, TOP, 1.4, root); mesh(new THREE.SphereGeometry(0.2, 24, 12).scale(1, 0.42, 1), M.dough, 1.17, TOP + 0.075, 1.4, root);
@@ -112,7 +113,7 @@ export class Bakery extends Act {
     this.busy = false; if (this.loaf) this.loaf.visible = true;
     { const q = this.spot; this.L.hero.place(q.x, q.y, q.z, q.yaw); } // down from the platform
     if (this.now) { this.now.m.removeFromParent(); this.loaves = this.loaves.filter((l) => l !== this.now); this.now = null; } this.cash?.removeFromParent(); this.cash = null; this.restHook(); for (const l of this.loaves) l.m.removeFromParent(); this.loaves = []; while (this.pile.length > 4) this.pile.pop()!.removeFromParent(); this.guest?.remove(); this.guest = null; this.guestAt = false; if (this.dough) { this.dough.visible = true; this.dough.rotation.set(0, Math.PI / 2, 0); this.dough.position.set(BX, 0, BZ); this.now2 = 0; this.taps = 0; this.shape(0); }
-    if (this.earned) { this.L.done('bakery', this.good); this.L.friend('The baker', this.good >= 3 ? 1 : 0); this.L.put('naan'); this.L.rest(-3); this.g.ui.toast(`${this.earned} afghani from the bakery`, 'And one naan to take with you.'); }
+    if (this.earned) { this.L.done('bakery', this.good); this.L.friend('The baker', this.good >= 3 ? 1 : 0); this.L.put('naan'); this.L.rest(-3); this.g.ui.toast([`${this.earned} afghani from the bakery`, `${digits(this.earned)} افغانی از نانوایی`], ['And one naan to take with you.', 'و یک نان هم برای خودت.']); }
   }
   hide() { this.loaves = []; this.pile = []; this.dough = this.hook = this.loaf = null; this.guest = null; super.hide(); }
 }

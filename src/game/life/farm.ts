@@ -1,3 +1,4 @@
+import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Rig } from '../../actors/rig';
 import type { Life } from './index';
@@ -22,7 +23,7 @@ function wheat(n: number, r: number, h0: number) { const b = new Leafy(), lo = n
 
 /** Shared by the row jobs: walking along a row, one stroke at a time. */
 export abstract class Rows extends Act { sight = 130;
-  r = 2.6; room: [number, number] = [5.5, 3.5]; protected row = 0; protected s = 0; protected u = -1; protected beat = 0; protected from = 0; protected made = 0; protected full: boolean[] = Array(ROWS).fill(false); protected abstract steps: number; protected abstract pay: number; protected abstract unit: string; protected abstract time: number; protected z = 0;
+  r = 2.6; room: [number, number] = [5.5, 3.5]; protected row = 0; protected s = 0; protected u = -1; protected beat = 0; protected from = 0; protected made = 0; protected full: boolean[] = Array(ROWS).fill(false); protected abstract steps: number; protected abstract pay: number; protected abstract unit: Pair; protected abstract time: number; protected z = 0;
   can() { return super.can() && this.full.includes(false); }
   protected y(x: number, z: number) { this.w(x, 0, z, _w); return this.g.world.heightAt(_w.x, _w.z) - this.spot.y; }
   protected next() { this.row = this.full.indexOf(false); this.s = 0; this.z = 0; this.from = 0; }
@@ -32,16 +33,16 @@ export abstract class Rows extends Act { sight = 130;
   protected side() { const c = this.g.player.camera; c.yaw = this.spot.yaw - 2; c.pitch = -0.2; }
   protected walk(dt: number, side: number) { const goal = (this.s / this.steps) * LEN; const d = goal - this.z, v = clamp(d * 5, -1.4, 1.1) * dt; this.z = Math.abs(v) > Math.abs(d) ? goal : this.z + v; this.at = { x: ridge(this.row) + side, z: this.z, yaw: 0 }; this.pace = Math.abs(v) / Math.max(dt, 1e-3); }
   protected pace = 0;
-  protected rowDone() { this.full[this.row] = true; this.made += this.pay; this.L.pay(this.pay, this.unit); this.L.done(this.info.id, this.full.filter(Boolean).length); if (this.full.includes(false)) this.next(); else { this.g.ui.toast(this.info.title, 'The whole plot is done. The farmer is pleased.'); this.L.friend('The farmer', 1); this.L.stop(); } }
+  protected rowDone() { this.full[this.row] = true; this.made += this.pay; this.L.pay(this.pay, this.unit); this.L.done(this.info.id, this.full.filter(Boolean).length); if (this.full.includes(false)) this.next(); else { this.g.ui.toast([this.info.title, this.info.dari], ['The whole plot is done. The farmer is pleased.', 'تمام زمین خلاص شد. دهقان خوش است.']); this.L.friend('The farmer', 1); this.L.stop(); } }
   hide() { this.full.fill(false); this.row = this.s = 0; super.hide(); }
 }
 
 /** Hoe the earth up round the potato plants, row by row. */
 export class Hoe extends Rows {
-  info: Info = { id: 'hoe', title: 'Hoe the potatoes', dari: 'خیشاوه کچالو', icon: 'hoe', note: 'Pull the earth up round the plants. 25 afghani for each row.', hours: [6, 18.5] }; protected steps = 12; protected pay = 25; protected unit = 'One row of potatoes'; protected time = 1.05; private soil: THREE.Mesh | null = null; private weeds: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private dust: Puffs | null = null; private done: number[] = []; private struck = false; private good = 0;
-  season = { when: (y: { crop: number; turn: number }) => y.crop > 0.55 && y.turn < 0.3, not: 'Nothing grows now, come back in late spring' };
+  info: Info = { id: 'hoe', title: 'Hoe the potatoes', dari: 'خیشاوه کچالو', icon: 'hoe', note: 'Pull the earth up round the plants. 25 afghani for each row.', hours: [6, 18.5] }; protected steps = 12; protected pay = 25; protected unit: Pair = ['One row of potatoes', 'یک جویه کچالو']; protected time = 1.05; private soil: THREE.Mesh | null = null; private weeds: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private dust: Puffs | null = null; private done: number[] = []; private struck = false; private good = 0;
+  season = { when: (y: { crop: number; turn: number }) => y.crop > 0.55 && y.turn < 0.3, not: ['Nothing grows now, come back in late spring', 'حالا چیزی سبز نمی‌شود، آخر بهار بیا'] as Pair };
   find() { return at(this.L, 0, 0); }
-  label() { return 'Hoe the potato rows, 25 afghani a row'; }
+  label(): Pair { return ['Hoe the potato rows, 25 afghani a row', 'جویه‌های کچالو را بیل بزن، هر جویه ۲۵ افغانی']; }
   build(root: THREE.Group) {
     this.done = Array(ROWS).fill(0); const nx = 45, nz = 40, g = new THREE.PlaneGeometry(1, 1, nx, nz); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array((nx + 1) * (nz + 1) * 3), 3)); this.soil = mesh(g, std(0xffffff, 1, { vertexColors: true }), 0, 0, 0, root); this.soil.castShadow = false; this.shape();
     const P = 17, pm = new THREE.InstancedMesh(potato(), leafMat(), ROWS * P), wm = (this.weeds = new THREE.InstancedMesh(weed(), leafMat(), ROWS * 40)); for (let i = 0; i < ROWS; i++) { for (let k = 0; k < P; k++) { const x = ridge(i) + (rnd(i, k) - 0.5) * 0.06, z = 0.45 + (k / P) * LEN; _o.position.set(x, this.y(x, z) + 0.13, z); _o.rotation.set(0, rnd(k, i + 5) * 6.28, 0); _o.scale.setScalar(0.85 + rnd(k, i) * 0.4); _o.updateMatrix(); pm.setMatrixAt(i * P + k, _o.matrix); } for (let k = 0; k < 40; k++) this.weed(i, k, 1); } pm.castShadow = pm.receiveShadow = wm.receiveShadow = true; root.add(pm, wm);
@@ -69,10 +70,10 @@ export class Hoe extends Rows {
 
 /** Cut the wheat with a sickle and tie it into sheaves. */
 export class Reap extends Rows {
-  info: Info = { id: 'wheat', title: 'Cut the wheat', dari: 'درو گندم', icon: 'wheat', note: 'Cut with the sickle, tie the sheaves. 35 afghani for each row.', hours: [6, 18.5] }; protected steps = 12; protected pay = 35; protected unit = 'One row of wheat'; protected time = 1.1; private crop: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private bunch: THREE.Mesh | null = null; private sheaves: THREE.InstancedMesh | null = null; private bands: THREE.InstancedMesh | null = null; private tie = -1; private loose = 0; private n = 0; private cutAt = false; static PER = 52;
-  season = { when: (y: { crop: number; fresh: number }) => y.crop > 0.95 && y.fresh < 0.2, not: 'Wheat is cut in summer' };
+  info: Info = { id: 'wheat', title: 'Cut the wheat', dari: 'درو گندم', icon: 'wheat', note: 'Cut with the sickle, tie the sheaves. 35 afghani for each row.', hours: [6, 18.5] }; protected steps = 12; protected pay = 35; protected unit: Pair = ['One row of wheat', 'یک قطار گندم']; protected time = 1.1; private crop: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private bunch: THREE.Mesh | null = null; private sheaves: THREE.InstancedMesh | null = null; private bands: THREE.InstancedMesh | null = null; private tie = -1; private loose = 0; private n = 0; private cutAt = false; static PER = 52;
+  season = { when: (y: { crop: number; fresh: number }) => y.crop > 0.95 && y.fresh < 0.2, not: ['Wheat is cut in summer', 'گندم را تابستان درو می‌کنند'] as Pair };
   find() { return at(this.L, 0, 7.6); }
-  label() { return 'Cut the wheat, 35 afghani a row'; }
+  label(): Pair { return ['Cut the wheat, 35 afghani a row', 'گندم را درو کن، هر قطار ۳۵ افغانی']; }
   build(root: THREE.Group) {
     const N = Reap.PER, m = (this.crop = new THREE.InstancedMesh(wheat(16, 0.13, 0.78), leafMat(), ROWS * N)); m.castShadow = m.receiveShadow = true; for (let i = 0; i < ROWS; i++) for (let k = 0; k < N; k++) this.tuft(i, k, 1); root.add(m); const bg = wheat(46, 0.055, 0.78); this.bunch = mesh(bg, leafMat(), 0, 0, 0, root); this.bunch.visible = false; const sg = wheat(150, 0.15, 0.8).rotateX(-Math.PI / 2 + 0.06); this.sheaves = new THREE.InstancedMesh(sg, leafMat(), ROWS * 3); this.sheaves.castShadow = this.sheaves.receiveShadow = true; this.bands = new THREE.InstancedMesh(new THREE.TorusGeometry(0.15, 0.014, 6, 18), std(0xb79c56), ROWS * 3); this.sheaves.count = this.bands.count = this.n = 0; this.sheaves.frustumCulled = this.bands.frustumCulled = false; root.add(this.sheaves, this.bands);
     const t = (this.tool = new THREE.Group()), M = mats(); mesh(rod(0.015, 0.14, 10), M.wood, 0, 0, 0, t); const s = new THREE.Shape(); s.absarc(0, 0, 0.17, -1.2, 1.9, false); s.absarc(0.012, 0.022, 0.145, 1.8, -1.1, true); const b = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false, curveSegments: 22 }), M.iron, 0, 0.23, 0, t); b.rotation.y = -0.1; root.add(t); this.rest();
@@ -102,11 +103,11 @@ export class Reap extends Rows {
 
 /** Lift the board, let the water reach the last furrow, drop it in time. */
 export class Gate extends Act { sight = 130;
-  info: Info = { id: 'water', title: 'Water the field', dari: 'آب دادن زمین', icon: 'water', note: 'Open the ditch, fill the furrows and close it in time. 20 afghani.', hours: [5, 19] }; r = 2; room: [number, number] = [2, 0.4]; private water: THREE.Mesh | null = null; private pool: THREE.Mesh | null = null; private board: THREE.Object3D | null = null; private wave: THREE.Texture | null = null; private fill = 0; private open = 0; private want = 0; private phase: 'wait' | 'lift' | 'run' | 'drop' | 'end' = 'wait'; private t = 0; private total = 1; private soak = false; protected spent = 'The water is still soaking in, come back in a minute';
-  season = { when: (y: { crop: number }) => y.crop > 0.3, not: 'The fields need no water now' };
+  info: Info = { id: 'water', title: 'Water the field', dari: 'آب دادن زمین', icon: 'water', note: 'Open the ditch, fill the furrows and close it in time. 20 afghani.', hours: [5, 19] }; r = 2; room: [number, number] = [2, 0.4]; private water: THREE.Mesh | null = null; private pool: THREE.Mesh | null = null; private board: THREE.Object3D | null = null; private wave: THREE.Texture | null = null; private fill = 0; private open = 0; private want = 0; private phase: 'wait' | 'lift' | 'run' | 'drop' | 'end' = 'wait'; private t = 0; private total = 1; private soak = false; protected spent: Pair = ['The water is still soaking in, come back in a minute', 'آب هنوز در زمین می‌رود، یک دقیقه بعد بیا'];
+  season = { when: (y: { crop: number }) => y.crop > 0.3, not: ['The fields need no water now', 'زمین‌ها حالا آب کار ندارد'] as Pair };
   /** The ditch runs along the row ends; stage x of this place is along the ditch. */
   find() { const s = at(this.L, LEN + 0.55, -2.15); return { ...s, yaw: 0 }; }
-  label() { return 'Open the water, 20 afghani'; }
+  label(): Pair { return ['Open the water, 20 afghani', 'آب را باز کن، ۲۰ افغانی']; }
   /** Full furrows have to dry first. */
   can() { return super.can() && !this.soak; }
   private y(x: number, z: number) { this.w(x, 0, z, _w); return this.g.world.heightAt(_w.x, _w.z) - this.spot.y; }
@@ -127,7 +128,7 @@ export class Gate extends Act { sight = 130;
     const e = this.g.input.pressed('KeyE'); this.flow(dt); this.t += dt; if (this.phase === 'wait' && e) { this.phase = 'lift'; this.t = 0; } else if (this.phase === 'lift') { if (this.t > 0.55 && !this.want) { this.want = 1; this.g.audio.play('sluice'); } if (this.t > 1.3) this.phase = 'run'; } else if (this.phase === 'run') { if (e || this.fill >= 1.25) { this.phase = 'drop'; this.t = 0; } } else if (this.phase === 'drop') { if (this.t > 0.5 && this.want) { this.want = 0; this.g.audio.play('spade', { vol: 0.6, rate: 0.85 }); this.judge(); } if (this.t > 1.6) { this.L.stop(); return; } }
     const run = this.phase === 'run'; this.L.ui.panel({ title: 'Water the field', note: this.fill < 0.92 ? 'Water in the furrows' : this.fill < 1.08 ? 'The last furrow is full' : 'Too much, close it!', main: this.phase === 'wait' ? ['E', 'Lift the board'] : run ? ['E', 'Close it when the furrows are full'] : undefined, keys: [['X', 'Leave']], gauge: { t: 'Water', lo: 0.736, hi: 0.864 } }, this.fill / 1.25);
   }
-  private judge() { const f = this.fill, ok = f >= 0.92 && f <= 1.08; this.soak = f >= 0.92; if (ok) { this.L.pay(20, 'The water reached every furrow'); this.L.done('water'); this.L.friend('The farmer', 1); } else if (f > 1.08) { this.L.pay(8); void this.g.ui.say('The farmer', ['Too much water! I grow potatoes, not fish!', 'آب زیاد شد! مه کچالو می‌کارم، نی ماهی!'], undefined, 2.6); } else void this.g.ui.say('The farmer', ['The last row is still dry. Try once more.', 'قطار آخر هنوز خشک است. یک بار دیگر کوشش کن.'], undefined, 2.6); }
+  private judge() { const f = this.fill, ok = f >= 0.92 && f <= 1.08; this.soak = f >= 0.92; if (ok) { this.L.pay(20, ['The water reached every furrow', 'آب به هر جویه رسید']); this.L.done('water'); this.L.friend('The farmer', 1); } else if (f > 1.08) { this.L.pay(8); void this.g.ui.say('The farmer', ['Too much water! I grow potatoes, not fish!', 'آب زیاد شد! مه کچالو می‌کارم، نی ماهی!'], undefined, 2.6); } else void this.g.ui.say('The farmer', ['The last row is still dry. Try once more.', 'قطار آخر هنوز خشک است. یک بار دیگر کوشش کن.'], undefined, 2.6); }
   pose(_r: Rig, h: Hands) { h.look = -0.4; const t = this.t, p = this.phase; const on = p === 'lift' ? ease(t / 0.45) * (1 - ease((t - 1) / 0.3)) : p === 'drop' ? ease(t / 0.35) * (1 - ease((t - 0.9) / 0.4)) : 0; if (on < 0.02) return; h.bend(0.5 * on); const y = this.y(0, 0.62) + 0.62 + 0.36 * this.open; for (const k of [0, 1]) h.world(k, this.w((k ? -1 : 1) * 0.15, y, 0.62), { f: V(0, -0.2, 1), n: V(0, -1, 0), grip: 0.9, w: 1, quick: 24 }); }
   end() { this.want = 0; }
   hide() { this.water = this.pool = null; this.board = null; this.soak = false; this.fill = this.open = this.want = 0; super.hide(); }

@@ -1,8 +1,9 @@
+import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import { FIRST, type Wear } from '../../actors/outfits';
 import type { Spot } from '../kit';
 import { Act, type Info } from '../life/act';
-import { CLOTHES, clothOffer, clothPrice, hasCloth, warmth, type Cloth, type Own } from './list';
+import { COLOUR, CLOTHES, clothOffer, clothPrice, hasCloth, warmth, type Cloth, type Own } from './list';
 interface Shop { x: number; z: number; ax: number; az: number; w: number; fy: number; trade: string; lite?: boolean }
 /** Trying on clothes: W and S choose, Q goes to the next part of the body, A and D turn. The body shows what is chosen, and goes back to its own clothes at the end. */
 export abstract class Dress extends Act {
@@ -40,9 +41,9 @@ export class ClothesShop extends Dress {
   get news() { const [s, id] = clothOffer(this.today).split(':'), c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id); return c && !hasCloth(this.own, s as 'suit', c) ? `Today cheaper: ${c.name.toLowerCase()}. ` : ''; }
   /** In the middle of the shop, facing the street. The frame of a shop starts at a corner of its front, with z towards the street. */
   find(): Spot { const X = 163, Z = -216; const s = [...((this.g.world as unknown as { shops?: Shop[] }).shops ?? [])].filter((q) => q.trade === 'cloth' && !q.lite).sort((a, b) => Math.hypot(a.x - X, a.z - Z) - Math.hypot(b.x - X, b.z - Z))[0]; if (!s) return this.L.stand('clothes_shop', X, Z); const u = s.w / 2, w = -2.75; return { x: s.x + s.ax * u - s.az * w, z: s.z + s.az * u + s.ax * w, y: s.fy, yaw: Math.atan2(-s.az, s.ax) }; }
-  label() { return 'Try on clothes'; }
+  label(): Pair { return ['Try on clothes', 'کالا بپوش و ببین']; }
   build(_root: THREE.Group) { this.person('man_b', this.who, -0.95, -0.35, 1.1); }
   begin() { super.begin(); void this.g.ui.say(this.who, ['Welcome. Try on whatever you like.', 'خوش آمدی. هر کدام که خوشت آمد، بپوش.'], undefined, 3); }
   protected poor() { this.g.ui.hush(); void this.g.ui.say(this.who, ['You do not have enough money for that. Never mind, come again.', 'پیسه‌ات برای این کم است. خیر است، باز بیا.'], undefined, 2.8); }
-  protected sold(c: Cloth) { this.L.done('clothes'); this.L.friend(this.who, 1); this.g.ui.hush(); void this.g.ui.say(this.who, ['Congratulations! It suits you very well.', 'مبارک باشد! بسیار برت می‌زیبد.'], undefined, 3); this.g.ui.toast('Yours now', c.name + '.'); }
+  protected sold(c: Cloth) { this.L.done('clothes'); this.L.friend(this.who, 1); this.g.ui.hush(); void this.g.ui.say(this.who, ['Congratulations! It suits you very well.', 'مبارک باشد! بسیار برت می‌زیبد.'], undefined, 3); this.g.ui.toast(['Yours now', 'حالا از تو است'], [c.name + '.', (c.dari ?? COLOUR[c.name] ?? c.name) + '.']); }
 }

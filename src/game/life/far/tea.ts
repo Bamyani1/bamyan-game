@@ -5,7 +5,7 @@ import type { Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { Hands, V, ease, palmAt } from '../hands';
 import { box, lathe, mats, mesh, std } from '../things';
-import { readTime, type Pair } from '../../../core/read';
+import { digits, readTime, type Pair } from '../../../core/read';
 /** What a guest wants in the glass. */
 interface Order { green: boolean; sugar: number; cardamom: boolean }
 interface Guest { m: NpcModel; n: string; yes: Pair; no: Pair }
@@ -21,8 +21,8 @@ export class RoadTea extends Act {
   info: Info = { id: 'roadtea', title: 'Serve tea at the Red City', dari: 'چای دادن در شهر ضحاک', icon: 'tea', note: 'The tea man on the road below Shahr-e Zuhak needs a break. Remember what every guest wants and pour it. 15 afghani for a glass as it was ordered.', hours: [6, 19] };
   r = 2.4; room: [number, number] = [3.2, 1.6]; sight = 130; mode: 'hear' | 'make' | 'pour' | 'serve' = 'hear'; round = 0; orders: Order[] = []; /** whose turn, in the order they are served */ turn: number[] = []; i = 0; mix: { tea: 'green' | 'black' | null; sugar: number; cardamom: boolean } = { tea: null, sugar: 0, cardamom: false }; good = 0; private earned = 0; private t = 0; private dip = -1; private pots: (THREE.Object3D | null)[] = [null, null]; private glass: THREE.Group | null = null; private liquid: THREE.Mesh | null = null; private left: THREE.Object3D[] = [];
   find(): Spot { return this.L.stand('road_tea', 14360, -388); }
-  label() { return 'Serve tea, 15 afghani a glass'; }
-  protected spent = 'The guests have drunk enough, come back tomorrow';
+  label(): Pair { return ['Serve tea, 15 afghani a glass', 'چای ببر، هر گیلاس ۱۵ افغانی']; }
+  protected spent: Pair = ['The guests have drunk enough, come back tomorrow', 'مهمان‌ها چای بس نوشیدند، صبا باز بیا'];
   async build(root: THREE.Group) {
     const M = mats(); mesh(box(1.9, 0.045, 0.62), M.wood, 0, 0.8, 0.78, root); for (const x of [-0.88, 0.88]) for (const z of [0.53, 1.03]) mesh(box(0.06, 0.8, 0.06), M.wood, x, 0.4, z, root); mesh(box(1.84, 0.5, 0.012), std(0x7d2f2a, 1), 0, 0.55, 1.095, root); this.solid(0, 0.42, 0.8, 0.95, 0.42, 0.32);
     const bowl = lathe([[0, 0.004], [0.05, 0.004], [0.075, 0.05], [0.07, 0.05], [0.047, 0.01], [0, 0.01]], 24); mesh(bowl, M.steel, 0.16, 0.823, 0.98, root); mesh(new THREE.SphereGeometry(0.062, 20, 8, 0, 6.3, 0, 1.2).scale(1, 0.55, 1), std(0xf2efe6, 0.7), 0.16, 0.835, 0.98, root); mesh(bowl, M.wood, -0.16, 0.823, 0.98, root); mesh(new THREE.SphereGeometry(0.06, 14, 6, 0, 6.3, 0, 1.2).scale(1, 0.4, 1), std(0x7f9150, 0.95), -0.16, 0.835, 0.98, root);
@@ -57,7 +57,7 @@ export class RoadTea extends Act {
   private judge(k: number) {
     const o = this.orders[k], m = this.mix, ok = (m.tea === 'green') === o.green && m.sugar === o.sugar && m.cardamom === o.cardamom, G = GUESTS[k], g = this.g; if (ok) this.good++; const n = ok ? RIGHT : WRONG; this.earned += n; this.L.pay(n); g.audio.play('glass_down', { pos: this.w(X[k], 0, 2.3), vol: 0.8 }); void g.ui.say(G.n, ok ? G.yes : [`${G.no[0]} I wanted ${say(o, 0)[0].toLowerCase()}`, `${G.no[1]} مه ${wish(o)} خواسته بودم.`], undefined, ok ? 2.4 : 4.2);
     const c = this.glass!.clone(); this.root!.add(c); this.left.push(c); this.fresh(); this.mode = 'make'; this.t = 0; this.L.rest(-0.4); if (++this.i < 3) return; if (++this.round < ROUNDS) { this.open(-2.6); return; }
-    this.closed = true; if (this.good === ROUNDS * 3) this.L.pay(30, 'Every glass as it was ordered'); this.L.done('roadtea', this.good); this.L.friend('The tea man', 1); g.ui.toast(this.info.title, `${this.earned} afghani, ${this.good} of ${ROUNDS * 3} glasses as they were ordered.`); void g.ui.say('The tea man', this.good > 7 ? ['Very good! Nobody even asked for me.', 'بسیار خوب! هیچ کس از مه پرسان نکرد.'] : ['Thank you. They are asking when I come back.', 'تشکر. پرسان می‌کنند که مه چی وقت پس می‌آیم.'], undefined, 3.6); this.L.stop();
+    this.closed = true; if (this.good === ROUNDS * 3) this.L.pay(30, ['Every glass as it was ordered', 'هر گیلاس همان بود که خواسته بودند']); this.L.done('roadtea', this.good); this.L.friend('The tea man', 1); g.ui.toast([this.info.title, this.info.dari], [`${this.earned} afghani, ${this.good} of ${ROUNDS * 3} glasses as they were ordered.`, `${digits(this.earned)} افغانی، ${digits(this.good)} از ${digits(ROUNDS * 3)} گیلاس همان بود که خواسته بودند.`]); void g.ui.say('The tea man', this.good > 7 ? ['Very good! Nobody even asked for me.', 'بسیار خوب! هیچ کس از مه پرسان نکرد.'] : ['Thank you. They are asking when I come back.', 'تشکر. پرسان می‌کنند که مه چی وقت پس می‌آیم.'], undefined, 3.6); this.L.stop();
   }
   pose(_r: Rig, h: Hands) {
     h.look = this.mode === 'hear' ? -0.12 : -0.42; const side = this.mix.tea === 'green' ? 0 : 1, q = side ? -1 : 1; if (this.mode === 'pour') { const k = ease(this.t / 0.45) * (1 - ease((this.t - 1.5) / 0.4)); h.bend(0.12); h.body(side, V(q * 0.42, 0.95, 0.6).lerp(V(q * 0.17, 1.12, 0.62), k), { f: V(-q * 0.4, 0, 0.9), n: V(-q * 0.9, 0, -0.3), grip: 0.9, quick: 22 }); return; }

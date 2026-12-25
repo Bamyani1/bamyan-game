@@ -1,3 +1,4 @@
+import { digits, type Pair } from '../../../core/read';
 import * as THREE from 'three';
 import type { Rig } from '../../../actors/rig';
 import type { Spot } from '../../kit';
@@ -12,8 +13,8 @@ const BUTT = [V(-0.06, 1.02, 0.14), V(-0.08, 1.26, 0.25), V(-0.1, 0.92, 0.42), V
 /** Dig out the potatoes of a plot in the Kakrak valley: beside the plant, not into it, then gather the row. */
 export class Dig extends Rows {
   info: Info = { id: 'dig', title: 'Dig out the potatoes', dari: 'کچالو کشیدن', icon: 'hoe', note: 'Put the shovel in beside the plant, not into the potatoes, then gather the row. A cut potato does not keep through the winter.', hours: [6, 18.5] };
-  season = { when: (y: { turn: number; snow: number }) => y.turn > 0.25 && y.snow < 0.1, not: 'Potatoes are dug out in autumn' };
-  protected steps = PLANTS; protected pay = 0; protected unit = 'One row of potatoes'; protected time = 1.7; private soil: THREE.Mesh | null = null; private tops: THREE.InstancedMesh | null = null; private roots: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private pail: THREE.Object3D | null = null; private sacks: THREE.Object3D[] = []; private dust: Puffs | null = null;
+  season = { when: (y: { turn: number; snow: number }) => y.turn > 0.25 && y.snow < 0.1, not: ['Potatoes are dug out in autumn', 'کچالو را تیرماه می‌کشند'] as Pair };
+  protected steps = PLANTS; protected pay = 0; protected unit: Pair = ['One row of potatoes', 'یک جویه کچالو']; protected time = 1.7; private soil: THREE.Mesh | null = null; private tops: THREE.InstancedMesh | null = null; private roots: THREE.InstancedMesh | null = null; private tool: THREE.Object3D | null = null; private pail: THREE.Object3D | null = null; private sacks: THREE.Object3D[] = []; private dust: Puffs | null = null;
   /** strokes of every row: 0 not yet, 1 good, 2 cut, 3 too far */ marks: number[][] = []; needle = 0; private phase = 0; private struck = false; gather = false; private taken = 0; private reach = 0; whole = 0; cut = 0; private shallow = 0; private hit = 0;
   /** A ploughed or potato plot, level enough for the rows. */
   find(): Spot {
@@ -22,8 +23,8 @@ export class Dig extends Rows {
   }
   private place: Spot | null = null;
   private fits(x: number, z: number, yaw: number, crop: number) { const w = this.g.world, s = Math.sin(yaw), c = Math.cos(yaw), y = w.heightAt(x, z); for (let a = -ROWS * GAP - 1; a <= 2; a += 1) for (let b = -2; b <= LEN + 1.5; b += 1) { const X = x + a * c + b * s, Z = z - a * s + b * c; if (w.fieldAt(X, Z) < 0.5 || w.cropAt(X, Z) !== crop || w.wetAt(X, Z) > 0.1 || w.roadAt(X, Z) > 0.1 || Math.abs(w.heightAt(X, Z) - y) > 0.4) return false; } return true; }
-  label() { return 'Dig out the potatoes'; }
-  protected spent = 'The plot is empty, the potatoes are in the store';
+  label(): Pair { return ['Dig out the potatoes', 'کچالو بکش']; }
+  protected spent: Pair = ['The plot is empty, the potatoes are in the store', 'زمین خالی است، کچالو در گدام است'];
   async build(root: THREE.Group) {
     this.marks = Array.from({ length: ROWS }, () => Array(PLANTS).fill(this.closed ? 1 : 0)); if (this.closed) this.full.fill(true); this.whole = this.cut = 0; const nx = 45, nz = 40, g = new THREE.PlaneGeometry(1, 1, nx, nz); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array((nx + 1) * (nz + 1) * 3), 3)); this.soil = mesh(g, std(0xffffff, 1, { vertexColors: true }), 0, 0, 0, root); this.soil.castShadow = false; this.shape();
     // The leaves have died back: yellow and low, which is when the potatoes are ready.
@@ -55,7 +56,7 @@ export class Dig extends Rows {
   }
   /** The earth turns over and shows what is under it. */
   private turn() {
-    const m = this.hit > HI ? 2 : this.hit < LO ? 3 : 1, z = this.zOf(this.s), x = ridge(this.row); this.marks[this.row][this.s] = m; if (m === 1) this.whole += UNDER; else if (m === 2) { this.whole += UNDER - 2; this.cut += 2; } else { this.whole += 2; if (++this.shallow === 1) this.g.ui.toast(this.info.title, 'Too far from the plant. Three potatoes stay in the ground.'); } this.shape(); this.top(this.row, this.s); this.lay(this.row, this.s); this.g.audio.play('potatoes', { pos: this.w(x, 0, z), vol: 0.5 }); if (this.dust) { this.dust.o.position.set(x, this.y(x, z) + 0.12, z); this.dust.update(1, true, 0.25); } this.L.rest(-0.3); if (m === 2 && this.cut === 2) void this.g.ui.say('The potato farmer', ['You have cut two already. We will eat those tonight.', 'دو تایش را توته کردی. همو را امشب می‌خوریم.'], undefined, 2.6);
+    const m = this.hit > HI ? 2 : this.hit < LO ? 3 : 1, z = this.zOf(this.s), x = ridge(this.row); this.marks[this.row][this.s] = m; if (m === 1) this.whole += UNDER; else if (m === 2) { this.whole += UNDER - 2; this.cut += 2; } else { this.whole += 2; if (++this.shallow === 1) this.g.ui.toast([this.info.title, this.info.dari], ['Too far from the plant. Three potatoes stay in the ground.', 'از بته بسیار دور است. سه کچالو در زمین ماند.']); } this.shape(); this.top(this.row, this.s); this.lay(this.row, this.s); this.g.audio.play('potatoes', { pos: this.w(x, 0, z), vol: 0.5 }); if (this.dust) { this.dust.o.position.set(x, this.y(x, z) + 0.12, z); this.dust.update(1, true, 0.25); } this.L.rest(-0.3); if (m === 2 && this.cut === 2) void this.g.ui.say('The potato farmer', ['You have cut two already. We will eat those tonight.', 'دو تایش را توته کردی. همو را امشب می‌خوریم.'], undefined, 2.6);
   }
   /** Back along the row, bent down, everything into the pail. */
   private collect(dt: number) {
@@ -74,7 +75,7 @@ export class Dig extends Rows {
   }
   protected rowDone() {
     this.full[this.row] = true; for (let k = 0; k < PLANTS; k++) this.lay(this.row, k); this.made += this.pay; this.L.pay(this.pay, this.unit); this.rest(); if (this.full.includes(false)) { this.next(); return; }
-    this.L.done('dig', Math.round((100 * this.whole) / (ROWS * PLANTS * UNDER))); this.L.friend('The potato farmer', 1); this.g.ui.toast(this.info.title, `${this.made} afghani for ${this.whole} good potatoes. ${this.cut ? 'The cut ones are worth nothing.' : 'Not one of them is cut.'}`); this.L.stop();
+    this.L.done('dig', Math.round((100 * this.whole) / (ROWS * PLANTS * UNDER))); this.L.friend('The potato farmer', 1); this.g.ui.toast([this.info.title, this.info.dari], [`${this.made} afghani for ${this.whole} good potatoes. ${this.cut ? 'The cut ones are worth nothing.' : 'Not one of them is cut.'}`, `${digits(this.made)} افغانی برای ${digits(this.whole)} کچالوی خوب. ${this.cut ? 'بریده‌هایش ارزش ندارد.' : 'یکی هم بریده نشده.'}`]); this.L.stop();
   }
   end() { this.gather = false; this.rest(); this.at = null; }
   hide() { if (this.full.includes(true)) this.closed = true; this.soil = this.tops = this.roots = null; this.tool = this.pail = null; this.sacks = []; super.hide(); }
