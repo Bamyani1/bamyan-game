@@ -14,7 +14,7 @@ import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
 import { clamp, type Look } from './specs';
-const LOOKS: Partial<Record<Look, string>> = { wagon: 'Corolla estate', jeep: 'jeep', surf: 'Hilux Surf', minibus: 'minibus', jingle: 'painted truck', tanker: 'water tanker', tractor: 'tractor', bicycle: 'bicycle', roller: 'road roller' };
+const LOOKS: Partial<Record<Look, string>> = { wagon: 'Corolla estate', jeep: 'jeep', surf: 'Hilux Surf', minibus: 'minibus', jingle: 'painted truck', tanker: 'water tanker', tractor: 'tractor', bicycle: 'bicycle', roller: 'road roller', buggy: 'buggy' };
 const name = (c: Car) => (c.kind === 'taxi' ? NAMES.taxi : LOOKS[c.look] ?? NAMES[c.kind]);
 const NAMES: Record<VehicleKind, string> = { corolla: 'Corolla', taxi: 'taxi', hilux: 'pickup', police: 'patrol pickup', van: 'van', truck: 'truck', motorbike: 'motorbike', zarang: 'zarang' };
 const GRUMBLES: [string, string][] = [['Hey! Where are you going with my car?', 'او بچه! موتر مرا کجا می‌بری؟'], ['Brother, that is my bread! Bring it back!', 'برادر، نان من از همین است! پس بیارش!'], ['Have you no shame? Stop!', 'شرم نداری؟ ایستاد شو!'], ['By God, not a scratch on it!', 'به خدا، یک خط هم نیفتد!']];

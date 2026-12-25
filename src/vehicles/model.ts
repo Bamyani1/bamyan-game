@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game, VehicleKind } from '../core/types'; import { picture } from '../core/picture'; import { blank, level } from '../core/plain';
 import { cutDoors, DOORS, hinge, TURN_NORMAL, TURN_PLACE } from './doors';
+import { LINK, link } from './links';
 import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
@@ -12,7 +13,7 @@ interface Part { geo: THREE.BufferGeometry[]; /** grid size of each simplified v
 interface Far { body: THREE.BufferGeometry[]; wheels: { group: number; geo: THREE.BufferGeometry }[] }
 export interface Model {
   spec: Spec; box: THREE.Box3; hw: number; hl: number; body: Part[]; wheels: WheelInfo[]; wheelParts: { group: number; part: Part }[];
-  fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null; wheel: Wheel | null; heads: THREE.Vector3[]; tails: THREE.Vector3[]; tris: number; far: Far;
+  fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null; wheel: Wheel | null; /** arms and springs that go along with the wheels */ links: { part: Part; use: number[] }[]; heads: THREE.Vector3[]; tails: THREE.Vector3[]; tris: number; far: Far;
 }
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + TURN_NORMAL).replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN_PLACE + '\nvC=aC; vM=aM; vM.z=dk; vA=iA; vB=iB; vL=position;');
@@ -127,15 +128,15 @@ export class Models {
     const at = { normal: new THREE.BufferAttribute(N, 3), uv: new THREE.BufferAttribute(new Float32Array(n * 2), 2), aC: new THREE.BufferAttribute(C, 4), aM: new THREE.BufferAttribute(M, 4) }, pos = new Map(lods.map((l) => [l, new THREE.BufferAttribute(weld(l), 3)]));
     return idx.map((ix, z) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos.get(lods[z])!); for (const [k, v] of Object.entries(at)) g.setAttribute(k, v); g.setIndex(ix); g.computeBoundingSphere(); g.computeBoundingBox(); return g; });
   }
-  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts']): Far {
+  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links']): Far {
     // body parts first and in order: dents are copied over by offset
-    const src: { part: Part; mat?: THREE.Matrix4; from: number }[] = [...body, ...fork].filter((p) => !p.glass).map((part) => ({ part, from: 0 })); for (const w of wheels) for (const e of wheelParts) if (e.group === w.group && !e.part.glass) src.push({ part: e.part, mat: new THREE.Matrix4().compose(w.pos, w.left ? new THREE.Quaternion() : _flip, _one), from: 2 });
+    const src: { part: Part; mat?: THREE.Matrix4; from: number }[] = [...body, ...fork].filter((p) => !p.glass).map((part) => ({ part, from: 0 })); for (const w of wheels) for (const e of wheelParts) if (e.group === w.group && !e.part.glass) src.push({ part: e.part, mat: new THREE.Matrix4().compose(w.pos, w.left ? new THREE.Quaternion() : _flip, _one), from: 2 }); for (const { part, use } of links) for (let i = 0; i < use.length / LINK; i++) src.push({ part, mat: link(use, i, [], new THREE.Matrix4()), from: 0 });
     const groups = [...new Set(wheelParts.map((e) => e.group))]; return { body: this.bake(src, [1, 2, 1]), wheels: groups.map((group) => ({ group, geo: this.bake(wheelParts.filter((e) => e.group === group).map((e) => ({ part: e.part, from: 0 })), [1])[0] })) };
   }
   private build(src: THREE.Object3D, spec: Spec): Model {
     if (/^(truck|jingle|tanker)$/.test(spec.file) && !src.getObjectByName('steering_wheel')) { src.add(cab(spec)); }
     src.updateMatrixWorld(true); const inv = src.matrixWorld.clone().invert(); const rel = (o: THREE.Object3D) => inv.clone().multiply(o.matrixWorld); const meshes = (o: THREE.Object3D, base: THREE.Matrix4, skip?: (o: THREE.Object3D) => boolean) => { const r: { m: THREE.Mesh; mat: THREE.Matrix4 }[] = []; const walk = (x: THREE.Object3D) => { if (skip?.(x)) return; if ((x as THREE.Mesh).isMesh) r.push({ m: x as THREE.Mesh, mat: base.clone().multiply(rel(x)) }); x.children.forEach(walk); }; walk(o); return r; };
-    this.single = /^(truck|jingle|tanker)/.test(spec.file); this.low = spec.file === 'corolla'; const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel)/.test(o.name); const I = new THREE.Matrix4(); const L = [0.055, 0.13];
+    this.single = /^(truck|jingle|tanker)/.test(spec.file); this.low = spec.file === 'corolla'; const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_)/.test(o.name); const I = new THREE.Matrix4(); const L = spec.cells ?? [0.055, 0.13];
     const body = this.merge(meshes(src, I, special), L); const wn: THREE.Object3D[] = []; src.traverse((o) => { if (/^wheel_/.test(o.name) && !/^wheel_/.test(o.parent?.name ?? '')) wn.push(o); });
     const wheels: WheelInfo[] = [], wheelParts: Model['wheelParts'] = [], known: { w: number; r: number; tri: number }[] = []; const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     wn.sort((a, b) => a.name.localeCompare(b.name)); for (const o of wn) { rel(o).decompose(pos, q, sc); const list = meshes(o, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)); const bb = new THREE.Box3(), v = new THREE.Vector3(); let tri = 0; for (const { m, mat } of list) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) bb.expandByPoint(v.fromBufferAttribute(a, i).applyMatrix4(mat)); tri += (m.geometry.index?.count ?? a.count) / 3; }
@@ -143,11 +144,12 @@ export class Models {
       wheels.push({ pos: pos.clone(), r: Math.min(r, pos.y + 0.03), steer: front, left, front, group: gi }); }
     let fork: Model['fork'] = null; const fo = src.getObjectByName('fork'); if (fo) { rel(fo).decompose(pos, q, sc); fork = { pos: pos.clone(), axis: new THREE.Vector3(0, 1, 0).applyQuaternion(q), parts: this.merge(meshes(fo, I, (o) => /^wheel_/.test(o.name)), L) }; }
     let wheel: Model['wheel'] = null; const so = src.getObjectByName('steering_wheel'); if (so) { rel(so).decompose(pos, q, sc); const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []); if (ps[0]) { wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]) }; } }
+    const links: Model['links'] = []; src.traverse((o) => { if (/^link_/.test(o.name) && Array.isArray(o.userData.use)) for (const part of this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] }); });
     const box = new THREE.Box3(); for (const p of body) box.union(p.geo[0].boundingBox!); const lamps = (k: number) => { const s = [new THREE.Vector3(), new THREE.Vector3()], n = [0, 0]; for (const p of [...body, ...(fork?.parts ?? [])]) { const a = p.geo[0].attributes; for (let i = 0; i < a.position.count; i++) if (Math.abs(a.aM.getZ(i) - k) < 0.1) { const z = a.position.getZ(i); if ((k === 2) !== z > 0) continue; const j = a.position.getX(i) > 0 ? 0 : 1; s[j].x += a.position.getX(i); s[j].y += a.position.getY(i); s[j].z += z; n[j]++; } } const r = s.filter((_, i) => n[i]).map((v, i) => v.divideScalar(n.filter((x) => x)[i])); if (r.length === 2 && Math.abs(r[0].x - r[1].x) < 0.25) return [r[0].add(r[1]).multiplyScalar(0.5)]; return r; };
     let heads = lamps(2), tails = lamps(3); const hx = (box.max.x - box.min.x) / 2; if (!heads.length) heads = spec.bike ? [new THREE.Vector3(0, 0.85, box.max.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.65, box.max.z)); if (!tails.length) tails = spec.bike ? [new THREE.Vector3(0, 0.7, box.min.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.7, box.min.z)); heads.forEach((h) => (h.z += 0.08)); tails.forEach((h) => (h.z -= 0.08));
     let tris = 0; for (const p of body) tris += p.geo[0].index!.count / 3;
-    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts), hw = Math.min(hx, spec.size[0] / 2 + 0.05), door = DOORS[spec.file]; if (door) for (const p of body) { const { geo, mark } = cutDoors(p.geo[0], door, hw); if (!mark) continue; hinge(geo, mark, door, hw); p.own = p.geo[0].attributes.position.count; p.geo[0] = geo; for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]); }
-    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, heads, tails, tris };
+    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links), hw = spec.open ? spec.size[0] / 2 : Math.min(hx, spec.size[0] / 2 + 0.05), door = DOORS[spec.file]; if (door) for (const p of body) { const { geo, mark } = cutDoors(p.geo[0], door, hw); if (!mark) continue; hinge(geo, mark, door, hw); p.own = p.geo[0].attributes.position.count; p.geo[0] = geo; for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]); }
+    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, heads, tails, tris };
   }
 }
 /** Four numbers into a list. `set([...])` makes and throws away a list each time, half a million times for all vehicles. */
@@ -197,12 +199,13 @@ const WHEELS = 12;
 /** The drawable side of one vehicle. Returned to a pool by the manager when the vehicle goes. */
 export class Visual {
   root = new THREE.Group(); a = new THREE.InstancedBufferAttribute(new Float32Array(4), 4); b = new THREE.InstancedBufferAttribute(new Float32Array(4), 4); private a4 = new THREE.InstancedBufferAttribute(new Float32Array(4 * WHEELS), 4); private b4 = new THREE.InstancedBufferAttribute(new Float32Array(4 * WHEELS), 4);
-  private parts: { mesh: THREE.InstancedMesh; part: Part; lods: THREE.BufferGeometry[] }[] = []; private wm: { mesh: THREE.InstancedMesh; part: Part; group: number; lods: THREE.BufferGeometry[]; idx: number[] }[] = []; private fork: THREE.Group | null = null; private sw: THREE.Mesh | null = null; driver: THREE.InstancedMesh; lod = -1; cargo = new THREE.Object3D(); seat = new THREE.Object3D(); private dent = false; private far: THREE.InstancedMesh; private farLods: THREE.BufferGeometry[]; private farWheels: THREE.InstancedMesh[] = []; private main: THREE.Mesh; private sh = -1; spinA: number[]; drop: number[];
+  private parts: { mesh: THREE.InstancedMesh; part: Part; lods: THREE.BufferGeometry[] }[] = []; private wm: { mesh: THREE.InstancedMesh; part: Part; group: number; lods: THREE.BufferGeometry[]; idx: number[] }[] = []; private fork: THREE.Group | null = null; private sw: THREE.Mesh | null = null; private arms: { mesh: THREE.InstancedMesh; use: number[] }[] = []; driver: THREE.InstancedMesh; lod = -1; cargo = new THREE.Object3D(); seat = new THREE.Object3D(); private dent = false; private far: THREE.InstancedMesh; private farLods: THREE.BufferGeometry[]; private farWheels: THREE.InstancedMesh[] = []; private main: THREE.Mesh; private sh = -1; spinA: number[]; drop: number[];
   constructor(public model: Model, ms: Models) {
     const inst = (g: THREE.BufferGeometry, a = this.a, b = this.b) => { const r = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.setIndex(g.index); r.setAttribute('iA', a); r.setAttribute('iB', b); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r; };
     const mk = (p: Part, to: THREE.Object3D) => { const lods = p.geo.map((g) => inst(g)); const m = one(lods[0], p.mat); m.castShadow = !p.glass; m.receiveShadow = true; m.renderOrder = p.glass ? 2 : 0; to.add(m); this.parts.push({ mesh: m, part: p, lods }); return m; };
     for (const p of model.body) mk(p, this.root); if (model.fork) { this.fork = new THREE.Group(); this.root.add(this.fork); for (const p of model.fork.parts) mk(p, this.fork); }
     const sph = new THREE.Sphere(new THREE.Vector3(0, 0.4, 0), model.hl + 0.4); for (const { group, part } of model.wheelParts) { const idx = model.wheels.map((w, i) => (w.group === group ? i : -1)).filter((i) => i >= 0); const lods = part.geo.map((g) => { const r = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.setIndex(g.index); r.setAttribute('iA', this.a4); r.setAttribute('iB', this.b4); r.boundingSphere = g.boundingSphere; return r; }); const m = new THREE.InstancedMesh(lods[0], part.mat, idx.length); m.boundingSphere = sph; m.castShadow = m.receiveShadow = true; this.root.add(m); this.wm.push({ mesh: m, part, group, lods, idx }); }
+    for (const { part, use } of model.links) { const m = new THREE.InstancedMesh(inst(part.geo[0], this.a4, this.b4), part.mat, use.length / LINK); m.boundingSphere = sph; m.castShadow = m.receiveShadow = true; this.root.add(m); this.arms.push({ mesh: m, use }); }
     this.farLods = model.far.body.slice(0, 2).map((g) => inst(g)); this.far = one(this.farLods[0], ms.plain); this.far.receiveShadow = true; this.far.visible = false; this.root.add(this.far);
     for (const { group, geo } of model.far.wheels) { const w = this.wm.find((e) => e.group === group)!; const g = new THREE.BufferGeometry(); for (const k of Object.keys(geo.attributes)) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.setAttribute('iA', this.a4); g.setAttribute('iB', this.b4); const m = new THREE.InstancedMesh(g, ms.plain, w.idx.length); m.instanceMatrix = w.mesh.instanceMatrix; m.boundingSphere = sph; m.receiveShadow = true; m.visible = false; this.root.add(m); this.farWheels.push(m); }
     this.main = this.parts.filter((p) => !p.part.glass).sort((x, y) => y.lods[0].index!.count - x.lods[0].index!.count)[0].mesh;
@@ -223,13 +226,14 @@ export class Visual {
   setLod(l: number, d: number) {
     const sh = d < 24 ? 2 : d < 70 ? 1 : 0; if (this.sw) this.sw.visible = d < 14; if (l === this.lod && sh === this.sh) return; this.lod = l; this.sh = sh; const near = l === 0;
     for (const p of this.parts) { if (p.part.glass) { p.mesh.geometry = p.lods[Math.min(l, p.lods.length - 1)]; continue; } p.mesh.visible = near; p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main); }
-    for (const w of this.wm) { w.mesh.visible = near; w.mesh.castShadow = sh === 2; } for (const m of this.farWheels) { m.visible = l === 1; m.castShadow = sh === 2; }
+    for (const w of [...this.wm, ...this.arms]) { w.mesh.visible = near; w.mesh.castShadow = sh === 2; } for (const m of this.farWheels) { m.visible = l === 1; m.castShadow = sh === 2; }
     this.far.visible = !near; this.far.castShadow = sh > 0; if (!near) { this.far.geometry = this.farLods[l > 1 ? 1 : 0]; this.far.boundingSphere = this.far.geometry.boundingSphere; } this.driver.castShadow = sh === 2; if (this.plate) this.plate.visible = near; if (this.extra) { this.extra.visible = l < 2; this.extra.castShadow = sh === 2; }
   }
   /** drop: suspension offset from rest per wheel, positive = wheel lower. */
   wheels(steer: number) {
     const m = this.model; const f = m.fork; if (f && this.fork) { _q2.setFromAxisAngle(f.axis, steer); this.fork.quaternion.copy(_q2); this.fork.position.copy(f.pos).sub(_v.copy(f.pos).applyQuaternion(_q2)); }
     for (const w of this.wm) { w.idx.forEach((i, j) => { const h = m.wheels[i]; _v.copy(h.pos); _q.identity(); if (h.steer) { if (f) { _v.sub(f.pos).applyQuaternion(_q2).add(f.pos); _q.copy(_q2); } else _q.setFromAxisAngle(_y, steer); } _v.y -= this.drop[i]; _q.multiply(_qa.setFromAxisAngle(_x, this.spinA[i])); if (!h.left) _q.multiply(_flip); w.mesh.setMatrixAt(j, _m.compose(_v, _q, _one)); }); w.mesh.instanceMatrix.needsUpdate = true; }
+    for (const { mesh, use } of this.arms) if (mesh.visible) { for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, link(use, i, this.drop, _m)); mesh.instanceMatrix.needsUpdate = true; }
     if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * TURNS);
   }
   /** Pushes body vertices near p (root space) along dir. */
