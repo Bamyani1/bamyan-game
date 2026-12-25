@@ -1190,8 +1190,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | باز هیچ کار نمی‌کند. پس آهسته بران! | Then they do not work at all. So drive slowly! | Hot Brakes |
 | گیرها | Gears | Hot Brakes |
 | {Q} گیر را پایین می‌کند، {E} بالا. پایین فقط وقتی می‌شود که آهسته باشی. | Q shifts down, E shifts up. Down only works when she is slow enough. | Hot Brakes |
-| لاری ایستاد شد! | The truck has stopped! | Hot Brakes |
-| خدا را شکر. هیچ‌کس افگار نشد. | Thank God. Nobody is hurt. | Hot Brakes |
+| لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد. | The truck has stopped! Thank God, nobody is hurt. | Hot Brakes |
 | (…) بوجی را از یخ‌زدگی نجات دادیم، (…) بوجی افتاد. از همه‌تان تشکر که بار کشیدین! | We have saved (…) sacks from the frost, and (…) (…) fallen off. Thank you all for carrying! | Hot Brakes |
 | هر یک‌صد و چهل بوجی از یخ‌زدگی نجات یافت. از همه‌تان تشکر که بار کشیدین! | All hundred and forty sacks are saved from the frost. Thank you all for carrying! | Hot Brakes |
 | کچالو جور رسید. حالا پرسان کن. | The potatoes are safe. Now you may ask. | Hot Brakes |
