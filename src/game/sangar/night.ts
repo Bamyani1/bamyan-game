@@ -24,16 +24,18 @@ export type Roof = 'low' | 'tall';
 export interface Keep { roof?: Roof; cut?: string[]; down?: number[]; shots?: number; hits?: number; t?: number; /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean }
 export const SEES = 110;
 export const SITES: Site[] = [
-  { id: 'light1', name: LIGHTS.light1, x: 88, z: -222, yaw: -1.45, base: -1.35, swing: 0.75, round: 15, /* the door of the low roof is just outside: there he can watch it first */ reach: 27 },
+  { id: 'light1', name: LIGHTS.light1, x: 88, z: -222, yaw: -1.45, base: -1.35, swing: 0.75, round: 15, away: 6, /* the door of the low roof is just outside: there he can watch it first */ reach: 27 },
   { id: 'light2', name: LIGHTS.light2, x: 240, z: -258, yaw: -1.62, base: -1.55, swing: 0.5, round: 12 },
   { id: 'light3', name: LIGHTS.light3, x: 266, z: -236.5, yaw: -1.7, base: -1.5, swing: 0.7, round: 17 },
 ];
+/** Two dark places on the way past the checkpoint: behind a parked car, from the light, and behind sandbags, from the guard. */
+export const CAR = { x: 73.2, z: -212.4, yaw: -1.46 }, DARK = [{ x: 69.9, z: -210.4 }, { x: 95.4, z: -219 }];
 /** Walls of sandbags: x, z, yaw, bags long. At the checkpoint, on the way, and round the post. */
 const BAGS: [number, number, number, number][] = [[96.5, -219.6, 1.5, 4], [95.5, -208.6, 1.62, 3], [139, -222.6, 1.45, 4], [206, -223.4, 1.5, 4], [229, -231.6, 1.35, 4], [245.4, -233.2, 1.45, 5], [259.6, -232.4, 1.45, 5], [250.6, -230.9, 0.02, 4]];
 const POLE = { x: 97.6, z: -219.4, yaw: -Math.PI / 2 + 0.05, l: 4.5 };
 type Way = { x: number; z: number; wait?: number; yaw?: number }[];
 const ROUNDS: Way[] = [
-  [{ x: 110, z: -215, wait: 5 }, { x: 84, z: -212.4, wait: 3 }],
+  /* he looks into the lane for a long time: the moment to pass behind him */ [{ x: 109, z: -208, wait: 12 }, { x: 104, z: -213.5, wait: 2 }],
   [{ x: 185, z: -224 }, { x: 140, z: -219, wait: 4 }],
   [{ x: 122, z: -251 }, { x: 180, z: -255, wait: 5 }],
   [{ x: 246, z: -233.5 }, { x: 277, z: -236.5, wait: 4 }],
@@ -74,7 +76,7 @@ export class Night {
     for (const [x, z, yaw, n] of BAGS) { const o = put(sandbags(n), x, z, yaw); wall(x, o.position.y + 0.44, z, n * 0.25, 0.46, 0.2, yaw); }
     const { x, z, yaw, l } = POLE, o = put(barrier(l), x, z, yaw), X = x + (Math.cos(yaw) * l) / 2, Z = z - (Math.sin(yaw) * l) / 2; wall(x, o.position.y + 0.43, z, 0.28, 0.43, 0.28, 0); wall(X, o.position.y + 1.0, Z, l / 2, 0.14, 0.05, yaw);
   }
-  trucks() { for (const p of SITES) this.lights.add(p, !!this.keep.cut?.includes(p.id)); }
+  trucks() { this.m.car('dark', 'corolla', { ...CAR, y: this.m.g.world.heightAt(CAR.x, CAR.z) }, { locked: true }); for (const p of SITES) this.lights.add(p, !!this.keep.cut?.includes(p.id)); }
   /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) { ROUNDS.forEach((r, i) => { if (!this.keep.down?.includes(i) && !(free && r.some((q) => flat(q, free) < 16))) this.squad.add(r).no = i; }); }
   lookout(p: V3, yaw: number) { const m = this.m, g = m.g; this.roof = p.clone(); this.firm = false; const n = (this.mate = this.friend('mate', { x: p.x, y: p.y, z: p.z, yaw })); n.floor = p.y; void n.play('sit_ground', { loop: true }); this.hud.orders = true; g.ui.mark({ id: 'mate', pos: () => p, kind: 'place', label: [MATE.name, MATE.dari], near: 60 }); m.after(() => g.ui.unmark('mate')); return n; }
@@ -92,8 +94,15 @@ export class Night {
   private shot(p: V3) { this.keep.shots = this.rifle.shots; this.keep.hits = this.rifle.hits; this.lights.turn(p, 170, 9); this.noise.knock(30); }
   /** His friend in his ear: a light that is about to come over him, a man who turns to him, and when it is over. Never two things at once. */
   private ear = { t: 0, was: false, n: 0 };
+  /** Which of the two dark places is next, is he in it, and is this the moment to go on, also for somebody who creeps and thinks a little first? */
+  dark = { i: 0, at: false, open: false };
+  private hide() {
+    const p = this.m.g.player.position, d = this.dark, was = d.open, h = this.lights.list[0], q = this.squad.men.find((o) => o.no === 0), on = (v: number, late: number) => h.open({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }, v, late);
+    const i = h && !h.cut && p.x < 79 ? 0 : q && !q.down && p.x < 104 ? 1 : 2; if (i > d.i || p.x < 66) d.i = i; d.at = d.i < 2 && flat(p, DARK[d.i]) < 2.2; d.open = d.at && (d.i ? q!.i === 0 && q!.rest > 12 : on(1.25, 4.5) && on(1.25, 6) && on(3.6, 1.5)); if (!d.open || was || this.squad.angry) return;
+    const r = this.m.people.get('mate'); this.ear.t = 7; this.ear.was = false; if (this.sees(p) || (r && flat(r.position, p) < 9)) this.m.g.ui.remark(MATE.name, [...EAR.now[0]]);
+  }
   private warn(dt: number) {
-    const e = this.ear, g = this.m.g, P = g.player; e.t -= dt; if (this.fight || !this.sees(P.position) || this.squad.angry || e.t > 0) return; const say = (k: keyof typeof EAR, rest: number) => { const [t, d] = EAR[k][e.n++ % EAR[k].length]; e.t = rest; g.ui.remark(MATE.name, [t, d]); };
+    const e = this.ear, g = this.m.g, P = g.player; e.t -= dt; if (this.fight || this.dark.at || !this.sees(P.position) || this.squad.angry || e.t > 0) return; const say = (k: keyof typeof EAR, rest: number) => { const [t, d] = EAR[k][e.n++ % EAR[k].length]; e.t = rest; g.ui.remark(MATE.name, [t, d]); };
     if (this.lights.list.some((h) => h.soon !== null && h.soon < 1.5)) { e.was = true; return say('light', 9); } if (e.was && !this.lights.list.some((h) => h.inside)) { e.was = false; return say('now', 7); }
     const v = Math.hypot(P.velocity.x, P.velocity.z); if (v > 0.4 && this.squad.men.some((q) => !q.down && q.sus > 0.12 && q.sus < 0.6 && q.sees)) say('turns', 11);
   }
@@ -111,7 +120,7 @@ export class Night {
   }
   update(dt: number) {
     const m = this.m, g = m.g, P = g.player; if (!dt) return; const scene = P.state === 'scripted' || this.busy, free = P.state === 'foot' && !scene && !g.ui.blocking; this.homes(); this.settle(); this.shake(g.time); if (!scene) this.time += dt; this.keep.t = this.time; this.noise.update(dt); if (this.bottle) { this.bottle.update(); if (this.bottle.held !== this.held) { this.held = this.bottle.held; this.rifle.sling(this.held); if (this.held && this.fight && !this.truck && !this.trap) this.plan(); } } const guns = combat(g).guns; if (this.rifle.out) guns.free = !this.busy; else if (free) g.input.use = 'gun'; if (this.truck) this.truck.still = scene; this.orders.update(dt, free);
-    if (!scene) { this.lights.update(dt); this.squad.lit = this.lights.lit; this.squad.update(dt); this.warn(dt); if (this.clock !== null) { if ((this.clock -= dt) <= 0) this.roll(); else g.ui.timer(this.clock); } if (this.truck && !this.fight && !this.truck.fate) { this.lost = this.truck.sees || this.squad.angry || this.truck.mode === 'come' ? 0 : this.lost + dt; if (this.lost > 30) { this.dismiss(); g.ui.toast(...NOTE.leaves); } } for (const l of this.later) l.t -= dt; for (const l of this.later.filter((q) => q.t <= 0)) { this.later.splice(this.later.indexOf(l), 1); this.squad.add([l.d]); } }
+    if (!scene) { this.lights.update(dt); this.squad.lit = this.lights.lit; this.squad.update(dt); this.hide(); this.warn(dt); if (this.clock !== null) { if ((this.clock -= dt) <= 0) this.roll(); else g.ui.timer(this.clock); } if (this.truck && !this.fight && !this.truck.fate) { this.lost = this.truck.sees || this.squad.angry || this.truck.mode === 'come' ? 0 : this.lost + dt; if (this.lost > 30) { this.dismiss(); g.ui.toast(...NOTE.leaves); } } for (const l of this.later) l.t -= dt; for (const l of this.later.filter((q) => q.t <= 0)) { this.later.splice(this.later.indexOf(l), 1); this.squad.add([l.d]); } }
     /* his breath comes back when nobody has hit him for a while */ if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 3.6 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(11 * dt); this.hp = P.health;
     if (!this.fight) { const e = this.lights.ear, s = this.squad.sus; if (this.squad.angry && !this.dropped) this.dropped = true; if (this.dropped && !this.squad.angry && P.state !== 'dead') { this.dropped = false; g.audio.music('tense'); g.ui.toast(NOTE.lost, this.clock !== null ? NOTE.still : undefined); } g.ui.meter(e && e.ear > 0.05 ? e.p.name : s > 0.05 ? NOTE.sees : null, Math.max(e?.ear ?? 0, s), 1); }
     this.draw(); this.hud.update(dt, { rifle: this.rifle, orders: this.orders, noise: this.noise, lights: this.lights, fight: this.fight, clear: this.sees(P.position), busy: scene || P.state === 'dead' });
