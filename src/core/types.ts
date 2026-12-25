@@ -181,7 +181,7 @@ export interface UiApi {
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }
-export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean;
+export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean; /** name of whoever leads the mission, English and Dari */ readonly hero: readonly [string, string];
   /** Story missions in order, for the map and the title screen. */
   readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
 export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }

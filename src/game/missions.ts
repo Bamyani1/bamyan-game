@@ -8,6 +8,7 @@ import { BIKE, Run, Stop, type Mission } from './run';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
 import { kitOf, SANGAR, SOUNDS, Tale } from './sangar';
+import type { HeroId } from './sangar/info'; import { LEADS } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -17,9 +18,10 @@ const KEY = 'bamyan.save';
 class Missions implements MissionsApi {
   run: Run | null = null; private saveData: Save; free: Free; private token = 0; private busy = false;
   constructor(private g: Game) { let s: unknown = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = mendSave(s); this.free = new Free(g, this.saveData, () => this.save()); }
-  init() { const g = this.g; this.free.init(); g.on('player:dead', () => { this.run?.fail('You are badly hurt. Jan Mohsen needs a doctor.'); }); if (g.q.has('qa')) g.on('game:start', () => { const m = g.q.get('mission'); if (m) this.start(m, Number(g.q.get('step') ?? 0)); else this.roam(false); }); return this.free.dress(); }
+  init() { const g = this.g; this.free.init(); g.on('player:dead', () => { this.run?.fail(`You are badly hurt. ${this.hero[0]} needs a doctor.`); }); if (g.q.has('qa')) g.on('game:start', () => { const m = g.q.get('mission'); if (m) this.start(m, Number(g.q.get('step') ?? 0)); else this.roam(false); }); return this.free.dress(); }
   get index() { const i = STORY.findIndex((m) => !this.saveData.done.includes(m.id)); return i < 0 ? STORY.length : i; }
   /** May the street make children? Not where there is a fight. */ get kids() { return this.run?.mission.kids !== false; }
+  /** The name of whoever leads, in English and Dari. */ get hero() { return LEADS[(this.run?.data.hero as HeroId | undefined) ?? 'jan']; }
   get active() { return this.run && !this.run.over ? this.run.mission.id : this.busy ? (this.run?.mission.id ?? null) : null; }
   get hasSave() { try { return !!localStorage.getItem(KEY); } catch { return false; } } get sherds() { return this.saveData.sherds.length; } get money() { return this.saveData.money; } get life() { return this.free.life; }
   get list(): MissionInfo[] { const n = this.index; return STORY.map((m, i) => { const s = spot(this.g, m.at); return { id: m.id, title: m.title, dari: m.dari, sub: m.sub, x: s.x, z: s.z, done: this.saveData.done.includes(m.id), open: i <= n }; }); }
@@ -33,9 +35,9 @@ class Missions implements MissionsApi {
   get middle() { const a = this.saveData.at; return a && !this.saveData.done.includes(a.id) ? (STORY.find((m) => m.id === a.id) ?? null) : null; }
   /** Sangar has its own list and its own save: nothing of it touches chapter one. */ tale = new Tale();
   /** Goes on where he was, or plays the named mission from its beginning. */
-  playTale(id?: string) { wayBack(); const one = SANGAR.find((q) => q.id === id), { m, step, keep } = one ? { m: one, step: 0, keep: undefined } : this.tale.from; this.g.started = true; this.g.emit('game:start', {}); void this.go(m, step, step ? { keep } : {}); }
+  playTale(id?: string) { wayBack(); const one = SANGAR.find((q) => q.id === id), { m, step, hero, keep } = one ? { m: one, step: 0, hero: undefined, keep: undefined } : this.tale.from; if (hero) this.tale.choose(hero); this.g.started = true; this.g.emit('game:start', {}); void this.go(m, step, step ? { keep } : {}); }
   /** Writes down the checkpoint. A mission played again is not kept: Continue then leads to free roam. */
-  private keepAt(r: Run) { const m = r.mission; if (m.tale) return this.tale.keepAt(m, r.check, r.check ? r.data.keep : undefined); if (this.saveData.done.includes(m.id)) return; const gone = r.data.gone as number | undefined; this.saveData.at = { id: m.id, step: m.steps[r.check].id, from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined }; this.save(); }
+  private keepAt(r: Run) { const m = r.mission; if (m.tale) return this.tale.keepAt(m, r.check, r.check ? r.data.keep : undefined, r.data.hero); if (this.saveData.done.includes(m.id)) return; const gone = r.data.gone as number | undefined; this.saveData.at = { id: m.id, step: m.steps[r.check].id, from: gone ? Math.max(1, gone) : r.data.from, seen: r.check > 0 ? r.data.seen : undefined }; this.save(); }
   /** Out of the mission, back to free roam. */
   get canLeave() { return !!this.active; }
   async leave() { const old = this.run, g = this.g, P = g.player; if (!old) return; const me = ++this.token; this.busy = true; this.easy = true; if (this.saveData.at?.id === old.mission.id) delete this.saveData.at; this.save(); old.stop(); await g.ui.fade(1, 0.6); if (me !== this.token) return; old.clean(); this.sounds(null); g.sky.free = true; g.sky.scene(null); this.run = null; g.ui.hush(); if (P.vehicle) g.vehicles.exit(); if (P.state === 'dead') P.respawn(P.position.x, P.position.z, P.yaw); P.carry(null); void P.play(null); P.setControl(true); P.camera.release(); this.town(); }
