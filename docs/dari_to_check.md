@@ -3173,6 +3173,12 @@ New text, needs a Dari check:
 - Sangar: all missions done / سنگر: همه ماموریت‌ها خلاص شد
 - Next: (name of the mission), on the card at the end of a mission / بعدی: (نام ماموریت)
 - Close by: (name of a thing to do) / نزدیک: (نام کار)
+- The first story (under The Light of Salsal in the title menu) / داستان اول
+- First story, start over (the same line when a game of it is saved) / داستان اول، از سر
+- Larger words? (asked once in the title when a controller is used) / نوشته‌ها کلان‌تر شود؟
+- For a screen across the room. Settings can make them small again / برای پرده‌ای که دور است. در تنظیمات پس خردش کرده می‌توانی
+- Yes, larger / بلی، کلان‌تر
+- No, this is fine / نه، همین خوب است
 
 ### Sangar
 
