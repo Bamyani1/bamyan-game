@@ -25,6 +25,9 @@ if len(sys.argv) > 5:  # the scarf lies on the jacket, not in it
     step = P - h.pos; scarf = np.where(h.pos[:, 1] < 1.5)[0]; tree = cKDTree(h.pos[scarf])
     for q in others: d, i = tree.query(q.pos, k=5); wt = np.exp(-(d / .012) ** 2) + 1e-5; q.pos = q.pos + (step[scarf[i]] * wt[..., None]).sum(1) / wt.sum(1)[:, None]; near = d[:, 0] < .02; q.si[near] = h.si[scarf[i[near, 0]]]; q.sw[near] = h.sw[scarf[i[near, 0]]]  # the border goes with the edge it is sewn to, also when she lifts her arms
     n0 = h.copy().smooth().nor; h.pos = P; h.nor = unit(h.nor + h.copy().smooth().nor - n0); print('scarf raised', np.linalg.norm(step, axis=1).max().round(4))
+if who == 'ali':  # calm eyes: the upper lids a little lower, turned round the ball of the eye
+    top = B.share(h, ['EyeBlinkTop'])
+    for n in ('LEye', 'REye'): o = B.at['Bip01_' + n]; q = h.pos - o; t = .15 * top * (np.abs(q[:, 0]) < .03); y, z = q[:, 1].copy(), q[:, 2].copy(); q[:, 1] = y * np.cos(t) - z * np.sin(t); q[:, 2] = z * np.cos(t) + y * np.sin(t); h.pos = o + q
 # --- pictures
 N = 1024; c = load(f'{pics}/{base}_head_c.webp', N); orm = load(f'{pics}/{base}_head_orm.webp', N); lab0 = old.charts(); main = np.bincount(lab0[(B.share(old, ['Jaw', 'Lip', 'Cheek', 'Mouth']) > .3)]).argmax(); face = old.keep((lab0 == main)[old.ix].all(1)); q, on = raster(face, (face.pos - eyes) / unitm, N); q, away = spread(q, on); x, y, z = np.moveaxis(q, -1, 0); on = away < 6; ax = np.abs(x)
 if who == 'ali':  # a grey patch was painted on the right side of the neck
@@ -44,6 +47,8 @@ if who == 'ali':  # an old thin scar through the outer end of the left brow
     a, b = np.array([43, 27.]), np.array([50, 7.]); d = (b - a) / np.linalg.norm(b - a); al = (x - a[0]) * d[0] + (y - a[1]) * d[1]; ac = np.abs(-(x - a[0]) * d[1] + (y - a[1]) * d[0] + 1.2 * np.sin(al / 7)); scar = sm(1.5, .5, ac) * sm(-1, 3, al) * sm(22, 17, al) * (z > -15) * on; k *= 1 - scar; lin += (mean * [.92, .74, .66] - lin) * (.55 * scar)[..., None]
 lin = lin * (1 - k[..., None]) + tint * k[..., None]; orm[..., 1] = np.clip(np.where(on, np.maximum(orm[..., 1], .60) + .05, orm[..., 1]), 0, 1)
 save(f'{out}/{who}_head_c.webp', np.clip(lin, 0, 1) ** (1 / 2.2), 90); save(f'{out}/{who}_head_orm.webp', orm, 86); Image.open(f'{pics}/{base}_head_n.webp').save(f'{out}/{who}_head_n.webp', quality=88, method=6); skinc = np.array([np.median((np.clip(lin, 0, 1) ** (1 / 2.2))[..., k][core]) for k in range(3)]) * 255; print('skin', skinc.round()); json.dump(skinc.tolist(), open(f'{out}/{who}_skin.json', 'w'))
-name = {'roya': 'w_roya', 'ali': 'h_ali'}[who]; parts = [h] + others; more = {'head': dict(c=f'{out}/{who}_head_c.webp', n=f'{out}/{who}_head_n.webp', orm=f'{out}/{who}_head_orm.webp')}
-for q in parts: k = q.name.split('.')[0].split('_')[-1]; q.more = dict(like=q.name, **more.get(k, {})); q.name = f'{name}_{k}'
+if who == 'ali':
+    from cap import cap, knit; hat = cap(h, B.joints.index('Bip01_Head'), 'x_hat'); hat.name = h.name.rsplit('_', 1)[0] + '_hat'; others.append(hat); knit(f'{out}/ali_hat'); save(f'{out}/ali_hat_orm.webp', np.ones((64, 64, 3)) * [1, .95, 0], 90)
+name = {'roya': 'w_roya', 'ali': 'h_ali'}[who]; parts = [h] + others; more = {'head': dict(c=f'{out}/{who}_head_c.webp', n=f'{out}/{who}_head_n.webp', orm=f'{out}/{who}_head_orm.webp'), 'hat': dict(like=h.name, c=f'{out}/ali_hat_c.webp', n=f'{out}/ali_hat_n.webp', orm=f'{out}/ali_hat_orm.webp')}
+for q in parts: k = q.name.split('.')[0].split('_')[-1]; q.more = {'like': q.name, **more.get(k, {})}; q.name = f'{name}_{k}'
 write(f'{out}/{who}_head.json', parts); print([(q.name, len(q.ix)) for q in parts])
