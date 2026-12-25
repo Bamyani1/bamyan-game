@@ -1604,5 +1604,125 @@
 "horse_call": {
 "slot": 1.54,
 "takes": 2
+},
+"own_ak": {
+"slot": 0.33,
+"takes": 10
+},
+"own_ak_work": {
+"slot": 0.2,
+"takes": 6
+},
+"own_ak_tail": {
+"slot": 2.33,
+"takes": 5
+},
+"own_ak_low": {
+"slot": 0.29,
+"takes": 5
+},
+"own_ak_dry": {
+"slot": 0.23,
+"takes": 4
+},
+"own_ak_out": {
+"slot": 0.73,
+"takes": 4
+},
+"own_ak_in": {
+"slot": 0.63,
+"takes": 4
+},
+"own_ak_bolt": {
+"slot": 0.78,
+"takes": 4
+},
+"own_ak_draw": {
+"slot": 0.78,
+"takes": 4
+},
+"own_ak_away": {
+"slot": 0.83,
+"takes": 4
+},
+"own_ak_raise": {
+"slot": 0.41,
+"takes": 5
+},
+"own_ak_rattle": {
+"slot": 0.29,
+"takes": 8
+},
+"own_hit": {
+"slot": 0.13,
+"takes": 4
+},
+"own_hit_last": {
+"slot": 0.44,
+"takes": 4
+},
+"foe_run": {
+"slot": 0.3,
+"takes": 12
+},
+"foe_run_soft": {
+"slot": 0.3,
+"takes": 12
+},
+"foe_step": {
+"slot": 0.33,
+"takes": 12
+},
+"foe_step_soft": {
+"slot": 0.35,
+"takes": 12
+},
+"own_hand": {
+"slot": 0.29,
+"takes": 5
+},
+"own_haul": {
+"slot": 0.63,
+"takes": 5
+},
+"own_drop": {
+"slot": 0.39,
+"takes": 5
+},
+"own_drop_soft": {
+"slot": 0.39,
+"takes": 5
+},
+"own_drop_wood": {
+"slot": 0.39,
+"takes": 5
+},
+"own_step_bags": {
+"slot": 0.33,
+"takes": 8
+},
+"own_step_roof": {
+"slot": 0.31,
+"takes": 9
+},
+"radio_on": {
+"slot": 0.28,
+"takes": 3
+},
+"radio_off": {
+"slot": 0.175011,
+"takes": 3
+},
+"car_brake": {
+"slot": 1.32,
+"takes": 3
+},
+"car_handbrake": {
+"slot": 0.53,
+"takes": 3
+},
+"lamp_switch": {
+"slot": 0.19,
+"takes": 3
 }
 }

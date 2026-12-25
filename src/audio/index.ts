@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { next } from '../core/next';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action } from './action';
 import { Ambience } from './ambience';
 import { Battle } from './battle';
+import { Close } from './close';
+import { Fresh } from './fresh';
 import { Knob, Mixer } from './mixer';
 import { Music } from './music';
 import { Radio } from './radio';
@@ -26,14 +29,23 @@ export function create(g: Game): System {
     amb = new Ambience(g, m),
     radio = new Radio(g, m, music, amb),
     action = new Action(g, m, music, (n) => new Knob(m.ctx, n.gain, 1)),
-    battle = new Battle(g, m, action);
+    battle = new Battle(g, m, action),
+    close = next.can ? new Close(m) : null,
+    fresh = close && new Fresh(g, m, close);
+  battle.fresh = fresh;
   let ready = false,
-    on = true;
+    on = true,
+    /** he has fired since the test fight began */ fired = false;
   /** the piece a failed mission stopped */ let lost: Music['want'] = null,
     lostT = 0;
   const api: AudioApi = {
     play(name, o) {
       if (!on) return;
+      if (name === 'quiet') return next.on ? m.still(o?.vol ?? 4) : undefined;
+      if (next.on && close?.has(name)) {
+        if (name === 'own_ak') fired = true;
+        return close.play(name, o);
+      }
       if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1);
       if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return;
       m.play(name, o);
@@ -41,6 +53,7 @@ export function create(g: Game): System {
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
     music: (s) => {
       lost = null;
+      if (next.on && !s && fired) m.still(4);
       music.set(s);
     },
     get mood() {
@@ -58,7 +71,7 @@ export function create(g: Game): System {
       return { state: q.state, name: q.name, count: q.count, choose: (other?: boolean) => radio.choose(other), forget: () => q.forget() };
     },
     setVolume: (k, v) => m.volume(k, v),
-    has: (n) => m.has(n),
+    has: (n) => m.has(n) || (next.can && n === 'quiet'),
     prepare: (what) => m.prepare(what),
     add: (id, list, base) => m.add(id, list, base),
     forget: (id) => m.forget(id),
@@ -123,7 +136,7 @@ export function create(g: Game): System {
     stepN = 0,
     air = false,
     airY = 0;
-  g.on('footstep', ({ pos, surface, run, player }) => {
+  g.on('footstep', ({ pos, surface, run, player, gait }) => {
     const v = (run ? 1 : 0.62) * (player ? 0.8 : 0.65) * (0.85 + Math.random() * 0.3);
     // rooms are carpeted, and earth turns to mud after rain
     const ground =
@@ -134,6 +147,10 @@ export function create(g: Game): System {
           : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass')
             ? 'mud'
             : surface;
+    if (next.on && fresh) {
+      if (player) under = ground;
+      return fresh.step({ pos, surface, run, player, gait }, ground);
+    }
     at((run ? 'run_' : 'step_') + ground, pos, v, run ? 1.02 : 0.97);
     if (!player) return;
     under = ground;
@@ -143,6 +160,7 @@ export function create(g: Game): System {
   });
   g.on('player:land', ({ speed }) => {
     const p = g.player.position;
+    if (next.on && fresh) return fresh.land(speed, under);
     if (speed < 1.5) return;
     if (speed > 7) {
       at('land_hard', p, Math.min(1, speed / 11));
@@ -186,9 +204,10 @@ export function create(g: Game): System {
     at('cloth', pos, 0.7, 1.1, 1.3);
   });
   g.on('photo', () => m.shot('shutter', 1, 1, false));
-  g.on('mission:start', () => m.shot('ui_start', 1, 1, false));
-  g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false));
+  g.on('mission:start', () => void (next.on || m.shot('ui_start', 1, 1, false)));
+  g.on('mission:pass', () => void (next.on || m.shot('ui_pass', 1, 1, false)));
   g.on('mission:fail', () => {
+    if (next.on) return;
     m.shot('ui_fail', 1, 1, false);
     const w = music.want;
     queueMicrotask(() => {
@@ -197,6 +216,15 @@ export function create(g: Game): System {
     });
   }); // the retry starts at a checkpoint and may not ask for its piece again
   g.on('game:pause', (e) => m.pause(e.on));
+  g.on('next:change', () => {
+    fired = false;
+    m.still(0);
+    m.tune();
+    close?.reset();
+    fresh?.reset();
+    battle.reset();
+    action.reset();
+  });
   g.on('game:start', () => {
     if (!music.want || music.want === 'title') music.set('explore');
   });
@@ -250,7 +278,8 @@ export function create(g: Game): System {
       void (async () => {
         await m.start();
         ready = true;
-        if (music.want) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
+        if (music.want && !next.can) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
+        if (next.can) return m.prepare('guns');
         const all = [
           ...new Set(
             Object.values(SOUNDS)

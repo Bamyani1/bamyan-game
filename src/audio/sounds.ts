@@ -1,5 +1,5 @@
 /** Sounds that a scene fetches with `prepare`. */
-export type SoundSet = 'guns' | 'wolf' | 'town';
+export type SoundSet = 'guns' | 'wolf' | 'town' | 'post';
 /** Mix table: how each file in public/assets/audio is played. */
 export type Bus = 'sfx' | 'amb' | 'ui';
 export interface Sound {
@@ -275,7 +275,44 @@ export const SOUNDS: Record<string, Sound> = {
     blast_small: s('blast_small', 1.15, 18, 10, 0.05),
     blast_far: s('blast_far', 0.7, 160, 8, 0.06),
   }),
+  // The test fight at the crossroads, see close.ts and fresh.ts
+  ...of('post', {
+    own_ak: s('own_ak', 1, 0, 12, 0.012),
+    own_ak_work: s('own_ak_work', 0.8, 0, 8, 0.05),
+    own_ak_tail: s('own_ak_tail', 1, 0, 7, 0.03),
+    own_ak_low: s('own_ak_low', 0.8, 0, 9, 0.02),
+    own_ak_dry: s('own_ak_dry', 0.8, 0, 10, 0.03),
+    ...Object.fromEntries(['own_ak_out', 'own_ak_in', 'own_ak_bolt'].map((n) => [n, s(n, 0.8, 0, 10, 0.02)])),
+    ...Object.fromEntries(['own_ak_draw', 'own_ak_away', 'own_ak_raise', 'own_ak_rattle'].map((n) => [n, s(n, 0.8, 0, 6, 0.04)])),
+    own_hit: s('own_hit', 1, 0, 11, 0.02),
+    own_hit_last: s('own_hit_last', 1, 0, 12, 0.01),
+    ...Object.fromEntries(['own_hand', 'own_haul', 'own_drop', 'own_drop_soft', 'own_drop_wood'].map((n) => [n, s(n, 0.8, 0, 7, 0.05)])),
+    ...Object.fromEntries(['own_step_bags', 'own_step_roof'].map((n) => [n, s(n, 0.6, 0, 6, 0.07)])),
+    ...Object.fromEntries(['foe_run', 'foe_run_soft', 'foe_step', 'foe_step_soft'].map((n) => [n, s(n, 1, 5, 4, 0.06)])),
+    radio_on: s('radio_on', 0.8, 0, 11, 0.02),
+    radio_off: s('radio_off', 0.8, 0, 11, 0.02),
+    car_brake: s('car_brake', 1, 9, 7, 0.04),
+    car_handbrake: s('car_handbrake', 1, 7, 7, 0.03),
+    lamp_switch: s('lamp_switch', 1, 6, 7, 0.03),
+  }),
 };
+/** Files the test fight needs in all its versions; it fetches these before it begins and nothing else, see Mixer.prepare. */
+export const POST = [
+  ...Object.values(SOUNDS)
+    .filter((q) => q.set === 'post')
+    .map((q) => q.file),
+  ...['dirt', 'grass', 'gravel', 'asphalt', 'rock', 'wood', 'water'].map((n) => 'step_' + n),
+  ...['dirt', 'gravel', 'rock', 'asphalt', 'water'].map((n) => 'run_' + n),
+  ...['stone', 'mudbrick', 'earth', 'wood', 'metal', 'cloth', 'glass', 'leaves', 'body', 'by'].map((n) => 'bullet_' + n),
+  ...['', '_far', '_tail'].map((n) => 'gun_auto' + n),
+  ...['gun_dry', 'gun_up', 'gun_down', 'mag_out', 'mag_in', 'slide_back', 'slide_fwd', 'switch', 'shell', 'hit_tick', 'hit_down', 'breath_in', 'breath_out'],
+  ...['call', 'call_long', 'call_hurt', 'heart', 'breath', 'breath_hard', 'hurt', 'grunt', 'hit', 'hit_hard', 'swing', 'body_fall', 'glass_break'],
+  ...['cloth', 'cloth_big', 'gear', 'scuff', 'land', 'land_hard', 'sack', 'pickup', 'dog', 'wind', 'crickets', 'leaves'],
+  ...['0off', '0on', '1off', '1on', '2off', '2on'].map((n) => 'eng_diesel_' + n),
+  ...['roll_dirt', 'roll_asphalt', 'skid_asphalt', 'suspension', 'engine_off', 'handbrake', 'shift', 'door_open', 'door_close'],
+  ...['low', 'pulse', 'drum', 'big', 'riff', 'high', 'lost', 'won'].map((n) => 'act_' + n),
+  ...['ui_click', 'ui_hover', 'ui_objective', 'ui_toast', 'ui_fail', 'ui_start', 'ui_pass'],
+];
 /** Short names other modules may use. */
 export const ALIAS: Record<string, string> = {
   run_wood: 'step_wood',

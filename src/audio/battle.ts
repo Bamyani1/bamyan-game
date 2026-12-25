@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { next } from '../core/next';
 import type { Game } from '../core/types';
 import type { Cry, Fighter } from '../combat/types';
 import type { Action } from './action';
+import type { Fresh } from './fresh';
 import type { Mixer } from './mixer';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -32,6 +34,7 @@ export class Battle {
   private painT = 0;
   private beat = 0;
   private puff = 0;
+  /** the new version of the test fight */ fresh: Fresh | null = null;
   private due: { t: number; p: THREE.Vector3; big: boolean }[] = [];
   constructor(
     private g: Game,
@@ -40,7 +43,8 @@ export class Battle {
   ) {
     g.on('combat:cry', ({ by, cry }) => {
       const v = VOICE[cry];
-      if (v) this.call(by, v[0], v[1]);
+      if (v && next.on) this.fresh?.cry(by as Body, cry, v[0], v[1]);
+      else if (v) this.call(by, v[0], v[1]);
     });
     g.on('combat:hurt', ({ who, struck }) => {
       if (who.id === 'player' || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;
@@ -118,7 +122,7 @@ export class Battle {
   private body(dt: number) {
     const P = this.g.player,
       h = P.health / P.maxHealth;
-    if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !this.act.now) return;
+    if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !(this.act.now || next.on)) return;
     const k = 1 - h / 0.5,
       p = P.position;
     if ((this.beat -= dt) <= 0) {
@@ -130,13 +134,19 @@ export class Battle {
       this.m.shot('breath_hard', 0.5 + 0.5 * k, 1, true, p.x, p.y + 1.6, p.z);
     }
   }
+  reset() {
+    this.due.length = 0;
+    this.burst = null;
+    this.war = this.callT = this.painT = 0;
+    this.spoke.clear();
+  }
   update(dt: number, inside: boolean) {
     const t = this.g.time;
     while (this.due.length && this.due[0].t <= t) {
       const q = this.due.shift()!;
       this.m.shot('shell', q.big ? 0.9 : 0.6, q.big ? 0.8 : 1.05, true, q.p.x, q.p.y + 0.05, q.p.z);
     }
-    this.far(dt, inside);
+    if (!next.on) this.far(dt, inside);
     this.body(dt);
   }
 }

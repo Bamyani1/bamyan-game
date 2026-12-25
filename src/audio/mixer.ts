@@ -1,5 +1,6 @@
+import { next } from '../core/next';
 import type { LoopHandle, SoundOpts, Volume } from '../core/types';
-import { ALIAS, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
+import { ALIAS, POST, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
   loop?: [number, number];
@@ -54,6 +55,9 @@ interface Channel {
 export const CAP = 60;
 const SPATIAL = 28,
   FLAT = 7,
+  /** test fight: more voices, and the last ones only for calls, shots and the three nearest men */ MORE = 12,
+  KEPT = 8,
+  MUST = 9,
   OPEN = 18000;
 /** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
@@ -145,6 +149,8 @@ export class Mixer {
   reverbIn: GainNode;
   farIn: GainNode;
   meter: AnalyserNode;
+  private lim: DynamicsCompressorNode;
+  private trim: GainNode;
   /** Sources sounding now. */ live = 0;
   private clips = new Map<string, Clip>();
   private raw = new Map<string, ArrayBuffer>();
@@ -152,6 +158,7 @@ export class Mixer {
   private base: string;
   private missing = new Set<string>();
   private ch: Channel[] = [];
+  /** `ch` and, in the test fight, those that only the new version uses */ all: Channel[] = [];
   private flat: Channel[] = [];
   private placed: Placed[] = [];
   private drifts: Drift[] = [];
@@ -211,8 +218,8 @@ export class Mixer {
     }
     clip.curve = curve;
     clip.connect(this.meter);
-    const trim = G(clip, 0.8),
-      lim = c.createDynamicsCompressor();
+    const trim = (this.trim = G(clip, 0.8)),
+      lim = (this.lim = c.createDynamicsCompressor());
     lim.threshold.value = -5;
     lim.knee.value = 4;
     lim.ratio.value = 18;
@@ -274,12 +281,13 @@ export class Mixer {
       tone: new Knob(c, this.ambTone.frequency, 18000),
       valley: K(vg, 0),
     };
-    for (let i = 0; i < SPATIAL + FLAT; i++) {
+    const room3d = SPATIAL + (next.can ? MORE : 0);
+    for (let i = 0; i < room3d + FLAT; i++) {
       const g = c.createGain();
       let p: PannerNode | null = null,
         air: BiquadFilterNode | null = null,
         far: GainNode | null = null;
-      if (i < SPATIAL) {
+      if (i < room3d) {
         p = this.panner(4);
         air = this.lowpass();
         far = G(this.farIn, 0);
@@ -288,9 +296,15 @@ export class Mixer {
         air.connect(far);
         p.connect(this.bus.sfx);
       } else g.connect(this.bus.sfx);
-      (p ? this.ch : this.flat).push({ gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx, far });
+      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx, far };
+      if (!p) this.flat.push(one);
+      else {
+        this.all.push(one);
+        if (i < SPATIAL) this.ch.push(one);
+      }
     }
     this.mix();
+    this.tune();
   }
   /** Noise tail with a few early reflections. */
   private ir(sec: number, t60: number, hi: number, pre: number, early: number[]) {
@@ -482,6 +496,7 @@ export class Mixer {
   /** 0..1: how much the place rings by itself (cave, niche): then near sounds ring too */ private ring = 0;
   /** cave, niche, room: 0..1 reverb; indoor muffles the outside, as far as no door stands open; street: how much of the way round is house fronts. */
   space(cave: number, niche: number, indoor: number, room = 0, shut = indoor, street = 0) {
+    this.where = { room, shut, street };
     this.ringing('cave', cave);
     this.ringing('niche', niche);
     this.ringing('room', room);
@@ -494,6 +509,7 @@ export class Mixer {
     this.k.valley.to(0.5 * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5);
     this.k.tone.to(18000 * Math.pow(0.05, shut), 0.35);
   }
+  where = { room: 0, shut: 0, street: 0 };
   private rings!: Record<'cave' | 'niche' | 'room' | 'lane', ConvolverNode>;
   private rung: Record<string, number> = {};
   /** An echo costs work all the time, so it is joined on only where it is heard, and let go when it has died away. */
@@ -574,18 +590,23 @@ export class Mixer {
       S = SOUNDS[name],
       c = this.clips.get(S?.file ?? name);
     if (!c) {
-      this.want(S?.file ?? name);
+      if (next.can && !this.again) this.later(S?.file ?? name, [name0, vol, rate, spatial, x, y, z, ref, delay, cut]);
+      else this.want(S?.file ?? name);
       return false;
     }
     if (this.ctx.state !== 'running' || vol <= 0.002) return false;
     const now = this.ctx.currentTime,
-      prev = this.lastAt.get(name) ?? -1;
+      key = next.on && spatial ? `${name} ${Math.round(x)} ${Math.round(z)}` : name,
+      prev = this.lastAt.get(key) ?? -1;
+    if (next.on && now < this.stillT) return false;
     if (!this.echoing && Math.abs(now + delay - prev) < (S?.bus === 'ui' ? 0.06 : 0.012)) return false;
     const r = ref ?? (S?.ref || 4),
-      prio = S?.prio ?? 4;
+      prio = next.on && spatial ? (this.rank?.(name, x, z, S?.prio ?? 4) ?? 4) : (S?.prio ?? 4),
+      most = next.on ? CAP + 40 : CAP;
     const d0 = spatial ? this.dist(x, y, z) : 0;
     if (d0 > r * 45) return false;
-    const list = spatial ? this.ch : this.flat;
+    const wide = next.on && spatial,
+      list = !spatial ? this.flat : !wide ? this.ch : prio >= MUST ? this.all : this.all.slice(0, -KEPT);
     let h: Channel | null = null,
       worst: Channel | null = null;
     for (const q of list) {
@@ -595,7 +616,7 @@ export class Mixer {
       }
       if (!worst || q.prio < worst.prio || (q.prio === worst.prio && q.end < worst.end)) worst = q;
     }
-    if (!h || this.live >= CAP) {
+    if (!h || this.live >= most) {
       if (!worst) for (const q of list) if (q.src && q.end > now && (!worst || q.prio < worst.prio)) worst = q;
       if (!worst || worst.prio > prio) return false;
       h = worst;
@@ -636,7 +657,7 @@ export class Mixer {
     }
     const wall = !this.echoing && d0 > this.close && d0 < 90 && (this.occluded?.(x, y, z) ?? false);
     if (h.air) {
-      h.airK = cut || (wall ? 700 : airCut(d0, r));
+      h.airK = next.on && wall ? Math.min(cut || OPEN, prio >= MUST ? 1100 : 700) : cut || (wall ? 700 : airCut(d0, r));
       h.air.frequency.cancelScheduledValues(now);
       h.air.frequency.setValueAtTime(h.airK, t);
     }
@@ -656,7 +677,8 @@ export class Mixer {
     this.heard.push([name, +(level * Math.min(1, r / Math.max(r, d0))).toFixed(3)]);
     if (this.heard.length > 60) this.heard.shift();
     if (this.echoing) return true;
-    this.lastAt.set(name, now + delay);
+    this.lastAt.set(key, now + delay);
+    if (this.lastAt.size > 600) this.lastAt.clear();
     if (spatial && LOUD.test(name)) {
       const e = this.echo?.(x, y, z);
       if (e) {
@@ -667,9 +689,11 @@ export class Mixer {
     }
     return true;
   }
+  private post: Promise<void> | null = null;
   /** Fetches what a scene will need, so that its first sound is heard. */
   async prepare(what: SoundSet) {
     while (!this.ready) await new Promise((r) => setTimeout(r, 200));
+    if (next.can && what === 'guns') return (this.post ??= this.loadAll(POST.filter((f) => this.has(f))));
     await this.loadAll(
       Object.values(SOUNDS)
         .filter((s) => s.set === what)
@@ -695,6 +719,7 @@ export class Mixer {
   }
   /** One shot: the blow close by, the same shot from down the range farther off, both after the time that sound needs, and the answer of the land. */
   private gun(name: string, o: { x: number; y: number; z: number }, vol: number, rate: number) {
+    if (next.on) return this.theirs(name, o, vol, rate);
     const d = this.dist(o.x, o.y, o.z),
       late = Math.min(3, Math.max(0, d - 8) / 343),
       far = Math.min(1, Math.max(0, (d - 30) / 70)),
@@ -703,6 +728,62 @@ export class Mixer {
     if (far < 1) this.shot(name, vol * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, undefined, late);
     if (far > 0) this.newest(name + '_far', key, vol * Math.sqrt(far), rate, o, late, 0.12);
     this.newest(name + '_tail', key, vol * (0.55 + 0.45 * far), rate, o, late + 0.03, 0.05);
+  }
+  /** Test fight: a shot of somebody else. Well under his own, the recording from down the range comes in from 8 m on, and two men who fire at once are both heard. */
+  private theirs(name: string, o: { x: number; y: number; z: number }, vol: number, rate: number) {
+    const d = this.dist(o.x, o.y, o.z),
+      late = Math.min(3, Math.max(0, d - 8) / 343),
+      far = Math.min(1, Math.max(0, (d - 8) / 32)),
+      key = Math.round(o.x / 6) + ',' + Math.round(o.z / 6),
+      v = vol * 0.44 * Math.pow(10 / Math.max(5, d), 0.62),
+      top = this.air(d, 12);
+    if (d < 25) this.stun(0.35 * (1 - d / 25) * vol, 0.3);
+    if (far < 1) this.shot(name, v * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, d + 1, late, top);
+    if (far > 0) this.shot(name + '_far', v * 2.1 * Math.sqrt(far), rate, true, o.x, o.y, o.z, d + 1, late, top);
+    this.newest(name + '_tail', key, v * 0.9, rate, o, late + 0.03, 0.05);
+  }
+  air = airCut;
+  /** The new version keeps 3 dB more free above everything, so that his gun is a blow and not a squeeze. `trim` gives back what the limiter then adds less by itself. */
+  tune() {
+    this.lim.threshold.value = next.on ? -2 : -5;
+    this.trim.gain.value = next.on ? 0.94 : 0.8;
+  }
+  /** his place among the voices, see fresh.ts */ rank: ((name: string, x: number, z: number, prio: number) => number) | null = null;
+  get loud() {
+    return this.busVol();
+  }
+  /** The name a recording goes by, for those that have none of their own. */
+  known(name: string) {
+    return name in SOUNDS ? name : (ALIAS[name] ?? name);
+  }
+  note(name: string, vol: number) {
+    this.heard.push([name, +vol.toFixed(3)]);
+    if (this.heard.length > 60) this.heard.shift();
+  }
+  private again = false;
+  /** Not there yet: it is fetched and still played, if it comes within a third of a second. */
+  private later(file: string, a: Parameters<Mixer['shot']>) {
+    const t = this.ctx.currentTime;
+    if (!this.has(file) || this.missing.has(file)) return this.want(file);
+    void this.load(file).then(() => {
+      if (this.ctx.currentTime - t > 0.35) return;
+      this.again = true;
+      this.shot(...a);
+      this.again = false;
+    });
+  }
+  private stillT = 0;
+  /** Nothing but the beds and what he does himself, for so many seconds; what still rings may fade. */
+  still(sec: number) {
+    const now = this.ctx.currentTime;
+    this.stillT = sec > 0 ? now + sec : 0;
+    if (sec > 0)
+      for (const h of [...this.all, ...this.flat])
+        if (h.src && h.end > now + 0.3) {
+          h.gain.gain.setTargetAtTime(0, now + 0.15, 0.2);
+          h.src.stop(now + 1.4);
+          h.end = Math.min(h.end, now + 1.4);
+        }
   }
   private lastChannel: Channel | null = null;
   /** An explosion: the blow and the falling stones close by, a long roll from afar, after the time that sound needs. */
@@ -717,7 +798,7 @@ export class Mixer {
   }
   private stunned = 0;
   /** A very loud sound close by: for a moment everything softer steps back, as in the ear. */
-  private stun(k: number, sec: number) {
+  stun(k: number, sec: number) {
     const now = this.ctx.currentTime,
       g = this.k.duck;
     if (k < 0.05) return;

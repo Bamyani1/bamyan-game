@@ -1,3 +1,4 @@
+import { next } from '../core/next';
 import type { ActionMood, Game } from '../core/types';
 import type { Knob, Mixer } from './mixer';
 import type { Music } from './music';
@@ -134,8 +135,18 @@ export class Action {
       if (q.seen) this.heat.seen = t;
     } else if (q.mood === 'search') this.heat.search = t;
   }
+  /** The test fight begins again, maybe in the version without music. */
+  reset() {
+    this.auto();
+    this.fought = false;
+    this.ending = 0;
+    this.now = null;
+    if (this.piece) this.swap(null, this.m.ctx.currentTime);
+    if (next.on) this.blend({}, true);
+  }
   /** What fits now. */
   private judge(): Action['now'] {
+    if (next.on) return null;
     if (this.set !== 'auto') return this.set;
     const t = this.g.time,
       h = this.heat,
@@ -200,6 +211,7 @@ export class Action {
     }
   }
   private finish(k: 'won' | 'lost') {
+    if (next.on) return;
     const name = 'act_' + k;
     this.now = k;
     this.ending = 1;
@@ -286,8 +298,8 @@ export class Action {
         this.on.delete(l);
       }
     if (!this.on.size && !this.piece && !this.now) this.t0 = 0;
-    this.music.hush(!!this.now || (this.set === null && this.tale));
-    if (this.tale && !this.kept.size) void this.fetch();
+    this.music.hush(next.on || !!this.now || (this.set === null && this.tale));
+    if (this.tale && !next.on && !this.kept.size) void this.fetch();
     this.idle = this.now || this.tale ? 0 : this.idle + dt;
     if (this.idle > UNLOAD && this.kept.size && !this.on.size && !this.piece && !this.fetching) {
       for (const n of this.kept) m.drop(n);
