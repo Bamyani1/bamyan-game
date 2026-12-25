@@ -14,13 +14,13 @@ export class Post extends Party {
   constructor(T: Occupation, at: readonly [number, number], readonly open: boolean) {
     super(T); const g = T.g, r = onRoad(g, at[0], at[1], 4), w = g.world.nearestRoad(at[0], at[1], 260, 4)?.road.w ?? 7, W = (this.W = Math.min(9, w)); this.x = r.x; this.z = r.z; this.y = g.world.floorAt(r.x, r.z); this.yaw = r.yaw; this.id = `post${at[0]}`; this.k = open ? 1 : 0;
     const o = this.root, l = Math.round((W - 3.1) * 2) / 2; o.position.set(this.x, this.y, this.z); o.rotation.y = this.yaw; const put = (q: THREE.Object3D, x: number, z: number, yaw = 0) => { const [X, Z] = this.at(x, z); q.position.set(x, g.world.floorAt(X, Z) - this.y, z); q.rotation.y = yaw; o.add(q); return q; };
-    const b = put(barrier(l), -W / 2 + 0.35, 0), stripes = [b.children[1], b.children[2]]; this.pole.position.y = 1.02; for (const s of stripes) { s.position.y = -1.02; this.pole.add(s); } b.add(this.pole); const ux = W / 2 - 1.2; put(sandbags(5), ux, 0); put(horn(), W / 2 + 0.1, 1.3, 0.4); this.mouth.set(...this.world(W / 2, 1.3, 4)); const light = put(lamp(), ux - 0.5, 0); light.position.y += 0.94;
+    const b = put(barrier(l), -W / 2 + 0.35, 0), stripes = [b.children[1], b.children[2]]; this.pole.position.y = 1.02; for (const s of stripes) { s.position.y = -1.02; this.pole.add(s); } b.add(this.pole); const ux = W / 2 - 1.2; put(sandbags(5), ux, 0); put(horn(), W / 2 + 0.1, 1.3, 0.4); this.mouth.set(...this.world(W / 2, 1.3, 4)); this.light = put(lamp(), ux - 0.5, 0); this.light.position.y += 0.94;
     if (!open) put(desk(), ux, 1.35, Math.PI); this.desk.set(...this.world(ux - 0.2, 1, 0.9));
     this.spots = [[-W / 2 + 0.35 + l + 0.35, 0.8, Math.PI], [ux + 0.1, 0.72, 0], [-W / 2 + 1.4, -2.6, Math.PI]]; g.scene.add(o); g.engine.adopt(o);
     this.block(-W / 2 + 0.35, 0, 0.3, 0.5, 0.3); this.block(ux, 0, 1.25, 0.45, 0.2); if (!open) this.block(ux, 1.35, 0.43, 0.38, 0.25); this.barL = l; this.shut();
     const A = T.amb; A.keepOff(this.id, { x: this.x, z: this.z, r: 4.2 }); if (open) this.neighbours(); else for (const [x, z, y] of this.spots) this.men.push(new Soldier(g, ...this.at(x, z), this.yaw + y));
   }
-  private barL: number;
+  private barL: number; private light: THREE.Object3D;
   private at(x: number, z: number): [number, number] { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return [this.x + c * x + s * z, this.z - s * x + c * z]; }
   private world(x: number, z: number, up: number): [number, number, number] { const [X, Z] = this.at(x, z); return [X, this.T.g.world.floorAt(X, Z) + up, Z]; }
   private block(x: number, z: number, hx: number, hy: number, hz: number) { const [X, y, Z] = this.world(x, z, hy); this.cols.push(this.T.g.physics.staticBox(X, y, Z, hx, hy, hz, this.yaw)); }
@@ -31,7 +31,7 @@ export class Post extends Party {
   /** Where the hero is, seen from the post: x across the road, z along it. */
   private seen() { const p = this.T.g.player.position, dx = p.x - this.x, dz = p.z - this.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { u: c * dx - s * dz, v: s * dx + c * dz }; }
   override update(dt: number) {
-    const to = this.open || this.openT > 0 ? 1 : 0; this.openT -= dt; if (this.k !== to) { this.k += Math.max(-dt * 0.8, Math.min(dt * 0.8, to - this.k)); this.shut(); } const e = this.k * this.k * (3 - 2 * this.k); this.pole.rotation.z = e * TALL; if (!this.open) super.update(dt);
+    this.light.visible = (this.T.g.engine.uniforms.gNight.value as number) > 0.15; const to = this.open || this.openT > 0 ? 1 : 0; this.openT -= dt; if (this.k !== to) { this.k += Math.max(-dt * 0.8, Math.min(dt * 0.8, to - this.k)); this.shut(); } const e = this.k * this.k * (3 - 2 * this.k); this.pole.rotation.z = e * TALL; if (!this.open) super.update(dt);
   }
   protected calm() {
     const T = this.T, g = T.g, { u, v } = this.seen(), near = Math.abs(u) < this.W / 2 + 8 && Math.abs(v) < 12, was = this.side, [gate] = this.up; /* he may come round to the table, but not go on from there */ this.side = !near ? 0 : Math.abs(v) > 3.2 ? Math.sign(v) : was; if (!near) { for (const m of this.up) m.n.faceTo(null); return; } if (T.strict) return;
@@ -43,7 +43,7 @@ export class Post extends Party {
   pass() { this.told = this.T.g.time; this.openT = 14; this.T.g.audio.play('gear', { pos: this.desk, vol: 0.5 }); }
   protected home() { let there = true; this.men.forEach((m, i) => { if (m.down || m.gone) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); if (Math.hypot(m.pos.x - x, m.pos.z - z) > 0.7) { there = false; if (this.t % 6 < 0.05) void m.n.walkTo(x, z, { stop: 0.4 }); } else { const y = this.yaw + this.spots[i][2]; m.n.faceTo(new THREE.Vector3(m.pos.x + Math.sin(y) * 5, m.pos.y, m.pos.z + Math.cos(y) * 5)); } }); return there; }
   /** At once back at their places, while the screen is black. */
-  place() { this.men.forEach((m, i) => { if (m.gone || m.down) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); m.pos.set(x, this.T.g.world.floorAt(x, z), z); m.n.yaw = this.yaw + this.spots[i][2]; }); this.set('calm'); }
+  place() { this.men.forEach((m, i) => { if (m.gone || m.down) return; const [x, z] = this.at(this.spots[i][0], this.spots[i][1]); m.pos.set(x, this.T.g.world.floorAt(x, z), z); m.n.yaw = this.yaw + this.spots[i][2]; }); this.set('calm'); this.side = 0; }
   /** A free place on the road, some steps before the pole. */
   get before() { const [x, z] = this.at(0.3, 5.5); return { x, z, yaw: this.yaw }; }
   override remove() { super.remove(); const g = this.T.g, w = g.physics.world; for (const c of this.cols) w.removeCollider(c, false); if (this.bar) w.removeCollider(this.bar, false); this.cols = []; this.bar = null; this.root.removeFromParent(); this.T.amb.keepOff(this.id, null); }
