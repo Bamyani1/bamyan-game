@@ -12,7 +12,7 @@ export class Eyes {
   list: Eye[] = []; ear = 0; hot = 0; found = 0; private t = 0; private best: Eye | null = null; private gone = 0; private shotT = 0; private left = 0; private rate = 0; private told = false; private lines: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; busy = false; onFound: () => void = () => {};
   constructor(private m: Run) {}
   private sees(e: Eye) {
-    const P = this.m.g.player, p = e.at(); if (!p) return 0; const d = flat(p, P.position), low = P.crouching, far = e.far * (low ? 0.6 : 1); if (d > far || (d > 2 && Math.abs(wrap(Math.atan2(P.position.x - p.x, P.position.z - p.z) - e.yaw())) > e.half)) return 0; a.copy(p).setY(p.y + (e.up ?? 1.6)); b.copy(P.position).setY(P.position.y + (low ? 0.7 : 1.3)); c.subVectors(b, a); const l = c.length(); c.divideScalar(l || 1); a.addScaledVector(c, 0.5);
+    const P = this.m.g.player, p = e.at(); if (!p) return 0; const d = flat(p, P.position), low = P.crouching, far = e.far * (low ? 0.6 : 1); if (d > far || (d > (low ? 0.9 : 2) && Math.abs(wrap(Math.atan2(P.position.x - p.x, P.position.z - p.z) - e.yaw())) > e.half)) return 0; a.copy(p).setY(p.y + (e.up ?? 1.6)); b.copy(P.position).setY(P.position.y + (low ? 0.7 : 1.3)); c.subVectors(b, a); const l = c.length(); c.divideScalar(l || 1); a.addScaledVector(c, 0.5);
     if (this.m.g.physics.raycast(a, c, Math.max(0.1, l - 0.9), SOLID)) return 0; const v = Math.hypot(P.velocity.x, P.velocity.z); return (1.5 - d / far) * (low ? (v < 0.3 ? 0.25 : 0.7) : v < 0.3 ? 0.9 : 1.5);
   }
   /** Something else has found him: the light on the bridge. */
