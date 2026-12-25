@@ -171,14 +171,14 @@ export interface MissionInfo { id: string; title: string; dari: string; sub: str
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
 export interface AudioApi {
-  play(name: string, o?: SoundOpts): void;
+  play(name: string, o?: SoundOpts): void; /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
   music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
   duck(on: boolean): void;
   /** the car radio plays: the score is silent */ radio(on: boolean): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
-  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf'): Promise<void>;
 }
 
 export interface HeritageApi {
