@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type RAPIER_T from '@dimforge/rapier3d-compat';
 import type { Game, Surface, Vehicle, VehicleAi, VehicleKind, VehicleSpawn } from '../core/types';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
+import { cabinOf, doorOf, seatAt } from './riders';
+import type { Cabin } from '../actors/board';
 import { BASE, SPECS, GRIP, SLIP, clamp, wrap, type Look, type Spec } from './specs';
 import { TURNS, Visual, type Model, type Models } from './model';
 import type { Rig } from '../actors/rig';
@@ -10,7 +12,7 @@ import type { Fx } from './fx';
 import type { Path, Roads } from './roads';
 import type { Brain } from './ai';
 import type { Tank } from './fuel';
-import { CRANKS, TURN, WIND, gripAt, pedalAt, pegAt, type Pose } from './riders';
+import { CRANKS, TURN, WIND, floorAt, gripAt, pedalAt, pegAt, type Pose } from './riders';
 import { shared } from '../actors/shared';
 import { prop } from './stand';
 import { Trailer } from './trailer';
@@ -32,8 +34,9 @@ export class Car implements Vehicle {
     this.pose(o.x, o.z, o.yaw ?? 0, this.cp, this.cq, o.y); this.axes(); this.cp.y += 0.03; this.pp.copy(this.cp); this.pq.copy(this.cq); const W = g.physics.world, M = this.model;
     const w = M.hw * 2, l = M.hl * 2, h = M.box.max.y, m = S.mass; const I = { x: (m / 12) * (h * h * 0.6 + l * l), y: (m / 12) * (w * w + l * l), z: (m / 12) * (w * w + h * h * 0.6) * (S.bike ? 6 : 1.25) };
     this.body = W.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(this.cp.x, this.cp.y, this.cp.z).setRotation(this.cq).setCcdEnabled(true).setAngularDamping(0.45).setLinearDamping(0).setAdditionalMassProperties(m, { x: 0, y: S.comY, z: S.comZ }, I, ID));
-    const hx = M.hw - 0.03, z0 = M.box.min.z, z1 = M.box.max.z, cl = S.clear, bt = S.belt, p: number[] = []; const ring = (y: number, zx0: number, zx1: number, k: number) => p.push(hx * k, y, zx0, -hx * k, y, zx0, hx * k, y, zx1, -hx * k, y, zx1); ring(cl, z0 * 0.7, z1 * 0.72, 0.85); ring(cl + 0.24, z0, z1, 1); ring(bt, z0, z1 * 0.98, 1); const top: number[] = []; const [c0, c1] = S.cabin; for (const [y, e, k] of [[bt - 0.05, 0, 1], [h, 0.18, 0.86]] as const) for (const s of [1, -1]) top.push(s * hx * k, y, c0 + e, s * hx * k, y, c1 - e * 2.6);
-    for (const pts of S.bike ? [p] : [p, top]) { const ds = RAPIER.ColliderDesc.convexHull(new Float32Array(pts)); if (!ds) continue; const col = W.createCollider(ds.setDensity(0).setFriction(0.28).setRestitution(0.22).setCollisionGroups(groups(G.VEHICLE, 0xffff)).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(m * 25), this.body); this.cols.push(col); g.physics.owners.set(col.handle, this); }
+    const hx = S.open ?? M.hw - 0.03, z0 = M.box.min.z, z1 = M.box.max.z, hw = M.hw - 0.02, cl = S.clear, bt = S.belt, p: number[] = []; const ring = (y: number, zx0: number, zx1: number, k: number) => p.push(hx * k, y, zx0, -hx * k, y, zx0, hx * k, y, zx1, -hx * k, y, zx1); ring(cl, z0 * 0.7, z1 * 0.72, 0.85); ring(cl + 0.24, z0, z1, 1); ring(bt, z0, z1 * 0.98, 1); const top: number[] = []; const [c0, c1] = S.cabin; for (const [y, e, k] of [[bt - 0.05, 0, 1], [h, 0.18, 0.86]] as const) for (const s of [1, -1]) top.push(s * hx * k, y, c0 + e, s * hx * k, y, c1 - e * 2.6);
+    const axles = S.open ? [true, false].map((f) => { const q = M.wheels.filter((e) => e.front === f), z = q[0].pos.z, r = q[0].r; return [z - r * 0.8, z + r * 0.8].flatMap((e) => [r * 0.9, r * 1.95].flatMap((y) => [-hw, y, e, hw, y, e])); }) : [];
+    for (const pts of S.bike ? [p] : [p, top, ...axles]) { const ds = RAPIER.ColliderDesc.convexHull(new Float32Array(pts)); if (!ds) continue; const col = W.createCollider(ds.setDensity(0).setFriction(0.28).setRestitution(0.22).setCollisionGroups(groups(G.VEHICLE, 0xffff)).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(m * 25), this.body); this.cols.push(col); g.physics.owners.set(col.handle, this); }
     this.vc = W.createVehicleController(this.body); this.vc.indexUpAxis = 1; this.vc.setIndexForwardAxis = 2; const ws = M.wheels;
     if (S.bike) { const f = ws.findIndex((q) => q.front), r = ws.findIndex((q) => !q.front); for (const [i, front] of [[f, true], [r, false]] as const) for (const s of [1, -1]) this.hubs.push({ x: s * TWIN, z: ws[i]?.pos.z ?? (front ? S.size[5] : S.size[6]), r: ws[i]?.r ?? S.size[3], front, vis: [i] }); } else ws.forEach((q, i) => this.hubs.push({ x: q.pos.x, z: q.pos.z, r: q.r, front: q.front, vis: [i] }));
     this.nw = this.hubs.length; this.tyres = new Tyres(this.hubs, S); const F = this.hubs.filter((q) => q.front), R = this.hubs.filter((q) => !q.front), zf = F.reduce((s, q) => s + q.z, 0) / F.length, zr = R.reduce((s, q) => s + q.z, 0) / R.length, sf = (S.comZ - zr) / (zf - zr); this.wb = zf - zr; this.zf = zf; this.zr = zr;
@@ -62,8 +65,8 @@ export class Car implements Vehicle {
   /** Bicycle without a street rider: only the pedals are drawn, turned by the road. */
   private cranks(dt: number, V: number) { this.stand = V < 0.6 ? this.stand + dt : 0; this.turns = (this.turns + 1 - ((V * dt) / 4.7) % 1) % 1; const st = Math.round(this.turns * TURN) % TURN, rest = (this.turns - Math.round(this.turns * TURN) / TURN) * 6.2832, D = this.vis.driver, S = this.spec.seat, y = CRANKS[0] - S[1], z = CRANKS[1] - S[2], c = Math.cos(rest), s = Math.sin(rest); /* between two pictures the cranks turn about their axle */ D.rotation.x = -rest; D.position.set(S[0], S[1] + y - (y * c + z * s), S[2] + z - (z * c - y * s)); if (this.pose1 === 1e4 + st) return; this.pose1 = 1e4 + st; this.vis.rider(this.x.models.riders.cranks(S, st)); }
   /** 0 riding, 1 the left foot stands on the ground */ foot = 0; /** somebody left the headlights on */ beam = false;
-  /** Two wheels: where the rider's foot (0 left, 1 right) goes, vehicle space. Left foot down when it stands. */
-  footAt(i: number, out: THREE.Vector3) { if (!this.spec.bike) return null; if (this.mute) pedalAt(i, this.turns, out); else pegAt(i, out); const f = i ? 0 : this.foot; if (f > 0.001) { out.lerp(a.set(this.mute ? 0.3 : 0.27, 0.09, this.spec.seat[2] + 0.14), f); out.x += 0.1 * Math.sin(f * Math.PI); } return out; }
+  /** Two wheels: where the rider's foot (0 left, 1 right) goes, vehicle space. Left foot down when it stands. In an open car: on the pedals. */
+  footAt(i: number, out: THREE.Vector3) { if (!this.spec.bike) return floorAt(this.look, i, this.spec.seat[0], out); if (this.mute) pedalAt(i, this.turns, out); else pegAt(i, out); const f = i ? 0 : this.foot; if (f > 0.001) { out.lerp(a.set(this.mute ? 0.3 : 0.27, 0.09, this.spec.seat[2] + 0.14), f); out.x += 0.1 * Math.sin(f * Math.PI); } return out; }
   /** Turns a direction with the bars. */
   barTurn(o: THREE.Vector3) { const f = this.model.fork; return f ? o.applyAxisAngle(f.axis, this.steer) : o; }
   handAt(i: number, out: THREE.Vector3) { const o = gripAt(this.look, i, out), f = this.model.fork; return o && f ? this.barTurn(o.sub(f.pos)).add(f.pos) : o; }
@@ -85,8 +88,8 @@ export class Car implements Vehicle {
     const lv = B.linvel(), av = B.angvel(), r = B.rotation(); q1.set(r.x, r.y, r.z, r.w); this.fwd.set(0, 0, 1).applyQuaternion(q1); this.left.set(1, 0, 0).applyQuaternion(q1); this.up.set(0, 1, 0).applyQuaternion(q1); this.vel.set(lv.x, lv.y, lv.z); const v = (this.speed = this.vel.dot(this.fwd)), side = this.vel.dot(this.left), sp = this.vel.length(); this.yawRate = av.x * this.up.x + av.y * this.up.y + av.z * this.up.z; this.yaw = Math.atan2(this.fwd.x, this.fwd.z);
     const t = B.translation(); if (!Number.isFinite(t.x + t.y + t.z)) { const p = this.position; this.place(p.x, p.z, this.yaw || 0); return; }
     if (this.n % (this.driver === 'player' ? 5 : 17) === 0) { const dk = this.x.roads.deck(t.x, t.z); this.surface = dk !== null && t.y > dk - 0.6 ? 'wood' : this.x.g.world.surfaceAt(t.x, t.z); const hh = this.x.g.world.heightAt(t.x, t.z); if (t.y < hh - 0.7 && dk === null) { this.place(t.x, t.z, this.yaw, undefined, 0.3); return; } }
-    const [mu0, drag] = GRIP[this.surface]; const X = this.box, snow = this.x.g.sky.lie ?? 0, mu = mu0 * S.grip * this.x.g.sky.grip(this.surface) * (X?.grip ?? 1) * (1 - 0.14 * clamp(snow * 2, 0, 1)) /* nobody here has winter tyres */; if (this.driver === 'player' && this.n % 2 === 0) this.ruts(); const V = Math.abs(v);
-    const firm = this.surface === 'asphalt' || this.surface === 'wood', tyre = snow > 0.3 ? SLIP.snow : firm ? SLIP.firm : SLIP.loose;
+    const [mu0, drag] = GRIP[this.surface], firm = this.surface === 'asphalt' || this.surface === 'wood'; const X = this.box, snow = this.x.g.sky.lie ?? 0, mu = mu0 * S.grip * this.x.g.sky.grip(this.surface) * (X?.grip ?? 1) * (firm ? 1 : S.loose ?? 1) * (1 - 0.14 * clamp(snow * 2, 0, 1)) /* nobody here has winter tyres */; if (this.driver === 'player' && this.n % 2 === 0) this.ruts(); const V = Math.abs(v);
+    const tyre = snow > 0.3 ? SLIP.snow : firm ? SLIP.firm : SLIP.loose;
     // steering: full lock when slow; when fast as much as the front tyres can use, plus countersteer once the tail is out
     const lim = Math.min(S.steer, Math.atan((this.wb * mu * 9.81) / Math.max(1, v * v)) + tyre[0] * (S.bike ? 0.6 : 1) * clamp((V - 3) / 6, 0, 1)); const slipA = V > 4 ? Math.atan2(side, V) : 0; this.slip = slipA; let want = C.steer * lim; if (this.driver === 'player' && V > 6 && v > 0 && !C.hand) want += Math.sign(slipA) * clamp((Math.abs(slipA) - tyre[0] * 0.8) * 0.9, 0, 0.4); want = clamp(want, -S.steer, S.steer); const back = Math.abs(want) < Math.abs(this.steer), rate = clamp(lim * (S.bike ? 3 : 7), 0.45, 2.6) * (back ? 1.6 : 1) * (S.mass > 3000 ? 0.6 : 1) * dt; this.steer += clamp(want - this.steer, -rate, rate);
     // drive line: the engine follows the pedal, the gear decides how hard it can pull
@@ -166,8 +169,11 @@ export class Car implements Vehicle {
   sync(alpha: number) {
     if (!this.kin) { const t = this.body.translation(), r = this.body.rotation(); this.cp.set(t.x, t.y, t.z); this.cq.set(r.x, r.y, r.z, r.w); } this.root.position.lerpVectors(this.pp, this.cp, alpha); this.root.quaternion.slerpQuaternions(this.pq, this.cq, alpha); if (this.spec.bike) this.root.quaternion.multiply(q2.setFromAxisAngle(ZA, -(this.leanP + (this.lean - this.leanP) * alpha))); this.position.copy(this.root.position); this.root.updateMatrixWorld();
   }
-  /** front doors, left and right: 1 to open, 0 to shut */ door = [0, 0];
-  private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 2; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door_open', { pos: this.position, vol: 0.8 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
+  /** the four doors, front left and right, behind left and right: 1 to open, 0 to shut */ door = [0, 0, 0, 0]; private rooms: (Cabin | null)[] = [];
+  /** For whoever gets in, by seat (seatAt): actors/board.ts. Nothing for what one sits astride. */
+  cabin(k = 0) { if (this.spec.bike || this.kind === 'zarang') return null; if (this.rooms[k] !== undefined) return this.rooms[k]; const at = seatAt(this.look, this.spec, k), row = k > 1 ? 2 : 0, i = (s: number) => row + (s > 0 ? 0 : 1); return (this.rooms[k] = at && { root: this.root, ...cabinOf(this.look, this.spec, this.model, k), open: (s) => this.vis.open[i(s)], move: (s, o) => { this.door[i(s)] = o ? 1 : 0; } }); }
+  /** The door to that seat, 0 to 3. */ way(k: number) { const at = seatAt(this.look, this.spec, k); return at && doorOf(this.spec, k, at); }
+  private swing(dt: number) { const o = this.vis.open; for (let i = 0; i < 4; i++) { const w = this.door[i]; if (o[i] === w) continue; if (!o[i]) this.x.g.audio.play('door_open', { pos: this.position, vol: 0.8 }); o[i] = w > o[i] ? Math.min(w, o[i] + dt / 0.3) : Math.max(w, o[i] - dt / 0.26); if (!o[i]) this.x.g.audio.play('door', { pos: this.position }); } }
   /** wet earth on the lower body, 0 to 1 */ mud = 0; /** how much of the snow that lies everywhere is off this vehicle, 0 to 1 */ bare = -1;
   /** Mud flies up from wet ground, dries to dust and washes off in rain and water. Snow stays on what is parked and blows off what drives. */
   private soil(dt: number, V: number) {
@@ -186,8 +192,8 @@ export class Car implements Vehicle {
     if (dt <= 0 || D > 320) return; this.effects(dt, D, asleep);
   }
   /** the lamp bits of this frame, for the arrows on the dashboard */ blinking = 0; /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6; /** how the people inside lean */ sway = new Sway(); hands: Hands | null = null;
-  /** The player's hands go along with the wheel. */
-  hold(r: Rig, root: THREE.Object3D, dt: number) { const w = this.model.wheel; if (!w || this.spec.bike || this.kind === 'zarang') return false; (this.hands ??= new Hands()).update(dt, this.steer * TURNS); this.hands.hold(r, w, this.root, root); r.roll = this.sway.x * -0.8; r.bend = this.sway.z * 0.8; return true; }
+  /** The player's hands go along with the wheel; in an open car his feet are on the pedals. */
+  hold(r: Rig, root: THREE.Object3D, dt: number) { const w = this.model.wheel; if (!w || this.spec.bike || this.kind === 'zarang') return false; (this.hands ??= new Hands()).update(dt, this.steer * TURNS); this.hands.hold(r, w, this.root, root); r.roll = this.sway.x * -0.8; r.bend = this.sway.z * 0.8; for (let i = 0; i < 2; i++) if (this.footAt(i, a)) { this.root.localToWorld(a); root.worldToLocal(r.footT[i].copy(a)); r.footW[i] = 1; } return true; }
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0; private blinkT = 0;
   /** Lamp bits for the shader: 2 left indicator, 4 right, 8 reverse. The player's indicator follows a held steering key at town speed. */
   private signals(dt: number, V: number) {
