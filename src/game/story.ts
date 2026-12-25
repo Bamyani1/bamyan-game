@@ -205,7 +205,7 @@ const dust: Mission = {
 /* 5 */
 const WATCH: Pair[] = [['Who is there?', 'کی است آنجا؟'], ['Hey, you! Stop!', 'او بچه! ایستاد شو!'], ['It is the driver! Get him!', 'همو دریور است! بگیرینش!']];
 /** On a cut: on his feet again at once, whatever the last blow did to him. */
-export const upright = (n: Npc) => { const q = n as unknown as { downT: number; stun: number; kx: number; kz: number; rig: { stop(u?: boolean, fade?: number): void } | null }; if (n.down) return; q.downT = q.stun = q.kx = q.kz = 0; void n.play(null); q.rig?.stop(undefined, 0.01); };
+export const upright = (n: Npc) => { const q = n as unknown as { downT: number; stun: number; /** until his back meets the ground: then he is laid flat */ thud: number; kx: number; kz: number; rig: { stop(u?: boolean, fade?: number): void } | null }; if (n.down) return; q.downT = q.stun = q.thud = q.kx = q.kz = 0; void n.play(null); q.rig?.stop(undefined, 0.01); };
 /** A guard with eyes, ears and a short round. */
 function guards(m: Run) {
   const g = m.g, P = g.player, eye = new THREE.Vector3(), chest = new THREE.Vector3(), dir = new THREE.Vector3(); const crew: { n: Npc; post: ReturnType<typeof spot>; sus: number; t: number; look: number; walk: boolean }[] = []; let top = 0;
