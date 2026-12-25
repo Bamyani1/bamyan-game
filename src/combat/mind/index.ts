@@ -16,14 +16,14 @@ const mid = V();
 export class Minds implements Stage {
   readonly men: Mind[] = []; readonly squads: Squad[] = []; readonly fair: Fair; rules: Rules = { ...RULES }; ground: Ground; private set0: Partial<Rules> = {}; private lost = 0; private hard: Hard = LEVELS.normal; private cars = new Map<object, { x: number; z: number; moving: boolean }>(); private carT = 0; private seen = new Set<Fighter>(); private place: { x: number; z: number; r: number; till: number } | null = null;
   /** Milliseconds a frame for the map and all ways. */ budget = 0.9;
-  constructor(private world: World, private combat: Combat) { this.ground = world.ground; this.fair = new Fair(this); combat.onNoise((at, loud, by) => { if (by === this.fighters.player) this.follow(); this.hear(at, loud, by); }); }
+  constructor(private world: World, private combat: Combat) { this.ground = world.ground; this.fair = new Fair(this); this.ease(0); combat.onNoise((at, loud, by) => { if (by === this.fighters.player) this.follow(); this.hear(at, loud, by); }); }
   get fighters() { return this.combat.fighters; } time() { return this.world.time(); } wall(a: V3, b: V3) { return this.world.wall(a, b); } camera() { return this.world.camera(); } flying() { return this.combat.flying; } random() { return this.world.random?.() ?? Math.random(); }
 
   // ---- for missions ----
   /** Rules of this fight; what is not named stays as it is in RULES. */
   set(o: Partial<Rules>, tries = 0) { this.set0 = o; this.hard = this.world.level?.() ?? this.hard; this.ease(tries); }
   /** How often he has lost here: from the third try on they aim later, hit less, and one at a time. */
-  ease(tries: number) { this.lost = tries; const k = Math.min(3, Math.max(0, tries - 1)), r = { ...RULES, ...this.set0 }, h = this.hard; this.rules = { ...r, most: Math.max(1, r.most + h.most - +(k > 0)), hit: r.hit * h.hit * (1 - 0.2 * k), react: r.react * h.react * (1 + 0.2 * k), gap: r.gap * h.gap * (1 + 0.25 * k), harm: r.harm * h.harm }; }
+  ease(tries: number) { this.lost = tries; const k = Math.min(3, Math.max(0, tries - 1)), r = { ...RULES, ...this.set0 }, h = this.hard; this.rules = { ...r, most: Math.max(1, r.most + h.most - +(k > 0)), hit: r.hit * h.hit * (1 - 0.2 * k), react: r.react * h.react * (1 + 0.2 * k), gap: r.gap * h.gap * (1 + 0.25 * k), harm: r.harm * h.harm, mates: r.mates * h.mates * (1 + 0.15 * k), ends: r.ends * h.ends }; }
   add(s: Soldier, o: Join = {}): () => void {
     const m = new Mind(this, s, o.round); const name = o.squad ?? '';
     let q = this.squads.find((c) => c.side === s.side && c.name === name && (name || (c.up.length < 8 && flat(c.middle(mid), s.position) < 35))); if (!q) this.squads.push((q = new Squad(this, s.side, name))); m.squad = q; q.add(m, o.leader); this.men.push(m);
@@ -33,7 +33,7 @@ export class Minds implements Stage {
   remove(s: Soldier) { const i = this.men.findIndex((m) => m.s === s); if (i < 0) return; const [m] = this.men.splice(i, 1); m.squad.drop(m); if (!m.squad.men.length) this.squads.splice(this.squads.indexOf(m.squad), 1); this.fair.free(s); }
   of(s: Soldier) { return this.men.find((m) => m.s === s); }
   /** Nobody left; for the end of a mission. */
-  clear() { for (const m of [...this.men]) this.remove(m.s); this.squads.length = 0; this.aimed = this.place = null; this.set0 = {}; this.ease(0); }
+  clear() { for (const m of [...this.men]) this.remove(m.s); this.squads.length = 0; this.aimed = this.place = null; this.fair.over(); this.set0 = {}; this.ease(0); }
   /** A noise that is no shot: a stone, a door, a bark. */
   hear(at: V3, loud: number, by: Fighter | null = null) { for (const m of this.men) m.hear(at, loud, by); }
   /** Everybody of this side knows that he is there. */
