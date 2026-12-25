@@ -153,17 +153,17 @@ const CARD_FRAG = /* glsl */ `
     vec2 g = vCard / vec2(2. * tr.x, tr.y) * size, gx = dFdx(g), gy = dFdy(g); float lod = clamp(.5 * log2(max(dot(gx, gx), dot(gy, gy))) - .6, 0., 4.); vec2 e = 1.5 / size;
     vec2 t = s; float dp = 0.; for (int i = 0; i < 2; i++) { float d = textureLod(tNrm, c + clamp(inPic(t), e, 1. - e) * uPic, lod).a * 2. - 1.; t = s + p * d; dp = d; }
     vec2 o = inPic(t); if (o.x < 0. || o.y < 0. || o.x > 1. || o.y > 1.) discard; vec2 at = c + clamp(o, e, 1. - e) * uPic; vec4 tx = textureLod(tCol, at, lod); cardN = textureLod(tNrm, at, lod).xyz * 2. - 1.;
-    cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
-    fruit = ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(1.45, 1., solid); /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ float far = smoothstep(0., .5, lod); haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < mix(.3, .06, far)) discard; haze = mix(1., haze, far);
+    cardLeaf = 1. - smoothstep(.5, .68, tx.b / max(tx.g, 1e-3)); float stems = 1. - pow(1. - min(tx.a, 1.), 1.5); /* how much of this pixel the stems of a clump cover: from afar the ground shows between them */ if (tx.a > .12) tx.a = mix(min(1., tx.a * 2.2), tx.a, cardLeaf); /* thin stems stay whole */
+    fruit = ${FRUIT('tr.y')}; bool twig = false; float haze = 1.; { float b = bareOf(vWay.w, fruit); if (b > .01 && (tx.a < .3 || sh3(floor(vec3(vCard, vWay.w * 9.) * 7. / exp2(floor(lod))) + 50.) <= b * 1.01)) { /* the bare tree behind the fallen leaves */ vec4 bt = textureLod(tBare, c + clamp(inPic(s), e, 1. - e) * uPic, max(0., lod + log2(float(textureSize(tBare, 0).x) / float(textureSize(tCol, 0).x)))); bt = vec4(bt.r * vec3(1.16, .99, .72), bt.g); float solid = smoothstep(.72, .97, bt.a); bt.rgb *= mix(mix(.95, 1.45, smoothstep(0., 1.5, lod)), 1., solid) /* close by as dark as the twigs of the near trees */; /* bt.a: how much of this pixel twigs cover. Far away that much of the crown is laid over what lies behind it, as a thin haze: drawing some pixels and leaving others out broke the crown into flecks. The shadow keeps an even pattern of pixels. */ haze = 1. - pow(1. - min(bt.a, 1.), 2.1) /* denser than one crown is: the nearest one hides those behind it, and in a belt they add up */; if (haze < .06) discard;
       #ifndef STANDARD
       if (haze < ign(gl_FragCoord.xy + vec2(37., 11.))) discard;
       #endif
       twig = true; cardLeaf = 0.; tx = vec4(bt.rgb / max(bt.a, .05), 1.); } }
     float mag = max(1., 1. / max(1e-3, sqrt(max(dot(gx, gx), dot(gy, gy))))); float a = clamp((tx.a - .5) * mag + .5, 0., 1.);
     #ifdef ALPHA_TO_COVERAGE
-    a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (twig) a = haze; if (a < .08) discard;
+    a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (twig) a = haze; else a = min(a, mix(stems, 1., cardLeaf)); if (a < .08) discard;
     #else
-    if (a * (1. + .25 * lod) < mix(.5, n2.y, .5)) discard; a = haze;
+    if (a * (1. + .25 * lod) < mix(.5, n2.y, .5)) discard; a = twig ? haze : mix(stems, 1., cardLeaf);
     #endif
     diffuseColor = vec4(tx.rgb * diffuseColor.rgb, a);
     #ifdef STANDARD
