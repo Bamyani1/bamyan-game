@@ -22,7 +22,7 @@ const HIP: Pose = [0.1, -0.082, 0.36, 1, 2.5, -2],
   SIGHTS: Pose = [0, 0, 0.27, 0, 0, 0],
   CROUCH: Pose = [0.085, -0.092, 0.33, 0.5, 5, 7],
   SPRINT: Pose = [0.11, -0.17, 0.33, 2, 48, 14],
-  LOAD: Pose = [0.085, -0.045, 0.37, 5, 7, 9],
+  LOAD: Pose = [0.09, -0.055, 0.37, 5, 7, 9],
   WALL: Pose = [0.1, -0.12, 0.28, -25, 14, 6];
 /** The front post is made twice as wide: at this size of picture it would be a line of one pixel. */
 const post = (g: THREE.BufferGeometry) => {
