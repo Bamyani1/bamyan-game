@@ -215,16 +215,6 @@ def chirps():
     pack('bird_lark', [lark(i) for i in range(5)], -26); pack('bird_sparrow', [sparrow(i) for i in range(5)], -26); pack('bird_magpie', [magpie(i) for i in range(3)], -26)
 
 
-def radio():
-    """A small transistor radio playing a short original dambura tune."""
-    from music import Piece, A1, B1, B2, P68
-    p = Piece('radio', 16, 6, 290, 71); p.name = 'radio'
-    for i, ph in enumerate([A1, B1, A1, B2]):
-        for j, b in enumerate(ph): p.strum(i * 4 + j, b, P68, vol=.9)
-        for j in range(4): p.drums(i * 4 + j, [(0, 'D', 1), (3, 'T', .7), (5, 'k', .4)])
-    p.lead(4, B1, 'ghay', 12, .8); p.lead(12, B2, 'ghay', 12, .8); p.flush(); m = sum(x.sum(1) * db(l - lufs(x)) for l, x in ((-20, p.st['dambura']), (-24, p.st['drum']), (-22, p.st['ghay']))); m = loopfilt(loopfilt(m, 'high', 520, 3), 'low', 3100, 3); m = np.tanh(m * 5) + .012 * noise_loop(len(m) / SR, 3, lambda f: (f > 400) * (f < 5000) * 1.0)[:len(m)]; save('radio', level(m, -22), loop=True, kbps=48)
-
-
 def ui():
     st = lambda m, k='d', rr=0: string(m * 100, k, rr)
     def seq(notes, L, wet=.25):
@@ -241,6 +231,6 @@ def ui():
     y = np.zeros(n(.9)); put(y, burst(R(8), .25, 1500, 7000, .06, .05), 0, .4); [put(y, coin(i), a, v) for i, (a, v) in enumerate(((.12, .7), (.19, .5), (.30, .8), (.36, .35)))]; pack('ui_pay', [fade(y, .002, .2)], -26)
 
 
-G_ = dict(engines=engines, vehicle=vehicle, foot=foot, nature=nature, life=life, radio=radio, ui=ui)
+G_ = dict(engines=engines, vehicle=vehicle, foot=foot, nature=nature, life=life, ui=ui)
 if __name__ == '__main__':
     for k in sys.argv[1:] or G_: G_[k]()

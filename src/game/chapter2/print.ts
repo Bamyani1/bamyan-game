@@ -1,3 +1,4 @@
+import { en, fa, type Words } from '../../core/read';
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import type { Run } from '../run';
@@ -25,7 +26,7 @@ export class Print {
     x.putImageData(im, p, p); const g = x.createRadialGradient(p + w * 0.98, p + h * 0.1, 0, p + w * 0.98, p + h * 0.1, w * 0.42); g.addColorStop(0, 'rgba(255,224,170,.34)'); g.addColorStop(1, 'rgba(255,224,170,0)'); x.fillStyle = g; x.fillRect(p, p, w, h); x.strokeStyle = 'rgba(248,236,206,.5)'; for (let i = 0; i < 9; i++) { x.lineWidth = 0.6 + r(); x.beginPath(); let a = p + r() * w, b = p + r() * h; x.moveTo(a, b); for (let k = 0; k < 4; k++) x.lineTo((a += (r() - 0.5) * 26), (b += r() * 46)); x.stroke(); } x.fillStyle = 'rgba(92,70,44,.85)'; x.font = '500 19px Kufi, sans-serif'; x.textAlign = 'right'; x.fillText(caption, p + w - 6, p * 2 + h - 7);
   }
   /** The hint on its upper edge, and how near he is, 0..1. */
-  tell(t: string, k: number) { if (t !== this.text) { this.text = t; this.tag.textContent = t; this.tag.append(document.createElement('i')); } this.tag.style.setProperty('--k', `${Math.round(k * 100)}%`); }
+  tell(w: Words, k: number, both: boolean) { const t = en(w); if (t !== this.text) { this.text = t; this.tag.textContent = t; if (both && fa(w)) { const f = document.createElement('span'); f.className = 'fa'; f.textContent = fa(w); this.tag.append('  ', f); } this.tag.append(document.createElement('i')); } this.tag.style.setProperty('--k', `${Math.round(k * 100)}%`); }
   /** A piece of the picture under a magnifying glass: around a point of the world, `k` of its height. */
   detail(g: Game, t: Stand, p: THREE.Vector3, k: number) {
     const s = this.el.querySelector('canvas')!, cam = new THREE.PerspectiveCamera(2 * Math.atan(t.share * Math.tan(THREE.MathUtils.degToRad(fovOf(t.zoom) / 2))) * THREE.MathUtils.RAD2DEG, t.shape), e = eyeOf(g, t); cam.position.copy(e); cam.lookAt(e.add(aimOf(t))); cam.updateMatrixWorld(); const v = p.clone().project(cam), h = (s.height - 52) * k, w = h * 0.86, x = 26 + (v.x * 0.5 + 0.5) * (s.width - 52) - w / 2, y = 26 + (0.5 - v.y * 0.5) * (s.height - 52) - h / 2;
@@ -38,5 +39,5 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export function judge(g: Game, t: Stand) {
   const c = g.camera, e = eyeOf(g, t), d = c.getWorldDirection(new THREE.Vector3()), dx = e.x - c.position.x, dz = e.z - c.position.z, f = dx * Math.sin(t.yaw) + dz * Math.cos(t.yaw), r = -dx * Math.cos(t.yaw) + dz * Math.sin(t.yaw), off = Math.hypot(dx, dz); const yaw = wrap(t.yaw - Math.atan2(d.x, d.z)), pitch = t.pitch - Math.asin(d.y), z = Math.log(Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(fovOf(t.zoom) / 2))); /* + = zoom in */
   const lim = 0.045 / Math.sqrt(t.zoom), q = (v: number, a: number, b: number) => Math.max(0, Math.min(1, 1 - (Math.abs(v) - a) / b)); const score = q(off, t.near, 16) * 0.5 + q(z, 0.09, 0.7) * 0.2 + q(Math.hypot(yaw, pitch), lim, 0.5) * 0.3;
-  const hint = Math.abs(yaw) > 0.7 ? (yaw < 0 ? 'Turn right' : 'Turn left') : off > t.near ? (Math.abs(f) > Math.abs(r) ? (f > 0 ? 'Closer' : 'Further back') : r > 0 ? 'More to the right' : 'More to the left') : Math.abs(z) > 0.09 ? (z > 0 ? 'Zoom in a little' : 'Zoom out a little') : Math.abs(yaw) > lim ? (yaw < 0 ? 'Turn right' : 'Turn left') : Math.abs(pitch) > lim ? (pitch > 0 ? 'Look higher' : 'Look lower') : ''; return { score, hint, good: !hint, off };
+  const hint: Words = Math.abs(yaw) > 0.7 ? (yaw < 0 ? ['Turn right', 'راست دور بخور'] : ['Turn left', 'چپ دور بخور']) : off > t.near ? (Math.abs(f) > Math.abs(r) ? (f > 0 ? ['Closer', 'نزدیک‌تر'] : ['Further back', 'پس‌تر']) : r > 0 ? ['More to the right', 'زیادتر به راست'] : ['More to the left', 'زیادتر به چپ']) : Math.abs(z) > 0.09 ? (z > 0 ? ['Zoom in a little', 'کمی نزدیک کن'] : ['Zoom out a little', 'کمی دور کن']) : Math.abs(yaw) > lim ? (yaw < 0 ? ['Turn right', 'راست دور بخور'] : ['Turn left', 'چپ دور بخور']) : Math.abs(pitch) > lim ? (pitch > 0 ? ['Look higher', 'بالاتر سیل کن'] : ['Look lower', 'پایین‌تر سیل کن']) : ''; return { score, hint, good: !hint, off };
 }

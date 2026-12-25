@@ -70,7 +70,7 @@ export class Day {
   private forget(p: Person) { delete this.deeds[this.key(p)]; }
   /** A night's sleep takes a little off every grudge; the last bit stays until he has said sorry. */
   private night() { const h = this.hour; if (this.last >= 0 && (h < this.last - 6 || (this.last < 5 && h >= 5 && h < 12))) for (const k in this.mem) if (this.mem[k] < -1) this.mem[k]++; this.last = h; }
-  label(p: Person | null) { return p && this.on && this.feel(p) < 0 ? 'Say sorry' : 'Greet'; }
+  label(p: Person | null): Pair { return p && this.on && this.feel(p) < 0 ? ['Say sorry', 'بخشش بخواه'] : ['Greet', 'سلام بده']; }
   /** What somebody answers, by the hour and by what they remember. */
   answer(p: Person, role: string): [string, Pair] {
     const s = this.amb.souls.find((q) => q.p === p), f = this.feel(p), h = this.hour, who = this.name(p, s) || WHO[role]; const told = this.heardOf(p), deed = this.deeds[this.key(p)]; if (told && f >= 0) return [who, told]; if (f < 0) { this.turn(p, 1); if (f === -1) this.forget(p); return [who, told ?? (f <= -2 ? (deed === 'car' && R() < 0.5 ? ['You hit me with your car. My leg still hurts.', 'مرا با موتر زدی. پایم هنوز درد می‌کند.'] : ['I remember you. Sorry is not enough.', 'تو یادم استی. به یک ببخشید نمی‌شود.']) : ['All right. I forgive you.', 'خیر است. بخشیدمت.'])]; }

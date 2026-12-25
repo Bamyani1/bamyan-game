@@ -24,6 +24,6 @@ export class End {
   /** Takes from the speed v of the player what would carry him over the line: less and less the nearer he is, as if he braked with `brake` m/s². True when something was taken. */
   hold(g: Game, x: number, z: number, v: { x: number; z: number }, brake: number) {
     let took = false; this.bare(x, z, (d, nx, nz) => { const out = v.x * nx + v.z * nz, can = Math.sqrt(2 * brake * Math.max(0, d - stay(z))); if (out <= can) return; v.x -= nx * (out - can); v.z -= nz * (out - can); took = true; });
-    if (took) { this.held = g.time; if (g.time - this.told > 20) { this.told = g.time; g.ui.toast('The map ends here', 'The valley goes on, the game does not. Turn back.'); } } return took;
+    if (took) { this.held = g.time; if (g.time - this.told > 20) { this.told = g.time; g.ui.toast(['The map ends here', 'نقشه اینجا خلاص می‌شود'], ['The valley goes on, the game does not. Turn back.', 'دره پیش می‌رود، بازی نی. پس بگرد.']); } } return took;
   }
 }

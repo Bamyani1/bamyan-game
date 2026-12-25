@@ -28,7 +28,7 @@ export interface Interactable {
   id: string;
   pos: V3 | (() => V3);
   r: number;
-  label: string;
+  label: Pair;
   /** Higher wins when several are in range. */
   priority?: number;
   enabled?: () => boolean;
@@ -144,22 +144,28 @@ export interface VehiclesApi {
   route(from: V3, to: V3): [number, number][];
 }
 
-export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: Pair; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
 export interface UiApi {
-  prompt(text: string | null, key?: string): void;
-  objective(text: string | null, detail?: string): void;
+  prompt(text: Pair | null, key?: string): void;
+  objective(text: Pair | null, detail?: Pair): void;
+  /** The goal on the screen is reached: a tick, then it makes room for the next one. */ did(): void;
+  /** Shows or hides how the goal is done, once that is known. */ hint(on: boolean): void;
+  /** The goal, its hint and its marker light up again. */ remind(): void;
+  /** One button to press now, in the middle below the hero. With `done` it goes with a tick. */ teach(text: Pair | null, done?: boolean): void;
+  /** The way to a far goal, on the ground and on the small map: along the roads (true), by these points, or none (false). null: only on the map, as between missions. */ way(w: boolean | [number, number][] | null): void;
+  /** Metres still to go to the goal, along its way; null without a place. */ far(): number | null;
   /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */
   say(speaker: string, text: string | Pair, dari?: string, secs?: number): Promise<void>;
   /** A word about what is happening right now: left out while somebody else is still speaking. */ remark(speaker: string, line: Pair): void;
-  toast(title: string, body?: string): void;
-  /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: string, body: string): void;
-  banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
-  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: string, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; key?: string; secs?: number }): Promise<void>;
+  toast(title: Pair, body?: Pair): void;
+  /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
+  banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<void>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   /** One big word in the middle for a moment: 3, 2, 1, go. */
   count(text: string, secs?: number): void;
-  meter(label: string | null, v?: number, max?: number): void;
+  meter(label: Pair | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
   letterbox(on: boolean): void;
   hud(on: boolean): void;
@@ -167,9 +173,9 @@ export interface UiApi {
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
   reset(): void;
   /** Other words for the line that is on the screen now. */
-  reword(text: string, dari?: string): void;
+  reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
-  hush(): void;
+  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
   /** The map in the corner; off where nobody could read one. A new mission has it back. */
@@ -183,17 +189,17 @@ export interface UiApi {
 }
 export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean;
   /** Story missions in order, for the map and the title screen. */
-  readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
-export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
+  readonly list: MissionInfo[]; /** why he is doing this, while a mission runs */ readonly why: Pair | null; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
+export interface MissionInfo { id: string; title: string; dari: string; sub: Pair; x: number; z: number; done: boolean; open: boolean }
 
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
 export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void; /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
-  /** the car radio plays: the score is silent */ radio(on: boolean): void;
+  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
   /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns'): Promise<void>;

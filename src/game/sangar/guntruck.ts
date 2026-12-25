@@ -12,6 +12,7 @@ import { flat, V, wrap } from './noise';
 import { mount } from './props';
 import type { Target } from './rifle';
 import { THEM } from './words';
+import { DO } from './missions/02_latif/words';
 type V3 = THREE.Vector3;
 const WARN = 1.7, SHOTS = 12, GAP = 0.095, HURT = 6, RANGE = 75, BARREL = new THREE.Vector3(0, 0.02, 1.24);
 const a = V(), b = V(), c = V(), d = V(), q0 = new THREE.Quaternion();
@@ -70,7 +71,7 @@ export class GunTruck implements Target {
 /** A gas bottle from the bolani stall. A bullet does the rest. */
 export class Bottle implements Target {
   gone = false; held = false; pos = V(); constructor(private m: Run, public o: THREE.Object3D, at: V3, private onBang: (p: V3) => void) {
-    const g = m.g; this.pos.copy(at); o.position.copy(at); g.scene.add(o); g.engine.adopt(o); g.interact.add({ id: 'bottle', pos: this.pos, r: 1.8, label: 'Take the gas bottle', priority: 4, enabled: () => !this.gone && !this.held && g.player.state === 'foot', run: () => { this.held = true; g.player.carry(o); g.audio.play('load_up', { pos: this.pos }); } }); m.after(() => { g.interact.remove('bottle'); if (this.held) g.player.carry(null); o.removeFromParent(); });
+    const g = m.g; this.pos.copy(at); o.position.copy(at); g.scene.add(o); g.engine.adopt(o); g.interact.add({ id: 'bottle', pos: this.pos, r: 1.8, label: DO.bottle, priority: 4, enabled: () => !this.gone && !this.held && g.player.state === 'foot', run: () => { this.held = true; g.player.carry(o); g.audio.play('load_up', { pos: this.pos }); } }); m.after(() => { g.interact.remove('bottle'); if (this.held) g.player.carry(null); o.removeFromParent(); });
   }
   /** Down at his feet. */
   put() { if (!this.held) return; const g = this.m.g, P = g.player, y = P.yaw, x = P.position.x + Math.sin(y) * 0.6, z = P.position.z + Math.cos(y) * 0.6; this.held = false; P.carry(null); g.scene.add(this.o); this.pos.set(x, g.world.floorAt(x, z, P.position.y + 0.6), z); this.o.position.copy(this.pos); this.o.rotation.set(0, y, 0); g.audio.play('load_down', { pos: this.pos }); }
