@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { combat } from '../../../../combat';
 import type { Pair } from '../../../../core/read';
 import type { Game, V3 } from '../../../../core/types';
 import { lathe, mats, mesh, once, Puffs } from '../../../life/things';
@@ -7,7 +8,7 @@ import { two } from '../../../story';
 import { joinWolf, type Gorgak, type Prey } from '../../../team/wolf';
 import { glowSample } from '../../glow';
 import type { TaleMission } from '../../info';
-import { GUN } from '../../keys';
+import { FRAG, GUN } from '../../keys';
 import { before, hideout, hideoutKit, inRoom, ROOM } from '../../pieces/hideout';
 import { flat, Lead, nest, Way, type Who } from '../../pieces/lead';
 import { samples } from '../../props';
@@ -77,7 +78,7 @@ const climb = (m: Run) => { stride(m, 2.3, 3.2); weather(m); };
 
 const M: TaleMission = {
   id: 's08_dust', ...MISSION, at: [START.x, START.z], hour: 12.4, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, sky: { season: 'autumn', weather: 'dust' },
-  tale: 'sangar', city: 'bamyan', order: 8, needs: ['s06_families', 's07_exchange'], hint: HINT, heroes: ['jan', 'latif'], keys: [[['C'], 'Sit down, everybody behind you too', ['B']], [['E'], 'Take, tie and pull the rope', ['Y']], ...GUN], warm: () => [...samples(), glowSample(), pole(), ...hideoutKit(), mesh(bell(), mats().steel), new Puffs(1, 0xb9a07a, 1, 1, 1, 0.5).o, new THREE.Sprite(veil())],
+  tale: 'sangar', city: 'bamyan', order: 8, needs: ['s06_families', 's07_exchange'], hint: HINT, heroes: ['jan', 'latif'], keys: [[['C'], 'Sit down, everybody behind you too', ['B']], [['E'], 'Take, tie and pull the rope', ['Y']], ...GUN, ...FRAG], warm: () => [...samples(), glowSample(), pole(), ...hideoutKit(), mesh(bell(), mats().steel), new Puffs(1, 0xb9a07a, 1, 1, 1, 0.5).o, new THREE.Sprite(veil())],
   steps: [
     { id: 'school', back: async (m) => { m.data.keep = { t: 0, shots: 0 }; await row(m, 0.62); }, enter: async (m) => {
       const g = m.g, P = g.player, d = D(m), L = d.lead, me = V(START.x, P.position.y, START.z), set = (i: number, x: number, z: number) => { const s = L.folk[i]; s.does = 'stand'; L.put(s, x, z, Math.atan2(me.x - x, me.z - z)); s.n.faceTo(me); return s.n; }; g.audio.music('tense'); L.back = 5.6; for (const s of L.folk) s.s -= 4.25; for (const s of L.folk.filter((q) => q.s > 0)) { const q = L.way.at(s.s); L.put(s, q.x, q.z, START.yaw - 1); } const w = set(0, me.x - 1.7, me.z - 0.4), l = set(LAST, me.x - 1.0, me.z + 1.7); set(1, me.x - 2.6, me.z + 1.0); P.teleport(me.x, me.z, Math.atan2(w.position.x - me.x, w.position.z - me.z), me.y); d.wolf.place(me.x + 1.4, me.z + 0.9, 3.6);
@@ -101,7 +102,7 @@ const M: TaleMission = {
     { id: 'patrol', back: async (m) => { await begin(m); camp(m, 2); }, enter: async (m) => {
       const g = m.g, P = g.player as Hero, d = D(m), [x, z] = POLES[2]; d.storm.steady(1); d.lead.rope(new Way([POLES[1], POLES[2]]), d.poles.top(1), d.poles.top(2)); const S = new Patrol(m, [[[-34, -12], [-9, -4.5], [6, 9]], [[-37, -9], [-12, 1], [-4, 14]], [[-41, -14], [-14, -9], [9, -12]], [[-45, -10], [-19, -5], [-8, 6]]].slice(m.tries > 2 ? 2 : 0).map((w) => w.map(([a, b], i) => ({ x: x + a, z: z + b, wait: i ? 3 : 5 })))); d.foes.push(...S.men); m.after(() => { d.foes.length = 0; }, true);
       let found = false; S.onFound = () => { found = true; }; chat(m, PATROL.heard); m.tip = TIP.fight; m.after(() => { m.tip = null; }, true); m.goal(...GOAL.still, { way: false, left: () => 0 }); m.mark('goal', () => d.poles.list[2].p, 'objective', MARK.pole(3)); m.teach('dust-still', GOAL.still[1], { when: () => !P.crouching && !found, done: () => P.crouching || found }); let t = 0, a = 0; await m.until((dt) => { t += dt; const n = S.near(P.position); if (a === 0 && t > 9) { a = 1; chat(m, PATROL.call1); } if (a === 1 && t > 15) { a = 2; chat(m, PATROL.call2); d.wolf.act('growl'); } return found || (t > 21 && (n < 9 || t > 34)); });
-      g.ui.unmark('goal'); g.audio.music('chase'); chat(m, PATROL.rope, PATROL.fight); m.teach('dust-aim', TEACH.aim); let left = -1, bite = 5; m.each((dt) => { if (S.left !== left) { left = S.left; if (left) m.goal(...GOAL.fight(left), { left: () => S.left, nudge: line(m, NUDGE.fight), way: false }); } if ((bite -= dt) < 0 && d.wolf.deed === 'heel') { const q = S.squad.alive.map((k) => k.n).sort((u, v) => flat(u.position, d.wolf.position) - flat(v.position, d.wolf.position))[0]; bite = 22; if (q && flat(q.position, d.wolf.position) < 22) void d.wolf.seize(q); } }); await S.fight(); m.did();
+      g.ui.unmark('goal'); g.audio.music('chase'); chat(m, PATROL.rope, PATROL.fight); m.teach('dust-aim', TEACH.aim); const F = combat(g).guns.frag, frag = () => F.count > 0; m.teach('frag', TEACH.frag, { when: frag, done: () => F.count < F.most }); let left = -1, bite = 5; m.each((dt) => { if (S.left !== left) { left = S.left; if (left) m.goal(...GOAL.fight(left), { left: () => S.left, nudge: line(m, NUDGE.fight), way: false }); } if ((bite -= dt) < 0 && d.wolf.deed === 'heel') { const q = S.squad.alive.map((k) => k.n).sort((u, v) => flat(u.position, d.wolf.position) - flat(v.position, d.wolf.position))[0]; bite = 22; if (q && flat(q.position, d.wolf.position) < 22) void d.wolf.seize(q); } }); await S.fight(); m.did();
       g.audio.music('tense'); chat(m, PATROL.end); await m.wait(2);
     } },
     { id: 'climb', back: async (m) => { await begin(m); camp(m, 2); }, enter: async (m) => {

@@ -100,6 +100,7 @@ export const MARK = { pole: (k: number): Pair => [`Pole ${k}`, `پایه ${n(k)}
 /** The key for the moment it is needed. */
 export const TEACH = {
   down: ['{C}: sit down. Everybody behind you does the same', '{C}: بشین. هر کس که پشتت است هم می‌شیند'], up: ['{C}: stand up and go on', '{C}: بخیز و برو'], run: ['Hold {Shift} to go faster', '{Shift} را بگیر تا تیزتر بروی'], aim: ['Hold {RightClick} to aim, {Click} to shoot', '{RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی'],
+  frag: ['Hold {3} to aim a grenade, let go to throw. {RightClick} puts it away', '{3} را بگیر تا با بم دستی نشان بگیری، ایلا کن تا پرتاب شود. {RightClick} پس می‌ماندش'],
 } satisfies Record<string, Pair>;
 export const METER = { dust: ['Dust: it hides you', 'گرد: پنهان‌تان می‌کند'], seen: ['The gun sees somebody standing', 'توپ یک نفر ایستاد را می‌بیند'], truck: ['A truck comes', 'یک موتر می‌آید'], end: ['The storm is ending', 'گرد و خاک خلاص می‌شود'] } satisfies Record<string, Pair>;
 /** Why it was lost, and what to do next time. */
