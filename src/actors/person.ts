@@ -273,6 +273,11 @@ export class Person implements FighterNpc {
     const fx = v.x / sp, fz = v.z / sp, l = dx * fz - dz * fx, walks = this.ts > 0.2; if (dx * fx + dz * fz < 0 || Math.abs(l) > 0.62 || d > (walks ? 1.4 : 0.8) + 0.5 * sp) return;
     const s = Math.abs(l) > 0.12 ? Math.sign(l) : this.side; for (const k of [s, -s]) { const w = 0.85 - k * l, x = p.x + fz * k * w, z = p.z - fx * k * w; if (!this.c.free(p, x, z) || this.ray(Math.atan2(x - p.x, z - p.z), w + 0.3)) continue; this.side = k; if (walks) { const n = Math.hypot(this.tx - p.x, this.tz - p.z) || 1; this.tx = x + ((this.tx - p.x) / n) * 0.9; this.tz = z + ((this.tz - p.z) / n) * 0.9; this.ts = Math.max(this.ts, 1.35); } else { this.heed(P.position, 1.6); this.aside2(x, z, 1.7, this.stays ? 1.6 : 0.5, null); } return; }
   }
+  get walking() { return !!this.goal; }
+  /** The nearest place beside the road; null: he is there already, or there is none. */
+  roadside(v: Vehicle): [number, number] | null {
+    const p = this.position; if (this.c.free(p, p.x, p.z, true)) return null; const x = Math.cos(v.yaw), z = -Math.sin(v.yaw); for (let e = 0.6; e < 12; e += 0.6) for (const k of [this.side, -this.side]) if (this.c.free(p, p.x + x * e * k, p.z + z * e * k, true)) return [p.x + x * e * k, p.z + z * e * k]; return null;
+  }
   /** A horn: look round, and off the road when he stands before the car. */
   hear(v: Vehicle) {
     if (this.story || this.hostile || this.down || this.downT > 0 || this.fleeT > 0) return; const p = this.position, q = rel(v, p.x, p.z), d = Math.hypot(q.f, q.l); if (d > 16 || q.f < -1.5 || Math.abs(v.position.y - p.y) > 3) return; this.heed(v.position, 2.2 + this.seed * 1.4);
@@ -349,9 +354,9 @@ export class Person implements FighterNpc {
   }
   /** Step off the road for cars, jump when there is no time left. */
   private traffic(dt: number) {
-    this.aside -= dt; for (const v of this.c.movers) {
-      const q = rel(v, this.position.x, this.position.z), sp = v.speed, f = sp < 0 ? -q.f : q.f; if (f < 0 || f > 26 || Math.abs(v.position.y - this.position.y) > 3) continue; const t = Math.max(0, f - q.hl) / Math.max(1, Math.abs(sp)); if (t > 2.4 || Math.abs(q.l) > q.hw + 0.9) continue; const s = Math.abs(q.l) < 0.15 ? this.side : Math.sign(q.l), x = Math.cos(v.yaw) * s, z = -Math.sin(v.yaw) * s;
-      if (t < 0.75 && Math.abs(sp) > 4.5) { if (this.hop <= 0) { this.hop = 0.55; this.hx = x; this.hz = z; if (this.busy && !this.hostile) this.play(null); } } else if (!this.sat) { this.tx = this.position.x + x * 2; this.tz = this.position.z + z * 2; this.ts = Math.max(this.ts, 2); this.wantYaw = null; this.strafe = false; } return;
+    this.aside -= dt; /* beside the car he is getting into he only heeds what would touch him */ const own = this.ride?.car, into = !!own && own.position.distanceTo(this.position) < 5, w = into ? rel(own, this.position.x, this.position.z) : null, along = !!w && Math.abs(w.f) < w.hl + 0.2 && Math.abs(w.l) < w.hw + 1.2; for (const v of this.c.movers) {
+      const q = rel(v, this.position.x, this.position.z), sp = v.speed, f = sp < 0 ? -q.f : q.f; if (f < 0 || f > 26 || Math.abs(v.position.y - this.position.y) > 3) continue; const t = Math.max(0, f - q.hl) / Math.max(1, Math.abs(sp)); if (t > 2.4 || Math.abs(q.l) > q.hw + (into ? 0.34 : 0.9)) continue; const s = Math.abs(q.l) < 0.15 ? this.side : Math.sign(q.l), x = Math.cos(v.yaw) * s, z = -Math.sin(v.yaw) * s;
+      if (along) this.through = 0; if (t < 0.75 && Math.abs(sp) > 4.5 && !along) { if (this.hop <= 0) { this.hop = 0.55; this.hx = x; this.hz = z; if (this.busy && !this.hostile) this.play(null); } } else if (!this.sat) { this.tx = this.position.x + x * 2; this.tz = this.position.z + z * 2; this.ts = Math.max(this.ts, 2); this.wantYaw = null; this.strafe = false; } return;
     }
   }
   private sx = 0; private sz = 0;
