@@ -80,7 +80,7 @@ export class Man implements Soldier {
   private shell() { const h = this.held, y = this.yaw; if (!h || this.person.camD > 25) return; this.war.fx.shell(h.mark('eject', V()), V(-cos(y), 0.75, sin(y)).multiplyScalar(2 + Math.random() * 0.8).add(this.velocity), this.gun.kind); }
   reload() { if (this.loadT > 0 || this.spare <= 0 || this.rounds >= this.gun.mag || this.toss || this.resting) return; const q = this.gun, empty = !this.rounds; this.loadT = empty ? q.load.empty : q.load.time; this.loadAt = this.loadT * 0.25; this.held?.work(q.load.each ? 'each' : empty ? 'empty' : 'load', this.loadT); }
   throw(at: V3) { if (this.grenades <= 0 || this.toss || this.resting) return; this.grenades--; this.up = null; this.toss = { at: at.clone(), t: 0, gone: false }; }
-  cry(w: Cry) { this.onCry?.(w, this); }
+  cry(w: Cry) { this.war.g.emit('combat:cry', { by: this, cry: w }); this.onCry?.(w, this); }
   remove() {
     if (this.over) return; this.over = true; this.end(false); for (const f of this.offs.splice(0)) f(); const n = this.person, w = this.before; this.held?.o.removeFromParent(); this.held = null; Held.free(n.rig); if (n.rig) { n.rig.crouch = n.rig.step = 0; if (this.knee) n.rig.kneel = 0; n.rig.steps?.duck(false); } if (n.act === this.act) n.act = w.act; if (n.brain === this.brain) n.brain = w.brain; n.foe = w.foe; n.story = w.story; n.armed = false; n.strafe = false; n.faceTo(null);
   }
