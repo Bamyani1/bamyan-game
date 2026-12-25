@@ -18,7 +18,9 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
 - Setting: read `docs/research.md`. No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
 - UI and code comments short and plain. English text with optional Dari line in Persian script.
-- Every spoken line is a `Pair` `['English', 'دری']` (`core/read.ts`): both say the same and appear together. `ui.say(who, pair)` waits its turn and stays as long as the longer of the two takes to read; a third number only makes it longer. `ui.remark(who, pair)` is for what happens right now and is dropped while somebody speaks. Scenes start with `ui.hush()`. New lines go into `docs/dari_to_check.md`.
+- Every text on the screen is a `Pair` `['English', 'دری']` (`core/read.ts`): both say the same and appear together. A text without Dari does not compile. Keys in the Dari of a hint stand in braces: `{E}`. `ui/dari.ts` puts the Dari under the English in menus and panels.
+- Spoken lines (`ui/speech.ts`): `ui.say(who, pair)` waits its turn. A line stays for `readTime` (a slow reader, both languages, times the text speed of the settings), then a short pause. In a fight long lines wait, while driving a line stays longer. A third number only makes a line longer; never put a timer on one. `ui.remark(who, pair)` is for what happens right now and is dropped while somebody speaks. `scene()` lets the road talk end first. `ui.talk.past` holds the last 40 lines for the pause menu, `ui.talk.cut` lists lines that were cut off before they could be read (for the bots).
+- Say it plainly: after each scene a stranger knows who these people are, what they want and why the next step matters. New texts go into `docs/dari_to_check.md`.
 
 ## Checking your work
 | What | Command | Time on an M4 | Without a graphics chip |
