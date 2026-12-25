@@ -16,7 +16,7 @@ declare module '../core/types' { interface Settings { /** × speed of the view w
 export interface Own { gun: Gun; held: Held; rounds: number; spare: number }
 const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _a = V(), _b = V(), _c = V(), soft = (x: number) => x * x * (3 - 2 * x), clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), rand = () => Math.random() * 2 - 1;
 const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
-const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, -0.62, 'ZXY')).setPosition(-0.04, -0.17, -0.17));
+const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, -0.52, 'ZXY')).setPosition(0.03, -0.19, -0.165));
 const TAN = Math.tan(THREE.MathUtils.degToRad(29)), HOLDS = 4.5;
 
 /** The guns of the player: what the buttons do, where the barrel points, how a shot shakes the view, and through what he looks. */
@@ -109,7 +109,7 @@ export class Shooter implements Cross {
     H.fire(); H.open = !w.rounds && !!H.ways.slide; if (H.ways.work) { if (w.rounds || q.fire === 'pump') H.work('work', q.gap * 0.96, (e) => e === 'shell' && this.shell(w)); } else if (q.id !== 'double') this.shell(w);
     const K = q.kick, L = K.path, i = this.shots, [sx, sy] = L ? L[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1] : [0, 1], f = (1.25 - 0.25 * k) * (P.crouching ? 0.82 : 1), p = K.up * sy * f * (0.92 + Math.random() * 0.16), y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f; this.jump.p += p * K.back; this.jump.y += y * K.back; this.pend.p += p * (1 - K.back); this.pend.y += y * (1 - K.back); this.bloom = Math.min(q.wide.hip * 1.2, this.bloom + q.wide.shot); this.rollV += rand() * 0.22 * Math.sqrt(K.push); this.cam.shake(Math.min(0.34, 0.09 * K.push), 0.12);
   }
-  private shell(w: Own) { const q = w.gun, P = this.P, at = w.held.mark('eject', V()), y = P.root.rotation.y; if (q.id === 'dshk') return; this.war.fx.shell(at, V().set(-Math.cos(y), 0.75, Math.sin(y)).multiplyScalar(2 + Math.random() * 0.8).add(P.velocity), q.kind); }
+  private shell(w: Own) { const q = w.gun, P = this.P, at = w.held.mark('eject', V()), y = P.root.rotation.y; if (q.id === 'dshk') return; this.war.fx.shell(at, V().set(-Math.cos(y), 0.5, Math.sin(y)).multiplyScalar(2 + Math.random() * 0.8).add(P.velocity), q.kind); }
   private finish = false; /** how often he has loaded, for whoever teaches it */ loads = 0; /** seconds he has aimed */ aimed = 0;
   reload(w = this.now) {
     if (!w || this.loading || this.swap || w.spare <= 0 || w.rounds >= w.gun.mag || w.held.busy) return; const q = w.gun, H = w.held; this.loading = 1; this.burst = 0; this.finish = false; this.loads++; if (q.load.each) return this.one(w); const empty = !w.rounds; H.work(empty ? 'empty' : 'load', empty ? q.load.empty : q.load.time, (e) => { if (e === 'full') { const n = Math.min(q.mag - w.rounds, w.spare); w.rounds += n; w.spare -= n; } else if (e === 'shell') { this.shell(w); } else if (e === 'end') this.loading = 0; });

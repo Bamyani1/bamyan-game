@@ -3,7 +3,7 @@ import type { Game, V3 } from '../core/types';
 import { GUNS } from './guns';
 import { combat } from './index';
 import type { Blow, Fighter, GunId, Hit, Struck, Zone } from './types';
-/** A place to try the guns: `?range` in the address, or `?range=ak,m24` for some of them. Wooden men stand 8 to 120 m away, fall when they are hit enough and get up again; two of them are pulled to and fro. */
+/** A place to try the guns: `?range` in the address and then Free play, or `?qa&range` at once; `range=ak,m24` for some of them only. Wooden men stand 8 to 120 m away, fall when they are hit enough and get up again; two of them are pulled to and fro. */
 const X = -973, Z = -373, YAW = (3 * Math.PI) / 4, _a = new THREE.Vector3(), _b = new THREE.Vector3();
 /** [metres ahead, metres to his right, metres it is pulled, metres a second] */ const ROW: [number, number, number?, number?][] = [[8, -3], [12, 2.5], [18, -5], [25, 0], [25, 7, 5, 1.6], [40, -9], [40, 5], [55, -2, 9, 3.2], [60, 11], [90, -6], [120, 3]];
 /** [half width, from, to] of the board, from the feet up */ const PARTS: [Zone, number, number, number][] = [['head', 0.12, 1.5, 1.78], ['chest', 0.23, 1.08, 1.46], ['belly', 0.19, 0.82, 1.08], ['leg', 0.17, 0.05, 0.82]];
@@ -17,7 +17,7 @@ class Board implements Fighter {
   step(dt: number) { this.down -= dt; if (this.down > 0) this.health = 100; const to = this.down > 0 ? 1.5 : 0; this.lean += (to - this.lean) * (1 - Math.exp(-(to ? 11 : 5) * dt)); if (this.pull && this.down <= 0) { const w = this.pace / this.pull; this.t += dt; const s = Math.sin(this.t * w) * this.pull; this.velocity.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(Math.cos(this.t * w) * this.pace); this.position.copy(this.home).addScaledVector(_a.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), s); } else this.velocity.set(0, 0, 0); this.o.position.copy(this.position); this.o.rotation.x = -this.lean; }
 }
 export async function range(g: Game, only?: string) {
-  (g.missions as unknown as { explore(): void }).explore(); const w = combat(g), at = (d: number, r: number) => { const x = X + Math.sin(YAW) * d - Math.cos(YAW) * r, z = Z + Math.cos(YAW) * d + Math.sin(YAW) * r; return new THREE.Vector3(x, g.world.heightAt(x, z), z); };
+  const M = g.missions as unknown as { easy: boolean; explore(): void }; if (!M.easy) M.explore(); const w = combat(g), at = (d: number, r: number) => { const x = X + Math.sin(YAW) * d - Math.cos(YAW) * r, z = Z + Math.cos(YAW) * d + Math.sin(YAW) * r; return new THREE.Vector3(x, g.world.heightAt(x, z), z); };
   g.player.teleport(X, Z, YAW); (g.player.camera as unknown as { reset(y: number): void }).reset(YAW); const geo = new THREE.ExtrudeGeometry(shape(), { depth: 0.03, bevelEnabled: false }), mat = new THREE.MeshStandardMaterial({ color: 0xe0cda6, roughness: 0.9 }), boards = ROW.map(([d, r, pull = 0, pace = 0], i) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; const b = new Board('board' + i, at(d, r), YAW + Math.PI, pull, pace, m); g.engine.adopt(b.o); g.scene.add(b.o); w.fighters.add(b); return b; });
   w.also.add((dt) => { for (const b of boards) b.step(dt); for (const q of w.guns.own) q.spare = Math.max(q.spare, q.gun.mag * 3); }); g.audio.prepare?.('guns');
   const ids = (only ? only.split(',') : Object.keys(GUNS).filter((k) => k !== 'dshk')) as GunId[]; for (const id of ids) if (GUNS[id]) await w.guns.give(id, { draw: id === ids[0] });
