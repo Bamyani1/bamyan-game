@@ -2980,6 +2980,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | رویا | Roya | names |
 | علی | Ali | names |
 | عنایت | Enayat | names |
+| رفیقت پشت سلاح است | Your friend mans the gun | names |
+| {RightClick} را محکم بگیر تا خودت بگیری. | Hold {RightClick} to take it yourself. | names |
+| {LB} را محکم بگیر تا خودت بگیری. | Hold {LB} to take it yourself. | names |
 | ماشیندار | Machine gun | names |
 | بم‌انداز | Grenade launcher | names |
 | مرمی دوباره پوره شد | Ammunition is full again | names |
