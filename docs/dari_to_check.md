@@ -2130,6 +2130,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | اشاره دست: صدا | Arm sign: Noise | menus |
 | اشاره دست: تاریکی | Arm sign: Dark | menus |
 | بگیر و با سنگ نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a stone, let go to throw | menus |
+| بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
+| گرفتن: (نام تفنگ) | Pick up: (name of the gun) | Guns on the ground |
 | گریز در حرکت | Dodge while moving | menus |
 | از پشت بی‌هوش کردن، سیم را کشیدن | Knock out from behind, pull a cable | menus |
 | خریطه | Bag | menus |
