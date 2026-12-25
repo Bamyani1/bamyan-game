@@ -74,7 +74,7 @@ export class Hud implements UiApi {
     const L = lifeOf(this.g), loud = this.g.paused || this.banT > 0 || !!this.banQ.length || !!this.q.length || !!this.toasts.childElementCount || !!L?.guide?.fresh || !!this.newsN; this.calmT = loud ? 0 : this.calmT + dt;
     if (this.calmT < 7 || !this.laterQ.length || this.g.missions.active || L?.cur) return; const [t, b] = this.laterQ.shift()!; this.toast(t, b); this.calmT = 0;
   }
-  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); el('b', '', t, n[0]); if (n[1]) keyed(el('span', '', t), n[1], this.g.input.usingPad).dataset.t = n[1]; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
+  private pump() { if (this.toasts.childElementCount >= 3) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); t.dataset.k = n[0] + '|' + (n[1] ?? ''); /* English|Dari */ const [h, hfa] = n[0].split('|'), [b, bfa] = (n[1] ?? '').split('|'); const T = el('b', '', t, h); if (hfa) el('span', 'fa', T, ' ' + hfa); if (b) keyed(el('span', '', t), b, this.g.input.usingPad).dataset.t = b; if (bfa) el('span', 'fa', t, bfa).dir = 'rtl'; setTimeout(() => t.classList.add('out'), 3600 + (n[1]?.length ?? 0) * 34); setTimeout(() => { t.remove(); this.pump(); }, 4200 + (n[1]?.length ?? 0) * 34); }
   banner(title: string, sub?: string, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
   card(title: string, sub: string, kind: 'pass' | 'fail', o: { facts?: [string, string][]; key?: string; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
   /** Nothing waits for a title that will not be shown. */
@@ -171,7 +171,7 @@ export class Hud implements UiApi {
   /** A goal in the other land (Bamyan or the lakes) is reached by the road trip: the way leads to where that starts. */
   goal(p: V3): V3 { const w = this.g.world; if (!away(p, w)) return p; const q = wayTo(p, w, this.g.player.position); return this.gate.set(q.x, w.heightAt(q.x, q.z), q.z); }
   private gate = new THREE.Vector3();
-  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k) return this.goal(at(m.pos)); return null; }
+  target(): V3 | null { if (this.waypoint) return this.goal(this.waypoint); for (const k of ['objective', 'story']) for (const m of this.marks.values()) if ((m.kind ?? 'objective') === k && !m.near /* only shown close by: nobody is sent there */) return this.goal(at(m.pos)); return null; }
   private guide(dt: number) {
     this.routeT -= dt; const p = this.g.player.position, t = this.target(); if (!t || t.distanceTo(p) < 45) { this.route = []; return; } while (this.route.length > 2 && Math.hypot(this.route[1][0] - p.x, this.route[1][1] - p.z) < 14) this.route.shift();
     if (this.routeT > 0) return; this.routeT = 1.6; const r = this.g.vehicles.route(p, t) as unknown; this.route = Array.isArray(r) ? r : [];

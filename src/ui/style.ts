@@ -133,7 +133,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-item:before{content:'';position:absolute;left:.35rem;top:50%;width:.62rem;height:.62rem;margin-top:-.31rem;transform:rotate(45deg) scale(0);background:${C.ochre};transition:transform .15s}
 #ui .b-item[aria-current]{color:#ffd592}.b-item[aria-current]:before{transform:rotate(45deg) scale(1)}#ui .b-item:focus{outline:none;color:#ffd592}.b-item:focus:before{transform:rotate(45deg) scale(1)}
 #ui .b-item:focus-visible{outline:none}
-#ui .b-item[disabled]{opacity:.45;cursor:default}
+#ui .b-item[disabled]{opacity:.45;cursor:default}.b-item>span.fa{font-size:1.12rem;margin-left:.7rem;color:#d8cdb5}.b-toast .fa{display:block}.b-toast b .fa{display:inline;margin-left:.4rem}
 .b-item small{display:block;word-spacing:0;font:400 1.02rem/1.3 'Alegreya Sans';margin-top:.35rem;color:#d8cdb5}
 .b-sheet{position:absolute;background:${C.night};top:0;bottom:0;left:38rem;right:0;padding:3rem min(5rem,5vw) 2rem min(3.6rem,3.6vw);container-type:inline-size;overflow:auto;scrollbar-color:${C.ochre} transparent}
 .b-sheet h2{font:500 2.3rem/1.1 Kufi;margin:0 0 1rem}
