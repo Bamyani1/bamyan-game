@@ -14,6 +14,6 @@ console.log(`https://github.com/${REPO}/actions/runs/${run}`);
 const all = () => { const l = []; for (let p = 1; ; p++) { const j = gh(`repos/${REPO}/actions/runs/${run}/jobs?per_page=100&page=${p}`).jobs; l.push(...j); if (j.length < 100) return l; } };
 const told = new Set(), bad = []; for (;;) {
   const r = gh(`repos/${REPO}/actions/runs/${run}`), jobs = all();
-  for (const j of jobs) if (j.status === 'completed' && !told.has(j.id)) { told.add(j.id); const ok = j.conclusion === 'success'; if (!ok) bad.push(j.name); console.log(ok ? 'PASS  ' : 'FAILED', j.name, Math.round((Date.parse(j.completed_at) - Date.parse(j.started_at)) / 1000) + ' s'); if (!ok) for (const a of gh(`repos/${REPO}/check-runs/${j.id}/annotations`)) if (a.annotation_level === 'failure') console.log('         ' + a.message.slice(0, 900)); }
+  for (const j of jobs) if (j.status === 'completed' && !told.has(j.id)) { told.add(j.id); const ok = j.conclusion === 'success'; if (!ok) bad.push(j.name); console.log(ok ? 'PASS  ' : 'FAILED', j.name, Math.round((Date.parse(j.completed_at) - Date.parse(j.started_at)) / 1000) + ' s'); for (const a of gh(`repos/${REPO}/check-runs/${j.id}/annotations`)) if (/^try /.test(a.message)) console.log((ok ? '         passed only at the second try. ' : '         ') + a.message.slice(0, 900)); }
   if (r.status === 'completed') { console.log(bad.length || r.conclusion !== 'success' ? 'FAILED: ' + bad.join(', ') : 'ALL PASS'); process.exit(bad.length || r.conclusion !== 'success' ? 1 : 0); } await nap(15);
 }
