@@ -26,6 +26,7 @@ export class Probes {
   private index(x: number, y: number, z: number) { return (wrap(z, NX) * NY + wrap(y, NY)) * NX + wrap(x, NX); }
   /** ms: how long it may work in this frame */
   update(p: THREE.Vector3, ms: number, dt: number) {
+    if ((window as { __blind?: boolean }).__blind) return; /* a test run without a picture, tools/qa/browser.mjs */
     const x = Math.round(p.x / STEP), y = Math.round(p.y / STEP), z = Math.round(p.z / STEP), way = Math.abs(x - this.cx) + Math.abs(z - this.cz); this.age += dt; this.wait -= dt;
     if (way > 1 || Math.abs(y - this.cy) > 1) { if (way > NX / 2) ms = Math.max(ms, 25); this.cx = x; this.cy = y; this.cz = z; this.move(); }
     this.centre.set(this.cx * STEP, (this.cy + 1.5) * STEP, this.cz * STEP, 1);
