@@ -36,8 +36,8 @@ export class Ascent {
   /** Nearest man who still stands, metres. */
   near(p: V3) { return Math.min(1e9, ...this.squad.alive.map((q) => flat(q.pos, p))); }
   /** The one Gorgak would go for now. */
-  get prey() { const p = this.m.g.player.position; return this.squad.alive.filter((q) => q !== this.phone && flat(q.pos, p) < CALL && Math.abs(q.pos.y - p.y) < 16).sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null; }
-  private send() { const q = this.prey; if (!q || this.wolf.gone) return; if (this.rest > 0) { this.line(this.breath); return; } this.rest = this.m.tries > 2 ? REST * 0.6 : REST; this.sent++; void this.m.g.player.play('point', { upper: true }); void this.wolf.seize(q.n).then(() => this.wolf.heel()); }
+  get prey() { const p = this.m.g.player.position; return this.squad.alive.filter((q) => q !== this.phone && flat(q.pos, p) < CALL && Math.abs(q.pos.y - p.y) < 8 /* not up the rock */).sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null; }
+  private send() { const q = this.prey; if (!q || this.wolf.gone) return; if (this.rest > 0) { this.line(this.breath); return; } this.rest = this.m.tries > 2 ? REST * 0.6 : REST; this.sent++; void this.m.g.player.play('point', { upper: true }); void this.wolf.seize(q.n).then((ok) => { if (!ok) this.rest = Math.min(this.rest, 4); this.wolf.heel(); }); }
   private update(dt: number) {
     if (!dt || !this.on) return; const g = this.m.g, P = g.player, S = this.squad, O = this.orders, free = P.state === 'foot' && !g.ui.blocking; this.noise.update(dt); this.rest = Math.max(0, this.rest - dt); /* the two arm signs of the bazaar mean nothing here */ O.cool.noise = O.cool.dark = 99; if (free && g.input.pressed('Digit1')) this.send(); O.update(dt, free); S.gloom = 0.8; if (!g.ui.titled) S.update(dt); this.raise(); if (free) this.caught(dt);
     if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 4 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt); this.hp = P.health; if (this.calm > 8 && !S.angry && g.audio.mood === 'chase') g.audio.music('tense');
@@ -49,7 +49,7 @@ export class Ascent {
   /** Over the edge of the dam and on its steep side in the dark, he would not get up again: he comes back to the middle of the path. */
   private caught(dt: number) {
     const g = this.m.g, W = g.world, P = g.player, p = P.position; let l = 6, b: P2 | null = null; for (let i = 24; i < 32; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < l) { l = d; b = [x, z]; } }
-    this.fell = b && !this.helping && W.floorAt(b[0], b[1]) - p.y > 2.6 ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; const [x, z] = b; this.helping = true; this.fell = 0;
+    const low = b ? W.floorAt(b[0], b[1]) - p.y : 0; this.fell = b && !this.helping && (low > 2.6 || (l > 2.2 && low > 1.2)) ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; const [x, z] = b; this.helping = true; this.fell = 0;
     void g.ui.fade(1, 0.3).then(() => { if (this.on && P.state === 'foot') { P.teleport(x, z, P.yaw, W.floorAt(x, z)); this.line(this.slip); } return g.ui.fade(0, 0.4); }).finally(() => { this.helping = false; });
   }
   /** Everybody is off the path. */
