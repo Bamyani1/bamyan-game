@@ -89,6 +89,7 @@ export class Shooter implements Cross {
   private look(q: Gun, e: number) {
     const g = this.g, own = e > 0.5, o = _b.copy(own ? this.world : g.camera.position), skip = own ? 0 : Math.max(0.2, _a.copy(this.from).sub(o).dot(this.dir) + 0.25); o.addScaledVector(this.dir, skip); const h = g.physics.raycast(o, this.dir, q.range, SOLID | G.VEHICLE | G.PROP); let d = h ? h.dist : q.range, foe: Fighter | null = null; const all = this.war.fighters, me = all.player; for (const f of all.list) { if (f === me || !f.alive || f.side === 'us') continue; const x = f.meet(o, this.dir, d + 0.2); if (x) { d = x.dist; foe = f; } } this.far = d + skip; this.aim.copy(o).addScaledVector(this.dir, d); this.foe = !!foe && foe.side === 'them' && d < q.fall[1] * 1.6;
     if (own) { this.blocked = false; return; } const l = _a.copy(this.aim).sub(this.from).length(), b = g.physics.raycast(this.from, _a.divideScalar(l), l - 0.4, SOLID | G.VEHICLE | G.PROP); this.blocked = !!b && b.dist < l - 0.5; if (b) this.stop.copy(b.point);
+    /* somebody stands in the way of the bullet though the cross is past him */ let n = this.blocked ? b!.dist : l - 0.3; for (const f of all.list) { if (f === me || f === foe || !f.alive || f.side === 'us') continue; const x = f.meet(this.from, _a, n); if (x) { n = x.dist; this.blocked = true; this.stop.copy(this.from).addScaledVector(_a, n); this.foe = f.side === 'them'; } }
   }
   /** An unsteady hand: breath, weight, and what holding the breath does about it. */
   private steady(dt: number, q: Gun, k: number, glass: boolean) {
