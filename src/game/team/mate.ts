@@ -31,7 +31,7 @@ const STEP = 0.6, KEEP = 170, FEW = 4;
 const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7, BREAK = 25, /** metres behind the hero where the footsteps begin: behind the camera, so that no back fills the picture */ BEHIND = 4.2;
 
 export class Mate {
-  deed: Deed = 'come'; soldier: Soldier | null = null; private hp: number; get health() { return this.soldier ? this.soldier.health : this.hp; } set health(v) { this.hp = v; if (this.soldier) this.soldier.health = v; } /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
+  deed: Deed = 'come'; soldier: Soldier | null = null; private hp: number; get health() { return this.soldier ? this.n.health : this.hp; } set health(v) { this.hp = v; if (this.soldier) this.n.health = v; } /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
   private way: [number, number][] = []; private wayT = 0; /** looks for a way in vain */ private blind = 0; private clear = false; private spot: (P2 & { said?: boolean }) | null = null; private slot = V(); private slotT = 0; private near = 1e9; private lateT = 0; private aimX = 0; private aimT = 0; private calmT = 0; private glanceT = 0; private low = 0; private knee = 0; private kneel = false; private crouch = false; private posed = false; private hurtT = 9; private rideT = 0; private seat = 0; private bedded = false; private told = -99; private cared: Mate | null = null; private from = V(); private wanted: Deed = 'come'; /** the fight has left him far behind: he breaks off and runs after the hero */ private away = false; /** his place is beside the hero, not in his footsteps */ private flank = false; private waited = 0;
   constructor(private team: Team, public n: Person, readonly id: string, readonly name: Pair, readonly max = 100) { this.hp = max; }
   get pos(): V3 { return this.n.position; }
@@ -138,7 +138,7 @@ export class Mate {
 
   // ---- in the car
   private board(dt: number) {
-    const T = this.team, v = T.car!, n = this.n; if (n.ride) { if (n.seated) this.deed = 'ride'; return; } if (n.down || n.floored) return; const gap = flat(this.pos, v.position), moves = abs(v.speed) > 2; if ((this.rideT -= dt) <= 0) { this.rideT = 0.6; this.seat = T.free(this); }
+    const T = this.team, v = T.car!, n = this.n; if (n.ride) { if (n.seated) this.deed = 'ride'; else if (abs(v.speed) > 2 && flat(this.pos, v.position) > 6) n.ride.end(false); return; } if (n.down || n.floored) return; const gap = flat(this.pos, v.position), moves = abs(v.speed) > 2; if ((this.rideT -= dt) <= 0) { this.rideT = 0.6; this.seat = T.free(this); }
     if (this.seat < 0) { if (T.g.time - this.told > 60) { this.told = T.g.time; T.say('full', this); } if (gap > 6 && !moves && !T.seen(this.pos)) return; this.beside(dt); return; }
     if (this.seat >= BED) { const hid = !T.seen(this.pos), e = v.root.localToWorld(b.set(0, 0, -3.1)); this.rideT = min(this.rideT, 0.6); if (T.mates.some((q) => q !== this && q.bedded && !q.off && q.hop < 0.5) && flat(e, this.pos) < 2.2) return; if ((flat(e, this.pos) < 0.9 && !moves) || (gap > 30 && hid)) { this.climb(v, hid); this.rideT = 0.4 * (this.seat - BED); } else this.steerTo(v, dt); return; }
     if (gap > 22 && !T.seen(this.pos)) { void n.getIn(v, this.seat, { now: true }); return; } if (moves) { this.steerTo(v, dt); return; } void n.getIn(v, this.seat, { run: true });
