@@ -12,7 +12,7 @@ export function bots() {
     if (a.squad.angry) { creep.back = T() + 9; } if (creep.back > T()) { /* seen: down the path again, out of their sight */ if (at > 1 && to(at - 1, p) < 1.8) at--; const k = at - 1; return void walk({ x: path[k][0], y: g.world.floorAt(path[k][0], path[k][1]), z: path[k][1] }, 'back'); }
     if (a.prey && flat(a.prey.pos, p) < 36 && a.rest <= 0 && a.wolf.deed === 'heel') tap('Digit1', 2); if (at < path.length - 1 && to(at, p) < 1.8) at++;
     if (m && m.q !== a.phone && m.l < 24) { /* Gorgak does it, or he waits until the man walks away */ const dx = p.x - m.q.pos.x, dz = p.z - m.q.pos.z, back = (Math.sin(m.q.n.yaw) * dx + Math.cos(m.q.n.yaw) * dz) / (m.l || 1) < 0; if (!back || a.wolf.deed === 'seize') return hold(); const s = m.l > 5 ? path[Math.min(at, path.length - 1)] : [m.q.pos.x, m.q.pos.z]; return void walk({ x: s[0], y: g.world.floorAt(s[0], s[1]), z: s[1] }, 'behind' + at, false, 0.8); }
-    if (m && m.q === a.phone && m.l < 9) return void walk(m.q.pos, 'phone', false, 0.8); const q = path[Math.min(at, path.length - 1)]; walk({ x: q[0], y: g.world.floorAt(q[0], q[1]), z: q[1] }, 'path' + at, !m || m.l > 45, 0.5);
+    if (m && m.q === a.phone && m.l < 16) return void walk(m.q.pos, 'phone', false, 0.8); const q = path[Math.min(at, path.length - 1)]; walk({ x: q[0], y: g.world.floorAt(q[0], q[1]), z: q[1] }, 'path' + at, !m || m.l > 45, 0.5);
   };
   const shoot = (t) => {
     const { g, B, hold, tap, T } = t, P = g.player, c = d(B)?.chain, k = c?.truck; if (!k || k.fate || k.mode !== 'hold') { g.input.mouse.right = false; if (/^Get behind/.test(B.obj())) return false; if (P.crouching !== true) tap('KeyC', 1); return hold(); } if (window.__idle) return hold();
