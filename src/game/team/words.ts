@@ -10,6 +10,7 @@ export const HURT = (n: Pair): Pair => [`${n[0]} is hurt`, `${n[1]} زخمی ا�
 export const HURT_HOW: Pair = ['Go to him and press {E}.', 'پیشش برو و {E} را بزن.'];
 export const GONE = (n: Pair): Pair => [`${n[0]} was carried off`, `${n[1]} را بردند`];
 export const GONE_HOW: Pair = ['He lives, but he cannot go on today.', 'زنده است، ولی امروز ادامه داده نمی‌تواند.'];
+export const THERE: Pair = ['There', 'آنجا'];
 export const TEACH: Pair = ['{Z}: arm sign to your friends. Hold it to choose', '{Z}: اشارهٔ دست به رفیق‌ها. برای انتخاب محکم بگیر'];
 /** Short, and each says something he can use. One of a list is taken in turn. */
 export const LINES = {

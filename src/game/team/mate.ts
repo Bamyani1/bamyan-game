@@ -25,7 +25,7 @@ const { sin, cos, abs, min, max, hypot, atan2, exp, sign } = Math;
 const wrap = (w: number) => atan2(sin(w), cos(w)), flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z), soft = (k: number) => k * k * (3 - 2 * k);
 /** Metres between two of the hero's footsteps that are kept, how many of them, and more friends than this walk in his steps. */
 const STEP = 0.6, KEEP = 170, FEW = 4;
-const FAST = 6.3, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7;
+const FAST = 6.9, LOST = 45, HELP = 1.9, HELP_MATE = 3.4, NEAR = 1.7;
 
 export class Mate {
   deed: Deed = 'come'; soldier: Soldier | null = null; health: number; /** seconds he can still lie there */ left = 0; /** 0..1 while somebody helps him up */ helped = 0; /** place in the order behind the hero */ row = 0;
@@ -68,7 +68,7 @@ export class Mate {
 
   // ---- one picture further
   update(dt: number) {
-    if (this.deed === 'gone') return; const n = this.n, T = this.team, S = this.soldier; this.hurtT += dt; if (this.able && this.hurtT > 6) this.health = min(this.max, this.health + 9 * dt); if (this.team.held && this.able && !this.riding) { this.pose(); return; }
+    if (this.deed === 'gone') return; const n = this.n, T = this.team, S = this.soldier; this.gs = 0; this.hurtT += dt; if (this.able && this.hurtT > 6) this.health = min(this.max, this.health + 9 * dt); if (this.team.held && this.able && !this.riding) { this.pose(); return; }
     if (S) { S.fire = T.fire; const post = S.post ?? (S.post = { x: 0, z: 0, r: 12 }), q = this.spot ?? T.hero; post.x = q.x; post.z = q.z; post.r = this.spot ? 4.5 : 12; const quiet = this.riding || this.deed === 'help' || this.deed === 'down'; if (S.resting !== quiet) S.rest(quiet); }
     switch (this.deed) {
       case 'down': this.lies(dt); break;
@@ -94,15 +94,17 @@ export class Mate {
 
   // ---- beside the hero
   private beside(dt: number) {
-    const T = this.team, n = this.n, p = this.pos, h = T.hero; if (this.waited < 0) { this.waited += dt; return; } if ((this.slotT -= dt) <= 0) { this.slotT = 0.22 + 0.05 * this.row; T.slot(this.row, this.slot); }
+    const T = this.team, n = this.n, p = this.pos, h = T.hero; if (this.waited < 0) { this.waited += dt; return; } if ((this.slotT -= dt) <= 0) { this.slotT = 0.22 + 0.05 * this.row; T.slot(this.row, this.slot); } else if (T.few) { this.slot.x += T.vx * dt; this.slot.z += T.vz * dt; }
     if (T.aims && this.outOfLine(dt)) return; if (this.makeWay()) return; const s = this.slot, d = flat(p, s), gap = flat(p, h), standing = T.speed < 0.35, at = n.speed < 0.2;
     if (standing && d < (at ? 1.15 : 0.4)) { this.near = 0; this.lateT = 0; this.watch(dt); return; } n.faceTo(null); this.calmT = 0;
-    const far = this.way.length > 1 ? this.length() : d, v = standing ? min(3.8, max(0.75, far * 1.35)) : max(0.6, min(FAST, T.speed + (far - 0.3) * 0.95)); this.walk(s.x, s.z, v, 0.2, dt, true); this.keepUp(dt, gap);
+    const far = this.way.length > 1 ? this.length() : d; let v = standing ? min(3.8, max(0.75, far * 1.35)) : max(0.6, min(FAST, T.speed + (far - 0.3) * 0.95)), x = s.x, z = s.z;
+    /* side by side: he aims at where his place will be, and is as fast as the hero, a little more or less */ if (!standing && this.clear && T.few) { const u = T.vx / T.speed, w = T.vz / T.speed, e = (s.x - p.x) * u + (s.z - p.z) * w, l = (s.x - p.x) * w - (s.z - p.z) * u; v = max(0.5, min(FAST, hypot(T.speed + e * 1.1, l * 0.9))); x += T.vx * 0.9; z += T.vz * 0.9; }
+    this.walk(x, z, v, 0.2, dt, true); this.keepUp(dt, gap);
   }
   /** Round corners he can fall behind. Where nobody looks he takes the hero's own way again; that he is lost never happens. */
   private keepUp(dt: number, gap: number) {
-    const T = this.team; if (gap < 7 || gap < this.near - 1) { this.near = gap; this.lateT = 0; return; } this.lateT += dt; if (gap > 24 && T.g.time - this.told > 50 && T.speed > 3) { this.told = T.g.time; T.say('wait', this); }
-    if (gap < LOST && this.lateT < 5 && abs(this.pos.y - T.hero.y) < 9) return; if (T.seen(this.pos)) return; const q = T.hidden(this.lateT > 9); if (!q) return; this.n.stands(q, atan2(T.hero.x - q.x, T.hero.z - q.z)); this.fresh();
+    const T = this.team; if (gap < 8 + this.row * 1.2 || gap < this.near - 1) { this.near = gap; this.lateT = 0; return; } this.lateT += dt; if (gap > 24 && T.g.time - this.told > 50 && T.speed > 3) { this.told = T.g.time; T.say('wait', this); }
+    if (gap < 16 && this.lateT < 12) return; if (gap < LOST && this.lateT < 5 && abs(this.pos.y - T.hero.y) < 9) return; if (T.seen(this.pos)) return; const q = T.hidden(this.lateT > 9); if (!q) return; this.n.stands(q, atan2(T.hero.x - q.x, T.hero.z - q.z)); this.fresh();
   }
   private length() { let l = 0, x = this.pos.x, z = this.pos.z; for (const [u, w] of this.way) { l += hypot(u - x, w - z); x = u; z = w; } return l; }
   /** The hero aims: nobody stands between him and what he looks at. */
@@ -117,17 +119,18 @@ export class Mate {
   }
   /** Standing: each looks another way, and nobody stays in a door. */
   private watch(dt: number) {
-    const T = this.team, n = this.n, p = this.pos; this.n.ts = 0; this.calmT += dt; if (this.calmT > 0.5 && this.calmT - dt <= 0.5 && !this.spot && T.narrow(p)) { const q = T.back(4.2 + this.row * 0.9, a); if (q && !T.narrow(q)) this.slot.copy(q); }
+    const T = this.team, n = this.n, p = this.pos; this.calmT += dt; if (this.calmT > 0.5 && this.calmT - dt <= 0.5 && !this.spot && T.narrow(p)) { const q = T.back(4.2 + this.row * 0.9, a); if (q && !T.narrow(q)) this.slot.copy(q); }
     if (this.calmT < 0.7 || (this.glanceT -= dt) > 0) return; this.glanceT = 3.5 + Math.random() * 5; const out = atan2(p.x - T.hero.x, p.z - T.hero.z), y = (this.spot ? out : wrap(T.yaw + (this.row & 1 ? -1 : 1) * (0.7 + 0.5 * (this.row >> 1)))) + (Math.random() - 0.5) * 0.9; n.faceTo(Math.random() < 0.2 && !this.spot ? T.hero : V(p.x + sin(y) * 9, p.y + 1.5, p.z + cos(y) * 9));
   }
 
   // ---- on his feet
-  private steer(x: number, z: number, v: number) { this.n.tx = x; this.n.tz = z; this.n.ts = v; }
+  private steer(x: number, z: number, v: number) { this.gx = x; this.gz = z; this.gs = v; } private gx = 0; private gz = 0; private gs = 0;
+  /** Called by his body each frame: where his feet go. */ step() { const n = this.n; n.tx = this.gx; n.tz = this.gz; n.ts = this.gs; }
   /** On the way there; true when he has arrived. `lead`: in the hero's steps when no straight way is open. */
   private walk(x: number, z: number, v: number, stop: number, dt: number, lead = false): boolean {
     const T = this.team, n = this.n, p = this.pos; if (hypot(x - p.x, z - p.z) < stop) { this.way = []; this.wayT = 0; return true; } n.faceTo(null); this.wayT -= dt;
     if (this.wayT <= 0) { this.wayT = 0.28 + 0.04 * this.row; this.clear = T.nav.open(p.x, p.z, x, z, p.y) && n.stuck < 0.8; if (this.clear) this.way = [[x, z]]; else { const s = lead && n.stuck < 1.6 ? T.join(p, x, z) : null; if (s) this.way = s; else if (!this.way.length || n.stuck > 0.8) { if (T.few || !lead || n.stuck > 1.6) this.way = T.nav.path(p.x, p.z, x, z, p.y, this); if (n.stuck > 1.6) n.stuck = 0.9; } } }
-    while (this.way.length > 1 && hypot(this.way[0][0] - p.x, this.way[0][1] - p.z) < 0.5) this.way.shift(); const q = this.way[0]; if (!q) return false; this.steer(q[0], q[1], v); return false;
+    while (this.way.length > 1 && hypot(this.way[0][0] - p.x, this.way[0][1] - p.z) < 0.5) this.way.shift(); const q = this.way[0]; if (!q) return false; if (this.clear && this.way.length === 1) { q[0] = x; q[1] = z; } this.steer(q[0], q[1], v); return false;
   }
 
   // ---- in the car
@@ -179,7 +182,7 @@ export class Team {
   /** Those who walk with him. */ get with() { return this.mates.filter((m) => m.deed === 'come'); }
   /** Few enough that each may look for a way of his own. */ few = true;
   add(n: Person, s: { id: string; name: Pair; health?: number }) {
-    const m = new Mate(this, n, s.id, s.name, s.health); m.row = this.mates.length; if (this.o.arm) { const S = (m.soldier = this.o.arm(n, m)); S.onDown = () => { m.drop(true); }; S.onCry = (c: Cry) => this.say(c, m); } n.brain = () => {}; this.mates.push(m); return m;
+    const m = new Mate(this, n, s.id, s.name, s.health); m.row = this.mates.length; if (this.o.arm) { const S = (m.soldier = this.o.arm(n, m)); S.onDown = () => { m.drop(true); }; S.onCry = (c: Cry) => this.say(c, m); } const mind = n.brain; n.brain = (dt) => (m.fights && mind ? mind(dt) : m.step()); this.mates.push(m); return m;
   }
   remove() { this.release(); for (const m of this.mates) { this.g.ui.unmark('mate:' + m.id); this.g.interact.remove('mate:' + m.id); m.soldier?.remove(); } this.mates = []; }
   /** A sign for one of them or for all. */
@@ -194,7 +197,7 @@ export class Team {
   say(w: Word, m: Mate, now = false) { const t = this.g.time; if (this.o.mute || this.held || (!now && t < this.sayT)) return; const l = LINES[w] as Pair[], i = (this.turns[w] = ((this.turns[w] ?? -1) + 1) % l.length); this.sayT = t + 6; this.g.ui.remark(m.name[0], l[i]); this.onSay?.(w, m); }
 
   update(dt: number) {
-    if (!dt) return; const g = this.g, P = g.player as unknown as Hero, h = P.position, jump = flat(h, this.was) > 12 && this.was.x < 1e8 && !P.vehicle && !this.car; this.was.copy(h); const v = P.vehicle, foot = P.state === 'foot' || P.state === 'scripted'; if (v && v !== this.car) this.last = v; this.car = v; this.vx = v ? 0 : P.velocity.x; this.vz = v ? 0 : P.velocity.z; const now = hypot(this.vx, this.vz); this.speed += (now - this.speed) * (1 - exp(-7 * dt)); this.still = now < 0.3 ? this.still + dt : 0;
+    if (!dt) return; const g = this.g, P = g.player as unknown as Hero, h = P.position, jump = h.distanceTo(this.was) > 12 && this.was.x < 1e8 && !P.vehicle && !this.car; this.was.copy(h); const v = P.vehicle, foot = P.state === 'foot' || P.state === 'scripted'; if (v && v !== this.car) this.last = v; this.car = v; this.vx = v ? 0 : P.velocity.x; this.vz = v ? 0 : P.velocity.z; const now = hypot(this.vx, this.vz); this.speed += (now - this.speed) * (1 - exp(-7 * dt)); this.still = now < 0.3 ? this.still + dt : 0;
     const cam = P.camera as unknown as { yaw: number; scope?: number }; this.view = cam.yaw; this.aims = !!P.gun && (P.gun.aim || (cam.scope ?? 0) > 0.3) && foot; this.low = P.crouching && foot && !v; if (this.aims) this.yaw = wrap(this.yaw + wrap(this.view - this.yaw) * (1 - exp(-3 * dt))); else if (now > 0.6) this.yaw = wrap(this.yaw + wrap(atan2(this.vx, this.vz) - this.yaw) * (1 - exp(-3.2 * dt)));
     if (jump) this.gather(); if (foot && !v) { const l = this.trail.at(-1); if (!l || l.distanceTo(h) > STEP) { this.trail.push(V().copy(h)); if (this.trail.length > KEEP) this.trail.shift(); } } else if (v) this.trail.length = 0;
     if ((this.orderT -= dt) <= 0) { this.orderT = 0.8; this.arrange(); } this.assist(dt); this.nurse(dt); for (const m of this.mates) m.update(dt);
