@@ -21,6 +21,8 @@ function stage({ PW, PH, EVERY, COLS, PICS }) {
     drop: { n: 90, key: 10, boxes: [[0, 1, 1.1]], hands: both(go(10, 60)) },
     fall: { n: 130, key: 10, boxes: [[0, 1, 2.6]], hands: both(go(10, 40)) },
     crash: { n: 300, key: 10, boxes: [[0, 1, 6]], hands: both(go(10, 40)) },
+    stairs: { n: 260, key: 10, boxes: [[2, 0.15, 0.17], [2.3, 0.15, 0.34], [2.6, 0.15, 0.51], [2.9, 0.15, 0.68], [4.05, 1, 0.85]], hands: (i) => { P.walking = i < 258; keys(i > 9 && i < 250 ? ['KeyW'] : []); } },
+    stairsrun: { n: 150, key: 10, boxes: [[2, 0.15, 0.17], [2.3, 0.15, 0.34], [2.6, 0.15, 0.51], [2.9, 0.15, 0.68], [4.05, 1, 0.85]], hands: both(go(10, 140)) },
     over: { n: 100, key: 10, boxes: [[0.75, 0.15, 0.7]], hands: both(tap('Space', 10)) },
     overrun: { n: 120, key: 0, boxes: [[4.5, 0.15, 0.85]], near: 1.15, hands: both(go(5, 110)) },
     oversprint: { n: 130, key: 0, boxes: [[7, 0.15, 0.7]], near: 1.5, hands: both(go(5, 120, true)) },
