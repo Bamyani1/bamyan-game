@@ -4,7 +4,7 @@ import type { Rig } from '../../actors/rig';
 import { shape, type Shape } from '../../actors/animals';
 import { COATS } from '../../world/animals/model';
 import type { Npc, NpcModel, V3 } from '../../core/types';
-import { lamp, outside, phone, raise, vec } from '../kit';
+import { heard, lamp, outside, phone, raise, vec } from '../kit';
 import type { Mission, Run, Said } from '../run';
 import { K, N, face, turn, two } from '../story';
 import { item } from '../life/things';
@@ -102,8 +102,8 @@ export const lamb: Mission = {
       ];
       await m.until((dt) => {
         const v = Math.hypot(P.velocity.x, P.velocity.z), f = 1 - flat(P.position, home) / len; if (rest > 0) { rest -= dt; if (rest <= 0) { P.setControl(true); m.goal(GOAL, HOW); } } const push = w.s > 0.4 && v > 0.5 ? 0.42 * w.s : 0, steep = v > 0.6 ? Math.max(0, W.slopeAt(P.position.x, P.position.z) - 0.42) * 0.5 : 0; tilt = Math.max(0, Math.min(1, tilt + (push || steep ? push + steep : -0.4) * dt)); m.data.tilt = tilt; w.lit = 1; g.ui.meter(tilt < 0.15 ? ['You stand firm', 'محکم ایستاده‌ای'] : push ? ['The wind pushes. Stand still!', 'باد تیله می‌کند. ایستاد شو!'] : steep ? ['Steep. Stop and rest a moment', 'سربالایی است. ایستاد شو و کمی دم بگیر'] : ['You find your feet again', 'پس محکم شدی'], tilt, 1); if (tilt >= 1 && rest <= 0) { tilt = 0.55; rest = 2.6; P.setControl(false); g.audio.play('land', { pos: P.position }); m.goal(['Get your breath back', 'دم بگیر'], ['Omid is heavier than he looks', 'امید از آنکه معلوم می‌شود، سنگین‌تر است']); m.chat([[O, 'Kaka, please go slower. The lamb is afraid.', 'کاکا، لطفاً آهسته‌تر برو. بره می‌ترسد.']]); }
-        if (part < TALK.length && f > 0.06 + part * 0.24) m.chat(TALK[part++]); return flat(P.position, home) < 3.6;
-      }); g.ui.unmark('goal'); g.ui.meter(null); m.data.gone = 9;
+        if (part < TALK.length && f > 0.05 + part * 0.22) m.chat(TALK[part++]); return flat(P.position, home) < 3.6;
+      }); g.ui.unmark('goal'); g.ui.meter(null); if (g.ui.talking) await heard(m, 7); m.data.gone = 9;
     } },
     { id: 'tea', back: async (m) => { const home = at(m, HOUSE.x, HOUSE.z); if (m.data.drop) return; slope(m); m.person('bibi', 'woman_a', G, { ...home, yaw: HOUSE.yaw }, { look: 5 }); m.person('omid', 'boy', O, home, { look: 1 }); m.data.lamb = await lambkin(m); m.after(() => (m.data.lamb as Shape).root.removeFromParent()); m.put(at(m, HOUSE.x - 2, HOUSE.z)); }, enter: async (m) => {
       const g = m.g, P = g.player; await m.guard(g.ui.fade(1, 0.6)); g.ui.hush(); m.data.drop?.(); m.people.get('bibi')?.remove(); for (let i = 0; i < SEARCH.length; i++) m.people.get('search' + i)?.remove(); const Y = HOUSE.yaw, q = (r: number, f: number, yaw = 0) => at(m, HOUSE.x - Math.cos(Y) * r + Math.sin(Y) * f, HOUSE.z + Math.sin(Y) * r + Math.cos(Y) * f, Y + yaw); const b = m.person('bibi', 'woman_a', G, q(0, 0), { anim: SIT, look: 5 }), o = m.person('omid', 'boy', O, q(-1.15, 0.15, 0.35), { anim: 'sit_ground', look: 1 }), s = m.data.lamb as Shape, me = q(0.35, 1.9, Math.PI); P.teleport(me.x, me.z, Y + Math.PI, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null)); g.scene.add(s.root); const l = q(-0.75, 0.75, 0.6); s.root.position.set(l.x, l.y, l.z); s.root.rotation.set(0, l.yaw, 0); does(s, 'lie'); const la = lamp(true), lp = q(0.75, 0.85); la.position.set(lp.x, lp.y, lp.z); g.scene.add(la); const beam = g.heritage.lantern(true); if (beam) beam.pos.set(lp.x, lp.y + 0.75, lp.z); m.after(() => { la.removeFromParent(); g.heritage.lantern(false); }); m.after(gelim(g, q(-0.25, 0.75), 2.5, 2.7)); const tp = pot(), t0 = q(0.3, 0.7); tp.position.set(t0.x, t0.y + 0.03, t0.z); tp.rotation.y = Y + 2; g.scene.add(tp); m.after(() => tp.removeFromParent()); const mine = raise(P, item('tea'), true), hers = raise(b, item('tea'), true); m.after(() => { mine.end(); hers.end(); }); g.audio.music('explore'); m.data.wind.lit = 0.6; await m.wait(0.5); void g.ui.fade(0, 0.8);
