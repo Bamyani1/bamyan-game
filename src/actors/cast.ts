@@ -3,6 +3,21 @@ import type { NpcModel } from '../core/types'; import { FOLK, INK, being, type F
 export interface Look { m: string; skin?: number; shirt?: number; legs?: number; over?: number; hat?: number; wrap?: number; age?: number; stubble?: number; /** on the hem and the knees, 0..1 */ dust?: number; pattern?: number; knit?: number; /** print on the scarf */ veil?: number; /** hair shows under it */ fringe?: boolean; /** height and width of the body */ build?: [number, number] }
 export interface Role { model: NpcModel; look: number; is: Look }
 const role = (look: number, model: NpcModel, is: Look): Role => ({ model, look, is });
+/** Twelve more heads (tools/characters/faces), to be used as `h_thin+c_coat`. Behind each its age and shape; the numbers are the colour of the cheek, which the hands take over. */
+export const FACES = {
+  /* 34, full round cheeks, a broad soft chin */ w_soft: [182, 142, 111],
+  /* 20, narrow, a small pointed chin, fair */ w_slim: [197, 158, 127],
+  /* 26, wide cheekbones, a flat nose bridge */ w_wide: [187, 147, 111],
+  /* 45, a long high nose, a square jaw */ w_firm: [176, 135, 104],
+  /* 70, deep lines, sunken cheeks, a long nose tip */ w_gran: [172, 133, 101],
+  /* 72, bony and hollow, a short white beard, turban */ h_thin: [162, 120, 91],
+  /* 60, heavy, a thick nose and a double chin, short grey beard, cap */ h_stout: [171, 129, 101],
+  /* 55, a long face, a bent nose, grey moustache and chin, brown turban */ h_grey: [156, 119, 90],
+  /* 66, a heavy brow, a full white beard, pakol */ h_white: [167, 126, 97],
+  /* 23, narrow, a big hooked nose, clean-shaven, short hair */ h_hawk: [179, 139, 106],
+  /* 28, a wide jaw with a cleft chin, dark stubble, long hair */ h_jaw: [170, 130, 100],
+  /* 25, a wide flat face, full lips, clean-shaven, cap */ h_broad: [175, 137, 106],
+} satisfies Record<string, [number, number, number]>;
 /** The named people of Sangar. This is the one place for their looks: `npcs.spawn({ ...as('latif'), x, z })`, and `Hero.become('latif')` for those one can play. Jan Mohsen's clothes are in outfits.ts. */
 export const CAST = {
   /** 24, mechanic and driver: stocky, jeans with oil at the knees, a rust-red sweater, hair cut short */

@@ -60,7 +60,7 @@ const FRAG = /* glsl */`
 #define vMapUv vec2( 0.0 )
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -154,7 +154,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           /* painted hair is not skin: dull, with strands */
           { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0130, 0.0092, 0.0070 ) * ( 0.4 + lock ), hr ); }
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.05 + 0.20 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
-          float mouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
+          float mouth = pMouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
           diffuseColor.rgb *= 1.0 - 0.45 * mouth;
         #endif
@@ -294,6 +294,9 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif
         #endif
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
+        #ifdef P_HEAD
+      if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
+        #endif
       #endif
       #ifdef USE_CSM
       outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ); /* light walls close by: no black figures in rooms */
@@ -323,7 +326,7 @@ export function dyed(m: THREE.Material, key: string, d: Dye) {
 export interface FaceDef { head: number; inv: THREE.Quaternion; size: number; /** how much an eyelid bone must move for one metre of lid */ lid: number; eyes: number[]; top: number[]; low: number[]; jaw: number; lip: number; corner: number[]; cheek: number[]; brow: number[]; nose: number; all: number[]; mid: THREE.Vector3 }
 
 /** Hats that stand too high on their heads: metres down, and radians to the front. */
-const LOW: [RegExp, number, number][] = [[/^h_goatee_cap/, 0.024, 0.1], [/^h_old_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04], [/^h_beard_hat/, 0.022, 0.05]];
+const LOW: [RegExp, number, number][] = [[/^h_(goatee|broad)_cap/, 0.024, 0.1], [/^h_(old|stout)_cap/, 0.016, 0.06], [/^man_a_hat/, 0.022, 0.04], [/^h_(beard|white)_hat/, 0.022, 0.05]];
 function lower(g: THREE.BufferGeometry, bind: Float32Array, M: THREE.Matrix4, down: number, tip: number) {
   const I = M.clone().invert(), n = bind.length / 4, o = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tip); for (let i = 0; i < n; i++) c.add(v.fromArray(bind, i * 4)); c.divideScalar(n);
   for (let i = 0; i < n; i++) { v.fromArray(bind, i * 4).sub(c).applyQuaternion(q).add(c); v.y -= down; v.toArray(bind, i * 4); v.applyMatrix4(I).toArray(o, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
