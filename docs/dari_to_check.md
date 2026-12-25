@@ -2589,6 +2589,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | عنایت | Enayat | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
+| لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Latif's brother Enayat. Look for him in the police post, and bring back Kaka's rifle. | Latif's Roof |
 | لشکر تاریک عنایت، برادر لطیف را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست. | the Dark Army took Latif's brother Enayat to the police post. The town's rifles are there too. | Latif's Roof |
 | یازده شب پیش لشکر تاریک شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند. | Eleven nights ago the Dark Army took our town. They closed the school, and they forbid music. | Latif's Roof |
 | برادرم عنایت را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند. | And they took my brother Enayat. He is an engineer, and they want him to work for them. | Latif's Roof |
@@ -2646,17 +2647,44 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | خانه بلند | Tall house | Latif's Roof |
 | دور است. حلبی‌ساز، پوسته پولیس و هر کسی را که آنجا بیاید می‌بیند. | Far. He sees the tinsmith, the police post and everybody who comes there. | Latif's Roof |
 | لطیف را به خانه بلند روان کن | Send Latif up: tall house | Latif's Roof |
-| لطیف را به یک بام ببر | Take Latif to a roof | Latif's Roof |
-| {C} بی‌صدا رفتن. {Shift} صدا دارد. حلقه سبز: کسی صدایت را نمی‌شنود | C to creep. Shift is loud. Green ring: nobody hears you | Latif's Roof |
+| لطیف را به بام پست ببر | Take Latif to the low roof | Latif's Roof |
+| از آن بالا سرک را می‌بیند و در مخابره خبرت می‌کند | From up there he sees the road and warns you by radio | Latif's Roof |
+| لطیف را اینجا بالا کن، یا تا خانه بلند برو | Send Latif up here, or go on to the tall house | Latif's Roof |
+| از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند | From here he sees half of the way. From the tall house he sees the police post | Latif's Roof |
+| از نورافگن اول تیر شو | Get past the first searchlight | Latif's Roof |
+| پشت یک موتر یا دیوار باش تا نور تیر شود، باز پیش جنراتور برو | Wait behind a car or a wall until the light has gone by, then go to the generator | Latif's Roof |
 | تفنگ کاکا را پس بگیر | Take back Kaka's rifle | Latif's Roof |
 | در صندوق پهلوی اتاقک است | It lies in the crate beside the hut | Latif's Roof |
-| پوسته را نگاه کن | Hold the post | Latif's Roof |
-| با {RightClick} نشان بگیر، با {Click} فیر کن. سینه و سر، نفر را فوری می‌اندازد | Right click aims, left click shoots. Chest and head bring a man down at once | Latif's Roof |
-| برای موتر ماشیندار آماده شو | Get ready for the gun truck | Latif's Roof |
-| از شرق می‌آید. بالون گاز را به جایی ببر که موتر ایستاد می‌شود، یا پشت یک دیوار شو | It comes from the east. Carry the gas bottle to where it will stop, or find a wall | Latif's Roof |
+| پشت بوجی‌های ریگ برو | Get behind the sandbags | Latif's Roof |
+| پیره‌دارها از دو طرف سرک می‌آیند | The guards come from both sides of the road | Latif's Roof |
+| از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Beat the guards from behind the sandbags | Latif's Roof |
+| ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد | The clock above shows when the gun truck comes | Latif's Roof |
+| پیش از رسیدن موتر ماشیندار پشت یک دیوار شو | Get behind a wall before the gun truck comes | Latif's Roof |
+| از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت | It comes from the east. The clock above shows when | Latif's Roof |
 | موتر ماشیندار را ایستاد کن | Stop the gun truck | Latif's Roof |
-| وقتی ماشیندار را پر می‌کند، سر نفر را بزن؛ یا ماشین موتر را، یا بالون گاز پهلویش را | Shoot the gunner's head while he loads, or the engine, or the gas bottle beside it | Latif's Roof |
+| تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it loads, shoot at the engine in front | Latif's Roof |
+| طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Latif's Roof |
+| پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I climb up here. | Latif's Roof |
+| وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور. | When the light turns away from you, go. Keep close to the houses, as far as the generator. | Latif's Roof |
+| اگر نور آمد، پشت چیزی خم شو و شور نخور. | If the light comes, get down behind something and do not move. | Latif's Roof |
+| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر، و وقتی نور آمد صبر. | The police post is at the end of this road. From one cover to the next, and wait when the light comes. | Latif's Roof |
+| تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Latif's Roof |
+| کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody is still out there. I look over the sandbags and find him. | Latif's Roof |
+| پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود. | They hide behind the corners of the houses. Wait until one comes out. | Latif's Roof |
+| وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن! | Shoot at the engine, in front, while they load the gun! | Latif's Roof |
+| یا نفری را بزن که پشت ماشیندار ایستاد است. | Or shoot the man who stands behind the big gun. | Latif's Roof |
+| {C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند | {C} to crouch. The ring shows how far the guards hear you | Latif's Roof |
+| {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند | {2}: Latif puts out the street lamps for a while | Latif's Roof |
+| {3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد | Hold {3}, aim and let go: the guards go where the stone falls | Latif's Roof |
+| {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
+| {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
+| {R} تفنگ را پر می‌کند | {R} loads the rifle | Latif's Roof |
+| وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو. | When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight. | Latif's Roof |
+| اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
+| تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it loads. | Latif's Roof |
 | پوسته پولیس | Police post | Latif's Roof |
+| تفنگ کاکا | Kaka's rifle | Latif's Roof |
+| بوجی‌های ریگ | Sandbags | Latif's Roof |
 | تفنگ را بگیر | Take the rifle | Latif's Roof |
 | مرمی بگیر | Take bullets | Latif's Roof |
 | سیم بطری را بکش | Pull the battery cable | Latif's Roof |
@@ -2665,21 +2693,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بالون گاز | Gas bottle | Latif's Roof |
 | اینجا ایستاد می‌شود | It will stop here | Latif's Roof |
 | موتر ماشیندار | Gun truck | Latif's Roof |
-| خود را به پوسته پولیس برسان | Reach the police post | Latif's Roof |
-| اگر دلش را داری: سیم بطری پشت نورافگن را بکش. (…) از ۳ گل شد | If you dare: pull the battery cable behind a searchlight. (…) of 3 dark | Latif's Roof |
-| اگر دلش را داری: سیم بطری پشت نورافگن را بکش. ۱ از ۳ گل شد | If you dare: pull the battery cable behind a searchlight. 1 of 3 dark | Latif's Roof |
-| اگر دلش را داری: سیم بطری پشت نورافگن را بکش. false از ۳ گل شد | If you dare: pull the battery cable behind a searchlight. false of 3 dark | Latif's Roof |
-| پوسته پولیس | The police post | Latif's Roof |
-| دو پیره‌دار اینجا ایستاد استند. از پشت بیا و {E} را بزن، یا با یک سنگ دورشان کن. | Two guards stand here. Come from behind and press E, or lead them away with a stone. | Latif's Roof |
-| حلقه تو | Your ring | Latif's Roof |
-| نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند. وقتی یک صدای بلندتر صدایت را بپوشاند، سبز می‌شود. | It shows how far the guards can hear you. It turns green while something louder covers you. | Latif's Roof |
-| سنگ | A stone | Latif's Roof |
-| {3} را بگیر، نشان بگیر، ایلا کن. پیره‌دارها به جایی می‌روند که سنگ می‌افتد، و نورافگن‌ها هم آن طرف می‌گردند. | Hold 3, aim, let go. The guards go to where it falls, and the searchlights turn there. | Latif's Roof |
-| نورافگن | The searchlight | Latif's Roof |
-| هر کسی را که در نورش باشد می‌بیند. پشت چیزی شو، یا خم شو و شور نخور تا تیر شود. | It sees whoever stands in it. Get behind something, or get down and do not move until it has passed. | Latif's Roof |
-| اشاره دست | Arm signs | Latif's Roof |
-| لطیف دستت را می‌بیند. {2}: چراغ‌های سرک را برای مدتی گل می‌کند. {1}: حلبی‌ساز چکش می‌زند، اگر ترا ببیند. | Latif sees your arms. 2: he puts out the street lamps for a while. 1: the tinsmith hammers, if he can see you. | Latif's Roof |
-| {1}: حلبی‌ساز چکش می‌زند. {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند. | 1: the tinsmith hammers. 2: Latif puts out the street lamps for a while. | Latif's Roof |
+| خود را به پوسته پولیس برسان | Get to the police post | Latif's Roof |
+| دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن | Two guards stand there. Come up from behind, or lead them away with a stone | Latif's Roof |
+| از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن | Go from cover to cover. Wait when a light comes | Latif's Roof |
+| پیکپ نورافگن | The pickup with the light | Latif's Roof |
+| سیم پشتش را بکش، باز این نورافگن بیخی گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
 | … ترا دید | (: it sees you | Latif's Roof |
 | دو نفر برای دیدن می‌آید. از آنجا دور شو. | Two men come to look. Do not be there. | Latif's Roof |
 | undefined ترا دید | undefined: it sees you | Latif's Roof |
@@ -2710,7 +2728,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ۱ تا کار می‌کند. | Each pickup that still runs brings two more. 1 still runs. | Latif's Roof |
 | false پیره‌دار می‌آید | false guards are coming | Latif's Roof |
 | هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید. | None of their pickups runs any more. Nobody else comes. | Latif's Roof |
-| سنگر دیواری است که از پشتش می‌جنگی، مثل این بوجی‌های ریگ. هر بار دو نفر فیر می‌کنند. کمان زرد نشان می‌دهد کی نشان می‌گیرد. {R} تفنگ را پر می‌کند. | A sangar is a wall you fight from, like these sandbags. Two of them shoot at a time. A yellow arc shows who takes aim. R loads. | Latif's Roof |
 | مرمی کم مانده | Few bullets left | Latif's Roof |
 | در صندوق پهلوی اتاقک زیادتر است. | There are more in the crate beside the hut. | Latif's Roof |
 | بالون گاز | The gas bottle | Latif's Roof |
