@@ -19,13 +19,15 @@ export class Storm {
   waves(thick: number, warn: number, thin: number, first = thick) { this.span = [thick, warn, thin]; if (this.at === 'thick' || this.at === 'drops' || this.at === 'thin') return; this.at = 'thick'; this.want = 1; this.t = first; }
   /** From now on it only gets less, and after `secs` the sky is blue. */
   end(secs: number) { this.at = 'end'; this.last = [secs, secs]; }
+  /** It blows away for good, under a fair sky, and the whole valley is there again. */
+  clear() { this.steady(0); this.own = 0; this.m.g.sky.scene({ season: 'autumn', weather: 'fair' }); } private own = OWN;
   now(air: number) { this.air = this.want = air; }
   get left() { return this.at === 'end' ? max(0, this.last[0]) : 1e9; }
   get thin() { return this.air < 0.36; } get dropping() { return this.at === 'drops'; } get rolling() { return this.at !== 'still' && this.at !== 'end'; }
   private update(dt: number) {
     this.clock += dt; if (this.rolling && (this.t -= dt) <= 0) { if (this.at === 'thick') { this.at = 'drops'; this.t = this.span[1]; this.want = 0.5; this.onDrop(); } else if (this.at === 'drops') { this.at = 'thin'; this.t = this.span[2]; this.want = 0.08; } else { this.at = 'thick'; this.t = this.span[0]; this.want = 1; this.onThick(); } }
     if (this.at === 'end') { this.last[0] -= dt; const k = clamp(this.last[0] / this.last[1]); this.want = 0.02 + 0.98 * Math.sqrt(k); }
-    this.air += (this.want - this.air) * (1 - exp(-(this.want > this.air ? 0.9 : 0.75) * dt)); const w = this.gust; this.sight = 27 + 9 * (1 - w) * this.air + 260 * (1 - this.air) ** 2.2; this.m.g.sky.dense = max(0, 50000 / this.sight - OWN); this.drift(dt); this.loops[0].set({ vol: 0.12 + 0.6 * this.air * (0.6 + 0.4 * w) }); this.loops[1].set({ vol: 0.5 * this.air * (0.4 + 0.6 * w) });
+    this.air += (this.want - this.air) * (1 - exp(-(this.want > this.air ? 0.9 : 0.75) * dt)); const w = this.gust; this.sight = 27 + 9 * (1 - w) * this.air + 260 * (1 - this.air) ** 2.2 + (this.own ? 0 : 6000 * (1 - this.air) ** 14); this.m.g.sky.dense = max(0, 50000 / this.sight - this.own); this.drift(dt); this.loops[0].set({ vol: 0.12 + 0.6 * this.air * (0.6 + 0.4 * w) }); this.loops[1].set({ vol: 0.5 * this.air * (0.4 + 0.6 * w) });
   }
   /** Low swathes of dust that the wind drives past, across the way to the cliff. */
   private fly(v: THREE.Sprite, on = 0) { const c = this.m.g.camera.position, w = 26 * (1 - on) - 6, s = random() * 24 - 8; v.position.set(c.x - w * WIND[0] - s * WIND[1], 0, c.z - w * WIND[1] + s * WIND[0]); v.position.y = this.m.g.world.heightAt(v.position.x, v.position.z) + 0.5 + random() * 1.3; }
