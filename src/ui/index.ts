@@ -64,7 +64,7 @@ export class Hud implements UiApi {
     if (en(text) !== was) { /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 }); } requestAnimationFrame(() => this.strip());
   }
   private goalT: Words = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [Words, Words] { return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
-  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; return this.talk.say(who, text, dari, secs); }
+  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const h = this.g.missions?.hero, name = (s: string) => (h && s.includes('{hero') ? s.replaceAll('{hero}', h[0]).replaceAll('{hero-dari}', h[1]) : s); text = name(text); who = name(who); if (dari) dari = name(dari); return this.talk.say(who, text, dari, secs); }
   remark(who: string, line: Pair) { if (!this.talk.busy) void this.say(who, line); }
   /** New words for the line that is on screen now, such as a voice that gets clearer. */
   reword(line: Pair) { this.talk.reword(line); }
