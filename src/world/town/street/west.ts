@@ -20,6 +20,7 @@ const LINES: Line[] = [
 ];
 /** Solar street lamps on the kerb: x, z, turn. */
 const LAMPS: [number, number, number][] = [[-309.5, -101, 0.9], [-284, -72.5, -2.5], [-249.5, -57.5, -2.4], [-222, -91.5, 0.95], [-187.5, -115.5, 0.95], [-151.5, -141, 0.95], [-114, -166.5, 0.95], [-79, -191, 0.95], [-329, -58, 0.9], [-310, -57, -2.3]];
+/** The way from the river bank to the bazaar stays open: the first night goes through it. */ const WAY: [number, number][] = [[-213, -112.5], [-206, -112.7], [-199.8, -112.8], [-197.5, -108.5]];
 /** Containers west of the road to the cliff. */ const BOXES: [number, number, number][] = [[-309.5, -112.5, 1.62], [-310, -119.5, 1.6], [-310.4, -127, 1.63]];
 /** Barrows and heaps before the shops of the river side: kind, half width, half depth. */
 const STALLS: [string, number, number][] = [['s_fruit', 0.95, 0.6], ['cart', 0.9, 0.55], ['stall', 0.9, 0.55], ['s_fruit', 0.95, 0.6], ['crates', 0.6, 0.4], ['cart', 0.9, 0.55], ['sacks', 0.6, 0.4], ['s_juice', 0.95, 0.6], ['s_shoes', 0, 0]];
@@ -41,10 +42,10 @@ export function west(T: Town) {
     const at = (s: number): [number, number] => { let k = 1; while (k < p.length - 1 && p[k][2] < s) k++; const [a, b] = [p[k - 1], p[k]], t = (s - a[2]) / (b[2] - a[2]), l = b[2] - a[2], D = L.D[0] + ((L.D[1] - L.D[0]) * (s - s0)) / (s1 - s0), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; return [a[0] + (b[0] - a[0]) * t - tz * L.side * D, a[1] + (b[1] - a[1]) * t + tx * L.side * D]; };
     let prev: Unit | null = null; for (let s = s0; s < s1 - 3; ) {
       const N = 3 + Math.floor(r() * 4), two = r() < L.two, o = { h1: L.face === 2 ? 3.3 : 3 + r() * 0.1, two, style: L.face === 1 ? [6, 6, 3, 0, 6][Math.floor(r() * 5)] : L.face ? 1 + Math.floor(r() * 3) : 1, tint: L.tint ?? r(), accent: r(), near: false, shut: 0.12, face: L.face, trades: L.trades, up: L.face === 1 ? 0.12 : r() * 0.4 }, w = 3.3 + r() * 0.5; prev = null;
-      for (let i = 0; i < N && s < s1 - 3; i++, s += w) { const [A, B] = [at(s), at(s + w)], [q, e] = L.side > 0 ? [B, A] : [A, B], l = Math.hypot(e[0] - q[0], e[1] - q[1]), f = { x: q[0], z: q[1], ax: (e[0] - q[0]) / l, az: (e[1] - q[1]) / l, w: l }; if (!T.fits(f, L.d, 2.3)) { if (prev) prev.last = true; prev = null; continue; }
+      for (let i = 0; i < N && s < s1 - 3; i++, s += w) { const [A, B] = [at(s), at(s + w)], [q, e] = L.side > 0 ? [B, A] : [A, B], l = Math.hypot(e[0] - q[0], e[1] - q[1]), f = { x: q[0], z: q[1], ax: (e[0] - q[0]) / l, az: (e[1] - q[1]) / l, w: l }; const way = WAY.map(([x, z]) => [(x - f.x) * f.ax + (z - f.z) * f.az, (z - f.z) * f.ax - (x - f.x) * f.az]); if (way.some(([a, b]) => a > -1.5 && a < l + 1.5 && b > -L.d - 1.2 && b < 3) || !T.fits(f, L.d, 2.3)) { if (prev) prev.last = true; prev = null; continue; }
         const u: Unit = T.bay(f, L.d, prev, i === N - 1, L.face === 1 ? { ...o, accent: r() } : o); if (prev && u.first) prev.last = true; prev = u; T.taken(f, L.d); front.push([f, L.p ? 3 : L.D[0] - 4.8]); n++;
         if (L.trades === FOOD && r() < 0.6) { const [k, hx, hz] = STALLS[Math.floor(r() * STALLS.length)], [x, z] = Town.pt(f, w * (0.2 + r() * 0.3), 3.55), yaw = Math.atan2(-f.az, f.ax) + (r() - 0.5) * 0.25; if (T.edge(x, z).d > 0.35) { const c = T.add(k, x, z, yaw, r()); if (hx) T.box(x, c.y + 0.5, z, hx, 0.5, hz, yaw); } }
-        if (L.backs && i % 2 && r() < 0.8) { const [x, z] = Town.pt(f, 0, -L.d - 1.5), yaw = Math.atan2(-f.az, f.ax); if (T.river(x, z) > 1.6) { const c = T.add('pl_cabin', x, z, yaw, r(), T.height(x, z), 1 + Math.floor(r() * 5)); T.box(x, c.y + 1.3, z, 3, 1.4, 1.25, yaw); } } }
+        if (L.backs && i % 2 && r() < 0.8) { const [x, z] = Town.pt(f, 0, -L.d - 1.5), yaw = Math.atan2(-f.az, f.ax); if (T.river(x, z) > 1.6 && !way.some(([a, b]) => Math.abs(a) < 4.4 && b < -L.d + 0.8)) { const c = T.add('pl_cabin', x, z, yaw, r(), T.height(x, z), 1 + Math.floor(r() * 5)); T.box(x, c.y + 1.3, z, 3, 1.4, 1.25, yaw); } } }
       if (prev) prev.last = true; s += r() < L.gap ? 2.5 + r() * 3 : 0.04;
     }
   });
