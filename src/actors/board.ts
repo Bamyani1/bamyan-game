@@ -6,7 +6,7 @@ export interface Cabin {
   root: THREE.Object3D; seat: [number, number, number]; /** half its width */ hw: number;
   /** the edge he steps over, the foot of the window and the edge of the roof, heights */ sill: number; belt: number; roof: number; /** where the soles stand inside */ floor: number;
   /** rear edge and hinge of the door, lengthways; null: it has none */ door: [number, number] | null; /** widest opening, radians */ swing: number; /** how far out the door's skin is under the window; it turns round a line 3 cm inside `hw` */ skin: number;
-  /** without a door: where he steps through, lengthways, how far out the edge is, and what a hand holds on to */ gap?: number; edge?: number; grab?: [number, number, number]; /** room enough to sit up straight */ tall?: boolean; /** how he sits there: at the wheel unless said */ clip?: string;
+  /** without a door: where he steps through, lengthways, how far out the edge is, and what a hand holds on to */ gap?: number; edge?: number; grab?: [number, number, number]; /** where he stands beside it before he gets in, if not half a metre from its side */ stand?: number; /** room enough to sit up straight */ tall?: boolean; /** how he sits there: at the wheel unless said */ clip?: string;
   /** how far the door on that side stands open, 0 to 1 */ open(side: number): number; /** opens or shuts it */ move(side: number, open: boolean): void;
 }
 const V = () => new THREE.Vector3(), a = V(), b = V(), h = V(), q = new THREE.Quaternion(), up1 = new THREE.Vector3(0, 1, 0), e = new THREE.Euler();

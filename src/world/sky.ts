@@ -100,7 +100,7 @@ class Clouds {
   private pass(f: () => void) { const r = this.e.renderer, old = r.getRenderTarget(), ac = r.autoClear, sa = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; f(); r.autoClear = ac; r.shadowMap.autoUpdate = sa; r.setRenderTarget(old); }
   private feed(m: THREE.ShaderMaterial, L: THREE.Vector3, t: number) { const u = m.uniforms; u.L.value.copy(L); u.off.value.copy(this.wind).multiplyScalar(t); u.age.value = t * 0.00035; const k = m === this.march ? 0 : 1, l = this.lay.uniforms; l.off.value.copy(this.wind).multiplyScalar(t); l.cover.value = this.cover; l.tall.value = this.tall; this.quad.material = this.lay; this.e.renderer.setRenderTarget(this.maps[k]); this.e.renderer.render(this.scene, this.cam); u.tMap.value = this.maps[k].texture; }
   private size() { const k = this.e.settings.quality; if (k === this.q) return; this.q = k; const [w, h, s] = PANO[k]; this.rt.forEach((x) => x.dispose()); this.rt = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false })); this.march.uniforms.steps.value = s; this.first = true; }
-  private tiles(n: number) { const NX = 16, NY = 8, rt = this.rt[2], w = rt.width / NX, h = rt.height / NY; this.quad.material = this.march; rt.scissorTest = true; for (; n > 0 && this.tile < NX * NY; n--, this.tile++) { const x = (this.tile % NX) * w, y = ((this.tile / NX) | 0) * h; rt.viewport.set(0, 0, rt.width, rt.height); rt.scissor.set(x, y, w, h); this.e.renderer.setRenderTarget(rt); this.e.renderer.render(this.scene, this.cam); } return this.tile >= NX * NY; }
+  private tiles(n: number) { const NX = 32, NY = 16, rt = this.rt[2], w = rt.width / NX, h = rt.height / NY; this.quad.material = this.march; rt.scissorTest = true; for (; n > 0 && this.tile < NX * NY; n--, this.tile++) { const x = (this.tile % NX) * w, y = ((this.tile / NX) | 0) * h; rt.viewport.set(0, 0, rt.width, rt.height); rt.scissor.set(x, y, w, h); this.e.renderer.setRenderTarget(rt); this.e.renderer.render(this.scene, this.cam); } return this.tile >= NX * NY; }
   private turn() { const [a, b, c] = this.rt; this.rt = [b, c, a]; this.born = [this.born[1], this.start, 0]; this.u.tOld.value = b.texture; this.u.tNew.value = c.texture; this.tile = 0; this.fade = 0; }
   private shadow(L: THREE.Vector3, k: number, dt: number) { const [a, b] = this.sh, u = this.shade.uniforms; this.feed(this.shade, L, this.t); u.tPrev.value = a.texture; u.move.value.copy(this.wind).multiplyScalar(dt); u.mixN.value = k; this.quad.material = this.shade; this.e.renderer.setRenderTarget(b); this.e.renderer.render(this.scene, this.cam); this.sh = [b, a]; this.e.uniforms.tCloudSh.value = b.texture; this.shT = 0; }
   /** After a jump in time. While the game loads everything is drawn at once. Later that would halt the game, so the clouds that stand there stay until the new ones are drawn, a few tiles per frame, and then blend over in about half a second. */
@@ -109,21 +109,29 @@ class Clouds {
   /** no frame has been played yet */ private live = false; private hop = false; /** the new clouds after a jump are all in: the light map wants to know */ fresh = false;
   /** Redraw everything at once. */
   reset(L: THREE.Vector3) { this.size(); this.pass(() => { this.start = this.t; this.tile = 0; this.feed(this.march, L, this.t); this.tiles(999); this.turn(); this.born[0] = this.start; this.u.tOld.value = this.u.tNew.value; this.fade = 1; this.shadow(L, 1, 0); }); this.first = this.rush = this.fast = this.hop = false; this.tile = -1; this.sync(L); }
-  /** the light has moved faster than the clock: draw the clouds again soon, a few tiles per frame */ rush = false; private fast = false;
+  /** the light has moved faster than the clock: draw the clouds again soon, a few tiles per frame */ rush = false; private fast = false; /** the last picture drew the shadow on the ground, so this one draws clouds */ private shaded = false;
   update(dt: number, speed: number, L: THREE.Vector3) {
     this.live = true; if (this.rush) this.fast = true;
-    this.size(); if (this.first) return this.reset(L); if (dt <= 0) return; this.t += dt; this.shT += dt; const per = this.hop ? 4 : this.fast ? 3 : Math.min(16, Math.ceil(speed)), was = this.fade; this.fade = Math.min(1, was + dt / 2.4 * per); if (this.hop && was < 1 && this.fade >= 1) { this.hop = false; this.fresh = true; } this.wait += dt;
-    this.pass(() => { if (this.fade >= 1 && this.tile < 0 && (this.rush || this.wait * per > 3)) { this.tile = 0; this.wait = 0; } if (this.fade >= 1 && this.tile >= 0) { if (this.tile === 0) { this.fast = this.rush; this.rush = false; this.start = this.t; this.feed(this.march, L, this.t); } if (this.tiles(per)) { this.turn(); this.tile = -1; } } else if (this.shT > 0.3 / per) this.shadow(L, 0.16, this.shT); }); this.sync(L);
+    this.size(); if (this.first) return this.reset(L); if (dt <= 0) return; this.t += dt; this.shT += dt; const per = this.hop ? 4 : this.fast ? 3 : Math.min(16, Math.ceil(speed)), was = this.fade; this.fade = Math.min(1, was + (per > 1 ? dt / 2.4 * per : dt / 4.5)); if (this.hop && was < 1 && this.fade >= 1) { this.hop = false; this.fresh = true; } this.wait += dt;
+    /* a small piece of the next sky in every picture, about nine seconds for all of it: the chip then has the same little work all the time instead of two seconds of plenty */
+    const hurry = this.hop || this.fast, n = per > 1 ? per * 4 : THREE.MathUtils.clamp(Math.round(dt * 60), 1, 4);
+    this.pass(() => {
+      if (this.tile < 0 && (this.fade >= 1 || !hurry) && (this.rush || this.wait * per > 3)) { this.tile = 0; this.wait = 0; }
+      if (this.shT > 0.3 / per && (this.tile < 0 || !this.shaded)) { this.shadow(L, 0.16, this.shT); this.shaded = true; return; }
+      this.shaded = false; if (this.tile < 0) return;
+      if (this.tile === 0) { this.fast = this.rush; this.rush = false; this.start = this.t; this.feed(this.march, L, this.t); }
+      if (this.tiles(n) && this.fade >= 1) { this.turn(); this.tile = -1; }
+    }); this.sync(L);
   }
   private sync(L: THREE.Vector3) { const u = this.u; u.dOld.value.set(this.wind.x, this.wind.y, 0).multiplyScalar(this.t - this.born[0]); u.dNew.value.set(this.wind.x, this.wind.y, 0).multiplyScalar(this.t - this.born[1]); u.fadeP.value = this.fade * this.fade * (3 - 2 * this.fade); u.cirrus.value = this.cirrus; const y = Math.max(L.y, 0.12); this.e.uniforms.gCloudSun.value.set(L.x / y, L.z / y, this.wind.x * this.shT, this.wind.y * this.shT); }
 }
 
 export class Sky implements Weather {
   /** Hours, 0..24. */
-  time = 16.2; /** in-game minutes per real second */ rate = 0.5; frozen = false;
+  time = 16.2; /** in-game minutes per real second */ rate = 0.5; frozen = false; /** where on the earth: latitude in radians and the hour of the highest sun. Bamyan's; main.ts sets those of another city. */ lat = 0.6077; noon = 12.08;
   sunDir = new THREE.Vector3(); lightDir = new THREE.Vector3(); sunColor = new THREE.Color(); /** 0 day .. 1 night */ night = 0;
   private lut: THREE.WebGLRenderTarget; private lutScene = new THREE.Scene(); private lutCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private lutMat: THREE.ShaderMaterial;
-  dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLRenderTarget | null = null; private last = -99; private clouds: Clouds; /** turns a direction into one among the stars: x to right ascension 0, z to the celestial pole */ private cel = new THREE.Matrix3(); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); /** nights gone by */ day = 0; private now = [0.36, 0.5, 0.5];
+  dome: THREE.Mesh; mat: THREE.ShaderMaterial; private envScene = new THREE.Scene(); private envMat: THREE.ShaderMaterial; private pmrem: THREE.PMREMGenerator; private env: THREE.WebGLCubeRenderTarget | null = null; private shot = new THREE.CubeCamera(0.1, 100, new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, depthBuffer: false })); private last = -99; private clouds: Clouds; /** turns a direction into one among the stars: x to right ascension 0, z to the celestial pole */ private cel = new THREE.Matrix3(); private lit = new THREE.Vector3(); private tint = new THREE.Color(); private tintH = new THREE.Color(); /** nights gone by */ day = 0; private now = [0.36, 0.5, 0.5];
   /** Overall amount of cloud; the mood is scaled by it. */ cloud = 0.36; /** 'auto' follows the hour and changes a little from day to day. */ mood: Mood = 'auto';
   /** Weather that runs by itself in free roam; see Weather in core/types. */ readonly air = new WeatherClock(); private seen = -1; private envAt = -1e9; private envDue = false; private fogBase = 0.000044; 
   get kind() { return this.air.kind; } get rain() { return this.air.now.rain; } get wind() { return this.air.now.wind; } get dust() { return this.air.now.dust; } get wet() { return this.air.wet; } get snow() { return this.air.now.snow; } get lie() { return this.air.lie; }
@@ -197,7 +205,7 @@ export class Sky implements Weather {
   }
   /** What changes with the hour. The light itself follows every frame. The dear parts (sky table, fog colours, light map) are made again now and then, more often while the sun is low, and what they set glides. */
   private apply(force: boolean, dt = 0) {
-    const ha = ((this.time - 12.08) / 24) * Math.PI * 2, dec = this.look.dec, lat = 0.6077; /* 34.8 N, 67.8 E, clock UTC+4:30. On 15 July: noon at 12:05, sun 76.7 degrees high, up from 5:01 to 19:08 */
+    const ha = ((this.time - this.noon) / 24) * Math.PI * 2, dec = this.look.dec, lat = this.lat; /* 34.8 N, 67.8 E, clock UTC+4:30. On 15 July: noon at 12:05, sun 76.7 degrees high, up from 5:01 to 19:08 */
     const sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), east = -Math.cos(dec) * Math.sin(ha), north = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(ha);
     this.sunDir.set(east, sy, -north).normalize(); const a = this.air.now, now = a.storm * 3 + a.dust * 2 + a.haze + this.air.after + (a.fog + a.sand + a.snow) * 4 + this.air.lie * 3, st = a.storm, white = THREE.MathUtils.smoothstep(this.air.lie, 0.1, 0.8), veil = (this.murk() + this.dense) * this.fogBase * 1.1 * 420; /* as thick as the air over the ground, straight up */
     const E = this.e, U = E.uniforms, S = THREE.MathUtils.smoothstep; const el = this.sunDir.y, hi = S(el, 0.02, 0.5); this.night = S(-el, 0.005, 0.17); const night = this.night, glow = S(0.05 - el, 0, 0.09) * (1 - S(-el, 0.05, 0.22));
@@ -219,15 +227,16 @@ export class Sky implements Weather {
     if (force || (key && performance.now() - this.envAt >= 130)) { this.envDue = false; this.envAt = performance.now();
       // the part of the ground light that depends on the place is added in the shared material code
       this.envMat.uniforms.ground.value.setRGB(0.4, 0.31, 0.22).lerp(C0.setRGB(0.72, 0.76, 0.82), white).multiply(sun.multiplyScalar(0.62 / Math.PI).add(C1.copy(up).multiplyScalar(1.4 * (1 - 0.6 * st))));
-      this.env?.dispose(); this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 100); E.scene.environment = this.env.texture; this.shone = this.shine(up, side); } else if (key) this.envDue = true;
+      /* always into the same map: with a new one the renderer looks up the shader of every surface again */ this.shot.update(E.renderer, this.envScene); this.env = this.pmrem.fromCubemap(this.shot.renderTarget.texture, this.env); E.scene.environment = this.env.texture; this.shone = this.shine(up, side); } else if (key) this.envDue = true;
     U.gSkyK.value = THREE.MathUtils.clamp(this.shine(this.upC, this.fogC) / this.shone, 0.5, 2) * (1 + this.flash * (1.2 + 9 * this.night)); this.mat.uniforms.flash.value = this.flash * (1 - 0.45 * this.night);
   }
-  private gain = 1; private shone = 1; private drawn = -99; private goal = { side: new THREE.Color(), to: new THREE.Color(), up: new THREE.Color(), thick: 0 }; private upC = new THREE.Color(); private thick = 0;
+  /** More light from the night sky than there is, for a fight in dark lanes: 1 is about double. */ set nightFill(v: number) { if (v !== this.fill) { this.fill = v; this.last = -99; } }
+  private fill = 0; private gain = 1; private shone = 1; private drawn = -99; private goal = { side: new THREE.Color(), to: new THREE.Color(), up: new THREE.Color(), thick: 0 }; private upC = new THREE.Color(); private thick = 0;
   /** What fog, falling snow and a dust storm add to the thickness of the air: about 115 m to see in fog, 1 km in quiet snow, 130 m in a blizzard, about 500 m in a dust storm. */
   private murk() { const a = this.air.now; return 420 * a.fog * a.fog + 55 * a.snow + 330 * a.snow * Math.max(0, Math.min(1, (a.wind - 0.4) / 0.6)) + 75 * a.sand * a.sand; }
   private shine(up: THREE.Color, side: THREE.Color) { return (up.g * 0.7 + side.g * 0.3 + 0.035 * this.night) * this.gain; }
   /** Shade must stay readable while the sun is low, without the ground ever growing brighter as the sun goes down: more light from the sky (gain) and a wider eye (returned), from about 17 degrees on. Once the sun is down the land falls dark against the bright sky. */
-  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) * (1 - 0.65 * THREE.MathUtils.smoothstep(-el, 0, 0.06)) - 0.2 * night; return 0.38 * up * (1 - 0.6 * night); }
+  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) * (1 - 0.65 * THREE.MathUtils.smoothstep(-el, 0, 0.06)) + (this.fill - 0.2) * night; return 0.38 * up * (1 - 0.6 * night); }
   /** Colours of the air at the horizon, towards the sun and high up. */
   private airColours(el: number, glow: number) {
     const S = THREE.MathUtils.smoothstep, a = this.air.now, G = this.goal;

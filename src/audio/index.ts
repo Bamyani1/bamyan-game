@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
+import { Action } from './action';
 import { Ambience } from './ambience';
-import { Mixer } from './mixer';
+import { Battle } from './battle';
+import { Knob, Mixer } from './mixer';
 import { Music } from './music';
 import { Radio } from './radio';
 import { SOUNDS, STATES } from './sounds';
@@ -13,17 +15,17 @@ const pitch = (n: Npc) => (n.model.startsWith('woman') ? 1.45 : n.model === 'boy
 
 export function create(g: Game): System {
   let m: Mixer; try { m = new Mixer(g.assets.base + 'audio/'); } catch { g.audio = { play() {}, loop: () => DEAD, music() {}, duck() {}, radio() {}, setVolume() {} }; return { name: 'audio' }; }
-  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m), radio = new Radio(g, m, music); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
+  const music = new Music(m), veh = new VehicleSounds(g, m), amb = new Ambience(g, m), radio = new Radio(g, m, music, amb), action = new Action(g, m, music, (n) => new Knob(m.ctx, n.gain, 1)), battle = new Battle(g, m, action); let ready = false, on = true; /** the piece a failed mission stopped */ let lost: Music['want'] = null, lostT = 0;
   const api: AudioApi = {
     play(name, o) { if (!on) return; if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1); if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return; m.play(name, o); },
-    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, get mood() { return music.want; }, duck: (d) => { m.duck(d); radio.duck(d); }, radio: (k) => (k === 'next' ? radio.press() : radio.off()), setVolume: (k, v) => m.volume(k, v), has: (n) => m.has(n), prepare: (what) => m.prepare(what), add: (id, list, base) => m.add(id, list, base), forget: (id) => m.forget(id),
+    loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)), music: (s) => { lost = null; music.set(s); }, get mood() { return action.now === 'fight' || action.now === 'seen' || action.now === 'chase' ? 'chase' : music.want; }, action: (k, o) => action.mood(k, o), duck: (d) => { m.duck(d); action.speech(d); radio.duck(d); }, radio: (k) => (k === 'next' ? radio.press() : k === 'song' ? radio.song() : radio.off()), get mine() { const q = radio.mine; return { state: q.state, name: q.name, count: q.count, choose: (other?: boolean) => radio.choose(other), forget: () => q.forget() }; }, setVolume: (k, v) => m.volume(k, v), has: (n) => m.has(n), prepare: (what) => m.prepare(what), add: (id, list, base) => m.add(id, list, base), forget: (id) => m.forget(id),
   };
   // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
   music.suits = (last, first) => {
     if (first && g.missions?.active) return 'music_explore'; const H = g.sky?.time ?? 12, i = amb.info, l: string[] = H < 4.3 || H >= 20 ? ['calm_night', 'calm_evening'] : H < 9.5 ? ['calm_morning', 'calm_noon'] : H < 16.2 ? ['calm_noon', 'music_explore', 'calm_morning'] : ['calm_evening', 'calm_noon'];
     if ((g.world as unknown as { atLakes?: boolean }).atLakes) l.unshift('calm_lakes'); else if ((i.cliff ?? 1e9) < 150 && (i.market ?? 0) < 0.1) l.unshift('calm_cliff'); return l.find((f) => f !== last) ?? l[0];
   };
-  g.audio = api; m.volume('master', g.settings.master); m.volume('music', g.settings.music); m.volume('sfx', g.settings.sfx);
+  g.audio = api; m.volume('master', g.settings.master); m.volume('music', g.settings.music); m.volume('action', g.settings.action); m.volume('sfx', g.settings.sfx);
 
   // Browsers start audio only after a gesture; a hidden tab goes quiet.
   const wake = () => { if (!document.hidden) m.resume(); }; for (const e of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(e, wake, { capture: true, passive: true });
@@ -33,7 +35,7 @@ export function create(g: Game): System {
   document.addEventListener('pointerover', (e) => { const b = btn(e); if (b && b !== over) m.shot('ui_hover', 1, 1, false); over = b; }, { passive: true }); document.addEventListener('click', (e) => { if (btn(e)) m.shot('ui_click', 1, 1, false); }, { passive: true });
 
   // Events
-  const at = (name: string, p: THREE.Vector3, vol = 1, rate = 1, up = 0) => m.shot(name, vol, rate, true, p.x, p.y + up, p.z); let under = 'dirt', fast = 0, puff = 0; let hurtT = 0, stepN = 0, air = false, airY = 0;
+  const at = (name: string, p: THREE.Vector3, vol = 1, rate = 1, up = 0) => m.shot(name, vol, rate, true, p.x, p.y + up, p.z); let under = 'dirt', fast = 0; let hurtT = 0, stepN = 0, air = false, airY = 0;
   g.on('footstep', ({ pos, surface, run, player }) => { const v = (run ? 1 : 0.62) * (player ? 0.8 : 0.65) * (0.85 + Math.random() * 0.3);
     // rooms are carpeted, and earth turns to mud after rain
     const ground = player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3 ? 'carpet' : amb.snow > 0.22 && amb.indoor < 0.3 && surface !== 'water' && surface !== 'wood' && (surface !== 'asphalt' || amb.snow > 0.6) ? 'snow' : amb.wet > 0.45 && amb.indoor < 0.3 && (surface === 'dirt' || surface === 'grass') ? 'mud' : surface;
@@ -56,7 +58,7 @@ export function create(g: Game): System {
   };
 
   const f = new THREE.Vector3(), u = new THREE.Vector3(), c = new THREE.Vector3(); let slow = 0, half = 0;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, veh, amb, radio, api } });
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, veh, amb, radio, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
@@ -69,12 +71,12 @@ export function create(g: Game): System {
       })().catch(() => {});
     },
     late(dt) { // also runs while paused, with dt = 0
-      half ^= 1; g.camera.getWorldPosition(c); g.camera.getWorldDirection(f); u.set(0, 1, 0).applyQuaternion(g.camera.quaternion); m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z); if (lost && g.time > lostT) { if (!music.want) music.set(lost); lost = null; } if ((slow += Math.max(dt, 0.016)) > 0.1) { music.update(slow); slow = 0; } if (dt <= 0) return;
-      veh.update(dt); if (ready) amb.update(dt); radio.update(dt);
+      half ^= 1; g.camera.getWorldPosition(c); g.camera.getWorldDirection(f); u.set(0, 1, 0).applyQuaternion(g.camera.quaternion); m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z); if (lost && g.time > lostT) { if (!music.want) music.set(lost); lost = null; } if ((slow += Math.max(dt, 0.016)) > 0.1) { action.update(slow); music.update(slow); slow = 0; } if (dt <= 0) return;
+      veh.update(dt); if (ready) amb.update(dt); radio.update(dt); battle.update(dt, amb.indoor > 0.5);
       if (g.player.state === 'foot') { const vy = g.player.velocity.y; if (!air && vy > 2.4 && airY <= 1) { air = true; const p = g.player.position; at('cloth', p, 1, 1, 1); at('grunt', p, 0.4, 1.05, 1.5); } else if (vy <= 0.1) air = false; airY = vy;
-        // a run that stops at once slides on loose ground; after a long one he is out of breath
+        // a run that stops at once slides on loose ground
         const V = g.player.velocity, sp = Math.hypot(V.x, V.z), p = g.player.position; if (sp > 4) fast = Math.min(1, fast + dt * 3); else { if (fast > 0.8 && sp < 1.5 && vy > -1 && /dirt|gravel|rock/.test(under)) at('scuff', p, 0.9); fast = sp < 1.5 ? 0 : Math.max(0, fast - dt * 4); }
-        const tired = 1 - g.player.stamina / 45; if (tired > 0 && (puff -= dt) < 0) { puff = 1.5 - 0.5 * tired + Math.random() * 0.2; at('breath', p, 0.4 + 0.6 * tired, 0.98, 1.6); } }
+        /* his breath is heard with each breath one sees: actors/mind.ts */ }
     },
   };
 }

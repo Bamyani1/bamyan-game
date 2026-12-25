@@ -225,7 +225,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 474,
+   "sizeKB": 473,
    "lod1": {
     "file": "h_beard_lod1.glb",
     "triangles": 949,
@@ -386,6 +386,58 @@
     "file": "h_wool_lod1.glb",
     "triangles": 949,
     "sizeKB": 55
+   }
+  },
+  "w_roya": {
+   "file": "w_roya.glb",
+   "triangles": 12676,
+   "height": 1.623,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 386,
+   "lod1": {
+    "file": "w_roya_lod1.glb",
+    "triangles": 1243,
+    "sizeKB": 48
+   }
+  },
+  "h_ali": {
+   "file": "h_ali.glb",
+   "triangles": 31202,
+   "height": 1.75,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 814,
+   "lod1": {
+    "file": "h_ali_lod1.glb",
+    "triangles": 1257,
+    "sizeKB": 68
+   }
+  },
+  "c_dress3": {
+   "file": "c_dress3.glb",
+   "triangles": 22108,
+   "height": 1.284,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 808,
+   "lod1": {
+    "file": "c_dress3_lod1.glb",
+    "triangles": 3536,
+    "sizeKB": 91
+   }
+  },
+  "c_coat2": {
+   "file": "c_coat2.glb",
+   "triangles": 29297,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 1222,
+   "lod1": {
+    "file": "c_coat2_lod1.glb",
+    "triangles": 4686,
+    "sizeKB": 105
    }
   },
   "g_goatee": {

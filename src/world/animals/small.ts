@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Game } from '../../core/types'; import { Flying } from './flying'; import { BIRDS, birdGeo, birdMat, row, unit, type Bird } from './birds';
+import type { Game } from '../../core/types'; import { Flying } from './flying'; import { BIRDS, birdGeo, birdMat, row, unit, type Bird } from './birds'; import { banged } from './chase';
 /** Small wild things near the player, all in two draw calls: birds (one body, many plumages) and insects, lizards, frogs. */
 interface One { k: Bird; x: number; y: number; z: number; hx: number; hz: number; yaw: number; t: number; fly: number; tx: number; ty: number; tz: number; vy: number; ph: number; on: boolean; /** seconds until it follows the others into the air */ go?: number }
 const NB = 120, NI = 24, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), R = Math.random;
@@ -43,7 +43,7 @@ export class Small {
     for (const b of this.list) {
       const d = BIRDS[b.k]; b.t -= dt; const near = Math.hypot(P.x - b.x, P.z - b.z); if (!b.fly) {
         const sp = Math.hypot(g.player.velocity?.x ?? 0, g.player.velocity?.z ?? 0), shy = d.shy * (sp > 2.5 ? 1.7 : sp > 0.4 ? 1 : 0.55); if (b.go !== undefined) b.go -= dt; let run = 0;
-        if (b.go !== undefined && b.go < 0 || near < (d.runs ? shy * 0.42 : shy)) { off(b); /* the others go up right after the first */ for (const o of this.list) if (o !== b && o.k === b.k && !o.fly && o.go === undefined && Math.abs(o.x - b.x) + Math.abs(o.z - b.z) < 9) o.go = R() * 0.6; }
+        if (b.go !== undefined && b.go < 0 || near < (d.runs ? shy * 0.42 : shy) || banged(g, b.x, b.z)) { off(b); /* the others go up right after the first */ for (const o of this.list) if (o !== b && o.k === b.k && !o.fly && o.go === undefined && Math.abs(o.x - b.x) + Math.abs(o.z - b.z) < 9) o.go = R() * 0.6; }
         else if (d.runs && near < shy) { run = 2.4; b.yaw += Math.atan2(Math.sin(Math.atan2(b.x - P.x, b.z - P.z) + 0.4 * Math.sin(b.ph) - b.yaw), Math.cos(Math.atan2(b.x - P.x, b.z - P.z) + 0.4 * Math.sin(b.ph) - b.yaw)) * (1 - Math.exp(-7 * dt)); }
         else if (b.t < 0) { b.t = 0.35 + R() * 1.6; if (R() < 0.6) { b.yaw += (R() - 0.5) * 1.6; b.vy = 1; } }
         if (b.k === 'coot') { const y = this.water(b.x, b.z); if (y === null) { b.yaw = Math.atan2(b.hx - b.x, b.hz - b.z); b.x += Math.sin(b.yaw) * dt; b.z += Math.cos(b.yaw) * dt; } else { const v = 0.16 + 0.08 * Math.sin(b.ph); b.x += Math.sin(b.yaw) * v * dt; b.z += Math.cos(b.yaw) * v * dt; b.y = y; } write(b.k, b.x, b.y - 0.27 * unit('coot') + 0.006 * Math.sin(T * 1.7 + b.ph), b.z, b.yaw, 0, 0, 0, 0, 0, 0.05 + 0.10 * Math.sin(T * 5 + b.ph)); continue; }
