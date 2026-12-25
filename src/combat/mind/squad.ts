@@ -8,13 +8,13 @@ export interface Known {
   foe: Fighter; at: V3; vel: V3; /** when that was */ t: number; /** somebody sees him now */ seen: boolean;
   /** since when he has stayed within a few steps, and where */ still: number; anchor: V3; /** what he sees from there */ view: View;
 }
-export type Role = 'hold' | 'near' | 'flank' | 'toss' | 'back';
+export type Role = 'hold' | 'near' | 'flank' | 'toss' | 'back' | 'press';
 const CALL = 45;
 
 /** Up to eight men who talk to each other. They share what they know and divide the work: some keep him down, one goes round, nobody goes alone at a gun. */
 export class Squad {
   men: Mind[] = []; readonly known = new Map<Fighter, Known>(); phase: 'calm' | 'fight' | 'search' = 'calm'; /** the most they ever were */ most = 0;
-  /** Without a leader they hesitate until then. */ shaken = -9; leader: Mind | null = null; since = 0; retreated = false; private planT = 0; private flankT = 0; private pushT = 0; private tossT = 0; private seenAt: { x: number; z: number }[] = []; lostT = 0; /** somebody has got to where he was last */ private there = false; private helped = false;
+  /** Without a leader they hesitate until then. */ shaken = -9; leader: Mind | null = null; since = 0; retreated = false; private planT = 0; private flankT = 0; private pushT = 0; private tossT = 0; private pressT = 0; /** when one of the others shot last */ shotT = -99; private seenAt: { x: number; z: number }[] = []; lostT = 0; /** somebody has got to where he was last */ private there = false; private helped = false;
   constructor(readonly w: Stage, readonly side: Side, readonly name: string) {}
   get up() { return this.men.filter((m) => m.able); }
   get awake() { return this.phase !== 'calm'; }
@@ -57,6 +57,8 @@ export class Squad {
     if (this.side !== 'them') return; if (n <= this.most / 2 && this.most > 3 && !this.helped) { this.helped = true; l[0].say('help'); }
     if (w.rules.back && !this.retreated && this.most > 2 && n <= Math.max(1, this.most * 0.34)) { this.retreated = true; this.pushT = now + 12; l[0].say('back'); for (const m of l) m.take('back'); return; }
     /* the last ones do not hide for ever: after a while they come again, one by one */ if (!firm || (this.retreated && now < this.pushT)) return; const free = l.filter((m) => m.role === 'hold' && m.nerve > 0.5 && m.settled && now > m.stayT);
+    /* he does not shoot back, and from where they stand they do not get him: one goes up to him, soon if he has no gun, later if he had one */ const dull = Math.min(still, now - Math.max(this.since, this.shotT, this.pressT)), long = this.shotT > this.since ? 20 : 9;
+    if (!count('press') && (dull > long + 9 || (dull > long && now - w.fair.hitT(k.foe) > long))) { const m = l.filter((q) => q.role === 'hold' && q.nerve > 0.5 && now > q.stayT).sort((p, q) => flat(p.s.position, k.at) - flat(q.s.position, k.at))[0]; if (m) { this.pressT = now; m.take('press'); return; } }
     /* he sits behind the same wall for long */ if (w.rules.grenades && still > 8 && now > this.tossT) {
       const m = free.find((q) => q.s.grenades > 0 && q.canToss(k.anchor)); if (m && !this.men.some((q) => q.able && flat(q.s.position, k.anchor) < 8)) { this.tossT = now + 16 + w.random() * 6; m.take('toss'); return; }
     }
