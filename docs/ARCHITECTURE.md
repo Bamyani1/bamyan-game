@@ -41,6 +41,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Cost of each part of the picture | `node tools/qa/cost.mjs [bazaar grove cliffroad niche gholghola]` | 1 min | no |
 | One picture | `node tools/qa/shot.mjs <out.png> "<query>" [seconds] [--eval "js"] [--size 1600x900]`, with `npm run dev` running | half a minute | works, slowly |
 | Animals alone, without the game | `node tools/qa/animals.mjs <outdir> side,coats,flock,loads,fowl,wild,birds,steps_<kind>,rest_<kind>` | 10 s | works |
+| Guns alone, without the game | `node tools/qa/guns.mjs <outdir> side,eye,parts,low,spots,list [names]` | 10 s | works |
 | Small things that move: cloth, leaves, smoke, steam, kites, insects, dust | `node tools/qa/motion.mjs <outdir> [cloth,awnings,leaves,channel,flies,midges,kites,ovens,grill,steam,feet,street]`, with `npm run dev` running | 20 to 60 s a scene | works, slowly |
 | Herds, riders and dogs in the real game | `node tools/qa/herds.mjs <outdir> [graze,drive,rider,yard,chase]`, with `npm run dev` running | 1 min | works, slowly |
 
