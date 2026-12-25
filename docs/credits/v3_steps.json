@@ -1,0 +1,11 @@
+{
+ "note": "Recorded steps of real people in public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py; tools/characters/takes_list.py names the parts that are used. Player: src/actors/steps.ts, our own.",
+ "sources": [
+  {"source": "Open 3D Engine, Motion Matching gem, sample motion capture", "author": "Contributors to the Open 3D Engine", "licence": "MIT (offered as Apache-2.0 or MIT)", "url": "https://github.com/o3de/o3de/tree/development/Gems/MotionMatching", "used": "Walk1, WalkStopTurn1, WalkPivotTurn1, TurnOnSpot1, Acceleration1, Circles1, Run1, RunPivotTurn1, FreeRoaming2"},
+  {"source": "Environment-aware Motion Matching, motion capture data", "author": "Jose Luis Ponton, Sheldon Andrews, Carlos Andujar, Nuria Pelechano", "licence": "CC BY 4.0", "url": "https://zenodo.org/records/17220516", "used": "strafe"},
+  {"source": "Open Motion Project, motion capture data", "author": "Advanced Computing Center for the Arts and Design (ACCAD), The Ohio State University", "licence": "CC BY 3.0", "url": "https://accad.osu.edu/research/motion-lab/mocap-system-and-data", "used": "Male1 and Female1: runs, starts, stops, turns and steps backwards"},
+  {"source": "100STYLE dataset", "author": "Ian Mason, Sebastian Starke, Taku Komura", "licence": "CC BY 4.0", "url": "https://zenodo.org/records/8127870", "used": "Neutral: walking and running sideways and backwards"},
+  {"source": "Microsoft Rocketbox Avatar Library", "author": "Microsoft Corporation", "licence": "MIT", "url": "https://github.com/microsoft/Microsoft-Rocketbox", "used": "m_run_fast_01, m_run_fast_02"}
+ ],
+ "changes": "Turned onto our skeleton, scaled to the length of its legs, 30 moments a second, some played faster or slower, feet held still where they stand, heads that look at the ground lifted, parts with raised hands left out"
+}
