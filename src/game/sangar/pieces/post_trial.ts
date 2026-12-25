@@ -412,7 +412,7 @@ export class Post {
       mine = this.runners.filter((r) => r.wave === q.wave);
     if (q.stood < 0) {
       if (d < 26 && q.t - dt < 1.5 && q.t >= 1.5) this.sound('car_brake', { pos: v.position });
-      if (d > max(2, v.speed ** 2 / 15) && q.t < 9 && !v.dead && !(q.t > 2.5 && Math.abs(v.speed) < 0.4)) return;
+      if (d > max(2, v.speed ** 2 / 8.2) && q.t < 9 && !v.dead && !(q.t > 2.5 && Math.abs(v.speed) < 0.4)) return;
       q.stood = 0;
       v.setAi(null);
       if (v.ctl) Object.assign(v.ctl, { gas: 0, brake: 1, steer: 0, hand: true });
