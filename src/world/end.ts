@@ -6,8 +6,8 @@ export class End {
   /** Tiles with a neighbour that has no ground. */ private rim = new Set<number>(); private land: Set<number>;
   /** Game time when the player was last held back, and when he was last told why. */ held = -9; private told = -99;
   constructor(tiles: [number, number, ...number[]][]) {
-    this.land = new Set(tiles.map(([i, k]) => tileKey(i, k))); for (let q = 0; q < 16; q++) this.land.add(tileKey(q & 3, q >> 2));
-    for (const [i, k] of [...tiles, ...Array.from({ length: 16 }, (_, q): [number, number] => [q & 3, q >> 2])]) for (let q = 0; q < 9; q++) if (!this.on(i - 1 + (q % 3), k - 1 + ((q / 3) | 0))) this.rim.add(tileKey(i, k));
+    const town = inCore(0, 0) ? Array.from({ length: 16 }, (_, q): [number, number] => [q & 3, q >> 2]) : []; this.land = new Set(tiles.map(([i, k]) => tileKey(i, k))); for (const [i, k] of town) this.land.add(tileKey(i, k));
+    for (const [i, k] of [...tiles, ...town]) for (let q = 0; q < 9; q++) if (!this.on(i - 1 + (q % 3), k - 1 + ((q / 3) | 0))) this.rim.add(tileKey(i, k));
   }
   private on(i: number, k: number) { return inCore(i, k) || this.land.has(tileKey(i, k)); }
   /** Calls f with every bare square around the spot: its distance and the direction to it. */
@@ -24,6 +24,6 @@ export class End {
   /** Takes from the speed v of the player what would carry him over the line: less and less the nearer he is, as if he braked with `brake` m/s². True when something was taken. */
   hold(g: Game, x: number, z: number, v: { x: number; z: number }, brake: number) {
     let took = false; this.bare(x, z, (d, nx, nz) => { const out = v.x * nx + v.z * nz, can = Math.sqrt(2 * brake * Math.max(0, d - stay(z))); if (out <= can) return; v.x -= nx * (out - can); v.z -= nz * (out - can); took = true; });
-    if (took) { this.held = g.time; if (g.time - this.told > 20) { this.told = g.time; g.ui.toast('The map ends here', 'The valley goes on, the game does not. Turn back.'); } } return took;
+    if (took) { this.held = g.time; if (g.time - this.told > 20) { this.told = g.time; g.ui.toast(['The map ends here', 'نقشه اینجا خلاص می‌شود'], ['The valley goes on, the game does not. Turn back.', 'دره پیش می‌رود، بازی نی. پس بگرد.']); } } return took;
   }
 }
