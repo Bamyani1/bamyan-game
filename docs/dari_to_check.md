@@ -2767,8 +2767,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ماشیندار | Machine gun | names |
 | بم‌انداز | Grenade launcher | names |
 | مرمی دوباره پوره شد | Ammunition is full again | names |
-| سلاح روی بام موتر | Guns on the roof | names |
-| کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند. | Left click shoots, right click aims, Q changes the gun. | names |
+| سلاح موتر صحرایی | Guns on the buggy | names |
+| {Click} فیر می‌کند، {RightClick} نشان می‌گیرد، {Q} سلاح را تبدیل می‌کند. | {Click} shoots, {RightClick} aims, {Q} changes the gun. | names |
 | {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
