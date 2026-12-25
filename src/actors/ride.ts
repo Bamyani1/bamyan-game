@@ -26,7 +26,7 @@ export class Ride {
   /** Round the corners of the car, the shorter way. */
   private way(l: number, f: number): [number, number, boolean] {
     const { hw, hl } = this.car.model, [tl, tf] = this.beside, W = hw + 0.1, H = hl + 0.1, clear = (x0: number, z0: number, x1: number, z1: number) => { let u = 0, v = 1; for (const [p, d, m] of [[x0, x1 - x0, W], [z0, z1 - z0, H]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(p) > m) return true; continue; } const i = (-m - p) / d, j = (m - p) / d; u = Math.max(u, Math.min(i, j)); v = Math.min(v, Math.max(i, j)); } return u >= v; };
-    if (clear(l, f, tl, tf) || (Math.abs(l) < hw - 0.1 && Math.abs(f) < hl - 0.1) /* jumped into it: straight out by his door */) return [tl, tf, true]; let best = 1e9, x = tl, z = tf;
+    if (clear(l, f, tl, tf) || (Math.abs(f) < H && l * this.side < W && l * this.side > 0.25 - hw) /* jumped into it: straight out by his door */) return [tl, tf, true]; let best = 1e9, x = tl, z = tf;
     for (const e of [1, -1]) { const X = hw + 0.65, Z = e * (hl + 0.65), near: [number, number] = [this.side * X, Z], far: [number, number] = [-this.side * X, Z], direct = clear(l, f, near[0], near[1]), g = direct ? near : far, d = Math.hypot(g[0] - l, g[1] - f) + (direct ? 0 : 2 * X) + Math.hypot(near[0] - tl, near[1] - tf); if (d < best) { best = d; x = g[0]; z = g[1]; } } return [x, z, false];
   }
   /** At once into the seat, as a scene begins. */ jump() { const r = this.p.rig!; Board.sitting(r, this.c, this.hip, this.feet); void r.play(this.c.clip ?? 'drive', { loop: true, fade: 0.01 }); r.update(0.02); this.stage = 'sit'; this.hold(); this.told(true); return this; }
