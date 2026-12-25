@@ -5485,6 +5485,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | گرگک! پیدا کردی ما را. | Gorgak! You found us. | City of Screams |
 | از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر! | They sit tight. We go in. Cover us! | City of Screams |
 | شاجورهای‌شان را بگیر. به کارت می‌آید. | Take their magazines. You will need them. | City of Screams |
+| خالی شد؟ بگیر، دو شاجور از مه! | Empty? Here, take two of mine! | City of Screams |
 | جان محسن! لطیف! این تپه را مه در خوردی به شما نشان دادم. می‌دانم پای‌تان را کجا می‌مانید. | Jan Mohsen! Latif! I showed you this hill when you were boys. I know where you put your feet. | City of Screams |
 | اول دیوار، باز رخنه. ده‌ساله که بودی همین کار را می‌کردی. | First the wall, then the gap. You did that when you were ten. | City of Screams |
 | هر کاری که در خوردی می‌کردیم یادش است. یک کاری کن که هیچ وقت نکرده باشیم. | He knows everything we did as boys. Do something we never did. | City of Screams |
