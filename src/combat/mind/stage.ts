@@ -20,8 +20,7 @@ export const RULES: Rules = { most: 2, hit: 1, react: 1, gap: 0.9, harm: 0.45, s
 
 export interface Sign { kind: 'aim' | 'flank' | 'grenade' | 'hit'; who: Soldier; at: V3; /** aim: 0 the gun goes up, 1 he shoots */ k: number; till: number }
 
-/** Something round that was thrown; `at` stays the same object while it flies. */
-export interface Flying { at: V3; /** seconds until it bursts */ left: number; radius: number; by: Fighter | null }
+export interface Flying { at: V3; age: number; radius: number }
 /** All the minds know of the world; a test without the game gives its own. */
 export interface Stage {
   time(): number; fighters: Fighters; ground: Ground; fair: Fair; rules: Rules;

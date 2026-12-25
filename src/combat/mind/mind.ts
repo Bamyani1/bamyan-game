@@ -63,7 +63,7 @@ export class Mind {
     for (const t of this.senses.traces.values()) { if (t.sure >= 1) { if (this.quietT < 0) { this.quietT = now + 0.35 + this.w.random() * 0.4; this.s.look(t.at); } else if (now > this.quietT) { this.quietT = -9; this.say('seen'); this.squad.call(this, t.foe, t.foe.position); } return; } if (t.sure > 0.35 && !this.heard && !this.ours) { this.heard = t.at.clone(); if (this.doing !== 'look') this.begin(this.look()); } } this.quietT = -9;
   }
   /** Something round and hissing beside him: away. */
-  private dodge() { for (const f of this.w.flying()) { if (flat(f.at, this.s.position) > f.radius + 1.5) continue; const now = this.w.time(), t = this.hiss.get(f.at); if (t === undefined) this.hiss.set(f.at, now); else if (now - t > 0.45) { this.say('grenade'); this.begin(this.flee(f.at.clone())); return; } } } private hiss = new WeakMap<V3, number>();
+  private dodge() { for (const f of this.w.flying()) { const l = flat(f.at, this.s.position); if (l < f.radius + 1.5 && f.age > 0.45) { this.say('grenade'); this.begin(this.flee(f.at.clone())); return; } } }
 
   // ---- small steps ----
   private *wait(secs: number, until?: () => boolean): Deed<boolean> { const t = this.w.time() + secs; while (this.w.time() < t) { if (until?.()) return true; yield; } return false; }
