@@ -30,9 +30,9 @@ def cylg(a,b,r,m,n=16,r2=None,to=None):
 def plate(pts,m,t=.004):
     """flat sheet through points, with thickness"""
     o=new("p",[P(*p) for p in pts],[list(range(len(pts)))],m);s=o.modifiers.new("s","SOLIDIFY");s.thickness=t;s.offset=0;sel([o]);bpy.ops.object.modifier_apply(modifier="s");B.append(o);return o
-def pic(pts,u0,v0,u1,v1):
+def pic(pts,u0,v0,u1,v1,f=(0,1,2,3)):
     """painted board: corners top front, top rear, bottom rear, bottom front; picture box in the sheet, y down"""
-    o=new("k",[P(*p) for p in pts],[(0,1,2,3)],kit,[(u0,1-v0),(u1,1-v0),(u1,1-v1),(u0,1-v1)]);K.append(o);return o
+    o=new("k",[P(*p) for p in pts],[f],kit,[(u0,1-v0),(u1,1-v0),(u1,1-v1),(u0,1-v1)]);K.append(o);return o
 # ---- frame
 FH=[(.52,.36,.56),(.60,.60,.56),(.575,.98,.45),(.50,1.62,.06)]       # front hoop, half
 MH=[(.53,.36,-.50),(.60,.60,-.50),(.60,1.12,-.50),(.50,1.64,-.44)]   # main hoop, half
@@ -88,7 +88,7 @@ def flank(s):
     q=[(.545,.565,.53),(.545,.565,-.47),(.522,.372,-.47),(.522,.372,.53)];x=lambda e:[(s*(a+e),b,c) for a,b,c in q]
     plate(x(0),pt,.006)
     a=[(s*(.545-.023*k+.006),.565-.193*k,z) for k,z in ((.10,.47),(.10,-.41),(.90,-.41),(.90,.47))]
-    pic(a if s>0 else [a[1],a[0],a[3],a[2]],0,.625,.5,.75)                    # "safar ba khair", reads right on both sides
+    pic(a if s>0 else [a[1],a[0],a[3],a[2]],0,.625,.5,.75,(3,2,1,0))                    # "safar ba khair", reads right on both sides
 both(flank)
 # a painted border across the bonnet, laid just above it
 def band():
@@ -99,7 +99,7 @@ def band():
         for z in (z0,(z0+z1)/2,z1):
             x=-.40+.80*j/(2*n);h=T.ray_cast(Vector(P(x,1.5,z)),Vector((0,0,-1)));V.append(tuple(h[0]+h[1]*.004));U.append((.125+.75*j/(2*n),1-(.0 if z==z1 else .0625 if z!=z0 else .125)))
     for j in range(2*n):
-        for i in range(2): a=j*3+i;F.append((a,a+3,a+4,a+1))
+        for i in range(2): a=j*3+i;F.append((a+1,a+4,a+3,a))
     o=new("band",V,F,kit,U);smooth(o,60);K.append(o);bm.free()
 def louvres():
     """slits for warm air and the seam of the lid"""
@@ -121,7 +121,7 @@ for x in (.20,.30,.40): boxg((x,.52,.86),(.055,.075,.012),rb,.004,(-.5,0,0));cyl
 # ---- lamps
 def lamp(x,y,z,r,cover):
     cylg((x,y,z-.055),(x,y,z),r*.62,tb if cover else st,20,r*1.02);o=lathe("l",[(r*1.05,-.012),(r*1.06,.006),(r*.97,.012)],dk if cover else st,20,"Y",P(x,y,z));B.append(o)
-    e=lathe("l",[(0,.026),(r*.5,.022),(r*.85,.012),(r*.97,.002)],cv if cover else ln,20,"Y",(0,0,0));e.data.transform(Matrix.Scale(-1,4,(0,1,0)));e.data.flip_normals();e.data.transform(Matrix.Translation(P(x,y,z)));B.append(e)
+    e=lathe("l",[(0,.026),(r*.5,.022),(r*.85,.012),(r*.97,.002)],cv if cover else ln,20,"Y",(0,0,0));e.data.transform(Matrix.Scale(-1,4,(0,1,0)));e.data.transform(Matrix.Translation(P(x,y,z)));B.append(e)
 for s in (1,-1):
     lamp(.235*s,.80,1.60,.088,False);bar((.235*s,.66,1.66),(.235*s,.74,1.58),.012);cylg((.235*s,.80,1.55),(.235*s,.70,1.56),.012,tb,8)
     for x in (.13,.36): lamp(x*s,1.70,.10,.068,True);cylg((x*s,1.62,.06),(x*s,1.68,.07),.010,tb,8)

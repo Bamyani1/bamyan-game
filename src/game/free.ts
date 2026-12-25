@@ -19,7 +19,7 @@ const DEST: [string, number, number][] = [['the bazaar', 330, -238], ['the tea h
 const TALK: string[][] = [['Slowly, please. I have eggs.', 'They are still eggs. Thank you.'], ['My brother drives this road in half the time. My brother is in hospital.', 'You drive better than my brother.'], ['Is it true you brought the lamp back?', 'My children will not believe who drove me.'], ['Do you have music? No? Good.', 'God give you a long road and good tyres.'], ['I am late for my own cousin\'s wedding.', 'If anyone asks, I was here since morning.'], ['Kabul is loud. Here I can hear my own knees.', 'Keep the change. Buy tea.']];
 const RIDERS: NpcModel[] = ['man_a', 'woman_b', 'elder_man', 'woman_c', 'man_c', 'man_b'];
 /** The same names as in the prompt at the door. */
-const CAR: Record<string, string> = { corolla: 'the Corolla', taxi: 'the taxi', hilux: 'the pickup', van: 'the van', zarang: 'the zarang', wagon: 'the Corolla estate', jeep: 'the jeep', surf: 'the Hilux Surf', minibus: 'the minibus' };
+const CAR: Record<string, string> = { corolla: 'the Corolla', taxi: 'the taxi', hilux: 'the pickup', van: 'the van', zarang: 'the zarang', wagon: 'the Corolla estate', jeep: 'the jeep', surf: 'the Hilux Surf', buggy: 'the buggy', minibus: 'the minibus' };
 /** A vehicle that takes passengers for money. */
 const taxiable = (v: Vehicle | null): v is Vehicle => !!v && !['motorbike', 'police', 'truck'].includes(v.kind);
 type Body = Vehicle & { dust?: number; mud?: number; model?: { hw: number }; spec?: { seat: [number, number, number]; cargo: [number, number, number] } };
