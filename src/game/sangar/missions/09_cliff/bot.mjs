@@ -16,7 +16,7 @@ export function bots() {
   /** To the mark of the box and down on the knees. */
   const box = (t) => { if (g.input.use === 'hands') return true; const q = B.goal(); low(t, false); if (/^Kneel at/.test(g.interact.current?.label ?? '')) { t.hold(); t.tap('KeyE', 0.9); return; } if (!q) return t.hold(); t.walk(q, 'box', false, 0.4); };
   /** The hands on the cords. The hero stands under the mission's orders here, so the robot looks after them by itself. */
-  const press = (k, on) => { if (press[k] !== on) { press[k] = on; g.input.sim(k, on); } };
+  const press = (k, on) => { if (press[k] !== on || (on && !g.input.keys.has(k))) { press[k] = on; g.input.sim(k, on); } };
   setInterval(() => {
     const c = g.input.use === 'hands' && !g.paused && [...(B.run()?.data.boxes?.values() ?? [])].find((q) => !q.dead && flat(q.at, g.player.position) < 2.4); if (!c) { for (const k of ['KeyA', 'KeyD', 'KeyE']) press(k, false); return; }
     const L = B.run().data.line, n = c.p.cords.length, at = c.cords.map((q) => q.o.position.y).reduce((a, y, i, l) => (y > l[a] ? i : a), 0), good = (i) => !c.loose.has(i) && (window.__liar ? !c.right(i) : c.right(i)), want = [...Array(n).keys()].filter(good).sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0]; if (want === undefined) return;
