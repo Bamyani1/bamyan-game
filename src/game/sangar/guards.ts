@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SOLID } from '../../core/physics';
+import { G, SOLID } from '../../core/physics';
 import type { Person } from '../../actors/person';
 import type { Rig } from '../../actors/rig';
 import type { Run } from '../run';
@@ -15,7 +15,7 @@ const SIGHT = 17, HALF = 0.64, FIRE = 1.15, HURT = 15;
 const a = V(), b = V(), c = V(), d = V();
 let serial = 0;
 export class Man implements Target {
-  n: Person; gun = rifle(true); mind: Mind = 'round'; sus = 0; private i = 0; private t = 1 + Math.random() * 3; private s = aim0(); /** 0..1 while he takes aim */ aimT = -1; cool = 1 + Math.random(); private eyeT = Math.random() * 0.2; sees = false; private low = false; private going = false; private at: V3 | null = null; private flashT = 0; private moveT = 0; private seenT = 0; private hitT = 0; private done = false; private off: () => void; id = 'guard' + serial++; /** which of the six rounds is his, for the save; -1 for those who come later */ no = -1;
+  n: Person; gun = rifle(true); mind: Mind = 'round'; sus = 0; /** the place of his round he goes to or stands at */ i = 0; private t = 1 + Math.random() * 3; private s = aim0(); /** 0..1 while he takes aim */ aimT = -1; cool = 1 + Math.random(); private eyeT = Math.random() * 0.2; sees = false; private low = false; private going = false; private at: V3 | null = null; private flashT = 0; private moveT = 0; private seenT = 0; private hitT = 0; private done = false; private off: () => void; id = 'guard' + serial++; /** which of the six rounds is his, for the save; -1 for those who come later */ no = -1;
   constructor(private q: Squad, model: 'looter_a' | 'looter_b', look: number, private round: { x: number; z: number; wait?: number; yaw?: number }[], y?: number) {
     const g = q.m.g, p = round[0], P = q.m.person(this.id, model, THEM.one, { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 }, { look, health: 100 }) as unknown as Person; this.n = P; P.foe = true; P.root.add(this.gun); g.engine.adopt(this.gun);
     P.act = (r: Rig) => { if (P.down) { if (!this.done) letGo(r); return; } hold(r, this.gun, this.s); }; const mark = () => { g.ui.unmark(this.id); g.ui.mark({ id: this.id, pos: () => P.position, kind: 'enemy', facing: q.hot ? undefined : () => P.yaw, sight: SIGHT, near: q.reach(this) } as never); }; mark(); this.mark = mark;
@@ -49,8 +49,10 @@ export class Man implements Target {
     this.s.k += (up - this.s.k) * (1 - Math.exp(-7 * dt)); if (up > 0.9) { a.copy(q.known).setY(q.known.y + 1.1); this.s.pitch += (Math.atan2(a.y - p.y - 1.35, Math.max(1, flat(a, p))) - this.s.pitch) * Math.min(1, dt * 8); this.s.yaw = Math.max(-0.5, Math.min(0.5, wrap(Math.atan2(a.x - p.x, a.z - p.z) - n.yaw))); } else { this.s.yaw *= Math.exp(-6 * dt); this.s.pitch *= Math.exp(-6 * dt); }
   }
   private see(far: number, fight: boolean) {
-    const g = this.q.m.g, P = g.player, n = this.n; const range = fight ? (this.q.hot ? 62 : 36) * this.q.gloom : SIGHT * (P.crouching ? 0.63 : 1) * this.q.gloom; if (far > range) return false; a.copy(n.position); a.y += this.low ? 1.1 : 1.6; b.copy(P.position); b.y += P.crouching ? 0.85 : 1.35; c.subVectors(b, a); const l = c.length(); c.divideScalar(l || 1); if (c.x * Math.sin(n.yaw) + c.z * Math.cos(n.yaw) < Math.cos(fight ? 1.35 : HALF) && far > (P.crouching ? 0.7 : 1.6)) return false; return !g.physics.raycast(a, c, l - 0.4, SOLID);
+    const g = this.q.m.g, P = g.player, n = this.n; const range = fight ? (this.q.hot ? 62 : 36) * this.q.gloom : SIGHT * (P.crouching ? 0.63 : 1) * this.q.gloom; if (far > range) return false; a.copy(n.position); a.y += this.low ? 1.1 : 1.6; b.copy(P.position); b.y += P.crouching ? 0.85 : 1.35; c.subVectors(b, a); const l = c.length(); c.divideScalar(l || 1); if (c.x * Math.sin(n.yaw) + c.z * Math.cos(n.yaw) < Math.cos(fight ? 1.35 : HALF) && far > (P.crouching ? 0.7 : 1.6)) return false; return !g.physics.raycast(a, c, l - 0.4, fight ? SOLID : SOLID | G.VEHICLE);
   }
+  /** Seconds until he leaves the place he goes to or stands at. */
+  get rest() { const q = this.round[this.i]; return this.mind !== 'round' ? 0 : Math.max(0, this.t) + (this.going ? flat(this.n.position, q) / 1.35 : 0); }
   private walk() { if (this.t > 0 || this.going) return; const r = this.round; if (r.length < 2) { this.t = 3 + Math.random() * 3; const y = (r[0].yaw ?? 0) + (Math.random() - 0.5) * 1.5, p = this.n.position; if (flat(p, r[0]) > 1.2) return this.go(r[0].x, r[0].z, false); this.n.faceTo(V(p.x + Math.sin(y) * 5, p.y + 1.4, p.z + Math.cos(y) * 5)); return; } this.i = (this.i + 1) % r.length; const q = r[this.i]; this.t = q.wait ?? 2.5 + Math.random() * 2; this.go(q.x, q.z, false); }
   private search() { if (this.t > 0 || this.going) return; if (this.at) { const p = this.at; this.at = null; const k = this.n.position, l = flat(p, k); this.t = 1.2; if (l > 2.5) this.go(k.x + ((p.x - k.x) * (l - 1.6)) / l, k.z + ((p.z - k.z) * (l - 1.6)) / l, false); this.left = 3; return; } if (this.left-- > 0) { const y = this.n.yaw + 1.7 + Math.random() * 1.6, p = this.n.position; this.n.faceTo(V(p.x + Math.sin(y) * 5, p.y + 1.4, p.z + Math.cos(y) * 5)); this.t = 1.3 + Math.random(); return; } this.sus = 0.1; this.set('round'); this.i = this.round.length - 1; }
   private left = 0;
