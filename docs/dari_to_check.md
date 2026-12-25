@@ -3145,3 +3145,5 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
 | یک دکمه را بزن | Press a key | arriving in a city (ui/menus.ts) |
 | کابل (آزمایش) | Kabul (speed test) | name of the test city, src/city/grey |
+| هرات | Herat | name of the city, src/city/herat |
+| پل مالان | Pul-e Malan | name of the place, src/city/malan |
