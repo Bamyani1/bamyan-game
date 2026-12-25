@@ -84,7 +84,8 @@ export class Fall {
   private tmp = [0, 0, 0];
   private thud() { const D = this.doll, k = Math.max(D.knock[HIPS], D.knock[BELLY], D.knock[CHEST], D.knock[HEAD]); if (this.down < 0 && (D.touch[HIPS] || D.touch[CHEST] || D.touch[BELLY]) && this.t > 0.15) this.down = this.t; if (k > 1.6 && this.t - this.hit > 0.25) { this.hit = this.t; this.o.onThud?.(k); } }
   private settle(dt: number) {
-    const D = this.doll, f = this.down < 0 ? 0 : this.t - this.down; D.drag = f <= 0 ? 0 : Math.min(6, 0.2 + Math.max(0, f - 0.7) ** 2 * 0.9); const p = D.pace(); this.calm = this.down >= 0 && p < 0.16 ? this.calm + dt : 0; if (this.calm > 0.3 || this.t > 7) { this.stage = 1; D.still = true; D.v.fill(0); D.w.fill(0); }
+    const D = this.doll; /* never stays on his knees with the head on the ground, as if he prayed: he tips over to one side */ if (this.t > 0.75 && this.t < 4 && this.up < 0 && D.touch[HEAD] + D.touch[CHEST] + D.touch[HAND[0]] + D.touch[HAND[1]] && D.p[1] - D.lowest > 0.25 * D.u && D.p[1] > D.p[CHEST * 3 + 1] - 0.12) { q.fromArray(D.q, 0); b.set(0, 0, this.seed < 0.5 ? 1 : -1).applyQuaternion(q).setY(0); for (const k of [HIPS, BELLY]) { D.v[k * 3] += b.x * 7 * dt; D.v[k * 3 + 2] += b.z * 7 * dt; } this.calm = 0; }
+    const f = this.down < 0 ? 0 : this.t - this.down; D.drag = f <= 0 ? 0 : Math.min(6, 0.2 + Math.max(0, f - 0.7) ** 2 * 0.9); const p = D.pace(); this.calm = this.down >= 0 && p < 0.16 ? this.calm + dt : 0; if (this.calm > 0.3 || this.t > 7) { this.stage = 1; D.still = true; D.v.fill(0); D.w.fill(0); }
   }
   /** The root goes with him, so that he is drawn, lit and found where he lies. */
   private place(dt: number) {
