@@ -80,7 +80,7 @@
     "wool cap",
     "face scarf",
     "ring",
-    "hero hair cards"
+    "hair of the hero, h_short and h_curly (tools/characters/hair.py)"
    ],
    "textures": [
     "check, wool and turban fabrics",
