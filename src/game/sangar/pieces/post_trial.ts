@@ -32,7 +32,14 @@ interface Runner {
   t: number;
   /** when he saw him last */ sawT: number;
 }
-type Car = Vehicle & { beam?: boolean; ctl?: { gas: number; brake: number; steer: number; hand: boolean }; place(x: number, z: number, yaw: number): void };
+type Car = Vehicle & {
+  kin: boolean;
+  setKin(on: boolean, v?: number): void;
+  speed: number;
+  beam?: boolean;
+  ctl?: { gas: number; brake: number; steer: number; hand: boolean };
+  place(x: number, z: number, yaw: number): void;
+};
 const length = (l: P[]) => l.reduce((s, p, i) => (i ? s + hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
 
 export class Post {
@@ -295,6 +302,7 @@ export class Post {
       story: true,
       health: 100,
     }) as unknown as Person;
+    /* shots do not make him duck and hold his head while he waits */ r.n.foe = true;
   }
   private board() {
     let i = 0;
@@ -326,7 +334,7 @@ export class Post {
     if (w.ride && this.car) {
       this.ride = { t: 0, stood: -1, wave: w };
       const { from, to, speed } = w.ride,
-        v = this.car as Car & { setKin(on: boolean, v?: number): void; speed: number },
+        v = this.car,
         l = hypot(to[0] - from[0], to[1] - from[1]);
       /* it is on its way already */ v.setKin(true);
       v.setKin(false, speed);
@@ -414,6 +422,7 @@ export class Post {
       if (d < 26 && q.t - dt < 1.5 && q.t >= 1.5) this.sound('car_brake', { pos: v.position });
       if (d > max(2, v.speed ** 2 / 8.2) && q.t < 9 && !v.dead && !(q.t > 2.5 && Math.abs(v.speed) < 0.4)) return;
       q.stood = 0;
+      /* far off it moves without wheels: from here on it brakes */ if (v.kin) v.setKin(false, v.speed);
       v.setAi(null);
       if (v.ctl) Object.assign(v.ctl, { gas: 0, brake: 1, steer: 0, hand: true });
       this.sound('car_handbrake', { pos: v.position });
