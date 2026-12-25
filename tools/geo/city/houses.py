@@ -1,5 +1,5 @@
 # Houses of a city: outlines squared, off the roads and the water, with a kind and a height.
-# The open data has next to no heights: where it has floors they are used, all else follows the size of the outline (tall() below) and is a guess.
+# The open data has next to no heights: where it has floors they are used (a height of more than 7 m a floor is a typing error: one house of one floor says 450 m), all else follows the size of the outline (tall() below) and is a guess.
 import math, zlib
 from collections import Counter
 from multiprocessing import get_context
@@ -19,7 +19,7 @@ def outlines(g: Frame, raw: Path) -> tuple[np.ndarray, list[dict]]:
     for ok, (i, _, h, n, sub, cls), P in zip(keep, R, G):
         if not ok or cls in ("roof", "bunker"): continue
         P = max(parts(P), key=lambda q: q.area, default=None)
-        if P is not None: out.append(Polygon(P.exterior)); tag.append(dict(h=h, n=n, sub=sub, cls=cls, s=zlib.crc32(i.encode()) / 2**32))
+        if P is not None: out.append(Polygon(P.exterior)); tag.append(dict(h=h if h and h < 7 * (n or 30) else None, n=n, sub=sub, cls=cls, s=zlib.crc32(i.encode()) / 2**32))
     with get_context("fork").Pool() as pool: out = pool.map(square, out, 500)
     say("outlines", len(out)); return np.array(out, object), tag
 

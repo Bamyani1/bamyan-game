@@ -1,7 +1,7 @@
 // How the game feels, in numbers: every frame of a played scene, with the slowest ones and what caused them.
 // node tools/qa/feel.mjs [load walk dusk drive area fight | night thursday foladi kakrak zohak fields autumn] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; fields, autumn: past the fields to Sayedabad in summer and in autumn)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
-//   kwalk kdrive khill kheat   the grey city of Kabul (tools/geo/city): an old lane, 1.9 km of avenue, a look all round from 150 m up, and 15 minutes of driving to warm the computer; about 1.5 minutes each and 17 for kheat
+//   kwalk kdrive khill kheat   the grey city of Kabul (tools/geo/city): a lane and 1.2 km of avenue in the west, where the houses stand closest, a look all round from 150 m up, and 15 minutes of driving to warm the computer; about 1.5 minutes each and 17 for kheat
 //   --fits a,b        plays them once for each: now = the game as it is, else what ?fit= takes, with + between (tall+far+mid). kheat takes the first one that held 57 pictures a second in the others
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
@@ -16,7 +16,7 @@ process.env.QUIET_OK = '1'; process.env.LONG ??= process.argv.includes('kheat') 
 const { launch, alone } = await import('./browser.mjs'); const { bots } = await import('./chapter2.mjs');
 const ROOT = path.resolve(import.meta.dirname, '../..'), av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf(k); return i < 0 ? d : av[i + 1]; }, has = (k) => av.includes(k);
 const OUT = path.resolve(opt('--out', path.join(ROOT, 'work/feel'))), PROFILE = has('--profile'), W = 1440, H = 812;
-const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'], /* the same walk at another hour */ HOURS = { dusk: 18.55, night: 20.5, thursday: 16 }, onFoot = (s) => s === 'walk' || s in HOURS, /* only when named: start, goal, speed, seconds; about a kilometre in each valley, new ground all the way */ MORE = { foladi: [[-2600, 1600], [-9800, 6728], 18, 70], kakrak: [[1580, 2300], [1741, 7750], 16, 70], zohak: [[2150, 400], [9000, 900], 20, 70], fields: [[480, 260], [1200, 1200], 20, 36], autumn: [[480, 260], [1200, 1200], 20, 36] }, /* the city: way, seconds, top speed */ CITY = { kwalk: { from: [12890, 5037], to: [12620, 5560], secs: 24, foot: 1 }, kdrive: { from: [10743, 5569], to: [12900, 5040], secs: 70, max: 18 }, khill: { from: [11800, 4700], secs: 36, foot: 1 }, kheat: { from: [10743, 5569], to: [12900, 5040], secs: 900, max: 18 } }, FITS = opt('--fits', 'now').split(','), pick = av.filter((a) => a in CITY || ALL.includes(a) || a in MORE || a in HOURS || /^[a-z]+\/[a-z]+$/.test(a)), scenes = pick.length ? pick : ALL;
+const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'], /* the same walk at another hour */ HOURS = { dusk: 18.55, night: 20.5, thursday: 16 }, onFoot = (s) => s === 'walk' || s in HOURS, /* only when named: start, goal, speed, seconds; about a kilometre in each valley, new ground all the way */ MORE = { foladi: [[-2600, 1600], [-9800, 6728], 18, 70], kakrak: [[1580, 2300], [1741, 7750], 16, 70], zohak: [[2150, 400], [9000, 900], 20, 70], fields: [[480, 260], [1200, 1200], 20, 36], autumn: [[480, 260], [1200, 1200], 20, 36] }, /* the city: way, seconds, top speed */ CITY = { kwalk: { from: [7880, 7108], to: [7600, 7330], secs: 24, foot: 1 }, kdrive: { from: [7373, 6144], to: [7110, 7800], secs: 70, max: 18 }, khill: { from: [11800, 4700], secs: 36, foot: 1 }, kheat: { from: [7373, 6144], to: [7110, 7800], secs: 900, max: 18 } }, FITS = opt('--fits', 'now').split(','), pick = av.filter((a) => a in CITY || ALL.includes(a) || a in MORE || a in HOURS || /^[a-z]+\/[a-z]+$/.test(a)), scenes = pick.length ? pick : ALL;
 fs.mkdirSync(OUT, { recursive: true });
 const dist = path.join(OUT, PROFILE ? 'dist-readable' : 'dist');
 const free = await alone('Make the game feel smooth: feel.mjs', av.includes('--versus') ? 0.35 : 0.13); // other test browsers wait, and the build below doesn't spoil a measurement of theirs
@@ -69,8 +69,14 @@ function players() {
     },
     /** stands and turns once round, slowly */
     turn(secs) { let last = 0; const y0 = g.player.camera.yaw; return each((t) => { if (t > secs) return false; last = t; g.player.camera.yaw = y0 + (last / secs) * Math.PI * 2; }); },
-    /** the same way there and back until the time is over */
-    async shuttle(a, b, max, secs) { const t0 = performance.now(), left = () => secs - (performance.now() - t0) / 1000; for (let i = 0; left() > 1; i++) { const p = g.player.position, r = this.route([p.x, p.z], i % 2 ? a : b); if (r.length < 2) throw new Error('no way through the city'); await this.drive(r, max, left()); await new Promise((f) => __raf(f)); } },
+    /** the same way there and back until the time is over; at the end, or where it hangs, the car is put on the road again, pointing forward */
+    async shuttle(a, b, max, secs) {
+      const t0 = performance.now(), left = () => secs - (performance.now() - t0) / 1000; let goal = b, put = false, lost = 0;
+      while (left() > 1 && lost < 20) {
+        const p = g.player.position, x = p.x, z = p.z, r = this.route([x, z], goal), e = r[r.length - 1]; if (r.length < 3 || Math.hypot(e[0] - x, e[1] - z) < 25) { goal = goal === b ? a : b; put = true; lost++; continue; }
+        if (put) { g.player.vehicle.place(r[0][0], r[0][1], Math.atan2(r[2][0] - r[0][0], r[2][1] - r[0][1])); put = false; } await this.drive(r, max, Math.min(40, left())); if (Math.hypot(p.x - x, p.z - z) < 30) { put = true; lost++; } else lost = 0;
+      }
+    },
     foes(n) { const p = g.player.position; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, c = g.npcs.spawn({ model: i % 2 ? 'looter_a' : 'looter_b', x: p.x + Math.sin(a) * 6, z: p.z + Math.cos(a) * 6, yaw: a + Math.PI, id: 'feel' + i, story: true, health: 80 }); c.setHostile(true, { aggro: 40 }); } },
     fight(secs) { let hit = 0; return each((t) => { if (t > secs) return false; const P = g.player; P.health = Math.max(P.health, 60); const foe = g.npcs.list.filter((c) => c.hostile && !c.down).sort((a, b) => a.position.distanceTo(P.position) - b.position.distanceTo(P.position))[0]; if (!foe) return false; const dx = foe.position.x - P.position.x, dz = foe.position.z - P.position.z, d = Math.hypot(dx, dz), e = wrap(Math.atan2(dx, dz) - P.camera.yaw); I.mouse.dx -= Math.max(-30, Math.min(30, (e / 0.0021) * 0.1)); hold(d > 1.35 ? 'KeyW' : '', d > 5 ? 'ShiftLeft' : ''); if (d < 1.9 && t - hit > 0.42) { hit = t; if (((t * 10) | 0) % 3) I.mouse.leftHit = true; else I.mouse.rightHit = true; } }); },
   };
