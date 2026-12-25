@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { combat } from '../../../combat';
 import { MADE } from '../../../combat/stuff';
 import { gunModel } from '../../../combat/models';
 import { minds } from '../../../combat/mind';
@@ -74,7 +75,7 @@ function look(c: Cover) {
   if (c.kind === 'bags') {
     const n = Math.max(3, Math.round(a * 4));
     o.add(sandbags(n));
-    /* no light between the bags */ mesh(box(a * 2 - 0.34, b * 2 - 0.1, d), sackMat(), 0, b - 0.05, 0, o);
+    /* no light between the bags */ mesh(box(a * 2 - 0.8, b * 2 - 0.14, d), sackMat(), 0, b - 0.07, 0, o);
     if (b > 0.5) {
       const top = sandbags(n);
       top.position.y = 0.426 - (1.29 - 2 * b) / 2;
@@ -137,19 +138,22 @@ class Light {
     g.engine.before.push(this.f);
   }
   private set() {
-    const s = this.all().filter((q) => q.k > 0.01);
-    this.l.forEach(({ o }, i) => {
-      const q = s[i];
-      if (!q) {
-        o.intensity = 0;
-        return;
-      }
-      o.position.copy(q.at);
-      o.color.setHex(q.color ?? 0xffc184);
-      o.distance = q.far ?? 26;
-      o.decay = 1.35;
-      o.intensity = (q.power ?? 15) * q.k;
-    });
+    /* the flash of a shot has one of them for this picture */ const lent = (combat(this.g).fx as unknown as { lent?: THREE.PointLight | null }).lent,
+      s = this.all().filter((q) => q.k > 0.01);
+    this.l
+      .filter((q) => q.o !== lent)
+      .forEach(({ o }, i) => {
+        const q = s[i];
+        if (!q) {
+          o.intensity = 0;
+          return;
+        }
+        o.position.copy(q.at);
+        o.color.setHex(q.color ?? 0xffc184);
+        o.distance = q.far ?? 26;
+        o.decay = 1.35;
+        o.intensity = (q.power ?? 30) * q.k;
+      });
   }
   end() {
     const b = this.g.engine.before,

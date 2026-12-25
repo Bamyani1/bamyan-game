@@ -54,9 +54,10 @@ const TALL = 0.6,
   stand: P = [252.6, -238.2],
   bags = (x: number, z: number, yaw: number, l: number): Cover => ({ kind: 'bags', at: [x, z], yaw, half: [l, TALL, 0.22] }),
   wood = (x: number, z: number, yaw: number, d: number): Cover => ({ kind: 'wood', at: [x, z], yaw, half: [0.9, TALL, d] });
-/** One lamp at each way in, one at the crate: in both places, so that only place and men differ. */
+/** One lamp at each way in, a second one before the dark shops in the west, one at the crate: in both places, so that only place and men differ. */
 const LAMPS: Lamp[] = [
   { at: [226.6, -225.2], y: 3.3 },
+  { at: [216.6, -223.6], y: 3.2 },
   { at: [243.6, -256], y: 3.6 },
   { at: [274, -231.4], y: 3.8 },
   { at: [243.7, -219.4], y: 3.4 },
@@ -139,11 +140,11 @@ export const NEW: Space = {
     },
     {
       id: 'east',
-      t: 4,
+      /* the pickup drives in for 4 s, then they get out */ t: 6,
       when: 1,
       most: 30,
       say: 'Truck! Off the road!',
-      ride: { from: [326, -240], to: [287, -238.6], speed: 13 },
+      ride: { from: [324, -240], to: [287, -238.6], speed: 13 },
       men: [
         { at: [286, -237], from: [] },
         { at: [287, -238.5], from: [] },

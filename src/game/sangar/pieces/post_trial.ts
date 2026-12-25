@@ -62,7 +62,7 @@ export class Post {
   private pulled = 0;
   private dogged = false;
   private ride: { t: number; stood: number; wave: Wave } | null = null;
-  private glare: Shining = { at: new THREE.Vector3(), k: 0, color: 0xfff0d8, far: 34, power: 22 };
+  private glare: Shining = { at: new THREE.Vector3(), k: 0, color: 0xfff0d8, far: 34, power: 44 };
   constructor(private m: Run) {
     const g = (this.g = m.g),
       w = combat(g);
@@ -321,10 +321,13 @@ export class Post {
     if (w.say) this.latif(w.say);
     if (w.ride && this.car) {
       this.ride = { t: 0, stood: -1, wave: w };
-      /* it is on its way already */ const c = this.car as Car & { setKin(on: boolean, v?: number): void };
-      c.setKin(true);
-      c.setKin(false, w.ride.speed);
-      this.car.setAi({ mode: 'path', points: [w.ride.from, w.ride.to], speed: w.ride.speed });
+      const { from, to, speed } = w.ride,
+        v = this.car as Car & { setKin(on: boolean, v?: number): void; speed: number },
+        l = hypot(to[0] - from[0], to[1] - from[1]);
+      /* it is on its way already */ v.setKin(true);
+      v.setKin(false, speed);
+      v.speed = speed;
+      v.setAi({ mode: 'path', points: [from, [to[0] + ((to[0] - from[0]) / l) * 4, to[1] + ((to[1] - from[1]) / l) * 4]], speed });
     }
   }
   private bark(p: P) {
@@ -404,7 +407,7 @@ export class Post {
       mine = this.runners.filter((r) => r.wave === q.wave);
     if (q.stood < 0) {
       if (d < 26 && q.t - dt < 1.5 && q.t >= 1.5) this.sound('car_brake', { pos: v.position });
-      if (d > 2.2 && q.t < 9 && !v.dead && !(q.t > 2.5 && Math.abs(v.speed) < 0.4)) return;
+      if (d > max(2, v.speed ** 2 / 15) && q.t < 9 && !v.dead && !(q.t > 2.5 && Math.abs(v.speed) < 0.4)) return;
       q.stood = 0;
       v.setAi(null);
       if (v.ctl) Object.assign(v.ctl, { gas: 0, brake: 1, steer: 0, hand: true });
