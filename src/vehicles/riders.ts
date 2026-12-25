@@ -37,11 +37,14 @@ export class Riders {
   private rigs: Rig[] = []; private px = new Map<THREE.Texture, Uint8ClampedArray | null>(); private made = new Map<string, THREE.BufferGeometry>(); private iA = new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, 0.08]), 4); private iB = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
   constructor(private g: Game) {}
   async init() { for (const n of WHO) { try { const { def, lib } = await character(this.g, n); this.rigs.push(new Rig(def, lib)); } catch (e) { console.warn('driver figure', n, e); } } }
-  get ready() { return this.rigs.length === WHO.length; }
+  /** One more figure for a story ride; gives its number for `crew`. */
+  async add(n: string) { const k = this.more.indexOf(n); if (k >= 0) return WHO.length + k; const { def, lib } = await character(this.g, n), i = this.more.indexOf(n); if (i >= 0) return WHO.length + i; this.more.push(n); this.rigs.push(new Rig(def, lib)); return WHO.length + this.more.length - 1; }
+  private more: string[] = [];
+  get ready() { return this.rigs.length >= WHO.length; }
   private pixels(t: THREE.Texture | null) { if (!t) return null; let d = this.px.get(t); if (d !== undefined) return d; d = null; try { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(t.image as CanvasImageSource, 0, 0, 256, 256); d = x.getImageData(0, 0, 256, 256).data; } catch { /* plain colour then */ } this.px.set(t, d); return d; }
   /** One crew: driver plus passengers (bits: 1 beside him, 2 and 4 behind). */
   crew(look: Look, seat: [number, number, number], who: number, pose: Pose, step = 0, pass = 0, wheel: Wheel | null = null): THREE.BufferGeometry | null {
-    if (!this.ready) return null; const w = who < 0 ? POLICE : who % POLICE, k = `${look}|${w}|${pose}|${step}|${pass}`; let g = this.made.get(k); if (g) return g; const parts: Bag[] = [this.bake(look, w, pose, seat, step, GRIPS[look], wheel)];
+    if (!this.ready) return null; const w = who < 0 ? POLICE : who >= WHO.length ? who : who % POLICE, k = `${look}|${w}|${pose}|${step}|${pass}`; let g = this.made.get(k); if (g) return g; const parts: Bag[] = [this.bake(look, w, pose, seat, step, GRIPS[look], wheel)];
     if (pass) { const at: [number, number, number][] = [[-2 * seat[0], 0, 0], [0.28 - seat[0], -0.02, -0.86], [-0.28 - seat[0], -0.02, -0.86]]; at.forEach((o, i) => { if (pass & (1 << i)) { const b = this.bake(look, (w + i + 1) % POLICE, 'sit', seat, 0); for (let q = 0; q < b.P.length; q += 3) { b.P[q] += o[0]; b.P[q + 1] += o[1]; b.P[q + 2] += o[2]; } parts.push(b); } }); }
     if ((pose === 'pedal' || pose === 'foot') && look === 'bicycle') parts.push(crank(step, seat)); g = this.pack(parts); this.made.set(k, g); return g;
   }

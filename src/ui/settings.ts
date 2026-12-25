@@ -17,7 +17,7 @@ export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: Set
   if (tab === 'picture') {
     seg<Settings['quality']>('Picture quality', [['Low', 'low'], ['Medium', 'medium'], ['High', 'high'], ['Ultra', 'ultra']], () => S.quality, act.quality, 'Lower it if the game stutters');
     seg('Window', [['Window', false], ['Full screen', true]], () => !!document.fullscreenElement, (v) => { void (v ? document.documentElement.requestFullscreen() : document.fullscreenElement ? document.exitFullscreen() : Promise.resolve()).catch(() => {}).then(() => setTimeout(act.redraw, 120)); });
-    rng('Brightness', 0.7, 1.4, 0.05, () => S.bright ?? 1, (v) => (S.bright = v), pct, 'The dark niches should just show their edges');
+    rng('Brightness', 0.7, 1.4, 0.05, () => S.bright ?? 1, (v) => (S.bright = v), pct, 'Turn it up until you can just see the edges of the dark niches');
     rng('Width of the view', -6, 16, 1, () => S.fov ?? 0, (v) => (S.fov = v), (v) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}°` : 'Normal'), 'Wider shows more to the sides');
     seg('Menu movement', [['Full', false], ['Calm', true]], () => !!S.still, (v) => (S.still = v), 'Calm also stops flashes');
   } else if (tab === 'sound') {
@@ -29,7 +29,7 @@ export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: Set
     seg('Text size', [['Small', 0.9], ['Normal', 1], ['Large', 1.15]], () => S.text ?? 1, (v) => { S.text = v; looks(S); act.redraw(); });
     seg('Subtitle size', [['Small', 0.85], ['Normal', 1], ['Large', 1.25]], () => S.subs ?? 1, (v) => (S.subs = v)); seg('Subtitle background', on, () => !!S.subsBox, (v) => (S.subsBox = v)); seg('Dari subtitles', on, () => S.dari, (v) => (S.dari = v), 'Written under the English line');
     seg<NonNullable<Settings['map']>>('Small map', [['Turns with you', 'turn'], ['North is up', 'north'], ['Off', 'off']], () => S.map ?? 'turn', (v) => (S.map = v)); seg('Place names', on, () => S.names !== false, (v) => (S.names = v), 'The quarter, road or place you are in');
-    seg<NonNullable<Settings['season']>>('Season', [['Goes round', 'auto'], ['Spring', 'spring'], ['Summer', 'summer'], ['Autumn', 'autumn'], ['Winter', 'winter']], () => S.season ?? 'auto', (v) => (S.season = v), 'When you explore. The first story plays in summer; after it the year goes round by itself');
+    seg<NonNullable<Settings['season']>>('Season', [['Changes', 'auto'], ['Spring', 'spring'], ['Summer', 'summer'], ['Autumn', 'autumn'], ['Winter', 'winter']], () => S.season ?? 'auto', (v) => (S.season = v), 'For free play. The story itself plays in summer');
   }
   const back = el('button', 'b-btn', s, 'Back to the standard settings'); back.onclick = () => { Object.assign(S, STANDARD); useKeys({}); for (const k of ['master', 'music', 'sfx'] as const) g.audio.setVolume(k, S[k]); save(); act.redraw(); act.quality('high'); };
 }

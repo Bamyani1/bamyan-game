@@ -30,7 +30,7 @@ export abstract class Bagging extends Act {
 /** A trader who buys and sells by the bag. His prices follow the season, the place and the day. */
 export class Trade extends Bagging {
   info: Info; r = 2.8; room: [number, number] = [3, 1.2]; sight = 90; within = 130; private made = 0; private best: ReturnType<Life['market']['tip']> = null;
-  constructor(L: Life, private post: Post) { super(L); this.info = { id: post.id, title: post.title, dari: post.dari, icon: 'sack', note: `Potatoes, onions, flour, firewood and dried apricots by the bag, in ${post.place}. Buy where it is cheap, sell where it is dear.`, hours: [7, 18.5] }; }
+  constructor(L: Life, private post: Post) { super(L); this.info = { id: post.id, title: post.title, dari: post.dari, icon: 'sack', note: `Potatoes, onions, flour, firewood and dried apricots by the bag, in ${post.place}. Buy where it is cheap, sell where it is expensive.`, hours: [7, 18.5] }; }
   find(): Spot { return this.L.stand(this.post.id, ...this.post.at, true, 3); }
   label() { return 'Buy and sell by the bag'; }
   private get friend() { return this.L.friends[this.post.who] ?? 0; }
@@ -48,10 +48,10 @@ export class Trade extends Bagging {
   }
   begin() {
     super.begin(); this.made = 0; this.best = this.mk.tip(this.post); const b = this.best, r = this.ride; this.sel = Math.max(0, FREIGHT.findIndex((f) => (r?.load?.[f.id] ? true : false))); if (b && !count(r?.load)) this.sel = FREIGHT.findIndex((f) => f.id === b.id); if (!this.g.player.vehicle) this.look([[-3.1, 1.75, -0.9], [-2.6, 1.9, -1.5], [2.8, 1.9, -1.2], [0, 2.1, -1.6]], [0.75, 0.72, 1.35], 50);
-    this.g.ui.hush(); void this.g.ui.say(this.post.who, !r ? 'And how do you carry it? In your sleeves? Bring a vehicle of your own.' : b && this.L.log[this.post.id] ? `They pay more for ${freight(b.id).name.toLowerCase()} in ${b.to.place}.` : this.post.hello, 'بفرمایین.', 4.5);
+    this.g.ui.hush(); void this.g.ui.say(this.post.who, !r ? ['How will you carry the bags? Come back with a vehicle of your own.', 'بوجی‌ها را چطور می‌بری؟ با موتر خودت بیا.'] : b && this.L.log[this.post.id] ? [`They pay more for ${freight(b.id).name.toLowerCase()} in ${b.to.place}.`, `${freight(b.id).dari} را در ${b.to.fa} قیمت‌تر می‌خرند.`] : this.post.hello, undefined, 4.5);
   }
   protected into(id: string, first: boolean) {
-    const r = this.ride; if (!r) return; if (this.full(r)) { if (first) this.g.ui.toast('Full', this.loadText(r) + '.'); return; } const a = this.mk.ask(this.post, id, this.friend); if (!this.L.spend(a)) { if (first) { this.g.ui.hush(); void this.g.ui.say(this.post.who, 'Credit I give only to my brother, and I regret it.', 'خیر است، باز بیا.', 2.8); } return; }
+    const r = this.ride; if (!r) return; if (this.full(r)) { if (first) this.g.ui.toast('Full', this.loadText(r) + '.'); return; } const a = this.mk.ask(this.post, id, this.friend); if (!this.L.spend(a)) { if (first) { this.g.ui.hush(); void this.g.ui.say(this.post.who, ['You do not have enough money. I do not sell on credit.', 'پیسه‌ات کم است. قرض نمی‌دهم.'], undefined, 2.8); } return; }
     put((r.load ??= {}), id, 1, a); this.mk.moved(this.post, id, 1); this.changed('load_up'); this.L.store();
   }
   protected out(id: string, first: boolean) {
@@ -63,6 +63,6 @@ export class Trade extends Bagging {
     this.L.ui.panel({ title: this.info.title, note: `You have ${m} afghani. ${r ? this.loadText(r) : 'No vehicle of yours here'}. Prices: he asks / he pays.`, rows: FREIGHT.map((q) => { const n = r?.load?.[q.id]?.[0]; return { t: q.name + (n ? ` × ${n}` : ''), fa: this.g.settings.dari ? q.dari : undefined, r: `${this.mk.ask(this.post, q.id, this.friend)} / ${this.mk.bid(this.post, q.id, this.friend)}`, off: !n && this.mk.ask(this.post, q.id, this.friend) > m }; }), sel: this.sel, main: !r ? undefined : ['E', this.full(r) ? 'No room for more' : a > m ? 'Not enough money' : `Buy a bag for ${a}`], keys: [['W S', 'Choose'], ...this.other, ...(have ? ([['Q', `Sell a bag for ${b}, you paid ${Math.round(have[1] / have[0])}`]] as [string, string][]) : []), ['X', 'Leave']] });
   }
   end() {
-    super.end(); if (!this.sold) return; const o = (this.L.save.own ??= {}), n = this.made; this.L.done(this.info.id); this.L.friend(this.post.who, 1); this.g.ui.toast(n >= 0 ? `${n} afghani earned` : `${-n} afghani lost`, n >= 0 ? (n > (o.trip ?? 0) ? 'Your best trade so far.' : 'A day well spent.') : 'Next time, ask first what it is worth there.'); if (n > (o.trip ?? 0)) o.trip = n; this.sold = 0; this.L.store();
+    super.end(); if (!this.sold) return; const o = (this.L.save.own ??= {}), n = this.made; this.L.done(this.info.id); this.L.friend(this.post.who, 1); this.g.ui.toast(n >= 0 ? `${n} afghani earned` : `${-n} afghani lost`, n >= 0 ? (n > (o.trip ?? 0) ? 'Your best trade so far.' : 'You made a profit.') : 'Next time, sell where they pay more.'); if (n > (o.trip ?? 0)) o.trip = n; this.sold = 0; this.L.store();
   }
 }
