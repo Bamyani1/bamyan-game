@@ -28,10 +28,10 @@ export class Wagon {
   /** 1 while nobody is on it: then it sways on its springs, seen from the others */ free = 1; readonly shape: Shape; private cols: number[] = [];
   constructor(private t: Train, readonly i: number, readonly kind: Kind, z: number, b: Build) {
     const g = t.g; this.shape = b.shape; this.z = this.pz = z; this.half = lengthOf(kind) / 2; this.mass = b.shape.mass; this.root.add(b.root); this.root.position.set(t.x, t.y, z); this.root.name = 'wagon' + i; t.root.add(this.root);
-    this.body = g.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(t.x, t.y, z));
+    /* a fixed body that is set anew each step: on a kinematic one the walking solver of Rapier 0.21 gets caught on every flat floor */ this.body = g.physics.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(t.x, t.y, z));
     const put = (d: RAPIER.ColliderDesc, stuff: Stuff) => { const c = g.physics.world.createCollider(d.setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff)), this.body); MADE.set(c.handle, stuff); t.owner.set(c.handle, this); this.cols.push(c.handle); };
     for (const [x, y, w, hx, hy, hz, stuff] of b.shape.boxes) put(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, w), stuff);
-    for (const m of b.shape.meshes) put(RAPIER.ColliderDesc.trimesh(m.v, m.i, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES), m.stuff);
+    for (const m of b.shape.solids) { const d = RAPIER.ColliderDesc.convexHull(m.v); if (d) put(d, m.stuff); }
   }
   /** hooked to the one before it */ get held() { return this.i > 0 && this.t.wagons[this.i - 1].joined; }
   get ladders(): Ladder[] { return this.shape.ladders; }
@@ -83,7 +83,7 @@ export class Train {
     }
     if (hit) for (let i = 0; i < hit.length; i += 2) this.news.knock?.(W[hit[i]], hit[i + 1] > 0 ? 'pull' : 'push', abs(hit[i + 1]));
     this.support(dt); const u = this.speed; this.pat = this.at; this.at += u * dt;
-    for (const w of W) { w.pz = w.z; const d = (w.v - u) * dt; if (abs(d) > 1e-7) { w.z += d; w.body.setNextKinematicTranslation({ x: this.x, y: this.y, z: w.z }); } }
+    for (const w of W) { w.pz = w.z; const d = (w.v - u) * dt; if (abs(d) > 1e-7) { w.z += d; w.body.setTranslation({ x: this.x, y: this.y, z: w.z }, false); } }
     for (const p of this.crew) { if (p.down && !p.limp) continue; const w = this.wagonAt(p.position); if (w && w !== this.frame && !p.limp) p.position.z += w.z - w.pz; else if (!w && p.position.y < this.y + 1.2) this.leave(p, u * dt); }
     this.sweep(u);
   }

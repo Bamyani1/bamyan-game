@@ -13,7 +13,7 @@ export type Kind = 'engine' | 'covered' | 'flat' | 'open' | 'last';
 /** `x`, `z`: the middle of its rungs; (nx, nz): the way he hangs out from it; from `y0`, where the feet come on, up to the edge at `y1`. */
 export interface Ladder { x: number; z: number; nx: number; nz: number; y0: number; y1: number; id: string }
 type Box = [x: number, y: number, z: number, hx: number, hy: number, hz: number, stuff: Stuff];
-export interface Shape { mass: number; boxes: Box[]; meshes: { v: Float32Array; i: Uint32Array; stuff: Stuff }[]; ladders: Ladder[]; /** places to stand, height by x and z */ floors: ((x: number, z: number) => number | null)[]; /** the lever of the hook on the platform, at the coupling with the carriage before it, and the wheel of the hand brake */ lever?: THREE.Object3D; wheel?: THREE.Object3D; show?: (w: Wagon, along: number, dt: number) => void }
+export interface Shape { mass: number; boxes: Box[]; /** solid pieces by their corners */ solids: { v: Float32Array; stuff: Stuff }[]; ladders: Ladder[]; /** places to stand, height by x and z */ floors: ((x: number, z: number) => number | null)[]; /** the lever of the hook on the platform, at the coupling with the carriage before it, and the wheel of the hand brake */ lever?: THREE.Object3D; wheel?: THREE.Object3D; show?: (w: Wagon, along: number, dt: number) => void }
 export interface Build { root: THREE.Group; shape: Shape }
 
 /** Sizes in metres. */
@@ -77,6 +77,15 @@ const axleGeo = () => { const p: [number, number][] = [[0.05, -0.07], [WHEEL + 0
 /** The chain that hangs between two carriages, 1.2 m, from the hook of the one behind to the one before. */
 const chainGeo = () => { const g: THREE.BufferGeometry[] = []; for (let i = 0; i < 6; i++) g.push(new THREE.TorusGeometry(0.075, 0.021, 6, 12).scale(0.72, 1, 1).rotateY(i % 2 ? PI / 2 : 0).rotateX(PI / 2).translate(0, 0, 0.1 + i * 0.125)); return mergeGeometries(g.map((q) => q.toNonIndexed()))!; };
 
+/** The roof to stand on, in solid pieces without inner edges: on a net of triangles he gets caught at the seams. */
+function solidRoof(a: number, b: number, hole: typeof HATCH | null) {
+  const W = 1.64, bow = (x: number) => CROWN - (CROWN - EAVES) * (x / 1.62) ** 2, o: { v: Float32Array; stuff: Stuff }[] = [];
+  const piece = (top: [number, number][], low: number, z0: number, z1: number, stuff: Stuff) => { const v: number[] = [], e = [top[0][0], top[top.length - 1][0]]; for (const z of [z0, z1]) { for (const [x, y] of top) v.push(x, y, z); for (const x of e) v.push(x, low, z); } o.push({ v: new Float32Array(v), stuff }); };
+  const bent = (x0: number, x1: number) => { const n = Math.ceil((x1 - x0) / 0.3); return Array.from({ length: n + 1 }, (_, i): [number, number] => { const x = x0 + ((x1 - x0) * i) / n; return [x, bow(x)]; }); };
+  for (const [s, e] of hole ? [[a, hole.z - hole.l], [hole.z + hole.l, b]] : [[a, b]]) { piece(bent(-W, W), bow(W) - 0.04, s, e, 'metal'); piece([[-0.44, bow(0.44)], [-0.36, CROWN + 0.05], [0.36, CROWN + 0.05], [0.44, bow(0.44)]], bow(0.44) - 0.05, s, e, 'wood'); }
+  if (hole) for (const [x0, x1] of [[-W, -hole.w], [hole.w, W]]) piece(bent(x0, x1), bow(W) - 0.04, hole.z - hole.l, hole.z + hole.l, 'metal');
+  return o;
+}
 /** A tube of the roof as triangles, along z from a to b, with room for a hole. */
 function arch(a: number, b: number, thick: number, hole: typeof HATCH | null) {
   const X = [-1.64, -1.3, -0.95, -0.6, -0.5, -0.44, -0.36, 0, 0.36, 0.44, 0.5, 0.6, 0.95, 1.3, 1.64], Z = hole ? [a, hole.z - hole.l, hole.z + hole.l, b] : [a, (a + b) / 2, b], v: number[] = [], ix: number[] = [], n = X.length, m = Z.length;
@@ -119,12 +128,12 @@ export async function builders(g: Game): Promise<(k: Kind, i: number) => Build> 
   const iron = std(0x3a3530, 0.72, { metalness: 0.35 }), paints = COLOUR.map((c) => { const m = paint.clone(); m.color.set(c); return m; }), axles = axleGeo(), turn = wheelGeo(), pull = leverGeo(), chain = chainGeo(), M = new THREE.Matrix4(), steel = mats().iron;
   const rolling = (root: THREE.Group, at: number[], r: number) => { const o = new THREE.InstancedMesh(axles, steel, at.length); o.castShadow = true; root.add(o); let last = NaN; return (along: number) => { const a = (along / r) % (2 * PI); if (a === last) return; last = a; at.forEach((z, i) => o.setMatrixAt(i, M.makeRotationX(a + i).setPosition(0, RAIL + WHEEL, z))); o.instanceMatrix.needsUpdate = true; if (!o.boundingSphere) o.computeBoundingSphere(); }; };
   const engine = (): Build => {
-    const root = new THREE.Group(); if (loco) { loco.traverse((o) => { o.castShadow = o.receiveShadow = true; }); root.add(loco); } const boxes: Box[] = [[0, 2.7, 0, 1.45, 1.75, ENGINE / 2 - 0.65, 'metal'], [0, 1.4, 0, 1.1, 0.45, ENGINE / 2 - 0.4, 'metal']]; return { root, shape: { mass: 1.16e5, boxes, meshes: [], ladders: [], floors: [(x, z) => (abs(x) < 1.4 && abs(z) < ENGINE / 2 - 0.7 ? 4.45 : null)] } };
+    const root = new THREE.Group(); if (loco) { loco.traverse((o) => { o.castShadow = o.receiveShadow = true; }); root.add(loco); } const boxes: Box[] = [[0, 2.7, 0, 1.45, 1.75, ENGINE / 2 - 0.65, 'metal'], [0, 1.4, 0, 1.1, 0.45, ENGINE / 2 - 0.4, 'metal']]; return { root, shape: { mass: 1.16e5, boxes, solids: [], ladders: [], floors: [(x, z) => (abs(x) < 1.4 && abs(z) < ENGINE / 2 - 0.7 ? 4.45 : null)] } };
   };
   return (kind, i) => {
-    if (kind === 'engine') return engine(); const root = new THREE.Group(), K = new Kit(), B = frameBoxes(), shape: Shape = { mass: kind === 'flat' ? 4.6e4 : 5.4e4, boxes: B, meshes: [], ladders: [], floors: [onPlatform] }; chassis(K); platform(K, B); const L = FRONT - BACK, m = (FRONT + BACK) / 2;
+    if (kind === 'engine') return engine(); const root = new THREE.Group(), K = new Kit(), B = frameBoxes(), shape: Shape = { mass: kind === 'flat' ? 4.6e4 : 5.4e4, boxes: B, solids: [], ladders: [], floors: [onPlatform] }; chassis(K); platform(K, B); const L = FRONT - BACK, m = (FRONT + BACK) / 2;
     if (kind === 'covered' || kind === 'last') {
-      const hole = kind === 'last' ? HATCH : null; walls(K, { door: !!hole }); roof(K, BACK - 0.06, FRONT + 0.06, hole); shape.ladders = endLadders(roofY(0.78)); shape.meshes.push({ ...arch(BACK - 0.06, FRONT + 0.06, 0.12, hole), stuff: 'metal' });
+      const hole = kind === 'last' ? HATCH : null; walls(K, { door: !!hole }); roof(K, BACK - 0.06, FRONT + 0.06, hole); shape.ladders = endLadders(roofY(0.78)); shape.solids.push(...solidRoof(BACK - 0.06, FRONT + 0.06, hole));
       if (!hole) { B.push([0, (FLOOR + EAVES) / 2, m, WIDE, (EAVES - FLOOR) / 2, L / 2, 'wood']); shape.floors.push((x, z) => (inRoof(x, z) ? roofY(x) : null)); }
       else {
         const H = (EAVES - FLOOR) / 2, y = FLOOR + H, a = DOOR.x - DOOR.w, b = DOOR.x + DOOR.w, e = FRONT - 0.04; deck(K, BACK + 0.07, FRONT - 0.07); for (const s of [-1, 1]) B.push([s * (WIDE - 0.05), y, m, 0.05, H, L / 2, 'wood']); B.push([0, y, BACK + 0.05, WIDE, H, 0.05, 'wood'], [(a - WIDE) / 2, y, e, (a + WIDE) / 2, H, 0.05, 'wood'], [(b + WIDE) / 2, y, e, (WIDE - b) / 2, H, 0.05, 'wood'], [DOOR.x, FLOOR + DOOR.h + (2 * H - DOOR.h) / 2, e, DOOR.w, H - DOOR.h / 2, 0.05, 'wood'], [a - 0.02, FLOOR + DOOR.h / 2, e - 0.48, 0.025, DOOR.h / 2, 0.43, 'wood']);
