@@ -98,7 +98,7 @@ export const NOTE = {
   seen: note('They have seen you', 'ترا دیدند', 'Get out of their sight and stay low. After a while they give up.', 'از پیش چشم‌شان گم شو و خم بمان. بعد از مدتی دست می‌کشند.'),
   lost: ['They have lost you', 'گمت کردند'] as Pair, still: ['The gun truck still comes.', 'موتر ماشیندار باز هم می‌آید.'] as Pair,
   leaves: note('The gun truck drives off', 'موتر ماشیندار رفت', 'They did not find you.', 'ترا پیدا نکردند.'),
-  trap: note('Set a trap', 'تلک بمان', 'The gun truck will stop in the ring. Put the gas bottle there, get away, and shoot it when they stand beside it.', 'موتر ماشیندار در حلقه ایستاد می‌شود. بالون گاز را آنجا بمان، دور شو، و وقتی پهلویش ایستاد شدند فیر کن.'),
+  trap: note('Set a trap', 'دام بمان', 'The gun truck will stop in the ring. Put the gas bottle there, get away, and shoot it when they stand beside it.', 'موتر ماشیندار در حلقه ایستاد می‌شود. بالون گاز را آنجا بمان، دور شو، و وقتی پهلویش ایستاد شدند فیر کن.'),
   fight: (n: number, k: number): Note => [[`${n} guards are coming`, `${digits(n)} پیره‌دار می‌آید`], k ? [`Each pickup that still runs brings two more. ${k} still ${k === 1 ? 'runs' : 'run'}.`, `هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ${digits(k)} تا کار می‌کند.`] : ['None of their pickups runs any more. Nobody else comes.', 'هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید.']],
   cover: note('Sangar', 'سنگر', 'A sangar is a wall you fight from, like these sandbags. Two of them shoot at a time. A yellow arc shows who takes aim. R loads.', 'سنگر دیواری است که از پشتش می‌جنگی، مثل این بوجی‌های ریگ. هر بار دو نفر فیر می‌کنند. کمان زرد نشان می‌دهد کی نشان می‌گیرد. {R} تفنگ را پر می‌کند.'),
   few: note('Few bullets left', 'مرمی کم مانده', 'There are more in the crate beside the hut.', 'در صندوق پهلوی اتاقک زیادتر است.'),
@@ -107,5 +107,5 @@ export const NOTE = {
   far: note('The tinsmith cannot see you from here', 'حلبی‌ساز از اینجا ترا نمی‌بیند', 'Come nearer to his door.', 'نزدیک دروازه‌اش بیا.'),
   roofFar: note(`${L} cannot see you from here`, `${MATE.dari} از اینجا ترا نمی‌بیند`, 'He sees about a hundred metres from his roof.', 'از بامش تا صد متر را می‌بیند.'),
   left: (n: number): Pair => [`${THEM.count}: ${n} left`, `${THEM.dari}: ${digits(n)} نفر مانده`],
-  sees: ['Somebody sees something', 'کسی چیزی را می‌بیند'] as Pair, onYou: ['The light is on you', 'نور سر تو است'] as Pair, behind: ['Hidden from the light', 'از نور پت استی'] as Pair, unheard: ['Nobody hears you', 'کسی صدایت را نمی‌شنود'] as Pair,
+  sees: ['Somebody sees something', 'کسی چیزی را می‌بیند'] as Pair, onYou: ['The light is on you', 'نور سر تو است'] as Pair, behind: ['Hidden from the light', 'از نور پنهان استی'] as Pair, unheard: ['Nobody hears you', 'کسی صدایت را نمی‌شنود'] as Pair,
 };
