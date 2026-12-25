@@ -939,7 +939,7 @@ export class Rig {
   /** Empty hands of somebody who walks: fingers a little bent, half a fist in a run. The recorded steps have none. */
   private loosely(v: number) {
     let w = this.own * (1 - this.carry); for (const x of this.over) if (x.upper) w *= 1 - smooth(x.w); if (w < 0.01) return; const c = 0.2 + 0.55 * smooth((v - 1.7) / 1.7);
-    for (let i = 0; i < 2; i++) { const F = this.frameOf(i); if (!F || this.palms[i].w > 0.999) continue; F.joints.forEach((k, n) => { qa.setFromAxisAngle(k.ax, c * (0.8 + 0.15 * ((n / 3) | 0)) * (n % 3 === 1 ? 1.25 : 0.9)).multiply(k.bind); qb.fromArray(this.lq, k.j * 4).slerp(qa, w).toArray(this.lq, k.j * 4); }); this.refk(F.h, -1); }
+    for (let i = 0; i < 2; i++) { const F = this.frameOf(i); if (!F || this.palms[i].w > 0.999) continue; /* no two fingers alike, no two hands alike, and never quite still */ const side = i ? 1.1 : 0.92, t = this.ft; F.joints.forEach((k, n) => { const f = (n / 3) | 0; qa.setFromAxisAngle(k.ax, c * side * (f ? 0.72 + 0.17 * f : 0.6) * (n % 3 === 1 ? 1.25 : 0.9) * (1 + 0.14 * Math.sin(t * 0.43 + i * 2.1 + f * 1.3))).multiply(k.bind); qb.fromArray(this.lq, k.j * 4).slerp(qa, w).toArray(this.lq, k.j * 4); }); this.refk(F.h, -1); }
   }
   /** Puts a palm on its target, turns it and curls the fingers. */
   private touch(i: number) {
