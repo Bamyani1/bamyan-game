@@ -20,15 +20,15 @@ export const FEEL = {
   /** a bullet in him, a bullet close by */ shot: { kick: 0.8, shake: [0.45, 0.3] }, pass: { kick: 0.12, shake: [0.07, 0.1] },
   /** a body meets the ground beside him; a blast at arm's length (the shake of a blast is given where it bursts) */ fall: { kick: 0.3, shake: [0.18, 0.2] }, blast: { kick: 1.4, shake: null },
 } as const;
-/** The slow moment, real seconds: into it, in it, out of it; and how much of the clock's speed it takes. */
-export const SLOW = { in: 0.04, hold: 0.36, out: 0.2, deep: 0.7, /** real seconds until the next one */ again: 8 };
+/** The slow moment, real seconds: the blow lands at full speed first, then into it, in it, out of it; and how much of the clock's speed it takes. */
+export const SLOW = { wait: 0.08, in: 0.04, hold: 0.36, out: 0.2, deep: 0.7, /** real seconds until the next one */ again: 8 };
 type Person = Npc & { alert?: boolean; floored?: boolean; foe?: boolean };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _c = V(), DOWN = V(0, -1, 0), smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 export class Direct {
   private P!: Hero; private cam!: Camera; /** there is a hero with a camera */ private ok = false; private war: War | null = null;
   /** a fight is on; with guns; when it began; seconds without an enemy; everybody who was in it */ private on = false; private guns = false; private mood = 'calm'; private t0 = 0; private gone = 0; private foes = new Set<object>(); private scan = 0; /** fist enemies within reach of the view */ private near: Person[] = [];
-  /** real seconds into the slow moment, -1: none; the real time of the last one, of the last frame */ private slow = -1; private slowAt = -99; private clock = 0; private focus = V(); private focusT = 0;
+  /** real seconds into the slow moment, -1: none; real seconds until one begins; the real time of the last one, of the last frame */ private slow = -1; private due = 0; private slowAt = -99; private clock = 0; private focus = V(); private focusT = 0;
   /** where the last blow at him started, and what hit him this frame */ private swing = V(); private swingT = -9; private pain = 0; private from: V3 | null = null; private blown = false; private struck: { blocked: boolean; pos: V3; t: number; down: boolean } | null = null;
   private vt = { v: 0 }; private vf = { v: 0 }; private vz = { v: 0 }; private lean = V();
   constructor(readonly g: Game) {}
@@ -46,17 +46,19 @@ export class Direct {
     g.on('combat:pass', (e) => this.feel('pass', W().me.eyes(_a).sub(e.at), 1 - 0.6 * Math.min(1, e.gap / 2.2)));
     g.on('body:fall', (e) => { const d = e.pos.distanceTo(P.position); if (d < 8) this.feel('fall', DOWN, 1 - d / 8); if (d < 60) this.dust(e.pos, 1); });
     g.on('combat:mood', (e) => { W(); this.mood = e.mood; this.scan = 0; });
-    g.on('player:dead', () => { this.slow = -1; if (this.on) this.end(false); }); g.on('game:pause', () => { this.slow = -1; g.rate = 1; });
-    for (const k of ['mission:start', 'mission:pass', 'mission:fail'] as const) g.on(k, () => { this.slow = -1; if (this.on) this.end(k === 'mission:pass' && this.left() === 0); });
+    g.on('player:dead', () => { this.calm(); if (this.on) this.end(false); }); g.on('game:pause', () => this.calm());
+    for (const k of ['mission:start', 'mission:pass', 'mission:fail'] as const) g.on(k, () => { this.calm(); if (this.on) this.end(k === 'mission:pass' && this.left() === 0); });
   }
+  /** Out of the slow moment, at once. */
+  private calm() { this.slow = -1; this.due = 0; this.g.rate = 1; }
   private feel(what: keyof typeof FEEL, dir: V3, k = 1) { const f = FEEL[what]; this.cam.kick(dir, f.kick * k); if (f.shake) this.cam.shake(f.shake[0] * k, f.shake[1]); }
   /** A small puff where something heavy meets the ground; less on a road or a rock, none on water and planks. */
   private dust(at: V3, power: number) {
     const g = this.g, w = this.war; if (!w) return; const s = g.world.surfaceAt(at.x, at.z), k = power * (s === 'dirt' || s === 'gravel' ? 1 : s === 'grass' ? 0.6 : s === 'water' || s === 'wood' ? 0 : 0.4) * (g.world.roomSound?.kind ? 0.5 : 1); if (k < 0.2) return;
     const y = g.physics.groundY(at.x, at.y + 0.6, at.z, 3) ?? at.y, a = Math.random() * 6.283; for (const t of [0, 2.3, 4.4]) { const n = _a.set(Math.cos(a + t) * 0.85, 0.53, Math.sin(a + t) * 0.85); w.fx.land({ dist: 0, at: _b.set(at.x + n.x * 0.2, y + 0.04, at.z + n.z * 0.2), normal: n, stuff: 'body', who: null, car: null, zone: null, struck: null }, _c.copy(n).negate(), k); }
   }
-  /** He knows of the fight, or his squad does and he will in a moment. */
-  private roused(m: Soldier) { const q = minds(this.g).of(m); return !q || q.awake || q.squad?.phase !== 'calm'; }
+  /** He knows of the fight, or his squad does, or he stands so near that he will in a moment. */
+  private roused(m: Soldier) { const q = minds(this.g).of(m); return !q || q.awake || q.squad?.phase !== 'calm' || m.position.distanceToSquared(this.P.position) < 625; }
   /** Enemies who still stand and know of him. */
   private left(but?: object) {
     const g = this.g, p = this.P.position, w = this.war; let n = 0; if (w) { for (const m of w.men) if (m.side === 'them' && m.alive && m.person !== but && m.position.distanceToSquared(p) < 3600 && this.roused(m)) n++; for (const t of w.trucks) if (t.alive && t.position.distanceToSquared(p) < 3600) n++; }
@@ -65,7 +67,7 @@ export class Direct {
   /** One of them goes down for good. */
   private fell(npc: Npc) {
     const g = this.g, w = this.war; if (!this.on) return; let man = null; if (w) for (const m of w.men) if (m.person === npc) man = m; if (man ? man.side !== 'them' : !this.foes.has(npc)) return; if (npc.position.distanceToSquared(this.P.position) > 3600 || (this.foes.size < 2 && g.time - this.t0 < 6) || this.left(npc) > 0) return;
-    const now = performance.now() / 1000, slow = now - this.slowAt > SLOW.again && this.cam.mode === 'follow' && this.P.state === 'foot' && !g.paused && g.ui.blocking !== true; if (slow) { this.slow = 0; this.slowAt = now; this.focus.copy(npc.position); this.focusT = SLOW.in + SLOW.hold + SLOW.out + 0.3; } g.emit('fight:last', { pos: npc.position.clone(), slow });
+    const now = performance.now() / 1000, slow = now - this.slowAt > SLOW.again && this.cam.mode === 'follow' && this.P.state === 'foot' && !g.paused && g.ui.blocking !== true; if (slow) { this.due = SLOW.wait; this.slowAt = now; this.focus.copy(npc.position); this.focusT = SLOW.wait + SLOW.in + SLOW.hold + SLOW.out + 0.3; } g.emit('fight:last', { pos: npc.position.clone(), slow });
   }
   private end(won: boolean) { this.on = false; this.gone = 0; this.foes.clear(); this.g.emit('fight:end', { won }); }
   /** Who fights him now: five times a second. */
@@ -81,7 +83,7 @@ export class Direct {
     if (this.pain > 0 && !this.blown) { const k = Math.min(2, 0.6 + this.pain / 20), f = this.from; if (f) this.feel('shot', _a.subVectors(P.position, f).setY(0), k); else if (g.time - this.swingT < 1.2) this.feel('taken', _a.subVectors(P.position, this.swing).setY(0), k); else this.feel('taken', DOWN, 0.6 * k); } this.pain = 0; this.from = null; this.blown = false;
     if ((this.scan -= real) <= 0) { this.scan = 0.2; this.look(); }
     // the view: closer when it begins and for the last man, a step back and towards them when fists are up
-    const slow = this.slow >= 0, foot = P.state === 'foot', begun = g.time - this.t0; F.tight = ease(F.tight, this.vt, slow ? 0.9 : this.on && foot ? (begun < 0.5 ? 0.96 : 0.975) : 1, slow ? 0.12 : this.on ? (begun < 0.5 ? 0.3 : 1.5) : 1.2, real); F.fov = ease(F.fov, this.vz, slow ? -3 : 0, slow ? 0.12 : 0.4, real);
+    const slow = this.slow >= 0 || this.due > 0, foot = P.state === 'foot', begun = g.time - this.t0; F.tight = ease(F.tight, this.vt, slow ? 0.9 : this.on && foot ? (begun < 0.5 ? 0.96 : 0.975) : 1, slow ? 0.12 : this.on ? (begun < 0.5 ? 0.3 : 1.5) : 1.2, real); F.fov = ease(F.fov, this.vz, slow ? -3 : 0, slow ? 0.12 : 0.4, real);
     const fist = foot && !this.war?.guns.on && cam.mode === 'follow', n = fist ? this.near.length : 0, to = _a.set(0, 0, 0); if ((this.focusT -= real) > 0 && foot) to.subVectors(this.focus, P.position).setY(0); else if (n) { for (const q of this.near) to.add(q.position); to.multiplyScalar(1 / n).sub(P.position).setY(0); }
     let l = to.length(); if (l > 0.01) { const want = Math.min(0.3, l * 0.15); to.multiplyScalar(1 / l); /* not into a wall beside him */ const h = g.physics.raycast(_b.copy(P.position).setY(P.position.y + 1.5), to, want + 0.35, SOLID); l = h ? Math.max(0, h.dist - 0.35) : want; to.multiplyScalar(l); }
     F.far = ease(F.far, this.vf, n ? [0.2, 0.35, 0.5][Math.min(n, 3) - 1] : 0, 0.8, real); this.lean.lerp(to, 1 - Math.exp(-3 * real)); F.lean.copy(this.lean);
@@ -89,7 +91,7 @@ export class Direct {
   /** The clock of the slow moment runs on real time, also while the game stands; every way out of it ends at 1. */
   late(_dt: number) {
     const g = this.g, now = performance.now() / 1000, real = Math.max(0, Math.min(0.1, now - this.clock)); this.clock = now; if (!this.ok) return;
-    if (this.slow >= 0) { if (g.paused || this.cam.mode !== 'follow' || this.P.state !== 'foot' || g.ui.blocking === true || (this.slow += real) >= SLOW.in + SLOW.hold + SLOW.out) this.slow = -1; }
+    if (this.slow >= 0 || this.due > 0) { if (g.paused || this.cam.mode !== 'follow' || this.P.state !== 'foot' || g.ui.blocking === true) this.calm(); else if (this.due > 0) { if ((this.due -= real) <= 0) { this.due = 0; this.slow = 0; } } else if ((this.slow += real) >= SLOW.in + SLOW.hold + SLOW.out) this.slow = -1; }
     const t = this.slow, deep = SLOW.deep * (g.settings.still ? 0.5 : 1); g.rate = t < 0 ? 1 : 1 - deep * (t < SLOW.in ? smooth(t / SLOW.in) : 1 - smooth((t - SLOW.in - SLOW.hold) / SLOW.out));
   }
 }
