@@ -46,7 +46,7 @@ function den(m: Run) { const h = rock(m), s = h.spots[h.caves.filter((c) => c.ro
 
 const say = (m: Run, l: Said) => m.say(l[0], l[1], l[2], secs(l));
 /** Lines that play while the action goes on. */
-type Nudge = [who: string, en: string, fa: string];
+type Nudge = [who: string, en: string, fa?: string];
 const chat = (m: Run, ...l: Said[]) => { for (const q of l) void m.g.ui.say(q[0], q[1], q[2], secs(q)); };
 const goal = (m: Run, k: keyof typeof GOAL, o: Parameters<Run['goal']>[2] = {}) => m.goal(...(GOAL[k] as [Pair, Pair]), { way: false, ...o });
 const lose = (m: Run, [why, tip]: [Pair, Pair]) => m.fail(why, tip);

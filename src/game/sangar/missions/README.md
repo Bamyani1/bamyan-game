@@ -5,7 +5,7 @@ One folder per mission: `<nn>_<name>`, for example `08_dust`. The game finds it 
 | File | What is in it |
 |---|---|
 | `mission.ts` | the mission, as default export of type `TaleMission` (`../../info.ts`, steps from `src/game/run.ts`) |
-| `words.ts` | every text, English and Dari side by side: `[who, english, dari, seconds]` or `[english, dari]` |
+| `words.ts` | every text: `[who, english]` or `[english]`. The Dari comes at the end, as the next entry: `[who, english, dari]`, `[english, dari]`. Where a number of seconds follows, put `''` for the Dari |
 | `bot.mjs` | how the robot plays it |
 | `sounds.json` | sounds that only this mission has; may be missing |
 
@@ -14,7 +14,7 @@ import type { TaleMission } from '../../info';
 import { CREEP, GUN } from '../../keys';
 import { ROAD, TITLE } from './words';
 const M: TaleMission = {
-  id: 's08_dust', ...TITLE,        // s + the folder's name. title, dari, sub
+  id: 's08_dust', ...TITLE,        // s + the folder's name. title, sub
   tale: 'sangar', city: 'bamyan', order: 8, needs: ['s07_name'],
   hint: ['One line for the menu.', 'یک خط برای مینو.'],
   at: [120, -340], hour: 21, traffic: 0, ambient: 0, heat: false, kids: false,

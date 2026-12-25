@@ -72,7 +72,7 @@ export class Life {
   leave() { this.soon.length = 0; if (!this.off) this.day.end(); this.stop(); this.endMeal(); if (this.on) this.wheels.leave(); this.on = false; for (const a of this.acts) if (a.root) a.hide(); }
   /** Places for the map and the journal. */
   /** Its line in the journal: whether it is closed, what is new, what it is. */
-  private about(a: Act): Pair { const w = a.why(), n = a.news, i = a.info.note; return [(w ? w[0].split(',')[0] + '. ' : '') + n[0] + i[0], (w ? w[1].split('،')[0] + '. ' : '') + n[1] + i[1]]; }
+  private about(a: Act): Pair { const w = a.why(), n = a.news, i = a.info.note; return [(w ? w[0].split(',')[0] + '. ' : '') + n[0] + i[0], (w?.[1] ? w[1].split('،')[0] + '. ' : '') + (n[1] ?? '') + (i[1] ?? '')]; }
   get list() { return this.acts.filter((a) => a.spot && !a.small && !a.absent).map((a) => ({ ...a.info, note: this.about(a), x: a.spot.x, z: a.spot.z, open: !a.why(), n: this.log[a.info.id]?.n ?? 0, best: this.log[a.info.id]?.best })).concat((this.views?.list ?? []) as never[]); }
 
   start(a: Act) {

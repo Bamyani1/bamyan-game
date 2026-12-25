@@ -16,7 +16,7 @@ import { COUNT, HERO, LEADS, MATE } from '../../words';
 import { Patrol } from './fight';
 import { Gun, pole, Poles, Storm, Trucks, veil } from './storm';
 import { ALL, BELL, CAVE, CLIMB, DOCTOR, FACTS, FIELD, GOAL, HABIB, HINT, KEY, LOST, MARK, ME, METER, MISSION, NUDGE, PAL, PARWIN, PATROL, ROAD, TEACH, TIP, WALK, YARD } from './words';
-type Said = readonly [who: string, en: string, fa: string];
+type Said = readonly [who: string, en: string, fa?: string];
 type P2 = [number, number];
 /** From the school to the cliff: six poles, no wall and no tree between them. */
 const POLES: P2[] = [[-700, -515], [-676, -575], [-606, -636], [-596, -715], [-565, -790], [-536, -858]], YARD_ROPE: P2[] = [[-787, -404], [-776, -396.5], [-762, -387]], START = { x: -762, z: -387, yaw: 2.66 }, CROSS: P2 = [-658, -590.5], LOSTAT = { x: -643, z: -645 }, HILL: P2 = [-555, 312];
@@ -31,7 +31,7 @@ interface Dust { lead: Lead; storm: Storm; poles: Poles; gun: Gun; wolf: Gorgak;
 const D = (m: Run) => m.data.dust as Dust, keep = (m: Run) => (m.data.keep ??= { t: 0, shots: 0 }) as { t: number; shots: number };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ground = (g: Game, x: number, z: number) => V(x, g.world.floorAt(x, z), z);
 /** Whoever leads and whoever goes last: each of the two friends can be either. */
-const names = (m: Run) => (m.data.hero === 'latif' ? [HERO, LEADS.jan[0]] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
+const names = (m: Run) => (m.data.hero === 'latif' ? [HERO, LEADS.jan[0]] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string?] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
 const chat = (m: Run, ...l: Said[]) => m.chat(l.map((q) => line(m, q))), beat = (m: Run, l: Said) => { const [who, text, dari] = line(m, l); return { who, text, dari }; };
 type Hero = Game['player'] & { crouching: boolean };
 /** The key for sitting down and for getting up again, each only while it is the right thing to do. */

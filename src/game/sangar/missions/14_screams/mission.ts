@@ -25,7 +25,7 @@ import { AT_ONCE, awake, HILL, lied, SQUADS, trucks, yunus } from './numbers';
 import { sheet, type Shown } from './plan';
 import { bags, MEN, pal, Storm, turnTo, type Choice } from './storm';
 import { ASK, BEAM, CARPET, CLIMB, DAWN, END, FACTS, FOOT as WALK, FRIENDS, GOAL, H as HAWA, HINT, JAN, JOY, KEY, LATIF, LIGHT, LOST, MARK, MARZIA, ME, METER, MISSION, NUDGE, PAL, TEACH, TEACHER, TIP, TOP, TUNNEL, WHERE, WITH, WOLF_KEY, WOMAN, YARD, YUNUS, type Answer, type Light as Beam, type Where, type With } from './words';
-type V3 = THREE.Vector3; type Said = readonly [who: string, en: string, fa: string]; type Past = Record<string, number> | undefined; type Place = { x: number; z: number; yaw: number };
+type V3 = THREE.Vector3; type Said = readonly [who: string, en: string, fa?: string]; type Past = Record<string, number> | undefined; type Place = { x: number; z: number; yaw: number };
 const { sin, cos, atan2, min, max, ceil, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 interface Keep { where?: Where; light?: Beam; with?: With; /** the gate knows that somebody comes */ loud?: boolean; /** the light is out */ cut?: boolean; t: number; stopped: number; carried: number; asked: number; /** he was told once to take the magazines of the fallen */ bullets?: boolean }
 const keep = (m: Run) => (m.data.keep ??= { t: 0, stopped: 0, carried: 0, asked: 0 }) as Keep, past = (m: Run) => m.data.past as Past;

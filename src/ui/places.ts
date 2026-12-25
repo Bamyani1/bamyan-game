@@ -1,6 +1,6 @@
 import type { World } from '../world/world'; import { atLakes } from '../world/amir/data'; import { here as city } from '../city';
 /** Places of Bamyan: names for the map and the corner sign, and the guide book. Positions from OpenStreetMap (ODbL); every guide text has its source. */
-export interface Place { id: string; en: string; fa: string; x: number; z: number; /** badge */ k: string; /** 3 landmark, 2 important, 1 shown when closer, 0 only close up */ imp: number; /** entered within this many metres */ r: number; /** guide text */ t?: string; src?: string[]; /** where to stand and what to look at for a picture */ v?: [number, number, number, number]; tip?: string }
+export interface Place { id: string; en: string; fa?: string; x: number; z: number; /** badge */ k: string; /** 3 landmark, 2 important, 1 shown when closer, 0 only close up */ imp: number; /** entered within this many metres */ r: number; /** guide text */ t?: string; src?: string[]; /** where to stand and what to look at for a picture */ v?: [number, number, number, number]; tip?: string }
 /** The two sources of what is told about the lakes: the national park, and the entry of the Encyclopaedia Iranica. */
 const AMIR = ['https://en.wikipedia.org/wiki/Band-e_Amir_National_Park', 'https://www.iranicaonline.org/?p=6662'];
 const W = 'https://en.wikipedia.org/wiki/', WV = 'https://en.wikivoyage.org/wiki/Bamiyan', UN = 'https://whc.unesco.org/en/list/208/', MS = 'https://journals.ub.uni-heidelberg.de/index.php/monsites/article/view/';
@@ -87,7 +87,7 @@ export const km = (d: number) => (d > 995 ? (d / 1000).toFixed(1) + ' km' : Math
 /** How far a place is, in the same words in the journal, the guide book and the map. */
 export const TRIP = '75 km, by the road trip';
 export const farTo = (p: Spot, w: World, me: Spot) => (away(p, w) ? TRIP : km(Math.hypot(p.x - me.x, p.z - me.z)));
-export interface Here { name: string; fa: string; sub: string; place: Place | null }
+export interface Here { name: string; fa?: string; sub: string; place: Place | null }
 /** Where the player is: a place, else the street, and the quarter. */
 export function here(x: number, z: number, street: (x: number, z: number) => string): Here {
   if (!city.core) return { name: city.name[0], fa: city.name[1], sub: '', place: null };

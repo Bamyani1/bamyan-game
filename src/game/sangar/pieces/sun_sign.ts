@@ -32,7 +32,7 @@ export class SunSign {
   }
   /** One plain sentence under the signs, for so many seconds. */
   note(text: Pair | null, secs = 5) { this.line.classList.toggle('on', !!text); this.noteT = text ? secs : 0; if (text) this.both(this.line, text, true); }
-  private both(e: HTMLElement, [t, fa]: Pair, lines = false) { if (e.dataset.t === t) return; e.dataset.t = t; e.textContent = t; if (this.g.settings.dari) { if (lines) el('br', '', e); el('span', lines ? 'fa' : 'fa two', e).textContent = fa; } }
+  private both(e: HTMLElement, [t, fa]: Pair, lines = false) { if (e.dataset.t === t) return; e.dataset.t = t; e.textContent = t; if (this.g.settings.dari) { if (lines) el('br', '', e); el('span', lines ? 'fa' : 'fa two', e).textContent = fa ?? ''; } }
   private update(dt: number) {
     const s = this.gust.s, still = this.gust.still, sun = this.hero.sun, bad = sun && still, k = this.hero.k; this.t += dt; this.root.classList.toggle('off', !this.on); this.root.classList.toggle('bad', bad && this.on);
     this.wind.className = still ? 'warm' : 'ok'; this.both(this.wt, still ? SIGN.still : SIGN.wind); this.sun.className = (sun ? 'sun warm' : 'shade ok'); this.both(this.st, sun ? SIGN.sun : SIGN.shade);

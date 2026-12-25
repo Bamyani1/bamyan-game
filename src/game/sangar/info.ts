@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import type { Mission, Run } from '../run';
+import type { Mission, Run } from '../run'; import type { Words } from '../../core/read';
 /** The cities of the story, and their names. */
 export const CITIES = { bamyan: ['Bamyan', 'بامیان'], mazar: ['Mazar-e Sharif', 'مزار شریف'], herat: ['Herat', 'هرات'], kabul: ['Kabul', 'کابل'] } as const;
 export type City = keyof typeof CITIES;
@@ -15,7 +15,7 @@ export interface Change { team?: Partial<Record<HeroId, Mate>>; wolf?: 'with' | 
 export interface TaleInfo {
   tale: 'sangar'; /** where it plays */ city: City; /** its number in the story */ order: number;
   /** ids of missions that must be passed first. One that this build does not have counts as passed. */ needs: string[];
-  /** one line under its title in the menu */ hint: string | readonly [english: string, dari: string];
+  /** one line under its title in the menu */ hint: Words;
   /** its part of the key help */ keys: Row[]; /** who may lead it */ heroes: HeroId[];
   /** things it shows for the first time in play, drawn once while the game loads */ warm(): Object3D[] | Promise<Object3D[]>;
   /** what passing it changes; a function when that depends on how it went */ brings: Change | ((m: Run) => Change);
