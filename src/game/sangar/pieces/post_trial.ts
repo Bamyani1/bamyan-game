@@ -58,6 +58,8 @@ export class Post {
   private again = false;
   private hurtT = 99;
   private tipped = false;
+  /** what Latif says next, and when he spoke last */ private later: { t: number; say: string } | null = null;
+  private saidT = 0;
   private taught = false;
   private pulled = 0;
   private dogged = false;
@@ -234,6 +236,8 @@ export class Post {
         begun: [],
         came: [],
         tipped: false,
+        later: null,
+        saidT: 0,
         taught: false,
         pulled: 0,
         dogged: false,
@@ -318,7 +322,7 @@ export class Post {
       this.bark(p);
     }
     if (w.id === 'west') this.open();
-    if (w.say) this.latif(w.say);
+    if (w.say) this.later = { t: w.dog ? 0.9 : 0, say: w.say };
     if (w.ride && this.car) {
       this.ride = { t: 0, stood: -1, wave: w };
       const { from, to, speed } = w.ride,
@@ -339,6 +343,7 @@ export class Post {
   }
   private latif(t: string) {
     const g = this.g;
+    this.saidT = this.t;
     g.ui.hush();
     this.sound('radio_on', { vol: 0.6 });
     void g.ui.say('Latif', [t], undefined, 1.6).then(() => this.sound('radio_off', { vol: 0.5 }));
@@ -438,9 +443,12 @@ export class Post {
       out = last.every((r) => r.stage === 'on'),
       alive = last.filter((r) => r.stage === 'on' && r.s?.alive).length;
     if (i < W.length && (!i || due(W[i], this.t - this.begun[i - 1], alive, out))) this.wave(i);
-    if (s.tip && !this.tipped && this.t > s.tip.t) {
+    if (this.later && (this.later.t -= dt) <= 0) {
+      this.latif(this.later.say);
+      this.later = null;
+    } else if (s.tip && !this.tipped && !this.later && this.t > s.tip.t && this.t - this.saidT > 4 && this.begun.length < W.length) {
       this.tipped = true;
-      if (this.begun.length === 1 && !this.g.ui.talking) this.latif(s.tip.say);
+      this.latif(s.tip.say);
     }
     this.men(dt);
     this.drive(dt);

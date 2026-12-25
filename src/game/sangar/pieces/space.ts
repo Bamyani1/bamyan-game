@@ -42,7 +42,7 @@ export interface Space {
   lamps: Lamp[];
   rules: Rules;
   waves: Wave[];
-  /** s: a call between the first two ways in, and its words */ tip?: { t: number; say: string };
+  /** a call for a quiet moment after so many s, and its words */ tip?: { t: number; say: string };
   /** men call out, his friend warns him */ words: boolean;
 }
 export const GAP = 0.7,
@@ -160,7 +160,7 @@ export const NEW: Space = {
       men: [{ at: [241.8, -211], from: [[250.5, -210.6]] }],
     },
   ],
-  tip: { t: 10, say: "Up! The roof's free!" },
+  tip: { t: 8, say: "Up! The roof's free!" },
   words: true,
 };
 /** Today: the police post of the second mission and its eight men, four at once and four after 16 s. */
@@ -170,7 +170,13 @@ export const OLD: Space = {
   start,
   crate,
   stand,
-  cover: [],
+  cover: [
+    [206, -223.4, 1.5, 4],
+    [229, -231.6, 1.35, 4],
+    [245.4, -233.2, 1.45, 5],
+    [259.6, -232.4, 1.45, 5],
+    [250.6, -230.9, 0.02, 4],
+  ].map(([x, z, yaw, n]): Cover => ({ kind: 'bags', at: [x, z], yaw, half: [n * 0.25, 0.46, 0.2] })),
   lamps: LAMPS,
   rules: { sight: 17, hunt: 17, hot: true, grenades: false },
   waves: [
