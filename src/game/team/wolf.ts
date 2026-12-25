@@ -6,6 +6,7 @@ import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { Run } from '../run';
+import { senses } from '../../actors/mind';
 import { PACE, Wolf, wolfFile, type Act } from '../../world/animals/wolf';
 /** Gorgak at Jan Mohsen's side. By himself he keeps near, looks about, rests when the hero rests and warns of men he smells. Every order gives a promise: true when it is done, false when it could not be done or another order came. He cannot be killed: hurt, he runs off and comes back later. */
 
@@ -28,7 +29,7 @@ type P2 = { x: number; z: number }; const flat = (p: P2, q: P2) => hypot(p.x - q
 /** For the loading screen: his body, so that nothing has to be prepared when he first comes into the picture. */
 export async function wolfKit(g: Game): Promise<THREE.Object3D[]> { const f = await wolfFile(g); if (!f) return []; const w = new Wolf(f); for (const m of w.meshes) m.visible = true; return [w.root]; }
 /** He joins a mission: moves with it and leaves with it. */
-export async function joinWolf(m: Run, at: P2 & { yaw?: number }, o: WolfOptions = {}): Promise<Gorgak> { const f = await m.guard(wolfFile(m.g)); if (!f) throw new Error('no wolf'); const w = new Gorgak(m.g, new Wolf(f), at, o); m.each((dt) => w.update(dt), true); m.after(() => w.remove()); return w; }
+export async function joinWolf(m: Run, at: P2 & { yaw?: number }, o: WolfOptions = {}): Promise<Gorgak> { const f = await m.guard(wolfFile(m.g)); if (!f) throw new Error('no wolf'); const w = new Gorgak(m.g, new Wolf(f), at, o); m.each((dt) => w.update(dt), true); senses.sights.add(w); /* Jan looks at him now and then */ m.after(() => { senses.sights.delete(w); w.remove(); }); return w; }
 
 export class Gorgak {
   deed: Deed = 'heel'; /** men he knows of, and since when */ known = new Map<Prey, number>(); /** he has run off, out of sight */ gone = false;
