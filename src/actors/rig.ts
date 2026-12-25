@@ -602,6 +602,8 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
 
 const LEAPS = new Set(['jump_start', 'fall']);
 interface Over { c: Clip; t: number; w: number; out: boolean; fin: number; fout: number; loop: boolean; rate: number; upper: boolean; hold: boolean; end: number; done: (() => void) | null }
+/** What moves a body that falls by its own weight; false once he stands again. */
+export interface Limp { step(dt: number): boolean; end(): void }
 export interface PlayOpts { loop?: boolean; speed?: number; upper?: boolean; fade?: number; fadeOut?: number; from?: number; to?: number; hold?: boolean }
 const K = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_UpperArm', 'L_Forearm', 'L_Hand', 'R_UpperArm', 'R_Forearm', 'R_Hand', 'L_Thigh', 'L_Calf', 'L_Foot', 'L_Toe0', 'R_Thigh', 'R_Calf', 'R_Foot', 'R_Toe0'] as const;
 export type KeyBone = (typeof K)[number];
