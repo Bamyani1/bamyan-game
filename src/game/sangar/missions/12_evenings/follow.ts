@@ -24,7 +24,7 @@ export class Shadow {
   /** Along these points; at every one named in `looks` he stops and looks back to where he came from. */
   async walk(way: P2[], looks: number[]) {
     const { m, n } = this; let from: P2 = [n.position.x, n.position.z]; for (const [i, p] of way.entries()) {
-      await m.guard(n.walkTo(p[0], p[1], { stop: 0.7 })); if (looks.includes(i)) { const y = n.position.y; n.faceTo(V(from[0], y, from[1])); await m.wait(0.55); this.looking = true; m.g.audio.play('cloth', { pos: n.position, vol: 0.5 }); if (this.turns++ === 0 && this.word) m.remark(this.word); await m.wait(2.1); this.looking = false; n.faceTo(null); await m.wait(0.2); } from = p;
+      await m.guard(n.walkTo(p[0], p[1], { stop: way.length > 9 ? 0.45 : 0.7 })); if (looks.includes(i)) { const y = n.position.y; n.faceTo(V(from[0], y, from[1])); await m.wait(0.55); this.looking = true; m.g.audio.play('cloth', { pos: n.position, vol: 0.5 }); if (this.turns++ === 0 && this.word) m.remark(this.word); await m.wait(2.1); this.looking = false; n.faceTo(null); await m.wait(0.2); } from = p;
       /* he takes his time when the player has fallen back */ let t = 0; await m.until((dt) => (t += dt) > 8 || Math.hypot(n.position.x - m.g.player.position.x, n.position.z - m.g.player.position.z) < 34);
     }
   }
