@@ -26,7 +26,7 @@ export class Bed {
   private gone = false;
   constructor(private m: Run, readonly truck: Vehicle) {
     const g = m.g, t = truck as Body; this.last = t.yaw; this.rifle = new Rifle(g);
-    /* the canvas is off, and what stops bullets is the bed, the sacks and the wall of the cab */ t.root.traverse((o) => { const n = ((o as THREE.Mesh).material as THREE.Material | undefined)?.name; if (n && /tarp/.test(n)) { o.layers.mask = 0; this.off.push(() => { o.layers.mask = 1; }); } });
+    /* the canvas is off, and what stops bullets is the bed, the sacks and the wall of the cab */ t.root.traverse((o) => { const q = (o as THREE.Mesh).geometry; if (!(o as THREE.InstancedMesh).isInstancedMesh || !q) return; q.computeBoundingBox(); const l = q.boundingBox!; if (l.min.y > 1.6 && l.max.y > 3.35 && l.max.z - l.min.z > 4) { o.layers.mask = 0; this.off.push(() => { o.layers.mask = 1; }); } });
     const top = t.cols[1]; top.setEnabled(false); this.off.push(() => { if (top.isValid()) top.setEnabled(true); });
     for (const [y, z, hy, hz] of [[FLOOR + HIGH * 0.135, WALL, HIGH * 0.135, 0.3], [2.35, 1.5, 0.8, 0.1]]) { const q = g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(1.15, hy, hz).setTranslation(0, y, z).setDensity(0).setCollisionGroups(groups(G.VEHICLE, 0xffff)), t.body); g.physics.owners.set(q.handle, t); this.off.push(() => { g.physics.owners.delete(q.handle); if (q.isValid()) g.physics.world.removeCollider(q, false); }); }
     for (let y = 0; y < HIGH; y++) for (let i = 0; i < 3 - (y % 2); i++) { const s = sack(); s.position.set((i - 1 + (y % 2) * 0.5) * 0.76, 0.14 + y * 0.27, WALL + 1.4 + (y % 2) * 0.05); s.rotation.y = Math.PI / 2 + ((i * 5 + y * 3) % 4) * 0.05 - 0.07; t.cargo.add(s); this.off.push(() => s.removeFromParent()); }
@@ -37,7 +37,7 @@ export class Bed {
   carry() {
     const g = this.m.g, P = g.player, me = P as unknown as Me, bed = this, p = V(), C = P.camera; this.at(p); P.teleport(p.x, p.z, this.truck.yaw + Math.PI, p.y); me.col.setEnabled(false); C.yaw = this.truck.yaw + Math.PI; C.pitch = -0.08; let yaw = C.yaw;
     me.aboard = { get p() { return bed.at(p); }, get yaw() { return yaw; }, off: () => this.down() } as Me['aboard']; this.rifle.take();
-    this.m.each((dt) => { if (this.gone || !me.aboard) return; const d = wrap(this.truck.yaw - this.last); C.yaw += d; yaw += d; this.last = this.truck.yaw; yaw += wrap(C.yaw - yaw) * (1 - Math.exp(-12 * dt)); if (!g.ui.blocking) this.x = clamp(this.x - Math.cos(C.yaw - this.truck.yaw) * g.input.move.x * 1.5 * dt, -WIDE, WIDE); }, true);
+    this.m.each((dt) => { if (this.gone || !me.aboard) return; const d = wrap(this.truck.yaw - this.last); C.yaw += d; yaw += d; this.last = this.truck.yaw; yaw += wrap(C.yaw - yaw) * (1 - Math.exp(-12 * dt)); if (g.player.crouching) combat(g).me.safe = Math.max(combat(g).me.safe, g.time + 0.2); if (!g.ui.blocking) this.x = clamp(this.x - Math.cos(C.yaw - this.truck.yaw) * g.input.move.x * 1.5 * dt, -WIDE, WIDE); }, true);
   }
   /** He has his feet on the ground again. */
   down() { const me = this.m.g.player as unknown as Me; if (!me.aboard) return; me.aboard = null; me.col.setEnabled(true); this.rifle.drop(); }
@@ -69,7 +69,7 @@ export function met(v: Vehicle, from: V3, at: V3): 'tyre' | 'front' | 'body' | n
 }
 /** A pickup with the heavy gun. The mission drives it. */
 export function gunPickup(m: Run, i: number, at: Spot) {
-  const spec: TruckSpec & { chase: boolean } = { from: at, to: at, id: 'pick' + i, health: 900, name: MARK.pickup, gunner: { model: 'looter_a', look: 52 + i }, chase: true }, t = new GunTruck(m, spec); (t.car as Body).place(at.x, at.z, at.yaw); t.still = true; return t;
+  const spec: TruckSpec = { from: at, to: at, id: 'pick' + i, health: 900, name: MARK.pickup, gunner: { model: 'looter_a', look: 52 + i }, chase: true }, t = new GunTruck(m, spec); (t.car as Body).place(at.x, at.z, at.yaw); t.still = true; return t;
 }
 interface Foe { t: GunTruck; v: Vehicle; ai: VehicleAi & { race: { grip: number; lane: number } }; out: boolean; time: number; /** good hits until it stands */ need: number; rest: number; s?: number }
 const Q = ['tyre', 'front'];
