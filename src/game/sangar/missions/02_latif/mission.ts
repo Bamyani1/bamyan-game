@@ -14,8 +14,9 @@ import { glowSample } from '../../glow';
 import { stopFor } from '../../trap';
 import type { TaleMission } from '../../info';
 import { CREEP, GUN } from '../../keys';
-import { K, MATE, THEM, type Line } from '../../words';
-import { AFTER, DO, FIGHT, GOAL, HINT, MISSION, NOTE, POST as AT, ROAD, ROOFS as SAID, STUCK, TEA, TEACH, TIP, WAY } from './words';
+import { outOf, took } from '../../../../core/read';
+import { COUNT, K, MATE, THEM, type Line } from '../../words';
+import { AFTER, DO, LAMPS_OUT, FIGHT, GOAL, HINT, MISSION, NOTE, POST as AT, ROAD, ROOFS as SAID, STUCK, TEA, TEACH, TIP, WAY } from './words';
 type V3 = THREE.Vector3;
 /** The two roofs: where one stands to go up, and the house itself. */
 const ROOFS: Record<Roof, { door: [number, number]; house: [number, number]; seat: [number, number] }> = {
@@ -120,7 +121,7 @@ const ROOF: TaleMission = {
         ...(n.keep.unread ? book(dp) : []),
         { cam: c.both, secs: 2.4, do: () => g.audio.play('line_ring', { pos: dp }) },
         say(AFTER.bamyan, { cam: d.b }), say(AFTER.quiet), say(AFTER.like, { cam: d.a }), say(AFTER.voice, { cam: d.b }), say(AFTER.scratch), say(AFTER.late, { cam: c.a }), say(AFTER.alive, { cam: c.b }), say(AFTER.road), say(AFTER.every, { cam: c.a }), say(AFTER.who, { cam: d.b }), say(AFTER.wolf, { cam: d.a }),
-      ]); n.busy = true; const t = Math.round(n.time), k2 = n.keep; m.data.facts = [['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], ['Searchlights dark', `${k2.cut?.length ?? 0} of 3`], ['Shots that hit', `${k2.hits ?? 0} of ${k2.shots ?? 0}`]];
+      ]); n.busy = true; const k2 = n.keep; m.facts = [[COUNT.time, took(n.time)], [LAMPS_OUT, outOf(k2.cut?.length ?? 0, 3)], [COUNT.hit, outOf(k2.hits ?? 0, k2.shots ?? 0)]];
     } },
   ],
 };

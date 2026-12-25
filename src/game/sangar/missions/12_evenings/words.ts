@@ -181,7 +181,7 @@ export const NUDGE = {
 } as const;
 /** On a black screen, between the evenings. */
 export const EVENING: Pair[] = [['The first evening', 'شام اول'], ['The second evening', 'شام دوم'], ['The third evening', 'شام سوم']];
-export const FACTS = { wrong: 'Wrong guesses', musa: 'Musa', fates: ['in a safe village', 'carries one last lie'] };
+export const FACTS = { wrong: ['Wrong guesses', 'حدس‌های غلط'], musa: ['Musa', 'موسی'], village: ['in a safe village', 'در یک قریه امن'], carry: ['carries one last lie', 'یک دروغ آخر می‌برد'] } satisfies Record<string, Pair>;
 /** Written on Qader's map. */
 export const CHART = {
   title: ["Qader's map", 'نقشه قادر'] as Pair, fort: ['Shahr-e Gholghola', 'شهر غلغله'] as Pair, guard: ['a guard on every path', 'سر هر راه یک پیره‌دار'] as Pair, bazaar: ['Bazaar', 'بازار'] as Pair, none: ['He does not know the cellars!', 'از زیرخانه‌ها خبر ندارد!'] as Pair,

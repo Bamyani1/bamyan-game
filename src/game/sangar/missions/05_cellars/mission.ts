@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { digits, type Pair } from '../../../../core/read';
+import { digits, num, took, type Pair } from '../../../../core/read';
 import type { CameraShot, Npc, NpcModel } from '../../../../core/types';
 import { digs, shovel } from '../../../chapter2/snow';
 import { onRoad, sack, type Spot } from '../../../kit';
@@ -11,10 +11,10 @@ import { two } from '../../../story';
 import type { TaleMission } from '../../info';
 import { between, Cellars, DEEP, materials, SEVEN, tuber, tuberM, type Plan, type Way } from '../../pieces/cellar';
 import { dig, Ears, Face, mound, thunder, type Cover } from '../../pieces/dig';
-import { K, MATE, THEM, type Line } from '../../words';
+import { COUNT, K, MATE, THEM, type Line } from '../../words';
 import { chart, Gauge } from './screen';
 import { Balance, crate, full, place, platform, shed, shelf } from './things';
-import { BAKER, CELLAR, CHART, digTo, DO, DRIVER, END, FIGHT, fill, FIRST, GOAL, H, HINT, KNOCK, lampsLeft, LOST, MAP, menLeft, NAMES, NIGHT, SACKS, SAFE, SATTAR, SECOND, TAX, TEACH, TITLE, WALL, WHY, YUSUF, type Pick } from './words';
+import { BAKER, CELLAR, CHART, digTo, DO, DRIVER, END, FACTS, FIGHT, fill, FIRST, GOAL, H, HINT, KNOCK, lampsLeft, LOST, MAP, menLeft, NAMES, NIGHT, SACKS, SAFE, SATTAR, SECOND, TAX, TEACH, TITLE, WALL, WHY, YUSUF, type Pick } from './words';
 type V3 = THREE.Vector3; type P3 = [a: number, b: number, up: number];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 interface Keep { first?: 'wet' | 'tin'; second?: 'post' | 'road'; heard?: number; t0?: number }
@@ -181,7 +181,7 @@ const M: TaleMission = {
       await stage(m, 'store', () => arms(m)); const g = m.g, P = g.player, c = cell(m), k = m.people.get('kaka')!, h = m.people.get('hawa')!, pal = m.people.get('mate')!, last = c.spot('market', -0.08, 2.2, Math.PI / 2); m.chat([chat(m, END.bring)]);
       await m.use(...GOAL.store, V(last.x, last.y + 0.8, last.z), DO.set, 2.3, V(last.x, last.y + 0.6, last.z), { name: DO.crates, nudge: chat(m, END.nput) }); await lay(m, m.data.box as THREE.Object3D, last, 'load_down'); const S = two(m, () => P.position, () => pal.position); pal.faceTo(P.position);
       await m.scene([say(m, END.under, { cam: shot(c, 'market', [-3.1, 0.2, 1.65], [-0.9, 2.1, 0.4], 50) }), say(m, END.what, { cam: S.b }), say(m, END.now, { cam: S.a }), say(m, END.tea, { cam: shot(c, 'market', [0.25, 0.35, 1.55], [1.6, -1.0, 1.42], 38) })]);
-      const q = keep(m), t = Math.round(g.time - (q.t0 ?? g.time)); m.data.facts = [['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], ['Rifles hidden', '40'], ['Blows that somebody heard', String(q.heard ?? 0)]];
+      const q = keep(m); m.facts = [[COUNT.time, took(g.time - (q.t0 ?? g.time))], [FACTS.rifles, num(40)], [FACTS.heard, num(q.heard ?? 0)]];
     } },
   ],
 };

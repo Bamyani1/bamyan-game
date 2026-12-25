@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { num, took } from '../../../core/read';
 import type { Game } from '../../../core/types';
 import { box, mats, mesh } from '../../life/things';
 import { glowSample } from '../glow';
@@ -27,7 +28,7 @@ async function lanes(m: Run) {
   van.onFound = (w) => { if (w !== decoy) return m.fail(T.lost, T.tip); trick = 0; decoy.live = false; van.lost(); van.send(w, 12); };
   m.each((dt) => { if ((trick -= dt) <= 0) decoy.live = false; if (D.tricks && trick <= 0 && g.input.pressed('Digit2')) { D.tricks--; trick = TRICK; decoy.live = true; g.audio.play('tel_crank', { vol: 0.4 }); } }, true);
   await new Promise<void>((ok) => (calls.onDone = ok)); const s = Math.round(g.time - t0); calls.hide = true; m.goal(null);
-  await m.guard(g.ui.card(`${T.title}|${T.dari}`, T.done, 'pass', { facts: [[T.facts.time[0], `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [T.facts.cut[0], String(calls.cuts)]], secs: 7 })); void (g.missions as unknown as { leave(): Promise<void> }).leave();
+  await m.guard(g.ui.card(`${T.title}|${T.dari}`, T.done, 'pass', { facts: [[T.facts.time, took(s)], [T.facts.cut, num(calls.cuts)]], secs: 7 })); void (g.missions as unknown as { leave(): Promise<void> }).leave();
 }
 export const TRIAL: Mission = { id: 'try_van', title: T.title, dari: T.dari, sub: T.sub, why: T.why, at: [PHONES[0][0], PHONES[0][1]], hour: 19.6, traffic: 0, ambient: 0, heat: false, kids: false, warm: async () => [glowSample(), ...vanSamples()], steps: [{ id: 'lanes', enter: lanes, update: () => false }] };
 /** Starts the trial from anywhere. */

@@ -9,6 +9,7 @@ export const CSS = /* css */ `
 @font-face{font-family:Alegreya Sans;src:url(${f('alegreya-sans-latin-800-normal')}) format('woff2');font-weight:800}
 @font-face{font-family:Vazirmatn;src:url(${f('vazirmatn-arabic-wght-normal')}) format('woff2');font-weight:100 900}
 html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
+html:not(.dari) .fa{display:none!important}
 #ui h1,#ui h2,#ui h3,#ui .b-item,.b-obj b,.b-prompt,.b-toast b,.b-place,.b-title-fa,.b-sub b{word-spacing:.14em}
 #ui{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;color:${C.plaster};font:400 1.125rem/1.35 'Alegreya Sans',Vazirmatn,sans-serif;-webkit-font-smoothing:antialiased;--sh:0 .06rem .12rem rgba(18,12,6,.95),0 0 .3rem rgba(18,12,6,.6),0 0 .8rem rgba(18,12,6,.6)}
 #ui *{box-sizing:border-box}
@@ -119,7 +120,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-banner .go{display:flex;align-items:center;gap:.7rem;margin-top:1.8rem;font-size:1.15rem;animation:b-show .4s .6s both}
 .b-banner canvas{height:1.8rem;display:block;clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.3,.1,.1,1)}
 .b-banner.in canvas{clip-path:inset(0 0)}
-.b-banner h2{font:500 4rem/1.1 Kufi;margin:.8rem 0 0}.b-banner .fa{font:500 1.9rem/1.5 Kufi;direction:rtl;width:max-content}.b-banner p{font-size:1.35rem;margin:.3rem 0 0;max-width:30rem}
+.b-banner h2{font:500 4rem/1.1 Kufi;margin:.8rem 0 0}.b-banner .fa{font:500 1.9rem/1.5 Kufi;direction:rtl;width:max-content}.b-banner p{font-size:1.35rem;margin:.3rem 0 0;max-width:30rem}.b-banner dl .fa{width:auto;font:400 1.02rem/1.5 Vazirmatn;word-spacing:0}.b-banner dl dd.fa{font:500 1.35rem/1.45 Kufi;color:#eadfc9}
 .b-bar{position:absolute;left:0;right:0;height:11vh;background:#0d0906;transition:transform .6s}
 .b-bar.t{top:0;transform:translateY(-101%)}.b-bar.b{bottom:0;transform:translateY(101%)}.b-lb .b-bar{transform:none}
 /* narrow window: speech between the small map and the speed */

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Person } from '../../../../actors/person';
-import type { Pair } from '../../../../core/read';
+import { num, type Pair } from '../../../../core/read';
 import type { CameraShot, Npc, V3 } from '../../../../core/types';
 import { lamp, raise, spot, vec, type Spot } from '../../../kit';
 import { item, mats, mesh, once } from '../../../life/things';
@@ -16,7 +16,7 @@ import { B, HERO, N, K, MATE } from '../../words';
 import { Escort } from './fight';
 import { Shadow, type P2 } from './follow';
 import { ASK, BAITS, CHART, DO, EVENING, FACTS, FATE, FRIENDS, GOAL, GUARD, HILL, HINT, LAST, MARK, ME, MISSION, NOT, NOTES, NUDGE, PAGE, PAL, PATH, PLACES, SEARCH, SECOND, TALK, TEA, TEACH, THIRD, TIP, TWICE, WHO, WINDOW, YES, lie, type Friend, type Place } from './words';
-type Said = readonly [who: string, en: string, fa: string, secs?: number];
+type Said = readonly [who: string, en: string, fa?: string, secs?: number];
 interface Keep { told: Partial<Record<Friend, Place>>; /** the riddle of the first evening is solved */ solved?: boolean; notes: (keyof typeof NOTES)[]; wrong: number; fate?: number }
 const keep = (m: Run) => (m.data.keep ??= { told: {}, notes: [], wrong: 0 }) as Keep, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const ORDER: Friend[] = ['daud', 'sima', 'anwar'], SPOTS: Place[] = ['bus', 'field', 'market'], ICON: Record<Friend | Place, Icon> = { daud: 'bus', sima: 'cross', anwar: 'scissors', bus: 'stop', field: 'ball', market: 'sack' };
@@ -29,7 +29,7 @@ const DOOR: P2 = [-51.7, -272.4], WINDOW_AT: P2 = [-54.1, -274.8], OUT: P2 = [-0
 const NEWS: P2[] = [[-54.2, -271.2], [-55.2, -269.7], [-56.7, -268.9], [-59, -268.4], [-70, -268], [-86, -274], [-102, -279], [-118, -283], [-133, -283.5], [-143, -285], [-144.8, -290.4]], GUARD_AT: P2 = [-146, -291.6], CORNER: P2 = [-137.4, -286];
 /** The boys' path behind Shahr-e Gholghola, and the stones where the two friends wait. */
 const PATH_AT: P2[] = [[1000, 698], [1022, 708], [1040, 718], [1060, 733]], POST: P2 = [1083.4, 752], WALLS: [number, number, number][] = [[1081.4, 750.2, 0.87], [1086.6, 743.4, 0.87], [1076.6, 756.4, 0.87]];
-const names = (m: Run) => [HERO, m.data.hero === 'latif' ? N : MATE.name], line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
+const names = (m: Run) => [HERO, m.data.hero === 'latif' ? N : MATE.name], line = (m: Run, l: Said): [string, string, string?] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
 const chat = (m: Run, ...l: Said[]) => m.chat(l.map((q) => line(m, q))), beat = (m: Run, l: Said, o: Beat = {}): Beat => { const [who, text, dari] = line(m, l); return { who, text, dari, secs: l[3], ...o }; };
 const ground = (m: Run, p: P2, yaw = 0): Spot => ({ x: p[0], z: p[1], y: m.g.world.floorAt(p[0], p[1]), yaw }), to = (a: P2, b: P2) => Math.atan2(b[0] - a[0], b[1] - a[1]), above = (n: { position: V3 }, up = 1.2) => () => V(n.position.x, n.position.y + up, n.position.z);
 /** The hour of each evening. */
@@ -144,7 +144,7 @@ const M: TaleMission = {
       await m.scene([beat(m, LAST.map, { cam: d.a }), beat(m, LAST.cellar, { cam: d.b, do: v.none }), beat(m, LAST.keep, { cam: d.a, do: () => setTimeout(v.off, 1800) })]); m.still(); await m.guard(g.ui.fade(1, 0.4)); v.off();
       const A = sit(friend(m, 'anwar', put(-1.2, 0.55)), me.y), U = sit(m.person('musa', MUSA[0], 'Musa', put(-1.2, -0.45), { look: MUSA[1] }), me.y); A.faceTo(P.position); U.faceTo(P.position); const e = two(m, () => vec(me), () => U.position, true), f = two(m, () => vec(me), () => A.position, true); await m.wait(0.4); light(m);
       await m.scene([beat(m, LAST.anwar, { cam: f.b }), beat(m, LAST.me, { cam: e.b }), beat(m, LAST.lamp), beat(m, LAST.bring, { cam: e.a })]); m.still(); const i = await page(m).ask(ASK.musa, FATE.map((q, j) => ({ icon: (['house', 'word'] as const)[j], text: q.text, then: q.then }))); page(m).show(false); keep(m).fate = i; k.faceTo(U.position);
-      await m.scene([beat(m, i ? LAST.carry : LAST.village, { cam: e.b }), beat(m, LAST.nobody, { cam: c.b }), beat(m, LAST.sleep, { cam: d.b }), { secs: 1.4, cam: c.both }]); m.data.facts = [[FACTS.wrong, String(keep(m).wrong)], [FACTS.musa, FACTS.fates[i]]];
+      await m.scene([beat(m, i ? LAST.carry : LAST.village, { cam: e.b }), beat(m, LAST.nobody, { cam: c.b }), beat(m, LAST.sleep, { cam: d.b }), { secs: 1.4, cam: c.both }]); m.facts = [[FACTS.wrong, num(keep(m).wrong)], [FACTS.musa, i ? FACTS.carry : FACTS.village]];
     } },
   ],
 };

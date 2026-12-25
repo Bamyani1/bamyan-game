@@ -8,7 +8,7 @@ import { Beams } from './beams'; import { ahead, long, Way } from './way';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, km, wayTo } from './places'; import { valleyPlaces } from './valleymap';
-import { en, fa, reading, readTime, titleTime, type Pair, type Words } from '../core/read'; import { textSize } from './loom'; import { twin } from './dari'; import { Speech } from './speech'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
+import { en, fa, reading, readTime, titleTime, type Fact, type Pair, type Words } from '../core/read'; import { textSize } from './loom'; import { twin } from './dari'; import { Speech } from './speech'; import { Input } from '../core/input'; import { useKeys } from '../core/keymap'; import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { hands, key as keyName, keyed, type Doing } from './keys';
 
@@ -16,11 +16,11 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', pare
 declare module '../core/types' { interface Settings { /** text size, 1 is normal */ text?: number; /** the small map */ map?: 'turn' | 'north' | 'off'; /** place names over the small map */ names?: boolean; /** less movement in the menus */ still?: boolean } interface MarkerOpts { /** follows a car: well above the roof, distance on top, so that the car stays in view */ high?: boolean } }
 let still = false;
 export const calm = () => still || matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); reading.pace = S.pace ?? 1; const r = document.documentElement; r.classList.toggle('calm', still); r.classList.toggle('subbox', !!S.subsBox); r.style.setProperty('--subs', String(S.subs ?? 1)); Input.pad = (S.pad ?? 1) / (S.sens || 1); useKeys(S.keys); };
+export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); reading.pace = S.pace ?? 1; reading.dari = S.dari; const r = document.documentElement; r.classList.toggle('dari', S.dari); r.classList.toggle('calm', still); r.classList.toggle('subbox', !!S.subsBox); r.style.setProperty('--subs', String(S.subs ?? 1)); Input.pad = (S.pad ?? 1) / (S.sens || 1); useKeys(S.keys); };
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const dpr = () => Math.min(2, devicePixelRatio || 1);
 export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);
-interface Banner { title: string; sub?: Words; kind: 'start' | 'pass' | 'fail'; facts?: [string, string][]; tip?: Words; key?: Words; secs?: number; done?: (picked: boolean) => void; /** he pressed its key, he did not just wait */ picked?: boolean }
+interface Banner { title: string; sub?: Words; kind: 'start' | 'pass' | 'fail'; facts?: Fact[]; tip?: Words; key?: Words; secs?: number; done?: (picked: boolean) => void; /** he pressed its key, he did not just wait */ picked?: boolean }
 export interface Mark extends MarkerOpts { el: HTMLElement; box: HTMLElement; d: HTMLElement; ar: HTMLElement; side?: number; /** where it would stand, its size, and which of its places it has now */ sx?: number; sy?: number; up?: boolean; far?: number; bw?: number; bh?: number; len?: number; em?: number; alt?: number; altT?: number; /** half the width of its name, in px */ half: number }
 
 /** The narrow woven edge that all signs and sheets share, as pictures for the style sheet. */
@@ -93,12 +93,12 @@ export class Hud implements UiApi {
   }
   private pump() { if (this.toasts.childElementCount || this.stage.classList.contains('b-lb')) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); const [a, b] = n, pad = this.g.input.usingPad, d = this.g.settings.dari, put = (w: string, c = '') => { if (w) keyed(el('span', c, t), w, pad).dataset.t = w; }; t.dataset.k = en(a) + '|' + en(b); el('b', '', t, en(a)); if (d && fa(a)) el('b', 'fa', t, fa(a)); put(en(b)); if (d) put(fa(b), 'fa'); const ms = 2400 + 1000 * readTime(en(b), d ? fa(b) : ''); setTimeout(() => t.classList.add('out'), ms); setTimeout(() => { t.remove(); this.pump(); }, ms + 600); }
   banner(title: string, sub?: Words, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
-  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: [string, string][]; tip?: Words; key?: Words; secs?: number } = {}) { this.drop(); return new Promise<boolean>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
+  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: Fact[]; tip?: Words; key?: Words; secs?: number } = {}) { this.drop(); return new Promise<boolean>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
   /** Nothing waits for a title that will not be shown. */
   private drop() { const q = this.banQ; this.banQ = []; this.banT = 0; q.forEach((b) => b.done?.(false)); }
   private showBanner(q: Banner) {
     const { title, sub, kind } = q, end = kind !== 'start', b = this.ban; this.cardOver(); this.now = q; b.textContent = ''; b.classList.remove('in'); b.classList.toggle('end', end); const k = Math.round((2.1 * rem() * dpr()) / 7), n = end ? 96 : 72; const c = el('canvas', '', b); c.width = k * n; c.height = k * 7; weave(c.getContext('2d')!, k, n, 0, 7, kind === 'pass' ? strip(n, 'ochre', 'night') : kind === 'fail' ? strip(n, 'madder', 'soot') : strip(n, 'lapis', 'ochre'));
-    const [head, dari] = title.split('|'), d = this.g.settings.dari; el('h2', '', b, head); if (dari) el('div', 'fa', b, dari); if (sub) el('p', '', b, en(sub)); if (d && fa(sub)) el('p', 'fa', b, fa(sub)); if (q.tip) { el('p', 'tip', b, en(q.tip)); if (d) el('p', 'fa tip', b, fa(q.tip)); } if (q.facts?.length) { const d = el('dl', '', b); for (const [t, v] of q.facts) { const f = el('div', '', d); el('dt', '', f, t); el('dd', '', f, v); } } if (q.key) { const p = el('div', 'go', b); el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad)); p.append(en(q.key)); if (d && fa(q.key)) el('span', 'fa', p, fa(q.key)); }
+    const [head, dari] = title.split('|'), d = this.g.settings.dari; el('h2', '', b, head); if (d && dari) el('div', 'fa', b, dari); if (sub) el('p', '', b, en(sub)); if (d && fa(sub)) el('p', 'fa', b, fa(sub)); if (q.tip) { el('p', 'tip', b, en(q.tip)); if (d) el('p', 'fa tip', b, fa(q.tip)); } if (q.facts?.length) { const l = el('dl', '', b); for (const f of q.facts) { const o = el('div', '', l); (['dt', 'dd'] as const).forEach((tag, i) => { el(tag, '', o, en(f[i])); if (d) el(tag, 'fa', o, fa(f[i])); }); } } if (q.key) { const p = el('div', 'go', b); el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad)); p.append(en(q.key)); if (d && fa(q.key)) el('span', 'fa', p, fa(q.key)); }
     twin(b, d); b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.shown = !end; this.root.classList.add('titled'); this.banT = q.secs ?? (kind === 'fail' ? 3.4 : titleTime(sub)); this.veil.hidden = !end; this.root.classList.toggle('ended', end); this.lost = kind === 'fail';
   }
   private now: Banner | null = null; /** the colours go when something went wrong */ private lost = false; private grey = 0;

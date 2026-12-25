@@ -66,7 +66,7 @@ export class Signs {
   }
 
   // ---- on the screen
-  private words(e: HTMLElement, [t, fa]: Pair, tag = 'span') { const k = t + fa + this.g.settings.dari; if (e.dataset.t === k) return; e.dataset.t = k; e.textContent = ''; el(tag, '', e).textContent = t; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.textContent = fa; f.dir = 'rtl'; } }
+  private words(e: HTMLElement, [t, fa]: Pair, tag = 'span') { const k = t + fa + this.g.settings.dari; if (e.dataset.t === k) return; e.dataset.t = k; e.textContent = ''; el(tag, '', e).textContent = t; if (this.g.settings.dari) { const f = el('span', 'fa', e); f.textContent = fa ?? ''; f.dir = 'rtl'; } }
   private draw(can: boolean, dt: number) {
     const T = this.team; for (const m of T.mates) { let r = this.rows.get(m); if (!r) { r = { e: el('p', '', this.list), was: '', t: 0 }; el('i', '', r.e); el('span', '', r.e); el('span', 'fa', r.e).dir = 'rtl'; this.rows.set(m, r); } const w = DEEDS[m.deed], k = m.deed + this.g.settings.dari; if (r.was !== k) { r.was = k; r.t = 6; r.e.className = m.deed; const [, en, fa] = [...r.e.children] as HTMLElement[]; en.innerHTML = ''; el('b', '', en).textContent = m.name[0]; en.append(' ' + w[0]); fa.textContent = this.g.settings.dari ? `${m.name[1]} ${w[1]}` : ''; } r.t -= dt; r.e.classList.toggle('calm', r.t < 0 && m.deed !== 'down'); } for (const [m, r] of this.rows) if (!T.mates.includes(m)) { r.e.remove(); this.rows.delete(m); }
     this.above(T.mates.length);

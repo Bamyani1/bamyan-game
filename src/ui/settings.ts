@@ -1,12 +1,12 @@
 /** The settings sheet: four tabs, everything saved at once. */
 import type { Game, Settings, Volume } from '../core/types';
 import type { Level } from '../combat/levels';
-import { useKeys } from '../core/keymap';
+import { useKeys } from '../core/keymap'; import { DARI } from '../core/read';
 import { el, looks } from './index';
 declare module '../core/types' { interface Settings { /** light of the whole picture, 1 is normal */ bright?: number; /** degrees added to the view on foot and in a car */ fov?: number; /** turning speed of the right stick */ pad?: number; /** the controller shakes */ rumble?: boolean; /** spoken lines: size, and a dark ground behind them */ subs?: number; subsBox?: boolean; /** how long lines and notices stay: 1 is normal, more is longer */ pace?: number; /** arrows on the ground to a far goal */ way?: boolean; /** how hard the view shakes at blows, shots and blasts: 1 full, 0.5 less, 0 not at all */ shake?: number } }
 export type SetTab = 'picture' | 'sound' | 'controls' | 'game';
 export const SET_TABS: [SetTab, string][] = [['picture', 'Picture'], ['sound', 'Sound'], ['controls', 'Controls'], ['game', 'Game']];
-const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, action: 0.6, sfx: 0.9, dari: true, text: 1, map: 'turn', names: true, still: false, way: true, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, aim: 1, help: 1, sights: false, level: 'normal', subs: 1, subsBox: false, pace: 1, shake: 1, keys: {} };
+const STANDARD: Partial<Settings> = { sens: 1, invertY: false, master: 0.8, music: 0.6, action: 0.6, sfx: 0.9, dari: DARI, text: 1, map: 'turn', names: true, still: false, way: true, season: 'auto', bright: 1, fov: 0, pad: 1, rumble: true, aim: 1, help: 1, sights: false, level: 'normal', subs: 1, subsBox: false, pace: 1, shake: 1, keys: {} };
 /** The folder with the player's own music. */
 function mine(row: (t: string, sub?: string) => HTMLElement, g: Game, redraw: () => void) {
   const M = g.audio.mine; if (!M) return; const r = row('My music', 'Songs from a folder on this computer, for the car radio. They stay here, only you hear them'), w = el('div', 'b-mine', r), on = M.state === 'ready'; if (on) el('small', '', w, `${M.name ? `${M.name}: ` : ''}${M.count} ♪`);
@@ -38,7 +38,7 @@ export function settings(s: HTMLElement, g: Game, tab: SetTab, act: { tab(t: Set
     seg<Level>('Gun fights', [['Easy', 'easy'], ['Normal', 'normal'], ['Hard', 'hard']], () => S.level ?? 'normal', (v) => (S.level = v), 'How quick and how sure the enemies are');
     seg('Text size', [['Small', 0.9], ['Normal', 1], ['Large', 1.15]], () => S.text ?? 1, (v) => { S.text = v; looks(S); act.redraw(); });
     seg('Text speed', [['Slow', 1.45], ['Normal', 1], ['Fast', 0.7]], () => S.pace ?? 1, (v) => (S.pace = v), 'How long spoken lines and notices stay');
-    seg('Subtitle size', [['Small', 0.85], ['Normal', 1], ['Large', 1.25]], () => S.subs ?? 1, (v) => (S.subs = v)); seg('Subtitle background', on, () => !!S.subsBox, (v) => (S.subsBox = v)); seg('Dari subtitles', on, () => S.dari, (v) => (S.dari = v), 'Written under the English line');
+    seg('Subtitle size', [['Small', 0.85], ['Normal', 1], ['Large', 1.25]], () => S.subs ?? 1, (v) => (S.subs = v)); seg('Subtitle background', on, () => !!S.subsBox, (v) => (S.subsBox = v)); seg('Dari', on, () => S.dari, (v) => { S.dari = v; act.redraw(); }, 'Beside the English, everywhere');
     seg<NonNullable<Settings['map']>>('Small map', [['Turns with you', 'turn'], ['North is up', 'north'], ['Off', 'off']], () => S.map ?? 'turn', (v) => (S.map = v)); seg('Way on the ground', on, () => S.way !== false, (v) => (S.way = v), 'Arrows that lead to a far goal in a mission'); seg('Place names', on, () => S.names !== false, (v) => (S.names = v), 'The quarter, road or place you are in');
     seg<NonNullable<Settings['season']>>('Season', [['Changes', 'auto'], ['Spring', 'spring'], ['Summer', 'summer'], ['Autumn', 'autumn'], ['Winter', 'winter']], () => S.season ?? 'auto', (v) => (S.season = v), 'For free play. The story itself plays in summer');
   }

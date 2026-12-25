@@ -35,7 +35,7 @@ export class Rumour {
   /** Beside the game while he plays; it hides by itself in every scene. */
   show(on: boolean) { this.on = on; if (on) this.m.g.ui.over(this.e); this.e.classList.toggle('off', !on); }
   /** The names of who leads stand on the page as well. */
-  private own(p: Pair): Pair { const h = this.m.g.missions.hero as unknown as Pair; return [p[0].replaceAll('{hero}', h[0]), p[1].replaceAll('{hero-dari}', h[1])]; }
+  private own(p: Pair): Pair { const h = this.m.g.missions.hero as unknown as Pair; return [p[0].replaceAll('{hero}', h[0]), p[1]?.replaceAll('{hero-dari}', h[1] ?? '')]; }
   private two(to: HTMLElement, t: Pair, cls = 'p', tag: 'div' | 'b' = 'div') { const [en, fa] = this.own(t), d = el('div', cls, to); el(tag, '', d, en); if (this.m.g.settings.dari) el(tag, 'fa', d, fa); return d; }
   private pic(to: HTMLElement, i: Icon) { to.insertAdjacentHTML('beforeend', ICON[i]); }
   private draw() {

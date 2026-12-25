@@ -148,4 +148,4 @@ export const PAPER = {
   should: ['It should be', 'باید باشد'], is: [`${TAKEN.name} wrote`, `${TAKEN.dari} نوشته`],
 } satisfies Record<string, Pair>;
 /** The facts on the last card. */
-export const FACT = { tried: ['Lines tried', 'لین‌هایی که زنگ زدی'], seen: ['Times seen', 'چند بار ترا دیدند'] } satisfies Record<string, Pair>;
+export const TRIED: Pair = ['Lines tried', 'لین‌هایی که زنگ زدی'];

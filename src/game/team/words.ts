@@ -5,10 +5,10 @@ export const SIGNS: Record<Sign, Pair> = { come: ['Come to me', 'پیشم بیا
 export const ALL: Pair = ['Everybody', 'همه'];
 /** The words beside each friend. */
 export const DEEDS = { come: ['with you', 'همراهت'], stay: ['stays', 'ایستاده'], go: ['on the way', 'در راه'], help: ['helps', 'کمک می‌کند'], ride: ['in the car', 'در موتر'], down: ['is hurt', 'زخمی است'], gone: ['carried off', 'برده شد'] } satisfies Record<string, Pair>;
-export const UP = (n: string, fa: string): Pair => [`Help ${n} up`, `${fa} را بلند کن`];
-export const HURT = (n: string, fa: string): Pair => [`${n} is hurt`, `${fa} زخمی است`];
+export const UP = (n: string, fa = ''): Pair => [`Help ${n} up`, `${fa} را بلند کن`];
+export const HURT = (n: string, fa = ''): Pair => [`${n} is hurt`, `${fa} زخمی است`];
 export const HURT_HOW: Pair = ['Go close and press {E}.', 'پیشش برو و {E} را بزن.'];
-export const GONE = (n: string, fa: string): Pair => [`${n} was carried off`, `${fa} را بردند`];
+export const GONE = (n: string, fa = ''): Pair => [`${n} was carried off`, `${fa} را بردند`];
 export const GONE_HOW: Pair = ['Alive, but too badly hurt to go on today.', 'زنده است، مگر زخمش سخت است و امروز رفته نمی‌تواند.'];
 export const THERE: Pair = ['There', 'آنجا'];
 export const TEACH: Pair = ['{Z}: arm sign to your friends. Hold {Z} to choose', '{Z}: اشاره دست به رفیق‌ها. {Z} را بگیر و انتخاب کن'];

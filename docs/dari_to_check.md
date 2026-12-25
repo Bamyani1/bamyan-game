@@ -2082,8 +2082,6 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | توته‌های سفال | Pottery sherds | menus |
 | جاهای کتاب راهنما | Guide book places | menus |
 | داستان | Story | menus |
-| پیسه | Earned | menus |
-| وقت | Time | menus |
 | تصویر | Picture | menus |
 | صدا | Sound | menus |
 | بازی | Game | menus |
@@ -2261,18 +2259,6 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | یک نفر را بی‌صدا گرفتن، کار سر صندوق | Hold a man quietly, work on a box | menus |
 | انتخاب تار | Choose a cord | menus |
 | از صندوق پس رفتن | Step back from a box | menus |
-| چند بار ترا دیدند | Times seen | menus |
-| نورافگن‌های خاموش | Searchlights dark | menus |
-| فیرهایی که خورد | Shots that hit | menus |
-| جای پاهایی که یافتی | Tracks found | menus |
-| دو شکارچی | The two hunters | menus |
-| بی‌هوش شدند | knocked out | menus |
-| فریب خوردند | tricked | menus |
-| در مغاره‌ها در امان | Safe in the caves | menus |
-| فیرهای توپ | Shots of the gun | menus |
-| صندوق‌ها | Boxes | menus |
-| فیر | Shots | menus |
-| چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | menus |
 | خریطه | Bag | menus |
 | ژورنال | Journal | menus |
 | کتاب راهنما | Guide book | menus |
@@ -3522,6 +3508,10 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
 - از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
 - دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
+- داستان : "Story" : what the card at the end counts, missions.ts
+- پیسه : "Earned" : the same card
+- (…) از (…) : "(…) of (…)" : the same card and Sangar's, src/core/read.ts
+- (…) افغانی : "(…) afghani" : the same card
 
 ### horses (src/horses, src/ui/dari.ts)
 
@@ -3566,6 +3556,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سلاح موتر صحرایی | Guns on the buggy | names |
 | {Click} فیر می‌کند، {RightClick} نشان می‌گیرد، {Q} سلاح را تبدیل می‌کند. | {Click} shoots, {RightClick} aims, {Q} changes the gun. | names |
 | {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
+| وقت | Time | names |
+| چند بار ترا دیدند | Times seen | names |
+| فیرهایی که خورد | Shots that hit | names |
+| موترهای ماشیندار که ایستاد شد | Gun trucks stopped | names |
 | پیشم بیایید | Come to me | Friends |
 | همین‌جا باشید | Stay here | Friends |
 | آنجا بروید | Go there | Friends |
@@ -3673,7 +3667,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | موتر تلفون ترا یافت | The van has found your telephone | The Listening Van |
 | به صدای موتر گوش کن. هرچه تیزتر صدا بدهد، زودتر پیدایت می‌کند. به وقت گوشی را بگذار و پسان باز زنگ بزن. | Listen to the van. The quicker it pips, the nearer it is to finding you. Hang up in time, then call again. | The Listening Van |
 | هر ده شهر خبر شدند | All ten towns know it | The Listening Van |
-| وقت | Time | The Listening Van |
 | زنگ‌های قطع‌شده | Calls cut | The Listening Van |
 | کاغذهایت | Your papers | paper |
 | انتخاب کن | Choose | paper |
@@ -4075,6 +4068,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پنهان استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
+| نورافگن‌های خاموش | Searchlights dark | Latif's Roof |
 | نان برای یک گرگ | Bread for a Wolf | Bread for a Wolf |
 | گرگک زنده است. پیش از شکارچی‌ها پیدایش کن. | Gorgak the wolf is alive. Find him before the hunters do. | Bread for a Wolf |
 | گرگت، گرگک، همان شبی که لشکر تاریک آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن. | Your wolf Gorgak ran away hurt the night the Dark Army came. Two hunters with nets are looking for him. Find him before they do. | Bread for a Wolf |
@@ -4185,6 +4179,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | گرگک باید جای تایر موتر را بوی بگیرد. پهلوی تپه خرد است. | Gorgak must smell the truck tracks. They are beside the small hill. | Bread for a Wolf |
 | گرگک پیش می‌رود. باید همرایش باشم. | Gorgak goes ahead. I must stay with him. | Bread for a Wolf |
 | یک ساعت بعد، دو کیلومتر دورتر، طرف غرب | One hour later, two kilometres further west | Bread for a Wolf |
+| جای پاهایی که یافتی | Tracks found | Bread for a Wolf |
+| دو شکارچی | The two hunters | Bread for a Wolf |
+| بی‌هوش شدند | knocked out | Bread for a Wolf |
+| فریب خوردند | tricked | Bread for a Wolf |
 | راه شمال | The Road North | The Road North |
 | شام. از سه پوسته تیر شو و دروازه شهر ضحاک را ببین. | Dusk. Drive past three posts and look at the gate of the Red City. | The Road North |
 | عنایت را طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی. | They took Enayat north. We drive to the Red City and look whether the road is open. | The Road North |
@@ -4362,6 +4360,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | موتر خاکستری با بندی‌ها گریخت. | The grey van got away with the prisoners. | The Road North |
 | در سرک نزدیکش بمان. راه او هم همین است. | Stay near it on the road. It follows the same way home. | The Road North |
 | راه | Way | The Road North |
+| موتر مسافرها | The van | The Road North |
+| در گرد | In the dust | The Road North |
 | جواب‌های غلط | Wrong answers | The Road North |
 | آزادشده | Freed | The Road North |
 | زیر کچالو | What the Potatoes Cover | What the Potatoes Cover |
@@ -4533,6 +4533,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
+| تفنگ‌های پنهان‌شده | Rifles hidden | What the Potatoes Cover |
+| ضربه‌هایی که کسی شنید | Blows that somebody heard | What the Potatoes Cover |
 | چهل خانه | Forty Families | Forty Families |
 | سه لاری را در سرک سرپایین ایستاد کن و آرد را به خانه‌ها پس ببر. | Stop three trucks on the steep street, and bring the flour home. | Forty Families |
 | زمستان می‌آید و لشکر تاریک آرد چهل خانه را می‌برد. هر سه لاری را ایستاد کن. راننده‌ها همسایه‌های ما استند، به آن‌ها آسیب نرسان. | Winter is coming, and the Dark Army takes the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours. | Forty Families |
@@ -4644,6 +4646,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نزدیک نشانی باش. | Stay near the marker. | Forty Families |
 | در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو. | Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again. | Forty Families |
 | پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است. | Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent. | Forty Families |
+| وقت در کوچه | Time in the street | Forty Families |
+| بوجی‌هایی که پیش از موتر ماشیندار خانه رسید | Sacks home before the gun truck | Forty Families |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
@@ -4798,7 +4802,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | باید باشد | It should be | Wrong Number |
 | عنایت نوشته | Enayat wrote | Wrong Number |
 | لین‌هایی که زنگ زدی | Lines tried | Wrong Number |
-| چند بار ترا دیدند | Times seen | Wrong Number |
 | بیست‌وسه نفر در گرد و خاک | Twenty-Three in the Dust | Twenty-Three in the Dust |
 | چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا مغاره‌ها ببر. | Noon, a dust storm. Lead twenty-three wanted people from the school to the caves. | Twenty-Three in the Dust |
 | نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. مغاره‌های صخره را هیچ‌کس نمی‌پالد. | Commander Qader's men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff. | Twenty-Three in the Dust |
@@ -5024,7 +5027,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {A} {D}: تار را انتخاب کن | {A} {D}: choose a cord | 09_cliff |
 | وقتی چراغ گل است {E} را محکم بگیر، وقتی روشن شد ایلا کن | Hold {E} while the lamp is dark, let go when it lights up | 09_cliff |
 | صندوق‌ها | Boxes | 09_cliff |
-| مرمی | Shots | 09_cliff |
+| فیر | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
 | سه تپه | Three Hills | Three Hills |
 | سه توپ طرف کوه است. پیش از آفتاب‌برآمد خاموش‌شان کن. | Three guns point at the cliff. Silence them before sunrise. | Three Hills |
@@ -5346,6 +5349,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | شام اول | The first evening | Three Wrong Evenings |
 | شام دوم | The second evening | Three Wrong Evenings |
 | شام سوم | The third evening | Three Wrong Evenings |
+| حدس‌های غلط | Wrong guesses | Three Wrong Evenings |
+| در یک قریه امن | in a safe village | Three Wrong Evenings |
+| یک دروغ آخر می‌برد | carries one last lie | Three Wrong Evenings |
 | شهر غلغله | Shahr-e Gholghola | Three Wrong Evenings |
 | سر هر راه یک پیره‌دار | a guard on every path | Three Wrong Evenings |
 | بازار | Bazaar | Three Wrong Evenings |
@@ -5476,6 +5482,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | وقتی نزدیک بالاپوش‌ها آمد، {1} را بزن. گرگک او را می‌ترساند. | When he comes up to the coats, press {1}. Gorgak frightens him away. | The Thousand of Zuhak |
 | با {C} خم برو و وقتی پیره‌دار دور می‌شود از پشتش برو. اگر یکی در راهت بود، با {1} گرگک را روان کن. | Go low with {C} and follow a guard when he walks away. If one is in your way, {1} sends Gorgak. | The Thousand of Zuhak |
 | تا ماشیندار فیر می‌کند پشت سنگر خم باش. وقتی چپ شد، بخیز. | Stay down behind the sandbags while the gun shoots. Stand up when it is quiet. | The Thousand of Zuhak |
+| به فکر آن‌ها | They believed | The Thousand of Zuhak |
+| (…) نفر | (…) men | The Thousand of Zuhak |
+| ۱ نفر | 1 men | The Thousand of Zuhak |
 | شهر غلغله | City of Screams | City of Screams |
 | شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود. | Night and the first snow. The whole valley goes up to Shahr-e Gholghola. | City of Screams |
 | مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم. | The charges are dead, the guns are silent and the road is shut. Tonight nobody can help Qader, and he can threaten nothing. We take his hill and bring him down alive. | City of Screams |
@@ -5669,4 +5678,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را. | Do not go up to Qader alone. Send your friend to the empty sangar on the right with {Z}, then Gorgak with {1}. | City of Screams |
 | قادر تیزتر بود. می‌داند که تو چطور می‌آیی. | Qader was faster. He knows how you come. | City of Screams |
 | سر تپه افتادی. | You fell on the hill. | City of Screams |
+| رفیق‌هایی که بردند | Friends carried off | City of Screams |
+| چند بار کمک خواستی | Asked for help | City of Screams |
 | دم صبح، سر شهر غلغله | At dawn, on top of Shahr-e Gholghola | City of Screams |

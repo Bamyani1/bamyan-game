@@ -11,7 +11,7 @@ const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: 
 export const SOUNDS = Object.fromEntries(Object.entries(import.meta.glob<Record<string, OwnSound>>('./missions/*/sounds.json', { eager: true, import: 'default' })).map(([f, l]) => ['s' + f.split('/')[2], l]));
 export const SANGAR = Object.values(FOUND).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
 for (const [f, m] of Object.entries(FOUND)) {
-  const lost = (['id', 'title', 'dari', 'city', 'order', 'needs', 'hint', 'heroes'] as const).filter((k) => m?.[k] === undefined); if (lost.length) throw new Error(`${f} lacks ${lost.join(', ')}`);
+  const lost = (['id', 'title', 'city', 'order', 'needs', 'hint', 'heroes'] as const).filter((k) => m?.[k] === undefined); if (lost.length) throw new Error(`${f} lacks ${lost.join(', ')}`);
   if (m.id !== 's' + f.split('/')[2]) throw new Error(`${f}: its id must be s${f.split('/')[2]}, not ${m.id}`);
 }
 /** What the missions show for the first time in play, drawn once while the game loads. */

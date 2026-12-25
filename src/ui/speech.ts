@@ -17,7 +17,7 @@ export class Speech {
   private get driving() { const v = this.g.player.vehicle; return !!v && Math.abs(v.speed) > 5; }
   say(who: string, text: string, dari = '', secs = 0) { return new Promise<void>((done) => { this.q.push({ who, text, dari, secs, t: 0, waited: 0, done }); }); }
   /** New words for the line that is on screen now, such as a voice that gets clearer. */
-  reword([text, dari]: Pair) { const l = this.q[0]; if (!l) return; l.text = text; l.dari = dari; if (l.t > 0) { this.words(l); const p = this.past[this.past.length - 1]; if (p) { p.text = text; p.dari = dari; } } }
+  reword([text, dari = '']: Pair) { const l = this.q[0]; if (!l) return; l.text = text; l.dari = dari; if (l.t > 0) { this.words(l); const p = this.past[this.past.length - 1]; if (p) { p.text = text; p.dari = dari; } } }
   hush() { const q = this.q; this.q = []; this.clear(); for (const l of q) { if (l.t === 0) this.keep(l); if (l.t < 0.6 * this.time(l)) this.cut.push(l.text); l.done(); } }
   private time(l: Line) { return Math.max(l.secs, readTime(l.text, this.g.settings.dari ? l.dari : '')); }
   private keep(l: Line) { this.past.push({ who: l.who, text: l.text, dari: l.dari }); if (this.past.length > KEEP) this.past.shift(); }

@@ -3,7 +3,7 @@ import { B, THEM } from '../../words';
 /** All that is spoken and shown in Twenty-Three in the Dust. Who leads and who walks last is chosen by the player: ME and PAL stand for their names, so no line names either of them. */
 export const ME = '@me', PAL = '@pal', ALL = 23;
 export const PARWIN = 'Ustad Parwin', DOCTOR = 'Doctor Sohrab', HABIB = 'Baba Habib', MAN = THEM.one;
-type Said = readonly [who: string, en: string, fa: string];
+type Said = readonly [who: string, en: string, fa?: string];
 const n = (k: number) => digits(k);
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Twenty-Three in the Dust', dari: 'بیست‌وسه نفر در گرد و خاک', sub: ['Noon, a dust storm. Lead twenty-three wanted people from the school to the caves.', 'چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا مغاره‌ها ببر.'], why: [`${B}'s men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff.`, `نفرهای ${THEM.bossDari} خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. مغاره‌های صخره را هیچ‌کس نمی‌پالد.`] };
 export const HINT: Pair = [`${B}'s men search house by house. Take 23 people through the dust to the caves.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به مغاره‌ها ببر.`];

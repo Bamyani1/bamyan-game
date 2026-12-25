@@ -9,7 +9,7 @@ import type { Spot } from '../kit';
 import type { Life } from './index';
 import { Hands } from './hands';
 import { drop, share } from './things';
-export interface Info { id: string; title: string; dari: string; icon: string; /** one line for the journal */ note: Pair; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
+export interface Info { id: string; title: string; dari?: string; icon: string; /** one line for the journal */ note: Pair; /** opening hours, for the journal and the prompt */ hours?: [number, number] }
 export const hour = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 /** One thing to do. `show` builds it when the player is near, `hide` removes it; `begin` to `end` is the time the player is busy with it. */
 export abstract class Act {
