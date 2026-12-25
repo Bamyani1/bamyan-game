@@ -122,13 +122,13 @@ export class Ambience {
     // Band-e Amir has its own water and no town.
     const lake = !!(w as unknown as { atLakes?: boolean }).atLakes; if (lake) this.lakes.update(e, x, z, blow, out); else if (this.wasLake) this.lakes.stop(); this.wasLake = lake; this.flock(e, x, z, out, hush);
     // Loops at fixed places. In a town under the Dark Army no music plays and no child is out.
-    for (const k of this.spots) { const d = Math.hypot(k.x - x, k.z - z), open = H > k.a && H < k.b && !(this.silenced && (k.name === 'radio' || k.name === 'kids_far')); if (open && d < k.reach && !k.h) { if (m.live < CAP - 6) k.h = m.loop(k.name, { pos: new THREE.Vector3(k.x, k.y, k.z), vol: k.vol, ref: k.ref }); } else if (k.h && (!open || d > k.reach * 1.25)) { k.h.stop(1.5); k.h = null; } }
+    for (const k of this.spots) { const d = Math.hypot(k.x - x, k.z - z), open = H > k.a && H < k.b && !(this.silenced && k.name === 'kids_far'); if (open && d < k.reach && !k.h) { if (m.live < CAP - 6) k.h = m.loop(k.name, { pos: new THREE.Vector3(k.x, k.y, k.z), vol: k.vol, ref: k.ref }); } else if (k.h && (!open || d > k.reach * 1.25)) { k.h.stop(1.5); k.h = null; } }
     for (let i = this.movers.length - 1; i >= 0; i--) { const v = this.movers[i]; v.t -= e; v.pos.x += v.vx * e; v.pos.z += v.vz * e; v.h.set({ vol: v.vol * clamp(v.t / 3), pos: v.pos }); if (Math.hypot(v.pos.x - x, v.pos.z - z) > 600) v.t = 0; if (v.t <= 0) { v.h.stop(1); this.movers.splice(i, 1); } }
     this.events(e, H, { day, night, field, tree, urban, market, lanes, high, nearCliff, cd, ci, bd, airport, air, calm, out, rain, blow, cold });
     const n = this.info; n.high = high; n.tree = tree; n.poplar = pop; n.field = field; n.wheat = wheat; n.urban = urban; n.market = market; n.lanes = lanes; n.river = bd; n.fast = bi >= 0 ? R[bi + 4] : 0; n.cliff = cd; n.airport = airport; n.hospital = ward; n.ditch = q.on ? 1 : 0; n.indoor = ind; n.cave = this.cave; n.niche = this.niche; n.rain = rain; n.wind = blow; n.dust = dust; for (const b of BEDS) n[b] = this.lev[b];
   }
   /** Schools are closed and music is forbidden (game/town). */
-  private get silenced() { const s = (this.g as { town?: { state: string | null } }).town?.state; return s === 'occupied' || s === 'retaken'; }
+  get silenced() { const s = (this.g as { town?: { state: string | null } }).town?.state; return s === 'occupied' || s === 'retaken'; }
   /** From outside, the bazaar is heard from where it lies. */
   private bm: LoopHandle | null = null; private bp = new THREE.Vector3(); private bq = { vol: 0, pos: this.bp };
   private murmur(e: number, x: number, z: number, d: number, v: number) {
