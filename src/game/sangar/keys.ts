@@ -1,4 +1,6 @@
 import type { Row } from './info';
 /** Rows of the key help that several missions share: `keys: [...GUN, ...CREEP]`. */
 export const GUN: Row[] = [[['Right click'], 'Aim the rifle', ['LT']], [['Left click'], 'Shoot', ['RT']], [['R'], 'Load', ['RB']]];
+/** The guns on the buggy; every mission shows them, because it can be driven in all of them. */
+export const MOUNT: Row[] = [[['Left click'], 'In the buggy: shoot', ['RB']], [['Right click'], 'In the buggy: aim', ['LB']], [['Q'], 'In the buggy: change the gun', ['Y']], [['H'], 'In the buggy: horn', ['L3']], [['R'], 'In the buggy: back on its wheels', ['D-pad down']]];
 export const CREEP: Row[] = [[['1'], 'Arm sign: Noise', ['D-pad left']], [['2'], 'Arm sign: Dark', ['D-pad up']], [['3'], 'Hold to aim a stone, let go to throw', ['D-pad right']], [['Q'], 'Dodge while moving', ['LB']], [['E'], 'Knock out from behind, pull a cable', ['Y']]];

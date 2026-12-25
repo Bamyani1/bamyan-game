@@ -1439,6 +1439,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | رویا | Roya | names |
 | علی | Ali | names |
 | عنایت | Enayat | names |
+| ماشیندار | Machine gun | names |
+| بم‌انداز | Grenade launcher | names |
+| مرمی دوباره پوره شد | Ammunition is full again | names |
+| سلاح روی بام موتر | Guns on the roof | names |
+| کلیک چپ فیر می‌کند، کلیک راست نشان می‌گیرد، Q سلاح را تبدیل می‌کند. | Left click shoots, right click aims, Q changes the gun. | names |
+| {RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند. | {RB} shoots, {LB} aims, {Y} changes the gun. | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | عنایت را به پوسته بردند. تفنگ‌های شهر هم آنجاست. | They took Enayat to the police post. The town's rifles are there too. | Latif's Roof |
 | یازده شب شد که لشکر تاریک از پشت کوه آمد. سر هر راه ایستاده‌اند. | Eleven nights since the Dark Army came over the pass. A checkpoint on every road, and at the end of the bazaar they sit in our police post. | Latif's Roof |
