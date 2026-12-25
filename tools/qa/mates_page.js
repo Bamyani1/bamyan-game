@@ -21,6 +21,13 @@ export async function setup(fresh = '') {
     /** a way over the ground that can be walked, corner by corner */
     async way(ax, az, bx, bz, y) { const w = T.team.nav.path(ax, az, bx, bz, y ?? P.position.y, 'qa'); for (let n = 0; n < 200 && !w.length; n++) await T.wait(0.02); return [...w]; },
     wait: (s, f) => new Promise((ok) => { const t = g.time; run = () => { if (f?.() || g.time - t > s) { run = null; ok(+(g.time - t).toFixed(2)); } }; }),
+    /** Three get into a car on the road while others drive past; `leave`: the hero drives off after that many seconds, stands again 35 m on and waits. */
+    async board(leave = 0) {
+      const V = g.vehicles, [a, b] = V.route({ x: 420, y: 0, z: -262 }, { x: 60, y: 0, z: -232 }), yaw = atan2(b[0] - a[0], b[1] - a[1]), c = cos(yaw), s = sin(yaw), at = (l, f) => ({ x: a[0] + c * l + s * f, z: a[1] - s * l + c * f }); if (P.vehicle) V.exit(); P.setControl(true);
+      const v = V.spawn('corolla', { ...at(0, 0), yaw, look: 'corolla', id: 'board' }), h = at(2.4, 0.5); P.teleport(h.x, h.z, yaw - 1.4); await T.wait(1.5); const l = [['man_a', 60, 2.6, -1.8], ['woman_a', 65, 3.4, -2.6], ['man_a', 64, -2.4, -3]].map(([model, look, q, f], k) => g.npcs.spawn({ model, look, story: true, id: 'board' + k, ...at(q, f), yaw })), hp = l.map((p) => p.health), t = g.time, in_ = [0, 0, 0], no = []; await T.wait(0.1);
+      l.forEach((p, k) => void p.getIn(v, k + 1).then((ok) => (ok ? (in_[k] = +(g.time - t).toFixed(1)) : no.push(k + 1)))); i.sim('KeyF', true); await T.wait(0.2); i.sim('KeyF', false); let road = 0; if (leave) { await T.wait(leave); i.sim('KeyW', true); await T.wait(12, () => D(v.position, at(0, 0)) > 28); i.sim('KeyW', false); i.sim('KeyS', true); await T.wait(6, () => abs(v.speed) < 0.6); i.sim('KeyS', false); i.sim('Space', true); }
+      await T.wait(leave ? 45 : 25, () => in_.every(Boolean)); i.sim('Space', false); const r = { in: in_, no, hurt: l.map((p, k) => +(hp[k] - p.health).toFixed(0)), stage: l.map((p) => p.ride?.stage ?? '-'), gap: +D(v.position, at(0, 0)).toFixed(1), left: l.map((p) => (p.ride?.inside ? 0 : +D(p.position, v.position).toFixed(1))) }; if (P.vehicle) V.exit(); l.forEach((p) => p.remove()); v.remove(); await T.wait(0.6); return r;
+    },
     /** ahead of the hero, and to his left */ rel: ([x, z]) => { const p = P.position, y = P.yaw; return [+((x - p.x) * sin(y) + (z - p.z) * cos(y)).toFixed(1), +((x - p.x) * cos(y) - (z - p.z) * sin(y)).toFixed(1)]; },
     info: () => T.team.mates.map((m) => ({ id: m.id, deed: m.deed, d: +D(m.pos, P.position).toFixed(1), v: +m.n.speed.toFixed(1), dy: +(m.pos.y - P.position.y).toFixed(2), row: m.row, st: +m.n.stuck.toFixed(1), at: [+m.pos.x.toFixed(1), +m.pos.z.toFixed(1)] })),
   });
