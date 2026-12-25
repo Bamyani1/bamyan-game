@@ -23,3 +23,5 @@ export const inside = (p: number[], x: number, z: number) => { let c = false; fo
 /** Height of what one walks on over the ground of the map: court, lawn, paving; null outside the garden. */
 export const RISE = { pave: 0.05, court: 0.17, lawn: 0.2 };
 export const rise = (u: number, v: number) => (u < -168 || u > 166 || v < -183 || v > 166 || !inside(WALL, u, v) ? null : inside(COURT, u, v) ? RISE.court : LAWNS.some((l) => inside(l, u, v)) ? RISE.lawn : RISE.pave);
+/** Place of peace: no weapon in the hand, no fight, no chase. */
+export const HOLY = { x: MID.x, z: MID.z, r: 230 };
