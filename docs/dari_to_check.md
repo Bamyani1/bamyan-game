@@ -553,7 +553,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | آب برای خانه | Water for the house | game/life/far/cans |
 | کچالو کشیدن | Dig out the potatoes | game/life/far/dig |
 | عکس خانوادگی | A picture for the family | game/life/far/family |
-| مینی‌بوس دره | Drive the valley minivan | game/life/far/line |
+| مینی‌بس دره | Drive the valley minivan | game/life/far/line |
 | پاک کردن لب بند | A clean shore | game/life/far/shore |
 | تیله کردن موتر | A push for the car | game/life/far/stuck |
 | چای دادن در شهر ضحاک | Serve tea at the Red City | game/life/far/tea |
@@ -584,7 +584,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | سنگ‌های هموار | Flat stones | game/life/meet/skip |
 | ماشین موتر جوش آمده | The engine boils | game/life/meet/steam |
 | جوالی در سرای | Porter in the yard | game/life/porter |
-| مینی‌بوس کابل | The Kabul minivan | game/life/porter |
+| مینی‌بس کابل | The Kabul minivan | game/life/porter |
 | شب دمبوره | Dambura evening | game/life/quiet |
 | بردن رمه به خانه | Bring the sheep home | game/life/quiet |
 | بمبه آب | Hand pump | game/life/small |
@@ -1402,6 +1402,6 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 
 ### map and journal: lakes and valleys (src/ui/places.ts)
 
-- ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
+- ایستگاه مینی‌بس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal

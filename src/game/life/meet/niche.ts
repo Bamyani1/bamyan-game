@@ -5,7 +5,7 @@ import type { Info } from '../act';
 import { housesBy, middle, treesBy } from '../far/land';
 import { V } from '../hands';
 import { Meet } from './meet';
-import { readTime, type Pair } from '../../../core/read';
+import { readTime, digits, type Pair } from '../../../core/read';
 /** What he tells, one story for a visit. Facts: Encyclopaedia Iranica, "Kakrak (site)" (a standing Buddha of about six metres, paintings of one cave taken down in 1930 and brought to Kabul and Paris, painted from the end of the seventh to the middle of the eighth century, the figure destroyed in 2001). */
 const TALES: Pair[][] = [
   [['Up there in the niche stood a statue, like the two big ones in the town, only smaller. As tall as four men.', 'آن بالا در طاق یک مجسمه ایستاده بود، مثل آن دو مجسمه کلان شهر، مگر خردتر. به بلندی چار آدم.'], ['It looked over our fields for thirteen hundred years. In 2001 it was destroyed.', 'هزار و سه صد سال کشت‌های ما را سیل می‌کرد. در سال ۲۰۰۱ ویرانش کردند.'], ['Now the niche is empty. But everybody who passes still looks up.', 'حالا طاق خالی است. مگر هر کس که تیر می‌شود، هنوز بالا را سیل می‌کند.']],
@@ -14,7 +14,7 @@ const TALES: Pair[][] = [
 ];
 /** The old man opposite the empty niche of Kakrak: sit down beside him and look where he looks. */
 export class Niche extends Meet {
-  info: Info = { id: 'niche', title: 'The man opposite the niche', dari: 'مرد روبه‌روی طاق', icon: 'view', note: 'An old man in Kakrak looks at an empty niche.', hours: [7, 18.5] };
+  info: Info = { id: 'niche', title: 'The man opposite the niche', dari: 'مرد روبه‌روی طاق', icon: 'view', note: ['An old man in Kakrak looks at an empty niche.', 'یک پیرمرد در ککرک طرف یک طاق خالی سیل می‌کند.'], hours: [7, 18.5] };
   r = 2.4; room: [number, number] = [2, 0.4]; i = 0; private t = 0; private to = V(2065, 46, 1746); sight = 460; within = 460; private place: Spot | null = null; private end_ = false;
   /** A level place in front of the cliff that sees the niche between the trees. */
   find(): Spot {
@@ -32,7 +32,7 @@ export class Niche extends Meet {
     const s = this.tale[this.i]; this.t = Math.max(4, 0.8 + readTime(...s)); this.g.ui.hush(); void this.g.ui.say('The old man of Kakrak', s); const q = this.to, e = this.w(0.5, 1.9, -2.6);
     if (this.i === 0) { const d = _v.subVectors(q, e), k = 12 / d.length(); this.L.view(e, e.clone().addScaledVector(d, k).setY(e.y + d.y * k * 0.72 - 0.1), 50, 1.6); } else if (this.i === 1) { const d = _v.subVectors(q, e), l = d.length(); this.L.view(e.clone().addScaledVector(d, Math.max(0, 1 - 21 / l)).setY(q.y - 2), q.clone(), 34, this.t - 0.6); } else this.L.view(this.w(-1.9, 1.35, 2.2), this.w(0.55, 0.75, 0), 40, 1.8);
   }
-  tick(dt: number) { this.t -= dt; this.L.rest(dt * 0.5); this.g.player.heal(dt * 2); if (this.t < 0 || (this.g.input.pressed('KeyE') && this.t < 100)) { if (++this.i >= this.tale.length) { this.finish(); return; } this.tell(); } this.L.ui.panel({ title: this.info.title, note: `Energy ${Math.round(this.L.energy)} of 100`, main: ['E', this.i + 1 < this.tale.length ? 'Go on' : 'Thank him'], keys: [['X', 'Get up']] }); }
+  tick(dt: number) { this.t -= dt; this.L.rest(dt * 0.5); this.g.player.heal(dt * 2); if (this.t < 0 || (this.g.input.pressed('KeyE') && this.t < 100)) { if (++this.i >= this.tale.length) { this.finish(); return; } this.tell(); } this.L.ui.panel({ title: [this.info.title, this.info.dari], note: [`Energy ${Math.round(this.L.energy)} of 100`, `زور ${digits(Math.round(this.L.energy))} از ۱۰۰`], main: ['E', this.i + 1 < this.tale.length ? ['Go on', 'پیش برو'] : ['Thank him', 'تشکر کن']], keys: [['X', ['Get up', 'بخیز']]] }); }
   private finish() { this.end_ = true; this.remember(); this.L.friend('The old man of Kakrak', 1); this.L.stop(); }
   end() { this.g.audio.music('explore'); if (this.end_) void this.g.ui.say('The old man of Kakrak', this.mem.n < TALES.length ? ['Come back another day and I will tell you more. Go with God.', 'یک روز دیگر بیا، باز هم قصه می‌کنم. خدا نگهدارت.'] : ['Go with God. There is always a place for you here.', 'خدا نگهدارت. جایت همیشه اینجا خالی است.'], undefined, 4); }
 }

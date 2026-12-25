@@ -24,14 +24,14 @@ export abstract class Bagging extends Act {
   /** Onto the vehicle, or off it. `first`: the key was just pressed, so a refusal may be said. */
   protected abstract into(id: string, first: boolean): void; protected abstract out(id: string, first: boolean): void; protected abstract panel(): void;
   protected changed(kind: 'load_up' | 'load_down') { this.L.wheels.stow(this.ride!); this.g.audio.play(kind, { vol: 0.6 }); }
-  /** The key for another vehicle, when more than one stands here. */ protected get other(): [string, string][] { return this.mine.length > 1 ? [['A D', 'Another vehicle']] : []; }
+  /** The key for another vehicle, when more than one stands here. */ protected get other(): [string, Pair][] { return this.mine.length > 1 ? [['A D', ['Another vehicle', 'موتر دیگر']]] : []; }
   protected full(r: Ride) { return count(r.load) >= this.L.wheels.room(r); }
   protected loadText(r: Ride): Pair { const n = count(r.load), of = this.L.wheels.room(r), q = modelOf(r.look); return [`${q.name}: ${n} of ${of} bags`, `${q.dari}: ${digits(n)} از ${digits(of)} بوجی`]; }
 }
 /** A trader who buys and sells by the bag. His prices follow the season, the place and the day. */
 export class Trade extends Bagging {
   info: Info; r = 2.8; room: [number, number] = [3, 1.2]; sight = 90; within = 130; private made = 0; private best: ReturnType<Life['market']['tip']> = null;
-  constructor(L: Life, private post: Post) { super(L); this.info = { id: post.id, title: post.title, dari: post.dari, icon: 'sack', note: `Potatoes, onions, flour, firewood and dried apricots by the bag, in ${post.place}. Buy where it is cheap, sell where it is expensive.`, hours: [7, 18.5] }; }
+  constructor(L: Life, private post: Post) { super(L); this.info = { id: post.id, title: post.title, dari: post.dari, icon: 'sack', note: [`Potatoes, onions, flour, firewood and dried apricots by the bag, in ${post.place}. Buy where it is cheap, sell where it is expensive.`, `کچالو، پیاز، آرد، چوب سوخت و کشته زردآلو به بوجی، ${post.fa}. جای ارزان بخر، جای قیمت بفروش.`], hours: [7, 18.5] }; }
   find(): Spot { return this.L.stand(this.post.id, ...this.post.at, true, 3); }
   label(): Pair { return ['Buy and sell by the bag', 'خرید و فروش به بوجی']; }
   private get friend() { return this.L.friends[this.post.who] ?? 0; }
@@ -61,7 +61,7 @@ export class Trade extends Bagging {
   private sold = 0;
   protected panel() {
     const m = this.g.missions.money, r = this.ride, f = FREIGHT[this.sel], a = this.mk.ask(this.post, f.id, this.friend), b = this.mk.bid(this.post, f.id, this.friend), have = r?.load?.[f.id];
-    this.L.ui.panel({ title: this.info.title, note: `You have ${m} afghani. ${r ? this.loadText(r)[0] : 'No vehicle of yours here'}. Prices: he asks / he pays.`, rows: FREIGHT.map((q) => { const n = r?.load?.[q.id]?.[0]; return { t: q.name + (n ? ` × ${n}` : ''), fa: this.g.settings.dari ? q.dari : undefined, r: `${this.mk.ask(this.post, q.id, this.friend)} / ${this.mk.bid(this.post, q.id, this.friend)}`, off: !n && this.mk.ask(this.post, q.id, this.friend) > m }; }), sel: this.sel, main: !r ? undefined : ['E', this.full(r) ? 'No room for more' : a > m ? 'Not enough money' : `Buy a bag for ${a}`], keys: [['W S', 'Choose'], ...this.other, ...(have ? ([['Q', `Sell a bag for ${b}, you paid ${Math.round(have[1] / have[0])}`]] as [string, string][]) : []), ['X', 'Leave']] });
+    this.L.ui.panel({ title: [this.info.title, this.info.dari], note: [`You have ${m} afghani. ${r ? this.loadText(r)[0] : 'No vehicle of yours here'}. Prices: he asks / he pays.`, `${digits(m)} افغانی داری. ${r ? this.loadText(r)[1] : 'موترت اینجا نیست'}. قیمت: می‌گیرد / می‌دهد.`], rows: FREIGHT.map((q) => { const n = r?.load?.[q.id]?.[0]; return { t: q.name + (n ? ` × ${n}` : ''), fa: this.g.settings.dari ? q.dari : undefined, r: `${this.mk.ask(this.post, q.id, this.friend)} / ${this.mk.bid(this.post, q.id, this.friend)}`, off: !n && this.mk.ask(this.post, q.id, this.friend) > m }; }), sel: this.sel, main: !r ? undefined : ['E', this.full(r) ? ['No room for more', 'دیگر جای نیست'] : a > m ? ['Not enough money', 'پیسه‌ات کم است'] : [`Buy a bag for ${a}`, `یک بوجی به ${digits(a)} بخر`]], keys: [['W S', ['Choose', 'انتخاب کن']], ...this.other, ...(have ? ([['Q', [`Sell a bag for ${b}, you paid ${Math.round(have[1] / have[0])}`, `یک بوجی به ${digits(b)} بفروش، ${digits(Math.round(have[1] / have[0]))} خریده بودی`]]] as [string, Pair][]) : []), ['X', ['Leave', 'برو']]] });
   }
   end() {
     super.end(); if (!this.sold) return; const o = (this.L.save.own ??= {}), n = this.made; this.L.done(this.info.id); this.L.friend(this.post.who, 1); this.g.ui.toast(n >= 0 ? [`${n} afghani earned`, `${digits(n)} افغانی فایده`] : [`${-n} afghani lost`, `${digits(-n)} افغانی نقص`], n >= 0 ? (n > (o.trip ?? 0) ? ['Your best trade so far.', 'بهترین معامله‌ات تا حالا.'] : ['You made a profit.', 'فایده کردی.']) : ['Next time, sell where they pay more.', 'دفعه دیگر جایی بفروش که قیمت‌تر می‌خرند.']); if (n > (o.trip ?? 0)) o.trip = n; this.sold = 0; this.L.store();

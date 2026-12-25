@@ -13,7 +13,7 @@ const CATCH = 2.3, FREE = 48;
 type Car = Vehicle & { place(x: number, z: number, yaw: number, y?: number, lift?: number): void; setKin(on: boolean, v?: number): void; model: { box: THREE.Box3 } };
 /** A car that will not start, beside the road: two people push until the engine catches. Another place every day. */
 export class Stuck extends Act {
-  info: Info = { id: 'stuck', title: 'A push for the car', dari: 'تیله کردن موتر', icon: 'tyre', note: 'A car on the valley road does not start.', hours: [6, 19] };
+  info: Info = { id: 'stuck', title: 'A push for the car', dari: 'تیله کردن موتر', icon: 'tyre', note: ['A car on the valley road does not start.', 'یک موتر در سرک دره چالان نمی‌شود.'], hours: [6, 19] };
   small = true; sight = 140; within = 170; r = 3.6; car: Car | null = null; v = 0; breath = 1; private spentAt = -1; private s = 0; private weary = false; private path: { x: number; z: number; yaw: number }[] = []; private smoke: Puffs | null = null; private t = 0; private gone = 0; private back = 2.2; private hh = new Hands(); private lean = 0; private said = false;
   /** One car a day. */
   get absent() { return this.spentAt === this.g.sky.day && !this.root; }
@@ -52,7 +52,7 @@ export class Stuck extends Act {
     this.lean += ((hold ? 1 : 0) - this.lean) * (1 - Math.exp(-7 * dt)); this.v = Math.max(0, this.v + ((hold ? 0.62 : 0) - (this.v > 0 ? 0.08 + 0.15 * this.v : 0)) * dt); this.s += this.v * dt; const q = this.on_(this.s); c.place(q.x, q.z, q.yaw, undefined, 0);
     const a = this.behind(0.42), k = this.people[0], b = this.behind(-0.42, _w); P.place(a.x, g.world.heightAt(a.x, a.z), a.z, q.yaw); if (k) { k.position.set(b.x, g.world.heightAt(b.x, b.z), b.z); k.yaw = q.yaw; } if (hold) this.L.rest(-0.12 * dt * 4);
     if (this.v >= CATCH) { this.start(true); return; } if (this.s > FREE - 3) { this.start(false); return; }
-    this.L.ui.panel({ title: this.info.title, note: this.weary ? 'Catch your breath' : this.breath < 0.35 ? 'Let go of E and breathe, then push again' : this.v < 0.3 ? 'Together, now!' : 'It rolls. Faster!', main: ['E', 'Hold to push'], keys: [['X', 'Leave']], gauge: { t: 'Speed', lo: 0.88, hi: 1 } }, (this.v / CATCH) * 0.92);
+    this.L.ui.panel({ title: [this.info.title, this.info.dari], note: this.weary ? ['Catch your breath', 'نفس بگیر'] : this.breath < 0.35 ? ['Let go of E and breathe, then push again', '{E} را ایلا کن و نفس بگیر، باز تیله کن'] : this.v < 0.3 ? ['Together, now!', 'حالا، همه یکجا!'] : ['It rolls. Faster!', 'می‌رود. تیزتر!'], main: ['E', ['Hold to push', 'بگیر و تیله کن']], keys: [['X', ['Leave', 'برو']]], gauge: { t: ['Speed', 'تیزی'], lo: 0.88, hi: 1 } }, (this.v / CATCH) * 0.92);
   }
   /** The engine catches and the car drives off, or the road is at its end and it stands again. */
   private start(ok: boolean) {

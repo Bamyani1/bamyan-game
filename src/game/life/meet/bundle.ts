@@ -7,7 +7,7 @@ import { housesBy, middle } from '../far/land';
 import { Hands, V, clamp, ease } from '../hands';
 import { std } from '../things';
 import { Meet } from './meet';
-import type { Pair } from '../../../core/read';
+import { digits, type Pair } from '../../../core/read';
 const rnd = (a: number, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 /** Dry shrubs tied into one bundle with two ropes: a few hundred bent twigs. */
 function shrubs() {
@@ -18,7 +18,7 @@ function shrubs() {
 const TALK: Pair[] = [['The whole village collects its firewood on this hill. Every year there is less.', 'تمام قریه چوبش را از همین تپه جمع می‌کند. هر سال کمتر می‌شود.'], ['When I was a girl, I carried two of these bundles.', 'دختر که بودم، دو تا از این پشته‌ها را می‌بردم.'], ['You walk like somebody from the town. Look where you put your feet.', 'مثل مردم شهر راه می‌روی. پیش پایت را ببین.']];
 /** An old woman of Qal'ah-ye Dadar with her winter fuel: carry the bundle home for her. After that her door is open. */
 export class Bundle extends Meet {
-  info: Info = { id: 'bundle', title: 'The bundle', dari: 'پشته چوب', icon: 'bag', note: 'An old woman on the way to Qal\'ah-ye Dadar carries a heavy bundle of firewood.', hours: [7, 18.5] };
+  info: Info = { id: 'bundle', title: 'The bundle', dari: 'پشته چوب', icon: 'bag', note: ['An old woman on the way to Qal\'ah-ye Dadar carries a heavy bundle of firewood.', 'یک پیرزن در راه قلعه دادر یک بغچه گرنگ چوب سوخت می‌برد.'], hours: [7, 18.5] };
   locks = false; r = 2.6; room: [number, number] = [1.8, 0.8]; /** her house */ home = V(0, 0, 0); private load: THREE.Group | null = null; private walk = 0; private told = 0; private up = 0; private far = 0; /** along the road to her house */ way: [number, number][] = []; private spot2: Spot | null = null; private place: Spot | null = null; private atHome = false; private dropped = false;
   find(): Spot {
     const w = this.g.world, x = -4709, z = 2775, here = { x, z, y: w.heightAt(x, z), yaw: 0 }; if (!w.known(x, z)) return here;
@@ -42,7 +42,7 @@ export class Bundle extends Meet {
     if (this.atHome) return; const g = this.g, P = this.L.hero, p = P.position, w = this.people[0]; if (this.up < 1) { this.up = Math.min(1, this.up + dt / 1.3); if (this.up >= 1) { P.setControl(true); g.audio.play('load_up', { pos: p }); } }
     const d = Math.hypot(p.x - this.home.x, p.z - this.home.z), back = w ? Math.hypot(p.x - w.position.x, p.z - w.position.z) : 0, v = Math.hypot(P.velocity.x, P.velocity.z); this.walk += v * dt; this.L.rest(-0.18 * dt * (v > 0.5 ? 1 : 0)); if (this.told < TALK.length && this.walk > 18 + this.told * 24 && back < 9) void g.ui.say('The woman with the bundle', TALK[this.told++], undefined, 4.2);
     this.far = Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 190 ? this.far + dt : 0; if (this.far > 2) { g.ui.toast([this.info.title, this.info.dari], ['She calls after you. The bundle stays with her.', 'پشت سرت صدا می‌کند. بغچه پیش او می‌ماند.']); this.L.stop(); return; } if (this.up >= 1 && d < 3.2 && back < 9) { this.arrive(); return; }
-    this.L.ui.panel({ title: this.info.title, note: back > 13 ? 'She is far behind. Wait for her' : d < 3.2 ? 'Wait here for her' : `${Math.round(d)} m to the field at her house`, keys: [['X', 'Put it down']] });
+    this.L.ui.panel({ title: [this.info.title, this.info.dari], note: back > 13 ? ['She is far behind. Wait for her', 'بسیار پشت مانده. منتظرش باش'] : d < 3.2 ? ['Wait here for her', 'همینجا منتظرش باش'] : [`${Math.round(d)} m to the field at her house`, `${digits(Math.round(d))} متر تا زمین پیش خانه‌اش`], keys: [['X', ['Put it down', 'به زمین بمانش']]] });
   }
   private arrive() { const p = this.L.hero.position, o = this.load!; this.remember(); this.L.friend('The woman with the bundle', 2); o.position.set(p.x + 0.7, this.g.world.heightAt(p.x + 0.7, p.z) + 0.27, p.z); o.rotation.set(0, 0.5, 0); this.g.audio.play('load_down', { pos: p }); this.L.put('naan', 1); this.g.ui.toast(['Naan', 'نان'], ['She does not let you go without bread.', 'نمی‌ماندت که بی نان بروی.']); void this.g.ui.say('The woman with the bundle', ['Put it down there, my sons will carry it in. Come and visit me when you pass here.', 'همانجا بمانش، بچه‌هایم داخل می‌برند. هر وقت از اینجا تیر شدی، پیشم بیا.'], undefined, 5); this.up = 0; this.L.stop(); }
   pose(_r: Rig, h: Hands) { if (this.atHome) return; if (this.up < 1) { const k = Math.sin(clamp(this.up / 0.9) * Math.PI); h.crouch(0.8 * k); h.bend(0.5 * k + 0.22 * this.up); } else h.bend(0.24); for (const s of [0, 1]) { const q = s ? -1 : 1; h.body(s, V(q * 0.17, 1.36, 0.12), { f: V(-q * 0.3, 0.6, -0.6), n: V(0, -0.2, -1), grip: 0.9 }); } }

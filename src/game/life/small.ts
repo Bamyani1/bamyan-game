@@ -11,7 +11,7 @@ const DOWN = V(0, -1, 0);
 /** A rope bed by the road. Sitting there is resting. */
 export class Seat extends Sit {
   small = true; r = 1.7; room: [number, number] = [1.6, 0.3]; sight = 70;
-  constructor(L: Life, id: string, private at0: [number, number], private face: number | null = null) { super(L); this.root = null; this.info = { id, title: 'Sit down', dari: '', icon: 'seat', note: 'A seat with a view.' }; }
+  constructor(L: Life, id: string, private at0: [number, number], private face: number | null = null) { super(L); this.root = null; this.info = { id, title: 'Sit down', dari: '', icon: 'seat', note: ['A seat with a view.', 'جای نشستن با منظره.'] }; }
   find() { const s = this.L.stand(this.info.id, this.at0[0], this.at0[1], true); return this.face === null ? { ...s, yaw: s.yaw + Math.PI } : { ...s, yaw: this.face }; }
   label(): Pair { return ['Sit down here', 'اینجا بشین']; }
   build(root: THREE.Group): Promise<void> { const p = this.prop('charpai', 0, 0, -0.38, Math.PI / 2); this.solid(0, 0.22, -0.42, 0.9, 0.2, 0.36); void root; return p.then(() => {}); }
@@ -21,7 +21,7 @@ export class Seat extends Sit {
 /** Hand pump: a few strokes, then drink from the hand. */
 export class Pump extends Act {
   small = true; info: Info; room: [number, number] = [1.6, 0.6]; u = 0; water = 0; private drink = -1; private lever: THREE.Object3D | null = null; private jet: THREE.Mesh | null = null; private drops: Puffs | null = null; n = 0;
-  constructor(L: Life, id: string, private at0: [number, number]) { super(L); this.info = { id, title: 'Hand pump', dari: 'بمبه آب', icon: 'fountain', note: 'Cold water from below.' }; }
+  constructor(L: Life, id: string, private at0: [number, number]) { super(L); this.info = { id, title: 'Hand pump', dari: 'بمبه آب', icon: 'fountain', note: ['Cold water from below.', 'آب یخ از پایین.'] }; }
   find() { return this.L.stand(this.info.id, this.at0[0], this.at0[1], true); }
   label(): Pair { return ['Drink from the pump', 'از بمبه آب بنوش']; }
   build(root: THREE.Group) {
@@ -31,7 +31,7 @@ export class Pump extends Act {
   tick(dt: number) {
     const i = this.g.input; if (this.drink >= 0) { const o = this.drink; this.drink += dt / 1.7; if (o < 0.6 && this.drink >= 0.6) { this.g.audio.play('sip', { pos: this.g.player.position }); this.L.rest(3); this.g.player.heal(6); this.n++; } if (this.drink >= 1) this.drink = -1; }
     else if (i.pressed('KeyQ') && this.water > 0.6) this.drink = 0; else if (i.down('KeyE')) { const a = Math.sin(this.u); this.u += dt * 6.2; if (a > 0 && Math.sin(this.u) <= 0) { this.g.audio.play('gear', { pos: this.w(0, 1, 0.8), vol: 0.35 }); if (this.water < 0.1) this.g.audio.play('sluice', { pos: this.w(0, 0.4, 0.6), vol: 0.5 }); } this.water = Math.min(2.4, this.water + dt * 1.3); }
-    this.at = this.drink >= 0 ? { x: 0, z: 0.2, yaw: 0 } : { x: -0.12, z: 0.03, yaw: 0 }; this.water = Math.max(0, this.water - dt * 0.5); const on = this.water > 0.6; this.jet!.visible = on; if (on) this.jet!.scale.x = this.jet!.scale.z = 0.75 + 0.25 * Math.abs(Math.sin(this.u)); this.drops!.update(dt, on, 0.12); this.lever!.rotation.z = 0.32 * Math.sin(this.u) ; this.L.ui.panel({ title: 'Hand pump', note: this.n ? 'Cold, and it tastes of iron.' : 'A few strokes, then the water comes.', main: on && this.drink < 0 ? ['Q', 'Drink'] : ['E', 'Hold to pump'], keys: on ? [['E', 'Pump'], ['X', 'Leave']] : [['X', 'Leave']] });
+    this.at = this.drink >= 0 ? { x: 0, z: 0.2, yaw: 0 } : { x: -0.12, z: 0.03, yaw: 0 }; this.water = Math.max(0, this.water - dt * 0.5); const on = this.water > 0.6; this.jet!.visible = on; if (on) this.jet!.scale.x = this.jet!.scale.z = 0.75 + 0.25 * Math.abs(Math.sin(this.u)); this.drops!.update(dt, on, 0.12); this.lever!.rotation.z = 0.32 * Math.sin(this.u) ; this.L.ui.panel({ title: ['Hand pump', 'بمبه دستی'], note: this.n ? ['Cold, and it tastes of iron.', 'یخ است، و مزه آهن می‌دهد.'] : ['A few strokes, then the water comes.', 'چند بار بزن، باز آب می‌آید.'], main: on && this.drink < 0 ? ['Q', ['Drink', 'بنوش']] : ['E', ['Hold to pump', 'بگیر و بمبه بزن']], keys: on ? [['E', ['Pump', 'بمبه بزن']], ['X', ['Leave', 'برو']]] : [['X', ['Leave', 'برو']]] });
   }
   pose(_r: Rig, h: Hands) {
     if (this.drink >= 0) { const k = this.drink < 0.45 ? 0 : ease(Math.min(1, (this.drink - 0.45) / 0.2)) * (this.drink > 0.85 ? 1 - ease((this.drink - 0.85) / 0.15) : 1); h.bend(0.75 - 0.3 * k); h.look = -0.3; const down = ease(Math.min(1, this.drink / 0.3)); for (const s of [0, 1]) { const q = s ? -1 : 1; h.world(s, this.w(q * 0.045, 0.98 - 0.3 * down + 0.54 * k, 0.56 - 0.2 * k), { f: V(-q * 0.35, 0.1, 1), n: V(-q * 0.35, 1, 0), grip: 0.35, quick: 16 }); } return; }
@@ -42,7 +42,7 @@ export class Pump extends Act {
 /** A coinless viewer on a post, turned to the cliff. */
 export class Scope extends Act {
   small = true; info: Info; room: [number, number] = [1.4, 0.4]; sight = 80; private a = 0; private b = 0; private fov = 16; private tube: THREE.Object3D | null = null; private aim = { yaw: 0, pitch: 0 };
-  constructor(L: Life, id: string, private at0: [number, number], private to: [number, number, number]) { super(L); this.info = { id, title: 'Viewer', dari: 'دوربین', icon: 'view', note: 'Look closely at the cliff.' }; }
+  constructor(L: Life, id: string, private at0: [number, number], private to: [number, number, number]) { super(L); this.info = { id, title: 'Viewer', dari: 'دوربین', icon: 'view', note: ['Look closely at the cliff.', 'صخره را از نزدیک سیل کن.'] }; }
   find() { const s = this.L.stand(this.info.id, this.at0[0], this.at0[1], true); return { ...s, yaw: Math.atan2(this.to[0] - s.x, this.to[1] - s.z) }; }
   label(): Pair { return ['Look through the viewer', 'در دوربین سیل کن']; }
   build(root: THREE.Group) { const iron = std(0x4a5a52, 0.55, { metalness: 0.4 }); mesh(rod(0.045, 1.35, 14), iron, 0, 0.67, 0.55, root); mesh(rod(0.16, 0.03, 24), iron, 0, 0.015, 0.55, root); const t = (this.tube = new THREE.Group()); t.position.set(0, 1.5, 0.55); mesh(box(0.22, 0.14, 0.3), iron, 0, 0, 0, t); for (const x of [-0.06, 0.06]) { mesh(rod(0.045, 0.12, 18).rotateX(Math.PI / 2), iron, x, 0, 0.19, t); mesh(rod(0.028, 0.07, 14).rotateX(Math.PI / 2), mats().iron, x, 0, -0.18, t); } mesh(rod(0.012, 0.34, 8).rotateZ(Math.PI / 2), iron, 0, -0.06, -0.08, t); fuse(root); fuse(t); root.add(t); this.solid(0, 0.8, 0.55, 0.12, 0.8, 0.12); }
@@ -51,7 +51,7 @@ export class Scope extends Act {
   private t = 0;
   tick(dt: number) {
     const i = this.g.input, x = (i.down('KeyA') || i.down('ArrowLeft') ? 1 : 0) - (i.down('KeyD') || i.down('ArrowRight') ? 1 : 0), y = (i.down('KeyW') || i.down('ArrowUp') ? 1 : 0) - (i.down('KeyS') || i.down('ArrowDown') ? 1 : 0), mx = -i.mouse.dx * 0.00004 * this.fov, my = -i.mouse.dy * 0.00004 * this.fov, f = this.fov; this.t += dt; if (i.pressed('KeyE')) this.fov = this.fov > 12 ? 7 : this.fov > 5 ? 4 : 16; const A = Math.max(-0.7, Math.min(0.7, this.a + x * dt * this.fov * 0.012 + mx)), B = Math.max(-0.2, Math.min(0.35, this.b + y * dt * this.fov * 0.012 + my)); if (this.t > 0.9 && (A !== this.a || B !== this.b || f !== this.fov)) { this.a = A; this.b = B; this.show2(0.02); } if (this.tube) this.tube.rotation.set(-this.b - this.aim.pitch, this.a, 0, 'YXZ');
-    this.L.ui.panel({ title: 'Viewer', note: 'Find the holes of the wooden pegs in the back wall.', main: ['E', this.fov > 5 ? 'Closer' : 'Wide again'], keys: [['W A S D', 'Turn'], ['X', 'Step back']] });
+    this.L.ui.panel({ title: ['Viewer', 'دوربین'], note: ['Find the holes of the wooden pegs in the back wall.', 'سوراخ میخ‌های چوبی را در دیوار پشت پیدا کن.'], main: ['E', this.fov > 5 ? ['Closer', 'نزدیک‌تر'] : ['Wide again', 'پس دورتر']], keys: [['W A S D', ['Turn', 'دور بده']], ['X', ['Step back', 'پس بیا']]] });
   }
   pose(_r: Rig, h: Hands) { h.bend(0.12); for (const s of [0, 1]) h.world(s, this.w(s ? -0.17 : 0.17, 1.44, 0.47), { f: V(0, 0.3, 1), n: V(s ? 1 : -1, 0, 0), grip: 0.85 }); }
   hide() { this.tube = null; super.hide(); }

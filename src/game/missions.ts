@@ -70,7 +70,7 @@ class Missions implements MissionsApi {
     if (last || ['lamb', 'hot', 'ledge', 'road'].includes(m.id) /* these end far out, without his motorbike */) { const s = outside(g); g.player.teleport(s.x, s.z, s.yaw, s.y); g.player.camera.yaw = s.yaw; if (last && !g.q.get('t')) g.sky.set(8.5); this.bike('teahouse_door'); } else if (m.id === 'kachalu') this.bike('depot'); this.roam(true); await g.ui.fade(0, 0.9);
   }
   private async failed(r: Run, why: Pair) {
-    const g = this.g, m = r.mission, me = ++this.token; this.busy = true; g.emit('mission:fail', { id: m.id, reason: why[0] }); g.ui.reset(); g.audio.music(null); await g.ui.card('Mission failed', why, 'fail', { key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'], secs: 4 }); if (me !== this.token) return; void this.go(m, r.check, this.kept(r), true);
+    const g = this.g, m = r.mission, me = ++this.token; this.busy = true; g.emit('mission:fail', { id: m.id, reason: why[0] }); g.ui.reset(); g.audio.music(null); await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'], secs: 4 }); if (me !== this.token) return; void this.go(m, r.check, this.kept(r), true);
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
