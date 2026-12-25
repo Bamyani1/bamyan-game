@@ -18,7 +18,7 @@ import { book, lifeOf, type Tab } from './book';
 type Sheet = 'settings' | 'controls' | 'credits' | null;
 const KEYS: [string, [string[], string][]][] = [
   ['On foot', [[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run'], [['Space'], 'Jump'], [['C'], 'Crouch and walk quietly'], [['E'], 'Talk, take, use, knock'], [['F'], 'Get in or out of a vehicle'], [['Z'], 'Sit down and rest'], [['Left click'], 'Punch'], [['Right click'], 'Heavy punch'], [['Q'], 'Guard, or dodge while moving']]],
-  ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio on or off'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
+  ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
   ['Work and games', [[['E'], 'The main step, often held'], [['A', 'D'], 'Aim, turn, choose'], [['W', 'S'], 'Choose from a list'], [['Q', 'R'], 'Second step, shown on screen'], [['X'], 'Leave']]],
   ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['Anywhere', [[['Mouse'], 'Look around'], [['V'], 'Change the view'], [['M'], 'Map'], [['Enter'], 'Next line of dialogue'], [['Esc'], 'Pause']]],
@@ -27,7 +27,7 @@ const KEYS: [string, [string[], string][]][] = [
 ];
 const PADS: typeof KEYS = [
   ['On foot', [[['Left stick'], 'Walk'], [['Right stick'], 'Look around'], [['L3'], 'Run'], [['A'], 'Jump'], [['B'], 'Crouch and walk quietly'], [['Y'], 'Talk, take, use, knock'], [['X'], 'Get in a vehicle'], [['RT'], 'Punch'], [['LT'], 'Heavy punch'], [['LB'], 'Guard, or dodge while moving'], [['D-pad down'], 'Sit down and rest']]],
-  ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio on or off'], [['D-pad left'], 'Taxi work']]],
+  ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio: on, next station, off'], [['D-pad left'], 'Taxi work']]],
   ['Work and games', [[['Y'], 'The main step, often held'], [['Left stick'], 'Aim, turn, choose'], [['LB', 'RT'], 'Second step, shown on screen'], [['B'], 'Leave']]],
   ['Camera', [[['D-pad right'], 'Raise or lower the camera'], [['RT'], 'Take the picture'], [['LB', 'RB'], 'Zoom'], [['D-pad down', 'D-pad up'], 'Turn the hours'], [['D-pad left'], 'Blur behind the subject']]],
   ['Anywhere', [[['R3'], 'Change the view'], [['View'], 'Map'], [['Menu'], 'Pause'], [['D-pad up'], 'Journal, bag and guide book']]],
