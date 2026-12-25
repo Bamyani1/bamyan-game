@@ -76,7 +76,7 @@ export const GOAL = {
   rifle: [["Take back Kaka's rifle", 'تفنگ کاکا را پس بگیر'], ['It lies in the crate beside the hut', 'در صندوق پهلوی اتاقک است']],
   cover: [['Get behind the sandbags', 'پشت بوجی‌های ریگ برو'], ['The guards come from both sides of the road', 'پیره‌دارها از دو طرف سرک می‌آیند']],
   hold: [['Beat the guards from behind the sandbags', 'از پشت بوجی‌های ریگ پیره‌دارها را شکست بده'], ['The clock above shows when the gun truck comes', 'ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد']],
-  ready: [['Get behind the wall', 'پشت دیوار شو'], ['The gun truck is coming. The clock above shows when', 'موتر ماشیندار می‌آید. ساعت بالا نشان می‌دهد چه وقت می‌رسد']],
+  ready: [['Get behind the wall', 'پشت دیوار شو'], ['The gun truck is coming. The clock above shows when', 'موتر ماشیندار می‌آید. ساعت بالا وقتش را نشان می‌دهد']],
   stop: [['Stop the gun truck', 'موتر ماشیندار را ایستاد کن'], ['Stay behind a wall while it shoots. While it loads, shoot at the engine in front', 'تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن']],
 } satisfies Record<string, [Pair, Pair]>;
 /** Said when he does not get on. */
