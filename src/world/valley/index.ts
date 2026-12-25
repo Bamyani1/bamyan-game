@@ -59,7 +59,7 @@ export function create(g: Game): System {
       const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caves = w.core ? caveMouths(g) : null; const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
       (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, ground, houses, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },
-    warm() { if (!W) return []; bare = groundSample(g.terrain); return caves ? [bare.m, caves.warm()] : [bare.m]; },
+    warm() { if (!W) return []; bare = groundSample(g.terrain); return [bare.m, ...(caves ? [caves.warm()] : []), ...(g.world.core ? [] : village!.kit())]; },
     warmed() { bare?.back(); bare = null; },
     update(dt) {
       if (!W) return; const t0 = performance.now(), at = p(); acc += dt; if (acc > 0.25) { plan(acc); tidy(acc, list.every((s) => s.state === 'none')); acc = 0; } let ms = village!.update(dt);
