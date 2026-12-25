@@ -63,6 +63,7 @@ Object.assign(window, {
     if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); rig.root.visible = false; const c = new THREE.OrthographicCamera(-w / 320, w / 320, h / 160, 0, 0.1, 50); c.position.set(20, 0, 0); c.lookAt(0, 0, 0);
     sun.position.set(8, 6, 3); sun.target.position.set(0, 0, 0); r.setSize(w, h); r.render(scene, c); rig.root.visible = true; return r.domElement.toDataURL('image/jpeg', 0.9);
   },
+  /** Close to one part of him: `mid` is the height looked at. */ __near(a: number, dist: number, up: number, w: number, h: number, mid: number) { return shoot(rig.root.position.x, rig.root.position.z, a, dist, up - mid + 0.85, w, h, mid); },
   __shot(a: number, dist: number, up: number, w: number, h: number) { return shoot(rig.root.position.x, rig.root.position.z, a, dist, up, w, h); },
 });
 function shoot(x: number, z: number, a: number, dist: number, up: number, w: number, h: number, mid = 0.85) { r.setSize(w, h); cam.aspect = w / h; cam.fov = 30; cam.position.set(x + Math.sin(a) * dist, up + mid - 0.85, z + Math.cos(a) * dist); cam.lookAt(x, mid, z); cam.updateProjectionMatrix(); sun.position.set(x + 4, 7, z + 5); sun.target.position.set(x, 0, z); r.render(scene, cam); return r.domElement.toDataURL('image/jpeg', 0.85); }
