@@ -154,4 +154,4 @@ function west(m: Mesh) {
 /** The same mesh, everything drawn into it raised by y. */
 function lift(m: Mesh, y: number): Mesh { return new Proxy(m, { set: (t, k, v) => { (t as never as Record<string | symbol, unknown>)[k] = v; return true; }, get: (t, k) => (k === 'v' ? (a: number, b: number, ...r: [number, number, number, number, number, number, number, number?]) => Mesh.prototype.v.call(t, a, b + y, ...r) : (t as never)[k]) }); }
 
-export function build(block: Block, lod: Lod): MeshData { const m = new Mesh(lod); ({ shrine, south, north, east, west, court, garden })[block](m); return m.data(); }
+export function build(block: Block, lod: Lod, solid = false): MeshData { const m = new Mesh(lod); m.solid = solid; ({ shrine, south, north, east, west, court, garden })[block](m); return m.data(); }

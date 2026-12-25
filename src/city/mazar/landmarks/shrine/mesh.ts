@@ -9,7 +9,7 @@ export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const size = (s: Skin) => (s in PAT ? SIZE[s as keyof typeof PAT][0] : 1);
 
 export class Mesh {
-  p: number[] = []; n: number[] = []; t: number[] = []; k: number[] = []; i: number[] = []; /** how open to the sky the place is that is being drawn: 1 outside */ dim = 1;
+  p: number[] = []; n: number[] = []; t: number[] = []; k: number[] = []; i: number[] = []; /** how open to the sky the place is that is being drawn: 1 outside */ dim = 1; /** what one bumps into: fences are closed walls */ solid = false;
   constructor(public lod: Lod) {}
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number, s: number, ao = 1) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.t.push(u, w); this.k.push(s, clamp(ao * this.dim) * 255, 0, 255); return this.p.length / 3 - 1; }
   /** Corners against the clock as seen from outside. */
