@@ -49,7 +49,7 @@ def roads(g: Frame, raw: Path, houses: np.ndarray, first: int, called: dict[str,
                 v = smooth(np.array(resample(p, 5))); w = 7 if one and cls in ("trunk", "primary", "secondary") else WIDE[cls]
                 if cls in LEAST and q.length > 24:
                     at = shapely.points([q.interpolate(s).coords[0] for s in np.arange(8, q.length - 8, 4)]); d = shapely.distance(at, houses[tree.nearest(at)]); w = min(w, max(LEAST[cls], round(2 * float(np.percentile(d, 15)) - .6, 1)))
-                mid = (a["at"] + b["at"]) / 2; keys = [(i, "in", a["at"]) if ends[0] else a["connector_id"], (i, "out", b["at"]) if ends[1] else b["connector_id"]]
+                mid = (a["at"] + b["at"]) / 2; keys = [(i, *p[0]) if ends[0] else a["connector_id"], (i, *p[-1]) if ends[1] else b["connector_id"]]
                 out.append(dict(cls=NAME.get(cls, cls), map=cls, w=w, paved=paved, oneway=one, name=fa, en=en, a=node(keys[0], v[0]), b=node(keys[1], v[-1]), q=v, out=[int(e) for e in ends], bridge=any(n == "is_bridge" and lo <= mid <= hi for n, (lo, hi) in fl)))
     say("roads", len(out), "km", round(sum(LineString(r["q"]).length for r in out) / 1000), "nodes", len(nodes), dict(stat)); return out, nodes
 
