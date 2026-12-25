@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rig } from '../../../actors/rig';
+import type { Pair } from '../../../core/read';
 import type { Game, V3 } from '../../../core/types';
 import type { Posed } from '../../chapter2/carry';
 import { lamp } from '../../kit';
@@ -105,7 +106,9 @@ export function answer(p: Puzzle) { const n = p.cords.length, hits: number[][] =
 export interface Work {
   line: Line;
   /** Words on the screen: what to do, and what the hands feel. */
-  words: { goal: string; keys: string; dark: string; lit: string; wait: string; lies: string; done: string };
+  words: Record<'goal' | 'keys' | 'dark' | 'lit' | 'wait' | 'lies' | 'done', Pair>;
+  /** For somebody's first box: one button at a time, until he has used it. */
+  teach?: Record<'cord' | 'pull', Pair>;
   /** The first touch of a cord that lies. */
   lies?: () => void;
   /** Nothing can go wrong here: a mistake only brings this advice. */
@@ -127,18 +130,19 @@ export async function work(m: Run, c: Charge, o: Work) {
   const own = lamp(true), light = g.heritage.lantern(true); own.position.copy(c.spot(-0.52, o.kneel ? 0 : 0.05, 0.42)); if (o.kneel) { g.scene.add(own); g.engine.adopt(own); } if (light) { light.k = 0.42; light.pos.copy(c.spot(-0.35, 0.85, 0.6)); }
   if (o.kneel) { const p = c.spot(o.kneel[0], 0, o.kneel[1]), y = Math.atan2(c.at.x - p.x, c.at.z - p.z); P.teleport(p.x, p.z, y, c.at.y); void P.play('squat', { loop: true }); B.pose = (r: Rig) => { r.bend = 0.3; for (const s of [0, 1]) { const q = r.palms[s]; c.hand(s ? i : Math.max(0, Math.min(n - 1, i - 1)), q.p); if (!s) c.spot(-0.3, TOP + 0.03, 0.12, q.p); B.root.worldToLocal(q.p); q.p.y += s ? 0.03 : 0; q.w = q.dir = 1; q.grip = s ? 0.55 + 0.3 * Math.min(1, held * 4) : 0.15; q.f.set(0, -0.35, 0.94).normalize(); q.n.set(0, -0.94, -0.35).normalize(); } }; }
   void P.camera.cinematic([{ from: [a.x, a.y, a.z], look: [b.x, b.y, b.z], fov: e.fov ?? 44, dur: 1 }], { hold: true }); I.use = 'hands'; g.audio.play('cloth', { vol: 0.5 }); m.goal(o.words.goal, o.words.keys);
-  const stop = () => { I.use = ''; g.ui.meter(null); own.removeFromParent(); g.heritage.lantern(false); o.reach?.(null); if (o.kneel) { B.pose = null; const r = B.rig; if (r) r.palms[0].w = r.palms[1].w = r.bend = 0; void P.play(null); } P.camera.release(); P.setControl(true); c.lift(-1, 0); }; let on = true; const off = () => { if (on) { on = false; stop(); } }; m.after(off, true);
+  let lesson = 0; const teach = (k: number) => { if (!o.teach || k <= lesson) return; const more = k < 3; if (lesson) g.ui.teach(null, true); lesson = k; if (more) g.ui.teach(k === 1 ? o.teach.cord : o.teach.pull); }; teach(1);
+  const stop = () => { I.use = ''; if (o.teach) g.ui.teach(null); g.ui.meter(null); own.removeFromParent(); g.heritage.lantern(false); o.reach?.(null); if (o.kneel) { B.pose = null; const r = B.rig; if (r) r.palms[0].w = r.palms[1].w = r.bend = 0; void P.play(null); } P.camera.release(); P.setControl(true); c.lift(-1, 0); }; let on = true; const off = () => { if (on) { on = false; stop(); } }; m.after(off, true);
   let ready = 0.35; await m.until((dt) => {
-    if (g.ui.blocking) return false; ready -= dt; turn -= dt; const x = I.move.x; if (Math.abs(x) < 0.3) turn = 0; if (Math.abs(x) > 0.5 && turn <= 0 && !held) { turn = 0.32; const d = Math.sign(x); let j = i; do j += d; while (j >= 0 && j < n && c.loose.has(j)); if (j >= 0 && j < n) { i = j; k = 0; g.audio.play('cloth', { vol: 0.3, rate: 1.4 }); } }
+    if (g.ui.blocking) return false; ready -= dt; turn -= dt; const x = I.move.x; if (Math.abs(x) < 0.3) turn = 0; if (Math.abs(x) > 0.5 && turn <= 0 && !held) { turn = 0.32; const d = Math.sign(x); let j = i; do j += d; while (j >= 0 && j < n && c.loose.has(j)); if (j >= 0 && j < n) { i = j; k = 0; teach(2); g.audio.play('cloth', { vol: 0.3, rate: 1.4 }); } }
     back = I.move.y < -0.6 || I.down('KeyX') ? back + dt : 0; if (back > 0.45 && ready < 0) { over = 'left'; return true; }
     const press = I.down('KeyE') && ready < 0, lit = o.line.lit, sh = o.shake?.() ?? 0; held = press ? held + dt : 0; if (!press) strain = Math.max(0, strain - dt * 0.35); else if (lit) strain += dt / (0.85 - 0.3 * sh);
     if (press && !lit) { if (c.right(i)) k += dt / (2.1 + sh); else { if (!c.warned || o.learn) { if (held > 0.3) { c.warned = true; o.line.hurry = 2.4; k = 0; ready = 0.9; g.audio.play('string_snap', { vol: 0.35, rate: 0.7 }); if (o.learn) o.learn('cord'); else o.lies?.(); } } else k += dt / 1.5; } } else if (!press) k = Math.max(0, k - dt * 0.12);
     c.lift(i, press ? 1 : 0); if (o.reach) o.reach(c.hand(i, hold)); if (press && Math.floor(held * 3) !== Math.floor((held - dt) * 3)) g.audio.play('gear', { vol: 0.22, rate: 1.7 });
     if (o.learn && strain >= 0.9) { strain = 0; k = 0; ready = 0.9; o.learn('lamp'); } if (strain >= 1 || (k >= 1 && !c.right(i))) { o.bell(); return true; }
-    if (k >= 1) { c.free(i); k = 0; ready = 0.45; g.audio.play('buckle', { vol: 0.7, rate: 1.2 }); if (c.loose.size >= need) { over = 'done'; return true; } while (c.loose.has(i)) i = (i + 1) % n; }
+    if (k >= 1) { c.free(i); k = 0; ready = 0.45; teach(3); g.audio.play('buckle', { vol: 0.7, rate: 1.2 }); if (c.loose.size >= need) { over = 'done'; return true; } while (c.loose.has(i)) i = (i + 1) % n; }
     g.ui.meter(c.warned && !c.right(i) && k > 0 ? o.words.lies : lit ? (press ? o.words.lit : o.words.wait) : o.words.dark, strain > 0.25 && lit ? 1 - strain : k); return false;
   });
-  if (over === 'done') { c.dead = true; g.ui.meter(o.words.done, 1); g.audio.play('chime', { vol: 0.5 }); await m.wait(1.1); } off(); return over === 'done';
+  if (over === 'done') { c.dead = true; m.did(); g.ui.meter(o.words.done, 1); g.audio.play('chime', { vol: 0.5 }); await m.wait(1.1); } off(); return over === 'done';
 }
 /** For the loading screen: one box, one lamp, one piece of cable. */
 export function samples() { const w = mats(), o = new THREE.Group(); mesh(plates().put(new THREE.PlaneGeometry(0.1, 0.1), 55, true), plates().mat, 0, 0, 0, o); mesh(new THREE.SphereGeometry(0.03, 8, 6), glass(), 0, 0, 0, o); mesh(tube([V(), V(0, 0.1, 0)], 0.01), cloths()[0], 0, 0, 0, o); mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), w.wood, 0, 0, 0, o); o.add(new THREE.Sprite(halo())); return [o]; }
