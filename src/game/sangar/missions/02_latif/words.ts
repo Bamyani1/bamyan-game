@@ -59,7 +59,7 @@ export const AFTER = {
   road: [L, 'So we go north and get him. But every town on the road has a post like this, and a commander like Qader.', 'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.', 6],
   every: [N, 'Then we free every town on the road.', 'پس هر شهر سر راه را آزاد می‌کنیم.', 3],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],
-  wolf: [N, `Say: the Grey Wolf. ${TEAM.name}.`, `بگو: ${TEAM.dari}.`, 4],
+  wolf: [N, `Say it was the Grey Wolf, ${TEAM.name}. From today that is our name.`, `بگو کار ${TEAM.dari} بود. از امروز نام ما همین است.`, 4],
 } satisfies Record<string, Line>;
 export const LIGHTS: Record<'light1' | 'light2' | 'light3', Pair> = { light1: ['Checkpoint light', 'نورافگن تلاشی'], light2: ['Lane light', 'نورافگن کوچه'], light3: ['Post light', 'نورافگن پوسته'] };
 export const SOUNDS: Record<'shutter' | 'generator' | 'hammer', Pair> = { shutter: ['Shutter', 'دروازه دکان'], generator: ['Generator', 'جنراتور'], hammer: ['Hammer', 'چکش'] };
