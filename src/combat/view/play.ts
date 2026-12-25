@@ -58,7 +58,6 @@ export class Play {
   private told = 0;
   /** he runs on with the magazine out: Shift pressed anew breaks it off */ private slow = false;
   private blown = false;
-  private step2 = 0;
   private lastY = 0;
   private lastP = 0;
   private sights = false;
@@ -337,12 +336,6 @@ export class Play {
       A.play('blow', 0.06);
     } else if (!kicks) this.blown = false;
     if (this.hand && T.over && c !== 'rest' && c !== 'idle') A.play('rest', 0.12);
-    // a sprint rattles
-    const n = Math.floor(C.phase * 2);
-    if (n !== this.step2) {
-      this.step2 = n;
-      if (C.sprint > 0.5 && A.run > 0.5) this.say('own_ak_rattle', 0.7 + Math.random() * 0.3);
-    }
   }
   private reload(w: Own) {
     const s = this.s,
