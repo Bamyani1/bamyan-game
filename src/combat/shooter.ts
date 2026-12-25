@@ -180,6 +180,7 @@ export class Shooter implements Cross {
   }
   /** Without guns again: for the end of a mission. */
   clear() {
+    if (next.on) this.play!.reset();
     for (const w of this.own) w.held.o.removeFromParent();
     this.own = [];
     this.now = this.next = null;
