@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Hero } from '../actors/player'; import type { Rig } from '../actors/rig';
+import type { Rig } from '../actors/rig';
 import type { Horse } from '../world/animals/horse';
 /** How a rider gets into the saddle and sits in it: hands on horn and cantle, left foot into the stirrup, the right leg over the croup; then his hips go with the back of the horse and his hands with its head. */
 const ss = THREE.MathUtils.smoothstep, { sin, cos, PI, max, min, abs } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), wrap = (a: number) => Math.atan2(sin(a), cos(a));
@@ -11,9 +11,11 @@ const OVER: [number, THREE.Vector3][] = [[0.24, V(0.6, 0.09, -0.12)], [0.42, V(0
 const path = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => { let i = 1; while (i < P.length - 1 && P[i][0] < u) i++; const [a, p] = P[i - 1], [b, q] = P[i], t = THREE.MathUtils.clamp((u - a) / (b - a), 0, 1); return out.lerpVectors(p, q, t * t * (3 - 2 * t) * 0.6 + t * 0.4); };
 const soft = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => { out.set(0, 0, 0); for (const d of [-0.05, -0.025, 0, 0.025, 0.05]) out.addScaledVector(path(P, u + d, _h), 0.2); return out; };
 
+/** Whoever sits there: the hero or somebody of the story. */
+export interface Sitter { root: THREE.Object3D }
 export class Seat {
-  h: Horse | null = null; /** 1 he gets on and off on the left of the horse, -1 on the right */ side = 1; yaw = 0; private y0 = 0; private hold = [V(), V()]; private sits = false; private lag = V(); private bob = 0; private vel = 0; private sway = 0; private pitch = 0; private lean = 0; private grip = 0; private P: Hero | null = null; private last = 0; private hy = 0.6;
-  start(P: Hero, h: Horse, now: boolean) { this.P = P; this.h = h; this.side = 1; this.y0 = h.position.y; this.sits = false; this.bob = this.vel = this.sway = this.pitch = this.lean = 0; this.last = 0; this.grip = now ? 1 : 0; this.lag.set(0, 0, 0); }
+  h: Horse | null = null; /** 1 he gets on and off on the left of the horse, -1 on the right */ side = 1; yaw = 0; private y0 = 0; private hold = [V(), V()]; private sits = false; private lag = V(); private bob = 0; private vel = 0; private sway = 0; private pitch = 0; private lean = 0; private grip = 0; private P: Sitter | null = null; /** where his hips are, from the middle of the back */ readonly hips: Readonly<THREE.Vector3> = HIPS; private last = 0; private hy = 0.6;
+  start(P: Sitter, h: Horse, now: boolean) { this.P = P; this.h = h; this.side = 1; this.y0 = h.position.y; this.sits = false; this.bob = this.vel = this.sway = this.pitch = this.lean = 0; this.last = 0; this.grip = now ? 1 : 0; this.lag.set(0, 0, 0); }
   end(r?: Rig | null) { this.h = null; if (!r) return; r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = r.bend = r.elbows = r.twist = 0; r.palms[0].elbow = r.palms[1].elbow = undefined; r.loose = false; }
   /** Beside the horse, on the ground. */
   ground(out: THREE.Vector3) { return this.h!.at('spine2', _a.set(0.7 * this.side, 0, 0.02), out); }

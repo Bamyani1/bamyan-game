@@ -3814,3 +3814,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | کمی پیشتر برو. | Ride a little farther. | horses |
 | هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
 | اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پایین شدن | Get off | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |

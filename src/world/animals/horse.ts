@@ -96,7 +96,7 @@ export class Horse {
     this.yaw = yaw; this.speed = this.spin = this.push = this.last = this.bank = this.lift = this.crouch = 0; this.air = null; this.gait = 0; this.w = [1, 0, 0, 0]; this.position.set(x, y ?? this.ground(x, z, 1e9), z); this.old.copy(this.position); this.oldV.set(0, 0, 0); this.acc.set(0, 0, 0);
     for (const l of this.legs) { this.home(l, l.plant); l.up = false; l.held = true; l.free = l.hoof = 0; [l.past, l.cannon] = l.rest; } this.hang.clear(); this.level(0); this.step(0);
   }
-  detail(d: number) { const near = d < 14; for (const [i, on] of [near, near, near, !near, !near, !near && d < 90].entries()) this.meshes[i].visible = on; this.meshes[6].castShadow = d < 70; this.meshes[7].visible = d < 25; this.root.visible = d < 420; }
+  detail(d: number, may?: (o: THREE.Object3D) => boolean) { let near = d < (this.meshes[0].visible ? 15 : 14); /* the other shape only once it can be drawn: he must never be gone in between */ if (may && near !== this.meshes[0].visible && this.meshes[0].visible !== this.meshes[3].visible) { let ok = true; for (const m of near ? this.meshes.slice(0, 3) : this.meshes.slice(3, 6)) ok = may(m) && ok; if (!ok) near = !near; } for (const [i, on] of [near, near, near, !near, !near, !near && d < 90].entries()) this.meshes[i].visible = on; this.meshes[6].castShadow = d < 70; this.meshes[7].visible = d < 25; this.root.visible = d < 420; }
 
   /** On his own feet: he gathers way slowly, stops in his own length only at a walk, and the faster he goes the wider he turns. `most` is the hardest braking. */
   go(dt: number, want: number, yaw: number, most = 5.5) {

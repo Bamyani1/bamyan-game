@@ -152,7 +152,8 @@ export class Hero implements PlayerApi {
   /** Off the motorbike and onto the ground. */
   tumble(n: number, from: THREE.Vector3) { if (this.riding !== this.was) this.change(); /* out of the saddle first, or that stops the fall */ this.damage(Math.min(45, n)); if (this.state === 'foot') this.knock(from, 3); }
   /** Thrown off the feet. */
-  private knock(from: THREE.Vector3, v: number) { this.endAttack(); this.hits = 0; this.push(from, v); this.drop(from, 0.42); const c = this.rig?.lib.get('knockdown'); this.down = ((c?.dur ?? 1.4) - 0.42) / 1.15 + 0.5; this.busy = true; }
+  /** Off his feet, without a wound. */
+  knock(from: THREE.Vector3, v: number) { this.endAttack(); this.hits = 0; this.push(from, v); this.drop(from, 0.42); const c = this.rig?.lib.get('knockdown'); this.down = ((c?.dur ?? 1.4) - 0.42) / 1.15 + 0.5; this.busy = true; }
   /** Falls on his back, away from there: turned to it while he falls, not in one jump. `at` is where the clip begins, further on for a harder blow. */
   private drop(from: THREE.Vector3, at: number) { this.stance = false; if ((this.limp = Hero.falls?.(this, from, this.state === 'dead') ?? null)) return; this.sway(from, 1.2, 'head'); this.fallYaw = Math.atan2(from.x - this.p.x, from.z - this.p.z); this.thud = (0.86 - at) / 1.15; this.rig?.stop(true, 0.15); this.stance = false; this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 }); }
   /** Falls by his own weight: combat/bodies.ts. */ limp: Limp | null = null; static falls: ((h: Hero, from: THREE.Vector3, dead: boolean) => Limp | null) | null = null;

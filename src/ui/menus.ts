@@ -26,6 +26,7 @@ const KEYS: [string, [string[], string][]][] = [
   ['Work and games', [[['E'], 'The main step, often held'], [['A', 'D'], 'Aim, turn, choose'], [['W', 'S'], 'Choose from a list'], [['Q', 'R'], 'Second step, shown on screen'], [['X'], 'Leave']]],
   ['Between missions', [[['B'], 'Bag: food, drink and money'], [['J'], 'Journal: things to do'], [['G'], 'Guide book of real places'], [['T'], 'Taxi work, in a car']]],
   ['Driving', [[['W', 'S'], 'Accelerate, brake and reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['H'], 'Horn'], [['N'], 'Radio: on, next station, off'], [['Z'], 'Next song of my music'], [['R'], 'Put a stuck vehicle back on its wheels'], [['X'], 'Look back']]],
+  ['On a horse', [[['W', 'A', 'S', 'D'], 'Ride'], [['Shift'], 'Canter, then gallop'], [['Alt'], 'Walk or trot'], [['Space'], 'Jump over a wall or a ditch'], [['E'], 'Get off'], [['H'], 'On foot: whistle for your horse']]],
   ['Camera', [[['P'], 'Raise or lower the camera'], [['Click', 'E'], 'Take the picture'], [['Wheel'], 'Focal length'], [['Z', 'X'], 'Turn the hours back or on'], [['T'], 'Blur behind the subject']]],
   ['On the map', [[['Drag'], 'Move'], [['Wheel', '+', '-'], 'Zoom'], [['Click'], 'Set a marker and a route'], [['Right click'], 'Clear the marker']]],
 ];
@@ -35,6 +36,7 @@ const PADS: typeof KEYS = [
   ['Work and games', [[['Y'], 'The main step, often held'], [['Left stick'], 'Aim, turn, choose'], [['LB', 'RT'], 'Second step, shown on screen'], [['B'], 'Leave']]],
   ['Anywhere', [[['R3'], 'Change the view'], [['View'], 'Map'], [['Menu'], 'Pause'], [['D-pad up'], 'Journal, bag and guide book']]],
   ['Driving', [[['RT'], 'Accelerate'], [['LT'], 'Brake and reverse'], [['Left stick'], 'Steer'], [['A'], 'Handbrake'], [['X'], 'Get out'], [['RB'], 'Horn'], [['B'], 'Look back'], [['LB'], 'Put a stuck vehicle back on its wheels'], [['D-pad up'], 'Radio: on, next station, off'], [['D-pad down'], 'Next song of my music'], [['D-pad left'], 'Taxi work']]],
+  ['On a horse', [[['Left stick'], 'Ride, a little for a walk'], [['L3'], 'Canter, then gallop'], [['A'], 'Jump over a wall or a ditch'], [['Y'], 'Get off'], [['RB'], 'On foot: whistle for your horse']]],
   ['Menus and map', [[['A'], 'Select, next line of dialogue'], [['B'], 'Back'], [['LB', 'RB'], 'Next page'], [['LT', 'RT'], 'Zoom the map'], [['X'], 'Marker in the middle of the map']]],
 ];
 const SHOPS = ['fruit', 'bolani', 'clothes', 'seller', 'workshop', 'house'];
