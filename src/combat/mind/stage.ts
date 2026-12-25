@@ -11,12 +11,13 @@ export interface Rules {
   /** How many aim at the player at once. */ most: number;
   /** × chance of a hit on him, × their seconds to notice and shoot. */ hit: number; react: number;
   /** Seconds between two hits; × what a hit takes from him and his friends. */ gap: number; harm: number;
+  /** × chance that a shot of a friend hits; the share of the enemies whom friends may bring down; × what their hits take: they wound and hold down. */ mates: number; ends: number; wound: number;
   /** Metres at which a calm man sees him in full light. */ sight: number;
   /** Seconds of searching; `hot`: without end. */ hunt: number; hot: boolean;
   flank: boolean; grenades: boolean; back: boolean;
   /** 0..1: how much of a step can be heard there. */ quiet(p: { x: number; z: number }): number;
 }
-export const RULES: Rules = { most: 2, hit: 1, react: 1, gap: 0.9, harm: 0.45, sight: 42, hunt: 32, hot: false, flank: true, grenades: true, back: true, quiet: () => 1 };
+export const RULES: Rules = { most: 2, hit: 1, react: 1, gap: 0.9, harm: 0.45, mates: 1, ends: 1, wound: 0.45, sight: 42, hunt: 32, hot: false, flank: true, grenades: true, back: true, quiet: () => 1 };
 
 export interface Sign { kind: 'aim' | 'flank' | 'grenade' | 'hit'; who: Soldier; at: V3; /** aim: 0 the gun goes up, 1 he shoots */ k: number; till: number }
 
