@@ -44,7 +44,7 @@ const DRESS = [0xc8486a, 0xa83244, 0x3f8f86, 0x5a7ab8, 0x7a52a0, 0x5a8a50, 0xd08
 const TANNED: Record<string, number[]> = { w_mother: [0xe8dcd0, 0xdcd0c4, 0xd4c8bc, 0xccc0b4, 0xe4d6c8], w_young: [0xdecab4, 0xd4bea8, 0xccb6a0, 0xc4ae9a, 0xd8c4ae], woman_a: [0xe6e4e0, 0xdcdcd8, 0xd2d4d0, 0xc6c8c4, 0xe2e0da], woman_b: [0xe6e4e0, 0xdcdcd8, 0xd2d4d0, 0xc6c8c4, 0xe2e0da] };
 /** Looks above 100 are relatives of the first ones: another head on other clothes in other colours, always the same for the same number. */
 export const variant = (model: string, k: number): Look | undefined => {
-  const known = k >= 40 && k < 100 ? roleOf(k) : undefined; if (known) return known;
+  const known = (k >= 40 && k < 100) || k >= 1000 ? roleOf(k) : undefined; if (known) return known;
   const base = LOOKS[model]?.[k % 100]; if (!base || k < 100) return base; const R = roll(model + k), of = <T>(a: T[]) => a[Math.floor(R() * a.length)], skin = of(SKIN), shirt = of(SHIRT), legs = R() < 0.7 ? shirt : of(SHIRT);
   if (model === 'boy' && R() < 0.45) return { m: 'boy~', skin, shirt: of([0x7a3430, 0x3f5a7a, 0x8a7448, 0x4e5a52, 0xb9b2a2, 0x46505e]), legs: of(TROUSERS), over: of([0x8a93a8, 0x5a6a88, 0x707078, 0xb0b8b0]), hat: of([0xd0c8c4, 0x90a0b8, 0xb0a48c]), pattern: R() < 0.4 ? 4 : 0 };
   if (model === 'boy') return { ...base, skin, shirt, legs, over: of([0xffffff, 0x8a93a8, 0x5a6a88, 0xb0b8b0, 0xd8c8b8, 0x707078]), hat: of([0xffffff, 0xd0c8c4, 0xffe8c0, 0x90a0b8, 0xb0a48c]), knit: R() < 0.55 ? of(KNIT) : undefined };
