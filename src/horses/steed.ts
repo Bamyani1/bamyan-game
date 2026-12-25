@@ -10,8 +10,14 @@ export interface Bar { d: number; top: number; over: number; kind: 'wall' | 'dro
 export type Mind = 'stand' | 'graze' | 'come' | 'shy' | 'ridden' | 'held';
 const HOOF: Record<Surface, string> = { dirt: 'hoof_dirt', grass: 'hoof_grass', gravel: 'hoof_gravel', asphalt: 'hoof_hard', rock: 'hoof_hard', water: 'hoof_water', wood: 'hoof_wood' };
 
+/** What sets one horse apart from another: × pace, × breath for a gallop, and 0..1 how little a shot moves him. */
+export interface Nature { pace: number; wind: number; nerve: number }
+export const NATURE = { even: { pace: 1, wind: 1, nerve: 0.5 }, calm: { pace: 0.94, wind: 1.1, nerve: 0.9 }, fast: { pace: 1.1, wind: 0.8, nerve: 0.25 }, strong: { pace: 0.98, wind: 1.7, nerve: 0.55 } } as const;
+/** Metres at which his hooves are heard, by ground, at a gallop. */
+const LOUD: Record<Surface, number> = { asphalt: 70, rock: 70, wood: 60, gravel: 55, water: 45, dirt: 36, grass: 22 };
+
 export class Steed {
-  body: Horse; mind: Mind = 'graze'; home: { x: number; z: number; yaw: number }; /** a mission holds him: he may be ridden in it */ story = false; /** nobody but the story rides him */ taken = false; /** strength for a gallop, 0..1 */ wind = 1;
+  body: Horse; mind: Mind = 'graze'; home: { x: number; z: number; yaw: number }; /** a mission holds him: he may be ridden in it */ story = false; /** nobody but the story rides him */ taken = false; nature: Nature = NATURE.even; /** metres at which he is heard now */ get loud() { const v = abs(this.body.speed); return v < 0.1 || this.jump ? 0 : LOUD[this.g.world.surfaceAt(this.p.x, this.p.z)] * clamp(0.12 + v / 13, 0, 1); } /** strength for a gallop, 0..1 */ wind = 1;
   /** what was seen last before him */ bar: Bar | null = null; private jump: { t: number; T: number; high: number; y0: number; y1: number; v: number; ready: number } | null = null; private t = 0; private look = 0; private fright = 0; private from = new THREE.Vector3(); private to: (() => V) | null = null; private stuck = 0; private side = 0; private rest = 20; private neigh = 20 + Math.random() * 40; private col; private rb; private near = 1e9;
   constructor(private g: Game, f: ConstructorParameters<typeof Horse>[0], coat: Coat, x: number, z: number, yaw: number) {
     this.body = new Horse(f, coat); this.home = { x, z, yaw }; const P = g.physics.world, { RigidBodyDesc: D, ColliderDesc: C } = RAPIER;
@@ -56,7 +62,7 @@ export class Steed {
   /** One step of the way: `want` metres a second towards `yaw`. Alone or ridden, he looks out for himself. */
   go(dt: number, want: number, yaw: number, eager = false) {
     const b = this.body, w = this.g.world; if (this.jump) return this.fly(dt);
-    const v = abs(b.speed), stop = (v * v) / (2 * BRAKE); if ((this.look -= dt) <= 0 || !this.bar) { if (this.look <= 0) { this.look = v > 5 ? 0.05 : 0.1; this.bar = want > 0 || v > 0.3 ? this.ahead(b.yaw + b.spin * 0.25, NOSE + 1 + stop + v * 0.5) : null; } } else this.bar.d -= max(0, b.speed) * dt;
+    want *= this.nature.pace; const v = abs(b.speed), stop = (v * v) / (2 * BRAKE); if ((this.look -= dt) <= 0 || !this.bar) { if (this.look <= 0) { this.look = v > 5 ? 0.05 : 0.1; this.bar = want > 0 || v > 0.3 ? this.ahead(b.yaw + b.spin * 0.25, NOSE + 1 + stop + v * 0.5) : null; } } else this.bar.d -= max(0, b.speed) * dt;
     const bar = this.bar; if (want > 0 && bar) { const free = bar.d - NOSE; if (bar.top < 1.2 && eager && v > 3 && abs(turn(yaw - b.yaw)) < 0.5) { if (free < 0.35 + v * 0.13) { if (this.leap(bar)) return this.fly(dt); } } else want = min(want, free < 0.12 ? 0 : sqrt(2 * BRAKE * 0.8 * free)); if (free < 0.05 && b.speed > 0) b.speed = max(0, b.speed - 14 * dt); }
     // up and down hill; a steep bank is no way
     const s = sin(b.yaw), c = cos(b.yaw), rise = (w.heightAt(this.p.x + s * 2, this.p.z + c * 2) - w.heightAt(this.p.x - s * 0.5, this.p.z - c * 0.5)) / 2.5; if (want > 0) { if (rise > 0.12) want *= clamp(1.18 - 1.45 * rise, 0, 1); else if (rise < -0.15) want = min(want, clamp(13 + rise * 22, 1.2, 12)); if (rise > 0.8) want = 0; } if (want > 3.2 && w.wetAt(this.p.x, this.p.z) > 0.9) want = 3.2;
@@ -68,10 +74,10 @@ export class Steed {
     j.t += dt; const u = min(1, j.t / j.T); b.air = u; b.speed = j.v; b.go(dt, j.v, b.yaw); this.p.y = j.y0 + (j.y1 - j.y0) * u + 4 * j.high * u * (1 - u); if (u >= 1) { b.air = null; this.jump = null; this.bar = null; this.look = 0.15; this.g.audio.play(HOOF[this.g.world.surfaceAt(this.p.x, this.p.z)], { pos: this.p, vol: 1, rate: 0.85 }); this.g.audio.play('snort', { pos: this.p, vol: 0.5 }); this.landed = 1; this.dust(6); }
   }
   /** 1 as he lands, for the rider and the view */ landed = 0;
-  private dust(n: number) { const z = (this.g as unknown as { zoo?: { puff?(x: number, y: number, z: number, n: number): void } }).zoo; const k = this.g.world.surfaceAt(this.p.x, this.p.z); if (k === 'dirt' || k === 'gravel') z?.puff?.(this.p.x, this.p.y + 0.05, this.p.z, n); }
+  private dust(n: number) { const z = (this.g as unknown as { zoo?: { puff?(x: number, y: number, z: number, n: number, thick: number): void } }).zoo; const k = this.g.world.surfaceAt(this.p.x, this.p.z); if (k === 'dirt' || k === 'gravel') z?.puff?.(this.p.x, this.p.y + 0.05, this.p.z, n, 2.2); }
 
   /** A shot or a blast: he shies away from it, and is calm again after a while. Whoever sits on him stays on. */
-  scare(at: V, loud: number) { const d = hypot(at.x - this.p.x, at.z - this.p.z); if (d > min(90, loud * 0.4)) return; this.from.copy(at); if (this.fright <= 0 && d < 60) this.g.audio.play('horse', { pos: this.p, vol: 0.7, rate: 1.1 }); this.fright = max(this.fright, d < 12 ? 3.5 : 2); if (this.mind === 'graze' || this.mind === 'stand' || this.mind === 'come') { if (d < 45) { this.mind = 'shy'; this.t = 0; } } }
+  scare(at: V, loud: number) { const d = hypot(at.x - this.p.x, at.z - this.p.z); if (d > min(90, loud * 0.4) * (1.3 - 0.6 * this.nature.nerve)) return; this.from.copy(at); if (this.fright <= 0 && d < 60) this.g.audio.play('horse', { pos: this.p, vol: 0.7, rate: 1.1 }); this.fright = max(this.fright, (d < 12 ? 3.5 : 2) * (1.4 - 0.8 * this.nature.nerve)); if (this.mind === 'graze' || this.mind === 'stand' || this.mind === 'come') { if (d < 45) { this.mind = 'shy'; this.t = 0; } } }
   get afraid() { return this.fright > 0; }
   /** How far and to which side fear pulls him off the way of his rider. */
   get swerve() { if (this.fright <= 0) return 0; const a = turn(atan2(this.p.x - this.from.x, this.p.z - this.from.z) - this.body.yaw); return clamp(a, -0.5, 0.5) * min(1, this.fright); }
@@ -94,7 +100,7 @@ export class Steed {
   private way = 0;
   /** After he has been moved: legs, sounds, the shape others bump into. */
   live(dt: number) {
-    const b = this.body, cam = this.g.camera.position, v = abs(b.speed); this.near = hypot(cam.x - this.p.x, cam.z - this.p.z); this.fright = max(0, this.fright - dt); b.fear = min(1, this.fright); this.landed = max(0, this.landed - dt * 2.5); this.wind = clamp(this.wind + dt * (v > 9 ? -0.045 : v > 5.5 ? 0.02 : 0.07), 0, 1);
+    const b = this.body, cam = this.g.camera.position, v = abs(b.speed); this.near = hypot(cam.x - this.p.x, cam.z - this.p.z); this.fright = max(0, this.fright - dt); b.fear = min(1, this.fright); this.landed = max(0, this.landed - dt * 2.5); this.wind = clamp(this.wind + dt * (v > 9 ? -0.045 / this.nature.wind : v > 5.5 ? 0.02 : 0.07), 0, 1);
     if (this.near > 420) { b.root.visible = false; return; } b.detail(this.near); b.step(dt); if (this.near < 150 || this.mind === 'ridden') this.solid();
     if (this.near < 70) for (const h of b.steps) { const k = this.g.world.surfaceAt(h.x, h.z); _a.set(h.x, h.y, h.z); this.g.audio.play(HOOF[k], { pos: _a, vol: (0.42 + min(0.58, v * 0.07)) * (h.fore ? 1 : 0.85), rate: 1.05 - min(0.12, v * 0.012) }); if (v > 5 && Math.random() < 0.6) this.dust(1); }
     const br = b.breath; if (this.near < 25 && br > 0.25 && (this.puff -= dt * (0.4 + br)) < 0) { this.puff = 1.1; this.g.audio.play('horse_breath', { pos: b.at('head', _b.set(0, 1.5, 1.5), _a), vol: 0.35 + br * 0.5 }); }

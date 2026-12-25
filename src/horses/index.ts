@@ -4,7 +4,7 @@ import type { Game, System } from '../core/types'; import type { Pair } from '..
 import type { Hero } from '../actors/player'; import type { Hud } from '../ui'; import { button } from '../ui/keys';
 import { combat } from '../combat'; import { roams } from '../world/amir/trip';
 import { COATS, Horse, PACE, horseFile, type Coat } from '../world/animals/horse';
-import { Seat } from './seat'; import { Steed } from './steed';
+import { post } from './post'; import { Seat } from './seat'; import { NATURE, Steed } from './steed';
 const { sin, cos, abs, min, max, hypot, atan2 } = Math, clamp = THREE.MathUtils.clamp, turn = (a: number) => atan2(sin(a), cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V();
 /** Seconds to get on and off. */ const ON = 2.3, OFF = 1.9;
 type State = 'none' | 'walk' | 'on' | 'ride' | 'off';
@@ -16,8 +16,8 @@ export class Riding {
   private get hero() { return this.g.player as unknown as Hero; }
   async load() { this.file = await horseFile(this.g); combat(this.g).onNoise((at, loud) => { for (const s of this.list) s.scare(at, loud); }); return !!this.file; }
   /** A new horse. `story`: it belongs to a mission and may be ridden in it. */
-  add(o: { x: number; z: number; yaw?: number; coat?: Coat; story?: boolean; stand?: boolean }) {
-    if (!this.file) return null; const s = new Steed(this.g, this.file, o.coat ?? COATS[this.n % 3], o.x, o.z, o.yaw ?? 0), id = `horse-${++this.n}`; s.story = !!o.story; if (o.stand) s.mind = 'held'; this.list.push(s);
+  add(o: { x: number; z: number; yaw?: number; coat?: Coat; story?: boolean; stand?: boolean; nature?: keyof typeof NATURE }) {
+    if (!this.file) return null; const s = new Steed(this.g, this.file, o.coat ?? COATS[this.n % 3], o.x, o.z, o.yaw ?? 0), id = `horse-${++this.n}`; s.story = !!o.story; if (o.nature) s.nature = NATURE[o.nature]; if (o.stand) s.mind = 'held'; this.list.push(s);
     this.g.interact.add({ id, r: 1.9, priority: 2, label: ['Ride', 'سوار شو'], pos: () => s.body.at('spine2', _b.set(0.45, 1.1, 0.1), _b).setY(this.g.player.position.y + 1), enabled: () => this.state === 'none' && !s.taken && this.may(s) && this.g.player.state === 'foot' && !this.g.player.vehicle && !this.hero.mount && !this.hero.gun && abs(s.speed) < 0.4, run: () => void this.board(s) }); this.ids.set(s, id); return s;
   }
   private ids = new Map<Steed, string>();
@@ -93,7 +93,8 @@ let made: Riding | null = null;
 /** For missions: horses can be added, mounted and given back here. */ export const riding = () => made;
 /** Where horses stand in free play. */
 const HOMES: { x: number; z: number; yaw: number; coat: Coat }[] = [{ x: -668, z: -528, yaw: 2.2, coat: 'bay' }, { x: -676, z: -521, yaw: -0.9, coat: 'grey' }, { x: 44, z: -110, yaw: 0.6, coat: 'dark' }, { x: 53, z: -106, yaw: -1.9, coat: 'bay' }];
+const POSTS: [number, number, number][] = [[-673, -525, 0.6], [48.5, -109, -0.4]];
 export function create(g: Game): System {
   const R = (made = new Riding(g)); let ready = false; (window as unknown as { __horses?: unknown }).__horses = R;
-  return { name: 'horses', async init() { ready = await R.load(); if (ready) for (const h of HOMES) R.add(h); }, async warm() { const f = await horseFile(g); if (!f) return []; const p = g.camera.position; return COATS.map((c, i) => { const h = new Horse(f, c); h.put(p.x + i * 2, p.z + 12, 0, p.y - 1); for (const m of h.meshes) m.visible = true; return h.root; }); }, update(dt) { if (ready) R.update(dt); } };
+  return { name: 'horses', async init() { ready = await R.load(); if (!ready) return; for (const h of HOMES) R.add(h); for (const [x, z, y] of POSTS) post(g, x, z, y); }, async warm() { const f = await horseFile(g); if (!f) return []; const p = g.camera.position; return COATS.map((c, i) => { const h = new Horse(f, c); h.put(p.x + i * 2, p.z + 12, 0, p.y - 1); for (const m of h.meshes) m.visible = true; return h.root; }); }, update(dt) { if (ready) R.update(dt); } };
 }

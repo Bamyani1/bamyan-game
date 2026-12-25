@@ -201,10 +201,10 @@ for g in (1, -1):
     strap([(.10 * g, 1.77, 1.14), (.12 * g, 1.64, 1.06), (.08 * g, 1.53, 1.05), (0, 1.50, 1.06)], .014, .008, 'leather', n=24)
 STIR = {}
 for g, b in ((1, 'stir_L'), (-1, 'stir_R')):
-    t = P1[ID[b]]; bot = np.array([.315 * g, .80, .15]); top2 = np.array([.225 * g, 1.31, .15]); p = np.linspace(0, 1, 16)[:, None]; mid = top2 + (bot - top2) * p + np.array([.05 * g, 0, 0]) * np.sin(np.pi * np.minimum(1, p * 1.1)) ** 1; s = .017; V = np.stack([mid + [0, 0, s], mid + [.004 * g, 0, 0], mid - [0, 0, s]], 1).reshape(-1, 3); T = grid(16, 3); T = np.r_[T, T[:, ::-1]]; TK.add(V, T, sheet('leather', np.tile([0, .5, 1.], 16), np.repeat(np.linspace(0, 1, 16), 3)), fixed(48, b), np.tile([g, 0, .0], (48, 1)))
-    a = np.linspace(-.15, np.pi + .15, 17); R0 = .062; tube(np.stack([bot[0] + R0 * np.cos(a), bot[1] - .075 + .085 * np.sin(a), 0 * a + .15], 1), .0055, 'metal', b, 7); w = np.stack(np.meshgrid(np.linspace(-1, 1, 5), np.linspace(-1, 1, 5), indexing='ij'), -1).reshape(-1, 2)
-    for y, fl in ((.004, 1), (-.004, -1)): TK.add(np.stack([bot[0] + w[:, 0] * .06, bot[1] - .092 + y - .006 * w[:, 0] ** 2 * 0, .15 + w[:, 1] * .028 * np.sqrt(np.clip(1.3 - w[:, 0] ** 2, .3, 1))], 1), grid(5, 5)[:, ::-fl], sheet('metal', (w[:, 0] + 1) / 2, (w[:, 1] + 1) / 2), fixed(25, b))
-    STIR[b] = [bot[0], bot[1] - .088, .15]
+    t = P1[ID[b]]; bot = np.array([.315 * g, .95, .17]); top2 = np.array([.225 * g, 1.31, .15]); p = np.linspace(0, 1, 16)[:, None]; mid = top2 + (bot - top2) * p + np.array([.05 * g, 0, 0]) * np.sin(np.pi * np.minimum(1, p * 1.1)) ** 1; s = .017; V = np.stack([mid + [0, 0, s], mid + [.004 * g, 0, 0], mid - [0, 0, s]], 1).reshape(-1, 3); T = grid(16, 3); T = np.r_[T, T[:, ::-1]]; TK.add(V, T, sheet('leather', np.tile([0, .5, 1.], 16), np.repeat(np.linspace(0, 1, 16), 3)), fixed(48, b), np.tile([g, 0, .0], (48, 1)))
+    a = np.linspace(-.15, np.pi + .15, 17); R0 = .062; tube(np.stack([bot[0] + R0 * np.cos(a), bot[1] - .075 + .085 * np.sin(a), 0 * a + .17], 1), .0055, 'metal', b, 7); w = np.stack(np.meshgrid(np.linspace(-1, 1, 5), np.linspace(-1, 1, 5), indexing='ij'), -1).reshape(-1, 2)
+    for y, fl in ((.004, 1), (-.004, -1)): TK.add(np.stack([bot[0] + w[:, 0] * .06, bot[1] - .092 + y - .006 * w[:, 0] ** 2 * 0, .17 + w[:, 1] * .028 * np.sqrt(np.clip(1.3 - w[:, 0] ** 2, .3, 1))], 1), grid(5, 5)[:, ::-fl], sheet('metal', (w[:, 0] + 1) / 2, (w[:, 1] + 1) / 2), fixed(25, b))
+    STIR[b] = [bot[0], bot[1] - .088, .17]
 KV, KT, KU, KW, KN = TK.done()
 # faces look outward
 def outward(V, T, N): f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); bad = (f * N[T].sum(1)).sum(1) < 0; T = T.copy(); T[bad] = T[bad][:, ::-1]; return T

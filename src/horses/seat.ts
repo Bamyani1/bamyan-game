@@ -5,7 +5,7 @@ import type { Horse } from '../world/animals/horse';
 const ss = THREE.MathUtils.smoothstep, { sin, cos, PI, max, min, abs } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), wrap = (a: number) => Math.atan2(sin(a), cos(a));
 const _a = V(), _b = V(), _c = V(), _h = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 /** Hips in the saddle; and on the way there, beside a standing horse: share of the way, place. */
-const HIPS = V(0, 1.6, 0.03), WAY: [number, THREE.Vector3][] = [[0, V(0.66, 0.96, 0.02)], [0.2, V(0.6, 0.93, 0.02)], [0.46, V(0.4, 1.56, 0.04)], [0.62, V(0.24, 1.78, 0.05)], [0.8, V(0.03, 1.72, 0.04)], [1, HIPS]];
+const HIPS = V(0, 1.565, 0), WAY: [number, THREE.Vector3][] = [[0, V(0.66, 0.96, 0.02)], [0.2, V(0.6, 0.93, 0.02)], [0.46, V(0.4, 1.56, 0.04)], [0.62, V(0.24, 1.78, 0.05)], [0.8, V(0.03, 1.7, 0.02)], [1, HIPS]];
 /** The right foot swings back and over the croup, higher than the back of the saddle. */
 const OVER: [number, THREE.Vector3][] = [[0.24, V(0.6, 0.09, -0.12)], [0.42, V(0.5, 0.75, -0.3)], [0.55, V(0.34, 1.45, -0.62)], [0.66, V(-0.02, 1.78, -0.72)], [0.78, V(-0.36, 1.36, -0.4)], [0.94, V(-0.33, 0.83, 0.1)]];
 const path = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => { let i = 1; while (i < P.length - 1 && P[i][0] < u) i++; const [a, p] = P[i - 1], [b, q] = P[i], t = THREE.MathUtils.clamp((u - a) / (b - a), 0, 1); return out.lerpVectors(p, q, t * t * (3 - 2 * t) * 0.6 + t * 0.4); };
@@ -44,7 +44,7 @@ export class Seat {
     } void on; void cos;
   }
   /** Where a hand holds its rein: over the horn, giving with the nod of the head, back when he pulls. */
-  private rein(i: number, out: THREE.Vector3) { const h = this.h!, x = i ? -1 : 1, nod = h.joint('head', _c).y - h.position.y - 1.7; return h.at('spine2', _h.set(0.075 * x, 1.74 + 0.05 * h.rein, 0.42 - 0.13 * h.rein + 0.1 * THREE.MathUtils.clamp(-nod, -0.2, 0.5)), out); }
+  private rein(i: number, out: THREE.Vector3) { const h = this.h!, x = i ? -1 : 1, nod = h.joint('head', _c).y - h.position.y - 1.7; return h.at('spine2', _h.set(0.075 * x, 1.68 + 0.05 * h.rein, 0.4 - 0.13 * h.rein + 0.1 * THREE.MathUtils.clamp(-nod, -0.2, 0.5)), out); }
   /** The reins go to his fists as soon as he has taken them. */
   reins(h: Horse, u: number) { h.hands = u > 0.9 ? this.hold as [THREE.Vector3, THREE.Vector3] : null; h.foot(0, u > 0.2 ? 0 : 0, 0); if (u > 0.94) h.foot(1, 0, 0); }
   after(r: Rig, u: number) { void r; void u; }
