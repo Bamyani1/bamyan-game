@@ -2023,6 +2023,8 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
 | موسیقی | Music | menus |
+| موسیقی جنگ | Action music | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
 | صداها | Sounds | menus |
 | تیزی ماوس | Mouse sensitivity | menus |
 | بالا و پایین | Up and down | menus |
