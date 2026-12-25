@@ -14,7 +14,7 @@ interface Hand { n: Person; truck: number; door: Door; leg: 'out' | 'take' | 'ho
 const WHO: [NpcModel, string, number][] = [['man_b', 'Neighbour', 3], ['woman_b', 'Neighbour', 2], ['man_c', 'Neighbour', 6], ['elder_man', 'Old neighbour', 1], ['woman_a', 'Neighbour', 4], ['man_a', 'Neighbour', 8], ['man_b', 'Neighbour', 9], ['woman_b', 'Neighbour', 7], ['man_c', 'Neighbour', 10]];
 const HOLD = new THREE.Matrix4(), OUT = 1.3, LEG = 17;
 export class Porters {
-  /** sacks that are safe */ home = 0; hands: Hand[] = []; /** they stay in the houses while the gun truck shoots */ hidden = false; doors: Door[][] = []; mine: THREE.Object3D | null = null; onHome: (n: number) => void = () => {}; private serial = 0;
+  /** sacks that are safe */ home = 0; hands: Hand[] = []; /** they stay in the houses while the gun truck shoots */ hidden = false; doors: Door[][] = []; mine: THREE.Object3D | null = null; /** the last sacks on each truck wait for him */ own = [2, 2, 2]; onHome: (n: number) => void = () => {}; private serial = 0;
   constructor(private m: Run, private loads: Flour[], at: number[]) {
     const D = (m.g.world as unknown as { doors?: Float32Array }).doors; this.doors = loads.map((_, i) => { const c = place(m, at[i] - 4.4), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0 }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
     m.each((dt) => this.tick(dt), true); m.after(() => { for (const h of this.hands) if (h.ass) crowd(m.g).drop(h.ass); });
@@ -22,6 +22,7 @@ export class Porters {
   /** Behind the open back of truck `i`. */
   back(i: number, d = 4.4) { const v = this.loads[i].car; return V(v.position.x - Math.sin(v.yaw) * d, v.position.y, v.position.z - Math.cos(v.yaw) * d); }
   left(i: number) { return this.loads[i].on.length; }
+  private spare(i: number) { return this.left(i) - this.own[i]; }
   get rest() { return this.loads.reduce((s, l) => s + l.on.length, 0) + this.hands.reduce((s, h) => s + h.load.length, 0) + (this.mine ? 1 : 0); }
   /** `n` people for this truck, one of them with a donkey. */
   open(i: number, n = 3) {
@@ -35,8 +36,8 @@ export class Porters {
   private lay(o: THREE.Object3D, d: Door) { const g = this.m.g, i = d.heap++, c = Math.cos(d.yaw), s = Math.sin(d.yaw), a = 1.05 + (i % 3) * 0.52, f = 0.55 + (i % 2) * 0.05, x = d.x + c * a + s * f, z = d.z - s * a + c * f; o.removeFromParent(); g.scene.add(o); o.position.set(x, g.world.floorAt(x, z, d.y + 1) + 0.02 + Math.floor(i / 3) * 0.26, z); o.rotation.set(0, d.yaw + ((i * 7) % 5) * 0.08, 0); this.m.after(() => o.removeFromParent()); this.home++; g.audio.play('sack', { pos: o.position, vol: 0.5 }); this.onHome(this.home); }
   private tick(dt: number) {
     if (!dt) return; for (const h of this.hands) { h.t -= dt; const n = h.n, goal = h.leg === 'out' ? this.spot(h) : this.step(h.door); if ((h.leg === 'out' || h.leg === 'home') && (h.t <= 0 || flat(n.position, goal) < 0.9)) { if (h.t <= 0 && flat(n.position, goal) > 3) { n.position.set(goal.x, this.m.g.world.floorAt(goal.x, goal.z), goal.z); } h.leg = h.leg === 'out' ? 'take' : 'put'; h.t = h.ass ? 2.4 : 1.1; if (h.leg === 'take') n.faceTo(this.loads[h.truck].car.position); }
-      else if (h.leg === 'take' && h.t <= 0) { const load = this.loads[h.truck]; for (let k = 0; k < (h.ass ? 2 : 1); k++) { const o = load.take(); if (o) this.pack(h, o); } if (h.load.length) this.m.g.audio.play('load_up', { pos: n.position, vol: 0.5 }); h.leg = 'home'; n.faceTo(null); this.go(h, this.step(h.door)); }
-      else if (h.leg === 'put' && h.t <= 0) { for (const o of h.load.splice(0)) this.lay(o, h.door); n.held = null; n.carry = 0; if (!this.left(h.truck)) { const next = this.loads.findIndex((l, i) => l.on.length > 0 && this.hands.some((q) => q.truck === i)); if (next < 0 || this.hidden) { h.t = 4; } else { h.truck = next; h.door = this.doors[next][h.k % 3]; h.leg = 'out'; this.go(h, this.spot(h)); } } else if (!this.hidden) { h.leg = 'out'; this.go(h, this.spot(h)); } }
+      else if (h.leg === 'take' && h.t <= 0) { const load = this.loads[h.truck]; for (let k = Math.min(h.ass ? 2 : 1, this.spare(h.truck)); k > 0; k--) { const o = load.take(); if (o) this.pack(h, o); } if (h.load.length) this.m.g.audio.play('load_up', { pos: n.position, vol: 0.5 }); h.leg = 'home'; n.faceTo(null); this.go(h, this.step(h.door)); }
+      else if (h.leg === 'put' && h.t <= 0) { for (const o of h.load.splice(0)) this.lay(o, h.door); n.held = null; n.carry = 0; if (this.spare(h.truck) <= 0) { const next = this.loads.findIndex((_, i) => this.spare(i) > 0 && this.hands.some((q) => q.truck === i)); if (next < 0 || this.hidden) { h.t = 4; } else { h.truck = next; h.door = this.doors[next][h.k % 3]; h.leg = 'out'; this.go(h, this.spot(h)); } } else if (!this.hidden) { h.leg = 'out'; this.go(h, this.spot(h)); } }
       if (h.ass) this.lead(h, dt); }
   }
   private spot(h: Hand) { const v = this.loads[h.truck].car, b = this.back(h.truck, h.ass ? 5.6 : 4.4), r = (h.k - 1) * 1.1; return { x: b.x + Math.cos(v.yaw) * r, z: b.z - Math.sin(v.yaw) * r }; }

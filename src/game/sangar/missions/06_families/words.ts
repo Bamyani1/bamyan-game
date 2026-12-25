@@ -74,7 +74,7 @@ export const GOAL = {
   fight: (n: number): Pair => [`Drive the guards off truck ${n}`, `پیره‌دارها را از لاری ${digits(n)} دور کن`],
   where: (at: Pair, k: number, all: number): Pair => [`It stands ${at[0]}. ${k} guards here, ${all} in all.`, `${at[1]} ایستاد است. اینجا ${digits(k)} پیره‌دار، همگی ${digits(all)}.`],
   ready: [['Get behind a wall near the marked place', 'نزدیک جای نشانی‌شده پشت یک دیوار شو'], ['The gun truck will stop there', 'موتر ماشیندار آنجا ایستاد می‌شود']] as [Pair, Pair],
-  gun: [['Stop the gun truck', 'موتر ماشیندار را از کار بینداز'], ['Shoot the man at the gun when he stands up to load, or shoot the engine', 'وقتی نفر ماشیندار برای پر کردن بالا می‌شود، بزنش، یا ماشین موتر را بزن']] as [Pair, Pair],
+  gun: [['Stop the gun truck', 'موتر ماشیندار را از کار بینداز'], ['Shoot the gunner when he stands up, or the engine', 'نفر ماشیندار را وقتی ایستاد شد بزن، یا ماشین موتر را']] as [Pair, Pair],
   take: [['Take a sack from the truck', 'از لاری یک بوجی بگیر'], ['Press {E} at the back of the truck', 'پشت لاری {E} را بزن']] as [Pair, Pair],
   bring: [['Carry the sack to the open door', 'بوجی را به دروازه باز ببر'], ['Press {E} at the door', 'پیش دروازه {E} را بزن']] as [Pair, Pair],
 };
