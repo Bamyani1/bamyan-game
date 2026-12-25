@@ -1,14 +1,18 @@
 import * as THREE from 'three';
-import type { Person } from '../../actors/person';
-import type { Game } from '../../core/types';
-import { raise, spot, vec, type Spot } from '../kit';
-import { item } from '../life/things';
-import type { Beat, Mission, Run } from '../run';
-import { face, two } from '../story';
-import { flat, V } from './noise';
-import { Night, type Keep, type Roof } from './night';
-import { desk, handset, rack, rifle, wirebox } from './props';
-import { AFTER, FIGHT, K, MATE, MISSION, NOTE, POST as AT, ROAD, TEA, THEM, type Line } from './words';
+import type { Person } from '../../../../actors/person';
+import type { Game } from '../../../../core/types';
+import { raise, spot, vec, type Spot } from '../../../kit';
+import { item } from '../../../life/things';
+import type { Beat, Run } from '../../../run';
+import { face, two } from '../../../story';
+import { flat, V } from '../../noise';
+import { Night, type Keep, type Roof } from '../../night';
+import { desk, handset, rack, rifle, samples, wirebox } from '../../props';
+import { glowSample } from '../../glow';
+import type { TaleMission } from '../../info';
+import { CREEP, GUN } from '../../keys';
+import { K, MATE, THEM, type Line } from '../../words';
+import { AFTER, FIGHT, HINT, MISSION, NOTE, POST as AT, ROAD, TEA } from './words';
 type V3 = THREE.Vector3;
 /** The two roofs: where one stands to go up, and the house itself. */
 const ROOFS: Record<Roof, { name: string; door: [number, number]; house: [number, number]; seat: [number, number]; note: string }> = {
@@ -52,8 +56,9 @@ async function road(m: Run, x = 1e9) {
 }
 const HOW = 'C to creep. Shift is loud. Green ring: nobody hears you';
 
-export const ROOF: Mission = {
-  id: 'latif', ...MISSION, at: 'teahouse_door', hour: 21.6, traffic: 0, ambient: 0, heat: false, pay: 0, tale: 'sangar',
+const ROOF: TaleMission = {
+  id: 'latif', ...MISSION, at: 'teahouse_door', hour: 21.6, traffic: 0, ambient: 0, heat: false, pay: 0,
+  tale: 'sangar', city: 'bamyan', order: 2, needs: ['night'], hint: HINT, heroes: ['jan'], keys: [...GUN, ...CREEP], warm: () => [...samples(), glowSample()],
   steps: [
     { id: 'tea', back: (m) => { m.data.keep = {}; m.put('tea_seat_player'); dusk(m); }, enter: async (m) => {
       const g = m.g, P = g.player, me = spot(g, 'tea_seat_player'), s = spot(g, 'tea_seat_uncle'), n = begin(m, false); n.busy = true; const k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }); P.teleport(me.x, me.z, Math.atan2(s.x - me.x, s.z - me.z), me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position); const ax = (me.x + s.x) / 2, az = (me.z + s.z) / 2, w = Math.atan2(s.x - me.x, s.z - me.z), side = 1.15, rx = ax + Math.cos(w) * side, rz = az - Math.sin(w) * side; const r = n.friend('mate', { x: rx, y: me.y, z: rz, yaw: w - Math.PI / 2 }); r.floor = me.y; void r.play('sit_ground', { loop: true });
@@ -105,3 +110,4 @@ export const ROOF: Mission = {
 /** On the street before the tea house, out of the light. */
 function start(m: Run) { const g = m.g, d = spot(g, 'teahouse_door'), x = d.x + Math.sin(d.yaw) * 1.8, z = d.z + Math.cos(d.yaw) * 1.8; m.put({ x, z, y: g.world.floorAt(x, z), yaw: 1.62 }); }
 function beside(m: Run): Spot { const g = m.g, P = g.player.position, x = P.x - 1.6, z = P.z + 0.7; return { x, z, y: g.world.floorAt(x, z, P.y + 0.6), yaw: 1.6 }; }
+export default ROOF;

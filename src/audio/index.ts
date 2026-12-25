@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Ambience } from './ambience';
+import { LATER } from './folders';
 import { Mixer } from './mixer';
 import { Music } from './music';
 import { SOUNDS, STATES } from './sounds';
@@ -43,7 +44,7 @@ export function create(g: Game): System {
   g.on('player:dead', () => { const p = g.player.position; at('hurt', p, 1, 0.82, 1); if (g.player.vehicle) at('body_fall', p, 0.8, 0.9); });
   g.on('npc:hit', ({ npc, pos, blocked }) => { if (blocked) { at('block', pos, 0.8, 1.05, 1.3); at('cloth', pos, 0.7, 1.1, 1.3); return; } at('hit', pos, 1, 1, 1.2); if (npc.down || Math.random() < 0.4) at('hurt', pos, 0.9, pitch(npc), 1.5); }); g.on('body:fall', ({ pos }) => { at('body_fall', pos); });
   g.on('npc:swing', ({ pos }) => { at('swing', pos, 0.7, 0.94); }); g.on('player:block', ({ pos, parry }) => { at(parry ? 'parry' : 'block', pos, 1, 1, 1.3); at('cloth', pos, 0.7, 1.1, 1.3); });
-  g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => { m.shot('ui_fail', 1, 1, false); const w = music.want; queueMicrotask(() => { lost = w; lostT = g.time + 4.2; }); }); // the retry starts at a checkpoint and may not ask for its piece again
+  g.on('mission:start', ({ id }) => void m.loadAll(LATER.get(id) ?? [])); g.on('photo', () => m.shot('shutter', 1, 1, false)); g.on('mission:start', () => m.shot('ui_start', 1, 1, false)); g.on('mission:pass', () => m.shot('ui_pass', 1, 1, false)); g.on('mission:fail', () => { m.shot('ui_fail', 1, 1, false); const w = music.want; queueMicrotask(() => { lost = w; lostT = g.time + 4.2; }); }); // the retry starts at a checkpoint and may not ask for its piece again
   g.on('game:pause', (e) => m.pause(e.on)); g.on('game:start', () => { if (!music.want || music.want === 'title') music.set('explore'); });
 
   // Walls and hills between the ear and a sound take its high tones; the great cliff throws loud sounds back.
@@ -62,7 +63,7 @@ export function create(g: Game): System {
     init() { // never blocks the start of the game: sounds appear as they arrive
       amb.init(); void (async () => {
         await m.start(); ready = true; if (music.want) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
-        const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb').map((s) => s.file))].filter((n) => m.has(n));
+        const all = [...new Set(Object.values(SOUNDS).filter((s) => s.bus !== 'amb').map((s) => s.file))].filter((n) => m.has(n) && ![...LATER.values()].some((l) => l.includes(n)));
         await m.loadAll(all.filter((n) => /^(ui_|step_)/.test(n) && !/_(mud|carpet|snow)$/.test(n))); const eng: string[] = []; for (const e of ['single', 'diesel', 'petrol', 'twostroke']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
         await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]); for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});
