@@ -3226,6 +3226,113 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 - سرک حلبی‌سازی و کلالی : "Tinsmiths' and Potters' Street" : place or main street
 - چوک مندوی تا کوچه مرغ‌فروشان : "Mandawi Square to Chicken Sellers' Lane" : place or main street
 
+### streets and places of Herat and Pul-e Malan (tools/geo/cities/herat_names.csv, malan_names.csv, herat_streets.json, malan_streets.json; numbered lanes once each)
+
+- بلوار خواجه علی موفق : "Khwaja Ali Mowaffaq Boulevard" : new name, the map has a private or political one
+- جاده جوی نو : "New Canal Road" : new name, the map has a private or political one
+- سرک حلقوی شرق : "Eastern Ring Road" : new name, the map has a private or political one
+- جاده میدان هوایی : "Airport Road" : new name, the map has a private or political one
+- شاهراه رودکی : "Rudaki Highway" : on the map
+- بلوار مهری هروی : "Mehri Herawi Boulevard" : on the map
+- بلوار طاهر فوشنجی : "Tahir Foshanji Boulevard" : on the map
+- بلوار احمد شاه بابا : "Ahmad Shah Baba Boulevard" : on the map
+- بلوار سنایی : "Sanayi Boulevard" : on the map
+- بلوار سیفی هروی : "Sayfi Herawi Boulevard" : on the map
+- بلوار شاهزادگان : "Shahzadagan Boulevard" : on the map
+- شاهراه هرات - اسلام‌قلعه : "Herat-Islam Qala Highway" : on the map
+- خیابان نوایی : "Nawayi Street" : on the map
+- خیابان فکری سلجوقی : "Fekri Saljuqi Street" : on the map
+- خیابان امام شش نور : "Imam Shish Nur Street" : on the map
+- جاده محله نو : "Mahalla-ye Naw Road" : on the map
+- جاده شفاخانه : "Hospital Road" : new name, the map has a private or political one
+- جاده غوریان : "Ghoryan Road" : new name, the map has a private or political one
+- جاده مهتاب : "Mahtab Road" : on the map
+- خیابان مولانا بنایی : "Mawlana Banayi Street" : on the map
+- شاهراه هرات : "Herat Highway" : on the map
+- جاده کارته : "Karta Road" : on the map
+- جاده گازرگاه : "Gazargah Road" : on the map
+- بلوار جامی : "Jami Boulevard" : on the map
+- بلوار استاد خلیلی : "Khalili Boulevard" : on the map
+- جاده انصاری : "Ansari Road" : on the map
+- خیابان خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- خیابان باغ آزادی : "Bagh-e Azadi Street" : on the map
+- خیابان فردوسی : "Ferdowsi Street" : on the map
+- بلوار استاد مشعل : "Mashal Boulevard" : on the map
+- جاده دروازه قندهار : "Qandahar Gate Road" : on the map
+- بلوار لقمان حکیم : "Luqman Hakim Boulevard" : on the map
+- شاهراه تورغندی : "Torghundi Highway" : on the map
+- خیابان مولوی : "Molawi Street" : on the map
+- خیابان بهارستان : "Baharestan Street" : on the map
+- خیابان حنظله بادغیسی : "Hanzala Badghisi Street" : on the map
+- سرک باغ مراد : "Bagh-e Murad Road" : on the map
+- خیابان بهزاد : "Behzad Street" : on the map
+- جاده تخت سفر : "Takht-e Safar Road" : on the map
+- جاده ابریشم : "Silk Road" : on the map
+- جاده آیینه : "Ayina Road" : on the map
+- کوچه مایل هروی ۱۲ : "Mayel Herawi Lane 12" : on the map
+- خیابان ابن سینا : "Ibn Sina Street" : on the map
+- بازار مسگرها : "Coppersmiths Bazaar" : on the map
+- کوچه اندیشه ۱ : "Andisha Lane 1" : on the map
+- بلوار شرق : "East Boulevard" : new name, the map has a private or political one
+- خیابان چهارباغ : "Chahar Bagh Street" : on the map
+- سرک کبابیان : "Kababian Road" : on the map
+- جاده قلعه نوی : "Qala-e Nawi Road" : on the map
+- جاده پوهنتون : "University Road" : on the map
+- کوچه فکری سلجوقی ۱۶ : "Fekri Saljuqi Lane 16" : on the map
+- خیابان عیدگاه : "Eidgah Street" : on the map
+- خیابان استاد خلیلی : "Khalili Street" : on the map
+- خیابان سلطان غیاث‌الدین غوری : "Ghiyas al-Din Ghuri Street" : on the map
+- کوچه کج : "Crooked Lane" : on the map
+- کوچه بازارچه : "Bazarcha Lane" : on the map
+- جاده دروازه ملک : "Malik Gate Road" : new name, the map has a private or political one
+- جاده جنوبی مسجد جامع : "Friday Mosque South Road" : on the map
+- جاده شمالی مسجد جامع : "Friday Mosque North Road" : on the map
+- جاده باغ مستوفی : "Bagh-e Mostawfi Road" : on the map
+- کوچه مولانا بنایی ۴ : "Mawlana Banayi Lane 4" : on the map
+- خیابان پای حصار : "Pay-e Hesar Street" : on the map
+- کوچه رباط : "Rabat Lane" : on the map
+- خیابان گوهرشاد : "Gawharshad Street" : on the map
+- خیابان اندیشه : "Andisha Street" : on the map
+- سرک گدام : "Godam Road" : on the map
+- خیابان شرافت : "Sherafat Street" : on the map
+- کوچه عیدگاه ۲ : "Eidgah Lane 2" : on the map
+- شاهراه مالان : "Malan Highway" : on the map
+- چوک گل‌ها : "Flower Square" : on the map
+- جاده غربی مسجد جامع : "Friday Mosque West Road" : on the map
+- چوک مستوفی : "Mostawfi Square" : on the map
+- چوک پایان آب : "Payan Ab Square" : on the map
+- کوچه معلم : "Teacher Lane" : on the map
+- دروازه عراق : "Iraq Gate" : on the map
+- سرک ۲۴ : "24th Street" : on the map
+- دروازه خوش : "Khush Gate" : on the map
+- کوچه اتفاق : "Ettefaq Lane" : on the map
+- چوک سینما : "Cinema Square" : on the map
+- دروازه قندهار : "Qandahar Gate" : on the map
+- چوک شهر نو : "Shahr-e Naw Square" : on the map
+- چوک بکرآباد : "Bakrabad Square" : on the map
+- دروازه ملک : "Malik Gate" : on the map
+- پل کاربار : "Karbar Bridge" : on the map
+- چوک خواجه کله : "Khwaja Kalla Square" : on the map
+- کوچه ابن سینا ۷ : "Ibn Sina Lane 7" : on the map
+- چوک معارف : "Maaref Square" : on the map
+- گرد مسجد جامع : "Round the Friday Mosque" : main street or place
+- گرد ارگ : "Round the Citadel" : main street or place
+- دروازه ملک تا چوک سینما : "Malik Gate to Cinema Square" : main street or place
+- شرق شهر کهنه : "East side of the old city" : main street or place
+- راه تخت سفر : "Road to Takht-e Safar" : main street or place
+- چهارسو : "Chahar Suq" : main street or place
+- بازار مسگرها : "Coppersmiths" : main street or place
+- شیشه آبی : "Blue Glass" : main street or place
+- ارگ هرات : "The Citadel" : main street or place
+- مسجد جامع : "Friday Mosque" : main street or place
+- منارها : "The Minarets" : main street or place
+- تخت سفر : "Takht-e Safar" : main street or place
+- جاده لب دریا : "Riverside Road" : new name, the map has a private or political one
+- جاده زیارتجاه : "Ziyaratjah Road" : on the map
+- جاده پل مالان : "Pul-e Malan Road" : on the map
+- چوک معانی هروی : "Maani Herawi Square" : on the map
+- پل مالان : "Pul-e Malan" : main street or place
+
 ### streets and places of Kabul (tools/geo/cities/kabul_names.csv, kabul_streets.json)
 
 - سرک‌ اول : "Street First" : on the map

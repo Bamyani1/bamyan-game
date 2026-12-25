@@ -10,6 +10,7 @@ from frame import Frame
 CAP = dict(primary=(.11, 7.), secondary=(.13, 7.), tertiary=(.16, 6.))      # steepest slope of a street, and how deep it may be cut or filled for it; all others:
 LANE = (.24, 5.)
 CELL = 32.
+OVER_BED = 6.5                                # the deck of a long bridge over the low water in a wide bed
 
 class Dem:
     """heights above the base of the city, less the curve of the earth"""
@@ -55,11 +56,11 @@ def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[floa
         run = [r]
         while "on" in run[-1]: run.append(W[run[-1]["on"]])
         p = np.concatenate([q["p"] for q in run]); hw = np.concatenate([np.full(len(q["p"]), q["w"] / 2) for q in run]); keep = np.r_[True, np.hypot(*np.diff(p, axis=0).T) > .01]; p, hw = p[keep], hw[keep]
-        t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; bank = np.min([at(soft, *(p + s * n * (hw + 5)[:, None]).T) for s in (1, -1)], 0); y = gaussian_filter1d(vg.fall(gaussian_filter1d(bank, 4), np.ones(len(p))), 5, mode="nearest"); y = np.minimum.accumulate(y) - np.where(hw > 3.5, 3.2, .6); y = np.minimum.accumulate(y)
+        t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; bank = np.min([at(soft, *(p + s * n * (hw + 5)[:, None]).T) for s in (1, -1)], 0); y = gaussian_filter1d(vg.fall(gaussian_filter1d(bank, 4), np.ones(len(p))), 5, mode="nearest"); y = np.minimum.accumulate(y) - np.where("bed" in r, .8, np.where(hw > 3.5, 3.2, .6)); y = np.minimum.accumulate(y)
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; o = 0.
         for q in run: u = np.r_[0, np.cumsum(np.hypot(*np.diff(q["p"], axis=0).T))]; q["y"] = np.interp(o + u, d, y); o += u[-1]
     Q = np.concatenate([np.c_[q, np.interp(u, s, r["y"]), np.full(len(q), r["w"] / 2)] for r in W for q, u, s in [dense(r["p"], 1.5)]] or [np.array([[1e7, 1e7, 0, .1]])]); river = cKDTree(Q[:, :2])
-    for b in B: d, i = river.query([b["x"], b["z"]]); b["y"] = round(max(float(at(soft, b["x"], b["z"])[0]), Q[i, 2] + (2.6 if Q[i, 3] > 3.5 else 1.)), 2)
+    for b in B: d, i = river.query([b["x"], b["z"]]); b["y"] = round(max(float(at(soft, b["x"], b["z"])[0]), Q[i, 2] + (OVER_BED if b["len"] > 150 else 2.6 if Q[i, 3] > 3.5 else 1.)), 2)
     def deck(q: np.ndarray, y: np.ndarray) -> np.ndarray:
         for b in B:
             dx, dz = q[:, 0] - b["x"], q[:, 1] - b["z"]
@@ -84,6 +85,11 @@ def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[floa
     aim = q[:, 2] - .5 * (1 - ss(d / np.maximum(q[:, 3], .1))) + np.where(big, np.maximum(out - 2, 0) * 1.1, out * .5) + np.where(out > 0, .15, 0); street = hold.ravel()[f] > .9; near = np.zeros(len(f), bool)
     for b in B: dx, dz = p[:, 0] - b["x"], p[:, 1] - b["z"]; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); near |= (np.abs(dx * s + dz * c) < b["len"] / 2 - 1) & (np.abs(dx * c - dz * s) < b["w"] / 2 + 3)
     H.ravel()[f] = h + (np.where((~street | near) & (out < 26), np.minimum(h, np.maximum(aim, q[:, 2] - .5)), h) - h) * rim.ravel()[f]; say("rivers cut")
+    for r in W:                                   # gravel beside the low water: its own ups and downs, but never far above the water
+        if "bed" not in r: continue
+        (x0, z0, x1, z1), low = r["bed"].bounds, cKDTree(r["p"]); X, Z = np.meshgrid(np.flatnonzero((g.xs > x0) & (g.xs < x1)), np.flatnonzero((g.zs > z0) & (g.zs < z1))); m = shapely.contains_xy(r["bed"], g.xs[X], g.zs[Z]); X, Z = X[m], Z[m]; p = np.c_[g.xs[X], g.zs[Z]]; shore = shapely.distance(shapely.points(p), r["bed"].exterior); d, i = low.query(p, workers=-1); y = r["y"][i]; h = H[Z, X]; free = hold[Z, X] <= .9
+        for b in B: dx, dz = p[:, 0] - b["x"], p[:, 1] - b["z"]; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); free |= (np.abs(dx * s + dz * c) < b["len"] / 2 - 1) & (np.abs(dx * c - dz * s) < b["w"] / 2 + 3)
+        aim = y + np.clip(.35 + .012 * d + .35 * (at(soft, *p.T) - y), .35, 2.4); H[Z, X] = np.where(free & (d > r["w"] / 2 + 2), h + (np.minimum(h, aim) - h) * ss(shore / 14) * k[Z, X], h); say("bed of gravel, ha", round(len(p) * C * C / 1e4, 1))
     H[:] = each(lambda a: np.rint(a * 100) / 100, H)
     for r in R:
         q = r["q"]; u, y = r.pop("_y"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; r["p"] = [round(float(v), 2) for t in zip(q[:, 0], np.interp(s, u, y), q[:, 1]) for v in t]
