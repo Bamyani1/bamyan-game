@@ -25,13 +25,15 @@ def outlines(g: Frame, raw: Path) -> tuple[np.ndarray, list[dict]]:
     public(g, raw, out, tag); say("outlines", len(out)); return np.array(out, object), tag
 
 def public(g: Frame, raw: Path, P: list[Polygon], tag: list[dict]) -> None:
-    """what stands in the grounds of a school, university or hospital belongs to it, though the map says so only of the grounds"""
-    A = [(q, c) for (_, t, c) in rows(raw / "land_use.parquet", "id, g, class", "class IN ('school', 'university', 'college', 'hospital', 'clinic') AND g LIKE '%POLYGON%'") for q in g.shapes([t])]
+    """what stands in the grounds of a school, university or hospital belongs to it, though the map says so only of the grounds; big outlines in the grounds of a factory are halls, 9 m high (a guess)"""
+    A = [(shapely.make_valid(q), c) for (_, t, c) in rows(raw / "land_use.parquet", "id, g, class", "class IN ('school', 'university', 'college', 'hospital', 'clinic', 'industrial') AND g LIKE '%POLYGON%'") for q in g.shapes([t])]
     if not A: return
-    n = 0
-    for i, j in STRtree([p.centroid for p in P]).query([shapely.make_valid(q) for q, _ in A], predicate="contains").T:
-        if P[j].area > 90 and not tag[j]["sub"]: tag[j]["sub"] = "medical" if A[i][1] in ("hospital", "clinic") else "education"; n += 1
-    say("houses in the grounds of schools and hospitals", n)
+    n = dict(civic=0, halls=0)
+    for i, j in STRtree([p.centroid for p in P]).query([q for q, _ in A], predicate="contains").T:
+        if A[i][1] == "industrial":
+            if P[j].area > 500 and not tag[j]["h"] and not tag[j]["n"]: tag[j].update(n=2, h=9.); n["halls"] += 1
+        elif P[j].area > 90 and not tag[j]["sub"]: tag[j]["sub"] = "medical" if A[i][1] in ("hospital", "clinic") else "education"; n["civic"] += 1
+    say("houses in the grounds of schools, hospitals and factories", n)
 
 def largest(P: object, thin: float) -> Polygon | None: q = parts(P.buffer(-thin, join_style="mitre").buffer(thin, join_style="mitre")); return max(q, key=lambda v: v.area) if q else None
 def clear(P: np.ndarray, roads: list[dict], rivers: list[dict]) -> list[Polygon | None]:
