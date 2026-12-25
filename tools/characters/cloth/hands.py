@@ -15,6 +15,7 @@ for flip in (False, True):
     for px, py, r in ((400, 660, 34), (545, 735, 32), (690, 710, 30), (810, 655, 26), (520, 515, 40), (610, 530, 40), (700, 520, 38), (780, 510, 34), (280, 475, 34)): a *= 1 + np.exp(-((x - px) ** 2 + (y - py) ** 2) / r ** 2)[..., None] * np.array([.02, -.10, -.12], np.float32)
     for px, py, rx, ry in ((243, 530, 30, 24), (303, 776, 26, 20), (512, 893, 25, 22), (692, 862, 25, 21), (842, 755, 20, 20)):
         e = np.hypot((x - px) / rx, (y - py) / ry); a += (np.array([.56, .34, .27], np.float32) - a) * (np.clip((1.05 - e) / .25, 0, 1) * .55)[..., None]; a *= 1 - (.30 * np.exp(-((e - 1.12) / .14) ** 2))[..., None]
+    l = lum(a); g = a[..., 1] / np.maximum(a[..., 0], 1e-3); k = np.clip((l - .03) / .05, 0, 1) * np.clip((g - .30) / .08, 0, 1) * np.clip((.72 - g) / .08, 0, 1); a *= 1 + k[..., None] * np.array([-.03, .045, .24], np.float32)  # as paint.py does for the face
     out = (np.clip(a, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8)
     if flip: full[Y0:2048, :518] = out[:, ::-1]
     else: full[Y0:2048, 2048 - 518:2048] = out
