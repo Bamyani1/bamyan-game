@@ -47,7 +47,7 @@ export interface CameraShot {
 }
 export interface CameraRig {
   yaw: number; pitch: number;
-  mode: 'follow' | 'cinematic' | 'photo' | 'free';
+  mode: 'follow' | 'cinematic' | 'photo' | 'free';  /** seen from his own eyes */ readonly first?: boolean;
   shake(amp: number, secs: number): void;
   /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. */
   cinematic(shots: CameraShot[], opts?: { hold?: boolean }): Promise<void>;
@@ -166,7 +166,7 @@ export interface UiApi {
   toast(title: Pair, body?: Pair): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
   banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
-  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<void>;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<boolean>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   /** One big word in the middle for a moment: 3, 2, 1, go. */
@@ -177,7 +177,7 @@ export interface UiApi {
   hud(on: boolean): void;
   readonly blocking: boolean;
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
-  reset(): void;
+  reset(hints?: boolean): void;
   /** Other words for the line that is on the screen now. */
   reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
@@ -195,11 +195,13 @@ export interface UiApi {
 }
 export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean; /** name of whoever leads the mission, English and Dari */ readonly hero: readonly [string, string];
   /** Story missions in order, for the map and the title screen. */
-  readonly list: MissionInfo[]; /** why he is doing this, while a mission runs */ readonly why: Pair | null; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
+  readonly list: MissionInfo[]; /** why he is doing this, while a mission runs */ readonly why: Pair | null; readonly hasSave: boolean; newGame(): void; resume(): void; /** saves and goes to another city (src/city); at: where he gets out there */ depart(to: import('../city/types').CityId, at?: import('../city/types').Spot | null): void; readonly sherds: number; readonly money: number }
 export interface MissionInfo { id: string; title: string; dari: string; sub: Pair; x: number; z: number; done: boolean; open: boolean }
 
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
+export type ActionMood = 'hide' | 'search' | 'fight' | 'chase' | 'sad' | 'won' | 'lost';
+export type Volume = 'master' | 'music' | 'action' | 'sfx';
 export interface AudioApi {
   play(name: string, o?: SoundOpts): void; /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
@@ -207,7 +209,8 @@ export interface AudioApi {
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
   /** the player's own music folder, on this computer only */ readonly mine?: { state: 'none' | 'asleep' | 'ready'; name: string; count: number; choose(other?: boolean): Promise<string>; forget(): void };
-  setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+  /** Sangar's score. Without this call it follows the fight by itself. 'auto': by itself again; null: silence. won and lost play once. front 0..1: how much other fighting is heard far off. */ action?(mood: ActionMood | 'auto' | null, o?: { front?: number }): void;
+  setVolume(kind: Volume, v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
   /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
 }
@@ -243,7 +246,7 @@ export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
 /** On `g.sky`. Changes by itself in free roam only; missions always get dry, calm weather. All numbers run smoothly from 0 to 1. */
 export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** falling now */ snow: number; /** snow on the ground */ lie: number; readonly season: SeasonName; /** the numbers of the season */ readonly look: import('../world/season').Look; /** share of the tyres' and shoes' hold that is left here: 1 on dry ground */ grip(s: Surface): number; /** What a mission plays in. null: free roam, by the calendar and the settings. With no season given a mission is in summer. */ scene(s: { season?: SeasonName; weather?: WeatherKind } | null): void; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
 
-export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; sfx: number; dari: boolean; /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName }
+export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; /** the score of a fight */ action: number; sfx: number; dari: boolean; /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName }
 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;

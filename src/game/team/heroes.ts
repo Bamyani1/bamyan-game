@@ -5,6 +5,7 @@ import type { Hero } from '../../actors/player';
 import { CAST } from '../../actors/cast'; import { apparel } from '../../actors/person'; import { character, dyed, Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { HeroId } from '../sangar/info'; import { LEADS } from '../sangar/words';
+import { combat } from '../../combat'; import { minds } from '../../combat/mind'; import { Marksman, Radio, type Skill } from './skills';
 /** What sets each of the four apart when he leads, and what the page before a mission says about it. */
 export interface Trait {
   /** what he is, in a few words */ role: Pair; /** what that means in play */ can: Pair[];
@@ -13,9 +14,8 @@ export interface Trait {
 export const TRAITS: Record<HeroId, Trait> = {
   jan: { role: ['He knows every path', 'هر راه را بلد است'], can: [['Runs far before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']], tires: 1, machine: 1, mends: false },
   latif: { role: ['Mechanic and driver', 'مستری و دریور'], can: [['Repairs a broken car himself', 'موتر خراب را خودش ترمیم می‌کند'], ['A car lasts twice as long when he drives', 'وقتی او می‌راند، موتر دو برابر دوام می‌کند'], ['Gets tired sooner when he runs', 'در دویدن زودتر مانده می‌شود']], tires: 1.8, machine: 0.5, mends: true },
-  /* Roya joins in Mazar-e Sharif and Ali in Herat: what they can do is built with those missions */
-  roya: { role: ['Planner and radio', 'نقشه‌کش و مخابره‌چی'], can: [], tires: 1.3, machine: 1, mends: false },
-  ali: { role: ['Marksman', 'نشان‌زن'], can: [], tires: 1.2, machine: 1, mends: false },
+  roya: { role: ['Planner and radio', 'نقشه‌کش و مخابره‌چی'], can: [['Hears what the enemy says on the radio', 'گپ دشمن را از مخابره می‌شنود'], ['One false order in every fight', 'در هر جنگ یک فرمان دروغ'], ['Only a pistol and few bullets', 'تنها یک تفنگچه و مرمی کم دارد']], tires: 1.3, machine: 1, mends: false },
+  ali: { role: ['Marksman', 'نشان‌زن'], can: [['A long rifle, and a calmer hand', 'تفنگ دوربین‌دار و دست آرام‌تر'], ['Men near his target lose heart', 'هر که نزدیک هدفش باشد، دلش می‌لرزد'], ['Sees where a guard walks next', 'می‌بیند پهره‌دار بعد کجا می‌رود']], tires: 1.2, machine: 1, mends: false },
 };
 /** For work on wires, engines and machines in a mission: `await m.wait(4 * haste(m.data.hero))`. */
 export const haste = (hero: HeroId | undefined) => TRAITS[hero ?? 'jan'].machine;
@@ -24,7 +24,7 @@ type Body = Vehicle & { model: { hl: number; hw: number }; fwd: V3; left: V3; bu
 const MENDED = 0.8, BROKEN = 0.65, SPEED = 0.09;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Leader {
-  id: HeroId = 'jan'; private turn: Promise<void> = Promise.resolve(); private at: { car: Body; yaw: number; t: number; knock: number; hands: Hands; bench: V3 } | null = null; private near: Body | null = null; private drives: { car: Vehicle; health: number } | null = null; private puff = 100;
+  id: HeroId = 'jan'; private turn: Promise<void> = Promise.resolve(); private at: { car: Body; yaw: number; t: number; knock: number; hands: Hands; bench: V3 } | null = null; private near: Body | null = null; private drives: { car: Vehicle; health: number } | null = null; private puff = 100; /** what Roya and Ali do in a fight */ skill: Skill | null = null;
   constructor(private g: Game) {
     g.interact.add({ id: 'mend', r: 1.2, priority: 2, label: ['Hold to repair the car', 'بگیر و موتر را ترمیم کن'], pos: () => g.player.position, enabled: () => { if (this.at) return true; /* no other key help while he works */ this.near = TRAITS[this.id].mends && g.player.state === 'foot' ? this.broken() : null; return !!this.near; }, run: () => { if (this.near && !this.at) this.begin(this.near); } });
     g.on('player:damage', () => this.stop());
@@ -32,16 +32,16 @@ export class Leader {
   private get hero() { return this.g.player as unknown as Hero; }
   /** Changes the body, one after the other when it is asked for in quick succession: the last one counts. Call it while the screen is black. */
   lead(id: HeroId): Promise<void> {
-    this.stop(); this.id = id; return (this.turn = this.turn.then(async () => { if (id !== this.id) return; const H = this.hero; if (H.rig) await H.become(id); H.voice = LEADS[id][0]; }).catch((e) => console.error('[hero] ' + id, e)));
+    this.stop(); if (id !== this.id) { this.skill?.end(); this.skill = null; } this.id = id; if (!this.skill && (id === 'roya' || id === 'ali')) { const w = combat(this.g), m = minds(this.g); this.skill = id === 'roya' ? new Radio(this.g, w, m) : new Marksman(this.g, w, m); } return (this.turn = this.turn.then(async () => { if (id !== this.id) return; const H = this.hero; if (H.rig) await H.become(id); H.voice = LEADS[id][0]; }).catch((e) => console.error('[hero] ' + id, e)));
   }
-  /** Drawn once while the game loads, so that choosing him needs no new pictures and programs. */
-  async samples() {
-    const l = CAST.latif.is, { def, lib } = await character(this.g, l.m), r = new Rig(def, lib); apparel(r, 'hero:latif', l); r.setMaterial((m) => dyed(m, 'hero:latif', m.userData.dye ?? {})); r.update(0); r.root.visible = true; return r.root;
+  /** Drawn once while the game loads, so that choosing him needs no new pictures and programs. Roya and Ali are added here with the first mission they can lead. */
+  async samples(who: Exclude<HeroId, 'jan'>[] = ['latif']) {
+    const all = new THREE.Group(); for (const h of who) { const l = CAST[h].is, { def, lib } = await character(this.g, l.m), r = new Rig(def, lib); apparel(r, 'hero:' + h, l); r.setMaterial((m) => dyed(m, 'hero:' + h, m.userData.dye ?? {})); r.update(0); r.root.visible = true; all.add(r.root); } return all;
   }
   update(dt: number) {
     const P = this.g.player, T = TRAITS[this.id]; if (T.tires > 1 && P.stamina < this.puff && P.state === 'foot') P.stamina = Math.max(0, P.stamina - (this.puff - P.stamina) * (T.tires - 1)); this.puff = P.stamina;
     const v = P.vehicle, d = this.drives; if (!T.mends || !v) this.drives = null; else if (d?.car !== v) this.drives = { car: v, health: v.health }; else { if (v.health < d.health && v.health > 0) v.health += (d.health - v.health) / 2; d.health = v.health; }
-    if (this.at) this.work(dt);
+    this.skill?.update(dt); if (this.at) this.work(dt);
   }
   /** A car in need of him at whose nose he stands; a motorbike from anywhere beside it. */
   private broken() {
