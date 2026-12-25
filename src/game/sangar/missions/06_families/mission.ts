@@ -40,7 +40,7 @@ function night(m: Run) {
 }
 function watch(m: Run) {
   const g = m.g, noise = new Noise(g), q = new Squad(m, noise), glow = new Glow(g); q.gloom = m.tries > 0 ? 0.45 : 0.6; g.scene.add(glow.mesh); g.engine.adopt(glow.mesh); const /* he turns before the last truck: the first one is easy, and Marzia's lamp is out of his sight */ [hi, lo] = [TOP[2] + 9, TOP[0] + 6.5], w = m.tries > 1 ? 7 : 4, r = ([[lo, 3.3], [lo, -3.3], [hi, -3.3], [hi, 3.3]] as const).map(([s, x], i) => ({ ...place(m, s, x), wait: i % 2 ? 1 : w })); const man = q.add(r); m.mark('watch', () => man.pos, 'enemy'); g.ui.unmark('watch');
-  let off = false; const end = () => { if (off) return; off = true; noise.clear(); glow.mesh.removeFromParent(); glow.mesh.geometry.dispose(); g.ui.meter(null); }; m.after(end, true); m.each((dt) => { if (!dt) return; noise.update(dt); if (!g.ui.titled && !m.data.card && g.player.state !== 'scripted') q.update(dt); const s = q.sus; g.ui.meter(s > 0.05 ? METER.sees : null, s, 1); glow.begin(); q.draw(glow); glow.end(); }); return q;
+  let off = false, was = false; const end = () => { if (off) return; off = true; for (const k of q.men) k.leave(); noise.clear(); glow.mesh.removeFromParent(); glow.mesh.geometry.dispose(); g.ui.meter(null); }; m.after(end, true); m.each((dt) => { if (!dt) return; noise.update(dt); const still = g.ui.titled || !!m.data.card || g.player.state === 'scripted'; if (still !== was) { was = still; for (const k of q.men) if (!k.down) k.s.rest(still); } if (!still) q.update(dt); const s = q.sus; g.ui.meter(s > 0.05 ? METER.sees : null, s, 1); glow.begin(); q.draw(glow); glow.end(); }); return q;
 }
 /** From one truck to the next, in any order; what is chosen can be chosen anew until he is back with Marzia. */
 async function spoil(m: Run) {
@@ -67,7 +67,7 @@ function post(m: Run): V3 { const S = where(m), E = ends(m), on = S.filter((s) =
 function clock(m: Run) {
   if (m.data.clock) return; m.data.clock = true; const g = m.g, K = keep(m), d = day(m); d.a.start(); let was = -1; m.each((dt) => {
     if (!dt || g.ui.titled || d.a.busy || K.gun || g.player.state === 'dead') return; if (d.a.gun) { g.ui.meter(DO.gun, d.a.gun.car.health, d.a.gun.car.maxHealth); return; } K.clock -= dt; const s = Math.max(0, Math.ceil(K.clock)); if (s !== was) { was = s; g.ui.meter(METER.clock(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`), Math.max(0, K.clock), CLOCK); }
-    if (K.clock <= 0) { K.before = d.folk.home; g.ui.meter(null); d.folk.hide(true); chat(m, FIGHT.engine); const p = post(m), t = d.a.roll(KM, p, m.tries > 1 ? 160 : 240); m.mark('stop', p, 'enemy', DO.stop); let near = false; m.each(() => { if (!near && flat(t.car.position, p) < 45) { near = true; g.ui.unmark('stop'); g.audio.music('chase'); } }, true); t.onDone = () => { K.gun = true; g.ui.meter(null); g.ui.unmark('stop'); d.folk.hide(false); g.audio.music('tense'); chat(m, FIGHT.over); }; }
+    if (K.clock <= 0) { K.before = d.folk.home; g.ui.meter(null); d.folk.hide(true); chat(m, FIGHT.engine); const p = post(m), t = d.a.roll(KM, p, m.tries > 1 ? 160 : 240, () => { K.gun = true; g.ui.meter(null); g.ui.unmark('stop'); d.folk.hide(false); g.audio.music('tense'); chat(m, FIGHT.over); }); m.mark('stop', p, 'enemy', DO.stop); let near = false; m.each(() => { if (!near && flat(t.car.position, p) < 45) { near = true; g.ui.unmark('stop'); g.audio.music('chase'); } }, true); }
   }, true);
 }
 /** Back at a checkpoint of the morning: behind a wall, his face to the nearest guarded truck. */
