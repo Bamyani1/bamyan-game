@@ -3,8 +3,8 @@
  *  Guessed: heights, how far each piece has fallen, the way from the plateau up to the citadel. */
 import { clamp, fb, lerp, rng, smooth } from './lib';
 export type HF = (x: number, z: number) => number;
-/** Heights every 2 m, row = z. */
-export interface Ground { x0: number; z0: number; n: number; m: number; h: Float32Array }
+/** Heights every 2 m, row = z. road: metres to the nearest road or path of the map, 14 at most. */
+export interface Ground { x0: number; z0: number; n: number; m: number; h: Float32Array; road?: Float32Array }
 export const AREA = { x0: 13820, z0: -712, n: 271, m: 311 }, MID = { x: 14060, z: -380 };
 export const heights = (o: Ground): HF => (x, z) => { const a = clamp((x - o.x0) / 2, 0, o.n - 1.001), b = clamp((z - o.z0) / 2, 0, o.m - 1.001), i = a | 0, k = b | 0, u = a - i, v = b - k, q = k * o.n + i; return (o.h[q] * (1 - u) + o.h[q + 1] * u) * (1 - v) + (o.h[q + o.n] * (1 - u) + o.h[q + o.n + 1] * u) * v; };
 export const slopeOf = (H: HF, x: number, z: number, e = 3) => Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e);
