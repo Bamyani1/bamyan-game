@@ -5,7 +5,7 @@ export const ME = '@me', PAL = '@pal', ALL = 23;
 export const PARWIN = 'Ustad Parwin', DOCTOR = 'Doctor Sohrab', HABIB = 'Baba Habib', MAN = THEM.one;
 type Said = readonly [who: string, en: string, fa: string];
 const n = (k: number) => digits(k);
-export const MISSION: { title: string; dari: string; sub: Pair } = { title: 'Twenty-Three in the Dust', dari: 'بیست‌وسه نفر در گرد و خاک', sub: ['Noon, a dust storm. Lead twenty-three wanted people from the school to the caves.', 'چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر.'] };
+export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = { title: 'Twenty-Three in the Dust', dari: 'بیست‌وسه نفر در گرد و خاک', sub: ['Noon, a dust storm. Lead twenty-three wanted people from the school to the caves.', 'چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر.'], why: [`${B}'s men search house by house for twenty-three people on a list. Nobody searches the caves of the cliff.`, `نفرهای ${THEM.bossDari} خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لیست است. سموچ‌های صخره را هیچ‌کس نمی‌پالد.`] };
 export const HINT: Pair = [`${B}'s men search house by house. Take 23 people through the dust to the caves.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر.`];
 /** In the yard of the school: why, where to, and how. */
 export const YARD = {
@@ -82,6 +82,17 @@ export const GOAL = {
 export const KEY = {
   tie: ['Tie the rope', 'ریسمان را بسته کن'], take: ['Take the rope', 'ریسمان را بگیر'], come: ['Pull twice: the next group comes', 'دو بار کش کن: گروپ دیگر بیاید'], on: ['Pull twice: go on', 'دو بار کش کن: بروید'], stop: ['Pull once: everybody down', 'یک بار کش کن: همه بشینید'], help: ['Help him up', 'بالایش کن'],
 } satisfies Record<string, Pair>;
+/** What his friend says when he does not get on: where to go, or which key. */
+export const NUDGE = {
+  pole: [PAL, 'Go to the light mark ahead of you. There stands the pole, and the wolf waits there.', 'طرف نشانی پیش رویت برو. پایه آنجاست، و گرگ هم آنجا منتظر است.'],
+  take: [PAL, 'Go to the pole and take the end of the rope with {E}.', 'پیش پایه برو و سر ریسمان را با {E} بگیر.'],
+  tie: [PAL, 'You are at the pole. Tie the rope with {E}.', 'پیش پایه استی. ریسمان را با {E} بسته کن.'],
+  pull: [PAL, 'Stand at the pole and pull the rope with {E}. The group comes only when you pull twice.', 'پیش پایه ایستاد شو و ریسمان را با {E} کش کن. گروپ تنها وقتی می‌آید که دو بار کش کنی.'],
+  bell: [PAL, 'He sits at the mark, and he rings. Go to him and help him up with {E}.', 'پیش نشانی نشسته و زنگ می‌زند. پیشش برو و با {E} بالایش کن.'],
+  back: [PAL, 'Come back to pole three with him.', 'با او پس به پایه سوم بیا.'],
+  fight: [PAL, 'Stay behind the stones of the pole. The red marks are the guards.', 'پشت سنگ‌های پایه بمان. نشانی‌های سرخ پیره‌دارها استند.'],
+  cave: [PAL, 'Up the slope to the mark! The door of the cave is there.', 'در بلندی طرف نشانی بالا برو! دروازه سموچ آنجاست.'],
+} satisfies Record<string, Said>;
 /** Names on the map and in the picture. */
 export const MARK = { pole: (k: number): Pair => [`Pole ${k}`, `پایه ${n(k)}`], bell: ['The bell', 'زنگ'] as Pair, cave: ['The cave', 'سموچ'] as Pair };
 /** The key for the moment it is needed. */
@@ -89,10 +100,12 @@ export const TEACH = {
   down: ['{C}: sit down. Everybody behind you does the same', '{C}: بشین. هر کس که پشتت است هم می‌شیند'], up: ['{C}: stand up and go on', '{C}: بخیز و برو'], run: ['Hold {Shift} to go faster', '{Shift} را بگیر تا تیزتر بروی'], aim: ['Hold {RightClick} to aim, {Click} to shoot', '{RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی'],
 } satisfies Record<string, Pair>;
 export const METER = { dust: ['Dust: it hides you', 'گرد: پت‌تان می‌کند'], seen: ['The gun sees somebody standing', 'توپ یک نفر ایستاد را می‌بیند'], truck: ['A truck comes', 'یک موتر می‌آید'], end: ['The storm is ending', 'گرد و خاک خلاص می‌شود'] } satisfies Record<string, Pair>;
+/** Why it was lost, and what to do next time. */
 export const LOST = {
-  gun: ['The dust was thin and somebody was standing. The gun on Yurt Hill fired. When the wind drops, sit down at once.', 'گرد تنک بود و یک نفر ایستاد بود. توپ تپه خرگاه‌ها فیر کرد. باد که کم شد، زود بشینید.'],
-  road: ['The truck met your people on the road. Wait until it is past, then call the next group.', 'موتر سر سرک با نفرهایت روبه‌رو شد. صبر کن تا تیر شود، باز گروپ دیگر را صدا کن.'],
-  late: ['The air was clear before all were in the cave. Do not stop on the last slope.', 'پیش از آنکه همه درون شوند هوا صاف شد. در بلندی آخر ایستاد نشو.'],
-} satisfies Record<string, Pair>;
+  gun: [['The dust was thin, somebody was standing, and the gun on Yurt Hill saw it.', 'گرد تنک بود، یک نفر ایستاد بود، و توپ تپه خرگاه‌ها او را دید.'], ['When the wind drops, sit everybody down at once.', 'باد که کم شد، زود همه را بنشان.']],
+  road: [['The truck met your people on the road.', 'موتر سر سرک با نفرهایت روبه‌رو شد.'], ['When you hear an engine, keep everybody off the road until it is past.', 'صدای موتر را که شنیدی، تا تیر شدنش هیچ‌کس را سر سرک نمان.']],
+  late: [['The air was clear before all were in the cave.', 'پیش از آنکه همه درون سموچ شوند هوا صاف شد.'], ['Do not stop on the last slope. Hold {Shift} to go faster.', 'در بلندی آخر ایستاد نشو. {Shift} را بگیر تا تیزتر بروی.']],
+} satisfies Record<string, [Pair, Pair]>;
+export const TIP = { fight: ['Stay behind the stones of the pole and let them come. They see no further than you.', 'پشت سنگ‌های پایه بمان و بگذار بیایند. آن‌ها هم دورتر از تو نمی‌بینند.'] as Pair };
 /** After the end, for the card with the numbers. */
 export const FACTS = { people: ['Safe in the caves', 'در سموچ‌ها در امان'], seen: ['Shots of the gun', 'فیرهای توپ'] } satisfies Record<string, Pair>;
