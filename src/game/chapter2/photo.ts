@@ -54,7 +54,7 @@ const cut = (m: Run, x: number, z: number, yaw: number) => { m.g.player.teleport
 /** Basir from below, so that the cliff stands behind him. */
 const kid = (m: Run, b: Npc) => { const p = m.g.player.position; return m.shot(() => b.position, Math.atan2(p.x - b.position.x, p.z - b.position.z), { az: -0.5, d: 1.75, h: 0.85, look: 1.28, fov: 46, push: 0.12 }); };
 export const photo: Mission = {
-  id: 'photo', title: 'The Old Photograph', dari: 'عکس کهنه', sub: ['Stand where he stood.', 'همانجا ایستاد شو که او ایستاده بود.'], at: 'office', hour: 8.6, traffic: 0.5, ambient: 0.7, heat: false, sky: { season: 'autumn', weather: 'fair' }, pay: 300,
+  id: 'photo', title: 'The Old Photograph', dari: 'عکس کهنه', sub: ['Stand where he stood.', 'همانجا ایستاد شو که او ایستاده بود.'], why: ['Old pictures of the cliff may show where the second painted hand was. Find the places where they were taken.', 'شاید عکس‌های کهنه نشان بدهد که دست دوم نقاشی کجا بود. جایی را پیدا کن که عکس‌ها گرفته شده.'], at: 'office', hour: 8.6, traffic: 0.5, ambient: 0.7, heat: false, sky: { season: 'autumn', weather: 'fair' }, pay: 300,
   steps: [
     { id: 'office', back: (m) => { m.put(at(m, OFFICE.x, OFFICE.z, OFFICE.yaw)); park(m, BIKE_AT.x, BIKE_AT.z, BIKE_AT.yaw); }, enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const yaw = CLIFF.yaw + 1.2, q = { x: OFFICE.x + Math.sin(yaw) * 1.55, z: OFFICE.z + Math.cos(yaw) * 1.55 }; cut(m, OFFICE.x, OFFICE.z, yaw); const z = m.person('zahra', 'woman_a', Z, at(m, q.x, q.z, yaw + Math.PI)); face(m, z); const c = two(m, () => P.position, () => z.position); const cards = prints(); z.root.add(cards); m.after(holding(z, cards)); m.after(() => cards.removeFromParent());

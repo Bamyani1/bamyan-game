@@ -1,8 +1,8 @@
 import type { Object3D } from 'three';
 import type { OwnSound } from '../../audio/mixer';
-import type { Mission } from '../run';
+import type { Mission, Run } from '../run';
 import type { HeroId, Row, TaleMission } from './info';
-import { blank, change, mend, type TaleSave } from './save';
+import { blank, change, mend, recall, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
 /** Mission id to the sounds only it has. The files lie in public/assets/sangar/<folder>/. */
@@ -40,6 +40,6 @@ export class Tale {
   /** A mission played again does not push out the checkpoint of one he has not finished. */
   keepAt(m: Mission, step: number, keep: unknown, hero: HeroId) { const a = this.at; if (a && a.m.id !== m.id && this.isDone(m.id) && !this.isDone(a.m.id)) return; this.data.at = { id: m.id, step: m.steps[step].id, hero, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined }; this.save(); }
   /** Only the first time changes the country: a mission played again is a memory. */
-  pass(m: Mission) { if (!this.isDone(m.id)) { this.data.done.push(m.id); change(this.data, m.brings); } if (this.data.at?.id === m.id) delete this.data.at; this.save(); }
+  pass(r: Run) { const m = r.mission, c = (typeof m.brings === 'function' ? m.brings(r) : m.brings) ?? {}; if (!this.isDone(m.id)) { this.data.done.push(m.id); change(this.data, c); } else recall(this.data, c); if (this.data.at?.id === m.id) delete this.data.at; this.save(); }
   reset() { this.data = blank(); this.save(); }
 }

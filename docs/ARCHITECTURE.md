@@ -114,6 +114,7 @@ Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and 
 5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
+- Guiding the player is one system for all missions, in `game/guide.ts`, reached through the calls of `run.ts` (`goal`, `reach`, `use`, `ride`, `teach`, `stay`, `did`, `fail`). It shows one goal, its marker, arrows on the ground (`ui/way.ts`), a button at the moment it is needed, and a reminder after 35 seconds without progress. How to use each call: `game/sangar/missions/README.md`, "Telling the player what to do". `node tools/qa/guide.mjs <mission>` writes down everything a newcomer sees, second by second.
 
 ## Sangar (the second story)
 A story of its own beside the first one, with its own entry in the title menu and its own save (`bamyan.sangar`); it never touches `bamyan.save`. Four friends, Gorg-e Khakestari (the Grey Wolf), led by Jan Mohsen, against the Dark Army, an invented armed movement that has taken the country. Everything about it is in `game/sangar`; a mission that has `tale: 'sangar'` belongs to it.
@@ -166,6 +167,7 @@ The machine also runs the owner's own work. Every QA browser must come from `imp
 `src/planes`: two planes stand on the apron of the airport, a small one with four seats and a passenger plane with two engines. `g.interact` offers "Get in" beside the pilot's door.
 - Space of a plane: x left, y up, z nose, metres, y = 0 under the wheels. Yaw is `atan2(x, z)`, more is to the left. A new plane is a file from `tools/props/planes.py`, a `Kind` in `flight.ts` (weight, wing, power, wheels) and a `Type` in `index.ts` (seat, door, solid parts).
 - `flight.ts` moves it, 120 steps a second, with true weight, lift, drag, thrust, wind and wheels. The pilot asks for a bank and a climb, or for a direction (`aim`, the mouse), and the plane answers as fast as the air over its tail allows. Pulled too slow it stalls and drops its nose. Close to the ground it settles softly, which is kinder than the real thing.
+- `terrain.ts` draws the far sides of the mountains (`farBack`) only while the camera is more than 45 m above the ground: nobody on foot sees them.
 - `body.ts` moves the parts one sees, `air.ts` tells wind, ground and what is in the way, `dials.ts` speed, height and power on the screen, `sound.ts` engine, wind and stall horn.
 - `index.ts`: `Pilot` gets him in and out, reads keys, mouse and controller, holds the three cameras (V). He is carried with `P.aboard` and posed with `P.pose`, like on the swan boats. A mission that starts takes him out.
 - A crash (harder than 6.2 m/s, a wing or something solid) makes the screen dark; he stands at the airport again, unhurt, and so does the plane. More than 1,100 m past the last tile the plane turns back by itself. People run from a plane on the ground, and it stops for them.
