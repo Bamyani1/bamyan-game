@@ -3143,3 +3143,23 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نور سر تو است | The light is on you | Latif's Roof |
 | از نور پت استی | Hidden from the light | Latif's Roof |
 | کسی صدایت را نمی‌شنود | Nobody hears you | Latif's Roof |
+
+## My own music on the radio
+
+| Dari | English | Where |
+|---|---|---|
+| موسیقی خودم | My music | radio, settings |
+| {Z} را بزن تا آهنگ‌هایت باز بیاید. | Press Z to bring your songs back. | radio, settings |
+| {Z} را بزن و پوشه آهنگ‌هایت را انتخاب کن. | Press Z to choose the folder with your songs. | radio, settings |
+| در این پوشه آهنگی نیست | No songs in this folder | radio, settings |
+| رادیو mp3، m4a، ogg، wav و flac را می‌خواند. | The radio plays mp3, m4a, ogg, wav and flac. | radio, settings |
+| یک بار با ماوس | Once with the mouse | radio, settings |
+| مرورگر پوشه‌ات را فقط با کلیک ماوس یا کیبورد باز می‌کند: تنظیمات، صدا، انتخاب موسیقی خودم. | The browser opens your folder only after a mouse click or a key: Settings, Sound, Choose my music. | radio, settings |
+| آهنگ‌های یک پوشه این کمپیوتر، برای رادیوی موتر. همین‌جا می‌مانند، فقط خودت می‌شنوی | Songs from a folder on this computer, for the car radio. They stay here, only you hear them | radio, settings |
+| انتخاب موسیقی خودم | Choose my music | radio, settings |
+| انتخاب پوشه دیگر | Choose another folder | radio, settings |
+| موسیقی‌ام را باز بیار | Bring my music back | radio, settings |
+| موسیقی‌ام را از رادیو بردار | Take my music off the radio | radio, settings |
+| با ماوس کلیک کن. مرورگر پوشه‌ات را فقط همین‌طور باز می‌کند | Click it with the mouse. The browser opens your folder only that way | radio, settings |
+| آهنگ بعدی از موسیقی خودم | Next song of my music | radio, settings |
+| نشستن، آهنگ بعدی | Sit down, next song | radio, settings |
