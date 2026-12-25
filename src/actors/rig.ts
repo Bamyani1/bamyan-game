@@ -91,6 +91,9 @@ vec2 pSew( vec3 B ) { float w = max( 0.0016, fwidth( vBd.x ) ), fr = step( 0.0, 
   float cu = smoothstep( w * 0.4, w * 1.6, abs( abs( B.x ) - 0.215 + 0.12 * ( B.y - 1.3 ) ) ), m = mix( 1.0, k * po, fr * top ); m *= mix( 1.0, cu, step( 1.12, B.y ) );
   float by = ( fract( ( B.y - 0.02 ) / 0.115 ) - 0.5 ) * 0.115; float bt = ( 1.0 - smoothstep( 0.008, 0.011, length( vec2( B.x - 0.012, by ) ) ) ) * fr * step( 0.72, B.y ) * step( B.y, 1.34 ); return vec2( m, bt ); }
 #endif
+float pSoft( vec2 u, int l ) { /* a coarse picture, rounded over 4 by 4 points: read plainly, its square points show as bars in low sun */
+  vec2 z = vec2( textureSize( pMap, l ) ), q = u * z - 0.5, f = fract( q ), g = f * f, h = g * f; q -= f; vec2 w0 = ( 1.0 - 3.0 * f + 3.0 * g - h ) / 6.0, w1 = ( 4.0 - 6.0 * g + 3.0 * h ) / 6.0, w3 = h / 6.0, a = w0 + w1, b = 1.0 - a, p0 = ( q - 0.5 + w1 / a ) / z, p1 = ( q + 1.5 + w3 / b ) / z; float e = float( l );
+  return a.y * ( a.x * textureLod( pMap, p0, e ).b + b.x * textureLod( pMap, vec2( p1.x, p0.y ), e ).b ) + b.y * ( a.x * textureLod( pMap, vec2( p0.x, p1.y ), e ).b + b.x * textureLod( pMap, p1, e ).b ); }
 vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cross( Y, N ), B = cross( N, X ); float D = dot( X, A ); return normalize( abs( D ) * N - sign( D ) * ( d.x * A + d.y * B ) ); }
 `;
 /** 1 in the cold months, for everybody at once. */
@@ -149,7 +152,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         pSkin = k1;
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
-          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0045, 0.0031, 0.0023 ) * ( 0.4 + lock ), hr ); }
+          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0130, 0.0092, 0.0070 ) * ( 0.4 + lock ), hr ); }
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.05 + 0.20 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
@@ -226,7 +229,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #ifdef P_HEAD
         roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin );
         #ifdef USE_ROUGHNESSMAP
-        pOcc = mix( 1.0, texelRoughness.r, min( 1.0, pSkin + pHairK ) );
+        pOcc = mix( 1.0, texelRoughness.r, min( 1.0, pSkin + pHairK ) ); pOcc = max( pOcc, 0.7 * pHairK ); /* the back of a head in the shade is dark brown, not a hole */
         #endif
         { float oil = exp( - pow( fp.x / 0.034, 2.0 ) ) * smoothstep( - 0.05, - 0.02, fp.y ) + 0.6 * exp( - pow( ( abs( fp.x ) - 0.047 ) / 0.015, 2.0 ) - pow( ( fp.y + 0.036 ) / 0.010, 2.0 ) ) + 0.9 * exp( - pow( fp.x / 0.028, 2.0 ) - pow( ( fp.y + 0.071 ) / 0.008, 2.0 ) ); roughnessFactor -= pSkin * ( 0.05 + 0.15 * min( oil, 1.0 ) ) * ( 0.6 + 0.6 * texture2D( pMap, vMapUv * 13.0 ).g ); } /* nose, forehead and lips shine a little */
         roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
@@ -250,8 +253,8 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         vec2 q = vMapUv, qx = dFdx( q ), qy = dFdy( q ); vec2 b = vec2( 0.0 ); float near = ( 1.0 - smoothstep( 1.5, 7.0, vViewPosition.z ) );
         #ifdef P_HEAD
           if ( pLady > 0.5 && vBd.w < 0.5 ) { /* the painted folds do not meet at the seams of the texture and broke the cloth into plates: soft folds of our own */
-            normal = nonPerturbedNormal; vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k = vec2( 0.55, 0.30 ); float r = textureLod( pMap, vec2( B.x + 0.5 * B.z + 0.35 * B.y, B.y - 0.45 * B.x ) * k, 2.0 ).b;
-            b += ( vec2( textureLod( pMap, vec2( B.x + Bx.x + 0.5 * ( B.z + Bx.z ) + 0.35 * ( B.y + Bx.y ), B.y + Bx.y - 0.45 * ( B.x + Bx.x ) ) * k, 2.0 ).b, textureLod( pMap, vec2( B.x + By.x + 0.5 * ( B.z + By.z ) + 0.35 * ( B.y + By.y ), B.y + By.y - 0.45 * ( B.x + By.x ) ) * k, 2.0 ).b ) - r ) * 0.02;
+            normal = nonPerturbedNormal; vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k = vec2( 0.55, 0.30 ); float r = pSoft( vec2( B.x + 0.5 * B.z + 0.35 * B.y, B.y - 0.45 * B.x ) * k, 2 );
+            b += ( vec2( pSoft( vec2( B.x + Bx.x + 0.5 * ( B.z + Bx.z ) + 0.35 * ( B.y + Bx.y ), B.y + Bx.y - 0.45 * ( B.x + Bx.x ) ) * k, 2 ), pSoft( vec2( B.x + By.x + 0.5 * ( B.z + By.z ) + 0.35 * ( B.y + By.y ), B.y + By.y - 0.45 * ( B.x + By.x ) ) * k, 2 ) ) - r ) * 0.02;
           }
         #endif
         #ifdef P_HEAD
@@ -262,13 +265,13 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near * ( 1.0 - smoothstep( 0.25, 0.6, 40.0 * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
           #ifdef P_BODY
           if ( pLady > 0.5 ) { /* the men's cloth has its own folds; round the inner leg these became stripes */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float low = ( 1.0 - smoothstep( 0.85, 1.12, B.y ) ); vec2 f0 = vec2( atan( B.x, B.z + 0.02 ) * 0.62 + pAge.w, B.y * 0.16 ), fx = vec2( atan( B.x + Bx.x, B.z + Bx.z + 0.02 ) * 0.62 + pAge.w, ( B.y + Bx.y ) * 0.16 ), fy = vec2( atan( B.x + By.x, B.z + By.z + 0.02 ) * 0.62 + pAge.w, ( B.y + By.y ) * 0.16 ); if ( abs( fx.x - f0.x ) > 1.0 || abs( fy.x - f0.x ) > 1.0 ) { fx = f0; fy = f0; }
-            float g = textureLod( pMap, f0, 3.6 ).b; b += ( vec2( textureLod( pMap, fx, 3.6 ).b, textureLod( pMap, fy, 3.6 ).b ) - g ) * 0.022 * low * c * ( 1.0 - k2 );
-            vec2 w0 = vec2( B.x * 1.3 + B.z * 0.7, B.y * 2.1 - B.x * 0.8 ), wx = vec2( ( B.x + Bx.x ) * 1.3 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 2.1 - ( B.x + Bx.x ) * 0.8 ), wy = vec2( ( B.x + By.x ) * 1.3 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 2.1 - ( B.x + By.x ) * 0.8 ); float r = textureLod( pMap, w0, 3.0 ).b; b += ( vec2( textureLod( pMap, wx, 3.0 ).b, textureLod( pMap, wy, 3.0 ).b ) - r ) * 0.010 * c * ( 1.0 - k2 ); }
+            float g = pSoft( f0, 4 ); b += ( vec2( pSoft( fx, 4 ), pSoft( fy, 4 ) ) - g ) * 0.022 * low * c * ( 1.0 - k2 );
+            vec2 w0 = vec2( B.x * 1.3 + B.z * 0.7, B.y * 2.1 - B.x * 0.8 ), wx = vec2( ( B.x + Bx.x ) * 1.3 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 2.1 - ( B.x + Bx.x ) * 0.8 ), wy = vec2( ( B.x + By.x ) * 1.3 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 2.1 - ( B.x + By.x ) * 0.8 ); float r = pSoft( w0, 3 ); b += ( vec2( pSoft( wx, 3 ), pSoft( wy, 3 ) ) - r ) * 0.010 * c * ( 1.0 - k2 ); }
           #endif
         #endif
         #ifdef P_CLOTH
-          if ( pWear == 0.0 && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = textureLod( pMap, k0, 3.0 ).b; b += ( vec2( textureLod( pMap, kx, 3.0 ).b, textureLod( pMap, ky, 3.0 ).b ) - r ) * 0.02 * near; }
-          if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = textureLod( pMap, vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3.0 ).b; b += ( vec2( textureLod( pMap, vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3.0 ).b, textureLod( pMap, vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3.0 ).b ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
+          if ( pWear == 0.0 && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = pSoft( k0, 3 ); b += ( vec2( pSoft( kx, 3 ), pSoft( ky, 3 ) ) - r ) * 0.02 * near; }
+          if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = pSoft( vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3 ); b += ( vec2( pSoft( vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3 ), pSoft( vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3 ) ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
         normal = pBump( normal, - vViewPosition, b );
@@ -280,7 +283,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #else
       
         #ifdef P_HEAD
-      if ( pHairK > 0.0 ) outgoingLight += pHairK * ( pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.85 );
+      if ( pHairK > 0.0 ) outgoingLight += pHairK * ( pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.85 + irradiance * vec3( 0.0085, 0.0072, 0.0062 ) * ( 0.25 + clamp( pStrand, 0.0, 1.5 ) ) ); /* the sky on the strands, so that hair in the shade is no black hole */
         #else
       outgoingLight -= totalSpecular * 0.75 * pHairK;
         #endif
@@ -632,6 +635,7 @@ const smooth = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * 
 
 /** Where a palm should be: point, finger direction and palm normal in model space. `miss` is how far off it ended. */
 export interface Palm { p: THREE.Vector3; f: THREE.Vector3; n: THREE.Vector3; w: number; dir: number; grip: number; miss: number; /** how far a target is cut back while the body still turns to it */ held: number; /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3 }
+const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
 interface HandFrame { h: number; inv: THREE.Quaternion; palm: THREE.Vector3; /** the turns `to` are for this grip */ grip: number; joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[] }
 const tQ = new THREE.Quaternion(), tR = new THREE.Quaternion(), tM = new THREE.Matrix4(), tN = new THREE.Vector3(), tC = new THREE.Vector3();
@@ -660,7 +664,7 @@ export class Rig {
   /** skirt and scarf, on bones after the last one of the body */ private cloth: Hang | null; private body: number;
   /** Takes over the finished pose, before face and skirt: a body that falls (combat/fall.ts). */ limp: ((dt: number) => void) | null = null;
   onStep: ((left: boolean) => void) | null = null; freeze = 0; /** blows taken and given */ jolt = new Jolt(); /** ready to fight, 0..1: one foot forward, knees soft */ fight = 0; /** the hips this far down while the feet stay, metres */ squat = 0; /** an action of the whole body runs (jump, landing, climb, door, picking up, sitting down, getting in, a blow), 0..1: whatever is added on top of the pose fades out with it */ busy = 0; /** the body goes down by so many metres while the feet stay on their targets */ sink = 0; /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
-  /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0;
+  /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk = 'walk'; pace = 1; swing = 1; stoop = 0; /** 0..1: stands and swings the arms like this near the camera too */ manner = 0; /** where the hands are while there is nothing to do: one on the strap of the bag, or both behind the back */ atEase: '' | 'strap' | 'back' = ''; private easeW = 0; private eased: Palm[] | null = null;
   /** direction of the root in the world, so that the feet can keep their place on the ground; null: they don't */ heading: number | null = null; /** in the air or in a move of the whole body: the feet go with the clip */ loose = false; /** something else moves his body, into a car: with recorded steps he just stands */ still = false; private was: number | null = null; private wasX = 0; private wasZ = 0; private spin = 0;
   /** for each foot, all in the world: how far from its place in the clip (x, z, turn a), held to a spot (px, pz, pa), and a step from (sx, sz, sa), t 0..1 */ private held = [0, 1].map(() => ({ x: 0, z: 0, a: 0, on: false, t: 1, px: 0, pz: 0, pa: 0, wx: 0, wz: 0, sx: 0, sz: 0, sa: 0 }));
   constructor(public def: CharDef, public lib: Library, public root: THREE.Group = new THREE.Group()) {
@@ -762,7 +766,7 @@ export class Rig {
     if ((this.bk -= dt) < 0) { this.bt = 0; this.bk = Math.random() < 0.15 ? 0.3 : 2 + Math.random() * 4.5; } this.bt += dt; const b = this.asleep ? 1 : this.bt < 0.07 ? this.bt / 0.07 : this.bt < 0.11 ? 1 : Math.max(0, 1 - (this.bt - 0.11) / 0.13);
     if ((this.gz[4] -= dt) < 0) { this.gz[4] = 0.5 + Math.random() * 2.4; const far = Math.random() < 0.3 ? 2.2 : 1; this.gz[2] = (Math.random() - 0.5) * 0.16 * far; this.gz[3] = (Math.random() - 0.5) * 0.09 * far; } const e = 1 - Math.exp(-38 * dt); this.gz[0] += (this.gz[2] - this.gz[0]) * e; this.gz[1] += (this.gz[3] - this.gz[1]) * e;
     const ey = Math.max(-0.42, Math.min(0.42, this.eyeYaw + this.gz[0])), ep = Math.max(-0.2, Math.min(0.2, this.eyePitch + this.gz[1])); const q = tR.setFromAxisAngle(UP, ey).multiply(qb.setFromAxisAngle(X, -ep)); q.premultiply(H).multiply(qc.copy(H).invert()); for (const i of F.eyes) qa.fromArray(mq, i * 4).premultiply(q).toArray(mq, i * 4);
-    const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - 0.0022 * this.smile * (1 - b) - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * 0.0035); for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
+    const put = (i: number, x: number, y: number, z: number) => { if (i < 0) return; o[i * 3] += x * s; o[i * 3 + 1] += y * s; o[i * 3 + 2] += z * s; }; const shut = b * 0.0115 + 0.0012 - 0.0022 * this.smile * (1 - b) - ep * 0.01 * (1 - b); for (const i of F.top) put(i, 0, -shut * F.lid, b * (s < 0.76 ? 0.014 : 0.0035)); /* a girl has rounder eyes: her lids must come further out */ for (const i of F.low) put(i, 0, b * 0.0016 * F.lid + this.smile * 0.0012, 0);
     // speech: syllables of uneven length and strength
     const t = this.ft, w = this.talk > 0.01 ? this.talk * Math.max(0, 0.42 + 0.5 * Math.sin(t * 15.1 + 2 * Math.sin(t * 3.7)) + 0.35 * Math.sin(t * 9.3 + 1)) * (Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2) > -0.75 ? 1 : 0.08) : this.chew > 0.01 ? this.chew * (0.2 + 0.2 * Math.sin(t * 9.4)) : 0; this.open += (w - this.open) * (1 - Math.exp(-26 * dt)); const m = this.open;
     { q.setFromAxisAngle(X, m * 0.115 - 0.014 + 0.012 * this.smile).premultiply(H).multiply(qc.copy(H).invert()); qa.fromArray(mq, F.jaw * 4).premultiply(q).toArray(mq, F.jaw * 4); this.refk(F.jaw, -1); put(F.lip, 0, m * 0.0012, m * 0.001); const n = Math.sin(t * 6.1) * m * 0.0022; put(F.corner[0], -n, -m * 0.001, 0); put(F.corner[1], n, -m * 0.001, 0); }
@@ -792,7 +796,7 @@ export class Rig {
     if (this.onStep && (!T || cw > 0.5) && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) { const a = Math.floor(p0 * 2 - 0.12), b = Math.floor(this.phase * 2 - 0.12); if (a !== b) this.onStep((b & 1) === 0); } if (this.phase > 5040) this.phase -= 5040; if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
     if (T) { this.follow(T, dt); let o = 1 - cw; for (const x of this.over) if (!x.upper) o *= 1 - smooth(x.w); this.own = o * sw; }
-    if (T && sw >= 1 && cw < 0.999) { this.sample(L.get('idle'), this.idleT, 1, null, coarse); T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1))); this.px = T.hx; this.py = T.hy; this.pz = T.hz; }
+    if (T && sw >= 1 && cw < 0.999) { this.sample(L.get('idle'), this.idleT, 1, null, coarse); T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1))); if (this.manner > 0) { /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, this.manner * (1 - mv), L.upper, coarse); this.sample(L.get(this.idle), this.idleT, this.manner * (1 - this.swing) * mv, L.arms, coarse); } this.px = T.hx; this.py = T.hy; this.pz = T.hz; }
     else if (cw < 0.999) { this.sample(L.get(this.idle), this.idleT, 1, null, coarse); if (mv > 0) { this.sample(lo, at(lo), mv, null, coarse); if (h > 0) this.sample(hi, at(hi), h * mv, null, coarse); if (this.swing < 1) this.sample(L.get(this.idle), this.idleT, (1 - this.swing) * mv * (1 - h), L.arms, coarse); } if (T) this.blend(T, smooth(sw)); }
     if (cw > 0.001) { const ci = L.get('crouch_idle'), m = smooth(v / (cr.speed * 0.5)); this.sample(ci, this.idleT, cw, null, coarse); this.sample(cr, at(cr), cw * m, null, coarse); }
     if (this.fight > 0.001) { const w = this.fight * (1 - mv) * (1 - cw) * 0.94; this.sample(L.get('punch_l'), 0, w, null, coarse); this.py += (Math.sin(this.idleT * 5.3) * 0.007 - 0.012) * w; }
@@ -805,7 +809,7 @@ export class Rig {
       if (LEAPS.has(x.c.name)) { /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride */ const w = smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1); this.sample(L.get(this.idle), this.idleT, 0.62 * w, L.arms, coarse); if (mv > 0) this.sample(run, at(run), 0.7 * mv * w, null, coarse); }
       if (x.w >= 1 && !x.out) for (let j = i - 1; j >= 0; j--) if (this.over[j].upper === x.upper) { this.over[j].done?.(); this.over.splice(j, 1); i--; }
     }
-    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); if (T && !coarse && this.own > 0.01) this.loosely(v); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); this.limp?.(dt); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
+    this.fk(); if (T && sw > 0.5) this.tread(T, dt); else if (this.heading !== null) this.plant(dt, v); else this.was = null; if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt); if (this.step > 0.01) this.brace(); if (this.kneel > 0.001) this.genuflect(); if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs; for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i); if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]); if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]); if (T && !coarse && this.own > 0.01) this.loosely(v); if (this.atEase) this.rests(dt, v); for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i); this.limp?.(dt); if (!coarse && this.lod < 1) this.live(dt); this.mould(); if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading); else this.cloth?.rest(); this.write();
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => { const i = this.key[k]; if (i >= 0) (this.mods[i] ??= new THREE.Quaternion()).premultiply(q); };
   private mod(k: KeyBone, q: THREE.Quaternion) { const i = this.key[k]; if (i < 0) return; (this.mods[i] ??= new THREE.Quaternion()).copy(q); }
@@ -940,6 +944,15 @@ export class Rig {
     // A hand close to the belly: the elbow goes out to the side, not into the ribs.
     const ua = this.key[`${s}_UpperArm`], near = Math.max(0, Math.min(1, (0.5 - tC.fromArray(mp, ua * 3).distanceTo(o.p)) / 0.2)) * o.w; if (near > 0.01 && !o.elbow) { qc.setFromAxisAngle(Z, (i ? -0.85 : 0.85) * near); qa.fromArray(mq, ua * 4).premultiply(qc).normalize().toArray(mq, ua * 4); this.refk(ua, F.h, F.h); }
     tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(q); tN.copy(o.p).sub(tC); this.solve(this.key[`${s}_UpperArm`], this.key[`${s}_Forearm`], F.h, sT[0].fromArray(mp, F.h * 3).lerp(tN, o.w), false, i ? -1 : 1, o.elbow && o.w > 0.02 ? tC.copy(sB.fromArray(mp, this.key[`${s}_Forearm`] * 3)).sub(sA.fromArray(mp, ua * 3)).normalize().lerp(o.elbow, o.w) : null); this.refk(F.h, -1); o.miss = tC.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(mq, F.h * 4)).add(tN.fromArray(mp, F.h * 3)).distanceTo(o.p); /* the elbow has used tC */
+  }
+  /** Hands at rest, given up at once for anything else that needs them. */
+  private rests(dt: number, v: number) {
+    const busy = v > 0.12 || this.over.length > 0 || this.crouch > 0.05 || this.fight > 0.01 || this.carry > 0.01 || this.step > 0.01 || this.kneel > 0.01 || this.scared > 0.2 || this.handW[0] + this.handW[1] + this.palms[0].w + this.palms[1].w > 0.01;
+    this.easeW = Math.max(-0.6, Math.min(1, this.easeW + (busy ? -4 : 1.5) * dt)); if (busy && this.easeW < 0) this.easeW = -0.6; if (this.easeW <= 0) return; const w = smooth(this.easeW), E = (this.eased ??= [palm(), palm()]), back = this.atEase === 'back'; this.local('Pelvis', sT[1]);
+    for (let i = 0; i < (back ? 2 : 1); i++) {
+      const o = E[i], x = i ? -1 : 1, c = sT[1]; o.dir = 1; o.w = w; if (back) { o.p.set(c.x + x * 0.025, c.y + 0.02 + i * 0.03, c.z - 0.2 - i * 0.03); o.f.set(-x * 0.86, -0.5, 0).normalize(); o.n.set(0, 0, i ? 1 : -1); o.grip = 0.35; o.elbow = REST[i]; } else { o.p.set(c.x + 0.125, c.y + 0.07, c.z + 0.125); o.f.set(-0.72, -0.38, 0.3).normalize(); o.n.set(-0.25, -0.1, -0.96).normalize(); o.grip = 0.6; o.elbow = REST[2]; }
+      const keep = this.palms[i]; this.palms[i] = o; this.touch(i); this.palms[i] = keep;
+    }
   }
   /** Model-space centre of a palm. */
   palm(i: number, out: THREE.Vector3) { const F = this.frameOf(i); if (!F) return this.local(i ? 'R_Hand' : 'L_Hand', out); return out.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(tR.fromArray(this.mq, F.h * 4)).add(tN.fromArray(this.mp, F.h * 3)); }
