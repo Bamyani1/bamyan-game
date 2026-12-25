@@ -105,6 +105,11 @@ export class Held {
       P.p.copy(g.p); P.f.copy(g.f); P.n.copy(g.n); P.grip = g.grip; P.dir = 1; P.w = this.drawn >= 1 ? 1 : i ? soft(clamp(this.drawn * 3, 0, 1)) : soft(clamp(this.drawn * 2 - 1, 0, 1)); P.elbow = ELBOW[i];
     }
   }
+  /** A rider turns in the saddle: the gun, and the hands that hold it, go round his spine. `free`: the left hand has the reins. */
+  spin(r: Rig, by: number, free: boolean) {
+    const o = this.o, C = this.chest; qa.setFromAxisAngle(UP, by); const round = (p: THREE.Vector3) => { a.set(C.x, p.y, C.z); p.sub(a).applyQuaternion(qa).add(a); }; round(o.position); o.quaternion.premultiply(qa);
+    for (const i of [0, 1]) { if (!i && free) continue; const P = r.palms[i]; round(P.p); P.f.applyQuaternion(qa); P.n.applyQuaternion(qa); if (P.elbow) P.elbow = b.copy(P.elbow).applyQuaternion(qa).clone(); } r.twist = by - (free ? 0.12 : 0.3) * this.k;
+  }
   /** A place on it in the world, after the body was moved. */
   mark(n: 'muzzle' | 'eject', out: THREE.Vector3) { this.o.updateWorldMatrix(true, false); return out.copy(n === 'muzzle' ? this.mouth : this.eject).applyMatrix4(this.o.matrixWorld); }
   /** Some steps away the plain one does. */ far(on: boolean) { plain(this.m, on); }
