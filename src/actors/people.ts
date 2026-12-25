@@ -51,7 +51,7 @@ export const FOLK = {
   teacher: be(85, 'woman_a', 'The teacher', { m: 'w_young+c_dress', pattern: 3, shirt: 0x5a7ab8, legs: 0xf0e8dc, wrap: 0xe0a050, age: 0.15, build: [0.99, 0.96] }, lady),
   mason: be(86, 'man_c', 'The mason', { m: 'man_c+c_plain', shirt: 0x9a9488, legs: 0x9a9488, hat: 0x9c8f80, stubble: 0.7, age: 0.4, dust: 0.9, build: [1.02, 1.12] }),
   granny: be(87, 'woman_c', 'The grandmother', { m: 'woman_c', shirt: 0xd8d0c0, age: 1, build: [0.92, 1] }, { walk: 'walk_f2', stoop: 0.12 }),
-  trucker: be(88, 'man_b', 'The truck driver', { m: 'h_wool+c_coat~', shirt: 0x6e6a5e, legs: 0x4a4438, over: 0x5a4a38, stubble: 0.8, age: 0.5, dust: 0.8, build: [1, 1.08] }),
+  trucker: be(88, 'man_b', 'The truck driver', { m: 'h_dark+c_coat~', shirt: 0x6e6a5e, legs: 0x4a4438, over: 0x5a4a38, hat: 0x8f7d5e, stubble: 0.8, age: 0.5, dust: 0.8, build: [1, 1.08] }),
   /** the three in the grey van */
   nurse: be(89, 'woman_b', 'The nurse', { m: 'w_mother+c_dress2', shirt: 0x5f8f9a, legs: 0x4a4448, wrap: 0xf0ead8, age: 0.3, build: [1, 0.97] }, lady),
   postman: be(90, 'man_b', 'The postman', { m: 'man_a+c_coat~', shirt: 0xb9b2a2, legs: 0x33343a, over: 0x5f6f80, hat: 0x6d6f74, stubble: 0.4, age: 0.35, build: [1.01, 0.96] }),
@@ -95,7 +95,7 @@ export const ARMY = {
     be(59, 'looter_a', 'Sergeant', { m: 'man_a', wrap: INK, hat: INK, shirt: 0xa8a090, legs: 0xa8a090, stubble: 0.9, age: 0.55, build: [1, 1.05] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
   ],
   /** one in every garrison: a long soot coat, the telephone never far */
-  captain: [be(92, 'looter_a', 'The captain', { m: 'man_b+c_chapan', shirt: 0xc8c4b8, legs: 0x4a4b50, over: SOOT, hat: INK, age: 0.65, dust: 0.05, build: [1.03, 1] }, calm)],
+  captain: [be(92, 'looter_a', 'The captain', { m: 'man_b+c_chapan', shirt: 0x5c5e64, legs: 0x4a4b50, over: SOOT, hat: INK, age: 0.65, dust: 0.05, build: [1.03, 1] }, calm)],
   /** Sardar's own: all alike, clean, the same height, hands folded */
   escort: [93, 94, 95, 96].map((k, i) => be(k, 'looter_a', "Sardar's man", { m: `${['h_goatee', 'h_old', 'man_b', 'h_goatee'][i]}+elder_man`, shirt: 0xc8c8c4, legs: 0xc8c8c4, over: SOOT, hat: i === 2 ? INK : INK_PALE, age: 0.2, dust: 0, build: [1.04, 1] }, { idle: 'idle', hands: 2, swing: 0.5, walk: 'walk_b' })),
 };
