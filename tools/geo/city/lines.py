@@ -1,5 +1,5 @@
 # Roads with their nodes, rivers, bridges and walls of a city from Overture, in the form of valley.json. Heights come later (ground.py).
-# No names: the open map carries political, military and private ones, and nobody has sorted them yet.
+# Names come from names.py: the open map carries political, military and private ones.
 import json, math
 from collections import Counter
 from pathlib import Path
@@ -21,9 +21,9 @@ def smooth(v: np.ndarray) -> np.ndarray:
     if len(v) < 7: return v
     m = np.c_[gaussian_filter1d(v[:, 0], 1.0, mode="nearest"), gaussian_filter1d(v[:, 1], 1.0, mode="nearest")]; m[0], m[-1] = v[0], v[-1]; return m
 
-def roads(g: Frame, raw: Path, houses: np.ndarray, first: int) -> tuple[list[dict], list[list[float]]]:
+def roads(g: Frame, raw: Path, houses: np.ndarray, first: int, called: dict[str, tuple[str, str]]) -> tuple[list[dict], list[list[float]]]:
     """roads with their points q (every 5 m); a and b are numbers of nodes, counted from `first`"""
-    S = rows(raw / "segment.parquet", "id, g, class, connectors, road_flags, road_surface, access_restrictions", "subtype = 'road'"); G = g.shapes([s[1] for s in S]); use: Counter = Counter()
+    S = rows(raw / "segment.parquet", "id, g, class, connectors, road_flags, road_surface, access_restrictions, rec", "subtype = 'road'"); G = g.shapes([s[1] for s in S]); use: Counter = Counter()
     for s in S:
         n = len(s[3])
         for j, c in enumerate(s[3]): use[c["connector_id"]] += 2 if j in (0, n - 1) else 1
@@ -31,7 +31,8 @@ def roads(g: Frame, raw: Path, houses: np.ndarray, first: int) -> tuple[list[dic
     def node(key: object, p: np.ndarray) -> int:
         if key not in num: num[key] = len(nodes); nodes.append([round(float(p[0]), 1), round(float(p[1]), 1)])
         return first + num[key]
-    for (i, _, cls, con, flags, surf, deny), L in zip(S, G):
+    for (i, _, cls, con, flags, surf, deny, rec), L in zip(S, G):
+        en, fa = called.get((rec or "").lstrip("w").split("@")[0], ("", ""))
         if cls not in WIDE: stat["left out"] += 1; continue
         fl = [(v, f["between"] or [0, 1]) for f in flags or [] for v in f["values"]]
         if any(v == "is_tunnel" for v, _ in fl): stat["tunnels"] += 1; continue
@@ -47,7 +48,7 @@ def roads(g: Frame, raw: Path, houses: np.ndarray, first: int) -> tuple[list[dic
                 if cls in LEAST and q.length > 24:
                     at = shapely.points([q.interpolate(s).coords[0] for s in np.arange(8, q.length - 8, 4)]); d = shapely.distance(at, houses[tree.nearest(at)]); w = min(w, max(LEAST[cls], round(2 * float(np.percentile(d, 15)) - .6, 1)))
                 mid = (a["at"] + b["at"]) / 2; keys = [(i, "in", a["at"]) if ends[0] else a["connector_id"], (i, "out", b["at"]) if ends[1] else b["connector_id"]]
-                out.append(dict(cls=NAME.get(cls, cls), w=w, paved=paved, oneway=one, name="", a=node(keys[0], v[0]), b=node(keys[1], v[-1]), q=v, out=[int(e) for e in ends], bridge=any(n == "is_bridge" and lo <= mid <= hi for n, (lo, hi) in fl)))
+                out.append(dict(cls=NAME.get(cls, cls), w=w, paved=paved, oneway=one, name=fa, en=en, a=node(keys[0], v[0]), b=node(keys[1], v[-1]), q=v, out=[int(e) for e in ends], bridge=any(n == "is_bridge" and lo <= mid <= hi for n, (lo, hi) in fl)))
     say("roads", len(out), "km", round(sum(LineString(r["q"]).length for r in out) / 1000), "nodes", len(nodes), dict(stat)); return out, nodes
 
 def rivers(g: Frame, raw: Path) -> list[dict]:
