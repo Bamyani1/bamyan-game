@@ -1,0 +1,10 @@
+{
+  "about": "Herat, 30 tiles of 1024 m: the old city with its four gates, the citadel, the minarets of the Musalla, and in the north-east the hill of Takht-e Safar for the last mast",
+  "corner": [34.381, 62.1745],
+  "size": [5, 6],
+  "base": 920,
+  "far_dem": ["N33_00_E061_00", "N33_00_E062_00", "N34_00_E061_00", "N34_00_E062_00"],
+  "canopy": "123013022",
+  "above": {"year": 2020, "colour": [8, 9]},
+  "main_rivers": {}
+}
