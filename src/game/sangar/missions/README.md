@@ -29,8 +29,9 @@ export default M;
 - **id**: the game stops with an error when it is not `s` + the folder's name, or when a field is missing.
 - **needs**: missions that must be passed first. One without a folder counts as passed, so each mission can be tried alone.
 - **at**: a place name from `src/game/kit.ts`, or `[x, z]`. An unknown name is an error in the console.
+- **places**: `m.put`, `m.reach`, `m.person` and the like take the same: a name, `[x, z]` or a spot with a height.
 - **kids: false**: no boys or girls in the street and in the houses. Every mission with a fight needs it.
-- **heroes**: who may lead it; `m.data.hero` says who does. Leave Jan Mohsen's name out of lines that others may speak: take `HERO` from `../../words`.
+- **heroes**: who may lead it. When more than one of them has joined (`team` in the saved game), the player is asked before it starts; `m.data.hero` says who it is. As speaker or inside a line take `HERO` and `HERO_DARI` from `../../words`: the game puts the name in. `N` is always Jan Mohsen.
 - **brings**: what passing it changes in the saved game, the first time only.
 - **steps**: a step with `back` is a checkpoint. `back` puts everything in order when play goes on there, also after loading. What must be remembered goes into `m.data.keep` (plain data).
 - **leaving**: the player can leave at any moment. Whatever you make has to go again: `m.after(() => ...)`. `m.person()` and `m.car()` clean up by themselves.
@@ -72,4 +73,4 @@ BLIND=1 LONG=30 npm run replay -- fail-s08_dust   lost on purpose (needs lose)
 BLIND=1 LONG=30 npm run replay -- 08_dust         all of them
 ```
 
-One game at a time in the cloud: each takes about 8 GB.
+One game at a time in the cloud: each takes about 8 GB. With `SHOTS=1` it also takes pictures. The first picture after a jump to another place may lack the houses, because nothing was drawn before it: take a second one before you look for a fault.

@@ -51,7 +51,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | محکم باشین کچالوها، محکم باشین! | Hold on, potatoes, hold on! | Green Tea |
 | کچالو | Potatoes | Potatoes |
 | شش بوجی را به بازار برسان و هیچ کدام را نینداز. | Drive six sacks to the bazaar without losing any. | Potatoes |
-| خوب شد آمدی. شاگردم رحیم دو بوجی را بار کرد، مگر حالا کمرش درد می‌کند. چار تای دیگر را تو بار کن. | Good, you are here. My helper Rahim loaded two sacks, but now his back hurts. Please load the other four. | Potatoes |
+| خوب شد آمدی. شاگردم دو بوجی را بار کرد، مگر حالا کمرش درد می‌کند. چار تای دیگر را تو بار کن. | Good, you are here. My helper loaded two sacks, but now his back hurts. Please load the other four. | Potatoes |
 | و تو، کاکا؟ | And you, Kaka? | Potatoes |
 | مه صاحب کار استم. صاحب کار بوجی نمی‌برد. | I am the boss. The boss does not carry sacks. | Potatoes |
 | بوجی در پیکپ: (…) از (…) | Sacks in the pickup: (…) of (…) | Potatoes |
@@ -61,7 +61,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | با {F} پایین شو، هنوز بوجی مانده | Press F to get out, there are sacks left | Potatoes |
 | پشت پیکپ ببرش | Carry it to the back of the pickup | Potatoes |
 | در پیکپ بمانش | Put it in the pickup | Potatoes |
-| زانوهایت را قات کن! مثل رحیم نکن! | Bend your knees! Not like Rahim! | Potatoes |
+| زانوهایت را قات کن، نی کمر تو هم درد می‌گیرد! | Bend your knees, or your back will hurt too! | Potatoes |
 | حالا به گدام حاجی مراد در بازار ببرش. چند دقیقه بعد بسته می‌کند، پس زود شو. | Now take them to Haji Murad at the depot in the bazaar. He closes in a few minutes, so be quick. | Potatoes |
 | مگر به جایی نزنی که بوجی‌ها می‌افتد. خدا همراهت! | But do not hit anything, or the sacks fall off. God be with you! | Potatoes |
 | در پیکپ بالا شو | Get in the pickup | Potatoes |
@@ -80,7 +80,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | مادرم همین‌طور می‌گوید، حاجی صاحب. | My mother says so, Haji Sahib. | Potatoes |
 | سرک خراب بود، حاجی صاحب. حق خود را گرفت. | The road was bad, Haji Sahib. It took its share. | Potatoes |
 | بگیر، (…) افغانی. کمانی آن موتر را جور کن. | Here, (…) afghani. Get the springs of that pickup repaired. | Potatoes |
-| جان محسن، مه بصیر استم! پیش صخره بیا! دیشب کسی در سموچ‌های پهلوی طاق کلان کندن‌کاری کرده. | Jan Mohsen, it is me, Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche. | Potatoes |
+| جان محسن، مه استم، رفیقت بصیر! پیش صخره بیا! دیشب کسی در سموچ‌های پهلوی طاق کلان کندن‌کاری کرده. | Jan Mohsen, it is me, your friend Basir! Come to the cliff! Last night somebody was digging in the caves beside the big niche. | Potatoes |
 | استاد زهرا هم اینجاست، همان که از نقاشی‌های کهنه نگهداری می‌کند. یک نفر کار دارد که بالا شده بتواند. | Ustad Zahra is here, the professor who takes care of the old paintings. She needs somebody who can climb. | Potatoes |
 | برایش بگو که آمدم. | Tell her I am coming. | Potatoes |
 | عکست رسید. زمین را کنده‌اند که پشت دیوار نقاشی برسند. این دیوار هزار و چارصد سال عمر دارد! | I got your picture. They dug a hole to get behind the painted wall. It is fourteen hundred years old! | Potatoes |
@@ -142,7 +142,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | پیکپ از کار ماند. به احتیاط‌تر بران. | The pickup gave up. Drive more carefully. | Dust |
 | بصیر! پایین شو، خطر دارد! | Basir! Get out, this is dangerous! | Dust |
 | موتر روان است! حالا پایین شده نمی‌توانم! | We are already driving! I can't get out now! | Dust |
-| پس محکم بگیر! نقاشی پیش آن‌هاست، نباید گمشان کنیم. | Then hold on tight! They have the painting, and we must not lose them. | Dust |
+| پس محکم بگیر! باید نقاشی را پس بگیریم. | Then hold on tight! We must get the painting back. | Dust |
 | پشت دزدها باش | Stay with the thieves | Dust |
 | نزدیکشان باش. به موترشان بزن تا آهسته شوند. | Keep them close. Ram them to slow them down. | Dust |
 | پس به پیکپ بالا شو | Get back in the pickup | Dust |
@@ -706,7 +706,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | آب | Water | game/life/goods |
 | تخم مرغ | Boiled eggs | game/life/goods |
 | چای سبز | Green tea | game/life/goods |
-| خواب در خانه | Sleep at home | game/life/index |
+| خو در خانه | Sleep at home | game/life/index |
 | مهمان‌خانه | The guest room | game/life/index |
 | گدی‌پران‌بازی | Fly a kite | game/life/kite |
 | پشته چوب | The bundle | game/life/meet/bundle |
@@ -1134,7 +1134,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | هر دو دست؟ پس از ما را هم می‌خواهد! باید گل را پیش از او پیدا کنیم. | Both hands? Then he wants ours too! We must find Gul before he does. | The Clean Car |
 | نمبرم را سر دیوار بازار نوشته می‌کنم. آن دیوار را همه می‌خوانند. | I will write my number on the wall in the bazaar. Everybody reads that wall. | The Clean Car |
 | دیگر چی نوشته می‌کنی؟ | And what else will you write? | The Clean Car |
-| «برای گل که برف‌جنگی می‌کرد: کاکا قربان ترا بخشیده. لطفاً زنگ بزن.» | "To Gul, who throws snowballs: Kaka Qurban has forgiven you. Please call." | The Clean Car |
+| «برای دختری که قربان را با برف می‌زد: او دیگر قهر نیست. لطفاً زنگ بزن.» | "To the girl who threw snowballs at Qurban: he is not angry any more. Please call." | The Clean Car |
 | در این سرپایینی در گیر سه باش. در گیر چهار لاری بسیار تیز می‌شود. | Stay in third gear on this hill. In fourth gear the truck gets too fast. | hot.ts |
 | گولایی دست راست! پیش از گولایی آهسته کن، نی در گولایی! | A bend to the right! Slow down before it, not in it! | hot.ts |
 | خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پت می‌کرد که کسی نبرد. | When I was small, there was war here. Everybody hid something, so that nobody could take it away. | hot.ts |
@@ -1504,7 +1504,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | مگر سرک بند است. | But the road is closed. | White Road |
 | می‌فهمم. پولیس امروز رسیده نمی‌تواند. تو پیکپ داری و راه را بلد استی. لطفاً کمکشان کن! | I know. The police cannot get there today. You have a pickup, and you know the road. Please help them! | White Road |
 | پیکپ را بگیر. ریسمان‌ها، دو بیل، تمام کمپل‌ها و ترموز کلان را ببر. | Take the pickup. Take ropes, two shovels, all the blankets and the big thermos. | White Road |
-| جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! | Jan Mohsen? Somebody was in my office last night. The tin with Gul's painted hand is gone! | White Road |
+| جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! تنها دست اول ما جور است، در خانه‌ام بود. | Jan Mohsen? Somebody was in my office last night. The tin with Gul's painted hand is gone! Only our first hand is safe, it was at my home. | White Road |
 | کار همان مهمان شهری است؟ | Was it the guest from the city? | White Road |
 | فکر می‌کنم. ساعت هشت از هوتل برآمد و موتر کابل را پرسان کرد. پس او هم در همان موتر است! | I think so. He left the hotel at eight and asked for the bus to Kabul. So he is on that bus! | White Road |
 | اول آدم‌ها را نجات بده. باز قطی را پرسان کن. | First you save the people. After that you ask about the tin. | White Road |
@@ -1569,7 +1569,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | ما خو یازده بودیم. | But we were eleven. | White Road |
 | بلی، همرای جان محسن دوازده استیم. | Yes, with Jan Mohsen we are twelve. | White Road |
 | خدا را شکر، همه پس آمدند. برای همه‌تان نان پخته کرده‌ام. | Everybody is back, thank God. I have cooked for all of you. | White Road |
-| این هم قطی. از دفتر گرفته بودمش. شما زندگی‌ام را نجات دادین، و هیچ‌کس پرسانم نکرد. | Here is the tin. I took it from the office. You saved my life, and nobody asked me about it. | White Road |
+| این هم قطی. از دفتر دزدیده بودمش. مگر شما زندگی‌ام را نجات دادین، و دیگر نمی‌خواهمش. | Here is the tin. I stole it from the office. But you saved my life, and I do not want it any more. | White Road |
 | خنک خورده بودی. آدم از قطی مهم‌تر است. | You were cold. A person is more important than a tin. | White Road |
 | چای چند است؟ | How much is the tea? | White Road |
 | تو همرای ما در برف بیل زدی. بنوش، پیسه نمی‌گیرم. | You dug with us in the snow. Drink, it is free. | White Road |
@@ -1581,7 +1581,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | تمام شب فکاهی گفت، که کسی در خنک خو نرود. | He told jokes all night, so that nobody fell asleep in the cold. | White Road |
 | کسی افگار شده؟ | Is anybody hurt? | White Road |
 | نی، هر یازده نفر زنده و جور است. مگر بسیار خنک است. | No, all eleven are alive and well. But it is very cold. | White Road |
-| آن نفر شهری بالاپوشش را به بچه‌ام داد. از آن وقت یک گپ هم نزده. | That man from the city gave his coat to my boy. Since then he has not said a word. | White Road |
+| مرد شهری بالاپوشش را به بچه‌ام داد. حالا فقط نشسته و هیچ گپ نمی‌زند. | The man from the city gave his coat to my boy. Now he only sits there and says nothing. | White Road |
 | بگیرین، چای. احتیاط، داغ است. | Here, tea. Careful, it is hot. | White Road |
 | موتر را چطور می‌کشیم؟ | And how do we get the bus out? | White Road |
 | بیل می‌زنیم. بیل دوم کجاست؟ | We dig. Where is the second shovel? | White Road |
@@ -1616,7 +1616,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | بسیار نزدیک استی! یک بار دیگر کوشش کن. | You are so near! Try once more. | shahmama.ts |
 | روشنایی شهمامه | The Light of Shahmama | The Light of Shahmama |
 | روشنی را از صلصال به شهمامه ببر. | Carry the light from Salsal to Shahmama. | The Light of Shahmama |
-| از شام در تمام دره برق نیست. پروژکتور کار نمی‌کند. | The whole valley has no power since sunset. The projector does not work. | The Light of Shahmama |
+| از شام در تمام دره برق نیست. ماشینی که صلصال را با روشنایی نشان می‌دهد کار نمی‌کند. | The whole valley has no power since sunset. The machine that shows Salsal in light does not work. | The Light of Shahmama |
 | کار نیست. امشب درازترین شب سال است و صلصال چراغ‌های خود را دارد. | We do not need it. It is the longest night of the year, and Salsal has his lamps. | The Light of Shahmama |
 | شهمامه چی؟ | And Shahmama? | The Light of Shahmama |
 | او هیچ چراغ ندارد. از اینجا یک شعله برش ببر، پیاده، یک کیلومتر پهلوی صخره. | She has no lamps. Take her a flame from here, on foot, one kilometre along the cliff. | The Light of Shahmama |
@@ -1647,7 +1647,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پس بیا. چراغ‌های صلصال هنوز می‌سوزد. | Come back. Salsal's lamps are still burning. | The Light of Shahmama |
 | روشنی را نزدیک بیار. می‌خواهم هر دو دست را یکجا ببینم. | Bring the light nearer. I want to see the two hands together. | The Light of Shahmama |
 | هشت ساله بودم. آن بالا پتش کردم که کسی فروخته نتواند. | I was eight. I hid it up there so that nobody could sell it. | The Light of Shahmama |
-| و هیچ وقت به کسی نگفتین؟ | And you never told anybody? | The Light of Shahmama |
+| و در پنجاه سال به هیچ‌کس نگفتین کجاست؟ | And in fifty years you told nobody where it was? | The Light of Shahmama |
 | هیچ‌کس از خودش پرسان نکرد. همه فقط قیمتش را پرسان کردند. | Nobody asked me about it. They only asked about the price. | The Light of Shahmama |
 | نقاشی را ببینین. صلصال چراغ خود را به شهمامه می‌دهد. | Look at the painting. Salsal gives Shahmama his lamp. | The Light of Shahmama |
 | یا شهمامه به دست او می‌دهد! | Or she gives it to him! | The Light of Shahmama |
@@ -1660,6 +1660,13 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پیش پایش. و یکی دیگر برای هر کس که ناوقت می‌آید. | At her feet. And one more for everybody who comes late. | The Light of Shahmama |
 | مردم می‌گویند معنای نام صلصال این است: روشنی از تمام جهان می‌تابد. | People say that Salsal's name means: the light shines through the universe. | The Light of Shahmama |
 | امشب تا چایخانه مه می‌تابد. همین برای مه بس است. | Tonight it shines as far as my tea house. That is enough for me. | The Light of Shahmama |
+| شهمامه، ۱۳۵۲ | Shahmama, 1352 (1973): under the first photograph | The Old Photograph |
+| دره بامیان، ۱۳۵۲ | Bamyan valley, 1352 (1973): under a photograph | The Old Photograph |
+| صلصال، ۱۳۵۲ | Salsal, 1352 (1973): under a photograph | The Old Photograph |
+| تیله! | Push! | White Road |
+| ریسمان بسیار سخت است. گاز را ایلا کن! | The rope is too tight. Let go of the gas! | White Road |
+| ریسمان سست است | The rope is loose | White Road |
+| مرد موترنشین | Old man (the elder from the bus) | The Light of Shahmama |
 
 ### number plates
 
@@ -1795,6 +1802,81 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - در بازار، بدون ماموریت. داستان‌تان می‌ماند. : "In the bazaar, with no mission. Your story is kept." : under it
 - حالی ماموریت نیست. J سفر، کار و بازی را نشان می‌دهد. M نقشه را باز می‌کند. : "No mission now. J shows trips, work and games. M opens the map." : hint when free play begins
 - بیرون شدن از ماموریت : "Leave mission" : line in the pause menu
+- بامیان، پس از ماموریت‌های‌تان. : "Bamyan, after your missions." : under Free play on the page of Sangar
+- حالی ماموریت نیست. ماموریت بعدی در مینو است. : "No mission now. The next one is in the menu." : hint when free play of Sangar begins
+- ماموریت بعدی : "Next mission" : pause menu, under the name of the mission
+- کی سرگروه باشد؟ : "Who leads?" : question before a mission of Sangar
+- جان محسن، لطیف، رویا، علی : "Jan Mohsen, Latif, Roya, Ali" : the answers
+
+### Guide book (src/ui/guidedari.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| این طاق ۵۸ متر بلند است. پیکره ایستاده بودا که در آن تراشیده شده بود ۵۵ متر داشت و تا ویرانی‌اش در سال ۲۰۰۱ یکی از بلندترین‌های جهان بود. سوراخ‌های دیوار پشت را ببین: میخ‌های چوبی گل و کاه را نگاه می‌کرد، و چین‌های لباس از همان گل ساخته شده بود. | This niche is 58 metres high. The standing Buddha carved in it measured 55 metres and was one of the tallest in the world until it was destroyed in 2001. Look for the holes in the back wall: wooden pegs once held the mud and straw plaster that shaped the folds of the robe. | salsal |
+| در میدان باز پس برو تا تمام طاق در عکس بیاید. | Stand back on the open ground so the whole arch fits. | salsal, picture |
+| در طاق شرقی یک پیکره ایستاده بودا به بلندی ۳۸ متر بود. کاهی که در گل آن بود از قرن ششم است، چند ده سال پیش از پیکره کلان. زینه‌ها در داخل صخره از هر دو طرف تا برابر سر بالا می‌رود. | The eastern niche held a standing Buddha of 38 metres. Straw from its clay coat was dated to the sixth century, a few decades before the great one. Stairs cut inside the rock climb both sides to the level of the head. | shahmama |
+| آفتاب صبح داخل طاق را روشن می‌کند. | Morning sun lights the inside of the arch. | shahmama, picture |
+| بین دو طاق، راهبان صدها اتاق، تالار و زینه در صخره کندند. در بعضی اتاق‌ها هنوز نشان نقاشی‌های دیواری مانده. آزمایش‌هایی که در سال ۲۰۰۸ نشر شد در چند نقاشی روغن یافت. این‌ها از کهنه‌ترین نقاشی‌های روغنی جهان است. | Between the two niches monks cut hundreds of cells, halls and stairs into the cliff. Some rooms still show traces of wall paintings. Tests published in 2008 found drying oils in a few of them, among the oldest oil paintings known. | caves |
+| نزدیک‌نما کن: دهن سموچ‌ها در عکس نزدیک بهتر معلوم می‌شود. | Zoom in: the cave mouths look best in a tight frame. | caves, picture |
+| این صخره از سنگ‌های گرد است که در گل سخت گیر مانده، مثل میوه در شیرینی. آنقدر نرم است که با افزار دستی تراشیده می‌شود. باران و آب برف بدترین دشمن آن است و جرهای چقری را می‌سازد که از سرک می‌بینی. | The cliff is made of round pebbles held in hard clay, like fruit in a pudding. It is soft enough to carve with hand tools. Rain and melting snow are its worst enemies, and they cut the deep grooves you see from the road. | rock |
+| بین سال‌های ۲۰۰۴ و ۲۰۰۸ نزدیک ۱۰٬۰۰۰ توته از خاک زیر دو طاق بیرون شد. توته‌های کلان نمبر خورد و نگاه شد تا هیچ چیز گم نشود. دره از سال ۲۰۰۳ میراث جهانی است. | Between 2004 and 2008 about 10,000 fragments were recovered from the rubble under the two niches. The larger pieces were numbered and stored so that nothing is lost. The valley has been a World Heritage site since 2003. | store |
+| در ۷ جون ۲۰۱۵ برای یک شام پیکره‌ای که تنها از روشنایی بود طاق خالی را پر کرد. پیکره سه‌بعدی بود و مردم شهر برای دیدنش آمدند. به صخره دست نزدند. | On 7 June 2015 a figure made only of light filled the empty niche for one evening. It was projected in three dimensions, and people of the town came to watch. The rock was not touched. | light |
+| در شام عکس بگیر، وقتی طاق در پشت تاریک است. | Try it at dusk, with the niche dark behind. | light, picture |
+| در قرن یازدهم و دوازدهم سر این تپه یک شهر با دیوار و برج بود. لشکر چنگیز خان در سال ۱۲۲۱ آن را گرفت و شهر دیگر هیچ وقت آباد نشد. غلغله یعنی چیغ و فریاد. | A fortified city covered this hill in the eleventh and twelfth centuries. The army of Genghis Khan took it in 1221 and it was never rebuilt. The name is often translated as City of Screams. | gholghola |
+| آفتاب پایین دیگر روز دیوارهای شکسته را خوب نشان می‌دهد. | The low sun of late afternoon brings out the broken walls. | gholghola, picture |
+| از بالا تمام دره را می‌بینی: صخره با هر دو طاق، زمین‌ها، دریا و شهر. برج‌ها و دیوارها از هر طرف زینه زینه پایین می‌رفت. حالا تنها دیوارهای کلفت گلی و طاق‌ها مانده. | From the top you see the whole valley: the cliff with both niches, the fields, the river and the town. Watchtowers and walls stepped down the slope on every side. Only thick mud walls and arches are left. | gholtop |
+| طرف شمال‌غرب سیل کن: هر دو طاق در یک عکس می‌آید. | Look north-west: both niches fit in one picture. | gholtop, picture |
+| تکت برای مهمان‌ها ۳۰۰ افغانی بود. یک تکت برای طاق‌ها، شهر غلغله و شهر ضحاک در پایین دره بس بود. سنگ‌های سفید راه امن را نشان می‌دهد. سنگ سرخ یعنی پیش نرو. | Visitors have paid 300 afghani for a ticket. One ticket was good for the niches, Gholghola and the red city of Zohak further down the valley. Stones painted white mark the safe path, and red stones mean stay out. | tickets |
+| ککرک یک دره پهلویی است، نزدیک ۳ کیلومتر در جنوب‌شرق صخره کلان. بیشتر از صد سموچ کهنه در سنگ آن کنده شده. در یک طاق اینجا هم یک پیکره خردتر بودا ایستاد بود. در سال ۲۰۰۱ ویران شد و طاق خالی است. | Kakrak is a side valley about 3 km south-east of the great cliff, with more than a hundred old caves cut into the rock. A smaller standing Buddha once looked out from a niche here. It was destroyed in 2001 and the niche is empty. | kakrakniche |
+| آب این دره از کوه بابا می‌آید و پهلوی شهر به دریای بامیان می‌ریزد. پایین‌تر، در کنار دره، دو جای سموچ‌های کهنه راهبان است: قول اکرم و قلعه غمی. هر دو جزء میراث جهانی است. | The stream of this valley comes down from the Koh-e Baba range and meets the Bamyan river beside the town. Lower down, in the side of the valley, are two groups of old monks' caves, Qoul-i Akram and Kalai Ghamai, both part of the World Heritage site. | folady |
+| این اتاق‌ها از یک صومعه بودایی بود که در کنار دره فولادی کنده شده. بعضی جاها در دره چهار یا پنج منزل بالا می‌رود. در چند اتاق سقف مثل سقف چوبی تراشیده شده، چهارکنج در بین چهارکنج. | These rooms belonged to a Buddhist monastery dug into the slopes of the Foladi Valley. Some groups in the valley climb four or five storeys up the slope. In a few rooms the ceiling is carved like a wooden roof, with squares turned inside squares. | akram |
+| در اتاق‌هایی مثل این، توته‌های نقاشی دیواری از قرن پنجم تا نهم مانده است. معلوم نیست خود اتاق‌ها چه وقت کنده شده. این جا و قول اکرم جزء میراث جهانی دره بامیان است. | Pieces of wall painting survived in rooms like these, painted between the fifth and the ninth century. When the rooms themselves were dug is not known. Together with Qoul-i Akram they are part of the World Heritage site of the Bamyan valley. | ghamai |
+| این قلعه سر یک تپه تند بین دریای بامیان و دریای کالو است، ۱۵ کیلومتر در شرق شهر. فکر می‌کنند در قرن ششم یا هفتم ساخته شده و از قرن دهم تا سیزدهم باز محکم شده. در یک افسانه نامش از ضحاک پادشاه است. | This fortress stands on a steep hill between the Bamyan and Kalu rivers, 15 km east of the town. It is believed to have been founded in the sixth or seventh century, and it was fortified again between the tenth and the thirteenth. One of its legends names it after King Zuhak. | zuhak |
+| دریا از پهلوی زمین‌ها طرف شرق می‌رود. در بهار از آب برف پر و گل‌آلود است، و در آخر تابستان کم و پاک. آبش دور در شمال به دریای کندز می‌رسد. | The river runs east along the foot of the fields. In spring it is high and brown with melting snow, and in late summer it is shallow and clear. Its water ends far to the north, in the Kunduz river. | river |
+| به این جوی می‌گویند. بالاتر در دره از آب جدا می‌شود و تقریباً هموار می‌رود، پس آب خودش به هر زمین پایین‌تر می‌رسد. آب را به نوبت تقسیم می‌کنند. میرآب از آن نگاهبانی می‌کند و مزدش گندم یا کچالو است. | A ditch like this is called a jui. It leaves a stream higher up the valley and runs almost level, so gravity waters every field below it. The water is shared by turns, and the mirab who watches over it is paid in wheat or potatoes. | jui |
+| تقریباً همه چیز شهر سر همین یک سرک است، از شرق تا غرب. دکان‌ها دیوار به دیوار است و بعضی‌شان اول کانتینر بود. بازار کهنه تا سال‌های ۱۹۹۰ نزدیک صخره بود. | Almost everything in the town lies along this one road from east to west. The shops stand wall to wall, and some of them began as shipping containers. The older bazaar stood close to the cliff until the 1990s. | bazaar |
+| در بین سرک ایستاد شو تا سرک در عکس به طرف کوه برود. | Stand in the middle and let the street run to the hills. | bazaar, picture |
+| در چایخانه یک نان ساده نزدیک ۶۰ افغانی بود، و جای خو سر زمین هم در آن حساب بود. مهمان‌ها یک شیرینی در دهن می‌گیرند و چای را از سر آن می‌نوشند. | A tea house is called a chaikhana. A simple meal has cost about 60 afghani, and that included a place on the floor to sleep. Guests hold a sweet in the mouth and drink the tea over it. | teahouse |
+| نان در چند ثانیه در دیوار داغ تندور پخته می‌شود. در بعضی جاهای ولایت، فامیل‌ها خمیر را در خانه می‌کنند و به نانوا پیسه می‌دهند که بپزد. نان اول پیش از آفتاب‌برآمد بیرون می‌آید. | Naan is baked in seconds against the hot wall of a clay oven, the tandoor. In parts of the province families knead their dough at home and pay a baker to bake it. The first bread comes out before sunrise. | bakery |
+| در باغ‌های ولایت بامیان زردآلو، سیب، آلو و گیلاس می‌روید. تابستان وقت میوه تازه است. زردآلو را خشک هم می‌کنند، اول در آفتاب تیز و باز در سایه. | Orchards in Bamyan province grow apricots, apples, plums and cherries. Summer is the time for fresh fruit. Apricots are also dried, first in strong sun and then in the shade. | fruit |
+| بامیان در تمام افغانستان به کچالو نام دارد. در هوای خنک ۲٬۵۰۰ متر بلندی خوب می‌روید. دهقان‌ها کچالو را در چاه زیر خاک نگاه می‌کنند و وقتی نرخ بهتر شد می‌فروشند. | Bamyan is known all over Afghanistan for its potatoes. They grow well in the cool air at 2,500 metres. Farmers store them in pits under the earth and sell them when the price is better. | market |
+| دکان‌های خرد کتاب بین دکان‌های مصاله و سبزی است. برای قریه‌ها یک کتابخانه سر بایسکل هم بود: یک معلم با بایسکلش کتاب‌های اطفال را به آن‌ها می‌برد. | Small book shops stand among the spice and vegetable stalls. For the villages there has also been a library on two wheels: a teacher carried children's books to them on his bicycle. | books |
+| زن‌های بامیان خامک‌دوزی، نمد و گلیم می‌سازند و بعضی‌شان کار خود را در دکان خود می‌فروشند. برک یک تکه کلفت محلی است. از پشم اول بره بافته می‌شود و نم را نمی‌گذارد. | Women of Bamyan make embroidery, felt and flat-woven rugs, and some of them sell their work from their own shops. Barak, a thick local cloth, is woven from the first wool of lambs and keeps out the damp. | crafts |
+| در یک سروی سال ۲۰۱۱، از هر پنج خانه ولایت سه خانه چراغ آفتابی داشت. در جنوری ۲۰۱۴ یک دستگاه برق آفتابی به پیسه نیوزیلند به خانه‌های شهر برق داد. | In a survey of 2011 three out of five homes in the province used the sun for their lamps. In January 2014 a solar power system paid for by New Zealand began to supply homes in the town. | solar |
+| ورکشاپ‌ها در آخر شرقی بازار است، آنجا که سرک کابل می‌رسد. اینجا بسیار کم چیز دور انداخته می‌شود. آهنگر از فنر کهنه موتر تبر یا داس می‌سازد. | The workshops stand at the east end of the bazaar, where the road from Kabul comes in. Very little is thrown away here. A blacksmith can turn an old car spring into an axe or a sickle. | repair |
+| نام رسمی‌اش از سال ۲۰۱۱ نوی کابل بانک است. بسیار مامورهای دولت معاش خود را اینجا گرفته‌اند. یک افغانی صد پول است. | Since 2011 its official name has been New Kabul Bank. Many people who work for the government have collected their pay here. The afghani, the money of the country, is divided into 100 pul. | banks |
+| یک شفاخانه با نزدیک بیست بستر، سر سرک بازار. شفاخانه یعنی خانه شفا. | A hospital of about twenty beds on the bazaar road. The Dari word for hospital, shafakhana, means house of healing. | mahdi |
+| وقتی اداره صحی آغاخان در سال ۲۰۰۴ شفاخانه ولایت را گرفت، ۳۵ بستر داشت و ۱۵ بسترش در خیمه بود. در سال ۲۰۱۶ کار به شفاخانه نو با ۱۴۱ بستر رفت. دیوارهای کلفت شفاخانه نو از خاک کوبیده است، یک رقم ساختن کهنه این وطن. | When the Aga Khan health service took over the hospital of the province in 2004 it had 35 beds, 15 of them in a tent. In 2016 the work moved to a new hospital with 141 beds. The thick walls of the new one are rammed earth, an old local way to build. | oldhospital |
+| نام کلینیک از لقمان حکیم است، نفر دانای قصه‌های کهنه عربی و فارسی. حکیم هم به آدم دانا می‌گویند، هم به داکتر. | The clinic carries the name of Loqman the Wise, a figure of old Arabic and Persian stories. The word hakim means both a wise person and a doctor. | clinic |
+| پوهنتون در سال‌های ۱۹۹۰ در چند خانه گلی شروع شد. در سال ۲۰۰۴ با ۹۷ محصل، دختر و پسر، باز شروع کرد. جای کلان درس در کوه‌های مرکزی همین است. | The university began in the 1990s in a few mud houses. It opened again in 2004 with 97 students, women and men. It is the main place to study in the central highlands. | uni |
+| کمپس نو سر زمین بلند در جنوب شهر است، نزدیک میدان هوایی. تا سال ۲۰۲۱ هزاران دختر و پسر جوان در پوهنتون بامیان درس می‌خواندند. | The new campus stands on the high ground south of the town, near the airport. By 2021 thousands of young women and men were studying at Bamyan University. | newuni |
+| در ولایت‌های سرد سال مکتب از بهار تا زمستان است، چون صنف‌ها در زمستان بسیار خنک است. لباس مکتب پیراهن سیاه و چادر سفید بود. | In the cold provinces the school year runs from spring to winter, because the winter is too hard for most classrooms. The school uniform was a black dress with a white headscarf. | girls |
+| این مکتب با موسسه شهدا کار می‌کند. موسسه در سال ۱۹۸۹ ساخته شد و برای درس و صحت زن‌ها و اطفال افغان کار کرده است. | This school is linked with the Shuhada Organization. The group was founded in 1989 and has worked for the schooling and health of Afghan women and children. | sayedgirls |
+| این مرکز در سال ۲۰۰۹ باز شد تا اطفال بامیان، که بسیارشان یتیم استند، جای درس داشته باشند. اتاق کمپیوترش در سال ۲۰۱۱ آمد. | Ayenda means future. The centre opened in 2009 to give children of Bamyan, many of them orphans, a place to learn. Its computer room followed in 2011. | ayenda |
+| ترمینل دیوار سنگی و برنده سفید دارد و با پیسه جاپان ساخته شد. پیش رویش یک طاق خرد است، مثل طاق‌های صخره. | The terminal has stone walls and a white veranda and was built with money from Japan. In front of it stands a small arch in the shape of a niche. | airport |
+| سال‌های زیاد طیاره‌های خرد سر جغل پایین می‌شد. یک پروژه به پیسه جاپان آن را قیر کرد. نزدیک ۲٬۵۵۰ متر از بحر بلند است: یک میدان هوایی راستی کوهی. | For many years small planes landed here on gravel. A project paid for by Japan laid the asphalt. At about 2,550 metres above the sea it is a true mountain airfield. | runway |
+| یک زیارت خرد بین درخت‌های کهنه، بین سرک و صخره. مردم اینجا دم می‌گیرند و دعا می‌کنند، پس آرام راه برو. در عکس‌های کهنه همین درخت‌ها بالای زمین‌ها معلوم می‌شود. | A small shrine in a grove of old trees, between the road and the cliff. People come to rest and pray here, so walk quietly. Old photographs show the same trees above the fields. | yakhsoz |
+| مهمان‌ها پیش از دیدن جاهای کهنه به این دفتر می‌آمدند تا اجازه بگیرند. جمعه زیادتر بسته بود، پس کارشان را پیشتر در هفته خلاص می‌کردند. | Visitors came to this office for a permit before they toured the old sites. It was usually shut on Fridays, so travellers did their paperwork earlier in the week. | culture |
+| یک هوتل سر این تپه اتاق‌های گرد دارد، مثل خرگاه، با کاه‌گل. از برنده‌اش صخره در آن طرف دره روبرو معلوم می‌شود. نمد خرگاه راستی این رقم ساخته می‌شود: پشم تر را ساعت‌ها لوله می‌کنند تا به هم بچسبد. | A hotel on this hill has round guest rooms like yurts, plastered with mud. The terrace looks straight across the valley at the cliff. The felt of a real yurt is made by rolling wet wool for hours until it holds together. | yurts |
+| روشنایی آخر روز سر صخره، با زمین‌ها در پایین. | Late light on the cliff, with the fields below. | yurts, picture |
+| بامیان سر یک شاخه راه‌های کهنه تجارت بین هند، فارس و چین بود. تاجرها، زایرها و راهبان پیش از کوتل‌های بلند در دره دم می‌گرفتند. راهب چینی شوان‌زانگ در قرن هفتم از پیکره‌های کلان نوشته است. | Bamyan lay on a branch of the old trade routes between India, Persia and China. Traders, pilgrims and monks rested in the valley before the high passes. The Chinese monk Xuanzang wrote about the great figures in the seventh century. | silkroad |
+| هوتل سر راه شهر کهنه تپه است. برای مهمان‌هایش باغ دارد، که در این زمین خشک کم پیدا می‌شود. | The hotel stands on the way to the old hill city. It has a garden for its guests, a rare thing on this dry slope. | royal |
+| یک مهمان‌خانه و رستورانت نزدیک سرک بازار. نان را دور دسترخوان می‌خورند، تکه‌ای که سر زمین هموار می‌شود و همه از آن می‌خورند. | A guest house and restaurant just off the bazaar road. Meals are eaten around a dastarkhan, a cloth spread on the floor where all the food is shared. | highland |
+| رستورانت‌های اینجا قابلی می‌پزند، برنج با زردک و کشمش، و آشک، خمیر پر از گندنه. وقتی چای بس شد، گیلاست را چپه کن. | Restaurants here cook rice with carrots and raisins, called qabuli, and ashak, dumplings filled with leek. When you have had enough tea, turn your glass upside down. | safa |
+| بسیار فامیل‌های دهقان در قلعه زندگی می‌کردند، یک چهاردیواری گلی که هر طرفش سی قدم یا زیادتر بود. بعضی قلعه‌ها در کنج‌ها برج داشت. دیوارها باد خنک، گرگ و دزد را نمی‌گذاشت. | Many farm families lived inside a qala, a square fort of mud about thirty steps or more on each side. Some had a tower at the corners. The walls kept out cold wind, wolves and thieves. | qala |
+| خانه‌ها از همان خاک زیر پای‌شان ساخته شده. دیوار پخسه پخسه از گل بالا می‌رود، هر روز یک پخسه، و بام هموار گلی سر چوب سفیدار است. بام هر سال در ماه‌های خشک گل نو کار دارد. | The houses are built from the earth they stand on. Walls rise in layers of wet mud, one layer a day, and flat roofs of mud lie on poplar poles. Roofs need new mud every year, in the dry months. | sayedabad |
+| کوه دراز در جنوب کوه بابا است. بلندترین سرش، شاه فولادی، کمی از ۵٬۰۰۰ متر بلندتر است. برف تا تابستان در جرهایش می‌ماند و به جوی‌های دره آب می‌دهد. | The long range in the south is the Koh-e Baba. Its highest top, Shah Fuladi, is a little over 5,000 metres. Snow stays in its gullies into summer and feeds the streams of the valley. | baba |
+| سرک غرب به بندهای آبی بند امیر می‌رود، نزدیک ۷۵ کیلومتر دور و تقریباً ۴۰۰ متر بلندتر از شهر. با موتر برو، یا در مینی‌بوس یک جای بگیر. در زمستان بندها یخ می‌زند. | The road west leads to the blue lakes of Band-e Amir, about 75 km away and almost 400 metres higher than the town. Go by car, or ask for a seat in a minivan. In winter the lakes freeze over. | toamir |
+| در می ۲۰۰۹ بند امیر اولین پارک ملی افغانستان شد. نزدیک ۶۰۰ کیلومتر مربع کوه بلند و خشک دور بندها را گرفته است. نگهبان‌ها از آن نگاهبانی می‌کنند، و زیادتر از ۱۷۰ رقم پرنده اینجا دیده شده. | In May 2009 Band-e Amir became the first national park of Afghanistan. It covers about 600 square kilometres of high, dry mountains around the lakes. Rangers look after it, and more than 170 kinds of birds have been reported here. | park |
+| چقرترین بند است: می‌گویند نزدیک ۱۵۰ متر چقری دارد. قریه و قایق‌ها در لب همین بند است. از سر صخره‌ها که سیل کنی، آبی تیز در لب بند، جایی که آب کم است، فیروزه‌ای می‌شود. | The deepest of the lakes: a depth of about 150 metres has been reported. The village and the boats are on its shore. Seen from the cliffs, the deep blue ends in a thin turquoise rim where the water is shallow. | haibat |
+| از جای دیدن سر صخره تمام بند معلوم می‌شود. | The view point on the cliff looks over the whole lake. | haibat, picture |
+| این دیوار را آدم نساخته. آب از درزهای سنگ مواد معدنی می‌آورد. آنجا که آب تیز می‌شود، گیاه‌های خرد آبی کمک می‌کند تا این مواد سنگ شود. به آن تراورتین می‌گویند. سنگ لایه به لایه بلند شد تا بند شد. آبشارهایش پیشتر آسیاب‌ها را می‌چرخاند. | No people built this wall. The water carries dissolved minerals out of cracks in the rock. Where it begins to rush, small water plants help to turn them to stone, called travertine. Layer by layer the stone grew into a dam. Its waterfalls used to turn water mills. | haibatdam |
+| پایین دیوار ایستاد شو، آنجا که آب می‌ریزد. | Stand below the wall, where the water comes down. | haibatdam, picture |
+| بالاترین بند و بسیار کلان‌تر از دیگرها، تقریباً پنج کیلومتر مربع آب و ۲۸ متر چقر. دراز و پیچان است، مثل خود دره. از اینجا آب از سر بندهای سنگی از یک بند به بند دیگر می‌رود. | The uppermost lake and by far the largest, almost five square kilometres of water and 28 metres deep. It is long and winding and follows the bends of the valley. From here the water runs from lake to lake over one stone dam after the other. | zulfiqar |
+| یک بند خرد بین بند پودینه و بند کلان هیبت. نام هر بند از یک قصه کهنه است که می‌گوید بندها چطور ساخته شد. | Panir means cheese. It is a small lake between Pudina and the great lake Haibat. Each lake has a name out of an old story about how the dams were made. | panir |
+| پودینه یک گیاه خوشبو است. آب از ذوالفقار پایین می‌آید، در این بند که خردترین است آرام می‌شود، و از سر یک بند سنگی پست طرف پنیر می‌ریزد. | Pudina is wild mint. The water comes down from Zulfiqar, rests in this lake, the smallest of all, and falls over a low stone dam towards Panir. | pudina |
+| پایین‌ترین بند، کلان و آرام، با کوه‌های لچ و خاکی دورش. آبی که از آن می‌برآید دریای بلخ می‌شود و در شمال به دشت‌های بلخ می‌رود. | The lowest lake, wide and quiet, with bare pale mountains around it. The water that leaves it becomes the Balkh River and flows north to the plains of Balkh. | ghulaman |
+| نقشه باز امروز اینجا بند نشان نمی‌دهد، تنها زمین نمناک. در نوشته‌های کهنه هم یکی از بندها خشک گفته شده. | The open map shows no lake here today, only wet ground. Older descriptions already call one of the basins a dry lake bed. | qanbar |
 
 ### Goals, hints, buttons, menus and notes
 
@@ -2426,10 +2508,18 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | از (…) شروع می‌شود. | (…). It starts at the (…). | ui/book.ts |
 | در موتر بشین و {T} را بزن. مسافر از روی راه پیسه می‌دهد، و برای آرام راندن زیادتر. | Sit in a car and press T. Passengers pay by the distance, and more for a smooth ride. | ui/book.ts |
 | توته‌های یک کاسه آبی در جاهای کهنه، پل‌ها و قریه‌ها افتاده. هر کدام ۵۰ افغانی، و برای هر دوازده یک انعام. | Pieces of one blue bowl lie at old sites, bridges and villages. 50 afghani for each, and a reward for all twelve. | ui/book.ts |
+| (…) از (…) جا را دیدی، از (…) جا عکس گرفتی | n | ui/book.ts |
+| برای عکس خوب: (…) | tip | ui/book.ts |
+| هنوز اینجا نیامده‌ای. اول برو، باز این صفحه باز می‌شود. | tx | ui/book.ts |
 | سفر به (…) | Road trip to (…) | ui/index.ts |
 | خریطه، ژورنال و کتاب راهنما برای وقت بین ماموریت‌هاست. | Bag, journal and guide book are for the time between missions. | ui/menus.ts |
 | اول این را خلاص کن. | Finish this first. | ui/menus.ts |
 | اول با {X} از این بیرون شو. | Press X to leave this first. | ui/menus.ts |
+| یک خط را انتخاب کن، باز دکمه دلخواهت را بزن. کار Enter، Esc، تیرها و نمبرها بدل نمی‌شود. | Pick a line, then press the key you want for it. Enter, Esc, the arrows and the numbers keep their work. | ui/ownkeys.ts |
+| (…): یک دکمه را بزن. با Esc همان قسم می‌ماند. | (…): press a key. Esc leaves it as it is. | ui/ownkeys.ts |
+| هیچ چیز بدل نشد. | Nothing was changed. | ui/ownkeys.ts |
+| این دکمه نمی‌شود. یک دکمه دیگر یا Esc را بزن. | This key cannot be used. Press another one, or Esc. | ui/ownkeys.ts |
+| (…): حالا (…).(…) | (…) is now (…).(…) | ui/ownkeys.ts |
 | کلینیک لقمان حکیم | Loqman-i Hakim clinic | ui/places.ts |
 | کمپس جدید پوهنتون بامیان | The new campus | ui/places.ts |
 | گوروانا | Gorwana | ui/places.ts |
@@ -2492,10 +2582,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لشکر تاریک | the Dark Army | names |
 | سردار | Sardar | names |
 | قومندان قادر | Commander Qader | names |
+| جان محسن | Jan Mohsen | names |
 | لطیف | Latif | names |
+| رویا | Roya | names |
+| علی | Ali | names |
 | عنایت | Enayat | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
+| لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Latif's brother Enayat. Look for him in the police post, and bring back Kaka's rifle. | Latif's Roof |
 | لشکر تاریک عنایت، برادر لطیف را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست. | the Dark Army took Latif's brother Enayat to the police post. The town's rifles are there too. | Latif's Roof |
 | یازده شب پیش لشکر تاریک شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند. | Eleven nights ago the Dark Army took our town. They closed the school, and they forbid music. | Latif's Roof |
 | برادرم عنایت را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند. | And they took my brother Enayat. He is an engineer, and they want him to work for them. | Latif's Roof |
@@ -2553,17 +2647,44 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | خانه بلند | Tall house | Latif's Roof |
 | دور است. حلبی‌ساز، پوسته پولیس و هر کسی را که آنجا بیاید می‌بیند. | Far. He sees the tinsmith, the police post and everybody who comes there. | Latif's Roof |
 | لطیف را به خانه بلند روان کن | Send Latif up: tall house | Latif's Roof |
-| لطیف را به یک بام ببر | Take Latif to a roof | Latif's Roof |
-| {C} بی‌صدا رفتن. {Shift} صدا دارد. حلقه سبز: کسی صدایت را نمی‌شنود | C to creep. Shift is loud. Green ring: nobody hears you | Latif's Roof |
+| لطیف را به بام پست ببر | Take Latif to the low roof | Latif's Roof |
+| از آن بالا سرک را می‌بیند و در مخابره خبرت می‌کند | From up there he sees the road and warns you by radio | Latif's Roof |
+| لطیف را اینجا بالا کن، یا تا خانه بلند برو | Send Latif up here, or go on to the tall house | Latif's Roof |
+| از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند | From here he sees half of the way. From the tall house he sees the police post | Latif's Roof |
+| از نورافگن اول تیر شو | Get past the first searchlight | Latif's Roof |
+| پشت یک موتر یا دیوار باش تا نور تیر شود، باز پیش جنراتور برو | Wait behind a car or a wall until the light has gone by, then go to the generator | Latif's Roof |
 | تفنگ کاکا را پس بگیر | Take back Kaka's rifle | Latif's Roof |
 | در صندوق پهلوی اتاقک است | It lies in the crate beside the hut | Latif's Roof |
-| پوسته را نگاه کن | Hold the post | Latif's Roof |
-| با {RightClick} نشان بگیر، با {Click} فیر کن. سینه و سر، نفر را فوری می‌اندازد | Right click aims, left click shoots. Chest and head bring a man down at once | Latif's Roof |
-| برای موتر ماشیندار آماده شو | Get ready for the gun truck | Latif's Roof |
-| از شرق می‌آید. بالون گاز را به جایی ببر که موتر ایستاد می‌شود، یا پشت یک دیوار شو | It comes from the east. Carry the gas bottle to where it will stop, or find a wall | Latif's Roof |
+| پشت بوجی‌های ریگ برو | Get behind the sandbags | Latif's Roof |
+| پیره‌دارها از دو طرف سرک می‌آیند | The guards come from both sides of the road | Latif's Roof |
+| از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Beat the guards from behind the sandbags | Latif's Roof |
+| ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد | The clock above shows when the gun truck comes | Latif's Roof |
+| پیش از رسیدن موتر ماشیندار پشت یک دیوار شو | Get behind a wall before the gun truck comes | Latif's Roof |
+| از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت | It comes from the east. The clock above shows when | Latif's Roof |
 | موتر ماشیندار را ایستاد کن | Stop the gun truck | Latif's Roof |
-| وقتی ماشیندار را پر می‌کند، سر نفر را بزن؛ یا ماشین موتر را، یا بالون گاز پهلویش را | Shoot the gunner's head while he loads, or the engine, or the gas bottle beside it | Latif's Roof |
+| تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it loads, shoot at the engine in front | Latif's Roof |
+| طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Latif's Roof |
+| پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I climb up here. | Latif's Roof |
+| وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور. | When the light turns away from you, go. Keep close to the houses, as far as the generator. | Latif's Roof |
+| اگر نور آمد، پشت چیزی خم شو و شور نخور. | If the light comes, get down behind something and do not move. | Latif's Roof |
+| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر، و وقتی نور آمد صبر. | The police post is at the end of this road. From one cover to the next, and wait when the light comes. | Latif's Roof |
+| تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Latif's Roof |
+| کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody is still out there. I look over the sandbags and find him. | Latif's Roof |
+| پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود. | They hide behind the corners of the houses. Wait until one comes out. | Latif's Roof |
+| وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن! | Shoot at the engine, in front, while they load the gun! | Latif's Roof |
+| یا نفری را بزن که پشت ماشیندار ایستاد است. | Or shoot the man who stands behind the big gun. | Latif's Roof |
+| {C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند | {C} to crouch. The ring shows how far the guards hear you | Latif's Roof |
+| {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند | {2}: Latif puts out the street lamps for a while | Latif's Roof |
+| {3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد | Hold {3}, aim and let go: the guards go where the stone falls | Latif's Roof |
+| {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
+| {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
+| {R} تفنگ را پر می‌کند | {R} loads the rifle | Latif's Roof |
+| وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو. | When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight. | Latif's Roof |
+| اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
+| تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it loads. | Latif's Roof |
 | پوسته پولیس | Police post | Latif's Roof |
+| تفنگ کاکا | Kaka's rifle | Latif's Roof |
+| بوجی‌های ریگ | Sandbags | Latif's Roof |
 | تفنگ را بگیر | Take the rifle | Latif's Roof |
 | مرمی بگیر | Take bullets | Latif's Roof |
 | سیم بطری را بکش | Pull the battery cable | Latif's Roof |
@@ -2572,21 +2693,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بالون گاز | Gas bottle | Latif's Roof |
 | اینجا ایستاد می‌شود | It will stop here | Latif's Roof |
 | موتر ماشیندار | Gun truck | Latif's Roof |
-| خود را به پوسته پولیس برسان | Reach the police post | Latif's Roof |
-| اگر دلش را داری: سیم بطری پشت نورافگن را بکش. (…) از ۳ گل شد | If you dare: pull the battery cable behind a searchlight. (…) of 3 dark | Latif's Roof |
-| اگر دلش را داری: سیم بطری پشت نورافگن را بکش. ۱ از ۳ گل شد | If you dare: pull the battery cable behind a searchlight. 1 of 3 dark | Latif's Roof |
-| اگر دلش را داری: سیم بطری پشت نورافگن را بکش. false از ۳ گل شد | If you dare: pull the battery cable behind a searchlight. false of 3 dark | Latif's Roof |
-| پوسته پولیس | The police post | Latif's Roof |
-| دو پیره‌دار اینجا ایستاد استند. از پشت بیا و {E} را بزن، یا با یک سنگ دورشان کن. | Two guards stand here. Come from behind and press E, or lead them away with a stone. | Latif's Roof |
-| حلقه تو | Your ring | Latif's Roof |
-| نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند. وقتی یک صدای بلندتر صدایت را بپوشاند، سبز می‌شود. | It shows how far the guards can hear you. It turns green while something louder covers you. | Latif's Roof |
-| سنگ | A stone | Latif's Roof |
-| {3} را بگیر، نشان بگیر، ایلا کن. پیره‌دارها به جایی می‌روند که سنگ می‌افتد، و نورافگن‌ها هم آن طرف می‌گردند. | Hold 3, aim, let go. The guards go to where it falls, and the searchlights turn there. | Latif's Roof |
-| نورافگن | The searchlight | Latif's Roof |
-| هر کسی را که در نورش باشد می‌بیند. پشت چیزی شو، یا خم شو و شور نخور تا تیر شود. | It sees whoever stands in it. Get behind something, or get down and do not move until it has passed. | Latif's Roof |
-| اشاره دست | Arm signs | Latif's Roof |
-| لطیف دستت را می‌بیند. {2}: چراغ‌های سرک را برای مدتی گل می‌کند. {1}: حلبی‌ساز چکش می‌زند، اگر ترا ببیند. | Latif sees your arms. 2: he puts out the street lamps for a while. 1: the tinsmith hammers, if he can see you. | Latif's Roof |
-| {1}: حلبی‌ساز چکش می‌زند. {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند. | 1: the tinsmith hammers. 2: Latif puts out the street lamps for a while. | Latif's Roof |
+| خود را به پوسته پولیس برسان | Get to the police post | Latif's Roof |
+| دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن | Two guards stand there. Come up from behind, or lead them away with a stone | Latif's Roof |
+| از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن | Go from cover to cover. Wait when a light comes | Latif's Roof |
+| پیکپ نورافگن | The pickup with the light | Latif's Roof |
+| سیم پشتش را بکش، باز این نورافگن بیخی گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
 | … ترا دید | (: it sees you | Latif's Roof |
 | دو نفر برای دیدن می‌آید. از آنجا دور شو. | Two men come to look. Do not be there. | Latif's Roof |
 | undefined ترا دید | undefined: it sees you | Latif's Roof |
@@ -2617,7 +2728,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ۱ تا کار می‌کند. | Each pickup that still runs brings two more. 1 still runs. | Latif's Roof |
 | false پیره‌دار می‌آید | false guards are coming | Latif's Roof |
 | هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید. | None of their pickups runs any more. Nobody else comes. | Latif's Roof |
-| سنگر دیواری است که از پشتش می‌جنگی، مثل این بوجی‌های ریگ. هر بار دو نفر فیر می‌کنند. کمان زرد نشان می‌دهد کی نشان می‌گیرد. {R} تفنگ را پر می‌کند. | A sangar is a wall you fight from, like these sandbags. Two of them shoot at a time. A yellow arc shows who takes aim. R loads. | Latif's Roof |
 | مرمی کم مانده | Few bullets left | Latif's Roof |
 | در صندوق پهلوی اتاقک زیادتر است. | There are more in the crate beside the hut. | Latif's Roof |
 | بالون گاز | The gas bottle | Latif's Roof |

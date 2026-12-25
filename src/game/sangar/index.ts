@@ -23,18 +23,22 @@ export class Tale {
   /** For the test robot. */ steps(id: string) { return SANGAR.find((m) => m.id === id)?.steps ?? []; }
   open(m: TaleMission) { return m.needs.every((n) => this.isDone(n) || !SANGAR.some((q) => q.id === n)); }
   /** The checkpoint, if this build still has that place. */
-  private get at() { const a = this.data.at, m = a && SANGAR.find((q) => q.id === a.id), step = m ? m.steps.findIndex((s) => s.id === a!.step && s.back) : -1; return m && step >= 0 ? { m, step, keep: a!.keep } : null; }
+  private get at() { const a = this.data.at, m = a && SANGAR.find((q) => q.id === a.id), step = m ? m.steps.findIndex((s) => s.id === a!.step && s.back) : -1; return m && step >= 0 ? { m, step, hero: a!.hero, keep: a!.keep } : null; }
   get line() { const m = this.next, a = this.at; return a?.step ? `In the middle of ${m.title}` : this.isDone(m.id) ? `${m.title}, once more` : this.data.done.length ? `Next: ${m.title}` : `A new story: ${m.title}`; }
   get next(): TaleMission { return this.at?.m ?? SANGAR.find((m) => !this.isDone(m.id) && this.open(m)) ?? SANGAR[0]; }
   /** The step where it goes on, and what was kept there. */
-  get from() { return this.at ?? { m: this.next, step: 0, keep: undefined }; }
-  /** Who leads this mission: the player's choice, where the mission allows it. */
-  leader(m: Mission): HeroId { const h = m.heroes ?? []; return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan'); }
+  get from() { return this.at ?? { m: this.next, step: 0, hero: undefined, keep: undefined }; }
+  /** Who can lead this mission now: those it allows who have joined. A captive leads only what is already behind the team. */
+  leads(m: Mission): HeroId[] { const h = m.heroes ?? ['jan'], t = this.data.team, l = h.filter((k) => t[k] === 'with' || (t[k] === 'captive' && this.isDone(m.id))); return l.length ? l : h.slice(0, 1); }
+  /** Whom the player can choose between before a mission; nobody when it goes on from a checkpoint. */
+  choice(id?: string): HeroId[] { const f = this.from, m = id ? SANGAR.find((q) => q.id === id) : f.step ? undefined : f.m, l = m ? this.leads(m) : []; return l.length > 1 ? l : []; }
+  choose(h: HeroId) { this.data.hero = h; this.save(); }
+  leader(m: Mission): HeroId { const h = this.leads(m); return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan'); }
   keysOf(m: Mission = this.next): Row[] { return m.keys ?? []; }
   /** For the menu, in the order of the story. */
   get list() { return SANGAR.map((m) => ({ id: m.id, title: m.title, dari: m.dari, city: m.city, hint: m.hint, done: this.isDone(m.id), open: this.isDone(m.id) || this.open(m) })); }
   /** A mission played again does not push out the checkpoint of one he has not finished. */
-  keepAt(m: Mission, step: number, keep: unknown) { const a = this.at; if (a && a.m.id !== m.id && this.isDone(m.id) && !this.isDone(a.m.id)) return; this.data.at = { id: m.id, step: m.steps[step].id, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined }; this.save(); }
+  keepAt(m: Mission, step: number, keep: unknown, hero: HeroId) { const a = this.at; if (a && a.m.id !== m.id && this.isDone(m.id) && !this.isDone(a.m.id)) return; this.data.at = { id: m.id, step: m.steps[step].id, hero, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined }; this.save(); }
   /** Only the first time changes the country: a mission played again is a memory. */
   pass(m: Mission) { if (!this.isDone(m.id)) { this.data.done.push(m.id); change(this.data, m.brings); } if (this.data.at?.id === m.id) delete this.data.at; this.save(); }
   reset() { this.data = blank(); this.save(); }
