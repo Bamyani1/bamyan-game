@@ -28,7 +28,7 @@ export class Donkey extends Act { sight = 110;
   private d(x: number, y: number, z: number, out: THREE.Vector3) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return out.set(this.pos.x + x * c + z * s, this.pos.y + y, this.pos.z - x * s + z * c); }
   private slot(l: Load, out: THREE.Vector3) { return this.d(l.side * 0.36, 0.52, -0.02, out); }
 
-  begin() { this.lead = this.ride = false; this.pat = -1; this.trail = []; this.far = 0; this.g.ui.mark({ id: 'donkey', pos: () => this.d(0, 1.3, 0, _c), kind: 'objective' }); if (Math.hypot(this.rider.position.x - this.spot.x, this.rider.position.z - this.spot.z) < 12) void this.g.ui.say('The donkey man', this.paid ? 'He likes you. He does not like many people.' : 'Two sacks for the grocer. Walk in front, he follows. Never shout at him, he shouts back.', undefined, 4); }
+  begin() { this.lead = this.ride = false; this.pat = -1; this.trail = []; this.far = 0; this.g.ui.mark({ id: 'donkey', pos: () => this.d(0, 1.3, 0, _c), kind: 'objective' }); if (Math.hypot(this.rider.position.x - this.spot.x, this.rider.position.z - this.spot.z) < 12) void this.g.ui.say('The donkey man', this.paid ? ['The donkey likes you. He does not like many people.', 'خر تو را خوش دارد. هر کس را خوش ندارد.'] : ['Bring these two sacks to the grocer. Walk in front and the donkey follows you.', 'این دو بوجی را به دکاندار ببر. تو پیش برو، خر از پشتت می‌آید.'], undefined, 4); }
   keep(p: THREE.Vector3) { return p.distanceTo(this.pos) < 60; }
   private get rider() { return this.L.hero; }
   idle(dt: number, d: number) { if (d < 90 || this.left) this.step(dt, 0, null); }
