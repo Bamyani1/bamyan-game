@@ -4,14 +4,14 @@ import { SOLID } from '../core/physics';
 import { lamp, onRoad, outside, phone, raise, relic, sack, spot, vec, via } from './kit';
 import { item } from './life/things';
 import type { Beat, Mission, Run } from './run';
-const N = 'Jan Mohsen', K = 'Kaka Qurban', Z = 'Ustad Zahra', B = 'Basir', D = 'Dalal';
-const kaka = (m: Run, w: string, anim?: string, dx = 0, dz = 0) => m.person('kaka', 'elder_man', K, w, { anim, dx, dz });
+export const N = 'Jan Mohsen', K = 'Kaka Qurban', Z = 'Ustad Zahra', B = 'Basir', D = 'Dalal';
+export const kaka = (m: Run, w: string, anim?: string, dx = 0, dz = 0) => m.person('kaka', 'elder_man', K, w, { anim, dx, dz });
 /** Two people talking: cuts between them. */
-const two = (m: Run, a: () => V3, b: () => V3, sit = false, /** both of them from the other side: where a window stands in between */ round = false) => { const h = sit ? 1.0 : 1.62, l = sit ? 0.85 : 1.48; const over = (p: V3, q: V3, s: number) => { const yaw = Math.atan2(q.x - p.x, q.z - p.z); return m.shot(p, yaw, { az: 0.42 * s, d: 1.75, h, look: l, fov: 36, to: 0.05 * s, push: 0.12 }); }; return { a: () => over(a(), b(), 1), b: () => over(b(), a(), -1), both: () => { const p = a(), q = b(), c = p.clone().lerp(q, 0.5), k = round ? -1 : 1; return m.shot(c, Math.atan2(q.x - p.x, q.z - p.z) + (k * Math.PI) / 2, { az: 0.25 * k, to: 0.06 * k, d: Math.max(3.6, p.distanceTo(q) * 1.35), h: h + 0.35, look: l - 0.15, fov: 42, push: 0.35 }); } }; };
-const face = (m: Run, n: Npc) => { const p = m.g.player; n.faceTo(p.position); };
+export const two = (m: Run, a: () => V3, b: () => V3, sit = false, /** both of them from the other side: where a window stands in between */ round = false) => { const h = sit ? 1.0 : 1.62, l = sit ? 0.85 : 1.48; const over = (p: V3, q: V3, s: number) => { const yaw = Math.atan2(q.x - p.x, q.z - p.z); return m.shot(p, yaw, { az: 0.42 * s, d: 1.75, h, look: l, fov: 36, to: 0.05 * s, push: 0.12 }); }; return { a: () => over(a(), b(), 1), b: () => over(b(), a(), -1), both: () => { const p = a(), q = b(), c = p.clone().lerp(q, 0.5), k = round ? -1 : 1; return m.shot(c, Math.atan2(q.x - p.x, q.z - p.z) + (k * Math.PI) / 2, { az: 0.25 * k, to: 0.06 * k, d: Math.max(3.6, p.distanceTo(q) * 1.35), h: h + 0.35, look: l - 0.15, fov: 42, push: 0.35 }); } }; };
+export const face = (m: Run, n: Npc) => { const p = m.g.player; n.faceTo(p.position); };
 /** On a cut: Jan Mohsen stands `gap` metres away from someone, where the way is free, so that he does not hide them. */
-const apart = (m: Run, n: Npc, gap: number) => { const g = m.g, p = g.player.position, q = n.position, a0 = Math.atan2(p.x - q.x, p.z - q.z), eye = vec({ x: q.x, y: q.y + 1.2, z: q.z }); for (const t of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const a = a0 + t, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), x = q.x + d.x * gap, z = q.z + d.z * gap, y = g.world.floorAt(x, z, q.y + 1); if (Math.abs(y - q.y) > 0.7 || g.physics.raycast(eye, d, gap + 0.5, SOLID)) continue; g.player.teleport(x, z, a + Math.PI, y); break; } n.faceTo(g.player.position); n.yaw = Math.atan2(g.player.position.x - q.x, g.player.position.z - q.z); };
-const turn = (m: Run, to: V3) => { const p = m.g.player; const y = Math.atan2(to.x - p.position.x, to.z - p.position.z); p.teleport(p.position.x, p.position.z, y, p.position.y); };
+export const apart = (m: Run, n: Npc, gap: number) => { const g = m.g, p = g.player.position, q = n.position, a0 = Math.atan2(p.x - q.x, p.z - q.z), eye = vec({ x: q.x, y: q.y + 1.2, z: q.z }); for (const t of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const a = a0 + t, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), x = q.x + d.x * gap, z = q.z + d.z * gap, y = g.world.floorAt(x, z, q.y + 1); if (Math.abs(y - q.y) > 0.7 || g.physics.raycast(eye, d, gap + 0.5, SOLID)) continue; g.player.teleport(x, z, a + Math.PI, y); break; } n.faceTo(g.player.position); n.yaw = Math.atan2(g.player.position.x - q.x, g.player.position.z - q.z); };
+export const turn = (m: Run, to: V3) => { const p = m.g.player; const y = Math.atan2(to.x - p.position.x, to.z - p.position.z); p.teleport(p.position.x, p.position.z, y, p.position.y); };
 
 /* 1 */
 const chai: Mission = {
@@ -56,16 +56,16 @@ const chai: Mission = {
   ],
 };
 /** Ends the mission when its vehicle is wrecked. */
-function carWatch(m: Run, v: Vehicle, why: string) { m.each(() => { if (v.dead || v.health <= 0) m.fail(why); }); }
+export function carWatch(m: Run, v: Vehicle, why: string) { m.each(() => { if (v.dead || v.health <= 0) m.fail(why); }); }
 
 /** Heading of the first stretch of a route, so that cars start the right way round. */
-const aim = (p: [number, number][], yaw: number) => { const q = p.find((o) => Math.hypot(o[0] - p[0][0], o[1] - p[0][1]) > 20); return q ? Math.atan2(q[0] - p[0][0], q[1] - p[0][1]) : yaw; };
+export const aim = (p: [number, number][], yaw: number) => { const q = p.find((o) => Math.hypot(o[0] - p[0][0], o[1] - p[0][1]) > 20); return q ? Math.atan2(q[0] - p[0][0], q[1] - p[0][1]) : yaw; };
 
 /* 2 */
 /** Sacks in the bed, each with its own place. */
-class Load {
+export class Load {
   on: THREE.Object3D[] = []; loose: { o: THREE.Object3D; v: V3; spin: V3 }[] = []; coming: { o: THREE.Object3D; from: V3; q: THREE.Quaternion; to: V3; q1: THREE.Quaternion; t: number }[] = []; cool = 0; lost = 0; onLose = () => {};
-  constructor(private m: Run, public car: Vehicle) { m.after(() => { for (const o of this.on) o.removeFromParent(); for (const l of this.loose) l.o.removeFromParent(); }); m.each((dt) => this.tick(dt), true); }
+  constructor(protected m: Run, public car: Vehicle) { m.after(() => { for (const o of this.on) o.removeFromParent(); for (const l of this.loose) l.o.removeFromParent(); }); m.each((dt) => this.tick(dt), true); }
   add(o: THREE.Object3D) { const i = this.on.length, r = i % 2, k = i >> 1; /* out of his hands it goes in over the side */ const near = !!o.parent && o.getWorldPosition(new THREE.Vector3()).distanceTo(this.car.position) < 5; if (near) { this.car.cargo.updateWorldMatrix(true, false); this.car.cargo.attach(o); } const from = o.position.clone(), q = o.quaternion.clone(); o.removeFromParent(); this.car.cargo.add(o); o.position.set(r ? 0.3 : -0.3, k > 1 ? 0.27 : 0.02, k > 1 ? -0.06 : 0.3 - k * 0.68); o.rotation.set(0, (i * 1.7) % 0.35, 0); if (near) { this.coming.push({ o, from, q, to: o.position.clone(), q1: o.quaternion.clone(), t: 0 }); o.position.copy(from); o.quaternion.copy(q); } this.on.push(o); this.m.g.audio.play('potatoes', { pos: this.car.position, vol: 0.8 }); }
   drop(power: number) {
     if (this.cool > 0 || !this.on.length) return; this.cool = 5; this.coming = []; const o = this.on.pop()!; const g = this.m.g, w = o.getWorldPosition(new THREE.Vector3()), q = o.getWorldQuaternion(new THREE.Quaternion()); o.removeFromParent(); g.scene.add(o); o.position.copy(w); o.quaternion.copy(q); const s = this.car.speed, y = this.car.yaw, k = Math.random() < 0.5 ? 1 : -1; this.loose.push({ o, v: new THREE.Vector3(Math.sin(y) * s * 0.55 + Math.cos(y) * 2.4 * k, 3 + Math.min(2, power), Math.cos(y) * s * 0.55 - Math.sin(y) * 2.4 * k), spin: new THREE.Vector3(3 * k, 1, 4) }); this.lost++; g.audio.play('sack', { pos: w }); this.onLose();
@@ -76,7 +76,7 @@ const pickup = (m: Run) => m.cars.get('hilux')!;
 const bed = (m: Run) => () => { const v = pickup(m); return new THREE.Vector3(v.position.x - Math.sin(v.yaw) * 2.9, v.position.y, v.position.z - Math.cos(v.yaw) * 2.9); };
 /** The rear half of the pickup, where a sack goes in over the side or the tailgate: its nearest point. */
 const rear = (m: Run) => { const o = new THREE.Vector3(); return () => { const v = pickup(m), p = m.g.player.position, s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = p.x - v.position.x, dz = p.z - v.position.z, f = Math.max(-2.5, Math.min(-0.5, dx * s + dz * c)), l = Math.max(-0.85, Math.min(0.85, dx * c - dz * s)); return o.set(v.position.x + s * f + c * l, v.position.y, v.position.z + c * f - s * l); }; };
-const SACKS = 6, PAINT = 0xcfcabc; /* Kaka's pickup is the same one in every mission */
+const SACKS = 6; export const PAINT = 0xcfcabc; /* Kaka's pickup is the same one in every mission */
 const fresh = (m: Run, w: Parameters<Run['car']>[2], n: number) => { const v = m.car('hilux', 'hilux', w, { keep: true, health: 100, color: PAINT }); const L = (m.data.load = new Load(m, v)); for (let i = 0; i < n; i++) L.add(sack()); return L as Load; };
 const kachalu: Mission = {
   id: 'kachalu', title: 'Kachalu', dari: 'کچالو', sub: 'Potatoes do not like speed bumps.', at: 'potato_field', hour: 9.2, traffic: 0.35, ambient: 0.8, heat: false, pay: 0,
@@ -166,7 +166,7 @@ const FAR: [string, string, string?][] = [[B, 'They are getting smaller!', 'دو
 /** The thieves' pickup: a blue that stands out from dust and fields. */
 const THIEF = 0x1f4f8f;
 /** Basir on the seat beside the driver. */
-const mate = (m: Run, v: Vehicle) => { const c = v as unknown as { mate: boolean }; c.mate = true; m.after(() => (c.mate = false)); };
+export const mate = (m: Run, v: Vehicle) => { const c = v as unknown as { mate: boolean }; c.mate = true; m.after(() => (c.mate = false)); };
 const dust: Mission = {
   id: 'dust', title: 'Dust', dari: 'خاک باد', sub: 'Do not lose them.', at: 'big_base', hour: 14.9, traffic: 0.45, ambient: 0.6, heat: false, next: 'gholghola', pay: 0,
   steps: [
@@ -199,7 +199,7 @@ const dust: Mission = {
 /* 5 */
 const WATCH: [string, string?][] = [['Who is there?', 'کی آنجاست؟'], ['Stop! You!', 'ایستاد شو!'], ['The driver! Get him!', 'بگیریدش!']];
 /** On a cut: on his feet again at once, whatever the last blow did to him. */
-const upright = (n: Npc) => { const q = n as unknown as { downT: number; stun: number; kx: number; kz: number; rig: { stop(u?: boolean, fade?: number): void } | null }; if (n.down) return; q.downT = q.stun = q.kx = q.kz = 0; void n.play(null); q.rig?.stop(undefined, 0.01); };
+export const upright = (n: Npc) => { const q = n as unknown as { downT: number; stun: number; kx: number; kz: number; rig: { stop(u?: boolean, fade?: number): void } | null }; if (n.down) return; q.downT = q.stun = q.kx = q.kz = 0; void n.play(null); q.rig?.stop(undefined, 0.01); };
 /** A guard with eyes, ears and a short round. */
 function guards(m: Run) {
   const g = m.g, P = g.player, eye = new THREE.Vector3(), chest = new THREE.Vector3(), dir = new THREE.Vector3(); const crew: { n: Npc; post: ReturnType<typeof spot>; sus: number; t: number; look: number; walk: boolean }[] = []; let top = 0;

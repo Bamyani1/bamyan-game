@@ -67,6 +67,8 @@ export interface PlayerApi {
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
   readonly crouching: boolean;
+  /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
+  mount: { walk: number; run: number; turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null;
   setControl(on: boolean): void;
   /** Plays a clip from anims.glb. Resolves at the end of a one-shot, at once for loops. null returns to locomotion. */
   play(clip: string | null, opts?: { loop?: boolean; upper?: boolean; speed?: number }): Promise<void>;
@@ -79,7 +81,7 @@ export interface PlayerApi {
 }
 
 export type NpcModel = 'elder_man' | 'man_a' | 'man_b' | 'man_c' | 'woman_a' | 'woman_b' | 'woman_c' | 'boy' | 'looter_a' | 'looter_b' | 'police' | 'hero';
-export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean }
+export interface NpcSpawn { model: NpcModel; x: number; z: number; y?: number; yaw?: number; id?: string; name?: string; anim?: string; health?: number; /** story NPCs never despawn and are not scared off */ story?: boolean; /** which of the clothes and faces of this model, see LOOKS in person.ts; 0 is the plain one */ look?: number }
 export interface Npc {
   id: string; name: string; model: NpcModel; root: THREE.Object3D;
   position: V3; yaw: number; health: number; down: boolean; hostile: boolean;
@@ -104,9 +106,13 @@ export interface NpcApi {
 export type VehicleKind = 'corolla' | 'taxi' | 'hilux' | 'police' | 'van' | 'truck' | 'motorbike' | 'zarang';
 export interface VehicleSpawn { x: number; z: number; y?: number; yaw?: number; color?: number; id?: string; locked?: boolean; health?: number; story?: boolean; /** body on the same base: wagon, jeep, minibus, jingle, tanker, cargo, tractor, bicycle */ look?: string }
 export interface VehicleAi {
-  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. */
+  /** 'path' drives waypoints; 'flee' runs along waypoints and reacts to the player; 'chase' hunts the target; 'park' stops. `speed` of 'path' may get less while he drives, never more than at the start. */
   mode: 'path' | 'flee' | 'chase' | 'park';
   points?: [number, number][]; loop?: boolean; speed?: number; target?: () => V3;
+  /** flee only: a race rider. Never waits for the player, rides round people and slower riders. grip: 1 = brakes as late as a careful thief, lane: metres right of the middle. `speed` and these may change while he rides. */
+  race?: { grip: number; lane: number };
+  /** path only: goes round slow ones in front, a bicycle or a donkey cart, when nobody comes the other way. */
+  passes?: boolean;
 }
 export interface Vehicle {
   id: string; kind: VehicleKind; root: THREE.Object3D; body: RAPIER.RigidBody; /** the body it wears, see VehicleSpawn.look */ look?: string; /** no engine: bicycles */ mute?: boolean;
@@ -137,7 +143,7 @@ export interface VehiclesApi {
   route(from: V3, to: V3): [number, number][];
 }
 
-export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
 export interface UiApi {
   prompt(text: string | null, key?: string): void;
   objective(text: string | null, detail?: string): void;
@@ -149,6 +155,8 @@ export interface UiApi {
   /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: string, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; key?: string; secs?: number }): Promise<void>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
+  /** One big word in the middle for a moment: 3, 2, 1, go. */
+  count(text: string, secs?: number): void;
   meter(label: string | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
   letterbox(on: boolean): void;
@@ -156,8 +164,16 @@ export interface UiApi {
   readonly blocking: boolean;
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
   reset(): void;
+  /** Other words for the line that is on the screen now. */
+  reword(text: string, dari?: string): void;
   /** Empties the subtitle queue; pending lines resolve. */
   hush(): void;
+  /** Something laid over the view, under everything else on the screen. null takes it away. */
+  over(e: HTMLElement | null): void;
+  /** The map in the corner; off where nobody could read one. A new mission has it back. */
+  chart(on: boolean): void;
+  /** The frame of the raised camera turns gold when the picture would be right. */
+  photoGood(good: boolean): void;
   /** Shutter flash and a print of the current frame. */
   /** the flash, a print in the corner and a picture in the album; place: its page in the guide book */ snap(caption: string, place?: string): void;
   /** Full credits roll; resolves at the end or when skipped. */
@@ -182,6 +198,10 @@ export interface AudioApi {
 export interface HeritageApi {
   /** 0 off .. 1 full: the light projection of Salsal in the big niche (finale). */
   setProjection(v: number): void;
+  /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
+  old(on: boolean): Promise<void>;
+  /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
+  lantern(on: boolean): { pos: V3; k: number } | null;
 }
 
 export interface Events {
