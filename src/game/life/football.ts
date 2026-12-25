@@ -7,6 +7,7 @@ import type { Spot } from '../kit';
 import { Act, type Info } from './act';
 import { Hands, V, clamp } from './hands';
 import { football, mesh } from './things';
+import type { Pair } from '../../core/read';
 /** The boys' field across the town's pitch: half length along x, half width along z, half goal, bar height. The pitch lies at an angle, so the game is
     worked out in its own frame (turned by TURN about the centre) and only what the world sees is turned back. */
 const HL = 27, HW = 17, GW = 3.6, GH = 2.4, KICK = 0.46, HIT = 0.55, WIN = 5, _v = new THREE.Vector3(), _w = new THREE.Vector3(); let CX = 35, CZ = -345, TURN = 0, TC = 1, TS = 0;
@@ -18,7 +19,7 @@ const goalX = (side: number) => CX + (side ? HL : -HL), sgn = (side: number) => 
 /** Heights of the boys against the model. */ const TALL = [1.06, 0.9, 1.1, 0.95, 1.02];
 const flat = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Football extends Act { sight = 200;
-  info: Info = { id: 'football', title: 'Football with the boys', dari: 'فوتبال', icon: 'ball', note: 'Three against three across the pitch. First to five goals.', hours: [8, 19.5] }; locks = false; r = 9; room: [number, number] = [22, 0];
+  info: Info = { id: 'football', title: 'Football with the boys', dari: 'فوتبال با بچه‌ها', icon: 'ball', note: 'Three against three across the pitch. First to five goals.', hours: [8, 19.5] }; locks = false; r = 9; room: [number, number] = [22, 0];
   private ball: RAPIER.RigidBody | null = null; private bm: THREE.Mesh | null = null; private bp = new THREE.Vector3(); /** the ball in the world */ private wp = new THREE.Vector3(); private bv = new THREE.Vector3(); private men: Man[] = []; private me: Man | null = null; private owner: Man | null = null; private last: Man | null = null; private hold = 0; private only: { side: number; t: number } | null = null; private score = [0, 0]; private wait = 0; private charge = -1; private y = 9; private over = 0; private clock = 0; private away = 0;
   find(): Spot { const a = this.g.world.anchor('football_centre', CX, CZ); CX = a.x; CZ = a.z; TURN = a.yaw ? a.yaw + Math.PI / 2 : 0; TC = Math.cos(TURN); TS = Math.sin(TURN); return { x: a.x, z: a.z, y: this.g.world.heightAt(a.x, a.z), yaw: TURN - Math.PI / 2 }; }
   label() { return 'Join the football'; }
@@ -38,7 +39,7 @@ export class Football extends Act { sight = 200;
   private coat: { m: THREE.MeshStandardMaterial; map: THREE.Texture | null; c: THREE.Color }[] = [];
   /** Jan Mohsen plays in his team's colour. */
   private wear(on: boolean) { for (const q of this.coat) { q.m.map = q.map; q.m.color.copy(q.c); q.m.needsUpdate = true; } this.coat = []; if (!on) return; const seen = new Set<THREE.Material>(); for (const s of [...(this.L.hero.rig?.full ?? []), ...(this.L.hero.rig?.low ?? [])]) for (const m of [s.material].flat() as THREE.MeshStandardMaterial[]) if (/vest|coat/i.test(m.name) && !seen.has(m)) { seen.add(m); this.coat.push({ m, map: m.map, c: m.color.clone() }); m.map = null; m.color.set(0xb0701c); m.needsUpdate = true; } }
-  begin() { this.wear(true); this.score = [0, 0]; this.over = 0; this.clock = 0; this.charge = -1; this.me = { p: null, side: 0, keeper: false, home: [CX + 3, CZ - 2], pos: inn(V(0, 0, 0), this.g.player.position), vel: innV(V(0, 0, 0), this.g.player.velocity), kick: null, think: 0, wide: 1, face: V(0, 0, 0), block: 0 }; this.kickoff(0); this.g.player.camera.yaw = TURN - Math.PI / 2; this.g.ui.mark({ id: 'ball', pos: () => this.wp, kind: 'objective' }); void this.g.ui.say('Boy', 'You are with us! Shoot at the goal in front of you!', 'بیا، بازی کنیم!', 3); }
+  begin() { this.wear(true); this.score = [0, 0]; this.over = 0; this.clock = 0; this.charge = -1; this.me = { p: null, side: 0, keeper: false, home: [CX + 3, CZ - 2], pos: inn(V(0, 0, 0), this.g.player.position), vel: innV(V(0, 0, 0), this.g.player.velocity), kick: null, think: 0, wide: 1, face: V(0, 0, 0), block: 0 }; this.kickoff(0); this.g.player.camera.yaw = TURN - Math.PI / 2; this.g.ui.mark({ id: 'ball', pos: () => this.wp, kind: 'objective' }); void this.g.ui.say('Boy', ['You are on our team! Shoot at the goal in front of you!', 'تو در تیم مایی! طرف گل پیش رویت بزن!'], undefined, 3); }
   idle(dt: number, d: number) { if (d < 90) this.play(dt); }
   tick(dt: number) {
     const i = this.g.input, m = i.mouse, me = this.me!; this.clock += dt; if (this.over > 0) { this.over -= dt; if (this.over <= 0) { this.L.stop(); return; } } this.play(dt); if (this.aim > 0 && (this.aim -= dt) <= 0) this.g.ui.unmark('net'); this.L.rest(-dt * 0.03); const far = Math.hypot(this.g.player.position.x - CX, this.g.player.position.z - CZ) > 34; this.away = far ? this.away + dt : 0; if (this.away > 2) { this.g.ui.toast('Football', 'The boys play on without you.'); this.L.stop(); return; }
@@ -93,7 +94,7 @@ export class Football extends Act { sight = 200;
   }
   private goal(side: number) {
     this.roll(this.bv.x * 0.15, 0, this.bv.z * 0.15, false); this.owner = null; if (!this.me) { this.kickoff(1 - side); return; } this.score[side]++; const mine = side === 0, end = this.score[side] >= WIN; this.g.audio.play(mine ? 'ui_pass' : 'ui_objective'); this.g.audio.play('cheer', { pos: this.wp, vol: mine ? 1 : 0.6 }); for (const m of this.men) if (m.side === side && m.p) void m.p.play('cheer'); if (mine) void this.L.hero.play('cheer');
-    this.g.ui.hush(); void this.g.ui.say(mine ? 'Your team' : 'Boy', mine ? ['Goal!', 'Goal! Did you see that?', 'Goal! The goat could not save that!'][this.score[0] % 3] : 'Goal for us! Wake up, uncle!', 'گل!', 2); if (end) { this.g.ui.toast(mine ? 'You won' : 'They won', `${this.score[0]} to ${this.score[1]}. The boys want to play again tomorrow.`); this.over = 4; this.wait = 9; } else { this.kick(side); }
+    this.g.ui.hush(); void this.g.ui.say(mine ? 'Your team' : 'Boy', mine ? ([['Goal!', 'گل!'], ['Goal! Did you see that?', 'گل! دیدی؟'], ['Goal! What a shot!', 'گل! چی شوتی!']] as Pair[])[this.score[0] % 3] : ['Goal for us! Wake up, uncle!', 'گل زدیم! بیدار شو، کاکا!'], undefined, 2); if (end) { this.g.ui.toast(mine ? 'You won' : 'They won', `${this.score[0]} to ${this.score[1]}. The boys want to play again tomorrow.`); this.over = 4; this.wait = 9; } else { this.kick(side); }
   }
   /** Lets the ball lie in the net for a moment before the restart. */
   private kick(side: number) { this.wait = 9; setTimeout(() => { if (this.me && this.root && this.over <= 0) { for (const m of this.men) void m.p?.play(null); this.kickoff(1 - side); } }, 2200); }

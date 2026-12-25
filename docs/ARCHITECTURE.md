@@ -18,6 +18,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 - Look for quality: PBR textures, wear, dust, variation, contact with the ground. No flat colours, no cartoon shapes, no repeated clones in a row.
 - Setting: read `docs/research.md`. No flags, no real political or armed groups, no sectarian or ethnic content, no real private people. The looters are just criminals.
 - UI and code comments short and plain. English text with optional Dari line in Persian script.
+- Every spoken line is a `Pair` `['English', 'دری']` (`core/read.ts`): both say the same and appear together. `ui.say(who, pair)` waits its turn and stays as long as the longer of the two takes to read; a third number only makes it longer. `ui.remark(who, pair)` is for what happens right now and is dropped while somebody speaks. Scenes start with `ui.hush()`. New lines go into `docs/dari_to_check.md`.
 
 ## Checking your work
 | What | Command | Time on an M4 | Without a graphics chip |
@@ -75,7 +76,7 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 - `world/valley` everything outside the 4 km square: tiles of 1 km that load ahead of the player (`docs/BIGGER_MAP.md`). `light.ts` shows the whole valley from the first picture on, `tile.ts` ground, roads and water of a loaded tile, `village.ts` its houses, `boards.ts` the name boards, `plots.ts` its houses as plots for the animals beside them.
 - The graphics chip keeps every number that a shader hands from the points to the dots, for each point of each piece and for several pictures at once. So hand on as few as possible: work out place, distance and haze for each dot, share one place on the picture between colour, relief and roughness, and give a value that is equal for a whole piece as `flat`. `core/engine.ts` tells the chip to take `flat` numbers from the first corner of a triangle (`WEBGL_provoking_vertex`); without that a Mac writes a new list of corners for every piece of every such draw.
 - `core/press.ts` packs colour pictures to a quarter of their size (BC7) when they arrive on the graphics chip. Leaves, glass, reliefs, drawn boards and pictures under 512 px or with sides that are not a power of two stay whole. A test picture goes through first; if it comes back wrong, all stay whole.
-- `core/spare.ts` gives memory back: 20 s after a picture has reached the graphics chip, the full-size original leaves the page and a 256 px copy takes its place. While the game loads they are shrunk at once (`hurry`). So never read or draw from `texture.image` later, and set `needsUpdate` only on a texture that you fill yourself. After a lost graphics context the page must be loaded again.
+- `core/spare.ts` gives memory back: 20 s after a picture has reached the graphics chip, the full-size original leaves the page and a 256 px copy takes its place. Under the loading screen they are shrunk at once (`rush`). Who hands a picture to the chip has to `note` it. So never read or draw from `texture.image` later, and set `needsUpdate` only on a texture that you fill yourself. After a lost graphics context the page must be loaded again.
 - `world/amir` the lakes of Band-e Amir, a second place reached by a road trip (`docs/BAND_E_AMIR.md`). `g.world.atLakes` tells which place is shown.
 - `core/lost.ts` a lost graphics chip: it saves, says so, loads the page again and leads back to the same spot (`tools/qa/lost.mjs`).
 - Lists for town and valleys together: `g.world.roads`, `nodes`, `rivers`, `bridges`, `places`. The lists in `g.world.j` are those of the town alone. `g.world.known(x, z)` tells whether the ground is there in full detail; `heightAt` always answers. `g.world.end` (`world/end.ts`) knows where the map ends: `room(x, z)` metres to the line that holds the player, `near(x, z)` the nearest spot he can reach. Events `valley:enter` and `valley:leave` tell when a tile appears and goes. `window.__valley.busy` is 0 when all tiles near the camera are there. `tools/qa/valley.mjs` visits every tile and looks for holes and steps in the ground.
@@ -95,11 +96,11 @@ The town then fits its shop rows and hand-built places (`world/town/places`) int
 
 ## Story
 Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and potato grower. Ustad Zahra: archaeologist. Basir: 12, cave-side boy who sees everything. The Broker (Dalal): buys looted pieces.
-1. **Chai Sabz**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
-2. **Kachalu**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
+1. **Green Tea**: morning, home near the cliff road. Walk, take the motorbike, ride to the tea house, tea with Kaka Qurban. Teaches walking, camera, interacting, driving.
+2. **Potatoes**: load potato sacks on the Hilux, drive them to the bazaar depot in time; hard knocks lose sacks.
 3. **The Empty Niche**: Zahra at the big niche. Climb the stairs inside the cliff to the gallery above the head, find the fresh dig, photograph three pieces of evidence. The looters arrive, take the relic, run.
 4. **Dust**: chase their pickup east along the cliff road, over the north bridge, through the bazaar, to Gholghola. Ram it or keep up.
-5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat the Broker, take the relic back.
+5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
 
@@ -117,6 +118,8 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - Daylight: `rooms/daylight.ts` works out for every vertex how much sky the windows and the door show it. It is baked into the mesh (`MB.day`) and the town material adds it by day; no lamp is needed for it.
 - `rooms/halls.ts` tells the game about every room (`world.halls`: size, door, fire) and the places of people in it (`world.seats`). Change a room's furniture and its places together.
 - `world/town/leaves.ts`: front doors that swing open (`world.leaves`). `near(x, z)` says where a hand pushes.
+- `audio/mixer.ts`: `play('gun_auto', { pos })` once per shot (or any `gun_`, `bullet_`, `blast` name in `sounds.ts`): near, far, delay and echo happen inside. Call `g.audio.prepare?.('guns')` before a fight; those files are not loaded otherwise. `tools/audio/layers.py` builds the layered sounds, `fetch_real.py` fetches their recordings.
+- `audio/radio.ts`: stations that go on whether anyone listens or not, heard from the car (N) and from small sets in the bazaar; files are streamed. A recording is one line in `docs/credits/radio.json`, its credit and its place on the air at once: `node tools/audio/radio_add.mjs` converts the file and writes the line, `--check` tests them all. A station without recordings is not on the dial.
 - `actors/indoors.ts`: who sits, cooks or works in which room at which hour, and `world.roomSound`, the room the player is in (for sound and camera). One cushion in each room stays free for the player: `game/life/guest.ts`.
 - For people who come in from the street: `indoors.free(group)` reserves an empty place, `take(place, soul)` starts the pose there, `leave(place)` ends it.
 - `layout.ts` `walkIns()` chooses the homes, `House.walk` is the plan (4 the hero's home, 5 one room for everything, 6 well-off). `rooms/means.ts` holds what tells them apart. At night the family sleeps under quilts (`way: 'sleep'`).
