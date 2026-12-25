@@ -128,7 +128,7 @@ export const NOTE = {
   fight: (n: number, k: number): Note => [[`${n} guards are coming`, `${digits(n)} پیره‌دار می‌آید`], k ? [`Each pickup that still runs brings two more. ${k} still ${k === 1 ? 'runs' : 'run'}.`, `هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ${digits(k)} تا کار می‌کند.`] : ['None of their pickups runs any more. Nobody else comes.', 'هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید.']],
   few: note('Few bullets left', 'مرمی کم مانده', 'There are more in the crate beside the hut.', 'در صندوق پهلوی اتاقک زیادتر است.'),
   bottle: note('The gas bottle', 'بالون گاز', 'One stands at the bolani stall. Take it, and you will see where the gun truck is going to stop.', 'یکی پیش کراچی بولانی است. بگیرش، باز می‌بینی موتر ماشیندار کجا ایستاد می‌شود.'),
-  truck: note('The gun truck', 'موتر ماشیندار', 'A red line shows where it will shoot. Get behind a wall. Run when it stops shooting.', 'خط سرخ نشان می‌دهد کجا فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو.'),
+  truck: note('The gun truck', 'موتر ماشیندار', 'A red arc round the cross shows where it is about to shoot from. Get behind a wall. Run when it stops shooting.', 'یک کمان سرخ گرد نشان می‌گوید که از کدام طرف فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو.'),
   far: note('The tinsmith cannot see you from here', 'حلبی‌ساز از اینجا ترا نمی‌بیند', 'Come nearer to his door.', 'نزدیک دروازه‌اش بیا.'),
   roofFar: note(`${L} cannot see you from here`, `${MATE.dari} از اینجا ترا نمی‌بیند`, 'He sees about a hundred metres from his roof.', 'از بامش تا صد متر را می‌بیند.'),
   left: (n: number): Pair => [`${THEM.count}: ${n} left`, `${THEM.dari}: ${digits(n)} نفر مانده`],
