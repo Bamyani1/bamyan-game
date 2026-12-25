@@ -42,10 +42,11 @@ export class Steps {
   /** the moment that is shown */ at = 0; mirror = false; rate = 1; /** which recordings may be used */ allow = 0xff;
   /** where the recording has taken him, in the world; it stays near the place where the game has him */ x = 0; z = 0; yaw = 0; /** place and turn of the body as seen from the game's place */ ox = 0; oz = 0; turn = 0;
   /** where he will be and look in 1/3, 2/3 and one second, in the world */ ahead = new Float32Array(9); /** hips, from their place in the rest pose */ hx = 0; hy = 0; hz = 0; /** left and right foot on the ground */ down = [false, false];
-  /** how far the body may be from the game's place, metres and radians */ slack = 0.16; turnSlack = 0.75; /** how badly the shown moment fits, for tests */ cost = 0; jumps = 0;
+  /** how far the body may be from the game's place, metres and radians */ slack = 0.16; turnSlack = 0.75; /** seconds between two looks for a better moment */ every = 0.1; /** how badly the shown moment fits, for tests */ cost = 0; jumps = 0;
   private B: number; private wait = 0; private fresh = true; private o: Float64Array; private w: Float64Array; private ho = [0, 0, 0]; private hw = [0, 0, 0]; private pose: Float64Array; private k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
-  constructor(readonly s: Store) { this.B = s.bones.length; this.o = new Float64Array(this.B * 3); this.w = new Float64Array(this.B * 3); this.pose = new Float64Array(this.B * 4); this.low = s.only('crouch'); this.allow = 0xff & ~this.low; }
-  private low: number; /** Crouched or upright. False: there are no crouched steps. */ duck(on: boolean) { this.allow = on ? this.low : 0xff & ~this.low; if (!this.low) this.allow = 0xff; return !!this.low; }
+  constructor(readonly s: Store) { this.B = s.bones.length; this.o = new Float64Array(this.B * 3); this.w = new Float64Array(this.B * 3); this.pose = new Float64Array(this.B * 4); this.low = s.only('crouch'); this.fast = s.only('run'); this.allow = 0xff & ~this.low; }
+  private low: number; private fast: number; /** He only walks: nobody leans into a sprint for three steps. */ calm(on: boolean) { if (this.allow !== this.low) this.allow = on ? this.allow & ~this.fast : this.allow | this.fast; }
+  /** Crouched or upright. False: there are no crouched steps. */ duck(on: boolean) { this.allow = on ? this.low : 0xff & ~this.low; if (!this.low) this.allow = 0xff; return !!this.low; }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) { this.x = x; this.z = z; this.yaw = yaw; this.ox = this.oz = this.turn = 0; this.fresh = true; this.wait = 0; this.o.fill(0); this.w.fill(0); this.ho.fill(0); this.hw.fill(0); }
   /** Somebody whose next steps are not known goes on as he does now. */
@@ -92,7 +93,7 @@ export class Steps {
 
   /** One picture further. x, z, yaw: where the game has him now; speed: how fast he goes, metres a second for a person of this size. */
   update(dt: number, x: number, z: number, yaw: number, speed: number) {
-    if (Math.hypot(x - this.x, z - this.z) > 1.2) this.reset(x, z, yaw); const S = this.s; this.wait -= dt; if (this.fresh || this.wait <= 0 || S.end[this.at | 0] - this.at < 5) { this.find(); this.wait = 0.1; }
+    if (Math.hypot(x - this.x, z - this.z) > 1.2) this.reset(x, z, yaw); const S = this.s; this.wait -= dt; if (this.fresh || this.wait <= 0 || S.end[this.at | 0] - this.at < 5) { this.find(); this.wait = this.every; }
     const i = this.at | 0, sg = this.mirror ? -1 : 1, V = S.v; let vx = (V[i * 3] / 1024) * sg, vz = V[i * 3 + 1] / 1024, vw = (V[i * 3 + 2] / 1024) * sg; const own = Math.hypot(vx, vz), r = own > 0.35 && speed > 0.35 ? clamp(speed / own, 0.86, 1.22) : 1; this.rate += (r - this.rate) * (1 - Math.exp(-8 * dt));
     this.at = Math.min(S.end[i], this.at + dt * 30 * this.rate); vx *= this.rate; vz *= this.rate; vw *= this.rate; this.yaw += vw * dt; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.x += (vx * c + vz * s) * dt; this.z += (vz * c - vx * s) * dt;
     // back towards the game's place, hardly faster than he moves anyway, so that nobody sees him slide
