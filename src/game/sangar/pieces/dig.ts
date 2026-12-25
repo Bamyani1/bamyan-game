@@ -26,7 +26,7 @@ const CSS = `
 const BOLT = '<svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z"/></svg>', HAND = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M5.6 5.6 18.4 18.4"/></svg>';
 /** What covers him, and who has heard him. */
 export class Ears {
-  covers: { c: Cover; s: Source }[] = []; /** blows that somebody heard */ heard = 0; most = 3; /** somebody stands so near that nothing covers him */ above = false; private calm = 0; private e: HTMLElement | null = null; private css = document.createElement('style'); private last = ''; private late = 9;
+  covers: { c: Cover; s: Source }[] = []; /** blows that somebody heard */ heard = 0; most = 3; /** somebody stands so near that nothing covers him */ above = false; /** how much of that is left, 1 to 0 */ rest = 0; private calm = 0; private e: HTMLElement | null = null; private css = document.createElement('style'); private last = ''; private late = 9;
   constructor(private m: Run, list: Cover[], lead = 1.5) { this.css.textContent = CSS; for (const c of list) this.add(c, lead); m.each((dt) => this.tick(dt), true); m.after(() => this.remove()); }
   add(c: Cover, lead = 1.5) { const plan: Plan = { id: c.id, name: c.now, at: this.m.g.player.position, r: 1e9, round: c.round, spans: c.spans, on: (k, s) => { if (k === 'begin') c.start?.(s.left); } }, s = new Source(plan); s.begin(lead); this.covers.push({ c, s }); return s; }
   private get loud() { let b: { c: Cover; s: Source } | null = null; for (const q of this.covers) if (q.s.sounding && (!b || q.s.left > b.s.left)) b = q; return b; }
@@ -41,7 +41,7 @@ export class Ears {
   private tick(dt: number) {
     for (const q of this.covers) q.s.update(dt); const l = this.loud; this.late = l ? 0 : this.late + dt; const e = this.e; if (!e || e.classList.contains('off')) return; const go = this.safe, now = this.above ? SIGN.above : l ? l.c.now : go ? null : SIGN.quiet;
     const key = `${now?.[0] ?? this.last.split('|')[0]}|${go}|${this.heard}|${this.most}`; if (key !== this.last) { this.last = key; e.classList.toggle('go', go); e.classList.toggle('no', !go); const [a, b] = e.querySelectorAll('p'), fa = this.m.g.settings.dari; if (now) { a.textContent = now[0]; b.textContent = now[1]; } b.hidden = !fa; e.firstElementChild!.innerHTML = go ? BOLT : HAND; const s = e.querySelector('small')!, t = this.heard ? SIGN.heard(this.heard, this.most) : SIGN.none; s.children[0].innerHTML = Array.from({ length: this.most }, (_, i) => `<i class="${i < this.heard ? 'on' : ''}"></i>`).join(''); s.children[1].textContent = t[0]; s.children[2].textContent = fa ? t[1] : ''; }
-    const all = l ? l.c.spans.reduce((q, [a, b]) => Math.max(q, b - a), 0) : 8; (e.querySelector('u i') as HTMLElement).style.transform = `scaleX(${clamp(this.above ? 0 : l ? l.s.left / all : 1 - this.wait / all).toFixed(3)})`;
+    const all = l ? l.c.spans.reduce((q, [a, b]) => Math.max(q, b - a), 0) : 8; (e.querySelector('u i') as HTMLElement).style.transform = `scaleX(${clamp(this.above ? this.rest : l ? l.s.left / all : 1 - this.wait / all).toFixed(3)})`;
   }
   remove() { this.covers = []; this.e?.remove(); this.e = null; this.css.remove(); }
 }

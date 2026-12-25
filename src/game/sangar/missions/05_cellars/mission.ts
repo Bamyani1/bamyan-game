@@ -60,7 +60,7 @@ const truck = (m: Run): Cover => ({ id: 'truck', now: SAFE.truck, round: 21, spa
 /** The guard above: his boots come, stop, and go on. Earth trickles from the roof where he walks. */
 function boots(m: Run, ears: Ears, F: Face) {
   const g = m.g, dust = new Puffs(6, 0xa8906e, 0.5, -1.4, 1, 0.35), at = V(); g.scene.add(dust.o); g.engine.adopt(dust.o); lose(m, () => dust.o.removeFromParent()); let t = 0, n = 0;
-  m.each((dt) => { t += dt; const u = t % 18, near = u > 7 && u < 13.6, walks = (u > 4.5 && u < 7.6) || (u > 13 && u < 16.5); ears.above = near; const s = u < 9 ? 7.6 - u : u - 13; F.point(0, 2.05, F.front - 0.6 - (walks ? s * 1.7 : 0), at); dust.o.position.copy(at); dust.update(dt, walks); if (walks && (n -= dt) <= 0) { n = 0.52; g.audio.play('step_wood', { pos: at, vol: 0.9, rate: 0.72 }); } });
+  m.each((dt) => { t += dt; const u = t % 18, near = u > 7 && u < 13.6, walks = (u > 4.5 && u < 7.6) || (u > 13 && u < 16.5); ears.above = near; ears.rest = (13.6 - u) / 6.6; const s = u < 9 ? 7.6 - u : u - 13; F.point(0, 2.05, F.front - 0.6 - (walks ? s * 1.7 : 0), at); dust.o.position.copy(at); dust.update(dt, walks); if (walks && (n -= dt) <= 0) { n = 0.52; g.audio.play('step_wood', { pos: at, vol: 0.9, rate: 0.72 }); } });
 }
 
 /** Digs with the sign until the way is open. Whoever is with him works only while it is safe, too. */
@@ -213,7 +213,7 @@ async function street(m: Run) {
   const cart = await m.guard(g.assets.instance('props/hand_cart.glb')); m.data.cart = V(q.x, q.y, q.z); if (cart) thing(m, share(cart), q); for (const d of [-0.3, 0.3]) thing(m, sack(), { x: q.x + d, y: q.y + 0.86, z: q.z, yaw: q.yaw + d * 0.3 }); hawa(m, { ...kerb(m, -3.6, 3.4), yaw: -2 }); mate(m, { ...kerb(m, -2.8, 2.2), yaw: -1.6 });
 }
 /** The next cellar, joined: where to now? */
-async function meet(m: Run) { const r = first(m); await below(m, plan('hawa', r), (c) => c.spot(r, -0.6, -0.3, 0.2)); const c = cell(m), h = hawa(m, c.spot(r, 1.2, 0.3, Math.PI)), l = mate(m, c.spot(r, -1.8, 0.6, 0)); h.faceTo(m.g.player.position); l.faceTo(h.position); }
+async function meet(m: Run) { const r = first(m); await below(m, plan('hawa', r), (c) => c.spot(r, -0.6, -0.3, 0.2)); const c = cell(m), h = hawa(m, c.spot(r, 1.2, 0.3, Math.PI)), l = mate(m, c.spot(r, 0.6, -1.5, 0.6)); h.faceTo(m.g.player.position); l.faceTo(h.position); }
 /** Both ways stand open behind the sacks when the two men come. */
 async function visit(m: Run) { await below(m, plan('tea', 'hawa', first(m)), (c) => c.spot('hawa', 1.9, -0.1, Math.PI)); const c = cell(m); mate(m, c.spot('hawa', 1.4, 0.8, Math.PI)); for (let i = 0; i < 3; i++) thing(m, await full(m), c.spot('hawa', -0.35 - i * 0.55, -1.75 + 0.1 * (i % 2), i)); }
 /** First light at the potato market. */
