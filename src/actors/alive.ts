@@ -16,11 +16,11 @@ export class Mien {
 }
 
 export class Vital {
-  /** how hard he breathes: 0 at rest, 1 after a long sprint */ air = 0;
+  /** how hard he breathes: 0 at rest, 1 after a long sprint. `auto`: nobody sets it, so it follows how fast he goes */ air = 0; auto = true;
   /** 0..1: shoulders up, arms in, shivering in bursts */ cold = 0;
   /** hurts now, strains, is frightened, watches closely, each 0..1 */ pain = 0; effort = 0; fear = 0; heed = 0;
   /** eyes narrowed against sun, dust or rain */ squint = 0;
-  /** bent over to get his breath, 0..1 */ spent = 0;
+  /** bent over to get his breath, 0..1; a bow of the back, radians */ spent = 0; bow = 0;
   /** the head beyond where he looks: a nod (radians, down is more) and a tilt to his left */ nod = 0; tilt = 0;
   /** mouth shapes of the word he speaks, set by whoever speaks for him */ say = new Mien();
   /** the sum, for the rig */ readonly face = new Mien();
@@ -32,7 +32,8 @@ export class Vital {
   startle(x: number, z: number, power = 1) { if (power < this.sp * Math.exp(-this.st / 0.4)) return; const l = Math.hypot(x, z) || 1; this.sx = x / l; this.sz = z / l; this.sp = Math.min(1.3, power); this.st = 0; }
   /** How much of a start is left, 0..1. */ get started() { return this.st < 0.07 ? this.st / 0.07 : Math.exp(-(this.st - 0.07) / 0.4); }
 
-  step(dt: number) {
+  step(dt: number, speed = 0) {
+    if (this.auto) { const to = speed > 5 ? 0.85 : speed > 2.6 ? 0.3 : 0; this.air += (to - this.air) * (1 - Math.exp(-dt * (to > this.air ? 0.2 : 0.1))); }
     this.t += dt; this.st += dt; const a = clamp(this.air), was = this.drawing;
     // breath: 15 a minute at rest, 50 after a sprint; at rest a pause after breathing out, none when he pants
     const f = 0.25 + 0.6 * a, inn = 0.38 + 0.07 * a, hold = 0.16 * (1 - a) * (1 - a); this.ph += f * dt * (1 + 0.06 * Math.sin(this.t * 0.31)); if (this.ph >= 1) this.ph -= 1;
@@ -53,7 +54,7 @@ export class Vital {
     const a = clamp(this.air), amp = 0.3 + 0.7 * a, c = this.chest - 0.45, cold = clamp(this.cold), s = this.started * this.sp, sp = this.spent, t = this.t;
     const tr = this.burst * (0.6 + 0.4 * Math.sin(t * 3.1)), sh = tr * Math.sin(t * TAU * 9.3), sh2 = tr * Math.sin(t * TAU * 11.1 + 1);
     // the chest opens when he breathes in; neck and head hold against it, less so when he pants
-    let s1 = -0.02 * amp * c + cold * 0.05 + s * 0.05 + sp * 0.14, s2 = -0.042 * amp * c + cold * 0.06 + s * 0.11 + sp * 0.12, nk = 0.03 * amp * c * (1 - 0.3 * a) + cold * 0.05 + s * 0.1 - sp * 0.02 + this.nod * 0.4, hd = 0.026 * amp * c * (1 - 0.6 * a) + s * 0.08 - sp * 0.1 + a * 0.05 * (1 - sp) + this.nod * 0.6;
+    const s1 = -0.02 * amp * c + cold * 0.05 + s * 0.05 + sp * 0.14 + this.bow * 0.5, s2 = -0.042 * amp * c + cold * 0.06 + s * 0.11 + sp * 0.12 + this.bow * 0.5, nk = 0.03 * amp * c * (1 - 0.3 * a) + cold * 0.05 + s * 0.1 - sp * 0.02 + this.nod * 0.4, hd = 0.026 * amp * c * (1 - 0.6 * a) + s * 0.08 - sp * 0.1 + a * 0.05 * (1 - sp) + this.nod * 0.6;
     const away = s * 0.16, roll = -this.sx * away, yaw = sh * 0.012;
     put('Spine', q.setFromAxisAngle(X, sp * 0.1)); put('Spine1', q.setFromAxisAngle(X, s1)); put('Spine2', rot(s2, yaw, 0)); put('Neck', rot(nk, sh2 * 0.008, roll * 0.5 + this.tilt * 0.4)); put('Head', rot(hd, sh2 * 0.01, roll * 0.5 + this.tilt * 0.6));
     // shoulders rise with each breath, stay up in the cold and jump at a start; the arms hang as they did
