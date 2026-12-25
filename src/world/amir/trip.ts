@@ -1,7 +1,7 @@
 /** The road trip between Bamyan and Band-e Amir: about 75 km (en.wikipedia.org/wiki/Band-e_Amir_National_Park), told with a card while the other place is loaded. Drivers take their car along, walkers ride in a minivan. */
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
-import type { Back } from '../../core/lost'; import { atLakes } from './data'; import { lakeStop, lane, townStop } from './stops';
+import type { Back } from '../../core/lost'; import { atLakes } from './data'; import { lakeStop, lane, townStop, westStop } from './stops';
 type Spot = { x: number; z: number; yaw: number };
 type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
 /** A spot where a trip begins. yaw: the way a car faces that has just come from the other place. */
@@ -12,14 +12,19 @@ export class Trip {
   busy = false; /** counts the trips: one that was called off goes no further */ private n = 0; gates: Gate[]; /** where a passenger gets out */ private foot: { town: Spot; van: Spot }; private card = document.createElement('div'); private first = true;
   constructor(private g: Game, private load: () => Promise<void>, private show: (lake: boolean) => void) {
     // the road to Yakawlang where it leaves the town; the lakes' road where it leaves the map; the minivan stop at the lakes
-    const w = g.world, town = townStop(w), lake = lakeStop(w), pass = lane(w, 5960, 20090, 1300, 18980, 6); this.foot = { town: town.foot, van: lake.foot };
-    this.gates = [{ id: 'town', x: town.x, z: town.z, yaw: town.yaw, out: true, car: true, foot: true, r: 14 }, { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, car: true, foot: true, r: 13 }, { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, car: true, foot: true, r: 7 }];
-    for (const q of this.gates) { const at = new THREE.Vector3(); g.interact.add({ id: 'trip-' + q.id, r: q.r, priority: 1, pos: () => at.set(q.x, g.player.position.y, q.z), get label() { const to = q.out ? 'Band-e Amir' : 'Bamyan'; return g.player.vehicle ? `Drive to ${to}, 75 km` : `Ride to ${to} in a minivan`; }, enabled: () => !this.busy && this.free(), run: () => void this.go(q.out) }); }
+    const w = g.world, town = townStop(w), west = westStop(w), lake = lakeStop(w), pass = lane(w, 5960, 20090, 1300, 18980, 6); this.foot = { town: town.foot, van: lake.foot };
+    this.gates = [{ id: 'town', x: town.x, z: town.z, yaw: town.yaw, out: true, car: true, foot: true, r: 45 }, { id: 'west', x: west.x, z: west.z, yaw: west.yaw, out: true, car: true, foot: true, r: 60 }, { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, car: true, foot: true, r: 30 }, { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, car: true, foot: true, r: 18 }];
+    const why = () => this.wait(); for (const q of this.gates) { const at = new THREE.Vector3(); g.interact.add({ id: 'trip-' + q.id, r: q.r, get priority() { return why() ? -1 : 1; }, pos: () => at.set(q.x, g.player.position.y, q.z), get label() { const to = q.out ? 'Band-e Amir' : 'Bamyan', no = why(); return no ? `${to}, 75 km: ${no[0]}` : g.player.vehicle ? `Drive to ${to}, 75 km` : `Ride to ${to} in a minivan`; }, enabled: () => !this.busy && !g.player.vehicle?.dead, run: () => { const no = why(); if (no) g.ui.toast('The trip has to wait', no[1]); else void this.go(q.out); } }); }
     const c = this.card; c.className = 'b-trip'; c.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;z-index:30;opacity:0;transition:opacity .5s;pointer-events:none;color:#f0e4c8;text-align:center;visibility:hidden';
     (document.getElementById('ui') ?? document.body).append(c);
   }
-  /** Between missions only, with nothing else in hand. */
-  private free() { const g = this.g, v = g.player.vehicle, m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } }; return !m.active && !m.free?.fare && !m.free?.life?.cur && (!v || (!v.dead && Math.abs(v.speed) < 14)) && !(g.vehicles.wanted > 0); }
+  /** Between missions only, with nothing else in hand: what keeps him here, in a few words beside the key and in a sentence. */
+  private wait(): [string, string] | null {
+    const g = this.g, m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } }; 
+    if (m.active) return ['not during a mission', 'Finish the mission first, or leave it from the pause menu.']; if (m.free?.fare) return ['not while you drive a taxi', 'Press T to go off duty first.'];
+    if (m.free?.life?.cur) return ['finish your job first', 'Finish what you are doing first.']; if (g.vehicles.wanted > 0) return ['not while the police look for you', 'Get away from the police first.'];
+    return Math.abs(g.player.vehicle?.speed ?? 0) > 17 ? ['slow down', 'Drive slower to start the trip.'] : null;
+  }
   private text(out: boolean) {
     const c = this.card; c.textContent = ''; const line = (t: string, css: string, cls = '') => { const e = document.createElement('div'); e.textContent = t; e.className = cls; e.style.cssText = css; c.append(e); };
     line(out ? 'Band-e Amir' : 'Bamyan', 'font:500 2.6rem Kufi'); line(out ? 'بند امیر' : 'بامیان', 'font-size:1.7rem', 'fa'); line('75 km of mountain road', 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
