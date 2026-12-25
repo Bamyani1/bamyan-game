@@ -4,20 +4,24 @@ import { cap, useKeys } from '../core/keymap';
 const dpr = () => Math.min(2, devicePixelRatio || 1), byId = (id: string) => document.getElementById(id);
 /** Size of the text on the whole screen; 1 is normal. */
 export const textSize = (t = 1) => { document.documentElement.style.fontSize = t === 1 ? '' : `clamp(${14.5 * t}px,min(${t}vw,${1.7778 * t}vh),${48 * t}px)`; };
-/** One rug for the window as it is now; the niches at its foot stay away when the lines of the menu need their room. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels. */
-export function hang(title: boolean, lines = 5) {
-  const R = parseFloat(getComputedStyle(document.documentElement).fontSize), D = dpr(), cols = title ? 72 : 58, k = Math.max(3, Math.round(((title ? 30.5 : 25) * R * D) / cols)), rows = Math.floor((innerHeight * (title ? 0.93 : 0.86) * D) / k), fr = Math.round(2.6 * R * D);
-  const c = canvas(cols * k, rows * k + fr), x = c.getContext('2d')!, low = ((title ? 25 : 12) * k) / D + (6 + lines * 2.85) * R > ((rows - (title ? 34 : 28)) * k) / D, pat = rug(cols, rows, title, low); c.style.cssText = `display:block;width:${c.width / D}px;height:${c.height / D}px`;
+/** The size of the rug for the window as it is now. A knot is a whole number of device pixels, so the weave stays crisp. K: one knot in css pixels; low: where its woven field ends below; arch: where the niches at its foot begin. */
+export function measure(title: boolean) {
+  const R = parseFloat(getComputedStyle(document.documentElement).fontSize), D = dpr(), cols = title ? 72 : 58, k = Math.max(3, Math.round(((title ? 30.5 : 25) * R * D) / cols)), rows = Math.floor((innerHeight * (title ? 0.93 : 0.86) * D) / k), fr = Math.round(2.6 * R * D), K = k / D;
+  return { D, cols, k, rows, fr, K, w: cols * K, h: rows * K + fr / D, top: (title ? 25 : 12) * K, low: (rows - 9) * K - 0.3 * R, arch: (rows - (title ? 34 : 28)) * K - 0.4 * R };
+}
+/** One rug; plain: without the niches, when the lines of the menu need their room. */
+export function hang(title: boolean, plain: boolean) {
+  const { D, cols, k, rows, fr, K, w, h } = measure(title), c = canvas(cols * k, rows * k + fr), x = c.getContext('2d')!, pat = rug(cols, rows, title, plain); c.style.cssText = `display:block;width:${w}px;height:${h}px`;
   weave(x, k, cols, 0, rows, pat);
   for (let i = 0; i < cols; i += 2) { const X = (i + 0.5) * k, l = fr * (0.7 + 0.28 * Math.abs(Math.sin(i * 2.7))), b = Math.sin(i * 1.9) * k * 0.5; x.strokeStyle = i % 4 ? '#cdbb96' : '#e2d3b1'; x.lineWidth = k * 0.75; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, rows * k); x.quadraticCurveTo(X + b, rows * k + l * 0.6, X - b * 0.4, rows * k + l); x.stroke(); }
-  return { c, K: k / D, w: c.width / D, h: c.height / D };
+  return { c, K, w, h };
 }
 let tips: ReturnType<typeof setInterval> | undefined, H = 0, over: HTMLElement | null = null, inner: HTMLElement | null = null;
 /** Hangs the rug on the loading screen, at the very place where the title has it. */
 export function loom() {
   let t = 1, en = false; try { const s = JSON.parse(localStorage.getItem('bamyan.settings') ?? '{}'); t = s.text ?? 1; en = s.dari === false; useKeys(s.keys); } catch { /* unreadable settings */ } textSize(t); if (en) byId('load')?.classList.add('en'); try { const l = JSON.parse(localStorage.getItem('bamyan.load') ?? 'null'); if (l?.total > 0 && Array.isArray(l.at)) past = l; } catch { /* first time */ }
   for (const k of document.querySelectorAll('#load kbd')) k.textContent = cap(k.textContent!);
-  over = byId('load-rug'); inner = byId('load-in'); if (!over || !inner) return; const r = hang(true); H = r.h; over.style.width = r.w + 'px'; over.style.height = H + 'px'; inner.prepend(r.c); const n = byId('load-name')!, w = byId('load-warp')!; n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${25 * r.K}px`; w.style.width = r.w + 'px'; w.style.backgroundSize = `${2 * r.K}px 100%`; byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`; weaving(0.02, 'Setting up the loom'); void over.offsetWidth; byId('load')!.classList.add('on');
+  over = byId('load-rug'); inner = byId('load-in'); if (!over || !inner) return; let plain = true; try { plain = localStorage.getItem('bamyan.rug') !== 'arches'; } catch { /* no store */ } const r = hang(true, plain); H = r.h; over.style.width = r.w + 'px'; over.style.height = H + 'px'; inner.prepend(r.c); const n = byId('load-name')!, w = byId('load-warp')!; n.style.cssText = `left:${9 * r.K}px;right:${9 * r.K}px;top:${25 * r.K}px`; w.style.width = r.w + 'px'; w.style.backgroundSize = `${2 * r.K}px 100%`; byId('load-foot')!.style.left = `calc(5vw + ${r.w}px + 4rem)`; weaving(0.02, 'Setting up the loom'); void over.offsetWidth; byId('load')!.classList.add('on');
   let i = Math.floor(Math.random() * TIPS.length); const tip = byId('load-tip'), next = () => { if (tip) [tip.textContent, tip.dataset.fa] = TIPS[i++ % TIPS.length]; }; next(); tips = setInterval(next, 7000);
 }
 /** One at a time, while it takes long. */
