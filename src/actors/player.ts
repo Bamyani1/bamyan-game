@@ -20,7 +20,7 @@ const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d
 const ease = (x: number) => x * x * (3 - 2 * x), _o = [0, 0, 0];
 
 /** What a two-wheeler tells its rider, vehicle space. */
-interface Bike { look?: string; /** how far beside it he stands */ wide?: number; foot?: number; steer?: number; handAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; footAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; barTurn?(d: THREE.Vector3): THREE.Vector3 }
+interface Bike { look?: string; cabin?(): unknown; /** how far beside it he stands */ wide?: number; foot?: number; steer?: number; handAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; footAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; barTurn?(d: THREE.Vector3): THREE.Vector3 }
 const _box = new THREE.Box3(), _hang = new THREE.Euler(), _back = new THREE.Vector3();
 export class Hero implements PlayerApi {
   root = new THREE.Group(); position = new THREE.Vector3(); velocity = new THREE.Vector3(); yaw = 0; health = 100; maxHealth = 100; stamina = 100; state: PlayerApi['state'] = 'foot'; vehicle: Vehicle | null = null; camera: Camera; rig: Rig | null = null;
@@ -337,7 +337,7 @@ export class Hero implements PlayerApi {
   }
   private change() {
     this.was = this.riding; const r = this.rig;
-    this.hang = null; this.letGo = null; if (this.was) { this.guide = null; this.endAttack(); r?.stop(undefined, this.slide || this.board ? 0.25 : 0.05); this.col.setEnabled(false); this.vault = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.guarding = false; this.stance = false; if (this.load) this.carry(null); const k = this.vehicle!.kind; if (!this.board) { r?.play(k === 'motorbike' || k === 'zarang' ? 'ride' : 'drive', { fade: this.slide ? this.slide.dur * 0.7 : 0.02, loop: true }); const c = (this.vehicle as unknown as { cabin?(): Cabin | null }).cabin?.(); if (r && c) { /* his feet on the floor */ const F = [new THREE.Vector3(), new THREE.Vector3()]; Board.sitting(r, c, _v, F); r.local('Pelvis', _d); F.forEach((f, i) => { r.footT[i].copy(f).sub(_v).add(_d); r.footW[i] = 1; }); } } this.s = this.real = 0; this.seat = this.vehicle!.root.getObjectByName('seat') ?? null; }
+    this.hang = null; this.letGo = null; if (this.was) { this.guide = null; this.endAttack(); r?.stop(undefined, this.slide || this.board ? 0.25 : 0.05); this.col.setEnabled(false); this.vault = null; this.busy = false; this.stun = this.down = 0; this.crouching = false; this.guarding = false; this.stance = false; if (this.load) this.carry(null); const k = this.vehicle!.kind; if (!this.board) { r?.play((this.vehicle as unknown as { cabin?(): unknown }).cabin?.() || (k !== 'motorbike' && k !== 'zarang') ? 'drive' : 'ride', { fade: this.slide ? this.slide.dur * 0.7 : 0.02, loop: true }); const c = (this.vehicle as unknown as { cabin?(): Cabin | null }).cabin?.(); if (r && c) { /* his feet on the floor */ const F = [new THREE.Vector3(), new THREE.Vector3()]; Board.sitting(r, c, _v, F); r.local('Pelvis', _d); F.forEach((f, i) => { r.footT[i].copy(f).sub(_v).add(_d); r.footW[i] = 1; }); } } this.s = this.real = 0; this.seat = this.vehicle!.root.getObjectByName('seat') ?? null; }
     else { this.col.setEnabled(true); if (!this.board) r?.stop(undefined, this.slide ? this.slide.dur * 0.8 : 0.2); if (r) { r.handW[0] = r.handW[1] = r.footW[0] = r.footW[1] = 0; if (!this.slide?.was) r.palms[0].w = r.palms[1].w = 0; r.bend = r.elbows = r.twist = this.reach = r.palms[0].miss = r.palms[1].miss = 0; } if (this.state === 'dead') { this.teleportSoft(_w.copy(this.position).add(_d.set(Math.cos(this.yaw) * 1.7, 0.3, -Math.sin(this.yaw) * 1.7)), this.yaw); r?.play('knockdown', { hold: true }); } }
   }
   private seat: THREE.Object3D | null = null;
@@ -351,7 +351,7 @@ export class Hero implements PlayerApi {
   private astride(v: Vehicle, B: Bike, r: Rig, dt: number) {
     const push = B.look === 'bicycle'; const far = Math.max(r.palms[0].miss, r.palms[1].miss); this.reach = Math.max(0, Math.min(0.35, this.reach + (far > 0.02 ? Math.min(2.5, far * 25) : -0.3) * dt)); /* full lock: he leans after the grip */ r.elbows = push ? 0.75 : 0.9; r.twist = (B.steer ?? 0) * (push ? 0.7 : 0.4); r.bend = (push ? 0.3 : 0.12) + this.reach; for (let i = 0; i < 2; i++) {
       const o = r.palms[i], x = i ? -1 : 1; if (B.handAt?.(i, _d)) { v.root.localToWorld(_d); this.root.worldToLocal(o.p.copy(_d)); if (push) { o.f.set(x * 0.3, -0.5, 0.8); o.n.set(-x * 0.55, -0.8, -0.3); } else { o.f.set(x * 0.12, -0.3, 0.94); o.n.set(0, -0.95, -0.3); } B.barTurn?.(o.f); B.barTurn?.(o.n); o.f.normalize(); o.w = o.dir = o.grip = 1; } else o.w = 0;
-      if (B.footAt?.(i, _d)) { v.root.localToWorld(_d); this.root.worldToLocal(r.footT[i].copy(_d)); r.footW[i] = 1; } else r.footW[i] = 0; }
+      if (B.footAt?.(i, _d)) { v.root.localToWorld(_d); this.root.worldToLocal(r.footT[i].copy(_d)); r.footW[i] = 1; } else if (!B.cabin?.()) r.footW[i] = 0; }
   }
   private teleportSoft(w: THREE.Vector3, yaw: number) { const y = this.g.physics.groundY(w.x, w.y + 1, w.z, 4) ?? this.g.world.floorAt(w.x, w.z, w.y); const cy = this.camera.yaw; this.teleport(w.x, w.z, yaw, y); this.camera.reset(); this.camera.yaw = cy; }
 

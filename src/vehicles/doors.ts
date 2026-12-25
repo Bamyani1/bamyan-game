@@ -20,12 +20,16 @@ export const REAR: Record<string, Door> = {
   surf: { z: [-1.137, -0.19], y: [0.47, 1.176, 1.64], rear: [-1.12, -1], front: [-0.19, -0.19], arch: [-0.73, 0.88] },
   van: { z: [-0.425, 0.75], y: [0.31, 1.176, 1.74], rear: [-0.425, -0.425], front: [0.75, 0.75], slide: true },
 };
-/** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, and the floor if it lies lower than the edge. */
-export const OPEN: Record<string, { gap: number; edge: number; sill: number; grab: [number, number, number]; stand: number; floor?: number }> = {
+/** Vehicles that stand open: where one steps up, lengthways, how far out the edge is and how high, what the hand holds on to, where he stands beside it, the floor if it lies lower than the edge, and a low roof. */
+export interface Open { gap: number; edge: number; sill: number; grab: [number, number, number]; stand: number; floor?: number; roof?: number }
+export const OPEN: Record<string, Open> = {
+  zarang: { gap: 0.56, edge: 0.6, sill: 0.21, grab: [0.55, 1.3, 0.72], stand: 0.95, roof: 1.54 },
   tractor: { gap: 0.12, edge: 0.5, sill: 0.6, grab: [0.24, 1.36, 0.06], stand: 1.35 },
   roller: { gap: 0.24, edge: 0.92, sill: 0.82, grab: [0.86, 1.62, 0.6], stand: 1.45 },
   buggy: { gap: 0, edge: 0.6, sill: 0.6, grab: [0.52, 1.45, 0.16], stand: 1.05, floor: 0.355 },
 };
+/** The bench of the guests behind an open driver's seat. */
+export const BENCH: Record<string, Open & { seat: [number, number, number] }> = { zarang: { seat: [0.26, 0.67, -0.63], gap: -0.2, edge: 0.62, sill: 0.27, grab: [0.55, 1.3, 0.03], stand: 0.95, roof: 1.54 } };
 /** Widest opening, radians. */
 export const SWING = 1.12;
 type Corner = number[];
