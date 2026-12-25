@@ -1836,5 +1836,37 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Animals_Dogs",
   "file": "R01-13-Dog Whimpering.flac"
+ },
+ "feed": {
+  "title": "R17-04-Delayed Feedback",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Sci-Fi",
+  "file": "R17-04-Delayed Feedback.flac"
+ },
+ "ehum": {
+  "title": "R21-41-Electric Light Hum",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Sci-Fi",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Sci-Fi",
+  "file": "R21-41-Electric Light Hum.flac"
+ },
+ "stat": {
+  "title": "COMStatic_Shortwave radio with electrical noises &",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_COMMUNICATIONS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_COMMUNICATIONS",
+  "file": "STATIC/COMStatic_Shortwave radio with electrical noises &_CS_USC.flac"
+ },
+ "typap": {
+  "title": "R17-47-Typewriter and Paper",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Communications",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Communications",
+  "file": "R17-47-Typewriter and Paper.flac"
  }
 }
