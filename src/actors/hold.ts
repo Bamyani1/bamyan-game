@@ -33,7 +33,7 @@ export class Hold {
   private frame(r: Rig) { r.bone('Pelvis', a); r.bone('Neck', b); up.copy(b).sub(a).normalize(); r.bone('L_UpperArm', a); r.bone('R_UpperArm', left); left.subVectors(a, left).normalize(); ahead.crossVectors(left, up).normalize(); }
   /** After the bones of the other one, before one's own. */
   man(dt: number) {
-    const { t } = this, r = this.me.rig, h = this.he.rig; this.frame(h); h.bone('Neck', b); c.copy(b).sub(this.o).applyQuaternion(m.setFromAxisAngle(Y, -this.yaw));
+    if (this.alone) this.t += dt; const { t } = this, r = this.me.rig, h = this.he.rig; this.frame(h); h.bone('Neck', b); c.copy(b).sub(this.o).applyQuaternion(m.setFromAxisAngle(Y, -this.yaw));
     const near = span(t, 0, 0.36), down = span(t, 1.5, 2.25) * (1 - span(t, 2.45, 3.05)), z = Math.min(this.z || 9, c.z - 0.33 - 0.12 * span(t, 1.5, 2.2)); if (near >= 1 && t < 2.3) this.z += ((this.z ? z : c.z - 0.33) - this.z) * (this.z ? 1 - Math.exp(-16 * dt) : 1); const zz = this.z || c.z - 0.33;
     this.put(this.me.root, this.from.x * (1 - near) + 0.02 * near, this.from.y * (1 - near), this.from.z * (1 - near) + zz * near, this.turn * (1 - near)); if (this.ground) { const P = this.me.root.position; P.y += (this.ground(P.x, P.z) - P.y) * near; } r.heading = this.me.root.rotation.y; r.foresee = null; r.kneel = down; r.speed = 0; r.still = false;
     r.bend = 0.12 * near - 0.2 * span(t, 0.45, 0.7) * (1 - span(t, 1.1, 1.5)) + 0.75 * span(t, 1.4, 2.2) * (1 - span(t, 2.45, 2.95)); r.elbows = 0.3; r.lookYaw = 0.25 * near * (1 - down); r.lookPitch = -0.15;
@@ -42,6 +42,7 @@ export class Hold {
     to(R, 0.13 - 0.34 * over, -0.03 + 0.12 * over, 0.09, b); dir(R.f, 0.75, 0.1, -0.6); dir(R.n, -0.5, -0.2, -0.8); R.w = R.dir = span(t, 0.14, 0.44) * off; R.grip = 0.6; dir((R.elbow ??= V()), -0.55, -0.35, 0.75);
     h.bone('Head', a); to(L, 0.02 + 0.3 * over, 0.035, 0.115, a); dir(L.f, -0.85, 0.15, -0.35); dir(L.n, 0, 0, -1); L.w = L.dir = span(t, 0.1, 0.38) * off; L.grip = 0.35; dir((L.elbow ??= V()), 0.8, -0.3, 0.35);
   }
-  /** Both have their bodies to themselves again. */
-  end() { for (const { rig: r } of [this.me, this.he]) { for (const q of r.palms) { q.w = q.dir = 0; q.elbow = undefined; } r.footW[0] = r.footW[1] = r.bend = r.twist = r.elbows = r.kneel = 0; r.still = false; } this.me.rig.foresee = this.ahead; }
+  /** The one on the ground is let go; from here on the time is the other one's. */ release() { this.alone = true; this.free(this.he.rig); } private alone = false;
+  end() { this.free(this.me.rig); this.me.rig.foresee = this.ahead; }
+  private free(r: Rig) { for (const q of r.palms) { q.w = q.dir = 0; q.elbow = undefined; } r.footW[0] = r.footW[1] = r.bend = r.twist = r.elbows = r.kneel = r.lookPitch = r.lookYaw = 0; r.still = false; }
 }

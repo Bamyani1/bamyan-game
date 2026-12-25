@@ -5,7 +5,7 @@ import type { Nav } from './nav';
 import { coats, Rig, character, library, type PlayOpts, dyed, seated, socks } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
-import { Steps, steps, type Store } from './steps'; import { roleOf, type Look } from './cast'; import { wool } from './winter'; import { even } from './even';
+import { Steps, steps, type Store } from './steps'; import { roleOf, type Look } from './cast'; import { wool } from './winter'; import type { Hold } from './hold'; import { even } from './even';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 /** The people of the street. Same `model:k`, same person, always. */
@@ -206,6 +206,12 @@ export class Person implements FighterNpc {
     this.freeTurn(); this.guard(false); const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1; this.turnTo = Math.atan2(-dx, -dz); this.kx += (dx / l) * v; this.kz += (dz / l) * v; this.rig?.stop(true, 0.15); this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 }); this.thud = (0.86 - at) / 1.15; this.busy = this.sat = false; const d = ((this.rig?.lib.get('knockdown').dur ?? 1.4) - at) / 1.15; this.downT = d + (forGood ? 1e9 : 0.6 + Math.random() * 0.6); this.fleeT = 0; this.interrupt(); this.lead = null;
     if (forGood) { this.health = 0; this.down = true; this.hostile = false; this.c.g.emit('npc:down', { npc: this }); if (this.ambient) this.downT = d + 9; }
   }
+  /** Somebody has an arm round his neck: hold.ts moves him. */ private taken: Hold | null = null;
+  /** From now on he can do nothing but be let down. */
+  seize(h: Hold) { this.interrupt(); this.err = null; this.lead = null; this.guard(false); this.stance = this.busy = this.sat = false; this.taken = h; }
+  /** Let go before it was over: he comes round. */ unhand() { if (!this.taken) return; this.taken.release(); this.taken = null; this.position.copy(this.root.position); this.rig?.stop(undefined, 0.5); this.stagger(1); }
+  /** He lies there for good; the body already does. */
+  private laid(h: Hold) { this.taken = null; h.release(); this.position.copy(this.root.position); this.gy = this.position.y; this.vx = this.vz = this.kx = this.kz = this.speed = 0; this.health = 0; this.down = true; this.hostile = false; this.downT = this.ambient ? 9 : 1e9; this.c.g.emit('npc:down', { npc: this }); }
   private crushed(v: Vehicle, dmg: number) {
     if (this.down || this.gone || this.downT > 0) return;
     const l = velOf(v), sp = Math.hypot(l.x, l.z); const x = l.x, z = l.z, g = this.c.g; if (!this.spared) this.health -= dmg; g.emit('npc:hit', { npc: this, pos: this.position.clone() }); _w.set(this.position.x - x, 0, this.position.z - z); this.fall(_w, 0.1, this.health <= 0); const q = rel(v, this.position.x, this.position.z), s = Math.sign(q.l) || this.side; this.wallD = 9; /* thrown ahead and off to the nearer side, or the car drives on through him */ this.kx = x * 1.1 + Math.cos(v.yaw) * s * 2.8; this.kz = z * 1.1 - Math.sin(v.yaw) * s * 2.8; this.vy = Math.min(4.2, 1 + sp * 0.2); this.c.panic(this.position, 22, this);
@@ -296,7 +302,7 @@ export class Person implements FighterNpc {
   }
 
   update(dt: number, brain?: (dt: number) => void) {
-    const c = this.c, g = c.g, pos = this.position; this.n++; this.camD = pos.distanceTo(g.camera.position); const near = this.camD < 45; this.stun = Math.max(0, this.stun - dt); this.heedT -= dt; if (this.rig && this.rig.freeze > 0) { this.rig.update(dt); return; } this.ts = 0; this.wantYaw = null; this.strafe = false; let scared = false;
+    const c = this.c, g = c.g, pos = this.position; this.n++; this.camD = pos.distanceTo(g.camera.position); const near = this.camD < 45; this.stun = Math.max(0, this.stun - dt); this.heedT -= dt; if (this.rig && this.rig.freeze > 0) { this.rig.update(dt); return; } if (this.taken && this.rig) { const h = this.taken; h.guard(dt); this.rig.setLod(0); this.rig.update(dt); this.root.updateMatrixWorld(true); pos.copy(this.root.position); if (h.laid) this.laid(h); return; } this.ts = 0; this.wantYaw = null; this.strafe = false; let scared = false;
     if (this.scareT > 0 && (this.scareT -= dt) <= 0 && !this.down && this.downT <= 0) { if (this.brave && !this.rooted) { const p = this.scareP, a = Math.atan2(pos.x - p.x, pos.z - p.z), x = pos.x + Math.sin(a) * 2.5, z = pos.z + Math.cos(a) * 2.5; if (c.free(pos, x, z) && !this.ray(a, 2.7)) this.aside2(x, z, 1.9, 5 + this.seed * 4, null); } else this.flee(this.scareP); }
     if (this.thud > 0 && (this.thud -= dt) <= 0) { settle(this.rig); g.emit('body:fall', { pos: pos.clone() }); }
     if (this.downT > 0) { this.downT -= dt; if (this.downT <= 0) { this.down = false; if (this.health <= 0) this.health = this.max * 0.4; const me = (this.token = {}); this.stun = (this.rig?.lib.get('getup').dur ?? 1.5) / 1.15; this.busy = false; void this.rig?.play('getup', { speed: 1.15, fade: 0.15, fadeOut: 0.3 }).then(() => { if (this.token === me && this.ambient) this.flee(g.player.position); }); } }
