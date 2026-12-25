@@ -184,7 +184,7 @@ export class Hero implements PlayerApi {
     this.yawV += (wrap(this.yaw - y0) / dt - this.yawV) * 0.18; const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt); this.kx *= kd; this.kz *= kd;
     if (this.jumpT >= 0) { this.jumpT -= dt; if (this.jumpT < 0) { this.vy = 4.75; this.ground = false; this.air = 0.12; this.fallV = 0; } }
     this.vy = this.ground && this.vy <= 0 ? -2.2 : this.vy - GRAV * dt; if (this.vy > 0) this.kcc.disableSnapToGround(); else this.kcc.enableSnapToGround(this.ground ? 0.34 : 0.06);
-    const px = this.p.x, pz = this.p.z, py = this.p.y, by = this.by; by.length = 0; for (const n of this.foes()) { const dx = px - n.position.x, dz = pz - n.position.z, d2 = dx * dx + dz * dz; if (!n.down && d2 < 0.34 && d2 > 1e-5 && Math.abs(n.position.y - py) < 1.4) by.push(n); }
+    const px = this.p.x, pz = this.p.z, py = this.p.y, by = this.by; by.length = 0; for (const n of this.foes()) { const dx = px - n.position.x, dz = pz - n.position.z, d2 = dx * dx + dz * dz; if (!n.down && !n.yields && d2 < 0.34 && d2 > 1e-5 && Math.abs(n.position.y - py) < 1.4) by.push(n); }
     for (const n of by) {
       const dx = px - n.position.x, dz = pz - n.position.z, d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, o = (0.583 - d) / dt;
       // a body in the way: he goes round it on the side where he already is; between two he squeezes through

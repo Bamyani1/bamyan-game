@@ -18,7 +18,7 @@ import { ALL, BELL, CAVE, CLIMB, DOCTOR, FACTS, FIELD, GOAL, HABIB, HINT, KEY, L
 type Said = readonly [who: string, en: string, fa: string];
 type P2 = [number, number];
 /** From the school to the cliff: six poles, no wall and no tree between them. */
-const POLES: P2[] = [[-700, -515], [-652, -578], [-606, -636], [-596, -715], [-565, -790], [-536, -858]], YARD_ROPE: P2[] = [[-787, -404], [-776, -396.5], [-762, -387]], START = { x: -762, z: -387, yaw: 2.66 }, CROSS: P2 = [-638.5, -595], LOSTAT = { x: -643, z: -645 }, HILL: P2 = [-555, 312];
+const POLES: P2[] = [[-700, -515], [-676, -575], [-606, -636], [-596, -715], [-565, -790], [-536, -858]], YARD_ROPE: P2[] = [[-787, -404], [-776, -396.5], [-762, -387]], START = { x: -762, z: -387, yaw: 2.66 }, CROSS: P2 = [-658, -590.5], LOSTAT = { x: -643, z: -645 }, HILL: P2 = [-555, 312];
 const start = (m: Run) => ({ ...START, y: m.g.world.floorAt(START.x, START.z) });
 /** The twenty-three, all of them grown up: eight, eight, and seven with the friend who goes last. */
 const FOLK: Who[] = ([
