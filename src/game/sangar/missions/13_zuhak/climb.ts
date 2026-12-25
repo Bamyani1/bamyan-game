@@ -49,8 +49,8 @@ export class Ascent {
   private fell = 0; private helping = false;
   /** Over the edge of the dam and on its steep side in the dark, he would not get up again: he comes back to the middle of the path. */
   private caught(dt: number) {
-    const g = this.m.g, W = g.world, P = g.player, p = P.position; let l = 6, b: P2 | null = null; for (let i = 24; i < 32; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < l) { l = d; b = [x, z]; } }
-    const low = b ? W.floorAt(b[0], b[1]) - p.y : 0; this.fell = b && !this.helping && (low > 2.6 || (l > 2.2 && low > 1.2)) ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; const [x, z] = b; this.helping = true; this.fell = 0;
+    const g = this.m.g, W = g.world, P = g.player, p = P.position; let l = 6, dam = false, b: P2 | null = null; for (let i = 10; i < 32; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < l) { l = d; b = [x, z]; dam = i > 24; } }
+    const low = b ? W.floorAt(b[0], b[1]) - p.y : 0; this.fell = b && !this.helping && (low > 2.6 || (dam && l > 2.2 && low > 1.2)) ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; const [x, z] = b; this.helping = true; this.fell = 0;
     void g.ui.fade(1, 0.3).then(() => { if (this.on && P.state === 'foot') { P.teleport(x, z, P.yaw, W.floorAt(x, z)); this.line(this.slip); } return g.ui.fade(0, 0.4); }).finally(() => { this.helping = false; });
   }
   /** Everybody is off the path. */
