@@ -3332,3 +3332,165 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 - جاده پل مالان : "Pul-e Malan Road" : on the map
 - چوک معانی هروی : "Maani Herawi Square" : on the map
 - پل مالان : "Pul-e Malan" : main street or place
+
+### streets and places of Kabul (tools/geo/cities/kabul_names.csv, kabul_streets.json)
+
+- سرک‌ اول : "Street First" : on the map
+- سرک چنداول : "Chindawol Street" : spelling chosen here
+- جاده میوند : "Jada-e Maiwand" : spelling chosen here
+- سرک بی‌بی مهرو : "Bibi Mahro Road" : spelling chosen here
+- سرک علی آبا : "Ali Abad Road" : on the map
+- سرک پوهنتون : "University Street" : spelling chosen here
+- سرک پهلوی سالنگ وات : "Salang Side Road" : new name, the map has a private or political one
+- سرک وزیر محمد اکبرخان : "Wazir Mohammad Akbar Khan Road" : spelling chosen here
+- سرک پشته غربی : "Western Ridge Road" : new name, the map has a private or political one
+- سرک ۲ الف : "Street 2 A" : on the map
+- سرک گذرگاه : "Guzargah Street" : on the map
+- کوچه شرقی دارالامان : "Darulaman East Lane" : new name, the map has a private or political one
+- سرک پل سرخ : "Pul-e Surkh Road" : spelling chosen here
+- سرک غربی تایمنی : "Taimani West Road" : new name, the map has a private or political one
+- جاده نجات : "Nejat Road" : spelling chosen here
+- سرک 15 : "Street 15" : on the map
+- خوشحال‌خان مینه : "Khushal Khan Mena" : spelling chosen here
+- جاده شمالی تپه تلویزیون : "TV Hill North Avenue" : new name, the map has a private or political one
+- 11 سرک : "Street 11" : on the map
+- جاده علی‌آباد : "Ali Abad Road" : spelling chosen here
+- سرک کلوله پشته : "Kolola Pushta Street" : spelling chosen here
+- کوچه قصابی : "Butcher Street" : on the map
+- سرک مزار سخی : "Sakhi Shrine Road" : spelling chosen here
+- سرک اول کارته پروان : "Sarak-E- Awal-E- Kartai Parwan" : on the map
+- سرک مکروریان سوم : "3rd Macrorayan Road" : spelling chosen here
+- کوچه چنداول : "Chindawol Lane" : new name, the map has a private or political one
+- سرک عمومی چهلستون : "Chehel Sotun Main Road" : spelling chosen here
+- سرک ۴ : "Taimani Street 4" : on the map
+- سرک چهل متره : "Forty Metre Road" : spelling chosen here
+- سرک شهرآرا : "Shahrara Road" : new name, the map has a private or political one
+- سرک تایمنی : "Main Taimani Street" : on the map
+- سرک اول : "First Street" : on the map
+- جاده آسمایی : "Asmayi Road" : spelling chosen here
+- سرک پهلوی بلوار دارالامان : "Darulaman Side Road" : spelling chosen here
+- بلوار دارالامان : "Darulaman Road" : on the map
+- جاده انقره : "Ankara Street" : spelling chosen here
+- سرک ۳ : "Taimani Street 3" : on the map
+- چهارراهی پل سرخ : "Pul-e Surkh Crossroads" : spelling chosen here
+- سرک شاه‌بوبوجان (بی‌بی حلیمه) : "Shah Bobo Jan St" : on the map
+- سرک عمومی کلوله پشته : "Main Kulola Pushta Road" : on the map
+- سرک مکروریان : "Macrorayan Road" : spelling chosen here
+- سرک کارته نو : "Karte Naw Road" : spelling chosen here
+- سرک پایین باغ بالا : "Bagh-e Bala Lower Road" : new name, the map has a private or political one
+- سرک 3 : "Street 3" : on the map
+- سرک 9 : "Street 9" : on the map
+- کوچه پای تپه تلویزیون : "TV Hill Foot Lane" : new name, the map has a private or political one
+- سرک 13 : "Street 13" : on the map
+- شیرپور : "Sherpur" : on the map
+- سرک تپه تلویزیون : "TV Hill Road" : spelling chosen here
+- جاده شهرنو : "Shahr-e Naw Avenue" : new name, the map has a private or political one
+- سرک شمالی زرنگار : "Zarnegar North Road" : new name, the map has a private or political one
+- سرک تپه کلوله پشته : "Kolola Pushta Hill Road" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : spelling chosen here
+- سرک ۵ : "Sarak-e Panj (5th)" : on the map
+- جاده میدان هوایی : "Airport Road" : on the map
+- جاده محمد جان خان : "Mohammad Jan Khan Road" : spelling chosen here
+- سرک ۷ : "Sarak-e Haft (7th)" : on the map
+- جاده خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Avenue" : on the map
+- 12 سرک : "Street 12" : on the map
+- کوچه قلعه موسی : "Qala-e Musa Lane" : new name, the map has a private or political one
+- سرک غربی دریای پغمان : "Paghman River West Road" : new name, the map has a private or political one
+- سرک ۴ الف : "Street 4 A" : on the map
+- جاده تپه تلویزیون : "TV Hill Road" : on the map
+- عنصری بلخی : "Onsori Balkhi" : on the map
+- سرک 2 : "Street 2" : on the map
+- سرک چهاردهی : "Chahardehi Road" : on the map
+- خیابان نهم : "9th Street" : on the map
+- سرک شش‌درک : "Shash Darak Road" : spelling chosen here
+- سرک صلح : "Sulh Road" : spelling chosen here
+- سرک آمودریا : "Amu Darya Road" : spelling chosen here
+- سرک باغچه شهرنو : "Shahr-e Naw Garden Street" : new name, the map has a private or political one
+- چهارراهی شمالی چنداول : "Chindawol North Crossroads" : new name, the map has a private or political one
+- کوچه پل سرخ : "Pul-e Surkh Lane" : new name, the map has a private or political one
+- سرک خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- کوچه دامنه علی‌آباد : "Ali Abad Slope Lane" : new name, the map has a private or political one
+- سرک بالای شهرنو : "Upper Shahr-e Naw Road" : new name, the map has a private or political one
+- سرک 10 : "Street 10" : on the map
+- سرک امام موفق هروی : "Imam Mo'afaq Herawi Street" : on the map
+- سرک قلعه فتح‌الله : "Qualla-e-Fatullah Street" : on the map
+- جاده بازار شاهی : "Bazar Shahi" : on the map
+- سرک پای تپه بی‌بی مهرو : "Bibi Mahro Foot Road" : new name, the map has a private or political one
+- سرک 6 : "Street 6" : on the map
+- سرک گوهرشاد بیگم : "Gawharshad Begum Road" : spelling chosen here
+- سرک میدان هوایی : "Airport Road" : spelling chosen here
+- سرک 14 : "Street 14" : on the map
+- سرک ۶ : "Sarak-e Shash (6th)" : on the map
+- جاده وزیر اکبر خان : "Wazir Akbar Khan Road" : spelling chosen here
+- کوچه مرغ‌ها : "Chicken Street" : on the map
+- 13 سرک : "Street 13" : on the map
+- سرک استقلال : "Esteqlal Road" : spelling chosen here
+- سرک باغچه کارته سه : "Karte Seh Garden Road" : new name, the map has a private or political one
+- سرک ابوعبید جوزجانی : "Abu Obaid Jawzjani Street" : on the map
+- سرک گل‌فروشی، کوچۀ ۱ : "Gul Froshi St Ln 1" : on the map
+- سرک ۷ ب : "Street 7 B" : on the map
+- جاده واصل کابلی : "Vasel Kabuli road" : on the map
+- سرک ۲ : "Taimani Street 2" : on the map
+- سرک 1 : "Street 1" : on the map
+- کوچه گل فروشی : "Flower Street" : on the map
+- کوچه اتصالی سالنگ : "Salang Link Lane" : new name, the map has a private or political one
+- سرک شمالی بوستان سرای : "Boostan Saray North Road" : new name, the map has a private or political one
+- سرک 4 : "Street 4" : on the map
+- سرک مندوی : "Mandawi Road" : spelling chosen here
+- کوچه ۱ جاده شهرنو : "Shahr-e Naw Avenue, Lane 1" : new name, the map has a private or political one
+- سرک ۱ : "Street 1" : on the map
+- سرک شیخ محمد روحانی : "Shaikh Mohammad Rohani St" : on the map
+- سرک چهارآسیاب : "Chahar Asyab Road" : spelling chosen here
+- کوچه خدماتی بوستان سرای : "Boostan Saray Service Lane" : new name, the map has a private or political one
+- سرک شرقی شهرنو : "Shahr-e Naw East Road" : new name, the map has a private or political one
+- سرک چمن حضوری : "Chaman-e Hozori Road" : spelling chosen here
+- سرک 5 : "Street 5" : on the map
+- سرک ۶ الف : "Street 6 A" : on the map
+- سرک شمال پارک : "Park North Road" : new name, the map has a private or political one
+- کوچه غربی شیرپور : "Sherpur West Alley" : new name, the map has a private or political one
+- سرک شرقی چمن حضوری : "Chaman-e Hozori East Road" : spelling chosen here
+- سرک 8 : "Street 8" : on the map
+- سرک قلعه موسی : "Qala-e Musa Road" : new name, the map has a private or political one
+- سرک اتصالی بادام باغ : "Badam Bagh Link Road" : new name, the map has a private or political one
+- سرک جنوبی زرنگار : "Zarnegar South Road" : new name, the map has a private or political one
+- جاده انصاری، سرک ۱ : "Ansari Ave St 1" : on the map
+- سرک 7 : "Street 7" : on the map
+- سرک شرقی سرای شهزاده : "Sarai Shahzada East Road" : new name, the map has a private or political one
+- سرک ۴ شهرنو : "Shahr-e Naw Street 4" : new name, the map has a private or political one
+- سرک ۸ : "Street 8" : on the map
+- سرک ۷ شرقی : "7 Street East" : on the map
+- کوچه آزادی : "Azadi Alley" : on the map
+- سرک شرقی چمن : "East Meadow Road" : new name, the map has a private or political one
+- سرک دامنه غربی : "Western Slope Road" : new name, the map has a private or political one
+- کوچه خدماتی چنداول : "Chindawol Service Lane" : new name, the map has a private or political one
+- سرک جنوبی کارته سه : "Karte Seh South Road" : new name, the map has a private or political one
+- سرک دارالامان : "Darulaman Road" : on the map
+- جاده جوی شیر : "Joy-e Shir Road" : spelling chosen here
+- سرک 11 : "Street 11" : on the map
+- سرک پارک شهرنو : "Shahr-e Naw Park Road" : new name, the map has a private or political one
+- سرک کابل ننداری : "Kabul Theatre Road" : spelling chosen here
+- سرک بید شهرنو : "Shahr-e Naw Willow Street" : new name, the map has a private or political one
+- جاده صحت عامه : "Sehate Ama Ave" : on the map
+- سرک دامنه شیرپور : "Sherpur Slope Road" : new name, the map has a private or political one
+- جادۀ انصاری، سرک ۲ الف : "Ansari Ave St 2 A" : on the map
+- سرک پسته خانه مکروریان اول : "Poste Khane Makruriyane Awal Street" : on the map
+- پل سوخته : "Pul-e Sokhta" : place
+- کوته سنگی : "Kote Sangi" : place
+- سیلوی قدیم : "Old Grain Silo" : place
+- ده بوری : "Deh Buri" : place
+- چهارراهی دهمزنگ : "Deh Mazang Square" : place
+- بازار مندوی : "Mandawi Market" : place
+- بازار کاه‌فروشی : "Ka Faroshi Bazaar" : place
+- مسجد پل خشتی : "Pul-e Khishti Mosque" : place
+- مرادخانی : "Murad Khani" : place
+- چنداول : "Chindawol" : place
+- دیوار قدیم شهر : "Old City Wall" : place
+- کوه آسمایی : "Koh-e Asmai" : place
+- پارک زرنگار : "Zarnegar Park" : place
+- پارک شهر نو : "Shahr-e Naw Park" : place
+- ارگ : "The Arg" : place
+- بالاحصار : "Bala Hissar" : place
+
+### shop signs in other cities (src/world/town/signs.ts)
+
+- نانوایی کابل, دواخانه کابل, مبایل سنتر کابل : the signs of the Bamyan bazaar that name Bamyan carry the name of the city they stand in
