@@ -50,6 +50,7 @@ export const CLOCK: Words & { pins: Pair } = {
 };
 
 export const WAY = {
+  share: [PAL, 'Your gun is empty. Here, take my cartridges.', 'تفنگت خالی شد. بگیر، این مرمی‌ها از مه.'],
   first: [PAL, 'From here we go quietly. A shot can be heard on all three hills.', 'از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود.'],
   wait: (t: string): Said => [PAL, `They call at ${t}. If we take them after the call, nobody misses them for half an hour.`, `ساعت ${n(t)} زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود.`],
   now: [PAL, 'He has called. Now we have half an hour.', 'زنگ زد. حالا نیم ساعت وقت داریم.'],

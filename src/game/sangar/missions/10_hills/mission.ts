@@ -24,12 +24,14 @@ async function open(m: Run, step: string, where: { x: number; z: number; yaw: nu
 }
 /** A long way on foot: the screen is dark, and the clock runs. */
 async function travel(m: Run, to: HillId, min: number, who?: string[]) {
-  const g = m.g, w = W(m), P = g.player, s = at(to); w.clock.on = false; P.setControl(false); w.signs.off = true; await m.guard(g.ui.fade(1, 0.7)); g.audio.music('explore'); for (const q of w.posts.values()) q.clear(); await w.clock.travel(Math.max(min, w.clock.min), [...HILL[to]] as [string, string]); m.put(on(g, P2of(s), s.yaw)); await m.wait(0.3); together(m, P2of(s), s.yaw, who); w.signs.off = false; await m.wait(0.4); void g.ui.fade(0, 0.8);
+  const g = m.g, w = W(m), P = g.player, s = at(to); w.clock.on = false; P.setControl(false); w.signs.off = true; await m.guard(g.ui.fade(1, 0.7)); g.audio.music('explore'); for (const q of w.posts.values()) q.clear(); await w.clock.travel(Math.max(min, w.clock.min), [...HILL[to]] as [string, string]); m.put(on(g, P2of(s), s.yaw)); await arm(m); await m.wait(0.3); together(m, P2of(s), s.yaw, who); w.signs.off = false; await m.wait(0.4); void g.ui.fade(0, 0.8);
 }
 const music = (m: Run, n: string) => m.g.audio.music(n as 'tense');
+/** Whoever has shot everything gets cartridges from a friend. */
+function share(m: Run) { let t = 0; m.each((dt) => { const l = combat(m.g).guns.own; if (!l.length || l.some((q) => q.rounds + q.spare > 0)) { t = 0; return; } if ((t += dt) < 2.5) return; t = 0; for (const q of l) q.spare = q.gun.mag * 2; m.g.audio.play('pickup', {}); chat(m, WAY.share); }); }
 /** The goal says how many are left, and how, as long as anybody is there. */
 async function crew(m: Run, post: Post, third: boolean) {
-  const w = W(m), h = HILL[post.h.id]; let was = ''; const far = () => Math.hypot(m.g.player.position.x - post.h.gun[0], m.g.player.position.z - post.h.gun[1]) > 26; m.mark('goal', () => V(m.g, post.h.gun, 1.6), 'place', LABEL.gun);
+  const w = W(m), h = HILL[post.h.id]; share(m); let was = ''; const far = () => Math.hypot(m.g.player.position.x - post.h.gun[0], m.g.player.position.z - post.h.gun[1]) > 26; m.mark('goal', () => V(m.g, post.h.gun, 1.6), 'place', LABEL.gun);
   await m.until(() => { const n = post.left, key = `${n}${post.alert}${far()}`; if (key !== was && n) { was = key; const t = post.alert ? (third ? GOAL.beat([...h], n) : GOAL.loud([...h], n)) : third ? GOAL.third([...h]) : GOAL.creep([...h], n); m.goal(t[0], t[1], { left: () => post.left, way: far() && !post.alert ? post.h.way : false, nudge: line(m, post.alert ? NUDGE.fight : third ? NUDGE.third : NUDGE.creep) }); } return !n; }); m.g.ui.unmark('goal'); m.did(); w.team.fire = 'free';
 }
 /** The pin: he takes it out himself, and from far the gun looks ready. */
@@ -68,7 +70,7 @@ function boxes(m: Run) { const g = m.g; g.interact.add({ id: 'boxes', pos: V(g, 
 function light(m: Run) { const g = m.g, h = hold(m); g.interact.add({ id: 'light', pos: V(g, LAMP, 1.2), r: 1.9, label: LABEL.light, priority: 4, run: () => h.turn() }); m.after(() => g.interact.remove('light'), true); }
 /** Whoever still stands somewhere else goes behind the sandbags. */
 function manned(m: Run) { const w = W(m), t = w.team, pal = mate(m, 'pal')!, s = mate(m, 'sabur')!; t.fire = 'free'; if (pal.deed === 'come') t.sign('go', { x: ROAD[0], z: ROAD[1] }, [pal]); if (s.deed === 'come') t.sign('go', { x: YURTS[0], z: YURTS[1] }, [s]); }
-async function wave(m: Run, goal: (n: number) => readonly [readonly [string, string], readonly [string, string]], left: () => number) { let was = -1; m.stay(() => V(m.g, HILLS.yurt.gun), 34, [...GOAL.back[0]], { secs: 25, why: LOST.gun[0], tip: LOST.gun[1] }); await m.until(() => { const n = left(); if (n !== was && n) { was = n; const t = goal(n); m.goal([...t[0]], [...t[1]], { left, way: false, nudge: line(m, NUDGE.hold) }); } return !n; }); m.did(); }
+async function wave(m: Run, goal: (n: number) => readonly [readonly [string, string], readonly [string, string]], left: () => number) { let was = -1; share(m); m.stay(() => V(m.g, HILLS.yurt.gun), 34, [...GOAL.back[0]], { secs: 25, why: LOST.gun[0], tip: LOST.gun[1] }); await m.until(() => { const n = left(); if (n !== was && n) { was = n; const t = goal(n); m.goal([...t[0]], [...t[1]], { left, way: false, nudge: line(m, NUDGE.hold) }); } return !n; }); m.did(); }
 async function atHill(m: Run, step: string) { const w = await open(m, step, { x: TOP[0], z: TOP[1], yaw: 0.2 }); together(m, TOP, 0.2); hold(m); return w; }
 /** The hands of the clock run while they wait: the morning comes nearer, and he sees more. */
 function later(m: Run, to: number, secs = 7) { const c = W(m).clock, from = Math.min(c.min, to); let t = 0; /* nobody is left at a telephone */ for (const id of IDS) c.night.state[id] = 'cut'; void m.until((dt) => { t = Math.min(1, t + dt / secs); const n = from + (to - from) * t * t * (3 - 2 * t); if (n > c.min) c.skip(n); return t >= 1; }).catch(() => {}); }
