@@ -97,6 +97,8 @@ export class World {
   under(x: number, z: number, y: number) { return this.deep.length > 0 && y < this.heightAt(x, z) - 1; }
   /** True where the ground is there in full detail. */
   known(x: number, z: number) { const H = this.half; return (this.core && x < H && x > -H && z < H && z > -H) || !!this.beyond?.has(x, z); }
+  /** What is still being made near a place. */ coming: ((x: number, z: number) => boolean)[] = [];
+  /** All that stands near this place is there: a jump may show it. */ there(x: number, z: number) { return this.known(x, z) && !this.coming.some((f) => f(x, z)); }
   slopeAt(x: number, z: number) { const e = 1.5; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
   private px(im: ImageData, x: number, z: number, c: number) { const H = this.half; if (!this.core) return (this.beyond?.cover(im === this.splatA ? 0 : 1, x, z, c) ?? 0) / 255; if (this.beyond && (x > H || x < -H || z > H || z < -H)) return this.beyond.cover(im === this.splatA ? 0 : 1, x, z, c) / 255; const i = Math.min(im.width - 1, Math.max(0, Math.round((x + this.half) / this.cell))), k = Math.min(im.height - 1, Math.max(0, Math.round((z + this.half) / this.cell))); return im.data[(k * im.width + i) * 4 + c] / 255; }
   /** 0..1 road surface. */ roadAt(x: number, z: number) { return this.px(this.splatA, x, z, 1); }
