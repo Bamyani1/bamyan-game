@@ -9,7 +9,7 @@ type Does = 'trail' | 'spot' | 'about';
 export interface Soul { i: number; n: Person; does: Does; /** metres along the way */ s: number; to: P2; yaw: number; clip: string | null; wait: number; /** he stands at his spot */ there: boolean }
 const { min, max, hypot, atan2, sin, cos } = Math, STEP = 0.5, KEEP = 700;
 export class Crew {
-  folk: Soul[] = []; private way: { x: number; z: number; l: number }[] = []; private head: (() => V3) | null = null; /** metres from him to the first of them, and from one pair to the next */ back = 2.6; gap = 0.95; /** half the width of the row */ side = 0.55; pace = 5.6; /** where those who walk about may go */ private yard: P2[] = [];
+  folk: Soul[] = []; private way: { x: number; z: number; l: number }[] = []; private head: (() => V3) | null = null; /** metres from him to the first of them, and from one pair to the next */ back = 5.4; gap = 0.95; /** half the width of the row */ side = 0.7; pace = 5.6; /** where those who walk about may go */ private yard: P2[] = [];
   /** somebody came to the end of the way */ onEnd: (s: Soul) => void = () => {};
   constructor(private m: Run, private id: string, who: Who[], at: P2) {
     who.forEach((w, i) => { const x = at.x + ((i % 4) - 1.5) * 1.1, z = at.z + (i >> 2) * 1.1, n = m.person(id + i, w.model, w.name, { x, z, y: m.g.world.floorAt(x, z), yaw: 0 }, { look: w.look }) as unknown as Person; const s: Soul = { i, n, does: 'spot', s: 0, to: { x, z }, yaw: 0, clip: null, wait: 0, there: false }; n.brain = (dt) => this.walk(s, dt); this.folk.push(s); });
