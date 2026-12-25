@@ -94,6 +94,10 @@ def rivers(g: Frame, raw: Path) -> list[dict]:
                 for n, (a, b) in enumerate(pieces): out.append(dict(w=round(float(v[a:b + 1].mean()), 1), p=p[a:b + 1], way=ways[0], n=len(ways)) | ({"on": first + n + 1} if n + 1 < len(pieces) else {}))
     say("water", [(r["way"], r["w"], round(LineString(r["p"]).length)) for r in out if r["w"] > 4], "small", sum(r["w"] <= 4 for r in out), "km", round(sum(LineString(r["p"]).length for r in out if r["w"] <= 4) / 1000, 1), "joined of", sum(r["n"] for r in out if r["w"] <= 4), "ways"); return out
 
+def lakes(g: Frame, raw: Path) -> list:
+    """still water of more than 2000 m2 inside the city"""
+    Q = [shapely.make_valid(q).intersection(g.zone) for _, t in rows(raw / "water.parquet", "id, g", "subtype IN ('lake', 'pond', 'reservoir', 'water') AND g LIKE '%POLYGON%'") for q in g.shapes([t])]; return [p for q in Q for p in shapely.get_parts(q) if p.geom_type == "Polygon" and p.area > 2000]
+
 def bridges(R: list[dict], W: list[dict]) -> list[dict]:
     """where a road crosses water, lying along the road; as long as the map says, if the road is one straight bridge there"""
     B = []; water = [(LineString(r["p"]), r["w"]) for r in W]; tree = STRtree([w for w, _ in water])
