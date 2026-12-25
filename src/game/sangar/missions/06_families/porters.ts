@@ -6,7 +6,7 @@ import { sack } from '../../../kit';
 import type { Run } from '../../../run';
 import { flat, V, wrap } from '../../noise';
 import type { Flour } from './street';
-import { doorway, place } from './street';
+import { doorway, ends, HOMES, place } from './street';
 import { DO } from './words';
 /** The neighbours: as soon as a truck is free they come out of their houses and carry the flour home, on their shoulders and on donkeys. */
 interface Door { x: number; y: number; z: number; yaw: number; heap: number; /** how wide and high, when it is a real door */ w?: number; h?: number; open?: boolean }
@@ -16,7 +16,8 @@ const HOLD = new THREE.Matrix4(), OUT = 1.3, LEG = 17;
 export class Porters {
   /** sacks that are safe */ home = 0; hands: Hand[] = []; /** they stay in the houses while the gun truck shoots */ hidden = false; doors: Door[][] = []; mine: THREE.Object3D | null = null; /** the last sacks on each truck wait for him */ own = [2, 2, 2]; onHome: (n: number) => void = () => {}; private serial = 0;
   constructor(private m: Run, private loads: Flour[], at: number[]) {
-    const { doors: D, doorSize: Z } = m.g.world as unknown as { doors?: Float32Array; doorSize?: Float32Array }; this.doors = loads.map((_, i) => { const c = place(m, at[i] - 4.4), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0, w: Z?.[k / 2], h: Z?.[k / 2 + 1] }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
+    const { doors: D, doorSize: Z } = m.g.world as unknown as { doors?: Float32Array; doorSize?: Float32Array }; const E = ends(m), near = Object.fromEntries((['drum', 'water', 'hose'] as const).map((f) => [f, HOMES[f].map(([x, z], n): Door => { for (let k = 0; D && k < D.length; k += 4) if (Math.hypot(D[k] - x, D[k + 2] - z) < 2) return { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0, w: Z?.[k / 2], h: Z?.[k / 2 + 1] }; return { ...place(m, E[f] - 20 - n * 9, n % 2 ? 7 : -7), heap: 0 }; })]));
+    this.doors = at.map((s) => near[(['drum', 'water', 'hose'] as const).reduce((a, b) => (Math.abs(E[b] - s) < Math.abs(E[a] - s) ? b : a))]);
     m.each((dt) => this.tick(dt), true); m.after(() => { for (const h of this.hands) if (h.ass) crowd(m.g).drop(h.ass); });
   }
   /** Behind the open back of truck `i`. */
@@ -33,7 +34,7 @@ export class Porters {
   private step(d: Door, r = OUT) { const x = d.x + Math.sin(d.yaw) * r, z = d.z + Math.cos(d.yaw) * r; return { x, z, y: this.m.g.world.floorAt(x, z, d.y + 1) }; }
   /** Everybody indoors, or out again. */
   hide(on: boolean) { if (on === this.hidden) return; this.hidden = on; for (const h of this.hands) { const p = this.step(h.door); if (on) { h.leg = 'put'; h.t = 1e9; void h.n.walkTo(p.x, p.z, { run: true, stop: 0.5 }); } else h.t = 0.3 + h.k * 0.6; } }
-  private go(h: Hand, p: { x: number; z: number }) { h.t = LEG; void h.n.walkTo(p.x, p.z, { run: !h.ass, stop: 0.6 }); }
+  private go(h: Hand, p: { x: number; z: number }) { h.t = h.ass ? LEG * 2 : LEG; void h.n.walkTo(p.x, p.z, { run: !h.ass, stop: 0.6 }); }
   /** At a door the sacks lie in a small heap. */
   private lay(o: THREE.Object3D, d: Door) { const g = this.m.g, i = d.heap++, c = Math.cos(d.yaw), s = Math.sin(d.yaw), a = 1.05 + (i % 3) * 0.52, f = 0.55 + (i % 2) * 0.05, x = d.x + c * a + s * f, z = d.z - s * a + c * f; o.removeFromParent(); g.scene.add(o); o.position.set(x, g.world.floorAt(x, z, d.y + 1) + 0.02 + Math.floor(i / 3) * 0.26, z); o.rotation.set(0, d.yaw + ((i * 7) % 5) * 0.08, 0); this.m.after(() => o.removeFromParent()); this.home++; g.audio.play('sack', { pos: o.position, vol: 0.5 }); this.onHome(this.home); }
   private tick(dt: number) {

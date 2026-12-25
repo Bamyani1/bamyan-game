@@ -26,6 +26,8 @@ export const line = (m: Run) => { if (m.data.line) return m.data.line as Line; c
 export const ends = (m: Run) => { const L = line(m), f = (k: Fault) => L.near(...STOP[k]).s; return { drum: f('drum'), water: f('water'), hose: f('hose') }; };
 export const come = (m: Run) => line(m).near(...COME).s;
 export const place = (m: Run, s: number, right = 0, turn = 0): Spot => { const a = line(m).at(s, right); return { x: a.x, z: a.z, y: m.g.world.floorAt(a.x, a.z), yaw: a.yaw + turn }; };
+/** Front doors near each stop that one reaches from the street, no yard wall or shut gate in between: measured with rays in the game. */
+export const HOMES = { drum: [[-1732.2, -870.6], [-1733.6, -853.8], [-1748.5, -840]], water: [[-1726.4, -715.2], [-1742.5, -723.3], [-1711.4, -684.7]], hose: [[-1659.5, -617.1], [-1628.9, -603.5], [-1642.3, -636.3]] } as const;
 /** The flour that one can see on a truck, at its open back. */
 export class Flour {
   on: THREE.Object3D[] = [];
