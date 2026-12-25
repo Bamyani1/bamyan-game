@@ -4715,6 +4715,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | قادر فهمید | Qader misses them | Three Hills |
 | بیدار | awake | Three Hills |
 | سیم بریده | line cut | Three Hills |
+| تفنگت خالی شد. بگیر، این مرمی‌ها از مه. | Your gun is empty. Here, take my cartridges. | Three Hills |
 | از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود. | From here we go quietly. A shot can be heard on all three hills. | Three Hills |
 | ساعت (…) زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at (…). If we take them after the call, nobody misses them for half an hour. | Three Hills |
 | ساعت ۱ زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at 1. If we take them after the call, nobody misses them for half an hour. | Three Hills |
@@ -4787,7 +4788,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تپه خرگاه را نگاه کن. ۱ نفر مانده | Hold Yurt Hill. 1 of them left | Three Hills |
 | موتر ماشیندار و (…) نفر را ایستاد کن | Stop the gun truck and (…) men | Three Hills |
 | ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود. | Shoot at the engine, or at the gunner when he stands up. | Three Hills |
-| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one men | Three Hills |
+| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one man | Three Hills |
 | مرمی بگیر | Fill up your ammunition | Three Hills |
 | پیش صندوق‌های پهلوی توپ {E} را بزن. | Press {E} at the boxes beside the gun. | Three Hills |
 | پیش توپ پس برو | Go back to the gun | Three Hills |
