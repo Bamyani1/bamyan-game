@@ -221,6 +221,7 @@ export class Fx {
 
   // ---- what is drawn ----
   /** What it draws, once, while the game loads. */
+  /** more that belongs to it: the arms of the new version */ also: (() => Promise<THREE.Object3D[]>) | null = null;
   warm(): Promise<THREE.Object3D[]> {
     return (this.made ??= this.make());
   }
@@ -295,7 +296,7 @@ export class Fx {
     this.lamps();
     g.engine.placed.push(() => this.shine());
     this.ready = true;
-    return [m, H];
+    return this.also ? [m, H, ...(await this.also())] : [m, H];
   }
 
   // ---- the lamp of a flash: one that stands in the scene already, taken for this picture only ----
@@ -473,6 +474,7 @@ export class Fx {
   private smoulder = 0;
   /** Light and smoke at a barrel. `own`: the gun of the player, close to the camera. `drift`: how fast the gun itself is carried, so that the flame stays at the barrel. */
   flash(at: V3, dir: V3, gun?: Partial<Gun>, own = false, drift?: V3) {
+    if (own && this.eye) return this.seen(at, dir, this.eye.k);
     const first = this.n;
     this.muzzle(at, dir, gun, own);
     if (!drift || drift.lengthSq() < 1) return;
@@ -571,6 +573,68 @@ export class Fx {
       this.mouth.copy(at);
       this.smoulder = 0;
     }
+  }
+  /** the next flash is his own, seen out of his own eyes; k: 0 from the hip .. 1 over the sights */ eye: { k: number } | null = null;
+  private pins: { o: number; i: number; d: number; s: number; u: number }[] = [];
+  private volley = 0;
+  /** The flame before his own eyes: as big in the picture whatever the lens, bright in two of three shots, and it stays where he sees the muzzle. */
+  private seen(at: V3, dir: V3, k: number) {
+    if (!this.ready) return;
+    const p = this.p,
+      cam = this.g.camera,
+      high = 2 * cam.position.distanceTo(at) * Math.tan((cam.fov * Math.PI) / 360),
+      weak = this.volley++ % 3 === 2,
+      life = 0.03,
+      r = rnd(0.88, 1.12) * (weak ? 0.55 : 1);
+    this.pins.length = 0;
+    const piece = (sheet: number, size: number, d: number, s: number, u: number, frame: number, a: number, heat: number) => {
+      const o = this.born(STILL, sheet, at.x, at.y, at.z, life, size * high);
+      p[o + SEEN] = 1;
+      p[o + F0] = p[o + F1] = frame;
+      p[o + A] = a;
+      p[o + HEAT] = heat;
+      this.pins.push({ o, i: o / W, d: d * high, s: s * high, u: u * high });
+      return o;
+    };
+    if (!weak || k < 0.5) piece(STAR, (0.1 + 0.03 * k) * r, 0.01, 0, 0.012 * k, pick(4), 0.95, 1.05);
+    for (const q of [-1, 1]) {
+      const o = piece(FLAME, 0.018 * r, 0.02, q * (0.035 + 0.035 * k) * r, 0.01, 4 + pick(4), 0.9, 1);
+      across(dir);
+      _q.copy(_r).multiplyScalar(q).addScaledVector(_u, rnd(-0.1, 0.5)).addScaledVector(dir, 0.3).normalize();
+      p[o + AX] = _q.x;
+      p[o + AX + 1] = _q.y;
+      p[o + AX + 2] = _q.z;
+      p[o + LONG] = (0.045 + 0.02 * k) * r * high * rnd(0.8, 1.3);
+    }
+    this.dye(piece(GLOW, 0.2 * r, 0.01, 0, 0, 0, 0.55, 0), [1, 0.55, 0.22]);
+    /* well ahead of the hand: right beside it cloth would burn out to white */ _q.copy(at).addScaledVector(dir, 0.5);
+    _q.y += 0.12;
+    this.lit(_q, 17 * (weak ? 0.6 : 1), 0.034, 11);
+    const o = this.puff(WISP, _q.copy(at).addScaledVector(dir, 0.1), rnd(0.5, 0.8), 0.03, rnd(0.14, 0.2), 3.2, 0.09 - 0.055 * k, pick(16), 24 + pick(8));
+    this.go(o, dir, rnd(2, 4));
+    p[o + DRAG] = 6;
+    p[o + LIFT] = 0.3;
+    this.dye(o, [0.62, 0.62, 0.64]);
+    p[o + SUN] = this.sunny(at);
+    this.hot = Math.min(14, this.hot + 1);
+    this.mouth.copy(at);
+    this.smoulder = 0;
+    this.hold(at, dir);
+  }
+  /** The view moved on: the flame goes along with the barrel, in this picture. */
+  hold(at: V3, dir: V3) {
+    if (!this.pins.length) return;
+    const p = this.p;
+    across(dir);
+    for (const { o, i, d, s, u } of this.pins) {
+      let on = false;
+      for (let k = 0; k < this.n && !on; k++) on = this.live[k] === i;
+      if (!on || p[o + MODE] !== STILL) continue;
+      p[o + X] = at.x + dir.x * d + _r.x * s + _u.x * u;
+      p[o + Y] = at.y + dir.y * d + _r.y * s + _u.y * u;
+      p[o + Z] = at.z + dir.z * d + _r.z * s + _u.z * u;
+    }
+    this.write();
   }
   /** After a long burst the barrel goes on smoking for a moment. */
   private smoke(dt: number) {
