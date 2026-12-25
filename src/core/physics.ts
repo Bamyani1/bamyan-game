@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 export { RAPIER };
 /** Collision groups. */
-export const G = { TERRAIN: 1, STATIC: 2, PLAYER: 4, NPC: 8, VEHICLE: 16, PROP: 32, SENSOR: 64 } as const;
+export const G = { TERRAIN: 1, STATIC: 2, PLAYER: 4, NPC: 8, VEHICLE: 16, PROP: 32, SENSOR: 64, /** only the camera notices these: what hides the hero from above, and shelves with goods */ COVER: 128, SHELF: 256 } as const;
 export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
 export const SOLID = G.TERRAIN | G.STATIC;
 export interface RayHit { dist: number; point: THREE.Vector3; normal: THREE.Vector3; collider: RAPIER.Collider }
