@@ -108,6 +108,8 @@ export interface Work {
   words: { goal: string; keys: string; dark: string; lit: string; wait: string; lies: string; done: string };
   /** The first touch of a cord that lies. */
   lies?: () => void;
+  /** Nothing can go wrong here: a mistake only brings this advice. */
+  learn?: (what: 'cord' | 'lamp') => void;
   /** The bell at the guard post. */
   bell: () => void;
   /** 0..1, how badly the hands shake; on a rope in the wind. */
@@ -130,9 +132,9 @@ export async function work(m: Run, c: Charge, o: Work) {
     if (g.ui.blocking) return false; ready -= dt; turn -= dt; const x = I.move.x; if (Math.abs(x) < 0.3) turn = 0; if (Math.abs(x) > 0.5 && turn <= 0 && !held) { turn = 0.32; const d = Math.sign(x); let j = i; do j += d; while (j >= 0 && j < n && c.loose.has(j)); if (j >= 0 && j < n) { i = j; k = 0; g.audio.play('cloth', { vol: 0.3, rate: 1.4 }); } }
     back = I.move.y < -0.6 || I.down('KeyX') ? back + dt : 0; if (back > 0.45 && ready < 0) { over = 'left'; return true; }
     const press = I.down('KeyE') && ready < 0, lit = o.line.lit, sh = o.shake?.() ?? 0; held = press ? held + dt : 0; if (!press) strain = Math.max(0, strain - dt * 0.35); else if (lit) strain += dt / (0.85 - 0.3 * sh);
-    if (press && !lit) { if (c.right(i)) k += dt / (2.1 + sh); else { if (!c.warned) { if (held > 0.3) { c.warned = true; o.line.hurry = 2.4; k = 0; ready = 0.9; g.audio.play('string_snap', { vol: 0.35, rate: 0.7 }); o.lies?.(); } } else k += dt / 1.5; } } else if (!press) k = Math.max(0, k - dt * 0.12);
+    if (press && !lit) { if (c.right(i)) k += dt / (2.1 + sh); else { if (!c.warned || o.learn) { if (held > 0.3) { c.warned = true; o.line.hurry = 2.4; k = 0; ready = 0.9; g.audio.play('string_snap', { vol: 0.35, rate: 0.7 }); if (o.learn) o.learn('cord'); else o.lies?.(); } } else k += dt / 1.5; } } else if (!press) k = Math.max(0, k - dt * 0.12);
     c.lift(i, press ? 1 : 0); if (o.reach) o.reach(c.hand(i, hold)); if (press && Math.floor(held * 3) !== Math.floor((held - dt) * 3)) g.audio.play('gear', { vol: 0.22, rate: 1.7 });
-    if (strain >= 1 || (k >= 1 && !c.right(i))) { o.bell(); return true; }
+    if (o.learn && strain >= 0.9) { strain = 0; k = 0; ready = 0.9; o.learn('lamp'); } if (strain >= 1 || (k >= 1 && !c.right(i))) { o.bell(); return true; }
     if (k >= 1) { c.free(i); k = 0; ready = 0.45; g.audio.play('buckle', { vol: 0.7, rate: 1.2 }); if (c.loose.size >= need) { over = 'done'; return true; } while (c.loose.has(i)) i = (i + 1) % n; }
     g.ui.meter(c.warned && !c.right(i) && k > 0 ? o.words.lies : lit ? (press ? o.words.lit : o.words.wait) : o.words.dark, strain > 0.25 && lit ? 1 - strain : k); return false;
   });

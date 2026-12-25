@@ -29,7 +29,7 @@ export function bots() {
   };
   /** Round the man on the slope, well out of his sight. */
   const slope = (t) => { const p = g.player.position, l = [[-128, -908], [-98, -908], [-94, -930]], M = (watch() && (watch().bot ??= { i: 0 })) ?? { i: 0 }; low(t, false); const q = l[M.i]; if (q) { if (Math.hypot(q[0] - p.x, q[1] - p.z) < 2) M.i++; return t.walk({ x: q[0], y: p.y, z: q[1] }, 'slope', false, 0.5); } const d = B.run().data.boxes.get('last').spot(-0.15, 0, 5.3); t.walk(d, 'door', false, 0.4); };
-  window.__ch2 = { ...window.__ch2, 's09_cliff/stairs': creep, 's09_cliff/gallery': creep, 's09_cliff/first': box(true), 's09_cliff/second': box(true), 's09_cliff/third': box(true), 's09_cliff/edge': ({ hold, tap }) => { if (!/^Take the rope/.test(g.interact.current?.label ?? '')) return false; hold(); tap('KeyE', 0.7); }, 's09_cliff/rope': (t) => (g.player.roped ? rope(t) : box(false)(t)), 's09_cliff/needle': slope, 's09_cliff/den': box(false) };
+  window.__ch2 = { ...window.__ch2, 's09_cliff/stairs': creep, 's09_cliff/gallery': creep, 's09_cliff/first': box(true), 's09_cliff/second': box(true), 's09_cliff/third': box(true), 's09_cliff/edge': ({ hold, tap }) => { if (!/^Take the rope/.test(g.interact.current?.label ?? '')) return false; hold(); tap('KeyE', 0.7); }, 's09_cliff/rope': rope, 's09_cliff/ledge': rope, 's09_cliff/fifth': box(false), 's09_cliff/needle': slope, 's09_cliff/den': box(false) };
 }
 /** One picture of every new thing he does. */
 export async function look(t, s, seen) {
@@ -37,4 +37,4 @@ export async function look(t, s, seen) {
   if (seen.has(w)) return; seen.add(w); await t.nap(0.6); await t.shot('cliff-' + w.replace(/[^a-z]+/g, '-'));
 }
 /** He pulls the cord that does not belong, twice. */
-export const lose = async (t) => { await t.open('qa&mission=s09_cliff&step=3'); await t.until('at the first box', () => /Kneel down/.test(__bot.obj()), 60); await t.ev(() => { window.__liar = true; }); await t.autopilot(bots); };
+export const lose = async (t) => { await t.open('qa&mission=s09_cliff&step=4'); await t.until('before the second box', () => /box 2 of 5/.test(__bot.obj()), 60); await t.ev(() => { window.__liar = true; }); await t.autopilot(bots); };
