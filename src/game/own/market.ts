@@ -3,7 +3,7 @@ import type { Own } from './list';
 import type { Pair } from '../../core/read';
 /** Things sold by the bag of one ser (7 kg). `year` is the price of a bag in the bazaar in spring, summer, autumn and winter.
  *  Potatoes: 12 afghani a kilo from the field in autumn, 28 to 30 in winter (Ministry of Agriculture, 9 November 2020, about a farmer in Shibar); firewood about 14 a kilo (REACH market survey, December 2021). The other prices are estimates around them. */
-export interface Freight { id: string; name: string; dari: string; year: [number, number, number, number] }
+export interface Freight { id: string; name: string; dari?: string; year: [number, number, number, number] }
 export const FREIGHT: Freight[] = [
   { id: 'potato', name: 'Potatoes', dari: 'کچالو', year: [185, 155, 85, 200] },
   { id: 'onion', name: 'Onions', dari: 'پیاز', year: [150, 115, 95, 170] },
@@ -13,7 +13,7 @@ export const FREIGHT: Freight[] = [
 ];
 export const freight = (id: string) => FREIGHT.find((f) => f.id === id)!;
 /** Where bags change hands. `at` is where to look for room beside the road; `rate` against the price in FREIGHT: low where a thing comes from. */
-export interface Post { id: string; title: string; dari: string; place: string; who: string; at: [number, number]; /** his place in Dari */ fa: string; hello: Pair; rate: Record<string, number> }
+export interface Post { id: string; title: string; dari?: string; place: string; who: string; at: [number, number]; /** his place in Dari */ fa: string; hello: Pair; rate: Record<string, number> }
 export const POSTS: Post[] = [
   { id: 'trade_bazaar', title: 'Wholesale in the bazaar', dari: 'عمده‌فروشی در بازار', place: 'the bazaar', fa: 'بازار', who: 'The wholesaler', at: [398, -206], hello: ['Welcome. Do you want to buy or to sell?', 'خوش آمدی. می‌خری یا می‌فروشی؟'], rate: { potato: 1.16, onion: 1.12, flour: 0.88, wood: 1.18, dried: 1.14 } },
   { id: 'trade_field', title: 'Potato store', dari: 'گدام کچالو', place: 'the potato fields', fa: 'زمین‌های کچالو', who: 'The store keeper', at: [605, 449], hello: ['These potatoes are fresh from the field. Nowhere are they cheaper.', 'این کچالوها تازه از زمین است. ارزانتر از این پیدا نمی‌شود.'], rate: { potato: 0.82, onion: 0.86, flour: 1.12, wood: 1.08, dried: 1.04 } },

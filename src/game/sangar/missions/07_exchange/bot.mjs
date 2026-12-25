@@ -25,8 +25,8 @@ export const bots = () => {
 export const look = async (t, s, seen) => { const k = await t.ev(() => { const r = window.__bot.run(), b = r?.data.board?.state, o = r?.data.order?.state; return b ? 'map-' + b.phase + Math.min(4, b.calls) : o ? 'order' + o.words.filter((w) => w.got).length : window.__game.npcs.list.some((n) => n.id === 'relief1') ? 'relief' : ''; }); const n = k || s.s.replace('/', '-') + '-' + s.o.slice(0, 14).replace(/\W/g, ''); if (seen.has(n)) return; seen.add(n); await t.shot(n); };
 /** He is beaten in the dark room. */
 export const lose = async (t) => { await t.open(`qa&mission=${ID}&step=4`); await t.until('the men are there', () => window.__game.npcs.list.some((n) => n.id === 'relief1'), 90); await t.ev(() => window.__game.player.damage(999)); };
-/** Extra tests: he runs away from the exchange; the Dari sheet alone solves the order; Latif leads. */
+/** Extra tests: he runs away from the exchange; with Dari switched on, the Dari sheet alone solves the order; Latif leads. */
 export const jobs = {
   ['far-' + ID]: async (t) => { await t.open(`qa&mission=${ID}&step=1`); await t.until('the street', () => window.__game.missions.run?.data.wire, 60); await t.nap(2); await t.ev(() => window.__game.player.teleport(-60, -20, 0)); await t.failure('far', 60, /too far/); },
-  ['dari-' + ID]: async (t) => { await t.open(`qa&mission=${ID}&step=3`); await t.autopilot(bots); await t.ev(() => { window.__sheet = 'fa'; }); const ok = await t.until('the Dari sheet is enough', () => { if (window.__bot.scene()) window.__bot.tap('Enter'); return window.__bot.step().endsWith('/relief'); }, 200); t.ok('solved with the Dari sheet', !!ok); },
+  ['dari-' + ID]: async (t) => { await t.p.addInitScript(() => localStorage.setItem('bamyan.settings', JSON.stringify({ dari: true, dariWas: false }))); await t.open(`qa&mission=${ID}&step=3`); await t.autopilot(bots); await t.ev(() => { window.__sheet = 'fa'; }); const ok = await t.until('the Dari sheet is enough', () => { if (window.__bot.scene()) window.__bot.tap('Enter'); return window.__bot.step().endsWith('/relief'); }, 200); t.ok('solved with the Dari sheet', !!ok); },
 };

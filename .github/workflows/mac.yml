@@ -1,0 +1,28 @@
+# Runs a picture script of tools/qa on one of GitHub's free Macs, which draws the game with a real graphics chip at about 27 pictures a second.
+# For looks. Not for speed: this chip is shared and weaker than a real Mac's. Start it with: npm run cloud -- --mac <branch> "<script and what it needs>"
+name: mac
+run-name: "${{ inputs.branch }}: ${{ inputs.command }}"
+on:
+  workflow_dispatch:
+    inputs:
+      branch: { description: Branch or commit, required: true, default: next }
+      command: { description: 'A script in tools/qa, pictures go to out/', required: true, default: "shot.mjs out/a.png 'qa&t=10' 5" }
+permissions: { contents: read }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.branch || github.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - env: { COMMAND: "${{ inputs.command || 'shot.mjs out/a.png ''qa&t=10'' 5' }}", LONG: '30', CHROME_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome }
+        run: |
+          mkdir -p out; (npx vite --port 5199 --strictPort --host localhost > vite.txt 2>&1 &); sleep 5
+          sed -i '' 's/timeout: 45000 })\.catch(() => console.log(.NOT READY after 45 s.))/timeout: 400000 })/' tools/qa/shot.mjs # loading takes 2 to 3 minutes here
+          eval "node tools/qa/$COMMAND" 2>&1 | tee out/log.txt; exit ${PIPESTATUS[0]}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: out, path: out, retention-days: 3 }

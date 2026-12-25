@@ -1,8 +1,8 @@
-// Signs of life on one person, without the game: node tools/qa/vital.mjs <outdir> [faces,rest,pant,cold,start,hurt,heart,hips,side,rub,words] [--model hero] [--every 0.25]
+// Signs of life on one person, without the game: node tools/qa/vital.mjs <outdir> [faces,rest,pant,cold,start,hurt,heart,hips,side,rub,words] [--model hero] [--every 0.25] [--angle 3.4: the body from behind]
 // A sheet of pictures for each scene: the face from near and the whole body; `faces` shows every expression once.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const [, , out = 'work/vital', want = 'faces,rest,pant,cold,start,hurt', ...more] = process.argv; fs.mkdirSync(out, { recursive: true }); const ROOT = path.resolve(import.meta.dirname, '../..'), opt = (n, d) => { const i = more.indexOf('--' + n); return i < 0 ? d : more[i + 1] ?? true; };
-const FACE = { a: 0.3, dist: 0.62, up: 0.07, w: 360, h: 360, mid: 0.055, bone: 'Head' }, BODY = { a: 0.85, dist: 3.9, up: 1.25, w: 250, h: 400, mid: 0.93 }, CHEST = { a: 1.25, dist: 1.9, up: 0.1, w: 300, h: 300, mid: 0, bone: 'Spine2' };
+const FACE = { a: 0.3, dist: 0.62, up: 0.07, w: 360, h: 360, mid: 0.055, bone: 'Head' }, BODY = { a: +opt('angle', 0.85), dist: 3.9, up: 1.25, w: 250, h: 400, mid: 0.93 }, CHEST = { a: 1.25, dist: 1.9, up: 0.1, w: 300, h: 300, mid: 0, bone: 'Spine2' };
 const srv = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5390 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch();
 try {
   const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log(m.text().slice(0, 600)); });

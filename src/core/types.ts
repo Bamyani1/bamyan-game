@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type { Beside } from './beside'; import type { Pair } from './read'; import type * as THREE from 'three';
+import type { Beside } from './beside'; import type { Fact, Pair } from './read'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -167,7 +167,7 @@ export interface UiApi {
   toast(title: Pair, body?: Pair): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
   banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
-  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<boolean>;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: Fact[]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<boolean>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   /** One big word in the middle for a moment: 3, 2, 1, go. */
@@ -197,7 +197,7 @@ export interface UiApi {
 export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean; /** name of whoever leads the mission, English and Dari */ readonly hero: readonly [string, string];
   /** Story missions in order, for the map and the title screen. */
   readonly list: MissionInfo[]; /** why he is doing this, while a mission runs */ readonly why: Pair | null; readonly hasSave: boolean; newGame(): void; resume(): void; /** saves and goes to another city (src/city); at: where he gets out there */ depart(to: import('../city/types').CityId, at?: import('../city/types').Spot | null): void; readonly sherds: number; readonly money: number }
-export interface MissionInfo { id: string; title: string; dari: string; sub: Pair; x: number; z: number; done: boolean; open: boolean }
+export interface MissionInfo { id: string; title: string; dari?: string; sub: Pair; x: number; z: number; done: boolean; open: boolean }
 
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
@@ -247,7 +247,7 @@ export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
 /** On `g.sky`. Changes by itself in free roam only; missions always get dry, calm weather. All numbers run smoothly from 0 to 1. */
 export interface Weather { kind: WeatherKind; /** falling now */ rain: number; /** 0.25 is a normal day */ wind: number; /** in the air */ dust: number; /** ground and roofs; stays a while after rain */ wet: number; /** falling now */ snow: number; /** snow on the ground */ lie: number; readonly season: SeasonName; /** the numbers of the season */ readonly look: import('../world/season').Look; /** share of the tyres' and shoes' hold that is left here: 1 on dry ground */ grip(s: Surface): number; /** What a mission plays in. null: free roam, by the calendar and the settings. With no season given a mission is in summer. */ scene(s: { season?: SeasonName; weather?: WeatherKind } | null): void; /** Forces one weather (null: by itself again); secs = time to change. */ setWeather(k: WeatherKind | null, secs?: number): void }
 
-export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; /** the score of a fight */ action: number; sfx: number; dari: boolean; /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName }
+export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra'; sens: number; invertY: boolean; master: number; music: number; /** the score of a fight */ action: number; sfx: number; /** Dari beside the English */ dari: boolean; /** how the switch DARI stood when this was saved */ dariWas?: boolean; /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName }
 
 export interface Game {
   engine: Engine; scene: THREE.Scene; camera: THREE.PerspectiveCamera;

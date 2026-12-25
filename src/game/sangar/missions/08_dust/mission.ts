@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { combat } from '../../../../combat';
-import type { Pair } from '../../../../core/read';
+import { num, outOf, took, type Pair } from '../../../../core/read';
 import type { Game, V3 } from '../../../../core/types';
 import { lathe, mats, mesh, once, Puffs } from '../../../life/things';
 import type { Run } from '../../../run';
@@ -12,11 +12,11 @@ import { FRAG, GUN } from '../../keys';
 import { before, hideout, hideoutKit, inRoom, ROOM } from '../../pieces/hideout';
 import { flat, Lead, nest, Way, type Who } from '../../pieces/lead';
 import { samples } from '../../props';
-import { HERO, LEADS, MATE } from '../../words';
+import { COUNT, HERO, LEADS, MATE } from '../../words';
 import { Patrol } from './fight';
 import { Gun, pole, Poles, Storm, Trucks, veil } from './storm';
 import { ALL, BELL, CAVE, CLIMB, DOCTOR, FACTS, FIELD, GOAL, HABIB, HINT, KEY, LOST, MARK, ME, METER, MISSION, NUDGE, PAL, PARWIN, PATROL, ROAD, TEACH, TIP, WALK, YARD } from './words';
-type Said = readonly [who: string, en: string, fa: string];
+type Said = readonly [who: string, en: string, fa?: string];
 type P2 = [number, number];
 /** From the school to the cliff: six poles, no wall and no tree between them. */
 const POLES: P2[] = [[-700, -515], [-676, -575], [-606, -636], [-596, -715], [-565, -790], [-536, -858]], YARD_ROPE: P2[] = [[-787, -404], [-776, -396.5], [-762, -387]], START = { x: -762, z: -387, yaw: 2.66 }, CROSS: P2 = [-658, -590.5], LOSTAT = { x: -643, z: -645 }, HILL: P2 = [-555, 312];
@@ -31,7 +31,7 @@ interface Dust { lead: Lead; storm: Storm; poles: Poles; gun: Gun; wolf: Gorgak;
 const D = (m: Run) => m.data.dust as Dust, keep = (m: Run) => (m.data.keep ??= { t: 0, shots: 0 }) as { t: number; shots: number };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ground = (g: Game, x: number, z: number) => V(x, g.world.floorAt(x, z), z);
 /** Whoever leads and whoever goes last: each of the two friends can be either. */
-const names = (m: Run) => (m.data.hero === 'latif' ? [HERO, LEADS.jan[0]] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
+const names = (m: Run) => (m.data.hero === 'latif' ? [HERO, LEADS.jan[0]] : [HERO, MATE.name]), line = (m: Run, l: Said): [string, string, string?] => { const [me, pal] = names(m); return [l[0] === ME ? me : l[0] === PAL ? pal : l[0], l[1], l[2]]; };
 const chat = (m: Run, ...l: Said[]) => m.chat(l.map((q) => line(m, q))), beat = (m: Run, l: Said) => { const [who, text, dari] = line(m, l); return { who, text, dari }; };
 type Hero = Game['player'] & { crouching: boolean };
 /** The key for sitting down and for getting up again, each only while it is the right thing to do. */
@@ -121,7 +121,7 @@ const M: TaleMission = {
       await m.wait(0.4); void g.ui.fade(0, 0.7); await m.scene([
         { ...beat(m, CAVE.all), cam: cam(v(0.2, -1.75, 1.5), v(0.1, 0.9, 0.7), 62) }, { ...beat(m, CAVE.school), cam: cam(v(-0.5, -0.2, 1.05), to(w, 0.8)) }, { ...beat(m, CAVE.stay), cam: cam(v(0.5, 0.75, 1.0), to(P, 0.8)) }, { ...beat(m, CAVE.boys), cam: cam(v(0.45, -0.35, 1.05), to(l, 0.8)) },
         { ...beat(m, CAVE.wire), cam: cam(v(0.5, 0.2, 1.4), to(old, 1.3), 50), do: () => void old.play('talk_a') }, { ...beat(m, CAVE.doctor), cam: cam(v(-0.3, 0.5, 1.0), to(doc, 0.8)) }, { ...beat(m, CAVE.end), cam: cam(v(-0.35, -0.7, 1.15), [h.wire.x, h.wire.y + 0.5, h.wire.z], 40) },
-      ]); const t = Math.round(keep(m).t); m.data.facts = [['Time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], [FACTS.people[0], `${ALL} of ${ALL}`], [FACTS.seen[0], String(keep(m).shots)]];
+      ]); m.facts = [[COUNT.time, took(keep(m).t)], [FACTS.people, outOf(ALL, ALL)], [FACTS.seen, num(keep(m).shots)]];
     } },
   ],
 };
