@@ -8,6 +8,8 @@ Tools: `node tools/qa/vital.mjs <dir>` shows one person without the game in a fe
 
 Movement writes the pose (legs, hips, arm swing), a gun writes the arms. The signs of life come on top and never move hips or feet:
 head and eyes, face, breath in chest and shoulders, and the hands only while they are free (`Self.free`).
+His hand signs are put on last (`Mind.hands`, after the pose of daily life and after a gun), and only on palms that nobody else moved since he left them.
+A greeting he answers so that it shows from behind too: chest and head turn to the greeter; near and slow he lays the right hand on the heart and bows a little, otherwise he raises the right hand; at a sprint he only nods.
 Others reach the hero through `senses` in `mind.ts`: `hail(who, warm)` when somebody greets him, `sights` for what is worth a look (his wolf), `speaker` and `words` for the line on the screen.
 
 ## Numbers
@@ -30,6 +32,8 @@ In the game the breath comes back faster than in life (hard panting for about 4 
 ## What it costs
 
 `Vital.step` and `Vital.bend` run only for bodies that are near and drawn in full (`lod` 0 and not coarse). The mind of the hero runs once a frame; people, cars and the roof over him are asked 2 to 10 times a second. No new materials, textures or meshes.
+
+Measured in the cloud, script time only, nothing drawn (`node tools/qa/alive.mjs cost`): a whole frame of the game 2.48 ms with his mind and 2.57 ms without, so no difference that can be measured; `Mind.step` alone 0.016 ms. On the bench (`vital.mjs`, scene `cost`): a whole near body 0.036 ms a frame, of that `Vital.step` and `bend` 0.0004 ms and the face 0.0015 ms. Not measured on the Mac.
 
 ## Mouth shapes from text
 

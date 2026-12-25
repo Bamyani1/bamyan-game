@@ -64,11 +64,13 @@ export interface Self {
   /** how far the head may turn, radians */ reach: number; voice: string;
 }
 const UP = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3();
-/** Hands that say something. 1 hand on the heart, 3 hands on the hips, 4 a hand on the hurt side, 5 rubs his hands and blows into them. `u`: seconds into it. */
-export type Sign = 0 | 1 | 3 | 4 | 5;
+/** Hands that say something. 1 hand on the heart, 2 a raised hand, 3 hands on the hips, 4 a hand on the hurt side, 5 rubs his hands and blows into them. `u`: seconds into it. */
+export type Sign = 0 | 1 | 2 | 3 | 4 | 5;
 export function sign(r: Rig, k: Sign, w: number, u: number) {
   const L = r.palms[0], Rt = r.palms[1], put = (o: typeof L, x: number, y: number, z: number, fx: number, fy: number, fz: number, nx: number, ny: number, nz: number, grip: number, ww = w) => { o.p.set(x, y, z); o.f.set(fx, fy, fz).normalize(); o.n.set(nx, ny, nz).normalize(); o.dir = 1; o.grip = grip; o.w = ww; };
-  if (k === 1) { const c = r.local('Spine2', _a); put(Rt, c.x + 0.03, c.y + 0.03, c.z + 0.17, 0.9, 0.42, 0.05, 0, 0, -1, 0.12); }
+  // the hand comes up past the belly and goes back the same way, so the elbow never swings out
+  if (k === 1) { const c = r.local('Spine2', _a), a = smooth(w), b = 1 - a; put(Rt, c.x + 0.03 - 0.2 * b, c.y + 0.03 - 0.26 * b, c.z + 0.17 + 0.03 * b, 0.9, 0.42 - 0.3 * b, 0.05 + 0.4 * b, -0.3 * b, 0, -1, 0.12, Math.min(1, w * 1.7)); }
+  else if (k === 2) { const c = r.local('Spine2', _a), a = smooth(w), b = 1 - a; put(Rt, c.x - 0.25 + 0.03 * b, c.y + 0.3 - 0.4 * b, c.z + 0.2, 0.08, 1, 0.12 + 0.5 * b, 0.25, 0, 1, 0.08, Math.min(1, w * 1.7)); }
   else if (k === 3) for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, c = r.local('Pelvis', _a); put(i ? Rt : L, c.x + s * 0.165, c.y + 0.075, c.z + 0.035, -s * 0.15, -0.75, 0.65, -s, 0.1, -0.25, 0.3); }
   else if (k === 4) { const c = r.local('Spine1', _a); put(Rt, c.x + 0.1, c.y - 0.03, c.z + 0.135, 0.85, -0.15, 0.35, -0.25, 0.1, -1, 0.28); }
   else if (k === 5) { const blow = smooth((u - 1.7) / 0.5) * (1 - smooth((u - 3.1) / 0.4)), c = r.local('Spine2', _a), h = r.local('Head', _b), rub = Math.sin(u * 19) * 0.028 * (1 - blow), y = c.y - 0.06 + (h.y - 0.09 - c.y + 0.06) * blow, z = c.z + 0.26 + (h.z + 0.15 - c.z - 0.26) * blow; put(L, c.x + 0.032, y + rub, z + rub * 0.6, -0.2, 0.75, 0.6, -1, 0, 0.1, 0.2 + 0.3 * blow); put(Rt, c.x - 0.032, y - rub, z - rub * 0.6, 0.2, 0.75, 0.6, 1, 0, 0.1, 0.2 + 0.3 * blow); }
@@ -83,8 +85,8 @@ export class Mind {
   private partner: At | null = null; private partnerT = -1; private hailer: At | null = null; private hailT = -1; private car: At | null = null; private carT = -1; private seen: At | null = null; private seenT = -1; private last: At | null = null; private againT = 0; private nextSee = 0;
   private avertT = 0; private avert = false; private ay = 0; private ap = 0; private idleT = 2; private iy = 0; private ip = 0; private scanT = 0; private skyT = 0; private carScan = 0;
   // head and hands
-  private nodT = 9; private nodA = 0; private nodD = 0.4; private nods = 0; private smiles = 0; private heard = false; private mine = ''; private said = false;
-  private sg: Sign = 0; private next: Sign = 0; private nextEnd = 0; private hips = 0; private su = 0; private sw = 0; private sEnd = 0; private held = false; private w0 = 0; private w1 = 0; private p0 = new THREE.Vector3(); private p1 = new THREE.Vector3(); private habit = 12 + R() * 10; private heartT = -9; private heartAt = -1;
+  private chest = 0; private nodT = 9; private nodA = 0; private nodD = 0.4; private nods = 0; private smiles = 0; private heard = false; private mine = ''; private said = false;
+  private sg: Sign = 0; private next: Sign = 0; private nextEnd = 0; private hips = 0; private su = 0; private sw = 0; private sEnd = 0; private held = false; private taken = false; private w0 = 0; private w1 = 0; private p0 = new THREE.Vector3(); private p1 = new THREE.Vector3(); private habit = 12 + R() * 10; private heartT = -9; private heartAt = -1;
   constructor(private g: Game) {
     senses.hail = (who, warm) => this.hailed(who, warm);
     void import('../combat/index').then(({ combat }) => { const w = combat(g); w.onNoise((p, loud, by) => { if (by !== w.me) this.hear(p, loud); }); }).catch(() => undefined);
@@ -92,16 +94,14 @@ export class Mind {
 
   /** A shot or a blast, heard at once and shown a moment later: a start takes a tenth of a second to reach the shoulders. */
   hear(p: THREE.Vector3, loud = 150) { const o = this.g.player.position, d = Math.hypot(p.x - o.x, p.z - o.z); if (d > Math.min(loud, 70)) return; const power = clamp(1.15 - d / 45, 0.15, 1) * this.calm; if (!this.due || power > this.due.power) this.due = { x: p.x, z: p.z, y: p.y, power, t: this.t + 0.08 }; }
-  private hailed(who: At, warm: number) { const s = this.self; if (s.off || s.fight || s.aim || s.riding || who.position.distanceToSquared(this.g.player.position) > 90) return; this.hailer = who; this.hailT = this.t + 2.3; this.smiles = this.t + 3; if (warm >= 1 && this.t > this.heartT + 5) { this.heartT = this.t; this.heartAt = this.t + 0.45; } else this.nod(0.11, 0.42, 0.5); }
+  private hailed(who: At, warm: number) { const s = this.self; if (s.off || s.fight || s.aim || s.riding || who.position.distanceToSquared(this.g.player.position) > 90) return; this.hailer = who; this.hailT = this.t + 2.3; this.smiles = this.t + 3; if (warm >= 1 && this.t > this.heartT + 5) { this.heartT = this.t; this.heartAt = this.t + (s.speed > 2.4 ? 0.15 : 0.45); } else this.nod(0.11, 0.42, 0.5); }
   /** each breath out can be heard once he pants */ private puff = (out: boolean, hard: number) => { if (out) this.g.audio.play('breath', { pos: this.g.player.position, vol: 0.25 + 0.6 * hard, rate: 0.94 + 0.12 * hard }); };
   private nod(a: number, d = 0.4, wait = 0) { this.nodA = a; this.nodD = d; this.nodT = -wait; }
-  /** Lets go of the hands that are still as he left them. */ private drop(a: Rig['palms'][0], b: Rig['palms'][0]) { this.held = false; if (a.w === this.w0 && a.p.distanceToSquared(this.p0) < 1e-10) a.w = 0; if (b.w === this.w1 && b.p.distanceToSquared(this.p1) < 1e-10) b.w = 0; }
   private begin(k: Sign, secs: number) { if (this.sg === k) { this.sEnd = this.su + secs; return; } if (this.sg !== 0 && this.sw > 0.02) { this.next = k; this.nextEnd = secs; this.sEnd = 0; } else { this.sg = k; this.su = 0; this.sEnd = secs; this.next = 0; } }
 
   step(dt: number, r: Rig, pos: THREE.Vector3, cam: { yaw: number; pitch: number }) {
     dt = Math.min(dt, 0.05); const s = this.self, g = this.g, V = r.vital, t = (this.t += dt), e = (k: number) => 1 - Math.exp(-k * dt), still = s.speed < 0.3 && !s.riding; this.stood = still ? this.stood + dt : 0;
-    // a gun, a load or a door has his hands when the palms are not as he left them
-    const P0 = r.palms[0], P1 = r.palms[1], taken = (P0.w > 0.02 && (!this.held || P0.w !== this.w0 || P0.p.distanceToSquared(this.p0) > 1e-10)) || (P1.w > 0.02 && (!this.held || P1.w !== this.w1 || P1.p.distanceToSquared(this.p1) > 1e-10));
+    const taken = this.taken;
     // ---- what the body has been through ----
     const sprint = !s.riding && s.speed > 6.2, run = !s.riding && s.speed > 3, debt = 1 - s.stamina / 100;
     this.fast += sprint ? (1 - this.fast) * e(0.2) : -this.fast * e(run ? 0.07 : 0.12); this.slow += sprint ? (1 - this.slow) * e(0.04) : ((run ? 0.3 : 0) - this.slow) * e(0.033); this.air = clamp(Math.max(0.75 * this.fast + 0.35 * this.slow, debt * 0.85) + s.strain * 0.1);
@@ -132,7 +132,9 @@ export class Mind {
     }
     // the eyes are there at once, the head follows like a weight on a spring
     const w = brisk ? 11 : o_ ? 7 : 4.5, gy = ty * share, gp = tp * share; this.hv += (w * w * (gy - this.hy) - 2 * w * this.hv) * dt; this.hy += this.hv * dt; this.hpv += (w * w * (gp - this.hp) - 2 * w * this.hpv) * dt; this.hp += this.hpv * dt;
-    r.lookYaw = this.hy - (s.riding ? r.twist : 0); r.lookPitch = this.hp + (s.riding ? r.bend * 0.8 : 0); r.eyeYaw = clamp(ty - this.hy + eyeY, -0.45, 0.45); r.eyePitch = clamp(tp - this.hp + eyeP, -0.35, 0.3);
+    // to somebody who greets him he turns his chest as well: that shows from behind
+    { const a = !s.off && !s.riding && t < this.hailT && this.hailer ? wrap(Math.atan2(this.hailer.position.x - pos.x, this.hailer.position.z - pos.z) - s.yaw) : 0; this.chest += ((Math.abs(a) > (still ? 2.4 : 1.5) ? 0 : clamp(a * 0.55, -0.45, 0.45)) - this.chest) * e(4); V.turn = this.chest; }
+    r.lookYaw = this.hy - this.chest * 0.8 - (s.riding ? r.twist : 0); r.lookPitch = this.hp + (s.riding ? r.bend * 0.8 : 0); r.eyeYaw = clamp(ty - this.hy + eyeY, -0.45, 0.45); r.eyePitch = clamp(tp - this.hp + eyeP, -0.35, 0.3);
 
     // ---- speech: his own words move his mouth, head and hands; the words of others get a nod ----
     const W = senses.words; r.talk += ((shared.says === s.voice ? 1 : 0) - r.talk) * e(8); if (talk) r.words = W.mouth;
@@ -146,16 +148,22 @@ export class Mind {
 
     // ---- hands that are free say something ----
     const can = s.free && !taken && !s.off && !s.riding && !s.fight, posture = this.sg === 3 || this.sg === 4;
-    if (this.heartAt > 0 && t >= this.heartAt) { this.heartAt = -1; if (can && s.speed < 4.2) { this.begin(1, 1.5); this.nod(0.16, 0.6, 0.3); } else this.nod(0.12, 0.45); }
+    if (this.heartAt > 0 && t >= this.heartAt) { this.heartAt = -1; const near = !!this.hailer && this.hailer.position.distanceToSquared(pos) < 6.2; if (can && near && s.speed < 2.4) { this.begin(1, 1.5); this.nod(0.16, 0.6, 0.3); } else { if (can && s.speed < 6) this.begin(2, 1); this.nod(0.12, 0.45); } }
     if (this.spent > 0.25) this.hips = 2.6; this.hips = still && this.air > 0.22 ? this.hips - dt : 0;
-    const want: Sign = !can ? 0 : this.spent > 0.25 || this.hips > 0 ? 3 : this.ache > 0.45 && s.speed < 2.6 ? 4 : 0; if (want !== this.sg && (this.sg === 0 || posture) && this.next !== want) { if (want) this.begin(want, 1e9); else this.sEnd = 0; }
+    const want: Sign = !can ? 0 : this.spent > 0.25 || this.hips > 0 ? 3 : this.ache > (this.sg === 4 ? 0.28 : 0.45) && s.speed < 2.6 ? 4 : 0; if (want !== this.sg && (this.sg === 0 || posture)) { if (!want) this.sEnd = 0; else if (this.next !== want) this.begin(want, 1e9); }
     // waiting: now and then he rubs his cold hands and blows into them, or scratches himself
     if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) { this.habit = 14 + R() * 16; if (this.cold > 0.4) this.begin(5, 3.5); else if (this.air < 0.3) { const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x)); if (n.length) void r.play(n[Math.floor(R() * n.length)], { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 }); } }
-    if (!still && this.sg >= 5) this.sEnd = 0;
-    if (!can && this.sg !== 0) { this.sg = this.next = 0; this.sw = 0; if (this.held) this.drop(P0, P1); } /* something else has his hands now */
+    if ((!still && this.sg >= 5) || (this.sg === 1 && s.speed > 3.2)) this.sEnd = 0;
+    if (!can && this.sg !== 0) { this.sg = this.next = 0; this.sw = 0; } /* something else has his hands now */
     const live = this.sg !== 0 && this.su < this.sEnd; this.su += dt; this.sw += ((live ? 1 : 0) - this.sw) * e(live ? (this.sg === 1 ? 7 : 5) : 6); if (this.sg !== 0 && !live && this.sw < 0.02) { this.sg = this.next; this.su = 0; this.sEnd = this.nextEnd; this.next = 0; this.sw = 0; }
     const blow = this.sg === 5 ? smooth((this.su - 1.7) / 0.5) * (1 - smooth((this.su - 3.1) / 0.4)) * this.sw : 0; V.say.round = blow * 0.85; V.say.open = blow * 0.2; V.nod += blow * 0.12;
-    if (this.sg !== 0) { sign(r, this.sg, smooth(this.sw), this.su); this.held = true; if (this.sg === 1) V.bow += 0.1 * this.sw; } else if (this.held) this.drop(P0, P1);
+    if (this.sg === 1) V.bow += 0.14 * this.sw;
+  }
+  /** His own hands, after everything else that poses him: a gun, a load or a door has them when the palms are not as he left them. Daily life lets idle palms sink, which is not taking them. */
+  hands(r: Rig) {
+    const P0 = r.palms[0], P1 = r.palms[1], m0 = this.held && P0.w <= this.w0 + 1e-6 && P0.p.distanceToSquared(this.p0) < 1e-10, m1 = this.held && P1.w <= this.w1 + 1e-6 && P1.p.distanceToSquared(this.p1) < 1e-10;
+    this.taken = (P0.w > 0.02 && !m0) || (P1.w > 0.02 && !m1);
+    if (this.sg !== 0 && !this.taken) { if (m0) P0.w = 0; if (m1) P1.w = 0; sign(r, this.sg, smooth(this.sw), this.su); this.held = true; } else if (this.held) { this.held = false; if (m0) P0.w = 0; if (m1) P1.w = 0; }
     this.w0 = P0.w; this.w1 = P1.w; this.p0.copy(P0.p); this.p1.copy(P1.p);
   }
 
