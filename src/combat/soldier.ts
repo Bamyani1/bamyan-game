@@ -3,7 +3,9 @@ import type { Person } from '../actors/person';
 import type { Rig } from '../actors/rig';
 import { G, SOLID } from '../core/physics';
 import type { Game, V3 } from '../core/types';
+import { next } from '../core/next';
 import { Held } from './arm';
+import { PACE } from './view/link';
 import { bodies } from './bodies';
 import { meet } from './body';
 import { GUNS } from './guns';
@@ -275,7 +277,7 @@ export class Man implements Soldier {
     this.spot = null;
     this.stop = o.stop ?? 0.25;
     this.facing = o.facing?.clone() ?? null;
-    this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? RUN : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
+    this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? (next.on ? PACE.foe : RUN) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
     return new Promise<boolean>((f) => {
       this.done = f;
       if (!way.length) this.end(true);

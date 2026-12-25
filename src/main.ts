@@ -3,6 +3,7 @@ import { Engine } from './core/engine';
 import { Physics } from './core/physics';
 import { Input } from './core/input';
 import { Assets } from './core/assets';
+import { next } from './core/next';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
 import { World } from './world/world';
@@ -349,6 +350,7 @@ async function boot() {
   }
   if (q.has('qa') && q.has('range')) setTimeout(() => (g.missions as unknown as { range(only: string): void }).range(q.get('range')!), 50);
   if (q.has('qa') && q.get('try') === 'wind') setTimeout(() => void import('./game/sangar/pieces/wind_trial').then((t) => t.tryWind(g)), 50);
+  if (next.can) setTimeout(() => void import('./game/sangar/pieces/post_trial').then((t) => t.tryPost(g)), 50);
   if (q.has('qa') && q.get('try') === 'van') setTimeout(() => void import('./game/sangar/pieces/van_trial').then((t) => t.tryVan(g)), 50);
   const tick = (now: number) => {
     if (lost.gone) return;

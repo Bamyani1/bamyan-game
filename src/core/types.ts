@@ -381,7 +381,14 @@ export interface Events {
   /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean };
   /** a falling body reaches the ground */ 'body:fall': { pos: V3 };
   'player:land': { speed: number };
-  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean };
+  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean; /** only in the test fight */ gait?: 'crouch' | 'walk' | 'run' | 'sprint' };
+  /** the hero's hands and body on something, only in the test fight; hard: 0..1 */ 'body:move': {
+    kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide';
+    pos: V3;
+    surface: Surface;
+    hard: number;
+  };
+  /** the test fight changed version or began again */ 'next:change': Record<string, never>;
   'mission:start': { id: string; title: string };
   'mission:pass': { id: string; title: string };
   'mission:fail': { id: string; reason: string };

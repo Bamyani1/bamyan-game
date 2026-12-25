@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { next } from '../core/next';
 import { G, SOLID } from '../core/physics';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
@@ -718,7 +719,7 @@ export class Person implements FighterNpc {
         this.lap();
         g.engine.adopt(this.root);
         r.onStep = () => {
-          if (this.camD < 14)
+          if (this.camD < (next.on ? 25 : 14))
             g.emit('footstep', {
               pos: this.position.clone(),
               surface: g.world.surfaceAt(this.position.x, this.position.z),

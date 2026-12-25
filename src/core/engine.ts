@@ -18,6 +18,7 @@ import {
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { PROBE_GLSL } from './post/probes';
+import { next } from './next';
 import { Focus } from './post/focus';
 import { Upscale } from './post/upscale';
 import { Chip } from './chip';
@@ -269,6 +270,7 @@ export class Engine {
     /** hour of the evening, after midnight counted on: 25 is one o'clock */ gHour: { value: 12 },
     /** the same for the shops, 0 while a mission keeps them open */ gShop: { value: 12 },
     /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 },
+    /** 1: cloth without the added light at its edges (core/next.ts) */ gPlain: { value: 0 },
     gBounce: { value: new THREE.Color() },
     /** the room nearest to the player: middle of its floor and the daylight in it; direction of its width, half width, half depth. People in it are lit by its walls (actors/indoors.ts) */ gRoomA:
       { value: new THREE.Vector4(0, -999, 0, 0) },
@@ -734,6 +736,17 @@ export class Engine {
     this.rest = 8;
     this.fit();
   }
+  /** The test fight: no added light at the edges of cloth, and no dark halo of the gun on a wall, whose depth lies in the front 2 % (combat/view). */
+  private trial() {
+    this.uniforms.gPlain.value = next.on ? 1 : 0;
+    const m = this.ao?.effectShaderQuad?.material as THREE.ShaderMaterial | undefined,
+      a = 'float(sampleDepth != depth)';
+    if (!m || m.userData.gun) return;
+    m.userData.gun = true;
+    if (!m.fragmentShader.includes(a)) return console.warn('contact shade: gun not left out');
+    m.fragmentShader = m.fragmentShader.replace(a, a + ' * step(0.0201, sampleDepth)');
+    m.needsUpdate = true;
+  }
   render(dt: number) {
     if (this.busy) return;
     this.n++;
@@ -741,6 +754,7 @@ export class Engine {
     this.gate.step(this.tight ? 1.5 : 2.5);
     this.gate.spare.step(dt, this.tight);
     this.uniforms.gTime.value += dt;
+    if (next.can) this.trial();
     const L = this.csm.lights;
     if (this.camera.userData.fov !== this.camera.fov) {
       this.camera.userData.fov = this.camera.fov;
