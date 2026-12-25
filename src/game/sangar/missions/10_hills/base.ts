@@ -10,7 +10,7 @@ import { joinTeam, type Team } from '../../../team/mate';
 import { giveSigns, type Signs } from '../../../team/signs';
 import { NightClock, type Night } from '../../pieces/clock';
 import { MATE } from '../../words';
-import { fresh, IDS, on, posts, T, type P2 } from './places';
+import { fresh, IDS, on, posts, sky, T, type P2 } from './places';
 import type { Post } from './post';
 import { CLOCK, HILL, ME, NABI, names, PAL, SABUR, WAY, type HillId, type Said } from './words';
 /** What lives from the first step to the last, and what is kept at a checkpoint. */
@@ -36,7 +36,7 @@ const FRIENDS = (m: Run) => { const [, pal, fa] = who(m), latif = m.data.hero ==
 export async function begin(m: Run, at: { x: number; z: number; yaw: number }): Promise<World> {
   if (m.data.world) return W(m); const g = m.g, k = keep(m), w = combat(g), list = FRIENDS(m); m.put(on(g, [at.x, at.z], at.yaw)); g.ui.chart(true);
   const team = await joinTeam(m, list.map((f, i) => ({ id: f.id, name: f.name, model: f.model, look: f.look, at: { x: at.x - Math.sin(at.yaw) * 2 + Math.cos(at.yaw) * (i - 1) * 1.9, z: at.z - Math.cos(at.yaw) * 2 - Math.sin(at.yaw) * (i - 1) * 1.9, yaw: at.yaw }, health: 130 })), { bleed: 75, guard: (p, s) => minds(g).guard(p, s), arm: (p: Person, q) => { const s = soldier(g, p, { side: 'us', gun: list.find((f) => f.id === q.id)!.gun, health: 130, spare: 400, skill: 0.45, press: 0.35 }); dim(s, 0.15); return s; } });
-  const clock = new NightClock(m, posts(), k.night, T.sun, CLOCK), world: World = (m.data.world = { clock, team, signs: giveSigns(m, team), posts: new Map(), light: null }); clock.hide = true;
+  const clock = new NightClock(m, posts(), k.night, T.sun, CLOCK, sky), world: World = (m.data.world = { clock, team, signs: giveSigns(m, team), posts: new Map(), light: null }); clock.hide = true;
   clock.onCall = (p, how) => { const id = p.id as HillId, post = world.posts.get(id); if (post?.near) post.ring(); if (how === 'quiet') { if (post?.near) chat(m, WAY.allQuiet[id]); return; } if (how === 'covered') { void m.wait(1.2).then(() => chat(m, WAY.kaka[id], WAY.kakaAfter), () => {}); return; } if (!k.heard) { k.heard = true; chat(m, WAY.missed(HILL[id])); } };
   /* a shot is heard on the other hills */ m.after(w.onNoise((_, loud) => { if (loud < 60 || !clock.on || k.mode === 'all') return; const any = clock.wake(); if (any && !k.heard) { k.heard = true; void m.wait(2.5).then(() => chat(m, WAY.heard), () => {}); } }));
   g.audio.prepare?.('guns'); let calm = 0, was = 0, title = false; const P = g.player; m.each((dt) => { k.t += dt; /* not under the title */ if (g.ui.titled !== title) { title = g.ui.titled; world.signs.off = title; } clock.note = [`${CLOCK.pins[0]}: ${k.pins.length} / 3`, `${CLOCK.pins[1]}: ${'۰۱۲۳'[k.pins.length]} از ۳`]; if (P.health < was - 0.01) calm = 0; else calm += dt; if (calm > 3 && P.state === 'foot' && P.health < P.maxHealth) P.heal(13 * dt); was = P.health; for (const q of world.posts.values()) q.tick(dt); }, true);

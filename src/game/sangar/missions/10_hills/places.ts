@@ -27,7 +27,7 @@ export const by = (h: Hill, s: number, f: number): P2 => { const y = yawOf(h); r
 export const on = (g: Game, [x, z]: P2, yaw = 0): Spot => ({ x, z, yaw, y: g.world.floorAt(x, z) });
 
 // ---- the night ----
-export const T = { start: 210, sun: 345, strike: 4, /** so near is a call that it is worth waiting for */ soon: 6, cut: 256, /** Yurt Hill has to hold until then */ hold: 325 };
+export const T = { start: 210, sun: 345, strike: 4, /** so near is a call that it is worth waiting for */ soon: 6, cut: 256, /** the two waves on Yurt Hill */ east: 316, south: 328 };
 const CALLS: Record<HillId, number> = { view: 0, lib: 15, yurt: 15 };
 export const posts = (): Post[] => IDS.map((id) => ({ id, name: HILL[id], first: CALLS[id], every: 30, state: 'calls' as State }));
 const WALK: Record<string, number> = { 'start-yurt': 18, 'start-view': 21, 'start-lib': 29, 'view-yurt': 10, 'lib-yurt': 10, 'lib-view': 15 };
@@ -39,3 +39,6 @@ export function foresee(order: HillId[]): Look[] {
   const P = posts(), n = fresh(), o: Look[] = []; let from: HillId | 'start' = 'start'; const tell = (p: Post, how: string, at: number) => { const l = o.find((q) => q.id === p.id); if (l && how !== 'quiet') { if (how === 'covered') l.covered ??= at; else l.missed ??= at; } };
   for (const id of order) { pass(P, n, n.min + walk(from, id), tell); const l: Look = { id, arrive: n.min, strike: 0, awake: n.state[id] === 'awake' }, c = nextCall(P.find((p) => p.id === id)!, n.min); if (!l.awake && c - n.min < T.soon) { l.wait = c; pass(P, n, c + 0.5, tell); } o.push(l); pass(P, n, n.min + T.strike, tell); l.strike = n.min; l.awake = n.state[id] === 'awake'; n.state[id] = 'silent'; from = id; } return o;
 }
+/** The sky over it: moonlight on the hills, the grey morning while they attack, and the sun at `T.sun`. */
+const SKY: [number, number][] = [[210, 3], [290, 3.7], [316, 5.88], [328, 6.05], [342, 6.45], [345, 6.62], [379, 7.15]];
+export function sky(min: number) { const i = Math.max(1, Math.min(SKY.length - 1, SKY.findIndex(([m]) => m >= min) < 0 ? SKY.length - 1 : SKY.findIndex(([m]) => m >= min))), [a, x] = SKY[i - 1], [b, y] = SKY[i]; return x + ((y - x) * (Math.min(379, Math.max(210, min)) - a)) / (b - a); }
