@@ -1,7 +1,7 @@
 // Drives every vehicle from the bazaar to the mission places and back, and lists the drives that get stuck. Usage: node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]   (needs URL_BASE=http://localhost:PORT of a running dev server; snow on the ground unless --dry)
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
-const args = process.argv.slice(2), lie = args.includes('--dry') ? 0 : 1, kinds = (args.find((a) => !a.startsWith('--')) ?? 'corolla,wagon,hilux,jeep,surf,van,minibus,truck,jingle,motorbike,zarang,cargo,tractor,bicycle').split(',');
+const args = process.argv.slice(2), lie = args.includes('--dry') ? 0 : 1, kinds = (args.find((a) => !a.startsWith('--')) ?? 'corolla,wagon,hilux,jeep,surf,buggy,van,minibus,truck,jingle,motorbike,zarang,cargo,tractor,bicycle').split(',');
 // The anchors of the game, copied: the test loads only the vehicles.
 const TO = { home: [-644, -568], teahouse: [-36, -196], 'potato field': [630, 512], depot: [420, -260], garage: [752, -281], 'big Buddha': [-1002, -715], 'small Buddha': [-216, -949], 'Shahr-e Gholghola': [741, 742] };
 const b = await launch(), p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.routeWebSocket(/.*/, () => {});
