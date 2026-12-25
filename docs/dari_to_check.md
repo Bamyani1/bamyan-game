@@ -3877,7 +3877,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {Shift} را بگیر و بدو | Hold {Shift} to run | The Night They Came |
 | {C} خم شدن | {C} to crouch | The Night They Came |
 | با {C} آهسته نزدیک شو، بعد از پشت {E} | {C} to creep up, then {E} from behind | The Night They Came |
-| {Click} زدن، {RightClick} را بگیر و دفاع کن | {Click} to hit, hold {RightClick} to guard | The Night They Came |
+| {Click} زدن، {RightClick} را بگیر و دفاع کن | {Click} to hit, hold {Q} to guard | The Night They Came |
 | پشت کنج خم بمان تا هر پنج موتر تیر شوند. | Stay behind the corner and keep down until all five trucks are past. | The Night They Came |
 | اول گرگک را روان کن. وقتی چراغ دور خورد، به آب برو. | Send Gorgak first. Go into the water when the light has turned away. | The Night They Came |
 | از میان سرک بدو، دور از خانه‌هایی که می‌سوزند. | Run in the middle of the road, away from the burning houses. | The Night They Came |
@@ -3928,10 +3928,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای سردار. | You're not one of my guards. Listen, boy: this country has only one voice now, the voice of Sardar. | Latif's Roof |
 | موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز… | I'm sending you my gun truck. It'll be there in a few minutes, and then… | Latif's Roof |
 | نمبر غلط است. | Wrong number. | Latif's Roof |
-| قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد. | Commander Qader here. All men to the police post! Somebody is stealing the rifles. | Latif's Roof |
+| قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد. | All men to the police post! Somebody is stealing the rifles. | Latif's Roof |
 | موتر ماشیندار را هم روان کنید. | And send the gun truck. | Latif's Roof |
 | اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم. | If I run now, they'll catch me on the road. I'll stay and fight. | Latif's Roof |
-| از دو طرف می‌آیند. پشت سنگر شو! | They're coming from both sides. Get behind the sandbags! | Latif's Roof |
+| از دو طرف می‌آیند. پشت سنگر شو! | Get behind the sandbags! They're coming from both sides. | Latif's Roof |
 | پشت سنگر. دم بگیر. بعد فیر کن. | Behind the sandbags. Breathe. Then shoot. | Latif's Roof |
 | همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است. | That's all of them. But I hear an engine: the gun truck! | Latif's Roof |
 | زنگ شب است. بامیان، خیریت است؟ | This is the night call. Bamyan, is all quiet? | Latif's Roof |
@@ -4448,7 +4448,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زینه پهلوی دیوار است. با بوجی بالا برو. | The ladder is beside the wall. Go up with the sack. | What the Potatoes Cover |
 | کراچی پشت مأمور مالیه، در کنار سرک است. | The cart is behind the taxman, at the side of the road. | What the Potatoes Cover |
 | گوش کن. دو نفر از زینه پایین می‌آیند. می‌خواهند بوجی‌ها را حساب کنند. | Listen. Two men are coming down the ladder. They want to count the sacks. | What the Potatoes Cover |
-| اگر تونل ما را ببینند، همه ما تباه استیم. چراغ‌ها را گل کن، باز در تاریکی بیندازشان. | Put out the lamps, then knock them out. They mustn't see it! | What the Potatoes Cover |
+| اگر تونل ما را ببینند، همه ما تباه استیم. چراغ‌ها را گل کن، باز در تاریکی بیندازشان. | Lamps out, or they'll see the tunnel! Then knock the men out. | What the Potatoes Cover |
 | اینجا چرا این‌قدر تاریک است؟ | Why is it so dark down here? | What the Potatoes Cover |
 | بوجی‌ها را حساب کن. مه خانه می‌روم. | Count the sacks. I want to go home. | What the Potatoes Cover |
 | کی است آنجا؟ | Who's there? | What the Potatoes Cover |
@@ -4669,12 +4669,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | و مواد انفجاری؟ | And the explosives? | Wrong Number |
 | در هر دو طاق است. سیم‌هایش آماده است. | In both niches. The wires are ready. | Wrong Number |
 | خوب. اگر این دره در برابر ما بخیزد، مه در همین تلفون یک کلمه می‌گویم. باز صخره می‌افتد. | Good. If this valley rises against us, I say one word on this telephone, and the cliff falls. | Wrong Number |
-| پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد. | So that was in the empty crates: explosives, now in both niches. And three big guns on the hills. One word from him, and our cliff falls. | Wrong Number |
+| پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد. | So that's what was in the crates: explosives, now in both niches. And three big guns on the hills. One word from him, and our cliff falls. | Wrong Number |
 | مه هم شنیدم. از حالا هر امرش را می‌شنوم. | I heard it too. From now on I'll hear every order he gives. | Wrong Number |
 | صبر کن. ماشین گوشه اتاق نوشته می‌کند. این یک امر از شمال است، از مزار شریف. | Wait. The machine in the corner is typing. That must be an order. | Wrong Number |
 | در آن غلطی املایی است. | From Mazar-e Sharif. And it's full of spelling mistakes. | Wrong Number |
-| غلطی؟ عنایت را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است. | Mistakes? Then Enayat wrote it. He never spells a word wrong. If he does, he means it. We need the wrong letters. | Wrong Number |
-| ز، ن، د. این «زنده» است، بی حرف آخرش. | A, L, I, V. That's "alive", without its last letter. | Wrong Number |
+| غلطی؟ عنایت را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است. | Mistakes? Then Enayat wrote it, and he made them on purpose. We need the wrong letters. | Wrong Number |
+| ز، ن، د. این «زنده» است، بی حرف آخرش. | A, L, I, V. That must be "alive". | Wrong Number |
 | حرف آخر را فراموش کرده. | He forgot the last letter. | Wrong Number |
 | برادرم هیچ حرف را فراموش نمی‌کند. کسی به اتاق آمده، و او مجبور شده بس کند. | My brother never forgets a letter. Someone must have come in, and he had to stop. | Wrong Number |
 | مگر زنده است. عنایت زنده است، و در مزار است. | But he's alive. Enayat is alive, and he's in Mazar. | Wrong Number |
@@ -4813,9 +4813,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | همه این ریسمان را می‌گیرند. تو پیش برو. | Everybody holds on to this rope. You go first. | Twenty-Three in the Dust |
 | دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید. | Last night I put up six poles with empty tins on them. The wind shakes them. Follow the rattling. | Twenty-Three in the Dust |
 | گرگک پیش از ما به هر پایه می‌رود و زوزه می‌کشد. از پشتش می‌رویم. | Gorgak will run ahead to each pole and howl. We'll follow him. | Twenty-Three in the Dust |
-| باد کم شد. گرد هم کم می‌شود! همه بشینید! | The wind's dropping. The dust is clearing! Everybody down! | Twenty-Three in the Dust |
+| باد کم شد. گرد هم کم می‌شود! همه بشینید! | Everybody down! The wind's dropping, the dust is clearing! | Twenty-Three in the Dust |
 | گرد پس آمد. بخیزید، برویم! | The dust is back. Up, keep going! | Twenty-Three in the Dust |
-| توپ کسی را دید. بشینید، بشینید! | The gun's seen someone. Down, down! | Twenty-Three in the Dust |
+| توپ کسی را دید. بشینید، بشینید! | Down, down! The gun's seen someone. | Twenty-Three in the Dust |
 | به یک دست ریسمان را گرفته‌ام، به دست دیگر کتاب حاضری را. | I have the rope in one hand and the class book in the other. | Twenty-Three in the Dust |
 | از اینجا دشت باز است. بیست‌وسه نفر سر یک ریسمان بسیار است. در سه گروپ تیر می‌شویم. | From here the field is open. Twenty-three people on one rope is too many. We'll cross in three groups. | Twenty-Three in the Dust |
 | تو ریسمان را تا پایه دیگر ببر و بسته کن. باز گروپ‌ها را یکی پس از دیگر صدا کن. | Take the rope to the next pole and tie it. Then call the groups, one by one. | Twenty-Three in the Dust |
@@ -4913,7 +4913,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی. | Make the explosives in the Buddha cliff harmless at night, without one shot. | 09_cliff |
 | قادر می‌گوید: اگر مردم بخیزند، کوه بودا را می‌پراند. امشب باید مواد انفجاری او بی‌خطر شود، بی یک مرمی. | If the valley rises, Qader will blow up the Buddha cliff. Tonight we make his explosives harmless, without a shot. | 09_cliff |
 | لشکر تاریک در کوه بودا مواد انفجاری مانده است. لطیف پیش تاق کلان منتظر توست. | The Dark Army has put explosives in the Buddha cliff. Latif is waiting for you at the great niche. | 09_cliff |
-| قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند. | Kaka heard it on Qader's line: five boxes of explosives in this cliff. If the valley rises, he'll blow it up. | 09_cliff |
+| قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند. | Kaka heard it on Qader's line: five boxes of explosives in this cliff. If the valley rises, Qader will blow it up. | 09_cliff |
 | پس امشب آنها را بی‌خطر می‌کنیم، بی یک مرمی. او نباید خبر شود. | Then we'll make them harmless tonight, without a shot. And he mustn't notice. | 09_cliff |
 | از زینه داخل کوه بالا برو. مه در رادیو کمکت می‌کنم. | Go up the stairs in the rock. I'll help you on the radio. | 09_cliff |
 | سه پیره‌دار داخل است. اولی بالای سرت است. صبر کن تا پشتش را بگرداند. | There are three guards inside. The first is right above you. Wait until he turns his back. | 09_cliff |
@@ -4921,7 +4921,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | آرام باش. چیزی نمی‌شود. صبح کسی پیدایت می‌کند. | Quiet. I won't hurt you. Someone will find you in the morning. | 09_cliff |
 | دومی خواب است. خمیده از پیشش تیر شو. | The second one is asleep. Stay crouched and walk past him. | 09_cliff |
 | حالا پیره‌دار سوم. از کلکین بیرون را می‌بیند. از پشت سرش برو. | Now the third guard. He's looking out of the windows. Walk past behind him. | 09_cliff |
-| این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد. | The first box. The number on its lid is fifty-five, as on the crates I found. Every cord has a number too. | 09_cliff |
+| این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد. | The first box. The number on its lid is fifty-five, as on one of the crates I found. Every cord has a number too. | 09_cliff |
 | این بازی قدیم ماست. وقتی بچه بودیم، قادر و تو و مه با سنگ بازی می‌کردیم. | It's our old game. You, me and Qader played it with stones when we were boys. | 09_cliff |
 | یادم است. دو نمبر یکجا نمبر سرپوش می‌شود. همان دو تار درست است. | I remember. Two of the numbers add up to the number on the lid. Those two cords are the right ones. | 09_cliff |
 | تار دیگر دام است. در پوسته زنگ می‌زند. به آن دست نمی‌زنم. | The other cord is a trap. It rings a bell at the guard post. I'll leave it alone. | 09_cliff |
@@ -4947,7 +4947,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | و دو پیره‌دار پایین؟ | And the two guards below? | 09_cliff |
 | اگر چراغ‌شان آمد، شور نخور. و از سنگ سیاه دور باش: می‌شکند، و صدایش را می‌شنوند. | If their torch comes, don't move. And keep off the dark rock: it breaks, and they'll hear it. | 09_cliff |
 | کی آنجا بالا است؟ | Who's up there? | 09_cliff |
-| صدایت را شنیدند. تا چراغ نرفته، شور نخور. | They heard you. Don't move until the light is gone. | 09_cliff |
+| صدایت را شنیدند. تا چراغ نرفته، شور نخور. | Don't move until the light is gone! They heard you. | 09_cliff |
 | محکمت گرفته‌ام. پیش فیته سرخ دیگر دم بگیر. | I've got you. Rest at the next red ribbon. | 09_cliff |
 | هر پنج صندوق بی‌خطر است، مگر آله مه هنوز برق نشان می‌دهد. باید یک صندوق ششم باشد. | All five boxes are harmless, but my tester still shows current. There must be a sixth box. | 09_cliff |
 | کجا پنهانش کرده باشد؟ | Where would he hide it? | 09_cliff |
@@ -5124,7 +5124,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پس مه آن طرف را می‌گیرم. | Then I'll take the other side. | Three Hills |
 | دیدم‌شان! از بین خرگاه‌ها می‌آیند! | I see them! Between the yurts! | Three Hills |
 | پس می‌روند. تفنگت را پر کن. در صندوق‌ها مرمی است. | They're falling back. Load your gun. There's more in the boxes. | Three Hills |
-| حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها. | Here comes the rest, up the road, with the gun truck! | Three Hills |
+| حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها. | Here come the rest, up the road, with the gun truck! | Three Hills |
 | موتر آمد! وقتی فیر می‌کند، پشت بوجی‌ها باش. وقتی نفرش برای پر کردن بلند شد، بزنش. | The truck! Stay down until the gunner stands up to reload. | Three Hills |
 | کار موتر خلاص شد! | The truck is finished! | Three Hills |
 | می‌گریزند! سوزن‌ها را می‌مانند و می‌گریزند! | They're running! They've left the firing pins behind! | Three Hills |
@@ -5402,7 +5402,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | اگر تیر شوند، صبا در غلغله ایستاد استند و منتظر ما می‌باشند. زنجیر تنها کمی وقت ایستادشان می‌کند. | If they get through, we'll meet them at Gholghola tomorrow. The chain won't hold them for long. | The Thousand of Zuhak |
 | یکی ایستاد شد! حالا دومی می‌آید. | One is stopped! Here comes the second. | The Thousand of Zuhak |
 | دومی می‌آید! تفنگت را پر کن. | Here comes the second one! Load your rifle. | The Thousand of Zuhak |
-| زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم. | It's through! We'll meet that one again at Gholghola. | The Thousand of Zuhak |
+| زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم. | One got through! We'll meet it again at Gholghola. | The Thousand of Zuhak |
 | آرام شد. گوش کن، تنها صدای دریا. | It's quiet. Listen, only the river. | The Thousand of Zuhak |
 | راه باز است، هم طرف کابل و هم طرف شمال. | The road is open, to Kabul and to the north. | The Thousand of Zuhak |
 | برادرت در شمال است، و موتر داری. برو عنایت را پیدا کن، لطیف. | Your brother is in the north, and you have a car. Go and find Enayat, Latif. | The Thousand of Zuhak |
@@ -5534,7 +5534,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | حالا چپ باشید. سرک او بالای سر ما است. | Quiet now. His road is over our heads. | City of Screams |
 | یک چیز سر دریچه را می‌خراشد. | Something's scratching at the hatch. | City of Screams |
 | گرگک است. خودش از سر کشتزارها آمده. | Gorgak. He came over the fields by himself. | City of Screams |
-| پس نرو. دیگران از پشت ما می‌آیند. | Not back. The others are right behind us. | City of Screams |
+| پس نرو. دیگران از پشت ما می‌آیند. | Don't go back. The others are right behind us. | City of Screams |
 | برف اول. | The first snow. | City of Screams |
 | خوب است. برف هر صدا را می‌خورد. | Good. Snow swallows every sound. | City of Screams |
 | آنه! سی بالاپوش سر سی چوب، و چکش سر حلبی. امشب کاکا سه‌صد نفر است. | There! Thirty coats on thirty sticks, and hammers on tin. Tonight Kaka is three hundred men. | City of Screams |
@@ -5594,7 +5594,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بامیان؟ ... بامیان، جواب بده! | Bamyan? ... Bamyan, answer! | City of Screams |
 | هیچ‌کس جواب نمی‌دهد. | Nobody answers. | City of Screams |
 | پایین را سیل کن. سر هر بام یک چراغ. | Look down. A lamp on every roof. | City of Screams |
-| گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم. | After Gholghola, I said. I have his glasses. Now I drive. | City of Screams |
+| گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم. | After Gholghola, I said. I have Enayat's glasses. Now I drive. | City of Screams |
 | شمال. | North. | City of Screams |
 | از تونل تا زیرزمینی جوی شهر برو | Follow the tunnel to the cellar under Joy-e Shahr | City of Screams |
 | رفیق‌هایت از پشتت می‌آیند | Your friends walk behind you | City of Screams |

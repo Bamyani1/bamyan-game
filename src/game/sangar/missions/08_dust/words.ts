@@ -18,9 +18,9 @@ export const YARD = {
 export const WALK = {
   tins: [PAL, 'Last night I put up six poles with empty tins on them. The wind shakes them. Follow the rattling.', 'دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید.'],
   wolf: [ME, 'Gorgak will run ahead to each pole and howl. We\'ll follow him.', 'گرگک پیش از ما به هر پایه می‌رود و زوزه می‌کشد. از پشتش می‌رویم.'],
-  clear: [PAL, 'The wind\'s dropping. The dust is clearing! Everybody down!', 'باد کم شد. گرد هم کم می‌شود! همه بشینید!'],
+  clear: [PAL, 'Everybody down! The wind\'s dropping, the dust is clearing!', 'باد کم شد. گرد هم کم می‌شود! همه بشینید!'],
   thick: [PAL, 'The dust is back. Up, keep going!', 'گرد پس آمد. بخیزید، برویم!'],
-  shot: [PAL, 'The gun\'s seen someone. Down, down!', 'توپ کسی را دید. بشینید، بشینید!'],
+  shot: [PAL, 'Down, down! The gun\'s seen someone.', 'توپ کسی را دید. بشینید، بشینید!'],
   far: [PARWIN, 'I have the rope in one hand and the class book in the other.', 'به یک دست ریسمان را گرفته‌ام، به دست دیگر کتاب حاضری را.'],
 } satisfies Record<string, Said>;
 export const FIELD = {

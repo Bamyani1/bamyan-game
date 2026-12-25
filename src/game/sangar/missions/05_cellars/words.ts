@@ -82,7 +82,7 @@ export const SACKS = {
 } satisfies Record<string, Line>;
 export const FIGHT = {
   come: [FRIEND, 'Listen. Two men are coming down the ladder. They want to count the sacks.', 'گوش کن. دو نفر از زینه پایین می‌آیند. می‌خواهند بوجی‌ها را حساب کنند.', 4.8],
-  hole: [FRIEND, 'Put out the lamps, then knock them out. They mustn\'t see it!', 'اگر تونل ما را ببینند، همه ما تباه استیم. چراغ‌ها را گل کن، باز در تاریکی بیندازشان.', 5.8],
+  hole: [FRIEND, 'Lamps out, or they\'ll see the tunnel! Then knock the men out.', 'اگر تونل ما را ببینند، همه ما تباه استیم. چراغ‌ها را گل کن، باز در تاریکی بیندازشان.', 5.8],
   dark: [FIRST, 'Why is it so dark down here?', 'اینجا چرا این‌قدر تاریک است؟', 2.6],
   count: [SECOND, 'Count the sacks. I want to go home.', 'بوجی‌ها را حساب کن. مه خانه می‌روم.', 2.8],
   who: [FIRST, 'Who\'s there?', 'کی است آنجا؟', 1.6],

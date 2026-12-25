@@ -40,12 +40,12 @@ export const POST = {
   truck: [B, 'I\'m sending you my gun truck. It\'ll be there in a few minutes, and then…', 'موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز…', 3.8],
   wrong: [N, 'Wrong number.', 'نمبر غلط است.', 2.2],
   /** he took the rifle with them behind him: the radio of a guard calls them all */
-  all: [B, 'Commander Qader here. All men to the police post! Somebody is stealing the rifles.', 'قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد.', 4],
+  all: [B, 'All men to the police post! Somebody is stealing the rifles.', 'قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد.', 4],
   coming: [B, 'And send the gun truck.', 'موتر ماشیندار را هم روان کنید.', 2.2],
 } satisfies Record<string, Line>;
 export const FIGHT = {
   stay: [N, 'If I run now, they\'ll catch me on the road. I\'ll stay and fight.', 'اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم.', 3],
-  seen: [L, 'They\'re coming from both sides. Get behind the sandbags!', 'از دو طرف می‌آیند. پشت سنگر شو!', 3.4],
+  seen: [L, 'Get behind the sandbags! They\'re coming from both sides.', 'از دو طرف می‌آیند. پشت سنگر شو!', 3.4],
   alone: [N, 'Behind the sandbags. Breathe. Then shoot.', 'پشت سنگر. دم بگیر. بعد فیر کن.', 3],
   heavy: [L, 'That\'s all of them. But I hear an engine: the gun truck!', 'همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است.', 4.4],
 } satisfies Record<string, Line>;

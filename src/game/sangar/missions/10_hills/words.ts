@@ -93,7 +93,7 @@ export const HOLD = {
   other: [SABUR, 'Then I\'ll take the other side.', 'پس مه آن طرف را می‌گیرم.'],
   east: [SABUR, 'I see them! Between the yurts!', 'دیدم‌شان! از بین خرگاه‌ها می‌آیند!'],
   pause: [PAL, 'They\'re falling back. Load your gun. There\'s more in the boxes.', 'پس می‌روند. تفنگت را پر کن. در صندوق‌ها مرمی است.'],
-  south: [K, 'Here comes the rest, up the road, with the gun truck!', 'حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها.'],
+  south: [K, 'Here come the rest, up the road, with the gun truck!', 'حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها.'],
   truck: [PAL, 'The truck! Stay down until the gunner stands up to reload.', 'موتر آمد! وقتی فیر می‌کند، پشت بوجی‌ها باش. وقتی نفرش برای پر کردن بلند شد، بزنش.'],
   burnt: [SABUR, 'The truck is finished!', 'کار موتر خلاص شد!'],
   over: [PAL, 'They\'re running! They\'ve left the firing pins behind!', 'می‌گریزند! سوزن‌ها را می‌مانند و می‌گریزند!'],

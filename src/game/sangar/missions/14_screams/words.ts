@@ -57,7 +57,7 @@ export const TUNNEL = {
   quiet: [ME, 'Quiet now. His road is over our heads.', 'حالا چپ باشید. سرک او بالای سر ما است.'],
   scratch: [PAL, 'Something\'s scratching at the hatch.', 'یک چیز سر دریچه را می‌خراشد.'],
   wolf: [ME, 'Gorgak. He came over the fields by himself.', 'گرگک است. خودش از سر کشتزارها آمده.'],
-  back: [PAL, 'Not back. The others are right behind us.', 'پس نرو. دیگران از پشت ما می‌آیند.'],
+  back: [PAL, 'Don\'t go back. The others are right behind us.', 'پس نرو. دیگران از پشت ما می‌آیند.'],
 } satisfies Record<string, Said | Pair>;
 
 export const JOY = {
@@ -138,7 +138,7 @@ export const END = {
   bamyan: [VOICE, 'Bamyan? ... Bamyan, answer!', 'بامیان؟ ... بامیان، جواب بده!'],
   nobody: [ME, 'Nobody answers.', 'هیچ‌کس جواب نمی‌دهد.'],
   roofs: [K, 'Look down. A lamp on every roof.', 'پایین را سیل کن. سر هر بام یک چراغ.'],
-  key: [LATIF, 'After Gholghola, I said. I have his glasses. Now I drive.', 'گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم.'],
+  key: [LATIF, 'After Gholghola, I said. I have Enayat\'s glasses. Now I drive.', 'گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم.'],
   where: [JAN, 'North.', 'شمال.'],
 } satisfies Record<string, Said>;
 

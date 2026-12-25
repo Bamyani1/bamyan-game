@@ -66,7 +66,7 @@ export const CHAIN = {
   why: [PAL, 'If they get through, we\'ll meet them at Gholghola tomorrow. The chain won\'t hold them for long.', 'اگر تیر شوند، صبا در غلغله ایستاد استند و منتظر ما می‌باشند. زنجیر تنها کمی وقت ایستادشان می‌کند.'],
   second: [PAL, 'One is stopped! Here comes the second.', 'یکی ایستاد شد! حالا دومی می‌آید.'],
   after: [PAL, 'Here comes the second one! Load your rifle.', 'دومی می‌آید! تفنگت را پر کن.'],
-  through: [PAL, 'It\'s through! We\'ll meet that one again at Gholghola.', 'زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم.'],
+  through: [PAL, 'One got through! We\'ll meet it again at Gholghola.', 'زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم.'],
   done: [PAL, 'It\'s quiet. Listen, only the river.', 'آرام شد. گوش کن، تنها صدای دریا.'],
 } satisfies Record<string, Said>;
 const J = LEADS.jan[0], L = MATE.name;

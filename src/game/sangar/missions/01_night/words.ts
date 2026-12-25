@@ -87,7 +87,7 @@ export const TEACH = {
   run: ['Hold {Shift} to run', '{Shift} را بگیر و بدو'],
   down: ['{C} to crouch', '{C} خم شدن'],
   behind: ['{C} to creep up, then {E} from behind', 'با {C} آهسته نزدیک شو، بعد از پشت {E}'],
-  hit: ['{Click} to hit, hold {RightClick} to guard', '{Click} زدن، {RightClick} را بگیر و دفاع کن'],
+  hit: ['{Click} to hit, hold {Q} to guard', '{Click} زدن، {RightClick} را بگیر و دفاع کن'],
 } satisfies Record<string, Pair>;
 /** What to do better next time. */
 export const TIP = {

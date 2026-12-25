@@ -14,7 +14,7 @@ export const WHY: Pair = ['If the valley rises, Qader will blow up the Buddha cl
 export const HINT: Pair = [`The Dark Army has put explosives in the Buddha cliff. ${L} is waiting for you at the great niche.`, `${THEM.dari} در کوه بودا مواد انفجاری مانده است. ${MATE.dari} پیش تاق کلان منتظر توست.`];
 
 export const FOOT = [
-  [L, 'Kaka heard it on Qader\'s line: five boxes of explosives in this cliff. If the valley rises, he\'ll blow it up.', 'قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند.'],
+  [L, 'Kaka heard it on Qader\'s line: five boxes of explosives in this cliff. If the valley rises, Qader will blow it up.', 'قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند.'],
   [N, 'Then we\'ll make them harmless tonight, without a shot. And he mustn\'t notice.', 'پس امشب آنها را بی‌خطر می‌کنیم، بی یک مرمی. او نباید خبر شود.'],
   [L, 'Go up the stairs in the rock. I\'ll help you on the radio.', 'از زینه داخل کوه بالا برو. مه در رادیو کمکت می‌کنم.'],
 ] as const satisfies readonly Said[];
@@ -30,7 +30,7 @@ export const STAIRS = {
 export const BOX = {
   /** The rules, told in pictures before his first box. */
   rules: [
-    [N, 'The first box. The number on its lid is fifty-five, as on the crates I found. Every cord has a number too.', 'این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد.'],
+    [N, 'The first box. The number on its lid is fifty-five, as on one of the crates I found. Every cord has a number too.', 'این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد.'],
     [N, 'It\'s our old game. You, me and Qader played it with stones when we were boys.', 'این بازی قدیم ماست. وقتی بچه بودیم، قادر و تو و مه با سنگ بازی می‌کردیم.'],
     [L, 'I remember. Two of the numbers add up to the number on the lid. Those two cords are the right ones.', 'یادم است. دو نمبر یکجا نمبر سرپوش می‌شود. همان دو تار درست است.'],
     [N, 'The other cord is a trap. It rings a bell at the guard post. I\'ll leave it alone.', 'تار دیگر دام است. در پوسته زنگ می‌زند. به آن دست نمی‌زنم.'],
@@ -65,7 +65,7 @@ export const EDGE = [
 ] as const satisfies readonly Said[];
 export const ROPE = {
   stone: [G, 'Who\'s up there?', 'کی آنجا بالا است؟'],
-  still: [L, 'They heard you. Don\'t move until the light is gone.', 'صدایت را شنیدند. تا چراغ نرفته، شور نخور.'],
+  still: [L, 'Don\'t move until the light is gone! They heard you.', 'صدایت را شنیدند. تا چراغ نرفته، شور نخور.'],
   slip: [L, 'I\'ve got you. Rest at the next red ribbon.', 'محکمت گرفته‌ام. پیش فیته سرخ دیگر دم بگیر.'],
 } as const satisfies Record<string, Said>;
 

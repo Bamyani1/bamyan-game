@@ -32,14 +32,14 @@ export const CALL = {
   charge: [B, 'And the explosives?', 'و مواد انفجاری؟', 2.8],
   both: [GUNNER, 'In both niches. The wires are ready.', 'در هر دو طاق است. سیم‌هایش آماده است.', 4.4],
   word: [B, 'Good. If this valley rises against us, I say one word on this telephone, and the cliff falls.', 'خوب. اگر این دره در برابر ما بخیزد، مه در همین تلفون یک کلمه می‌گویم. باز صخره می‌افتد.', 7],
-  sum: [ME, 'So that was in the empty crates: explosives, now in both niches. And three big guns on the hills. One word from him, and our cliff falls.', 'پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد.', 8],
+  sum: [ME, 'So that\'s what was in the crates: explosives, now in both niches. And three big guns on the hills. One word from him, and our cliff falls.', 'پس کارش این است: در هر دو طاق مواد انفجاری، سر تپه‌ها سه توپ. یک کلمه از او، و صخره ما می‌افتد.', 8],
   kaka: [K, 'I heard it too. From now on I\'ll hear every order he gives.', 'مه هم شنیدم. از حالا هر امرش را می‌شنوم.', 4.6],
 } satisfies Record<string, Line>;
 export const ORDER = {
   types: [ME, 'Wait. The machine in the corner is typing. That must be an order.', 'صبر کن. ماشین گوشه اتاق نوشته می‌کند. این یک امر از شمال است، از مزار شریف.', 6.4],
   wrong: [ME, 'From Mazar-e Sharif. And it\'s full of spelling mistakes.', 'در آن غلطی املایی است.', 3],
-  means: [LATIF, `Mistakes? Then ${TAKEN.name} wrote it. He never spells a word wrong. If he does, he means it. We need the wrong letters.`, `غلطی؟ ${TAKEN.dari} را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است.`, 9],
-  read: [ME, 'A, L, I, V. That\'s "alive", without its last letter.', 'ز، ن، د. این «زنده» است، بی حرف آخرش.', 5],
+  means: [LATIF, `Mistakes? Then ${TAKEN.name} wrote it, and he made them on purpose. We need the wrong letters.`, `غلطی؟ ${TAKEN.dari} را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است.`, 9],
+  read: [ME, 'A, L, I, V. That must be "alive".', 'ز، ن، د. این «زنده» است، بی حرف آخرش.', 5],
   forgot: [JAN, 'He forgot the last letter.', 'حرف آخر را فراموش کرده.', 3],
   never: [LATIF, 'My brother never forgets a letter. Someone must have come in, and he had to stop.', 'برادرم هیچ حرف را فراموش نمی‌کند. کسی به اتاق آمده، و او مجبور شده بس کند.', 6.4],
   lives: [JAN, `But he's alive. ${TAKEN.name} is alive, and he's in Mazar.`, `مگر زنده است. ${TAKEN.dari} زنده است، و در مزار است.`, 4.6],
