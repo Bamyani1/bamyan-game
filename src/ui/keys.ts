@@ -16,7 +16,9 @@ const LINES: [RegExp, string][] = [
   [/Click or E takes the picture\. Scroll zooms\./, '{RT} takes the picture. {RB} and {LB} zoom.'], [/Z and X turn the hours\./, 'D-pad down and up turn the hours.'], [/T changes the blur\. P lowers the camera/, 'D-pad left changes the blur. D-pad right lowers the camera'], [/\bC to crouch/, '{B} to crouch'],
 ];
 /** The hint with its keys in braces, for the keyboard or the controller. */
+/** Dari hints name each key in braces themselves. */ const FA = /[\u0600-\u06ff]/, MOUSE: Record<string, [string, string]> = { Click: ['Left click', 'RT'], RightClick: ['Right click', 'LT'], Scroll: ['Scroll', 'RB LB'] };
 function marked(t: string, pad: boolean) {
+  if (FA.test(t)) return t.replace(/\{(\w+)\}/g, (_, k) => `{${MOUSE[k] ? MOUSE[k][+pad].split(' ').map((q) => (pad ? button(q) : q)).join(' ') : key(k, pad)}}`);
   if (!pad) return t.replace(/\bW A S D\b/g, '{W}{A}{S}{D}').replace(/\bA and D\b/g, '{A} and {D}').replace(/(?<![{\w])(Shift|Space|Enter|Esc|[Ll]eft click|[Rr]ight click|[B-HJ-Z])(?![}\w'’])/g, '{$1}').replace(/\{(\w+)\}/g, (_, k) => `{${cap(k)}}`);
   for (const [r, s] of LINES) t = t.replace(r, s); return t.replace(/\b([Pp]ress) ([A-Z])\b/g, (m, p, k) => (KEY[k] ? `${p} {${KEY[k]}}` : m)).replace(/(?<![{\w-])(Shift|Space|[B-HJ-Z])(?![}\w'’-])/g, (m, k) => (KEY[k] ? `{${KEY[k]}}` : m) /* any other key by its name */).replace(/\{([^}]+)\}/g, (_, b) => `{${button(b)}}`).replace(/(?<!\{)(?:D-pad (?:up|down|left|right)|(?:[Ll]eft|[Rr]ight) stick)/g, '{$&}');
 }
