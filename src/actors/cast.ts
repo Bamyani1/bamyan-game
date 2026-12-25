@@ -8,7 +8,7 @@ export const CAST = {
   /** 24, mechanic and driver: stocky, jeans with oil at the knees, a rust-red sweater, hair cut short */
   latif: role(60, 'man_a', { m: 'h_short+c_plain~', shirt: 0x8a8678, legs: 0x5a6a86, knit: 0x6a4436, dust: 0.25, stubble: 0.4, age: 0.1, build: [1, 1.07] }),
   /** 39, his elder brother, the engineer: tall and thin, a dark wool coat over a white shirt, a trimmed beard, thick glasses */
-  enayat: role(61, 'man_b', { m: 'h_goatee+c_coat', shirt: 0xeee8dc, legs: 0x4a4b50, over: 0x363c46, dust: 0.1, hat: 0x8f8579, stubble: 0.3, age: 0.42, build: [1.04, 0.93] }),
+  enayat: role(61, 'man_b', { m: 'h_goatee+c_coat+g_goatee', shirt: 0xeee8dc, legs: 0x4a4b50, over: 0x363c46, dust: 0.1, hat: 0x8f8579, stubble: 0.3, age: 0.42, build: [1.04, 0.93] }),
   /** 27, commander of Bamyan, a boy of the valley: broad and well fed, all in dark cloth, the army's ink on head and shoulder */
   qader: role(62, 'man_c', { m: 'h_beard+man_c', shirt: 0x4a4c48, legs: 0x3c3c3a, over: 0x2a2a2c, wrap: INK, hat: INK, age: 0.12, dust: 0.05, build: [1.04, 1.1] }),
   /** the leader: tall, clean, educated; grey in the beard, a long plain chapan */
