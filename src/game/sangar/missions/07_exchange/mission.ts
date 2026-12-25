@@ -1,4 +1,5 @@
 import type { Person } from '../../../../actors/person';
+import type { Pair } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import { lamp, raise, spot, vec } from '../../../kit';
 import { item } from '../../../life/things';
@@ -12,7 +13,7 @@ import { K, MATE, type Line } from '../../words';
 import { Board } from './board';
 import { sneak, Watch } from './men';
 import { Order } from './order';
-import { CALL, DO, END, FAR, GOAL, HINT, LINES, MISSION, NOTE, ORDER, PAL, PHONES, RELIEF, ROAD, speaker, STUCK, TEA, TEACH, TIP, tries } from './words';
+import { CALL, DO, END, FACT, FAR, GOAL, HINT, LINES, MISSION, NOTE, ORDER, PAL, PHONES, RELIEF, ROAD, speaker, STUCK, TEA, TEACH, TIP } from './words';
 /** The wire from the bazaar road to the corner of the exchange, and the places around the house. */
 const POLES: [number, number][] = [[-59, 178], [-62.4, 199], [-63.6, 219], [-54.5, 238]], WALL = { x: -40.9, z: 248.2, up: 6.3 };
 const START: [number, number] = [-62, 171], CORNER: [number, number] = [-64.5, 231], DOOR: [number, number] = [-43.4, 262], ROUND: [number, number][] = [[-45.6, 266], [-45.6, 242.5], [-22, 242.5], [-21, 260], [-22, 242.5], [-45.6, 242.5]];
@@ -47,7 +48,7 @@ const EXCHANGE: TaleMission = {
       const g = m.g, P = g.player, me = spot(g, 'tea_seat_player'), s = spot(g, 'tea_seat_uncle'), k = m.person('kaka', 'elder_man', K, s, { anim: 'sit_ground' }), w = Math.atan2(s.x - me.x, s.z - me.z); P.teleport(me.x, me.z, w, me.y); void P.play('sit_ground', { loop: true }); m.after(() => void P.play(null), true); k.faceTo(P.position);
       const x = (me.x + s.x) / 2 + Math.cos(w) * 1.15, z = (me.z + s.z) / 2 - Math.sin(w) * 1.15, r = pal(m, vec({ x, y: me.y, z }), w - Math.PI / 2); r.floor = me.y; void r.play('sit_ground', { loop: true }); const mine = raise(P, item('tea'), true); m.after(() => mine.end(), true);
       const c = two(m, () => vec(me), () => vec(s), true, true), d = two(m, () => vec(me), () => r.position, true, false), latif = m.data.hero === 'latif' ? d.a : d.b;
-      await m.scene([say(m, TEA.heard, { cam: c.both }), say(m, TEA.what, { cam: d.b }), say(m, TEA.phone, { cam: c.b }), say(m, TEA.house, { cam: latif }), say(m, TEA.plan, { cam: c.a }), say(m, TEA.sit, { cam: c.b, do: () => mine.up(1.4) })]);
+      await m.scene([say(m, TEA.heard, { cam: c.both }), say(m, TEA.house, { cam: latif }), say(m, TEA.plan, { cam: c.both, do: () => mine.up(1.4) })]);
       await m.guard(g.ui.fade(1, 0.4)); k.remove(); m.people.delete('kaka'); r.remove(); m.people.delete('pal');
     } },
     { id: 'street', back: begin, enter: async (m) => {
@@ -73,14 +74,14 @@ const EXCHANGE: TaleMission = {
     { id: 'relief', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); const fresh = !m.data.room, r = inside(m, fresh ? SPOT.printer : [P.position.x - ROOM.x, P.position.z - ROOM.z], fresh ? -1.6 : P.yaw); if (fresh) { r.light(true); void g.ui.fade(0, 0.5); }
       chat(m, RELIEF.come); let t = 0, dark = false; m.tip = TIP.room; m.goal(...GOAL.light, { nudge: stuck(m, STUCK.light) }); const s = press(m, 'xlight', r.at(SPOT.light, 0.2), DO.light, DO.switch, () => false); s.show(); await m.until((dt) => (t += dt) > 40 || s.done()); s.off(); if (s.done()) { dark = true; m.did(); g.audio.play('switch', {}); r.light(false); } await m.wait(dark ? 4 : 0.5);
-      const w = new Watch(m, { far: dark ? 6 : 9, keen: m.tries > 1 ? 0.35 : 0.6 }), way = ([[-4.6, 2.9], [-4.6, -2.6], [3, -2.6], [3, 2.9]] as const).map((q) => r.at(q)), door = r.at(SPOT.door); g.audio.play('door_creak', { pos: door }); const a = w.add('relief1', way), b = w.add('relief2', way); b.n.root.position.x -= 0.2; a.wait = 0.6; b.wait = 9; b.n.faceTo(r.at([0, 2.9], 1.4)); chat(m, RELIEF.dark, RELIEF.out);
+      const w = new Watch(m, { far: dark ? 6 : 9, keen: m.tries > 1 ? 0.35 : 0.6 }), way = ([[-4.6, 2.9], [-4.6, -2.6], [3, -2.6], [3, 2.9]] as const).map((q) => r.at(q)), door = r.at(SPOT.door); g.audio.play('door_creak', { pos: door }); const a = w.add('relief1', way), b = w.add('relief2', way); b.n.root.position.x -= 0.2; a.wait = 0.6; b.wait = 9; b.n.faceTo(r.at([0, 2.9], 1.4)); chat(m, dark ? RELIEF.dark : RELIEF.bright, RELIEF.out); m.teach('creep7', TEACH.creep, { when: () => !w.angry, done: () => P.crouching });
       /* the lamp in the hand of the first man is the only light in the dark room */ const torch = lamp(); torch.traverse((o) => { o.castShadow = false; }); g.scene.add(torch); g.engine.adopt(torch); m.after(() => torch.removeFromParent(), true); m.each(() => { const n = (w.alive[0] ?? a).n, y = n.yaw; torch.position.set(n.position.x + Math.sin(y) * 0.3 + Math.cos(y) * 0.27, n.position.y + 0.62, n.position.z + Math.cos(y) * 0.3 - Math.sin(y) * 0.27); if (dark) r.lend(n.position.x + Math.sin(n.yaw) * 0.5, r.y + 1.3, n.position.z + Math.cos(n.yaw) * 0.5); });
       const e = press(m, 'xout', r.at(SPOT.door, 0.2), DO.out, DO.out, () => w.angry); await sneak(m, w, () => { m.goal(...GOAL.out, { nudge: stuck(m, STUCK.out) }); e.show(); }, e.done); e.off(); await m.guard(g.ui.fade(1, 0.4)); w.clear(); r.remove(); m.data.room = null; m.data.roomed = false;
     } },
     { id: 'end', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); const door = ground(m, [DOOR[0] - 1.4, DOOR[1]]), to = ground(m, CORNER); m.put({ x: door.x, y: door.y, z: door.z, yaw: -2.6 }); const r = pal(m, to, 0.6); face(m, r); void g.ui.fade(0, 0.6); near(m); await m.reach(...GOAL.friend, to, { r: 3.2, foot: true, beam: true, label: DO.friend, nudge: stuck(m, STUCK.friend) });
       P.crouching = false; const c = two(m, () => P.position, () => r.position), latif = m.data.hero === 'latif' ? c.a : c.b, jan = m.data.hero === 'latif' ? c.b : c.a; m.after(faces(m, P.position, r.position)); await m.scene([say(m, END.copper, { cam: c.b }), say(m, END.know, { cam: c.a }), say(m, END.mine, { cam: latif }), say(m, END.first, { cam: jan })]);
-      const own = (en: string, fa: string) => (g.settings.dari ? `${en} · ${fa}` : en), s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [own('Lines tried', 'لین‌هایی که زنگ زدی'), tries(k.tries ?? 0)], [own('Seen by a guard', 'پیره‌دار ترا دید'), m.data.seen ? own('Yes', 'بلی') : own('No', 'نی')]];
+      const own = ([en, fa]: Pair) => (g.settings.dari ? `${en} · ${fa}` : en), s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [own(FACT.tried), String(k.tries ?? 0)], [own(FACT.seen), own(m.data.seen ? FACT.yes : FACT.no)]];
     } },
   ],
 };
