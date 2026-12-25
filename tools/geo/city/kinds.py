@@ -1,0 +1,61 @@
+# Which of the fifteen kinds of house (T01 to T15) an outline is, and how high: by district, size, distance to a wide road and the tags of the open map.
+# The rules and their numbers are the judgement of sangar/kabul/classify.py, not a measurement. cities/<name>_zones.json holds the districts, cities/<name>_heights.csv the houses that somebody looked up, if need be with their kind; a city without districts follows tall() in houses.py.
+import csv, json, zlib
+from pathlib import Path
+import numpy as np, shapely
+from shapely import STRtree
+from shapely.geometry import LineString
+from frame import Frame
+from valley_lib import say
+
+HERE = Path(__file__).resolve().parents[1] / "cities"
+FRONT = dict(trunk=25, primary=23, secondary=20, tertiary=18)               # metres from the middle of the road that still face it
+# as the game knows them: k and c of a house
+GAME = dict(T01=("mud", "compound"), T02=("modern", "house"), T03=("modern", "house"), T04=("mud", "house"), T05=("mud", "house"), T06=("modern", "office"), T07=("modern", "office"), T08=("shop", "market"), T09=("modern", "office"), T10=("shop", "market"), T11=("shop", "shop"), T12=("civic", "school"), T13=("mosque", "mosque"), T14=("modern", "storage"), T15=("construction", "construction"))
+# floors with their weights, and the height of a floor
+FLOORS = dict(T01=([(1, 75), (2, 25)], 3.), T02=([(1, 25), (2, 65), (3, 10)], 3.2), T03=([(3, 45), (4, 45), (5, 10)], 3.3), T04=([(1, 70), (2, 30)], 2.8), T05=([(2, 75), (3, 25)], 3.), T06=([(4, 20), (5, 80)], 3.), T07=([(6, 35), (7, 25), (8, 20), (11, 20)], 3.2), T08=([(5, 40), (6, 25), (8, 25), (10, 10)], 3.5), T09=([(4, 30), (5, 50), (6, 20)], 3.8), T10=([(3, 50), (4, 35), (5, 15)], 3.4), T11=([(1, 55), (2, 45)], 3.2), T12=([(2, 55), (3, 35), (4, 10)], 3.6), T13=([(1, 70), (2, 30)], 5.), T14=([(1, 100)], 3.5), T15=([(2, 30), (3, 40), (4, 20), (5, 10)], 3.2))
+# (district or "", least area): kinds with their weights, for houses at a wide road and for all others; the first line that fits counts
+ROAD = [("NAW", 400, "T08 35 T07 25 T10 40"), ("BAZAAR", 400, "T10 75 T08 25"), ("DIPLO", 400, "T02 70 T07 15 T12 15"), ("", 400, "T10 55 T08 15 T14 20 T15 10"), ("BAZAAR", 150, "T10 60 T11 40"), ("NAW", 150, "T10 40 T07 15 T11 45"), ("OLD", 150, "T10 30 T05 15 T11 55"), ("DIPLO", 150, "T02 80 T11 20"), ("", 150, "T11 70 T10 15 T02 15")]
+REST = [("OLD", 300, "T10 1"), ("OLD", 60, "T05 25 T01 75"), ("OLD", 0, "T01 1"), ("BAZAAR", 150, "T10 1"), ("BAZAAR", 0, "T11 50 T01 50"), ("NAW", 200, "T02 45 T03 25 T07 20 T10 10"), ("NAW", 0, "T02 75 T01 25"), ("DIPLO", 150, "T02 80 T03 20"), ("DIPLO", 0, "T02 1"), ("PLANNED", 600, "T12 30 T14 30 T07 25 T15 15"), ("PLANNED", 150, "T02 80 T03 12 T07 3 T15 5"), ("PLANNED", 0, "T02 60 T01 40"), ("", 600, "T14 50 T12 25 T10 25"), ("", 200, "T02 35 T01 62 T15 3"), ("", 0, "T01 97 T15 3")]
+CIVIC = {"education", "medical", "civic", "military"}
+
+def dice(key: str, salt: str = "") -> float: return zlib.crc32(f"{key}{salt}".encode()) / 2**32
+def pick(table: list, u: float) -> object:
+    u *= sum(w for _, w in table)
+    for v, w in table:
+        if (u := u - w) < 0: return v
+    return table[-1][0]
+def out_of(rules: list, zone: str, area: float, u: float) -> str: w = next(t for z, a, t in rules if z in ("", zone) and area >= a).split(); return pick(list(zip(w[::2], map(int, w[1::2]))), u)
+
+def kind(zone: str, area: float, long: float, road: bool, tag: dict, key: str) -> str:
+    u = dice(key); n = tag["n"] or 0
+    if tag["sub"] == "religious": return "T13"
+    if tag["sub"] in CIVIC and area > 60: return "T12"
+    if n >= 6: return "T08" if road and zone in ("NAW", "BAZAAR") and u < .5 else "T07"
+    if zone in ("MIL", "GOV", "CAMPUS"): return "T12" if area >= 130 else "T14"
+    if zone in ("GREEN", "OPEN"): return "T14" if area < 200 else "T12" if zone == "GREEN" else "T01"
+    if zone == "PANEL": return "T06" if area >= 350 and long >= 30 else "T11" if road else "T14"
+    if zone == "HILL": return "T11" if road and area < 250 and u < .5 else "T04"
+    if road and area >= 150: return out_of(ROAD, zone, area, u)
+    if road and zone != "DIPLO" and dice(key, "f") < .85: return "T11"
+    return out_of(REST, zone, area, u)
+
+def kinds(g: Frame, name: str, P: list, tag: list[dict], roads: list[dict]) -> None:
+    """writes into the tags: road (it faces a wide road), and for a city with districts t (kind), n (floors) and h (height)"""
+    live = [i for i, q in enumerate(P) if q is not None and q.area >= 7]; Q = np.array([P[i] for i in live], object); way = [r for r in roads if r["map"] in FRONT]; at = np.zeros(len(live), bool)
+    if way: a, b = STRtree([LineString(r["q"]) for r in way]).query(Q, predicate="dwithin", distance=25.); L = np.array([LineString(r["q"]) for r in way], object); at[a[shapely.distance(Q[a], L[b]) < np.array([FRONT[r["map"]] for r in way])[b]]] = True
+    for i, road in zip(live, at): tag[i]["road"] = bool(road)
+    f = HERE / f"{name}_zones.json"
+    if not f.exists(): return
+    Z = json.loads(f.read_text()); area = g.shapes([z["wkt"] for z in Z]); zone = np.full(len(live), "OPEN", object)
+    for a, b in zip(*STRtree(shapely.point_on_surface(Q)).query(area, predicate="contains")): zone[b] = Z[a]["id"]
+    known = {}
+    if (h := HERE / f"{name}_heights.csv").exists():
+        with h.open(newline="") as o: known = {r["osm_id"].replace("way/", "w").replace("relation/", "r"): (int(r["floors"]), float(r["height_m"]), r.get("kind")) for r in csv.DictReader(o)}
+    met = set()
+    for q, i, z, road in zip(Q, live, zone, at):
+        t = tag[i]; key = t["id"]; r = shapely.minimum_rotated_rectangle(q).exterior.coords; long = max(shapely.Point(r[e]).distance(shapely.Point(r[e + 1])) for e in (0, 1)); k = known.get(key, (0, 0, None))[2] or kind(z, q.area, long, bool(road), t, key); floors, each = FLOORS[k]
+        n = t["n"] or (1 if k == "T01" and q.area < 40 or k == "T02" and q.area < 70 else pick(floors, dice(key, "n"))); t.update(t=k, zone=z)
+        if key in known: met.add(key); n, t["h"], _ = known[key]; t["n"] = n
+        t["h"] = t["h"] or n * each
+    say("districts", {z: int((zone == z).sum()) for z in sorted(set(zone))}, "at a wide road", int(at.sum()), "heights looked up", len(met), "of", len(known))

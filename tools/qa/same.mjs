@@ -89,7 +89,7 @@ function line(kind, r, n) {
 function ground(place, h, res, i0, k0, m) { const o = new Float32Array(m * m); for (let k = 0; k < m; k++) o.set(h.subarray((k0 + k) * res + i0, (k0 + k) * res + i0 + m), k * m); raw(sum('map: ground heights', place, 1), o); }
 
 // ---- load the map as the game does
-F = await load('world/valley/format.ts');
+await (await load('city/index.ts')).pick(new URLSearchParams()); F = await load('world/valley/format.ts');
 const { World } = await load('world/world.ts'), { pave } = await load('world/strips.ts'), { Town, NC, CS, HALF } = await load('world/town/layout.ts');
 const w = new World(); await w.load();
 /** Once, and only in a child that needs it. */
