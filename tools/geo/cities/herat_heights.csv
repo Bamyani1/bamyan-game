@@ -1,0 +1,5 @@
+osm_id,floors,height_m,source,kind
+way/421847649,3,14,guess: stands in for the citadel until it is built,T01
+relation/5873573,1,9,guess: stands in for the Friday mosque until it is built,T13
+way/743807289,1,9,guess: tomb of Gawharshad without its dome,T13
+way/899159565,7,23,guess: called a tower on the map,T08
