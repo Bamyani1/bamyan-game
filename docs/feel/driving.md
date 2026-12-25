@@ -24,7 +24,7 @@
 | In a slide the camera follows | the nose | the nose and, by 60 percent of the slide, the way it goes |
 | On a climb or a descent the camera | keeps its angle | tilts by half the slope |
 | Picture trembles on loose ground at speed | not at all | a little from 30 km/h on, an eighth of a degree at 110 km/h |
-| Horns around a walker in the bazaar, 6 minutes | 34.5 | 18.5 after the first step; rarer still since |
+| Horns around a walker in the bazaar, 6 minutes | 34.5 | 16 |
 | Dry dirt, 60 km/h, gas and full lock: tail out | pickup 7 deg, buggy 15 | pickup 10, buggy 23, no spin |
 | Controller in the hand | shakes in a crash only | also on loose ground and while tyres slide |
 | Wheels in the air, foot down | revs of the road speed | it revs up |
