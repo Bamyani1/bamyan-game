@@ -16,7 +16,7 @@ import { type Build, type Kind, type Ladder, type Shape, builders, lengthOf } fr
  * It drives along +z; the engine is number 0. Speeds are in m/s over the ground, `at` is in metres along the line.
  */
 /** Free play in each coupling to either side, metres: pulled apart or pushed together. */ export const SLACK = 0.09;
-const STIFF = 1.1e7, DAMP = 7e5, SUB = 8, /** rolls on for kilometres, as real ones do */ DRAG = 0.024, PULL = 2.6e5, LOCO_BRAKE = 1.5e5, HAND_BRAKE = 0.75;
+const STIFF = 1.1e7, DAMP = 7e5, SUB = 8, /** rolls on for kilometres, as real ones do */ DRAG = 0.024, PULL = 2.6e5, LOCO_BRAKE = 2.2e5, HAND_BRAKE = 0.75;
 const { abs, max, min, sign, sin, cos, exp } = Math, clamp = (x: number, a: number, b: number) => max(a, min(b, x)), _v = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 
 /** The hero with what his body keeps to itself (actors/player.ts). */
@@ -67,13 +67,15 @@ export class Train {
   /** Does he look that way? */ faces(p: { x: number; z: number }, least = 0.3) { const P = this.hero(), x = p.x - P.p.x, z = p.z - P.p.z, l = Math.hypot(x, z); return l < 0.25 || (x * sin(P.yaw) + z * cos(P.yaw)) / l > least; }
 
   // ---- the hook ----
+  private dabT = 0;
+  /** The driver brakes for so many seconds and drives on: from front to back the carriages run together. With 3 s the last buffers meet after 2.2 s and stay so for 2.5 s. */ dab(secs = 3) { this.dabT = secs; }
   /** Can it be opened behind this carriage? Only while the carriages push together. */ loose(w: Wagon) { return w.joined && w !== this.last && w.gap < -SLACK * 0.75; }
   unhook(w: Wagon) { if (!this.loose(w)) return false; w.joined = false; this.news.opened?.(w); return true; }
 
   // ---- one step ----
   hero() { return this.g.player as unknown as Walker; }
   private fixed(dt: number) {
-    const W = this.wagons, E = W[0], h = dt / SUB; let hit: number[] | null = null;
+    const W = this.wagons, E = W[0], h = dt / SUB; let hit: number[] | null = null; if (this.dabT > 0) { this.dabT -= dt; this.brake = this.dabT > 0 ? 1 : 0; }
     for (let k = 0; k < SUB; k++) {
       const F = W.map((w) => -sign(w.v) * min(abs(w.v) / h, DRAG + w.v * w.v * 6e-5 + w.hand * HAND_BRAKE) * w.mass); const dv = this.want - E.v; if (this.brake > 0) F[0] -= sign(E.v) * min((abs(E.v) / h) * E.mass, this.brake * LOCO_BRAKE); else F[0] += clamp(dv * 9e5, -LOCO_BRAKE * 0.5, PULL);
       for (let i = 0; i < W.length - 1; i++) { const a = W[i], b = W[i + 1], e = a.gap, r = a.v - b.v; let f = 0; if (e > SLACK && a.joined) f = max(0, STIFF * (e - SLACK) + DAMP * r); else if (e < -SLACK) f = min(0, STIFF * (e + SLACK) + DAMP * r); F[i] -= f; F[i + 1] += f; const n = a.knock(r); if (n) (hit ??= []).push(i, a.gap > 0 ? n : -n); }
