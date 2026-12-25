@@ -104,14 +104,14 @@ export class ParkedRows {
   tick(p: THREE.Vector3, speed: number, first: boolean) {
     const x = this.x, W = x.g.world, reach = REAL + Math.min(40, speed * 1.3); let made = 0, tests = 0;
     for (const s of this.spots) {
-      const d = Math.hypot(s.x - p.x, s.z - p.z); if (s.gone) { if (!s.car && d > 700) s.gone = false; else if (!s.car) continue; } if (d > SHOW + 40 && !s.car) continue; s.hide = !W.isClear(s.x, s.z, 3);
-      if (s.car) { const c = s.car; if (c.gone) { s.car = null; s.gone = true; } else if (!c.parked) { s.car = null; s.gone = true; } else { const moved = Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.35 || c.health < c.maxHealth; if (moved) { s.gone = true; if (d > 290) { c.remove(); s.car = null; } } else if (d > reach + 9) { c.remove(); s.car = null; } } continue; }
+      /* the buggy is real from further off: in Sangar it has guns, which the copies do not */ const near = s.look === 'buggy' ? Math.max(reach, 115) : reach, d = Math.hypot(s.x - p.x, s.z - p.z); if (s.gone) { if (!s.car && d > 700) s.gone = false; else if (!s.car) continue; } if (d > SHOW + 40 && !s.car) continue; s.hide = !W.isClear(s.x, s.z, 3);
+      if (s.car) { const c = s.car; if (c.gone) { s.car = null; s.gone = true; } else if (!c.parked) { s.car = null; s.gone = true; } else { const moved = Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.35 || c.health < c.maxHealth; if (moved) { s.gone = true; if (d > 290) { c.remove(); s.car = null; } } else if (d > near + 9) { c.remove(); s.car = null; } } continue; }
       if (s.ok === 0 && d < 92 && (first || tests < 6)) {
         tests++; s.ok = this.blocked(s) ? 2 : 1;
         // Something stands there: try a little further along the row, both ways.
         if (s.ok === 2 && s.tries < 4) { const f = (s.tries % 2 ? -1 : 1) * (1.1 + s.tries * 1.1), i = this.spots.indexOf(s); s.gone = true; const e = this.put(s.x + Math.sin(s.yaw) * f, s.z + Math.cos(s.yaw) * f, s.yaw, s.kind, 1.2, 0.4, s.look) ?? s; e.tries = s.tries + 1; if (e !== s) { this.spots.pop(); this.spots[i] = e; } else { s.gone = false; s.ok = s.tries < 4 ? 0 : 2; } }
       } if (s.ok === 2 || s.hide) continue;
-      if (d < reach && s.ok === 1 && (first || made < 3) && x.list.length < 70) { made++; const c = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.hex, look: s.look }); c.parked = true; c.checked = true; c.trailer?.remove(); c.trailer = null; c.dust = s.dust; s.car = c; }
+      if (d < near && s.ok === 1 && (first || made < 3) && x.list.length < 70) { made++; const c = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.hex, look: s.look }); c.parked = true; c.checked = true; c.trailer?.remove(); c.trailer = null; c.dust = s.dust; s.car = c; }
     }
   }
   /** Every frame: fills the lists with what the camera sees. */
