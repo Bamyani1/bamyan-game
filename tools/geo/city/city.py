@@ -1,8 +1,8 @@
 # Builds a city as tiles in the format of the valleys (docs/BIGGER_MAP.md) from open data only, on any computer:
 # uv run --with numpy --with scipy --with pillow --with shapely --with rasterio --with numba --with duckdb python -I tools/geo/city/city.py kabul <work> <public/data> [--bamyan]
-# Downloads about 100 MB into <work>/raw once. Writes <public/data>/<name>/: valley.json, light.bin, far_height.bin and one file for each tile.
+# Downloads about 130 MB into <work>/raw once. Writes <public/data>/<name>/: valley.json, light.bin, far_height.bin, far_color.jpg and one file for each tile.
 # --bamyan: the tiles get their place beside Bamyan's town (place_in_bamyan) and road nodes that go on after the town's, for a test inside today's game.
-# A grey city: outlines, streets, rivers, ground and trees are real; heights of houses are a guess by size, no colours from above, no fields, no names.
+# Outlines, streets, rivers, ground, trees, fields and the colour of the ground are real; heights of houses are a guess by size.
 import argparse, json, sys
 from multiprocessing import get_context
 from pathlib import Path
@@ -10,24 +10,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str
 import numpy as np
 from scipy.ndimage import maximum_filter
 from scipy.spatial import cKDTree
-import fetch, ground, houses, lines
+import above, fetch, ground, houses, lines, sky
 from frame import load
 from valley import eyes, light, pack, put
 from valley_base import mark_far
 from valley_houses import raster
-from valley_lib import C, F32, Far, Town, blur, dense, each, say, ss, strips
+from valley_lib import C, F32, FH, FR, Far, Town, blur, dense, say, strips
 
 SHARE: dict = {}                             # what the helpers share with the main program: they start as its copies
 def run(name: str, x: object) -> object: return SHARE[name](x)
 def tile(t: tuple[int, int]) -> tuple: return run("f", t)
-
-def cover(g: object, H: np.ndarray, R: list[dict], W: list[dict], built: np.ndarray) -> dict:
-    """what the ground is made of: no fields, but streets, wet ground and built-up ground; plain earth seen from above, darker where it is steep"""
-    u8 = lambda a: np.clip(a * 255, 0, 255).astype(np.uint8); full = lambda v: np.full(g.shape, v, np.uint8)
-    def off(L: list[dict], q: str, far: float) -> np.ndarray:
-        S = np.concatenate([np.c_[p, np.full(len(p), r["w"] / 2)] for r in L for p in [dense(np.array(r[q]), 2.)[0]]]); d, i = g.reach(S[:, :2], far); return d - S[i, 2]
-    road = each(lambda a: u8(1 - (a - .3) / 2.2), off(R, "q", 9), kind=np.uint8); wet = each(lambda a: u8(1 - a / 5), off(W, "p", 16), kind=np.uint8); gz, gx = np.gradient(blur(H, 2), C); steep = ss(np.hypot(gx, gz) / .5)[..., None]
-    return dict(field=full(0), road=road, wet=wet, crop=full(0), edge=full(255), urban=each(u8, np.clip(built * 3.2, 0, 1), kind=np.uint8), kind=full(0), dir=full(0), rnd=full(128), color=(np.array([168, 152, 130], F32) * (1 - .25 * steep)).astype(np.uint8))
 
 def trees(g: object, raw: Path, H: np.ndarray, R: list[dict], P: np.ndarray) -> np.ndarray:
     """one tree on each crown of the canopy map that is 3 m or higher: x, z, kind, scale, turn, height"""
@@ -37,10 +29,10 @@ def trees(g: object, raw: Path, H: np.ndarray, R: list[dict], P: np.ndarray) -> 
 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("work", type=Path); a.add_argument("out", type=Path); a.add_argument("--bamyan", action="store_true"); a = a.parse_args()
-    city, g = load(a.name, a.bamyan); raw = a.work / "raw"; fetch.fetch(raw, city, g.degrees(700)); town = Town(a.out); first = len(town.J["nodes"]) if a.bamyan else 0; D = a.out / a.name; D.mkdir(exist_ok=True)
+    city, g = load(a.name, a.bamyan); raw = a.work / "raw"; fetch.fetch(raw, city, g.degrees(700)); year = city["above"]["year"]; sky.seasons(raw, year, g.degrees(700)); (w, e), (n, s) = g.lonlat(np.array([-FH, FH]), np.array([-FH, FH])); sky.wide(raw, year, (float(w), float(s), float(e), float(n)), FR - 1); town = Town(a.out); first = len(town.J["nodes"]) if a.bamyan else 0; D = a.out / a.name; D.mkdir(exist_ok=True)
     P, tag = houses.outlines(g, raw); R, N = lines.roads(g, raw, P, first); W = lines.rivers(g, raw); B = lines.bridges(R, W); wall = lines.walls(g, raw); P = houses.clear(P, R, W); say("outlines clear")
     ring = [np.array(q.exterior.coords) for q in P if q is not None]; built = blur(raster(g, ring).astype(F32), 5); dem = ground.Dem(g, raw); f0 = ground.far_ground(g, dem); far = Far(f0, town); H = ground.bare(g, dem, blur(built, 12))
-    H = ground.shape(g, H, far, R, N, first, W, B); gz, gx = np.gradient(blur(H, 6), C); A = houses.houses(g, P, tag, H, np.hypot(gx, gz)); L = cover(g, H, R, W, built); T_ = trees(g, raw, H, R, ring)
+    H = ground.shape(g, H, far, R, N, first, W, B); gz, gx = np.gradient(blur(H, 6), C); A = houses.houses(g, P, tag, H, np.hypot(gx, gz)); L = above.cover(g, raw, H, R, W, ring, built); T_ = trees(g, raw, H, R, ring)
     see = eyes(g, dict(roads=R, rivers=[dict(p=r["p"].ravel()) for r in W]), H, far.f)
     cm = np.rint(H.astype(np.float64) * 100).astype(np.int64); q = [np.array(b["p"]).reshape(-1, 2) for b in A]; mid = np.array([p.mean(0) for p in q]); where = np.floor((mid - [g.wx, g.wz]) / 1024).astype(int) + [g.i0, g.k0]; reach = np.array([[*p.min(0), *p.max(0)] for p in q]); SHARE.update(f=lambda t: pack(g, t, cm, L, T_, A, where, reach), far=lambda _: mark_far(f0, see, g.tiles)); done, size = {}, []
     with get_context("fork").Pool() as pool:
@@ -49,7 +41,7 @@ def main() -> None:
         f1 = f1.get()
     say("far ground that can be seen", (f1 & 1).mean().round(3)); put(D / "far_height.bin", f1.astype("<u2").tobytes())
     J = dict(tiles=[done[t][0] for t in sorted(done)], nodes=N, roads=[{k: r[k] for k in ("cls", "w", "paved", "oneway", "name", "a", "b", "p")} for r in R], rivers=[dict(w=r["w"], p=r["p"].round(2).ravel().tolist(), y=r["y"]) for r in W], bridges=B, points=[], walls=wall, places=[])
-    put(D / "light.bin", light(g, done, cm, A, where)); put(D / "valley.json", json.dumps(J, separators=(",", ":")).encode()); say("tiles", len(size), "MB", round(sum(size) / 1e6, 1), "largest kB", max(size) // 1000, "light kB", (D / "light.bin").stat().st_size // 1000, "json kB", (D / "valley.json").stat().st_size // 1000)
+    above.far_picture(raw).save(D / "far_color.jpg", quality=88); put(D / "light.bin", light(g, done, cm, A, where)); put(D / "valley.json", json.dumps(J, separators=(",", ":")).encode()); say("tiles", len(size), "MB", round(sum(size) / 1e6, 1), "largest kB", max(size) // 1000, "light kB", (D / "light.bin").stat().st_size // 1000, "json kB", (D / "valley.json").stat().st_size // 1000)
     n = np.array([(where == t).all(1).sum() for t in g.tiles]); say("houses in a tile: mean", n.mean().round(), "most", n.max(), "at", g.tiles[int(n.argmax())])
 
 if __name__ == "__main__": main()
