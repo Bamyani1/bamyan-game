@@ -38,7 +38,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | J | Journal: things to do, and where | |
 | G | Guide book of real places | |
 | B | Bag: eat and drink what you carry | |
-| Z | Sit down anywhere | |
+| Z | Sit down anywhere | Next song of your own music |
 
 In Sangar (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone.
 

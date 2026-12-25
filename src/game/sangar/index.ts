@@ -1,9 +1,10 @@
 import type { Object3D } from 'three';
 import type { OwnSound } from '../../audio/mixer';
-import type { Mission } from '../run';
+import type { Mission, Run } from '../run';
 import type { Pair } from '../../core/read';
 import type { HeroId, Row, TaleMission } from './info';
-import { blank, change, mend, type TaleSave } from './save';
+import { MOUNT } from './keys';
+import { blank, change, mend, recall, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
 /** Mission id to the sounds only it has. The files lie in public/assets/sangar/<folder>/. */
@@ -35,12 +36,12 @@ export class Tale {
   choice(id?: string): HeroId[] { const f = this.from, m = id ? SANGAR.find((q) => q.id === id) : f.step ? undefined : f.m, l = m ? this.leads(m) : []; return l.length > 1 ? l : []; }
   choose(h: HeroId) { this.data.hero = h; this.save(); }
   leader(m: Mission): HeroId { const h = this.leads(m); return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan'); }
-  keysOf(m: Mission = this.next): Row[] { return m.keys ?? []; }
+  keysOf(m: Mission = this.next): Row[] { return [...(m.keys ?? []), ...MOUNT]; }
   /** For the menu, in the order of the story. */
   get list() { return SANGAR.map((m) => ({ id: m.id, title: m.title, dari: m.dari, city: m.city, hint: m.hint, done: this.isDone(m.id), open: this.isDone(m.id) || this.open(m) })); }
   /** A mission played again does not push out the checkpoint of one he has not finished. */
   keepAt(m: Mission, step: number, keep: unknown, hero: HeroId) { const a = this.at; if (a && a.m.id !== m.id && this.isDone(m.id) && !this.isDone(a.m.id)) return; this.data.at = { id: m.id, step: m.steps[step].id, hero, keep: keep ? (JSON.parse(JSON.stringify(keep)) as Record<string, unknown>) : undefined }; this.save(); }
   /** Only the first time changes the country: a mission played again is a memory. */
-  pass(m: Mission) { if (!this.isDone(m.id)) { this.data.done.push(m.id); change(this.data, m.brings); } if (this.data.at?.id === m.id) delete this.data.at; this.save(); }
+  pass(r: Run) { const m = r.mission, c = (typeof m.brings === 'function' ? m.brings(r) : m.brings) ?? {}; if (!this.isDone(m.id)) { this.data.done.push(m.id); change(this.data, c); } else recall(this.data, c); if (this.data.at?.id === m.id) delete this.data.at; this.save(); }
   reset() { this.data = blank(); this.save(); }
 }
