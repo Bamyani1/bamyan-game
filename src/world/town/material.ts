@@ -32,8 +32,8 @@ export function townMaterial(t: TownTex, lv: number) {
       vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU); if(tL==${L.GLASS}.){ /* coated glass in thin bars: no pane hangs quite straight, so each throws back another piece of the sky; blinds behind some, light in others */
-          vec2 pq=floor(vU),pf=abs(fract(vU)-.5),fw=abs(gx)+abs(gy)+.004; vec2 li=smoothstep(.475-fw,.475+fw,pf); float ba=max(li.x,li.y)*smoothstep(1.2,.3,max(fw.x,fw.y)); float h1=th(pq+vD.w),h2=th(pq*1.7+vD.w+3.);
-          tk=vec4(1.,1.,1.,mix(step(.42,h2),1.,ba)); tn=vec4(vec2(.5)+(vec2(h1,h2)-.5)*.05*(1.-ba),mix(.09,.45,ba),1.); tcol=mix(tint*(.62+.38*h1)+vec3(.1,.095,.085)*step(.72,h1)*step(fract(vU.y),.35+h2*.6),vec3(.5),ba); tk.rgb=vec3(ba,1.,1.); }
+          vec2 pq=floor(vU),pf=abs(fract(vU)-.5),fw=abs(gx)+abs(gy)+.004; vec2 li=smoothstep(.475-fw,.475+fw,pf); float ba=max(li.x,li.y)*smoothstep(1.2,.3,max(fw.x,fw.y)); float sw=floor(vD.w+.5),h1=th(pq+sw),h2=th(pq*1.7+sw+3.); float on=step(.42,h2)*(.3+.7*h1)*(.55+.45*fract(vU.y));
+          tk=vec4(1.,1.,1.,mix(1.-on,1.,ba)); tn=vec4(vec2(.5)+(vec2(h1,h2)-.5)*.05*(1.-ba),mix(.09,.45,ba),1.); tcol=mix(tint*(.62+.38*h1)+vec3(.1,.095,.085)*step(.72,h1)*step(fract(vU.y),.35+h2*.6),vec3(.5),ba); tk.rgb=vec3(ba,1.,1.); }
         else {
         // sheets: shift every panel by whole ridges so rust never repeats side by side
         if(tL==${L.CORR}.){ float q=floor(vU.x)+floor(vD.w+.5)*7.; tu+=vec2(floor(th(vec2(q,3.))*12.)/12.,th(vec2(q,9.))); }
