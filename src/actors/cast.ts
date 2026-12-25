@@ -28,14 +28,14 @@ export const CAST = {
   /** 27, commander of Bamyan, a boy of the valley: broad and well fed, all in dark cloth, the army's ink on head and shoulder */
   qader: role(62, 'man_c', { m: 'h_beard+man_c', shirt: 0x4a4c48, legs: 0x3c3c3a, over: 0x2a2a2c, wrap: INK, hat: INK, age: 0.12, dust: 0.05, build: [1.04, 1.1] }),
   /** the leader: tall, clean, educated; grey in the beard, a long plain chapan */
-  sardar: role(63, 'man_c', { m: 'man_c+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x4a4c56, hat: 0x3a3c42, age: 0.65, build: [1.06, 0.99] }),
+  sardar: role(63, 'man_c', { m: 'h_white+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x4a4c56, hat: 0x3a3c42, age: 0.65, build: [1.06, 0.99] }),
   /** the marksman from Herat: young, a knitted cap, an old field jacket, a plain scarf, a blanket rolled over his shoulder */
   ali: role(64, 'man_a', { m: 'h_ali+c_coat2', hat: 0x9a9184, wrap: 0x4f5b68, shirt: 0x8a8578, legs: 0x5c564a, stubble: 0.55, age: 0.2, dust: 0.45, build: [0.99, 0.96], way: ALI }),
   /** ran a secret school in Kabul: dark blue dress to the knee, field jacket, sand-coloured scarf, a hand radio */
   roya: role(65, 'woman_a', { m: 'w_roya+c_dress3', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0xc8b08a, dust: 0.12, fringe: true, age: 0.12, build: [1, 1], way: ROYA }),
   /** the same two when one meets them first: she in a grey scarf in Mazar, he as a porter in Herat, in shirt and cap only */
-  roya_grey: role(66, 'woman_a', { m: 'w_roya+c_dress3', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0x7d7f84, dust: 0.12, fringe: true, age: 0.12, build: [1, 1], way: ROYA }),
-  ali_porter: role(67, 'man_a', { m: 'h_ali+c_plain', hat: 0x9a9184, shirt: 0x7d7460, legs: 0x6a6252, stubble: 0.55, age: 0.2, dust: 0.7, build: [0.99, 0.96], way: ALI }),
+  roya_grey: role(1065, 'woman_a', { m: 'w_roya+c_dress3', shirt: 0x34506a, legs: 0x3a3c44, wrap: 0x7d7f84, dust: 0.12, fringe: true, age: 0.12, build: [1, 1], way: ROYA }),
+  ali_porter: role(1064, 'man_a', { m: 'h_ali+c_plain', hat: 0x9a9184, shirt: 0x7d7460, legs: 0x6a6252, stubble: 0.55, age: 0.2, dust: 0.7, build: [0.99, 0.96], way: ALI }),
 };
 export type Who = keyof typeof CAST;
 /** `as('latif')`, `as('haji')`: model and look of one of the four, or of one of the people in people.ts. */
