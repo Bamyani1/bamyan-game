@@ -3465,7 +3465,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
 | {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
 | {R} تفنگ را پر می‌کند | {R} loads the rifle | Latif's Roof |
-| اگر ترا دیدند، زود پشت یک دیوار شو و از پیش چشم‌شان گم شو. وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. | If they see you, get behind a wall at once and out of their sight. When a light comes, get down behind a car or a wall and wait. | Latif's Roof |
+| چراغ ترا پیدا کرد. وقتی باز آمد، پشت یک موتر یا دیوار خم شو و صبر کن تا تیر شود. | A light found you. When the next one comes, get down behind a car or a wall and wait until it has gone by. | Latif's Roof |
+| یک پیره‌دار ترا دید. از پشت سرشان برو، و اگر ترا دیدند، زود پشت یک دیوار شو. | A guard saw you. Go round behind them, and if they see you, get behind a wall at once. | Latif's Roof |
+| وقتی زخمی شدی، پشت یک دیوار شو و صبر کن. جایی که کسی ترا نزند، توانت پس می‌آید. | When you are hit, get behind a wall and wait. Where nobody hits you, your strength comes back. | Latif's Roof |
 | اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
 | تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it loads. | Latif's Roof |
 | پوسته پولیس | Police post | Latif's Roof |
@@ -4220,6 +4222,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {C}: بخیز و برو | {C}: stand up and go on | Twenty-Three in the Dust |
 | {Shift} را بگیر تا تیزتر بروی | Hold {Shift} to go faster | Twenty-Three in the Dust |
 | {RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی | Hold {RightClick} to aim, {Click} to shoot | Twenty-Three in the Dust |
+| {3} را بگیر تا با بم دستی نشان بگیری، ایلا کن تا پرتاب شود. {RightClick} پس می‌ماندش | Hold {3} to aim a grenade, let go to throw. {RightClick} puts it away | Twenty-Three in the Dust |
 | گرد: پنهان‌تان می‌کند | Dust: it hides you | Twenty-Three in the Dust |
 | توپ یک نفر ایستاد را می‌بیند | The gun sees somebody standing | Twenty-Three in the Dust |
 | یک موتر می‌آید | A truck comes | Twenty-Three in the Dust |

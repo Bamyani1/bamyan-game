@@ -20,7 +20,7 @@ import type { Blow, Combat, Fighter, Fighters, Gun, Landed, Lob, Shot, Struck, Z
 export type * from './types';
 export { GUNS } from './guns';
 
-const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V();
+const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _drift = V();
 const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
 class Ranks implements Fighters {
@@ -40,7 +40,8 @@ class War implements Combat {
   /** What was thrown and has not burst yet: where it is, seconds left (from a launcher: until it lands, not known, 0), how far it reaches. */ get flying() { return this.lobs.map((n) => ({ at: n.p, age: n.t, left: n.fuse === undefined ? 0 : n.fuse - n.t, radius: n.radius, by: n.by })); }
   onNoise(f: (at: V3, loud: number, by: Fighter | null) => void) { this.ears.add(f); return () => void this.ears.delete(f); }
   calm(secs: number) { this.me.safe = Math.max(this.me.safe, this.g.time + secs); }
-  flash(at: V3, dir: V3, gun?: Partial<Gun>, by: Fighter | null = null) { this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle); this.g.emit('combat:shot', { by, at, gun: gun ?? null, loud: gun?.loud ?? 150 }); for (const f of this.ears) f(at, gun?.loud ?? 150, by); }
+  flash(at: V3, dir: V3, gun?: Partial<Gun>, by: Fighter | null = null, drift?: V3) {
+    if (!drift && by === this.me) { const s = this.guns.saddle; drift = s?.riding ? _drift.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).multiplyScalar(s.speed) : this.g.player.velocity; } this.fx.flash(at, dir, gun, by === this.me && !this.g.player.vehicle, drift); this.g.emit('combat:shot', { by, at, gun: gun ?? null, loud: gun?.loud ?? 150 }); for (const f of this.ears) f(at, gun?.loud ?? 150, by); }
   /** Those with bare fists who are after him can be hit as well. Everybody else is out of it: a bullet does them no harm, and children least of all. */
   private brawler(o: V3, d: V3, max: number): { p: Person; dist: number; zone: Zone; bone: string } | null {
     let m = max, r = null; for (const n of this.g.npcs.list as unknown as Person[]) { if (!n.hostile || n.down || n.foe || n.model === 'boy' || !n.rig) continue; const h = meet(n.rig, n.position, o, d, m); if (h) { m = h.dist; r = { p: n, ...h }; } } return r;

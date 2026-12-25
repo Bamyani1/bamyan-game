@@ -95,8 +95,12 @@ export class Fx {
 
   // ---- the barrel ----
   private hot = 0; private mouth = V(); private smoulder = 0;
-  /** Light and smoke at a barrel. `own`: the gun of the player, close to the camera. */
-  flash(at: V3, dir: V3, gun?: Partial<Gun>, own = false) {
+  /** Light and smoke at a barrel. `own`: the gun of the player, close to the camera. `drift`: how fast the gun itself is carried, so that the flame stays at the barrel. */
+  flash(at: V3, dir: V3, gun?: Partial<Gun>, own = false, drift?: V3) {
+    const first = this.n; this.muzzle(at, dir, gun, own); if (!drift || drift.lengthSq() < 1) return;
+    for (let i = first; i < this.n; i++) { const o = this.live[i] * W, p = this.p, k = p[o + MODE] === STILL ? 1 : 0.5; p[o + VX] += drift.x * k; p[o + VY] += drift.y * k; p[o + VZ] += drift.z * k; }
+  }
+  private muzzle(at: V3, dir: V3, gun?: Partial<Gun>, own = false) {
     if (!this.ready) return; const p = this.p, cam = this.g.camera, dist = cam.position.distanceTo(at), big = gun?.id === 'm82' || gun?.id === 'dshk' ? 1.7 : gun?.kind ? 1 : 1 + 0.5 * (gun?.kick?.push ?? 0.8), [len, wide, star, smoke] = FLASH[gun?.kind ?? 'machine'];
     /* never more than a small part of the picture, however close the camera is */ const high = 2 * dist * Math.tan((cam.fov * Math.PI) / 360), k = Math.min(big * rnd(0.75, 1.25) * (own ? 1 : 1 + Math.min(1.4, Math.max(0, dist - 2) / 6)) /* a camera sees far flames bigger than they are */, (0.15 * high) / star), t = 0.036 + 0.012 * Math.random(), weak = Math.random() < 0.16;
     _c.subVectors(cam.position, at).normalize(); const front = _c.dot(dir), sight = own ? smooth(1 - Math.max(0, dist * Math.sqrt(Math.max(0, 1 - front * front)) - 0.1) / 0.14) : 0, a = own ? 0.62 - 0.22 * sight : 1; /* 1: he looks along the barrel, so it stays low and small under the front sight */ const drop = 0.05 * sight;
@@ -188,7 +192,7 @@ export class Fx {
   private move(dt: number) {
     const p = this.p, w = this.g.engine.uniforms.gWind.value as THREE.Vector2, c = this.g.camera.position; let n = 0;
     for (let k = 0; k < this.n; k++) {
-      const i = this.live[k], o = i * W, mode = p[o + MODE], d = p[o + SEEN] ? dt : 0; /* whatever is new is drawn once where it began, however slow the pictures come */ p[o + SEEN] = 1; const age = (p[o + AGE] += d); if (age >= p[o + LIFE]) { this.free[this.left++] = i; continue; } this.live[n++] = i; if (age < 0) continue;
+      const i = this.live[k], o = i * W, mode = p[o + MODE], d = p[o + SEEN] ? dt : 0; /* whatever is new is drawn once where it began, however slow the pictures come; a flame goes along with its barrel at once */ if (mode === STILL) { p[o + X] += p[o + VX] * dt; p[o + Y] += p[o + VY] * dt; p[o + Z] += p[o + VZ] * dt; } p[o + SEEN] = 1; const age = (p[o + AGE] += d); if (age >= p[o + LIFE]) { this.free[this.left++] = i; continue; } this.live[n++] = i; if (age < 0) continue;
       if (mode !== STILL && !(p[o + REST] < 0)) {
         if (mode !== DASH) { const e = Math.exp(-p[o + DRAG] * d), W0 = p[o + WIND]; p[o + VX] = w.x * W0 + (p[o + VX] - w.x * W0) * e; p[o + VZ] = w.y * W0 + (p[o + VZ] - w.y * W0) * e; p[o + VY] = p[o + VY] * e + p[o + LIFT] * d; } p[o + X] += p[o + VX] * d; p[o + Y] += p[o + VY] * d; p[o + Z] += p[o + VZ] * d; p[o + TURN] += p[o + SPIN] * d; if (mode === PUFF) p[o + SPIN] *= 1 - Math.min(1, d);
         if (mode !== PUFF && mode !== DASH && p[o + Y] < p[o + FLOOR] && p[o + VY] < 0) { p[o + Y] = p[o + FLOOR]; const v = -p[o + VY], hop = mode === SHELL ? 0.38 : 0.28; p[o + VY] = v * hop; p[o + VX] *= 0.55; p[o + VZ] *= 0.55; p[o + SPIN] *= 0.6; if (v < 0.55) { p[o + VX] = p[o + VY] = p[o + VZ] = 0; if (mode === SHELL) p[o + REST] = -1 - (((p[o + REST] % 6.283) + 6.283) % 6.283); else p[o + REST] = -1; } }
