@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mounted } from '../../combat';
 import type { Game, V3, Vehicle } from '../../core/types';
+import { button } from '../../ui/keys';
 import { C } from '../../ui/kilim';
 import { GUNS, Turret, type Shots, type Struck } from './turret';
 import { V } from './noise';
@@ -16,7 +17,7 @@ export class Arms {
   update(dt: number, on: boolean) {
     const g = this.g; if (!on) { if (this.list.length) this.clear(); return; } if ((this.t -= dt) <= 0) { this.t = 0.4; this.find(); }
     const v = g.player.vehicle, mine = this.of(v), keys = !!mine && g.player.state === 'vehicle' && !g.ui.blocking; g.input.armed = !!mine; if (mine && mine.low && Math.abs(v!.speed) < 1 && v!.position.distanceTo(mine.home) < 9) { mine.fill(); g.audio.play('belt_in', { pos: v!.position }); g.ui.toast(ARMS.full); } if (dt > 0) { for (const t of this.list) t.update(dt, keys && t === mine); }
-    if (keys && !this.told) { this.told = true; g.ui.toast(ARMS.title, ARMS[g.input.usingPad ? 'pad' : 'keys']); }
+    if (keys && !this.told) { this.told = true; g.ui.toast(ARMS.title, g.input.usingPad ? (ARMS.pad.map((s) => s.replace(/\w+(?=\})/g, button)) as [string, string]) : ARMS.keys); }
     if (mine) (this.sight ??= new Sight(g)).draw(dt, mine, !keys || g.player.camera.mode !== 'follow'); else if (this.sight) { this.sight.remove(); this.sight = null; }
   }
   private find() {
