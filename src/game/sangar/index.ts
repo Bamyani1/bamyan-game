@@ -1,7 +1,9 @@
 import type { Object3D } from 'three';
 import type { OwnSound } from '../../audio/mixer';
 import type { Mission, Run } from '../run';
+import type { Pair } from '../../core/read';
 import type { HeroId, Row, TaleMission } from './info';
+import { MOUNT } from './keys';
 import { blank, change, mend, recall, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
@@ -24,7 +26,7 @@ export class Tale {
   open(m: TaleMission) { return m.needs.every((n) => this.isDone(n) || !SANGAR.some((q) => q.id === n)); }
   /** The checkpoint, if this build still has that place. */
   private get at() { const a = this.data.at, m = a && SANGAR.find((q) => q.id === a.id), step = m ? m.steps.findIndex((s) => s.id === a!.step && s.back) : -1; return m && step >= 0 ? { m, step, hero: a!.hero, keep: a!.keep } : null; }
-  get line() { const m = this.next, a = this.at; return a?.step ? `In the middle of ${m.title}` : this.isDone(m.id) ? `${m.title}, once more` : this.data.done.length ? `Next: ${m.title}` : `A new story: ${m.title}`; }
+  /** Where the story stands, for the title menu. */ get line(): Pair { const m = this.next; return this.at?.step ? [`In the middle of ${m.title}`, `در بین «${m.dari}»`] : this.isDone(m.id) ? [`${m.title}, once more`, `باز «${m.dari}»`] : this.data.done.length ? [`Next: ${m.title}`, `بعدی: ${m.dari}`] : [`A new story: ${m.title}`, `داستان نو: ${m.dari}`]; }
   get next(): TaleMission { return this.at?.m ?? SANGAR.find((m) => !this.isDone(m.id) && this.open(m)) ?? SANGAR[0]; }
   /** The step where it goes on, and what was kept there. */
   get from() { return this.at ?? { m: this.next, step: 0, hero: undefined, keep: undefined }; }
@@ -34,7 +36,7 @@ export class Tale {
   choice(id?: string): HeroId[] { const f = this.from, m = id ? SANGAR.find((q) => q.id === id) : f.step ? undefined : f.m, l = m ? this.leads(m) : []; return l.length > 1 ? l : []; }
   choose(h: HeroId) { this.data.hero = h; this.save(); }
   leader(m: Mission): HeroId { const h = this.leads(m); return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan'); }
-  keysOf(m: Mission = this.next): Row[] { return m.keys ?? []; }
+  keysOf(m: Mission = this.next): Row[] { return [...(m.keys ?? []), ...MOUNT]; }
   /** For the menu, in the order of the story. */
   get list() { return SANGAR.map((m) => ({ id: m.id, title: m.title, dari: m.dari, city: m.city, hint: m.hint, done: this.isDone(m.id), open: this.isDone(m.id) || this.open(m) })); }
   /** A mission played again does not push out the checkpoint of one he has not finished. */
