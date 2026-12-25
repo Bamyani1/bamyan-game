@@ -5,7 +5,7 @@ import { BASE, type Look, type Spec } from './specs';
 import { along, rim } from './cabin';
 import type { Model, Wheel } from './model';
 import type { Cabin } from '../actors/board';
-import { BENCH, DOORS, OPEN, REAR, SWING } from './doors';
+import { BENCH, type Door, DOORS, OPEN, REAR, SWING } from './doors';
 /** People at the wheel, on the seat beside it and on two wheels: the street characters in a sitting pose, baked once into plain geometry. Origin at the hips' seat point, facing +z. */
 export type Pose = 'drive' | 'sit' | 'ride' | 'foot' | 'pedal';
 const WHO = ['man_a', 'man_b', 'man_c', 'elder_man', 'police', 'boy'] as const, POLICE = 4, BOY = 5;
@@ -30,8 +30,14 @@ export function seatAt(look: Look, S: Spec, k: number): [number, number, number]
 /** The door that leads there, 0 to 3: left and right in front, left and right behind; those of a van that slide are used on the right alone, away from the traffic. */
 export const doorOf = (S: Spec, k: number, at: [number, number, number]) => (k > 1 ? (REAR[S.file]?.slide || at[0] < 0 ? 3 : 2) : at[0] >= -0.05 ? 0 : 1);
 /** What somebody who gets in has to know of this vehicle: actors/board.ts. */
+/** How far out the skin of a door is at its rear edge, at the foot of the window. */
+const skins = new Map<string, number>();
+function skinOf(look: Look, M: Model, D: Door, k: number) {
+  const id = look + k, was = skins.get(id); if (was !== undefined) return was; let x = 0;
+  for (const b of M.body) { const p = b.geo[0].attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - D.y[1]) < 0.14 && p.getZ(i) > D.z[0] - 0.01 && p.getZ(i) < D.z[0] + 0.3) x = Math.max(x, Math.abs(p.getX(i))); } x = x ? Math.min(x, M.hw) : M.hw - 0.05; skins.set(id, x); return x;
+}
 export function cabinOf(look: Look, S: Spec, M: Model, k = 0): Omit<Cabin, 'root' | 'open' | 'move'> {
-  const D = (k > 1 ? REAR : DOORS)[S.file], O = (k > 1 && BENCH[S.file]) || OPEN[S.file], top = M.box.max.y, seat = seatAt(look, S, k) ?? S.seat; return { seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? O?.roof ?? Math.max(top, seat[1] + 1.2), floor: O?.floor ?? O?.sill ?? floorOf(look, S), door: D && !D.slide ? D.z : null, swing: SWING, tall: BASE[look] === 'truck', clip: k ? 'sit_chair' : 'drive', ...(D?.slide && { gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }), ...(O && { gap: O.gap, edge: O.edge, grab: O.grab, ...(O.pair && { stand: O.stand }) }) };
+  const D = (k > 1 ? REAR : DOORS)[S.file], O = (k > 1 && BENCH[S.file]) || OPEN[S.file], top = M.box.max.y, seat = seatAt(look, S, k) ?? S.seat; return { seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? O?.roof ?? Math.max(top, seat[1] + 1.2), floor: O?.floor ?? O?.sill ?? floorOf(look, S), door: D && !D.slide ? D.z : null, swing: SWING, skin: D ? skinOf(look, M, D, k) : M.hw, tall: BASE[look] === 'truck', clip: k ? 'sit_chair' : 'drive', ...(D?.slide && { gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }), ...(O && { gap: O.gap, edge: O.edge, grab: O.grab, ...(O.pair && { stand: O.stand }) }) };
 }
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
