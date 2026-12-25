@@ -42,7 +42,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 
 On a horse: W A S D ride, Shift canter and then gallop, Alt walk or trot, Space jump, E or F get off. On foot, F or E beside his left side gets on, and H whistles for the horse you rode last. With a controller: left stick (a little for a walk), L3 canter and gallop, A jump, Y get off, RB whistle.
 
-In Sangar (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load, the mouse wheel to change the gun. While aiming, V changes between shoulder and sights, and Q the shoulder. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone.
+In Sangar (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load, the mouse wheel to change the gun. While aiming, V changes between shoulder and sights, and Q the shoulder. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone, or a hand grenade where he has some.
 
 Every key can be changed under Controls, Your own keys. Your pictures (P) stay in the album in this browser, the last 60 of them.
 
