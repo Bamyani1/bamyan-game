@@ -1,7 +1,7 @@
 /** The valleys around the town: tiles of 1 x 1 km that are loaded ahead of the player and dropped behind (docs/BIGGER_MAP.md). */
 import * as THREE from 'three';
 import type { Game, System } from '../../core/types'; import { G, groups, RAPIER } from '../../core/physics'; import { solid } from '../harvest'; import { plots } from '../plots';
-import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format';
+import { edgeOf, inCore, PAD, TILE, tileAt, tileKey } from './format'; import { TEST } from '../world';
 import { feet } from '../amir/flats'; import { WOOD, type GroundIn, type GroundOut } from './ground.worker';
 import { partOf } from '../amir/data'; import { nameBoards } from './boards'; import { caveMouths } from './caves'; import { lightMeshes } from './light'; import { groundSample, Tile, tidy } from './tile'; import { Village } from './village';
 /** Full detail is wanted this near to the edge of a tile, and dropped again this far from it. */
@@ -55,7 +55,7 @@ export function create(g: Game): System {
     name: 'valley',
     init() {
       if (!J || !w.light) return; W = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }); W.onmessage = (e: MessageEvent<GroundOut>) => inbox.push(e.data); W.onerror = (e) => console.error('valley worker', e.message);
-      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null }, [village.port]);
+      village = new Village(g, J); send({ t: 'init', base: new URL(import.meta.env.BASE_URL, location.href).href, j: J, port: village.port, feet: w.amir ? feet(w.amir) : null, city: TEST }, [village.port]);
       const root = lightMeshes(g, partOf(w.light, false), g.terrain.far, ground, houses); root.visible = !w.atLakes; g.scene.add(root); g.engine.adopt(root); g.engine.still(root); caves = caveMouths(g); const signs = nameBoards(g); if (signs) { g.scene.add(signs); g.engine.adopt(signs); g.engine.still(signs); }
       (window as unknown as { __valley?: unknown }).__valley = { stats, spots, village, ground, houses, get busy() { return asked + inbox.length + (next ? 1 : 0) + (village?.missing ?? 0); } };
     },

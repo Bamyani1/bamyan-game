@@ -1,0 +1,10 @@
+{
+  "about": "Central Kabul, 48 tiles of 1024 m: Pul-e Sokhta in the south-west, Asmai and the river in the middle, the Arg and Bala Hissar in the east",
+  "corner": [34.54224, 69.10376],
+  "size": [8, 6],
+  "base": 1790,
+  "far_dem": ["N34_00_E068_00", "N34_00_E069_00"],
+  "canopy": "123102032",
+  "main_rivers": {"4297048": 16},
+  "place_in_bamyan": [8, 4]
+}
