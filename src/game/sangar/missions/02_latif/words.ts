@@ -6,20 +6,19 @@ const L = MATE.name;
 export const MISSION: { title: string; dari: string; sub: Pair } = { title: `${MATE.name}'s Roof`, dari: `بام ${MATE.dari}`, sub: ['Eleven nights later. Past the checkpoint and the searchlights, to the police post.', 'یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس.'] };
 export const HINT: Pair = [`${THEM.group} took ${MATE.name}'s brother ${TAKEN.name} to the police post. The town's rifles are there too.`, `${THEM.dari} ${TAKEN.dari}، برادر ${MATE.dari} را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست.`];
 export const TEA = {
-  came: [K, `Eleven nights ago ${THEM.group} came over the pass with trucks and guns. Now they hold our town.`, `یازده شب پیش ${THEM.dari} با موتر و تفنگ از کوتل آمد. حالا شهر ما دست آن‌هاست.`, 7],
-  tax: [K, 'They forbid music. They closed the school. And we must pay them a tax for everything, even for this teapot.', 'موسیقی را منع کردند. مکتب را بستند. و از هر چیز مالیه می‌گیرند، حتی از همین چاینک.', 6],
-  took: [L, `And they took my brother ${TAKEN.name}. You saw it: they threw him into a truck.`, `برادرم ${TAKEN.dari} را هم بردند. خودت دیدی: در موتر انداختندش.`, 5],
-  why: [L, `He is the engineer who built the telephones of this country. Now ${THEM.group} wants him to work for them.`, `تیلفون‌های این وطن را او ساخته، انجنیر است. حالا ${THEM.dari} می‌خواهد برایشان کار کند.`, 6],
-  where: [N, `${L}, where did they take your brother?`, `${MATE.dari}، برادرت را کجا بردند؟`, 2.4],
-  book: [L, 'To the police post at the end of the bazaar. They sit there now, and they write every prisoner in a book.', 'به پوسته پولیس، در آخر بازار. حالا آنجا نشسته‌اند و نام هر بندی را در یک کتاب می‌نویسند.', 6],
-  rifles: [L, 'They keep the rifles there too. They took one from every house.', 'تفنگ‌ها هم آنجاست. از هر خانه تفنگش را گرفتند.', 4],
-  receipt: [K, 'Mine too. They even gave me a receipt.', 'از مرا هم. رسید هم دادند.', 3],
-  tonight: [N, `Then we go tonight. We look for ${TAKEN.name}, and we take back your rifle.`, `پس امشب می‌رویم. ${TAKEN.dari} را می‌پالیم و تفنگت را پس می‌گیریم.`, 4],
-  teapot: [K, 'Past a checkpoint and three searchlights? With what? With my teapot?', 'از پیش تلاشی و سه نورافگن؟ با چی؟ با چاینک من؟', 4],
-  roof: [L, 'With me. I sit on a roof and watch the road. You walk, and on the radio I tell you when it is safe.', 'با مه. مه سر یک بام می‌شینم و سرک را می‌بینم. تو پیاده برو، و مه در مخابره می‌گویم چه وقت امن است.', 6],
+  came: [K, `Eleven nights ago ${THEM.group} took our town. They closed the school, and they forbid music.`, `یازده شب پیش ${THEM.dari} شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند.`, 5],
+  took: [L, `And they took my brother ${TAKEN.name}. He is an engineer, and they want him to work for them.`, `برادرم ${TAKEN.dari} را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند.`, 5],
+  where: [L, 'He must be in the police post at the end of the bazaar. They keep our rifles there too.', 'باید در پوسته پولیس باشد، در آخر بازار. تفنگ‌های ما هم آنجاست.', 5],
+  tonight: [N, `Then we go there tonight. We look for ${TAKEN.name}, and we bring back your rifle, Kaka.`, `پس امشب آنجا می‌رویم. ${TAKEN.dari} را می‌پالیم و تفنگت را پس می‌آریم، کاکا.`, 4],
+  teapot: [K, 'And how will you fight them? With my teapot?', 'و همرای‌شان با چی می‌جنگی؟ با چاینک من؟', 3],
 } satisfies Record<string, Line>;
 export const ROAD = {
-  radio: [L, "Keep the radio in your ear, but don't talk: the guards would hear you. If you need me, lift your arm.", 'مخابره در گوشت باشد، مگر گپ نزن: پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن.', 5],
+  /** said on the way to the roofs */
+  roof: [L, 'There is a checkpoint and three searchlights before the post. I sit on a roof and tell you by radio when it is safe.', 'پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چه وقت امن است.', 6],
+  radio: [L, 'You only listen. If you talk, the guards hear you. If you need me, lift your arm.', 'تو تنها گوش کن. اگر گپ بزنی، پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن.', 5],
+  book: [L, `In the post they write every prisoner in a book. Look for ${TAKEN.name}'s name.`, `در پوسته نام هر بندی را در یک کتاب می‌نویسند. نام ${TAKEN.dari} را بپال.`, 5],
+  /** at the first searchlight */
+  pass: [L, 'Look, a searchlight. Wait behind a car until the light has gone by. Then go.', 'سیل کن، نورافگن. پشت یک موتر باش تا نور تیر شود. باز برو.', 4],
   see: [L, 'I am up. When a light comes your way, I tell you.', 'بالا شدم. چراغ که طرفت آمد، برایت می‌گویم.', 4],
   low: [L, "From this roof I see you as far as the grocer's shop, half way. After that you are alone.", 'از این بام ترا تا دکان بقالی می‌بینم، تا نیم راه. بعد از آن تنها استی.', 4.6],
   tall: [L, 'From this roof I see the police post. If somebody comes, I warn you.', 'از این بام پوسته پولیس را می‌بینم. اگر کسی آمد، خبرت می‌کنم.', 4.6],
@@ -44,6 +43,7 @@ export const POST = {
   coming: [B, 'And send the gun truck.', 'موتر ماشیندار را هم روان کنید.', 2.2],
 } satisfies Record<string, Line>;
 export const FIGHT = {
+  stay: [N, 'If I run now, they catch me on the road. I stay and fight.', 'اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم.', 3],
   seen: [L, 'They are coming from both sides. Get behind the sandbags!', 'از دو طرف می‌آیند. پشت سنگر شو!', 3.4],
   alone: [N, 'Behind the sandbags. Breathe. Then shoot.', 'پشت سنگر. دم بگیر. بعد فیر کن.', 3],
   heavy: [L, 'All of them are down. But I hear an engine. That is the gun truck.', 'همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است.', 4.4],
@@ -55,7 +55,7 @@ export const AFTER = {
   voice: [K, "Forty years of guests who shout and don't pay. I know how they talk.", 'چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم.', 4.4],
   scratch: [K, 'Is that my rifle? You scratched it.', 'این تفنگ مه است؟ خط انداختی‌اش.', 3],
   late: [N, `${TAKEN.name} was here. They took him north at six. We came four hours too late.`, `${TAKEN.dari} اینجا بود. ساعت شش به شمال بردندش. ما چهار ساعت ناوقت رسیدیم.`, 4.6],
-  alive: [L, 'But he is alive, and he corrects their spelling. That is my brother.', 'مگر زنده است، و املای‌شان را اصلاح می‌کند. برادر مه همین است.', 4.2],
+  alive: [L, 'But he is alive. He built the telephones of this country, and he does not work for them. That is my brother.', 'مگر زنده است. تیلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است.', 4.2],
   road: [L, 'So we go north and get him. But every town on the road has a post like this, and a commander like Qader.', 'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.', 6],
   every: [N, 'Then we free every town on the road.', 'پس هر شهر سر راه را آزاد می‌کنیم.', 3],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],

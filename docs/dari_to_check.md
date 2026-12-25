@@ -13,17 +13,17 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | چای سبز | Green Tea | Green Tea |
 | کاکا قربان چای دم کرده. یک کار هم برت دارد. | Kaka Qurban has made tea. He also has a job for you. | Green Tea |
 | نام مه جان محسن است. اینجا بامیان است، دره‌ای در کوه‌های افغانستان. | My name is Jan Mohsen. This is Bamyan, a valley in the mountains of Afghanistan. | Green Tea |
-| هزار و چارصد سال پیش مردم اینجا دو پیکره کلان تراشیدند: صلصال، کلانش، و شهمامه. | Fourteen hundred years ago, people carved two giant statues here: Salsal, the big one, and Shahmama. | Green Tea |
-| پیکره‌ها در جنگ ویران شد. تنها دو طاق خالی در صخره مانده. مه زیر همین طاق‌ها کلان شده‌ام. | The statues were destroyed in a war. Only two empty niches in the rock are left. I grew up below them. | Green Tea |
 | جان محسن! مه استم، کاکایت! هنوز خواب استی؟ | Jan Mohsen! It is your uncle! Are you still asleep? | Green Tea |
 | نی کاکا، بیرون استم. | No, Kaka. I am already outside. | Green Tea |
-| پس موترسایکلت را بگیر و به چایخانه مه بیا. چای می‌خوریم، و یک کار هم برت دارم. | Then take your motorbike and come to my tea house. We drink tea, and I have some work for you. | Green Tea |
+| پس موترسایکلت را بگیر و به چایخانه مه بیا. برت کار دارم. | Then take your motorbike and come to my tea house. I have work for you. | Green Tea |
 | طرف موترسایکل برو | Walk to the motorbike | Green Tea |
 | {W}{A}{S}{D} راه رفتن، ماوس سیل کردن، {Shift} دویدن | W A S D to walk, mouse to look, Shift to run | Green Tea |
 | بر موترسایکل سوار شو | Get on the motorbike | Green Tea |
 | پهلویش ایستاد شو و {E} را بزن | Stand next to it and press E | Green Tea |
 | موترسایکل شکست. به احتیاط‌تر بران. | The motorbike is wrecked. Ride more carefully. | Green Tea |
 | از روی خط نقشه‌ات تا چایخانه بیا. آهسته بیا، سرک خراب است. | Follow the line on your map to the tea house. And ride slowly, the road is bad. | Green Tea |
+| هزار و چارصد سال پیش مردم اینجا دو پیکره کلان تراشیدند: صلصال، کلانش، و شهمامه. | Fourteen hundred years ago, people carved two giant statues here: Salsal, the big one, and Shahmama. | Green Tea |
+| پیکره‌ها در جنگ ویران شد. تنها دو طاق خالی در صخره مانده. مه زیر همین طاق‌ها کلان شده‌ام. | The statues were destroyed in a war. Only two empty niches in the rock are left. I grew up below them. | Green Tea |
 | هارن | Horn | Green Tea |
 | {H} را بزن. مردم اینجا با هارن سلام می‌دهند. | Press H. People here use it to say hello. | Green Tea |
 | دید | View | Green Tea |
@@ -1660,13 +1660,6 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پیش پایش. و یکی دیگر برای هر کس که ناوقت می‌آید. | At her feet. And one more for everybody who comes late. | The Light of Shahmama |
 | مردم می‌گویند معنای نام صلصال این است: روشنی از تمام جهان می‌تابد. | People say that Salsal's name means: the light shines through the universe. | The Light of Shahmama |
 | امشب تا چایخانه مه می‌تابد. همین برای مه بس است. | Tonight it shines as far as my tea house. That is enough for me. | The Light of Shahmama |
-| شهمامه، ۱۳۵۲ | Shahmama, 1352 (1973): under the first photograph | The Old Photograph |
-| دره بامیان، ۱۳۵۲ | Bamyan valley, 1352 (1973): under a photograph | The Old Photograph |
-| صلصال، ۱۳۵۲ | Salsal, 1352 (1973): under a photograph | The Old Photograph |
-| تیله! | Push! | White Road |
-| ریسمان بسیار سخت است. گاز را ایلا کن! | The rope is too tight. Let go of the gas! | White Road |
-| ریسمان سست است | The rope is loose | White Road |
-| مرد موترنشین | Old man (the elder from the bus) | The Light of Shahmama |
 
 ### number plates
 
@@ -2504,18 +2497,15 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
 | لشکر تاریک عنایت، برادر لطیف را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست. | the Dark Army took Latif's brother Enayat to the police post. The town's rifles are there too. | Latif's Roof |
-| یازده شب پیش لشکر تاریک با موتر و تفنگ از کوتل آمد. حالا شهر ما دست آن‌هاست. | Eleven nights ago the Dark Army came over the pass with trucks and guns. Now they hold our town. | Latif's Roof |
-| موسیقی را منع کردند. مکتب را بستند. و از هر چیز مالیه می‌گیرند، حتی از همین چاینک. | They forbid music. They closed the school. And we must pay them a tax for everything, even for this teapot. | Latif's Roof |
-| برادرم عنایت را هم بردند. خودت دیدی: در موتر انداختندش. | And they took my brother Enayat. You saw it: they threw him into a truck. | Latif's Roof |
-| تیلفون‌های این وطن را او ساخته، انجنیر است. حالا لشکر تاریک می‌خواهد برایشان کار کند. | He is the engineer who built the telephones of this country. Now the Dark Army wants him to work for them. | Latif's Roof |
-| لطیف، برادرت را کجا بردند؟ | Latif, where did they take your brother? | Latif's Roof |
-| به پوسته پولیس، در آخر بازار. حالا آنجا نشسته‌اند و نام هر بندی را در یک کتاب می‌نویسند. | To the police post at the end of the bazaar. They sit there now, and they write every prisoner in a book. | Latif's Roof |
-| تفنگ‌ها هم آنجاست. از هر خانه تفنگش را گرفتند. | They keep the rifles there too. They took one from every house. | Latif's Roof |
-| از مرا هم. رسید هم دادند. | Mine too. They even gave me a receipt. | Latif's Roof |
-| پس امشب می‌رویم. عنایت را می‌پالیم و تفنگت را پس می‌گیریم. | Then we go tonight. We look for Enayat, and we take back your rifle. | Latif's Roof |
-| از پیش تلاشی و سه نورافگن؟ با چی؟ با چاینک من؟ | Past a checkpoint and three searchlights? With what? With my teapot? | Latif's Roof |
-| با مه. مه سر یک بام می‌شینم و سرک را می‌بینم. تو پیاده برو، و مه در مخابره می‌گویم چه وقت امن است. | With me. I sit on a roof and watch the road. You walk, and on the radio I tell you when it is safe. | Latif's Roof |
-| مخابره در گوشت باشد، مگر گپ نزن: پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن. | Keep the radio in your ear, but don't talk: the guards would hear you. If you need me, lift your arm. | Latif's Roof |
+| یازده شب پیش لشکر تاریک شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند. | Eleven nights ago the Dark Army took our town. They closed the school, and they forbid music. | Latif's Roof |
+| برادرم عنایت را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند. | And they took my brother Enayat. He is an engineer, and they want him to work for them. | Latif's Roof |
+| باید در پوسته پولیس باشد، در آخر بازار. تفنگ‌های ما هم آنجاست. | He must be in the police post at the end of the bazaar. They keep our rifles there too. | Latif's Roof |
+| پس امشب آنجا می‌رویم. عنایت را می‌پالیم و تفنگت را پس می‌آریم، کاکا. | Then we go there tonight. We look for Enayat, and we bring back your rifle, Kaka. | Latif's Roof |
+| و همرای‌شان با چی می‌جنگی؟ با چاینک من؟ | And how will you fight them? With my teapot? | Latif's Roof |
+| پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چه وقت امن است. | There is a checkpoint and three searchlights before the post. I sit on a roof and tell you by radio when it is safe. | Latif's Roof |
+| تو تنها گوش کن. اگر گپ بزنی، پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن. | You only listen. If you talk, the guards hear you. If you need me, lift your arm. | Latif's Roof |
+| در پوسته نام هر بندی را در یک کتاب می‌نویسند. نام عنایت را بپال. | In the post they write every prisoner in a book. Look for Enayat's name. | Latif's Roof |
+| سیل کن، نورافگن. پشت یک موتر باش تا نور تیر شود. باز برو. | Look, a searchlight. Wait behind a car until the light has gone by. Then go. | Latif's Roof |
 | بالا شدم. چراغ که طرفت آمد، برایت می‌گویم. | I am up. When a light comes your way, I tell you. | Latif's Roof |
 | از این بام ترا تا دکان بقالی می‌بینم، تا نیم راه. بعد از آن تنها استی. | From this roof I see you as far as the grocer's shop, half way. After that you are alone. | Latif's Roof |
 | از این بام پوسته پولیس را می‌بینم. اگر کسی آمد، خبرت می‌کنم. | From this roof I see the police post. If somebody comes, I warn you. | Latif's Roof |
@@ -2536,6 +2526,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نمبر غلط است. | Wrong number. | Latif's Roof |
 | قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد. | Commander Qader here. All men to the police post! Somebody is taking the rifles. | Latif's Roof |
 | موتر ماشیندار را هم روان کنید. | And send the gun truck. | Latif's Roof |
+| اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم. | If I run now, they catch me on the road. I stay and fight. | Latif's Roof |
 | از دو طرف می‌آیند. پشت سنگر شو! | They are coming from both sides. Get behind the sandbags! | Latif's Roof |
 | پشت سنگر. دم بگیر. بعد فیر کن. | Behind the sandbags. Breathe. Then shoot. | Latif's Roof |
 | همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است. | All of them are down. But I hear an engine. That is the gun truck. | Latif's Roof |
@@ -2545,7 +2536,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم. | Forty years of guests who shout and don't pay. I know how they talk. | Latif's Roof |
 | این تفنگ مه است؟ خط انداختی‌اش. | Is that my rifle? You scratched it. | Latif's Roof |
 | عنایت اینجا بود. ساعت شش به شمال بردندش. ما چهار ساعت ناوقت رسیدیم. | Enayat was here. They took him north at six. We came four hours too late. | Latif's Roof |
-| مگر زنده است، و املای‌شان را اصلاح می‌کند. برادر مه همین است. | But he is alive, and he corrects their spelling. That is my brother. | Latif's Roof |
+| مگر زنده است. تیلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است. | But he is alive. He built the telephones of this country, and he does not work for them. That is my brother. | Latif's Roof |
 | پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر. | So we go north and get him. But every town on the road has a post like this, and a commander like Qader. | Latif's Roof |
 | پس هر شهر سر راه را آزاد می‌کنیم. | Then we free every town on the road. | Latif's Roof |
 | و اگر پرسیدند این کار کی بود؟ | And when they ask me who did this? | Latif's Roof |
