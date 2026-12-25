@@ -2982,6 +2982,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - کمک در نشان گرفتن : "Aim help"; زیاد : "Strong"; با کنترولر، دید سر دشمن آهسته می‌شود : "With a controller, the view slows down on an enemy"
 - وقت نشان گرفتن: نشانگاه یا شانه : "While aiming: sights or shoulder"; وقت نشان گرفتن: شانه دیگر : "While aiming: the other shoulder"; تفنگ را تبدیل کردن : "Change the gun"; با دوربین تفنگ: نفست را بگیر : "With a scope: hold your breath"
 - میدان انداخت : "Shooting range"
+- جنگ با تفنگ : "Gun fights"; دشمن چقدر تیز و دقیق است : "How quick and how sure the enemies are"; آسان : "Easy"; عادی : "Normal"; سخت : "Hard"
 - با {RightClick} نشان بگیر، با {Click} فیر کن، با {R} تفنگ را پر کن. : "{RightClick} to aim, {Click} to shoot, {R} to load."
 - تمام تفنگ‌ها از تو است : "All the guns are yours"; با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد. : "{NextGun} brings the next one. {V} while you aim: through the sights."
 - از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."

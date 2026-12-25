@@ -8,6 +8,7 @@ import { bodies } from './bodies';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
+import { level } from './levels';
 import { minds } from './mind';
 import { gunModel } from './models';
 import type { Blow, Cry, Fighter, Gun, Hit, Landed, Leash, Side, Soldier, SoldierSpec, Struck } from './types';
@@ -41,7 +42,7 @@ export class Man implements Soldier {
   chest(o: V3) { const r = this.person.rig; return r ? r.bone('Spine2', o) : o.copy(this.position).setY(this.position.y + this.tall * 0.72); }
   meet(o: V3, d: V3, far: number): Hit | null { const r = this.person.rig; return r && this.alive ? meet(r, this.position, o, d, far) : null; }
   take(w: Blow): Struck {
-    const g = this.war.g, n = this.person; if (!this.alive || g.time < this.safe) return null; this.health -= w.damage * (this.side === 'us' && w.by?.side === 'them' ? minds(g).rules.harm : 1); if (this.health <= 0) { this.fallen(w); return 'down'; }
+    const g = this.war.g, n = this.person; if (!this.alive || g.time < this.safe) return null; this.health -= w.damage * (this.side === 'them' ? 1 / level(g).tough : w.by?.side === 'them' ? minds(g).rules.harm : 1); if (this.health <= 0) { this.fallen(w); return 'down'; }
     if (n.ride?.inside) return 'hurt'; if (n.rig) bodies(g).flinch(n.rig).held = this.held?.o ?? null; if (bodies(g).hurt(n, w) === 'fell') { this.quit(); this.grab(); } return 'hurt';
   }
   /** Down, for good or until somebody helps him up. */
