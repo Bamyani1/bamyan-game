@@ -1,12 +1,13 @@
 import type { V3 } from '../core/types';
 import type { War } from './index';
-import type { Fighter, Gun, Struck, Stuff, Zone } from './types';
+import type { Cry, Fighter, Gun, Soldier, Struck, Stuff, Zone } from './types';
 /** What a fight tells everybody who listens: `g.on('combat:shot', …)`. The sounds of the guns themselves are played where they happen. */
 declare module '../core/types' {
   interface Events {
     /** Once per shot; a burst too. `loud`: metres at which it is heard. */ 'combat:shot': { by: Fighter | null; at: V3; gun: Partial<Gun> | null; loud: number }; 'combat:blast': { by: Fighter | null; at: V3; radius: number };
     /** A bullet goes by the player, this close. */ 'combat:pass': { at: V3; gap: number }; /** Where a bullet ended; no `stuff`: in the air. */ 'combat:land': { by: Fighter | null; at: V3; stuff: Stuff | null; who: Fighter | null };
     /** Somebody was hit, on either side; the player has the id 'player'. */ 'combat:hurt': { who: Fighter; by: Fighter | null; struck: Struck; zone: Zone | null };
+    /** One of the soldiers calls out, on either side. */ 'combat:cry': { by: Soldier; cry: Cry };
     /** What the enemies are up to now: calm, looking for him, or fighting. `seen`: one of them sees him this moment. */ 'combat:mood': { mood: Mood; seen: boolean; /** still standing and awake */ men: number };
   }
 }

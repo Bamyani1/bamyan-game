@@ -86,13 +86,13 @@ const running = new WeakMap<Game, War>();
 export const combat = (g: Game): War => { let w = running.get(g); if (!w) running.set(g, (w = new War(g))); return w; };
 export type { War };
 interface Plain { damage: number; range: number; speed?: number; sound?: string; gap?: number }
-/** For a gun that stands on a car: `by` is the car, which its own bullets leave out. */
+/** For a gun that stands on a car: `by` is the car, which its own bullets leave out; `who` shoots, if it is not the player at the wheel. */
 export const mounted = (g: Game) => {
   const w = combat(g), mine = (v: Vehicle) => (v.driver === 'player' ? w.me : null);
   return {
-    bullet: (from: V3, dir: V3, gun: Plain, by: Vehicle): Struck => { const l = w.shoot({ from, dir, gun: { damage: gun.damage, range: gun.range, speed: 850 }, by: mine(by), skip: by.body }); return l.struck; },
-    lob: (from: V3, vel: V3, gun: Plain, by: Vehicle) => w.lob({ from, vel, by: mine(by), skip: by.body, damage: gun.damage, radius: 6.5 }),
-    flash: (at: V3, dir: V3, gun: Plain) => w.flash(at, dir, { loud: gun.speed ? 150 : 260, kick: { up: 0, side: 0, back: 1, push: gun.speed ? 2.6 : 1.6 } }, w.me),
+    bullet: (from: V3, dir: V3, gun: Plain, by: Vehicle, who?: Fighter): Struck => { const l = w.shoot({ from, dir, gun: { damage: gun.damage, range: gun.range, speed: 850 }, by: who ?? mine(by), skip: by.body }); return l.struck; },
+    lob: (from: V3, vel: V3, gun: Plain, by: Vehicle, who?: Fighter) => w.lob({ from, vel, by: who ?? mine(by), skip: by.body, damage: gun.damage, radius: 6.5 }),
+    flash: (at: V3, dir: V3, gun: Plain, who?: Fighter) => w.flash(at, dir, { loud: gun.speed ? 150 : 260, kick: { up: 0, side: 0, back: 1, push: gun.speed ? 2.6 : 1.6 } }, who ?? w.me),
     help: (cam: { yaw: number; pitch: number }, from: V3, dt: number, by: Vehicle) => w.help(cam, from, dt, { zoom: (cam as { scope?: number }).scope, skip: by }),
   };
 };

@@ -82,7 +82,7 @@ export class Man implements Soldier {
   reload() { if (this.loadT > 0 || this.spare <= 0 || this.rounds >= this.gun.mag || this.toss || this.resting) return; const q = this.gun, empty = !this.rounds; this.loadT = empty ? q.load.empty : q.load.time; this.loadAt = this.loadT * 0.25; this.held?.work(q.load.each ? 'each' : empty ? 'empty' : 'load', this.loadT); }
   throw(at: V3) { if (this.grenades <= 0 || this.toss || this.resting) return; this.grenades--; this.up = null; this.toss = { at: at.clone(), t: 0, gone: false }; if (this.person.camD < 60) { this.egg = this.war.frags.take(this.person.root); this.egg.visible = false; } }
   /** No grenade in his hand any more. */ private bare() { this.war.frags.back(this.egg); this.egg = null; }
-  cry(w: Cry) { this.onCry?.(w, this); }
+  cry(w: Cry) { this.war.g.emit('combat:cry', { by: this, cry: w }); this.onCry?.(w, this); }
   remove() {
     if (this.over) return; this.over = true; this.end(false); this.bare(); for (const f of this.offs.splice(0)) f(); const n = this.person, w = this.before; this.held?.o.removeFromParent(); this.held = null; Held.free(n.rig); if (n.rig) { n.rig.crouch = n.rig.step = 0; if (this.knee) n.rig.kneel = 0; n.rig.steps?.duck(false); } if (n.act === this.act) n.act = w.act; if (n.brain === this.brain) n.brain = w.brain; n.foe = w.foe; n.story = w.story; n.armed = false; n.strafe = false; n.faceTo(null);
   }
