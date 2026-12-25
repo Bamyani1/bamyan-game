@@ -1,0 +1,6 @@
+[
+  { "what": "Roads, rivers, bridges, walls and houses of central Kabul for the speed test of a grey city, December 2026", "author": "OpenStreetMap contributors", "licence": "ODbL 1.0", "url": "https://www.openstreetmap.org/copyright" },
+  { "what": "Outlines of houses that the open map does not have, taken from the Overture Maps buildings, release 2026-12-16.0", "author": "Microsoft Global ML Building Footprints, Overture Maps Foundation", "licence": "ODbL 1.0", "url": "https://docs.overturemaps.org/attribution/" },
+  { "what": "Heights of the ground of Kabul", "author": "European Space Agency, produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved", "licence": "Copernicus DEM licence, free use with credit", "url": "https://registry.opendata.aws/copernicus-dem/" },
+  { "what": "Trees of Kabul (1 m canopy height map)", "author": "Meta and World Resources Institute", "licence": "CC BY 4.0", "url": "https://registry.opendata.aws/dataforgood-fb-forests/" }
+]

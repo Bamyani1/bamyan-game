@@ -10,7 +10,7 @@ import { airfield, nets } from './airfield';
 import { Parked } from './parked';
 import type { Streamed } from '../../core/physics';
 import { Props, readItems, type Item } from './props';
-import { signAtlas } from './signs';
+import { signAtlas } from './signs'; import { TEST } from '../world';
 import type { Hall, Seat } from './rooms/halls';
 import { Leaves } from './leaves';
 export const SPAN = [1, 4, 16], DROP0 = 170, DROP1 = 900;
@@ -19,7 +19,7 @@ interface Slot { lod: number; cx: number; cz: number; state: 0 | 1 | 2; mesh: TH
 interface LayoutMsg { t: 'layout'; /** see street/goes.ts */ stalls: number[]; solid: number[]; flaps: number[]; /** front doors: x, y, z, yaw outwards */ doors: Float32Array; /** their width and height */ doorSize: Float32Array; /** front doors that open, see leaves.ts */ leaves: Float32Array; flues: number[]; fires: number[]; boxes: Float32Array; hulls: number[][]; ramps: Ramp[]; floors: Float32Array; wires: Float32Array; night: Float32Array; lamps: Float32Array; shops: Float32Array; rooms: Float32Array; soft: number[]; halls: Hall[]; seats: Seat[]; street: Float32Array; anchors: [string, number, number, number, number][]; stats: Record<string, number>; occ: Uint8Array }
 let give: (t: TownTex) => void; /** The pictures of the town, for the villages too: they are big. */ export const townTex = new Promise<TownTex>((ok) => (give = ok));
 export function create(g: Game): System {
-  const w = g.world, root = new THREE.Group(); root.name = 'town'; g.scene.add(root);
+  const w = g.world, root = new THREE.Group(); root.name = 'town'; g.scene.add(root); root.visible = !TEST;
   // kept free of trees and parked cars; the story places are fixed in layout.ts
   for (const c of [[-642, -569.5, 15], [-647, -583, 4], [-37, -194, 12], [421, -266, 13], [421, -257, 7], [752, -276, 9], [256, -243, 11], [612, 518, 11], [618, 516, 6]] as [number, number, number][]) w.clear.push(c);
   const early = new Town({ h: w.h, res: w.res, half: w.half, cell: w.cell, j: { roads: w.j.roads, rivers: w.j.rivers, bridges: w.j.bridges, points: w.j.points }, buildings: [], field: new Uint8Array(0), cliff: [] }); w.clear.push(...early.clearings());

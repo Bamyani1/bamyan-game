@@ -15,7 +15,6 @@ WANT = {  # name: (theme, type, columns)
     "land_use": ("base", "land_use", "id, ST_AsText(geometry) g, subtype, class")}
 COP = "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{0}_DEM/Copernicus_DSM_COG_10_{0}_DEM.tif"
 CHM = "/vsicurl/https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{0}.tif"
-WSF = "/vsicurl/https://download.geoservice.dlr.de/WSF3D/files/global/WSF3D_V02_BuildingHeight.tif"
 
 def window(src: str, box: tuple, out: Path) -> None:
     """the part of a big picture on the net that lies in the box (west, south, east, north)"""
@@ -34,4 +33,3 @@ def fetch(raw: Path, city: dict, box: tuple) -> None:
     for n in city["far_dem"]:
         if not (f := raw / f"{n}.tif").exists(): urllib.request.urlretrieve(COP.format(n), f.with_suffix(".part")); f.with_suffix(".part").rename(f); print("fetched", f.name, flush=True)
     if not (f := raw / "canopy.tif").exists(): window(CHM.format(city["canopy"]), box, f); print("fetched", f.name, flush=True)
-    if not (f := raw / "wsf3d.tif").exists(): window(WSF, box, f); print("fetched", f.name, flush=True)
