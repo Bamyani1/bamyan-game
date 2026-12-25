@@ -75,7 +75,7 @@ export const GOAL = {
   bell: [['Find Baba Habib', 'بابه حبیب را پیدا کن'], ['Follow the sound of his bell', 'طرف صدای زنگش برو']],
   back: [['Bring him to the others', 'او را پیش دیگرها ببر'], ['He walks behind you', 'از پشتت می‌آید']],
   still: [['Sit down and keep still until the guards are past', 'بشین و شور نخور تا پیره‌دارها تیر شوند'], ['{C}: sit down', '{C}: بشین']],
-  fight: (k: number): [Pair, Pair] => [['Stop the four guards', 'چهار پیره‌دار را ایستاد کن'], [`${k} left`, `${n(k)} نفر مانده`]],
+  fight: (k: number): [Pair, Pair] => [['Stop the guards', 'پیره‌دارها را ایستاد کن'], [`${k} left`, `${n(k)} نفر مانده`]],
   climb: (k: number): [Pair, Pair] => [['Lead them up to the caves', 'آن‌ها را به سموچ‌ها ببر'], [`Pole ${k} of 6`, `پایه ${n(k)} از ۶`]],
   cave: (k: number): [Pair, Pair] => [['Get everybody into the cave', 'همه را درون سموچ ببر'], [`Safe: ${k} of ${ALL}`, `در امان: ${n(k)} از ${n(ALL)} نفر`]],
 } satisfies Record<string, [Pair, Pair] | ((k: number) => [Pair, Pair])>;
