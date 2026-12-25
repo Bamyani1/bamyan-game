@@ -31,7 +31,7 @@ export function create(g: Game): System {
     const x = cam.x, z = cam.z; { const ux = (x - ox) / dt, uz = (z - oz) / dt, q = Math.hypot(ux, uz) > 60 ? 0 : 1; /* a jump is not a drive */ vx += (ux * q - vx) * 0.3; vz += (uz * q - vz) * 0.3; ox = x; oz = z; }
     let best: Spot | null = null, bd = NEAR; const now = performance.now();
     for (const s of list) {
-      const far = away(s, x, z); if (s.state === 'here') { if (far > DROP) leave(s); else if (!houses.has(s.key) && village?.shown(s.i, s.k)) houses.add(s.key); continue; } if (s.state === 'asked' || now < s.at) continue;
+      const far = away(s, x, z); if (s.state === 'here') { if (far > DROP) leave(s); else if (village?.shown(s.i, s.k)) houses.add(s.key); else houses.delete(s.key); continue; } if (s.state === 'asked' || now < s.at) continue;
       let d = far; for (let t = AHEAD / 3; t <= AHEAD; t += AHEAD / 3) d = Math.min(d, away(s, x + vx * t, z + vz * t) + 200); if (d < bd) { bd = d; best = s; }
     }
     if (best && asked < 2) { best.state = 'asked'; asked++; village?.enter(best.i, best.k); send({ t: 'load', i: best.i, k: best.k }); }

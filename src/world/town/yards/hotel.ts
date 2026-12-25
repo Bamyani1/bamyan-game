@@ -10,7 +10,9 @@ export function flight(H: House, P: Plan, T: Town): { c: number; y: number; n: n
   let n = 1; while (n < 28 && y - n * 0.2 > g(c + 2.6 + n * 0.29) + 0.1) n++; return { c, y, n };
 }
 const STONE: RGB = [232, 218, 196], RAIL: RGB = [70, 78, 84];
+/** Set by the worker of the valley villages (?fit=tall). */ export const plain = { far: false };
 export function dress(m: MB, H: House, P: Plan, T: Town, lod: number) {
+  if (lod > 1 && plain.far) return;
   const n = floorsOf(H), fh = H.h / n; m.weather();
   for (const e of P.edges) {
     if (e.l < 1) continue; m.frame(e.x, 0, e.z, e.ax, e.az); m.cast = 0;

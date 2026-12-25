@@ -5,7 +5,7 @@ import type { Building, Road, WorldJson } from '../world';
 import { TILE, type ValleyJson } from './format';
 export type Edge = { roads: Road[]; rivers: WorldJson['rivers'] };
 /** What the main thread sends. edge: roads and rivers of the town close to its border. */
-export type In = { t: 'init'; j: ValleyJson; edge: Edge; port: MessagePort } | { t: 'cell'; key: number; i: number; k: number; lod: number; cx: number; cz: number; span: number } | { t: 'drop'; i: number; k: number };
+export type In = { t: 'init'; j: ValleyJson; edge: Edge; port: MessagePort; /** tall houses are plain from afar */ plain: boolean } | { t: 'cell'; key: number; i: number; k: number; lod: number; cx: number; cz: number; span: number } | { t: 'drop'; i: number; k: number };
 /** What the ground worker sends: buildings in world coordinates, one byte of field for each sample. */
 export interface TileIn { t: 'tile'; i: number; k: number; h: Float32Array; field: Uint8Array; own: Building[]; near: Building[] }
 /** Everything in world coordinates; see Layout in town/layout.ts. */

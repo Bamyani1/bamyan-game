@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
-import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
+import { DROP0, DROP1, REACH, SPAN, townTex } from '../town'; import { FAR_HOUSES, FIT } from '../world';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
 import { through } from './through';
@@ -14,6 +14,7 @@ interface Slot { t: Tile; lod: number; cx: number; cz: number; x0: number; z0: n
 type Floor = (x: number, z: number, y: number) => number | null;
 /** Also the tag of its colliders. */
 interface Tile { i: number; k: number; L: LayoutOut | null; slots: Slot[][]; /** colliders handed over so far */ solid: number; /** any near or middle mesh here or on its way */ live: boolean; wires: THREE.Mesh | null; lights: THREE.Points | null }
+const reach = (g: Game) => { const [n, m] = REACH[g.engine.level]; return [n, FIT.has('mid') ? m * 0.75 : m]; };
 const first = (a: Slot, b: Slot) => a.p - b.p;
 export class Village {
   /** The other end goes to the ground worker: it sends each unpacked tile here itself (TileIn in village.types.ts). */ readonly port: MessagePort;
@@ -24,7 +25,7 @@ export class Village {
   private acc = 1; private lack = 0; /** where the camera is going, metres per second */ private vx = 0; private vz = 0; private ox = 1e9; private oz = 0; private fast = false; /** metres of the camera above the houses */ private hy = 0;
   constructor(private g: Game, j: ValleyJson) {
     const c = new MessageChannel(), w = g.world, M = this.maskTex; this.port = c.port1; M.minFilter = M.magFilter = THREE.NearestFilter; M.needsUpdate = true; this.root.name = 'villages'; g.scene.add(this.root); g.engine.adoptMaterial(this.wireMat);
-    const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2 }; this.W.postMessage(hello, [c.port2]);
+    const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2, plain: FIT.has('tall') }; this.W.postMessage(hello, [c.port2]);
     this.W.onerror = (e) => { this.broken = true; console.error('village worker: ' + e.message); }; this.W.onmessage = (e: MessageEvent<LayoutOut | CellOut>) => { const d = e.data; if (d.t === 'layout') this.plan(d); else { const s = this.pending.get(d.key); this.pending.delete(d.key); this.busy--; if (s) this.inbox.push({ s, d }); } };
     w.floors.push((x, z, y) => { const L = this.floors.get(tileKey(tileAt(x), tileAt(z))); if (!L) return null; let r: number | null = null; for (const q of L) { const v = q.f(x, z, y); if (v !== null && v <= y + 1 && (r === null || v > r)) r = v; } return r; });
     this.ready = townTex.then((t) => { const T = { ...t, mask: M }; this.mats = [0, 1, 2].map((l) => townMaterial(T, l)); this.deps = [0, 1, 2].map((l) => townDepth(T, l)); this.mats.forEach((m) => g.engine.adoptMaterial(m)); });
@@ -53,7 +54,7 @@ export class Village {
   private plan(L: LayoutOut) {
     const q = tileKey(L.i, L.k), t = this.tiles.get(q); if (!t) { const bye: In = { t: 'drop', i: L.i, k: L.k }; this.W.postMessage(bye); return; } if (t.L) return; t.L = L; this.solids.push(t); this.acc = 1; if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues); if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
     for (let l = 0; l < 3; l++) { const n = SPAN[l]; for (let k = 0; k < CELLS; k += n) for (let i = 0; i < CELLS; i += n) { let any = false; for (let a = 0; a < n && !any; a++) for (let b = 0; b < n; b++) if (L.occ[(k + a) * CELLS + i + b]) { any = true; break; } if (any) t.slots[l].push({ t, lod: l, cx: i, cz: k, x0: edgeOf(L.i) + i * CS, z0: edgeOf(L.k) + k * CS, state: 0, mesh: null, parked: [], p: 0 }); } }
-    for (const s of t.slots[2]) this.request(s);
+    if (FAR_HOUSES > 1e8) for (const s of t.slots[2]) this.request(s);
     const F = L.floors; for (let o = 0; o < F.length; o += 7) { const [x, z, ax, az, hw, hd, y] = F.subarray(o, o + 7), e = Math.hypot(hw, hd); this.addFloor(t, x - e, z - e, x + e, z + e, (a, b) => { const dx = a - x, dz = b - z; return Math.abs(dx * ax + dz * az) <= hw && Math.abs(dz * ax - dx * az) <= hd ? y : null; }); } for (const R of L.ramps) this.addRamp(t, R);
   }
   private addFloor(t: Tile, x0: number, z0: number, x1: number, z1: number, f: Floor) { for (let k = tileAt(z0); k <= tileAt(z1); k++) for (let i = tileAt(x0); i <= tileAt(x1); i++) { const q = tileKey(i, k), L = this.floors.get(q); if (L) L.push({ t, f }); else this.floors.set(q, [{ t, f }]); } }
@@ -80,13 +81,13 @@ export class Village {
   /** Nearest that the camera comes to it within t seconds. */
   private ahead(s: Slot, x: number, z: number, t: number) { let d = 1e9; for (let i = 0; i <= 4; i++) d = Math.min(d, this.dist(s, x + (this.vx * t * i) / 4, z + (this.vz * t * i) / 4)); return d; }
   /** Is this detail close enough to be shown? Full detail comes ahead of time and waits unseen. */
-  private due(s: Slot, x: number, z: number) { const [NEAR, MID] = REACH[this.g.engine.level]; return s.lod > 1 || (s.lod ? this.dist(s, x, z) < MID + 40 : Math.hypot(this.fast ? this.ahead(s, x, z, 1) : this.dist(s, x, z), this.hy) < NEAR + 4); }
+  private due(s: Slot, x: number, z: number) { const [NEAR, MID] = reach(this.g); return s.lod > 1 || (s.lod ? this.dist(s, x, z) < MID + 40 : Math.hypot(this.fast ? this.ahead(s, x, z, 1) : this.dist(s, x, z), this.hy) < NEAR + 4); }
   /** What should be here, by where the camera is and goes. Same distances as in the town. */
   private choose(dt: number) {
-    const c = this.g.camera.position, x = c.x, z = c.z, [NEAR, MID] = REACH[this.g.engine.level], W = this.want; { const ux = (x - this.ox) / dt, uz = (z - this.oz) / dt, k = Math.hypot(ux, uz) > 45 ? 0 : 1; /* a jump is not a drive */ this.vx += (ux * k - this.vx) * 0.4; this.vz += (uz * k - this.vz) * 0.4; this.ox = x; this.oz = z; }
+    const c = this.g.camera.position, x = c.x, z = c.z, [NEAR, MID] = reach(this.g), W = this.want; { const ux = (x - this.ox) / dt, uz = (z - this.oz) / dt, k = Math.hypot(ux, uz) > 45 ? 0 : 1; /* a jump is not a drive */ this.vx += (ux * k - this.vx) * 0.4; this.vz += (uz * k - this.vz) * 0.4; this.ox = x; this.oz = z; }
     const fast = (this.fast = this.vx * this.vx + this.vz * this.vz > 16), hy = (this.hy = Math.max(0, c.y - this.g.world.heightAt(x, z) - 40)); let ch = false, lack = 0; W.length = 0;
     for (const t of this.tiles.values()) {
-      const x0 = edgeOf(t.i), z0 = edgeOf(t.k), far = Math.hypot(Math.max(0, x0 - x, x - x0 - TILE), Math.max(0, z0 - z, z - z0 - TILE)); if (!t.L) { if (far < MID) lack++; continue; } for (const s of t.slots[2]) if (s.state !== 2) { lack++; if (!s.state) { s.p = 0; W.push(s); } }
+      const x0 = edgeOf(t.i), z0 = edgeOf(t.k), far = Math.hypot(Math.max(0, x0 - x, x - x0 - TILE), Math.max(0, z0 - z, z - z0 - TILE)); if (!t.L) { if (far < MID) lack++; continue; } for (const s of t.slots[2]) if (s.state !== 2) { if (far > FAR_HOUSES) continue; lack++; if (!s.state) { s.p = 0; W.push(s); } } else if (far > FAR_HOUSES + 200) this.drop(s);
       if (far > DROP1) { if (t.live) { t.live = false; for (let l = 0; l < 2; l++) for (const s of t.slots[l]) if (s.state === 2) { this.drop(s); ch = true; } else if (s.state) t.live = true; } continue; }
       for (const s of t.slots[0]) { if (!s.state) { const d = this.dist(s, x, z); if (d > 400) continue; if (Math.hypot(fast ? this.ahead(s, x, z, 5) : d, hy) < NEAR) { s.p = d * 0.1; /* before any far cell */ W.push(s); if (d < NEAR) lack++; } } else if (s.state === 2) { const d = Math.hypot(this.dist(s, x, z), hy); if (d > DROP0 && !(fast && Math.hypot(this.ahead(s, x, z, 5), hy) < NEAR + 16)) { this.drop(s); ch = true; } else { const v = this.due(s, x, z) && (!s.mesh || s.mesh.visible || through(this.g, s.mesh)); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
       for (const s of t.slots[1]) { const d = this.dist(s, x, z); if (!s.state) { if (d < MID) { s.p = d * 0.4 + 15; W.push(s); lack++; } } else if (s.state === 2) { if (d > DROP1) { this.drop(s); ch = true; } else { const v = this.due(s, x, z) && (!s.mesh || s.mesh.visible || through(this.g, s.mesh)); if (s.mesh && s.mesh.visible !== v) { s.mesh.visible = v; ch = true; } } } else lack++; }
