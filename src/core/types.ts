@@ -181,7 +181,7 @@ export interface UiApi {
   /** Other words for the line that is on the screen now. */
   reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
-  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean;
+  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean; /** the title of a mission stands on the screen, and hides the goal */ readonly titled: boolean;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
   /** The map in the corner; off where nobody could read one. A new mission has it back. */
@@ -208,7 +208,7 @@ export interface AudioApi {
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
-  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf'): Promise<void>;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
 }
 
 export interface HeritageApi {
