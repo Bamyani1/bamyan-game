@@ -11,10 +11,11 @@ void main() {
   if (most < 0.06) { gl_FragColor = here; return; }
   float R = min(1.0, most * 1.25), turn = 6.283 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); vec4 near = vec4(0.0), far = vec4(0.0);
   for (int i = 0; i < ${N}; i++) {
-    float r = (float(i) + 0.5) / ${N}.0 * R, a = turn + float(i) * 2.39996; vec2 uv = vUv + vec2(cos(a), sin(a)) * r * px; vec3 c = min(texture2D(inputBuffer, uv).rgb, 8.0); float q = circle(uv), wide = max(q, 0.06);
+    float r = (float(i) + 0.5) / ${N}.0 * R, a = turn + float(i) * 2.39996; vec2 uv = vUv + vec2(cos(a), sin(a)) * r * px; vec3 c = min(texture2D(inputBuffer, uv).rgb, 8.0); float q = circle(uv), wide = max(q, 0.2);
     near += vec4(c, 1.0) * r * smoothstep(-0.05, 0.05, q - r) * step(0.03, q) / (wide * wide); far += vec4(c, 1.0) * r * (1.0 - smoothstep(0.0, 0.12, q));
   }
-  float cover = clamp(near.a * 2.0 * R / ${N}.0, 0.0, 1.0); vec3 front = near.a > 0.0 ? near.rgb / near.a : here.rgb, back = mine < 0.06 || far.a <= 0.0 ? (mine < 0.06 ? here.rgb : front) : far.rgb / far.a;
+  if (near.a < 1e-3) { gl_FragColor = here; return; }
+  float cover = clamp(near.a * 2.0 * R / ${N}.0, 0.0, 1.0); vec3 front = near.rgb / near.a, back = far.a > 0.0 ? far.rgb / far.a : front; /* right at the edge the pixel itself is half dark already */ if (mine < 0.2) back = mix(here.rgb, back, smoothstep(0.05, 0.3, cover));
   gl_FragColor = vec4(mix(back, front, cover), here.a);
 }`;
 export class Near extends Pass {

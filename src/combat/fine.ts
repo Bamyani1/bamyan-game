@@ -15,8 +15,8 @@ export function fine(m: THREE.Material): Cut {
   const u: Cut = { uCut: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uCuts: { value: 0 } }; m.userData.adopted = false;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { tFine: { value: grain() } }); const put = (o: 'vertexShader' | 'fragmentShader', a: string, b: string) => { if (!s[o].includes(a)) console.warn('gun shader: no', a); s[o] = s[o].replace(a, `${a}\n${b}`); };
-    put('vertexShader', '#include <common>', 'varying vec3 vFp, vFn;'); put('vertexShader', '#include <begin_vertex>', 'vFp = position; vFn = normal;');
-    put('fragmentShader', '#include <common>', 'varying vec3 vFp, vFn; uniform sampler2D tFine; uniform vec3 uCut[8]; uniform float uCuts;');
+    put('vertexShader', '#include <common>', 'centroid varying vec3 vFp; varying vec3 vFn;'); put('vertexShader', '#include <begin_vertex>', 'vFp = position; vFn = normal;');
+    put('fragmentShader', '#include <common>', 'centroid varying vec3 vFp; varying vec3 vFn; uniform sampler2D tFine; uniform vec3 uCut[8]; uniform float uCuts;');
     put('fragmentShader', '#include <map_fragment>', `
       for (int i = 0; i < 4; i++) if (float(i) < uCuts && all(greaterThan(vFp, uCut[i * 2])) && all(lessThan(vFp, uCut[i * 2 + 1]))) discard;
       float fk = 1.0 - smoothstep(0.35, 1.2, vViewPosition.z); vec3 fa = abs(vFn), fx = dFdx(vFp), fy = dFdy(vFp); vec2 fq, fX, fY;
