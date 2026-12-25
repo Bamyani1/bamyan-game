@@ -39,7 +39,7 @@ export class World {
   /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
   /** Yard ovens (0) and samovars (1): x, y, z, kind per town cell. */ fires = new Map<number, number[]>();
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
-  /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>(); /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false; /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
+  /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>(); /** Doors, windows, stone and whatever else in the walls is not mud, by town cell, see made() in town/order.ts. */ made = new Map<string, Uint32Array>(); /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false; /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
   /** What moves within hearing of the player: cloth (square metres), water of mapped channels (metres wide), kites. Changed in place by loose.ts. */ stirring: { kind: 'cloth' | 'water' | 'kite'; x: number; y: number; z: number; size: number }[] = [];
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
