@@ -30,7 +30,7 @@ function lab([keys, secs, shots, view]) {
     if (Math.hypot(want.x - old.x, want.z - old.z) > 0.6 || Math.abs(wrap(want.yaw - old.yaw)) > 0.4) T.hurry(); if ('pace' in T) T.pace = k.v;
     ease(P.vx, P.ax, want.x, half, dt, o); P.x += o[0]; P.vx = o[1]; P.ax = o[2]; ease(P.vz, P.az, want.z, half, dt, o); P.z += o[0]; P.vz = o[1]; P.az = o[2]; turn(P.yaw, P.w, want.yaw, round, dt, q); P.yaw = q[0]; P.w = q[1];
     rig.root.position.set(P.x, 0, P.z); rig.root.rotation.y = P.yaw; rig.heading = P.yaw; rig.speed = Math.hypot(P.vx, P.vz); rig.update(dt); rig.root.updateMatrixWorld(true);
-    log.push([t, P.x, P.z, P.yaw, T.at, T.jumps, k.v, ...PARTS.flatMap((b) => { rig.bone(b, v3); return [v3.x, v3.y, v3.z]; })]);
+    log.push([t, P.x, P.z, P.yaw, T.at, T.jumps, k.v, +T.down[0], +T.down[1], ...PARTS.flatMap((b) => { rig.bone(b, v3); return [v3.x, v3.y, v3.z]; })]);
     if (shots.some((x) => x >= t && x < t + dt - 1e-9)) pics.push(window.__shot(view.from, view.dist, view.up, view.w, view.h));
   }
   return { log, pics };
@@ -40,7 +40,7 @@ try {
   const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/steps.html`); await p.waitForFunction('document.title === "ready"', null, { timeout: 90000 }); const parts = await p.evaluate((m) => __load(m), more.includes('--model') ? more[more.indexOf('--model') + 1] : 'hero');
   const sheet = async (name, pics, cols, labels) => { const d = await p.evaluate(async ({ pics, cols, labels }) => { const im = await Promise.all(pics.map(async (s) => { const i = new Image(); i.src = s; await i.decode(); return i; })), w = im[0].width, h = im[0].height, c = document.createElement('canvas'); c.width = w * Math.min(cols, im.length); c.height = h * Math.ceil(im.length / cols); const x = c.getContext('2d'); x.font = '13px sans-serif'; im.forEach((i, n) => { x.drawImage(i, (n % cols) * w, Math.floor(n / cols) * h); x.fillStyle = '#000'; x.fillText(labels[n], (n % cols) * w + 4, Math.floor(n / cols) * h + 14); }); return c.toDataURL('image/jpeg', 0.85); }, { pics, cols, labels }); fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(d.split(',')[1], 'base64')); };
-  const X = (j) => 7 + j * 3, FOOT = [X(0), X(1)], TOE = [X(2), X(3)], HEAD = X(4), HIP = X(5);
+  const X = (j) => 9 + j * 3, FOOT = [X(0), X(1)], TOE = [X(2), X(3)], HEAD = X(4), HIP = X(5);
   for (const name of want.split(',')) {
     const [keys, secs, spans] = PLAY[name], shots = more.includes('--pics') ? Array.from({ length: 48 }, (_, i) => (i * secs) / 48) : []; const { log, pics } = await p.evaluate(lab, [keys, secs, shots, { w: 200, h: 240, from: 1.2, dist: 4.4, up: 1.3 }]);
     if (pics.length) await sheet(name, pics, 12, shots.map((s) => s.toFixed(2)));
@@ -51,7 +51,7 @@ try {
       for (const i of I) {
         const l = log[i], m = log[i - 1], dx = l[1] - m[1], dz = l[2] - m[2], d = Math.hypot(dx, dz) || 1; way += Math.hypot(dx, dz); const gap = ((l[FOOT[0]] - l[FOOT[1]]) * dx + (l[FOOT[0] + 2] - l[FOOT[1] + 2]) * dz) / d; if (last && Math.sign(gap) !== Math.sign(last) && Math.abs(gap) > 1e-4) steps++; if (Math.abs(gap) > 1e-4) last = gap;
         const up = TOE.map((c, f) => l[c + 1] - floor[f]), low = up.map((u, f) => u < 0.02 && log[i - 1][TOE[f] + 1] - floor[f] < 0.02 && log[i - 2][TOE[f] + 1] - floor[f] < 0.02 && (log[i + 1]?.[TOE[f] + 1] ?? 9) - floor[f] < 0.02); if (up[0] > 0.05 && up[1] > 0.05) air++; if (low[0] && low[1]) two++;
-        for (const f of [0, 1]) if (low[f]) { slid += sp(i, TOE[f]) / 60; stand++; }
+        for (const f of [0, 1]) if (l[7 + f] && m[7 + f] && log[i - 2][7 + f]) { slid += sp(i, TOE[f]) / 60; stand++; } /* the recording says this foot stands */
         lean += Math.atan2(Math.hypot(l[HEAD] - l[HIP], l[HEAD + 2] - l[HIP + 2]), l[HEAD + 1] - l[HIP + 1]) / D; bob[0] = Math.min(bob[0], l[HIP + 1]); bob[1] = Math.max(bob[1], l[HIP + 1]);
         for (const c of [FOOT[0], FOOT[1], HEAD, HIP, X(6), X(7)]) { let e = 0; for (let k = 0; k < 3; k++) e += (l[c + k] - 2 * m[c + k] + log[i - 2][c + k]) ** 2; pop = Math.max(pop, Math.sqrt(e) * 3600); }
       }
