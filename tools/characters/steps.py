@@ -1,8 +1,9 @@
 """Builds the store of recorded steps that src/actors/steps.ts picks from: public/assets/characters/steps.bin and steps.json.
 python steps.py <work folder>    clips/ in it comes from takes.py, `motion` holds the bvh files (docs/credits/v3_steps.json says where all of it comes from).
+python steps.py <work folder> <motion folder> --renew <folder of an older store>    takes that store without the takes of DROP, brings its runners to one posture and puts the takes of NEW behind it (docs/credits/v3_steps.json names the commit with the older store).
 python steps.py <work folder> <motion folder> --add    keeps the store as it is and puts the takes of MORE behind it, measured by the same mean and spread: needs only the files of MORE."""
 import sys
-from motion import *
+from markers import *
 W = sys.argv[1]; MO = sys.argv[2] if len(sys.argv) > 2 else f'{W}/motion'; OUT = f'{HERE}/../../public/assets/characters'
 E = f'{MO}/emm/ex/DataEMM/emm'; A = f'{MO}/accad'
 sk = Skeleton()
@@ -12,7 +13,9 @@ def acc(n, f):
     m = n.split('_')[0]; t = read_bvh(f'{A}/{m}_bvh/{n}.bvh', 0.01, f)
     if m[0] == 'M': s = read_bvh(f'{A}/{m}_bvh/{m}_A1_Stand.bvh', 0.01); t['R0'], t['p0'] = s['R'][0], s['P'][0]   # the men's files have no upright rest pose of their own, so it is taken from a man who stands still
     return t, ACCAD, False
-from takes_list import TAKES, MORE
+def bath(n, f):
+    who, what = n.split('_', 1); belt = BELT[who][what]; d = f'{MO}/bath/{who}'; t = read_markers(f'{d}_{what}_1.c3d', f'{d}_Static_1.c3d', f, belt); return t, SELF, False
+from takes_list import TAKES, MORE, NEW, DROP, POSTURE, BELT, BENDS
 
 def root(sk, R, hip):
     """The way over the ground (x, z), and the direction he faces, both without the sway of a single step."""
@@ -30,6 +33,20 @@ def loop(R, hip, times):
     q = m2q(e); q *= np.where(q[..., 3:] < 0, -1, 1); a = 2 * np.arccos(np.clip(q[..., 3], -1, 1)); ax = unit(q[..., :3]); H = hip[:-1] + (hip[0, 1] - hip[-1, 1]) * k[:, None] * [0, 1, 0]
     S = np.stack([q2m(np.concatenate([ax * np.sin(a * t / 2)[:, None], np.cos(a * t / 2)[:, None]], -1)) @ R[i] for i, t in enumerate(k)]); return np.concatenate([S] * times), np.concatenate([H + d * i for i in range(times)])
 
+def posture(sk, R, hip, lean, lift):
+    """Runners of different sources, brought to one way of running: the upper body leans `lean` further ahead and the hips ride `lift` higher, over the same feet."""
+    p, yaw = root(sk, R, hip); v = gaussian_filter1d(np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS, 6); w = np.clip((v - 1.2) / 1.2, 0, 1); w = w * w * (3 - 2 * w); X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; axis = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1)
+    for b, n in enumerate(BODY):
+        k = {'Pelvis': 0, 'Spine': 0.35, 'Spine1': 0.7, 'Neck': 0.7, 'Head': 0.2}.get(n, 0 if n[2:] in ('Thigh', 'Calf', 'Foot', 'Toe0') else 1); a = w * lean * k / 2; R[:, b] = q2m(np.concatenate([axis * np.sin(a)[:, None], np.cos(a)[:, None]], 1)) @ R[:, b]
+    hip[:, 1] += lift * w
+    for s in 'LR': solve(sk, R, hip, s, feet[s])
+
+def bend(R, hip, rate):
+    """A straight run led round a curve, `rate` radians a second: he turns a little with every moment and leans into it as his speed asks for."""
+    n = len(R); a = np.minimum(1, np.arange(n) / 15) * rate / FPS; yaw = np.cumsum(a); d = np.diff(hip, axis=0, prepend=hip[:1]); T = rot('y', yaw); d = np.einsum('fij,fj->fi', T, d * [1, 0, 1]); v = np.linalg.norm(gaussian_filter1d(d, 6, axis=0), axis=1) * FPS
+    way = np.cumsum(d, axis=0); tilt = -np.arctan(v * a * FPS / 9.81); ahead = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); L = q2m(np.concatenate([ahead * np.sin(tilt / 2)[:, None], np.cos(tilt / 2)[:, None]], 1)); up = np.einsum('fij,fj->fi', L, np.stack([0 * yaw, hip[:, 1], 0 * yaw], 1))
+    return np.einsum('fij,fbjk->fbik', L @ T, R), hip[:1] * [1, 0, 1] + way + up
+
 def features(X, hip, p, yaw):
     """What a moment is known by: feet (place, speed), speed of the hips, and the way ahead in 1/3, 2/3 and one second."""
     n = len(X); c, s = np.cos(yaw), np.sin(yaw); loc = lambda v, c=c, s=s: np.stack([v[..., 0] * c - v[..., -1] * s, v[..., 0] * s + v[..., -1] * c], -1)
@@ -40,12 +57,17 @@ def features(X, hip, p, yaw):
 
 def gather(takes, at=0):
     Q, H, V, C, F, parts = [], [], [], [], [], []
-    for n, read, a, b, times, tag, pace in (x if len(x) > 6 else (*x, 1) for x in takes):
+    for n, read, a, b, times, tag, pace, curve in ((*x, *(1, 0)[len(x) - 6:]) for x in takes):
         t, table, same = globals()[read](n, FPS / pace); a, b = a / pace, b and b / pace
         R, hip, k = retarget(sk, t, table, same)
+        if read == 'bath': x, y = int(a * FPS), int(b * FPS); R, hip = R[x:y], hip[x:y]; a, b = 0, None   # minutes of running: only the piece that is asked for
         look_up(sk, R)
         if times > 1: R, hip = loop(R, hip, times)
-        con = ground(sk, R, hip); lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
+        if curve: R, hip = bend(R, hip, curve); n = f'{n}_curve{curve:g}'
+        fix = next((POSTURE[k] for k in POSTURE if n.startswith(k)), None)
+        con = ground(sk, R, hip)
+        if fix and tag == 'run': posture(sk, R, hip, *fix)
+        lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
         f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
         loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
         for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
@@ -69,6 +91,33 @@ def add():
     with open(f'{OUT}/steps.bin', 'wb') as o: o.write(b''.join(old[at[i]:at[i] + size[i] * n] + new[i] for i in range(5)))
     J.update(frames=n + len(Q), base=n, parts=[p for p in J['parts'] if p['to'] <= n] + name(parts)); json.dump(J, open(f'{OUT}/steps.json', 'w'), separators=(',', ':')); print(n, '+', len(Q), 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
 
+def unpack(few):
+    """The four numbers of each turn again."""
+    few = few.astype(int); big = (few[..., 0] & 1) | ((few[..., 1] & 1) << 1); x = (few & ~1) / (1.41422 * 32766); Q = np.zeros(few.shape[:-1] + (4,)); np.put_along_axis(Q, np.array([[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]])[big], x, -1)
+    np.put_along_axis(Q, big[..., None], np.sqrt(np.maximum(0, 1 - (x * x).sum(-1)))[..., None], -1); return Q
+
+def walked(sk, Q, H, V):
+    """A stretch of the store as a recording again: turns in the world and the way of the hips."""
+    yaw = np.concatenate([[0], np.cumsum(V[:-1, 2]) / FPS]); T = rot('y', yaw); L = q2m(Q); R = np.zeros_like(L); R[:, 0] = T @ L[:, 0]; way = np.einsum('fij,fj->fi', T, np.stack([V[:, 0], 0 * yaw, V[:, 1]], 1))[:-1] / FPS; p = np.concatenate([np.zeros((1, 3)), np.cumsum(way, 0)])
+    for i in range(1, len(BODY)): R[:, i] = R[:, sk.par[i]] @ L[:, i]
+    return R, p + np.einsum('fij,fj->fi', T, H) + [0, sk.p0[0, 1], 0], p[:, [0, 2]], yaw
+
+def renew(old):
+    """An older store without the takes of DROP, its runners in one posture, and behind it the takes of NEW. Its measure (mean, spread) stays, so that the choice of a walking step stays what it was."""
+    J = json.load(open(f'{old}/steps.json')); b = open(f'{old}/steps.bin', 'rb').read(); N, B = J['frames'], len(BODY); at = np.cumsum([0] + [k * N for k in (B * 6, 6, 6, 27, 1)]); cut = lambda i, t, *k: np.frombuffer(b[at[i]:at[i + 1]], t).reshape(N, *k)
+    q, h, v, g, c = cut(0, '<i2', B, 3), cut(1, '<i2', 3), cut(2, '<i2', 3), cut(3, 'i1', 27), cut(4, 'u1'); mean, std = np.array(J['mean']), np.array(J['std']); known = lambda F: np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); out, parts, n = [], [], 0
+    for p in J['parts']:
+        if p['name'] in DROP: continue
+        s = slice(p['from'], p['to']); piece = [q[s].tobytes(), h[s], v[s], g[s], c[s]]; fix = next((POSTURE[k] for k in POSTURE if p['name'].startswith(k)), None)
+        if fix and p['tag'] == 'run':
+            R, hip, way, yaw = walked(sk, unpack(q[s]), h[s] / 16384, v[s] / 1024); posture(sk, R, hip, *fix); G = np.einsum('fji,fbjk->fbik', rot('y', yaw), R); L = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, B)], 1)
+            H = np.einsum('fji,fj->fi', rot('y', yaw), hip - np.stack([way[:, 0], 0 * yaw + sk.p0[0, 1], way[:, 1]], 1)); piece[0] = pack(m2q(L)); piece[1] = (H * 16384).round().astype('<i2'); F = features(sk.fk(R, hip), hip, way, yaw); piece[3] = g[s].copy(); piece[3][:, :15] = known(F)[:, :15]
+        out.append(piece); parts.append(dict(p, **{'from': n, 'to': n + p['to'] - p['from']})); n += p['to'] - p['from']
+    Q, H, V, C, F, more = gather(NEW, n); out.append([pack(Q), (H * 16384).round().astype('<i2'), (V * 1024).round().astype('<i2'), known(F), (C[:, 0] + 2 * C[:, 1]).astype('u1')]); total = n + len(Q)
+    with open(f'{OUT}/steps.bin', 'wb') as o:
+        for i in range(5): o.write(b''.join(x[i] if isinstance(x[i], bytes) else x[i].tobytes() for x in out))
+    J.pop('base', 0); J.update(frames=total, parts=parts + name(more)); json.dump(J, open(f'{OUT}/steps.json', 'w'), separators=(',', ':')); print(N, 'before,', n, 'kept,', total, 'now,', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
+
 def main():
     Q, H, V, C, F, parts = gather(TAKES + MORE); groups = [(0, 3), (3, 6), (6, 9), (9, 12), (12, 15), (15, 17), (17, 19), (19, 21), (21, 27)]; mean = F.mean(0); mean[[0, 3, 6, 9, 12]] = 0; mean[15:21:2] = 0; mean[21:27:2] = 0; std = np.zeros(27)
     m = lambda i, j: (mean[i] + mean[j]) / 2
@@ -78,4 +127,4 @@ def main():
     with open(f'{OUT}/steps.bin', 'wb') as o: o.write(pack(Q) + (H * 16384).round().astype('<i2').tobytes() + (V * 1024).round().astype('<i2').tobytes() + G.tobytes() + (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes())
     json.dump(dict(frames=len(Q), fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=name(parts)), open(f'{OUT}/steps.json', 'w'), separators=(',', ':'))
     print(len(Q), 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
-if __name__ == '__main__': add() if '--add' in sys.argv else main()
+if __name__ == '__main__': renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()

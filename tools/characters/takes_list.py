@@ -12,3 +12,19 @@ TAKES = [
 ]
 """Put behind the store later by steps.py --add, when the other sources are not at hand. 100STYLE Neutral_FR and Neutral_TR1 were tried and left out: its running is 1.1 to 1.5 m/s, slower than our walk."""
 MORE = []
+"""Speed of the belt under the runners of the University of Bath, m/s: their own easy pace, a tenth less, a tenth more, and 12 km/h for all."""
+BELT = dict(P006=dict(flatrun_fixed=3.333, flatrun_slow=3.825, flatrun_norm=4.25, flatrun_fast=4.675))
+BENDS = (0.35, 0.8, 1.4)
+"""The renewed store, steps.py --renew. One runner leads: P006 at four speeds, straight and led round curves. The others bring what he has not got: starts, stops, sharp turns. Name, reader, from, to, repeats, tag, pace, radians a second of the curve."""
+JOG = ('P006_flatrun_fixed', 'P006_flatrun_slow', 'P006_flatrun_norm', 'P006_flatrun_fast')
+NEW = [
+    *((n, 'bath', a, a + 7, 1, 'run') for n, a in zip(JOG * 2, (10, 12, 20, 14, 95, 80, 160, 90))),
+    *((n, 'bath', a, a + 6, 1, 'run', 1.15 if 'fast' in n else 1.18) for n, a in (('P006_flatrun_fast', 30), ('P006_flatrun_fast', 60), ('P006_flatrun_norm', 60))),
+    *((n, 'bath', 40 + 8 * i, 45 + 8 * i, 1, 'run', 1, w) for n in JOG for i, w in enumerate(BENDS)),
+    *((f'Male2_{n}', 'acc', 0, None, 1, 'run') for n in ('C1_StandToRun', 'C2_RunToStand', 'C4_RunToWalk', 'C5_WalkToRun', 'D3_RunToReady', 'D6_ReadyToRun', 'C11_RunTurnLeft90', 'C13_RunTurnLeft135', 'C14_RunTurnRight90', 'C16_RunTurnRight135', 'C16_RunTurnAround', 'C17_RunChangeDirection')),
+    *((f'Female1_{n}', 'acc', 0, None, 1, 'run') for n in ('C04_RunToWalk1', 'C05_WalkToRun', 'C13_RunTurnLeft135', 'C14_RunTurnRight90', 'C18_RunChangeDirection')),
+    *((f'{n}', 'acc', 0, None, 1, 'crawl') for n in ('Male1_A11_CrawlForward', 'Male1_A12_CrawlBackward', 'Male2_A11_Crawl', 'Male2_A12_CrawlBackwards')),
+]
+DROP = ('Male1_C03_Run', 'Female1_C03_Run')
+"""How much further ahead a source leans, radians, and how much higher its hips ride, metres, so that all run like one man."""
+POSTURE = dict(P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02))
