@@ -162,7 +162,7 @@ function grain(l: number) {
 }
 /** The yellow-grey burnt brick of Herat: the photographed brick in another clay, the light and the joints as they are. */
 function buff() {
-  const o = L.BUFF * N * 4, b = L.BRICK * N * 4, mean = [0, 0, 0], to = [198, 166, 124]; for (let i = 0; i < N * 4; i += 64) for (let k = 0; k < 3; k++) mean[k] += (col[b + i + k] * 64) / (N * 4); const all = (mean[0] + mean[1] + mean[2]) / 3;
+  const o = L.BUFF * N * 4, b = L.BRICK * N * 4, mean = [0, 0, 0], to = [193, 170, 138]; for (let i = 0; i < N * 4; i += 64) for (let k = 0; k < 3; k++) mean[k] += (col[b + i + k] * 64) / (N * 4); const all = (mean[0] + mean[1] + mean[2]) / 3;
   for (let i = 0; i < N * 4; i += 4) { const g = (col[b + i] + col[b + i + 1] + col[b + i + 2]) / 3 / all; for (let k = 0; k < 3; k++) { col[o + i + k] = Math.min(255, to[k] * (0.72 * g + (0.28 * col[b + i + k]) / mean[k])); nor[o + i + k] = nor[b + i + k]; } col[o + i + 3] = 255; nor[o + i + 3] = nor[b + i + 3]; }
 }
 const pics = async (base: string, names: Record<string, string>) => Promise.all(USE.map(async ([l, ns, grey]) => {
