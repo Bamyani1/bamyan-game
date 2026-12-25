@@ -1,0 +1,11 @@
+{
+  "note": "Shots and explosions of the story Sangar: one sheet of pictures, put together with tools/props/fx_atlas.py. Holes in mud, stone, earth, wood and glass, lumps, spray and the splash are our own.",
+  "sources": [
+    { "name": "VFX image sequences (Explosion00, Explosion02, Explosion01-light-nofire, WispySmoke01)", "author": "Unity Labs", "licence": "CC0", "url": "https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks", "via": "Unity", "changes": "frames chosen, made smaller, light, heat and density apart", "used_in": ["fx/fx.webp"] },
+    { "name": "Particle Pack", "author": "Kenney", "licence": "CC0", "url": "https://opengameart.org/content/particle-pack-80-sprites", "via": "OpenGameArt", "changes": "muzzle flames cut to a few tongues, dirt broken up into drops", "used_in": ["fx/fx.webp"] },
+    { "name": "Muzzle flash VFX", "author": "ZunterPHOTO", "licence": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Muzzle_flash_VFX.png", "via": "Wikimedia Commons", "changes": "two photos, turned, cut and made smaller", "used_in": ["fx/fx.webp"] },
+    { "name": "Imperfection 0003", "author": "TextureCan", "licence": "CC0", "url": "https://www.texturecan.com/details/217/", "via": "TextureCan", "changes": "eight bullet holes in metal cut out, made deeper", "used_in": ["fx/fx.webp"] },
+    { "name": "Burned Ground 01", "author": "Poly Haven", "licence": "CC0", "url": "https://polyhaven.com/a/burned_ground_01", "via": "Poly Haven", "changes": "cut round, darkened", "used_in": ["fx/fx.webp"] },
+    { "name": "Rough Plaster Broken", "author": "Poly Haven", "licence": "CC0", "url": "https://polyhaven.com/a/rough_plaster_broken", "via": "Poly Haven", "changes": "only its roughness, for the edges of holes", "used_in": ["fx/fx.webp"] }
+  ]
+}

@@ -5,7 +5,7 @@ import { BASE, type Look, type Spec } from './specs';
 import { along, rim } from './cabin';
 import type { Model, Wheel } from './model';
 import type { Cabin } from '../actors/board';
-import { DOORS, OPEN, REAR, SWING } from './doors';
+import { BENCH, DOORS, OPEN, REAR, SWING } from './doors';
 /** People at the wheel, on the seat beside it and on two wheels: the street characters in a sitting pose, baked once into plain geometry. Origin at the hips' seat point, facing +z. */
 export type Pose = 'drive' | 'sit' | 'ride' | 'foot' | 'pedal';
 const WHO = ['man_a', 'man_b', 'man_c', 'elder_man', 'police', 'boy'] as const, POLICE = 4, BOY = 5;
@@ -16,22 +16,22 @@ export const TURN = 10;
 /** Crank axle and saddle of the bicycle, vehicle space. */
 const AXLE = [0.285, -0.1], CRANK = 0.165;
 /** Where the left hand holds the bars or the wheel, vehicle space. */
-const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284, 0.995, 0.16], motorbike: [0.235, 1.013, 0.198], cargo: [0.325, 1.05, 0.55], tractor: [0.17, 1.42, -0.23], roller: [0.16, 1.48, 0.37] };
+const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284, 0.995, 0.16], motorbike: [0.235, 1.013, 0.198], cargo: [0.325, 1.05, 0.55], zarang: [0.3, 0.985, 0.85], tractor: [0.17, 1.42, -0.23], roller: [0.16, 1.48, 0.37] };
 /** Low roofs: height factor of the figure and height of the floor. */
 const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hilux: [0.84, 0.42], police: [0.84, 0.42], surf: [0.94, 0.35], van: [0.93, 0.3], buggy: [1, 0.37] };
 /** Where the ankles are in an open car, whose footwell everybody can see: half the distance between them, height and z, vehicle space. */
-const FEET: Partial<Record<Look, [number, number, number]>> = { buggy: [0.1, 0.45, 0.66] };
+const FEET: Partial<Record<Look, [number, number, number]>> = { buggy: [0.1, 0.45, 0.66], zarang: [0.13, 0.3, 0.68] };
 /** Height of the floor under the driver's feet. */
 const floorOf = (look: Look, S: Spec) => FIT[look]?.[1] ?? S.seat[1] - 0.36;
 /** Where people sit: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him, in a van 4 and 5 in the row behind these. Null: no such seat, or no door leads to it. */
 export function seatAt(look: Look, S: Spec, k: number): [number, number, number] | null {
-  const [x, y, z] = S.seat; if (!k) return S.seat; if (S.bike || BASE[look] === 'zarang' || OPEN[S.file]) return null; if (k === 1) return [-x, y, z]; if (!REAR[S.file]) return null; const s = Math.sign(x) * (k & 1 ? -1 : 1); if (BASE[look] === 'van') return [0.4 * s, y - 0.02, z - (k > 3 ? 1.85 : 1)]; return k > 3 ? null : [0.3 * s, y - 0.02, z - 0.86];
+  const [x, y, z] = S.seat; if (!k) return S.seat; const B = BENCH[S.file]; if (B) return k === 2 || k === 3 ? [B.seat[0] * (k & 1 ? -1 : 1), B.seat[1], B.seat[2]] : null; if (k === 1 && OPEN[S.file]?.pair) return [-x, y, z]; if (S.bike || BASE[look] === 'zarang' || OPEN[S.file]) return null; if (k === 1) return [-x, y, z]; if (!REAR[S.file]) return null; const s = Math.sign(x) * (k & 1 ? -1 : 1); if (BASE[look] === 'van') return [0.4 * s, y - 0.02, z - (k > 3 ? 1.85 : 1)]; return k > 3 ? null : [0.3 * s, y - 0.02, z - 0.86];
 }
 /** The door that leads there, 0 to 3: left and right in front, left and right behind; those of a van that slide are used on the right alone, away from the traffic. */
 export const doorOf = (S: Spec, k: number, at: [number, number, number]) => (k > 1 ? (REAR[S.file]?.slide || at[0] < 0 ? 3 : 2) : at[0] >= -0.05 ? 0 : 1);
 /** What somebody who gets in has to know of this vehicle: actors/board.ts. */
 export function cabinOf(look: Look, S: Spec, M: Model, k = 0): Omit<Cabin, 'root' | 'open' | 'move'> {
-  const D = (k > 1 ? REAR : DOORS)[S.file], O = OPEN[S.file], top = M.box.max.y, seat = seatAt(look, S, k) ?? S.seat; return { seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? Math.max(top, seat[1] + 1.2), floor: O?.floor ?? O?.sill ?? floorOf(look, S), door: D && !D.slide ? D.z : null, swing: SWING, tall: BASE[look] === 'truck', clip: k ? 'sit_chair' : 'drive', ...(D?.slide && { gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }), ...(O && { gap: O.gap, edge: O.edge, grab: O.grab }) };
+  const D = (k > 1 ? REAR : DOORS)[S.file], O = (k > 1 && BENCH[S.file]) || OPEN[S.file], top = M.box.max.y, seat = seatAt(look, S, k) ?? S.seat; return { seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? O?.roof ?? Math.max(top, seat[1] + 1.2), floor: O?.floor ?? O?.sill ?? floorOf(look, S), door: D && !D.slide ? D.z : null, swing: SWING, tall: BASE[look] === 'truck', clip: k ? 'sit_chair' : 'drive', ...(D?.slide && { gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }), ...(O && { gap: O.gap, edge: O.edge, grab: O.grab, ...(O.pair && { stand: O.stand }) }) };
 }
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
