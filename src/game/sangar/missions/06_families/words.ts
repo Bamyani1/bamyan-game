@@ -26,14 +26,14 @@ export const NIGHT = {
   doors: [M, 'When you have driven the guards off a truck, we come out and carry the sacks home.', 'وقتی پیره‌دارها را از یک لاری دور کردی، ما می‌براییم و بوجی‌ها را به خانه می‌بریم.', 5],
 } satisfies Record<string, Line>;
 export const DOWN = {
-  come: [FRIEND, 'Seven o\'clock. They are coming: three trucks, and guards on every one. Stay low until they stand.', 'ساعت هفت است. می‌آیند: سه لاری، و سر هر کدام پیره‌دار است. تا وقتی ایستاد شوند، خم باش.', 5.4],
+  come: [FRIEND, 'Seven o\'clock. They are coming. Stay low until all three stand.', 'ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش.', 4],
   begin: {
     hose: ['Shouting driver', 'No brakes! No brakes!', 'برک نیست! برک نیست!', 2.2],
     drum: ['Shouting driver', 'The wheels are burning!', 'تایرها دود می‌کند!', 2.2],
     water: ['Shouting driver', 'The engine is dying!', 'ماشین گل می‌شود!', 2.2],
   } as Record<Fault, Line>,
   stand: (n: number, at: Pair): Line => [FRIEND, `Truck ${n} has stopped: ${at[0]}.`, `لاری ${digits(n)} ایستاد شد: ${at[1]}.`, 2.6],
-  nobody: [G, 'All three are broken? Nobody leaves his truck! I am calling the gun truck. It is here in four minutes.', 'هر سه خراب شد؟ هیچ‌کس از لاری خود دور نرود! موتر ماشیندار را می‌خواهم. چهار دقیقه بعد می‌رسد.', 5.6],
+  nobody: [G, 'Nobody leaves his truck! The gun truck is coming, in four minutes.', 'هیچ‌کس از لاری خود دور نرود! موتر ماشیندار چهار دقیقه بعد می‌رسد.', 4.6],
 } satisfies Record<string, Line | ((...a: never[]) => Line) | Record<Fault, Line>>;
 export const FIGHT = {
   go: [FRIEND, 'Now. Go from wall to wall, and take one truck at a time.', 'حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن.', 4],
@@ -58,10 +58,10 @@ export const CARD = {
   fault: {
     drum: [['Pull the hand brake tight', 'برک دستی را سخت کش کن'], ['The wheels get hot and lock. It stops on the ice.', 'تایرها داغ می‌شود و بند می‌ماند. سر یخ ایستاد می‌شود.']],
     water: [['Pour water into the fuel', 'در تیل آب بینداز'], ['The engine dies. It stops at the last house.', 'ماشین گل می‌شود. پیش خانه آخر ایستاد می‌شود.']],
-    hose: [['Cut the brake hose', 'پیپ برک را ببر'], ['It cannot brake. It rolls into the soft sand, and nobody is hurt.', 'برک گرفته نمی‌تواند. در ریگ نرم می‌رود و هیچ‌کس افگار نمی‌شود.']],
+    hose: [['Cut the brake hose', 'پیپ برک را ببر'], ['No brakes: it rolls into the soft sand. Nobody is hurt.', 'بی برک در ریگ نرم می‌رود. هیچ‌کس افگار نمی‌شود.']],
   } as Record<Fault, [Pair, Pair]>,
-  behind: (n: number, k: number): Pair => [`Truck ${n} blocks the street. Truck ${k} stops behind it, and their guards stand together.`, `لاری ${digits(n)} راه را بند می‌کند. لاری ${digits(k)} پشت سرش می‌ماند و پیره‌دارهای‌شان یک جا می‌باشند.`],
-  alone: (n: number): Pair => [`${n} guards ride on this truck. Trucks far from each other are easier.`, `سر این لاری ${digits(n)} پیره‌دار است. لاری‌هایی که از هم دور باشند، آسان‌تر است.`],
+  behind: (n: number, k: number): Pair => [`Truck ${n} blocks the street: truck ${k} stops behind it.`, `لاری ${digits(n)} راه را بند می‌کند: لاری ${digits(k)} پشت سرش می‌ماند.`],
+  alone: (n: number): Pair => [`${n} guards ride on this truck. Far apart is easier.`, `سر این لاری ${digits(n)} پیره‌دار است. دور از هم آسان‌تر است.`],
   foot: [['{1} {2} {3} choose', '{1} {2} {3} انتخاب'], ['{E} do it', '{E} همین کار را بکن'], ['{X} back', '{X} پس']] as Pair[],
   up: ['Upper village', 'قریه بالا'] as Pair, down: ['Valley road', 'سرک دره'] as Pair, truck: ['Truck', 'لاری'] as Pair, guards: (n: number): Pair => [`${n} ${n === 1 ? 'guard' : 'guards'}`, `${digits(n)} پیره‌دار`],
 };

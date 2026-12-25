@@ -16,7 +16,7 @@ const HOLD = new THREE.Matrix4(), OUT = 1.3, LEG = 17;
 export class Porters {
   /** sacks that are safe */ home = 0; hands: Hand[] = []; /** they stay in the houses while the gun truck shoots */ hidden = false; doors: Door[][] = []; mine: THREE.Object3D | null = null; onHome: (n: number) => void = () => {}; private serial = 0;
   constructor(private m: Run, private loads: Flour[], at: number[]) {
-    const D = (m.g.world as unknown as { doors?: Float32Array }).doors; this.doors = loads.map((_, i) => { const c = this.back(i), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0 }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
+    const D = (m.g.world as unknown as { doors?: Float32Array }).doors; this.doors = loads.map((_, i) => { const c = place(m, at[i] - 4.4), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0 }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
     m.each((dt) => this.tick(dt), true); m.after(() => { for (const h of this.hands) if (h.ass) crowd(m.g).drop(h.ass); });
   }
   /** Behind the open back of truck `i`. */

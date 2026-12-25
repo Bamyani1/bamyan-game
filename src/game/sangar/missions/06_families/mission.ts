@@ -2,7 +2,7 @@ import type { Person } from '../../../../actors/person';
 import type { V3 } from '../../../../core/types';
 import type { Truck } from '../../../chapter2/brakes';
 import type { Beat, Run } from '../../../run';
-import { sack } from '../../../kit';
+import { lamp, sack } from '../../../kit';
 import { face, two } from '../../../story';
 import { Glow, glowSample } from '../../glow';
 import { Squad } from '../../guards';
@@ -36,7 +36,7 @@ const day = (m: Run) => m.data.day as Day;
 // ---- the night ----
 /** Three loaded trucks at the top of the street, and the guard who walks around them. */
 function night(m: Run) {
-  const g = m.g, v = TOP.map((s, i) => { const t = truck(m, i, s).v; (m.data.walls0 ??= []).push(park(m, t)); return t; }); m.data.night = v; g.audio.music('tense'); folk(m, 'marzia', place(m, MEET + 1.4, 2.9, 2.6)); folk(m, 'friend', place(m, MEET - 0.7, 3.7, 1.9)); return v;
+  const g = m.g, v = TOP.map((s, i) => { const t = truck(m, i, s).v; (m.data.walls0 ??= []).push(park(m, t)); return t; }); m.data.night = v; g.audio.music('tense'); const la = lamp(true), p = place(m, MEET + 0.5, 2.15); la.position.set(p.x, p.y, p.z); g.scene.add(la); g.engine.adopt(la); const beam = g.heritage.lantern(true); if (beam) { beam.pos.set(p.x, p.y + 0.8, p.z); beam.k = 0.7; } let lit = true; const dark = () => { if (!lit) return; lit = false; la.removeFromParent(); g.heritage.lantern(false); }; m.after(dark); m.data.walls0.push(dark); folk(m, 'marzia', place(m, MEET + 1.4, 2.9, 2.6)); folk(m, 'friend', place(m, MEET - 0.7, 3.7, 1.9)); return v;
 }
 function watch(m: Run) {
   const g = m.g, noise = new Noise(g), q = new Squad(m, noise), glow = new Glow(g); q.gloom = m.tries > 1 ? 0.55 : 0.72; g.scene.add(glow.mesh); g.engine.adopt(glow.mesh); const [hi, lo] = [TOP[2] - 6.5, TOP[0] + 6.5], w = m.tries > 1 ? 7 : 4, r = ([[lo, 3.3], [lo, -3.3], [hi, -3.3], [hi, 3.3]] as const).map(([s, x], i) => ({ ...place(m, s, x), wait: i % 2 ? 1 : w })); const man = q.add(r); m.mark('watch', () => man.pos, 'enemy'); g.ui.unmark('watch');
@@ -74,13 +74,13 @@ function clock(m: Run) {
 function again(m: Run) { m.g.audio.music('tense'); if (m.data.day) return; const K = keep(m), S = where(m); if (m.tries > 1) K.clock = Math.max(K.clock, 150); morning(m, false); const l = S.filter((_, i) => !K.free[i]); m.put(hideout(m, l.length ? l : [Math.max(...S)], l.length ? 46 : 24)); clock(m); }
 /** One guarded truck, the nearest: until nobody guards it. */
 async function drive(m: Run) {
-  const g = m.g, P = g.player, { a } = day(m), K = keep(m), l = [0, 1, 2].filter((i) => !K.free[i] && a.left(i)).sort((p, q) => a.near(p) - a.near(q)); if (!l.length) return; const i = l[0], shots = a.rifle.shots; m.tip = LOST.fight; let was = ''; const f = plan(m)[i], S = where(m), at = S[i] < ends(m)[f] - 1 ? PLACES[(['drum', 'water', 'hose'] as Fault[]).find((k) => S[i] <= ends(m)[k] + 1) ?? 'hose'] : PLACES[f];
-  a.mark('goal', i, DO.truck(i + 1)); m.teach('low', TEACH.low, { when: () => a.near(i) < 60 && !P.crouching && walls(m).some((w) => flat(w, P.position) < 3), done: () => P.crouching }); m.teach('shoot', TEACH.shoot, { when: () => a.near(i) < 62, done: () => a.rifle.shots > shots }); m.teach('load', TEACH.load, { when: () => a.rifle.clip < 2 && a.rifle.spare > 0 && a.rifle.loading < 0, done: () => a.rifle.loading >= 0 });
-  await m.until(() => { const n = a.left(i), k = `${n}/${a.rest}`; if (k !== was && n) { was = k; m.goal(GOAL.fight(i + 1), GOAL.where(at, n, a.rest), { nudge: hint(m, NUDGE.fight), left: () => a.near(i) > 55 ? a.near(i) : a.left(i) }); } return !n; }); g.ui.unmark('goal'); m.did();
+  const g = m.g, P = g.player, { a } = day(m), K = keep(m), E = ends(m), S = where(m), f = plan(m), shots = a.rifle.shots, held = () => [0, 1, 2].filter((k) => !K.free[k] && a.left(k)).sort((p, q) => a.near(p) - a.near(q)), n0 = held().length; if (!n0) return; let i = held()[0], was = ''; m.tip = LOST.fight;
+  const at = (k: number) => PLACES[S[k] < E[f[k]] - 1 ? ((['drum', 'water', 'hose'] as Fault[]).find((q) => S[k] <= E[q] + 1) ?? 'hose') : f[k]], calm = () => !g.ui.talking; m.teach('low', TEACH.low, { when: () => calm() && a.near(i) < 60 && !P.crouching && walls(m).some((w) => flat(w, P.position) < 3), done: () => P.crouching }); m.teach('shoot', TEACH.shoot, { when: () => calm() && a.near(i) < 62, done: () => a.rifle.shots > shots }); m.teach('load', TEACH.load, { when: () => a.rifle.clip < 2 && a.rifle.spare > 0 && a.rifle.loading < 0, done: () => a.rifle.loading >= 0 });
+  await m.until(() => { const l = held(); if (l.length < n0) return true; /* he goes to another one first: that is his goal now */ if (l[0] !== i && a.near(l[0]) < a.near(i) - 12) i = l[0]; const n = a.left(i), k = `${i}/${n}/${a.rest}`; if (k !== was) { if (was[0] !== k[0]) a.mark('goal', i, DO.truck(i + 1)); was = k; m.goal(GOAL.fight(i + 1), GOAL.where(at(i), n, a.rest), { nudge: hint(m, NUDGE.fight), left: () => (a.near(i) > 55 ? a.near(i) : a.left(i)) }); } return false; }); g.ui.unmark('goal'); m.did();
 }
 
 const FAMILIES: TaleMission = {
-  id: 's06_families', ...MISSION, at: 'upper_village', hour: 4.4, traffic: 0, ambient: 0, heat: false, kids: false, sky: { season: 'autumn', weather: 'clear' }, pay: 0,
+  id: 's06_families', ...MISSION, at: 'upper_village', hour: 5.2, traffic: 0, ambient: 0, heat: false, kids: false, sky: { season: 'autumn', weather: 'clear' }, pay: 0,
   tale: 'sangar', city: 'bamyan', order: 6, needs: ['s05_cellars'], hint: HINT, heroes: ['jan', 'latif'], keys: [...GUN, ...CREEP.slice(-2)], warm: () => [...samples(), glowSample(), wall(), sack()],
   steps: [
     { id: 'book', back: (m) => { m.data.keep = undefined; keep(m); m.put(place(m, MEET, 1.2)); night(m); }, enter: async (m) => {
@@ -91,8 +91,8 @@ const FAMILIES: TaleMission = {
       const g = m.g, P = g.player; g.input.use = 'gun'; m.after(() => { g.input.use = ''; }, true); await spoil(m); const w = m.people.get('marzia')!, f = m.people.get('friend')!; face(m, w); face(m, f); const c = two(m, () => P.position, () => w.position), k = two(m, () => P.position, () => f.position); await m.scene([say(m, NIGHT.plan, { cam: k.b }), say(m, NIGHT.doors, { cam: c.b })]); m.still(); await m.guard(g.ui.fade(1, 0.6));
     } },
     { id: 'wait', back: () => {}, enter: async (m) => {
-      const g = m.g, P = g.player, K = keep(m); await m.guard(g.ui.fade(1, 0.05)); for (const off of (m.data.walls0 ?? []) as (() => void)[]) off(); for (const [id, n] of [...m.people]) { n.remove(); m.people.delete(id); } Object.assign(K, { free: [false, false, false], home: 0, clock: CLOCK, gun: false }); K.faults = plan(m); m.data.day = null; const S = where(m), d = morning(m, true), h = hideout(m, S), F: Faulty[] = []; m.put(h); g.audio.music('tense'); await m.wait(0.6); void g.ui.fade(0, 0.8);
-      const n = () => F.filter((q) => q.stood).length; let was = -1; m.tip = LOST.left[1]; m.stay(h, 14, GOAL.wait, { secs: 20, why: LOST.left[0], tip: LOST.left[1] }); m.teach('low', TEACH.low, { done: () => P.crouching }); chat(m, DOWN.come); m.each(() => { const k = n(); if (k === was) return; was = k; m.goal(GOAL.wait, GOAL.standing(k), { way: false, left: () => 3 - n() }); });
+      const g = m.g, P = g.player, K = keep(m); await m.guard(g.ui.fade(1, 0.05)); for (const off of (m.data.walls0 ?? []) as (() => void)[]) off(); for (const [id, n] of [...m.people]) { n.remove(); m.people.delete(id); } Object.assign(K, { free: [false, false, false], home: 0, clock: CLOCK, gun: false }); K.faults = plan(m); m.data.day = null; const S = where(m), d = morning(m, true), h = hideout(m, S, 44, line(m).at(ends(m).drum - 60)), F: Faulty[] = []; m.put(h); g.audio.music('tense'); await m.wait(0.6); void g.ui.fade(0, 0.8);
+      const n = () => F.filter((q) => q.stood).length; let was = -1; m.tip = LOST.left[1]; m.stay(h, 14, GOAL.wait, { secs: 20, why: LOST.left[0], tip: LOST.left[1] }); m.teach('low', TEACH.low, { when: () => !g.ui.talking, done: () => P.crouching }); chat(m, DOWN.come); m.each(() => { const k = n(); if (k === was) return; was = k; m.goal(GOAL.wait, GOAL.standing(k), { way: false, left: () => 3 - n() }); });
       const L = line(m); await m.until(() => !g.ui.titled); d.trucks.forEach((v, i) => { const go = () => { const q = new Faulty(m, v, L, K.faults[i]!, L.near(v.position.x, v.position.z).s, S[i], 9 - i * 0.6); F.push(q); q.onBegin = () => chat(m, DOWN.begin[q.fault]); q.onStand = () => { const f = q.fault, k = S[i] < ends(m)[f] - 1 ? null : PLACES[f]; chat(m, DOWN.stand(i + 1, k ?? ['behind the other', 'پشت سر دیگرش'])); d.a.down(i); }; }; if (i) void m.wait(i * 4.5).then(go, () => {}); else go(); });
       await m.until(() => n() === 3); await m.wait(1); chat(m, DOWN.nobody); await m.wait(6); m.did();
     } },
