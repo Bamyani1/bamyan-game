@@ -68,7 +68,7 @@ def skin():  # the scans are more orange than skin is: in the shade of a street 
     l = lum(a); g = a[..., 1] / np.maximum(a[..., 0], 1e-3); w = np.clip((l - .03) / .05, 0, 1) * np.clip((g - .30) / .08, 0, 1) * np.clip((.72 - g) / .08, 0, 1) * (y < 1420); a *= 1 + w[..., None] * up
 young, hero = NAME in ('h_curly', 'h_dark', 'looter_a'), NAME == 'hero'; bar = NAME in ('h_short', 'man_a'); woman = NAME[:2] in ('w_', 'wo', 'gi'); old = NAME in ('elder_man', 'elder_b', 'h_old', 'h_turban')
 if hero: corners()
-if not woman and not old: lids()
+lids()
 if bar: shaved()
 if hero: brows()
 if bar: brows(1.05, 900, 1., 7, 1.7)
