@@ -436,15 +436,10 @@ export class Library {
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 /** Three numbers a corner, as they are read: many times faster to go through than the attribute itself, which is packed in the file. */
 const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { const o = new Float64Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
-/** The edge of the armhole lies close on the shirt and ends on the shoulder. As it was, it stood off a hanging arm like cardboard. */
-function armhole(g: THREE.BufferGeometry, u: number, y0: number) {
-  const p = g.attributes.position, n = g.attributes.normal, o = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), f = u * smooth((Math.abs(x) / u - 0.12) / 0.07) * smooth(((y - y0) / u - 1.14) / 0.16); o[i * 3] = x - n.getX(i) * 0.008 * f - Math.sign(x) * 0.02 * f; o[i * 3 + 1] = y - n.getY(i) * 0.008 * f; o[i * 3 + 2] = p.getZ(i) - n.getZ(i) * 0.008 * f; } g.setAttribute('position', new THREE.BufferAttribute(o, 3));
-}
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 function tuck(meshes: MeshDef[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)), body = by(/_body$/), vest = by(/_vest$/); if (!body || !vest || body.joints.length !== vest.joints.length) return;
-  const bp = body.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764; armhole(vest.geo, u, y0); const vp = vest.geo.attributes.position;
+  const bp = body.geo.attributes.position, vn = vest.geo.attributes.normal, bi = body.geo.attributes.skinIndex, bw = body.geo.attributes.skinWeight, vi = vest.geo.attributes.skinIndex, vw = vest.geo.attributes.skinWeight; if (!vn || !bi || !vi) return; let y0 = 1e9, y1 = -1e9; for (const m of meshes) { const q = m.geo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } } const u = (y1 - y0) / 1.764; const vp = vest.geo.attributes.position;
   const ni = new Uint16Array(bi.count * 4), nw = new Float32Array(bi.count * 4), mix = new Map<number, number>(); let v0 = 1e9, v1 = -1e9; for (let i = 0; i < vp.count; i++) { v0 = Math.min(v0, vp.getY(i)); v1 = Math.max(v1, vp.getY(i)); }
   // Weld the seams, then find how firmly each point follows the waistcoat and smooth that over the cloth, so no single point is left behind as a spike.
   const n = bp.count, near = new Int32Array(n).fill(-1), at = new Map<string, number>(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round((bp.getX(i) / u) * 4000)},${Math.round((bp.getY(i) / u) * 4000)},${Math.round((bp.getZ(i) / u) * 4000)}`; if (!at.has(q)) at.set(q, i); id[i] = at.get(q)!; }
@@ -454,7 +449,7 @@ function tuck(meshes: MeshDef[]) {
   for (let i = 0; i < n; i++) {
     const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2]; let b = -1, bd = (0.14 * u) ** 2; if (y > v0 - 0.02 * u && y < v1 + 0.02 * u) for (let k = 0; k < V; k += 3) { const a = VP[k] - x, e = VP[k + 1] - y, f = VP[k + 2] - z, d = a * a + e * e + f * f; if (d < bd) { bd = d; b = k / 3; } }
     let k = 0; if (b >= 0) { const d = Math.sqrt(bd) / u, out = ((vp.getX(b) - x) * vn.getX(b) + (vp.getY(b) - y) * vn.getY(b) + (vp.getZ(b) - z) * vn.getZ(b)) / u, inside = out > -0.002, f = inside ? 1 - (d - 0.045) / 0.03 : 1 - d / 0.03; k = Math.min(1, Math.max(0, f)); }
-    near[i] = b; const hem = Math.min(1, Math.max(0, ((y - v0) / (v1 - v0) - 0.4) / 0.2)); /* only chest and shoulders */ K[i] = k * hem; if (b >= 0) back[i] = hem * Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) * Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04));
+    near[i] = b; const hem = Math.min(1, Math.max(0, ((y - v0) / (v1 - v0) - 0.4) / 0.2)); /* only chest and shoulders */ K[i] = k * hem; if (b >= 0) back[i] = hem * Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) * Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04)) * Math.min(1, Math.max(0, 1 - (y - VP[b * 3 + 1]) / u / 0.012)); /* not the collar, which stands above it */
   }
   for (let t = 0; t < 5; t++) { const a = new Float32Array(n), c = new Float32Array(n); for (let e = 0; e < links.length; e += 2) { const p = links[e], q = links[e + 1]; a[p] += K[q]; c[p]++; a[q] += K[p]; c[q]++; } const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = c[id[i]] ? 0.4 * K[id[i]] + (0.6 * a[id[i]]) / c[id[i]] : K[id[i]]; K = o; }
   for (let i = 0; i < n; i++) {

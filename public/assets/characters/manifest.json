@@ -452,6 +452,45 @@
     "triangles": 0,
     "sizeKB": 17
    }
+  },
+  "b_coat": {
+   "file": "b_coat.glb",
+   "triangles": 64,
+   "height": 0,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 23,
+   "lod1": {
+    "file": "b_coat_lod1.glb",
+    "triangles": 64,
+    "sizeKB": 23
+   }
+  },
+  "b_chapan": {
+   "file": "b_chapan.glb",
+   "triangles": 64,
+   "height": 0,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 23,
+   "lod1": {
+    "file": "b_chapan_lod1.glb",
+    "triangles": 64,
+    "sizeKB": 23
+   }
+  },
+  "g_dark": {
+   "file": "g_dark.glb",
+   "triangles": 768,
+   "height": 0,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 27,
+   "lod1": {
+    "file": "g_dark_lod1.glb",
+    "triangles": 0,
+    "sizeKB": 17
+   }
   }
  },
  "animations": {

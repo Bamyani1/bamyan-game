@@ -19,7 +19,7 @@ for n in coat chapan; do node "$D/smooth.mjs" "$A/c_$n.glb" c_${n}_coat; done
 # The backs of the waistcoats: seams, yoke, strap and buckle; and the fold of Jan's scarf that stuck out at the nape
 for n in hero man_b man_c elder_man looter_a boy; do node "$D/open.mjs" "$A/$n.glb" "$WORK/v_$n"; V=$WORK/v_$n; py back "$V.json" ${n}_vest "${V}_vest_c.webp" "${V}_vest_n.webp" "$V.c.webp" "$V.n.webp" $([ $n = hero ] || echo 512); node "$D/tex.mjs" "$A/$n.glb" vest_c="$V.c.webp" vest_n="$V.n.webp"; done
 node "$D/relax.mjs" "$A/hero.glb" _cowl -0.057 0.652 -0.144 0.045
-# The armholes lie on the shoulder
+# The armholes lie on the shoulder. A new run comes out up to 2 cm different from the files in the game and can leave thin slits on Jan: look at him afterwards
 for n in hero man_b man_c elder_man looter_a boy; do node "$D/pose.mjs" $n "$S/$n.pose.json"; py armhole "$S/$n.pose.json" $n "$S/$n.arm.json"; node "$D/skin.mjs" "$A/$n.glb" "$S/$n.arm.json" _vest; done
 # Jan's head: an even skin, the painted cap of hair lower, softer shade; then his hair is grown again
 node "$D/open.mjs" "$A/hero.glb" "$O/hero"; python3 -I "$D/seam.py" "$O/hero.json" _body "$O/hero_body_c.webp" "$O/hero_b.webp" 1920,1200,1992,1335 1505,1200,1540,1262 50,1150,135,1310 505,1150,550,1310; node "$D/tex.mjs" "$A/hero.glb" body_c="$O/hero_b.webp"

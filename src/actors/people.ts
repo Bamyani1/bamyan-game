@@ -56,6 +56,17 @@ export const FOLK = {
   nurse: be(89, 'woman_b', 'The nurse', { m: 'w_mother+c_dress2', shirt: 0x5f8f9a, legs: 0x4a4448, wrap: 0xf0ead8, age: 0.3, build: [1, 0.97] }, lady),
   postman: be(90, 'man_b', 'The postman', { m: 'man_a+c_coat~', shirt: 0xb9b2a2, legs: 0x33343a, over: 0x5f6f80, hat: 0x6d6f74, stubble: 0.4, age: 0.35, build: [1.01, 0.96] }, { idle: 'idle_look' }),
   oldherder: be(91, 'elder_man', 'The old shepherd', { m: 'h_old+c_coat', skin: 0xdcc4a8, shirt: 0x7c735c, legs: 0x7c735c, over: 0x6b5a45, hat: 0x8f8579, stubble: 0.9, age: 1, dust: 0.8, build: [0.95, 0.98] }, { ...old, hands: 1 }),
+  // Mazar-e Sharif, missions 15 to 18 (looks from 1000 on): the long striped coat of the north, the work clothes of Kod-e Barq
+  /** bookseller, sixty: keeps two printers behind the school books; reads over his glasses */
+  kabir: be(1001, 'elder_man', 'Ustad Kabir', { m: 'h_dark+c_chapan+g_dark', shirt: 0xe8e2d4, legs: 0xe8e2d4, over: 0x34486a, hat: 0xd8cfbc, stubble: 0.9, age: 0.9, dust: 0.1, build: [0.97, 0.95] }, { ...old, stoop: 0.12, hands: 5 }),
+  /** follows the team with a small book and writes everything down: no ink on him, he must not be known */
+  writer: be(1002, 'man_b', 'The man with the book', { m: 'h_goatee+c_coat', shirt: 0x8a8272, legs: 0x4a4438, over: 0x5e4630, hat: 0x4a443c, stubble: 0.4, age: 0.35, dust: 0.15, build: [1.01, 0.9] }, { idle: 'idle_look', hands: 2, swing: 0.7, walk: 'walk_b' }),
+  /** Kaka's friend in the grain market: broad, loud, flour on his coat */
+  grain: be(1003, 'man_b', "Kaka's friend", { m: 'man_b+c_chapan', shirt: 0xe4dcc8, legs: 0xe4dcc8, over: 0x8a6a3a, hat: 0xc8b890, age: 0.6, dust: 0.5, build: [1, 1.13] }, { hands: 3, swing: 1 }),
+  /** night shift at Kod-e Barq: shares his bread with the new man */
+  worker: be(1004, 'man_c', 'Worker', { m: 'h_wool+c_plain~', knit: 0x2f3e55, shirt: 0x55524c, legs: 0x3a3c40, stubble: 0.8, age: 0.45, dust: 0.7, build: [1, 1.08] }, { hands: 4 }),
+  /** night shift at Kod-e Barq: his wife lies in the clinic that hangs on the great switch */
+  worker2: be(1005, 'man_a', 'Worker', { m: 'h_curly+c_coat~', shirt: 0x6e7278, legs: 0x33363c, over: 0x4a5560, skin: 0xe6d0be, stubble: 0.6, age: 0.3, dust: 0.6, build: [1.02, 0.97] }, { idle: 'idle_wait', swing: 0.9 }),
 };
 /** The Dark Army by rank, looks 40 to 59 and 92 to 96. No uniform: each man in the clothes he came in, from any province. */
 export const ARMY = {
@@ -80,22 +91,22 @@ export const ARMY = {
   ],
   /** the guard of every post: an ink pakol, a short soot coat */
   soldier: [
-    be(50, 'looter_a', 'Guard', { m: 'man_a+c_coat', shirt: 0x4c5048, legs: 0x57503f, over: SOOT, hat: INK, stubble: 0.9, age: 0.5, build: [1, 1.04] }),
-    be(51, 'looter_b', 'Guard', { m: 'man_c+c_coat', shirt: 0x7a6f58, legs: 0x45423a, over: SOOT, hat: INK, age: 0.3 }),
-    be(52, 'looter_a', 'Guard', { m: 'man_c+c_coat', shirt: 0x6a6048, legs: 0x6a6048, over: SOOT, hat: INK, stubble: 0.7, age: 0.35, build: [1, 1.06] }),
-    be(53, 'looter_b', 'Guard', { m: 'man_a+c_coat~', shirt: 0x5c666e, legs: 0x3a4a68, over: SOOT, hat: INK, stubble: 0.5, age: 0.15, build: [1.02, 0.96] }),
-    be(54, 'looter_a', 'Guard', { m: 'man_a+c_coat', shirt: 0x8a7f68, legs: 0x8a7f68, over: SOOT, hat: INK, stubble: 0.3, age: 0.3, build: [0.98, 1] }),
-    be(55, 'looter_b', 'Guard', { m: 'man_c+c_coat~', shirt: 0x55524c, legs: 0x3c3a36, over: SOOT, hat: INK, stubble: 0.8, age: 0.3, build: [1.03, 1.02] }),
-    be(56, 'looter_a', 'Guard', { m: 'man_a+c_coat', shirt: 0x6e6a5e, legs: 0x4a4436, over: SOOT, hat: INK, age: 0.45, build: [0.99, 1.03] }),
-    be(57, 'looter_b', 'Guard', { m: 'man_c+c_coat~', shirt: 0x4e5a52, legs: 0x2c3648, over: SOOT, hat: INK, stubble: 0.9, age: 0.35, build: [1.01, 1] }),
+    be(50, 'looter_a', 'Guard', { m: 'man_a+c_coat+b_coat', shirt: 0x4c5048, legs: 0x57503f, over: SOOT, hat: INK, stubble: 0.9, age: 0.5, build: [1, 1.04] }),
+    be(51, 'looter_b', 'Guard', { m: 'man_c+c_coat+b_coat', shirt: 0x7a6f58, legs: 0x45423a, over: SOOT, hat: INK, age: 0.3 }),
+    be(52, 'looter_a', 'Guard', { m: 'man_c+c_coat+b_coat', shirt: 0x6a6048, legs: 0x6a6048, over: SOOT, hat: INK, stubble: 0.7, age: 0.35, build: [1, 1.06] }),
+    be(53, 'looter_b', 'Guard', { m: 'man_a+c_coat+b_coat~', shirt: 0x5c666e, legs: 0x3a4a68, over: SOOT, hat: INK, stubble: 0.5, age: 0.15, build: [1.02, 0.96] }),
+    be(54, 'looter_a', 'Guard', { m: 'man_a+c_coat+b_coat', shirt: 0x8a7f68, legs: 0x8a7f68, over: SOOT, hat: INK, stubble: 0.3, age: 0.3, build: [0.98, 1] }),
+    be(55, 'looter_b', 'Guard', { m: 'man_c+c_coat+b_coat~', shirt: 0x55524c, legs: 0x3c3a36, over: SOOT, hat: INK, stubble: 0.8, age: 0.3, build: [1.03, 1.02] }),
+    be(56, 'looter_a', 'Guard', { m: 'man_a+c_coat+b_coat', shirt: 0x6e6a5e, legs: 0x4a4436, over: SOOT, hat: INK, age: 0.45, build: [0.99, 1.03] }),
+    be(57, 'looter_b', 'Guard', { m: 'man_c+c_coat+b_coat~', shirt: 0x4e5a52, legs: 0x2c3648, over: SOOT, hat: INK, stubble: 0.9, age: 0.35, build: [1.01, 1] }),
   ],
-  /** leads about ten: an ink turban, the ink shawl over one shoulder */
+  /** leads about ten: a long grey coat */
   sergeant: [
-    be(58, 'looter_a', 'Sergeant', { m: 'h_dark+man_c', shirt: 0xb0a48c, legs: 0xb0a48c, over: SOOT, wrap: INK, hat: INK_PALE, age: 0.6, build: [1.02, 1.08] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
-    be(59, 'looter_a', 'Sergeant', { m: 'h_turban+man_c', wrap: INK, hat: INK_PALE, over: SOOT, shirt: 0xa8a090, legs: 0xa8a090, stubble: 0.9, age: 0.55, build: [1, 1.05] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
+    be(58, 'looter_a', 'Sergeant', { m: 'man_c+c_chapan+b_chapan', shirt: 0x6a6048, legs: 0x4a4436, over: 0x74767a, hat: INK, age: 0.6, dust: 0.1, build: [1.02, 1.06] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
+    be(59, 'looter_a', 'Sergeant', { m: 'man_a+c_chapan+b_chapan', shirt: 0x55524c, legs: 0x3c3a36, over: 0x74767a, hat: INK, stubble: 0.9, age: 0.55, dust: 0.1, build: [1, 1.04] }, { idle: 'idle_b', hands: 1, swing: 0.7 }),
   ],
-  /** one in every garrison: a long soot coat, the telephone never far */
-  captain: [be(92, 'looter_a', 'The captain', { m: 'man_b+c_chapan', shirt: 0x5c5e64, legs: 0x4a4b50, over: SOOT, hat: INK, age: 0.65, dust: 0.05, build: [1.03, 1] }, calm)],
+  /** one in every garrison: the ink shawl of command over one shoulder, the telephone never far */
+  captain: [be(92, 'looter_a', 'The captain', { m: 'man_b+man_c', shirt: 0x5c5e64, legs: 0x4a4b50, over: SOOT, wrap: INK, hat: INK, age: 0.65, dust: 0.05, build: [1.03, 1] }, calm)],
   /** Sardar's own: all alike, clean, the same height, hands folded */
   escort: [93, 94, 95, 96].map((k, i) => be(k, 'looter_a', "Sardar's man", { m: `${['h_goatee', 'h_old', 'man_b', 'h_goatee'][i]}+elder_man`, shirt: 0xc8c8c4, legs: 0xc8c8c4, over: SOOT, hat: i === 2 ? INK : INK_PALE, age: 0.2, dust: 0, build: [1.04, 1] }, { idle: 'idle', hands: 2, swing: 0.5, walk: 'walk_b' })),
 };
