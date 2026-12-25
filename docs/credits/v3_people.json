@@ -12,7 +12,19 @@
     "Female_Adult_03",
     "Female_Adult_14",
     "Female_Child_02",
-    "Wood_Male_01"
+    "Wood_Male_01",
+    "Female_Adult_02",
+    "Female_Adult_05",
+    "Female_Adult_08",
+    "Female_Adult_11",
+    "Business_Female_04",
+    "Male_Adult_03",
+    "Male_Adult_13",
+    "Male_Adult_20",
+    "Business_Male_07",
+    "Military_Male_02",
+    "Pilot_Male_02",
+    "Police_Male_07"
    ],
    "animations": [
     "m_walk_neutral_03",
@@ -44,7 +56,7 @@
     "m_idle_scratch_head_01"
    ]
   },
-  "changes": "Heads put on the shared body, faces blended between avatars, scarves and dresses made pale for recolouring, new clothes (jacket, chapan, dress, baggy trousers), beards from strand cards."
+  "changes": "Heads put on the shared body, faces blended between avatars, scarves and dresses made pale for recolouring, new clothes (jacket, chapan, dress, baggy trousers), beards from strand cards. Twelve more faces laid over the same heads and shaped further (tools/characters/faces)."
  },
  {
   "source": "Own work",
