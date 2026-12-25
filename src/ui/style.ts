@@ -146,7 +146,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-sheet{position:absolute;background:${C.night};top:0;bottom:0;left:38rem;right:0;padding:3rem min(5rem,5vw) 2rem min(3.6rem,3.6vw);container-type:inline-size;overflow:auto;scrollbar-color:${C.ochre} transparent}
 .b-sheet h2{font:500 2.3rem/1.1 Kufi;margin:0 0 1rem}
 .b-row{display:grid;grid-template-columns:15rem minmax(12rem,24rem);align-items:center;gap:1.4rem;padding:.36rem 0;font-size:1.2rem}
-.b-row small{display:block;color:#c5b999;font-size:1.02rem;line-height:1.3}
+.b-mine .b-btn{margin:.2rem .6rem .2rem 0!important}.b-row small{display:block;color:#c5b999;font-size:1.02rem;line-height:1.3}
 .b-seg{display:flex;flex-wrap:wrap;gap:.35rem}
 #ui .b-seg button{padding:.4rem .95rem .45rem;box-shadow:inset 0 0 0 .1rem rgba(234,223,201,.4)}
 #ui .b-seg button[aria-checked=true]{background:${C.plaster};color:${C.soot};font-weight:700;box-shadow:none}
