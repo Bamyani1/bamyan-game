@@ -7,7 +7,6 @@ on:
     inputs:
       branch: { description: Branch or commit, required: true, default: next }
       command: { description: 'A script in tools/qa, pictures go to out/', required: true, default: "shot.mjs out/a.png 'qa&t=10' 5" }
-  push: { branches: [ma/project-thread-m6w0ob], paths: [.github/workflows/mac.yml] }
 permissions: { contents: read }
 jobs:
   mac:

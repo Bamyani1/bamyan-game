@@ -1,9 +1,8 @@
-# Plays missions on GitHub's free computers, each on its own, up to 20 at a time. Start it with tools/qa/cloud.mjs.
+# Plays missions on GitHub's free computers, each on its own, 20 at a time; GitHub gives the whole account 40. Start it with tools/qa/cloud.mjs.
 # Nothing is drawn (BLIND=1): this proves the rules of a mission, never its looks or its speed.
 name: replay
 run-name: "${{ inputs.branch || github.ref_name }}: ${{ inputs.missions || 'dust' }}"
 on:
-  push: { branches: [ma/project-thread-m6w0ob], paths: [.github/workflows/replay.yml] }
   workflow_dispatch:
     inputs:
       branch: { description: Branch or commit to test, required: true, default: next }
@@ -40,7 +39,7 @@ jobs:
     name: ${{ matrix.job }}
     runs-on: ubuntu-24.04-arm # loads the game twice as fast as ubuntu-latest, 86 s against 160
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ needs.plan.outputs.sha }}' }
