@@ -1,0 +1,38 @@
+{
+  "about": "Main streets of the Herat story (missions 23 to 29), chosen on 25 Dec 2026. The places are those of the mission plan.",
+  "streets": [
+    {"id": "R1", "show_en": "Molawi Street", "show_fa": "خیابان مولوی", "missions": "23 25 29", "via": [[34.33385, 62.1907], [34.3402, 62.19058], [34.3449, 62.1907], [34.34835, 62.19078]]},
+    {"id": "R2", "show_en": "Ibn Sina Street", "show_fa": "خیابان ابن سینا", "missions": "23 25 29", "via": [[34.34025, 62.1826], [34.3402, 62.19058]]},
+    {"id": "R3", "show_en": "Coppersmiths Bazaar", "show_fa": "بازار مسگرها", "missions": "23", "via": [[34.3402, 62.19058], [34.34045, 62.1991]]},
+    {"id": "R4", "show_en": "Round the Friday Mosque", "show_fa": "گرد مسجد جامع", "missions": "23, seen", "via": [[34.3432, 62.1907], [34.3431, 62.19452], [34.34375, 62.19452], [34.34377, 62.19905]]},
+    {"id": "R4b", "show_en": "Friday Mosque South Road", "show_fa": "جاده جنوبی مسجد جامع", "missions": "23, seen", "via": [[34.3431, 62.19452], [34.34243, 62.19452], [34.34245, 62.19905]]},
+    {"id": "R5", "show_en": "Round the Citadel", "show_fa": "گرد ارگ", "missions": "24 25 29", "via": [[34.34825, 62.18585], [34.34555, 62.18745], [34.34485, 62.18955], [34.3449, 62.1907]]},
+    {"id": "R6", "show_en": "Malik Gate to Cinema Square", "show_fa": "دروازه ملک تا چوک سینما", "missions": "24 26", "via": [[34.34825, 62.18585], [34.3484, 62.19078], [34.34855, 62.1954], [34.34865, 62.199]]},
+    {"id": "R7", "show_en": "Shahzadagan Boulevard", "show_fa": "بلوار شاهزادگان", "missions": "seen", "via": [[34.34825, 62.18585], [34.3565, 62.18637], [34.3596, 62.18605]]},
+    {"id": "R8", "show_en": "East side of the old city", "show_fa": "شرق شهر کهنه", "missions": "free play", "via": [[34.34865, 62.199], [34.34045, 62.1991], [34.3342, 62.1993]]},
+    {"id": "R9", "show_en": "Sayfi Herawi Boulevard", "show_fa": "بلوار سیفی هروی", "missions": "23", "via": [[34.3338, 62.18275], [34.33385, 62.1907], [34.3341, 62.1993]]},
+    {"id": "R10", "show_en": "Sanayi Boulevard", "show_fa": "بلوار سنایی", "missions": "23 25", "via": [[34.3338, 62.18275], [34.34025, 62.1826], [34.348, 62.182]]},
+    {"id": "R11", "show_en": "Road to Takht-e Safar", "show_fa": "راه تخت سفر", "missions": "26", "via": [[34.34865, 62.199], [34.3552, 62.2006], [34.3599, 62.2068], [34.3643, 62.2115], [34.36845, 62.21508], [34.37189, 62.21222], [34.37405, 62.22007], [34.3733, 62.22128], [34.37429, 62.22297], [34.37531, 62.22423]]},
+    {"id": "R12", "show_en": "Qandahar Gate Road", "show_fa": "جاده دروازه قندهار", "missions": "23", "via": [[34.33385, 62.1907], [34.3277, 62.19107], [34.3256, 62.1911]]}
+  ],
+  "places": [
+    {"id": "P1", "tags": {"place": "square"}, "what": "Qandahar Gate, start of the street into the old city", "at": [34.3339, 62.19081], "radius": 120, "missions": "23", "show_en": "Qandahar Gate", "show_fa": "دروازه قندهار"},
+    {"id": "P2", "what": "Molawi Street from the gate to the crossing: four gaps of sun where lanes open", "at": [34.33694, 62.1907], "radius": 340, "missions": "23", "sure": "map; which lanes give the gaps is open", "rule": "level full"},
+    {"id": "P3", "tags": {"place": "square"}, "what": "Crossing Chahar Suq and the cistern with its dome", "at": [34.33992, 62.19052], "radius": 120, "missions": "23 25", "sure": "map; cistern 34.339928 62.190524", "rule": "inside: no shot", "show_en": "Chahar Suq", "show_fa": "چهارسو"},
+    {"id": "P4", "tags": {"amenity": "marketplace"}, "what": "Coppersmiths bazaar, cloths over the lane", "at": [34.3403, 62.1948], "radius": 250, "missions": "23", "rule": "level full", "show_en": "Coppersmiths", "show_fa": "بازار مسگرها"},
+    {"id": "P5", "tags": {"craft": "glass"}, "what": "Glass workshop of Golnar, yard, store of panes", "at": [34.34722, 62.18667], "radius": 80, "missions": "24", "sure": "a mapped house, chosen by the planner", "show_en": "Blue Glass", "show_fa": "شیشه آبی"},
+    {"id": "P6", "what": "High room on Ibn Sina Street, 424 m from the crossing", "at": [34.3401, 62.18591], "radius": 30, "missions": "25 29", "sure": "a mapped house, chosen by the planner", "rule": "needs a free line of sight to P3"},
+    {"id": "P7", "what": "Big block of joined roofs, 9 ha; corners -1091 2099 and -577 2477", "at": [34.34192, 62.18771], "radius": 320, "missions": "23 29", "sure": "measured: gaps under 2.5 m", "rule": "must be walkable from roof to roof"},
+    {"id": "P8", "what": "Foot of the citadel, end of the water channel", "at": [34.34529, 62.19066], "radius": 60, "missions": "25", "sure": "map; channel invented"},
+    {"id": "P9", "tags": {"historic": "castle"}, "what": "Citadel", "at": [34.3461, 62.1884], "radius": 200, "missions": "24 29", "rule": "landmark, never damaged", "show_en": "The Citadel", "show_fa": "ارگ هرات"},
+    {"id": "P10", "tags": {"amenity": "place_of_worship"}, "what": "Friday mosque and its garden", "at": [34.3431, 62.1968], "radius": 220, "missions": "seen", "rule": "place of peace", "show_en": "Friday Mosque", "show_fa": "مسجد جامع"},
+    {"id": "P11", "tags": {"historic": "monument"}, "what": "Minarets", "at": [34.3587, 62.18601], "radius": 200, "missions": "seen", "rule": "fragile: no gun, no truck", "show_en": "The Minarets", "show_fa": "منارها"},
+    {"id": "P12", "tags": {"leisure": "park"}, "what": "Takht-e Safar: steps, park, concrete pigeon at the foot", "at": [34.3718, 62.2221], "radius": 260, "missions": "26", "show_en": "Takht-e Safar", "show_fa": "تخت سفر"},
+    {"id": "P13", "what": "Pool on the hill", "at": [34.3733, 62.2229], "radius": 60, "missions": "26"},
+    {"id": "P14", "what": "Ridge with the last mast, about 1054 m", "at": [34.3745, 62.224], "radius": 120, "missions": "26", "sure": "height model; mast invented"},
+    {"id": "P15", "what": "Small power station", "at": [34.373, 62.2299], "radius": 60, "missions": "26", "rule": "nameless, called power station"},
+    {"id": "P16", "tags": {"place": "square"}, "what": "Malik Gate", "at": [34.34825, 62.18595], "radius": 110, "missions": "24", "show_en": "Malik Gate", "show_fa": "دروازه ملک"},
+    {"id": "P17", "tags": {"place": "square"}, "what": "Iraq Gate", "at": [34.34025, 62.18245], "radius": 110, "missions": "23 25", "show_en": "Iraq Gate", "show_fa": "دروازه عراق"},
+    {"id": "P18", "tags": {"place": "square"}, "what": "Khush Gate", "at": [34.34045, 62.1992], "radius": 110, "missions": "23", "show_en": "Khush Gate", "show_fa": "دروازه خوش"}
+  ]
+}

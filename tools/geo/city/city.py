@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(1, str
 import numpy as np
 from scipy.ndimage import maximum_filter
 from scipy.spatial import cKDTree
-import above, fetch, ground, houses, kinds, lines, names, sky
+import above, fetch, ground, grounds, houses, kinds, lines, names, rails, sky
 from frame import load
 from valley import eyes, light, pack, put
 from valley_base import mark_far
@@ -30,9 +30,9 @@ def trees(g: object, raw: Path, H: np.ndarray, R: list[dict], P: np.ndarray) -> 
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("work", type=Path); a.add_argument("out", type=Path); a.add_argument("--bamyan", action="store_true"); a = a.parse_args()
     city, g = load(a.name, a.bamyan); raw = a.work / "raw"; fetch.fetch(raw, city, g.degrees(700)); year = city["above"]["year"]; sky.seasons(raw, year, g.degrees(700)); (w, e), (n, s) = g.lonlat(np.array([-FH, FH]), np.array([-FH, FH])); sky.wide(raw, year, (float(w), float(s), float(e), float(n)), FR - 1, *([city["above"]["wide"]] if "wide" in city["above"] else [])); town = Town(a.out) if a.bamyan else None; first = len(town.J["nodes"]) if town else 0; D = a.out / a.name; D.mkdir(parents=True, exist_ok=True)
-    P, tag = houses.outlines(g, raw); R, N = lines.roads(g, raw, P, first, names.ways(a.name)); [r.update(w=city["widths"][r["name"]]) for r in R if r["name"] in city.get("widths", {})]; W = lines.rivers(g, raw); B = lines.bridges(R, W); wall = lines.walls(g, raw); P = houses.clear(P, R, W); kinds.kinds(g, a.name, P, tag, R); say("outlines clear")
+    by_hand = grounds.places(a.name, g); P, tag = houses.outlines(g, raw); grounds.houses(by_hand, P, tag); R, N = grounds.ways(by_hand, *lines.roads(g, raw, P, first, names.ways(a.name)), first); [r.update(w=city["widths"][r["name"]]) for r in R if r["name"] in city.get("widths", {})]; W = lines.rivers(g, raw); B = lines.bridges(R, W); wall = grounds.walls(by_hand, lines.walls(g, raw)); P = houses.clear(P, R, W); kinds.kinds(g, a.name, P, tag, R); say("outlines clear")
     ring = [np.array(q.exterior.coords) for q in P if q is not None]; built = blur(raster(g, ring).astype(F32), 5); dem = ground.Dem(g, raw); f0 = ground.far_ground(g, dem); far = Far(f0, town) if town else ground.Lone(f0); H = ground.bare(g, dem, blur(built, 12))
-    H = ground.shape(g, H, far, R, N, first, W, B); W += ground.lakes(g, H, lines.lakes(g, raw)); gz, gx = np.gradient(blur(H, 6), C); A = houses.houses(g, P, tag, H, np.hypot(gx, gz)); L = above.cover(g, raw, H, R, W, ring, built); T_ = trees(g, raw, H, R, ring)
+    H = ground.shape(g, H, far, R, N, first, W, B); grounds.even(by_hand, g, H, R); track = rails.rails(g, raw, H, R, city.get("embankment", 0.)); W += ground.lakes(g, H, lines.lakes(g, raw)); gz, gx = np.gradient(blur(H, 6), C); A = houses.houses(g, P, tag, H, np.hypot(gx, gz)); L = above.cover(g, raw, H, R, W, ring, built, by_hand); T_ = trees(g, raw, H, R, ring); T_ = T_[~grounds.inside(by_hand, T_[:, 0], T_[:, 1])]
     see = eyes(g, dict(roads=R, rivers=[dict(p=r["p"].ravel()) for r in W]), H, far.f)
     cm = np.rint(H.astype(np.float64) * 100).astype(np.int64); q = [np.array(b["p"]).reshape(-1, 2) for b in A]; mid = np.array([p.mean(0) for p in q]); where = np.floor((mid - [g.wx, g.wz]) / 1024).astype(int) + [g.i0, g.k0]; reach = np.array([[*p.min(0), *p.max(0)] for p in q]); SHARE.update(f=lambda t: pack(g, t, cm, L, T_, A, where, reach), far=lambda _: mark_far(f0, see, g.tiles)); done, size = {}, []
     with get_context("fork").Pool() as pool:
@@ -40,7 +40,7 @@ def main() -> None:
         for t, (b, v, mine) in zip(g.tiles, pool.imap(tile, g.tiles)): put(D / f"{t[0]}_{t[1]}.bin", b); done[t] = (v, mine); size.append(len(b))
         f1 = f1.get()
     say("far ground that can be seen", (f1 & 1).mean().round(3)); put(D / "far_height.bin", f1.astype("<u2").tobytes())
-    J = dict(city=a.name, frame=dict(lat=g.la, lon=g.lo, base=city["base"]), tiles=[done[t][0] for t in sorted(done)], nodes=N, roads=[{k: r[k] for k in ("cls", "w", "paved", "oneway", "name", "en", "a", "b", "p") if k != "en" or r[k]} for r in R], rivers=[dict(w=r["w"], p=r["p"].round(2).ravel().tolist(), y=r["y"]) | ({"jui": 1} if "jui" in r else {}) for r in W], bridges=B, points=[], walls=wall, places=names.places(a.name, g))
+    J = dict(city=a.name, frame=dict(lat=g.la, lon=g.lo, base=city["base"]), tiles=[done[t][0] for t in sorted(done)], nodes=N, roads=[{k: r[k] for k in ("cls", "w", "paved", "oneway", "name", "en", "a", "b", "p") if k != "en" or r[k]} for r in R], rivers=[dict(w=r["w"], p=r["p"].round(2).ravel().tolist(), y=r["y"]) | ({"jui": 1} if "jui" in r else {}) for r in W], bridges=B, points=[], walls=wall, places=names.places(a.name, g)) | {k: v for k, v in (("rails", track), ("poles", rails.poles(g, raw, H))) if v}
     above.far_picture(raw).save(D / "far_color.jpg", quality=88); put(D / "light.bin", light(g, done, cm, A, where)); put(D / "valley.json", json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode()); say("tiles", len(size), "MB", round(sum(size) / 1e6, 1), "largest kB", max(size) // 1000, "light kB", (D / "light.bin").stat().st_size // 1000, "json kB", (D / "valley.json").stat().st_size // 1000)
     n = np.array([(where == t).all(1).sum() for t in g.tiles]); say("houses in a tile: mean", n.mean().round(), "most", n.max(), "at", g.tiles[int(n.argmax())])
 

@@ -1,0 +1,10 @@
+layer,ids,name,name_en,name_fa,action,category,reason,suggested_en,suggested_fa
+road,way/154802021 way/224492974 way/793845148 way/793845150 way/793845151 way/793845153,شاهراه مالان,sharah malan,,show,geography,,Malan Highway,شاهراه مالان
+road,way/154802011,جاده پل مالان - پل پشتون,,,replace,community_identity,,Riverside Road,جاده لب دریا
+road,way/1330237942 way/1548117949,خیابان فکری سلجوقی,Fekri Saljuqi Street,,care,historic,,Fekri Saljuqi Street,خیابان فکری سلجوقی
+road,way/610375161,زیارتجاه,,,show,geography,,Ziyaratjah Road,جاده زیارتجاه
+road,way/740929509,سرک از شادمنه الی خواجه سرمه,,,hide,junk,,,
+road,way/793845152,سرک از پل مالان الی بازار چه,,,show,geography,,Pul-e Malan Road,جاده پل مالان
+road,way/154802022 way/793845149,زیارتجا,,,show,geography,,Ziyaratjah Road,جاده زیارتجاه
+road,way/793845154,میدان معانی هروی,midan moani nparvi,,care,historic,,Maani Herawi Square,چوک معانی هروی
+road,way/580620491,جاده زیارتگاه- ناگهان,,,show,geography,,Ziyaratjah Road,جاده زیارتجاه
