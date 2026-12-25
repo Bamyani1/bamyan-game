@@ -3,7 +3,7 @@ import type { Person } from '../actors/person';
 import type { Rig } from '../actors/rig';
 import { SOLID } from '../core/physics';
 import type { Pair } from '../core/read';
-import type { V3, Vehicle } from '../core/types';
+import type { Game, V3, Vehicle } from '../core/types';
 import { onRoad } from '../game/kit';
 import type { Run } from '../game/run';
 import { mount } from '../game/sangar/props';
@@ -28,6 +28,9 @@ const flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z), wrap = (w: number) =
 /** The bullets of the heavy gun, gentler than they are: one lives through a few of them. */
 const GUN: Gun = { ...GUNS.dshk, damage: 15, zones: [1.6, 1, 0.9, 0.7], range: 170 };
 const WARN = 1.6, SHOTS = 13, SIGHT = 80, HIGH = 1.12, /** where he stands behind the gun, and how high the plate reaches */ STAND = -1.02, PLATE = { z: 0.35, w: 0.39, from: -0.29, to: 0.33 };
+
+/** Has a pickup room here, along the road and as far as it needs to brake? Walls and sandbags are in its way. */
+export const room = (g: Game, r: P2 & { y: number; yaw: number }) => [-0.95, 0, 0.95].every((m) => { const s = sin(r.yaw), k = cos(r.yaw), d = V(s, 0, k); return [0.55, 1.2].every((h) => !g.physics.raycast(V(r.x + k * m - s * 8, g.world.heightAt(r.x + k * m - s * 8, r.z - s * m - k * 8) + h, r.z - s * m - k * 8), d, 16, SOLID)); });
 
 export class GunTruck implements Fighter {
   readonly id: string; side = 'them' as const; readonly car: Vehicle; readonly gunner: Person; readonly velocity = V(); readonly lit = 1; safe = 0; fate: Fate | null = null; mode: 'come' | 'hold' | 'done' = 'come';
@@ -60,7 +63,7 @@ export class GunTruck implements Fighter {
   // ---- driving ----
   /** On the road, 12 to 26 m from him, where nothing stands in between, and rather not where it was before. */
   private place(from: P2 = this.car.position): P2 {
-    const g = this.m.g, k = this.known; let best: P2 = from, s = -1e9; for (let i = 0; i < 12; i++) { const w = (i / 12) * 2 * PI, l = i % 2 ? 15 : 25, r = onRoad(g, k.x + sin(w) * l, k.z + cos(w) * l, 5, 45), d = flat(r, k); if (d < 9) continue; a.set(r.x, r.y + 2.3, r.z); b.copy(k).setY(k.y + 1.2).sub(a); const L = b.length(), v = -abs(d - 20) * 0.2 - flat(from, r) * 0.03 - this.been.filter((q) => flat(q, r) < 7).length * 5 + (g.physics.raycast(a, b.divideScalar(L), L - 0.5, SOLID) ? 0 : 9); if (v > s) { s = v; best = { x: r.x, z: r.z }; } }
+    const g = this.m.g, k = this.known; let best: P2 = from, s = -1e9; for (let i = 0; i < 12; i++) { const w = (i / 12) * 2 * PI, l = i % 2 ? 15 : 25, r = onRoad(g, k.x + sin(w) * l, k.z + cos(w) * l, 5, 45), d = flat(r, k); if (d < 9 || !room(g, r)) continue; a.set(r.x, r.y + 2.3, r.z); b.copy(k).setY(k.y + 1.2).sub(a); const L = b.length(), v = -abs(d - 20) * 0.2 - flat(from, r) * 0.03 - this.been.filter((q) => flat(q, r) < 7).length * 5 + (g.physics.raycast(a, b.divideScalar(L), L - 0.5, SOLID) ? 0 : 9); if (v > s) { s = v; best = { x: r.x, z: r.z }; } }
     if (s < -1e8) { const r = onRoad(g, k.x, k.z, 5, 160); best = { x: r.x, z: r.z }; } this.been.push(best); return best;
   }
   private way(s: P2, e: P2) { const g = this.m.g, H = g.world, p = g.vehicles.route(V(s.x, H.heightAt(s.x, s.z), s.z), V(e.x, H.heightAt(e.x, e.z), e.z)); return p?.length > 1 ? p : ([[s.x, s.z], [e.x, e.z]] as [number, number][]); }
@@ -77,7 +80,7 @@ export class GunTruck implements Fighter {
   // ---- each frame ----
   update(dt: number) {
     if (dt <= 0 || this.fate || this.mode === 'done') return; const g = this.war.g, v = this.car; if (v.dead) return this.burn(); if (this.still) { this.warn = -1; this.left = 0; this.rest = max(this.rest, 1.5); return; } this.t += dt; this.kick *= exp(-16 * dt); if ((this.eyeT -= dt) <= 0) { this.eyeT = 0.12; this.look(); } const R = minds(g).rules, f = this.sees;
-    if (this.mode === 'come') { const l = flat(v.position, this.goal!); if (l < 5 || (f && !this.firm && flat(v.position, f.position) < 40 && this.t > 1.5) || (this.t > 4 && abs(v.speed) < 0.3 && l < 30) || this.t > 60) { v.setAi({ mode: 'park' }); this.mode = 'hold'; this.moveT = 11; this.firm = null; } }
+    if (this.mode === 'come') { const l = flat(v.position, this.goal!); if (l < (this.firm ? 3 : 5) || (f && !this.firm && flat(v.position, f.position) < 40 && this.t > 1.5) || (this.t > 4 && abs(v.speed) < 0.3 && l < 30) || this.t > 60) { v.setAi({ mode: 'park' }); this.mode = 'hold'; this.moveT = 11; this.firm = null; } }
     else if ((this.moveT -= dt) < 0 && !f && this.warn < 0 && this.left <= 0) { this.moveT = 9; const to = this.place(); if (flat(to, v.position) > 9) this.drive(to, 6.5); }
     /* the barrel follows slower than he can run */ const T = this.warn >= 0 || this.left > 0 ? 1.4 : 3.4; a.copy(this.known); a.y += f?.crouching ? 0.75 : 1.1; this.aim.lerp(a, 1 - exp(-T * dt)); this.o.getWorldPosition(b); b.y += HIGH; const wy = atan2(this.aim.x - b.x, this.aim.z - b.z), wp = atan2(this.aim.y - b.y, max(2, flat(this.aim, b))); this.yaw0 = wrap(this.yaw0 + clamp(wrap(wy - this.yaw0), -1.7 * dt, 1.7 * dt)); this.pitch += (clamp(wp, -0.5, 0.45) - this.pitch) * min(1, dt * 6); this.head.rotation.set(-this.pitch, this.yaw0 - v.yaw, 0, 'YXZ'); if (this.gun) this.gun.o.position.z = -0.022 * this.kick;
     this.duck += ((this.open ? 0 : 1) - this.duck) * (1 - exp(-7 * dt)); this.rest -= dt; const on = abs(wrap(wy - this.yaw0)) < 0.16, fresh = g.time - this.knownT < 5;

@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { combat } from '../../combat';
 import { bar, Thing } from '../../combat/thing';
+import { room } from '../../combat/truck';
 import type { Game } from '../../core/types';
 import { onRoad } from '../kit';
 import type { Run } from '../run';
@@ -9,8 +10,8 @@ import { DO } from './missions/02_latif/words';
 type V3 = THREE.Vector3;
 /** Metres around the bottle that its bang reaches. */
 export const BANG = 7.5;
-/** Where on the road the gun truck stops when he is at `k`. */
-export const stopFor = (g: Game, k: { x: number; z: number }) => { const r = onRoad(g, k.x + 24, k.z, 5, 70); return { x: r.x, z: r.z }; };
+/** Where on the road the gun truck stops when he is at `k`: to the east of him, where it has room. */
+export const stopFor = (g: Game, k: { x: number; z: number }) => { const l = [24, 28, 20, 32, 36, 16, 40].map((d) => onRoad(g, k.x + d, k.z, 5, 70)), r = l.find((q) => room(g, q)) ?? l[0]; return { x: r.x, z: r.z }; };
 const a = V(), b = V();
 /** A gas bottle from the bolani stall. A bullet does the rest. */
 export class Bottle {

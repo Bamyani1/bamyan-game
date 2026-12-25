@@ -38,7 +38,7 @@ export class Shooter implements Cross {
     let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 })), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; this.g.engine.adopt(m.o); w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
-  draw(w: Own | null) { if (w === this.now && !this.next) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
+  draw(w: Own | null) { if (w === this.now && !this.swap) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
   /** The next in the row. */ turn(by = 1) { if (this.own.length < 2) return; const i = this.own.indexOf(this.next ?? this.now!); this.draw(this.own[(i + by + this.own.length) % this.own.length]); }
   /** Without guns again: for the end of a mission. */
   clear() { for (const w of this.own) w.held.o.removeFromParent(); this.own = []; this.now = this.next = null; this.onShot = null; this.away(); const P = this.P; if (P.arms === this) P.arms = null; P.gun = null; this.g.input.use = ''; }
