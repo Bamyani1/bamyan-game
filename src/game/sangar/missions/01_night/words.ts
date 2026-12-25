@@ -1,10 +1,12 @@
 import type { Pair } from '../../../../core/read';
+import type { Said } from '../../../run';
 import { MATE, N, TAKEN, THEM, type Line } from '../../words';
 /** All that is spoken and shown on the night they came. English and Dari say the same. */
 const L = MATE.name, LP = `${L} (phone)`;
 export const WOLF = { name: 'Gorgak', dari: 'گرگک' };
 export const MISSION: { title: string; dari: string; sub: Pair } = { title: 'The Night They Came', dari: 'شبی که آمدند', sub: [`Past midnight. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in the valley`, `شب از نیم گذشته. ${THEM.dari} به دره رسیده`] };
 export const HINT: Pair = [`${L} calls after midnight: ${THEM.group} is at his gate.`, `${MATE.dari} بعد از نیم‌شب زنگ می‌زند: ${THEM.dari} پیش دروازه‌اش است.`];
+export const WHY: Pair = [`${L} and his brother ${TAKEN.name} are in danger. Jan must reach their house before the soldiers take ${TAKEN.name}.`, `${MATE.dari} و برادرش ${TAKEN.dari} در خطر استند. جان باید پیش از آن که عسکرها ${TAKEN.dari} را ببرند، به خانه‌شان برسد.`];
 /** On the telephone, while he runs. */
 export const CALL = [
   [LP, `Jan! Wake up. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in the town. They are at our gate!`, `جان! بیدار شو. ${THEM.dari} به شهر آمده. پیش دروازه ما استند!`, 4.6],
@@ -61,19 +63,38 @@ export const TAKE = {
 /** The night in one line, and then the leap to the next mission. */
 export const END: Line = ['', `${TAKEN.name} is taken. ${WOLF.name} is hurt and gone.`, `${TAKEN.dari} را بردند. ${WOLF.dari} زخمی شد و رفت.`, 4];
 export const LATER: Line = ['', 'Eleven nights later', 'یازده شب بعد', 3.6];
+/** Each goal: what to do, how, and what Jan Mohsen says when the player does not get on. */
+type Goal = [what: Pair, how: Pair, nudge?: Said];
+const BRIDGE: Pair = ['Go to the west bridge', 'به پل غربی برو'], HOME: Pair = [`Go to ${L}'s house`, `به خانه ${MATE.dari} برو`];
 export const GOAL = {
-  yard: [['Go to the west bridge', 'به پل غربی برو'], ['W A S D to move, mouse to look. The gate is in front of you', 'با {W}{A}{S}{D} برو، با ماوس ببین. دروازه پیش رویت است']],
-  run: [['Go to the west bridge', 'به پل غربی برو'], ['Hold Shift to run', '{Shift} را محکم بگیر و بدو']],
-  corner: [['Go to the west bridge', 'به پل غربی برو'], ['The main road is behind these houses', 'سرک عمومی پشت این خانه‌هاست']],
-  trucks: [['Let the trucks pass', 'بگذار موترها تیر شوند'], ['Stay behind the corner. C to get down', 'پشت کنج بمان. با {C} خم شو']],
-  road: [['Go to the west bridge', 'به پل غربی برو'], ['Cross the road', 'از سرک بگذر']],
-  send: [[`Send ${WOLF.name} to the bridge`, `${WOLF.dari} را طرف پل روان کن`], ['Press E. He barks, and the light turns to him', '{E} را بزن. او عو می‌زند و چراغ طرفش دور می‌خورد']],
-  wait: [['Wait for his bark', 'منتظر عوعو او باش'], ['Stay low until the light turns away', 'تا دور خوردن چراغ خم بمان']],
-  river: [['Get across the river', 'از دریا بگذر'], ['Now! Wade through to the other bank', 'حالا! از بین آب آن طرف برو']],
-  bazaar: [[`Go to ${L}'s house`, `به خانه ${MATE.dari} برو`], ['Through the bazaar. Keep away from the flames', 'از بین بازار. از آتش دور باش']],
-  beam: [['Help Haji Murad', 'حاجی مراد را کمک کن'], ['Go to him and press E to lift the beam', 'پیشش برو و با {E} دستک را بالا کن']],
-  gate: [['Stop the two men at the gate', 'دو نفر پیش دروازه را ایستاد کن'], ['C to creep, E from behind. Left click hits, right click guards', 'با {C} آهسته برو، از پشت {E}. {Click} می‌زند، {RightClick} دفاع می‌کند']],
-} satisfies Record<string, [Pair, Pair]>;
+  yard: [BRIDGE, ['Out through the yard gate', 'از دروازه حویلی بیرون شو'], [N, 'The gate is open. We must go now.', 'دروازه باز است. باید همین حالا برویم.']],
+  run: [BRIDGE, [`${L} lives on the other side of the river`, `${MATE.dari} آن طرف دریا زندگی می‌کند`], [N, 'Round the house and down through the fields.', 'از کنار خانه دور بخوریم و از بین زمین‌ها پایین برویم.']],
+  corner: [BRIDGE, ['The main road is behind these houses', 'سرک عمومی پشت این خانه‌هاست'], [N, 'Between the houses, to the road.', 'از بین خانه‌ها، طرف سرک.']],
+  trucks: [['Let the trucks pass', 'بگذار موترها تیر شوند'], ['Stay behind the corner', 'پشت کنج بمان'], [N, 'Down, behind the corner. They must not see us.', 'خم شو، پشت کنج. نباید ما را ببینند.']],
+  road: [BRIDGE, ['Cross the road', 'از سرک بگذر'], [N, 'Over the road, then along the river.', 'از سرک بگذریم، بعد کنار دریا.']],
+  send: [[`Send ${WOLF.name} to the bridge`, `${WOLF.dari} را طرف پل روان کن`], ['He barks, and the light turns to him', 'او عو می‌زند و چراغ طرفش دور می‌خورد'], [N, `The light is on the water. ${WOLF.name} can pull it away.`, `چراغ روی آب است. ${WOLF.dari} می‌تواند آن را دور کند.`]],
+  wait: [['Wait until the light turns away', 'بمان تا چراغ دور بخورد'], ['Stay down on the bank', 'لب دریا خم بمان']],
+  river: [['Get across the river', 'از دریا بگذر'], ['Now! Wade through to the other bank', 'حالا! از بین آب آن طرف برو'], [N, 'Through the water, straight across.', 'از بین آب، راست آن طرف.']],
+  bazaar: [HOME, ['Through the bazaar. Keep away from the flames', 'از بین بازار. از آتش دور باش'], [N, `Along the bazaar road. ${L} lives beside the big guest house.`, `سر سرک بازار پیش برویم. ${MATE.dari} پهلوی مهمان‌خانه کلان زندگی می‌کند.`]],
+  beam: [['Help Haji Murad', 'حاجی مراد را کمک کن'], ['Lift the beam off his leg', 'دستک را از سر پایش بالا کن'], ['Haji Murad', 'Here, son! In front of the burning house!', 'اینجا بچیم! پیش خانه‌ای که می‌سوزد!']],
+  lane: [HOME, ['Into the lane beside the big guest house', 'به کوچه پهلوی مهمان‌خانه کلان'], [N, 'The lane beside the big guest house.', 'کوچه پهلوی مهمان‌خانه کلان.']],
+  gate: [['Stop the two men at the gate', 'دو نفر پیش دروازه را ایستاد کن'], ['They must not shoot tonight, but they hit hard', 'امشب اجازه فیر ندارند، مگر سخت می‌زنند'], [N, 'Past the truck, on the dark side. Then from behind.', 'از پهلوی تاریک موتر تیر شویم. بعد از پشت سر.']],
+} satisfies Record<string, Goal>;
+/** The keys, each at the moment it is needed. */
+export const TEACH = {
+  walk: ['{W}{A}{S}{D} to walk, {Mouse} to look', '{W}{A}{S}{D} راه رفتن، {Mouse} دیدن'],
+  run: ['Hold {Shift} to run', '{Shift} را بگیر و بدو'],
+  down: ['{C} to get down', '{C} خم شدن'],
+  behind: ['{C} to creep up, then {E} from behind', 'با {C} آهسته نزدیک شو، بعد از پشت {E}'],
+  hit: ['{Click} to hit, hold {RightClick} to guard', '{Click} زدن، {RightClick} را بگیر و دفاع کن'],
+} satisfies Record<string, Pair>;
+/** What to do better next time. */
+export const TIP = {
+  trucks: ['Stay behind the corner and keep down until all five trucks are past.', 'پشت کنج خم بمان تا هر پنج موتر تیر شوند.'],
+  river: [`Send ${WOLF.name} first. Go into the water when the light has turned away.`, `اول ${WOLF.dari} را روان کن. وقتی چراغ دور خورد، به آب برو.`],
+  fire: ['Run in the middle of the road, away from the burning houses.', 'از میان سرک بدو، دور از خانه‌هایی که می‌سوزند.'],
+  gate: [`Creep up from behind and take one man before the other sees you. ${WOLF.name} helps with the second.`, `از پشت آهسته نزدیک شو و یکی را پیش از دیدن دیگری بزن. ${WOLF.dari} در دومی کمک می‌کند.`],
+} satisfies Record<string, Pair>;
 export const NOTE = {
   seen: [['They have seen you', 'تو را دیدند'], ['Get behind something, or get down in the dark.', 'پشت چیزی برو، یا در تاریکی خم شو.']],
   hot: [['Too hot', 'بسیار گرم است'], ['Go round the fire.', 'از دور آتش برو.']],
