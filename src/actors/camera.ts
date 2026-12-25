@@ -80,7 +80,9 @@ export class Camera implements CameraRig {
     if (this.mode === 'photo') { this.photoCam(dt, s, blocked); this.applyShake(dt); return; }
     /* backing out of a spot keeps the view; only a long way backwards turns it round */ this.rear = s.vehicle && s.speed < -1 && !inp.down('KeyW') ? this.rear + dt : 0;
     const back = inp.down('KeyX') && !blocked ? Math.PI : 0; const v = Math.abs(s.speed);
-    if (s.vehicle && this.idle > (this.mount ? 5 : 2) && v > 1.5) { const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0); this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt); }
+    const ride = s.vehicle ? (g.player.vehicle as unknown as { slip?: number; fwd?: THREE.Vector3; surface?: string } | null) : null;
+    if (s.vehicle && this.idle > (this.mount ? 5 : 2) && v > 1.5) { const rev = this.rear > 1.6, /* in a slide it looks where the car goes, not where the nose points */ t = s.yaw + (rev ? Math.PI : 0.6 * Math.max(-0.6, Math.min(0.6, ride?.slip ?? 0))), /* and it tilts with the road on a climb and a descent */ hill = Math.max(-0.3, Math.min(0.3, ride?.fwd?.y ?? 0)) * (rev ? -0.5 : 0.5); this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch = damp(this.pitch, (s.top > 2.2 ? -0.2 : -0.13) + hill, 1.6, dt); }
+    /* loose ground at speed trembles a little in the picture: at most an eighth of a degree */ this.buzz = damp(this.buzz, s.vehicle && this.view !== 2 ? Math.min(1, Math.max(0, v - 8) / 22) * (ride && ride.surface !== 'asphalt' && ride.surface !== 'wood' ? 1 : 0.3) * 0.0022 : 0, 3, dt); this.bz += dt;
     if (!ready) this.settle(dt); const E = !s.vehicle && this.mode === 'follow' ? this.eye : null, ek = E ? E.k : 0;
     if (this.view === 2 && E) { cam.position.copy(E.p); this.dry(); this.look(this.lookYaw, this.lookPitch); this.setFov(E.fov, 0.05); this.snap = false; this.applyShake(dt); return; }
     if (this.view === 2) { const yaw = this.sy + back; cam.position.copy(s.head); cam.position.x += Math.sin(s.eyeYaw) * 0.12; cam.position.z += Math.cos(s.eyeYaw) * 0.12; cam.position.y += 0.07; this.dry(); this.look(yaw, this.sp); this.setFov(damp(this.fov, s.vehicle ? 66 + Math.min(10, v * 0.35) * (1 - this.scope) - 30 * this.scope : 68 - 26 * this.scope, 6 + 8 * this.scope, dt)); this.base = this.fov; this.snap = false; this.applyShake(dt); return; }
@@ -107,7 +109,7 @@ export class Camera implements CameraRig {
     this.tilt = this.snap ? (s.vehicle ? 0.03 : 0) : damp(this.tilt, s.vehicle ? 0.03 : s.aim * 0.05, 6, dt); this.third.copy(cam.position); if (ek > 0) cam.position.lerp(E!.p, ek); this.look(vy + this.off.yaw, vp - this.tilt + this.off.pitch);
     this.base = damp(this.base, s.vehicle ? 60 + Math.min(20, Math.max(0, v - 5) * 0.72) * (1 - this.scope) - 26 * this.scope : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3, 4 + 9 * this.scope, dt); let f = this.base + (this.aimed.fov - this.base) * lens; if (E) f += (E.fov - f) * ek; this.setFov(f, 0.2 - 0.15 * Math.min(1, ek * 1.6)); this.snap = false; this.applyShake(dt);
   }
-  private base = 58;
+  private base = 58; private buzz = 0; private bz = 0;
   /** Which shoulder the view goes over while he aims: the one he chose, or the other when something stands there. */
   private choose(yaw: number, dt: number) {
     if ((this.overT -= dt) > 0) return; this.overT = 0.12; const L = this.aimed.back, room = (s: number) => this.boom(yaw, this.sp, this.aimed.side * s, L) / L, mine = room(this.shoulder); if (this.over === this.shoulder ? mine < 0.6 && room(-this.shoulder) > mine + 0.3 : mine > 0.92) { this.over = this.over === this.shoulder ? -this.shoulder : this.shoulder; this.overT = 0.5; }
@@ -134,7 +136,7 @@ export class Camera implements CameraRig {
     if (t >= 1 && this.si === this.shots.length - 1 && this.done) { if (this.hold) this.finish(); else this.release(); }
   }
   private applyShake(dt: number) {
-    if (this.off.roll) this.g.camera.rotateZ(this.off.roll); if (this.trauma <= 0) return; this.ph += dt; const c = this.g.camera, a = this.trauma * this.trauma * 0.5 + this.trauma * 0.25, t = performance.now() / 1000; const n = (k: number) => Math.sin(t * 37 * k + k * 5) * 0.6 + Math.sin(t * 61 * k + k * 11) * 0.4;
+    if (this.off.roll) this.g.camera.rotateZ(this.off.roll); if (this.buzz > 1e-4 && this.mode === 'follow') this.g.camera.rotateX((Math.sin(this.bz * 53) + 0.6 * Math.sin(this.bz * 83 + 1)) * this.buzz); if (this.trauma <= 0) return; this.ph += dt; const c = this.g.camera, a = this.trauma * this.trauma * 0.5 + this.trauma * 0.25, t = performance.now() / 1000; const n = (k: number) => Math.sin(t * 37 * k + k * 5) * 0.6 + Math.sin(t * 61 * k + k * 11) * 0.4;
     c.rotateX(n(1) * 0.035 * a); c.rotateY(n(1.13) * 0.035 * a); c.rotateZ(n(0.87) * 0.03 * a); c.position.y += n(1.31) * 0.05 * a; this.trauma = Math.max(0, this.trauma - this.decay * dt);
   }
 }

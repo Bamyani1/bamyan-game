@@ -66,7 +66,7 @@ function lab() {
       // into a gap that narrows: both sides of the body jam
       fresh(k); const hw = v.model.hw, hl = v.model.hl, a = 0.09; for (const s of [1, -1]) wall(s * (hw + 0.3 + 0.15), 46, 0.15, 1.2, 6, -s * a); reach(40, 8); run(2.5, () => key('KeyW')); const z0 = v.body.translation().z; run(4, () => key('KeyS')); r['wedged: backs out, m'] = R2(z0 - v.body.translation().z, 1);
       // belly on a block, the wheels in the air
-      fresh(k); const cl = v.spec.clear; wall(0, 0, hw * 0.45, cl * 0.5 + 0.09, hl * 0.5, 0, cl * 0.5 + 0.09); v.place(0, 0, 0, Y + cl + 0.2, 0.3); run(2); const p0 = v.body.translation(); run(3, () => key('KeyW')); r['on a block: drives off, m'] = R2(Math.hypot(v.body.translation().x - p0.x, v.body.translation().z - p0.z), 1);
+      fresh(k); reach(30, 6); run(3, () => key('Space')); const cl = v.spec.clear, b0 = v.body.translation(); wall(b0.x, b0.z, hw * 0.45, cl * 0.5 + 0.09, hl * 0.5, v.yaw, cl * 0.5 + 0.09); v.body.setTranslation({ x: b0.x, y: b0.y + 0.3, z: b0.z }, true); run(2, () => key()); const p0 = v.body.translation(); run(3, () => key('KeyW')); r['on a block: drives off, m'] = R2(Math.hypot(v.body.translation().x - p0.x, v.body.translation().z - p0.z), 1);
       /* what the R key does */ const free = () => { key(); const p = v.body.translation(); if (v.free) v.free(); else if (v.flipped) v.recover(); else if (Math.abs(v.speed) < 2) v.recover(true); run(1.5); const q = v.body.translation(); return Math.hypot(q.x - p.x, q.z - p.z); };
       r['on a block: R frees, m'] = R2(free(), 1); run(2, () => key('KeyW')); r['on a block: then drives, km/h'] = R2(v.speed * 3.6, 0);
       // on its side
