@@ -69,6 +69,7 @@ export class Eyes {
   private off = 0;
   private offV = { v: 0 };
   private climb = 0;
+  private stood = 9;
   private up = 0;
   private sway = 0;
   private side = 0;
@@ -100,9 +101,9 @@ export class Eyes {
     if (this.since > 0.15 && this.since < 0.8) this.rate = this.rate ? mix(this.rate, 1 / this.since, 0.4) : 1 / this.since;
     this.since = 0;
   }
-  /** Feet meet the ground at so many m/s: 3.7 after a jump, 6.4 from 1.5 m. */
+  /** Feet meet the ground at so many m/s: 3.5 after a jump, 6.2 from 1.5 m. */
   land(v: number) {
-    this.dip.hit(v < 3.7 ? 0.04 * (v / 3.7) ** 2 : Math.min(0.14, 0.04 + ((v - 3.7) / 2.7) * 0.06));
+    this.dip.hit(v < 3.5 ? 0.04 * (v / 3.5) ** 2 : Math.min(0.14, 0.04 + ((v - 3.5) / 2.7) * 0.06));
   }
   /** Whether the view belongs in his eyes, and how far on its way it is. */
   private go(dt: number, b: Body) {
@@ -126,7 +127,8 @@ export class Eyes {
     this.y = p.y;
     if (this.fresh || Math.abs(dy) > 1.5) dy = 0;
     if (dt > 0) {
-      this.off -= dy * (firm ? 1 : b.climb >= 0 ? 0.5 : 0);
+      /* the last bit of a fall is no step down */ this.stood = firm ? this.stood + dt : 0;
+      this.off -= dy * (b.climb >= 0 ? 0.5 : firm && this.stood > 0.04 ? 1 : 0);
       this.climb = damp(this.climb, firm ? clamp(dy / dt, -3, 3) : 0, 6, dt);
       this.off = clamp(spring(this.off, this.offV, 0.6 * this.climb * STAIR, STAIR, dt), -0.5, 0.5);
     }

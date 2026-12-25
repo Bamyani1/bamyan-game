@@ -56,7 +56,7 @@ export class Behind {
       T = _a.copy(s.pos).add(link.gun.lean).add(frame.lean),
       at = this.at,
       feet = this.feet;
-    if (at.distanceToSquared(T) > 25) cut = true;
+    if (Math.hypot(at.x - T.x, at.z - T.z) > 5) cut = true;
     // sideways and ahead: a little behind him, the same at any rate of pictures
     if (cut) at.set(T.x, 0, T.z);
     else {
