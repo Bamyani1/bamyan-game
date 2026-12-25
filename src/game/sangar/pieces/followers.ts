@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Person } from '../../../actors/person';
 import type { Rig } from '../../../actors/rig';
-import { SOLID } from '../../../core/physics';
+import { G, SOLID } from '../../../core/physics';
 import type { Game, V3 } from '../../../core/types';
 import { mats, mesh, once } from '../../life/things';
 import type { Run } from '../../run';
@@ -15,7 +15,7 @@ import { doorOf, shopsNear, street, type P2 } from './sweep';
  * They can be lost (corners, a crowd, quiet steps), look for him from shop to shop, and can be shut in where a lane has one mouth.
  */
 export type Deed = 'walk' | 'wait' | 'hunt' | 'seek' | 'barred' | 'caught' | 'off';
-export interface TailSpec { n: Person; /** metres he keeps behind */ gap?: number; /** has a book and writes everything down */ writes?: boolean }
+export interface TailSpec { n: Person; /** metres he keeps behind */ gap?: number; /** has a book and writes everything down */ writes?: boolean; /** never goes into a lane with one mouth, waits before it */ clever?: boolean }
 /** A lane with one mouth: points from the mouth to its end. */
 export interface Lane { way: [number, number][]; wide?: number }
 export interface FollowOptions {
@@ -34,11 +34,11 @@ const cover = once(() => mergeGeometries([1, -1].map((s) => new THREE.BoxGeometr
 const book = () => { const o = new THREE.Group(); o.add(mesh(cover(), mats().dark), mesh(leaves(), mats().cloth)); return o; }, pencil = () => mesh(stick(), mats().wood);
 
 export class Tail {
-  deed: Deed = 'wait'; readonly n: Person; readonly gap: number; readonly writes: boolean; /** seconds since he saw or heard the hero */ blind = 0; /** the player looks at him now */ looked = false; /** he has turned away because of it */ away = false; /** seconds the player has looked at him, all together */ watched = 0; known = false; dropped: THREE.Object3D | null = null;
+  deed: Deed = 'wait'; readonly n: Person; readonly gap: number; readonly writes: boolean; readonly clever: boolean; /** seconds since he saw or heard the hero */ blind = 0; /** the player looks at him now */ looked = false; /** he has turned away because of it */ away = false; /** seconds the player has looked at him, all together */ watched = 0; known = false; dropped: THREE.Object3D | null = null;
   /** metres along the hero's way: where he is, and how far he knows it */ s = 0; far = 0; /** where he wants to go this moment, and how fast */ tx = 0; tz = 0; tv = 0;
   t = 0; eyeT = 0; lookT = 0; seen = false; spot: (P2 & { yaw: number; shop: boolean }) | null = null; there = false; low = false; round: (P2 & { yaw: number })[] = []; roundT = 0; leaveT = 0; back = 0; private k = 0; private scarf = 0; private hands = 0; private book: THREE.Object3D | null = null; private pen: THREE.Object3D | null = null; private pulse = 0; readonly seed: number;
   constructor(o: TailSpec, i: number) {
-    const n = (this.n = o.n); this.gap = o.gap ?? 14 + i * 8; this.writes = !!o.writes; this.seed = (i * 0.37 + 0.3) % 1; if (o.writes) { this.book = book(); this.pen = pencil(); this.book.visible = this.pen.visible = false; n.root.add(this.book, this.pen); }
+    const n = (this.n = o.n); this.gap = o.gap ?? 9 + i * 6; this.writes = !!o.writes; this.clever = !!o.clever; this.seed = (i * 0.37 + 0.3) % 1; if (o.writes) { this.book = book(); this.pen = pencil(); this.book.visible = this.pen.visible = false; n.root.add(this.book, this.pen); }
     n.brain = () => { n.tx = this.tx; n.tz = this.tz; n.ts = this.tv; }; n.act = (r, dt) => this.hand(r, dt);
   }
   /** He writes now. */ get writing() { return this.k > 0.9; }
@@ -59,7 +59,7 @@ export class Tail {
 }
 
 export class Followers {
-  readonly tails: Tail[]; way: Way; /** nobody moves by himself: during a scene */ held = false; private still = 0; private crowd = 0; private crowdT = 0; private last = V();
+  readonly tails: Tail[]; way: Way; /** nobody moves by himself: during a scene */ held = false; private still = 0; /** his pace, m/s, without the ups and downs */ private pace = 0; private crowd = 0; private crowdT = 0; private last = V();
   /** `trail`: the street behind the hero, up to his feet; they stand along it. */
   constructor(private g: Game, list: TailSpec[], trail: [number, number][], private o: FollowOptions = {}) {
     const h = g.player.position; this.way = new Way(trail); this.way.add(h.x, h.z); this.last.copy(h); this.tails = list.map((q, i) => new Tail(q, i)); for (const t of this.tails) this.place(t); const amb = street(g).ambient; amb.apart += list.length;
@@ -76,7 +76,7 @@ export class Followers {
   end() { street(this.g).ambient.apart -= this.tails.length; for (const t of this.tails) t.end(); this.tails.length = 0; }
 
   update(dt: number) {
-    const g = this.g, P = g.player, h = P.position, v = hypot(P.velocity.x, P.velocity.z), jump = flat(h, this.last) > 6; this.last.copy(h); if (jump) { this.way = new Way([[h.x, h.z]]); for (const t of this.tails) { t.s = 0; t.far = 0; t.blind = 9; if (t.deed === 'walk' || t.deed === 'wait') this.turn(t, 'hunt'); } } else this.way.add(h.x, h.z); this.still = v < 0.35 ? this.still + dt : 0;
+    const g = this.g, P = g.player, h = P.position, v = hypot(P.velocity.x, P.velocity.z), jump = flat(h, this.last) > 6; this.last.copy(h); if (jump) { this.way = new Way([[h.x, h.z]]); for (const t of this.tails) { t.s = 0; t.far = 0; t.blind = 9; if (t.deed === 'walk' || t.deed === 'wait') this.turn(t, 'hunt'); } } else this.way.add(h.x, h.z); this.still = v < 0.35 ? this.still + dt : 0; this.pace += (min(v, 4) - this.pace) * (1 - Math.exp(-2 * dt));
     if ((this.crowdT -= dt) < 0) { this.crowdT = 0.4; this.crowd = 0; for (const n of g.npcs.list) if (!n.down && flat(n.position, h) < 2.6 && !this.tails.some((t) => t.n === n)) this.crowd++; }
     for (const t of this.tails) { if (t.n.gone || t.n.down) continue; t.tv = 0; if (this.held) { t.busy(false, dt, false); continue; } this.sense(t, dt, v); this.think(t, dt); this.show(t, dt); }
   }
@@ -84,7 +84,7 @@ export class Followers {
   get plain() { const P = this.g.player, v = hypot(P.velocity.x, P.velocity.z); return (this.o.sight ?? 42) * (P.crouching ? 0.75 : 1) * (v > 3.4 || this.crowd < 2 ? 1 : this.crowd < 3 ? 0.65 : 0.38); }
   private sense(t: Tail, dt: number, v: number) {
     const g = this.g, P = g.player, h = P.position, p = t.n.position; t.blind += dt; if ((t.eyeT -= dt) < 0) {
-      t.eyeT = 0.2; const c = g.camera, d = _b.set(p.x, p.y + 1.35, p.z).sub(c.position).length(), e = c.matrixWorld.elements, dot = -(e[8] * _b.x + e[9] * _b.y + e[10] * _b.z) / d; t.looked = d < 38 && dot > 0.93 && !g.physics.raycast(c.position, _b.divideScalar(d), d - 0.5, SOLID);
+      t.eyeT = 0.2; const c = g.camera, d = _b.set(p.x, p.y + 1.35, p.z).sub(c.position).length(), e = c.matrixWorld.elements, dot = -(e[8] * _b.x + e[9] * _b.y + e[10] * _b.z) / d; t.looked = P.camera.mode !== 'cinematic' && d < 38 && dot > 0.93 && !g.physics.raycast(c.position, _b.divideScalar(d), d - 0.5, SOLID);
       const calm = t.deed === 'walk' || t.deed === 'wait', eye = _p2.set(h.x, h.y + (P.crouching ? 0.9 : 1.45), h.z); t.seen = !t.away && sees(g, t.n, eye, this.plain * (t.deed === 'seek' ? 0.8 : 1), calm ? 2.5 : 1.25) > 0;
       const loud = this.o.heard?.() ?? (v < 0.35 ? 0 : P.crouching ? 1.5 : v < 1.9 ? 4 : v < 4.4 ? 7 : 14); if (t.seen || flat(p, h) < loud) { t.blind = 0; t.far = this.way.length; }
     }
@@ -97,8 +97,8 @@ export class Followers {
     if (t.deed !== 'caught' && t.deed !== 'barred' && t.deed !== 'off') this.trap(t);
     switch (t.deed) {
       case 'walk': {
-        if (t.blind > 1.5) { this.turn(t, 'hunt'); o.onHunt?.(t); break; } const more = left - t.gap; if ((this.still > 0.45 + 0.5 * t.seed && left < t.gap + 9) || (t.lookT > 1.1 && d < 30 && left < t.gap + 5)) { this.rest(t); break; }
-        this.tread(t, more < 0.3 ? 0 : more < 4 ? min(STROLL, 0.6 + more * 0.5) : more < 11 ? 2.5 : 3.8); break;
+        if (t.blind > 1.5) { this.turn(t, 'hunt'); o.onHunt?.(t); break; } const more = left - t.gap; if ((this.still > 0.45 + 0.5 * t.seed && left < t.gap + 3.5) || (t.lookT > 1.1 && d < 30 && left < t.gap + 5)) { this.rest(t); break; }
+        /* at the hero's own pace, a little more when he has fallen back */ this.tread(t, more < -1.5 || (more < 0.3 && this.still) ? 0 : clamp(this.pace + more * 0.4, 0.6, 4.4)); break;
       }
       case 'wait': this.waits(t, dt, d); break;
       case 'hunt': { if (t.blind < 0.3 && t.t > 0.8) { this.turn(t, 'walk'); break; } const more = t.far - t.s; if (more > 0.9) { t.roundT = 0; this.tread(t, more > 5 ? 3.9 : 2.6); break; } /* nobody here: left, right */ if ((t.roundT += dt) > 2.6) { this.turn(t, 'seek'); this.places(t); o.onSeek?.(t); } break; }
@@ -110,18 +110,21 @@ export class Followers {
   }
   /** In the hero's footsteps. */
   private tread(t: Tail, v: number) {
-    const w = this.way, p = t.n.position, end = min(w.length, t.far); if (v <= 0) return; for (let i = 0; i < 12 && t.s + 0.35 < end; i++) { const a = flat(w.at(t.s, _p), p), b = flat(w.at(t.s + 0.35, _p), p); if (b < a || b < 0.9) t.s += 0.35; else break; }
+    const w = this.way, p = t.n.position, end = min(w.length, t.far); if (v <= 0) return; w.at(min(end, t.s + 2.2), _p); if (t.clever && this.inLane(_p)) return; for (let i = 0; i < 12 && t.s + 0.35 < end; i++) { const a = flat(w.at(t.s, _p), p), b = flat(w.at(t.s + 0.35, _p), p); if (b < a || b < 0.9) t.s += 0.35; else break; }
     w.at(min(end, t.s + 0.9), _p); this.go(t, _p, v); if (end - t.s < 0.5 && flat(p, w.at(end, _p)) < 0.8) t.s = end; if (t.n.stuck > 1.4) { t.n.stuck = 0; t.s = min(end, t.s + 3); w.at(t.s, _p); void t.n.walkTo(_p.x, _p.z, { run: v > 2, stop: 0.7 }); }
   }
+  private inLane(p: P2) { return !!this.o.lanes?.some((l) => { const a = this.along(l, p); return a.at > 0 && a.off < (l.wide ?? 2.4); }); }
   private go(t: Tail, q: P2, v: number) { t.tx = q.x; t.tz = q.z; t.tv = v; }
   /** The hero stands: he has something to do too. A shop close by, or else his shoe, or the other side of the street. */
   private rest(t: Tail) {
     this.turn(t, 'wait'); const g = this.g, { ambient, nav } = street(g), p = t.n.position, h = g.player.position; let n = 0; for (const u of shopsNear(g, p, 8.5)) {
-      if (n++ > 5) break; const q = doorOf(g, u), e = (t.seed - 0.5) * 0.8, x = q.out.x + cos(q.yaw) * e, z = q.out.z - sin(q.yaw) * e; if (flat({ x, z }, h) < 6.5 || ambient.solid(x, z) || ambient.parked(x, z) || !nav.open(p.x, p.z, x, z, p.y) || g.npcs.list.some((o) => o !== t.n && flat(o.position, { x, z }) < 0.75) || this.tails.some((o) => o !== t && o.spot && flat(o.spot, { x, z }) < 2)) continue;
+      if (n++ > 5) break; const q = doorOf(g, u), e = (t.seed - 0.5) * 0.8, /* before the awning, in the light */ x = q.out.x + cos(q.yaw) * e - sin(q.yaw) * 0.6, z = q.out.z - sin(q.yaw) * e - cos(q.yaw) * 0.6; if (flat({ x, z }, h) < 6.5 || (t.clever && this.inLane({ x, z })) || ambient.solid(x, z) || ambient.parked(x, z) || !nav.open(p.x, p.z, x, z, p.y) || /* where he sees nothing of him he is no use */ !this.clear(x, z, h) || g.npcs.list.some((o) => o !== t.n && flat(o.position, { x, z }) < 0.75) || this.tails.some((o) => o !== t && o.spot && flat(o.spot, { x, z }) < 2)) continue;
       /* turned a little towards him, so that he stays in the corner of the eye */ t.spot = { x, z, yaw: q.yaw + clamp(wrap(atan2(h.x - x, h.z - z) - q.yaw), -0.5, 0.5), shop: true }; return;
     }
     const to = atan2(h.x - p.x, h.z - p.z); t.spot = { x: p.x, z: p.z, yaw: to + (t.seed < 0.5 ? 1 : -1) * 1.25, shop: false };
   }
+  /** No wall and no car between a place and the hero. */
+  private clear(x: number, z: number, h: V3) { const g = this.g; _a.set(x, g.world.floorAt(x, z) + 1.5, z); _b.set(h.x, h.y + 1.3, h.z).sub(_a); const d = _b.length(); return !g.physics.raycast(_a, _b.divideScalar(d), d - 0.5, SOLID | G.VEHICLE); }
   private waits(t: Tail, dt: number, d: number) {
     const n = t.n, s = t.spot!, p = n.position; if (t.blind > (t.away ? 5 : 1.8) && this.still < 1) { this.turn(t, 'hunt'); this.pick(t, false); this.o.onHunt?.(t); return; } if (!t.there) { if (flat(p, s) < 0.35 || t.t > 9 || n.stuck > 1) { t.there = true; n.stuck = 0; if (!s.shop && !t.writes && !n.model.startsWith('woman')) { t.low = true; void n.play('squat', { loop: true }); } } else this.go(t, s, STROLL); }
     else n.faceTo(V(p.x + sin(s.yaw) * 3, p.y, p.z + cos(s.yaw) * 3));
@@ -132,7 +135,7 @@ export class Followers {
   private pick(t: Tail, all: boolean) { const w = this.way, p = t.n.position, end = all ? w.length : t.far, from = max(0, end - 70); let b = 1e9; for (let s = from; s <= end; s += 0.7) b = min(b, flat(w.at(s, _p), p)); for (let s = end; s >= from; s -= 0.7) if (flat(w.at(s, _p), p) < b + 0.8) { t.s = s; return; } }
   /** Where he looks for him: the lane he went into first, then the shops around, each time the nearest one, rather ahead than back. */
   private places(t: Tail) {
-    const g = this.g, p = t.n.position, w = this.way, e = w.at(t.far, { x: 0, z: 0 }), b = w.at(max(0, t.far - 5), { x: 0, z: 0 }), a = atan2(e.x - b.x, e.z - b.z); t.round = []; let q: P2 = p; const lane = this.o.lanes?.find((l) => this.along(l, p).off < (l.wide ?? 2.4) + 0.6); if (lane) { const l = lane.way, m = l.length; for (const [x, z] of l.slice(1)) t.round.push({ x, z, yaw: atan2(l[m - 1][0] - l[m - 2][0], l[m - 1][1] - l[m - 2][1]) }); q = t.round[t.round.length - 1]; }
+    const g = this.g, p = t.n.position, w = this.way, e = w.at(t.far, { x: 0, z: 0 }), b = w.at(max(0, t.far - 5), { x: 0, z: 0 }), a = atan2(e.x - b.x, e.z - b.z); t.round = []; let q: P2 = p; const lane = t.clever ? undefined : this.o.lanes?.find((l) => this.along(l, p).off < (l.wide ?? 2.4) + 0.6); if (lane) { const l = lane.way, m = l.length; for (const [x, z] of l.slice(1)) t.round.push({ x, z, yaw: atan2(l[m - 1][0] - l[m - 2][0], l[m - 1][1] - l[m - 2][1]) }); q = t.round[t.round.length - 1]; }
     const list = shopsNear(g, e, 26).slice(0, 14).map((u) => doorOf(g, u)); while (list.length && t.round.length < 9) { let k = 0, bd = 1e9; list.forEach((o, i) => { const c = flat(o.out, q) + (sin(a) * (o.out.x - q.x) + cos(a) * (o.out.z - q.z) < 0 ? 5 : 0); if (c < bd) { bd = c; k = i; } }); const [o] = list.splice(k, 1); q = o.out; t.round.push({ x: q.x, z: q.z, yaw: o.yaw }); }
   }
   private seeks(t: Tail, dt: number) {
@@ -144,7 +147,7 @@ export class Followers {
   along(l: Lane, p: P2) { let s = 0, off = 1e9, at = 0; for (let i = 1; i < l.way.length; i++) { const [ax, az] = l.way[i - 1], dx = l.way[i][0] - ax, dz = l.way[i][1] - az, len = hypot(dx, dz), raw = ((p.x - ax) * dx + (p.z - az) * dz) / (len * len), k = clamp(raw, i === 1 ? -9 / len : 0, 1), d = hypot(p.x - ax - dx * k, p.z - az - dz * k); if (d < off) { off = d; at = s + k * len; } s += len; } return { at, off, all: s }; }
   /** Shut in: he stands deeper in the lane than the hero, and the hero is close. */
   private trap(t: Tail) {
-    const h = this.g.player.position, p = t.n.position; for (const l of this.o.lanes ?? []) { const w = l.wide ?? 2.4, a = this.along(l, p); if (a.off > w || a.at < 2) continue; const b = this.along(l, h), d = flat(p, h); if (b.off > w || b.at > a.at - 0.8 || d > 7 || sees(this.g, t.n, _p2.set(h.x, h.y + 1.3, h.z), 8, d < 2.5 ? 3.2 : 2) <= 0) continue;
+    if (t.clever) return; const h = this.g.player.position, p = t.n.position; for (const l of this.o.lanes ?? []) { const w = l.wide ?? 2.4, a = this.along(l, p); if (a.off > w || a.at < 2) continue; const b = this.along(l, h), d = flat(p, h); if (b.off > w || b.at > a.at - 0.8 || d > 7 || sees(this.g, t.n, _p2.set(h.x, h.y + 1.3, h.z), 8, d < 2.5 ? 3.2 : 2) <= 0) continue;
       this.turn(t, 'caught'); t.back = min(2.4, (a.all - a.at) / 0.8); t.n.rig?.play('hit', { upper: true, speed: 1.2, fade: 0.08, fadeOut: 0.3 }); t.let(this.g); this.o.onCaught?.(t, t.dropped); return; }
   }
   /** Eyes, book and scarf. */

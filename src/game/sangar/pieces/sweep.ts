@@ -27,8 +27,8 @@ export function row(g: Game, first: ShopAt, n: number, dir: 1 | -1 = 1): ShopAt[
   const l = [first]; while (l.length < n) { const q = l[l.length - 1]; let b: ShopAt | null = null, bd = 14; for (const u of shopsOf(g)) { if (l.includes(u) || u.ax * q.ax + u.az * q.az < 0.8) continue; const dx = u.x - q.x, dz = u.z - q.z, a = (dx * q.ax + dz * q.az) * dir, c = Math.abs(dz * q.ax - dx * q.az); if (a > 0.5 && c < 4 && a + c < bd) { bd = a + c; b = u; } } if (!b) break; l.push(b); } return l;
 }
 const chalk = once(() => new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (x) => {
-  x.lineCap = 'round'; for (let k = 0; k < 26; k++) { const o = () => (Math.random() - 0.5) * 9; x.strokeStyle = `rgba(240,236,224,${0.18 + Math.random() * 0.3})`; x.lineWidth = 2 + Math.random() * 5; x.beginPath(); x.moveTo(24 + o(), 66 + o()); x.lineTo(52 + o(), 98 + o()); x.lineTo(106 + o(), 24 + o()); x.stroke(); }
-}), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), square = once(() => new THREE.PlaneGeometry(0.34, 0.34));
+  x.lineCap = 'round'; for (let k = 0; k < 26; k++) { const o = () => (Math.random() - 0.5) * 9; x.strokeStyle = `rgba(240,236,224,${0.3 + Math.random() * 0.35})`; x.lineWidth = 2 + Math.random() * 5; x.beginPath(); x.moveTo(24 + o(), 66 + o()); x.lineTo(52 + o(), 98 + o()); x.lineTo(106 + o(), 24 + o()); x.stroke(); }
+}), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), square = once(() => new THREE.PlaneGeometry(0.44, 0.44));
 /** Seconds before the end at which they come out again. */
 const OUT = 7;
 export class Sweep {
@@ -56,6 +56,6 @@ export class Sweep {
   }
   private see(d: Door, up: number) { return V(d.out.x + Math.sin(d.yaw) * 3, d.u.fy + up, d.out.z + Math.cos(d.yaw) * 3); }
   /** On the post beside the opening. */
-  private tick(d: Door) { const o = mesh(square(), chalk()), p = at(d.u, 0.02, 0.07); o.position.set(p.x, d.u.fy + 1.45, p.z); o.rotation.y = d.yaw + Math.PI; o.castShadow = false; this.g.scene.add(o); this.g.engine.adopt(o); this.ticks.push(o); this.g.audio.play('cloth', { pos: o.position, vol: 0.5 }); void this.men[0].play('point', { upper: true, loop: false }); }
+  private tick(d: Door) { const o = mesh(square(), chalk()), p = at(d.u, 0.02, 0.07); o.position.set(p.x, d.u.fy + 1.6, p.z); o.rotation.y = d.yaw + Math.PI; o.castShadow = false; this.g.scene.add(o); this.g.engine.adopt(o); this.ticks.push(o); this.g.audio.play('cloth', { pos: o.position, vol: 0.5 }); void this.men[0].play('point', { upper: true, loop: false }); }
   end() { this.done = true; for (const o of this.ticks.splice(0)) o.removeFromParent(); }
 }
