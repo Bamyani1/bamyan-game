@@ -7,7 +7,7 @@ export function bots() {
   const crossing = (t) => {
     const { g, B, hold, tap } = t, D = d(B), c = label(g), S = D.storm, truck = !!D.trucks?.near;
     if (/^Take|^Tie/.test(c)) return press(t, /./); if (/^Pull/.test(c)) { hold(); const danger = !window.__stand && (S.dropping || S.thin || truck); if (/once/.test(c) ? danger : !danger) tap('KeyE', 0.9); return; }
-    if (duck(t)) return; /* before the road he waits until nobody comes */ if (truck && g.player.position.z > -589 && g.player.position.z < -578) return hold(); return false;
+    if (duck(t)) return; /* before the road he waits until nobody comes */ if (truck && g.player.position.z > -582.5 && g.player.position.z < -577) return hold(); return false;
   };
   const shoot = ({ g, hold, T }) => {
     const P = g.player, l = g.npcs.list.filter((n) => n.foe && !n.down).map((n) => ({ n, l: n.position.distanceTo(P.position) })).sort((a, b) => a.l - b.l), m = l[0]; if (!m) { g.input.mouse.right = false; return hold(); } const p = m.n.position, dx = p.x - g.camera.position.x, dz = p.z - g.camera.position.z, dy = p.y + 1.15 - g.camera.position.y; P.camera.yaw = Math.atan2(dx, dz); P.camera.pitch = Math.atan2(dy, Math.hypot(dx, dz)); g.input.mouse.right = m.l < 26; hold(m.l > 14 ? 'KeyW' : ''); if (m.l < 20 && T() - (shoot.t ?? 0) > 1.5) { shoot.t = T(); g.input.mouse.leftHit = true; }
