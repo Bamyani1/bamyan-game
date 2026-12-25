@@ -1,5 +1,5 @@
 # Which of the fifteen kinds of house (T01 to T15) an outline is, and how high: by district, size, distance to a wide road and the tags of the open map.
-# The rules and their numbers are the judgement of sangar/kabul/classify.py, not a measurement. cities/<name>_zones.json holds the districts, cities/<name>_heights.csv the houses that somebody looked up; a city without districts follows tall() in houses.py.
+# The rules and their numbers are the judgement of sangar/kabul/classify.py, not a measurement. cities/<name>_zones.json holds the districts, cities/<name>_heights.csv the houses that somebody looked up, if need be with their kind; a city without districts follows tall() in houses.py.
 import csv, json, zlib
 from pathlib import Path
 import numpy as np, shapely
@@ -51,11 +51,11 @@ def kinds(g: Frame, name: str, P: list, tag: list[dict], roads: list[dict]) -> N
     for a, b in zip(*STRtree(shapely.point_on_surface(Q)).query(area, predicate="contains")): zone[b] = Z[a]["id"]
     known = {}
     if (h := HERE / f"{name}_heights.csv").exists():
-        with h.open(newline="") as o: known = {r["osm_id"].replace("way/", "w").replace("relation/", "r"): (int(r["floors"]), float(r["height_m"])) for r in csv.DictReader(o)}
+        with h.open(newline="") as o: known = {r["osm_id"].replace("way/", "w").replace("relation/", "r"): (int(r["floors"]), float(r["height_m"]), r.get("kind")) for r in csv.DictReader(o)}
     met = set()
     for q, i, z, road in zip(Q, live, zone, at):
-        t = tag[i]; key = t["id"]; r = shapely.minimum_rotated_rectangle(q).exterior.coords; long = max(shapely.Point(r[e]).distance(shapely.Point(r[e + 1])) for e in (0, 1)); k = kind(z, q.area, long, bool(road), t, key); floors, each = FLOORS[k]
+        t = tag[i]; key = t["id"]; r = shapely.minimum_rotated_rectangle(q).exterior.coords; long = max(shapely.Point(r[e]).distance(shapely.Point(r[e + 1])) for e in (0, 1)); k = known.get(key, (0, 0, None))[2] or kind(z, q.area, long, bool(road), t, key); floors, each = FLOORS[k]
         n = t["n"] or (1 if k == "T01" and q.area < 40 or k == "T02" and q.area < 70 else pick(floors, dice(key, "n"))); t.update(t=k, zone=z)
-        if key in known: met.add(key); n, t["h"] = known[key]; t["n"] = n
+        if key in known: met.add(key); n, t["h"], _ = known[key]; t["n"] = n
         t["h"] = t["h"] or n * each
     say("districts", {z: int((zone == z).sum()) for z in sorted(set(zone))}, "at a wide road", int(at.sum()), "heights looked up", len(met), "of", len(known))

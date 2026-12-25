@@ -84,7 +84,7 @@ def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[floa
     f = np.flatnonzero(g.around(Q[:, :2], 34)); p = np.c_[g.xs[f % g.w], g.zs[f // g.w]]; d, i = river.query(p, workers=-1); q = Q[i]; h = H.ravel()[f]; out = np.maximum(d - q[:, 3], 0); big = q[:, 3] > 3.5
     aim = q[:, 2] - .5 * (1 - ss(d / np.maximum(q[:, 3], .1))) + np.where(big, np.maximum(out - 2, 0) * 1.1, out * .5) + np.where(out > 0, .15, 0); street = hold.ravel()[f] > .9; near = np.zeros(len(f), bool)
     for b in B: dx, dz = p[:, 0] - b["x"], p[:, 1] - b["z"]; s, c = math.sin(b["yaw"]), math.cos(b["yaw"]); near |= (np.abs(dx * s + dz * c) < b["len"] / 2 - 1) & (np.abs(dx * c - dz * s) < b["w"] / 2 + 3)
-    H.ravel()[f] = np.where((~street | near) & (out < 26), np.minimum(h, np.maximum(aim, q[:, 2] - .5)), h); say("rivers cut")
+    H.ravel()[f] = np.where((~street | near) & (out < 26), h + np.minimum(np.maximum(aim, q[:, 2] - .5) - h, 0) * np.minimum(k.ravel()[f] * 8, 1), h); say("rivers cut")   # the last 30 m end on the lines of the far ground
     for r in W:                                   # gravel beside the low water: its own ups and downs, but never far above the water
         if "bed" not in r: continue
         (x0, z0, x1, z1), low = r["bed"].bounds, cKDTree(r["p"]); X, Z = np.meshgrid(np.flatnonzero((g.xs > x0) & (g.xs < x1)), np.flatnonzero((g.zs > z0) & (g.zs < z1))); m = shapely.contains_xy(r["bed"], g.xs[X], g.zs[Z]); X, Z = X[m], Z[m]; p = np.c_[g.xs[X], g.zs[Z]]; rim = shapely.distance(shapely.points(p), r["bed"].exterior); d, i = low.query(p, workers=-1); y = r["y"][i]; h = H[Z, X]; free = hold[Z, X] <= .9
