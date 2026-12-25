@@ -9,6 +9,12 @@ export const DOORS: Record<string, Door> = {
   surf: { z: [-0.19, 0.93], y: [0.47, 1.176, 1.64], rear: [-0.19, -0.19], front: [0.85, 0.48] },
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
+  ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
+};
+/** Vehicles that stand open: where one steps up, lengthways, how far out the edge of the floor is, how high it lies, and what the hand holds on to. */
+export const OPEN: Record<string, { gap: number; edge: number; sill: number; grab: [number, number, number] }> = {
+  tractor: { gap: 0.12, edge: 0.5, sill: 0.6, grab: [0.24, 1.36, 0.06] },
+  roller: { gap: 0.24, edge: 0.92, sill: 0.82, grab: [0.86, 1.62, 0.6] },
 };
 /** Widest opening, radians. */
 export const SWING = 1.12;

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { Rig, character, type KeyBone } from '../actors/rig';
-import type { Look } from './specs';
+import type { Look, Spec } from './specs';
 import { along, rim } from './cabin';
-import type { Wheel } from './model';
+import type { Model, Wheel } from './model';
+import type { Cabin } from '../actors/board';
+import { DOORS, OPEN, SWING } from './doors';
 /** People at the wheel, on the seat beside it and on two wheels: the street characters in a sitting pose, baked once into plain geometry. Origin at the hips' seat point, facing +z. */
 export type Pose = 'drive' | 'sit' | 'ride' | 'foot' | 'pedal';
 const WHO = ['man_a', 'man_b', 'man_c', 'elder_man', 'police', 'boy'] as const, POLICE = 4, BOY = 5;
@@ -17,6 +19,12 @@ const AXLE = [0.285, -0.1], CRANK = 0.165;
 const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284, 0.995, 0.16], motorbike: [0.235, 1.013, 0.198], cargo: [0.325, 1.05, 0.55], tractor: [0.17, 1.42, -0.23], roller: [0.16, 1.48, 0.37] };
 /** Low roofs: height factor of the figure and height of the floor. */
 const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hilux: [0.84, 0.42], police: [0.84, 0.42], surf: [0.94, 0.35], van: [0.93, 0.3] };
+/** Height of the floor under the driver's feet. */
+const floorOf = (look: Look, S: Spec) => FIT[look]?.[1] ?? S.seat[1] - 0.36;
+/** What somebody who gets in has to know of this vehicle: actors/board.ts. */
+export function cabinOf(look: Look, S: Spec, M: Model): Omit<Cabin, 'root' | 'open' | 'move'> {
+  const D = DOORS[S.file], O = OPEN[S.file], top = M.box.max.y; return { seat: S.seat, hw: M.hw, sill: D?.y[0] ?? O?.sill ?? S.seat[1] - 0.2, belt: D?.y[1] ?? S.belt, roof: D?.y[2] ?? Math.max(top, S.seat[1] + 1.2), floor: O?.sill ?? floorOf(look, S), door: D?.z ?? null, swing: SWING, tall: top > 2.4 || !!O, ...(O && { gap: O.gap, edge: O.edge, grab: O.grab }) };
+}
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
 /** Middle of the grip, vehicle space, bars straight. */
