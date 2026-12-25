@@ -13,6 +13,7 @@ import { minds } from './mind';
 import { Shooter } from './shooter';
 import type { Man } from './soldier';
 import { stuffOf } from './stuff';
+import type { GunTruck } from './truck';
 import type { Blow, Combat, Fighter, Fighters, Gun, Landed, Lob, Shot, Struck, Zone } from './types';
 export type * from './types';
 export { GUNS } from './guns';
@@ -32,7 +33,7 @@ class Ranks implements Fighters {
 }
 interface Flying extends Lob { p: V3; t: number; turns: number }
 class War implements Combat {
-  me: Me; fighters: Ranks; fx: Fx; /** the guns of the player */ guns: Shooter; /** guns on the ground */ drops: Drops; /** everybody with a gun and a mind: soldier.ts */ men = new Set<Man>(); private sign: Sign; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private lobs: Flying[] = [];
+  me: Me; fighters: Ranks; fx: Fx; /** the guns of the player */ guns: Shooter; /** guns on the ground */ drops: Drops; /** everybody with a gun and a mind: soldier.ts */ men = new Set<Man>(); /** trucks with a gun on them: truck.ts */ trucks = new Set<GunTruck>(); private sign: Sign; private ears = new Set<(at: V3, loud: number, by: Fighter | null) => void>(); private lobs: Flying[] = [];
   constructor(public g: Game) { this.me = new Me(g); this.fighters = new Ranks(this.me); this.fx = new Fx(g); this.guns = new Shooter(this); this.sign = new Sign(this); bodies(g); minds(g, this); this.drops = new Drops(g, (id, rounds) => { const had = this.guns.own.some((w) => w.gun.id === id); void this.guns.give(id, had ? { spare: rounds, draw: false } : { rounds, spare: 0 }); }); }
   /** What was thrown and has not burst yet: where it is, seconds left (from a launcher: until it lands, not known, 0), how far it reaches. */ get flying() { return this.lobs.map((n) => ({ at: n.p, age: n.t, left: n.fuse === undefined ? 0 : n.fuse - n.t, radius: n.radius, by: n.by })); }
   onNoise(f: (at: V3, loud: number, by: Fighter | null) => void) { this.ears.add(f); return () => void this.ears.delete(f); }
@@ -76,7 +77,7 @@ class War implements Combat {
   }
   update(dt: number) { for (let i = this.lobs.length - 1; i >= 0; i--) { const n = this.lobs[i]; if (this.step(n, dt)) { this.lobs.splice(i, 1); this.blast(n.p, n.radius, n.damage, n.by); } } this.fx.update(dt); this.drops.update(dt); bodies(this.g).update(dt); if (this.men.size) { minds(this.g).update(dt); for (const m of [...this.men]) m.tick(dt); } for (const f of this.also) f(dt); this.sign.draw(dt); }
   /** Whatever else has to run each frame while it lives: guns in hands, minds. */ also = new Set<(dt: number) => void>();
-  /** For the end of a mission: nobody left but the player. */ clear() { for (const m of [...this.men]) m.remove(); minds(this.g).clear(); this.lobs = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; this.guns.clear(); this.drops.clear(); this.sign.remove(); this.me.blows = []; }
+  /** For the end of a mission: nobody left but the player. */ clear() { for (const m of [...this.men]) m.remove(); for (const t of [...this.trucks]) t.remove(); minds(this.g).clear(); this.lobs = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; this.guns.clear(); this.drops.clear(); this.sign.remove(); this.me.blows = []; }
 }
 const running = new WeakMap<Game, War>();
 /** The fight of this game. */
