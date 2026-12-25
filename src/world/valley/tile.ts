@@ -29,20 +29,29 @@ function drape(g: Piece, d: TileMsg, x0: number, z0: number, lod: number, span: 
   const P = g.userData.parts as Parts, M = v - 1, W = Math.ceil(M / 8); for (let t = 0; t < W * W; t++) { const k0 = cut((t / W) | 0, M, W), k1 = cut(((t / W) | 0) + 1, M, W), i0 = cut(t % W, M, W), i1 = cut((t % W) + 1, M, W); let y0 = 1e9, y1 = -1e9; for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const y = p[(k * v + i) * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; } const b = P.box, o = t * 6; b[o] = X + p[i0 * 3]; b[o + 1] = y0; b[o + 2] = Z + p[k0 * v * 3 + 2]; b[o + 3] = X + p[i1 * 3]; b[o + 4] = y1; b[o + 5] = Z + p[k1 * v * 3 + 2]; }
   g.setDrawRange(0, g.userData.full as number); g.boundingBox!.min.set(x0 - H, lo - 20, z0 - H); g.boundingBox!.max.set(x0 - H + CH * span, hi, z0 - H + CH * span); g.boundingBox!.getBoundingSphere(g.boundingSphere!); at.needsUpdate = true; return g;
 }
-/** Pictures and material of one tile. They are filled again for the next tile, so nothing new is made while driving. */
+/** Pictures and material of one tile, about 10 MB on the graphics chip. They are filled again for the next tile, so nothing new is made while driving. */
 class Look {
-  maps: Record<'tN' | 'tA' | 'tE' | 'tP' | 'tM', THREE.DataTexture>; wood: THREE.DataTexture; out: THREE.WebGLRenderTarget; mat: THREE.MeshStandardMaterial;
+  /** its pictures lie on the graphics chip */ warm = false; maps: Record<'tN' | 'tA' | 'tE' | 'tP' | 'tM', THREE.DataTexture>; wood: THREE.DataTexture; out: THREE.WebGLRenderTarget; mat: THREE.MeshStandardMaterial;
   constructor(t: Terrain) {
     const pic = (near = false) => { const q = new THREE.DataTexture(null as unknown as Uint8Array<ArrayBuffer>, N, N); q.magFilter = near ? THREE.NearestFilter : THREE.LinearFilter; q.minFilter = near ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; q.generateMipmaps = !near; return q; };
     this.maps = { tN: pic(), tA: pic(), tE: pic(), tP: pic(true), tM: pic() }; this.maps.tN.anisotropy = 4; this.maps.tM.colorSpace = THREE.SRGBColorSpace; this.out = t.gullies.picture(576); this.wood = new THREE.DataTexture(null as unknown as Uint8Array<ArrayBuffer>, WOOD, WOOD, THREE.RedFormat); this.wood.minFilter = this.wood.magFilter = THREE.LinearFilter;
     this.mat = t.ground({ ...this.maps, tG: this.out.texture } as GroundMaps, [0, 0, 1152, N]);
   }
+  /** The graphics chip forgets the pictures. The next tile hands over its own. */
+  rest() { for (const q of [...Object.values(this.maps), this.wood]) { q.dispose(); q.image = { data: null, width: q.image.width, height: q.image.height } as unknown as typeof q.image; } this.out.dispose(); this.warm = false; }
 }
-const looks: Look[] = [];
+/** Used ones wait at the end, forgotten ones at the front. */ const looks: Look[] = []; let since = 0;
+/** Seconds without a new tile until the graphics chip gets its memory back, and how many looks and shapes of a kind stay ready while tiles are here: about a row of them. */
+const IDLE = 20, READY = 4;
+/** Called a few times a second. Takes at most one look and one shape from the graphics chip. `out`: the player has left the valleys. */
+export function tidy(dt: number, out: boolean) {
+  since += dt; if (since < IDLE) return; const keep = out ? 1 : READY; if (looks.reduce((n, q) => n + +q.warm, 0) > keep) looks.find((q) => q.warm)!.rest();
+  for (const a of free.values()) if (a.length > keep) { const g = a.shift()!; /* others still use these two */ g.setIndex(null); g.deleteAttribute('normal'); g.dispose(); break; }
+}
 /** One piece of bare ground to prepare under the loading screen. `back`: the first tile gets its pictures and its shape. */
 export function groundSample(t: Terrain) {
   const L = new Look(t), pic = new Uint8Array(N * N * 4); for (const q of Object.values(L.maps)) { q.image = { data: pic, width: N, height: N }; q.needsUpdate = true; } L.wood.image = { data: new Uint8Array(WOOD * WOOD), width: WOOD, height: WOOD }; L.wood.needsUpdate = true;
-  const g = shape(3, 1), m = new THREE.Mesh(g, L.mat); m.name = 'terrain'; m.castShadow = m.receiveShadow = true; return { m, back: () => { looks.push(L); giveBack(g); } };
+  const g = shape(3, 1), m = new THREE.Mesh(g, L.mat); m.name = 'terrain'; m.castShadow = m.receiveShadow = true; return { m, back: () => { L.warm = true; looks.push(L); giveBack(g); } };
 }
 interface Chunk { m: THREE.Mesh | null; lod: number; want: number; x0: number; z0: number; steep: boolean }
 export class Tile {
@@ -59,7 +68,7 @@ export class Tile {
   /** Next small piece of getting ready; one picture, one layer of gullies or one mesh for each call. */
   prepare() {
     const s = this.step++, d = this.d, R = this.g.engine.renderer, E = this.terrain.gullies; if (this.ready) return true;
-    if (!s) { this.look = looks.pop() ?? new Look(this.terrain); (this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 } }).uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N); return false; } const L = this.look!, fill = (t: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, n = N) => { t.image = { data, width: n, height: n }; t.needsUpdate = true; R.initTexture(t); };
+    if (!s) { this.look = looks.pop() ?? new Look(this.terrain); this.look.warm = true; since = 0; (this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 } }).uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N); return false; } const L = this.look!, fill = (t: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, n = N) => { t.image = { data, width: n, height: n }; t.needsUpdate = true; R.initTexture(t); };
     if (s === 1) fill(L.maps.tN, d.normal); else if (s === 2) fill(L.maps.tA, d.A); else if (s === 3) fill(L.maps.tE, d.E); else if (s === 4) fill(L.maps.tP, d.P); else if (s === 5) fill(L.maps.tM, d.mac);
     else if (s === 6) { fill(L.wood, d.wood, WOOD); E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 14, layers: 3, blur: 2, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out }); }
     else if (s < 11) E.step();

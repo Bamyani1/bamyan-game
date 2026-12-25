@@ -1764,5 +1764,77 @@
   "licence": "CC0 1.0",
   "item": "GOLD_TAPE_03_Aircraft-Light_Planes",
   "file": "G03-09-Light Plane Cessna Idles.flac"
+ },
+ "siren1": {
+  "title": "G44-07-Emergency Siren",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_44_Sirens",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_44_Sirens",
+  "file": "G44-07-Emergency Siren.flac"
+ },
+ "coin1": {
+  "title": "R15-81-Metal Clanking Coins",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_1",
+  "file": "R15-81-Metal Clanking Coins.flac"
+ },
+ "buggy": {
+  "title": "VEHAtv_VW dune buggy starts & drives around",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_VEHICLES",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_VEHICLES",
+  "file": "ATV/VEHAtv_VW dune buggy starts & drives around_CS_USC.flac"
+ },
+ "light": {
+  "title": "R10-48-Light but Quick Steps on Ground",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Footsteps_2",
+  "file": "R10-48-Light but Quick Steps on Ground.flac"
+ },
+ "wolfh": {
+  "title": "ANMLWdog_Wolf howls with reverb",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_ANIMALS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_ANIMALS",
+  "file": "DOG WILD/ANMLWdog_Wolf howls with reverb_CS_USC.flac"
+ },
+ "pant1": {
+  "title": "R24-17-Fast Dog Panting",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Dogs",
+  "file": "R24-17-Fast Dog Panting.flac"
+ },
+ "growl3": {
+  "title": "G12-46-Growls and Snarls",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_12_Animals",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_12_Animals",
+  "file": "G12-46-Growls and Snarls.flac"
+ },
+ "big1": {
+  "title": "R01-52-Large Dog Barking",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Dogs",
+  "file": "R01-52-Large Dog Barking.flac"
+ },
+ "whim1": {
+  "title": "R01-13-Dog Whimpering",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Animals_Dogs",
+  "file": "R01-13-Dog Whimpering.flac"
  }
 }

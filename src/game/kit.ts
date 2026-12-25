@@ -6,10 +6,12 @@ import type { Rig } from '../actors/rig';
 const FALL: Record<string, [number, number, number?]> = {
   home: [-470, -612, 2.6], home_bike: [-476, -622, 1.5], teahouse_door: [60, -224, 0], tea_seat_player: [62, -228, 0], tea_seat_uncle: [64, -228, -1.5], depot: [690, -262, 0], potato_field: [-292, -470, 0], sack_1: [-296, -474], sack_2: [-298, -472], sack_3: [-300, -475], sack_4: [-294, -477], sack_5: [-297, -478], sack_6: [-301, -478], hilux_spot: [-312, -462, 2.8], garage: [751, -276], police_post: [600, -262],
   big_base: [-985, -655, 2.6], big_stairs: [-978, -676, 0], big_head: [-1000, -690, 0], dig_site: [-1004, -688, 0], evidence_1: [-1007, -690], evidence_2: [-1003, -692], evidence_3: [-998, -688], projector: [-985, -620], crowd_centre: [-990, -630, 3.6], small_base: [-217, -925],
+  race_start: [-916, -565, 1.6], office: [-287.6, 113, 0.9], upper_village: [-1371, -1772, 3.4],
   ghol_parking: [736, 745, 1], ghol_gate: [752, 716, 2.6], ghol_yard: [800, 655, 2.6], ghol_top: [880, 566, 2.6], relic_spot: [886, 560, 0], ghol_guard_1: [765, 700, 2], ghol_guard_2: [786, 668, 3], ghol_guard_3: [815, 640, 2], ghol_guard_4: [838, 610, 3], ghol_guard_5: [860, 588, 3.6], ghol_guard_6: [874, 578, 4],
 };
 export interface Spot { x: number; y: number; z: number; yaw: number }
-export const spot = (g: Game, n: string): Spot => { const a = g.world.anchors.get(n); if (a) return a; const [x, z, yaw] = FALL[n] ?? [0, 0]; return { x, z, y: g.world.heightAt(x, z), yaw: yaw ?? 0 }; };
+export type At = string | readonly [x: number, z: number];
+export const spot = (g: Game, n: At): Spot => { const a = typeof n === 'string' && g.world.anchors.get(n); if (a) return a; if (typeof n === 'string' && !FALL[n]) console.error('no such place: ' + n); const [x, z, yaw = 0] = (typeof n === 'string' ? FALL[n] : n) ?? [0, 0]; return { x, z, y: g.world.heightAt(x, z), yaw: yaw ?? 0 }; };
 export const vec = (s: { x: number; y: number; z: number }) => new THREE.Vector3(s.x, s.y, s.z);
 /** Nearest wide road to a point, with the road's direction. */
 export function onRoad(g: Game, x: number, z: number, minW = 0, max = 260): Spot {
