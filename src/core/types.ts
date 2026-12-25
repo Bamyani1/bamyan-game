@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type { Beside } from './beside'; import type * as THREE from 'three';
+import type { Beside } from './beside'; import type { Pair } from './read'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -28,7 +28,7 @@ export interface Interactable {
   id: string;
   pos: V3 | (() => V3);
   r: number;
-  label: string;
+  label: Pair;
   /** Higher wins when several are in range. */
   priority?: number;
   enabled?: () => boolean;
@@ -66,7 +66,7 @@ export interface PlayerApi {
   camera: CameraRig;
   teleport(x: number, z: number, yaw?: number, y?: number): void;
   /** Moving low and quietly. */
-  readonly crouching: boolean;
+  crouching: boolean;
   /** Carried by an animal, or careful with what he holds: this pace, no jumps. */
   mount: { walk: number; run: number; turn?: number; /** tied to a place with a rope this long */ rope?: { x: number; z: number; r: number } } | null;
   setControl(on: boolean): void;
@@ -89,6 +89,10 @@ export interface Npc {
   /** Walks there on the ground, avoiding walls. false if it was interrupted. */
   walkTo(x: number, z: number, opts?: { run?: boolean; stop?: number }): Promise<boolean>;
   follow(target: V3 | null, dist?: number): void;
+  /** Walks to his door, gets in and rides along; true once he sits, false when the car left. Seats: 1 beside the driver, 2 behind him, 3 behind seat 1; 0 is the wheel. now: he sits there already. */
+  getIn(v: Vehicle, seat?: number, opts?: { run?: boolean; now?: boolean }): Promise<boolean>;
+  /** Gets out by his door as soon as the car stands. */ getOut(): Promise<void>;
+  /** The car he sits in. */ readonly seated: Vehicle | null;
   faceTo(p: V3 | null): void;
   setHostile(on: boolean, opts?: { damage?: number; reach?: number; aggro?: number }): void;
   flee(from: V3): void;
@@ -139,25 +143,35 @@ export interface VehiclesApi {
   parkedAt(x: number, z: number, pad?: number): { x: number; z: number; yaw: number; kind: VehicleKind } | null;
   /** Keeps a place free of parked rows. r: metres. */
   keepClear(x: number, z: number, r: number): void;
+  /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
+  stand(v: Vehicle, left: number, front: number): V3 | null;
+  /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];
 }
 
-export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: string; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
+export interface MarkerOpts { id: string; pos: V3 | (() => V3); label?: Pair; /** in the picture only from this near, in metres; the maps always show it */ near?: number; kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place'; /** world light column */ beam?: boolean; /** on the small map only */ map?: boolean; /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number; /** Sight cone length in metres. */ sight?: number }
 export interface UiApi {
-  prompt(text: string | null, key?: string): void;
-  objective(text: string | null, detail?: string): void;
-  /** One spoken line; resolves when done or skipped. dari is Persian script. */
-  say(speaker: string, text: string, dari?: string, secs?: number): Promise<void>;
-  toast(title: string, body?: string): void;
-  /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: string, body: string): void;
-  banner(title: string, sub?: string, kind?: 'start' | 'pass' | 'fail'): void;
-  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: string, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; key?: string; secs?: number }): Promise<void>;
+  prompt(text: Pair | null, key?: string): void;
+  objective(text: Pair | null, detail?: Pair): void;
+  /** The goal on the screen is reached: a tick, then it makes room for the next one. */ did(): void;
+  /** Shows or hides how the goal is done, once that is known. */ hint(on: boolean): void;
+  /** The goal, its hint and its marker light up again. */ remind(): void;
+  /** One button to press now, in the middle below the hero. With `done` it goes with a tick. */ teach(text: Pair | null, done?: boolean): void;
+  /** The way to a far goal, on the ground and on the small map: along the roads (true), by these points, or none (false). null: only on the map, as between missions. */ way(w: boolean | [number, number][] | null): void;
+  /** Metres still to go to the goal, along its way; null without a place. */ far(): number | null;
+  /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */
+  say(speaker: string, text: string | Pair, dari?: string, secs?: number): Promise<void>;
+  /** A word about what is happening right now: left out while somebody else is still speaking. */ remark(speaker: string, line: Pair): void;
+  toast(title: Pair, body?: Pair): void;
+  /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
+  banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<void>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   /** One big word in the middle for a moment: 3, 2, 1, go. */
   count(text: string, secs?: number): void;
-  meter(label: string | null, v?: number, max?: number): void;
+  meter(label: Pair | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
   letterbox(on: boolean): void;
   hud(on: boolean): void;
@@ -165,9 +179,9 @@ export interface UiApi {
   /** Clears objective, subtitles, prompt, timer, meter, markers, letterbox. */
   reset(): void;
   /** Other words for the line that is on the screen now. */
-  reword(text: string, dari?: string): void;
+  reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
-  hush(): void;
+  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean; /** the title of a mission stands on the screen, and hides the goal */ readonly titled: boolean;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
   /** The map in the corner; off where nobody could read one. A new mission has it back. */
@@ -179,20 +193,22 @@ export interface UiApi {
   /** Full credits roll; resolves at the end or when skipped. */
   credits(): Promise<void>;
 }
-export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void;
+export interface MissionsApi { index: number; active: string | null; start(id: string): void; restart(): void; save(): void; /** false while a mission with a fight runs */ readonly kids: boolean; /** name of whoever leads the mission, English and Dari */ readonly hero: readonly [string, string];
   /** Story missions in order, for the map and the title screen. */
-  readonly list: MissionInfo[]; readonly hasSave: boolean; newGame(): void; resume(): void; readonly sherds: number; readonly money: number }
-export interface MissionInfo { id: string; title: string; dari: string; sub: string; x: number; z: number; done: boolean; open: boolean }
+  readonly list: MissionInfo[]; /** why he is doing this, while a mission runs */ readonly why: Pair | null; readonly hasSave: boolean; newGame(): void; resume(): void; /** saves and goes to another city (src/city); at: where he gets out there */ depart(to: import('../city/types').CityId, at?: import('../city/types').Spot | null): void; readonly sherds: number; readonly money: number }
+export interface MissionInfo { id: string; title: string; dari: string; sub: Pair; x: number; z: number; done: boolean; open: boolean }
 
 export interface SoundOpts { pos?: V3; vol?: number; rate?: number; ref?: number; /** loop only: a single toot held on */ held?: boolean }
 export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }): void; stop(fade?: number): void }
 export interface AudioApi {
-  play(name: string, o?: SoundOpts): void;
+  play(name: string, o?: SoundOpts): void; /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void; /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
-  /** the car radio plays: the score is silent */ radio(on: boolean): void;
+  /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
+  /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(id: string, list: Record<string, object>, base?: string): Promise<void>; /** the mission is over */ forget?(id: string): void;
+  /** fetches the sounds of a kind of scene beforehand, so that its first shot is heard */ prepare?(what: 'guns' | 'wolf' | 'town'): Promise<void>;
 }
 
 export interface HeritageApi {
@@ -233,7 +249,7 @@ export interface Game {
   physics: Physics; input: Input; assets: Assets; world: World; sky: Sky;
   /** Long sums about the whole map, only while the game loads. */ beside: Beside; terrain: Terrain;
   interact: InteractApi;
-  player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
+  /** how the town lives in Sangar's free play (game/town) */ town: import('../game/town/types').TownApi; player: PlayerApi; npcs: NpcApi; vehicles: VehiclesApi; ui: UiApi; missions: MissionsApi; audio: AudioApi; heritage: HeritageApi;
   settings: Settings; saveSettings(): void;
   /** Seconds of unpaused play. */
   time: number; paused: boolean; started: boolean;

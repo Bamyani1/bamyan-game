@@ -1,11 +1,11 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
 import { joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
 import { sheaves, type Harvest } from '../sheaves'; import { World, type Road } from '../world'; import { folder, ROW } from '../amir/data'; import { crust } from '../amir/flats'; import { survey } from '../../ui/survey';
-import { edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
+import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
 export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> { t: 'tile'; normal: Uint8Array<ArrayBuffer>; mac: Uint8Array<ArrayBuffer>; draw: Float32Array; wood: Uint8Array<ArrayBuffer>; low: Uint16Array<ArrayBuffer>; map: ImageBitmap; harvest: Harvest; strips: StripGeo[]; ms: number }
 export type GroundOut = TileMsg | { t: 'fail'; i: number; k: number; why: string };
-export type GroundIn = { t: 'init'; base: string; j: ValleyJson; port: MessagePort | null; /** foot of the dams at the lakes */ feet: Float32Array | null; /** folder of the tiles in the speed test of a city */ city: string | null } | { t: 'load' | 'drop'; i: number; k: number };
+export type GroundIn = { t: 'init'; base: string; j: ValleyJson; port: MessagePort | null; /** foot of the dams at the lakes */ feet: Float32Array | null; /** a city of tiles alone: the folder of its tiles */ city: string | null } | { t: 'load' | 'drop'; i: number; k: number };
 export const WOOD = 288; /** cut wheat, as KIND in terrain.ts */ const STUBBLE = 8;
 const S = N * N; let city: string | null = null, feet: Float32Array | null = null, base = '', J: ValleyJson, port: MessagePort | null = null, joined: ReturnType<typeof joinRivers> = []; const queue: [number, number][] = []; let busy = false;
 /** Metres from the start of each road to each of its points, and its box. */ let roads: { r: Road; len: Float64Array; box: [number, number, number, number] }[] = [];
@@ -58,7 +58,7 @@ async function load(i: number, k: number) {
 async function run() { if (busy) return; busy = true; for (let q = queue.shift(); q; q = queue.shift()) { const [i, k] = q; try { await load(i, k); } catch (e) { post({ t: 'fail', i, k, why: String(e) }); } } busy = false; }
 self.onmessage = (e: MessageEvent<GroundIn>) => {
   const d = e.data;
-  if (d.t === 'init') { base = d.base; J = d.j; port = d.port; feet = d.feet; city = d.city; joined = joinRivers(J.rivers); roads = J.roads.map((r) => { const n = r.p.length / 3, len = new Float64Array(n), box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9]; for (let a = 0; a < n; a++) { const x = r.p[a * 3], z = r.p[a * 3 + 2]; if (a) len[a] = len[a - 1] + Math.hypot(x - r.p[a * 3 - 3], z - r.p[a * 3 - 1]); box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); } return { r, len, box }; }); }
+  if (d.t === 'init') { base = d.base; J = d.j; port = d.port; feet = d.feet; city = d.city; if (city) bare(); joined = joinRivers(J.rivers); roads = J.roads.map((r) => { const n = r.p.length / 3, len = new Float64Array(n), box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9]; for (let a = 0; a < n; a++) { const x = r.p[a * 3], z = r.p[a * 3 + 2]; if (a) len[a] = len[a - 1] + Math.hypot(x - r.p[a * 3 - 3], z - r.p[a * 3 - 1]); box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); } return { r, len, box }; }); }
   else if (d.t === 'load') { queue.push([d.i, d.k]); void run(); }
   else { const q = queue.findIndex(([i, k]) => i === d.i && k === d.k); if (q >= 0) queue.splice(q, 1); }
 };
