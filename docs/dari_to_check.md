@@ -1794,6 +1794,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 
 - رادیو چاینک : "Teapot Radio"; رادیو چارمغز : "Walnut Radio"; قصه‌های صندلی : "Sandali Stories" (sandali: the heated table of winter evenings) : invented stations
 - رادیو خاموش : "Radio off"
+- فقط خش‌خش : "Only noise"; هیچ ایستگاهی روی موج نیست. : "No station is on the air." : car radio while the Dark Army holds the town
 - صبح در کشتزار : "Morning in the fields"; سایهٔ چاشت : "Noon shade"; در راه : "On the road"; آب آرام : "Still water"; دود شام : "Evening smoke"; شب دره : "Night in the valley"; پای صخره : "Below the cliff"; تاق خالی : "The empty niche" : names of the pieces
 - ساختهٔ همین بازی : "made for this game" : maker of our own pieces, in the list only
 
@@ -2742,6 +2743,9 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - طیاره : "Plane"
 - در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن. : "Lift the nose at ${this.cur!.t.lift} km/h."
 - قوت کم، بال‌ها برابر، آهسته طرف خط رنوی پایین شو. : "Little power, wings level, slowly down to the runway."
+- بسیار آهسته است، نول پایین : "Too slow, nose down"
+- پس دور می‌خورد : "Turning back"
+- متر از زمین بالا : "m above ground"
 
 ### Sangar
 
