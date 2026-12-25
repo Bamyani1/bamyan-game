@@ -16,7 +16,9 @@ const AXLE = [0.285, -0.1], CRANK = 0.165;
 /** Where the left hand holds the bars or the wheel, vehicle space. */
 const GRIPS: Partial<Record<Look, [number, number, number]>> = { bicycle: [0.284, 0.995, 0.16], motorbike: [0.235, 1.013, 0.198], cargo: [0.325, 1.05, 0.55], tractor: [0.17, 1.42, -0.23], roller: [0.16, 1.48, 0.37] };
 /** Low roofs: height factor of the figure and height of the floor. */
-const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hilux: [0.84, 0.42], police: [0.84, 0.42], surf: [0.94, 0.35], van: [0.93, 0.3] };
+const FIT: Partial<Record<Look, [number, number]>> = { corolla: [0.84, 0.25], taxi: [0.84, 0.25], wagon: [0.86, 0.29], hilux: [0.84, 0.42], police: [0.84, 0.42], surf: [0.94, 0.35], van: [0.93, 0.3], buggy: [1, 0.37] };
+/** Where the ankles are in an open car, whose footwell everybody can see: half the distance between them, height and z, vehicle space. */
+const FEET: Partial<Record<Look, [number, number, number]>> = { buggy: [0.1, 0.45, 0.66] };
 /** Foot on the pedal, vehicle space (i: 0 left, 1 right; turns: 0..1). */
 export const pedalAt = (i: number, turns: number, out: THREE.Vector3) => { const a = turns * Math.PI * 2 + i * Math.PI; return out.set((i ? -1 : 1) * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1, AXLE[1] + Math.sin(a) * CRANK - 0.07); };
 /** Middle of the grip, vehicle space, bars straight. */
@@ -53,6 +55,7 @@ export class Riders {
     const hip = r.local('Pelvis', new THREE.Vector3()).clone(), base = new THREE.Vector3(hip.x, hip.y - 0.1, hip.z); const key = (n: KeyBone) => r.key[n], leg = (l: 'L' | 'R', t: THREE.Vector3) => s.solve(key(`${l}_Thigh`), key(`${l}_Calf`), key(`${l}_Foot`), t.add(base), true);
     if (pose === 'pedal') { for (const [i, l] of (['L', 'R'] as const).entries()) { const a = (step / TURN) * Math.PI * 2 + i * Math.PI, x = i ? -1 : 1; leg(l, new THREE.Vector3(x * 0.105, AXLE[0] - Math.cos(a) * CRANK + 0.1 - seat[1], AXLE[1] + Math.sin(a) * CRANK - 0.07 - seat[2])); } }
     else if (pose === 'foot') { leg('L', new THREE.Vector3(0.33, 0.09 - seat[1], 0.12)); }
+    const feet = FEET[look]; if (feet && (pose === 'drive' || pose === 'sit')) for (const [i, l] of (['L', 'R'] as const).entries()) leg(l, new THREE.Vector3((i ? -1 : 1) * feet[0], feet[1] - seat[1], feet[2] - seat[2]));
     if (grip) for (const [i, l] of (['L', 'R'] as const).entries()) s.solve(key(`${l}_UpperArm`), key(`${l}_Forearm`), key(`${l}_Hand`), new THREE.Vector3((i ? -1 : 1) * grip[0], grip[1] + 0.05 - seat[1], grip[2] - 0.05 - seat[2]).add(base));
     else if (wheel && pose === 'drive') for (const [i, l] of (['L', 'R'] as const).entries()) { const t = rim(wheel, i, along(i, step * WIND), new THREE.Vector3()); t.lerp(wheel.pos, -0.12).addScaledVector(wheel.axis, 0.07); t.x -= seat[0]; t.y = (t.y - seat[1]) / (FIT[look]?.[0] ?? 1); t.z -= seat[2]; s.solve(key(`${l}_UpperArm`), key(`${l}_Forearm`), key(`${l}_Hand`), t.add(base)); }
     s.write(); const o = this.skin(r, base), fit = FIT[look]; if (fit && (pose === 'drive' || pose === 'sit')) for (let q = 1; q < o.P.length; q += 3) o.P[q] = Math.max(o.P[q] * fit[0], fit[1] - seat[1]); /* under a low roof, feet on the floor */ return o;

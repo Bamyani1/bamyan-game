@@ -31,6 +31,7 @@ export const MODELS: Model[] = [
   { look: 'motorbike', name: 'Motorbike', dari: 'موترسایکل', price: 1500, colors: [['Red', 0x7a1512], ['Black', 0x15181c], ['Dark blue', 0x1c2f55]] },
   { look: 'zarang', name: 'Zarang', dari: 'زرنج', price: 3500, colors: [['Blue', 0x1c5a8c], ['Red', 0x9c2018], ['Green', 0x23703e], ['Yellow', 0xc79418]] },
   { look: 'wagon', name: 'Corolla estate', dari: 'کرولا استیشن', price: 5500, colors: [['Pale grey', 0xc9c5b8], ['White', 0xe4e0d4], ['Dark red', 0x7d1f1d], ['Dark blue', 0x24324a]] },
+  { look: 'buggy', name: 'Buggy', dari: 'موتر صحرایی', price: 8000, colors: [['Sand', 0xc8b48a], ['Turquoise', 0x2f6f78], ['Rust red', 0x9c3a1e], ['White', 0xd6d0c0], ['Olive', 0x4d5a3c]] },
   { look: 'jeep', name: 'Jeep', dari: 'جیپ', price: 11000, colors: [['White', 0xe6e3da], ['Sand', 0x8f8a72], ['Slate blue', 0x5a6b7c], ['Rust red', 0x7a3a28], ['Green', 0x4a5744]] },
   { look: 'surf', name: 'Hilux Surf', dari: 'سرف', price: 14000, colors: [['Blue', 0x1a1f63], ['White', 0xe4e2da], ['Dark green', 0x1f3a2c], ['Silver', 0x9a9da0], ['Dark red', 0x5e1719]] },
 ];
