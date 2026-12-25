@@ -585,6 +585,8 @@ function join(h: CharDef, w: CharDef): CharDef {
   const f = h.face, k = (i: number) => (i < 0 ? i : at.get(h.bones[i].name)!); const face = f && { ...f, head: k(f.head), eyes: f.eyes.map(k), top: f.top.map(k), low: f.low.map(k), jaw: k(f.jaw), lip: k(f.lip), corner: f.corner.map(k), cheek: f.cheek.map(k), brow: f.brow.map(k), nose: k(f.nose), all: f.all.map(k) };
   return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face, girth: w.girth };
 }
+/** One more thing on him, such as glasses: a file of its own on the same bones. */
+function extra(d: CharDef, x: CharDef): CharDef { const at = new Map(d.bones.map((b, i) => [b.name, i])), on = (l: MeshDef[]) => l.map((m) => ({ ...m, joints: m.joints.map((j) => at.get(x.bones[j].name) ?? 0), skin: undefined, flat: undefined })); return { ...d, meshes: [...d.meshes, ...on(x.meshes)], low: [...d.low, ...on(x.low)] }; }
 /** Across the bones: trousers like barrels, thick sleeves and a large head made a child of every man. */
 const WIDTH: [RegExp, number][] = [[/Thigh$/, 0.89], [/Calf$/, 0.85], [/Spine$/, 0.95], [/Spine1$/, 0.98], [/Spine2$/, 1.025], [/Forearm$/, 0.9], [/UpperArm$/, 0.98]], HEAD = 0.94, COLLAR = 1.08;
 function grown(d: CharDef) {
@@ -605,7 +607,7 @@ export function library(g: Game) {
 let standLib: Library | null = null;
 export function character(g: Game, model: string): Promise<{ def: CharDef; lib: Library }> {
   let p = defs.get(model); Hang.air ??= (g.engine.uniforms?.gWind?.value as THREE.Vector2 | undefined) ?? null;
-  if (!p && model.includes('+')) { const [a, b] = model.split('+'); defs.set(model, (p = Promise.all([character(g, a), character(g, b)]).then(([h, w]) => ({ def: join(h.def, w.def), lib: h.lib })))); }
+  if (!p && model.includes('+')) { defs.set(model, (p = Promise.all(model.split('+').map((f) => character(g, f))).then(([h, w, ...more]) => ({ def: more.reduce((d, m) => extra(d, m.def), join(h.def, w.def)), lib: h.lib })))); }
   if (!p && model.endsWith('~')) defs.set(model, (p = character(g, model.slice(0, -1)).then(({ def, lib }) => ({ def: straight(def), lib }))));
   if (!p) defs.set(model, (p = (async () => {
     const L = await library(g);
