@@ -1,0 +1,154 @@
+import { digits, type Pair } from '../../../../core/read';
+import type { Said } from '../../../run';
+import { B, MATE, N, TAKEN, THEM } from '../../words';
+/** All that is spoken and shown in The Road North. Jan and Latif speak as themselves, whoever of them is at the wheel. */
+const L = MATE.name, MAN = THEM.one, n = (k: number) => digits(k);
+export const FARMER = 'Old farmer', TEACHER = 'Teacher', MASON = 'Mason', GRANNY = 'Grandmother', TRUCKER = 'Truck driver', SHEPHERD = 'Old shepherd', NURSE = 'Nurse', POSTMAN = 'Postman';
+type Line = Said;
+export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
+  title: 'The Road North', dari: 'راه شمال', sub: ['Dusk. Drive past three posts and look at the gate of the Red City.', 'شام. از سه پوسته تیر شو و دروازه شهر ضحاک را ببین.'],
+  why: ['They took Enayat north at six. We drive to the Red City and look whether the road is open.', 'عنایت را ساعت شش طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی.'],
+};
+export const HINT: Pair = ['Three posts on the road down the valley, and one question at each of them.', 'سه پوسته در راه پایین دره، و در هر کدام یک سوال.'];
+export const START = {
+  now: [L, `They drove north with ${TAKEN.name}. Why do we stand here? To Mazar, now!`, `${TAKEN.dari} را طرف شمال بردند. چرا اینجا ایستاد استیم؟ همین حالا طرف مزار!`],
+  look: [N, 'First we look whether the road is open. The gate at the Red City decides that.', 'اول می‌بینیم که راه باز است یا نی. دروازه شهر ضحاک این را نشان می‌دهد.'],
+  posts: [L, 'Before the gate there are three posts. At each one a guard asks: where does this passenger live?', 'پیش از دروازه سه پوسته است. در هر کدام پیره‌دار می‌پرسد: این مسافر در کجا زندگی می‌کند؟'],
+  two: [N, 'There are two ways. We drive the van with real passengers, and remember where each one lives.', 'دو راه است. یا موتر مسافرها را می‌رانیم و یاد می‌گیریم که هر کس در کجا زندگی می‌کند.'],
+  truck: [N, 'Or we take the car and stay behind the potato truck, without lights, hidden in its dust.', 'یا موتر خرد را می‌گیریم و بی‌چراغ پشت لاری کچالو می‌مانیم، پت در گردش.'],
+} satisfies Record<string, Line>;
+export const BOARD = {
+  all: [FARMER, 'Four people, down the valley. Is there room?', 'چهار نفر، پایین دره. جای است؟'],
+  in: [N, 'Get in, all of you. We take everybody home.', 'همه بالا شوید. هر کس را خانه‌اش می‌رسانیم.'],
+  nails: [L, 'The mechanic gave me a box of old nails. Who knows what they are good for.', 'مستری یک قطی میخ کهنه برایم داد. کی می‌داند به چی درد می‌خورد.'],
+  trucker: [TRUCKER, 'My potatoes come straight from the field, full of dry earth. Behind me nobody sees his own hand.', 'کچالویم راست از زمین می‌آید، پر از خاک خشک. پشت سرم کسی دست خود را هم نمی‌بیند.'],
+  close: [TRUCKER, 'Stay close behind me. They open the pole for me, and it comes down fast.', 'نزدیک پشتم بمان. میله را برای من بالا می‌کنند، و زود پایین می‌آید.'],
+  lights: [N, 'Lights off. From now on nobody sees us.', 'چراغ‌ها گل. حالا دیگر کسی ما را نمی‌بیند.'],
+} satisfies Record<string, Line>;
+/** The villages where they get out. The names are those of the real map. */
+export const PLACE: Record<'mollayan' | 'ahangaran' | 'toopchi' | 'jarastooghi' | 'bamyan' | 'sumara', Pair> = {
+  mollayan: ['Mollayan', 'ملایان'], ahangaran: ['Dahan Ahangaran', 'دهن آهنگران'], toopchi: ['Toopchi', 'توپچی'], jarastooghi: ['Jarastooghi', 'جرستوقی'], bamyan: ['Bamyan', 'بامیان'], sumara: ['Sumara', 'سوماره'],
+};
+export const WHO: Record<string, Pair> = { farmer: ['The farmer', 'دهقان'], teacher: ['The teacher', 'معلم'], mason: ['The mason', 'گلکار'], granny: ['The grandmother', 'بی‌بی'], jan: ['Jan Mohsen', 'جان محسن'], latif: ['Latif', 'لطیف'] };
+/** What they say about themselves on each part of the way: always with the name of the village in it. */
+export const TELL: Record<string, Line[]> = {
+  farmer: [[FARMER, 'I get out in Mollayan. My cow has been alone since the morning.', 'مه در ملایان پایین می‌شوم. گاوم از صبح تنها است.']],
+  teacher: [
+    [TEACHER, 'I live in Dahan Ahangaran, right beside my school. I hear the bell in bed.', 'مه در دهن آهنگران زندگی می‌کنم، پهلوی مکتبم. زنگ را از جای خو می‌شنوم.'],
+    [TEACHER, 'In Dahan Ahangaran forty-one children wait for me tomorrow. If they let us through.', 'در دهن آهنگران صبا چهل و یک شاگرد منتظرم است. اگر بمانند که تیر شویم.'],
+  ],
+  mason: [
+    [MASON, 'My house is in Toopchi. I built it myself, and it stands straight.', 'خانه‌ام در توپچی است. خودم ساخته‌ام، و راست ایستاد است.'],
+    [MASON, 'When you see a straight wall, you are in Toopchi. That one is mine.', 'دیوار راست را که دیدی، در توپچی استی. همان از من است.'],
+    [MASON, 'There is my wall. Stop in Toopchi, please.', 'دیوارم آنجاست. لطفاً در توپچی ایستاد کن.'],
+  ],
+  granny: [
+    [GRANNY, 'I go to Jarastooghi, my son. My door is the blue one.', 'مه به جرستوقی می‌روم، بچیم. دروازه خانه‌ام آبی است.'],
+    [GRANNY, 'I brought my daughter apricots. Now I go home to Jarastooghi with an empty basket.', 'به دخترم زردآلو بردم. حالا با سبد خالی پس به خانه‌ام در جرستوقی می‌روم.'],
+  ],
+};
+/** What the grandmother plans for the last post: who sits beside the driver is asked about there. */
+export const SON = {
+  jan: [GRANNY, 'They look for young men. If they ask about Jan, say: he is my son, and he lives with me in Jarastooghi.', 'جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه من است، و با من در جرستوقی زندگی می‌کند.'],
+  latif: [GRANNY, 'They look for young men. If they ask about Latif, say: he is my son, and he lives with me in Jarastooghi.', 'جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه من است، و با من در جرستوقی زندگی می‌کند.'],
+} satisfies Record<string, Line>;
+export const ASK = {
+  stop: [MAN, 'Stop! One question, then you drive on.', 'ایستاد شو! یک سوال، باز برو.'],
+  farmer: [MAN, 'The old man there. Where does he live?', 'آن مرد پیر. در کجا زندگی می‌کند؟'],
+  teacher: [MAN, 'The young woman there. Where does she live?', 'آن زن جوان. در کجا زندگی می‌کند؟'],
+  mason: [MAN, 'The man with the dusty hands. Where does he live?', 'آن مرد با دست‌های خاک‌پر. در کجا زندگی می‌کند؟'],
+  granny: [MAN, 'The old woman there. Where does she live?', 'آن زن پیر. در کجا زندگی می‌کند؟'],
+  beside: [MAN, 'And the young man beside you? Where does he live?', 'و این جوان پهلویت؟ در کجا زندگی می‌کند؟'],
+  good: [MAN, 'Good. Open the pole!', 'خوب. میله را بالا کنید!'],
+  odd: [MAN, 'That is not what I hear from the back. I ask once more.', 'از پشت چیز دیگر می‌شنوم. یک بار دیگر می‌پرسم.'],
+  slow: [MAN, 'Do you sleep? I ask once more.', 'خو استی؟ یک بار دیگر می‌پرسم.'],
+  son: [GRANNY, 'My son! And always hungry. Do you have bread for him?', 'بچیم است! و همیشه گشنه. شما نان دارید برایش؟'],
+} satisfies Record<string, Line>;
+export const BYE: Record<string, Line> = {
+  farmer: [FARMER, 'God bless you. There she stands and waits for me!', 'خیر ببینید. اونه، ایستاد است و منتظرم است!'],
+  teacher: [TEACHER, 'Thank you. Do not trust the gate at the Red City. Nobody came through it today.', 'تشکر. به دروازه شهر ضحاک باور نکنید. امروز هیچ‌کس از آن تیر نشد.'],
+  mason: [MASON, 'If you ever need a wall that holds, ask for me.', 'اگر روزی دیوار محکم کار داشتید، مرا پرسان کنید.'],
+  granny: [GRANNY, 'You are both my sons now. Come home alive.', 'حالا هر دوی شما بچه‌هایم استید. زنده پس بیایید.'],
+};
+export const DUST = {
+  how: [L, 'As long as we are in his dust, nobody sees us. Not too close, or he hears us.', 'تا که در گردش باشیم، کسی ما را نمی‌بیند. زیاد نزدیک نی، که صدای ما را می‌شنود.'],
+  post: [N, 'The post! Close behind him now.', 'پوسته! حالا نزدیک پشتش بمان.'],
+  past: [L, 'We are through. They counted one truck.', 'تیر شدیم. یک لاری حساب کردند.'],
+  third: [L, 'That was the last one. Now only the gate.', 'این آخری بود. حالا تنها دروازه مانده.'],
+  bump: [TRUCKER, 'Hey! That is my truck, not a wall!', 'او بچه! این لاری مه است، دیوار نیست!'],
+  far: [L, 'He gets away from us. Faster!', 'از ما دور می‌شود. تیزتر!'],
+} satisfies Record<string, Line>;
+export const GATE = {
+  stop: [N, 'That is the Red City. No further with the car. We look from here.', 'این شهر ضحاک است. با موتر پیشتر نی. از اینجا می‌بینیم.'],
+  shut: [N, 'The gate is shut. Two pickups with guns, and a grey van.', 'دروازه بسته است. دو پیکپ با توپ، و یک موتر خاکی.'],
+  van: [L, `There are people in the van! ${TAKEN.name} could be in it. We drive through, now!`, `در آن موتر آدم است! شاید ${TAKEN.dari} هم باشد. همین حالا تیر می‌شویم!`],
+  no: [N, 'Two guns against one car. We would be dead before the pole. No.', 'دو توپ در برابر یک موتر. پیش از میله می‌مردیم. نی.'],
+  brother: [L, 'He is my brother, Jan. Not yours.', 'او برادر من است، جان. نی از تو.'],
+  seen: [MAN, 'There, on the road! Who is that? Bring me that car!', 'آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید!'],
+  run: [N, 'They have seen us. Into the car, and home!', 'ما را دیدند. در موتر، و خانه!'],
+} satisfies Record<string, Line>;
+export const CHASE = {
+  why: [L, 'They do not shoot. Their own van is right behind them, with the prisoners.', 'فیر نمی‌کنند. موتر خودشان با بندی‌ها پشت سرشان است.'],
+  nails: [N, 'The nails! Let a pickup come close, then throw. But never in front of the van!', 'میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر پیش آن موتر هیچ وقت نی!'],
+  one: [L, 'Its tyres are gone! One more.', 'تایرهایش رفت! یکی دیگر.'],
+  both: [N, 'Both stand still. Now the van. Get in front of it and brake slowly. There are people in it.', 'هر دو ایستاد شدند. حالا آن موتر. پیشش شو و آهسته برک بگیر. در آن آدم است.'],
+  far: [L, 'Too far. They must be close behind us, or they drive round the nails.', 'بسیار دور است. باید نزدیک پشت ما باشند، ورنه از پهلوی میخ‌ها تیر می‌شوند.'],
+  pole: [L, 'The pole is up! They opened it for their own van.', 'میله بالا است! برای موتر خود باز کرده‌اند.'],
+  runs: [MAN, 'I only drive! I did nothing! I am going!', 'مه تنها موتروان استم! هیچ کار نکرده‌ام! رفتم!'],
+} satisfies Record<string, Line>;
+export const FREE = {
+  open: [L, `${TAKEN.name}? ${TAKEN.name}!`, `${TAKEN.dari}؟ ${TAKEN.dari}!`],
+  three: [NURSE, 'We are three. A nurse, a postman and a shepherd. There is nobody else in here.', 'ما سه نفر استیم. یک نرس، یک پسته‌رسان و یک چوپان. کس دیگر اینجا نیست.'],
+  not: [POSTMAN, `I know ${TAKEN.name}. We have not seen him, not in this van and not at the gate.`, `عنایت را می‌شناسم. ما او را ندیده‌ایم، نی در این موتر و نی پیش دروازه.`],
+  path: [SHEPHERD, 'I went over the hills, on the shepherds\' path. Guards stood there too. Who told them of it?', 'مه از راه چوپان‌ها از سر کوه رفتم. آنجا هم پیره‌دار بود. کی برای‌شان گفته؟'],
+  boys: [N, `Three boys knew that path. You, I, and ${B}. He remembered it.`, `سه بچه آن راه را بلد بودند. تو، مه، و ${THEM.bossDari}. یادش بود.`],
+  chose: [L, 'We could have driven through. You chose the valley.', 'می‌توانستیم تیر شویم. تو دره را گرفتی.'],
+  three2: [N, 'I chose three people. And I have not forgotten him.', 'مه سه نفر را گرفتم. و او را فراموش نکرده‌ام.'],
+} satisfies Record<string, Line>;
+/** Goals: the line, and what helps with it. */
+export const GOAL = {
+  choose: [['Choose a car', 'یک موتر را بگیر'], ['Van: remember the passengers. Small car: hide in the dust. {F}: get in', 'موتر مسافرها: مسافرها را یاد بگیر. موتر خرد: در گرد پت شو. {F}: بالا شو']],
+  wait: [['Wait until everybody sits', 'صبر کن تا همه بنشینند'], ['They get in at the side', 'از پهلو بالا می‌شوند']],
+  post: (k: number): [Pair, Pair] => [[`Drive to post ${k}`, `تا پوسته ${n(k)} بران`], ['Listen where they live. {T}: the list', 'گوش کن که در کجا زندگی می‌کنند. {T}: لست']],
+  answer: [['Say where the passenger lives', 'بگو که مسافر در کجا زندگی می‌کند'], ['{T}: look at the list', '{T}: لست را ببین']],
+  drop: (p: Pair): [Pair, Pair] => [[`Stop in ${p[0]}`, `در ${p[1]} ایستاد کن`], ['Somebody gets out here', 'یک نفر اینجا پایین می‌شود']],
+  truck: (k: number): [Pair, Pair] => [[`Follow the truck past post ${k}`, `از پشت لاری از پوسته ${n(k)} تیر شو`], ['Stay in its dust, 8 to 20 m behind it', 'در گردش بمان، ۸ تا ۲۰ متر پشتش']],
+  gate: [['Stop at the last bend before the gate', 'در گولایی آخر پیش از دروازه ایستاد کن'], ['The gate stands below the Red City', 'دروازه پایین شهر ضحاک است']],
+  look: [['Look at the gate from the roadside', 'از لب سرک دروازه را ببین'], ['Press {E} at the mark', 'پیش نشانی {E} را بزن']],
+  car: [['Get back in the car', 'پس به موتر بالا شو'], ['{F} beside it', 'پهلویش {F}']],
+  pickups: (k: number): [Pair, Pair] => [['Stop the two pickups', 'هر دو پیکپ را ایستاد کن'], [`{Q}: throw nails when one is close behind you. ${k} left`, `{Q}: وقتی یکی نزدیک پشتت است میخ پرتاب کن. ${n(k)} مانده`]],
+  van: [['Stop the grey van', 'موتر خاکی را ایستاد کن'], ['Drive in front of it and brake slowly', 'پیش رویش بران و آهسته برک بگیر']],
+  door: [['Open the grey van', 'موتر خاکی را باز کن'], ['Press {E} at its side door', 'پیش دروازه پهلویش {E} را بزن']],
+} satisfies Record<string, [Pair, Pair] | ((k: never) => [Pair, Pair])>;
+export const KEY = { say: ['Say it', 'بگو'], choose: ['Choose', 'انتخاب کن'], list: ['The list', 'لست'], shut: ['Put the list away', 'لست را بمان'], look: ['Look', 'ببین'], open: ['Open the door', 'دروازه را باز کن'] } satisfies Record<string, Pair>;
+export const LIST = { title: ['Who lives where', 'کی در کجا زندگی می‌کند'], empty: ['Nobody has said it yet', 'هنوز کسی نگفته'], where: (p: Pair): Pair => [`${p[0]} lives in ...`, `${p[1]} زندگی می‌کند در ...`] } satisfies Record<string, Pair | ((p: Pair) => Pair)>;
+export const TEACH = {
+  list: ['{T}: the list of who lives where', '{T}: لست که کی در کجا زندگی می‌کند'], pick: ['{W} {S}: choose, {E}: say it', '{W} {S}: انتخاب کن، {E}: بگو'], nails: ['{Q}: throw nails now', '{Q}: حالا میخ پرتاب کن'],
+} satisfies Record<string, Pair>;
+export const METER = { wait: ['The guard waits', 'پیره‌دار منتظر است'], dust: ['Dust: it hides you', 'گرد: پت‌تان می‌کند'], grab: ['They reach for your door', 'دست‌شان به دروازه‌ات می‌رسد'] } satisfies Record<string, Pair>;
+export const MARK = {
+  van: ['Van with passengers', 'موتر مسافرها'], car: ['Small car', 'موتر خرد'], truck: ['Potato truck', 'لاری کچالو'], post: (k: number): Pair => [`Post ${k}`, `پوسته ${n(k)}`], gate: ['Stop here', 'اینجا ایستاد کن'], look: ['Look from here', 'از اینجا ببین'],
+  pickup: ['Pickup', 'پیکپ'], grey: ['Grey van', 'موتر خاکی'], door: ['Side door', 'دروازه پهلو'],
+} satisfies Record<string, Pair | ((k: number) => Pair)>;
+export const NUDGE = {
+  choose: [N, 'The van stands on the right, the small car behind the truck. Take one of them.', 'موتر مسافرها این طرف است، موتر خرد پشت لاری. یکی‌اش را بگیر.'],
+  drive: [L, 'Follow the arrows, always down the valley.', 'تیرها را بگیر و برو، همیشه پایین دره.'],
+  drop: [L, 'We are nearly there. Stop at the mark and let them out.', 'نزدیک رسیده‌ایم. پیش نشانی ایستاد کن و بمان که پایین شوند.'],
+  look: [N, 'Walk to the mark at the roadside. From there we see the gate.', 'پیاده پیش نشانی لب سرک برو. از آنجا دروازه معلوم می‌شود.'],
+  nails: [L, 'Drive a little slower, so that a pickup comes close behind you. Then throw.', 'کمی آهسته‌تر بران که یک پیکپ نزدیک پشتت شود. باز پرتاب کن.'],
+  van: [N, 'The van is the mark. Go past it, then stop slowly in front of it.', 'آن موتر نشانی دارد. از پهلویش تیر شو، باز پیش رویش آهسته ایستاد کن.'],
+  door: [N, 'The side door of the van! Open it.', 'دروازه پهلوی موتر! بازش کن.'],
+} satisfies Record<string, Line>;
+/** Why it was lost, and what to do next time. */
+export const LOST = {
+  wrong: [['Two wrong answers. They took everybody out of the van.', 'دو جواب غلط. همه را از موتر پایین کردند.'], ['They say on the way where they live. Press {T} to read it again.', 'در راه می‌گویند که در کجا زندگی می‌کنند. {T} را بزن و باز بخوان.']],
+  ram: [['You drove into the pole.', 'به میله زدی.'], ['Stop before the pole. The guard comes to your window.', 'پیش از میله ایستاد شو. پیره‌دار پیش کلکینت می‌آید.']],
+  seen: [['The guards saw a car without lights.', 'پیره‌دارها یک موتر بی‌چراغ را دیدند.'], ['At a post stay 8 to 20 m behind the truck. There the dust is thick.', 'پیش پوسته ۸ تا ۲۰ متر پشت لاری بمان. آنجا گرد غلیظ است.']],
+  lost: [['The truck is gone, and the dust with it.', 'لاری رفت، و گردش هم.'], ['Stay behind it. The bar shows how well the dust hides you.', 'پشتش بمان. خط نشان می‌دهد که گرد چقدر پت‌ات می‌کند.']],
+  bump: [['The truck driver stopped, and the guards came to look.', 'لاری‌وان ایستاد شد، و پیره‌دارها به دیدن آمدند.'], ['Do not touch the truck. Keep 8 m away from it.', 'به لاری نزن. ۸ متر دور بمان.']],
+  wreck: [['Your car is broken, and they were behind you.', 'موترت شکست، و آن‌ها پشتت بودند.'], ['Stay on the road and do not let them push you.', 'سر سرک بمان و نمان که تیله‌ات کنند.']],
+  held: [['They pulled you out of the car.', 'از موتر کشیدندت.'], ['Do not stop. They cannot open your door while you drive.', 'ایستاد نشو. وقتی روان باشی، دروازه‌ات را باز نمی‌توانند.']],
+  people: [['The nails lay in front of the van, and it went off the road with the prisoners in it.', 'میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد.'], ['Throw only when a pickup is right behind you, not the grey van.', 'تنها وقتی پرتاب کن که پیکپ پشتت باشد، نی موتر خاکی.']],
+  gone: [['The grey van got away with the prisoners.', 'موتر خاکی با بندی‌ها گریخت.'], ['Stay near it on the road. It follows the same way home.', 'در سرک نزدیکش بمان. راه او هم همین است.']],
+} satisfies Record<string, [Pair, Pair]>;
+export const FACTS = { way: ['Way', 'راه'], van: 'The van', truck: 'In the dust', wrong: ['Wrong answers', 'جواب‌های غلط'], free: ['Freed', 'آزادشده'] };
