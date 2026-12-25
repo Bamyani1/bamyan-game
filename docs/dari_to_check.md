@@ -3485,6 +3485,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | دشت خط آهن | Railway plain | name of the place, src/city/rail |
 | بلخ | Balkh | name of the town, src/city/balkh |
 | سرک اسلام‌قلعه | Islam Qala road | name of the place, src/city/road |
+| تنگی تاشقرغان | Tashqurghan Gorge | name of the place, src/city/gorge |
 
 ### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
 
