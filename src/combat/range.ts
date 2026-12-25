@@ -18,7 +18,7 @@ const HELP: [Pair, Pair][] = [
   [['Hand grenades', 'بم‌های دستی'], ['Hold {3} and aim: the line shows where it flies. Let go to throw.', '{3} را بگیر و نشان بگیر: خط نشان می‌دهد که کجا می‌رود. ایلا کن تا پرتاب شود.']],
   [['Practice fight', 'جنگ تمرینی'], ['The boards on your left call enemies who shoot back.', 'تخته‌های دست چپت دشمنانی را صدا می‌کند که پس فیر می‌کنند.']],
 ];
-const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند.']];
+const AIR: [Pair, Pair] = [['Through the scope', 'از دوربین تفنگ'], ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را بند کن، باز آرام می‌ماند.']];
 const flat = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
 /** Opens it and gives back what closes it. */
 export async function range(g: Game, only?: string) {

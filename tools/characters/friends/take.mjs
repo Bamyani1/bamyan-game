@@ -1,0 +1,7 @@
+// node take.mjs file.glb out.json : every part of a character as plain numbers, in metres of the resting body, with its bones by name; its pictures as out_<name>.webp
+import fs from 'fs'; import { io } from '../cloth/io.mjs';
+const [, , file, out] = process.argv, d = await io.read(file), R = d.getRoot(), node = R.listNodes().find((n) => n.getMesh() && n.getSkin()), J = node.getSkin().listJoints(), ib = node.getSkin().getInverseBindMatrices(), h = J.findIndex((j) => j.getName() === 'Bip01_Head');
+const mul = (a, b) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[k * 4 + (i % 4)] * b[(i >> 2) * 4 + k], 0)), M = mul(J[h].getWorldMatrix(), ib.getElement(h, []));
+const all = (a, k) => { const o = []; for (let i = 0; i < a.getCount(); i++) { const v = a.getElement(i, []); for (let c = 0; c < k; c++) o.push(v[c]); } return o; };
+const parts = node.getMesh().listPrimitives().map((p) => ({ name: p.getMaterial().getName(), pos: all(p.getAttribute('POSITION'), 3).map((v, i) => v * M[(i % 3) * 5] + M[12 + (i % 3)]), nor: all(p.getAttribute('NORMAL'), 3), uv: all(p.getAttribute('TEXCOORD_0'), 2), si: all(p.getAttribute('JOINTS_0'), 4), sw: all(p.getAttribute('WEIGHTS_0'), 4), ix: [...p.getIndices().getArray()] }));
+fs.writeFileSync(out, JSON.stringify({ M, joints: J.map((j) => j.getName()), at: J.map((j) => j.getWorldTranslation()), parts })); for (const t of R.listTextures()) fs.writeFileSync(out.replace(/\.json$/, '') + '_' + t.getName() + '.webp', t.getImage());
