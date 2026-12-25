@@ -13,7 +13,7 @@ type Body = Vehicle & { vis: { paint(c: number): void }; dust: number; mud: numb
 /** Placed at rest while the player was far; once he is near, the ground is solid and the springs take the weight. */
 const sit = (v: Body, d: number) => { if (v.hung && d < 80) { v.hung = false; v.wake(); } };
 /** Where sacks lie, from the cargo point of the vehicle: x, y, z, turn, size. */
-const STOW: Partial<Record<Look, [number, number, number, number, number][]>> = { bicycle: [[0, -0.03, 0, 1.57, 0.62]], motorbike: [[0, -0.1, -0.06, 1.57, 0.75], [0, 0.07, -0.05, 1.5, 0.7]], zarang: [[0.23, -0.02, 0.14, 0, 0.62], [-0.23, -0.02, 0.14, 0.1, 0.62], [0.21, 0.13, 0.12, 0.1, 0.6], [-0.22, 0.13, 0.14, 0, 0.6]], wagon: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]], jeep: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]], surf: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]] };
+const STOW: Partial<Record<Look, [number, number, number, number, number][]>> = { bicycle: [[0, -0.03, 0, 1.57, 0.62]], motorbike: [[0, -0.1, -0.06, 1.57, 0.75], [0, 0.07, -0.05, 1.5, 0.7]], zarang: [[0.23, -0.02, 0.14, 0, 0.62], [-0.23, -0.02, 0.14, 0.1, 0.62], [0.21, 0.13, 0.12, 0.1, 0.6], [-0.22, 0.13, 0.14, 0, 0.6]], wagon: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]], buggy: [[0.12, 0, 0, 0.05, 0.72], [0.1, 0.17, 0.01, -0.06, 0.66]], jeep: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]], surf: [[0.24, -0.12, 0.05, 0, 0.8], [-0.22, -0.12, 0.05, 0.1, 0.8], [0.02, 0.07, 0.02, 0.05, 0.75]] };
 /** Seen from farther away than this, his vehicles are only notes in the save. */ const SHOW = 260, DROP = 320;
 const _p = new THREE.Vector3();
 /** His own vehicles: they stand where he left them, with their colour and their dents, in this game and the next. */
@@ -104,7 +104,7 @@ abstract class Lot extends Act {
 }
 /** Used vehicles on open ground beside the main road. The rows are real vehicles; the one he buys is the one he drives away. */
 export class Seller extends Lot {
-  info: Info = { id: 'seller', title: 'Vehicle seller', dari: 'موترفروشی', icon: 'coin', note: 'Bicycles, a motorbike and cars. He buys yours back for half.', hours: [7, 19] }; r = 3.4; room: [number, number] = [11, 6]; sight = 130; within = 230; private who = 'The vehicle seller'; private stock: (Body | null)[] = []; private tint: number[] = []; private selling = false; static GAP = 3.9;
+  info: Info = { id: 'seller', title: 'Vehicle seller', dari: 'موترفروشی', icon: 'coin', note: 'Bicycles, a motorbike and cars. He buys yours back for half.', hours: [7, 19] }; r = 3.4; room: [number, number] = [11, 6]; sight = 130; within = 230; private who = 'The vehicle seller'; private stock: (Body | null)[] = []; private tint: number[] = []; private selling = false; static GAP = 3.45;
   find(): Spot { const x = 623.6, z = -173.5; this.g.vehicles.keepClear(x + 3, z, 14.5); return { x, z, y: this.g.world.heightAt(x, z), yaw: Math.PI / 2 }; }
   label() { return 'Look at the vehicles'; }
   private dated = 0; private get today() { return this.L.market.day; }
