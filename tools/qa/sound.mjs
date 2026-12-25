@@ -59,7 +59,7 @@ const SCENES = {
     foe=async(i,d,a)=>{const n=man(i,P(d,a));while(on){await wait(rnd(300,1500));const p=P(d,a);for(let k=0;k<3+Math.random()*3&&on;k++){play('gun_auto',{pos:p});play(Math.random()<.5?'bullet_mudbrick':'bullet_earth',{pos:P(rnd(1,5),rnd(-3.1,3.1),1)});if(Math.random()<.4)play('bullet_by',{pos:V(rnd(-1,1),1.6,rnd(-1,1))});await wait(100);}}},
     run=async(i,d,a)=>{await wait(rnd(0,330));while(on){step(4+i,P(d,a,0));await wait(rnd(300,360));}},own=async()=>{while(on){gait('run');await wait(rnd(320,340));}},cry=async()=>{while(on){await wait(rnd(1200,2400));const i=Math.floor(rnd(0,E)),n=g.npcs.list[i];g.emit('combat:cry',{by:{position:n.position,id:'e'+i,person:n},cry:['seen','flank','back','who'][Math.floor(rnd(0,4))]});}};
     mark('fight');me1();own();cry();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);for(let i=0;i<4;i++)run(i,8+i*2,-1+i*.6);await wait(20000);on=false;mark('after');await wait(2000);`,
-  last: `for(let i=0;i<4;i++){me();await wait(100);}tick(true);mark('last');play('quiet');for(let i=0;i<8;i++){await wait(500);play('shell',{pos:V(1,0,0)});play('gun_auto_far',{pos:P(300)});}mark('later');await wait(1500);`,
+  last: `for(let i=0;i<4;i++){me();await wait(100);}tick(true);mark('last');play('quiet');for(let i=0;i<7;i++){if(i===5)mark('quiet');await wait(500);play('shell',{pos:V(1,0,0)});play('gun_auto_far',{pos:P(300)});}mark('later');await wait(1500);`,
 };
 
 const R = 44100;
@@ -97,7 +97,7 @@ try {
         if (n === 'one') row.later = Object.fromEntries([0.2, 0.3, 0.5, 0.8, 1, 1.2, 1.6].map((t) => [t, one(mean(l.map(([a]) => flat(k, a + t, a + t + 0.1))) - floor.night)]));
         table.push(row);
       }
-      if (name === 'fight') { const sum = (o, f = () => true) => Object.entries(o).filter(([n]) => f(n)).reduce((a, [, n]) => a + n, 0), S = (n) => /^(step_|run_|foe_step|foe_run)/.test(n), Q = (n) => /^(gun_auto|own_ak)$/.test(n); table.push({ v, place, scene: 'voices', asked: sum(r.tell.asked), shots: sum(r.tell.asked, Q), silentShots: sum(r.tell.silent, Q), steps: sum(r.tell.asked, S), silentSteps: sum(r.tell.silent, S), silent: r.tell.silent, cut: r.tell.cut, top: r.top, gaps: r.gaps }); }
+      if (name === 'fight') { const sum = (o, f = () => true) => Object.entries(o).filter(([n]) => f(n)).reduce((a, [, n]) => a + n, 0), S = (n) => /^(step_|run_|foe_step|foe_run)/.test(n), Q = (n) => /^(gun_auto|own_ak|foe_ak)$/.test(n); table.push({ v, place, scene: 'voices', asked: sum(r.tell.asked), shots: sum(r.tell.asked, Q), silentShots: sum(r.tell.silent, Q), steps: sum(r.tell.asked, S), silentSteps: sum(r.tell.silent, S), silent: r.tell.silent, cut: r.tell.cut, top: r.top, gaps: r.gaps }); }
       const raw = Buffer.alloc((r.x.length / 4) * 8); for (let i = 0; i < r.x.length / 4; i++) { raw.writeFloatLE(r.x[i * 4], i * 8); raw.writeFloatLE(r.x[i * 4 + 1], i * 8 + 4); } execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'f32le', '-ar', String(R), '-ac', '2', '-i', '-', ...(mp3 ? ['-b:a', '192k', file + '.mp3'] : [file + '.wav'])], { input: raw });
       if (r.gaps) console.log(`${name} ${place} ${v}: ${r.gaps} holes in the recording, this computer was too busy`); console.log(`${name} ${place} ${v}: ${r.secs.toFixed(0)} s`);
     }

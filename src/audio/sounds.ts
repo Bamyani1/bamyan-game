@@ -277,7 +277,7 @@ export const SOUNDS: Record<string, Sound> = {
   }),
   // The test fight at the crossroads, see close.ts and fresh.ts
   ...of('post', {
-    own_ak: s('own_ak', 1, 0, 12, 0.012),
+    own_ak: s('own_ak', 0.9, 0, 12, 0.012),
     own_ak_work: s('own_ak_work', 0.8, 0, 8, 0.05),
     own_ak_tail: s('own_ak_tail', 1, 0, 7, 0.03),
     own_ak_low: s('own_ak_low', 0.8, 0, 9, 0.02),
@@ -289,11 +289,12 @@ export const SOUNDS: Record<string, Sound> = {
     ...Object.fromEntries(['own_hand', 'own_haul', 'own_drop', 'own_drop_soft', 'own_drop_wood'].map((n) => [n, s(n, 0.8, 0, 7, 0.05)])),
     ...Object.fromEntries(['own_step_bags', 'own_step_roof'].map((n) => [n, s(n, 0.6, 0, 6, 0.07)])),
     ...Object.fromEntries(['foe_run', 'foe_run_soft', 'foe_step', 'foe_step_soft'].map((n) => [n, s(n, 1, 5, 4, 0.06)])),
+    foe_ak: s('foe_ak', 1.6, 9, 9, 0.02),
     radio_on: s('radio_on', 0.8, 0, 11, 0.02),
     radio_off: s('radio_off', 0.8, 0, 11, 0.02),
-    car_brake: s('car_brake', 1, 9, 7, 0.04),
-    car_handbrake: s('car_handbrake', 1, 7, 7, 0.03),
-    lamp_switch: s('lamp_switch', 1, 6, 7, 0.03),
+    car_brake: s('car_brake', 1.5, 9, 7, 0.04),
+    car_handbrake: s('car_handbrake', 2.2, 7, 7, 0.03),
+    lamp_switch: s('lamp_switch', 2.4, 6, 7, 0.03),
   }),
 };
 /** Files the test fight needs in all its versions; it fetches these before it begins and nothing else, see Mixer.prepare. */

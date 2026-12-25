@@ -101,6 +101,10 @@ def own_ak():
         T.append(lay(.3, (0, squash(piece(a, t, .12, 1800, 18000, r, 1, a=.0004, b=.09), .55) * 1.0), (0, squash(piece(a, t, .26, 260, 9000, r, .9, a=.0006, b=.18), .45) * .9), (0, squash(piece(b, u, .2, 300, 5000, .92 * r, .3, b=.15), .4) * .35), (.006, wide(die(squash(bit(a, t, .24, 100, 300, .85 * r, .9, a=.001, b=.14), .3) * .9, .06))), (.007, wide(die(bit('ex10', ex[i % len(ex)], .24, 105, 230, 1.4 * r, 1.25, a=.0015, b=.14), .055)))))
     T = [split(t) for t in T]
     put('own_ak', T, -8.5, ['g_C_28', 'g_C_42', 'g_C_25', 'g_C_39', 'ex10'], ceil=-3, kbps=192)
+def foe_ak():
+    """The same shots for the men on the other side: one ear, the crack and a hard middle, nothing of the blow that only he feels."""
+    T = [stack((0, squash(bit(a, t, .1, 1500, 15000, r, 1, a=.0004, b=.08), .5) * .8), (0, die(squash(bit(b, u, .3, 130, 7000, r, 1, a=.0006, b=.22), .5), .09))) for (a, b, t, u), r in zip(shots10(), (1, .97, 1.02, .985, 1.03, .96, 1.01, .99, 1.025, .975))]
+    put('foe_ak', T, -12, ['g_C_28', 'g_C_42', 'g_C_25', 'g_C_39'], ceil=-2, kbps=96)
 def own_ak_work():
     """The bolt beside his cheek: back, and home again."""
     B = [('g_C_0', .31), ('g_C_12', .21), ('g_C_0', 1.25), ('g_C_12', .89)]; F = [('g_C_1', .35), ('g_C_13', .16), ('g_C_1', .96), ('g_C_14', .56)]

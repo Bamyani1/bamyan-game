@@ -703,7 +703,17 @@ export class Mixer {
   }
   private tails = new Map<string, { h: Channel; src: AudioBufferSourceNode }>();
   /** A long sound of which only the newest rings out: the one before it from the same place fades in `fade` seconds. */
-  private newest(name: string, key: string, vol: number, rate: number, o: { x: number; y: number; z: number }, late: number, fade: number, ref?: number, cut = 0) {
+  private newest(
+    name: string,
+    key: string,
+    vol: number,
+    rate: number,
+    o: { x: number; y: number; z: number },
+    late: number,
+    fade: number,
+    ref?: number,
+    cut = 0,
+  ) {
     const k = name + key,
       old = this.tails.get(k),
       t = this.ctx.currentTime + late;
@@ -738,7 +748,7 @@ export class Mixer {
       v = vol * 0.385 * Math.pow(10 / Math.max(5, d), 0.5),
       top = this.air(d, 12);
     if (d < 25) this.stun(0.35 * (1 - d / 25) * vol, 0.3);
-    if (far < 1) this.shot(name, v * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, d + 1, late, top);
+    if (far < 1) this.shot(name === 'gun_auto' ? 'foe_ak' : name, v * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, d + 1, late, top);
     if (far > 0) this.newest(name + '_far', key, v * 2.1 * Math.sqrt(far), rate, o, late, 0.1, d + 1, top);
     this.newest(name + '_tail', key, v * 0.9, rate, o, late + 0.03, 0.05);
   }

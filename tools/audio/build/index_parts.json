@@ -1724,5 +1724,9 @@
 "lamp_switch": {
 "slot": 0.201995,
 "takes": 3
+},
+"foe_ak": {
+"slot": 0.341995,
+"takes": 10
 }
 }
