@@ -110,6 +110,8 @@ export class Play {
       w.held.open = false;
       w.held.k = w.held.s = w.held.drawn = 0;
     }
+    s.now = s.next = null;
+    s.swap = 0;
     this.show(null);
     this.hand = this.want = this.racked = this.began = this.sights = this.blown = false;
     this.t = 9;
