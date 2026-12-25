@@ -3,9 +3,15 @@ import { L, hex, pick, type MB, type RGB, type Rnd } from '../mb';
 import type { Unit } from '../layout';
 import { CAL, LAND, pic } from './kit';
 import { G } from './atlas';
+/** Sold from an open front. */ const RAW = new Set(['greens', 'butcher', 'kebab', 'bakery', 'hardware', 'plastic', 'pots']);
 const GLASSY = new Set(['mobile', 'photo', 'jewel', 'pharmacy', 'books', 'toys', 'barber', 'solar']);
 /** Shops with an aluminium front; the free way in is 1.25 m wide at the right. plan.ts makes the fixed part solid. */
-export const glassy = (u: Unit) => u.open && !u.lite && GLASSY.has(u.trade) && (u.s * 91.7) % 1 < 0.6;
+export const glassy = (u: Unit) => u.open && (u.of ? !RAW.has(u.trade) && (u.s * 91.7) % 1 < (GLASSY.has(u.trade) ? 0.85 : 0.45) : !u.lite && GLASSY.has(u.trade) && (u.s * 91.7) % 1 < 0.6);
+/** Paint of the steel shutters and frames of a big city: most stay bare metal. */
+const STEEL = [0xa9acab, 0x9c9a92, 0xb4b8b8, 0x7f8f98, 0x5f8296, 0x6f7f68, 0x8a6650, 0xa9acab].map(hex);
+export const steel = (u: Unit) => STEEL[Math.floor(((u.s * 61.3) % 1) * STEEL.length)];
+/** Rolled up shutter in its box over the opening, with the rails at both sides. */
+export function rolled(m: MB, w: number, oh: number, c: RGB, lod: number) { m.mat(L.SHUTTER, c).quad(0.1, oh - 0.06, 0.24, w - 0.1, oh - 0.06, 0.24, w - 0.1, oh + 0.26, 0.24, 0.1, oh + 0.26, 0.24, 0, 0, (w - 0.2) / 1.2, 0.27); m.mat(L.METAL, c, 0.9).box(0.1, oh - 0.06, 0, w - 0.1, oh + 0.27, 0.235, 1 | 2 | 4 | 8); if (lod) return; for (const x of [0.13, w - 0.2]) m.box(x, 0, 0, x + 0.07, oh, 0.06, 1 | 2 | 16); }
 export function glassFront(m: MB, u: Unit, oh: number, ac: RGB) {
   const W = u.w - 0.2, X = W - 1.25, c: RGB = (u.s * 53) % 1 < 0.5 ? [186, 188, 186] : [92, 80, 66], b = (x0: number, y0: number, x1: number, y1: number, z = -0.05) => m.mat(L.METAL, c).box(x0, y0, z - 0.025, x1, y1, z + 0.025);
   m.glow = 60; b(0.2, 0, X, 0.42); b(0.2, oh - 0.5, W, oh - 0.44); b(0.2, oh - 0.05, W, oh); const n = Math.max(1, Math.round((X - 0.2) / 0.95)); for (let i = 0; i <= n; i++) { const x = 0.2 + ((X - 0.2) * i) / n; b(x - 0.025, 0, x + 0.025, oh); } b(W - 0.05, 0, W, oh);
