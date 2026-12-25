@@ -15,7 +15,7 @@ export const SIGN: Row[] = [[['Z'], 'Arm sign to your friends', ['D-pad down']],
 const CSS = `
 .s-hud{position:absolute;inset:0;transition:opacity .25s;text-shadow:var(--sh)}.s-hud.off{opacity:0}
 .s-team{position:absolute;left:2rem;bottom:21.8rem;display:flex;flex-direction:column;gap:.34rem;font-size:1.02rem}
-.s-team::before{content:'';position:absolute;inset:-1.6rem -3rem -1.2rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}.s-team p{margin:0;display:flex;align-items:center;gap:.5rem;transition:opacity .5s;white-space:nowrap}.s-team p.calm{opacity:.55}.s-team p.gone{opacity:.35}
+.s-team::before{content:'';position:absolute;inset:-1.6rem -3rem -1.2rem -2rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.5),rgba(18,12,6,.3) 60%,rgba(18,12,6,0))}.s-team p{margin:0;display:flex;align-items:center;gap:.5rem;transition:opacity .5s;white-space:nowrap}.s-team p.calm{opacity:.75}.s-team p.gone{opacity:.35}
 .s-team i{width:.5rem;height:.5rem;border-radius:50%;background:#8fe3c5;box-shadow:0 0 .25rem rgba(18,12,6,.9);flex:none}.s-team .stay i,.s-team .go i{background:#e8b877}.s-team .down i{background:#ff6a4d}.s-team .down{color:#ffb39e}.s-team b{font:500 1.02rem Kufi;margin-right:.35rem}
 .s-now{display:flex;align-items:center;gap:.5rem;margin-top:.25rem;font:500 1.1rem Kufi;white-space:nowrap}.s-now.gave{animation:s-gave .45s}@keyframes s-gave{40%{color:#f2bd6b;transform:translateX(.35rem)}}
 .s-ring{position:absolute;left:50%;top:50%;width:26rem;height:18rem;transform:translate(-50%,-50%) scale(.94);opacity:0;transition:opacity .12s,transform .12s}.s-ring.on{opacity:1;transform:translate(-50%,-50%)}
