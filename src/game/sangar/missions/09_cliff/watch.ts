@@ -22,8 +22,10 @@ export class Watchman {
   private off() { this.m.g.interact.remove(this.n.id); this.m.g.ui.unmark(this.n.id); }
   private behind() { const P = this.m.g.player.position, p = this.n.position; return Math.sin(this.n.yaw) * (P.x - p.x) + Math.cos(this.n.yaw) * (P.z - p.z) < 0.1 && Math.abs(P.y - p.y) < 1.3; }
   private hold() { this.out = true; this.off(); this.n.faceTo(null); this.w.held(this); }
+  /** The lantern goes out and his body is his own again. */
+  free() { this.lamp.end(); this.n.act = null; }
   /** He sits against the wall, tied, and sleeps until the morning. */
-  sleep(at?: Stand) { this.out = true; this.off(); this.lamp.end(); const n = this.n; if (at) { n.position.set(at.x, at.y, at.z); n.yaw = at.yaw; } void n.play('sit_ground', { loop: true }); n.act = (r) => { r.bend = 0.42; for (const s of [0, 1]) { const q = r.palms[s]; q.w = q.dir = 1; q.grip = 0.8; r.local('Pelvis', q.p); q.p.x += s ? -0.05 : 0.05; q.p.y += 0.14; q.p.z += 0.3; q.f.set(s ? 0.8 : -0.8, -0.2, 0.55).normalize(); q.n.set(0, -1, 0.2).normalize(); } }; }
+  sleep(at?: Stand) { this.out = true; this.off(); this.free(); const n = this.n; if (at) { n.position.set(at.x, at.y, at.z); n.yaw = at.yaw; } void n.play('sit_ground', { loop: true }); n.act = (r) => { r.bend = 0.42; for (const s of [0, 1]) { const q = r.palms[s]; q.w = q.dir = 1; q.grip = 0.8; r.local('Pelvis', q.p); q.p.x += s ? -0.05 : 0.05; q.p.y += 0.14; q.p.z += 0.3; q.f.set(s ? 0.8 : -0.8, -0.2, 0.55).normalize(); q.n.set(0, -1, 0.2).normalize(); } }; }
   tick(dt: number) {
     if (this.out) return; const g = this.m.g, P = g.player, p = this.n.position, far = p.distanceTo(P.position), pace = Math.hypot(P.velocity.x, P.velocity.z);
     if ((this.eye -= dt) <= 0) { this.eye = 0.12; this.sees = !this.asleep && this.see(far); }
