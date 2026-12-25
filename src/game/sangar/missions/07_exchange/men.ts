@@ -7,7 +7,7 @@ import { GUARD, HEY, NOTE, NOTICED, DO, GOAL, TEACH } from './words';
 export interface Man { n: Npc; way: V3[]; k: number; sus: number; walking: boolean; wait: number }
 export interface Eyes { /** how far they see somebody upright, in metres */ far: number; /** how fast they grow sure */ keen: number }
 export class Watch {
-  men: Man[] = []; seen = false; private told = false; private calm = 0; private eye = new THREE.Vector3(); private dir = new THREE.Vector3(); private chest = new THREE.Vector3();
+  men: Man[] = []; private told = false; private calm = 0; private eye = new THREE.Vector3(); private dir = new THREE.Vector3(); private chest = new THREE.Vector3();
   constructor(private m: Run, private eyes: Eyes) { m.each((dt) => this.step(dt), true); m.on('npc:hit', ({ npc }) => { const c = this.men.find((q) => q.n === npc); if (c && !npc.down && npc.health > 0) this.wake(c); }); }
   get alive() { return this.men.filter((c) => !c.n.down); }
   get angry() { return this.men.some((c) => c.n.hostile && !c.n.down); }
@@ -18,7 +18,7 @@ export class Watch {
   /** Away with all of them. */
   clear() { for (const c of this.men.splice(0)) { this.m.g.ui.unmark(c.n.id); this.m.g.interact.remove(c.n.id); this.m.people.delete(c.n.id); c.n.remove(); } this.m.g.ui.meter(null); }
   /** One has seen him: he shouts, and all who are near come. */
-  wake(c: Man) { if (c.n.down || c.n.hostile) return; const g = this.m.g; this.seen = this.m.data.seen = true; g.ui.remark(GUARD, HEY[this.men.indexOf(c) % 2]); for (const o of this.alive) if (o.n.position.distanceTo(c.n.position) < 14) { o.sus = 1; o.n.faceTo(null); o.n.setHostile(true, { damage: 6, aggro: 40 }); } g.audio.music('chase'); }
+  wake(c: Man) { if (c.n.down || c.n.hostile) return; const g = this.m.g; this.m.data.keep.seen = (this.m.data.keep.seen ?? 0) + 1; g.ui.remark(GUARD, HEY[this.men.indexOf(c) % 2]); for (const o of this.alive) if (o.n.position.distanceTo(c.n.position) < 14) { o.sus = 1; o.n.faceTo(null); o.n.setHostile(true, { damage: 6, aggro: 40 }); } g.audio.music('chase'); }
   private step(dt: number) {
     const { m, eye, dir, chest } = this, g = m.g, P = g.player; if (!this.men.length) return; let top = 0; const v = Math.hypot(P.velocity.x, P.velocity.z), low = P.crouching && v < 2; chest.copy(P.position); chest.y += low ? 0.8 : 1.3; const range = this.eyes.far * (low ? 0.65 : 1);
     for (const c of this.men) {

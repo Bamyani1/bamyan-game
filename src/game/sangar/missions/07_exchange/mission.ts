@@ -81,7 +81,7 @@ const EXCHANGE: TaleMission = {
     { id: 'end', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); const door = ground(m, [DOOR[0] - 1.4, DOOR[1]]), to = ground(m, CORNER); m.put({ x: door.x, y: door.y, z: door.z, yaw: -2.6 }); const r = pal(m, to, 0.6); face(m, r); void g.ui.fade(0, 0.6); near(m); await m.reach(...GOAL.friend, to, { r: 3.2, foot: true, beam: true, label: DO.friend, nudge: stuck(m, STUCK.friend) });
       P.crouching = false; const c = two(m, () => P.position, () => r.position), latif = m.data.hero === 'latif' ? c.a : c.b, jan = m.data.hero === 'latif' ? c.b : c.a; m.after(faces(m, P.position, r.position)); await m.scene([say(m, END.copper, { cam: c.b }), say(m, END.know, { cam: c.a }), say(m, END.mine, { cam: latif }), say(m, END.first, { cam: jan })]);
-      const own = ([en, fa]: Pair) => (g.settings.dari ? `${en} · ${fa}` : en), s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [own(FACT.tried), String(k.tries ?? 0)], [own(FACT.seen), own(m.data.seen ? FACT.yes : FACT.no)]];
+      const own = ([en, fa]: Pair) => (g.settings.dari ? `${en} · ${fa}` : en), s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [own(FACT.tried), String(k.tries ?? 0)], [own(FACT.seen), String(m.data.keep.seen ?? 0)]];
     } },
   ],
 };
