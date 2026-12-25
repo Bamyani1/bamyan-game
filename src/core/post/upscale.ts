@@ -3,7 +3,8 @@ import { Pass } from 'postprocessing';
 /** From the drawn picture to the full number of screen pixels, along the edges and not across them, then a little sharper.
  *  After AMD FidelityFX Super Resolution 1.0 (MIT licence, see docs/credits): EASU for the size, RCAS for the sharpness.
  *  The world can be drawn with fewer pixels, and with a changing number of them, while the canvas always keeps its size: resizing a canvas halts the game for up to 60 ms when the graphics chip is busy. */
-const VERT = 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }', HEAD = /* glsl */ `uniform sampler2D inputBuffer; uniform vec2 from, to; uniform float sharp;
+const VERT = 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }',
+  HEAD = /* glsl */ `uniform sampler2D inputBuffer; uniform vec2 from, to; uniform float sharp;
 #define spot(p) texelFetch(inputBuffer, clamp(p, ivec2(0), ivec2(from) - 1), 0).rgb
 `;
 const EASU = /* glsl */ `${HEAD}#define at(p) spot(p)
@@ -31,15 +32,52 @@ const RCAS = /* glsl */ `${HEAD}#define at(p) sqrt(clamp(spot(p), 0., 1.))
 void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec3 b = at(p + ivec2(0, -1)), d = at(p + ivec2(-1, 0)), e = at(p), f = at(p + ivec2(1, 0)), h = at(p + ivec2(0, 1)), lo = min(min(b, d), min(f, h)), hi = max(max(b, d), max(f, h));
   vec3 a = -lo / (4. * hi + 1e-4), z = (1. - hi) / (4. * lo - 4. - 1e-4), m = max(a, z); float k = max(-.1875, min(max(m.r, max(m.g, m.b)), 0.)) * sharp; vec3 q = (k * (b + d + f + h) + e) / (4. * k + 1.); gl_FragColor = vec4(q, 1.); }`;
 export class Upscale extends Pass {
-  private mid: THREE.WebGLRenderTarget; private easu: THREE.ShaderMaterial; private rcas: THREE.ShaderMaterial;
+  private mid: THREE.WebGLRenderTarget;
+  private easu: THREE.ShaderMaterial;
+  private rcas: THREE.ShaderMaterial;
   constructor(sharp = 0.4) {
-    super('Upscale'); const make = (fragmentShader: string) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { inputBuffer: { value: null }, from: { value: new THREE.Vector2(1, 1) }, to: { value: new THREE.Vector2(1, 1) }, sharp: { value: sharp } }, vertexShader: VERT, fragmentShader }); this.easu = make(EASU); this.rcas = make(RCAS); this.fullscreenMaterial = this.easu;
-    this.mid = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    super('Upscale');
+    const make = (fragmentShader: string) =>
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: { inputBuffer: { value: null }, from: { value: new THREE.Vector2(1, 1) }, to: { value: new THREE.Vector2(1, 1) }, sharp: { value: sharp } },
+        vertexShader: VERT,
+        fragmentShader,
+      });
+    this.easu = make(EASU);
+    this.rcas = make(RCAS);
+    this.fullscreenMaterial = this.easu;
+    this.mid = new THREE.WebGLRenderTarget(1, 1, {
+      depthBuffer: false,
+      type: THREE.HalfFloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+    });
   }
-  get sharp() { return this.rcas.uniforms.sharp.value as number; } set sharp(v: number) { this.rcas.uniforms.sharp.value = v; }
+  get sharp() {
+    return this.rcas.uniforms.sharp.value as number;
+  }
+  set sharp(v: number) {
+    this.rcas.uniforms.sharp.value = v;
+  }
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, out: THREE.WebGLRenderTarget) {
-    this.rcas.uniforms.inputBuffer.value = input.texture; this.fullscreenMaterial = this.rcas; r.setRenderTarget(this.mid); r.render(this.scene, this.camera);
-    const u = this.easu.uniforms; u.inputBuffer.value = this.mid.texture; this.fullscreenMaterial = this.easu; r.setRenderTarget(this.renderToScreen ? null : out); if (this.renderToScreen) r.getDrawingBufferSize(u.to.value as THREE.Vector2); else (u.to.value as THREE.Vector2).set(out.width, out.height); r.render(this.scene, this.camera);
+    this.rcas.uniforms.inputBuffer.value = input.texture;
+    this.fullscreenMaterial = this.rcas;
+    r.setRenderTarget(this.mid);
+    r.render(this.scene, this.camera);
+    const u = this.easu.uniforms;
+    u.inputBuffer.value = this.mid.texture;
+    this.fullscreenMaterial = this.easu;
+    r.setRenderTarget(this.renderToScreen ? null : out);
+    if (this.renderToScreen) r.getDrawingBufferSize(u.to.value as THREE.Vector2);
+    else (u.to.value as THREE.Vector2).set(out.width, out.height);
+    r.render(this.scene, this.camera);
   }
-  override setSize(w: number, h: number) { this.mid.setSize(w, h); (this.easu.uniforms.from.value as THREE.Vector2).set(w, h); (this.rcas.uniforms.from.value as THREE.Vector2).set(w, h); }
+  override setSize(w: number, h: number) {
+    this.mid.setSize(w, h);
+    (this.easu.uniforms.from.value as THREE.Vector2).set(w, h);
+    (this.rcas.uniforms.from.value as THREE.Vector2).set(w, h);
+  }
 }
