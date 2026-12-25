@@ -26,11 +26,11 @@
  "characters": {
   "hero": {
    "file": "hero.glb",
-   "triangles": 37589,
+   "triangles": 37565,
    "height": 1.764,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 2488,
+   "sizeKB": 2496,
    "lod1": {
     "file": "hero_lod1.glb",
     "triangles": 2450,
@@ -43,7 +43,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 698,
+   "sizeKB": 714,
    "lod1": {
     "file": "man_a_lod1.glb",
     "triangles": 2449,
@@ -56,7 +56,7 @@
    "height": 1.768,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 760,
+   "sizeKB": 763,
    "lod1": {
     "file": "elder_man_lod1.glb",
     "triangles": 2450,
@@ -69,7 +69,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 486,
+   "sizeKB": 498,
    "lod1": {
     "file": "woman_a_lod1.glb",
     "triangles": 2450,
@@ -82,7 +82,7 @@
    "height": 1.757,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 699,
+   "sizeKB": 713,
    "lod1": {
     "file": "looter_a_lod1.glb",
     "triangles": 2450,
@@ -95,7 +95,7 @@
    "height": 1.432,
    "rigScale": 0.8,
    "materials": 4,
-   "sizeKB": 587,
+   "sizeKB": 600,
    "lod1": {
     "file": "boy_lod1.glb",
     "triangles": 2450,
@@ -108,7 +108,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 6,
-   "sizeKB": 752,
+   "sizeKB": 784,
    "lod1": {
     "file": "man_c_lod1.glb",
     "triangles": 2449,
@@ -121,7 +121,7 @@
    "height": 1.751,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 586,
+   "sizeKB": 617,
    "lod1": {
     "file": "looter_b_lod1.glb",
     "triangles": 2449,
@@ -134,7 +134,7 @@
    "height": 1.744,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 519,
+   "sizeKB": 526,
    "lod1": {
     "file": "police_lod1.glb",
     "triangles": 2449,
@@ -147,7 +147,7 @@
    "height": 1.754,
    "rigScale": 1,
    "materials": 4,
-   "sizeKB": 685,
+   "sizeKB": 707,
    "lod1": {
     "file": "man_b_lod1.glb",
     "triangles": 2450,
@@ -160,7 +160,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 530,
+   "sizeKB": 543,
    "lod1": {
     "file": "woman_b_lod1.glb",
     "triangles": 2449,
@@ -173,7 +173,7 @@
    "height": 1.622,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 391,
+   "sizeKB": 397,
    "lod1": {
     "file": "woman_c_lod1.glb",
     "triangles": 2450,
@@ -186,7 +186,7 @@
    "height": 1.536,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 550,
+   "sizeKB": 554,
    "lod1": {
     "file": "c_chapan_lod1.glb",
     "triangles": 1500,
@@ -199,7 +199,7 @@
    "height": 1.536,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 525,
+   "sizeKB": 529,
    "lod1": {
     "file": "c_coat_lod1.glb",
     "triangles": 1438,
@@ -212,7 +212,7 @@
    "height": 1.536,
    "rigScale": 1,
    "materials": 1,
-   "sizeKB": 363,
+   "sizeKB": 367,
    "lod1": {
     "file": "c_plain_lod1.glb",
     "triangles": 1499,
@@ -225,7 +225,7 @@
    "height": 1.769,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 454,
+   "sizeKB": 472,
    "lod1": {
     "file": "h_beard_lod1.glb",
     "triangles": 949,
@@ -238,7 +238,7 @@
    "height": 1.757,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 308,
+   "sizeKB": 324,
    "lod1": {
     "file": "h_goatee_lod1.glb",
     "triangles": 949,
@@ -251,7 +251,7 @@
    "height": 1.768,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 289,
+   "sizeKB": 304,
    "lod1": {
     "file": "h_turban_lod1.glb",
     "triangles": 949,
@@ -264,7 +264,7 @@
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 410,
+   "sizeKB": 423,
    "lod1": {
     "file": "h_curly_lod1.glb",
     "triangles": 949,
@@ -277,7 +277,7 @@
    "height": 1.757,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 310,
+   "sizeKB": 327,
    "lod1": {
     "file": "h_old_lod1.glb",
     "triangles": 949,
@@ -290,7 +290,7 @@
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 420,
+   "sizeKB": 432,
    "lod1": {
     "file": "h_short_lod1.glb",
     "triangles": 949,
@@ -316,7 +316,7 @@
    "height": 1.349,
    "rigScale": 0.82,
    "materials": 2,
-   "sizeKB": 596,
+   "sizeKB": 628,
    "lod1": {
     "file": "girl_lod1.glb",
     "triangles": 2450,
@@ -329,7 +329,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 236,
+   "sizeKB": 249,
    "lod1": {
     "file": "w_mother_lod1.glb",
     "triangles": 949,
@@ -342,7 +342,7 @@
    "height": 1.623,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 236,
+   "sizeKB": 250,
    "lod1": {
     "file": "w_young_lod1.glb",
     "triangles": 949,
@@ -368,7 +368,7 @@
    "height": 1.768,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 339,
+   "sizeKB": 352,
    "lod1": {
     "file": "h_dark_lod1.glb",
     "triangles": 949,
@@ -381,7 +381,7 @@
    "height": 1.751,
    "rigScale": 1,
    "materials": 1,
-   "sizeKB": 258,
+   "sizeKB": 274,
    "lod1": {
     "file": "h_wool_lod1.glb",
     "triangles": 949,
