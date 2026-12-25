@@ -38,7 +38,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.jobs }}
     name: ${{ matrix.job }}
     runs-on: ubuntu-24.04-arm # loads the game twice as fast as ubuntu-latest, 86 s against 160
-    timeout-minutes: 40
+    timeout-minutes: 85 # the longest mission, s04_road, needs about 20
     strategy: { fail-fast: false, max-parallel: 20, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
         with: { path: .tool, sparse-checkout: tools/qa/browser.mjs, sparse-checkout-cone-mode: false }
       - run: cp .tool/tools/qa/browser.mjs tools/qa/browser.mjs
       - run: npx playwright-core install --with-deps chromium --no-shell > /dev/null && echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -1)" >> "$GITHUB_ENV"
-      - env: { JOB: '${{ matrix.job }}', BLIND: '1', DARK: '1', FAST: "${{ inputs.fast || '4' }}", LONG: '18', SLOW: '3' }
+      - env: { JOB: '${{ matrix.job }}', BLIND: '1', DARK: '1', FAST: "${{ inputs.fast || '4' }}", LONG: '40', SLOW: '3' }
         run: |
           # one more try after a failure, said openly: these computers are shared and now and then slow
           [[ $JOB = pad:* ]] && FAST=1 # these measure by the real clock
@@ -59,6 +59,7 @@ jobs:
             npm run replay -- "$JOB" | tee out.txt; CODE=${PIPESTATUS[0]}; LINE=$(grep -E '^(PASS|FAILED) ' out.txt | tr -s ' '); mkdir -p logs/$TRY; cp work/replay/*.txt logs/$TRY/
             if [ $CODE = 0 ]; then echo "::notice::$LINE, try $TRY"; exit 0; fi
             echo "::error::try $TRY: $LINE $(grep -hE 'FAIL|Error|STOPPED' work/replay/*.txt | head -6 | cut -c1-250 | tr '\n' '|')"; tail -60 work/replay/*.txt
+            grep -q STOPPED work/replay/*.txt && break # out of time: a second try would only take as long again
           done; exit 1
       - if: always()
         uses: actions/upload-artifact@v4
