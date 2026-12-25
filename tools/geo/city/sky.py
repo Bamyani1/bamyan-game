@@ -1,8 +1,10 @@
 # The city from above: Sentinel-2 pictures of one year (10 m), as clear as they come, one for each fortnight or so, and a wide one of the land all round.
+# A square of Sentinel-2 may touch the city and yet miss most of it (Kabul: 42SVD): only squares that hold all of it count.
 import concurrent.futures as cf, json, urllib.request
 from datetime import date
 from pathlib import Path
 import numpy as np, rasterio
+from shapely.geometry import box as rectangle, shape as shape_of
 from rasterio.enums import Resampling
 from rasterio.warp import reproject, transform_bounds
 from rasterio.transform import from_bounds as grid_of
@@ -29,7 +31,7 @@ def read(url: str, crs: object, t: object, shape: tuple[int, int], how: Resampli
 def seasons(raw: Path, year: int, box: tuple) -> None:
     """s2.npz: days, one stack for each band (day, row, column), and where the grid lies"""
     if (f := raw / "s2.npz").exists(): return
-    F = [q for q in search(box, f"{year}-01-15", f"{year}-11-15", 12) if q["properties"].get("s2:nodata_pixel_percentage", 0) < 1]; best: list[dict] = []
+    F = [q for q in search(box, f"{year}-01-15", f"{year}-11-15", 12) if shape_of(q["geometry"]).contains(rectangle(*box))]; best: list[dict] = []
     for q in sorted(F, key=lambda q: q["properties"]["eo:cloud_cover"]):
         d = date.fromisoformat(q["properties"]["datetime"][:10])
         if all(abs((d - date.fromisoformat(p["properties"]["datetime"][:10])).days) >= GAP for p in best): best.append(q)
@@ -38,12 +40,12 @@ def seasons(raw: Path, year: int, box: tuple) -> None:
     with cf.ThreadPoolExecutor(12) as x: got = {b: list(x.map(lambda q: read(q["assets"][b]["href"], zone, t, shape, Resampling.nearest), best)) for b in BANDS}
     np.savez_compressed(f, days=np.array(days), grid=np.array([w, n]), zone=zone, ids=np.array([q["id"] for q in best]), **{b: np.stack(v) for b, v in got.items()}); print("fetched", f.name, days, shape, flush=True)
 
-def wide(raw: Path, year: int, box: tuple, size: int) -> None:
-    """wide.npz: red, green, blue of a clear summer day in all pictures that touch the box, `size` points a side, in degrees"""
+def wide(raw: Path, year: int, box: tuple, size: int, days: tuple = ("07-01", "09-20", 5)) -> None:
+    """wide.npz: red, green, blue of a clear day in all pictures that touch the box, `size` points a side, in degrees; days: from, to and the most clouds (%)"""
     f = raw / "wide.npz"
     if f.exists() and np.allclose(np.load(f)["box"], box): return
     best: dict[str, dict] = {}
-    for q in sorted(search(box, f"{year}-07-01", f"{year}-09-20", 5), key=lambda q: (round(q["properties"].get("s2:nodata_pixel_percentage", 0)), q["properties"]["eo:cloud_cover"])): best.setdefault(q["properties"].get("grid:code"), []).append(q)
+    for q in sorted(search(box, f"{year}-{days[0]}", f"{year}-{days[1]}", days[2]), key=lambda q: (round(q["properties"].get("s2:nodata_pixel_percentage", 0)), q["properties"]["eo:cloud_cover"])): best.setdefault(q["properties"].get("grid:code"), []).append(q)
     pick = [q for v in best.values() for q in v[:2]]; t = grid_of(*box, size, size); jobs = [(q, b) for q in pick for b in ("red", "green", "blue")]
     def one(j: tuple) -> np.ndarray:
         q, b = j

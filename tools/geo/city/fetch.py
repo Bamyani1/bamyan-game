@@ -8,7 +8,7 @@ from rasterio.windows import from_bounds
 
 RELEASE = "2026-12-16.0"
 WANT = {  # name: (theme, type, columns)
-    "building": ("buildings", "building", "id, ST_AsText(geometry) g, height, num_floors, subtype, class, sources[1].dataset src"),
+    "building": ("buildings", "building", "id, ST_AsText(geometry) g, height, num_floors, subtype, class, sources[1].dataset src, sources[1].record_id rec"),
     "segment": ("transportation", "segment", "id, ST_AsText(geometry) g, subtype, class, subclass, connectors, road_flags, road_surface, access_restrictions, sources[1].record_id rec"),
     "water": ("base", "water", "id, ST_AsText(geometry) g, subtype, class, sources[1].record_id rec"),
     "infrastructure": ("base", "infrastructure", "id, ST_AsText(geometry) g, subtype, class, height"),
