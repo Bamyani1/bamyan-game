@@ -76,6 +76,8 @@ class Night {
     const l = this.glow; l.begin(); if (!scene) this.lights.draw(l); for (const v of this.column) this.beams(l, v); const t = m.cars.get('taken'); if (t) this.beams(l, t); this.eyes.draw(l); l.end();
   }
 }
+/** Behind the black: nobody is shown before his body has been loaded. */
+const there = async (m: Run, ...l: Person[]) => { let t = 0; await m.until((dt) => (t += dt) > 8 || l.every((p) => !!p.rig)); };
 const night = (m: Run) => m.data.s01 as Night;
 /** The night, if he has come in the middle of it. */
 async function begin(m: Run, dark = true) { if (!m.data.s01) { m.data.s01 = new Night(m); await night(m).wolf(); if (dark) night(m).dark(); } m.g.audio.music('tense'); return night(m); }
@@ -150,7 +152,7 @@ async function taken(m: Run) {
   const ux = (d.x + back.x) / 2 - me.x, uz = (d.z + back.z) / 2 - me.z, ul = Math.hypot(ux, uz), by = (f: number, s: number) => ({ x: me.x + (ux * f + uz * s) / ul, z: me.z + (uz * f - ux * s) / ul }), out = (f: number, s: number) => ({ x: d.x + Math.sin(d.yaw) * f + Math.cos(d.yaw) * s, z: d.z + Math.cos(d.yaw) * f - Math.sin(d.yaw) * s }), eye = (f: number, s: number, up: number): [number, number, number] => { const q = by(f, s); return [q.x, P.position.y + up, q.z]; };
   const dog = by(0.3, 1.5); D.place(dog.x, dog.z, Math.atan2(ux, uz));
   const man = (id: string, i: number, q: { x: number; z: number }, yaw: number) => n.guard(id, i, [{ ...q, yaw }], 1).n, o = out(0.4, 0), en = m.person('enayat', 'man_b', TAKEN.name, { ...o, y: g.world.floorAt(o.x, o.z), yaw: d.yaw }, { look: 61 }) as unknown as Person, a = man('take0', 2, out(0.9, -1), d.yaw), b = man('take1', 3, out(0.3, 0.95), d.yaw), c = man('take2', 4, by(-2, -1.2), Math.atan2(ux, uz)); const go = (q: Person, s: number) => void q.walkTo(back.x + Math.cos(TRUCK.yaw) * s, back.z - Math.sin(TRUCK.yaw) * s, { stop: 0.5 });
-  const E = () => en.position, bed = V(); await m.wait(0.3); void g.ui.fade(0, 0.4);
+  const E = () => en.position, bed = V(); await m.wait(0.3); await there(m, en, a, b, c); void g.ui.fade(0, 0.4);
   const wide = (): CameraShot => ({ from: eye(-1.9, -0.75, 1.75), to: eye(-1.6, -0.7, 1.7), look: [(d.x + back.x) / 2, P.position.y + 1.1, (d.z + back.z) / 2], fov: 46, dur: 6, ease: 'linear' }), low = (): CameraShot => ({ from: eye(0.6, -0.7, 0.4), to: eye(0.7, -0.65, 0.42), look: [back.x, P.position.y + 1.5, back.z], fov: 40, dur: 8, ease: 'linear' });
   await m.scene([
     say(TAKE.hands, { cam: wide, do: () => { go(en, 0); go(a, -0.8); go(b, 0.8); } }), say(TAKE.spelled, { cam: () => m.shot(E, en.yaw, { az: 0.4, d: 2.4, h: 1.6, fov: 38 }) }),
@@ -161,8 +163,8 @@ async function taken(m: Run) {
     say(TAKE.wolf, { cam: () => m.shot(() => D.position, 0.6, { az: 0.9, d: 4.2, h: 0.9, look: 0.5, fov: 40 }), do: () => { const p = v.position.clone().setY(v.position.y + 1.6); for (let i = 0; i < 4; i++) soon(m, i * 0.11, () => g.audio.play('gun_auto', { pos: p })); soon(m, 0.42, () => D.hurt(p)); } }),
     { secs: 2.2, cam: low },
   ]); await m.guard(g.ui.fade(1, 0.9)); en.aboard = null; en.remove(); m.people.delete('enayat'); m.cars.delete('taken'); v.remove(); void P.play(null);
-  /* beside the fire, so that one sees their faces */ const lx = SAT.x + 1.1, lz = SAT.z + 0.9, l = m.person('mate', MATE.model, MATE.name, { x: lx, z: lz, y: g.world.floorAt(lx, lz), yaw: Math.atan2(SAT.x - lx, SAT.z - lz) }, { look: MATE.look }) as unknown as Person; P.teleport(SAT.x, SAT.z, Math.atan2(lx - SAT.x, lz - SAT.z), g.world.floorAt(SAT.x, SAT.z)); void P.play('sit_ground', { loop: true }); void l.play('sit_ground', { loop: true }); m.after(() => void P.play(null)); D.remove(); await m.wait(0.6); void g.ui.fade(0, 1);
-  const both = () => m.shot(() => P.position, P.yaw, { az: 1.35, d: 3, h: 1.25, look: 0.75, fov: 40, side: -0.4 });
+  /* beside the fire, so that one sees their faces */ const lx = SAT.x + 1.1, lz = SAT.z + 0.9, l = m.person('mate', MATE.model, MATE.name, { x: lx, z: lz, y: g.world.floorAt(lx, lz), yaw: Math.atan2(SAT.x - lx, SAT.z - lz) }, { look: MATE.look }) as unknown as Person; P.teleport(SAT.x, SAT.z, Math.atan2(lx - SAT.x, lz - SAT.z), g.world.floorAt(SAT.x, SAT.z)); void P.play('sit_ground', { loop: true }); void l.play('sit_ground', { loop: true }); m.after(() => void P.play(null)); D.remove(); await m.wait(0.6); await there(m, l); void g.ui.fade(0, 1);
+  const both = () => m.shot(() => P.position, P.yaw, { az: 1.35, d: 3.2, h: 1.25, look: 0.75, fov: 40, side: -0.65 });
   await m.scene([say(TAKE.sorry, { cam: both }), say(TAKE.why, { cam: () => m.shot(() => l.position, l.yaw, { az: -0.7, d: 2.1, h: 1.15, look: 0.85, fov: 38 }) }), say(TAKE.gone, { cam: both }), say(TAKE.glasses, { cam: () => m.shot(() => l.position, l.yaw, { az: -0.55, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(TAKE.back, { cam: () => m.shot(() => P.position, P.yaw, { az: 0.9, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(END, { cam: { from: [-90, g.world.heightAt(-90, -120) + 34, -110], to: [-88, g.world.heightAt(-90, -120) + 38, -108], look: [-90, 14, -175], fov: 46, dur: 6, ease: 'linear' } }), say(LATER)]); m.data.facts = [['Times seen', String(n.eyes.found)]];
 }
 export default NIGHT;
