@@ -1318,5 +1318,145 @@
 "speaker_off": {
 "slot": 0.29,
 "takes": 2
+},
+"gun_m4": {
+"slot": 0.31,
+"takes": 5
+},
+"gun_m4_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_m4_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_m16": {
+"slot": 0.45,
+"takes": 5
+},
+"gun_m16_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_m16_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_m249": {
+"slot": 0.33,
+"takes": 5
+},
+"gun_m249_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_m249_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_scar": {
+"slot": 0.45,
+"takes": 6
+},
+"gun_scar_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_scar_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_mp5": {
+"slot": 0.27,
+"takes": 6
+},
+"gun_mp5_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_mp5_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_m24": {
+"slot": 0.73,
+"takes": 4
+},
+"gun_m24_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_m24_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_m82": {
+"slot": 0.98,
+"takes": 4
+},
+"gun_m82_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_m82_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_pump": {
+"slot": 0.58,
+"takes": 6
+},
+"gun_pump_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_pump_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"gun_m1911": {
+"slot": 0.43,
+"takes": 7
+},
+"gun_m1911_far": {
+"slot": 1.55,
+"takes": 3
+},
+"gun_m1911_tail": {
+"slot": 2.35,
+"takes": 2
+},
+"pump_back": {
+"slot": 0.47,
+"takes": 3
+},
+"pump_fwd": {
+"slot": 0.47,
+"takes": 2
+},
+"shell_in": {
+"slot": 0.85,
+"takes": 5
+},
+"breath_in": {
+"slot": 1.2,
+"takes": 3
+},
+"breath_out": {
+"slot": 1.25,
+"takes": 3
+},
+"scope_up": {
+"slot": 0.31,
+"takes": 3
+},
+"hit_tick": {
+"slot": 0.094989,
+"takes": 3
+},
+"hit_down": {
+"slot": 0.195011,
+"takes": 2
 }
 }
