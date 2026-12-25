@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game, V3 } from '../core/types';
 import { once, std } from '../game/life/things';
 /** The hand grenade: in a hand, in the air and on the ground. */
@@ -18,7 +18,7 @@ export class Frags {
   private free: THREE.Mesh[] = [];
   constructor(private g: Game) {}
   /** One of them, in a hand (its place is up to that hand) or in the world. */
-  take(where: THREE.Object3D = this.g.scene) { let o = this.free.pop(); if (!o) { o = new THREE.Mesh(shape(), skin()); o.name = 'grenade'; o.castShadow = o.receiveShadow = true; o.scale.setScalar(BIG); this.g.engine.adopt(o); } o.visible = true; where.add(o); return o; }
+  take(where: THREE.Object3D = this.g.scene) { let o = this.free.pop(); if (!o) { o = new THREE.Mesh(shape(), skin()); o.name = 'grenade'; o.castShadow = o.receiveShadow = true; this.g.engine.adopt(o); } o.visible = true; o.scale.setScalar(where === this.g.scene ? BIG : 1.08); where.add(o); return o; }
   back(o: THREE.Mesh | null | undefined) { if (!o?.parent) return; o.removeFromParent(); this.free.push(o); }
   /** It tumbles in the air and rolls on the ground. */
   fly(o: THREE.Mesh, at: V3, vel: V3, bounced: boolean, dt: number) { o.position.copy(at); const v = Math.hypot(vel.x, vel.z); if (v < 0.05) return; axis.set(vel.z, 0, -vel.x).divideScalar(v); o.quaternion.premultiply(turn.setFromAxisAngle(axis, (bounced ? Math.min(16, v / RADIUS) : 8.5) * dt)); }

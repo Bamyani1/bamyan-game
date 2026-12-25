@@ -53,7 +53,7 @@ export class Minds implements Stage {
   update(dt: number) {
     if (dt <= 0) return; const h = this.world.level?.(); if (h && h !== this.hard) { this.hard = h; this.ease(this.lost); } if (this.men.length) { const P = this.fighters.player; this.ground.follow(P.position.x, P.position.z, () => this.starts()); this.parked(dt); this.ground.step(this.budget); }
     const s = this.seen; s.clear(); for (const m of this.men) if (m.able) for (const t of m.senses.traces.values()) if (t.sees) s.add(t.foe); this.fair.update(dt, s);
-    for (const q of [...this.squads]) q.update(dt); for (const m of [...this.men]) m.update(dt, this.fighters.foes(m.s, 130));
+    for (const q of [...this.squads]) q.update(dt); for (const m of [...this.men]) m.update(dt, this.fighters.foes(m.s, 130).filter((f) => !f.board)); /* painted targets are for the player */
   }
   private *starts() { yield this.fighters.player.position; for (const m of this.men) if (m.able) yield m.s.position; }
   /** Cars that came or went change what one can hide behind. */

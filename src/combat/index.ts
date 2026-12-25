@@ -77,7 +77,7 @@ class War implements Combat {
   }
   update(dt: number) { for (let i = this.lobs.length - 1; i >= 0; i--) { const n = this.lobs[i], over = this.step(n, dt); if (n.o) this.frags.fly(n.o, n.p, n.vel, n.turns > 0, dt); if (over) { this.lobs.splice(i, 1); this.frags.back(n.o); this.blast(n.p, n.radius, n.damage, n.by); } } this.fx.update(dt); this.drops.update(dt); bodies(this.g).update(dt); if (this.men.size) { minds(this.g).update(dt); for (const m of [...this.men]) m.tick(dt); } for (const f of this.also) f(dt); this.sign.draw(dt); }
   /** Whatever else has to run each frame while it lives: guns in hands, minds. */ also = new Set<(dt: number) => void>();
-  /** For the end of a mission: nobody left but the player. */ clear() { for (const m of [...this.men]) m.remove(); minds(this.g).clear(); for (const n of this.lobs) this.frags.back(n.o); this.lobs = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.light(null); this.held = null; this.guns.clear(); this.drops.clear(); this.sign.remove(); this.me.blows = []; }
+  /** For the end of a mission: nobody left but the player. */ clear() { for (const m of [...this.men]) m.remove(); minds(this.g).clear(); for (const n of this.lobs) this.frags.back(n.o); this.lobs = []; this.fighters.list.splice(1); this.me.safe = 0; this.me.saved = null; this.me.light(null); this.held = null; this.guns.clear(); this.drops.clear(); this.sign.remove(); this.me.blows = []; }
 }
 const running = new WeakMap<Game, War>();
 /** The fight of this game. */
