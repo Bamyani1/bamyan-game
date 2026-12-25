@@ -71,8 +71,8 @@ export class Mind {
   private *answer<T>(j: Job<T>): Deed<T | null> { this.job = { job: j }; while (!j.done) yield; this.job = null; return j.out; }
   /** Goes there. False when something held him up. */
   private *walk(way: { x: number; z: number }[], o: { run?: boolean; facing?: V3 | null; until?: () => boolean } = {}): Deed<boolean> {
-    const s = this.s, end = way[way.length - 1]; if (!end) return true; this.goal = end; s.lean(0); s.low(false); void s.go(way, { run: o.run ?? true, stop: 0.25, facing: o.facing ?? null }); const p = V().copy(s.position); let t = this.w.time(); yield;
-    while (s.moving) { if (o.until?.()) { s.halt(); break; } if (flat(p, s.position) > 0.5) { p.copy(s.position); t = this.w.time(); } else if (this.w.time() - t > 1.4) { s.halt(); break; } yield; }
+    const s = this.s, end = way[way.length - 1]; if (!end) return true; this.goal = end; s.lean(0); s.low(false); void s.go(way, { run: o.run ?? true, stop: 0.25, facing: o.facing ?? null }); const p = V().copy(s.position); let t = this.w.time(), least = s.togo ?? 0, near = t; yield;
+    while (s.moving) { if (o.until?.()) { s.halt(); break; } if (flat(p, s.position) > 0.5) { p.copy(s.position); t = this.w.time(); } else if (this.w.time() - t > 1.4) { s.halt(); break; } /* to and fro in front of a gap counts as stuck too */ if ((s.togo ?? 0) < least - 0.5) { least = s.togo ?? 0; near = this.w.time(); } else if (s.togo && this.w.time() - near > 5) { s.halt(); break; } yield; }
     this.goal = null; const ok = flat(s.position, end) < 0.8; if (!ok && !o.until?.()) { this.stuck++; this.bad.push({ x: s.position.x, z: s.position.z, r: 0, t: this.w.time() + 1 }); } else if (ok) this.stuck = 0; return ok;
   }
 

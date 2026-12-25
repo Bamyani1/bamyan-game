@@ -61,7 +61,7 @@ export class Man implements Soldier {
   private quit() { this.up = null; this.toss = null; this.bare(); if (this.loadT > 0) { this.loadT = 0; this.held?.stop(); } }
   go(way: P2[], o: { run?: boolean; stop?: number; facing?: V3 | null } = {}) { this.end(false); this.way = way.map((q) => ({ x: q.x, z: q.z })); this.spot = null; this.stop = o.stop ?? 0.25; this.facing = o.facing?.clone() ?? null; this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? RUN : WALK) * (this.gun.weight > 7 ? 0.84 : 1); return new Promise<boolean>((f) => { this.done = f; if (!way.length) this.end(true); }); }
   private end(ok: boolean) { const f = this.done; this.way = []; this.done = null; this.facing = null; f?.(ok); }
-  halt() { this.end(false); } get moving() { return this.way.length > 0; }
+  halt() { this.end(false); } get moving() { return this.way.length > 0; } /** metres still to go */ get togo() { let l = 0, p: P2 = this.person.position; for (const q of this.way) { l += flat(p, q); p = q; } return l; }
   low(on: boolean) { this.crouch = on; }
   lean(s: -1 | 0 | 1) { if (s === this.out) return; if (!this.out) { const p = this.position; this.spot = { x: p.x, z: p.z }; } this.out = s; }
   look(p: V3 | null) { this.looks = p?.clone() ?? null; }

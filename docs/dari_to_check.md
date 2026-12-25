@@ -4346,6 +4346,175 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صندوق‌ها | Boxes | 09_cliff |
 | مرمی | Shots | 09_cliff |
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
+| سه تپه | Three Hills | Three Hills |
+| سه توپ طرف کوه است. پیش از آفتاب‌برآمد خاموش‌شان کن. | Three guns point at the cliff. Silence them before sunrise. | Three Hills |
+| بارودها دیگر کار نمی‌کند. مگر سه توپ هنوز طرف کوه است، و اگر ما را ببیند، در آفتاب‌برآمد فیر می‌کند. | The charges are dead. But three guns still point at the cliff, and he fires them at sunrise if he sees us. | Three Hills |
+| سه توپ سر سه تپه طرف کوه است. پیش از آفتاب‌برآمد سوزن هر سه را بکش. | Three guns on three hills point at the cliff. Take their firing pins before the sun comes up. | Three Hills |
+| تپه دیدگاه | Viewpoint | Three Hills |
+| لب کتابخانه | Library edge | Three Hills |
+| تپه خرگاه | Yurt Hill | Three Hills |
+| سه توپ سر سه تپه است: تپه دیدگاه، لب کتابخانه و تپه خرگاه. هر سه طرف همین کوه است. | Three guns on three hills: the viewpoint, the edge near the library, and Yurt Hill. All three point at this cliff. | Three Hills |
+| توپ بی سوزن فیر کرده نمی‌تواند. سوزنش یک انگشت است. هر سه سوزن را می‌کشیم، و توپ‌ها از دور هنوز جور معلوم می‌شوند. | A gun cannot fire without its firing pin. It is as long as a finger. We take all three pins, and from far the guns still look ready. | Three Hills |
+| گوش کنید. مه در تیلفون خود می‌شنوم. هر نیم ساعت نفرهای هر توپ به قادر زنگ می‌زنند و می‌گویند: خیریت است. اگر یکی زنگ نزند، او دیگرها را بیدار می‌کند. | Listen. I hear them on my telephone. Every half hour each crew calls Qader and says: all quiet. If one crew does not call, he wakes the others. | Three Hills |
+| مه به جای یک توپ گپ زده می‌توانم. فقط یکی. اگر همین آواز پیر دو بار بیاید، می‌فهمد. | I can answer for one crew. Only for one. If the same old voice calls twice, he knows. | Three Hills |
+| لاری آن‌ها را از مجبوری می‌راندم. امشب به خوشی خود همراه شما می‌روم. | I drove their truck because I had to. Tonight I walk with you because I want to. | Three Hills |
+| این هم نقشه. تو فیصله کن. | Here is the map. You decide. | Three Hills |
+| نقشه امشب | The plan for tonight | Three Hills |
+| انتخاب | Choose | Three Hills |
+| همین | Take this | Three Hills |
+| از سر | Start again | Three Hills |
+| برویم | Go | Three Hills |
+| چطور کنیم؟ | How do we do it? | Three Hills |
+| اول کدام تپه؟ | Which hill first? | Three Hills |
+| باز کدام؟ | And then? | Three Hills |
+| هر سه در یک وقت. تو کدام تپه را می‌گیری؟ | All three at the same time. Which hill do you take? | Three Hills |
+| همین طور کنیم؟ | So we do it like this? | Three Hills |
+| کوه | The cliff | Three Hills |
+| تو | You | Three Hills |
+| آفتاب‌برآمد | Sunrise | Three Hills |
+| یکی پشت دیگر | One after the other | Three Hills |
+| همه با هم و آرام می‌رویم. کاکا به جای یک توپ گپ می‌زند. | All of us go together, and quietly. Kaka answers for one crew. | Three Hills |
+| هر سه در یک وقت | All three at once | Three Hills |
+| سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند. | We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader knows, and he sends more men. | Three Hills |
+| ساعت (…) و (…) زنگ می‌زند | calls at (…) and (…) | Three Hills |
+| ساعت ۱ و ۱ زنگ می‌زند | calls at 1 and 1 | Three Hills |
+| (…) دقیقه | (…) min | Three Hills |
+| ۱ دقیقه | 1 min | Three Hills |
+| ساعت (…) می‌رسی | You are there at (…) | Three Hills |
+| ساعت ۱ می‌رسی | You are there at 1 | Three Hills |
+| ساعت (…) کاکا به جای‌شان گپ می‌زند | Kaka answers for them at (…) | Three Hills |
+| ساعت ۱ کاکا به جای‌شان گپ می‌زند | Kaka answers for them at 1 | Three Hills |
+| بگذار ساعت (…) زنگ بزنند، باز بگیر | Let them call at (…), then strike | Three Hills |
+| بگذار ساعت ۱ زنگ بزنند، باز بگیر | Let them call at 1, then strike | Three Hills |
+| ساعت (…) قادر می‌فهمد که زنگ نزدند | At (…) Qader misses their call | Three Hills |
+| ساعت ۱ قادر می‌فهمد که زنگ نزدند | At 1 Qader misses their call | Three Hills |
+| هنوز خبر ندارند: ۴ نفر | They know nothing yet: 4 men | Three Hills |
+| بیدار استند و منتظر تو: ۶ نفر | They are awake and wait for you: 6 men | Three Hills |
+| سیم‌ها بریده، ساعت ۴:۱۶ می‌زنی | Lines cut, you strike at 4:16 | Three Hills |
+| … و دو همسایه | ( and two neighbours | Three Hills |
+| undefined و دو همسایه | undefined and two neighbours | Three Hills |
+| نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی. | A good plan. Qader notices it only when you are on the last hill. | Three Hills |
+| می‌شود، مگر نفرهای توپ آخر بیدار می‌باشند. | It can be done, but the last crew will be awake. | Three Hills |
+| زود می‌شود، مگر در آخر نفر زیادتر به تپه خرگاه می‌آید. | Fast, but at the end more men come to Yurt Hill. | Three Hills |
+| اگر از مه پرسان می‌کنی: اول تپه دیدگاه، باز لب کتابخانه. باز پیش از آن که کسی خبر شود، سر تپه خرگاه استی. | If you ask me: first the viewpoint, then the library edge. Then you are on Yurt Hill before anybody misses them. | Three Hills |
+| حالا | Now | Three Hills |
+| سوزن‌ها | Firing pins | Three Hills |
+| (…) دقیقه بعد زنگ می‌زند | calls in (…) min | Three Hills |
+| ۱ دقیقه بعد زنگ می‌زند | calls in 1 min | Three Hills |
+| گرفته شد | taken | Three Hills |
+| کاکا گپ می‌زند | Kaka answers | Three Hills |
+| قادر فهمید | Qader misses them | Three Hills |
+| بیدار | awake | Three Hills |
+| سیم بریده | line cut | Three Hills |
+| از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود. | From here we go quietly. A shot can be heard on all three hills. | Three Hills |
+| ساعت (…) زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at (…). If we take them after the call, nobody misses them for half an hour. | Three Hills |
+| ساعت ۱ زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at 1. If we take them after the call, nobody misses them for half an hour. | Three Hills |
+| زنگ زد. حالا نیم ساعت وقت داریم. | He has called. Now we have half an hour. | Three Hills |
+| از تپه دیدگاه گپ می‌زنم. خیریت است. | Viewpoint here. All quiet. | Three Hills |
+| از لب کتابخانه گپ می‌زنم. خیریت است. | Library edge here. All quiet. | Three Hills |
+| از تپه خرگاه گپ می‌زنم. خیریت است. | Yurt Hill here. All quiet. | Three Hills |
+| باور کرد. مگر دیگر این کار را کرده نمی‌توانم. | He believed me. But I cannot do that again. | Three Hills |
+| قادر چیغ می‌زند: «…، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Qader is shouting: "(, why do you not call?" Now the others wake up. | Three Hills |
+| قادر چیغ می‌زند: «undefined، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Qader is shouting: "undefined, why do you not call?" Now the others wake up. | Three Hills |
+| آواز فیرتان تا شهر آمد. حالا دیگرها بیدار استند. | They heard your shots down in the town. The others are awake now. | Three Hills |
+| کی است؟ بخیزید! همه! | Who is there? Up! All of you! | Three Hills |
+| ما پشت همان دیوار استیم. اگر دیدندت، ما فیر می‌کنیم. | We wait at that wall. If they see you, we shoot. | Three Hills |
+| کسی نماند. پیش توپ! | Nobody left. To the gun! | Three Hills |
+| به اندازه یک انگشت. بی این، توپ فقط آهن است. | As long as a finger. Without it this gun is only iron. | Three Hills |
+| این دوم. پس بسته‌اش کن که جور معلوم شود. | The second one. Close it again, so that it looks ready. | Three Hills |
+| سه. حالا هر قدر که می‌خواهد چیغ بزند. | Three. Now he can shout as loud as he wants. | Three Hills |
+| مه و نبی دو تپه دیگر را می‌گیریم. ساعت ۴:۱۶ سیم‌ها را می‌بریم، و همه با هم می‌زنیم. | Nabi and I take the other two hills. At 4:16 we cut the lines, and all of us strike. | Three Hills |
+| … از ما شد. سوزن پیش مه است. | ( is ours. I have the pin. | Three Hills |
+| undefined از ما شد. سوزن پیش مه است. | undefined is ours. I have the pin. | Three Hills |
+| ما پیش … استیم. بیدار شدند! بیایید، کمک کنید! | We are at (. They woke up! Come and help us! | Three Hills |
+| ما پیش undefined استیم. بیدار شدند! بیایید، کمک کنید! | We are at undefined. They woke up! Come and help us! | Three Hills |
+| این آخرش است، و خبر ندارند. یک جای خوب نشان بده، ما آنجا می‌رویم. | The last one, and they know nothing. Show us a good place, and we go there. | Three Hills |
+| بیدار استند. پشت بوجی‌های ریگ استند و ما را می‌پالند. | They are awake. They stand behind the sandbags and look for us. | Three Hills |
+| چرا هیچ‌کس زنگ نمی‌زند؟ همه‌تان بخیزید! سر تپه‌ها آمده‌اند! | Why does nobody call me? Get up, all of you! They are on the hills! | Three Hills |
+| حالا خبر شدند. پشت چیزی شو! | Now they know. Get behind something! | Three Hills |
+| همین آخرش بود. | That was the last crew. | Three Hills |
+| حالا خبر شد. نفر روان می‌کند، با سوزن‌های نو و یک موتر ماشیندار. فقط یک راه است، و آن هم سر تپه خرگاه می‌رود. | He knows now. He sends men with new firing pins, in a truck with a machine gun. There is only one road, and it goes up Yurt Hill. | Three Hills |
+| پس تپه خرگاه را تا آفتاب‌برآمد نگاه می‌کنیم. در روشنی تمام دره او را می‌بیند. | Then we hold Yurt Hill until the sun is up. In daylight the whole valley sees him. | Three Hills |
+| چراغ کلان‌شان کار می‌کند. طرفی دورش بده که از آنجا می‌آیند. کسی که روشنی در چشمش باشد، خوب نشان گرفته نمی‌تواند. | Their searchlight works. Turn it to where they come from. A man who looks into it shoots badly. | Three Hills |
+| از دو طرف آمده می‌توانند: از سرک و از بین خرگاه‌ها. دو نفر ما کجا باشند و یک نفر کجا؟ | They can come from two sides: from the road and from the yurts. Where do two of us stand, and where one? | Three Hills |
+| پس مه آن طرف را می‌گیرم. | Then I take the other side. | Three Hills |
+| دیدم‌شان! از بین خرگاه‌ها می‌آیند! | I see them! Between the yurts! | Three Hills |
+| پس می‌روند. تفنگت را پر کن. در صندوق‌ها مرمی است. | They go back. Load your gun. There is more in the boxes. | Three Hills |
+| حالا باقی‌شان، همراه موتر. از سرک بالا می‌آیند، از طرف خانه‌ها. | Now the rest of them, with the truck. They come up the road, from the houses. | Three Hills |
+| موتر آمد! وقتی فیر می‌کند، پشت بوجی‌ها باش. وقتی نفرش برای پر کردن بلند شد، بزنش. | The truck! Stay behind the bags when it shoots. Shoot the man when he stands up to load. | Three Hills |
+| کار موتر خلاص شد! | The truck is finished! | Three Hills |
+| می‌گریزند! سوزن‌ها را می‌مانند و می‌گریزند! | They run! They leave the firing pins and run! | Three Hills |
+| مردم بامیان! گفته بودم. صخره‌تان را بار آخر ببینید. | People of Bamyan! I warned you. Look at your cliff for the last time. | Three Hills |
+| هر سه توپ: فیر! | All three guns: fire! | Three Hills |
+| فیر کنید! چرا هیچ‌کس فیر نمی‌کند؟ | Fire! Why does nobody fire? | Three Hills |
+| صبح به خیر، بامیان. | Good morning, Bamyan. | Three Hills |
+| سه پارچه آهن خورد. سوزن‌های مادرم کلان‌تر است. | Three small pieces of iron. My mother has bigger needles. | Three Hills |
+| بچه‌ها، خانه بیایید. مردم در سرک ایستاد استند، و هیچ‌کس نمی‌ترسد. | Children, come home. People are standing in the street, and nobody is afraid. | Three Hills |
+| …: نفرهای توپ را آرام بگیر. (…) نفر مانده | (: take the crew quietly. (…) left | Three Hills |
+| با {C} خم شو، پشت سر یک نفر برو و {E} را بزن. | Crouch with {C}, get behind a man and press {E}. | Three Hills |
+| undefined: نفرهای توپ را آرام بگیر. ۱ نفر مانده | undefined: take the crew quietly. 1 left | Three Hills |
+| …: دیدندت. جنگ کن! (…) نفر مانده | (: they saw you. Fight! (…) left | Three Hills |
+| {RightClick} نشان می‌گیرد، {Click} فیر می‌کند. پشت چیزی باش. | {RightClick} aims, {Click} shoots. Stay behind something. | Three Hills |
+| undefined: دیدندت. جنگ کن! ۱ نفر مانده | undefined: they saw you. Fight! 1 left | Three Hills |
+| رفیق‌هایت را پشت دیوار روان کن | Send your friends to the wall | Three Hills |
+| طرف نشان ببین و {Z} را بزن. | Look at the mark and press {Z}. | Three Hills |
+| سوزن توپ را بکش | Take the firing pin out of the gun | Three Hills |
+| پشت توپ برو و {E} را بزن. | Go behind the gun and press {E}. | Three Hills |
+| طرف … برو | Go on to ( | Three Hills |
+| طرف نشان برو. ساعت در راه هم تیر می‌شود. | Follow the mark. The clock runs on while you walk. | Three Hills |
+| طرف undefined برو | Go on to undefined | Three Hills |
+| …: رفیق‌هایت را به جای خوب روان کن | (: send your friends to a good place | Three Hills |
+| طرف یک دیوار نزدیک توپ ببین و {Z} را بزن. باز خودت نزدیک شو. | Look at a wall near the gun and press {Z}. Then get close yourself. | Three Hills |
+| undefined: رفیق‌هایت را به جای خوب روان کن | undefined: send your friends to a good place | Three Hills |
+| …: نفرهای توپ آخر را دور کن. (…) نفر مانده | (: drive off the last crew. (…) left | Three Hills |
+| از یک پناه به پناه دیگر برو. {Z} رفیق‌هایت را روان می‌کند. | Go from cover to cover. {Z} sends your friends. | Three Hills |
+| undefined: نفرهای توپ آخر را دور کن. ۱ نفر مانده | undefined: drive off the last crew. 1 left | Three Hills |
+| چراغ کلان را روشن کن | Switch on the searchlight | Three Hills |
+| طرفی ببین که روشن شود، و پیش چراغ {E} را بزن. | Look where it should shine, and press {E} at the lamp. | Three Hills |
+| رفیق‌هایت را پشت بوجی‌های ریگ روان کن | Send your friends behind the sandbags | Three Hills |
+| طرفی ببین که دو نفر آنجا باشند، و {Z} را بزن. | Look at the side where two of them should stand, and press {Z}. | Three Hills |
+| تپه خرگاه را نگاه کن. (…) نفر مانده | Hold Yurt Hill. (…) of them left | Three Hills |
+| پشت بوجی‌ها باش. {E} پیش چراغ، چراغ را دور می‌دهد. | Stay behind the sandbags. {E} at the lamp turns the light. | Three Hills |
+| تپه خرگاه را نگاه کن. ۱ نفر مانده | Hold Yurt Hill. 1 of them left | Three Hills |
+| موتر ماشیندار و (…) نفر را ایستاد کن | Stop the gun truck and (…) men | Three Hills |
+| ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود. | Shoot at the engine, or at the gunner when he stands up. | Three Hills |
+| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one men | Three Hills |
+| مرمی بگیر | Fill up your ammunition | Three Hills |
+| پیش صندوق‌های پهلوی توپ {E} را بزن. | Press {E} at the boxes beside the gun. | Three Hills |
+| پیش توپ پس برو | Go back to the gun | Three Hills |
+| نباید به توپ برسند. | They must not get to it. | Three Hills |
+| سوزن را بکش | Take the firing pin | Three Hills |
+| توپ | Gun | Three Hills |
+| اینجا روان‌شان کن | Send them here | Three Hills |
+| چراغ را دور بده | Turn the searchlight | Three Hills |
+| چراغ کلان | Searchlight | Three Hills |
+| بوجی‌های طرف سرک | Sandbags by the road | Three Hills |
+| بوجی‌های طرف خرگاه‌ها | Sandbags by the yurts | Three Hills |
+| مرمی بگیر | Take cartridges | Three Hills |
+| مرمی | Cartridges | Three Hills |
+| صبر کن تا روی خود را دور بدهد. باز آهسته پشت سرش برو و محکمش بگیر. | Wait until he turns round. Then go up behind him, slowly, and hold him. | Three Hills |
+| نشان بده که کجا برویم. طرف نشان ببین و اشاره کن. | Show us where to go. Look at the mark and give the sign. | Three Hills |
+| سوزن در آخر توپ است، بین دو پایه‌اش. | The pin is at the back end of the gun, between its two legs. | Three Hills |
+| باید برویم. نشان راه را نشان می‌دهد. | We must go on. The mark shows the way. | Three Hills |
+| پشت بوجی‌ها پنهان استند. از پهلو دور بزن. | They hide behind the sandbags. Go round to the side. | Three Hills |
+| چراغ کلان سر پایه‌اش است، پشت توپ. | The searchlight stands on its post, behind the gun. | Three Hills |
+| یک طرف را نشان بده. طرف بوجی‌های آنجا ببین و اشاره کن. | Show us a side. Look at the sandbags there and give the sign. | Three Hills |
+| یک دیوار نزدیک توپ را نشان بده، ما آنجا می‌رویم. | Show us a wall near the gun, and we go there. | Three Hills |
+| صندوق‌های مرمی پهلوی توپ است. | The boxes with cartridges are beside the gun. | Three Hills |
+| از سر بوجی‌ها ببین. نزدیک خانه‌ها استند. | Look over the sandbags. They are close to the houses. | Three Hills |
+| به توپ رسیدند و سوزن نو ماندند. | They reached the gun and put a new firing pin in. | Three Hills |
+| نزدیک توپ باش، و اول کسی را بزن که نزدیک‌تر آمده. | Stay near the gun, and stop those who come closest first. | Three Hills |
+| پیش از آن که هر سه توپ خاموش شود، آفتاب برآمد. | The sun came up before all three guns were silent. | Three Hills |
+| وقتی سوزن را گرفتی، راست طرف تپه دیگر برو. | Go straight to the next hill when you have the pin. | Three Hills |
+| خمیده باش و از پشت سر بیا. اگر دیدندت، پشت دیوار شو و بگذار رفیق‌هایت فیر کنند. | Stay crouched and come from behind. If they see you, get behind a wall and let your friends shoot. | Three Hills |
+| در جای باز ایستاد نشو. رفیق‌هایت را به یک طرف روان کن و خودت از طرف دیگر دور بزن. | Do not stand in the open. Send your friends to one side and go round the other. | Three Hills |
+| پشت بوجی‌ها خم شو. اگر چند ثانیه مرمی نخوری، جور می‌شوی. | Crouch behind the sandbags. When nobody hits you for some seconds, you get better. | Three Hills |
+| {C} خم رفتن: کمتر می‌بینند و می‌شنوند | {C} to crouch: they hear and see you less | Three Hills |
+| طرف نشان ببین و {Z} را بزن: رفیق‌هایت آنجا می‌روند | Look at the mark and press {Z}: your friends go there | Three Hills |
+| باز {Z} را بزن: پس پیش تو می‌آیند | Look at nothing near and press {Z}: they come back to you | Three Hills |
+| نقشه | Plan | Three Hills |
+| توپ‌هایی که ترا دیدند | Crews that saw you | Three Hills |
+| وقت | Time | Three Hills |
 | داوود | Daud | Three Wrong Evenings |
 | دریور | the driver | Three Wrong Evenings |
 | سیما | Sima | Three Wrong Evenings |

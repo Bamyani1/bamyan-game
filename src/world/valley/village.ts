@@ -1,5 +1,5 @@
 /** Houses, yard walls, poles and bridges of the valley tiles near the camera. A worker plans and builds them with the code of the town; here finished arrays go to the graphics card, one mesh in a frame. */
-import * as THREE from 'three';
+import * as THREE from 'three'; import { here } from '../../city'; import type { Lists } from '../live';
 import type { Game } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
@@ -24,7 +24,7 @@ export class Village {
   private acc = 1; private lack = 0; /** where the camera is going, metres per second */ private vx = 0; private vz = 0; private ox = 1e9; private oz = 0; private fast = false; /** metres of the camera above the houses */ private hy = 0;
   constructor(private g: Game, j: ValleyJson) {
     const c = new MessageChannel(), w = g.world, M = this.maskTex; this.port = c.port1; M.minFilter = M.magFilter = THREE.NearestFilter; M.needsUpdate = true; this.root.name = 'villages'; g.scene.add(this.root); g.engine.adoptMaterial(this.wireMat);
-    const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2 }; this.W.postMessage(hello, [c.port2]);
+    const rim = (p: number[], n: number) => p.some((v, q) => (q % n === 0 || q % n === n - 1) && Math.abs(v) > 2048 - 130), hello: In = { t: 'init', j, edge: { roads: w.j.roads.filter((r) => rim(r.p, 3)), rivers: w.j.rivers.filter((r) => rim(r.p, 2)) }, port: c.port2, city: here }; this.W.postMessage(hello, [c.port2]);
     this.W.onerror = (e) => { this.broken = true; console.error('village worker: ' + e.message); }; this.W.onmessage = (e: MessageEvent<LayoutOut | CellOut>) => { const d = e.data; if (d.t === 'layout') this.plan(d); else { const s = this.pending.get(d.key); this.pending.delete(d.key); this.busy--; if (s) this.inbox.push({ s, d }); } };
     w.floors.push((x, z, y) => { const L = this.floors.get(tileKey(tileAt(x), tileAt(z))); if (!L) return null; let r: number | null = null; for (const q of L) { const v = q.f(x, z, y); if (v !== null && v <= y + 1 && (r === null || v > r)) r = v; } return r; });
     this.ready = townTex.then((t) => { const T = { ...t, mask: M }; this.mats = [0, 1, 2].map((l) => townMaterial(T, l)); this.deps = [0, 1, 2].map((l) => townDepth(T, l)); this.mats.forEach((m) => g.engine.adoptMaterial(m)); });
@@ -34,7 +34,7 @@ export class Village {
   leave(i: number, k: number) {
     const q = tileKey(i, k), t = this.tiles.get(q); if (!t) return; this.tiles.delete(q); const bye: In = { t: 'drop', i, k }; this.W.postMessage(bye); if (!t.L) return;
     for (const L of t.slots) for (const s of L) this.drop(s); for (const [key, s] of this.pending) if (s.t === t) this.pending.delete(key); this.inbox = this.inbox.filter((d) => d.s.t !== t); this.solids = this.solids.filter((d) => d !== t);
-    for (const [key, L] of this.floors) { const r = L.filter((f) => f.t !== t); if (r.length) this.floors.set(key, r); else this.floors.delete(key); } for (const o of [t.wires, t.lights]) if (o) { this.root.remove(o); o.geometry.dispose(); } this.g.physics.unstream(t); this.g.world.flues.delete(-2 - q); this.g.world.fires.delete(-2 - q); this.refresh();
+    for (const [key, L] of this.floors) { const r = L.filter((f) => f.t !== t); if (r.length) this.floors.set(key, r); else this.floors.delete(key); } for (const o of [t.wires, t.lights]) if (o) { this.root.remove(o); o.geometry.dispose(); } this.g.physics.unstream(t); this.g.world.flues.delete(-2 - q); this.g.world.fires.delete(-2 - q); this.g.world.live.drop(-2 - q); this.refresh();
   }
   /** The far houses of the tile are in the scene: the light layer may go. True as well for a tile without houses. */
   shown(i: number, k: number) { const t = this.tiles.get(tileKey(i, k)); return !!t?.L && t.slots[2].every((s) => s.state === 2 && (!s.mesh || through(this.g, s.mesh))); }
@@ -51,7 +51,7 @@ export class Village {
     const px = this.wireMat.userData.px as { value: number } | undefined; if (px) px.value = (2 * Math.tan((this.g.camera.fov * Math.PI) / 360)) / Math.max(1, e.renderer.domElement.height); const night = e.uniforms.gNight.value > 0.05; for (const q of this.tiles.values()) if (q.lights) q.lights.visible = night; return performance.now() - t0;
   }
   private plan(L: LayoutOut) {
-    const q = tileKey(L.i, L.k), t = this.tiles.get(q); if (!t) { const bye: In = { t: 'drop', i: L.i, k: L.k }; this.W.postMessage(bye); return; } if (t.L) return; t.L = L; this.solids.push(t); this.acc = 1; if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues); if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires);
+    const q = tileKey(L.i, L.k), t = this.tiles.get(q); if (!t) { const bye: In = { t: 'drop', i: L.i, k: L.k }; this.W.postMessage(bye); return; } if (t.L) return; t.L = L; this.solids.push(t); this.acc = 1; if (L.flues.length) this.g.world.flues.set(-2 - q, L.flues); if (L.fires.length) this.g.world.fires.set(-2 - q, L.fires); { const { doors, doorSize, shops, halls, seats } = L, l: Partial<Lists> = {}; if (doors.length) l.doors = doors; if (doorSize) l.doorSize = doorSize; if (shops) l.shops = shops; if (halls) l.halls = halls; if (seats) l.seats = seats; this.g.world.live.add(-2 - q, l); }
     for (let l = 0; l < 3; l++) { const n = SPAN[l]; for (let k = 0; k < CELLS; k += n) for (let i = 0; i < CELLS; i += n) { let any = false; for (let a = 0; a < n && !any; a++) for (let b = 0; b < n; b++) if (L.occ[(k + a) * CELLS + i + b]) { any = true; break; } if (any) t.slots[l].push({ t, lod: l, cx: i, cz: k, x0: edgeOf(L.i) + i * CS, z0: edgeOf(L.k) + k * CS, state: 0, mesh: null, parked: [], p: 0 }); } }
     for (const s of t.slots[2]) this.request(s);
     const F = L.floors; for (let o = 0; o < F.length; o += 7) { const [x, z, ax, az, hw, hd, y] = F.subarray(o, o + 7), e = Math.hypot(hw, hd); this.addFloor(t, x - e, z - e, x + e, z + e, (a, b) => { const dx = a - x, dz = b - z; return Math.abs(dx * ax + dz * az) <= hw && Math.abs(dz * ax - dx * az) <= hd ? y : null; }); } for (const R of L.ramps) this.addRamp(t, R);
