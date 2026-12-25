@@ -9,6 +9,8 @@ import { canvasTex, once } from '../../life/things';
 import type { Run } from '../../run';
 import type { Row } from '../info';
 import { sheet, step } from '../missions/07_exchange/board';
+import { Order } from '../missions/07_exchange/order';
+import type { Sheet } from '../missions/07_exchange/words';
 import { blank, canvas, CSS, print, seal, type Color, type Seal } from './paper_look';
 import { no, PAPERS } from './paper_words';
 /**
@@ -106,6 +108,13 @@ export class Papers {
   /** Reads one paper, or looks through his own. */
   read(p: Paper) { return this.over(p.name, [[['E'], PAPERS.close]], async (s) => { s.body.className = 'fg'; el('div', 'fan', s.body).append(new Page(this.fa, p).root); s.body.querySelector('.pp')!.classList.add('sel'); let first = true; await this.m.until(() => { s.tick(); if (first) return (first = false); return !this.m.g.paused && !this.m.g.ui.blocking && (this.m.g.input.pressed('KeyE') || this.m.g.input.pressed('KeyH')); }); }); }
   async open() { if (this.mine.length === 1) return this.read(this.mine[0]); const i = await this.choose(this.mine, PAPERS.yours, PAPERS.read, PAPERS.close); if (i >= 0) await this.read(this.mine[i]); }
+
+  /** For the robot: the text with wrong letters that is open now. */ text: Order | null = null;
+  /** A text with wrong letters that spell a word. He stands still over it, or the keys would also walk him about and press what is near. Answers how often he was wrong. */
+  async spell(sheets: [Sheet, Sheet], title: Pair, stay = 1.5) {
+    const { m } = this, P = m.g.player, mine = P.state === 'foot', t = (this.text = new Order(m, { sheets, title })); this.busy = true; if (mine) P.setControl(false);
+    let shut = false; const close = () => { if (shut) return; shut = true; this.busy = false; this.text = null; t.close(); if (mine) P.setControl(true); }; m.after(close, true); try { await t.play(); await m.wait(stay); return t.misses; } finally { close(); }
+  }
 
   /** Papers on a nail in the wall, or side by side on a table. Taking another one from the same place hangs the last one back. */
   lay(list: Paper[], at: V3, o: { yaw?: number; wall?: boolean; r?: number; title?: Pair; /** where he has to stand, if not at the papers */ from?: V3 } = {}): Place {
