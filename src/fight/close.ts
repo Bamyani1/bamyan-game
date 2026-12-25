@@ -37,7 +37,7 @@ export interface Closer {
   /** A heavy blow has landed on the player. True: a wall is behind him, he is thrown against it and not onto his back. */ took(h: Hero, from: V3): boolean;
 }
 interface Wall { dist: number; at: V3; n: V3; low: boolean }
-interface Slam { who: Person | Hero; man: Man | null; dx: number; dz: number; w: Wall; t: number; far: number; gone: number; /** s since he met it; -1 before */ met: number; daze: number; folded: boolean; stopped: boolean }
+interface Slam { who: Person | Hero; man: Man | null; dx: number; dz: number; w: Wall; t: number; /** s since he met it; -1 before */ met: number; daze: number; folded: boolean; stopped: boolean }
 interface Kick { m: Man; clip: string; t: number; hit: number; end: number; off: number; done: boolean; swung: boolean; room: boolean; /** turned aside: until then he stands open */ open: number }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _d = V(), NONE = V(0, -1e6, 0), { sin, cos, abs, min, max, hypot, atan2 } = Math;
@@ -86,16 +86,19 @@ export class Close implements Closer {
   private edge(p: V3, dx: number, dz: number) { return this.g.world.floorAt(p.x + dx * 1.6, p.z + dz * 1.6, p.y + 0.5) < p.y - 1.1; }
   private slam(who: Person | Hero, man: Man | null, dx: number, dz: number, w: Wall, daze: number) {
     const far = max(0, w.dist - (w.low ? 0.22 : GIRTH)), r = who.rig, y = who.yaw; if (who instanceof Hero) { who.shove(dx * far * 8.2, dz * far * 8.2, 0.3); r?.jolt.hit(dx * cos(y) - dz * sin(y), dx * sin(y) + dz * cos(y), 1, 'body'); } else if (man) this.daze(man, daze + 0.3); else who.stagger(daze + 0.2);
-    this.slams.push({ who, man, dx, dz, w, t: 0, far, gone: 0, met: -1, daze, folded: false, stopped: false });
+    this.slams.push({ who, man, dx, dz, w, t: 0, met: -1, daze, folded: false, stopped: false });
   }
+  /** Metres he can still go back until he touches it. */
+  private room(s: Slam) { const p = s.who.position; return (s.w.at.x - p.x) * s.dx + (s.w.at.z - p.z) * s.dz - (s.w.low ? 0.22 : GIRTH); }
   private slamming(dt: number) {
     for (let i = this.slams.length - 1; i >= 0; i--) {
       const s = this.slams[i], who = s.who, p = who.position, hero = who instanceof Hero, r = who.rig; if (hero ? who.state !== 'foot' || !!who.limp : who.gone || who.floored || !!who.limp) { this.slams.splice(i, 1); continue; } /* while the picture stands still for the blow, he does too */ if (r && r.freeze > 0) continue; s.t += dt;
       if (s.met < 0) {
         if (hero) { const left = (s.w.at.x - p.x) * s.dx + (s.w.at.z - p.z) * s.dz; if (left > GIRTH + 0.16 && s.t < 0.3) continue; if (left > 0.75) { this.slams.splice(i, 1); continue; } /* something else stopped him */ }
-        else { const step = min(s.far - s.gone, 7.5 * dt); p.x += s.dx * step; p.z += s.dz * step; s.gone += step; if (s.gone < s.far - 1e-3) continue; }
+        else { const step = min(this.room(s), 7.5 * dt); if (step > 0) { p.x += s.dx * step; p.z += s.dz * step; } if (this.room(s) > 1e-3 && s.t < 0.6) continue; }
         s.met = 0; this.meets(s);
       } else {
+        /* the blow itself still pushes him: not into the wall */ const over = hero ? 0 : max(-4 * dt, min(0, this.room(s))); if (over) { p.x += s.dx * over; p.z += s.dz * over; }
         /* he is drawn at the wall first, then the picture halts on it */ if (!s.stopped) { s.stopped = true; if (r) r.freeze = 0.06; continue; } s.met += dt; const y = who.yaw, lx = s.dx * cos(y) - s.dz * sin(y), lz = s.dx * sin(y) + s.dz * cos(y);
         /* over a table he stays bent back for a moment; from a wall he comes off winded, the chest first */ if (r && s.w.low && s.met < 0.36) r.jolt.hit(lx, lz, 20 * dt, 'lean'); if (r && !s.w.low && !s.folded && s.met > 0.13) { s.folded = true; r.jolt.hit(lx, lz, 0.75, 'body'); } if (r && s.folded && s.met < s.daze - 0.35) r.jolt.hit(lx, lz, 2.4 * dt, 'body');
         if (s.met > max(0.4, s.daze - 0.3)) this.slams.splice(i, 1);
