@@ -4198,3 +4198,25 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 - از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
 - دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
 - ماموریت خلاص شد. (…) افغانی … : "Mission done. (…) afghani …" : the card at the end of a mission, with one of the reasons above
+
+### horses (src/horses, src/ui/dari.ts)
+
+| Dari | English | Where |
+|---|---|---|
+| اسپ | Horse | horses |
+| سوار شو | Ride (get on the horse) | horses |
+| راندن | Ride (steer the horse) | horses |
+| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
+| تاخت، بعد چارنعل | Canter, then gallop | horses |
+| قدم یا لُکه | Walk or trot | horses |
+| خیز | Jump | horses |
+| پایین شو | Get off | horses |
+| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
+| جای پایین شدن نیست | No room to get off | horses |
+| کمی پیشتر برو. | Ride a little farther. | horses |
+| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
+| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پایین شدن | Get off | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
