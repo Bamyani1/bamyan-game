@@ -28,6 +28,8 @@ M.guard(place, 8);      // friends stay round somebody who is being helped up
 
 `m.tries` from the third on: one aims at a time, they notice later and hit less.
 
+The player chooses easy, normal or hard (`../levels.ts`, one table for all of Sangar). A mission is made for normal and does nothing for the other two. `most` is how many may aim at him at once, not how many fight.
+
 ## What the player can count on
 
 - At most `most` aim at him. The gun comes up 0.75 to 1.1 s before the first shot (`signs`, kind `aim`, `k` from 0 to 1).
