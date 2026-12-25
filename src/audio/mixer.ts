@@ -1,5 +1,5 @@
 import type { LoopHandle, SoundOpts } from '../core/types';
-import { ALIAS, SOUNDS, type Bus, type Sound } from './sounds';
+import { ALIAS, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta { loop?: [number, number]; slot?: number; takes?: number; rpm?: number; bar?: number; bars?: number; /** where the file lies, if not beside the others */ url?: string }
 /** Decoded file. Loops run from `from` for `len` seconds; packed variations start at `at[i]`. */
@@ -21,7 +21,7 @@ const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.m
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
 const tail = (d: number, ref: number) => { const k = Math.min(1, Math.max(0, (d - 12) / 90)); return 1.1 * k * Math.pow(ref / Math.max(ref, d), 0.8); };
 /** Loud enough to come back off the great cliff. */
-const LOUD = /^(blast|gun_[a-z]+_tail|crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
+const LOUD = /^(blast|wolf_howl|gun_[a-z]+_tail|crash_(mid|heavy)|wreck|horn_|thunder|hammer|dog|rooster|donkey|cow|horse|whistle|cheer|school_bell|string_snap)/;
 /** A single toot held on: two places in its middle where the wave looks the same. */
 function seam(b: AudioBuffer): [number, number] { const d = b.getChannelData(0), r = b.sampleRate, n = d.length, a = Math.floor(n * 0.3), W = 900; let best = -1e9, z = Math.floor(n * 0.6); for (let i = Math.floor(n * 0.5); i < n * 0.72; i++) { let s = 0; for (let k = 0; k < W; k += 6) { const e = d[a + k] - d[i + k]; s -= e * e; } if (s > best) { best = s; z = i; } } return [a / r, z / r]; }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
@@ -151,7 +151,7 @@ export class Mixer {
     return true;
   }
   /** Fetches what a scene will need, so that its first sound is heard. */
-  async prepare(what: 'guns') { while (!this.ready) await new Promise((r) => setTimeout(r, 200)); await this.loadAll(Object.values(SOUNDS).filter((s) => s.set === what).map((s) => s.file).filter((f) => this.has(f))); }
+  async prepare(what: SoundSet) { while (!this.ready) await new Promise((r) => setTimeout(r, 200)); await this.loadAll(Object.values(SOUNDS).filter((s) => s.set === what).map((s) => s.file).filter((f) => this.has(f))); }
   private tails = new Map<string, { h: Channel; src: AudioBufferSourceNode }>();
   /** A long sound of which only the newest rings out: the one before it from the same place fades in `fade` seconds. */
   private newest(name: string, key: string, vol: number, rate: number, o: { x: number; y: number; z: number }, late: number, fade: number) {
