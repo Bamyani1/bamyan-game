@@ -1,7 +1,7 @@
 /** What every city of tiles alone has in common (Mazar, Herat, Kabul): no hand-made square, and only the parts of the game that need none. */
 import type { City, Place, Street } from './types';
 /** The parts of main.ts that run in such a city. The others stand on Bamyan's town or belong to it: they come back one by one as the tiles learn shops, rooms and people (C4, C5). */
-export const MODULES = ['valley', 'town', 'player', 'vehicles', 'audio', 'ui', 'missions'];
+export const MODULES = ['ground', 'valley', 'town', 'player', 'vehicles', 'audio', 'ui', 'missions'];
 type Frame = City['frame'];
 const xz = (f: Frame, lat: number, lon: number): [number, number] => [(lon - f.lon) * 111320 * Math.cos((f.lat * Math.PI) / 180) - 2048 + 1024 * f.i, (f.lat - lat) * 110940 - 2048 + 1024 * f.k];
 /** level.json of a city (tools/city/level.mjs) in its metres. */
